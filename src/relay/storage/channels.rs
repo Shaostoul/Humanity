@@ -804,8 +804,8 @@ impl Storage {
     // ── Mute (v0.246, orthogonal to roles — see muted_members table) ──
 
     /// True if this key is muted (present in muted_members). Does NOT
-    /// cover the legacy role='muted' case — the relay's Chat handler
-    /// checks both so old-style mutes keep working until unmuted.
+    /// cover the legacy role='muted' case: relay/handlers/mute.rs `muted`
+    /// asks both, so old-style mutes keep working until unmuted.
     pub fn is_muted(&self, public_key: &str) -> Result<bool, rusqlite::Error> {
         // Read-only COUNT (checked on chat send). Read pool.
         self.with_read_conn(|conn| {
@@ -1276,7 +1276,7 @@ mod ban_mute_tests {
 
     /// DOCUMENTED CONTRACT (channels.rs `is_muted`): the table-based mute
     /// predicate does NOT cover the legacy `user_roles.role = 'muted'` case.
-    /// The relay's Chat handler deliberately checks BOTH (table mute AND the
+    /// relay/handlers/mute.rs deliberately asks BOTH (table mute AND the
     /// legacy role) so pre-v0.246 mutes keep working — this test pins down
     /// that `is_muted` alone is table-only, so nobody "simplifies" the relay
     /// to a single `is_muted` check and silently un-mutes every legacy mute.
@@ -1287,8 +1287,8 @@ mod ban_mute_tests {
         assert!(
             !db.is_muted("legacy").unwrap(),
             "is_muted must report ONLY the muted_members table; the legacy \
-             role='muted' is intentionally NOT covered here (the relay's \
-             Chat handler checks the role separately)"
+             role='muted' is intentionally NOT covered here \
+             (relay/handlers/mute.rs asks the role too)"
         );
         // A real table mute IS seen.
         db.mute_user("tabled", "Noisy").unwrap();

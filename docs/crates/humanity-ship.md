@@ -25,13 +25,13 @@ shared ship's rules are the same on both sides.
   - test builds only: `crates/humanity-ship/src/homestead_layout_tests.rs`, `crates/humanity-ship/src/home_program_tests.rs`, `crates/humanity-ship/src/furniture_fit_tests.rs`, `crates/humanity-ship/src/lamps_tests.rs`, `crates/humanity-ship/src/doorway_tests.rs`, `crates/humanity-ship/src/home_vantage_tests.rs`, `crates/humanity-ship/src/open_shell_tests.rs`, `crates/humanity-ship/src/respawners_tests.rs`, `crates/humanity-ship/src/crossing_tests.rs`, `crates/humanity-ship/src/unread_file_tests.rs`
   - `feature = "native"`: `crates/humanity-ship/src/finds.rs`
   - `any(test, feature = "test-support")`: `crates/humanity-ship/src/test_homes.rs`
-- **Size:** 53,747 lines in 86 files, 7,306 of them in 20 test files.
+- **Size:** 54,075 lines in 87 files, 7,306 of them in 20 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-ship/src/levels.rs` 200 of 200.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 9, `test-support` 6.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 112.
-- **May be used by** (the plan): systems, relay, gui, engine, base, app. **Used today by:** engine 440, gui 206, relay 45, systems 42.
+- **May be used by** (the plan): systems, relay, gui, engine, base, app. **Used today by:** engine 442, gui 206, systems 49, relay 45.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 559 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 561 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-ship
@@ -57,7 +57,7 @@ just test-lib --crate humanity-ship
 | `machines::MachinePower` | 9 | gui 6, systems 2, engine 1 |
 | `neighbours::neighbour_view` | 9 | engine 9 |
 
-And 255 more items, 524 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
+And 260 more items, 533 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
 <!-- end generated -->
 
 ## Rules

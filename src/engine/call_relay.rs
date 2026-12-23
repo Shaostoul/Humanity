@@ -53,6 +53,8 @@ pub(crate) fn pump(gs: &mut GuiState) {
     crate::engine::voice_roster::hang_up_on_the_gone(gs, Instant::now());
     // Whoever's connection was lost while we are both still in the room.
     crate::engine::voice_roster::dial_the_lost(gs, Instant::now());
+    // A call that got no connection back is over.
+    crate::engine::call_again::give_up(gs, Instant::now());
     // A manager whose thread ended carries no call: its call ends, and a new one takes its place.
     replace_ended_manager(gs, Instant::now());
     // How this person's calls connect (10p): the setting, the protected setup applied, handed to
@@ -140,7 +142,8 @@ pub(crate) fn on_event(gs: &mut GuiState, ev: WebrtcEvent) {
             }
         }
         WebrtcEvent::RelayUnavailable { scope, lost } => {
-            if gs.calls.call_relay.on_unavailable(&scope, lost) {
+            let news = gs.calls.call_relay.on_unavailable(&scope, lost);
+            if !crate::engine::call_again::relay_gone(gs, &scope, Instant::now()) && news {
                 if let Some(line) = gs.calls.call_relay.line_for(&scope) {
                     gs.shell.pending_notices.push(line.to_string());
                 }
@@ -169,8 +172,10 @@ fn apply(gs: &mut GuiState, step: Step) {
         }
         Step::GaveUp(scope) => {
             // 10f's sentence, or in a Direct mode the line that it goes device to device (10p).
-            let line = gs.calls.call_relay.line_for(&scope).unwrap_or(call_relay::not_set_up_line());
-            gs.shell.pending_notices.push(line.to_string());
+            if !crate::engine::call_again::relay_gone(gs, &scope, Instant::now()) {
+                let line = gs.calls.call_relay.line_for(&scope).unwrap_or(call_relay::not_set_up_line());
+                gs.shell.pending_notices.push(line.to_string());
+            }
             if let Some(webrtc) = &gs.calls.webrtc {
                 webrtc.relay_unavailable(scope);
             }
@@ -444,18 +449,20 @@ mod tests {
         assert_eq!(udp.calls.call_relay.route_line_for(&call), None);
     }
 
-    /// BUG-458: when the chat socket drops (or the person disconnects), the WebRTC manager goes
-    /// with it and so does the call's sound, so the call ends here and the person is told; nobody
-    /// stays "connected". Seen red 2026-12-03 before `end_call_without_connection`: "the call
+    /// BUG-458: when the person disconnects, or the chat socket drops before a call has connected, the
+    /// WebRTC manager goes with it, so the call ends here and the person is told; nobody
+    /// stays "connected". (One that has connected outlives a drop: call_again.rs, BUG-679.) Seen red 2026-12-03 before `end_call_without_connection`: "the call
     /// ends with the connection" (the app stayed in a call with nothing behind it, busy to every
     /// ring).
     #[test]
     fn a_call_ends_when_its_connection_goes() {
-        for drop_it in [GuiState::active_socket_dropped as fn(&mut GuiState), GuiState::disconnect_active] {
+        for (drop_it, connected) in [(GuiState::active_socket_dropped as fn(&mut GuiState), false), (GuiState::disconnect_active, true)] {
             let mut gs = GuiState::default();
             gs.calls.call_active = Some(("ab".into(), "Ann".into()));
             gs.calls.call_muted = true;
-            gs.calls.voice_connected_peers.insert("ab".into());
+            if connected {
+                gs.calls.voice_connected_peers.insert("ab".into());
+            }
             gs.chat.ws_manually_disconnected = true; // no reconnect countdown in a test
             drop_it(&mut gs);
             assert_eq!(gs.calls.call_active, None, "the call ends with the connection");

@@ -3965,7 +3965,7 @@ pub(crate) fn draw_data_content(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
         // worker thread with a progress line since BUG-489: settings/storage_switch.rs.
         storage_switch::draw(ui, theme, state, hint);
 
-        data_folder::draw_data_folder(ui, theme, hint);
+        data_folder::draw_data_folder(ui, theme, &state.world_dev.data_reload, hint);
         data_reload::draw(ui, theme, state, hint);
         map_packs::draw_map_packs(ui, theme, state, hint);
         synced_folders::draw(ui, theme, state, hint);

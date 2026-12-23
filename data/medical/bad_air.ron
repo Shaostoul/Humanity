@@ -24,7 +24,9 @@
     // THE LINES, one row an effect. The effect is a row of data/status_effects.csv, which says what it
     // does to the body (walking slower, energy running down faster); its words are bad_air.<effect> in
     // data/i18n/en.json.
-    //   co2_above_ppm    felt while the carbon dioxide a body has followed is above this
+    //   co2_above_ppm    felt while the carbon dioxide a body has followed is above this. It goes by its own
+    //                    pressure too, as NASA counts it, so this is parts in a million at sea level's: in air
+    //                    half as thick it takes twice as many.
     //   o2_below_kpa     felt while the oxygen it has followed is below this
     lines: [
         // "Headaches at levels between 2.8-4.5 mmHg" (NASA): 3,700 to 5,900 ppm.

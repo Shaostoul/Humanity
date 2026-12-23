@@ -173,8 +173,12 @@ fn holds(r: &Relay, origin: &str, content: &str) -> usize {
 ///   (with words saying B's own rooms are still open) while her post in B's own #local goes; a
 ///   line by Mallory that reached A anyway (a server not honouring the ban) is not shown on A.
 /// - She lifts the ban: B forgets it, and Mallory's next post in #global reaches A.
+/// - Mallory is muted on A alone: B shows her as before, while neither a new line of hers there nor an
+///   edit of an old one shows on A, until the mute is lifted (BUG-676).
 /// Each within BOUND; the slowest is printed.
 ///
+/// Seen red 2026-12-22 for the mute: without the check on a line, "A showed the words of a key it
+/// muted", and on an edit, "A showed what a muted key made of an old line".
 /// Seen red 2026-10-22, one break at a time: with the `after_ban` call taken out of
 /// `mod_action_carry_out`, "not within 10s: B keeps A's ban" (every step before it passed); with
 /// `edit_own_message` not sending to the links (its `shared` check made false), "not within 10s:
@@ -271,8 +275,25 @@ async fn everything_reaches_the_other_server() {
     send(&mut sock, json!({ "type": "unban", "target": mallory })).await;
     took(within("B forgets A's ban", || b.state.db.fed_banned_by(&mallory).ok().flatten().is_none()).await);
     tokio::time::sleep(Duration::from_millis(1_100)).await;
-    post(&mut msock, 43, "global", "mallory, welcome back").await;
+    let t3 = post(&mut msock, 43, "global", "mallory, welcome back").await;
     took(within("her post reaches A again", || holds(&a, &b.key, "mallory, welcome back") == 1).await);
+
+    // A mute on A is A's own: B is told nothing and shows her words; A shows none of them. What B sends is
+    // taken in order, so once a ban made on B after them has reached A, they have been and gone.
+    a.state.db.mute_user(&mallory, "Mallory").unwrap();
+    b.state.db.set_role(&mallory, "admin").unwrap(); // the chat limiter's waits grow with each line, and leave admins alone
+    post(&mut msock, 43, "global", "said on B, muted on A").await;
+    send(&mut msock, json!({ "type": "edit", "from": "", "timestamp": t3, "new_content": "changed on B, muted on A", "channel": "global" })).await;
+    let on_b = |words: &str| b.state.db.load_channel_page("global", crate::relay::storage::Page::Newest, 50, 0).unwrap().messages.iter().any(|m| matches!(m, crate::relay::relay::RelayMessage::Chat { content, .. } if content == words));
+    within("B shows both", || on_b("said on B, muted on A") && on_b("changed on B, muted on A")).await;
+    let nobody = "00".repeat(32);
+    crate::relay::handlers::federation_log::after_ban(&b.state, &nobody, "Nobody", true).await;
+    within("A has taken all B sent", || a.state.db.fed_banned_by(&nobody).ok().flatten().is_some()).await;
+    assert_eq!(holds(&a, &b.key, "said on B, muted on A"), 0, "A showed the words of a key it muted");
+    assert_eq!(holds(&a, &b.key, "changed on B, muted on A"), 0, "A showed what a muted key made of an old line");
+    a.state.db.unmute_user(&mallory).unwrap();
+    post(&mut msock, 43, "global", "heard on A again").await;
+    within("unmuted, her words show on A again", || holds(&a, &b.key, "heard on A again") == 1).await;
     println!("PHASE 3: the slowest change took {slowest:?} to reach the other server (bound {BOUND:?})");
 }
 

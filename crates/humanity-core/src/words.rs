@@ -90,6 +90,11 @@ pub fn labelled(label: impl std::fmt::Display, value: impl std::fmt::Display) ->
     tf("common.label_value", &[("label", &label), ("value", &value)])
 }
 
+/// The label alone with its colon, "Smelter:", for a row that draws the value in a colour of its own.
+pub fn label_alone(label: impl std::fmt::Display) -> String {
+    labelled(label, "").trim_end().to_string()
+}
+
 /// The server's half: English from data/i18n/en.json, with the same calls the desktop has.
 #[cfg(not(feature = "native"))]
 mod english {

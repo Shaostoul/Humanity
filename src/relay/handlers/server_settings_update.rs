@@ -25,7 +25,9 @@ pub async fn set_world_clock(state: &Arc<RelayState>, scale: f64) {
         if world.time_scale == scale {
             return;
         }
-        world.time_scale = scale;
+        if world.run_clock_at(scale) {
+            super::ship_air_events::announce(state, &world);
+        }
         world.time_sync_json()
     };
     tracing::info!("Shared world clock now runs at {scale}x");

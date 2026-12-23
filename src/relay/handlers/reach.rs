@@ -192,23 +192,32 @@ pub const CONTACT_REQUESTS_PER_DAY: u32 = 5;
 pub const GROUP_REPORTS_PER_DAY: u32 = 3;
 
 /// How long a call that was let through stays open with no ring or signal between its two
-/// people. Each one refreshes it, so a long call stays open; an abandoned one closes by itself.
-const CALL_IDLE: Duration = Duration::from_secs(2 * 60 * 60);
+/// people; an abandoned one closes by itself. As long as the forwarder carries a call: a call that is
+/// going says nothing here, and at two hours (until 2026-12-22) its hang-up, and the offer that makes
+/// a lost connection again, were asked about as if from a stranger.
+const CALL_IDLE: Duration = crate::relay::call_forwarder::MAX_ALLOCATION_AGE;
 
 /// The most open calls the relay remembers at once (past it, the oldest is forgotten first,
 /// which only means its next signal is checked against the callee's setting again).
 const OPEN_CALLS_MAX: usize = 10_000;
 
+/// How long one side's word that a call is still going waits for the other's ([`resume_call`]): longer
+/// than either app goes on trying to connect again.
+const RESUME_WAIT: Duration = Duration::from_secs(60);
+
 /// What "who can reach me" keeps in memory (never on disk): the calls it let through, and the
-/// contact requests and group reports each sender sent today. Lost on a restart, which only
-/// closes open calls (their next signal is checked against the setting again) and refills the
-/// day's budgets.
+/// contact requests and group reports each sender sent today. Lost on a restart, which refills the
+/// day's budgets and closes open calls: one still going is opened again when both its people say so
+/// ([`resume_call`]).
 #[derive(Default)]
 pub struct ReachState {
     /// Calls let through: a one-way hash of the two keys (sorted, so either may be first) to the
     /// time of the last ring or signal between them. A hash, not the keys: 32 bytes a call, and
     /// nothing readable about who is calling whom.
     calls: Mutex<HashMap<[u8; 32], Instant>>,
+    /// Who said their call is still going, and which call, until the other person says it too. One
+    /// each: a person is in one call at a time.
+    resumes: Mutex<HashMap<String, ([u8; 32], Instant)>>,
     /// Contact requests sent today: sender key -> (Unix day, count). Sender-scoped like the knocks.
     contact_requests: Mutex<HashMap<String, (i64, u32)>>,
     /// Group reports sent today: sender key -> (Unix day, count). Sender-scoped, never per pair,
@@ -261,6 +270,32 @@ impl ReachState {
             }
             None => false,
         }
+    }
+
+    /// `who` says their call with `other` is still going. True when it is open: it was, or `other`
+    /// says so too and it is opened again now.
+    fn resume(&self, who: &str, other: &str) -> bool {
+        if who == other || self.in_call(who, other) {
+            return who != other;
+        }
+        let (call, now) = (call_id(who, other), Instant::now());
+        let mut said = self.resumes.lock().unwrap_or_else(|p| p.into_inner());
+        said.retain(|_, (_, at)| now.duration_since(*at) < RESUME_WAIT);
+        if said.get(other).is_some_and(|(theirs, _)| *theirs == call) {
+            said.remove(other);
+            said.remove(who);
+            drop(said);
+            self.open_call(who, other);
+            return true;
+        }
+        said.insert(who.to_string(), (call, now));
+        false
+    }
+
+    /// `who` hangs up on `other`: their word that this call is still going no longer stands.
+    fn take_back(&self, who: &str, other: &str) {
+        let call = call_id(who, other);
+        self.resumes.lock().unwrap_or_else(|p| p.into_inner()).retain(|k, (theirs, _)| k != who || *theirs != call);
     }
 
     /// The call between `a` and `b` ended (rejected or hung up).
@@ -618,13 +653,19 @@ fn spend_daily(budget: &Mutex<HashMap<String, (i64, u32)>>, sender: &str, limit:
     true
 }
 
+/// Does `callee`'s call setting let `caller` in, with the pass they carry, and is `caller` not kept from
+/// them by a mute (handlers/mute.rs, which tells them so when they ring)?
+fn may_call(state: &Arc<RelayState>, callee: &str, caller: &str, cert: Option<&str>) -> bool {
+    !crate::relay::handlers::mute::keeps_from(&state.db, caller, callee) && allowed(state, callee, caller, Kind::Call, friend_pass(state, callee, caller, cert).as_ref())
+}
+
 /// May this `voice_call` from `caller` to `callee` go on? A `ring` is checked against the
 /// callee's `call` audience with the pass it carries, and when let through opens the call
 /// between the two. Any other action (`accept`, `reject`, `hangup`) goes through within an open
 /// call, or else is checked as a ring would be, without opening one; a reject or hangup closes
 /// the call. A refusal sends nothing back, whatever the callee's presence.
 pub fn call_may_pass(state: &Arc<RelayState>, caller: &str, callee: &str, action: &str, cert: Option<&str>) -> bool {
-    let by_setting = || allowed(state, callee, caller, Kind::Call, friend_pass(state, callee, caller, cert).as_ref());
+    let by_setting = || may_call(state, callee, caller, cert);
     if action == "ring" {
         if !by_setting() {
             return false;
@@ -633,10 +674,34 @@ pub fn call_may_pass(state: &Arc<RelayState>, caller: &str, callee: &str, action
         return true;
     }
     let ok = state.reach.in_call(caller, callee) || by_setting();
-    if ok && (action == "reject" || action == "hangup") {
-        state.reach.end_call(caller, callee);
+    if action == "reject" || action == "hangup" {
+        state.reach.take_back(caller, callee);
+        if ok {
+            state.reach.end_call(caller, callee);
+        }
     }
     ok
+}
+
+/// `who`, on a new chat connection, says their call with `other` is still going (`voice_call` with the
+/// action `resume`; 2026-12-22). Once it is open here, both are told in the same word, and one of them
+/// dials if the call's own connection was lost.
+///
+/// A restart of this server closes every call, and neither person's settings are asked again: both said
+/// they are in this call. One alone opens nothing, hears nothing, and reaches nobody.
+pub fn resume_call(state: &RelayState, who: &str, other: &str) {
+    if !state.reach.resume(who, other) {
+        return;
+    }
+    for (from, to) in [(other, who), (who, other)] {
+        let _ = state.broadcast_tx.send(RelayMessage::VoiceCall {
+            from: from.to_string(),
+            from_name: None,
+            to: to.to_string(),
+            action: "resume".to_string(),
+            friend_cert: None,
+        });
+    }
 }
 
 /// Is a call between `a` and `b` open (a ring let through, not ended, not idle)? The call
@@ -670,7 +735,7 @@ pub async fn signal_may_pass(
     match signal_type {
         "dc_offer" => dc_offer_may_pass(state, sender, to, cert, file_pass).await,
         "dc_answer" | "dc_ice" => true,
-        _ => state.reach.in_call(sender, to) || allowed(state, to, sender, Kind::Call, friend_pass(state, to, sender, cert).as_ref()),
+        _ => state.reach.in_call(sender, to) || may_call(state, to, sender, cert),
     }
 }
 

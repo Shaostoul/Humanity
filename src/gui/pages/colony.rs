@@ -471,7 +471,7 @@ fn air(ui: &mut Ui, theme: &Theme, air: Option<&ShipAirStatus>) {
         line(ui, theme, &next);
     }
     ui.add_space(theme.spacing_xs);
-    for (label, value) in air_readings(air) {
+    for (label, value) in hole_readings(air).into_iter().chain(air_readings(air)) {
         widgets::detail_row(ui, theme, label, &value);
     }
     let most = air.takes_in.iter().chain(&air.gives_back).map(|f| f.kg_day).fold(0.0_f32, f32::max);
@@ -556,6 +556,29 @@ fn air_next(air: &ShipAirStatus) -> Option<String> {
     let next = air.next?;
     let (key, n) = if next.days < 2.0 { ("colony.air_next_hours", next.days * 24.0) } else { ("colony.air_next_days", next.days) };
     Some(tf(key, &[("line", &t(next.line)), ("n", &format!("{:.0}", n.max(1.0)))]))
+}
+
+/// What a hole has done to the ring, each with its name; nothing on a whole ring.
+fn hole_readings(air: &ShipAirStatus) -> Vec<(&'static str, String)> {
+    let Some(h) = &air.hole else { return Vec::new() };
+    // "hall-1-18" is the 18th hall of ring 1. A kind of part somebody added is said by its own name.
+    let name = |part: &String| {
+        let key = match part.split('-').next() {
+            Some("hall") => "colony.air_hole_hall",
+            Some("strip") => "colony.air_hole_strip",
+            _ => return part.clone(),
+        };
+        tf(key, &[("n", &part.rsplit('-').next().unwrap_or_default())])
+    };
+    let mut rows = Vec::new();
+    if !h.parts.is_empty() {
+        rows.push((t("colony.air_holed"), h.parts.iter().map(name).collect::<Vec<_>>().join(t("common.list_separator"))));
+        rows.push((t("colony.air_going_out"), tf("colony.air_going_out_now", &[("t", &mass_words(f64::from(h.lost_t_h) * 1e6))])));
+    }
+    let usual = f64::from(h.pressure_kpa / humanity_core::ecs::components::SEA_LEVEL_KPA) * 100.0;
+    rows.push((t("colony.air_pressure"), tf("colony.air_pressure_now", &[("n", &format!("{usual:.1}"))])));
+    rows.push((t("colony.air_spare"), mass_words(f64::from(h.spare_t) * 1e6)));
+    rows
 }
 
 /// The air's readings, each with its name: carbon dioxide now and over the last whole day, oxygen,
@@ -733,6 +756,7 @@ mod tests {
             o2_pct: 20.94,
             humidity: 0.857,
             methane_ppm: 1.93,
+            hole: None,
             takes_in: vec![AirFlow { key: air_words::BY_PLANTS, kg_day: 710_000.0 }],
             gives_back: vec![AirFlow { key: air_words::BY_SOIL, kg_day: 690_000.0 }, AirFlow { key: air_words::BY_PEOPLE, kg_day: 13_300.0 }],
         }
@@ -758,6 +782,21 @@ mod tests {
         assert_eq!(air_next(&air).as_deref(), Some("Next, if nobody mends it: fog. Days until then: about 12."));
         air.next = None;
         assert_eq!(air_next(&air), None, "nothing has failed, so nothing is next");
+        assert!(hole_readings(&air).is_empty(), "a whole ring says nothing of holes");
+    }
+
+    /// A HOLED RING'S CARD says where, how fast, how thin the air is and what is left to spare; patched, only the
+    /// last two. Seen red 2026-12-22 with a patched hole still said to let air out:
+    /// "left: ["Holed: ", "Going out: 8,140 t an hour", "Pressure: 96.0% of the usual", "Spare air left: 12,400 t"]".
+    #[test]
+    fn the_air_card_says_where_the_ship_is_holed() {
+        let mut air = damp_air();
+        air.hole = Some(humanity_systems::ship_air::HoleFigures { parts: vec!["hall-1-18".into(), "strip-1-9".into()], pressure_kpa: 97.3, lost_t_h: 8_140.0, spare_t: 12_400.0 });
+        let said = |air: &ShipAirStatus| hole_readings(air).into_iter().map(|(l, v)| format!("{l}: {v}")).collect::<Vec<_>>();
+        assert_eq!(said(&air)[..2], ["Holed: hangar hall 18, strip 9", "Going out: 8,140 t an hour"]);
+        assert_eq!(said(&air)[2..], ["Pressure: 96.0% of the usual", "Spare air left: 12,400 t"]);
+        air.hole.as_mut().unwrap().parts.clear();
+        assert_eq!(said(&air), ["Pressure: 96.0% of the usual", "Spare air left: 12,400 t"]);
     }
 
     /// THE YARD'S CARD: the sector and the tonnes in words, what sets the pace, and what the home gave as hull.

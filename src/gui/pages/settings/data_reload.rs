@@ -28,6 +28,16 @@ pub struct DataReloadState {
     pub saves_noticed: bool,
     /// The last reload that read or refused something, or a press that found nothing to read.
     pub last: Option<LastDataReload>,
+    /// The messages about files that did not read (gui/unread_files.rs).
+    pub(crate) unread: crate::gui::unread_files::Unread,
+}
+
+impl DataReloadState {
+    /// The last reload was refused for this file, so the game keeps what it had of it, and the block
+    /// below says so.
+    pub(super) fn refused(&self, rel: &str) -> bool {
+        self.last.as_ref().is_some_and(|l| l.problems.iter().any(|(file, _)| file == rel))
+    }
 }
 
 /// One reload, for Settings > Data's line.

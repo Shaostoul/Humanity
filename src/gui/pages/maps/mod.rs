@@ -75,7 +75,6 @@ pub use belts::BeltCache;
 pub use sky_events::UpcomingSkyEvent;
 pub use camera::MapCamera;
 pub use stations::{parent_constants, StationRow};
-pub(crate) use time_bar::current_real_time_seconds_since_j2000;
 #[cfg(test)]
 pub(crate) use time_bar::set_clock_for_snapshot;
 

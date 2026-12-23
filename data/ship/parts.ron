@@ -6,8 +6,14 @@
 // A ring's air holds for days whatever is lost, so a holed hall is left open to it and fed from above. The
 // deck over a hall could not carry the ring's air with none below, so flaps in it open by themselves.
 //
-// A derelict station's file has the same shape, with every size written out: size: M3(50.0), openings to
-// its other parts by their ids, or to "" for space, and doors: kind: Door(open: false, works: true).
+// A derelict station's or a base's file has the same shape, with every size written out:
+//   outside: (o2_kpa: 0, co2_kpa: 60, rest_kpa: 1)   the air it stands in. Left out, it is in space.
+//   size: M3(50)                  a room's cubic metres
+//   narrowest_m2: Some(4)         its narrowest place, square metres, for how hard the wind blows there
+//   air: Some((o2_kpa: ...))      what is in it to begin with. Left out, good air.
+//   openings: [...]               to its other parts by their ids, or to "" for outside
+//   kind: Door(open: 0, state: Works)   open from 0, shut, to 1, wide. Only a door that Works moves: one that is
+//                                 Stuck waits to be cranked free, a Welded one to be cut, a Broken one for a new door.
 (
     // One of the fleet's own hulls: nobody aboard can hole it on purpose.
     fleet: true,
@@ -16,7 +22,7 @@
     //   id         its name: the parts are hall-1-18 (ring 1, the 18th hall from the bow) and so on
     //   size       Halls: every hangar hall, as big as the ship's plan makes it. Strips: every works strip
     //              between two halls, under the homes' backs.
-    //   openings   what lets air through between it and the ring over it ("ring"), or space (""):
+    //   openings   what lets air through between it and the ring over it ("ring"):
     //     area_m2  one opening's size, square metres
     //     each     how many there are: One in the part, one for each Home over it, or one for each Ramp
     //              that comes down into it from the homes

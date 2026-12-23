@@ -6855,6 +6855,7 @@ fn steady_air() -> humanity_systems::ship_air::ShipAirStatus {
         o2_pct: 20.9,
         humidity: 0.55,
         methane_ppm: 1.9,
+        hole: None,
         takes_in: vec![flow(words::BY_PLANTS, 16.7)],
         gives_back: vec![flow(words::BY_SOIL, 15.6), flow(words::BY_PEOPLE, 0.78), flow(words::BY_ANIMALS, 0.34)],
     }

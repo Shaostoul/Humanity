@@ -551,6 +551,9 @@ async fn apply(state: &Arc<RelayState>, peer: &str, event: &Value) {
                 tracing::warn!("Federation: refused an edit from {}: not signed by it", key_in_log(peer));
                 return;
             }
+            if not_heard_here(state, &author) {
+                return; // the copy here keeps the words it had
+            }
             if let Ok(Some(ch)) = state.db.fed_message_edit(peer, &author, stamp, &new_content) {
                 let _ = state.broadcast_tx.send(RelayMessage::Edit { from: peer.to_string(), timestamp: stamp, new_content, channel: ch });
             }
@@ -765,6 +768,15 @@ pub async fn after_ban(state: &Arc<RelayState>, key: &str, name: &str, banned: b
     let action = if banned { "ban" } else { "unban" };
     let event = json!({ "type": "fed_mod", "action": action, "target": key, "name": name });
     send_signed(state, "mod", "", 0, &format!("fed_mod\n{action}\n{key}\n{name}"), event).await;
+}
+
+/// Whether what `key` says on a linked server is not shown here: banned here, or by a linked server the
+/// rooms are shared with, or muted here. A mute is this server's own and no other is told of it
+/// (docs/design/federation-activation.md), but here it holds whichever way the words come (BUG-676).
+pub fn not_heard_here(state: &RelayState, key: &str) -> bool {
+    state.db.is_banned(key).unwrap_or(false)
+        || state.db.fed_banned_by(key).ok().flatten().is_some()
+        || crate::relay::handlers::mute::muted(&state.db, key)
 }
 
 /// Whether `key` may not post in `channel` because the room is shared with a linked server that

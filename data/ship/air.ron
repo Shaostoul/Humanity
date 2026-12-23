@@ -99,6 +99,16 @@
     // year, and it takes 50,000 to burn.
     methane_burner_air_changes_h: 0.0,
 
+    // THE SPARE AIR: what makes up for air a hole lets out (ship-life-support.md 13.6).
+    //   share_of_ring  how much each ring keeps, as liquid nitrogen and oxygen, against the air it is full
+    //                  with. 0.01 is 25,000 t.
+    //   let_in_t_h     how fast it can be warmed and let in, tonnes an hour (J: what a 16 m2 hole takes, 8,300,
+    //                  and a little more).
+    //   made_t_day     how much new air a day the fleet can send a holed ring, which fills the spare again (J:
+    //                  about what the yard has to make for each new ring, 2.5 million t in a year). A hole is remembered for two years after it is patched, so leave enough
+    //                  to fill a ring in less.
+    spare_air: (share_of_ring: 0.01, let_in_t_h: 10000.0, made_t_day: 7000.0),
+
     // WHAT CAN FAIL, one row a kind. Nothing fails by itself: something has to cause it (the design's
     // 12.11). Add a row and it can be started like the rest.
     //   takes       Lamps (the sunline's), Condensers, Scrubbers, Plants("an id above") or
@@ -121,9 +131,11 @@
     // past an `act` one it is harming people.
     //   watch_co2_ppm    where the scrubbers switch on.
     //   act_co2_ppm      where headaches start: "Headaches at levels between 2.8-4.5 mmHg" (NASA 2026).
-    //   act_o2_pct       under this air is "oxygen-deficient" by law (OSHA 2007).
+    //   act_o2_pct       under this air is "oxygen-deficient" by law (OSHA 2007): percent of the air there is.
+    //   act_o2_kpa       under this a ring that a hole has thinned harms people too, though 21% of what is left is
+    //                    oxygen: where data/medical/bad_air.ron has them short of breath. It is the air at 1,829 m.
     //   watch_humidity   where mould can start: "Most species of fungi cannot grow unless the relative
     //                    humidity exceeds 60%" (Arundel et al. 1986, minimum-home.md 6.1).
     //   act_humidity     full air: fog, and water running down the roof's panes.
-    lines: (watch_co2_ppm: 1000.0, act_co2_ppm: 3700.0, act_o2_pct: 19.5, watch_humidity: 0.60, act_humidity: 0.99),
+    lines: (watch_co2_ppm: 1000.0, act_co2_ppm: 3700.0, act_o2_pct: 19.5, act_o2_kpa: 15.7, watch_humidity: 0.60, act_humidity: 0.99),
 )

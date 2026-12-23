@@ -10773,12 +10773,13 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: it measures from the player's feet that BUG-664 publishes (`ai::PLAYER_FEET_KEY`), to the creature's feet.
 - **Test**: `an_ability_reaches_from_where_the_player_is`, red with the old measure.
 
-## BUG-666: the Moon's test spot is called sunlit, and is in the dark half of every month (OPEN, found 2026-12-22)
+## BUG-666: the Moon's test spot is called sunlit, and is in the dark half of every month (FIXED 2026-12-22, found 2026-12-22)
 
 - **Found**: by the bug lane, booting for BUG-583. `moon-surface-200m` came back with black ground under the stars. Not reported by a person.
 - **Cause**: the Moon turns by the real date (since the work after BUG-211, 2026-10-21), so a fixed longitude has two weeks of day and two of night. On 2026-12-22, near full Moon, longitudes -150 (the vantage's) and 120 were black, and 30 was lit and looked right; all at the same `"time": 10.2`, which sets the game clock and so turns the Earth, not the Moon (`src/engine/ipc.rs`, "Optional \"time\"").
-- **What it costs**: for half of each month the sweep's picture shows nothing of the Moon's ground, and its frame cost is a night's. No player sees a fault: the night is right.
-- **Where to look**: `tests/visual/vantages.json` and `camera_request` in `src/engine/ipc.rs`. Either let a vantage name the date it is taken on, for the Sun and the Moon alike, or let `"time"` on a body other than the Earth move to the longitude where it is that hour now (other ground each day, so its costs could not be compared).
+- **What it cost**: for half of each month the sweep's picture showed nothing of the Moon's ground, and its frame cost was a night's. No player saw a fault: the night is right.
+- **Fix**: a view can name its day: showcase `"sky_date":"2026-12-02"` holds the Sun, the Moon and the planets as they stand at midnight UTC of that day, `"auto"` is the real date, and the rigs release it between views (`scripts/lib/showcase-pins.js`). `moon-surface-200m` names a day when the Sun stands about 40 degrees up. The pin is read in one place, `frame_clock`, because nothing else reads the computer's clock for the sky any more: eight places in the engine each worked out "seconds since 2000" again, a few milliseconds after the frame had, and now read the frame's own clock.
+- **Tests**: `a_view_of_another_worlds_ground_is_taken_by_day` and `a_sky_date_is_read_as_midnight_utc` (`src/engine/planet_build.rs`), and "the sky's date is released to the real one" (`scripts/tests/showcase-pins.test.js`).
 
 ## BUG-667: your own swing reached a creature through a wall or a shut door (FIXED 2026-12-22, found 2026-12-22)
 
@@ -10862,3 +10863,112 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   the old default home is showing, and `gui/navigation.json` saved with a mistake while the game runs, which keeps
   the menu it had and says so in the log. The gardens' reading on every frame ends with the Homesteads lane's
   change to `prepare`.
+
+## BUG-674: the first look at a wallet's history always had a row without its amount (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: by the bug lane, asking the live server for public addresses' histories after BUG-672 went out. Of ten
+  rows, nine at the most said what they moved; asked again within ten seconds, none did.
+- **Cause**: the history asked Solana for the contents of ten transactions in one question. Its public servers count
+  ten of those in ten seconds for one address, and of ten asked for at once they told nine or seven and refused the
+  rest ("Too many requests for a specific RPC call"). Before BUG-672 such a row said "Other", so nobody could tell.
+- **Fix**: a history is the eight newest transactions (`HISTORY_ROWS` in `src/relay/api_v2_solana.rs`). Eight came
+  whole five times out of five.
+- **Held by**: `bug_674_every_row_of_a_history_comes_with_its_amount` in `src/relay/api_v2_solana_tests.rs`, seen red
+  with ten.
+- **Not cured**: the limit is for the whole server, so two people looking within ten seconds share it: the second one's
+  rows say "Not loaded" until "Try again". A server with a Solana server of its own (`SOLANA_RPC_URL`) has no such limit.
+
+## BUG-675: a data file broken while the game ran was said three times, and the three did not agree (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: by the bug lane, breaking `machines/catalog.ron` in a running game to look at BUG-673's message. Three red
+  messages stood on the screen for the one mistake. Two said the game keeps what it had, one of them with the folder's
+  whole path; BUG-673's own said the game was using its own copy. The first two were right.
+- **Cause**: the registries' reload, the home's reload and the loaders under both each meet the saved file, and each
+  told the person by itself. Settings > Data contradicted itself the same way, listing the file as replaced by the
+  game's copy just above the line that says the game keeps what it had.
+- **Fix**: a reload that is refused hands its files to `src/gui/unread_files.rs`, which says each save of a file once.
+  It waits until no save is still being read, since only then is it known what the game did. The message is
+  BUG-673's, ending "so it keeps what it had". "Reload data files now" says again what is still wrong. In Settings a
+  refused file is named by "Live data files" alone. The trading post's prices also read the machine catalog and the
+  fluids from the app's own folder whichever folder the rest was loaded from (`with_parts_prices`): the same folder in
+  the game, another in a test, which is how this one's first run showed it. They now read the folder they are given.
+- **Held by**: `a_file_broken_while_the_game_runs_is_one_message` in `src/engine/registry_reload_tests.rs` and
+  `a_file_the_live_block_says_was_refused_is_not_also_said_to_be_replaced` in `data_folder.rs`, each seen red without
+  its part of the change.
+
+## BUG-676: a muted person could still speak, call people, and rewrite what they had posted (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: by the bug lane, reading who may be in a voice room after BUG-660.
+- **Cause**: a mute was asked about in two places, a new chat line and a direct message. Everything else a muted
+  person sent went through: a change to an old line (to say anything, before everyone), a reaction, a comment, a
+  listing, a review, stream chat, a place in every voice room, and a ring or a trade request, with its message, to
+  people they could not write to. What they said, or changed, in a shared room on a linked server showed here too (a
+  banned person's change to an old line as well).
+- **Fix**: one gate asks it of every message a socket sends, before anything acts on it (`src/relay/handlers/mute.rs`),
+  so the next kind of message has one list to join. Voice rooms ask too, so someone muted while in one is taken out
+  within two seconds and told why, and their app is sent no room to join again until the mute is lifted, when the rooms
+  come back as quickly. While someone is muted here, what they say or change on a linked server is not shown here; no
+  other server is told of the mute. They can still ring and write to the admins and moderators, and answer a call. The
+  moderators' own words for a mute say all this.
+- **Held by**: `src/relay/handlers/mute_tests.rs`, `a_muted_person_joins_no_voice_room` and
+  `whoever_is_unmuted_is_sent_the_rooms_again` in `voice_access_tests.rs`, `a_mute_holds_over_a_real_socket` in
+  `src/relay/features.rs`, and the two linked servers of `federation_phase3_tests.rs`, each seen red without its part of
+  the change.
+- **Not covered**: a muted person may still change their name, their profile and their status text, which are looked at
+  one person at a time and which a moderator can report on or release. A file they publish waits on their role.
+
+## BUG-677: a failure in the ship's air could be on Colony's card up to a quarter of an hour late (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the design lane's reviewer, reading the next step (holes that empty a ring). Read in the code, then shown by a test. Not reported by a person.
+- **Cause**: the ring's air is worked out on the quarter hours of the world's clock, and the card took what was working from the start of the current one (`ShipAirModel::run`, `crates/humanity-systems/src/ship_air.rs`). A drill started ten minutes into a quarter hour said nothing for five more, and one that was over went on being warned of. On a server at its ordinary speed those are real minutes.
+- **Fix**: the card counts what has failed, been mended, holed or patched up to now; only the air itself waits for the quarter hour.
+- **Tests**: `what_happens_inside_a_quarter_hour_is_known_at_once` (`crates/humanity-systems/src/ship_air_tests.rs`), seen failing first.
+
+## BUG-678: a one-to-one call ended at the first short drop of the network (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: by the bug lane, following the orchestrator's question about a test call that went silent on a very busy
+  computer. That silence was the computer's: the test's desktop side ran seconds behind, its hang-up included. Reading
+  what each app does when a call really loses its connection showed this. No person reported it.
+- **Cause**: BUG-659 made a voice room's lost connection again and left calls out. The website ended a call the moment
+  its browser reported a drop, which often mends itself within seconds, and told the other side nothing. The desktop
+  noticed only after about 21 seconds, then ended the call without a word. And the server took a call for abandoned
+  after two hours without a signal, which is what every long call looks like: the hang-up at its end, and an offer to
+  connect again, were then asked about as if from a stranger, and dropped when the person lets few people call.
+- **Fix**: a call that loses a connection that worked stays up, says "Connecting again", and one of the two dials, by
+  the waits a voice room uses (`src/engine/call_again.rs`; `callConnectionLost` in `web/chat/chat-voice-calls.js`).
+  After 30 seconds without one it ends, says why, and tells the other side. The desktop calls a connection lost after 10
+  seconds of hearing nothing, in rooms too. The server holds a call open as long as its forwarder carries one, 12 hours.
+  Leaving the website's page hangs up.
+- **Held by**: the tests in `src/engine/call_again.rs`; `a_new_offer_takes_the_place_of_a_quiet_connection_or_of_my_own_offer`
+  and `a_connection_that_falls_silent_is_lost_after_ten_seconds` in `src/net/webrtc_call_mode_tests.rs`;
+  `a_call_stays_open_as_long_as_the_forwarder_carries_it` in `src/relay/handlers/reach_tests.rs`; and five in
+  `scripts/tests/call-cycles-web.test.js`. Each was seen red without its part of the change.
+- **Checked** with two pages in Chrome calling each other over a road that drops every packet. A drop of 3 seconds
+  changed nothing. After one of 20 the call was up again as soon as the network was, with the same microphone and its
+  clock running on; before the change it was over 4 seconds into it. After one for good, the call ended in 30 seconds.
+- **Not covered here**: a call still ended when the chat connection itself dropped (BUG-679).
+- **Not checked**: two real computers with a network that drops between them.
+
+## BUG-679: every one-to-one call ended when the chat connection dropped, so at each server restart (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: by the bug lane, as the part BUG-678 left out. No person reported it.
+- **Cause**: a call's sound has its own connection, and only its signals ride the chat's. But both apps ended the call
+  with the chat connection: at every restart of the server, and when a phone leaves Wi-Fi for mobile data. The desktop
+  also threw away the manager that carried the sound. Keeping the call was not enough, because a server that restarted
+  knows no calls: it refused the credentials to connect again, and took the offer for a stranger's.
+- **Fix**: a call that has been connected goes on without the chat. On the next chat connection each side says
+  `resume`. The server opens the call again only when both have said so, whatever their settings, and tells both
+  (`resume_call` in `src/relay/handlers/reach.rs`); one person alone opens nothing and reaches nobody, and
+  hanging up takes the word back. Until the server's word nobody dials. Then a connection lost meanwhile is made again
+  as in BUG-678, with new credentials, within the same 30 seconds. The server no longer answers a call's signals with
+  "User is not online." while the other side is away. A request for credentials that the dropped connection took with
+  it is no longer waited for, so a call that works without them hears nothing about it.
+- **Held by**: `a_call_goes_on_after_a_restart_when_both_say_so` in `src/relay/handlers/reach_tests.rs`; three tests in
+  `src/engine/call_again.rs`; one in `src/net/call_relay.rs`; and five in `scripts/tests/call-cycles-web.test.js`. Each was seen red without its part of
+  the change.
+- **Checked** with two pages in Chrome in a call, against a stand-in for the server that restarts: every road through it
+  closed, one page back after 4 seconds and the other after 9. The sound was back 11 seconds after the restart, with the
+  same microphone and the clock running on. A drop of the chat connections alone was not heard at all.
+- **Not covered**: hanging up while the chat connection is away tells the other side nothing. They see "Connecting
+  again" for up to 30 seconds, and then that the connection was lost.
+- **Not checked**: two real computers through a restart of the live server.

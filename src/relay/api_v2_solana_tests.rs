@@ -23,6 +23,8 @@ const ME: &str = "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi";
 const YOU: &str = "8qbHbw2BbbTHBW1sbeqakYXVKRQM8Ne7pLK7m6CVfeR";
 /// A wallet whose one transaction Solana lists, and whose contents never come.
 const SLOW: &str = "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9";
+/// A wallet with more transactions than a history holds.
+const BUSY: &str = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";
 const USDC: &str = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 
 /// What the stand-in was asked, in order: the method and its parameters.
@@ -40,7 +42,9 @@ fn stand_in_answer(method: &str, params: &Value) -> Value {
             let got = json!({ "signature": "got", "slot": 20, "blockTime": 1_797_955_700, "err": null });
             let gone = json!({ "signature": "gone", "slot": 10, "blockTime": 1_797_955_600, "err": { "InstructionError": [0, "Custom"] } });
             let slow = json!({ "signature": "slow", "slot": 5, "blockTime": 1_797_955_500, "err": null });
-            if params[0] == SLOW { json!([slow]) } else if params[0] == ME { json!([paid, gone]) } else { json!([paid, got]) }
+            if params[0] == BUSY {
+                (0..params[1]["limit"].as_u64().unwrap()).map(|n| json!({ "signature": format!("busy {n}"), "slot": 100 - n, "blockTime": 1_797_955_000, "err": null })).collect()
+            } else if params[0] == SLOW { json!([slow]) } else if params[0] == ME { json!([paid, gone]) } else { json!([paid, got]) }
         }
         // ME pays YOU half a SOL and the fee; YOU pay ME 1.5 USDC, in accounts ME and YOU own.
         "getTransaction" if params[0] == "paid" => json!({
@@ -55,6 +59,7 @@ fn stand_in_answer(method: &str, params: &Value) -> Value {
                       "postTokenBalances": [{ "accountIndex": 1, "mint": USDC, "owner": YOU, "uiTokenAmount": { "amount": "0", "decimals": 6 } },
                                             { "accountIndex": 2, "mint": USDC, "owner": ME, "uiTokenAmount": { "amount": "1500000", "decimals": 6 } }] },
         }),
+        "getTransaction" if params[0].as_str().is_some_and(|s| s.starts_with("busy")) => json!({ "transaction": {}, "meta": {} }),
         "getMultipleAccounts" => json!({ "context": context, "value": [null, { "owner": USDC, "data": ["AQID", "base64"], "lamports": 5 }] }),
         // What each payment has come to, by the number its signature is made of (`sig`). The last
         // block of each is 150, and block 160 is final, in slot 800.
@@ -126,6 +131,10 @@ async fn stand_in_held(heard: Heard, open: tokio::sync::watch::Receiver<bool>) -
                 let alone = ask["params"][1]["searchTransactionHistory"] == true && !body.is_array();
                 if too_old || alone || lost && method == "minimumLedgerSlot" || ask["params"][0] == "gone" {
                     return json!({ "jsonrpc": "2.0", "id": ask["id"], "error": { "code": -32015, "message": "Transaction version (1) is not supported" } });
+                }
+                // The contents of eight transactions in one question, and no more (BUG-674).
+                if method == "getTransaction" && ask["id"].as_u64() >= Some(8) {
+                    return json!({ "jsonrpc": "2.0", "id": ask["id"], "error": { "code": 429, "message": "Too many requests for a specific RPC call" } });
                 }
                 // Refused for what the payment's first byte of signature says (Solana's own numbers).
                 if method == "sendTransaction" {
@@ -451,6 +460,21 @@ async fn bug_636_a_payment_goes_on_only_when_the_owner_says_so_and_only_a_plain_
         assert_eq!((status, &said["error"]), (400, &json!("bad_question")), "{what}");
     }
     assert!(heard.lock().unwrap().is_empty());
+}
+
+/// A history holds no more rows than Solana's public servers tell the amounts of in one question
+/// (BUG-674): with ten, the first look at a wallet always had a row or more "Not loaded".
+///
+/// Seen red 2026-12-22 with ten rows: "2 of 10 rows came without their amount".
+#[tokio::test]
+async fn bug_674_every_row_of_a_history_comes_with_its_amount() {
+    let url = stand_in(Heard::default()).await;
+    let by = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
+    let rows = super::api_v2_solana::history(&url, BUSY, None, by).await.ok().expect("a history");
+    let rows = rows.as_array().unwrap();
+    let unread = rows.iter().filter(|r| r["read"] != true).count();
+    assert!(rows.len() >= 5, "a history worth looking at: {} rows", rows.len());
+    assert_eq!(unread, 0, "{unread} of {} rows came without their amount", rows.len());
 }
 
 /// A history on a slow day (BUG-672). Solana takes seconds for each question: the wallet's list and

@@ -34,6 +34,16 @@ pub const KM_PER_AU: f64 = 149_597_870.7;
 /// last digits, so keep the canonical metre value separate.
 pub const M_PER_AU: f64 = 149_597_870_700.0;
 
+/// J2000.0 (2000-01-01 12:00 UTC) in Unix seconds: the zero every body's place and turn is counted from.
+pub const J2000_UNIX_S: f64 = 946_728_000.0;
+
+/// The real date and time now, in seconds since J2000.0, by this computer's clock. A frame reads it
+/// once, into its own clock (`FrameClock::sim_epoch_s` in the engine), and everything the frame places
+/// or turns reads that: a second reading is a few milliseconds later, and a moment is metres on a moon.
+pub fn real_sky_seconds() -> f64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64()) - J2000_UNIX_S
+}
+
 /// One Sol-system body: orbital elements + physical params + the browser
 /// metadata the Maps page details panel shows. Loaded from
 /// `data/star_systems/sol.json`. Fields are `pub` so every consumer

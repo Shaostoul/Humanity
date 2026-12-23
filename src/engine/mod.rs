@@ -87,6 +87,8 @@ pub mod group_report;
 /// for a call or voice room's `call_credentials`, handing them to the WebRTC manager, and the line
 /// the call UI shows when the server cannot carry the call.
 pub mod call_relay;
+/// A one-to-one call outlives a lost connection: engine/call_again.rs.
+pub mod call_again;
 /// The voice room follows the server's list of who is in it: engine/voice_roster.rs.
 pub mod voice_roster;
 /// Device-to-device big files (docs/design/files-showcase.md, answer 10, 2026-10-11): offering a

@@ -399,20 +399,60 @@ fn a_new_offer_takes_the_place_of_a_connection_gone_quiet() {
     assert_eq!(hears(&back, Duration::from_secs(5)), (true, true), "the new offer takes the quiet one's place");
 }
 
-/// A 1:1 call's connection is never replaced by an offer, however quiet: the call has its own signals.
-/// Seen red 2026-12-22 with the call's room not told apart: "__call__: a new offer while the
-/// connection is quiet", left true.
+/// In a voice room and in a call alike, a new offer takes the place of a connection gone quiet, and of
+/// nothing else but my own offer when both dialled at once: the smaller key's stands.
+/// Seen red 2026-12-22 with a call left to its own signals, as before: "__call__: quiet", left false; and
+/// with the keys not compared: "r1: both dialled, theirs is the smaller key", left false.
 #[test]
-fn a_quiet_call_is_not_taken_over() {
-    let (mut mgr, outbound, _events) = test_manager("bb");
+fn a_new_offer_takes_the_place_of_a_quiet_connection_or_of_my_own_offer() {
+    let (mut mgr, outbound, _events) = test_manager("mm");
     direct(&mut mgr);
-    for (room, answered) in [("r1", true), (CALL_ROOM_ID, false)] {
-        let key = format!("from {room}");
-        mgr.cmd_voice_signal(key.clone(), room.into(), "offer".into(), a_voice_offer());
-        assert!(outbound.try_iter().any(|s| s.contains("answer")), "{room}: the first offer is answered");
+    let answers = |mgr: &mut WebrtcManager, key: &str, room: &str| {
+        outbound.try_iter().for_each(drop);
+        mgr.cmd_voice_signal(key.into(), room.into(), "offer".into(), a_voice_offer());
+        outbound.try_iter().any(|s| s.contains("\"answer\""))
+    };
+    for room in ["r1", CALL_ROOM_ID] {
+        let (smaller, larger) = (format!("aa in {room}"), format!("zz in {room}"));
+        assert!(answers(&mut mgr, &larger, room), "{room}: the first offer is answered");
+        assert!(!answers(&mut mgr, &larger, room), "{room}: heard from a moment ago");
         let Some(long_ago) = Instant::now().checked_sub(QUIET_FOR) else { return };
-        mgr.peers.get_mut(&key).unwrap().last_heard = long_ago;
-        mgr.cmd_voice_signal(key, room.into(), "offer".into(), a_voice_offer());
-        assert_eq!(outbound.try_iter().any(|s| s.contains("answer")), answered, "{room}: a new offer while the connection is quiet");
+        mgr.peers.get_mut(&larger).unwrap().last_heard = long_ago;
+        assert!(answers(&mut mgr, &larger, room), "{room}: quiet");
+        assert!(!answers(&mut mgr, &larger, "another room"), "{room}: a connection of something else is left alone");
+        mgr.peers.clear();
+        for (theirs, answered) in [(&smaller, true), (&larger, false)] {
+            mgr.cmd_offer_to(theirs.clone(), true, Some(room.into()));
+            let which = if answered { "smaller" } else { "larger" };
+            assert_eq!(answers(&mut mgr, theirs, room), answered, "{room}: both dialled, theirs is the {which} key");
+        }
     }
+}
+
+/// Two people connected, and one's device is gone without a word: the other's app calls the connection
+/// lost about ten seconds later, not after str0m's 21. A connection still heard from stays.
+/// Seen red 2026-12-22 with nothing let go of: "lost, and not much later", left 21.3 s.
+#[test]
+fn a_connection_that_falls_silent_is_lost_after_ten_seconds() {
+    let start = |key: &str| {
+        let m = WebrtcManager::start_on(key.into(), String::new(), "127.0.0.1:0");
+        m.set_call_connection(CallConnection::Direct, Vec::new());
+        m
+    };
+    let (a, b) = (start("aa"), start("bb"));
+    thread::sleep(Duration::from_millis(50));
+    a.offer_to_voice("bb".into(), "r1".into());
+    let (_, _, ea, eb) = pump(&a, &b, |ea, eb| connected(ea) && connected(eb), |_, _| {});
+    assert!(connected(&ea) && connected(&eb), "both connected: a {ea:?} / b {eb:?}");
+    drop(a);
+    let gone = Instant::now();
+    let lost = loop {
+        if b.poll_events().iter().any(|e| matches!(e, WebrtcEvent::Closed { .. })) {
+            break gone.elapsed().as_secs_f32();
+        }
+        assert!(gone.elapsed() < Duration::from_secs(60), "never called lost");
+        thread::sleep(Duration::from_millis(20));
+    };
+    assert!(lost >= LOST_AFTER.as_secs_f32() - 4.0, "not in the first moments: {lost} s");
+    assert!(lost < 18.0, "lost, and not much later: {lost} s");
 }

@@ -4,7 +4,7 @@
     "Simplified Chinese as written in mainland China, plain and natural, for a person new to computers. Say what the English means, never word for word. Short: a button stays a button's length.",
     "Address the reader as 你, never 您. The project speaks as 我们.",
     "Full-width punctuation in Chinese text: ，。：；？！（）“”、 and …… for an ellipsis. A label that ends with : ends with ：. No full stop at the end of a string whose English has none.",
-    "One half-width space between Chinese characters and Latin letters, digits or a {{placeholder}} (用 24 个单词恢复, 共 {{n}} 条), but none beside full-width punctuation.",
+    "One half-width space between Chinese characters and Latin letters, digits or a {{placeholder}} (用 24 个单词恢复, 共 {{n}} 条), but none beside full-width punctuation. The app takes the space beside a {{placeholder}} out when Chinese fills it, and puts one in when a number or Latin letters do.",
     "Keep every {{placeholder}} exactly as written, each as many times as the English has it; move it where Chinese wants it. Never translate the name inside.",
     "A glossary mark [[shown|term]] keeps its term: translate only the shown part, [[relay]] becomes [[中继|relay]], [[peers|peer]] becomes [[对等方|peer]]. Every mark of the English appears once in the Chinese, and no mark is added.",
     "Keep a leading or trailing space where the English has it, unless the piece becomes full-width punctuation. Keep every line break (written \\n).",

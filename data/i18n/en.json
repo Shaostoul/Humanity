@@ -315,7 +315,12 @@
     "air_co2_now": "{{now}} ppm now, {{low}} to {{high}} over the last day",
     "air_each_day": "{{mass}} a day",
     "air_gives_back": "What gives carbon dioxide back",
+    "air_going_out": "Going out",
+    "air_going_out_now": "{{t}} an hour",
     "air_hint": "The air of the ring your home is on: how it stands, and what takes carbon dioxide out of it and puts it in. ppm means parts in a million.",
+    "air_hole_hall": "hangar hall {{n}}",
+    "air_hole_strip": "strip {{n}}",
+    "air_holed": "Holed",
     "air_humidity": "Humidity",
     "air_methane": "Methane",
     "air_next_days": "Next, if nobody mends it: {{line}}. Days until then: about {{n}}.",
@@ -324,8 +329,11 @@
     "air_oxygen": "Oxygen",
     "air_percent": "{{n}}%",
     "air_ppm": "{{n}} ppm",
+    "air_pressure": "Pressure",
+    "air_pressure_now": "{{n}}% of the usual",
     "air_ring": "Ring {{n}}, where your home is",
     "air_share": "{{n}}% of the air",
+    "air_spare": "Spare air left",
     "air_takes_in": "What takes carbon dioxide in",
     "captain": "The captain",
     "captain_empty": "The colony's captain will be shown here, with what they ask of you. Nobody holds the post yet.",
@@ -2950,7 +2958,7 @@
       "mute": "Mute",
       "mute_hint": "Stops this person from sending messages. They can still read. Unmute undoes it.",
       "muted_count": "{{n}} muted",
-      "muted_intro": "Everyone currently muted. A [[muted|mute]] user can still read every channel but can't post until unmuted. Mute keeps their role intact (it does NOT demote them), so unmute restores them exactly as they were. Click Unmute to lift it, effective on their next message attempt.",
+      "muted_intro": "Everyone currently muted. A [[muted|mute]] user can still read every channel, but can't post, react, call or speak in voice until unmuted. They can write only to your admins and moderators. Mute keeps their role intact (it does NOT demote them), so unmute restores them exactly as they were. Click Unmute to lift it at once.",
       "muted_none": "No one is muted.",
       "muted_refresh_hint": "Asks the server for its mute list again.",
       "muted_title": "Muted users",
@@ -11218,7 +11226,6 @@
     "last_swapped": "Read again at {{when}}, after {{files}} changed.",
     "last_unchanged": "Checked at {{when}}: every data file is as the game read it.",
     "not_watching": "This data folder cannot be watched for saves ({{count}} files and folders read), so the game reads an edit when you press Reload or open the world.",
-    "refused_toast": "{{file}} was not read, so the game keeps what it had. {{why}}",
     "swapped_toast": "Data files read again: {{files}}.",
     "title": "Live data files",
     "unchanged_toast": "Every data file is as the game read it, so there was nothing to read again.",
@@ -13084,6 +13091,7 @@
     "connect_first": "Connect to this server in Chat first."
   },
   "calls": {
+    "connecting_again": "The connection was lost. Connecting again…",
     "ended_disconnected": "The call with {{name}} ended: the connection was lost.",
     "gate_close": "Close",
     "gate_close_hint": "Closes this card. The call does not start.",
@@ -14126,6 +14134,7 @@
     "erase_what_stays": "Some things stay, and you should know which before you decide. Moderation records stay: a ban, a mute, or a report someone made about you does not go away, and still applies if you come back with the same key. Your votes on decisions that have already closed stay, because the result rests on them, and so do the proposals you made. Bug reports and reports you sent stay for the admins, with your name and key taken out. A group you started is closed, with what was said in it. A pin you made, a room or a project you made, and the other side of a finished trade stay for the people they belong to, with your name taken off. Anything you published as a signed object was already copied to the servers this one is linked with, and cannot be called back from here. Copies other people already downloaded are theirs. Everything in this paragraph is in your export, so you can read it before you choose."
   },
   "vendor": {
+    "bought_sent_home": "Bought {{n}} {{item}} for {{total}} CR. {{home}} of it did not fit your pack and went home by the freight door.",
     "buy_some": "Buy {{n}}",
     "buy_some_hint": "Buy this much at the price shown. It goes into your backpack, and what does not fit goes to your home's storage by the freight door. Away from your ship it has to fit your pack.",
     "price_kg": "{{price}} CR a kilogram",
@@ -14145,7 +14154,6 @@
     "rates": "buy 125% of base · sell 50% of base",
     "sell": "Sell",
     "sell_all": "Sell all",
-    "sent_home": "{{n}} of it did not fit your pack and went home by the freight door.",
     "short_of_credits": "Not enough credits ({{total}} CR needed)",
     "sold": "Sold {{n}} {{item}} for {{total}} CR",
     "title": "Trading post"
@@ -15660,7 +15668,6 @@
     "file_line": "{{file}}, line {{line}}",
     "newer_data": "If you did not edit this file, it is probably newer than this copy of the app, and an update will fix it.",
     "rebuilt_toast": "Your home was rebuilt from {{files}}.",
-    "refused_toast": "{{file}} was not used, so your home stays as it was: {{why}}",
     "ship_not_assembled": "The ship did not assemble, so the old default home is showing instead. {{why}}. Your files were kept.",
     "wait_editor": "Saved home files wait until the build editor is closed, so they never change the home under your edits.",
     "wait_own_home": "Your home here is your own, kept in your save, so the home files in the data folder do not change it. In the Dev play mode the data files are the home.",
@@ -16515,10 +16522,12 @@
   },
   "unread_files": {
     "many": "The game could not read {{n}} of its data files, so it is using its own copies of them: {{files}}.",
+    "many_kept": "The game could not use {{n}} of its data files, so it keeps what it had: {{files}}.",
     "many_mixed": "The game could not read {{n}} of its data files: {{files}}. It is using its own copy of each one it has, and what the others hold is missing.",
     "many_no_copy": "The game could not read {{n}} of its data files. It has no copies of its own, so what they hold is missing from the game: {{files}}.",
     "more": "and {{n}} more",
     "one": "The game could not read {{file}}, so it is using its own copy of that file.",
+    "one_kept": "The game could not use {{file}}, so it keeps what it had.",
     "one_no_copy": "The game could not read {{file}}. It has no copy of its own, so what that file holds is missing from the game.",
     "see_settings": "Settings > Data says what is wrong with each.",
     "why": "What is wrong: {{why}}."
@@ -16801,7 +16810,7 @@
       "kick": "Kick",
       "kick_tip": "Disconnect them now. They can come back.",
       "mute": "Mute",
-      "mute_tip": "Stop them posting and sending direct messages here until unmuted.",
+      "mute_tip": "Stop them posting, reacting, calling and speaking in voice here until unmuted. They can still write to the admins and moderators.",
       "warn": "Warn",
       "warn_tip": "Send them the server's warning, a fixed sentence that names nobody."
     },
@@ -18420,7 +18429,8 @@
       "co2_watch": "more carbon dioxide than usual",
       "damp": "air damp enough for mould",
       "fog": "fog",
-      "o2_act": "too little oxygen to work safely"
+      "o2_act": "too little oxygen to work safely",
+      "thin": "the spare air used up, so the pressure falls"
     },
     "reason": {
       "animals": "Some of the ring's animals are gone, so less carbon dioxide is given back.",
@@ -18429,11 +18439,13 @@
       "condensers": "Some of the machines that dry the air have stopped, so the plants' water stays in it.",
       "damp": "The air is damp enough for mould to grow.",
       "fog": "The air holds all the water it can, so there is fog and the glass roof drips.",
+      "hole": "There is a hole in the ship, and this ring's air is going out through it.",
       "lights": "Some of the ring's light is out, so its plants take in less carbon dioxide.",
       "o2_low": "There is too little oxygen in the air to work safely.",
       "plants": "Some of the ring's plants are gone, so less carbon dioxide is taken in.",
       "scrubbers": "Some of the backup machines that take out carbon dioxide have stopped. The plants still do that work.",
-      "steady": "The plants take in as much carbon dioxide as the soil, the people and the animals give back."
+      "steady": "The plants take in as much carbon dioxide as the soil, the people and the animals give back.",
+      "thin": "This ring has lost air through a hole, so its pressure is low. New air is filling it again."
     },
     "state": {
       "act": "Act now",

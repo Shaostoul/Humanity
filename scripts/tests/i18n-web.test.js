@@ -249,6 +249,20 @@ test('i18n.js: placeholders, counts, and glossary marks built from text only', (
 // The glossary on every page (2026-10-23): a page that builds its markup as a string gets the
 // marks as [data-term] spans with every word escaped, and a value put into {{name}} (a listing
 // title, a person's name) is never read as a mark, whichever way the words reach the page.
+// The desktop app's twin: `a_value_meets_chinese_with_a_space_only_beside_latin` (humanity-core's
+// i18n.rs), on the same cases. Seen red with the seam left as the translator wrote it.
+test('i18n.js: a value meets Chinese with a space only beside Latin letters and numbers', async () => {
+  const { cases } = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'i18n-seams.json'), 'utf8'));
+  assert.ok(cases.length >= 12, 'the cases are there');
+  for (const c of cases) {
+    const files = { en: { meta: { code: 'en' }, x: { line: c.lang === 'en' ? c.words : 'English' } } };
+    if (c.lang !== 'en') files[c.lang] = { meta: { code: c.lang }, x: { line: c.words } };
+    const { i18n } = loadI18n(files);
+    await i18n.load(c.lang);
+    assert.strictEqual(i18n.t('x.line', c.vars), c.said, `${c.lang}: ${c.words}`);
+  }
+});
+
 test('i18n.js: html() builds escaped words with term spans, and a value is never a mark', () => {
   const { i18n, doc } = loadI18n({
     en: {

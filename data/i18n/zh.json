@@ -317,7 +317,12 @@
     "air_co2_now": "现在 {{now}} ppm，过去一天里在 {{low}} 到 {{high}} 之间",
     "air_each_day": "每天 {{mass}}",
     "air_gives_back": "放出二氧化碳的",
+    "air_going_out": "正在漏掉",
+    "air_going_out_now": "每小时 {{t}}",
     "air_hint": "你家所在那个环的空气：它的状况如何，什么在吸收二氧化碳，什么在放出二氧化碳。ppm 的意思是百万分之一。",
+    "air_hole_hall": "{{n}} 号机库大厅",
+    "air_hole_strip": "{{n}} 号厂区",
+    "air_holed": "破洞的地方",
     "air_humidity": "湿度",
     "air_methane": "甲烷",
     "air_next_days": "如果没人修好，接下来：{{line}}。距离那时的天数：约 {{n}}。",
@@ -326,8 +331,11 @@
     "air_oxygen": "氧气",
     "air_percent": "{{n}}%",
     "air_ppm": "{{n}} ppm",
+    "air_pressure": "气压",
+    "air_pressure_now": "平时的 {{n}}%",
     "air_ring": "第 {{n}} 环，你家所在的地方",
     "air_share": "空气的 {{n}}%",
+    "air_spare": "剩余的备用空气",
     "air_takes_in": "吸收二氧化碳的",
     "captain": "船长",
     "captain_empty": "聚居地的船长会显示在这里，还有船长请你做的事。目前还没有人担任这个职务。",
@@ -2952,7 +2960,7 @@
       "mute": "禁言",
       "mute_hint": "不让此人发送消息，但对方仍然可以阅读。“解除禁言”可以撤销。",
       "muted_count": "禁言了 {{n}} 人",
-      "muted_intro": "目前被禁言的所有人。[[被禁言|mute]]的用户仍然可以阅读每个频道，但在解除禁言之前不能发言。禁言不会改变对方的角色（不会降级），所以解除禁言后，一切恢复原样。点击“解除禁言”即可解除，在对方下次尝试发消息时生效。",
+      "muted_intro": "目前被禁言的所有人。[[被禁言|mute]]的用户仍然可以阅读每个频道，但在解除禁言之前，不能发言、添加表情回应、打电话或在语音频道里说话，只能给你的管理员和版主写消息。禁言不会改变对方的角色（不会降级），所以解除禁言后，一切恢复原样。点击“解除禁言”，立即解除。",
       "muted_none": "没有人被禁言。",
       "muted_refresh_hint": "重新向服务器索取禁言名单。",
       "muted_title": "被禁言的用户",
@@ -11220,7 +11228,6 @@
     "last_swapped": "{{when}} 重新读取，因为 {{files}} 有改动。",
     "last_unchanged": "{{when}} 检查过：所有数据文件都与游戏读取时一致。",
     "not_watching": "无法监视这个数据文件夹里的保存操作（已读取 {{count}} 个文件和文件夹），所以要等你按“立即重新加载数据文件”或打开世界时，游戏才会读取修改。",
-    "refused_toast": "未能读取 {{file}}，所以游戏沿用原有的内容。{{why}}",
     "swapped_toast": "已重新读取数据文件：{{files}}。",
     "title": "数据文件实时更新",
     "unchanged_toast": "所有数据文件都与游戏读取时一致，没有需要重新读取的内容。",
@@ -13086,6 +13093,7 @@
     "connect_first": "请先在“聊天”里连接到这个服务器。"
   },
   "calls": {
+    "connecting_again": "连接中断了。正在重新连接……",
     "ended_disconnected": "与 {{name}} 的通话已结束：连接中断。",
     "gate_close": "关闭",
     "gate_close_hint": "关闭这张卡片。不会开始通话。",
@@ -14128,6 +14136,7 @@
     "erase_what_stays": "有些内容会保留下来，你在决定之前应该知道是哪些。管理记录会保留：封禁、禁言，或别人对你的举报都不会消失，如果你用同一把密钥回来，它们仍然有效。你对已经结束的决定投出的票会保留，因为结果以它们为依据；你提出的提案也会保留。你发送的问题反馈和举报会为管理员保留，但其中你的名字和密钥会去掉。你创建的群组会关闭，里面说过的话也随之消失。你做的置顶、你创建的频道或项目，以及已完成的交易中对方的那一份，会为它们所属的人保留，但会去掉你的名字。你以签名对象发布的任何内容，都已经复制到与这个服务器相连的服务器，无法从这里收回。其他人已经下载的副本归他们所有。这一段提到的所有内容都在你的导出文件里，你可以先读过再做选择。"
   },
   "vendor": {
+    "bought_sent_home": "用 {{total}} CR 买了 {{n}} {{item}}。其中 {{home}} 装不进背包，已从货运门送回家。",
     "buy_some": "买入 {{n}}",
     "buy_some_hint": "按显示的价格买这么多。它会进入你的背包，装不下的会从货运门送到你的家中储物。离开飞船时，只能买背包装得下的量。",
     "price_kg": "每千克 {{price}} CR",
@@ -14147,7 +14156,6 @@
     "rates": "买入按基准价的 125% · 卖出按基准价的 50%",
     "sell": "出售",
     "sell_all": "全部出售",
-    "sent_home": "其中 {{n}} 装不进背包，已从货运门送回家。",
     "short_of_credits": "信用点不够（需要 {{total}} CR）",
     "sold": "卖出 {{n}} {{item}}，得到 {{total}} CR",
     "title": "交易站"
@@ -15662,7 +15670,6 @@
     "file_line": "{{file}}，第 {{line}} 行",
     "newer_data": "如果你没有编辑过这个文件，很可能是它的版本比你这份应用新，更新应用就能解决。",
     "rebuilt_toast": "已根据 {{files}} 重建你的家。",
-    "refused_toast": "{{file}} 没有生效，你的家保持原样：{{why}}",
     "ship_not_assembled": "飞船没能组装起来，所以现在显示的是旧的默认家。{{why}}。你的文件都保留着。",
     "wait_editor": "保存的家文件会等到建造编辑器关闭后才生效，所以不会在你编辑时改动你的家。",
     "wait_own_home": "你在这里的家是你自己的，保存在你的存档里，所以数据文件夹里的家文件不会改变它。在“开发”游戏模式下，数据文件就是你的家。",
@@ -16517,10 +16524,12 @@
   },
   "unread_files": {
     "many": "游戏无法读取 {{n}} 个数据文件，所以正在使用自己的副本：{{files}}。",
+    "many_kept": "游戏无法使用 {{n}} 个数据文件，所以继续使用原有的内容：{{files}}。",
     "many_mixed": "游戏无法读取 {{n}} 个数据文件：{{files}}。有自己副本的，游戏正在使用副本；没有副本的，里面的内容就缺失了。",
     "many_no_copy": "游戏无法读取 {{n}} 个数据文件。游戏没有自己的副本，所以这些文件里的内容在游戏中缺失了：{{files}}。",
     "more": "另外 {{n}} 个",
     "one": "游戏无法读取 {{file}}，所以正在使用这个文件的自带副本。",
+    "one_kept": "游戏无法使用 {{file}}，所以继续使用原有的内容。",
     "one_no_copy": "游戏无法读取 {{file}}。游戏没有自己的副本，所以这个文件里的内容在游戏中缺失了。",
     "see_settings": "“设置 > 数据”会说明每个文件出了什么问题。",
     "why": "问题是：{{why}}。"
@@ -16803,7 +16812,7 @@
       "kick": "踢出",
       "kick_tip": "立即断开对方的连接。对方可以再回来。",
       "mute": "禁言",
-      "mute_tip": "禁止对方在这里发言和发送私信，直到解除禁言。",
+      "mute_tip": "禁止对方在这里发言、添加表情回应、打电话和在语音频道里说话，直到解除禁言。对方仍然可以给管理员和版主写消息。",
       "warn": "警告",
       "warn_tip": "向对方发送服务器的警告，内容是固定的一句话，不提任何人的名字。"
     },
@@ -18422,7 +18431,8 @@
       "co2_watch": "二氧化碳比平时多",
       "damp": "空气潮湿到会长霉",
       "fog": "有雾",
-      "o2_act": "氧气太少，无法安全工作"
+      "o2_act": "氧气太少，无法安全工作",
+      "thin": "备用空气用完，气压下降"
     },
     "reason": {
       "animals": "环舱里的动物少了一部分，所以呼出的二氧化碳变少了。",
@@ -18431,11 +18441,13 @@
       "condensers": "一部分给空气除湿的机器停了，所以植物散发的水分留在了空气里。",
       "damp": "空气潮湿，已经到了会长霉的程度。",
       "fog": "空气里的水汽已经饱和，所以起了雾，玻璃屋顶也在滴水。",
+      "hole": "飞船上有一个破洞，这个环的空气正从那里漏出去。",
       "lights": "环舱里有一部分灯灭了，所以植物吸收的二氧化碳变少了。",
       "o2_low": "空气中的氧气太少，无法安全工作。",
       "plants": "环舱里的植物少了一部分，所以吸收的二氧化碳变少了。",
       "scrubbers": "一部分用来去除二氧化碳的备用机器停了。这项工作仍由植物承担。",
-      "steady": "植物吸收的二氧化碳，和土壤、人、动物放出的一样多。"
+      "steady": "植物吸收的二氧化碳，和土壤、人、动物放出的一样多。",
+      "thin": "这个环的空气从破洞漏掉了一些，所以气压偏低。新的空气正在补充进来。"
     },
     "state": {
       "act": "立即处理",
@@ -24964,7 +24976,12 @@
       "air_co2_now": "947ff3",
       "air_each_day": "4c0514",
       "air_gives_back": "f0c497",
+      "air_going_out": "fdcae0",
+      "air_going_out_now": "aeba7e",
       "air_hint": "20c74a",
+      "air_hole_hall": "4a76c0",
+      "air_hole_strip": "6ad7da",
+      "air_holed": "e3cc6b",
       "air_humidity": "ded406",
       "air_methane": "0ea61c",
       "air_next_days": "f7b044",
@@ -24973,8 +24990,11 @@
       "air_oxygen": "f50d04",
       "air_percent": "7f61e9",
       "air_ppm": "0de5fd",
+      "air_pressure": "204c04",
+      "air_pressure_now": "096002",
       "air_ring": "f77b99",
       "air_share": "aa3ece",
+      "air_spare": "6a80a2",
       "air_takes_in": "2daa6b",
       "captain": "d87a4f",
       "captain_empty": "b22d7c",
@@ -27599,7 +27619,7 @@
         "mute": "609f4b",
         "mute_hint": "b83d2a",
         "muted_count": "61013b",
-        "muted_intro": "ed77be",
+        "muted_intro": "7abec9",
         "muted_none": "2bc7b7",
         "muted_refresh_hint": "0b641c",
         "muted_title": "701466",
@@ -35867,7 +35887,6 @@
       "last_swapped": "2ec208",
       "last_unchanged": "d7bbac",
       "not_watching": "cbe7bc",
-      "refused_toast": "208cfe",
       "swapped_toast": "a2be5a",
       "title": "cb0ded",
       "unchanged_toast": "8d9371",
@@ -37733,6 +37752,7 @@
       "connect_first": "0b5fd1"
     },
     "calls": {
+      "connecting_again": "452c22",
       "ended_disconnected": "efac0e",
       "gate_close": "86ac0e",
       "gate_close_hint": "1d9d6d",
@@ -38775,6 +38795,7 @@
       "erase_what_stays": "64f3c2"
     },
     "vendor": {
+      "bought_sent_home": "56153d",
       "buy_some": "40dbd3",
       "buy_some_hint": "2c9b99",
       "price_kg": "220fb6",
@@ -38794,7 +38815,6 @@
       "rates": "ca3238",
       "sell": "8978fb",
       "sell_all": "acf4af",
-      "sent_home": "930b68",
       "short_of_credits": "2e35e5",
       "sold": "f3ac2e",
       "title": "6ecc87"
@@ -40309,7 +40329,6 @@
       "file_line": "efc735",
       "newer_data": "5669af",
       "rebuilt_toast": "c9e4d0",
-      "refused_toast": "dc9600",
       "ship_not_assembled": "f4d645",
       "wait_editor": "ec5b2d",
       "wait_own_home": "07e697",
@@ -41164,10 +41183,12 @@
     },
     "unread_files": {
       "many": "d4783f",
+      "many_kept": "930bab",
       "many_mixed": "c73011",
       "many_no_copy": "117ec8",
       "more": "1ccf28",
       "one": "5de71a",
+      "one_kept": "9cdba5",
       "one_no_copy": "a9ce3b",
       "see_settings": "022692",
       "why": "048c0f"
@@ -41450,7 +41471,7 @@
         "kick": "fbaa13",
         "kick_tip": "3e74ae",
         "mute": "609f4b",
-        "mute_tip": "a82998",
+        "mute_tip": "bfc47d",
         "warn": "a12016",
         "warn_tip": "59eb82"
       },
@@ -43069,7 +43090,8 @@
         "co2_watch": "7b1bd9",
         "damp": "be001d",
         "fog": "f3729e",
-        "o2_act": "5aea7e"
+        "o2_act": "5aea7e",
+        "thin": "e0aabb"
       },
       "reason": {
         "animals": "4e8202",
@@ -43078,11 +43100,13 @@
         "condensers": "edd7dd",
         "damp": "68c95a",
         "fog": "75db61",
+        "hole": "655e8a",
         "lights": "6576e0",
         "o2_low": "cebbd0",
         "plants": "3e346e",
         "scrubbers": "485cf8",
-        "steady": "f5c24e"
+        "steady": "f5c24e",
+        "thin": "cdfa2b"
       },
       "state": {
         "act": "674cf9",

@@ -50,8 +50,10 @@ const STAKE_PROGRAM: &str = "Stake11111111111111111111111111111111111111";
 const LARGEST_ANSWER: usize = 4 * 1024 * 1024;
 /// Solana's own limit on one transaction, in bytes.
 const LARGEST_TRANSACTION: usize = 1232;
-/// How many of a wallet's newest transactions the history holds.
-const HISTORY_ROWS: usize = 10;
+/// How many of a wallet's newest transactions the history holds: as many as Solana's public servers
+/// tell the contents of in one question. They count ten in ten seconds, and of ten asked for they told
+/// nine or seven, of eight all of them (measured 2026-12-22, BUG-674).
+const HISTORY_ROWS: usize = 8;
 /// Solana's own limit for one question about several accounts.
 const MOST_ACCOUNTS: usize = 100;
 /// How much of an account's contents is handed on. An NFT's name, the furthest thing the page reads,

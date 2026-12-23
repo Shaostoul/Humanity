@@ -2175,7 +2175,7 @@ pub fn detail_row(ui: &mut Ui, theme: &Theme, label: &str, value: &str) {
     // (the Home page's loop rows ran past the window, 2026-10-12).
     ui.horizontal_wrapped(|ui| {
         ui.label(
-            RichText::new(format!("{}:", label))
+            RichText::new(humanity_core::words::label_alone(label))
                 .color(theme.text_secondary())
                 .size(theme.small_size),
         );
@@ -2191,7 +2191,7 @@ pub fn detail_row(ui: &mut Ui, theme: &Theme, label: &str, value: &str) {
 pub fn detail_row_bold(ui: &mut Ui, theme: &Theme, label: &str, value: &str) {
     ui.horizontal_wrapped(|ui| {
         ui.label(
-            RichText::new(format!("{}:", label))
+            RichText::new(humanity_core::words::label_alone(label))
                 .color(theme.text_secondary())
                 .size(theme.body_size)
                 .strong(),

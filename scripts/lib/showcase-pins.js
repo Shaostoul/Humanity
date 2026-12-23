@@ -14,6 +14,9 @@
 const STICKY_PIN_RESETS = Object.freeze({
   wind: "auto",
   anim_clock: "auto",
+  // The sky's date (2026-12-22, engine/ipc.rs): a day holds the Sun, the Moon and the planets as they
+  // stand at its midnight UTC; "auto" is the real date.
+  sky_date: "auto",
   aurora: "1",
   room_gi: "1",
   present_dither: "1",

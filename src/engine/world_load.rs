@@ -440,7 +440,7 @@ pub(crate) fn load_world(state: &mut EngineState) {
     // degree every 19 days, so a J2000 ring would miss the Moon by up to 10
     // degrees of latitude. Cached once per world entry; a session moves it a
     // few hundredths of a degree.
-    state.solar_orbit_paths = solar_orbit_paths_now();
+    state.solar_orbit_paths = solar_orbit_paths_at(state.clock.sim_epoch_s);
     state.solar_orbit_paths_at = Some(std::time::Instant::now());
     log::info!("Map-sync: cached {} FPS orbit paths (thin lines)", state.solar_orbit_paths.len());
 
@@ -738,13 +738,7 @@ pub(crate) fn place_decorations(state: &mut EngineState, machine_world_pos: &std
 /// REAL ecliptic longitude (orbit radii still log-compressed to
 /// fit the room — true AU ratios can't show indoors).
 pub(crate) fn build_hologram(state: &mut EngineState) {
-    let sim_t_now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs_f64())
-        .unwrap_or(0.0)
-        - 946_728_000.0; // Unix secs at the J2000.0 epoch
-    let hologram =
-        crate::renderer::hologram::generate_hologram_from_cosmos(sim_t_now);
+    let hologram = crate::renderer::hologram::generate_hologram_from_cosmos(state.clock.sim_epoch_s);
 
     let orbit_mat = gpu!(state).renderer.add_material([0.3, 0.7, 0.9, 0.8], 0.0, 0.3);
     let ring_disc_mat = gpu!(state).renderer.add_material([0.8, 0.7, 0.5, 0.6], 0.0, 0.4);
@@ -945,15 +939,10 @@ pub(crate) fn replace_home_air(world: &mut hecs::World, own_air: bool, metabolic
 }
 
 
-/// Every orbiting body's ring as it lies now (`load_world` says why now): ellipse points in
+/// Every orbiting body's ring as it lies at a moment, the frame's clock (`load_world` says why now): ellipse points in
 /// parent-frame metres, the parent's id, "planet" or "moon", and the body's id.
-pub(crate) fn solar_orbit_paths_now() -> Vec<(Vec<glam::DVec3>, String, String, String)> {
+pub(crate) fn solar_orbit_paths_at(ring_sim_t: f64) -> Vec<(Vec<glam::DVec3>, String, String, String)> {
     let mut out = Vec::new();
-    let ring_sim_t = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs_f64())
-        .unwrap_or(0.0)
-        - 946_728_000.0; // Unix secs at J2000.0 epoch
     for b in humanity_core::cosmos::sol_bodies() {
         // Cache EVERY orbiting body's ring, tagged planet/moon so the Sky
         // settings filter at draw time (v0.786). Direct sun-orbiters =
@@ -996,7 +985,7 @@ pub(crate) fn orbit_paths_due(reuse: bool, since_s: f32) -> bool {
 pub(crate) fn refresh_orbit_paths(state: &mut EngineState) {
     let since = state.solar_orbit_paths_at.map_or(f32::MAX, |t| t.elapsed().as_secs_f32());
     if orbit_paths_due(humanity_core::reuse::enabled(), since) {
-        state.solar_orbit_paths = solar_orbit_paths_now();
+        state.solar_orbit_paths = solar_orbit_paths_at(state.clock.sim_epoch_s);
         state.solar_orbit_paths_at = Some(std::time::Instant::now());
     }
 }

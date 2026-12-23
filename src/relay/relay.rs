@@ -1442,13 +1442,13 @@ pub enum RelayMessage {
         count: usize,
     },
 
-    /// Voice call signaling (ring/accept/reject/hangup) — forwarded peer-to-peer.
+    /// Voice call signaling (ring/accept/reject/hangup) — forwarded peer-to-peer; `resume` is the relay's own to answer.
     #[serde(rename = "voice_call")]
     VoiceCall {
         from: String,
         from_name: Option<String>,
         to: String,
-        action: String, // "ring" | "accept" | "reject" | "hangup"
+        action: String, // "ring" | "accept" | "reject" | "hangup" | "resume" (handlers/reach.rs resume_call)
         /// The callee's friendship pass for the caller (handlers/friend_passes.rs); read by the relay, never forwarded.
         #[serde(default, skip_serializing_if = "Option::is_none")] friend_cert: Option<String>,
     },
@@ -3959,6 +3959,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 }
                             }
                         }
+                        // What a muted person may not do, whichever way the message is read below (handlers/mute.rs).
+                        if crate::relay::handlers::mute::refused(&state_clone, &my_key_for_recv, &raw) { continue; }
                         match raw.get("type").and_then(|t| t.as_str()) {
                             Some("sync_save") => {
                                 handle_sync_save(&state_clone, &my_key_for_recv, &raw).await;
@@ -4122,24 +4124,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                     .and_then(|p| p.display_name.clone())
                                     .unwrap_or_else(|| "Anonymous".to_string());
 
-                                // Check if user is muted. Two sources:
-                                //  (1) the v0.246 muted_members table
-                                //      (orthogonal to role — preferred);
-                                //  (2) legacy role == "muted" (pre-v0.246
-                                //      destructive /mute) — still honored
-                                //      so old mutes don't silently lift on
-                                //      upgrade. Unmute clears both.
                                 let user_role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                let muted = user_role == "muted"
-                                    || state_clone.db.is_muted(&my_key_for_recv).unwrap_or(false);
-                                if muted {
-                                    let private = RelayMessage::Private {
-                                        to: my_key_for_recv.clone(),
-                                        message: "You are muted and cannot send messages.".to_string(),
-                                    };
-                                    let _ = state_clone.broadcast_tx.send(private);
-                                    continue;
-                                }
                                 // A shared room refuses a key a linked server banned (handlers/federation_log.rs).
                                 if crate::relay::handlers::federation_log::refused_in_shared_room(&state_clone, &my_key_for_recv, &channel) { continue; }
 

@@ -75,9 +75,12 @@ make balances and histories say that Solana did not answer. A busy server needs 
   that is already there is listed under that account alone. Both lists are asked for at once, and what each
   transaction moved in one question after them. Solana's public servers take 2 to 6 seconds for each, so the
   amounts are waited for until 10 of the 12 seconds are gone; then the rows go out without them, marked not
-  `read`, and the page offers to ask again (BUG-672).
+  `read`, and the page offers to ask again (BUG-672). A history is the eight newest transactions, because those
+  servers tell the contents of about nine in ten seconds to one address and refuse the rest (BUG-674). So a second
+  person's history within ten seconds of the first still comes without its amounts, on a server whose owner has
+  named no Solana server of their own.
 - The server cuts Solana's answers down to what the page shows: the validators are 314 KB as Solana
-  sends them, ten transactions about 300 KB.
+  sends them, eight transactions about 240 KB.
 - **Why payments are off at first:** in some places passing payments on for other people may need a licence:
   [the finding](../reference/findings/2026-12-22-passing-on-payments.md). `/api/server-info` says whether this
   server does, and the Send tab gives the reason instead of the form where it does not.

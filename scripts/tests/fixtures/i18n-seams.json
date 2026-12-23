@@ -1,0 +1,120 @@
+{
+ "about": "What a filled line reads where a value meets Chinese words: no space beside Chinese, one beside a Latin letter or a number. The desktop app's `fill` (crates/humanity-core/src/i18n.rs) and the website's `fillVars` (web/shared/i18n.js) both pass these.",
+ "cases": [
+  {
+   "lang": "zh",
+   "words": "对方的许可已在 {{day}} 到期。",
+   "vars": {
+    "day": "12 月 21 日"
+   },
+   "said": "对方的许可已在 12 月 21 日到期。"
+  },
+  {
+   "lang": "zh",
+   "words": "你住在 {{home}}。",
+   "vars": {
+    "home": "家园（只有你自己）"
+   },
+   "said": "你住在家园（只有你自己）。"
+  },
+  {
+   "lang": "zh",
+   "words": "给 {{name}} 发消息",
+   "vars": {
+    "name": "小明"
+   },
+   "said": "给小明发消息"
+  },
+  {
+   "lang": "zh",
+   "words": "给 {{name}} 发消息",
+   "vars": {
+    "name": "José"
+   },
+   "said": "给 José 发消息"
+  },
+  {
+   "lang": "zh",
+   "words": "下一船{{when}}后到。",
+   "vars": {
+    "when": "6 天"
+   },
+   "said": "下一船 6 天后到。"
+  },
+  {
+   "lang": "zh",
+   "words": "{{who}}没有放进你的家",
+   "vars": {
+    "who": "Turkey"
+   },
+   "said": "Turkey 没有放进你的家"
+  },
+  {
+   "lang": "zh",
+   "words": "已装{{n}}的水",
+   "vars": {
+    "n": "50%"
+   },
+   "said": "已装 50% 的水"
+  },
+  {
+   "lang": "zh",
+   "words": "{{a}}和{{b}}",
+   "vars": {
+    "a": "Ann",
+    "b": "小明"
+   },
+   "said": "Ann 和小明"
+  },
+  {
+   "lang": "zh",
+   "words": "{{label}} {{value}}",
+   "vars": {
+    "label": "混种栽培塔",
+    "value": "番茄"
+   },
+   "said": "混种栽培塔 番茄"
+  },
+  {
+   "lang": "zh",
+   "words": "一共 {{n}}，用了 {{m}} 天",
+   "vars": {
+    "n": "5",
+    "m": "3"
+   },
+   "said": "一共 5，用了 3 天"
+  },
+  {
+   "lang": "zh",
+   "words": "在 {{place}} 里",
+   "vars": {
+    "place": ""
+   },
+   "said": "在  里"
+  },
+  {
+   "lang": "zh",
+   "words": "错误：{{why}}",
+   "vars": {
+    "why": "no such file"
+   },
+   "said": "错误：no such file"
+  },
+  {
+   "lang": "ja",
+   "words": "残り{{n}}個",
+   "vars": {
+    "n": "5"
+   },
+   "said": "残り5個"
+  },
+  {
+   "lang": "en",
+   "words": "Message {{name}} now",
+   "vars": {
+    "name": "小明"
+   },
+   "said": "Message 小明 now"
+  }
+ ]
+}

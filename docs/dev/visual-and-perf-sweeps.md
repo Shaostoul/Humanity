@@ -59,7 +59,10 @@ points at the newest, which the perf report and workflow read by default.
 Add an entry to `tests/visual/vantages.json`. `showcase.time` is the game clock
 (`12 - lon/15` is roughly local noon at that longitude, with east longitude positive: the
 clock is Greenwich-referenced, so the Fuji vantages at lon 138.8 use about 2.9; see the file's
-`_clock_note`); `sea` is 0 glassy .. 1 storm. `camera` takes the same
+`_clock_note`); `sea` is 0 glassy .. 1 storm. A view of the ground on another world (a `body` other
+than `earth`, with a `lat` and a `lon`) also names its day in `showcase.sky_date`, one when the Sun is
+up there: the other bodies turn by the real date, so without one it is dark for half of each month
+(`_sky_date_note`; a lib test refuses a view without it). `camera` takes the same
 fields `debug/camera_request.json` accepts (`body`, `lat`, `lon`,
 `altitude_km`, `look_offset_deg`, or `aim: "sun"`). Write an honest `expect`
 and list the `regressions` the vantage guards against.

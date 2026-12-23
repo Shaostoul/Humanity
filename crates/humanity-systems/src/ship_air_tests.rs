@@ -426,6 +426,184 @@ fn a_crop_failure_and_a_lost_flock_move_the_air() {
     assert!((gaps[0] - gaps[1]).abs() < 0.5, "the air jumped when the event was dropped: {gaps:.2?}");
 }
 
+/// WHAT A HOLE COSTS IS AIR (the design's table 13.6), straight out of the ring, and nothing else is made or lost: the
+/// carbon that went out is counted, and what stays is mixed as it was. Seen red 2026-12-22 with the hole's own m2
+/// left out of the sum: "0.01 m2 for 24 h let out 12364.9 t, the design says 124".
+#[test]
+fn a_hole_takes_the_tonnes_the_design_says() {
+    let mut m = model();
+    m.data.spare_air = SpareAir { share_of_ring: 0.0, let_in_t_h: 0.0, made_t_day: 0.0 };
+    for (m2, hours, tonnes) in [(0.01, 24.0, 124.0), (1.0, 1.0, 517.0), (1.0, 24.0, 12_400.0), (16.0, 1.0, 8_300.0)] {
+        let mut air = m.settled();
+        let carbon = air.carbon();
+        air.working.hole_m2 = m2;
+        m.step(&mut air, 0.0, hours / 24.0);
+        let lost = air.missing_kpa / f64::from(SEA_LEVEL_KPA) * m.full_t();
+        println!("{m2} m2 for {hours} h: {lost:.0} t");
+        assert!((lost / tonnes - 1.0).abs() < 0.02, "{m2} m2 for {hours} h let out {lost:.1} t, the design says {tonnes}");
+        assert!((air.carbon() / carbon - 1.0).abs() < 1.0e-9, "carbon came or went");
+        let b = m.breathed(&air);
+        assert!((b.o2_pct - 20.95).abs() < 0.02, "{}% oxygen of what is left", b.o2_pct);
+    }
+}
+
+fn hole(id: u32, part: &str, m2: f64, began: f64, mended: Option<f64>, clock_speed: f64) -> Hole {
+    Hole { id, hull: sealing::SHIP.into(), part: part.into(), to: sealing::SPACE.into(), m2, cause: sealing::Cause::Debris, by: sealing::Maker::Nobody, began, speeds: vec![(began, clock_speed)], mended }
+}
+
+/// THE SPARE AIR MAKES UP FOR A HOLE until it is gone, then the pressure falls for the whole ring and only that ring;
+/// mended, the fleet's new air brings it back up. Seen red 2026-12-22 with no spare air let in:
+/// "after 6 h: 100.82729075844209 kPa, 0 kPa of spare used".
+#[test]
+fn the_spare_air_holds_the_ring_until_it_is_gone() {
+    let m = model();
+    let full = f64::from(SEA_LEVEL_KPA);
+    let after = |days: f64, mended: Option<f64>| {
+        let mut ship = ShipAir::default();
+        ship.set_holes(vec![hole(1, "hall-1-5", 4.0, 50.0, mended, 1.0)]);
+        m.advance(&mut ship, 50.0 + days);
+        ship
+    };
+    let at = |ship: &ShipAir, ring: usize| m.pressure_kpa(&ship.rings[ring]);
+    // 4 m2 draws nearly 2,000 t an hour, so 25,000 t last about half a day.
+    let six_h = after(0.25, None);
+    assert!(at(&six_h, 0) > full - 0.001 && six_h.rings[0].spare_used_kpa > 0.3, "after 6 h: {} kPa, {} kPa of spare used", at(&six_h, 0), six_h.rings[0].spare_used_kpa);
+    let next = m.status(0, &six_h.rings[0], six_h.at_day).next.expect("the spare will not last");
+    assert!(next.line == words::LINE_THIN && (0.1..0.6).contains(&next.days), "{next:?}");
+    let five = after(5.0, None);
+    println!("a 4 m2 hole in a hall, five days: {:.2} kPa, {:.0} t an hour", at(&five, 0), m.status(0, &five.rings[0], five.at_day).hole.unwrap().lost_t_h);
+    assert!((full * 0.90..full * 0.96).contains(&at(&five, 0)), "day 5: {} kPa", at(&five, 0));
+    assert_eq!((at(&five, 1), five.rings[1].spare_used_kpa, five.rings[1].lost), (full, 0.0, 0.0), "the other ring lost air");
+    let s = m.status(0, &five.rings[0], five.at_day);
+    assert_eq!((s.state, s.reason), (words::WATCH, words::HOLE), "thinner than at sea level, and as good as at 620 m");
+    // Short of breath at 15.7 kPa of oxygen in the lungs, when the ring is down to 81.2 kPa.
+    let next = s.next.expect("what comes if nobody mends it");
+    println!("next: {next:?}");
+    assert_eq!(next.line, words::LINE_O2_ACT);
+    let thin = after(5.0 + f64::from(next.days) + 0.02, None);
+    assert!((at(&thin, 0) - 81.2).abs() < 0.3, "{} kPa then", at(&thin, 0));
+    assert_eq!(m.status(0, &thin.rings[0], thin.at_day).state, words::ACT);
+    let h = s.hole.expect("the card is told of it");
+    assert!((f64::from(h.pressure_kpa) - at(&five, 0)).abs() < 0.01 && h.spare_t < 1.0 && (1_500.0..2_068.0).contains(&h.lost_t_h), "{h:?}");
+    // Mended on day 5: 7,000 t a day come back.
+    let later = after(15.0, Some(55.0));
+    let back = (at(&later, 0) - at(&five, 0)) / full * m.full_t();
+    assert!((65_000.0..75_000.0).contains(&back), "ten days brought back {back:.0} t");
+    let s = m.status(0, &later.rings[0], later.at_day);
+    assert_eq!((s.state, s.reason, s.next), (words::WATCH, words::THIN, None), "patched, and short of air");
+    assert_eq!(s.co2_ppm, m.breathed(&later.rings[0]).co2_ppm, "the card and the people there count it alike");
+    let full_again = after(80.0, Some(55.0));
+    assert_eq!((at(&full_again, 0), m.status(0, &full_again.rings[0], full_again.at_day).hole), (full, None));
+    assert_eq!(m.status(1, &five.rings[1], five.at_day).hole, None);
+}
+
+/// ONE WHO JOINS LATE READS THE SAME PRESSURE AS ONE WHO STAYED, through two holes and their mending; and a clock run
+/// 72 times faster loses a 72nd as much in each of its hours. Seen red 2026-12-22 with the clock's speed left out:
+/// "an hour at 72 times the speed lost 1.0 times less".
+#[test]
+fn a_hole_is_the_same_for_one_who_stayed_and_one_who_joined() {
+    let m = model();
+    let (mut stayed, mut joined) = (ShipAir::default(), ShipAir::default());
+    let mut now = 100.3;
+    while now < 130.0 {
+        if now >= 110.41 {
+            let mut holes = vec![hole(1, "hall-1-5", 4.0, 110.41, (now >= 112.27).then_some(112.27), 1.0)];
+            if now >= 111.0 {
+                holes.push(hole(2, "strip-1-9", 2.0, 111.0, None, 1.0));
+            }
+            stayed.set_holes(holes);
+        }
+        m.advance(&mut stayed, now);
+        now += 0.0137;
+    }
+    joined.set_holes(stayed.holes.clone());
+    for ship in [&mut stayed, &mut joined] {
+        m.advance(ship, 130.0);
+    }
+    let (a, b) = (m.pressure_kpa(&stayed.rings[0]), m.pressure_kpa(&joined.rings[0]));
+    println!("{a:.3} and {b:.3} kPa");
+    assert!(a < 95.0 && (a - b).abs() < 0.01, "the one who stayed {a} kPa, the one who joined {b}");
+    let lost = |speed: f64| {
+        let mut ship = ShipAir::default();
+        ship.set_holes(vec![hole(1, "hall-1-5", 16.0, 50.0, None, speed)]);
+        m.advance(&mut ship, 50.0 + 1.0 / 24.0);
+        ship.rings[0].lost
+    };
+    let times = lost(1.0) / lost(72.0);
+    assert!((times / 72.0 - 1.0).abs() < 0.05, "an hour at 72 times the speed lost {times:.1} times less");
+}
+
+/// THE CARD KNOWS AT ONCE (BUG-677). What is holed, patched, failed or mended inside a quarter hour is so from that moment, though
+/// the air is worked out on the quarter hours: a hole made ten minutes into one draws its whole size, and patched it
+/// draws nothing. Seen red 2026-12-22 with the state taken at the quarter hour's start:
+/// "just made: Working { ... hole_m2: 5.325854291518529 }".
+#[test]
+fn what_happens_inside_a_quarter_hour_is_known_at_once() {
+    let m = model();
+    let minute = 1.0 / 1440.0;
+    let start = 50.0 + 10.0 * minute;
+    let mut ship = ShipAir::default();
+    m.advance(&mut ship, start);
+    ship.set_holes(vec![hole(1, "hall-1-5", 16.0, start, None, 1.0)]);
+    assert!(m.advance(&mut ship, start + 0.1 * minute));
+    let w = &ship.rings[0].working;
+    assert!((15.0..16.0).contains(&w.hole_m2) && w.failed() == Some(words::HOLE), "just made: {w:?}");
+    ship.set_holes(vec![hole(1, "hall-1-5", 16.0, start, Some(start + 60.0 * minute), 1.0)]);
+    m.advance(&mut ship, start + 60.1 * minute);
+    let air = &ship.rings[0];
+    assert!(air.working.failed().is_none() && air.spare_used_kpa > 0.2, "just patched: {:?}", air.working);
+    let said = |events: Vec<AirEvent>, now: f64| {
+        let mut ship = ShipAir::default();
+        ship.set_events(events);
+        m.advance(&mut ship, now);
+        m.status(0, &ship.rings[0], ship.at_day).reason
+    };
+    let lamps = |mended| vec![AirEvent { kind: "lamps_out".into(), ring: 0, began: start, mended }];
+    // The server's clock may be a moment ahead of the game's.
+    assert_eq!((said(lamps(None), start - 0.01 * minute), said(lamps(None), start + minute)), (words::LIGHTS, words::LIGHTS));
+    assert_eq!(said(lamps(Some(start + 2.0 * minute)), start + 3.0 * minute), words::STEADY);
+}
+
+/// A CLOCK MADE FASTER WHILE A HOLE IS OPEN changes nothing about how much a real hour lets out: an hour at real time
+/// and then an hour in which the clock runs three days lose what two hours do. Seen red 2026-12-22 with the first
+/// speed kept: "two real hours let out 0.6553245655037839 kPa, and with the second at 72 times the speed
+/// 21.367048876601544".
+#[test]
+fn a_faster_clock_lets_no_more_out_in_a_real_hour() {
+    let mut m = model();
+    m.data.spare_air = SpareAir { share_of_ring: 0.0, let_in_t_h: 0.0, made_t_day: 0.0 };
+    let missing = |days: f64, speeds: Vec<(f64, f64)>| {
+        let mut ship = ShipAir::default();
+        ship.set_holes(vec![Hole { speeds, ..hole(1, "hall-1-5", 16.0, 50.0, None, 1.0) }]);
+        m.advance(&mut ship, 50.0 + days);
+        ship.rings[0].missing_kpa
+    };
+    let hour = 1.0 / 24.0;
+    let mut h = hole(1, "hall-1-5", 16.0, 50.0, None, 1.0);
+    assert!(h.clock_runs(sealing::Now { day: 50.0 + hour, clock_speed: 72.0 }), "news to an open hole");
+    let (plain, faster) = (missing(2.0 * hour, vec![(50.0, 1.0)]), missing(73.0 * hour, h.speeds.clone()));
+    println!("two real hours: {plain:.4} kPa, and with the second at 72 times the speed {faster:.4}");
+    assert!((faster / plain - 1.0).abs() < 0.01, "two real hours let out {plain} kPa, and with the second at 72 times the speed {faster}");
+    assert!(!h.clock_runs(sealing::Now { day: 51.0, clock_speed: 72.0 }), "the same speed again");
+    h.mended = Some(60.0);
+    assert!(!h.clock_runs(sealing::Now { day: 61.0, clock_speed: 1.0 }), "a patched hole lets nothing out at any speed");
+}
+
+/// WHAT IT COSTS one who joins a world holed long ago: all of it worked out at once, both rings.
+#[test]
+fn a_long_holed_ring_is_worked_out_quickly() {
+    let m = model();
+    for (days, holes) in [(30.0, 1), (30.0, 10), (1000.0, 1)] {
+        let mut ship = ShipAir::default();
+        ship.set_holes((0..holes).map(|i| hole(i + 1, &format!("hall-1-{}", i + 1), 4.0, 50.0, None, 1.0)).collect());
+        let start = std::time::Instant::now();
+        m.advance(&mut ship, 50.0 + days);
+        let ms = start.elapsed().as_secs_f64() * 1000.0;
+        println!("{holes} holes open {days} days: {ms:.0} ms, unoptimised; {:.1} kPa", m.pressure_kpa(&ship.rings[0]));
+        assert!(ship.rings.iter().all(|r| r.co2_g_m3.is_finite() && m.pressure_kpa(r) >= 0.0) && ms < 20_000.0);
+    }
+}
+
 /// What the Colony page's card is told: a ring with nothing wrong is good, and what its plants take
 /// in is what the rest give back; one in the dark is worth watching at once, says why and when the
 /// next line comes, and is harming people when it passes that one. Seen red 2026-12-22 with a failing

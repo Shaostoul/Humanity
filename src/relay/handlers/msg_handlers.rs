@@ -511,18 +511,11 @@ async fn deposit_dm(
     let is_self_copy = to == my_key;
     let user_role = state.db.get_role(my_key).unwrap_or_default();
 
-    // Mute has to consult the muted_members TABLE, not just the legacy role.
-    // Since v0.246 `/mute` writes only to that table and deliberately leaves
-    // user_roles alone (see the schema note on muted_members, and the
-    // `is_muted_is_table_only_not_legacy_role` test in storage/channels.rs), so
-    // a role check on its own matched nobody: every muted person could still
-    // DM, which is the harassment case mute exists for. Public chat has always
-    // called is_muted (relay.rs); this path never did. The legacy role is kept
-    // in the check because old rows may still carry it.
-    // An appeal keeps its way in (BUG-620; the Rules page promises it): a muted person can still
-    // write to this server's admins and moderators, by the same gates and limits as anyone below,
-    // and keep their own copy of it. Never through the door, whose notes no person reads.
-    if user_role == "muted" || state.db.is_muted(my_key).unwrap_or(false) {
+    // A mute stops a direct message too (handlers/mute.rs), but an appeal keeps its way in (BUG-620;
+    // the Rules page promises it): a muted person can still write to this server's admins and
+    // moderators, by the same gates and limits as anyone below, and keep their own copy of it.
+    // Never through the door, whose notes no person reads.
+    if crate::relay::handlers::mute::muted(&state.db, my_key) {
         let to_staff = is_self_copy || is_staff_role(&state.db.get_role(&to).unwrap_or_default());
         if !to_staff || door.org_pass.is_some() || door.door.is_some() {
             let _ = state.broadcast_tx.send(RelayMessage::Private {
@@ -702,6 +695,9 @@ pub async fn handle_voice_call(
     action: String,
     friend_cert: Option<String>,
 ) {
+    if action == "resume" {
+        return reach::resume_call(state, my_key, &to);
+    }
     // Who can reach me (handlers/reach.rs): a ring the callee's call setting refuses, and any
     // other call message outside a call it let through, hears nothing at all, whatever the
     // callee's presence: it rings out (10c, BUG-172).
@@ -761,8 +757,9 @@ pub async fn handle_webrtc_signal(
     let target_connected = state.peers.read().await.contains_key(&to);
     if !target_connected {
         // Same rule as handle_voice_call: no answer for a hidden target, so
-        // a connection offer cannot be used to probe whether they are online.
-        if may_report_offline(state, &to) {
+        // a connection offer cannot be used to probe whether they are online. In a call that is
+        // connecting again, both apps say so themselves.
+        if may_report_offline(state, &to) && !reach::call_is_open(state, my_key, &to) {
             let private = RelayMessage::Private {
                 to: my_key.to_string(),
                 message: "User is not online.".to_string(),
@@ -2983,7 +2980,7 @@ pub async fn handle_game_join(
         "rejoin": is_rejoin,
         "ranks": super::shared_build::ranks_of(state, my_key), // what they may build or take down beyond their own plot (increment 5)
         "rules": super::gameplay_rules::welcome_field(state), // the gameplay rules everyone here plays by (2026-11-21)
-        "ship_air": super::ship_air_events::welcome_field(&world.air_events), // what has failed in the ship's air (2026-12-22)
+        "ship_air": super::ship_air_events::welcome_field(&world), // what has failed in the ship's air, and where it is holed (2026-12-22)
     });
     home.add_to_welcome(&mut welcome); // a guest: which kind was full, how many of each are free (increment 6, game_state.rs)
     if let Some(q) = current_quest {

@@ -187,6 +187,25 @@ proposed removal or flattening, and the risk.
    - `scripts/reorg-docs.js`: the one-shot docs reorganisation of June 2026 ("One-shot docs
      reorg"), long since run.
 
+### 2026-12-22, the operator's PC and GitHub (no source file changed)
+
+The operator: "I almost feel like we should do a full cleanup of the files/folders. [...] We have to
+careful not to break or lose anything valuable though." Done with his go-ahead, from `C:\Humanity`:
+
+- **Copied first**, to `E:\HumanityOS\cleanup-2026-12-22\keep\`: every branch in one git bundle (the parked
+  ones were on this PC only) and the old website's archive. Each copy was compared or restored to check it.
+- **Moved to `delete-after-2027-01-22\` beside it** (6,915 files, 12.2 GB, each compared before its original
+  went): test folders no script names, picture sweeps from August to October, two old test copies of the game
+  and old logs. Kept in `.probe-rig/sweeps/`: the five sweeps the docs cite and the newest one.
+- **Deleted:** 12 finished agents' worktrees and 59 GitHub branches, each with nothing that main lacked.
+- **Left alone:** build folders. `scripts/pc-disk-guard.js` trims them every hour, and emptying them by hand
+  only makes every session compile again.
+
+**Never proposed for removal: icons, pictures and other art, used or not.** The same day: "I don't want to get
+rid of any icons/assets like that as we might end up using them in the future. Unless we've replaced them with
+like vector art or something I'm disinclined to delete icon art." So `assets/icons/` and
+`web/shared/landing/` stay whole, though most of their files are named by nothing today.
+
 ## Found, not removed
 
 Each needs a decision (the operator's, or the next pass's), or sat in an area another session held

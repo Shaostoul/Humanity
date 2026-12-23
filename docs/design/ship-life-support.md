@@ -1134,7 +1134,7 @@ has air of its own only under its own lids, the slabs in its design's `floors`:
 | c1, **built 2026-12-22** | The ship's shared places (the Commons, the streets, the other plots) breathe the ring's temperature, humidity and oxygen (`engine/survival_env.rs`); every game on one clock works out the same air | a person in the Commons breathes the ring's figure, and foul air on the ring is not the home's (`a_person_in_the_commons_breathes_the_rings_air`); two players agree |
 | c2, **built 2026-12-22** | The player's own open garden and grass read the ring's air; the house airs into it (12.9) | the home's own air is its house and greenhouses, not its garden (`each_home_breathes_its_own_air`); the house settles above the ring by one person's breath, and the water adds up (`a_home_open_to_the_ring_airs_into_it`, `the_cell_home_holds_every_air_and_returns_its_water`) |
 | d, **built 2026-12-22** | The figures on Colony: `ShipAirStatus` is published, and the card "The ship's air" (`src/gui/pages/colony.rs` `air`) draws it | the reading's own tests; `the_air_card_says_its_readings_and_what_is_next`; seen in the game 2026-12-22: Good, 367 ppm at noon and 359 to 444 over the day, plants 285 t against soil 266, people 13 and animals 5.7 |
-| e | Failures that move it: lamps, condensers, a crop, a herd, and a hole in the hull, which needs the air's own pressure kept as a stock. In four parts, three of them built: 12.11 | each runs to the times in 12.1 |
+| e | Failures that move it: lamps, condensers, a crop, a herd, and a hole in the hull. In four parts, all built: 12.11 | each runs to the times in 12.1 |
 
 **Two questions were the operator's, and he answered both on 2026-12-22:**
 
@@ -1162,7 +1162,7 @@ calls the same thing:
 |---|---|
 | A drill the world's owner starts and ends: `air.fail` and `air.mend` in the owner's list of actions (`data/admin/actions.json`), which the app and the website both draw under "Every admin action" and an AI can run | **built 2026-12-22** |
 | An attack ([alien-invasions.md](alien-invasions.md)), which can take a ring's lamps, its condensers or a herd | with that plan's own rungs |
-| A hole in the hull (section 13) | after section 13's first rung, since the air then needs its own pressure kept |
+| A hole in the hull (section 13): `air.hole` and `air.patch` in the same list | **built 2026-12-22** (13.9 rung 3) |
 
 **Every game works out the same answer.** The ring's air is a sum of the clock and the list of events:
 
@@ -1174,8 +1174,8 @@ calls the same thing:
   there. A game played alone has nothing that can start one yet, so its list is empty; the first cause that
   can happen there (an attack, a hole) brings its own list in the save.
 
-**What is sent:** the whole list when a player joins and when it changes, about 100 bytes an event.
-Nothing otherwise.
+**What is sent:** the whole list, with the holes (13.9), when a player joins and when it changes: about 100 bytes an
+event and 150 a hole. Nothing otherwise.
 
 **What a person feels:** 12.6, in its two modes. The warning is the card's own line, and names what failed
 and how long until the next line.
@@ -1185,7 +1185,7 @@ and how long until the next line.
 | e1, **built 2026-12-22** | The kinds and the events, in the ring's air | each kind runs to the times in 12.1; a player who joins late agrees with one who stayed; a crop and a flock come back slowly |
 | e2, **built 2026-12-22** | The server holds the events (`src/relay/handlers/ship_air_events.rs`) and sends them; the game takes them (`src/engine/ship_air_events.rs`); the owner's drill, in the app and on the web | two games on one server read the same air through a failure (`two_games_on_one_server_read_the_same_air_through_a_failure`); only an admin can start one |
 | e3, **built 2026-12-22** | Headache, tiredness and short breath come on slowly in the realistic mode, and only a warning in the other (`crates/humanity-systems/src/bad_air.rs`; the lines and how fast a body follows the air in `data/medical/bad_air.ron`) | the lines of 12.6, each reached and each going away in good air (`bad_air_tests.rs`) |
-| e4 | A hole in the hull | with section 13 |
+| e4, **built 2026-12-22** | A hole in the hull takes the ring's air, and its spare air makes it up | 13.9 rung 3 |
 
 ### 12.12 Sources, all read 2026-12-21
 
@@ -1430,18 +1430,18 @@ is found there is the raid plan's (alien-invasions.md section 13).
 
 ### 13.8 What the code has today, and must change
 
-**Both of these are done, 2026-12-22 (13.9 rungs 1 and 2):**
+**These are done, 2026-12-22 (13.9 rungs 1 to 3):**
 
 - `atmosphere.rs` emptied any unsealed room by 5% a second, whatever the size of the hole or the room. That rule
   is gone. `sealing.rs` works from the hole's area, the room's volume and the pressure on both sides.
 - It judged oxygen by **percent**, which stays at 21 while a room empties, so air counted as breathable down to
   30 kPa, where a person has under a minute of clear thinking. Now everything goes by the oxygen's own
   pressure (12.6).
+- The ring's air (`ship_air.rs`) kept a steady pressure. Now a hole takes a share of every gas alike and the
+  pressure falls with it.
 
 **Still to do:**
 
-- The ring's air (`ship_air.rs`) keeps grams a cubic metre at a steady pressure. A hole takes a share of
-  every gas alike, so it needs nitrogen as a stock too. That is rung e of 12.10.
 - **Two modes.** Realistic: the times above, and thin air clouds thinking before it hurts. Softened, the
   default: the same air and warnings, and the wind pushes but never carries anyone out.
 
@@ -1451,7 +1451,7 @@ is found there is the raid plan's (alien-invasions.md section 13).
 |---|---|---|
 | 1, **built 2026-12-22** | A hole as data: its area, which part, what it opens to, what made it, when it opened. The times of 13.2 in `atmosphere.rs`, oxygen by its own pressure | the table comes out of the code; the old 5% rule fails it |
 | 2, **built 2026-12-22** | Parts as data (`data/ship/parts.ron`: volume, what feeds it, what shuts it, and whether each door still works, so a derelict can use it) and the deck's flaps | a 16 m2 hole leaves a hall within 5 kPa of the ring; the same part with nothing feeding it empties by 13.2 |
-| 3 | The ring loses the air (rung e of 12.10), the server keeps the parts' states | two players agree |
+| 3, **built 2026-12-22** | The ring loses the air (rung e of 12.10) and its spare air makes it up; the server keeps the holes | two players agree |
 | 4 | Patching: the plates of 13.6, by hand and by tug | a hole mended in an hour costs what the table says |
 | 5 | The shutters and the refuge as things in the world | with ship-gen and homestead-decks, whose files those are |
 | 6 | The craft lock's cycle | master plan 3.22.16, rung 3 |
@@ -1460,11 +1460,17 @@ is found there is the raid plan's (alien-invasions.md section 13).
 
 - **A hull is parts joined by openings.** An opening is one that nothing shuts (a ramp), a flap the air pushes
   open from its own side, or a door. The ship's halls and strips take their size from its generator; a
-  derelict's file writes every size out, with `Door(open, works)` for doors that may be dead.
+  derelict's file writes every size out. A door there stands open by any share of its width, and works, is stuck, is
+  welded or is broken: only one that works moves, until somebody frees, cuts or replaces it.
+  The ship's own halls and strips have no doors yet (rung 5).
+- **What is outside a hull** is space, unless its file says it stands in air, as a base on a planet does. A holed room
+  there comes to the pressure outside, and thicker air comes in.
+- **The wind in a room or a corridor** is what goes through it over its narrowest place, where its file gives one.
 - **A hole** is a few dozen bytes: its number, the hull, the part it is in, what it opens to, its area, what made it
-  (an attack, debris, an accident, a raid), when it opened and when it was mended. Its shape and place are the
+  (an attack, debris or an accident) and who (nobody, an attacker or a person, never which person), when it opened and when it was mended. Its shape and place are the
   damage record's ([ship-geometry.md](ship-geometry.md) section 6), by the same number.
-- **One function makes a hole, and it refuses one that people of the fleet would make in a fleet ship.** A match in
+- **One function makes a hole, and it refuses one that a person makes in a fleet ship, whatever cause is
+  given.** A match in
   the Arena never touches the ship's hull: it is a hull of its own, gone when the match is over.
 - **Air goes through by the pressure's own law:** 119 m3 a second for each m2 until the far side holds 53% of the
   near side's pressure, then less until they are even. Every gas goes by its share, and what leaves one part
@@ -1477,35 +1483,46 @@ is found there is the raid plan's (alien-invasions.md section 13).
   then a light head, as 12.6 says. The halls and strips are in none of the ship's zones, so the hull is asked for
   anyone aboard who is in none.
 - **A data file saved while the game runs keeps every hole.** The ship's parts are read again with the other lists;
-  the holes and the air are kept apart from them, from the start of the program.
-- **Not yet:** nothing in the game makes a hole. A hole is not saved or sent, and the ring does not run down: that
-  is rung 3. A hall is even all through, so the wind near a hole is known (`wind_m_s`) and nothing is pushed.
-- **Asked for by [alien-invasions.md](alien-invasions.md), and still to build:** a hole that says who made it, so one a
-  person makes in a fleet ship is refused whatever cause is written; a door that can stand partly open, stick or be
-  welded; what is outside a hull, because a base can stand in air; and a room's narrowest cross-section, for the wind
-  in a corridor.
+  the holes and the air are kept apart from them, from the start of the program. A door stays
+  as it was left, unless its own row in the file was changed.
+- **Not yet:** a hall is even all through, so the wind near a hole is known (`wind_m_s`) and nothing is pushed. Air
+  moves only from a higher pressure to a lower one, so through an opening between two rooms at the same pressure
+  nothing mixes: a room open to a planet's thinner air goes down to its pressure and keeps its own oxygen.
+- **Asked for by [alien-invasions.md](alien-invasions.md):** all of it is built but smoke and other gases, which come
+  with whatever makes them. Air is oxygen, carbon dioxide and the rest.
 
-**Rung 3, planned before it is built** (this session's choices, 2026-12-22; nothing here is in the code):
+**How rung 3 works** (`ship_air.rs`, `crates/humanity-systems/src/sealing.rs`, the server's
+`handlers/ship_air_events.rs`):
 
-- **A hole joins the list of what has failed (12.11).** The server keeps the holes with the failures, saves them
-  with the world, and sends the list when a player joins and when it changes: about 60 bytes a hole. A game played
-  alone keeps its own list in its save.
-- **The ring gets nitrogen as a stock,** beside its oxygen and carbon dioxide. Its pressure is what they add up to.
-  A hole takes the same share of each.
-- **What a ring loses is what goes out of the hall's hole,** so the air adds up between the two. A hall settles in
-  minutes and the ring over days, so each quarter hour takes the hall as settled: one short sum a hole.
-- **Whose seconds?** The hall empties in real seconds, and the ring's air runs on the world's clock. So a ring
-  loses, for each second of the world's clock, a real second's loss divided by the world's time speed. An hour spent
-  patching costs what the table in 13.6 says, whatever the speed. A night slept through at a faster clock costs
-  more, because the hole is open all night.
-- **Spare air goes in by itself** while a ring is under ordinary pressure, from its own 25,000 t, until that is
-  gone. How fast it can be warmed from a liquid is a number still to work out.
-- **The card on Colony says it:** which part is holed, tonnes lost an hour, the spare left, and how long until the
-  next line. Words only, on a card that is already there.
-- **The first cause is a drill,** as with 12.11: the world's owner opens a hole and mends it from the same list of
-  actions. An attacker's comes with that plan.
-- **Checked by:** 13.2's times for a whole ring; the air lost by 13.6's table; a player who joins late reading the
-  same air as one who stayed; nothing changing in a ring with no hole.
+- **The server keeps the holes beside what has failed (12.11),** saves them with the world, and sends both lists
+  when a player joins and when either changes: about 150 bytes a hole, and nothing in between. Every game works the
+  loss out from the holes and the shared clock, so one who joins days later reads the same air. It
+  keeps up to 256, each for two years after it is patched, and refuses another rather than let a late one go, since
+  the air that hole took would be back at once.
+- **What a ring loses is what goes out of the hall's hole.** A hall settles in minutes and its ring over days, so
+  each quarter hour takes the hall as settled (`Hull::share_left`): one short sum for each holed part. Every gas
+  loses the same share.
+- **Whose seconds?** A hole lets out so much a real second, and the ring's air runs on the world's clock. So a hole
+  keeps the clock's speed, and is told each time its owner changes it, and the ring loses, in each of the clock's
+  seconds, a real second's loss divided by it. An hour spent patching costs what 13.6's table says, whatever the speed. New air goes by the
+  world's clock like the rest of the fleet's work, so on a server 72 times faster than real time it outpaces a
+  16 m2 hole. Servers run in real time unless their owner says otherwise. A night slept through costs the whole
+  night's air, because the hole is open all of it.
+- **Spare air goes in by itself** (`spare_air` in `data/ship/air.ron`): 1% of the ring, let in at up to 10,000 t
+  an hour (J: a little more than a 16 m2 hole takes). The fleet sends a holed ring 7,000 t of new air a day (J:
+  about what the yard has to make for each new ring, 2.5 million t in a year), which fills the spare again. Once the
+  spare is used up the pressure falls, and the same 7,000 t a day bring it back after the hole is patched.
+- **Where new air's nitrogen comes from** is still the master plan's question 22. The yard's own plan does not slow
+  down for a holed ring yet.
+- **The card on Colony says it:** which halls are holed, tonnes going out an hour, the pressure, the spare air left,
+  and how long until the oxygen is too thin to work in: 15.7 kPa of it in the lungs, where 12.6 has a person short of
+  breath, with the ring down to 81 kPa. Percent would never say so: 21% of what is left is oxygen to the end.
+- **The first cause is a drill,** as with 12.11: the world's owner makes a square hole of 0.1, 0.5, 1 or 4 m in one
+  hall or strip (`air.hole`) and patches it (`air.patch`). An attacker's comes with that plan, through the same call.
+- **The card knows at once.** The air is worked out on the quarter hours, and what is holed, patched, failed or
+  mended counts from its own moment. A patched ring that is short of air stays on Watch until it is full again.
+- **Not yet:** a game played alone does not save a hole, or follow a change of its clock's speed, because nothing makes
+  one there. The home plot keeps its own air, sealed or not by its own walls.
 
 ### 13.10 The operator's answers, 2026-12-22
 

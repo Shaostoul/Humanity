@@ -32,7 +32,9 @@ The operator, 2026-11-07, on whether drones jump between the stars (question 1):
 **Decided 2026-11-07: drones make short jumps to discovered bodies near the fleet (asteroids,
 comets and the like), never between stars.** The same day he made the motherships' own cruise a
 jump with no thrust ([mothership-master-plan.md](mothership-master-plan.md) 1.2 and 3.14), so the
-fleet crosses between stars and the drones work the bodies near wherever it arrives. Both jumps
+fleet crosses between stars and the drones work the bodies near wherever it arrives. *Since
+2026-12-22* the fleet crosses in several hops and stops between the stars "for gathering material and a
+recharge time for the jump" (master plan 1.23), so the drones have work at every stop. Both jumps
 are game fictions and the game says so; the rocket work at the rock stays real. Where the drone
 is kept (question 3) was not answered; its recommendation, the bow's drone bay, stands.
 
@@ -55,7 +57,7 @@ is kept (question 3) was not answered; its recommendation, the bow's drone bay, 
   the delay; Simplified mode drops it (section 3).
 - **Short jumps, never between stars** (decided 2026-11-07): a drone jumps only to a body the
   fleet has discovered nearby, within its jump reach (a few AU to start, in data); the fleet does
-  the long jumps between stars. Between the stars the nearest interstellar object is about 1 AU
+  the long jumps between stars, stopping on the way. At such a stop the nearest interstellar object is about 1 AU
   away on average, inside that reach once found (section 2).
 - **Upgrades come through the fleet's progression** (the crew votes and builds, game-setting-and-intro.md
   section 3.4): tank, hold, engine, cutter, anchors, sensors, autonomy, shielding, jump reach.
@@ -91,13 +93,14 @@ spaceship of this design might be like." For mining that means distances and spe
 |---|---|---|
 | Rocks the fleet carries along | parked beside the ship and moving with it, like today's three (30 to 90 km) | by rocket, minutes to hours; no signal delay |
 | In a star system (today's data: the ship orbits over Earth, data/stations/home.ron) | in belts and swarms, each rock on its own orbit, usually far from the next | by rocket, hours to weeks, delta-v of hundreds of m/s to km/s; delay grows with distance |
-| Between the stars (the setting's lore; open as game-setting-and-intro.md question 2) | interstellar objects at about 0.1 to 0.2 per cubic AU (game-setting-and-intro.md 3.2, citing Do, Tucker and Tonry 2018) | **by a short jump** to a discovered one near the fleet (below) |
+| Between the stars, at a stop between two of the fleet's hops (decided 2026-12-22, master plan 1.23) | interstellar objects at about 0.1 to 0.2 per cubic AU (game-setting-and-intro.md 3.2, citing Do, Tucker and Tonry 2018) | **by a short jump** to a discovered one near the fleet (below) |
 
 **Between the stars, computed.** At 0.1 to 0.2 objects per cubic AU, the nearest one is on average
 1.2 to 0.95 AU away (the mean nearest-neighbour distance of randomly placed points is about
 0.554 times the density to the power of minus one third). An AU of light takes 499 s, so the round
 trip is 16.6 minutes. Since 2026-11-07 the fleet itself jumps between stars and does not cruise
-(mothership-master-plan.md 3.14), so a rock near the fleet is not rushing past at a cruise speed;
+(mothership-master-plan.md 3.14), and it stops between its hops to gather while the jump recharges
+(1.23), so a rock near the fleet is not rushing past at a cruise speed;
 but at about 1 AU it is still far beyond a rocket's reach in any sensible time (60 km at 50 m/s
 already takes 21.7 minutes, section 4). So a drone reaches it **by a short jump**, which the
 operator allowed on 2026-11-07 ("at least jump to discovered nearby asteroids/comets/whatever"),

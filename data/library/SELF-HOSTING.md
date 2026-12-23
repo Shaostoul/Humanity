@@ -422,9 +422,18 @@ owner can make one thing fail on purpose, as a drill:
    about 80 days of the world's clock to grow back, and a flock about 19 weeks. **See what has failed in
    the ship's air** lists every failure and when it was mended.
 
+**To hole the ship as a drill,** choose **Make a hole in the ship** instead: in a hangar hall (`hall`) or a strip
+between two halls (`strip`), on which ring, which one counted from 1 at the bow, and how wide in metres. The ring's
+air feeds that hall, so nobody has to run, but the ring loses air until the hole is patched. The ring's spare air
+makes it up first; when that is gone the pressure falls. A hole 4 m wide uses the spare up in about three hours and
+thins the whole ring over days. (That is with the world's clock at its ordinary speed. A faster clock brings new air
+in faster too, and the pressure may never fall.) The same card on Colony says where the hole is, how much goes out an hour and how
+much spare air is left. **Patch a hole in the ship** takes the hole's number from **See what has failed in the ship's
+air**. New air then brings the ring back, 7,000 tonnes a day of the world's clock.
+
 What people feel depends on the server's gameplay rules (above): with Ship life support on its softened
 level they get a warning only. The numbers are in `data/ship/air.ron`, and how it all works is in
-`docs/design/ship-life-support.md`, section 12. (Checked against `data/admin/actions.json`, 2026-12-22.)
+`docs/design/ship-life-support.md`, sections 12 and 13. (Checked against `data/admin/actions.json`, 2026-12-22.)
 
 ## Your server's funding figures (what donations bring in against what it costs)
 

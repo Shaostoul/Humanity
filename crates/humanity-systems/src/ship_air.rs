@@ -55,7 +55,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::farming::humidity::HumidityData;
 use crate::life_support::{self, LifeSupportData, Slice};
-use humanity_core::ecs::components::SEA_LEVEL_KPA;
+use crate::sealing::{self, Hole, Hull};
+use humanity_core::ecs::components::{lung_o2_kpa, SEA_LEVEL_KPA};
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 
@@ -114,6 +115,8 @@ const FORGOTTEN_AFTER_D: f64 = 365.0;
 const CO2_MOL: f64 = 44.0095;
 const O2_MOL: f64 = 31.9988;
 const CH4_MOL: f64 = 16.0425;
+/// Dry air's (the 1976 US Standard Atmosphere).
+const AIR_MOL: f64 = 28.9644;
 
 /// Grams of oxygen for every gram of carbon dioxide, caught or given back: one
 /// molecule each.
@@ -171,6 +174,15 @@ pub struct Scrubbers {
     pub give_back_below_ppm: f64,
 }
 
+/// The air a ring keeps to spare, and how what a hole lets out is made up (air.ron, THE SPARE AIR).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpareAir {
+    pub share_of_ring: f64,
+    pub let_in_t_h: f64,
+    pub made_t_day: f64,
+}
+
 /// Where a reading stops being ordinary: `watch` is worth knowing, `act` is harming
 /// people or about to (air.ron, THE LINES).
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -179,6 +191,7 @@ pub struct Lines {
     pub watch_co2_ppm: f64,
     pub act_co2_ppm: f64,
     pub act_o2_pct: f64,
+    pub act_o2_kpa: f64,
     pub watch_humidity: f64,
     pub act_humidity: f64,
 }
@@ -222,6 +235,7 @@ pub struct ShipAirData {
     pub condensers: Condensers,
     pub scrubbers: Scrubbers,
     pub methane_burner_air_changes_h: f64,
+    pub spare_air: SpareAir,
     pub failures: Vec<FailureKind>,
     pub lines: Lines,
 }
@@ -234,6 +248,10 @@ impl ShipAirData {
         }
         if let Some(p) = d.plants.iter().find(|p| !(0.0..=1.0).contains(&p.burned) || p.m2_per_home < 0.0 || p.co2_g_m2_day < 0.0) {
             return Err(format!("plants row {}: burned is a share from 0 to 1, and the areas and rates are not below 0", p.id));
+        }
+        let s = &d.spare_air;
+        if !(0.0..=1.0).contains(&s.share_of_ring) || !(s.let_in_t_h >= 0.0 && s.made_t_day >= 0.0) {
+            return Err("spare_air: share_of_ring is a share from 0 to 1, and the tonnes are not below 0".to_string());
         }
         for f in &d.failures {
             let known = match &f.takes {
@@ -302,20 +320,24 @@ pub struct Working {
     /// The share of each kind of animal living, the same way.
     #[serde(default)]
     pub animals: BTreeMap<String, f64>,
+    /// What the holes under the ring draw from it, as m2 of hole straight out of it, by the clock's seconds.
+    #[serde(default)]
+    pub hole_m2: f64,
 }
 
 impl Default for Working {
     fn default() -> Self {
-        Self { lights: 1.0, condensers: 1.0, scrubbers: 1.0, plants: BTreeMap::new(), animals: BTreeMap::new() }
+        Self { lights: 1.0, condensers: 1.0, scrubbers: 1.0, plants: BTreeMap::new(), animals: BTreeMap::new(), hole_m2: 0.0 }
     }
 }
 
 impl Working {
-    /// The reason (`words`) that names what is not whole, the most urgent first: the
+    /// The reason (`words`) that names what is not whole, the most urgent first: a hole, the
     /// condensers' hours, the lights' days, then what takes weeks.
     fn failed(&self) -> Option<&'static str> {
         let lost = |m: &BTreeMap<String, f64>| m.values().any(|v| *v < 1.0);
         [
+            (self.hole_m2 > 0.0, words::HOLE),
             (self.condensers < 1.0, words::CONDENSERS),
             (self.lights < 1.0, words::LIGHTS),
             (lost(&self.plants), words::PLANTS),
@@ -368,6 +390,15 @@ pub struct RingAir {
     pub rot: f64,
     /// What the scrubbers have taken out and hold.
     pub held: f64,
+    /// The carbon that went out through holes.
+    #[serde(default)]
+    pub lost: f64,
+    /// What holes have let out and nothing has made up yet, kPa: the ring's pressure is that far under sea level's.
+    #[serde(default)]
+    pub missing_kpa: f64,
+    /// The spare air used and not made again yet, in kPa of the ring's.
+    #[serde(default)]
+    pub spare_used_kpa: f64,
     #[serde(default)]
     pub working: Working,
     /// The day so far, and the last whole one.
@@ -380,7 +411,7 @@ pub struct RingAir {
 impl RingAir {
     /// All the carbon there is, as carbon dioxide, g a cubic metre of the ring.
     pub fn carbon(&self) -> f64 {
-        self.co2_g_m3 + self.ch4_g_m3 * CO2_PER_CH4 + self.fresh.values().sum::<f64>() + self.rot + self.held
+        self.co2_g_m3 + self.ch4_g_m3 * CO2_PER_CH4 + self.fresh.values().sum::<f64>() + self.rot + self.held + self.lost
     }
 }
 
@@ -395,6 +426,43 @@ pub struct ShipAir {
     /// never in a game's own save.
     #[serde(skip)]
     pub events: Vec<AirEvent>,
+    /// The ship's holes, open and mended, taken from `sealing` each tick (`set_holes`).
+    #[serde(skip)]
+    pub holes: Vec<Hole>,
+}
+
+/// A hall or strip with holes to space in it, while its ring is worked out.
+struct Holed<'a> {
+    part: &'a str,
+    holes: Vec<&'a Hole>,
+    /// The last share of its ring's pressure worked out for it, and for what: m2 open, and the ring's kPa.
+    share: (f64, f64, f64),
+}
+
+impl<'a> Holed<'a> {
+    /// The ones under ring `ring`.
+    fn under(hull: Option<&Hull>, holes: &'a [Hole], ring: usize) -> Vec<Self> {
+        let mut parts: BTreeMap<&str, Vec<&Hole>> = BTreeMap::new();
+        for h in holes.iter().filter(|h| h.to == sealing::SPACE && hull.and_then(|hull| hull.ring_of(&h.part)) == Some(ring)) {
+            parts.entry(&h.part).or_default().push(h);
+        }
+        parts.into_iter().map(|(part, holes)| Self { part, holes, share: (0.0, 0.0, 0.0) }).collect()
+    }
+
+    /// What it draws from its ring at `kpa`, as m2 of hole straight out of it by the clock's seconds, with each hole
+    /// open as `open` says (`Hole::open_share`). Its share goes by the pressure to the nearest half kPa, which is
+    /// within 1 part in 5,000 of it, so a hole open for months is worked out again in a moment.
+    fn draws(&mut self, hull: &Hull, kpa: f64, open: impl Fn(&Hole) -> (f64, f64)) -> f64 {
+        let (m2, real) = self.holes.iter().map(|h| (h.m2, open(h))).fold((0.0, 0.0), |sum, (m2, o)| (sum.0 + m2 * o.0, sum.1 + m2 * o.1));
+        if m2 <= 0.0 {
+            return 0.0;
+        }
+        let near = (kpa * 2.0).round() / 2.0;
+        if (self.share.0, self.share.1) != (m2, near) {
+            self.share = (m2, near, hull.share_left(self.part, m2, near));
+        }
+        real * self.share.2
+    }
 }
 
 /// Something that failed on a ring: which kind (air.ron's `failures` id), and when.
@@ -415,6 +483,14 @@ impl ShipAir {
     pub fn set_events(&mut self, events: Vec<AirEvent>) {
         if self.events != events {
             self.events = events;
+            self.rings.clear();
+        }
+    }
+
+    /// The same for the ship's holes.
+    pub fn set_holes(&mut self, holes: Vec<Hole>) {
+        if self.holes != holes {
+            self.holes = holes;
             self.rings.clear();
         }
     }
@@ -467,6 +543,8 @@ pub fn herds(data: &ShipAirData, size: RingSize, data_dir: &Path) -> Result<Vec<
 #[derive(Debug, Clone)]
 pub struct ShipAirModel {
     pub data: ShipAirData,
+    /// The halls under the rings, for what a hole in one draws. None: a hole draws nothing.
+    pub hull: Option<Hull>,
     pub size: RingSize,
     pub rings: usize,
     pub herds: Vec<Herd>,
@@ -479,7 +557,7 @@ pub struct ShipAirModel {
 
 impl ShipAirModel {
     pub fn new(data: ShipAirData, size: RingSize, rings: usize, herds: Vec<Herd>, life: LifeSupportData, gases: HumidityData, sunline_h: (f64, f64)) -> Self {
-        Self { data, size, rings, herds, life, gases, day: (sunline_h.0 / 24.0, sunline_h.1 / 24.0) }
+        Self { data, hull: None, size, rings, herds, life, gases, day: (sunline_h.0 / 24.0, sunline_h.1 / 24.0) }
     }
 
     /// The world ship's, from the data folder. Err says why there is none.
@@ -495,7 +573,8 @@ impl ShipAirModel {
                 }
             }
         }
-        Ok(Self::new(
+        let hull = Hull::of_ship(data_dir).map_err(|e| log::warn!("the ship's parts: {e}; a hole takes nothing from a ring")).ok();
+        let model = Self::new(
             data,
             size,
             rings,
@@ -503,7 +582,8 @@ impl ShipAirModel {
             LifeSupportData::load(),
             HumidityData::load(),
             (f64::from(sun.dawn_h), f64::from(sun.dusk_h)),
-        ))
+        );
+        Ok(Self { hull, ..model })
     }
 
     /// The ring's air a home's share of it is, m3.
@@ -523,6 +603,16 @@ impl ShipAirModel {
     /// The oxygen's share of the air by volume, percent.
     pub fn o2_pct(&self, air: &RingAir) -> f64 {
         air.o2_g_m3 / life_support::pure_g_m3(&self.gases, self.life.o2_molar_mass, self.data.temp_c) * 100.0
+    }
+
+    /// A ring's air, tonnes, at sea level's pressure.
+    pub fn full_t(&self) -> f64 {
+        life_support::pure_g_m3(&self.gases, AIR_MOL, self.data.temp_c) * self.size.volume_m3 / 1.0e6
+    }
+
+    /// The ring's pressure, kPa. Plants, people and soil put back about what they take, so only a hole moves it.
+    pub fn pressure_kpa(&self, air: &RingAir) -> f64 {
+        (f64::from(SEA_LEVEL_KPA) - air.missing_kpa).max(0.0)
     }
 
     /// Parts of methane in a million by volume.
@@ -709,8 +799,12 @@ impl ShipAirModel {
         let r = life_support::relax(air.vapour_g_m3, water_in / hours, &[(share * changes, coil)], hours, full);
         air.vapour_g_m3 = r.x;
 
+        if air.working.hole_m2 > 0.0 || air.spare_used_kpa > 0.0 || air.missing_kpa > 0.0 {
+            self.holed(air, hours);
+        }
+
         // The day's figures.
-        let now = self.co2_ppm(air);
+        let now = self.co2_ppm(air) * self.of_what_is_left(air);
         let rh = self.humidity(air);
         let day = &mut air.today;
         let first = day.co2_high_ppm == 0.0;
@@ -728,6 +822,35 @@ impl ShipAirModel {
         day.water_in += water_in;
         day.condensed += r.to_sink(share * changes, coil, hours);
         day.dew += r.over;
+    }
+
+    /// THE HOLES take the same share of everything in `hours`; the spare air makes it up while there is any, and
+    /// the fleet makes more of that.
+    fn holed(&self, air: &mut RingAir, hours: f64) {
+        let took = -crate::det_math::exp_m1(-sealing::out_m3_s_m2() * air.working.hole_m2 * hours * 3600.0 / self.size.volume_m3);
+        let gone = self.pressure_kpa(air) * took;
+        air.lost += (air.co2_g_m3 + air.ch4_g_m3 * CO2_PER_CH4) * took;
+        for g in [&mut air.co2_g_m3, &mut air.o2_g_m3, &mut air.vapour_g_m3, &mut air.ch4_g_m3] {
+            *g *= 1.0 - took;
+        }
+        let (full, s) = (f64::from(SEA_LEVEL_KPA), &self.data.spare_air);
+        let a_tonne = full / self.full_t();
+        air.spare_used_kpa = (air.spare_used_kpa - s.made_t_day * hours / 24.0 * a_tonne).max(0.0);
+        let left = (s.share_of_ring * full - air.spare_used_kpa).max(0.0);
+        let short = air.missing_kpa + gone;
+        let fill = short.min(left).min(s.let_in_t_h * hours * a_tonne);
+        air.missing_kpa = short - fill;
+        air.spare_used_kpa += fill;
+        air.o2_g_m3 += fill / full * self.data.start.o2_pct / 100.0 * life_support::pure_g_m3(&self.gases, self.life.o2_molar_mass, self.data.temp_c);
+    }
+
+    /// The parts under ring `ring` with a hole to space open in them, each once.
+    fn holed_parts(&self, holes: &[Hole], ring: usize) -> Vec<String> {
+        let Some(hull) = &self.hull else { return Vec::new() };
+        let mut parts: Vec<String> = holes.iter().filter(|h| h.mended.is_none() && h.to == sealing::SPACE && hull.ring_of(&h.part) == Some(ring)).map(|h| h.part.clone()).collect();
+        parts.sort();
+        parts.dedup();
+        parts
     }
 
     /// What is working on ring `ring` at day `day`, from what has failed there. Of two failures of
@@ -767,19 +890,24 @@ impl ShipAirModel {
     }
 
     /// Carry ring `ring`'s air from quarter hour `from` to quarter hour `to` (days on the clock,
-    /// both on the grid) through what has failed there.
-    fn run(&self, air: &mut RingAir, events: &[AirEvent], ring: usize, from: f64, to: f64) {
-        if events.iter().all(|e| e.ring != ring) {
+    /// both on the grid) through what has failed there. It is left with what is working NOW, a little after
+    /// `to`, so what fails or is mended inside a quarter hour is known at once and not at the end of it.
+    fn run(&self, air: &mut RingAir, events: &[AirEvent], holes: &[Hole], ring: usize, from: f64, to: f64, now: f64) {
+        if events.iter().all(|e| e.ring != ring) && holes.is_empty() {
             air.working = Working::default();
             return self.step(air, from, to);
         }
+        let mut holed = Holed::under(self.hull.as_ref(), holes, ring);
+        let mut drawn = |kpa: f64, open: &dyn Fn(&Hole) -> (f64, f64)| self.hull.as_ref().map_or(0.0, |h| holed.iter_mut().map(|p| p.draws(h, kpa, open)).sum());
         let on_grid = |day: f64| (day * SLICES_A_DAY).round() as i64;
         for q in on_grid(from)..on_grid(to) {
             let (a, b) = (q as f64 / SLICES_A_DAY, (q + 1) as f64 / SLICES_A_DAY);
-            air.working = self.working_at(events, ring, a);
+            air.working = Working { hole_m2: drawn(self.pressure_kpa(air), &|h| h.open_share(a, b)), ..self.working_at(events, ring, a) };
             self.step(air, a, b);
         }
-        air.working = self.working_at(events, ring, to);
+        // All on the lists has happened, though a game's clock may be a moment behind its server's.
+        let now = events.iter().map(|e| e.mended.unwrap_or(e.began)).fold(now, f64::max);
+        air.working = Working { hole_m2: drawn(self.pressure_kpa(air), &Hole::open_now), ..self.working_at(events, ring, now) };
     }
 
     /// Bring the whole ship's air up to the last quarter hour before day `now`; true when
@@ -794,13 +922,13 @@ impl ShipAirModel {
         let to = (now * SLICES_A_DAY + 1e-6).floor() / SLICES_A_DAY;
         ship.events.retain(|e| !self.forgotten(e, to));
         let gone = to - ship.at_day;
-        let failing = !ship.events.is_empty();
+        let failing = !(ship.events.is_empty() && ship.holes.is_empty());
         if ship.rings.len() != self.rings || (failing && gone <= -NUDGE_BACK_D) {
-            let first = ship.events.iter().map(|e| e.began.floor()).fold(to.floor(), f64::min).max(to.floor() - LONGEST_RUN_UP_D);
+            let first = ship.events.iter().map(|e| e.began).chain(ship.holes.iter().map(|h| h.began)).map(f64::floor).fold(to.floor(), f64::min).max(to.floor() - LONGEST_RUN_UP_D);
             ship.rings = (0..self.rings)
                 .map(|ring| {
                     let mut air = self.settled();
-                    self.run(&mut air, &ship.events, ring, first - RUN_UP_D, to);
+                    self.run(&mut air, &ship.events, &ship.holes, ring, first - RUN_UP_D, to, now);
                     air
                 })
                 .collect();
@@ -813,7 +941,7 @@ impl ShipAirModel {
             let longest = if failing { LONGEST_RUN_UP_D } else { MAX_CATCH_UP_D };
             let from = ship.at_day + (gone - longest).max(0.0).ceil();
             for (i, ring) in ship.rings.iter_mut().enumerate() {
-                self.run(ring, &ship.events, i, from, to);
+                self.run(ring, &ship.events, &ship.holes, i, from, to, now);
             }
         } else if gone > -NUDGE_BACK_D {
             return false;
@@ -822,22 +950,30 @@ impl ShipAirModel {
         true
     }
 
+    /// `o2_pct`, `co2_ppm` and `methane_ppm` count what there is against a full ring's air. Times this, they are
+    /// its share of the air that is left: what a person there breathes, and what the card says.
+    fn of_what_is_left(&self, air: &RingAir) -> f64 {
+        let kpa = self.pressure_kpa(air);
+        if kpa > 0.0 { f64::from(SEA_LEVEL_KPA) / kpa } else { 0.0 }
+    }
+
     /// The air a person breathes on a ring whose air is `air`.
     pub fn breathed(&self, air: &RingAir) -> BreathedAir {
+        let of = self.of_what_is_left(air);
         BreathedAir {
             temp_c: self.data.temp_c as f32,
             humidity: self.humidity(air).clamp(0.0, 1.0) as f32,
-            pressure_kpa: SEA_LEVEL_KPA,
-            o2_pct: self.o2_pct(air) as f32,
-            co2_ppm: self.co2_ppm(air) as f32,
+            pressure_kpa: self.pressure_kpa(air) as f32,
+            o2_pct: (self.o2_pct(air) * of) as f32,
+            co2_ppm: (self.co2_ppm(air) * of) as f32,
         }
     }
 }
 
 // -- What a person breathes, and what the page shows -----------------------------------
 
-/// The air at a place on the ring, as the survival context wants it. A ring's own pressure is
-/// ordinary: nothing lets its air out yet (rung e). A holed hall's is less (`sealing`).
+/// The air at a place on the ring, as the survival context wants it. A holed ring's pressure is under the
+/// ordinary one, and a holed hall's under its ring's (`sealing`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BreathedAir {
     pub temp_c: f32,
@@ -890,6 +1026,8 @@ pub mod words {
     pub const ACT: &str = "ship_air.state.act";
     /// The reason is one whole sentence: what has failed, else which line is passed.
     pub const STEADY: &str = "ship_air.reason.steady";
+    pub const HOLE: &str = "ship_air.reason.hole";
+    pub const THIN: &str = "ship_air.reason.thin";
     pub const LIGHTS: &str = "ship_air.reason.lights";
     pub const CONDENSERS: &str = "ship_air.reason.condensers";
     pub const PLANTS: &str = "ship_air.reason.plants";
@@ -901,6 +1039,7 @@ pub mod words {
     pub const CO2_HIGH: &str = "ship_air.reason.co2_high";
     pub const DAMP: &str = "ship_air.reason.damp";
     /// The lines `next` can name.
+    pub const LINE_THIN: &str = "ship_air.line.thin";
     pub const LINE_CO2_WATCH: &str = "ship_air.line.co2_watch";
     pub const LINE_CO2_ACT: &str = "ship_air.line.co2_act";
     pub const LINE_O2_ACT: &str = "ship_air.line.o2_act";
@@ -913,9 +1052,9 @@ pub mod words {
     pub const BY_ANIMALS: &str = "ship_air.flow.animals";
     pub const BY_MACHINES: &str = "ship_air.flow.machines";
 
-    pub const ALL: [&str; 24] = [
-        GOOD, WATCH, ACT, STEADY, LIGHTS, CONDENSERS, PLANTS, ANIMALS, SCRUBBERS, CO2_HARM, O2_LOW, FOG, CO2_HIGH, DAMP,
-        LINE_CO2_WATCH, LINE_CO2_ACT, LINE_O2_ACT, LINE_DAMP, LINE_FOG, BY_PLANTS, BY_SOIL, BY_PEOPLE, BY_ANIMALS, BY_MACHINES,
+    pub const ALL: [&str; 27] = [
+        GOOD, WATCH, ACT, STEADY, HOLE, THIN, LIGHTS, CONDENSERS, PLANTS, ANIMALS, SCRUBBERS, CO2_HARM, O2_LOW, FOG, CO2_HIGH, DAMP,
+        LINE_THIN, LINE_CO2_WATCH, LINE_CO2_ACT, LINE_O2_ACT, LINE_DAMP, LINE_FOG, BY_PLANTS, BY_SOIL, BY_PEOPLE, BY_ANIMALS, BY_MACHINES,
     ];
 }
 
@@ -935,6 +1074,17 @@ pub struct AirFlow {
     pub kg_day: f32,
 }
 
+/// What a hole has done to a ring.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct HoleFigures {
+    /// The parts with an open hole, by their ids ("hall-1-18"), each once.
+    pub parts: Vec<String>,
+    pub pressure_kpa: f32,
+    /// Tonnes going out each hour of the clock.
+    pub lost_t_h: f32,
+    pub spare_t: f32,
+}
+
 /// What the Colony page's card shows of one ring's air. Words are keys (`words`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct ShipAirStatus {
@@ -952,6 +1102,8 @@ pub struct ShipAirStatus {
     /// Relative humidity, 0 to 1.
     pub humidity: f32,
     pub methane_ppm: f32,
+    /// Only while a hole is open, or what one let out is not made up.
+    pub hole: Option<HoleFigures>,
     /// The last whole day's, none of them 0.
     pub takes_in: Vec<AirFlow>,
     pub gives_back: Vec<AirFlow>,
@@ -962,11 +1114,13 @@ impl ShipAirModel {
     /// people are being harmed).
     fn lines_passed(&self, air: &RingAir) -> Vec<(&'static str, &'static str, bool)> {
         let l = &self.data.lines;
-        let (co2, o2, rh) = (self.co2_ppm(air), self.o2_pct(air), self.humidity(air));
+        let (co2, rh, b) = (self.co2_ppm(air), self.humidity(air), self.breathed(air));
+        let o2_low = f64::from(b.o2_pct) < l.act_o2_pct || f64::from(lung_o2_kpa(b.o2_pct, b.pressure_kpa)) < l.act_o2_kpa;
         [
             (co2 >= l.act_co2_ppm, words::LINE_CO2_ACT, words::CO2_HARM, true),
-            (o2 < l.act_o2_pct, words::LINE_O2_ACT, words::O2_LOW, true),
+            (o2_low, words::LINE_O2_ACT, words::O2_LOW, true),
             (rh >= l.act_humidity, words::LINE_FOG, words::FOG, true),
+            (air.missing_kpa > 0.0, words::LINE_THIN, words::THIN, false),
             (co2 >= l.watch_co2_ppm, words::LINE_CO2_WATCH, words::CO2_HIGH, false),
             (rh >= l.watch_humidity, words::LINE_DAMP, words::DAMP, false),
         ]
@@ -989,6 +1143,20 @@ impl ShipAirModel {
             }
         }
         None
+    }
+
+    fn hole_figures(&self, air: &RingAir) -> Option<HoleFigures> {
+        let (full, m2) = (f64::from(SEA_LEVEL_KPA), air.working.hole_m2);
+        if m2 <= 0.0 && air.missing_kpa <= 0.0 && air.spare_used_kpa <= 0.0 {
+            return None;
+        }
+        let kpa = self.pressure_kpa(air);
+        Some(HoleFigures {
+            parts: Vec::new(),
+            pressure_kpa: kpa as f32,
+            lost_t_h: (sealing::out_m3_s_m2() * m2 * 3600.0 / self.size.volume_m3 * self.full_t() * kpa / full) as f32,
+            spare_t: ((self.data.spare_air.share_of_ring - air.spare_used_kpa / full).max(0.0) * self.full_t()) as f32,
+        })
     }
 
     /// What the page shows of ring `ring` (counted from 0), whose air is `air` at day `at`.
@@ -1020,12 +1188,13 @@ impl ShipAirModel {
             state,
             reason: failed.or(passed.first().map(|p| p.1)).unwrap_or(words::STEADY),
             next: failed.and_then(|_| self.next_line(air, at)),
-            co2_ppm: self.co2_ppm(air) as f32,
+            co2_ppm: self.breathed(air).co2_ppm,
             co2_low_ppm: day.co2_low_ppm as f32,
             co2_high_ppm: day.co2_high_ppm as f32,
-            o2_pct: self.o2_pct(air) as f32,
+            o2_pct: self.breathed(air).o2_pct,
             humidity: self.humidity(air) as f32,
-            methane_ppm: self.methane_ppm(air) as f32,
+            methane_ppm: (self.methane_ppm(air) * self.of_what_is_left(air)) as f32,
+            hole: self.hole_figures(air),
             takes_in,
             gives_back,
         }
@@ -1046,7 +1215,7 @@ pub fn register(data_store: &mut DataStore) {
 pub fn for_save(data: &DataStore) -> ShipAir {
     data.get::<Mutex<ShipAir>>(STATE_KEY)
         .and_then(|m| m.lock().ok().map(|a| a.clone()))
-        .filter(|a| a.events.is_empty())
+        .filter(|a| a.events.is_empty() && a.holes.is_empty())
         .unwrap_or_default()
 }
 
@@ -1082,9 +1251,15 @@ impl System for ShipAirSystem {
             return;
         };
         if let Some(Ok(mut ship)) = data.get::<Mutex<ShipAir>>(STATE_KEY).map(|m| m.lock()) {
+            if let Some(holes) = sealing::ship_holes_unless(data, &ship.holes) {
+                ship.set_holes(holes);
+            }
             if model.advance(&mut ship, now) {
                 if let Some(Ok(mut s)) = data.get::<Mutex<Option<ShipAirStatus>>>(STATUS_KEY).map(|m| m.lock()) {
                     *s = ship.rings.get(HOME_RING).map(|air| model.status(HOME_RING, air, ship.at_day));
+                    if let Some(h) = s.as_mut().and_then(|s| s.hole.as_mut()) {
+                        h.parts = model.holed_parts(&ship.holes, HOME_RING);
+                    }
                 }
             }
         }

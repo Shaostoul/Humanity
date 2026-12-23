@@ -27,6 +27,47 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, a one-to-one call outlives a server restart (BUG-679)
+
+It ended whenever the chat connection dropped. Updated in the commit: BUGS.md, calls-and-voice-rooms.md (2.5),
+blocking-and-safe-mode.md. To check: any guide for server owners that says a restart ends the calls going on.
+
+### 2026-12-22, a one-to-one call outlives a short drop (BUG-678)
+
+It ended at the first one. Now both apps say "The connection was lost. Connecting again…", try for 30 seconds,
+and then end the call in words. Updated in the commit: BUGS.md, calls-and-voice-rooms.md, blocking-and-safe-mode.md.
+To check: any guide to calls that says what a lost connection does. Chinese: `calls.connecting_again`.
+
+### 2026-12-22, "A holed ring loses its air, and its spare air makes it up" (ship-life-support.md section 13, rung 3)
+
+What a person sees: in a shared world whose owner starts a drill, Colony's card "The ship's air" says which hangar
+hall or strip is holed, how much air goes out an hour, the pressure, the spare air left, and how many days until the
+air is too thin. New admin actions: "Make a hole in the ship" and "Patch a hole in the ship". New for modders:
+`spare_air` and `act_o2_kpa` in `data/ship/air.ron`. Updated in the commit: ship-life-support.md, FEATURES.md,
+SELF-HOSTING.md, tuning-numbers.md. Out of date: any list of the admin actions.
+
+### 2026-12-22, a mute covers voice, calls, edits and reactions (BUG-676)
+
+It covered only new lines and direct messages. Updated in the commit: BUGS.md, chat-access.md, the glossary's "Mute" and
+the moderators' two texts. To check: the Rules page and any guide for moderators that says what a mute does. For
+Chinese: `server_settings.page.muted_intro`, `report.decision.mute_tip` and the glossary's Mute.
+
+### 2026-12-22, a data file broken while the game runs is one message (BUG-675)
+
+It was three, and they disagreed. Updated in the commit: BUGS.md, hot-reload.md. Out of date: nothing known; a modder's
+guide that shows the message should read "The game could not use <file>, line <n>, so it keeps what it had."
+
+### 2026-12-22, the Wallet's history shows eight transactions (BUG-674)
+
+It showed ten, of which one or more always came without its amount. Updated in the commit: BUGS.md, wallet.md. To check:
+a guide that says how many the website's Wallet shows.
+
+### 2026-12-22, a view of the Moon's ground names its day (BUG-666)
+
+For developers only: showcase `sky_date` (`YYYY-MM-DD` or `auto`) holds the sky at a day, and a vantage of the ground on
+another world must name one. Updated in the commit: BUGS.md, frame-loop.md, visual-and-perf-sweeps.md. Out of date:
+nothing known.
+
 ### 2026-12-22, weapons, armor and ammunition are made at home
 
 What a person sees: every weapon, piece of armor and round has a recipe. One of a single metal or plastic is on a
@@ -106,6 +147,8 @@ first-run words read more naturally in Chinese. For whoever adds a language: `da
 (who reads each part of the app, in what mood), `voice` in a terms file, and what each line is, printed in every
 batch. Updated in the commit: words-i18n.md section 9, translations.md and its Library copy, FEATURES.md,
 vendor/README.md, the scan docs/reference/research/2026-12-22-chinese-localisation/. Out of date: nothing known.
+Later the same day, from reading the desktop pages in Chinese: the space around a filled-in name or number follows
+what fills it, in both apps, and a vendor's receipt says in one sentence what went home by the freight door.
 
 ### 2026-12-22, names in any alphabet
 

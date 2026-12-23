@@ -380,7 +380,7 @@ fn powers_table(ui: &mut egui::Ui, theme: &Theme, powers: &[Power]) {
                 ui.label(RichText::new(humanity_core::i18n::labelled(t("rules.col_who"), t_dyn(&p.who))).size(theme.font_size_small).color(theme.text_muted()));
                 ui.label(RichText::new(t_dyn(&p.does)).size(theme.font_size_small).color(theme.text_primary()));
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new(format!("{}:", t("rules.col_undo"))).size(theme.font_size_small).color(theme.text_muted()));
+                    ui.label(RichText::new(humanity_core::words::label_alone(t("rules.col_undo"))).size(theme.font_size_small).color(theme.text_muted()));
                     ui.label(undo(p));
                 });
             });

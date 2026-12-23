@@ -18,8 +18,12 @@ out there, and to learn to live well anywhere.
 
 The fleet is that leaving. Its motherships are cities flying between the stars, each one home to
 more people than most countries, with transports, freighters and scouts running between them. A
-mothership crosses from one place to the next in a jump, and nothing pushes on it while it
-travels. Its great drums turn, and at their rims you weigh what you weighed on Earth.
+mothership's great drums turn, and at their rims you weigh what you weighed on Earth.
+
+A mothership crosses from star to star in a chain of jumps, and nothing pushes on it while it
+travels. The still disc at its back makes each jump and brings the turning part along, the way a tow
+truck brings a car. It stops several times on the way, far from any star, to power up for the next
+jump and to gather ice and rock from what drifts there.
 
 Between the stars there is no sun, no soil and no shop. Everything a person needs, the fleet makes
 for itself: air, water, food, power, tools and homes. That makes the fleet the biggest experiment
