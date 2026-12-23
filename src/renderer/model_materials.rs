@@ -414,12 +414,19 @@ mod tests {
     /// at 512), and the Simple level a quarter of that.
     #[test]
     fn a_1024_model_keeps_inside_its_memory_budget() {
-        let whole = || ModelPictures {
+        let whole = |glow: bool| ModelPictures {
             base: Some(flat([200, 200, 200, 255], 1024, 1024)),
-            surface: Some(SurfacePictures { orm: flat([255, 60, 0, 255], 1024, 1024), normal: None, glow: None, solid: 1.0 }),
+            surface: Some(SurfacePictures {
+                orm: flat([255, 60, 0, 255], 1024, 1024),
+                normal: None,
+                glow: glow.then(|| ([1.0; 3], Some(flat([9, 9, 9, 255], 1024, 1024)))),
+                solid: 1.0,
+            }),
         };
-        let full = model_look(whole(), 1).unwrap().bytes();
-        let simple = model_look(whole(), 2).unwrap().bytes();
+        let full = model_look(whole(false), 1).unwrap().bytes();
+        let simple = model_look(whole(false), 2).unwrap().bytes();
+        let lit = model_look(whole(true), 1).unwrap().bytes();
+        assert!(lit > full && lit <= 8 << 20, "with a glow {lit}, without {full}");
         println!("full {full}, simple {simple}");
         assert!(full < 7 << 20 && simple * 4 < full + 64, "full {full}, simple {simple}");
     }
