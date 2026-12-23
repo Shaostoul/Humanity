@@ -469,7 +469,7 @@
         (id: "wardrobe_1", machine: "wardrobe", room: "room-living", offset: (0.48, 0.0, -0.863), rotation: 0.0, zone: "home"),
         // Under the kitchen window.
         (id: "kitchen_sink_1", machine: "kitchen_sink", room: "room-living", offset: (-1.307, 0.0, -4.44), rotation: 90.0, zone: "home"),
-        (id: "kitchen_tap_1", machine: "mixer_tap", room: "room-living", offset: (-1.457, 0.85, -4.44), rotation: 90.0, zone: "home"),
+        (id: "kitchen_tap_1", machine: "mixer_tap", room: "room-living", offset: (-1.457, 0.85, -4.44), rotation: 0.0, zone: "home"),
         (id: "pantry_1", machine: "pantry_cabinet", room: "room-living", offset: (-1.107, 0.0, -3.57), rotation: 270.0, zone: "home"),
         // The cold store.
         (id: "freezer_1", machine: "freezer", room: "room-living", offset: (-1.272, 0.0, -2.63), rotation: 270.0, zone: "home"),
@@ -482,14 +482,14 @@
         // The home's server, on the wall beside the trunk (home-grid.md section 6).
         (id: "home_server_1", machine: "home_server", room: "room-command", offset: (-1.31, 0.0, -0.235), rotation: 90.0, zone: "home"),
         // The urine-diverting toilet, its back to the back wall.
-        (id: "toilet_1", machine: "toilet", room: "room-wet", offset: (2.85, 0.0, 2.072), rotation: 180.0, zone: "home"),
+        (id: "toilet_1", machine: "toilet", room: "room-wet", offset: (2.85, 0.0, 2.072), rotation: 0.0, zone: "home"),
         // In the corner by the pillar, its two white walls against the room's and its glass to the room.
         (id: "shower_1", machine: "shower", room: "room-wet", offset: (0.85, 0.0, 1.975), rotation: 90.0, zone: "home"),
         // The basin hung on the coop-side wall, its rim at 0.86 m as the acre's basins hang, and the
         // mirror over it (its glass from 1.1 to 1.9 m, flush on the wall, facing into the room): a
         // real reflection (the catalog's `mirror`) and the look editor's station (rooms.ron's
         // wetroom, `customize_appearance`).
-        (id: "bath_sink_1", machine: "bath_sink", room: "room-wet", offset: (3.02, 0.4, 0.4), rotation: 270.0, zone: "home"),
+        (id: "bath_sink_1", machine: "bath_sink", room: "room-wet", offset: (3.02, 0.4, 0.4), rotation: 90.0, zone: "home"),
         (id: "mirror_1", machine: "mirror", room: "room-wet", offset: (3.067, 1.1, 0.4), rotation: 90.0, zone: "home"),
         (id: "washer_1", machine: "washer", room: "room-wet", offset: (2.9, 0.0, 1.25), rotation: 270.0, zone: "home"),
         // The 150 L water heater, in the wet corner's corner beside its door, against the wall to the

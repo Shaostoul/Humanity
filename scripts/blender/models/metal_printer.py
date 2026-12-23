@@ -57,4 +57,7 @@ m.box("brushed_steel", (0.050, 0.008, 0.200), (0.165, F - 0.014, 0.290), 0.010, 
 m.box("dark_glass", (0.030, 0.004, 0.176), (0.165, F - 0.0185, 0.290), 0.008, 4)
 m.box("steel", (0.026, 0.002, 0.086), (0.165, F - 0.0205, 0.250), 0.004)
 
+# Where the bead pipe comes in (the row's port): a steel collar.
+m.cyl("brushed_steel", 0.044, 0.020, (-0.170, 0.150, 1.268), "z", 36, 0.003)
+
 m.done()

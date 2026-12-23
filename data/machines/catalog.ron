@@ -2104,7 +2104,7 @@
                 priority: 5,
                 idle_watts: Some(0.0),
             )),
-            ports: [(utility: Beads, dir: Out, label: "hopper")],
+            ports: [(utility: Beads, dir: Out, label: "hopper", anchor: (0.27, 0.6, -0.24))],
             storage: [],
             auto_recipe: Some("refine_rock"),
             works_as: ["smelter"],
@@ -2140,7 +2140,7 @@
                 priority: 5,
                 idle_watts: Some(0.0),
             )),
-            ports: [(utility: Beads, dir: In, label: "metal beads")],
+            ports: [(utility: Beads, dir: In, label: "metal beads", anchor: (-0.17, 1.25, -0.15))],
             storage: [],
             // Its own list, which a person fills from the recipe book: it starts nothing by itself.
             auto_recipe: Some("metal_prints"),
@@ -2170,7 +2170,7 @@
                 priority: 5,
                 idle_watts: Some(0.0),
             )),
-            ports: [(utility: Beads, dir: In, label: "plastic pellets")],
+            ports: [(utility: Beads, dir: In, label: "plastic pellets", anchor: (0.11, 1.28, -0.08))],
             storage: [],
             // Its own list, which a person fills from the recipe book: it starts nothing by itself.
             auto_recipe: Some("plastic_prints"),
@@ -2200,7 +2200,7 @@
                 priority: 5,
                 idle_watts: Some(0.0),
             )),
-            ports: [(utility: Beads, dir: In, label: "glass beads and ceramic powder")],
+            ports: [(utility: Beads, dir: In, label: "glass beads and ceramic powder", anchor: (-0.16, 1.14, -0.14))],
             storage: [],
             // Its own list, which a person fills from the recipe book: it starts nothing by itself.
             auto_recipe: Some("ceramic_prints"),
@@ -2230,7 +2230,7 @@
                 priority: 5,
                 idle_watts: Some(0.0),
             )),
-            ports: [(utility: Beads, dir: Out, label: "hopper")],
+            ports: [(utility: Beads, dir: Out, label: "hopper", anchor: (0.24, 1.14, -0.284))],
             storage: [],
             // Whatever scrap is in home storage. A whole thing goes in only when a person puts it on the
             // machine's list from the recipe book.
@@ -2261,7 +2261,7 @@
                 priority: 5,
                 idle_watts: Some(0.0),
             )),
-            ports: [(utility: Beads, dir: In, label: "metal beads")],
+            ports: [(utility: Beads, dir: In, label: "metal beads", anchor: (0.37, 0.59, -0.18))],
             storage: [],
             // Its own list, which a person fills from the recipe book, or so much wire kept in stock.
             auto_recipe: Some("forms_to_order"),

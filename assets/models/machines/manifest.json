@@ -90,8 +90,8 @@
       "bytes": 644596
     },
     "ceramic_printer": {
-      "script": "8a89ad9634371f07",
-      "triangles": 8436,
+      "script": "e181dd28aa890617",
+      "triangles": 8864,
       "px": 1024,
       "pictures": [
         "base",
@@ -109,7 +109,7 @@
         0.5
       ],
       "blender": "5.3.1",
-      "bytes": 601160
+      "bytes": 613644
     },
     "co2_canisters": {
       "script": "e0154480254473d3",
@@ -219,8 +219,8 @@
       "bytes": 380660
     },
     "metal_printer": {
-      "script": "4cb9ee0101c4e567",
-      "triangles": 9612,
+      "script": "fc36fc4ac1a5d8e7",
+      "triangles": 10040,
       "px": 1024,
       "pictures": [
         "base",
@@ -238,7 +238,7 @@
         0.61
       ],
       "blender": "5.3.1",
-      "bytes": 622840
+      "bytes": 639604
     },
     "oven": {
       "script": "a63d92c429d42ad8",
@@ -327,8 +327,8 @@
       "bytes": 261048
     },
     "recycler": {
-      "script": "ade0bcf7bcf35321",
-      "triangles": 9280,
+      "script": "13982825d99d6d19",
+      "triangles": 9896,
       "px": 1024,
       "pictures": [
         "base",
@@ -338,7 +338,7 @@
       "size_m": [
         0.704,
         1.199,
-        0.716
+        0.707
       ],
       "row_size_m": [
         0.7,
@@ -346,11 +346,11 @@
         0.7
       ],
       "blender": "5.3.1",
-      "bytes": 639920
+      "bytes": 665856
     },
     "refinery": {
-      "script": "de49592f83802bdf",
-      "triangles": 15684,
+      "script": "e923e082b865ced5",
+      "triangles": 16112,
       "px": 1024,
       "pictures": [
         "base",
@@ -368,7 +368,7 @@
         0.7
       ],
       "blender": "5.3.1",
-      "bytes": 948348
+      "bytes": 962516
     },
     "respawn_pod": {
       "script": "e703958bf4ba30dd",
@@ -393,8 +393,8 @@
       "bytes": 490452
     },
     "rolling_mill": {
-      "script": "e03dfb0bdd0cb9cb",
-      "triangles": 9520,
+      "script": "710e1d1862995c76",
+      "triangles": 9948,
       "px": 1024,
       "pictures": [
         "base",
@@ -412,7 +412,7 @@
         0.6
       ],
       "blender": "5.3.1",
-      "bytes": 701520
+      "bytes": 719996
     },
     "sewing_machine": {
       "script": "150b5f1059ac216e",

@@ -669,7 +669,7 @@
             machine: "mixer_tap",
             room: "room-kitchen",
             offset: (31.965, 0.85, 11.4),
-            rotation: 270.0,
+            rotation: 180.0,
             zone: "home",
         ),
         (
