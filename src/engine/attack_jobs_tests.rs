@@ -1,0 +1,97 @@
+//! Alien invasions rung 3a, aboard the shipped ship (docs/design/alien-invasions.md, section 10): the
+//! engine with no window, the mall as the game builds it, and a person at the inside of its goods door.
+
+use super::*;
+use crate::engine::sim_verbs::Session;
+use humanity_systems::attacks::{Ask, Broken, DoorHold};
+
+fn say(s: &mut Session, verbs: &str) {
+    let (r, _) = s.handle(&format!("{{\"do\":\"verbs\",\"verbs\":{verbs}}}"));
+    assert_eq!(r["ok"], true, "{r}");
+}
+
+/// Stand with the feet at `at` (home metres), facing `to`.
+fn stand(s: &mut Session, at: Vec3, to: Vec3) {
+    let eye = s.state.home_frame().to_render(at + Vec3::Y * s.state.controller.eye_height());
+    let d = (to - at).normalize();
+    // forward = (sin yaw, -cos yaw)
+    let yaw = d.x.atan2(-d.z);
+    say(s, &format!("{{\"cam\":\"{},{},{},{yaw},0\"}}", eye.x, eye.y + 0.02, eye.z));
+}
+
+fn steps(s: &mut Session, seconds: f32) {
+    for _ in 0..(seconds / 0.25) as usize {
+        s.step_for(0.25);
+        frame(&mut s.state);
+    }
+}
+
+/// A PERSON AT THE SHIPPED MALL'S GOODS DOOR braces it with one press and mends it once it is broken.
+/// At the inside and facing it there is something to do; outside it, with the back to it or across the
+/// room there is not. A door being braced is shut, though somebody stands right at it. Stepping away
+/// stops the work.
+#[test]
+fn a_person_braces_and_mends_the_shipped_goods_door() {
+    let data = std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT")).join("data");
+    let mut s = Session::boot(&data).expect("the homestead entered with no GPU");
+    say(&mut s, r#"{"spawn_creature":"0"}"#);
+    s.step_for(0.5);
+    let ways = s.state.data_store.get::<Ways>(attacks::WAYS_KEY).expect("the ways in are read").clone();
+    let ground = s.state.data_store.get::<AttackGround>(AttackGround::KEY).expect("a solo world has attacks").clone();
+    let way = ways.get("mall_goods_door").expect("the shipped way in").clone();
+    let at = |p| ground.at(&way, p).unwrap();
+    let (inside, outside, door) = (at(way.inside), at(way.outside), at(way.door));
+    let panel = crate::engine::attacks::door_at(&s.state, door).unwrap();
+
+    stand(&mut s, inside, door);
+    steps(&mut s, 0.5);
+    assert_eq!(s.state.gui_state.world.attack_job, None, "a whole door with nobody after it needs nothing");
+    assert!(!activate(&mut s.state), "and the key is left to other things");
+
+    say(&mut s, r#"{"attack":"start"}"#);
+    steps(&mut s, 0.5);
+    let job = s.state.gui_state.world.attack_job.clone().unwrap_or_else(|| panic!("at {:?} nothing to do at {door:?}", crate::engine::creature_ground::player_feet(&s.state)));
+    assert!(job.what.starts_with("Brace") && job.done.is_none() && !job.why.contains("attack."), "{job:?}");
+    for (from, to, why) in [(outside, door, "from outside"), (inside, inside + (inside - door), "with the back to it"), (inside + (inside - door).normalize() * 6.0, door, "from across the room")] {
+        stand(&mut s, from, to);
+        steps(&mut s, 0.25);
+        assert_eq!(s.state.gui_state.world.attack_job, None, "{why}");
+    }
+
+    stand(&mut s, inside, door);
+    steps(&mut s, 0.5);
+    assert!(activate(&mut s.state));
+    steps(&mut s, 11.0);
+    let card = s.state.gui_state.world.attack.clone().expect("the card is up");
+    assert_eq!(card.braces, 1, "one brace is on: {card:?}");
+    let job = s.state.gui_state.world.attack_job.clone().expect("on with the next");
+    assert!(job.done.is_some_and(|d| d < 0.3), "{job:?}");
+    assert!(s.state.door_panels[panel].1 < 0.02, "a braced door is shut: {}", s.state.door_panels[panel].1);
+    let mut drawn = Vec::new();
+    push_braces(&mut s.state, &mut drawn);
+    assert!(drawn.is_empty(), "nothing to draw on without a graphics card");
+
+    stand(&mut s, inside + (inside - door).normalize() * 6.0, door);
+    steps(&mut s, 0.5);
+    assert_eq!(attacks::with(&s.state.data_store, |a| a.work.clone()).unwrap(), None, "stepping away stops it");
+
+    // Broken, and mended by one patch in the mode a new player gets.
+    attacks::with(&s.state.data_store, |a| {
+        a.ask = Some(Ask::Stop);
+        a.broken.push(Broken { way: way.id.clone(), mended_in_s: 3600.0, steps: 0 });
+    });
+    stand(&mut s, inside, door);
+    steps(&mut s, 2.0);
+    let forced = |s: &Session| attacks::with(&s.state.data_store, |a| a.doors(&ways).iter().any(|d| d.2 == DoorHold::Forced)).unwrap();
+    assert!(forced(&s) && s.state.door_panels[panel].1 > 0.95);
+    assert!(s.state.gui_state.world.target_markers.iter().any(|m| m.0.contains("goods door")), "its ring shows where, near it");
+    let job = s.state.gui_state.world.attack_job.clone().expect("it can be mended");
+    assert!(job.what.starts_with("Patch") && job.sparks && sparks(&s.state).is_none(), "{job:?}");
+    assert!(activate(&mut s.state));
+    steps(&mut s, 1.0);
+    assert!(sparks(&s.state).is_some(), "sparks fly while it is welded");
+    steps(&mut s, 15.0);
+    assert!(!forced(&s), "mended");
+    assert_eq!((s.state.gui_state.world.attack_job.clone(), sparks(&s.state)), (None, None));
+    s.finish();
+}

@@ -1,6 +1,6 @@
 # Alien invasions: endless attackers from data, and an attack from first warning to clean-up
 
-<!-- planned files: data/species/families/ data/species/parts/ data/species/parts/fears.ron data/species/named/ data/species/names_never.txt data/species/sizes.ron data/attacks/jobs.ron data/colonies/attacks.ron data/gameplay/aboard.ron data/derelicts/ data/derelicts/practice_wreck.ron data/combat/hit_feel.ron -->
+<!-- planned files: data/species/families/ data/species/parts/ data/species/parts/fears.ron data/species/named/ data/species/names_never.txt data/species/sizes.ron data/colonies/attacks.ron data/gameplay/aboard.ron data/derelicts/ data/derelicts/practice_wreck.ron data/combat/hit_feel.ron -->
 
 **Status: direction decided 2026-12-22.** The operator took all seven recommendations of section 11
 the same day ("Yes, all seven"). Section 10 says which rungs are built. What works today is in
@@ -749,8 +749,8 @@ And three rules about being away:
 
 Each works by itself and is checked before the next. The first five use one attacker kind.
 
-**Built so far: rungs 1 and 2 (2026-12-22).** How they work is
-[creatures-and-combat.md](creatures-and-combat.md) sections 2.4 and 2.7.
+**Built so far: rungs 1 and 2, and 3a (2026-12-22).** How they work is
+[creatures-and-combat.md](creatures-and-combat.md) sections 2.4, 2.7 and 2.8.
 
 **Rung 2, the first attack.** Something came aboard in a crate of salvage in the mall's service yard.
 Ten minutes after the first noises, hive drones come out, cross the yard to the provisions market's
@@ -763,9 +763,40 @@ by itself, and nobody has to go. When it comes, how strong and how long are
 - **"Drills only" is not a level yet.** Rung 3 builds the drill and adds it. Until then "never before
   you have been offered a drill" is only "not in the first ten hours played".
 - **The crate stays whole** when they come out from behind it.
-- **The crew mend the door** an hour of play later. Rung 3 makes that a job a person can take.
+- **The crew mend the door** an hour of play later. Since rung 3a a person can do it sooner.
 - **No crew stand guard**, so an attack is sized by you alone, and one with you off the ship is over at
   once: the crew dealt with it.
+
+**Rung 3, in three parts** (designed 2026-12-22 from what the game had: no way to mend a door, no way to
+treat anybody but yourself, no pay for an attack, and no crew at all in your own world, because crew come
+only from a server). Each part is finished and checked before the next.
+
+*3a. The door, and thanks (built 2026-12-22).* A job is a row of `data/attacks/jobs.ron`: when it can be done, how long it
+takes, what it does, what it teaches and what it pays.
+
+- **One press starts it.** Stand at the inside of the door, press the Use key, and the work goes on by
+  itself until it is done. Press again or step away and it stops. Nobody has to hold a key down.
+- **Brace it** from the warning until the door gives. Each brace takes 10 seconds and adds 120 to what the
+  door stands, up to eight at once (J). One hive drone does 4.5 a second, so a person who keeps bracing
+  holds the door against three or four of them until they give up.
+- **Mend it** once it is broken. Forgiving: one patch. Realistic: clean the edges to bright metal, fit a
+  plate and brace it, weld it a short run at a time, then test it. Each step says why it is done. The
+  crew's own hour goes on meanwhile, so it is mended either way.
+- **The ship supplies the plate and the rods.** It is the ship's door. Nothing is counted out of a store,
+  because the ship keeps no count of its own stores in your own world yet.
+- **Everybody who helped is thanked and paid the same** when it is over, 25 CR (J), whether they set braces
+  or stopped attackers. Going home pays nothing and costs nothing. Mending pays 15 CR (J).
+- **Settings > Gameplay > Fighting** starts here (section 6): Forgiving or Realistic. For now it decides
+  only how a door is mended, and it says so.
+
+*3b. The hurt.* If they get in, some of the crew are hurt, and sit where they can be reached. Treating one
+is the same kind of job at a person instead of a door. Nobody dies of waiting: the ship's medics get to
+them within the hour. It needs crew who are there in your own world, which it brings: people from
+`data/npc/crew.ron`, placed by the attack and gone when they are well.
+
+*3c. The drill.* The same row, with crew in bright vests as the raiders. A hit marks somebody out for a
+minute. When it ends, everything is put back as it was before: the door, your health, what you carry, and
+the clock to the next real attack. It brings the Drills only level.
 
 Two things building rung 1 showed, for the rungs after it:
 

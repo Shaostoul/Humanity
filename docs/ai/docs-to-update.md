@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, bracing and mending the door in an attack (alien invasions rung 3a, alien-invasions.md section 10)
+
+What a person sees: while something is trying to get into the mall's goods door, standing inside it and
+pressing the Use key (E) once sets a steel brace across it, and goes on with the next until they step away.
+A door that was broken can be mended the same way, sooner than the crew's hour. Settings > Gameplay has a new
+row, Fighting: Forgiving (one patch) or Realistic (clean, fit, weld, test, each with its reason). When an
+attack is over, anybody who set braces or stopped attackers is thanked and paid 25 CR; mending pays 15 CR.
+Updated in the commit: alien-invasions.md, creatures-and-combat.md, FEATURES.md, STATUS.md, the
+modder guide creatures.md and its Library copy. Out of date: the help topic for Settings > Gameplay, any list
+of ways to earn CR, and any list of what trains construction, repair and welding.
+
 ### 2026-12-22, a danger is understood in many words (BUG-694, front-door.md section 7.4)
 
 What a person sees: the guide searches understand most ways of writing that someone is in danger, first aid first. For

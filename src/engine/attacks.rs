@@ -12,6 +12,7 @@
 use std::collections::HashMap;
 
 use glam::Vec3;
+use humanity_systems::attack_jobs::{self, Heard, Jobs};
 use humanity_systems::attacks::{self, AttackGround, BodyIs, DoorHold, Level, Schedule, Sound, Stage, Way, Ways};
 
 use crate::engine::state::EngineState;
@@ -29,6 +30,8 @@ const LAMP_UP_M: f32 = 0.35;
 const LAMP_OUT_M: f32 = 0.22;
 const LAMP_SIZE: Vec3 = Vec3::new(0.42, 0.14, 0.14);
 const LAMP_REACH_M: f32 = 10.0;
+/// How near a broken door has its ring on the HUD, metres.
+const BROKEN_SHOWN_M: f32 = 40.0;
 /// How long the ship's klaxon sounds when the warning starts, seconds.
 const KLAXON_S: f32 = 12.0;
 
@@ -51,6 +54,7 @@ pub(crate) fn refresh(state: &mut EngineState) {
     };
     let ground = AttackGround {
         level: Level::from_level(state.gui_state.prefs.settings.level("attacks")).unwrap_or_default(),
+        fighting: crate::engine::attack_jobs::fighting(state),
         aboard: crate::engine::crowd_walk::can_walk_here(state),
         places: ways.ways.iter().filter_map(|w| ship.zones.iter().find(|z| z.id == w.zone)).map(|z| (z.id.clone(), z.origin_vec())).collect(),
     };
@@ -58,7 +62,7 @@ pub(crate) fn refresh(state: &mut EngineState) {
 }
 
 /// The door panel at `at` (home metres), by its place in `door_panels`.
-fn door_at(state: &EngineState, at: Vec3) -> Option<usize> {
+pub(crate) fn door_at(state: &EngineState, at: Vec3) -> Option<usize> {
     let far = |p: &humanity_ship::door_panels::PanelPlacement| glam::Vec2::new(p.center.x - at.x, p.center.z - at.z).length();
     state
         .door_panels
@@ -118,13 +122,17 @@ pub(crate) fn settle(state: &mut EngineState) {
             Sound::AllClear => aboard.then_some(("sfx.success", "audio/ui/success.ogg")),
             Sound::Rattle => near.then_some(("sfx.remove_block", "audio/sfx/remove_block.ogg")),
             Sound::Out | Sound::Forced => near.then_some(("sfx.crash", "audio/sfx/crash.ogg")),
-            Sound::Blow => near.then_some(("sfx.hammer", "audio/sfx/hammer.ogg")),
+            Sound::Blow | Sound::Work(Heard::Hammer) => near.then_some(("sfx.hammer", "audio/sfx/hammer.ogg")),
+            Sound::Work(Heard::Plate) => near.then_some(("sfx.place_block", "audio/sfx/place_block.ogg")),
+            Sound::Work(Heard::None) => None,
         };
         state.pending_sfx.extend(play);
     }
     state.klaxon_s = (state.klaxon_s - state.clock.dt).max(0.0);
 
     let species = state.data_store.get::<humanity_systems::livestock::CreatureRegistry>("creature_registry");
+    let jobs = state.data_store.get::<Jobs>(attack_jobs::KEY);
+    let key = humanity_core::input::bindings::pretty_key_name(state.gui_state.prefs.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
     let view = under_way(state, |now, row, way, door| {
         let view = AttackView {
             stage: now.stage,
@@ -135,6 +143,8 @@ pub(crate) fn settle(state: &mut EngineState) {
             who: species.and_then(|s| s.get(&row.species)).map_or_else(|| row.species.clone(), |d| d.name.clone()),
             about: if now.stage == Stage::Warning { now.count as usize } else { now.bodies.iter().filter(|b| b.is == BodyIs::Here).count() },
             door: (now.door / way.strength).clamp(0.0, 1.0),
+            braces: jobs.map_or(0, |j| attack_jobs::braces(now, j, way)),
+            key: key.to_string(),
         };
         (view, door + Vec3::Y * 1.2)
     });
@@ -144,6 +154,19 @@ pub(crate) fn settle(state: &mut EngineState) {
         state.gui_state.world.target_markers.push(mark);
         view
     });
+    // And on a broken door, near it: it can be mended.
+    let broken: Vec<(String, Vec3)> = match (state.data_store.get::<Ways>(attacks::WAYS_KEY), state.data_store.get::<AttackGround>(AttackGround::KEY)) {
+        (Some(ways), Some(ground)) if aboard => attacks::with(&state.data_store, |a| {
+            let at = a.broken.iter().filter_map(|b| ways.get(&b.way)).filter_map(|w| Some((w, ground.at(w, w.door)? + Vec3::Y * 1.2)));
+            at.filter(|(_, at)| at.distance(feet) < BROKEN_SHOWN_M).map(|(w, at)| (humanity_core::i18n::t_dyn(&w.place).to_string(), at)).collect()
+        })
+        .unwrap_or_default(),
+        _ => Vec::new(),
+    };
+    for (place, at) in broken {
+        let mark = (place, state.home_frame().to_render(at), f64::from(at.distance(feet)));
+        state.gui_state.world.target_markers.push(mark);
+    }
 }
 
 /// The danger the music plays to, 0 to 1, and whether the ship's klaxon sounds.
@@ -193,7 +216,7 @@ pub(crate) fn push_lamps(state: &mut EngineState, out: &mut Vec<crate::renderer:
 /// The attack for the rigs (engine/ipc.rs `recorder_frame`), null when there is none.
 pub(crate) fn json(state: &EngineState) -> serde_json::Value {
     let now = attacks::with(&state.data_store, |a| a.now.clone()).flatten();
-    now.map_or(serde_json::Value::Null, |n| serde_json::json!({ "row": n.row, "way": n.way, "stage": n.stage, "left_s": n.left_s, "door": n.door, "here": n.here(), "bodies": n.bodies }))
+    now.map_or(serde_json::Value::Null, |n| serde_json::json!({ "row": n.row, "way": n.way, "stage": n.stage, "left_s": n.left_s, "door": n.door, "here": n.here(), "bodies": n.bodies, "did": n.did }))
 }
 
 #[cfg(test)]

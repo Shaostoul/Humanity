@@ -505,6 +505,10 @@ pub fn draw(
             if let Some(a) = &state.world.attack {
                 attack::paint(painter, theme, screen, a, state.updates.notify.banner.is_some());
             }
+            // And what can be done at its door, under the crosshair.
+            if let Some(job) = &state.world.attack_job {
+                attack::paint_job(painter, theme, center, job);
+            }
 
             // ── Machine labels (world-space, distance LOD + sightline occlusion) ──
             // dot within dot_dist -> +name within name_dist -> +card within card_dist.

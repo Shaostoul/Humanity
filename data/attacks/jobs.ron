@@ -1,0 +1,95 @@
+// WHAT A PERSON CAN DO ABOUT AN ATTACK WITHOUT FIGHTING (alien invasions rung 3a, 2026-12-22;
+// docs/design/alien-invasions.md, sections 3.5 and 10). Read by
+// crates/humanity-systems/src/attack_jobs.rs, from this file first and else from the copy in the
+// program. Change it with a text editor: the game reads it again while it runs.
+//
+// A job is done at the inside of the door they came to (`inside` in ways_in.ron). One press of the Use
+// key starts it, and it goes on by itself until it is done, the key is pressed again or the person
+// steps away. Nobody has to hold a key down.
+//
+//   helped_pays   what the ship pays, once an attack is over, to a person who did anything about it:
+//                 the same whether that was a job or a blow.
+//   jobs          one row for each piece of work:
+//     does            what comes of it, one of:
+//                       Brace(adds, most)   from the warning until the door gives, `adds` to what the
+//                                           door stands (`strength` in ways_in.ron), and no more than
+//                                           `most` of them at once.
+//                       Mend(mode)          a step of mending a broken door. The rows with the same
+//                                           mode are its steps, in this order, and the last one mends
+//                                           it. The mode is Settings > Gameplay > Fighting:
+//                                           forgiving or realistic.
+//     work_s          seconds of work.
+//     what, why       words (data/i18n/en.json): what you do, and why it is done like that.
+//     did             words for the thanks at the end, with {{n}} for how many. Leave it out for a
+//                     mending step: a mended door has its own thanks.
+//     practice        what it teaches: an id in data/skills/practice.json.
+//     pays            credits, when it is done. Pay a mended door on its last step.
+//     sound           what is heard: hammer, plate or none.
+//     sparks          does it throw sparks?
+//
+// The numbers are judgement, not measurements. The reasons in `why` are how welding is taught.
+(
+    helped_pays: 25,
+    jobs: [
+        (
+            id: "brace",
+            does: Brace(adds: 120.0, most: 8),
+            work_s: 10.0,
+            what: "attack.job.brace",
+            why: "attack.job.brace_why",
+            did: "attack.job.brace_did",
+            practice: "door_work.brace",
+            sound: hammer,
+        ),
+        (
+            id: "patch",
+            does: Mend(forgiving),
+            work_s: 15.0,
+            what: "attack.job.patch",
+            why: "attack.job.patch_why",
+            practice: "door_work.weld",
+            pays: 15,
+            sound: none,
+            sparks: true,
+        ),
+        (
+            id: "clean",
+            does: Mend(realistic),
+            work_s: 12.0,
+            what: "attack.job.clean",
+            why: "attack.job.clean_why",
+            practice: "door_work.clean",
+            sound: none,
+            sparks: true,
+        ),
+        (
+            id: "fit",
+            does: Mend(realistic),
+            work_s: 12.0,
+            what: "attack.job.fit",
+            why: "attack.job.fit_why",
+            practice: "door_work.brace",
+            sound: plate,
+        ),
+        (
+            id: "weld",
+            does: Mend(realistic),
+            work_s: 20.0,
+            what: "attack.job.weld",
+            why: "attack.job.weld_why",
+            practice: "door_work.weld",
+            sound: none,
+            sparks: true,
+        ),
+        (
+            id: "test",
+            does: Mend(realistic),
+            work_s: 8.0,
+            what: "attack.job.test",
+            why: "attack.job.test_why",
+            practice: "door_work.test",
+            pays: 15,
+            sound: plate,
+        ),
+    ],
+)

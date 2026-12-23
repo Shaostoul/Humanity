@@ -8,6 +8,7 @@
 use super::*;
 use crate::ai::{AISystem, CreatureGround, PLAYER_FEET_KEY};
 use crate::combat::damage::DamageEvent;
+use humanity_core::ecs::components::Wallet;
 use humanity_ship::crowd_nav::{CrowdParams, FloorRect};
 use humanity_ship::wall_collision::WallSegment;
 
@@ -42,12 +43,28 @@ fn ways(strength: f32) -> Ways {
             door: (7.5, WALL_Z),
             also_shut: vec![],
             outside: (7.5, 4.3),
+            inside: (7.5, 5.8),
             from: (1.0, 1.0),
             goal: (2.0, 8.5),
             strength,
             mend_min: 30.0,
         }],
     }
+}
+
+fn jobs() -> attack_jobs::Jobs {
+    attack_jobs::Jobs::from_ron(
+        br#"(
+        helped_pays: 25,
+        jobs: [
+            (id: "brace", does: Brace(adds: 120.0, most: 8), work_s: 10.0, what: "w", why: "w", did: "attack.job.brace_did", practice: "door_work.brace", sound: hammer),
+            (id: "patch", does: Mend(forgiving), work_s: 15.0, what: "w", why: "w", practice: "door_work.weld", pays: 15, sound: none),
+            (id: "clean", does: Mend(realistic), work_s: 5.0, what: "w", why: "w", practice: "door_work.clean", sound: none),
+            (id: "weld", does: Mend(realistic), work_s: 5.0, what: "w", why: "w", practice: "door_work.weld", pays: 15, sound: none),
+        ],
+    )"#,
+    )
+    .expect("the test's jobs read")
 }
 
 struct Scene {
@@ -68,12 +85,15 @@ impl Scene {
         data.insert(sim_seed::SLOT, 7u64);
         data.insert(SCHEDULE_KEY, schedule());
         data.insert(WAYS_KEY, ways(strength));
-        data.insert(AttackGround::KEY, AttackGround { level, aboard: true, places: BTreeMap::from([("mall".to_string(), Vec3::ZERO)]) });
+        data.insert(attack_jobs::KEY, jobs());
+        data.insert("skill_registry", crate::skills::shipped_for_tests());
+        data.insert("xp_grants", Mutex::new(Vec::<crate::skills::SkillXPEvent>::new()));
+        data.insert(AttackGround::KEY, AttackGround { level, fighting: Fighting::Forgiving, aboard: true, places: BTreeMap::from([("mall".to_string(), Vec3::ZERO)]) });
         data.insert(PLAYER_FEET_KEY, Vec3::new(500.0, 0.0, 500.0));
         register(&mut data);
         let mut world = hecs::World::new();
         // Strong, so several come.
-        world.spawn((Controllable, Transform::default(), Health { current: 2500.0, max: 2500.0 }));
+        world.spawn((Controllable, Transform::default(), Health { current: 2500.0, max: 2500.0 }, Wallet { credits: 100 }));
         Scene { world, data, attacks: AttackSystem::default(), ai: AISystem::new() }
     }
 
@@ -140,6 +160,22 @@ impl Scene {
             t += DT;
         }
         t
+    }
+
+    /// The Use key at the door.
+    fn press(&mut self) -> bool {
+        let (w, j) = (self.data.get::<Ways>(WAYS_KEY).unwrap(), self.data.get::<attack_jobs::Jobs>(attack_jobs::KEY).unwrap());
+        let mode = self.data.get::<AttackGround>(AttackGround::KEY).unwrap().fighting;
+        self.now(|a| attack_jobs::start(a, j, &w.ways[0], mode))
+    }
+
+    fn credits(&self) -> i64 {
+        self.world.query::<&Wallet>().iter().map(|w| w.credits).sum()
+    }
+
+    /// The skills practised so far.
+    fn practised(&self) -> Vec<String> {
+        self.data.get::<Mutex<Vec<crate::skills::SkillXPEvent>>>("xp_grants").unwrap().lock().unwrap().iter().map(|g| g.skill_id.clone()).collect()
     }
 
     fn creatures(&self) -> usize {
@@ -369,14 +405,136 @@ fn the_shipped_attacks_name_what_there_is() {
     for way in &w.ways {
         assert!(said(&way.place), "{}: {} has no words", way.id, way.place);
     }
+    // Every job says what it is and why, teaches something and has its thanks when it is counted.
+    let jobs = attack_jobs::Jobs::from_ron(&read(attack_jobs::FILE)).expect("the jobs read");
+    let practice: serde_json::Value = serde_json::from_slice(&read("skills/practice.json")).unwrap();
+    for j in &jobs.jobs {
+        assert!(said(&j.what) && said(&j.why), "{}: {} or {} has no words", j.id, j.what, j.why);
+        assert!(practice["practices"].get(&j.practice).is_some(), "{}: {} teaches nothing", j.id, j.practice);
+        assert_eq!(said(&j.did), !matches!(j.does, attack_jobs::Does::Mend(_)), "{}: its thanks", j.id);
+    }
+    let pays = |mode| jobs.mending(mode).map(|j| j.pays).sum::<i64>();
+    assert_eq!(pays(Fighting::Forgiving), pays(Fighting::Realistic), "a mended door pays the same in both modes");
     // The setting says the hours the file holds.
     for (level, key) in [(Level::Few, "attacks_few"), (Level::Normal, "attacks_normal")] {
         let (from, to) = s.levels[&level].every_h;
         let words = en["gameplay"][key].as_str().expect("the level has its words");
         assert!(words.contains(&format!("{from} to {to} hours")), "gameplay.{key} does not say {from} to {to} hours: {words}");
     }
-    for (file, bytes) in [(SCHEDULE_FILE, read(SCHEDULE_FILE)), (WAYS_FILE, read(WAYS_FILE))] {
+    for (file, bytes) in [SCHEDULE_FILE, WAYS_FILE, attack_jobs::FILE].map(|f| (f, read(f))) {
         let built_in = humanity_core::embedded_data::get_embedded(file).unwrap_or_else(|| panic!("{file} is not built in"));
         assert_eq!(built_in.as_bytes(), bytes, "{file}");
     }
+}
+
+/// WHO NEVER STRIKES A BLOW HOLDS THE DOOR AND IS CREDITED (rung 3a). A door that three of them break
+/// when it is left alone holds while one person keeps bracing it; they are thanked and paid; bracing
+/// taught them construction; and nobody was hit. One press goes on by itself, brace after brace.
+#[test]
+fn who_never_strikes_a_blow_holds_the_door_and_is_credited() {
+    let mut left = Scene::new(200.0, Level::Few);
+    left.start();
+    left.until(None, 300.0);
+    assert_ne!(left.now(|a| a.last), Some(Outcome::Held), "left alone, it breaks");
+    assert_eq!(left.credits(), 100, "and who did nothing is paid nothing");
+    assert!(!notices::said(&left.data).iter().any(|n| n.contains("thanks")), "{:?}", notices::said(&left.data));
+
+    let mut s = Scene::new(200.0, Level::Few);
+    s.start();
+    assert!(s.press(), "it can be braced from the warning on");
+    let w = ways(200.0);
+    let mut presses = 1;
+    while s.stage().is_some() {
+        s.tick();
+        assert!(!s.now(|a| a.doors(&w).iter().any(|(.., h)| *h == DoorHold::Forced)), "it gave: {:?}", s.now(|a| a.now.clone()));
+        if s.now(|a| a.work.is_none()) && s.press() {
+            presses += 1;
+        }
+    }
+    assert_eq!(s.now(|a| a.last), Some(Outcome::Held));
+    assert!(presses < 4, "one press goes on by itself: {presses}");
+    assert_eq!(s.credits(), 125, "thanked and paid, once");
+    let said = notices::said(&s.data);
+    assert!(said.iter().any(|n| n.contains("braces set: ") && n.contains("25 CR")), "{said:?}");
+    assert!(s.practised().iter().all(|k| k == "construction") && !s.practised().is_empty(), "{:?}", s.practised());
+}
+
+/// A BLOW IS PAID THE SAME AS A JOB: whoever stopped them is thanked with the same 25 credits, and one
+/// that is called off pays nobody.
+#[test]
+fn a_blow_is_paid_the_same_as_a_job() {
+    let mut s = Scene::new(200.0, Level::Few);
+    s.start();
+    s.until(Some(Stage::Approach), 30.0);
+    for h in s.world.query_mut::<(&mut Health, &Attacker)>() {
+        h.0.current = 0.0;
+    }
+    s.until(None, 5.0);
+    assert_eq!(s.credits(), 125, "{:?}", notices::said(&s.data));
+
+    let mut off = Scene::new(200.0, Level::Few);
+    off.start();
+    assert!(off.press());
+    for _ in 0..(12.0 / DT) as usize {
+        off.tick();
+    }
+    off.now(|a| a.ask = Some(Ask::Stop));
+    off.tick();
+    assert_eq!((off.stage(), off.credits()), (None, 100));
+}
+
+/// A BRACED DOOR IS SHUT before they are out, holds no more braces than there is room for, and shows
+/// how many it has.
+#[test]
+fn a_door_takes_only_so_many_braces() {
+    let mut s = Scene::new(200.0, Level::Few);
+    let (w, j) = (ways(200.0), jobs());
+    s.now(|a| a.ask = Some(Ask::Start));
+    s.tick();
+    // A long warning, to brace in.
+    s.now(|a| a.now.as_mut().unwrap().left_s = 500.0);
+    assert!(s.now(|a| a.doors(&w).is_empty()), "nothing holds the door in the warning");
+    assert!(s.press());
+    s.tick();
+    assert_eq!(s.now(|a| a.doors(&w).iter().map(|d| d.2).collect::<Vec<_>>()), [DoorHold::Shut], "somebody bracing it has it shut");
+    for _ in 0..(200.0 / DT) as usize {
+        s.tick();
+    }
+    let now = s.now(|a| a.now.clone()).unwrap();
+    assert_eq!(now.door, 200.0 + 8.0 * 120.0, "eight of them, and no more");
+    assert_eq!((attack_jobs::braces(&now, &j, &w.ways[0]), now.did["brace"]), (8, 8));
+    assert!(!s.press(), "there is no room for another");
+    assert_eq!(s.now(|a| a.doors(&w).len()), 1, "and it stays shut");
+}
+
+/// A BROKEN DOOR IS MENDED BY HAND, long before the crew come to it: one patch in the forgiving mode,
+/// each step in its order in the realistic one, paid once, at the end. And with nobody at it the crew
+/// mend it in their own time, as before.
+#[test]
+fn a_broken_door_is_mended_by_hand() {
+    for (mode, steps, skills) in [(Fighting::Forgiving, 1, vec!["welding"]), (Fighting::Realistic, 2, vec!["repair", "welding"])] {
+        let mut s = Scene::new(200.0, Level::Few);
+        s.ground(|g| g.fighting = mode);
+        assert!(!s.press(), "a whole door needs nothing");
+        s.now(|a| a.broken.push(Broken { way: "shop".into(), mended_in_s: 1800.0, steps: 0 }));
+        for step in 1..=steps {
+            assert_eq!(s.credits(), 100, "{mode:?}: not paid before it is mended");
+            assert!(s.press(), "{mode:?}: step {step}");
+            let mut t = 0.0;
+            while s.now(|a| a.work.is_some()) {
+                s.tick();
+                t += DT;
+                assert!(t < 20.0, "{mode:?}: step {step} never ends");
+            }
+        }
+        assert!(s.now(|a| a.broken.is_empty()), "{mode:?}: mended after {steps}");
+        assert_eq!(s.credits(), 115, "{mode:?}");
+        assert_eq!(s.practised(), skills, "{mode:?}");
+        assert!(notices::said(&s.data).iter().any(|n| n.starts_with("You have mended")), "{:?}", notices::said(&s.data));
+    }
+    let mut crew = Scene::new(200.0, Level::Few);
+    crew.now(|a| a.broken.push(Broken { way: "shop".into(), mended_in_s: 1800.0, steps: 1 }));
+    crew.play_h(0.6);
+    assert!(crew.now(|a| a.broken.is_empty()));
+    assert_eq!(crew.credits(), 100);
 }

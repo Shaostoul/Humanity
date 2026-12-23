@@ -21,8 +21,26 @@ pub struct AttackView {
     pub who: String,
     /// How many are about (in the warning: how many will come).
     pub about: usize,
-    /// How much the door still stands, 0 to 1.
+    /// How much the door still stands, 0 to 1, and how many braces hold it besides.
     pub door: f32,
+    pub braces: u32,
+    /// The Use key, as the person has it.
+    pub key: String,
+}
+
+/// What a person can do at the door they stand at (engine/attack_jobs.rs), in words as they are read.
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobView {
+    /// The way in it is at (data/attacks/ways_in.ron).
+    pub way: String,
+    pub what: String,
+    pub why: String,
+    /// The Use key, as the person has it.
+    pub key: String,
+    pub left_s: f32,
+    /// How much of it is done, 0 to 1, while they are at it.
+    pub done: Option<f32>,
+    pub sparks: bool,
 }
 
 /// The ship generator's ZONE VIEW (engine/zone_view.rs, docs/design/ship-generator.md section 6):
@@ -123,6 +141,8 @@ pub struct WorldArea {
     pub target_markers: Vec<(String, glam::Vec3, f64)>,
     /// The attack on the ship under way, if there is one and you are aboard: `AttackView`.
     pub attack: Option<AttackView>,
+    /// What can be done at the door the person stands at, if it is under attack or broken.
+    pub attack_job: Option<JobView>,
     /// What the game guides you to now, if anything (Maps increment 4, rung 3): `Guide`.
     #[cfg(feature = "native")]
     pub guide: Option<crate::gui::Guide>,
@@ -378,6 +398,7 @@ impl Default for WorldArea {
             crew_labels: Vec::new(),
             target_markers: Vec::new(),
             attack: None,
+            attack_job: None,
             #[cfg(feature = "native")]
             guide: None,
             own_home: None,

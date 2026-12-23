@@ -148,6 +148,9 @@ pub(crate) mod creature_ground;
 /// invasions rung 2, 2026-12-22).
 #[cfg(feature = "native")]
 pub(crate) mod attacks;
+/// What a person can do about one at the door without fighting (rung 3a, 2026-12-22).
+#[cfg(feature = "native")]
+pub(crate) mod attack_jobs;
 /// The ground under a person's feet for humanity-animation's feet (character animation rung 2a,
 /// 2026-11-09): the footing aboard, the drawn terrain on a planet.
 pub mod feet_ground;

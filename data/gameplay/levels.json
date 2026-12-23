@@ -30,6 +30,13 @@
       ]
     },
     {
+      "id": "fighting", "words": "gameplay.fighting", "note": "gameplay.fighting_note", "default": "forgiving",
+      "levels": [
+        { "id": "forgiving", "words": "gameplay.level.forgiving", "says": "gameplay.fighting_forgiving" },
+        { "id": "realistic", "words": "gameplay.level.realistic", "says": "gameplay.fighting_realistic" }
+      ]
+    },
+    {
       "id": "vitals_drain", "words": "gameplay.vitals_drain", "note": "gameplay.vitals_drain_note", "default": "real_time", "slider": [0.0, 3.0],
       "levels": [
         { "id": "off", "words": "gameplay.level.off", "says": "gameplay.vitals_drain_off", "value": 0.0 },

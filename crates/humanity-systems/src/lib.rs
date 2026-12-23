@@ -38,6 +38,8 @@ pub mod sim_seed;
 /// The two channels a system speaks to the person on: the world's own lines (held until the person
 /// enters a world) and replies to a page action (shown at once). BUG-258, 2026-11-06.
 pub mod notices;
+/// What a person can do about an attack without fighting (alien invasions rung 3a, 2026-12-22).
+pub mod attack_jobs;
 /// An attack on the ship, from its warning to its end (alien invasions rung 2, 2026-12-22).
 pub mod attacks;
 pub mod farming;

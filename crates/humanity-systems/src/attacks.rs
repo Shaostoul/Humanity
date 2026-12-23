@@ -15,6 +15,8 @@
 //!     and nothing here runs.
 //!   - Off the ship, the crew deal with it. Nobody has to stay for an attack.
 //!
+//! What a person can do about one without fighting is `attack_jobs`.
+//!
 //! This system decides; the behaviour system (`ai`) walks the bodies, each sent on an `ai::Errand`;
 //! the engine (src/engine/attacks.rs) shuts the doors, sounds the alarm, lights the lamp and says on
 //! the screen what is happening.
@@ -30,6 +32,7 @@ use rand::RngExt;
 use serde::{Deserialize, Serialize};
 
 use crate::ai::{self, Errand};
+use crate::attack_jobs::{self, Fighting, Work};
 use crate::livestock::CreatureRegistry;
 use crate::{notices, sim_seed, words};
 
@@ -129,6 +132,7 @@ pub struct Way {
     #[serde(default)]
     pub also_shut: Vec<(f32, f32)>,
     pub outside: (f32, f32),
+    pub inside: (f32, f32),
     pub from: (f32, f32),
     pub goal: (f32, f32),
     pub strength: f32,
@@ -187,6 +191,8 @@ impl Ways {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct AttackGround {
     pub level: Level,
+    /// Settings > Gameplay > Fighting.
+    pub fighting: Fighting,
     /// Is the person aboard the ship?
     pub aboard: bool,
     /// Where each place named by a way in stands: its body's origin in the home's metres.
@@ -239,6 +245,9 @@ pub struct Attacks {
     pub last: Option<Outcome>,
     pub now: Option<Attack>,
     pub broken: Vec<Broken>,
+    /// What the person is at, if they are at one of its jobs. Not saved: they start it again.
+    #[serde(skip)]
+    pub work: Option<Work>,
     /// Asked for from the Cheats page or by a rig.
     #[serde(skip)]
     pub ask: Option<Ask>,
@@ -262,6 +271,9 @@ pub struct Attack {
     /// Has it been forced?
     pub forced: bool,
     pub bodies: Vec<Body>,
+    /// The jobs the person has done about it, and how many times each (`attack_jobs`).
+    #[serde(default)]
+    pub did: BTreeMap<String, u32>,
 }
 
 /// One attacker of it.
@@ -290,6 +302,9 @@ pub enum BodyIs {
 pub struct Broken {
     pub way: String,
     pub mended_in_s: f64,
+    /// How many of the steps of mending it a person has done.
+    #[serde(default)]
+    pub steps: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -310,6 +325,8 @@ pub enum Sound {
     Blow,
     Forced,
     AllClear,
+    /// Somebody at a job.
+    Work(attack_jobs::Heard),
 }
 
 /// What the alarm or an attack does to a door.
@@ -333,6 +350,8 @@ impl Attacks {
                 _ if now.forced => Some(DoorHold::Forced),
                 Stage::Breach => Some(DoorHold::Struck),
                 Stage::Approach | Stage::Retreat => Some(DoorHold::Shut),
+                // Braced before they are out: a braced door is a shut one.
+                Stage::Warning if now.door > way.strength || self.work.as_ref().is_some_and(|w| w.way == way.id) => Some(DoorHold::Shut),
                 Stage::Warning | Stage::Inside => None,
             };
             if let Some(hold) = hold.filter(|_| !self.broken.iter().any(|b| b.way == way.id)) {
@@ -484,6 +503,7 @@ impl AttackSystem {
             }
             !mended
         });
+        attack_jobs::step(a, r.ways, |way| r.ground.at(way, way.door), r.ground.fighting, world, r.data, r.dt);
 
         if a.now.is_none() {
             let first_s = r.schedule.first_after_h * 3600.0 - a.played_s;
@@ -523,7 +543,7 @@ impl AttackSystem {
         };
         if ask == Some(Ask::Stop) {
             now.forced = false;
-            self.over(a, r, now, way, None);
+            self.over(a, r, world, now, way, None);
             return;
         }
         let mut skip = ask == Some(Ask::Next);
@@ -542,12 +562,12 @@ impl AttackSystem {
         }
         // Off the ship when they come out, or while they are about: the crew deal with it.
         if !r.ground.aboard {
-            self.over(a, r, now, way, Some(Outcome::Crew));
+            self.over(a, r, world, now, way, Some(Outcome::Crew));
             return;
         }
         if now.stage == Stage::Warning {
             let Some(def) = r.species.get(&row.species) else {
-                self.over(a, r, now, way, None);
+                self.over(a, r, world, now, way, None);
                 return;
             };
             // In a row along the way they go, so none starts on the far side of a wall.
@@ -642,7 +662,7 @@ impl AttackSystem {
                 (true, false) => Outcome::Stopped,
                 (true, true) => Outcome::Took,
             };
-            self.over(a, r, now, way, Some(how));
+            self.over(a, r, world, now, way, Some(how));
             return;
         }
 
@@ -705,6 +725,7 @@ impl AttackSystem {
             door: way.strength,
             forced: false,
             bodies: Vec::new(),
+            did: BTreeMap::new(),
         })
     }
 
@@ -719,15 +740,16 @@ impl AttackSystem {
     }
 
     /// It is over: `how` it ended, or None when it was called off with nothing broken.
-    fn over(&mut self, a: &mut Attacks, r: &Reads, now: Attack, way: &Way, how: Option<Outcome>) {
-        log::info!("Attack {}: over, {how:?}, {} of {} down", now.row, now.bodies.iter().filter(|b| b.is == BodyIs::Down).count(), now.count);
+    fn over(&mut self, a: &mut Attacks, r: &Reads, world: &mut hecs::World, now: Attack, way: &Way, how: Option<Outcome>) {
+        let down = now.bodies.iter().filter(|b| b.is == BodyIs::Down).count();
+        log::info!("Attack {}: over, {how:?}, {down} of {} down, the person did {:?}", now.row, now.count, now.did);
         a.next_in_s = Some(self.draw_next(r));
         let Some(how) = how else { return };
         a.fought += 1;
         a.last = Some(how);
         if now.forced {
             a.broken.retain(|b| b.way != way.id);
-            a.broken.push(Broken { way: way.id.clone(), mended_in_s: way.mend_min as f64 * 60.0 });
+            a.broken.push(Broken { way: way.id.clone(), mended_in_s: way.mend_min as f64 * 60.0, steps: 0 });
         }
         let key = match how {
             Outcome::Held => "attack.over_held",
@@ -736,6 +758,8 @@ impl AttackSystem {
             Outcome::Crew => "attack.over_crew",
         };
         notices::world(r.data, words::tf(key, &[("place", &words::t_dyn(&way.place))]));
+        // In your own world whoever was stopped, you stopped.
+        attack_jobs::thank(&now.did, down, world, r.data);
         if let Some(at) = r.ground.at(way, way.door) {
             a.sounds.push((Sound::AllClear, at));
         }

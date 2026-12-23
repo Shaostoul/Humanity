@@ -91,6 +91,9 @@ pub(crate) enum Verb {
     /// `{"attack":"start"}` (alien invasions rung 2, 2026-12-22): the Cheats page's attack
     /// buttons, for a rig: `start` one now, end the step it is in (`next`), or `stop` it.
     Attack(humanity_systems::attacks::Ask),
+    /// `{"attack":"work"}` (rung 3a): what the Use key does at the door of one, to start a job there or
+    /// to stop it.
+    AttackWork,
 }
 
 /// What a verb's value said that the verb cannot take: the sentence for the log, after
@@ -148,7 +151,8 @@ impl Verb {
                 "start" => Ok(Verb::Attack(humanity_systems::attacks::Ask::Start)),
                 "next" => Ok(Verb::Attack(humanity_systems::attacks::Ask::Next)),
                 "stop" => Ok(Verb::Attack(humanity_systems::attacks::Ask::Stop)),
-                _ => Err(format!("attack wants start, next or stop, not {raw:?}")),
+                "work" => Ok(Verb::AttackWork),
+                _ => Err(format!("attack wants start, next, stop or work, not {raw:?}")),
             },
             "console" => Ok(Verb::Console(raw)),
             "time" => Ok(Verb::TimeOfDay(raw.parse::<f32>().ok()?)),
@@ -258,6 +262,10 @@ impl Verb {
             Verb::Attack(ask) => {
                 state.gui_state.acting.pending_attack_ask = Some(ask);
                 Some(format!("attack -> {ask:?}"))
+            }
+            Verb::AttackWork => {
+                let at_it = crate::engine::attack_jobs::activate(state);
+                Some(format!("attack -> the Use key at the door, {}", if at_it { "taken" } else { "nothing to do here" }))
             }
             Verb::Enter => {
                 if !state.gui_state.apply_last_pairing() {

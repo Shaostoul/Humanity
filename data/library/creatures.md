@@ -207,14 +207,17 @@ at the front.
 
 ## Attacks on the ship
 
-Now and then something tries to get into a shared part of the ship. Two files say when and where, and
-each explains its own numbers at the top:
+Now and then something tries to get into a shared part of the ship. Three files say when, where and what
+a person can do about it, and each explains its own numbers at the top:
 
 - `attacks/schedule.ron`: how many hours of play lie between attacks and how strong they are at each
   level of **Settings > Gameplay > Attacks**, and one entry for each attack that can come: the
   creature, by its id in `creatures.csv`, the most that can come, and how many seconds each step may last.
 - `attacks/ways_in.ron`: the doors they try. Its points are metres in that place's own plan, as in
   `ship/shared_places.ron`.
+- `attacks/jobs.ron`: what a person can do without fighting. How long it takes to brace a door and how
+  much a brace adds, the steps of mending one in each level of **Settings > Gameplay > Fighting**, what
+  each teaches and what it pays. To add a step, copy one and put it where it belongs in the order.
 
 To send something else through the same door, copy the `yard_crate` entry, give it a new `id`, and
 change `species`. To try it at once, open **Cheats**, find **Attacks** and press **Start an attack**,

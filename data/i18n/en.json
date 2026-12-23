@@ -16085,18 +16085,38 @@
     "unknown": "Not a recovery phrase word: number {{list}}. Check its spelling against your paper."
   },
   "attack": {
+    "braces": "Braces holding it: {{n}}.",
     "card_approach": "{{who}} x {{n}}, out and heading for {{place}}.",
     "card_breach": "{{who}} x {{n}}, breaking down {{place}}. It still stands at {{percent}}%.",
     "card_choice": "You do not have to go: your home is never the target. Fewer or none: Settings > Gameplay > Attacks.",
+    "card_help": "To help without fighting, brace the door from the inside: stand close to it and press {{key}}.",
     "card_inside": "{{who}} x {{n}}, inside, {{wants}}.",
     "card_retreat": "{{who}} x {{n}}, leaving.",
     "card_warning": "{{sign}} They will be out in about {{time}}.",
+    "did_stopped": "attackers stopped: {{n}}",
+    "job": {
+      "brace": "Brace the door",
+      "brace_did": "braces set: {{n}}",
+      "brace_why": "A steel bar across it, wedged into the floor, so the blows go into the deck and not into the latch.",
+      "clean": "Clean the torn edges",
+      "clean_why": "Grind them to bright metal. Paint, rust and oil turn to gas under a weld and leave holes in it.",
+      "fit": "Fit a plate and brace it",
+      "fit_why": "Hold it tight on every side first. A weld pulls the metal as it cools, and a loose plate bends.",
+      "patch": "Patch the door",
+      "patch_why": "One steel plate, welded over the tear.",
+      "test": "Test the door",
+      "test_why": "Run it right open and shut, and look along the weld for cracks.",
+      "weld": "Weld the plate on",
+      "weld_why": "A short run on one side, then one on the other, so no part gets hot enough to warp. Look only through a dark lens: the arc burns eyes."
+    },
+    "job_going": "{{what}}: {{time}} left. Press {{key}} or step away to stop.",
+    "job_prompt": "[{{key}}] {{what}}",
     "mended": "The crew have mended {{place}}.",
     "minutes": "{{n}} min",
     "over_crew": "The crew dealt with the attack on {{place}} while you were away.",
     "over_held": "The attack is over: {{place}} held.",
-    "over_stopped": "The attack is over: they got in, and were stopped before they took anything. The crew will mend {{place}}.",
-    "over_took": "The attack is over: they got in and had what they came for. The crew will mend {{place}}.",
+    "over_stopped": "The attack is over: they got in, and were stopped before they took anything. The crew will mend {{place}} within the hour, or you can: go to it.",
+    "over_took": "The attack is over: they got in and had what they came for. The crew will mend {{place}} within the hour, or you can: go to it.",
     "place": {
       "mall_goods_door": "the mall's goods door"
     },
@@ -16104,12 +16124,14 @@
     "sign": {
       "yard_crate": "Something is moving inside a crate in the mall's yard."
     },
+    "thanks": "The ship thanks you: {{did}}. You are paid {{credits}} CR.",
     "title": "Attack: {{place}}",
     "title_warning": "Attack warning: {{place}}",
     "wants": {
       "food": "after the food"
     },
-    "warned": "Attack warning. {{sign}} The alarm will shut {{place}}."
+    "warned": "Attack warning. {{sign}} The alarm will shut {{place}}.",
+    "you_mended": "You have mended {{place}}. The ship pays you {{credits}} CR."
   },
   "avatar": {
     "abilities": "Abilities",
@@ -23135,6 +23157,10 @@
     "mining_drone_simplified": "Simplified: its dock charges it even when the home has no power to spare, and it wears half as fast.",
     "mining_drone_realistic": "Realistic: each trip needs a charge the home really gave, and wears it a full trip.",
     "level_slider_hint": "Sets any rate between the levels; each level above is a point on this slider.",
+    "fighting": "Fighting",
+    "fighting_forgiving": "Forgiving: a broken door takes one patch.",
+    "fighting_note": "How hard an attack is for the people in it. So far it decides one thing: how a door that was broken is mended.",
+    "fighting_realistic": "Realistic: a broken door is mended the way a welder does it, in four steps, each with the reason for it.",
     "garden_heading": "Garden and ship",
     "garden_pests": "Garden pests, diseases and weeds",
     "garden_pests_note": "Aphids, spider mites, caterpillars, slugs and potato beetles build up on the crops they feed on, gray mold, powdery mildew and downy mildew spread in humid air, and weeds come up from the seed in any soil bed or field. The greenhouse air stays real at every level.",

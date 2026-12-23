@@ -9,7 +9,7 @@ use egui::{CornerRadius, FontId, Painter, Pos2, Rect, Stroke, Vec2};
 use humanity_core::i18n::{t, tf};
 use humanity_systems::attacks::Stage;
 
-use crate::gui::areas::world::AttackView;
+use crate::gui::areas::world::{AttackView, JobView};
 use crate::gui::theme::Theme;
 
 const WIDTH: f32 = 460.0;
@@ -20,18 +20,59 @@ const PAD: f32 = 10.0;
 /// The door's bar.
 const BAR_H: f32 = 6.0;
 
+/// Under the crosshair, below the prompts of other things.
+const JOB_DOWN: f32 = 58.0;
+const JOB_W: f32 = 380.0;
+
 /// The card's lines: its title, what is happening, and what a person may do about it.
 pub(crate) fn lines(a: &AttackView) -> [String; 3] {
     let who = |key: &'static str| tf(key, &[("who", &a.who), ("n", &a.about), ("place", &a.place), ("wants", &a.wants), ("percent", &((a.door * 100.0).ceil() as u32))]);
-    let what = match a.stage {
+    let mut what = match a.stage {
         Stage::Warning => tf("attack.card_warning", &[("sign", &a.sign), ("time", &time_left(a.left_s))]),
         Stage::Approach => who("attack.card_approach"),
         Stage::Breach => who("attack.card_breach"),
         Stage::Inside => who("attack.card_inside"),
         Stage::Retreat => who("attack.card_retreat"),
     };
+    if a.braces > 0 {
+        humanity_core::words::add_sentence(&mut what, &tf("attack.braces", &[("n", &a.braces)]));
+    }
+    let mut choice = t("attack.card_choice").to_string();
+    if matches!(a.stage, Stage::Warning | Stage::Approach | Stage::Breach) {
+        humanity_core::words::add_sentence(&mut choice, &tf("attack.card_help", &[("key", &a.key)]));
+    }
     let title = if a.stage == Stage::Warning { "attack.title_warning" } else { "attack.title" };
-    [tf(title, &[("place", &a.place)]), what, t("attack.card_choice").to_string()]
+    [tf(title, &[("place", &a.place)]), what, choice]
+}
+
+/// What the person can do where they stand, or how far they are with it, and why it is done like that.
+pub(crate) fn job_lines(j: &JobView) -> [String; 2] {
+    let what = match j.done {
+        Some(_) => tf("attack.job_going", &[("what", &j.what), ("time", &time_left(j.left_s)), ("key", &j.key)]),
+        None => tf("attack.job_prompt", &[("what", &j.what), ("key", &j.key)]),
+    };
+    [what, j.why.clone()]
+}
+
+/// Paint it under the crosshair at `center`: the words on a card of their own, because the wall behind
+/// them can be any colour, and a bar while the work goes on.
+pub(crate) fn paint_job(painter: &Painter, theme: &Theme, center: Pos2, j: &JobView) {
+    let inner = JOB_W - PAD * 2.0;
+    let [what, why] = job_lines(j);
+    let what = painter.layout(what, FontId::proportional(theme.font_size_body), theme.accent(), inner);
+    let why = painter.layout(why, FontId::proportional(theme.font_size_small), theme.text_primary(), inner);
+    let bar = if j.done.is_some() { BAR_H + 6.0 } else { 0.0 };
+    let (what_h, why_h) = (what.size().y, why.size().y);
+    let card = Rect::from_min_size(Pos2::new(center.x - JOB_W * 0.5, center.y + JOB_DOWN), Vec2::new(JOB_W, what_h + why_h + bar + 2.0 + PAD * 2.0));
+    painter.rect(card, CornerRadius::same(theme.border_radius as u8), theme.bg_card(), Stroke::new(1.0_f32, theme.border()), egui::StrokeKind::Inside);
+    let at = card.min + Vec2::splat(PAD);
+    painter.galley(at, what, theme.accent());
+    if let Some(done) = j.done {
+        let whole = Rect::from_min_size(at + Vec2::new(0.0, what_h + 2.0), Vec2::new(inner, BAR_H));
+        painter.rect_filled(whole, CornerRadius::same(3), theme.bg_primary());
+        painter.rect_filled(Rect::from_min_size(whole.min, Vec2::new(inner * done, BAR_H)), CornerRadius::same(3), theme.accent());
+    }
+    painter.galley(at + Vec2::new(0.0, what_h + bar + 2.0), why, theme.text_primary());
 }
 
 /// Minutes while there is more than one, then seconds.
@@ -88,6 +129,8 @@ mod tests {
             who: "Hive Drone".into(),
             about: 3,
             door: 0.415,
+            braces: 0,
+            key: "E".into(),
         }
     }
 
@@ -107,5 +150,21 @@ mod tests {
             assert!(!s.contains('{') && !s.contains("attack."), "a word or a slot is missing: {s}");
             assert_eq!(s.contains("Hive Drone"), stage != Stage::Warning, "who they are is known once they are out: {s}");
         }
+    }
+
+    /// WHAT CAN BE DONE WITHOUT FIGHTING IS SAID while there is time for it, with the person's own key,
+    /// and so is every brace that holds the door. At the door itself the words say what to press, then
+    /// how long is left and how to stop, and always why it is done like that.
+    #[test]
+    fn the_jobs_are_said() {
+        for stage in [Stage::Warning, Stage::Approach, Stage::Breach, Stage::Inside, Stage::Retreat] {
+            let a = AttackView { braces: 2, key: "Q".into(), ..view(stage, 10.0) };
+            let s = lines(&a).join(" | ");
+            assert_eq!(s.contains("press Q"), matches!(stage, Stage::Warning | Stage::Approach | Stage::Breach), "{s}");
+            assert!(s.contains("Braces holding it: 2."), "{s}");
+        }
+        let job = JobView { way: "w".into(), what: "Brace the door".into(), why: "Because.".into(), key: "Q".into(), left_s: 6.2, done: None, sparks: false };
+        assert_eq!(job_lines(&job), ["[Q] Brace the door", "Because."]);
+        assert_eq!(job_lines(&JobView { done: Some(0.4), ..job })[0], "Brace the door: 7 s left. Press Q or step away to stop.");
     }
 }

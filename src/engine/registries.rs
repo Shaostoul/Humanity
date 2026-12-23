@@ -140,6 +140,7 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
         use humanity_systems::attacks::{Schedule, Ways, SCHEDULE_FILE, SCHEDULE_KEY, WAYS_FILE, WAYS_KEY};
         put(store, data_dir, SCHEDULE_FILE, SCHEDULE_KEY, Schedule::from_ron);
         put(store, data_dir, WAYS_FILE, WAYS_KEY, Ways::from_ron);
+        put(store, data_dir, humanity_systems::attack_jobs::FILE, humanity_systems::attack_jobs::KEY, humanity_systems::attack_jobs::Jobs::from_ron);
     }
     // What each kept animal eats and drinks, and what going without does
     // (2026-10-12, first-hour audit S6). Read by the livestock tick.

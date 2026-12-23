@@ -10,6 +10,7 @@
 //   door         the middle of the door they break.
 //   also_shut    doors beside it that the alarm shuts and holds shut too, so there is one gate.
 //   outside      where they stand to break it.
+//   inside       where a person stands to brace the door, or to mend it (attacks/jobs.ron).
 //   from         where they come out, and where they go back to. They come out in a row from here
 //                towards `outside`, 0.9 m apart, so keep the first few metres of that way clear.
 //   goal         what they are after inside.
@@ -27,6 +28,7 @@
             door: (61.9, 45.2),
             also_shut: [(61.9, 27.2)],
             outside: (62.7, 45.2),
+            inside: (60.9, 45.2),
             from: (67.3, 4.0),
             goal: (58.0, 44.1),
             strength: 800.0,

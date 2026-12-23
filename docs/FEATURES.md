@@ -6083,6 +6083,12 @@ has to go, a home is never the target, and the crew mend the door. Settings > Ga
 Few (default), Normal; none in a character's first ten hours. Cheats > Attacks starts one now. Data:
 `data/attacks/schedule.ron` and `ways_in.ron`; code: `crates/humanity-systems/src/attacks.rs`,
 `src/engine/attacks.rs`, `src/gui/pages/hud_attack.rs`. Your own world only, for now.
+**Helping without fighting (2026-12-22, alien invasions rung 3a):** stand inside the door and press the Use
+key once to brace it, or to mend it when it is broken; the work goes on by itself until you step away.
+Settings > Gameplay > Fighting: one patch (Forgiving, the default) or clean, fit, weld and test
+(Realistic), each step with its reason. Whoever helped is thanked and paid the same as whoever fought.
+Data: `data/attacks/jobs.ron`; code: `crates/humanity-systems/src/attack_jobs.rs`,
+`src/engine/attack_jobs.rs`.
 - Native: `crates/humanity-systems/src/combat/` (system, `player_swing`, damage types),
   `crates/humanity-systems/src/ai/mod.rs` (behavior machine + bites, `make_attacker`),
   `crates/humanity-systems/src/ai/hunt.rs` (the way to a target), `src/engine/creature_ground.rs`

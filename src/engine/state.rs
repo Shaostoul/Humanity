@@ -699,6 +699,8 @@ pub(crate) struct EngineState {
     /// The lamps over a door under attack: their box and material (engine/attacks.rs), and how much
     /// longer the ship's klaxon sounds, seconds.
     pub(crate) attack_lamp: Option<(usize, usize)>,
+    /// A brace across a door: its box and material (engine/attack_jobs.rs).
+    pub(crate) attack_brace: Option<(usize, usize)>,
     pub(crate) klaxon_s: f32,
     /// Accumulated time (s) driving the nanowall's shifting "water" shimmer. (v0.554)
     pub(crate) door_anim_time: f32,
