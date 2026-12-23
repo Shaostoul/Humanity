@@ -100,8 +100,19 @@
         (from_radius_m: 1000.0, across_m: 60.0, length_m: 60.0),
     ],
     // The bearing ring sits on the spin axis this far out (ship-geometry.md section 4: the 30 m
-    // spine; master plan 3.17.3).
+    // spine; master plan 3.17.3), or this far out from the skin of the spine below.
     bearing_radius_m: 30.0,
+
+    // THE SPINE (master plan 3.22.4, 1.19 and 1.26): an order whose tail is Disc has one still tube
+    // down its axis, from the disc to its first ring's open end, closed there by a plate as thick as
+    // its wall. It holds the disc, and carries the rings' pushes on one another while the ship turns to
+    // keep a planet in view: 0.35 m of steel for a one-day orbit (1.19, decided 2026-12-20). The hubs
+    // and each ring's bearing stand round it, as far out from its skin as they stand from the axis
+    // of a ship without one. Its skin is a mirror, since a fifth of the light sent down the axis
+    // glances along it (1.26).
+    //   from_radius_m  a ring narrower than this has no spine, only its hub
+    //   radius_m       its skin, out from the axis;  wall_m  how thick its wall is
+    spine: (from_radius_m: 1000.0, radius_m: 150.0, wall_m: 0.35, material: "steel_s690ql"),
 
     // THE LOADS on the hull wall (master plan 3.20.3; hull-materials.js): the air, the floor with its
     // soil, homes and deck (17.5 cm of steel plus 2.6 t/m2: the sizes research, section 6), and the

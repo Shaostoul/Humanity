@@ -142,7 +142,11 @@
         (material: "water_and_tanks", pattern: Plates, colour: (108, 124, 134), second: Some((80, 92, 100)), roughness: 0.6, size_m: (10.0, 2.5), line_mm: (10, 10), variation: 0.3),
         // Radiators: white heat-rejection panels.
         (material: "radiator_panel", pattern: Grid, colour: (232, 232, 226), second: Some((176, 178, 176)), roughness: 0.5, size_m: (3.0, 1.5), line_mm: (20, 20), variation: 0.1),
-        // Everything else (frames, spokes, the hub, the bearing, ribs, rails): painted steel.
+        // The spine's skin: polished steel plates with a silvered face, a mirror for the light sent
+        // down the axis (master plan 1.26). Silver sends back about 95% of what falls on it; the
+        // roughness is judgement, what plates 6 m long are out of true by.
+        (material: "mirror_steel", pattern: Plates, colour: (246, 244, 240), second: Some((120, 122, 126)), roughness: 0.18, metallic: 1.0, size_m: (6.0, 3.0), line_mm: (10, 10), variation: 0.05),
+        // Everything else (frames, the hub, the bearing, ribs, rails): painted steel.
         (material: "steel_panel", pattern: Plates, colour: (138, 140, 144), second: Some((100, 102, 106)), roughness: 0.6, size_m: (6.0, 2.0), line_mm: (10, 10), variation: 0.3),
 
         // THE HOMES' WALLS, ROOFS AND FENCES (data/homes/finishes.ron names them, 2026-12-22). Their

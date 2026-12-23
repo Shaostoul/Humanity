@@ -584,7 +584,7 @@ sound).
 - **Along the axis**, each ring is the same from its disc end to its hub end, mirrored about its
   middle: 36 row pairs, and the middle street, Street 19, centred on the ring's middle between the
   town centre's two pairs (0 and +1, counted from halfway the generator's way).
-- **The hub end** is the ring's door to the rest of the ship: its 18 spoke lifts rise from the top
+- **The hub end** is the ring's door to the rest of the ship: its 37 spoke lifts rise from the top
   of its edge wall to the hub (section 12.7). **The disc end** faces the dry disc 30 m off.
 - **Round the floor** a ring has no ends and no favoured side: every block is like every other, so
   the shared cells are spread evenly round it, and only the town centre's block, at Main Street,
@@ -1228,7 +1228,7 @@ Each in its own lane's files, sent through the orchestrator (2026-12-20):
     strip's 19, so `underside_lane_m`'s lane cannot pass them (dropped 2026-12-22);
   - the pod's place a plot, so the hand flip of section 13 can move it with the lift;
   - a lift up each edge wall at the hub end, from the underside to the spoke lifts' station
-    (section 12.7; built 2026-12-22, one beside each spoke lift's foot, 18 a ring);
+    (section 12.7; built 2026-12-22, one beside each spoke lift's foot, 37 a ring since the spine of 2026-12-23 gave them room);
   - `plot_look` read by its far-floor bake (rung 3b, section 13.5).
 - **[mothership-master-plan.md](mothership-master-plan.md)** (the fleet-design lane): the words in
   1.12, 1.14 and 1.16 ("the deck below"); a dated note in 3.18.8's zone table that the ring's air

@@ -137,8 +137,8 @@ the disc's own pass), and there is no skirt and no collar: the bow and the 80 m 
 rings are open. The disc is where the yard, the docks, the drive, the jump core, the hub and the
 still homes are to stand (1.18), and none of that is designed in the generator yet, so the frame is
 a plain plate until the disc's own pass (section 9, rung 5). It is no air closure, since each ring's
-own edge walls hold its air. The ship is 5,455 m long and 0.89 Gt: the hull 455 Mt, the floor and
-soil 305, the roof 101, the disc's frame 26 and the air 5 (measured 2026-12-21). Question 39's
+own edge walls hold its air. The ship is 5,455 m long and 0.91 Gt: the hull 455 Mt, the floor and
+soil 305, the roof 101, the disc's frame 26, the spine 14 and the air 5. Question 39's
 roof, 2 m panes on round bars over deep arches, weighs 1,240 kg a square metre of roof, 1.32 t a
 square metre of floor where the judgement before it was 0.3, and the hull carries what the roof
 adds (1.14's hull to load 1.0): the hull carries 55.6 kPa, 722 mm of S690QL (5.67 t/m2), where
@@ -148,9 +148,21 @@ the bars and the deep arches as well. Every size is a value in `gen_rules.ron`'s
 10 m gives the disc its water back: a water face outward (`disc_water`), a skirt of water 120 m back
 from the disc over the last ring and a 120 m collar over the gap between the rings, both 45 to 55 m
 past the floor; then the ship is 5,465 m long, the disc, skirt and collar 233 Mt and the whole ship
-1.10 Gt. The Compare ships form's "Head" row picks none or a locomotive, its "Tail" row none or the
-disc. Planned with the disc's design (1.19, the fleet design's): a light still mast on the spine's
-bow end for the collector's turning mirror and the jump field's second pole.
+1.11 Gt. The Compare ships form's "Head" row picks none or a locomotive, its "Tail" row none or the
+disc.
+
+**The spine, built 2026-12-23** (master plan 3.22.4, 1.19 and 1.26; `gen_rules.ron`'s `spine`): a
+train that ends in a disc has one still tube down its axis, 300 m across with a wall of 0.35 m of
+steel, from the disc to the first ring's open end, which a plate closes. It holds the disc and
+carries the rings' pushes on one another while the ship turns to keep a planet in view. The hub, the
+bearings, the spokes and the lifts to the axis stand round it, as far out from its skin as they stood
+from the axis: so the hub is 360 m across, and the 111 spokes, 4 m wide, have 1,131 m to share where
+they meet the bearing, not 188. The lifts to the axis are 37 a ring, as many as the rim asks for: 18 was all the
+narrow bearing had room for. An order without a disc has no spine, nor has one whose rings are
+narrower than 1 km. In the game it is a bar 7.5 degrees wide overhead from every floor, its skin polished steel
+(`looks.ron`'s `mirror_steel`) because a fifth of the light sent down the axis glances along it. It
+does not dim the floors: a mirror overhead shows the lit ground it hides. The spokes and lifts are
+drawn too, dark as the roof's frame. On the spine's bow end stands the mast (1.26, rung 4).
 
 **The five orders the generator began with** (derived by the sizing scripts; the 100,000 and
 1,000,000 sizes by `colony-any-size.js`, which steps the radius by 5 m). Their figures were worked
@@ -298,8 +310,8 @@ the structural solver or the operator to correct).
    - **Edge wall lifts** (home-grid.md 12.7; built 2026-12-22, `edge_wall_lifts`): on a ring with a
      glass roof the lifts to the axis start at the edge wall's top, so at the end where the ring
      meets its hub a shaft 3 m square climbs the wall's inside from the underside to the foot of
-     each, beside it: 18 a ring on the steel ship, in the end street, which keeps 2.4 m to pass.
-     Not yet drawn in the world, as the lifts to the axis are not.
+     each, beside it: 37 a ring on the steel ship, in the end street, which keeps 2.4 m to pass.
+     Not yet drawn in the world.
    - **Spoke length:** 250 m at Drum 1 and 7.77 km at the 1,000,000 module (derived). The car's
      speed is data, and the ride time follows from it.
 6. **Hubs.** The still part between the two rings of a pair: 60 m across and 40 m long at the

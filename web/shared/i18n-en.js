@@ -18800,7 +18800,8 @@ window.HOS_I18N_EN = {
         "radiators": "Radiators: {{area}} km2 for when the lamps grow the food",
         "rings": "{{n}} rings, {{radius}} by {{length}}",
         "spin": "{{rpm}} turns a minute, one turn in {{s}} s",
-        "spin_up": "Spinning up: {{months}} months"
+        "spin_up": "Spinning up: {{months}} months",
+        "spine": "{{t}} t of steel in the spine"
       },
       "front": "Front wall",
       "front_glazed": "Glass",
@@ -18917,6 +18918,8 @@ window.HOS_I18N_EN = {
       "round_paths": "Paths round the ring",
       "shield": "Water shield",
       "skirt": "Skirt of water over the last ring",
+      "spine": "Spine",
+      "spine_end": "Plate that closes the spine",
       "spoke_lifts": "Lifts to the axis",
       "spokes": "Spokes",
       "still_shield": "Still shield shell",

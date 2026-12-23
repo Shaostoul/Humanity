@@ -51,6 +51,10 @@ pub(super) fn build(order: &Order, rules: &GenRules, fig: &Figures, radius_m: f6
     let wall = fig.hull.as_ref().and_then(|h| h.wall_m).unwrap_or(REFUSED_WALL_M);
     let water = rules.loads.shield_water_m;
     let hub = rules.hub_for(radius_m);
+    // The spine down the axis, which the hubs and bearings stand round (none, and they stand round
+    // the axis itself).
+    let spine = rules.spine_for(order, radius_m);
+    let core = spine.map_or(0.0, |s| s.radius_m);
     let still = order.shield == Shield::StillShell;
     let still_r = hull_r + rules.loads.still_shell_gap_m;
     let mut x = 0.0;
@@ -106,7 +110,7 @@ pub(super) fn build(order: &Order, rules: &GenRules, fig: &Figures, radius_m: f6
                 order,
                 rules,
                 fig,
-                RingAt { index: ring_index, x0, x1, radius_m, hull_r, wall, fore_is_outer, aft_is_outer, front: front.filter(|_| ring_index == 0) },
+                RingAt { index: ring_index, x0, x1, radius_m, hull_r, wall, core, fore_is_outer, aft_is_outer, front: front.filter(|_| ring_index == 0) },
                 &grid,
             );
             rings.push(RingPlan {
@@ -122,14 +126,16 @@ pub(super) fn build(order: &Order, rules: &GenRules, fig: &Figures, radius_m: f6
             if k + 1 < order.rings_per_car {
                 // The still hub between two rings (master plan 3.17.3): its frame, the pair's motors
                 // and data room at its core, the transfer cars and zero-g works round them, and the
-                // docking collars on its rim. The shares of its inside are judgement.
+                // docking collars on its rim. The shares of its inside are judgement. Round a spine
+                // it stands as deep from the spine's skin as it does from the axis without one.
                 let hx0 = x + rules.bearing_gap_m;
                 let hx1 = hx0 + hub.length_m;
-                let hr = hub.across_m / 2.0;
+                let deep = hub.across_m / 2.0;
+                let hr = core + deep;
                 let id = format!("{car}.hub{k}");
                 parts.add(&id, "hub_frame", "still", Shape::Ring { x0: hx0, x1: hx1, r_in: hr - 2.0, r_out: hr });
-                parts.add(&id, "hub_motors_and_data", "power", Shape::Ring { x0: hx0, x1: hx1, r_in: 0.0, r_out: hr * 0.5 });
-                parts.add(&id, "hub_works", "works", Shape::Ring { x0: hx0, x1: hx1, r_in: hr * 0.5, r_out: hr - 2.0 });
+                parts.add(&id, "hub_motors_and_data", "power", Shape::Ring { x0: hx0, x1: hx1, r_in: core, r_out: core + deep * 0.5 });
+                parts.add(&id, "hub_works", "works", Shape::Ring { x0: hx0, x1: hx1, r_in: core + deep * 0.5, r_out: hr - 2.0 });
                 let third = hub.length_m / 3.0;
                 parts.add(&id, "docking_collars", "hangars", Shape::Ring { x0: hx0 + third, x1: hx1 - third, r_in: hr, r_out: hr + 4.0 });
                 x = hx1 + rules.bearing_gap_m;
@@ -141,8 +147,8 @@ pub(super) fn build(order: &Order, rules: &GenRules, fig: &Figures, radius_m: f6
             // A still shell round the pair, ends included (master plan 3.17.3; colony-module.js).
             let gap = rules.loads.still_shell_gap_m;
             parts.add(&car, "still_shield", "hull", Shape::Ring { x0: car_x0 - gap, x1: car_x1 + gap, r_in: still_r, r_out: still_r + water });
-            parts.add(&car, "still_shield_fore", "hull", Shape::Ring { x0: car_x0 - gap - water, x1: car_x0 - gap, r_in: 0.0, r_out: still_r + water });
-            parts.add(&car, "still_shield_aft", "hull", Shape::Ring { x0: car_x1 + gap, x1: car_x1 + gap + water, r_in: 0.0, r_out: still_r + water });
+            parts.add(&car, "still_shield_fore", "hull", Shape::Ring { x0: car_x0 - gap - water, x1: car_x0 - gap, r_in: if c == 0 { 0.0 } else { core }, r_out: still_r + water });
+            parts.add(&car, "still_shield_aft", "hull", Shape::Ring { x0: car_x1 + gap, x1: car_x1 + gap + water, r_in: core, r_out: still_r + water });
             x += gap + water;
         }
     }
@@ -156,6 +162,12 @@ pub(super) fn build(order: &Order, rules: &GenRules, fig: &Figures, radius_m: f6
     }
     if discs {
         let face = x + d.gap_m;
+        // The spine, from the first ring's open end to the disc, a plate closing its fore end.
+        if let (Some(s), Some(first)) = (spine, rings.first()) {
+            let inside = s.radius_m - s.wall_m;
+            parts.add("spine", "spine", "still", Shape::Ring { x0: first.x0, x1: face, r_in: inside, r_out: s.radius_m });
+            parts.add("spine", "spine_end", "still", Shape::Ring { x0: first.x0, x1: first.x0 + s.wall_m, r_in: 0.0, r_out: inside });
+        }
         if wet {
             parts.add("stern_disc", "skirt", "hull", Shape::Ring { x0: face - d.skirt_m, x1: face, r_in: collar_r, r_out: collar_r + disc_water });
         }
@@ -175,6 +187,8 @@ struct RingAt {
     radius_m: f64,
     hull_r: f64,
     wall: f64,
+    /// The skin of the spine it turns round, out from the axis (0 without one).
+    core: f64,
     fore_is_outer: bool,
     aft_is_outer: bool,
     /// The train's first ring, its front wall glazed.
@@ -183,7 +197,7 @@ struct RingAt {
 
 /// The parts of one ring.
 fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Figures, at: RingAt, grid: &RingGrid) {
-    let RingAt { index, x0, x1, radius_m: r, hull_r, wall, fore_is_outer, aft_is_outer, front } = at;
+    let RingAt { index, x0, x1, radius_m: r, hull_r, wall, core, fore_is_outer, aft_is_outer, front } = at;
     let st = &rules.stack;
     let s = &rules.structure;
     let water = rules.loads.shield_water_m;
@@ -243,7 +257,7 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
     // The ends: a drum's caps, or a band's edge walls and roof.
     let rim = 2.0 * PI * r;
     let spokes = (rim / s.spoke_every_m).ceil().max(3.0) as u64;
-    let bearing = rules.bearing_radius_m;
+    let bearing = core + rules.bearing_radius_m;
     // As many lifts as the rim asks for, but no more than pass through the cap side by side just
     // outside the bearing, a lift's width apart (2026-12-18, rung 1's openings, shell.rs): the
     // million-home ring's rim asks for 124 a cap, whose 6 m openings would need 1,488 m round a
@@ -257,7 +271,7 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
                 ("aft", aft_is_outer, x1 - wall, x1, -1.0),
             ] {
                 let eid = format!("{id}.{end}");
-                p.add(&eid, "end_cap", "hull", Shape::Ring { x0: cx0, x1: cx1, r_in: 0.0, r_out: hull_r + wall });
+                p.add(&eid, "end_cap", "hull", Shape::Ring { x0: cx0, x1: cx1, r_in: core, r_out: hull_r + wall });
                 // The cap's shield stands just inside it (its water reaches the bearing).
                 let (sx0, sx1) = if inward > 0.0 { (cx1, cx1 + water) } else { (cx0 - water, cx0) };
                 if on_ring {

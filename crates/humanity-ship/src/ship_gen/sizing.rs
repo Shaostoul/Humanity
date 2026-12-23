@@ -755,6 +755,9 @@ pub struct MassFigures {
     /// and the disc's steel frame (3.22.5 and 1.18; none without a disc, `Tail::None`).
     pub discs_water_t: f64,
     pub discs_frame_t: f64,
+    /// The still tube down the axis (master plan 1.19 and 1.26; none without a disc), measured from its
+    /// parts (`generate`).
+    pub spine_t: f64,
 }
 
 /// Power, the whole ship, MW (master plan 3.18.1).
@@ -997,7 +1000,8 @@ pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64,
             if parking == Parking::InEndCaps && vaults.is_some() {
                 refusals.push(Refusal::NoEndCapsToBerthIn);
             }
-            let caps = 2.0 * rings as f64 * PI * (hull_radius_m * hull_radius_m - rules.bearing_radius_m * rules.bearing_radius_m);
+            let bearing = rules.bearing_for(order, radius_m);
+            let caps = 2.0 * rings as f64 * PI * (hull_radius_m * hull_radius_m - bearing * bearing);
             Some(locomotive(rules, bow, homes, diameter_m, parking, caps))
         }
     };
@@ -1026,6 +1030,7 @@ pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64,
             roof_t: (roof_kg * ring_count + front_kg) / 1e3,
             discs_water_t: discs_water_kg / 1e3,
             discs_frame_t: discs_frame_kg / 1e3,
+            spine_t: 0.0,
         },
         power,
         radiator_m2,

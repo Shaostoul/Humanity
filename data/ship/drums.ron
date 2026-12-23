@@ -98,14 +98,16 @@
     // Past that the ribs, the deep arches and the front wall's bars are lines painted on the glass, as
     // wide as they look from where you stand, so nothing is gained by drawing them further. The
     // gutters and columns have no such stand-in, so they are drawn until they are half a pixel: the
-    // whole ring. A role the plan lays out as bars or posts round the axis can be added (the spokes are
-    // "spokes"; rings of members, such as the hoop ribs, cannot yet).
+    // whole ring; so are the spokes and the lifts to the axis. A role the plan lays out as bars or posts
+    // round the axis can be added (rings of members, such as the hoop ribs, cannot yet).
     members: [
         (role: "roof_ribs", from_px: 1.5),
         (role: "roof_arches", from_px: 1.5),
         (role: "front_bars", from_px: 1.5),
         (role: "gutters", from_px: 0.5),
         (role: "roof_columns", from_px: 0.5),
+        (role: "spokes", from_px: 0.5),
+        (role: "spoke_lifts", from_px: 0.5),
     ],
     materials: [
         // The pressure hull and its walls: the order's own material.
@@ -126,6 +128,13 @@
         (role: "skirt", material: "water", skin: Some("painted_tank_wall")),
         (role: "collar", material: "water", skin: Some("painted_tank_wall")),
         (role: "disc_frame", material: "steel_panel"),
+        // The still tube down the axis: polished, for the light that glances along it (master plan 1.26).
+        (role: "spine", material: "mirror_steel"),
+        (role: "spine_end", material: "steel_panel"),
+        // What each ring turns on: its spokes, and the lifts that climb every third one, from the edge
+        // wall's top to the bearing, dark as the roof's frame is, so they never whiten the view of the other ring.
+        (role: "spokes", material: "dark_bronze_steel"),
+        (role: "spoke_lifts", material: "dark_bronze_steel"),
         // A band's glass roof: two pressure panes of laminated glass, 100 to 180 kg a square metre of
         // roof (master plan 3.21, glass-roof.js); 150 kg at 2,500 kg a cubic metre is 60 mm.
         (role: "roof", material: "glass_laminated", thickness_m: Some(0.06)),

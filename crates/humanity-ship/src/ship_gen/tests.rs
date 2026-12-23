@@ -454,7 +454,7 @@ fn ship_gen_the_steel_ships_vaults_run_round_the_ring() {
 /// always open with a place to see stars or the planet."). As the rules ship, 1.16's: dry, the disc
 /// its steel frame alone, 1.5 t a square metre (0.19 m of S690QL, the size it had for 10 t/m2 of
 /// water, kept until the disc's own pass), with no skirt and no collar. 5,455 m long in all, the
-/// frame 26 Mt, the ship 0.89 Gt (1.18: 0.72, before question 39's roof). Measured 2026-12-21: the
+/// frame 26 Mt, the spine 14, the ship 0.91 Gt (1.18: 0.72, before question 39's roof). Measured 2026-12-21: the
 /// hull 455 Mt, its band's end walls up to the gutters included, the floor and soil 305, the roof
 /// 101 (question 39's 2 m panes on round bars over deep arches, 1,240 kg a square metre of roof),
 /// the air 5. Until question 39 the roof was a judgement of 0.3 t a square metre of floor, 23 Mt,
@@ -465,7 +465,7 @@ fn ship_gen_the_steel_ships_vaults_run_round_the_ring() {
 /// With 3.22.5's 10 m of water (the rules' `discs.water_m`, a value a modder may set) the disc's
 /// water face is its own part and outward, its frame behind it, with a skirt from the disc back over
 /// the last ring and a 120 m collar over the gap between the rings, 2,331 to 2,341 m round the axis:
-/// 5,465 m long with the glass front's bow, the disc, skirt and collar 233 Mt and the ship 1.10 Gt.
+/// 5,465 m long with the glass front's bow, the disc, skirt and collar 233 Mt and the ship 1.11 Gt.
 #[test]
 fn ship_gen_the_steel_ship_ends_in_one_disc() {
     let d = data();
@@ -494,8 +494,8 @@ fn ship_gen_the_steel_ship_ends_in_one_disc() {
     assert_eq!(dry.figures.mass.discs_water_t, 0.0);
     assert_eq!((dry.figures.mass.discs_frame_t / 1e6).round(), 26.0, "the frame: {} t", dry.figures.mass.discs_frame_t);
     let m = &dry.figures.mass;
-    let all = m.hull_t + m.shield_t + m.floor_and_soil_t + m.air_t + m.roof_t + m.discs_water_t + m.discs_frame_t;
-    assert_eq!((all / 1e7).round(), 89.0, "the ship: {all} t");
+    let all = m.hull_t + m.shield_t + m.floor_and_soil_t + m.air_t + m.roof_t + m.discs_water_t + m.discs_frame_t + m.spine_t;
+    assert!((all / 1e6 - 906.0).abs() < 4.0, "the ship: {all} t");
 
     // With 3.22.5's 10 m of water.
     let mut rules = d.rules.clone();
@@ -518,8 +518,53 @@ fn ship_gen_the_steel_ship_ends_in_one_disc() {
     assert_eq!(f.length_without_head_m.round(), 5465.0, "the disc is no head: it counts in the length");
     let discs = f.mass.discs_water_t + f.mass.discs_frame_t;
     assert_eq!((discs / 1e6).round(), 233.0, "the disc, skirt and collar: {discs} t");
-    let all = f.mass.hull_t + f.mass.shield_t + f.mass.floor_and_soil_t + f.mass.air_t + f.mass.roof_t + discs;
-    assert_eq!((all / 1e7).round(), 110.0, "the ship: {all} t");
+    let all = f.mass.hull_t + f.mass.shield_t + f.mass.floor_and_soil_t + f.mass.air_t + f.mass.roof_t + discs + f.mass.spine_t;
+    assert!((all / 1e6 - 1113.0).abs() < 4.0, "the ship: {all} t");
+}
+
+/// THE SPINE (master plan 3.22.4, 1.19 and 1.26, 2026-12-23): a train that ends in a disc has one still
+/// tube down its axis, 300 m across with a wall of 0.35 m, from its first ring's open end, closed
+/// there, to the disc. Nothing of the hub or the bearings stands inside it, and a ring's spokes and
+/// lifts have room side by side where they meet its bearing: round the 60 m hub of before, 111
+/// spokes 4 m wide had 188 m to share. It weighs about 14 Mt. An order without a disc, or with
+/// rings too narrow for it, has none, and its hub stands round the axis as it did.
+#[test]
+fn ship_gen_one_spine_runs_from_the_open_end_to_the_disc() {
+    let d = data();
+    let p = plan(&d, "steel_ship");
+    let ring = |id: &str| match p.parts.iter().find(|q| q.id == id).unwrap_or_else(|| panic!("{id}")).shape {
+        Shape::Ring { x0, x1, r_in, r_out } => (x0, x1, r_in, r_out),
+        _ => panic!("{id} is a ring"),
+    };
+    let (x0, x1, r_in, skin) = ring("spine.spine");
+    assert_eq!((x0, x1), (p.rings[0].x0, ring("stern_disc.disc_frame").0), "from the open end to the disc");
+    assert!(skin == 150.0 && (skin - r_in - 0.35).abs() < 1e-9, "{r_in} to {skin} m");
+    let end = ring("spine.spine_end");
+    assert_eq!((end.0, end.2, end.3), (x0, 0.0, r_in), "its fore end is closed");
+    let t = p.figures.mass.spine_t;
+    assert!((14.0e6..14.6e6).contains(&t), "{t} t");
+    for q in p.parts.iter().filter(|q| q.id.contains(".hub") || ["bearing", "spokes", "spoke_lifts"].contains(&q.role)) {
+        let (inner, across) = match q.shape {
+            Shape::Ring { r_in, .. } => (r_in, 0.0),
+            Shape::BarsAround { r_in, count, width_m, .. } => (r_in, count as f64 * width_m),
+            _ => panic!("{}", q.id),
+        };
+        assert!(inner >= skin, "{} reaches {inner} m from the axis, into the spine", q.id);
+        assert!(across < 2.0 * std::f64::consts::PI * inner, "{}: {across} m of them side by side, {inner} m out", q.id);
+    }
+    assert_eq!(ring("car0.hub0.hub_motors_and_data").2, skin, "the hub stands on its skin");
+
+    // No disc, no spine; nor on rings too narrow for it. The hub is then the axis's own.
+    let none = |p: &ShipPlan| {
+        assert!(!p.parts.iter().any(|q| q.id.starts_with("spine.")) && p.figures.mass.spine_t == 0.0, "{} has a spine", p.order_id);
+        let hub = p.parts.iter().find(|q| q.role == "hub_motors_and_data").expect("a hub");
+        assert!(matches!(hub.shape, Shape::Ring { r_in: 0.0, .. }), "{}: {:?}", p.order_id, hub.shape);
+    };
+    none(&plan(&d, "sector_car"));
+    none(&plan(&d, "drum1_train"));
+    let mut narrow = d.orders.iter().find(|(i, _)| i == "sector_car").expect("the sector car").1.clone();
+    narrow.tail = Tail::Disc;
+    none(&generate("narrow", &narrow, &d.rules, &d.bow));
 }
 
 #[test]

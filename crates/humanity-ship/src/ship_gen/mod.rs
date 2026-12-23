@@ -360,6 +360,19 @@ pub struct HubStep {
     pub length_m: f64,
 }
 
+/// The still tube down the axis of a train that ends in a disc (master plan 1.19 and 1.26;
+/// gen_rules.ron's `spine`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpineRules {
+    /// A ring narrower than this has none.
+    pub from_radius_m: f64,
+    /// Its skin, out from the axis.
+    pub radius_m: f64,
+    pub wall_m: f64,
+    pub material: String,
+}
+
 /// The loads on the hull wall.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -549,6 +562,7 @@ pub struct GenRules {
     pub bearing_gap_m: f64,
     pub hubs: Vec<HubStep>,
     pub bearing_radius_m: f64,
+    pub spine: SpineRules,
     pub loads: Loads,
     pub hull_materials: Vec<HullMaterial>,
     pub structure: StructureRules,
@@ -571,12 +585,30 @@ impl GenRules {
         if rules.material(&rules.structure.roof_steel).is_none() {
             return Err(format!("structure.roof_steel \"{}\" is not one of hull_materials", rules.structure.roof_steel));
         }
+        let spine = &rules.spine;
+        if rules.material(&spine.material).is_none() {
+            return Err(format!("spine.material \"{}\" is not one of hull_materials", spine.material));
+        }
+        if !(spine.wall_m > 0.0 && spine.radius_m > spine.wall_m) {
+            return Err(format!("spine: a wall of {} m does not fit in a radius of {} m", spine.wall_m, spine.radius_m));
+        }
         Ok(rules)
     }
 
     /// A hull material by id.
     pub fn material(&self, id: &str) -> Option<&HullMaterial> {
         self.hull_materials.iter().find(|m| m.id == id)
+    }
+
+    /// The spine of a train of rings this wide: one that ends in a disc has it, unless its rings
+    /// are too narrow.
+    pub fn spine_for(&self, order: &Order, radius_m: f64) -> Option<&SpineRules> {
+        (order.tail == Tail::Disc && radius_m >= self.spine.from_radius_m).then_some(&self.spine)
+    }
+
+    /// How far out from the axis such a train's bearings run, round its spine if it has one.
+    pub fn bearing_for(&self, order: &Order, radius_m: f64) -> f64 {
+        self.spine_for(order, radius_m).map_or(0.0, |s| s.radius_m) + self.bearing_radius_m
     }
 
     /// The hub for a ring of this radius (the last step it reaches).
@@ -950,6 +982,18 @@ pub fn generate(order_id: &str, order: &Order, rules: &GenRules, bow: &BowProgra
         .filter(|p| !p.id.starts_with("head."))
         .map(|p| parts::shape_extent(&p.shape, &plan.rings).0)
         .fold(f64::MAX, f64::min);
+    // The spine's weight, its tube and the plate that closes its fore end, from its parts too.
+    if let Some(density) = rules.material(&rules.spine.material).map(|m| m.density_kg_m3) {
+        plan.figures.mass.spine_t = plan
+            .parts
+            .iter()
+            .filter(|p| p.id.starts_with("spine."))
+            .map(|p| match p.shape {
+                Shape::Ring { x0, x1, r_in, r_out } => std::f64::consts::PI * (r_out * r_out - r_in * r_in) * (x1 - x0) * density / 1e3,
+                _ => 0.0,
+            })
+            .sum();
+    }
     plan.figures.ship_length_m = x1 - x0;
     plan.figures.length_without_head_m = if first_car < f64::MAX { x1 - first_car } else { 0.0 };
     plan.figures.width_m = 2.0 * r_max;
