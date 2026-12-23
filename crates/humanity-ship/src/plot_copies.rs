@@ -36,7 +36,7 @@
 //! on a machine with no graphics card. The walked homes and what a body meets are untouched: a copy
 //! is only seen.
 
-use glam::{DVec3, Vec3};
+use glam::{DVec3, Mat3, Quat, Vec3};
 use humanity_core::det_math;
 use humanity_core::vertex::Vertex;
 
@@ -52,6 +52,8 @@ use crate::ship_gen::GenRules;
 /// 8 mm over the floor's curve in its middle.
 const LONGEST_M: f32 = 12.0;
 
+/// How tall a plot is, metres (`ring_plots::PLOT_HEIGHT_M`).
+const PLOT_HEIGHT_M: f64 = crate::ring_plots::PLOT_HEIGHT_M as f64;
 /// The share of a reach over which one drawing dissolves into the next.
 const DISSOLVE: f64 = 0.1;
 
@@ -374,6 +376,17 @@ impl Site {
         Vertex { position: [x, at.y as f32, at.z as f32], normal: n.to_array(), uv: v.uv }
     }
 
+    /// How a mesh built flat (a garden's plants) is laid on this ground, `turned` over for an odd row:
+    /// its place from the middle of the cell's fore edge, its turn and its scale. The mesh is measured
+    /// from `corner`, in the design's metres, and lies level with the floor `mid_z` on from there, its
+    /// own middle. Turned over it is mirrored, so it needs its triangles the other way round.
+    pub fn lay(&self, corner: Vec3, mid_z: f32, turned: bool) -> (Vec3, Quat, Vec3) {
+        let (on, up, round) = self.on_floor(f64::from(corner.z + mid_z), 0.0);
+        let (up, round) = (up.as_vec3(), round.as_vec3());
+        let (x, way) = if turned { (self.along_m - corner.x, -1.0) } else { (corner.x, 1.0) };
+        (on.as_vec3() + up * corner.y - round * mid_z + Vec3::X * x, Quat::from_mat3(&Mat3::from_cols(Vec3::X, up, round)), Vec3::new(way, 1.0, 1.0))
+    }
+
     /// Where the spot `z` metres round the design and `y` over its floor stands from the middle of the
     /// cell's floor (x 0), with its up and its way round the ring.
     pub fn on_floor(&self, z: f64, y: f64) -> (DVec3, DVec3, DVec3) {
@@ -454,6 +467,9 @@ pub struct Stood {
     pub angle: f64,
     /// How far its middle is from the eye, metres.
     pub from_eye_m: f64,
+    /// How far the eye is outside its plot, metres, 0 on it: what the near homes' gardens pick their
+    /// levels by too (engine/plot_gardens.rs `draws`).
+    pub outside_m: f64,
 }
 
 /// Where a ring's cells are and what each shows, for choosing the ones that stand (`near`).
@@ -467,6 +483,7 @@ pub struct Cells {
     what: Vec<Option<(usize, u8)>>,
     radius_m: f64,
     along_m: f64,
+    around_m: f64,
 }
 
 impl Cells {
@@ -484,6 +501,7 @@ impl Cells {
             what: (0..grid.rows).flat_map(|r| (0..grid.cells_around).map(move |c| (r, c))).map(|(r, c)| floor.at(r, c)).collect(),
             radius_m: grid.radius_m,
             along_m: g.cell_along_m,
+            around_m: g.cell_around_m,
         }
     }
 
@@ -502,7 +520,11 @@ impl Cells {
                     continue;
                 }
                 let Some((picture, tone)) = self.what[r * self.cols.len() + c] else { continue };
-                take(Stood { picture, turned: r % 2 == 1, tone, foot: DVec3::new(x, y, z), middle: DVec3::new(x + self.along_m / 2.0, y, z), angle, from_eye_m: d2.sqrt() });
+                // The eye as the home has it: along from its middle, over its floor, round from its middle.
+                let (over, round) = ((eye.y - y) * k - (eye.z - z) * s, (eye.y - y) * s + (eye.z - z) * k);
+                let past = |at: f64, half: f64| (at.abs() - half).max(0.0);
+                let outside_m = DVec3::new(past(along, self.along_m / 2.0), past(over - PLOT_HEIGHT_M / 2.0, PLOT_HEIGHT_M / 2.0), past(round, self.around_m / 2.0)).length();
+                take(Stood { picture, turned: r % 2 == 1, tone, foot: DVec3::new(x, y, z), middle: DVec3::new(x + self.along_m / 2.0, y, z), angle, from_eye_m: d2.sqrt(), outside_m });
             }
         }
     }
@@ -753,6 +775,40 @@ mod tests {
             }
         });
         assert!(seen > 17_000, "{seen} homes on the ring");
+    }
+
+    /// A COPIED HOME'S PLANTS STAND WHERE ITS BEDS DO (2026-12-23): a garden's flat mesh, laid (`lay`),
+    /// puts a plant within 10 cm of the spot the home's own pieces are bent to, for a garden and a
+    /// greenhouse, plain and turned over; and the eye's way to a plot is 0 on it and right beside it.
+    #[test]
+    fn a_copied_home_s_plants_stand_where_its_beds_do() {
+        let (d, plan, floor, _) = ring();
+        let site = site(&d, &plan);
+        for (corner, size) in [(Vec3::ZERO, (34.0f32, 33.5f32)), (Vec3::new(21.5, 0.0, 34.5), (7.0, 7.0)), (Vec3::new(13.5, 0.3, 47.5), (7.0, 7.0))] {
+            for turned in [false, true] {
+                let (at, turn, scale) = site.lay(corner, size.1 / 2.0, turned);
+                for (x, y, z) in [(0.5, 0.0, 0.5), (size.0 / 2.0, 0.4, size.1 / 2.0), (size.0 - 0.5, 1.8, size.1 - 0.5)] {
+                    let p = Vec3::new(x, y, z);
+                    let laid = at + turn * (scale * p);
+                    let bent = Vec3::from(site.place(&Vertex { position: (corner + p).to_array(), normal: [0.0, 1.0, 0.0], uv: [0.0; 2] }, turned).position);
+                    assert!((laid - bent).length() < 0.1, "{p} from {corner} (turned {turned}) is laid at {laid}, its bed at {bent}");
+                }
+            }
+        }
+        let cells = Cells::new(&plan.rings[0].grid, &d.rules, plan.rings[0].x0, &floor);
+        let mut first = None;
+        cells.near(DVec3::new(plan.rings[0].x0 + 1000.0, -site.radius_m, 0.0), 60.0, |s| first = first.or(Some(s)));
+        let home = first.expect("a home within 60 m");
+        let mut ways = Vec::new();
+        for (x, y, z) in [(1.0, 1.7, 0.0), (-3.0, 1.7, 5.0), (10.0, 1.7, -30.5), (10.0, 10.0, 20.0)] {
+            let (s, c) = det_math::sin_cos(home.angle);
+            let eye = home.foot + DVec3::new(x, y * c + z * s, z * c - y * s);
+            cells.near(eye, 80.0, |s| if s.foot == home.foot { ways.push(s.outside_m) });
+        }
+        for (got, want) in ways.iter().zip([0.0, 3.0, 3.0, 4.0]) {
+            assert!((got - want).abs() < 1e-6, "ways out of the plot: {ways:?}");
+        }
+        assert_eq!(ways.len(), 4);
     }
 
     /// ONE DRAWING TAKES OVER FROM THE NEXT WITH NO GAP (2026-12-22): walking away from a home, its

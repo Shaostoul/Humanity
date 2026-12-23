@@ -83,6 +83,12 @@ pub const FADE_SHARE: f32 = 0.12;
 /// that every garden of the steel ship's row is in view from any home, the drum's own curve hiding
 /// the rest. At 600 m a 2.5 m tree is about 4 pixels tall, the pictures' coarsest mip.
 pub const PICTURE_M: f32 = 600.0;
+/// A home that stands as a copy of its design (engine/plot_copies.rs: every home but the dozen drawn as
+/// themselves, the one across your street included) has its garden's plants themselves, the far
+/// level's meshes, within this of the eye, metres; past it its trees are pictures. A picture is 64
+/// pixels a view and a 2.5 m tree about 60 pixels tall here, so it is never drawn much larger than it
+/// was taken.
+pub const COPY_PLANTS_M: f32 = 40.0;
 
 /// One garden plan (`data/homes/gardens/<id>.ron`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

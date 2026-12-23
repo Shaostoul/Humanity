@@ -4109,7 +4109,8 @@ sized for its 225 m end vaults.
   (`drums.ron`'s `far_plots`, `plot_bake.rs`, `plot_floor.rs`, `src/engine/far_plots.rs`).
 - **The street goes on past the last home** (2026-12-22, rung 3c): on those plots out to 1.5 km the
   homes stand, each in its plot's own walls, roof and paint, with doors, windows and greenhouses, their
-  rooms lit at night, and their trees to 500 m, each on its own picture and its own paved street. Past
+  rooms lit at night, and their trees to 500 m, each on its own picture and its own paved street. Within
+  40 m of you every plant of their gardens and greenhouses stands itself (2026-12-23). Past
   120 m their greenhouses' bars are a tint of the glass, past 300 m their walls are plain, then the
   picture stands alone. A mod changes the distances in
   `drums.ron`'s `far_plots` (`bars_m`, `whole_m`, `plain_m`, `trees_m`;

@@ -68,7 +68,7 @@ use std::rc::Rc;
 
 use glam::{Quat, Vec3};
 use humanity_core::vertex::Vertex;
-use humanity_ship::gardens::{GardenPlan, FADE_SHARE, FAR_M, FAR_SHARE, NEAR_M, PICTURE_M};
+use humanity_ship::gardens::{GardenPlan, COPY_PLANTS_M, FADE_SHARE, FAR_M, FAR_SHARE, NEAR_M, PICTURE_M};
 use humanity_ship::home_structure::{Zone, SLAB_DRAW_LIFT_M};
 use humanity_ship::home_variety::{looks_of_plots, GARDEN_CHOICE};
 use humanity_ship::neighbours::NeighbourView;
@@ -158,6 +158,12 @@ pub struct Bed {
 /// The plant pass key of plan `plan`'s garden at a level.
 pub fn key(plan: &str, far: bool) -> String {
     format!("{GROUP_PREFIX}{plan}:{}", if far { "far" } else { "near" })
+}
+
+/// Whether a plant pass key is a garden's far level, which also stands at the copied homes, turned over
+/// with them in the ring's odd rows (`plot_copies::place`, `Mesh::turned_over`).
+pub(crate) fn stands_turned(key: &str) -> bool {
+    key.starts_with(GROUP_PREFIX) && key.ends_with(":far")
 }
 
 /// Garden plan `plan`'s beds (each a catalog type whose medium is soil: `GrowMedium::soil`,
@@ -353,8 +359,9 @@ pub(crate) fn jobs(state: &EngineState) -> Vec<GroupJob> {
         return Vec::new();
     }
     let near = planted_gardens_now(state);
-    // A garden only far homes have is built at the far level alone: it is never drawn, and brings in
-    // the stage models its trees' pictures are taken of (`prepare_pictures`).
+    // A garden only far homes have is built at the far level alone: drawn at the homes near enough
+    // (`COPY_PLANTS_M`), and it brings in the stage models its trees' pictures are taken of
+    // (`prepare_pictures`).
     let gardens: BTreeSet<Garden> = near.iter().cloned().chain(far_gardens(state)).collect();
     if gardens.is_empty() {
         return Vec::new();
@@ -827,25 +834,28 @@ pub enum Level {
 /// to `NEAR_M`, the far mesh to `FAR_M`, and with `pictures` (the Far gardens setting on, the
 /// `impostors` pin not "0") the pictures to `PICTURE_M`; without them the far mesh is the last.
 pub fn levels_at(d: f32, pictures: bool) -> [Option<(Level, f32)>; 2] {
-    // How far into a level's closing band `d` stands: 0 before it, rising to 1 at the reach.
-    let into = |reach: f32| ((d - reach * (1.0 - FADE_SHARE)) / (reach * FADE_SHARE)).clamp(0.0, 1.0);
-    // A level whole, or in its closing band handing over to the next level out (or to nothing).
-    let level = |this: Level, next: Option<Level>, reach: f32| {
-        let t = into(reach);
-        match next {
-            _ if t <= 0.0 => [Some((this, 0.0)), None],
-            Some(next) => [Some((this, -t)), Some((next, t))],
-            None => [Some((this, -t)), None],
-        }
-    };
-    if d <= NEAR_M {
-        level(Level::Near, Some(Level::Far), NEAR_M)
-    } else if d <= FAR_M {
-        level(Level::Far, pictures.then_some(Level::Picture), FAR_M)
-    } else if pictures && d <= PICTURE_M {
-        level(Level::Picture, None, PICTURE_M)
-    } else {
-        [None, None]
+    let reaches = [(Level::Near, NEAR_M), (Level::Far, FAR_M), (Level::Picture, PICTURE_M)];
+    levels_in(d, if pictures { &reaches } else { &reaches[..2] })
+}
+
+/// Which levels of a copied home's garden are drawn with its plot `d` metres from the eye, as
+/// `levels_at`: the far level's meshes within `COPY_PLANTS_M`, then, with `pictures`, its trees'
+/// pictures, whose own end is the far homes' (`Reach::trees`).
+pub(crate) fn copy_levels_at(d: f32, pictures: bool) -> [Option<(Level, f32)>; 2] {
+    let reaches = [(Level::Far, COPY_PLANTS_M), (Level::Picture, f32::MAX)];
+    levels_in(d, if pictures { &reaches } else { &reaches[..1] })
+}
+
+/// The levels drawn `d` metres off, of `reaches`, each level with how far it reaches, nearest first.
+fn levels_in(d: f32, reaches: &[(Level, f32)]) -> [Option<(Level, f32)>; 2] {
+    let Some(n) = reaches.iter().position(|&(_, reach)| d <= reach) else { return [None, None] };
+    let (this, reach) = reaches[n];
+    // How far into the level's closing band `d` stands: 0 before it, rising to 1 at the reach.
+    let t = ((d - reach * (1.0 - FADE_SHARE)) / (reach * FADE_SHARE)).clamp(0.0, 1.0);
+    match reaches.get(n + 1) {
+        _ if t <= 0.0 => [Some((this, 0.0)), None],
+        Some(&(next, _)) => [Some((this, -t)), Some((next, t))],
+        None => [Some((this, -t)), None],
     }
 }
 
@@ -1124,7 +1134,8 @@ pub(crate) fn impostor_instances(state: &EngineState) -> Vec<crate::renderer::pl
     out
 }
 
-/// The trees of the homes that stand on the ship's far plots (engine/plot_copies.rs `Grove`), each its
+/// The trees of the homes that stand on the ship's far plots, past the nearest, whose plants stand
+/// themselves (`COPY_PLANTS_M`; engine/plot_copies.rs `Grove`), each its
 /// garden's as `impostor_instances` stands a near plot's, bent to the ring's floor and turned over
 /// with its design in the odd rows. A home's trees are worked out once a frame, then moved to each
 /// home of its picture.
@@ -1146,12 +1157,13 @@ fn standing_trees(copies: &crate::engine::plot_copies::PlotCopies, set: &Picture
     };
     let mut made: BTreeMap<(usize, bool), Vec<Tree>> = BTreeMap::new();
     for g in &copies.groves {
+        let Some(fade) = g.trees else { continue };
         let Some(gardens) = copies.gardens.get(g.picture) else { continue };
         for &(at, up, fwd, radius, layer) in made.entry((g.picture, g.turned)).or_insert_with(|| trees(gardens, g.turned)).iter() {
             let (c, up, fwd) = (g.foot + g.turn * at, g.turn * up, g.turn * fwd);
             out.push(crate::renderer::plant_impostors::ImpostorInstance {
                 centre_radius: [c.x, c.y, c.z, radius],
-                up_fade: [up.x, up.y, up.z, g.fade],
+                up_fade: [up.x, up.y, up.z, fade],
                 fwd_layer: [fwd.x, fwd.y, fwd.z, layer],
             });
         }
@@ -1519,6 +1531,31 @@ mod tests {
         }
         assert_eq!(cover(FAR_M + 0.5, true), [0.0, 0.0, 1.0], "past the far mesh, the pictures whole");
         assert_eq!(cover(FAR_M + 0.5, false), [0.0; 3], "and without them, nothing (the red twin)");
+    }
+
+    /// NOBODY WALKS UP TO A PICTURE (2026-12-23). Every home but the dozen drawn as themselves is a copy,
+    /// the one across your street too, and its trees were pictures made for 72 m and more at any
+    /// distance: a few metres off they were blocks. Now a copy's plants stand themselves within
+    /// `COPY_PLANTS_M`, handing over to the pictures as the near gardens' levels do, never both nor
+    /// neither; with the pictures off the plants end there.
+    #[test]
+    fn nobody_walks_up_to_a_picture() {
+        let kept = |fade: f32| if fade > 0.0 { fade } else if fade < 0.0 { 1.0 + fade } else { 1.0 };
+        assert_eq!(copy_levels_at(0.0, true), [Some((Level::Far, 0.0)), None]);
+        assert_eq!(copy_levels_at(COPY_PLANTS_M * 0.8, true), [Some((Level::Far, 0.0)), None]);
+        assert_eq!(copy_levels_at(COPY_PLANTS_M + 0.1, true), [Some((Level::Picture, 0.0)), None]);
+        assert_eq!(copy_levels_at(COPY_PLANTS_M + 0.1, false), [None, None]);
+        let mut both = 0;
+        for d in (0..1000).map(|i| i as f32 / 10.0) {
+            let levels = copy_levels_at(d, true);
+            let whole: f32 = levels.iter().flatten().map(|(_, f)| kept(*f)).sum();
+            assert!((whole - 1.0).abs() < 1e-4, "{whole} of a garden {d} m away: {levels:?}");
+            both += usize::from(levels[1].is_some());
+        }
+        assert!((30..70).contains(&both), "the two share the screen over the last metres: {both}");
+        // A picture is never drawn much larger than it was taken: 33 pixels tall at `FAR_M` (a 2.5 m tree).
+        let tall = 33.0 * FAR_M / (COPY_PLANTS_M * (1.0 - FADE_SHARE));
+        assert!(tall < 1.1 * crate::renderer::plant_impostors::FRAME_PX as f32, "a picture {tall} pixels tall");
     }
 
     /// THE FAR GARDENS WANT FEW PICTURES (2026-12-21, docs/design/plant-impostors.md section 4): a
