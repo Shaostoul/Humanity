@@ -3660,6 +3660,7 @@ mod permutation_tests {
         assert!(set[0] > band && set[0] < matching_brace(&main, band + main[band..].find('{').unwrap()), "inside type 30's band");
         let owners: Vec<ShaderClass> = ShaderClass::ALL.iter().copied().filter(|c| c.live_features().contains(&s)).collect();
         assert_eq!(owners, vec![ShaderClass::Surface]);
+        #[cfg(feature = "native")]
         assert_eq!(shader_class(super::super::model_materials::MATERIAL_TYPE_MODEL), ShaderClass::Surface, "a model draws in the class that can reflect");
     }
 
