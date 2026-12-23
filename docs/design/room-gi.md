@@ -419,8 +419,8 @@ Memory: ten rows of 8100 texels, 648,000 bytes, in the atlas and again in its sc
 `the_gpu_ambient_colour_seed_and_packing_are_the_twin_s` holds the tiles to the CPU twin on a real card.
 
 **What is not in it:** anything standing in the room. The reflection is of an empty box, the room's own
-average colour on each face (`refl`), with no windows, doors or pictures on it. Reflections of what is
-on the screen (renderer-roadmap.md rungs 3b and 3c) go over it.
+average colour on each face (`refl`), with no windows, doors or pictures on it. A picture of each room
+with its furniture, and reflections of what is on the screen (renderer-roadmap.md rungs 3b and 3c), go over it.
 
 ### Probe streaming (2026-10-21)
 

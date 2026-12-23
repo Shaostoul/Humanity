@@ -51,7 +51,7 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 | 1c Edges only (SMAA) | Not built |
 | 2 Render scale and upscaling | Not built |
 | 0 A model file's own material | **Built 2026-12-22** for the home's machines and furniture ([blender-models.md](blender-models.md) section 3). Not yet: glow, see-through glass, plants and decorations |
-| 3 Reflections | **Mirrors, and 3a for models** (2026-12-22): a model's metal and gloss reflect its room as an empty box, its ceiling panels as squares, and the ring's open deck (`86-shiny.wgsl`). Polished walls and floors, wet ground and other furniture in a reflection wait for 3b and 3c |
+| 3 Reflections | **Mirrors, and the room's shell for models** (2026-12-22): a model's metal and gloss reflect its room as an empty box, its ceiling panels as squares, and the ring's open deck (`86-shiny.wgsl`). Polished walls and floors, wet ground, the sky on metal outdoors, and other furniture in a reflection wait for 3a to 3c |
 | 4 Skin, cloth, clearcoat, eyes, teeth | Not built |
 | 5 Real light units, eye adaptation, bloom, HDR output | Not built. `bloom.rs` is compiled and never applied; the one tonemap (hdr-scene-target.md increment 5) comes first |
 | 6 Decals | Not built (the "decal" in the terrain code is a road's height above the ground) |
@@ -69,8 +69,8 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
   welding, healing, magic sparkle and bubbles are never started. The sprites are flat, take no light from
   lamps and cut hard edges where they meet a surface.
 
-**The order from here.** Rung 0 and rung 3a for models are built. Then 3b, so that metal also shows what
-stands beside it and floors can be polished; then 5 (one brightness, then bloom), 9's ambient occlusion, 6, 9's
+**The order from here.** Rung 0 is built, with the room's shell for its metal to reflect. Then 3a and 3b, so
+that metal outdoors has its sky, metal indoors shows what stands beside it, and floors can be polished; then 5 (one brightness, then bloom), 9's ambient occlusion, 6, 9's
 volumetric fog, 4, 7, 8, 1c, 2, 5c. Upscaling moves back because he plays at native resolution. Nothing is
 dropped.
 
@@ -826,6 +826,10 @@ needs the models to fade out over the same distance band). And 1c, "Edges only".
    FSR 3.1 pass and compare it with our TAAU on the hair, foliage and crowd vantages against a 4x
    supersampled capture, and port the rest only if it wins.
 3. **Reflections** (section 4).
+   3, first: the room's own shell. **Built 2026-12-22** with rung 0: the light each spot of a room's six
+       faces sends back, kept by the room probe pass (room-gi.md, "What a shiny thing sees"), read by a
+       model with its own metal and gloss. A step of 3b's design (a room is a box, exact for its
+       walls), and what a room without a capture will fall back to in place of one flat colour.
    3a. The thin G-buffer, the sky cube and the specular composite, with energy compensation: every
        outdoor metal and wet surface gains its sky.
    3b. Room captures, box-projected, versioned, budgeted; glass and water read them.

@@ -1,5 +1,5 @@
 // ── A MODEL'S OWN METAL AND GLOSS (material type 30, 2026-12-22;
-//    docs/design/blender-models.md, renderer roadmap rungs 0 and 3a) ──
+//    docs/design/blender-models.md, renderer roadmap rung 0, and rung 3's shell) ──
 //
 // Light that bounces about a room was only ever added as if every surface were
 // chalk (albedo times irradiance). That is right for a wall and wrong for

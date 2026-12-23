@@ -80,8 +80,8 @@ A file with a colour only (the Kenney palettes) draws as type 19, as it always d
   - **the open deck of the world ship**, where there is no room round it.
 
 **What it cannot show yet:** other furniture, and you. The room is reflected as an empty box. That is
-rungs 3b and 3c of the [renderer roadmap](renderer-roadmap.md) (reflections of what is on the screen),
-which fall back to exactly this where the screen has no answer. Walls and floors do not reflect yet:
+rungs 3b and 3c of the [renderer roadmap](renderer-roadmap.md) (a picture of each room with its furniture,
+then reflections of what is on the screen), which fall back to exactly this where they have no answer. Walls and floors do not reflect yet:
 polishing them waits for those rungs, or a polished floor would show a room with nothing in it.
 
 **The simplified mode** is Settings > Graphics > Furniture detail: Simple halves each side of a model's

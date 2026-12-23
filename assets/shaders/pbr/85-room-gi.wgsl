@@ -333,7 +333,7 @@ fn room_gi_ambient(tag: f32) -> vec3<f32> {
     return textureLoad(room_gi_atlas, texel, 0).rgb * (1.0 - room_gi.rooms[ri].bmin.w);
 }
 
-// ── WHAT A SHINY THING SEES OF ITS ROOM (renderer roadmap rung 3a, 2026-12-22) ──
+// ── WHAT A SHINY THING SEES OF ITS ROOM (renderer roadmap rung 3, the shell, 2026-12-22) ──
 //
 // A mirror-smooth ring reflects the room it stands in, and nothing gave it any:
 // the probes hold light gathered from half the room at once. The room's box has

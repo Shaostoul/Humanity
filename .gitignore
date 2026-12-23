@@ -189,3 +189,6 @@ node.env
 
 # ── A page drawn in another language, for looking at a translation (HUMANITY_SNAPSHOT_LANG) ──
 tests/snapshots/*.??.png
+
+# Python bytecode (Blender writes it beside scripts/blender/hos_model.py)
+__pycache__/
