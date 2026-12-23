@@ -210,7 +210,9 @@ fn the_owner_says_what_kind_of_income_a_line_is() {
     let mut line = s.governance.books.working().items.iter().find(|i| i.id == "i-tips").unwrap().clone();
     line.kind = "raffle".into();
     s.servers.admin_console.books.form = Some(Form::Item(line));
-    assert!(shows(&mut s, "owner", t("books.kind_unknown_what")));
+    let out = frame(&mut s, "owner", None);
+    assert_eq!(widgets::tint_section::texts_at(&out, t("books.kind_unknown")).len(), 1);
+    assert_eq!(widgets::tint_section::texts_at(&out, t("books.kind_unknown_what")).len(), 1);
 }
 
 /// A COIN'S BOOK IS WRITTEN APART: it is offered trades and paid promotions and no regular lines, and the

@@ -323,6 +323,14 @@ fn money_that_came_in_says_what_kind_it_is() {
     assert!(found(&out, t("books.kind_tips_what")).is_some());
     let out = w.money(&b, &mut view, press(found(&out, "Sample Launchpad").unwrap().center()));
     assert_eq!(at(&out, t("books.kind_commission_what")).len(), 2, "in the coin's part too");
+
+    // Two kinds of regular income under one name: each of them says its own as well.
+    let mut b = sample();
+    b.items.iter_mut().find(|i| i.id == "i-video-in").unwrap().paid_to_or_by = "Sample Tips".into();
+    let mut view = View::default();
+    view.set(&bar_key("running", Way::In, "Sample Tips"), Step::Coming);
+    let out = Window::new(412.0).money(&b, &mut view, Vec::new());
+    assert_eq!((at(&out, tips).len(), at(&out, ads).len()), (1, 1));
 }
 
 /// EVERY KIND AN OWNER CAN CHOOSE HAS ITS NAME AND ITS SENTENCE, so a new id in the file without its words

@@ -186,6 +186,13 @@ test('money that came in says what kind it is, and a coin\'s fee adds to nothing
   await press(p, COIN, 'Sample Launchpad');
   assert.ok((await open(COIN)).includes(EN.books.kind_commission_what));
 
+  // Two kinds of regular income under one name: each of them says its own as well.
+  const two = copy(FIX.books);
+  two.items.find((i) => i.id === 'i-video-in').paid_to_or_by = 'Sample Tips';
+  const r = await money('/donate', 412, two);
+  await press(r, RUNNING, 'Sample Tips');
+  assert.match(await r.run(() => document.querySelector('.money-open').innerText), /Monthly supporters\s+Tips\s+\$11\.40[\s\S]*Adverts\s+Ad income\s+\$4\.02|Adverts\s+Ad income\s+\$4\.02[\s\S]*Monthly supporters\s+Tips\s+\$11\.40/);
+
   // The coin's commission taken away changes nothing above its own part.
   const above = () => p.run((k) => [...document.querySelectorAll('.money-card')].map((c) => c.innerText).filter((x) => !x.startsWith(k)), COIN);
   const was = await above();
