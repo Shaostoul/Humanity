@@ -67,7 +67,16 @@ async function open(width, query) {
       setTimeout(go, 300); return s; }; })()` }, sessionId);
   await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/watch${query || ''}` }, sessionId);
-  await PW.run(browser.cdp, sessionId, async () => { for (let i = 0; i < 60 && !document.querySelector('#w-list .hos-button'); i++) await new Promise((r) => setTimeout(r, 100)); await new Promise((r) => setTimeout(r, 800)); });
+  await PW.run(browser.cdp, sessionId, async () => { 
+    const rest = (ms) => new Promise((r) => setTimeout(r, ms));
+    for (let i = 0; i < 60 && !document.querySelector('#w-list .hos-button'); i++) await rest(100);
+    // Until the stream asked for has said how it is (its two frames counted, or why it can't be seen), up to 10 s: a busy
+    // machine took longer than the 0.8 s this used to give it (GitHub, 2026-12-23). Then a moment more, so what is said has to stay said.
+    const said = () => !new URLSearchParams(location.search).get('s') || document.querySelector('#w-msg').offsetHeight > 0 && !/\.\.\.$/.test(document.querySelector('#w-msg').textContent)
+      || /^2 /.test(document.querySelector('#s-frames').textContent) && /\d/.test(document.querySelector('#s-res').textContent);
+    for (let i = 0; i < 100 && !said(); i++) await rest(100);
+    await rest(400);
+  });
   const run = (fn, ...args) => PW.run(browser.cdp, sessionId, fn, ...args);
   if (process.env.HOS_SHOTS) fs.writeFileSync(path.join(process.env.HOS_SHOTS, `watch-${width}${(query || '').replace(/\W/g, '-')}.png`), Buffer.from((await browser.cdp('Page.captureScreenshot', { format: 'png' }, sessionId)).data, 'base64'));
   return run;

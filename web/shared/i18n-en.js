@@ -7622,6 +7622,7 @@ window.HOS_I18N_EN = {
       "no_home_file": "this ship was not assembled from a plot, so it has no home file to save",
       "not_kept": "Not kept: your home did not load from its design (the fallback layout is showing), so outside the Dev mode there is no home of yours to keep these changes in.",
       "not_kept_layout": "Not kept: outside the Dev mode the fallback layout's changes are not saved (your home did not load from its design).",
+      "own_in_dev": "Saved your home in your character's save, because it is your own. Changes to the ship itself were not saved: for those, start the game in Dev mode.",
       "ship_machines_failed": "The ship's machines were NOT saved: {{error}}",
       "structure_machines": "Saved home structure + machines.",
       "this_session": "Kept for this session only: \"Start every session from the default home\" is on (Settings > Gameplay), so your next session starts from the default home."
@@ -15965,6 +15966,7 @@ window.HOS_I18N_EN = {
     "house": "House: {{name}}",
     "house_hint": "Shows this house here. Nothing changes until you move in.",
     "intro": "Your house stays as it is until you change it here. The homes around you are each given their own look by the ship.",
+    "look_only": "To pick a house of your own, set the play mode to Creative or Normal: Dev mode builds the home that everyone on this computer starts with.",
     "move_failed": "You can't move into that house here: {{why}}",
     "move_in": "Move into this house",
     "move_in_hint": "Your home becomes this house at once, and everything that stands in it comes along. You can move back the same way.",
@@ -15974,6 +15976,7 @@ window.HOS_I18N_EN = {
       "other": "{{n}} of your things had no room in it, so they stand on the open grass."
     },
     "no_home": "your home isn't on the ship right now.",
+    "other_home": "you have another home of your own in your save, and it would be lost. Set the play mode to Creative or Normal to change that one.",
     "own_work": "You have changed this house in the build editor. The walls, doors and lamps you changed stay behind with it.",
     "reset": "Put it all back as it was built",
     "reset_hint": "Takes away every pick on this card.",

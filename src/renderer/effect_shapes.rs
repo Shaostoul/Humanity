@@ -261,7 +261,8 @@ impl Instance {
         let row = |i: usize| [m.x_axis[i], m.y_axis[i], m.z_axis[i], at[i]];
         Self {
             model: [row(0), row(1), row(2)],
-            color: [c[0], c[1], c[2], s.covers * now.bright],
+            // Stronger is more light, never more than all of what is behind it hidden.
+            color: [c[0], c[1], c[2], s.covers * now.bright.min(1.0)],
             edge: [e[0] * s.edge, e[1] * s.edge, e[2] * s.edge, sharp],
             look: [s.face, s.touch_m, s.lines, run_s * s.lines_speed * climb],
             uneven: [s.uneven, 1.0 / s.uneven_m.max(0.01), run_s * s.uneven_speed * drift, now.gone],

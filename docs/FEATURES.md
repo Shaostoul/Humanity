@@ -5172,7 +5172,7 @@ Settings, Graphics, Look shows the whole world as a cartoon, a comic, a pencil s
 
 ### Effects row (2026-12-22)
 In Developer mode, every effect in `data/particles.ron` and `data/effects/` runs on stands along the first street outside the player's own gate, in three rows: calm, as it is, and strong. The stands are low and their signs lean back, so a near one does not hide the names behind it. Each stand's sign gives the effect's name and what it costs a frame on the graphics card. Two portals stand on the street, by the gate and where it meets Main Street, each showing what is at the other. The use key at a stand opens a panel that changes the effect while it runs (amount, size, speed, life, spread, rise or fall, wind, light, colours, and each layer of an effect file, whose particles open from its panel); Save writes that effect into its file with every note and other effect left as it was, and Put back returns it to the file. "Try it on me" plays it full size round you. The Dev page's card shows or hides the row, stops them all, and takes you there. A new effect gets its stands by itself.
-- Bursts go off one stand at a time, and the whole screen never flashes more than three times in one second (`src/renderer/flash_guard.rs`).
+- Bursts go off one stand at a time, first those by you, and the whole screen never flashes more than three times in one second (`src/renderer/flash_guard.rs`).
 - Native: `src/engine/effects_row.rs`, `src/gui/effects_row.rs`. Native only: it stands in the 3D world, which the website does not have.
 - Data: `data/dev/effects_row.ron` (where the stands go, what each row multiplies, how an effect too big for a stand is shown), read live.
 - Design: docs/design/visual-effects.md, section 3a. For rigs: `{"effects_row":"go:fire"}` and the verbs beside it (`dev_verb`).
@@ -8202,7 +8202,9 @@ The house itself: the five houses of the kind by name (`houses` in `data/homes/f
 one draws it and says what it is; "Move into this house" makes your home that house at once, with
 everything that stands in it carried along: each thing to its room's place in the new house, what has no
 room there out on the grass. What you changed on the old house in the build editor stays with it, and the
-card says so beforehand.
+card says so beforehand. In the Dev mode the card only shows the houses, with one sentence that says why and a
+button to the play mode setting: Dev builds the home everyone on this computer starts with, and a home that
+is already your own stays in your save whatever the mode (2026-12-23).
 Your own house's roof, walls, fence and paint, picked by name from `data/homes/finishes.ron` (the list
 the neighbours' homes are dealt from), each with its colour beside it; "As it was built" takes one back
 and a button under them takes back all. A pick is worn in the world at once and saved with the home.

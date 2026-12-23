@@ -163,7 +163,7 @@ impl EmitterDef {
     /// The shortest and the longest that one of its particles lives, seconds. A big one lives a third of a second
     /// at least, whatever its row says: coming and going faster, it would flicker (flash_guard.rs).
     pub fn life(&self) -> (f32, f32) {
-        let least = if self.size.iter().any(|s| *s > 0.5) { 1.0 / super::flash_guard::MOST_PAST } else { 0.0 };
+        let least = if self.size.iter().any(|s| *s > 0.5) { super::flash_guard::LIVES_S } else { 0.0 };
         (self.lifetime_min.max(least), self.lifetime_max.max(least))
     }
 

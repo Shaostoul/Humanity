@@ -187,10 +187,11 @@ pub struct WorldArea {
     /// lives in the default home (the data files). Loaded with the save's
     /// progress, replaced whenever the editor keeps an edit outside Dev, and
     /// written into every save that keeps progress; the Dev mode leaves it as
-    /// it is (it authors the data files instead).
+    /// it is (it authors the data files instead) unless it is the home standing.
     pub own_home: Option<humanity_systems::persistence::SavedHome>,
     /// The live home layout IS the character's own: it came from their save at world load, or
-    /// they changed it with the editor outside the Dev mode this session (engine/own_home.rs).
+    /// they changed it with the editor outside the Dev mode this session, or moved house
+    /// (engine/own_home.rs). It stays theirs when the play mode changes to Dev.
     /// While it is, every save that keeps progress records the home as it stands
     /// (`own_home::refresh_own_home`), so a backpack that paid for a machine is never saved
     /// beside a home without it.

@@ -860,8 +860,10 @@ carbon monoxide this guide is about.
   minus 11, and at 20 m it makes no difference. It cannot be built aboard
   the ship or under a roof, and no roof can be built over one, so it
   never heats a room. Its warmth does not pass through a wall or a roof
-  either, so a fire outside a closed hut warms nobody inside it. It makes
-  no smoke or carbon monoxide (`crates/humanity-systems/src/construction/fires.rs`,
+  either, so a fire outside a closed hut warms nobody inside it. Its smoke
+  is only there to be seen, and the game gives it no carbon monoxide. A
+  real campfire makes plenty of it, so never bring one indoors or into a
+  tent (`crates/humanity-systems/src/construction/fires.rs`,
   `src/engine/survival_env.rs`); [Making and Controlling
   Fire](/library#making-and-controlling-fire) has the rest.
 - **No house fires, no alarms that do anything.** The only fires in the

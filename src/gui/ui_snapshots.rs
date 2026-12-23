@@ -6111,6 +6111,7 @@ fn snapshot_homes() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_home_outside() {
     render_page_png("home_outside", 1280, 700, |ctx, theme, state| {
+        state.prefs.settings.play_mode = crate::config::PlayMode::Normal; // in Dev the card is for looking only
         if state.build.ship_structure.is_none() {
             let mut ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(std::path::Path::new("data"), Some("p1")).expect("assembles");
             let home = ship.home_zone_index();
