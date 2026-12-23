@@ -88,7 +88,8 @@ fn room_picture(layer: i32, ri: u32, p: vec3<f32>, d: vec3<f32>, r: f32) -> vec4
 // The ground of a ring's deck where a mirror ray along `d` from `p` comes down on it, over the whole
 // floor's average: paving beside a chrome post is paler in it than grass (`ring_ground`, 80-fragment-shared.wgsl).
 fn ring_ground_seen(p: vec3<f32>, d: vec3<f32>) -> vec3<f32> {
-    if (!HAS_SHADOW_ATLAS || shadow_table[0].z < 0.5) {
+    let atlas = HAS_SHADOW_ATLAS && shadow_table[0].z > 0.5;
+    if (!atlas) {
         return vec3<f32>(1.0);
     }
     let first = u32(shadow_table[0].y + 0.5);
