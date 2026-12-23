@@ -238,6 +238,37 @@ class Model:
         bpy.context.view_layer.objects.active = o
         return self._finish(surface)
 
+    def cushion(self, surface, size, at, puff=0.6, square=0.3, seg=48, rings=16):
+        """Something stuffed: `size` along x, y and z, its middle at `at`. `puff` is how round it is
+        from the side (1 an egg, 0.2 nearly a box), `square` the same seen from above."""
+        def bend(v, e):
+            return math.copysign(abs(v) ** e, v)
+        verts, faces = [], []
+        for i in range(rings + 1):
+            up = -math.pi / 2 + math.pi * i / rings
+            for k in range(seg):
+                a = 2 * math.pi * k / seg
+                wide = bend(math.cos(up), puff)
+                verts.append((size[0] / 2 * wide * bend(math.cos(a), square), size[1] / 2 * wide * bend(math.sin(a), square), size[2] / 2 * bend(math.sin(up), puff)))
+        for i in range(rings):
+            for k in range(seg):
+                n = (k + 1) % seg
+                faces.append((i * seg + k, i * seg + n, (i + 1) * seg + n, (i + 1) * seg + k))
+        mesh = bpy.data.meshes.new("cushion")
+        mesh.from_pydata(verts, [], faces)
+        o = bpy.data.objects.new("cushion", mesh)
+        self.scene.collection.objects.link(o)
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.mesh.remove_doubles(threshold=1e-5)
+        bpy.ops.mesh.normals_make_consistent(inside=False)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        o.location = at
+        return self._finish(surface)
+
     def pipe(self, surface, r, points, bend=0.02, seg=8, sides=12):
         """A round pipe of radius `r` through `points`, each corner turned in `seg` steps on a curve
         that starts `bend` before it (a tap's neck, a hose, a drain)."""
@@ -495,7 +526,7 @@ class Model:
         aim.location = (0, 0, self.h / 2)
         cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
         cam.data.lens = 50
-        cam.location = (1.1 * big * (1 if self.seen_from == "right" else -1), -2.0 * big, self.h / 2 + 0.75 * big)
+        cam.location = ({"left": -1.1, "front": 0.1, "right": 1.1}[self.seen_from] * big, -2.0 * big, self.h / 2 + 0.75 * big)
         lamps = []
         for at, energy, wide in (((-1.8, -2.2, 2.5), 70, 1.1), ((2.2, -1.6, 1.5), 24, 0.8)):
             lamp = bpy.data.objects.new("l", bpy.data.lights.new("l", "AREA"))

@@ -38,11 +38,11 @@ for x in (-1, 1):
     m.box("brushed_steel", (0.020, 0.014, 0.420), (x * 0.212, F - 0.004, 0.850), 0.004)
 m.cyl("paint_graphite", 0.012, 0.026, (0.212, F - 0.020, 0.850), "y", 24, 0.004)
 
-# The kiln: a thick door with firebrick at its edge, a clamp, a peephole with the heat behind it.
+# The kiln: a thick door with firebrick at its edge, a clamp, a peephole to watch the firing through.
 m.box("firebrick", (0.400, 0.020, 0.400), (0, F + 0.002, 0.340), 0.006)
 m.box("brushed_steel", (0.380, 0.030, 0.380), (0, F - 0.012, 0.340), 0.014, 4)
 m.ring("brushed_steel", 0.030, 0.007, (0, F - 0.028, 0.400), "y", 36, 10)
-m.cyl("melt_lit", 0.027, 0.004, (0, F - 0.0275, 0.400), "y", 32)
+m.cyl("dark_glass", 0.027, 0.004, (0, F - 0.0275, 0.400), "y", 32)
 for z in (0.230, 0.450):
     m.cyl("paint_graphite", 0.012, 0.060, (-0.198, F - 0.012, z), "z", 20, 0.002)
 m.box("paint_graphite", (0.040, 0.024, 0.060), (0.190, F - 0.012, 0.340), 0.005)

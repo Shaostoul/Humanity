@@ -31,7 +31,7 @@ for i in range(4):
     # How full it is, in five lamps, and its two plugs (red and black) with the cable down the side.
     m.box("screen_glass", (0.100, 0.003, 0.020), (-0.110, F + 0.012, z + 0.028), 0.002)
     for k in range(5):
-        m.box("green_lit" if k < 4 else "seam", (0.013, 0.002, 0.008), (-0.146 + k * 0.018, F + 0.010, z + 0.028), 0.001)
+        m.box("green_lit" if k < 4 else "seam", (0.013, 0.002, 0.008), (-0.146 + k * 0.018, F + 0.010, z + 0.028))
     for x, colour in ((0.085, "pipe_red"), (0.130, "rubber")):
         m.cyl(colour, 0.014, 0.022, (x, F + 0.004, z + 0.026), "y", 16, 0.003)
         m.pipe("pipe_red" if colour == "pipe_red" else "rubber", 0.0055, [(x, F - 0.004, z + 0.026), (x, F - 0.012, z - 0.010), (x + 0.050, F - 0.006, z - 0.060)], 0.02, 3, 8)

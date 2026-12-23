@@ -24,12 +24,16 @@
     "green_lit": {"color": [0.08, 0.9, 0.25], "rough": 0.4, "glow": 1.6},
     "blue_lit": {"color": [0.1, 0.45, 0.95], "rough": 0.4, "glow": 1.4},
     "white_lit": {"color": [0.95, 0.93, 0.88], "rough": 0.4, "glow": 2.2},
-    "melt_lit": {"color": [1.0, 0.32, 0.05], "rough": 0.5, "glow": 3.0},
+    "oak": {"color": [0.46, 0.29, 0.15], "rough": 0.48, "vary": {"amount": 0.07, "size_m": 0.12}, "bump": {"size_m": [0.2, 0.008, 0.008], "height_m": 0.0002}},
+    "linen": {"color": [0.74, 0.72, 0.67], "rough": 0.92, "bump": {"size_m": [0.05, 0.05, 0.05], "height_m": 0.002}},
+    "blanket": {"color": [0.1, 0.17, 0.24], "rough": 0.95, "bump": {"size_m": [0.04, 0.04, 0.04], "height_m": 0.003}},
+    "cast_iron": {"color": [0.045, 0.045, 0.048], "rough": 0.58, "vary": {"amount": 0.08, "size_m": 0.06}},
+    "ash_wood": {"color": [0.16, 0.1, 0.06], "rough": 0.9},
     "rubber": {"color": [0.035, 0.035, 0.04], "rough": 0.75},
     "dark_glass": {"color": [0.02, 0.022, 0.025], "rough": 0.05},
     "screen_glass": {"color": [0.01, 0.02, 0.03], "rough": 0.1},
     "amber_lit": {"color": [0.95, 0.42, 0.06], "rough": 0.4, "glow": 2.0},
-    "clear_glass": {"color": [0.86, 0.93, 0.91], "rough": 0.04, "clear": 0.12},
+    "clear_glass": {"color": [0.4, 0.46, 0.44], "rough": 0.04, "clear": 0.07},
     "seam": {"color": [0.05, 0.05, 0.055], "rough": 0.7}
   }
 }

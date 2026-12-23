@@ -1,8 +1,52 @@
 {
   "_comment": "Written by scripts/blender/build.js (just blender-models): what each model here was made from and what came out. Never edited by hand.",
   "models": {
+    "battery_bank": {
+      "script": "1305f59a31763165",
+      "triangles": 8668,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.603,
+        0.9,
+        0.483
+      ],
+      "row_size_m": [
+        0.6,
+        0.9,
+        0.5
+      ],
+      "blender": "5.3.1",
+      "bytes": 717140
+    },
+    "bed_single": {
+      "script": "89800be671939d29",
+      "triangles": 4336,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        2,
+        0.5,
+        0.9
+      ],
+      "row_size_m": [
+        2,
+        0.5,
+        0.9
+      ],
+      "blender": "5.3.1",
+      "bytes": 644596
+    },
     "ceramic_printer": {
-      "script": "ff71159572506f30",
+      "script": "8a89ad9634371f07",
       "triangles": 8436,
       "px": 1024,
       "pictures": [
@@ -21,7 +65,7 @@
         0.5
       ],
       "blender": "5.3.1",
-      "bytes": 603496
+      "bytes": 601160
     },
     "kitchen_sink": {
       "script": "053939d23edfa562",
@@ -45,8 +89,8 @@
       "bytes": 471408
     },
     "metal_printer": {
-      "script": "de9b3fa6728029cd",
-      "triangles": 9828,
+      "script": "4cb9ee0101c4e567",
+      "triangles": 9612,
       "px": 1024,
       "pictures": [
         "base",
@@ -64,10 +108,32 @@
         0.61
       ],
       "blender": "5.3.1",
-      "bytes": 635888
+      "bytes": 622840
+    },
+    "oven": {
+      "script": "a63d92c429d42ad8",
+      "triangles": 5284,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.8,
+        0.9,
+        0.755
+      ],
+      "row_size_m": [
+        0.8,
+        0.9,
+        0.75
+      ],
+      "blender": "5.3.1",
+      "bytes": 546424
     },
     "plastic_printer": {
-      "script": "3ce2ded10e30a744",
+      "script": "6285b59de8193edd",
       "triangles": 7012,
       "px": 1024,
       "pictures": [
@@ -88,8 +154,31 @@
       "blender": "5.3.1",
       "bytes": 547192
     },
+    "sewing_machine": {
+      "script": "150b5f1059ac216e",
+      "triangles": 5424,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.9,
+        0.801,
+        0.5
+      ],
+      "row_size_m": [
+        0.9,
+        0.8,
+        0.5
+      ],
+      "blender": "5.3.1",
+      "bytes": 616912
+    },
     "shower": {
-      "script": "0de7a83c8368a919",
+      "script": "8502eb1d14fa1aee",
       "triangles": 10620,
       "px": 1024,
       "pictures": [
@@ -108,6 +197,28 @@
       ],
       "blender": "5.3.1",
       "bytes": 662148
+    },
+    "stove": {
+      "script": "f2b9dfd14ddb1fb7",
+      "triangles": 8744,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.8,
+        0.9,
+        0.702
+      ],
+      "row_size_m": [
+        0.8,
+        0.9,
+        0.7
+      ],
+      "blender": "5.3.1",
+      "bytes": 525616
     },
     "washer": {
       "script": "bf8d457a120ab243",
@@ -154,7 +265,7 @@
       "bytes": 611148
     },
     "water_tank": {
-      "script": "2de65cd7bd0cf322",
+      "script": "f1c949dc238bf870",
       "triangles": 11288,
       "px": 1024,
       "pictures": [
@@ -172,7 +283,28 @@
         1.8
       ],
       "blender": "5.3.1",
-      "bytes": 697700
+      "bytes": 697704
+    },
+    "wood_stove": {
+      "script": "f1e6e9abe04217d4",
+      "triangles": 6536,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.664,
+        0.765,
+        0.644
+      ],
+      "row_size_m": [
+        0.664,
+        0.765,
+        0.657
+      ],
+      "blender": "5.3.1",
+      "bytes": 580168
     }
   }
 }
