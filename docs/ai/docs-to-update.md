@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, chili needs the pressure canner (BUG-696), and every ability has a row (BUG-695)
+
+What a person sees: Can Chili asks for the pressure canner and a utility knife, as Can Carrots and Can Potatoes do, and
+a jar of Canned Food keeps a year, not ten. On Avatar, each ability stands on its own row with its whole name. Out of
+date: `pressure_canning.md`, "How the game models it", names only the carrots and the potatoes; Can Chili is the third
+(pints, 75 minutes; the guide has no time for quarts). To check: any guide that says Canned Food keeps for years.
+
 ### 2026-12-22, a danger is understood in many words (BUG-694, front-door.md section 7.4)
 
 What a person sees: the guide searches understand most ways of writing that someone is in danger, first aid first. For

@@ -11147,7 +11147,20 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   a box inside it wrap at that, and a wrapped column never grows. The reason an ability is locked had a column of its own on one
   line, so a narrow column would have cut it off.
 - **Fix**: each ability is a row of its own (`src/gui/pages/avatar/skills.rs`, `abilities`): the name, then its facts in one line
-  that wraps between words, and the button beside them.
-- **Held by**: `no_ability_breaks_inside_a_word_at_any_width` (`src/gui/pages/avatar_tests.rs`), the whole page in twelve widths
-  from 320 to 5,120 points. No picture had ever drawn this list; two do now (`avatar_abilities`, `avatar_abilities_phone`).
+  that wraps between words, and the button beside them, never wider than what can be seen.
+- **Held by**: `no_ability_breaks_inside_a_word_at_any_width` (`src/gui/pages/avatar_tests.rs`), the whole page in thirteen
+  widths from 206 points (a phone at the largest Font Size) to 5,120. No picture had ever drawn this list; two do now (`avatar_abilities`, `avatar_abilities_phone`).
 - **The website** shows no such list: its Avatar example says to enter the world to see your abilities.
+
+## BUG-696: chili could be canned without a pressure canner, and its jars kept ten years (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the Orchestrator, reading the recipes before a release. Can Chili came in on 2026-12-22.
+- **What it taught**: meat and beans are low-acid, and canned without pressure they can carry the toxin of botulism. The
+  recipe's own words say so, but the game asked for no canner and no knife.
+- **Cause**: `data/crafting/tools.ron` names each recipe's tools by hand and had no row for `can_chili`, and no test compared the
+  canning procedures with it. The jars kept their old profile's 87,600 hours, from when Canned Food could only be bought.
+- **Fix**: `can_chili` needs the pressure canner (at home or carried) and the knife. Its jars keep 8,760 hours, a year, as the
+  other home-canned jars do: "can no more food than you will use within a year" (NCHFP, Storing Home Canned Foods, from the USDA
+  guide; `docs/reference/findings/2026-11-21-preserving-safety-facts.md`, C9). That is a limit of quality, not of safety.
+- **Held by**: `nothing_is_canned_without_its_canner` (every recipe that fills a canning jar) and
+  `a_home_canned_jar_keeps_a_year_at_most` (every home-canned jar), in `crates/humanity-systems/src/preserving_tests.rs`.

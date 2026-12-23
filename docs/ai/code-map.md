@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2234 Rust files (1,051,610 lines) under `src/` and `crates/*/src/`; 233 JavaScript files (140,413 lines) under `web/`.
+2234 Rust files (1,051,664 lines) under `src/` and `crates/*/src/`; 233 JavaScript files (140,413 lines) under `web/`.
 
 ## Folders
 
@@ -1312,7 +1312,7 @@
 ## src/gui/pages/avatar/
 
 - `layout.rs` (375): Avatar's columns: which sections stand in which column, left to right and top to bottom, read from `data/gui/avatar.ron` (docs/design/top-menu-and-game-pages.md section 9, 2026-12-19; Inventory's o... Main items: Layout, Column, parse, to_text, layout, load, save, name (+4 more).
-- `skills.rs` (454): The skill sheet: the Avatar page's Skills section (skills rung 1, 2026-11-14, docs/design/skills.md sections 3 and 4), and your abilities under it. Main items: PracticeFacts, section, why_lines, rule_lines, draw.
+- `skills.rs` (456): The skill sheet: the Avatar page's Skills section (skills rung 1, 2026-11-14, docs/design/skills.md sections 3 and 4), and your abilities under it. Main items: PracticeFacts, section, why_lines, rule_lines, draw.
 
 ## src/gui/pages/calculator/
 
