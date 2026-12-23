@@ -50,7 +50,7 @@ fn a_home_pays_for_its_own_lamps_and_nobody_else_s() {
 }
 
 /// NO DARK ROOMS IN A SHARED PLACE (the town hall and the mall, home-grid.md rung 6). In every room
-/// of a shared place that has a roof slab over it, the light its own lamps throw on the floor, by the
+/// of a shared place that has a roof slab over it (a glasshouse has the ring's own light), the light its own lamps throw on the floor, by the
 /// shader's falloff (assets/shaders/pbr/80-fragment-shared.wgsl, `attenuation`), is at least a
 /// quarter unit half a metre from every wall: a tenth of the ship's sun (2.5), which in the game's
 /// pictures reads as a lit room. What bounces off the walls comes on top.
@@ -69,8 +69,8 @@ fn every_roofed_room_of_a_shared_place_is_lit() {
             let (x1, z1) = (x0 + room.size.0, z0 + room.size.2);
             let mid = ((x0 + x1) * 0.5, (z0 + z1) * 0.5);
             let inside = |(x, z): (f32, f32), a: (f32, f32), b: (f32, f32)| x >= a.0 && x <= b.0 && z >= a.1 && z <= b.1;
-            if !body.floors.iter().any(|f| f.top > 2.0 && inside(mid, f.a, f.b)) {
-                continue; // open to the ring's own light
+            if !body.floors.iter().any(|f| f.top > 2.0 && !f.passes_light() && inside(mid, f.a, f.b)) {
+                continue; // open to the ring's own light, or under glass
             }
             rooms += 1;
             let lamps: Vec<_> = body.lights.iter().filter(|l| l.on && inside((l.pos.0, l.pos.2), (x0, z0), (x1, z1))).collect();

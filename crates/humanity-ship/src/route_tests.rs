@@ -43,8 +43,8 @@ fn walls_crossed(ship: &ShipStructure, line: &[Vec3], floor: f32) -> Vec<String>
 }
 
 /// A WALK FROM YOUR FRONT DOOR REACHES THE COMMONS ALONG THE STREETS, THROUGH NO WALL: out of your
-/// home through its gate onto Street 17, along it to Main Street, along Main Street to Street 14 and
-/// up it into the Commons, the places in that order; every leg's metres add up to the route's
+/// home through its gate onto Street 17, along it to Main Street, along Main Street to Street 15 and
+/// up it into the Commons (Street 14, on its far side, until 2026-12-23, when it came to fill its cell), the places in that order; every leg's metres add up to the route's
 /// length, which is the line's; it is longer than the straight line and shorter than going round
 /// every box; and no piece of the line crosses a wall that stops a body on the deck.
 ///
@@ -59,7 +59,7 @@ fn a_walk_from_your_front_door_reaches_the_commons_along_the_streets_through_no_
     let commons = ways.place_index("zone:commons").expect("the Commons is a place");
     let r = ways.route(start, Goal::Place(commons)).expect("a walk reaches the Commons");
     let places: Vec<&str> = r.legs.iter().map(|l| ways.places[l.place].id.as_str()).collect();
-    assert_eq!(places, ["plot:p1", "zone:street-16", "zone:spine", "zone:street-13", "zone:commons"], "the places walked through, in order");
+    assert_eq!(places, ["plot:p1", "zone:street-16", "zone:spine", "zone:street-14", "zone:commons"], "the places walked through, in order");
     let legs: f32 = r.legs.iter().map(|l| l.length_m).sum();
     assert!((legs - r.length_m).abs() < 0.01 && (line_length(&r.line) - r.length_m).abs() < 0.01, "legs {legs}, line {}, route {}", line_length(&r.line), r.length_m);
     let end = *r.line.last().unwrap();

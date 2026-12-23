@@ -73,6 +73,9 @@ mod furniture_fit_tests;
 /// Whose meter a lamp is on, and no dark room in a shared place (2026-12-22).
 #[cfg(test)]
 mod lamps_tests;
+/// Every shared place fills the cells it takes, and its lamps hang in it (2026-12-23).
+#[cfg(test)]
+mod shared_places_tests;
 /// No furniture stands in a doorway, and every room is walked into round its furniture.
 #[cfg(test)]
 mod doorway_tests;

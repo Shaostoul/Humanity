@@ -97,8 +97,9 @@ pub struct GardenPlan {
     /// design's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub place: Option<String>,
-    /// The zone the garden fills (its id in the design's, or the place's, `zones`): every bed and
-    /// plant stands inside it, and every position is measured from its low corner.
+    /// The zone the garden fills (its id in the design's, or the place's, `zones`), and with it every
+    /// further part of the same room ("commons-green-part-2"): every bed and plant stands inside one of
+    /// them, and every position is measured from this zone's low corner.
     pub zone: String,
     /// The look its whole zone is laid in, and every further part of the same room ("room-grass-part-2"),
     /// whatever its size: a material id of data/ship/looks.ron. None: only the `ground` areas are laid.
@@ -491,20 +492,25 @@ impl GardenPlan {
     /// zone it does not have, a bed block with no crops, a growth outside 0 to 1, a bed or plant
     /// outside its zone (a bed by its `footprint` turned by its rotation; `footprint(machine)` gives
     /// (x, z) metres, None for a machine the catalog does not know), a trained row that holds no plant,
-    /// runs its wires over its posts' tops or puts a post outside the zone, a ground area that lies
+    /// runs its wires over its posts' tops or puts a post outside the zone (a further part of its room is
+    /// its zone too), a ground area that lies
     /// where none may (`ground_zone`). The positions it names are the body's metres (`stood`).
     pub fn problems(&self, zones: &[Zone], footprint: &dyn Fn(&str) -> Option<(f32, f32)>) -> Vec<String> {
         match self.stood(zones).zip(zones.iter().find(|z| z.id == self.zone)) {
-            Some((here, zone)) => here.problems_in(zone, zones, footprint),
+            Some((here, _)) => here.problems_in(zones, footprint),
             None => vec![format!("{}: there is no zone {}", self.name, self.zone)],
         }
     }
 
-    /// `problems` of a plan that is `stood`, its zone `zone`.
-    fn problems_in(&self, zone: &Zone, zones: &[Zone], footprint: &dyn Fn(&str) -> Option<(f32, f32)>) -> Vec<String> {
+    /// `problems` of a plan that is `stood`, on a body with its zone.
+    fn problems_in(&self, zones: &[Zone], footprint: &dyn Fn(&str) -> Option<(f32, f32)>) -> Vec<String> {
         let mut out = Vec::new();
-        let (x0, z0) = (zone.origin.0, zone.origin.2);
-        let (x1, z1) = (x0 + zone.size.0, z0 + zone.size.2);
+        // Whether what reaches `hx` and `hz` either way of `at` stands inside one part of its room.
+        let within = |at: (f32, f32), hx: f32, hz: f32| {
+            zones.iter().filter(|z| of_room(&z.id, &self.zone)).any(|z| {
+                at.0 - hx >= z.origin.0 && at.0 + hx <= z.origin.0 + z.size.0 && at.1 - hz >= z.origin.2 && at.1 + hz <= z.origin.2 + z.size.2
+            })
+        };
         for b in &self.beds {
             if b.crops.is_empty() {
                 out.push(format!("{}: the {} beds at {:?} have no crops", self.name, b.machine, b.origin));
@@ -535,7 +541,7 @@ impl GardenPlan {
             }
             let reach = r.arm * 0.5;
             for (x, z) in r.posts() {
-                if x - reach < x0 || x + reach > x1 || z - reach < z0 || z + reach > z1 {
+                if !within((x, z), reach, reach) {
                     out.push(format!("{row} has a post at ({x}, {z}) whose crosspiece reaches outside {}", self.zone));
                 }
             }
@@ -554,7 +560,7 @@ impl GardenPlan {
                 },
                 None => (0.0, 0.0),
             };
-            if p.at.0 - hx < x0 || p.at.0 + hx > x1 || p.at.1 - hz < z0 || p.at.1 + hz > z1 {
+            if !within(p.at, hx, hz) {
                 out.push(format!("{}: the {} at {:?} stands outside {}", self.name, p.crop, p.at, self.zone));
             }
         }
@@ -684,6 +690,33 @@ mod tests {
         // to the next, on both greens.
         ("fore-green", &[((37.0, 0.0), (37.0, 55.0)), ((0.0, 27.5), (68.0, 27.5))]),
         ("hub-green", &[((37.0, 0.0), (37.0, 55.0)), ((0.0, 27.5), (68.0, 27.5))]),
+        // The Commons: from the mess hall's court door to the garden rooms, along both sides of them and up
+        // between the kitchen's beds and the small orchard, down its east walk past the market, along the
+        // market's far side, and across the green to the next street.
+        (
+            "commons",
+            &[
+                ((11.0, 8.0), (11.0, 22.0)),
+                ((0.0, 21.0), (24.0, 21.0)),
+                ((2.0, 31.6), (24.0, 31.6)),
+                ((11.2, 31.6), (11.2, 43.0)),
+                ((25.0, 8.0), (24.0, 48.0)),
+                ((37.2, 0.0), (37.2, 55.0)),
+                ((37.2, 27.5), (68.0, 27.5)),
+            ],
+        ),
+        // The South Commons: from the hall's wide door across the court to its far side, along the west
+        // wing's doors, down the way in from Main Street, before the allotments, and across the orchard.
+        (
+            "commons-2",
+            &[
+                ((9.4, 8.0), (9.4, 37.0)),
+                ((9.4, 9.4), (34.0, 9.4)),
+                ((34.0, 0.0), (34.0, 55.0)),
+                ((6.0, 36.6), (34.0, 36.6)),
+                ((34.0, 27.3), (68.0, 27.3)),
+            ],
+        ),
     ];
 
     /// How far `q` stands from the segment a..b.
@@ -937,12 +970,13 @@ mod tests {
         let looks = crate::ship_looks::ShipLooks::load(&data()).expect("data/ship/looks.ron");
         let ids = plant_ids();
         let plans = GardenPlan::load_all(&data());
+        let defs = crate::machines::catalog::MachineCatalog::load(Some(&data().join("machines"))).defs();
         assert_eq!(GardenPlan::for_place(&data(), "town-centre").map(|(id, _)| id).as_deref(), Some("town_square"), "the town centre has its trees");
         for (id, plan) in &plans {
             let Some(place) = &plan.place else { continue };
             assert!(plan.default_for.is_empty() && dealt_to(id).is_empty(), "{id} is {place}'s garden and a design's too");
             let body = &shared.places.iter().find(|p| &p.zone.id == place).unwrap_or_else(|| panic!("{id}: no shared place {place}")).zone.body;
-            let problems = plan.problems(&body.zones, &|_| None);
+            let problems = plan.problems(&body.zones, &|m| defs.get(m).map(|d| (d.size.0, d.size.2)));
             assert!(problems.is_empty(), "{id} on {place}: {problems:#?}");
             let plan = plan.stood(&body.zones).expect("its room is there");
             for g in &plan.ground {

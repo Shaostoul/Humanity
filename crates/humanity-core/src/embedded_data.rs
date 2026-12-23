@@ -316,6 +316,7 @@ pub const SHIP_ORDER_STEEL_SHIP_RON: &str = include_str!(concat!(env!("HUMANITY_
 /// lanes, fire and smoke, the drives and what their thrust does to people, and the pages' own lists.
 /// Built in, so a typo in one, or one newer than the exe, leaves the shipped copy and not nothing.
 pub const HOMES_FINISHES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/finishes.ron"));
+pub const GARDEN_COMMONS_COURT_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/commons_court.ron"));
 pub const GARDEN_COMMONS_GREEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/commons_green.ron"));
 pub const GARDEN_COURTYARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/courtyard.ron"));
 pub const GARDEN_FORE_GREEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/fore_green.ron"));
@@ -328,6 +329,7 @@ pub const GARDEN_MARKET_GARDEN_RON: &str = include_str!(concat!(env!("HUMANITY_R
 pub const GARDEN_OPEN_GRASS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/open_grass.ron"));
 pub const GARDEN_ORCHARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/orchard.ron"));
 pub const GARDEN_PARK_ORCHARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/park_orchard.ron"));
+pub const GARDEN_SOUTH_ORCHARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/south_orchard.ron"));
 pub const GARDEN_TOWN_SQUARE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/town_square.ron"));
 pub const GARDEN_UNDER_GLASS_COOL_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/under_glass_cool.ron"));
 pub const GARDEN_UNDER_GLASS_TEMPERATE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/under_glass_temperate.ron"));
@@ -733,6 +735,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "gui/safety_presets.json" => Some(SAFETY_PRESETS_JSON),
         "ship/household.ron" => Some(SHIP_HOUSEHOLD_RON),
         "homes/finishes.ron" => Some(HOMES_FINISHES_RON),
+        "homes/gardens/commons_court.ron" => Some(GARDEN_COMMONS_COURT_RON),
         "homes/gardens/commons_green.ron" => Some(GARDEN_COMMONS_GREEN_RON),
         "homes/gardens/courtyard.ron" => Some(GARDEN_COURTYARD_RON),
         "homes/gardens/fore_green.ron" => Some(GARDEN_FORE_GREEN_RON),
@@ -745,6 +748,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "homes/gardens/open_grass.ron" => Some(GARDEN_OPEN_GRASS_RON),
         "homes/gardens/orchard.ron" => Some(GARDEN_ORCHARD_RON),
         "homes/gardens/park_orchard.ron" => Some(GARDEN_PARK_ORCHARD_RON),
+        "homes/gardens/south_orchard.ron" => Some(GARDEN_SOUTH_ORCHARD_RON),
         "homes/gardens/town_square.ron" => Some(GARDEN_TOWN_SQUARE_RON),
         "homes/gardens/under_glass_cool.ron" => Some(GARDEN_UNDER_GLASS_COOL_RON),
         "homes/gardens/under_glass_temperate.ron" => Some(GARDEN_UNDER_GLASS_TEMPERATE_RON),
@@ -1416,6 +1420,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "governance/proposal_types.ron",
     "ship/household.ron",
     "homes/finishes.ron",
+    "homes/gardens/commons_court.ron",
     "homes/gardens/commons_green.ron",
     "homes/gardens/courtyard.ron",
     "homes/gardens/fore_green.ron",
@@ -1428,6 +1433,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "homes/gardens/open_grass.ron",
     "homes/gardens/orchard.ron",
     "homes/gardens/park_orchard.ron",
+    "homes/gardens/south_orchard.ron",
     "homes/gardens/town_square.ron",
     "homes/gardens/under_glass_cool.ron",
     "homes/gardens/under_glass_temperate.ron",

@@ -620,7 +620,7 @@ least about 109 halls a ring, one for every 157 people (the scan's correction 8,
 generator's commons cells give twice that: about 218 over 38.4 km2 is one in every 176,000 m2, a
 square about 420 m a side, so no home is more than about 420 m by the paths from its commons
 (derived). The master plan's 167-person neighbourhood node (3.5) comes back as these cells, with no
-new kind of place. The Commons and the South Commons stay as two of them, the larger.
+new kind of place. The Commons and the South Commons stay as two of them, the larger (section 11.6).
 
 ### 11.2 Where the town centre stands, and why
 
@@ -704,6 +704,30 @@ programme roughly doubles and is still one community centre.
   (section 13.4); the scan notes Building Bulletin 103's school areas (S29) for then.
 - **A second centre** half a ring round would halve the far side's trip (section 12.8). It waits
   until play shows the trip is too long (one working before many).
+
+### 11.6 The two Commons, rebuilt (2026-12-23)
+
+The operator, 2026-12-20: "Might as well make the greenery area actually have plants." The Commons and the
+South Commons came over from the seed ship as they were: ten empty rooms with no ceiling in a steel box 8 m
+high, an eight-sided room of six materials, six lamps left hanging over the street, and, at the other end of the
+ring, three tables on bare deck. Each stood on half its cell or less (34 x 55 m and 24 x 40 m of 68 x 55), and nothing
+else can stand on what a shared place leaves of its cell. Both are whole places now, and not alike:
+
+| | The Commons | The South Commons |
+|---|---|---|
+| Built of | timber under shingles, ochre frames | brick under solar tiles, bone frames |
+| Along Main Street | the mess hall, 31 x 8 m, open to its court over 6.8 m | the mess hall, 24 x 8 m, a wide door on its court |
+| Rooms | first aid, a mending room, a potting shed and a mushroom room in one row with a glasshouse at its end (8 x 8 m, the nine nutrition towers); the recreation room | lockers, a mending room, first aid and a tool shed in a wing 28 m long |
+| Its own thing | a market, 38 x 6 m, a roof on posts between the court and the green | allotments: 45 beds and two rows of raspberries |
+| Planted | 52 trees and 12 beds: the court, a small orchard, a playing field with trees round it, an orchard | 53 trees: a court of figs, and an orchard of 48, a kind to each row |
+
+What the crew do stayed where it was: every chore, seat and food store is where it stood, and the mess hall's
+open side is there because the crew walk in straight lines from its tables to the court. **No laundry yet**: a washer
+is plumbed to a household's water, and the checks of a home's water count the ship's with its own, for the ship's is
+not metered apart from it. Two checks hold every shared place from here on
+(`crates/humanity-ship/src/shared_places_tests.rs`): it fills the cells it takes, and every lamp of it
+hangs in it. A garden's plan may now fill every part of its room (`commons-green-part-2`), so one plan plants
+a whole place.
 
 ## 12. The ways around the ship
 
@@ -1272,7 +1296,7 @@ Checked against the code 2026-12-22.
    generator rung 3c, built the same day). **The shared buildings' roofs, the same day**: a
    design can name a finish of its own (`HomeStructure::finishes`), and the neighbourhood commons' hall wears
    solar tiles on a gable, the town hall sedum, the mall steel vaults. The same field is where rung 5's
-   own picks go. The two big Commons still have no ceilings.
+   own picks go. The two big Commons got theirs on 2026-12-23 (section 11.6).
    *Cost*, on the graphics card, measured 2026-12-22 at six spots in the release build (2560 x 1387, RTX
    4070), against the same homes in their designs' plain materials: 0 to 0.4 ms of the scene pass. The
    processor's times in that run were too uneven to compare.

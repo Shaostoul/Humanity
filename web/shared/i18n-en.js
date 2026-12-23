@@ -19576,6 +19576,25 @@ window.HOS_I18N_EN = {
     }
   },
   "ship_rooms": {
+    "commons": {
+      "commons_first_aid": "First-aid room",
+      "commons_glasshouse": "Glasshouse",
+      "commons_green": "The green",
+      "commons_market": "The market",
+      "commons_mending": "Mending room",
+      "commons_mushrooms": "Mushroom room",
+      "commons_shed": "Potting shed",
+      "mess_hall": "Mess hall",
+      "recreation": "Recreation room"
+    },
+    "commons_2": {
+      "mess_hall_2": "South mess hall",
+      "south_first_aid": "First-aid room",
+      "south_green": "The south green",
+      "south_lockers": "Lockers",
+      "south_mending": "Mending room",
+      "south_shed": "Tool shed"
+    },
     "home_pod": {
       "pod_lift": "Lift",
       "pod_printers": "Printers",
