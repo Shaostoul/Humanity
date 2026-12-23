@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2334 Rust files (1,087,375 lines) under `src/` and `crates/*/src/`; 238 JavaScript files (143,456 lines) under `web/`.
+2336 Rust files (1,088,194 lines) under `src/` and `crates/*/src/`; 238 JavaScript files (143,457 lines) under `web/`.
 
 ## Folders
 
@@ -100,7 +100,7 @@
 - `src/instrument_packs/` (15 files): The free instrument library (2026-11-06; docs/design/music.md rung 6, the operator's "let's build up our free library" and "in the settin...
 - `src/links/` (4 files): What arrives from outside the app: a tap on one of its notices, and a link that opens it (2026-11-30; docs/design/notifications.md sectio...
 - `src/map_packs/` (5 files): The map packs, fetched when the Maps page first needs them (2026-12-09; docs/design/platforms.md S8, docs/design/mobile-pilot.md gap C2 (...
-- `src/media/` (13 files): Purpose-built media player core (in-world screens ladder, rung 5).
+- `src/media/` (15 files): Purpose-built media player core (in-world screens ladder, rung 5).
 - `src/model_packs/` (4 files): Downloadable 3D model packs (2026-11-09; docs/design/simready-props.md, section 7).
 - `src/net/` (82 files): Multiplayer networking: WebSocket client and ECS state synchronization.
 - `src/notifications/` (15 files): Notifications: telling a person that something happened while they were looking elsewhere (docs/design/notifications.md, the whole plan;...
@@ -1328,7 +1328,7 @@
 - `settings_garden.rs` (59): Settings > Gameplay > Garden updates (2026-10-31, docs/design/farm-clock.md rung 2, `systems::farming::clock`). Main items: draw.
 - `settings_music.rs` (126): Settings > Music (docs/design/music.md, sections 7a, 10, 11 and 15): how the game's live music sounds. Main items: draw.
 - `settings_time.rs` (115): Settings > Gameplay > Time: the one game clock's three settings (2026-09-27, decision-briefs.md Brief 6, `systems::time`). Main items: day_in_real_time, draw.
-- `settings.rs` (4775): Settings panel with sidebar navigation and category content panels. Main items: IdentityOnDevice, GraphicsPreset, section_name, draw, build_link_qr_texture, restore_from_phrase, recover_failed, identity_on_device (+30 more).
+- `settings.rs` (4777): Settings panel with sidebar navigation and category content panels. Main items: IdentityOnDevice, GraphicsPreset, section_name, draw, build_link_qr_texture, restore_from_phrase, recover_failed, identity_on_device (+30 more).
 - `showroom.rs` (1547): Character showroom panel (v0.441/442). Main items: Drawn, column_widths, drawn, stage_shift, shift_for, draw, load_homes, server_info_kept (+5 more).
 - `studio_live.rs` (91): Go Live, on the Studio page's state: what a broadcast would send and where, and why there can be none. Main items: SENDS_TO.
 - `studio.rs` (1330): Broadcasting Studio page, simplified OBS-like streaming control UI. Main items: draw.
@@ -1341,7 +1341,7 @@
 - `title.rs` (1373): Title screen / onboarding screen. Main items: set_version_for_snapshot, draw, recover_from_seed, skip_setup, skip_server_step, finish_onboarding, PROTECTED_SLUG, PHRASE_BOX_ID (+1 more).
 - `vendor.rs` (235): Vendor modal (v0.747, closure ladder rung 3): the trading post's buy/sell window. Main items: draw_vendor_modal.
 - `wallet.rs` (349): Wallet page, SOL balance, address with copy, network selector, a send card that names the website's Wallet page (the desktop cannot send yet, BUG-541), transaction history, token list; and beside a... Main items: draw.
-- `watch.rs` (257): Watch page (v0.857), the in-app stream viewer. Main items: draw, start_watching, poll_directory.
+- `watch.rs` (258): Watch page (v0.857), the in-app stream viewer. Main items: draw, start_watching, poll_directory.
 - `weather_panel.rs` (626): Live weather panel (v0.1050, F11). Main items: WeatherPreset, test_stop_rect, sea_description, fmt_day_length, draw, PRESETS.
 - `websites.rs` (284): Websites: the websites database as site cards, and the readable web view. Main items: draw.
 - `where_you_live.rs` (654): "Choose where you live" (ship homes increment 6, lane 1E, 2026-10-12; docs/design/ship-homes-increment-6-plan.md section 3.9): the one widget that says where you live and lets you choose, drawn in... Main items: Choice, Place, starts, a_or_an, row_name, first_sentence, shared_line, engagement_line (+19 more).
@@ -1705,7 +1705,7 @@
 - `icons.rs` (1514): Painter-drawn icons for egui. Main items: paint_moon, paint_bell, paint_door, paint_bell_off, paint_cog, paint_bolt, paint_droplet, paint_flame (+71 more).
 - `identity_restore.rs` (188): THE START SCREEN OFFERS A KEPT IDENTITY BACK (2026-12-01, after BUG-443). Main items: Offer, on_start, on_start_in, draw, restore, start_fresh.
 - `image_cache_view.rs` (243): Full-screen image viewer for chat attachments. Main items: draw.
-- `image_cache.rs` (1014): Chat image cache and fetcher. Main items: ImageStatus, ImageCache, ImageRoute, image_kept, download_bytes, download_bytes_with, download_to, hide_token (+11 more).
+- `image_cache.rs` (1034): Chat image cache and fetcher. Main items: ImageStatus, ImageCache, ImageRoute, image_kept, download_bytes, download_bytes_with, download_to, hide_token (+11 more).
 - `label_placer.rs` (237): Map label placement: the greedy collision pass cartography uses for point and line features, so the Maps views never print one name on top of another (2026-09-27 snapshot review: star names stacked... Main items: LabelPlacer, point_candidates, along_polyline, polyline_length, LABEL_GAP.
 - `level_picker.rs` (156): THE LEVEL PICKER (Maps increment 3, docs/design/maps-zoom-to-anything.md 5.7): a column of buttons, one per level of a place with more than one, listed TOP TO BOTTOM as a building's directory and a... Main items: PickerLevel, PickerRow, PickerClick, picker_rows, show, PICKER_WIDTH, CARD.
 - `level.rs` (84): How full something is, as a picture of it: a tank of water or a battery (2026-12-18, Your home's dashboard, rungs D7 and D8; docs/design/companion-play.md, "The dashboard"). Main items: Shape, share, show.
@@ -1744,7 +1744,7 @@
 - `tree.rs` (233): Universal tree widget, themed expand/collapse rows with persistent state. Main items: TreeState, TreeNodeResponse, tree_node, tree_leaf, tree_leaf_colored.
 - `unavailable.rs` (127): A BUTTON THAT CANNOT BE USED HERE, AND SAYS WHY (2026-12-10). Main items: Look, show, set_open.
 - `update_card.rs` (275): The update card (docs/design/front-door.md, section 3): one release as a small card, the version and the date, its headline (up to five lines, never fewer than three lines' room, so a row's cards l... Main items: Update, parse_releases, is_release_page, date_text, headline, now_ms, grid.
-- `video_view.rs` (608): A video played in the app: fetched first to a temporary copy on a worker, then played by the app's own player (`crate::media::VideoPlayer`: AV1 video in WebM or MP4, and on Windows an ordinary MP4... Main items: SoundPlace, VideoView, TrackReport, sound_lost_words, cannot_play_words, clock, small_picture, track_bar (+3 more).
+- `video_view.rs` (610): A video played in the app: fetched first to a temporary copy on a worker, then played by the app's own player (`crate::media::VideoPlayer`: AV1 video in WebM or MP4, and on Windows an ordinary MP4... Main items: SoundPlace, VideoView, TrackReport, sound_lost_words, cannot_play_words, clock, small_picture, track_bar (+3 more).
 - `view_toggle.rs` (256): Table or cards: one list, two ways to see it (operator, 2026-10-30, of the Home page's animals: "we could add a multiview list to it. Main items: ListView, Picture, Choice, show, show_choices, remembered, set_remembered.
 - `waveform.rs` (359): A sound's picture (2026-10-19, the Media page's middle pane for a sound or a song): the whole track's waveform, the part already played in the accent colour and the rest muted, the play position as... Main items: Analysis, Builder, band_edges_hz, seek_fraction, show, BUCKETS, BANDS, FFT (+3 more).
 - `web_view.rs` (877): The web view: draws a readable [`Page`] in egui with clickable links, back/forward history, an editable URL row, and an "open in system browser" escape hatch for pages the readable web cannot show. Main items: ViewStatus, WebViewResponse, WebViewState.
@@ -1811,13 +1811,14 @@
 - `audio.rs` (327): Opus audio for the media player, delivered to kira as a streaming sound. Main items: OpusHead, OpusTrack, parse_opus_head, OPUS_RATE, OPUS_MAX_FRAME.
 - `dvd.rs` (870): Playing a video DISC on an in-world screen (2026-09-18). Main items: MainTitle, DiscRead, DriveKind, protected_message, protected_hint, unreadable_message, find_video_ts, parse_title_vob (+10 more).
 - `ffmpeg.rs` (577): The person's own ffmpeg, for every file the app's player cannot decode itself (in-world screens ladder; docs/design/media-player.md, "Container and codecs" and "Through ffmpeg as it plays"). Main items: IngestRules, Ingest, Ready, ffmpeg_hint, expand_env, parse_ingest_rules, ingest_rules, find_ffmpeg (+14 more).
+- `flash_limit.rs` (448): No film flashes: every picture of a film or a live stream passes here before it is shown. Main items: FlashLimit, for_live.
 - `kind.rs` (125): What a video file is, in a person's words (BUG-228, 2026-11-03). Main items: Container, FileKind, matroska_codec_name.
-- `mod.rs` (1606): Purpose-built media player core (in-world screens ladder, rung 5). Main items: MediaError, VideoFrame, AudioAttach, MediaInfo, VideoPackets, VideoPacket, VideoPlayer, compose_mix (+12 more).
+- `mod.rs` (1629): Purpose-built media player core (in-world screens ladder, rung 5). Main items: MediaError, VideoFrame, AudioAttach, MediaInfo, VideoPackets, VideoPacket, VideoPlayer, compose_mix (+12 more).
 - `mp4.rs` (514): The MP4 container (ISO/IEC 14496-12 and -14) for our own decoders: AV1 video in an MP4, the form video sites hand AV1 out in (BUG-228, 2026-11-03). Main items: Sample, TrackCodec, Track, Movie, SampleReader, not_mp4, open, codec_name (+2 more).
 - `stream.rs` (774): Playing a film through the person's own ffmpeg AS IT PLAYS (2026-11-13). Main items: Summary, StreamSource, Opening, KillSwitch, Y4mHeader, PipeAudio, parse_summary, output_size (+8 more).
 - `system.rs` (957): The computer's own video decoders: Windows Media Foundation, for every file our own AV1 and Opus path cannot play, an ordinary MP4 (H.264 video, AAC sound) above all (operator, 2026-10-17: "How do... Main items: SystemAudio, no_decoders, no_hevc, available, declared_starts, probe, probe_sound, still_of.
 - `video.rs` (388): AV1 decoding through rav1d (the memory-safe Rust port of dav1d), built without its assembly so no C compiler or nasm is needed, and the YUV to RGBA conversion that turns its pictures into texture-r... Main items: Av1Decoder, ColorMatrix, choose_matrix, yuv420_to_rgba, decode_video.
-- tests: `mp4_tests.rs`, `stream_tests.rs`, `system_tests.rs`, `tests.rs`
+- tests: `flash_limit_tests.rs`, `mp4_tests.rs`, `stream_tests.rs`, `system_tests.rs`, `tests.rs`
 
 ## src/model_packs/
 
@@ -1854,7 +1855,7 @@
 - `kept_files.rs` (261): Keeping a copy of the private files a person opened (docs/design/files-showcase.md, "Files on the sender's device and in messages, exact", part 4; the operator's answer 9 of 2026-10-11). Main items: KeptFiles, kept_dir, used, clear, evict.
 - `key_pins.rs` (293): The key cards this app has checked and pinned (2026-10-22, docs/design/key-cards.md). Main items: Pin, KeyPins.
 - `keys.rs` (292): The key holder: the one place the identity's secret lives (2026-12-14; docs/design/base-service.md, section 8, "Preparing the code", prep A, seam 1). Main items: Signing, IdentityKeys.
-- `live_viewer.rs` (265): Live video VIEWER (v0.857), the receive side of the streaming pipeline. Main items: DecodedFrame, EndReason, ViewerShared, LiveViewer.
+- `live_viewer.rs` (274): Live video VIEWER (v0.857), the receive side of the streaming pipeline. Main items: DecodedFrame, Passes, EndReason, ViewerShared, LiveViewer.
 - `live_weather.rs` (561): Live Earth weather (v0.874): real global cloud cover in the game sky. Main items: cache_path, feather_validity, spawn, WEATHER_W, WEATHER_H.
 - `live.rs` (476): Live video publisher (v0.853.0), the thing that makes Studio's "Go Live" real. Main items: LiveConfig, LiveStats, LivePublisher, TAG_KEYFRAME.
 - `local_pipe.rs` (473): The local pipe's address and its client half (docs/design/base-service.md, section 8, rung 0; 2026-12-15). Main items: Address, Peer, Client, Reached, address_for, start_base, older_version.
@@ -2178,7 +2179,7 @@
 - `emission_pass.rs` (427): Light that lives ABOVE the cloud deck, and the fullscreen pass that adds it. Main items: EmissionPassUniforms, EmissionFrame, EmissionState, emitting_layer_fractions, camera_below_floor, is_emission_marker, aurora_marker, aurora_material (+1 more).
 - `env_regions.rs` (607): Environment regions: positioned, sized environmental effects the whole renderer and simulation can agree on. Main items: EnvRegion, RegionKind, RegionKinds, pack_all, influence_of_kind, storage_buffer, push_weather_region, push_auroral_ovals (+3 more).
 - `film_blur.rs` (976): THE BLUR BEHIND A FROSTED FILM (2026-11-13; docs/design/local-light-shadows.md section 10, "Built: the blur behind the film"). Main items: Rect, Pyramid, FilmBlur, blur_radius_texels, film_gap, blur_lod, haze, covered_mean (+16 more).
-- `flash_guard.rs` (186): At most three flashes in any one second, on the whole screen, whatever asks for them. Main items: Yes, Ask, FlashGuard, held, may_flash, may, is_quiet, MOST_IN_A_SECOND (+2 more).
+- `flash_guard.rs` (202): At most three flashes in any one second, on the whole screen, whatever asks for them. Main items: Yes, Ask, FlashGuard, held, may_flash, may, is_quiet, MOST_IN_A_SECOND (+2 more).
 - `godrays.rs` (362): Crepuscular god rays (v0.895): one additive full-screen pass that marches the DEPTH buffer toward the sun's screen position, so terrain silhouettes (still in depth right after the celestial pass) c... Main items: GodrayPass, segment_sphere_visibility.
 - `gpu_choice.rs` (397): Which graphics adapter draws the app's pages, and the words when none can (2026-11-30, the village pilot's gap C9, docs/design/mobile-pilot.md; docs/design/platforms.md, Android). Main items: AdapterFacts, Tier, Pick, Tried, NoGpu, NoGpuWords, facts_of, ranked (+4 more).
 - `gpu_costs.rs` (919): The GPU's side of the frame costs (resource budgets, increment 1; see `docs/design/resource-budgets.md`): the wgpu timestamp ring that times each render and compute pass a frame late, the per-view... Main items: SceneView, GpuTimers, note_view_frame, take_view_frame, publish_cpu_frame, texture_bytes.
@@ -2454,7 +2455,7 @@
 - `hold-confirm.js` (172): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: say, holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (25664): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (25665): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (185): HumanityOS Shared Icon System
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).

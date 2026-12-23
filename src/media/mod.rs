@@ -48,6 +48,8 @@ pub mod audio;
 pub mod dvd;
 /// The person's own ffmpeg: finding it, and which road a file takes (`begin_ingest`).
 pub mod ffmpeg;
+/// No film flashes more than the screen may (2026-12-23): what `VideoPlayer::poll` and `LiveViewer::take_latest` show.
+pub mod flash_limit;
 /// What a file is, in a person's words, when nothing here plays it (BUG-228, 2026-11-03).
 pub mod kind;
 /// The MP4 container, so AV1 in an MP4 reaches our own decoder (BUG-228, 2026-11-03).
@@ -1101,6 +1103,8 @@ pub struct VideoPlayer {
     /// between two frames of its fixture, for that reason).
     show_next_frame: bool,
     last_error: Option<String>,
+    /// What `poll` hands out has passed it: nothing on the screen flashes too often.
+    limit: flash_limit::FlashLimit,
 }
 
 impl VideoPlayer {
@@ -1181,6 +1185,7 @@ impl VideoPlayer {
             // decoder places it), and a paused clock at 0 would never reach it (2026-10-18).
             show_next_frame: true,
             last_error: None,
+            limit: Default::default(),
         })
     }
 
@@ -1360,6 +1365,7 @@ impl VideoPlayer {
         self.clock.seek(target);
         self.last_delivered_pts = -1.0;
         self.show_next_frame = true;
+        self.limit.forget_the_wait();
         if let Some(h) = &mut self.audio {
             h.seek_to(target);
         }
@@ -1389,9 +1395,26 @@ impl VideoPlayer {
         self.shared.seek_fallbacks.load(Ordering::SeqCst)
     }
 
-    /// The newest decoded frame whose pts is at or before the clock, or None
-    /// when nothing new is due. Call once per drawn frame.
+    /// The next picture to show, or None while nothing new is due. Call once per drawn frame, playing or not. It may be darker
+    /// than the film's own, where that would flash (`flash_limit.rs`); the same picture then comes once more, as it is,
+    /// when it may.
     pub fn poll(&mut self) -> Option<VideoFrame> {
+        if let Some(mut frame) = self.poll_unseen() {
+            frame.rgba = self.limit.show(frame.rgba, frame.width, frame.height);
+            return Some(frame);
+        }
+        let (rgba, width, height) = self.limit.show_again()?;
+        Some(VideoFrame { rgba, width, height, pts_s: self.last_delivered_pts })
+    }
+
+    /// Is the picture on show darker than the film's, and still to come up? Then `poll` is to be called though the film stands.
+    pub fn waits_to_come_up(&self) -> bool {
+        self.limit.waits()
+    }
+
+    /// The newest decoded frame whose pts is at or before the clock, as it was decoded. For a picture nobody sees as it plays
+    /// (a poster); what a screen shows comes from `poll`.
+    pub fn poll_unseen(&mut self) -> Option<VideoFrame> {
         self.hold_for_first_picture();
         self.sync_clock_to_audio();
         let clock = self.clock.position();

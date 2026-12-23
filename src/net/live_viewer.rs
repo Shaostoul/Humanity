@@ -32,6 +32,11 @@ pub struct DecodedFrame {
     pub rgba: Vec<u8>,
 }
 
+/// What every picture passes on its way out: the newest one, or `None` while no new one came, and it gives the one to
+/// show. It is asked for at the start, so that nobody shows a stream without the limit on flashes
+/// (`flash_limit::for_live`, which is above this module).
+pub type Passes = Box<dyn FnMut(Option<DecodedFrame>) -> Option<DecodedFrame> + Send>;
+
 /// WHY a viewer's thread ended, as data rather than as English.
 ///
 /// `status` below carries a sentence for a human, and that sentence is the
@@ -101,12 +106,13 @@ pub struct LiveViewer {
     stop: Arc<AtomicBool>,
     shared: Arc<ViewerShared>,
     stream_id: String,
+    passes: Mutex<Passes>,
 }
 
 impl LiveViewer {
     /// Connect to `stream_id` on `server` (a base URL like `https://host` or a
     /// `wss://host/ws` chat URL) and start decoding in the background.
-    pub fn start(server: &str, stream_id: &str) -> Self {
+    pub fn start(server: &str, stream_id: &str, passes: Passes) -> Self {
         let ws_url = server
             .trim_end_matches('/')
             .trim_end_matches("/ws")
@@ -124,16 +130,19 @@ impl LiveViewer {
             viewer_thread(ws_url, wstop, wshared);
         });
 
-        Self { stop, shared, stream_id: stream_id.to_string() }
+        Self { stop, shared, stream_id: stream_id.to_string(), passes: Mutex::new(passes) }
     }
 
     pub fn shared(&self) -> &Arc<ViewerShared> {
         &self.shared
     }
 
-    /// Take the newest decoded frame, if one arrived since the last call.
+    /// Take the newest decoded frame, if one arrived since the last call. It may be darker than it came, where it would
+    /// flash ([`Passes`]); the same picture then comes once more, as it is, when it may.
     pub fn take_latest(&self) -> Option<DecodedFrame> {
-        self.shared.latest.lock().ok().and_then(|mut l| l.take())
+        let latest = self.shared.latest.lock().ok().and_then(|mut l| l.take());
+        let mut passes = self.passes.lock().unwrap_or_else(|e| e.into_inner());
+        passes(latest)
     }
 
     pub fn is_connected(&self) -> bool {

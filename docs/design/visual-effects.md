@@ -163,9 +163,32 @@ Both, because each answers a different question:
   `no_mix_of_the_shipped_effects_flashes_more_than_three_times_in_any_second` (each effect at twenty paces, all at
   once, every pair, each beside one that stays), is run by name after a change to an effect, the player or the guard. A file must also fit by
   itself: `every_shipped_effect_fits_by_itself` fails when one asks for more flashes than it can get.
-  Not counted yet (2026-12-23): single particles of a stream (a flame's, a welder's sparks), the pictures on wall
-  screens (next), the sun between posts as you walk and the light changing as you dive. Left as they are: the hour
-  slider and the build editor's lamp switch, which only your own hand moves.
+  Not counted yet (2026-12-23): single particles of a stream (a flame's, a welder's sparks), the sun between posts as
+  you walk and the light changing as you dive. Left as they are: the hour slider and the build editor's lamp switch,
+  which only your own hand moves.
+- **Films and live streams ask the same guard** (2026-12-23, `src/media/flash_limit.rs`): on a wall screen, in the chat, on
+  the Media page and on the Watch page. Every picture passes it before it is shown, in the two places all of them come
+  from (`VideoPlayer::poll`, `LiveViewer::take_latest`), so a new page with a film has it too.
+  - A flash is a quarter of the film's own picture that gets lighter by a tenth of white after it was darker, or turns to
+    a saturated red however dark. It is measured on the picture, never on its size in the view: somebody may stand right
+    in front of the screen.
+  - Getting darker is always shown. Getting lighter waits for a yes, and a film gets one only while nothing else on the
+    screen flashes: one a second for all films together, so they never take the effects' places.
+  - After a no the whole picture is darker, just enough to be no flash, or in weak colours when it is red that comes. It
+    stays so while the film goes on flashing. An ordinary film changes only where it cuts from dark to light more than
+    once a second. There is no off switch, and Settings, Audio, Videos says so.
+  - What it takes for each picture of 1920 by 1080 (`how_long_it_takes`, 2026-12-23, on the PC with other work going on):
+    0.25 ms as it is, 1.3 to 2.3 ms while it is shown darker, 1.8 to 3.8 in weak colours. Darker took 11 ms before the
+    cores shared the painting.
+  - **A screen in a dark room is to light the room too** (being built, not on main on 2026-12-23). That light comes
+    from the film as it is after this limit, so it flashes no oftener than the film. What the limit lets go by can still move
+    the film's whole light a little many times a second, by a quarter of the picture at most; on a wall, which gives back a
+    part of what a part of the screen sends it, that stays near a tenth of white, where a flash begins. Worked out
+    2026-12-23, not measured yet: to be looked at in the game, in a dark room, when that light is on main.
+  - **Not covered:** stripes and other patterns inside a film; pages that change by themselves (a page of the app on a
+    wall screen); the website, where the browser plays the films. The moving pictures of a web page (GIF, WebP) stand
+    still in the app's own reader, which shows their first picture; whoever makes them move sends them through this
+    limit. The same goes for the web engine for video platforms, when it is built (docs/design/embedded-browser.md).
 - **What the standards say, read 2026-12-23:** `docs/reference/findings/2026-12-23-flash-and-pattern-limits.md`. Film
   grain is no flash: its specks are one dot, and balanced. Still stripes over the whole picture have a limit of their
   own, which the scan lines of "Old screen" and the strokes of "Sketch" and "Blueprint" can pass; that is changed
