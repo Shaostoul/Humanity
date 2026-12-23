@@ -198,11 +198,6 @@ pub struct ServerSettings {
     /// Set from Server Settings > ADMIN > Gameplay rules, live, no restart.
     #[serde(default)]
     pub gameplay_rules: super::GameplayRules,
-    /// The funding figures this server publishes (2026-11-22, storage/funding_figures.rs): what
-    /// donations bring in each month and what running the project costs. Empty (publishes
-    /// nothing) until an admin or the owner enters them in Server Settings > ADMIN.
-    #[serde(default)]
-    pub funding_figures: super::FundingFigures,
     /// Last update unix-millis. 0 = never updated since creation.
     pub updated_at: i64,
     /// Public key of the admin who last touched it. Empty = never.
@@ -346,7 +341,6 @@ impl Default for ServerSettings {
             media_per_person_mb: default_media_per_person_mb(),
             media_members_note: media_members_note(),
             gameplay_rules: super::GameplayRules::default(),
-            funding_figures: super::FundingFigures::default(),
             updated_at: 0,
             updated_by: String::new(),
         }
@@ -414,7 +408,7 @@ impl Storage {
                         world_time_scale,
                         fleet_supply_mode,
                         media_visibility, media_budget_mb, media_per_person_mb,
-                        gameplay_preset, gameplay_levels, funding_figures,
+                        gameplay_preset, gameplay_levels,
                         org_mail_ttl_days, door_day_mib
                  FROM server_settings WHERE id = 1",
                 [],
@@ -470,9 +464,8 @@ impl Storage {
                         media_per_person_mb: row.get::<_, i64>(35)?.clamp(MEDIA_MB_RANGE.0, MEDIA_MB_RANGE.1),
                         media_members_note: media_members_note(),
                         gameplay_rules: super::GameplayRules::from_columns(&row.get::<_, String>(36)?, &row.get::<_, String>(37)?),
-                        funding_figures: super::FundingFigures::from_column(&row.get::<_, String>(38)?),
-                        org_mail_ttl_days: row.get::<_, i64>(39)?.clamp(1, 365),
-                        door_day_mib: row.get::<_, i64>(40)?.clamp(DOOR_DAY_MIB_RANGE.0, DOOR_DAY_MIB_RANGE.1),
+                        org_mail_ttl_days: row.get::<_, i64>(38)?.clamp(1, 365),
+                        door_day_mib: row.get::<_, i64>(39)?.clamp(DOOR_DAY_MIB_RANGE.0, DOOR_DAY_MIB_RANGE.1),
                     })
                 },
             ) {
@@ -536,9 +529,8 @@ impl Storage {
                     media_per_person_mb             = ?36,
                     gameplay_preset                 = ?37,
                     gameplay_levels                 = ?38,
-                    funding_figures                 = ?39,
-                    org_mail_ttl_days               = ?40,
-                    door_day_mib                    = ?41,
+                    org_mail_ttl_days               = ?39,
+                    door_day_mib                    = ?40,
                     updated_at               = ?15,
                     updated_by               = ?16
                  WHERE id = 1",
@@ -583,7 +575,6 @@ impl Storage {
                     s.media_per_person_mb.clamp(MEDIA_MB_RANGE.0, MEDIA_MB_RANGE.1),
                     s.gameplay_rules.preset,
                     s.gameplay_rules.levels_column(),
-                    s.funding_figures.column(),
                     s.org_mail_ttl_days.clamp(1, 365),
                     s.door_day_mib.clamp(DOOR_DAY_MIB_RANGE.0, DOOR_DAY_MIB_RANGE.1),
                 ],

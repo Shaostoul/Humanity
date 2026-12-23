@@ -1,0 +1,317 @@
+//! The Money part of the Donate page (money.rs), drawn without a window. The books are the invented ones
+//! of scripts/tests/fixtures/server-books-v1.json; the bars' sums are held to that file by
+//! crates/humanity-protocol/src/server_books_tests.rs, so these check what the page shows of them.
+
+use super::*;
+use crate::gui::server_books::Shown;
+use crate::gui::GuiState;
+
+const SERVER: &str = "https://server.example";
+
+pub(crate) fn sample() -> Books {
+    let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("scripts/tests/fixtures/server-books-v1.json");
+    let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    serde_json::from_value(v["books"].clone()).unwrap()
+}
+
+/// The day the sample was made for.
+fn day() -> i64 {
+    parse_date("2026-12-22").unwrap()
+}
+
+const AT: u64 = 1_797_940_800_000; // 22 December 2026
+
+/// The sample, published by the server this state is talking to.
+pub(crate) fn show_sample(state: &mut GuiState) {
+    let server = state.servers.server_url.clone();
+    state.governance.books.show_for_test(&server, sample(), AT);
+}
+
+/// A window that keeps its state from frame to frame, for presses and keys.
+struct Window {
+    ctx: egui::Context,
+    theme: Theme,
+    size: egui::Vec2,
+    n: u32,
+}
+
+impl Window {
+    fn new(width: f32) -> Window {
+        let ctx = crate::gui::headless::context();
+        crate::gui::fonts::install_font_fallbacks(&ctx);
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        ctx.enable_accesskit();
+        Window { ctx, theme, size: egui::vec2(width, 9000.0), n: 0 }
+    }
+
+    fn frame(&mut self, events: Vec<egui::Event>, draw: &mut dyn FnMut(&egui::Context, &mut egui::Ui, &Theme)) -> egui::FullOutput {
+        self.n += 1;
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, self.size)), time: Some(self.n as f64 / 10.0), events, ..Default::default() };
+        let ctx = self.ctx.clone();
+        let theme = self.theme.clone();
+        ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw(ctx, ui, &theme)));
+        })
+    }
+
+    /// The part drawn twice (the first frame lays out), then `events`, then once more.
+    fn money(&mut self, b: &Books, view: &mut View, events: Vec<egui::Event>) -> egui::FullOutput {
+        let p = Published { books: b.clone(), at: AT, author: "cd".repeat(32) };
+        let mut draw = |_: &egui::Context, ui: &mut egui::Ui, theme: &Theme| super::draw(ui, theme, &p, day(), view);
+        self.frame(Vec::new(), &mut draw);
+        self.frame(events, &mut draw);
+        self.frame(Vec::new(), &mut draw)
+    }
+}
+
+fn found(out: &egui::FullOutput, words: &str) -> Option<egui::Rect> {
+    crate::gui::screen_surface::find_text_in_shapes(&out.shapes, words).map(|f| f.rect)
+}
+
+fn press(at: egui::Pos2) -> Vec<egui::Event> {
+    let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    vec![egui::Event::PointerMoved(at), button(true), button(false)]
+}
+
+fn key(key: egui::Key) -> Vec<egui::Event> {
+    [true, false].map(|pressed| egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: Default::default() }).into()
+}
+
+/// The Donate page of a person connected to [`SERVER`], and whether `words` are on it.
+fn donate_shows(state: &mut GuiState, words: &str) -> bool {
+    let mut w = Window::new(1000.0);
+    let theme = w.theme.clone();
+    let mut out = None;
+    for _ in 0..2 {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, w.size)), ..Default::default() };
+        out = Some(w.ctx.run_pass(input, |ctx| crate::gui::pages::donate::draw(ctx, &theme, state)));
+        w.n += 1;
+    }
+    found(&out.unwrap(), words).is_some()
+}
+
+/// A SERVER THAT PUBLISHES NO BOOKS SHOWS NO MONEY PART, one that does shows it, and what a server sends
+/// that this app could not check is one line and never a figure. Talking to another server takes the last
+/// one's money off the page at once.
+#[test]
+fn the_donate_page_shows_the_money_part_only_for_books_that_were_published() {
+    let mut state = GuiState::default();
+    state.servers.server_url = SERVER.into();
+    assert!(!donate_shows(&mut state, t("books.title")), "nothing asked yet");
+    assert!(!donate_shows(&mut state, t("books.jump")));
+    state.governance.books.shown = Shown::Nothing;
+    assert!(!donate_shows(&mut state, t("books.title")), "a server with no books");
+    state.governance.books.show_for_test(SERVER, Books::default(), AT);
+    assert!(!donate_shows(&mut state, t("books.title")), "books with no book in them");
+    show_sample(&mut state);
+    assert!(donate_shows(&mut state, t("books.title")));
+    assert!(donate_shows(&mut state, t("books.jump")), "and the button at the top that goes to it");
+    assert!(donate_shows(&mut state, "Running the example server"));
+    assert!(donate_shows(&mut state, "Sample Hosting"));
+
+    state.servers.server_url = "https://another.example".into();
+    assert!(!donate_shows(&mut state, "Sample Hosting"), "one server's money is never shown as another's");
+
+    state.governance.books.shown = Shown::Refused;
+    assert!(donate_shows(&mut state, t("books.page_refused")));
+    assert!(!donate_shows(&mut state, t("books.title")));
+}
+
+/// NOW is the regular items of the books that count, and the sentence compares the two; the other books'
+/// money is in neither.
+#[test]
+fn now_is_an_ordinary_month_of_the_books_that_count() {
+    let b = sample();
+    let (comes_in, goes_out) = ordinary_month(&b);
+    let stall = b.items.iter().find(|i| i.id == "i-stall").unwrap().cents();
+    assert!(comes_in < stall, "the sample's other book is larger than all of the server's income, so it would show");
+    let out = Window::new(1000.0).money(&b, &mut View::default(), Vec::new());
+    assert!(found(&out, &compare_words(comes_in, goes_out)).is_some());
+    assert!(found(&out, &dollars(comes_in)).is_some() && found(&out, &dollars(goes_out)).is_some());
+
+    let mut none = b.clone();
+    none.books.iter_mut().for_each(|k| k.counts_for_server = false);
+    let out = Window::new(1000.0).money(&none, &mut View::default(), Vec::new());
+    assert!(found(&out, t("books.now")).is_none(), "no book that counts, so nothing to compare");
+}
+
+/// The sentence in each of its cases. It says what is not covered and never who pays it.
+#[test]
+fn the_sentence_that_compares() {
+    assert_eq!(compare_words(0, 0), t("books.compare_none"));
+    assert_eq!(compare_words(500, 0), "$5 comes in, in an ordinary month.");
+    assert_eq!(compare_words(0, 500), "In an ordinary month it costs $5, and nothing comes in regularly.");
+    assert_eq!(compare_words(500, 500), "In an ordinary month, the $5 that comes in covers all of the $5 it costs.");
+    assert_eq!(compare_words(150, 1_000), "In an ordinary month, $1.50 comes in toward the $10 it costs, so $8.50 is not covered.");
+}
+
+/// What a bar's length says is said in words too, and a sliver is never "0%".
+#[test]
+fn a_share_in_words() {
+    assert_eq!(share_words(0, true, Way::Out), "0% of all costs so far");
+    assert_eq!(share_words(1, true, Way::Out), "Under 1% of all costs so far");
+    assert_eq!(share_words(2_450, true, Way::In), "25% of all income so far");
+    assert_eq!(share_words(9_999, false, Way::Out), "Over 99% of the costs in an ordinary month");
+    assert_eq!(share_words(10_000, false, Way::In), "100% of the income in an ordinary month");
+}
+
+/// THE BAR OPENS IN STEPS: closed, it is the name, the month, the total and the share; a press shows what
+/// is coming up; "All payments" shows every one of them, by month, with the corrected line marked; a
+/// press on the bar closes it all again.
+#[test]
+fn a_bar_opens_in_steps() {
+    let b = sample();
+    let g = group(&b, "running", Way::Out, day());
+    let x = g.bars.iter().find(|x| x.who == "Sample Hosting").unwrap();
+    let mut view = View::default();
+    let mut w = Window::new(1000.0);
+    let out = w.money(&b, &mut view, Vec::new());
+    let name = found(&out, "Sample Hosting").expect("the bar");
+    assert!(found(&out, &sums_words(x.month, x.total, true)).is_some(), "its month and its total");
+    assert!(found(&out, &share_words(x.share, g.by_total, Way::Out)).is_some(), "its share, in words");
+    assert!(found(&out, "next due 1 January 2027").is_none() && found(&out, t("books.coming")).is_none(), "closed");
+
+    let out = w.money(&b, &mut view, press(name.center()));
+    assert_eq!(view.step(&bar_key("running", Way::Out, "Sample Hosting")), Step::Coming);
+    assert!(found(&out, "next due 1 January 2027").is_some());
+    assert!(found(&out, "19.25 EUR a month (about $22.31)").is_some());
+    assert!(found(&out, "ended 14 June 2026").is_some(), "the old price is still there");
+    assert!(found(&out, "June 2026:").is_none(), "no payment yet");
+    let all = found(&out, "All payments (4)").expect("the next step");
+
+    let out = w.money(&b, &mut view, press(all.center()));
+    for words in ["July 2026: $22.60", "June 2026: $17", "19.25 EUR (worth $22.60 that day)", "The first line had a zero too many.", "Corrected on 3 June 2026"] {
+        assert!(found(&out, words).is_some(), "{words}");
+    }
+    assert!(found(&out, "$170").is_some(), "the corrected line is still there");
+    let (july, june) = (found(&out, "July 2026").unwrap(), found(&out, "June 2026:").unwrap());
+    assert!(july.min.y < june.min.y, "newest first");
+
+    let out = w.money(&b, &mut view, press(name.center()));
+    assert!(found(&out, t("books.coming")).is_none() && found(&out, "July 2026").is_none(), "closed again");
+}
+
+/// By keyboard: Tab reaches a bar, Enter opens it, and a screen reader is told its name, its numbers and
+/// whether it is open.
+#[test]
+fn a_bar_is_a_button_to_the_keyboard_and_to_a_screen_reader() {
+    let b = sample();
+    let mut view = View::default();
+    let mut w = Window::new(1000.0);
+    let node = |out: &egui::FullOutput| {
+        let update = out.platform_output.accesskit_update.as_ref().expect("a screen reader's tree");
+        update.nodes.iter().map(|(_, n)| n.clone()).find(|n| n.label().is_some_and(|l| l.starts_with("Sample Parts."))).expect("the bar is in it")
+    };
+    let out = w.money(&b, &mut view, Vec::new());
+    let n = node(&out);
+    assert!(n.label().unwrap().contains("$61.07 so far"), "{:?}", n.label());
+    assert_eq!(n.is_expanded(), Some(false));
+    for _ in 0..40 {
+        w.money(&b, &mut view, key(egui::Key::Tab));
+        w.money(&b, &mut view, key(egui::Key::Enter));
+        if view.step(&bar_key("running", Way::Out, "Sample Parts")) == Step::Coming {
+            break;
+        }
+    }
+    assert_eq!(view.step(&bar_key("running", Way::Out, "Sample Parts")), Step::Coming, "Tab and Enter opened it");
+    let out = w.money(&b, &mut view, Vec::new());
+    assert_eq!(node(&out).is_expanded(), Some(true));
+}
+
+/// A book's note is at its full size above its first figure, and the server's own books come before the
+/// others whatever order they were written in.
+#[test]
+fn a_note_is_above_every_figure_and_the_servers_books_come_first() {
+    let mut b = sample();
+    b.books.reverse();
+    let out = Window::new(1000.0).money(&b, &mut View::default(), Vec::new());
+    let y = |words: &str| found(&out, words).unwrap_or_else(|| panic!("{words}")).min.y;
+    assert!(y("Running the example server") < y("The example owner's sample prints"));
+    assert!(y("Running the example server") < y("The example owner's garden stall"));
+    assert!(y("A separate thing the owner does.") < y("Sample Market"));
+    assert!(y("A sample note.") < y("Sample Gallery"));
+    let size = |words: &str| found(&out, words).unwrap().height();
+    assert!(size("A separate thing the owner does.") >= size("Sample Market"), "never in the small print");
+}
+
+/// One company that is paid and pays has a bar on each side, never one netted off.
+#[test]
+fn a_name_on_both_sides_has_two_bars() {
+    let out = Window::new(1000.0).money(&sample(), &mut View::default(), Vec::new());
+    assert_eq!(widgets::tint_section::texts_at(&out, "Sample Video").len(), 2);
+}
+
+/// A holding says the day it was true, and one more than a month old with no newer one says it has not
+/// been updated.
+#[test]
+fn a_holding_says_its_day_and_when_it_is_old() {
+    let mut b = sample();
+    let out = Window::new(1000.0).money(&b, &mut View::default(), Vec::new());
+    assert!(found(&out, "1,200,000 Prints in the store, on 1 December 2026").is_some());
+    assert!(found(&out, "days ago").is_none(), "the August one was updated in December");
+    b.holdings.retain(|h| h.id != "h-2");
+    let out = Window::new(1000.0).money(&b, &mut View::default(), Vec::new());
+    assert!(found(&out, "126 days ago").is_some());
+}
+
+/// THE COIN'S PART IS APART: last on the page whatever order it was written in, its note above its first
+/// figure in the reader's language, a line saying none of it is the server's, and not one dollar sum or
+/// share worked out from it. Its paid promotions are one bar: closed, what was paid and how many; open,
+/// each one, whom it was paid to, and whether the post says so.
+#[test]
+fn a_coins_part_is_apart_and_lists_its_paid_promotions() {
+    let mut b = sample();
+    b.books.reverse();
+    let mut view = View::default();
+    let mut w = Window::new(1000.0);
+    let out = w.money(&b, &mut view, Vec::new());
+    let y = |out: &egui::FullOutput, words: &str| found(out, words).unwrap_or_else(|| panic!("{words}")).min.y;
+    let title = y(&out, "The example owner's sample coin");
+    for before in ["The example owner's sample prints", "The example owner's garden stall", "Running the example server"] {
+        assert!(y(&out, before) < title, "{before}");
+    }
+    let bar = y(&out, t("books.promotions"));
+    assert!(title < y(&out, "Somebody else made this sample coin.") && y(&out, "Somebody else made this sample coin.") < y(&out, t("books.coin_apart")));
+    assert!(y(&out, t("books.coin_apart")) < y(&out, "Sample Launchpad") && y(&out, "Sample Launchpad") < bar);
+    assert!(found(&out, "0.2 SOL and $30 paid in all. Promotions: 2").is_some());
+    assert!(found(&out, "150,000 SMPL for 0.4 SOL. Purchases: 1").is_some() && found(&out, "100,000.5 SMPL for 0.3 SOL. Sales: 1").is_some());
+    assert!(found(&out, "Sample Channel").is_none(), "closed");
+    assert!(found(&out, "$75").is_none(), "nothing adds the promotions to the other costs");
+
+    let at = found(&out, t("books.promotions")).unwrap().center();
+    let out = w.money(&b, &mut view, press(at));
+    for words in ["Sample Channel", "A pinned post", "0.2 SOL", "Sample Group", "October 2026: 0.2 SOL and $30", "Corrected on 1 November 2026", t("books.post_says_paid"), t("books.post_not_said"), t("books.open_post"), t("books.promotions_note")] {
+        assert!(found(&out, words).is_some(), "{words}");
+    }
+    let out = w.money(&b, &mut view, press(at));
+    assert!(found(&out, "Sample Channel").is_none(), "and closed again");
+}
+
+/// THE LARGEST BOOKS A SERVER MAY SEND ARE STILL A PAGE: bars and payments arrive in pieces, at a wide
+/// window and a phone's, and nothing runs past the edge.
+#[test]
+fn the_largest_books_arrive_in_pieces() {
+    use humanity_protocol::server_books::{ENTRIES_MAX, WHO_MAX};
+    let mut b = sample();
+    let line = b.entries[5].clone();
+    b.entries = (0..ENTRIES_MAX)
+        .map(|n| Entry { id: format!("e-{n}"), paid_to_or_by: if n < 1_000 { "Sample Parts".into() } else { format!("{n} {}", "W".repeat(WHO_MAX - 5)) }, ..line.clone() })
+        .collect();
+    for width in [1_000.0, 412.0] {
+        let mut view = View::default();
+        view.set(&bar_key("running", Way::Out, "Sample Parts"), Step::Payments);
+        let mut w = Window::new(width);
+        let out = w.money(&b, &mut view, Vec::new());
+        let payments = widgets::tint_section::texts_at(&out, "A spare disk").len();
+        assert_eq!(payments, PAYMENTS_AT_A_TIME, "the first piece of the payments");
+        let more = found(&out, &tf("books.more", &[("count", &(1_000 - PAYMENTS_AT_A_TIME))])).expect("and a way to the rest");
+        assert!(found(&out, "costs so far").is_some());
+        for c in &out.shapes {
+            let r = c.shape.visual_bounding_rect();
+            assert!(!r.is_finite() || r.max.x <= width + 1.0, "{width}: something runs past the edge, to {}", r.max.x);
+        }
+        let out = w.money(&b, &mut view, press(more.center()));
+        assert_eq!(widgets::tint_section::texts_at(&out, "A spare disk").len(), 2 * PAYMENTS_AT_A_TIME);
+    }
+}

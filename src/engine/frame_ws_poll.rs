@@ -239,7 +239,6 @@ pub(crate) fn on_frame(
                     gs.governance.donate_funding_server.clear();
                     gs.governance.donate_addresses_server.clear();
                     gs.governance.donate_funding_goal = None;
-                    gs.governance.donate_figures = Default::default();
                 }
                 let already_fetching = gs
                     .governance.donate_info_rx

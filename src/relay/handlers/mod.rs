@@ -22,16 +22,17 @@ pub mod federation_history;
 mod federation_history_tests;
 /// Phase 3's load-bearing test: two relays on loopback, end to end (2026-10-22).
 #[cfg(test)]
-mod federation_phase3_tests;
+pub(crate) mod federation_phase3_tests;
 pub mod fleet_ledger;
 pub mod friend_passes;
 pub mod game_interest;
 pub mod game_state;
 /// A server's gameplay rules reaching the games in its shared world (2026-11-21).
 pub mod gameplay_rules;
-/// The funding figures through the relay: who may change them, what is served (2026-11-22).
+/// A server's books through the relay: who may publish them, what is served, and two linked servers
+/// with one owner (2026-12-22, storage/server_books.rs).
 #[cfg(test)]
-mod funding_figures_tests;
+mod server_books_tests;
 pub mod held;
 pub mod home_plots;
 /// The server's owner (2026-11-20): the claim code, the handover, and the owner's protection.

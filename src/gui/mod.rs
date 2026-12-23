@@ -157,6 +157,7 @@ pub mod calendar_orgs;
 pub mod mine_tasks;
 pub mod orgs_store; // the organisations an identity belongs to, encrypted on this device (docs/design/organisations.md)
 pub mod private_profile; // the Profile's private sections, encrypted on this device, never sent (BUG-427)
+pub mod server_books; // a server's costs, income and history, and its owner's unpublished edits (docs/design/money-page.md)
 pub mod stuff_store; // your stuff: what you own and where it is kept, encrypted on this device (docs/design/stuff.md)
 pub mod org_mail; // rung 2: an organisation's changes as sealed DMs to its members (engine/org_mail.rs sends)
 pub mod org_door; // rung 0: the organisation door, its passes, gate and rows (engine/org_door.rs talks to the relay)
@@ -246,7 +247,6 @@ impl GuiState {
         }
         self.governance.donate_funding_server = from_url.to_string();
         self.governance.donate_addresses_server = funding.map(DonateAddress::from_funding_json).unwrap_or_default();
-        self.governance.donate_figures = funding.map(crate::relay::storage::FundingFigures::from_funding_json).unwrap_or_default();
         self.governance.donate_funding_goal = funding.and_then(|f| {
             f.get("goal_usd").and_then(|v| v.as_f64()).filter(|g| *g > 0.0).map(|goal| {
                 let label = f.get("goal_label").and_then(|v| v.as_str()).unwrap_or("").to_string();

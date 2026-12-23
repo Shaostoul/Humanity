@@ -14,6 +14,9 @@ pub mod admin;
 /// `GET /api/server-operator`: who runs this server, said by its owner, for the privacy page
 /// (2026-11-30, storage/server_operator.rs).
 pub mod server_operator;
+/// `GET /api/server-books`: what this server costs and what comes in, signed by its owner
+/// (2026-12-22, storage/server_books.rs).
+pub mod server_books;
 #[cfg(test)]
 mod server_operator_tests;
 /// Who a request comes from: client headers are believed only from a trusted proxy (2026-10-22).
@@ -1541,6 +1544,8 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
         .route("/api/server-info", get(api::get_server_info))
         // Who runs this server and how long it keeps things, for the privacy page (2026-11-30).
         .route("/api/server-operator", get(server_operator::get_server_operator))
+        // What it costs and what comes in, signed by its owner, for the Money part (2026-12-22).
+        .route("/api/server-books", get(server_books::get_server_books))
         .route("/api/civilization", get(api::get_civilization_stats))
         .route("/api/profile/{key}", get(api::get_signed_profile))
         // A person's key card, exactly as they signed it (2026-10-22, handlers/key_cards.rs).

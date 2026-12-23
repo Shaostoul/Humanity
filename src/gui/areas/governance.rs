@@ -38,8 +38,8 @@ pub struct GovernanceArea {
     /// fake "$350 / $1000" progress bar -- the card only renders when a real
     /// goal exists.
     pub donate_funding_goal: Option<(f64, String)>,
-    /// The monthly figures the server publishes (2026-11-22, pages/donate_figures.rs).
-    pub donate_figures: crate::relay::storage::FundingFigures,
+    /// The server's books (2026-12-22, gui/server_books.rs): what it publishes, and its owner's own copy.
+    pub books: crate::gui::server_books::ServerBooks,
     /// Which server (trimmed URL) the two fields above came from. Donation info is
     /// MONEY-ROUTING data: server A's addresses must never be displayed while
     /// connected to server B (adversarial review, 2026-07-01), so the connect
@@ -143,7 +143,7 @@ impl Default for GovernanceArea {
             donate_addresses: Vec::new(),
             donate_addresses_server: Vec::new(),
             donate_funding_goal: None,
-            donate_figures: Default::default(),
+            books: Default::default(),
             donate_funding_server: String::new(),
             donate_info_rx: None,
             donate_new_network: String::new(),

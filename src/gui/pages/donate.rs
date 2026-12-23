@@ -1,7 +1,8 @@
 //! Donations page: the hero, then the ways to give (data/donate/routes.json: the
 //! maintainer on Patreon, not tax-deductible, then the nonprofit Sponsor-a-Can,
 //! tax-deductible), then more direct links with the server's funding goal,
-//! endorsed charities, and the collapsible FAQ. The web page
+//! the server's Money part (pages/money.rs), endorsed charities, and the
+//! collapsible FAQ. The web page
 //! (web/pages/donate-app.js) reads the same four data files;
 //! tests/page_parity_lint.rs checks that both sides call the reads.
 //!
@@ -245,6 +246,10 @@ fn draw_route_card(ui: &mut egui::Ui, theme: &Theme, route: &crate::gui::DonateR
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let sources = build_donation_sources(state);
+    // The Money part (2026-12-22, pages/money.rs, docs/design/money-page.md): the connected server's
+    // books. A server that publishes none, or an answer still on its way, leaves it off the page.
+    crate::gui::server_books::poll(state, ctx);
+    let has_money = state.governance.books.published().is_some_and(|p| !p.books.books.is_empty());
 
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
@@ -272,6 +277,12 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             .size(theme.font_size_body)
                             .color(theme.text_secondary()),
                     );
+                    if has_money {
+                        ui.add_space(theme.spacing_sm);
+                        if widgets::Button::secondary(t("books.jump")).hint("books.jump_hint").show(ui, theme) {
+                            state.governance.books.view.go_to = true;
+                        }
+                    }
                 });
                 ui.add_space(theme.spacing_lg);
 
@@ -309,7 +320,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
                 // More direct links, under one sentence that says they are not
                 // tax-deductible either. Hidden when there is nothing to list.
-                let show_direct = !sources.is_empty() || state.governance.donate_funding_goal.is_some() || !state.governance.donate_figures.is_empty();
+                let show_direct = !sources.is_empty() || state.governance.donate_funding_goal.is_some();
                 if show_direct {
                     ui.label(
                         RichText::new(t("donate.more_ways"))
@@ -357,10 +368,6 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     });
                     ui.add_space(theme.spacing_lg);
                 }
-
-                // This month: what donations bring in against what running the project costs,
-                // from the connected server's published figures (2026-11-22). Nothing when none.
-                super::donate_figures::draw(ui, theme, &state.governance.donate_figures);
 
                 for source in &sources {
                     widgets::card(ui, theme, |ui| {
@@ -430,6 +437,21 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 });
 
                 ui.add_space(theme.spacing_lg);
+
+                // The Money part, after every way to give and the goal, so a book that is not the
+                // server's own never stands between them.
+                if has_money {
+                    let books = &mut state.governance.books;
+                    let mut view = std::mem::take(&mut books.view);
+                    if let Some(p) = books.published() {
+                        super::money::draw(ui, theme, p, crate::gui::server_books::today(), &mut view);
+                    }
+                    books.view = view;
+                    ui.add_space(theme.spacing_lg);
+                } else if state.governance.books.shown == crate::gui::server_books::Shown::Refused {
+                    widgets::card(ui, theme, |ui| widgets::body_hint(ui, theme, t("books.page_refused")));
+                    ui.add_space(theme.spacing_lg);
+                }
 
                 // Charities the maintainer personally endorses (independent
                 // nonprofits from data/donate/charities.json). NOT HumanityOS
