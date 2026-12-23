@@ -141,6 +141,20 @@ fn body(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, press: &mut Option<P
     });
     ui.add_space(theme.spacing_md);
 
+    // The maker's own promise, in his words and signed (operator 2026-12-23: "Add my promise"). It
+    // is about humanity and HumanityOS only: nothing about money or any coin ever goes in this card
+    // (docs/reference/findings/2026-12-22-publishing-coin-income-and-a-coin-checker.md).
+    quiet_card(ui, theme, t("mission.promise"), |ui| {
+        ui.label(RichText::new(t("mission.promise_1")).size(theme.font_size_body).color(theme.text_primary()));
+        ui.add_space(theme.spacing_sm);
+        ui.label(RichText::new(t("mission.promise_2")).size(theme.font_size_body).color(theme.text_secondary()));
+        ui.add_space(theme.spacing_sm);
+        ui.label(RichText::new(t("mission.promise_3")).size(theme.font_size_body).color(theme.text_secondary()));
+        ui.add_space(theme.spacing_sm);
+        ui.label(RichText::new(t("mission.promise_signed")).size(theme.font_size_small).color(theme.text_muted()));
+    });
+    ui.add_space(theme.spacing_md);
+
     // Early days, building in public (operator 2026-06-06: say plainly that it is early, not
     // everything works, and building in the open with real people is how it gets fixed). High on
     // the page so it frames the claims that follow.
