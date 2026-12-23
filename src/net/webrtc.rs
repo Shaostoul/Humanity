@@ -897,12 +897,16 @@ enum Gate {
     Refuse,
 }
 
-/// How long a voice room's connection may go without a datagram before a new offer from the same person
-/// takes its place. One that works hears something at least every 3 s (str0m's checks and the answers
-/// to them), and one that is dead is called dead only after about 21 s: until then the offer of
-/// someone who noticed sooner, a browser after about 10 s, was refused as "a connection already
-/// exists", and nothing dialled them again.
+/// How long a voice room's or a call's connection may go without a datagram before a new offer from the
+/// same person takes its place. One that works hears something at least every 3 s (str0m's checks and
+/// the answers to them), and one that is dead is called dead by str0m only after about 21 s: until then
+/// the offer of someone who noticed sooner, a browser after about 10 s, was refused as "a connection
+/// already exists", and nothing dialled them again.
 const QUIET_FOR: Duration = Duration::from_secs(7);
+
+/// How long a voice connection that came up may go without a datagram before this app calls it lost,
+/// rather than str0m's 21 s of silence: what a browser takes.
+const LOST_AFTER: Duration = Duration::from_secs(10);
 
 /// Per-peer connection state.
 struct PeerConn {
@@ -1401,6 +1405,9 @@ impl WebrtcManager {
                     }
                 }
                 Err(e) if e.kind() == ErrorKind::WouldBlock => {
+                    // Everything that reached us by now has been read, so who is silent is known
+                    // (asked before the rest: this thread held up on a busy computer is not silence).
+                    self.let_go_of_the_silent(Instant::now());
                     // Nothing waiting: rest (step C), then advance every peer's clock, as the
                     // timed receive's timeout did.
                     if !rest.is_zero() {
@@ -1432,6 +1439,17 @@ impl WebrtcManager {
                 }
             }
             // ── E. goto top (back to step A/B drain).
+        }
+    }
+
+    /// A voice connection that came up and has heard nothing for [`LOST_AFTER`] is lost: the next
+    /// drain reaps it and says `Closed`, and the app makes it again (engine/voice_roster.rs).
+    fn let_go_of_the_silent(&mut self, now: Instant) {
+        for (key, p) in self.peers.iter_mut().filter(|(_, p)| p.voice_announced && p.rtc.is_alive()) {
+            if now.saturating_duration_since(p.last_heard) >= LOST_AFTER {
+                log::info!("WebRTC: nothing heard from {} for {} s: the connection is lost", short(key), LOST_AFTER.as_secs());
+                p.rtc.disconnect();
+            }
         }
     }
 
@@ -2201,13 +2219,15 @@ impl WebrtcManager {
         // PRIORITIES with the call follow-ups.
         // If we already have a live connection to this peer, keep it (avoids a
         // glare overwrite). The web guards the same way (one PC per peer).
-        // But a connection of this room that has gone quiet is one they have given up, and this
-        // is the new one (`QUIET_FOR`). One still heard from stays: the same person's second
+        // But a connection of this room or call that has gone quiet is one they have given up, and
+        // this is the new one (`QUIET_FOR`). One still heard from stays: the same person's second
         // device would otherwise take the connection from their first, which would dial again and
-        // take it back, and so on without end. A 1:1 call is left to its own signals.
+        // take it back, and so on without end. And when both dialled at once, my own offer not yet
+        // answered, the smaller key's stands, here and there (the website's handleOffer too).
         if let Some(p) = self.peers.get(&from).filter(|p| p.rtc.is_alive()) {
-            let this_room = room_id != CALL_ROOM_ID && p.voice_room_id.as_deref() == Some(room_id.as_str());
-            if !this_room || p.last_heard.elapsed() < QUIET_FOR {
+            let this_room = p.voice_room_id.as_deref() == Some(room_id.as_str());
+            let theirs_stands = p.pending.is_some() && from < self.my_pubkey_hex;
+            if !this_room || !(theirs_stands || p.last_heard.elapsed() >= QUIET_FOR) {
                 log::debug!("WebRTC: voice offer from {} but a connection already exists", short(&from));
                 return;
             }

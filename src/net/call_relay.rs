@@ -258,6 +258,8 @@ pub struct CallRelayUi {
     /// The forwarder was reached over the stream route (TURN over TLS on port 443), because the
     /// network gave UDP no answer: [`route_line_for`](Self::route_line_for) says so.
     over_stream: bool,
+    /// The chat connection these were asked over is gone.
+    old: bool,
 }
 
 impl CallRelayUi {
@@ -401,6 +403,21 @@ impl CallRelayUi {
         true
     }
 
+    /// The chat connection dropped while its call goes on.
+    pub fn chat_connection_gone(&mut self) {
+        self.old = true;
+        if self.status == Some(RelayStatus::Asking) {
+            self.status = None; // the answer went with it: a call that works without one is told nothing
+        }
+    }
+
+    /// Whether what is in hand can carry no new connection: asked for over an earlier chat connection
+    /// (a server that restarted knows none of it), or the forwarder could not be had with it. The one
+    /// it carries goes on; [`reset`](Self::reset) before the next.
+    pub fn spent(&self) -> bool {
+        self.old || matches!(self.status, Some(RelayStatus::Unavailable | RelayStatus::Unreachable | RelayStatus::Lost))
+    }
+
     /// Forget everything (the chat socket and the WebRTC manager riding it went away). The
     /// person's Direct setting is theirs, not the call's, and stays.
     pub fn reset(&mut self) {
@@ -412,6 +429,18 @@ impl CallRelayUi {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    /// A call connected device to device whose request was still unanswered when the chat dropped (BUG-679).
+    /// Seen red 2026-12-22 with the request still waited for: left [GaveUp(Call("bo"))], right [].
+    #[test]
+    fn a_request_lost_with_the_chat_connection_is_not_given_up_on() {
+        let (mut ui, call, t0) = (CallRelayUi::default(), CallScope::Call("bo".into()), Instant::now());
+        assert_eq!(ui.update(Some(call.clone()), t0).len(), 1);
+        ui.chat_connection_gone();
+        assert_eq!(ui.update(Some(call.clone()), t0 + CREDENTIALS_WAIT), Vec::new());
+        assert!(ui.line_for(&call).is_none(), "nothing is said about a call that works");
+        assert!(ui.spent(), "and its next connection asks again");
+    }
 
     fn reply(scope: (&str, &str)) -> Value {
         json!({

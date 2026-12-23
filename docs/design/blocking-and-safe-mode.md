@@ -729,7 +729,8 @@ pass     = {"aud":"...","may":"...","serial":"...","sig":"<base64 signature over
   [voice-messages.md](voice-messages.md)). The relay sees only the flag, never what is sealed, so
   the recipient's app checks every voice message it opens against its own `voice_message` row too
   (`src/engine/reach.rs` `file_if_refused_in`): an app that left the flag off gains nothing;
-- `call` (`voice_call` rings and the call's `webrtc_signal`s; a call left idle for 2 hours closes);
+- `call` (`voice_call` rings and the call's `webrtc_signal`s; a call with no word of it for 12 hours closes, one that both people say goes on is opened again after a restart, as
+  long as the forwarder carries one);
 - `trade` (`trade_request`).
 
 Not a setting: `invite` (group invitations travel as tickets people paste into messages, so the

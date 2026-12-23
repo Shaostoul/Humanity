@@ -13095,6 +13095,7 @@ window.HOS_I18N_EN = {
     "connect_first": "Connect to this server in Chat first."
   },
   "calls": {
+    "connecting_again": "The connection was lost. Connecting again…",
     "ended_disconnected": "The call with {{name}} ended: the connection was lost.",
     "gate_close": "Close",
     "gate_close_hint": "Closes this card. The call does not start.",

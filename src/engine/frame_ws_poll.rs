@@ -208,6 +208,11 @@ pub(crate) fn on_frame(
             // means this is that socket's identify being accepted;
             // the socket then asks for the server's settings anew.
             let first_on_socket = gs.socket_signed_in();
+            if let Some(resume) = crate::engine::call_again::resume_frame(gs, first_on_socket) {
+                if let Some(ref client) = gs.chat.ws_client {
+                    client.send(&resume);
+                }
+            }
             if let Some(join) = voice_rejoin_frame(gs, first_on_socket) {
                 if let Some(ref c) = gs.chat.ws_client { c.send(&join); }
             }
@@ -1025,6 +1030,7 @@ pub(crate) fn on_frame(
                             }
                         }
                     }
+                    "resume" => crate::engine::call_again::resumed(gs, &from, std::time::Instant::now()),
                     // The server's word that the person we ring is not connected (BUG-456).
                     "offline" => crate::engine::call_relay::callee_offline(gs, &from),
                     "hangup" | "reject" => {
@@ -1091,6 +1097,9 @@ pub(crate) fn on_frame(
                         .map(|(k, _)| *k == from)
                         .unwrap_or(false);
                     if call_peer_ok {
+                        if signal_type == "offer" {
+                            crate::engine::call_again::before_an_offer(gs, &from);
+                        }
                         if let Some(ref webrtc) = gs.calls.webrtc {
                             webrtc.submit_voice_signal(
                                 from,

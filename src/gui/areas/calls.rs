@@ -79,6 +79,12 @@ pub struct CallsArea {
     /// live voice session runs (same pump as voice rooms) and the chat page
     /// shows the in-call bar with Hang up.
     pub call_active: Option<(String, String)>,
+    /// Since when the active call has had no connection, after one that worked
+    /// (engine/call_again.rs).
+    pub call_lost_since: Option<std::time::Instant>,
+    /// The server whose chat connection dropped during the active call, until it says the call is open
+    /// on a new one (engine/call_again.rs).
+    pub call_away: Option<String>,
     /// Outgoing 1:1 call we placed, waiting for the peer to accept:
     /// `(peer pubkey hex, display name)`. On their `accept` we create the
     /// WebRTC offer and move to `call_active`; on `reject` / timeout we
@@ -126,6 +132,8 @@ impl Default for CallsArea {
             voice_session_prev: false,
             call_incoming: None,
             call_active: None,
+            call_lost_since: None,
+            call_away: None,
             call_outgoing: None,
             call_outgoing_deadline: None,
             call_muted: false,

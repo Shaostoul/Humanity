@@ -13093,6 +13093,7 @@
     "connect_first": "请先在“聊天”里连接到这个服务器。"
   },
   "calls": {
+    "connecting_again": "连接中断了。正在重新连接……",
     "ended_disconnected": "与 {{name}} 的通话已结束：连接中断。",
     "gate_close": "关闭",
     "gate_close_hint": "关闭这张卡片。不会开始通话。",
@@ -37751,6 +37752,7 @@
       "connect_first": "0b5fd1"
     },
     "calls": {
+      "connecting_again": "452c22",
       "ended_disconnected": "efac0e",
       "gate_close": "86ac0e",
       "gate_close_hint": "1d9d6d",

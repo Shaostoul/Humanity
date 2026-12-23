@@ -10923,3 +10923,52 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: the ring's air is worked out on the quarter hours of the world's clock, and the card took what was working from the start of the current one (`ShipAirModel::run`, `crates/humanity-systems/src/ship_air.rs`). A drill started ten minutes into a quarter hour said nothing for five more, and one that was over went on being warned of. On a server at its ordinary speed those are real minutes.
 - **Fix**: the card counts what has failed, been mended, holed or patched up to now; only the air itself waits for the quarter hour.
 - **Tests**: `what_happens_inside_a_quarter_hour_is_known_at_once` (`crates/humanity-systems/src/ship_air_tests.rs`), seen failing first.
+
+## BUG-678: a one-to-one call ended at the first short drop of the network (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: by the bug lane, following the orchestrator's question about a test call that went silent on a very busy
+  computer. That silence was the computer's: the test's desktop side ran seconds behind, its hang-up included. Reading
+  what each app does when a call really loses its connection showed this. No person reported it.
+- **Cause**: BUG-659 made a voice room's lost connection again and left calls out. The website ended a call the moment
+  its browser reported a drop, which often mends itself within seconds, and told the other side nothing. The desktop
+  noticed only after about 21 seconds, then ended the call without a word. And the server took a call for abandoned
+  after two hours without a signal, which is what every long call looks like: the hang-up at its end, and an offer to
+  connect again, were then asked about as if from a stranger, and dropped when the person lets few people call.
+- **Fix**: a call that loses a connection that worked stays up, says "Connecting again", and one of the two dials, by
+  the waits a voice room uses (`src/engine/call_again.rs`; `callConnectionLost` in `web/chat/chat-voice-calls.js`).
+  After 30 seconds without one it ends, says why, and tells the other side. The desktop calls a connection lost after 10
+  seconds of hearing nothing, in rooms too. The server holds a call open as long as its forwarder carries one, 12 hours.
+  Leaving the website's page hangs up.
+- **Held by**: the tests in `src/engine/call_again.rs`; `a_new_offer_takes_the_place_of_a_quiet_connection_or_of_my_own_offer`
+  and `a_connection_that_falls_silent_is_lost_after_ten_seconds` in `src/net/webrtc_call_mode_tests.rs`;
+  `a_call_stays_open_as_long_as_the_forwarder_carries_it` in `src/relay/handlers/reach_tests.rs`; and five in
+  `scripts/tests/call-cycles-web.test.js`. Each was seen red without its part of the change.
+- **Checked** with two pages in Chrome calling each other over a road that drops every packet. A drop of 3 seconds
+  changed nothing. After one of 20 the call was up again as soon as the network was, with the same microphone and its
+  clock running on; before the change it was over 4 seconds into it. After one for good, the call ended in 30 seconds.
+- **Not covered here**: a call still ended when the chat connection itself dropped (BUG-679).
+- **Not checked**: two real computers with a network that drops between them.
+
+## BUG-679: every one-to-one call ended when the chat connection dropped, so at each server restart (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: by the bug lane, as the part BUG-678 left out. No person reported it.
+- **Cause**: a call's sound has its own connection, and only its signals ride the chat's. But both apps ended the call
+  with the chat connection: at every restart of the server, and when a phone leaves Wi-Fi for mobile data. The desktop
+  also threw away the manager that carried the sound. Keeping the call was not enough, because a server that restarted
+  knows no calls: it refused the credentials to connect again, and took the offer for a stranger's.
+- **Fix**: a call that has been connected goes on without the chat. On the next chat connection each side says
+  `resume`. The server opens the call again only when both have said so, whatever their settings, and tells both
+  (`resume_call` in `src/relay/handlers/reach.rs`); one person alone opens nothing and reaches nobody, and
+  hanging up takes the word back. Until the server's word nobody dials. Then a connection lost meanwhile is made again
+  as in BUG-678, with new credentials, within the same 30 seconds. The server no longer answers a call's signals with
+  "User is not online." while the other side is away. A request for credentials that the dropped connection took with
+  it is no longer waited for, so a call that works without them hears nothing about it.
+- **Held by**: `a_call_goes_on_after_a_restart_when_both_say_so` in `src/relay/handlers/reach_tests.rs`; three tests in
+  `src/engine/call_again.rs`; one in `src/net/call_relay.rs`; and five in `scripts/tests/call-cycles-web.test.js`. Each was seen red without its part of
+  the change.
+- **Checked** with two pages in Chrome in a call, against a stand-in for the server that restarts: every road through it
+  closed, one page back after 4 seconds and the other after 9. The sound was back 11 seconds after the restart, with the
+  same microphone and the clock running on. A drop of the chat connections alone was not heard at all.
+- **Not covered**: hanging up while the chat connection is away tells the other side nothing. They see "Connecting
+  again" for up to 30 seconds, and then that the connection was lost.
+- **Not checked**: two real computers through a restart of the live server.
