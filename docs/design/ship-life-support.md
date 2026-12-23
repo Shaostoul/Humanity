@@ -1413,7 +1413,7 @@ charges too. (An earlier draft of this section split it in two, with the heavy h
 
 - **Nothing fired there reaches the ship.** No shot, blast or fire in a match touches the hull, the ring's air,
   a home, or a person's real body. In the code that means a match has walls, air and wounds of its own: a hole
-  in the Arena is never a hole of 13.9's list. The Arena is not built yet; a test must hold this from its first rung.
+  in the Arena is never one of the ship's (13.9). The Arena is not built yet; a test must hold this from its first rung.
 - **A match is the only thing that keeps its damage,** and the damage is gone when it ends.
 - **It can look exactly as it would for real.** Blood and wreckage at full strength exist, by the two-modes rule,
   and a softer look is what a new player starts with.

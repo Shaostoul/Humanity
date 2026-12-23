@@ -232,6 +232,13 @@ edit on screen in under 250 ms.
      tree's settings and each part role's material and plate depth.
    - **The openings:** a spoke lift's passes through its cap and the cap's shield. It is clipped
      exactly in the disc's plane at any depth of the tree, its four walls drawn as one patch a cap.
+   - **A ring's deck over a shaft, 2026-12-22** (`ship_gen/shafts.rs`, `Shell::open_shafts`). Where walls
+     that rise through the whole deck close off a piece of floor, its top and its underside are open
+     inside them, to the walls' middle lines. Nothing says it a second time: the hole is where the
+     shaft is, moves within a second when somebody moves the shaft's walls, and the walls line it. A
+     side left open, or a wall that stops inside the deck, opens nothing, and only walls that run along
+     x or z count. The deck is clipped seen from straight above, where a shaft is a rectangle, exactly
+     at any depth of the tree, as the discs are. The hole in a FLOOR over a shaft is that floor's own.
    - **Spoke lifts that fit:** the count is capped to what passes side by side round the bearing.
      The million-home rim asked for 124, more than fit, so the cap gives 18. Drum 1 keeps its four.
    - **Faces on one another:** two touching solids' shared faces are left out. Where two faces

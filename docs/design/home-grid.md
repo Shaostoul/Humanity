@@ -36,7 +36,8 @@ owns it (made 2026-12-20).
 - **The car at the kerb, 2026-12-20** (section 12.10): a new home's car parks on its street.
 
 **Not built yet:** the underside's floor, lanes and columns as places to walk (the pod's roller
-door stays shut), the spiral stair, the deck's own opening for the shaft, the trunk's lines as pipe
+door stays shut), the spiral stair, the house floor's own opening over the shaft (the ship's deck
+under it is open since 2026-12-22: ship-geometry.md section 9, rung 1), the trunk's lines as pipe
 rows, the electrolyser, printers, mill, kiln and shredder, the odd rows and the cells further round
 (the generator's rung 3), and everything else in sections 10 to 13.
 

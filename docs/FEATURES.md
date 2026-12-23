@@ -4057,6 +4057,12 @@ sized for its 225 m end vaults.
   drawn at start by a worker thread from the same walls, beds, plants and lamps a near plot is drawn
   from, so at night the far side is a town of small lights and glowing greenhouses
   (`drums.ron`'s `far_plots`, `plot_bake.rs`, `plot_floor.rs`, `src/engine/far_plots.rs`).
+- **The deck opens over a shaft** (2026-12-22): the ship's 5 m deck has a hole exactly where the walls of a
+  lift's or a stair's shaft go down through it, one under each near home and one for any shaft built in
+  the editor: four walls that rise through the whole deck and meet are enough, and moving them moves the
+  hole within a second. `crates/humanity-ship/src/ship_gen/shafts.rs`, `ship_gen/shell.rs`
+  (`open_shafts`), docs/design/ship-geometry.md section 9.
+
 - **Light in the shade on the deck** (2026-12-22, rung 3f): house fronts, garden walls and the
   undersides of eaves are lit by the sunlit grass below them and the far side overhead, following the
   hour, where they were near black at noon. A wall under a deep eave is darker than one in the open,
