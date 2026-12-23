@@ -151,5 +151,5 @@ fn fs_reflect(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
     // A sheltered spot mirrors the thing itself, its own colour under the same light, and not black.
     let open = clamp(pow(nv + s.open, exp2(-16.0 * a - 1.0)) - 1.0 + s.open, 0.0, 1.0);
     let light = once * mix(seen * s.f0, seen, open) * (1.0 - gi_lobe_probes(a)) * reach;
-    return vec4<f32>(max(light, vec3<f32>(0.0)), 0.0);
+    return vec4<f32>(light_out(light), 0.0);
 }
