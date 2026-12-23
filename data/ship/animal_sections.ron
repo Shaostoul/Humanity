@@ -18,9 +18,13 @@
 
     // THE SECTIONS, one row each.
     //   id          its name
-    //   row_pairs   how many pairs of plot rows it takes, right round the ring, from the disc's end. Every
-    //               home in them gives way to grass.
-    //   keeps       the ring's shared cells (data/ship/gen_rules.ron, `shared_cells`) that stay in it
+    //   from_radius_m  the smallest ring that has it, metres in radius: a small ring has few rows, and one pair of them
+    //               would be a large part of its homes
+    //   row_pairs   how many pairs of plot rows it takes, right round the ring, from the disc's end; a second
+    //               section takes the next ones in. The ship generator grows grass on them instead of homes
+    //               (crates/humanity-ship/src/ship_gen/sizing.rs).
+    //   keeps       the ring's shared cells (data/ship/gen_rules.ron, `shared_cells`) that stay in it: the ways
+    //               down to the halls and the air's shafts. Its parks and commons are grass too.
     //   herds       who grazes it. Each herd walks the ring block by block (a block is the ground between two
     //               cross paths) and comes back to where it began:
     //     id            its name
@@ -32,6 +36,7 @@
     sections: [
         (
             id: "belt",
+            from_radius_m: 1000.0,
             row_pairs: 1,
             keeps: ["stair", "ramp", "shaft"],
             herds: [

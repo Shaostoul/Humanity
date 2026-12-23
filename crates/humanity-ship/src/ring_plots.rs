@@ -57,7 +57,7 @@ use serde::{Deserialize, Serialize};
 use crate::det_math;
 use crate::drums::Drums;
 use crate::home_structure::HomeStructure;
-use crate::ship_gen::{self, GenData, GenRules, ShipPlan};
+use crate::ship_gen::{self, CellKind, GenData, GenRules, ShipPlan};
 use crate::ship_structure::{HomeDesign, Plot, PlotDoor, ShipCorridor, ShipStructure, ShipZone};
 
 /// The home pod's file (`HomePod`), relative to the data dir.
@@ -389,6 +389,9 @@ fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), 
         if used.contains(&pair) {
             return Err(format!("{SHARED_PLACES_FILE}: two places on pair {}", place.pair));
         }
+        if matches!(g.cell_kind(rules, pair * 2, 0), CellKind::Grass(_)) {
+            return Err(format!("{SHARED_PLACES_FILE}: {} is on pair {}, where the herds have their grass ({})", place.zone.id, place.pair, ship_gen::SECTIONS_FILE));
+        }
         let b = &place.zone.body;
         if b.width > 2.0 * along + 1e-3 {
             return Err(format!("{SHARED_PLACES_FILE}: {} is {} m along, more than a pair's two rows ({} m)", place.zone.id, b.width, 2.0 * along));
@@ -418,8 +421,8 @@ fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), 
     }
 
     // The plots, on the pairs nearest halfway that are left: p1 the nearest (fore first on a tie).
-    // A pair whose even row's first cell the grid shares holds no home.
-    let home_cell = |o: i64| g.cell_kind(rules, (mid_pair + o) as u64 * 2, 0).is_none();
+    // A pair whose even row's first cell the grid shares, or whose rows are the herds' grass, holds no home.
+    let home_cell = |o: i64| g.cell_kind(rules, (mid_pair + o) as u64 * 2, 0) == CellKind::Home;
     let mut offsets: Vec<i64> = (-(pairs as i64)..pairs as i64).filter(|o| pair_at(*o).is_ok() && !used.contains(&((mid_pair + o) as u64)) && home_cell(*o)).collect();
     offsets.sort_by_key(|o| (o.abs(), *o));
     offsets.truncate(PLOTS as usize);
@@ -456,7 +459,7 @@ fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), 
     drawn.sort_unstable();
     for &pair in &drawn {
         for row in [pair * 2, pair * 2 + 1] {
-            let Some(Some(d)) = g.cell_kind(rules, row, last).map(|k| designs.get(k).cloned().flatten()) else { continue };
+            let Some(Some(d)) = g.cell_kind(rules, row, last).shared().map(|k| designs.get(k).cloned().flatten()) else { continue };
             if (d.door.1 - d.depth).abs() > 1e-3 || d.depth > around + 1e-3 {
                 return Err(format!(
                     "the {} design's door point ({}, {}) is not on its wall facing Main Street (z = its depth, {} m, at most a cell's {around} m): its cells stand across Main Street from the homes",
@@ -513,7 +516,7 @@ fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), 
 /// places' and every order (the home design aside). A test that runs on a data folder of its own
 /// copies them there with `copy_world_ship_files`.
 pub fn world_ship_files(data_dir: &Path) -> Vec<String> {
-    let mut files: Vec<String> = [crate::drums::DRUMS_FILE, ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, SHARED_PLACES_FILE, HOME_POD_FILE]
+    let mut files: Vec<String> = [crate::drums::DRUMS_FILE, ship_gen::RULES_FILE, ship_gen::SECTIONS_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, SHARED_PLACES_FILE, HOME_POD_FILE]
         .iter()
         .map(|s| s.to_string())
         .collect();
@@ -853,7 +856,7 @@ mod tests {
         let g = &plan.rings[0].grid;
         let park = data.rules.shared_cells.iter().position(|c| c.id == "park").expect("a park kind");
         for row in [23u64, 31, 39, 47] {
-            assert_eq!(g.cell_kind(&data.rules, row, g.cells_around - 1), Some(park), "row {row}'s last cell is a park");
+            assert_eq!(g.cell_kind(&data.rules, row, g.cells_around - 1), CellKind::Shared(park), "row {row}'s last cell is a park");
         }
         let err = of_plan(&plan, &drums, &data.rules, design.door, &shared, &pod, &made_up((0.0, around / 2.0))).expect_err("a door facing a street, not Main Street");
         assert!(err.contains("facing Main Street"), "{err}");

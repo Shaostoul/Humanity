@@ -37,12 +37,14 @@ pub mod shell;
 mod tests;
 
 pub use parts::PATH_DEPTH_M;
-pub use sizing::{Figures, HullFigure, LocomotiveFigure, MassFigures, PowerFigures, RingGrid};
+pub use sizing::{CellKind, Figures, HullFigure, LocomotiveFigure, MassFigures, PowerFigures, RingGrid};
 
 /// The orders' folder, under data/.
 pub const ORDERS_DIR: &str = "ship/orders";
 /// The rules' file, under data/.
 pub const RULES_FILE: &str = "ship/gen_rules.ron";
+/// The ring's herds and the rows of grass they have (docs/design/ship-animals.md section 8).
+pub const SECTIONS_FILE: &str = "ship/animal_sections.ron";
 /// The zone kinds' file, under data/.
 pub const ZONE_KINDS_FILE: &str = "ship/zone_kinds.ron";
 /// The space program, under data/: the locomotive's bow rows.
@@ -294,6 +296,42 @@ pub struct SharedCell {
     pub design: Option<String>,
 }
 
+/// Whole pairs of a ring's rows given to grass for its herds: the ground half of a section of
+/// data/ship/animal_sections.ron (its herds are crates/humanity-systems/src/ship_herds.rs's).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct GrassSection {
+    pub id: String,
+    /// The smallest ring that has it, metres in radius: on a small one it would take most of the homes.
+    pub from_radius_m: f64,
+    pub row_pairs: u64,
+    /// The shared cells (`SharedCell::id`) that stay in it.
+    pub keeps: Vec<String>,
+}
+
+impl GrassSection {
+    /// The ground of every section in the file's text, whatever else each of them says. A kept cell the rules do not
+    /// have is refused.
+    pub fn from_ron(text: &str, shared: &[SharedCell]) -> Result<Vec<GrassSection>, String> {
+        #[derive(Deserialize)]
+        struct File {
+            sections: Vec<GrassSection>,
+        }
+        let file: File = ron::from_str(text).map_err(|e| e.to_string())?;
+        Self::check(&file.sections, shared)?;
+        Ok(file.sections)
+    }
+
+    /// Whether the ring has every kind of cell the sections keep.
+    pub fn check(sections: &[GrassSection], shared: &[SharedCell]) -> Result<(), String> {
+        for s in sections {
+            if let Some(k) = s.keeps.iter().find(|k| !shared.iter().any(|c| c.id == **k)) {
+                return Err(format!("section '{}' keeps '{k}', which the ring has no cells of", s.id));
+            }
+        }
+        Ok(())
+    }
+}
+
 /// The stack under the grass (home-grid.md section 7).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -520,6 +558,10 @@ pub struct GenRules {
     pub air: AirRules,
     pub discs: DiscRules,
     pub locomotive: LocomotiveRules,
+    /// The rows that are grass for the herds, from the disc's end: data/ship/animal_sections.ron's, which `GenData::load`
+    /// reads.
+    #[serde(skip)]
+    pub sections: Vec<GrassSection>,
 }
 
 impl GenRules {
@@ -933,7 +975,8 @@ impl GenData {
         let read = |rel: &str| -> Result<String, String> {
             std::fs::read_to_string(data_dir.join(rel)).map_err(|e| format!("data/{rel}: {e}"))
         };
-        let rules = GenRules::from_ron(&read(RULES_FILE)?).map_err(|e| format!("data/{RULES_FILE}: {e}"))?;
+        let mut rules = GenRules::from_ron(&read(RULES_FILE)?).map_err(|e| format!("data/{RULES_FILE}: {e}"))?;
+        rules.sections = GrassSection::from_ron(&read(SECTIONS_FILE)?, &rules.shared_cells).map_err(|e| format!("data/{SECTIONS_FILE}: {e}"))?;
         let kinds = ZoneKinds::from_ron(&read(ZONE_KINDS_FILE)?).map_err(|e| format!("data/{ZONE_KINDS_FILE}: {e}"))?;
         let bow = BowProgram::from_toml(&read(SPACE_PROGRAM_FILE)?).map_err(|e| format!("data/{SPACE_PROGRAM_FILE}: {e}"))?;
         let orders = load_orders(data_dir)?;

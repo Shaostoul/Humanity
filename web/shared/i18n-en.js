@@ -18933,6 +18933,9 @@ window.HOS_I18N_EN = {
       "roof_ribs_too_thin": "The roof's ribs, {{across}} cm across, would each carry {{mpa}} MPa with the air in, more than the {{working}} MPa their steel can safely work at. They need to be at least {{needs}} cm across.",
       "unknown_material": "This ship asks for a hull material, {{id}}, that the rules file does not list."
     },
+    "sections": {
+      "belt": "Pasture belt"
+    },
     "shared": {
       "commons": "Commons",
       "park": "Park",

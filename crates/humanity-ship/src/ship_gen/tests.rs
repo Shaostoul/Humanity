@@ -24,12 +24,13 @@ fn data() -> GenData {
 /// The generator's data with the home grid the master plan's tables of 3.17 to 3.21 were worked
 /// for: the 21 x 34 m cell, 34 m round the ring and 21 m along it (home-grid.md section 8 before
 /// master plan 1.12 made a home's plot 34 x 55 m), and 3.18.1's power for the homes that stood on it.
-/// The sums under those tables are the generator's own; only the grid and the homes' power changed, so
-/// the tests holding them to the plan's worked figures run on these.
+/// The sums under those tables are the generator's own; only the grid and the homes' power changed, and the
+/// herds' grass came (ship-animals.md), so the tests holding them to the plan's worked figures run on these.
 fn old_cell() -> GenData {
     let mut d = data();
     d.rules.grid.cell_around_m = 34.0;
     d.rules.grid.cell_along_m = 21.0;
+    d.rules.sections.clear();
     (d.rules.power.near_star_all_on_mw, d.rules.power.near_star_average_mw, d.rules.power.food_under_lamps_mw) = (11.4, 1.0, 27.57);
     d
 }
@@ -143,7 +144,8 @@ fn ship_gen_the_plot_and_the_steel_ring_match_master_plan_1_12_and_1_14() {
     // 1.12: a home's plot is 34 m along the axis and 55 m round the ring; four plots and a 6 m cross
     // path make a block of at least 226 m, and two plots and a 6 m round path a row pair of 74 m.
     // 1.14: the steel ring, 2,286 m in radius at the floor, holds 252 plots round (63 blocks of four)
-    // and 36 row pairs, is 2,670 m long (36 x 74 m and a path) and holds 17,055 homes.
+    // and 36 row pairs, is 2,670 m long (36 x 74 m and a path) and held 17,055 homes;
+    // 478 of them gave way to the pasture belt (ship-animals.md section 3), which leaves 16,577.
     let d = data();
     let r = &d.rules;
     assert_eq!((r.grid.cell_along_m, r.grid.cell_around_m), (34.0, 55.0));
@@ -152,7 +154,7 @@ fn ship_gen_the_plot_and_the_steel_ring_match_master_plan_1_12_and_1_14() {
     assert_eq!(ring_length(r, 2286.0), 2670.0);
     assert_eq!(steel.pair_pitch_m, 74.0);
     assert_eq!((steel.blocks, steel.cells_around, steel.pairs), (63, 252, 36));
-    assert_eq!(steel.homes, 17055);
+    assert_eq!((steel.homes, steel.grass), (17_055 - 478, 496));
     assert_eq!(steel.margin_m, 0.0, "the ring is its whole row pairs and a path, no floor left at its ends");
     // 1.2 radii is 2,743.2 m: a 37th pair would need 2,744 m, over the steady-spin length.
     assert!(ring_length(r, 2286.0) <= 1.2 * 2286.0);
@@ -209,7 +211,7 @@ fn ship_gen_the_hangars_stand_under_each_pair_of_facing_homes() {
 
 #[test]
 fn ship_gen_the_steel_ship_matches_master_plan_1_14() {
-    // 1.14: two counter-turning rings, 34,110 homes, a turn every 96 s, the rings bare (1.11) so
+    // 1.14: two counter-turning rings, 34,110 homes (33,154 since the pasture belts), a turn every 96 s, the rings bare (1.11) so
     // no water rides them; 2 x 2,670 m and the 80 m between them (the bearing gaps and the hub),
     // 5,420 m without the discs. The hull: the floor and the roof, 41.9 kPa, and, as glass-roof.js
     // case 10 counts them, the air's push across the 68 m from the roof's ties to the hull, 3.0 kPa,
@@ -223,7 +225,7 @@ fn ship_gen_the_steel_ship_matches_master_plan_1_14() {
     let p = plan(&d, "steel_ship");
     let f = &p.figures;
     assert!(p.refusals.is_empty(), "the steel ship is refused: {:?}", p.refusals);
-    assert_eq!(f.homes, 34110);
+    assert_eq!(f.homes, 33154);
     assert_eq!((60.0 / f.spin_rpm).round(), 96.0);
     assert_eq!(round(p.rings[1].x1 - p.rings[0].x0, 3), 5420.0, "the rings and the 80 m between them");
     assert_eq!(f.mass.shield_t, 0.0, "a bare ring carries no water");
@@ -769,7 +771,7 @@ fn ship_gen_shared_cells_number_exactly_what_the_grid_keeps() {
     let mut seen = vec![0u32; d.rules.shared_cells.len()];
     for row in 0..grid.rows {
         for col in 0..grid.cells_around {
-            if let Some(k) = grid.cell_kind(&d.rules, row, col) {
+            if let Some(k) = grid.cell_kind(&d.rules, row, col).shared() {
                 shared += 1;
                 seen[k] += 1;
             }
@@ -778,6 +780,43 @@ fn ship_gen_shared_cells_number_exactly_what_the_grid_keeps() {
     assert_eq!(shared, grid.shared);
     assert_eq!(grid.shared, 528 - 496);
     assert!(seen.iter().all(|&n| n > 0), "every kind of shared cell appears: {seen:?}");
+}
+
+/// THE PASTURE BELT (ship-animals.md section 3, rung 3, 2026-12-23). The steel ship's last pair of rows is
+/// grass right round: every home, park and commons of them, and nothing else on the ring changes. The stairs, ramps
+/// and air shafts in it stay, so no hall loses its way out. The ring's counts are what its cells hold. A ring
+/// under the section's radius has none, and two sections lie side by side from the disc's end.
+#[test]
+fn ship_gen_the_belt_is_grass_and_moves_no_other_cell() {
+    let d = data();
+    let g = plan(&d, "steel_ship").rings[0].grid.clone();
+    let mut without = d.rules.clone();
+    without.sections.clear();
+    let before = RingGrid::new(&without, g.radius_m, g.length_m);
+    assert_eq!((before.homes, before.grass), (17_055, 0));
+    let keeps = |k: usize| ["stair", "ramp", "shaft"].contains(&d.rules.shared_cells[k].id.as_str());
+    let (mut homes, mut shared, mut grass) = (0, 0, 0);
+    for ((cell, now), (_, was)) in g.cell_kinds(&d.rules).into_iter().zip(before.cell_kinds(&without)) {
+        assert_eq!(now, g.cell_kind(&d.rules, cell.0, cell.1), "{cell:?} alone and among them all");
+        match now {
+            CellKind::Home => homes += 1,
+            CellKind::Shared(_) => shared += 1,
+            CellKind::Grass(_) => grass += 1,
+        }
+        let stays = cell.0 < 70 || was.shared().is_some_and(keeps);
+        assert_eq!(now, if stays { was } else { CellKind::Grass(0) }, "{cell:?} was {was:?}");
+    }
+    assert_eq!((homes, shared, grass), (g.homes, g.shared, g.grass));
+    let took = g.gives_way(&d.rules, 0);
+    assert_eq!((took.homes + took.shared, before.homes - took.homes), (g.grass, g.homes));
+    println!("{} homes and {} parks and commons are grass; {} homes stay", took.homes, took.shared, g.homes);
+    assert!(took.homes.abs_diff(474) <= 6, "ship-animals.md section 3 says 474: {}", took.homes);
+    assert_eq!(RingGrid::new(&d.rules, 250.0, 300.0).grass, 0, "a small ring keeps its homes");
+    let mut two = d.rules.clone();
+    two.sections.push(GrassSection { id: "second".into(), row_pairs: 2, ..two.sections[0].clone() });
+    assert_eq!((g.section_rows(&two, 0), g.section_rows(&two, 1)), (70..72, 66..70));
+    let err = GrassSection::from_ron("(sections: [(id: \"a\", from_radius_m: 0.0, row_pairs: 1, keeps: [\"barn\"], herds: [(id: \"b\")])])", &d.rules.shared_cells);
+    assert!(err.as_ref().is_err_and(|e| e.contains("keeps 'barn'")), "{err:?}");
 }
 
 /// THE TRAMS AND THEIR STAIRS (home-grid.md 12.6, 2026-12-22). On the steel ship: 21 lines, one
@@ -801,7 +840,7 @@ fn ship_gen_a_public_stair_stands_over_every_tram_stop() {
     assert_eq!(pairs.into_iter().collect::<Vec<_>>(), [1, 5, 9, 13, 17, 18, 22, 26, 30, 34], "pairs 0 and +1 and every fourth outward");
     assert_eq!(stops.iter().collect::<std::collections::HashSet<_>>().len(), 210, "a cell of its own for each stop");
     for &(row, col) in &stops {
-        assert_eq!(g.cell_kind(&d.rules, row, col), Some(stair), "a stair over the stop at row {row}, column {col}");
+        assert_eq!(g.cell_kind(&d.rules, row, col), CellKind::Shared(stair), "a stair over the stop at row {row}, column {col}");
         assert_eq!((col / 4 + 1) % 3, 0, "column {col} is in the block before a line's path");
         assert!(col % 4 >= 2, "column {col} is one of the two plots nearest the path");
     }
@@ -812,10 +851,11 @@ fn ship_gen_a_public_stair_stands_over_every_tram_stop() {
     for row in 0..g.rows {
         for col in 0..g.cells_around {
             let (a, b) = (g.cell_kind(&d.rules, row, col), g.cell_kind(&even, row, col));
-            if let Some(k) = a { now[k] += 1; }
-            if let Some(k) = b { before[k] += 1; }
+            if let Some(k) = a.shared() { now[k] += 1; }
+            if let Some(k) = b.shared() { before[k] += 1; }
             if a != b {
-                assert!(a.is_none_or(|k| k == stair) && b.is_none_or(|k| k == stair), "row {row}, column {col} was {b:?} and is {a:?}: only stairs and homes change places");
+                let stair_or_home = |k: CellKind| matches!(k, CellKind::Home) || k == CellKind::Shared(stair);
+                assert!(stair_or_home(a) && stair_or_home(b), "row {row}, column {col} was {b:?} and is {a:?}: only stairs and homes change places");
             }
         }
     }
@@ -975,6 +1015,12 @@ fn ship_gen_every_part_names_a_zone_kind_and_every_word_exists() {
             missing.push(key);
         }
         assert!(d.kinds.get(&c.zone).is_some(), "shared cell {} paints zone kind {} that zone_kinds.ron lacks", c.id, c.zone);
+    }
+    for s in &d.rules.sections {
+        let key = format!("ship_gen.sections.{}", s.id);
+        if !has(&key) {
+            missing.push(key);
+        }
     }
     for p in d.plans() {
         if !has(&p.name_key) {

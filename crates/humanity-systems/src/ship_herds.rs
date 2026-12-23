@@ -4,11 +4,12 @@
 //!
 //! IT IS A SUM, NOT A SIMULATION. A herd is a number of heads (data/ship/animal_sections.ron), and the block a
 //! flock is on is the day divided by its stay, so nothing runs each tick and nothing is sent. The ring's air
-//! counts their breath (`ship_air::herds`). Nobody can see them yet, and what they give waits for a counter at
+//! counts their breath (`ship_air::herds`), and the ship generator gives them their rows (`ship_gen::GrassSection`). Nobody can see them yet, and what they give waits for a counter at
 //! General Services: `gives` says how much that is.
 
 use std::path::Path;
 
+use humanity_ship::ship_gen::{GenRules, GrassSection, RingGrid};
 use serde::Deserialize;
 
 use crate::animal_care::CareData;
@@ -41,6 +42,7 @@ pub struct Herd {
 #[serde(deny_unknown_fields)]
 pub struct Section {
     pub id: String,
+    pub from_radius_m: f64,
     pub row_pairs: u64,
     pub keeps: Vec<String>,
     pub herds: Vec<Herd>,
@@ -115,25 +117,19 @@ impl ShipHerds {
         })
     }
 
-    /// `data`'s sections and the ground they have.
-    fn on_ring(data: Sections, grid: &humanity_ship::ship_gen::sizing::RingGrid, rules: &humanity_ship::ship_gen::GenRules) -> Result<Self, String> {
+    /// `data`'s sections and the ground they have. The rows are the generator's (`RingGrid::section_rows`), asked with
+    /// `data`'s own sections, so a refused file and the copy used in its place each have their own ground.
+    fn on_ring(data: Sections, grid: &RingGrid, rules: &GenRules) -> Result<Self, String> {
         let cell_ha = rules.grid.cell_along_m * rules.grid.cell_around_m / 1.0e4;
-        let mut ground = Vec::new();
-        for s in &data.sections {
-            if let Some(k) = s.keeps.iter().find(|k| !rules.shared_cells.iter().any(|c| c.id == **k)) {
-                return Err(format!("section '{}' keeps '{k}', which the ring has no cells of", s.id));
-            }
-            let rows = (s.row_pairs * 2).min(grid.rows);
-            let mut g = Ground { blocks: grid.blocks, grass_ha: 0.0, homes: 0 };
-            for (row, col) in (grid.rows - rows..grid.rows).flat_map(|r| (0..grid.cells_around).map(move |c| (r, c))) {
-                let kind = grid.cell_kind(rules, row, col);
-                g.homes += u64::from(kind.is_none());
-                if !kind.is_some_and(|k| s.keeps.contains(&rules.shared_cells[k].id)) {
-                    g.grass_ha += cell_ha;
-                }
-            }
-            ground.push(g);
-        }
+        let mut rules = rules.clone();
+        rules.sections = data.sections.iter().map(|s| GrassSection { id: s.id.clone(), from_radius_m: s.from_radius_m, row_pairs: s.row_pairs, keeps: s.keeps.clone() }).collect();
+        GrassSection::check(&rules.sections, &rules.shared_cells)?;
+        let ground = (0..rules.sections.len())
+            .map(|s| {
+                let g = grid.gives_way(&rules, s);
+                Ground { blocks: grid.blocks, grass_ha: (g.homes + g.shared) as f64 * cell_ha, homes: g.homes }
+            })
+            .collect();
         Ok(Self { data, ground })
     }
 
@@ -250,7 +246,7 @@ mod tests {
         Sharing::parse(&std::fs::read_to_string(data_dir().join("livestock/sharing.ron")).unwrap()).unwrap()
     }
 
-    /// THE BELT IS THE PLAN'S (section 3): 474 homes give way to 92 ha of grass; what the herds eat stays under
+    /// THE BELT IS THE PLAN'S (section 3): about 474 homes give way to 92 ha of grass; what the herds eat stays under
     /// what may be eaten; the three flocks leave each block within the worms' five days and are 90 days away,
     /// and on every hour of three laps no block holds two flocks, nor cows within 40 days of sheep.
     #[test]

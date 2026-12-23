@@ -67,13 +67,13 @@ fn the_shipped_file_parses_and_a_bad_one_says_why() {
     assert!(ShipAirData::parse(&SHIP_AIR_RON.replace("rot_years: 15.0", "rot_years: 0.0")).is_err());
 }
 
-/// The ring is the generator's: the design's table 12.2.
+/// The ring is the generator's: the design's table 12.2, less the homes that gave way to the pasture belt.
 #[test]
 fn a_ring_holds_the_air_the_generator_gives_it() {
     let m = model();
-    assert_eq!((m.rings, m.size.homes), (2, 17_055.0));
+    assert_eq!((m.rings, m.size.homes), (2, 16_577.0));
     assert!((m.size.volume_m3 / 2.089e9 - 1.0).abs() < 0.01, "{:.4e} m3", m.size.volume_m3);
-    assert!((m.m3_per_home() / 122_487.0 - 1.0).abs() < 0.01, "{:.0} m3 a home", m.m3_per_home());
+    assert!((m.m3_per_home() / 126_019.0 - 1.0).abs() < 0.01, "{:.0} m3 a home", m.m3_per_home());
 }
 
 /// air.ron's garden areas are the garden plans': each home garden by its weight in the homestead's
@@ -110,14 +110,12 @@ fn the_planted_areas_are_the_garden_plans() {
     }
     let data = humanity_ship::ship_gen::GenData::load(&dir).expect("the generator's data");
     let m = model();
-    let weights: f64 = data.rules.shared_cells.iter().map(|c| f64::from(c.weight)).sum();
     let order = &data.orders.iter().find(|(id, _)| id == "steel_ship").expect("the steel ship's order").1;
     let f = humanity_ship::ship_gen::generate("steel_ship", order, &data.rules, &data.bow).figures;
     let grid = humanity_ship::ship_gen::sizing::RingGrid::new(&data.rules, f.radius_m, f.length_m);
-    let shared_per_home = grid.shared as f64 / m.size.homes;
     for (design, plan) in [("commons", "commons_green"), ("park", "park_orchard")] {
-        let cell = data.rules.shared_cells.iter().find(|c| c.design.as_deref() == Some(design)).unwrap_or_else(|| panic!("no {design} cell"));
-        let share = f64::from(cell.weight) / weights * shared_per_home;
+        let cell = data.rules.shared_cells.iter().position(|c| c.design.as_deref() == Some(design)).unwrap_or_else(|| panic!("no {design} cell"));
+        let share = grid.how_many(&data.rules, cell) as f64 / m.size.homes;
         let (b, g) = areas(plan);
         beds += b * share;
         ground += g * share;
@@ -684,7 +682,7 @@ fn the_status_says_how_the_ring_stands_and_what_comes_next() {
     assert!((taken / given - 1.0).abs() < 0.05, "{taken:.0} kg taken in and {given:.0} given back");
     // A person a home breathes out about 0.78 kg a day (air.ron).
     let people = s.gives_back.iter().find(|f| f.key == words::BY_PEOPLE).expect("people breathe").kg_day;
-    assert!((people / 17_055.0 / 0.78 - 1.0).abs() < 0.05, "{people:.0} kg from 17,055 people");
+    assert!((people / 16_577.0 / 0.78 - 1.0).abs() < 0.05, "{people:.0} kg from 16,577 people");
 
     let mut r = Run::new(dark());
     let t = std::time::Instant::now();

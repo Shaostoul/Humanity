@@ -29,7 +29,7 @@ use humanity_ship::plot_bake::{bake, srgb_to_linear, Ground, Lamp, Level, Paint,
 use humanity_ship::plot_floor::{Deal, Picture, PlotFloor};
 use humanity_ship::ring_ground::{self, GroundWindow, Place, RingGround, Seen};
 use humanity_ship::ring_plots;
-use humanity_ship::ship_gen::{self, GenData};
+use humanity_ship::ship_gen::{self, CellKind, GenData};
 use humanity_ship::ship_looks::{Look, Pattern, ShipLooks};
 use humanity_ship::ship_structure::{HomeDesign, ShipStructure, ShipZone};
 use humanity_systems::grow_machines::GrowMedium;
@@ -290,8 +290,9 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
             // The homes and the places stand on the first ring alone, as above.
             let (drawn, places) = if i == 0 {
                 let kind = |row: u64, col: u64| match ring.grid.cell_kind(&data.rules, row, col) {
-                    None => Some(ring_plots::PLOT_KIND.to_string()),
-                    Some(k) => designs.get(k)?.as_ref().map(|d| d.kind.clone()),
+                    CellKind::Home => Some(ring_plots::PLOT_KIND.to_string()),
+                    CellKind::Shared(k) => designs.get(k)?.as_ref().map(|d| d.kind.clone()),
+                    CellKind::Grass(_) => None,
                 };
                 let drawn = ring_plots::drawn_cells(&ship, &data.rules, ring.grid.cells_around);
                 (ring_ground::stand_ins(&drawn, &names, &kind), places(&ship, finishing.as_ref(), frame, ring.x0, bare))

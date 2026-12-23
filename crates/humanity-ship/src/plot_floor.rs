@@ -7,7 +7,7 @@
 //! measures, each a whole number of millimetres in one texel (red the lowest byte), so the shader
 //! finds a spot's cell by the numbers the ship was generated from (`RingGrid`) and nothing is
 //! written down twice. Each row after it is a row of cells, fore to aft: red the picture's number
-//! plus one (0: the bare ground, for a cell with no picture and for a plot drawn as itself), green a
+//! plus one (0: the bare ground, for the herds' grass, a cell with no picture and a plot drawn as itself), green a
 //! number of its own for each plot, so neighbours can differ in tone.
 //!
 //! THE STREETS between the cells are paved all the way, where the streets that stand as themselves
@@ -24,7 +24,7 @@ use crate::drums::FarPlots;
 use crate::home_variety::{plot_looks, seed_of, Recipe, GARDEN_CHOICE};
 use crate::ring_plots::{CellDesign, PLOT_KIND, VERGE_M};
 use crate::ship_gen::sizing::RingGrid;
-use crate::ship_gen::GenRules;
+use crate::ship_gen::{CellKind, GenRules};
 use crate::ship_looks::Look;
 
 /// How many texels of the head are used.
@@ -114,20 +114,19 @@ impl PlotFloor {
         let (rules, ship) = (deal.rules, deal.ship);
         let (w, rows) = (grid.cells_around as usize, grid.rows as usize);
         let mut by_kind: BTreeMap<&str, Vec<(String, usize)>> = BTreeMap::new();
-        for row in 0..grid.rows {
-            for col in 0..grid.cells_around {
-                if deal.drawn.contains(&(row, col)) {
-                    continue;
-                }
-                let kind = match grid.cell_kind(rules, row, col) {
-                    None => PLOT_KIND,
-                    Some(k) => match deal.designs.get(k).and_then(|d| d.as_ref()) {
-                        Some(d) => d.kind.as_str(),
-                        None => continue,
-                    },
-                };
-                by_kind.entry(kind).or_default().push((format!("{}-cell-{row}-{col}", deal.ring), (row as usize + 1) * w + col as usize));
+        for ((row, col), kind) in grid.cell_kinds(rules) {
+            if deal.drawn.contains(&(row, col)) {
+                continue;
             }
+            let kind = match kind {
+                CellKind::Home => PLOT_KIND,
+                CellKind::Shared(k) => match deal.designs.get(k).and_then(|d| d.as_ref()) {
+                    Some(d) => d.kind.as_str(),
+                    None => continue,
+                },
+                CellKind::Grass(_) => continue,
+            };
+            by_kind.entry(kind).or_default().push((format!("{}-cell-{row}-{col}", deal.ring), (row as usize + 1) * w + col as usize));
         }
         let mut texels = vec![[0u8; 4]; w * (rows + 1)];
         for (t, mm) in texels.iter_mut().zip(head(grid, rules, ring_x0, deal.far, deal.paving)) {
@@ -345,23 +344,27 @@ mod tests {
         assert_eq!(drawn, stand, "the drawn cells are the ones something stands on");
         let designs = cell_designs(&d.rules);
         let mut gardens: BTreeMap<String, u64> = BTreeMap::new();
-        for row in 0..g.rows {
-            for col in 0..g.cells_around {
-                let shows = floor.at(row, col).map(|(p, _)| pictures[p].clone());
-                if drawn.contains(&(row, col)) {
-                    assert_eq!(shows, None, "({row}, {col}) is drawn as itself");
-                    continue;
+        let mut grass = 0;
+        for ((row, col), holds) in g.cell_kinds(&d.rules) {
+            let shows = floor.at(row, col).map(|(p, _)| pictures[p].clone());
+            if drawn.contains(&(row, col)) {
+                assert_eq!(shows, None, "({row}, {col}) is drawn as itself");
+                continue;
+            }
+            match holds {
+                CellKind::Home => {
+                    let (kind, garden) = shows.unwrap_or_else(|| panic!("({row}, {col}) is a bare home cell"));
+                    assert_eq!(kind, PLOT_KIND);
+                    *gardens.entry(garden.expect("a home has a garden")).or_default() += 1;
                 }
-                match g.cell_kind(&d.rules, row, col) {
-                    None => {
-                        let (kind, garden) = shows.unwrap_or_else(|| panic!("({row}, {col}) is a bare home cell"));
-                        assert_eq!(kind, PLOT_KIND);
-                        *gardens.entry(garden.expect("a home has a garden")).or_default() += 1;
-                    }
-                    Some(k) => assert_eq!(shows.map(|(kind, _)| kind), designs[k].as_ref().map(|c| c.kind.clone()), "({row}, {col})"),
+                CellKind::Shared(k) => assert_eq!(shows.map(|(kind, _)| kind), designs[k].as_ref().map(|c| c.kind.clone()), "({row}, {col})"),
+                CellKind::Grass(_) => {
+                    assert_eq!(shows, None, "({row}, {col}) is the herds' grass");
+                    grass += 1;
                 }
             }
         }
+        assert_eq!(grass, g.grass, "every cell of the herds' grass is bare ground");
         // Each garden its weight's share (data/homes/variety/homestead.ron), to the nearest cell.
         let homes: u64 = gardens.values().sum();
         for (garden, share) in [("kitchen_garden", 2.0 / 7.0), ("market_garden", 2.0 / 7.0), ("orchard", 1.0 / 7.0), ("lawn_and_beds", 1.0 / 7.0), ("wild_garden", 1.0 / 7.0)] {
