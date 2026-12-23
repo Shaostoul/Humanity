@@ -135,6 +135,9 @@ fn body(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, press: &mut Option<P
 
     // Why this exists: the personal "why" that grounds the mission.
     quiet_card(ui, theme, t("mission.why_exists"), |ui| {
+        // The reason in one line, in his voice (operator 2026-12-23: "It is good").
+        ui.label(RichText::new(t("mission.why_exists_lead")).size(theme.font_size_body).color(theme.text_primary()));
+        ui.add_space(theme.spacing_sm);
         ui.label(RichText::new(t("mission.why_exists_1")).size(theme.font_size_body).color(theme.text_secondary()));
         ui.add_space(theme.spacing_sm);
         widgets::glossary_words(ui, theme, t_marked("mission.why_exists_2"), theme.font_size_body, theme.text_secondary());

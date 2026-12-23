@@ -29,11 +29,9 @@ use crate::gui::{
 /// those snapshots. A rig whose output cannot show what the product shows is
 /// not evidence.
 ///
-/// One honest consequence: the CJK and emoji fallbacks read fonts from the
-/// machine running the test, so snapshots are now machine-dependent for those
-/// codepoints. That is the correct trade for a review rig, because the
-/// alternative is a picture of something nobody runs. The Hack fallback, which
-/// is the one that fixes arrows and box drawing, is machine-independent.
+/// The chain is almost all the app's own files (data/fonts/, Chinese, Japanese
+/// and Korean included), so a snapshot is the same on every computer, except for
+/// a character only the computer's own fonts draw (the last layer, fonts/system.rs).
 ///
 /// Headless (gui/headless.rs): each frame's texture changes are dropped as the frame ends. The
 /// one context here that paints is [`painting_ctx`]'s.

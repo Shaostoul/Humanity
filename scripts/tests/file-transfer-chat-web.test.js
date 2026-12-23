@@ -30,7 +30,7 @@
 //
 // What it proves:
 //  1. The attach step: a file over my private limit in a DM is offered device to device, with the
-//     spec's line ("Files over 6 MB go straight to Ben's device instead of through the server.");
+//     spec's line ("Files over 6 MB go from your device to Ben's while you are both online. The server keeps no copy.");
 //     nothing is uploaded; Send sends one sealed note, to Ben alone, whose text is the offer note
 //     for this file (its BLAKE3, its piece hashes' BLAKE3, 256 KiB pieces) with a pass that
 //     verifies (Dilithium3 over hum/file-pass/v2, the address the page opened, Ann, Ben, the id, an end
@@ -926,8 +926,8 @@ test("1. a file over my private limit in a DM is offered device to device: the s
   const { noble } = await modules();
   const bytes = zipBytes(7 * MB + 123);
   const { going, parts } = await sendFile(s.ann, zip(bytes), null);
-  assert.deepEqual(parts.direct.slice(0, 1), ["Files over 6 MB go straight to Ben's device instead of through the server."], "the spec's line");
-  assert.ok(SHAPES.includes('("Files over 6 MB go straight to Ann\'s device instead of through the server.")'), "which is the spec's, for Ann");
+  assert.deepEqual(parts.direct.slice(0, 1), ["Files over 6 MB go from your device to Ben's while you are both online. The server keeps no copy."], "the spec's line");
+  assert.ok(SHAPES.includes('("Files over 6 MB go from your device to Ann\'s while you are both online. The server keeps no copy.")'), "which is the spec's, for Ann");
   assert.ok(parts.direct[1].includes("Keep this page open"), "and that the page must stay open");
   assert.equal(parts.send.disabled, false, "Send is on");
   assert.equal(s.ann.fetched.filter((f) => f.includes("/api/upload")).length, 0, "nothing uploaded");
@@ -1488,7 +1488,7 @@ test("15. one click on Accept moves the row on at once and starts the transfer, 
   // Each button says what it does in its hint (shell.js's tooltip had only "Tap or click to use this control.").
   assert.equal(rowParts(row).button("cancel") === null, true, "Cancel gone once cancelled");
   const accept = everyUnder(rowOf(s.ben, t.id)).find((e) => e.dataset && e.dataset.ft === "accept");
-  assert.equal(accept.attrs["data-tip-desc"], "Say yes. The file comes straight from Ann's device, and you can choose where to save it.", "Accept's hint");
+  assert.equal(accept.attrs["data-tip-desc"], "Say yes. The file comes from Ann's device, and you can choose where to save it.", "Accept's hint");
 });
 
 
