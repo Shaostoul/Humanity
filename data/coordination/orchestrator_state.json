@@ -354,6 +354,11 @@
       "date": "2026-12-22",
       "decision": "The app own warnings count (warnings-ratchet.js native) runs on a GitHub Windows machine on every push (verify.yml, native-warnings-windows) and on the PC only before a release; `just verify-changed` no longer runs it. The relay count is unchanged.",
       "why": "Operator: \"Yeah, let's give that a shot. Might speed up dev without problems.\" Two compiles of about 9.5 GB per session kept ten builds waiting for memory. Windows and not Linux because the Linux build warns about code only Windows calls."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "HOLD THE NEXT RELEASE until Colony spaceship sends the hash of the street lamps fix (each part of the street gets a short list of the lamps that can reach it).",
+      "why": "v0.1597.0 and main draw the street slower since the town centre, the mall and their lamps (4e486a1558, a32a4d421f, 868d639d90): graphics time a frame, same game, data and shader swapped within minutes: neighbours row 18.5 ms before, 25 to 27 now; Main Street 23.9 before, 29 to 30 now; street 13.2 before, 15.4 now. Every pixel near the lamps checks up to 256 of them; with the lamps skipped the three cost 11.6, 17.7 and 12.0."
     }
   ],
   "active_scopes_to_avoid": [
