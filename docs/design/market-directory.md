@@ -230,6 +230,28 @@ non-glitchy, not before.
 5. **Staleness / expiry.** Inventory rots. Offerings need a TTL or update
    cadence or the "auto-updated list" fills with ghosts.
 
+## Who is kept out (operator, 2026-12-22)
+
+Someone banned or muted on a server sells nothing in its market for as long as that lasts. The
+operator was offered two ways, leaving their offers out or refusing new ones, and answered "Do both":
+
+- **Left out.** The directory shows none of their shops or offers, old or new, those that came through a
+  linked server included; the ordinary listings and the game's sell orders leave theirs out the same way.
+  Nothing is deleted: once the ban or the mute is lifted, all of it is back. A muted person still sees
+  their own listings, to take one down.
+- **Refused.** A new shop, offer, listing, review, sell order or purchase of theirs is turned away and
+  not stored, with the reason in words (the desktop's Publish shows it). Taking an offer or a shop down is
+  still taken, so nothing they no longer sell stays up on other servers.
+- **Not touched.** Votes, account recovery and every other signed object. Reviews they wrote before stay,
+  as their old chat lines do.
+- **Each server decides for itself.** What a linked server passes on is stored and passed on as before,
+  whoever wrote it: the ban is this server's, and the next one may not share it.
+
+One rule holds all of it (`src/relay/handlers/market_access.rs`). The lists ask it inside their own query,
+so an offer left out takes no place on a page. A person's key is public, so only a request they signed
+themselves is answered with "you are banned" or "you are muted". An app that has the market open sees the
+change the next time it asks for the list.
+
 ## The increment ladder (each ships something real on one server)
 
 1. **`offering_v1` + `provider_v1` schemas** (schemas/, this is the shape).

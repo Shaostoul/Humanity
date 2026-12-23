@@ -72,6 +72,17 @@ pub fn is_organisation_object(object_type: &str) -> bool {
     object_type.starts_with("org_")
 }
 
+/// The market's kinds of object: a seller's shop and an offer in one. The public lists leave out those of
+/// anyone banned or muted here, and the public door takes none from them (handlers/market_access.rs).
+pub const MARKET_OBJECTS: [&str; 2] = ["provider_v1", "offering_v1"];
+
+/// The rows of `signed_objects` the public lists show, as a condition: all but the shops and offers of
+/// whoever the market leaves out (marketplace.rs `KEPT_OUT`, keys in hex; the author is stored as bytes).
+fn shown() -> String {
+    let kinds = MARKET_OBJECTS.map(|k| format!("'{k}'")).join(", ");
+    format!("NOT (object_type IN ({kinds}) AND lower(hex(author_pubkey)) IN ({}))", super::KEPT_OUT)
+}
+
 /// What a refusal of an object not in its one form says, the marker `post_object` answers 400 on
 /// (BUG-517).
 pub const NOT_IN_ITS_ONE_FORM: &str = "not in its one form";
@@ -416,7 +427,8 @@ impl Storage {
         })
     }
 
-    /// List signed objects matching the given filters.
+    /// List signed objects matching the given filters, without the shops and offers of anyone the market
+    /// leaves out ([`shown`]).
     ///
     /// Each filter is optional:
     /// - `object_type`: exact match
@@ -435,12 +447,13 @@ impl Storage {
         let limit = limit.unwrap_or(100).min(1000);
 
         // Build dynamic WHERE clause without string concat of user input — bind every value.
-        let mut sql = String::from(
+        let mut sql = format!(
             "SELECT object_id, protocol_version, object_type, space_id, channel_id,
                     author_fp, author_pubkey, created_at, payload_schema_version,
                     payload_encoding, payload, signature, references_json,
                     source_server, received_at
-             FROM signed_objects WHERE 1=1",
+             FROM signed_objects WHERE {}",
+            shown()
         );
         let mut params: Vec<Box<dyn rusqlite::ToSql>> = Vec::new();
         if let Some(t) = object_type {
@@ -475,21 +488,16 @@ impl Storage {
         })
     }
 
-    /// Count signed objects of a given type (or all if `object_type` is None).
+    /// Count signed objects of a given type (or all if `object_type` is None): those the lists show.
     pub fn count_signed_objects(&self, object_type: Option<&str>) -> Result<u64, rusqlite::Error> {
         // Read-only COUNT. Read pool.
         self.with_read_conn(|conn| {
-            let count: i64 = if let Some(t) = object_type {
-                conn.query_row(
-                    "SELECT COUNT(*) FROM signed_objects WHERE object_type = ?1",
-                    params![t],
-                    |row| row.get(0),
-                )?
-            } else {
-                conn.query_row("SELECT COUNT(*) FROM signed_objects", params![], |row| {
-                    row.get(0)
-                })?
-            };
+            let of_type = if object_type.is_some() { "object_type = ?1" } else { "?1 IS NULL" };
+            let count: i64 = conn.query_row(
+                &format!("SELECT COUNT(*) FROM signed_objects WHERE {of_type} AND {}", shown()),
+                params![object_type],
+                |row| row.get(0),
+            )?;
             Ok(count as u64)
         })
     }

@@ -397,20 +397,22 @@ impl Storage {
         })
     }
 
-    /// Get open sell orders for an item type, sorted by price (lowest first).
+    /// Get open sell orders for an item type, sorted by price (lowest first), without those of anyone the
+    /// market leaves out (marketplace.rs `KEPT_OUT`).
     pub fn get_open_orders(
         &self,
         item_type: &str,
     ) -> Result<Vec<TradeOrder>, rusqlite::Error> {
         self.with_conn(|conn| {
-            let mut stmt = conn.prepare(
+            let mut stmt = conn.prepare(&format!(
                 "SELECT id, seller_key, item_type, item_id, quantity, remaining_qty,
                         price_per_unit, currency, status, created_at, filled_at
                  FROM trade_orders
-                 WHERE item_type = ?1 AND status = 'open'
+                 WHERE item_type = ?1 AND status = 'open' AND lower(seller_key) NOT IN ({})
                  ORDER BY price_per_unit ASC, created_at ASC
-                 LIMIT 200"
-            )?;
+                 LIMIT 200",
+                super::KEPT_OUT
+            ))?;
             let rows = stmt.query_map(params![item_type], map_order_row)?;
             rows.collect()
         })

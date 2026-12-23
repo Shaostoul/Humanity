@@ -11185,3 +11185,18 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   item, a quest, Can Chili open and a fleet ledger, at eight widths from 206 to 412 points. Pictures: `avatar_narrow_status`, `avatar_narrow_quests`,
   `avatar_narrow_crafting`.
 - **The website's** Avatar example was looked at too, at 320 and 206 points: nothing ran off.
+
+## BUG-698: a banned person's offers stayed in the market, and they could go on adding to it (FIXED 2026-12-23, found 2026-12-22)
+
+- **Found**: by the bug lane, reading what a ban and a mute stop after BUG-676. The operator chose how it should be: "Do both".
+- **What a person met**: someone banned from a server kept their shop, offers, listings and sell orders in its market,
+  for anyone to answer. They could add new ones too: a shop or an offer is a signed object and a sell order or a review a
+  signed web request, and neither asked who was sending. A muted person, whose listings and reviews BUG-676 had stopped
+  over the chat connection, could send a review, a sell order and an offer the same way.
+- **Fix**: one rule, `src/relay/handlers/market_access.rs`. The market leaves out what a banned or muted person offers
+  (the directory, the listings, the search, the sell orders), what comes through a linked server included, and takes
+  nothing new from them, saying why. All of it is back when the ban or the mute is lifted. They can still take an offer, a
+  shop, a review or an order down. Votes and account recovery ask nothing (docs/design/market-directory.md, "Who is kept out").
+- **Held by**: the four tests in `market_access_tests.rs`, through the real routes, each seen red with the rule asked nowhere.
+- **Not covered**: reviews they wrote before stay up, as their old chat lines do. A market already open on someone's
+  screen changes the next time it asks for the list.

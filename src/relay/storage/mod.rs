@@ -95,7 +95,7 @@ pub use signed_profiles::SignedProfileRecord;
 
 /// A generic signed object record from the Phase 0 PQ substrate.
 pub use signed_objects::{
-    MAX_SIGNED_OBJECT_PAYLOAD, NOT_IN_ITS_ONE_FORM, SignedObjectRecord, author_fingerprint, compute_object_id,
+    MARKET_OBJECTS, MAX_SIGNED_OBJECT_PAYLOAD, NOT_IN_ITS_ONE_FORM, SignedObjectRecord, author_fingerprint, compute_object_id,
     stored_payload,
 };
 
@@ -122,6 +122,9 @@ pub use issuer_trust::{IssuerTrustRow, NEUTRAL_TRUST, MAX_DELTA};
 
 /// Multi-AI agent coordination tracking (v0.116.0).
 pub use agent_sessions::{AgentSessionRow, CLAIM_TIMEOUT_SECS};
+
+/// Whoever this server's market leaves out (handlers/market_access.rs).
+pub use marketplace::KEPT_OUT;
 
 /// A marketplace listing record from the database.
 #[derive(Debug, Clone)]

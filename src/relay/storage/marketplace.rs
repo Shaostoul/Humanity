@@ -6,6 +6,14 @@ use super::Storage;
 use super::{MarketplaceListing, ListingImage};
 use rusqlite::params;
 
+/// Everyone this server's market leaves out: whoever is banned here, or muted, by a moderator or (before
+/// v0.246) by the role of that name. A SELECT of their keys in lower case, for the market's own lists
+/// (listings, sell orders, signed_objects.rs) to read inside their query, so a page is filled with what it
+/// shows. The rule, and the same question about one person, are in handlers/market_access.rs.
+pub const KEPT_OUT: &str = "SELECT lower(public_key) FROM banned_keys
+     UNION SELECT lower(public_key) FROM muted_members
+     UNION SELECT lower(public_key) FROM user_roles WHERE role = 'muted'";
+
 fn map_listing_row(row: &rusqlite::Row) -> rusqlite::Result<MarketplaceListing> {
     Ok(MarketplaceListing {
         id: row.get(0)?,
@@ -124,30 +132,21 @@ impl Storage {
         })
     }
 
-    /// Get all marketplace listings, optionally filtered.
-    pub fn get_listings(&self, category: Option<&str>, status: Option<&str>, limit: usize) -> Result<Vec<MarketplaceListing>, rusqlite::Error> {
+    /// The marketplace's listings, newest first, optionally filtered, without those of anyone it leaves
+    /// out ([`KEPT_OUT`]). `viewer` is who asks, when known: they see their own either way, to take
+    /// one down.
+    pub fn get_listings(&self, category: Option<&str>, status: Option<&str>, limit: usize, viewer: Option<&str>) -> Result<Vec<MarketplaceListing>, rusqlite::Error> {
         self.with_conn(|conn| {
-            let query = format!(
+            let mut stmt = conn.prepare(&format!(
                 "SELECT id, seller_key, seller_name, title, description, category, condition, price, payment_methods, location, images, status, created_at, updated_at
                  FROM marketplace_listings
-                 WHERE 1=1 {} {}
+                 WHERE (?2 IS NULL OR category = ?2)
+                   AND (?3 IS NULL OR status = ?3)
+                   AND (seller_key = ?4 OR lower(seller_key) NOT IN ({KEPT_OUT}))
                  ORDER BY created_at DESC
-                 LIMIT ?1",
-                if category.is_some() { "AND category = ?2" } else { "" },
-                if status.is_some() { if category.is_some() { "AND status = ?3" } else { "AND status = ?2" } } else { "" },
-            );
-            let mut stmt = conn.prepare(&query)?;
-            let listings = if let Some(cat) = category {
-                if let Some(st) = status {
-                    stmt.query_map(params![limit, cat, st], map_listing_row)?
-                } else {
-                    stmt.query_map(params![limit, cat], map_listing_row)?
-                }
-            } else if let Some(st) = status {
-                stmt.query_map(params![limit, st], map_listing_row)?
-            } else {
-                stmt.query_map(params![limit], map_listing_row)?
-            };
+                 LIMIT ?1"
+            ))?;
+            let listings = stmt.query_map(params![limit, category, status, viewer], map_listing_row)?;
             Ok(listings.filter_map(|r| r.ok()).collect())
         })
     }
@@ -168,23 +167,25 @@ impl Storage {
         })
     }
 
-    /// Full-text search marketplace listings using FTS5, with LIKE fallback.
+    /// Full-text search marketplace listings using FTS5, with LIKE fallback, without those of anyone the
+    /// market leaves out ([`KEPT_OUT`]).
     pub fn search_listings(&self, query: &str, limit: usize) -> Result<Vec<MarketplaceListing>, rusqlite::Error> {
         self.with_conn(|conn| {
             let limit = limit.min(200);
 
             // Try FTS5 first.
-            let fts_sql =
+            let fts_sql = format!(
                 "SELECT l.id, l.seller_key, l.seller_name, l.title, l.description, l.category, \
                         l.condition, l.price, l.payment_methods, l.location, l.images, l.status, \
                         l.created_at, l.updated_at \
                  FROM marketplace_fts f \
                  JOIN marketplace_listings l ON f.listing_id = l.id \
-                 WHERE marketplace_fts MATCH ?1 \
+                 WHERE marketplace_fts MATCH ?1 AND lower(l.seller_key) NOT IN ({KEPT_OUT}) \
                  ORDER BY rank \
-                 LIMIT ?2";
+                 LIMIT ?2"
+            );
 
-            match conn.prepare(fts_sql).and_then(|mut s| {
+            match conn.prepare(&fts_sql).and_then(|mut s| {
                 let results: Vec<MarketplaceListing> = s.query_map(params![query, limit], map_listing_row)?
                     .filter_map(|r| r.ok())
                     .collect();
@@ -195,15 +196,16 @@ impl Storage {
                     // Fallback: LIKE search across title, description, category.
                     let escaped = query.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
                     let pattern = format!("%{}%", escaped);
-                    let mut stmt = conn.prepare(
+                    let mut stmt = conn.prepare(&format!(
                         "SELECT id, seller_key, seller_name, title, description, category, \
                                 condition, price, payment_methods, location, images, status, \
                                 created_at, updated_at \
                          FROM marketplace_listings \
                          WHERE (title LIKE ?1 ESCAPE '\\' OR description LIKE ?1 ESCAPE '\\' OR category LIKE ?1 ESCAPE '\\') \
+                           AND lower(seller_key) NOT IN ({KEPT_OUT}) \
                          ORDER BY created_at DESC \
                          LIMIT ?2"
-                    )?;
+                    ))?;
                     let listings = stmt.query_map(params![pattern, limit], map_listing_row)?
                         .filter_map(|r| r.ok())
                         .collect();

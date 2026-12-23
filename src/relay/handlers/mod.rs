@@ -41,6 +41,8 @@ pub mod role_commands;
 /// Key cards (2026-10-22): kept at sign-in, served on request, passed on to linked servers.
 pub mod key_cards;
 pub mod live_conns;
+/// Whose offers this server's market shows and takes: nobody's who is banned or muted here.
+pub mod market_access;
 pub mod move_check;
 pub mod msg_handlers;
 /// What a mute stops (2026-12-22).

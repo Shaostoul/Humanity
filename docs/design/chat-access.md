@@ -294,7 +294,9 @@ holds its private groups' reads too (`src/net/read_wait.rs`).
   react, comment, list, review, stream, or speak in a voice room, and can ring or send a trade to an
   admin or a moderator alone (they may answer a call someone makes to them). One gate asks it of every
   message a socket sends, by its type, before anything acts on it (`handlers/mute.rs`); a direct
-  message, a voice room and a call's signals ask the same rule where they are decided. What they say on a
+  message, a voice room and a call's signals ask the same rule where they are decided, and so does the market,
+  which leaves out what a muted or banned person offers and takes nothing new from them ([market-directory.md](market-directory.md),
+  "Who is kept out"). What they say on a
   linked server is not shown here meanwhile ([federation-activation.md](federation-activation.md), "Kicks and
   mutes stay local").
 - **Voice rooms (BUG-660, 2026-12-22).** Whoever may read a channel may be in its voice room, while
