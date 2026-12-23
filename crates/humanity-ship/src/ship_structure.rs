@@ -2600,7 +2600,7 @@ impl ShipStructure {
                         let z = &self.zones[zi];
                         crate::room_types::zone_words(&z.id, &z.label)
                     };
-                    crate::room_types::corridor_words(&words(g.from_zone_idx), &words(g.to_zone_idx))
+                    crate::room_types::corridor_words(&words(g.from_zone_idx), &words(g.to_zone_idx), g.ground.is_some())
                 },
                 label_is_name: false,
                 roofed: if g.ground.is_some() { 0.0 } else { 1.0 },

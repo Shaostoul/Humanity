@@ -16245,6 +16245,7 @@ window.HOS_I18N_EN = {
     },
     "pack_soon": "Your pack {{place}} will be gone in {{time}} of play. It holds {{items}}.",
     "pack_take_back": "[{{key}}] Take back your pack ({{items}})",
+    "path_between": "Path between {{a}} and {{b}}",
     "place_aboard": "aboard the ship",
     "place_body": "on {{body}}",
     "place_named": "in {{place}}",
