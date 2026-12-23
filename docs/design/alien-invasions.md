@@ -958,6 +958,58 @@ of the weapon's row, not from what you say.
 - *Checked by:* a blow from too far, through a wall or too soon does nothing; two people hitting one attacker both count;
   and somebody with a line of 180 ms fights two of them while somebody else watches, and both see the same.
 
+**Rung 6, species from parts, in four parts** (designed 2026-12-23 from what a creature can do in the game today). One
+family, animal-like. Each part is finished and checked before the next.
+
+*The one idea:* **a part is added only when what it says is true in the game.** A row that says "it climbs" goes into the
+files together with the climbing, never before. So the first files hold fewer parts than section 2.1's examples, a sheet
+never promises what play does not do, and the check for two kinds of answer (2.4) counts only answers a person can
+really use that day. Every later rung adds the parts it makes true.
+
+*6a. The maker and its files.* `data/species/` (planned) as in 2.1 to 2.6, and the code that reads them, checks them and draws a species
+from a seed. A row of `data/attacks/schedule.ron` names a family where it names one species now, so each attack
+brings its own kind. A creature of `data/creatures.csv` can still be named there.
+
+- **The first parts:** five worlds it can come from; a low body on two, three or many pairs of legs; five skins; walking
+  and running; bite, claws, ram and sting; the ways of deciding that differ in play today (how far off one turns on you,
+  and how many of them have to fall before the rest give up); and wanting food, water or a nest.
+- **What a skin does is real:** it stops a share of each of the game's five kinds of damage and lets another through more
+  easily, in the same numbers as a person's own armour. So what you strike with matters, for the first time.
+- **Its sheet travels, not its seed** (2.5). It is saved with the attack, so a game that was closed half way goes on with the
+  same kind, and a server sends it once with the news that one is coming.
+- **It looks like today's box figure,** in its own size, colours and number of legs, until 6b.
+- **For whoever makes parts:** the Cheats page draws a species from a code and puts one in front of you, and shows its whole
+  sheet. `just validate-data` draws thousands.
+- *Checked by:* 100,000 seeds, none stuck, every one with two kinds of answer that work. The same seed gives the same sheet
+  on Windows and on Linux, to the last digit: one test, run on both. A part written into a file while the game
+  runs is in the next species drawn. No two in a row look alike (2.3).
+
+*6b. The body.* One body plan, properly modelled: the low body on pairs of legs, which all three of 6a's bodies are. Heads,
+bodies, legs and tails are modelled parts that join at sockets on one skeleton, and the sheet says which, how long and
+how many. Legs place themselves: each foot stays where it was put until its turn comes, then steps to where the body is
+going, on whatever ground is there. The order of the steps and how long a foot stays down come from published
+measurements of animals, by speed and size. The same skinning on the graphics card that draws people draws these.
+
+- *Checked by:* no foot slides more than a centimetre while it bears weight, over every size and speed the files can
+  make; thirty of them near you inside section 7's share of a frame; and pictures side by side with real animals'.
+
+*6c. Answers in play.* What it senses with, what it fears and what it wants begin to matter.
+
+- **Senses:** one that hears notices somebody who runs from far off and somebody who stands still hardly at all; one that
+  feels the ground, the same but through a wall; one that sees, only what is in front of it, and less in the dark.
+- **Fears:** the goods door's cabinet also gets a horn, lamps and a water spray, each a press like the gun's. One of them is
+  what this kind dreads. Losing half their number ends most attacks, and losing the leader ends one that is led.
+- **Wants:** food, or a bucket of water, put down in the yard draws them off, and they take it and go. That is a win, with
+  the same thanks.
+- **Its notes:** what a person has seen it do is written on its sheet, for everybody on the server. Fighting on Forgiving
+  shows the answers from the start (section 6).
+- *Checked by:* one attack is won in each of the four kinds of way, and somebody who read the notes does better than
+  somebody who did not.
+
+*6d. Its voice and its names.* A few calls for the family, made by us and shifted by size, that say what it is about to do. The crew's
+name for it comes from what one notices first; its own is built from the family's sounds and is checked against
+`names_never.txt`.
+
 Two things building rung 1 showed, for the rungs after it:
 
 - **The home's automatic doors opened for every animal**, so the hens could use the coop's door. An
