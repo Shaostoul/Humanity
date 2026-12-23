@@ -76,6 +76,9 @@ mod doorway_tests;
 /// Every vantage in scripts/home-vantages.json stands in the room it names.
 #[cfg(test)]
 mod home_vantage_tests;
+/// The refuge at the foot of every home's lift: its steel box, its door, its week of air (2026-12-22).
+#[cfg(test)]
+mod refuge_tests;
 /// Open spans in a shell: open to the eye, joined for the walk only to a shared zone (2026-11-13).
 #[cfg(test)]
 mod open_shell_tests;

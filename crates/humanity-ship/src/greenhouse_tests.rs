@@ -163,6 +163,7 @@ fn a_greenhouses_doors_are_glazed_and_hang_in_front_of_their_openings() {
         assert_eq!(p.glazed.is_some(), build.is_some() && !p.is_window, "the door at {:?}", p.center);
         assert_eq!(p.pieces().is_some(), p.glazed.is_some());
         let (Some(b), Some(pieces)) = (build, p.pieces()) else { continue };
+        assert_eq!(p.glazed.map(|g| g.glass), Some(b.glass), "the door's pane is the glass of the wall it stands in");
         glazed += 1;
         let (a, along) = (Vec3::new(w.a.0, 0.0, w.a.1), Vec3::new(w.b.0 - w.a.0, 0.0, w.b.1 - w.a.1).normalize());
         let from_line = (p.center.with_y(0.0) - a).cross(along).length();

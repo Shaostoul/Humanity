@@ -294,7 +294,7 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
                     Some(k) => designs.get(k)?.as_ref().map(|d| d.kind.clone()),
                 };
                 let drawn = ring_plots::drawn_cells(&ship, &data.rules, ring.grid.cells_around);
-                (ring_ground::stand_ins(&drawn, &names, &kind), places(&ship, frame, ring.x0, bare))
+                (ring_ground::stand_ins(&drawn, &names, &kind), places(&ship, finishing.as_ref(), frame, ring.x0, bare))
             } else {
                 Default::default()
             };
@@ -318,11 +318,12 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
 /// The places that stand as themselves (streets, halls, the square) as the light in the shade sees them
 /// from above: `frame` is where the ring's frame stands in the world, `x0` its fore end in it. The home
 /// pods hang under the deck.
-fn places(ship: &ShipStructure, frame: glam::DVec3, x0: f64, bare: ([f32; 3], f32)) -> Vec<Place> {
+fn places(ship: &ShipStructure, finishing: Option<&Finishing>, frame: glam::DVec3, x0: f64, bare: ([f32; 3], f32)) -> Vec<Place> {
     let of = |z: &ShipZone| {
         let ground = Ground { along_m: z.body.width, around_m: z.body.depth };
-        let shell = z.body.bake_shell(&[], true);
-        let seen = Seen::of(&bake(&shell_sheets(&shell, &[], &Worn::default()), &[], ground, bare, PLACE_PX))?;
+        let (shell, worn) = (z.body.bake_shell(&[], true), Worn::of_body(finishing, &z.body));
+        let roof = worn.roof().map(|shape| z.body.bake_roof(shape)).unwrap_or_default();
+        let seen = Seen::of(&bake(&shell_sheets(&shell, &roof, &worn), &[], ground, bare, PLACE_PX))?;
         let at = [f64::from(z.origin.2) - frame.z, f64::from(z.origin.0) - frame.x - x0];
         Some(Place { at, size: [f64::from(z.body.depth), f64::from(z.body.width)], seen })
     };
@@ -377,14 +378,20 @@ fn picture_id((kind, plan): &Picture) -> String {
     format!("{kind}/{}", plan.as_deref().unwrap_or("bare"))
 }
 
-/// The walls, roof and paint a picture's home is dealt, as a plot's is; none of them where the design
-/// takes no finish.
+/// The walls, roof and paint a picture's home is dealt, as a plot's is, or its design names (a shared
+/// hall's roof); none of them where the design takes no finish.
 #[derive(Default)]
 pub(crate) struct Worn<'a>(Option<(&'a Finishing, PlotFinish)>);
 
 impl<'a> Worn<'a> {
     pub(crate) fn of(finishing: Option<&'a Finishing>, p: &Picture) -> Worn<'a> {
-        Worn(finishing.and_then(|f| Some((f, f.of(&picture_id(p))?))))
+        let dealt = finishing.and_then(|f| Some((f, f.of(&picture_id(p))?)));
+        dealt.map_or_else(|| HomeDesign::built_in_ref(&p.0).map_or_else(Worn::default, |d| Worn::of_body(finishing, &d.body)), |d| Worn(Some(d)))
+    }
+
+    /// What a body names for itself.
+    fn of_body(finishing: Option<&'a Finishing>, body: &HomeStructure) -> Worn<'a> {
+        Worn(finishing.and_then(|f| Some((f, f.of_design(body)?))))
     }
 
     /// A part's colour from afar, linear, and its roughness; None for a part its design colours.
@@ -530,8 +537,8 @@ mod tests {
     /// THE WHOLE FAR FLOOR BAKES FROM THE SHIPPED FILES (2026-12-22): a table for each ring; every
     /// picture any of them names, no more than there is room for; every homestead's garden green in
     /// the middle and its home not, so neither is missing; its lamps lighting some of it and most of
-    /// it dark (rung 3d); hardly any of a homestead pale as a slab, its beds full of soil and its roof
-    /// finished (the operator, 2026-12-22: "They just kind of look like cement slabs for houses."); and
+    /// it dark (rung 3d); hardly any of a homestead or a neighbourhood's commons pale as a slab, its beds
+    /// full of soil and its roof finished (the operator, 2026-12-22: "They just kind of look like cement slabs for houses."); and
     /// gardens that differ from one another.
     #[test]
     fn far_plots_bake_every_garden_the_rings_show() {
@@ -572,9 +579,11 @@ mod tests {
                 let lit = p[0].light.chunks_exact(4).filter(|c| c[0].max(c[2]) > 20).count() as f64 / (p[0].px * p[0].px) as f64;
                 assert!((0.02..0.6).contains(&lit), "{plan:?}: {:.0}% lit at night", lit * 100.0);
                 assert!((0.10..0.95).contains(&g), "{plan:?}: {:.0}% green: its garden or its home is missing", g * 100.0);
-                eprintln!("{kind}/{plan:?}: {:.1}% pale", pale(p) * 100.0);
-                assert!(pale(p) < 0.03, "{plan:?}: {:.1}% of its plot reads as pale slab", pale(p) * 100.0);
                 homes.push(&p[0]);
+            }
+            if [ring_plots::PLOT_KIND, "commons"].contains(&kind.as_str()) {
+                eprintln!("{kind}/{plan:?}: {:.1}% pale", pale(p) * 100.0);
+                assert!(pale(p) < 0.03, "{kind}/{plan:?}: {:.1}% of its plot reads as pale slab", pale(p) * 100.0);
             }
         }
         assert!(homes.len() >= 5, "a homestead is dealt five gardens, {} have a picture", homes.len());

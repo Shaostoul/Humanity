@@ -34,7 +34,8 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use crate::home_structure::ShellPart;
+use crate::fibonacci::TrimGroup;
+use crate::home_structure::{HomeStructure, ShellGroup, ShellPart};
 use crate::ship_looks::ShipLooks;
 use serde::{Deserialize, Serialize};
 
@@ -269,6 +270,20 @@ impl Finishing {
         plot_finish(self.picks.get(plot)?, &self.finishes)
     }
 
+    /// The finish `body` names for itself (`HomeStructure::finishes`), None when it names none.
+    pub fn of_design(&self, body: &HomeStructure) -> Option<PlotFinish> {
+        plot_finish(&PlotLook { picks: body.finishes.clone() }, &self.finishes)
+    }
+
+    /// The roofs a design in its own finish stands under, each part in its look, in the design's metres:
+    /// what a zone the player walks in wears over `HomeStructure::generate_meshes`.
+    pub fn own_roofs(&self, body: &HomeStructure) -> Vec<TrimGroup> {
+        let Some(finish) = self.of_design(body) else { return Vec::new() };
+        let Some(shape) = self.roof(&finish) else { return Vec::new() };
+        let group = |g: ShellGroup| Some(TrimGroup { look: self.look(finish.surface(g.part)?).as_group(), verts: g.vertices, indices: g.indices });
+        body.bake_roof(shape).into_iter().filter_map(group).collect()
+    }
+
     /// The shape of a finish's roof.
     pub fn roof(&self, finish: &PlotFinish) -> Option<&RoofShape> {
         self.finishes.shape(&finish.roof_shape)
@@ -420,16 +435,20 @@ impl Finishes {
     }
 }
 
-/// The finish of a plot with picks `look`: None when its recipe has none of a finish's choices (a
-/// park), so it is drawn as its design is. A pick the file does not have is said in the log, and the
-/// first row of its list stands in, so a home edited halfway still stands.
+/// The finish of a plot with picks `look`: None when it has none of a finish's choices (a park), so it
+/// is drawn as its design is. The first row of its list stands in for a choice left out (a hall's
+/// design names a roof and no fence) and for a pick the file does not have, which the log says, so a
+/// home edited halfway still stands.
 pub fn plot_finish(look: &PlotLook, finishes: &Finishes) -> Option<PlotFinish> {
     fn row<'a>(rows: &'a [FinishRow], choice: &str, look: &PlotLook) -> Option<&'a FinishRow> {
-        let id = look.pick(choice)?;
+        let Some(id) = look.pick(choice) else { return rows.first() };
         rows.iter().find(|r| r.id == id).or_else(|| {
             log::warn!("home variety: the {choice} {id} is no row of {FINISHES_FILE}, so its first stands in");
             rows.first()
         })
+    }
+    if [WALLS_CHOICE, ROOF_CHOICE, FENCE_CHOICE, TINT_CHOICE].iter().all(|c| look.pick(c).is_none()) {
+        return None;
     }
     let walls = row(&finishes.walls, WALLS_CHOICE, look)?;
     let roof = row(&finishes.roofs, ROOF_CHOICE, look)?;
@@ -613,6 +632,56 @@ mod tests {
         let gap = red.second.expect("painted boards have gaps");
         assert!(gap.0 < 124 && gap.0 > 60 && gap.1 < 44, "the gaps between red boards are {gap:?}");
         assert_eq!(red.as_group().params2, red.shader_params2());
+    }
+
+    /// NO ROOF ON THE RING IS A BARE SLAB (the operator, 2026-12-22, of the homes seen from outside: "They
+    /// just kind of look like cement slabs for houses."): every solid slab open to the sky, in the
+    /// shared places and in each kind of plot's design, is covered whole by the roof its design names,
+    /// a row of the finishes file. The player's own home names none: it changes only when they pick.
+    ///
+    /// Seen red 2026-12-22 with the mark taken off one slab: "mall: The market's roof is a bare slab", and
+    /// with a roof misspelled: "mall: the roof steel_barell is no row of homes/finishes.ron".
+    #[test]
+    fn no_roof_on_the_ring_is_a_bare_slab() {
+        let f = Finishing::load(&data(), "test", std::iter::empty()).expect("the finishes read");
+        let ship = crate::ring_plots::world_ship(&data()).expect("the steel ship");
+        let home = crate::ship_structure::HOME_ZONE_ID;
+        let below = |id: &str| ship.zones.iter().any(|z| z.id == id && z.origin.1 < -0.5);
+        let mut bodies: Vec<(String, &HomeStructure)> = ship.zones.iter().filter(|z| z.id != home && !below(&z.id)).map(|z| (z.id.clone(), &z.body)).collect();
+        // And the design of every kind of shared cell the generator lays out, seen from outside the ring.
+        let cells = crate::ring_plots::cell_designs(&crate::ship_gen::GenData::load(&data()).expect("the generator reads").rules);
+        bodies.extend(cells.iter().flatten().filter_map(|c| Some((format!("a {}", c.kind), &crate::ship_structure::HomeDesign::built_in_ref(&c.kind)?.body))));
+        let mut roofs = 0;
+        for (id, body) in &bodies {
+            let over = |s: &crate::home_structure::FloorSlab| body.floors.iter().any(|o| o.top > s.top + 1.0 && o.rect() == s.rect());
+            for s in body.floors.iter().filter(|s| !s.passes_light() && !over(s)) {
+                roofs += 1;
+                let name = s.label.clone().unwrap_or_default();
+                assert!(s.roof_eaves.is_some(), "{id}: {name} is a bare slab");
+                let pick = body.finishes.get(ROOF_CHOICE).unwrap_or_else(|| panic!("{id}: {name} names no roof"));
+                assert!(f.finishes.roofs.iter().any(|r| &r.id == pick), "{id}: the roof {pick} is no row of {FINISHES_FILE}");
+                assert!(body.finishes.get(TINT_CHOICE).is_none_or(|t| f.finishes.tint(t).is_some()), "{id}: its paint is no row of {FINISHES_FILE}");
+            }
+            // Its roofs as drawn, from above: the covering's faces over each slab add up to its area.
+            let slate = f.of_design(body).map(|p| f.look(&p.roof).as_group());
+            let drawn = f.own_roofs(body);
+            for s in body.floors.iter().filter(|s| s.roof_eaves.is_some()) {
+                let (x0, z0, x1, z1) = s.rect();
+                let mut area = 0.0;
+                for g in drawn.iter().filter(|g| Some(&g.look) == slate.as_ref()) {
+                    for t in g.indices.chunks_exact(3) {
+                        let p = [0, 1, 2].map(|k| g.verts[t[k] as usize].position);
+                        let clip = |q: [f32; 3]| (q[0].clamp(x0, x1), q[2].clamp(z0, z1));
+                        let inside = p.iter().all(|q| q[0] > x0 - 0.5 && q[0] < x1 + 0.5 && q[2] > z0 - 0.5 && q[2] < z1 + 0.5);
+                        let [a, b, c] = p.map(clip);
+                        area += if inside { ((b.0 - a.0) * (c.1 - a.1) - (c.0 - a.0) * (b.1 - a.1)).abs() * 0.5 } else { 0.0 };
+                    }
+                }
+                let whole = (x1 - x0) * (z1 - z0);
+                assert!(area > whole * 0.98, "{id}: {:?} is roofed over {area:.0} of its {whole:.0} m2", s.label);
+            }
+        }
+        assert!(roofs >= 5, "the town hall's two roofs, the mall's two and a commons' hall, not {roofs}");
     }
 
     /// A finishes file that does not hold together says what is wrong with it.

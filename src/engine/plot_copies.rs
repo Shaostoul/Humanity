@@ -79,15 +79,17 @@ pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[P
             .collect()
     };
     // A design's shell is the same under every garden, so it is made once a design, and each shape of roof
-    // once a design; and its walls and lamps, which light its rooms at night.
-    let mut shells: BTreeMap<(&str, bool, Detail), Vec<usize>> = BTreeMap::new();
-    let mut roofs: BTreeMap<(&str, bool, &str), Vec<usize>> = BTreeMap::new();
-    let mut rooms: BTreeMap<&str, (Walls, Vec<Lamp>)> = BTreeMap::new();
+    // once a design; and its walls and lamps, which light its rooms at night. A design goes by where it
+    // stands in memory: each is built in once.
+    let mut shells: BTreeMap<(*const HomeDesign, bool, Detail), Vec<usize>> = BTreeMap::new();
+    let mut roofs: BTreeMap<(*const HomeDesign, bool, &str), Vec<usize>> = BTreeMap::new();
+    let mut rooms: BTreeMap<*const HomeDesign, (Walls, Vec<Lamp>)> = BTreeMap::new();
     let ground = Ground { along_m: site.along_m, around_m: site.around_m };
     let mut parts = Vec::new();
     for (n, name) in names.iter().enumerate() {
         let (kind, garden) = name;
         let Some(design) = HomeDesign::built_in_ref(kind) else { continue };
+        let key: *const HomeDesign = design;
         let worn = Worn::of(finishing, name);
         let plans = GardenPlan::for_plot(data_dir, kind, garden.as_deref());
         let beds: Vec<_> = plans.iter().flat_map(|(id, _)| plot_gardens::design_beds(data_dir, id, &design.body.zones, media)).collect();
@@ -97,7 +99,7 @@ pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[P
         // The beds' sides alone: their crops are on the picture, which a soil bed's top would hide.
         let beds = (!indices.is_empty()).then(|| Piece { part: ShellPart::Fixed, skin: Skin::Solid(plot_gardens::bed_colour(data_dir, &beds)), vertices, indices });
         let beds = beds.map(|p| without(p, |t| t.iter().all(|v| v.normal[1] > 0.9)));
-        let (walls, lamps) = &*rooms.entry(kind).or_insert_with(|| {
+        let (walls, lamps) = &*rooms.entry(key).or_insert_with(|| {
             let shell = design.body.bake_shell(&[], true);
             (Walls::of(&far_plots::shell_sheets(&shell, &[], &Worn::default()), ground, WALLS_PX), far_plots::lamps(design))
         });
@@ -105,9 +107,9 @@ pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[P
         let beds = beds.map(lit);
         for turned in [false, true] {
             let beds = stand(beds.as_slice(), turned);
-            let roof = worn.roof().map(|shape| &*roofs.entry((kind.as_str(), turned, shape.id.as_str())).or_insert_with(|| stand(&roof_pieces(&design.body, shape).into_iter().map(lit).collect::<Vec<_>>(), turned)));
+            let roof = worn.roof().map(|shape| &*roofs.entry((key, turned, shape.id.as_str())).or_insert_with(|| stand(&roof_pieces(&design.body, shape).into_iter().map(lit).collect::<Vec<_>>(), turned)));
             for detail in Detail::ALL {
-                let shell = shells.entry((kind.as_str(), turned, detail)).or_insert_with(|| stand(&pieces(&design.body, detail).into_iter().map(lit).collect::<Vec<_>>(), turned));
+                let shell = shells.entry((key, turned, detail)).or_insert_with(|| stand(&pieces(&design.body, detail).into_iter().map(lit).collect::<Vec<_>>(), turned));
                 parts.push((set_index(n, turned, detail), shell.iter().chain(roof.into_iter().flatten()).chain(&beds).copied().collect::<Vec<_>>()));
             }
         }

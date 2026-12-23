@@ -251,7 +251,10 @@ node scripts/gen-i18n.js
 The front page's search needs one file you write yourself, not a translation: the words people type in
 your language. Copy `data/i18n/zh/front_door/search_words.json` to your language's folder and replace its
 rows. A row holds words that mean the same thing to someone in trouble, and only those: a near match in
-a row about health sends a person to the wrong guide.
+a row about health sends a person to the wrong guide. Try words said of plants and of people alike ("died", "sick")
+the way someone would say them of themselves. End a row with the English words the guides use, so it
+also finds guides nobody has translated yet. Keep the `names` line as it is: it lets every plant's name in your
+language (from your `plants.csv.json`) find the guides for plants.
 
 ## Adding new words to the app (for developers)
 

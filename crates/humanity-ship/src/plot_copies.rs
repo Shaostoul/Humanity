@@ -546,7 +546,7 @@ mod tests {
                 eprintln!("{kind} {detail:?}: {triangles} triangles in {} pieces", made.len());
                 assert!(!made.is_empty(), "{kind} {detail:?} has nothing to draw");
                 // Nothing lies on the ground over the picture there (seen in the shell's floor plate).
-                let plates: f32 = made.iter().map(|p| seen_from_above(&(p.vertices.clone(), p.indices.clone()))).sum();
+                let plates: f32 = made.iter().map(|p| seen_from_above(&p.vertices, &p.indices)).sum();
                 let low = made.iter().flat_map(|p| p.indices.iter().map(|&k| &p.vertices[k as usize])).filter(|v| v.position[1] < GROUND_M && v.normal[1] > 0.9).count();
                 eprintln!("{kind} {detail:?}: {plates:.0} m2 of faces looking up");
                 assert_eq!(low, 0, "{kind} {detail:?}: a floor lies over the picture");

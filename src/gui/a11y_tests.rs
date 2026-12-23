@@ -84,7 +84,7 @@ fn tab_walk_of(max: usize, state: GuiState, mut draw: impl FnMut(&egui::Context,
         let label = info.as_ref().and_then(|i| i.label.clone()).filter(|l| !l.trim().is_empty()).unwrap_or_else(|| labelled_name(&out, id));
         // One quiet frame for the hint to come up under focus.
         frame(Vec::new(), &mut state);
-        let hinted = ctx.memory(|m| m.areas().visible_layer_ids().iter().any(|l| l.order == egui::Order::Tooltip));
+        let hinted = !crate::gui::widgets::hint::audit::up(&ctx).is_empty();
         stops.push(Stop {
             id,
             role: info.as_ref().map(|i| i.role),
@@ -180,7 +180,7 @@ fn a11y_converted_pages_are_reachable_named_and_hinted_by_keyboard() {
 
 /// THE TOP MENU'S TAB WALK (navigation rung 2, 2026-11-03; docs/design/navigation.md section 12):
 /// on the Chat page, Tab reaches every button of both rows in order (the eight categories, the
-/// Aa switch, then the second row's pages), then the notices bell, and comes round; every stop
+/// language button, the Aa switch, then the second row's pages), then the notices bell, and comes round; every stop
 /// tells assistive technology its name (its words, also in icons-only mode) and shows its hint on
 /// focus. Back and Forward have nowhere to go on a fresh page, so they are not stops (they say why
 /// under the pointer).
@@ -197,6 +197,7 @@ fn a11y_the_top_menu_names_and_hints_every_stop() {
     let menu = crate::gui::navigation::menu();
     let chat = menu.desktop.iter().find(|c| c.id == "chat").expect("Chat");
     let mut want: Vec<String> = menu.desktop.iter().map(|c| t_dyn(&c.button.label).to_string()).collect();
+    want.push(t("nav.language").to_string());
     want.push(t("nav.display_mode").to_string());
     want.extend(chat.items.iter().map(|b| t_dyn(&b.label).to_string()));
     for mode in [crate::gui::NavDisplayMode::Both, crate::gui::NavDisplayMode::IconOnly] {

@@ -1,5 +1,8 @@
 # Live funding: what donations bring in against what the project costs
 
+**To be replaced (planned 2026-12-22):** the figures below become the books of `docs/design/money-page.md`,
+with regular costs, a history and one address, `/money`.
+
 **Status (checked against the code 2026-12-16):** rung 1 built as described: the limits in
 `src/relay/storage/funding_figures.rs` (32 rows, 80-character names, 300-character https links,
 up to $1,000,000), the guarded ALTER, the admin-only update in

@@ -298,7 +298,8 @@
             "real",
             "beginner",
             "food"
-          ]
+          ],
+          "search": "grow a tomato in a pot, growing tomatoes; my tomato is dying, died, dead, sick, wilting, drooping; yellow leaves, leaves turning yellow; brown spots, black spots on the leaves; holes in the leaves, something is eating my tomatoes, caterpillars; flowers falling off; tall, thin, leggy; black patch on the bottom of the tomato"
         },
         {
           "title": "Starting Seeds",
@@ -307,7 +308,8 @@
             "guide",
             "real",
             "food"
-          ]
+          ],
+          "search": "grow my plants from seed; seeds not coming up, nothing came up; seedlings falling over, seedlings dying; tall, thin, leggy, pale seedlings; mold on the soil"
         },
         {
           "title": "Saving Your Own Seeds",
@@ -488,7 +490,8 @@
           "tags": [
             "guide",
             "real"
-          ]
+          ],
+          "search": "what my plant needs: light, water, food; yellow leaves, leaves turning yellow, pale leaves, which leaves went yellow first; wilting at noon; when and where to prune, pinching out"
         },
         {
           "title": "Your Soil, Specifically",
@@ -518,7 +521,8 @@
             "guide",
             "real",
             "food"
-          ]
+          ],
+          "search": "my plants are doing badly; not growing well; poor soil, bad soil; soil test, pH, acid, alkaline, lime, fertilizer, fertiliser; lead in the soil"
         },
         {
           "title": "Watering and Irrigation",
@@ -527,7 +531,8 @@
             "guide",
             "real",
             "food"
-          ]
+          ],
+          "search": "my plant is dying, died, wilting, drooping, limp; leaves curling, dry, scorched, brown edges; too much water, too little water; how often to water my plants, how much water, when to water; hose, sprinkler, drip"
         },
         {
           "title": "The Growing Calendar",
@@ -562,7 +567,8 @@
           "tags": [
             "guide",
             "real"
-          ]
+          ],
+          "search": "my plant is dying, died, dead, sick, diseased, wilting, drooping; my flowers, herbs, vegetables, fruit trees; yellow leaves, leaves turning yellow; brown spots, black spots, white powder, mildew, mold on the leaves; leaves curling, leaves falling off; holes in the leaves, something is eating my plants; bugs on my plants, insects, mites, ants, aphids, whiteflies, beetles, caterpillars, slugs, snails"
         },
         {
           "title": "Growing Mushrooms",
@@ -1024,7 +1030,8 @@
             "water",
             "food",
             "safety"
-          ]
+          ],
+          "search": "I am sick, I feel sick, my child is sick; vomiting, throwing up, nausea, diarrhea, diarrhoea, stomach cramps, fever; dehydrated, dehydration; food poisoning, botulism"
         },
         {
           "title": "Rats, Flies, Mosquitoes and Ticks",
@@ -1101,7 +1108,8 @@
             "real",
             "health",
             "safety"
-          ]
+          ],
+          "search": "I want to die, wanting to die, I don't want to live, dont want to live, want to kill myself, killing myself, end my life, suicide, suicidal, self-harm; my friend, my family, my child, someone wants to die, is suicidal, talks about suicide; depressed, depression, hopeless; anxious, anxiety, panic attack, stressed; lonely, loneliness, grief; can't sleep, trouble sleeping"
         },
         {
           "title": "Helping Your Neighbours After a Disaster",

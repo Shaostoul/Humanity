@@ -107,7 +107,8 @@ Each of the four parts looks like this (shortened):
 - `items`: the `id`s of entries elsewhere in the file. To move a page to another group, or to
   another part, cut its id from one `items` list and paste it into another. **Every category and
   every item must be in exactly one group**: the file is refused if one is missing or listed twice.
-  The buttons in a corner's part of the bar stand in the order you write them, group after group. The
+  The icons in a corner's column stand in the order you write them, group after group, the first
+  nearest the corner. The
   list page (System's **More**, and the Menu page) shows groups and pages A to Z instead.
 - `parts`: the pages that share an item's button. Write the item as
   `{ "id", "label", "hint", "parts" }`: `id` is the page the button opens, `label` and `hint` are the
@@ -118,13 +119,12 @@ Each of the four parts looks like this (shortened):
 - `label_style`, at the top of `realms`: `level` (the picture in the corner and the word beside
   it) or `diagonal` (the word at 45 degrees on a bigger triangle, whose size is **Corner triangle**
   in **Settings**, **Appearance**). Save, and the corners change at once.
-- `rows_up_to`, at the top of `realms` (2 as it comes): the most rows a corner's buttons may take.
-  They use as few as they can. Where the names would need more rows than this, the buttons show
-  their pictures alone; where even the pictures do not fit, the last button is **More**, which opens
-  the list of all the part's pages. Set it to `1` for bars that are never more than one row tall (you
-  will see pictures sooner), or `3` to keep the names on a smaller window (when the names are chosen). It cannot be `0`. With
-  `label_style` set to `diagonal` there is no room in the bar for buttons, so a corner opens the list
-  of its pages instead. Save, and the corners change at once.
+- `icon_height`, at the top of `realms` (44 as it comes): how tall each page's icon stands in its
+  corner's column, where the window is tall enough for them all. On a lower window they stand closer
+  together, down to 28, and where even that is too tall the last icon is **More**, which opens the list
+  of all the part's pages. Any number from 28 to 96: try `56` for bigger targets, `32` to keep them
+  close to their corners. With `label_style` set to `diagonal` there are no columns of icons, so a
+  corner opens the list of its pages instead. Save, and the corners change at once.
 
 ## Step by step: put Browser first under Apps
 
@@ -209,7 +209,7 @@ entry. The usual causes:
 - A `colour` not among the ten, or a category `icon` the desktop cannot draw.
 - In `realms`: a category or item in no group, or in two; two parts in one corner; an `items` or `parts` id
   that is no entry of the file; an `icon` the desktop cannot draw; a group with nothing in it; a `page` that is not in one of that part's
-  own groups; `rows_up_to` below 1.
+  own groups; `icon_height` below 28 or above 96.
 - A timing outside its range.
 
 When the file is read, the log says `data/gui/navigation.json was saved: the top menu was read again`.

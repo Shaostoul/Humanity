@@ -495,7 +495,8 @@ fold by the heading (`widgets::how_it_works`).
    Library's rail does:
    - a search box. It searches titles, summaries, steps, tools and **the signs in `problems`**,
      so "jar lid pops up" finds "Test the seals on home-canned jars". People usually arrive with a
-     symptom, not a title.
+     symptom, not a title. Since 2026-12-22 it reads plain words as the front page does, so
+     "diarrhea" finds the guide that says "diarrhoea" (front-door.md section 7.4).
    - **Doing now**: this person's unfinished real runs, each with its next step or the time left
      on its timer.
    - **Due soon**: repeats due in the next 14 days, and overdue ones.

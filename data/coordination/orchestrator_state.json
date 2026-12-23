@@ -404,6 +404,11 @@
       "date": "2026-12-22",
       "decision": "The four corners change shape (told to the Four corners session directly): each corner keeps its button and label, its icons run along the side of the window from that corner, and pointing at an icon shows its name horizontally beside it, then the description. The bars keep Life then the clock, System then the WIP banner, Play then the door, Society then the chat button. The names spelled downwards are dropped and never landed; the language button stays, in System's column. The Theme page follows after it.",
       "why": "The operator, 2026-12-22: \"I'm not happy with the current menu. Let's change how it is. Same 4 corners. Icons go vertical from their corner icon with its label. Icons can be by themselves, mouse over shows horizontal text then description continue right. Easier on the eyes. The top remains the life button but, after that becomes the clock horizontally. Then extrapolate to all 4 corners.\""
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "One address, /money, shows what comes in, what goes out, regular costs, a dated history, and the facts about the HOS coin, on united-humanity.us and public.guide and in the app; the Wallet gets a coin checker for any coin. Plan: docs/design/money-page.md.",
+      "why": "The operator: \"What if we just go full crystal clear transparency?\", \"I want people to be able to got to a single URL and see what's what\", \"I guess we need like an expenses/revenue thing? We could show like, what are recurring costs and a history. Like for namecheap.\" The coin stays a disclosure in its own book, never counted as project funding, and nothing about it goes live before a dated finding. He enters and publishes his own figures; none go in the repository."
     }
   ],
   "active_scopes_to_avoid": [

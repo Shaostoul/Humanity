@@ -790,6 +790,8 @@ pub struct LibraryEntry {
     /// them, `catalog.json` assigns them). A category is the one shelf a doc
     /// sits on; these are every other way someone might look for it.
     pub tags: Vec<String>,
+    /// What someone who needs it would type (catalog.json `search`), lines apart by `;`.
+    pub search: String,
 }
 
 /// A Library document's slug from its file's name in data/library/, exactly the way
@@ -978,6 +980,8 @@ pub fn load_library(data_dir: &std::path::Path) -> LibraryData {
             file: String,
             #[serde(default)]
             tags: Vec<String>,
+            #[serde(default)]
+            search: String,
         }
         #[derive(serde::Deserialize)]
         struct DocCat {
@@ -1037,6 +1041,7 @@ pub fn load_library(data_dir: &std::path::Path) -> LibraryData {
                                     title: d.title,
                                     body,
                                     tags: d.tags,
+                                    search: d.search,
                                 })
                         })
                         .collect(),

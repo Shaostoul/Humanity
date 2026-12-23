@@ -106,8 +106,9 @@ test("the home pods are on Basement 1 and on no other level, and no house is on 
   const pod = plan.bodies.find((b) => b.id === "pod-p1");
   assert.ok(pod, "the plan has p1's home pod");
   const podRooms = plan.rooms.filter((r) => String(r.id).startsWith("pod-p1:"));
-  // One open room round the lift's shaft (its areas are the HUD's, not walled rooms), and the shaft.
-  assert.deepStrictEqual(podRooms.map((r) => r.name).sort(), ["Home pod", "Lift"], `the pod's rooms: ${podRooms.map((r) => r.id)}`);
+  // One open room round the lift's shaft (its areas are the HUD's, not walled rooms), the shaft, and
+  // the refuge (2026-12-22).
+  assert.deepStrictEqual(podRooms.map((r) => r.name).sort(), ["Home pod", "Lift", "Refuge"], `the pod's rooms: ${podRooms.map((r) => r.id)}`);
   assert.deepStrictEqual(podRooms.filter((r) => r.level !== -1).map((r) => r.id), [], "every room of the pod is on Basement 1");
   // Each body alone in the plan: the pod's walls are on Basement 1 and not on the ground or Storey
   // 2; the home's are not on Basement 1.

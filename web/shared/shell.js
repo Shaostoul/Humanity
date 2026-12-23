@@ -1123,14 +1123,18 @@
     :root[data-topbar="corners"] {
       --hos-cb-h: var(--nav-primary-height, 48px);
       --hos-cb-e: var(--nav-active-border-width, 2.65px);
-      /* Each bar is as many rows tall as the taller of its two corners' sections (13.22: every page a
-         button, in up to NAV_REALM_ROWS_UP_TO rows; navLayoutCorners sets the two counts). */
-      --hos-cb-top: calc(var(--hos-cb-h) * var(--hos-top-rows, 1));
-      --hos-cb-bottom: calc(var(--hos-cb-h) * var(--hos-bottom-rows, 1));
+      /* Each side of the window keeps a column of icons (13.25): as wide as a bar is tall, or as the
+         names ask where they show; navLayoutCorners sets the two widths and an icon's height. */
+      --hos-side-l: var(--hos-cb-h);
+      --hos-side-r: var(--hos-cb-h);
+      --hos-row-h: 44px;
       /* The bottom bar stands where the warning strip would: the footer and the page's end stand on it. */
-      --hos-wip-h: var(--hos-cb-bottom) !important;
+      --hos-wip-h: var(--hos-cb-h) !important;
     }
-    :root[data-topbar="corners"] .hub-nav { padding: 0; gap: 0; min-height: var(--hos-cb-top); background: transparent; backdrop-filter: none; border-bottom: 0; }
+    /* The page stands between the two columns, and so do the shell's own fixed strips. */
+    :root[data-topbar="corners"] body { padding-left: var(--hos-side-l) !important; padding-right: var(--hos-side-r) !important; }
+    :root[data-topbar="corners"] .hos-parts, :root[data-topbar="corners"] .site-footer { left: var(--hos-side-l); right: var(--hos-side-r); }
+    :root[data-topbar="corners"] .hub-nav { padding: 0; gap: 0; min-height: var(--hos-cb-h); background: transparent; backdrop-filter: none; border-bottom: 0; }
     :root[data-topbar="corners"] .hub-nav > :not(.hos-bar) { display: none !important; }
     :root[data-topbar="corners"] .nav-separator, :root[data-topbar="corners"] .hos-wip-strip { display: none !important; }
     :root[data-topbar="corners"] #hos-help-toggle { display: none !important; }
@@ -1142,14 +1146,16 @@
     :root[data-topbar="corners"] .site-footer.collapsed { transform: translateY(calc(100% + var(--hos-wip-h, 0px))); }
     :root[data-topbar="corners"] .site-footer.collapsed .footer-toggle { bottom: calc(100% + var(--hos-wip-h, 0px)); }
     :root[data-topbar="corners"] .footer-toggle { transition: color 0.15s, background 0.15s, bottom 0.25s ease; }
-    :root[data-topbar="corners"] .hub-nav .hos-bar { display: flex; align-items: flex-start; gap: 0; flex: 1; min-width: 0; height: var(--hos-cb-top); }
+    :root[data-topbar="corners"] .hub-nav .hos-bar { display: flex; align-items: flex-start; gap: 0; flex: 1; min-width: 0; height: var(--hos-cb-h); }
     .hos-bar-gap { flex: 1 1 0; min-width: 0; }
     .hos-corners-ground, .hos-corners-tint { position: fixed; inset: 0; pointer-events: none; }
     /* The ground and the tint are the page layer's top: over the page, under everything that floats. */
     .hos-corners-ground {
       z-index: calc(var(--z-page) + 98);
-      background: linear-gradient(var(--bg), var(--bg)) top / 100% var(--hos-cb-top) no-repeat,
-                  linear-gradient(var(--bg), var(--bg)) bottom / 100% var(--hos-cb-bottom) no-repeat;
+      background: linear-gradient(var(--bg), var(--bg)) top / 100% var(--hos-cb-h) no-repeat,
+                  linear-gradient(var(--bg), var(--bg)) bottom / 100% var(--hos-cb-h) no-repeat,
+                  linear-gradient(var(--bg), var(--bg)) left / var(--hos-side-l) 100% no-repeat,
+                  linear-gradient(var(--bg), var(--bg)) right / var(--hos-side-r) 100% no-repeat;
     }
     /* The window's edges in the colour of the realm you are in (corners.rs vignette): strongest at
        the edge, gone a share of the window's shorter side in; under the sections, which hide it. */
@@ -1168,15 +1174,14 @@
     :root[data-topbar="menu"][data-realms] .hos-corners-tint { top: var(--hos-nav-h, 0px); }
     :root[data-topbar="menu"][data-realm-lit] .nav-separator { animation: none; background: var(--hos-lit); }
     .hos-corners-bottom {
-      position: fixed; left: 0; right: 0; bottom: 0; height: var(--hos-cb-bottom); z-index: var(--z-menu-1);
+      position: fixed; left: 0; right: 0; bottom: 0; height: var(--hos-cb-h); z-index: var(--z-menu-1);
       display: flex; align-items: flex-end; font-size: 15px; pointer-events: none;
     }
     .hos-corners-bottom > * { pointer-events: auto; }
     .hos-corners-bottom > .hos-bar-gap { pointer-events: none; }
-    /* A section and the band on its end are its own rows tall (--hos-rows, set by navLayoutCorners
-       to its corner's rows: 13.22), standing at the window's edge; their slants as long as they are
-       tall, so they end at 45 degrees whatever their height. */
-    .hos-sec, .hos-band { --hos-sh: calc(var(--hos-cb-h) * var(--hos-rows, 1)); }
+    /* A section and the band on its end are the bar's height, their slants as long, so they end at 45
+       degrees. */
+    .hos-sec, .hos-band { --hos-sh: var(--hos-cb-h); }
     .hos-sec {
       position: relative; isolation: isolate; display: flex; align-items: center; gap: 4px; min-width: 0;
       flex: 0 1 auto; box-sizing: border-box; background: var(--realm); height: var(--hos-sh);
@@ -1184,7 +1189,7 @@
     .hos-corners-bottom > .hos-sec, .hos-corners-bottom > .hos-band { align-self: flex-end; }
     /* The card-coloured fill, behind the section's own content (it isolates: the page under it is not reached). */
     .hos-sec::before { content: ''; position: absolute; inset: 0; z-index: calc(var(--z-page) - 1); background: var(--bg-card); }
-    .hos-sec[data-corner="top_left"] { padding-right: calc(var(--hos-sh) + 2px); clip-path: polygon(0 0, 100% 0, calc(100% - var(--hos-sh)) 100%, 0 100%); }
+    .hos-sec[data-corner="top_left"] { flex: none; padding-right: var(--hos-sh); clip-path: polygon(0 0, 100% 0, calc(100% - var(--hos-sh)) 100%, 0 100%); }
     .hos-sec[data-corner="top_left"]::before { clip-path: polygon(0 0, calc(100% - var(--hos-cb-e) * 1.4142) 0, calc(100% - var(--hos-sh) - var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e)), 0 calc(100% - var(--hos-cb-e))); }
     .hos-sec[data-corner="top_right"] { flex: none; padding-left: var(--hos-sh); clip-path: polygon(0 0, 100% 0, 100% 100%, var(--hos-sh) 100%); }
     .hos-sec[data-corner="top_right"]::before { clip-path: polygon(calc(var(--hos-cb-e) * 1.4142) 0, 100% 0, 100% calc(100% - var(--hos-cb-e)), calc(var(--hos-sh) + var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e))); }
@@ -1192,17 +1197,11 @@
     .hos-sec[data-corner="bottom_left"]::before { clip-path: polygon(0 var(--hos-cb-e), calc(100% - var(--hos-sh) - var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 1.4142) 100%, 0 100%); }
     .hos-sec[data-corner="bottom_right"] { flex: none; padding-left: var(--hos-sh); clip-path: polygon(var(--hos-sh) 0, 100% 0, 100% 100%, 0 100%); }
     .hos-sec[data-corner="bottom_right"]::before { clip-path: polygon(calc(var(--hos-sh) + var(--hos-cb-e) * 0.4142) var(--hos-cb-e), 100% var(--hos-cb-e), 100% 100%, calc(var(--hos-cb-e) * 1.4142) 100%); }
-    .hos-sec .hos-bar-btn { min-height: calc(var(--hos-cb-h) - 12px); min-width: calc(var(--hos-cb-h) - 12px); }
-    /* Back and Forward alone in Life's section (13.19): each half as wide again as it is tall, as
-       bar.rs ARROW_WIDE. */
-    .hos-sec[data-corner="top_left"] .hos-bar-back, .hos-sec[data-corner="top_left"] .hos-bar-forward { min-width: calc((var(--hos-cb-h) - 12px) * 1.5); }
-    /* On a touch screen (a phone turned sideways shows the corners) each is a finger's size, as every
-       control is there (theme.css "pointer: coarse"; the phone check found Back 54 x 36, 2026-12-20). */
+    /* Back and Forward after the clock, in the open bar: each half as wide again as it is tall, as
+       bar.rs ARROW_WIDE; a finger's size on a touch screen, as every control is there (theme.css "pointer: coarse"). */
+    :root[data-topbar="corners"] .hos-bar .hos-bar-btn { align-self: center; min-height: calc(var(--hos-cb-h) - 12px); min-width: calc((var(--hos-cb-h) - 12px) * 1.5); margin-left: 4px; }
     @media (pointer: coarse) {
-      .hos-sec .hos-bar-btn { min-height: var(--touch-target); min-width: var(--touch-target); }
-      /* The pages' own buttons, icons alone, were 38 wide (found 2026-12-22 by the same check). */
-      .hos-corner-pages.hos-icons .hos-corner-page { box-sizing: border-box; min-width: var(--touch-target); justify-content: center; }
-      .hos-sec[data-corner="top_left"] .hos-bar-back, .hos-sec[data-corner="top_left"] .hos-bar-forward { min-width: calc(var(--touch-target) * 1.5); }
+      :root[data-topbar="corners"] .hos-bar .hos-bar-btn { min-height: var(--touch-target); min-width: calc(var(--touch-target) * 1.5); }
     }
     /* A corner: its triangle in the window's corner, the icon in the very corner in the corner ink,
        its word beside the slope (corners.rs cell and paint, level words). Dimmed but where you are,
@@ -1213,8 +1212,6 @@
       font: inherit; white-space: nowrap;
     }
     .hos-corner[data-corner$="right"] { padding: 0 calc(var(--hos-cb-h) / 2 + 0.6em + 6px) 0 12px; }
-    /* One row tall at the window's edge, however many rows its section holds (13.22). */
-    .hos-corner[data-corner^="bottom"] { align-self: flex-end; }
     .hos-corner:hover, .hos-corner:focus-visible { background: var(--bg-hover); color: var(--text-strong); }
     .hos-corner-tri {
       position: absolute; width: var(--hos-cb-h); height: var(--hos-cb-h); color: var(--realm-ink);
@@ -1232,36 +1229,58 @@
     .hos-corner[data-corner="bottom_left"] > .hos-corner-tri .hos-i { left: 7%; bottom: 7%; }
     .hos-corner[data-corner="bottom_right"] > .hos-corner-tri { right: 0; bottom: 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
     .hos-corner[data-corner="bottom_right"] > .hos-corner-tri .hos-i { right: 7%; bottom: 7%; }
-    /* EVERY REALM'S PAGES AS BUTTONS IN ITS SECTION (realm_buttons.rs in_section, block and row;
-       13.22, 2026-12-21, the operator: "Let's add all the buttons for the four corners menus to their
-       respective spot"), with the words level: its corner, a link to the realm's own page, then a
-       button for each page, the bar's height, in the file's order, in up to NAV_REALM_ROWS_UP_TO rows
-       read top to bottom, and the gap before the section's end (corners.rs WORD_GAP); a right-hand
-       corner's rows before it, right-aligned. The page on screen's marked in the realm's colour, a
-       tint and a bar at its start (realm_buttons.rs paint_button); a page the desktop has and the
-       website does not, its name muted. Where the names would need more rows, the icons alone; where
-       even those would, the last button is More (navLayoutCorners, as corners.rs block). */
-    .hos-corner-pages {
-      position: relative; flex: none; align-self: stretch; display: flex; align-items: flex-start; box-sizing: border-box;
-      padding: 0 6px 0 0; white-space: nowrap;
+    /* EVERY REALM'S PAGES IN A COLUMN FROM ITS CORNER (realm_buttons.rs column; 13.25, 2026-12-22, the
+       operator: "Icons go vertical from their corner icon with its label. Icons can be by themselves"):
+       down the window's side from the top corners, up it from the bottom ones, the first page nearest
+       the corner, a box in the card colour joined to its corner's section and edged in its realm's
+       colour, ended at 45 degrees (S, the slant: the bar's height, as the sections').
+       The page on screen's is marked in the realm's colour, a tint and a bar at the window's side; a
+       page the desktop has and the website does not, its name muted. Where not every icon fits, the
+       last is More (navLayoutCorners). */
+    .hos-col {
+      --hos-col-s: var(--hos-cb-h); position: fixed; isolation: isolate; box-sizing: border-box; width: var(--hos-side); pointer-events: auto;
+      display: flex; flex-direction: column; align-items: stretch; background: var(--realm); font-size: 15px; white-space: nowrap;
     }
-    .hos-corner-pages[data-corner^="bottom"] { align-items: flex-end; }
-    .hos-corner-pages[data-corner$="right"] { flex-direction: row-reverse; padding: 0 0 0 6px; }
-    .hos-corner-rows { display: flex; flex-direction: column; align-self: stretch; }
-    .hos-corner-pages[data-corner$="right"] .hos-corner-rows { align-items: flex-end; }
-    .hos-corner-row { display: flex; align-items: stretch; height: var(--hos-cb-h); }
-    .hos-corner-page {
-      display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 5px;
-      color: var(--text-secondary); text-decoration: none; font: inherit;
+    .hos-col::before { content: ''; position: absolute; inset: 0; z-index: calc(var(--z-page) - 1); background: var(--bg-card); }
+    .hos-col[data-corner$="left"] { --hos-side: var(--hos-side-l); left: 0; }
+    .hos-col[data-corner$="right"] { --hos-side: var(--hos-side-r); right: 0; }
+    .hos-col[data-corner^="top"] { top: calc(var(--hos-cb-h) - var(--hos-cb-e)); padding: var(--hos-cb-e) 0 var(--hos-col-s); }
+    .hos-col[data-corner^="bottom"] { bottom: calc(var(--hos-cb-h) - var(--hos-cb-e)); padding: var(--hos-col-s) 0 var(--hos-cb-e); flex-direction: column-reverse; }
+    .hos-col[data-corner="top_left"] { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--hos-col-s)), calc(100% - var(--hos-col-s)) 100%, 0 100%); }
+    .hos-col[data-corner="top_left"]::before { clip-path: polygon(0 0, calc(100% - var(--hos-cb-e)) 0, calc(100% - var(--hos-cb-e)) calc(100% - var(--hos-col-s) - var(--hos-cb-e) * 0.4142), calc(100% - var(--hos-col-s) - var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e)), 0 calc(100% - var(--hos-cb-e))); }
+    .hos-col[data-corner="top_right"] { clip-path: polygon(0 0, 100% 0, 100% 100%, var(--hos-col-s) 100%, 0 calc(100% - var(--hos-col-s))); }
+    .hos-col[data-corner="top_right"]::before { clip-path: polygon(var(--hos-cb-e) 0, 100% 0, 100% calc(100% - var(--hos-cb-e)), calc(var(--hos-col-s) + var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e)), var(--hos-cb-e) calc(100% - var(--hos-col-s) - var(--hos-cb-e) * 0.4142)); }
+    .hos-col[data-corner="bottom_left"] { clip-path: polygon(0 0, calc(100% - var(--hos-col-s)) 0, 100% var(--hos-col-s), 100% 100%, 0 100%); }
+    .hos-col[data-corner="bottom_left"]::before { clip-path: polygon(0 var(--hos-cb-e), calc(100% - var(--hos-col-s) - var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e)) calc(var(--hos-col-s) + var(--hos-cb-e) * 0.4142), calc(100% - var(--hos-cb-e)) 100%, 0 100%); }
+    .hos-col[data-corner="bottom_right"] { clip-path: polygon(var(--hos-col-s) 0, 100% 0, 100% 100%, 0 100%, 0 var(--hos-col-s)); }
+    .hos-col[data-corner="bottom_right"]::before { clip-path: polygon(calc(var(--hos-col-s) + var(--hos-cb-e) * 0.4142) var(--hos-cb-e), 100% var(--hos-cb-e), 100% 100%, var(--hos-cb-e) 100%, var(--hos-cb-e) calc(var(--hos-col-s) + var(--hos-cb-e) * 0.4142)); }
+    .hos-corner-page, .hos-col .hos-lang {
+      display: flex; align-items: center; justify-content: center; gap: 10px; flex: none; box-sizing: border-box; height: var(--hos-row-h); min-height: 0; min-width: 0;
+      padding: 0 10px; border: 0; border-radius: 5px; background: transparent; color: var(--text-secondary); text-decoration: none; font: inherit; cursor: pointer;
     }
-    .hos-corner-page .hos-i, .hos-corner-page .hos-i svg { width: 18px; height: 18px; flex: none; }
-    .hos-corner-page:hover { background: var(--hover-fill); color: var(--text-strong); outline: var(--hover-outline-width, 1px) solid var(--hover-outline); outline-offset: -1px; }
-    .hos-corner-page:focus-visible { background: var(--hover-fill); color: var(--text-strong); outline: 2px solid var(--border-focus); outline-offset: -2px; }
+    .hos-corner-page .hos-i, .hos-corner-page .hos-i svg, .hos-col .hos-lang .hos-i svg { width: 20px; height: 20px; flex: none; }
+    .hos-corner-page:hover, .hos-col .hos-lang:hover { background: var(--hover-fill); color: var(--text-strong); outline: var(--hover-outline-width, 1px) solid var(--hover-outline); outline-offset: -1px; }
+    .hos-corner-page:focus-visible, .hos-col .hos-lang:focus-visible { background: var(--hover-fill); color: var(--text-strong); outline: 2px solid var(--border-focus); outline-offset: -2px; }
     .hos-corner-page[aria-current] { background: color-mix(in srgb-linear, var(--realm) 16%, var(--bg-card)); box-shadow: inset 4px 0 0 var(--realm); color: var(--text-strong); }
+    .hos-col[data-corner$="right"] .hos-corner-page[aria-current] { box-shadow: inset -4px 0 0 var(--realm); }
     .hos-corner-page-desktop .hos-corner-page-word { color: var(--text-muted); }
-    .hos-corner-pages.hos-icons .hos-corner-page-word { display: none; }
-    /* "Text only" chosen for the corners' buttons (13.23): no icon beside a name that shows. */
-    .hos-corner-pages.hos-texts:not(.hos-icons) .hos-corner-page .hos-i { display: none; }
+    .hos-corner-page[hidden] { display: none; }
+    .hos-lang .hos-corner-page-word, .hos-col.hos-icons .hos-corner-page-word { display: none; }
+    .hos-col:not(.hos-icons) .hos-lang .hos-corner-page-word { display: inline; }
+    /* The names chosen too ("How buttons show"): the icon at the window's side, its name inward. */
+    .hos-col:not(.hos-icons) .hos-corner-page, .hos-col:not(.hos-icons) .hos-lang { justify-content: flex-start; }
+    .hos-col[data-corner$="right"]:not(.hos-icons) .hos-corner-page, .hos-col[data-corner$="right"]:not(.hos-icons) .hos-lang { flex-direction: row-reverse; }
+    .hos-col.hos-texts .hos-corner-page .hos-i { display: none; }
+    /* What a column's icon is, beside it (cornerLine; widgets/hint.rs line): its name in bold, then
+       what it does, as one line with it; on the right the same from the right, the name nearest its
+       icon. The bars' own open so past the bar's edge. */
+    #hos-corner-tip { position: fixed; z-index: var(--z-tooltip); pointer-events: none; box-sizing: border-box; display: flex; align-items: center; gap: 14px; width: max-content; padding: 6px 14px; font-size: 13px; line-height: 1.35; background: rgba(8,8,10,0.97); border: 1px solid rgba(130,130,140,0.35); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,0.55); } /* theme-exempt: a hint is dark in both themes */
+    #hos-corner-tip[hidden] { display: none; }
+    #hos-corner-tip.hos-tip-right { flex-direction: row-reverse; text-align: right; }
+    #hos-corner-tip.hos-tip-col { min-height: var(--hos-row-h); box-shadow: none; border-radius: 0 var(--radius) var(--radius) 0; }
+    #hos-corner-tip.hos-tip-col.hos-tip-right { border-radius: var(--radius) 0 0 var(--radius); }
+    #hos-corner-tip b { flex: none; font-size: 15px; font-weight: 700; color: #fff; white-space: nowrap; } /* theme-exempt: the always-dark hint */
+    #hos-corner-tip span { max-width: min(880px, 45vw); color: #b9c2d0; } /* theme-exempt: the always-dark hint */
     /* THE STRIP ACROSS A PAGE OTHER PAGES ARE FOLDED INTO (13.23, 2026-12-21; the app's
        src/gui/pages/menu/parts_strip.rs): under the bar, in the same fixed nav, a link for each of its
        pages, the one on screen marked in the realm's colour. The names give way to the icons where
@@ -1278,8 +1297,8 @@
     .hos-parts.hos-icons .hos-w { display: none; }
     @media (max-width: 768px), (pointer: coarse) { .hos-parts { height: calc(var(--touch-target) + 1px); } .hos-part { min-width: var(--touch-target); justify-content: center; } }
     /* With the keyboard up a phone held sideways keeps 190 of its 412: what is left is the page's, not
-       the bottom bar's or the strip's (2026-12-22). */
-    @media (max-height: 260px) { .hos-corners-bottom, .hos-parts { display: none !important; } }
+       the strip's or the warning's, both back when the keyboard goes (2026-12-22). */
+    @media (max-height: 260px) { .hos-parts, .hos-wip-strip { display: none !important; } }
     /* The realm you are in: its word in the menu's cycling colours (the two rows' active button's),
        underlined in its realm's colour so it is said without colour too; white where motion is off. */
     .hos-corner.hos-lit .hos-corner-word { text-decoration: underline 2px var(--realm); text-underline-offset: 3px; animation: hos-lit-word 6s linear infinite; }
@@ -1318,6 +1337,33 @@
     .hos-band-wip .hos-wip-letters { transform: rotate(45deg); font-weight: 700; white-space: nowrap; }
     .hos-band-door { --hos-band: var(--realm-door); margin-left: calc(-1 * var(--hos-sh)); width: calc(var(--hos-sh) + 64px); padding: 0 calc(var(--hos-sh) / 2); }
     .hos-band-door .hos-i, .hos-band-door .hos-i svg { width: 20px; height: 20px; }
+    /* THE LANGUAGE BUTTON (the app's src/gui/pages/menu/language_button.rs; 13.24, 2026-12-22): among
+       System's icons at its slanted end, right of the WIP badge; its list holds every language's own
+       name in its own script and nothing else, so nobody needs to read the page to use it. */
+    .hos-lang {
+      display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box; cursor: pointer;
+      min-width: 38px; min-height: 28px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent; color: var(--text-secondary); font: inherit;
+    }
+    .hos-lang .hos-i { display: inline-flex; }
+    .hos-lang .hos-i, .hos-lang .hos-i svg { width: 18px; height: 18px; flex: none; }
+    .hos-lang:hover { background: var(--hover-fill); color: var(--text-strong); outline: var(--hover-outline-width, 1px) solid var(--hover-outline); outline-offset: -1px; }
+    .hos-lang:focus-visible { background: var(--hover-fill); color: var(--text-strong); outline: 2px solid var(--border-focus); outline-offset: -2px; }
+    .hos-lang[aria-expanded="true"] { background: color-mix(in srgb-linear, var(--accent) 16%, var(--bg-card)); box-shadow: inset 4px 0 0 var(--accent); color: var(--text-strong); }
+    .hos-sec .hos-lang { align-self: stretch; }
+    @media (max-width: 768px), (pointer: coarse) { .hos-lang { min-width: var(--touch-target); min-height: var(--touch-target); } }
+    .hos-lang-list {
+      position: fixed; z-index: var(--z-menu-1-drop); min-width: 160px; box-sizing: border-box; padding: 6px; display: flex; flex-direction: column;
+      max-height: calc(100vh - 80px); overflow-y: auto; background: var(--bg-card); color: var(--text); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+    }
+    .hos-lang-list[hidden] { display: none; }
+    .hos-lang-list button {
+      display: flex; align-items: center; min-height: var(--touch-target); padding: 0 10px; border: 0; border-radius: 5px;
+      background: transparent; color: var(--text-secondary); font: inherit; text-align: start; cursor: pointer; white-space: nowrap;
+    }
+    .hos-lang-list button:hover { background: var(--hover-fill); color: var(--text-strong); }
+    .hos-lang-list button:focus-visible { background: var(--hover-fill); color: var(--text-strong); outline: 2px solid var(--border-focus); outline-offset: -2px; }
+    .hos-lang-list button[aria-checked="true"] { background: color-mix(in srgb-linear, var(--accent) 16%, var(--bg-card)); box-shadow: inset 4px 0 0 var(--accent); color: var(--text-strong); }
     /* The WIP warning, open under its badge (wip_badge.rs popup). */
     .hos-wip-pop {
       position: fixed; z-index: var(--z-menu-1-drop); width: min(420px, calc(100vw - 8px)); box-sizing: border-box;
@@ -1366,7 +1412,7 @@
        footer's layer, over the page and its footer panel, under the menus and popups. Inside, the
        grips and the tint are raised within the box's own stacking. */
     .hos-chat-box {
-      position: fixed; right: 0; bottom: var(--hos-wip-h, 0px); z-index: calc(var(--z-footer) + 1);
+      position: fixed; right: var(--hos-side-r, 0px); bottom: var(--hos-wip-h, 0px); z-index: calc(var(--z-footer) + 1);
       width: var(--hos-box-w, 440px); height: var(--hos-box-h, 480px); box-sizing: border-box;
       display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--border); border-right: 0;
     }
@@ -1398,17 +1444,20 @@
     /* And the page's tint keeps off the box and runs along its top and left edges, its top-left
        corner rounded (the box one more shape the vignette fades from). */
     :root[data-chat-box-open] .hos-corners-tint {
-      clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--hos-wip-h, 0px) - var(--hos-box-h)), calc(100% - var(--hos-box-w)) calc(100% - var(--hos-wip-h, 0px) - var(--hos-box-h)), calc(100% - var(--hos-box-w)) calc(100% - var(--hos-wip-h, 0px)), 100% calc(100% - var(--hos-wip-h, 0px)), 100% 100%, 0 100%);
+      --hos-box-r: var(--hos-side-r, 0px);
+      --hos-box-x: calc(100% - var(--hos-box-r) - var(--hos-box-w));
+      --hos-box-y: calc(100% - var(--hos-wip-h, 0px) - var(--hos-box-h));
+      clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--hos-box-x) var(--hos-box-y), calc(100% - var(--hos-box-r)) var(--hos-box-y), calc(100% - var(--hos-box-r)) calc(100% - var(--hos-wip-h, 0px)), var(--hos-box-x) calc(100% - var(--hos-wip-h, 0px)), var(--hos-box-x) var(--hos-box-y));
       background: linear-gradient(to bottom, var(--hos-tint), transparent var(--hos-tint-d)),
                   linear-gradient(to top, var(--hos-tint), transparent var(--hos-tint-d)),
                   linear-gradient(to right, var(--hos-tint), transparent var(--hos-tint-d)),
                   linear-gradient(to left, var(--hos-tint), transparent var(--hos-tint-d)),
-                  linear-gradient(to left, var(--hos-tint), transparent) right var(--hos-box-w) bottom var(--hos-wip-h, 0px) / var(--hos-tint-d) var(--hos-box-h) no-repeat,
-                  linear-gradient(to top, var(--hos-tint), transparent) right 0 bottom calc(var(--hos-wip-h, 0px) + var(--hos-box-h)) / var(--hos-box-w) var(--hos-tint-d) no-repeat,
-                  radial-gradient(circle farthest-side at 100% 100%, var(--hos-tint), transparent) right var(--hos-box-w) bottom calc(var(--hos-wip-h, 0px) + var(--hos-box-h)) / var(--hos-tint-d) var(--hos-tint-d) no-repeat;
+                  linear-gradient(to left, var(--hos-tint), transparent) right calc(var(--hos-box-r) + var(--hos-box-w)) bottom var(--hos-wip-h, 0px) / var(--hos-tint-d) var(--hos-box-h) no-repeat,
+                  linear-gradient(to top, var(--hos-tint), transparent) right var(--hos-box-r) bottom calc(var(--hos-wip-h, 0px) + var(--hos-box-h)) / var(--hos-box-w) var(--hos-tint-d) no-repeat,
+                  radial-gradient(circle farthest-side at 100% 100%, var(--hos-tint), transparent) right calc(var(--hos-box-r) + var(--hos-box-w)) bottom calc(var(--hos-wip-h, 0px) + var(--hos-box-h)) / var(--hos-tint-d) var(--hos-tint-d) no-repeat;
     }
     /* Inside the box (/chat/?box=1): the Chat page alone, the shell's own parts hidden. */
-    :root[data-in-chat-box] { --hos-wip-h: 0px !important; --hos-foot-h: 0px !important; }
+    :root[data-in-chat-box] { --hos-wip-h: 0px !important; --hos-foot-h: 0px !important; --hos-side-l: 0px !important; --hos-side-r: 0px !important; }
     :root[data-in-chat-box] .hub-nav, :root[data-in-chat-box] .hub-nav-spacer, :root[data-in-chat-box] .site-footer,
     :root[data-in-chat-box] .hos-wip-strip, :root[data-in-chat-box] .hos-bottom-spacer, :root[data-in-chat-box] .hos-skip-link,
     :root[data-in-chat-box] #hos-help-toggle, :root[data-in-chat-box] #hos-help-panel, :root[data-in-chat-box] #mobile-hub-drawer,
@@ -1505,8 +1554,8 @@
       { id: "how_to", href: "/how-to", icon: "steps", label: "How-to", key: "nav.how_to", hint: "Step-by-step how-tos to follow and tick off, for real life and for this app.", hintKey: "nav.how_to_hint" } // i18n-exempt: en.json's words for its key
     ] },
     { id: "play", href: "/avatar", icon: "games", label: "Play", key: "nav.play", hint: "Play: the game. Opens Avatar, your character, with the world you go into and its Enter the world button. It never starts the game by itself.", hintKey: "nav.play_hint", colour: "--nav-cat-play", items: [ // i18n-exempt: en.json's words for its key
-      { id: "your_home", href: "/your-home", icon: "home", label: "Your home", key: "nav.your_home", hint: "Your home in the game, all of it on one page: crops, animals, water, power, air, the machines, what needs you in the world, and Your things: the storage, the garden, mining and your vehicles.", hintKey: "nav.your_home_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "colony", href: "/colony", icon: "pin", label: "Colony", key: "nav.colony", hint: "The colonies, chosen by the buttons at the top: the mothership, where your home stands (its address, its power and your home's tie to it, its captain, crew and hangars), and Earth (how big it is, its gravity and its day, and what steel, milk, cars and other things really cost there); for each, the way to the Map.", hintKey: "nav.colony_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "your_home", href: "/your-home", icon: "home", label: "Your home", key: "nav.your_home", hint: "Your home in the game, all on one page: crops, animals, water, power, air, machines and your things.", hintKey: "nav.your_home_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "colony", href: "/colony", icon: "pin", label: "Colony", key: "nav.colony", hint: "The colonies: the mothership, where your home stands, and Earth, with what things really cost there.", hintKey: "nav.colony_hint" }, // i18n-exempt: en.json's words for its key
       { id: "game_market", href: "/game-market", icon: "market", label: "Market", key: "nav.game_market", hint: "Trade game items with other players, and find or post sell orders for game items.", hintKey: "nav.game_market_hint" } // i18n-exempt: en.json's words for its key
     ] },
     { id: "dev", href: "/dev", icon: "tool", label: "Dev", key: "nav.dev", hint: "The developer's tools: bugs, testing, performance, and what Claude is doing.", hintKey: "nav.dev_hint", colour: "--nav-cat-dev", items: [ // i18n-exempt: en.json's words for its key
@@ -1515,7 +1564,7 @@
       { id: "ops", href: "/ops", icon: "ops", label: "Ops", key: "nav.ops", hint: "How the servers are running, and the operator's tools for them.", hintKey: "nav.ops_hint" }, // i18n-exempt: en.json's words for its key
       { id: "widgets", href: "/widgets", icon: "cube", label: "Widget Playground", key: "nav.widgets", hint: "Every widget the website uses, on one page, to try and compare.", hintKey: "nav.widgets_hint" } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "cheats", href: "/download", icon: "unlock", label: "Cheats", key: "nav.cheats", hint: "Every cheat in one place: spawn creatures, travel anywhere, fly through walls and stock what you need. Only in the Dev play mode, with the cheats switch on.", hintKey: "nav.cheats_hint", desktop: true, colour: "--nav-cat-cheats", items: [ // i18n-exempt: en.json's words for its key
+    { id: "cheats", href: "/download", icon: "unlock", label: "Cheats", key: "nav.cheats", hint: "Every cheat in one place: creatures, travel, flight and stock. They work in the Dev play mode with cheats switched on.", hintKey: "nav.cheats_hint", desktop: true, colour: "--nav-cat-cheats", items: [ // i18n-exempt: en.json's words for its key
     ] },
     { id: "settings", href: "/settings", icon: "settings", label: "Settings", key: "nav.settings", hint: "Everything you can change about this app, and the settings of a server you are on.", hintKey: "nav.settings_hint", colour: "--nav-cat-settings", items: [ // i18n-exempt: en.json's words for its key
       { id: "server_settings", href: "/server-settings", icon: "lock", label: "Server settings", key: "nav.server_settings", hint: "The settings of a server you are on: a member's, a moderator's and an admin's.", hintKey: "nav.server_settings_hint" } // i18n-exempt: en.json's words for its key
@@ -1557,6 +1606,8 @@
     "nav.breadcrumb_current": "{{page}}, current page ({{path}})", // i18n-exempt: en.json's words for its key
     "nav.in_desktop_app": "In the desktop app", // i18n-exempt: en.json's words for its key
     "nav.in_desktop_app_hint": "This page is in the HumanityOS desktop app, where the game runs. Opens the Download page.", // i18n-exempt: en.json's words for its key
+    "nav.language": "Language", // i18n-exempt: en.json's words for its key
+    "nav.language_hint": "Changes the language of the words here. Every language is listed by its own name.", // i18n-exempt: en.json's words for its key
     "realm.clock_format": "{{year}}:{{month}}:{{day}}:{{hour}}:{{minute}}:{{second}}", // i18n-exempt: en.json's words for its key
     "realm.clock_utc": "{{time}} UTC", // i18n-exempt: en.json's words for its key
     "realm.clock_label": "The date and time, {{time}}", // i18n-exempt: en.json's words for its key
@@ -1622,9 +1673,9 @@
   };
   // The four corners (docs/design/navigation-redesign.md 13.8, rung 8): each realm, its corner, colour and groups.
   var NAV_REALM_STYLE = "level";
-  var NAV_REALM_ROWS_UP_TO = 2; // the most rows a corner's buttons take in its section (13.22)
+  var NAV_REALM_ICON_HEIGHT = 44; // how tall a page's icon stands in its corner's column, where there is room (13.25)
   var NAV_REALMS = [
-    { id: "life", label: "Life", key: "realm.life", hint: "Your real life: your things and money, your home plans, notes, calendar and what you are learning. Opens everything in Life.", hintKey: "realm.life_hint", cornerHint: "Opens your Profile, where your life comes together: who you are, your wallet, your market and your organisations. Each of Life's pages has its own button next to it.", cornerHintKey: "realm.life_corner_hint", page: "profile", icon: "home", corner: "top_left", colour: "--realm-life", groups: [ // i18n-exempt: en.json's words for its key
+    { id: "life", label: "Life", key: "realm.life", hint: "Your real life: your things and money, your home plans, notes, calendar and what you are learning. Opens everything in Life.", hintKey: "realm.life_hint", cornerHint: "Opens your Profile: who you are, your wallet, your market and your organisations. Life's pages are the icons below it.", cornerHintKey: "realm.life_corner_hint", page: "profile", icon: "home", corner: "top_left", colour: "--realm-life", groups: [ // i18n-exempt: en.json's words for its key
       { id: "belongings", label: "Belongings", key: "realm.group_belongings", items: [ // i18n-exempt: en.json's words for its key
         { id: "files", href: "/files", icon: "image", label: "Files", key: "nav.files", hint: "What people share on this server, the app's own folder, and your folders.", hintKey: "nav.files_hint" }, // i18n-exempt: en.json's words for its key
         { id: "market", href: "/market", icon: "market", label: "Market", key: "nav.market", hint: "Buy, sell or give away real things: look through what people have listed, and message the seller.", hintKey: "nav.market_hint" }, // i18n-exempt: en.json's words for its key
@@ -1637,7 +1688,7 @@
         ] } // i18n-exempt: en.json's words for its key
       ] },
       { id: "place", label: "Place", key: "realm.group_place", items: [ // i18n-exempt: en.json's words for its key
-        { id: "own_life", href: "/home", icon: "plan", label: "Home plans", key: "realm.home_plans", hint: "Plan a real home for one person up to a whole colony: its rooms, the power and water it needs, its parts list and what makes it self-sufficient.", hintKey: "realm.home_plans_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "own_life", href: "/home", icon: "plan", label: "Home plans", key: "realm.home_plans", hint: "Plan a real home, for one person or a whole colony: rooms, power, water, parts and what makes it self-sufficient.", hintKey: "realm.home_plans_hint" }, // i18n-exempt: en.json's words for its key
         { id: "maps", href: "/maps", icon: "map", label: "Maps", key: "nav.maps", hint: "Every map in one place, from the solar system down to the ground.", hintKey: "nav.maps_hint" } // i18n-exempt: en.json's words for its key
       ] },
       { id: "tools", label: "Tools", key: "realm.group_tools", items: [ // i18n-exempt: en.json's words for its key
@@ -1660,9 +1711,9 @@
         ] } // i18n-exempt: en.json's words for its key
       ] }
     ] },
-    { id: "system", label: "System", key: "realm.system", hint: "How the app itself works: its settings, the servers you run, the developer's tools and cheats, help for the page you were on, and how buttons show. Opens everything in System.", hintKey: "realm.system_hint", cornerHint: "Opens Settings. Each of System's pages has its own button next to it: the servers you run, the developer's tools and cheats. More, at their end, holds help for the page you were on and how buttons show.", cornerHintKey: "realm.system_corner_hint", page: "settings", icon: "settings", corner: "top_right", colour: "--realm-system", groups: [ // i18n-exempt: en.json's words for its key
+    { id: "system", label: "System", key: "realm.system", hint: "How the app itself works: its settings, the servers you run, the developer's tools and cheats, help for the page you were on, and how buttons show. Opens everything in System.", hintKey: "realm.system_hint", cornerHint: "Opens Settings. System's pages are the icons below it: the servers you run, the developer's tools, cheats and help.", cornerHintKey: "realm.system_corner_hint", page: "settings", icon: "settings", corner: "top_right", colour: "--realm-system", groups: [ // i18n-exempt: en.json's words for its key
       { id: "cheats", label: "Cheats", key: "realm.group_cheats", items: [ // i18n-exempt: en.json's words for its key
-        { id: "cheats", href: "/download", icon: "unlock", label: "Cheats", key: "nav.cheats", hint: "Every cheat in one place: spawn creatures, travel anywhere, fly through walls and stock what you need. Only in the Dev play mode, with the cheats switch on.", hintKey: "nav.cheats_hint", desktop: true } // i18n-exempt: en.json's words for its key
+        { id: "cheats", href: "/download", icon: "unlock", label: "Cheats", key: "nav.cheats", hint: "Every cheat in one place: creatures, travel, flight and stock. They work in the Dev play mode with cheats switched on.", hintKey: "nav.cheats_hint", desktop: true } // i18n-exempt: en.json's words for its key
       ] },
       { id: "dev", label: "Dev", key: "realm.group_dev", items: [ // i18n-exempt: en.json's words for its key
         { id: "bugs", href: "/bugs", icon: "bug", label: "Bugs", key: "nav.bugs", hint: "Report a problem, and see the problems already reported.", hintKey: "nav.bugs_hint" }, // i18n-exempt: en.json's words for its key
@@ -1688,19 +1739,19 @@
         { id: "settings", href: "/settings", icon: "settings", label: "Settings", key: "nav.settings", hint: "Everything you can change about this app, and the settings of a server you are on.", hintKey: "nav.settings_hint" } // i18n-exempt: en.json's words for its key
       ] }
     ] },
-    { id: "play", label: "Play", key: "realm.play", hint: "The game: Avatar (you, what you wear and carry, your quests and crafting) and your home. Opens everything in Play.", hintKey: "realm.play_hint", cornerHint: "Opens Avatar: you, what you wear and carry, your quests and crafting. Each of Play's pages has its own button next to it: your home, your colony and the market.", cornerHintKey: "realm.play_corner_hint", page: "play", icon: "games", corner: "bottom_left", colour: "--realm-play", groups: [ // i18n-exempt: en.json's words for its key
+    { id: "play", label: "Play", key: "realm.play", hint: "The game: Avatar (you, what you wear and carry, your quests and crafting) and your home. Opens everything in Play.", hintKey: "realm.play_hint", cornerHint: "Opens Avatar: you, what you wear and carry, your quests and crafting. Play's pages are the icons above it.", cornerHintKey: "realm.play_corner_hint", page: "play", icon: "games", corner: "bottom_left", colour: "--realm-play", groups: [ // i18n-exempt: en.json's words for its key
       { id: "start", label: "Start", key: "realm.group_start", items: [ // i18n-exempt: en.json's words for its key
-        { id: "play", href: "/avatar", icon: "games", label: "Avatar", key: "nav.avatar", hint: "Avatar: you in the game. The world you go into and Enter the world, your characters, what you wear and carry, your quests, the fleet and crafting. It never starts the game by itself.", hintKey: "nav.avatar_hint" } // i18n-exempt: en.json's words for its key
+        { id: "play", href: "/avatar", icon: "games", label: "Avatar", key: "nav.avatar", hint: "You in the game: your characters, what you wear and carry, your quests and crafting, and the way into the world.", hintKey: "nav.avatar_hint" } // i18n-exempt: en.json's words for its key
       ] },
       { id: "your_place", label: "Your place", key: "realm.group_your_place", items: [ // i18n-exempt: en.json's words for its key
-        { id: "your_home", href: "/your-home", icon: "home", label: "Your home", key: "nav.your_home", hint: "Your home in the game, all of it on one page: crops, animals, water, power, air, the machines, what needs you in the world, and Your things: the storage, the garden, mining and your vehicles.", hintKey: "nav.your_home_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "colony", href: "/colony", icon: "pin", label: "Colony", key: "nav.colony", hint: "The colonies, chosen by the buttons at the top: the mothership, where your home stands (its address, its power and your home's tie to it, its captain, crew and hangars), and Earth (how big it is, its gravity and its day, and what steel, milk, cars and other things really cost there); for each, the way to the Map.", hintKey: "nav.colony_hint" } // i18n-exempt: en.json's words for its key
+        { id: "your_home", href: "/your-home", icon: "home", label: "Your home", key: "nav.your_home", hint: "Your home in the game, all on one page: crops, animals, water, power, air, machines and your things.", hintKey: "nav.your_home_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "colony", href: "/colony", icon: "pin", label: "Colony", key: "nav.colony", hint: "The colonies: the mothership, where your home stands, and Earth, with what things really cost there.", hintKey: "nav.colony_hint" } // i18n-exempt: en.json's words for its key
       ] },
       { id: "trading", label: "Trading", key: "realm.group_trading", items: [ // i18n-exempt: en.json's words for its key
         { id: "game_market", href: "/game-market", icon: "market", label: "Market", key: "nav.game_market", hint: "Trade game items with other players, and find or post sell orders for game items.", hintKey: "nav.game_market_hint" } // i18n-exempt: en.json's words for its key
       ] }
     ] },
-    { id: "society", label: "Society", key: "realm.society", hint: "You and other people: chat, groups and organisations, rules and votes, and HumanityOS itself. Opens everything in Society.", hintKey: "realm.society_hint", cornerHint: "Opens Humanity, a card for each of Society's pages. Each also has its own button next to it: chat, groups and organisations, rules and votes, and HumanityOS itself.", cornerHintKey: "realm.society_corner_hint", page: "humanity", icon: "users", corner: "bottom_right", colour: "--realm-society", groups: [ // i18n-exempt: en.json's words for its key
+    { id: "society", label: "Society", key: "realm.society", hint: "You and other people: chat, groups and organisations, rules and votes, and HumanityOS itself. Opens everything in Society.", hintKey: "realm.society_hint", cornerHint: "Opens Humanity, with a card for each of Society's pages. Those pages are the icons above it.", cornerHintKey: "realm.society_corner_hint", page: "humanity", icon: "users", corner: "bottom_right", colour: "--realm-society", groups: [ // i18n-exempt: en.json's words for its key
       { id: "groups", label: "Groups", key: "realm.group_groups", items: [ // i18n-exempt: en.json's words for its key
         { id: "orgs", href: "/orgs", icon: "building", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to: members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" }, // i18n-exempt: en.json's words for its key
         { id: "people", href: "/people", icon: "users", label: "People", key: "nav.people", hint: "The people on this server, who looks after it, and the people who build HumanityOS.", hintKey: "nav.people_hint" } // i18n-exempt: en.json's words for its key
@@ -1874,8 +1925,15 @@
     if (c === 'menu' || c === 'rows') return c;
     return navIsPhone() ? 'menu' : 'corners';
   }
-  // A screen as narrow as a phone's.
-  function navIsPhone() { return !!(window.matchMedia && window.matchMedia('(max-width: ' + NAV_PHONE_WIDTH + 'px)').matches); }
+  // A phone: a screen as narrow as one, or a finger's screen whose shorter side is (a phone held
+  // sideways: 412 tall has no room for a column of icons a finger can press, 13.25; the desktop app's
+  // bar on a phone does not change as it turns either). The whole screen's sides, not the window's: a
+  // tablet's keyboard, opening, turns nothing round.
+  var NAV_PHONE_SHORT = 500;
+  function navIsPhone() {
+    var says = function (q) { return !!(window.matchMedia && window.matchMedia(q).matches); };
+    return says('(max-width: ' + NAV_PHONE_WIDTH + 'px)') || says('(pointer: coarse)') && Math.min(screen.width, screen.height) < NAV_PHONE_SHORT;
+  }
   // Whether the four realms wear their colours: the corners, chosen or the website's own, on any
   // screen (prefs.rs `realms_on`). On a phone: the Menu page opens on the four realms as buttons in
   // the corners' order (menu-app.js), the page's realm colour runs along the screen's edges and under
@@ -1896,8 +1954,8 @@
   window.hosNav = {
     tree: NAV_TREE, outside: NAV_OUTSIDE, separators: NAV_SEPARATORS, crumb: NAV_CRUMB, chapters: NAV_CHAPTERS,
     crumbs: navCrumbs, pathWords: navPathWords, separator: navSeparator, normPath: navNormPath,
-    prefs: navPrefs, setPref: navSetPref, topBar: navTopBar, realmsOn: navRealmsOn, isPhone: navIsPhone, cornerDisplay: navCornerDisplay, clockFits: navClockFits, buttonOf: navButtonOfPath, word: navEntryWord, hint: navEntryHint,
-    phoneWidth: NAV_PHONE_WIDTH, realms: NAV_REALMS, realmStyle: NAV_REALM_STYLE, realmRowsUpTo: NAV_REALM_ROWS_UP_TO, inSection: function (r) { return navInSection(r); },
+    prefs: navPrefs, setPref: navSetPref, topBar: navTopBar, realmsOn: navRealmsOn, isPhone: navIsPhone, cornerDisplay: navCornerDisplay, buttonOf: navButtonOfPath, word: navEntryWord, hint: navEntryHint,
+    phoneWidth: NAV_PHONE_WIDTH, realms: NAV_REALMS, realmStyle: NAV_REALM_STYLE, inColumn: function (r) { return navInColumn(r); },
   };
 
   // An element with a class and its words or attributes.
@@ -1935,21 +1993,20 @@
   window.hosNav.menuBack = navMenuBack;
 
   // The bar's contents, built again when the language, the separator or the address changes. With
-  // the four corners (navCorners below) the same pieces stand in Life's section, after Life's corner,
-  // and the clock, the WIP badge and System's section follow them.
+  // the four corners (navCorners below): Life's corner, the clock, Back and Forward, the WIP badge
+  // and System's corner.
   function navBarFill(bar) {
     bar.textContent = '';
     var outer = bar;
     var corners = navTopBar() === 'corners';
     var lit = navRealmsOn() ? navLitRealm() : '';
-    var host = bar;
     if (corners) {
-      host = navSection('top_left');
-      bar.appendChild(host);
       var life = navRealmAt('top_left');
-      if (life) host.appendChild(navCornerOrPages(life, lit === life.id));
+      if (life) {
+        navCornerParts(bar, life, lit);
+        bar.appendChild(navClockBand());
+      }
     }
-    bar = host;
     var hasNavApi = !!(window.navigation && 'canGoBack' in window.navigation);
     [['back', 'nav.back', 'nav.back_hint', 'nav.back_none_hint'], ['forward', 'nav.forward', 'nav.forward_hint', 'nav.forward_none_hint']].forEach(function (a) {
       var btn = navEl('button', 'hos-bar-btn hos-bar-' + a[0], { type: 'button', 'aria-label': navWord(a[1]), 'data-tip': navWord(a[1]) });
@@ -1962,7 +2019,7 @@
       btn.addEventListener('click', function () { if (a[0] === 'back') history.back(); else history.forward(); });
       bar.appendChild(btn);
     });
-    // With the corners, Life's section holds Back and Forward alone (13.19, the operator, 2026-12-18:
+    // With the corners, the bar holds Back and Forward alone of these (13.19, the operator, 2026-12-18:
     // "the life menu is still showing redundant buttons"): Life's corner says where you are and opens
     // Life's pages, the page names itself, and the Menu's Help and display choices close System's
     // table of contents.
@@ -2188,31 +2245,29 @@
     try { sessionStorage.setItem('hos_menu_from', location.pathname + location.search + location.hash); } catch (e) { /* the referrer then */ }
     location.href = '/menu#' + r.id;
   }
-  // EVERY REALM'S PAGES IN ITS SECTION (realm_buttons.rs in_section; 13.22, 2026-12-21, the operator:
-  // "Let's add all the buttons for the four corners menus to their respective spot. Instead of
-  // clicking on life and going to a submenu, just go to the life page with its data and what not").
-  // With the words level, a realm holding two pages or more has them in its section after its
-  // corner. With the words slanted (no room in the bar), none: the corner opens its table of contents.
-  function navInSection(r) {
+  // EVERY REALM'S PAGES IN A COLUMN FROM ITS CORNER (realm_buttons.rs; 13.22, 2026-12-21, the
+  // operator: "Instead of clicking on life and going to a submenu, just go to the life page"; in
+  // columns since 13.25, 2026-12-22: "Same 4 corners. Icons go vertical from their corner icon with
+  // its label. Icons can be by themselves, mouse over shows horizontal text then description continue
+  // right. Easier on the eyes."). With the words level, a realm holding two pages or more has them
+  // so; with the words slanted, none: the corner opens its table of contents.
+  function navInColumn(r) {
     if (NAV_REALM_STYLE !== 'level') return null;
     var pages = navRealmPages(r);
     return pages.length >= 2 ? pages : null;
   }
-  // Realm `r`'s corner (navCornerEl), and where its pages stand in its section (navInSection) a link
-  // for each after it, in the file's order, and More (its table of contents) after them: Tab goes
-  // from the corner along them. navLayoutCorners sorts them into rows; More shows where the realm
-  // holds the Menu's chapters (System's Help and How buttons show) or not every page fits.
-  // `lit`: its realm is the one you are in.
-  function navCornerOrPages(r, lit) {
-    var pages = navInSection(r);
-    if (!pages) return navCornerEl(r, lit);
-    var word = navEntryWord(r);
+  // Realm `r`'s column: a link for each of its pages in the file's order, the first nearest its
+  // corner, and More (its table of contents) after them where the realm holds the Menu's chapters
+  // (System's Help and How buttons show) or not every page fits (navLayoutCorners). `first`: what
+  // stands before them, nearest the corner (System's language button). Null for a realm without one.
+  function navColumn(r, first) {
+    var pages = navInColumn(r);
+    NAV_COLUMNS[r.corner] = null;
+    if (!pages) return null;
     // How the buttons show (13.23): their icons alone unless chosen otherwise ("How buttons show").
-    var box = navEl('div', 'hos-corner-pages' + ({ icon: ' hos-icons', text: ' hos-texts' }[navCornerDisplay()] || ''), { 'data-corner': r.corner, 'data-realm': r.id });
-    box.style.setProperty('--realm', 'var(' + r.colour + ')');
-    var corner = navCornerEl(r, lit);
-    box.appendChild(corner);
-    var rows = navEl('span', 'hos-corner-rows', { role: 'group', 'aria-label': word });
+    var show = navCornerDisplay();
+    var col = navEl('div', 'hos-col' + ({ icon: ' hos-icons', text: ' hos-texts' }[show] || ''), { 'data-corner': r.corner, 'data-realm': r.id, role: 'group', 'aria-label': navEntryWord(r) });
+    col.style.setProperty('--realm', 'var(' + r.colour + ')');
     var at = navButtonOfPath(navNormPath(location.pathname), String(location.hash || ''));
     var links = pages.map(function (e) {
       var name = navEntryWord(e);
@@ -2223,188 +2278,90 @@
       });
       // The page on screen's, itself or folded into it (13.23).
       if (at && at.item === e) a.setAttribute('aria-current', 'page');
-      if (e.icon) a.appendChild(navIcon(e.icon, 18));
+      if (e.icon) a.appendChild(navIcon(e.icon, 20));
       a.appendChild(navWords(name, 'hos-corner-page-word'));
       return a;
     });
     var more = navEl('a', 'hos-corner-page hos-corner-more', {
       href: '/menu#' + r.id, 'aria-label': navWord('nav.more'), 'data-tip': navWord('nav.more'), 'data-tip-desc': navWord('realm.more_hint'),
     });
-    more.appendChild(navIcon('menu', 18));
+    more.appendChild(navIcon('menu', 20));
     more.appendChild(navWords(navWord('nav.more'), 'hos-corner-page-word'));
     more.addEventListener('click', function (ev) {
       if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
       ev.preventDefault();
       navOpenContents(r);
     });
-    box._hosLinks = links;
-    box._hosMore = more;
-    box._hosChapters = navHoldsChapters(r);
-    box._hosCorner = corner;
-    box._hosRows = rows;
-    NAV_CORNER_BOXES[r.corner] = box;
-    // Before the layout: one row of every page, More after them where the realm holds the chapters.
-    var row = navEl('span', 'hos-corner-row');
-    links.forEach(function (a) { row.appendChild(a); });
-    if (box._hosChapters) row.appendChild(more);
-    rows.appendChild(row);
-    box.appendChild(rows);
-    return box;
+    if (first) col.appendChild(first);
+    links.forEach(function (a) { col.appendChild(a); });
+    more.hidden = !navHoldsChapters(r);
+    col.appendChild(more);
+    NAV_COLUMNS[r.corner] = { el: col, links: links, more: more, chapters: !more.hidden, first: first ? 1 : 0, names: show !== 'icon' };
+    return col;
   }
-  // HOW A CORNER'S BUTTONS STAND (corners.rs layout and realm_buttons.rs block, 13.22): a bar's two
-  // corners share its width, less what each holds besides its pages (its corner, Life's Back and
-  // Forward, the band on its end, its slant at its tallest), by how many pages each holds (the one
-  // left with room to spare gives it to the other). In its share a corner's pages stand with their
-  // names in the fewest rows, up to NAV_REALM_ROWS_UP_TO, each row as many as the next in the file's
-  // order (the first rows the fuller); else with their icons alone; else the icons in every row, the
-  // last place More (the realm's table of contents, every page A to Z). Each section and the band on
-  // its end are then its rows tall, and each bar its taller section's.
-  // The most rows a corner's buttons take: the file's number, one on a screen under NAV_SHORT_HEIGHT tall
-  // (a phone held sideways, 412: two rows above and two below left the page 180; found 2026-12-22).
-  var NAV_SHORT_HEIGHT = 500;
-  function navRowsUpTo() {
-    return window.innerHeight < NAV_SHORT_HEIGHT ? 1 : Math.max(1, NAV_REALM_ROWS_UP_TO);
+  // HOW TALL AN ICON STANDS AND HOW MANY FIT (realm_buttons.rs `columns`): one side's two columns, the
+  // top corner's and the bottom one's, each `{ pages, first, chapters }` or null, share `room` (the
+  // window between the bars, less both slants and the gap between them). Every button as tall as the
+  // file says (NAV_REALM_ICON_HEIGHT) where they fit, less as the window asks, down to NAV_COL.least (a
+  // finger's on a touch screen); where even that is too tall, each column has its share by its count of buttons and its
+  // last place is More. Returns the height and how many pages each shows.
+  var NAV_COL = { least: 28, touch: 44, gap: 8 };
+  function navColumns(top, bottom, room, least) {
+    var both = [top, bottom];
+    var count = function (c) { return c ? c.first + c.pages + (c.chapters ? 1 : 0) : 0; };
+    var all = count(top) + count(bottom);
+    var row = all ? Math.min(NAV_REALM_ICON_HEIGHT, Math.floor(room / all)) : NAV_REALM_ICON_HEIGHT;
+    if (row >= least) return { row: row, shown: both.map(function (c) { return c ? c.pages : 0; }) };
+    var fit = Math.max(0, Math.floor(room / least));
+    // The top corner's share, rounded; both keep at least More, and one with room to spare leaves it.
+    var a = Math.min(count(top), Math.round(fit * count(top) / Math.max(1, all)));
+    var share = [a, Math.min(count(bottom), fit - a)];
+    share[0] = Math.min(count(top), fit - share[1]);
+    return { row: least, shown: both.map(function (c, k) {
+      if (!c) return 0;
+      return share[k] >= count(c) ? c.pages : Math.max(0, share[k] - c.first - 1);
+    }) };
   }
-  // Every way the corner's buttons can stand without More, the best first: the names in 1 row, ...,
-  // the names in rows_up_to rows, the icons alone in 1 row, ... (`rank` counts down that list).
-  // `names: false` (the icons alone chosen, navCornerDisplay) leaves the names' looks out.
-  function navCornerLooks(c) {
-    var up = navRowsUpTo(), n = c.name.length, looks = [];
-    function split(widths, more, k) {
-      var count = n + (more >= 0 ? 1 : 0), per = Math.ceil(count / k), rows = [], width = 0;
-      for (var start = 0; start < count; start += per) {
-        var row = [], w = 0;
-        for (var i = start; i < Math.min(count, start + per); i++) { row.push(i < n ? i : -1); w += i < n ? widths[i] : more; }
-        rows.push(row);
-        width = Math.max(width, w);
-      }
-      return { rows: rows, width: width };
-    }
-    for (var look = c.names === false ? 1 : 0; look < 2; look++) {
-      var widths = look ? c.icon : c.name, more = c.chapters ? (look ? c.moreIcon : c.moreName) : -1;
-      for (var k = 1; k <= up; k++) {
-        var b = split(widths, more, k);
-        looks.push({ icons: look === 1, rows: b.rows, width: b.width, rank: looks.length });
-      }
-    }
-    return looks;
-  }
-  // How a corner's buttons stand in `room` (corners.rs `block`): the best look that fits; where even
-  // the icons alone need more rows, as many as fit in each, the last place More (-1).
-  function navCornerBlock(c, room) {
-    var looks = navCornerLooks(c), up = navRowsUpTo(), n = c.name.length;
-    for (var l = 0; l < looks.length; l++) {
-      if (looks[l].width <= room) return { icons: looks[l].icons, rows: looks[l].rows, width: looks[l].width };
-    }
-    var one = Math.max.apply(null, c.icon.concat([c.moreIcon, 1]));
-    var per = Math.max(1, Math.floor(room / one)), shown = Math.max(0, Math.min(n, per * up - 1)), rows = [];
-    var order = [];
-    for (var i = 0; i < shown; i++) order.push(i);
-    order.push(-1);
-    for (var j = 0; j < order.length; j += per) rows.push(order.slice(j, j + per));
-    return { icons: true, rows: rows, width: per * one };
-  }
-  // Of every pair of looks that fits in `free` together (realm_buttons.rs `pair`), the one whose ranks
-  // add up least, then the lower bar, then the one whose worse look is better; null where none fits.
-  function navCornerPair(a, b, free) {
-    var la = navCornerLooks(a), lb = navCornerLooks(b), best = null;
-    la.forEach(function (x) {
-      lb.forEach(function (y) {
-        if (x.width + y.width > free) return;
-        var key = [x.rank + y.rank, Math.max(x.rows.length, y.rows.length), Math.max(x.rank, y.rank)];
-        var better = !best || key[0] < best.key[0] || (key[0] === best.key[0] && (key[1] < best.key[1] || (key[1] === best.key[1] && key[2] < best.key[2])));
-        if (better) best = { key: key, pair: [x, y] };
-      });
-    });
-    var plain = function (x) { return { icons: x.icons, rows: x.rows, width: x.width }; };
-    return best && [plain(best.pair[0]), plain(best.pair[1])];
-  }
-  // A bar's two corners sharing its `free` width (realm_buttons.rs `share`): the best pair that leaves
-  // `clock` of it (the clock's band between the top two), else the best without it; where no pair
-  // fits, each its share by its count of buttons, then the other's remainder.
-  function navShareBar(a, b, free, clock) {
-    var alone = function (c) {
-      if (!c) return null;
-      var spare = navCornerBlock(c, free - (clock || 0)), more = spare.rows[spare.rows.length - 1].indexOf(-1) >= 0;
-      return more && !c.chapters ? navCornerBlock(c, free) : spare;
-    };
-    if (!a || !b) return [alone(a), alone(b)];
-    var pair = navCornerPair(a, b, free - (clock || 0)) || navCornerPair(a, b, free);
-    if (pair) return pair;
-    var count = function (c) { return c.name.length + (c.chapters ? 1 : 0); };
-    var first = navCornerBlock(a, free * count(a) / Math.max(1, count(a) + count(b)));
-    var second = navCornerBlock(b, free - first.width);
-    return [navCornerBlock(a, free - second.width), second];
-  }
-  // Whether the clock's band still fits beside the top bar's two blocks of buttons.
-  function navClockFits(blocks, free, clock) {
-    return blocks.reduce(function (n, b) { return n + (b ? b.width : 0); }, 0) + clock <= free + 0.5;
-  }
-  // The corners' boxes laid out (built by navCornerOrPages). The harness lays nothing out: every
-  // width reads 0, so every corner holds one row with the names.
-  var NAV_CORNER_BOXES = {};
+  // The columns laid out (built by navColumn). The harness lays nothing out: every height reads 0,
+  // so every page stands in its column.
+  var NAV_COLUMNS = {};
   function navLayoutCorners() {
-    var bands = { top_left: '.hos-band-clock', top_right: '.hos-band-wip', bottom_left: '.hos-band-door', bottom_right: '.hos-band-chat' };
-    var counted = { top_right: true, bottom_left: true, bottom_right: true };
-    var rowsOf = {};
-    // The clock back for the measuring: it gives way below where the buttons leave it no room.
-    var clockBand = document.querySelector(bands.top_left);
-    if (clockBand) clockBand.hidden = false;
-    [['top_left', 'top_right'], ['bottom_left', 'bottom_right']].forEach(function (pair) {
-      var cs = pair.map(function (corner) {
-        var box = NAV_CORNER_BOXES[corner];
-        // Built for another bar since (the bars are built again on a change), or nothing laid out
-        // (the test harness): left as built, one row of every page.
-        if (!box || !box.isConnected) return null;
-        var rowsEl = box._hosRows, corn = box._hosCorner;
-        var h = corn && corn.offsetHeight;
-        if (typeof h !== 'number' || !(h > 0)) return null;
-        // Measured on one row of everything: with the names, then the icons alone.
-        rowsEl.textContent = '';
-        var row = navEl('span', 'hos-corner-row');
-        box._hosLinks.forEach(function (a) { row.appendChild(a); });
-        row.appendChild(box._hosMore);
-        rowsEl.appendChild(row);
-        var width = function (el) { return el.getBoundingClientRect().width || 0; };
-        box.classList.remove('hos-icons');
-        var name = box._hosLinks.map(width), moreName = width(box._hosMore);
-        box.classList.add('hos-icons');
-        var icon = box._hosLinks.map(width), moreIcon = width(box._hosMore);
-        box.classList.remove('hos-icons');
-        var sec = box.closest('.hos-sec');
-        var band = document.querySelector(bands[corner]);
-        var fixed = (corn ? corn.offsetWidth : 0) + 12 + h * navRowsUpTo();
-        if (counted[corner] && band) fixed += band.offsetWidth;
-        if (corner === 'top_left' && sec) sec.querySelectorAll('.hos-bar-back, .hos-bar-forward').forEach(function (b) { fixed += b.offsetWidth + 4; });
-        return { corner: corner, box: box, rowsEl: rowsEl, sec: sec, band: band, h: h, name: name, icon: icon, moreName: moreName, moreIcon: moreIcon, names: navCornerDisplay() !== 'icon', chapters: box._hosChapters, fixed: fixed };
-      });
-      var a = cs[0], b = cs[1];
-      var gap = Math.max(a ? a.h : 0, b ? b.h : 0);
-      var free = window.innerWidth - (a ? a.fixed : 0) - (b ? b.fixed : 0) - gap;
-      // The top bar keeps the clock's room while it can (13.14).
-      var clock = pair[0] === 'top_left' && a && a.band ? a.band.offsetWidth : 0;
-      var blocks = navShareBar(a, b, free, clock);
-      // No room left for it: the clock gives way, as the app's (clock.rs `fits`), over no button.
-      if (clock) a.band.hidden = !navClockFits(blocks, free, clock);
-      cs.forEach(function (c, k) {
-        if (!c) return;
-        var blk = blocks[k];
-        c.rowsEl.textContent = '';
-        blk.rows.forEach(function (ids) {
-          var row = navEl('span', 'hos-corner-row');
-          ids.forEach(function (i) { row.appendChild(i < 0 ? c.box._hosMore : c.box._hosLinks[i]); });
-          c.rowsEl.appendChild(row);
-        });
-        c.box.classList.toggle('hos-icons', blk.icons);
-        var n = String(blk.rows.length);
-        if (c.sec) c.sec.style.setProperty('--hos-rows', n);
-        if (c.band) c.band.style.setProperty('--hos-rows', n);
-        rowsOf[c.corner] = blk.rows.length;
-      });
+    if (navTopBar() !== 'corners') return;
+    var root = document.documentElement.style, bar = document.querySelector('.hub-nav .hos-bar');
+    var tall = bar && bar.offsetHeight;
+    if (!(tall > 0)) return;
+    var least = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? NAV_COL.touch : NAV_COL.least;
+    var sides = [['top_left', 'bottom_left', '--hos-side-l'], ['top_right', 'bottom_right', '--hos-side-r']].map(function (s) {
+      var cols = [NAV_COLUMNS[s[0]], NAV_COLUMNS[s[1]]].map(function (c) { return c && c.el.isConnected ? c : null; });
+      var ends = cols.filter(Boolean).length;
+      var fit = navColumns.apply(null, cols.map(function (c) { return c && { pages: c.links.length, first: c.first, chapters: c.chapters }; })
+        .concat([window.innerHeight - 2 * tall - ends * tall - (ends === 2 ? NAV_COL.gap : 0), least]));
+      return { cols: cols, fit: fit, width: s[2] };
     });
-    var root = document.documentElement.style;
-    root.setProperty('--hos-top-rows', String(Math.max(rowsOf.top_left || 1, rowsOf.top_right || 1)));
-    root.setProperty('--hos-bottom-rows', String(Math.max(rowsOf.bottom_left || 1, rowsOf.bottom_right || 1)));
+    // One height for both sides, so their icons stand level.
+    root.setProperty('--hos-row-h', Math.min(sides[0].fit.row, sides[1].fit.row) + 'px');
+    sides.forEach(function (s) {
+      var wide = 0;
+      s.cols.forEach(function (c, k) {
+        if (!c) return;
+        c.links.forEach(function (a, i) { a.hidden = i >= s.fit.shown[k]; });
+        c.more.hidden = !c.chapters && s.fit.shown[k] >= c.links.length;
+        wide = Math.max(wide, tall);
+        if (!c.names) return;
+        // The names chosen too: as wide as the longest.
+        c.el.style.width = 'max-content';
+        wide = Math.max(wide, Math.ceil(c.el.getBoundingClientRect().width));
+        c.el.style.width = '';
+      });
+      root.setProperty(s.width, wide + 'px');
+    });
+    // The clock gives way where the bar has no room for it (clock.rs `fits`).
+    var clock = bar.querySelector('.hos-band-clock');
+    if (clock) {
+      clock.hidden = false;
+      clock.hidden = bar.scrollWidth > bar.clientWidth + 1;
+    }
+    if (window.hosNav.syncSpacer) window.hosNav.syncSpacer();
   }
   // A REALM'S PAGES, AND WHAT ITS CORNER OPENS (the desktop's src/gui/pages/menu/realm_buttons.rs,
   // 13.22). Its pages in the file's order (2026-12-20: the operator's order for Play's, "Avatar ·
@@ -2475,7 +2432,7 @@
   function navWipBand() {
     var b = navBand('button', 'wip', {
       type: 'button', 'aria-label': navWord('wip.label'), 'aria-expanded': 'false', 'aria-controls': 'hos-wip-pop',
-      'data-tip': navWord('wip.badge_heading'), 'data-tip-desc': navWord('wip.badge_hint'),
+      'data-tip-title': navWord('wip.label'), 'data-tip-desc': navWord('wip.badge_hint'),
     });
     b.appendChild(navWords(navWord('wip.badge'), 'hos-wip-letters hos-w-keep'));
     b.addEventListener('click', function (ev) { ev.stopPropagation(); navWipPop(b, !navWipPopOpen()); });
@@ -2519,27 +2476,94 @@
     var badge = document.querySelector('.hos-band-wip');
     if (badge) badge.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
-  // Life's section is filled by navBarFill; after it, the clock's band, the bar's free middle, the
-  // WIP badge and System's section with its corner.
+  // THE LANGUAGE BUTTON (the app's src/gui/pages/menu/language_button.rs, whose notes hold why; the
+  // operator, 2026-12-22: "How is someone supposed to change the language on the web presently? We
+  // should add it to the settings bar to the right of the WIP bar and left of the lock."): in
+  // System's section with the corners, beside the button style in the two rows, and in the Menu page's
+  // header, a phone's place for it. A choice does what Settings > App > Language does: kept, and the
+  // same page drawn again in it.
+  function navLanguageButton() {
+    var b = navEl('button', 'hos-lang', {
+      type: 'button', 'aria-label': navWord('nav.language'), 'aria-haspopup': 'menu', 'aria-expanded': 'false',
+      'data-tip': navWord('nav.language'), 'data-tip-desc': navWord('nav.language_hint'),
+    });
+    b.appendChild(navIcon('translate', 18));
+    b.appendChild(navWords(navWord('nav.language'), 'hos-corner-page-word'));
+    b.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      // Opened from the keyboard (a click with no pointer: detail 0), the list takes it.
+      navLanguageList(b, !navLanguageOpen(), ev.detail === 0);
+    });
+    return b;
+  }
+  function navLanguageOpen() { var l = document.getElementById('hos-lang-list'); return !!(l && !l.hidden); }
+  function navLanguageList(anchor, open, keys) {
+    var list = document.getElementById('hos-lang-list');
+    if (!list) {
+      list = navEl('div', 'hos-lang-list', { id: 'hos-lang-list', role: 'menu' });
+      list.hidden = true;
+      document.body.appendChild(list);
+      document.addEventListener('click', function (e) { if (navLanguageOpen() && !list.contains(e.target)) navLanguageList(null, false); });
+      list.addEventListener('keydown', function (e) {
+        var rows = Array.from(list.querySelectorAll('button')), at = rows.indexOf(document.activeElement);
+        var to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: rows.length - 1 }[e.key];
+        if (to !== undefined) { e.preventDefault(); rows[(to + rows.length) % rows.length].focus(); }
+        else if (e.key === 'Tab') navLanguageList(null, false, true);
+      });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && navLanguageOpen()) navLanguageList(null, false, list.contains(document.activeElement)); });
+    }
+    list.setAttribute('aria-label', navWord('nav.language'));
+    if (open && anchor) {
+      var now = window.i18n ? window.i18n.getStoredLanguage() : 'en';
+      list.textContent = '';
+      (window.i18n ? window.i18n.languages() : []).forEach(function (l) {
+        var row = navEl('button', '', { type: 'button', role: 'menuitemradio', lang: l.code, 'aria-checked': l.code === now ? 'true' : 'false', 'data-no-tip': '' });
+        row.textContent = l.name;
+        row.addEventListener('click', function () {
+          navLanguageList(null, false, true);
+          if (l.code !== now) window.i18n.setLanguage(l.code).then(function () { location.reload(); });
+        });
+        list.appendChild(row);
+      });
+      navLanguageAnchor = anchor;
+      list.hidden = false;
+      // Under its bar, its right end in line with the button's, on the window.
+      var r = anchor.getBoundingClientRect(), bar = anchor.closest('.hub-nav');
+      list.style.top = Math.round((bar ? bar.getBoundingClientRect().bottom : r.bottom) + 4) + 'px';
+      list.style.left = Math.round(Math.max(4, Math.min(r.left, window.innerWidth - 4 - list.offsetWidth))) + 'px';
+      if (keys) (list.querySelector('[aria-checked="true"]') || list.querySelector('button')).focus();
+    } else {
+      list.hidden = true;
+      if (keys && navLanguageAnchor && navLanguageAnchor.isConnected) navLanguageAnchor.focus();
+    }
+    document.querySelectorAll('.hos-lang').forEach(function (b) { b.setAttribute('aria-expanded', String(!!open && b === navLanguageAnchor)); });
+  }
+  var navLanguageAnchor = null;
+  window.hosNav.languageButton = navLanguageButton;
+  // A corner in its section and, after it (Tab goes on into it), its column (13.25).
+  function navCornerParts(host, r, lit, first) {
+    var sec = navSection(r.corner);
+    sec.appendChild(navCornerEl(r, lit === r.id));
+    host.appendChild(sec);
+    var col = navColumn(r, first);
+    if (col) host.appendChild(col);
+    else if (first) sec.insertBefore(first, sec.firstChild);
+  }
+  // After Life's corner, the clock and the arrows (navBarFill): the bar's free middle, the WIP badge
+  // and System's corner, the language button the first in its column.
   function navCornersTop(bar, lit) {
-    if (navRealmAt('top_left')) bar.appendChild(navClockBand());
     bar.appendChild(navEl('span', 'hos-bar-gap', { 'aria-hidden': 'true' }));
     var wip = typeof hosWipShown === 'function' ? hosWipShown(window.__HOS_WEB_VERSION || '') : false;
     if (wip) bar.appendChild(navWipBand());
     var sys = navRealmAt('top_right');
-    if (sys) {
-      var sec = navSection('top_right');
-      sec.appendChild(navCornerOrPages(sys, lit === sys.id));
-      bar.appendChild(sec);
-    }
+    if (sys) navCornerParts(bar, sys, lit, navLanguageButton());
   }
   // The bar along the bottom, the tint and the bars' own ground: made, updated or taken away for the
   // top bar in force. The bottom bar: Play's section and the door on its end, the free middle (the
   // game's hotkeys, in the desktop app's world), Society's section.
   window.hosNav.litRealm = navLitRealm;
   window.hosNav.realmOpens = navRealmOpens;
-  window.hosNav.cornerBlock = navCornerBlock;
-  window.hosNav.shareBar = navShareBar;
+  window.hosNav.columns = navColumns;
   window.hosNav.clockWords = navClockWords;
   function navCornersApply(lit) {
     var on = navTopBar() === 'corners';
@@ -2584,9 +2608,7 @@
     bottom.textContent = '';
     var play = navRealmAt('bottom_left');
     if (play) {
-      var ps = navSection('bottom_left');
-      ps.appendChild(navCornerOrPages(play, lit === play.id));
-      bottom.appendChild(ps);
+      navCornerParts(bottom, play, lit);
       var door = navBand('a', 'door', { href: '/download', 'aria-label': navWord('realm.door_label'), 'data-tip': navWord('realm.door_label'), 'data-tip-desc': navWord('realm.door_hint_web') });
       door.appendChild(navIcon('door', 20));
       bottom.appendChild(door);
@@ -2596,9 +2618,7 @@
     if (soc) {
       // The chat button's band on the outside of Society's slanted end (13.17).
       bottom.appendChild(chatButtonEl('band'));
-      var ss = navSection('bottom_right');
-      ss.appendChild(navCornerOrPages(soc, lit === soc.id));
-      bottom.appendChild(ss);
+      navCornerParts(bottom, soc, lit);
     }
     navLayoutCorners();
     chatRender();
@@ -2635,7 +2655,6 @@
   var chatBoxEl = null;
 
   function chatOnChatPage() { return navNormPath(location.pathname) === '/chat'; }
-  function chatPhone() { return !!(window.matchMedia && window.matchMedia('(max-width: ' + NAV_PHONE_WIDTH + 'px)').matches); }
   // A count's words: none, the number, then 99+ (chat_button.rs count_text).
   function chatCountText(n) { return n <= 0 ? '' : n > 99 ? '99+' : String(n); }
   // The kept record, read leniently (chat_box.rs read_kept): a missing or odd field is its default.
@@ -2678,7 +2697,7 @@
   }
   function chatButtonHint(kind) {
     if (kind === 'box') return navWord('chat_box.close_hint');
-    return navWord(chatOnChatPage() ? 'chat_box.button_hint_chat' : chatPhone() ? 'chat_box.button_hint_phone' : 'chat_box.button_hint');
+    return navWord(chatOnChatPage() ? 'chat_box.button_hint_chat' : navIsPhone() ? 'chat_box.button_hint_phone' : 'chat_box.button_hint');
   }
   // A chat button: 'rows' (fixed under the nav), 'bar' (the phone's one-row bar), 'band' (the
   // corners' bottom bar) or 'box' (the box's top-left corner, which closes it).
@@ -2727,7 +2746,7 @@
       return;
     }
     if (chatOnChatPage()) { chatGoBack(); return; }
-    if (chatPhone()) { chatGoToChat(); return; }
+    if (navIsPhone()) { chatGoToChat(); return; }
     var k = chatBoxKept();
     k.open = !k.open;
     chatBoxKeep(k);
@@ -2784,7 +2803,7 @@
   function chatBoxShow() {
     if (HOS_IN_CHAT_BOX) return;
     var k = chatBoxKept();
-    var shows = k.open && !chatOnChatPage() && !chatPhone();
+    var shows = k.open && !chatOnChatPage() && !navIsPhone();
     var root = document.documentElement;
     if (shows) {
       if (!chatBoxEl) chatBoxEl = chatBoxBuild();
@@ -2890,7 +2909,7 @@
       /* Front door: with the Humanity tab now opening /humanity (v0.1147),
        * this is the one reliable way back to the node's own homepage. Icon
        * only; the tooltip names THIS node's domain, honest on every server. */
-      '<a href="/" class="tab" data-i18n-aria-label="nav.front_door" aria-label="Front door" data-tip="' + location.host + '" style="padding-left:7px;padding-right:7px;">' +
+      '<a href="/" class="tab" data-i18n-aria-label="nav.front_door" aria-label="Front door" data-tip="' + location.host + '" data-i18n-tip="nav.front_door_hint" data-tip-desc="Goes to this server\'s own front page." style="padding-left:7px;padding-right:7px;">' +
         '<span class="tab-icon" aria-hidden="true"><span class="pg-ico" data-icon="home" data-size="16"></span></span>' +
       '</a>' +
 
@@ -2906,7 +2925,7 @@
       '<button class="navmode-btn" id="hos-navmode-btn" type="button" data-i18n-aria-label="nav.button_style_name" aria-label="Change how header buttons are shown">Aa</button>' +
 
       /* Mobile hamburger, only visible on small screens */
-      '<button class="mobile-menu-btn" id="mobile-hub-menu-btn" type="button" data-i18n-aria-label="nav.more_pages" aria-label="More pages">' + (window.hosIcon ? hosIcon('menu', 18) : '☰') + '</button>' +
+      '<button class="mobile-menu-btn" id="mobile-hub-menu-btn" type="button" data-i18n-aria-label="nav.more_pages" aria-label="More pages" data-i18n-tip="nav.more_pages_hint" data-tip-desc="Opens a list of every page.">' + (window.hosIcon ? hosIcon('menu', 18) : '☰') + '</button>' +
     '</nav>' +
     '<div id="webview-tabs-bar" style="display:none;height:32px;background:var(--hos-chrome-bg);border-bottom:1px solid var(--border);align-items:center;padding:0 var(--space-xl);gap:var(--space-sm);overflow-x:auto;"></div>' +
     '<div class="nav-separator"></div>';
@@ -2944,8 +2963,9 @@
     document.addEventListener('languagechange', function () { navBarFill(bar); });
     window.addEventListener('storage', function (e) { if (!e.key || e.key === (window.HOS_STORAGE_KEY || 'humanity_settings')) window.hosNav.refreshBar(); });
     // Fonts and icons settle after the first layout: fit once more.
-    setTimeout(function () { navBarFit(bar); navPartsFit(); }, 80);
-    if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(navPartsFit);
+    var settled = function () { navBarFit(bar); navLayoutCorners(); navPartsFit(); };
+    setTimeout(settled, 80);
+    if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(settled);
   })();
 
   // ── Skip to the page (WCAG 2.4.1; the accessibility audit, docs/design/wcag-audit-2026-10-23.md) ──
@@ -3010,6 +3030,8 @@
     // Menu page's "Button style" sets the same choice, and the phone bar follows it too.
     var btn = document.getElementById('hos-navmode-btn');
     if (btn) {
+      // The language button before it, as the app's two rows have it (escape_menu.rs).
+      btn.parentNode.insertBefore(navLanguageButton(), btn);
       btn.addEventListener('click', function() {
         var cur = navPrefs().nav_display_mode || 'both';
         var next = MODES[(MODES.indexOf(cur) + 1) % MODES.length];
@@ -3273,8 +3295,40 @@
 
     function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 
+    // THE FOUR CORNERS' HINTS, ON ONE LINE (docs/design/navigation-redesign.md 13.25; the desktop's
+    // widgets/hint.rs `line`): the control's name in bold, unless it shows it, then what it does. One in
+    // a column goes on into the page from its icon, as if the icon's own row went on; on the right side
+    // of the window the same leftward, the name still next to its icon. One in a bar opens past the bar's
+    // edge, between the columns, over neither. Whether `el` is one of theirs, `off` with hints off.
+    var line = null;
+    function cornerLine(el, off) {
+      var col = el.closest('.hos-col'), bar = el.closest('.hos-corners-bottom') || el.closest('.hos-bar');
+      if (!col && !bar || document.documentElement.getAttribute('data-topbar') !== 'corners') return false;
+      var name = el.getAttribute('data-tip') || '', desc = off ? '' : el.getAttribute('data-tip-desc') || '';
+      var word = el.querySelector('.hos-corner-page-word, .hos-corner-word');
+      if (word && word.offsetWidth > 1) name = '';
+      // Nothing to say, or the button's own list is open where the line would lie.
+      if (!name && !desc || el.getAttribute('aria-expanded') === 'true') return true;
+      if (!line) line = document.body.appendChild(navEl('div', '', { id: 'hos-corner-tip' }));
+      line.textContent = '';
+      [['b', name], ['span', desc]].forEach(function (p) { if (p[1]) line.appendChild(navEl(p[0])).textContent = p[1]; });
+      line.hidden = false;
+      var at = el.getBoundingClientRect(), wide = document.documentElement.clientWidth, high = window.innerHeight, root = getComputedStyle(document.documentElement);
+      var side = function (v) { return parseFloat(root.getPropertyValue(v)) || 0; };
+      var right = col ? /right$/.test(col.getAttribute('data-corner')) : at.left + at.width / 2 > wide / 2;
+      line.className = (right ? 'hos-tip-right' : '') + (col ? ' hos-tip-col' : '');
+      var tall = line.offsetHeight, edge = bar && bar.getBoundingClientRect();
+      var top = col ? Math.max(4, Math.min(at.top + (at.height - tall) / 2, high - 4 - tall)) : edge.top > high / 2 ? edge.top - 4 - tall : edge.bottom + 4;
+      line.style.left = right ? 'auto' : Math.round(col ? col.getBoundingClientRect().right : Math.max(at.left, side('--hos-side-l'))) + 'px';
+      line.style.right = right ? Math.round(col ? wide - col.getBoundingClientRect().left : Math.max(wide - at.right, side('--hos-side-r'))) + 'px' : 'auto';
+      line.style.top = Math.round(top) + 'px';
+      return true;
+    }
+
     function showFor(el, x, y) {
       if (!el) return;
+      hideTip();
+      if (el.closest && cornerLine(el, document.documentElement.getAttribute('data-hints') === 'off')) return;
       // A control's own words: a box's placeholder, a list's chosen option (a
       // <select>'s text is every option run together), anything else's text.
       var tag = (el.tagName || '').toLowerCase();
@@ -3348,7 +3402,7 @@
       tip.style.top  = Math.max(8, ty) + 'px';
     }
 
-    function hideTip() { tip.style.display = 'none'; }
+    function hideTip() { tip.style.display = 'none'; if (line) line.hidden = true; }
 
     // Strip all existing title attributes at init time
     document.querySelectorAll('[title]').forEach(stripTitle);
@@ -3518,7 +3572,7 @@
   // footer needs overflow:visible so the absolute toggle can peek above it
   footerEl.style.overflow = 'visible';
   footerEl.innerHTML =
-    '<button class="footer-toggle" id="footer-toggle" data-i18n-aria-label="footer.toggle" aria-label="Toggle footer" aria-expanded="' + !footerFolded + '">' + (footerFolded ? '▲' : '▼') + '</button>' +
+    '<button class="footer-toggle" id="footer-toggle" data-i18n-aria-label="footer.toggle" aria-label="Toggle footer" data-i18n-tip="footer.toggle_hint" data-tip-desc="Shows or hides the links at the foot of the page, and the app\'s version." aria-expanded="' + !footerFolded + '">' + (footerFolded ? '▲' : '▼') + '</button>' +
     '<div class="footer-content" id="footer-content">' +
       // The licence (2026-11-14, LICENSING.md): the code AGPL-3.0-or-later, the Library and docs CC BY-SA
       // 4.0, the data CC0 (it was CC0 for everything before). The name span is what the desktop app

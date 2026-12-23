@@ -10,29 +10,30 @@
 //!   "diagonal"), whose triangle leaves no room in the bar for buttons, it opens the realm's table of
 //!   contents (the Menu page holding the realm), or its one page at once (2026-12-19: a table of
 //!   contents of one would be a step for nothing).
-//! - **Every page of a realm is a button in its section, after its corner** ([`in_section`],
-//!   [`rows`]; corners.rs `corner`), with the words level: in the file's order, the realm's own
-//!   (2026-12-20, the operator's for Play's: "Avatar · Home · Colony · Market"; the table of contents
-//!   keeps A to Z), each its icon and its name, its plain-language hint where the pointer rests or the
-//!   keyboard lands, the page on screen marked in the realm's colour and said "selected" to a screen
-//!   reader. Each button comes with its page: the realm counts the pages this app has, so a page not
-//!   built yet has none.
-//! - **Rows, then icons, then More** ([`looks`], [`block`], [`share`]; the file's `realms.rows_up_to`,
-//!   2 as shipped): the names in the fewest rows up to that number, the first rows the fuller; where
-//!   the names would need more, the icons alone in the fewest rows; where even those would, every row
-//!   full of icons, the last place More, which opens the realm's table of contents. A realm whose table
-//!   of contents ends in the Menu's chapters (System's: Help and How buttons show, 13.19) always ends in
-//!   More ([`holds_chapters`]). A bar's two corners share its width ([`share`]).
-//! - **The keyboard**: Tab goes from the corner along its buttons, row by row in the file's order, then
-//!   on to the band on the section's end (they are made right after their corner).
+//! - **Every page of a realm is an icon in a column from its corner** ([`in_column`], [`column`];
+//!   13.25, 2026-12-22, the operator: "Icons go vertical from their corner icon with its label. Icons
+//!   can be by themselves, mouse over shows horizontal text then description continue right. Easier on
+//!   the eyes."), with the words level: down the window's side from the top corners, up it from the
+//!   bottom ones, the first page nearest the corner, in the file's order, the realm's own (2026-12-20,
+//!   the operator's for Play's: "Avatar · Home · Colony · Market"; the table of contents keeps A to Z).
+//!   Where the pointer rests or the keyboard lands, its name and what it does open beside it as one line
+//!   (widgets/hint.rs `hint_at`). The page on screen is marked in the realm's colour and said
+//!   "selected" to a screen reader. Each button comes with its page: the realm counts the pages this
+//!   app has, so a page not built yet has none.
+//! - **As tall as the window lets them be, then More** ([`columns`]): the two columns on a side of the
+//!   window share its height, every icon as tall as the file's `realms.icon_height` (44 as shipped)
+//!   where they fit, less on a lower window, down to [`ROW_LEAST`]; where even that is too tall, the last place in each column is More, which opens
+//!   the realm's table of contents. A realm whose table of contents ends in the Menu's chapters
+//!   (System's: Help and How buttons show, 13.19) always ends in More ([`holds_chapters`]).
+//! - **The language button** is the first in System's column (language_button.rs), next to its corner.
+//! - **The keyboard**: Tab goes from the corner along its column, away from the corner, then on to the
+//!   band on the section's end (they are made right after their corner).
 //!
-//! The website does the same with the same file (web/shared/shell.js `navCornerLooks`,
-//! `navCornerBlock`, `navShareBar`, `navLayoutCorners`; `NAV_REALM_ROWS_UP_TO` written by
-//! scripts/gen-navigation.js).
+//! The website does the same with the same file (web/shared/shell.js `navColumn`, `navColumns`,
+//! `navLayoutCorners`).
 //!
-//! COST: measuring each corner's buttons once a pass (corners.rs `layout`: four realms, about fifty
-//! words egui keeps laid out between frames), and the buttons themselves on frames the app draws
-//! anyway.
+//! COST: counting each corner's buttons once a pass (corners.rs `layout`; their words measured only
+//! where the names are chosen to show), and the buttons themselves on frames the app draws anyway.
 
 use egui::{CornerRadius, FontId, Id, Painter, Rect, Response, Sense, Stroke, Vec2};
 use humanity_core::i18n::t_dyn;
@@ -42,12 +43,14 @@ use crate::gui::navigation::{LabelStyle, Menu, NavButton, NavRealm};
 use crate::gui::pages::escape_menu as em;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::hint::Hint;
-use crate::gui::{GuiPage, NavDisplayMode};
+use crate::gui::{GuiPage, GuiState, NavDisplayMode};
 
 /// A page's button's egui id, with the page's.
 const BUTTON_ID: &str = "nav_realm_buttons";
 /// Inside a button: before its icon, between its icon and its name, after its name.
 const PAD: f32 = 10.0;
+/// The least an icon's button stands tall in a column before More takes the last places ([`columns`]).
+pub const ROW_LEAST: f32 = crate::gui::navigation::ICON_LEAST;
 /// More's words and hint (en.json): the Menu's own word, and what More opens.
 const MORE_WORDS: &str = "nav.more";
 const MORE_HINT: &str = "realm.more_hint";
@@ -121,10 +124,10 @@ pub fn opens<'a>(menu: &Menu, r: &'a NavRealm) -> Opens<'a> {
     }
 }
 
-/// `r`'s pages when they stand as buttons in its section after its corner ([`rows`]): every one of
-/// them, with the words level and two pages or more. None with the slanted words (no room in the bar),
-/// or for a realm holding one page (its corner opens it) or none.
-pub fn in_section<'a>(menu: &Menu, r: &'a NavRealm) -> Option<Vec<&'a NavButton>> {
+/// `r`'s pages when they stand as buttons in a column from its corner ([`column`]): every one of
+/// them, with the words level and two pages or more. None with the slanted words (the corner opens its
+/// table of contents), or for a realm holding one page (its corner opens it) or none.
+pub fn in_column<'a>(menu: &Menu, r: &'a NavRealm) -> Option<Vec<&'a NavButton>> {
     if menu.file.realms.label_style != LabelStyle::Level {
         return None;
     }
@@ -132,136 +135,81 @@ pub fn in_section<'a>(menu: &Menu, r: &'a NavRealm) -> Option<Vec<&'a NavButton>
     (all.len() >= 2).then_some(all)
 }
 
-/// A place in a corner's rows: one of its pages (by its place in [`pages`]), or More.
+/// A place in a corner's column: the language button, one of its pages (by its place in [`pages`]),
+/// or More.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Slot {
+    Language,
     Page(usize),
     More,
 }
 
-/// How a corner's buttons stand: with their names or the icons alone, its rows top to bottom (each
-/// the bar's height), and the widest row's width.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Block {
-    pub icons: bool,
-    pub rows: Vec<Vec<Slot>>,
-    pub width: f32,
-}
-
-/// What the arithmetic needs of a corner's buttons ([`widths`]): each page's button's width with its
-/// name and with its icon alone, More's both, and whether More always ends them.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Widths {
-    pub name: Vec<f32>,
-    pub icon: Vec<f32>,
-    pub more_name: f32,
-    pub more_icon: f32,
+/// What a corner's column holds: the language button first (System's), its pages, and More always
+/// last where the realm holds the Menu's chapters.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Holds {
+    pub language: bool,
+    pub pages: usize,
     pub chapters: bool,
-    /// Whether the names may show at all: not with the icons alone chosen ([`display`]).
-    pub names: bool,
 }
 
-/// Every way the corner's buttons can stand without More taking pages' places, the best first: the
-/// names in 1 row, ..., in `up` rows (none with the icons alone chosen, [`Widths::names`]), then the
-/// icons alone in 1 row, ..., in `up` rows. A look's rank
-/// is its place in the list. Each row holds the same count but the last (`ceil(n / rows)`), so the
-/// first rows are the fuller; More, where the realm holds the chapters, is the last button.
-pub fn looks(c: &Widths, up: usize) -> Vec<Block> {
-    let n = c.name.len();
-    let up = up.max(1);
-    let mut out = Vec::with_capacity(2 * up);
-    for &icons in if c.names { &[false, true][..] } else { &[true][..] } {
-        let (widths, more) = if icons { (&c.icon, c.more_icon) } else { (&c.name, c.more_name) };
-        let count = n + usize::from(c.chapters);
-        for k in 1..=up {
-            let per = count.div_ceil(k).max(1);
-            let mut rows = Vec::new();
-            let mut width: f32 = 0.0;
-            let mut start = 0;
-            while start < count {
-                let row: Vec<Slot> = (start..(start + per).min(count)).map(|i| if i < n { Slot::Page(i) } else { Slot::More }).collect();
-                let w: f32 = row.iter().map(|s| if let Slot::Page(i) = s { widths[*i] } else { more }).sum();
-                width = width.max(w);
-                rows.push(row);
-                start += per;
-            }
-            if rows.is_empty() {
-                rows.push(Vec::new());
-            }
-            out.push(Block { icons, rows, width });
-        }
+impl Holds {
+    /// How many buttons that is.
+    pub fn count(self) -> usize {
+        usize::from(self.language) + self.pages + usize::from(self.chapters)
     }
-    out
+
+    /// Its buttons with `shown` of its pages, from the corner on: More where not every page shows too.
+    pub fn slots(self, shown: usize) -> Vec<Slot> {
+        let more = self.chapters || shown < self.pages;
+        let language = self.language.then_some(Slot::Language);
+        language.into_iter().chain((0..shown.min(self.pages)).map(Slot::Page)).chain(more.then_some(Slot::More)).collect()
+    }
 }
 
-/// How a corner's buttons stand in `room` (13.22): the best of [`looks`] that fits; where even the
-/// icons alone would need more than `up` rows, every row as full of icons as fits, the last place
-/// More (a realm's table of contents holds the rest).
-pub fn block(c: &Widths, room: f32, up: usize) -> Block {
-    if let Some(b) = looks(c, up).into_iter().find(|b| b.width <= room) {
-        return b;
+/// What `r`'s column holds: with the slanted words, or for a realm of one page, the language button
+/// alone where it is System's.
+pub fn holds(menu: &Menu, r: &NavRealm) -> Holds {
+    let language = r.corner == crate::gui::navigation::Corner::TopRight;
+    match in_column(menu, r) {
+        Some(p) => Holds { language, pages: p.len(), chapters: holds_chapters(menu, r) },
+        None => Holds { language, ..Holds::default() },
     }
-    let up = up.max(1);
-    let one = c.icon.iter().copied().fold(c.more_icon.max(1.0), f32::max);
-    let per = ((room / one).floor() as usize).max(1);
-    let shown = (per * up).saturating_sub(1).min(c.name.len());
-    let order: Vec<Slot> = (0..shown).map(Slot::Page).chain(std::iter::once(Slot::More)).collect();
-    let rows = order.chunks(per).map(<[Slot]>::to_vec).collect();
-    Block { icons: true, rows, width: per as f32 * one }
 }
 
-/// A bar's two corners sharing its `free` width (13.22): the best pair of looks ([`pair`]) that
-/// leaves `clock` of it (the clock's band between the top two; 0 in the bottom bar), else the best
-/// that fits without it, the clock giving way (clock.rs `fits`); where no pair fits at all, each its
-/// share by its count of buttons, then the other's remainder. A bar holding one corner gives it all.
-pub fn share(a: Option<&Widths>, b: Option<&Widths>, free: f32, clock: f32, up: usize) -> (Option<Block>, Option<Block>) {
-    let (a, b) = match (a, b) {
-        (Some(a), Some(b)) => (a, b),
-        (a, b) => {
-            let alone = |c: &Widths| looks(c, up).into_iter().find(|l| l.width <= free - clock).unwrap_or_else(|| block(c, free, up));
-            return (a.map(alone), b.map(alone));
-        }
-    };
-    if let Some((x, y)) = pair(a, b, free - clock, up).or_else(|| pair(a, b, free, up)) {
-        return (Some(x), Some(y));
+/// How tall every button of one side's two columns stands (the top corner's and the bottom one's), and
+/// how many pages each shows, in `room` points of the window's height: `most` where they fit, less as the window asks, a whole number; at [`ROW_LEAST`], where they still do not, each column has
+/// its share by its count of buttons, one with room to spare leaving it to the other, and its last place
+/// is More.
+pub fn columns(top: Holds, bottom: Holds, room: f32, most: f32) -> (f32, [usize; 2]) {
+    let both = [top, bottom];
+    let all = top.count() + bottom.count();
+    if all == 0 {
+        return (most, [0, 0]);
     }
-    let count = |c: &Widths| (c.name.len() + usize::from(c.chapters)) as f32;
-    let first = block(a, free * count(a) / (count(a) + count(b)).max(1.0), up);
-    let second = block(b, free - first.width, up);
-    (Some(block(a, free - second.width, up)), Some(second))
+    let row = (room / all as f32).floor().min(most);
+    if row >= ROW_LEAST {
+        return (row, both.map(|c| c.pages));
+    }
+    let fit = (room / ROW_LEAST).floor().max(0.0) as usize;
+    let a = ((fit as f32 * top.count() as f32 / all as f32).round() as usize).min(top.count());
+    let b = (fit - a.min(fit)).min(bottom.count());
+    let share = [(fit - b).min(top.count()), b];
+    let shown = |c: Holds, n: usize| if n >= c.count() { c.pages } else { n.saturating_sub(1 + usize::from(c.language)) };
+    (ROW_LEAST, [shown(top, share[0]), shown(bottom, share[1])])
 }
 
-/// Of every pair of [`looks`] that fits in `free` together, the one whose ranks add up least, then
-/// the lower bar, then the one whose worse look is better; None where no pair fits.
-fn pair(a: &Widths, b: &Widths, free: f32, up: usize) -> Option<(Block, Block)> {
-    let (la, lb) = (looks(a, up), looks(b, up));
-    let mut best: Option<((usize, usize, usize), usize, usize)> = None;
-    for (i, x) in la.iter().enumerate() {
-        for (j, y) in lb.iter().enumerate() {
-            if x.width + y.width > free {
-                continue;
-            }
-            let key = (i + j, x.rows.len().max(y.rows.len()), i.max(j));
-            if best.as_ref().is_none_or(|(k, _, _)| key < *k) {
-                best = Some((key, i, j));
-            }
-        }
-    }
-    best.map(|(_, i, j)| (la[i].clone(), lb[j].clone()))
-}
-
-/// The widths [`share`] needs of `r`'s `pages` as buttons ([`button_width`]).
-pub fn widths(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, pages: &[&NavButton]) -> Widths {
-    let more = more_button();
-    let mode = display(ctx);
-    Widths {
-        names: mode.show_label(),
-        name: pages.iter().map(|b| button_width(ctx, theme, b, true, mode.show_icon())).collect(),
-        icon: pages.iter().map(|b| button_width(ctx, theme, b, false, true)).collect(),
-        more_name: button_width(ctx, theme, &more, true, mode.show_icon()),
-        more_icon: button_width(ctx, theme, &more, false, true),
-        chapters: holds_chapters(menu, r),
-    }
+/// The width `r`'s column asks for with its names showing ([`display`]): its widest button's.
+pub fn names_width(ctx: &egui::Context, theme: &Theme, r: &NavRealm, slots: &[Slot]) -> f32 {
+    let (all, more, icon) = (pages(r), more_button(), display(ctx).show_icon());
+    slots
+        .iter()
+        .map(|s| match s {
+            Slot::Language => words_width(ctx, theme, t_dyn(super::language_button::NAME), icon),
+            Slot::Page(i) => all.get(*i).map_or(0.0, |b| button_width(ctx, theme, b, true, icon)),
+            Slot::More => button_width(ctx, theme, &more, true, icon),
+        })
+        .fold(0.0, f32::max)
 }
 
 /// More's button: the Menu's word and three lines, opening the realm's table of contents.
@@ -269,18 +217,28 @@ fn more_button() -> NavButton {
     NavButton { id: String::new(), label: MORE_WORDS.into(), hint: MORE_HINT.into(), icon: String::new(), page: GuiPage::Menu, section: None, parts: Vec::new() }
 }
 
+/// An icon alone: [`PAD`] before it and after.
+pub(super) fn icon_width(theme: &Theme) -> f32 {
+    PAD + theme.nav_icon_size + PAD
+}
+
 /// One button: [`PAD`] before its icon (`icon`, always there without the name), between it and its
 /// name (`name`), and after.
 pub(super) fn button_width(ctx: &egui::Context, theme: &Theme, b: &NavButton, name: bool, icon: bool) -> f32 {
     if !name {
-        return PAD + theme.nav_icon_size + PAD;
+        return icon_width(theme);
     }
+    words_width(ctx, theme, t_dyn(&b.label), icon)
+}
+
+/// A button showing `words`, its icon before them (`icon`).
+fn words_width(ctx: &egui::Context, theme: &Theme, words: &str, icon: bool) -> f32 {
     let icon = if icon { PAD + theme.nav_icon_size } else { 0.0 };
-    let words = ctx.fonts_mut(|f| f.layout_no_wrap(t_dyn(&b.label).to_string(), FontId::proportional(theme.font_size_body), egui::Color32::PLACEHOLDER)).size().x;
+    let words = ctx.fonts_mut(|f| f.layout_no_wrap(words.to_string(), FontId::proportional(theme.font_size_body), egui::Color32::PLACEHOLDER)).size().x;
     icon + PAD + words + PAD
 }
 
-/// What a press in a corner's rows chose.
+/// What a press in a corner's column chose.
 #[derive(Debug, PartialEq)]
 pub enum Pressed {
     /// A page, as a row of the Menu opens it.
@@ -289,51 +247,64 @@ pub enum Pressed {
     More,
 }
 
-/// The realm's buttons in `rect` (in its section after its corner): `block`'s rows top to bottom,
-/// each `row_h` tall, a left-hand corner's from the rect's left, a right-hand one's ending at its
-/// right (the corner stands at the window's edge); `here`: the page on screen's button, marked;
-/// `below`: the line a top corner's hints open under, so a first row's hint never covers the rows
-/// beneath it. What was pressed, if anything. Made in order, so Tab goes along each row and on to the next.
+/// The realm's buttons where `spots` puts them in its column `rect` (corners.rs `layout`), with their
+/// names or the `icons` alone; `here`: the page on screen's button, marked. What was pressed, if
+/// anything. Made in order, so Tab goes along them from the corner.
 #[allow(clippy::too_many_arguments)]
-pub fn rows(ui: &mut egui::Ui, theme: &Theme, r: &NavRealm, pages: &[&NavButton], block: &Block, rect: Rect, row_h: f32, here: Option<&str>, below: Option<f32>) -> Option<Pressed> {
+pub fn column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: &NavRealm, spots: &[(Slot, Rect)], rect: Rect, icons: bool, here: Option<&str>) -> Option<Pressed> {
     let colour = corners::colour(theme, r);
     let font = FontId::proportional(theme.font_size_body);
-    let more = more_button();
-    let icons = block.icons || display(ui.ctx()).show_icon();
+    let (all, more) = (pages(r), more_button());
+    let pictures = icons || display(ui.ctx()).show_icon();
+    let side = Beside { column: rect, right: !r.corner.left() };
     let mut pressed = None;
-    for (k, row) in block.rows.iter().enumerate() {
-        let buttons: Vec<(&NavButton, Slot)> = row.iter().filter_map(|s| match s {
-            Slot::Page(i) => pages.get(*i).map(|b| (*b, *s)),
-            Slot::More => Some((&more, *s)),
-        }).collect();
-        let w: Vec<f32> = buttons.iter().map(|(b, _)| button_width(ui.ctx(), theme, b, !block.icons, icons)).collect();
-        let total: f32 = w.iter().sum();
-        let mut x = if r.corner.left() { rect.left() } else { rect.right() - total };
-        let top = rect.top() + k as f32 * row_h;
-        for ((b, slot), w) in buttons.into_iter().zip(w) {
-            let at = Rect::from_min_size(egui::pos2(x, top), Vec2::new(w, row_h));
-            let (id, icon): (Id, Option<IconFn>) = match slot {
-                Slot::Page(_) => (button_id(&b.id), crate::gui::widgets::icons::named(&b.icon)),
-                Slot::More => (more_id(&r.id), Some(super::bar::paint_lines)),
-            };
-            let icon = icon.filter(|_| icons);
-            let marked = matches!(slot, Slot::Page(_)) && here == Some(b.id.as_str());
-            if paint_button(ui, theme, b, id, at, icon, !block.icons, marked, colour, &font, below).clicked() {
-                pressed = Some(match slot {
-                    Slot::Page(_) => Pressed::Page(b.clone()),
-                    Slot::More => Pressed::More,
-                });
+    for (slot, at) in spots {
+        let (b, id, icon): (&NavButton, Id, Option<IconFn>) = match slot {
+            Slot::Language => {
+                super::language_button::draw(ui, theme, state, *at, super::language_button::At::Column(side, !icons, pictures));
+                continue;
             }
-            x += w;
+            Slot::Page(i) => match all.get(*i) {
+                Some(b) => (b, button_id(&b.id), crate::gui::widgets::icons::named(&b.icon)),
+                None => continue,
+            },
+            Slot::More => (&more, more_id(&r.id), Some(super::bar::paint_lines)),
+        };
+        let marked = matches!(slot, Slot::Page(_)) && here == Some(b.id.as_str());
+        if paint_button(ui, theme, b, id, *at, icon.filter(|_| pictures), !icons, marked, colour, &font, Some(side)).clicked() {
+            pressed = Some(match slot {
+                Slot::More => Pressed::More,
+                _ => Pressed::Page(b.clone()),
+            });
         }
     }
     pressed
 }
 
+/// The column a button stands in, for what opens beside it: the column's rect, and whether it runs
+/// along the window's right side, so what is beside it is on its left.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Beside {
+    pub column: Rect,
+    pub right: bool,
+}
+
+impl Beside {
+    /// Where the hint of the button at `rect` opens: from the column's inner side, level with it.
+    pub(super) fn spot(self, rect: Rect) -> (egui::Pos2, egui::Align2) {
+        let y = rect.center().y;
+        if self.right {
+            (egui::pos2(self.column.left(), y), egui::Align2::RIGHT_CENTER)
+        } else {
+            (egui::pos2(self.column.right(), y), egui::Align2::LEFT_CENTER)
+        }
+    }
+}
+
 /// A painter of an icon in a rect, in an ink.
 pub(super) type IconFn = fn(&Painter, Rect, egui::Color32);
 
-/// A page's button in a section's rows, by egui id.
+/// A page's button in a corner's column, by egui id.
 pub(crate) fn button_id(page: &str) -> Id {
     Id::unique((BUTTON_ID, "page", page))
 }
@@ -345,21 +316,32 @@ pub(crate) fn more_id(realm: &str) -> Id {
 
 /// One button in `rect`: its icon (`icon`, its painter; None with the names alone), its name (`name`), its hint; marked in the
 /// realm's `colour` when it is the page on screen (`here`). Its screen-reader name is its words either
-/// way.
+/// way. `side`: the column it stands in, beside which its hint opens; None for one in a strip.
 #[allow(clippy::too_many_arguments)]
-pub(super) fn paint_button(ui: &mut egui::Ui, theme: &Theme, b: &NavButton, id: Id, rect: Rect, icon: Option<IconFn>, name: bool, here: bool, colour: egui::Color32, font: &FontId, below: Option<f32>) -> Response {
+pub(super) fn paint_button(ui: &mut egui::Ui, theme: &Theme, b: &NavButton, id: Id, rect: Rect, icon: Option<IconFn>, name: bool, here: bool, colour: egui::Color32, font: &FontId, side: Option<Beside>) -> Response {
     let words = t_dyn(&b.label);
     let resp = em::named(ui.interact(rect, id, Sense::click()), true, Some(here), words);
     let resp = if name { resp } else { resp.called(words) };
-    let resp = match below {
-        Some(y) => resp.hint_dyn_below(y, &b.hint),
+    let resp = match side.map(|s| s.spot(rect)) {
+        Some((at, pivot)) => resp.hint_at(at, pivot, &b.hint),
         None => resp.hint_dyn(&b.hint),
     };
-    let p = ui.painter();
+    face(ui.painter(), theme, rect, &resp, icon, name.then_some((words, font)), here.then_some(colour), side.is_some_and(|s| s.right));
+    resp
+}
+
+/// How a button in a column or a strip looks in `rect`: its icon, its name after it (with its font),
+/// marked in `mark`'s colour when it is the one on screen (or open), lit under the pointer and ringed
+/// while it holds the keyboard. From the right end leftward where `right` (a column at the window's
+/// right side: the icon and the mark at the window's edge). The language button and its list look so
+/// too (language_button.rs).
+#[allow(clippy::too_many_arguments)]
+pub(super) fn face(p: &Painter, theme: &Theme, rect: Rect, resp: &Response, icon: Option<IconFn>, name: Option<(&str, &FontId)>, mark: Option<egui::Color32>, right: bool) {
     let under = resp.hovered() || resp.has_focus();
-    if here {
+    if let Some(colour) = mark {
         p.rect_filled(rect, CornerRadius::same(5), em::tint(colour, 40));
-        p.rect_filled(Rect::from_min_size(rect.min, Vec2::new(4.0, rect.height())), CornerRadius::same(2), colour);
+        let bar = if right { rect.with_min_x(rect.right() - 4.0) } else { rect.with_max_x(rect.left() + 4.0) };
+        p.rect_filled(bar, CornerRadius::same(2), colour);
     } else if under {
         p.rect_filled(rect, CornerRadius::same(5), theme.hover_fill());
     }
@@ -368,19 +350,23 @@ pub(super) fn paint_button(ui: &mut egui::Ui, theme: &Theme, b: &NavButton, id: 
     } else if resp.hovered() {
         p.rect_stroke(rect, CornerRadius::same(5), theme.hover_stroke(), egui::StrokeKind::Inside);
     }
-    let ink = if here || under { theme.text_strong() } else { theme.text_secondary() };
+    let ink = if mark.is_some() || under { theme.text_strong() } else { theme.text_secondary() };
     let size = theme.nav_icon_size;
-    let ir = Rect::from_min_size(egui::pos2(rect.left() + PAD, rect.center().y - size * 0.5), Vec2::splat(size));
-    let mut left = rect.left() + PAD;
+    // Alone it stands in the middle; with its name, at the end the button starts from.
+    let ix = match (name.is_some(), right) {
+        (false, _) => rect.center().x - size * 0.5,
+        (true, false) => rect.left() + PAD,
+        (true, true) => rect.right() - PAD - size,
+    };
     if let Some(paint) = icon {
-        paint(p, ir, ink);
-        left = ir.right() + PAD;
+        paint(p, Rect::from_min_size(egui::pos2(ix, rect.center().y - size * 0.5), Vec2::splat(size)), ink);
     }
-    if name {
+    if let Some((words, font)) = name {
         let g = p.layout_no_wrap(words.to_string(), font.clone(), ink);
-        p.galley(egui::pos2(left, rect.center().y - g.size().y * 0.5), g, ink);
+        let after = if icon.is_some() { size + 2.0 * PAD } else { PAD };
+        let x = if right { rect.right() - after - g.size().x } else { rect.left() + after };
+        p.galley(egui::pos2(x, rect.center().y - g.size().y * 0.5), g, ink);
     }
-    resp
 }
 
 /// The shipped menu with the bottom-left corner's realm (Play) holding exactly `n` pages, for a test

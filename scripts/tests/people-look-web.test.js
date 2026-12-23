@@ -78,7 +78,7 @@ test("the counts and the names are drawn at the app's sizes and colours", { skip
     const css = (q) => { const e = getComputedStyle(document.querySelector(q)); return [e.fontSize, e.color, e.fontWeight]; };
     const want = { title: token('font-size', '--text-3xl'), heading: token('font-size', '--text-xl'), small: token('font-size', '--text-sm'), accent: token('color', '--accent'), secondary: token('color', '--text-secondary') };
     const bare = [...document.querySelectorAll('#page-app button, #page-app a, #page-app input')].filter((e) => !e.dataset.term && !e.dataset.tipDesc && !e.dataset.i18nTip && !e.title).map((e) => e.outerHTML.slice(0, 80));
-    const r = { want, h1: css('#page-app h1'), h2: css('#page-app h2'), tile: css('.pp-tile-value'), name: css('.pp-name'), role: css('.pp-role'), left: document.querySelector('.pp-card').getBoundingClientRect().left, wide: document.querySelector('.pp-card').offsetWidth, tiles: document.querySelectorAll('.pp-tile').length, look: document.querySelectorAll('.pp-row button.hos-button.sm').length, bare };
+    const r = { want, h1: css('#page-app h1'), h2: css('#page-app h2'), tile: css('.pp-tile-value'), name: css('.pp-name'), role: css('.pp-role'), left: document.querySelector('.pp-card').getBoundingClientRect().left - document.querySelector('.hos-col').getBoundingClientRect().right, wide: document.querySelector('.pp-card').offsetWidth, tiles: document.querySelectorAll('.pp-tile').length, look: document.querySelectorAll('.pp-row button.hos-button.sm').length, bare };
     box.remove(); return r;
   });
   assert.deepEqual([d.h1[0], d.h1[2]], [d.want.heading, '400'], "the page's name: widgets::section_header, the heading size");
@@ -86,7 +86,7 @@ test("the counts and the names are drawn at the app's sizes and colours", { skip
   assert.deepEqual(d.tile, [d.want.title, d.want.accent, '400'], 'a count');
   assert.deepEqual(d.name, [d.want.small, d.want.accent, '400'], 'a name');
   assert.deepEqual(d.role, [d.want.small, d.want.secondary, '400'], 'a role');
-  assert.ok(d.left < 10 && d.wide === 860, 'the column starts at the left: ' + d.left + ', ' + d.wide);
+  assert.ok(d.left < 10 && d.wide === 860, 'the column starts at the left, by the corners\' icons: ' + d.left + ', ' + d.wide);
   assert.deepEqual([d.tiles, d.look], [3, 2], 'three counts, and Look up on each row');
   assert.deepEqual(d.bare, [], 'every control says what it does');
 });
