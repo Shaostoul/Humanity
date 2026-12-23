@@ -353,7 +353,7 @@ pub(crate) fn run(state: &mut EngineState) {
             state.gui_state.build.construction_unsaved = true;
             // An edit outside the Dev mode makes the home the character's own:
             // from now on every save records it (engine/own_home.rs).
-            if !crate::engine::own_home::authors_data_files(state.gui_state.prefs.settings.play_mode) {
+            if !crate::engine::own_home::authors_data_files(&state.gui_state) {
                 state.gui_state.world.own_home_live = true;
             }
         }
@@ -415,7 +415,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     state.gui_state.build.construction_save_note = humanity_core::i18n::tf("construction.keep.failed", &[("error", &e)]);
                 }
             }
-        } else if !crate::engine::own_home::authors_data_files(state.gui_state.prefs.settings.play_mode) {
+        } else if !crate::engine::own_home::authors_data_files(&state.gui_state) {
             // The legacy fallback layout (the ship did not assemble) has no home
             // design of the player's to keep, and outside Dev nothing is written
             // to the data files.

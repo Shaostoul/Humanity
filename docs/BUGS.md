@@ -11331,3 +11331,20 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: the three tallies (breath, gas exchange, fungi) are kept in the areas' own order (`AirStep` in
   `crates/humanity-systems/src/farming/humidity.rs`, `Held` in `clock.rs`).
 - **Held by**: `engine::frame_sim::tests::the_same_run_repeats_exactly` and `the_routine_soak_repeats_in_one_process_and_across_two`.
+
+## BUG-709: in the Dev mode a new look for your house was given to everyone on the computer (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: nothing, and that was the fault. In the Dev play mode the Home page's card "How your house looks" let you
+  pick walls or move into another house, and a minute later the pick stood in the home every new character on that computer starts
+  with. The same happened to a home that was already your own, when you changed the play mode to Dev and built on.
+- **Found by**: reading the code before a release. Nobody had used the card in Dev outside a test copy of the game.
+- **Why**: Dev writes what is built in the home to the shared files (`data/homes/homestead.ron`, `data/machines/home_cell.ron`,
+  `data/machines/ship.ron`), because there the build editor makes the starting home. The card's picks and the move are edits of the
+  home too, and the rule asked only for the play mode, not whose home was standing.
+- **Fix**: in Dev the card shows the houses and changes nothing, with one sentence that says why and a button to the play mode setting.
+  A home that is already your own stays in your save in every mode (`config::authors_data_files`), and a house moved into by the page
+  control the tools use is your own from then on (`own_home::make_own`).
+- **Held by**: `gui::pages::home_outside::tests::in_the_dev_mode_the_card_only_shows_the_houses` and, in `engine::own_home::tests`,
+  `moving_house_by_the_page_control_in_dev_writes_no_shared_file` and
+  `a_house_moved_into_in_creative_stays_in_the_save_when_the_mode_changes_to_dev`.
+- **Left**: Dev always starts in the shared home, also when your save holds a home of your own.

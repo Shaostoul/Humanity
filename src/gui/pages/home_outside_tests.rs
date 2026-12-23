@@ -73,6 +73,33 @@ fn a_house_is_looked_at_first_and_moved_into_with_the_button() {
     assert!(!kit.shows(&mut state, t("home_outside.reset")), "nothing is left to put back");
 }
 
+/// IN THE DEV MODE THE CARD SHOWS EVERY HOUSE AND CHANGES NOTHING (2026-12-23): each of the five is drawn at a
+/// click, no pick and no move is offered, nothing is marked changed (so nothing is saved, in a shared file or
+/// anywhere), and one sentence says why, over a button to the play mode setting. A home that is already the
+/// person's own is theirs to change in Dev too.
+#[test]
+fn in_the_dev_mode_the_card_only_shows_the_houses() {
+    let kit = Kit::new(page);
+    let mut state = at_home();
+    state.prefs.settings.play_mode = crate::config::PlayMode::Dev;
+    let offers = [t("home_outside.move_in"), t("home_outside.as_built"), "Brick", "Teal", "Solar tiles, two slopes"];
+    for house in ["The barn house", "The courtyard house", "The long house", "The tower house"] {
+        kit.click(&mut state, house);
+        assert!(kit.drawn(&mut state, &format!("House: {house}")), "{house} is shown");
+        for offer in offers {
+            assert!(!kit.shows(&mut state, offer), "{offer} is offered in the Dev mode");
+        }
+    }
+    assert!(picks(&state).is_empty() && state.homes.move_into.is_none() && !state.build.construction_structure_dirty, "looking changes nothing");
+    assert!(kit.drawn(&mut state, t("home_outside.look_only")), "it says why");
+
+    state.world.own_home_live = true;
+    assert!(offers.iter().all(|o| kit.shows(&mut state, o)), "their own home is theirs to change");
+    state.world.own_home_live = false;
+    kit.click(&mut state, t("cheats.change_mode"));
+    assert_eq!(state.shell.active_page, crate::gui::GuiPage::Settings);
+}
+
 /// THE DRAWING SHOWS WHAT IS PICKED: brick walls make the picture redder where the walls are, a roof makes
 /// the house taller in it, and there is no card for a home with no house.
 #[test]

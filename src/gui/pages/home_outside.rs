@@ -21,6 +21,10 @@
 //! because a window's frame stands 2 cm off its wall and no order of whole triangles gets that right.
 //! The picture is made again when a pick or the turn changes, never every frame.
 //!
+//! IN THE DEV MODE THE CARD IS FOR LOOKING ONLY (2026-12-23): there the build editor makes the home everyone
+//! on this computer starts with (`config::authors_data_files`), so in place of the picks and the move stand
+//! one sentence that says so and a button to the play mode setting.
+//!
 //! A home with no house to finish (a cabin aboard) has no card. The website has none either: it has no
 //! world to draw the home in, and a home is saved by the app.
 
@@ -137,13 +141,17 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut move_into: Option<&'static str> = None;
     let mut picked: Option<(&'static str, Option<String>)> = None;
     let mut undo = false;
+    let look_only = crate::config::authors_data_files(state);
+    let mut to_play_mode = false;
     widgets::card(ui, theme, |ui| {
         ui.set_min_width(ui.available_width());
         if !widgets::section_disclosure(ui, theme, ("homes_sec", "outside"), t("home_outside.title"), None) { // i18n-exempt: a section id, never shown
             return;
         }
-        widgets::body_hint(ui, theme, t("home_outside.intro"));
-        ui.add_space(theme.spacing_sm);
+        if !look_only {
+            widgets::body_hint(ui, theme, t("home_outside.intro"));
+            ui.add_space(theme.spacing_sm);
+        }
         cards::Grid::new("home_outside").plain().top_aligned().min_width(420.0).max_columns(2).show(ui, theme, 2, |ui, i| {
             if i == 0 {
                 draw_house(ui, theme, &house);
@@ -151,6 +159,12 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
             if let Some(id) = draw_houses(ui, theme, &finishing, kind, looking.unwrap_or(mine)) {
                 with_kept(|k| k.looking = Some(id).filter(|id| *id != mine));
+            }
+            if look_only {
+                ui.label(RichText::new(t("home_outside.look_only")).size(theme.font_size_body).color(theme.text_secondary()));
+                ui.add_space(theme.spacing_sm);
+                to_play_mode = widgets::Button::secondary(t("cheats.change_mode")).hint("cheats.change_mode_hint").show(ui, theme);
+                return;
             }
             if let Some(id) = looking {
                 if own_work {
@@ -172,6 +186,10 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         });
     });
     ui.add_space(theme.spacing_sm);
+    if to_play_mode {
+        state.go_to(crate::gui::history::Place::settings(crate::gui::SettingsCategory::Gameplay), crate::gui::How::From);
+        return;
+    }
     if let Some(id) = move_into {
         with_kept(|k| k.looking = None);
         state.homes.move_into = Some(id.to_string());
