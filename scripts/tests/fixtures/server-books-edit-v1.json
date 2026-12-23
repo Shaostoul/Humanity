@@ -1,0 +1,827 @@
+{
+ "about": "An owner's edits to their books (docs/design/money-page.md), one after another from the sample in server-books-v1.json, which is also what is published. Invented numbers and names. Held by crates/humanity-protocol/src/server_books_edit_tests.rs and scripts/tests/server-books-web.test.js: `lines` is what must be true of the lines named (null: gone, or the field left out), `payload_blake3` the whole of the books after the step.",
+ "steps": [
+  {
+   "why": "a new payment, typed with a dollar sign, a comma and spaces",
+   "edit": {
+    "do": "save_entry",
+    "line": {
+     "id": "",
+     "book": "running",
+     "date": "2026-12-21 ",
+     "name": " A longer cable",
+     "paid_to_or_by": "Sample Parts",
+     "in_or_out": "out",
+     "amount": "$1,019.50 ",
+     "currency": "usd",
+     "usd_then": "5"
+    }
+   },
+   "new_id": "n-1",
+   "lines": {
+    "entries": {
+     "n-1": {
+      "name": "A longer cable",
+      "date": "2026-12-21",
+      "amount": "1019.50",
+      "currency": "USD",
+      "usd_then": null
+     }
+    }
+   },
+   "payload_blake3": "c222d70b43ac264fd0c804613e9a31ab2ec35b838a54f06a05b219b5e38868e5"
+  },
+  {
+   "why": "a line nobody has seen is changed where it stands",
+   "edit": {
+    "do": "save_entry",
+    "line": {
+     "id": "n-1",
+     "book": "running",
+     "date": "2026-12-21",
+     "name": "A longer cable",
+     "paid_to_or_by": "Sample Parts",
+     "in_or_out": "out",
+     "amount": "19.5",
+     "currency": "USD"
+    }
+   },
+   "new_id": "x-1",
+   "lines": {
+    "entries": {
+     "n-1": {
+      "amount": "19.5",
+      "corrected": null
+     },
+     "x-1": null
+    }
+   },
+   "payload_blake3": "d80b770b014639963775436c0f0537ec128ed82751212ad574beabfcd8923abe"
+  },
+  {
+   "why": "a published payment is marked, and the change is a new line",
+   "edit": {
+    "do": "save_entry",
+    "line": {
+     "id": "e-6",
+     "book": "running",
+     "date": "2026-06-20",
+     "name": "A spare disk",
+     "paid_to_or_by": "Sample Parts",
+     "in_or_out": "out",
+     "amount": "71.07",
+     "currency": "USD"
+    }
+   },
+   "new_id": "n-2",
+   "lines": {
+    "entries": {
+     "e-6": {
+      "amount": "61.07",
+      "corrected": "2026-12-22",
+      "replaced_by": "n-2"
+     },
+     "n-2": {
+      "amount": "71.07",
+      "corrected": null
+     }
+    }
+   },
+   "payload_blake3": "f248c8304190cc757676c2cde244592fbb0bb9dca22173c9a4474bbf02644a3d"
+  },
+  {
+   "why": "the new line goes, and the published one stands again",
+   "edit": {
+    "do": "take_out",
+    "list": "entry",
+    "id": "n-2"
+   },
+   "new_id": "x",
+   "lines": {
+    "entries": {
+     "e-6": {
+      "corrected": null,
+      "replaced_by": null
+     },
+     "n-2": null
+    }
+   },
+   "payload_blake3": "d80b770b014639963775436c0f0537ec128ed82751212ad574beabfcd8923abe"
+  },
+  {
+   "why": "a published payment saved with nothing changed is no correction",
+   "edit": {
+    "do": "save_entry",
+    "line": {
+     "id": "e-6",
+     "book": "running",
+     "date": "2026-06-20",
+     "name": "A spare disk",
+     "paid_to_or_by": "Sample Parts",
+     "in_or_out": "out",
+     "amount": "61.07",
+     "currency": "USD"
+    }
+   },
+   "new_id": "x",
+   "lines": {
+    "entries": {
+     "e-6": {
+      "corrected": null
+     },
+     "x": null
+    }
+   },
+   "payload_blake3": "d80b770b014639963775436c0f0537ec128ed82751212ad574beabfcd8923abe"
+  },
+  {
+   "why": "a published payment is taken back",
+   "edit": {
+    "do": "take_out",
+    "list": "entry",
+    "id": "e-7"
+   },
+   "new_id": "x",
+   "lines": {
+    "entries": {
+     "e-7": {
+      "amount": "9.12",
+      "corrected": "2026-12-22",
+      "replaced_by": null
+     }
+    }
+   },
+   "payload_blake3": "5a6f32efd125f057ad39cdcddb9f985e65ee73b3e01859486bb24ffb0c738da8"
+  },
+  {
+   "why": "and put back before anybody saw it",
+   "edit": {
+    "do": "put_back",
+    "list": "entry",
+    "id": "e-7"
+   },
+   "new_id": "x",
+   "lines": {
+    "entries": {
+     "e-7": {
+      "corrected": null
+     }
+    }
+   },
+   "payload_blake3": "d80b770b014639963775436c0f0537ec128ed82751212ad574beabfcd8923abe"
+  },
+  {
+   "why": "a mark that is published stays",
+   "edit": {
+    "do": "put_back",
+    "list": "entry",
+    "id": "e-3"
+   },
+   "new_id": "x",
+   "lines": {
+    "entries": {
+     "e-3": {
+      "corrected": "2026-06-03",
+      "replaced_by": "e-4"
+     }
+    }
+   },
+   "payload_blake3": "d80b770b014639963775436c0f0537ec128ed82751212ad574beabfcd8923abe"
+  },
+  {
+   "why": "Paid: the payment is written down and the item moves on a month",
+   "edit": {
+    "do": "save_entry",
+    "pays": true,
+    "line": {
+     "id": "",
+     "book": "running",
+     "date": "2026-11-30",
+     "name": "Email",
+     "paid_to_or_by": "Sample Names",
+     "in_or_out": "out",
+     "amount": "3.5",
+     "currency": "USD",
+     "regular_item": "i-mail"
+    }
+   },
+   "new_id": "n-3",
+   "lines": {
+    "entries": {
+     "n-3": {
+      "regular_item": "i-mail",
+      "date": "2026-11-30"
+     }
+    },
+    "items": {
+     "i-mail": {
+      "next_due": "2026-12-30",
+      "ended": null
+     }
+    }
+   },
+   "payload_blake3": "ae52b9c39c4bfba0e665288ff8f261fa80b173fed35c27d16a0a4f9cae90db37"
+  },
+  {
+   "why": "it did not happen this time: the item moves on and nothing is written down",
+   "edit": {
+    "do": "pass_over",
+    "id": "i-video-in"
+   },
+   "new_id": "x",
+   "lines": {
+    "items": {
+     "i-video-in": {
+      "next_due": "2027-01-22"
+     }
+    },
+    "entries": {
+     "x": null
+    }
+   },
+   "payload_blake3": "be01506ff5b274a8ac6966bb2f956274797032b82319ef6b7c85414264757be6"
+  },
+  {
+   "why": "a published price is ended today, and the new one is a new line",
+   "edit": {
+    "do": "save_item",
+    "line": {
+     "id": "i-video-out",
+     "book": "running",
+     "name": "Subscription",
+     "paid_to_or_by": "Sample Video",
+     "in_or_out": "out",
+     "amount": "9",
+     "currency": "USD",
+     "every": "month",
+     "next_due": "2027-01-15"
+    }
+   },
+   "new_id": "n-4",
+   "lines": {
+    "items": {
+     "i-video-out": {
+      "amount": "8",
+      "ended": "2026-12-22",
+      "replaced_by": "n-4"
+     },
+     "n-4": {
+      "amount": "9",
+      "ended": null
+     }
+    }
+   },
+   "payload_blake3": "15480c50fd664c83e644ccb7161bcd22b4b65901c56678f5ac6c6f54b019cece"
+  },
+  {
+   "why": "only the day it is next due changes where the line stands",
+   "edit": {
+    "do": "save_item",
+    "line": {
+     "id": "i-names",
+     "book": "running",
+     "name": "Web addresses",
+     "paid_to_or_by": "Sample Names",
+     "in_or_out": "out",
+     "amount": "43.21",
+     "currency": "USD",
+     "every": "year",
+     "next_due": "2027-03-10",
+     "link": "https://names.example/new"
+    }
+   },
+   "new_id": "x",
+   "lines": {
+    "items": {
+     "i-names": {
+      "next_due": "2027-03-10",
+      "link": "https://names.example/new",
+      "ended": null
+     },
+     "x": null
+    }
+   },
+   "payload_blake3": "975aa30d94a45b27d47806422f312cf61b4f57f468725b5f64e302ce11380b83"
+  },
+  {
+   "why": "a regular item stops",
+   "edit": {
+    "do": "take_out",
+    "list": "item",
+    "id": "i-tips"
+   },
+   "new_id": "x",
+   "lines": {
+    "items": {
+     "i-tips": {
+      "ended": "2026-12-22",
+      "replaced_by": null
+     }
+    }
+   },
+   "payload_blake3": "a9360797472580ef0414b4ad0de4307e12437a33ee6c014547fdf314fbdfd389"
+  },
+  {
+   "why": "a new regular item in another currency",
+   "edit": {
+    "do": "save_item",
+    "line": {
+     "id": "",
+     "book": "garden",
+     "name": "Seeds",
+     "paid_to_or_by": "Sample Seeds",
+     "in_or_out": "out",
+     "amount": "10",
+     "currency": "eur",
+     "usd_about": "$11.60",
+     "every": "year"
+    }
+   },
+   "new_id": "n-5",
+   "lines": {
+    "items": {
+     "n-5": {
+      "currency": "EUR",
+      "usd_about": "11.60"
+     }
+    }
+   },
+   "payload_blake3": "4ef69366fefbdc0956a6f3988914839a0dff043c4957f8e0a2b2163d96a87595"
+  },
+  {
+   "why": "a payment for it",
+   "edit": {
+    "do": "save_entry",
+    "line": {
+     "id": "",
+     "book": "garden",
+     "date": "2026-12-01",
+     "name": "Seeds",
+     "paid_to_or_by": "Sample Seeds",
+     "in_or_out": "out",
+     "amount": "10",
+     "currency": "EUR",
+     "usd_then": "11.55",
+     "regular_item": "n-5"
+    }
+   },
+   "new_id": "n-6",
+   "lines": {
+    "entries": {
+     "n-6": {
+      "regular_item": "n-5"
+     }
+    }
+   },
+   "payload_blake3": "045d5b2378ea6f564222038521d5403582275ea7dd0eed2cda26a706656ed128"
+  },
+  {
+   "why": "the item goes, and its payment stays without it",
+   "edit": {
+    "do": "take_out",
+    "list": "item",
+    "id": "n-5"
+   },
+   "new_id": "x",
+   "lines": {
+    "items": {
+     "n-5": null
+    },
+    "entries": {
+     "n-6": {
+      "regular_item": null
+     }
+    }
+   },
+   "payload_blake3": "75e7d26578d8bbdeb576c84233ae3fcc49a2d478aefd30dfe2846e2a853e3385"
+  },
+  {
+   "why": "a new count of what is held",
+   "edit": {
+    "do": "save_holding",
+    "line": {
+     "id": "",
+     "book": "prints",
+     "what": "Prints in the store",
+     "amount": "1,150,000",
+     "as_of": "2026-12-22"
+    }
+   },
+   "new_id": "n-7",
+   "lines": {
+    "holdings": {
+     "n-7": {
+      "amount": "1150000"
+     },
+     "h-2": {
+      "corrected": null
+     }
+    }
+   },
+   "payload_blake3": "bb1eca1b4a3aa5e74dca4d7175ff75f557929f1f63b76142ad4a61aa247c9dd5"
+  },
+  {
+   "why": "a published holding is corrected beside itself",
+   "edit": {
+    "do": "save_holding",
+    "line": {
+     "id": "h-2",
+     "book": "prints",
+     "what": "Prints in the store",
+     "amount": "1200001",
+     "as_of": "2026-12-01"
+    }
+   },
+   "new_id": "n-8",
+   "lines": {
+    "holdings": {
+     "h-2": {
+      "amount": "1200000",
+      "corrected": "2026-12-22"
+     },
+     "n-8": {
+      "amount": "1200001"
+     }
+    }
+   },
+   "payload_blake3": "2b183e7dc99b4bb3e0e64a5deb7c217aeccdc8480d2a25560dbc24ae9db8ffed"
+  },
+  {
+   "why": "a book is renamed",
+   "edit": {
+    "do": "save_book",
+    "line": {
+     "id": "garden",
+     "title": " The stall ",
+     "note": ""
+    }
+   },
+   "new_id": "x",
+   "lines": {
+    "books": {
+     "garden": {
+      "title": "The stall",
+      "note": null
+     }
+    }
+   },
+   "payload_blake3": "9cedf88f6f05f91d0a4a9a8dc3045ca846863d80cec5592d6fee040536037110"
+  },
+  {
+   "why": "a new book",
+   "edit": {
+    "do": "save_book",
+    "line": {
+     "id": "",
+     "title": "Another sample"
+    }
+   },
+   "new_id": "n-9",
+   "lines": {
+    "books": {
+     "n-9": {
+      "title": "Another sample",
+      "counts_for_server": null
+     }
+    }
+   },
+   "payload_blake3": "bcdaa48fe6c3bd6d0930f343db9659cd22d7100a9a304245b18d3b362d64e3e8"
+  },
+  {
+   "why": "it moves up",
+   "edit": {
+    "do": "move_book",
+    "id": "n-9",
+    "up": true
+   },
+   "new_id": "x",
+   "lines": {},
+   "payload_blake3": "15967101a05fd2c32c985f972b6c64ddfe21ef3aee7bdc82d913b0e0e6862b4a"
+  },
+  {
+   "why": "an empty book goes",
+   "edit": {
+    "do": "take_out",
+    "list": "book",
+    "id": "n-9"
+   },
+   "new_id": "x",
+   "lines": {
+    "books": {
+     "n-9": null
+    }
+   },
+   "payload_blake3": "9cedf88f6f05f91d0a4a9a8dc3045ca846863d80cec5592d6fee040536037110"
+  },
+  {
+   "why": "a book with lines stays",
+   "edit": {
+    "do": "take_out",
+    "list": "book",
+    "id": "garden"
+   },
+   "new_id": "x",
+   "refusal": {
+    "code": "not_empty",
+    "list": "book",
+    "id": "garden"
+   }
+  },
+  {
+   "why": "a coin's book, its name typed small, with a note in Chinese and an empty one",
+   "edit": {
+    "do": "save_book",
+    "line": {
+     "id": "",
+     "title": "A second sample coin",
+     "note": " Not the server's money. ",
+     "note_in": {
+      "zh": " 不是服务器的钱。 ",
+      "fr": "  "
+     },
+     "coin": "smpl2",
+     "complete_since": " 2026-12-01"
+    }
+   },
+   "new_id": "n-11",
+   "lines": {
+    "books": {
+     "n-11": {
+      "coin": "SMPL2",
+      "note": "Not the server's money.",
+      "note_in": {
+       "zh": "不是服务器的钱。"
+      },
+      "complete_since": "2026-12-01"
+     }
+    }
+   },
+   "payload_blake3": "3e197ac8d52bdcb4cc8195aca7b57335eea0e63e37a6691739d6089f74c97c6b"
+  },
+  {
+   "why": "a paid promotion in it, in its own currency and with no worth in dollars",
+   "edit": {
+    "do": "save_entry",
+    "line": {
+     "id": "",
+     "book": "n-11",
+     "date": "2026-12-02",
+     "name": " One post ",
+     "paid_to_or_by": "Sample Channel",
+     "in_or_out": "out",
+     "amount": "0.15",
+     "currency": "sol",
+     "promotion": true,
+     "post_says_paid": true,
+     "link": " https://social.example/13 "
+    }
+   },
+   "new_id": "n-12",
+   "lines": {
+    "entries": {
+     "n-12": {
+      "name": "One post",
+      "currency": "SOL",
+      "promotion": true,
+      "link": "https://social.example/13",
+      "usd_then": null
+     }
+    }
+   },
+   "payload_blake3": "39533ec2874ee7cb2cae2ec258f54188a7a863c71f25c45e9367ce17a6417bcf"
+  },
+  {
+   "why": "a sale, with commas in what is held after it",
+   "edit": {
+    "do": "save_entry",
+    "line": {
+     "id": "",
+     "book": "n-11",
+     "date": "2026-12-03",
+     "name": "",
+     "paid_to_or_by": "",
+     "in_or_out": "in",
+     "amount": "0.1",
+     "currency": "SOL",
+     "coin_amount": "20,000",
+     "held_after": "1,000,000"
+    }
+   },
+   "new_id": "n-13",
+   "lines": {
+    "entries": {
+     "n-13": {
+      "coin_amount": "20000",
+      "held_after": "1000000"
+     }
+    }
+   },
+   "payload_blake3": "fd4445b05593bc0e6f3b2d0aa7143b61c2168e12660c612f54d6c04efeda6f55"
+  },
+  {
+   "why": "a published promotion corrected: the old line stays, marked",
+   "edit": {
+    "do": "save_entry",
+    "line": {
+     "id": "c-6",
+     "book": "coin",
+     "date": "2026-10-30",
+     "name": "Three posts",
+     "paid_to_or_by": "Sample Group",
+     "in_or_out": "out",
+     "amount": "30",
+     "currency": "USD",
+     "promotion": true,
+     "post_says_paid": true
+    }
+   },
+   "new_id": "n-14",
+   "lines": {
+    "entries": {
+     "c-6": {
+      "corrected": "2026-12-22",
+      "replaced_by": "n-14",
+      "post_says_paid": null
+     },
+     "n-14": {
+      "post_says_paid": true
+     }
+    }
+   },
+   "payload_blake3": "a3477d86b9f9ce9c1223d265764e6d1998e05e6e89af9c99ad34cd0f6c3f6251"
+  },
+  {
+   "why": "a published coin's book made an ordinary one",
+   "edit": {
+    "do": "save_book",
+    "line": {
+     "id": "coin",
+     "title": "The example owner's sample coin",
+     "note": "Somebody else made this sample coin. The example owner is paid a share of its trades and holds some of it. None of this is the server's money.",
+     "note_in": {
+      "zh": "这个示例币由别人制作。示例所有者从它的交易中得到一份，也持有一些。这些都不是服务器的钱。"
+     },
+     "coin": "",
+     "complete_since": ""
+    }
+   },
+   "new_id": "x",
+   "refusal": {
+    "code": "changed",
+    "list": "book",
+    "id": "coin"
+   }
+  },
+  {
+   "why": "a promotion among the server's costs",
+   "edit": {
+    "do": "save_entry",
+    "line": {
+     "id": "",
+     "book": "running",
+     "date": "2026-12-02",
+     "name": "One post",
+     "paid_to_or_by": "Sample Channel",
+     "in_or_out": "out",
+     "amount": "1",
+     "currency": "USD",
+     "promotion": true
+    }
+   },
+   "new_id": "n-15",
+   "refusal": {
+    "code": "coin_line",
+    "list": "entry",
+    "id": "n-15"
+   }
+  },
+  {
+   "why": "a regular cost in a coin's book",
+   "edit": {
+    "do": "save_item",
+    "line": {
+     "id": "",
+     "book": "coin",
+     "name": "X",
+     "paid_to_or_by": "Sample Parts",
+     "in_or_out": "out",
+     "amount": "1",
+     "currency": "USD",
+     "every": "month"
+    }
+   },
+   "new_id": "n-15",
+   "refusal": {
+    "code": "coin_book",
+    "list": "item",
+    "id": "n-15"
+   }
+  },
+  {
+   "why": "a payment tomorrow and a day",
+   "edit": {
+    "do": "save_entry",
+    "line": {
+     "id": "",
+     "book": "running",
+     "date": "2026-12-24",
+     "name": "Early",
+     "paid_to_or_by": "Sample Parts",
+     "in_or_out": "out",
+     "amount": "1",
+     "currency": "USD"
+    }
+   },
+   "new_id": "n-10",
+   "refusal": {
+    "code": "date",
+    "list": "entry",
+    "id": "n-10"
+   }
+  },
+  {
+   "why": "an amount in words",
+   "edit": {
+    "do": "save_item",
+    "line": {
+     "id": "",
+     "book": "running",
+     "name": "X",
+     "paid_to_or_by": "Sample Parts",
+     "in_or_out": "out",
+     "amount": "ten",
+     "currency": "USD",
+     "every": "month"
+    }
+   },
+   "new_id": "n-10",
+   "refusal": {
+    "code": "amount",
+    "list": "item",
+    "id": "n-10"
+   }
+  },
+  {
+   "why": "a title with nothing in it",
+   "edit": {
+    "do": "save_book",
+    "line": {
+     "id": "",
+     "title": "   "
+    }
+   },
+   "new_id": "n-10",
+   "refusal": {
+    "code": "words",
+    "list": "book",
+    "id": "n-10"
+   }
+  },
+  {
+   "why": "a payment of a regular item that is not there",
+   "edit": {
+    "do": "save_entry",
+    "pays": true,
+    "line": {
+     "id": "",
+     "book": "running",
+     "date": "2026-12-01",
+     "name": "X",
+     "paid_to_or_by": "Sample Parts",
+     "in_or_out": "out",
+     "amount": "1",
+     "currency": "USD",
+     "regular_item": "gone"
+    }
+   },
+   "new_id": "n-10",
+   "refusal": {
+    "code": "no_item",
+    "list": "entry",
+    "id": ""
+   }
+  },
+  {
+   "why": "a line that is not there",
+   "edit": {
+    "do": "save_entry",
+    "line": {
+     "id": "gone",
+     "book": "running",
+     "date": "2026-12-01",
+     "name": "X",
+     "paid_to_or_by": "Sample Parts",
+     "in_or_out": "out",
+     "amount": "1",
+     "currency": "USD"
+    }
+   },
+   "new_id": "n-10",
+   "refusal": {
+    "code": "missing",
+    "list": "entry",
+    "id": "gone"
+   }
+  }
+ ]
+}
