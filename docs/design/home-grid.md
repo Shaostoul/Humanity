@@ -1236,8 +1236,9 @@ standing on every far plot that shows the picture. `home_program_tests.rs`
 `every_house_of_a_kind_fits_the_same_plot` holds each to every rule the first is held to, and to the
 shared ground above. The relay needs only the front walk, which they share. Your own home starts as the
 first design, and you can move into any of them. The house you move into is yours in every play mode, kept in
-your save; in the Dev mode, whose build editor writes the home everyone starts with, the card only shows them
-(2026-12-23, `src/config.rs` `authors_data_files`).
+your save. In the Dev mode two homes can stand on your plot, and the card picks which: the one everyone starts
+with, which the build editor there writes and whose houses the card only shows, or your own
+(2026-12-23, `SettingsState::dev_own_home`, `src/config.rs` `authors_data_files`).
 
 **Moving into another house** (built 2026-12-22; `crates/humanity-ship/src/house_move.rs`, done by
 `src/engine/moving_house.rs`). The plot stays, and with it the garden, the pod and the lift. A household's

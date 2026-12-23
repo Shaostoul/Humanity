@@ -8210,9 +8210,13 @@ The house itself: the five houses of the kind by name (`houses` in `data/homes/f
 one draws it and says what it is; "Move into this house" makes your home that house at once, with
 everything that stands in it carried along: each thing to its room's place in the new house, what has no
 room there out on the grass. What you changed on the old house in the build editor stays with it, and the
-card says so beforehand. In the Dev mode the card only shows the houses, with one sentence that says why and a
-button to the play mode setting: Dev builds the home everyone on this computer starts with, and a home that
-is already your own stays in your save whatever the mode (2026-12-23).
+card says so beforehand.
+**Two homes in the Dev mode** (2026-12-23): the card picks which one stands on your plot, "The one everyone
+starts with" or "Your own home", and that is the one the build editor there changes and says it is changing.
+The first is written to the game's data files, so its houses are only shown on the card; the second stays in
+your save, and is yours to move and finish as in any mode. The home left standing is the one the next start
+shows; leaving the Dev mode puts your own back on your plot, when you have one; and what is in the machines of the one put away waits for them (`SettingsState::dev_own_home`,
+`engine/own_home.rs` `stand_asked_home`; the rig's verb `{"dev_home":"own"}` or `"shared"`).
 Your own house's roof, walls, fence and paint, picked by name from `data/homes/finishes.ron` (the list
 the neighbours' homes are dealt from), each with its colour beside it; "As it was built" takes one back
 and a button under them takes back all. A pick is worn in the world at once and saved with the home.

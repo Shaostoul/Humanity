@@ -191,6 +191,12 @@ pub struct SettingsState {
     /// built; his own config.json holds it on explicitly, and every test rig
     /// pins it on in its sandbox (scripts/lib/rig-gameplay.js).
     pub fresh_world_each_launch: bool,
+    /// Which home stands on your plot in the Dev mode, and so which one its build editor changes
+    /// (2026-12-23, picked on the Home page's house card): false, the one everyone on this computer
+    /// starts with; true, the character's own. Off by default: an own home kept in a save never
+    /// takes the shared one's place unasked. Once a home of their own stands there it is remembered
+    /// (engine/own_home.rs `follow_the_mode`), so the next start shows the home they left.
+    pub dev_own_home: bool,
     /// Aerial perspective strength (v0.916): how strongly distant land and
     /// sea fade toward sky color. 0 = off, 1 = earthlike.
     pub aerial_strength: f32,
@@ -491,6 +497,7 @@ impl Default for SettingsState {
             offline_progression: true,
             // Progress is kept between launches by default (2026-10-04).
             fresh_world_each_launch: false,
+            dev_own_home: false,
             aerial_strength: 1.0,
             godray_intensity: 0.55,
             ssao_strength: 0.55,

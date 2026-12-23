@@ -11344,10 +11344,11 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: in Dev the card shows the houses and changes nothing, with one sentence that says why and a button to the play mode setting.
   A home that is already your own stays in your save in every mode (`config::authors_data_files`), and a house moved into by the page
   control the tools use is your own from then on (`own_home::make_own`).
-- **Held by**: `gui::pages::home_outside::tests::in_the_dev_mode_the_card_only_shows_the_houses` and, in `engine::own_home::tests`,
+- **Held by**: `gui::pages::home_outside::tests::in_the_dev_mode_the_card_picks_which_home_stands_and_only_shows_the_shared_one` and, in `engine::own_home::tests`,
   `moving_house_by_the_page_control_in_dev_writes_no_shared_file` and
   `a_house_moved_into_in_creative_stays_in_the_save_when_the_mode_changes_to_dev`.
-- **Left**: Dev always starts in the shared home, also when your save holds a home of your own.
+- **Since then** (2026-12-23): the card in Dev picks which of the two homes stands on your plot (`SettingsState::dev_own_home`), so the
+  button to the play mode setting is gone and your own home can be changed in Dev as well.
 
 ## BUG-710: the strong stand of "Dissolve" showed what is behind it in opposite colours (FIXED 2026-12-23, found 2026-12-23)
 
@@ -11397,3 +11398,18 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: within 40 m a copied home's garden is its plants themselves, handing over to the pictures as the near gardens do
   (`gardens::COPY_PLANTS_M`, `plot_gardens::copy_levels_at`, `plot_copies::place`).
 - **Held by**: `nobody_walks_up_to_a_picture` and `a_copied_home_s_plants_stand_where_its_beds_do`.
+
+## BUG-714: leaving the Dev mode could lose the home you had built for yourself (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: with a home of your own in your save, you played in Dev, where the home everyone starts with stands on the plot,
+  and changed the play mode to Creative or Normal. That home stayed standing, and the first thing you built on it took the place of your
+  own home in the save.
+- **Found by**: reading the code while making both homes reachable in Dev. Nobody has reported it.
+- **Why**: an edit outside Dev makes the home that stands yours. After a change of mode in the middle of a session the one standing was
+  still the shared one. What had been built on it in Dev in the last minute went into your save too, not into the shared files.
+- **Fix**: when the mode leaves Dev, what was just built there is written to the shared files, and your own home is put back on your plot
+  (`own_home::follow_the_mode`, `stand_asked_home`). What is in the machines that only your own home has now waits for them, and stays in
+  the save, while the shared home stands (`own_home::waiting_levels`); it was dropped before.
+- **Held by**: `engine::own_home::tests::leaving_dev_writes_the_shared_home_and_asks_for_their_own` and
+  `the_levels_of_their_own_home_wait_while_the_default_one_stands`.
+- **Left**: the switch itself has not been seen in the running game yet.
