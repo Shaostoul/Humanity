@@ -122,6 +122,14 @@ fn the_donate_page_shows_the_money_part_only_for_books_that_were_published() {
 fn donate_frames(state: &mut GuiState, size: egui::Vec2, frames: u32, click: Option<&str>) -> egui::FullOutput {
     let mut w = Window::new(size.x);
     let theme = w.theme.clone();
+    // The page's own cards, as the app loads them at its start, and one address longer than those.
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    state.governance.donate_routes = crate::gui::load_donate_routes(&data);
+    state.governance.donate_methods = crate::gui::load_donate_methods(&data);
+    assert!(!state.governance.donate_routes.is_empty() && !state.governance.donate_methods.is_empty(), "the page's cards are read");
+    let mut long = state.governance.donate_methods[0].clone();
+    (long.network, long.value) = ("Sample".into(), "https://give.example/an-address/longer-than-a-phone/is-wide/for-this-test".into());
+    state.governance.donate_methods.push(long);
     let mut out: Option<egui::FullOutput> = None;
     for n in 0..frames {
         let events = match (click, n) {
@@ -153,8 +161,20 @@ fn on_a_phone_the_part_stays_inside_the_screen_with_the_page_above_it() {
         let r = c.shape.visual_bounding_rect();
         assert!(!r.is_finite() || r.max.x <= 413.0, "something runs past the edge, to {}: {:?}", r.max.x, c.shape);
     }
-    let link = found(&out, t("books.open_link")).expect("the item's link");
-    assert!(link.height() < 40.0, "its words are not broken letter by letter: {link:?}");
+}
+
+/// An item's link is one line of words however much of its row the words before it take: at some of these
+/// widths next to nothing is left, where a button in a scope of its own broke them letter by letter
+/// (2026-12-23, seen in the picture of the page).
+#[test]
+fn an_items_link_is_never_broken_up() {
+    for width in (300..=460).step_by(8) {
+        let mut view = View::default();
+        view.set(&bar_key("running", Way::Out, "Sample Names"), Step::Coming);
+        let out = Window::new(width as f32).money(&sample(), &mut view, Vec::new());
+        let link = found(&out, t("books.open_link")).expect("the item's link");
+        assert!(link.height() < 40.0, "in a window {width} wide: {link:?}");
+    }
 }
 
 /// The button at the top of the page brings the Money part to the top of the window.
