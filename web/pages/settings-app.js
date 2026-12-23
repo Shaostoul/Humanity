@@ -156,7 +156,7 @@ window.addEventListener('hashchange', showSectionFromAddress);
 // shared/accessibility.js (window.a11y), loaded site-wide by shell.js. It owns
 // its own localStorage keys (a11y_high_contrast / a11y_reduced_motion /
 // a11y_colorblind_mode) and applies modes by toggling data-* attributes on
-// <body> (theme.css has the matching rules). These bridges push the control
+// <html> or <body> (theme.css has the matching rules). These bridges push the control
 // state THROUGH the module so the setting both persists in the module's keys
 // and takes effect instantly on this page and every other page.
 function applyA11yPrefs() {
@@ -165,7 +165,8 @@ function applyA11yPrefs() {
   var rm = document.getElementById('pref-reduce-motion');
   var cb = document.getElementById('pref-colorblind');
   if (hc) window.a11y.setHighContrast(hc.checked);
-  if (rm) window.a11y.setReducedMotion(rm.checked);
+  // Kept only when it is this one that changed: until then the device's own setting is followed.
+  if (rm && rm.checked !== window.a11y.getReducedMotion()) window.a11y.setReducedMotion(rm.checked);
   if (cb) window.a11y.setColorblindMode(cb.value);
 }
 
@@ -254,8 +255,8 @@ function applyCustomizerLive() {
   // Font size
   var fs = parseInt(document.getElementById('pref-font-size-slider').value);
   document.getElementById('font-size-val').textContent = fs + 'px'; // i18n-exempt: a unit
-  doc.style.setProperty('--font-size-base', fs + 'px');
-  doc.style.setProperty('font-size', fs + 'px');
+  if (fs === window.HOS_DEFAULTS.fontSizePx) doc.style.removeProperty('font-size'); // the browser's own (settings.js)
+  else doc.style.setProperty('font-size', fs + 'px');
   // Border radius, update all scale levels proportionally
   var br = parseInt(document.getElementById('pref-border-radius').value);
   document.getElementById('border-radius-val').textContent = br + 'px'; // i18n-exempt: a unit

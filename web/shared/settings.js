@@ -120,14 +120,12 @@
       doc.style.setProperty('--accent-dim', `rgba(${r},${g},${b},0.15)`);
     }
 
-    // Font size, prefer pixel slider value, fall back to named size
-    if (settings.fontSizePx) {
-      doc.style.setProperty('--font-size-base', settings.fontSizePx + 'px');
-      doc.style.setProperty('font-size', settings.fontSizePx + 'px');
-    } else {
-      const fs = FONT_SIZES.find(f => f.value === settings.fontSize) || FONT_SIZES[1];
-      doc.style.setProperty('font-size', fs.size);
-    }
+    // Text size, in pixels, only where the person chose one: a browser set to larger text keeps it. This is
+    // the one script that sets it (2026-12-23); theme.css gives every size as a share of it.
+    const named = FONT_SIZES.find(f => f.value === settings.fontSize && f.value !== DEFAULTS.fontSize);
+    const px = settings.fontSizePx;
+    const size = px && px !== DEFAULTS.fontSizePx ? px + 'px' : named && named.size;
+    if (size) doc.style.setProperty('font-size', size); else doc.style.removeProperty('font-size');
 
     // Icon weight + size
     const iw = settings.iconWeight ?? DEFAULTS.iconWeight;

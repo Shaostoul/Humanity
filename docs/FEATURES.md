@@ -2801,7 +2801,9 @@ simulation makes and the kinds, units and stages in the Library's Things lists),
   `scripts/tests/hints-web.test.js`.
 
 ### Accessibility
-High contrast, reduced motion, font scaling, colorblind mode filters.
+High contrast, reduced motion, colorblind mode filters. Reduced motion is the person's choice, or the device's own setting while
+none is made: one attribute on every page, `data-reduced-motion` on `<html>` (2026-12-23; docs/BUGS.md, "a device set to
+reduce motion"). The text size is `web/shared/settings.js`'s, on every page with the menu.
 - Web: `web/shared/accessibility.js`, `web/shared/theme.css`
 - Native: Settings > Appearance > Font Size (2026-11-03, BUG-225): 100% to 200%, the zoom of the
   whole desktop app (every page, both menus, the bottom strip, the HUD), applied before each frame
