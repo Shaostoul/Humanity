@@ -103,14 +103,14 @@ fn everything_has_a_recipe_or_says_why_not() {
     let data = store(Pace::Realistic);
     let made = data.get::<MadeHow>(crate::printing::MADE_KEY).unwrap();
     let has: HashSet<&str> = registry(&data).recipes.values().filter_map(|r| r.product()).collect();
-    let sorted = |found: Vec<&str>| {
-        let mut found = found;
+    // The items whose way and recipe do not agree, by name.
+    let wrong = |not_made: bool| {
+        let mut found: Vec<&str> = items(&data).items.values().filter(|i| made.way_of(i).unwrap().not_made == not_made && has.contains(i.id.as_str()) == not_made).map(|i| i.id.as_str()).collect();
         found.sort_unstable();
         found
     };
-    let neither = sorted(items(&data).items.values().filter(|i| !made.way_of(i).unwrap().not_made && !has.contains(i.id.as_str())).map(|i| i.id.as_str()).collect());
+    let (neither, both) = (wrong(false), wrong(true));
     assert!(neither.is_empty(), "{} things have no recipe, and nothing says why: {neither:?}", neither.len());
-    let both = sorted(items(&data).items.values().filter(|i| made.way_of(i).unwrap().not_made && has.contains(i.id.as_str())).map(|i| i.id.as_str()).collect());
     assert!(both.is_empty(), "the card says nobody makes these, and a recipe does: {both:?}");
 
     let words: serde_json::Value = serde_json::from_slice(&std::fs::read(data_dir().join("i18n/en.json")).unwrap()).unwrap();
