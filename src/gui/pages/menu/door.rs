@@ -40,7 +40,7 @@ pub fn band(ctx: &egui::Context, theme: &Theme, section: &[Pos2; 4]) -> [Pos2; 4
 /// Draw the door on `band` in the bottom bar's `ui`; a press goes into the world.
 pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, band: &[Pos2; 4]) {
     let rect = corners::band_rect(band);
-    let resp = em::named(ui.interact(rect, Id::unique(DOOR_ID), Sense::click()), true, None, t("realm.door_label")).hint("realm.door_hint");
+    let resp = em::named(ui.interact(rect, Id::unique(DOOR_ID), Sense::click()), true, None, t("realm.door_label")).called(t("realm.door_label")).hint("realm.door_hint");
     paint(ui.painter(), theme, band, rect, resp.hovered() || resp.has_focus(), resp.has_focus());
     if resp.clicked() {
         crate::gui::pages::avatar::enter_world(state, false);

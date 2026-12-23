@@ -158,6 +158,7 @@
     wrap.appendChild(el('span', 'label', t('stuff.how_many')));
     const counter = el('div', 'row');
     const fewer = el('button', 'hos-button secondary', '-', 'stuff.fewer_hint');
+    fewer.setAttribute('aria-label', t('stuff.fewer'));
     const num = el('input', 'hos-text', null, 'stuff.how_many_hint');
     num.type = 'number';
     num.min = '0';
@@ -165,6 +166,7 @@
     num.value = String(item.count);
     num.setAttribute('aria-label', t('stuff.how_many'));
     const more = el('button', 'hos-button secondary', '+', 'stuff.more_hint');
+    more.setAttribute('aria-label', t('stuff.more'));
     const setCount = (n) => {
       item.count = Math.max(0, Math.min(S.COUNT_MAX, Math.floor(Number(n) || 0)));
       num.value = String(item.count);

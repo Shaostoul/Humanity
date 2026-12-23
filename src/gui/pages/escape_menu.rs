@@ -503,7 +503,7 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
                 ui.painter().rect_stroke(aa, CornerRadius::same(6), theme.hover_stroke(), egui::StrokeKind::Inside);
             }
             ui.painter().text(aa.center(), egui::Align2::CENTER_CENTER, mode.glyph(), FontId::proportional(theme.font_size_small), theme.text_muted());
-            if aa_resp.hint_below(rows_height(ctx, theme), "nav.display_mode_hint").clicked() {
+            if aa_resp.called(t("nav.display_mode")).hint_below(rows_height(ctx, theme), "nav.display_mode_hint").clicked() {
                 state.shell.nav.display = state.shell.nav.display.next();
                 // Saved at once (v0.1066): the choice used to be lost on every restart.
                 state.save_settings();
@@ -540,7 +540,7 @@ pub(crate) fn arrow_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
     } else {
         crate::gui::widgets::icons::paint_arrow_right(ui.painter(), ir, ink);
     }
-    if resp.hint_below(rows_height(ui.ctx(), theme), hint).clicked() && can {
+    if resp.called(t(name)).hint_below(rows_height(ui.ctx(), theme), hint).clicked() && can {
         if back {
             crate::gui::history::ask_back(ui.ctx(), state);
         } else {
@@ -599,6 +599,7 @@ fn category_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rect:
     let hovered = resp.hovered();
     let mut clicked = false;
     // Its hint under both rows, never over the secondary row the pointer goes to next.
+    let resp = if mode.show_label() { resp } else { resp.called(words) };
     let resp = resp.hint_dyn_below(rows_height(ui.ctx(), theme), &b.hint);
     // egui counts a press up to `max_click_duration` (0.8 s) as a click; a longer press on Play is
     // still a press on Play, so it opens the hub too rather than doing nothing.

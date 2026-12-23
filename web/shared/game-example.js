@@ -200,7 +200,9 @@ var GameExample = (function () {
       data.fleet.forEach(function (k) {
         var tr = el('tr');
         tr.appendChild(el('td', null, k.label));
-        tr.appendChild(i18n.hint(el('td', 'inf', t('inventory.stock_unlimited')), 'inventory.stock_unlimited_hint'));
+        var inf = i18n.hint(el('td', 'inf', t('inventory.stock_unlimited')), 'inventory.stock_unlimited_hint');
+        inf.setAttribute('data-tip-title', t('inventory.stock_unlimited_name'));
+        tr.appendChild(inf);
         tr.appendChild(el('td', null, t('inventory.stock_none')));
         table.appendChild(tr);
       });

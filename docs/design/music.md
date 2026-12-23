@@ -1046,7 +1046,10 @@ music.", rung 7) and "Lower music while people talk" (a call silences the music 
   share the GPU with the renderer, and generated audio cannot follow the tuning or the place the way
   the live score does; the services read either forbid commercial use on free tiers (Suno) or could
   not be read (Udio) (finding, Parts B and C). This is a licence and budget reason; if a player asks,
-  the Credits page can say so.
+  the Credits page can say so. Since 2026-12-22 a second openly
+  licensed model is known, ACE-Step 1.5 (MIT; its training data is its makers' claim, unchecked). The
+  GPU and live-score reasons stand
+  ([the scan](../reference/research/2026-12-22-ai-game-skills/README.md)).
 - **No Sonatina Symphonic Orchestra or Philharmonia samples inside the app**, because their licences
   forbid shipping them as samples (a licence, the finding A6 and A7). Nobody meets this on screen;
   it is recorded here and in the finding.

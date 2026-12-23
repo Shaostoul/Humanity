@@ -35,6 +35,45 @@ the scene pass (graphics-settings.md); the homestead's ground hall's scene pass 
 (renderer.md). The game does not reach 120 frames a second there today, which is why upscaling
 (section 3) is part of the first rung, not an afterthought.
 
+## 0. Where this plan stands (checked against the code, 2026-12-22)
+
+The operator, 2026-11-12: "Let's make sure we properly fully develop everything and include everything."
+And on 2026-12-22, when a model's metal turned out to be lost: "I thought I asked you to fully implement
+rendering, lighting, particles, etc. a long while ago? Let's make sure we have absolutely everything we
+need to make the game look realistic and all kinds of cool not realistic visual effects."
+
+He was right. Rungs 1a and 1b were built on 2026-11-13 and 14 and mirrors on 2026-11-21; then the plan
+stopped, because `docs/PRIORITIES.md` never named it. It does now.
+
+| Rung | State |
+|---|---|
+| 1a, 1b Temporal anti-aliasing, hashed alpha | **Built** |
+| 1c Edges only (SMAA) | Not built |
+| 2 Render scale and upscaling | Not built |
+| 3 Reflections | **Mirrors only.** Metal, glass, polished floors and wet ground reflect nothing |
+| 4 Skin, cloth, clearcoat, eyes, teeth | Not built |
+| 5 Real light units, eye adaptation, bloom, HDR output | Not built. `bloom.rs` is compiled and never applied; the one tonemap (hdr-scene-target.md increment 5) comes first |
+| 6 Decals | Not built (the "decal" in the terrain code is a road's height above the ground) |
+| 7 Surface relief | Not built |
+| 8 Depth of field, motion blur, photo mode | Not built |
+| 9 Ambient occlusion indoors, volumetric fog, order-independent transparency, colour grading | Not built |
+
+**Two gaps this plan did not list:**
+
+- **A model file's own material.** The game reads only a model's first primitive and its base colour
+  picture (`decode_base_color_texture` in `src/assets/mod.rs`), so its metal, gloss, relief and glow are
+  dropped, and every machine model draws matt. The model viewer in Files already reads them all
+  (`src/gui/model_view/gpu.rs`). This is rung 0 below.
+- **Particles are mostly unused.** `data/particles.ron` defines 15 effects; play uses seven (rain, snow,
+  dust, sparks, drifting leaves, dive bubbles, space dust). Fire, smoke, explosion, engine exhaust,
+  welding, healing, magic sparkle and bubbles are never started. The sprites are flat, take no light from
+  lamps and cut hard edges where they meet a surface.
+
+**The order from here.** Rung 0, a model's own material, together with rung 3a and 3b, because metal with
+nothing to reflect draws dark. Then 5 (one brightness, then bloom), 9's ambient occlusion, 6, 9's
+volumetric fog, 4, 7, 8, 1c, 2, 5c. Upscaling moves back because he plays at native resolution. Nothing is
+dropped.
+
 ## 1. What the renderer has, and what it lacks (read from the code, 2026-11-12)
 
 The coordinator's audit of 2026-11-10 (the journal) was checked against the code. It holds, with

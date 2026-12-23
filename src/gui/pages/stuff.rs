@@ -294,11 +294,11 @@ fn draw_fields(ui: &mut egui::Ui, theme: &Theme, item: &mut Item, places: &[Stri
 
     label(ui, "stuff.how_many");
     ui.horizontal(|ui| {
-        if Button::secondary("-").disabled(item.count == 0).hint("stuff.fewer_hint").show(ui, theme) {
+        if Button::secondary("-").disabled(item.count == 0).called(t("stuff.fewer")).hint("stuff.fewer_hint").show(ui, theme) {
             item.count = item.count.saturating_sub(1);
         }
         ui.add(egui::DragValue::new(&mut item.count).range(0..=COUNT_MAX)).hint("stuff.how_many_hint");
-        if Button::secondary("+").disabled(item.count >= COUNT_MAX).hint("stuff.more_hint").show(ui, theme) {
+        if Button::secondary("+").disabled(item.count >= COUNT_MAX).called(t("stuff.more")).hint("stuff.more_hint").show(ui, theme) {
             item.count = (item.count + 1).min(COUNT_MAX);
         }
     });

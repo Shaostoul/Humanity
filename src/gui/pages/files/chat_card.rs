@@ -279,7 +279,8 @@ fn draw_card(ui: &mut egui::Ui, theme: &Theme, view: &View, acts: &mut Vec<Act>)
         } else {
             widgets::icons::paint_triangle_right(ui.painter(), tri, theme.text_secondary());
         }
-        if resp.hint(if view.open { "files.chat_card.less_hint" } else { "files.chat_card.more_hint" }).clicked() {
+        let fold = widgets::hint::fold_word(!view.open);
+        if resp.called(fold).hint(if view.open { "files.chat_card.less_hint" } else { "files.chat_card.more_hint" }).clicked() {
             acts.push(Act::Toggle(view.key.clone()));
         }
         let own_type = crate::net::file_risk::file_type(&super::open::shown_file_name(item, &item_view::files_of(item)[0]), None);

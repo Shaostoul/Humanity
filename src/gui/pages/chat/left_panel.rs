@@ -328,7 +328,7 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             let cog_color = if cog_resp.hovered() { Color32::WHITE } else { theme.text_muted() };
             crate::gui::widgets::icons::paint_cog(ui.painter(), cog_rect, cog_color);
             cog_rect_cell.set(Some(cog_rect));
-            if cog_resp.on_hover_text(t("chat.left_panel.dm_settings")).hint("chat.left_panel.dm_settings_hint").clicked() {
+            if cog_resp.called(t("chat.left_panel.dm_settings")).hint("chat.left_panel.dm_settings_hint").clicked() {
                 dm_cog_clicked = true;
             }
         },
@@ -634,7 +634,7 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 let (plus_rect, plus_resp) = crate::gui::widgets::icons::icon_button(ui, 14.0);
                 let plus_color = if plus_resp.hovered() { Color32::WHITE } else { theme.text_secondary() };
                 crate::gui::widgets::icons::paint_plus(ui.painter(), plus_rect, plus_color);
-                if plus_resp.on_hover_text(t("chat.modals.create_group_title")).hint("chat.left_panel.create_group_hint").clicked() {
+                if plus_resp.called(t("chat.modals.create_group_title")).hint("chat.left_panel.create_group_hint").clicked() {
                     create_clicked = true;
                 }
             }
@@ -643,7 +643,7 @@ fn draw_groups_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 let (arrow_rect, arrow_resp) = crate::gui::widgets::icons::icon_button(ui, 14.0);
                 let arrow_color = if arrow_resp.hovered() { Color32::WHITE } else { theme.text_muted() };
                 crate::gui::widgets::icons::paint_arrow_right(ui.painter(), arrow_rect, arrow_color);
-                if arrow_resp.on_hover_text(t("chat.modals.join_group_title")).hint("chat.left_panel.join_group_hint").clicked() {
+                if arrow_resp.called(t("chat.modals.join_group_title")).hint("chat.left_panel.join_group_hint").clicked() {
                     join_clicked = true;
                 }
             }
@@ -920,7 +920,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             let (plus_rect, plus_resp) = crate::gui::widgets::icons::icon_button(ui, 14.0);
             let plus_color = if plus_resp.hovered() { Color32::WHITE } else { theme.text_secondary() };
             crate::gui::widgets::icons::paint_plus(ui.painter(), plus_rect, plus_color);
-            if plus_resp.on_hover_text(t("chat.modals.add_server_title")).hint("chat.left_panel.add_server_hint").clicked() {
+            if plus_resp.called(t("chat.modals.add_server_title")).hint("chat.left_panel.add_server_hint").clicked() {
                 add_server_clicked = true;
             }
             // Manage servers: the whole Server Control Center (health,
@@ -931,7 +931,7 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             let srv_color = if srv_resp.hovered() { Color32::WHITE } else { theme.text_secondary() };
             crate::gui::widgets::icons::paint_server(ui.painter(), srv_rect, srv_color);
             if srv_resp
-                .on_hover_text(t("chat.left_panel.manage_servers"))
+                .called(t("chat.left_panel.manage_servers"))
                 .hint("chat.left_panel.manage_servers_hint")
                 .clicked()
             {
@@ -1343,7 +1343,7 @@ fn draw_server_row(
         }
         // Registered after the row interact, so it wins its region.
         let tri_click = egui::Rect::from_min_size(rect.min, Vec2::new(22.0, ROW_H));
-        let tri = ui.interact(tri_click, row_id.with("tri"), egui::Sense::click()).hint("chat.server_row_hint");
+        let tri = ui.interact(tri_click, row_id.with("tri"), egui::Sense::click()).called(crate::gui::widgets::hint::fold_word(spec.collapsed)).hint("chat.server_row_hint");
         if tri.hovered() {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         }
@@ -1472,7 +1472,7 @@ fn draw_server_row(
     }
     // Cog.
     let cog_rect = egui::Rect::from_center_size(cog_c, Vec2::splat(12.0));
-    let cog = ui.interact(cog_rect.expand(3.0), row_id.with("cog"), egui::Sense::click()).hint("chat.left_panel.server_cog_hint");
+    let cog = ui.interact(cog_rect.expand(3.0), row_id.with("cog"), egui::Sense::click()).called(t("nav.server_settings")).hint("chat.left_panel.server_cog_hint");
     let cog_color = if cog.hovered() { theme.accent() } else { theme.text_muted() };
     crate::gui::widgets::icons::paint_cog(ui.painter(), cog_rect, cog_color);
     if cog.hovered() {

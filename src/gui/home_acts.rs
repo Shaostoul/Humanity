@@ -258,8 +258,8 @@ pub fn recipe_control(ui: &mut Ui, theme: &Theme, salt: &str, current: &str, opt
 
 /// A − or + beside a value: the universal button, so it is a finger's size on a phone (the plain
 /// stepper square is 18 points there; Your home's phone test measures every control).
-fn step_button(ui: &mut Ui, theme: &Theme, glyph: &str, enabled: bool, hint: &'static str) -> bool {
-    widgets::Button::secondary(glyph).disabled(!enabled).hint(hint).show(ui, theme)
+fn step_button(ui: &mut Ui, theme: &Theme, glyph: &str, enabled: bool, name: &'static str, hint: &'static str) -> bool {
+    widgets::Button::secondary(glyph).disabled(!enabled).called(t(name)).hint(hint).show(ui, theme)
 }
 
 /// The keep target of `item`: − and + on a draft, then Set. Returns the keep to send (Some(None): no
@@ -270,12 +270,12 @@ pub fn keep_control(ui: &mut Ui, theme: &Theme, salt: &str, item: &str, current:
     let mut send = None;
     ui.horizontal(|ui| {
         ui.label(RichText::new(t("home_acts.keep")).size(theme.font_size_small).color(theme.text_secondary()));
-        if step_button(ui, theme, "-", d.is_some(), "home_acts.keep_less_hint") {
+        if step_button(ui, theme, "-", d.is_some(), "home_acts.keep_less", "home_acts.keep_less_hint") {
             d = keep_step(item, d, false);
         }
         let words = d.map_or_else(|| t("home_acts.keep_none").to_string(), |k| humanity_core::amount::amount(item, k));
         ui.label(RichText::new(words).size(theme.font_size_body).color(theme.text_primary()));
-        if step_button(ui, theme, "+", d != Some(max_keep(item)), "home_acts.keep_more_hint") {
+        if step_button(ui, theme, "+", d != Some(max_keep(item)), "home_acts.keep_more", "home_acts.keep_more_hint") {
             d = keep_step(item, d, true);
         }
         if d != current && widgets::Button::secondary(t("home_acts.set")).hint("home_acts.keep_set_hint").show(ui, theme) {
@@ -303,11 +303,11 @@ pub fn list_control(ui: &mut Ui, theme: &Theme, machine: &str, list: &[Listed]) 
     for o in list {
         let order = |count: u32| Act::Order { machine: machine.to_string(), recipe: o.recipe.clone(), count };
         ui.horizontal_wrapped(|ui| {
-            if step_button(ui, theme, "-", o.left > 1, "home_acts.fewer_hint") {
+            if step_button(ui, theme, "-", o.left > 1, "home_acts.fewer", "home_acts.fewer_hint") {
                 send = Some(order(count_step(o.left, false).max(1)));
             }
             ui.label(RichText::new(o.left.to_string()).size(theme.font_size_body).strong().color(theme.text_primary()));
-            if step_button(ui, theme, "+", o.left < MAX_KEEP, "home_acts.more_hint") {
+            if step_button(ui, theme, "+", o.left < MAX_KEEP, "home_acts.more", "home_acts.more_hint") {
                 send = Some(order(count_step(o.left, true)));
             }
             ui.add(egui::Label::new(RichText::new(&o.name).size(theme.font_size_body).color(theme.text_primary())).wrap());
@@ -338,11 +338,11 @@ pub fn order_control(ui: &mut Ui, theme: &Theme, machine: &str, recipe: &crate::
     let mut n: u32 = ui.data(|d| d.get_temp(id)).unwrap_or(1);
     let mut send = None;
     ui.horizontal_wrapped(|ui| {
-        if step_button(ui, theme, "-", n > 1, "home_acts.fewer_hint") {
+        if step_button(ui, theme, "-", n > 1, "home_acts.fewer", "home_acts.fewer_hint") {
             n = count_step(n, false).max(1);
         }
         ui.label(RichText::new(n.to_string()).size(theme.font_size_body).strong().color(theme.text_primary()));
-        if step_button(ui, theme, "+", n < MAX_KEEP, "home_acts.more_hint") {
+        if step_button(ui, theme, "+", n < MAX_KEEP, "home_acts.more", "home_acts.more_hint") {
             n = count_step(n, true);
         }
         // The one way to make a print; beside the Craft button for what a person can make too.
@@ -370,11 +370,11 @@ pub fn setpoint_control(ui: &mut Ui, theme: &Theme, salt: &str, current: f32, lo
     let mut send = None;
     ui.horizontal(|ui| {
         ui.label(RichText::new(t("home_acts.thermostat")).size(theme.font_size_small).color(theme.text_secondary()));
-        if step_button(ui, theme, "-", d > lo, "home_acts.colder_hint") {
+        if step_button(ui, theme, "-", d > lo, "home_acts.colder", "home_acts.colder_hint") {
             d = (d - 1.0).max(lo);
         }
         ui.label(RichText::new(tf("home_acts.celsius", &[("n", &format!("{d:.0}"))])).size(theme.font_size_body).color(theme.text_primary()));
-        if step_button(ui, theme, "+", d < hi, "home_acts.warmer_hint") {
+        if step_button(ui, theme, "+", d < hi, "home_acts.warmer", "home_acts.warmer_hint") {
             d = (d + 1.0).min(hi);
         }
         if d != current && widgets::Button::secondary(t("home_acts.set")).hint("home_acts.setpoint_set_hint").show(ui, theme) {

@@ -192,6 +192,7 @@ fn menu_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, at: Pos2,
         p.galley(egui::pos2(cx, r.center().y - g.size().y / 2.0), g, ink);
     }
     let rows = em::rows_height(ui.ctx(), theme);
+    let resp = if mode.show_label() { resp } else { resp.called(words) };
     let resp = resp.hint_below(rows, "nav.menu_hint");
     if resp.clicked() {
         // Opened from the keyboard (no pointer click this frame): the Menu takes the keyboard to its
@@ -351,7 +352,7 @@ fn breadcrumb(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, path: &[Cr
                 let resp = em::named(ui.interact(r, Id::unique("nav_crumb_more"), Sense::click()), true, None, t("nav.breadcrumb_more"));
                 paint_button(ui, theme, r, resp.hovered());
                 ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, "\u{2026}", FontId::proportional(theme.font_size_body), theme.text_primary());
-                if resp.hint_below(rows, "nav.breadcrumb_more_hint").clicked() {
+                if resp.called(t("nav.breadcrumb_more")).hint_below(rows, "nav.breadcrumb_more_hint").clicked() {
                     super::open(ui.ctx(), state, false);
                 }
                 x += w;
@@ -374,6 +375,7 @@ fn breadcrumb(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, path: &[Cr
                     let resp = em::named(ui.interact(r, Id::unique(id), Sense::click()), true, None, words);
                     paint_button(ui, theme, r, resp.hovered());
                     paint_level(ui, theme, mode, c, r, theme.text_primary(), false);
+                    let resp = if shows(mode, c).1 { resp } else { resp.called(words) };
                     if resp.hint_below(rows, hint).clicked() {
                         em::open(state, &c.button);
                     }

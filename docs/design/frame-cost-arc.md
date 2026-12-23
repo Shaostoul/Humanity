@@ -1302,6 +1302,12 @@ folding it into a perf claim. Do the backface cull in the same increment.
    lets those pixels leave the loop out (`light::reach_rows`, BUG-631). It
    changes no pixel and drops no light; what the grid would still save is
    inside the box.
+   And the same day, inside it: the box is cut into 64 slices along each of its
+   three ways, each a list of the lamps that reach it, and a pixel asks only the
+   lamps in all three of its slices (`renderer/lamp_slabs.rs`, BUG-685). It is a
+   grid in the world, not on the screen, so it drops no lamp and serves every
+   view; `light_tiles.rs` and its setting remain for scenes of more
+   than 256 lamps.
 6. **Interior frustum and portal culling, and a near-tree LOD ladder with
    impostors.** Both larger pieces of work that want P1's answer first,
    because the right amount of geometry to cull depends on what a fragment

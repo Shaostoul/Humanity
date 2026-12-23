@@ -168,7 +168,7 @@ fn eye_button(ui: &mut Ui, theme: &Theme, id: Id, shown: bool, side: f32) -> Res
             );
         }
     }
-    resp.hint(hint)
+    resp.called(t(name)).hint(hint)
 }
 
 #[cfg(test)]

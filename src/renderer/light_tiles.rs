@@ -144,6 +144,8 @@ impl super::Renderer {
             })
             .collect();
         let (counts, indices) = bin_lights(&bins, view_proj, cam_pos, screen);
+        // The lists take the place of the lamps' slices (lamp_slabs.rs) in this buffer.
+        self.lamp_reach[1][3] = 0.0;
         self.queue
             .write_buffer(&self.tile_counts_buffer, 0, bytemuck::cast_slice(&counts));
         self.queue

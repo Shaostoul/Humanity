@@ -68,7 +68,7 @@ pub fn fits_in_one_row(width: f32, gap: f32) -> bool {
 /// colour.
 fn meter(ui: &mut egui::Ui, theme: &Theme, size: Vec2, level: f32, colour: Color32) {
     let (rect, resp) = ui.allocate_exact_size(size, Sense::hover());
-    resp.hint("music_page.meter_hint");
+    resp.called(t("music_page.meter")).hint("music_page.meter_hint");
     let painter = ui.painter_at(rect);
     painter.rect_filled(rect, 2.0, theme.bg_tertiary());
     let f = humanity_music::score::meter_fraction(level);

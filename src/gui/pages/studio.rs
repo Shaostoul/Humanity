@@ -896,7 +896,7 @@ fn draw_center_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .hint("studio.audio_hint");
         let (meter_rect, meter_resp) =
             ui.allocate_exact_size(Vec2::new(80.0, 12.0), egui::Sense::hover());
-        let _ = meter_resp.hint("studio.audio_hint");
+        let _ = meter_resp.called(t("studio.mic_level")).hint("studio.audio_hint");
         let painter = ui.painter_at(meter_rect);
         painter.rect_filled(meter_rect, 2.0, theme.studio_meter_bg());
         let level = crate::net::voice::mic_level();

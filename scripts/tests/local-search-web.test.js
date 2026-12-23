@@ -199,18 +199,20 @@ test('50,000 messages are searched a slice at a time', () => {
   let longest = 0;
   let frames = 0;
   for (;;) {
-    const a = performance.now();
+    const a = process.cpuUsage();
     const done = LS.run(job, e, LS.SLICE_MS);
-    longest = Math.max(longest, performance.now() - a);
+    const used = process.cpuUsage(a);
+    longest = Math.max(longest, (used.user + used.system) / 1000);
     frames += 1;
     if (done) break;
   }
   assert.strictEqual(job.total, 50);
   console.log(`50,000 messages (Node): a rare word ${rareMs.toFixed(1)} ms; two common words ${commonMs.toFixed(1)} ms (${common.total} found, ${LS.MAX_HITS} kept); in slices of ${LS.SLICE_MS} ms: ${frames} slices, longest ${longest.toFixed(2)} ms`);
-  // The bound is loose on purpose: the test runner runs dozens of files at once, so a slice can be
-  // paused by the machine (in one full run a slice went past an 18 ms bound that way). Without the slice's clock check one slice reads
-  // all 50,000 messages, a second or more, so the bound still catches it; the printed line is the
-  // measurement.
+  // Measured in processor time, not on the clock (2026-12-22): on a PC busy with other builds the same
+  // code gave slices of 131 to 415 ms by the clock, all of it waiting its turn, and failed. The bound
+  // stays loose because Windows counts processor time in steps of about 16 ms. Without the slice's
+  // clock check one slice reads all 50,000 messages, a second or more, so the bound still catches it;
+  // the printed line is the measurement.
   assert.ok(longest < LS.SLICE_MS + 100, 'no slice freezes the page: ' + longest.toFixed(2) + ' ms');
   assert.ok(frames > 1, 'spread over slices');
 });
