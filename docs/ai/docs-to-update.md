@@ -39,6 +39,15 @@ date: the help topics for the Library and the How-to page, where they say how to
 `search` lines of their own (only the six on growing food have them). Chinese: `front_door.goal_food_also`,
 `goal_food_also_first`, `goal_also_hint`.
 
+### 2026-12-22, the homepage's seven choices show at once (front-door.md section 7.3)
+
+What a person sees: "What brought you here?" and its seven choices stand under the search on the homepage, where the
+button "New here? Start here" was. One press shows the answer, on the same page. On a phone the choices are their
+names, two across. https://united-humanity.us/#start still leads there. Updated in the commit: front-door.md,
+navigation.md, web-native-parity.md, FEATURES.md, PAGES.md. To check: any guide, post draft or picture that tells
+people to press "Start here" on the homepage. Chinese: `front_door.start` and `start_hint` are gone, `start_intro`
+and `start_change_hint` are shorter (their Chinese is in the commit, to be read by the Chinese lane).
+
 ### 2026-12-22, "The first attack on the ship" (alien invasions rung 2, alien-invasions.md section 10)
 
 What a person sees: Settings > Gameplay has a new row, Attacks (Off, Few, Normal; Few at first). After ten

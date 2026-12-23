@@ -9,10 +9,10 @@ v0.762; the F-key melee swing since v0.765 (2026-07-07); the Dev page's creature
 (2026-07-08); a bite leaves wounds since 2026-10-12; Hostile wildlife as a level and Death Off since
 2026-11-11; strikes train the weapon's skill since 2026-11-14; aboard, creatures walk round walls and
 through open doors, bite only what they can reach, and can be spawned as attackers since 2026-12-22
-([alien-invasions.md](alien-invasions.md) rung 1). **Not reachable today:** no hostile
-creature spawns with the shipped data (wolves were taken out of the wild spawns in v0.1025.1,
-2026-07-28), so a fight happens only with a creature placed from the Dev page or a farm or forage
-creature the player attacks. **Dormant code:** the `herd` behaviour (no data maps to it) and the combat
+([alien-invasions.md](alien-invasions.md) rung 1); hive drones attack the ship now and then since the
+same day (its rung 2, section 2.7). **Not reachable today:** no hostile creature lives in the wild with
+the shipped data (wolves were taken out of the wild spawns in v0.1025.1, 2026-07-28), so other fights
+happen only with a creature placed from the Cheats page or a farm or forage creature the player attacks. **Dormant code:** the `herd` behaviour (no data maps to it) and the combat
 system's own effect list. **Planned:** PvP arenas first, then PvE against non-humans (the operator,
 2026-11-14), strikes and hit locations from data ([loadouts.md](loadouts.md) section 7).
 
@@ -336,7 +336,7 @@ combat: see [body-and-health.md](body-and-health.md) section 3.
 
 ## 6. Limits and known gaps
 
-- **No hostile creature in normal play** (section 3). The wolves return "once hostile AI respects
+- **No hostile creature in the wild** (section 3). The only ones in normal play are an attack's (2.7). The wolves return "once hostile AI respects
   interior/zone boundaries" (`wild_spawns.ron`): walls and doors hold them since 2026-12-22, zones do
   not, so an open front door still lets one in.
 - **A creature keeps the height it was spawned at**: no stairs, no falling, no climbing (2.4.1).
@@ -344,7 +344,7 @@ combat: see [body-and-health.md](body-and-health.md) section 3.
   goes straight, through walls, until the player is back.
 - **`herd` is unreachable from data.** **Predators ignore farm animals**, which have no `AIBehavior`. The
   crew has no side yet, so an attacker goes only for the player.
-- **Hits are by distance and facing only**: no aim, no line of sight, no hit location, no block or
+- **Hits are by distance and facing only**, with walls and shut doors in the way (2.2): no aim, no hit location, no block or
   dodge, one whole-body armour value per damage type, and every swing is kinetic whatever the weapon's
   `damage_type`.
 - **Creature effects are unused**: `CombatSystem::active_effects` and `apply_effect` have no caller.
@@ -360,7 +360,8 @@ combat: see [body-and-health.md](body-and-health.md) section 3.
   saying they are magic; the fix waits on the operator's answer on magic
   ([respawn-and-revival.md](respawn-and-revival.md) section 4).
 - **Burns and the fire system** are deferred ([body-and-health.md](body-and-health.md) section 6).
-- **Box figures** with no animation or sound.
+- **Box figures** with no animation or sound. **A hit is words and a chime only**: the blow makes no sound, no movement of the picture
+  or the body. The plan for it is [alien-invasions.md](alien-invasions.md) section 14.
 
 ## 7. What is next
 
@@ -391,8 +392,8 @@ Written plans, summarised:
 - **[respawn-and-revival.md](respawn-and-revival.md):** recommends spells as an Arena sport rather
   than in the fleet's world; designed, not built.
 - **Invasions:** [alien-invasions.md](alien-invasions.md) (direction decided 2026-12-22): species drawn from
-  parts in data, an attack from warning to clean-up. Its rung 1 is sections 2.4 and 2.4.1 here; rung 2,
-  one attack at one gate, is next.
+  parts in data, an attack from warning to clean-up. Its rung 1 is sections 2.4 and 2.4.1 here and rung 2,
+  one attack at one gate, is 2.7. Rung 3, the jobs for people who do not fight and the drill, is next.
 - **Point defense:** [turret-defense-minigame.md](../game/turret-defense-minigame.md), an idea, unbuilt.
 - **Sensing** for creatures and players: [detection-sensing.md](detection-sensing.md), a design, unbuilt.
 

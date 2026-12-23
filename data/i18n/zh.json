@@ -6657,6 +6657,17 @@
     "get_oriented_web_hint": "打开“任务”，最前面的几张卡片是一步步通往干净的水、食物和电力的简短步骤。"
   },
   "cheats": {
+    "attack_heading": "袭击",
+    "attack_intro": "现在就开始一次袭击，不用等它自己来，还可以一步一步推进。它和自己会来的袭击一样，强度按“设置 > 玩法 > 袭击”里的等级。",
+    "attack_next": "下一步",
+    "attack_next_hint": "结束袭击当前所处的阶段：预警、前往门口、破门（门会被攻破）、闯入之后、撤离。",
+    "attack_none": "现在没有袭击。",
+    "attack_off": "袭击在“设置 > 玩法”里已关闭，所以无法开始。",
+    "attack_on": "袭击正在进行。",
+    "attack_start": "开始一次袭击",
+    "attack_start_hint": "预警现在开始。在世界里，你会在屏幕顶部看到它。",
+    "attack_stop": "取消袭击",
+    "attack_stop_hint": "立刻结束这次袭击，什么都不会损坏。",
     "away": "你离家在外。飞行模式开启时，你的生命体征不受影响。",
     "bookmark_category": "按 F6 新保存的地点归入：",
     "bookmark_category_hint": "接下来用 F6 保存的地点会归入这一组。",
@@ -12737,8 +12748,6 @@
     "search_more_hint": "打开“图书馆”，在那里搜索会查找每篇指南的全文。",
     "result_hint": "打开这篇指南。",
     "planned_hint": "这篇指南已在计划中，但还没有写。点击打开“教程”页面，那里列出了计划中的指南。",
-    "start": "第一次来？从这里开始",
-    "start_hint": "只问一个问题：你来这里想做什么？然后显示最先用得上的东西。",
     "menu_label": "去哪里",
     "dest_howto": "教程",
     "dest_howto_line": "一步一步教你：安全用水、食物、急救",
@@ -12772,10 +12781,10 @@
     "update_notes_hint": "在 GitHub 上打开这次更新的说明，代码就存放在那里。",
     "updates_label": "最近的更新",
     "start_title": "你来这里想做什么？",
-    "start_intro": "选一个。点一下，就能看到最先用得上的东西，无需注册。你选了什么、做到哪一步，都只保存在这台设备上。",
+    "start_intro": "选一个，就能看到最先用得上的东西。你的选择只保存在这台设备上。",
     "start_back": "欢迎回来。你选的是“{{goal}}”。",
     "start_change": "换一个",
-    "start_change_hint": "重新显示所有选项。你目前的进度会保留。",
+    "start_change_hint": "清除你的选择。你目前的进度会保留。",
     "goal_hint": "显示这件事第一步该做什么，以及之后的步骤。",
     "goal_first": "先做这个",
     "goal_then": "然后，一步一步来",
@@ -16016,6 +16025,33 @@
     },
     "hint": "你输入的每个单词都带有编号，方便与你纸上写的核对。单词之间请加一个空格。",
     "unknown": "不是恢复短语会用到的单词：第 {{list}} 个。请对照你纸上写的，检查拼写。"
+  },
+  "attack": {
+    "card_approach": "{{n}} 只 {{who}} 已经出来，正朝 {{place}} 过去。",
+    "card_breach": "{{n}} 只 {{who}} 正在破坏 {{place}}。门的强度还剩 {{percent}}%。",
+    "card_choice": "你不必前往：你的家绝不会是目标。想少一些或完全没有袭击：设置 > 玩法 > 袭击。",
+    "card_inside": "{{n}} 只 {{who}} 已经闯入，{{wants}}。",
+    "card_retreat": "{{n}} 只 {{who}} 正在离开。",
+    "card_warning": "{{sign}}约 {{time}} 后，它们就会出来。",
+    "mended": "船员修好了 {{place}}。",
+    "minutes": "{{n}} 分钟",
+    "over_crew": "你不在的时候，船员应对了对 {{place}} 的袭击。",
+    "over_held": "袭击结束：{{place}} 守住了。",
+    "over_stopped": "袭击结束：它们闯了进来，但什么都没拿到就被拦下了。船员会修好 {{place}}。",
+    "over_took": "袭击结束：它们闯了进来，拿到了想要的东西。船员会修好 {{place}}。",
+    "place": {
+      "mall_goods_door": "商场的进货门"
+    },
+    "seconds": "{{n}} 秒",
+    "sign": {
+      "yard_crate": "商场后勤区的一个板条箱里有东西在动。"
+    },
+    "title": "袭击：{{place}}",
+    "title_warning": "袭击预警：{{place}}",
+    "wants": {
+      "food": "正在找食物"
+    },
+    "warned": "袭击预警。{{sign}}警报会关上 {{place}}。"
   },
   "avatar": {
     "abilities": "能力",
@@ -22973,6 +23009,11 @@
     "vitals_drain_real_time": "真实时间：不喝水，大约两天水分耗尽；不吃东西，大约一周饱食度耗尽，速度和真人一样。",
     "vitals_drain_fast": "快：真实速度的两倍。",
     "vitals_drain_between": "真实速度的 {{rate}} 倍。",
+    "attacks": "袭击",
+    "attacks_few": "少量：很少发生，大约每玩 16 到 28 小时一次，对方的实力约为你的一半。每次都会先有预警，提前约 10 分钟。",
+    "attacks_normal": "正常：偶尔发生，大约每玩 5 到 10 小时一次，对方的实力略低于你。",
+    "attacks_note": "有东西想闯进飞船的公共区域，但绝不会闯进你的家。你不必前往，它会自己结束。新角色玩满 10 小时后才会遇到第一次。目前袭击只会出现在你自己的世界里，服务器上没有。关闭后，正在进行的袭击也会结束。",
+    "attacks_off": "关闭：完全没有袭击。游戏里没有任何内容需要它。",
     "body_heat": "体温",
     "body_heat_off": "关闭：气温对你没有任何影响。不管什么天气，你的体温都保持正常：不发抖，不出汗，寒冷和炎热都不会伤害你。",
     "body_heat_forgiving": "宽松：天气、衣服和住所的作用不变，但你的体温偏离正常的幅度减半，寒冷或炎热造成伤害的速度也减半。",
@@ -31316,6 +31357,17 @@
       "get_oriented_web_hint": "7800ea"
     },
     "cheats": {
+      "attack_heading": "5bf663",
+      "attack_intro": "42ebb7",
+      "attack_next": "2acd51",
+      "attack_next_hint": "e2cff3",
+      "attack_none": "cb5be1",
+      "attack_off": "c13751",
+      "attack_on": "6c0b02",
+      "attack_start": "f25044",
+      "attack_start_hint": "272834",
+      "attack_stop": "5bc004",
+      "attack_stop_hint": "c1fd18",
       "away": "d4bfbe",
       "bookmark_category": "816811",
       "bookmark_category_hint": "6701f9",
@@ -37396,8 +37448,6 @@
       "search_more_hint": "35a85f",
       "result_hint": "aaa3de",
       "planned_hint": "c0d1af",
-      "start": "a4d817",
-      "start_hint": "9741d8",
       "menu_label": "bfff20",
       "dest_howto": "035589",
       "dest_howto_line": "603bec",
@@ -37431,10 +37481,10 @@
       "update_notes_hint": "8e264a",
       "updates_label": "e8683f",
       "start_title": "f3a856",
-      "start_intro": "ff6706",
+      "start_intro": "6e9c67",
       "start_back": "ffc0e2",
       "start_change": "6b0b9c",
-      "start_change_hint": "fd453d",
+      "start_change_hint": "0b19ea",
       "goal_hint": "968065",
       "goal_first": "2eb561",
       "goal_then": "19758b",
@@ -40675,6 +40725,33 @@
       },
       "hint": "f35536",
       "unknown": "659861"
+    },
+    "attack": {
+      "card_approach": "f52555",
+      "card_breach": "d465f0",
+      "card_choice": "d43625",
+      "card_inside": "982875",
+      "card_retreat": "f02791",
+      "card_warning": "16f05b",
+      "mended": "c9672a",
+      "minutes": "353b38",
+      "over_crew": "3f26f4",
+      "over_held": "42bb70",
+      "over_stopped": "cec611",
+      "over_took": "054f77",
+      "place": {
+        "mall_goods_door": "85d575"
+      },
+      "seconds": "7df916",
+      "sign": {
+        "yard_crate": "8de28e"
+      },
+      "title": "320d1d",
+      "title_warning": "620405",
+      "wants": {
+        "food": "1eaef7"
+      },
+      "warned": "34f9db"
     },
     "avatar": {
       "abilities": "0c1779",
@@ -47632,6 +47709,11 @@
       "vitals_drain_real_time": "802c12",
       "vitals_drain_fast": "207c23",
       "vitals_drain_between": "49cb9a",
+      "attacks": "5bf663",
+      "attacks_few": "89c942",
+      "attacks_normal": "5dc877",
+      "attacks_note": "931883",
+      "attacks_off": "191ff1",
       "body_heat": "398b07",
       "body_heat_off": "1ce880",
       "body_heat_forgiving": "af5900",

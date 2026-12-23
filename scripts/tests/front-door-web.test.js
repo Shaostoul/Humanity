@@ -80,9 +80,9 @@ function network(answers) {
 }
 
 /** The ids index.html gives the script, made in the stand-in document (and checked to be in the page). */
-const IDS = ["fd-welcome", "fd-welcome-name", "fd-welcome-join", "fd-welcome-error", "fd-q", "fd-results", "fd-start", "fd-menu", "fd-cards", "fd-cards-note", "start", "fd-back", "fd-back-words", "fd-change", "fd-goals", "fd-answer"];
-const TAGS = { "fd-welcome-name": "input", "fd-q": "input", "fd-welcome-join": "button", "fd-change": "button", "fd-start": "a" };
-const HIDDEN = ["fd-welcome", "fd-results", "fd-cards-note", "fd-back", "fd-answer", "start"];
+const IDS = ["fd-welcome", "fd-welcome-name", "fd-welcome-join", "fd-welcome-error", "fd-q", "fd-results", "fd-menu", "fd-cards", "fd-cards-note", "start", "fd-back", "fd-back-words", "fd-change", "fd-goals", "fd-answer"];
+const TAGS = { "fd-welcome-name": "input", "fd-q": "input", "fd-welcome-join": "button", "fd-change": "button" };
+const HIDDEN = ["fd-welcome", "fd-results", "fd-cards-note", "fd-back", "fd-answer"];
 
 async function boot(o) {
   o = o || {};
@@ -96,17 +96,18 @@ async function boot(o) {
   const net = network(Object.assign({ "/api/front-door": { updates: updates() } }, o.answers || {}));
   const storage = o.storage || H.fakeStorage();
   const replaced = [];
+  const scrolled = [];
   let clock = 1_792_800_000_000;
   let width = o.width == null ? 1068 : o.width;
   const page = PAGE.createFrontDoor({
     texts: o.texts, spaced: o.spaced, table: o.table,
     document: doc, fetch: net.fetch, storage, t, hint, icon: () => "", fd: FD, pw: PW, names: require(path.join(WEB, "shared", "names.js")),
     location: Object.assign({ search: o.search || "", hash: "", replace: (u) => replaced.push(u) }, o.location || {}),
-    history: null, now: () => clock, widthOf: () => width, scrollTo: () => {},
+    now: () => clock, widthOf: () => width, scrollTo: (e) => scrolled.push(e.getAttribute("id")), inView: () => !o.belowTheFold,
   });
   await page.start();
   await H.settle();
-  return { doc, net, page, storage, replaced, setWidth: (w) => { width = w; }, advance: (ms) => { clock += ms; } };
+  return { doc, net, page, storage, replaced, scrolled, setWidth: (w) => { width = w; }, advance: (ms) => { clock += ms; } };
 }
 
 const all = (root) => { const out = []; const walk = (n) => { for (const c of n.children) { out.push(c); walk(c); } }; walk(root); return out; };
@@ -297,7 +298,7 @@ test("7b. a language with its own search words finds a guide for every example i
   }
 });
 
-test("8. Start here: each answer opens its first thing, and its steps share the Onboarding page's ticks", async () => {
+test("8. What brought you here: each answer opens its first thing, and its steps share the Onboarding page's ticks", async () => {
   const goals = data("front_door/goals.json").goals;
   const chains = Object.fromEntries(data("onboarding/quests.json").chains.map((c) => [c.id, c]));
   const storage = H.fakeStorage();
@@ -316,6 +317,7 @@ test("8. Start here: each answer opens its first thing, and its steps share the 
   assert.ok(answer.textContent.includes(chains.water.steps[1].title), "and the next step");
   assert.strictEqual(storage.getItem("hos_front_door_goal"), "water", "remembered on this device");
   assert.strictEqual(buttons.find((b) => b.dataset.goal === "water").getAttribute("aria-pressed"), "true");
+  assert.strictEqual(doc.getElementById("fd-back").hidden, true, "a fresh choice is not welcomed back, and nothing moves down under the finger");
 
   page.pick("care", true);
   const first = all(answer).find((e) => e.tagName === "P");
@@ -568,32 +570,41 @@ test("12. the search's suggestions float over the page and close on a press outs
   assert.ok(js.includes("addEventListener('pointerdown'") && js.includes(".fd-search"), "a press outside the search closes them");
 });
 
-test("13. Start here opens its question right under the button, not at the page's foot", () => {
-  // The operator, 2026-11-04: "The new start here button just takes me back to the same page." The
-  // section sat after the updates, 3,700 px down, and the button's jump read as nothing happening.
-  // Red before the move: the start section came after the updates' section.
-  const html = fs.readFileSync(path.join(ROOT, "web", "pages", "index.html"), "utf8");
+test("13. the seven choices show at once, right under the search, with no button in front of them", async () => {
+  // The operator, 2026-12-22 ("Yeah, let's try that"): the choices themselves where "New here? Start here" was.
+  // Seen red on the page before it: "nothing hides the question".
+  const html = fs.readFileSync(path.join(WEB, "pages", "index.html"), "utf8");
   const header = html.indexOf("</header>");
   const startAt = html.indexOf('<section id="start"');
-  const menu = html.indexOf('id="fd-menu"');
-  const updates = html.indexOf('aria-labelledby="fd-updates-h"');
-  assert.ok(header > 0 && startAt > header && startAt < menu && startAt < updates, "the question sits right after the header, above the cards and the updates");
-  assert.match(html.slice(startAt, startAt + 120), /\shidden>/, "hidden until the button opens it");
-  assert.match(html, /id="fd-start"[^>]*aria-controls="start"[^>]*aria-expanded="false"/, "the button says what it opens");
-  const js = fs.readFileSync(path.join(ROOT, "web", "pages", "index-app.js"), "utf8");
-  assert.ok(/function openStart\(\)[\s\S]{0,200}sec\.hidden = false/.test(js), "the button shows it");
-  assert.ok(/stored\(GOAL_KEY\);\s*if \(saved\) \{ openStart\(\);/.test(js), "a choice made before shows it at once");
+  assert.ok(header > html.indexOf('id="fd-q"') && startAt > header && startAt < html.indexOf('id="fd-menu"') && startAt < html.indexOf('aria-labelledby="fd-updates-h"'), "the question sits right after the search, above the buttons and the updates");
+  assert.doesNotMatch(html.slice(startAt, html.indexOf(">", startAt) + 1), /\shidden/, "nothing hides the question");
+  assert.ok(!html.includes("fd-start-row") && !("start" in EN.front_door), "no button in front of it, and none of its words");
+  const { doc, scrolled } = await boot();
+  assert.strictEqual(byClass(doc.getElementById("fd-goals"), "fd-goal").length, data("front_door/goals.json").goals.length);
+  assert.deepStrictEqual(scrolled, [], "opening the page moves nothing");
 });
 
-test("13b. an address ending in #start opens the question, even while a feed fails or hangs", async () => {
+test("13a. a choice whose answer opens out of sight brings the question up, so a press always shows something", async () => {
+  // Seen red without the scroll: on a phone the choices start near the foot of the first screen, "[] !== ['start']".
+  const press = async (belowTheFold) => {
+    const { doc, scrolled } = await boot({ belowTheFold });
+    byClass(doc.getElementById("fd-goals"), "fd-goal")[0].click();
+    assert.strictEqual(doc.getElementById("fd-answer").hidden, false);
+    return scrolled;
+  };
+  assert.deepStrictEqual(await press(true), ["start"]);
+  assert.deepStrictEqual(await press(false), [], "an answer already in sight moves nothing");
+});
+
+test("13b. an address ending in #start stops at the question, even while a feed fails or hangs", async () => {
   // Red 2026-12-22 on the page before it (BUG-668): it opened only after every feed had answered.
   const down = await boot({ location: { hash: "#start" }, answers: { "/api/front-door": 500 } });
-  assert.equal(down.doc.getElementById("start").hidden, false, "with the updates down");
-  assert.equal(down.doc.getElementById("fd-start").getAttribute("aria-expanded"), "true");
+  assert.deepStrictEqual([...new Set(down.scrolled)], ["start"], "with the updates down");
   // No feed answers at all: start() never settles, so look without waiting for it.
   const doc = H.fakeDocument();
   for (const id of IDS) { const e = doc.createElement(TAGS[id] || "div"); e.setAttribute("id", id); e.hidden = HIDDEN.includes(id); doc.body.appendChild(e); }
-  const env = { document: doc, fetch: () => new Promise(() => {}), storage: H.fakeStorage(), t, hint, icon: () => "", fd: FD, location: { search: "", hash: "#start" }, now: () => 0, widthOf: () => 1068, scrollTo: () => {} };
+  const scrolled = [];
+  const env = { document: doc, fetch: () => new Promise(() => {}), storage: H.fakeStorage(), t, hint, icon: () => "", fd: FD, location: { search: "", hash: "#start" }, now: () => 0, widthOf: () => 1068, scrollTo: (e) => scrolled.push(e.getAttribute("id")) };
   PAGE.createFrontDoor(env).start();
-  assert.equal(doc.getElementById("start").hidden, false, "before any feed answers");
+  assert.deepStrictEqual(scrolled, ["start"], "before any feed answers");
 });

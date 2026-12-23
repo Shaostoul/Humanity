@@ -19,6 +19,12 @@ over it in bold capitals, the facts small, Start here 300 wide in the heading si
 nothing bold. Its cards, buttons and text boxes are the shared widgets. What it holds and the order below the
 title are unchanged. Held by `scripts/tests/front-door-look-web.test.js`.
 
+**The choices themselves, not a button in front of them, 2026-12-22.** "What brought you here?" and its seven
+choices show at once under the search, where the button "New here? Start here" was; the button, its words and its
+code are gone. A visitor on X whose basil was dying said they would not get through an onboarding to find help, and
+the operator, asked whether the choices should replace the button, answered: "Yeah, let's try that". The rule it
+leaves: a useful choice never waits behind a button that only reveals it. Section 7.3 says how it looks and behaves.
+
 ## 0. The operator's words
 
 2026-10-30, after neither a game-first nor a tools-first hero got people to care:
@@ -119,15 +125,16 @@ Laws, Market, Trade, Wallet and Watch all use it), with a 16 px gutter.
  |                                                                         |
  |   What do you need?                                                     |
  |   [ Try: cloudy water, a bulging jar lid, grow tomatoes          ]      |
- |                       [ New here? Start here ]                          |
+ |                                                                         |
+ |  What brought you here?                                     (section 7) |
+ |  [Grow food]     [Safe water]    [Power at home] [Someone is sick...]   |
+ |  [Play the game] [Meet people]   [Just looking]                         |
  |                                                                         |
  |  [How-to guides] [The Library] [The game]      [Chat]                   |
  |  [Everyday tools][Why this exists][Decide together][What is being built]|
  |                                                                         |
  |  What changed lately                                     Every update > |
  |  [v0.1547.0 Signed] [v0.1546.0 ...] [v0.1545.0 ...] [v0.1544.0 ...]     |
- |                                                                         |
- |  What brought you here?    (Start here: section 7)                      |
  +----------------- unfinished-software warning (shell.js) ----------------+
 ```
 
@@ -146,9 +153,9 @@ Laws, Market, Trade, Wallet and Watch all use it), with a 16 px gutter.
   unchanged). The title is "HumanityOS: free tools for real life, and a 3D space game" and the
   page's description a shorter form of the sentence whose game half ends by character 159, so a
   search result cut at about 160 still shows both halves. On his phone (412 x 915) it is five
-  lines and the search and Start here stay on the first screen; on his screen the page is still
-  one screen. The search's survival hints and Start here's answers stay: the search reads only the
-  guides and the Library, which its hints match, and Start here reaches both halves (four guide
+  lines and the search stays on the first screen; on his screen the page is still
+  one screen. The search's survival hints and the seven answers stay: the search reads only the
+  guides and the Library, which its hints match, and the answers reach both halves (four guide
   answers, the game, Meet people for chat and trade, Just looking). **Under the facts, where each
   half runs** (2026-12-20, issue 75, Grok's own filing of the same newcomer test, which also said
   it could not tell the website from a desktop program): `front_door.runs`. Since 2026-12-22 it
@@ -156,8 +163,8 @@ Laws, Market, Trade, Wallet and Watch all use it), with a 16 px gutter.
   only: "Use the everyday tools here in your browser, or as an app on your Android phone. The 3D
   game is only in the desktop app for Windows, Mac and Linux, which has the tools too. It is all
   still being built." The first-visit welcome card's "A free platform"
-  became "One free app" (`front_door.welcome_intro`), the lead's word. Then the search, then "New
-  here? Start here", then the
+  became "One free app" (`front_door.welcome_intro`), the lead's word. Then the search, then "What
+  brought you here?" with its choices (since 2026-12-22; a button that opened them before), then the
   buttons. Like a game's title screen, everything a person can do is on the first screen; unlike
   the current page, the useful thing (the search) comes before any persuasion.
 - **The eight buttons**, all to pages that exist, each with its line and its hint (words
@@ -176,14 +183,14 @@ Laws, Market, Trade, Wallet and Watch all use it), with a 16 px gutter.
 
   Four across on a desktop and a laptop, two on a tablet and a phone. The Chat button stays: it
   opens the chat page; what the operator excluded is a slice of the chat shown on this page.
-- **Under the title screen**, two sections in the same column: the update cards (section 3) and
-  Start here (section 7). Download is one click away (The game), not a second big button: the
-  front door's one primary button is Start here, as the operator wanted.
+- **Under the title screen**, one section in the same column: the update cards (section 3). Download
+  is one click away (The game), not a big button. No button on the page is the primary one until a
+  choice is made: then it is the first thing to open.
 - **What is gone** from the first screens: the clips, the picture, the six feature essays, the five
   adversaries, the proof bar. They belong on the pages the buttons open (the dawn clip on the game
   page or `/download`, "How the software fights back" in the Library beside the mission), which is
   the operator's call (decision 8.1).
-- **Measured** (the prototype, screenshots in section 9): the whole page, Start here included, is
+- **Measured** (the prototype, 2026-11-02, its Start here button included): the whole page is
   **1,440 px tall at 2560 x 1440 (exactly one screen), 1,402 px on a 1366 x 768 laptop (1.8
   screens) and 2,246 px on the phone (2.7 screens)**, against 8.1 and 11.3 for the current page.
   On his screen at 100% scaling everything shows at once; on the laptop, the title, the search,
@@ -438,14 +445,15 @@ built in egui and mirrored, not the other way round.
   How-to page and the website's, held to one fixture of queries and expected guides by both apps'
   tests, the way the how-to checkers share `tests/fixtures/how_to/broken.json` (built 2026-12-22,
   section 7.4).
-- **Start here:** the goals file and its words (`front_door.goal_*`); on the desktop, "What brought
-  you here?" can be the first card of the first minutes (`src/gui/first_minutes.rs`), the quest
+- **"What brought you here?"** is the website's alone so far (checked against the code 2026-12-22: nothing
+  in `src/` reads `goals.json`), so taking the button away changed nothing on the desktop. The goals file and its
+  words (`front_door.goal_*`) are ready for it: on the desktop the question can be the first card of the first minutes (`src/gui/first_minutes.rs`), the quest
   chains already being the Tasks page's suggested cards.
 - **Not on the front door:** the demo character's Overview (app-bottom-strip 5.5). The front door
   shows real activity instead (the updates); a pretend character there would need its own
   "Example" label on every tile and answers decision 7 of that design, which stays his.
 
-## 7. Start here, made better than the onboarding page
+## 7. What brought you here?, made better than the onboarding page
 
 ### 7.1 What the onboarding page does today, and where it loses a newcomer
 
@@ -485,6 +493,18 @@ shows at once, on the same page:
   local emergency number first.";
 - remembered on this device (`hos_front_door_goal`): a return visit opens on "Welcome back. You
   picked Safe water." with the step reached, and "Pick something else".
+
+**Shown at once since 2026-12-22** (the operator: "Yeah, let's try that"), right under the search:
+
+- **On a wide screen** the choices stand in the menu's four columns, each with its line, in two rows.
+- **On a phone** they are their names only, two across, 44 px each: 212 px in all at 375 x 812. In one
+  column with their lines the seven took 446 px, in two columns with their lines 344, and people now scroll
+  past them to the rest. The names say it by themselves, in Chinese too, and look unlike the menu's tiles under them.
+- **One press shows the answer** under the choices. Where that is out of sight (a phone's first screen ends
+  at the first choices), the page moves up to the question, so a press never looks like nothing happened.
+- **"Welcome back"** and "Pick something else" are for a return visit. A fresh choice does not show them:
+  the words were wrong for it, and the line pushed the choices down under the finger.
+- **https://united-humanity.us/#start** stops at the question, loaded fresh or typed with the page already open.
 
 The search sits above it on the same page (B). The Onboarding page then becomes the view of every
 step (the cards' "See the whole chain"); its pillar paragraphs move to the Library or go.
@@ -565,7 +585,7 @@ Still his:
 3. ~~The signed dressing~~: as shown, built, and on the Devlog.
 4. ~~Where the server learns a release is signed~~: the relay checks the signatures itself, built
    (section 12).
-5. **Start here's seven answers** and the first thing each opens: his eye and a reviewer's on each
+5. **The seven answers** and the first thing each opens: his eye and a reviewer's on each
    answer before it goes live (teaching data needs a refutation pass, memory
    `project_teaching_data_needs_refutation`).
 6. **The cold-reader test:** hand three people the phone with the front page's first screen and ask
@@ -668,7 +688,7 @@ here with Safe water picked, and `/library?q=tomato`.
 
 **Still open:** rung 5 (the desktop's overview: the update card widget, the destinations, the
 shared search fixture done 2026-12-22); decision 8.1 (where the old page's clips go); the cold-reader
-test (8.6); Start here's answers reviewed (8.5). The How-to page reads the same plain words since
+test (8.6); the seven answers reviewed (8.5). The How-to page reads the same plain words since
 2026-12-22 (section 7.4).
 
 ## 9. The homepage, and what each site is for (operator, 2026-12-11; open)
