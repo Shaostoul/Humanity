@@ -409,6 +409,36 @@
       "date": "2026-12-22",
       "decision": "One address, /money, shows what comes in, what goes out, regular costs, a dated history, and the facts about the HOS coin, on united-humanity.us and public.guide and in the app; the Wallet gets a coin checker for any coin. Plan: docs/design/money-page.md.",
       "why": "The operator: \"What if we just go full crystal clear transparency?\", \"I want people to be able to got to a single URL and see what's what\", \"I guess we need like an expenses/revenue thing? We could show like, what are recurring costs and a history. Like for namecheap.\" The coin stays a disclosure in its own book, never counted as project funding, and nothing about it goes live before a dated finding. He enters and publishes his own figures; none go in the repository."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "The maker's signed promise, and his line about growing food you can trust, stand on the Mission page, on the website and in the app, in English and Chinese. Nothing about money or a coin goes with the promise.",
+      "why": "The operator: \"Forever. I'm committed to Humanity 100%\", and \"Add my promise\"."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Nothing in the game ever costs real money. Only real-world goods or services could ever be bought.",
+      "why": "The operator: \"I don't want to charge users for anything in-game. I want all their money to be used for their lives.\""
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Words about money: what people give him is a tip, what he earns from a trade is a commission, and the page keeps the name Donate. The approved notice about the HOS coin is in data/donate/faq.json and is reused as it stands.",
+      "why": "The operator: \"Let's go with tips\". People were calling a purchase of the coin a donation, so each kind of money needed its own word."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "The Wallet's coin checker opens on HOS as its example, says what a person is looking at, and has a button to check another coin. It shows a live price row alike for every coin; a chart is a second step. He sees pictures of it, and of the Money page with sample numbers, before either goes live.",
+      "why": "The operator: \"I figure we default to me and explaining what people are looking at. Then they can click to search a new CA\", and \"People like the chart though.\""
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Pages with one column of text are centred, on the website and in the app, by one shared rule.",
+      "why": "The operator, of the Mission page: \"Can we center the block here? I imagine this'll make a lot of the other pages look better too.\""
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "The real grow tower (docs/design/real-grow-tower.md): a wide, gentle spiral, plants facing out, that never turns, stands in the open, works with or without gravity, and is built from blocks that stack like Lego, with the plant's box sliding out. The turning spiral, the C round a chair and the pools were set aside.",
+      "why": "The operator, step by step the same night: easy to handle first; \"because we're designing for zero gravity ... we shouldn't have them rotate\"; plants facing in would shade each other; \"why not something we can stack together in a spiral shape kind of like legos? That way they're sturdy?\""
     }
   ],
   "active_scopes_to_avoid": [
