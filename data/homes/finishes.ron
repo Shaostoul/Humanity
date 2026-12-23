@@ -14,6 +14,9 @@
 //              in place of the plot's own tint
 //   shape      on a roof: one of `roof_shapes` below
 //
+// `houses` are the houses themselves, by the id of their file (data/homes/shipped/<id>.ron), with the
+// name and the line you read beside "Move into this house" on the Home page.
+//
 // A roof shape's `form` is Flat (level inside a raised edge), Gable (two slopes and a ridge), Shed
 // (one slope, low on the street's side) or Barrel (one curve). `rise_m` is how far its highest line
 // stands over the house's flat ceiling, which is 3 m up; keep it under 2.
@@ -66,5 +69,12 @@
         (id: "gable", form: Gable, rise_m: 1.75),
         (id: "shed", form: Shed, rise_m: 1.4),
         (id: "barrel", form: Barrel, rise_m: 1.25),
+    ],
+    houses: [
+        (id: "homestead", name: "The homestead", about: "One storey, the house and its greenhouses close together, with a wide stretch of open grass."),
+        (id: "homestead_barn", name: "The barn house", about: "The house and a barn of 8 by 8 metres under one long roof, its wide door on the garden."),
+        (id: "homestead_courtyard", name: "The courtyard house", about: "Greenhouses and walls round a paved court, with a fig tree in the middle."),
+        (id: "homestead_long", name: "The long house", about: "The house and three greenhouses in one row beside the garden, and the open grass behind them."),
+        (id: "homestead_tower", name: "The tower house", about: "Two storeys: a bedroom with a balcony upstairs, and the whole ground floor to live in."),
     ],
 )

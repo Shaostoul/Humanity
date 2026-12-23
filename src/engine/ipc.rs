@@ -1570,6 +1570,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // away after. The console's answer is this log line ("Showcase: console <line> -> <answer>",
     // which verify-falls reads). Permanent dev tooling.
     crate::engine::verbs::take(state, &grab, "console");
+    // {"move_into":"homestead_tower"} (2026-12-22): the Home page's "Move into this house", for that
+    // design's id (engine/moving_house.rs), as its button asks for it. Permanent dev tooling.
+    if let Some(id) = grab("move_into") {
+        state.gui_state.homes.move_into = Some(id);
+    }
     // {"page":"homes"} (ship homes 5b, 2026-10-12): open that page, as its nav item does (the
     // history keeps it as a step beside the page before). verify-copresence --household opens the
     // Home page, whose Household card it then clicks through. Permanent dev tooling.

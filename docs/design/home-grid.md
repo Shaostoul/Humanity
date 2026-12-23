@@ -1169,10 +1169,28 @@ The recipe's `design` choice (`data/homes/variety/homestead.ron`) deals them 2 :
 (their shells, rooms, doors, light, walls you walk into, map and gardens) and the far pictures, whose
 eight pictures are each dealt a house as they are dealt a roof. `home_program_tests.rs`
 `every_house_of_a_kind_fits_the_same_plot` holds each to every rule the first is held to, and to the
-shared ground above. The relay needs only the front walk, which they share. Your own home is the first
-design until picking another is built: its machines (`data/machines/home_cell.ron`) stand in the
-first's rooms, so each design needs a list of its own, and moving house has to carry what stands in
-yours.
+shared ground above. The relay needs only the front walk, which they share. Your own home starts as the
+first design, and you can move into any of them.
+
+**Moving into another house** (built 2026-12-22; `crates/humanity-ship/src/house_move.rs`, done by
+`src/engine/moving_house.rs`). The plot stays, and with it the garden, the pod and the lift. A household's
+file (`data/machines/home_cell.ron`) is laid out once, for the first house, and every other house takes it
+by one rule, so no house needs a list of its own:
+
+- a piece still standing where its household's file set it out goes where the file sets it out in the new
+  house: the same place in the same room, wherever that room stands there. A design names the few that
+  stand elsewhere (`spots`: the tower's bed, nightstand and wardrobe are upstairs, where its stair takes
+  their old place);
+- what the person placed keeps its place in its room: as far from the nearer walls as it was, when the room
+  has another shape there. What stands on a table goes with the table;
+- what would stand in the stair or in another piece goes to the nearest free floor of its room, and what
+  has no room in the new house stands out on the open grass, which the notice says and counts;
+- pieces built with the hammer, parked vehicles and a pack left lying go by the same rule.
+
+Walls, doors and lamps the person changed belong to the old house and stay behind with it, which the page
+says before they move. Which house a home is, is kept with its finishes (`HomeStructure::finishes`,
+"design"), so it is saved with the home. `house_move_tests.rs` holds that the household fits every house,
+and that moving there and back leaves a home laid out exactly as it was.
 
 Checked against the code 2026-12-22.
 
@@ -1238,8 +1256,9 @@ Checked against the code 2026-12-22.
    person's own house as picked, turned by dragging, made from the geometry the world draws
    (`HomeStructure::house_facets`). A home without a house (a cabin aboard) has no card. **The website
    has none, on purpose**: it has no world to show the home in, and the home is saved by the app.
-6. More designs (13.3). **Built 2026-12-22 for the neighbours**: the tower, long, courtyard and barn
-   houses, dealt beside the first. Still to build: picking one for your own home.
+6. More designs (13.3). **Built 2026-12-22**: the tower, long, courtyard and barn houses, dealt to the
+   neighbours beside the first; and on the same card of the Home page you look at each of them and move
+   into one, your things with you.
 7. Families (13.4).
 
 ## 14. What this changes elsewhere

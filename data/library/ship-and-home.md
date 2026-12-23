@@ -254,7 +254,8 @@ storeys, a long house, a courtyard house and a barn house. The `design` choice o
 `data/homes/shipped/homestead_*.ron`, built into the game, so a change to one shows after the game is
 built again). Each is finished differently on each plot: the walls, the
 roof and its shape, the fences and the paint. Your own home keeps its design's materials until you
-pick others: on the Home page, under **How your house looks**. Two text files decide the rest, and the
+pick others: on the Home page, under **How your house looks**. There you can also look at each of the five
+houses and move into one; your things come with you. Two text files decide the rest, and the
 homes around you are drawn again when you save either one:
 
 - `data/homes/variety/homestead.ron` says how often each finish is dealt. It has a `walls`, a
@@ -264,7 +265,8 @@ homes around you are drawn again when you save either one:
 - `data/homes/finishes.ron` says what each finish looks like. `name` is what the Home page calls it.
   `look` is a row of
   `data/ship/looks.ron`, `painted: true` draws it in the plot's paint, `shape` picks a roof's shape,
-  and `tints` are the twelve paints, each red, green and blue from 0 to 255.
+  and `tints` are the twelve paints, each red, green and blue from 0 to 255. `houses` holds the name and
+  the line you read about each house on the Home page.
 
 A design can name its own finish, for the buildings nobody deals one: `finishes: {"roof": "green_roof",
 "tint": "bone"}` in its `body`. What it leaves out stays as the design draws it. The neighbourhood halls (`data/homes/shipped/commons.ron`), the town hall

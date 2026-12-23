@@ -27,6 +27,13 @@
     door: (0.0, 31.0),
     trunk: (30.65, 39.5),
     berth: Some((from: (-1.0, 29.0), to: (-3.5, 17.5), gap: 1.5)),
+    // Upstairs, for the household that moves in (data/machines/home_cell.ron): in the first house the bed
+    // stands where the stair is here. Measured from the trunk.
+    spots: [
+        (id: "bed_1", room: "room-bedroom", offset: (-0.537, 3.0, -3.0), rotation: 0.0),
+        (id: "nightstand_1", room: "room-bedroom", offset: (-1.332, 3.0, -1.82), rotation: 90.0),
+        (id: "wardrobe_1", room: "room-bedroom", offset: (-0.25, 3.0, -0.863), rotation: 0.0),
+    ],
     body: (
         width: 34.0,
         depth: 55.0,

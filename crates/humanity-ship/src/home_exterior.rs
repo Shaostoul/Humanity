@@ -22,7 +22,7 @@
 use glam::Vec3;
 use humanity_core::vertex::Vertex;
 
-use crate::home_structure::{merge, planar_uv, FloorSlab, HomeStructure, ShellGroup, ShellPart};
+use crate::home_structure::{merge, planar_uv, quantize_corner, FloorSlab, HomeStructure, ShellGroup, ShellPart};
 use crate::home_variety::{RoofForm, RoofShape};
 
 /// How thick a roof's covering is with the boards and battens it lies on, metres: a 50 mm rafter's
@@ -233,6 +233,20 @@ const ROUND_HOUSE_M: f32 = 0.7;
 const ROOM_RGB: [f32; 3] = [0.03, 0.03, 0.035];
 
 impl HomeStructure {
+    /// Whether this home is built as `other` is, whatever its finishes and its spawn point: false once its
+    /// person has changed a wall, a door or a lamp in the build editor. Corners are compared on the grid
+    /// a rebuild puts them on.
+    pub fn same_plan(&self, other: &HomeStructure) -> bool {
+        let plan = |h: &HomeStructure| {
+            let mut h = HomeStructure { finishes: Default::default(), spawn: None, ..h.clone() };
+            for w in h.walls.iter_mut() {
+                (w.a, w.b) = (quantize_corner(w.a), quantize_corner(w.b));
+            }
+            ron::to_string(&h).unwrap_or_default()
+        };
+        plan(self) == plan(other)
+    }
+
     /// Whether this body has a house whose outside can be finished: a roof, or walls marked as the
     /// house's. A cabin aboard has neither.
     pub fn has_a_house(&self) -> bool {
@@ -246,35 +260,57 @@ impl HomeStructure {
     pub fn house_facets(&self, finishing: &crate::home_variety::Finishing) -> Vec<Facet> {
         let roofs: Vec<&FloorSlab> = self.floors.iter().filter(|s| s.roof_eaves.is_some()).collect();
         let finish = finishing.of_design(self);
-        let near = |c: &[Vec3; 3]| {
-            let mid = (c[0] + c[1] + c[2]) / 3.0;
-            roofs.iter().any(|r| {
-                let (x0, z0, x1, z1) = r.rect();
-                mid.x > x0 - ROUND_HOUSE_M && mid.x < x1 + ROUND_HOUSE_M && mid.z > z0 - ROUND_HOUSE_M && mid.z < z1 + ROUND_HOUSE_M
-            })
-        };
+        type Rect = (f32, f32, f32, f32);
+        let house: Vec<Rect> = roofs.iter().map(|r| r.rect()).collect();
+        let within = |rects: &[Rect], (x, z): (f32, f32), by: f32| rects.iter().any(|&(x0, z0, x1, z1)| x > x0 - by && x < x1 + by && z > z0 - by && z < z1 + by);
+        // The floors upstairs that stand out from under the roof: balconies.
+        let middle = |s: &FloorSlab| ((s.a.0 + s.b.0) * 0.5, (s.a.1 + s.b.1) * 0.5);
+        let balconies: Vec<Rect> = self
+            .floors
+            .iter()
+            .filter(|s| s.greenhouse.is_none() && s.top > 1.0 && !within(&house, middle(s), 0.0) && within(&house, middle(s), ROUND_HOUSE_M))
+            .map(|s| s.rect())
+            .collect();
         let mut out: Vec<Facet> = Vec::new();
-        let mut add = |m: &Mesh, rgb: [f32; 3]| {
+        let mut add = |m: &Mesh, rgb: [f32; 3], round: (&[Rect], f32)| {
             for t in m.1.chunks_exact(3) {
                 let v = [m.0[t[0] as usize], m.0[t[1] as usize], m.0[t[2] as usize]];
                 let corners = v.map(|p| Vec3::from(p.position));
-                if near(&corners) {
+                let mid = (corners[0] + corners[1] + corners[2]) / 3.0;
+                if within(round.0, (mid.x, mid.z), round.1) {
                     out.push(Facet { corners, normal: Vec3::from(v[0].normal), rgb });
                 }
             }
         };
         let rgb = |part: ShellPart, own: [f32; 3]| finish.as_ref().map_or(own, |f| finishing.colour_of(f, part, own));
-        for g in self.bake_shell(&[], false).opaque.into_iter().filter(|g| matches!(g.part, ShellPart::Walls | ShellPart::Trim)) {
+        let (all, balcony) = ((house.as_slice(), ROUND_HOUSE_M), (balconies.as_slice(), 0.1));
+        for g in self.bake_shell(&[], false).opaque {
             let (part, own) = (g.part, g.colour);
             let mesh = (g.vertices, g.indices);
-            let (outside, inside) = if part == ShellPart::Walls { outside_faces(&mesh, &roofs) } else { (mesh, Mesh::default()) };
-            add(&outside, rgb(part, own));
-            add(&inside, ROOM_RGB);
+            match part {
+                ShellPart::Walls => {
+                    let (outside, inside) = outside_faces(&mesh, &roofs);
+                    add(&outside, rgb(part, own), all);
+                    add(&inside, ROOM_RGB, all);
+                }
+                // A balcony's floor and posts, and its rail.
+                ShellPart::Fixed | ShellPart::Fence => add(&mesh, rgb(part, own), balcony),
+                ShellPart::Trim | ShellPart::Roof => {}
+            }
+        }
+        // The house's own frames: the shell's painted pieces hold the greenhouses' posts beside it as well.
+        for g in self.outside_frames() {
+            add(&(g.vertices, g.indices), rgb(g.part, g.colour), all);
+        }
+        // Its floor, so that no window shows the grass it stands on.
+        for &(x0, z0, x1, z1) in &house {
+            let mid = (z0 + z1) * 0.5;
+            add(&metre_box(Vec3::new(x0, 0.0, mid), Vec3::new(x1, 0.0, mid), 0.0, 0.01, z1 - z0), ROOM_RGB, all);
         }
         match finish.as_ref().and_then(|f| finishing.roof(f)) {
             Some(shape) => {
                 for g in self.bake_roof(shape) {
-                    add(&(g.vertices, g.indices), rgb(g.part, g.colour));
+                    add(&(g.vertices, g.indices), rgb(g.part, g.colour), all);
                 }
             }
             // No roof picked: the flat slab it is.
@@ -284,7 +320,7 @@ impl HomeStructure {
                     let (x0, z0, x1, z1) = r.rect();
                     let thick = r.top - r.underside();
                     let mid = (z0 + z1) * 0.5;
-                    add(&metre_box(Vec3::new(x0, 0.0, mid), Vec3::new(x1, 0.0, mid), r.underside(), thick, z1 - z0), [c[0], c[1], c[2]]);
+                    add(&metre_box(Vec3::new(x0, 0.0, mid), Vec3::new(x1, 0.0, mid), r.underside(), thick, z1 - z0), [c[0], c[1], c[2]], all);
                 }
             }
         }

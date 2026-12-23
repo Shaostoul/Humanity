@@ -8189,6 +8189,11 @@ pebbles in the cups and a cap, instead of bare cylinders; the plants stand in th
 - Tests: `farming::first_planting::tests`, `engine::grow_tower::tests`
 
 ### How your house looks (Home page, 2026-12-22)
+The house itself: the five houses of the kind by name (`houses` in `data/homes/finishes.ron`). A click on
+one draws it and says what it is; "Move into this house" makes your home that house at once, with
+everything that stands in it carried along: each thing to its room's place in the new house, what has no
+room there out on the grass. What you changed on the old house in the build editor stays with it, and the
+card says so beforehand.
 Your own house's roof, walls, fence and paint, picked by name from `data/homes/finishes.ron` (the list
 the neighbours' homes are dealt from), each with its colour beside it; "As it was built" takes one back
 and a button under them takes back all. A pick is worn in the world at once and saved with the home.
@@ -8196,8 +8201,9 @@ Beside the choices, a drawing of your own house as picked, turned by dragging it
 geometry as the world's. Only for a home with a house on it; the website has none (it has no world to
 show the home in).
 - Native: `src/gui/pages/home_outside.rs` (`draw_card`, `draw_choice`, `picture`), `crates/humanity-ship/src/home_exterior.rs` (`HomeStructure::house_facets`, `has_a_house`), `crates/humanity-ship/src/home_variety.rs` (`PlotFinish`, `Finishing::of_design`, `swatch`)
-- Data: `data/homes/finishes.ron` (`name`), `HomeStructure::finishes` in the saved home
-- Tests: `gui::pages::home_outside::tests`, `home_variety::tests::a_home_wears_what_its_person_picks`; snapshot `home_outside`
+- Native, moving house: `crates/humanity-ship/src/house_move.rs` (`furnish`, `HouseMove`), `src/engine/moving_house.rs`; the rig's verb `{"move_into":"homestead_tower"}` (`engine/ipc.rs`)
+- Data: `data/homes/finishes.ron` (`name`, `houses`), `spots` in `data/homes/shipped/homestead_tower.ron`, `HomeStructure::finishes` in the saved home
+- Tests: `gui::pages::home_outside::tests`, `house_move::tests`, `home_variety::tests::a_home_wears_what_its_person_picks`; snapshot `home_outside`
 
 ### "What one home cannot close" panel (Home page)
 The pedagogical payoff of the homestead design (operator: "people need to see the bare minimum

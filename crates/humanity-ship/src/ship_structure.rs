@@ -481,6 +481,10 @@ pub struct HomeDesign {
     /// the Commons, a test home), whose vehicles stand wherever they were left.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub berth: Option<HomeBerth>,
+    /// Where a household's pieces stand in this house when their usual place is taken
+    /// (`house_move`): the tower's bed, upstairs. Empty, and left out of the file, for most.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub spots: Vec<crate::house_move::HouseSpot>,
     /// The home itself, in home-local metres. Its `spawn` is where the player arrives.
     pub body: HomeStructure,
 }
@@ -631,6 +635,8 @@ pub struct HomeAssembly {
     /// The design's berth (`HomeDesign::berth`), home-local: where its vehicles park, beside the home
     /// wherever it stands.
     pub berth: Option<HomeBerth>,
+    /// The design's `HomeDesign::spots`.
+    pub spots: Vec<crate::house_move::HouseSpot>,
 }
 
 /// Where a guest's home is kept while it is put away (`ShipStructure::put_home_away`), ship
@@ -2081,7 +2087,7 @@ impl ShipStructure {
             },
         );
         self.corridors.insert(0, plot.door.corridor_from(HOME_ZONE_ID));
-        self.home = Some(HomeAssembly { plot: plot.id.clone(), kind: design.kind, door: design.door, trunk: design.trunk, away: false, berth: design.berth });
+        self.home = Some(HomeAssembly { plot: plot.id.clone(), kind: design.kind, door: design.door, trunk: design.trunk, away: false, berth: design.berth, spots: design.spots });
         self.validate()?;
         Ok(self)
     }
@@ -2106,7 +2112,7 @@ impl ShipStructure {
                 body,
             },
         );
-        ship.home = Some(HomeAssembly { plot: String::new(), kind: a.kind.clone(), door: a.door, trunk: a.trunk, away: true, berth: a.berth });
+        ship.home = Some(HomeAssembly { plot: String::new(), kind: a.kind.clone(), door: a.door, trunk: a.trunk, away: true, berth: a.berth, spots: a.spots.clone() });
         ship.validate().ok()?;
         Some(ship)
     }
@@ -2249,7 +2255,7 @@ impl ShipStructure {
     pub fn home_design(&self) -> Option<HomeDesign> {
         let a = self.home.as_ref()?;
         let z = self.zones.iter().find(|z| z.id == HOME_ZONE_ID)?;
-        Some(HomeDesign { kind: a.kind.clone(), door: a.door, trunk: a.trunk, berth: a.berth, body: z.body.clone() })
+        Some(HomeDesign { kind: a.kind.clone(), door: a.door, trunk: a.trunk, berth: a.berth, spots: a.spots.clone(), body: z.body.clone() })
     }
 
     /// The assembled home's berth (`HomeDesign::berth`, BUG-578), home-local; None for a ship with
@@ -3516,7 +3522,7 @@ mod tests {
         let grandchild = Plot { parent: Some("c1".into()), ..plot("g1", 31.0, 2.0, 32.0) };
         let mut ship = overlap_fixture(vec![plot("block", 30.0, 20.0, 40.0), child, grandchild, plot("p9", 60.0, 10.0, 65.0)], vec![]);
         let on = |ship: &mut ShipStructure, id: &str| {
-            ship.home = Some(HomeAssembly { plot: id.into(), kind: "test".into(), door: (10.0, 2.5), trunk: (0.0, 0.0), away: false, berth: None });
+            ship.home = Some(HomeAssembly { plot: id.into(), kind: "test".into(), door: (10.0, 2.5), trunk: (0.0, 0.0), away: false, berth: None, spots: Vec::new() });
             ship.neighbour_plots().map(|p| p.id.clone()).collect::<Vec<_>>()
         };
         assert_eq!(on(&mut ship, "c1"), ["p9"], "on the cabin c1, its block is drawn as a neighbour: {:?}", on(&mut ship, "c1"));

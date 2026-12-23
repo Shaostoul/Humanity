@@ -39,6 +39,40 @@ fn a_click_on_a_name_finishes_the_house_and_marks_it_changed() {
     assert!(picks(&state).is_empty() && state.build.construction_structure_dirty, "all of it taken back");
 }
 
+/// ANOTHER HOUSE IS LOOKED AT BEFORE IT IS MOVED INTO: a click on its name draws it and says what it is and
+/// changes nothing; the button asks the game for the move (engine/moving_house.rs). A person who changed
+/// their house's walls is told beforehand that those stay behind, and one who did not is not. The home a
+/// person moved into is the one the list says they live in, and "Put it all back" leaves them in it.
+#[test]
+fn a_house_is_looked_at_first_and_moved_into_with_the_button() {
+    let kit = Kit::new(page);
+    let mut state = at_home();
+    assert!(kit.drawn(&mut state, "House: The homestead"));
+    assert!(!kit.shows(&mut state, t("home_outside.move_in")), "they live in it");
+    kit.click(&mut state, "The tower house");
+    assert!(kit.drawn(&mut state, "House: The tower house"));
+    assert!(!kit.shows(&mut state, t("home_outside.own_work")), "they changed nothing");
+    assert!(state.homes.move_into.is_none() && !state.build.construction_structure_dirty, "looking changes nothing");
+    fn walls(state: &mut GuiState) -> &mut HomeStructure {
+        let ship = state.build.ship_structure.as_mut().unwrap();
+        let home = ship.home_zone_index();
+        &mut ship.zones[home].body
+    }
+    walls(&mut state).walls[0].b.0 += 0.5;
+    assert!(kit.drawn(&mut state, t("home_outside.own_work")), "a wall of theirs stays behind");
+    kit.click(&mut state, t("home_outside.move_in"));
+    assert_eq!(state.homes.move_into.as_deref(), Some("homestead_tower"));
+
+    let mut state = at_home();
+    let body = walls(&mut state);
+    *body = HomeDesign::built_in_ref("homestead_tower").unwrap().body.clone();
+    body.finishes = [(DESIGN_CHOICE, "homestead_tower"), (ROOF_CHOICE, "shingles")].map(|(c, p)| (c.to_string(), p.to_string())).into();
+    assert!(kit.drawn(&mut state, "House: The tower house"));
+    kit.click(&mut state, t("home_outside.reset"));
+    assert_eq!(picks(&state), vec![(DESIGN_CHOICE.to_string(), "homestead_tower".to_string())]);
+    assert!(!kit.shows(&mut state, t("home_outside.reset")), "nothing is left to put back");
+}
+
 /// THE DRAWING SHOWS WHAT IS PICKED: brick walls make the picture redder where the walls are, a roof makes
 /// the house taller in it, and there is no card for a home with no house.
 #[test]

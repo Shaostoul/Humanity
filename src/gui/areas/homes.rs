@@ -54,6 +54,9 @@ pub struct HomesArea {
     /// The loaded Fibonacci homestead blueprint (the first offline "Design"),
     /// browsed on the Home page. None if the blueprint file is absent.
     pub homestead_design: Option<HomesteadDesign>,
+    /// The house the person asked on the Home page to move into, by its design's id, until the engine
+    /// takes it (engine/moving_house.rs).
+    pub move_into: Option<String>,
     /// The homestead's self-sufficiency loops (energy/water/food/nutrients) from
     /// data/machines/home.ron, rendered as the closure summary on the Home page (v0.432).
     pub homestead_loops: Vec<humanity_ship::machines::HomeLoop>,
@@ -155,6 +158,7 @@ impl Default for HomesArea {
             places: Vec::new(),
             homestead_design: None,
             homestead_loops: Vec::new(),
+            move_into: None,
             garden_areas: Vec::new(),
             grow_media: Vec::new(),
             garden_irrigation: std::collections::HashMap::new(),

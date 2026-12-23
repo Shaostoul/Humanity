@@ -212,6 +212,12 @@ pub fn design_of(kind: &str, look: Option<&PlotLook>) -> Option<(&'static str, &
     Some((id, crate::ship_structure::HomeDesign::built_in_ref(id)?))
 }
 
+/// The house `body`, a home of `kind`, was made from (`design_of`): the one its own picks name
+/// (`HomeStructure::finishes`), else the kind's first.
+pub fn house_of(kind: &str, body: &HomeStructure) -> Option<(&'static str, &'static crate::ship_structure::HomeDesign)> {
+    design_of(kind, Some(&PlotLook { picks: body.finishes.clone() }))
+}
+
 /// What each pick of the walls, roof, fence and tint choices is, relative to the data dir.
 pub const FINISHES_FILE: &str = "homes/finishes.ron";
 
@@ -427,6 +433,17 @@ pub struct Finishes {
     pub trim: FinishRow,
     pub tints: Vec<Tint>,
     pub roof_shapes: Vec<RoofShape>,
+    /// The houses a person may move into, in words (`House`).
+    pub houses: Vec<House>,
+}
+
+/// A house by the name a person knows it by: `id` is its design's (`embedded_data::SHIPPED_HOMES`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct House {
+    pub id: String,
+    pub name: String,
+    pub about: String,
 }
 
 impl Finishes {
@@ -444,6 +461,7 @@ impl Finishes {
             ("roofs", ids(&f.roofs)),
             ("fences", ids(&f.fences)),
             ("tints", f.tints.iter().map(|t| t.id.clone()).collect()),
+            ("houses", f.houses.iter().map(|h| h.id.clone()).collect()),
             ("roof_shapes", f.roof_shapes.iter().map(|s| s.id.clone()).collect()),
         ] {
             if names.is_empty() {

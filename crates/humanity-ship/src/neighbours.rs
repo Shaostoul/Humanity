@@ -167,6 +167,15 @@ pub(crate) fn views_made() -> usize {
     MADE.with(|m| m.get())
 }
 
+/// Held by a test that counts the views made, and by the one that counts an edit of the finishes: that
+/// count is the whole process's and is in the view's key, so an edit counted beside a counting test
+/// makes it a view it did not ask for.
+#[cfg(test)]
+pub(crate) fn views_alone() -> std::sync::MutexGuard<'static, ()> {
+    static ALONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    ALONE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 /// The neighbours of `ship` (see the module comment): kept from the last call on this thread
 /// while what they are made from is unchanged (`NeighbourKey`), else made afresh
 /// (`make_view`). Cheap to call from every reader of one rebuild.
@@ -665,6 +674,7 @@ mod tests {
     /// views".
     #[test]
     fn an_own_home_edit_does_not_rebake_the_neighbours() {
+        let _alone = views_alone();
         let rebuild = |ship: &ShipStructure| {
             let _ = ship.generate_meshes();
             let _ = crate::wall_collision::ship_sight_segments(ship);
@@ -694,6 +704,7 @@ mod tests {
     /// failed.
     #[test]
     fn opening_a_plot_rebakes_no_neighbour() {
+        let _alone = views_alone();
         use crate::ship_structure::OpenPlots;
         let rebuild = |ship: &ShipStructure| {
             let _ = ship.generate_meshes();
@@ -753,7 +764,7 @@ mod tests {
         let away = on("p1").put_home_away().unwrap();
         let view = neighbour_view(&away);
         assert_eq!(view.neighbours.len(), away.plots.len());
-        let designs: BTreeSet<&str> = view.neighbours.iter().map(|n| n.design_id.as_str()).collect();
+        let designs: BTreeSet<&str> = view.neighbours.iter().map(|n| n.design_id).collect();
         assert!(designs.len() > 3 && designs.len() < view.neighbours.len(), "the plots are dealt {designs:?}");
         assert_eq!(view.shells_baked, designs.len(), "{} shells baked for {} neighbours of {} designs, one door each", view.shells_baked, view.neighbours.len(), designs.len());
         // And all are drawn: each plot carries its share of the geometry (a homestead's walls,
@@ -914,6 +925,7 @@ mod tests {
             worn.insert(format!("{finish:?}"));
         }
         assert!(worn.len() * 10 >= homes.len() * 9, "{} homes wear only {} finishes", homes.len(), worn.len());
+        let _alone = views_alone();
         assert!(crate::home_variety::note_edit("homes/finishes.ron") && !crate::home_variety::note_edit("homes/homestead.ron"));
         assert!(!Rc::ptr_eq(&view, &neighbour_view(&ship)), "an edit of the finishes left the old view");
     }

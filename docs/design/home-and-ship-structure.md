@@ -59,11 +59,12 @@ editor and by an AI or a modder in a text editor.
   of it: each player's home is a design file (data/homes/<kind>.ron) that the loader places at that
   player's plot as zone "home".
 - **A home design**, `data/homes/<kind>.ron`, read into
-  `HomeDesign { kind, door, trunk, berth, body }`. It carries no position: `door` is the (x, z) point
+  `HomeDesign { kind, door, trunk, berth, spots, body }`. It carries no position: `door` is the (x, z) point
   on its shell where a plot's corridor arrives, `trunk` the shaft its machines are measured from,
   `berth` (optional) the rectangle outside its box where its vehicles park, at the homestead's kerb
-  ([home-grid.md](home-grid.md) section 12.10), and `body` the box in home-local metres from its min
-  corner.
+  ([home-grid.md](home-grid.md) section 12.10), `spots` (optional) where the few pieces of a household
+  stand that cannot have their usual place in this house ([home-grid.md](home-grid.md) section 13.3,
+  "Moving into another house"), and `body` the box in home-local metres from its min corner.
 - **The shipped designs**, `data/homes/shipped/<id>.ron`, compiled into the exe
   (`crates/humanity-core/src/embedded_data.rs`, `HOME_*_RON`) and never written by the game. A kind's
   default design is named after the kind; its others have the kind first (`homestead_tower`). A

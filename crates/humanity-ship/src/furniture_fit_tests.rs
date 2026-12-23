@@ -74,8 +74,8 @@ fn shipped_design(kind: &str) -> Option<HomeDesign> {
     Some(ron::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", p.display())))
 }
 
-/// Every (design kind, design, machine file) the starts ship: each start's design with each of its
-/// households' machine files, once each.
+/// Every (design, machine file) the starts ship: each start's design with each of its households' machine
+/// files, once each; and every other house of its kind, which the household can move into (`moved_in`).
 fn shipped_homes() -> Vec<(String, HomeDesign, String)> {
     let starts = Starts::load(&repo().join("data"));
     let mut out = Vec::new();
@@ -93,6 +93,9 @@ fn shipped_homes() -> Vec<(String, HomeDesign, String)> {
             }
             if seen.insert((s.design.clone(), h.machines.clone())) {
                 out.push((s.design.clone(), design.clone(), h.machines.clone()));
+                for id in HomeDesign::built_in_of(&design.kind).filter(|id| *id != s.design) {
+                    out.push((id.to_string(), shipped_design(id).expect("a house in the exe has its file"), h.machines.clone()));
+                }
             }
         }
     }
@@ -101,6 +104,18 @@ fn shipped_homes() -> Vec<(String, HomeDesign, String)> {
         out.push((crate::test_homes::TWO_STOREY_KIND.to_string(), crate::test_homes::two_storey_homestead(), file.to_string()));
     }
     out
+}
+
+/// Household `file` as it stands in `design`, the house `id`: its file, laid out for its start's house,
+/// moved into any other of the kind (`house_move`).
+fn moved_in(id: &str, design: &HomeDesign, file: &str) -> MachineHome {
+    let load = || MachineHome::load(&repo().join("data").join("machines").join(file)).unwrap_or_else(|| panic!("data/machines/{file} parses"));
+    let mut home = load();
+    if id != design.kind && HomeDesign::built_in_of(&design.kind).any(|d| d == id) {
+        let first = shipped_design(&design.kind).expect("a kind has its first house");
+        crate::house_move::furnish(&mut home, &load(), &first, &first, &first, design);
+    }
+    home
 }
 
 /// The household's pieces in the home's own zone as the game draws them (`placements`, with the
@@ -318,7 +333,7 @@ fn fit_problems(kind: &str, design: &HomeDesign, file: &str, home: &MachineHome)
 fn all_problems() -> Vec<String> {
     let mut out = Vec::new();
     for (kind, design, file) in shipped_homes() {
-        let home = MachineHome::load(&repo().join("data").join("machines").join(&file)).unwrap_or_else(|| panic!("data/machines/{file} parses"));
+        let home = moved_in(&kind, &design, &file);
         out.extend(fit_problems(&kind, &design, &file, &home));
     }
     out
@@ -482,7 +497,7 @@ fn casing_problems_in(kind: &str, design: &HomeDesign, file: &str, home: &Machin
 fn no_piece_stands_in_a_casing() {
     let mut out = Vec::new();
     for (kind, design, file) in shipped_homes() {
-        let home = MachineHome::load(&repo().join("data").join("machines").join(&file)).unwrap_or_else(|| panic!("data/machines/{file} parses"));
+        let home = moved_in(&kind, &design, &file);
         out.extend(casing_problems(&kind, &design, &file, &home));
     }
     assert!(out.is_empty(), "{} piece(s) in a casing:\n{}", out.len(), out.join("\n"));
@@ -519,8 +534,8 @@ fn the_home_pods_pieces_are_flush_with_their_walls_and_in_none() {
     let zone = crate::ship_structure::HOME_POD_ZONE_ID;
     let mut out = Vec::new();
     let mut checked = 0;
-    for (_, design, file) in shipped_homes() {
-        let home = MachineHome::load(&repo().join("data").join("machines").join(&file)).unwrap_or_else(|| panic!("data/machines/{file} parses"));
+    for (kind, design, file) in shipped_homes() {
+        let home = moved_in(&kind, &design, &file);
         if !home.all_instances().iter().any(|i| i.zone == zone) {
             continue;
         }

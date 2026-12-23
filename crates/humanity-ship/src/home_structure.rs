@@ -677,7 +677,8 @@ pub struct HomeStructure {
     #[serde(default, skip_serializing_if = "is_false")]
     pub open_roof: bool,
     /// THIS DESIGN'S OWN FINISHES (home-grid.md 13.1, 2026-12-22): an option of data/homes/finishes.ron by
-    /// choice ("roof", "walls", "fence", "tint"), as a plot's recipe deals them. What a recipe deals a
+    /// choice ("roof", "walls", "fence", "tint"), as a plot's recipe deals them; and in a person's own home
+    /// which house it was made from ("design", `home_variety::house_of`). What a recipe deals a
     /// plot goes before it. Its roof lies on every slab that is one (`FloorSlab::roof_eaves`). Empty,
     /// and left out of the file, for a design drawn in its plain materials.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]

@@ -1,5 +1,6 @@
-//! HOW YOUR HOUSE LOOKS: the roof, the walls, the fence and the paint a person picks for their own
-//! home (2026-12-22, docs/design/home-grid.md section 13.6, rung 5), a card on the Home page.
+//! HOW YOUR HOUSE LOOKS: the house itself, and the roof, the walls, the fence and the paint a person picks
+//! for their own home (2026-12-22, docs/design/home-grid.md section 13.6, rungs 5 and 6), a card on the
+//! Home page.
 //!
 //! WHY. The neighbours' homes are each dealt a roof, walls, a fence and a paint, so no two match (the
 //! operator, 2026-12-22: "clone to all the other plots with a bit of variation"). A person's own home
@@ -9,6 +10,11 @@
 //! added there in Notepad can be picked here. A pick is kept in the home itself
 //! (`HomeStructure::finishes`) and the world is drawn again at once, by the same mark the build editor
 //! sets, so it is saved with the home as any edit of it is (engine/own_home.rs).
+//!
+//! ANOTHER HOUSE is looked at first and moved into with a button: a click on its name draws it, in the
+//! person's own picks, and says what it is; "Move into this house" moves everything that stands in the
+//! home along (engine/moving_house.rs). What the person built onto the old house in the build editor stays
+//! with it, and the card says so beforehand.
 //!
 //! THE DRAWING is the house itself: the geometry the world draws (`HomeStructure::house_facets`), in the
 //! colours picked, turned by dragging. It is drawn into a small picture with a depth for every point,
@@ -27,7 +33,8 @@ use glam::Vec3;
 use humanity_core::i18n::{language, t, tf};
 use humanity_ship::home_exterior::Facet;
 use humanity_ship::home_structure::HomeStructure;
-use humanity_ship::home_variety::{finish_edits, Finishing, FENCE_CHOICE, ROOF_CHOICE, TINT_CHOICE, WALLS_CHOICE};
+use humanity_ship::home_variety::{finish_edits, house_of, Finishing, DESIGN_CHOICE, FENCE_CHOICE, ROOF_CHOICE, TINT_CHOICE, WALLS_CHOICE};
+use humanity_ship::ship_structure::HomeDesign;
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, cards, Hint};
@@ -59,8 +66,10 @@ const AWAY_S: f64 = 0.5;
 struct Kept {
     /// The finishes as read, and what they were read for: the language and the count of their edits.
     finishing: Option<((&'static str, u64), Option<Rc<Finishing>>)>,
-    /// The house as picked, and its picks.
-    house: Option<(BTreeMap<String, String>, Rc<Vec<Facet>>)>,
+    /// The house drawn, and what it was drawn from: its design's id and the picks.
+    house: Option<((&'static str, BTreeMap<String, String>), Rc<Vec<Facet>>)>,
+    /// The house the person is looking at, when it is not their own.
+    looking: Option<&'static str>,
     /// The picture of it, and the turn, width and height it was drawn at.
     picture: Option<((u32, usize, usize), egui::TextureHandle)>,
     /// How far the person has turned it, radians.
@@ -91,14 +100,15 @@ fn kept_finishing() -> Option<Rc<Finishing>> {
     })
 }
 
-/// The house as it is picked now, for the drawing.
-fn kept_house(body: &HomeStructure, finishing: &Finishing, now: f64) -> Rc<Vec<Facet>> {
+/// The house `body` (of design `id`) as it is picked now, for the drawing.
+fn kept_house(id: &'static str, body: &HomeStructure, finishing: &Finishing, now: f64) -> Rc<Vec<Facet>> {
     with_kept(|k| {
         let away = now - k.last_drawn > AWAY_S || now < k.last_drawn;
         k.last_drawn = now;
+        let want = (id, body.finishes.clone());
         let have = k.house.as_ref().filter(|_| !away).map(|h| &h.0);
-        if !humanity_core::reuse::keeps(have, &body.finishes, humanity_core::reuse::enabled()) {
-            k.house = Some((body.finishes.clone(), Rc::new(body.house_facets(finishing))));
+        if !humanity_core::reuse::keeps(have, &want, humanity_core::reuse::enabled()) {
+            k.house = Some((want, Rc::new(body.house_facets(finishing))));
             k.picture = None;
         }
         k.house.as_ref().map(|h| h.1.clone()).unwrap_or_default()
@@ -115,8 +125,16 @@ fn own_home(state: &GuiState) -> Option<&HomeStructure> {
 pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let Some(body) = own_home(state) else { return };
     let Some(finishing) = kept_finishing() else { return };
-    let picks = body.finishes.clone();
-    let house = kept_house(body, &finishing, ui.input(|i| i.time));
+    let kind = state.build.ship_structure.as_ref().and_then(|s| s.home.as_ref()).map_or("", |h| h.kind.as_str());
+    let Some((mine, built)) = house_of(kind, body) else { return };
+    let mut picks = body.finishes.clone();
+    picks.remove(DESIGN_CHOICE);
+    // The house on show: the person's own, or another they are looking at, in their own picks.
+    let looking = with_kept(|k| k.looking).filter(|id| *id != mine);
+    let other = looking.and_then(HomeDesign::built_in_ref).map(|d| HomeStructure { finishes: body.finishes.clone(), ..d.body.clone() });
+    let house = kept_house(looking.unwrap_or(mine), other.as_ref().unwrap_or(body), &finishing, ui.input(|i| i.time));
+    let own_work = looking.is_some() && !body.same_plan(&built.body);
+    let mut move_into: Option<&'static str> = None;
     let mut picked: Option<(&'static str, Option<String>)> = None;
     let mut undo = false;
     widgets::card(ui, theme, |ui| {
@@ -131,6 +149,18 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 draw_house(ui, theme, &house);
                 return;
             }
+            if let Some(id) = draw_houses(ui, theme, &finishing, kind, looking.unwrap_or(mine)) {
+                with_kept(|k| k.looking = Some(id).filter(|id| *id != mine));
+            }
+            if let Some(id) = looking {
+                if own_work {
+                    widgets::body_hint(ui, theme, t("home_outside.own_work"));
+                }
+                if widgets::Button::primary(t("home_outside.move_in")).hint("home_outside.move_in_hint").show(ui, theme) {
+                    move_into = Some(id);
+                }
+                ui.add_space(theme.spacing_sm);
+            }
             for (choice, line, hint) in CHOICES {
                 if let Some(p) = draw_choice(ui, theme, &finishing, &picks, choice, line, hint) {
                     picked = Some((choice, p));
@@ -142,6 +172,10 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         });
     });
     ui.add_space(theme.spacing_sm);
+    if let Some(id) = move_into {
+        with_kept(|k| k.looking = None);
+        state.homes.move_into = Some(id.to_string());
+    }
     if picked.is_none() && !undo {
         return;
     }
@@ -149,7 +183,7 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let home = ship.home_zone_index();
     let Some(zone) = ship.zones.get_mut(home) else { return };
     if undo {
-        zone.body.finishes.clear();
+        zone.body.finishes.retain(|choice, _| choice == DESIGN_CHOICE);
     }
     if let Some((choice, pick)) = picked {
         match pick {
@@ -158,6 +192,33 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         };
     }
     state.build.construction_structure_dirty = true;
+}
+
+/// The houses of the kind: which is on show, in words, then every one by name, and what the one on show is.
+/// The one clicked this frame.
+fn draw_houses(ui: &mut egui::Ui, theme: &Theme, finishing: &Finishing, kind: &str, shown: &str) -> Option<&'static str> {
+    let rows = &finishing.finishes().houses;
+    let mut houses: Vec<_> = HomeDesign::built_in_of(kind).filter_map(|id| Some((id, rows.iter().find(|h| h.id == id)?))).collect();
+    houses.sort_by(|a, b| a.1.name.cmp(&b.1.name));
+    if houses.len() < 2 {
+        return None;
+    }
+    let on = houses.iter().find(|h| h.0 == shown).map(|h| h.1);
+    let line = tf("home_outside.house", &[("name", &on.map_or("", |h| h.name.as_str()))]);
+    ui.label(RichText::new(line).size(theme.font_size_body).color(theme.text_primary()));
+    let mut clicked = None;
+    ui.horizontal_wrapped(|ui| {
+        for (id, row) in &houses {
+            if ui.add(egui::Button::selectable(*id == shown, row.name.as_str())).hint("home_outside.house_hint").clicked() {
+                clicked = Some(*id);
+            }
+        }
+    });
+    if let Some(h) = on {
+        widgets::body_hint(ui, theme, &h.about);
+    }
+    ui.add_space(theme.spacing_sm);
+    clicked
 }
 
 /// One choice: what is picked, in words, then every option with its colour beside its name. The option
