@@ -5,8 +5,8 @@
 //
 // Edit it in Notepad: a tree is one line, a long bed is one line. Positions are the design's
 // metres, as data/homes/homestead.ron measures them: x along the ship's axis (0 is the street),
-// z round the floor (0 is the fence to the next plot round). The garden is x 0 to 34, z 0 to 34;
-// the walk from the gate on the street (0, 31) to the house's front door (31.5, 34) stays clear
+// z round the floor (0 is the line of the next plot round). The garden is x 0 to 34, z 0 to 34;
+// the walk from the street (0, 31) to the house's front door (31.5, 34) stays clear
 // (crates/humanity-ship/src/gardens.rs). Every plant is a row of data/plants.csv.
 //
 // WHY THIS LAYOUT. A market garden grows more than one home eats, to share or sell, so nearly all
@@ -16,14 +16,14 @@
 //   net or a drip line fits a whole row.
 // - Paths of 0.6 m between the rows: room to kneel and to push a wheel hoe.
 // - The minimum home's trees (minimum-home.md: "The garden square is 5 m tall and holds dwarf
-//   fig, citrus and banana.") stand in one row along the far fence, the raspberries along the
-//   street fence.
+//   fig, citrus and banana.") stand in one row along the far side, the raspberries on posts
+//   and wires along the street.
 (
     name: "Market garden",
     default_for: [],
     zone: "room-garden",
     beds: [
-        // One long bed a line, from the far fence toward the house.
+        // One long bed a line, from the far side toward the house.
         (machine: "grow_bed", crops: ["lettuce"], origin: (3.5, 5.5), rows: 1, cols: 12, spacing: (2.2, 1.6)),
         (machine: "grow_bed", crops: ["carrot"], origin: (3.5, 7.1), rows: 1, cols: 12, spacing: (2.2, 1.6)),
         (machine: "grow_bed", crops: ["beet"], origin: (3.5, 8.7), rows: 1, cols: 12, spacing: (2.2, 1.6)),
@@ -40,7 +40,7 @@
         (machine: "grow_bed", crops: ["lettuce"], origin: (3.5, 26.3), rows: 1, cols: 12, spacing: (2.2, 1.6)),
     ],
     plants: [
-        // The minimum home's trees, one row along the far fence.
+        // The minimum home's trees, one row along the far side.
         (plant: "fig", at: (3.0, 2.2), growth: Some(0.9)),
         (plant: "orange", at: (7.5, 2.2), growth: Some(0.85)),
         (plant: "lemon", at: (12.0, 2.2), growth: Some(0.9)),
@@ -48,14 +48,10 @@
         (plant: "banana", at: (20.5, 2.2), growth: Some(0.9)),
         (plant: "orange", at: (25.0, 2.2), growth: Some(0.9)),
         (plant: "fig", at: (29.5, 2.2), growth: Some(0.85)),
-        // Raspberries along the street fence.
-        (plant: "raspberry", at: (1.0, 7.0)),
-        (plant: "raspberry", at: (1.0, 10.0)),
-        (plant: "raspberry", at: (1.0, 13.0)),
-        (plant: "raspberry", at: (1.0, 16.0)),
-        (plant: "raspberry", at: (1.0, 19.0)),
-        (plant: "raspberry", at: (1.0, 22.0)),
-        (plant: "raspberry", at: (1.0, 25.0)),
+    ],
+    // Raspberries along the street, on posts and wires (kitchen_garden.ron says what a row may set).
+    rows: [
+        (plant: "raspberry", from: (1.0, 5.5), to: (1.0, 26.5), every: 1.5),
     ],
     // The same ground as the kitchen garden: grass and soil over the garden and the open grass,
     // straw in the hens' run.

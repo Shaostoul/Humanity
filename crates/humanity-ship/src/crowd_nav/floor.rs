@@ -10,7 +10,8 @@ use crate::ship_structure::ShipStructure;
 const SAME_FLOOR_M: f32 = 0.3;
 
 /// The floors of `ship` at the height `feet_y` (world metres): each zone whose deck is there (its
-/// whole box, the ground storey), each corridor whose deck is there (its tube), and each slab whose
+/// whole box, the ground storey), each corridor whose deck is there (its tube, or the open ground
+/// beside a walk), and each slab whose
 /// walking surface is there (a storey upstairs). A hole in a slab (a stairwell) is no rectangle,
 /// so it is not floor.
 pub fn floor_rects(ship: &ShipStructure, feet_y: f32) -> Vec<FloorRect> {
@@ -32,12 +33,8 @@ pub fn floor_rects(ship: &ShipStructure, feet_y: f32) -> Vec<FloorRect> {
         if (g.floor_y - feet_y).abs() > SAME_FLOOR_M {
             continue;
         }
-        let half = g.width * 0.5;
-        let r = match g.axis {
-            crate::ship_structure::CorridorAxis::X => FloorRect { min: (g.start, g.lat - half), max: (g.end, g.lat + half) },
-            crate::ship_structure::CorridorAxis::Z => FloorRect { min: (g.lat - half, g.start), max: (g.lat + half, g.end) },
-        };
-        out.push(r);
+        let (lo, hi) = crate::ship_space::tube_box(&g);
+        out.push(FloorRect { min: (lo.x, lo.z), max: (hi.x, hi.z) });
     }
     out
 }

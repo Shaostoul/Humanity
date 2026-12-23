@@ -5,8 +5,8 @@
 //
 // Edit it in Notepad: a tree is one line. Positions are the design's metres, as
 // data/homes/homestead.ron measures them: x along the ship's axis (0 is the street), z round the
-// floor (0 is the fence to the next plot round). The garden is x 0 to 34, z 0 to 34; the walk from
-// the gate on the street (0, 31) to the house's front door (31.5, 34) stays clear
+// floor (0 is the line of the next plot round). The garden is x 0 to 34, z 0 to 34; the walk from
+// the street (0, 31) to the house's front door (31.5, 34) stays clear
 // (crates/humanity-ship/src/gardens.rs). Every plant is a row of data/plants.csv.
 //
 // WHY THIS LAYOUT. A home that would rather pick fruit than tend beds: five rows of the minimum
@@ -28,7 +28,7 @@
         (machine: "grow_bed", crops: ["strawberry", "lettuce"], origin: (8.0, 27.5), rows: 1, cols: 8, spacing: (2.8, 1.7)),
     ],
     plants: [
-        // The first row, along the far fence: figs.
+        // The first row, along the far side: figs.
         (plant: "fig", at: (3.0, 2.5), growth: Some(0.9)),
         (plant: "fig", at: (7.5, 2.5), growth: Some(0.8)),
         (plant: "fig", at: (12.0, 2.5), growth: Some(0.9)),

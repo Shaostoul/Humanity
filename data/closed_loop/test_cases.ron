@@ -310,8 +310,7 @@
             id: "the_reactor_class_matches_ship_power", tier: Unit, mode: Both, sim_time: "none", step_s: 0.0,
             inputs: ["data/ship_power.ron (electric_watts, reactor class)", "ship.energy.reactor_klt40s (value, low, high, thermo)", "every Today-tier budget with thermo.efficiency: pp.fuel.fission, pp.heat.reactor_radiator"],
             expect: [
-                (metric: "ship_power.ron's electric watts per reactor / the datasheet's GROSS per reactor (35 MW): the file carries the gross figure today", value: 1.0, tolerance: 0.0, unit: "ratio", rule: Within),
-                (metric: "ship_power.ron's electric watts per reactor / the datasheet's NET per reactor (30 MW): 1.167 while the game delivers the gross figure to its loads (a finding, design doc section 12)", value: 1.167, tolerance: 0.0, unit: "ratio", rule: Report),
+                (metric: "ship_power.ron's electric watts per reactor / the datasheet's NET per reactor (30 MW): the file has carried the net figure since 2026-10-23", value: 1.0, tolerance: 0.0, unit: "ratio", rule: Within),
                 (metric: "Today-tier budgets checked (thermo.efficiency present)", value: 2.0, tolerance: 0.0, unit: "count", rule: AtLeast),
                 (metric: "of those, an efficiency or efficiency_high outside the class's [low, high] (20% to 23.3%)", value: 0.0, tolerance: 0.0, unit: "count", rule: Within),
                 (metric: "of those, a point efficiency that is not the class's point (net 20%)", value: 0.0, tolerance: 0.0, unit: "count", rule: Within),

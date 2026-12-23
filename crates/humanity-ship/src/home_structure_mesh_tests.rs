@@ -193,12 +193,12 @@ fn bare(width: f32, depth: f32, height: f32) -> HomeStructure {
 
 /// A solid 0.25 m slab over the rectangle a-b with its top at `top`.
 fn slab(a: (f32, f32), b: (f32, f32), top: f32) -> FloorSlab {
-    FloorSlab { a, b, top, thickness: 0.25, material: SlabMaterial::Solid, label: None }
+    FloorSlab { a, b, top, thickness: 0.25, material: SlabMaterial::Solid, label: None, roof_eaves: None, greenhouse: None }
 }
 
 /// A wall from `a` to `b`, standing on `base`, `height` tall, of `material`.
 fn wall_on(a: (f32, f32), b: (f32, f32), base: f32, height: f32, material: u32) -> InteriorWall {
-    InteriorWall { finish: Default::default(), a, b, base, height, material, openings: Vec::new(), thickness: None, layers: Vec::new() }
+    InteriorWall { part: Default::default(), finish: Default::default(), a, b, base, height, material, openings: Vec::new(), thickness: None, layers: Vec::new() }
 }
 
 /// Every triangle of a mesh: its three corners and the normal its first corner declares.
@@ -483,7 +483,7 @@ fn a_neighbours_shell_keeps_its_glass() {
     glass.material = SlabMaterial::Glass;
     body.floors.push(glass);
     let kept = body.bake_shell(&[], true);
-    let opaque_at = |y: f32, up: bool| kept.opaque.iter().map(|(v, i, _)| flat_area_at(v, i, y, up)).sum::<f32>();
+    let opaque_at = |y: f32, up: bool| kept.opaque.iter().map(|g| flat_area_at(&g.vertices, &g.indices, y, up)).sum::<f32>();
     let roof = flat_area_at(&kept.glass_roof.0, &kept.glass_roof.1, 6.0, true);
     assert!((roof - 100.0).abs() < 1e-3, "the glass roof bakes {roof} m2 of glass at 6, want 100");
     assert!(opaque_at(6.0, true) < 1e-3, "{} m2 of opaque shell covers the box at the glass roof's height", opaque_at(6.0, true));
@@ -498,7 +498,8 @@ fn a_neighbours_shell_keeps_its_glass() {
     let kept = body.bake_shell(&[], true);
     let all_opaque = shell_signatures(&body.bake_shell_groups(&[]));
     let mut extra = all_opaque.clone();
-    for line in shell_signatures(&kept.opaque) {
+    let triples = |bake: &ShellBake| bake.opaque.iter().map(|g| (g.vertices.clone(), g.indices.clone(), g.colour)).collect::<Vec<_>>();
+    for line in shell_signatures(&triples(&kept)) {
         let at = extra.iter().position(|l| *l == line).unwrap_or_else(|| panic!("keeping the glass changed a group of the shell: {line}"));
         extra.remove(at);
     }
@@ -509,7 +510,7 @@ fn a_neighbours_shell_keeps_its_glass() {
     body.roof_material = 1;
     let steel = body.bake_shell(&[], true);
     assert!(steel.glass_roof.0.is_empty() && steel.glass_slabs.0.is_empty(), "an opaque-roofed body with no glass slab bakes no glass");
-    assert_eq!(shell_signatures(&steel.opaque), shell_signatures(&body.bake_shell_groups(&[])), "an opaque roof bakes as the all-opaque bake does");
+    assert_eq!(shell_signatures(&triples(&steel)), shell_signatures(&body.bake_shell_groups(&[])), "an opaque roof bakes as the all-opaque bake does");
 }
 
 /// THE STAIRS CARRY HANDRAILS AT THE FINDING'S HEIGHT (plan decision 8; the finding's "Handrail" row:

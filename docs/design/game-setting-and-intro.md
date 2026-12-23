@@ -1036,8 +1036,9 @@ a recharge time for the jump."
 So the still disc at a ship's stern makes the jump and tows the turning rings, and a crossing is
 several hops. A stop between the stars has two jobs: gathering (3.2 says what is out there) and
 recharging. The hop's length and the recharge are data rows, planned in the ship's drive file
-([mothership-master-plan.md](mothership-master-plan.md) 1.23). Two things follow that he has not said
-(J): a disc can leave its rings and jump alone, and the homes on it are its crew's.
+([mothership-master-plan.md](mothership-master-plan.md) 1.23). Asked the same day whether a disc can
+leave its rings behind and jump alone, he said "Yes, it can". One thing follows that he has not said (J):
+the homes on the disc are its crew's.
 
 - **Designed 2026-11-03: [respawn-and-revival.md](respawn-and-revival.md)** (the field lifeline,
   Hardcore's costs side by side, magic's options, everything respawning costs and gives; twelve

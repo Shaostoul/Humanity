@@ -81,6 +81,7 @@ The scripts sit beside this note; each runs with `node <file>.js` and prints eve
 | `shield-depth.js` | how strong space radiation is near a star and between stars, what each depth of shield costs a ring, and the dose on a floor for three designs (section 12) |
 | `open-end.js` | one disc a train: what the open end shows from a floor, the collector beside the bow and its beam, how close a ship can watch a planet (section 16) |
 | `stops.js` | the stops between two stars: how many, how long a recharge takes, what drifts within reach (section 17) |
+| `power.js` | the steel ship's reactors: how many, whether they fit, lamps instead of a star, the jump's recharge, the yard (section 18) |
 
 Marks: **(S)** a source, listed at the end; **(D)** derived by these scripts or the scripts they
 reuse; **(J)** a judgement, to be replaced by a source when one is found. Everything not marked
@@ -1048,6 +1049,36 @@ works out what that gives (master plan 1.23). All (D) from the inputs it names:
   Mt and a stop's bodies come to 47 to 95 Mt. A leg's four stops hold 189 to 379 Mt, against 348 Mt for one
   more steel ring. That compares weight only: how much of such a body is metal is not known here, so a ring
   is still built from a star's asteroids.
+
+*Corrected the same day by section 18:* the 20 GW was section 7's round number for scale. The ship's reactors
+give 2.1 GW, so the recharge is about two weeks, not 16 hours, and lamps at crop light on both floors are not
+possible at all.
+
+## 18. The steel ship's reactors (2026-12-22)
+
+The operator's rule of 2026-12-15 is one reactor for every 500 homes, enough for every home to run everything
+at once (master plan 1.8). `power.js` works out what that gives and whether it fits (master plan 1.24). All (D)
+from the inputs it names:
+
+- **The count:** 35 reactors a ring, 70 on the ship, 2,100 MW (KLT-40S class, 30 MW net each). Everything on
+  takes 704 MW a ring: 33.3 kW a homestead (as the game adds up its machines) and 8 kW a home for the ship's own
+  machines, 7.3 of it drying the air by day.
+- **They fit:** 131,000 t without their turbines (0.015% of the ship), and 27.9 km2 of skin a ring with every reactor
+  flat out under a star, where a ring has 38.7.
+- **Lamps for the whole floor do not fit:** 8.1 GW a ring by day, 4.4 on average, whose heat needs 55.9 km2 of
+  skin. Gardens and greenhouses alone at full light, with the rest at 2.5 W/m2, take 1,044 MW and 7.6 km2.
+- **The jump's recharge** (315 GWh a light-year, J) takes 14 days on the rings' spare power at night, 7 with 30
+  reactors on the disc, 5 with 60.
+- **The yard's 57 GW** matches its 348 Mt a year. By reactors it is 1,900 of them and 553 km2 of radiator, so
+  it runs on sunlight, as section 7's collector does: 7.3 km in radius at 1 AU, a quarter of the light used (J).
+
+**How sure the reactor's weight is:** medium. 3,743 t for two KLT-40S reactors in their containment, 12 x 17.2 x
+12 m, is OKBM Afrikantov's comparison table as a web search quoted it on 2026-12-22, from a copy on Scribd. The
+IAEA poster with the same comparison refuses automated reading, so the table itself was not opened. A
+neighbouring figure agrees with its scale: the maker's 2024 slides give the newer RITM-200 pair as 2,200 t
+([the mothership-sizes research](../2026-11-13-mothership-sizes/G-power.md), G9). At ten times the weight the
+reactors would still be 0.15% of the ship, so nothing here turns on it. The heat rule (one side of a skin at 290 K
+for what the ring uses and 300 K for the reactors' own, emissivity 0.9) is closed-loop-test.md 6.4's.
 
 ## Sources
 

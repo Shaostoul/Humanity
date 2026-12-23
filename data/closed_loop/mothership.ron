@@ -252,7 +252,7 @@
         ),
         (
             id: "pp.fuel.fission", loop_id: Energy, tech_level: Today, quantity: "Heavy metal fissioned per year for 88.6 TW of net electricity at the KLT-40S's net 20% (its stated 23.3% as the low end)", value: 170200.0, low: Some(145900.0), high: Some(170200.0),
-            unit: "t/yr", display: "about 170,000 t (188,000 short tons) a year, 21 kg (46 lb) a person (146,000 t at 23.3%); about 170 million t over 1,000 years. SCENARIO, unsourced 33%: 103,000 t",
+            unit: "t/yr", display: "about 170,000 t (188,000 short tons) a year, 21 g (0.7 oz) a person (146,000 t at 23.3%); about 170 million t over 1,000 years. SCENARIO, unsourced 33%: 103,000 t",
             thermo: Some((efficiency: Some(0.20), efficiency_high: Some(0.233), t_hot_k: Some(589.15), t_reject_k: Some(300.0))),
             derivation: "200 MeV per U-235 fission = 8.21e13 J/kg; 88.6 TW / 0.20 = 443 TW thermal x 3.156e7 s / 8.21e13 = 170,200 t a year (145,900 at 23.3%; 103,200 in the 33% scenario). CORRECTED in the second review (the first pass assumed 33 to 40%) and the third (net 20%, and the lighting at 9.4 kW). Mass FISSIONED: a ship using most of its uranium or thorium needs breeder reactors (not sourced in this pass); once-through reactors burn only a small fraction of what they are loaded with.",
             from: ["pp.total.power", "ship.energy.reactor_klt40s", "nist-masses"],

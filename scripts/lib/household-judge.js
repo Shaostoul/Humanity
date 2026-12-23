@@ -26,8 +26,9 @@
 //        accepts (the showcase `accept_request` verb); Ada logs the game's pass and follow and the
 //        game lists her as a friend (`friends_made`).
 //   4    SHUT BEFORE A PERMIT: the game walks from the Commons into p1's corridor and is stopped at
-//        the Commons' wall; p1's corridor doors are for other players only; nothing is walkable or
-//        lit (`closed_before_permit`).
+//        the Commons' wall; p1's corridor doors, if its front walk has any (a homestead's is a path
+//        over open ground and has none, 2026-12-22), are for other players only; nothing is walkable
+//        or lit (`closed_before_permit`).
 //   5    THE GAME GIVES, THROUGH ITS PAGE: "30 days", "Give a permit", "Give"; one given row,
 //        taken; Ada receives it and it checks out (`give_through_the_page`, `give_arrived`). No
 //        relay permit-check line names anyone (`relay_permit_lines_carry_no_key`, the plan's
@@ -234,6 +235,11 @@ function readHousehold(raw) {
   };
 }
 
+/** `plot`'s corridor doors in a read household: [] where its front walk has none (a path over open
+ *  ground; what shuts it is the street's edge, which the walk of step 4 is judged by), null when the
+ *  game did not report that plot. */
+const doorsOf = (h, plot) => (h && plot && h.mouths[plot]) || null;
+const doorWords = (mouths, words) => (!mouths ? "NOT reported" : mouths.length ? words : "none (its front walk crosses open ground)");
 /** The rows given to `key` in a read household. */
 const givenTo = (h, key) => (h ? h.given.filter((g) => g.to === String(key || "").toLowerCase()) : []);
 /** Those that may stand now. */
@@ -385,8 +391,8 @@ function judgeHousehold(run, evidence = {}) {
     const endPast = end ? pastWall(closed.door, end) : NaN;
     const stoppedNear = Number.isFinite(endPast) && endPast <= LIMITS.PASS_TOL_M && -endPast <= LIMITS.STOP_NEAR_M;
     const neverPast = Number.isFinite(past) && past <= LIMITS.PASS_TOL_M;
-    const mouths = HC && A.plot ? HC.mouths[A.plot] || [] : [];
-    const shut = mouths.length > 0 && mouths.every((x) => x.others_only === true);
+    const mouths = doorsOf(HC, A.plot);
+    const shut = !!mouths && mouths.every((x) => x.others_only === true);
     const nothingOpen = !!HC && HC.walkable.length === 0 && HC.open_lights === 0 && HC.lit === null && !HC.usable.includes(A.plot);
     const ok = !!closed && closed.arrived === false && track.length > 0 && neverPast && stoppedNear && shut && nothingOpen;
     add(
@@ -397,7 +403,7 @@ function judgeHousehold(run, evidence = {}) {
         : `walking ${fmt3(closed.from)} -> ${fmt3(closed.to)} through ${closed.door ? `${closed.door.plot}'s corridor` : "(no door recorded)"}: ${closed.arrived === false ? "it never arrived" : "it ARRIVED inside her plot"}; ` +
             `the farthest it got is ${fs2(past)} m past the ${closed.door ? closed.door.zone : "zone"}'s wall at the corridor (${track.length} position(s) read), and it stopped ${fs2(endPast)} m from it at ${fmt3(end)}` +
             `${neverPast ? "" : ": it WALKED THROUGH the shut wall (or the rig's walk_to does not collide: engine/move_check.rs walk_tick)"}${stoppedNear || !neverPast ? "" : `: it did not stop within ${LIMITS.STOP_NEAR_M} m of the wall`}; ` +
-            `${HC ? `${A.plot}'s corridor doors ${mouths.length ? (shut ? "open for other players only" : `open for THIS player too (${JSON.stringify(mouths)})`) : "NOT reported"}; walkable ${JSON.stringify(HC.walkable)}, lights ${Number.isFinite(HC.open_lights) ? HC.open_lights : "?"}, lit ${JSON.stringify(HC.lit)}${nothingOpen ? "" : " (nothing may be open before a permit)"}` : "the game's household was not recorded"}`,
+            `${HC ? `${A.plot}'s corridor doors ${doorWords(mouths, shut ? "open for other players only" : `open for THIS player too (${JSON.stringify(mouths)})`)}; walkable ${JSON.stringify(HC.walkable)}, lights ${Number.isFinite(HC.open_lights) ? HC.open_lights : "?"}, lit ${JSON.stringify(HC.lit)}${nothingOpen ? "" : " (nothing may be open before a permit)"}` : "the game's household was not recorded"}`,
     );
   }
 
@@ -535,8 +541,8 @@ function judgeHousehold(run, evidence = {}) {
     const lm = line ? String(line.line).match(RELAY_PERMIT_CHECK_RE) : null;
     const gap = line && held.sent ? (num(line.epoch_ms) - num(held.sent.put_ok_epoch_ms)) / 1000 : NaN;
     const lineOk = !!lm && lm[1] === A.plot && lm[2] === "ok" && gap >= -LIMITS.CHECK_EARLY_S && gap <= LIMITS.CHECK_WITHIN_S;
-    const mouths = H && A.plot ? H.mouths[A.plot] || [] : [];
-    const open = mouths.length > 0 && mouths.every((x) => x.others_only === false);
+    const mouths = doorsOf(H, A.plot);
+    const open = !!mouths && mouths.every((x) => x.others_only === false);
     const walk = !!H && H.walkable.length === 1 && H.walkable[0] === A.plot && H.usable.includes(A.plot);
     const ok = !!sent && sent.plot === A.plot && !!row && row.verdict === WORDS.verdict_works && lineOk && open && walk;
     add(
@@ -548,7 +554,7 @@ function judgeHousehold(run, evidence = {}) {
           ? "Ada never sent the game a permit"
           : `${H ? (row ? `the game holds Ada's permit for ${row.plot}, the relay's verdict ${JSON.stringify(row.verdict)}` : `the game does NOT hold Ada's permit for ${A.plot} (held ${JSON.stringify(H.held)})`) : "the game's household was not recorded"}; ` +
             `${line ? `the relay logged "${String(line.line).replace(/^.*?Game: /, "Game: ")}" ${fs2(gap)} s after it stored her permit` : "the relay logged NO check of it"}${lineOk || !line ? "" : ` (for ${A.plot}, ok, within ${LIMITS.CHECK_WITHIN_S} s)`}; ` +
-            `${H ? `walkable ${JSON.stringify(H.walkable)}, usable ${JSON.stringify(H.usable)}; ${A.plot}'s corridor doors ${mouths.length ? (open ? "open for this player" : `STILL for other players only (${JSON.stringify(mouths)})`) : "NOT reported"}` : ""}`,
+            `${H ? `walkable ${JSON.stringify(H.walkable)}, usable ${JSON.stringify(H.usable)}; ${A.plot}'s corridor doors ${doorWords(mouths, open ? "open for this player" : `STILL for other players only (${JSON.stringify(mouths)})`)}` : ""}`,
     );
   }
 

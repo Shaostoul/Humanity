@@ -1,0 +1,27 @@
+// HumanityOS GARDEN PLAN: the warm greenhouse, on every homestead plot nobody
+// gardens (docs/design/home-grid.md section 13.1; your own home grows what stands in it,
+// data/machines/home_cell.ron). Read by crates/humanity-ship/src/gardens.rs, which a plan's other
+// settings are explained in, and drawn by src/engine/plot_gardens.rs.
+//
+// Edit it in Notepad: a block of beds is one line, a tree is one line. Positions are the design's
+// metres, as data/homes/homestead.ron measures them. Every plant is a row of data/plants.csv.
+//
+// WHY THIS LAYOUT. The big one feeds the house: potatoes, melons, pumpkins and corn, a crop a row
+// across its whole width, and two short rows beside the lift's tower.
+(
+    name: "Warm greenhouse",
+    default_for: ["homestead"],
+    zone: "room-warm",
+    beds: [
+        (machine: "grow_bed", crops: ["bean"], origin: (22.9, 43.4), rows: 1, cols: 2, spacing: (2.2, 1.5)),
+        (machine: "grow_bed", crops: ["tomato"], origin: (22.9, 45.0), rows: 1, cols: 2, spacing: (2.2, 1.5)),
+        (machine: "grow_bed", crops: ["potato"], origin: (22.9, 46.6), rows: 1, cols: 5, spacing: (2.2, 1.5)),
+        (machine: "grow_bed", crops: ["watermelon"], origin: (22.9, 48.2), rows: 1, cols: 5, spacing: (2.2, 1.5)),
+        (machine: "grow_bed", crops: ["pumpkin"], origin: (22.9, 49.8), rows: 1, cols: 5, spacing: (2.2, 1.5)),
+        (machine: "grow_bed", crops: ["corn"], origin: (22.9, 51.4), rows: 1, cols: 5, spacing: (2.2, 1.5)),
+        (machine: "grow_bed", crops: ["corn"], origin: (22.9, 53.0), rows: 1, cols: 5, spacing: (2.2, 1.5)),
+    ],
+    ground: [
+        (look: "greenhouse_floor", from: (21.0, 42.0), to: (34.0, 55.0)),
+    ],
+)

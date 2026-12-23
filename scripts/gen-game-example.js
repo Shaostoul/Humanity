@@ -20,7 +20,7 @@
 //              (src/gui/pages/your_home.rs)
 //   colony_layout  data/gui/colony.json: the widgets shown, in order, with their pictures, and the
 //              least width of a card, as the desktop lays out its Colony page (src/gui/pages/colony.rs)
-//   colony_plant   data/ship_power.ron: the colony's power plant, its name and megawatts
+//   colony_plant   data/ship_power.ron: what one of the colony's reactors is, its megawatts and the homes that share it
 //   colonies   data/colonies/*.json (2026-12-21, docs/design/colonies.md): every colony in the
 //              desktop switch's order, each with its name and line keys, its kind, whether it is
 //              yours, the shown widgets that fit it, and a planet colony's facts read from its
@@ -159,8 +159,8 @@ function build() {
     icons: Object.fromEntries(shownColony.filter((w) => w.icon).map((w) => [w.id, w.icon])),
   };
   const plant = parseRon(read('data', 'ship_power.ron'));
-  if (typeof plant.reactor !== 'string' || !(plant.electric_watts > 0)) throw new Error('data/ship_power.ron: no reactor name or electric_watts');
-  const colonyPlant = { reactor: plant.reactor, mw: Math.round(plant.electric_watts / 1e6) };
+  if (typeof plant.reactor !== 'string' || !(plant.electric_watts > 0) || !(plant.homes_a_reactor >= 1)) throw new Error('data/ship_power.ron: no reactor name, electric_watts or homes_a_reactor');
+  const colonyPlant = { reactor: plant.reactor, mw: Math.round(plant.electric_watts / 1e6), homes: plant.homes_a_reactor };
   colonyLayout.wide = shownColony.filter((w) => w.wide === true).map((w) => w.id);
   const colonies = colonyList(colonyLayout.widgets);
 

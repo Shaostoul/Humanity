@@ -1,0 +1,269 @@
+//! A HOME'S OUTSIDE, as each plot finishes it (2026-12-22; docs/design/home-grid.md section 13.1 and
+//! its 13.6 rung 4): the roof covering a house wears, in the shape its plot was dealt, and the
+//! frames round its outside doors and windows.
+//!
+//! WHY. The operator, 2026-12-22, looking at the ring from outside: "how difficult would it be to
+//! clone to all the other plots with a bit of variation so it's not all exactly the same? They just
+//! kind of look like cement slabs for houses." The homestead's design closes its house with a flat
+//! concrete slab, so from above, and from across the ring, every house was the same grey rectangle.
+//!
+//! THE SHAPES are data (data/homes/finishes.ron's `roof_shapes`, `home_variety::RoofShape`), the
+//! covering's look is the plot's (`home_variety::plot_finish`), and where a roof stands is the
+//! design's: a floor slab that says how far its eaves run out (`FloorSlab::roof_eaves`). The slab
+//! under it stays: it is the house's ceiling, and it is what keeps the air in and the sun off the
+//! rooms, so a roof is only drawn. Nothing walks on it.
+//!
+//! HOW A PITCHED ROOF IS MADE. One outline across the slab, from the low eave to the high one,
+//! carried along its longer side: the covering on top (`ShellPart::Roof`), a layer `COVER_M` thick
+//! whose underside, eaves and ends are the painted timber (`Trim`), and the walls carried up to it at
+//! each end, set back under the overhang (`Walls`). Texture coordinates are metres along the ridge
+//! and up the slope, so shingles lie in courses and a steel roof's seams run down it.
+
+use glam::Vec3;
+use humanity_core::vertex::Vertex;
+
+use crate::home_structure::{merge, planar_uv, FloorSlab, HomeStructure, ShellGroup, ShellPart};
+use crate::home_variety::{RoofForm, RoofShape};
+
+/// How thick a roof's covering is with the boards and battens it lies on, metres: a 50 mm rafter's
+/// edge showing under battens and tiles.
+pub const COVER_M: f32 = 0.12;
+
+/// How deep the growing layer of a flat green roof lies, metres: an extensive roof of sedum has 60
+/// to 150 mm.
+const FLAT_FILL_M: f32 = 0.1;
+
+/// How thick a flat roof's raised edge is, metres.
+const EDGE_M: f32 = 0.12;
+
+/// How many flats a barrel roof's curve is drawn in.
+const BARREL_FLATS: usize = 12;
+
+/// How wide a frame round an outside door or window is, and how far it stands proud of the wall on
+/// each side, metres.
+const FRAME_M: (f32, f32) = (0.09, 0.02);
+
+/// How far a frame laps into its opening, metres, so that it covers the wall's cut edge.
+const FRAME_LAP_M: f32 = 0.01;
+
+type Mesh = (Vec<Vertex>, Vec<u32>);
+
+/// One flat, four-cornered face looking along `out`, its corners in order round it, each with its
+/// texture coordinates.
+fn face(mesh: &mut Mesh, corners: [Vec3; 4], uv: [[f32; 2]; 4], out: Vec3) {
+    // From its two diagonals, so that a face with two corners in one place (a gable's tip) has one.
+    let normal = (corners[2] - corners[0]).cross(corners[3] - corners[1]).normalize_or_zero();
+    let normal = if normal.dot(out) < 0.0 { -normal } else { normal };
+    smooth_face(mesh, corners, uv, [normal; 4]);
+}
+
+/// `face` with a normal of its own at each corner (a curved roof's), wound to face them.
+fn smooth_face(mesh: &mut Mesh, corners: [Vec3; 4], uv: [[f32; 2]; 4], normals: [Vec3; 4]) {
+    let base = mesh.0.len() as u32;
+    for ((p, uv), n) in corners.iter().zip(uv).zip(normals) {
+        mesh.0.push(Vertex { position: p.to_array(), normal: n.to_array(), uv });
+    }
+    // The pipeline draws a triangle (a, b, c) from the side (b - a) x (c - a) looks to.
+    for [a, b, c] in [[0usize, 1, 2], [0, 2, 3]] {
+        let toward = (corners[b] - corners[a]).cross(corners[c] - corners[a]).dot(normals[a]);
+        if toward.abs() > 1e-7 {
+            let order = if toward > 0.0 { [a, b, c] } else { [a, c, b] };
+            mesh.1.extend(order.map(|i| base + i as u32));
+        }
+    }
+}
+
+/// A face whose texture coordinates are its metres on the plane it lies nearest.
+fn plain_face(mesh: &mut Mesh, corners: [Vec3; 4], out: Vec3) {
+    face(mesh, corners, corners.map(|p| planar_uv(p.to_array(), out.to_array())), out);
+}
+
+/// The outline of a pitched roof's top over a slab `across` metres wide whose eaves run out `low` and
+/// `high` past its two sides: (distance across from the slab's low side, height over the slab),
+/// from one eave to the other. Everywhere over the slab the covering's underside is at or over it.
+fn outline(shape: &RoofShape, across: f32, low: f32, high: f32) -> Vec<(f32, f32)> {
+    let rise = shape.rise_m;
+    match shape.form {
+        RoofForm::Flat => Vec::new(),
+        RoofForm::Gable => {
+            let half = across * 0.5;
+            let slope = (rise - COVER_M) / half;
+            vec![(-low, COVER_M - slope * low), (half, rise), (across + high, COVER_M - slope * high)]
+        }
+        RoofForm::Shed => {
+            let slope = (rise - COVER_M) / across;
+            vec![(-low, COVER_M - slope * low), (across + high, rise + slope * high)]
+        }
+        RoofForm::Barrel => {
+            // The arc through both eaves and the crown: the radius from half its chord and its rise.
+            let (half, up) = ((across + low + high) * 0.5, rise - COVER_M);
+            let r = (half * half + up * up) / (2.0 * up);
+            let reach = crate::det_math::asin((half / r).clamp(-1.0, 1.0));
+            (0..=BARREL_FLATS)
+                .map(|k| {
+                    let a = reach * (2.0 * k as f32 / BARREL_FLATS as f32 - 1.0);
+                    (half - low + r * crate::det_math::sin(a), COVER_M + up - r * (1.0 - crate::det_math::cos(a)))
+                })
+                .collect()
+        }
+    }
+}
+
+/// One slab's roof in `shape`, or nothing for a slab that is no roof.
+fn roof_on(slab: &FloorSlab, shape: &RoofShape, colour: [f32; 3]) -> Vec<ShellGroup> {
+    let Some((ex0, ez0, ex1, ez1)) = slab.roof_eaves else { return Vec::new() };
+    let (x0, z0, x1, z1) = slab.rect();
+    let base = slab.top;
+    let (mut cover, mut trim, mut walls): (Mesh, Mesh, Mesh) = Default::default();
+
+    if shape.form == RoofForm::Flat {
+        // The covering lies inside a raised edge that runs round the slab's eaves.
+        let (x0, z0, x1, z1) = (x0 - ex0, z0 - ez0, x1 + ex1, z1 + ez1);
+        let y = base + FLAT_FILL_M;
+        let top = [Vec3::new(x0, y, z0), Vec3::new(x1, y, z0), Vec3::new(x1, y, z1), Vec3::new(x0, y, z1)];
+        plain_face(&mut cover, top, Vec3::Y);
+        let h = EDGE_M * 0.5;
+        for (a, b) in [
+            ((x0, z0 + h), (x1, z0 + h)),
+            ((x1 - h, z0 + EDGE_M), (x1 - h, z1 - EDGE_M)),
+            ((x1, z1 - h), (x0, z1 - h)),
+            ((x0 + h, z1 - EDGE_M), (x0 + h, z0 + EDGE_M)),
+        ] {
+            merge(&mut trim, metre_box(Vec3::new(a.0, 0.0, a.1), Vec3::new(b.0, 0.0, b.1), base, shape.rise_m, EDGE_M));
+        }
+        // The eaves' underside, seen from the garden.
+        let under = [Vec3::new(x0, base, z0), Vec3::new(x1, base, z0), Vec3::new(x1, base, z1), Vec3::new(x0, base, z1)];
+        plain_face(&mut trim, under, Vec3::NEG_Y);
+    } else {
+        // Along the slab's longer side (the ridge) and across it, in the body's metres.
+        let along_z = z1 - z0 >= x1 - x0;
+        let at = |s: f32, c: f32, y: f32| if along_z { Vec3::new(x0 + c, base + y, z0 + s) } else { Vec3::new(x0 + s, base + y, z0 + c) };
+        let (length, across) = if along_z { (z1 - z0, x1 - x0) } else { (x1 - x0, z1 - z0) };
+        let (low, high, near, far) = if along_z { (ex0, ex1, ez0, ez1) } else { (ez0, ez1, ex0, ex1) };
+        let dir = |s: f32, c: f32, y: f32| at(s, c, y) - at(0.0, 0.0, 0.0);
+        let top = outline(shape, across, low, high);
+        let (s0, s1) = (-near, length + far);
+
+        // Each flat's own upward normal, and at a curve's corners the two beside it shared.
+        let flat = |k: usize| {
+            let ((c0, y0), (c1, y1)) = (top[k], top[k + 1]);
+            dir(0.0, -(y1 - y0), c1 - c0).normalize_or_zero()
+        };
+        let last = top.len() - 2;
+        let corner = |k: usize| (flat(k.saturating_sub(1)) + flat(k.min(last))).normalize_or_zero();
+        let mut run = 0.0;
+        for k in 0..=last {
+            let ((c0, y0), (c1, y1)) = (top[k], top[k + 1]);
+            let len = glam::Vec2::new(c1 - c0, y1 - y0).length();
+            let corners = [at(s0, c0, y0), at(s1, c0, y0), at(s1, c1, y1), at(s0, c1, y1)];
+            let uv = [[s0, run], [s1, run], [s1, run + len], [s0, run + len]];
+            let normals = if shape.form == RoofForm::Barrel { [corner(k), corner(k), corner(k + 1), corner(k + 1)] } else { [flat(k); 4] };
+            smooth_face(&mut cover, corners, uv, normals);
+            let d = COVER_M;
+            plain_face(&mut trim, [at(s0, c0, y0 - d), at(s1, c0, y0 - d), at(s1, c1, y1 - d), at(s0, c1, y1 - d)], -flat(k));
+            // The covering's edge at each end.
+            for (s, out) in [(s0, dir(-1.0, 0.0, 0.0)), (s1, dir(1.0, 0.0, 0.0))] {
+                plain_face(&mut trim, [at(s, c0, y0 - d), at(s, c0, y0), at(s, c1, y1), at(s, c1, y1 - d)], out);
+            }
+            // The wall under this flat at each end of the slab, from the slab up to the covering.
+            let (w0, w1) = (c0.max(0.0), c1.min(across));
+            if w1 > w0 + 1e-4 {
+                let y_at = |c: f32| (y0 + (y1 - y0) * (c - c0) / (c1 - c0) - d).max(0.0);
+                for (s, out) in [(0.0, dir(-1.0, 0.0, 0.0)), (length, dir(1.0, 0.0, 0.0))] {
+                    plain_face(&mut walls, [at(s, w0, 0.0), at(s, w0, y_at(w0)), at(s, w1, y_at(w1)), at(s, w1, 0.0)], out);
+                }
+            }
+            run += len;
+        }
+        // The two eaves' edges, and the wall under a high side (a shed roof's).
+        for ((c, y), side, out) in [(top[0], 0.0, dir(0.0, -1.0, 0.0)), (top[last + 1], across, dir(0.0, 1.0, 0.0))] {
+            plain_face(&mut trim, [at(s0, c, y - COVER_M), at(s0, c, y), at(s1, c, y), at(s1, c, y - COVER_M)], out);
+            let up = if shape.form == RoofForm::Shed && side > 0.0 { shape.rise_m - COVER_M } else { 0.0 };
+            if up > 1e-3 {
+                plain_face(&mut walls, [at(0.0, side, 0.0), at(0.0, side, up), at(length, side, up), at(length, side, 0.0)], out);
+            }
+        }
+    }
+    [(ShellPart::Roof, cover), (ShellPart::Trim, trim), (ShellPart::Walls, walls)]
+        .into_iter()
+        .filter(|(_, m)| !m.1.is_empty())
+        .map(|(part, (vertices, indices))| ShellGroup { part, vertices, indices, colour })
+        .collect()
+}
+
+/// A solid piece of timber along `a` to `b`, its texture coordinates in metres: its six faces, each
+/// looking out (`wall_box` draws each from both sides, for a room behind it).
+fn metre_box(a: Vec3, b: Vec3, base: f32, height: f32, thickness: f32) -> Mesh {
+    let mut m = Mesh::default();
+    let u = (b - a).normalize_or_zero();
+    let side = Vec3::new(-u.z, 0.0, u.x) * (thickness * 0.5);
+    let (foot, top) = (Vec3::Y * base, Vec3::Y * (base + height));
+    let ring = [a - side, a + side, b + side, b - side];
+    plain_face(&mut m, ring.map(|p| p + top), Vec3::Y);
+    plain_face(&mut m, ring.map(|p| p + foot), Vec3::NEG_Y);
+    for (k, out) in [(0, -u), (1, side), (2, u), (3, -side)] {
+        let (p, q) = (ring[k], ring[(k + 1) % 4]);
+        plain_face(&mut m, [p + foot, q + foot, q + top, p + top], out.normalize_or_zero());
+    }
+    m
+}
+
+/// Every vertex's texture coordinates set to its metres on the plane it faces, for a look drawn from
+/// them (data/ship/looks.ron): a wall's own run from 0 to 1 over each face.
+pub fn in_metres(vertices: &mut [Vertex]) {
+    for v in vertices {
+        v.uv = planar_uv(v.position, v.normal);
+    }
+}
+
+impl HomeStructure {
+    /// The roof coverings of this body in `shape`, one on each slab that is a roof
+    /// (`FloorSlab::roof_eaves`), in the body's own metres: the covering, its painted edges and the
+    /// walls carried up under it. Drawn beside `bake_shell`, whose slab it stands on.
+    pub fn bake_roof(&self, shape: &RoofShape) -> Vec<ShellGroup> {
+        let c = Self::material_color(self.shell_material);
+        self.floors.iter().flat_map(|s| roof_on(s, shape, [c[0], c[1], c[2]])).collect()
+    }
+
+    /// The frames round the doors and windows of the house's outside walls (`ShellPart::Walls`): a
+    /// jamb each side, a head, and a sill under a window, in the wall's own colour until the plot
+    /// paints them.
+    pub(crate) fn outside_frames(&self) -> Vec<ShellGroup> {
+        let (wide, proud) = FRAME_M;
+        let mut by_material: std::collections::BTreeMap<u32, Mesh> = std::collections::BTreeMap::new();
+        for wall in self.walls.iter().filter(|w| w.part == ShellPart::Walls) {
+            let (a, b) = (Vec3::new(wall.a.0, 0.0, wall.a.1), Vec3::new(wall.b.0, 0.0, wall.b.1));
+            let u = (b - a).normalize_or_zero();
+            let thick = wall.resolved_thickness() + 2.0 * proud;
+            let mesh = by_material.entry(wall.exposed_material()).or_default();
+            for o in &wall.openings {
+                let lap = FRAME_LAP_M;
+                let (from, to) = (o.at + lap, o.at + o.width - lap);
+                let sill = if o.sill > 1e-3 { o.sill + lap } else { 0.0 };
+                let (foot, head) = (wall.base + sill, wall.base + (o.sill + o.height).min(wall.height) - lap);
+                let mut piece = |s0: f32, s1: f32, y0: f32, y1: f32| merge(mesh, metre_box(a + u * s0, a + u * s1, y0, y1 - y0, thick));
+                let top = (head + wide).min(wall.top());
+                piece(from - wide, from, foot, top);
+                piece(to, to + wide, foot, top);
+                if top > head + 1e-3 {
+                    piece(from, to, head, top);
+                }
+                if o.sill > 1e-3 {
+                    piece(from - wide, to + wide, foot - wide, foot);
+                }
+            }
+        }
+        by_material
+            .into_iter()
+            .filter(|(_, m)| !m.1.is_empty())
+            .map(|(material, (vertices, indices))| {
+                let c = Self::material_color(material);
+                ShellGroup { part: ShellPart::Trim, vertices, indices, colour: [c[0], c[1], c[2]] }
+            })
+            .collect()
+    }
+}
+
+#[cfg(test)]
+#[path = "home_exterior_tests.rs"]
+mod tests;
