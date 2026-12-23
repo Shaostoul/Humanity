@@ -1,0 +1,183 @@
+{
+ "address": "AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump",
+ "answers": [
+  {
+   "ask": {
+    "say": "coin_facts.name_ask"
+   },
+   "known": "all",
+   "answer": [
+    {
+     "say": "coin_facts.name_is",
+     "with": {
+      "name": "HumanityOS",
+      "symbol": "HOS"
+     }
+    }
+   ],
+   "means": [
+    {
+     "say": "coin_facts.name_means"
+    }
+   ]
+  },
+  {
+   "ask": {
+    "say": "coin_facts.more_ask"
+   },
+   "known": "all",
+   "answer": [
+    {
+     "say": "coin_facts.more_no"
+    }
+   ],
+   "means": [
+    {
+     "say": "coin_facts.more_no_means"
+    }
+   ]
+  },
+  {
+   "ask": {
+    "say": "coin_facts.freeze_ask"
+   },
+   "known": "all",
+   "answer": [
+    {
+     "say": "coin_facts.freeze_no"
+    }
+   ],
+   "means": [
+    {
+     "say": "coin_facts.freeze_no_means"
+    }
+   ]
+  },
+  {
+   "ask": {
+    "say": "coin_facts.change_ask"
+   },
+   "known": "all",
+   "answer": [
+    {
+     "say": "coin_facts.change_no"
+    }
+   ],
+   "means": [
+    {
+     "say": "coin_facts.change_no_means"
+    }
+   ]
+  },
+  {
+   "ask": {
+    "say": "coin_facts.rules_ask"
+   },
+   "known": "all",
+   "answer": [
+    {
+     "say": "coin_facts.rules_no"
+    }
+   ],
+   "means": [
+    {
+     "say": "coin_facts.rules_no_means"
+    }
+   ]
+  },
+  {
+   "ask": {
+    "say": "coin_facts.fee_ask"
+   },
+   "known": "all",
+   "answer": [
+    {
+     "say": "coin_facts.fee_goes_to"
+    }
+   ],
+   "rows": [
+    {
+     "say": "coin_facts.fee_to_social",
+     "with": {
+      "percent": "100",
+      "platform": "GitHub",
+      "id": "5695480"
+     }
+    }
+   ],
+   "after": [
+    {
+     "say": "coin_facts.fee_maker_cannot"
+    },
+    {
+     "say": "coin_facts.fee_site_can",
+     "with": {
+      "site": "Pump.fun"
+     }
+    }
+   ],
+   "means": [
+    {
+     "say": "coin_facts.fee_means",
+     "with": {
+      "site": "Pump.fun"
+     }
+    },
+    {
+     "say": "coin_facts.fee_named"
+    }
+   ]
+  },
+  {
+   "ask": {
+    "say": "coin_facts.supply_ask"
+   },
+   "known": "all",
+   "answer": [
+    {
+     "say": "coin_facts.supply_is",
+     "with": {
+      "amount": "947,479,781.790713"
+     }
+    }
+   ],
+   "means": [
+    {
+     "say": "coin_facts.supply_means"
+    }
+   ]
+  },
+  {
+   "ask": {
+    "say": "coin_facts.largest_ask"
+   },
+   "known": "part",
+   "answer": [
+    {
+     "say": "coin_facts.largest_not_offered"
+    },
+    {
+     "say": "coin_facts.largest_some"
+    }
+   ],
+   "rows": [
+    {
+     "say": "coin_facts.held_pool",
+     "with": {
+      "percent": "20.23",
+      "pool": "PumpSwap"
+     }
+    }
+   ],
+   "means": [
+    {
+     "say": "coin_facts.largest_means"
+    }
+   ]
+  }
+ ],
+ "read_at": 1798000000000,
+ "notice": {
+  "say": "coin_facts.notice_hos"
+ }
+}

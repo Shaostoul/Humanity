@@ -573,7 +573,7 @@ and restart the relay.
 | `live_video` | Live video fanout | `/api/live` and `/ws/live/*` |
 | `federation` | Talking to peer servers | `/api/federation/*`, and no outbound connections to peers are made at startup |
 | `push` | Web push notifications | `/api/push/*`, `/api/vapid-public-key` |
-| `wallet` | Asking Solana about a wallet for the website's Wallet page: balances, history, stakes, NFTs | `/api/v2/solana/read` |
+| `wallet` | Asking Solana for the Wallet page: a wallet's balances, history, stakes and NFTs, and what can be read about any coin ("Check a coin") | `/api/v2/solana/read` |
 | `wallet_payments` | Passing on to Solana the payments people make and sign on their own devices. **Off by default** | `/api/v2/solana/pay`; the Wallet page then says why nothing can be sent |
 
 **Before you turn `wallet_payments` on:** your server would never hold anyone's money or
@@ -584,7 +584,8 @@ decision is yours. Nobody has made a real payment through this yet: `docs/design
 owner turns payments on", says what to try first. Both features ask Solana's public servers. Those let one address ask only so much, and
 all your people share your server's address, so on a busy server the Wallet page will at
 times say that Solana did not answer. `SOLANA_RPC_URL` in `.env` names another Solana server,
-one of your own or a provider's.
+one of your own or a provider's. Only with one does "Check a coin" list which accounts hold the most of a coin:
+Solana's public servers refuse that question.
 
 Three things worth knowing:
 

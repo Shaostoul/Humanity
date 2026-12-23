@@ -28,6 +28,7 @@
   let ownedNFTs = [];
   let selectedNFT = null;
   let busy = false;    // a payment is being looked over, or is on its way (oneAtATime)
+  let coinInstead = ''; // the coin that the checked address holds some of
   let reviewed = null; // the payment the confirm box shows, { to, parts, coin }: what Confirm sends
 
   // ── Initialization ──
@@ -35,6 +36,15 @@
   document.addEventListener('DOMContentLoaded', init);
 
   async function init() {
+    document.getElementById('coin-form').addEventListener('submit', function (event) {
+      event.preventDefault();
+      checkCoin();
+    });
+    document.getElementById('coin-instead').addEventListener('click', function () {
+      document.getElementById('coin-address').value = coinInstead;
+      checkCoin();
+    });
+
     // Check that HosWallet is available
     if (!window.HosWallet) {
       console.warn('wallet.js not loaded, HosWallet unavailable');
@@ -43,6 +53,7 @@
       document.getElementById('wallet-no-identity').querySelector('p').textContent =
         i18n.t('wallet.module_missing');
       document.getElementById('wallet-main').style.display = 'none';
+      switchTab('check');
       return;
     }
 
@@ -59,6 +70,7 @@
     if (!solAddress) {
       document.getElementById('wallet-no-identity').style.display = '';
       document.getElementById('wallet-main').style.display = 'none';
+      switchTab('check'); // the one part that needs no wallet
       return;
     }
 
@@ -124,6 +136,27 @@
       loadBalances();
     }
   };
+
+  // ── Checking a coin (web/shared/coin-facts.js) ──
+
+  /** Ask this server what the blockchain says about the coin in the box, and show it or why not. */
+  async function checkCoin() {
+    var address = document.getElementById('coin-address').value.trim();
+    var why = document.getElementById('coin-why');
+    var go = document.getElementById('coin-go');
+    if (go.disabled) return; // one is on its way
+    document.getElementById('coin-told').style.display = 'none';
+    why.textContent = i18n.t('coin_check.checking');
+    go.disabled = true;
+    var got = await CoinFacts.ask(address);
+    go.disabled = false;
+    why.textContent = got.why ? i18n.t(got.why) : '';
+    if (got.why) return;
+    CoinFacts.draw(document.getElementById('coin-report'), got.report);
+    coinInstead = got.report.instead || '';
+    document.getElementById('coin-instead').style.display = coinInstead ? '' : 'none';
+    document.getElementById('coin-told').style.display = '';
+  }
 
   // ── Warning Banner ──
 

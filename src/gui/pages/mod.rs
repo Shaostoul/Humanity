@@ -95,6 +95,10 @@ pub mod stuff; // your stuff: what you own and where it is kept (docs/design/stu
 pub mod wallet;
 #[cfg(test)]
 mod wallet_tests;
+/// The Wallet's coin checker: what the blockchain says about any coin (2026-12-22).
+pub mod coin_check;
+#[cfg(test)]
+mod coin_check_tests;
 pub mod crafting;
 /// The cooking card on the Crafting page: heat, time and doneness (cooking rung 1, 2026-11-21).
 pub mod cooking_panel;

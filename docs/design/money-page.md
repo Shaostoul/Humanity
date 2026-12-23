@@ -1,6 +1,7 @@
 # The Money page: one address where people see what comes in, what goes out, and what the coin is
 
-**Status:** planned 2026-12-22, nothing built. Code it grows from: `src/relay/storage/funding_figures.rs`,
+**Status:** planned 2026-12-22. The coin checker (step 4) is built, on a branch until the operator has seen it; its
+details are in [wallet.md](wallet.md), "Checking a coin". Code it grows from: `src/relay/storage/funding_figures.rs`,
 `src/gui/pages/donate_figures.rs`, `src/gui/pages/funding_admin.rs`, `web/pages/donate-figures.js`,
 `web/chat/chat-funding-admin.js` (the figures of `docs/design/live-funding.md`);
 `src/relay/api_v2_solana.rs` (how a server asks Solana); `web/pages/wallet-app.js` and
@@ -98,6 +99,15 @@ words. The coin part of the Money page draws the same facts for the address its 
   `api_v2_solana.rs`. The answer is worked out on the server from fixed account layouts.
 - Launch sites are rows of data where the layout allows it.
 
+**Built 2026-12-22** as the table says, and with it: whether transfers are possible at all, amounts hidden or shown
+larger than held, burning that needs somebody's yes, and deleting the coin. The coin part of the Money page draws a
+report with the same two pieces as the Wallet (`src/gui/widgets/coin_facts.rs`, `web/shared/coin-facts.js`). The
+largest accounts show only on a server whose owner named a Solana server of their own: Solana's free ones refuse
+that question.
+
+HOS is named in words and in one row of data (`disclosures`, `data/coins/known_programs.json`), never in a rule: the
+line above the box says who makes this app earns from it, and checking it shows the coin's full notice first.
+
 What it must say about HOS, read from the chain on 2026-12-22 and to be used as its first test: mint,
 freeze and name authorities are none; the fee record has one receiver, 100%, a GitHub account; the coin's
 maker can no longer change it; Pump.fun still can.
@@ -114,7 +124,7 @@ dated finding on publishing fee income, holdings and a coin's on-chain facts.**
 1. The finding.
 2. The books: storage, the signed object, the owner's editor, the Money part in both apps, `/money`.
 3. The CSV reader.
-4. The coin checker: the mint's own facts and extensions, then the fee record, then the holders.
+4. The coin checker: the mint's own facts and extensions, then the fee record, then the holders. **Built.**
 5. The operator sees the whole page filled with sample numbers, then enters and publishes his own.
    **Nobody else enters his figures**, and none of them goes in this repository.
 

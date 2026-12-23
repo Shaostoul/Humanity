@@ -67,6 +67,8 @@ pub mod thumbnails;
 // A cover slot (a picture, or a plain panel with the name), a thin progress line and choice pills
 // (2026-10-19): the Apps page's tiles and toolbar.
 pub mod cover_tile;
+/// What the blockchain says about a coin, drawn from the server's report (2026-12-22).
+pub mod coin_facts;
 // A library shelf (2026-10-19): the toolbar, the Grid and its tiles, the List, and the details panel
 // the Apps page's parts share.
 pub mod shelf;

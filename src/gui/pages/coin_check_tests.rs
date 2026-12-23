@@ -1,0 +1,257 @@
+//! The Wallet's coin checker as a person uses it: the page drawn headless, its button pressed, a
+//! stand-in server on this computer. The reports are those of tests/fixtures/coins/reports/, which the
+//! decoder's own test holds to what it says of the saved accounts, and which the website's test draws too
+//! (scripts/tests/coin-check-web.test.js). Every test here seen red 2026-12-22 with what it is about taken out
+//! of the page or the drawing.
+
+use std::io::{Read, Write};
+
+use humanity_core::i18n::{self, t, tf};
+use humanity_protocol::coin_facts::{Known, Report, Say};
+
+use super::coin_check::NotChecked;
+use super::wallet::draw;
+use crate::gui::theme::Theme;
+use crate::gui::GuiState;
+
+const COIN: &str = "AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump";
+const SAVED: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/tests/fixtures/coins/reports/pump-fee-to-github.json"));
+
+/// One with every kind of list, long addresses in it.
+const RULES: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/tests/fixtures/coins/reports/dollar-newer.json"));
+
+fn saved() -> Report {
+    serde_json::from_str(SAVED).expect("a report")
+}
+
+struct Page {
+    width: f32,
+    ctx: egui::Context,
+    theme: Theme,
+    state: GuiState,
+}
+
+impl Page {
+    /// The Wallet page at its checker.
+    fn open() -> Self {
+        let ctx = crate::gui::headless::context();
+        crate::gui::fonts::install_font_fallbacks(&ctx);
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        ctx.all_styles_mut(|s| s.animation_time = 0.0);
+        let mut page = Self { width: 1200.0, ctx, theme, state: GuiState::default() };
+        page.press(t("coin_check.title"));
+        assert!(page.state.market.coin_check.open, "its tab opens it");
+        page
+    }
+
+    fn frame(&mut self, events: Vec<egui::Event>) -> egui::FullOutput {
+        // Tall enough to need no scrolling.
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(self.width, 5000.0))), events, ..Default::default() };
+        self.ctx.run_pass(input, |ctx| draw(ctx, &self.theme, &mut self.state))
+    }
+
+    /// Every text on the page, from the top: where it is, and the part of the window it may be seen in.
+    fn drawn(&mut self) -> Vec<(String, egui::Rect, egui::Rect)> {
+        fn visit(shape: &egui::Shape, clip: egui::Rect, out: &mut Vec<(String, egui::Rect, egui::Rect)>) {
+            match shape {
+                egui::Shape::Text(t) => {
+                    let rect = t.galley.rect.translate(t.pos.to_vec2());
+                    if rect.intersect(clip).is_positive() {
+                        out.push((t.galley.text().to_string(), rect, clip));
+                    }
+                }
+                egui::Shape::Vec(v) => v.iter().for_each(|s| visit(s, clip, out)),
+                _ => {}
+            }
+        }
+        self.frame(Vec::new());
+        self.frame(Vec::new());
+        let out = self.frame(Vec::new());
+        let mut found = Vec::new();
+        out.shapes.iter().for_each(|cs| visit(&cs.shape, cs.clip_rect, &mut found));
+        found
+    }
+
+    fn texts(&mut self) -> Vec<(String, egui::Rect)> {
+        self.drawn().into_iter().map(|(text, rect, clip)| (text, rect.intersect(clip))).collect()
+    }
+
+    fn says(&mut self, words: &str) -> bool {
+        self.texts().iter().any(|(text, _)| text == words)
+    }
+
+    fn press(&mut self, words: &str) {
+        let all = self.texts();
+        // The last one drawn: the page's title and its first tab are the same word.
+        let (_, at) = all.iter().rfind(|(text, _)| text == words).unwrap_or_else(|| panic!("no {words:?} in {all:?}"));
+        let (pos, button, modifiers) = (at.center(), egui::PointerButton::Primary, egui::Modifiers::default());
+        self.frame(vec![egui::Event::PointerMoved(pos)]);
+        self.frame(vec![egui::Event::PointerButton { pos, button, pressed: true, modifiers }]);
+        self.frame(vec![egui::Event::PointerButton { pos, button, pressed: false, modifiers }]);
+    }
+
+    /// Check `address` on the server at `server`, and wait for what comes of it.
+    fn check(&mut self, server: &str, address: &str) {
+        self.state.servers.server_url = server.into();
+        self.state.market.coin_check.address = address.into();
+        self.press(t("coin_check.check"));
+        for _ in 0..500 {
+            if self.state.market.coin_check.told.is_some() {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            self.frame(Vec::new());
+        }
+        panic!("no answer in ten seconds");
+    }
+}
+
+/// A server on this computer that gives one answer; what it was asked comes back.
+fn server(status: &'static str, body: String) -> (String, std::thread::JoinHandle<String>) {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("http://{}", listener.local_addr().unwrap());
+    let asked = std::thread::spawn(move || {
+        let (mut s, _) = listener.accept().unwrap();
+        let mut got = Vec::new();
+        let mut some = [0u8; 4096];
+        loop {
+            let n = s.read(&mut some).unwrap();
+            got.extend_from_slice(&some[..n]);
+            let text = String::from_utf8_lossy(&got).to_string();
+            let whole = text.split_once("\r\n\r\n").is_some_and(|(head, body)| {
+                let long = head.lines().find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").map(|n| n.trim().parse::<usize>().unwrap()));
+                body.len() >= long.unwrap_or(0)
+            });
+            if whole || n == 0 {
+                let _ = write!(s, "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+                return text;
+            }
+        }
+    });
+    (address, asked)
+}
+
+fn words(say: &Say) -> String {
+    let gaps: Vec<(&str, &dyn std::fmt::Display)> = say.with.iter().map(|(gap, value)| (gap.as_str(), value as _)).collect();
+    i18n::fill(i18n::t_dyn(&say.say), &gaps)
+}
+
+/// From the press to the page: the server is asked about the coin and nothing else, and everything it
+/// says is there to read, the notice above all of it and the limits below.
+#[test]
+fn a_coins_facts_come_from_the_server_and_all_of_them_are_shown() {
+    let mut page = Page::open();
+    let (at, asked) = server("200 OK", format!("{{\"result\":{SAVED}}}"));
+    page.check(&at, &format!(" {COIN}\n"));
+    let asked = asked.join().unwrap();
+    assert!(asked.starts_with("POST /api/v2/solana/read "), "{asked}");
+    let body: serde_json::Value = serde_json::from_str(asked.split_once("\r\n\r\n").unwrap().1).unwrap();
+    assert_eq!(body, serde_json::json!({ "network": "mainnet", "ask": { "coin": { "address": COIN } } }), "the address, and nothing about who asks");
+
+    let report = saved();
+    let mut expected = vec![words(report.notice.as_ref().unwrap()), tf("coin_check.checked", &[("address", &COIN)])];
+    for answer in &report.answers {
+        expected.extend([&answer.ask].into_iter().chain(&answer.answer).chain(&answer.rows).chain(&answer.after).chain(&answer.means).map(words));
+    }
+    let when = crate::gui::pages::chat::format_timestamp(report.read_at);
+    expected.extend([tf("coin_check.read_at", &[("time", &when)]), t("coin_check.limits").into(), t("coin_check.report").into()]);
+    let texts = page.texts();
+    let mut last = 0.0;
+    for words in expected {
+        let (_, rect) = texts.iter().find(|(text, rect)| *text == words && rect.top() >= last).unwrap_or_else(|| panic!("not shown, or not in its place: {words}"));
+        last = rect.top();
+    }
+    assert!(!texts.iter().any(|(text, _)| text.contains("coin_facts.") || text.contains("{{")), "words, not their keys");
+    assert_eq!(texts.iter().filter(|(text, _)| text == t("coin_check.part_known")).count(), report.answers.iter().filter(|a| a.known == Known::Part).count());
+    assert!(texts.iter().any(|(text, _)| text == t("coin_check.maker")), "who earns from which coin is said whatever is checked");
+
+    page.press(t("coin_check.report"));
+    assert_eq!(page.state.shell.active_page, crate::gui::GuiPage::BugReport);
+}
+
+/// On a phone nothing runs off the side: an address is 44 letters without a space.
+#[test]
+fn every_line_fits_a_phone() {
+    let mut page = Page::open();
+    page.width = 412.0;
+    for report in [SAVED, RULES] {
+        page.state.market.coin_check.told = Some(Ok(serde_json::from_str(report).expect("a report")));
+        let drawn = page.drawn();
+        assert!(drawn.iter().any(|(text, ..)| text == t("coin_check.limits")), "the whole report is there");
+        let off: Vec<_> = drawn.iter().filter(|(_, rect, clip)| rect.left() < clip.left() - 1.0 || rect.right() > clip.right() + 1.0).collect();
+        assert!(off.is_empty(), "{off:?}");
+    }
+}
+
+/// An answer that was not read says so, and a sentence this app does not have is not passed over.
+#[test]
+fn a_gap_is_shown_as_a_gap() {
+    let mut page = Page::open();
+    let mut report = saved();
+    report.answers.truncate(2);
+    report.answers[0].known = Known::No;
+    report.answers[0].answer = vec![Say { say: ["coin_facts", "of_a_later_day"].join("."), with: Default::default() }];
+    // Another page's words are not the checker's to say, whatever a server sends.
+    report.answers[1].rows = vec![Say { say: "wallet.confirmed".into(), with: Default::default() }];
+    page.state.market.coin_check.told = Some(Ok(report));
+    let texts = page.texts();
+    let count = |words: &str| texts.iter().filter(|(text, _)| text == words).count();
+    assert_eq!((count(t("coin_check.not_known")), count(t("coin_check.newer")), count(t("wallet.confirmed"))), (1, 2, 0));
+}
+
+/// Nothing of the wallet is on the checker, so it opens while the wallet is locked, which stays locked.
+#[test]
+fn the_checker_opens_without_unlocking_the_wallet() {
+    let mut page = Page::open();
+    page.state.identity.encrypted_private_key = "locked".into();
+    page.state.identity.key_salt = "salt".into();
+    assert!(page.says(t("coin_check.check")) && !page.says(t("wallet.balance")));
+    page.press(t("wallet.title"));
+    assert!(!page.says(t("coin_check.check")) && !page.says(t("wallet.balance")), "the wallet asks for its passphrase as before");
+}
+
+/// Why there is no answer, in words, for each way there can be none.
+#[test]
+fn why_nothing_was_checked_is_said() {
+    let mut page = Page::open();
+    page.check("http://127.0.0.1:9", "not an address");
+    assert_eq!(page.state.market.coin_check.told, Some(Err(NotChecked::NotAnAddress)), "found here, and nobody is asked");
+    assert!(page.says(t("coin_check.not_address")));
+    page.check("", COIN);
+    assert!(page.says(t("coin_check.not_connected")));
+    let about_another = SAVED.replace(COIN, "So11111111111111111111111111111111111111112");
+    for (status, body, says) in [
+        ("403 Forbidden", "{\"error\":\"feature_disabled\"}".to_string(), "coin_check.off"),
+        ("400 Bad Request", "{\"error\":\"bad_question\"}".into(), "coin_check.not_address"),
+        ("429 Too Many Requests", "Too Many Requests".into(), "coin_check.too_many"),
+        ("502 Bad Gateway", "{\"error\":\"solana_unreachable\"}".into(), "coin_check.solana_silent"),
+        ("422 Unprocessable Entity", "{\"error\":\"solana_refused\"}".into(), "coin_check.solana_silent"),
+        ("422 Unprocessable Entity", "unknown variant `coin`".into(), "coin_check.not_here"),
+        ("404 Not Found", "".into(), "coin_check.not_here"),
+        ("502 Bad Gateway", "<html>".into(), "coin_check.unreachable"),
+        ("200 OK", format!("{{\"result\":{about_another}}}"), "coin_check.not_here"),
+    ] {
+        let (at, asked) = server(status, body);
+        page.check(&at, COIN);
+        asked.join().unwrap();
+        assert!(page.says(i18n::t_dyn(says)), "{status} is not {says}: {:?}", page.state.market.coin_check.told);
+    }
+    page.check("http://127.0.0.1:9", COIN);
+    assert!(page.says(t("coin_check.unreachable")));
+}
+
+/// Somebody who pasted the address of an account that holds a coin gets to the coin by one press.
+#[test]
+fn an_account_leads_to_the_coin_it_holds() {
+    let mut page = Page::open();
+    let mut report = saved();
+    report.instead = Some(COIN.into());
+    page.state.market.coin_check.told = Some(Ok(report));
+    page.state.market.coin_check.address = "So11111111111111111111111111111111111111112".into();
+    let (at, asked) = server("200 OK", format!("{{\"result\":{SAVED}}}"));
+    page.state.servers.server_url = at;
+    page.press(t("coin_check.check_that"));
+    assert_eq!(page.state.market.coin_check.address, COIN);
+    assert!(asked.join().unwrap().contains(COIN));
+}

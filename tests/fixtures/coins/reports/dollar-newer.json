@@ -1,0 +1,213 @@
+{
+ "address": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+ "answers": [
+  {
+   "ask": {
+    "say": "coin_facts.name_ask"
+   },
+   "known": "all",
+   "answer": [
+    {
+     "say": "coin_facts.name_is",
+     "with": {
+      "name": "PayPal USD",
+      "symbol": "PYUSD"
+     }
+    }
+   ],
+   "means": [
+    {
+     "say": "coin_facts.name_means"
+    }
+   ]
+  },
+  {
+   "ask": {
+    "say": "coin_facts.more_ask"
+   },
+   "known": "all",
+   "answer": [
+    {
+     "say": "coin_facts.more_yes",
+     "with": {
+      "address": "DRXA1H9SjZPyPCEeuAWpfwk8GqVW6dZsKFAtdfpFwApX"
+     }
+    }
+   ],
+   "means": [
+    {
+     "say": "coin_facts.more_yes_means"
+    }
+   ]
+  },
+  {
+   "ask": {
+    "say": "coin_facts.freeze_ask"
+   },
+   "known": "all",
+   "answer": [
+    {
+     "say": "coin_facts.freeze_yes",
+     "with": {
+      "address": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk"
+     }
+    }
+   ],
+   "means": [
+    {
+     "say": "coin_facts.freeze_yes_means"
+    }
+   ]
+  },
+  {
+   "ask": {
+    "say": "coin_facts.change_ask"
+   },
+   "known": "all",
+   "answer": [
+    {
+     "say": "coin_facts.change_points",
+     "with": {
+      "address": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk"
+     }
+    },
+    {
+     "say": "coin_facts.change_yes",
+     "with": {
+      "address": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk"
+     }
+    }
+   ],
+   "means": [
+    {
+     "say": "coin_facts.change_yes_means"
+    }
+   ]
+  },
+  {
+   "ask": {
+    "say": "coin_facts.rules_ask"
+   },
+   "known": "all",
+   "answer": [
+    {
+     "say": "coin_facts.rules_yes"
+    }
+   ],
+   "rows": [
+    {
+     "say": "coin_facts.rule_close",
+     "with": {
+      "address": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk"
+     }
+    },
+    {
+     "say": "coin_facts.rule_take",
+     "with": {
+      "address": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk"
+     }
+    },
+    {
+     "say": "coin_facts.rule_fee_zero"
+    },
+    {
+     "say": "coin_facts.rule_fee_change",
+     "with": {
+      "address": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk"
+     }
+    },
+    {
+     "say": "coin_facts.rule_hidden_amounts"
+    },
+    {
+     "say": "coin_facts.rule_hidden_fees"
+    },
+    {
+     "say": "coin_facts.rule_hook_none"
+    },
+    {
+     "say": "coin_facts.rule_hook_change",
+     "with": {
+      "address": "2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk"
+     }
+    }
+   ],
+   "means": [
+    {
+     "say": "coin_facts.rules_yes_means"
+    }
+   ]
+  },
+  {
+   "ask": {
+    "say": "coin_facts.fee_ask"
+   },
+   "known": "no",
+   "answer": [
+    {
+     "say": "coin_facts.fee_elsewhere",
+     "with": {
+      "sites": "Pump.fun"
+     }
+    }
+   ],
+   "means": [
+    {
+     "say": "coin_facts.fee_what"
+    }
+   ]
+  },
+  {
+   "ask": {
+    "say": "coin_facts.supply_ask"
+   },
+   "known": "all",
+   "answer": [
+    {
+     "say": "coin_facts.supply_is",
+     "with": {
+      "amount": "669,774,645.285026"
+     }
+    }
+   ],
+   "means": [
+    {
+     "say": "coin_facts.supply_means"
+    }
+   ]
+  },
+  {
+   "ask": {
+    "say": "coin_facts.largest_ask"
+   },
+   "known": "part",
+   "answer": [
+    {
+     "say": "coin_facts.largest_are"
+    }
+   ],
+   "rows": [
+    {
+     "say": "coin_facts.held_wallet",
+     "with": {
+      "address": "1dQN3Lxbwt1yMKs2ZTNDu5uQ7TefeySyAgVkb7m5g7r",
+      "percent": "1.79"
+     }
+    },
+    {
+     "say": "coin_facts.held_unread",
+     "with": {
+      "address": "1fBMepozsV3S9avt9aK1o8yNQkWbt9GvFQ2rxay8jSa",
+      "percent": "0.14"
+     }
+    }
+   ],
+   "means": [
+    {
+     "say": "coin_facts.largest_means"
+    }
+   ]
+  }
+ ],
+ "read_at": 1798000000000
+}

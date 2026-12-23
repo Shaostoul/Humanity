@@ -1,0 +1,29 @@
+{
+  "_about": "What the Wallet's coin checker (docs/design/wallet.md, \"Checking a coin\") knows by name: launch sites whose creator-fee records it can read, and trading pools it can name in the list of largest accounts. An address not listed here is shown as an address, never guessed at. Each one was read from the site's or pool's own public source on 2026-12-22 and seen on the blockchain that day.",
+  "launch_sites": [
+    {
+      "name": "Pump.fun",
+      "_source": "github.com/pump-fun/pump-public-docs, commit e244b35ba7: idl/pump.json, idl/pump_amm.json, idl/pump_fees.json",
+      "layout": "pump",
+      "launch_program": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+      "pool_program": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+      "fee_program": "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
+      "_platforms": "The number a fee record keeps for the site a person's account is on. The public source names 0 and 1; 2 was read from the blockchain, where records carry it with GitHub's own account numbers.",
+      "platforms": { "0": "Pump.fun", "1": "X (Twitter)", "2": "GitHub" }
+    }
+  ],
+  "_pools": "`program`: the program that owns a pool's account, for places where each pool is an account of its own. `holder`: the one address that holds every pool's coins, for places that use one.",
+  "pools": [
+    { "name": "PumpSwap", "program": "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA" },
+    { "name": "Raydium", "holder": "5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1", "_source": "github.com/raydium-io/raydium-amm (675kPX9M...), seed \"amm authority\"" },
+    { "name": "Raydium", "holder": "GpMZbSM2GgvTKHJirzeGfMFoaZ8UR2X7F4v8vHTvxFbL", "_source": "github.com/raydium-io/raydium-cp-swap (CPMMoo8L...), seed \"vault_and_lp_mint_auth_seed\"" },
+    { "name": "Raydium", "program": "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK", "_source": "github.com/raydium-io/raydium-clmm" },
+    { "name": "Orca", "program": "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc", "_source": "github.com/orca-so/whirlpools" },
+    { "name": "Meteora", "program": "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo", "_source": "github.com/MeteoraAg/dlmm-sdk" },
+    { "name": "Meteora", "holder": "HLnpSz9h2S4hiLQ43rnSD9XkcUThA7B8hQMKmDaiTLcC", "_source": "github.com/MeteoraAg/damm-v2 (cpamdpZC...), seed \"pool_authority\"" }
+  ],
+  "_disclosures": "Coins the maker of this app earns from. The check of one shows its notice above the answers, which are worked out as for every other coin (docs/design/money-page.md).",
+  "disclosures": [
+    { "coin": "AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump", "notice": "coin_facts.notice_hos" }
+  ]
+}

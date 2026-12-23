@@ -21,17 +21,18 @@ shared ship's rules are the same on both sides.
 
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** all of `crates/humanity-ship/`, a crate of its own since the crate split cut it (`scripts/crate-layers.json` gives its `dir`; the rung is in `docs/design/crate-split.md`); the modules its `lib.rs` declares, by the gate each compiles under:
-  - no gate (every build): `crates/humanity-ship/src/assembly.rs`, `crates/humanity-ship/src/build_frames.rs`, `crates/humanity-ship/src/conduits.rs`, `crates/humanity-ship/src/pipe_materials.rs`, `crates/humanity-ship/src/run_rules.rs`, `crates/humanity-ship/src/run_fittings.rs`, `crates/humanity-ship/src/run_anchors.rs`, `crates/humanity-ship/src/run_benders.rs`, `crates/humanity-ship/src/pipe_marking.rs`, `crates/humanity-ship/src/door_panels.rs`, `crates/humanity-ship/src/door_points.rs`, `crates/humanity-ship/src/fibonacci.rs`, `crates/humanity-ship/src/gardens.rs`, `crates/humanity-ship/src/home_structure.rs`, `crates/humanity-ship/src/home_variety.rs`, `crates/humanity-ship/src/levels.rs`, `crates/humanity-ship/src/lifts.rs`, `crates/humanity-ship/src/layout.rs`, `crates/humanity-ship/src/lock_types.rs`, `crates/humanity-ship/src/moves.rs`, `crates/humanity-ship/src/neighbours.rs`, `crates/humanity-ship/src/ship_space.rs`, `crates/humanity-ship/src/transit.rs`, `crates/humanity-ship/src/route.rs`, `crates/humanity-ship/src/rooms.rs`, `crates/humanity-ship/src/room_finishes.rs`, `crates/humanity-ship/src/room_trim.rs`, `crates/humanity-ship/src/room_casings.rs`, `crates/humanity-ship/src/ship_structure.rs`, `crates/humanity-ship/src/ship_gen/`, `crates/humanity-ship/src/drums.rs`, `crates/humanity-ship/src/ship_looks.rs`, `crates/humanity-ship/src/sunline.rs`, `crates/humanity-ship/src/ring_shade.rs`, `crates/humanity-ship/src/ring_plots.rs`, `crates/humanity-ship/src/plot_bake.rs`, `crates/humanity-ship/src/plot_floor.rs`, `crates/humanity-ship/src/standing.rs`, `crates/humanity-ship/src/storey_edits.rs`, `crates/humanity-ship/src/starts.rs`, `crates/humanity-ship/src/structure.rs`, `crates/humanity-ship/src/sight.rs`, `crates/humanity-ship/src/wall_collision.rs`, `crates/humanity-ship/src/crowd_nav/`, `crates/humanity-ship/src/room_types.rs`, `crates/humanity-ship/src/respawners.rs`, `crates/humanity-ship/src/machines.rs` + `crates/humanity-ship/src/machines/`, `crates/humanity-ship/src/station/`
+  - no gate (every build): `crates/humanity-ship/src/assembly.rs`, `crates/humanity-ship/src/build_frames.rs`, `crates/humanity-ship/src/conduits.rs`, `crates/humanity-ship/src/pipe_materials.rs`, `crates/humanity-ship/src/run_rules.rs`, `crates/humanity-ship/src/run_fittings.rs`, `crates/humanity-ship/src/run_anchors.rs`, `crates/humanity-ship/src/run_benders.rs`, `crates/humanity-ship/src/pipe_marking.rs`, `crates/humanity-ship/src/door_panels.rs`, `crates/humanity-ship/src/door_points.rs`, `crates/humanity-ship/src/fibonacci.rs`, `crates/humanity-ship/src/gardens.rs`, `crates/humanity-ship/src/greenhouse.rs`, `crates/humanity-ship/src/home_exterior.rs`, `crates/humanity-ship/src/home_structure.rs`, `crates/humanity-ship/src/home_variety.rs`, `crates/humanity-ship/src/levels.rs`, `crates/humanity-ship/src/lifts.rs`, `crates/humanity-ship/src/layout.rs`, `crates/humanity-ship/src/lock_types.rs`, `crates/humanity-ship/src/moves.rs`, `crates/humanity-ship/src/neighbours.rs`, `crates/humanity-ship/src/ship_space.rs`, `crates/humanity-ship/src/transit.rs`, `crates/humanity-ship/src/route.rs`, `crates/humanity-ship/src/rooms.rs`, `crates/humanity-ship/src/room_finishes.rs`, `crates/humanity-ship/src/room_trim.rs`, `crates/humanity-ship/src/room_casings.rs`, `crates/humanity-ship/src/ship_structure.rs`, `crates/humanity-ship/src/ship_gen/`, `crates/humanity-ship/src/drums.rs`, `crates/humanity-ship/src/ship_looks.rs`, `crates/humanity-ship/src/sunline.rs`, `crates/humanity-ship/src/ring_shade.rs`, `crates/humanity-ship/src/ring_plots.rs`, `crates/humanity-ship/src/plot_bake.rs`, `crates/humanity-ship/src/plot_floor.rs`, `crates/humanity-ship/src/standing.rs`, `crates/humanity-ship/src/storey_edits.rs`, `crates/humanity-ship/src/starts.rs`, `crates/humanity-ship/src/structure.rs`, `crates/humanity-ship/src/sight.rs`, `crates/humanity-ship/src/wall_collision.rs`, `crates/humanity-ship/src/crowd_nav/`, `crates/humanity-ship/src/room_types.rs`, `crates/humanity-ship/src/respawners.rs`, `crates/humanity-ship/src/machines.rs` + `crates/humanity-ship/src/machines/`, `crates/humanity-ship/src/station/`
   - test builds only: `crates/humanity-ship/src/homestead_layout_tests.rs`, `crates/humanity-ship/src/home_program_tests.rs`, `crates/humanity-ship/src/furniture_fit_tests.rs`, `crates/humanity-ship/src/lamps_tests.rs`, `crates/humanity-ship/src/doorway_tests.rs`, `crates/humanity-ship/src/home_vantage_tests.rs`, `crates/humanity-ship/src/open_shell_tests.rs`, `crates/humanity-ship/src/respawners_tests.rs`, `crates/humanity-ship/src/crossing_tests.rs`, `crates/humanity-ship/src/unread_file_tests.rs`
   - `feature = "native"`: `crates/humanity-ship/src/finds.rs`
   - `any(test, feature = "test-support")`: `crates/humanity-ship/src/test_homes.rs`
-- **Size:** 54,075 lines in 87 files, 7,306 of them in 20 test files.
+  - `all(test, feature = "native")`: `crates/humanity-ship/src/web_plan_tests.rs`
+- **Size:** 56,711 lines in 92 files, 7,914 of them in 23 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-ship/src/levels.rs` 200 of 200.
-- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 9, `test-support` 6.
-- **May use** (the plan): core. **Uses today** (references in non-test code): core 112.
-- **May be used by** (the plan): systems, relay, gui, engine, base, app. **Used today by:** engine 442, gui 206, systems 49, relay 45.
+- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 9, `test-support` 7.
+- **May use** (the plan): core. **Uses today** (references in non-test code): core 118.
+- **May be used by** (the plan): systems, relay, gui, engine, base, app. **Used today by:** engine 455, gui 207, systems 49, relay 45.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 561 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 582 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-ship
@@ -41,23 +42,23 @@ just test-lib --crate humanity-ship
 
 | Item | References | From |
 |---|---:|---|
-| `ship_structure::ShipStructure` | 30 | engine 19, gui 6, systems 3, relay 2 |
+| `ship_structure::ShipStructure` | 31 | engine 20, gui 6, systems 3, relay 2 |
 | `machines::MachineHome` | 24 | engine 18, gui 4, systems 2 |
 | `room_types::RoomBounds` | 20 | gui 12, engine 6, systems 2 |
-| `ship_structure` | 16 | engine 14, gui 1, relay 1 |
 | `lock_types::LockState` | 15 | engine 8, gui 7 |
+| `ship_structure` | 15 | engine 13, gui 1, relay 1 |
 | `machines::ConduitEnd` | 13 | gui 9, engine 4 |
 | `machines::PlacedMachine` | 13 | engine 13 |
+| `door_panels::PanelPlacement` | 11 | engine 11 |
 | `structure::structure_type` | 11 | engine 6, gui 4, relay 1 |
 | `wall_collision::WallSegment` | 11 | engine 11 |
-| `door_panels::PanelPlacement` | 10 | engine 10 |
 | `home_structure` | 10 | gui 6, engine 4 |
 | `home_structure::HomeStructure` | 9 | engine 8, gui 1 |
 | `machines::MachineInstance` | 9 | engine 7, gui 2 |
 | `machines::MachinePower` | 9 | gui 6, systems 2, engine 1 |
 | `neighbours::neighbour_view` | 9 | engine 9 |
 
-And 260 more items, 533 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
+And 267 more items, 546 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
 <!-- end generated -->
 
 ## Rules

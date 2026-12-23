@@ -27,6 +27,19 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, the Wallet checks coins (money-page.md step 4)
+
+What a person sees: the Wallet page has "Check a coin", in the desktop app beside "Wallet" and on the website as the
+last tab (and there without a wallet too). Paste any coin's address and read what the Solana blockchain says about
+who can change it: make more, freeze it, rename it, take it back, charge a fee on transfers, stop them, and who gets
+the creator fee. There is no score and no price. Updated in the commit: wallet.md, money-page.md, FEATURES.md. Out of
+date: the wallet's help topic in `data/help/topics.json` (nothing on checking a coin, and it still says that the
+website swaps and stakes, which it does not); the website's `/wallet-guide`; `docs/admin/SELF-HOSTING.md`, where the
+`wallet` switch also covers the checker, and `SOLANA_RPC_URL` is what it takes to list a coin's largest accounts;
+the glossary, which could explain "creator fee" and "trading pool". The rules for any text about this: facts only,
+never "safe", "risky", "verified" or "scam", and never that a coin funds or supports HumanityOS. Chinese: all of
+`coin_check.*` and `coin_facts.*` (141 lines), with the independent check that words about money get.
+
 ### 2026-12-22, "The searches read plain words" (BUG-689, front-door.md section 7.4)
 
 What a person sees: "my basil is dying", "yellow leaves" or "bugs on my plants" now finds the right guide, in the

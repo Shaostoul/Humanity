@@ -33,6 +33,10 @@ pub mod calendar_remind;
 /// each channel, the ranks, and the one-link rule below Verified. Shared by the relay and the
 /// desktop app; web/shared/chat-access.js is its twin.
 pub mod chat_access;
+/// What the Solana blockchain says about who can change a coin (2026-12-22, docs/design/wallet.md,
+/// "Checking a coin"): which accounts to read, what their bytes say, and which sentence each fact is.
+/// Read by the server; the apps draw its sentences. No network and no verdict.
+pub mod coin_facts;
 pub mod did;
 pub mod encoding;
 pub mod error;
