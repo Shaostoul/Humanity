@@ -3,10 +3,11 @@
 <!-- planned files: data/real_towers/joint.ron data/real_towers/modules.ron data/real_towers/designs.ron data/real_towers/crops.ron data/real_towers/warnings.ron data/sensors/kinds.ron data/sensors/boards.ron data/how_to/food/still_water_salad_box.json data/how_to/food/print_the_tower_test_pieces.json data/how_to/food/change_a_tower_pad.json src/sensors/ -->
 
 Status: a PLAN, written 2026-12-23 and reshaped with the operator the same day. Nothing here is built or
-tested yet. The first test pieces (section 3.10, pieces 2 to 4) are drawn and sliced, so the bricks and the
-collar have real sizes, weights and print times. Every other size and weight of our own parts is a target
-worked out on paper. The plan is about a real tower in a real home. The game's towers are described in
-[self-sufficiency.md](self-sufficiency.md) and `data/towers/aeroponic_configs.ron`.
+tested yet. The first test pieces (section 3.10, pieces 2 to 4) are drawn and sliced, the bricks for the
+second time, so the bricks and the collar have real sizes, weights and print times. Every other size and
+weight of our own parts is a target worked out on paper. The plan is about a real tower in a real home. The
+game's towers are described in [self-sufficiency.md](self-sufficiency.md) and
+`data/towers/aeroponic_configs.ron`.
 
 How to read the numbers: a linked name is a source that was opened and read on 2026-12-23. **(ours)** marks
 our own arithmetic or design target. **(practice)** marks something growers say that we found no published
@@ -43,10 +44,11 @@ measurement for.
   enough to work through (section 3.6).
 - **The most anyone lifts in a normal week is 0.4 kg (0.9 lb).**
 - **What the bricks cost us:** about twice the plastic and printing of boxes hung on poles. One turn is
-  about 6.5 kg (14 lb). Printing day and night, that is about 9 days with an ordinary 0.4 mm nozzle, or 4.5
+  about 6.8 kg (15 lb). Printing day and night, that is about 9 days with an ordinary 0.4 mm nozzle, or 4
   with a fast 0.6 mm one (sections 3.9 and 6).
-- **Still to be solved before a tall tower:** on paper, the joint between the bricks is 1.9 times as strong
-  as its test needs. We want 3 (section 3.10).
+- **On paper, the joint between the bricks is now 3.5 times as strong as its test needs.** We wanted 3.
+  Before a second turn goes on, it still needs the real 20 kg (44 lb) test, and a look from someone who
+  knows structures (section 3.10).
 - **Honest harvest, all lettuce:** one turn gives about 3 bowls of salad a week, three turns about 9. The
   lamps use 1.3 to 1.9 kWh a day for one turn and 2.4 to 3.1 for three.
 - **It is damp.** One turn puts 0.9 L (30 fl oz) of water into the room's air every day. The limit for a
@@ -154,19 +156,20 @@ Checked against the code 2026-12-23.
                  ||======================||   floor of the tall brick
 ```
 
-**Two bricks make the whole wall.** Both are 174 mm (6.9 in) wide at the front and weigh 0.15 to 0.16 kg
-(0.35 lb). **The walls that carry the load are solid, with ribs.** Diamond holes are only in the floors, the
-tall brick's back and the short brick's outer walls. We tried diamonds in the load-carrying walls too, and
-the strength estimate failed: 1.35 times the strength needed, where we want 3, and 0.75 mm (0.03 in) of
-movement.
+**Two bricks make the whole wall.** Both are 174 mm (6.9 in) wide at the front and weigh 0.15 to 0.18 kg
+(0.3 to 0.4 lb). **The walls that carry the load are solid and smooth. The other walls, the backs and the
+floors have a few wide openings that a finger in a cloth can wipe round.** (Many small diamond holes were
+tried first. In the load-carrying walls they failed the strength estimate, and everywhere they are hard to
+wipe.)
 
 - **The tall brick**, 140 mm (5.5 in) high, is level and open at the front. It holds one plant's box. It is
   109 mm (4.3 in) deep. Its back is a shallow V, 106 mm (4.2 in) wide, that stands exactly on the flat backs
   of the short bricks.
 - **The short brick**, 110 mm (4.3 in) high, has a 27.78 mm (1.1 in) step in its middle. It sits half on one
   tall brick and half on the next one up. **Its step is the climb of the spiral.** A solid wall down its
-  middle carries the bricks above. Each side of that wall is open at the front, with a window in the back
-  for the air.
+  middle, 5.1 mm (0.2 in) thick, carries the bricks above. Each side of that wall is open at the front, with
+  a window in the back for the air. A lip 18 mm (0.7 in) high along the front edge keeps the wall upright,
+  so each side opens 92 mm (3.6 in) high.
 - Together they are 250.00 mm (10 in), exactly one turn, and so are nine steps. (With a step of 27.8 mm,
   each turn would gain 0.2 mm.) So every place stands right above the one a turn below, and the same two
   bricks repeat from bottom to top (checked by script for one, two and three turns: no gaps).
@@ -199,13 +202,16 @@ movement.
 in) clear of each joint, where the tongues are. That leaves it about 164 mm (6.5 in) at the front and 97 mm
 (3.8 in) at the back, so it only ever gets looser as it comes out.
 
+- **The box also keeps clear of the landing**, a small ledge at the top middle of the tall brick's back that
+  holds up a corner of the brick above. It is 16 mm (0.6 in) wide, 6 mm (0.2 in) deep and up to 11 mm (0.4
+  in) high. So the box is that much lower, or has a notch there.
 - **The load runs straight down.** The solid middle wall of each short brick stands right above the side
   walls of the two tall bricks under it, so nothing steps sideways.
 - **What one brick carries** (ours): about 8.7 kg (19 lb) at the bottom of a full three-turn tower standing
   still. Half of that is the strap's pull. Printed PETG of one make gives way at about 40 MPa, and its
   layers part at about 16 ([Prusament PETG
-  V0](https://cdn.shopify.com/s/files/1/1745/6181/files/prusament-petg-v0-technical-data-sheet.pdf)).
-  **Whether the joint can take that for years is not settled** (section 3.10).
+  V0](https://cdn.shopify.com/s/files/1/1745/6181/files/prusament-petg-v0-technical-data-sheet.pdf)). On
+  paper the joint could take eight times that for six weeks. **Years of it are not tested** (section 3.10).
 - **With several boxes out the wall is exactly as strong.** Only the balance changes, and the sums in
   section 3.7 already have one whole side empty.
 - **Weak hands:** the box never has to come out full. The cup, the pad and the empty box come out one at a
@@ -221,8 +227,8 @@ in) clear of each joint, where the tongues are. That leaves it about 164 mm (6.5
   above. Ridges under a tall brick could not be printed standing up.
 - **One strap holds it all:** from the stand, up the hollow middle, over the cap. A helper pulls it until
   its spring reaches a mark, about 400 N (90 lbf).
-- **What the strap does** (ours). Without it, a sideways push of 34 to 37 N (8 lbf) at the top starts to
-  open the lowest seam. With it, that takes 134 N (30 lbf) at one turn, 88 N (20 lbf) at two and 71 N (16
+- **What the strap does** (ours). Without it, a sideways push of 34 to 38 N (8 lbf) at the top starts to
+  open the lowest seam. With it, that takes 134 N (30 lbf) at one turn, 89 N (20 lbf) at two and 71 N (16
   lbf) at three. The furniture standard in section 3.7 uses 50 N. **So the strap is not an extra, even at
   one turn.** With no gravity it is the only thing holding the bricks.
 - **Plastic slowly gives.** Printed PETG crept noticeably within hours under a steady load ([Polymers,
@@ -245,9 +251,15 @@ in) clear of each joint, where the tongues are. That leaves it about 164 mm (6.5
   in. With the box out, the spout drips straight into the return.
 - **Without weight** two soft caps push on instead (section 3.5).
 - **The fan's air** goes down from the cap and out through the short bricks (section 3.6).
-- **Cleaning:** a bottle brush or a few fingers go in through the two back windows of any short brick, each
-  41 mm wide and 78 mm high (1.6 x 3.1 in). A whole hand does not fit. For a real wash, a helper takes the
-  cap off.
+- **Cleaning the bricks is the easy part, from a chair or a bed.** Normally the inside stays dry and needs
+  only dusting. A spill, a leaking box or splashes at the back would wet it. With the box out, a finger in a
+  cloth reaches the inside walls and the edges of the openings from the front, with one hand. So whoever can
+  reach the plant can do it. (Worked out by calculation, over 99% of the inside. Not tried yet.)
+- **Cleaning the hollow middle is the hard part.** A hand does not fit through the short brick's back
+  windows, each 41 mm wide and 78 mm high (1.6 x 3.1 in). It takes a bottle brush held out at arm's length,
+  or the cap off. We expect that to be tiring from a chair and not to work from a bed (our judgement, not
+  tried). **So it is a helper's job.**
+- **The narrow slots for the tongues cannot be wiped.** They need the bricks taken apart, also by a helper.
 - **If nobody cleans it:** dust where it is dry. Slime where spare water splashes, and green algae if light
   gets in. A joint 0.2 mm wide pulls water about 70 mm (2.8 in) up by itself (ours), so **a joint that gets
   wet stays wet.** That is why the tubes are dark, every slot has a drip edge, and the fan blows down the
@@ -274,7 +286,7 @@ Because each box is fed by itself, water no longer sets the slope. **Room for le
 | With lamps | 1.3 m (4 ft 3 in) | 0.94 m wide, 0.5 m (20 in) deep |
 | Places | 9, 18 or 27 | 4, 8 or 12 |
 | Floor it needs | See section 3.7 | About 1.25 x 1.25 m (4 x 4 ft), the person's chair included |
-| Weight, tank full | 67 to 88 kg (147 to 194 lb) | about 46 kg (102 lb), 20 L tank |
+| Weight, tank full | 67 to 89 kg (147 to 196 lb) | about 46 kg (102 lb), 20 L tank |
 | Held by | The strap and a wide stand | Two upright boards screwed to the wall |
 
 **The half** is the same nine columns with five left out. Each band stops at the wall, and the next starts
@@ -300,7 +312,7 @@ finish its ends. The boards on the wall do the work of the strap.
 |---|---|---|---|
 | Places | **9** | 18 | 27 |
 | Heights of the openings | **685 to 907 mm (27 to 36 in)** | 685 to 1,157 mm (27 to 46 in) | 435 to 1,157 mm (17 to 46 in) |
-| Weight, 40 L (10.6 gal) tank full | 67 kg (147 lb) | 77 kg (170 lb) | 88 kg (194 lb) |
+| Weight, 40 L (10.6 gal) tank full | 67 kg (147 lb) | 78 kg (171 lb) | 89 kg (196 lb) |
 | Bricks, tall and short | 18 | 36 | 54 |
 
 ### 3.3 The peg system
@@ -461,12 +473,12 @@ This is the sideways push at the top that tips it, with every plant on one side 
 
 | | Tank full | Tank nearly empty, 5 L (1.3 gal) | The same, with a stand only as wide as the boxes |
 |---|---|---|---|
-| One turn | 225 N (51 lbf) | 100 N (23 lbf) | 66 N (15 lbf) |
-| Two turns | 203 N (46 lbf) | 102 N (23 lbf) | 67 N (15 lbf) |
-| Three turns | 224 N (50 lbf) | 122 N (28 lbf) | 80 N (18 lbf) |
+| One turn | 226 N (51 lbf) | 101 N (23 lbf) | 67 N (15 lbf) |
+| Two turns | 204 N (46 lbf) | 103 N (23 lbf) | 68 N (15 lbf) |
+| Three turns | 226 N (51 lbf) | 124 N (28 lbf) | 81 N (18 lbf) |
 
 - **Three turns are as steady as two**, because the stand is lowered by one turn first.
-- **The bricks open before the tower tips.** With two or three turns the lowest seam starts to gape at 88 or
+- **The bricks open before the tower tips.** With two or three turns the lowest seam starts to gape at 89 or
   71 N (20 or 16 lbf, section 3.1). When the push stops, the strap pulls it shut.
 - **To compare:** a furniture standard for tall units uses 50 N (11 lbf) sideways, with 350 N (77 lbf)
   pressing down on top ([ISO 7171, described in the US Federal
@@ -549,9 +561,9 @@ stands, then cut up into the bag. The cup and root come last, at about 0.4 kg (0
 
 | | **Stacked bricks** | Boxes hung on poles |
 |---|---|---|
-| Plastic, one turn and three | 6.5 and 16.6 kg (14 and 37 lb) | **3.3 and 8.7 kg (7 and 19 lb)** |
-| Printing day and night, 0.6 mm high-flow to 0.4 mm nozzle | 4.5 to 9 days, and 12 to 24 | **2 to 4.5 days, and 5 to 12** |
-| Weight, three turns, tank full | 88 kg (194 lb) | 81 kg (179 lb) |
+| Plastic, one turn and three | 6.8 and 17.3 kg (15 and 38 lb) | **3.3 and 8.7 kg (7 and 19 lb)** |
+| Printing day and night, 0.6 mm high-flow to 0.4 mm nozzle | 4 to 9 days, and 11 to 22 | **2 to 4 days, and 5 to 11** |
+| Weight, three turns, tank full | 89 kg (196 lb) | 81 kg (179 lb) |
 | What the plastic feels | **Squeezed, straight down** | Hooks bent all day, every day |
 | Not printed | A strap with a spring, a stand | Nine matching straight poles, a stand |
 | Taking one plant out | Any one, any time | The same |
@@ -592,33 +604,38 @@ Also set aside:
 | 1 | **The pad.** Nothing is printed: felts and sponges from around the house | none | It holds 0.35 L (12 fl oz). Turned on its side and upside down for a day it drips nothing. A lettuce root likes it |
 | 2 | **The peg**: a socket ring, three collars, a plug | 2 to 5 h | One weak hand clicks it in and out at 10 N (2.2 lbf) or less. No light passes the plug |
 | 3 | **The click**: two wall corners and the pieces that grip them. It also picks the gap this printer needs, 0.2 to 0.5 mm | 2 to 4 h | On and off 200 times, dry and wet, at 10 N or less. Then it still holds the weight of a brick hanging from it. Keep it, and try again after 6 and 12 months: PETG grows brittle (section 6) |
-| 4 | **Three bricks and two packers**: two tall bricks, a short one across them, a packer under the higher tall brick and one on top to make it level. Water bottles on that, low down where nobody rests | 9 to 19 h | 20 kg (44 lb) and no more, over twice what a short brick carries in a full tower, for a week. No crack, and less than 0.5 mm (0.02 in) shorter |
+| 4 | **Three bricks and two packers**: two tall bricks, a short one across them, a packer under the higher tall brick and one on top to make it level. Water bottles on that, low down where nobody rests | 9 to 17 h | 20 kg (44 lb) and no more, over twice what a short brick carries in a full tower, for a week. No crack, and less than 0.5 mm (0.02 in) shorter |
 | 5 | **One box with its door**, in a brick from piece 4, with the bottles still on | 3 to 7 h | It slides in and out at 10 N or less. The hole is low enough that the cup's foot touches the pad, although the collar holds the cup 17.6 mm (0.7 in) out. Fingers reach both tabs. Full, it leaves dry paper dry for 48 h, upright, sideways and upside down |
 | 6 | **Three boxes growing**: one upright, one on its side, one upside down, each lit from its own front, five weeks | 7 to 15 h more | The three lettuces weigh within a fifth of each other. **If so, gravity is not doing the work.** On its side is a harder test than no weight at all |
-| 7 | **One full turn of bricks**, strapped to its stand, 5 L in the tank, sandbags for plants | 3 to 6 days | A 50 N (11 lbf) pull at the top opens no seam and lifts no foot. The same with any three boxes out. Never tested by a person leaning on it |
+| 7 | **One full turn of bricks**, strapped to its stand, 5 L in the tank, sandbags for plants | 3 to 5 days | A 50 N (11 lbf) pull at the top opens no seam and lifts no foot. The same with any three boxes out. Never tested by a person leaning on it |
 | 8 | **Feeding**: boxes at the lowest, middle and highest places | none more | None runs dry, none floods, and the spare water comes back from each. The bricks round them stay dry |
 | 9 | **Light and air**: the turn with paper balls as grown plants | none more | A phone's light meter agrees with section 3.4 within a quarter. A thread moves at every ball |
 
-**Still to be solved before a tall tower: the strength of the joint.** The three bricks of piece 4 were
-modelled as one joined piece, with 20 kg (44 lb) on top for 1,000 hours, about six weeks. So was the middle
-collar of the three, by itself:
+**The strength of the joint: enough on paper, not yet in plastic.** The three bricks of piece 4 were
+modelled as one joined piece, with 20 kg (44 lb) on top for 1,000 hours, about six weeks. The first version
+reached about 2 where we want 3, so the bricks were drawn again. This is the second version, and the middle
+collar of the three by itself:
 
 | The estimate | What it says | What we want |
 |---|---|---|
-| Bricks: how far they move | 0.34 mm (0.013 in) | under 0.5 mm (0.02 in) |
-| **Bricks: strength** | **1.9 times what that load needs.** 2.1 if the top is held level | 3 times |
-| **Bricks: before a wall buckles** | **2.1 times.** 2.6 if the top is held level | 3 times |
+| Bricks: how far they move | 0.36 mm (0.014 in) | under 0.5 mm (0.02 in) |
+| **Bricks: before a wall buckles** | **3.5 times that load.** 4.5 if the top is held level | 3 times |
+| Bricks: strength | 12.8 times what that load needs. 9.2 if the top is held level | 3 times |
+| Bricks: a sideways push of 2 kg (4.4 lb) | 4.7 times | 3 times |
+| Bricks: the 8.7 kg (19 lb) at the bottom of a full tower, before a wall buckles | 8 times | 3 times |
 | Collar: a tug of 2.5 kg (5.5 lb) | 3.5 times | 2 times |
 | **Collar: the same pull for six weeks** | **1.6 times** | 2 times |
 
-- **The weak spot is one sharp back corner, where the short brick meets the tall ones:** about 28 MPa, and
-  under 18 everywhere else. Rounding or thickening that corner is the first thing to try.
-- **In a full tower a brick carries less than half of that load, but for years, not six weeks**, and
-  somebody will bump it. So before a second turn goes on, this has to be solved, and someone who knows
-  structures has to look at it.
+- **The limit is now a wall bending out of line**, not a corner breaking. So look along the walls every day
+  of the test. If a back corner sits badly, the estimate is still 3.4 to 3.5.
+- **Two things are left before a second turn goes on: the real 20 kg test (piece 4), and a look from someone
+  who knows structures.**
+- **In a full tower a brick carries less than half of the test's load, but for years, not six weeks**, and
+  somebody will bump it. The strap stays at its full pull all the same: it is what holds against that bump.
 - **The collar matters most upside down**, where the plant hangs from it all day. A lettuce is only 0.3 kg
   (0.66 lb). A large plant is not cleared for that yet.
-- **An estimate is not a test.** Real joints have gaps, and a real print is weaker in places.
+- **An estimate is not a test.** The model has no gaps in its joints. Real ones do, and a real print is
+  weaker in places.
 
 **What cannot be proved here:**
 
@@ -704,7 +721,7 @@ without a doctor's word (section 8.4).
 | An empty box and door | 0.23 kg (0.5 lb) | One hand, only for a deep clean |
 | Large plant | 1 to 2 kg (2 to 4 lb), a guess | **Not lifted.** Picked, then cut up where it stands |
 | Pump, by its handle | about 0.5 kg (1.1 lb) | One hand |
-| One brick | 0.15 to 0.16 kg (0.35 lb) | A helper, when the tower is built or changed |
+| One brick | 0.15 to 0.18 kg (0.3 to 0.4 lb) | A helper, when the tower is built or changed |
 | Stand, cap and light ring | 1 to 8 kg (2 to 18 lb) | A helper, once |
 | **Full tank** | 40 kg (88 lb) | **Nobody, ever.** It is filled and emptied where it stands |
 
@@ -743,22 +760,23 @@ slower printer takes longer. **Every part fits a 180 mm (7 in) print bed, and no
 
 | What | Plastic | 0.4 mm nozzle | 0.6 mm | 0.6 mm high-flow |
 |---|---|---|---|---|
-| **A tall brick and a short one** | 0.30 to 0.32 kg (0.7 lb) | 11.2 h | 7.1 h | 5.6 h |
+| **A tall brick and a short one** | 0.34 kg (0.7 lb) | 10.4 h | 6.7 h | 5.2 h |
 | Box and door | 0.23 kg (0.5 lb) | 6.2 h | 4.1 h | 2.5 h |
 | Collar | 0.02 kg (0.05 lb) | 0.8 h | 0.6 h | 0.5 h |
-| **One place, complete** | **0.56 kg (1.2 lb)** | **18 h** | **12 h** | **9 h** |
-| Feet, cap, light ring, clips | about 1.5 kg (3.3 lb) | 56 h | 33 h | 26 h |
-| **One turn, 9 places** | **6.5 kg (14 lb)** | **9 days** | **6 days** | **4.5 days** |
-| Two turns, 18 places | 11.6 kg (26 lb) | 16 days | 11 days | 8 days |
-| Three turns, 27 places | 16.6 kg (37 lb) | 24 days | 15 days | 12 days |
+| **One place, complete** | **0.59 kg (1.3 lb)** | **17 h** | **11 h** | **8 h** |
+| Feet, cap, light ring, clips | about 1.5 kg (3.3 lb) | 51 h | 30 h | 23 h |
+| **One turn, 9 places** | **6.8 kg (15 lb)** | **9 days** | **6 days** | **4 days** |
+| Two turns, 18 places | 12 kg (27 lb) | 16 days | 10 days | 8 days |
+| Three turns, 27 places | 17.3 kg (38 lb) | 22 days | 15 days | 11 days |
 
-The cup itself is any common 3 inch net cup, or a printed one, 0.02 kg (0.05 lb) more. "Days" means day and
-night. Feet and posts cut from wood save about a day.
+The cup itself is any common 3 inch net cup, or a printed one, 0.02 kg (0.05 lb) more. The weights are for a
+0.6 mm nozzle. A 0.4 mm one uses about 7% less. "Days" means day and night. Feet and posts cut from wood
+save about a day.
 
 For comparison, a published four-plant printed module weighs 216 g and a whole single tower about 2 kg
 ([Shaw and others, 2026](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0346497)). With
-its 12 plants it uses about a quarter as much plastic for each plant as one turn of ours. Its plants share
-water that falls through the middle, so it cannot leave Earth.
+its 12 plants it uses less than a quarter as much plastic for each plant as one turn of ours. Its plants
+share water that falls through the middle, so it cannot leave Earth.
 
 **Will a printed box hold water?** It only has to stop a damp pad weeping. Prusa found "PETG leaked really
 quickly through the seams and contact points between perimeters and solid infill" ([Prusa
@@ -812,16 +830,16 @@ stand-ins for the box and door. Plates 8 to 10 are ours:
 
 | Plate | Plastic | What is on it | Weight | Hours |
 |---|---|---|---|---|
-| 1 | White | 6 tall bricks | 0.95 kg (2.1 lb) | 15 |
-| 2 | White | 3 tall bricks, 1 short | 0.6 kg (1.4 lb) | 10 |
-| 3 and 4 | White | 4 short bricks on each | 0.6 kg (1.4 lb) each | 11 each |
+| 1 | White | 6 tall bricks | 0.93 kg (2 lb) | 14 |
+| 2 | White | 3 tall bricks, 1 short | 0.65 kg (1.4 lb) | 10 |
+| 3 and 4 | White | 4 short bricks on each | 0.73 kg (1.6 lb) each | 11 each |
 | 5 and 6 | Black, white, soft | 4 boxes and 2 doors on each | 0.85 kg (1.9 lb) each | 10 each |
 | 7 | Black, white, soft | 1 box, 5 doors | 0.4 kg (0.9 lb) | 7 |
-| 8 | Any | 6 feet, joined in pairs | 0.4 kg (0.9 lb) | 7 |
-| 9 | Any | 3 feet, clips, light ring joints | 0.55 kg (1.2 lb) | 10 |
-| 10 | Any | The cap with its nine posts, in one piece | 0.55 kg (1.2 lb) | 10 |
+| 8 | Any | 6 feet, joined in pairs | 0.4 kg (0.9 lb) | 6 |
+| 9 | Any | 3 feet, clips, light ring joints | 0.55 kg (1.2 lb) | 9 |
+| 10 | Any | The cap with its nine posts, in one piece | 0.55 kg (1.2 lb) | 9 |
 | 11 | Any | 9 collars | 0.2 kg (0.4 lb) | 3 |
-| **All** | | | **6.5 kg (14 lb)** | **about 105: 4.5 days nonstop, or eleven days at a plate a day** |
+| **All** | | | **6.8 kg (15 lb)** | **about 100: just over 4 days nonstop, or eleven days at a plate a day** |
 
 - **No plate needs more than one 1 kg spool**, but the first takes nearly all of one.
 - **Worth joining:** the cap and its posts, because the strap pulls on them and one piece has no joints to
@@ -835,19 +853,19 @@ stand-ins for the box and door. Plates 8 to 10 are ours:
 
 | Nozzle, layer | One turn, nonstop | Three turns | Strength across the layers (a PLA study) |
 |---|---|---|---|
-| 0.4 mm standard, 0.2 mm | 9.4 days | 24 days | 50.8 MPa |
-| 0.4 mm high-flow, 0.2 mm | 7.3 days | 18 days | the same |
-| 0.6 mm standard, 0.3 mm | 6.0 days | 15 days | 50.5 MPa |
-| **0.6 mm high-flow, 0.3 mm** | **4.5 days** | **12 days** | **the same** |
-| 0.8 mm high-flow, 0.4 mm | 3.7 days | 10 days | 48.1 MPa |
+| 0.4 mm standard, 0.2 mm | 8.8 days | 22 days | 50.8 MPa |
+| 0.4 mm high-flow, 0.2 mm | 6.6 days | 17 days | the same |
+| 0.6 mm standard, 0.3 mm | 5.7 days | 15 days | 50.5 MPa |
+| **0.6 mm high-flow, 0.3 mm** | **4.2 days** | **11 days** | **the same** |
+| 0.8 mm high-flow, 0.4 mm | 3.5 days | 9 days | 48.1 MPa |
 
 - **How the times were worked out:** sliced at each size in PrusaSlicer 2.9.6, with [Prusa's own settings
   for the
   XL+](https://github.com/prusa3d/PrusaSlicer-settings-prusa-fff/blob/main/PrusaResearch/2.5.20.ini), as in
-  the table above. Our first sums were right to about 5% at 0.4 mm. The real times are about 13% longer at
-  0.6 mm and 20% longer at high-flow 0.6 mm.
-- **One turn of bricks alone takes 50 h** at high-flow 0.6 mm. The printer could melt 27 mm3 a second and
-  averages about 14, because the walls are thin and made of short lines.
+  the table above. Our own sums, made before slicing, were right at 0.4 mm but 13 to 20% too short at 0.6
+  mm, so trust the slicer.
+- **One turn of bricks alone takes 46.5 h** and 3 kg (6.7 lb) at high-flow 0.6 mm. The printer could melt 27
+  mm3 a second and averages about 15, because the walls are thin.
 - **Strength is not lost** while the layer stays at half the nozzle ([Kuznetsov and others,
   2018](https://www.mdpi.com/2073-4360/10/3/313)). We found no such figures for PETG.
 - **The box gains.** Its lines are 0.68 mm wide, over the 0.64 mm that tested tight above. A 0.4 mm nozzle
@@ -984,8 +1002,8 @@ table](https://en.wikipedia.org/wiki/Thermoplastic_polyurethane)).
   tray that drains to the tank, the pump runs only minutes a day, and the leak pad stops it.
 - **The worst case is a split tank**, up to 40 L (10.6 gal) on the floor. It is a low box inside a tray.
 - **The filling hose is never left running alone.** The float valve is a second defence, not the first.
-- **Weight:** 88 kg (194 lb) with three turns, about one adult, on a stand of 0.64 m2 (6.8 ft2). That is
-  1.36 kPa (28 lb/ft2). Homes are designed for 1.44 kPa (30 lb/ft2) in bedrooms and 1.92 kPa (40 lb/ft2)
+- **Weight:** 89 kg (196 lb) with three turns, about one adult, on a stand of 0.64 m2 (6.8 ft2). That is
+  1.37 kPa (29 lb/ft2). Homes are designed for 1.44 kPa (30 lb/ft2) in bedrooms and 1.92 kPa (40 lb/ft2)
   elsewhere (IRC table R301.5, in [Washington's
   code](https://lawfilesext.leg.wa.gov/Law/WACArchive/2024/pdf/WAC%20%2051%20-%2051%20%20CHAPTER/WAC%20%2051%20-%2051%20-0301.pdf)).
   Several towers together, or an old floor, is a question for a builder.
@@ -1215,7 +1233,7 @@ Each is useful alone and is checked before the next.
 | **1. One place** | **The smallest true piece of the final tower:** a pad, a box with its door and a cup, standing in one tall brick. Watered by hand with a measured squeeze bottle | A how-to for each test piece, a place to record results, `joint.ron`, the print files as a pack | Section 3.10, pieces 1 to 5: the bricks carry twice their load, and dry paper stays dry whichever way up it is |
 | **2. Three places, three ways up** | Three lettuces, one of them upside down | The test's page: weigh, photograph, compare | Piece 6: five weeks, within a fifth of each other |
 | **3. One turn, in the open** | **Nine places on the full stand**, with pump, tank, five lamps and a fan | The tower's card in Stuff: the peg map, dates, weekly jobs. No electronics | Pieces 7 to 9. **Pump off for 24 h on purpose, no wilting, then 48.** Lifts and minutes measured against section 5 |
-| **4. Two turns, then three** | 18, then 27 places, and big plants on top. For the third turn a helper rebuilds the stack on a lower stand | Planning the board: which neighbours a big plant closes, what drinks alike | **First the joint is strong enough** (section 3.10): the estimate reaches 3, and someone who knows structures has looked. Then the 50 N (11 lbf) pull at the new height. A kale's pad timed |
+| **4. Two turns, then three** | 18, then 27 places, and big plants on top. For the third turn a helper rebuilds the stack on a lower stand | Planning the board: which neighbours a big plant closes, what drinks alike | **First, piece 4 has held 20 kg (44 lb) for a week, and someone who knows structures has looked** (section 3.10). Then the 50 N (11 lbf) pull at the new height. A kale's pad timed |
 | **5. Watching** | Warnings on the phone before anything wilts. The screen box and its big pause button | Reading a board, sensor kinds, warnings, the watch duty in the base service, USB setup | Each warning is caused on purpose and must arrive with the right words and time |
 | **6. Helping** | Pause and run from the app. A chosen helper gets the same line | Commands with a password; the sealed helper message; the scale under the tank | With HumanityOS shut for a week the tower runs unchanged |
 | **7. More kinds** | The half spiral. Other people's pegs and sizes. The game's tower from the same file | Sharing of designs; the game mirror | A stranger's peg fits a tower it was never tried on |
@@ -1264,7 +1282,7 @@ shop could then make towers for others.
 
 - Every force of our own parts, and the weight and time of the ones not drawn yet: the box, door, feet, cap
   and light ring. Section 3.10 is how we find out.
-- **How to make the brick joint strong enough for a tall tower** (section 3.10).
+- **Whether a real joint is as strong as the estimate says**, and for how many years (section 3.10).
 - **How sturdy the real wall is.** The sums leave out friction and slack. The strength figures are for one
   fire-resisting PETG and new parts, and we found no figure for printed PETG after years of steady load.
 - **Whether lettuce really thrives on a thin damp pad.** The nearest measured case is NASA's porous tube,
