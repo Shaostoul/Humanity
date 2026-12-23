@@ -618,13 +618,19 @@ fn spend_daily(budget: &Mutex<HashMap<String, (i64, u32)>>, sender: &str, limit:
     true
 }
 
+/// Does `callee`'s call setting let `caller` in, with the pass they carry, and is `caller` not kept from
+/// them by a mute (handlers/mute.rs, which tells them so when they ring)?
+fn may_call(state: &Arc<RelayState>, callee: &str, caller: &str, cert: Option<&str>) -> bool {
+    !crate::relay::handlers::mute::keeps_from(&state.db, caller, callee) && allowed(state, callee, caller, Kind::Call, friend_pass(state, callee, caller, cert).as_ref())
+}
+
 /// May this `voice_call` from `caller` to `callee` go on? A `ring` is checked against the
 /// callee's `call` audience with the pass it carries, and when let through opens the call
 /// between the two. Any other action (`accept`, `reject`, `hangup`) goes through within an open
 /// call, or else is checked as a ring would be, without opening one; a reject or hangup closes
 /// the call. A refusal sends nothing back, whatever the callee's presence.
 pub fn call_may_pass(state: &Arc<RelayState>, caller: &str, callee: &str, action: &str, cert: Option<&str>) -> bool {
-    let by_setting = || allowed(state, callee, caller, Kind::Call, friend_pass(state, callee, caller, cert).as_ref());
+    let by_setting = || may_call(state, callee, caller, cert);
     if action == "ring" {
         if !by_setting() {
             return false;
@@ -670,7 +676,7 @@ pub async fn signal_may_pass(
     match signal_type {
         "dc_offer" => dc_offer_may_pass(state, sender, to, cert, file_pass).await,
         "dc_answer" | "dc_ice" => true,
-        _ => state.reach.in_call(sender, to) || allowed(state, to, sender, Kind::Call, friend_pass(state, to, sender, cert).as_ref()),
+        _ => state.reach.in_call(sender, to) || may_call(state, to, sender, cert),
     }
 }
 

@@ -1645,7 +1645,7 @@
     "mute": {
       "term": "Mute",
       "category": "platform",
-      "definition": "Taking away someone's ability to post while leaving them able to read everything. Their role is untouched, so unmuting restores them exactly as they were. The same word also means switching off your own microphone in a voice call."
+      "definition": "Taking away someone's ability to post, react, call or speak in voice on a server, while leaving them able to read everything and to write to its admins and moderators. Their role is untouched, so unmuting restores them exactly as they were. The same word also means switching off your own microphone in a voice call."
     },
     "mention": {
       "term": "Mention",

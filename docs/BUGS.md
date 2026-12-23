@@ -10895,3 +10895,24 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: `a_file_broken_while_the_game_runs_is_one_message` in `src/engine/registry_reload_tests.rs` and
   `a_file_the_live_block_says_was_refused_is_not_also_said_to_be_replaced` in `data_folder.rs`, each seen red without
   its part of the change.
+
+## BUG-676: a muted person could still speak, call people, and rewrite what they had posted (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: by the bug lane, reading who may be in a voice room after BUG-660.
+- **Cause**: a mute was asked about in two places, a new chat line and a direct message. Everything else a muted
+  person sent went through: a change to an old line (to say anything, before everyone), a reaction, a comment, a
+  listing, a review, stream chat, a place in every voice room, and a ring or a trade request, with its message, to
+  people they could not write to. What they said, or changed, in a shared room on a linked server showed here too (a
+  banned person's change to an old line as well).
+- **Fix**: one gate asks it of every message a socket sends, before anything acts on it (`src/relay/handlers/mute.rs`),
+  so the next kind of message has one list to join. Voice rooms ask too, so someone muted while in one is taken out
+  within two seconds and told why, and their app is sent no room to join again until the mute is lifted, when the rooms
+  come back as quickly. While someone is muted here, what they say or change on a linked server is not shown here; no
+  other server is told of the mute. They can still ring and write to the admins and moderators, and answer a call. The
+  moderators' own words for a mute say all this.
+- **Held by**: `src/relay/handlers/mute_tests.rs`, `a_muted_person_joins_no_voice_room` and
+  `whoever_is_unmuted_is_sent_the_rooms_again` in `voice_access_tests.rs`, `a_mute_holds_over_a_real_socket` in
+  `src/relay/features.rs`, and the two linked servers of `federation_phase3_tests.rs`, each seen red without its part of
+  the change.
+- **Not covered**: a muted person may still change their name, their profile and their status text, which are looked at
+  one person at a time and which a moderator can report on or release. A file they publish waits on their role.

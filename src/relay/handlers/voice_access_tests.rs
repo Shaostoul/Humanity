@@ -9,7 +9,9 @@
 // "someone who may no longer be there was given the room's credentials"); a ban not asked about ("a
 // banned person took a seat in a room anyone may read"); nobody taken out ("their role is taken away:
 // taken out", "mel was out before vic was in"); any kind of signal passed on ("a person wrote the
-// server's own signal"); and the start line gone from relay/mod.rs.
+// server's own signal"); and the start line gone from relay/mod.rs. And, for the mute (BUG-676), with it
+// not asked about ("a muted person took a seat", "they are muted: taken out") with their list left as
+// everyone's ("their app is told of no room"), and with a lifted mute not looked for ("the rooms are back").
 
 use super::*;
 use crate::relay::handlers::msg_handlers::{handle_voice_room, handle_voice_room_signal};
@@ -91,6 +93,48 @@ fn a_banned_person_joins_no_voice_room() {
     assert!(who(&state, "lounge").is_empty(), "a banned person took a seat in a room anyone may read");
 }
 
+/// A muted person speaks in no voice room, and their app is sent no room at all, so it leaves the one
+/// it was in rather than asking to join it again at every new list.
+#[test]
+fn a_muted_person_joins_no_voice_room() {
+    let state = server("muted");
+    join(&state, "vic", "lounge");
+    state.db.mute_user("mo", "mo").unwrap();
+    let mut rx = state.broadcast_tx.subscribe();
+    join(&state, "mo", "lounge");
+    assert_eq!(who(&state, "lounge"), ["vic"], "a muted person took a seat");
+    assert_eq!(told(&sent(&mut rx), "mo"), [mute::WORDS], "and is told why");
+    let rooms = |key: &str| match block(list_for(&state, key)) {
+        RelayMessage::VoiceChannelList { channels } => channels.len(),
+        other => panic!("a voice list: {other:?}"),
+    };
+    assert!(rooms("mo") == 0 && rooms("mel") > 0, "their app is told of no room; mel's still is");
+    state.db.unmute_user("mo").unwrap();
+    join(&state, "mo", "lounge");
+    assert_eq!(who(&state, "lounge"), ["vic", "mo"], "unmuted, they are back");
+}
+
+/// Whoever is unmuted is sent the rooms again within a round of the watch, and a round in which no mute
+/// changed sends nothing.
+#[test]
+fn whoever_is_unmuted_is_sent_the_rooms_again() {
+    let state = server("unmuted");
+    let mut muted = Vec::new();
+    let mut rx = state.broadcast_tx.subscribe();
+    let mut lists = |muted: &mut Vec<String>| {
+        block(ask_again(&state, muted));
+        sent(&mut rx).iter().filter(|m| matches!(m, RelayMessage::VoiceChannelList { .. })).count()
+    };
+    assert_eq!(lists(&mut muted), 0, "nothing has changed");
+    state.db.mute_user("mo", "mo").unwrap();
+    assert_eq!((lists(&mut muted), lists(&mut muted)), (1, 0), "muted: the rooms are taken away, once");
+    state.db.unmute_user("mo").unwrap();
+    assert_eq!((lists(&mut muted), lists(&mut muted)), (1, 0), "unmuted: the rooms are back, once");
+    join(&state, "mo", "lounge");
+    state.db.mute_user("mo", "mo").unwrap();
+    assert_eq!(lists(&mut muted), 2, "the join's list, and one for the mute that took mo out");
+}
+
 /// Put `keys` in `room` without asking anything, as someone whose right was lost after joining.
 fn seat(state: &RelayState, room: &str, keys: &[&str]) {
     block(async {
@@ -146,7 +190,8 @@ fn the_call_port_gives_a_room_s_credentials_to_whoever_may_be_in_it() {
 #[test]
 fn whoever_loses_the_right_is_taken_out_of_voice() {
     type Lose = fn(&RelayState);
-    let ways: [(&str, &str, &str, Lose); 6] = [
+    let ways: [(&str, &str, &str, Lose); 7] = [
+        ("they are muted", "lounge", "mel", |s| s.db.mute_user("mel", "mel").unwrap()),
         ("their role is taken away", "crew", "val", |s| { s.db.set_role("val", "member").unwrap(); }),
         ("their name is released", "crew", "val", |s| { s.db.release_name("val").unwrap(); }),
         ("they are banned", "crew", "val", |s| s.db.ban_user("val", "val").unwrap()),

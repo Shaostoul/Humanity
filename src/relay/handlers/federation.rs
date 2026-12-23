@@ -1151,10 +1151,10 @@ pub fn take_federated_line(state: &RelayState, line: &FederatedLine) -> bool {
         return false;
     }
     // Moderation honoured across the shared rooms (federation_log.rs, decided 2026-10-22): a key
-    // banned HERE, or by any server linked here at tier 2 that shares the rooms, is not shown, and
-    // a line already held (a catch-up after a restart) is not stored twice.
-    if state.db.is_banned(from_key).unwrap_or(false) || state.db.fed_banned_by(from_key).ok().flatten().is_some() {
-        tracing::info!("Federation: a chat line from {} by a banned key was not shown", key_in_log(server_id));
+    // banned HERE, or by any server linked here at tier 2 that shares the rooms, is not shown, nor one
+    // muted here, and a line already held (a catch-up after a restart) is not stored twice.
+    if crate::relay::handlers::federation_log::not_heard_here(state, from_key) {
+        tracing::info!("Federation: a chat line from {} by a banned or muted key was not shown", key_in_log(server_id));
         return false;
     }
     if state.db.fed_message_held(server_id, from_key, timestamp).unwrap_or(false) {

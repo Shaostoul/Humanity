@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, a mute covers voice, calls, edits and reactions (BUG-676)
+
+It covered only new lines and direct messages. Updated in the commit: BUGS.md, chat-access.md, the glossary's "Mute" and
+the moderators' two texts. To check: the Rules page and any guide for moderators that says what a mute does. For
+Chinese: `server_settings.page.muted_intro`, `report.decision.mute_tip` and the glossary's Mute.
+
 ### 2026-12-22, a data file broken while the game runs is one message (BUG-675)
 
 It was three, and they disagreed. Updated in the commit: BUGS.md, hot-reload.md. Out of date: nothing known; a modder's

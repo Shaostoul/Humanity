@@ -1678,6 +1678,37 @@ mod tests {
         mel.close(None).await.ok();
     }
 
+    /// A MUTE HOLDS OVER A REAL SOCKET (BUG-676, handlers/mute.rs): it is asked before anything acts on
+    /// a message, so an edit never reaches the edit; and whoever is muted while in voice is taken out,
+    /// told why, and sent a list with no room in it, on which their app leaves.
+    ///
+    /// Seen red 2026-12-22 with the gate gone from relay.rs: "the mute is asked first".
+    #[tokio::test]
+    async fn a_mute_holds_over_a_real_socket() {
+        let (state, port) = voice_relay("mute_socket").await;
+        let (mut mel, key) = bind_socket(&state, port, [73u8; 32], Some("Mel"), 1).await;
+        voice_join(&mut mel).await;
+        assert!(wait_until(|| async { times_listed(&state, &key).await == 1 }).await, "Mel is in the lounge");
+        let edit = serde_json::json!({ "type": "edit", "from": key, "timestamp": 1, "new_content": "worse words", "channel": "lounge" });
+        let muted = crate::relay::handlers::mute::WORDS;
+        // The answer to an edit: that there is no such line, or that they are muted.
+        let answer = |v: &Value| v["message"].as_str().filter(|m| *m == muted || m.contains("Edit failed")).map(|m| Value::from(m));
+        send_json(&mut mel, edit.clone()).await;
+        let before = next_frame_with(&mut mel, answer).await.expect("there is no such line to edit");
+        assert_ne!(before, muted, "before the mute the edit is looked at");
+
+        state.db.mute_user(&key, "Mel").unwrap();
+        send_json(&mut mel, edit).await;
+        let told = next_frame_with(&mut mel, answer).await.expect("an answer to the edit");
+        assert_eq!(told, muted, "the mute is asked first");
+
+        crate::relay::handlers::voice_access::take_out_the_refused(&state).await;
+        assert_eq!(times_listed(&state, &key).await, 0, "Mel is out of voice");
+        let list = next_frame_with(&mut mel, |v| (v["type"] == "voice_channel_list").then(|| v["channels"].clone()).filter(|c| c.as_array().is_some_and(|c| c.is_empty()))).await;
+        assert!(list.is_some(), "Mel's own list has no room in it");
+        mel.close(None).await.ok();
+    }
+
     /// CALL FORWARDER CREDENTIALS OVER A REAL SOCKET (2026-10-09, call_credentials.rs,
     /// blocking-and-safe-mode.md 10f). Someone in the voice room asks and is answered on their own
     /// socket, in the shape the clients build against; someone else signed in at the same moment

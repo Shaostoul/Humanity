@@ -289,13 +289,21 @@ holds its private groups' reads too (`src/net/read_wait.rs`).
   goes only to sockets whose rank may read its channel; the search and a thread's replies are
   filtered the same way; the pins and reactions sent at sign-in are #global's only when the
   socket may read it.
+- **A mute (BUG-676, 2026-12-22).** A muted person reads as before, takes down what they wrote, and
+  writes to this server's admins and moderators, who can lift it. They can't post, change an old line,
+  react, comment, list, review, stream, or speak in a voice room, and can ring or send a trade to an
+  admin or a moderator alone (they may answer a call someone makes to them). One gate asks it of every
+  message a socket sends, by its type, before anything acts on it (`handlers/mute.rs`); a direct
+  message, a voice room and a call's signals ask the same rule where they are decided. What they say on a
+  linked server is not shown here meanwhile ([federation-activation.md](federation-activation.md), "Kicks and
+  mutes stay local").
 - **Voice rooms (BUG-660, 2026-12-22).** Whoever may read a channel may be in its voice room, while
-  voice is on there and they are not banned: one rule (`handlers/voice_access.rs`), which asks the
+  voice is on there and they are neither banned nor muted: one rule (`handlers/voice_access.rs`), which asks the
   channel's reading rule where its messages do. It is asked on joining (a refusal says the words of
   a channel they can't read), on every signal between two people in a room, and before the call
   port gives a room's credentials; and each socket's voice list names only the channels its person
   may read. Everyone seated is asked about again every two seconds, so a right lost any way (a role,
-  the channel's level, voice turned off, a name released, a ban) takes them out of the room, and
+  the channel's level, voice turned off, a name released, a mute, a ban) takes them out of the room, and
   they are told why. The sound runs on connections the two apps hold between them (through the
   server's forwarder unless they chose Direct), so both apps hang up on whoever has been off the
   room's list for 15 seconds (a dropped connection signs in again well inside that), leave a room

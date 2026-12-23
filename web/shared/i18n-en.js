@@ -2954,7 +2954,7 @@ window.HOS_I18N_EN = {
       "mute": "Mute",
       "mute_hint": "Stops this person from sending messages. They can still read. Unmute undoes it.",
       "muted_count": "{{n}} muted",
-      "muted_intro": "Everyone currently muted. A [[muted|mute]] user can still read every channel but can't post until unmuted. Mute keeps their role intact (it does NOT demote them), so unmute restores them exactly as they were. Click Unmute to lift it, effective on their next message attempt.",
+      "muted_intro": "Everyone currently muted. A [[muted|mute]] user can still read every channel, but can't post, react, call or speak in voice until unmuted. They can write only to your admins and moderators. Mute keeps their role intact (it does NOT demote them), so unmute restores them exactly as they were. Click Unmute to lift it at once.",
       "muted_none": "No one is muted.",
       "muted_refresh_hint": "Asks the server for its mute list again.",
       "muted_title": "Muted users",
@@ -16805,7 +16805,7 @@ window.HOS_I18N_EN = {
       "kick": "Kick",
       "kick_tip": "Disconnect them now. They can come back.",
       "mute": "Mute",
-      "mute_tip": "Stop them posting and sending direct messages here until unmuted.",
+      "mute_tip": "Stop them posting, reacting, calling and speaking in voice here until unmuted. They can still write to the admins and moderators.",
       "warn": "Warn",
       "warn_tip": "Send them the server's warning, a fixed sentence that names nobody."
     },

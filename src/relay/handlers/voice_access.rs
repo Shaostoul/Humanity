@@ -1,23 +1,24 @@
 //! Who may be in a channel's voice room: whoever may read the channel, asked in the one place its
 //! messages ask (chat_access.rs `may_see`, docs/design/chat-access.md section 8), while voice is on
-//! there and they are not banned.
+//! there and they are neither banned nor muted.
 //!
 //! The rule is asked at each way in, never remembered from the join: joining, a signal between two
 //! people in a room, the call port's credentials, and each socket's own copy of the voice list. A
 //! right can also be lost while someone is seated (a role taken away, the channel's level raised,
-//! voice turned off, a name released, a ban), by many paths, linked moderators' signed actions among
-//! them; so instead of a call at each of those, [`watch`] asks again about everyone seated every
-//! [`ASK_AGAIN_SECS`] seconds and takes out whoever may not be there. The others' apps then hang up
-//! on whoever is off the list (web/chat/chat-voice-rooms.js, engine/voice_roster.rs).
+//! voice turned off, a name released, a mute, a ban), by many paths, linked moderators' signed
+//! actions among them; so instead of a call at each of those, [`watch`] asks again about everyone
+//! seated every [`ASK_AGAIN_SECS`] seconds and takes out whoever may not be there. The others' apps
+//! then hang up on whoever is off the list (web/chat/chat-voice-rooms.js, engine/voice_roster.rs).
 
 use std::sync::Arc;
 
 use crate::relay::chat_access;
+use crate::relay::handlers::mute;
 use crate::relay::relay::{RelayMessage, RelayState};
 use crate::relay::storage::Storage;
 
 /// How often everyone seated in a voice room is asked about again, in seconds. An empty server
-/// pays one lock for it.
+/// pays one lock and one short read for it.
 pub const ASK_AGAIN_SECS: u64 = 2;
 
 /// The signals two people in a room send each other to connect. The server writes any other kind
@@ -33,6 +34,9 @@ pub fn refusal(db: &Storage, key: &str, channel: &str) -> Option<&'static str> {
     if db.is_banned(key).unwrap_or(true) {
         return Some("You are banned from this server.");
     }
+    if mute::muted(db, key) {
+        return Some(mute::WORDS);
+    }
     (!db.channel_voice_enabled(channel)).then_some("Voice is not enabled for this channel.")
 }
 
@@ -42,14 +46,18 @@ pub fn may_be_in(db: &Storage, key: &str, channel: &str) -> bool {
 }
 
 /// The voice list as the socket of `key` gets it: only the channels they may read, so nobody is
-/// told who is in a room they may not join. Any other message is returned as it came. Applied where
-/// a message leaves for a socket (relay.rs, the send loop and the sign-in), so no path that sends
-/// the list can miss it.
+/// told who is in a room they may not join, and none at all while they are muted, so their app leaves
+/// the room it was in instead of asking to join it again (engine/voice_roster.rs `on_list`). Any other
+/// message is returned as it came. Applied where a message leaves for a socket (relay.rs, the send
+/// loop and the sign-in), so no path that sends the list can miss it.
 pub fn for_socket(db: &Storage, msg: RelayMessage, key: &str) -> RelayMessage {
     match msg {
-        RelayMessage::VoiceChannelList { channels } => RelayMessage::VoiceChannelList {
-            channels: channels.into_iter().filter(|c| chat_access::may_see(db, key, &c.id)).collect(),
-        },
+        RelayMessage::VoiceChannelList { channels } => {
+            let muted = mute::muted(db, key);
+            RelayMessage::VoiceChannelList {
+                channels: channels.into_iter().filter(|c| !muted && chat_access::may_see(db, key, &c.id)).collect(),
+            }
+        }
         other => other,
     }
 }
@@ -120,10 +128,26 @@ pub async fn take_out_the_refused(state: &Arc<RelayState>) -> usize {
 /// Ask again about everyone seated, for as long as the server runs (started in relay/mod.rs).
 pub async fn watch(state: Arc<RelayState>) {
     let mut tick = tokio::time::interval(std::time::Duration::from_secs(ASK_AGAIN_SECS));
+    let mut muted = muted_keys(&state.db).unwrap_or_default();
     loop {
         tick.tick().await;
-        take_out_the_refused(&state).await;
+        ask_again(&state, &mut muted).await;
     }
+}
+
+/// One round of [`watch`]. `muted` is who was muted at the round before: when that has changed the list
+/// goes out again, since whoever was unmuted has been sent none of the rooms ([`for_socket`]).
+async fn ask_again(state: &Arc<RelayState>, muted: &mut Vec<String>) {
+    let taken_out = take_out_the_refused(state).await;
+    let Some(now) = muted_keys(&state.db).filter(|now| *now != *muted) else { return };
+    *muted = now;
+    if taken_out == 0 {
+        crate::relay::handlers::broadcast::broadcast_voice_channel_list(state).await;
+    }
+}
+
+fn muted_keys(db: &Storage) -> Option<Vec<String>> {
+    Some(db.list_muted().ok()?.into_iter().map(|m| m.public_key).collect())
 }
 
 #[cfg(test)]
