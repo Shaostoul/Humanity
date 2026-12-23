@@ -1907,8 +1907,8 @@ mod uniform_layout_tests {
         // + the TAA tail (2026-11-13): the previous view-projection (64), the jitter row (16) and
         // the hashed-alpha row (16, rung 1b); + the sunline's two rows (32, 2026-12-19); + the
         // lamps' reach (32, 2026-12-22); + the ring's shade (48, 2026-12-22); + the streets' lamps
-        // (96, 2026-12-23).
-        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 96);
+        // (96, 2026-12-23); + the roof's far bars (64, 2026-12-23).
+        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 96 + 64);
     }
 }
 
