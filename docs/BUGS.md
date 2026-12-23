@@ -11200,3 +11200,18 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: the four tests in `market_access_tests.rs`, through the real routes, each seen red with the rule asked nowhere.
 - **Not covered**: reviews they wrote before stay up, as their old chat lines do. A market already open on someone's
   screen changes the next time it asks for the list.
+
+## BUG-699: a muted person could go live with video, and a ban did not end a stream already going (FIXED 2026-12-23, found 2026-12-22)
+
+- **Found**: by the bug lane, reading what a mute stops after BUG-676.
+- **What a person met**: a muted person cannot post, call or speak in a voice room, but could still press Go Live in the
+  Studio and show their screen and picture to everyone. Someone banned while they were live stayed on the air until they
+  stopped by themselves: a ban closes the chat connection, and a live stream has a connection of its own.
+- **Fix**: the live route (`src/relay/live.rs`) asks whether they are banned or muted when a stream starts, and again
+  every 2 seconds while it runs, as a voice room does. The question is one function now
+  (`handlers/mute.rs` `silenced`), which the voice room asks too. A refused start says why in the Studio. A stream that is
+  ended tells its viewers it is over.
+- **Held by**: `a_mute_or_a_ban_takes_a_live_stream_off_the_air` (`src/relay/live_mute_tests.rs`), over real sockets, seen
+  red with neither asked.
+- **Not covered**: the older per-role permission to stream (`can_stream`) and the setting beside it are asked by the older
+  screen-sharing messages only, not by this route, where anyone with a name on the server may go live.

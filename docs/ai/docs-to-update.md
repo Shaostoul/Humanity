@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, a banned or muted person sells nothing on that server, and cannot go live (BUG-698, BUG-699)
+
+What a person sees: the market of a server leaves out the shops, offers, listings and sell orders of anyone banned or
+muted there, and all of it is back when the ban or the mute is lifted. If they send a new one they are told why it was
+turned away; they can still take an old one down. Votes and account recovery are untouched, and other servers decide for
+themselves. A muted person cannot go live with video either, and a mute or a ban ends a stream already going. The words
+over the Banned users and Muted users lists in Server settings say so. Updated in the commits: market-directory.md ("Who
+is kept out"), chat-access.md, streaming.md, BUGS.md, the glossary's Ban and Mute. Out of date: any guide that lists what
+a ban or a mute takes away, and FEATURES.md's lines on moderation and on the market.
+
 ### 2026-12-23, pages of one column stand in the middle
 
 What a person sees: on every page that is one column of reading or settings (Mission, Humanity, Rules, Laws,

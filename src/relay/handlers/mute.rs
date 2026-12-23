@@ -8,9 +8,10 @@
 //!
 //! [`refused`] is asked once for every message a socket sends, before anything acts on it (relay.rs,
 //! beside the features' own gate), by the message's type, so it holds whichever way the message is
-//! read after it. Three places ask for themselves because they decide more: a direct message
-//! (msg_handlers.rs `handle_dm_put` lets an appeal through), a voice room (voice_access.rs also takes
-//! out whoever is muted while seated) and a call's signals (reach.rs).
+//! read after it. Five places ask for themselves because they decide more: a direct message
+//! (msg_handlers.rs `handle_dm_put` lets an appeal through), a voice room and a live stream
+//! (voice_access.rs, live.rs: both also end it for whoever is muted meanwhile), a call's signals
+//! (reach.rs) and the market (market_access.rs, which leaves out what they already offer).
 
 use crate::relay::handlers::msg_handlers::is_staff_role;
 use crate::relay::relay::{RelayMessage, RelayState};
@@ -42,6 +43,15 @@ const POSTS: [&str; 15] = [
 /// Whether `key` is muted here: by a moderator, or (a mute from before v0.246) by the role of that name.
 pub fn muted(db: &Storage, key: &str) -> bool {
     db.is_muted(key).unwrap_or(false) || db.get_role(key).unwrap_or_default() == "muted"
+}
+
+/// Why `key` is not to be heard or seen by everyone here, in the words they are told: banned, or muted.
+/// What a voice room and a live stream ask, at the start and again while it goes on.
+pub fn silenced(db: &Storage, key: &str) -> Option<&'static str> {
+    if db.is_banned(key).unwrap_or(true) {
+        return Some("You are banned from this server.");
+    }
+    muted(db, key).then_some(WORDS)
 }
 
 /// Whether a mute keeps `key` from calling `to` or sending them a trade: from anyone but this server's

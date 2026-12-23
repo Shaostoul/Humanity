@@ -45,7 +45,8 @@
 //!
 //! The stream id is the publisher's REGISTERED NAME, resolved server-side from the
 //! signing key. You cannot publish to someone else's stream id, and no admin role
-//! is required: anyone with a registered name can stream on their own name.
+//! is required: anyone with a registered name can stream on their own name, unless
+//! they are muted or banned here, which also ends a stream already going.
 
 use axum::{
     extract::{Path, State, ws::{Message, WebSocket, WebSocketUpgrade}},
@@ -60,6 +61,7 @@ use std::time::{Duration, Instant};
 use tokio::sync::{broadcast, RwLock};
 use tracing::{info, warn};
 
+use crate::relay::handlers::{mute, voice_access::ASK_AGAIN_SECS};
 use crate::relay::relay::RelayState;
 
 /// Largest single frame we will relay. A 720p MJPEG keyframe is ~100-200 KB;
@@ -249,6 +251,11 @@ async fn publisher_loop(mut socket: WebSocket, state: Arc<RelayState>, arrival: 
         return;
     };
 
+    if let Some(why) = mute::silenced(&state.db, &auth.key) {
+        let _ = socket.send(Message::Text(serde_json::json!({ "ok": false, "error": why }).to_string().into())).await;
+        return;
+    }
+
     // --- Phase 2: claim the stream slot. One publisher per id; a second
     // connection for the same name replaces the first (reconnect after a crash
     // must not be locked out by its own zombie socket).
@@ -280,8 +287,22 @@ async fn publisher_loop(mut socket: WebSocket, state: Arc<RelayState>, arrival: 
         ))
         .await;
 
-    // --- Phase 3: pump frames.
-    while let Some(Ok(msg)) = socket.recv().await {
+    // --- Phase 3: pump frames. Whether they may still be heard is asked again while they are live, as
+    // it is of everyone in a voice room (voice_access.rs), so a mute or a ban ends the stream.
+    let mut ask_again = tokio::time::interval(Duration::from_secs(ASK_AGAIN_SECS));
+    loop {
+        let msg = tokio::select! {
+            got = socket.recv() => match got {
+                Some(Ok(msg)) => msg,
+                _ => break,
+            },
+            _ = ask_again.tick() => {
+                if mute::silenced(&state.db, &auth.key).is_some() {
+                    break;
+                }
+                continue;
+            }
+        };
         match msg {
             Message::Binary(bytes) => {
                 if bytes.len() < 9 || bytes.len() > MAX_FRAME_BYTES {
@@ -414,6 +435,10 @@ async fn viewer_loop(mut socket: WebSocket, state: Arc<RelayState>, id: String) 
 
     stream.viewers.fetch_sub(1, Ordering::Relaxed);
 }
+
+#[cfg(test)]
+#[path = "live_mute_tests.rs"]
+mod live_mute_tests;
 
 #[cfg(test)]
 mod tests {

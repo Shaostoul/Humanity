@@ -79,7 +79,9 @@ upgrade is a payload swap, not a rewrite.
 Done. `src/relay/live.rs` (fanout), `src/net/live.rs` (publisher), `src/renderer/stream_capture.rs`
 (non-blocking readback), `web/pages/watch.html` (viewer). Routes are `/ws/live/{pub,sub}` and
 `/api/live`. Proven end to end by a test that decodes the received JPEG, plus a real-GPU readback
-test. What follows is the original plan, kept for the record.
+test. Whoever is muted or banned on the server cannot go live there and is told why, and a stream
+already going ends within seconds of the mute or the ban (`handlers/mute.rs` `silenced`, asked as often
+as in a voice room; BUG-699). What follows is the original plan, kept for the record.
 
 
 A dedicated binary WebSocket live route on the relay, MJPEG frames from the app, a browser
