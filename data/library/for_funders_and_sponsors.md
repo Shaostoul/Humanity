@@ -115,16 +115,10 @@ support is the question we are inviting you to ask.
 
 ## The mechanics, stated plainly
 
-There are two ways to give, and they are not the same thing.
-
-- To the maintainer directly, on Patreon at
-  https://www.patreon.com/Shaostoul (the donate page lists a few more
-  direct links). He receives it personally. It is a personal gift, not a
-  donation to a charity, and it is not tax-deductible.
-- To the nonprofit Sponsor-a-Can, at https://www.sponsor-a-can.org/donate/.
-  Sponsor-a-Can is a 501(c)(3), so a donation to it is tax-deductible as
-  the law allows. The money goes to Sponsor-a-Can, a nonprofit of its own,
-  where the maintainer serves as Vice President.
+You give to the maintainer directly, on Patreon at
+https://www.patreon.com/Shaostoul (the donate page lists a few more
+direct links). He receives it personally. It is a personal gift, not a
+donation to a charity, and it is not tax-deductible.
 
 HumanityOS itself has no 501(c)(3), no foundation, and no fiscal sponsor
 at this time.

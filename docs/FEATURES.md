@@ -2127,10 +2127,9 @@ page does not contact.
 - Web: `web/shared/wallet.js`
 
 ### Donation Page
-Leads with the two ways to give (2026-10-04): the maintainer on Patreon (he
-receives it, not tax-deductible), then the nonprofit Sponsor-a-Can
-(tax-deductible, the money goes to Sponsor-a-Can), each card saying so in one
-sentence with a badge. Then more direct links, the server's funding goal (no "raised so far": nothing
+Leads with the ways to give (`data/donate/routes.json`): today the maintainer on
+Patreon (who receives it personally, not tax-deductible), the card saying so in one
+sentence with a badge. The nonprofit Sponsor-a-Can's card was taken out for now on 2026-12-22. Then more direct links, the server's funding goal (no "raised so far": nothing
 tracks it) and any addresses it lists, endorsed charities, and the FAQ. Entries with
 no link or address are not shown. Native and web read the same four data files.
 - Web: `web/pages/donate.html`, `web/pages/donate-app.js`
