@@ -2584,7 +2584,7 @@ mod tests {
         }
         let q = &w["current_quest"];
         assert_eq!(q["home_plot"], "p1", "their quest names their plot: {q}");
-        let places = ship_rooms.iter().filter(|r| r.room_type != humanity_ship::ship_structure::PASSAGE_PURPOSE).count();
+        let places = ship_rooms.iter().filter(|r| crate::relay::handlers::ship_world::is_quest_place(r)).count();
         assert_eq!(q["total_rooms"], serde_json::json!(places + 1), "every place and home: {q}");
 
         let plots = ship_plots.plots.clone();
@@ -2618,7 +2618,7 @@ mod tests {
             let mut world = state.game_world.write().await;
             let id = world.find_player_entity(&walker_key).expect("the walker is in the world");
             let rooms_now = world.rooms.clone();
-            for r in rooms_now.iter().filter(|r| r.room_type != humanity_ship::ship_structure::PASSAGE_PURPOSE && r.id != own_street && r.id != spine) {
+            for r in rooms_now.iter().filter(|r| crate::relay::handlers::ship_world::is_quest_place(r) && r.id != own_street && r.id != spine) {
                 let spot = (1..10)
                     .flat_map(|i| (1..10).map(move |j| (i, j)))
                     .map(|(i, j)| crate::relay::handlers::ship_world::room_point(r, Some((r.size[0] * i as f32 / 10.0, r.size[2] * j as f32 / 10.0))))

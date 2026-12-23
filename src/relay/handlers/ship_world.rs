@@ -161,6 +161,14 @@ pub fn shared_rooms(ship: &ShipStructure) -> Vec<ShipRoom> {
     rooms
 }
 
+/// Whether the explore quest counts `room` as a place: every room of the ship but its passages
+/// (2026-11-14: a zone whose purpose is "corridor", as Row Street's alleys were, is a way through and
+/// no place, as the characters' map already had it). A room in several parts is one place, its first
+/// part, and standing in any of them finds it (2026-12-23, `quest_step_at`).
+pub fn is_quest_place(room: &ShipRoom) -> bool {
+    room.room_type != humanity_ship::ship_structure::PASSAGE_PURPOSE && whole_room(&room.id) == room.id
+}
+
 /// True when `p` lies inside `room`'s box (its faces included).
 pub fn room_contains(room: &ShipRoom, p: [f32; 3]) -> bool {
     (0..3).all(|k| p[k] >= room.position[k] && p[k] <= room.position[k] + room.size[k])
@@ -220,12 +228,9 @@ impl GameWorld {
         self.rooms.first().map(|r| room_point(r, None)).unwrap_or([0.0, 1.0, 0.0])
     }
 
-    /// The rooms the explore quest asks a player to visit: every room of the ship but its
-    /// passages (2026-11-14: a zone whose purpose is "corridor", as Row Street's alleys were, is a
-    /// way through and no place, as the characters' map already had it). A room in several parts is one
-    /// place, its first part, and standing in any of them finds it (2026-12-23, `quest_step_at`).
+    /// The rooms the explore quest asks a player to visit (`is_quest_place`).
     fn quest_places(&self) -> impl Iterator<Item = &ShipRoom> + '_ {
-        self.rooms.iter().filter(|r| r.room_type != humanity_ship::ship_structure::PASSAGE_PURPOSE && whole_room(&r.id) == r.id)
+        self.rooms.iter().filter(|r| is_quest_place(r))
     }
 
     /// The explore quest a fresh player starts on (`spawn_player`): visit every room of the
@@ -1346,7 +1351,8 @@ mod tests {
             assert!(!places.contains(&p.id), "the quest lists the passage {} as a place to visit", p.id);
         }
         assert_eq!(q["total_rooms"].as_u64(), Some(places.len() as u64), "the quest counts the places it lists");
-        assert_eq!(places.len(), world.rooms.len() - passages.len(), "every room but the passages is a place");
+        let parts = world.rooms.iter().filter(|r| whole_room(&r.id) != r.id).count();
+        assert_eq!(places.len(), world.rooms.len() - passages.len() - parts, "every room but the passages is a place, once");
         let (got, greeting) = world.quest_step_at(id, room_point(&passages[0], None));
         assert!(got.is_none() && greeting.is_none(), "stepping into {} counted a visit: {got:?}", passages[0].id);
     }
