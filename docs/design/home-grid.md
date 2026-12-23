@@ -888,6 +888,11 @@ crosses the whole 14.4 km at 7 m/s:
     then the way from there; out here when it is this stop.
   - **Cost.** Nothing is drawn or lit but near the track's own depth. There, the tunnel is 14 blocks
     end to end, its ribs, sleepers and lamps drawn 240 m each way, and about 14 lamps give light.
+  - **In a closed room only what reaches into it is drawn** (`src/engine/closed_rooms.rs`): the stations,
+    their platforms and the tunnel are shut in by concrete, yet the ring over them was drawn behind
+    their ceilings, 12.2 of the 19.7 ms of a frame in the first station's hall. Shadows keep every
+    caster, so the deck still keeps the sun out. The pin `closed_rooms` "0" draws it all, to hold a
+    picture against. The clouds over the planet, 4.8 ms of the rest, are still worked out there.
   - Still to do: the second track with its far platforms (a bridge at the stair's landing 6 m up), all
     ten stops with a car every three minutes, a stair cell's design for the stops between; other
     riders are seen a few metres back in a moving car, by the time their place takes to arrive;

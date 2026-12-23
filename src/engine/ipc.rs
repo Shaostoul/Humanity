@@ -1905,6 +1905,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         let held = crate::engine::trams::hold(state, t.trim());
         log::info!("Showcase: tram -> {t} ({})", if held { "held" } else { "running" });
     }
+    // {"closed_rooms":"0"} draws the ring behind a closed room's walls too (engine/closed_rooms.rs, the red
+    // twin); anything else leaves it out.
+    if let Some(t) = grab("closed_rooms") {
+        state.closed_rooms_off = t.trim() == "0";
+        log::info!("Showcase: closed_rooms -> {}", !state.closed_rooms_off);
+    }
     if let Some(t) = grab("zone_view_ship") {
         let t = t.trim();
         state.gui_state.world.zone_view_ship = if t == "auto" || t.is_empty() { None } else { Some(t.to_string()) };

@@ -330,6 +330,8 @@ pub mod tree_card_stage;
 pub mod tram_look;
 /// Riding the tram: its clock, a rider carried, its doors, the card on the HUD, its lamps and drawing.
 pub mod trams;
+/// What a closed room hides from the scene's drawing.
+pub mod closed_rooms;
 /// The rig's readout of the ground under the near trees and the eye, against
 /// the ground actually drawn there (BUG-156, 2026-10-05).
 pub mod tree_ground;
