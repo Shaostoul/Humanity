@@ -476,12 +476,21 @@ translated. The proposal, in order:
 2. **Real-life guides that hold anywhere** (about 150,000 words): safe water, first aid, wounds,
    burns, heat and cold, hygiene, food keeping, growing food. Each needs more than a translation. They
    name American agencies, telephone numbers and rules, so the guide must say which country a rule
-   or number belongs to and give the reader's own. **Two are done (2026-12-23):** First Aid Until
-   Help Arrives and Mental Health Under Strain. The way they were done is the way for the next:
+   or number belongs to and give the reader's own. **Seven are done (2026-12-23):** First Aid Until
+   Help Arrives and Mental Health Under Strain, then the five others that the danger rows of the front
+   page's search open: How Your Body Works, Bleeding and Wounds, When Food or Water Makes You Sick, Where
+   Your Own Electrical Work Stops, Floating and Boats. The way they were done is the way for the next:
    - **The numbers go into the English first**, in one table near the top, because an English reader
      in Singapore needs them too; a step then says "911 (or your own emergency number)", and "in the
      United States" stands beside anything that holds only there. The Chinese says 拨打急救电话
      (在美国是 911).
+   - **A guide without a table of its own points to the one in First Aid Until Help Arrives** and says at
+     each 911 that it is American. Floating and Boats has a table because danger on the water has numbers
+     of its own (the coast guard, the sea rescue centre).
+   - **American practice is marked, not only American numbers:** the colours of wires, for one, are
+     different elsewhere.
+   - **Metric stands first, the English guide's figure after it in brackets.** A limit is rounded towards
+     safety: "at least" up, "at most" down.
    - **A table goes by what is happening, not by the name of a service,** where more than one service
      could be meant. 急救电话 means the ambulance to a reader, and in mainland China someone about to
      take their own life, with nobody hurt yet, is a call to 110. So the mental health guide's columns
