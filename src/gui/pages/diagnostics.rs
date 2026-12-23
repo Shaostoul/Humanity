@@ -46,7 +46,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &GuiState) {
         }
         card = system(card, theme, state);
     }
-    card.paint(ctx, egui::Id::unique(ID), Layer::Tooltip, Place::Anchor(egui::Align2::RIGHT_TOP, egui::vec2(-8.0, 44.0)));
+    card.paint(ctx, egui::Id::unique(ID), Layer::Tooltip, Place::Anchor(egui::Align2::RIGHT_TOP, egui::vec2(-8.0 - crate::gui::pages::menu::corners::sides(ctx).1, 44.0)));
 }
 
 /// Small words in `color`.

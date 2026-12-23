@@ -105,6 +105,65 @@ fn a_picture_says_its_name_in_bold_and_a_word_does_not_repeat_itself() {
     assert!(read(HintDisplay::Off, &words).is_empty(), "and nothing with hints off");
 }
 
+/// ON ONE LINE, GOING ON FROM THE ICON (navigation-redesign.md 13.25, the operator, 2026-12-22: "Icons can
+/// be by themselves, mouse over shows horizontal text then description continue right."): beside an icon
+/// at the window's left its name in bold, then what it does, all level with it; beside one at the right
+/// the name next to it still and the rest leftward; there the moment the pointer is, with no wait; shut by
+/// a press until the pointer comes back; with hints Off the name alone.
+/// Seen red 2026-12-22 with the name always put first from the left: "right: the name stands by its icon".
+#[test]
+fn an_icons_hint_goes_on_from_it_on_one_line() {
+    let icon = Rect::from_min_size(Pos2::new(700.0, 400.0), egui::vec2(48.0, 44.0));
+    let (name, hint) = (t("nav.back"), t("nav.back_hint"));
+    for right in [false, true] {
+        let side = if right { "right" } else { "left" };
+        let (ctx, _theme) = context();
+        // The ordinary hint's wait, which this one does not keep.
+        ctx.global_style_mut(|s| s.interaction.tooltip_delay = 1.0e6);
+        let (spot, pivot) = if right { (icon.left_center(), egui::Align2::RIGHT_CENTER) } else { (icon.right_center(), egui::Align2::LEFT_CENTER) };
+        let mode = std::cell::Cell::new(HintDisplay::Full);
+        let mut draw = |ctx: &egui::Context| {
+            set_mode(ctx, mode.get());
+            ctx.root_ui(|root| {
+                egui::CentralPanel::default().show(root, |ui| {
+                    let _ = ui.interact(icon, Id::unique("an icon"), egui::Sense::click()).called(name).hint_at(spot, pivot, "nav.back_hint");
+                })
+            });
+        };
+        let mut over = |events: Vec<egui::Event>| -> (Vec<Rect>, Vec<Rect>) {
+            let mut all = painted(&pass(&ctx, events, &mut draw));
+            all.retain(|(_, w)| w.text() == name || w.text() == hint);
+            let of = |s: &str| all.iter().filter(|(_, w)| w.text() == s).map(|(at, w)| Rect::from_min_size(*at, w.size())).collect();
+            (of(name), of(hint))
+        };
+        let (to, away) = (|| vec![egui::Event::PointerMoved(icon.center())], || vec![egui::Event::PointerMoved(Pos2::new(20.0, 20.0))]);
+        let button = |pressed| vec![egui::Event::PointerButton { pos: icon.center(), button: egui::PointerButton::Primary, pressed, modifiers: Default::default() }];
+        over(Vec::new());
+        assert_eq!(over(Vec::new()), (vec![], vec![]), "{side}: nothing until the pointer comes");
+        over(to());
+        let (names, said) = over(Vec::new());
+        assert_eq!((names.len(), said.len()), (2, 1), "{side}: the name painted twice (bold), then what it does");
+        let (n, d) = (names[0].union(names[1]), said[0]);
+        for r in [n, d] {
+            assert!((r.center().y - icon.center().y).abs() < 1.5, "{side}: level with its icon: {r:?}");
+        }
+        if right {
+            assert!(n.right() <= icon.left() && d.right() < n.left(), "{side}: the name stands by its icon, the rest left of it: {n:?}, {d:?}");
+        } else {
+            assert!(n.left() >= icon.right() && d.left() > n.right(), "{side}: the name, then the rest: {n:?}, {d:?}");
+        }
+        over(button(true));
+        over(button(false));
+        assert_eq!(over(Vec::new()), (vec![], vec![]), "{side}: a press shuts it");
+        over(away());
+        over(Vec::new());
+        mode.set(HintDisplay::Off);
+        over(to());
+        let (names, said) = over(Vec::new());
+        assert_eq!((names.len(), said.len()), (2, 0), "{side}: with hints off, back over it, the name alone");
+    }
+}
+
 /// The hinted controls `draw` shows with no words on them and no name, and those that say in bold
 /// what is written on them already. A box to tick, a slider and a text box are not pictures: their
 /// words stand beside them.

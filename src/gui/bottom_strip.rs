@@ -86,10 +86,14 @@ pub fn height(ctx: &egui::Context) -> f32 {
         .map_or(0.0, |(_, h)| h)
 }
 
-/// The screen above the bottom strip: where a window kept clear of it may go.
+/// The screen above the bottom strip and between the four corners' side bars (pages/menu/corners.rs):
+/// where a window kept clear of them may go.
 pub fn room_above(ctx: &egui::Context) -> egui::Rect {
     let mut r = ctx.content_rect();
     r.max.y -= height(ctx);
+    let (left, right) = crate::gui::pages::menu::corners::sides(ctx);
+    r.min.x += left;
+    r.max.x -= right;
     r
 }
 

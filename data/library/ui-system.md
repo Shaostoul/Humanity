@@ -266,6 +266,16 @@ line twice, a hair apart, which works for every script the fonts hold. Checked a
 and fails on a hinted control with no words on it and no name; `scripts/tests/hints-web.test.js`
 does the same for the website's own markup, and `node scripts/phone-web.js` for what its scripts draw.
 
+**The four corners say it on one line** (operator, 2026-12-22: "mouse over shows horizontal text then
+description continue right. Easier on the eyes."): an icon in a corner's column opens its hint at once,
+in its own row, the name in bold and then the description after it, as if the row went on into the
+page. In a column on the right side it runs leftwards, the name still next to the icon. What stands in
+the corners' bars opens the same line past its bar, between the columns. A line longer than the room
+wraps under itself, never past the window. In the app that is `.hint_at(spot, pivot, key)`
+(`src/gui/widgets/hint.rs`), on the website `cornerLine` (`web/shared/shell.js`); a new control in the
+corners uses it, and anything on a page keeps the ordinary hint. navigation-redesign.md 13.25 has the
+rest.
+
 **The hint modes** are the person's (Settings > Appearance on the desktop app, Settings > Appearance
 > Page Hints on the website, the same three): **Full** shows each setting's description under it
 and every control's hint on hover; **Hover** tucks the descriptions behind a small (?) and keeps
