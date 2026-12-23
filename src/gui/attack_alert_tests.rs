@@ -203,3 +203,30 @@ fn each_style_takes_its_token_and_solid_holds_still() {
     let l = look(&theme, a).unwrap();
     assert_eq!(crate::gui::pages::escape_menu::channeling_color(&theme, a, true, theme.accent()), l.line());
 }
+
+/// BUG-686: no style flashes more than three times in any one second, at any speed a person can set or
+/// type into theme.ron, because faster flashing can cause seizures. Counted the way the standard does:
+/// each time the lines go from dim to bright is one flash.
+#[test]
+fn no_style_flashes_more_than_three_times_in_any_second() {
+    const FPS: usize = 240;
+    let mut theme = crate::gui::theme::load_theme();
+    theme.animations_enabled = true;
+    for style in [atk::PULSE_RED, atk::PULSE_YELLOW, atk::FLASH_WHITE] {
+        theme.attack_indicator_style = style;
+        for speed in [0.5, 1.0, 3.0, 5.0, 50.0, f32::INFINITY] {
+            theme.attack_indicator_speed = speed;
+            let light: Vec<i32> = (0..FPS * 6)
+                .map(|k| {
+                    let c = look(&theme, k as f32 / FPS as f32).unwrap().line();
+                    c.r() as i32 + c.g() as i32 + c.b() as i32
+                })
+                .collect();
+            let middle = (light.iter().min().unwrap() + light.iter().max().unwrap()) / 2;
+            let flashes: Vec<usize> = (1..light.len()).filter(|&k| light[k - 1] <= middle && light[k] > middle).collect();
+            let most = flashes.iter().map(|&a| flashes.iter().filter(|&&b| b >= a && b < a + FPS).count()).max().unwrap_or(0);
+            assert!(most <= 3, "style {style} at speed {speed}: {most} flashes in one second");
+            assert!(!flashes.is_empty(), "style {style} at speed {speed} still moves");
+        }
+    }
+}

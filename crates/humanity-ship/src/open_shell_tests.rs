@@ -110,7 +110,7 @@ fn ship() -> ShipStructure {
     ron::from_str(text).expect("the small ship parses")
 }
 
-/// A FENCE ON THE LINE STOPS THE WALK (2026-12-22, BUG-686): two yards open to each other over a
+/// A FENCE ON THE LINE STOPS THE WALK (2026-12-22, BUG-687): two yards open to each other over a
 /// stretch are joined there only where what marks the line can be stepped over
 /// (`wall_collision::STEP_UP_M`). A 0.9 m fence keeps the line on both sides of it, and is no way
 /// through for whatever lists them; a mowing strip and nothing at all are crossed as before.

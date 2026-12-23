@@ -60,6 +60,8 @@ tests for every lighting decision about the sky:
   night x moon risen x phase, between `NIGHT_FLOOR_I` (0.12, a moonless night) and `MOON_FULL_I`
   (0.26, a full moon), coloured `MOON_RGB`. The fill is gated on type-12 terrain by the Sun's angle so
   it cannot light the day side (`smoothstep(-0.08, 0.12, sun_ndl)` in `frag_tail`).
+  Checked against the code 2026-12-22: that gate falls with the Sun's height, so on flat planet ground it
+  shuts the moonlight out at NIGHT, a fault to fix (renderer-roadmap.md, O2).
 - **What shows by day**: `sky_disc` (:292) picks the daytime Moon to show through the blue sky;
   `fog_share` (:334) and `dome_cover` say how much fog and air hide it.
 
@@ -125,7 +127,9 @@ video memory (`max_probes x 3,392 B + 64,800 B`) are `data/gui/bounced_light_det
   Setting: "Room light shadows" (Off, Simplified, Full). Plans: [local-light-shadows.md](local-light-shadows.md)
   and [sun-cascades.md](sun-cascades.md).
 - **Clouds** shade the ground through the cloud coverage field (v0.898) and
-  [cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md).
+  [cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md). Checked against the code 2026-12-22: only
+  textured terrain, by up to 35%. The Sun's own strength is the same in a storm, so everything else stays
+  in full sun (renderer-roadmap.md, O1).
 
 ### 2.7 The order in `frag_tail`
 

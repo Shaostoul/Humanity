@@ -27,6 +27,25 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "One reactor for every 500 homes" (mothership-master-plan.md 1.24)
+
+What a person sees: Colony's card "The colony's power" used to say the whole ship ran on one 30 MW reactor. It now says there is
+one for every 500 homes, what kind, and how many this ship has: 70, 2,100 MW in all. Its Yard card says the yard runs on
+sunlight from its mirror, not on reactors. New for modders: `homes_a_reactor` in `data/ship_power.ron`. Nothing
+changed in what a home draws. Updated in the commit: mothership-master-plan.md, ship-life-support.md,
+closed-loop-test.md, FEATURES.md, tuning-numbers.md. Out of date: the glossary's "Ship's Reactor", the help topic for Colony if it
+says "the reactor". Chinese: `colony.power_plant`,
+`colony.power_plant_count`, `yard.limit_power`.
+
+### 2026-12-22, the homepage's seven choices show at once (front-door.md section 7.3)
+
+What a person sees: "What brought you here?" and its seven choices stand under the search on the homepage, where the
+button "New here? Start here" was. One press shows the answer, on the same page. On a phone the choices are their
+names, two across. https://united-humanity.us/#start still leads there. Updated in the commit: front-door.md,
+navigation.md, web-native-parity.md, FEATURES.md, PAGES.md. To check: any guide, post draft or picture that tells
+people to press "Start here" on the homepage. Chinese: `front_door.start` and `start_hint` are gone, `start_intro`
+and `start_change_hint` are shorter, their Chinese read by the Chinese lane.
+
 ### 2026-12-22, "A pixel asks only the lamps that can reach it" (BUG-685)
 
 - The lamps' box (BUG-631) is cut into slices that list their lamps, so a lit street or room costs what its own lamps do. No light changes and there is no new setting.

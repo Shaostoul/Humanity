@@ -353,7 +353,9 @@ The colour is the person's style (`attack_indicator_style`): Pulse red pulses th
 token between bright and dark, Pulse yellow its `warning` token, Flash white blinks between
 `text_strong` and `danger`, Solid (no motion) holds `danger` still, and so does every style with
 the Animations master switch Off; None (sound only) shows nothing. Speed is
-`attack_indicator_speed`. "Test attack pulse for 3s" raises the same alert a hit does.
+`attack_indicator_speed`, and no speed takes a style past 2.5 flashes a second
+(`MOST_FLASHES_A_SECOND`): more than three in any one second can cause seizures, and Flash white had
+blinked 5.7 times a second until BUG-686. "Test attack pulse for 3s" raises the same alert a hit does.
 
 **One clock.** The alert runs on real time (`attack_alert::clock`, seconds since the app started),
 read by every writer and by the one place that ends it (`attack_alert::settle`, once a frame).

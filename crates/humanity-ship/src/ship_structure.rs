@@ -1557,7 +1557,7 @@ impl ShipStructure {
     /// up between cells, so the street of a shared place two cells round stands 0.24 m over the
     /// spine it meets, and a person steps up onto it (crates/humanity-ship/src/ring_plots.rs). A span
     /// whose line is marked by more than a step (a fence, a front wall: `OpenSpan::height`) joins
-    /// nothing: the walk keeps its line and goes round (BUG-686).
+    /// nothing: the walk keeps its line and goes round (BUG-687).
     pub fn open_span_cuts(&self, zi: usize) -> Vec<ShellCut> {
         self.open_span_joins(zi).into_iter().map(|(_, c)| c).collect()
     }

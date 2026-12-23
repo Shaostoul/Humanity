@@ -434,10 +434,16 @@ fn planet_lines(def: &PlanetDef) -> [String; 3] {
     ]
 }
 
-/// The colony's power plant and your home's tie to it: the plant, then the meter.
+/// The colony's reactors and your home's tie to them: what one is and how many homes share it, how
+/// many this ship has, then the meter.
 fn power(ui: &mut Ui, theme: &Theme, state: &GuiState) {
     match &state.world.colony_plant {
-        Some(plant) => line(ui, theme, &tf("colony.power_plant", &[("plant", &humanity_core::data_words::said(&["ship_power.ron"], &plant.reactor)), ("mw", &format!("{:.0}", plant.electric_watts / 1.0e6))])),
+        Some(plant) => {
+            let mw = |w: f64| thousands((w / 1.0e6).round() as usize);
+            let kind = humanity_core::data_words::said(&["ship_power.ron"], &plant.reactor);
+            line(ui, theme, &tf("colony.power_plant", &[("homes", &thousands(plant.homes_a_reactor as usize)), ("plant", &kind), ("mw", &mw(plant.watts_each))]));
+            line(ui, theme, &tf("colony.power_plant_count", &[("homes", &thousands(plant.homes as usize)), ("n", &thousands(plant.reactors as usize)), ("mw", &mw(plant.watts()))]));
+        }
         None => line(ui, theme, t("colony.power_no_plant")),
     }
     let feed = &state.world.power_ship;

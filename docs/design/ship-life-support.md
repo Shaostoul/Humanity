@@ -572,7 +572,11 @@ through a mirror, during the closed-loop review) gives "Power plant output, net
 2x30 MW(e)", and a home draws what the plant delivers, so `data/ship_power.ron`
 carries the net 30 MWe since 2026-10-23. At the family home's 61.8 kWh a day
 (2.6 kW) one reactor carries about 11,500 such homes, which is what
-"effectively unlimited" means: no home comes near it.
+"effectively unlimited" means: no home comes near it. *Since 2026-12-22* the ship
+has one for every 500 homes, the operator's rule of 2026-12-15, so 70 on the steel
+ship, counted from the homes its generator gives it (`homes_a_reactor`,
+`ship_power::ShipPlant`; [mothership-master-plan.md](mothership-master-plan.md) 1.24
+has their weight, fuel and heat). Colony's Power card says how many.
 
 **How the modes behave now.**
 

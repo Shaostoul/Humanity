@@ -437,6 +437,10 @@ fn picture((kind, plan_id): &Picture, worn: &Worn, ground: Ground, px: u32, look
     let roof = worn.roof().map(|shape| design.body.bake_roof(shape)).unwrap_or_default();
     let mut sheets = shell_sheets(&shell, &roof, worn);
 
+    for (v, i, [r, g, b, cover]) in &shell.glass_walls {
+        sheets.push(Sheet { vertices: v, indices: i, paint: Paint::Glass { rgb: [*r, *g, *b], cover: *cover, rough: GLASS_ROUGH }, at: Vec3::ZERO });
+    }
+
     // The garden: its ground, a mesh a look; its beds; its plants, as many as the near garden's.
     let plans = GardenPlan::for_plot(dir, kind, plan_id.as_deref());
     let mut soil: BTreeMap<&str, (Vec<Vertex>, Vec<u32>)> = BTreeMap::new();
