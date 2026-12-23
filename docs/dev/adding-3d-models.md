@@ -24,8 +24,7 @@ Four entry points on `AssetManager`, all native-gated:
 - `parse_gltf_mesh_with_texture(relative_path)` - CPU-only: geometry plus the
   base-color texture decoded to RGBA8, `Some((rgba, width, height))` when the
   first primitive's material has a `pbrMetallicRoughness.baseColorTexture`,
-  `None` otherwise. The one most callers use: placed machines
-  (`src/engine/home_meshes.rs`), garden plants (`src/engine/plant_pass.rs`),
+  `None` otherwise. The one most callers use: garden plants (`src/engine/plant_pass.rs`),
   near trees (`src/engine/near_tree_models.rs`).
 - `parse_gltf_mesh_textured(device, relative_path)` - GPU convenience over the
   above: uploads the mesh, hands back `(Mesh, Option<texture>)` ready for
@@ -33,6 +32,13 @@ Four entry points on `AssetManager`, all native-gated:
 - `load_gltf(renderer, relative_path)` - the CACHED path: registers the mesh
   on the renderer and returns a mesh index, cached per path (re-read on every
   call with the reuse switch off). No caller outside `src/assets/mod.rs` today.
+
+**Placed machines and furniture** use `parse_gltf_model(relative_path, pictures)` in
+`src/assets/model_pictures.rs` (2026-12-22): the same shape and colour picture, and the
+metallic-roughness, occlusion and normal pictures when the file has them.
+`src/renderer/model_materials.rs` turns those into material type 30, which has metal, gloss and
+relief; a file without a metallic-roughness picture draws as type 19, colour only
+([blender-models.md](../design/blender-models.md)).
 
 Two other readers exist for other jobs: rigged characters go through
 `src/assets/skin.rs`, which reads every primitive drawn with a skin
@@ -49,8 +55,8 @@ Hard limits every model must respect:
 2. **Indexed triangles required.** No indices = rejected with an error.
 3. **Missing normals** get generated flat face normals; **missing UVs** get a
    planar projection. Export real ones for anything smooth or textured.
-4. **One material.** A single base-color texture at most; normal/ARM maps and
-   `KHR_*` extensions are ignored.
+4. **One material.** A single base-color texture at most; normal/ARM maps are read only for
+   machines and furniture (above), and `KHR_*` extensions are ignored.
 5. **Textures decode to RGBA8 and downscale to max 1024x1024**
    (`decode_base_color_texture` + `downscale_rgba_if_needed`, Triangle filter,
    aspect preserved) to keep per-model VRAM sane. jpg and png sources work

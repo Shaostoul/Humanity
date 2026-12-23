@@ -2165,9 +2165,9 @@ page's Where we stand on both apps (see Mission, under Web Tools and Utilities);
 A title screen with tools in it, adopted by the operator on 2026-11-02 ("Let's do it"), in place of the
 seven-screen picture-book page: the mission in a line, what HumanityOS is (the tools and the game), one
 search box that reads plain words, one question, "What brought you here?", its seven choices shown at once
-(no button in front of them since 2026-12-22), eight buttons to the in-depth areas and one row
-of update cards (as many as fit at 220 px, at most nine; a swipe row on a phone). Each choice has one first
-thing to open (Grow food has a second, for someone whose plant looks sick) and its quest chain
+(no button in front of them since 2026-12-22), eight buttons to the in-depth areas under
+"Or go straight to", and one row of update cards (as many as fit at 220 px, at most nine; a swipe row on a
+phone). Each choice has one first thing to open (Grow food has a second, for someone whose plant looks sick) and its quest chain
 sharing the ticks of the Tasks page's suggested cards. The standard 1,100 px column. No chat on the page (the operator:
 "Let's exclude it from the front page"); the Chat button opens the chat. The welcome step for a
 visitor the chat sent here (`?welcome=1`) is part of it, and follows only a `?return=` of this site
@@ -2185,7 +2185,7 @@ visitor the chat sent here (`?welcome=1`) is part of it, and follows only a `?re
   page: `web/shared/plain-words.js`, `crates/humanity-core/src/plain_words.rs`; the examples both must find:
   `tests/fixtures/plain-search-cases.json`; a guide's own words for what it answers: `search` in
   `data/library/catalog.json` (2026-12-22). Chinese has its own rows for a sick plant and its own examples
-  (`plain-search-cases.zh.json`), and words about wanting to die lead to "Mental Health Under Strain" in both languages
+  (`plain-search-cases.zh.json`), and words that a person is in danger decide the answer alone in both languages (`alone`)
 - Server: `GET /api/front-door`, `GET /api/releases` (the Devlog), `POST /api/release-signature`
   (`src/relay/front_door.rs`, table `release_signatures` in `src/relay/storage/front_door.rs`); the check
   is `crates/humanity-protocol/src/release_signature.rs`, the desktop updater's own; `just sign-release`
@@ -5586,6 +5586,24 @@ page's music card the playing score's memory and how many notes stream (`music.m
   and `lzma.js` (FreePats' .7z), `scripts/serve-instrument-packs.js` (try packs on 127.0.0.1);
   upload recipe in `docs/ai/release.md`, "Instrument packs"
 - Web: none yet (the website plays no music until music.md rung 9)
+
+### Models with their own metal, gloss and relief, and machine models made by scripts (2026-12-22)
+A machine or a piece of furniture whose file says how rough and how metal it is now draws that way
+(`docs/design/blender-models.md`): chrome reflects the room it stands in and the ceiling panel as the
+square it is, enamel has a sheen, and a relief catches the light. The first model of our own is the
+washing machine, 9,948 triangles from a 50-line script that Blender runs in the background, CC0; players
+never need Blender. Furniture detail's Simple level halves the new pictures too, and Boxes draws none.
+- Native: `src/renderer/model_materials.rs` (type 30), `src/assets/model_pictures.rs`,
+  `src/engine/machine_models.rs` (a home's files read several at a time), `src/renderer/room_probes_gpu.rs`
+  and `bounced_light_detail.rs` (the rooms' faces), `src/renderer/light.rs` (`RoomLight::panel`)
+- Shaders: `assets/shaders/pbr/86-shiny.wgsl`, `85-room-gi.wgsl` (`gi_room_seen`), `90-fragment-main.wgsl`
+  (type 30), `assets/shaders/room_probes_update.wgsl`
+- Data: `data/lighting/light_types.ron` (`panel_m`), `data/machines/*.ron` (`model:`)
+- Assets: `assets/models/machines/` (`SOURCE.md`, `manifest.json`, one folder a model)
+- Tools: `scripts/blender/` (`build.js`, `hos_model.py`, `surfaces.json`, `models/*.py`); `just blender-models`
+- Tests: `scripts/tests/blender-models.test.js`, the `model_materials`, `machine_models` and `model_pictures`
+  lib tests, `what_a_shiny_model_reflects_is_guarded_by_its_switch_and_its_type`
+- Web: none (the website draws no 3D home)
 
 ### NVIDIA SimReady props: real-scale furniture, fixtures, tools and safety gear (2026-11-09)
 The project's first 3D models that are not CC0 (`docs/design/simready-props.md`; licence research

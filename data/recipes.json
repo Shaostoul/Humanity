@@ -4759,8 +4759,8 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_g",
-          "label": "Cloth",
+          "id": "thread_g",
+          "label": "Thread",
           "qty": 3200
         }
       ],
@@ -7048,8 +7048,8 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "cloth_g",
-          "label": "Cloth",
+          "id": "thread_g",
+          "label": "Thread",
           "qty": 215
         }
       ],
@@ -7061,7 +7061,7 @@
         }
       ],
       "craft_time_sec": 5,
-      "station": "Sewing Machine",
+      "station": "",
       "skill": "Tailoring",
       "skill_level": 1,
       "description": "Knit a cold-weather cap",

@@ -333,6 +333,134 @@ fn room_gi_ambient(tag: f32) -> vec3<f32> {
     return textureLoad(room_gi_atlas, texel, 0).rgb * (1.0 - room_gi.rooms[ri].bmin.w);
 }
 
+// ── WHAT A SHINY THING SEES OF ITS ROOM (renderer roadmap rung 3, the shell, 2026-12-22) ──
+//
+// A mirror-smooth ring reflects the room it stands in, and nothing gave it any:
+// the probes hold light gathered from half the room at once. The room's box has
+// six faces; cs_ambient works out the light each of 8 x 8 spots a face sends
+// back anyway (the lamps, the sun through a glass lid, the bounce, times the
+// face's own colour), so it now keeps them, 10 x 10 texels a face with their
+// border, six faces side by side per room, in the rows just above the ambient
+// row. A reflected ray meets the box once and reads one spot, or three where it
+// falls near an edge. The first GI_FACE_ROOMS rooms (your own; a neighbour's
+// come after them) keep theirs.
+//
+// THE CONE. a = roughness squared (GGX alpha); a cone about 2a wide a metre of
+// the way stands for the lobe. Near an edge the cone is on two faces at once,
+// so their light is mixed by how far into it the edge is; and as the lobe grows
+// as wide as a probe's own, the probes answer instead.
+//
+// What stands IN the room (the basin, the person) is not in the box: screen
+// space reflections and room captures are the roadmap's next rungs, over this.
+const GI_FACE_N: f32 = 8.0;
+const GI_FACE_TILE: u32 = 10u;
+// How many rooms keep their faces: the atlas's width over six tiles.
+const GI_FACE_ROOMS: u32 = 135u;
+
+// The top-left border texel of a face's tile, in an atlas (or scratch) `high` texels tall.
+fn gi_face_at(room: u32, face: u32, high: u32) -> vec2<u32> {
+    return vec2<u32>((room * 6u + face) * GI_FACE_TILE, high - 1u - GI_FACE_TILE);
+}
+
+// What face `face` of a room sends back from the spot `at` (0 to 1 along the
+// box's x, y and z): gi_amb_cell_point's own two ways along each face.
+fn gi_face_light(room: u32, face: u32, at: vec3<f32>) -> vec3<f32> {
+    var uv = at.xz;
+    if (face < 2u) {
+        uv = at.yz;
+    } else if (face > 3u) {
+        uv = at.xy;
+    }
+    let texel = vec2<f32>(gi_face_at(room, face, room_gi.header.atlas.y)) + vec2<f32>(1.0)
+        + clamp(uv, vec2<f32>(0.0), vec2<f32>(1.0)) * GI_FACE_N;
+    return textureSampleLevel(room_gi_atlas, room_gi_samp, texel / vec2<f32>(room_gi.header.atlas.xy), 0.0).rgb;
+}
+
+// Distance from p (inside the box) along d to the wall it hits, and which
+// face (room_probes::trace_box). x = t, y = face.
+fn gi_trace_box(p: vec3<f32>, d: vec3<f32>, bmin: vec3<f32>, bmax: vec3<f32>) -> vec2<f32> {
+    var t = 3.4e38;
+    var face = 2u;
+    if (d.x > 1.0e-8) {
+        let tx = (bmax.x - p.x) / d.x;
+        if (tx < t) { t = tx; face = 1u; }
+    } else if (d.x < -1.0e-8) {
+        let tx = (bmin.x - p.x) / d.x;
+        if (tx < t) { t = tx; face = 0u; }
+    }
+    if (d.y > 1.0e-8) {
+        let ty = (bmax.y - p.y) / d.y;
+        if (ty < t) { t = ty; face = 3u; }
+    } else if (d.y < -1.0e-8) {
+        let ty = (bmin.y - p.y) / d.y;
+        if (ty < t) { t = ty; face = 2u; }
+    }
+    if (d.z > 1.0e-8) {
+        let tz = (bmax.z - p.z) / d.z;
+        if (tz < t) { t = tz; face = 5u; }
+    } else if (d.z < -1.0e-8) {
+        let tz = (bmin.z - p.z) / d.z;
+        if (tz < t) { t = tz; face = 4u; }
+    }
+    return vec2<f32>(max(t, 0.0), f32(face));
+}
+
+// All of a room's indirect light at p facing n: its probes as far as they weigh,
+// its ambient colour for the rest.
+fn gi_room_light(ri: u32, p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
+    let w = room_gi.rooms[ri].bmin.w;
+    var light = vec3<f32>(0.0);
+    if (w < 1.0) {
+        let texel = vec2<i32>(i32(room_gi.rooms[ri].lights.w), i32(room_gi.header.atlas.y) - 1);
+        light = textureLoad(room_gi_atlas, texel, 0).rgb * (1.0 - w);
+    }
+    if (w > 0.0) {
+        light = light + gi_sample_room(ri, p, n) * w;
+    }
+    return light;
+}
+
+// The room's light along `d` from a surface at p, for a lobe of GGX alpha `a`:
+// rgb, and in w how much of the way leads out of the room (a lid that is open,
+// or glass, times what the glass passes): the caller adds what is out there.
+// `w` is the share the probes take (gi_lobe_probes).
+fn gi_room_seen(ri: u32, p: vec3<f32>, d: vec3<f32>, a: f32, w: f32) -> vec4<f32> {
+    let bmin = room_gi.rooms[ri].bmin.xyz;
+    let bmax = room_gi.rooms[ri].bmax.xyz;
+    let size = max(bmax - bmin, vec3<f32>(0.01));
+    let q = clamp(p, bmin + vec3<f32>(0.001), bmax - vec3<f32>(0.001));
+    let hit = gi_trace_box(q, d, bmin, bmax);
+    let at = clamp((q + d * hit.x - bmin) / size, vec3<f32>(0.0), vec3<f32>(1.0));
+    let face = u32(hit.y);
+    let room = room_gi.rooms[ri].lights.w;
+    var light = gi_face_light(room, face, at);
+    var lid = select(0.0, 1.0, face == 3u);
+    let wide = max(hit.x * 2.0 * a, 0.002);
+    for (var k = 1u; k < 3u; k = k + 1u) {
+        let axis = (face / 2u + k) % 3u;
+        let near_hi = at[axis] > 0.5;
+        let edge = select(at[axis], 1.0 - at[axis], near_hi) * size[axis];
+        let share = 0.5 * (1.0 - smoothstep(0.0, wide, edge));
+        if (share > 0.0) {
+            let other = axis * 2u + select(0u, 1u, near_hi);
+            light = mix(light, gi_face_light(room, other, at), share);
+            lid = mix(lid, select(0.0, 1.0, other == 3u), share);
+        }
+    }
+    if (w > 0.0) {
+        light = mix(light, gi_room_light(ri, q, d), w);
+    }
+    let open = (room_gi.rooms[ri].lights.z & GI_ROOM_OPEN) != 0u;
+    return vec4<f32>(light, lid * (1.0 - w) * select(room_gi.rooms[ri].bmax.w, 1.0, open));
+}
+
+// How much of a lobe of GGX alpha `a` the probes answer: all of it at the width
+// a probe gathers over (roughness 0.76), nothing worth reading for a mirror.
+fn gi_lobe_probes(a: f32) -> f32 {
+    let w = clamp(4.0 * a * a / (1.0 + a * a), 0.0, 1.0);
+    return select(w, 0.0, w < 0.02);
+}
+
 // ── FLOORS BETWEEN STOREYS (ship homes increment 7, lane L) ──
 //
 // A solid floor slab keeps lamp light and sunlight on its own side. The slabs

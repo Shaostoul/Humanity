@@ -498,7 +498,7 @@ pub(crate) struct EngineState {
     /// Boxes, which shrinks it to one pixel): a level change replaces the picture in place.
     /// reuse: site: a machine model's picture, uploaded again on every home rebuild with the switch
     /// off (`home_reuse::model_material_kept`).
-    pub(crate) machine_model_materials: std::collections::HashMap<String, (usize, u32)>,
+    pub(crate) machine_model_materials: std::collections::HashMap<String, crate::engine::machine_models::ModelMaterial>,
     /// Mesh/material cache for decoration models so world reloads reuse
     /// GPU resources instead of re-appending them.
     /// reuse: world decorations' models, read once per run from files that do not change while it

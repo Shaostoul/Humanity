@@ -658,6 +658,14 @@ map-packs *args:
 simready *args:
     node scripts/simready/build.js all {{args}}
 
+# Build the machine models our own scripts describe (scripts/blender/models/*.py), in the person's own
+# Blender running in the background: no window, no add-on, nothing sent anywhere. With no name it lists
+# them and says which are out of date; `--stale` builds those; `--preview` also draws a quick picture.
+# Without Blender it says so plainly, and the game never needs it (docs/design/blender-models.md).
+# Build our own machine models in Blender: `just blender-models washer --preview`
+blender-models *args:
+    node scripts/blender/build.js {{args}}
+
 # Rebuild the SimReady outputs from the build folder in memory and compare every byte with what is
 # committed (the byte-stable gate); says so plainly when Blender or zlib changed version.
 simready-check *args:

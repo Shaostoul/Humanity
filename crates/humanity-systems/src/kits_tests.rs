@@ -144,11 +144,14 @@ fn a_thing_is_made_where_it_really_is() {
         ("kit_kitchen_scale_0", "electronics_bench_0", "electronics", "plastic_pellets_g"),
         ("kit_drill_electric_0", "workbench_0", "mechanics", "steel_beads_g"),
         ("weave_cloth", "loom_0", "textiles", "thread_g"),
+        ("build_rug", "loom_0", "textiles", "thread_g"),
     ] {
         assert_eq!((r(id).required_station.as_deref(), r(id).skill_required.as_deref(), r(id).inputs[0].0.as_str()), (Some(station), Some(skill), of), "{id}");
     }
     assert_eq!((r("spin_thread").inputs[0].0.as_str(), r("spin_thread").product()), ("fiber_g", Some("thread_g")));
     assert_eq!(r("weave_cloth").product(), Some("cloth_g"));
+    // Knitting is done by hand, and out of thread: nothing is knitted from finished cloth.
+    assert_eq!((r("sew_hat_beanie").required_station.as_deref().unwrap_or(""), r("sew_hat_beanie").inputs[0].0.as_str()), ("", "thread_g"));
     // The rolling mill rolls sheet and rail whole, and for its own weight.
     let sheet = r("roll_steel_plate_0");
     assert_eq!((sheet.required_station.as_deref(), sheet.outputs[0].1), (Some("rolling_mill_0"), 1));
