@@ -70,7 +70,7 @@ impl TalkBook {
         match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| TalkBook::parse(&humanity_core::data_words::text("npc/talk.ron", t))) {
             Ok(b) => b,
             Err(e) => {
-                humanity_core::embedded_data::note_builtin_copy("npc/talk.ron", format_args!("{} could not be used ({e})", path.display()));
+                humanity_core::embedded_data::note_unreadable("npc/talk.ron", format_args!("{} could not be used ({e})", path.display()));
                 TalkBook::parse(BUILTIN_TALK).expect("the built-in talk.ron parses")
             }
         }
@@ -125,7 +125,7 @@ pub fn crew() -> Vec<CrewRow> {
     match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| parse(&humanity_core::data_words::text("npc/crew.ron", t))) {
         Ok(c) => c,
         Err(e) => {
-            humanity_core::embedded_data::note_builtin_copy("npc/crew.ron", format_args!("{} could not be used ({e})", path.display()));
+            humanity_core::embedded_data::note_unreadable("npc/crew.ron", format_args!("{} could not be used ({e})", path.display()));
             parse(BUILTIN_CREW).expect("the built-in crew.ron parses")
         }
     }

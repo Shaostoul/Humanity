@@ -86,7 +86,7 @@ pub fn steps() -> &'static [Step] {
             Ok(text) => match parse(&text) {
                 Ok(steps) => Some(steps),
                 Err(e) => {
-                    humanity_core::embedded_data::note_builtin_copy(
+                    humanity_core::embedded_data::note_unreadable(
                         "onboarding/tour.json",
                         format_args!("{} does not parse ({e})", path.display()),
                     );

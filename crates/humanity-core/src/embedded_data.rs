@@ -292,6 +292,36 @@ pub const SHIP_LOOKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT")
 pub const SHIP_ORDER_SECTOR_CAR_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/sector_car.ron"));
 pub const SHIP_ORDER_DRUM1_TRAIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/drum1_train.ron"));
 pub const SHIP_ORDER_STEEL_SHIP_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/steel_ship.ron"));
+/// The files whose loaders came back empty when one did not read (BUG-673, 2026-12-22): the garden
+/// plans of the ship's homes and shared places and the recipe that deals them, the rooms, the power
+/// parts, what the home's beds grow and how well it feeds, the plants set round it, its trim and pipe
+/// lanes, fire and smoke, the drives and what their thrust does to people, and the pages' own lists.
+/// Built in, so a typo in one, or one newer than the exe, leaves the shipped copy and not nothing.
+pub const GARDEN_COMMONS_GREEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/commons_green.ron"));
+pub const GARDEN_KITCHEN_GARDEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/kitchen_garden.ron"));
+pub const GARDEN_LAWN_AND_BEDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/lawn_and_beds.ron"));
+pub const GARDEN_MALL_ARCADE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/mall_arcade.ron"));
+pub const GARDEN_MARKET_GARDEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/market_garden.ron"));
+pub const GARDEN_ORCHARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/orchard.ron"));
+pub const GARDEN_PARK_ORCHARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/park_orchard.ron"));
+pub const GARDEN_TOWN_SQUARE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/town_square.ron"));
+pub const GARDEN_WILD_GARDEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/wild_garden.ron"));
+pub const HOMES_VARIETY_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/variety/homestead.ron"));
+pub const ROOMS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/rooms.ron"));
+pub const ROOM_ACTIONS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/rooms/room_actions.ron"));
+pub const ELECTRICAL_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/electrical.ron"));
+pub const WORLD_SHOWCASE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/world/showcase.ron"));
+pub const DECORATIONS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/entities/decorations.ron"));
+pub const PARTICLES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/particles.ron"));
+pub const CREDITS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/credits.ron"));
+pub const CONTRIBUTIONS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/contributions.json"));
+pub const ONBOARDING_QUESTS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/onboarding/quests.json"));
+pub const CANNOT_CLOSE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/self_sufficiency/cannot_close.ron"));
+pub const CROP_NUTRITION_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/food/crop_nutrition.ron"));
+pub const TRIM_PROFILES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/trim_profiles.ron"));
+pub const SHOWROOM_BACKDROPS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/showroom/backdrops.ron"));
+pub const SHIP_FLIGHT_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/flight.ron"));
+pub const ROUTING_RULES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/routing_rules.ron"));
 pub const GROW_MEDIA_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/garden/grow_media.ron"));
 pub const VEHICLE_KITS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/vehicles/kits.ron"));
 /// The mining drone's running costs: its energy a trip, its dock's charger and its service
@@ -639,6 +669,31 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "safety/outside_help.json" => Some(OUTSIDE_HELP_JSON),
         "gui/safety_presets.json" => Some(SAFETY_PRESETS_JSON),
         "ship/household.ron" => Some(SHIP_HOUSEHOLD_RON),
+        "homes/gardens/commons_green.ron" => Some(GARDEN_COMMONS_GREEN_RON),
+        "homes/gardens/kitchen_garden.ron" => Some(GARDEN_KITCHEN_GARDEN_RON),
+        "homes/gardens/lawn_and_beds.ron" => Some(GARDEN_LAWN_AND_BEDS_RON),
+        "homes/gardens/mall_arcade.ron" => Some(GARDEN_MALL_ARCADE_RON),
+        "homes/gardens/market_garden.ron" => Some(GARDEN_MARKET_GARDEN_RON),
+        "homes/gardens/orchard.ron" => Some(GARDEN_ORCHARD_RON),
+        "homes/gardens/park_orchard.ron" => Some(GARDEN_PARK_ORCHARD_RON),
+        "homes/gardens/town_square.ron" => Some(GARDEN_TOWN_SQUARE_RON),
+        "homes/gardens/wild_garden.ron" => Some(GARDEN_WILD_GARDEN_RON),
+        "homes/variety/homestead.ron" => Some(HOMES_VARIETY_RON),
+        "rooms.ron" => Some(ROOMS_RON),
+        "rooms/room_actions.ron" => Some(ROOM_ACTIONS_RON),
+        "electrical.ron" => Some(ELECTRICAL_RON),
+        "world/showcase.ron" => Some(WORLD_SHOWCASE_RON),
+        "entities/decorations.ron" => Some(DECORATIONS_RON),
+        "particles.ron" => Some(PARTICLES_RON),
+        "credits.ron" => Some(CREDITS_RON),
+        "contributions.json" => Some(CONTRIBUTIONS_JSON),
+        "onboarding/quests.json" => Some(ONBOARDING_QUESTS_JSON),
+        "self_sufficiency/cannot_close.ron" => Some(CANNOT_CLOSE_RON),
+        "food/crop_nutrition.ron" => Some(CROP_NUTRITION_RON),
+        "blueprints/trim_profiles.ron" => Some(TRIM_PROFILES_RON),
+        "showroom/backdrops.ron" => Some(SHOWROOM_BACKDROPS_RON),
+        "ship/flight.ron" => Some(SHIP_FLIGHT_RON),
+        "routing_rules.ron" => Some(ROUTING_RULES_RON),
 
         _ => None,
     }
@@ -688,39 +743,74 @@ pub fn read_data_or_embedded(data_dir: &std::path::Path, rel: &str) -> Option<St
 /// - With no built-in copy, what this version can read of the disk copy is used
 ///   (a CSV's readable rows, each skipped row logged), as before.
 ///
-/// Err only when there is nothing to use: it names the file and why, and the
-/// caller logs it with what that means for play.
+/// Err only when there is nothing to use: it names the file and why. The log has it by then, so a
+/// caller that reads the file again and again need not say it again.
+///
+/// A file that cannot be used is said ONCE, in the log and on the screen, until what is wrong with
+/// it changes or it reads again (BUG-673): one read by the gardens on every frame wrote the same
+/// warning 22,446 times in two and a half minutes.
 pub fn load_data_or_embedded<T>(
     data_dir: &std::path::Path,
     rel: &str,
     build: impl Fn(&[u8]) -> Result<T, String>,
 ) -> Result<T, String> {
-    note_read(rel);
+    load_file_or_embedded(&data_dir.join(rel), rel, build)
+}
+
+/// `load_data_or_embedded` for a caller that holds the file's own path (a machine file's, a garden
+/// plan's); `rel` is still its path under data/, which names it and finds the built-in copy.
+pub fn load_file_or_embedded<T>(
+    path: &std::path::Path,
+    rel: &str,
+    build: impl Fn(&[u8]) -> Result<T, String>,
+) -> Result<T, String> {
     // Its words in the person's language where the file is translated (2026-12-22), so whatever
     // parses it has them. The server keeps the English, and each app shows its person their own.
     #[cfg(feature = "native")]
     let build = |bytes: &[u8]| build(&crate::i18n_texts::data(rel, bytes));
-    let path = data_dir.join(rel);
-    let (why, refused) = match std::fs::read(&path) {
+    load_kept_file_or_embedded(path, rel, build)
+}
+
+/// `load_file_or_embedded` for a file the app writes back (a home's machines): in the English it is
+/// written in, never a translation laid over it, which a save would write into the file.
+pub fn load_kept_file_or_embedded<T>(
+    path: &std::path::Path,
+    rel: &str,
+    build: impl Fn(&[u8]) -> Result<T, String>,
+) -> Result<T, String> {
+    note_read(rel);
+    let (why, refused) = match std::fs::read(path) {
         Ok(bytes) => match crate::data_parse::refusing_rows(|| build(&bytes)) {
-            Ok(value) => return Ok(value),
+            Ok(value) => {
+                note_reads_again(rel);
+                return Ok(value);
+            }
             Err(e) => (format!("this version cannot read {}: {e}", path.display()), Some(bytes)),
         },
         Err(e) => (format!("{} could not be read ({e})", path.display()), None),
     };
     if let Some(built_in) = get_embedded(rel) {
-        note_builtin_copy(rel, &why);
+        note_unreadable(rel, &why);
         return build(built_in.as_bytes())
             .map_err(|e| format!("data/{rel}: {why}, and the copy built into the exe does not load either ({e})"));
     }
     // Nothing built in to fall back to: what can be read of it beats nothing.
+    let first = first_said(rel, &why);
     note_refused(rel, &why);
     match refused.map(|bytes| build(&bytes)) {
         Some(Ok(value)) => {
-            log::warn!("data/{rel}: {why}; the exe has no copy of its own, so what can be read of it is used");
+            if first {
+                log::warn!("data/{rel}: {why}; the exe has no copy of its own, so what can be read of it is used");
+            }
             Ok(value)
         }
-        _ => Err(format!("data/{rel}: {why}, and the exe has no copy of its own")),
+        _ => {
+            let e = format!("data/{rel}: {why}, and the exe has no copy of its own");
+            if first {
+                log::warn!("{e}");
+            }
+            Err(e)
+        }
     }
 }
 
@@ -730,9 +820,20 @@ pub fn load_text_or_embedded<T>(
     rel: &str,
     build: impl Fn(&str) -> Result<T, String>,
 ) -> Result<T, String> {
-    load_data_or_embedded(data_dir, rel, |bytes| {
-        build(std::str::from_utf8(bytes).map_err(|e| format!("it is not UTF-8 text ({e})"))?)
-    })
+    load_data_or_embedded(data_dir, rel, |bytes| build(utf8(bytes)?))
+}
+
+/// `load_file_or_embedded` for a parser that takes text.
+pub fn load_text_file_or_embedded<T>(
+    path: &std::path::Path,
+    rel: &str,
+    build: impl Fn(&str) -> Result<T, String>,
+) -> Result<T, String> {
+    load_file_or_embedded(path, rel, |bytes| build(utf8(bytes)?))
+}
+
+fn utf8(bytes: &[u8]) -> Result<&str, String> {
+    std::str::from_utf8(bytes).map_err(|e| format!("it is not UTF-8 text ({e})"))
 }
 
 /// What every loader writes to the log when it serves the copy of a data file
@@ -758,20 +859,36 @@ pub const BUILTIN_COPY_MARKER: &str = "[built-in data copy]";
 /// Log that `rel` (a path under data/) was served from the copy built into
 /// this exe, and why. See BUILTIN_COPY_MARKER.
 ///
-/// Each file is also remembered for this run (`builtin_copies_this_run`), so
+/// Each file is also remembered for this run (`unused_files`), so
 /// Settings > Data can list the files of the data folder this run did not use
 /// and why, and a player never needs the log to learn why their edit did
 /// nothing (BUG-163 part 2). `*` (the whole folder written out or refreshed) is
 /// not a file and is not listed.
 ///
+/// For a file that is there and does not read, call `note_unreadable`, which also has the screen
+/// say so. This one is for a file that is absent, or whose built-in copy is used for another reason.
+///
 /// Inside a load report (`reporting`, 2026-12-11) the file goes into the report instead, and onto
 /// the run's list only when the load is used (`settle_builtin_copies`): a registry reload that is
 /// refused uses nothing it built, so it must not list a file as served from the built-in copy.
 pub fn note_builtin_copy(rel: &str, why: impl std::fmt::Display) {
-    let why = why.to_string();
-    log::warn!(
-        "{BUILTIN_COPY_MARKER} data/{rel}: {why}; this run uses the copy compiled into the exe, not the file on disk"
-    );
+    note_built_in(rel, why.to_string(), false);
+}
+
+/// `note_builtin_copy` for a file that is in the data folder and that this version cannot read: a
+/// typo in Notepad, or a file newer than this copy of the game (BUG-673). It is also put before the
+/// person, once (`take_untold`, src/gui/unread_files.rs): on 2026-12-22 a machine catalog one release
+/// newer than the exe emptied a home of every bed, crop and machine, and nothing on the screen said so.
+pub fn note_unreadable(rel: &str, why: impl std::fmt::Display) {
+    note_built_in(rel, why.to_string(), true);
+}
+
+fn note_built_in(rel: &str, why: String, unreadable: bool) {
+    if first_said(rel, &why) {
+        log::warn!(
+            "{BUILTIN_COPY_MARKER} data/{rel}: {why}; this run uses the copy compiled into the exe, not the file on disk"
+        );
+    }
     if rel == "*" {
         return;
     }
@@ -784,27 +901,61 @@ pub fn note_builtin_copy(rel: &str, why: impl std::fmt::Display) {
         None => false,
     });
     if !in_a_report {
-        note_on_the_runs_list(rel, why);
+        note_on_the_runs_list(UnusedFile { rel: rel_key(rel), why, built_in: true, unreadable });
     }
 }
 
-fn note_on_the_runs_list(rel: &str, why: String) {
+/// A file of the data folder this run does not use, or uses only what could be read of.
+#[derive(Debug, Clone, PartialEq)]
+pub struct UnusedFile {
+    /// Its path under data/, `/` between folders.
+    pub rel: String,
+    pub why: String,
+    /// The copy built into the exe is used instead. False: the exe has none, so what the file holds
+    /// is missing from the game.
+    pub built_in: bool,
+    /// It was read and refused, as far as its loader knows (a load report does not tell an absent
+    /// file from a refused one, so the screen checks that the file is there).
+    pub unreadable: bool,
+}
+
+/// Onto the run's list, once a file, with the newest reason.
+fn note_on_the_runs_list(file: UnusedFile) {
     if let Ok(mut noted) = NOTED.lock() {
-        if noted.len() < NOTED_MAX && !noted.iter().any(|(r, _)| r == rel) {
-            noted.push((rel.to_string(), why));
+        match noted.iter().position(|n| n.file.rel == file.rel) {
+            Some(i) => noted[i].file = file,
+            None if noted.len() < NOTED_MAX => noted.push(Noted { file, told: Vec::new() }),
+            None => {}
         }
     }
 }
 
-/// A load whose report is `report` is now the game's: every file it served from the built-in copy
-/// goes onto the run's list (Settings > Data), and every file it read from the data folder comes off
-/// it, so a file a reload read once it was fixed is no longer listed as unused (2026-12-11).
-pub fn settle_builtin_copies(report: &LoadReport) {
-    if let Ok(mut noted) = NOTED.lock() {
-        noted.retain(|(rel, _)| !report.files.contains(&rel_key(rel)) || report.builtin.iter().any(|(b, _)| b == rel));
+/// data/`rel` was read whole from the data folder: it comes off the run's list, and a fault it
+/// gets later is said again.
+pub fn note_reads_again(rel: &str) {
+    let rel = rel_key(rel);
+    if let Ok(mut said) = SAID.lock() {
+        said.retain(|s| s.rel != rel || s.reader != reader());
     }
-    for (rel, why) in &report.builtin {
-        note_on_the_runs_list(rel, why.clone());
+    // Inside a report nothing is settled yet: the load may still be refused.
+    if REPORT.with(|r| r.borrow().is_none()) {
+        if let Ok(mut noted) = NOTED.lock() {
+            noted.retain(|n| n.file.rel != rel);
+        }
+    }
+}
+
+/// A load whose report is `report` is now the game's: every file it could not use goes onto the
+/// run's list (Settings > Data), and every file it read from the data folder comes off it, so a file
+/// a reload read once it was fixed is no longer listed as unused (2026-12-11).
+pub fn settle_builtin_copies(report: &LoadReport) {
+    let refused = |rel: &str| report.refused.iter().any(|(r, _)| r == rel);
+    if let Ok(mut noted) = NOTED.lock() {
+        noted.retain(|n| !report.files.contains(&n.file.rel) || refused(&n.file.rel));
+    }
+    for (rel, why) in &report.refused {
+        let built_in = report.builtin.iter().any(|(b, _)| b == rel);
+        note_on_the_runs_list(UnusedFile { rel: rel.clone(), why: why.clone(), built_in, unreadable: true });
     }
 }
 
@@ -925,27 +1076,88 @@ pub fn note_read_folder(rel: &str) {
     });
 }
 
-/// Note that data/`rel` in the data folder did not read in full, and why: `note_builtin_copy` and
-/// `load_data_or_embedded` call it, and so does a loader that skips a file of its own (a mod's quest
-/// file). The caller still logs it; this only tells a reload.
+/// Note that data/`rel` in the data folder did not read in full, and why, and that the exe has no
+/// copy of its own to use instead: `load_data_or_embedded` calls it, and so does a loader that skips a
+/// file of its own (a mod's quest file). The caller still logs it; this tells a reload, or outside
+/// one puts the file on the run's list and before the person, as `note_unreadable` does.
 pub fn note_refused(rel: &str, why: &str) {
-    REPORT.with(|r| {
-        if let Some(report) = r.borrow_mut().as_mut() {
+    let in_a_report = REPORT.with(|r| match r.borrow_mut().as_mut() {
+        Some(report) => {
             report.note_refused(rel_key(rel), why);
+            true
         }
+        None => false,
     });
+    if !in_a_report {
+        note_on_the_runs_list(UnusedFile { rel: rel_key(rel), why: why.to_string(), built_in: false, unreadable: true });
+    }
 }
 
-/// The files this run served from the built-in copy, first reason each (`note_builtin_copy`).
-static NOTED: std::sync::Mutex<Vec<(String, String)>> = std::sync::Mutex::new(Vec::new());
+/// One line of the run's list, and each reason the screen has said for it (two loaders of one file
+/// can word its fault differently, and taking turns must not say it again).
+struct Noted {
+    file: UnusedFile,
+    told: Vec<String>,
+}
+
+/// The files of the data folder this run does not use, newest reason each.
+static NOTED: std::sync::Mutex<Vec<Noted>> = std::sync::Mutex::new(Vec::new());
+
+/// What the log has said of a file, by whom it was read.
+struct Said {
+    rel: String,
+    why: String,
+    reader: Reader,
+}
+
+/// Tests share one process and read the same files from folders of their own, each on a thread of its
+/// own, so there a line is said once a thread. The game reads from one folder: once is once.
+#[cfg(any(test, feature = "test-support"))]
+type Reader = std::thread::ThreadId;
+#[cfg(not(any(test, feature = "test-support")))]
+type Reader = ();
+
+fn reader() -> Reader {
+    #[cfg(any(test, feature = "test-support"))]
+    return std::thread::current().id();
+    #[cfg(not(any(test, feature = "test-support")))]
+    ()
+}
+
+/// What the log has said of each file, so a loader that reads a broken one again and again says it
+/// once: until what is wrong changes, or the file reads (`note_reads_again`).
+static SAID: std::sync::Mutex<Vec<Said>> = std::sync::Mutex::new(Vec::new());
+
+/// Is `why` new for data/`rel`? It is remembered as said.
+fn first_said(rel: &str, why: &str) -> bool {
+    let (rel, reader) = (rel_key(rel), reader());
+    let Ok(mut said) = SAID.lock() else { return true };
+    if said.iter().any(|s| s.rel == rel && s.why == why && s.reader == reader) {
+        return false;
+    }
+    said.push(Said { rel, why: why.to_string(), reader });
+    true
+}
 
 /// More files than the game ships cannot be noted; the cap only bounds a loader gone wrong.
 const NOTED_MAX: usize = 256;
 
-/// Every data file this run used the built-in copy of instead of the one in the data folder,
-/// with the first reason given (path under data/, why). For Settings > Data.
-pub fn builtin_copies_this_run() -> Vec<(String, String)> {
-    NOTED.lock().map(|n| n.clone()).unwrap_or_default()
+/// Every file of the data folder this run does not use, with the newest reason given. For
+/// Settings > Data.
+pub fn unused_files() -> Vec<UnusedFile> {
+    NOTED.lock().map(|n| n.iter().map(|n| n.file.clone()).collect()).unwrap_or_default()
+}
+
+/// The unreadable files among them that the screen has not said yet, each handed out once. A file
+/// comes again when what is wrong with it changes, or when it broke anew after reading.
+pub fn take_untold() -> Vec<UnusedFile> {
+    let Ok(mut noted) = NOTED.lock() else { return Vec::new() };
+    let mut out = Vec::new();
+    for n in noted.iter_mut().filter(|n| n.file.unreadable && !n.told.contains(&n.file.why)) {
+        n.told.push(n.file.why.clone());
+        out.push(n.file.clone());
+    }
+    out
 }
 
 /// Every embedded key, for ENUMERATION (first-run data extraction in
@@ -1116,6 +1328,31 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "abilities.csv",
     "governance/proposal_types.ron",
     "ship/household.ron",
+    "homes/gardens/commons_green.ron",
+    "homes/gardens/kitchen_garden.ron",
+    "homes/gardens/lawn_and_beds.ron",
+    "homes/gardens/mall_arcade.ron",
+    "homes/gardens/market_garden.ron",
+    "homes/gardens/orchard.ron",
+    "homes/gardens/park_orchard.ron",
+    "homes/gardens/town_square.ron",
+    "homes/gardens/wild_garden.ron",
+    "homes/variety/homestead.ron",
+    "rooms.ron",
+    "rooms/room_actions.ron",
+    "electrical.ron",
+    "world/showcase.ron",
+    "entities/decorations.ron",
+    "particles.ron",
+    "credits.ron",
+    "contributions.json",
+    "onboarding/quests.json",
+    "self_sufficiency/cannot_close.ron",
+    "food/crop_nutrition.ron",
+    "blueprints/trim_profiles.ron",
+    "showroom/backdrops.ron",
+    "ship/flight.ron",
+    "routing_rules.ron",
     "notifications/notifications.json",
     "links/kinds.json",
     "gui/wip_mute.json",
@@ -1192,7 +1429,7 @@ x,1
     #[test]
     fn a_reports_built_in_copies_reach_the_runs_list_only_when_settled() {
         let rel = "load_report_settle_only/never_shipped.ron";
-        let listed = || builtin_copies_this_run().iter().any(|(r, _)| r == rel);
+        let listed = || unused_files().iter().any(|f| f.rel == rel);
         let ((), report) = reporting(|| {
             note_read(rel);
             note_builtin_copy(rel, "a field this version does not know");
@@ -1284,8 +1521,8 @@ x,1
         assert_eq!(kits.expect("loads"), any_ron(VEHICLE_KITS_RON.as_bytes()).expect("the built-in copy parses"));
     }
 
-    /// Settings > Data lists each data file a run did not use, once, with the first reason, and
-    /// never the `*` a first run or a refresh notes for the whole folder (BUG-163 part 2). The
+    /// Settings > Data lists each data file a run did not use, once, with the newest reason (what is
+    /// wrong with it now, once someone has edited it again), and never the `*` a first run or a refresh notes for the whole folder (BUG-163 part 2). The
     /// list is the whole test binary's, so this test reads only its own paths.
     ///
     /// Seen red 2026-10-12 with every note listed as it came: "one line per file, the first
@@ -1297,12 +1534,65 @@ x,1
         note_builtin_copy("zz_noted_test/one.ron", "first reason");
         note_builtin_copy("zz_noted_test/one.ron", "second reason");
         let listed: Vec<(String, String)> =
-            builtin_copies_this_run().into_iter().filter(|(rel, _)| rel.starts_with("zz_noted_test/") || rel == "*").collect();
+            unused_files().into_iter().filter(|f| f.rel.starts_with("zz_noted_test/") || f.rel == "*").map(|f| (f.rel, f.why)).collect();
         assert_eq!(
             listed,
-            vec![("zz_noted_test/one.ron".to_string(), "first reason".to_string())],
-            "one line per file, the first reason, and no `*`"
+            vec![("zz_noted_test/one.ron".to_string(), "second reason".to_string())],
+            "one line per file, the newest reason, and no `*`"
         );
+    }
+
+    /// A FILE THAT DOES NOT READ IS SAID ONCE, IN THE LOG AND TO THE SCREEN, HOWEVER OFTEN IT IS READ
+    /// (BUG-673): again only when what is wrong with it changes, or when it broke anew after reading;
+    /// and once it reads it is off Settings' list.
+    ///
+    /// Seen red 2026-12-22, a part at a time: with `first_said` always yes, "two faults, two lines:
+    /// 40"; with `take_untold` not keeping what it told, "each fault is told once"; with
+    /// `note_reads_again` doing nothing, "a file that reads is off the list".
+    #[test]
+    fn a_file_that_does_not_read_is_said_once_until_it_changes() {
+        let dir = crate::test_temp::dir("unread_once");
+        // A shipped file, so the built-in copy stands in; one no other test breaks.
+        let rel = "blueprints/trim_profiles.ron";
+        std::fs::create_dir_all(dir.join("blueprints")).unwrap();
+        let shipped = get_embedded(rel).unwrap();
+        let load = || load_data_or_embedded(&dir, rel, crate::data_parse::parse_ron::<ron::Value>).expect("the built-in copy or the file");
+        let mine = |files: Vec<UnusedFile>| files.into_iter().filter(|f| f.rel == rel).collect::<Vec<_>>();
+        let ((), lines) = crate::test_log::capture(|| {
+            std::fs::write(dir.join(rel), format!("{shipped}\n@")).unwrap();
+            (0..20).for_each(|_| drop(load()));
+            std::fs::write(dir.join(rel), "(").unwrap();
+            (0..20).for_each(|_| drop(load()));
+        });
+        assert_eq!(lines.len(), 2, "two faults, two lines: {}", lines.len());
+        let told = mine(take_untold());
+        assert_eq!(told.len(), 1, "the screen is told what is wrong now: {told:?}");
+        assert!(told[0].built_in && told[0].unreadable, "{told:?}");
+        load();
+        assert!(mine(take_untold()).is_empty(), "each fault is told once");
+        assert_eq!(mine(unused_files()).len(), 1, "and Settings lists it while it is unread");
+        std::fs::write(dir.join(rel), shipped).unwrap();
+        load();
+        assert!(mine(unused_files()).is_empty(), "a file that reads is off the list");
+        std::fs::write(dir.join(rel), "(").unwrap();
+        let ((), lines) = crate::test_log::capture(|| drop(load()));
+        assert_eq!((lines.len(), mine(take_untold()).len()), (1, 1), "broken anew, it is said and told anew");
+    }
+
+    /// A file the exe has no copy of its own for (a mod's, a character's) is on the list as such, and
+    /// is told: what it holds is missing from the game.
+    ///
+    /// Seen red 2026-12-22 with `note_refused` telling only a load report: "listed: []".
+    #[test]
+    fn a_file_with_no_built_in_copy_is_listed_as_missing() {
+        let dir = crate::test_temp::dir("unread_no_copy");
+        let rel = "zz_unread_test/mine.ron";
+        std::fs::create_dir_all(dir.join("zz_unread_test")).unwrap();
+        std::fs::write(dir.join(rel), "(oops").unwrap();
+        let (read, lines) = crate::test_log::capture(|| (0..5).map(|_| load_data_or_embedded(&dir, rel, crate::data_parse::parse_ron::<ron::Value>)).next_back().unwrap());
+        assert!(read.is_err() && lines.len() == 1, "said once: {lines:?}");
+        let listed: Vec<UnusedFile> = unused_files().into_iter().filter(|f| f.rel == rel).collect();
+        assert!(listed.len() == 1 && !listed[0].built_in && listed[0].unreadable, "listed: {listed:?}");
     }
 
     /// EMBEDDED_KEYS and the get_embedded match must never drift: every

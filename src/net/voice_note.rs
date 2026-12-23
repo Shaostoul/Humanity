@@ -131,7 +131,7 @@ pub fn rules() -> &'static Rules {
         match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| parse_rules(&t)) {
             Ok(r) => r,
             Err(why) => {
-                humanity_core::embedded_data::note_builtin_copy("chat/voice_messages.json", format!("{} could not be used ({why})", path.display()));
+                humanity_core::embedded_data::note_unreadable("chat/voice_messages.json", format!("{} could not be used ({why})", path.display()));
                 const BUILT_IN: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/chat/voice_messages.json"));
                 parse_rules(BUILT_IN).expect("the built-in data/chat/voice_messages.json is held valid by voice_note_tests")
             }

@@ -480,50 +480,15 @@ impl AssetManager {
                 .ok_or_else(|| format!("Type mismatch for cached {relative_path}"));
         }
 
-        // Try disk first
-        let path = self.data_dir.join(relative_path);
-        let records: Vec<T> = if path.exists() {
-            match std::fs::read(&path) {
-                Ok(bytes) => {
-                    match humanity_core::data_parse::parse_csv(&bytes) {
-                        Ok(r) => {
-                            log::info!("Loaded {} records from disk: {}", r.len(), relative_path);
-                            r
-                        }
-                        Err(e) => {
-                            log::warn!("Disk CSV parse failed for {relative_path}: {e}, trying embedded");
-                            Self::parse_embedded_csv(relative_path)?
-                        }
-                    }
-                }
-                Err(e) => {
-                    log::warn!("Disk read failed for {relative_path}: {e}, trying embedded");
-                    Self::parse_embedded_csv(relative_path)?
-                }
-            }
-        } else {
-            log::info!("File not on disk, using embedded: {relative_path}");
-            Self::parse_embedded_csv(relative_path)?
-        };
+        // The file on disk, else the copy built into the exe, said in the log and (for a file that is
+        // there and does not read) on the screen.
+        let records: Vec<T> = embedded_data::load_data_or_embedded(&self.data_dir, relative_path, humanity_core::data_parse::parse_csv)?;
 
         self.cache.insert(relative_path.to_string(), Box::new(records));
         self.cache
             .get(relative_path)
             .and_then(|v| v.downcast_ref::<Vec<T>>())
             .ok_or_else(|| format!("Type mismatch for cached {relative_path}"))
-    }
-
-    // ── Private embedded parse helpers ──────────────────────────────
-
-    // The embedded fallback serves only the native CSV loader above.
-    #[cfg(feature = "native")]
-    fn parse_embedded_csv<T: DeserializeOwned>(path: &str) -> Result<Vec<T>, String> {
-        let text = embedded_data::get_embedded(path)
-            .ok_or_else(|| format!("No embedded fallback for {path}"))?;
-        // The caller's disk copy was missing, unreadable or did not parse (it logged
-        // which): say that this run serves the built-in copy (BUG-133).
-        embedded_data::note_builtin_copy(path, "AssetManager fell back to the built-in copy (see the line above)");
-        humanity_core::data_parse::parse_csv(text.as_bytes())
     }
 
     /// Invalidate a cached entry (called by hot-reload on file change).

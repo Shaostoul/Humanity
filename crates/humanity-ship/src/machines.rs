@@ -1671,10 +1671,10 @@ pub fn food_value(kcal_per_day: f32, grows: &str) -> String {
 }
 
 impl MachineHome {
-    /// Load from a RON file. Returns `None` (with a warning) on a missing or invalid
-    /// file so the caller can fall back gracefully. When the disk file is absent,
-    /// falls back to the EMBEDDED copy by filename (v0.744) — a zero-file fresh
-    /// install still gets the full home machine layout.
+    /// Load from a RON file, else the copy of it built into the exe, by file name: when the file is
+    /// absent (v0.744, so a zero-file fresh install still gets the full home machine layout), and when
+    /// this version cannot read it (BUG-673: until then one typo left the home with no machine at
+    /// all), which the log and the screen then say. `None` for a file with neither.
     ///
     /// A file that names `ship_machines` comes back with that file's rows merged in (see the
     /// field), so every caller sees the same set it saw before the ship's machines moved out.
@@ -1721,29 +1721,15 @@ impl MachineHome {
 
     /// `load_file` with the catalog already read (`load` reads it once for both files).
     fn load_file_with(path: &Path, catalog: &MachineCatalog) -> Option<Self> {
-        let text = match std::fs::read_to_string(path) {
-            Ok(t) => t,
-            Err(_) => {
-                let rel = path
-                    .file_name()
-                    .map(|f| format!("machines/{}", f.to_string_lossy()))
-                    .unwrap_or_default();
-                match humanity_core::embedded_data::get_embedded(&rel) {
-                    Some(s) => {
-                        humanity_core::embedded_data::note_builtin_copy(&rel, format_args!("{} is absent", path.display()));
-                        s.to_string()
-                    }
-                    None => return None, // absent is fine, distributed builds may omit it
-                }
-            }
-        };
-        match Self::parse(&text, catalog) {
-            Ok(h) => Some(h),
-            Err(e) => {
-                log::warn!("machines: failed to parse {}: {e}", path.display());
-                None
-            }
+        let rel = path.file_name().map(|f| format!("machines/{}", f.to_string_lossy()))?;
+        if !path.is_file() && !humanity_core::embedded_data::EMBEDDED_KEYS.contains(&rel.as_str()) {
+            return None; // absent is fine, distributed builds may omit it
         }
+        // In the English it is written in: the build editor writes this file back.
+        humanity_core::embedded_data::load_kept_file_or_embedded(path, &rel, |bytes| {
+            Self::parse(std::str::from_utf8(bytes).map_err(|e| format!("it is not UTF-8 text ({e})"))?, catalog)
+        })
+        .ok()
     }
 
     /// A machine file's text read over `catalog` (`resolve_catalog`): what every loader does after
@@ -2035,6 +2021,12 @@ impl MachineHome {
 
     /// Serialize this layout as it stands, keeping the target file's leading comment header.
     fn write_ron(&self, path: &Path) -> Result<(), String> {
+        // A file that does not read is someone's edit half done, and the machines in the game are then
+        // the built-in copy's (`load_file_with`): never written over it, as `save_assembled` keeps a
+        // home design (BUG-615). The next Save after the file reads writes it.
+        if let Some(e) = std::fs::read_to_string(path).ok().and_then(|text| ron::from_str::<MachineHome>(&text).err()) {
+            return Err(format!("{}: {e}", path.display()));
+        }
         let config = ron::ser::PrettyConfig::default().struct_names(false);
         let body = ron::ser::to_string_pretty(self, config).map_err(|e| e.to_string())?;
         // Preserve the existing file's LEADING comment block (the authored design header) so a

@@ -624,10 +624,8 @@ pub(crate) fn place_decorations(state: &mut EngineState, machine_world_pos: &std
     if !carries {
         return;
     }
-    let path = state.asset_manager.data_dir().join("entities/decorations.ron");
-    let parsed = std::fs::read_to_string(&path)
-        .map_err(|e| e.to_string())
-        .and_then(|t| ron::from_str::<DecoList>(&t).map_err(|e| e.to_string()));
+    let data_dir = state.asset_manager.data_dir().to_path_buf();
+    let parsed = humanity_core::embedded_data::load_data_or_embedded(&data_dir, "entities/decorations.ron", humanity_core::data_parse::parse_ron::<DecoList>);
     match parsed {
         Ok(list) => {
             let mut placed = 0u32;

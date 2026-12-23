@@ -402,28 +402,12 @@ impl ParticleSystem {
         }
     }
 
-    /// Load emitter definitions from the data directory.
+    /// Load emitter definitions from the data directory, or the copy built into the exe.
     pub fn load_defs(&mut self, data_dir: &std::path::Path) {
-        let path = data_dir.join("particles.ron");
-        let text = match std::fs::read_to_string(&path) {
-            Ok(t) => t,
-            Err(e) => {
-                log::warn!("Could not load particles.ron: {}", e);
-                return;
-            }
-        };
-        let parsed: Result<std::collections::HashMap<String, EmitterDefRon>, _> = ron::from_str(&text);
-        match parsed {
-            Ok(map) => {
-                self.emitter_defs.clear();
-                for (id, raw) in map {
-                    self.emitter_defs.insert(id, raw.to_def());
-                }
-                log::info!("Loaded {} particle emitter definitions", self.emitter_defs.len());
-            }
-            Err(e) => {
-                log::warn!("Failed to parse particles.ron: {}", e);
-            }
+        let parse = humanity_core::data_parse::parse_ron::<std::collections::HashMap<String, EmitterDefRon>>;
+        if let Ok(map) = humanity_core::embedded_data::load_data_or_embedded(data_dir, "particles.ron", parse) {
+            self.emitter_defs = map.into_iter().map(|(id, raw)| (id, raw.to_def())).collect();
+            log::info!("Loaded {} particle emitter definitions", self.emitter_defs.len());
         }
     }
 

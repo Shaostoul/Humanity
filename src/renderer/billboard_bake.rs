@@ -1371,7 +1371,7 @@ pub mod leaf_colour {
                 },
                 Err(e) => format!("data/vegetation/trees.ron could not be read ({e})"),
             };
-            humanity_core::embedded_data::note_builtin_copy("vegetation/trees.ron", why);
+            humanity_core::embedded_data::note_unreadable("vegetation/trees.ron", why);
             parse(super::leaf_shape::EMBEDDED_TREES).unwrap_or_default()
         })
     }
@@ -1923,7 +1923,7 @@ pub mod leaf_shape {
                 },
                 Err(e) => format!("data/vegetation/trees.ron could not be read ({e})"),
             };
-            humanity_core::embedded_data::note_builtin_copy("vegetation/trees.ron", why);
+            humanity_core::embedded_data::note_unreadable("vegetation/trees.ron", why);
             parse(EMBEDDED_TREES).unwrap_or_default()
         })
     }

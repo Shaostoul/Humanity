@@ -381,7 +381,7 @@ fn load_marking() -> MarkingSchemes {
     match std::fs::read_to_string(&path) {
         Ok(text) => match MarkingSchemes::parse(&text) {
             Ok(m) => return m,
-            Err(e) => humanity_core::embedded_data::note_builtin_copy(
+            Err(e) => humanity_core::embedded_data::note_unreadable(
                 "piping/marking_schemes.ron",
                 format_args!("{} does not parse ({e})", path.display()),
             ),

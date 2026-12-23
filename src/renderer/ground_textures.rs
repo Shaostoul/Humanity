@@ -153,11 +153,11 @@ pub fn material_table() -> GroundMaterialTable {
     match ron::from_str::<GroundMaterialTable>(text) {
         Ok(t) if !t.materials.is_empty() => t,
         Ok(_) => {
-            humanity_core::embedded_data::note_builtin_copy("ground/materials.ron", "it lists no materials");
+            humanity_core::embedded_data::note_unreadable("ground/materials.ron", "it lists no materials");
             ron::from_str(EMBEDDED_TABLE).expect("embedded ground material table must parse")
         }
         Err(e) => {
-            humanity_core::embedded_data::note_builtin_copy("ground/materials.ron", format_args!("it does not parse ({e})"));
+            humanity_core::embedded_data::note_unreadable("ground/materials.ron", format_args!("it does not parse ({e})"));
             ron::from_str(EMBEDDED_TABLE).expect("embedded ground material table must parse")
         }
     }
