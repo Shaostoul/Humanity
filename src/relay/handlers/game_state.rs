@@ -400,6 +400,8 @@ pub struct GameWorld {
     /// The ship file's transit links in its shared zones (crates/humanity-ship/src/transit.rs), what a declared
     /// jump there is checked against. Empty on today's ship, which has no teleporter aboard.
     pub transit: Vec<humanity_ship::transit::TransitLink>,
+    /// The ship's tram tracks and the platforms a player found on one is stood at (move_check.rs).
+    pub tracks: Vec<humanity_ship::tram::WayOff>,
     /// Each vehicle's own speed, metres a second, by its item id (data/vehicles/kits.ron): what a
     /// move declared as driving may go at, when faster than on foot.
     pub vehicle_speeds: HashMap<String, f32>,
@@ -655,6 +657,7 @@ impl GameWorld {
             rules: humanity_ship::moves::SharedWorldRules::load(std::path::Path::new("data")),
             moves: HashMap::new(),
             transit: Vec::new(),
+            tracks: Vec::new(),
             vehicle_speeds: super::move_check::vehicle_speeds(std::path::Path::new("data")),
             interest: Default::default(),
             pieces: Default::default(),
@@ -733,6 +736,7 @@ impl GameWorld {
                 self.load_ship_rooms(&ship);
                 // Its transit links, by id (increment 4): a declared jump in a shared zone must be one.
                 self.transit = ship.transit_links();
+                self.tracks = ship.tram_tracks().iter().map(|t| t.way_off()).collect();
                 // Where pieces may be built, and what they may be (increment 5, shared_build.rs).
                 self.pieces.set_ship(&ship);
             }

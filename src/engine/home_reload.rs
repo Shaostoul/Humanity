@@ -36,6 +36,7 @@ use humanity_ship::machines::catalog::CATALOG_FILE;
 use humanity_ship::machines::{MachineCatalog, MachineHome};
 use humanity_ship::ring_plots::SHARED_PLACES_FILE;
 use humanity_ship::ship_structure::{HomeDesign, ShipStructure, HOME_DESIGNS_DIR};
+use humanity_ship::tram::TRAM_STOP_FILE;
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::time::Instant;
@@ -78,7 +79,13 @@ impl HomeFiles {
     /// Is `rel` one of them?
     pub(crate) fn covers(&self, rel: &str) -> bool {
         let rel = rel.replace('\\', "/");
-        rel == self.design || rel == self.ship || self.machine_files().any(|m| *m == rel)
+        rel == self.design || self.ship_files().contains(&rel.as_str()) || self.machine_files().any(|m| *m == rel)
+    }
+
+    /// The files the ship round the home is made from that a save to may change: its shared places, and the
+    /// stop every tram calls at.
+    fn ship_files(&self) -> [&str; 2] {
+        [&self.ship, TRAM_STOP_FILE]
     }
 }
 
@@ -123,11 +130,12 @@ pub(crate) fn read_saved(
     };
     // The ship: made again from the generator's files and the shared places (the saved file among
     // them), as a world load makes it.
-    let ship_file = if changed.contains(&files.ship) {
+    let ship_saved = files.ship_files().into_iter().find(|f| changed.contains(*f));
+    let ship_file = if let Some(saved) = ship_saved {
         match ShipStructure::load_ship_file(data_dir) {
             Ok(file) => Some(file),
             Err(why) => {
-                problems.push((files.ship.clone(), why));
+                problems.push((saved.to_string(), why));
                 None
             }
         }
@@ -139,7 +147,7 @@ pub(crate) fn read_saved(
         let plot = live.home_plot().map(|p| p.id.clone());
         match (live_design, plot) {
             (Some(now), Some(plot)) => {
-                let blamed = if design.is_some() { files.design.clone() } else { files.ship.clone() };
+                let blamed = ship_saved.filter(|_| design.is_none()).map_or_else(|| files.design.clone(), str::to_string);
                 let file = ship_file.unwrap_or_else(|| live.ship_file());
                 match file.assemble(design.unwrap_or(now), &plot) {
                     Ok(new) if same(&new, live) => {}
@@ -405,11 +413,11 @@ pub(crate) fn reload_now(state: &mut EngineState) -> String {
     }
     // Every file of the home that is on disk (one the game reads from its built-in copy is not
     // anyone's edit).
-    let all: BTreeSet<String> = [&files.design, &files.ship]
-        .into_iter()
-        .chain(files.machine_files())
+    let all: BTreeSet<String> = std::iter::once(files.design.as_str())
+        .chain(files.ship_files())
+        .chain(files.machine_files().map(String::as_str))
         .filter(|rel| state.data_dir.join(rel).is_file())
-        .cloned()
+        .map(str::to_string)
         .collect();
     state.home_reload.pending.clear();
     state.home_reload.said_waiting = None;

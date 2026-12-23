@@ -1,0 +1,69 @@
+// HumanityOS GARDEN PLAN: the trees of the green at the ring's hub end, over its tram stop
+// (docs/design/home-grid.md section 12.6; read by crates/humanity-ship/src/gardens.rs and drawn by
+// src/engine/plot_gardens.rs).
+//
+// Edit it in Notepad: a tree is one line. `place` names the shared place it is the garden of
+// (data/ship/shared_places.ron), and positions are metres from the green's own corner: x along the
+// ship's axis, 0 to 68, z round the floor, 0 to 55 from Main Street. The walk in from Main Street to the
+// tram's lifts is x 33.6 to 43.6, and the walk across the green is z 25 to 30: both stay paved. Every
+// plant is a row of data/plants.csv.
+//
+// WHY THESE. The same lawns as the Fore Green's with trees of their own: apples, lemons and bananas, so the two
+// ends of the line do not look alike.
+(
+    name: "The Hub Green",
+    place: Some("hub-green"),
+    zone: "hub-green-lawns",
+    beds: [],
+    plants: [
+        (plant: "apple", at: (4.0, 4.0), growth: Some(0.9)),
+        (plant: "lemon", at: (10.5, 4.0), growth: Some(0.8)),
+        (plant: "banana", at: (17.0, 4.0), growth: Some(0.95)),
+        (plant: "apple", at: (23.5, 4.0), growth: Some(0.85)),
+        (plant: "lemon", at: (30.0, 4.0), growth: Some(0.75)),
+        (plant: "banana", at: (4.0, 12.5), growth: Some(0.9)),
+        (plant: "apple", at: (30.0, 12.5), growth: Some(0.8)),
+        (plant: "lemon", at: (4.0, 20.5), growth: Some(0.95)),
+        (plant: "banana", at: (10.5, 20.5), growth: Some(0.85)),
+        (plant: "apple", at: (17.0, 20.5), growth: Some(0.75)),
+        (plant: "lemon", at: (23.5, 20.5), growth: Some(0.9)),
+        (plant: "banana", at: (30.0, 20.5), growth: Some(0.8)),
+        (plant: "apple", at: (4.0, 34.5), growth: Some(0.95)),
+        (plant: "lemon", at: (10.5, 34.5), growth: Some(0.85)),
+        (plant: "banana", at: (17.0, 34.5), growth: Some(0.75)),
+        (plant: "apple", at: (23.5, 34.5), growth: Some(0.9)),
+        (plant: "lemon", at: (30.0, 34.5), growth: Some(0.8)),
+        (plant: "banana", at: (4.0, 42.5), growth: Some(0.95)),
+        (plant: "apple", at: (30.0, 42.5), growth: Some(0.85)),
+        (plant: "lemon", at: (4.0, 51.0), growth: Some(0.75)),
+        (plant: "banana", at: (10.5, 51.0), growth: Some(0.9)),
+        (plant: "apple", at: (17.0, 51.0), growth: Some(0.8)),
+        (plant: "lemon", at: (23.5, 51.0), growth: Some(0.95)),
+        (plant: "banana", at: (30.0, 51.0), growth: Some(0.85)),
+        (plant: "apple", at: (48.5, 4.0), growth: Some(0.75)),
+        (plant: "lemon", at: (55.0, 4.0), growth: Some(0.9)),
+        (plant: "banana", at: (61.5, 4.0), growth: Some(0.8)),
+        (plant: "apple", at: (48.5, 12.5), growth: Some(0.95)),
+        (plant: "lemon", at: (61.5, 12.5), growth: Some(0.85)),
+        (plant: "banana", at: (48.5, 20.5), growth: Some(0.75)),
+        (plant: "apple", at: (55.0, 20.5), growth: Some(0.9)),
+        (plant: "lemon", at: (61.5, 20.5), growth: Some(0.8)),
+        (plant: "banana", at: (44.5, 34.5), growth: Some(0.95)),
+        (plant: "apple", at: (51.0, 34.5), growth: Some(0.85)),
+        (plant: "lemon", at: (57.5, 34.5), growth: Some(0.75)),
+        (plant: "banana", at: (64.0, 34.5), growth: Some(0.9)),
+        (plant: "apple", at: (44.5, 42.5), growth: Some(0.8)),
+        (plant: "lemon", at: (64.0, 42.5), growth: Some(0.95)),
+        (plant: "banana", at: (44.5, 51.0), growth: Some(0.85)),
+        (plant: "apple", at: (51.0, 51.0), growth: Some(0.75)),
+        (plant: "lemon", at: (57.5, 51.0), growth: Some(0.9)),
+        (plant: "banana", at: (64.0, 51.0), growth: Some(0.8)),
+    ],
+    // The four lawns, grass and soil in patches (data/ship/looks.ron).
+    ground: [
+        (look: "soil_on_steel_deck", from: (0.6, 0.6), to: (32.6, 24.8)),
+        (look: "soil_on_steel_deck", from: (0.6, 30.2), to: (32.6, 54.4)),
+        (look: "soil_on_steel_deck", from: (45.0, 0.6), to: (67.4, 24.8)),
+        (look: "soil_on_steel_deck", from: (41.4, 30.2), to: (67.4, 54.4)),
+    ],
+)

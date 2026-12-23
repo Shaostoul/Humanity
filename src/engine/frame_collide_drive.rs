@@ -49,6 +49,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             &state.elevator_state,
             state.controller.on_ladder(state.camera.position.y),
         ));
+        // The trams' sides, doors and seats (engine/trams.rs).
+        doors.extend(crate::engine::trams::walls(state));
         // Built pieces are solid too (2026-09-28, build_place::built_piece_segments).
         doors.extend(crate::engine::build_place::built_piece_segments(
             &state.game_world.world,

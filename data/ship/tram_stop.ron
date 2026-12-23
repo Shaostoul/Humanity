@@ -1,0 +1,293 @@
+// A TRAM STOP (home-grid.md section 12.6): the glass head on the square, the hall under it on the lower
+// deck with its two public lifts and its stair, and the platform the trams stand at. Every shared
+// place whose row in shared_places.ron says `tram_stop: Some("<id>")` gets one, built from this file:
+// the head's pieces join the place's own body, and the hall and the platform stand under it as the
+// zones `<id>-station` and `<id>-platform` (their names: the keys ship_zones.<id>_station and
+// ship_zones.<id>_platform). Change a stop here and every stop changes.
+//
+// All in metres. The head is measured from the place's corner, so a place with a stop keeps the ground
+// x 39.7 to 43 by z 10 to 21.8 clear. The hall and the platform are measured from their own corners.
+// Materials: 0 = grid, 1 = steel/metal, 2 = concrete, 3 = wood, 4 = glass.
+(
+    // ---- THE HEAD: the heads of the two public lifts and of the stair, in glass, their doors toward the
+    // fore side. The place's floor is open where the cars and the stair's top flight come up through it
+    // (crates/humanity-ship/src/lifts.rs `WayUp`): move them here and in the hall together. ----
+    head: (
+        walls: [
+            (
+                a: (39.8, 10.1),
+                b: (39.8, 16.95),
+                height: 3.25,
+                material: 4,
+                openings: [
+                    (kind: Door, at: 0.625, width: 1.3, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                    (kind: Door, at: 3.175, width: 1.3, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                    (kind: Door, at: 5.45, width: 1.1, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                ],
+                thickness: Some(0.15),
+                layers: [],
+            ),
+            (
+                a: (39.8, 16.95),
+                b: (41.35, 16.95),
+                height: 3.25,
+                material: 4,
+                thickness: Some(0.1),
+                layers: [],
+            ),
+            (
+                a: (41.35, 16.95),
+                b: (41.35, 21.7),
+                height: 3.25,
+                material: 4,
+                thickness: Some(0.1),
+                layers: [],
+            ),
+            (
+                a: (41.35, 21.7),
+                b: (42.9, 21.7),
+                height: 3.25,
+                material: 4,
+                thickness: Some(0.1),
+                layers: [],
+            ),
+            (
+                a: (42.9, 21.7),
+                b: (42.9, 10.1),
+                height: 3.25,
+                material: 4,
+                thickness: Some(0.15),
+                layers: [],
+            ),
+            (
+                a: (42.9, 10.1),
+                b: (39.8, 10.1),
+                height: 3.25,
+                material: 4,
+                thickness: Some(0.15),
+                layers: [],
+            ),
+            (
+                a: (39.8, 12.65),
+                b: (42.9, 12.65),
+                height: 3.25,
+                material: 4,
+                thickness: Some(0.15),
+                layers: [],
+            ),
+            (
+                a: (39.8, 15.2),
+                b: (42.9, 15.2),
+                height: 3.25,
+                material: 4,
+                thickness: Some(0.15),
+                layers: [],
+            ),
+        ],
+        floors: [
+            // The lids on the stair and the lifts.
+            (a: (39.7, 10.0), b: (43.0, 17.0), top: 3.5, thickness: 0.25, label: Some("The station's lid"), roof_eaves: Some((0.0, 0.0, 0.0, 0.0))),
+            (a: (41.3, 17.0), b: (43.0, 21.8), top: 3.5, thickness: 0.25, label: Some("The station's lid"), roof_eaves: Some((0.0, 0.0, 0.0, 0.0))),
+        ],
+        lights: [
+            // The landing at the head of the stair.
+            (type_id: "hall_panel", pos: (41.35, 3.2, 16.1), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+        ],
+    ),
+    // ---- THE HALL, 18 m down in the strip between two hangar halls (home-grid.md 12.3). ----
+    hall: (
+        at: (34.4, -18.0, 2.0),
+        body: (
+            width: 8.6,
+            depth: 21.5,
+            height: 4.0,
+            // Its ceiling is the slabs below, round the lifts and the stair, as the home pod's is.
+            open_roof: true,
+            // Its end toward the platform is the two listed pieces of wall, no more.
+            open_shell: [
+                (a: (0.0, 0.0), b: (8.6, 0.0), height: 0.0, material: 2),
+            ],
+            walls: [
+                // The hall (concrete, 4 m): its end wall in two pieces, the open way to the platform between.
+                (a: (0.0, 0.1), b: (1.4, 0.1), height: 4.0, material: 2, thickness: Some(0.2), layers: []),
+                (a: (3.9, 0.1), b: (8.6, 0.1), height: 4.0, material: 2, thickness: Some(0.2), layers: []),
+                (
+                    a: (8.5, 0.0),
+                    b: (8.5, 21.5),
+                    height: 4.0,
+                    material: 2,
+                    thickness: Some(0.2),
+                    layers: [],
+                ),
+                (
+                    a: (8.6, 21.4),
+                    b: (0.0, 21.4),
+                    height: 4.0,
+                    material: 2,
+                    thickness: Some(0.2),
+                    layers: [],
+                ),
+                (
+                    a: (0.1, 21.5),
+                    b: (0.1, 0.0),
+                    height: 4.0,
+                    material: 2,
+                    thickness: Some(0.2),
+                    layers: [],
+                ),
+                // The lifts' two shafts and the stair's, up to the square's floor: the lifts' doors and
+                // the stair's toward the hall. Each shaft is the home lift's, 3.1 x 2.55 m.
+                // Keep every shaft closed on its four sides and its walls unbroken from 4 m up: the ship's
+                // drawn deck, 5 m thick, is to be left open inside them.
+                (
+                    a: (5.4, 8.1),
+                    b: (5.4, 21.4),
+                    height: 18.0,
+                    material: 2,
+                    openings: [
+                        (kind: Door, at: 0.625, width: 1.3, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                        (kind: Door, at: 3.175, width: 1.3, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                        (kind: Door, at: 5.45, width: 1.1, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                    ],
+                    thickness: Some(0.15),
+                    layers: [],
+                ),
+                (
+                    a: (5.4, 8.1),
+                    b: (8.5, 8.1),
+                    height: 18.0,
+                    material: 2,
+                    thickness: Some(0.15),
+                    layers: [],
+                ),
+                (
+                    a: (5.4, 10.65),
+                    b: (8.5, 10.65),
+                    height: 18.0,
+                    material: 2,
+                    thickness: Some(0.15),
+                    layers: [],
+                ),
+                (
+                    a: (5.4, 13.2),
+                    b: (8.5, 13.2),
+                    height: 18.0,
+                    material: 2,
+                    thickness: Some(0.15),
+                    layers: [],
+                ),
+                // The shafts' outer sides, over the hall's own walls.
+                (
+                    a: (8.5, 8.1),
+                    b: (8.5, 21.4),
+                    base: 4.0,
+                    height: 14.0,
+                    material: 2,
+                    thickness: Some(0.15),
+                    layers: [],
+                ),
+                (
+                    a: (5.4, 21.4),
+                    b: (8.5, 21.4),
+                    base: 4.0,
+                    height: 14.0,
+                    material: 2,
+                    thickness: Some(0.15),
+                    layers: [],
+                ),
+                // The wall between the stair's flights, which climb one side and come back the other.
+                (
+                    a: (6.95, 14.95),
+                    b: (6.95, 19.65),
+                    height: 18.0,
+                    material: 2,
+                    thickness: Some(0.08),
+                    layers: [],
+                ),
+            ],
+            // The hall's ceiling: slabs at its top, none over the shafts.
+            floors: [
+                (a: (0.0, 0.0), b: (5.4, 21.5), top: 4.0, thickness: 0.25, label: Some("The station's ceiling")),
+                (a: (5.4, 0.0), b: (8.6, 8.1), top: 4.0, thickness: 0.25, label: Some("The station's ceiling")),
+            ],
+            lights: [
+                // Three down the hall, one by the platform's end, and one over each landing.
+                (type_id: "hall_panel", pos: (2.75, 3.7, 2.4), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                (type_id: "hall_panel", pos: (2.75, 3.7, 9.9), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                (type_id: "hall_panel", pos: (2.75, 3.7, 17.4), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                (type_id: "hall_panel", pos: (7.0, 3.7, 3.25), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                (type_id: "hall_panel", pos: (6.95, 5.75, 14.1), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                (type_id: "hall_panel", pos: (6.95, 5.75, 20.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                (type_id: "hall_panel", pos: (6.95, 11.75, 14.1), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                (type_id: "hall_panel", pos: (6.95, 11.75, 20.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                (type_id: "hall_panel", pos: (6.95, 17.75, 14.1), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            ],
+            structures: [
+                // Two public lifts, each a home lift's car at 1.6 m/s, so one stopped strands nobody.
+                (id: "station_lift_1", type_id: "public_lift", pos: (6.95, 0.0, 9.375), rot_deg: -90.0),
+                (id: "station_lift_2", type_id: "public_lift", pos: (6.95, 0.0, 11.925), rot_deg: -90.0),
+                // The public stair: six flights of 17 risers, out one side and back the other, on a
+                // landing every 3 m.
+                (id: "station_stair_1", type_id: "stairs_public", pos: (6.19, 0.0, 17.3), rot_deg: 0.0),
+                (id: "station_stair_2", type_id: "stairs_public", pos: (7.71, 3.0, 17.3), rot_deg: 180.0),
+                (id: "station_stair_3", type_id: "stairs_public", pos: (6.19, 6.0, 17.3), rot_deg: 0.0),
+                (id: "station_stair_4", type_id: "stairs_public", pos: (7.71, 9.0, 17.3), rot_deg: 180.0),
+                (id: "station_stair_5", type_id: "stairs_public", pos: (6.19, 12.0, 17.3), rot_deg: 0.0),
+                (id: "station_stair_6", type_id: "stairs_public", pos: (7.71, 15.0, 17.3), rot_deg: 180.0),
+                (id: "station_landing_1", type_id: "stair_landing", pos: (6.95, 2.8, 20.499)),
+                (id: "station_landing_2", type_id: "stair_landing", pos: (6.95, 5.8, 14.101)),
+                (id: "station_landing_3", type_id: "stair_landing", pos: (6.95, 8.8, 20.499)),
+                (id: "station_landing_4", type_id: "stair_landing", pos: (6.95, 11.8, 14.101)),
+                (id: "station_landing_5", type_id: "stair_landing", pos: (6.95, 14.8, 20.499)),
+            ],
+        ),
+    ),
+    // ---- THE PLATFORM, along the tram line under Main Street, at the hall's floor, which is a car's
+    // floor too: no step anywhere. Its z = 0 edge is the track's side: a glass wall whose doors stand
+    // opposite a standing car's (shared_places.ron, `trams`, `doors_at_m` from the platform's middle)
+    // and open with them, as on every line with no driver. A car is 18 m, the platform 18.8. ----
+    platform: (
+        at: (24.4, -18.0, -1.0),
+        body: (
+            width: 18.8,
+            depth: 3.0,
+            height: 4.0,
+            open_roof: true,
+            // The listed walls are all there is: the track's side is glass, the hall's has the way through.
+            open_shell: [
+                (a: (0.0, 0.0), b: (18.8, 0.0), height: 0.0, material: 2),
+                (a: (18.8, 3.0), b: (0.0, 3.0), height: 0.0, material: 2),
+            ],
+            walls: [
+                // The track's side: glass, two doors 1.8 m wide with their middles 4.5 m either way.
+                (
+                    a: (0.0, 0.06),
+                    b: (18.8, 0.06),
+                    height: 4.0,
+                    material: 4,
+                    openings: [
+                        (kind: Door, at: 4.0, width: 1.8, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                        (kind: Door, at: 13.0, width: 1.8, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                    ],
+                    thickness: Some(0.12),
+                    layers: [],
+                ),
+                // The hall's side, the open way into it between two pieces.
+                (a: (0.0, 2.9), b: (11.4, 2.9), height: 4.0, material: 2, thickness: Some(0.2), layers: []),
+                (a: (13.9, 2.9), b: (18.8, 2.9), height: 4.0, material: 2, thickness: Some(0.2), layers: []),
+                // The two ends.
+                (a: (0.1, 0.0), b: (0.1, 3.0), height: 4.0, material: 2, thickness: Some(0.2), layers: []),
+                (a: (18.7, 0.0), b: (18.7, 3.0), height: 4.0, material: 2, thickness: Some(0.2), layers: []),
+            ],
+            floors: [
+                (a: (0.0, 0.0), b: (18.8, 3.0), top: 4.0, thickness: 0.25, label: Some("The platform's ceiling")),
+            ],
+            lights: [
+                (type_id: "hall_panel", pos: (2.4, 3.7, 1.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                (type_id: "hall_panel", pos: (7.1, 3.7, 1.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                (type_id: "hall_panel", pos: (11.8, 3.7, 1.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                (type_id: "hall_panel", pos: (16.4, 3.7, 1.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            ],
+        ),
+    ),
+)

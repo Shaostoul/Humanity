@@ -16931,6 +16931,19 @@ window.HOS_I18N_EN = {
     "close": "Close the 3D view",
     "close_hint": "Stop showing the model here. The file stays where it is."
   },
+  "tram": {
+    "arrives": "Comes in after {{time}}",
+    "here": "To {{stop}}: here now",
+    "leaves": "Leaves in {{time}}. Its doors shut by themselves.",
+    "next": "To {{stop}}: in {{time}}",
+    "platform": "Trams stop here. The glass doors open once one has come in: walk on, and off again where you want to be.",
+    "to": "Tram to {{stop}}"
+  },
+  "tram_stops": {
+    "fore": "the glass front",
+    "hub": "the hub end",
+    "town": "the town centre"
+  },
   "treatment": {
     "ended": "Ended: {{names}}.",
     "health_to": "Health {{from}} to {{to}}."
@@ -19173,12 +19186,19 @@ window.HOS_I18N_EN = {
   "ship_zones": {
     "commons": "The Commons",
     "commons_2": "The South Commons",
+    "fore_green": "The Fore Green",
+    "fore_platform": "The glass front platform",
+    "fore_station": "The glass front station",
     "home": "your home",
     "home_pod": "Home pod",
+    "hub_green": "The Hub Green",
+    "hub_platform": "The hub end platform",
+    "hub_station": "The hub end station",
     "mall": "The mall",
     "spine": "Main Street",
     "street_n": "Street {{n}}",
     "town_centre": "The town centre",
+    "town_platform": "The town centre platform",
     "town_station": "The central station"
   },
   "skill_families": {

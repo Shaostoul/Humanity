@@ -512,6 +512,7 @@ impl EngineState {
             construction_structure_ghost: None,
             teleport_cooldown: 0.0,
             elevator_state: std::collections::HashMap::new(),
+            trams: Default::default(),
             elevator_car_mesh: None,
             elevator_car_mat: None,
             wall_tool_mesh: None,

@@ -16929,6 +16929,19 @@
     "close": "关闭 3D 视图",
     "close_hint": "不再在这里显示模型。文件仍留在原处。"
   },
+  "tram": {
+    "arrives": "{{time}} 后到站",
+    "here": "开往{{stop}}：已到站",
+    "leaves": "{{time}} 后发车。车门会自动关闭。",
+    "next": "开往{{stop}}：{{time}} 后",
+    "platform": "电车在此停靠。电车进站后玻璃门才会打开：上车，到了想去的地方再下车。",
+    "to": "开往{{stop}}的电车"
+  },
+  "tram_stops": {
+    "fore": "玻璃前墙",
+    "hub": "轮毂端",
+    "town": "镇中心"
+  },
   "treatment": {
     "ended": "已消除：{{names}}。",
     "health_to": "健康从 {{from}} 恢复到 {{to}}。"
@@ -19171,12 +19184,19 @@
   "ship_zones": {
     "commons": "公共广场",
     "commons_2": "南公共广场",
+    "fore_green": "前墙绿地",
+    "fore_platform": "玻璃前墙站台",
+    "fore_station": "玻璃前墙车站",
     "home": "你的家",
     "home_pod": "家用舱",
+    "hub_green": "轮毂绿地",
+    "hub_platform": "轮毂端站台",
+    "hub_station": "轮毂端车站",
     "mall": "商场",
     "spine": "主街",
     "street_n": "第 {{n}} 街",
     "town_centre": "镇中心",
+    "town_platform": "镇中心站台",
     "town_station": "中央车站"
   },
   "skill_families": {
@@ -42120,6 +42140,19 @@
       "close": "b178c3",
       "close_hint": "f1c9d2"
     },
+    "tram": {
+      "arrives": "02df62",
+      "here": "ae15d4",
+      "leaves": "0439fe",
+      "next": "b88db3",
+      "platform": "12a75f",
+      "to": "673b5b"
+    },
+    "tram_stops": {
+      "fore": "1563c1",
+      "hub": "00d5b6",
+      "town": "427aa1"
+    },
     "treatment": {
       "ended": "d0925d",
       "health_to": "9757f5"
@@ -44362,12 +44395,19 @@
     "ship_zones": {
       "commons": "bb9656",
       "commons_2": "915b5a",
+      "fore_green": "d93fc3",
+      "fore_platform": "181a0a",
+      "fore_station": "d9658d",
       "home": "1b2ec6",
       "home_pod": "ff4259",
+      "hub_green": "7a3816",
+      "hub_platform": "558b14",
+      "hub_station": "e48d81",
       "mall": "f0dc33",
       "spine": "61dcc2",
       "street_n": "62dc0c",
       "town_centre": "7f32d9",
+      "town_platform": "adf18a",
       "town_station": "d9d79c"
     },
     "skill_families": {
