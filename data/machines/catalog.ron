@@ -3686,7 +3686,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/steel_bench/steel_bench.glb"),
         ),
         "steel_shelf": (
             shape: "box",

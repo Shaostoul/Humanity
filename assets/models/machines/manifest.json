@@ -458,6 +458,27 @@
       "blender": "5.3.1",
       "bytes": 662148
     },
+    "steel_bench": {
+      "script": "d02f72ed69211df0",
+      "triangles": 10024,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        1.898,
+        0.448,
+        0.595
+      ],
+      "row_size_m": [
+        1.9,
+        0.45,
+        0.6
+      ],
+      "blender": "5.3.1",
+      "bytes": 732908
+    },
     "stove": {
       "script": "f2b9dfd14ddb1fb7",
       "triangles": 8744,
