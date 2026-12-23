@@ -95,6 +95,14 @@ item, so on the website the number is lost: 45 such lines in 33 guides on 2026-1
 `^\d+\. ` under a line that is not blank; the five guides here are mended, and when wrapping a paragraph never
 begin a line that way.
 
+### 2026-12-23, the living room's furniture is our own (blender-models.md rung 3)
+
+What a person sees: in every home the double bed, the nightstand, the wardrobe, the desk, the chair, the low table, the
+pantry cupboard, the fridge with its freezer, the couch, the bookshelf, the low shelf and the dining table are new models,
+the wood ones oak with a grain, where Kenney's plain set stood; and the refuge has two steel benches where grey boxes were. Updated in the commit: blender-models.md, FEATURES.md.
+To check: the third-party credits, which still name Kenney's Furniture Kit (right: the rug, the mirror's
+frame and more of it are still drawn).
+
 ### 2026-12-23, thirty-one more things in the home are real models (blender-models.md rung 2)
 
 What a person sees: in the homestead's wet room a glass shower, a water heater, a toilet and a basin; in the kitchen

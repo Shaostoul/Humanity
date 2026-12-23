@@ -131,7 +131,7 @@ things fill the picture. The rest of the difference is every model in the home, 
    triangles, in the wet room where a pale box stood (vantage `home-washer-close`). Its chrome ring bends
    the room round it and its glass shows the ceiling panels. Every other model whose file says how rough
    and how metal it is draws that way too: the steel bench in the plot under the home was grey card before.
-2. **What a person meets first.** Built 2026-12-23, thirty-one more things drawn as themselves. In the
+2. **What a person meets first.** Built 2026-12-23, thirty-two more things drawn as themselves. In the
    standing home (`data/machines/home_cell.ron`) and the plot under it:
    - **the wet room**: the shower and the water heater, made here; the toilet and the basin, which had
      SimReady models all along. That file gives each machine its own water figures, an override replaces
@@ -141,14 +141,19 @@ things fill the picture. The rest of the difference is every model in the home, 
    - **the plot under the home**: the workbench, the refinery, the recycler, the rolling mill, the metal,
      plastic and ceramic printers, the battery bank, the carbon dioxide scrubber, the water tank, the purifier;
    - **round the whole home**: the composter, the respawner in the garden, the air handler under the ceiling,
-     the ship's power and water at the trunk, the refuge's canisters, oxygen bottle and pressure valve, and
+     the ship's power and water at the trunk, the refuge's canisters, oxygen bottle, pressure valve and benches, and
      the box that waters the beds.
 
    And for other homes and the build menu: the single bed (the parts of the twin bed in the operator's own
    `assets/models/furniture.blend`), the stove, the oven, the sewing machine and the wood stove.
 3. **The rest of the 73**, which stand only in other homes and the build menu, skipping what is not a thing
-   with a shape (soil beds, fields). The furniture that came with Kenney's set (the bed, the desk, the
-   wardrobe) is plain beside these, and is the next to replace.
+   with a shape (soil beds, fields). First, built 2026-12-23, the furniture of the living room, where Kenney's
+   plain set stood: the double bed, the nightstand, the wardrobe, the desk, the chair, the low table, the
+   pantry cupboard and the fridge with its freezer; and for other homes the couch, the bookshelf, the low shelf
+   and the dining table. Kenney's fronts face -Z, so those rows have a
+   `model_yaw` of 180 and no home had to turn its furniture; the bed, the chair and the couch are built facing the way
+   Kenney's did, because the places a person sits and lies (`data/characters/interactions.ron`) are written
+   in the model's own frame. The rug and the mirrors are left as they were (a mirror's glass is live).
 4. **Smaller pictures on the card.** Block compression (BC7) would take a model from 7 MB to under 2, and
    let the surface picture keep all its detail. Our own encoder (`scripts/lib/bc7.js`) and reader
    (`src/renderer/bc7.rs`) are there since the characters' pictures, so the files are encoded when they are built.
@@ -170,6 +175,9 @@ standing over a worktop belongs in the row's height.
 (x, y, z) is the row's (x, z, -y)), and the model has a collar there. The bead pipe under the home ends on
 it (`conduit_runs` in `src/engine/home_meshes.rs`); a port with no anchor takes the pipe by the middle of
 the machine, which on a plain box nobody could see and on a printer went through the vase it was printing.
+
+**Wood has a grain** (`grain` in `scripts/blender/surfaces.json`): each part of an oak thing is a board of
+its own, the year's rings running along its longest side, a little paler or darker than the last.
 
 `glow` on a surface makes it give off light and `clear` makes it glass you see through. The
 washing machine's window stays solid all the same, its drum painted on it (`Model.rings` in

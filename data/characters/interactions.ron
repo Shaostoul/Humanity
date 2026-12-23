@@ -48,8 +48,8 @@
 //
 // Every seat height below was measured from the drawn model, fitted to its definition's height as the
 // game fits it (a 10 cm grid of the highest up-facing surface, 2026-11-10): the chair's seat 0.47 m
-// (chaircushion.gltf at 0.90 m), the couch's 0.40 m (loungesofa.gltf at 0.80 m), the bed's covers
-// 0.45 m with the pillows 0.48 to 0.51 m toward its +Z head (beddouble.gltf at 0.68 m, 2026-11-15:
+// (assets/models/machines/chair at 0.90 m), the couch's 0.40 m (assets/models/machines/couch at 0.80 m), the bed's covers
+// 0.45 m with the pillows 0.55 m toward its +Z head (assets/models/machines/bed at 0.68 m, 2026-12-23:
 // its box took a queen bed's length, so every bed anchor below grew by 0.68 / 0.60), the workbench
 // top 0.85 m (its definition's height).
 [

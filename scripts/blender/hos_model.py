@@ -21,6 +21,7 @@
 import json
 import math
 import os
+import random
 import sys
 import time
 
@@ -53,17 +54,24 @@ class Model:
         self.w, self.h, self.d = size
         self.front = -self.d / 2
         self.parts, self.clear, self.mats, self.bumpy, self.glow = [], [], {}, False, 0.0
+        self.boards, self.fine = 0, False  # parts of wood so far; whether a colour is finer than its picture
         self.scene = bpy.context.scene
         self.seen_from = "left"  # the side the preview looks from
 
     # ---- Surfaces -------------------------------------------------------------------------------
 
-    def surface(self, key):
-        """The Blender material for a row of surfaces.json."""
-        if key in self.mats:
-            return self.mats[key]
+    def surface(self, key, long=None):
+        """The Blender material for a row of surfaces.json. A row with a `grain` (wood) is made anew for
+        each part, its grain running along the part's `long` side (0, 1 or 2: x, y or z), as a board is
+        sawn, and starting somewhere else in the tree."""
         s = SURFACES[key]
-        m = bpy.data.materials.new(key)
+        name = key
+        if "grain" in s:
+            self.boards += 1
+            name = "%s %d" % (key, self.boards)
+        if name in self.mats:
+            return self.mats[name]
+        m = bpy.data.materials.new(name)
         m.use_nodes = True
         nt = m.node_tree
         b = nt.nodes.get("Principled BSDF")
@@ -71,6 +79,9 @@ class Model:
         b.inputs["Metallic"].default_value = s.get("metal", 0.0)
         b.inputs["Roughness"].default_value = s["rough"]
         where = nt.nodes.new("ShaderNodeTexCoord").outputs["Object"]
+        long = long or 0
+        if "grain" in s:
+            where = self._grain(nt, b, s, where, long)
         if "vary" in s:
             # Patches of a little more and a little less gloss, in the thing's own metres.
             n = nt.nodes.new("ShaderNodeTexNoise")
@@ -88,7 +99,9 @@ class Model:
             n = nt.nodes.new("ShaderNodeTexNoise")
             n.inputs["Detail"].default_value = 2.0
             stretch = nt.nodes.new("ShaderNodeMapping")
-            stretch.inputs["Scale"].default_value = [1.0 / v for v in s["bump"]["size_m"]]
+            size = list(s["bump"]["size_m"])
+            size[0], size[long] = size[long], size[0]
+            stretch.inputs["Scale"].default_value = [1.0 / v for v in size]
             n.inputs["Scale"].default_value = 1.0
             bump = nt.nodes.new("ShaderNodeBump")
             bump.inputs["Strength"].default_value = 1.0
@@ -98,8 +111,56 @@ class Model:
             nt.links.new(n.outputs[0], bump.inputs["Height"])
             nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
             self.bumpy = True
-        self.mats[key] = m
+        self.mats[name] = m
         return m
+
+    def _grain(self, nt, b, s, where, long):
+        """Wood's colour: the year's rings, cut lengthwise into long arches (a stretched noise read as a
+        contour map: pale at a ring's start, dark at its end), and short dark pores. Each board a little
+        paler or darker than the last. Gives back where the surface is read from, moved for this board."""
+        g, dice = s["grain"], random.Random("%s %d" % (self.name, self.boards))
+        move = nt.nodes.new("ShaderNodeVectorMath")
+        move.operation = "ADD"
+        move.inputs[1].default_value = [dice.uniform(-20, 20) for _ in range(3)]
+        nt.links.new(where, move.inputs[0])
+
+        def noise(along, across, detail):
+            stretch = nt.nodes.new("ShaderNodeMapping")
+            size = [across] * 3
+            size[long] = along
+            stretch.inputs["Scale"].default_value = [1.0 / v for v in size]
+            n = nt.nodes.new("ShaderNodeTexNoise")
+            n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = 1.0, detail
+            nt.links.new(move.outputs["Vector"], stretch.inputs["Vector"])
+            nt.links.new(stretch.outputs[0], n.inputs["Vector"])
+            return n.outputs[0]
+
+        def sum_of(op, a, v):
+            n = nt.nodes.new("ShaderNodeMath")
+            n.operation = op
+            nt.links.new(a, n.inputs[0])
+            if hasattr(v, "links"):
+                nt.links.new(v, n.inputs[1])
+            else:
+                n.inputs[1].default_value = v
+            return n.outputs[0]
+
+        rings = nt.nodes.new("ShaderNodeMath")
+        rings.operation = "FRACT"
+        nt.links.new(sum_of("MULTIPLY", noise(g["long_m"], g["wide_m"], 1.0), g["rings"]), rings.inputs[0])
+        year = sum_of("MULTIPLY", sum_of("POWER", rings.outputs[0], 2.0), 0.5)
+        pores = nt.nodes.new("ShaderNodeMapRange")
+        pores.inputs["From Min"].default_value, pores.inputs["From Max"].default_value = 0.52, 0.72
+        pores.inputs["To Max"].default_value = 0.5
+        nt.links.new(noise(0.05, 0.0022, 2.0), pores.inputs["Value"])
+        ramp = nt.nodes.new("ShaderNodeValToRGB")
+        tint = dice.uniform(0.90, 1.08)
+        ramp.color_ramp.elements[0].color = (*[c * tint for c in s["color"]], 1)
+        ramp.color_ramp.elements[1].color = (*[c * tint for c in g["dark"]], 1)
+        nt.links.new(sum_of("ADD", year, pores.outputs["Result"]), ramp.inputs[0])
+        nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
+        self.fine = True
+        return move.outputs["Vector"]
 
     def rings(self, name, key, at, stops):
         """A surface called `name`: the row `key`, its colour painted in rings round the front to
@@ -138,11 +199,12 @@ class Model:
     def _finish(self, surface, bevel=0.0, segs=None):
         segs = segs or (2 if bevel < 0.006 else 3)  # a small edge is a pixel or two: two steps round it
         o = bpy.context.object
-        o.data.materials.clear()
-        o.data.materials.append(self.surface(surface))
         if "clear" in SURFACES.get(surface, {}):
             self.clear.append(o)
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        side = list(o.dimensions)
+        o.data.materials.clear()
+        o.data.materials.append(self.mats[surface] if surface in self.mats else self.surface(surface, side.index(max(side))))
         if bevel:
             b = o.modifiers.new("bevel", "BEVEL")
             b.width, b.segments, b.limit_method = bevel, segs, "ANGLE"
@@ -399,7 +461,7 @@ class Model:
             ao.inputs["Distance"].default_value = 0.08
             m.node_tree.links.new(ao.outputs["AO"], em)
 
-        base = bake("base", True, 1, from_input("Base Color"))
+        base = bake("base", True, 8 if self.fine else 1, from_input("Base Color"))
         # Half the colour's size: the game keeps no more of these three (model_materials.rs,
         # SURFACE_PX), and they change slowly over a part.
         half = self.px // 2

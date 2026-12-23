@@ -344,9 +344,9 @@
         "freezer": (
             shape: "box",
             // SIZE: an upright freezer or a counter-depth refrigerator: 1.8 m tall, 0.84 m (33 in) wide, about
-            // 0.6 m (24 in) deep to sit flush with the kitchen cabinets. kitchenfridge.gltf at 1.8 m tall
-            // is 0.84 x 0.57 m. Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 1.00 x 0.70 m.
+            // 0.6 m (24 in) deep to sit flush with the kitchen cabinets.
             size: (0.84, 1.80, 0.57),
+            model_yaw: 180.0, // its front stands where these homes turn it: toward -Z
             color: (0.88, 0.90, 0.92),
             label: "Freezer",
             category: "Kitchen",
@@ -373,7 +373,7 @@
             storage: [],
             auto_recipe: None,
             container_type: Some("freezer_chest"),
-            model: Some("assets/models/furniture/kitchenfridge/kitchenfridge.gltf"),
+            model: Some("assets/models/machines/freezer/freezer.glb"), // scripts/blender/models/freezer.py
         ),
         "desk_monitor": (
             shape: "box", size: (0.6, 0.36, 0.04), color: (0.08, 0.08, 0.1),
@@ -968,7 +968,7 @@
             machine: "chair",
             room: "room-common",
             offset: (41.3, 0.0, 11.6),
-            rotation: 0.0,
+            rotation: 180.0,
             zone: "home",
         ),
         (
@@ -976,7 +976,7 @@
             machine: "chair",
             room: "room-common",
             offset: (42.9, 0.0, 11.6),
-            rotation: 0.0,
+            rotation: 180.0,
             zone: "home",
         ),
         (
@@ -984,7 +984,7 @@
             machine: "chair",
             room: "room-common",
             offset: (41.3, 0.0, 13.4),
-            rotation: 180.0,
+            rotation: 0.0,
             zone: "home",
         ),
         (
@@ -992,7 +992,7 @@
             machine: "chair",
             room: "room-common",
             offset: (42.9, 0.0, 13.4),
-            rotation: 180.0,
+            rotation: 0.0,
             zone: "home",
         ),
         (

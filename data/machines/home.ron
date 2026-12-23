@@ -490,7 +490,7 @@
             machine: "chair",
             room: "room-dining",
             offset: (35.0, 0.0, -2.9),
-            rotation: 0.0,
+            rotation: 180.0,
             zone: "home",
         ),
         (
@@ -498,7 +498,7 @@
             machine: "chair",
             room: "room-dining",
             offset: (36.0, 0.0, -2.9),
-            rotation: 0.0,
+            rotation: 180.0,
             zone: "home",
         ),
         (
@@ -506,7 +506,7 @@
             machine: "chair",
             room: "room-dining",
             offset: (35.0, 0.0, -1.1),
-            rotation: 180.0,
+            rotation: 0.0,
             zone: "home",
         ),
         (
@@ -514,7 +514,7 @@
             machine: "chair",
             room: "room-dining",
             offset: (36.0, 0.0, -1.1),
-            rotation: 180.0,
+            rotation: 0.0,
             zone: "home",
         ),
         (
@@ -522,7 +522,7 @@
             machine: "chair",
             room: "room-dining",
             offset: (34.2, 0.0, -2.0),
-            rotation: 90.0,
+            rotation: 270.0,
             zone: "home",
         ),
         (
@@ -530,7 +530,7 @@
             machine: "chair",
             room: "room-dining",
             offset: (36.8, 0.0, -2.0),
-            rotation: 270.0,
+            rotation: 90.0,
             zone: "home",
         ),
         (
@@ -788,7 +788,7 @@
             machine: "chair",
             room: "room-common",
             offset: (41.3, 0.0, 11.6),
-            rotation: 0.0,
+            rotation: 180.0,
             zone: "home",
         ),
         (
@@ -796,7 +796,7 @@
             machine: "chair",
             room: "room-common",
             offset: (42.9, 0.0, 11.6),
-            rotation: 0.0,
+            rotation: 180.0,
             zone: "home",
         ),
         (
@@ -804,7 +804,7 @@
             machine: "chair",
             room: "room-common",
             offset: (41.3, 0.0, 13.4),
-            rotation: 180.0,
+            rotation: 0.0,
             zone: "home",
         ),
         (
@@ -812,7 +812,7 @@
             machine: "chair",
             room: "room-common",
             offset: (42.9, 0.0, 13.4),
-            rotation: 180.0,
+            rotation: 0.0,
             zone: "home",
         ),
         (
@@ -951,7 +951,7 @@
             machine: "chair",
             room: "room-court",
             offset: (48.4, 0.0, -10.0),
-            rotation: 90.0,
+            rotation: 270.0,
             zone: "home",
         ),
         (
@@ -959,7 +959,7 @@
             machine: "chair",
             room: "room-court",
             offset: (51.4, 0.0, -10.0),
-            rotation: 270.0,
+            rotation: 90.0,
             zone: "home",
         ),
         (
@@ -1653,7 +1653,7 @@
             machine: "chair",
             room: "room-greenhouse",
             offset: (46.5, 0.0, 19.0),
-            rotation: 90.0,
+            rotation: 270.0,
             zone: "home",
         ),
         (
@@ -1661,7 +1661,7 @@
             machine: "chair",
             room: "room-greenhouse",
             offset: (48.9, 0.0, 19.0),
-            rotation: 270.0,
+            rotation: 90.0,
             zone: "home",
         ),
         (
