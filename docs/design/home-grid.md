@@ -724,9 +724,9 @@ else can stand on what a shared place leaves of its cell. Both are whole places 
 What the crew do stayed where it was: every chore, seat and food store is where it stood, and the mess hall's
 open side is there because the crew walk in straight lines from its tables to the court. **No laundry yet**: a washer
 is plumbed to a household's water, and the checks of a home's water count the ship's with its own, for the ship's is
-not metered apart from it. Two checks hold every shared place from here on
-(`crates/humanity-ship/src/shared_places_tests.rs`): it fills the cells it takes, and every lamp of it
-hangs in it. A garden's plan may now fill every part of its room (`commons-green-part-2`), so one plan plants
+not metered apart from it. Three checks hold every shared place from here on
+(`crates/humanity-ship/src/shared_places_tests.rs`): it fills the cells it takes, every lamp of it
+hangs in it, and no stall names the open ground round it. A garden's plan may now fill every part of its room (`commons-green-part-2`), so one plan plants
 a whole place.
 
 ## 12. The ways around the ship
