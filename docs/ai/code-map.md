@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2209 Rust files (1,040,840 lines) under `src/` and `crates/*/src/`; 232 JavaScript files (139,885 lines) under `web/`.
+2209 Rust files (1,041,011 lines) under `src/` and `crates/*/src/`; 232 JavaScript files (139,885 lines) under `web/`.
 
 ## Folders
 
@@ -592,7 +592,7 @@
 
 ## crates/humanity-systems/src/economy/
 
-- `mod.rs` (1057): Economy system, credits, trading, age-based starting balance. Main items: TradeGood, TradeGoodsRegistry, EquipmentDef, EquipmentRegistry, EconomySystem, vendor_buy, vendor_sell_from_home, vendor_sell.
+- `mod.rs` (1063): Economy system, credits, trading, age-based starting balance. Main items: TradeGood, TradeGoodsRegistry, EquipmentDef, EquipmentRegistry, EconomySystem, vendor_buy, vendor_sell_from_home, vendor_sell.
 - `parts.rs` (745): What the trading post pays for a better grade, and the parts price that limits it (BUG-146, 2026-10-05), the work in it included (BUG-643, 2026-12-22). Main items: Work, Making, Cheapest, tap_water, vendor_charge, standard_each, recipe_book, inputs_cost (+3 more).
 
 ## crates/humanity-systems/src/farming/
@@ -873,11 +873,11 @@
 - `home_meshes.rs` (3615): The 3D home's meshes, built and uploaded: homestead rooms, hull wrap, machines and their pipes, the garden's plants, door and window panels, and room lights. Main items: Slot, HomeDraw, GizmoRoom, GardenDraw, TentDraw, TentRoll, TentMeshes, PlantPass (+51 more).
 - `home_plot.rs` (4227): Your home on the shared ship (increment 1b of docs/design/ship-homes-and-logistics.md). Main items: PlotBox, WelcomeHome, WelcomeContext, OtherKind, JoinGate, JoinStep, ServerFollow, HomeBoxChange (+76 more).
 - `home_probe.rs` (103): The home's air, water and power as the HUD reads them, for the dev IPC's recorder (the `home_systems` block of `debug/remote_players_done.json`, engine/ipc.rs) and the dev MCP's `game_home_state` t... Main items: json.
-- `home_reload.rs` (472): The home live (hot reload rung 3, 2026-12-12): save the home's design, the ship file or the household's machines, and the home is rebuilt around you, where you stand, without a restart. Main items: HomeFiles, Saved, Did, Outcome, HomeReload, read_saved, waits, poll (+3 more).
+- `home_reload.rs` (467): The home live (hot reload rung 3, 2026-12-12): save the home's design, the ship file or the household's machines, and the home is rebuilt around you, where you stand, without a restart. Main items: HomeFiles, Saved, Did, Outcome, HomeReload, read_saved, waits, poll (+4 more).
 - `home_reuse.rs` (144): THE HOME'S REUSES AND THE REUSE SWITCH (2026-11-13; CLAUDE.md, the reuse rule; `humanity_core::reuse`). Main items: StockKey, home_rebuild_due, garden_full_rebuild_due, stock_layout_kept, model_material_kept, frame, HOME_REUSE_OFF_REBUILD_S, GARDEN_REUSE_OFF_REBUILD_S.
 - `home_spawn.rs` (1072): The home's machines as ECS entities: each machine's power and water roles and islands, the feed taps tying the home's power to the ship's bus, and the home's sealed air space. Main items: spawn_home_power_entities, respawn_home_power_entities, spawn_home_power_entities_for, spawn_shared_machines, mark_the_bead_pipe, own_home_air_m3, spawn_home_feed_taps, home_metabolic_kcal (+2 more).
 - `home_view.rs` (106): THE HOME'S VIEW, BUILT FOR THE PAGES (companion play rung 1, 2026-11-28; docs/design/companion-play.md section 11): `GuiState.homes.home_view`, which the Your home page draws and the Play hub's You... Main items: Kept, read_this_frame, due, rebuild, build_for_this_frame, REBUILD_S.
-- `hot_reload_gates.rs` (116): What a changed data file rebuilds in the running game (the engine's half of hot reload). Main items: poll_and_apply.
+- `hot_reload_gates.rs` (117): What a changed data file rebuilds in the running game (the engine's half of hot reload). Main items: poll_and_apply.
 - `household_world.rs` (226): The household permits in the running world (ship homes increment 5b, lane 2A, 2026-10-12): the plots this game may walk into, opened on the live ship every frame, and what the dev IPC reports of th... Main items: open_for, set_open, apply_open, probe_json, probe_core.
 - `household.rs` (985): Household permits travel between devices (ship homes increment 5b, lane 1A, 2026-10-12; docs/design/ship-homes-increment-5b-plan.md sections 3.1 to 3.4 and 3.6, with the orchestrator's amendments i... Main items: Dropped, Arrived, Standing, FriendRow, HeldRow, PlotPermit, locked, not_connected (+35 more).
 - `input.rs` (387): Key rules for the F10 Cloud dev sidebar, extracted from lib.rs's raw winit keyboard arm (2026-09-18) so that the key, the headless tests and the dev IPC (`debug/ui_request.json`, see `engine::ipc`)... Main items: toggle_cloud_dev_panel, escape_closes_cloud_dev, cursor_want_free, cursor_free_for, mouse_look_allowed, apply_game_action, cloud_dev_flag.
@@ -937,7 +937,7 @@
 - `reach.rs` (879): "Who can reach me" (step B of docs/design/blocking-and-safe-mode.md, section 10c), the native client's half that touches the socket and the app state: the relay's `reach_settings` (the only source... Main items: Arrival, on_frame, ask, current, shares_group, file_if_refused, file_if_refused_in, takes_gifts (+16 more).
 - `redraw.rs` (361): Drawing a frame only when something changed, for the app's pages on a phone (Android rung A1, 2026-11-20; docs/design/platforms.md, "The phone's GPU against the game renderer"). Main items: Redraw, reactive, install, dev_request_seen, note_event, after_ui, shown, net_fingerprint.
 - `registries.rs` (543): The game's small data registries (items, recipes, plants, status effects, skills, quests, containers), loaded into the DataStore at startup, before any world loads, and again whenever one of their... Main items: load_data_registries, seed_registry_state.
-- `registry_reload.rs` (510): The registries live (hot reload rung 1, 2026-12-11; docs/design/hot-reload.md, section 2 "The registries live"). Main items: GameData, Trigger, Did, Outcome, RegistryReload, load, mirror, reload (+2 more).
+- `registry_reload.rs` (507): The registries live (hot reload rung 1, 2026-12-11; docs/design/hot-reload.md, section 2 "The registries live"). Main items: GameData, Trigger, Did, Outcome, RegistryReload, load, mirror, reload (+2 more).
 - `reminders.rs` (164): The Calendar's reminders on the desktop (organisations rung 3f, 2026-12-14, docs/design/ organisations.md section 8c.4): once a minute, every reminder due is rung through THE notification rule as a... Main items: Due, due_now, step, pump, EVERY, KIND.
 - `renderer_slot.rs` (411): The renderer the engine holds: the pages' GPU always, the 3D world's renderer once something needs it (Android rung A1, 2026-11-20; docs/design/platforms.md). Main items: RendererSlot, PipelineCounts, pipeline_counts.
 - `report.rs` (468): Reports the admins can check (step D of docs/design/blocking-and-safe-mode.md, section 10e, 2026-10-09): the native client's half that touches the app state and the socket. Main items: received_line, ensure_reasons, ensure_outside_help, open_for_message, open_for_dm, open_for_media, open_for_person, draft_of (+5 more).
@@ -1100,7 +1100,7 @@
 - `theme.rs` (1558): Theme system loaded from data/gui/theme.ron. Main items: Theme, translucent, unmultiplied, load_theme, default_theme.
 - `trade_types.rs` (81): The P2P trade value types (moved out of `state_types.rs` 2026-09-29, when an offer line gained the item id a finished trade moves, and that file was at its size budget). Main items: GuiTradeItem, GuiTrade.
 - `ui_snapshots.rs` (9262): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+2 more).
-- `unread_files.rs` (130): A FILE OF THE DATA FOLDER THE GAME CANNOT READ, SAID ON THE SCREEN (BUG-673, 2026-12-22; docs/design/data-folder-updates.md section 6). Main items: tell, fault, is_ron_position, names_something_unknown.
+- `unread_files.rs` (214): A FILE OF THE DATA FOLDER THE GAME CANNOT READ, SAID ON THE SCREEN (BUG-673, 2026-12-22; docs/design/data-folder-updates.md section 6). Main items: Mark, Unread, mark, tell, fault, is_ron_position, names_something_unknown.
 - `visible_area.rs` (327): The part of the window a person can see (2026-11-22, the phone; android/README.md, "What the code does differently on a phone"). Main items: CoveredPx, Covered, covered_px, in_points, before_frame, apply, covered, keep_in_view (+8 more).
 - `wake_view.rs` (40): What the death screen shows of where you can wake, and what it asked for (docs/design/game-setting-and-intro.md 5.6, rung 2, 2026-11-21). Main items: WakeEntry, WakeView.
 - `world_entry.rs` (94): Whether the person is in a world, and the world held still and quiet until they are (BUG-253, 2026-11-06).
@@ -1559,8 +1559,8 @@
 
 - `ai.rs` (587): Settings > AI (2026-11-09; docs/design/embeddable-ai.md, sections 4.7, 5.1 to 5.3 and 11; rungs 1 and 2). Main items: gb_bytes, draw, why_words, notice_words, open_licence_for_snapshot, confirm_remove_all_for_snapshot, reset_for_snapshot.
 - `calls.rs` (78): Settings > Privacy, "Calls and voice rooms" (docs/design/blocking-and-safe-mode.md 10p, 2026-10-22): how this person's calls connect, and who can see their network address. Main items: draw_calls.
-- `data_folder.rs` (294): Settings > Data > "Data folder" (BUG-163 part 2, 2026-10-12; docs/design/data-folder-updates.md section 6). Main items: not_used_here, not_used_sample.
-- `data_reload.rs` (83): Settings > Data > "Live data files" (hot reload rung 1, 2026-12-11; docs/design/hot-reload.md, section 2 "The registries live"). Main items: DataReloadState, LastDataReload.
+- `data_folder.rs` (317): Settings > Data > "Data folder" (BUG-163 part 2, 2026-10-12; docs/design/data-folder-updates.md section 6). Main items: not_used_here, not_used_sample.
+- `data_reload.rs` (93): Settings > Data > "Live data files" (hot reload rung 1, 2026-12-11; docs/design/hot-reload.md, section 2 "The registries live"). Main items: DataReloadState, LastDataReload.
 - `furniture.rs` (182): Settings > Graphics > Furniture (2026-11-09; docs/design/simready-props.md, sections 7, 9 and 10). Main items: draw_furniture.
 - `garments.rs` (234): Settings > Graphics > Garment textures (2026-11-10; docs/design/character-animation.md section 16, docs/design/graphics-settings.md). Main items: View, Requests, draw_garment_textures, draw_with.
 - `graphics.rs` (1116): Settings > Graphics (moved out of settings.rs on 2026-11-10; docs/design/graphics-settings.md). Main items: Cost, Row, Registry, registry, cost_line, graphics_hint, draw_graphics_content, REGISTRY_SRC.

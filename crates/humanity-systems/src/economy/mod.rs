@@ -73,14 +73,16 @@ impl TradeGoodsRegistry {
     /// into the game when it is missing), read here because the loader reaches
     /// the trade goods before the fluid table. What the work is worth, and which
     /// stations a machine runs with nobody there, are read the same way
-    /// (`parts::Work`, BUG-643).
+    /// (`parts::Work`, BUG-643). `data_dir` is the folder the goods came from:
+    /// until BUG-675 these two came from the app's own whichever it was given.
     pub fn with_parts_prices(
         self,
+        data_dir: &std::path::Path,
         items: &crate::inventory::ItemRegistry,
         recipes: &crate::crafting::RecipeRegistry,
     ) -> Self {
-        let fluids = crate::fluids::FluidTable::load(&humanity_core::storage::data_dir());
-        let work = parts::Work::load(&humanity_core::storage::data_dir(), recipes);
+        let fluids = crate::fluids::FluidTable::load(data_dir);
+        let work = parts::Work::load(data_dir, recipes);
         self.with_parts_prices_from(items, recipes, &parts::tap_water(&fluids), &work)
     }
 
@@ -553,7 +555,11 @@ mod tests {
 
     /// What the work of making a thing is worth, as the shipped data has it (BUG-643).
     fn shipped_work(recipes: &crate::crafting::RecipeRegistry) -> parts::Work {
-        parts::Work::load(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"), recipes)
+        parts::Work::load(&shipped_data(), recipes)
+    }
+
+    fn shipped_data() -> std::path::PathBuf {
+        std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
     }
 
     // What the vendor charges for an item it stocks, and what a recipe's
@@ -689,7 +695,7 @@ mod tests {
         let items = shipped_items();
         let recipes = shipped_recipes();
         // As the game loads it: with the parts prices, past which the post never pays (2026-12-22).
-        let goods = shipped_goods().with_parts_prices(&items, &recipes);
+        let goods = shipped_goods().with_parts_prices(&shipped_data(), &items, &recipes);
         assert!(recipes.recipes.len() >= 300, "expected the full recipe book, got {}", recipes.recipes.len());
         let (book, cheapest) = cheapest_costs(&items, &goods, &recipes);
         let work = shipped_work(&recipes);
@@ -853,7 +859,7 @@ mod tests {
     #[test]
     fn a_sale_is_priced_by_grade() {
         use crate::inventory::Inventory;
-        let goods = shipped_goods().with_parts_prices(&shipped_items(), &shipped_recipes());
+        let goods = shipped_goods().with_parts_prices(&shipped_data(), &shipped_items(), &shipped_recipes());
         let levels = crate::crafting::quality::QualityLevels::from_ron(
             &std::fs::read(concat!(env!("HUMANITY_REPO_ROOT"), "/data/manufacturing.ron")).unwrap(),
         )

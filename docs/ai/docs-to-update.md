@@ -27,6 +27,11 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, a data file broken while the game runs is one message (BUG-675)
+
+It was three, and they disagreed. Updated in the commit: BUGS.md, hot-reload.md. Out of date: nothing known; a modder's
+guide that shows the message should read "The game could not use <file>, line <n>, so it keeps what it had."
+
 ### 2026-12-22, the Wallet's history shows eight transactions (BUG-674)
 
 It showed ten, of which one or more always came without its amount. Updated in the commit: BUGS.md, wallet.md. To check:

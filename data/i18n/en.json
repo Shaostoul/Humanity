@@ -11218,7 +11218,6 @@
     "last_swapped": "Read again at {{when}}, after {{files}} changed.",
     "last_unchanged": "Checked at {{when}}: every data file is as the game read it.",
     "not_watching": "This data folder cannot be watched for saves ({{count}} files and folders read), so the game reads an edit when you press Reload or open the world.",
-    "refused_toast": "{{file}} was not read, so the game keeps what it had. {{why}}",
     "swapped_toast": "Data files read again: {{files}}.",
     "title": "Live data files",
     "unchanged_toast": "Every data file is as the game read it, so there was nothing to read again.",
@@ -15660,7 +15659,6 @@
     "file_line": "{{file}}, line {{line}}",
     "newer_data": "If you did not edit this file, it is probably newer than this copy of the app, and an update will fix it.",
     "rebuilt_toast": "Your home was rebuilt from {{files}}.",
-    "refused_toast": "{{file}} was not used, so your home stays as it was: {{why}}",
     "ship_not_assembled": "The ship did not assemble, so the old default home is showing instead. {{why}}. Your files were kept.",
     "wait_editor": "Saved home files wait until the build editor is closed, so they never change the home under your edits.",
     "wait_own_home": "Your home here is your own, kept in your save, so the home files in the data folder do not change it. In the Dev play mode the data files are the home.",
@@ -16515,10 +16513,12 @@
   },
   "unread_files": {
     "many": "The game could not read {{n}} of its data files, so it is using its own copies of them: {{files}}.",
+    "many_kept": "The game could not use {{n}} of its data files, so it keeps what it had: {{files}}.",
     "many_mixed": "The game could not read {{n}} of its data files: {{files}}. It is using its own copy of each one it has, and what the others hold is missing.",
     "many_no_copy": "The game could not read {{n}} of its data files. It has no copies of its own, so what they hold is missing from the game: {{files}}.",
     "more": "and {{n}} more",
     "one": "The game could not read {{file}}, so it is using its own copy of that file.",
+    "one_kept": "The game could not use {{file}}, so it keeps what it had.",
     "one_no_copy": "The game could not read {{file}}. It has no copy of its own, so what that file holds is missing from the game.",
     "see_settings": "Settings > Data says what is wrong with each.",
     "why": "What is wrong: {{why}}."

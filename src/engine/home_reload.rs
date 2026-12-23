@@ -365,33 +365,28 @@ fn rebuild_from(state: &mut EngineState, files: &HomeFiles, changed: &BTreeSet<S
     Outcome { changed: changed_list, result, took_ms: started.elapsed().as_secs_f64() * 1000.0 }
 }
 
-/// Log the outcome, keep it for the verb and the tool, and tell the player in a toast.
+/// Log the outcome, tell the player, and keep it for the verb and the tool.
 fn conclude(state: &mut EngineState, outcome: Outcome) {
-    use humanity_core::i18n::{t, tf};
     let sentence = outcome.sentence();
-    let toast = match &outcome.result {
-        Did::Unchanged => {
-            log::info!("Home files: {sentence}");
-            None
-        }
-        Did::Rebuilt { .. } => {
-            log::info!("Home files: {sentence}");
-            Some((tf("home_reload.rebuilt_toast", &[("files", &outcome.changed.join(", "))]), crate::gui::ToastKind::Success))
-        }
-        Did::Refused(problems) => {
-            log::warn!("Home files: {sentence}");
-            let (file, why) = &problems[0];
-            Some((tf("home_reload.refused_toast", &[("file", file), ("why", why)]), crate::gui::ToastKind::Error))
-        }
-        Did::Waiting(key) => {
-            log::info!("Home files: {sentence}");
-            Some((t(key).to_string(), crate::gui::ToastKind::Info))
-        }
-    };
-    if let Some(toast) = toast {
-        state.gui_state.shell.pending_toasts.push(toast);
+    match &outcome.result {
+        Did::Refused(_) => log::warn!("Home files: {sentence}"),
+        _ => log::info!("Home files: {sentence}"),
     }
+    tell(&mut state.gui_state, &outcome);
     state.home_reload.last = Some(outcome);
+}
+
+/// Tell the player in a toast. A refusal goes through gui/unread_files.rs, which says each save of a
+/// file once: the registries' own reload (engine/registry_reload.rs) refuses the same file.
+pub(crate) fn tell(gui: &mut crate::gui::GuiState, outcome: &Outcome) {
+    use humanity_core::i18n::{t, tf};
+    let toast = match &outcome.result {
+        Did::Unchanged => return,
+        Did::Rebuilt { .. } => (tf("home_reload.rebuilt_toast", &[("files", &outcome.changed.join(", "))]), crate::gui::ToastKind::Success),
+        Did::Refused(problems) => return gui.world_dev.data_reload.unread.kept(problems),
+        Did::Waiting(key) => (t(key).to_string(), crate::gui::ToastKind::Info),
+    };
+    gui.shell.pending_toasts.push(toast);
 }
 
 /// The dev verb `reload_home` and the MCP tool: read every file of the home now, changed or not

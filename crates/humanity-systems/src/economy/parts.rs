@@ -419,7 +419,7 @@ mod tests {
             data.get::<RecipeRegistry>("recipe_registry").unwrap().clone(),
         );
         assert!(recipes.recipes.contains_key("print_hammer_0"), "the prints are in the book");
-        let goods = TradeGoodsRegistry::from_ron(&read("trade_goods.ron")).unwrap().with_parts_prices(&items, &recipes);
+        let goods = TradeGoodsRegistry::from_ron(&read("trade_goods.ron")).unwrap().with_parts_prices(&data_dir(), &items, &recipes);
         let levels = QualityLevels::from_ron(&read("manufacturing.ron")).unwrap();
         (items, recipes, goods, levels)
     }

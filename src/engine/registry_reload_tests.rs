@@ -4,6 +4,7 @@
 //! the real one (memory `feedback_tests_never_touch_real_data`).
 
 use super::*;
+use humanity_ship::machines::MachineCatalog;
 use humanity_systems::inventory::ItemRegistry;
 
 /// items.csv's header today, and one row named `name` whose description holds a comma.
@@ -127,6 +128,59 @@ fn a_saved_file_that_does_not_read_is_refused_and_the_game_keeps_what_it_had() {
     let (fixed, _) = reload.reload_into(&mut store, Trigger::Saved);
     assert!(matches!(fixed.result, Did::Swapped { .. }), "{}", fixed.sentence());
     assert_eq!(widget_name(&store), "Fixed Widget");
+}
+
+/// ONE FAULT, ONE MESSAGE (BUG-675, 2026-12-22): the machine catalog saved with a mistake is refused by
+/// this reload and by the home's own, and the loaders under both note it too. The screen says it once,
+/// when the reading is over: the file, its line, and that the game keeps what it had. The same save
+/// refused again says nothing more; "Reload data files now" says it again, and so does a new save.
+///
+/// Seen red 2026-12-22 four ways: said while the save was still being read ("nothing yet"), each
+/// reader saying it for itself ("one message"), the words of a file read at the start ("keeps what it
+/// had"), and a button that answered nothing ("asked by hand").
+#[test]
+fn a_file_broken_while_the_game_runs_is_one_message() {
+    use crate::engine::home_reload;
+    const CATALOG: &str = "machines/catalog.ron";
+    let good = humanity_core::embedded_data::get_embedded(CATALOG).expect("the built-in catalog");
+    let line = good[..good.find("utility: Beads").expect("a port of beads")].matches('\n').count() + 1;
+    let (mut store, mut reload, root) = start(&[(CATALOG, good)]);
+    let data = root.join("data");
+    let mut gui = crate::gui::GuiState::default();
+    // The messages about this file (the list of files is the whole test program's).
+    let told = |gui: &mut crate::gui::GuiState, reading: bool| -> Vec<String> {
+        crate::gui::unread_files::tell(gui, &data, reading);
+        gui.shell.pending_toasts.drain(..).map(|(words, _)| words).filter(|w| w.contains(CATALOG)).collect()
+    };
+    let _ = told(&mut gui, false);
+
+    let broken = good.replacen("utility: Beads", "utility: Beadz", 1);
+    write(&data, CATALOG, &broken);
+    let (refused, _) = reload.reload_into(&mut store, Trigger::Saved);
+    assert!(matches!(refused.result, Did::Refused(_)), "{}", refused.sentence());
+    let why = MachineCatalog::parse(&broken).expect_err("a utility nobody knows");
+    let homes = home_reload::Outcome {
+        changed: vec![CATALOG.to_string()],
+        result: home_reload::Did::Refused(vec![(CATALOG.to_string(), format!("failed to parse: {why}"))]),
+        took_ms: 1.0,
+    };
+    home_reload::tell(&mut gui, &homes);
+    assert_eq!(told(&mut gui, true), Vec::<String>::new(), "nothing yet: the registries are still reading");
+    tell(&mut gui, &refused, 1);
+    let said = told(&mut gui, false);
+    assert_eq!(said.len(), 1, "one message: {said:#?}");
+    assert!(said[0].starts_with(&format!("The game could not use {CATALOG}, line {line}, so it keeps what it had. What is wrong: Unexpected variant named `Beadz`")), "the file, its line and that the game keeps what it had: {}", said[0]);
+
+    let again = |reload: &mut RegistryReload, store: &mut DataStore, gui: &mut crate::gui::GuiState, trigger: Trigger| {
+        let (refused, _) = reload.reload_into(store, trigger);
+        home_reload::tell(gui, &homes);
+        tell(gui, &refused, 1);
+        told(gui, false).len()
+    };
+    assert_eq!(again(&mut reload, &mut store, &mut gui, Trigger::Saved), 0, "the same save is said once");
+    assert_eq!(again(&mut reload, &mut store, &mut gui, Trigger::ByHand), 1, "asked by hand, it is answered");
+    write(&data, CATALOG, &format!("{broken}\n"));
+    assert_eq!(again(&mut reload, &mut store, &mut gui, Trigger::Saved), 1, "a new save that is still wrong is said");
 }
 
 /// A file that did not read at start and was not saved since (an old data folder, BUG-163) gets the

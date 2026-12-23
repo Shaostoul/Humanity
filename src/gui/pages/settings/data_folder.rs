@@ -59,15 +59,17 @@ pub(crate) fn not_used_sample() -> Vec<UnusedFile> {
     ]
 }
 
-/// The block, drawn inside Settings > Data's card. Nothing when there is no data folder yet.
-pub(super) fn draw_data_folder(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay) {
+/// The block, drawn inside Settings > Data's card. Nothing when there is no data folder yet. A file
+/// `live` says was refused while the game ran is named by its block, not by this one: the game keeps
+/// what it had of it, not the copy it came with.
+pub(super) fn draw_data_folder(ui: &mut egui::Ui, theme: &Theme, live: &super::data_reload::DataReloadState, hint: HintDisplay) {
     let Some(view) = refresh::view() else { return };
-    #[allow(unused_mut)]
     let mut not_used = humanity_core::embedded_data::unused_files();
     #[cfg(test)]
     if let Some(fixed) = NOT_USED_HERE.with(|h| h.borrow().clone()) {
         not_used = fixed;
     }
+    let not_used = not_named_below(not_used, live);
     let result_id = egui::Id::unique("data_folder_result");
     ui.add_space(theme.spacing_lg);
     match draw_view(ui, theme, hint, &view, &not_used) {
@@ -90,6 +92,12 @@ pub(super) fn draw_data_folder(ui: &mut egui::Ui, theme: &Theme, hint: HintDispl
             small(ui, theme, &line, if failed { theme.danger() } else { theme.success() });
         }
     }
+}
+
+/// The files not used, without those the live block names as refused.
+fn not_named_below(mut not_used: Vec<UnusedFile>, live: &super::data_reload::DataReloadState) -> Vec<UnusedFile> {
+    not_used.retain(|f| !live.refused(&f.rel));
+    not_used
 }
 
 fn small(ui: &mut egui::Ui, theme: &Theme, text: &str, color: egui::Color32) {
@@ -177,6 +185,21 @@ fn show_file(path: &std::path::Path) {
 mod tests {
     use super::*;
     use humanity_core::storage::refresh::{NotWritten, Report};
+
+    /// A file broken while the game runs keeps what the game had of it, so the live block names it and
+    /// this list, whose files were replaced by the game's own copies, does not (BUG-675).
+    ///
+    /// Seen red 2026-12-22 with every file listed: "named once".
+    #[test]
+    fn a_file_the_live_block_says_was_refused_is_not_also_said_to_be_replaced() {
+        use super::super::data_reload::{DataReloadState, LastDataReload};
+        let refused = not_used_sample()[0].clone();
+        let mut live = DataReloadState::default();
+        assert_eq!(not_named_below(not_used_sample(), &live).len(), 2, "both, with no reload yet");
+        live.last = Some(LastDataReload { problems: vec![(refused.rel.clone(), refused.why)], ..Default::default() });
+        let left: Vec<String> = not_named_below(not_used_sample(), &live).into_iter().map(|f| f.rel).collect();
+        assert!(left.len() == 1 && left[0] != refused.rel, "named once: {left:?}");
+    }
 
     /// The words drawn for `view`, and what a press would ask for (none: nothing is pressed).
     fn drawn(view: &View, not_used: &[UnusedFile]) -> Vec<String> {

@@ -37,6 +37,7 @@ use humanity_core::embedded_data::LoadReport;
 use humanity_core::hot_reload::data_store::DataStore;
 
 use crate::engine::state::EngineState;
+use crate::gui::unread_files::{mark, Mark};
 
 /// How long the files must go unreported before a save is read: one save is often two or three
 /// events, and reading between them would refuse a half-written file.
@@ -100,14 +101,6 @@ fn garden_words(store: &mut DataStore) {
     store.insert("garden_soil_ph", soil_ph::SoilPhData::load());
     store.insert(weeds::DATA_KEY, weeds::WeedData::load());
     store.insert(pollination::DATA_KEY, pollination::PollinationData::load());
-}
-
-/// A file's mark: when it was last written and how long it is, or None when it is not there.
-type Mark = Option<(SystemTime, u64)>;
-
-fn mark(path: &Path) -> Mark {
-    let meta = std::fs::metadata(path).ok()?;
-    Some((meta.modified().unwrap_or(SystemTime::UNIX_EPOCH), meta.len()))
 }
 
 /// The marks of the files in a folder read whole (its `.ron` files, as the quest loader reads), by
@@ -477,22 +470,26 @@ pub(crate) fn poll(state: &mut EngineState, changes: &[String]) {
 }
 
 /// Put the outcome in front of the person: Settings > Data's line, and a toast for anything read
-/// or refused (and for a press that found nothing to read, so the press is answered).
+/// or refused (and for a press that found nothing to read, so the press is answered). A refusal goes
+/// through gui/unread_files.rs, which says each save of a file once however many readers refuse it.
 fn tell(gui: &mut crate::gui::GuiState, outcome: &Outcome, watched: usize) {
     use humanity_core::i18n::{t, tf};
     gui.world_dev.data_reload.watched = watched;
+    if matches!(outcome.trigger, Trigger::ByHand | Trigger::Language) {
+        gui.world_dev.data_reload.unread.say_again();
+    }
     let toast = match &outcome.result {
         Did::Unchanged if outcome.trigger != Trigger::ByHand => return,
         // Only the language changed: the person sees it on the page, and no file was read anew.
         Did::Swapped { .. } if outcome.changed.is_empty() => return,
-        Did::Unchanged => (t("data_reload.unchanged_toast").to_string(), crate::gui::ToastKind::Info),
-        Did::Swapped { .. } => (tf("data_reload.swapped_toast", &[("files", &outcome.changed.join(", "))]), crate::gui::ToastKind::Success),
+        Did::Unchanged => Some((t("data_reload.unchanged_toast").to_string(), crate::gui::ToastKind::Info)),
+        Did::Swapped { .. } => Some((tf("data_reload.swapped_toast", &[("files", &outcome.changed.join(", "))]), crate::gui::ToastKind::Success)),
         Did::Refused(problems) => {
-            let (file, why) = &problems[0];
-            (tf("data_reload.refused_toast", &[("file", file), ("why", why)]), crate::gui::ToastKind::Error)
+            gui.world_dev.data_reload.unread.kept(problems);
+            None
         }
     };
-    gui.shell.pending_toasts.push(toast);
+    gui.shell.pending_toasts.extend(toast);
     gui.world_dev.data_reload.last = Some(crate::gui::pages::settings::data_reload::LastDataReload {
         at: SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0),
         changed: outcome.changed.clone(),

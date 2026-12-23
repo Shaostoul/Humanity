@@ -253,7 +253,7 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
                 store.get::<humanity_systems::inventory::ItemRegistry>("item_registry"),
                 store.get::<humanity_systems::crafting::RecipeRegistry>("recipe_registry"),
             ) {
-                (Some(items), Some(recipes)) => reg.with_parts_prices(items, recipes),
+                (Some(items), Some(recipes)) => reg.with_parts_prices(data_dir, items, recipes),
                 _ => {
                     log::warn!("trade goods loaded without items or recipes: no parts prices, every grade paid in full");
                     reg

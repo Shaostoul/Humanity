@@ -8,6 +8,11 @@
 //! nothing. So each such file is said once, by name, with the line and the reader's own words, in an
 //! error toast that stays up to be read; Settings > Data lists them for as long as they are unread
 //! (pages/settings/data_folder.rs).
+//!
+//! A file broken WHILE THE GAME RUNS is another story: the reload is refused and the game keeps what
+//! it had (engine/registry_reload.rs, engine/home_reload.rs). Both of those meet the one file, and so
+//! do the loaders under them, so they hand their refusals over here (`kept`) and the person reads one
+//! message for the one fault, never one from each (BUG-675, 2026-12-22).
 
 use humanity_core::embedded_data::UnusedFile;
 use humanity_core::i18n::{add_sentence, t, tf};
@@ -18,23 +23,99 @@ const NAMED: usize = 3;
 /// The most of a parser's words a toast shows, in characters: some quote every field a file may have.
 const WORDS: usize = 200;
 
+/// A file's mark: when it was last written and how long it is, or None when it is not there.
+pub(crate) type Mark = Option<(std::time::SystemTime, u64)>;
+
+pub(crate) fn mark(path: &std::path::Path) -> Mark {
+    let meta = std::fs::metadata(path).ok()?;
+    Some((meta.modified().unwrap_or(std::time::SystemTime::UNIX_EPOCH), meta.len()))
+}
+
+/// What the screen has said, and has still to say, of the files that did not read. Runtime only.
+#[derive(Debug, Clone, Default)]
+pub struct Unread {
+    /// The files a reload refused since the last message, each with why.
+    kept: Vec<(String, String)>,
+    /// Each file said, as it was saved then: however many readers meet that save, it is said once.
+    said: Vec<(String, Mark)>,
+}
+
+impl Unread {
+    /// A reload refused these files, so the game keeps what it had of them.
+    pub(crate) fn kept(&mut self, problems: &[(String, String)]) {
+        self.kept.extend_from_slice(problems);
+    }
+
+    /// The person asked again, so what is still wrong is said again.
+    pub(crate) fn say_again(&mut self) {
+        self.said.clear();
+    }
+
+    /// Is this save of `rel` still to be said? It counts as said from here on.
+    fn first(&mut self, rel: &str, now: Mark) -> bool {
+        match self.said.iter_mut().find(|(file, _)| file == rel) {
+            // A name that is no one file (a load that stopped partway) has no mark to know it by.
+            Some((_, was)) if *was == now && now.is_some() => false,
+            Some((_, was)) => {
+                *was = now;
+                true
+            }
+            None => {
+                self.said.push((rel.to_string(), now));
+                true
+            }
+        }
+    }
+}
+
 /// Say the files found unreadable since the last frame. Once a frame, after the hot-reload gates.
-pub(crate) fn tell(gui: &mut crate::gui::GuiState, data_dir: &std::path::Path) {
+/// Nothing is said while `reading`: a save is being read off the frame, and only what comes of it
+/// tells whether the game keeps what it had or uses its own copy.
+pub(crate) fn tell(gui: &mut crate::gui::GuiState, data_dir: &std::path::Path, reading: bool) {
+    if reading {
+        return;
+    }
+    let reload = &mut gui.world_dev.data_reload;
+    let mut kept: Vec<UnusedFile> = Vec::new();
+    for (rel, why) in std::mem::take(&mut reload.unread.kept) {
+        if kept.iter().all(|f| f.rel != rel) && reload.unread.first(&rel, mark(&data_dir.join(&rel))) {
+            kept.push(UnusedFile { rel, why, built_in: false, unreadable: true });
+        }
+    }
+    let mut kept_words = words(&kept, true);
+    // Settings > Data names each file its last reload refused.
+    if let Some(words) = kept_words.as_mut().filter(|_| kept.len() > 1) {
+        let listed = reload.last.as_ref().map_or(&[] as &[(String, String)], |l| l.problems.as_slice());
+        if kept.iter().all(|f| listed.iter().any(|(rel, _)| *rel == f.rel)) {
+            add_sentence(words, t("unread_files.see_settings"));
+        }
+    }
     // A load report calls a file that is not there refused too, and a missing file is no fault of
     // anyone's edit: the built-in copy is what it should be.
-    let files: Vec<UnusedFile> = humanity_core::embedded_data::take_untold().into_iter().filter(|f| data_dir.join(&f.rel).is_file()).collect();
-    if let Some(words) = words(&files) {
+    let others: Vec<UnusedFile> = humanity_core::embedded_data::take_untold()
+        .into_iter()
+        .filter(|f| {
+            let now = mark(&data_dir.join(&f.rel));
+            now.is_some() && reload.unread.first(&f.rel, now)
+        })
+        .collect();
+    for words in [kept_words, words(&others, false)].into_iter().flatten() {
         gui.shell.pending_toasts.push((words, crate::gui::ToastKind::Error));
     }
 }
 
-/// The toast for `files`; None for no file.
-fn words(files: &[UnusedFile]) -> Option<String> {
+/// The toast for `files`; None for no file. `kept`: a reload was refused, so the game has what it had
+/// before the save.
+fn words(files: &[UnusedFile], kept: bool) -> Option<String> {
     let first = files.first()?;
     let every_one = |built_in: bool| files.iter().all(|f| f.built_in == built_in);
     let mut out = if files.len() == 1 {
         let (_, why) = fault(&first.why);
-        let key = if first.built_in { "unread_files.one" } else { "unread_files.one_no_copy" };
+        let key = match (kept, first.built_in) {
+            (true, _) => "unread_files.one_kept",
+            (_, true) => "unread_files.one",
+            _ => "unread_files.one_no_copy",
+        };
         let mut out = tf(key, &[("file", &place(first))]);
         let why = why.trim_end().trim_end_matches('.');
         if !why.is_empty() {
@@ -47,12 +128,15 @@ fn words(files: &[UnusedFile]) -> Option<String> {
             named.push(tf("unread_files.more", &[("n", &(files.len() - NAMED))]));
         }
         let key = match (every_one(true), every_one(false)) {
+            _ if kept => "unread_files.many_kept",
             (true, _) => "unread_files.many",
             (_, true) => "unread_files.many_no_copy",
             _ => "unread_files.many_mixed",
         };
         let mut out = tf(key, &[("n", &files.len()), ("files", &named.join("; "))]);
-        add_sentence(&mut out, t("unread_files.see_settings"));
+        if !kept {
+            add_sentence(&mut out, t("unread_files.see_settings"));
+        }
         out
     };
     if files.iter().any(|f| names_something_unknown(&f.why)) {
@@ -78,7 +162,7 @@ fn shortened(words: &str) -> String {
 
 /// The line a loader's reason names, and the reader's own words without the file's path, which the
 /// screen says itself. The loaders write `this version cannot read <path>: <words>` or `<path> does
-/// not parse (<words>)`; RON starts its words with the place it stopped, `2038:31-2038:36: `, JSON
+/// not parse (<words>)`, the home's own check `failed to parse: <words>`; RON starts its words with the place it stopped, `2038:31-2038:36: `, JSON
 /// ends its with `at line 3 column 5`, and a CSV row's begin `line 31 (well_fed), column n`.
 pub(crate) fn fault(why: &str) -> (Option<&str>, &str) {
     let mut words = why;
@@ -93,7 +177,7 @@ pub(crate) fn fault(why: &str) -> (Option<&str>, &str) {
             }
         }
     }
-    for kind in ["RON parse error: ", "JSON parse error: ", "CSV parse error: "] {
+    for kind in ["failed to parse: ", "RON parse error: ", "JSON parse error: ", "CSV parse error: "] {
         words = words.strip_prefix(kind).unwrap_or(words);
     }
     if let Some((at, rest)) = words.split_once(": ") {

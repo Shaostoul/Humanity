@@ -226,7 +226,7 @@ fn the_saves_wait_where_the_files_are_not_the_home() {
     assert_eq!(waits(false, false, false), Some("home_reload.wait_own_home"));
     assert_eq!(waits(false, true, true), Some("home_reload.wait_editor"));
     assert_eq!(waits(true, true, false), Some("home_reload.wait_shared"), "the shared world is said first");
-    for key in ["home_reload.wait_shared", "home_reload.wait_own_home", "home_reload.wait_editor", "home_reload.rebuilt_toast", "home_reload.refused_toast"] {
+    for key in ["home_reload.wait_shared", "home_reload.wait_own_home", "home_reload.wait_editor", "home_reload.rebuilt_toast"] {
         assert_ne!(humanity_core::i18n::t(key), key, "{key} has its words in en.json");
     }
 }

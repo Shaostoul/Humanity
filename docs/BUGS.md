@@ -10877,3 +10877,21 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   with ten.
 - **Not cured**: the limit is for the whole server, so two people looking within ten seconds share it: the second one's
   rows say "Not loaded" until "Try again". A server with a Solana server of its own (`SOLANA_RPC_URL`) has no such limit.
+
+## BUG-675: a data file broken while the game ran was said three times, and the three did not agree (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: by the bug lane, breaking `machines/catalog.ron` in a running game to look at BUG-673's message. Three red
+  messages stood on the screen for the one mistake. Two said the game keeps what it had, one of them with the folder's
+  whole path; BUG-673's own said the game was using its own copy. The first two were right.
+- **Cause**: the registries' reload, the home's reload and the loaders under both each meet the saved file, and each
+  told the person by itself. Settings > Data contradicted itself the same way, listing the file as replaced by the
+  game's copy just above the line that says the game keeps what it had.
+- **Fix**: a reload that is refused hands its files to `src/gui/unread_files.rs`, which says each save of a file once.
+  It waits until no save is still being read, since only then is it known what the game did. The message is
+  BUG-673's, ending "so it keeps what it had". "Reload data files now" says again what is still wrong. In Settings a
+  refused file is named by "Live data files" alone. The trading post's prices also read the machine catalog and the
+  fluids from the app's own folder whichever folder the rest was loaded from (`with_parts_prices`): the same folder in
+  the game, another in a test, which is how this one's first run showed it. They now read the folder they are given.
+- **Held by**: `a_file_broken_while_the_game_runs_is_one_message` in `src/engine/registry_reload_tests.rs` and
+  `a_file_the_live_block_says_was_refused_is_not_also_said_to_be_replaced` in `data_folder.rs`, each seen red without
+  its part of the change.

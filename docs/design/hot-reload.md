@@ -127,7 +127,8 @@ reload, so the two can never read different files. How a reload goes:
    them per frame. Files the swapped load served from the built-in copy go onto Settings > Data's
    "not used this run" list, and files it read from the data folder come off it
    (`embedded_data::settle_builtin_copies`).
-7. **Tell.** The log always ("Data reload: ..."), a toast for anything read or refused, and Settings >
+7. **Tell.** The log always ("Data reload: ..."), a toast for anything read or refused (a refused file is
+   said by `src/gui/unread_files.rs`, once for each save of it, however many readers refuse it), and Settings >
    Data's "Live data files" block: how many files and folders are watched (or that the folder cannot be
    watched), what the last reload did, and "Reload data files now".
 8. **The world opening** checks too (`world_load.rs`, `Trigger::WorldEntry`): an edit the watcher could
@@ -242,7 +243,7 @@ A new live reload is a few lines in `hot_reload_gates.rs`, never in `src/lib.rs`
 comment): match the changed path, then call the one function that rebuilds what the file drives. The
 pattern the newer gates follow (navigation, Social links, the key files): read the file whole, and if
 it does not parse, keep what is in memory and say so in the log (and on screen where a person
-edits it). A new registry needs no gate: load it in `load_data_registries` through the shared rule
+edits it, by `world_dev.data_reload.unread.kept`, never a toast of its own). A new registry needs no gate: load it in `load_data_registries` through the shared rule
 (`load_data_or_embedded` and friends) and it is live, because the load reports its file. A loader that
 reads a file another way must call `embedded_data::note_read` (and `note_refused` when it skips one),
 or its file is not watched. Person's state never goes in `load_data_registries`: seed it in
