@@ -11074,5 +11074,5 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   where a word begins. A result in the Library opens at the section that answers the most of what was typed.
 - **Held by**: `tests/fixtures/plain-search-cases.json`, read by `scripts/tests/front-door-web.test.js` 7a,
   `library-order-web.test.js` 5b, `how-to-web.test.js` 5b, `src/gui/pages/library/search_tests.rs` and
-  `src/gui/pages/how_to/tests.rs`. The website's three were seen red first.
+  `src/gui/pages/how_to/tests.rs`. Each was seen red on the old matching.
 - **Not covered**: no guide starts from what is seen on the plant. A how-to, "What is wrong with my plant?", comes next.

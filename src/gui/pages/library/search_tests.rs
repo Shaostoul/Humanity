@@ -25,7 +25,8 @@ fn slug<'a>(library: &'a [LibrarySection], hit: &Hit) -> &'a str {
 }
 
 /// WHAT PEOPLE TYPE FINDS THE GUIDE FOR IT: a visitor's basil was dying (2026-12-22), and the search
-/// looked for "basil dying" standing in a document in just those words.
+/// looked for "basil dying" standing in a document in just those words. Seen red on that matching:
+/// "my basil is dying: found [], wants ["watering-and-irrigation", "pests-and-disease"]".
 #[test]
 fn a_sick_plant_in_the_words_people_use_finds_its_guides() {
     let (library, words) = shipped();
