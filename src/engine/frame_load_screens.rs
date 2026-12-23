@@ -94,6 +94,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     crate::engine::screens::chat_videos_one_at_a_time(&mut state.screens);
     if !page_active {
         crate::engine::screens::update(state);
+        // The effects row's signs, one picture painted when a word on it changes.
+        crate::engine::effects_row::paint_signs(state);
         crate::engine::ipc::advance_screen_request(state);
         // This frame's draw lists as built so far, for the
         // camera screens (rung 3): a camera renders them

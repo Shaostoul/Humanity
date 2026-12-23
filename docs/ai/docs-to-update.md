@@ -27,6 +27,19 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, a row of every particle effect on the first street (visual-effects.md section 3a)
+
+What a person sees: with Developer mode on, the first street outside the home has a stand for every effect in
+`data/particles.ron`, each with a sign with its name and what it costs a frame, in three rows: calm, as it is and strong. E at a
+stand opens a panel that changes the effect while it runs, with Save (into the file, notes kept) and Put back.
+The Dev page has a card with Stop all and a Go there for each. An explosion goes off as a burst, and no more than three
+flashes a second are drawn anywhere. New for modders: `data/particles.ron` changes the running game when saved; its field
+`burst`; `data/dev/effects_row.ron` says where the stands are. Updated in the commit: visual-effects.md,
+hot-reload.md, fire-props-and-combustion.md, FEATURES.md, render-frame.md, performance-profiling.md. Out of date: no guide in
+`docs/user/creating/` tells how to make or change a particle effect (the notes at the top of `data/particles.ron` do); how-to
+pages about Developer mode do not mention the row. Wait with a guide until the next landing: the
+fields for size, colour and pictures change with it. Chinese: the 72 words that start `effects_row.`.
+
 ### 2026-12-23, chili needs the pressure canner (BUG-696), and every ability has a row (BUG-695)
 
 What a person sees: Can Chili asks for the pressure canner and a utility knife, as Can Carrots and Can Potatoes do, and
@@ -43,6 +56,9 @@ American. Updated in the commit: both guides and their Library copies, words-i18
 finding 2026-12-23-emergency-and-crisis-lines.md. Out of date: the other guides that name 911, 988 or Poison Help
 without saying they are American numbers (how_your_body_works.md, bleeding_and_wounds.md, floating_and_boats.md
 and more: grep `docs/user/skills/` for 911), and `data/safety/outside_help.json`, which has none of the five places.
+
+Later the same day, in Chinese only: the Mission page's promise and its first line read warmer, and the
+Donate page's answer about the HOS coin says two things more exactly. No doc is left out of date by it.
 
 ### 2026-12-22, drills (alien invasions rung 3c, alien-invasions.md section 10)
 

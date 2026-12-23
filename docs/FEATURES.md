@@ -5117,17 +5117,29 @@ Floating-origin and multi-scale rendering for planetary to galactic distances. T
 camera-relative itself; the never-wired stubs `src/renderer/multi_scale.rs` (removed) and
 `src/renderer/floating_origin.rs` (removed) went in the 2026-11-29 KISS pass (`docs/design/kiss-pass.md`).
 
-### Particle System (v0.90.0; state checked against the code 2026-09-25)
+### Particle System (v0.90.0; state checked against the code 2026-12-22)
 Billboarded sprites, simulated on the CPU (`particles.rs`) and, for rain and snow when the GPU-particles setting is on (v0.1068), in a GPU compute pass (`particles_gpu.rs` + `particle_sim.wgsl`). `data/particles.ron` DEFINES 15 emitters (fire, smoke, sparks, rain, snow, dust, magic_sparkle, engine_exhaust, healing, explosion, bubbles, welding, dive_bubbles, leaf_drift, space_dust), but a definition only reaches the screen when code spawns it. The ones anything spawns today:
 - `leaf_drift`, `dive_bubbles`, `space_dust`: ambient emitters placed by `src/lib.rs` (around lines 3885-3976).
 - `rain`, `snow`: precipitation (`src/lib.rs` around 4099-4200), CPU or GPU path.
 - Whatever `data/weather/events.ron` lists for an active extreme-weather event: currently `dust` (tornado) and `sparks` (meteor shower), plus rain and snow.
 
-NOT spawned by anything: fire, smoke, explosion, welding, engine_exhaust, healing, magic_sparkle, bubbles. Fire, smoke and explosions are designed but not built (docs/design/fire-props-and-combustion.md).
+- `welding`: at a door broken in an attack, while somebody grinds or welds it (`src/engine/attack_jobs.rs`).
+- All 15, on the effects row (2026-12-22, Developer mode only; "Effects row" below).
+
+Started by nothing in the game itself yet: fire, smoke, explosion, engine_exhaust, healing, magic_sparkle, bubbles (docs/design/visual-effects.md puts each to use; realistic fire and smoke are docs/design/fire-props-and-combustion.md).
+
+An effect either streams (`spawn_rate`) or goes off all at once (`burst`, 2026-12-22: the explosion). One in the home's own frame moves with the ship, its particles can end at a floor, and overlapping effects are drawn farthest first.
 - Native: `src/renderer/particles.rs`, `src/renderer/particles_gpu.rs`
 - Shaders: `assets/shaders/particles.wgsl` (the live draw shader, PLURAL), `assets/shaders/particle_sim.wgsl` (GPU sim). `assets/shaders/particle.wgsl` (singular) is not loaded by anything.
 - **New particle shapes go in `particles.wgsl`.** The procedural six-fold snowflake of v0.1065 (commit da795adc) was written into the unused `particle.wgsl`, so it never reached the screen: snow's `shape: 1.0` in `particles.ron` is copied into every particle's vertex data, but the live `particles.wgsl` reads only size and emissive from that attribute, and every flake draws as a round dot.
-- Data: `data/particles.ron`, read once at startup (edits take effect on the next launch; it is not hot-reloaded)
+- Data: `data/particles.ron`, read live (2026-12-22): save it and every effect in the air changes. A file that does not read is refused, named on screen, and the effects stay as they were (`src/renderer/particle_defs.rs`).
+
+### Effects row (2026-12-22)
+In Developer mode, every effect in `data/particles.ron` runs on stands along the first street outside the player's own gate, in three rows: calm, as it is, and strong. Each stand's sign gives the effect's name and what it costs a frame on the graphics card and the processor. The use key at a stand opens a panel that changes the effect while it runs (amount, size, speed, life, spread, rise or fall, wind, light, colours); Save writes that effect into `data/particles.ron` with every note and other effect left as it was, and Put back returns it to the file. The Dev page's card shows or hides the row, stops them all, and takes you there. A new effect gets its stands by itself.
+- Bursts go off one stand at a time, and the whole screen never flashes more than three times in one second (`src/renderer/flash_guard.rs`).
+- Native: `src/engine/effects_row.rs`, `src/gui/effects_row.rs`. Native only: it stands in the 3D world, which the website does not have.
+- Data: `data/dev/effects_row.ron` (where the stands go, what each row multiplies, how an effect too big for a stand is shown), read live.
+- Design: docs/design/visual-effects.md, section 3a. For rigs: `{"effects_row":"go:fire"}` and the verbs beside it (`dev_verb`).
 
 ### Bloom Post-Process (v0.90.0, built but not run)
 Half-resolution bright-pixel extraction, Gaussian blur, composite. The pass is built at startup and resized with the window, but nothing calls `BloomPass::apply`: the call site was removed when `bloom_intensity` was set to 0.0 (`src/renderer/mod.rs`), so there is no bloom in the frame and no setting that turns it on. Switching it back on means restoring the call site; the `gpu.bloom` timing row is kept for that (`crates/humanity-core/src/frame_costs.rs`).
@@ -8418,7 +8430,7 @@ Dialogue trees with branching choices, conditions, and consequences.
 - Data: `data/dialogues.ron`
 
 ### Particle Emitters (v0.90.0)
-15 particle emitter DEFINITIONS (fire, smoke, sparks, rain, snow, dust, magic_sparkle, engine_exhaust, healing, explosion, bubbles, welding, dive_bubbles, leaf_drift, space_dust). Only leaf_drift, dive_bubbles, space_dust, rain, snow and the weather-event emitters (dust, sparks) are ever spawned; fire, smoke, explosion and the rest are data with nothing that uses them yet. See "Particle System" under rendering for the detail.
+15 particle emitter DEFINITIONS (fire, smoke, sparks, rain, snow, dust, magic_sparkle, engine_exhaust, healing, explosion, bubbles, welding, dive_bubbles, leaf_drift, space_dust). In the game itself only leaf_drift, dive_bubbles, space_dust, rain, snow, the weather-event emitters (dust, sparks) and welding (a broken door being mended in an attack) are started; all of them run on the effects row in Developer mode. See "Particle System" and "Effects row" under rendering for the detail.
 - Data: `data/particles.ron`
 
 ### Sound Configuration (v0.90.0)

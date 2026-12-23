@@ -72,7 +72,7 @@ When a page covers the world, `frame_world_passes::run` only clears the swapchai
 | 13 | TAA Resolve (compute) and TAA Sharpen | `taa.rs:644` `taa_resolve` | the history (ping-pong); the sharpened result back into the scene target | scene colour, motion, depth, last history | `gpu.taa` |
 | 14 | Overlay Pass (editor gizmos) | `scene_draw.rs:504` | scene colour, motion (loaded), depth (**cleared**) | none | `gpu.overlay` |
 | 15 | World Line Pass | `overlay_draw.rs:53` | scene colour | depth (test only) | `gpu.lines` |
-| 16 | Particle Pass, then GPU particles | `overlay_draw.rs:114`, `:270` | scene colour, blended | depth (test only) | `gpu.particles`, `gpu.gpu_particles` |
+| 16 | Particle Pass, then GPU particles | `overlay_draw.rs:114`, `:270` | scene colour, blended | depth (test only) | `gpu.particles` (and `gpu.particles_one`, the one effect the effects row is measuring), `gpu.gpu_particles` |
 | 17 | Present | `scene_target.rs:439` `present_scene`, `present.wgsl` | the swapchain image | scene target, the sun visibility, the glare uniform | `gpu.present` |
 | 18 | egui Render Pass | `frame_ui_paint.rs:94` | the swapchain image (loaded) | egui's textures | `gpu.ui` |
 | 19 | (queue) present to the screen | `frame_tail.rs:111` `queue.present` | the window | | `cpu.present_wait` |

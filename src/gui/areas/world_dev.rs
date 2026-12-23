@@ -25,6 +25,8 @@ pub struct WorldDevArea {
     /// edit-buffer fields below are snapshotted from the creature on open and
     /// written back live each frame by lib.rs (edit-buffer-then-sync).
     pub cheat_edit_target: Option<u64>,
+    /// The effects row on the first street (2026-12-22): its switch, its open panel, what it costs.
+    pub effects_row: crate::gui::effects_row::EffectsRowState,
     /// One-shot: fill the edit buffers from the target's components next frame
     /// (set on open; lib.rs clears it after the snapshot).
     pub cheat_edit_snapshot_pending: bool,
@@ -231,6 +233,7 @@ impl Default for WorldDevArea {
             cheat_creature_count: 0,
             planet_tuner: Default::default(),
             cheat_edit_target: None,
+            effects_row: Default::default(),
             cheat_edit_snapshot_pending: false,
             cheat_edit_name: String::new(),
             cheat_edit_health: 100.0,
