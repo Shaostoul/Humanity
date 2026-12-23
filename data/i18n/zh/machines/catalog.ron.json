@@ -53,7 +53,7 @@
     "label/Guard gun": "警戒机枪",
     "value/20 W off, 350 W on": "关闭时 20 W，打开时 350 W",
     "label/Guard gun's cabinet": "警戒机枪的控制柜",
-    "value/switches the gun on in an attack": "在袭击中打开机枪",
+    "value/switches the gun on in an attack": "在袭击中启动机枪",
     "label/Desk monitor": "桌面显示器",
     "value/1024 x 600 touchscreen": "1024 x 600 触摸屏",
     "label/Dock printer": "停泊区的打印机",
