@@ -28,8 +28,9 @@ fn street_lamps_reach_no_farther_than_the_shader_looks() {
 
 /// NO POST STANDS IN ANYBODY'S WAY: every lamp of a block and a pair of rows keeps clear of the berth and
 /// the gate's walk of the homes on its side of the street, of the roof's columns, of the crossing
-/// streets, and of every front walk onto Main Street; and no lamp of the ring's stands on a walk
-/// between the places drawn as themselves.
+/// streets, and of every front walk onto Main Street; and no lamp's pole stands on a walk between the
+/// places drawn as themselves. (It may stand at a walk's very edge, as a lamp by a gate does: its shade then hangs over
+/// the walk, higher than anybody reaches.)
 #[test]
 fn street_lamps_stand_in_nobodys_way() {
     let (plan, data, at) = world_plan(&data_dir()).expect("the world ship generates");
@@ -70,13 +71,14 @@ fn street_lamps_stand_in_nobodys_way() {
     let ship = world_ship(&data_dir()).expect("the world ship reads");
     let walks: Vec<_> = ship.corridors.iter().map(|c| ship.corridor_geometry(c).expect("a corridor of the shipped ship")).collect();
     assert!(!walks.is_empty(), "no walks to check");
+    assert!(lamps.post.height_m - lamps.post.shade_m.1 > 2.5, "a shade people could touch must keep off their walks too");
     let mut near = 0;
     lamps.near(grid, ring.x0, DVec3::new(-at.x + 17.0, -ring.radius_m, -at.z + 27.0), |s| {
         near += 1;
         let (x, z) = (s.foot.x + at.x, s.angle * ring.radius_m + at.z);
         for w in &walks {
             let (a, b) = (w.end_from, w.end_to);
-            let reach = f64::from(w.width) / 2.0 + half;
+            let reach = f64::from(w.width) / 2.0 + f64::from(lamps.post.pole_m) / 2.0 + 0.1;
             let (dx, dz) = if a.x == b.x { (reach, 0.0) } else { (0.0, reach) };
             let inside = x > f64::from(a.x.min(b.x)) - dx && x < f64::from(a.x.max(b.x)) + dx && z > f64::from(a.z.min(b.z)) - dz && z < f64::from(a.z.max(b.z)) + dz;
             assert!(!inside, "a post stands at ({x:.1}, {z:.1}) on the walk from {a} to {b}");

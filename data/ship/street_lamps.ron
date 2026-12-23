@@ -42,8 +42,11 @@
     //   first_m   metres round from the start of each block of four homes to its first lamp
     //   count     lamps to a block and its cross path (228 m), evenly apart: 8 is one every 28.5 m
     streets: [
-        (across_m: 5.5, first_m: 4.7, count: 8),
-        (across_m: 0.12, first_m: 15.9, count: 8),
+        // The first stands at the edge of the Commons' front walk, 1.5 m either side of 6 m along the street.
+        // Nearer the middle of the gap between the other row's lamps would be more even, but there the homes' berths
+        // and gates are.
+        (across_m: 5.5, first_m: 4.33, count: 8),
+        (across_m: 0.12, first_m: 16.15, count: 8),
     ],
     // The Main Streets that run along the ring, between two blocks.
     //   across_m  metres round from the street's start (0 to 8). The verge is 0 to 1, the paving the rest.
