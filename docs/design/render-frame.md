@@ -71,7 +71,7 @@ When a page covers the world, `frame_world_passes::run` only clears the swapchai
 | 10 | Room probe update (compute) | `engine/room_gi.rs` `before_scene`, `room_probes_gpu.rs` | the room probe atlas (group 0 binding 5) | the room table | `gpu.room_probes` |
 | 11 | Scene Overlay Pass (despite the label, the opaque near scene) | `scene_draw.rs:300` `render_scene_onto` | scene colour (loaded), motion (cleared only if no celestial pass ran), depth (**cleared**) | everything group 0 and 3 hold; compute-skins near bodies first | `gpu.skinning`, `gpu.scene` |
 | 11b | The far gardens' pictures (2026-12-21) | `frame_world_passes.rs` after `render_scene_onto`, `plant_impostors.rs` `render_impostors_onto` | scene colour, motion and depth (all loaded; depth written) | the picture arrays (its own group 1), the camera (group 0); its instances from `plot_gardens::impostor_instances`. Skipped when none are in reach or Far gardens is off | `gpu.impostors` |
-| 11c | Sky Cube (compute), then Reflections (2026-12-22) | `frame_world_passes.rs` before the see-through pass, `reflect.rs` `render_reflections_onto`, `sky_cube.rs` | the sky cube (only on a planet); then scene colour, added | the sky-view table; the surface target, motion, depth, the rooms and the ring (group 0), the sky cube. Skipped with Surface reflections off | `gpu.sky_cube`, `gpu.reflect` |
+| 11c | Sky Cube (compute), then Reflections (2026-12-22) | `frame_world_passes.rs` before the see-through pass, `reflect.rs` `render_reflections_onto`, `sky_cube.rs` | the sky cube (only on a planet); then scene colour, added | the sky-view table; the surface target, motion, depth, the rooms and the ring (group 0), the sky cube, the rooms' pictures. Skipped with Surface reflections off | `gpu.sky_cube`, `gpu.reflect` |
 | 12 | Film blur, then Transparent Pass | `scene_draw.rs:376`, `film_blur.rs` | the film colour pyramid; then scene colour (blended), motion mask | scene colour and depth | `gpu.film_far`, `gpu.film_blur`, `gpu.transparent` |
 | 13 | TAA Resolve (compute) and TAA Sharpen | `taa.rs:644` `taa_resolve` | the history (ping-pong); the sharpened result back into the scene target | scene colour, motion, depth, last history | `gpu.taa` |
 | 14 | Overlay Pass (editor gizmos) | `scene_draw.rs:504` | scene colour, motion (loaded), depth (**cleared**) | none | `gpu.overlay` |
@@ -144,6 +144,7 @@ jitter. Which passes run is `engine/ipc.rs` `ViewPasses`:
 |---|---|---|---|
 | Camera screens | `engine/frame_load_screens.rs`, before the live passes, 10 Hz | `SceneOnly`: stars, then the opaque, transparent and overlay lists and the ring lines | `gpu.screen_*` |
 | Mirror reflection | `engine/mirrors.rs` `render`, before the live passes, while a mirror is in view | the scene and transparent passes only, into the mirror's own target | `gpu.mirror_*` |
+| A room's picture (2026-12-22) | `room_capture.rs` `draw_room_pictures`, after the mirrors: one face in turn, every frame while something changes and one frame in four otherwise; none at Surface reflections Off or Low | the opaque scene pass only, into a cube of its own; after the sixth face that cube is filtered (compute) | `gpu.room_pictures`, `gpu.room_pictures_filter` |
 | Hi-res screenshot | `engine/ipc.rs` `capture_hires_screenshot` | `Everything`, at any size | as the main view |
 | Maps world layer | `engine/map_view.rs` | `SkyOnly` (the star sky alone) in the solar-system band, otherwise `Everything` | as the main view |
 | Maps plan tile | `engine/map_tiles.rs` | `Plan`: the scene objects on black | `gpu.map_tile_*` |
@@ -192,6 +193,7 @@ The order of the passes is code, not data, and is not something to mod.
 | Cloud sun-shadow atlas | `cloud_temporal.rs:755`, `:496` | baked whole every frame |
 | Cloud far-rung profile | `cloud_temporal.rs:2206`, `:1377` | steps aside |
 | Film blur bind groups | `film_blur.rs:646` | made again every frame |
+| The rooms' pictures | `room_capture.rs` `draw_room_pictures` | only the room you stand in has one, drawn whole every frame |
 | Room probe residency | `room_probes_gpu.rs:882`, `room_probes.rs:1537` | every room re-seeded |
 | Atmosphere tables | `mod.rs:2418` | generated and uploaded every frame (66 ms measured, the switch's largest cost) |
 | Grass tiller mesh | `mod.rs:2310` | rebuilt every frame |

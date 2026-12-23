@@ -51,7 +51,7 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 | 1c Edges only (SMAA) | Not built |
 | 2 Render scale and upscaling | Not built |
 | 0 A model file's own material | **Built 2026-12-22** for the home's machines and furniture ([blender-models.md](blender-models.md) section 3). Not yet: glow, see-through glass, plants and decorations |
-| 3 Reflections | **Mirrors, the room's shell, and 3a** (2026-12-22): every opaque surface, as much as it is smooth, reflects its room as an empty box, the ring's far side and ground, or a planet's sky (`96-reflect.wgsl`); a model's metal also shows its ceiling panels as squares (`86-shiny.wgsl`). Other furniture, people and the ground's own shapes in a reflection wait for 3b and 3c; glass and water for 3b |
+| 3 Reflections | **Mirrors, 3a and 3b** (2026-12-22): every opaque surface, as much as it is smooth, reflects its room with the furniture in it, the ring's far side and ground, or a planet's sky (`96-reflect.wgsl`); a model's metal also shows its ceiling panels as squares (`86-shiny.wgsl`). People, and what stands on an open deck or a planet, wait for 3c; see-through glass and water still have their own |
 | 4 Skin, cloth, clearcoat, eyes, teeth | Not built |
 | 5 Real light units, eye adaptation, bloom, HDR output | Not built. `bloom.rs` is compiled and never applied; the one tonemap (hdr-scene-target.md increment 5) comes first |
 | 6 Decals | Not built (the "decal" in the terrain code is a road's height above the ground) |
@@ -902,7 +902,8 @@ needs the models to fade out over the same distance band). And 1c, "Edges only".
        walls), and what a room without a capture will fall back to in place of one flat colour.
    3a. The thin G-buffer, the sky cube and the specular composite, with energy compensation: every
        outdoor metal and wet surface gains its sky. **Built 2026-12-22**, below.
-   3b. Room captures, box-projected, versioned, budgeted; glass and water read them.
+   3b. Room captures, box-projected, budgeted. **Built 2026-12-22**, below; glass and water do not read
+       them yet.
    3c. Screen-space reflections with the depth pyramid and the denoiser (Full).
    3d. Ray-traced reflections where ray queries exist. wgpu 30 has DirectX 12 ray queries behind
        its experimental opt-in (section 1), so this waits on deciding to opt in, not on wgpu.
@@ -945,10 +946,36 @@ what its gloss sends off, and what it mirrors in one full-screen pass. The code 
 - **Left as it was:** see-through surfaces (they write no surface target), mirrors and camera screens (no
   pass follows them), and everything with the setting off. In those a model with its own metal and gloss
   still reflects its room, in its own shader.
-- **Settings > Graphics > Light and sky > Surface reflections**, on by default; showcase `reflections`
-  "0", "1", "auto". It becomes Off, Simplified and Full with 3b's captures.
+- **Settings > Graphics > Light and sky > Surface reflections**: levels from
+  `data/gui/reflection_levels.json`, this rung alone at Low; showcase `reflections` with a level's id, or
+  "auto".
 
 @@3A_MEASURED@@
+
+### Rung 3b as built (2026-12-22)
+
+A glossy thing indoors mirrors its room with the furniture in it. The code is
+`renderer/room_capture.rs` with `room_capture.wgsl`, `room_picture` in `96-reflect.wgsl`, and
+`renderer/side_view.rs`, which the mirrors share (the scene drawn once more into buffers of its own).
+
+- **The picture** is taken from the middle of the room, 1.5 m over the floor of a tall one, the six ways
+  round, filtered into a mip for each roughness, and read through the room's own box, so its walls, floor
+  and ceiling land where they are and the furniture close to where it is. What is near a surface is
+  mirrored sharper than what is far.
+- **No versions, a turn instead.** The plan kept each picture until something in its room changed, which
+  needs every change in a room to say so. Built instead: the pictures are drawn again in turn, a face at a
+  time, every other turn the room you stand in; a face every frame while the lamps or the furniture change
+  and one frame in four otherwise. Nothing can stay stale, and nothing has to be told.
+- **A picture leaves out** people and animals (3c shows them from the screen), the lamps' own bodies (a
+  glossy thing already shows each lamp's light and would show it twice), see-through things and the sky:
+  where nothing was drawn, out of a window or through a glass roof, the pass looks at the ship's far side
+  or the sky.
+- **Which rooms:** the nearest 16 within 25 m, closed or glass-roofed, no longer than 30 m. A street or a
+  field is no box to what stands in it, and keeps the shell and the ring.
+- **Levels** (`data/gui/reflection_levels.json`): Off; Low, 3a alone; Medium, 8 rooms at 128 pixels a
+  side; High, 16 at 256, about 70 MB.
+
+@@3B_MEASURED@@
 
 ## 13. Questions only the operator can answer
 

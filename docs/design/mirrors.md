@@ -133,8 +133,8 @@ by `-station_off` (`engine::mirrors::eye_home`).
    mesh's bounding sphere
    (`Renderer::cull_to_view`, `cpu.mirror_cull`: the glass is a narrow window onto the room, and
    every draw costs the processor about a microsecond whatever it covers), then
-   `Renderer::mirror_begin` (the mirror's own colour, depth and motion textures swapped in,
-   the colour cleared, the light tiles off), the scene and see-through passes under
+   `Renderer::mirror_begin` (a side view, `renderer/side_view.rs`: the mirror's own depth, motion and
+   surface textures swapped in, its colour cleared, the light tiles off), the scene and see-through passes under
    `SceneView::Mirror`, `Renderer::mirror_end` (the window's depth and motion back, the tiles back).
    The glass's material (type 24, `MIRROR_PARAMS2`) samples the texture in the live scene pass.
 

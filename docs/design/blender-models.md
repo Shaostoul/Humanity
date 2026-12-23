@@ -89,10 +89,10 @@ palettes, every plant) draws as type 19, whose clear parts are cut away.
     pinprick. `panel_m` in `data/lighting/light_types.ron` says how wide a panel is, and it is reflected so;
   - **the open deck of the world ship**, where there is no room round it.
 
-**What it cannot show yet:** other furniture, and you. The room is reflected as an empty box. That is
-rungs 3b and 3c of the [renderer roadmap](renderer-roadmap.md) (a picture of each room with its furniture,
-then reflections of what is on the screen), which fall back to exactly this where they have no answer. Walls and floors do not reflect yet:
-polishing them waits for those rungs, or a polished floor would show a room with nothing in it.
+**What it shows of the room:** since rungs 3a and 3b of the [renderer roadmap](renderer-roadmap.md)
+(2026-12-22) every opaque surface reflects, walls and floors too, and a room is reflected with its
+furniture, from a picture taken again and again from its middle. **What it cannot show yet:** you, and
+anyone else. That is rung 3c (reflections of what is on the screen).
 
 **The simplified mode** is Settings > Graphics > Furniture detail: Simple halves each side of a model's
 pictures, Boxes draws the plain boxes and none of this.
