@@ -369,6 +369,16 @@
       "date": "2026-12-22",
       "decision": "3D models for the home are made by scripts that run his installed Blender (D: Steam, 5.3.1) in the background; no add-on or MCP server. A washing machine was made as a test. Proposed as its own session (blender-models): first the loader reads metal, gloss and normal pictures, then the rows of catalog.ron without a model.",
       "why": "Operator: \"let's check it out. Could drastically improve our available 3D models.\" The background way needs nothing installed, opens no window and keeps a readable source."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "A speed test that fails on his busy PC never blocks a push: named and passed over. Crashes, panics and wrong results still block (docs/ai/builds.md, \"What a result means\").",
+      "why": "Operator: \"At this point I'd ignore speed failures. We're doing too much at once. The only thing that matters is it works by not crashing.\""
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The renderer plan (docs/design/renderer-roadmap.md) is picked up again and finished, with stylised effects added. It had stopped after rungs 1a, 1b and mirrors in November because PRIORITIES never named it. Order: a model's own material with reflections, one brightness and bloom, indoor ambient occlusion, decals, fog, skin and cloth, relief, photo mode, upscaling.",
+      "why": "Operator, 2026-11-12: \"properly fully develop everything and include everything\"; 2026-12-22: \"Let's make sure we have absolutely everything we need to make the game look realistic and all kinds of cool not realistic visual effects.\""
     }
   ],
   "active_scopes_to_avoid": [

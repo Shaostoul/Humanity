@@ -319,6 +319,10 @@ bundled one.
 
 ### What a result means
 
+- **A speed failure never blocks a push (operator, 2026-12-22).** "At this point I'd ignore speed failures.
+  We're doing too much at once. The only thing that matters is it works by not crashing." A test whose only
+  complaint is that something took too long on this busy PC is named in the commit and passed over: not
+  rerun, not chased. A crash, a panic or a wrong result still blocks.
 - **A full run that passed is not run again.** The pass is recorded against the identity of the whole
   checkout (the commit's tree, every changed or untracked file's content, `rustc -V`, the features). A
   full run on the same identity is refused, exit 0, naming when it passed. A run with a filter is
