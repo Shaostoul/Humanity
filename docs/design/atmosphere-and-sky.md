@@ -76,7 +76,9 @@ with weight `(1 - max(w_alt, w_far))` times the table's gate, at `SKY_LUT_EXPOSU
 ground view gets real multiple scattering while the view from orbit stays on the analytic shell.
 `Renderer::update_atmo_luts` (`src/renderer/mod.rs:2415`) rebuilds the two CPU tables only when the
 planet's parameters change; with the reuse switch off it rebuilds them every frame, which read 66 ms
-a frame on 2026-11-13 by its own comment.
+a frame on 2026-11-13 by its own comment. Checked against the code 2026-12-22: the sky-view table treats the
+air as flat, has no ozone, and stops with the Sun 8.6 degrees down, so twilight comes out too dark and never
+blue overhead (renderer-roadmap.md, O4).
 
 **What reaches the ground.** `frame_sky_light::run` (`frame_sky_light.rs:10`) tints the Sun by the
 air's transmittance along its path (`atmosphere::sun_transmittance`), so the light reddens at sunset

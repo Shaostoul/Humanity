@@ -40,6 +40,16 @@ be carded into fiber. For modders: `put_together.ron` has `stations` and a line 
 `FEATURES.md`, `recipe.md`, `skills.md`, `tuning-numbers.md`, `modding-basics.md`, `making_a_tool.md`,
 `fibre_cord_and_textiles.md`. Out of date: any other guide or help topic that says a thing can only be bought or found.
 
+### 2026-12-22, "One reactor for every 500 homes" (mothership-master-plan.md 1.24)
+
+What a person sees: Colony's card "The colony's power" used to say the whole ship ran on one 30 MW reactor. It now says there is
+one for every 500 homes, what kind, and how many this ship has: 70, 2,100 MW in all. Its Yard card says the yard runs on
+sunlight from its mirror, not on reactors. New for modders: `homes_a_reactor` in `data/ship_power.ron`. Nothing
+changed in what a home draws. Updated in the commit: mothership-master-plan.md, ship-life-support.md,
+closed-loop-test.md, FEATURES.md, tuning-numbers.md. Out of date: the glossary's "Ship's Reactor", the help topic for Colony if it
+says "the reactor". Chinese: `colony.power_plant`,
+`colony.power_plant_count`, `yard.limit_power`.
+
 ### 2026-12-22, the homepage's seven choices show at once (front-door.md section 7.3)
 
 What a person sees: "What brought you here?" and its seven choices stand under the search on the homepage, where the

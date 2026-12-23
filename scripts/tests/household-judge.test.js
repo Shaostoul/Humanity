@@ -353,6 +353,7 @@ const CASES = [
   ["no position read during the shut walk", (r) => Object.assign(r.closed, { track: [], end: null }), "closed_before_permit"],
   ["her corridor doors open for the game before any permit", (r) => (r.closed.household.mouths.p1[0].others_only = false), "closed_before_permit"],
   ["her corridor doors never reported", (r) => delete r.closed.household.mouths.p1, "closed_before_permit"],
+  ["the game walked onto her open garden, whose walk has no doors", (r) => ((r.closed.household.mouths.p1 = []), r.closed.track.push([60, 1.7, 40])), "closed_before_permit"],
   ["her plot walkable before any permit", (r) => (r.closed.household.walkable = ["p1"]), "closed_before_permit"],
   ["her home's lights on before any permit", (r) => (r.closed.household.open_lights = 35), "closed_before_permit"],
   // 5: the game gives, through its page.
@@ -399,6 +400,8 @@ const CASES = [
   ["the relay never logged a check", (r) => (r.held.check_line = null), "held_and_checked"],
   ["the check said not_allowed", (r) => (r.held.check_line.line = "Game: permit for p1 checked (not_allowed/permit_bad)"), "held_and_checked"],
   ["her plot not walkable", (r) => (hh(r.held).walkable = []), "held_and_checked"],
+  ["her plot not walkable, whose walk has no doors", (r) => ((hh(r.held).mouths.p1 = []), (hh(r.held).walkable = [])), "held_and_checked"],
+  ["her corridor doors not reported after her permit", (r) => delete hh(r.held).mouths.p1, "held_and_checked"],
   // The plan's red: with door_panels leaving others_only set, the doors stay shut for the game.
   ["her corridor doors still for other players only", (r) => (hh(r.held).mouths.p1 = [{ others_only: true, open: 0 }, { others_only: true, open: 0 }]), "held_and_checked"],
   // 9: walks in. The plan's red again: the doors shut, so the walk never arrives.
@@ -451,6 +454,16 @@ const CASES = [
   ["a PANIC", (r) => (r.panics = 1), "no_panics"],
   ["a built-in data copy served", (r) => (r.builtin_data = ["[built-in data copy] ship/household.ron"]), "no_builtin_data"],
 ];
+
+// A homestead's garden is open to its street since 2026-12-22, so its front walk has no doors and
+// the game reports none (mouths: { p1: [] }): the street's edge is what shuts it.
+test("a run on a plot whose front walk has no doors passes", () => {
+  const r = doctored((run) => {
+    run.closed.household.mouths.p1 = [];
+    hh(run.held).mouths.p1 = [];
+  });
+  assert.ok(r.pass, explain(r));
+});
 
 test("each broken run FAILS its own check and no other", () => {
   for (const [what, fn, id] of CASES) {

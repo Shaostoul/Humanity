@@ -104,7 +104,7 @@ stars).
 | Radiator fin: habitat at 290 K + reactor heat at 300 K | **67 m2** (723 sq ft): 15 + 52 | 551,000 km2, 3.5 times the hull's side |
 | Oxygen | 0.62 to 0.76 kg (1.4 to 1.7 lb) a day, made by the crops | |
 | Phosphorus lost at an assumed 20% / 99% / 99.9% retention | 0.9 kg / 11 g / 1.1 g a year | 7.2 million t / 90,000 t / 9,000 t a year |
-| Reactor fuel, fission (net 20%) / fusion carried (assumed 33%) | 21 kg / 3.8 kg a year | 170,000 t / 31,500 t a year |
+| Reactor fuel, fission (net 20%) / fusion carried (assumed 33%) | 21 g / 3.8 g a year (corrected 2026-12-22 from kg) | 170,000 t / 31,500 t a year |
 | Shield over the whole hull at 10 t/m2 of water (5 mSv a year; corrected 2026-11-13 from 4.5) | 211 t (232 short tons) | 1.73 trillion t |
 
 **The research options that matter most**, in order of what they change (section 7):
@@ -134,12 +134,12 @@ stars).
    2.08 MJ of laser light, April 2025) but has not yet sent net electricity to any grid (readiness 3
    to 4).
 
-**Four things in this repository did not balance**, and two were fixed (section 12):
+**Four things in this repository did not balance**, and three were fixed (section 12):
 `data/machines/home_solo.ron`'s Nutrients loop said it closed (it does not; the family home and
 the outline already said so), and `data/home_outline.json` summed the bare-tier land to 0.34 ha
-where its parts give 0.36. Not fixed, and handed to the ship-power lane because a code test pins
-it: `data/ship_power.ron` gives the homes the reactor's gross 35 MW, where the plant delivers 30
-net. And **no single "percent closed" number by mass means anything**: a home
+where its parts give 0.36. A third was fixed the same day by the ship-power lane:
+`data/ship_power.ron` gave the homes the reactor's gross 35 MW, where the plant delivers 30 net, and
+carries 30 since. And **no single "percent closed" number by mass means anything**: a home
 that recycles its water and air and grows no food at all is 99.1% closed by mass, because water
 dominates the mass (section 1). The test refuses to print one.
 
@@ -487,8 +487,8 @@ it is the next rung of that work.
 
 ### 6.5 Fuel for a thousand years
 - **Fission** (operating today): about 170,000 t of heavy metal fissioned a year for 88.6 TW at the
-  KLT-40S's net 20% (146,000 at its stated 23.3%; 103,000 in the unsourced 33% scenario), 21 kg (46
-  lb) a person, about 170 million t over the voyage, which needs breeder reactors to use most of the
+  KLT-40S's net 20% (146,000 at its stated 23.3%; 103,000 in the unsourced 33% scenario), 21 g (0.7
+  oz) a person (corrected 2026-12-22 from 21 kg: 170,000 t over 8.2 billion people), about 170 million t over the voyage, which needs breeder reactors to use most of the
   uranium or thorium carried (not sourced).
 - **Fusion, deuterium-tritium** (research): 17.59 MeV a fusion, plus 4.78 MeV more when the lithium
   blanket breeds its tritium (Li-6 + n -> T + He-4), 22.37 MeV in all, from NIST masses. The ship
@@ -909,8 +909,8 @@ MELiSSA has supported a human crew.
   the NET efficiency, 54 kW a person, and the gross figure must pass too when selected.
 - `the_reactor_class_matches_ship_power` reads the efficiency from `thermo`, checks every Today-tier
   budget that has one (two today, and fails on fewer), and checks both bounds, 20% and 23.3%, and
-  that the point is the class's point; the 35 MW per reactor it compares with ship_power.ron is
-  the GROSS figure, said so.
+  that the point is the class's point; it compared ship_power.ron with
+  the GROSS 35 MW, and since 2026-12-22 with the net 30 the file has carried since 2026-10-23.
 - `phosphorus_uptake_matches_what_people_excrete` compared the uptake with one excretion value, so
   it passed at 0.61 kg and failed at 0.44 on the same correct uptake. It now checks the point uptake
   against bounds from the RANGE: 0.44 / 0.75 = 0.59 to 0.61 / 0.5 = 1.22 kg. The uptake and the

@@ -98,7 +98,8 @@
   },
   "colony_plant": {
     "reactor": "a small ship's reactor (KLT-40S, the kind that powers the town of Pevek in Russia)",
-    "mw": 30
+    "mw": 30,
+    "homes": 500
   },
   "colonies": [
     {

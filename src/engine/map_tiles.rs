@@ -49,7 +49,7 @@ use crate::gui::pages::maps::tile_grid::{rects_touch, TileKey, TILE_PX};
 use crate::renderer::RenderObject;
 use humanity_ship::home_structure::storey_index;
 use humanity_ship::levels::ShipLevel;
-use humanity_ship::ship_structure::{CorridorAxis, ShipStructure};
+use humanity_ship::ship_structure::ShipStructure;
 
 /// One tile's texture, bytes.
 pub const TILE_BYTES: usize = (TILE_PX * TILE_PX * 4) as usize;
@@ -114,14 +114,13 @@ pub(crate) fn plan_items(ship: &ShipStructure, level: &ShipLevel, machines: &[(V
             push(around(x, zz, 4.0), &(o, l));
         }
     }
+    let across_floor = |g: &humanity_ship::ship_structure::CorridorGeom| {
+        let (lo, hi) = humanity_ship::ship_space::tube_box(g);
+        [lo.x, lo.z, hi.x, hi.z]
+    };
     for c in &ship.corridors {
         let Ok(g) = ship.corridor_geometry(c) else { continue };
-        let h = g.width * 0.5;
-        let rect = match g.axis {
-            CorridorAxis::X => [g.start, g.lat - h, g.end, g.lat + h],
-            CorridorAxis::Z => [g.lat - h, g.start, g.lat + h, g.end],
-        };
-        push(rect, &g);
+        push(across_floor(&g), &g);
     }
     let view = humanity_ship::neighbours::neighbour_view(ship);
     for n in &view.neighbours {
@@ -129,12 +128,7 @@ pub(crate) fn plan_items(ship: &ShipStructure, level: &ShipLevel, machines: &[(V
         let k = storey_index(&n.design.body.storeys(), level.floor - y);
         push([x, zz, x + n.plot.size.0, zz + n.plot.size.2], &(&n.plot, &n.design.kind, k));
         if let Some(g) = &n.tube {
-            let h = g.width * 0.5;
-            let rect = match g.axis {
-                CorridorAxis::X => [g.start, g.lat - h, g.end, g.lat + h],
-                CorridorAxis::Z => [g.lat - h, g.start, g.lat + h, g.end],
-            };
-            push(rect, g);
+            push(across_floor(g), g);
         }
     }
     for (foot, yaw, mesh) in machines.iter().filter(|(foot, ..)| !cuts.hides(*foot)) {
