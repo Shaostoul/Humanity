@@ -9,7 +9,7 @@ in a thousand and on the recommendation, and found the mistakes listed at the en
 
 1. **Put a glass vault over every street** (74 m wide, rising 18.5 m) in place of one over every third (222 m wide,
    rising 36 m). *Proposal, the operator's to judge by eye.*
-2. **Stand the columns along the back fences,** two to a plot, 1.6 m across. Then no street, square, hall or taxiway has a
+2. **Stand the columns along the back fences,** two to a plot, 1.6 m across. Then no street, hangar hall or taxiway has a
    column in it.
 3. **Carry the push on girders 5 m deep under the hangar halls' floor.** Nothing crosses a hall. The floor zone grows from 2 to 5 m.
 4. **It makes a ring 7% heavier** than the generator counts today. Keeping the roof as drawn makes it 32% heavier.
@@ -77,7 +77,15 @@ The check also let the hull be thinner where the girders relieve it, which this 
 - **Streets:** the emergency vehicle takes the middle of a street (home-grid.md 12.2), where a column would stand.
 - **Hangar halls:** a column line down a hall leaves 27 m each side, too narrow for a C-130J's 40.4 m wings. On the
   fences the columns come down between the halls, where the pods are.
-- **The town square, the mall, the Commons and the pasture** are each a pair of rows facing across a street, so all of them stay clear.
+- **Shared places get columns, and can be built round them.** Each fills a pair of rows standing back to back, so the fence line runs down
+  its middle, two columns to every 55 m. Checked against `data/ship/shared_places.ron`:
+  - *Town hall and square:* on the wall line between them, so the square itself stays open.
+  - *The mall:* in the middle of its 8 m covered walk, with 3.2 m left on each side.
+  - *The Commons:* at the back edge of a one-row Commons, inside one that fills both rows.
+  - *The pasture:* a line of columns down the middle of the grass.
+
+  With the valleys over the streets these places would be clear, but every 6 m street and every hangar hall would have columns
+  down its middle. *This page first said all four stay clear. Colony spaceship found the mistake.*
 - **The plots have room.** The house and the warm greenhouse fill the back edge from 34 to 55 m round. The garden's 34 m is
   free: columns at 3 and 30.5 m stand on its fence in every home design, and miss the pod below (38 to 48.8 m). They
   take 0.8 m of each garden. They are 27.5 m apart, and 35.5 over a cross path.

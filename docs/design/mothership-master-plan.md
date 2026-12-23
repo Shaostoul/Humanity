@@ -3029,7 +3029,7 @@ gutters) carried on columns.
   the ring, not for the air, which pushes it out with 10.3 t a square metre between the columns. The steel ship's stand 222 m apart
   along the ring, and holding the push over that distance would make a ring a third heavier than we count. With **a vault over every
   street** (74 m wide, rising 18.5 m) it is 7%, on girders 5 m deep under the hangar halls' floor. **The columns stand along the
-  back fences,** two to a plot, and go on down between the halls to the girders, so no street, square or hall has one in it.
+  back fences,** two to a plot, and go on down between the halls to the girders, so no street or hangar hall has one in it.
   The members, the weights and the check: [the ring's frame](../reference/research/2026-12-23-ring-frame/README.md).
 - **The panes are small and layered,** the way every pressure window is built (F, F1 and F5: the
   station's Cupola and NASA's standard for glass). Each has two pressure panes, either able to hold
@@ -4664,9 +4664,10 @@ settled, one marked OPEN keeps its recommendation until he answers.
 43. **One glass vault over each street** (new, 2026-12-23, found while sizing what holds the hull against the air). Today each vault of
     the roof covers three streets, 222 m, and rises 36 m, with its columns down the middle of every third street. That width was our
     suggestion (1.21), to be judged by eye. *Recommendation:* a vault over every street, 74 m wide and rising 18.5 m, with its columns along
-    the back fences between gardens, two to a plot. No street, square or hangar hall then has a column in it, more of the ring's
+    the back fences between gardens, two to a plot. No street or hangar hall then has a column in it, more of the ring's
     far side shows overhead (56% gets through at 30 degrees, not 31), and a ring comes out 7% heavier than we count today, not 32% (3.21.3). The price: the roof's crown is
-    48.5 m up, not 66, a gutter runs over every back fence, each garden has two columns on its fence, and more gutters cross the view low
+    48.5 m up, not 66, a gutter runs over every back fence, each garden has two columns on its fence, the mall's covered walk and
+    the pasture have columns down their middle and the town square along its edge, and more gutters cross the view low
     toward the open end (50% gets through at 10 degrees, not 58). He asked to see both first (2026-12-23). Both roofs are data, so
     they can be drawn side by side before he chooses.
 
