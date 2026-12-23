@@ -83,8 +83,9 @@
     //   full_m    here: nearer, a picture lying on the ground looks like a carpet.
     //   bars_m    homes this near you, metres, have every bar of their greenhouses: thousands of thin
     //             pieces a home. Further off the glass takes the bars' colour for the share they cover.
-    //   whole_m   homes this near you stand with their doors and windows, and
-    //   plain_m   homes this near you with plain walls: further off they are the picture alone. Both
+    //   whole_m   homes this near you stand with rooms behind their doors and windows, and
+    //   plain_m   homes this near you with a flat pane for each, dark by day and lit by night as the
+    //             room is: further off they are the picture alone. Both
     //             cost graphics time as they grow: a home is a few pixels tall at 1,500 m.
     //   trees_m   their gardens' trees stand this near you, metres, each a picture of the tree turned
     //             to you (Settings, Graphics, "Far gardens" turns those off).

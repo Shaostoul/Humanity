@@ -242,6 +242,10 @@ fn look(skin: &Skin) -> ([f32; 4], f32, f32, f32, f32) {
         Skin::GlassWall(c, bars) => (c, bars, 0.1, 1.0, 0.0),
         Skin::GlassRoof(c, bars) => (c, met.max(bars), rough, humanity_ship::home_structure::GLASS_ROOF_TYPE as f32, glow),
         Skin::RoofBars => (roof_frame_rgba(), 0.0, 0.55, 1.0, 0.0),
+        Skin::Window => {
+            let [r, g, b] = humanity_ship::plot_copies::WINDOW_RGB;
+            ([r, g, b, 1.0], 0.0, 0.3, 0.0, 0.0)
+        }
     }
 }
 

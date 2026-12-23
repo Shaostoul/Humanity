@@ -14,8 +14,9 @@
 //! shows it, from a list of 48-byte placements (src/renderer/copies.rs). What a home is finished in is
 //! only the colour a piece is drawn in (`Piece::worn`), so eight homes in eight finishes share their
 //! meshes. Three details (`Detail`): WHOLE, as the near homes are drawn; BARLESS, a greenhouse's bars
-//! and frames in the colour of its glass; and PLAIN, without the walls' openings too, for homes a few
-//! hundred metres off, where a window is a pixel or two.
+//! and frames in the colour of its glass; and PLAIN, its walls whole and each door and window a flat
+//! pane on them (`Skin::Window`), for homes a few hundred metres off, where a window is a pixel or
+//! two: dark by day, and by night as bright as the room behind it.
 //!
 //! THE GLASS IS GLASS at every distance. It is what a greenhouse is: drawn solid it was a pale slab
 //! beside the clear ones nearer you, and left out it was the concrete it stands on (both tried,
@@ -40,7 +41,7 @@ use glam::{DVec3, Vec3};
 use humanity_core::det_math;
 use humanity_core::vertex::Vertex;
 
-use crate::home_structure::{glass_roof_glazing, glass_slab_face_alpha, HomeStructure, ShellGroup, ShellPart, GLASS_ROOF_RGBA};
+use crate::home_structure::{glass_roof_glazing, glass_slab_face_alpha, HomeStructure, InteriorWall, ShellGroup, ShellPart, GLASS_ROOF_RGBA};
 use crate::home_variety::RoofShape;
 use crate::plot_bake::{Lamp, Walls};
 use crate::plot_floor::PlotFloor;
@@ -66,7 +67,14 @@ pub enum Skin {
     GlassRoof([f32; 4], f32),
     /// The bars a glass roof lies on.
     RoofBars,
+    /// A door or a window of a home too far off for the room behind it (`Detail::Plain`).
+    Window,
 }
+
+/// What a window too far off to look through sends back of the day, linear: a dark room behind glass.
+pub const WINDOW_RGB: [f32; 3] = [0.07, 0.08, 0.09];
+/// How much of what its lamps send a room comes out of its window, the white of a painted wall and floor.
+const ROOM_SENDS: f32 = 0.5;
 
 impl Skin {
     /// Whether what is behind it shows through.
@@ -164,7 +172,7 @@ pub enum Detail {
     Whole,
     /// Its greenhouses' bars and its frames drawn as a little more of the glass's own colour.
     Barless,
-    /// And its walls without doors or windows.
+    /// And its doors and windows panes on whole walls.
     Plain,
 }
 
@@ -230,14 +238,35 @@ fn add(out: &mut Vec<Piece>, part: ShellPart, skin: Skin, (v, i): (Vec<Vertex>, 
     }
 }
 
+/// A pane on each side of `wall` over each of its openings, a finger's width off it.
+fn window_panes(wall: &InteriorWall, (vertices, indices): &mut (Vec<Vertex>, Vec<u32>)) {
+    let (a, b) = (Vec3::new(wall.a.0, wall.base, wall.a.1), Vec3::new(wall.b.0, wall.base, wall.b.1));
+    let along = (b - a).normalize_or_zero();
+    let out = along.cross(Vec3::Y) * (wall.resolved_thickness() / 2.0 + 0.02);
+    for o in &wall.openings {
+        let (from, up) = (a + along * o.at + Vec3::Y * o.sill, Vec3::Y * o.height);
+        for side in [out, -out] {
+            // Round the pane as whoever looks at this side of the wall sees it.
+            let right = side.cross(Vec3::Y).normalize_or_zero() * -o.width;
+            let corner = from + side + along * (o.width / 2.0) - right / 2.0;
+            let k = vertices.len() as u32;
+            let normal = side.normalize_or_zero().to_array();
+            vertices.extend([corner, corner + right, corner + right + up, corner + up].map(|p| Vertex { position: p.to_array(), normal, uv: [0.0; 2] }));
+            indices.extend([0, 1, 2, 0, 2, 3].map(|i| k + i));
+        }
+    }
+}
+
 /// The pieces of `body`, in its own metres (its min corner at the origin), one a part and skin.
 pub fn pieces(body: &HomeStructure, detail: Detail) -> Vec<Piece> {
     let plain;
+    let mut panes = (Vec::new(), Vec::new());
     let body = match detail {
         Detail::Whole | Detail::Barless => body,
         Detail::Plain => {
             let mut b = body.clone();
             for w in &mut b.walls {
+                window_panes(w, &mut panes);
                 w.openings.clear();
                 w.layers.clear();
             }
@@ -266,6 +295,7 @@ pub fn pieces(body: &HomeStructure, detail: Detail) -> Vec<Piece> {
     if detail == Detail::Whole {
         add(&mut out, ShellPart::Trim, Skin::RoofBars, shell.glass_roof_frame);
     }
+    add(&mut out, ShellPart::Fixed, Skin::Window, panes);
     let on_ground = |t: [&Vertex; 3]| t.iter().all(|v| v.position[1].abs() < GROUND_M);
     let seen = |p: Piece| if p.skin.see_through() { p } else { without_insides(p) };
     out.into_iter().map(|p| seen(without(p, on_ground))).filter(|p| !p.indices.is_empty()).collect()
@@ -288,6 +318,18 @@ pub fn roof_pieces(body: &HomeStructure, shape: &RoofShape) -> Vec<Piece> {
 /// windows and its glass.
 pub fn lit(mut piece: Piece, lamps: &[Lamp], walls: &Walls) -> Piece {
     if piece.skin.see_through() {
+        return piece;
+    }
+    if piece.skin == Skin::Window {
+        // What the room behind a pane is lit with, a step and three in from it, on its floor and on
+        // what faces the pane; and as much more as the pane's own colour takes away.
+        for pane in piece.vertices.chunks_exact_mut(4) {
+            let mid = pane.iter().map(|v| Vec3::from(v.position)).sum::<Vec3>() / 4.0;
+            let n = Vec3::from(pane[0].normal);
+            let looks = [(1.0, Vec3::Y), (3.0, Vec3::Y), (1.0, n), (3.0, n)].map(|(deep, way)| walls.light(lamps, mid - n * deep, way));
+            let sent = |c: usize| looks.iter().map(|l| l[c]).sum::<f32>() / looks.len() as f32 * ROOM_SENDS / WINDOW_RGB[c];
+            pane.iter_mut().for_each(|v| v.uv = [sent(0), sent(2)]);
+        }
         return piece;
     }
     let mut sum = vec![([0.0f32; 2], 0.0f32); piece.vertices.len()];
@@ -564,6 +606,44 @@ mod tests {
         assert_eq!((of(1), of(4)), ([0.0; 2], [0.0; 2]), "its far face, and the wall past it");
         let glass = lit(Piece { skin: Skin::GlassWall([0.5; 4], 0.0), ..piece }, &[lamp], &walls);
         assert_eq!(glass.vertices[0].uv, [9.0, 9.0]);
+    }
+
+    /// A FAR HOME'S WINDOW SHOWS WHETHER THE ROOM IS LIT (2026-12-23): over a window in a wall with a lamp's
+    /// room on one side, a pane on each side of the wall, its size; the one you see from outside carries
+    /// the lamp's red and blue, the one inside, whose back is to the lamp, none; nearer homes have none.
+    #[test]
+    fn plot_copies_a_far_window_shows_the_lit_room() {
+        let body: HomeStructure = ron::from_str(
+            "(width: 10.0, depth: 10.0, height: 3.0, open_roof: true, open_shell: [
+                (a: (0.0, 0.0), b: (10.0, 0.0), height: 0.0), (a: (10.0, 0.0), b: (10.0, 10.0), height: 0.0),
+                (a: (10.0, 10.0), b: (0.0, 10.0), height: 0.0), (a: (0.0, 10.0), b: (0.0, 0.0), height: 0.0),
+            ], walls: [(a: (2.0, 5.0), b: (8.0, 5.0), height: 2.5, part: Walls, openings: [(kind: Window, at: 2.0, width: 1.5, sill: 0.9, height: 1.2)])])",
+        )
+        .expect("the body reads");
+        let of = |detail| pieces(&body, detail).into_iter().find(|p| p.skin == Skin::Window);
+        assert!(of(Detail::Whole).is_none() && of(Detail::Barless).is_none(), "a near home's window is a hole");
+        let panes = of(Detail::Plain).expect("a far home's is a pane");
+        let shell = body.bake_shell(&[], true);
+        let paint = || crate::plot_bake::Paint::Flat { rgb: [0.5; 3], rough: 0.9 };
+        let sheets: Vec<_> = shell.opaque.iter().map(|g| crate::plot_bake::Sheet { vertices: &g.vertices, indices: &g.indices, paint: paint(), at: Vec3::ZERO }).collect();
+        let walls = Walls::of(&sheets, crate::plot_bake::Ground { along_m: 10.0, around_m: 10.0 }, 512);
+        let at = Vec3::new(4.8, 2.3, 7.0);
+        let done = lit(panes, &[Lamp { from: at, to: at, colour: [1.0, 0.85, 0.6], strength: 9.0, reach_m: 7.0, cone: None }], &walls);
+        assert_eq!((done.vertices.len(), done.indices.len()), (8, 12));
+        for pane in done.vertices.chunks(4) {
+            let p: Vec<Vec3> = pane.iter().map(|v| Vec3::from(v.position)).collect();
+            let (lo, hi) = (p.iter().copied().reduce(Vec3::min).unwrap(), p.iter().copied().reduce(Vec3::max).unwrap());
+            assert!((lo - Vec3::new(4.0, 0.9, lo.z)).length() < 1e-4 && (hi - Vec3::new(5.5, 2.1, lo.z)).length() < 1e-4, "{lo} to {hi}");
+            let outside = pane[0].normal[2] < 0.0;
+            assert_eq!(outside, lo.z < 5.0, "it looks away from the wall");
+            assert!((p[1] - p[0]).cross(p[2] - p[0]).dot(Vec3::from(pane[0].normal)) > 0.0, "and is wound so");
+            if outside {
+                let [r, b] = pane[0].uv;
+                assert!(r * WINDOW_RGB[0] > 0.02 && (b * WINDOW_RGB[2] / (r * WINDOW_RGB[0]) - 0.6).abs() < 1e-3, "lit: {r} {b}");
+            } else {
+                assert_eq!(pane[0].uv, [0.0; 2], "the lamp is behind the one inside");
+            }
+        }
     }
 
     /// The steel ship's first ring, with every cell dealt a home (none drawn as itself).
