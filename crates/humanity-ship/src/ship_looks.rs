@@ -106,6 +106,10 @@ pub struct Look {
     /// bare glass reflects 16%.
     #[serde(default)]
     pub coated: bool,
+    /// For a Smooth look: a strip of lamps hangs under it, dark while the ship stands by a star, and seen to shine only from
+    /// within its beam while it stands between two (data/ship/lamps.ron, docs/design/ship-lamps.md).
+    #[serde(default)]
+    pub lamps: bool,
 }
 
 fn solid() -> f32 {

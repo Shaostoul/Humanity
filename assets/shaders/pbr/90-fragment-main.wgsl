@@ -1012,6 +1012,20 @@ fn ship_bar_painted(gone_m: f32, dist: f32) -> f32 {
     return select(1.0, smoothstep(0.5, 0.75, dist / max(gone_m, 1.0e-3)), gone_m > 0.0);
 }
 
+// THE LAMPS AT A STOP (docs/design/ship-lamps.md, rung 1, 2026-12-23). A strip of lamps hangs under each bar of a ring's
+// roof and shines straight down in a narrow beam. By a star it is off (`gain` 0, so none of this runs). Between two
+// stars the ring's light is theirs, so a bar whose beam you stand in is as bright as that light makes it,
+// `gain` times what it puts on level ground, and every other bar is dark steel. LOCKSTEP with
+// humanity_ship::ship_lamps::Strip::seen.
+fn ship_strip(p: vec3<f32>, to_eye: vec3<f32>, gain: f32, cos_beam: f32) -> vec3<f32> {
+    if (camera.ring_light[0].w < 0.5) {
+        return vec3<f32>(0.0);
+    }
+    let cos_down = -dot(to_eye, key_light_dir(p));
+    let seen = clamp((cos_down - cos_beam) / max(0.2 * (1.0 - cos_beam), 1.0e-6), 0.0, 1.0);
+    return camera.sun_color.rgb * camera.sun_direction.w * (gain * seen);
+}
+
 struct ShipFrameAt {
     // The way the bars run, and how much of the pixel deep arches cover.
     way: vec3<f32>,
@@ -1493,6 +1507,10 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             g_bar_colour = look.line;
             albedo = look.between;
             roughness = look.between_rough;
+        }
+        // Pattern 4, Smooth, has no lines: there they say how bright its strip of lamps is, and its beam.
+        if (material.params2.y > 0.0 && material.params2.x >= 4000.0 && material.params2.x < 5000.0) {
+            proc_emissive = proc_emissive + ship_strip(in.world_position, view_dir, material.params2.y, material.params2.z);
         }
         if (material.params2.x >= 5000.0) {
             // Pattern 5, Homes: the ring's floor shows the homes too far away to be drawn.

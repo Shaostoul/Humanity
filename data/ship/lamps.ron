@@ -10,7 +10,8 @@
 //   dark streets always      set `day` of the lawns and streets to 0.0125 (400 lux, a bright room)
 //   everything dims alike    give every kind of ground the day's 32000 as its `least_lux`
 //
-// Nothing in the running game reads this yet: the ship stands by a star (ship-lamps.md, rung 1).
+// The running game reads `beam_deg` when the ship stands between the stars (the Dev page's card, ship-lamps.md rung 1),
+// and nothing goes dim yet (rung 2).
 (
     // WHAT GOES DIM, the first line first. For each kind of ground:
     //   id               its name

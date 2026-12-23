@@ -139,7 +139,7 @@ Not by material: lettuce would then glow beside black soil, and a person in a li
 | 4 | Reactors and panels that can be damaged and mended | with the alien invasions | no |
 
 **Rung 1 is done when:**
-- A card on the Dev page moves the ship between a star and a stop, and a showcase key `ship_place` does it for the rigs
+- A card on the Dev page moves the ship between a star and a stop, and a showcase key `ship_stands` does it for the rigs
   (released with the other pins, `scripts/lib/showcase-pins.js`).
 - At a stop no sun, planet or moon is drawn or lights anything, from inside the ship or outside; the distant stars stay. What
   still takes the Sun today, even inside a ring: the light shafts, the glare, the bodies in the sky, Earth's clouds and the

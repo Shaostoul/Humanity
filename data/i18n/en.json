@@ -11424,6 +11424,12 @@
       "running": "Running a week of the homestead:",
       "title": "Simulation"
     },
+    "stands": "Where the ship stands",
+    "stands_between_the_stars": "Between the stars",
+    "stands_between_the_stars_hint": "No sun, planet or moon outside, only far stars. Day still comes inside: lamps under the roof's bars shine straight down, so look right up to see them.",
+    "stands_by_a_star": "By a star",
+    "stands_by_a_star_hint": "The Sun, the Earth and the Moon are in the sky outside, as they are today.",
+    "stands_desc": "The ship will travel from star to star and rest at stops in the dark between them. This moves it there now, so you can see what a stop is like.",
     "taa_view": {
       "picture": "Picture",
       "motion": "Motion",

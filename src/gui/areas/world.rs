@@ -307,6 +307,10 @@ pub struct WorldArea {
     pub zone_view: ZoneView,
     /// How the zone view draws: zone colours or materials (the X key); never saved.
     pub zone_look: ZoneLook,
+    /// Where the ship stands, by a star or between two (engine/zone_view.rs `take_stands` copies the save's word here).
+    pub ship_stands: humanity_ship::ship_lamps::Stands,
+    /// Where the Dev page's card asks for it to stand.
+    pub ship_stands_ask: Option<humanity_ship::ship_lamps::Stands>,
     /// How far the homes on the ship's far plots stand at a ship detail of 1 (data/ship/drums.ron's
     /// `far_plots`), for Settings > Graphics to say what the setting comes to; None before a ship is drawn.
     pub homes_reach: Option<humanity_ship::plot_copies::Reach>,
@@ -489,6 +493,8 @@ impl Default for WorldArea {
 
             zone_view: ZoneView::Ship,
             zone_look: ZoneLook::Materials,
+            ship_stands: Default::default(),
+            ship_stands_ask: None,
             homes_reach: None,
             zone_view_ship: None,
             show_weather_panel: false,

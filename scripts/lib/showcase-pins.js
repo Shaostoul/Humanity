@@ -64,6 +64,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   // The hull and its bars as if seen from so many times nearer (`px_per_rad`): the place where the roof
   // hands its real bars to painted ones, moved.
   hull_detail: "auto",
+  // Where the ship stands (docs/design/ship-lamps.md rung 1): "between_the_stars" has no sun, planet or moon.
+  ship_stands: "by_a_star",
   // The ship's streets lit by their lamps (assets/shaders/pbr/87-street-lamps.wgsl): "0" leaves them dark.
   street_lamps: "1",
   atlas_code: "0",

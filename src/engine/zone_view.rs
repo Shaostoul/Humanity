@@ -49,6 +49,7 @@ use humanity_ship::roof_lines::{BoxBars, RoundBars};
 use humanity_ship::ship_gen::shafts::{tall_walls, TallWall};
 use humanity_ship::ship_gen::shell::{Cutaway, Face, Shell};
 use humanity_ship::ship_gen::{self, GenData, RingGrid, Shape, VaultLayout, ZoneKinds};
+use humanity_ship::ship_lamps::{ShipLamps, Stands, Strip};
 use humanity_ship::ship_looks::{Pattern, ShipLooks};
 use humanity_ship::street_lamps::StreetLamps;
 use humanity_ship::sunline::Sunline;
@@ -132,6 +133,10 @@ pub(crate) fn probe_json(state: &EngineState) -> serde_json::Value {
         // The sunline this frame (rung 3a): null outside the world ship's rings, where the Sun lights;
         // "error" says why data/ship/sunline.ron did not read.
         "sunline": state.zone_view.sunline_now.map(|l| serde_json::json!({ "strength": l.strength, "colour": l.colour })),
+        // Where the ship stands ("by_a_star", "between_the_stars"), and whether that takes the Sun, the planets
+        // and the moons out of this view (`at_a_stop`).
+        "stands": state.zone_view.stands.id(),
+        "at_a_stop": at_a_stop(state),
         "sunline_error": state.zone_view.loaded.as_ref().and_then(|l| l.result.as_ref().ok()).and_then(|w| w.sunline.as_ref().err()),
     })
 }
@@ -167,6 +172,8 @@ pub struct ZoneViewState {
     /// The sunline's light this frame while the camera is inside a ring (set by
     /// engine/frame_sky_light.rs from `ring_light`), for the probe report; None under the Sun.
     pub(crate) sunline_now: Option<humanity_ship::sunline::Light>,
+    /// Where the ship stands (`take_stands`): what this frame's sky and the bars' lamps are drawn for.
+    pub(crate) stands: Stands,
     /// Earth's clouds are worked out behind the deck too, as before 2026-12-23 (the `behind_deck`
     /// showcase: the red twin of `ring_hides`).
     pub(crate) behind_deck: bool,
@@ -240,6 +247,9 @@ struct World {
     /// data/ship/street_lamps.ron, or why it did not read (the streets are then dark, and the log says why
     /// once a read).
     lamps: Result<StreetLamps, String>,
+    /// The strips of lamps under the roof's bars, as they look while the ship stands between the stars
+    /// (data/ship/lamps.ron), or why the file did not read (the bars are then dark there).
+    strip: Result<Strip, String>,
 }
 
 /// A ring of the world ship in the ship's frame: its axis runs along x through (`axis_y`,
@@ -495,7 +505,7 @@ fn files_stamp(data_dir: &std::path::Path) -> u64 {
             }
         }
     };
-    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::sunline::SUNLINE_FILE, humanity_ship::street_lamps::STREET_LAMPS_FILE] {
+    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::sunline::SUNLINE_FILE, humanity_ship::street_lamps::STREET_LAMPS_FILE, humanity_ship::ship_lamps::SHIP_LAMPS_FILE] {
         note(&data_dir.join(rel));
     }
     if let Ok(entries) = std::fs::read_dir(data_dir.join(ship_gen::ORDERS_DIR)) {
@@ -576,6 +586,15 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
         }
         _ => None,
     });
+    // How much of the roof its round bars cover, each with a strip of lamps as wide as itself under it.
+    let cover = plan.parts.iter().find_map(|p| match p.shape {
+        Shape::Arches { width_m, pitch_m, round: true, .. } if pitch_m > 0.0 => Some(width_m / pitch_m),
+        _ => None,
+    });
+    let strip = ShipLamps::load(data_dir).and_then(|l| cover.map(|c| l.strip(c)).ok_or_else(|| "no round bars over a ring to hang lamps under".to_string()));
+    if let Err(why) = &strip {
+        log::warn!("zone view: no lamps show on the roof's bars at a stop: {why}");
+    }
     let mut placed = vec![(plan, at)];
     if want_ship.is_none() && cut != ZoneView::Ship {
         placed.extend(drums.lineup(data.orders.iter().map(|(id, o)| ship_gen::generate(id, o, &data.rules, &data.bow)).collect()));
@@ -622,7 +641,7 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
         ships.push((plan.order_id.clone(), DVec3::new(at.x + (x0 + x1) / 2.0, at.y, at.z), r));
     }
     let aboard_box = aboard.unwrap_or((glam::Vec3::ZERO, glam::Vec3::ZERO));
-    Ok(World { shell, drums, kinds: data.kinds, looks, surface_material, aboard_box, ships, rings, bars, arches, sunline, lamps })
+    Ok(World { shell, drums, kinds: data.kinds, looks, surface_material, aboard_box, ships, rings, bars, arches, sunline, lamps, strip })
 }
 
 impl ZoneViewState {
@@ -677,11 +696,12 @@ impl ZoneViewState {
     /// Every kind's material set to zone_kinds.ron's colour again, and every material id's to its
     /// look in looks.ron (after the files are read again).
     fn recolour(&mut self, renderer: &mut crate::renderer::Renderer, world: &World) {
+        let stands = self.stands;
         for (kind, &m) in &self.materials {
             renderer.update_material_full(m, zone_colour(&world.kinds, kind), 0.0, 1.0, MATERIAL_TYPE_FLAT_ZONE, 1.0);
         }
         for (material, &m) in &self.look_materials {
-            set_look(renderer, m, world, material);
+            set_look(renderer, m, world, material, stands);
         }
     }
 }
@@ -699,12 +719,12 @@ fn kind_material(materials: &mut HashMap<String, usize>, renderer: &mut crate::r
 
 /// The material for a material id in the materials look (`ZoneViewState::look_materials`), made the
 /// first time it is asked for (about a dozen for the run, as the kinds').
-fn look_material(look_materials: &mut HashMap<String, usize>, renderer: &mut crate::renderer::Renderer, world: &World, material: &str) -> usize {
+fn look_material(look_materials: &mut HashMap<String, usize>, renderer: &mut crate::renderer::Renderer, world: &World, material: &str, stands: Stands) -> usize {
     if let Some(&m) = look_materials.get(material) {
         return m;
     }
     let m = renderer.add_material_full([1.0; 4], 0.0, 1.0, MATERIAL_TYPE_SHIP_LOOK, 0.0);
-    set_look(renderer, m, world, material);
+    set_look(renderer, m, world, material, stands);
     look_materials.insert(material.to_string(), m);
     m
 }
@@ -716,14 +736,19 @@ fn see_through(looks: &ShipLooks, material: &str) -> bool {
 
 /// Write a material id's look (looks.ron's row, else its fallback) into material `m`: its colour as
 /// linear light with its alpha, metallic (a pane with bars says there what they are: glass has no use for it),
-/// roughness, emissive 0 (so it casts shadows), and the packed pattern.
-fn set_look(renderer: &mut crate::renderer::Renderer, m: usize, world: &World, material: &str) {
+/// roughness, emissive 0 (so it casts shadows), and the packed pattern. A look with lamps under it says how they shine
+/// where its lines would be, and only while the ship stands between the stars.
+fn set_look(renderer: &mut crate::renderer::Renderer, m: usize, world: &World, material: &str, stands: Stands) {
     let look = world.looks.of(far_plots::look_of(material));
     let metallic = world.bars.get(material).filter(|_| look.alpha < 0.999).map_or(look.metallic, RoundBars::packed);
     let (r, g, b) = look.colour;
     let colour = [srgb_to_linear(r), srgb_to_linear(g), srgb_to_linear(b), look.alpha.clamp(0.0, 1.0)];
     renderer.update_material_full(m, colour, metallic, look.roughness, MATERIAL_TYPE_SHIP_LOOK, 0.0);
-    renderer.update_material_params2(m, look.shader_params2());
+    let mut params2 = look.shader_params2();
+    if let (true, Stands::BetweenTheStars, Ok(strip)) = (look.lamps && look.pattern == Pattern::Smooth, stands, &world.strip) {
+        (params2[1], params2[2]) = (strip.gain, strip.cos_beam);
+    }
+    renderer.update_material_params2(m, params2);
 }
 
 /// A zone kind's colour as linear light (a kind the file does not know is grey).
@@ -746,6 +771,35 @@ fn srgb_to_linear(c: u8) -> f32 {
     let c = c as f64 / 255.0;
     let l = if c <= 0.04045 { c / 12.92 } else { humanity_core::det_math::powf((c + 0.055) / 1.055, 2.4) };
     l as f32
+}
+
+/// Where the ship stands this frame, before its sky is drawn: the save's word (`save_load::ship_stands`), once the Dev
+/// page's card has had its say. A change lights or puts out the strips under the roof's bars.
+pub(crate) fn take_stands(state: &mut EngineState) {
+    if let Some(ask) = state.gui_state.world.ship_stands_ask.take() {
+        crate::save_load::put_ship_stands(&mut state.data_store, ask);
+    }
+    let now = crate::save_load::ship_stands(&state.data_store);
+    state.gui_state.world.ship_stands = now;
+    if state.zone_view.stands == now {
+        return;
+    }
+    state.zone_view.stands = now;
+    let zv = &mut state.zone_view;
+    if let (Some(gpu), Some(Ok(world))) = (state.gpu.as_mut(), zv.loaded.as_ref().map(|l| &l.result)) {
+        for (material, &m) in &zv.look_materials {
+            if world.looks.of(far_plots::look_of(material)).lamps {
+                set_look(&mut gpu.renderer, m, world, material, now);
+            }
+        }
+    }
+}
+
+/// Is there nothing in this view's sky but the stars? While the ship stands between two of them no sun, planet or moon
+/// is drawn or lights anything, inside it or out (docs/design/ship-lamps.md, rung 1). A camera held to a
+/// planet (a trip there by a cheat) keeps that planet and its Sun: there is ground under it.
+pub(crate) fn at_a_stop(state: &EngineState) -> bool {
+    state.zone_view.stands == Stands::BetweenTheStars && state.frame_lock_body.is_none()
 }
 
 /// The frame's step: choose, build and list the zone view's patches into `objects` (the home's
@@ -842,7 +896,8 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
     let budget = Duration::from_secs_f64(world.drums.patches.build_ms.max(0.1) / 1000.0);
     let build_start = std::cell::Cell::new(None::<Instant>);
     let (zv, renderer) = (&mut state.zone_view, &mut gpu!(state).renderer);
-    let ZoneViewState { cache, free_meshes, materials, look_materials, .. } = zv;
+    let ZoneViewState { cache, free_meshes, materials, look_materials, stands, .. } = zv;
+    let stands = *stands;
     let step = {
         let free = std::cell::RefCell::new(free_meshes);
         let renderer = std::cell::RefCell::new(renderer);
@@ -868,7 +923,7 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
                     ZoneLook::Zones => (kind_material(materials, &mut renderer, &world.kinds, &pm.kind), false),
                     ZoneLook::Materials => {
                         let id = &world.surface_material[pm.surface];
-                        (look_material(look_materials, &mut renderer, world, id), see_through(&world.looks, id))
+                        (look_material(look_materials, &mut renderer, world, id, stands), see_through(&world.looks, id))
                     }
                 };
                 let slot = if pm.indices.is_empty() {
@@ -912,7 +967,7 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
     }
     if look == ZoneLook::Materials && want_ship.is_none() {
         let renderer = &mut gpu!(state).renderer;
-        let materials = LOOKS.map(|id| look_material(&mut state.zone_view.look_materials, renderer, world, id));
+        let materials = LOOKS.map(|id| look_material(&mut state.zone_view.look_materials, renderer, world, id, stands));
         state.zone_view.edges.push(objects, materials);
     }
     let zv = &mut state.zone_view;

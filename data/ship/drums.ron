@@ -148,7 +148,7 @@
         // The roof's steel: ribs and gutters out in the vacuum over the glass, and the columns
         // under them, finished dark bronze so the frame never whitens the view out (looks.ron says
         // why).
-        (role: "roof_ribs", material: "dark_bronze_steel"),
+        (role: "roof_ribs", material: "roof_bar_steel"),
         (role: "gutters", material: "dark_bronze_steel"),
         (role: "roof_columns", material: "dark_bronze_steel"),
         (role: "roof_arches", material: "dark_bronze_steel"),

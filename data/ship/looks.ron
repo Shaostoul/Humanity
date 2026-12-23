@@ -105,6 +105,9 @@
         // that, so the paint is 4.4%. It was 2.4% with no shine until then, and a column in the shade
         // was a black strip with no shape.
         (material: "dark_bronze_steel", pattern: Smooth, colour: (64, 58, 52), roughness: 0.5),
+        // The roof's round bars: the same steel, with a strip of lamps under each. By a star the lamps are off. Between two
+        // stars they make the day, and each is seen to shine only from right underneath (lamps.ron's `beam_deg`).
+        (material: "roof_bar_steel", pattern: Smooth, colour: (64, 58, 52), roughness: 0.5, lamps: true),
         // The glass front wall facing the open bow (master plan 1.21): the roof's panes, their lines
         // up the wall 16 cm wide where its 15 cm bars stand, one every 2 m round.
         (material: "glass_front", pattern: Grid, colour: (22, 34, 40), second: Some((64, 58, 52)), roughness: 0.05, size_m: (3.0, 2.0), line_mm: (20, 160), variation: 0.05, alpha: 0.05, surfaces: 4, coated: true),

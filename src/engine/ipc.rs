@@ -2142,6 +2142,13 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.zone_view.detail_pin = t.parse::<f64>().ok().map(|v| v.clamp(0.0, 10.0));
         log::info!("Showcase: ship_detail -> {:?}", state.zone_view.detail_pin);
     }
+    // {"ship_stands":"between_the_stars"}: the ship at a stop between two stars, with no sun, planet or moon in its sky and
+    // the lamps under its roof's bars lit (docs/design/ship-lamps.md rung 1); "by_a_star" or "auto" puts it back.
+    if let Some(t) = grab("ship_stands") {
+        let stands = humanity_ship::ship_lamps::Stands::from_id(&t).unwrap_or_default();
+        crate::save_load::put_ship_stands(&mut state.data_store, stands);
+        log::info!("Showcase: ship_stands -> {}", stands.id());
+    }
     // {"street_lamps":"0"}: the ship's streets without their lamps' light, as before 2026-12-23
     // (assets/shaders/pbr/87-street-lamps.wgsl, the red twin); "1" or "auto" lights them.
     if let Some(t) = grab("street_lamps") {

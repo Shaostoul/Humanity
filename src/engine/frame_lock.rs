@@ -261,6 +261,9 @@ pub(crate) fn cloud_ground_params(state: &EngineState) -> (f32, f32, bool) {
 /// unchanged. The limb's own glow toward the Sun is the atmosphere shell's Mie
 /// forward scattering, which is physical and stays.
 pub(crate) fn godray_scale(state: &EngineState) -> f32 {
+    if crate::engine::zone_view::at_a_stop(state) {
+        return 0.0; // no Sun between two stars, whatever the pin says
+    }
     let occ = sun_occlusion_factor(state);
     if occ <= 0.001 {
         return 0.0;

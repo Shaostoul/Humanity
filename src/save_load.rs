@@ -23,6 +23,7 @@
 //! offline catch-up are `resume_home` below.
 
 use humanity_core::ecs::components::Controllable;
+use humanity_ship::ship_lamps::Stands;
 use humanity_systems::refining::asteroid_belt;
 use humanity_systems::persistence::live_save::{self, active_home, active_home_path, release_restore_hold, restored_save_waiting};
 // The save-slot tests below reach these through `use super::*`.
@@ -200,6 +201,19 @@ fn restore_ship_meals(data: &humanity_core::hot_reload::data_store::DataStore, m
     if let Some(Ok(mut m)) = data.get::<std::sync::Mutex<persistence::ShipMeals>>(SHIP_MEALS_KEY).map(|m| m.lock()) {
         *m = meals.clone();
     }
+}
+
+/// The DataStore key of where the ship stands (`ship_lamps::Stands`), kept and saved as the meals above are.
+const SHIP_STANDS_KEY: &str = "ship_stands";
+
+/// Where the ship stands: by a star until something says otherwise.
+pub fn ship_stands(data: &humanity_core::hot_reload::data_store::DataStore) -> Stands {
+    data.get::<Stands>(SHIP_STANDS_KEY).copied().unwrap_or_default()
+}
+
+/// Put the ship by a star or between two (a load, the Dev page's card, a rig).
+pub fn put_ship_stands(data: &mut humanity_core::hot_reload::data_store::DataStore, stands: Stands) {
+    data.insert(SHIP_STANDS_KEY, stands);
 }
 
 /// A new save of the live save's kind: its start, household, server and place
@@ -1090,6 +1104,7 @@ pub(crate) fn save_home_at(
     // And the mess hall's meter on this computer (ship homes increment 6): the meals and water
     // the ship's stores gave this save away from a server. With no meter registered (nothing has
     // counted this session) the save keeps the one it had, rather than writing it back to zero.
+    save.ship_stands = ship_stands(data);
     save.ship_meals = match ship_meals(data) {
         Some(m) => m,
         None => load_home_at(path).map(|s| s.ship_meals).unwrap_or_default(),
@@ -1202,6 +1217,7 @@ pub fn put_save_on_world(
     apply_save_to_world(world, save);
     gui.world.own_home = save.home.clone();
     put_ship_meals(data, &save.ship_meals);
+    put_ship_stands(data, save.ship_stands);
     crate::engine::wake::put_usual(data, save.wake_at.clone());
     gui.homes.places = start_places(data_dir, &save.start);
 }
