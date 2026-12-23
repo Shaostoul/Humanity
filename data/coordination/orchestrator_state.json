@@ -514,6 +514,11 @@
       "date": "2026-12-23",
       "decision": "Pictures for posts are single pictures at full size, never several joined in one; a thread takes four a post, so up to twelve in three posts.",
       "why": "Operator: \"That way it can be higher resolution and people can see more per picture.\""
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Released v0.1598.0 (tag on d613bdab76, 15:28 Pacific), the day's first release, and delivered it to the operator's PC.",
+      "why": "297 commits since v0.1597.0. Checked: every lint, 3,188 node rig tests, both warnings ratchets, a day and night walk through the build, verify-runtime, and GitHub's full Verify of the commit under it."
     }
   ],
   "active_scopes_to_avoid": [
