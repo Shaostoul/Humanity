@@ -108,8 +108,8 @@ plants change live.
    more: the game reads `plants.csv` (and `items.csv`, for your seed) again
    about a third of a second after you save, and a message at the corner of
    the screen says "Data files read again:" with the file names. If the
-   message says instead that the file was not read, the game kept the plant
-   list it had; see "If something goes wrong".
+   message says instead that the game could not use the file, it kept the
+   plant list it had; see "If something goes wrong".
 3. Plant your new seed in a grow bed or tower near you and watch it grow
    through the stages you listed.
 

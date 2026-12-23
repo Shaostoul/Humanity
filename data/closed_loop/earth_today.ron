@@ -360,7 +360,7 @@
             loop_id: Habitat, metric: "Not a single fraction: land, soil and the shelter people live in",
             value: None, low: None, high: None, from: ["earth.habitat.agricultural_land", "earth.habitat.cropland_per_person", "earth.habitat.soil_formation"], verdict: Partly,
             meaning: "Agriculture uses 4,800 million ha, more than a third of all land; cropland is 0.19 ha a person and falling. Soil forms at up to 1,000 years per cm, so soil lost to erosion is lost on any human timescale.",
-            to_close: "Keep cropland's soil in place and building (cover crops, compost, no bare fallow). The homestead model sets the bound: everyone on a self-sufficient homestead at the bare tier needs 0.28 to 0.36 ha, 2,300 to 2,950 million ha, under all agricultural land (4,800); 0.24 to 0.28 ha, 1,970 to 2,300 million ha, if the house is heated by anything but a woodlot; at the comfort tier with a woodlot 6,800 to 12,000 million ha, more than all agricultural land and at the top of the range 92% of all land (population_steps.ron).",
+            to_close: "Keep cropland's soil in place and building (cover crops, compost, no bare fallow). The homestead model sets the bound: everyone on a self-sufficient homestead at the bare tier needs 0.26 to 0.32 ha, 2,150 to 2,650 million ha, under all agricultural land (4,800); 0.24 to 0.28 ha, 1,970 to 2,300 million ha, if the house is heated by anything but a woodlot; at the comfort tier with a woodlot 6,800 to 12,000 million ha, more than all agricultural land and at the top of the range 92% of all land (population_steps.ron).",
         ),
     ],
 )

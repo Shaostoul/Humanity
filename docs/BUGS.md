@@ -6963,6 +6963,7 @@ that shows an unsafe method teaches it.
 
 Every fact here still needs the teaching-data refutation pass before the chains that use it ship.
 - **Waits (2026-12-17, the bug lane)**: what is left is replaced by feature rungs, not patched: the water bottle and the water tester by the Water chain's rung 1 (its water-contents model, quest-chains.md section 4.1), the refrigerator zone by the Food chain's Keep It branch, each after the teaching-data refutation pass.
+- **Note, 2026-12-23**: the pressure canner this entry says the game does not have came on 2026-11-21 (`pressure_canner_0`, `data/items.csv`), with rung 1 of preserving food. `cook_canned_food` is gone; Can Carrots and Can Potatoes need the canner by `data/crafting/tools.ron`; Can Chili (2026-12-22) says so in its words only, with no row there. Still open: `purify_water` and `water_tester_0`, and where the cold storage zone ends.
 
 ## BUG-217: a task made in the desktop app is never saved, and vanishes on reconnect (FIXED 2026-11-02, found 2026-10-30)
 

@@ -394,9 +394,10 @@ The game has one glue, and uses it as an ingredient.
   as epoxy, and the game does not tell the two apart (`glue_0` in
   `data/items.csv`).
 - **What uses it.** A tube each goes into a batch of duct tape, of
-  sandpaper or of blank books, an acoustic guitar and a violin, and two or
-  three into a wooden boat. The instruments, the sandpaper and the boats
-  are Woodworking crafts. Furniture, doors and crates
+  sandpaper, of plywood, of bamboo cutting boards, of sticky insect cards
+  or of blank books, an acoustic guitar and a violin, and two or
+  three into a wooden boat. The instruments, the sandpaper, the plywood,
+  the cutting boards and the boats are Woodworking crafts. Furniture, doors and crates
   are held together with boxes of nails, not glue, as [Nails, Screws and
   Bolts](/library#nails-screws-and-bolts) describes.
 - **Clamps and a vise** exist as tools you can make, but no craft in the
@@ -527,7 +528,9 @@ updated in place. Web pages and documents were read on 4 October 2026.
 - The game's glue: `glue_0` in `data/items.csv`; `make_glue` and the
   recipes that use glue (`craft_tape_duct`, `craft_sandpaper`,
   `craft_book_blank`, `craft_guitar_acoustic`, `craft_violin`) in
-  `data/recipes.csv`; the clamp and vise (`clamp_0`, `vise_0`,
+  `data/recipes.csv`, and the plywood, the bamboo cutting boards and the
+  sticky cards in `data/printing/put_together.ron` (checked 2026-12-23);
+  the clamp and vise (`clamp_0`, `vise_0`,
   `craft_clamp`, `craft_vise`), which no recipe or rule in
   `data/crafting/tools.ron` asks for.
 - The Play mode setting and free materials (`PlayMode` and

@@ -572,7 +572,7 @@
     "terms/ban/term": "封禁",
     "terms/ban/definition": "禁止某个身份进入服务器：它的密钥在连接时就会遭到拒绝，只有管理员能解除。在这里，聊天封禁和游戏封禁是两套独立的系统：游戏封禁只禁止进入共享的 3D 世界，所有频道和私信都不受影响。",
     "terms/mute/term": "禁言",
-    "terms/mute/definition": "让某个人不能在服务器上发言、添加表情回应、打电话或在语音频道里说话，但他仍然能读到所有内容，也能给管理员和版主写消息。他的角色不变，所以解除禁言后，一切都恢复原样。英文里的同一个词（mute）也指在语音通话中关掉自己的麦克风，这里把那种情况叫作“静音”。",
+    "terms/mute/definition": "让某个人不能在服务器上发言、添加表情回应、打电话或在语音频道里说话，但他仍然能读到所有内容，也能给管理员和协管员写消息。他的角色不变，所以解除禁言后，一切都恢复原样。英文里的同一个词（mute）也指在语音通话中关掉自己的麦克风，这里把那种情况叫作“静音”。",
     "terms/mention/term": "提及",
     "terms/mention/definition": "在消息里输入 @ 和某人的名字来点名，这个名字会高亮显示，对方也会收到通知。点击高亮的提及，会打开那个人的个人资料；你可以在“设置”中关闭提及通知。",
     "terms/pin/term": "置顶（消息）",
@@ -1024,7 +1024,7 @@
     "terms/town centre/term": "镇中心",
     "terms/town centre/definition": "飞船居住环中部、主街上人人都可以去的地方：一个种着果树的开放广场，旁边是市政厅，里面有议事厅、阅览室、静室和综合服务厅。",
     "terms/ship_reactor/term": "飞船的反应堆",
-    "terms/ship_reactor/definition": "母舰的核电站。在默认的“飞船供应”生命维持模式下，船上的每个家都与它相连。你的家先用自己的太阳能板和电池，不够的部分由反应堆补足；家里发的电超出电池能储存的部分，就送回飞船；两个方向的电量都会计量，显示在“你的家”和“聚居地”页面上。在“写实”模式下，这条连接是断开的，你的家只靠自己发的电和存的电运行。",
+    "terms/ship_reactor/definition": "母舰的核电站之一。飞船上每 500 户就有一座；在默认的“飞船供应”生命维持模式下，船上的每个家都与为它供电的那一座相连。你的家先用自己的太阳能板和电池，不够的部分由反应堆补足；家里发的电超出电池能储存的部分，就送回飞船；两个方向的电量都会计量，显示在“你的家”和“聚居地”页面上。在“写实”模式下，这条连接是断开的，你的家只靠自己发的电和存的电运行。",
     "terms/frontier/term": "边疆",
     "terms/frontier/definition": "在游戏的故事里，指飞行器可以跃迁到达、但处在生命线范围之外的地方，在那里死亡可能要付出更大的代价。游戏里目前还没有它。",
     "terms/sync/term": "同步",
@@ -1038,7 +1038,11 @@
     "terms/underside/term": "下层",
     "terms/underside/definition": "飞船环舱里干活的一层：高 13 m，在承载上层的 5 m 厚的甲板下面，那里有每个家的家用舱、机库和飞船的工业设施。它的地面比上层低 18 m。",
     "terms/deck/term": "甲板",
-    "terms/deck/definition": "环舱两层之间的 5 m 厚的结构，上面是上层，下面是下层。它承载着你行走的地面，以及飞船的大型主干管线。"
+    "terms/deck/definition": "环舱两层之间的 5 m 厚的结构，上面是上层，下面是下层。它承载着你行走的地面，以及飞船的大型主干管线。",
+    "terms/flap/term": "自动通气门",
+    "terms/flap/definition": "飞船甲板上的一种小活板门，自己就会动作。平时由弹簧关紧。如果甲板下面的空间失去空气，上面的空气会把它推开，流进那个空间，这样甲板下面就不会空无一物，却要独自撑住上面全部的空气。每个家的升降梯旁边都有一个。飞船的空气计算已经把它们算在内；画面上还没有画出来。",
+    "terms/refuge/term": "避难所",
+    "terms/refuge/definition": "每个家的升降梯底部的一个小钢制房间，在家用舱的卷帘门旁边。遇到太阳风暴，或者空气正在流失时，这个家的人就到里面去。它的门绝不会自己打开，只能用它自己的控制面板打开，这样就不会有人从旁边走过时把空气放掉。"
   },
   "made_from": {
     "categories/space": "b0e084",
@@ -2065,7 +2069,7 @@
     "terms/town centre/term": "0d563a",
     "terms/town centre/definition": "c802d2",
     "terms/ship_reactor/term": "4a9f3b",
-    "terms/ship_reactor/definition": "75e58b",
+    "terms/ship_reactor/definition": "711bdd",
     "terms/frontier/term": "764372",
     "terms/frontier/definition": "1d05db",
     "terms/sync/term": "a71b33",
@@ -2079,6 +2083,10 @@
     "terms/underside/term": "cb7630",
     "terms/underside/definition": "c72a4a",
     "terms/deck/term": "ba33d9",
-    "terms/deck/definition": "dec0b1"
+    "terms/deck/definition": "dec0b1",
+    "terms/flap/term": "170925",
+    "terms/flap/definition": "411f17",
+    "terms/refuge/term": "e8efd2",
+    "terms/refuge/definition": "ba4315"
   }
 }
