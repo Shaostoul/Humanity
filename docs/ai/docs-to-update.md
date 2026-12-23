@@ -27,6 +27,11 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, the homepage's eight buttons have a heading (front-door.md section 2)
+
+What a person sees: the eight buttons under the seven choices stand under "Or go straight to", with more room over it.
+Updated in the commit: front-door.md, FEATURES.md, the Chinese words. To check: nothing else names them.
+
 ### 2026-12-22, "The searches read plain words" (BUG-689, front-door.md section 7.4)
 
 What a person sees: "my basil is dying", "yellow leaves" or "bugs on my plants" now finds the right guide, in the
