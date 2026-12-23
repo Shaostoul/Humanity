@@ -11321,3 +11321,13 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Why**: every machine's card stood just right of its dot, whatever stood there already.
 - **Fix**: the machine looked at is placed first, then the nearest; each card takes the right of its dot, else the left, else the machine says its name alone, else keeps its dot (`src/gui/pages/hud_labels.rs`).
 - **Held by**: `gui::pages::hud::labels::tests::no_card_covers_another`.
+
+## BUG-708: two runs of the same home with a planted garden did not agree in their last digits (FIXED 2026-12-23, found 2026-12-23)
+
+- **What went wrong**: the headless runs promise the same result from the same start. As soon as a new home came with a planted garden,
+  a room's carbon dioxide read 0.7694335626065192 in one run and 0.7694335626065187 in the next, and the difference grew with the days.
+- **Why**: a room's air adds up what each grow area in it breathes, and the areas stood in a hash map, whose order changes from run to run.
+  Fractions added in another order give another last digit. One planted tower was one number, so nothing showed.
+- **Fix**: the three tallies (breath, gas exchange, fungi) are kept in the areas' own order (`AirStep` in
+  `crates/humanity-systems/src/farming/humidity.rs`, `Held` in `clock.rs`).
+- **Held by**: `engine::frame_sim::tests::the_same_run_repeats_exactly` and `the_routine_soak_repeats_in_one_process_and_across_two`.

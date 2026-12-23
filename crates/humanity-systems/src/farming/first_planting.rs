@@ -14,7 +14,7 @@ use std::path::Path;
 use humanity_core::ecs::components::CropInstance;
 use humanity_ship::starts::Start;
 
-use crate::grow_machines::GrowFoodModel;
+use crate::grow_machines::{load_home, GrowFoodModel};
 
 /// On each crop of the first planting while its world is new. Not saved: the showcase, which fills a
 /// Creative garden, plants over crops nobody has kept (`engine::ipc::auto_seed_showcase`).
@@ -30,7 +30,7 @@ pub fn sown(data_dir: &Path, start: &Start, household: &str) -> Vec<CropInstance
         return Vec::new();
     }
     let house = start.households.iter().find(|h| h.id == household).or(start.households.first());
-    let home = house.and_then(|h| humanity_ship::machines::MachineHome::load(&data_dir.join("machines").join(&h.machines)));
+    let home = house.and_then(|h| load_home(&data_dir.join("machines").join(&h.machines)));
     let (Some(home), Some(food)) = (home, GrowFoodModel::load(data_dir)) else {
         log::warn!("the {} start's garden is not sown: its machines or the crops do not load", start.id);
         return Vec::new();
@@ -86,7 +86,7 @@ mod tests {
         let starts = humanity_ship::starts::Starts::load(&data);
         let start = starts.default_start();
         let crops = sown(&data, start, "solo");
-        let home = humanity_ship::machines::MachineHome::load(&data.join("machines").join(&start.households[0].machines)).unwrap();
+        let home = load_home(&data.join("machines").join(&start.households[0].machines)).unwrap();
         let food = GrowFoodModel::load(&data).unwrap();
         let placed: BTreeMap<String, (String, String)> = home.all_instances().into_iter().map(|m| (m.id, (m.machine, m.room))).collect();
 
