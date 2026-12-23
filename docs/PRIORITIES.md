@@ -85,6 +85,7 @@ items included, until the operator changes it.
   we need to make the game look realistic and all kinds of cool not realistic visual effects."):
   `docs/design/renderer-roadmap.md`, section 0 has the true state and the order. It stopped on 2026-11-21
   because this list never named it. First: a model's own metal, gloss and relief, with reflections.
+  Teleports, shields, holograms, portals and cartoon looks: `docs/design/visual-effects.md`.
 - **0. The ship and the playable game** (arc C below): life support, the garden, building and
   survival before rendering.
 - **1. Environment regions** (environment-fields.md): the rest of the arc BUG-080 opened.

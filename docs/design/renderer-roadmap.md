@@ -74,6 +74,25 @@ nothing to reflect draws dark. Then 5 (one brightness, then bloom), 9's ambient 
 volumetric fog, 4, 7, 8, 1c, 2, 5c. Upscaling moves back because he plays at native resolution. Nothing is
 dropped.
 
+**Nine more realism gaps** (a read of the code on 2026-12-22; costs are estimates). A star marks one that
+has a design of its own elsewhere, which this plan had not named.
+
+| # | What is missing | How | Cost | Needs |
+|---|---|---|---|---|
+| 1 | Furniture, crops and near trees sparkle far away and blur up close: a model's picture has no smaller copies (`src/renderer/materials.rs`, `mip_level_count: 1`) and is held to 1,024 pixels (`src/assets/mod.rs`) | Smaller copies, 8x anisotropy, BC7, and leaves that keep their cover; `billboard_bake.rs` already builds smaller copies for bark | about 0 ms, a third more picture memory before BC7 | Nothing |
+| 2* | A lit campfire warms you and shows no flame, light or smoke | F3 to F6 of `docs/design/fire-props-and-combustion.md` | 0.3 to 0.6 ms | General particles (`docs/design/visual-effects.md`, block 2) |
+| 3 | On a planet, rain falls through a roof: only the surface mode and the height stop it (`src/engine/frame_particles.rs`) | A height map from above; drops stop at it | about 0.1 ms | Nothing |
+| 4 | A hut on a planet is lit inside by the whole sky, and sunlit ground throws no light up (`sky_ambient`) | How much sky each place sees, from row 3's map; a sun-on-ground term; light probes later | 0.1 ms, probes 0.5 to 1 ms | Row 3 |
+| 5* | Rain never wets the ground and snow never settles (`docs/design/weather-water-roadmap.md`) | Darker, glossier wet ground, puddles in hollows, snow by slope | 0.1 to 0.2 ms | Row 3, rung 3a |
+| 6 | Smoke, steam and dust ignore lamps and cut hard lines into walls | Soft edges, and light from the lamps | 0.2 to 0.6 ms | Block 2 |
+| 7* | The sea mirrors only the sky, the seabed never bends, and clear glass bends nothing (`docs/design/water-rendering.md`) | Refraction and reflection from the scene's copy; caustics | 0.3 to 0.8 ms | Block 5 |
+| 8* | Small objects seem to float (`docs/design/local-light-shadows.md`) | Contact shadows, a short march through the depth | 0.1 to 0.2 ms | A depth pre-pass |
+| 9 | Grass does not part around feet | A small map of who is walking where | under 0.1 ms | Nothing |
+
+Row 1 joins rung 0, since both are about how a model's pictures are read. Rows 3, 4 and 5 are one piece of
+work on one map, and come after rung 5. Unreal effects (teleports, shields, holograms, portals, cartoon
+looks) and the building blocks both halves share: `docs/design/visual-effects.md`.
+
 ## 1. What the renderer has, and what it lacks (read from the code, 2026-11-12)
 
 The coordinator's audit of 2026-11-10 (the journal) was checked against the code. It holds, with

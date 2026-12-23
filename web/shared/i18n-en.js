@@ -3425,7 +3425,7 @@ window.HOS_I18N_EN = {
     "animations": {
       "attack": "Attack indicator (in-menu alert when you take damage)",
       "attack_flash_white": "Flash white",
-      "attack_flash_white_hint": "The screen's edges and every outline blink bright white, fast.",
+      "attack_flash_white_hint": "The screen's edges and every outline blink bright white, never more than three times in a second.",
       "attack_glow": "Edge glow",
       "attack_glow_depth": "Edge glow depth",
       "attack_glow_depth_note": "How far in from the screen's edges the colour reaches, as a share of the window.",
@@ -3439,7 +3439,7 @@ window.HOS_I18N_EN = {
       "attack_pulse_yellow_hint": "The screen's edges glow and every outline pulses yellow, a softer warning than red.",
       "attack_solid": "Solid (no motion)",
       "attack_solid_hint": "The screen's edges and every outline turn a steady danger colour and do not move. Good for anyone bothered by flashing.",
-      "attack_speed_note": "1.0 = normal. Higher = faster, more urgent pulsing; lower = a slow fade.",
+      "attack_speed_note": "1.0 = normal. Higher = faster, more urgent pulsing; lower = a slow fade. No setting goes past three flashes in a second, because faster flashing can cause seizures.",
       "border": "Active button border (current page / category highlight)",
       "dev": "Developer mode",
       "dev_note": "Show the Dev top-tier category in the nav bar (Testing / Bugs / Agents / AI Usage / Files). On by default during the development period; turn off if you want a cleaner production-style nav.",

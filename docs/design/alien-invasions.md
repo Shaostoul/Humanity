@@ -1061,7 +1061,8 @@ up, but never past 5 cm.
 - **At most three bright flashes in any one second, on the whole screen,** and never a strong red one. That
   is the web's accessibility standard, because faster flashing can cause seizures. A fourth is not drawn;
   its sound and its words still come. One counter covers everything that flashes, the glow round an open page
-  included: its "Flash white" style blinks about six times a second at the speed the game ships with.
+  included. That glow keeps to two and a half a second by itself since BUG-686
+  (`MOST_FLASHES_A_SECOND` in `src/gui/attack_alert.rs`); its "Flash white" style had blinked 5.7 times a second.
 - **Every cue has a second form,** so nobody needs to hear it, or to see it.
 - **Time never stops on a hit,** because the world is shared with others.
 - **Nothing holds up your controls.** No cue takes a key away, turns your view or slows your step. If a
