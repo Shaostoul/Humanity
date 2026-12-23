@@ -603,6 +603,8 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                             }
                         }
                     }
+                } else if crate::engine::refuge::press(state, cp) {
+                    // The refuge's valve: its door does not move while the air on one side pushes on it.
                 } else if let Some(panel) = state.door_panels.get(cp) {
                     if !panel.0.auto_open {
                         if let Some(m) = state.door_manual_open.get_mut(cp) {

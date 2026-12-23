@@ -210,6 +210,16 @@ Updated in the commit: ship-animals.md, ship-life-support.md, FEATURES.md, and t
 modding-basics.md and tuning-numbers.md with their Library copies. Out of date: the skill guide
 `docs/user/skills/chickens_and_eggs.md` could say which animals not to keep with hens, from the same table.
 
+### 2026-12-22, "The refuge holds its own air, and the home loses its with the ship" (ship-life-support.md 13.9)
+
+What a person sees: when a hole takes the air of their ring, or of the strip under their home, the house and the pod
+lose theirs too, and a notice says so and where their refuge is. The refuge's door does not open while the air pushes on
+one side: E turns its valve first, and its gauge, canisters and oxygen bottle show live figures. New for modders:
+`data/ship/refuge.ron`. Updated in the commit: ship-life-support.md, FEATURES.md, and the modder guides ship-and-home.md,
+modding-basics.md and tuning-numbers.md with their Library copies. Out of date: no player guide says what to do when
+the ship loses its air (go down the lift, shut yourself in the refuge, turn the valve before you leave), and the glossary
+has no card for "refuge".
+
 ### 2026-12-22, "The gene vault's data" (gene-vault.md rung 2)
 
 What a person sees: nothing yet. Every plant and animal in the game's files now has an answer to how it is kept

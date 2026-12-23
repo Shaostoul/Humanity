@@ -7962,6 +7962,19 @@ docs/design/ship-life-support.md section 13.
 - Data: `data/ship/parts.ron`, `data/ship/air.ron` (`spare_air`), `data/admin/actions.json` (`air.hole`, `air.patch`)
 - Tests: `crates/humanity-systems/src/sealing_tests.rs`, `src/engine/world_sim_tests.rs` (`a_person_under_the_homes_breathes_the_halls_air`)
 
+### The Refuge Holds Its Own Air, and the Home Loses Its with the Ship (2026-12-22)
+When a hole takes the air of your ring or of the works strip under your home, your house and your pod lose theirs with it,
+and a notice says so and where your refuge is. The refuge, the steel room at the foot of the lift, keeps the air it had
+when its door was shut. Whoever is inside breathes it; its canisters take up the carbon dioxide and its bottle lets in
+oxygen, enough for one person for over two weeks or two for eight days, and the crew bring new ones a day after it is over.
+Its door does not open while the air pushes on one side: E turns the valve beside it, the prompt says how many kilograms
+or tonnes the air still pushes with, and once both sides are even E opens the door. The gauge, the canisters and the
+bottle show what is left on their cards. The save keeps it.
+docs/design/ship-life-support.md section 13.9.
+- Native: `crates/humanity-systems/src/sealing/refuge.rs` (its air, `hand`, `reading`), `crates/humanity-systems/src/sealing.rs` (`Hull::take_in`, `Sealing::news`), `crates/humanity-systems/src/atmosphere.rs` (the home at its ring's pressure), `crates/humanity-ship/src/ship_space.rs` (`Refuge`: where it is), `src/engine/refuge.rs` (the door, the valve, the prompts and the cards)
+- Data: `data/ship/refuge.ron`; the room is `data/ship/home_pod.ron`, its pieces `data/machines/home_cell.ron`
+- Tests: `crates/humanity-systems/src/sealing/refuge_tests.rs`, `src/engine/refuge_tests.rs`, `crates/humanity-ship/src/refuge_tests.rs`
+
 ### Which Farm Animals Can Share, and the Ring's Herds (2026-12-22)
 A table of all 55 pairs of eleven kinds says who may live in one house, stand on one field, or follow each other on
 the same ground, each with its reason; a pair nobody has written is kept apart, so a modder's animal is safe from the

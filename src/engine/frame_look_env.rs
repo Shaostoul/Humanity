@@ -281,7 +281,9 @@ pub(crate) fn run(state: &mut EngineState) {
                 } else {
                     "hud.door_open"
                 };
-                humanity_core::i18n::t(key).to_string()
+                // The refuge's says what its valve does while the air holds it.
+                let refuge = if locked { None } else { crate::engine::refuge::prompt(state, i) };
+                refuge.unwrap_or_else(|| humanity_core::i18n::t(key).to_string())
             }
             None => String::new(),
         };

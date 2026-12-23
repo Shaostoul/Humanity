@@ -362,6 +362,9 @@ pub mod frame_sim;
 pub mod frame_sim_requests;
 /// The doors' easing, a step of the sim every frame (increment 3; it ran inside the home's draw list).
 pub mod doors;
+/// The refuge at the foot of the home's lift: its door, its valve and its gauge (2026-12-22).
+#[cfg(feature = "native")]
+pub(crate) mod refuge;
 pub mod frame_copresence;
 pub mod frame_save_editor;
 pub mod frame_lists_home;

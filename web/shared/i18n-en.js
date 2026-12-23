@@ -2361,6 +2361,12 @@ window.HOS_I18N_EN = {
     },
     "sync_not_sealed": "Your notes and settings were not copied to the server. This browser could not seal them with your key, and they are never sent unsealed. They are still here on this device."
   },
+  "sealing": {
+    "hole_here": "There is a hole here, and the air is rushing out of it! Go up to the homes, or shut yourself in a refuge.",
+    "hole_patched": "The hole in the ship under your ring is patched. New air is filling it again.",
+    "hole_ring": "There is a hole in the ship under your ring, and its air is going out. The ring is so big that this takes days.",
+    "refuge_at": "Your refuge is the steel room at the foot of your lift. With its door shut it keeps one person's air good for about two weeks."
+  },
   "secret_field": {
     "box_hint": "Type it here. It shows as dots; the eye beside the box shows what you typed.",
     "hide": "Hide",
@@ -16785,6 +16791,17 @@ window.HOS_I18N_EN = {
   },
   "recycling": {
     "left_of_it": "What is left of it is in your backpack: {{pieces}}. The recycler can melt it again."
+  },
+  "refuge": {
+    "bottle": "{{kg}} kg left: {{days}} days for one person",
+    "canisters": "take up {{kg}} kg more: {{days}} days for one person",
+    "gauge_even": "even on both sides: the door opens",
+    "gauge_inside": "{{kpa}} kPa more inside the refuge",
+    "gauge_outside": "{{kpa}} kPa more outside the refuge",
+    "gauge_valve_open": "{{gauge}}, valve open",
+    "let_air_out": "[E] let your air out: there is none to breathe out there",
+    "open_valve": "[E] open the valve (the air pushes on this door with {{push}})",
+    "shut_valve": "[E] shut the valve (the air still pushes with {{push}})"
   },
   "relay_control": {
     "add": "+ Add relay",

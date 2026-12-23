@@ -193,6 +193,13 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
         }
         Err(e) => log::warn!("the ship's parts: {e}; a hole in the ship does nothing"),
     }
+    // The refuge at the foot of the home's lift: its valve, its canisters and its oxygen (2026-12-22, its 13.9).
+    match humanity_systems::sealing::refuge::RefugeData::load(data_dir) {
+        Ok(d) => {
+            store.insert(humanity_systems::sealing::refuge::DATA_KEY, d);
+        }
+        Err(e) => log::warn!("the refuge: {e}; it keeps the numbers built into the game"),
+    }
     // How each kind of life is kept in the gene vault (2026-12-22, gene-vault.md rung 2).
     match humanity_systems::gene_vault::GeneVault::load(data_dir) {
         Ok(v) => {
