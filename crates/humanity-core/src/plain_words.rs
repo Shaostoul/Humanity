@@ -367,7 +367,10 @@ mod tests {
         }
         let cases: Cases = serde_json::from_str(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/tests/fixtures/danger-search-cases.json"))).unwrap();
         let w = PlainWords::load(&crate::storage::data_dir());
-        let decided = |q: &String| w.dangers.iter().any(|d| w.groups(q) == vec![d.row.clone()]);
+        let decided = |q: &String| {
+            let got = w.groups(q);
+            w.dangers.iter().any(|d| got.len() == 1 && got[0] == d.row)
+        };
         let missed: Vec<&String> = cases.danger.values().flatten().filter(|q| !decided(q)).collect();
         let caught: Vec<&String> = cases.everyday.iter().filter(|q| decided(q)).collect();
         assert!(cases.danger.len() > 5 && missed.is_empty() && caught.is_empty(), "missed: {missed:#?}\ncaught: {caught:#?}");
