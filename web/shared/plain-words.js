@@ -5,8 +5,8 @@
    crates/humanity-core/src/plain_words.rs, and both are held to the same examples
    (tests/fixtures/plain-search-cases.json).
 
-   The words are data/front_door/search_words.json: rows of words that mean the same, the small words
-   to drop, and the tables whose names stand for something (a plant's name, from data/plants.csv,
+   The words are data/front_door/search_words.json: rows of words that a person is in danger, which
+   decide alone, rows of words that mean the same, the small words to drop, and the tables whose names stand for something (a plant's name, from data/plants.csv,
    stands for "my plant"). A guide's own words for what it answers are its `search` in
    data/library/catalog.json.
 
@@ -49,7 +49,7 @@
         same.push(row.concat([from.means]));
       });
     });
-    return { same: same, ignore: (file && file.ignore) || [] };
+    return { alone: (file && file.alone) || [], same: same, ignore: (file && file.ignore) || [] };
   }
 
   /** The words, read from this site: `net.json(url)` and `net.text(url)` are promises, `net.table(file)`
@@ -71,16 +71,20 @@
   }
 
   /** What was typed as groups of words, any one of which may match: "throwing up" becomes the vomit
-      row, "basil" the plant's own; the small words are dropped. Every group must match. */
+      row, "basil" the plant's own; the small words are dropped. Every group must match. Words that a
+      person is in danger ("wants to die") are the only group, whatever else was typed. */
   function groupsOf(q, words) {
-    var text = ' ' + String(q).toLowerCase().replace(/[^\p{L}\p{N}'\s-]/gu, ' ').replace(/\s+/g, ' ').trim() + ' ';
+    // A phone types ’ where the words here have '.
+    var text = ' ' + String(q).toLowerCase().replace(/\u2019/g, "'").replace(/[^\p{L}\p{N}'\s-]/gu, ' ').replace(/\s+/g, ' ').trim() + ' ';
+    function typed(p) { return text.indexOf(UNSPACED.test(p) ? p : ' ' + p + ' ') >= 0; }
+    var danger = (words.alone || []).filter(function (row) { return row.some(typed); })[0];
+    if (danger) return [danger];
     var groups = [];
     var phrases = [];
     words.same.forEach(function (row) { row.forEach(function (p) { if (p.indexOf(' ') >= 0 || UNSPACED.test(p)) phrases.push({ p: p, row: row }); }); });
     phrases.sort(function (a, b) { return b.p.length - a.p.length; });
     phrases.forEach(function (x) {
-      var at = UNSPACED.test(x.p) ? x.p : ' ' + x.p + ' ';
-      if (text.indexOf(at) >= 0) { groups.push(x.row); text = text.replace(at, ' '); }
+      if (typed(x.p)) { groups.push(x.row); text = text.replace(UNSPACED.test(x.p) ? x.p : ' ' + x.p + ' ', ' '); }
     });
     if (words.spaced) text = words.spaced(text).replace(/\s+/g, ' ');
     text.trim().split(' ').forEach(function (w) {

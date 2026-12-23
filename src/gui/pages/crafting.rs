@@ -535,11 +535,13 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, list_h: 
         });
 }
 
-/// How long a craft takes, as people say it: "30s", "30 min", "17.5 h".
+/// How long a craft takes, as people say it: "30s", "4.3 min", "18 h". One decimal under ten and none above, so a
+/// print's 14.436 seconds read as 14, and never nothing at all. The website's recipe book says the same
+/// (`timeWords`, web/pages/crafting-app.js).
 fn time_words(secs: f32) -> String {
-    let one = |n: f32| if n < 10.0 && (n * 10.0).round() % 10.0 != 0.0 { format!("{n:.1}") } else { format!("{n:.0}") };
+    let one = |n: f32| if n < 10.0 && (n * 10.0).round() % 10.0 != 0.0 { format!("{n:.1}") } else { n.round().to_string() };
     if secs < 120.0 {
-        tf("crafting.seconds", &[("n", &secs)])
+        tf("crafting.seconds", &[("n", &one(secs.max(0.1)))])
     } else if secs < 7200.0 {
         tf("crafting.minutes", &[("n", &one(secs / 60.0))])
     } else {

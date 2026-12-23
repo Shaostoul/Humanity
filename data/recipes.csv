@@ -294,7 +294,7 @@ build_stool,Build Stool,construction,wood_plank_0:1|nail_box_0:1,stool_0:1,8,wor
 build_door,Build Door,construction,wood_plank_0:6|nail_box_0:1,door_wood_0:1,15,workbench_0,woodworking,1,Assemble a hinged wood door
 build_window,Build Window Frame,construction,wood_plank_0:3|glass_pane_0:1,window_frame_0:1|sawdust_0:1.8,15,workbench_0,woodworking,2,Frame glass into a window
 build_hammock,Craft Hammock,construction,cloth_g:1150|rope_0:2,hammock_0:1,10,,tailoring,1,Sew and tie a fabric hammock
-build_rug,Weave Rug,textile,cloth_g:3200,rug_0:1,20,loom_0,textiles,2,Weave a decorative floor covering
+build_rug,Weave Rug,textile,thread_g:3200,rug_0:1,20,loom_0,textiles,2,Weave a decorative floor covering
 build_curtain,Sew Curtain,textile,cloth_g:2000,curtain_0:2,10,sewing_machine_0,tailoring,1,Stitch window covering drapes
 build_chest,Build Chest,construction,wood_plank_0:4|nail_box_0:1,chest_wood_0:1,20,workbench_0,woodworking,2,Assemble a lidded storage chest
 build_crate,Build Crate,construction,wood_plank_0:4|nail_box_0:1,crate_0:2,10,workbench_0,woodworking,1,Nail together a shipping crate
@@ -381,7 +381,7 @@ sew_skirt,Sew Skirt,textile,cloth_g:325,skirt_0:1,8,sewing_machine_0,tailoring,1
 sew_jumpsuit,Sew Jumpsuit,textile,cloth_g:755,jumpsuit_0:1,20,sewing_machine_0,tailoring,2,Construct a one-piece utility suit
 sew_coveralls,Sew Coveralls,textile,cloth_g:860,coveralls_0:1,18,sewing_machine_0,tailoring,2,Stitch full-body mechanic coveralls
 sew_poncho,Sew Poncho,textile,cloth_g:310|rubber_pellets_g:120,poncho_0:1,10,sewing_machine_0,tailoring,1,Waterproof a sleeveless rain cover
-sew_hat_beanie,Knit Beanie,textile,cloth_g:215,hat_beanie_0:2,5,sewing_machine_0,tailoring,1,Knit a cold-weather cap
+sew_hat_beanie,Knit Beanie,textile,thread_g:215,hat_beanie_0:2,5,,tailoring,1,Knit a cold-weather cap
 sew_gloves_work,Sew Work Gloves,textile,leather_g:325,gloves_work_0:1,10,sewing_machine_0,tailoring,2,Cut and stitch reinforced gloves
 sew_gloves_winter,Sew Winter Gloves,textile,cloth_g:115|leather_g:100,gloves_winter_0:1,10,sewing_machine_0,tailoring,2,Insulate and stitch warm gloves
 sew_belt,Craft Belt,textile,leather_g:625|iron_beads_g:25,belt_0:2,8,workbench_0,tailoring,1,Cut and buckle a leather belt
