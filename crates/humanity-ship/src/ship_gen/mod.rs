@@ -23,11 +23,13 @@
 //! - `sizing.rs`: the arithmetic ported from the sizing research's scripts (the grid, the radius
 //!   search, spin, the hull wall, the air, the shield, spin-up, power, the locomotive).
 //! - `parts.rs`: the parts every ring, hub and head is made of.
+//! - `mast.rs`: the mast on the bow end of a spine: its mirror, its pole and its observatory.
 //! - `tests.rs`: the master plan's numbers, pinned.
 
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
+pub mod mast;
 pub mod sizing;
 mod parts;
 /// Where a ring's deck stands open over a shaft (a lift's, a public stair's).
@@ -154,11 +156,14 @@ pub enum Head {
     None,
     /// The colony locomotive: everything that does not spin, on decks in a cylinder this wide.
     Locomotive { diameter_m: f64, parking: Parking },
+    /// A still mast on the end of the spine, with the mirror for the crops' light and an observatory
+    /// on its tip (master plan 1.26; the rules' `mast`). The bow stays open round it.
+    Mast,
 }
 
 /// What ends the train at its stern. One disc a train (master plan 1.18 and question 37, the
 /// operator, 2026-12-20: "Also, let's only have one disc. That way one side of the ship is always
-/// open with a place to see stars or the planet."): the bow stays open, the head `None`.
+/// open with a place to see stars or the planet."): the bow stays open, the head `None` or a `Mast`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Tail {
     None,
@@ -563,6 +568,7 @@ pub struct GenRules {
     pub hubs: Vec<HubStep>,
     pub bearing_radius_m: f64,
     pub spine: SpineRules,
+    pub mast: mast::MastRules,
     pub loads: Loads,
     pub hull_materials: Vec<HullMaterial>,
     pub structure: StructureRules,
@@ -592,6 +598,7 @@ impl GenRules {
         if !(spine.wall_m > 0.0 && spine.radius_m > spine.wall_m) {
             return Err(format!("spine: a wall of {} m does not fit in a radius of {} m", spine.wall_m, spine.radius_m));
         }
+        rules.mast.check()?;
         Ok(rules)
     }
 
@@ -785,6 +792,19 @@ pub enum Shape {
     /// the axis all the way round, meeting the ring at `x` top and bottom and bowed `bow_m` toward
     /// the bow (-x) at their middle, a circular arch.
     FrontGlass { x: f64, r_in: f64, r_out: f64, bow_m: f64 },
+    /// A cone's skin, `wall_m` thick, from `r0` out at `x0` to `r1` out at `x1`.
+    Cone { x0: f64, x1: f64, r0: f64, r1: f64, wall_m: f64 },
+    /// A flat plate `thick_m` thick leaning 45 degrees over the axis, its middle at `x` (mast.rs): seen
+    /// along the axis a ring from `r_in` to `r_out`. Its face looks halfway between aft and `film`,
+    /// radians round from straight down.
+    Leaning { x: f64, r_in: f64, r_out: f64, thick_m: f64, film: f64 },
+    /// `count` struts `width_m` square lying in such a plate, evenly round from `r_in` to `r_out` out.
+    Struts { x: f64, r_in: f64, r_out: f64, count: u64, width_m: f64, thick_m: f64, film: f64 },
+    /// Part of a ball round `x` on the axis: from `from` to `to` radians round it from dead ahead.
+    Ball { x: f64, radius_m: f64, from: f64, to: f64 },
+    /// Round bars `width_m` across along the edges of a ball of triangles (`mast::ball_edges`), their
+    /// middles `radius_m` from `x`, as far as `to` radians round from dead ahead.
+    BallBars { x: f64, radius_m: f64, to: f64, cuts: u64, width_m: f64 },
     /// Its bars: `count` round bars `width_m` across, upright, one every `pitch_m` round at `r_out`
     /// (the grass) from straight down, each following the glass `gap_m` outside it.
     FrontBars { x: f64, r_in: f64, r_out: f64, bow_m: f64, pitch_m: f64, count: u64, width_m: f64, gap_m: f64 },
@@ -901,6 +921,9 @@ pub enum Refusal {
     NoRadiusHoldsHomes { homes: u64, max_radius_m: f64 },
     /// The craft are to berth in the end caps, but a band has none.
     NoEndCapsToBerthIn,
+    /// The mast stands on the spine, and this ship has none: one needs a disc at the stern and rings
+    /// at least `from_radius_m` in radius.
+    MastNeedsASpine { from_radius_m: f64 },
     /// A band roof's round ribs are too thin for the air's pull: `mpa` in each, over the roof
     /// steel's `working_mpa`; they need to be `needs_m` across (`sizing::roof_rib_stress`).
     RoofRibsTooThin { diameter_m: f64, mpa: f64, working_mpa: f64, needs_m: f64 },

@@ -101,7 +101,7 @@ An order is a few lines. The steel ship, the world ship (comments shortened):
     gravity_g: 1.0,
     shield: Bare,                    // or OnRing, or StillShell (master plan questions 18 and 31)
     hull_material: "steel_s690ql",   // an id in gen_rules.ron's hull_materials
-    head: None,                      // or Locomotive(diameter_m, parking)
+    head: Mast,                      // or None, or Locomotive(diameter_m, parking)
     tail: Disc,                      // or None: one still disc past the last ring (master plan 1.18)
 )
 ```
@@ -137,7 +137,7 @@ the disc's own pass), and there is no skirt and no collar: the bow and the 80 m 
 rings are open. The disc is where the yard, the docks, the drive, the jump core, the hub and the
 still homes are to stand (1.18), and none of that is designed in the generator yet, so the frame is
 a plain plate until the disc's own pass (section 9, rung 5). It is no air closure, since each ring's
-own edge walls hold its air. The ship is 5,455 m long and 0.91 Gt: the hull 455 Mt, the floor and
+own edge walls hold its air. The ship is 5,455 m long without its mast (6,275 with it) and 0.91 Gt: the hull 455 Mt, the floor and
 soil 305, the roof 101, the disc's frame 26, the spine 14 and the air 5. Question 39's
 roof, 2 m panes on round bars over deep arches, weighs 1,240 kg a square metre of roof, 1.32 t a
 square metre of floor where the judgement before it was 0.3, and the hull carries what the roof
@@ -148,8 +148,8 @@ the bars and the deep arches as well. Every size is a value in `gen_rules.ron`'s
 10 m gives the disc its water back: a water face outward (`disc_water`), a skirt of water 120 m back
 from the disc over the last ring and a 120 m collar over the gap between the rings, both 45 to 55 m
 past the floor; then the ship is 5,465 m long, the disc, skirt and collar 233 Mt and the whole ship
-1.11 Gt. The Compare ships form's "Head" row picks none or a locomotive, its "Tail" row none or the
-disc.
+1.11 Gt. The Compare ships form's "Head" row picks none, a mast or a locomotive, its "Tail" row none
+or the disc.
 
 **The spine, built 2026-12-23** (master plan 3.22.4, 1.19 and 1.26; `gen_rules.ron`'s `spine`): a
 train that ends in a disc has one still tube down its axis, 300 m across with a wall of 0.35 m of
@@ -162,7 +162,20 @@ narrow bearing had room for. An order without a disc has no spine, nor has one w
 narrower than 1 km. In the game it is a bar 7.5 degrees wide overhead from every floor, its skin polished steel
 (`looks.ron`'s `mirror_steel`) because a fifth of the light sent down the axis glances along it. It
 does not dim the floors: a mirror overhead shows the lit ground it hides. The spokes and lifts are
-drawn too, dark as the roof's frame. On the spine's bow end stands the mast (1.26, rung 4).
+drawn too, dark as the roof's frame.
+
+**The bow mast, built 2026-12-23** (master plan 1.26, whose table its sizes are; `head: Mast`,
+`gen_rules.ron`'s `mast`, `ship_gen/mast.rs`): on the spine's bow end a cone narrows to a still tube
+40 m across, 785 m long from the ring's open end. It goes through the middle of the turning mirror,
+600 by 849 m and leaning 45 degrees, whose hole four struts cross from a collar on the mast; it
+carries the jump field's far pole, a plain dark drum; and it ends in the observatory, four fifths of
+a ball of glass 50 m across on round bars laid as even triangles, one whole pane dead ahead. A mast
+needs a spine to stand on, so an order with a mast and no disc, or with rings narrower than 1 km, is
+refused in plain words. Its weight, about 0.004% of the ship by 1.26, is not in the ship's figures.
+What is not there yet: the light itself (the film, the beam, the mirror's cloud-bright look and the
+shutters come with the sunlight's own rung, 3.22.9), so the mirror shows the dark sky; and the mirror
+stands still while the game's floor does too, since nothing in the game shows the rings turning
+against the ship's still parts. `film_deg` turns it round the mast. Nobody can walk out there yet.
 
 **The five orders the generator began with** (derived by the sizing scripts; the 100,000 and
 1,000,000 sizes by `colony-any-size.js`, which steps the radius by 5 m). Their figures were worked

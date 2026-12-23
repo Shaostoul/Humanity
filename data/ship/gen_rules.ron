@@ -114,6 +114,32 @@
     //   radius_m       its skin, out from the axis;  wall_m  how thick its wall is
     spine: (from_radius_m: 1000.0, radius_m: 150.0, wall_m: 0.35, material: "steel_s690ql"),
 
+    // THE BOW MAST (master plan 1.26, 2026-12-23): an order whose head is Mast has a still mast on the
+    // bow end of its spine. It goes through the middle of the mirror that turns a star's light down the
+    // axis to the crops, holds the far pole of the jump field, and ends in the observatory, a ball of
+    // glass. Everything is metres ahead of the first ring's open end; (J) is a judgement.
+    //   cone_m         the spine narrows to the mast over this length (J)
+    //   radius_m, wall_m, tip_m  the mast's tube, and where it ends; 40 m across for stiffness (J)
+    //   mirror         middle_m where its middle is (J: all of it 100 m clear of the ring); radius_m and
+    //                  hole_m as seen along the axis, so at 45 degrees it is 600 by 849 m with a hole
+    //                  300 by 424; thick_m the depth of its frame (J); film_deg which side the film that
+    //                  lights it stands on, degrees round from straight down; the collar on the mast
+    //                  (out from it, and along it, long enough to hold the foot of every strut: they lean
+    //                  as the mirror does) and its struts across the hole, each strut_m square (J)
+    //   pole           the jump field's far pole, a plain drum round the mast (J). It never glows.
+    //   dome           the ball's radius, the cuts in each edge of the twenty-sided solid its panes are
+    //                  made from (10 gives 2.4 to 3.3 m panes, with a whole pane dead ahead), and its
+    //                  round bars, thick enough to hold its air in
+    mast: (
+        cone_m: 60.0,
+        radius_m: 20.0,
+        wall_m: 0.025,
+        tip_m: 785.0,
+        mirror: (middle_m: 400.0, radius_m: 300.0, hole_m: 150.0, thick_m: 1.0, film_deg: 90.0, collar_m: 3.0, collar_long_m: 40.0, struts: 4, strut_m: 4.0),
+        pole: (from_m: 700.0, to_m: 720.0, radius_m: 30.0),
+        dome: (radius_m: 25.0, cuts: 10, bar_m: 0.1),
+    ),
+
     // THE LOADS on the hull wall (master plan 3.20.3; hull-materials.js): the air, the floor with its
     // soil, homes and deck (17.5 cm of steel plus 2.6 t/m2: the sizes research, section 6), and the
     // water shield when it rides on the ring (master plan 1.5: 10 t/m2 of water for 5 mSv a year).

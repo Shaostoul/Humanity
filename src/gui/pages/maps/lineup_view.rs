@@ -223,6 +223,7 @@ fn refusal_words(r: &Refusal, data: &GenData) -> String {
             tf("ship_gen.refusals.no_radius", &[("max", &format!("{:.0}", max_radius_m / 1000.0)), ("homes", &commas(*homes as f64))])
         }
         Refusal::NoEndCapsToBerthIn => t("ship_gen.refusals.no_end_caps").to_string(),
+        Refusal::MastNeedsASpine { from_radius_m } => tf("ship_gen.refusals.mast_needs_a_spine", &[("radius", &length_words(*from_radius_m))]),
         Refusal::RoofRibsTooThin { diameter_m, mpa, working_mpa, needs_m } => tf(
             "ship_gen.refusals.roof_ribs_too_thin",
             &[("across", &format!("{:.0}", diameter_m * 100.0)), ("mpa", &format!("{:.0}", mpa)), ("working", &format!("{:.0}", working_mpa)), ("needs", &format!("{:.0}", (needs_m * 100.0).ceil()))],
@@ -286,7 +287,31 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
                     layers[0].push(CutRect { x0: at - min_m, x1: at, r0: a, r1: b, kind, part: i, shell: true, cell: None });
                 }
             }
-            Shape::FrontBars { .. } => {}
+            Shape::FrontBars { .. } | Shape::BallBars { .. } => {}
+            // The mast's cone and its ball lie in the cut as slanted and round lines, drawn in steps along.
+            Shape::Cone { x0, x1, r0, r1, .. } => {
+                const STEPS: usize = 12;
+                let r_at = |k: usize| r0 + (r1 - r0) * k as f64 / STEPS as f64;
+                for k in 0..STEPS {
+                    let a = x0 + (x1 - x0) * k as f64 / STEPS as f64;
+                    layers[0].push(CutRect { x0: a, x1: a + (x1 - x0) / STEPS as f64, r0: r_at(k) - min_m, r1: r_at(k + 1), kind, part: i, shell: true, cell: None });
+                }
+            }
+            Shape::Ball { x, radius_m, from, to } => {
+                const STEPS: usize = 24;
+                let at = |k: usize| {
+                    let (s, c) = humanity_core::det_math::sin_cos(from + (to - from) * k as f64 / STEPS as f64);
+                    (x - radius_m * c, radius_m * s)
+                };
+                for k in 0..STEPS {
+                    let ((xa, ra), (xb, rb)) = (at(k), at(k + 1));
+                    layers[0].push(CutRect { x0: xa, x1: xb, r0: ra.min(rb) - min_m, r1: ra.max(rb), kind, part: i, shell: true, cell: None });
+                }
+            }
+            // The leaning mirror and its struts, cut from the film's side, where the lean does not show.
+            Shape::Leaning { x, r_in, r_out, thick_m, .. } | Shape::Struts { x, r_in, r_out, thick_m, .. } => {
+                layers[0].push(CutRect { x0: x - thick_m, x1: x, r0: r_in, r1: r_out, kind, part: i, shell: true, cell: None });
+            }
             // The underside's lanes lie beside the tram line the cut runs along, under other paths.
             Shape::UnderPaths { .. } => {}
             Shape::RingsAlong { x0, pitch_m, count, width_m, r_in, r_out } => {
@@ -754,14 +779,17 @@ fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, mat
                 }
             }
         });
-        // What leads the rings: nothing (the bow open) or a locomotive (master plan 3.19.3). A
-        // locomotive chosen here starts at 800 m across, parked aboard; its file's line takes any
+        // What leads the rings: nothing (the bow open), a mast (master plan 1.26) or a locomotive
+        // (3.19.3). A locomotive chosen here starts at 800 m across, parked aboard; its file's line takes any
         // other size.
         ui.horizontal(|ui| {
             ui.label(t("ship_gen.lineup.head"));
             let is_loco = matches!(edit.order.head, Head::Locomotive { .. });
             if widgets::Button::secondary(t("ship_gen.lineup.head_none")).active(edit.order.head == Head::None).hint("ship_gen.lineup.head_none_hint").show(ui, theme) {
                 edit.order.head = Head::None;
+            }
+            if widgets::Button::secondary(t("ship_gen.lineup.head_mast")).active(edit.order.head == Head::Mast).hint("ship_gen.lineup.head_mast_hint").show(ui, theme) {
+                edit.order.head = Head::Mast;
             }
             if widgets::Button::secondary(t("ship_gen.lineup.head_locomotive")).active(is_loco).hint("ship_gen.lineup.head_locomotive_hint").show(ui, theme) && !is_loco {
                 edit.order.head = Head::Locomotive { diameter_m: 800.0, parking: Parking::InLocomotive };

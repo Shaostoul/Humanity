@@ -996,6 +996,12 @@ pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64,
 
     let locomotive = match order.head {
         Head::None => None,
+        Head::Mast => {
+            if rules.spine_for(order, radius_m).is_none() {
+                refusals.push(Refusal::MastNeedsASpine { from_radius_m: rules.spine.from_radius_m });
+            }
+            None
+        }
         Head::Locomotive { diameter_m, parking } => {
             if parking == Parking::InEndCaps && vaults.is_some() {
                 refusals.push(Refusal::NoEndCapsToBerthIn);

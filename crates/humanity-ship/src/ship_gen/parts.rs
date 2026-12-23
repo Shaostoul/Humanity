@@ -10,6 +10,8 @@
 //! grass at the ring's radius, the deck, underside and floor zone outward, then the hull and the
 //! shield; houses, a band's roof, the spokes and the hub inward.
 
+use crate::det_math;
+
 use super::sizing::{self, car_length, Figures, RingGrid};
 use super::{GenRules, Head, Order, Parking, Part, RingPlan, Shape, Shield, Tail, VaultLayout};
 
@@ -88,7 +90,11 @@ pub(super) fn build(order: &Order, rules: &GenRules, fig: &Figures, radius_m: f6
         }
         _ => None,
     };
-    x += front.map(|f| f.depth_m(rules)).unwrap_or(0.0);
+    // The mast on the spine's end (master plan 1.26; mast.rs) reaches farther ahead than that. Without a
+    // spine there is nothing for it to stand on, and the plan is refused (sizing.rs).
+    let panes = rules.structure.roof_panes_m;
+    let mast = spine.filter(|_| order.head == Head::Mast).map(|s| (&rules.mast, s));
+    x += front.map_or(0.0, |f| f.depth_m(rules)).max(mast.map_or(0.0, |(m, _)| m.reach_m(panes)));
 
     for c in 0..order.cars {
         let car = format!("car{c}");
@@ -167,6 +173,11 @@ pub(super) fn build(order: &Order, rules: &GenRules, fig: &Figures, radius_m: f6
             let inside = s.radius_m - s.wall_m;
             parts.add("spine", "spine", "still", Shape::Ring { x0: first.x0, x1: face, r_in: inside, r_out: s.radius_m });
             parts.add("spine", "spine_end", "still", Shape::Ring { x0: first.x0, x1: first.x0 + s.wall_m, r_in: 0.0, r_out: inside });
+        }
+        if let (Some((m, s)), Some(first)) = (mast, rings.first()) {
+            for (role, kind, shape) in m.parts(first.x0, s.radius_m, panes) {
+                parts.add("head", role, kind, shape);
+            }
         }
         if wet {
             parts.add("stern_disc", "skirt", "hull", Shape::Ring { x0: face - d.skirt_m, x1: face, r_in: collar_r, r_out: collar_r + disc_water });
@@ -496,6 +507,12 @@ fn front_parts(p: &mut Parts, id: &str, rules: &GenRules, grid: &RingGrid, (x0, 
     p.add(id, "promenade", "ways", Shape::Ring { x0, x1: x0 + grid.round_path_x(0) + rules.grid.path_min_m, r_in: r - PATH_DEPTH_M, r_out: r });
 }
 
+/// The extent of the part of a ball round `x` that is `from` to `to` radians round from dead ahead.
+fn ball_extent(x: f64, r: f64, from: f64, to: f64) -> (f64, f64, f64) {
+    let widest = if from <= PI / 2.0 && to >= PI / 2.0 { r } else { r * det_math::sin(from).max(det_math::sin(to)) };
+    (x - r * det_math::cos(from), x - r * det_math::cos(to), widest)
+}
+
 /// A shape's extent: along the axis from, to, and its outermost radius.
 pub(super) fn shape_extent(shape: &Shape, rings: &[RingPlan]) -> (f64, f64, f64) {
     match *shape {
@@ -504,6 +521,10 @@ pub(super) fn shape_extent(shape: &Shape, rings: &[RingPlan]) -> (f64, f64, f64)
             (x0, x0 + pitch_m * count.saturating_sub(1) as f64 + width_m, r_out)
         }
         Shape::BarsAround { x0, x1, r_out, .. } | Shape::UnderPaths { x0, x1, r_out, .. } => (x0, x1, r_out),
+        Shape::Cone { x0, x1, r0, r1, .. } => (x0, x1, r0.max(r1)),
+        Shape::Leaning { x, r_out, thick_m, .. } | Shape::Struts { x, r_out, thick_m, .. } => (x - r_out - thick_m, x + r_out, r_out),
+        Shape::Ball { x, radius_m, from, to } => ball_extent(x, radius_m, from, to),
+        Shape::BallBars { x, radius_m, to, width_m, .. } => ball_extent(x, radius_m + width_m / 2.0, 0.0, to),
         Shape::Posts { x0, pitch_m, count_along, width_m, r_out, .. } => {
             (x0 - width_m / 2.0, x0 + pitch_m * count_along.saturating_sub(1) as f64 + width_m / 2.0, r_out)
         }

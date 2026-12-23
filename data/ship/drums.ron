@@ -108,6 +108,7 @@
         (role: "roof_columns", from_px: 0.5),
         (role: "spokes", from_px: 0.5),
         (role: "spoke_lifts", from_px: 0.5),
+        (role: "observatory_bars", from_px: 0.5),
     ],
     materials: [
         // The pressure hull and its walls: the order's own material.
@@ -131,6 +132,18 @@
         // The still tube down the axis: polished, for the light that glances along it (master plan 1.26).
         (role: "spine", material: "mirror_steel"),
         (role: "spine_end", material: "steel_panel"),
+        // The mast on its bow end (master plan 1.26). Light passes along the mast and its cone, so they
+        // are mirrors too. The turning mirror's face shows the dark sky until there is a film to light it;
+        // its back and rims are dark, and so is the jump field's pole, which never glows.
+        (role: "mast_cone", material: "mirror_steel"),
+        (role: "mast", material: "mirror_steel"),
+        (role: "mirror_collar", material: "dark_bronze_steel"),
+        (role: "mirror_struts", material: "dark_bronze_steel"),
+        (role: "turning_mirror", material: "silver_mirror", skin: Some("dark_bronze_steel"), shows: [Inner]),
+        (role: "jump_pole", material: "dark_bronze_steel"),
+        (role: "observatory_base", material: "steel_panel"),
+        (role: "observatory", material: "glass_dome", thickness_m: Some(0.06)),
+        (role: "observatory_bars", material: "dark_bronze_steel"),
         // What each ring turns on: its spokes, and the lifts that climb every third one, from the edge
         // wall's top to the bearing, dark as the roof's frame is, so they never whiten the view of the other ring.
         (role: "spokes", material: "dark_bronze_steel"),

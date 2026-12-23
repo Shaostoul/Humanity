@@ -130,7 +130,8 @@ carries almost no load and could be made of anything. Its frame just has to be s
 as thick is eight times as stiff, so a light material used thick is stiffer for its weight, but
 carbon fibre still costs far more energy to make than steel.
 
-The steel ship you live on in the game has one still disc, at its stern; its front is open.
+The steel ship you live on in the game has one still disc, at its stern; its front is open, with a
+slim mast on the axis that carries a mirror and a glass observatory.
 
 Until December 2026 each cap also held clear water 10 m deep against radiation, and the water was
 the catch. It grows with the square of the cap's width: a cap twice as wide holds four times the
