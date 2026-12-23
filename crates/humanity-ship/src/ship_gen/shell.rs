@@ -2646,6 +2646,9 @@ mod tests {
     fn ship_shell_long_thin_surfaces_split_along_their_length() {
         let (plan, shell) = members_of("steel_ship", Cutaway::Whole);
         let mut thinnest: f64 = 1.0;
+        // A share of a surface, 0 to 1, is right to the last bits of an f64: a surface of three roots
+        // (the spine) is cut in thirds, which no f64 holds exactly.
+        const HAIR: f64 = 1e-12;
         for root in 0..shell.roots.len() as u32 {
             let role = plan.parts[shell.surfaces[shell.roots[root as usize].0 as usize].part].role;
             let shape = |k: &PatchKey| {
@@ -2660,11 +2663,12 @@ mod tests {
                 let (_, u0, v0, u1, v1) = shell.patch_rect(&key).expect("a patch");
                 let kids: Vec<_> = (0..4).map(|q| shell.patch_rect(&key.child(q)).expect("a child")).collect();
                 let area: f64 = kids.iter().map(|&(_, a, b, c, d)| (c - a) * (d - b)).sum();
-                assert_eq!(area, (u1 - u0) * (v1 - v0), "{role} level {level}: the children cover their parent");
-                assert!(kids.iter().all(|&(_, a, b, c, d)| a >= u0 && b >= v0 && c <= u1 && d <= v1), "{role} level {level}: and stay inside it");
+                let whole = (u1 - u0) * (v1 - v0);
+                assert!((area - whole).abs() <= HAIR, "{role} level {level}: the children cover {area} of their parent's {whole}");
+                assert!(kids.iter().all(|&(_, a, b, c, d)| a >= u0 - HAIR && b >= v0 - HAIR && c <= u1 + HAIR && d <= v1 + HAIR), "{role} level {level}: and stay inside it");
                 let apart = |i: usize, j: usize| {
                     let ((_, a, b, c, d), (_, e, f, g, h)) = (kids[i], kids[j]);
-                    c <= e || g <= a || d <= f || h <= b
+                    c <= e + HAIR || g <= a + HAIR || d <= f + HAIR || h <= b + HAIR
                 };
                 assert!((0..4).all(|i| (0..i).all(|j| apart(i, j))), "{role} level {level}: no two overlap");
                 let child = key.child((root as u8).wrapping_add(level.wrapping_mul(7)) & 3);
