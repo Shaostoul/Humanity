@@ -204,10 +204,11 @@ impl CorridorGeom {
 }
 
 /// The stretches of `body`'s edge `ei` (`ShellCut`'s edges) a person can step across, the body
-/// standing at `org`: world metres along the edge, low to high, those that touch as one. An open
+/// standing at `org`: world metres along the edge, low to high, those that touch as one. (`tram.rs` opens a
+/// platform's by them.) An open
 /// span whose line is marked by more than a step (a fence, a front wall: `OpenSpan::height`) is not
 /// one of them.
-fn open_stretches(body: &HomeStructure, org: (f32, f32, f32), ei: usize) -> Vec<(f32, f32)> {
+pub(crate) fn open_stretches(body: &HomeStructure, org: (f32, f32, f32), ei: usize) -> Vec<(f32, f32)> {
     let (bw, bd) = (body.width, body.depth);
     let mut out: Vec<(f32, f32)> = body
         .open_shell
@@ -1564,6 +1565,7 @@ impl ShipStructure {
             cuts.push(end_mouth_cut(o, w, d, zone.body.height, &g, end, other));
         }
         cuts.extend(self.open_span_cuts(zi));
+        cuts.extend(self.platform_edge_cuts(zi));
         cuts
     }
 

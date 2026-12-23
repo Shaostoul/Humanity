@@ -190,7 +190,12 @@ fn a_late_word_of_a_ride_is_known_by_the_timetable() {
 
 /// THE SHIP'S OWN LINE (data/ship/shared_places.ron, tram_stop.ron): it is checked as the ship is made, it
 /// calls at three platforms level with each other, every platform door is a car door's own (opposite it,
-/// wide enough, and answering to it), and each stop's lifts come up through its own place's floor.
+/// wide enough, and answering to it), a person walks aboard by each of them, and each stop's lifts come up
+/// through its own place's floor.
+///
+/// Seen red 2026-12-23 with the platform's edge kept shut to the walk, as a zone's is where no zone lies beyond:
+/// "fore: from Vec3(-1080.7, -18.0, 0.0) to Vec3(-1080.7, -18.0, -2.385) they come to Vec3(-1080.7, -18.0,
+/// -0.66989994)".
 #[test]
 fn the_ship_s_line_calls_at_its_platforms() {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
@@ -218,6 +223,21 @@ fn the_ship_s_line_calls_at_its_platforms() {
     moved.trams[0].car.doors_at_m[0] += 0.4;
     let why = moved.check_trams().expect_err("doors 0.4 m out of line");
     assert!(why.contains("opposite fore's platform doors"), "{why}");
+    // And a person walks from every platform into the car by every door, past the ship's own walls, and
+    // through the glass beside a door they do not.
+    let own = crate::wall_collision::ship_wall_segments(&ship);
+    let eye = Vec3::Y * crate::wall_collision::EYE_HEIGHT_M;
+    for stop in 0..t.stops_m.len() {
+        let open = when(t, stop, |d| d >= 1.0);
+        let walls: Vec<WallSegment> = own.iter().copied().chain(t.walls(open)).collect();
+        let went = |from: Vec3, to: Vec3| crate::wall_collision::resolve(from + eye, to + eye, crate::wall_collision::PLAYER_RADIUS, &walls, &[]) - eye;
+        for (on, aboard) in t.boards_at(stop) {
+            assert!(went(on, aboard).distance(aboard) < 1e-3, "{}: from {on:?} to {aboard:?} they come to {:?}", t.line.calls_at[stop], went(on, aboard));
+            assert!(went(aboard, on).distance(on) < 1e-3, "{}: they cannot get off at {on:?}", t.line.calls_at[stop]);
+            let beside = Vec3::X * 2.2;
+            assert!(went(on + beside, aboard + beside).z > aboard.z + 1.0, "{}: they walk through the glass beside the door at {on:?}", t.line.calls_at[stop]);
+        }
+    }
     // Two lifts a stop, each from its hall to the place over it, 18 m up.
     for stop in &t.line.calls_at {
         let up: Vec<_> = crate::lifts::lifts(&ship).into_iter().filter(|l| l.key.0 == station_id(stop)).map(|l| l.stops).collect();
