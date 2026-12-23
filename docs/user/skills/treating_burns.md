@@ -420,9 +420,11 @@ a professional tells you to. The neutralisation reaction releases heat,
 so you end up adding a thermal burn to a chemical one.
 
 Call emergency services for difficulty breathing, seizures or loss of
-consciousness. For a chemical that was swallowed or inhaled, in the
-United States, Poison Control is **1-800-222-1222**, free, and staffed
-around the clock. Every chemical burn should be seen by a burn service.
+consciousness. For a chemical that was swallowed or inhaled, in the United
+States, Poison Control is **1-800-222-1222**, free, and staffed around the
+clock. Anywhere else, call your own poison line, or the ambulance if there
+is none; [First Aid Until Help Arrives](first_aid_until_help_arrives.md)
+lists some. Every chemical burn should be seen by a burn service.
 
 ## Electrical burns are a different problem again
 

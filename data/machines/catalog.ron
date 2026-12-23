@@ -190,7 +190,7 @@
             outlet_media: {"water": "condensate"},
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/air_handler/air_handler.glb"), // scripts/blender/models/air_handler.py
         ),
         "air_recycler": (
             shape: "box",
@@ -245,7 +245,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/air_recycler/air_recycler.glb"), // scripts/blender/models/air_recycler.py
         ),
         "anvil_station": (
             shape: "box",
@@ -380,7 +380,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/battery_bank/battery_bank.glb"), // scripts/blender/models/battery_bank.py
         ),
         "bench_vise": (
             shape: "box",
@@ -548,10 +548,11 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/composter/composter.glb"), // scripts/blender/models/composter.py
         ),
         "composter_small": (
             shape: "box", size: (0.7, 0.55, 0.7), color: (0.35, 0.25, 0.14),
+            model: Some("assets/models/machines/composter/composter.glb"), // scripts/blender/models/composter.py
             label: "Composter (one person)",
             category: "Food",
             stats: [(kind: "nutrient", value: "+0.6 kg/d", status: "ok"), (kind: "water", value: "+52 L/d from greywater", status: "ok")],
@@ -742,7 +743,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/co2_canisters/co2_canisters.glb"), // scripts/blender/models/co2_canisters.py
         ),
         "oxygen_bottle": (
             shape: "cylinder",
@@ -764,7 +765,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/oxygen_bottle/oxygen_bottle.glb"), // scripts/blender/models/oxygen_bottle.py
         ),
         "pressure_valve": (
             shape: "box",
@@ -786,7 +787,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/pressure_valve/pressure_valve.glb"), // scripts/blender/models/pressure_valve.py
         ),
         "extinguisher_stand": (
             shape: "box",
@@ -844,9 +845,9 @@
         "freezer": (
             shape: "box",
             // SIZE: an upright freezer or a counter-depth refrigerator: 1.8 m tall, 0.84 m (33 in) wide, about
-            // 0.6 m (24 in) deep to sit flush with the kitchen cabinets. kitchenfridge.gltf at 1.8 m tall
-            // is 0.84 x 0.57 m. Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 1.00 x 0.70 m.
+            // 0.6 m (24 in) deep to sit flush with the kitchen cabinets.
             size: (0.84, 1.80, 0.57),
+            model_yaw: 180.0, // its front stands where these homes turn it: toward -Z
             color: (0.88, 0.90, 0.92),
             label: "Freezer",
             category: "Kitchen",
@@ -884,7 +885,7 @@
             storage: [],
             auto_recipe: None,
             container_type: Some("freezer_chest"),
-            model: Some("assets/models/furniture/kitchenfridge/kitchenfridge.gltf"),
+            model: Some("assets/models/machines/freezer/freezer.glb"), // scripts/blender/models/freezer.py
         ),
         "fuel_refinery": (
             shape: "cylinder",
@@ -1342,7 +1343,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/home_server/home_server.glb"), // scripts/blender/models/home_server.py
         ),
         // THE HOUSEHOLD'S WATER (2026-09-27). Three people at data/home_outline.json's one-person
         // fixture list (drinking and cooking 5, kitchen sink 15, bathroom sink 5, shower 35,
@@ -1502,7 +1503,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/irrigation_system/irrigation_system.glb"), // scripts/blender/models/irrigation_system.py
         ),
         "iv_pole": (
             shape: "box",
@@ -1820,7 +1821,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/oven/oven.glb"), // scripts/blender/models/oven.py
         ),
         "plywood_crate": (
             shape: "box",
@@ -1888,7 +1889,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/respawn_pod/respawn_pod.glb"), // scripts/blender/models/respawn_pod.py
         ),
         "rolling_stool": (
             shape: "box",
@@ -2033,7 +2034,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/sewing_machine/sewing_machine.glb"), // scripts/blender/models/sewing_machine.py
         ),
         "shower": (
             shape: "box",
@@ -2073,7 +2074,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/shower/shower.glb"), // scripts/blender/models/shower.py
         ),
         // The refinery (docs/design/ore-to-parts.md section 4.2, 2026-12-22): asteroid rock in, and out come
         // water, carbon, sulfur, iron, nickel, a trace of copper, platinum and gold, and slag. What it makes
@@ -2103,12 +2104,12 @@
                 priority: 5,
                 idle_watts: Some(0.0),
             )),
-            ports: [(utility: Beads, dir: Out, label: "hopper")],
+            ports: [(utility: Beads, dir: Out, label: "hopper", anchor: (0.27, 0.6, -0.24))],
             storage: [],
             auto_recipe: Some("refine_rock"),
             works_as: ["smelter"],
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/refinery/refinery.glb"), // scripts/blender/models/refinery.py
         ),
         // THE HOME'S TWO 3D PRINTERS (2026-12-22, docs/design/ore-to-parts.md section 5): what each
         // melts, how fast and how big a part, is data/printing/printers.ron's. THE SIZE is a real metal
@@ -2139,12 +2140,12 @@
                 priority: 5,
                 idle_watts: Some(0.0),
             )),
-            ports: [(utility: Beads, dir: In, label: "metal beads")],
+            ports: [(utility: Beads, dir: In, label: "metal beads", anchor: (-0.17, 1.25, -0.15))],
             storage: [],
             // Its own list, which a person fills from the recipe book: it starts nothing by itself.
             auto_recipe: Some("metal_prints"),
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/metal_printer/metal_printer.glb"), // scripts/blender/models/metal_printer.py
         ),
         "plastic_printer": (
             shape: "box",
@@ -2169,12 +2170,12 @@
                 priority: 5,
                 idle_watts: Some(0.0),
             )),
-            ports: [(utility: Beads, dir: In, label: "plastic pellets")],
+            ports: [(utility: Beads, dir: In, label: "plastic pellets", anchor: (0.11, 1.28, -0.08))],
             storage: [],
             // Its own list, which a person fills from the recipe book: it starts nothing by itself.
             auto_recipe: Some("plastic_prints"),
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/plastic_printer/plastic_printer.glb"), // scripts/blender/models/plastic_printer.py
         ),
         "ceramic_printer": (
             shape: "box",
@@ -2199,12 +2200,12 @@
                 priority: 5,
                 idle_watts: Some(0.0),
             )),
-            ports: [(utility: Beads, dir: In, label: "glass beads and ceramic powder")],
+            ports: [(utility: Beads, dir: In, label: "glass beads and ceramic powder", anchor: (-0.16, 1.14, -0.14))],
             storage: [],
             // Its own list, which a person fills from the recipe book: it starts nothing by itself.
             auto_recipe: Some("ceramic_prints"),
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/ceramic_printer/ceramic_printer.glb"), // scripts/blender/models/ceramic_printer.py
         ),
         "recycler": (
             shape: "box",
@@ -2229,13 +2230,13 @@
                 priority: 5,
                 idle_watts: Some(0.0),
             )),
-            ports: [(utility: Beads, dir: Out, label: "hopper")],
+            ports: [(utility: Beads, dir: Out, label: "hopper", anchor: (0.24, 1.14, -0.284))],
             storage: [],
             // Whatever scrap is in home storage. A whole thing goes in only when a person puts it on the
             // machine's list from the recipe book.
             auto_recipe: Some("recycle_scrap"),
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/recycler/recycler.glb"), // scripts/blender/models/recycler.py
         ),
         "rolling_mill": (
             shape: "box",
@@ -2260,12 +2261,12 @@
                 priority: 5,
                 idle_watts: Some(0.0),
             )),
-            ports: [(utility: Beads, dir: In, label: "metal beads")],
+            ports: [(utility: Beads, dir: In, label: "metal beads", anchor: (0.37, 0.59, -0.18))],
             storage: [],
             // Its own list, which a person fills from the recipe book, or so much wire kept in stock.
             auto_recipe: Some("forms_to_order"),
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/rolling_mill/rolling_mill.glb"), // scripts/blender/models/rolling_mill.py
         ),
         "smelter": (
             shape: "box",
@@ -2394,7 +2395,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/stove/stove.glb"), // scripts/blender/models/stove.py
         ),
         "tent_co2_fan": (
             shape: "box",
@@ -2607,7 +2608,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/trunk_power/trunk_power.glb"), // scripts/blender/models/trunk_power.py
         ),
         "trunk_water": (
             shape: "cylinder",
@@ -2650,7 +2651,7 @@
             ],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/trunk_water/trunk_water.glb"), // scripts/blender/models/trunk_water.py
         ),
         "tuber_field": (
             shape: "box",
@@ -2941,7 +2942,7 @@
             outlet_media: {"water": "potable_water"},
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/water_purifier/water_purifier.glb"), // scripts/blender/models/water_purifier.py
         ),
         "water_tank": (
             shape: "cylinder",
@@ -2981,7 +2982,7 @@
             ],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/water_tank/water_tank.glb"), // scripts/blender/models/water_tank.py
         ),
         "wifi_router": (
             shape: "box",
@@ -3207,7 +3208,7 @@
             storage: [],
             auto_recipe: None,
             container_type: Some("stove_firebox"),
-            model: None,
+            model: Some("assets/models/machines/wood_stove/wood_stove.glb"), // scripts/blender/models/wood_stove.py
         ),
         // A shop's upright freezer (2026-12-22), the provisions market's: a type of its own because a
         // household gives "freezer" its own watts (home_cell.ron), and the ship's things are the same in
@@ -3273,13 +3274,10 @@
         "bed": (
             shape: "box",
             // SIZE: a queen bed's length: a queen mattress is 80 in (2.03 m) long, US standard mattress sizes,
-            // and beddouble.gltf fitted to 0.68 m tall (its headboard; the covers at 0.45 m) is 2.04 m long
-            // and 1.73 m wide. Wider than a queen frame (about 1.6 m): the model is wider for its length than
-            // a real bed, and a uniform fit keeps its proportions; a person lying in it needs the length.
+            // in a frame 2.04 m long and 1.73 m wide; its head 0.68 m tall, the covers at 0.45 m.
             // The model lies along its file's +Z with its head there; model_yaw 270 turns it so its head is
             // at the box's -X end; each home turns the box so the head stands where its room wants it
             // (between the nightstands in the family homestead, against an end wall in the row houses).
-            // Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 2.00 x 0.60 x 1.00: a single bed's box under a double model turned across it.
             size: (2.04, 0.68, 1.73),
             model_yaw: 270.0,
             color: (0.42, 0.44, 0.50),
@@ -3301,13 +3299,11 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: Some("assets/models/furniture/beddouble/beddouble.gltf"),
+            model: Some("assets/models/machines/bed/bed.glb"), // scripts/blender/models/bed.py
         ),
         // A single bed (2026-10-12): a 90 x 200 cm mattress, the cabin's one bed. E sleeps the
-        // night here, as at the family home's bed (`provides: Some("rest")`). Drawn as its box:
-        // the furniture models on disk hold only a double bed, which is never squeezed to fit.
-        // assets/models/furniture.blend holds a twin bed (Frame, Mattress and Covers .Box.Twin)
-        // to export through docs/dev/adding-3d-models.md.
+        // night here, as at the family home's bed (`provides: Some("rest")`). Its model is made
+        // of the parts of the twin bed in assets/models/furniture.blend, at this row's size.
         "bed_single": (
             shape: "box",
             size: (2.00, 0.50, 0.90),
@@ -3326,7 +3322,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/bed_single/bed_single.glb"), // scripts/blender/models/bed_single.py
         ),
         "bench_locker": (
             shape: "box",
@@ -3349,11 +3345,10 @@
         ),
         "bookshelf": (
             shape: "box",
-            // SIZE: a tall bookcase is 0.9 m (36 in) wide and about 2.0 m tall; bookcaseopen.gltf at 2.0 m tall
-            // is 0.91 m wide and 0.57 m deep, deeper than a real bookcase (0.30 to 0.35 m), because the
-            // model is, and a uniform fit keeps its proportions. A better-proportioned model is the fix.
-            // Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 1.00 x 0.35 m, so the back 0.22 m of the drawn shelf stood in the wall behind it.
+            // SIZE: a tall bookcase is 0.9 m (36 in) wide and about 2.0 m tall. Deeper than a real one (0.30 to
+            // 0.35 m): the homes place it by this depth, and our own model could be built shallower.
             size: (0.91, 2.00, 0.57),
+            model_yaw: 180.0, // its front stands where these homes turn it: toward -Z
             color: (0.52, 0.38, 0.24),
             label: "Bookshelf",
             stats: [
@@ -3368,7 +3363,7 @@
             storage: [],
             auto_recipe: None,
             container_type: Some("bookshelf_bin"),
-            model: Some("assets/models/furniture/bookcaseopen/bookcaseopen.gltf"),
+            model: Some("assets/models/machines/bookshelf/bookshelf.glb"), // scripts/blender/models/bookshelf.py
         ),
         "bunk": (
             shape: "box",
@@ -3390,9 +3385,8 @@
         ),
         "chair": (
             shape: "box",
-            // SIZE: a dining chair's seat stands 0.45 to 0.48 m up (17 to 19 in); chaircushion.gltf at 0.9 m
-            // tall puts it at 0.47 m and stands 0.39 x 0.39 m, a little narrower than most chairs (0.43
-            // to 0.5 m). Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 0.50 x 0.50 m.
+            // SIZE: a dining chair's seat stands 0.45 to 0.48 m up (17 to 19 in); here 0.47 m.
+            // 0.39 x 0.39 m is a little narrower than most chairs (0.43 to 0.5 m). Its front is toward -Z.
             size: (0.39, 0.90, 0.39),
             color: (0.52, 0.38, 0.24),
             label: "Chair",
@@ -3411,14 +3405,13 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: Some("assets/models/furniture/chaircushion/chaircushion.gltf"),
+            model: Some("assets/models/machines/chair/chair.glb"), // scripts/blender/models/chair.py
         ),
         "couch": (
             shape: "box",
             // SIZE: an apartment-size three-seat sofa is 1.7 to 1.9 m wide; this one's seat stands at 0.40 m
             // (a lounge sofa's 0.38 to 0.43 m; the seats in data/characters/interactions.ron were measured
-            // there). loungesofa.gltf at 0.8 m tall is 1.70 x 0.71 m, shallower than most sofas (0.85 m and
-            // more). Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 2.00 x 0.90 m.
+            // there), and at 0.71 m it is shallower than most (0.85 m and more). Its front is toward -Z.
             size: (1.70, 0.80, 0.71),
             color: (0.42, 0.44, 0.50),
             label: "Couch",
@@ -3437,13 +3430,13 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: Some("assets/models/furniture/loungesofa/loungesofa.gltf"),
+            model: Some("assets/models/machines/couch/couch.glb"), // scripts/blender/models/couch.py
         ),
         "desk": (
             shape: "box",
             size: (1.40, 0.75, 0.70),
-            // clears_skirting: desk.gltf stands on four legs set 20 to 24 mm in from every edge of its top
-            // (measured on the model fitted to this height, below 0.17 m, the tallest skirting), so its top
+            model_yaw: 180.0, // its front stands where these homes turn it: toward -Z
+            // clears_skirting: it stands on four legs set 24 mm in from every edge of its top, so its top
             // meets the wall over the skirting, as a desk on legs does (furniture_fit_tests).
             clears_skirting: true,
             color: (0.52, 0.38, 0.24),
@@ -3460,7 +3453,7 @@
             storage: [],
             auto_recipe: None,
             container_type: Some("furniture_drawer"),
-            model: Some("assets/models/furniture/desk/desk.gltf"),
+            model: Some("assets/models/machines/desk/desk.glb"), // scripts/blender/models/desk.py
         ),
         "dining_table": (
             shape: "box",
@@ -3479,7 +3472,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: Some("assets/models/furniture/table/table.gltf"),
+            model: Some("assets/models/machines/dining_table/dining_table.glb"), // scripts/blender/models/dining_table.py
         ),
         "mirror": (
             shape: "box",
@@ -3515,9 +3508,9 @@
         "nightstand": (
             shape: "box",
             // SIZE: a nightstand is about 0.45 to 0.6 m wide and 0.4 to 0.45 m deep, its top a few cm over the
-            // mattress (the bed's covers stand at 0.45 m). cabinetbeddrawertable.gltf at 0.55 m tall is
-            // 0.56 x 0.45 m. Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 0.50 x 0.40 m.
+            // mattress (the bed's covers stand at 0.45 m).
             size: (0.56, 0.55, 0.45),
+            model_yaw: 180.0, // its front stands where these homes turn it: toward -Z
             color: (0.52, 0.38, 0.24),
             label: "Nightstand",
             stats: [
@@ -3532,11 +3525,12 @@
             storage: [],
             auto_recipe: None,
             container_type: Some("furniture_drawer"),
-            model: Some("assets/models/furniture/cabinetbeddrawertable/cabinetbeddrawertable.gltf"),
+            model: Some("assets/models/machines/nightstand/nightstand.glb"), // scripts/blender/models/nightstand.py
         ),
         "pantry_cabinet": (
             shape: "box",
             size: (0.86, 0.90, 0.90),
+            model_yaw: 180.0, // its front stands where these homes turn it: toward -Z
             color: (0.52, 0.38, 0.24),
             label: "Pantry cabinet",
             stats: [
@@ -3551,7 +3545,7 @@
             storage: [],
             auto_recipe: None,
             container_type: Some("pantry_cabinet_bin"),
-            model: Some("assets/models/furniture/kitchencabinet/kitchencabinet.gltf"),
+            model: Some("assets/models/machines/pantry_cabinet/pantry_cabinet.glb"), // scripts/blender/models/pantry_cabinet.py
         ),
         "rug": (
             shape: "box",
@@ -3598,6 +3592,7 @@
         "shelf": (
             shape: "box",
             size: (0.90, 0.90, 0.56),
+            model_yaw: 180.0, // its front stands where these homes turn it: toward -Z
             color: (0.52, 0.38, 0.24),
             label: "Shelf unit",
             stats: [
@@ -3612,11 +3607,12 @@
             storage: [],
             auto_recipe: None,
             container_type: Some("dry_goods_crate"),
-            model: Some("assets/models/furniture/bookcaseopenlow/bookcaseopenlow.gltf"),
+            model: Some("assets/models/machines/shelf/shelf.glb"), // scripts/blender/models/shelf.py
         ),
         "side_table": (
             shape: "box",
             size: (1.32, 0.46, 0.80),
+            model_yaw: 180.0, // its front stands where these homes turn it: toward -Z
             color: (0.52, 0.38, 0.24),
             label: "Side table",
             stats: [
@@ -3631,7 +3627,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: Some("assets/models/furniture/tablecoffee/tablecoffee.gltf"),
+            model: Some("assets/models/machines/side_table/side_table.glb"), // scripts/blender/models/side_table.py
         ),
         // The bedroom's standing mirror: a REAL mirror since 2026-11-21 (the
         // operator: "If a player runs in front of the mirror will it show the
@@ -3687,7 +3683,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/steel_bench/steel_bench.glb"),
         ),
         "steel_shelf": (
             shape: "box",
@@ -3730,9 +3726,9 @@
         "wardrobe": (
             shape: "box",
             // SIZE: a two-door wardrobe: 2.0 m tall, about 0.6 m deep so a coat hanger (about 0.45 m) hangs across
-            // it, 0.9 to 1.0 m wide. bookcasecloseddoors.gltf at 2.0 m tall is 0.94 x 0.59 m.
-            // Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 1.20 m wide: 0.26 m of box beside the doors nobody could see.
+            // it, 0.9 to 1.0 m wide.
             size: (0.94, 2.00, 0.59),
+            model_yaw: 180.0, // its front stands where these homes turn it: toward -Z
             color: (0.52, 0.38, 0.24),
             label: "Wardrobe",
             stats: [
@@ -3747,7 +3743,7 @@
             storage: [],
             auto_recipe: None,
             container_type: Some("wardrobe_cabinet"),
-            model: Some("assets/models/furniture/bookcasecloseddoors/bookcasecloseddoors.gltf"),
+            model: Some("assets/models/machines/wardrobe/wardrobe.glb"), // scripts/blender/models/wardrobe.py
         ),
         "workshop_cabinet": (
             shape: "box",

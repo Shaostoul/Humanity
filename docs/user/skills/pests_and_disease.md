@@ -1374,10 +1374,12 @@ records did not capture it.
   buy.** Quite possibly it is not registered for that use in your state.
   Ask the extension service what is.
 - **You picked a crop and then read the label.** Check the pre-harvest
-  interval on that label now, and remember the REI supersedes the PHI.
-  If you are in any doubt about what you have already eaten or served,
-  the number to call for a person is Poison Control, not the extension
-  service.
+  interval on that label now, and remember the REI supersedes the PHI. If
+  you are in any doubt about what you have already eaten or served, the
+  number to call for a person is your poison line, not the extension
+  service. In the United States that is Poison Help, 1-800-222-1222; for
+  other places see [First Aid Until Help
+  Arrives](first_aid_until_help_arrives.md).
 
 ## How you know it worked
 

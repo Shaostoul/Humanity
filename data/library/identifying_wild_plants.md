@@ -575,10 +575,12 @@ Act on this immediately. Do not wait to be sure.
 
 1. **Call Poison Control. In the United States, 1-800-222-1222.** It is
    run by America's Poison Centers, it reaches your local poison centre
-   from anywhere in the country, and it is free, confidential and
-   staffed around the clock. You do not need to be sure anything is
-   wrong to call. If the person is unconscious, having seizures, or
-   having trouble breathing, call emergency services first.
+   from anywhere in the country, and it is free, confidential and staffed
+   around the clock. You do not need to be sure anything is wrong to call.
+   Anywhere else, call your own poison line, or the ambulance if there is
+   none; [First Aid Until Help Arrives](/library#first-aid-until-help-arrives)
+   lists some. If the person is unconscious, having seizures, or having
+   trouble breathing, call the ambulance first.
 2. **Keep a sample of the plant, and keep it separate.** Poison control
    will ask what the plant was and which part was eaten. A physical
    sample, or the rest of what was picked, is often the only way to

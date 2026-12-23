@@ -1121,7 +1121,8 @@ has the answer in words. All (D) from the inputs the scripts name.
 **The trees:** 258,261 in the homes' gardens in the open (15.1 a home), 9,821 in the shared places and 51,165 under glass;
 bushes 197,351, 1,308 and 34,110. Counted from `data/homes/gardens/` by the weights of `data/homes/variety/homestead.ron`.
 Lit with 9 m2 a tree and 1.5 a bush (J; the crowns drawn are 1.4 to 2.0 m across), with the beds and greenhouses: 1,785 MW by
-day, six of the new reactors, or 25 more of the old ones.
+day, six of the new reactors, or 25 more of the old ones. *Section 20 corrects the six:* that is with lamps close over each
+plant. From under the roof it takes thirteen, and gives them about six sevenths of the day's light.
 
 **If the helium turbine falls short** as Oberhausen's did in efficiency (23% run, 31.3% designed): 37%, 38 reactors and 35.3
 km2 with NASA's margin. If it falls as short in power (30.7 MW of 50, Weisbrodt): 185 MW each, 45 reactors, and a ring's 35
@@ -1138,7 +1139,30 @@ to 905, 1,195, 1,440 and 1,676 after one to four weeks end to end, with the tree
 design is 838 t), the lamps' place, the panels' own design, light escaping through the glass and heat leaving
 through the roof (which helps by 1 to 2 GW a ring, by the independent check's own estimate, not worked out here).
 
+## 20. The lamps at a stop (2026-12-23)
+
+Asked by the orchestrator for a plan the ship generator can build from, frame cost first: [ship-lamps.md](../../../design/ship-lamps.md).
+`lamps.js` works out the lamps (all (D) from the inputs it names):
+- **The lamps:** 211.6 W a m2 of floor, 8,116 MW a ring; a strip under each roof bar, every 2 m: 19,175 km a ring, 423 W a metre,
+  or 9.6 million lengths of 2 m at 847 W, 562 a home. The roof is 30 to 66 m over the floor, 54 on average.
+- **How bright they look:** light E on the floor from strips that fill a share f of the roof and shine evenly t degrees
+  either side of straight down takes a brightness of E / (pi f sin2 t). With f = 0.38 / 2 that is 11 million cd/m2 at 4 degrees, 1.8 at 10 and
+  0.21 at 30. The Sun's disc is about 1,600 million (from memory).
+- **What one lamp lights:** 2.1 to 4.6 m either side at 4 degrees, 5.3 to 11.6 at 10.
+- **What stays lit:** the beds, trees and bushes of the five garden plans and the four greenhouses, a lamp every 2 m on when any
+  of what must stay lit is in its 2 x 2 m, on average over 16 places the lamps' squares can fall. Beds: lamps over 643 m2 a home, 8.1 reactors,
+  82% of the day's light on average and 34% at the worst spot. Beds, trees and bushes: 1,014 m2, 12.6 reactors, 86% and 33%. With 2 m more
+  all round: 1,391 m2, 17.1 reactors, 99% and 72%. The whole floor: 27.4.
+- **A dim street:** 400 lux of its own and 4% of the far side's average (ship-generator.md 3f), 780 lux with the beds lit and 990 with
+  the trees too: 41 and 32 times darker than daylight.
+- **An independent check** found the first version counting the air's drying twice, the beds' lamps by rounded squares, and a dim street
+  80 times darker instead of 30 to 40. These are the corrected sums.
+- **Not counted:** the trees of the parks and shared places (one in 27 of the trees in the open), what a narrow lens loses,
+  and the drying of the ring's air falling as the lawns go dim in the table of steps (so the steps err a little dark).
+
 ## Sources
+
+*Section 20 takes no new source.*
 
 *Section 19, all read 2026-12-23. "Read" is the page or the document's text; "abstract" and "excerpt" say what was not opened.*
 - Sato, Yan, Tachibana and Kunitomi 2014, "GTHTR300: a nuclear power plant design with 50% generating efficiency",

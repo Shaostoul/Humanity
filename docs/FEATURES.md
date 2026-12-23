@@ -2739,7 +2739,8 @@ simulation makes and the kinds, units and stages in the Library's Things lists),
   Work Stops, and Floating and Boats. The first two have the emergency, poison and crisis numbers for Hong
   Kong, Macao, mainland China, Singapore, Taiwan and the United States, in English and Chinese, and
   Floating and Boats has whom to call for someone in the water, on the shore or at sea; each number was
-  read on an official page (`docs/reference/findings/2026-12-23-emergency-and-crisis-lines.md`). The chat's
+  read on an official page (`docs/reference/findings/2026-12-23-emergency-and-crisis-lines.md`). Every guide
+  that says to call 911 or Poison Help says that it is an American number, or names your own beside it. The chat's
   command list (`data/commands.json`) is one of them. The safety words translate too (report
   reasons, warnings about scams and files, help outside the server, the protected setup) in
   both apps. Which files:
@@ -5610,7 +5611,15 @@ A machine or a piece of furniture whose file says how rough and how metal it is 
 (`docs/design/blender-models.md`): chrome reflects the room it stands in and the ceiling panel as the
 square it is, enamel has a sheen, and a relief catches the light. The first model of our own is the
 washing machine, 9,948 triangles from a 50-line script that Blender runs in the background, CC0; players
-never need Blender. Furniture detail's Simple level halves the new pictures too, and Boxes draws none.
+never need Blender. Thirty-one more followed on 2026-12-23: the homestead's shower, water heater, kitchen sink,
+toilet, basin and server, the respawner, composter, air handler and watering box, the trunk's two boards, the workbench, refinery, recycler, rolling mill, three printers, battery bank, carbon
+dioxide scrubber, water tank, purifier and the refuge's canisters, bottle and valve under it, and a single bed, stove, oven, sewing machine and wood
+stove for other homes. The living room's furniture is ours too, in oak with a grain: the double bed, nightstand,
+wardrobe, desk, chair and low table, with the pantry cupboard, the steel fridge and freezer, the couch, the
+bookshelf, the low shelf and the dining table of other homes, and the refuge's steel benches. Furniture detail's Simple level halves the new pictures too, and Boxes draws none.
+A model may have several materials, glow by itself (a lit display) and have clear glass you see through
+(2026-12-23). Every model's, plant's and tree's picture has all its smaller copies, so nothing sparkles
+far away, and a leaf sheet's copies keep as much leaf as the sheet.
 - Native: `src/renderer/model_materials.rs` (type 30), `src/assets/model_pictures.rs`,
   `src/engine/machine_models.rs` (a home's files read several at a time), `src/renderer/room_probes_gpu.rs`
   and `bounced_light_detail.rs` (the rooms' faces), `src/renderer/light.rs` (`RoomLight::panel`)
@@ -8030,6 +8039,14 @@ Earth's store. **Data only: no vault stands in the ship and no page shows it yet
 - Native: `crates/humanity-systems/src/gene_vault.rs` (`GeneVault`, `Kept`)
 - Data: `data/ship/gene_vault.ron`
 - Tests: in the same file (`every_kind_in_the_game_has_an_answer`)
+
+### What Goes Dim First Between the Stars (2026-12-23)
+The order in which a ring's ground loses its daylight when reactors are lost at a stop between two stars: lawns and
+streets first, then trees, the beds last. It is a file to edit in Notepad, with the sums that turn the power there is into the light
+each kind of ground gets. **Data only: the ship stands by a star, and nothing draws the lamps yet.** docs/design/ship-lamps.md.
+- Native: `crates/humanity-ship/src/ship_lamps.rs` (`ShipLamps`, `light_at`)
+- Data: `data/ship/lamps.ron`
+- Tests: in the same file (`the_ground_goes_dim_in_the_file_s_order`)
 
 ### Home Machine Layout
 The data-driven machine layout for the 3D home: a catalog of machine types, placed instances + arrays

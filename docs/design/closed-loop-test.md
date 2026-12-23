@@ -464,8 +464,8 @@ m between decks. **Volume is not what limits this ship. Heat, power and minerals
 Every watt the reactors make ends as heat the ship must radiate into space, and there are two
 streams. **The habitat's**: the 10.8 kW a person uses, shed at about room temperature. A fin
 radiating from both sides at 290 K (17 C, 62 F) with emissivity 0.9 sheds 722 W per m2 (67 W per sq
-ft): 15.0 m2 (161 sq ft) per person. **The reactors' own heat**, the larger stream. The game's
-reactor is the KLT-40S class (data/ship_power.ron), whose datasheet gives 2 x 150 MW of heat for
+ft): 15.0 m2 (161 sq ft) per person. **The reactors' own heat**, the larger stream. The reactor
+here is the KLT-40S class, the game's own until 2026-12-23 (data/ship_power.ron), whose datasheet gives 2 x 150 MW of heat for
 2 x 35 MW of electricity gross and 2 x 30 MW net, from a core whose water leaves at 316 C (589 K)
 and a water-cooled condenser (klt40s-iaea). The table prints "efficiency, net 23.3%*", footnoted
 "in the mode of maximum electric output"; 23.3% is the gross 70 MW over 300, and the net 60 MW gives

@@ -31,6 +31,12 @@ United States government publications, in the public domain. Where
 something is arithmetic, general physics, general practice or our own
 explanation rather than a published statement, the text says so.
 
+**911 is the number in the United States.** Anywhere else, wherever this
+guide says 911, call your own number for the ambulance, the fire service
+or the police. [First Aid Until Help
+Arrives](first_aid_until_help_arrives.md) lists them for Hong Kong, Macao,
+mainland China, Singapore and Taiwan.
+
 ## First: where electricity hurts people
 
 - **Current through the body.** The Navy's course puts it in one line:
@@ -88,9 +94,14 @@ circuit you can switch off. If the person is touching an overhead power
 line, or one that has come down, do not go near them or try to free them
 with anything, and keep everyone else back: OSHA's fact sheet on downed
 wires says "Never go near a downed or fallen electric power line," and
-warns that a fallen line can electrocute you if you touch it or the
-ground nearby. Call 911 and the electricity utility (applying OSHA's
-advice, written for workers, to a rescue is our reading).
+warns that a fallen line can electrocute you if you touch it or the ground
+nearby. Stay at least 10 metres (about 33 feet) from a fallen line and
+from anything it touches, and farther from the big transmission lines on
+tall steel towers; [Where Your Own Electrical Work
+Stops](where_your_electrical_work_stops.md) has the sources, and says how
+to shuffle away if you are already close. Call 911 and the electricity
+utility (applying OSHA's advice, written for workers, to a rescue is our
+reading).
 
 ## What is flowing
 

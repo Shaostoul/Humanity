@@ -40,6 +40,13 @@ It](taking_without_ruining_it.md) covers the seeds you carry on your boots,
 and [Pests and Disease](pests_and_disease.md) covers garden pests,
 including what to do when one looks new.
 
+**911 and Poison Help (1-800-222-1222) are numbers in the United States.**
+Anywhere else, wherever this guide names them, call your own number for
+the ambulance, the fire service or the police, and your own poison line,
+or the ambulance if there is none. [First Aid Until Help
+Arrives](first_aid_until_help_arrives.md) lists the ones we could confirm
+for Hong Kong, Macao, mainland China, Singapore and Taiwan.
+
 ## What "invasive" means, exactly
 
 The federal definition is in Executive Order 13112, as amended in

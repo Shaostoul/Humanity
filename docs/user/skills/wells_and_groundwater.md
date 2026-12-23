@@ -70,11 +70,13 @@ So:
   even for a minute, even to fetch something you dropped. NIOSH's guide
   to confined spaces warns never to trust your senses here: you cannot
   see or smell many toxic gases, nor tell how much oxygen there is.
-- **If somebody has collapsed down there, do not go after them.** Call
-  911, keep everyone else out, and tell the dispatcher it is a well. The
-  same guide says an unplanned rescue, someone instinctively rushing in
-  to help, can easily end in two deaths instead of one; NIOSH's 60
-  percent is those rescuers.
+- **If somebody has collapsed down there, do not go after them.** Call 911
+  (outside the United States, your own emergency number; [First Aid Until
+  Help Arrives](first_aid_until_help_arrives.md) lists some), keep
+  everyone else out, and tell the dispatcher it is a well. The same guide
+  says an unplanned rescue, someone instinctively rushing in to help, can
+  easily end in two deaths instead of one; NIOSH's 60 percent is those
+  rescuers.
 - Work that genuinely needs someone inside (cleaning or deepening a dug
   well) is for a contractor with gas-testing and rescue equipment. That
   is our reading of the NIOSH and OSHA material for a household, which

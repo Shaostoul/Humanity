@@ -43,6 +43,12 @@ a first hot day. [First Aid Until Help Arrives](first_aid_until_help_arrives.md)
 covers calling 911, fainting and the recovery position, and [Cold and
 Hypothermia](cold_and_hypothermia.md) is this guide's opposite.
 
+**911 is the number in the United States.** Anywhere else, wherever this
+guide says 911, call your own number for the ambulance, the fire service
+or the police. [First Aid Until Help
+Arrives](first_aid_until_help_arrives.md) lists them for Hong Kong, Macao,
+mainland China, Singapore and Taiwan.
+
 ## If someone is ill in the heat, right now
 
 1. **Confused, slurring, collapsed or having a seizure? Call 911.** OSHA:

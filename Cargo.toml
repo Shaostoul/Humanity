@@ -219,7 +219,7 @@ symphonia = { version = "0.6", optional = true, default-features = false, featur
 # Asset loading. Native only (2026-11-20): every reader of a glTF file (src/assets/mod.rs's
 # native-gated loaders, assets/skin.rs, assets/model_physics.rs, gui/model_view/) is the desktop
 # app's; the relay feature set compiled and linked it for nothing.
-gltf = { version = "1.4", optional = true }
+gltf = { version = "1.4", optional = true, features = ["KHR_materials_emissive_strength"] }
 # Without the AVIF encoder (2026-10-24): nothing here writes AVIF (every save path writes PNG or
 # JPEG; the "avif" in chat.rs and protected.rs is a file type an attachment may have), and the
 # encoder pulled in ravif and rav1e, about 26 crates, for both feature sets. Reading AVIF was never

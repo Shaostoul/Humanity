@@ -43,6 +43,13 @@ Project, restated in our own words. Local details were read on 4 and 5
 October 2026 and can change. **This guide is not legal advice.** Where
 something is general practice or our reading, the text says so.
 
+**911, 988 and the National Domestic Violence Hotline are numbers in the
+United States.** Anywhere else, wherever this guide says 911, call your
+own number for the police or the ambulance. [First Aid Until Help
+Arrives](/library#first-aid-until-help-arrives) lists them for Hong Kong, Macao,
+mainland China, Singapore and Taiwan, and [Mental Health Under
+Strain](/library#mental-health-under-strain) has their crisis lines.
+
 ## First, when it is not a disagreement any more
 
 Some situations look like a quarrel and are something else. Deal with

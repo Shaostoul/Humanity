@@ -97,11 +97,12 @@ usual; birds with no energy or appetite; fewer eggs, or soft-shelled or
 misshapen ones; swelling of the head, neck, eyelids, comb, wattles or
 lower legs, or purple colouring of the comb, wattles or legs; gasping,
 sneezing or a runny nose; stumbling, falling or a twisted neck; and
-greenish, watery diarrhoea. If you see sudden or large changes like
-these, APHIS says to report them right away: "Report any sick or dying
-birds to your State veterinarian or to USDA by calling toll-free
-1-866-536-7593". Write that number inside the coop door before you need
-it (general practice).
+greenish, watery diarrhoea. If you see sudden or large changes like these,
+APHIS says to report them right away: "Report any sick or dying birds to
+your State veterinarian or to USDA by calling toll-free 1-866-536-7593"
+(in the United States; anywhere else, your own animal health authority).
+Write that number inside the coop door before you need it (general
+practice).
 
 The same agencies describe the everyday habits, which APHIS calls
 biosecurity, that keep disease out: clean clothes, shoes and tools

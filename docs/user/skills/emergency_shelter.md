@@ -40,6 +40,12 @@ management pages and the project's dated findings on Washington's fire
 code. Where something is general practice or our own reading, the text
 says so.
 
+**911 is the number in the United States.** Anywhere else, wherever this
+guide says 911, call your own number for the ambulance, the fire service
+or the police. [First Aid Until Help
+Arrives](first_aid_until_help_arrives.md) lists them for Hong Kong, Macao,
+mainland China, Singapore and Taiwan.
+
 ## Tonight, right now
 
 1. **Get out of the wind and the wet.** Wet clothes and wind are what
@@ -563,7 +569,11 @@ by a gas furnace, which needs electricity for its fan.
   outside, then 911.
 - **The smell or sound of gas:** leave, then call the gas company from
   outside.
-- **A downed power line:** keep away, and call 911 and the utility.
+- **A downed power line:** keep at least 10 metres (about 33 feet) away
+  from it and from anything it touches, farther from the big lines on tall
+  steel towers, and call 911 and the utility. [Where Your Own Electrical
+  Work Stops](where_your_electrical_work_stops.md) has the sources, and
+  what to do if you are already close.
 - **An order to evacuate, or rising water:** go.
 - **A fire you cannot put out with a lid or an extinguisher in seconds:**
   get everyone out and call 911 from outside (general practice).

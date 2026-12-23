@@ -1307,6 +1307,21 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             normal = normalize((t * lean.x - b * lean.y) * scale + normal * sqrt(max(1.0 - dot(lean, lean), 0.0)));
         }
         emissive_strength = 0.0;
+        // What it gives off by itself: a dial's lit mark, a display. Where, by the second layer of
+        // the surface picture when the file has one, else all over.
+        let light = material.params2.yzw;
+        if (any(light > vec3<f32>(0.0))) {
+            var lit = vec3<f32>(1.0);
+            if (textureNumLayers(plot_pictures) > 1u) {
+                lit = pow(textureSampleGrad(plot_pictures, albedo_sampler, in.uv, 1, uv_dx, uv_dy).rgb, vec3<f32>(2.2));
+            }
+            proc_emissive = proc_emissive + light * lit;
+        }
+        // Clear glass sends back more of the light the flatter it is seen, and hides as much more of
+        // what is behind it.
+        if (out_alpha < 0.999) {
+            out_alpha = mix(out_alpha, 1.0, pow(1.0 - clamp(abs(dot(normal, view_dir)), 0.0, 1.0), 5.0));
+        }
         g_shiny = true;
     }
     if (material_type >= 23.5 && material_type < 24.5) {

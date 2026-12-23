@@ -8,17 +8,45 @@
 //! after another where they always were.
 
 use std::collections::{HashMap, HashSet};
+use std::ops::Range;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 use crate::assets::{AssetManager, GltfCpuMesh};
-use crate::renderer::model_materials::{model_look, ModelLook, Picture};
+use crate::renderer::mesh::Mesh;
+use crate::renderer::model_materials::{model_look, ModelLook};
 
-/// One model file: its mesh as authored, and its pictures ready for the GPU (None when it has none,
-/// or when they were not asked for).
+/// One model file: its mesh as authored, and its materials, solid ones first, each with the run of
+/// the mesh's index list it covers.
 pub(crate) struct ReadModel {
     pub mesh: GltfCpuMesh,
+    pub parts: Vec<ReadPart>,
+}
+
+/// One of a model's materials, its pictures ready for the GPU (None when it has none, or when they
+/// were not asked for).
+pub(crate) struct ReadPart {
+    pub indices: Range<usize>,
     pub look: Option<ModelLook>,
+    pub clear: bool,
+}
+
+/// What a model's `part`th material is kept under (`EngineState::machine_model_materials`): the
+/// model's own path for the first, which nearly every model has alone.
+pub(crate) fn part_key(path: &str, part: usize) -> String {
+    if part == 0 { path.to_string() } else { format!("{path}#{part}") }
+}
+
+/// The triangles of one part of `cpu` as a mesh of their own.
+pub(crate) fn part_mesh(device: &wgpu::Device, cpu: &GltfCpuMesh, part: &Range<usize>) -> Mesh {
+    if part.len() == cpu.indices.len() {
+        return Mesh::from_vertices(device, &cpu.vertices, &cpu.indices);
+    }
+    // Each part was appended whole (`parse_gltf_model`), so its vertices are one run too.
+    let run = &cpu.indices[part.clone()];
+    let (first, last) = run.iter().fold((u32::MAX, 0), |(lo, hi), &i| (lo.min(i), hi.max(i)));
+    let own: Vec<u32> = run.iter().map(|i| i - first).collect();
+    Mesh::from_vertices(device, &cpu.vertices[first as usize..=last as usize], &own)
 }
 
 /// The material a model's instances share: its slot, the Furniture detail divisor it was drawn at and
@@ -43,15 +71,9 @@ pub(crate) fn read_models(
     let next = AtomicUsize::new(0);
     let work = || {
         while let Some(&path) = list.get(next.fetch_add(1, Ordering::Relaxed)) {
-            let read = assets.parse_gltf_model(path, !kept.contains(path)).map(|(mesh, mut pictures)| {
-                if pictures.surface.is_none() {
-                    // A plain colour is shrunk as it always was (a palette's cells stay whole).
-                    pictures.base = pictures.base.map(|p| {
-                        let (rgba, w, h) = crate::gui::furniture_detail::shrink_rgba(p.rgba, p.w, p.h, divisor);
-                        Picture { rgba, w, h }
-                    });
-                }
-                ReadModel { mesh, look: model_look(pictures, divisor) }
+            let read = assets.parse_gltf_model(path, !kept.contains(path)).map(|(mesh, parts)| ReadModel {
+                mesh,
+                parts: parts.into_iter().map(|p| ReadPart { indices: p.indices, look: model_look(p.pictures, divisor), clear: p.clear }).collect(),
             });
             out.lock().unwrap_or_else(|e| e.into_inner()).insert(path.to_string(), read);
         }
@@ -87,11 +109,13 @@ mod tests {
         let read = read_models(&assets(), &wanted, &HashSet::new(), 1);
         assert_eq!(read.len(), 3);
         assert!(read[gone].is_err());
-        assert!(matches!(read[washer].as_ref().unwrap().look, Some(ModelLook::Surfaced { .. })));
-        assert!(matches!(read[bed].as_ref().unwrap().look, Some(ModelLook::Plain(_))), "the pack's palette model stays as it was");
-        let half = read_models(&assets(), &wanted, &HashSet::from([washer]), 2);
-        assert!(half[washer].as_ref().unwrap().look.is_none(), "a kept material's pictures are not read again");
-        let (Some(ModelLook::Plain(a)), Some(ModelLook::Plain(b))) = (&read[bed].as_ref().unwrap().look, &half[bed].as_ref().unwrap().look) else { panic!("plain at both") };
-        assert_eq!((a.w / 2, a.h / 2), (b.w, b.h), "Simple halves a plain colour");
+        let look = |r: &HashMap<String, Result<ReadModel, String>>, m: &str| r[m].as_ref().unwrap().parts[0].look.clone();
+        let Some(ModelLook::Surfaced { base: whole, .. }) = look(&read, washer) else { panic!("the washer has a surface of its own") };
+        assert!(matches!(look(&read, bed), Some(ModelLook::Plain(_))), "the pack's palette model stays plain");
+        let half = read_models(&assets(), &wanted, &HashSet::from([bed]), 2);
+        assert!(look(&half, bed).is_none(), "a kept material's pictures are not read again");
+        let Some(ModelLook::Surfaced { base: simple, .. }) = look(&half, washer) else { panic!("still its own") };
+        assert_eq!((whole.w / 2, whole.h / 2), (simple.w, simple.h), "Simple halves a model's pictures");
+        assert_eq!((part_key(bed, 0), part_key(bed, 2)), (bed.to_string(), format!("{bed}#2")));
     }
 }

@@ -1,12 +1,819 @@
 {
   "_comment": "Written by scripts/blender/build.js (just blender-models): what each model here was made from and what came out. Never edited by hand.",
   "models": {
-    "washer": {
-      "script": "eb2a307a1c99e140",
+    "air_handler": {
+      "script": "b67e4551561a39f2",
+      "triangles": 6888,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        1.803,
+        0.232,
+        0.561
+      ],
+      "row_size_m": [
+        1.831,
+        0.242,
+        0.56
+      ],
+      "blender": "5.3.1",
+      "bytes": 584020
+    },
+    "air_recycler": {
+      "script": "0122ae760df104a3",
+      "triangles": 9772,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.8,
+        1.2,
+        0.398
+      ],
+      "row_size_m": [
+        0.8,
+        1.2,
+        0.4
+      ],
+      "blender": "5.3.1",
+      "bytes": 718508
+    },
+    "battery_bank": {
+      "script": "1305f59a31763165",
+      "triangles": 8668,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.603,
+        0.9,
+        0.483
+      ],
+      "row_size_m": [
+        0.6,
+        0.9,
+        0.5
+      ],
+      "blender": "5.3.1",
+      "bytes": 717140
+    },
+    "bed": {
+      "script": "3faeb08d849e170b",
+      "triangles": 11132,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.73,
+        0.68,
+        2.04
+      ],
+      "row_size_m": [
+        1.73,
+        0.68,
+        2.04
+      ],
+      "blender": "5.3.1",
+      "bytes": 1353704
+    },
+    "bed_single": {
+      "script": "b5ec11c07c3e3202",
+      "triangles": 4336,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        2,
+        0.5,
+        0.9
+      ],
+      "row_size_m": [
+        2,
+        0.5,
+        0.9
+      ],
+      "blender": "5.3.1",
+      "bytes": 1078080
+    },
+    "bookshelf": {
+      "script": "bf70bee107dcd803",
+      "triangles": 11324,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.91,
+        2,
+        0.57
+      ],
+      "row_size_m": [
+        0.91,
+        2,
+        0.57
+      ],
+      "blender": "5.3.1",
+      "bytes": 1446732
+    },
+    "ceramic_printer": {
+      "script": "e181dd28aa890617",
+      "triangles": 8864,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.5,
+        1.201,
+        0.518
+      ],
+      "row_size_m": [
+        0.5,
+        1.2,
+        0.5
+      ],
+      "blender": "5.3.1",
+      "bytes": 613644
+    },
+    "chair": {
+      "script": "3f8e7fc49297b44a",
+      "triangles": 2152,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.39,
+        0.9,
+        0.388
+      ],
+      "row_size_m": [
+        0.39,
+        0.9,
+        0.39
+      ],
+      "blender": "5.3.1",
+      "bytes": 1074992
+    },
+    "co2_canisters": {
+      "script": "e0154480254473d3",
+      "triangles": 7904,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.6,
+        0.7,
+        0.3
+      ],
+      "row_size_m": [
+        0.6,
+        0.7,
+        0.3
+      ],
+      "blender": "5.3.1",
+      "bytes": 673376
+    },
+    "composter": {
+      "script": "2ca96529976fbea5",
+      "triangles": 3688,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.7,
+        0.537,
+        0.668
+      ],
+      "row_size_m": [
+        0.7,
+        0.55,
+        0.7
+      ],
+      "blender": "5.3.1",
+      "bytes": 461984
+    },
+    "couch": {
+      "script": "74f1d27afe8526f4",
+      "triangles": 11608,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.7,
+        0.795,
+        0.69
+      ],
+      "row_size_m": [
+        1.7,
+        0.8,
+        0.71
+      ],
+      "blender": "5.3.1",
+      "bytes": 1574164
+    },
+    "desk": {
+      "script": "0e6117e240a34acd",
+      "triangles": 2876,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.4,
+        0.75,
+        0.699
+      ],
+      "row_size_m": [
+        1.4,
+        0.75,
+        0.7
+      ],
+      "blender": "5.3.1",
+      "bytes": 1423304
+    },
+    "dining_table": {
+      "script": "fa46439edbb66e5f",
+      "triangles": 3096,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        2,
+        0.75,
+        1
+      ],
+      "row_size_m": [
+        2,
+        0.75,
+        1
+      ],
+      "blender": "5.3.1",
+      "bytes": 1483972
+    },
+    "freezer": {
+      "script": "a104f73c96b40a60",
+      "triangles": 5464,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.836,
+        1.8,
+        0.57
+      ],
+      "row_size_m": [
+        0.84,
+        1.8,
+        0.57
+      ],
+      "blender": "5.3.1",
+      "bytes": 439056
+    },
+    "home_server": {
+      "script": "ca28b8d2a62dac3f",
+      "triangles": 5732,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.404,
+        0.6,
+        0.496
+      ],
+      "row_size_m": [
+        0.4,
+        0.6,
+        0.5
+      ],
+      "blender": "5.3.1",
+      "bytes": 574264
+    },
+    "irrigation_system": {
+      "script": "0a5d251f253a385d",
+      "triangles": 6102,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.45,
+        0.3,
+        0.442
+      ],
+      "row_size_m": [
+        0.45,
+        0.3,
+        0.45
+      ],
+      "blender": "5.3.1",
+      "bytes": 511404
+    },
+    "kitchen_sink": {
+      "script": "4714fa3978dcbcf3",
+      "triangles": 3228,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.6,
+        0.85,
+        0.509
+      ],
+      "row_size_m": [
+        0.6,
+        0.85,
+        0.5
+      ],
+      "blender": "5.3.1",
+      "bytes": 380660
+    },
+    "metal_printer": {
+      "script": "fc36fc4ac1a5d8e7",
+      "triangles": 10040,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.61,
+        1.296,
+        0.641
+      ],
+      "row_size_m": [
+        0.61,
+        1.295,
+        0.61
+      ],
+      "blender": "5.3.1",
+      "bytes": 639604
+    },
+    "nightstand": {
+      "script": "c23de209a743f231",
+      "triangles": 2020,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.56,
+        0.55,
+        0.452
+      ],
+      "row_size_m": [
+        0.56,
+        0.55,
+        0.45
+      ],
+      "blender": "5.3.1",
+      "bytes": 1290092
+    },
+    "oven": {
+      "script": "a63d92c429d42ad8",
+      "triangles": 5284,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.8,
+        0.9,
+        0.755
+      ],
+      "row_size_m": [
+        0.8,
+        0.9,
+        0.75
+      ],
+      "blender": "5.3.1",
+      "bytes": 546424
+    },
+    "oxygen_bottle": {
+      "script": "85a184a5c5435ab3",
+      "triangles": 3492,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.228,
+        1.35,
+        0.23
+      ],
+      "row_size_m": [
+        0.23,
+        1.35,
+        0.23
+      ],
+      "blender": "5.3.1",
+      "bytes": 328348
+    },
+    "pantry_cabinet": {
+      "script": "e5c526654b518236",
+      "triangles": 2152,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.86,
+        0.9,
+        0.9
+      ],
+      "row_size_m": [
+        0.86,
+        0.9,
+        0.9
+      ],
+      "blender": "5.3.1",
+      "bytes": 291916
+    },
+    "plastic_printer": {
+      "script": "6285b59de8193edd",
+      "triangles": 7012,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.61,
+        1.295,
+        0.618
+      ],
+      "row_size_m": [
+        0.61,
+        1.295,
+        0.61
+      ],
+      "blender": "5.3.1",
+      "bytes": 547192
+    },
+    "pressure_valve": {
+      "script": "823956a5a7a33a9c",
+      "triangles": 1528,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.16,
+        0.3,
+        0.09
+      ],
+      "row_size_m": [
+        0.16,
+        0.3,
+        0.1
+      ],
+      "blender": "5.3.1",
+      "bytes": 261048
+    },
+    "recycler": {
+      "script": "13982825d99d6d19",
+      "triangles": 9896,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.704,
+        1.199,
+        0.707
+      ],
+      "row_size_m": [
+        0.7,
+        1.2,
+        0.7
+      ],
+      "blender": "5.3.1",
+      "bytes": 665856
+    },
+    "refinery": {
+      "script": "e923e082b865ced5",
+      "triangles": 16112,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.7,
+        1.9,
+        0.692
+      ],
+      "row_size_m": [
+        0.7,
+        1.9,
+        0.7
+      ],
+      "blender": "5.3.1",
+      "bytes": 962516
+    },
+    "respawn_pod": {
+      "script": "e703958bf4ba30dd",
+      "triangles": 4628,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.9,
+        2.2,
+        0.905
+      ],
+      "row_size_m": [
+        0.9,
+        2.2,
+        0.9
+      ],
+      "blender": "5.3.1",
+      "bytes": 490452
+    },
+    "rolling_mill": {
+      "script": "710e1d1862995c76",
       "triangles": 9948,
       "px": 1024,
       "pictures": [
         "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.9,
+        1.105,
+        0.588
+      ],
+      "row_size_m": [
+        0.9,
+        1.1,
+        0.6
+      ],
+      "blender": "5.3.1",
+      "bytes": 719996
+    },
+    "sewing_machine": {
+      "script": "2b0f5acce21deec5",
+      "triangles": 5424,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.9,
+        0.801,
+        0.5
+      ],
+      "row_size_m": [
+        0.9,
+        0.8,
+        0.5
+      ],
+      "blender": "5.3.1",
+      "bytes": 1296688
+    },
+    "shelf": {
+      "script": "d0914ce18dd92210",
+      "triangles": 7080,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.9,
+        0.9,
+        0.56
+      ],
+      "row_size_m": [
+        0.9,
+        0.9,
+        0.56
+      ],
+      "blender": "5.3.1",
+      "bytes": 1390248
+    },
+    "shower": {
+      "script": "8502eb1d14fa1aee",
+      "triangles": 10620,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.9,
+        2.097,
+        0.925
+      ],
+      "row_size_m": [
+        0.9,
+        2.1,
+        0.9
+      ],
+      "blender": "5.3.1",
+      "bytes": 662148
+    },
+    "side_table": {
+      "script": "7f76ebcdba2e40d5",
+      "triangles": 3736,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.32,
+        0.464,
+        0.799
+      ],
+      "row_size_m": [
+        1.32,
+        0.46,
+        0.8
+      ],
+      "blender": "5.3.1",
+      "bytes": 1396020
+    },
+    "steel_bench": {
+      "script": "d02f72ed69211df0",
+      "triangles": 10024,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        1.898,
+        0.448,
+        0.595
+      ],
+      "row_size_m": [
+        1.9,
+        0.45,
+        0.6
+      ],
+      "blender": "5.3.1",
+      "bytes": 732908
+    },
+    "stove": {
+      "script": "f2b9dfd14ddb1fb7",
+      "triangles": 8744,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.8,
+        0.9,
+        0.702
+      ],
+      "row_size_m": [
+        0.8,
+        0.9,
+        0.7
+      ],
+      "blender": "5.3.1",
+      "bytes": 525616
+    },
+    "trunk_power": {
+      "script": "f55b8a82a8af614d",
+      "triangles": 5108,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.4,
+        0.6,
+        0.121
+      ],
+      "row_size_m": [
+        0.4,
+        0.6,
+        0.12
+      ],
+      "blender": "5.3.1",
+      "bytes": 470016
+    },
+    "trunk_water": {
+      "script": "89d97d4960a84a31",
+      "triangles": 6872,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.45,
+        0.999,
+        0.452
+      ],
+      "row_size_m": [
+        0.45,
+        1,
+        0.45
+      ],
+      "blender": "5.3.1",
+      "bytes": 571864
+    },
+    "wardrobe": {
+      "script": "218f17118686aa58",
+      "triangles": 3368,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.94,
+        2,
+        0.594
+      ],
+      "row_size_m": [
+        0.94,
+        2,
+        0.59
+      ],
+      "blender": "5.3.1",
+      "bytes": 1272344
+    },
+    "washer": {
+      "script": "bf8d457a120ab243",
+      "triangles": 9948,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
         "orm"
       ],
       "size_m": [
@@ -20,7 +827,114 @@
         0.6
       ],
       "blender": "5.3.1",
-      "bytes": 587896
+      "bytes": 592828
+    },
+    "water_heater": {
+      "script": "f131497b991c1335",
+      "triangles": 10144,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.464,
+        1.56,
+        0.466
+      ],
+      "row_size_m": [
+        0.46,
+        1.56,
+        0.46
+      ],
+      "blender": "5.3.1",
+      "bytes": 611148
+    },
+    "water_purifier": {
+      "script": "741e2de8cffc16b1",
+      "triangles": 8946,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.556,
+        0.7,
+        0.556
+      ],
+      "row_size_m": [
+        0.56,
+        0.7,
+        0.56
+      ],
+      "blender": "5.3.1",
+      "bytes": 641244
+    },
+    "water_tank": {
+      "script": "f1c949dc238bf870",
+      "triangles": 11288,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        1.778,
+        2.193,
+        1.786
+      ],
+      "row_size_m": [
+        1.8,
+        2.2,
+        1.8
+      ],
+      "blender": "5.3.1",
+      "bytes": 697704
+    },
+    "wood_stove": {
+      "script": "f1e6e9abe04217d4",
+      "triangles": 6536,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.664,
+        0.765,
+        0.644
+      ],
+      "row_size_m": [
+        0.664,
+        0.765,
+        0.657
+      ],
+      "blender": "5.3.1",
+      "bytes": 580168
+    },
+    "workbench": {
+      "script": "5b563067314be160",
+      "triangles": 5580,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.2,
+        0.9,
+        0.596
+      ],
+      "row_size_m": [
+        1.2,
+        0.9,
+        0.6
+      ],
+      "blender": "5.3.1",
+      "bytes": 1632084
     }
   }
 }

@@ -114,8 +114,8 @@ Read this part even if you skip the physics.
 ### Who to call when someone is in the water
 
 Call as soon as you see it, or send somebody to call while you throw. If
-you are on the shore with only a phone, use the middle column (our
-reading).
+you are on the shore with only a phone, use the middle column, even if the
+person is far out at sea (our reading).
 
 | Where you are | On a river or a lake, or from the shore | From a boat at sea, or for someone out at sea |
 | --- | --- | --- |

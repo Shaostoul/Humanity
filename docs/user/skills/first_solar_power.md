@@ -202,7 +202,9 @@ emergency preparedness guidance:
 Two cautions of our own, not from the sources: unplug the station once it
 is full, and do not leave it charging while you sleep.
 
-If a battery ever smokes or flames, get out and call 911. There is no
+If a battery ever smokes or flames, get out and call 911 (outside the
+United States, your own fire service; [First Aid Until Help
+Arrives](first_aid_until_help_arrives.md) lists some numbers). There is no
 beginner-level response to a lithium fire.
 
 ## What a realistic budget buys (2026 prices, will drift)

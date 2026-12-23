@@ -207,36 +207,6 @@ pub fn needs_rebuild(id: &str) -> bool {
     built != u64::MAX && signature(texture_divisor(id, adapter_memory())) != built
 }
 
-/// Divide an RGBA8 image's sides by `divisor` with a box filter, for the Simple level: each
-/// output texel the mean of the `divisor` x `divisor` texels under it (in the texture's own sRGB
-/// values: a model texture's neighbouring texels are close, so the error of not going through linear
-/// light is under a step of 8 bits for these textures). Returns the input unchanged at divisor 1.
-pub fn shrink_rgba(rgba: Vec<u8>, w: u32, h: u32, divisor: u32) -> (Vec<u8>, u32, u32) {
-    if divisor <= 1 || w < divisor || h < divisor {
-        return (rgba, w, h);
-    }
-    let (nw, nh) = (w / divisor, h / divisor);
-    let mut out = vec![0u8; (nw * nh * 4) as usize];
-    let n = (divisor * divisor) as u32;
-    for y in 0..nh {
-        for x in 0..nw {
-            let mut acc = [0u32; 4];
-            for j in 0..divisor {
-                for i in 0..divisor {
-                    let s = (((y * divisor + j) * w + x * divisor + i) * 4) as usize;
-                    for c in 0..4 {
-                        acc[c] += rgba[s + c] as u32;
-                    }
-                }
-            }
-            let d = ((y * nw + x) * 4) as usize;
-            for c in 0..4 {
-                out[d + c] = ((acc[c] + n / 2) / n) as u8;
-            }
-        }
-    }
-    (out, nw, nh)
-}
 
 #[cfg(test)]
 mod tests {
@@ -260,18 +230,13 @@ mod tests {
         assert_eq!(level("no-such-level").id, DEFAULT_LEVEL, "an unknown id falls back to Auto");
     }
 
-    /// SIMPLE TAKES A QUARTER OF THE TEXTURES: halving each side keeps the image's mean colour and
-    /// makes a quarter of the texels; from the measured Full figures Simple takes the meshes and a
+    /// SIMPLE TAKES A QUARTER OF THE TEXTURES (it leaves out each picture's biggest copy,
+    /// `renderer::model_materials::model_look`): from the measured Full figures Simple takes the meshes and a
     /// quarter of the textures, Boxes nothing. Seen red 2026-11-09 with the meshes left out of a
     /// level's figure (the Settings page showed 72 MB for a home whose models took 140 MB:
     /// "Simple keeps the meshes": 100 against 150).
     #[test]
     fn simple_takes_a_quarter_of_the_textures() {
-        let rgba: Vec<u8> = (0..(8 * 8 * 4)).map(|i| (i % 251) as u8).collect();
-        let (out, w, h) = shrink_rgba(rgba.clone(), 8, 8, 2);
-        assert_eq!((w, h, out.len()), (4, 4, 4 * 4 * 4));
-        let mean = |v: &[u8]| v.iter().map(|&b| b as u64).sum::<u64>() / v.len() as u64;
-        assert!(mean(&out).abs_diff(mean(&rgba)) <= 1, "the mean colour is kept");
         assert_eq!(level_bytes(2, (400, 50)), 150, "Simple keeps the meshes");
         assert_eq!(level_bytes(0, (400, 50)), 0, "Boxes takes nothing");
         assert_eq!(level_bytes(1, (400, 50)), 450, "Full takes both");
