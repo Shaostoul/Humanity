@@ -227,7 +227,8 @@ change shows at the next start.
 | `data/gui/theme.ron` | no, from a text editor | read at start (`engine_boot.rs:86`); Settings' theme editor changes it live and writes the file. Note `load_theme` and `Theme::save` look for `data/gui/theme.ron` under the working folder and the exe's folder, not the resolved data folder (`src/gui/theme.rs:722`, `:954`) |
 | `data/keymaps.ron` (the F1 key list) | no | read at start (`engine_boot.rs:118`) |
 | `data/laws/laws.json` | no | a `OnceLock` (`src/gui/laws.rs:177`) |
-| `data/particles.ron` | no | read once at start (`engine_boot.rs:300`, `src/renderer/particles.rs:406`) |
+| `data/particles.ron` | yes (2026-12-22) | every effect in the air changes when it is saved; a file that does not read is refused and named on screen, and an effect being changed on the effects row keeps those changes (`src/renderer/particle_defs.rs`) |
+| `data/dev/effects_row.ron` | yes (2026-12-22) | the effects row is laid out again (`src/engine/effects_row.rs`) |
 | `data/updater/*.json` | no | read once a run (`src/updater/choices.rs:4`) |
 | `data/gui/garment_textures.json` | no | "a change takes effect at the next start" (`src/gui/garment_textures.rs`, `LEVELS_PATH`) |
 | the pack catalogues (`data/music/packs.ron`, `data/models/packs.ron`, `data/maps/packs.json`) | when their user next reads them | read from disk each time a reader needs them: the Settings sections, the music's build (`src/engine/music.rs:337`), the home's furniture (`src/engine/home_meshes.rs:1029`), the Maps page (`src/gui/pages/maps/planet_view/places.rs:114`); not watched ([downloadable-packs.md](downloadable-packs.md)) |
@@ -319,8 +320,7 @@ or its file is not watched. Person's state never goes in `load_data_registries`:
   parameters. Changes detected by file watcher trigger hot-reload", and its `enable_hot_reload` row
   says "Enable F5 hot-reload for assets and configs". Only 10 of its 24 rows have a reader; there is no
   F5 reload.
-- **Comments that claim a reload that does not exist:** `src/renderer/particles.rs:4` ("Emitter types
-  are loaded from `data/particles.ron` and are hot-reloadable"; it is read once at start), and
+- **A comment that claims a reload that does not exist:**
   `src/renderer/shader_loader.rs:3` ("Shaders live in `assets/shaders/*.wgsl` and are reloaded on
   change"; only the PBR parts are). `ShaderLoader::watch`, `poll_changes` and `recompile` have no
   caller: the real reload is the mtime poll in `src/renderer/mod.rs`.
@@ -405,7 +405,7 @@ load runs on a worker thread and is swapped in when it arrives (section 2, step 
 ### Rung 2: the other files that need a restart today
 
 One gate each, in the same style (read whole, refuse with words, keep what it had), in this order:
-`data/sounds.toml` (the engine's sound catalogue, `engine_boot.rs:291`), `data/particles.ron`,
+`data/sounds.toml` (the engine's sound catalogue, `engine_boot.rs:291`), `data/particles.ron` (done 2026-12-22),
 `data/keymaps.ron`, `data/gui/theme.ron` from a text editor, `data/laws/laws.json`,
 `data/gui/garment_textures.json`, then the words (`data/i18n/*.json`: the catalogue is a `OnceLock`
 and `t()` hands out `&'static str`, so it needs its own design before it can be swapped). The game.csv

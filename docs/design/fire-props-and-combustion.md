@@ -66,9 +66,8 @@ Each was checked against the code before the doc was changed.
 - docs/FEATURES.md (Particle System, Particle Emitters, Bloom) and STATUS.md (particle and bloom rows) now say which of the 15 emitters are actually spawned (leaf_drift, dive_bubbles, space_dust, rain, snow, plus dust and sparks from weather events; fire, smoke and explosion are never spawned), and name the live `particles.wgsl`.
 - ENGINE_REFERENCE.md now describes the sun shadow map, the CPU and GPU particle paths, and bloom as built but never run (nothing calls `BloomPass::apply`, which is stricter than "off by default"). The rest of its v0.88 renderer picture is flagged as not re-audited.
 - model-pipeline.md: only the base-colour texture is used (at most 1024 px); the other maps and the material's numbers are not. Also corrected: machine models ARE scaled on load, to their def's height (v0.1324).
-- particles.ron's header now says it is read once at startup.
+- particles.ron's header said it is read once at startup; since 2026-12-22 the file is read live (`src/renderer/particle_defs.rs`).
 - The v0.1065 snowflake in the unused `particle.wgsl` (da795adc) is recorded in FEATURES.md: new particle shapes go in `particles.wgsl`, which today ignores the `shape` value the CPU already sends.
-- Still wrong, left for the next Rust change because this was a docs-only fix: the module comment at the top of `src/renderer/particles.rs` also claims the definitions are hot-reloadable.
 
 ---
 

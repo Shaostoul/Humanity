@@ -1,12 +1,32 @@
 // HumanityOS Particle Emitter Definitions
-// Particle system configurations. Read ONCE at startup (src/lib.rs, where the
-// ParticleSystem is built); this file is NOT hot-reloaded, so edits show on the
-// next launch. Defining an emitter here does not put it on screen: something in
-// code has to spawn it (see "Particle System" in docs/FEATURES.md for which ones do).
-// Each emitter type defines how particles spawn, move, and look.
+// Each row says how one effect's particles come out, move and look. Save this file while the
+// game runs and every effect changes on the spot; a file that does not read is refused, and the
+// effects stay as they were.
 //
-// Used by: src/renderer/particles.rs
-// Format: map of emitter_id -> ParticleEmitterDef
+// To see them all: turn Developer mode on and walk along the first street outside your home.
+// Every row here has its own stand there, calm, as it is and strong, with a panel that changes
+// it while it runs and saves it back into this file, notes and all (data/dev/effects_row.ron).
+// A row here is on that street by itself; anywhere else something in the game has to start it
+// (see "Particle System" in docs/FEATURES.md for what does).
+//
+// The fields, each of which may be left out:
+//   max_particles     the most alive at once
+//   spawn_rate        how many come out a second, in a steady stream
+//   burst             how many come out at once each time it goes off (then spawn_rate rests)
+//   lifetime_min/max  how long each one lives, in seconds
+//   speed_min/max     how fast it leaves, in metres a second
+//   direction         which way it leaves: (sideways, up, along); (0, 0, 0) is every way at once
+//   spread_angle_deg  how far off that way it may go, in degrees
+//   gravity           what pulls on it afterwards, metres a second each second; up is positive
+//   size_start/end    how big it is when it comes out and when it ends, in metres
+//   color_start/end   (red, green, blue, how solid), each 0 to 1
+//   emissive          its own light; 0 is lit by the scene and dim at night
+//   blend_mode        "alpha" covers what is behind it, "additive" adds light to it
+//   spawn_radius      it starts anywhere this far from the middle, in metres
+//   streak_stretch    drawn as a streak this many seconds of travel long
+//   shape             0 a soft dot, 1 a snowflake
+//
+// Used by: src/renderer/particle_defs.rs (this file), src/renderer/particles.rs (what is in the air)
 
 {
     "fire": (
@@ -183,7 +203,7 @@
     ),
     "explosion": (
         max_particles: 300,
-        spawn_rate: 300.0,   // burst: all at once
+        burst: 300,          // all at once
         lifetime_min: 0.3,
         lifetime_max: 1.0,
         speed_min: 3.0,
