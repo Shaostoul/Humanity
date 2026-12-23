@@ -489,7 +489,7 @@
         // mirror over it (its glass from 1.1 to 1.9 m, flush on the wall, facing into the room): a
         // real reflection (the catalog's `mirror`) and the look editor's station (rooms.ron's
         // wetroom, `customize_appearance`).
-        (id: "bath_sink_1", machine: "bath_sink", room: "room-wet", offset: (3.02, 0.4, 0.4), rotation: 90.0, zone: "home"),
+        (id: "bath_sink_1", machine: "bath_sink", room: "room-wet", offset: (3.024, 0.4, 0.4), rotation: 90.0, zone: "home"),
         (id: "mirror_1", machine: "mirror", room: "room-wet", offset: (3.067, 1.1, 0.4), rotation: 90.0, zone: "home"),
         (id: "washer_1", machine: "washer", room: "room-wet", offset: (2.9, 0.0, 1.25), rotation: 270.0, zone: "home"),
         // The 150 L water heater, in the wet corner's corner beside its door, against the wall to the
