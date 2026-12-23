@@ -816,6 +816,8 @@ fn download(tag: &str, served: &[u8], listed_as: Option<&[u8]>) -> Download {
         charging: None,
         files_must_come: false,
         gate: |_| hold::Read::NoHold,
+        trial: None,
+        current: "0.1600.8".into(),
         notes: NotesJob::default(),
         files: None,
     };
@@ -1241,6 +1243,8 @@ fn files_that_could_not_come_are_tried_again_by_a_download_by_itself() {
             charging: None,
             files_must_come: must,
             gate: |_| hold::Read::NoHold,
+            trial: None,
+            current: "0.1600.8".into(),
             notes: NotesJob::default(),
             files: Some(Job {
                 tag: "v0.1600.9".into(),
@@ -1491,6 +1495,8 @@ fn the_program_is_never_held_behind_the_question() {
         charging: None,
         files_must_come: true,
         gate: |_| hold::Read::NoHold,
+        trial: None,
+        current: "0.1600.8".into(),
         notes: NotesJob::default(),
         files: Some(Job {
             tag: "v0.1600.9".into(),
@@ -1631,4 +1637,60 @@ fn a_sync_for_an_older_release_never_touches_a_newer_ones_files() {
     assert!(matches!(got, Synced::Skipped { .. }), "a sync of an older release staged beside a newer one's files: {got:?}");
     assert_eq!(data_sync::ready_of(&newer), Some(ready), "a sync of an older release discarded a newer one's waiting files");
     assert_eq!(std::fs::read(s.job.updates.join(LEFT_OUT_NAME)).ok().as_deref(), Some(&note[..]), "the note of files left out went though nothing was staged");
+}
+
+/// A VERSION THAT DOES NOT RUN ON THIS COMPUTER NEVER GOES IN (2026-12-23): the finished file is started once
+/// first (trial.rs), only after its bytes proved to be the signed ones; when it does not run, the version in
+/// place stays, nothing is kept beside it as if it had been replaced, the refusal is final, and the checked
+/// download is kept so Try again costs none. One that runs goes in, and the way back from it is written down.
+#[test]
+fn a_version_that_does_not_run_here_never_goes_in() {
+    let p = program(1);
+    let (r, _rx) = reply();
+    let mut d = download("dl_trial_no", &p, Some(&p));
+    d.job.trial = Some(|file, version| if std::fs::read(file).unwrap() == program(1) && version == "v0.1600.9" { Err("a library is missing".into()) } else { Ok(()) });
+    let got = download_and_apply(&d.job, &r);
+    assert!(matches!(&got, Err(f) if f.key == "app_update.does_not_run" && f.detail == "a library is missing"), "it went in, or was refused for something else: {got:?}");
+    assert_eq!(std::fs::read(&d.job.exe_path).unwrap(), b"v0.1600.8", "the version in place changed");
+    assert!(!old_exe(&d.job.exe_path).exists(), "the version in place counts as replaced");
+    d.job.trial = Some(|_, _| Ok(()));
+    download_and_apply(&d.job, &r).expect("the program runs now");
+    assert_eq!(std::fs::read(&d.job.exe_path).unwrap(), p);
+    assert_eq!(d.server.ranges_for(&format!("/v0.1600.9/{ASSET}")).len(), 1, "Try again downloaded it again");
+    assert!(crate::updater::way_back::can_go_back(&d.job.exe_path, "0.1600.9"), "the way back from it was not written down");
+
+    let mut d = download("dl_trial_other_bytes", &p, Some(&program(2)));
+    d.job.trial = Some(|_, _| panic!("bytes that are not the signed ones were started"));
+    let got = download_and_apply(&d.job, &r);
+    assert!(matches!(&got, Err(f) if f.key == "app_update.not_signed_release"), "{got:?}");
+}
+
+/// Only a version newer than the one running is tried: an older one, picked by hand in Settings, may not
+/// know the flag, and would open as itself.
+#[test]
+fn an_older_version_is_not_tried_before_it_goes_in() {
+    let mut u = Updater::new("0.1600.8");
+    u.available_releases = vec![desktop_release("v0.1600.9"), desktop_release("v0.1600.7")];
+    assert!(u.desktop_download("v0.1600.9", false).unwrap().trial.is_some(), "a newer version goes in untried");
+    assert!(u.desktop_download("v0.1600.7", false).unwrap().trial.is_none(), "an older version is started to be tried");
+}
+
+/// THE VERSION THE PERSON WENT BACK FROM IS NOT INSTALLED BY ITSELF AGAIN (way_back.rs): found by a check it is
+/// offered in Settings, for them to choose, and neither downloads nor stands on the line; the version after
+/// it installs by itself as always.
+#[test]
+fn a_version_the_person_went_back_from_is_not_installed_by_itself_again() {
+    let found = |version: &str| {
+        let mut u = offered_desktop("v0.1601.0", InstallMode::ByItself);
+        u.went_back = Some(crate::updater::way_back::Record { version: "0.1601.0".into(), ..Default::default() });
+        u.available_releases = vec![desktop_release(version)];
+        u.evaluate_update();
+        u.settle_desktop();
+        u
+    };
+    let u = found("v0.1601.0");
+    assert!(matches!(&u.state, UpdateState::Available { version, .. } if version == "v0.1601.0"), "{:?}", u.state);
+    assert!(!u.offer_shown(), "the line offers it");
+    let u = found("v0.1601.1");
+    assert!(matches!(&u.state, UpdateState::Downloading { version, .. } if version == "v0.1601.1"), "the version after it waits too: {:?}", u.state);
 }

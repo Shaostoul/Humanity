@@ -86,14 +86,23 @@ bottom of every page, never a window that interrupts, and Settings > Updates say
    to the manifest's. A continued download that does not match is fetched whole
    once; a server whose bytes do not match is passed over for the next address; when none is left,
    nothing installs and the line says the release did not check out.
-7. **The hold once more** (`swap_gate`), since a download can take minutes.
-8. **The finished file once more**, the last thing before it goes in (`is_file_of`): its size and its
+7. **The trial run** (`trial.rs`, 2026-12-23), for a version newer than the one running: the finished file,
+   its hash now proven, is started once as `<file> --runs-here`. `main.rs` answers that before its first other
+   step: it prints "HumanityOS <version> runs here" and ends, with no window, log, data, settings, identity,
+   network or graphics card. Another answer, a bad end, no start, or no end within a minute (`LIMIT`: a
+   security program may read all 180 MB first) is final for this run: the line says that the new version
+   does not run on this computer, with the reason under it, and the version in place stays. The checked
+   download is kept. A release whose program did not answer could update nobody, so
+   `.github/workflows/build-desktop.yml` asks each program it builds before it is published.
+8. **The hold once more** (`swap_gate`), since a download can take minutes.
+9. **The finished file once more**, the last thing before it goes in (`is_file_of`): its size and its
    SHA-256 are the manifest's, or it is deleted and fetched again at the next try.
-9. **The swap** (`apply_update`). Windows: write `restart_target.txt`, rename
+10. **The swap** (`apply_update`). Windows: write `restart_target.txt`, rename
    the running exe to `<name>.exe.old` (a running exe can be renamed, not deleted), rename the download
    into its place, check it. macOS and Linux: mark it executable, keep the old one, rename. A
-   swap that fails keeps the checked download as the part, so Try again costs no download.
-10. **The notes** for What's new (`keep_notes`, `whats_new.rs`): the signed notes when the manifest
+   swap that fails keeps the checked download as the part, so Try again costs no download. Right after it,
+   the record for the way back is written (below).
+11. **The notes** for What's new (`keep_notes`, `whats_new.rs`): the signed notes when the manifest
    lists their hash, else the release's own text marked unsigned.
 
 The new version starts the next time HumanityOS opens; the app never restarts by itself.
@@ -102,6 +111,38 @@ file waits two seconds for this process to end, starts the exe and deletes itsel
 focus state forward, so a background launch comes back in the background). A start deletes the part
 files of versions not newer than the running one (`cleanup_old_versions`); the `.old` exe stays until
 the next swap, to go back to if the version running is held back.
+
+### Going back to the version before
+
+`way_back.rs` (2026-12-23), for a version that starts but does not stay up. The swap writes one small file
+beside the program, `<name>.last-update.json`: the version put in place, the one before it, and how it has
+fared. The game counts each of its starts there as unfinished (`Start::begin`, from `main.rs` before the
+logs, the window and the graphics), and takes the count back when it ends well or has run five minutes
+(`RAN_A_WHILE`). One good end settles it: from then on nothing offers to go back from that version. With no
+update there is no file, so a developer's build and a script's boot are never counted or asked.
+
+Two places offer it, each with the version before still beside the program:
+
+- **the icon beside the clock**: after two crashes in a row its menu has **Go back to the version before**
+  (`notifications/tray.rs` `GO_BACK`);
+- **the game itself, at the third start in a row that no good end came before**: for a desktop that shows no
+  icon, and for a crash that takes the icon down too.
+
+Both start one short program, `HumanityOS --way-back`, so that a fault in the game or the base service does
+not reach it. It asks in the system's own plain window (Windows' message box, macOS' `osascript`, `zenity`
+or `kdialog` on Linux), with No as the answer Enter gives. The question names both versions, says that
+what was made with the newer one stays but the older one may not read all of it, and names the folder of
+the copy. On Yes, in this order: the base service is stopped; **a copy of the person's files, saves and
+messages** goes into a new folder, `backups/before-going-back-from-<version>/` (`storage::keep_person_files`);
+the program and its data files go back (`desktop::roll_back`, `data_sync::mark_put_back`); the version left is
+written down; the version before starts. If the copy cannot be made, nothing goes back and a window says
+why. The version left is not installed by itself again, nor offered on the line: Settings > Updates says so,
+with the copy's folder, and still installs it when the person chooses it. A version put back by hand, as the
+guide describes, finds the same record as it starts, and does not install the one it came back from
+either.
+
+The copy is always made, because no save, settings file or database here carries the version that wrote it,
+so nothing can tell beforehand whether the older program reads all of it.
 
 ### Install by itself, or ask first
 
@@ -190,7 +231,7 @@ an Android app cannot go back). Installing an older version goes through the sam
   `HumanityOS-data-<tag>.tar.gz`, the APK and its `.sha256`, the update APK, `release-notes.md`,
   `release-hold.json` and its signature.
 - Beside the exe: `<name>.exe.old`, the version's `.update-<version>.part`, `<name>.update.lock` (empty;
-  only its lock counts), `restart_target.txt`, `<name>.restart.bat`. Beside the data folder: `updates/` (`data-<version>/`, `replaced-<version>/`,
+  only its lock counts), `<name>.last-update.json` (the way back), `restart_target.txt`, `<name>.restart.bat`. Beside the data folder: `updates/` (`data-<version>/`, `replaced-<version>/`,
   `data-held.json`, the kept notes), `kept-edits/`.
 - Environment: `HUMANITY_NO_HANDOFF` (never by itself).
 
@@ -205,6 +246,12 @@ an Android app cannot go back). Installing an older version goes through the sam
   presses (BUG-715). Tests: `desktop_tests.rs::a_finished_file_that_changed_never_goes_in`,
   `two_downloads_of_one_version_take_turns`, `two_versions_at_once_each_go_in_as_themselves`,
   `fetch_tests.rs::the_hash_is_the_finished_files_own`.
+- **A version that does not run on this computer never takes the place of one that does, and only bytes
+  the signed record vouches for are ever started.** Tests:
+  `desktop_tests.rs::a_version_that_does_not_run_here_never_goes_in`, `trial_tests.rs`.
+- **Nothing goes back without a press, nor without a copy of the person's things first, and a version gone
+  back from is not installed by itself again.** Tests: `way_back_tests.rs`,
+  `desktop_tests.rs::a_version_the_person_went_back_from_is_not_installed_by_itself_again`.
 - **A mirror is trusted for nothing, GitHub comes first, and a mirror on this computer or a private
   network is refused** (`mirror_tests.rs::the_servers_are_data_and_github_comes_first`,
   `a_server_on_this_computer_or_a_private_network_is_refused`).
@@ -228,14 +275,16 @@ an Android app cannot go back). Installing an older version goes through the sam
 
 ## 6. Limits and known gaps
 
-- **Nothing brings the version before back when a new one does not start** (checked against the code
-  2026-12-23). The replaced exe stays beside the new one as `<name>.exe.old` (`<name>.old` elsewhere), but
-  only a hold puts it back (`desktop::roll_back`), and it is the new version that reads the hold as it runs.
-  A program that cannot run at all leaves the data files as they were; one that starts and then crashes has
-  already moved its new data files in (`commit_at_start`, the first thing the window's start does), and the
-  version before then reads newer files. When only the game crashes, the icon beside the clock stays and
-  offers to start it again, not to go back. The way out by hand is in the person's guide,
+- **What the way back does not reach** (2026-12-23). The first version with it came in by an update of a
+  version without it, which wrote no record, so going back from that one is by hand; so is going back from
+  a version older than it, picked in Settings. On Linux without `zenity` or `kdialog` nothing can ask, and
+  the game starts as usual. A crash of the graphics driver that takes the whole computer down counts like
+  any other start without a good end. The way by hand is in the person's guide,
   [getting-started.md](../user/getting-started.md), "If HumanityOS will not open after an update".
+- **No window shows how far the copy is.** It takes a moment for most people, and longer for somebody who
+  runs a relay of their own from this computer, whose database is copied too.
+- **The trial run does not show whether the graphics start**: that would open a window and use the graphics
+  card. The way back is for that.
 - **macOS "Only while charging" cannot tell** (`power.rs` answers `Power::Unknown` there, which counts
   as charging, and Settings says so on that computer).
 - **The version picker lists every release that is not a draft among the newest twenty**
@@ -254,15 +303,6 @@ download) and the rest of S7 (single files, the release list and the hold from o
 "Not yet recorded on a phone" lists what only a phone can show. Peer-to-peer seeding of updates is designed in
 [staged_download_and_trusted_seeding.md](staged_download_and_trusted_seeding.md) and not built.
 
-**A way back from a version that does not start** (planned 2026-12-23, not built yet), the smallest safe one,
-in two parts. First, before the swap, the finished file is run once with a flag that only says its version
-and ends: one that cannot run on this computer (a missing library, a blocked file) never goes in. Second,
-the base service, which already counts the game's crashes in a row (`src/base/mod.rs`, A CRASHED GAME),
-offers **Go back to the version before** on its icon after two crashes of a version that never once ended
-well: the exe and the data files go back together (`roll_back` and `mark_put_back`, both built for holds), and
-that version is not installed by itself again. Nothing goes back without a press. Not covered by it: a
-desktop that shows no icon, and a crash that takes the base service too; there the guide's way stands.
-
 [update_distribution_architecture.md](update_distribution_architecture.md) is a March 2026 proposal,
 marked by its own banner as not the shipped design. Against it:
 
@@ -272,7 +312,7 @@ marked by its own banner as not the shipped design. Against it:
 | `updates.united-humanity.us` as the primary source, GitHub as fallback | not built: GitHub is primary; the project's server is a mirror for the big files |
 | signed manifests, signature and hash checked before install | built (section 2) |
 | refuse a downgrade unless authorised | the automatic offer is newer-only; the version picker installs an older one when the person picks it |
-| a local rollback cache of the last good version | partly: the replaced exe and files are kept until the next update, for holds |
+| a local rollback cache of the last good version | built: the replaced exe and files are kept until the next update, for holds and for the way back |
 | an emergency rollback switch | built as the signed hold |
 | content bundles reloaded without a restart | not built: changed files move in at the next start |
 | percentage canary rollouts | not built |
@@ -287,7 +327,7 @@ Suggestions (not decided): filter asset releases out of the version picker; corr
   `apply_update`, `restart_into_update`, `cleanup_old_versions`.
 - `src/updater/fetch.rs` (resumable, hashed downloads), `data_sync.rs` (the data manifest, staging,
   commit), `desktop.rs` (the desktop's plan, kept edits, undo and roll back), `hold.rs`, `phone.rs`,
-  `power.rs`, `choices.rs`, `whats_new.rs`.
+  `power.rs`, `choices.rs`, `whats_new.rs`, `trial.rs` (the trial run), `way_back.rs` (going back).
 - `crates/humanity-protocol/src/release_signature.rs`, `release_hold.rs`; `src/release_update.rs`.
 - `src/gui/pages/settings/updates.rs`, `release_hold.rs`; `src/gui/bottom_strip/update_offer.rs`.
 - `data/updater/`; `data/release/signing_pubkeys.json`.

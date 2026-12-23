@@ -540,6 +540,13 @@ fn after_a_crash_the_tray_offers_to_start_again_and_after_two_more() {
     assert_eq!(ids(Look { crashes: 1, ..Look::default() }), ["crashed", "play", "crash:log", "open:chat", "lock", "quit"], "one crash");
     assert_eq!(ids(Look { crashes: 2, ..Look::default() }), ["crashed", "play", "play:simplest", "crash:log", "crash:report", "open:chat", "lock", "quit"], "two in a row");
     assert_eq!(ids(Look { crashes: 2, playing: true, ..Look::default() }), ["play", "open:chat", "lock", "quit"], "started again: the crash lines go");
+    // Go back to the version before (2026-12-23): after two in a row, where there is one to go back to.
+    let new = Look { can_go_back: true, ..Look::default() };
+    assert!(!ids(Look { crashes: 1, ..new }).contains(&"crash:go_back".to_string()), "one crash offers to go back");
+    assert_eq!(ids(Look { crashes: 2, ..new }), ["crashed", "play", "play:simplest", "crash:go_back", "crash:log", "crash:report", "open:chat", "lock", "quit"], "two in a row of a new version");
+    assert!(!ids(new).contains(&"crash:go_back".to_string()), "a version that did not stop offers to go back");
+    assert_eq!(action("crash:go_back", &file), Some(Action::GoBack));
+    assert!(new.menu_differs(&Look::default()), "the menu would not be drawn again");
     let crashed = Look { crashes: 1, ..Look::default() }.menu(&file);
     assert!(matches!(&crashed[0], MenuLine::Item { enabled: false, .. }), "the line saying it stopped cannot be clicked");
     assert!(matches!(&crashed[1], MenuLine::Item { text, .. } if text == humanity_core::i18n::t("base.tray_play_again")), "Play reads Start Project Universe again");

@@ -74,6 +74,16 @@ pub mod whats_new;
 #[cfg(feature = "native")]
 pub mod desktop;
 
+/// The trial run of a new version before it goes in (2026-12-23).
+#[cfg(all(feature = "native", not(target_os = "android")))]
+#[path = "updater/trial.rs"]
+pub mod trial;
+
+/// "Go back to the version before", for a version that does not stay up (2026-12-23).
+#[cfg(feature = "native")]
+#[path = "updater/way_back.rs"]
+pub mod way_back;
+
 /// A loopback web server that answers ranges, and misbehaves on purpose, for the updater's tests (and the
 /// map packs', crate::map_packs).
 #[cfg(all(test, feature = "native"))]
@@ -560,6 +570,11 @@ pub struct Updater {
     /// The app is away from the screen (a phone's app left: [`Self::left_app`]). `None` while it is
     /// on the screen.
     away: Option<Away>,
+    /// The version the person went back from to this one (way_back.rs): not installed by itself again
+    /// ([`Self::evaluate_update`]), and Settings > Updates says so, with where the copy of their things is.
+    pub went_back: Option<way_back::Record>,
+    /// When this run has gone on long enough to say that this version works (way_back.rs `works`), once.
+    works_at: Option<std::time::Instant>,
     /// The version this start was updated to by the last hand-off to Android
     /// ([`phone::take_updated`]): the line says "Updated to" once, until Close or the next start.
     pub updated_to: Option<String>,
@@ -626,6 +641,7 @@ pub struct Updater {
 impl Updater {
     pub fn new(current_version: &str) -> Self {
         let (tx, rx) = std::sync::mpsc::channel();
+        let exe_path = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("HumanityOS.exe"));
         Self {
             channel: UpdateChannel::AlwaysLatest,
             state: UpdateState::Idle,
@@ -640,6 +656,8 @@ impl Updater {
             waker: Waker::default(),
             offer_hidden: None,
             held: None,
+            went_back: way_back::went_back_from(&exe_path, current_version),
+            works_at: Some(std::time::Instant::now() + way_back::RAN_A_WHILE),
             tx,
             rx,
             install_mode: InstallMode::default(),
@@ -695,7 +713,7 @@ impl Updater {
             restart_at_start: false,
             files_unfinished: None,
             android: phone::ANDROID,
-            exe_path: std::env::current_exe().unwrap_or_else(|_| PathBuf::from("HumanityOS.exe")),
+            exe_path,
             relaunch_behind: false,
             relaunch_quiet: false,
         }
@@ -830,9 +848,19 @@ impl Updater {
             charging: (by_itself && self.charging_only).then_some(self.power),
             files_must_come: by_itself && desktop_updates_folder().is_some_and(|dir| desktop::files_tries(&dir, version) < FILES_TRIES),
             gate: self.hold_gate,
+            trial: self.trial_for(version),
+            current: self.current_version.clone(),
             notes: self.notes_job(version),
             files: if release.is_some() { self.desktop_job(version) } else { None },
         })
+    }
+
+    /// How `version` is tried before it goes in ([`DesktopDownload::trial`]).
+    fn trial_for(&self, version: &str) -> Option<Trial> {
+        #[cfg(not(target_os = "android"))]
+        return is_newer(version.trim_start_matches('v'), &self.current_version).then_some(trial::trial as Trial);
+        #[cfg(target_os = "android")]
+        return None;
     }
 
     /// The phone's download ([`phone::download_apk`]): the release's APK, checked against the
@@ -2069,6 +2097,11 @@ impl Updater {
     pub fn poll(&mut self) -> bool {
         let mut became_available = false;
 
+        if self.works_at.is_some_and(|at| std::time::Instant::now() >= at) {
+            self.works_at = None;
+            way_back::works(&self.exe_path, &self.current_version, false);
+        }
+
         // Auto-check on the interval "How often" names (an hour by default; none when it looks only at
         // start), while "Look for updates" is on. A failed check is tried again then too (2026-11-27):
         // before, one failure (a phone offline at start) ended the looking for the rest of the run.
@@ -2361,12 +2394,18 @@ impl Updater {
                     self.state = UpdateState::Ready { version: target };
                     return;
                 }
+                // One the person went back from is offered as after Not now: in Settings, for them to choose,
+                // and neither on the line nor by itself.
+                let left = self.went_back.as_ref().is_some_and(|r| r.version == target_clean);
                 self.state = UpdateState::Available {
                     version: target,
                     download_url: asset.browser_download_url.clone(),
                     release_notes: release.body.clone(),
                     asset_size: asset.size,
                 };
+                if left {
+                    self.hide_offer();
+                }
             } else {
                 self.state = UpdateState::Error(humanity_core::i18n::t("app_update.why.no_binary").to_string());
             }
@@ -2698,6 +2737,10 @@ impl From<String> for Fail {
     }
 }
 
+/// Try a program once, and say why it does not run here (trial.rs `trial`; a test's own).
+#[cfg(feature = "native")]
+type Trial = fn(&std::path::Path, &str) -> Result<(), String>;
+
 /// What a desktop's download needs on its own thread ([`download_and_apply`]).
 #[cfg(feature = "native")]
 struct DesktopDownload {
@@ -2725,6 +2768,11 @@ struct DesktopDownload {
     /// stop it, to be tried again later, rather than the program installing without them.
     files_must_come: bool,
     gate: HoldGate,
+    /// How the version is tried once before it goes in (trial.rs); None for one not newer than the version
+    /// running, which may not know what is asked of it.
+    trial: Option<Trial>,
+    /// The version running, which this one replaces, for the way back (way_back.rs).
+    current: String,
     notes: NotesJob,
     /// The release's changed files (desktop.rs `sync`), when this desktop takes them.
     files: Option<desktop::Job>,
@@ -2895,6 +2943,14 @@ fn download_and_apply(d: &DesktopDownload, reply: &Reply) -> Result<(), Fail> {
         return Err(Fail::new("app_update.not_signed_release", humanity_core::i18n::tf("app_update.why.verify_failed", &[("why", &e)])));
     }
 
+    // Started once, to say its name and end (trial.rs): one that cannot run on this computer never takes the
+    // place of one that does. What starts is the finished file just read back. Final, its checked download
+    // kept, so Try again costs no download.
+    if let Some(trial) = d.trial {
+        trial(&part_path, version).map_err(|why| Fail::new("app_update.does_not_run", why))?;
+        log::info!("Updater: {version} runs on this computer");
+    }
+
     // The hold once more, right before the swap: the download may have taken minutes.
     swap_gate(d.gate, version, reply, &part_path)?;
     // THE CHECK THAT COUNTS: the finished file once more, the last thing before it goes in (that read of
@@ -2912,6 +2968,8 @@ fn download_and_apply(d: &DesktopDownload, reply: &Reply) -> Result<(), Fail> {
         return Err(Fail::new("app_update.swap_failed", e));
     }
     d.in_place.set(Some(version.to_string()));
+    // What it replaced, for the way back from it (way_back.rs).
+    way_back::put_in_place(exe_path, version, &d.current, d.files.as_ref().map(|job| job.updates.clone()));
     // Its notes, for What's new at the start of the new version (whats_new.rs): the signed ones when
     // the release's checked manifest lists them.
     keep_notes(&d.notes, version, signed.as_ref().and_then(whats_new::notes_sha256));
@@ -3197,6 +3255,18 @@ pub fn restart_focus_line(behind: bool, quiet: bool) -> Option<&'static str> {
         (true, true) => Some("set HUMANITY_NO_FOCUS=1"),
         (true, false) => None,
     }
+}
+
+/// Start `exe` in front, for the person who just pressed Yes to going back to it (way_back.rs), as a restart from
+/// a game in front comes back in front ([`restart_focus_line`]). A boot that was asked to stay quiet passes
+/// that on instead.
+#[cfg(feature = "native")]
+fn start_in_front(exe: &std::path::Path) -> Result<(), String> {
+    let mut command = std::process::Command::new(exe);
+    if std::env::var_os("HUMANITY_NO_FOCUS").is_none() {
+        command.env("HUMANITY_TAKE_FOCUS", "1");
+    }
+    command.spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
 /// Read the restart target path from restart_target.txt (written before the
