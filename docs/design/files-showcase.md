@@ -1821,7 +1821,7 @@ transfer with words.
 Pause, Resume and Cancel, and plain words for each state ("Waiting for Ann to accept", "Waiting for
 Ann to come online", "Sending through the server's call relay", "Sent", "Ann declined",
 "Cancelled"). The sender's attach step offers this automatically for a file over the limit, with a
-line saying why ("Files over 6 MB go straight to Ann's device instead of through the server.").
+line saying why ("Files over 6 MB go from your device to Ann's while you are both online. The server keeps no copy.").
 
 **What it costs the server.** No disk. Bandwidth only when it goes through the forwarder, held to a
 per-person daily amount the admin sets (a new role limit beside the upload ones, "forwarded MB a
@@ -1933,8 +1933,9 @@ network address by default; each app guards its own address by its own ICE polic
   `offer-cancel` note so the other side's row says so even if the connection is gone.
 
 **6. On screen (both apps).** The sender's attach step offers this for a file over their private
-file limit (`max_private_file_mb` for their role) with a line saying why ("Files over 6 MB go
-straight to Ann's device instead of through the server."). Both sides get a row in the
+file limit (`max_private_file_mb` for their role) with a line saying why ("Files over 6 MB go from
+your device to Ann's while you are both online. The server keeps no copy."; until 2026-12-23 it said
+"instead of through the server", which is only true of a direct connection). Both sides get a row in the
 conversation: the name, the size, a progress bar, Pause, Resume and Cancel, and words for each
 state: "Waiting for Ann to accept", "Waiting for Ann to come online", "Sending through the
 server's call relay", "Sent", "Saved", "Ann declined", "Cancelled", "This server is not set up
@@ -3007,7 +3008,8 @@ half of rule 7 (commit 397ff2750: a `dc_offer` let in by a file pass reaches its
 
 **The screens.** The attach step (`attach_step.rs` `route_pick`, `open_direct`) offers a DM file over
 the person's private file limit instead of refusing it: the look and the switch as for any file, the
-line "Files over 6 MB go straight to Ann's device instead of through the server.", that both apps
+line "Files over 6 MB go from your device to Ann's while you are both online. The server keeps no
+copy.", that both apps
 must be open, and why it cannot go now when it cannot. The rows (`chat/transfer_rows.rs`) sit at the
 top of the DM, newest first, the five newest ended ones kept: name and size, the state words of part
 6 (plus "Preparing...", "Paused", "Ann paused it", "Waiting for Ann's app to connect", "Ann did not
