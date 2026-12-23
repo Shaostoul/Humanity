@@ -35,7 +35,7 @@ const LAWS = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'laws', 'laws.js
 test('each page has the shared frame and widgets, and nothing bold', () => {
   for (const p of PAGES) {
     const html = read('pages', p + '.html');
-    assert.match(html, /id="page-app" class="hos-page dense"/, p + ': the shared page frame');
+    assert.match(html, /id="page-app" class="hos-page dense column"/, p + ': the shared page frame');
     assert.doesNotMatch(html, /font-weight:\s*(500|600|700|800|900|bold)|<strong|<b[ >]/, p + ': nothing bold');
     for (const m of html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<(button|input|select) [^>]*>/g)) assert.match(m[0], /class="hos-(button|text|select)\b[\s\S]*data-i18n-tip=/, p + ': ' + m[0].slice(0, 90));
   }
@@ -149,7 +149,7 @@ test("the Rules and the Laws have the app's sizes and colours; an unchecked law 
   const r = await (await open('rules', 1280))(() => ({ ...theme(), title: look('h1'), head: look('h2'), rule: look('.rule h3'), words: look('.rule p'), note: look('.updated'), hard: look('.callout.hard'), bar: getComputedStyle(document.querySelector('.callout.hard')).borderLeftColor, gap: getComputedStyle(document.querySelector('.callout:not(.hard)')).borderLeftColor, table: look('.powers td'), who: look('.powers-head').wide, bold: bold() }));
   assert.deepEqual([r.title.size, r.head.size, r.rule.size, r.words.size, r.note.size, r.table.size], [r.size.xl, r.size.xl, r.size.base, r.size.base, r.size.sm, r.size.sm], 'Rules: the sizes');
   assert.deepEqual([r.rule.hue, r.words.hue, r.note.hue, r.bar, r.gap], [r.hue.text, r.hue['text-muted'], r.hue['text-muted'], r.hue.danger, r.hue.warning], 'Rules: the colours');
-  assert.deepEqual([r.head.wide, r.hard.wide, r.who, r.bold], [760, 760, 0, []], "Rules: the app's column, the table's own heads, nothing bold");
+  assert.deepEqual([r.head.wide, r.hard.wide, r.who, r.bold], [860, 860, 0, []], "Rules: the page's one column (theme.ron column_width), the table's own heads, nothing bold");
 
   const gated = LAWS.rules.filter((x) => x.risk_class === 'liberty_or_life' && !(x.verified && x.verified.on));
   assert.ok(gated.length >= 2, 'laws.json has laws nobody has checked');

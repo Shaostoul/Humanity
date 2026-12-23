@@ -26,7 +26,6 @@
        of it. Every colour is a theme token. */
     body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
     #page-app { flex: 1; }
-    #page-app > * { max-width: 860px; } /* mission.rs COLUMN: a longer line is hard to read */
     #page-app p { margin: 0; font-size: var(--text-base); color: var(--text-secondary); }
     #page-app a:not(.hos-button) { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
     #page-app .ms-rule { height: 3px; border-radius: 2px; background: var(--accent); margin-bottom: var(--space-md); }
@@ -78,7 +77,7 @@
 <script src="/shared/shell.js" data-active="mission"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
-<main id="page-app" class="hos-page dense">
+<main id="page-app" class="hos-page dense column">
   <!-- The desktop's twin is its Mission page (src/gui/pages/mission.rs, 2026-12-17): the same words by key, in the same order (scripts/tests/mission-web.test.js holds the order), and the same live numbers from this server's GET /api/civilization (mission-app.js). The whole essay stays in the Library (Humanity's Mission); this page links to it and holds no copy. Until 2026-12-17 /mission forwarded to that essay and /civilization showed the numbers; this page took in both. -->
   <div class="ms-rule"></div>
   <header class="ms-hero">

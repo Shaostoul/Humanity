@@ -25,6 +25,10 @@
 //!    enum (N every variant, M all but `None`). Added 2026-11-28: the Market merge's note said 36
 //!    (35 pages + None) while the code had 37, Ship status having come the same day. A later note
 //!    that gives a new Count turns the older one into history ("the count was N then").
+//! 7. Every page of the app and of the website is in one, and only one, of the tables of
+//!    "Single-column pages" (2026-12-23): one column in the middle of the page, or not and why. The
+//!    pages listed as one column are measured by src/gui/widgets/single_column_tests.rs and
+//!    scripts/tests/single-column-web.test.js.
 //! Deliberately NOT checked: prose accuracy (only a human can audit purpose
 //! text) and per-variant row format (the doc groups variants into tables of
 //! different shapes; a mention anywhere is the invariant that prevents rot).
@@ -313,4 +317,42 @@ fn the_count_reader_reads_a_wrapped_note() {
     let note = "> the unused placeholder.rs was deleted. Count: **36**\n> variants (35 pages + `None`), down from 38;";
     assert_eq!(present_counts(note), vec![(36, 35)]);
     assert_eq!(present_counts("leaving **36** variants (35 pages + the `None`"), vec![]);
+}
+
+/// The names in one column of the "Single-column pages" tables, with the page's own name beside each.
+fn single_column_names(doc: &str, column: usize) -> Vec<String> {
+    let from = doc.find("\n## Single-column pages").expect("docs/PAGES.md has a section \"Single-column pages\"");
+    let part = &doc[from + 1..];
+    let part = &part[..part.find("\n## ").unwrap_or(part.len())];
+    let cells = part.lines().filter(|l| l.starts_with("| ")).filter_map(|l| l.split('|').nth(column));
+    cells.map(str::trim).filter(|c| c.starts_with('`')).map(|c| c.trim_matches('`').to_string()).collect()
+}
+
+/// EVERY PAGE SAYS WHETHER IT IS ONE COLUMN (2026-12-23, the operator of Mission: "I guess we'd call this
+/// a single column page?"): a new page is put in one of the two tables, so nobody sets a width of its own
+/// for it or leaves it hard against the left menu unsaid.
+/// Seen red 2026-12-23 with Rules taken out of its table and Laws put in both: "Rules: 0 times",
+/// "Laws: 2 times".
+#[test]
+fn every_page_is_single_column_or_says_why_not() {
+    let doc = fs::read_to_string(repo().join("docs/PAGES.md")).expect("read docs/PAGES.md").replace("\r\n", "\n");
+    let mut web: Vec<String> = fs::read_dir(repo().join("web/pages"))
+        .expect("web/pages")
+        .flatten()
+        .filter_map(|e| e.file_name().to_string_lossy().strip_suffix(".html").map(str::to_string))
+        .collect();
+    web.sort();
+    let app: Vec<String> = gui_page_variants().into_iter().filter(|v| v != "None").collect();
+    let mut wrong = Vec::new();
+    for (pages, column) in [(app, 2), (web, 3)] {
+        let named = single_column_names(&doc, column);
+        for p in &pages {
+            let n = named.iter().filter(|x| *x == p).count();
+            if n != 1 {
+                wrong.push(format!("{p}: {n} times"));
+            }
+        }
+        wrong.extend(named.iter().filter(|x| !pages.contains(x)).map(|x| format!("{x}: no such page")));
+    }
+    assert!(wrong.is_empty(), "docs/PAGES.md, \"Single-column pages\": each page belongs in one of its two tables:\n  {}", wrong.join("\n  "));
 }

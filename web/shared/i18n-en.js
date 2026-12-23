@@ -4506,6 +4506,7 @@ window.HOS_I18N_EN = {
       "cistercian_note": "One glyph = a number 0-9999 (a digit in each corner: units top-right, tens top-left, hundreds bottom-right, thousands bottom-left). Bigger numbers chain in base-10000. Shown beside decimal and binary, with a 0-9 key. Retheme in Appearance to recolour it live.",
       "cistercian_number": "Number:",
       "cistercian_number_hint": "The number to draw. Drag left or right to change it, or double-click to type one.",
+      "column_width": "Page column width",
       "compact_button_height": "Compact Button Height",
       "font_size_body": "Font Body",
       "font_size_heading": "Font Heading",

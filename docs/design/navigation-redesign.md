@@ -292,7 +292,7 @@ server, so a restart opens it. Question 5 is rung 6's and stays open.
   path out (`crumbs(menu, page, dev_section)`), tested over every page: it starts at Home, ends at
   the page, names no page twice, at most three levels.
 - **Rung 2, the Menu page** (`GuiPage::Menu`, page id `menu`): section 4 as written. Rows are the
-  whole width (at most 960 points, centred on the TV), at least a finger tall, the name at the
+  whole width (of the page's one column, in the middle on the TV), at least a finger tall, the name at the
   theme's heading size (`font_size_heading`, 24.3 points, 1.47 times the body text: section 3's
   "about 1.4 x body"; the theme's `font_size_title` is 32.5, about twice, which section 3 did not
   mean). Items with no desktop picture show their words alone (icons.rs `named` gained the pictures
@@ -1218,8 +1218,9 @@ Checked against the code 2026-12-17: `src/gui/pages/menu/corners.rs` (`draw_firs
 - No bell on the website's Society corner: the website's bell stays in the chat page's header, the
   only place its notices come from (notifications.md, "Where the bell sits").
 - The site's own footer (GitHub, Mirror, Privacy, Content policy, Take the tour) stands on the bottom
-  bar. Folded, it goes wholly below the window, its fold tab staying on the bar's top edge; unfolded,
-  it rests on the bar. In the rows the opaque warning strip covers a folded footer, but the corners'
+  bar. Folded, it goes wholly below the window; unfolded, it rests on the bar. Its fold tab stands in
+  the middle of the bar, folded and open (until 2026-12-23 it stood on the bar's top edge, over the
+  words at the page's end). In the rows the opaque warning strip covers a folded footer, but the corners'
   bar is see-through between Play and Society, and there the folded footer's links showed, cut by
   the window's edge (seen live in a browser 2026-12-18, fixed the same day; `shell.js`, the
   `:root[data-topbar="corners"] .site-footer.collapsed` rules; corners-web.test.js, the folded

@@ -2425,6 +2425,7 @@ pub(crate) fn draw_widgets_content(ui: &mut egui::Ui, theme: &mut Theme, state: 
                 any_changed |= styled_slider(ui, &ss, t("settings.widgets.sidebar_width"), &mut theme.sidebar_width, 150.0..=400.0, label_color);
                 any_changed |= styled_slider(ui, &ss, t("settings.widgets.settings_label_width"), &mut theme.settings_label_width, 100.0..=300.0, label_color);
                 any_changed |= styled_slider(ui, &ss, t("settings.widgets.modal_width"), &mut theme.modal_width, 300.0..=800.0, label_color);
+                any_changed |= styled_slider(ui, &ss, t("settings.widgets.column_width"), &mut theme.column_width, 480.0..=1600.0, label_color);
             });
             ui.add_space(spacing_sm);
 

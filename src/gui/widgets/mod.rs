@@ -106,6 +106,8 @@ pub mod panes;
 // One column at a time where a page's columns do not fit side by side (2026-12-07, a phone upright):
 // Crafting, Studio and the Solar System map.
 pub mod one_pane;
+// A page that is one column of reading or settings: the column in the middle of the page (2026-12-23).
+pub mod single_column;
 // "How this page works" (2026-10-20): a page's explanations folded behind one small toggle, the
 // reasons kept one click away (the Apps and Files pages).
 pub mod how_it_works;
@@ -446,12 +448,9 @@ pub fn card_with_header(ui: &mut Ui, theme: &Theme, title: &str, add_contents: i
 /// title above the card in the same accent color so the section reads at
 /// a glance.
 ///
-/// `max_width` lets the page choose how wide the card sits — a page with
-/// multiple stacked sections should pass the SAME value to every call so
-/// the cards line up. Pages that mix narrow text-only sections with a
-/// wide spreadsheet should pick a width that fits the widest content
-/// AND apply it uniformly (operator pushback 2026-05-08: mismatched
-/// section widths read as a layout bug).
+/// As wide as the room it is drawn in, so a page's sections line up: on a single-column page
+/// (`single_column`) that is the column (operator pushback 2026-05-08: mismatched section widths read
+/// as a layout bug).
 ///
 /// Replaces the page-local `color_section` helpers that used to copy this
 /// pattern in each file. Edit here to restyle every tinted section.
@@ -460,70 +459,26 @@ pub fn tinted_section(
     theme: &Theme,
     title: &str,
     accent: Color32,
-    max_width: f32,
     contents: impl FnOnce(&mut Ui, &Theme),
 ) {
-    // Reliable centered fixed-width column.
-    //
-    // History: `vertical_centered + set_max_width` (v≤0.253) and
-    // `horizontal + add_space + allocate_ui_with_layout` (v0.257) BOTH
-    // failed to constrain — inside a `ScrollArea::auto_shrink([false,
-    // false])` viewport, `set_max_width` is only a soft wrapping hint
-    // and `allocate_ui_with_layout`'s size is ambiguous, so `ui.separator
-    // ()` / grids / wrapping hints all expanded to the full ~1900px and
-    // the section was stranded full-bleed-left (operator 2026-05-16,
-    // twice). The ONLY robust egui primitive is a child UI with an
-    // EXPLICIT `max_rect` — `available_width()` then derives from that
-    // rect, so every child (separators included) is hard-bounded. Same
-    // pattern proven in `widgets/body_pill.rs`. Content stays
-    // LEFT-aligned inside (forms + data grids scan down a consistent
-    // left edge — centering each row would wreck scannability); only the
-    // column as a whole is centered.
-    let avail = ui.available_rect_before_wrap();
-    let full_w = avail.width();
-    let col_w = full_w.min(max_width);
-    let x0 = avail.left() + ((full_w - col_w) * 0.5).max(0.0);
-    // Generous height — top_down grows as content is added; the real
-    // used height comes from child.min_rect() afterwards.
-    let panel_rect = egui::Rect::from_min_size(
-        egui::pos2(x0, avail.top()),
-        egui::vec2(col_w, avail.height().max(1.0)),
+    ui.label(
+        RichText::new(title)
+            .size(theme.font_size_small)
+            .color(accent)
+            .strong(),
     );
-    let mut child = ui.new_child(
-        egui::UiBuilder::new()
-            .max_rect(panel_rect)
-            .layout(egui::Layout::top_down(egui::Align::Min)),
-    );
-    {
-        let ui = &mut child;
-        ui.set_min_width(col_w);
-        ui.set_max_width(col_w);
-        ui.label(
-            RichText::new(title)
-                .size(theme.font_size_small)
-                .color(accent)
-                .strong(),
-        );
-        ui.add_space(theme.spacing_sm);
-        // Tinted background derived from the accent (alpha 18) — same
-        // formula color_section used before extraction.
-        let tint = crate::gui::theme::translucent(accent, 18);
-        egui::Frame::NONE
-            .fill(tint)
-            .stroke(Stroke::new(1.5_f32, accent))
-            .corner_radius(CornerRadius::same(theme.border_radius as u8))
-            .inner_margin(theme.card_padding * 1.5)
-            .show(ui, |ui| {
-                ui.set_min_width(col_w - theme.card_padding * 3.0);
-                ui.set_max_width(col_w - theme.card_padding * 3.0);
-                contents(ui, theme);
-            });
-    }
-    // Reserve the child's used space in the PARENT so the next section
-    // flows below it instead of overlapping (the child was placed at an
-    // explicit rect and does not auto-advance the parent cursor).
-    let used = child.min_rect();
-    ui.allocate_rect(used, egui::Sense::hover());
+    ui.add_space(theme.spacing_sm);
+    // Tinted background derived from the accent (alpha 18).
+    let tint = crate::gui::theme::translucent(accent, 18);
+    egui::Frame::NONE
+        .fill(tint)
+        .stroke(Stroke::new(1.5_f32, accent))
+        .corner_radius(CornerRadius::same(theme.border_radius as u8))
+        .inner_margin(theme.card_padding * 1.5)
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            contents(ui, theme);
+        });
 }
 
 /// Subsection title — bold body-sized label used inside sections to group

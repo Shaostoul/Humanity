@@ -29,7 +29,7 @@
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Duration;
 
-use egui::{RichText, ScrollArea, Vec2};
+use egui::{RichText, Vec2};
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 
@@ -48,8 +48,6 @@ pub(crate) mod look_up;
 #[path = "people_tests.rs"]
 pub(crate) mod tests;
 
-/// The widest the page's words run, in points (the website's `.people-wrap` is 54rem).
-const COLUMN: f32 = 860.0;
 /// How long one question may take before the page says the server did not answer.
 const ASK_WITHIN: Duration = Duration::from_secs(15);
 /// Directory rows asked for at a time (the website's `PAGE`).
@@ -224,10 +222,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mut press = None;
     ctx.root_ui(|root| {
         egui::CentralPanel::default().frame(widgets::page_frame(theme)).show(root, |ui| {
-            widgets::fling::vertical(ui, "people_page", reduce, ScrollArea::vertical().auto_shrink([false, false]), |ui| {
-                ui.set_max_width(COLUMN.min(ui.available_width()));
-                body(ui, theme, state, &mut press);
-            });
+            widgets::single_column::scroll(ui, theme, "people_page", reduce, |ui| body(ui, theme, state, &mut press));
         })
     });
     match press {

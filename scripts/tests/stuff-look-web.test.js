@@ -8,7 +8,7 @@
 // What it proves:
 //  1. The page has the shared frame and widgets, and nothing bold.
 //  2. On the screen the title, a filter, a thing and its fields have the app's sizes and colours, the
-//     column its 760 points.
+//     page's one column.
 //  3. The keyboard stays: opening, choosing, asking to delete, keeping, and Done each leave it on the
 //     control that takes the pressed one's place.
 //  4. A phone holds the page with a thing open.
@@ -29,7 +29,7 @@ const HTML = fs.readFileSync(path.join(WEB, 'pages', 'stuff.html'), 'utf8').repl
 
 // Seen red 2026-12-22 on the website before it (HOS_WEB_DIR): "the shared page frame".
 test('the page has the shared frame and widgets, and nothing bold', () => {
-  assert.match(HTML, /<main class="hos-page dense" id="page-app">/, 'the shared page frame');
+  assert.match(HTML, /<main class="hos-page dense column" id="page-app">/, 'the shared page frame');
   assert.match(HTML, /class="hos-alert" id="sf-locked"/, 'a locked list is the shared notice');
   assert.equal([...HTML.matchAll(/class="hos-button secondary[^"]*" aria-pressed="(?:true|false)" data-filter=/g)].length, 4, 'the four filters');
   assert.doesNotMatch(HTML, /font-weight:\s*(500|600|700|800|bold)|\.sf button/, 'nothing bold, no button of its own');
@@ -87,7 +87,7 @@ test("the title, a filter, a thing and its fields have the app's sizes and colou
   assert.deepEqual([d.place[1], d.name[1], d.lent[1], d.runs[1], d.label[1]], [d.hue.text, d.hue['text-secondary'], d.hue.info, d.hue.warning, d.hue['text-secondary']], 'the colours of the words');
   assert.equal(d.open[3], d.hue.accent, 'the open one edged in the accent');
   assert.notEqual(d.shut[3], d.hue.accent, 'and a shut one not');
-  assert.deepEqual([d.wide, d.count], [760, '2 things'], "the app's column");
+  assert.deepEqual([d.wide, d.count], [860, '2 things'], "the page's one column (theme.ron column_width)");
   assert.deepEqual(d.bold, [], 'nothing bold');
 });
 

@@ -4,7 +4,7 @@
 //! with a source). Data-driven from `data/laws/laws.json` via `gui::laws`.
 //! See docs/design/laws.md.
 
-use egui::{Frame, Margin, RichText, CornerRadius, ScrollArea, Stroke};
+use egui::{Frame, Margin, RichText, CornerRadius, Stroke};
 
 use humanity_core::i18n::{t, t_marked, tf};
 use crate::gui::laws::Rule;
@@ -39,7 +39,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(widgets::page_frame(theme))
         .show(root, |ui| {
-            ScrollArea::vertical().show(ui, |ui| {
+            widgets::single_column::scroll(ui, theme, "laws_page", state.prefs.settings.reduce_motion, |ui| {
                 widgets::section_header(ui, theme, t("laws.title"));
                 widgets::glossary_words(ui, theme, t_marked("laws.intro"), theme.font_size_small, theme.text_muted());
                 ui.add_space(theme.spacing_sm);

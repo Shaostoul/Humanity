@@ -813,7 +813,7 @@
       transform: translateX(-50%);
       background: var(--hos-toggle-bg);
       border: 1px solid #f44; /* start of RGB cycle */
-      border-bottom: none;
+      border-bottom-style: none;
       border-radius: var(--radius) var(--radius) 0 0;
       color: var(--accent);
       cursor: pointer;
@@ -1155,11 +1155,20 @@
     /* The site's footer stands on the bottom bar (bottom: --hos-wip-h, the bar's height here). Folded,
        the rows' opaque warning strip covers it; the corners' bar is see-through between Play and
        Society, so folded it goes down its own height AND the bar's, wholly off the window, while its
-       fold tab stays where it was, on the bar's top edge (2026-12-18, seen live: its links showed in
-       the gap, cut by the window's edge). The tab slides with the footer, not ahead of it. */
+       fold tab stays (2026-12-18, seen live: its links showed in the gap, cut by the window's edge). */
     :root[data-topbar="corners"] .site-footer.collapsed { transform: translateY(calc(100% + var(--hos-wip-h, 0px))); }
-    :root[data-topbar="corners"] .site-footer.collapsed .footer-toggle { bottom: calc(100% + var(--hos-wip-h, 0px)); }
-    :root[data-topbar="corners"] .footer-toggle { transition: color 0.15s, background 0.15s, bottom 0.25s ease; }
+    /* The tab stands in the middle of the bottom bar, between Play's section and Society's, folded and
+       open alike, so it lies over none of the page (2026-12-23, the operator's picture of Mission: above
+       the bar it lay over the words in the middle of the page's end). It holds still while the footer
+       slides: both go by the same distance in the same time. 1px: the footer's own border. */
+    :root[data-topbar="corners"] { --hos-foot-tab: 24px; }
+    @media (pointer: coarse) { :root[data-topbar="corners"] { --hos-foot-tab: var(--touch-target); } }
+    :root[data-topbar="corners"] .footer-toggle {
+      height: var(--hos-foot-tab); border-bottom-style: solid; border-radius: var(--radius);
+      bottom: calc(-0.5 * (var(--hos-wip-h) + var(--hos-foot-tab)));
+      transition: color 0.15s, background 0.15s, bottom 0.25s ease;
+    }
+    :root[data-topbar="corners"] .site-footer.collapsed .footer-toggle { bottom: calc(100% + 1px + 0.5 * (var(--hos-wip-h) - var(--hos-foot-tab))); }
     :root[data-topbar="corners"] .hub-nav .hos-bar { display: flex; align-items: flex-start; gap: 0; flex: 1; min-width: 0; height: var(--hos-cb-h); }
     .hos-bar-gap { flex: 1 1 0; min-width: 0; }
     .hos-corners-ground, .hos-corners-tint { position: fixed; inset: 0; pointer-events: none; }

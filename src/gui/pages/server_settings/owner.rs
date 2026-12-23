@@ -39,17 +39,14 @@ fn when(ms: i64) -> String {
 pub(crate) fn draw_claim(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let o = &state.chat.reports.owner;
     if o.claim_ok && !o.claim_words.is_empty() {
-        ui.vertical_centered(|ui| {
-            ui.set_max_width(super::SECTION_MAX_WIDTH);
-            widgets::alert(ui, theme, widgets::AlertKind::Success, &state.chat.reports.owner.claim_words);
-        });
+        widgets::alert(ui, theme, widgets::AlertKind::Success, &state.chat.reports.owner.claim_words);
         ui.add_space(theme.spacing_md);
         return;
     }
     if o.has_owner != Some(false) || !state.chat.ws_identified {
         return;
     }
-    widgets::tinted_section(ui, theme, t("owner.claim_title"), theme.warning(), super::SECTION_MAX_WIDTH, |ui, theme| {
+    widgets::tinted_section(ui, theme, t("owner.claim_title"), theme.warning(), |ui, theme| {
         widgets::body_hint(ui, theme, t("owner.claim_intro"));
         widgets::body_hint(ui, theme, t("owner.claim_where"));
         ui.add_space(theme.spacing_sm);
@@ -89,7 +86,7 @@ pub(crate) fn draw_check(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
     if o.check.is_none() && o.check_words.is_empty() {
         return;
     }
-    widgets::tinted_section(ui, theme, t("owner.check_title"), theme.warning(), super::SECTION_MAX_WIDTH, |ui, theme| {
+    widgets::tinted_section(ui, theme, t("owner.check_title"), theme.warning(), |ui, theme| {
         if let Some(c) = state.chat.reports.owner.check.clone() {
             let owner_name = crate::net::owner::shown_name(&c.owner_name);
             let intro = match c.action.as_str() {

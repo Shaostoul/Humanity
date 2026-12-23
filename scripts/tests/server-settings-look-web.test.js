@@ -31,7 +31,7 @@ const EN = JSON.parse(read(ROOT, 'data', 'i18n', 'en.json'));
 test("the frame and the controls are the shared ones, in the app's order and words", () => {
   const html = read(WEB, 'pages', 'server-settings.html');
   const css = (html.match(/<style>([\s\S]*?)<\/style>/) || [, ''])[1].replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.match(html, /class="hos-page"/, 'the shared page frame');
+  assert.match(html, /class="hos-page column"/, 'the shared page frame');
   assert.doesNotMatch(css, /font-weight:\s*(500|600|700|800|bold)|text-transform/, 'no bold, no capitals');
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b(?!-)/i, 'no colour of its own');
   for (const m of html.matchAll(/<(button|input|select|textarea|summary|a) [^>]*>/g)) {

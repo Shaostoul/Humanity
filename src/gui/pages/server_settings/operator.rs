@@ -178,7 +178,7 @@ pub fn long_lines(k: &Keeps) -> Vec<String> {
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, role: &str) {
     poll(state, ui.ctx());
     let is_owner = crate::net::roles::is_owner_role(role);
-    widgets::tinted_section(ui, theme, t("server_operator.title"), theme.accent(), super::SECTION_MAX_WIDTH, |ui, theme| {
+    widgets::tinted_section(ui, theme, t("server_operator.title"), theme.accent(), |ui, theme| {
         wrapped(ui, theme, t("server_operator.intro"), theme.text_muted(), theme.font_size_small);
         ui.add_space(theme.spacing_sm);
         let view = state.servers.admin_console.operator.view.clone();

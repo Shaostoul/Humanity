@@ -15,7 +15,7 @@
 //! cost trust on a page meant to introduce the project), and they frame the personal "why" (one
 //! family's survival is everyone's). Keep it that way.
 
-use egui::{CornerRadius, Frame, Margin, RichText, ScrollArea, Stroke, Vec2};
+use egui::{CornerRadius, Frame, Margin, RichText, Stroke, Vec2};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, with_hint, Hint};
@@ -41,10 +41,6 @@ enum Press {
     Refresh,
 }
 
-/// The widest the page's words run: a longer line is hard to read, and this page is mostly prose
-/// (People's page keeps the same column; web/pages/mission.html too).
-const COLUMN: f32 = 860.0;
-
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // The live numbers' fetch is pumped from here (it needs the Context; the body gets a Ui).
     poll_stats(ctx, state);
@@ -54,10 +50,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         egui::CentralPanel::default()
             .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
             .show(root, |ui| {
-                widgets::fling::vertical(ui, "mission_page", reduce, ScrollArea::vertical().auto_shrink([false, false]), |ui| {
-                    ui.set_max_width(COLUMN.min(ui.available_width()));
-                    body(ui, theme, state, &mut press);
-                });
+                widgets::single_column::scroll(ui, theme, "mission_page", reduce, |ui| body(ui, theme, state, &mut press));
             })
     });
     match press {

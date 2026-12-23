@@ -1,10 +1,9 @@
 //! Wallet page — SOL balance, address with copy, network selector, a send card that names the
 //! website's Wallet page (the desktop cannot send yet, BUG-541), transaction history, token list.
 //!
-//! Layout: a responsive two-column split (v0.499) — balance / address / send on
-//! the left, transaction history + tokens on the right when the panel is wide
-//! enough, stacked on a narrow window — so the page uses the horizontal space
-//! instead of hugging the left edge.
+//! Layout: a single-column page (widgets/single_column.rs) whose column splits in two where it is
+//! wide enough: balance, address and send on the left, history and tokens on the right; stacked on a
+//! narrow window.
 
 use egui::{Color32, Frame, RichText, CornerRadius, ScrollArea, Stroke, Vec2};
 use crate::gui::{GuiState, WalletNetwork};
@@ -13,13 +12,13 @@ use crate::gui::widgets;
 use humanity_core::i18n::{t, tf};
 use crate::gui::widgets::{with_hint, Hint};
 
-/// Below this panel width the two columns stack into one.
+/// In a column narrower than this the two halves stack into one.
 const TWO_COL_MIN: f32 = 820.0;
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-        .show(root, |ui| {
+        .show(root, |ui| { widgets::single_column::scroll(ui, theme, "wallet_page", state.prefs.settings.reduce_motion, |ui| {
             ui.horizontal(|ui| {
                 ui.label(
                     RichText::new(t("wallet.title"))
@@ -74,21 +73,19 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 return;
             }
 
-            ScrollArea::vertical().show(ui, |ui| {
-                // Responsive two-column: balance / address / send on the left,
-                // history + tokens on the right when wide; stacked when narrow.
-                if ui.available_width() >= TWO_COL_MIN {
-                    ui.columns(2, |cols| {
-                        pane_balance_send(&mut cols[0], theme, state);
-                        pane_history_tokens(&mut cols[1], theme, state);
-                    });
-                } else {
-                    pane_balance_send(ui, theme, state);
-                    ui.add_space(theme.spacing_md);
-                    pane_history_tokens(ui, theme, state);
-                }
-            });
-        }));
+            // Responsive two-column: balance / address / send on the left,
+            // history + tokens on the right when wide; stacked when narrow.
+            if ui.available_width() >= TWO_COL_MIN {
+                ui.columns(2, |cols| {
+                    pane_balance_send(&mut cols[0], theme, state);
+                    pane_history_tokens(&mut cols[1], theme, state);
+                });
+            } else {
+                pane_balance_send(ui, theme, state);
+                ui.add_space(theme.spacing_md);
+                pane_history_tokens(ui, theme, state);
+            }
+        }); }));
 }
 
 /// Left pane: balance, address + QR, and the send card.

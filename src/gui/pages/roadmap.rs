@@ -15,7 +15,7 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use egui::{CornerRadius, Frame, RichText, ScrollArea, Sense, Stroke};
+use egui::{CornerRadius, Frame, RichText, Sense, Stroke};
 
 use crate::gui::pages::devlog::{self, DevlogState};
 use crate::gui::theme::Theme;
@@ -132,7 +132,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let reduce = state.prefs.settings.reduce_motion; // a finger's flick keeps the page going (widgets/fling.rs)
     ctx.root_ui(|root| {
         egui::CentralPanel::default().frame(widgets::page_frame(theme)).show(root, |ui| {
-            widgets::fling::vertical(ui, "roadmap_page", reduce, ScrollArea::vertical().auto_shrink([false, false]), |ui| body(ui, theme, state));
+            widgets::single_column::scroll(ui, theme, "roadmap_page", reduce, |ui| body(ui, theme, state));
         })
     });
 }

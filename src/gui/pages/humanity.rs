@@ -9,7 +9,7 @@
 //! (docs/design/navigation.md section 8), whose You, Your character and Us bands come later: the
 //! cards are the part that exists today.
 
-use egui::{CornerRadius, RichText, ScrollArea, Sense, Vec2};
+use egui::{CornerRadius, RichText, Sense, Vec2};
 use serde::Deserialize;
 use std::sync::Arc;
 
@@ -72,7 +72,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mut press = None;
     ctx.root_ui(|root| {
         egui::CentralPanel::default().frame(widgets::page_frame(theme)).show(root, |ui| {
-            widgets::fling::vertical(ui, "humanity_page", reduce, ScrollArea::vertical().auto_shrink([false, false]), |ui| body(ui, theme, &mut press));
+            widgets::single_column::scroll(ui, theme, "humanity_page", reduce, |ui| body(ui, theme, &mut press));
         })
     });
     match press {

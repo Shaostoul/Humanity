@@ -17,7 +17,7 @@
 use std::sync::mpsc::Receiver;
 use std::sync::Arc;
 
-use egui::{CornerRadius, Frame, RichText, ScrollArea, Stroke};
+use egui::{CornerRadius, Frame, RichText, Stroke};
 use serde::Deserialize;
 
 use crate::gui::pages::server_settings::operator::Served;
@@ -26,10 +26,6 @@ use crate::gui::widgets::{self, Hint};
 use crate::gui::kept_json::KeptJson;
 use crate::gui::{GuiPage, GuiState, How};
 use humanity_core::i18n::{t, t_dyn, tf};
-
-/// The widest the page's words run, in points (the website's `.rules-wrap` is 46rem): a line much
-/// longer than this is hard to read.
-const COLUMN: f32 = 760.0;
 
 /// One piece of a paragraph: plain words, bold words, or a link (all by key).
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -166,10 +162,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let reduce = state.prefs.settings.reduce_motion; // a finger's flick keeps the page going (widgets/fling.rs)
     ctx.root_ui(|root| {
         egui::CentralPanel::default().frame(widgets::page_frame(theme)).show(root, |ui| {
-            widgets::fling::vertical(ui, "rules_page", reduce, ScrollArea::vertical().auto_shrink([false, false]), |ui| {
-                ui.set_max_width(COLUMN.min(ui.available_width()));
-                body(ui, theme, state);
-            });
+            widgets::single_column::scroll(ui, theme, "rules_page", reduce, |ui| body(ui, theme, state));
         })
     });
 }

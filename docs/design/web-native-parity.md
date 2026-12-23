@@ -653,6 +653,16 @@ here and built in rungs, each checked side by side before the next: the app's sn
      (`widgets::progress_bar`), both on the Widget Playground.
      Tests: `scripts/tests/society-look-web.test.js`, six: two seen red on the website before it, the
      others with a rule for each taken out.
+   - **Pages of one column stand in the middle, 2026-12-23, both apps.** The operator, of Mission hard against
+     the left menu: "Can we center the block here? ... I guess we'd call this a single column page?" One rule
+     draws them, `widgets::single_column::scroll` in the app and `.hos-page.column` here, one width for all
+     (the theme's `column_width`, 860), so the columns this list gave page by page (People's 860, the Rules'
+     760, Download's 1,100, Stuff's 760, the app's Testing 1,024 and Menu 960) are gone. The table of which
+     pages take it, and why the others do not, is in `docs/PAGES.md`, "Single-column pages".
+     **Website only:** the footer's arrow tab stands in the middle of the bottom bar on a wide window, folded
+     and open, where it lay over the words at the page's end; the app has no footer.
+     Tests: `scripts/tests/single-column-web.test.js` (every page in the table at 1280, 1920 and 2560 wide,
+     then on a phone), `src/gui/widgets/single_column_tests.rs`, and `site-footer-web.test.js` (6).
    - **Donate, Organisations and Recovery, 2026-12-22, website only.** Each had cards, buttons, rows and bold
      letters of its own. Donate's cards are as wide as their words, with the app's 44-pixel circles;
      Organisations has its buttons beside the title and its choices as round ones; Recovery's words, all

@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, pages of one column stand in the middle
+
+What a person sees: on every page that is one column of reading or settings (Mission, Humanity, Rules, Laws,
+Roadmap, Devlog, Donate, Privacy, People, Bugs, Governance, Organisations, Stuff, Wallet, Server settings, the
+Menu and more), the column stands in the middle between the corner menus, in the app and on the website, one
+width for all of them. Settings > Widgets has a new slider, Page column width. On the website the footer's
+arrow tab stands in the bottom bar on a wide window and no longer lies over the page's words. Updated in the
+commit: PAGES.md ("Single-column pages"), ui-system.md, web-native-parity.md. Out of date: any picture or
+sentence that places these pages' words at the left.
+
 ### 2026-12-23, first aid and mental health in Chinese, and the numbers for where you are
 
 What a person sees: the guides First Aid Until Help Arrives and Mental Health Under Strain are in Chinese, and

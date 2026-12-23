@@ -11,7 +11,7 @@
 //!      a textarea, then sends ❌ message with the note).
 //!   5. Local status updates so the operator can see at a glance what's done.
 
-use egui::{Frame, RichText, ScrollArea, Stroke};
+use egui::{Frame, RichText, Stroke};
 use humanity_core::i18n::{t, tf};
 
 use crate::gui::theme::Theme;
@@ -20,23 +20,16 @@ use crate::gui::{GuiPage, GuiState};
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
-        .frame(Frame::NONE.fill(theme.bg_primary()).inner_margin(0.0))
+        .frame(widgets::page_frame(theme))
         .show(root, |ui| {
-            ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-                ui.vertical_centered(|ui| {
-                    // At most 1,024 points, and never wider than the screen: a wider max in a centred column
-                    // grows out past both its sides (a phone upright drew this page from x -306, phone_path_tests.rs).
-                    ui.set_max_width(ui.available_width().min(1024.0));
-                    ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                        draw_header(ui, theme, state);
-                        ui.add_space(theme.spacing_md);
-                        draw_screenshot_card(ui, theme, state);
-                        ui.add_space(theme.spacing_md);
-                        draw_filter_bar(ui, theme, state);
-                        ui.add_space(theme.spacing_md);
-                        draw_tasks(ui, theme, state);
-                    });
-                });
+            widgets::single_column::scroll(ui, theme, "testing_page", state.prefs.settings.reduce_motion, |ui| {
+                draw_header(ui, theme, state);
+                ui.add_space(theme.spacing_md);
+                draw_screenshot_card(ui, theme, state);
+                ui.add_space(theme.spacing_md);
+                draw_filter_bar(ui, theme, state);
+                ui.add_space(theme.spacing_md);
+                draw_tasks(ui, theme, state);
             });
         }));
 }

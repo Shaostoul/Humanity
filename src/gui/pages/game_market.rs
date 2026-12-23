@@ -34,7 +34,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         egui::CentralPanel::default().frame(widgets::page_frame(theme)).show(root, |ui| {
             // A finger's flick keeps the page going (widgets/fling.rs).
             let reduce = state.prefs.settings.reduce_motion;
-            widgets::fling::vertical(ui, "game_market_page", reduce, egui::ScrollArea::vertical().id_salt("game_market_page").auto_shrink([false, false]), |ui| {
+            widgets::single_column::scroll(ui, theme, "game_market_page", reduce, |ui| {
                 draw_page(ui, theme, state);
             });
         })

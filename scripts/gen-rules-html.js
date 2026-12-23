@@ -131,7 +131,7 @@ function blocks(en, list, pad) {
 
 /** The page's body, between the marks. */
 function render(page, en) {
-  return [BEGIN, '<main id="page-app" class="hos-page dense">', ...blocks(en, page.blocks, '  '), '</main>', END].join('\n');
+  return [BEGIN, '<main id="page-app" class="hos-page dense column">', ...blocks(en, page.blocks, '  '), '</main>', END].join('\n');
 }
 
 /** rules.html with its body written; throws when the marks are missing. */

@@ -11,7 +11,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use egui::{Frame, RichText, ScrollArea};
+use egui::{Frame, RichText};
 use humanity_core::i18n::{t, t_dyn, tf, tn};
 use humanity_core::sealed_file::Problem;
 use humanity_protocol::object::Object;
@@ -650,7 +650,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let mut page = std::mem::take(&mut state.chat.orgs_page);
     page.ensure_store(state);
     ctx.root_ui(|root| egui::CentralPanel::default().frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0)).show(root, |ui| {
-        ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| draw_body(ui, theme, state, &mut page));
+        widgets::single_column::scroll(ui, theme, "orgs_page", state.prefs.settings.reduce_motion, |ui| draw_body(ui, theme, state, &mut page));
     }));
     let open = page.open_in_calendar.take();
     let chat = page.open_chat.take();

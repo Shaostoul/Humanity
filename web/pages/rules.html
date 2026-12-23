@@ -19,11 +19,10 @@
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
   <style>
-    /* The Rules as the app draws them (src/gui/pages/rules.rs): a column 760 wide at the left, each
+    /* The Rules as the app draws them (src/gui/pages/rules.rs): one column (.hos-page.column), each
        part under a line across, and nothing bold: what egui calls strong is the primary colour. */
     body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
     #page-app { flex: 1; }
-    #page-app > * { max-width: 760px; }
     #page-app h1 { font-size: var(--text-xl); }
     #page-app h2 { margin: var(--space-lg) 0 var(--space-sm); padding-top: var(--space-md); border-top: 1px solid var(--border); font-size: var(--text-xl); }
     #page-app h3 { margin: var(--space-md) 0 var(--space-xs); font-size: var(--text-base); }
@@ -76,7 +75,7 @@
 <script src="/shared/settings.js"></script>
 
 <!-- rules:begin: written by scripts/gen-rules-html.js from data/rules/page.json and data/i18n/en.json; edit those, then run it -->
-<main id="page-app" class="hos-page dense">
+<main id="page-app" class="hos-page dense column">
   <h1 data-i18n="rules.title">Rules, moderation and appeals</h1>
   <p class="lede"><span data-i18n="rules.lede_a">These are the rules for united-humanity.us, the server run by this project. They sit on top of the</span> <a href="/library#communication-and-association" data-i18n="rules.lede_accord" data-i18n-tip="rules.lede_accord_hint" data-tip-desc="Opens the Humanity Accord's section on communication and association in the Library.">Humanity Accord</a><span data-i18n="rules.lede_b">, which takes precedence: a server rule may be stricter than the Accord, never looser, and never coercive.</span></p>
   <p class="updated"><span data-i18n="rules.published">Published 6 September 2026; rule 7 and the section on work put here without permission added 12 October 2026; the copyright form and the public takedown log added 13 October 2026. Anyone running their own HumanityOS server writes their own rules; these bind this server only.</span> <span data-i18n="rules.checked_line">The table of powers, how to report and the list of what this server does not have yet were checked against the server's code on 20 November 2026.</span></p>

@@ -68,6 +68,87 @@
 - **Removing/renaming**: update the table, update `GuiPage`, update `src/gui/pages/escape_menu.rs::sub_pages_for()` if the page was nav-listed.
 - **Audit drift**: `tests/page_registry_lint.rs` (built 2026-07-02, runs in `just lints`) now mechanically enforces this file against the code: every `GuiPage` variant must be mentioned here, every referenced page file must exist, every `web/pages/*.html` must be listed, and the standalone count in the web-pages heading must equal the real file count. Prose accuracy (purpose text) still needs a human audit pass now and then.
 
+## Single-column pages
+
+The operator, of Mission in a window 1280 wide, its words hard against the left menu (2026-12-23): "Can we
+center the block here? I imagine this'll make a lot of the other pages look better too. I guess we'd call
+this a single column page?"
+
+A page that is one column of reading or settings draws that column through the one shared rule: in the app
+`widgets::single_column::scroll`, on the website the class `hos-page column` (`web/shared/theme.css`). The
+column stands in the middle of the space the corner menus leave, never wider than the theme's
+`column_width` (Settings > Widgets > Page column width, 860), with the page's title and badge in it; the row
+of page tabs belongs to the menu and stays where it is. On a narrow window it fills the space. No page sets
+a width or a margin of its own for this.
+
+Every page is in one of the two tables below, and only one (`tests/page_registry_lint.rs`). The first is
+measured, not just listed: `src/gui/widgets/single_column_tests.rs` (App) and
+`scripts/tests/single-column-web.test.js` (Website) open each page in it and compare the gap left of its
+column with the gap right of it.
+
+### The pages that are one column
+
+| Page | App | Website |
+|------|-----|---------|
+| Bugs | `BugReport` | `bugs` |
+| Cheats | `Cheats` | none |
+| Devlog | `Devlog` | `devlog` |
+| Donate | `Donate` | `donate` |
+| Download | none | `download` |
+| Governance | `Governance` | `governance` |
+| Humanity | `Humanity` | `humanity` |
+| Join | none | `join` |
+| Laws | `Laws` | `laws` |
+| Market (Play) | `GameMarket` | `game-market` |
+| Menu | `Menu` | `menu` |
+| Mission | `Mission` | `mission` |
+| Ops | none | `ops` |
+| Organisations | `Orgs` | `orgs` |
+| Page not found | none | `404` |
+| People | `People` | `people` |
+| Privacy | none | `privacy` |
+| Recovery | none | `recovery` |
+| Roadmap | `Roadmap` | `roadmap` |
+| Rules | `Rules` | `rules` |
+| Server settings | `ServerSettings` | `server-settings` |
+| Stuff | `Stuff` | `stuff` |
+| Testing | `Testing` | none |
+| Wallet | `Wallet` | `wallet` |
+| Wallet guide | none | `wallet-guide` |
+
+### The pages that are not, and why
+
+| Page | App | Website | Why not |
+|------|-----|---------|---------|
+| Accord | none | `accord` | opens the Library, a list beside the page being read |
+| Add someone | none | `add` | one small card for a phone's screen, narrower than the column |
+| Apps | `Apps` | `apps` | a grid of covers: a wider window shows more of them |
+| Avatar | `Avatar` | `avatar` | Play's columns side by side |
+| Calculator | `Calculator` | `calculator` | the keypad beside the history and the pulleys |
+| Calendar | `Calendar` | `calendar` | a month's grid, seven days across |
+| Chat | `Chat` | none | rooms, messages and members side by side |
+| Colony | `Colony` | `colony` | widgets placed across the page |
+| Dev | `Dev` | `dev` | a list beside the tool it opens; the website's are wide tables |
+| Files | `Files` | `files` | three panes: the list, the files, the chosen one |
+| Front door | `Title` | `index` | a title screen with its own block of choices in the middle |
+| Hi | none | `hi` | one small card for a phone's screen, narrower than the column |
+| Home plans | `Homes` | `home` | a plan with its rooms and loops in cards across the page |
+| How-to | `HowTo` | `how-to` | three panes: subjects, guides, the one being read |
+| Library | `Library` | `library` | a list beside the page being read |
+| Maps | `Maps` | `maps` | the map takes the window |
+| Market (Life) | `Market` | `market` | a grid of listings beside its filters |
+| Music | `Music` | `music` | the list, what is playing and the notes side by side |
+| Notes | `Notes` | `notes` | the list beside the note being written |
+| Profile | `Profile` | `profile` | a list of its parts beside the chosen one |
+| Servers you run | `RelayControl` | none | a list of servers beside the chosen one |
+| Settings | `Settings` | `settings` | a list of its parts beside the chosen one |
+| Studio | `Studio` | none | scenes, the picture and its settings side by side |
+| Tasks | `Tasks` | `tasks` | a board, four columns across |
+| Watch | `Watch` | `watch` | the video takes the width |
+| Websites | `Websites` | `websites` | a grid of cards: a wider window shows more of them |
+| Widgets | none | `widgets` | samples side by side |
+| Your home | `YourHome` | `your-home` | widgets placed across the page |
+
 ## Native pages (42 `GuiPage` variants, `src/gui/pages/`, plus the `None` in-game/no-menu state)
 
 Source of truth: `GuiPage` enum in `src/gui/mod.rs`.
