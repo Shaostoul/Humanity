@@ -98,7 +98,7 @@ Server reads this file at startup and serves it via the existing `/api/server-in
 |   --- FAQ ---                                             |
 |   > What are funds used for?                              |
 |     Server costs, full-time development, infrastructure.  |
-|   > Is my donation tax-deductible?                        |
+|   > Is my tip tax-deductible?                             |
 |     Not yet. We'll incorporate as 501(c)(3) when          |
 |     donations exceed $50k/year.                           |
 |   > Do you hold my crypto?                                |
