@@ -104,6 +104,10 @@ async function open(page, width, ready) {
   return run;
 }
 
+/** Donate once everything it fetches is drawn: both lists of cards, and the goal's amount (empty in the
+ *  page's own HTML, so its being there says nothing). */
+const DONATE_DRAWN = 'body:has(#routes-grid .donate-icon):has(#source-grid .donate-icon) #goal-amount:not(:empty)';
+
 /** Someone signed in on this browser: made-up keys, nothing kept. */
 const signedIn = async () => {
   const noble = await import('/shared/vendor/noble-pq.bundle.js');
@@ -123,7 +127,7 @@ const signedIn = async () => {
 };
 
 test("Donate's title, cards and goal have the app's sizes and colours", { skip }, async () => {
-  const d = await (await open('donate', 1280, '.goal-amount'))(() => ({ ...theme(), title: look('.donate-hero h1'), sub: look('.donate-hero .donate-for'), head: look('.donate-section h2'), icon: look('.donate-icon'), name: look('.donate-head .donate-name, .donate-head h3'), url: look('.donate-url'), goal: look('.goal-amount'), cards: [...document.querySelectorAll('.donate-card')].filter((e) => e.offsetWidth).map((e) => look(e).wide), page: look('#page-app').wide, bold: bold() }));
+  const d = await (await open('donate', 1280, DONATE_DRAWN))(() => ({ ...theme(), title: look('.donate-hero h1'), sub: look('.donate-hero .donate-for'), head: look('.donate-section h2'), icon: look('.donate-icon'), name: look('.donate-head .donate-name, .donate-head h3'), url: look('.donate-url'), goal: look('.goal-amount'), cards: [...document.querySelectorAll('.donate-card')].filter((e) => e.offsetWidth).map((e) => look(e).wide), page: look('#page-app').wide, bold: bold() }));
   assert.ok(Math.abs(parseFloat(d.title.size) - parseFloat(d.size['3xl']) - 8) < 0.1, 'the title 8 larger than the title size');
   assert.deepEqual([d.sub.size, d.head.size, d.name.size, d.goal.size], [d.size.xl, d.size.xl, d.size.xl, d.size['3xl']], 'the sizes');
   assert.deepEqual([d.icon.wide, d.icon.tall, d.icon.round, d.icon.hue], [44, 44, '50%', 'rgb(255, 255, 255)'], 'paint_icon: a circle 44 across, its letters white');
@@ -180,7 +184,7 @@ test("Recovery says the app's words, and taking the pieces back asks on the page
 });
 
 test('a phone holds each page', { skip }, async () => {
-  const at = { donate: '.goal-amount', orgs: '.og-head', recovery: '#mine-status > p' };
+  const at = { donate: DONATE_DRAWN, orgs: '.og-head', recovery: '#mine-status > p' };
   for (const p of PAGES) {
     const run = await open(p, 412, at[p]);
     if (p !== 'donate') await run(signedIn);
