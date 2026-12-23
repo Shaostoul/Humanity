@@ -1127,3 +1127,14 @@ what we will say about it.
 - [`2026-12-22-jupiter-trades.md`](2026-12-22-jupiter-trades.md),
   whether the Wallet page may trade coins through Jupiter. No: a platform holder's rule. Its terms leave out
   the United States and other countries, and ask whoever builds on it to monitor every wallet.
+- [`2026-12-22-publishing-coin-income-and-a-coin-checker.md`](2026-12-22-publishing-coin-income-and-a-coin-checker.md),
+  whether the Money page may show what the maintainer earns from HOS, holds, trades and pays to promote
+  beside the project's costs, and whether the Wallet may check any coin's on-chain facts. Yes to both: no
+  source forbids either. The March 2026 interpretation turns on promises of work, and names "sources of
+  funding" among the parts of one, so coin money is never shown as paying for work to come. Published
+  figures must be true and not half the story (17 CFR 180.1); a paid post says so itself (16 CFR Part 255);
+  a promise to post before a sale is optional and becomes false when broken. A checker with the same facts
+  for everybody is not an adviser, broker or exchange as defined, but must say its maker earns from one coin.
+  Solana's public endpoint refuses the largest-accounts question, and Pump.fun's developer files have no
+  licence. Ends with 27 lines for the page. Nothing newer than 20 December found; sec.gov could not be
+  read. Not legal, tax or investment advice.
