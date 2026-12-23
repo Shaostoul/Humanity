@@ -671,7 +671,7 @@ for People, Servers, Devlog and Maps. On the **website's front door** the six qu
 replace the eight buttons: each card opens its page and carries one second link, so every old
 destination stays one click away (How-to guides and the Library under How; the game under What;
 Chat under Who; Everyday tools as What; Why this exists as Why; Decide together under Why; What is
-being built as When). Start here stays the one primary button. On the **Humanity overview** the
+being built as When). "What brought you here?" and its choices stay above them (no button in front since 2026-12-22). On the **Humanity overview** the
 same six cards sit under the You, Your character and Us bands (the person first; a newcomer's
 questions after). Three across on his screen, two across on the phone. Pictures: section 15.
 

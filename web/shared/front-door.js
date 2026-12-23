@@ -6,7 +6,7 @@
      as fit at card_min_px, at most card_max; below two side by side, a swipe row of card_max.
    - The search over the How-tos and the Library's titles, in plain words (section 7.4):
      data/front_door/search_words.json says which words mean the same and which small words to drop.
-   - Start here's helpers (section 7.3): where a goal's first thing opens, how far its quest chain is.
+   - "What brought you here?" (section 7.3): where a goal's first thing opens, how far its quest chain is.
    - updateCard: one release's card, a signed release dressed its own way (section 3.1): the theme's
      verified colour on its top band, a faint wash of it, and a "Signed" mark with a shield. Its
      styles are web/shared/update-card.css; theme tokens only.
@@ -110,7 +110,7 @@
     return { howtos: hits(idx.howtos, g).slice(0, 4), planned: hits(idx.planned, g).slice(0, 2), docs: hits(idx.docs, g).slice(0, 5) };
   }
 
-  /* ── Start here ── */
+  /* ── What brought you here? ── */
 
   /** Where a goal's first thing opens. */
   function firstHref(first) {
