@@ -63,8 +63,8 @@ view), and a third, sparser mesh level (shimmer, and 1,500 vertices a plant at 1
 - **The lighting:** the same terms the vegetation class gets in the scene pass, copied into the
   impostor's own shader with a test that keeps each copy equal to the megashader's (the repo's
   pattern for shared shader code, as `billboard_bake.rs`'s copy of the packed-colour decode): the
-  key light from the ring's axis (`key_light_dir`), the fill light, the ambient floor and the same
-  ACES tone map. Leaf transmission and the room lights are left out: at 72 m and beyond neither
+  key light from the ring's axis (`key_light_dir`), the fill light, and the ambient floor. Both
+  write light. Leaf transmission and the room lights are left out: at 72 m and beyond neither
   shows. **No shadow yet** (rung 1b): the meshes' sun shadow lives in the megashader's group 3, and
   the far sun map is not bound to this pipeline, so a far tree casts none and takes none. Under
   the ring's light, which falls from the axis, a tree's shadow is a patch under its crown, a few

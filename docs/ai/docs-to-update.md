@@ -35,6 +35,14 @@ live, and neither it nor the row for Ban (`rules.ban_does`) says that the server
 offers until it is lifted. The words are in `data/i18n/en.json` and again in `web/pages/rules.html`, so both change
 together, then the Chinese of both keys.
 
+### 2026-12-22, one brightness step for the whole picture (hdr-scene-target.md increment 5)
+
+What a person sees: haze over far ground, clouds against the sky, glass over a room and light shafts mix as light does, where
+before each layer was squeezed for the screen first and then blended. No new setting. Updated in the commit:
+hdr-scene-target.md, lighting.md, render-frame.md, mirrors.md, materials-and-pipelines.md, plant-impostors.md,
+atmosphere-and-sky.md, renderer-roadmap.md, adding-shaders.md, the agents' renderer.md, FEATURES.md. Out of date: nothing
+known in the user guides.
+
 ### 2026-12-22, a row of every particle effect on the first street (visual-effects.md section 3a)
 
 What a person sees: with Developer mode on, the first street outside the home has a stand for every effect in

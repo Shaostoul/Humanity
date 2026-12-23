@@ -13,7 +13,7 @@
 //   location(1) Unorm8x4: rgb = linear star color; a = sqrt(brightness),
 //     decoded a*a here (gamma-2: linear u8 would band the faint stars that
 //     dominate the big catalogs through the sRGB framebuffer curve).
-// Keep in sync with FALLBACK_STAR_SHADER in src/renderer/stars.rs.
+// Compiled behind pbr/07-tone-curve.wgsl (renderer/tone_curve.rs `with_curve`).
 
 // Must match the Rust-side CameraUniforms struct exactly (672 bytes, v0.639).
 struct CameraUniforms {
@@ -78,6 +78,9 @@ fn fs_main(input: StarOutput) -> @location(0) vec4<f32> {
     // twilight leaves of the star field (sky_frame::twilight_fades; 1 at
     // night and in space); the constellation figures share this entry.
     let intensity = input.brightness * camera.sun_color.x;
-    let color = input.color * intensity;
-    return vec4<f32>(color, intensity);
+    // The catalogue's brightnesses were chosen by how a star shows on a black sky, which under this
+    // pass's straight alpha blend is color * intensity^2: turned back into light, and divided by
+    // the alpha the blend multiplies in.
+    let shown = input.color * (intensity * intensity);
+    return vec4<f32>(tone_curve_inverse(shown) / max(intensity, 1.0e-6), intensity);
 }

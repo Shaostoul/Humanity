@@ -1,5 +1,5 @@
-// Increment-3 A/B analysis: four captures of one park, d1 h1 d2 h2
-// (display, hdr, display, hdr). A pixel the SWITCH changed differs on both
+// A/B analysis of a switch flipped twice in one park (scripts/probe-hot-ab.js): four captures,
+// d1 h1 d2 h2 (off, on, off, on). A pixel the SWITCH changed differs on both
 // flips (d1/h1 and d2/h2) and on neither same-arm pair (d1/d2, h1/h2);
 // scene motion lands somewhere new each capture.
 // usage: node abdiff.js <dir> <vantage> [...]

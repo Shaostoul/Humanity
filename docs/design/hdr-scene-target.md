@@ -1,17 +1,14 @@
-# The HDR scene target (PRIORITIES TIER 0 item 3b)
+# The HDR scene target: the scene holds light, and one pass shows it
 
-Written 2026-09-27 from a read-only planning pass over the code. It is the
-build order for replacing the 8-bit scene with a linear `Rgba16Float` target,
-one tonemap and one dither. Line numbers are as of v0.1384.0; re-grep before
-trusting one.
+**Status (2026-12-22): built, all six increments.** Every scene pass draws light into an
+`Rgba16Float` target, and the present pass shows the finished frame through one tone curve and one
+dither. How it works now: [render-frame.md](render-frame.md) section 2.4. What each step changed and
+measured: sections 6 (increments 1 and 2), 7 (3 and 4) and 8 (5 and 6) here. Sections 1 to 5 are the
+plan of 2026-09-27 and describe the tree as it was before it; their line numbers are v0.1384.0's.
+**Code:** `src/renderer/scene_target.rs`, `src/renderer/tone_curve.rs`,
+`assets/shaders/present.wgsl`, `assets/shaders/pbr/07-tone-curve.wgsl`.
 
-**Status (2026-09-28): increments 1 to 4 are BUILT.** Section 6 covers 1
-and 2, section 7 covers 3 and 4 (the float target and the one dither, which
-close the banding report), with what was measured. Sections 1 to 3 describe
-the tree as it was before them; the "Where things stand" paragraph is history
-now. Increment 5 (linear radiance behind a runtime flag) is next.
-
-## Where things stand
+## Where things stood (2026-09-27)
 
 Every pass draws straight into the swapchain `view` (lib.rs about
 14908-15411). A `scene_texture` exists (renderer/mod.rs about 355,
@@ -166,7 +163,7 @@ Change `scene_format_for` to `Rgba16Float` and write `flags.x = 1` into the pres
 ### Measured: increment 3 (the float target alone, dither off)
 
 Same boot, same park, captures display, hdr, display, hdr (plan
-`scripts/hdr-ab/planA.json`, pins `anim_clock 300`, `wind 0`,
+`scripts/hdr-ab/planA.json` (removed), pins `anim_clock 300`, `wind 0`,
 2560x1387). A pixel the switch changed differs at both flips and at neither
 same-arm pair; the "floor" is what two captures of the SAME arm differ by.
 
@@ -197,7 +194,7 @@ codes in any still scene.
 
 ### Measured: increment 4 (the one dither), the banding report closed
 
-Same boot, same park, four arms (plan `scripts/hdr-ab/planB.json`):
+Same boot, same park, four arms (plan `scripts/hdr-ab/planB.json` (removed)):
 `before` is the old build's picture (display target, the aurora's own dither
 patched back in through the hot reload), `inc3` the float target with no dither
 at all, `after` the float target with the present dither, and `before2` a
@@ -256,7 +253,7 @@ gates and aurora-comb run dithered.
 ### Measured: cost
 
 Same boot with `HUMANITY_FRAME_COSTS=1`, same park, 45 s settle per arm
-(plan `scripts/hdr-ab/planC.json`), arms display, hdr, hdr with the
+(plan `scripts/hdr-ab/planC.json` (removed)), arms display, hdr, hdr with the
 dither, display, hdr; RTX 4070 at 2560x1387, timestamp queries, ms:
 
 | Pass | space-50000km display / hdr / hdr+dither | fuji-forest-ground | approach-2000km-high |
@@ -282,9 +279,47 @@ panics 0 in every boot: the three A/B plans (27 vantages between them), the
 rig boot at space-50000km, and `photograph-home.js` at 00-overview and
 25b-mushroom-racks. The release build and the relay check are clean.
 
-### Next: increment 5
+## 8. Built: increments 5 and 6, the one tone curve (2026-12-22)
 
-Linear radiance behind a runtime `hdr_linear` flag, default off (section 4).
-With the target in float, a value above 1 now survives from one pass to the
-next, so the inline tonemaps can move into the present pass one at a time
-behind that flag.
+### What landed
+
+- **The curve is written once**, in `assets/shaders/pbr/07-tone-curve.wgsl` with its inverse and
+  `light_out` (what every scene shader writes through: never negative, never past what the target
+  holds, a NaN becomes 0). It was in eleven shaders. The megashader compiles the file as a part; every
+  other module that touches the scene target is built from it plus its own text
+  (`renderer/tone_curve.rs` `with_curve`), which also holds the CPU twin.
+- **Every scene shader writes light**: the shared lighting tail, the sea, the clouds, the air, the
+  Sun's disc and corona, the far plants. Haze over ground, cloud over sky, glass over a room and the
+  sea's edge now mix light.
+- **The present pass** adds the Sun's glare to the light, applies the curve, dithers and writes. It
+  used to undo the curve, add the glare and apply it again.
+- **What was tuned by eye on a black screen** (stars, the Milky Way, halos, the aurora, light shafts,
+  particles, map lines, the zone colours) goes through the curve's inverse, so alone on black it shows
+  exactly what it showed. Over something bright it now adds as light, so it shows less there.
+- **Light shafts add** (One, One). They were a screen blend, which stood in for the curve.
+- **The clouds' own buffers hold shown brightness**, because the resolve's averaging, its clip and
+  every threshold in it work in 0 to 1. The composite turns the result back into light.
+- **Temporal anti-aliasing works in a reversible squeeze** (Karis 2014), so one very bright pixel
+  cannot outweigh its neighbours or crawl along an edge.
+- **A mirror's picture is light** like the window's, so the glass is a plain product.
+- **Gone**: the plan's `hdr_linear` flag was never built. Two builds of the same commit, with and
+  without the change, compare just as well, and a flag through eleven shaders would have been written
+  only to be deleted. The `scene_format` and `present_direct` switches, `scene_format_ab.rs` and the
+  three star shaders' second copies inside `stars.rs` went too.
+- **Tests**: on a real device, the light the curve shows as each of the 256 codes presents as that
+  code in every channel, light past white (infinity included) shows white and a NaN black; the dark
+  ramp's dither still holds; the CPU twin matches the shader's numbers; every module built behind the
+  curve validates. `tests/tone_curve_lint.rs` refuses a second copy of the curve, and a scene shader
+  that applies it.
+
+### Measured
+
+2026-12-23, release builds with and without the change, on an RTX 4070 at 2560 x 1387:
+
+- **Time**: the present pass, which now holds the curve, takes 0.06 to 0.08 ms at seven places (0.06 to
+  0.08 before). In the Sahara at noon and over the sea at sunset every other pass that both builds draw took
+  the same to within 0.4 ms. Indoors there is no fair pair: the older builds do not draw today's home.
+- **Picture**: the middle brightness of the same place differs by at most one step of 255, at home, in
+  the Sahara, over the sea at sunset, from orbit and in a hut on a planet. What does differ is the third
+  point above: stars seen through air are a little dimmer (the bright end of a night sky went from 15 to 12),
+  and the haze over land from orbit is stronger (222 to 232).

@@ -560,7 +560,7 @@ pub fn build_particle_pipelines(
 ) -> (wgpu::RenderPipeline, wgpu::RenderPipeline, wgpu::BindGroupLayout) {
     let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
         label: Some("Particle Shader"),
-        source: wgpu::ShaderSource::Wgsl(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/particles.wgsl")).into()),
+        source: wgpu::ShaderSource::Wgsl(super::tone_curve::with_curve(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/particles.wgsl"))).into()),
     });
     let frame_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
         label: Some("Particle Frame BGL"),
@@ -580,7 +580,7 @@ pub fn build_particle_pipelines(
         bind_group_layouts: &[Some(camera_bgl), Some(&frame_bgl)],
         immediate_size: 0,
     });
-    let build = |label: &str, blend: wgpu::BlendState| {
+    let build = |label: &str, entry: &str, blend: wgpu::BlendState| {
         device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(label),
             layout: Some(&layout),
@@ -592,7 +592,7 @@ pub fn build_particle_pipelines(
             },
             fragment: Some(wgpu::FragmentState {
                 module: &shader,
-                entry_point: Some("fs_main"),
+                entry_point: Some(entry),
                 targets: &[Some(wgpu::ColorTargetState {
                     format: scene_format,
                     blend: Some(blend),
@@ -620,6 +620,7 @@ pub fn build_particle_pipelines(
     };
     let alpha = build(
         "Particle Pipeline (alpha)",
+        "fs_main",
         wgpu::BlendState {
             color: wgpu::BlendComponent {
                 src_factor: wgpu::BlendFactor::SrcAlpha,
@@ -631,6 +632,7 @@ pub fn build_particle_pipelines(
     );
     let additive = build(
         "Particle Pipeline (additive)",
+        "fs_add",
         wgpu::BlendState {
             color: wgpu::BlendComponent {
                 src_factor: wgpu::BlendFactor::SrcAlpha,

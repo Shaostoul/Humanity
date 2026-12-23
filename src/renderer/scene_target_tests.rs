@@ -4,46 +4,22 @@
 
 use super::*;
 
-/// The present shader is compiled at renderer init, so a WGSL error would
-/// make the app unbootable while every static check stays green (the v0.782
-/// class). Parse and validate it here, as ssao.rs does its own.
+/// The uniform lanes: the dither scaled by the output's code count, the sRGB lane from the output
+/// format. (That the shader parses and validates is tone_curve.rs's test of every module behind the
+/// shared curve.)
 #[test]
-fn present_shader_parses_and_validates() {
-    let src = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/present.wgsl"));
-    let module =
-        wgpu::naga::front::wgsl::parse_str(src).unwrap_or_else(|e| panic!("present.wgsl failed to parse: {e}"));
-    let mut validator =
-        wgpu::naga::valid::Validator::new(wgpu::naga::valid::ValidationFlags::all(), wgpu::naga::valid::Capabilities::all());
-    validator.validate(&module).unwrap_or_else(|e| panic!("present.wgsl failed naga validation: {e:?}"));
-    let entries: Vec<&str> = module.entry_points.iter().map(|e| e.name.as_str()).collect();
-    assert_eq!(entries, vec!["vs_main", "fs_main"]);
-}
-
-/// Increment 3: the scene is drawn in Rgba16Float whatever the display is.
-#[test]
-fn the_scene_format_is_rgba16float_from_increment_3() {
-    for f in DISPLAY_FORMATS {
-        assert_eq!(scene_format_for(f), wgpu::TextureFormat::Rgba16Float);
-    }
-}
-
-/// The uniform lanes: the clamp exactly when the formats differ (the
-/// display-format A/B arm must stay the bit-exact passthrough), the dither
-/// scaled by the output's code count, the sRGB lane from the output format.
-#[test]
-fn present_flags_follow_the_formats_and_the_switch() {
+fn present_flags_follow_the_output_and_the_switch() {
     use wgpu::TextureFormat as F;
-    let hdr = F::Rgba16Float;
-    assert_eq!(present_flags(F::Bgra8UnormSrgb, hdr, true).flags, [1.0, 255.0, 1.0, 0.0]);
-    assert_eq!(present_flags(F::Bgra8UnormSrgb, hdr, false).flags, [1.0, 0.0, 1.0, 0.0]);
-    assert_eq!(present_flags(F::Rgba8Unorm, hdr, true).flags, [1.0, 255.0, 0.0, 0.0]);
-    assert_eq!(present_flags(F::Bgra8UnormSrgb, F::Bgra8UnormSrgb, false).flags, [0.0, 0.0, 1.0, 0.0]);
-    assert_eq!(present_flags(F::Rgb10a2Unorm, hdr, true).flags[1], 1023.0);
+    assert_eq!(present_flags(F::Bgra8UnormSrgb, true).flags, [255.0, 1.0, 0.0, 0.0]);
+    assert_eq!(present_flags(F::Bgra8UnormSrgb, false).flags, [0.0, 1.0, 0.0, 0.0]);
+    assert_eq!(present_flags(F::Rgba8Unorm, true).flags, [255.0, 0.0, 0.0, 0.0]);
+    assert_eq!(present_flags(F::Rgb10a2Unorm, true).flags[0], 1023.0);
     // A float output does not quantise, so there is nothing to dither.
-    assert_eq!(present_flags(F::Rgba16Float, hdr, true).flags, [0.0, 0.0, 0.0, 0.0]);
+    assert_eq!(present_flags(F::Rgba16Float, true).flags, [0.0, 0.0, 0.0, 0.0]);
 }
 
 /// The 8-bit formats a surface can pick.
+#[cfg(feature = "native")]
 const DISPLAY_FORMATS: [wgpu::TextureFormat; 4] = [
     wgpu::TextureFormat::Bgra8UnormSrgb,
     wgpu::TextureFormat::Rgba8UnormSrgb,
@@ -139,98 +115,39 @@ fn rgb_offsets(format: wgpu::TextureFormat) -> [usize; 3] {
     }
 }
 
-/// THE A/B ARM'S BIT-EXACT PROOF (increments 1 and 2, kept for the
-/// `scene_format: display` switch). With the scene target in the display
-/// format and the dither off, the present is a passthrough: every code of
-/// every channel, alpha included, round-trips unchanged, and an alpha-blended
-/// gradient drawn through the target and presented equals the same draw
-/// straight into the display. Skips with a note without an adapter.
+/// THE ONE TONE CURVE, on a real device (increments 5 and 6, 2026-12-22).
+/// 1. The light the curve shows as each code presents as that code, in every channel, alpha
+///    untouched: the GPU's curve is the CPU twin's, and half precision holds it.
+/// 2. Light past display white shows white, up to the target's own ceiling and infinity; negative
+///    light and a NaN show black; and black and white stay exact under the dither.
+/// Seen red 2026-12-23 with the present writing `light` instead of `tone_curve(light)`.
 #[cfg(feature = "native")]
 #[test]
-fn present_pass_is_byte_exact_in_the_display_format_arm() {
+fn the_present_shows_light_through_the_one_curve() {
     let Some(gpu) = device() else {
-        println!("no GPU adapter; skipping the present-pass round trip");
-        return;
-    };
-    let (device, queue) = (&gpu.device, &gpu.queue);
-    // Not square and not a power of two in height, so a transposed or offset
-    // read cannot pass by symmetry. 256 wide = 1024 bytes a row, already a
-    // multiple of the 256-byte copy alignment.
-    let (w, h) = (256u32, 83u32);
-    for format in DISPLAY_FORMATS {
-        let mut present = PresentPass::new(&device, format, format);
-        present.set_dither(&queue, false);
-        let scene = SceneTarget::new(&device, &present, w, h, format);
-        // 1. Round trip of every code. Each channel is a bijection of x for
-        // a fixed y (odd multipliers and xor), so every row holds all 256
-        // codes in every channel.
-        let mut bytes = vec![0u8; (w * h * 4) as usize];
-        for y in 0..h {
-            for x in 0..w {
-                let i = ((y * w + x) * 4) as usize;
-                bytes[i] = x as u8;
-                bytes[i + 1] = (x * 5 + y) as u8;
-                bytes[i + 2] = (x as u8) ^ ((y * 7) as u8);
-                bytes[i + 3] = (x * 3 + y * 11) as u8;
-            }
-        }
-        upload(&queue, &scene, &bytes, w, h, 4);
-        let back = present_and_read(&device, &queue, &present, &scene, format);
-        let first_bad = bytes.iter().zip(&back).position(|(a, b)| a != b);
-        assert!(first_bad.is_none(), "{format:?}: the passthrough changed byte {first_bad:?}");
-
-        // 2. A blended draw through the target equals the same draw direct.
-        let direct = display_texture(&device, w, h, format);
-        draw_gradient(&device, &queue, format, scene.view());
-        draw_gradient(&device, &queue, format, &direct.create_view(&Default::default()));
-        let a = present_and_read(&device, &queue, &present, &scene, format);
-        let b = read_back(&device, &queue, &direct, w, h);
-        let diffs = a.iter().zip(&b).filter(|(x, y)| x != y).count();
-        assert_eq!(diffs, 0, "{format:?}: drawing through the target differs from direct in {diffs} bytes");
-        let distinct: std::collections::BTreeSet<u8> = a.iter().step_by(4).copied().collect();
-        assert!(distinct.len() > 100, "{format:?}: the gradient drew only {} distinct codes", distinct.len());
-    }
-}
-
-/// INCREMENT 3 on a real device. The scene target is Rgba16Float and the
-/// present clamps.
-/// 1. Every code survives the float target: the exact linear value of each
-///    code (decoded for an sRGB output) presents back as that code, alpha
-///    included. Half precision is at worst 0.06 of a code at white.
-/// 2. A blended draw through the float target is within one code of the
-///    same draw straight into the 8-bit display (the direct draw rounds the
-///    cleared colour to 8 bits before blending; the float target does not).
-/// 3. Out-of-range values present clamped: above 1 and +inf as 255, below 0
-///    and NaN as 0, with the dither on or off, and black and white stay
-///    exactly black and white under the dither.
-#[cfg(feature = "native")]
-#[test]
-fn the_float_scene_target_presents_every_code_and_clamps() {
-    let Some(gpu) = device() else {
-        println!("no GPU adapter; skipping the float scene target test");
+        println!("no GPU adapter; skipping the tone curve test");
         return;
     };
     let (device, queue) = (&gpu.device, &gpu.queue);
     let (w, h) = (256u32, 4u32);
     for format in DISPLAY_FORMATS {
         let srgb = format.is_srgb();
-        let mut present = PresentPass::new(&device, format, scene_format_for(format));
+        let mut present = PresentPass::new(&device, format);
         present.set_dither(&queue, false);
-        let scene = SceneTarget::new(&device, &present, w, h, scene_format_for(format));
+        let scene = SceneTarget::new(&device, &present, w, h);
         let rgb = rgb_offsets(format);
 
         // 1. Every code, in every channel (row y shifts the channels apart).
         let code_of = |x: u32, y: u32, ch: u32| ((x + y * 37 + ch * 91) % 256) as u8;
-        let lin = |code: u8| if srgb { srgb_decode(code as f32 / 255.0) } else { code as f32 / 255.0 };
+        let light_of = |code: u8| {
+            let shown = if srgb { srgb_decode(code as f32 / 255.0) } else { code as f32 / 255.0 };
+            super::super::tone_curve::tone_curve_inverse(shown)
+        };
         let mut values = Vec::new();
         for y in 0..h {
             for x in 0..w {
-                values.push([
-                    lin(code_of(x, y, 0)),
-                    lin(code_of(x, y, 1)),
-                    lin(code_of(x, y, 2)),
-                    code_of(x, y, 3) as f32 / 255.0,
-                ]);
+                let [r, g, b] = [0, 1, 2].map(|ch| light_of(code_of(x, y, ch)));
+                values.push([r, g, b, code_of(x, y, 3) as f32 / 255.0]);
             }
         }
         upload_f16(&queue, &scene, &values, w, h);
@@ -245,19 +162,9 @@ fn the_float_scene_target_presents_every_code_and_clamps() {
             }
         }
 
-        // 2. Within one code of the direct 8-bit draw.
-        let direct = display_texture(&device, w, h, format);
-        draw_gradient(&device, &queue, format, &direct.create_view(&Default::default()));
-        let blend_pipe_scene = scene_format_for(format);
-        draw_gradient(&device, &queue, blend_pipe_scene, scene.view());
-        let a = present_and_read(&device, &queue, &present, &scene, format);
-        let b = read_back(&device, &queue, &direct, w, h);
-        let worst = a.iter().zip(&b).map(|(x, y)| (*x as i32 - *y as i32).abs()).max().unwrap_or(0);
-        assert!(worst <= 1, "{format:?}: the float target differs from the direct draw by {worst} codes");
-
-        // 3. Clamping, with the dither off and then on.
-        let specials = [1.5f32, f32::INFINITY, -0.3, f32::NAN, 0.0, 1.0];
-        let want = [255u8, 255, 0, 0, 0, 255];
+        // 2. The ends, with the dither off and then on.
+        let specials = [7.3f32, 60_000.0, f32::INFINITY, -0.3, f32::NAN, 0.0];
+        let want = [255u8, 255, 255, 0, 0, 0];
         let mut vals = Vec::new();
         for _ in 0..h {
             for x in 0..w {
@@ -281,7 +188,7 @@ fn the_float_scene_target_presents_every_code_and_clamps() {
     }
 }
 
-/// INCREMENT 4: THE ONE DITHER, on a real device. A LINEAR 0 to 0.02 ramp
+/// THE ONE DITHER, on a real device. The light that shows as a LINEAR 0 to 0.02 ramp
 /// (codes 0 to 38.7 on an sRGB output; the same codes on a plain UNORM one,
 /// whose ramp is the encoded values) is 8192 px wide and 64 rows tall, so
 /// undithered it is a staircase of flat bands: code 0 is 62 px wide, every
@@ -314,13 +221,13 @@ fn the_dither_breaks_every_band_of_a_dark_ramp_and_keeps_the_mean() {
     let (w, h) = (8192u32, 64u32);
     for format in DISPLAY_FORMATS {
         let srgb = format.is_srgb();
-        let mut present = PresentPass::new(&device, format, scene_format_for(format));
-        let scene = SceneTarget::new(&device, &present, w, h, scene_format_for(format));
+        let mut present = PresentPass::new(&device, format);
+        let scene = SceneTarget::new(&device, &present, w, h);
         let mut values = Vec::new();
         for _ in 0..h {
             for x in 0..w {
                 let lin = 0.02 * x as f32 / w as f32;
-                let v = if srgb { lin } else { srgb_encode(lin) };
+                let v = super::super::tone_curve::tone_curve_inverse(if srgb { lin } else { srgb_encode(lin) });
                 values.push([v, v, v, 1.0]);
             }
         }
@@ -328,7 +235,7 @@ fn the_dither_breaks_every_band_of_a_dark_ramp_and_keeps_the_mean() {
         // The exact code of each column, from the half the GPU really holds.
         let exact: Vec<f64> = (0..w as usize)
             .map(|x| {
-                let held = f16_to_f32(super::super::atmo_luts::f32_to_f16_bits(values[x][0]));
+                let held = super::super::tone_curve::tone_curve(f16_to_f32(super::super::atmo_luts::f32_to_f16_bits(values[x][0])));
                 255.0 * if srgb { srgb_encode(held) } else { held } as f64
             })
             .collect();
@@ -442,67 +349,4 @@ fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, tex: &wgpu::Texture, w:
     let out = slice.get_mapped_range().expect("the readback buffer is mapped").to_vec();
     buffer.unmap();
     out
-}
-
-/// Clear `view` to a colour and draw a full-screen gradient with a varying
-/// alpha over it, with ordinary alpha blending: the blend the scene's
-/// transparent passes use. `format` is the view's format.
-#[cfg(feature = "native")]
-fn draw_gradient(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat, view: &wgpu::TextureView) {
-    let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-        label: Some("present test gradient"),
-        source: wgpu::ShaderSource::Wgsl(
-            "@vertex fn vs(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4<f32> {
-                return vec4<f32>(f32((vi << 1u) & 2u) * 2.0 - 1.0, f32(vi & 2u) * 2.0 - 1.0, 0.0, 1.0);
-            }
-            @fragment fn fs(@builtin(position) p: vec4<f32>) -> @location(0) vec4<f32> {
-                let u = p.x / 256.0;
-                let v = p.y / 83.0;
-                return vec4<f32>(u, v, fract(u * 7.0 + v), 0.25 + 0.7 * fract(u * 3.0 - v));
-            }"
-            .into(),
-        ),
-    });
-    let layout =
-        device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &[], immediate_size: 0 });
-    let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-        label: Some("present test gradient"),
-        layout: Some(&layout),
-        vertex: wgpu::VertexState { module: &shader, entry_point: Some("vs"), buffers: &[], compilation_options: Default::default() },
-        fragment: Some(wgpu::FragmentState {
-            module: &shader,
-            entry_point: Some("fs"),
-            targets: &[Some(wgpu::ColorTargetState {
-                format,
-                blend: Some(wgpu::BlendState::ALPHA_BLENDING),
-                write_mask: wgpu::ColorWrites::ALL,
-            })],
-            compilation_options: Default::default(),
-        }),
-        primitive: wgpu::PrimitiveState::default(),
-        depth_stencil: None,
-        multisample: wgpu::MultisampleState::default(),
-        multiview_mask: None,
-        cache: None,
-    });
-    let mut enc = device.create_command_encoder(&Default::default());
-    {
-        let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
-            label: Some("gradient"),
-            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view, depth_slice: None,
-                resolve_target: None,
-                ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Clear(wgpu::Color { r: 0.02, g: 0.3, b: 0.7, a: 1.0 }),
-                    store: wgpu::StoreOp::Store,
-                },
-            })],
-            depth_stencil_attachment: None,
-            timestamp_writes: None,
-            occlusion_query_set: None, multiview_mask: None,
-        });
-        pass.set_pipeline(&pipeline);
-        pass.draw(0..3, 0..1);
-    }
-    queue.submit(std::iter::once(enc.finish()));
 }

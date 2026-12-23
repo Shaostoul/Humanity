@@ -129,10 +129,10 @@ pub mod scene_draw;
 /// vertex-shader skinning for middle ones, and the pose palette both read.
 pub mod skinning;
 /// The scene target every scene pass draws into, and the present pass that
-/// copies it to the display (HDR scene target increments 1 to 4,
-/// 2026-09-27; docs/design/hdr-scene-target.md), and its dev A/B switch.
+/// shows it on the display through the one tone curve and the one dither
+/// (docs/design/hdr-scene-target.md).
 pub mod scene_target;
-pub mod scene_format_ab;
+pub mod tone_curve;
 pub mod shader_loader;
 /// Which material types can DISCARD in the sun shadow pass, and the test that keeps that answer equal to the shader's (v0.1108).
 pub mod shadow_cutout;
@@ -424,14 +424,11 @@ pub struct Renderer {
     mesh_serials: shadow_gpu::MeshSerials,
     pub materials: Vec<Material>,
     // ── The scene target and the present pass (renderer/scene_target.rs) ──
-    /// Every scene pass draws here; `present_scene` copies it to the display.
+    /// Every scene pass draws its light here; `present_scene` shows it on the display.
     scene: scene_target::SceneTarget,
     present: scene_target::PresentPass,
     /// The off-screen views' scratch target (camera screens, hi-res capture).
     view_scene: scene_target::ViewScene,
-    /// Dev A/B switch (showcase `present_direct`): draw the scene straight
-    /// into the display, the pre-2026-09-27 path. See scene_target.rs.
-    pub present_direct: bool,
     /// Bloom post-processing (dormant; would read the scene target).
     pub bloom: Option<bloom::BloomPass>,
     /// Crepuscular god rays (v0.895): depth-marched light shafts drawn
@@ -1241,9 +1238,9 @@ impl Renderer {
         // The scene target and the present pass (scene_target.rs). Every
         // scene pipeline below is built for `scene_format`, never for the
         // display's `surface_format`: tests/scene_format_lint.rs holds that.
-        let scene_format = scene_target::scene_format_for(surface_format);
-        let present_pass = scene_target::PresentPass::new(&device, surface_format, scene_format);
-        let scene = scene_target::SceneTarget::new(&device, &present_pass, width, height, scene_format);
+        let scene_format = scene_target::SCENE_FORMAT;
+        let present_pass = scene_target::PresentPass::new(&device, surface_format);
+        let scene = scene_target::SceneTarget::new(&device, &present_pass, width, height);
         progress.mark(world_build::Step::Effects);
         // The six screen passes side by side (world_build.rs `EffectPasses`).
         let world_build::EffectPasses {
@@ -2023,7 +2020,6 @@ impl Renderer {
             scene,
             present: present_pass,
             view_scene: Default::default(),
-            present_direct: false,
             bloom: Some(bloom_pass),
             godrays: godray_pass,
             godray_intensity: 0.55,
@@ -2263,7 +2259,7 @@ impl Renderer {
             });
         // The SCENE format, not the display's (`self.config.format` until
         // 2026-09-27): a hot reload must rebuild the PSOs for the target they
-        // draw into, or the first reload after increment 3 kills the frame.
+        // draw into, or the first reload kills the frame.
         let scene_format = self.scene_format();
         // The counts come back from the rebuild itself (its slot tables),
         // so this line reports what was installed, not a number typed here.
