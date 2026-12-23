@@ -368,6 +368,8 @@ pub mod zone_view;
 pub mod far_plots;
 /// The homes that stand on the ship's far plots, over those pictures (ship generator rung 3c).
 pub mod plot_copies;
+/// The walls under the edges of the flat places on the ring's curved deck, and the verges between them.
+pub mod ring_edges;
 pub mod frame_build_ghosts;
 pub mod frame_build_gizmos;
 pub mod frame_build_helpers;

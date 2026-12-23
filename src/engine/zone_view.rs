@@ -43,6 +43,7 @@ use glam::{DVec3, Quat, Vec3};
 use humanity_core::surface_patches::{PatchCache, PatchKey};
 use humanity_ship::drums::Drums;
 use humanity_ship::plot_copies::Reach;
+use humanity_ship::edge_walls::Deck;
 use humanity_ship::ring_shade::{lit_by, FarShare, Ring, RoofGlass};
 use humanity_ship::ship_gen::shafts::{tall_walls, TallWall};
 use humanity_ship::ship_gen::shell::{Cutaway, Face, Shell};
@@ -54,6 +55,7 @@ use crate::engine::far_plots;
 use crate::engine::state::EngineState;
 use crate::gui::areas::world::{ZoneLook, ZoneView};
 use crate::renderer::mesh::Mesh;
+use crate::engine::ring_edges::LOOKS;
 use crate::renderer::ring_shade::RingShade;
 use crate::renderer::RenderObject;
 
@@ -153,6 +155,8 @@ pub struct ZoneViewState {
     pub(crate) look_materials: HashMap<String, usize>,
     /// The homes too far away to be drawn, seen from above on the ring's floor (rung 3b).
     pub(crate) far: crate::engine::far_plots::FarPlots,
+    /// The walls under the edges of the places that stand on the ring's floor as themselves.
+    edges: crate::engine::ring_edges::RingEdges,
     /// What the last frame did, for the frame-cost overlay and the rigs' reports.
     pub report: ZoneReport,
     /// The drawn ship's box in the ship's frame, padded as the ship's own is, while the view is on:
@@ -607,6 +611,11 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
             }
             zv.loaded = Some(Loaded { stamp, walls, ship, cut, look, result });
         }
+        // The walls under the edges of what stands on the world ship's floor.
+        let deck = zv.loaded.as_ref().filter(|_| want_ship.is_none()).and_then(|l| l.result.as_ref().ok()?.rings.first()).map(|r| Deck { y: r.axis_y, z: r.axis_z, radius_m: r.floor_radius_m });
+        if let (Some(deck), Some(ship)) = (deck, &state.gui_state.build.ship_structure) {
+            zv.edges.check(&mut gpu!(state).renderer, ship, deck);
+        }
     }
     // The loaded ship is taken out for the frame (the cache beside it is changed while its shell
     // is read) and put back at the end.
@@ -714,8 +723,14 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
         });
         drawn += 1;
     }
+    if look == ZoneLook::Materials && want_ship.is_none() {
+        let renderer = &mut gpu!(state).renderer;
+        let materials = LOOKS.map(|id| look_material(&mut state.zone_view.look_materials, renderer, &world.looks, id));
+        state.zone_view.edges.push(objects, materials);
+    }
+    let zv = &mut state.zone_view;
     let builds = step.builds;
-    let vram: u64 = zv.cache.built.values().map(|k| k.item.bytes).sum();
+    let vram: u64 = zv.cache.built.values().map(|k| k.item.bytes).sum::<u64>() + zv.edges.bytes;
     zv.report = ZoneReport {
         ship: loaded.ship.clone(),
         look: look.id(),

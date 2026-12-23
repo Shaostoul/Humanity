@@ -120,6 +120,7 @@ pub mod sunline;
 /// in the shade there (ship generator rung 3f).
 pub mod ring_shade;
 pub mod ring_ground;
+pub mod edge_walls;
 /// The world ship's places: its homes' plots, its streets and spine, and the shared places of
 /// data/ship/shared_places.ron, on its generated ring's cells (the ship generator's goal 3).
 pub mod ring_plots;
