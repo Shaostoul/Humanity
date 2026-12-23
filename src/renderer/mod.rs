@@ -255,11 +255,16 @@ pub struct RenderObject {
 /// way to build the colour group without its shadow-safe twin, because
 /// `materials::build_material_texture_bind_group` is the only constructor and
 /// it returns both from one entry list.
+#[derive(Clone)]
 pub struct AlbedoBindGroup {
     /// Colour passes. Binding 6 = the real shadow map.
     colour: wgpu::BindGroup,
     /// The sun shadow pass. Binding 6 = the 1x1 dummy depth.
     shadow: wgpu::BindGroup,
+    /// The picture both draw (binding 0), for what reads a material's texture outside a draw: the far
+    /// plants' pictures (`Renderer::bake_impostor`). Held here, as the twin is, so a textured material
+    /// cannot be without it (BUG-705: the far trees were drawn white).
+    picture: wgpu::TextureView,
 }
 
 /// Material properties for PBR-lite rendering.
