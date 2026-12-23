@@ -1,4 +1,4 @@
-// The website's phone check, its parts that need no browser (scripts/phone-web.js,
+// The website's phone check: its parts that need no browser, and its NAME fault in one (scripts/phone-web.js,
 // docs/design/phone-tester-path.md). The browser run itself is `just verify-phone-web`.
 //
 // Run: node --test scripts/tests/phone-web.test.js
@@ -69,4 +69,24 @@ test('the views are his phone upright and sideways, with the keyboard each way',
   assert.deepEqual(PW.VIEWS.map((v) => [v.width, v.height]), [[412, 915], [915, 412]]);
   for (const v of PW.VIEWS) assert.ok(v.keyboardHeight < v.height / 1.5, `${v.name}: the keyboard takes a real share`);
   assert.equal(PW.TOUCH, 44);
+});
+
+// Seen red 2026-12-22 with the NAME check out of MEASURE: actual [], expected ['+', '✕'].
+test('a button that shows only a symbol, with no name, is a fault', async (t) => {
+  const browser = await PW.openBrowser();
+  if (!browser) return t.skip('no Chromium browser on this computer');
+  try {
+    const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+    await browser.cdp('Runtime.enable', {}, sessionId);
+    await PW.run(browser.cdp, sessionId, () => {
+      document.body.innerHTML = '<button id="plus">+</button><button id="cross" role="button">✕</button>' +
+        '<button aria-label="More">+</button><button data-tip-title="Close">✕</button><button>Save</button><a href="#x"><img alt="The app"></a><span data-no-tip><button>?</button></span>';
+      document.querySelectorAll('button, a').forEach((b) => { b.style.cssText = 'display:inline-block;width:50px;height:50px'; });
+    });
+    const { faults } = await PW.run(browser.cdp, sessionId, PW.MEASURE, PW.TOUCH);
+    assert.deepEqual(faults.filter((f) => f.startsWith('NAME:')).map((f) => /"(.*)"/.exec(f)[1]), ['+', '✕'], faults.join('\n'));
+  } finally {
+    await browser.close();
+  }
 });

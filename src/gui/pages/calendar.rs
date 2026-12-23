@@ -433,7 +433,7 @@ fn draw_ticks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, cals: &[Ca
 /// Back a month, the month's name, forward a month, Today.
 fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.horizontal_wrapped(|ui| {
-        if with_hint(ui, "calendar.prev_month_hint", |ui| widgets::secondary_button(ui, theme, "<")) {
+        if widgets::Button::secondary("<").called(t("calendar.prev_month")).hint("calendar.prev_month_hint").show(ui, theme) {
             if state.tools.cal_month == 1 {
                 state.tools.cal_month = 12;
                 state.tools.cal_year -= 1;
@@ -447,7 +447,7 @@ fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 .size(theme.font_size_title)
                 .color(theme.text_primary()),
         );
-        if with_hint(ui, "calendar.next_month_hint", |ui| widgets::secondary_button(ui, theme, ">")) {
+        if widgets::Button::secondary(">").called(t("calendar.next_month")).hint("calendar.next_month_hint").show(ui, theme) {
             if state.tools.cal_month == 12 {
                 state.tools.cal_month = 1;
                 state.tools.cal_year += 1;

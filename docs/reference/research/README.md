@@ -58,6 +58,7 @@ you add a folder.
 - [`2026-12-18-fleet-train/`](2026-12-18-fleet-train/README.md): The fleet as a train: the standard ring, the disc locomotive, still homes, the jump, build pace and food by sunlight (2026-12-18)
 - [`2026-12-19-home-items/`](2026-12-19-home-items/README.md): The home's linens, bathroom and cleaning things: real masses (2026-12-19)
 - [`2026-12-21-real-market-data/`](2026-12-21-real-market-data/README.md): Earth's real market: machine-readable sources for prices and production (read 2026-12-21)
+- [`2026-12-22-ai-game-skills/`](2026-12-22-ai-game-skills/README.md): Fifteen AI game-making projects from a list on X: what fits us (2026-12-22)
 - [`2026-12-22-alien-invasions/`](2026-12-22-alien-invasions/README.md): Alien invasions: the species test and the sums (2026-12-22)
 - [`2026-12-22-animal-sections/`](2026-12-22-animal-sections/README.md): Which farm animals can share ground, and which cannot (2026-12-22)
 - [`2026-12-22-chinese-localisation/`](2026-12-22-chinese-localisation/README.md): Common problems when an app is put into Chinese: the published guidance, and what we missed (read 2026-12-22)

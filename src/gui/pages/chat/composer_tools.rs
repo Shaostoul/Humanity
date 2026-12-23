@@ -49,17 +49,17 @@ fn press_attach(state: &mut GuiState, limit: u64) {
 /// `bar_top` is the input bar's top edge, where their hints open above.
 pub(super) fn inline(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, bar_top: f32) {
     // Search: opens the message search.
-    if widgets::Button::ghost("🔍").tooltip_above(t("chat.search_tip"), bar_top).show(ui, theme) {
+    if widgets::Button::ghost("🔍").called(t("chat.phone.search")).hint("chat.phone.search_hint").above(bar_top).show(ui, theme) {
         state.chat.chat_search_open = true;
     }
     // Pins: the pin count, and the pins' list.
     let pin_count = state.chat.chat_pins.get(&state.chat.chat_active_channel).map(|p| p.len()).unwrap_or(0);
     let pin_label = if pin_count > 0 { format!("📌 {}", pin_count) } else { "📌".to_string() };
-    if widgets::Button::ghost(&pin_label).tooltip_above(t("chat.pins_tip"), bar_top).show(ui, theme) {
+    if widgets::Button::ghost(&pin_label).called(t("chat.phone.pins")).hint("chat.phone.pins_hint").above(bar_top).show(ui, theme) {
         state.chat.chat_pins_open = true;
     }
     // Help (?): the slash commands' reference.
-    if widgets::Button::ghost("?").tooltip_above(t("chat.help_tip"), bar_top).show(ui, theme) {
+    if widgets::Button::ghost("?").called(t("chat.phone.commands")).hint("chat.phone.commands_hint").above(bar_top).show(ui, theme) {
         state.shell.show_help_modal = !state.shell.show_help_modal;
     }
     // Attach, hidden in a DM or a group when the person turned it off ("receive only").
@@ -96,7 +96,7 @@ pub(super) fn phone_tools(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
     widgets::icons::paint_dots_vertical(ui.painter(), rect.shrink(side * 0.25), theme.text_secondary());
     widgets::focus_ring(ui, theme, &tools);
     super::phone::note_drawn(ui.ctx(), "tools", rect);
-    let tools = tools.hint("chat.phone.tools_hint");
+    let tools = tools.called(t("chat.phone.tools")).hint("chat.phone.tools_hint");
     let list = Id::unique(TOOLS_MENU_ID);
     widgets::drop_down::drop_down(&tools, list, true, egui::PopupCloseBehavior::CloseOnClick, |ui| {
         ui.set_min_width(220.0);

@@ -10971,4 +10971,62 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   same microphone and the clock running on. A drop of the chat connections alone was not heard at all.
 - **Not covered**: hanging up while the chat connection is away tells the other side nothing. They see "Connecting
   again" for up to 30 seconds, and then that the connection was lost.
+- **Checked** again the same day with the real server on this computer, killed in the middle of a call and started 5
+  seconds later on the same database, both people taking calls from nobody. Through the server the sound was back
+  about 8 seconds after its start; device to device the connection never dropped.
 - **Not checked**: two real computers through a restart of the live server.
+
+## BUG-680: the top menu's speed test judged the machine, not the menu, and failed two sessions' GitHub checks (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the orchestrator. `the_two_rows_cost_a_small_part_of_a_frame` (`src/gui/pages/escape_menu_tests.rs`) allowed 0.85 ms for its fastest frame of 300, and GitHub read 0.917 on one session's check and 0.893 on another's; neither had touched the menu, and the second passed when run again. It was the second limit in milliseconds the test outgrew (0.6 until 2026-12-07).
+- **Cause**: the machine. Built before and after the corners' batch of 2026-12-21 and timed in turns on one GitHub machine, the menu took 0.26 ms both times, and 358.3 million instructions against 357.5 over 61 frames. The same menu alone takes from 0.23 to 0.58 ms on five kinds of processor GitHub uses, and up to 0.93 beside other work, so the verdict was which machine the run landed on. The four corners' test (6 ms) and their tint's (2 ms) had the same fault.
+- **Fix**: `Yardstick` (`src/gui/headless.rs`): forty plain egui buttons drawn and timed right after every frame judged, and the test holds how many times dearer the menu is. Ten turns are compared at a time, the fastest of each side, and the middle of those is the reading. All three limits use it: the two rows 2.5 (they read 1.14 to 1.25), the corners 7 (3.1 to 3.6), the tint 2.5 (0.8 to 1.1). `docs/ai/builds.md`, "Writing a test that does not fail under load", says to use it for any drawing.
+- **Tried both ways** on GitHub, 2026-12-22: green in every reading alone, beside one and three busy programs a core, and beside the interface's own tests, on an EPYC 7763 and an EPYC 9V74; red with the menu file read every time it is asked for (the rows at 4.0 and over, the corners at 33 and over) and with the tint's cells a quarter the size (7.2 and over). Two simpler readings failed on the way and are written at `times`: the middle of single turns, and the fastest of the whole run.
+- **Tests**: the three above, and `the_yardstick_reads_through_a_busy_machine` (`src/gui/headless.rs`).
+
+## BUG-681: the website's top icons said nothing when the mouse rested on them (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the four corners' session, checking the website after the operator asked for an icon's name in bold over its description in the desktop app. Life's and System's icons, Back, Forward, the clock and the warning badge opened no hint for a mouse; Tab opened them. The bottom corners' did, since their bar is another element.
+- **Cause**: `web/shared/shell.js` passed over everything in the top bar "because nav tabs use CSS tooltips". Those CSS tooltips had shown nothing since v0.859, when the tabs got their names, and the corners put icons alone in that bar on 2026-12-14.
+- **Fix**: the exception and the dead CSS are gone, so the top bar's controls open the same card as every other. Nineteen buttons that show only a symbol (the calculator's signs, the calendar's arrows, chat's close crosses) had no name for that card, and have one now.
+- **Tests**: "no button of the website that shows only a symbol is without a name" and "shell.js opens an icon's hint with its name in bold, in the top bar as anywhere" (`scripts/tests/hints-web.test.js`), both seen red on the website before it.
+
+## BUG-682: a server that serves the website itself forbade every page the microphone and the camera (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: by the bug lane, with two pages in Chrome calling each other through a real server on this computer. The
+  live site is not affected: there nginx sends the pages, without this header.
+- **Seen**: "Microphone access denied. Cannot make voice call.", with no question from the browser. The same went for
+  voice rooms, voice messages, video and scanning a code.
+- **Cause**: the server puts `Permissions-Policy: camera=(), microphone=()` on every answer, which refuses them to the
+  server's own pages too. The self-hosting guide lets a server serve the site, from a `client/` folder.
+- **Fix**: `(self)` for both in `set_security_headers` (`src/relay/mod.rs`): the server's own pages may ask the person,
+  and a page of anybody else's shown inside one may not.
+- **Held by**: `the_servers_own_pages_may_ask_for_the_microphone_and_the_camera` in `src/relay/mod.rs`.
+
+## BUG-683: a working direct call said "This server cannot carry calls yet" (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: by the bug lane, with two pages in Chrome calling each other through a real server on this computer.
+- **Seen**: in the website's Direct modes, one or both people read that line in the chat as their call
+  connected, though the server had just offered to carry it. A voice room had the same fault.
+- **Cause**: the page took "the browser has stopped looking for addresses, and none is the server's" for a server that
+  does not answer. A browser also stops as soon as the devices have found each other, before the server's address may
+  have come.
+- **Fix**: `directSearchEnded` in `web/chat/chat-voice-rooms.js` gives the connection 3 seconds, and says it only of one
+  that still does not work. The desktop app was right already: it goes by the server's own answer.
+- **Held by**: "BUG-683: Direct, connected before the server's address came" in `scripts/tests/calls-through-server.test.js`,
+  seen red for the call, for the room, and with the line said whatever became of the connection.
+- **Checked** with the same two pages, in calls only: in 8 calls of 8 nobody read it. Before the change
+  at least one of the two did in 4 calls of 4.
+
+## BUG-684: a server that serves the website itself showed the front page for every page (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: by the bug lane, while checking BUG-682. The live site is not affected: there nginx finds the pages.
+- **Seen**: `/library`, `/settings` and every other link in the menu opened the front page.
+- **Cause**: the site's links name a page without its `.html`. nginx adds it (`try_files $uri $uri.html`); the server's
+  own file service does not, and it answers a name it does not find with the front page.
+- **Fix**: `src/relay/website.rs` looks for the page's file first, as nginx does. The self-hosting guide now lays the
+  folder out with the script the live site uses (`scripts/sync-web-root.sh`); it said to copy `web/`, which puts the
+  pages where no link finds them.
+- **Held by**: `a_page_opens_by_its_name` in that file, which also asks for files outside the folder and gets none.
+- **Checked** with a real server on this computer and the site laid out by that script (with a stand-in for its
+  `rsync`, which Windows lacks): asked for by name, 48 pages of 48 came, and 1 of 48 from the server before.

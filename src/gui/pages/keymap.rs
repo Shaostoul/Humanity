@@ -11,6 +11,7 @@ use serde::Deserialize;
 
 use crate::gui::theme::Theme;
 use crate::gui::{GuiPage, GuiState};
+use crate::gui::widgets::hint::Hint;
 use humanity_core::i18n::{t, tf};
 use humanity_core::input::bindings::{GameAction, Keybinds};
 
@@ -342,7 +343,7 @@ pub fn draw_help_toggle_as(ctx: &Context, theme: &Theme, state: &mut GuiState, p
     // "?" and "X" are plain ASCII, so both are safe for the icon glyph lint (the font
     // has patchy coverage of the symbol blocks; see tests/icon_glyph_lint.rs).
     let glyph = if pinned { "X" } else { "?" };
-    let tooltip = if pinned { t("keymap.close_help") } else { t("keymap.help_hint") };
+    let (name, hint) = if pinned { ("keymap.close_help", "keymap.close_help_hint") } else { ("menu.help", "keymap.help_hint") };
 
     // A top-anchored Area rather than a widget inside the nav bar: the nav row WRAPS
     // when the window is narrow, so a button placed in it would move. This one cannot.
@@ -369,7 +370,7 @@ pub fn draw_help_toggle_as(ctx: &Context, theme: &Theme, state: &mut GuiState, p
             .min_size(egui::Vec2::splat(crate::gui::pages::escape_menu::corner_size(ctx, theme)));
             let resp = ui.add(btn);
             // Its hint under both rows of the top menu, never over the secondary row.
-            crate::gui::widgets::hint::below(&resp, crate::gui::pages::escape_menu::rows_height(ctx, theme)).on_hover_text(tooltip);
+            let resp = resp.called(t(name)).hint_below(crate::gui::pages::escape_menu::rows_height(ctx, theme), hint);
             if resp.clicked() {
                 state.shell.help_panel_pinned = !pinned;
             }

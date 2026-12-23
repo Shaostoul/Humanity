@@ -175,6 +175,19 @@ function sayCallsDirectOnly(scopeKey) {
   addSystemMessage(C.directWithoutServerLine(C.words()));
 }
 
+/** How long a Direct connection has to work once its search for addresses ended with none from the server. */
+const DIRECT_FOUND_WAIT_MS = 3000;
+
+/** A Direct connection's search for addresses ended with none from the server. A browser stops looking
+ *  as soon as the devices have found each other, often before the server's address has come and a
+ *  moment before it says they are connected. So only one still not connected a few seconds later says
+ *  that the server cannot carry it (BUG-683). */
+function directSearchEnded(pc, scopeKey) {
+  setTimeout(() => {
+    if (pc.connectionState === 'new' || pc.connectionState === 'connecting') sayCallsDirectOnly(scopeKey);
+  }, DIRECT_FOUND_WAIT_MS);
+}
+
 /** Say, in the call bar's status line and in the chat, that the server cannot carry the call (10f's
  *  sentence, word for word; the desktop app says the same, src/net/call_relay.rs). */
 function sayCallsNeedServer() {
@@ -557,7 +570,7 @@ async function connectToRoomPeer(peerKey, peerName, roomId, isCaller) {
     console.log(`Voice ICE gathering: ${pc.iceGatheringState}`);
     if (pc.iceGatheringState === 'complete' && relayAddresses === 0
         && window._roomPeerConnections[peerKey] === pc) {
-      if (direct) sayCallsDirectOnly('room:' + id);
+      if (direct) directSearchEnded(pc, 'room:' + id);
       else roomCannotConnect(true); // credentials came: the network or the relay, not the setup
     }
   };

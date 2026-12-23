@@ -39,6 +39,11 @@ be carded into fiber. For modders: `put_together.ron` has `stations` and a line 
 `FEATURES.md`, `recipe.md`, `skills.md`, `tuning-numbers.md`, `modding-basics.md`, `making_a_tool.md`,
 `fibre_cord_and_textiles.md`. Out of date: any other guide or help topic that says a thing can only be bought or found.
 
+### 2026-12-22, a server can serve the website itself, calls included (BUG-682, BUG-684)
+
+From a `client/` folder, with no nginx. Its menu links gave the front page, and its pages were forbidden the
+microphone and the camera. Updated in the commit: BUGS.md, SELF-HOSTING.md. To check: tor-onion-service.md (`client/`).
+
 ### 2026-12-22, "The first attack on the ship" (alien invasions rung 2, alien-invasions.md section 10)
 
 What a person sees: Settings > Gameplay has a new row, Attacks (Off, Few, Normal; Few at first). After ten

@@ -934,8 +934,7 @@ fn a_phone_never_shows_the_corners() {
 /// corners drawn asks egui for nothing sooner than the clock's next second (13.14; before the clock,
 /// for nothing at all), so an app left alone on a page draws once a second. The time is a guard against a blow-up (a file read or a
 /// parse each frame, a layout egui does not keep), not 13.8's budget of 0.1 ms, which is for the
-/// release build: tests run unoptimized, where egui itself is several times slower (the first run
-/// here, 2026-12-14, beside other compiles: fastest 0.408 ms, median 0.463). Seen red 2026-12-14
+/// release build: tests run unoptimized, where egui itself is several times slower. Seen red 2026-12-14
 /// with a `ctx.request_repaint()` put into `draw`: "an idle frame with the corners asks for no
 /// repaint: 0ns" (the fastest frame that run: 0.287 ms); in this form 2026-12-15 with the clock's
 /// frame request taken out: "an idle frame with the corners asks for one frame, at the clock's next
@@ -946,7 +945,7 @@ fn the_corners_ask_for_one_frame_a_second_and_cost_little() {
     let (ctx, mut theme, _p) = app();
     let mut state = on(GuiPage::Notes);
     settle(&ctx, &mut theme, &mut state);
-    let mut ms: Vec<f64> = Vec::new();
+    let mut yard = crate::gui::headless::Yardstick::new();
     let mut idle = std::time::Duration::ZERO;
     for _ in 0..200 {
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, TV)), ..Default::default() };
@@ -961,35 +960,29 @@ fn the_corners_ask_for_one_frame_a_second_and_cost_little() {
             took = (first + t1.elapsed()).as_secs_f64() * 1000.0;
         });
         idle = out.viewport_output.get(&egui::ViewportId::ROOT).map_or(std::time::Duration::MAX, |v| v.repaint_delay);
-        ms.push(took);
+        yard.turn(took);
     }
-    ms.sort_by(f64::total_cmp);
-    let (best, median) = (ms[0], ms[ms.len() / 2]);
-    println!("the four corners, 2560x1440: fastest {best:.3} ms a frame, median {median:.3} (test build)");
-    // 6 ms: a blow-up is several times the frame (a file read or a parse each frame), while a test
-    // build beside other sessions' compiles runs up to half again slower than alone (alone 1.08 ms,
-    // 2026-12-17; beside them 1.571 in v0.1591.0's release run and 1.648 the day before, both over
-    // the old 1.5 and both passing run alone, recorded FLAKY). Since 2026-12-21 every page is a
-    // button there (13.22: about fifty, not five): 2.198 alone, 3.181 beside them.
-    assert!(best < 6.0, "the corners took {best:.3} ms on their fastest frame of 200 (median {median:.3}): a blow-up");
+    println!("the four corners, 2560x1440: {yard}");
+    // Judged against a fixed piece of egui drawing on the same machine (gui/headless.rs
+    // `Yardstick`, 2026-12-22, BUG-680): 3.1 to 3.6 times it on two of GitHub's kinds of machine, busy
+    // or not, and 33 or more with the menu file read each time it is asked for (seen red that day). The
+    // limit in milliseconds it had was raised from 1.5 to 4 for busy machines alone, then to 6.
+    assert!(yard.times() < 7.0, "the corners cost {yard}: a blow-up");
     // Held to a whole second, the clock's next one is a second away.
     assert!(idle <= std::time::Duration::from_secs(1) && idle > std::time::Duration::from_millis(900), "an idle frame with the corners asks for one frame, at the clock's next second: {idle:?}");
     // The tint's mesh alone (13.13), round the shapes the corners stand on over Notes.
     let shapes = frame_shapes(&ctx, &theme, &crate::gui::navigation::menu(), TV.x * 0.2);
     let screen = Rect::from_min_size(Pos2::ZERO, TV);
-    let mut tint: Vec<f64> = (0..200)
-        .map(|_| {
-            let t0 = std::time::Instant::now();
-            std::hint::black_box(vignette_mesh(screen, &shapes, theme.realm_life(), theme.realm_area_alpha, TV.y * theme.realm_area_depth));
-            t0.elapsed().as_secs_f64() * 1000.0
-        })
-        .collect();
-    tint.sort_by(f64::total_cmp);
+    let mut yard = crate::gui::headless::Yardstick::new();
+    for _ in 0..200 {
+        let t0 = std::time::Instant::now();
+        std::hint::black_box(vignette_mesh(screen, &shapes, theme.realm_life(), theme.realm_area_alpha, TV.y * theme.realm_area_depth));
+        yard.turn(t0.elapsed().as_secs_f64() * 1000.0);
+    }
     let m = vignette_mesh(screen, &shapes, theme.realm_life(), theme.realm_area_alpha, TV.y * theme.realm_area_depth);
-    println!("the tint's mesh: fastest {:.3} ms, median {:.3}, {} points, {} triangles (test build)", tint[0], tint[100], m.vertices.len(), m.indices.len() / 3);
-    // 0.31 ms when written (2026-12-15, a busy machine). With two rows in the top sections (13.22) it
-    // has twice as much edge to run along: 0.793 alone, 1.1 to 1.3 beside other sessions' compiles. The ceiling catches a blow-up, not noise.
-    assert!(tint[0] < 2.0, "the tint's mesh took {:.3} ms on its fastest of 200: a blow-up", tint[0]);
+    println!("the tint's mesh: {yard}, {} points, {} triangles", m.vertices.len(), m.indices.len() / 3);
+    // 0.8 to 1.1 times it, and 7.2 to 8.6 with cells a quarter the size (seen red 2026-12-22).
+    assert!(yard.times() < 2.5, "the tint's mesh costs {yard}: a blow-up");
 }
 
 // ── 13.11: the operator's colours, the sections, the WIP badge (2026-12-14) ─────────────────────

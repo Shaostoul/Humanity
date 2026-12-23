@@ -711,10 +711,39 @@ function hasHintAttr(attrs) {
   return attrs['data-tip-desc'] !== undefined || attrs['data-i18n-tip'] !== undefined || attrs['data-no-tip'] !== undefined;
 }
 
-/** The controls in a piece of markup: [{line, name, hinted, label}]. */
+// A NAMELESS PICTURE is a button or a link that shows a symbol or an icon ("+", "‹", an <svg>) and
+// carries no name: its hint card opens with the name of what the pointer rests on, in bold, and a
+// picture has no words to read it from (the operator, 2026-12-22; docs/design/ui-system.md "Hints").
+// One whose words or attributes a script fills in (a ${...}, an empty button) is not judged here;
+// scripts/phone-web.js reads those as drawn.
+const PRESSED_TAGS = new Set(['button', 'a', 'summary']);
+const NAME_ATTRS = ['aria-label', 'data-i18n-aria-label', 'title', 'data-i18n-title', 'data-tip-title', 'data-i18n-tip-title', 'data-hole'];
+const hasWords = (s) => /[\p{L}\p{N}]/u.test(s);
+
+/** The controls in a piece of markup: [{line, name, hinted, label, nameless}]. */
 function markupControls(src, baseLine = 1, opts = {}) {
   const out = [];
+  const pressed = new Map(); // an open control's element -> { c, shows, says }
   walkMarkup(src, (ev) => {
+    if (ev.kind === 'text' || ev.kind === 'open') {
+      for (const el of ev.stack) {
+        const p = pressed.get(el);
+        if (!p) continue;
+        const a = ev.attrs || {};
+        if (ev.kind === 'text') {
+          p.shows = p.shows || !!ev.text.trim();
+          p.says = p.says || ev.text.includes('{}') || hasWords(decodeEntities(ev.text));
+        } else {
+          p.shows = p.shows || /^(svg|img|canvas)$/.test(ev.name) || a['data-icon'] !== undefined;
+          p.says = p.says || a['data-i18n'] !== undefined || a['data-i18n-html'] !== undefined || (ev.name === 'img' && hasWords(a.alt || ''));
+        }
+      }
+    }
+    if (ev.kind === 'close' && pressed.has(ev.el)) {
+      const p = pressed.get(ev.el);
+      p.c.nameless = p.shows && !p.says;
+      pressed.delete(ev.el);
+    }
     if (ev.kind === 'open') {
       if (!isControl(ev.name, ev.attrs)) return;
       // data-no-tip around it (explains itself), or a Settings row: its
@@ -722,7 +751,10 @@ function markupControls(src, baseLine = 1, opts = {}) {
       // app's Settings page (shell.js copies it onto the row's controls).
       const shieldedByNoTip = ev.stack.some((el) => el.attrs['data-no-tip'] !== undefined || /(^|\s)setting-row(\s|$)/.test(el.attrs.class || ''));
       const label = ev.attrs['aria-label'] || ev.attrs.title || ev.attrs['data-tip-title'] || ev.attrs.placeholder || ev.attrs.id || ev.name;
-      out.push({ line: ev.line, name: ev.name, hinted: hasHintAttr(ev.attrs) || shieldedByNoTip, label });
+      const c = { line: ev.line, name: ev.name, hinted: hasHintAttr(ev.attrs) || shieldedByNoTip, label, nameless: false };
+      out.push(c);
+      const named = ev.attrs['data-i18n'] !== undefined || NAME_ATTRS.some((k) => ev.attrs[k] !== undefined);
+      if (!named && (PRESSED_TAGS.has(ev.name) || ev.attrs.role === 'button')) pressed.set(ev.el, { c, shows: false, says: false });
     } else if (ev.kind === 'script' && opts.scripts) {
       const type = (ev.el.attrs.type || '').toLowerCase();
       if (ev.el.attrs.src || (type && !/javascript|module/.test(type))) return;
@@ -740,7 +772,9 @@ function jsControls(src, baseLine = 1) {
   const out = [];
   for (const chain of stringChains(toks).chains) {
     if (exemptLine(chain.line) || !hasMarkup(chain.text)) continue;
-    for (const c of markupControls(chain.text.replace(/\{\}/g, ' '), chain.line)) out.push(c);
+    // A ${...} in a tag is an attribute nobody can read here; one in the words stays a {}.
+    const markup = chain.text.replace(/<[^>]*>/g, (tag) => tag.replace(/\s\{\}/g, ' data-hole ').replace(/\{\}/g, ' '));
+    for (const c of markupControls(markup, chain.line)) out.push(c);
   }
   for (let k = 0; k + 3 < toks.length; k++) {
     if (toks[k].value !== 'createElement' || toks[k + 1].value !== '(' || toks[k + 2].type !== 'str') continue;
@@ -807,6 +841,11 @@ function hintCounts(webDir = WEB) {
     out[page].missing += cs.filter((c) => !c.hinted).length;
   }
   return out;
+}
+
+/** The website's nameless pictures: ["web/pages/calendar.html:571 <button>"]. */
+function namelessPictures(webDir = WEB) {
+  return webFiles(webDir).flatMap((f) => controlsOf(f).filter((c) => c.nameless).map((c) => relWeb(f, webDir) + ':' + c.line + ' <' + c.name + '> ' + (c.label === c.name ? '' : c.label)));
 }
 
 // ── Files ─────────────────────────────────────────────────────────────────
@@ -988,7 +1027,7 @@ if (require.main === module) main();
 
 module.exports = {
   isWords, walkMarkup, markupWords, jsTokens, jsLiterals, keysUsed, webFiles, relWeb, literalsOf, counts,
-  markupControls, jsControls, controlsOf, webPageOf, hintCounts, stringChains,
+  markupControls, jsControls, controlsOf, webPageOf, hintCounts, namelessPictures, stringChains,
   flatten, segments, plain, renderMarked, htmlSync, loadEn, parseAttrs, decodeEntities, escapeHtml,
   WEB, EN_PATH, WORD_ATTRS, I18N_ATTRS,
 };

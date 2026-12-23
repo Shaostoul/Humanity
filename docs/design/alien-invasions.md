@@ -1,6 +1,6 @@
 # Alien invasions: endless attackers from data, and an attack from first warning to clean-up
 
-<!-- planned files: data/species/families/ data/species/parts/ data/species/parts/fears.ron data/species/named/ data/species/names_never.txt data/species/sizes.ron data/attacks/jobs.ron data/colonies/attacks.ron data/gameplay/aboard.ron data/derelicts/ data/derelicts/practice_wreck.ron -->
+<!-- planned files: data/species/families/ data/species/parts/ data/species/parts/fears.ron data/species/named/ data/species/names_never.txt data/species/sizes.ron data/attacks/jobs.ron data/colonies/attacks.ron data/gameplay/aboard.ron data/derelicts/ data/derelicts/practice_wreck.ron data/combat/hit_feel.ron -->
 
 **Status: direction decided 2026-12-22.** The operator took all seven recommendations of section 11
 the same day ("Yes, all seven"). Section 10 says which rungs are built. What works today is in
@@ -790,6 +790,9 @@ Two things building rung 1 showed, for the rungs after it:
 | 11 | **Dealing with them:** wants met, trade, kinds that become neighbours | A species that was paid stops coming, and warns of another |
 | 12 | **The other forms of existence** (2.8), one at a time, easiest first: shared mind, field, other pace, pattern, slice | Each is ended once in each of two kinds of way. A person who read its notes does better than one who did not |
 
+**How a hit feels is a rung of its own** (section 14), after rung 3 and before the turret, so that it is
+there when fighting grows.
+
 **The raids have three rungs of their own** (13.8), fitted between these: the practice wreck after rung
 2, a dead station after rung 6, stations without end after rung 8. The practice wreck is where walls
 first break, because nothing there needs saving. Every later rung in which something breaks through a
@@ -847,6 +850,9 @@ The sums and the species test are scripts anyone can run:
   rough-edged hole (J). It comes to 119 m3 of air a second through each square metre.
 - **Finding a leak:** the astronaut Robert Thirsk's account of the space station's drill, 2015
   ([page](https://robertthirsk.ca/2015/09/25/crew-response-to-rapid-station-depressurization/)).
+- **Three flashes a second:** the web accessibility standard, WCAG 2.2, success criterion 2.3.1
+  ([page](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html), read 2026-12-22).
+  It allows more for a small or faint flash. This plan does not, because it is simpler to keep.
 - **Groups fighting groups:** Lanchester's laws, 1916, read in summary only
   ([page](https://en.wikipedia.org/wiki/Lanchester%27s_laws)).
 - **The bowls of oatmeal:** Kate Compton's phrase, read in Rabii and Cook, "Why Oatmeal is Cheap",
@@ -1020,3 +1026,81 @@ where nothing moves is finished by these alone, and pays the same (J).
 
 A wreck on 225 m of cable turns once in 30 seconds, and anything that breaks off leaves at 47 m/s. So the
 circle it swings in must never point at the ship.
+
+## 14. How a hit feels
+
+Asked for by the Orchestrator on 2026-12-22, from a list of game tools the operator had asked about. The
+aliens are the first enemies most people will meet, so a hit must be something you can see and hear.
+
+**What there is today** (read in the code, 2026-12-22). In the world, a hit you give is one line of words
+("Bare hands hits Wolf for 3"). A hit you take is a notice with its ordinary chime, a wound on the screen and less
+health. The blow itself makes no sound, the picture does not move, and the creature does not react. The names `sfx.sword_hit`,
+`voice.player_hurt` and `voice.player_death` are in the sound list with no file behind them. Only while a
+page is open do the edges of the screen glow when you are hit (`src/gui/attack_alert.rs`).
+
+### 14.1 Three sizes
+
+Every number here is (J) until it has been tried in the game.
+
+| Size | When | How far the picture moves | What the body does | How long |
+|---|---|---|---|---|
+| Small | A heavy creature's step near you. A graze: under 5% of full health | 2 mm | nothing | 0.1 s |
+| Medium | An ordinary hit, given or taken: 5 to 25% | 1 cm taken, 4 mm given | the one who strikes leans in, the one struck leans away and lightens | 0.25 s |
+| Large | A death, a door or wall giving way, or over 25% | 4 cm | it falls over; dust from a door or wall | 0.6 s |
+
+Each is at its full size within 3 m and gone by 30 m, or 60 m for a door or a wall. Several at once add
+up, but never past 5 cm.
+
+### 14.2 The rules
+
+- **Only the picture moves, never the body.** The place the world is drawn from shifts a little, with
+  smooth noise that dies away. It shifts and does not turn, so where you look, what you aim at, what is in
+  reach and where you stand do not change. The smoothing of edges is told the shifted place, or every hit
+  would smear the picture.
+- **Reduce motion turns the shift and the leaning off.** The sound, the lighter body and the words stay.
+- **At most three bright flashes in any one second, on the whole screen,** and never a strong red one. That
+  is the web's accessibility standard, because faster flashing can cause seizures. A fourth is not drawn;
+  its sound and its words still come. One counter covers everything that flashes, the glow round an open page
+  included: its "Flash white" style blinks about six times a second at the speed the game ships with.
+- **Every cue has a second form,** so nobody needs to hear it, or to see it.
+- **Time never stops on a hit,** because the world is shared with others.
+- **Nothing holds up your controls.** No cue takes a key away, turns your view or slows your step. If a
+  wound slows you, that is the wound's own rule and the screen says so.
+- **Recoil is drawn in the hands.** A weapon that kicks moves in your grip and your aim stays where it was.
+  If one is ever to throw your aim off, that is written in the weapon's own row.
+
+| What happens | Heard | Seen | In words |
+|---|---|---|---|
+| You are hit | a thud, from the side it came from | a mark at that edge of the screen, and the small shift | "You are bitten." (there today) |
+| You hit it | a blow, by what you hold | it leans and lightens | "Bare hands hits Wolf for 3" (there today) |
+| You miss | a swish | your arm passes | "Out of reach - step closer" (there today) |
+| Something dies | its last call | it falls over | what it left behind |
+| A door gives | a crash | dust, and the door is open | the attack's card |
+| Something heavy walks near you | its steps | a mark at that edge of the screen | the attack's card, when it is part of an attack |
+
+### 14.3 As data
+
+`data/combat/hit_feel.ron`: a row for each size (how far, how long, how much lighter, how far it leans, how
+much dust, which sound) and a row for each event that says which size it is. All of it can be changed in
+Notepad while the game runs. **Settings > Animations** gets one slider, Camera shake, 0 to 100%, beside the
+attack glow that is there now. Reduce motion sets it to nothing.
+
+### 14.4 What it costs
+
+- **Network: nothing.** It is worked out on your own computer from hits your game already knows of. On a
+  server those are the hits of section 7.
+- **Processor:** nothing when nothing is hit. At most 0.1 ms a frame in the thickest fight (J, not
+  measured), inside section 7's 2.0 ms. Eight cues play at once at most, and the weakest go first.
+- **Graphics card:** no new pass. The shift is a different place to draw from, and a lighter body is one
+  number. Dust comes out of section 7's 1.0 ms for effects.
+- **Download:** a handful of short sounds, under 1 MB. Free to use (CC0) or made by us.
+
+### 14.5 The rung
+
+| # | What is built | How we know it works |
+|---|---|---|
+| F, after rung 3 | **How a hit feels.** The three sizes, the sounds, the mark at the edge, the leaning and the one counter for flashes, on the attackers of rung 2 and on farm and wild animals alike | A test for each rule: with the shake at its largest, the aim, the reach and the body's place are the same to the last digit; Reduce motion gives no shift; ten hits in a second draw three flashes; a row with no second form is refused. In the game: a small, a medium and a large hit side by side, with the frame time |
+
+It needs one thing from the sound engine: game sounds have no place in the world yet
+([audio-engine.md](audio-engine.md) section 6), so until that is built the side a blow came from is shown
+and not heard.
