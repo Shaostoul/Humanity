@@ -826,7 +826,8 @@ fn ship_gen_the_belt_is_grass_and_moves_no_other_cell() {
 /// THE TRAMS AND THEIR STAIRS (home-grid.md 12.6, 2026-12-22). On the steel ship: 21 lines, one
 /// under every third cross path, each stopping under ten row pairs, and over every stop a public
 /// stair, in the last plots before the line's path. Every other kind's cells stand where the even
-/// spread puts them, and every kind numbers what it did.
+/// spread puts them, and every kind numbers what it did. Where a stair leaves for a stop there is a home,
+/// or grass if it stood in the herds' rows (row 70, column 137).
 #[test]
 fn ship_gen_a_public_stair_stands_over_every_tram_stop() {
     let d = data();
@@ -858,8 +859,8 @@ fn ship_gen_a_public_stair_stands_over_every_tram_stop() {
             if let Some(k) = a.shared() { now[k] += 1; }
             if let Some(k) = b.shared() { before[k] += 1; }
             if a != b {
-                let stair_or_home = |k: CellKind| matches!(k, CellKind::Home) || k == CellKind::Shared(stair);
-                assert!(stair_or_home(a) && stair_or_home(b), "row {row}, column {col} was {b:?} and is {a:?}: only stairs and homes change places");
+                let is_stair = |k: CellKind| k == CellKind::Shared(stair);
+                assert!(is_stair(a) != is_stair(b) && [a, b].iter().all(|k| is_stair(*k) || k.shared().is_none()), "row {row}, column {col} was {b:?} and is {a:?}: only stairs change places, with homes and grass");
             }
         }
     }
