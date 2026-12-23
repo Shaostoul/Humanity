@@ -513,15 +513,10 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         let bcos = clamp(dot(n_geo, view_dir), 0.0, 1.0);
         let bt = 1.0 - bcos;
         let bfres = bt * bt * bt;
-        // Same alpha law and same ACES tail as the wave shell below, so a
+        // Same alpha law and same light tail as the wave shell below, so a
         // backstop pixel and a sea pixel composite identically.
         let balpha =
             clamp(0.93 + 0.07 * bfres, 0.0, 1.0) * smoothstep(0.02, feather_top, depth_m);
-        let ba = 2.51;
-        let bb = 0.03;
-        let bc = 2.43;
-        let bd = 0.59;
-        let be = 0.14;
         // The BACKSTOP needs the haze too (v0.1054): v0.1053 gave it to the wave
         // shell only, so wherever the coarse deep layer showed through it stayed
         // at full contrast against a hazed sea around it.
@@ -529,13 +524,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         // to it lies under water unless the CAMERA is submerged.
         let brgb_aer =
             underwater_apply(aerial_apply(brgb, in.world_position), in.world_position, true);
-        let bmapped = clamp(
-            (brgb_aer * (ba * brgb_aer + vec3<f32>(bb)))
-                / (brgb_aer * (bc * brgb_aer + vec3<f32>(bd)) + vec3<f32>(be)),
-            vec3<f32>(0.0),
-            vec3<f32>(1.0),
-        );
-        return vec4<f32>(bmapped, balpha);
+        return vec4<f32>(light_out(brgb_aer), balpha);
     }
     // Regional sea variation (v0.902; de-squared v0.906 - the operator saw
     // "very obvious squares"): single low-frequency value noise shows its
@@ -854,25 +843,12 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     // over the last metre of depth, so the sea EDGE dissolves onto the
     // sand instead of cutting a hard polygon line against the beach.
     let alpha = clamp(0.93 + 0.07 * fres, 0.0, 1.0) * smoothstep(0.02, feather_top, depth_m);
-    // Aerial perspective BEFORE the tone map, exactly as the main tail does it
+    // Aerial perspective on the light, exactly as the main tail does it
     // (v0.1053) - this is the branch that was missing it entirely.
     // `true`: same rule as the backstop above - the wave shell IS the interface.
     let rgb_aer =
         underwater_apply(aerial_apply(rgb, in.world_position), in.world_position, true);
-    // Same ACES curve as the main pipeline tail (this branch early-returns,
-    // mirroring the cloud shell's convention).
-    let a = 2.51;
-    let b = 0.03;
-    let c = 2.43;
-    let d = 0.59;
-    let e = 0.14;
-    let mapped = clamp(
-        (rgb_aer * (a * rgb_aer + vec3<f32>(b)))
-            / (rgb_aer * (c * rgb_aer + vec3<f32>(d)) + vec3<f32>(e)),
-        vec3<f32>(0.0),
-        vec3<f32>(1.0),
-    );
-    return vec4<f32>(mapped, alpha);
+    return vec4<f32>(light_out(rgb_aer), alpha);
 }
 
 // Terrain terminator window, in cos(angle between the local outward radial and
@@ -1337,15 +1313,10 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // where `screen_emitter` replaces the lit colour.
         let screen_tex = textureSampleGrad(
             albedo_texture, albedo_sampler, in.uv, uv_dx, uv_dy);
-        if (material.params2.y > 0.5) {
-            // A MIRROR's glass (2026-11-21, renderer/mirror.rs, params2.y = 1): the texture is the
-            // reflection view's scene colour, already through the tone curve every scene fragment
-            // ends with, so it is turned back into light before the glass's tint (base_color)
-            // scales it; the shared tail's curve then maps it once, as it maps everything else.
-            albedo = albedo * aces_inverse(screen_tex.rgb);
-        } else {
-            albedo = albedo * screen_tex.rgb;
-        }
+        // A MIRROR's glass (2026-11-21, renderer/mirror.rs, params2.y = 1) takes the same product:
+        // its texture is the reflection view's scene target, which holds light since 2026-12-22,
+        // and the glass's tint (base_color) scales it.
+        albedo = albedo * screen_tex.rgb;
         metallic = 0.0;
         roughness = 1.0;
         screen_emitter = true;
@@ -1353,9 +1324,9 @@ fn fs_surface(in: VertexOutput) -> FragOut {
     if (material_type >= 27.5 && material_type < 28.5) {
         // Type 28: a ZONE VIEW surface (2026-12-18, engine/zone_view.rs, renderer/materials.rs
         // MATERIAL_TYPE_FLAT_ZONE): the zone kind's colour as it is, unlit. Taken back through the
-        // tone curve (as a mirror's glass is), so the shared tail's curve lands it on the colour
+        // tone curve, so the present's curve lands it on the colour
         // data/ship/zone_kinds.ron writes; the screens' emitter path drops the sun and the shadow.
-        albedo = aces_inverse(material.base_color.rgb);
+        albedo = tone_curve_inverse(material.base_color.rgb);
         metallic = 0.0;
         roughness = 1.0;
         screen_emitter = true;
@@ -1565,22 +1536,15 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         let air = material.base_color.rgb;
         let d = sun_disc(vdir);
         let corona = sun_corona(vdir) * air;
-        let ta = 2.51; let tb = 0.03; let tc = 2.43; let td = 0.59; let te = 0.14;
-        let lin_disc = d.rgb * air;
-        let disc_out = clamp(
-            (lin_disc * (ta * lin_disc + vec3<f32>(tb))) / (lin_disc * (tc * lin_disc + vec3<f32>(td)) + vec3<f32>(te)),
-            vec3<f32>(0.0), vec3<f32>(1.0));
-        let cor_out = clamp(
-            (corona * (ta * corona + vec3<f32>(tb))) / (corona * (tc * corona + vec3<f32>(td)) + vec3<f32>(te)),
-            vec3<f32>(0.0), vec3<f32>(1.0));
+        let disc = d.rgb * air;
         // Straight alpha blending: out = rgb * a + dst * (1 - a). The disc
         // covers what is behind it (stars) by its coverage; the corona is
         // light ADDED in front of the stars, which straight alpha can do with
         // a small coverage and the light divided by it (the scene target is
         // float, so rgb above 1 is kept): dst is dimmed by at most 0.2%.
         let a = max(d.a, 0.002);
-        let rgb = (disc_out * d.a + cor_out * (1.0 - d.a)) / a;
-        if (d.a <= 0.0 && max(cor_out.r, max(cor_out.g, cor_out.b)) < 1.0e-5) {
+        let rgb = light_out((disc * d.a + corona * (1.0 - d.a)) / a);
+        if (d.a <= 0.0 && max(corona.r, max(corona.g, corona.b)) < 5.0e-5) {
             discard;
         }
         let fo_c = vec4<f32>(rgb, a);

@@ -39,10 +39,10 @@
 //! seen in a mirror shows black, as a camera screen's does (the celestial pass keeps one temporal
 //! history, fitted to the player's view; docs/design/mirrors.md, what is left for later).
 //!
-//! THE TONE CURVE: every scene fragment ends with the ACES curve (80-fragment-shared.wgsl), so the
-//! texture holds tone-mapped colour. The glass (a type-24 material with `MIRROR_PARAMS2`) turns it
-//! back into light (`aces_inverse`), scales it by the glass's tint and lets the shared tail map it
-//! once more, so the reflection is the room's light times the glass's, through one curve.
+//! LIGHT: the reflection's texture is a scene target like the window's, so it holds light
+//! (docs/design/hdr-scene-target.md). The glass (a type-24 material with `MIRROR_PARAMS2`) scales it
+//! by its tint, and the present pass's one tone curve shows the result: a lamp in a mirror is as
+//! bright as the lamp times the glass, however far past display white that is.
 //!
 //! The lights: the scene's tiled light lists are binned for the main view's screen
 //! (renderer/light_tiles.rs), which the reflection's pixels do not share, so while the reflection
@@ -60,7 +60,7 @@ pub const LEVELS_PATH: &str = "data/gui/mirror_levels.json";
 /// The level a new player gets, and the one an unknown id falls back to.
 pub const DEFAULT_LEVEL: &str = "high";
 /// A type-24 material's `params2` that says "this is a mirror's glass": the texture holds a scene
-/// view's tone-mapped colour, to be turned back into light (90-fragment-main.wgsl, type 24).
+/// view's light, not a page a display shows (90-fragment-main.wgsl, type 24).
 pub const MIRROR_PARAMS2: [f32; 4] = [0.0, 1.0, 0.0, 0.0];
 /// A reflection whose longer side would be under this many pixels is not drawn (the glass shows
 /// plain silver): a mirror that small on screen shows nothing anyone could read.
@@ -280,7 +280,7 @@ impl Renderer {
     /// glass's material must bind it again). Pair with [`mirror_end`](Self::mirror_end).
     pub fn mirror_begin(&mut self, size: (u32, u32)) -> bool {
         let (w, h) = (size.0.max(1), size.1.max(1));
-        // A new size, or a new scene format (the pipelines draw in it; the scene-format A/B switch).
+        // A new size, or a new scene format (the pipelines draw in it).
         let format = self.scene_format();
         let fresh = !self.mirror.target.as_ref().is_some_and(|t| t.size == (w, h) && t.format == format);
         if fresh {

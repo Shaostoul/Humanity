@@ -410,18 +410,20 @@ impl SceneBuffers {
 struct TaaParams {
     size: [f32; 4],
     ctl: [f32; 4],
-    extra: [f32; 4],
-    pad: [f32; 4],
     sky_reproj: [[f32; 4]; 4],
 }
 
 const SHADER: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/taa.wgsl"));
 
+/// The module's source: the shared tone curve (the views' colours, the guard) and taa.wgsl.
+fn shader_source() -> String {
+    super::tone_curve::with_curve(SHADER)
+}
+
 impl Renderer {
-    /// Whether temporal anti-aliasing runs this frame: chosen, and possible (the scene drawn into
-    /// the float scene target, not straight into the display under the present A/B switch).
+    /// Whether temporal anti-aliasing runs this frame.
     pub fn taa_on(&self) -> bool {
-        self.taa.mode_in_force() == "temporal" && self.scene_format() == wgpu::TextureFormat::Rgba16Float
+        self.taa.mode_in_force() == "temporal"
     }
 
     /// Ask for the history to be thrown away on the next frame (a camera cut the renderer cannot
@@ -639,7 +641,7 @@ impl Renderer {
         if self.taa.resolve_pso.is_none() || self.taa.params.is_none() {
             let module = self.device.create_shader_module(wgpu::ShaderModuleDescriptor {
                 label: Some("TAA Shader"),
-                source: wgpu::ShaderSource::Wgsl(SHADER.into()),
+                source: wgpu::ShaderSource::Wgsl(shader_source().into()),
             });
             self.taa.resolve_pso = Some(self.device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
                 label: Some("TAA Resolve Pipeline"),
@@ -668,7 +670,7 @@ impl Renderer {
         if self.taa.sharpen_pso.as_ref().is_none_or(|(_, f)| *f != fmt) {
             let module = self.device.create_shader_module(wgpu::ShaderModuleDescriptor {
                 label: Some("TAA Sharpen Shader"),
-                source: wgpu::ShaderSource::Wgsl(SHADER.into()),
+                source: wgpu::ShaderSource::Wgsl(shader_source().into()),
             });
             let pso = self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some("TAA Sharpen Pipeline"),
@@ -719,8 +721,6 @@ impl Renderer {
         let p = TaaParams {
             size: [w as f32, h as f32, 1.0 / w as f32, 1.0 / h as f32],
             ctl: [if f.reset { 1.0 } else { 0.0 }, self.taa.sharpen.clamp(0.0, 1.0), dev_view() as f32, BLEND_FLOOR],
-            extra: [0.0; 4],
-            pad: [0.0; 4],
             sky_reproj: sky.to_cols_array_2d(),
         };
         self.queue.write_buffer(params, 0, bytemuck::bytes_of(&p));

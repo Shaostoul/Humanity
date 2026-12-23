@@ -138,11 +138,10 @@ by `-station_off` (`engine::mirrors::eye_home`).
    `SceneView::Mirror`, `Renderer::mirror_end` (the window's depth and motion back, the tiles back).
    The glass's material (type 24, `MIRROR_PARAMS2`) samples the texture in the live scene pass.
 
-**The tone curve.** Every scene fragment ends with the ACES curve (80-fragment-shared.wgsl), so the
-reflection's texture holds tone-mapped colour. The glass turns it back into light (`aces_inverse`, in
-lockstep with the curve and with `present.wgsl`'s `aces_inv`), multiplies it by its tint, and the
-shared tail maps it once more: the reflection is the room's light times the glass's, through one
-curve, not two.
+**The tone curve.** The reflection's texture is a scene target like the window's, so it holds light
+(2026-12-22). The glass multiplies it by its tint, and the present pass's one curve shows the result:
+the reflection is the room's light times the glass's, and a lamp far brighter than white stays so in
+the mirror.
 
 **The lights.** The tiled light lists are binned for the main view's screen (`light_tiles.rs`), which
 the reflection's pixels do not share, so while it draws the shadow uniform's tile size is 0 and every

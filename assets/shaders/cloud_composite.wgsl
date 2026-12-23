@@ -137,6 +137,8 @@ fn screen_catmull_rom(uv: vec2<f32>) -> vec4<f32> {
 //   grey   - the march simply found no cloud there (normal clear sky)
 // The slot is the octa map extent that died with the map in v0.1261.
 fn dbg_on() -> bool { return u.cam_up.w > 0.5; }
+// A bisect colour as it should LOOK, turned into the light the scene target holds.
+fn dbg_light(shown: vec3<f32>) -> vec4<f32> { return vec4<f32>(tone_curve_inverse(shown), 1.0); }
 @fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     // Pixel ray. This pass's uv comes straight from NDC (y UP - unlike a
@@ -160,14 +162,14 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let perp = ro + rd * tca;
     let d2 = dot(perp, perp);
     if (d2 >= rt * rt) {
-        if (dbg_on()) { return vec4<f32>(0.10, 0.20, 0.70, 1.0); }
+        if (dbg_on()) { return dbg_light(vec3<f32>(0.10, 0.20, 0.70)); }
         discard;
     }
     let thc_t = sqrt(rt * rt - d2);
     var m0 = max(tca - thc_t, 0.0);
     var m1 = tca + thc_t;
     if (m1 <= 0.0) {
-        if (dbg_on()) { return vec4<f32>(0.55, 0.15, 0.75, 1.0); }
+        if (dbg_on()) { return dbg_light(vec3<f32>(0.55, 0.15, 0.75)); }
         discard;
     }
     if (d2 < rb * rb) {
@@ -181,7 +183,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         }
     }
     if (m1 <= m0) {
-        if (dbg_on()) { return vec4<f32>(0.95, 0.55, 0.10, 1.0); }
+        if (dbg_on()) { return dbg_light(vec3<f32>(0.95, 0.55, 0.10)); }
         discard;
     }
     // Analytic planet occlusion: a segment fully behind the globe is gone
@@ -190,7 +192,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     if (d2 < 1.0) {
         let t_surf = tca - sqrt(1.0 - d2);
         if (t_surf > 0.0 && t_surf < m0) {
-            if (dbg_on()) { return vec4<f32>(0.95, 0.10, 0.10, 1.0); }
+            if (dbg_on()) { return dbg_light(vec3<f32>(0.95, 0.10, 0.10)); }
         discard;
         }
     }
@@ -205,7 +207,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let along = max(dot(rd, normalize(u.cam_fwd.xyz)), 1.0e-3);
     let scene_t = view_dist / along / pr; // planet units along this ray
     if (scene_t <= m0) {
-        if (dbg_on()) { return vec4<f32>(0.10, 0.90, 0.25, 1.0); }
+        if (dbg_on()) { return dbg_light(vec3<f32>(0.10, 0.90, 0.25)); }
         discard; // terrain in front of the whole cloud segment
     }
     // Terrain inside the segment: attenuate by the fraction of the
@@ -313,7 +315,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         s_scr.a * near_w + s_map.a * (1.0 - s_scr.a * near_w),
     );
     if (s.a <= 0.003) {
-        if (dbg_on()) { return vec4<f32>(0.45, 0.45, 0.45, 1.0); }
+        if (dbg_on()) { return dbg_light(vec3<f32>(0.45, 0.45, 0.45)); }
         discard;
     }
 
@@ -324,8 +326,11 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let limb = mix(1.0, mix(0.55, 1.0, smoothstep(0.0, 0.35, mu)), limb_w);
 
     let a = clamp(s.a * limb * seg_frac, 0.0, 1.0);
-    // Premultiplied-over blend (pipeline: src One, dst OneMinusSrcAlpha):
-    // scale the premultiplied rgb by the extra attenuation factors.
-    let scale = a / max(s.a, 1.0e-4);
-    return vec4<f32>(s.rgb * scale, a);
+    // BACK TO LIGHT (2026-12-22): the cloud buffers hold shown brightness, premultiplied
+    // (45-cloud-temporal.wgsl says why), and the scene target holds light. Divide the coverage
+    // out, undo the curve, and scale by what is left of the coverage. Premultiplied-over blend
+    // (pipeline: src One, dst OneMinusSrcAlpha), so a cloud's soft edge mixes with the sky as
+    // light does. `tone_curve_inverse` comes from pbr/07-tone-curve.wgsl, compiled in front.
+    let light = tone_curve_inverse(s.rgb / max(s.a, 1.0e-4));
+    return vec4<f32>(light * a, a);
 }

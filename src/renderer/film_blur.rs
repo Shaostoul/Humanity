@@ -760,15 +760,14 @@ impl FilmBlur {
 
 impl Renderer {
     /// Whether the films can be blurred this frame: the pyramid made at this size, the depth target
-    /// the window's own at that size (`blur_fits`: never in an off-screen view), the scene drawn into
-    /// the float scene target, and a perspective camera.
+    /// the window's own at that size (`blur_fits`: never in an off-screen view), and a perspective
+    /// camera.
     fn film_blur_ready(&self, camera: &Camera) -> bool {
         let size = (self.config.width.max(1), self.config.height.max(1));
         let depth = (self.depth_texture.width(), self.depth_texture.height());
         let off_screen = matches!(self.view_depth, super::view_depth::ViewDepth::Active(..)) || self.side_view_active();
         self.film_blur.wanted()
             && self.film_blur.pyramid.as_ref().is_some_and(|p| p.size == size && blur_fits(p.size, depth, off_screen))
-            && self.scene_format() == wgpu::TextureFormat::Rgba16Float
             && matches!(camera.projection, camera::Projection::Perspective)
     }
 
@@ -776,7 +775,7 @@ impl Renderer {
     /// groups when it changes. Cheap when nothing changed: call once a frame (lib.rs).
     pub fn ensure_film_pyramid(&mut self) {
         let size = (self.config.width.max(1), self.config.height.max(1));
-        let want = self.film_blur.wanted() && self.scene_format() == wgpu::TextureFormat::Rgba16Float;
+        let want = self.film_blur.wanted();
         let have = self.film_blur.pyramid.as_ref().map(|p| p.size);
         if (want && have == Some(size)) || (!want && have.is_none()) {
             return;

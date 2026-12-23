@@ -24,7 +24,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
             Ok((output, swap_view)) => {
                 // HDR scene target (renderer/scene_target.rs): every pass below draws into the
                 // scene target, and `present_scene` copies it to the swapchain before egui.
-                let view = gpu!(state).renderer.scene_view_for(&swap_view);
+                let view = gpu!(state).renderer.scene_view();
                 // DAYLIGHT GATE (v0.1059): inside an
                 // atmosphere with the sun well up, the
                 // stars are washed out by the sky drawn

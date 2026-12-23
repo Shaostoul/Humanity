@@ -70,7 +70,7 @@ const ATMO_FAR_R: f32 = 2.5;
 // veiling the coast + ocean under a milky wash (the operator's "washed out"
 // complaint at 0.4-3 km over Oahu). Scaling the returned ALPHA by this factor
 // on those rays dims the additive haze AND lets the surface show through in one
-// stroke (blended: out = mapped*k + surface*(1 - alpha*k)). Applied via
+// stroke (blended: out = light*k + surface*(1 - alpha*k)). Applied via
 // near_surf = 1 - max(w_limb, w_far) -- EXACTLY the rays the exposure blend
 // already calls "near surface", so it is 1.0 (no change) for limb rays,
 // ground-level sky (upward, w_limb=1), and any far camera (w_far=1). The
@@ -938,13 +938,6 @@ fn atmosphere_scattering(world_position: vec3<f32>, front_facing: bool, pix: vec
         radiance_sky = mix(radiance, lut_rgb * SKY_LUT_EXPOSURE, w_lut);
     }
 
-    // Tone-map the in-scattered light with the SAME ACES curve as the rest
-    // of the pipeline; all math above is linear. The render target is an
-    // sRGB view, so writing linear values is the honest handoff -- the
-    // hardware applies the sRGB transfer on store, and blending against an
-    // sRGB target happens in LINEAR space per the WebGPU spec (the
-    // v0.802/v0.803 glow-layer lesson: know the target's gamma, encode once,
-    // never twice).
     // ── WEATHER FOG REACHES THE SKY (v0.1060) ──
     // Operator: "I would think that while a sandstorm is happening I couldn't
     // see the sky", with reference photos of a dust wall swallowing everything.
@@ -993,17 +986,10 @@ fn atmosphere_scattering(world_position: vec3<f32>, front_facing: bool, pix: vec
         w_fog = clamp(1.0 - exp(-tau_fog), 0.0, 1.0);
         radiance_fog = mix(radiance_sky, fog_rgb, w_fog);
     }
-    let aces_a = 2.51;
-    let aces_b = 0.03;
-    let aces_c = 2.43;
-    let aces_d = 0.59;
-    let aces_e = 0.14;
-    let mapped = clamp(
-        (radiance_fog * (aces_a * radiance_fog + vec3<f32>(aces_b)))
-            / (radiance_fog * (aces_c * radiance_fog + vec3<f32>(aces_d)) + vec3<f32>(aces_e)),
-        vec3<f32>(0.0),
-        vec3<f32>(1.0),
-    );
+    // This shader writes LIGHT; the present pass applies the one tone curve
+    // (07-tone-curve.wgsl). `shown` is that curve's answer for the sky's own
+    // light, used only to judge how far the sky outshines the stars.
+    let shown = tone_curve(radiance_fog);
 
     // Daylight star occlusion (v0.912, operator: "I'm able to see the
     // galaxy in the background but in real life the sky is just blue"):
@@ -1011,10 +997,10 @@ fn atmosphere_scattering(world_position: vec3<f32>, front_facing: bool, pix: vec
     // star skybox bled through the daytime sky. Physically, stars vanish
     // because the scattered radiance OUT-SHINES them, not because air
     // absorbs them - in fixed-function blending that means the alpha must
-    // rise with the sky's own brightness. Night sky: mapped ~ 0, alpha
+    // rise with the sky's own brightness. Night sky: shown ~ 0, alpha
     // unchanged, full starfield. Day: bright dome occludes. Twilight
     // blends smoothly in between.
-    let sky_lum = dot(mapped, vec3<f32>(0.2126, 0.7152, 0.0722));
+    let sky_lum = dot(shown, vec3<f32>(0.2126, 0.7152, 0.0722));
     // v0.913 (operator: "looking away from the sun... I can still see the
     // stars" + "our changes have hidden OUR sun"): occlusion is now driven
     // by the DAY itself (sun elevation at the camera), so the whole dome
@@ -1045,17 +1031,8 @@ fn atmosphere_scattering(world_position: vec3<f32>, front_facing: bool, pix: vec
     // saturated alpha to 1.0 and painted flat sky over the continent; the
     // pure transmittance alpha (~0.5 at those angles) keeps the land
     // readable through physically blue haze, exactly like real limb photos.
-    // The aurora rides ON the in-scatter: adding it to `mapped` puts it
-    // straight on screen additively, because the blend resolves to
-    // mapped + dst * (1 - alpha). It must NOT raise the occlusion on its own
-    // terms, since emission adds light without hiding what is behind it, but
-    // alpha does have to be large enough that the rgb = mapped / alpha divide
-    // below does not clamp the glow away over thin polar air.
-    // The AIR draw carries no emission at all now, so it does not pay for the
-    // region walk either.
-    let aurora = vec3<f32>(0.0);
-    let mapped_a = mapped + aurora;
-    let aurora_lum = 0.0;
+    // (The aurora is not here: it is its own additive pass, 95-emission-pass.wgsl,
+    // so the haze scale below, which is about scattered light, never trims it.)
     var alpha_occ = alpha;
     if (!hits_surface) {
         alpha_occ = max(alpha, max(clamp(sky_lum * 4.5, 0.0, 1.0), day * 0.985));
@@ -1090,53 +1067,19 @@ fn atmosphere_scattering(world_position: vec3<f32>, front_facing: bool, pix: vec
     // behind a ray that strikes it is fogged by its own aerial_apply already.
     // Rust twin: key_lights::fog_passes.
     let fog_pass = select(1.0, exp(-tau_fog * clamp(camera.light1_spot.y, 0.0, 1.0)), !hits_surface);
-    let alpha_sky_f = 1.0 - (1.0 - alpha_sky) * fog_pass;
     let alpha_body_f = 1.0 - (1.0 - alpha_body) * fog_pass;
-    // ALPHA_BLENDING computes src.rgb * src.a + dst * (1 - src.a); divide
-    // the radiance back out of the alpha so exactly `mapped` lands on
-    // screen. Both terms go to zero together for thin air, so the ratio
-    // stays finite; the clamp guards the pathological alpha -> 0 corner.
-    // ── THE AURORA MUST NOT BE TRIMMED BY THE HAZE SCALE (operator, 2026-09-22) ──
-    //
-    // "the aurora seems kind of dark ... over the land it is almost
-    // imperceptibly dark. Are we properly applying emissiveness to the aurora?"
-    //
-    // No, we were not. haze_scale is the low-altitude AERIAL PERSPECTIVE trim:
-    // it exists so scattered haze does not wash out terrain, and it is keyed on
-    // edge_surf, which is about 1 for a ray looking STEEPLY DOWN at the ground
-    // and 0 for a grazing limb ray. The blend delivers rgb * alpha_out, and with
-    // the aurora folded into mapped before the divide that came out as
-    // (mapped + aurora) * haze_scale, so the aurora was cut to ATMO_NEAR_HAZE
-    // (0.45) wherever the view looked down at the surface and was full strength
-    // only near the limb. That reads as an aurora that works on the edge of the
-    // disc and vanishes under you.
-    //
-    // Aerial perspective is a statement about SCATTERED light between the eye
-    // and a surface. Emission is not scattered light and has no business being
-    // trimmed by it, so the two terms are now scaled separately: haze_scale
-    // applies to `mapped` alone, and the aurora is delivered whole.
-    //
-    // Reduces to the old expression exactly when aurora == 0.
-    //
     // PREMULTIPLIED since 2026-10-21 (the Shell pipeline blends One,
-    // OneMinusSrcAlpha, pipeline.rs SHELL_TRANSPARENT_STATE): the old straight
-    // blend divided the radiance back out of the alpha and clamped, so a
-    // pixel could never deliver more light than its own coverage, and the
-    // Moon's disc, whose coverage is now the low transmittance one, would have
-    // lost the sky's light in front of it and shown as a dark-blue hole. The
-    // light delivered is capped by the SKY's coverage, which is exactly what
-    // the old divide-and-clamp delivered, so every pixel outside the body's
-    // disc (where the two coverages are one) is what it was.
-    let haze_occ = alpha_sky_f * haze_scale;
-    let alpha_a = max(alpha_body_f * haze_scale, aurora_lum);
-    let delivered = mapped * haze_scale + aurora;
-    let cap = max(haze_occ, aurora_lum);
-    let rgb = clamp(delivered / max(cap, 1.0e-3), vec3<f32>(0.0), vec3<f32>(1.0));
+    // OneMinusSrcAlpha, pipeline.rs SHELL_TRANSPARENT_STATE): what lands is
+    // this light plus what lies behind times (1 - out_a). Since 2026-12-22 all
+    // of it is LIGHT. The old cap (a pixel never delivered more than its own
+    // coverage) went with the inline tone curve: it kept a screen colour from
+    // overflowing, and light has no such ceiling. `haze_scale` is the
+    // low-altitude trim of the air between the eye and the ground.
     // ── THE SUN SEEN THROUGH THIS AIR (2026-10-21, renderer/sun_disc.rs) ──
     // Where the Sun's disc is behind this shell, the shell draws it: the
     // photosphere's light (sun_disc, 80-fragment-shared.wgsl) times THIS ray's
-    // own transmittance, per channel (`trans`), added to the air's own light
-    // BEFORE the tone curve, as light adds. So a low Sun yellows and then
+    // own transmittance, per channel (`trans`), added to the air's own light,
+    // as light adds. So a low Sun yellows and then
     // reddens through the thick air near the horizon, and from orbit a Sun in
     // the limb dims and reddens row by row as its rays graze lower air. The
     // type-17 sphere behind draws the same disc with no air in front of it, and
@@ -1144,24 +1087,17 @@ fn atmosphere_scattering(world_position: vec3<f32>, front_facing: bool, pix: vec
     // not through the body the camera's own air shows by day (the Moon, in an
     // eclipse: sky_disc_cover). The weather fog's share of the layer hides it
     // as it hides the stars (fog_pass).
-    var out_rgb = rgb * cap;
-    var out_a = alpha_a;
+    var out_rgb = radiance_fog * haze_scale;
+    var out_a = alpha_body_f * haze_scale;
     if (!hits_surface) {
         let sd = sun_disc(rd);
         if (sd.a > 0.0) {
             let cov = sd.a * (1.0 - sky_disc_cover(rd, cam_inside));
-            let lin = radiance_fog + trans * sd.rgb * fog_pass;
-            let disc_rgb = clamp(
-                (lin * (aces_a * lin + vec3<f32>(aces_b)))
-                    / (lin * (aces_c * lin + vec3<f32>(aces_d)) + vec3<f32>(aces_e)),
-                vec3<f32>(0.0),
-                vec3<f32>(1.0),
-            );
-            out_rgb = mix(out_rgb, disc_rgb, cov);
+            out_rgb = mix(out_rgb, radiance_fog + trans * sd.rgb * fog_pass, cov);
             out_a = mix(out_a, 1.0, cov);
         }
     }
-    return vec4<f32>(out_rgb, out_a);
+    return vec4<f32>(light_out(out_rgb), out_a);
 }
 
 // How much of a ray is the disc of the body seen through the camera's air

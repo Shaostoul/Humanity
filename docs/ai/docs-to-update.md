@@ -39,6 +39,27 @@ under `graphics.surface_reflections*` and `graphics.pass.room_pictures*`, and `g
 said anew; the Performance page's "God rays + SSAO + bloom + reflections + anti-aliasing" is a new name (its Chinese
 was changed with it, 反射 for reflections: to be read).
 
+### 2026-12-22, one brightness step for the whole picture (hdr-scene-target.md increment 5)
+
+What a person sees: haze over far ground, clouds against the sky, glass over a room and light shafts mix as light does, where
+before each layer was squeezed for the screen first and then blended. No new setting. Updated in the commit:
+hdr-scene-target.md, lighting.md, render-frame.md, mirrors.md, materials-and-pipelines.md, plant-impostors.md,
+atmosphere-and-sky.md, renderer-roadmap.md, adding-shaders.md, the agents' renderer.md, FEATURES.md. Out of date: nothing
+known in the user guides.
+
+### 2026-12-22, a danger is understood in many words (BUG-694, front-door.md section 7.4)
+
+What a person sees: the guide searches understand most ways of writing that someone is in danger, first aid first. For
+modders: a line of `alone` in `data/front_door/search_words.json` may use `...`, `a/b` and `someone`. Updated in the commit:
+front-door.md, BUGS.md. To check: a modder guide that describes `search_words.json`, if there is one.
+
+### 2026-12-22, a phone's footer tab leaves the page alone (web-native-parity.md)
+
+What a person sees: on a phone the small tab with the up arrow, which opens the site's footer, stands at the right end of
+the yellow warning strip on every page, where it was in the middle, over the page (with the strip muted: the bottom right
+corner). The chat's message box stands lower for it. Updated in the commit: web-native-parity.md, phone-tester-path.md. To
+check: pictures of the website on a phone.
+
 ### 2026-12-22, "The washing machine is a real 3D model, and metal shines" (blender-models.md rung 1)
 
 What a person sees: a white washing machine with a chrome door ring stands in the wet corner instead of a

@@ -30,8 +30,7 @@
 //! skinned vertices are written afresh each frame. What persists is GPU allocation (a body's source
 //! vertices, a near place's output buffer, the PSOs), which is a resource, not a result that can go
 //! stale. The VS PSO builds on a background thread so it never adds to the boot; until it is ready
-//! (and after a scene-format A/B switch, until it is rebuilt) middle bodies are skinned by compute
-//! like near ones, so a body is never missing.
+//! middle bodies are skinned by compute like near ones, so a body is never missing.
 //!
 //! EACH NEAR PERSON'S OWN MESH (the look, 2026-11-09) lives in THE OWN-MESH POOL (2026-11-10,
 //! `renderer::mesh_pool`): three buffers allocated once, on the first frame that draws bodies
@@ -696,7 +695,7 @@ impl Renderer {
         if let Polled::Lost = sk.vs_pso.poll() {
             log::warn!("Skinning: the vertex-shader skinning PSO build was lost; middle bodies stay on compute skinning");
         }
-        // Built for another scene format (the scene-format A/B switch), or with the shadow atlas
+        // Built for another scene format, or with the shadow atlas
         // lookups in while Room light shadows went Off or out while it came back (shadows rung 1b):
         // build it again for this one, compute skinning standing in meanwhile.
         let atlas = self.pipeline.shadow_atlas_wanted();

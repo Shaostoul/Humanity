@@ -60,6 +60,9 @@ pub(crate) mod wgsl_eval;
 pub const PBR_PARTS: &[(&str, &str)] = &[
     ("00-bindings-vertex.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl"))),
     ("05-overrides.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/05-overrides.wgsl"))),
+    // The one tone curve, its inverse and `light_out` (2026-12-22). SHARED TEXT: every other module
+    // that touches the scene target is built from this same file (renderer::tone_curve).
+    ("07-tone-curve.wgsl", super::tone_curve::WGSL),
     ("10-lighting-patterns.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/10-lighting-patterns.wgsl"))),
     ("20-surface-detail.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/20-surface-detail.wgsl"))),
     ("30-atmosphere.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/30-atmosphere.wgsl"))),

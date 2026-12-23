@@ -283,6 +283,34 @@ function inLanguage(code, I18N) {
   return { texts, table };
 }
 
+test("7d. a person in danger is understood in the many ways people write it", () => {
+  // Seen red 2026-12-22 on rows of one phrase each: 120 of the second reader's 161 sentences opened no
+  // right guide ("grandma suddenly cant speak properly and her arm is weak: undefined").
+  const words = PW.read(data("front_door/search_words.json"), { "plants.csv": PW.tableNames(fs.readFileSync(path.join(ROOT, "data", "plants.csv"), "utf8")) });
+  const idx = FD.buildIndex(data("how_to/index.json"), data("how_to/planned.json"), data("library/index.json"), words);
+  const cases = data("../tests/fixtures/danger-search-cases.json");
+  const missed = [];
+  for (const [slug, sentences] of Object.entries(cases.danger)) {
+    for (const q of sentences) {
+      const first = (FD.search(idx, q).docs[0] || {}).slug;
+      if (first !== slug) missed.push(q + ": " + first + ", not " + slug);
+    }
+  }
+  assert.deepStrictEqual(missed, []);
+  const dangers = words.dangers.map((d) => d.row);
+  assert.deepStrictEqual(cases.everyday.filter((q) => dangers.includes(PW.groupsOf(q, words)[0])), [], "everyday searches no danger may decide");
+});
+
+test("7e. a guide that is written stands above a how-to that is only planned", async () => {
+  // Seen red 2026-12-22: "she is bleeding badly" gave /how-to first, for a how-to nobody had written yet.
+  const { doc, page } = await boot();
+  await page.typeQuery("she is bleeding badly");
+  const box = doc.getElementById("fd-results");
+  const links = all(box).filter((e) => e.tagName === "A").map((e) => e.getAttribute("href"));
+  assert.strictEqual(links[0], "/library#bleeding-and-wounds", links.join(", "));
+  assert.ok(links.includes("/how-to"), "the planned one is still said");
+});
+
 test("7b. a language with its own search words finds a guide for every example its search box gives", async () => {
   const I18N = require(path.join(WEB, "shared", "i18n.js"));
   const own = fs.readdirSync(path.join(ROOT, "data", "i18n"), { withFileTypes: true })

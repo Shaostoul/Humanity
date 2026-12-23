@@ -4,8 +4,9 @@
 //! (src/how_to/view.rs) share. The website's copy is `web/shared/plain-words.js`, function by
 //! function, and both are held to the same examples, `tests/fixtures/plain-search-cases.json`.
 //!
-//! The words are `data/front_door/search_words.json`: rows of words that a person is in danger, which
-//! decide alone, rows of words that mean the same, the small words to drop, and the tables whose names stand for something (a plant's name, from
+//! The words are `data/front_door/search_words.json`: rows of lines that say a person is in danger,
+//! which decide alone, rows of words that mean the same, the small words to drop, and the tables
+//! whose names stand for something (a plant's name, from
 //! data/plants.csv, stands for "my plant"). A guide's own words for what it answers are its
 //! `search` in data/library/catalog.json.
 //!
@@ -18,18 +19,91 @@ use std::path::Path;
 /// The words a search reads. The default knows none: it splits at spaces and nothing more.
 #[derive(Debug, Default, Clone)]
 pub struct PlainWords {
-    /// Rows of words that a person is in danger: one of them typed, the rest is not looked for.
-    alone: Vec<Vec<String>>,
+    /// Rows of lines that say a person is in danger: one of them typed, the rest is not looked for.
+    dangers: Vec<Danger>,
     /// Rows of words any one of which answers for the others.
     same: Vec<Vec<String>>,
     /// Small words a question is made of, dropped.
     ignore: Vec<String>,
 }
 
+/// One danger: its row as the file has it, and its lines ready to be compared.
+#[derive(Debug, Clone)]
+struct Danger {
+    row: Vec<String>,
+    lines: Vec<Line>,
+}
+
+/// A line of a danger row. `...` stands for any words or none, a/b for either, someone (or
+/// someone's) for any of the file's `people`; apostrophes do not count. Where a language has no
+/// spaces, a line is the pieces between its `...`; a space at an end of one is where the sentence
+/// begins or ends.
+#[derive(Debug, Clone)]
+enum Line {
+    Words(Vec<Word>),
+    Pieces(Vec<String>),
+}
+
+#[derive(Debug, Clone)]
+enum Word {
+    Any,
+    OneOf(Vec<String>),
+}
+
+impl Line {
+    fn read(line: &str, anyone: &[String]) -> Line {
+        if line.chars().any(unspaced) {
+            return Line::Pieces(line.split("...").map(str::to_string).collect());
+        }
+        let word = |w: &str| match w {
+            "..." => Word::Any,
+            _ => Word::OneOf(w.split('/').flat_map(|one| if one == "someone" { anyone.to_vec() } else { vec![one.to_string()] }).collect()),
+        };
+        Line::Words(line.replace('\'', "").split(' ').map(word).collect())
+    }
+
+    /// Whether it fits what was typed (`said` is `text` cut into words): its words, or its pieces, in
+    /// their order.
+    fn fits(&self, text: &str, said: &[&str]) -> bool {
+        match self {
+            Line::Words(words) => (0..said.len()).any(|i| words_fit(words, &said[i..])),
+            Line::Pieces(pieces) => {
+                let mut rest = text;
+                pieces.iter().all(|p| match rest.split_once(p.as_str()) {
+                    Some((_, after)) => {
+                        rest = after;
+                        true
+                    }
+                    None => false,
+                })
+            }
+        }
+    }
+}
+
+/// Whether `words` stand at the start of `said`.
+fn words_fit(words: &[Word], said: &[&str]) -> bool {
+    match (words.split_first(), said.split_first()) {
+        (None, _) => true,
+        (Some((Word::Any, rest)), _) => (0..=said.len()).any(|k| words_fit(rest, &said[k..])),
+        (Some((Word::OneOf(all), rest)), Some((first, more))) => all.iter().any(|w| w == first) && words_fit(rest, more),
+        (Some(_), None) => false,
+    }
+}
+
+/// The danger rows, ready to be compared; `people` are the words that `someone` stands for.
+fn dangers(rows: Vec<Vec<String>>, people: &str) -> Vec<Danger> {
+    let people = if people.is_empty() { "someone" } else { people };
+    let anyone: Vec<String> = people.split('/').flat_map(|p| [p.to_string(), format!("{p}s")]).collect();
+    rows.into_iter().map(|row| Danger { lines: row.iter().map(|line| Line::read(line, &anyone)).collect(), row }).collect()
+}
+
 #[derive(serde::Deserialize)]
 struct File {
     #[serde(default)]
     alone: Vec<Vec<String>>,
+    #[serde(default)]
+    people: String,
     #[serde(default)]
     same: Vec<Vec<String>>,
     #[serde(default)]
@@ -117,7 +191,7 @@ impl PlainWords {
                 same.push(row);
             }
         }
-        PlainWords { alone: file.alone, same, ignore: file.ignore }
+        PlainWords { dangers: dangers(file.alone, &file.people), same, ignore: file.ignore }
     }
 
     /// What was typed as groups: "throwing up" becomes the vomit row, "basil" the plant's own; the
@@ -131,8 +205,10 @@ impl PlainWords {
         let kept: String = typed.to_lowercase().chars().map(|c| if c == '\u{2019}' { '\'' } else { c }).map(|c| if c.is_alphanumeric() || c == '\'' || c == '-' { c } else { ' ' }).collect();
         let mut text = format!(" {} ", kept.split_whitespace().collect::<Vec<_>>().join(" "));
         let whole = |p: &String| if p.chars().any(unspaced) { p.clone() } else { format!(" {p} ") };
-        if let Some(row) = self.alone.iter().find(|row| row.iter().any(|p| text.contains(&whole(p)))) {
-            return vec![row.clone()];
+        let plain = text.replace('\'', "");
+        let said: Vec<&str> = plain.split_whitespace().collect();
+        if let Some(danger) = self.dangers.iter().find(|d| d.lines.iter().any(|line| line.fits(&text, &said))) {
+            return vec![danger.row.clone()];
         }
         let mut groups: Groups = Vec::new();
         let mut phrases: Vec<(&String, &Vec<String>)> = self.same.iter().flat_map(|row| row.iter().map(move |p| (p, row))).filter(|(p, _)| p.contains(' ') || p.chars().any(unspaced)).collect();
@@ -239,7 +315,7 @@ mod tests {
 
     fn words(same: &[&[&str]], ignore: &[&str]) -> PlainWords {
         let own = |list: &[&str]| list.iter().map(|w| w.to_string()).collect::<Vec<_>>();
-        PlainWords { alone: Vec::new(), same: same.iter().map(|row| own(row)).collect(), ignore: own(ignore) }
+        PlainWords { dangers: Vec::new(), same: same.iter().map(|row| own(row)).collect(), ignore: own(ignore) }
     }
 
     /// Every word group must match, any one word of a group does, and a phrase goes first.
@@ -253,15 +329,51 @@ mod tests {
     }
 
     /// Words that a person is in danger are looked for alone: the rest of the sentence would hide the
-    /// guide that helps. A phone's ’ is the same as '.
+    /// guide that helps. Apostrophes do not count, a phone's ’ neither.
     #[test]
     fn words_of_danger_decide_alone() {
         let danger = vec!["wants to die".to_string(), "don't want to live".into()];
-        let w = PlainWords { alone: vec![danger.clone()], ..words(&[&["leaf", "leaves"]], &["my"]) };
+        let w = PlainWords { dangers: dangers(vec![danger.clone()], ""), ..words(&[&["leaf", "leaves"]], &["my"]) };
         for typed in ["My husband wants to die", "I don’t want to live like this", "wants to die, leaf"] {
             assert_eq!(w.groups(typed), vec![danger.clone()], "{typed}");
         }
         assert_eq!(w.groups("my leaf died").len(), 2, "every other word is still looked for");
+    }
+
+    /// A line says a sentence in few words: `...` for any words or none, a/b for either, someone for
+    /// a person. Without spaces its pieces stand in their order.
+    #[test]
+    fn a_line_of_danger_fits_many_sentences() {
+        let fits = |line: &str, typed: &str| {
+            let w = PlainWords { dangers: dangers(vec![vec![line.to_string()]], "someone/nan/he"), ..PlainWords::default() };
+            w.groups(typed) == vec![vec![line.to_string()]]
+        };
+        assert!(fits("someone ... collapsed", "my nan has collapsed in the kitchen") && fits("someone ... collapsed", "hes collapsed"));
+        assert!(!fits("someone ... collapsed", "the greenhouse roof collapsed"), "a roof is nobody");
+        assert!(fits("took ... pills/tablets", "He took my blood pressure tablets") && !fits("took ... pills/tablets", "tablets he took"));
+        assert!(fits("can't wake", "cant wake her") && fits("can't wake", "can’t wake her"));
+        assert!(fits("吃了...药", "他吃了很多药") && !fits("吃了...药", "药吃了"));
+        assert!(fits("想不开 ", "他想不开") && !fits("想不开 ", "想不开门"), "a space ends the sentence");
+    }
+
+    /// WHAT PEOPLE WRITE WHEN SOMEONE IS IN DANGER: each sentence of the shared list is decided by a
+    /// danger, and the everyday ones beside it by none (the website's twin: front-door-web.test.js 7d).
+    #[test]
+    fn a_person_in_danger_is_understood_in_many_words() {
+        #[derive(serde::Deserialize)]
+        struct Cases {
+            danger: std::collections::BTreeMap<String, Vec<String>>,
+            everyday: Vec<String>,
+        }
+        let cases: Cases = serde_json::from_str(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/tests/fixtures/danger-search-cases.json"))).unwrap();
+        let w = PlainWords::load(&crate::storage::data_dir());
+        let decided = |q: &String| {
+            let got = w.groups(q);
+            w.dangers.iter().any(|d| got.len() == 1 && got[0] == d.row)
+        };
+        let missed: Vec<&String> = cases.danger.values().flatten().filter(|q| !decided(q)).collect();
+        let caught: Vec<&String> = cases.everyday.iter().filter(|q| decided(q)).collect();
+        assert!(cases.danger.len() > 5 && missed.is_empty() && caught.is_empty(), "missed: {missed:#?}\ncaught: {caught:#?}");
     }
 
     /// Chinese is written without spaces: a row's phrase is found anywhere in it, the small words are

@@ -1,8 +1,9 @@
 # The render frame: every GPU pass the 3D world draws, in order
 
 **Status (2026-12-11):** built, and the order below is read from the code at main `b1919a3f8`. The
-float scene target and its one dither are built (increments 1 to 4, 2026-09-27); the one tonemap in
-the present pass is planned (increment 5, [hdr-scene-target.md](hdr-scene-target.md)). Temporal
+float scene target and its one dither are built (2026-09-27), and the scene target has held light,
+shown through one tone curve in the present pass, since 2026-12-22
+([hdr-scene-target.md](hdr-scene-target.md)). Temporal
 anti-aliasing is built (rung 1a and 1b, 2026-11-13); "Edges only" (rung 1c) is planned. The shadow
 atlas is built (2026-11-10, GPU-driven casters 2026-11-13). Bloom is **dormant**: its pass is built
 at start-up and never called.
@@ -29,8 +30,9 @@ lists and call these passes are in [frame-loop.md](frame-loop.md) (the world pas
 Three words recur:
 
 - The **scene target** (`renderer/scene_target.rs` `SceneTarget`): an `Rgba16Float` colour texture
-  the size of the window. Every world pass draws into it; the **present pass** copies it to the
-  window's swapchain image at the end, and egui (the app's pages and overlays) draws after that.
+  the size of the window that holds light. Every world pass draws into it; the **present pass** shows
+  it on the window's swapchain image at the end, through the one tone curve, and egui (the app's
+  pages and overlays) draws after that.
 - The **motion target** (`taa::MOTION_FORMAT`, `Rgba16Float`): beside the scene colour in every
   opaque pass, it records where each pixel's surface was last frame, for temporal anti-aliasing.
 - The **surface target** (`reflect::SURF_FORMAT`, `Rg32Uint`): the third target of every opaque pass,
@@ -115,15 +117,23 @@ Which casters draw into which, the fast path, the GPU-driven draw sets and the m
 
 ### 2.4 Colour, tone mapping and the present
 
-Every colour fragment of the megashader ends in the shared tail `frag_tail`
-(`assets/shaders/pbr/80-fragment-shared.wgsl`), which applies an ACES-fit tone curve. So the scene
-target holds **tone-mapped** values, at float precision: blends no longer quantise between passes,
-and a value above 1 survives (additive stars, the aurora, additive particles). The present pass
-(`present.wgsl` `fs_main`) then clamps to 0..1, adds the Sun's glare as light (through the curve's
-inverse `aces_inv` and back through `aces_fwd`), applies the **one dither** for the 8-bit write, and
-encodes sRGB when the swapchain format asks. `aces_inverse` in the shared tail, the tail's curve and
-`present.wgsl`'s `aces_inv` are kept in lockstep. Moving to linear radiance with one tonemap in the
-present is increment 5 of [hdr-scene-target.md](hdr-scene-target.md), not yet built.
+**The scene target holds light** (2026-12-22): linear radiance in the render's own units, where white
+paper facing the noon Sun is about 0.8 and the Sun's disc about 36,000. Every scene shader writes it
+through `light_out`, and every blend in the scene adds light as light adds. The present pass
+(`present.wgsl` `fs_main`) adds the Sun's glare, puts the sum through the **one tone curve**
+(`tone_curve`, an ACES fit: 7.24 and up shows as white), applies the **one dither** for the 8-bit
+write, and encodes sRGB when the swapchain format asks.
+
+The curve, its inverse and `light_out` are written once, in `assets/shaders/pbr/07-tone-curve.wgsl`:
+a part of the megashader, and compiled in front of every other module that needs it
+(`renderer/tone_curve.rs` `with_curve`, which also holds the CPU twin). Something whose colour was
+chosen by how it looks on screen (a star's brightness, a map line, a particle, the zone colours) goes
+through `tone_curve_inverse`, so the present shows the colour that was chosen. The cloud buffers
+between the march and the composite hold shown brightness, because their averaging works in 0 to 1;
+`cloud_composite.wgsl` turns the result back into light. Temporal anti-aliasing averages in a
+reversible squeeze of its own (`taa.wgsl` `squeeze`), so one bright pixel cannot outweigh its
+neighbours. `tests/tone_curve_lint.rs` refuses a second copy of the curve and a scene shader that
+applies it.
 
 ### 2.5 Temporal anti-aliasing in the frame
 
@@ -231,8 +241,6 @@ The order of the passes is code, not data, and is not something to mod.
   `bloom_intensity` defaults to 0, but nothing calls `BloomPass::apply` (the Performance page keeps
   `gpu.bloom` as a pending id and says why, `gui/pages/performance.rs:638`). Its shader still
   compiles at every start. Rebuilding it is rung 5b of the roadmap.
-- **No linear radiance yet:** the tone curve runs per fragment, so blends happen on tone-mapped
-  values (increment 5 of hdr-scene-target.md).
 - **Three depth spaces** mean no single end-of-frame depth buffer: motion must come from every pass,
   and post effects that want the planet's depth must run early.
 - **The overlay pass clears depth when it draws.** So, while gizmos are on screen, the ring lines
@@ -246,8 +254,6 @@ The order of the passes is code, not data, and is not something to mod.
 ## 7. What is next
 
 Written plans only:
-- [hdr-scene-target.md](hdr-scene-target.md) increments 5 and 6: linear radiance behind a runtime
-  flag, then the one tonemap in the present and the old tails deleted.
 - [renderer-roadmap.md](renderer-roadmap.md) section 12: rung 1c (Edges only), 2 (upscaling), 3
   (reflections), 4 (skin and cloth), 5 (light in real units, bloom rebuilt, HDR display), 6 to 9.
 - [local-light-shadows.md](local-light-shadows.md) rung 2 (kept static depth) and

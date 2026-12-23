@@ -304,12 +304,6 @@ impl PlantImpostors {
         self.pictures.as_ref().map_or(0, |p| picture_bytes(p.layers))
     }
 
-    /// The draw pipeline again for a new scene format (`Renderer::switch_scene_format`): the
-    /// pictures and the bake are format-free and stay.
-    pub fn rebuild_for_scene_format(&mut self, device: &wgpu::Device, scene_format: wgpu::TextureFormat, camera_bgl: &wgpu::BindGroupLayout) {
-        self.pipeline = draw_pipeline(device, scene_format, camera_bgl, &self.bgl);
-    }
-
     /// How many pictures are baked, of how many wanted.
     pub fn baked(&self) -> (usize, usize) {
         (self.frames.iter().filter(|f| f.is_some()).count(), self.keys.len())
@@ -358,7 +352,7 @@ fn draw_pipeline(device: &wgpu::Device, scene_format: wgpu::TextureFormat, camer
     });
     let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
         label: Some("plant_impostor"),
-        source: wgpu::ShaderSource::Wgsl(DRAW_WGSL.into()),
+        source: wgpu::ShaderSource::Wgsl(super::tone_curve::with_curve(DRAW_WGSL).into()),
     });
     let targets = super::taa::scene_targets(scene_format, wgpu::BlendState::REPLACE, true);
     device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -973,10 +967,8 @@ mod tests {
             let s = format!("fn {f}(");
             assert_eq!(block(&mine, &s, "\n}\n"), block(&pbr, &s, "\n}\n"), "the impostor's {f} is the megashader's");
         }
-        // The tone map, frag_tail's, from its first constant to its clamp.
-        let tail = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("assets/shaders/pbr/80-fragment-shared.wgsl")).expect("frag_tail").replace("\r\n", "\n");
-        let aces = ("    let a = 2.51;\n", "vec3<f32>(0.0), vec3<f32>(1.0));\n");
-        assert_eq!(block(&mine, aces.0, aces.1), block(&tail, aces.0, aces.1), "the impostor's tone map is frag_tail's");
+        // Both write their light through the one guard, and neither carries a tone curve.
+        assert!(mine.contains("light_out(color)") && pbr.contains("light_out(color)"), "a plant writes light, near and far");
         // The fade's Bayer table and the packed-colour decode, as the megashader writes them.
         for line in [
             "let bayer_i = (bx % 2u) * 8u + (by % 2u) * 4u + ((bx / 2u) % 2u) * 2u + (by / 2u) % 2u;",
@@ -998,7 +990,8 @@ mod tests {
     /// world that never draws.
     #[test]
     fn the_shaders_validate() {
-        for (name, src) in [("plant_impostor.wgsl", DRAW_WGSL), ("plant_impostor_bake.wgsl", BAKE_WGSL)] {
+        let draw = super::super::tone_curve::with_curve(DRAW_WGSL);
+        for (name, src) in [("plant_impostor.wgsl", draw.as_str()), ("plant_impostor_bake.wgsl", BAKE_WGSL)] {
             let module = wgpu::naga::front::wgsl::parse_str(src).unwrap_or_else(|e| panic!("{name} parses: {}", e.emit_to_string(src)));
             let mut v = wgpu::naga::valid::Validator::new(wgpu::naga::valid::ValidationFlags::all(), wgpu::naga::valid::Capabilities::all());
             v.validate(&module).unwrap_or_else(|e| panic!("{name} validates: {e:?}"));

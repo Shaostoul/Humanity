@@ -958,7 +958,8 @@
             "real",
             "power",
             "safety"
-          ]
+          ],
+          "search": "I smell gas, gas leak"
         },
         {
           "title": "Heating a Home Safely",
@@ -988,7 +989,7 @@
             "safety",
             "beginner"
           ],
-          "search": "having a stroke, signs of a stroke; severe allergic reaction, anaphylaxis; sepsis; poisoned, poisoning, swallowed or drank poison, bleach; what is normal: pulse, breathing, temperature"
+          "search": "having a stroke, signs of a stroke; severe allergic reaction, anaphylaxis; sepsis; poisoned, poisoning, swallowed or drank poison, bleach; carbon monoxide poisoning; what is normal: pulse, breathing, temperature"
         },
         {
           "title": "First Aid Until Help Arrives",
@@ -1000,7 +1001,7 @@
             "safety",
             "beginner"
           ],
-          "search": "I am dying, someone is dying; not breathing, can't breathe; unconscious, fainted, collapsed; choking; heart attack, chest pain; overdose; someone is hurt, injured, bleeding; seizure; broken bone, head injury"
+          "search": "I am dying, someone is dying; not breathing, can't breathe, cant breathe; someone choking, choking, how to stop choking; unconscious, fainted, collapsed; choking; heart attack, chest pain; overdose, naloxone; someone is hurt, injured, bleeding; seizure; broken bone, head injury"
         },
         {
           "title": "Handwashing and Hygiene",
@@ -1057,7 +1058,7 @@
             "health",
             "safety"
           ],
-          "search": "burned, burnt, I burned my hand, a burn, scalded, sunburn"
+          "search": "burned, burnt, I burned my hand, a burn, burns, scalded, blister, sunburn"
         },
         {
           "title": "Bleeding and Wounds",
@@ -1066,7 +1067,7 @@
             "guide",
             "real"
           ],
-          "search": "bleeding, bleeding badly, won't stop bleeding; I cut myself, a cut, a wound, a deep wound, stitches"
+          "search": "bleeding, bleeding badly, won't stop bleeding, how to stop bleeding; I cut myself, a cut, a wound, a deep wound, stitches"
         },
         {
           "title": "Preventing and Spotting Infection",
@@ -1115,7 +1116,7 @@
             "health",
             "safety"
           ],
-          "search": "I want to die, wanting to die, I don't want to live, dont want to live, want to kill myself, killing myself, end my life, suicide, suicidal, self-harm; my friend, my family, my child, someone wants to die, is suicidal, talks about suicide; someone died, my friend died, dead, death, grief; depressed, depression, hopeless, I can't go on, can't cope; anxious, anxiety, panic attack, stressed; lonely, loneliness; can't sleep, trouble sleeping"
+          "search": "I want to die, wanting to die, I don't want to live, dont want to live, want to kill myself, killing myself, end my life, suicide, suicidal, thinking of an overdose of pills, self-harm; my friend, my family, my child, someone wants to die, is suicidal, talks about suicide; someone died, my friend died, dead, death, grief; depressed, depression, hopeless, I can't go on, cant go on, can't cope, cant cope; anxious, anxiety, panic attack, stressed; lonely, loneliness; can't sleep, trouble sleeping"
         },
         {
           "title": "Helping Your Neighbours After a Disaster",

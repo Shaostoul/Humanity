@@ -157,7 +157,7 @@ impl Renderer {
         // The motion and surface targets follow the depth buffer (renderer/taa.rs).
         self.beside = super::taa::SceneBuffers::new(&self.device, width, height);
         // The scene target follows the window (scene_target.rs; it keeps
-        // its own format, which is not the display's from increment 3 on),
+        // its own format, which is not the display's),
         // and bloom with it.
         self.resize_scene_target(width, height);
         if let Some(ref mut bloom) = self.bloom {
