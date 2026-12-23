@@ -376,16 +376,21 @@ fn key_light_dir(p: vec3<f32>) -> vec3<f32> {
 // What a surface the sunline does not reach is lit by: the sunlit ground from below, the ring's far
 // side from overhead (renderer/ring_shade.rs says how, humanity_ship::ring_shade how much). Each by
 // how far the surface faces it, the form factor of a half space, times how much of it the surface
-// can see (`seen`: x overhead, y the ground), in the unit sky_ambient returns (irradiance over pi).
+// can see (`seen`: x overhead, yzw the ground, by colour: how much of it, times what it sends up over
+// the whole floor's average, `ring_ground`), in the unit sky_ambient returns (irradiance over pi).
 // Zero outside the ring and under its deck; the slack grows with distance as the drawn deck's own
-// error does.
+// error does, and stays short of the hull 5 m under it, which you see from outside.
 //
 // How much a surface sees where nothing measures it: past the wide view and on Simplified, whatever
 // it is; and always a plant, whose leaves shade each other, mesh and far picture
 // (plant_impostor.wgsl) alike.
 const RING_FAR_SEEN: f32 = 0.7;
 const RING_PLANT_SEEN: f32 = 0.6;
-fn ring_env(p: vec3<f32>, n: vec3<f32>, seen: vec2<f32>) -> vec3<f32> {
+// How squarely the sunline's light falls on a surface, 0 to 1, where its shade starts to be left
+// unmeasured and where it is no more measured at all (frag_tail).
+const RING_LIT_FROM: f32 = 0.25;
+const RING_LIT_WHOLE: f32 = 0.5;
+fn ring_env(p: vec3<f32>, n: vec3<f32>, seen: vec4<f32>) -> vec3<f32> {
     let above = camera.ring_shade[0];
     if (above.w < 1.0) {
         return vec3<f32>(0.0);
@@ -396,11 +401,50 @@ fn ring_env(p: vec3<f32>, n: vec3<f32>, seen: vec2<f32>) -> vec3<f32> {
     let up = to_axis + along * t;
     let r = max(length(up), 1.0e-3);
     let ends = camera.ring_shade[2].xy;
-    if (t < ends.x || t > ends.y || r > above.w + 0.3 + 0.002 * length(p - camera.view_pos.xyz)) {
+    if (t < ends.x || t > ends.y || r > above.w + min(0.3 + 0.002 * length(p - camera.view_pos.xyz), 4.0)) {
         return vec3<f32>(0.0);
     }
     let w = 0.5 + 0.5 * dot(n, up) / r;
-    return above.rgb * (w * seen.x) + camera.ring_shade[1].rgb * ((1.0 - w) * seen.y);
+    return above.rgb * (w * seen.x) + camera.ring_shade[1].rgb * ((1.0 - w) * seen.yzw);
+}
+
+// What a coated surface shows of those two lights: a tenth to a thirtieth of them face on and far
+// more at a grazing angle, by the fitted curve for a rough coat (Karis, "Physically Based Shading on
+// Mobile", 2014). It is what gives a dark bronze column its shape in the shade: its paint sends back
+// a fiftieth of the light, its coat a thirtieth, and its edges a sixth.
+fn ring_gloss(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, f0: vec3<f32>, roughness: f32, seen: vec4<f32>) -> vec3<f32> {
+    let dir = normalize(mix(reflect(-v, n), n, roughness * roughness));
+    let r = roughness * vec4<f32>(-1.0, -0.0275, -0.572, 0.022) + vec4<f32>(1.0, 0.0425, 1.04, -0.04);
+    let a = min(r.x * r.x, exp2(-9.28 * max(dot(n, v), 0.0))) * r.x + r.y;
+    return ring_env(p, dir, seen) * (f0 * (r.z - 1.04 * a) + vec3<f32>(max(r.w + 1.04 * a, 0.0)));
+}
+
+// ── A CLEAR PANE (2026-12-22) ──
+// Clear glass has no colour of its own for light to fall on. It shows what is behind it, less the little
+// it stops (its alpha); a mirror of what stands before it, 4% of it face on and all of it edge on
+// (Schlick's fit of Fresnel's law, for glass of index 1.5); and the lamps' glints. Lit as paint is, it
+// only took light away: by day a house of glass was a house of black (the operator, 2026-12-22:
+// "near-black glass walls").
+// What it mirrors is the broad light the ambient term knows, the sky's or the open air's in a ring, so no
+// picture of a thing in front of it. Which room it stands in is not asked: finding that for every pane
+// of a home looked at through its own glass took 4.8 ms of an RTX 4070's frame.
+//
+// A FAR GREENHOUSE'S BARS are not drawn (humanity_ship::plot_copies, `Detail::Barless`). Its panes carry
+// them instead: their colour as the material's, and the share of the glass they cover, up to a half,
+// where a pane has no use for a metal's share.
+const PANE_ROUGH: f32 = 0.2;
+const PANE_BARS_MOST: f32 = 0.55;
+fn is_clear_pane(material_type: f32, alpha: f32, metallic: f32, roughness: f32) -> bool {
+    return abs(material_type - 1.0) < 0.5 && alpha < 0.999 && metallic < PANE_BARS_MOST && roughness < PANE_ROUGH;
+}
+fn pane_mirror(n: vec3<f32>, v: vec3<f32>) -> f32 {
+    let c = 1.0 - clamp(dot(n, v), 0.0, 1.0);
+    return 0.04 + 0.96 * c * c * c * c * c;
+}
+// Whether a light toward `l` can glint in a pane at all: past some 25 degrees off its mirror angle glass
+// this smooth sends back less than a thousandth of it, and nothing about it is looked up.
+fn pane_glints(l: vec3<f32>, n: vec3<f32>, v: vec3<f32>) -> bool {
+    return dot(n, normalize(v + l)) > 0.9;
 }
 
 // 1 where the ring's floor shows its homes' pictures (90-fragment-main.wgsl, type 29's pattern 5),
@@ -415,6 +459,49 @@ var<private> g_pictured: f32 = 0.0;
 const RING_SLABS_M: f32 = 1.25;
 var<private> g_floor_lift: f32 = 0.0;
 
+// WHAT THE GROUND IN FRONT OF A POINT SENDS UP, over the whole floor's average: paving over two of
+// it, a garden about one. The squares of ground round the eye (humanity_ship::ring_ground) follow the
+// views in the shadow table, four a row, after two rows of head at `first` (0: none): where the eye is
+// among them, a square's side and the largest ratio they hold; and that eye, which is the main
+// view's, whatever view (a mirror, a camera screen) is being drawn. Four places are asked, round the
+// middle of what the surface faces: as far out as it is high, where a wall's light from the ground
+// mostly comes from. Past the squares the floor's average stands.
+const RING_GROUND_SIDE: i32 = 64;
+const RING_SEES_M: f32 = 24.0;
+fn ring_ground_square(first: u32, most: f32, i: vec2<i32>) -> vec3<f32> {
+    let c = i & vec2<i32>(RING_GROUND_SIDE - 1);
+    let n = u32(c.y * RING_GROUND_SIDE + c.x);
+    let v = u32(shadow_table[first + 2u + n / 4u][n % 4u]);
+    let s = vec3<f32>(f32(v & 255u), f32((v >> 8u) & 255u), f32(v >> 16u)) / 255.0;
+    return s * s * most;
+}
+fn ring_ground(first: u32, p: vec3<f32>, along: vec3<f32>, around: vec3<f32>, lean: vec3<f32>, high: f32) -> vec3<f32> {
+    if (first == 0u) {
+        return vec3<f32>(1.0);
+    }
+    let head = shadow_table[first];
+    let out = clamp(high, RING_OUT_M, RING_SEES_M);
+    let from_eye = p + lean * out - shadow_table[first + 1u].xyz;
+    let middle = vec2<f32>(dot(from_eye, around), dot(from_eye, along));
+    let reach = f32(RING_GROUND_SIDE) * 0.5 * head.z;
+    let past = smoothstep(reach - 28.0, reach - 16.0, max(abs(middle.x), abs(middle.y)));
+    if (past >= 1.0) {
+        return vec3<f32>(1.0);
+    }
+    var sum = vec3<f32>(0.0);
+    for (var k = 0u; k < 4u; k = k + 1u) {
+        let step = select(-0.5, 0.5, (k & 1u) == 0u) * out;
+        let at = head.xy + (middle + select(vec2<f32>(0.0, step), vec2<f32>(step, 0.0), k < 2u)) / head.z;
+        let i = vec2<i32>(floor(at));
+        let f = at - floor(at);
+        sum = sum + mix(
+            mix(ring_ground_square(first, head.w, i), ring_ground_square(first, head.w, i + vec2<i32>(1, 0)), f.x),
+            mix(ring_ground_square(first, head.w, i + vec2<i32>(0, 1)), ring_ground_square(first, head.w, i + vec2<i32>(1, 1)), f.x),
+            f.y);
+    }
+    return mix(sum * 0.25, vec3<f32>(1.0), past);
+}
+
 // How much of the overhead and of the sunlit ground a point of the deck can see, from the wide view
 // of the shadow atlas (renderer/local_shadows.rs), which looks down from just under the roof: a spot
 // it reaches is open to the air. Eight spots on a 4 m disc over the point for the overhead, eight on
@@ -423,11 +510,13 @@ var<private> g_floor_lift: f32 = 0.0;
 const RING_DISC_M: f32 = 4.0;
 const RING_OVER_M: f32 = 0.3;
 const RING_OUT_M: f32 = 3.0;
-// The spots on the ground stand this far over the deck: a plot's flat floor is up to 0.17 m over the
-// ring's round one, and its beds stand higher.
-const RING_GROUND_M: f32 = 0.6;
-fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec2<f32> {
-    let unmeasured = vec2<f32>(RING_FAR_SEEN);
+// A spot of the ground is open where nothing stands over it this far up from the deck: the plots,
+// halls and streets are level slabs on a round deck, their edges up to 1.06 m over it, and garden
+// beds stand higher. At 0.6 m the spots round every column were inside the paving (2026-12-23), so
+// the columns were told they see none of the ground they stand on.
+const RING_GROUND_M: f32 = 1.5;
+fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec4<f32> {
+    let unmeasured = vec4<f32>(RING_FAR_SEEN);
     let atlas = HAS_SHADOW_ATLAS && shadow_table[0].z > 0.5;
     if (!atlas) {
         return unmeasured;
@@ -467,8 +556,10 @@ fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec2<f32> 
             continue;
         }
         var centre = lean * 0.5 + up * RING_OVER_M;
+        var lift = 0.0;
         if (side == 1u) {
-            centre = lean * RING_OUT_M - up * (camera.ring_shade[0].w - r - RING_GROUND_M);
+            centre = lean * RING_OUT_M - up * (camera.ring_shade[0].w - r);
+            lift = RING_GROUND_M;
         }
         var open = 0.0;
         var spots = 0.0;
@@ -479,14 +570,19 @@ fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec2<f32> 
             if (dot(o, n) <= 0.0) {
                 continue;
             }
-            let c = at + shadow_table[v].xyz * o.x + shadow_table[v + 1u].xyz * o.y + shadow_table[v + 2u].xyz * o.z;
+            let q = o + up * lift;
+            let c = at + shadow_table[v].xyz * q.x + shadow_table[v + 1u].xyz * q.y + shadow_table[v + 2u].xyz * q.z;
             let uv = rect.xy + vec2<f32>(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5) * rect.z;
             open = open + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv, lo, hi), c.z);
             spots = spots + 1.0;
         }
         seen[side] = open / max(spots, 1.0);
     }
-    return mix(seen, unmeasured, past);
+    var ground = vec3<f32>(seen.y);
+    if (faces_up <= 0.96) {
+        ground = ground * ring_ground(u32(shadow_table[v + 6u].w + 0.5), p, along, -across, lean, camera.ring_shade[0].w - r);
+    }
+    return mix(vec4<f32>(seen.x, ground), unmeasured, past);
 }
 
 // The shared PBR lighting tail every surface class ends with. Reads the
@@ -496,16 +592,18 @@ fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec2<f32> 
 fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     let normal = s.normal;
     let view_dir = s.view_dir;
-    let albedo = s.albedo;
     let metallic = s.metallic;
     let roughness = s.roughness;
     let material_type = s.material_type;
+    // A clear pane (above) takes none of the light that falls on it.
+    let pane = is_clear_pane(material_type, s.out_alpha, metallic, roughness);
+    let albedo = select(s.albedo, vec3<f32>(0.0), pane);
     let sun_gate = s.sun_gate;
     let ao = s.ao;
     let frag_up = s.frag_up;
     let proc_emissive = s.proc_emissive;
     let screen_emitter = s.screen_emitter;
-    let out_alpha = s.out_alpha;
+    var out_alpha = s.out_alpha;
     let emissive_strength = s.emissive_strength;
 
     // Fresnel reflectance at normal incidence
@@ -545,10 +643,16 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // A body in the sky takes its own sun (body_sun above), never the
     // camera's, which is shut at night.
     let bsun = body_sun();
+    // A face turned away from it gets none, whatever its shadow says, so it is not looked up there.
+    var sun_seen = 0.0;
+    g_shadow_tint = vec3<f32>(1.0);
+    if (sun_ndl > 0.0 && (!pane || pane_glints(normalize(key_dir), normal, view_dir))) {
+        sun_seen = sun_shadow_offset(shade_at, sun_ndl, normal);
+    }
     var lo = evaluate_light(
         key_dir, bsun.rgb, bsun.w,
         normal, view_dir, albedo, metallic, roughness, f0)
-        * sun_shadow_offset(shade_at, sun_ndl, normal)
+        * sun_seen
         * sun_gate;
     // Coloured by the glass or film the near sun view found between (the shadow
     // atlas's partial casters, renderer/shadow_transmit.rs; white otherwise).
@@ -577,6 +681,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     var fill_gate = 1.0;
     if (material_type >= 11.5 && material_type < 12.5) {
         fill_gate = smoothstep(-0.08, 0.12, sun_ndl);
+    }
+    if (pane) {
+        fill_gate = 0.0;
     }
     lo = lo + evaluate_light(
         camera.fill_direction.xyz, camera.fill_color.rgb, camera.fill_direction.w,
@@ -674,6 +781,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         // Cheap reject: outside the light's range, contribution is exactly 0
         // (the linear range window below hits zero at dist == radius).
         if (dist >= radius) { continue; }
+        if (pane && !pane_glints(to_light / max(dist, 0.001), normal, view_dir)) { continue; }
 
         // ── FLOORS BETWEEN STOREYS (ship homes increment 7, lane L) ──
         // A lamp upstairs must not light the room under it through the floor.
@@ -794,9 +902,10 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // ON A RING'S DECK (2026-12-22, ring_env above) the open air is no room, and a garden is one
     // that stands open to it: the first takes the deck's light, the second that and its own
     // lamps'. Off the ring both terms are zero and the floor stands, bit for bit.
+    var gloss = vec3<f32>(0.0);
     var room_row = -1;
-    // How much of the overhead and of the sunlit ground this spot sees, where that was measured.
-    var deck = vec2<f32>(1.0);
+    // How much of the overhead (x) and of the sunlit ground (yzw) this spot sees, where that was measured.
+    var deck = vec4<f32>(1.0);
     if (HAS_ROOM_GI && !under_sky && !screen_emitter && (out_alpha >= 0.999 || film_t > 0.0)) {
         let room_light = room_gi_irradiance(in.world_position, normal);
         room_row = i32(room_light.a) - 1;
@@ -816,13 +925,17 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             open_air = room_gi_open(room_light.a);
         }
         if (open_air && camera.ring_shade[0].w >= 1.0) {
-            var seen = vec2<f32>(RING_PLANT_SEEN);
+            var seen = vec4<f32>(RING_PLANT_SEEN);
             if (material_type < 18.5 || material_type >= 23.5) {
-                // The pictures bring their own shade: nothing is looked up where they show alone.
-                seen = vec2<f32>(1.0);
-                if (g_pictured < 0.999) {
-                    seen = mix(ring_visibility(shade_at, normal, in.clip_position.xy), seen, g_pictured);
+                // Nothing is looked up where it could not be told: on the pictures, which bring their
+                // own shade, and in the sunline's own light, over ten times all of this together. A
+                // spot it reaches has open air over it, and is taken as open.
+                let unseen = max(g_pictured, smoothstep(RING_LIT_FROM, RING_LIT_WHOLE, sun_seen * sun_ndl));
+                seen = vec4<f32>(1.0);
+                if (unseen < 0.999) {
+                    seen = mix(ring_visibility(shade_at, normal, in.clip_position.xy), seen, unseen);
                 }
+                gloss = ring_gloss(in.world_position, normal, view_dir, f0, roughness, seen);
             }
             deck = seen;
             room_rgb = room_rgb + ring_env(in.world_position, normal, seen);
@@ -834,9 +947,31 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         // Chalk and mirror both, for a model that says which it is where (86-shiny.wgsl).
         ambient = shiny_ambient(in.world_position, normalize(in.world_normal), normal, view_dir, albedo, metallic,
             roughness, f0, ao, indirect, room_row, deck);
+        // The deck's shine is in that.
+        gloss = vec3<f32>(0.0);
     }
 
-    var color = ambient + lo;
+    var color = ambient + lo + gloss * ao;
+    if (pane) {
+        // Its mirror and its glints (all `lo` holds), as the one colour and one alpha that blend so.
+        let dir = reflect(-view_dir, normal);
+        var before = ring_env(in.world_position, dir, vec4<f32>(RING_FAR_SEEN));
+        if (under_sky) {
+            before = sky_ambient(dir, frag_up);
+        }
+        let back = pane_mirror(normal, view_dir);
+        var shown = before * back + lo;
+        var stops = 1.0 - (1.0 - out_alpha) * (1.0 - back);
+        // The bars over it, lit as paint is, but for the shadows on them.
+        let bars = metallic;
+        if (bars > 0.0) {
+            let falls = ring_env(in.world_position, normal, vec4<f32>(1.0)) + bsun.rgb * (bsun.w * max(sun_ndl, 0.0) * sun_gate / PI);
+            shown = mix(shown, s.albedo * falls, bars);
+            stops = mix(stops, 1.0, bars);
+        }
+        out_alpha = max(stops, min(max(shown.r, max(shown.g, shown.b)), 1.0));
+        color = shown / out_alpha;
+    }
 
     // Emissive: params.w controls emissive strength (0 = none, 1+ = glow)
     // Emissive objects use base_color as their glow color, bypassing lighting.

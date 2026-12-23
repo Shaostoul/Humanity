@@ -90,6 +90,18 @@ Server settings > Channels, a channel's description is a box on a line of its ow
 commit: PAGES.md ("Single-column pages"), ui-system.md, web-native-parity.md. Out of date: any picture or
 sentence that places these pages' words at the left.
 
+### 2026-12-22, "Homes stand on every plot of the ship"
+
+What a person sees: past the first dozen homes the street goes on: each plot has its own house, in its own
+walls, roof and paint, with greenhouses, beds and trees, and a paved street in front of it, from the street,
+from the air and from outside the front wall, where only flat pictures lay on the floor before. Their rooms
+are lit at night. All the homes' glass is clear now: you see through it, and it mirrors the light round it,
+where it was near black by day. How far off the homes stand is in data/ship/drums.ron (`far_plots`:
+`bars_m`, `whole_m`, `plain_m`, `trees_m`). Updated in the commit: ship-generator.md section 3c,
+FEATURES.md, the guide docs/user/creating/ship-and-home.md. To update: any page that says the far plots are
+empty or only pictures, or that the homes' glass is dark or tinted, and pictures of the ship's street taken
+before today.
+
 ### 2026-12-22, a row of every particle effect on the first street (visual-effects.md section 3a)
 
 What a person sees: with Developer mode on, the first street outside the home has a stand for every effect in

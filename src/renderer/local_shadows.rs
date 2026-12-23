@@ -609,7 +609,8 @@ pub struct AtlasView {
 /// The table the shader reads (group 0 binding 10, `shadow_table`), as `vec4<f32>` rows:
 /// - row 0: lights the lookup covers, the first view row, the near sun view + 1 (0 = none), the taps;
 /// - then the lookup, four lights a row: `kind * KIND_STRIDE + first view + 1`, 0 = unshadowed;
-/// - then `VIEW_ROWS` rows per view (see `VIEW_ROWS`).
+/// - then `VIEW_ROWS` rows per view (see `VIEW_ROWS`);
+/// - then, with the wide view drawn, the squares of ground round the eye (`GroundSquares::append`).
 /// `lookups` are (light index, code); `filter_texels` the filter's radius.
 pub fn pack_table(lookups: &[(usize, u32)], views: &[AtlasView], near_sun: Option<usize>, atlas: u32, filter_texels: f32, taps: u32) -> Vec<[f32; 4]> {
     let covered = lookups.iter().map(|(i, _)| i + 1).max().unwrap_or(0);
@@ -1264,7 +1265,8 @@ impl Renderer {
             && self.cur_sun.2 > 0.0;
         let toward_sun = Vec3::from(self.cur_sun.0);
         // On a ring's deck both views from above look from under the roof (renderer/ring_shade.rs).
-        let deck = self.ring_shade_now();
+        // An eye outside the ring has no deck under it.
+        let deck = self.ring_shade_now().filter(|_| self.ring_light[0][3] > 0.5);
         let sun_reach = deck.map_or(SUN_REACH_M, |d| (d.view_top_m() - d.eye_m).clamp(4.0, SUN_REACH_M));
         let sun_view = (sun_on && toward_sun.length_squared() > 1e-8)
             .then(|| view_from_above(eye, toward_sun, level.sun_extent_m, level.sun_tile, sun_reach, level.sun_extent_m * 1.5));
@@ -1731,7 +1733,11 @@ impl Renderer {
         }
 
         // ── 5. The table, the views' cameras and the object uniforms of the casters some view draws. ──
-        let rows = pack_table(&lookups, &views, near_sun, level.atlas, filter, level.taps);
+        let mut rows = pack_table(&lookups, &views, near_sun, level.atlas, filter, level.taps);
+        if let (Some(w), Some(ground)) = (wide, &self.ring_ground) {
+            let first = rows[0][1] as usize;
+            ground.append(&mut rows, first + w * VIEW_ROWS);
+        }
         self.write_shadow_table(&rows);
         let drawn: Vec<usize> = (0..views.len()).filter(|&k| views[k].tile.2 > 0).collect();
         // Which drawn views have classic work: a caster the fast path does not take, or a skinned body
@@ -2374,6 +2380,16 @@ mod tests {
         assert_eq!(rows[b + 6], [7.0, 0.0, 2.0, 0.0], "a perspective view's shadow reach, and the view after it that carries it on");
         assert_eq!(rows[3 + 6], [0.0, 1.0, 0.0, 0.0], "an orthographic view has no reach to fade over; this one holds a sheet of glass or film (renderer/shadow_transmit.rs)");
         assert_eq!(rows.len(), 3 + 2 * VIEW_ROWS);
+        // The squares of ground follow the views, four a row under their head, and the wide view (here
+        // the second) says at which row; without them its row 6 w stays 0.
+        let ground = crate::renderer::ring_shade::GroundSquares { head: [3.5, 60.25, 4.0, 8.0], eye: Vec3::new(1.0, 2.0, 3.0), squares: (0..4096).map(|i| i as f32).collect() };
+        let mut with = rows.clone();
+        ground.append(&mut with, b);
+        assert_eq!(with[b + 6][3] as usize, rows.len());
+        assert_eq!(with[rows.len()], ground.head);
+        assert_eq!(with[rows.len() + 1], [1.0, 2.0, 3.0, 0.0]);
+        assert_eq!(with[rows.len() + 2 + 70], [280.0, 281.0, 282.0, 283.0]);
+        assert_eq!(with.len(), rows.len() + 2 + 1024);
     }
 
     /// A light's shadow stops where its falloff is a twentieth of its value at a metre: for

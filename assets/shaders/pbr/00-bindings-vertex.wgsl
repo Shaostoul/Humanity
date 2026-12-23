@@ -179,7 +179,9 @@ struct EnvRegion {
 // position or the direction toward it, the world texel per metre of depth or
 // negated and flat for an orthographic view), and (the light's shadow reach, 0 for
 // an orthographic view; 1 with glass or film in it; the view that carries the near
-// sun view's shadows on + 1, or 0)). CPU twin and lockstep test:
+// sun view's shadows on + 1, or 0; the wide view's: the row the squares of ground
+// round the eye start at, or 0)), then those squares (`ring_ground`,
+// 80-fragment-shared.wgsl). CPU twin and lockstep test:
 // local_shadows::pack_table, table_constants_match_the_shader.
 @group(0) @binding(8) var shadow_atlas: texture_depth_2d;
 @group(0) @binding(9) var shadow_atlas_samp: sampler_comparison;
@@ -455,7 +457,9 @@ var<private> g_inst_data: vec4<f32> = vec4<f32>(0.0);
 fn obj_model() -> mat4x4<f32> { return object.model; }
 fn obj_normal_matrix() -> mat4x4<f32> { return object.normal_matrix; }
 fn obj_prev_model() -> mat4x4<f32> { return object.prev_model; }
-fn obj_lod_fade() -> f32 { return object.model[0].w; }
+// (A copy of a mesh drawn many times, renderer/copies.rs, rides an object slot whose fade is 0 and
+// brings its own; every other draw's per-instance fade is the zero dummy's.)
+fn obj_lod_fade() -> f32 { return object.model[0].w + g_inst_data.w; }
 // END OBJECT-SOURCE
 @group(2) @binding(0) var<uniform> material: MaterialUniforms;
 // Per-pixel planet albedo imagery (v0.811): an equirectangular sRGB texture
@@ -852,7 +856,10 @@ struct VertexInput {
     // the CPU can grow a blade in without touching the mesh).
     @location(5) inst_up_scale: vec4<f32>,
     // x = yaw about that up, y = wind phase, z = packed albedo (8:8:8 as an
-    // exact integer, see mesh::GrassInstance::pack_color), w spare.
+    // exact integer, see mesh::GrassInstance::pack_color), w = 0.
+    // A COPY of a mesh drawn many times (renderer/copies.rs, 2026-12-22) says so with w = 1: then xyz
+    // here is what its colours are multiplied by, inst_up_scale its turn (a unit quaternion) and
+    // inst_pos_fade its place and its LOD fade. Any material can be drawn so.
     @location(6) inst_grass: vec4<f32>,
 };
 
@@ -1657,6 +1664,25 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
         );
         g_inst_xform = true;
     }
+    // One of many copies of a mesh (renderer/copies.rs): turned and placed by its own instance.
+    let is_copy = vertex.inst_grass.w > 0.5;
+    if (is_copy) {
+        let q = vertex.inst_up_scale;
+        let q2 = q.xyz * 2.0;
+        let sq = q.xyz * q2;
+        let w2 = q.w * q2;
+        let xy = q.x * q2.y;
+        let xz = q.x * q2.z;
+        let yz = q.y * q2.z;
+        g_inst_rot = mat4x4<f32>(
+            vec4<f32>(1.0 - sq.y - sq.z, xy + w2.z, xz - w2.y, 0.0),
+            vec4<f32>(xy - w2.z, 1.0 - sq.x - sq.z, yz + w2.x, 0.0),
+            vec4<f32>(xz + w2.y, yz - w2.x, 1.0 - sq.x - sq.y, 0.0),
+            vec4<f32>(0.0, 0.0, 0.0, 1.0),
+        );
+        g_inst_model = mat4x4<f32>(g_inst_rot[0], g_inst_rot[1], g_inst_rot[2], vec4<f32>(vertex.inst_pos_fade.xyz, 1.0));
+        g_inst_xform = true;
+    }
     var world_pos = vs_model() * vec4<f32>(vertex.position, 1.0);
     // TAA: this vertex in object space LAST frame (the wind below re-evaluates it at the previous
     // clock), placed by last frame's model; the water adds its previous displacement.
@@ -1921,6 +1947,9 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
             f32(cpk & 255u) / 255.0,
             0.0,
         );
+    } else if (is_copy) {
+        // A copy's tint and its fade: the fragment has no other use for its place.
+        out.inst_data = vec4<f32>(vertex.inst_grass.xyz, vertex.inst_pos_fade.w);
     } else {
         out.inst_data = vertex.inst_pos_fade;
     }

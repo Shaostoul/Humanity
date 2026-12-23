@@ -463,14 +463,15 @@ pub const OPAQUE_CEILING_RGBA: [f32; 4] = [0.60, 0.62, 0.68, 1.0];
 pub const OPAQUE_CEILING_TYPE: u32 = 2;
 
 /// The glass roof's look, rgba (engine/home_meshes.rs draws the roof in it): a GLASS slab is drawn
-/// in it too, so a room under a glass lid sees glass like the roof's.
-pub const GLASS_ROOF_RGBA: [f32; 4] = [0.55, 0.78, 0.92, 0.22];
+/// in it too, so a room under a glass lid sees glass like the roof's. The last number is what the glass
+/// itself keeps back; what it mirrors the shader adds (80-fragment-shared.wgsl, `pane_mirror`).
+pub const GLASS_ROOF_RGBA: [f32; 4] = [0.55, 0.78, 0.92, 0.1];
 /// The glass roof's material type in the shader (1, as the roof has always been drawn).
 pub const GLASS_ROOF_TYPE: u32 = 1;
 
 /// One face's opacity on a glass slab. A slab is looked through two faces (its top and its
-/// underside), and blending the roof's 0.22 twice would read as 0.39, a darker pane than the roof;
-/// each face carries 1 - sqrt(1 - 0.22) instead, so the slab blends as one pane of the roof.
+/// underside), and blending the roof's 0.1 twice would read as 0.19, a darker pane than the roof;
+/// each face carries 1 - sqrt(1 - 0.1) instead, so the slab blends as one pane of the roof.
 pub fn glass_slab_face_alpha() -> f32 {
     1.0 - (1.0 - GLASS_ROOF_RGBA[3]).sqrt()
 }
@@ -1881,6 +1882,10 @@ fn box_filler_into(
     }
 }
 
+/// A window pane's colour and how much of the view it stops (alpha), linear: the home's own windows
+/// (engine/home_meshes.rs).
+pub const WINDOW_RGBA: [f32; 4] = [0.50, 0.74, 0.92, 0.1];
+
 /// A neighbour's shell as `HomeStructure::bake_shell` bakes it, in the body's own metres (min corner
 /// at the origin).
 pub struct ShellBake {
@@ -2201,6 +2206,7 @@ impl HomeStructure {
                 room_type: None,
                 label: String::new(),
                 label_is_name: false,
+                roofed: 0.0,
             }]
         };
         // No interior walls and no upper floor -> the whole box is one room (keeps the empty-box
@@ -2301,6 +2307,8 @@ impl HomeStructure {
                     // The first storey above this one whose floor is over any cell of the room:
                     // its ceiling. `storeys.len()` while none is (the room is open to the roof).
                     let mut ceiling = storeys.len();
+                    // Its cells under any of those floors (`RoomInfo::roofed`).
+                    let mut under = 0usize;
                     // Whether nothing stands on any edge of the box it lies along (None: along none).
                     let mut open = None;
                     while let Some((x, z)) = stack.pop() {
@@ -2313,8 +2321,9 @@ impl HomeStructure {
                         minz = minz.min(z);
                         maxz = maxz.max(z);
                         let ci = z * nx + x;
-                        if let Some(j) = (k + 1..ceiling).find(|&j| has_floor[j][ci]) {
-                            ceiling = j;
+                        if let Some(j) = (k + 1..storeys.len()).find(|&j| has_floor[j][ci]) {
+                            ceiling = ceiling.min(j);
+                            under += 1;
                         }
                         let neigh = [(x.wrapping_sub(1), z), (x + 1, z), (x, z.wrapping_sub(1)), (x, z + 1)];
                         for (nxp, nzp) in neigh {
@@ -2348,6 +2357,7 @@ impl HomeStructure {
                             room_type: None,
                             label: String::new(),
                             label_is_name: false,
+                            roofed: under as f32 / count as f32,
                         });
                         room_storeys.push(k);
                     }
@@ -4424,6 +4434,7 @@ mod storey_tests {
                 room_type: None,
                 label: String::new(),
                 label_is_name: false,
+                roofed: 0.0,
             }];
         }
 
@@ -4497,6 +4508,7 @@ mod storey_tests {
                         room_type: None,
                         label: String::new(),
                         label_is_name: false,
+                        roofed: 0.0,
                     });
                 }
             }
@@ -4513,6 +4525,7 @@ mod storey_tests {
                 room_type: None,
                 label: String::new(),
                 label_is_name: false,
+                roofed: 0.0,
             }];
         }
         // Give the rooms their identity: a zone that covers a room's centre lends it its id,

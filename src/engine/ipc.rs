@@ -2115,6 +2115,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         (r.ring_shade_off, r.ring_wide_off) = (t == "0", t == "flat");
         log::info!("Showcase: ring_env -> {t}");
     }
+    // {"standing_homes":"0"}: the ship's far plots are pictures on the floor alone, as before
+    // 2026-12-22 (renderer/copies.rs, the red twin); "1" or "auto" stands their homes.
+    if let Some(t) = grab("standing_homes") {
+        gpu!(state).renderer.copies.off = t == "0";
+        log::info!("Showcase: standing_homes -> {t}");
+    }
     if let Some(t) = grab("atlas_code") {
         gpu!(state).renderer.local_shadows.keep_code = t == "1";
         log::info!("Showcase: atlas_code -> {}", if gpu!(state).renderer.local_shadows.keep_code { "kept at Off" } else { "follows the level" });

@@ -4091,12 +4091,24 @@ sized for its 225 m end vaults.
   (`Glazed` or `Steel`) and the Maps lineup's two buttons choose it. It cannot be walked to yet: the
   floor is walked only near the drawn homes, 1.3 km away.
 - **The far side is a town** (2026-12-22, rung 3b): every plot of both rings but the dozen drawn as
-  themselves shows its home and garden from straight above, on the ground it stands on, from 60 m
+  themselves shows its home and garden from straight above, on the ground it stands on, from 15 m
   away to the ring's far side 4.6 km overhead. Each is one of the homestead's gardens, a park or a
   commons, dealt as the near plots are, no two neighbours in quite the same tone. The pictures are
   drawn at start by a worker thread from the same walls, beds, plants and lamps a near plot is drawn
   from, so at night the far side is a town of small lights and glowing greenhouses
   (`drums.ron`'s `far_plots`, `plot_bake.rs`, `plot_floor.rs`, `src/engine/far_plots.rs`).
+- **The street goes on past the last home** (2026-12-22, rung 3c): on those plots out to 1.5 km the
+  homes stand, each in its plot's own walls, roof and paint, with doors, windows and greenhouses, their
+  rooms lit at night, and their trees to 500 m, each on its own picture and its own paved street. Past
+  120 m their greenhouses' bars are a tint of the glass, past 300 m their walls are plain, then the
+  picture stands alone. A mod changes the distances in
+  `drums.ron`'s `far_plots` (`bars_m`, `whole_m`, `plain_m`, `trees_m`;
+  `humanity_ship::plot_copies`, `src/engine/plot_copies.rs`, `src/renderer/copies.rs`).
+- **Glass you see through** (2026-12-22): the homes' glass walls, windows and roofs stop a tenth of what
+  is behind them and mirror the light round them, faintly face on and brightly at a slant, where they
+  were near black by day. How much one stops is the last number of its colour in
+  `data/blueprints/wall_materials.ron` ("Tempered glass", "Greenhouse glass");
+  `assets/shaders/pbr/80-fragment-shared.wgsl` (`is_clear_pane`).
 - **The deck opens over a shaft** (2026-12-22): the ship's 5 m deck has a hole exactly where the walls of a
   lift's or a stair's shaft go down through it, one under each near home and one for any shaft built in
   the editor: four walls that rise through the whole deck and meet are enough, and moving them moves the

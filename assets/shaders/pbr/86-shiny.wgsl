@@ -44,12 +44,12 @@ fn ring_on_deck(p: vec3<f32>) -> bool {
 // The open deck of the world ship seen along `d`: the far side overhead, the
 // ground below (ring_shade.rs), the edge between them as soft as the lobe, each
 // by how much of it the spot sees (`deck`: less under a porch roof).
-fn ring_seen(p: vec3<f32>, d: vec3<f32>, a: f32, deck: vec2<f32>) -> vec3<f32> {
+fn ring_seen(p: vec3<f32>, d: vec3<f32>, a: f32, deck: vec4<f32>) -> vec3<f32> {
     let along = normalize(camera.ring_light[1].xyz);
     let to_axis = camera.ring_light[0].xyz - p;
     let up = normalize(to_axis - along * dot(to_axis, along));
     let soft = 2.0 * a + 0.02;
-    return mix(camera.ring_shade[1].rgb * deck.y, camera.ring_shade[0].rgb * deck.x, smoothstep(-soft, soft, dot(d, up)));
+    return mix(camera.ring_shade[1].rgb * deck.yzw, camera.ring_shade[0].rgb * deck.x, smoothstep(-soft, soft, dot(d, up)));
 }
 
 // The indirect light a shiny surface sends to the eye, chalk and mirror both.
@@ -58,7 +58,7 @@ fn ring_seen(p: vec3<f32>, d: vec3<f32>, a: f32, deck: vec2<f32>) -> vec3<f32> {
 // overhead and ground.
 fn shiny_ambient(
     p: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32>, v: vec3<f32>, albedo: vec3<f32>, metallic: f32, roughness: f32,
-    f0: vec3<f32>, ao: f32, indirect: vec3<f32>, room: i32, deck: vec2<f32>,
+    f0: vec3<f32>, ao: f32, indirect: vec3<f32>, room: i32, deck: vec4<f32>,
 ) -> vec3<f32> {
     let r = gsaa_roughness(roughness);
     let a = r * r;
