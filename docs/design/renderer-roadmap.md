@@ -964,8 +964,8 @@ A glossy thing indoors mirrors its room with the furniture in it. The code is
   mirrored sharper than what is far.
 - **No versions, a turn instead.** The plan kept each picture until something in its room changed, which
   needs every change in a room to say so. Built instead: the pictures are drawn again in turn, a face at a
-  time, every other turn the room you stand in; a face every frame while the lamps or the furniture change
-  and one frame in four otherwise. Nothing can stay stale, and nothing has to be told.
+  time, every other turn the room you stand in; a face one frame in four, and every frame while a lamp
+  changes. Nothing can stay stale, and nothing has to be told.
 - **A picture leaves out** people and animals (3c shows them from the screen), the lamps' own bodies (a
   glossy thing already shows each lamp's light and would show it twice), see-through things and the sky:
   where nothing was drawn, out of a window or through a glass roof, the pass looks at the ship's far side

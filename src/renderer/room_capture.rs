@@ -9,8 +9,8 @@
 //! boxes are the light probes' own rooms ([`super::room_probes::RoomBox`]).
 //!
 //! NEVER STALE FOR LONG, AND NO BOOKKEEPING. No picture asks what changed: they are drawn again in turn for
-//! as long as you are near, a face at a time, every other turn the room you stand in. While the lamps or
-//! the furniture change a face is drawn every frame, in between one in [`IDLE_FRAMES`].
+//! as long as you are near, a face at a time, every other turn the room you stand in. A face is drawn one
+//! frame in [`IDLE_FRAMES`]; when a lamp changes, one every frame, beginning with the room you stand in.
 //! With the Dev page's reuse switch off, the room you stand in is drawn whole on every frame and no other
 //! room has a picture.
 //!
@@ -144,6 +144,16 @@ pub fn next(slots: &[Option<Slot>], order: &[usize], turn: u64) -> Option<usize>
     }
 }
 
+/// The lamps as one number, whatever order they are listed in (the list is sorted by where you stand).
+fn lamps_now(lights: &[super::light::RoomLight]) -> u64 {
+    use std::hash::{Hash, Hasher};
+    lights.iter().fold(0, |sum: u64, l| {
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        bytemuck::bytes_of(&super::light::gpu_packed(l)).hash(&mut h);
+        sum.wrapping_add(h.finish())
+    })
+}
+
 /// The room being drawn.
 struct Work {
     slot: usize,
@@ -176,7 +186,7 @@ pub struct RoomCaptures {
     work: Option<Work>,
     turn: u64,
     frame: u64,
-    /// The lamps and the furniture as of the last face, to tell whether anything changes.
+    /// The lamps as of the last frame ([`lamps_now`]), to tell whether one changes.
     seen: u64,
     /// Frames left in which a face is drawn every time.
     hurry: u32,
@@ -398,15 +408,7 @@ impl Renderer {
         // you stand in is drawn whole on every one.
         let reuse = humanity_core::reuse::enabled();
         let order = wanted(&rooms, eye, if reuse { level.rooms as usize } else { 1 });
-        let changed = {
-            use std::hash::{Hash, Hasher};
-            let mut h = std::collections::hash_map::DefaultHasher::new();
-            opaque.len().hash(&mut h);
-            for l in &self.cur_lights {
-                bytemuck::bytes_of(&super::light::gpu_packed(l)).hash(&mut h);
-            }
-            h.finish()
-        };
+        let lamps_seen = lamps_now(&self.cur_lights);
         let r = &mut self.reflect.rooms;
         if !reuse {
             r.slots.iter_mut().for_each(|s| *s = None);
@@ -416,8 +418,13 @@ impl Renderer {
         for s in r.slots.iter_mut().flatten().filter(|s| s.ready) {
             s.shown = (s.shown + dt / FADE_S).min(1.0);
         }
-        if std::mem::replace(&mut r.seen, changed) != changed {
-            // Long enough to draw the room you are in again, and the one being drawn.
+        if std::mem::replace(&mut r.seen, lamps_seen) != lamps_seen {
+            // The room you stand in from its first face, now; a lamp that flickers changes on every frame,
+            // and must not start it over each time.
+            if r.hurry == 0 {
+                r.work = None;
+                r.turn += r.turn % 2;
+            }
             r.hurry = 12;
         }
         r.frame += 1;

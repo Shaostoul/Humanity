@@ -90,6 +90,18 @@ fn every_room_comes_round() {
     assert_eq!(slots[p].as_ref().map(|s| s.shown), Some(0.0), "it comes in again from nothing");
 }
 
+/// A lamp turned down is a change; the same lamps listed the other way round, as they are when you walk past
+/// them, is none.
+#[test]
+fn only_a_lamp_that_changes_is_a_change() {
+    use crate::renderer::light::RoomLight;
+    let lamp = |x: f32, w: f32| RoomLight::point(Vec3::new(x, 2.4, 0.0), [1.0, 0.9, 0.8], w, 6.0);
+    let on = lamps_now(&[lamp(0.0, 8.0), lamp(4.0, 8.0)]);
+    assert_eq!(on, lamps_now(&[lamp(4.0, 8.0), lamp(0.0, 8.0)]), "the other way round");
+    assert_ne!(on, lamps_now(&[lamp(0.0, 8.0), lamp(4.0, 7.0)]), "turned down");
+    assert_ne!(on, lamps_now(&[lamp(0.0, 8.0)]), "switched off");
+}
+
 /// The Rust and the WGSL say the same of what they share, the shipped levels fit it, and a level's memory
 /// is what its textures take.
 #[test]

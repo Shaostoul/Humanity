@@ -144,7 +144,7 @@ jitter. Which passes run is `engine/ipc.rs` `ViewPasses`:
 |---|---|---|---|
 | Camera screens | `engine/frame_load_screens.rs`, before the live passes, 10 Hz | `SceneOnly`: stars, then the opaque, transparent and overlay lists and the ring lines | `gpu.screen_*` |
 | Mirror reflection | `engine/mirrors.rs` `render`, before the live passes, while a mirror is in view | the scene and transparent passes only, into the mirror's own target | `gpu.mirror_*` |
-| A room's picture (2026-12-22) | `room_capture.rs` `draw_room_pictures`, after the mirrors: one face in turn, every frame while something changes and one frame in four otherwise; none at Surface reflections Off or Low | the opaque scene pass only, into a cube of its own; after the sixth face that cube is filtered (compute) | `gpu.room_pictures`, `gpu.room_pictures_filter` |
+| A room's picture (2026-12-22) | `room_capture.rs` `draw_room_pictures`, after the mirrors: one face in turn, one frame in four, and every frame while a lamp changes; none at Surface reflections Off or Low | the opaque scene pass only, into a cube of its own; after the sixth face that cube is filtered (compute) | `gpu.room_pictures`, `gpu.room_pictures_filter` |
 | Hi-res screenshot | `engine/ipc.rs` `capture_hires_screenshot` | `Everything`, at any size | as the main view |
 | Maps world layer | `engine/map_view.rs` | `SkyOnly` (the star sky alone) in the solar-system band, otherwise `Everything` | as the main view |
 | Maps plan tile | `engine/map_tiles.rs` | `Plan`: the scene objects on black | `gpu.map_tile_*` |
