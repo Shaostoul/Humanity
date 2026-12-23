@@ -111,6 +111,28 @@
       "blender": "5.3.1",
       "bytes": 1078080
     },
+    "bookshelf": {
+      "script": "bf70bee107dcd803",
+      "triangles": 11324,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.91,
+        2,
+        0.57
+      ],
+      "row_size_m": [
+        0.91,
+        2,
+        0.57
+      ],
+      "blender": "5.3.1",
+      "bytes": 1446732
+    },
     "ceramic_printer": {
       "script": "e181dd28aa890617",
       "triangles": 8864,
@@ -197,6 +219,28 @@
       "blender": "5.3.1",
       "bytes": 461984
     },
+    "couch": {
+      "script": "74f1d27afe8526f4",
+      "triangles": 11608,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.7,
+        0.795,
+        0.69
+      ],
+      "row_size_m": [
+        1.7,
+        0.8,
+        0.71
+      ],
+      "blender": "5.3.1",
+      "bytes": 1574164
+    },
     "desk": {
       "script": "0e6117e240a34acd",
       "triangles": 2876,
@@ -218,6 +262,28 @@
       ],
       "blender": "5.3.1",
       "bytes": 1423304
+    },
+    "dining_table": {
+      "script": "fa46439edbb66e5f",
+      "triangles": 3096,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        2,
+        0.75,
+        1
+      ],
+      "row_size_m": [
+        2,
+        0.75,
+        1
+      ],
+      "blender": "5.3.1",
+      "bytes": 1483972
     },
     "freezer": {
       "script": "a104f73c96b40a60",
@@ -567,6 +633,28 @@
       ],
       "blender": "5.3.1",
       "bytes": 1296688
+    },
+    "shelf": {
+      "script": "d0914ce18dd92210",
+      "triangles": 7080,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.9,
+        0.9,
+        0.56
+      ],
+      "row_size_m": [
+        0.9,
+        0.9,
+        0.56
+      ],
+      "blender": "5.3.1",
+      "bytes": 1390248
     },
     "shower": {
       "script": "8502eb1d14fa1aee",

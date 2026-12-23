@@ -3345,11 +3345,10 @@
         ),
         "bookshelf": (
             shape: "box",
-            // SIZE: a tall bookcase is 0.9 m (36 in) wide and about 2.0 m tall; bookcaseopen.gltf at 2.0 m tall
-            // is 0.91 m wide and 0.57 m deep, deeper than a real bookcase (0.30 to 0.35 m), because the
-            // model is, and a uniform fit keeps its proportions. A better-proportioned model is the fix.
-            // Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 1.00 x 0.35 m, so the back 0.22 m of the drawn shelf stood in the wall behind it.
+            // SIZE: a tall bookcase is 0.9 m (36 in) wide and about 2.0 m tall. Deeper than a real one (0.30 to
+            // 0.35 m): the homes place it by this depth, and our own model could be built shallower.
             size: (0.91, 2.00, 0.57),
+            model_yaw: 180.0, // its front stands where these homes turn it: toward -Z
             color: (0.52, 0.38, 0.24),
             label: "Bookshelf",
             stats: [
@@ -3364,7 +3363,7 @@
             storage: [],
             auto_recipe: None,
             container_type: Some("bookshelf_bin"),
-            model: Some("assets/models/furniture/bookcaseopen/bookcaseopen.gltf"),
+            model: Some("assets/models/machines/bookshelf/bookshelf.glb"), // scripts/blender/models/bookshelf.py
         ),
         "bunk": (
             shape: "box",
@@ -3412,8 +3411,7 @@
             shape: "box",
             // SIZE: an apartment-size three-seat sofa is 1.7 to 1.9 m wide; this one's seat stands at 0.40 m
             // (a lounge sofa's 0.38 to 0.43 m; the seats in data/characters/interactions.ron were measured
-            // there). loungesofa.gltf at 0.8 m tall is 1.70 x 0.71 m, shallower than most sofas (0.85 m and
-            // more). Box = the model fitted to this height (node scripts/inspect-model.js --catalog, 2026-11-15). Was 2.00 x 0.90 m.
+            // there), and at 0.71 m it is shallower than most (0.85 m and more). Its front is toward -Z.
             size: (1.70, 0.80, 0.71),
             color: (0.42, 0.44, 0.50),
             label: "Couch",
@@ -3432,7 +3430,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: Some("assets/models/furniture/loungesofa/loungesofa.gltf"),
+            model: Some("assets/models/machines/couch/couch.glb"), // scripts/blender/models/couch.py
         ),
         "desk": (
             shape: "box",
@@ -3474,7 +3472,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: Some("assets/models/furniture/table/table.gltf"),
+            model: Some("assets/models/machines/dining_table/dining_table.glb"), // scripts/blender/models/dining_table.py
         ),
         "mirror": (
             shape: "box",
@@ -3594,6 +3592,7 @@
         "shelf": (
             shape: "box",
             size: (0.90, 0.90, 0.56),
+            model_yaw: 180.0, // its front stands where these homes turn it: toward -Z
             color: (0.52, 0.38, 0.24),
             label: "Shelf unit",
             stats: [
@@ -3608,7 +3607,7 @@
             storage: [],
             auto_recipe: None,
             container_type: Some("dry_goods_crate"),
-            model: Some("assets/models/furniture/bookcaseopenlow/bookcaseopenlow.gltf"),
+            model: Some("assets/models/machines/shelf/shelf.glb"), // scripts/blender/models/shelf.py
         ),
         "side_table": (
             shape: "box",

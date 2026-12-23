@@ -149,10 +149,11 @@ things fill the picture. The rest of the difference is every model in the home, 
 3. **The rest of the 73**, which stand only in other homes and the build menu, skipping what is not a thing
    with a shape (soil beds, fields). First, built 2026-12-23, the furniture of the living room, where Kenney's
    plain set stood: the double bed, the nightstand, the wardrobe, the desk, the chair, the low table, the
-   pantry cupboard and the fridge with its freezer. Kenney's fronts face -Z, so those rows have a
-   `model_yaw` of 180 and no home had to turn its furniture; the bed and the chair are built facing the way
+   pantry cupboard and the fridge with its freezer; and for other homes the couch, the bookshelf, the low shelf
+   and the dining table. Kenney's fronts face -Z, so those rows have a
+   `model_yaw` of 180 and no home had to turn its furniture; the bed, the chair and the couch are built facing the way
    Kenney's did, because the places a person sits and lies (`data/characters/interactions.ron`) are written
-   in the model's own frame. The couch, the bookshelf, the dining table and the rest of that set are left.
+   in the model's own frame. The rug and the mirrors are left as they were (a mirror's glass is live).
 4. **Smaller pictures on the card.** Block compression (BC7) would take a model from 7 MB to under 2, and
    let the surface picture keep all its detail. Our own encoder (`scripts/lib/bc7.js`) and reader
    (`src/renderer/bc7.rs`) are there since the characters' pictures, so the files are encoded when they are built.
