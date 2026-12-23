@@ -82,6 +82,16 @@ pub(super) fn is_cjk(c: char) -> bool {
 pub(super) fn is_cjk_break_allowed(c: char) -> bool {
     // See: https://en.wikipedia.org/wiki/Line_breaking_rules_in_East_Asian_languages#Characters_not_permitted_on_the_start_of_a_line.
     !")]｝〕〉》」』】〙〗〟'\"｠»ヽヾーァィゥェォッャュョヮヵヶぁぃぅぇぉっゃゅょゎゕゖㇰㇱㇲㇳㇴㇵㇶㇷㇸㇹㇺㇻㇼㇽㇾㇿ々〻‐゠–〜?!‼⁇⁈⁉・、:;,。.！％），．：；？］”’…".contains(c)
+        // HumanityOS patch (Chinese row ends, vendor/README.md): the interpunct inside a foreign name
+        // and the slash belong to what stands before them (W3C, Requirements for Chinese Text Layout).
+        && !"·/／".contains(c)
+}
+
+/// HumanityOS patch (Chinese row ends, vendor/README.md): an opening quotation mark or bracket, which
+/// belongs to what follows it, so a row never ends with one.
+#[inline]
+pub(super) fn is_opening_mark(c: char) -> bool {
+    "“‘（《〈「『【〔〖〘〚［｛｟".contains(c)
 }
 
 /// Returns `true` if the character is a Unicode combining mark (categories Mn, Mc, Me).

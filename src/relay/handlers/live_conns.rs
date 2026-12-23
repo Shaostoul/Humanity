@@ -322,7 +322,7 @@ pub fn name_refused_words(name: &str, refused: &crate::relay::storage::erased_ac
             let hours = ((*until_ms - crate::relay::storage::now_millis() as i64).max(0) + 3_599_999) / 3_600_000;
             format!("An admin of this server released the name '{name}' from this identity. Anyone else may claim it now; this identity can claim it again in about {hours} hour(s). Please choose a different name.")
         }
-        NameRegistered::Alike => format!("The name '{name}' looks the same as one somebody already has on this server. Please choose a different name."),
+        NameRegistered::Alike(close_to) => format!("The name '{name}' is too close to '{close_to}', which belongs to someone else on this server: accents and letters that look the same do not make it a different name. Please choose another."),
         _ => format!("The name '{name}' is already registered to another identity. Please choose a different name or use a link code from the owner."),
     }
 }

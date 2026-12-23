@@ -252,8 +252,9 @@ Real-time text chat with channels, threads, and message history.
   `web/pages/settings-account.js`. `docs/design/accounts-on-a-server.md` 2.7.
 - **Names in any alphabet (2026-12-22):** a name may be written in Chinese, Arabic, Hindi, Russian or any
   other script, in one alphabet at a time (Japanese kanji with kana and the like count as one), so 小明,
-  محمد and Ада are names as Ada is. A name that only looks like one somebody else has here is refused
-  with the reason (a Cyrillic "Соре" beside "Cope", "B0b" beside "Bob"), and so is the app's or the
+  محمد and Ада are names as Ada is. A name that could be taken for one somebody else has here is refused,
+  saying whose (a Cyrillic "Соре" beside "Cope", "B0b" beside "Bob", and by an accent "José" beside
+  "Jose"; two people who held such names already keep them), and so is the app's or the
   server's own name in any language it speaks. Capitals are matched in every alphabet, wherever a person
   is found by name. An `@name` is read one way by both apps, the server's push messages included, which
   never reached anyone with a `-` in their name before, and works beside words written with no spaces
@@ -2712,6 +2713,12 @@ simulation makes and the kinds, units and stages in the Library's Things lists),
   answers (placeholders, glossary marks, tags, plural pairs), and lists lines that stray from the
   terms list (`data/i18n/translating/zh-terms.json`). Tests `scripts/tests/i18n-translate.test.js`,
   `i18n.rs`, `tests/i18n_lint.rs`.
+- A translator is told what each line is, which file shows it, who reads it and in what mood (2026-12-22):
+  read off the code (`scripts/lib/word-places.js`) and `data/i18n/translating/areas.json`; `voice` in a
+  language's terms file says how it makes that mood; `--area "first run"` takes one area alone. The
+  guidance read for it: `docs/reference/research/2026-12-22-chinese-localisation/`.
+- A row of Chinese never ends with an opening mark nor starts with a name's dot or a slash in the desktop
+  app (2026-12-22, our patch in `vendor/epaint`), and the website says `zh-Hans` (`meta.tag`).
 - The longer texts translate too (2026-12-21, words-i18n.md section 10): the dictionary, the help
   beside each page, the how-tos and the Library's documents, each a file of its own at
   `data/i18n/<code>/<the English file's path>`, laid over the English as it is read

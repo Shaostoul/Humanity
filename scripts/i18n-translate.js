@@ -11,20 +11,23 @@
  *   node scripts/i18n-translate.js status [zh] [--list]     what is translated, outdated and missing
  *   node scripts/i18n-translate.js check [zh]               fails on a broken translation (below)
  *   node scripts/i18n-translate.js batch zh --out <dir>     write what needs translating into files
- *        [--groups chat,settings] [--not dev,ops] [--words 4500] [--name <stem>]
+ *        [--groups chat,settings] [--not dev,ops] [--area "first run"] [--words 4500] [--name <stem>]
  *   node scripts/i18n-translate.js merge zh <answers.txt> [...] [--partial] [--dry]
  *                                                           --partial: a file of corrections; --dry: check, write nothing
- *   node scripts/i18n-translate.js pairs zh --out <dir> [--groups ..] [--careful] [--words 4500]
+ *   node scripts/i18n-translate.js pairs zh --out <dir> [--groups ..] [--area ..] [--careful] [--words 4500]
  *                                                           English and translation side by side, to review
  *   node scripts/i18n-translate.js set zh nav.home "首页"   one corrected line, by hand
  *   node scripts/i18n-translate.js terms zh                 lines that do not use the terms list's word
  *   node scripts/i18n-translate.js labels zh                lines that name a button by another name than the button's
  *
- * A BATCH is two files: <name>.en.txt, `<number>|<key>|<English>` a line (a line break in the words
- * is written \n), for whoever translates; and <name>.json, which keeps each line's key and exact
+ * A BATCH is two files: <name>.en.txt, `<number>|<key>|<what it is>|<English>` a line (a line break in
+ * the words is written \n), for whoever translates; and <name>.json, which keeps each line's key and exact
  * English for `merge`. The answer is <name>.zh.txt beside them: `<number>|<translation>` a line.
  * `merge` refuses a line that breaks a rule, says why, and merges the rest. The person or agent
  * translating reads data/i18n/translating/<code>-terms.json first: the rules and the terms.
+ * What a line is (a button, a hint, a heading) is read off the key and the code that shows it
+ * (scripts/lib/word-places.js); above the lines of each area stand who reads them and in what mood
+ * (data/i18n/translating/areas.json, and `voice` in the language's terms file).
  *
  * THE LONGER TEXTS (the dictionary, the help, the how-tos: words that live in a data file of their
  * own) are listed in data/i18n/translating/texts.json. Every command takes `--texts <name>` for one of
@@ -46,6 +49,7 @@ const fs = require('fs');
 const path = require('path');
 const { fingerprint, places, sections } = require('../web/shared/i18n.js');
 const { layTable } = require('./lib/data-tables.js');
+const { wordPlaces } = require('./lib/word-places.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const DIR = process.env.HOS_I18N_DIR || path.join(ROOT, 'data', 'i18n');
@@ -378,6 +382,38 @@ const wordsIn = (s) => s.split(/\s+/).filter(Boolean).length;
 /** Is `key` in one of `picks` (a group such as "chat", or the start of a key such as "settings.account")? */
 const inside = (key, picks) => picks.some((p) => key === p || key.startsWith(p + '.') || key.startsWith(p + '#') || key.startsWith(p + '/'));
 
+/**
+ * Who reads each key and in what mood (data/i18n/translating/areas.json): Map(key -> area). The closest
+ * `keys` or `texts` decides, then the files that show the words, then the first area.
+ */
+function areasOf(keys, shownBy, areas) {
+  const closest = (key) => {
+    let best = null;
+    for (const a of areas) for (const k of [...a.keys, ...a.texts]) if (inside(key, [k]) && (!best || k.length > best.k.length)) best = { a, k };
+    return best && best.a;
+  };
+  const byFiles = (files) => {
+    let best = null;
+    for (const a of areas) {
+      const n = files.filter((f) => a.files.some((s) => f.startsWith(s))).length;
+      if (n * 2 > files.length && (!best || n > best.n)) best = { a, n };
+    }
+    return best && best.a;
+  };
+  return new Map(keys.map((k) => [k, closest(k) || byFiles((shownBy.get(k) || { files: [] }).files) || areas[0]]));
+}
+
+/** An area as a translator reads it above its lines; `voice` is the language's own word on the mood. */
+const areaLine = (area, voice) => 'Area: ' + area.name + '. Read by ' + area.who + '. Mood: ' + area.mood +
+  (voice && voice[area.name] ? ' In this language: ' + voice[area.name] : '');
+
+/** What a line is, and the file that shows it when its English is too short to say. */
+function placeWords(place, english) {
+  if (!place) return '';
+  const file = wordsIn(english) <= 3 && place.files.length ? path.basename(place.files[0]) : '';
+  return [place.kind, file].filter(Boolean).join(', ');
+}
+
 /** Split keys into runs of about `limit` words, never inside a group unless the group is bigger. */
 function split(keys, en, limit) {
   const byGroup = new Map();
@@ -491,7 +527,7 @@ function labelReport(en, lang) {
 function options(args) {
   const o = { _: [] };
   for (let i = 0; i < args.length; i++) {
-    const m = /^--(out|groups|not|words|name|texts)$/.exec(args[i]);
+    const m = /^--(out|groups|not|words|name|texts|area)$/.exec(args[i]);
     if (m) o[m[1]] = args[++i];
     else if (args[i].startsWith('--')) o[args[i].slice(2)] = true;
     else o._.push(args[i]);
@@ -510,9 +546,9 @@ function carefulKeys(en) {
   return [...en.keys()].filter((k) => inside(k, c.keys) || said.test(en.get(k)));
 }
 
-function writeBatch(dir, stem, keys, en, line) {
+function writeBatch(dir, stem, keys, en, line, top = '') {
   fs.writeFileSync(path.join(dir, stem + '.json'), JSON.stringify(keys.map((k) => ({ key: k, en: en.get(k) })), null, 1));
-  fs.writeFileSync(path.join(dir, stem + '.en.txt'), keys.map((k, i) => line(k, i + 1)).join('\n') + '\n');
+  fs.writeFileSync(path.join(dir, stem + '.en.txt'), top + keys.map((k, i) => line(k, i + 1)).join('\n') + '\n');
   console.log(stem + '.en.txt: ' + keys.length + ' lines, ' + keys.reduce((a, k) => a + wordsIn(en.get(k)), 0) + ' words, ' + [...new Set(keys.map(groupOf))].join(' '));
 }
 
@@ -581,24 +617,35 @@ function main() {
         console.log(same.filled.length + ' line(s) of the tables took the words another line with the same English has');
       }
     }
-    const keys = wanted.filter((k) => (!o.pick || inside(k, o.pick)) && !inside(k, o.skip));
+    const shownBy = texts ? new Map() : wordPlaces(en);
+    const note = (name) => (fs.existsSync(path.join(NOTES, name)) ? read(path.join(NOTES, name)) : {});
+    const areas = note('areas.json').areas || [];
+    if (o.area && !areas.some((a) => a.name === o.area)) throw new Error('no area is called ' + o.area + ': ' + areas.map((a) => a.name).join(', '));
+    const area = areasOf(wanted, shownBy, areas);
+    const keys = wanted.filter((k) => (!o.pick || inside(k, o.pick)) && !inside(k, o.skip) && (!o.area || area.get(k).name === o.area));
+    const voice = note(code + '-terms.json').voice;
     split(keys, en, Number(o.words) || 4500).forEach((run, i) => {
       const stem = (o.name || (cmd === 'batch' ? 'batch' : 'pairs')) + '-' + String(i + 1).padStart(2, '0');
       // One form for the whole file: a file in both was answered in both, and the answer to a short line
       // became the end of the document's section before it (issue 104).
       const asBlocks = run.some((k) => isDoc(groupOf(k)));
+      let last = null;
+      const top = asBlocks ? '' : '# number|key|what it is|English. Answer with number|translation, one line each.\n';
       writeBatch(o.out, stem, run, en, (k, n) => {
+        // An area is said once, above its first line.
+        const said = !area.get(k) || area.get(k) === last ? '' : areaLine(area.get(k), voice);
+        last = area.get(k);
         if (asBlocks) {
           const was = lang.words.get(k);
           const theirs = cmd === 'pairs' ? '\n<!-- ' + n + ' = -->\n' + was + '\n' : was ? '\n<!-- ' + n + ' was translated, before the English changed -->\n' + was + '\n' : '';
-          return '<!-- ' + n + ' | ' + k + ' -->\n' + en.get(k) + '\n' + theirs;
+          return '<!-- ' + n + ' | ' + k + (said ? ' | ' + said : '') + ' -->\n' + en.get(k) + '\n' + theirs;
         }
         // A table's key holds its English: the file and the field say where the line is.
         const at = isTable(groupOf(k)) ? k.slice(0, k.indexOf('/', groupOf(k).length)) : k;
-        const line = n + '|' + at + '|' + oneLine(en.get(k));
+        const line = (said ? '# ' + said + '\n' : '') + n + '|' + at + '|' + placeWords(shownBy.get(k), en.get(k)) + '|' + oneLine(en.get(k));
         if (cmd === 'pairs') return line + '\n   = ' + oneLine(lang.words.get(k));
         return lang.words.has(k) ? line + '\n   (was translated, before the English changed: ' + oneLine(lang.words.get(k)) + ')' : line;
-      });
+      }, top);
     });
     return 0;
   }
@@ -651,4 +698,4 @@ function main() {
 if (require.main === module) {
   try { process.exitCode = main(); } catch (e) { console.error(e.message); process.exitCode = 2; }
 }
-module.exports = { followMoves, sameEnglish, textsEnglish, textsLoad, textsSave, docSections, flatten, load, serialize, problems, state, checkLanguage, statusOf, split, readAnswers, mergeAnswers, termReport, labelReport, inside, codes, DIR };
+module.exports = { areasOf, areaLine, placeWords, followMoves, sameEnglish, textsEnglish, textsLoad, textsSave, docSections, flatten, load, serialize, problems, state, checkLanguage, statusOf, split, readAnswers, mergeAnswers, termReport, labelReport, inside, codes, DIR };

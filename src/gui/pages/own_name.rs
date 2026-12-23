@@ -97,6 +97,7 @@ pub(crate) fn show_current(gs: &mut GuiState) {
 pub(crate) fn on_my_name(gs: &mut GuiState, url: &str, val: &Value) {
     let word = |k: &str| val.get(k).and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_string);
     let (name, was, asked, refused) = (word("name"), word("was"), word("asked"), word("refused"));
+    let close_to = word("close_to");
     let server = norm_server_url(url);
     let active = server == current_server(gs);
     let own = &mut gs.profile.own_profile.name;
@@ -104,7 +105,7 @@ pub(crate) fn on_my_name(gs: &mut GuiState, url: &str, val: &Value) {
     if name.is_some() {
         own.refused.remove(&server);
     }
-    let words = answer(name.as_deref(), was.as_deref(), asked.is_some(), refused.as_deref());
+    let words = answer(name.as_deref(), was.as_deref(), asked.is_some(), refused.as_deref(), close_to.as_deref());
     // Settings: what it asked, answered; and a change made anywhere else replaces an older answer.
     if own.said.get(&server).is_some_and(|s| s.waiting) || was.is_some() {
         own.said.insert(server, Said { words: words.clone(), no: refused.is_some(), waiting: false });
@@ -132,11 +133,13 @@ pub(crate) fn on_my_name(gs: &mut GuiState, url: &str, val: &Value) {
 }
 
 /// What a `my_name` says, in the app's words.
-fn answer(name: Option<&str>, was: Option<&str>, asked: bool, refused: Option<&str>) -> AppVoice {
+fn answer(name: Option<&str>, was: Option<&str>, asked: bool, refused: Option<&str>, close_to: Option<&str>) -> AppVoice {
+    if let (Some("alike"), Some(theirs)) = (refused, close_to) {
+        return AppVoice::say(voice_key!("names.refused.alike"), &[("name", Arg::Name(&Relayed::new(theirs)))]);
+    }
     if let Some(why) = refused {
         return AppVoice::say(
             match why {
-                "alike" => voice_key!("names.refused.alike"),
                 "form" => voice_key!("names.refused.form"),
                 "held" => voice_key!("names.refused.held"),
                 "locked" => voice_key!("names.refused.locked"),
@@ -221,7 +224,7 @@ fn save(gs: &mut GuiState) {
     let mut said = HashMap::new();
     for server in &servers {
         let (words, no, waiting) = if refused.is_some() {
-            (answer(None, None, true, refused), true, false)
+            (answer(None, None, true, refused, None), true, false)
         } else if !gs.profile.own_profile.name.here.contains_key(server) {
             (AppVoice::say(voice_key!("names.older_server"), &[]), true, false) // it says no names, so it takes none
         } else {
@@ -240,7 +243,7 @@ fn save(gs: &mut GuiState) {
             gs.prefs.settings_dirty = true;
             AppVoice::say(voice_key!("names.kept"), &[])
         } else {
-            answer(None, None, true, refused)
+            answer(None, None, true, refused, None)
         };
         said.insert(String::new(), Said { words, no: refused.is_some(), waiting: false });
     }
@@ -283,7 +286,7 @@ fn words_by_server(gs: &GuiState) -> Vec<(String, String, bool)> {
         .filter_map(|server| {
             let (words, no) = match own.said.get(&server) {
                 Some(said) => (said.words.text().to_string(), said.no),
-                None => (answer(own.here.get(&server)?.as_deref(), None, false, None).text().to_string(), false),
+                None => (answer(own.here.get(&server)?.as_deref(), None, false, None, None).text().to_string(), false),
             };
             Some((server, words, no))
         })

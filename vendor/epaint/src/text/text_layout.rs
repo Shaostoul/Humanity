@@ -14,7 +14,9 @@ use crate::{
         face_store::FontFaceKey,
         fonts::FontsImpl,
         styled_metrics::StyledMetrics,
-        unicode::{is_breaking_space, is_cjk, is_cjk_break_allowed, is_combining_mark},
+        unicode::{
+            is_breaking_space, is_cjk, is_cjk_break_allowed, is_combining_mark, is_opening_mark,
+        },
     },
 };
 
@@ -1679,6 +1681,8 @@ impl RowBreakCandidates {
             self.cjk = Some(index);
         } else if chr == '-' {
             self.dash = Some(index);
+        } else if is_opening_mark(chr) {
+            // HumanityOS patch (Chinese row ends): never after an opening mark, only as a last resort.
         } else if chr.is_ascii_punctuation() {
             self.punctuation = Some(index);
         } else if glyphs.len() > 1 && is_cjk(glyphs[1].chr) {

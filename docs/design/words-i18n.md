@@ -265,7 +265,8 @@ theirs. In the repository every line of a file that keeps `made_from` must have 
 **Making and refreshing a translation**, the same four steps for ten lines or fifteen thousand:
 
 1. `node scripts/i18n-translate.js batch zh --out <dir>` writes everything missing or outdated into
-   files of about 4,500 words, whole pages together, each line with its number, key and English.
+   files of about 4,500 words, whole pages together. Each line has its number, key, what it is and which
+   file shows it (`3|chat.send|button, chat.rs|Send`), then its English.
 2. Someone, or an agent, reads `data/i18n/translating/zh-terms.json` (the rules, and the one Chinese
    word for each concept that repeats) and writes `<name>.zh.txt` beside each file.
 3. `merge zh <files>` checks each line (placeholders, glossary marks, tags, line breaks), refuses a
@@ -275,6 +276,26 @@ theirs. In the repository every line of a file that keeps `made_from` must have 
    another word than the terms list's, or name a button by another name than the button's own.
 
 `set zh nav.home "首页"` changes one line, as for a correction a reader sends.
+
+**A translator is told what a line is, who reads it and in what mood (2026-12-22).** "Open" is one word
+as a button and another as a state, and a first-aid step is not said like a menu. Nobody writes this
+by hand for each line:
+
+- *What it is* (button, hint, heading, notice, one of a list, a piece of a longer line...) is read off
+  the code by `scripts/lib/word-places.js`: the call around the key, the tag that holds it, or the
+  key's own ending (`_hint`, `_title`). A line it cannot place says nothing rather than guess: about a
+  third of them, most of them sentences that speak for themselves.
+- *Who reads it, and the mood* come from `data/i18n/translating/areas.json`: a dozen areas (first run,
+  safety and first aid, running a server, the story...), each with its reader and a line on its mood,
+  in English, for every language. A line belongs to the area naming the closest part of its key; one no
+  area names, to the area of the file that shows it; and failing both, to the first. So a new page needs
+  nothing written down to land in a sensible place.
+- *How that mood is made in one language* is `voice` in its terms file, area by area: Chinese says a
+  first-run line as one speaks to a neighbour, without 立即 or a cheering ！.
+
+`batch` and `pairs` print the area above its first line. `--area "first run"` takes one area alone, for
+a reader who goes over it with its mood in hand. The guidance this came from, and what it turned up:
+[the scan of 2026-12-22](../reference/research/2026-12-22-chinese-localisation/README.md).
 
 **The careful words get a second check that cannot lean on the English.** `data/i18n/translating/careful.json`
 names the words where a mistake costs someone their account, files, money, safety or health. For
@@ -287,7 +308,8 @@ speaker has checked them all, and the Bugs page takes corrections.
 
 **A new language** needs `data/i18n/<code>.json` with its `meta`, a
 `data/i18n/translating/<code>-terms.json`, and the same four steps. The five languages in `BUILT_IN`
-(`i18n.rs`) also travel inside the exe.
+(`i18n.rs`) also travel inside the exe. Where the code alone does not say how the letters are drawn, `meta.tag`
+does (`zh-Hans`): the website puts it on the page, so a device picks the right font.
 
 ## 10. The longer texts (2026-12-21)
 

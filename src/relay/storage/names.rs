@@ -39,8 +39,8 @@ pub enum NameChange {
     Same,
     /// Someone else holds it.
     Taken,
-    /// Someone else holds one nobody could tell from it (docs/design/names.md section 3).
-    Alike,
+    /// Someone else holds this one, which it could be taken for (docs/design/names.md section 3).
+    Alike(String),
     /// An admin released it from them within the last day; free to them again a day after that.
     ReleasedFromYou,
     /// It would be one name more than a person may hold here.
@@ -70,8 +70,8 @@ impl Storage {
                 if holders.iter().any(|k| !keys.contains(k)) {
                     return Ok(NameChange::Taken);
                 }
-                if looks_like_anothers(&tx, name, &keys)? {
-                    return Ok(NameChange::Alike);
+                if let Some(close_to) = looks_like_anothers(&tx, name, &keys)? {
+                    return Ok(NameChange::Alike(close_to));
                 }
                 for k in &keys {
                     if super::messages::release_hold_on(&tx, name, k, now)?.is_some() {
@@ -143,7 +143,7 @@ impl Storage {
                 Some(own) => keys_under(conn, &own)?,
                 None => vec![key.to_string()],
             };
-            looks_like_anothers(conn, name, &theirs)
+            Ok(looks_like_anothers(conn, name, &theirs)?.is_some())
         })
     }
 
@@ -188,17 +188,24 @@ pub(super) fn looks_of(name: &str) -> [String; 2] {
     names::looks(&name.replace(' ', "-"))
 }
 
-/// Whether nobody could tell `name` from a name held here by someone other than `theirs`, the keys
-/// of the person asking.
-pub(super) fn looks_like_anothers(conn: &Connection, name: &str, theirs: &[String]) -> Result<bool, rusqlite::Error> {
+/// The name `name` could be taken for, held here by someone other than `theirs`, the keys of the
+/// person asking; the one held longest. None too when they hold `name` already: two people whose
+/// names were alike before there was a rule both keep them.
+pub(super) fn looks_like_anothers(conn: &Connection, name: &str, theirs: &[String]) -> Result<Option<String>, rusqlite::Error> {
+    if keys_under(conn, name)?.iter().any(|k| theirs.contains(k)) {
+        return Ok(None);
+    }
     let [look, small] = looks_of(name);
-    let mut stmt = conn.prepare_cached("SELECT public_key FROM registered_names WHERE look IN (?1, ?2) OR look_small IN (?1, ?2)")?;
-    for key in stmt.query_map(params![look, small], |r| r.get::<_, String>(0))? {
-        if !theirs.contains(&key?) {
-            return Ok(true);
+    let mut stmt = conn.prepare_cached(
+        "SELECT name, public_key FROM registered_names WHERE look IN (?1, ?2) OR look_small IN (?1, ?2) ORDER BY registered_at, rowid",
+    )?;
+    for held in stmt.query_map(params![look, small], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
+        let (held, key) = held?;
+        if !theirs.contains(&key) {
+            return Ok(Some(held));
         }
     }
-    Ok(false)
+    Ok(None)
 }
 
 /// Write `held`, a name somebody holds, as `name`: the same name in other capitals.

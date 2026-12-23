@@ -131,6 +131,10 @@ fn the_chat_says_what_was_asked_there() {
     assert!(crate::gui::pages::chat::send_composed_content(&mut gs, "/nick Bea"));
     frame(&mut gs, no);
     assert_eq!(chat(&gs), [t("names.refused.taken")]);
+    gs.chat.chat_messages.clear();
+    assert!(crate::gui::pages::chat::send_composed_content(&mut gs, "/nick Jos\u{E9}"));
+    frame(&mut gs, json!({ "type": "my_name", "name": "Ada", "asked": "Jos\u{E9}", "refused": "alike", "close_to": "Jose" }));
+    assert_eq!(chat(&gs), [t("names.refused.alike").replace("{{name}}", "Jose")], "it says whose name it is too close to");
 }
 
 /// A brand-new account in place of this one has no name, on this server or the next: the old one's is

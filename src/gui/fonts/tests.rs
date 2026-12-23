@@ -403,6 +403,31 @@ fn spaceless_scripts_wrap_at_word_ends() {
     }
 }
 
+/// A ROW OF CHINESE NEVER ENDS WITH AN OPENING MARK, NOR STARTS WITH A CLOSING ONE, A NAME'S DOT OR A
+/// SLASH (2026-12-22, the "Chinese row ends" patch in vendor/epaint, vendor/README.md; the rules are
+/// W3C's, docs/reference/research/2026-12-22-chinese-localisation/). At every width from
+/// four characters to the whole line. Seen red without the patch: 请先打开“设置” ended its first row
+/// with “ at five characters, and 约翰·史密斯 started a row with the dot.
+#[test]
+fn a_row_of_chinese_keeps_its_marks_with_their_words() {
+    let ctx = bundled_only();
+    let font_id = egui::FontId::proportional(20.0);
+    let one = ctx.fonts_mut(|f| f.layout_no_wrap("\u{4E00}".to_owned(), font_id.clone(), egui::Color32::WHITE)).size().x;
+    for text in ["请先打开“设置”，再选“账号”，最后按“保存”就好", "读一读《人类公约》，再读《食物保存》，都在资料库里", "作者是约翰·史密斯和玛丽·居里还有安妮·弗兰克", "可以用米和/或面粉（没有就用玉米）来做这一顿晚饭"] {
+        let mut wrapped = 0;
+        for quarters in 16..text.chars().count() * 4 {
+            let g = ctx.fonts_mut(|f| f.layout(text.to_owned(), font_id.clone(), egui::Color32::WHITE, one * quarters as f32 / 4.0));
+            let rows: Vec<String> = g.rows.iter().map(|r| r.row.glyphs.iter().map(|g| g.chr).collect()).collect();
+            wrapped += usize::from(rows.len() > 1);
+            for (i, row) in rows.iter().enumerate() {
+                assert!(i == 0 || !row.starts_with(['”', '》', '）', '，', '·', '/']), "a row starts with a mark that belongs to the row before: {}", rows.join(" | "));
+                assert!(i + 1 == rows.len() || !row.ends_with(['“', '《', '（']), "a row ends with a mark that belongs to the next: {}", rows.join(" | "));
+            }
+        }
+        assert!(wrapped > 0, "{text}: some width wrapped it");
+    }
+}
+
 /// A ROW NEVER STARTS WITH A VOWEL SIGN OR A MARK (2026-12-07, the "word ends" patch): even where
 /// a row must break inside a word (a row narrower than one letter, breaking anywhere), a letter
 /// and the signs drawn with it stay together, in every script. Counted in characters per row (a

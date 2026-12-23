@@ -1,14 +1,14 @@
 {
   "words": {
-    "name/Advanced Habitat Construction": "高级居所建造",
-    "description/Expand your habitat with more sophisticated construction techniques and materials.": "用更先进的建造技术和材料扩建你的居所。",
-    "description/Smelt steel for the frame (10 batches)": "熔炼做框架用的钢（10 批）",
-    "description/Set up a crafting table for your workshop": "为你的工坊摆一张制作台",
+    "name/Advanced Habitat Construction": "居所扩建",
+    "description/Expand your habitat with more sophisticated construction techniques and materials.": "用更先进的技术和材料扩建居所。",
+    "description/Smelt steel for the frame (10 batches)": "冶炼 10 批钢，用来做框架",
+    "description/Set up a crafting table for your workshop": "给工坊摆一张制作台",
     "description/Build an air filter unit for air quality": "组装一台空气过滤机，改善空气质量",
     "name/Multi-Level Construction": "多层建造",
-    "description/Learn to build upward with multi-story construction techniques.": "学会用多层建造技术向上盖。",
-    "description/Lay a stone foundation to carry the extra load": "铺设石地基，承受增加的重量",
+    "description/Learn to build upward with multi-story construction techniques.": "学着往上盖，建起多层的房子。",
+    "description/Lay a stone foundation to carry the extra load": "铺一块石地基，撑住多出来的重量",
     "description/Raise a load-bearing metal wall for the upper level": "竖起一面承重的金属墙，支撑上层",
-    "description/Gather steel for the upper frame (56 kg)": "收集做上层框架用的钢（56 kg）"
+    "description/Gather steel for the upper frame (56 kg)": "收集 56 kg 钢，用来做上层框架"
   }
 }

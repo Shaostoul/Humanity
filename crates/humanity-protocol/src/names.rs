@@ -190,12 +190,19 @@ pub fn same(a: &str, b: &str) -> bool {
 /// a look ([`alike`]), and the same name in other capitals always shares the second one, so a server
 /// that keeps both beside each name finds either with one question. Only for comparing: never shown,
 /// and another version of Unicode's table may give others.
+///
+/// Accents are left out of a look ("José" beside "Jose"; an ø or a ł is its letter with a stroke): a
+/// name one accent away from somebody's is how to be taken for them. Only in Latin, Greek and
+/// Cyrillic: in Hindi, Thai, Arabic or Hebrew the marks are part of the word.
 pub fn looks(name: &str) -> [String; 2] {
-    let look = |s: &str| folded(&unicode_security::skeleton(s).collect::<String>());
+    use Script::*;
+    let accents = name.chars().all(|c| matches!(c.script(), Latin | Greek | Cyrillic | Common | Inherited));
+    let seen = |c: &char| !(accents && unicode_normalization::char::is_combining_mark(*c));
+    let look = |s: &str| folded(&unicode_security::skeleton(s).filter(seen).collect::<String>());
     [look(name), look(&folded(name))]
 }
 
-/// Whether nobody could tell `a` from `b`: some look of one is some look of the other.
+/// Whether `a` could be taken for `b`: some look of one is some look of the other.
 pub fn alike(a: &str, b: &str) -> bool {
     let (a, b) = (looks(a), looks(b));
     a.iter().any(|l| b.contains(l))

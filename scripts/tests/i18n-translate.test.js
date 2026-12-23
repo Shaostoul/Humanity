@@ -14,6 +14,9 @@
 //     there before the page's own scripts run.
 //  4. The fingerprint is the desktop app's (both read fixtures/i18n-fingerprint.json).
 //  5. A batch goes out and its answers come back: right lines merged, wrong ones refused and named.
+//  6. A batch says what each line is, who reads it and in what mood (2026-12-22): read off the key and
+//     the code (scripts/lib/word-places.js) and data/i18n/translating/areas.json. RED SEEN: with
+//     readAround returning nothing, with the endings table empty, and with areasOf blind to files.
 'use strict';
 
 const { test } = require('node:test');
@@ -27,6 +30,7 @@ const { execFileSync, spawnSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..', '..');
 const T = require(path.join(ROOT, 'scripts', 'i18n-translate.js'));
 const i18n = require(path.join(ROOT, 'web', 'shared', 'i18n.js'));
+const { wordPlaces } = require(path.join(ROOT, 'scripts', 'lib', 'word-places.js'));
 const english = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', 'en.json'), 'utf8'));
 
 /** English and a translation as the tool holds them, from plain objects. */
@@ -96,7 +100,7 @@ test('the fingerprint is the one the desktop app makes', () => {
 // ── The website ─────────────────────────────────────────────────────────────
 
 const FILE = {
-  meta: { language: '简体中文', code: 'zh', direction: 'ltr', made_by: 'ai' },
+  meta: { language: '简体中文', code: 'zh', tag: 'zh-Hans', direction: 'ltr', made_by: 'ai' },
   a: { kept: '保存 30 天', home: '首页' },
   made_from: { a: { kept: i18n.fingerprint('Kept 30 days'), home: i18n.fingerprint('Home') } },
 };
@@ -140,7 +144,7 @@ test('a chosen language is there before the page builds, English where the trans
   assert.strictEqual(p.ctx.i18n.t('a.kept'), 'Kept 7 days', 'the English changed since: the old translation is not shown');
   assert.strictEqual(p.ctx.i18n.t('made_from.a.home'), 'made_from.a.home', 'a fingerprint is not a word');
   assert.strictEqual(p.ctx.i18n.madeBy(), 'ai');
-  assert.deepStrictEqual(p.attrs, { dir: 'ltr', lang: 'zh' });
+  assert.deepStrictEqual(p.attrs, { dir: 'ltr', lang: 'zh-Hans' }, 'the tag that has a device draw the simplified forms');
   // The shell adds the file again and loads the language: nothing is read twice or started over.
   const first = p.ctx.i18n;
   vm.runInContext(p.src, p.ctx);
@@ -155,6 +159,44 @@ test('added by the shell, the file waits for load() and still leaves outdated li
   await p.ctx.i18n.load('zh');
   assert.deepStrictEqual(p.asked, ['fetch /data/i18n/zh.json']);
   assert.deepStrictEqual([p.ctx.i18n.t('a.home'), p.ctx.i18n.t('a.kept')], ['首页', 'Kept 7 days']);
+});
+
+// ── Where a line sits, who reads it, in what mood ───────────────────────────
+
+test('what a line is, read off its key and the code that shows it', () => {
+  const code = [
+    { file: 'src/gui/pages/x.rs', text: 'ui.heading(t("p.top"));\n if widgets::Button::primary(t("p.go")).hint("p.go_hint").show(ui, theme) {}\n widgets::form_row(ui, theme, t("p.size"), |ui| {});\n return Err(tf("p.no", &[("why", &e)]));\n let kind = t(&format!("p.kinds.{}", id));\n let toast = t("p.saved").to_string();\n widgets::form_row(ui, theme, t("p.long"), |ui| {});' },
+    { file: 'web/pages/x.html', text: '<button class="b" data-i18n="p.go">Go</button><a href="/" data-i18n="p.link">All</a><input data-i18n-placeholder="p.box" data-i18n-aria-label="p.aloud">' },
+    { file: 'web/pages/x-app.js', text: 'el.innerHTML = `<div><button type="button">${esc(i18n.t(\'p.web\'))}</button><p title="${i18n.t(\'p.tip2\')}"></p></div>`;\n btn.textContent = i18n.t("p.stop");\n alert(i18n.t("p.failed"));\n i18n.tn("p.n", count);\n row.push(i18n.t("p.mode_" + mode));' },
+  ];
+  const en = new Map(Object.entries({
+    'p.top': 'Size', 'p.go': 'Go', 'p.go_hint': 'Goes there.', 'p.size': 'Size', 'p.no': 'No: {{why}}', 'p.kinds.iron': 'Iron', 'p.saved': 'Saved',
+    'p.long': 'This row is a whole sentence.', 'p.link': 'All', 'p.box': 'your name', 'p.aloud': 'Name', 'p.web': 'Send', 'p.tip2': 'More', 'p.stop': 'Stop',
+    'p.failed': 'It failed.', 'p.n.one': '{{n}} file', 'p.n.other': '{{n}} files', 'p.mode_night': 'Night', 'p.tail': ', then {{x}}', 'p.nowhere': 'Open', 'p.far_hint': 'Opens it.',
+  }));
+  const at = wordPlaces(en, code);
+  const kinds = Object.fromEntries([...at].map(([k, p]) => [k.slice(2), p.kind]));
+  assert.deepStrictEqual(kinds, {
+    top: 'heading', go: 'button', go_hint: 'hint', size: 'label', no: 'notice of a failure', 'kinds.iron': 'one of a list', saved: 'notice', long: 'text',
+    link: 'link', box: 'example in an empty box', aloud: 'read aloud by a screen reader', web: 'button', tip2: 'hint', stop: 'button', failed: 'notice',
+    'n.one': null, 'n.other': null, mode_night: 'one of a list', tail: 'piece of a longer line', nowhere: null, far_hint: 'hint',
+  });
+  assert.deepStrictEqual(at.get('p.go').files, ['src/gui/pages/x.rs', 'web/pages/x.html']);
+  assert.strictEqual(T.placeWords(at.get('p.go'), 'Go'), 'button, x.rs', 'a short line says which file shows it');
+  assert.strictEqual(T.placeWords(at.get('p.long'), en.get('p.long')), 'text');
+});
+
+test('the areas say who reads a line and in what mood: the closest key first, then the files that show it', () => {
+  const notes = path.join(ROOT, 'data', 'i18n', 'translating');
+  const { areas } = JSON.parse(fs.readFileSync(path.join(notes, 'areas.json'), 'utf8'));
+  const places = new Map([['brand_new.x', { files: ['src/gui/pages/server_settings/alerts.rs'] }], ['brand_new.y', { files: ['src/gui/pages/calendar.rs'] }]]);
+  const of = T.areasOf(['quests.card_hint', 'chat.send', 'chat.warnings.title', 'chat', 'illness.passed', 'skills.first_aid.s1_a', 'skills.pottery.s1_a', 'npc/crew.ron#x/dialog/0', 'items.csv#name/Bread', 'how_to/water/boil_water_safe.json#title', 'how_to/planned.json#title', ...places.keys()], places, areas);
+  assert.deepStrictEqual([...of.values()].map((a) => a.name), ['story and quests', 'talking with people', 'safety and first aid', 'talking with people', 'safety and first aid', 'safety and first aid', 'learning', 'story and quests', 'names of things', 'safety and first aid', 'learning', 'running a server', 'menus and settings']);
+  for (const a of areas) assert.ok(a.who && a.mood, a.name + ' says who and what mood');
+  // A language's own word on a mood names an area there is.
+  for (const f of fs.readdirSync(notes).filter((n) => n.endsWith('-terms.json'))) {
+    for (const name of Object.keys(JSON.parse(fs.readFileSync(path.join(notes, f), 'utf8')).voice || {})) assert.ok(areas.some((a) => a.name === name), f + ': no area is called ' + name);
+  }
 });
 
 // ── A batch out and back ────────────────────────────────────────────────────
@@ -175,7 +217,7 @@ test('a batch goes out, its answers come back, and a wrong answer is refused by 
     fs.writeFileSync(path.join(dir, 'translating', 'texts.json'), JSON.stringify({ texts: {} }));
     const out = path.join(dir, 'out');
     assert.strictEqual(run('batch', 'zh', '--out', out).code, 0);
-    assert.strictEqual(fs.readFileSync(path.join(out, 'batch-01.en.txt'), 'utf8'), '1|a.save|Save\n2|a.kept|Kept {{n}} days\n3|a.two|One\\nTwo\n');
+    assert.strictEqual(fs.readFileSync(path.join(out, 'batch-01.en.txt'), 'utf8'), '# number|key|what it is|English. Answer with number|translation, one line each.\n1|a.save||Save\n2|a.kept||Kept {{n}} days\n3|a.two||One\\nTwo\n');
     const answers = path.join(out, 'batch-01.zh.txt');
     fs.writeFileSync(answers, '1|保存\n2|保存数天\n3|一\\n二\n');
     const wrong = run('merge', 'zh', answers);
@@ -193,7 +235,7 @@ test('a batch goes out, its answers come back, and a wrong answer is refused by 
     assert.match(run('status', 'zh', '--list').out, /1 outdated[\s\S]*OUTDATED a\.save\s+English now: Keep\s+was: 保存/);
     assert.strictEqual(run('check').code, 0);
     run('batch', 'zh', '--out', out, '--name', 'again');
-    assert.match(fs.readFileSync(path.join(out, 'again-01.en.txt'), 'utf8'), /^1\|a\.save\|Keep\n/);
+    assert.match(fs.readFileSync(path.join(out, 'again-01.en.txt'), 'utf8'), /^#[^\n]*\n1\|a\.save\|\|Keep\n/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

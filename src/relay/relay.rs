@@ -799,9 +799,10 @@ pub enum RelayMessage {
     NameChange { name: String },
 
     /// The name this person goes by here, to each socket of theirs: at sign-in, and as the answer to
-    /// a `name_change` or `/nick`: `asked`, with `was` when it changed or why it did not (`refused`).
+    /// a `name_change` or `/nick`: `asked`, with `was` when it changed or why it did not (`refused`, and
+    /// for `alike` whose name it is too `close_to`).
     #[serde(rename = "my_name")]
-    MyName { #[serde(skip)] to: String, name: Option<String>, was: Option<String>, asked: Option<String>, refused: Option<String> },
+    MyName { #[serde(skip)] to: String, name: Option<String>, was: Option<String>, asked: Option<String>, refused: Option<String>, close_to: Option<String> },
 
     /// Private system message — only delivered to a specific peer.
     /// The `to` field is checked by the send loop; it's stripped before sending.
@@ -3294,7 +3295,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 match state.db.register_name_unless_erased(name, &public_key) {
                                     Ok(NameRegistered::Registered) => info!("A new name was registered"),
                                     Ok(NameRegistered::ErasedHere) => { crate::relay::handlers::sign_ups::tell_erased_and_close(&mut ws_tx, &state, &public_key).await; return; }
-                                    Ok(refused @ (NameRegistered::Taken | NameRegistered::Alike)) => {
+                                    Ok(refused @ (NameRegistered::Taken | NameRegistered::Alike(_))) => {
                                         let err = RelayMessage::NameTaken { message: crate::relay::handlers::live_conns::name_refused_words(name, &refused) };
                                         let _ = ws_tx.send(Message::Text(serde_json::to_string(&err).unwrap().into())).await;
                                         continue;

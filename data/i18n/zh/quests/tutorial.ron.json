@@ -1,20 +1,20 @@
 {
   "words": {
     "name/Build First Habitat": "建造第一个居所",
-    "description/Welcome! Start by building your first living space to establish a basic habitat for survival.": "欢迎！先建造你的第一个生活空间，让自己有一个能生存下去的基本居所。",
-    "description/Lay a wood foundation for the floor": "铺设木地基，作为地板",
+    "description/Welcome! Start by building your first living space to establish a basic habitat for survival.": "欢迎！先盖起你的第一个居所，有个能安身的地方。",
+    "description/Lay a wood foundation for the floor": "铺一块木地基，当作地板",
     "description/Raise a wood wall": "竖起一面木墙",
     "description/Build a wall with a door in it for an entrance": "建造一面带门的墙，作为入口",
     "description/Build a wall with a window in it": "建造一面带窗户的墙",
     "name/Start Farming": "开始种植",
-    "description/Establish a sustainable food source by learning the basics of farming and growing your first crops.": "学习种植的基础知识，种出你的第一批作物，建立可持续的食物来源。",
-    "description/Gather bags of soil for planting beds (3)": "收集 3 袋营养土，用于种植床",
-    "description/Grow and harvest your first potatoes (3)": "种出并收获你的第一批土豆（3 个）",
+    "description/Establish a sustainable food source by learning the basics of farming and growing your first crops.": "学会怎么种，种出第一批作物，往后就一直有自己的吃的。",
+    "description/Gather bags of soil for planting beds (3)": "收集 3 袋营养土，给种植床用",
+    "description/Grow and harvest your first potatoes (3)": "种出第一批土豆，收获 3 个",
     "description/Stock 6 potatoes in your inventory": "在物品栏里备好 6 个土豆",
     "name/Power Systems": "电力系统",
-    "description/Learn to generate and distribute power throughout your habitat using basic electrical systems.": "学习用基本的电气系统发电，并把电送到整个居所。",
+    "description/Learn to generate and distribute power throughout your habitat using basic electrical systems.": "学会用简单的电气设备发电，再把电送到居所各处。",
     "description/Build a solar panel": "组装一块太阳能板",
-    "description/Draw copper wire to connect systems (10 spools)": "把铜拉制成电线，用来连接各个系统（10 卷）",
-    "description/Assemble a battery pack for energy storage": "组装一个锂电池包，用来储存能量"
+    "description/Draw copper wire to connect systems (10 spools)": "用铜拉制 10 卷电线，把各个系统接起来",
+    "description/Assemble a battery pack for energy storage": "组装一个锂电池包，用来存电"
   }
 }

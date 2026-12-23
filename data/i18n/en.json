@@ -46,7 +46,7 @@
     "older_server": "This server runs an older version, which cannot change a name yet.",
     "reconnecting": "The connection to the server was lost. Trying again.",
     "refused": {
-      "alike": "Your name was not changed. That one looks too much like a name someone else has on this server.",
+      "alike": "Your name was not changed. It is too close to {{name}}, which belongs to someone else on this server: accents and letters that look the same do not make it a different name.",
       "fault": "Your name was not changed: something went wrong on the server. Try again in a minute.",
       "form": "That cannot be a name. A name is 1 to 24 characters: letters of any one alphabet, numbers, - or _.",
       "held": "Your name was not changed. An admin released that name from you, and you can take it back a day after that.",

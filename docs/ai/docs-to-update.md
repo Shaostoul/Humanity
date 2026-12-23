@@ -98,11 +98,20 @@ What a person sees on united-humanity.us/wallet: when Solana is slow, the histor
 amount did not come in time says "Not loaded", and a "Try again" button asks once more. Updated in the commit:
 BUGS.md, wallet.md. Out of date: nothing known.
 
+### 2026-12-22, Chinese: rows that end where they should, and a translator told where a line sits
+
+What a person sees: in the desktop app a row of Chinese no longer ends on an opening quotation mark or starts
+with a name's dot or a slash; the example home's metals have Chinese names on the website; the story, quest and
+first-run words read more naturally in Chinese. For whoever adds a language: `data/i18n/translating/areas.json`
+(who reads each part of the app, in what mood), `voice` in a terms file, and what each line is, printed in every
+batch. Updated in the commit: words-i18n.md section 9, translations.md and its Library copy, FEATURES.md,
+vendor/README.md, the scan docs/reference/research/2026-12-22-chinese-localisation/. Out of date: nothing known.
+
 ### 2026-12-22, names in any alphabet
 
 What a person sees: a name may be written in any alphabet (小明, محمد, Ада), one alphabet a name, up to 24
-characters. One that mixes two, or only looks like a name somebody else has on that server, is refused with the
-reason, on both apps. `@name` works for names holding a `-`, in push messages too, and beside Chinese or Japanese
+characters. One that mixes two, or could be taken for a name somebody else has on that server (by letters that look the
+same, or one accent away: José beside Jose), is refused with the reason and that name, on both apps. `@name` works for names holding a `-`, in push messages too, and beside Chinese or Japanese
 words written with no spaces. In the game a character's own name shows unless it passes for somebody else's. On the website an Arabic
 or Hebrew message now reads from the right.
 Updated in the commit: FEATURES.md, names.md, accounts-on-a-server.md, hide-and-keep.md, onboarding.md. Out of

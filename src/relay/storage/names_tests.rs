@@ -235,25 +235,41 @@ fn a_name_in_any_alphabet_is_one_name_in_any_capitals() {
     assert_eq!(db.register_name_unless_erased("Ада", "ada_key").unwrap(), NameRegistered::Registered);
 }
 
-/// A name nobody could tell from one somebody else holds is not to be had, a first name or a new one;
-/// a person's own names may look alike.
+/// A name that could be taken for one somebody else holds is not to be had, a first name or a new
+/// one, and the answer says which; a person's own names may look alike.
 #[test]
 fn a_name_that_looks_like_anothers_is_refused() {
     let db = Storage::open_temp("names_alike");
     joined(&db, "cope_key", "Cope");
     joined(&db, "bob_key", "Bob");
     db.register_name("Deploy Bot", "bot_deploy_bot").unwrap();
-    // Cyrillic, small letters for capitals, a digit for a letter, a dash for a bot's space.
-    for asked in ["Соре", "соре", "C0pe", "Deploy-Bot", "DepIoy-Bot"] {
-        assert_eq!(db.change_name("bob_key", asked, 10).unwrap(), NameChange::Alike, "{asked}");
-        assert_eq!(db.register_name_unless_erased(asked, "new_key").unwrap(), NameRegistered::Alike, "{asked}");
+    // Cyrillic, small letters for capitals, a digit for a letter, an accent, a dash for a bot's space.
+    for (asked, theirs) in [("Соре", "Cope"), ("соре", "Cope"), ("C0pe", "Cope"), ("Copé", "Cope"), ("Deploy-Bot", "Deploy Bot"), ("DepIoy-Bot", "Deploy Bot")] {
+        assert_eq!(db.change_name("bob_key", asked, 10).unwrap(), NameChange::Alike(theirs.into()), "{asked}");
+        assert_eq!(db.register_name_unless_erased(asked, "new_key").unwrap(), NameRegistered::Alike(theirs.into()), "{asked}");
         assert!(db.is_anothers_name(asked, "bob_key").unwrap(), "{asked}");
     }
     assert_eq!(listed(&db), ["Bob", "Cope", "Deploy Bot"], "nothing was written");
     assert!(matches!(db.change_name("cope_key", "Соре", 10).unwrap(), NameChange::Changed { .. }), "but their own may");
-    for free in ["Copé", "Copes", "Bo"] {
+    for free in ["Copes", "Bo"] {
         assert!(!db.is_anothers_name(free, "bob_key").unwrap(), "{free}");
     }
+}
+
+/// Two people whose names were alike before there was a rule both keep them: each signs in, writes the
+/// name in other capitals, leaves it and comes back to it. Somebody new gets neither.
+#[test]
+fn names_alike_before_the_rule_stay_with_both() {
+    let db = Storage::open_temp("names_both_keep");
+    joined(&db, "jose_key", "Jose");
+    joined(&db, "accent_key", "José");
+    assert_eq!(db.register_name_unless_erased("José", "accent_key").unwrap(), NameRegistered::Registered);
+    for name in ["JOSÉ", "Pepe", "José"] {
+        assert!(matches!(db.change_name("accent_key", name, 10).unwrap(), NameChange::Changed { .. }), "{name}");
+    }
+    assert!(!db.is_anothers_name("José", "accent_key").unwrap());
+    assert_eq!(db.change_name("jose_key", "José", 10).unwrap(), NameChange::Taken);
+    assert_eq!(db.register_name_unless_erased("Josè", "new_key").unwrap(), NameRegistered::Alike("Jose".into()), "the one held longest is named");
 }
 
 /// A database made before names had looks gets them at the server's next start, and a look made by

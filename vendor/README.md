@@ -160,7 +160,7 @@ build against these copies. Copied 2026-12-06 (0.35.0) and 2026-12-07 (0.36.2,
 0.37.0, 0.38.0) during the egui 0.31 to 0.38 upgrade, by a script that applies the
 patch to each release in turn.
 
-**The patches: egui PRs #8577 and #8698, both open upstream, and two of our own on top of them,
+**The patches: egui PRs #8577 and #8698, both open upstream, and three of our own on top of them,
 every change marked "HumanityOS patch" with its PR's number or its name.**
 
 *PR #8698 (carried since 2026-12-06).* Since 0.35 epaint shapes text with harfrust, and harfrust
@@ -226,6 +226,16 @@ looked at, and a paragraph of plain ASCII pays nothing. The licences and the com
 Pinned by `gui::fonts::tests::spaceless_scripts_wrap_at_word_ends` and
 `a_row_never_starts_inside_a_cluster`, both failing without it. Not offered upstream yet. It goes
 with the copies: an egui release that passes those two tests without it.
+
+*Chinese row ends (our own, since 2026-12-22).* epaint may end a row beside any Chinese character,
+and it already kept closing marks from starting a row, but not opening ones from ending it: 请先打开“设置”
+could wrap as 请先打开“ and 设置”, and a foreign name's dot (约翰·史密斯) or a slash could start a row. W3C's
+Requirements for Chinese Text Layout forbid both. `is_cjk_break_allowed` in `unicode.rs` now also names
+the dot and the slash, and `RowBreakCandidates::add` never offers the place after an opening mark
+(`is_opening_mark`), which stays possible only where nothing else fits. Text with no Chinese or Japanese
+wraps as before. Pinned by `gui::fonts::tests::a_row_of_chinese_keeps_its_marks_with_their_words`,
+which fails without it. Not offered upstream yet. It goes with the copies: an egui release that passes
+that test without it.
 
 **Upstream fixes the earlier copies took ahead of their release.** The 0.35 to 0.37 copies also
 dropped `use core::f32;` from `egui/src/containers/scene.rs` (a deprecation warning in every
