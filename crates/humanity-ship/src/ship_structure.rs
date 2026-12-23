@@ -558,29 +558,41 @@ impl HomeDesign {
         }
     }
 
-    /// The SHIPPED design of `kind`: the copy built into the exe, never the file on disk, which
-    /// is this player's own home and may be edited. What a NEIGHBOUR's plot of that kind is drawn
-    /// as (increment 2, crates/humanity-ship/src/neighbours.rs): every other player's home looks like the
-    /// default until homes are shared. None when no design of that kind is built in.
-    pub fn built_in(kind: &str) -> Option<HomeDesign> {
-        Self::built_in_ref(kind).cloned()
+    /// The SHIPPED design `id`, a kind's default when it is the kind: the copy built into the exe,
+    /// never the file on disk, which is this player's own home and may be edited. What a NEIGHBOUR's
+    /// plot is drawn as (increment 2, crates/humanity-ship/src/neighbours.rs), the one of its kind's
+    /// designs its recipe deals it (`home_variety::DESIGN_CHOICE`), until homes are shared. None when
+    /// no such design is built in.
+    pub fn built_in(id: &str) -> Option<HomeDesign> {
+        Self::built_in_ref(id).cloned()
+    }
+
+    /// Whether `id` can name a design of `kind`: the kind itself, or it and a word more
+    /// ("homestead_tower" is a homestead).
+    fn names_kind(id: &str, kind: &str) -> bool {
+        id.strip_prefix(kind).is_some_and(|rest| rest.is_empty() || rest.starts_with('_'))
+    }
+
+    /// The ids of every shipped design of `kind`, its default first.
+    pub fn built_in_of(kind: &str) -> impl Iterator<Item = &'static str> + '_ {
+        humanity_core::embedded_data::SHIPPED_HOMES.iter().map(|(id, _)| *id).filter(move |id| Self::built_in_ref(id).is_some_and(|d| d.kind == kind))
     }
 
     /// `built_in` without the copy: every shipped design is parsed ONCE per process, the first
     /// time any is asked for, and kept (the embedded text never changes while the game runs).
     /// Increment 2 review, finding 6: the neighbours parsed about 1650 lines of RON twice on every
-    /// home rebuild, every frame of an editor drag. A design that does not parse, or names
-    /// another kind, is left out (None), as before.
-    pub fn built_in_ref(kind: &str) -> Option<&'static HomeDesign> {
+    /// home rebuild, every frame of an editor drag. A design that does not parse, or whose id names
+    /// another kind (`names_kind`), is left out (None), as before.
+    pub fn built_in_ref(id: &str) -> Option<&'static HomeDesign> {
         static PARSED: std::sync::OnceLock<std::collections::HashMap<&'static str, HomeDesign>> = std::sync::OnceLock::new();
         PARSED
             .get_or_init(|| {
                 humanity_core::embedded_data::SHIPPED_HOMES
                     .iter()
-                    .filter_map(|(k, text)| ron::from_str::<HomeDesign>(text).ok().filter(|d| d.kind == *k).map(|d| (*k, d)))
+                    .filter_map(|(k, text)| ron::from_str::<HomeDesign>(text).ok().filter(|d| Self::names_kind(k, &d.kind)).map(|d| (*k, d)))
                     .collect()
             })
-            .get(kind)
+            .get(id)
     }
 
     /// Write back to RON, keeping an existing file's leading comment header (the same

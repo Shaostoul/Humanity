@@ -58,9 +58,10 @@ pub(crate) struct Made {
     sets: Vec<Vec<(usize, Skin)>>,
     /// A ring's cells and its floor's radius.
     rings: Vec<(Cells, f64)>,
-    /// The ground every home stands on, and each picture's garden.
+    /// The ground every home stands on, and each picture's gardens in the open, each with the corner of
+    /// its room (`plot_gardens::room_corner`).
     site: Option<Site>,
-    gardens: Vec<Option<plot_gardens::Garden>>,
+    gardens: Vec<Vec<(plot_gardens::Garden, Vec3)>>,
 }
 
 /// Make the homes `names` (the pictures) stand as, in the walls, roofs and paint their pictures wear, on
@@ -86,15 +87,26 @@ pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[P
     let mut rooms: BTreeMap<*const HomeDesign, (Walls, Vec<Lamp>)> = BTreeMap::new();
     let ground = Ground { along_m: site.along_m, around_m: site.around_m };
     let mut parts = Vec::new();
+    made.gardens = vec![Vec::new(); names.len()];
     for (n, name) in names.iter().enumerate() {
         let (kind, garden) = name;
-        let Some(design) = HomeDesign::built_in_ref(kind) else { continue };
+        let Some((design_id, design)) = far_plots::house(finishing, name) else { continue };
         let key: *const HomeDesign = design;
         let worn = Worn::of(finishing, name);
-        let plans = GardenPlan::for_plot(data_dir, kind, garden.as_deref());
-        let beds: Vec<_> = plans.iter().flat_map(|(id, _)| plot_gardens::design_beds(data_dir, id, &design.body.zones, media)).collect();
-        let mut timber = plot_gardens::bed_boxes(&beds);
-        timber.extend(plans.iter().flat_map(|(id, _)| plot_gardens::row_boxes(data_dir, id, &design.body.zones).0));
+        // Each plan's beds and its trained rows' posts, where this house has its room.
+        let (mut beds, mut timber) = (Vec::new(), Vec::new());
+        for (id, plan) in GardenPlan::for_plot(data_dir, kind, design_id, garden.as_deref()) {
+            let Some(room) = design.body.zones.iter().find(|z| z.id == plan.zone) else { continue };
+            let corner = Vec3::from(room.origin);
+            let here = plot_gardens::plan_beds(data_dir, &id, media);
+            let posts = plot_gardens::row_boxes(data_dir, &id).0;
+            timber.extend(plot_gardens::bed_boxes(&here).into_iter().chain(posts).map(|(at, turn, size)| (corner + at, turn, size)));
+            beds.extend(here);
+            // What grows under glass is on the picture, seen through the roof.
+            if room.room_type.as_deref() != Some("hydroponics") {
+                made.gardens[n].push((id, corner));
+            }
+        }
         let (vertices, indices) = plot_gardens::box_mesh(&timber);
         // The beds' sides alone: their crops are on the picture, which a soil bed's top would hide.
         let beds = (!indices.is_empty()).then(|| Piece { part: ShellPart::Fixed, skin: Skin::Solid(plot_gardens::bed_colour(data_dir, &beds)), vertices, indices });
@@ -119,7 +131,6 @@ pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[P
         made.sets[set] = list.into_iter().map(|p| (p, made.pieces[p].worn(|part| Some(worn.colour(part)?.0)))).collect();
     }
     made.site = Some(site);
-    made.gardens = names.iter().map(|(kind, plan)| plan.clone().map(|p| (kind.clone(), p))).collect();
     // Each ring's cells from its own fore end; one of another radius (no ship has one yet) stands none,
     // since the pieces are bent to the first ring's.
     made.rings = plan
@@ -143,7 +154,7 @@ pub(crate) struct PlotCopies {
     sets: Vec<Vec<(usize, usize, bool)>>,
     rings: Vec<(Cells, f64)>,
     pub site: Option<Site>,
-    pub gardens: Vec<Option<plot_gardens::Garden>>,
+    pub gardens: Vec<Vec<(plot_gardens::Garden, Vec3)>>,
     /// This frame's gardens whose trees stand (`place`).
     pub groves: Vec<Grove>,
     /// The meshes' memory, bytes.

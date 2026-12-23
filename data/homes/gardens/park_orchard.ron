@@ -21,6 +21,8 @@
     name: "Community orchard and allotments",
     default_for: ["park"],
     zone: "park-green",
+    // The whole park in grass and soil (data/ship/looks.ron).
+    floor: Some("soil_on_steel_deck"),
     beds: [
         // The allotments left of the path.
         (machine: "grow_bed", crops: ["bean", "tomato", "lettuce"],
@@ -53,9 +55,5 @@
         (plant: "raspberry", at: (5.0, 41.0)),
         (plant: "raspberry", at: (8.0, 41.0)),
         (plant: "raspberry", at: (11.0, 41.0)),
-    ],
-    // The ground: the whole park in grass and soil (data/ship/looks.ron's "soil_on_steel_deck").
-    ground: [
-        (look: "soil_on_steel_deck", from: (0.0, 0.0), to: (34.0, 55.0)),
     ],
 )

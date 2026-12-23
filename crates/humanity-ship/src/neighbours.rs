@@ -66,11 +66,13 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-/// One neighbour as this game draws it: its plot, the design drawn there (the default of the
-/// plot's kind), and its door corridor (None when the corridor does not resolve: the home is then
-/// drawn shut, as the ship file's validation would have refused it anyway).
+/// One neighbour as this game draws it: its plot, the design drawn there (one of its kind's shipped
+/// designs, the one its recipe deals it: `home_variety::design_of`) with its id, and its door corridor
+/// (None when the corridor does not resolve: the home is then drawn shut, as the ship file's
+/// validation would have refused it anyway).
 pub struct Neighbour {
     pub plot: Plot,
+    pub design_id: &'static str,
     pub design: &'static HomeDesign,
     pub tube: Option<CorridorGeom>,
 }
@@ -197,7 +199,7 @@ pub fn neighbour_view_at(ship: &ShipStructure, level: Option<f32>) -> Rc<Neighbo
     })
 }
 
-/// Make the view: each neighbour plot with the shipped design of its kind, its door corridor from
+/// Make the view: each neighbour plot with the shipped design it is dealt, its door corridor from
 /// that design's box, the hole its corridor makes in the shared zone it runs to, and the meshes,
 /// one shell baked per (design, door, storey cut) and moved to each plot that uses it. A plot
 /// whose kind has no built-in design, or whose design does not fit it, is left out. Pure but for
@@ -206,8 +208,10 @@ pub fn neighbour_view_at(ship: &ShipStructure, level: Option<f32>) -> Rc<Neighbo
 fn make_view(ship: &ShipStructure, level: Option<f32>, glass: bool) -> NeighbourView {
     let mut neighbours = Vec::new();
     let mut zone_cuts = Vec::new();
+    let plots = || ship.plots.iter().map(|p| (p.id.as_str(), p.kind.as_str()));
+    let looks = crate::home_variety::looks_of_plots(&humanity_core::storage::data_dir(), &ship.id, plots());
     for plot in ship.neighbour_plots() {
-        let Some(design) = HomeDesign::built_in_ref(&plot.kind) else { continue };
+        let Some((design_id, design)) = crate::home_variety::design_of(&plot.kind, looks.get(&plot.id)) else { continue };
         if let Err(e) = design_fits_plot(design, plot) {
             log::warn!("Neighbours: plot {} is not drawn: {e}", plot.id);
             continue;
@@ -218,10 +222,9 @@ fn make_view(ship: &ShipStructure, level: Option<f32>, glass: bool) -> Neighbour
             let cut = end_mouth_cut(z.origin_vec(), z.body.width, z.body.depth, z.body.height, g, g.end_to, g.end_from);
             zone_cuts.push((g.to_zone_idx, cut, neighbours.len()));
         }
-        neighbours.push(Neighbour { plot: plot.clone(), design, tube });
+        neighbours.push(Neighbour { plot: plot.clone(), design_id, design, tube });
     }
-    let plots = ship.plots.iter().map(|p| (p.id.as_str(), p.kind.as_str()));
-    let finishing = Finishing::load(&humanity_core::storage::data_dir(), &ship.id, plots);
+    let finishing = Finishing::load(&humanity_core::storage::data_dir(), &ship.id, plots());
     let (meshes, shells_baked) = bake(&neighbours, level, glass, finishing.as_ref());
     NeighbourView { neighbours, zone_cuts, meshes, shells_baked }
 }
@@ -592,7 +595,7 @@ mod tests {
         }
     }
 
-    /// A neighbour is drawn as the SHIPPED design, never this player's own edited home: an own
+    /// A neighbour is drawn as the SHIPPED design its plot was dealt, never this player's own edited home: an own
     /// home with an extra wall, saved the way the editor saves it, changes the player's own home
     /// and no neighbour. The built-in copy (`HomeDesign::built_in`) is the shipped file,
     /// data/homes/shipped/homestead.ron.
@@ -623,7 +626,10 @@ mod tests {
         assert_eq!(ship.zones[ship.home_zone_index()].body.walls.len(), walls + 1, "my own home has my wall");
         let view = neighbour_view(&ship);
         assert_eq!(view.neighbours[0].plot.id, "p2");
-        assert_eq!(view.neighbours[0].design.body.walls.len(), walls, "the neighbour on p2 is drawn with my wall");
+        for n in &view.neighbours {
+            let dealt = HomeDesign::built_in(&n.design_id).unwrap_or_else(|| panic!("{} is dealt {}, which is not built in", n.plot.id, n.design_id));
+            assert_eq!(n.design.body.walls.len(), dealt.body.walls.len(), "the neighbour on {} is drawn with my wall", n.plot.id);
+        }
         assert!(HomeDesign::built_in("no_such_kind").is_none());
     }
 
@@ -737,8 +743,9 @@ mod tests {
 
     /// One shell is baked per design and door, however many plots use them (finding 6): with the
     /// home put away every plot is a neighbour's (the ring's twelve homesteads since 2026-12-18;
-    /// twelve homesteads and sixteen cabins from increment 6), each kind one design with one door,
-    /// so one bake per kind is moved to each of its plots: one bake for twelve neighbours. Seen red
+    /// twelve homesteads and sixteen cabins from increment 6), each dealt one of its kind's designs
+    /// (the homestead's five since 2026-12-22), every design of a kind with the same door, so one bake a
+    /// design is moved to each of its plots. Seen red
     /// 2026-10-04 with one bake per neighbour (the c98c5465b `draw_into`): "2 shells baked for 2
     /// neighbours of one design and door".
     #[test]
@@ -746,8 +753,9 @@ mod tests {
         let away = on("p1").put_home_away().unwrap();
         let view = neighbour_view(&away);
         assert_eq!(view.neighbours.len(), away.plots.len());
-        let kinds: BTreeSet<&str> = away.plots.iter().map(|p| p.kind.as_str()).collect();
-        assert_eq!(view.shells_baked, kinds.len(), "{} shells baked for {} neighbours of {} designs, one door each", view.shells_baked, view.neighbours.len(), kinds.len());
+        let designs: BTreeSet<&str> = view.neighbours.iter().map(|n| n.design_id.as_str()).collect();
+        assert!(designs.len() > 3 && designs.len() < view.neighbours.len(), "the plots are dealt {designs:?}");
+        assert_eq!(view.shells_baked, designs.len(), "{} shells baked for {} neighbours of {} designs, one door each", view.shells_baked, view.neighbours.len(), designs.len());
         // And all are drawn: each plot carries its share of the geometry (a homestead's walls,
         // rooms and doors are hundreds of vertices; a park's low edge walls about two hundred).
         let m = away.generate_meshes();

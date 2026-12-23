@@ -49,7 +49,7 @@
         // a Singapore lawn lit all year as the ring is, "mean ecosystem respiration of 7.9 +/- 1.1
         // umol m-2 s-1" with "the system ... in approximate carbon balance" (Ng et al. 2015), 30 a
         // day. burned 0.625: the middle of Ng's "49-76%" of what a lawn gives back.
-        (id: "grass_and_trees", m2_per_home: 1348.0, co2_g_m2_day: 24.4, at_ppm: 400.0, burned: 0.625, water_l_m2_day: 2.34),
+        (id: "grass_and_trees", m2_per_home: 1320.0, co2_g_m2_day: 24.4, at_ppm: 400.0, burned: 0.625, water_l_m2_day: 2.34),
         // The gardens' soil beds, 2 x 1 m each. NASA's median crop keeps 28.24 g a square metre a
         // day at 1,100 ppm (data/life_support.ron's rows); it is taken to burn as much again
         // (assumed: 0.5, near the low end of the lawn's range, a crop being mostly young leaf). The

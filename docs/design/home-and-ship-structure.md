@@ -64,10 +64,12 @@ editor and by an AI or a modder in a text editor.
   `berth` (optional) the rectangle outside its box where its vehicles park, at the homestead's kerb
   ([home-grid.md](home-grid.md) section 12.10), and `body` the box in home-local metres from its min
   corner.
-- **The shipped copy** of each design, `data/homes/shipped/<kind>.ron`, compiled into the exe
-  (`crates/humanity-core/src/embedded_data.rs`, `HOME_*_RON`) and never written by the game. A
-  neighbour's plot is drawn as it, a server's save builds its home from it, and a game with no
-  `data/homes/<kind>.ron` of its own starts from it. In a repo checkout `data/homes/<kind>.ron` is the
+- **The shipped designs**, `data/homes/shipped/<id>.ron`, compiled into the exe
+  (`crates/humanity-core/src/embedded_data.rs`, `HOME_*_RON`) and never written by the game. A kind's
+  default design is named after the kind; its others have the kind first (`homestead_tower`). A
+  neighbour's plot is drawn as the one its kind's recipe deals it
+  ([home-grid.md](home-grid.md) section 13.3, `home_variety::design_of`), a server's save builds its home from the default, and a game with no
+  `data/homes/<kind>.ron` of its own starts from the default. In a repo checkout `data/homes/<kind>.ron` is the
   developer's own home, which the Dev mode's editor Save rewrites.
 
 The shipped kinds (body width x depth x height, metres, read from each file's `body`):

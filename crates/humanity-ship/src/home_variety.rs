@@ -201,6 +201,17 @@ pub fn looks_of_plots<'a>(data_dir: &Path, ship_id: &str, plots: impl Iterator<I
     by_kind.into_iter().filter_map(|(kind, ids)| Some(plot_looks(&Recipe::load(data_dir, kind)?, ship_id, &ids))).flatten().collect()
 }
 
+/// The recipe's choice of house: a shipped design's id (`embedded_data::SHIPPED_HOMES`).
+pub const DESIGN_CHOICE: &str = "design";
+
+/// The house of a plot of `kind` dealt `look`: its id and the shipped design. The kind's default when
+/// its recipe deals none, or one that is no shipped design of that kind.
+pub fn design_of(kind: &str, look: Option<&PlotLook>) -> Option<(&'static str, &'static crate::ship_structure::HomeDesign)> {
+    let dealt = look.and_then(|l| l.pick(DESIGN_CHOICE)).unwrap_or(kind);
+    let id = crate::ship_structure::HomeDesign::built_in_of(kind).find(|id| *id == dealt).or_else(|| crate::ship_structure::HomeDesign::built_in_of(kind).next())?;
+    Some((id, crate::ship_structure::HomeDesign::built_in_ref(id)?))
+}
+
 /// What each pick of the walls, roof, fence and tint choices is, relative to the data dir.
 pub const FINISHES_FILE: &str = "homes/finishes.ron";
 
@@ -313,6 +324,11 @@ impl Finishing {
             Some(s) => self.look(s).as_group(),
             None => crate::room_finishes::TrimLook::plain(own),
         }
+    }
+
+    /// The house of the plot `id`, of `kind` (`design_of`).
+    pub fn design(&self, id: &str, kind: &str) -> Option<(&'static str, &'static crate::ship_structure::HomeDesign)> {
+        design_of(kind, self.picks.get(id))
     }
 
     /// The shape of a finish's roof.
@@ -553,8 +569,8 @@ mod tests {
     }
 
     /// THE SHIPPED RECIPES PICK WHAT EXISTS (2026-12-20). Every recipe in data/homes/variety/ parses,
-    /// is named after a shipped design kind, and every option of its garden choice is a garden plan
-    /// that parses, of its walls, roof, fence and tint choices a row of data/homes/finishes.ron; what
+    /// is named after a shipped design kind, and every option of its design choice is a shipped design of
+    /// that kind, each of them picked, of its garden choice a garden plan that parses, of its walls, roof, fence and tint choices a row of data/homes/finishes.ron; what
     /// an option never goes with is an option of an earlier choice; a choice with no option of
     /// positive weight is an error.
     #[test]
@@ -562,8 +578,9 @@ mod tests {
         let dir = data().join(VARIETY_DIR);
         let plans: Vec<String> = crate::gardens::GardenPlan::load_all(&data()).into_iter().map(|(id, _)| id).collect();
         let f = Finishes::load(&data()).expect("data/homes/finishes.ron");
-        let rows = |choice: &str| -> Option<Vec<&str>> {
+        let rows = |kind: &str, choice: &str| -> Option<Vec<&str>> {
             Some(match choice {
+                DESIGN_CHOICE => crate::ship_structure::HomeDesign::built_in_of(kind).collect(),
                 WALLS_CHOICE => f.walls.iter().map(|r| r.id.as_str()).collect(),
                 ROOF_CHOICE => f.roofs.iter().map(|r| r.id.as_str()).collect(),
                 FENCE_CHOICE => f.fences.iter().map(|r| r.id.as_str()).collect(),
@@ -583,7 +600,7 @@ mod tests {
             assert!(crate::ship_structure::HomeDesign::built_in_ref(&kind).is_some(), "{kind}.ron names no shipped design");
             for (i, c) in r.choices.iter().enumerate() {
                 assert!(c.options.iter().any(|o| o.weight > 0.0), "{kind}.ron's {} has no option to pick", c.choice);
-                let there = rows(&c.choice).unwrap_or_else(|| panic!("{kind}.ron has the choice {}, which nothing reads", c.choice));
+                let there = rows(&kind, &c.choice).unwrap_or_else(|| panic!("{kind}.ron has the choice {}, which nothing reads", c.choice));
                 for o in &c.options {
                     assert!(there.contains(&o.pick.as_str()), "{kind}.ron picks the {} {}, which its file does not have", c.choice, o.pick);
                     for (choice, option) in &o.unless {
@@ -591,6 +608,10 @@ mod tests {
                         assert!(before.is_some_and(|b| b.options.iter().any(|x| &x.pick == option)), "{kind}.ron's {} never goes with {choice} {option}, which no earlier choice has", o.pick);
                     }
                 }
+            }
+            let designs = r.choices.iter().find(|c| c.choice == DESIGN_CHOICE).map(|c| c.options.iter().map(|o| o.pick.as_str()).collect::<Vec<_>>());
+            for id in crate::ship_structure::HomeDesign::built_in_of(&kind) {
+                assert!(designs.as_ref().map_or(id == kind, |d| d.contains(&id)), "the design {id} is built in and {kind}.ron deals it to nobody");
             }
             seen += 1;
         }

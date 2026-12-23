@@ -2,10 +2,10 @@
 // rung 6; read by crates/humanity-ship/src/gardens.rs and drawn by src/engine/plot_gardens.rs).
 //
 // Edit it in Notepad: a tree is one line. `place` names the shared place it is the garden of
-// (data/ship/shared_places.ron), and positions are that place's metres: x along the ship's axis,
-// z round the floor, Main Street along the z = 0 side. The arcade is x 30 to 38, z 3 to 55. Its five
-// planters are 2 m squares with 0.3 m walls (the place's `walls`): move a planter there and its tree
-// and its soil here. Every plant is a row of data/plants.csv.
+// (data/ship/shared_places.ron), and positions are metres from the arcade's own corner, which is
+// (30, 3) in the place: x along the ship's axis, 0 to 8, z round the floor, 0 to 52 from the Main
+// Street end. Its five planters are 2 m squares with 0.3 m walls (the place's `walls`): move a planter
+// there and its tree and its soil here. Every plant is a row of data/plants.csv.
 //
 // WHY THESE. Lemons: evergreen, so the walk is green all year, and small, so a tree stands in a 1.4 m
 // square of soil with 3 m of walk on each side of it.
@@ -16,19 +16,19 @@
     beds: [],
     plants: [
         // One tree in the middle of each planter.
-        (plant: "lemon", at: (34.0, 5.5), growth: Some(0.7)),
-        (plant: "lemon", at: (34.0, 16.5), growth: Some(0.7)),
-        (plant: "lemon", at: (34.0, 27.5), growth: Some(0.7)),
-        (plant: "lemon", at: (34.0, 38.5), growth: Some(0.7)),
-        (plant: "lemon", at: (34.0, 49.5), growth: Some(0.7)),
+        (plant: "lemon", at: (4.0, 2.5), growth: Some(0.7)),
+        (plant: "lemon", at: (4.0, 13.5), growth: Some(0.7)),
+        (plant: "lemon", at: (4.0, 24.5), growth: Some(0.7)),
+        (plant: "lemon", at: (4.0, 35.5), growth: Some(0.7)),
+        (plant: "lemon", at: (4.0, 46.5), growth: Some(0.7)),
     ],
     // The ground: soil in each planter, 7 cm under its rim (`height`, metres over the floor); the walk
     // round them stays paved.
     ground: [
-        (look: "soil_on_steel_deck", from: (33.3, 4.65), to: (34.7, 6.35), height: 0.38),
-        (look: "soil_on_steel_deck", from: (33.3, 15.65), to: (34.7, 17.35), height: 0.38),
-        (look: "soil_on_steel_deck", from: (33.3, 26.65), to: (34.7, 28.35), height: 0.38),
-        (look: "soil_on_steel_deck", from: (33.3, 37.65), to: (34.7, 39.35), height: 0.38),
-        (look: "soil_on_steel_deck", from: (33.3, 48.65), to: (34.7, 50.35), height: 0.38),
+        (look: "soil_on_steel_deck", from: (3.3, 1.65), to: (4.7, 3.35), height: 0.38),
+        (look: "soil_on_steel_deck", from: (3.3, 12.65), to: (4.7, 14.35), height: 0.38),
+        (look: "soil_on_steel_deck", from: (3.3, 23.65), to: (4.7, 25.35), height: 0.38),
+        (look: "soil_on_steel_deck", from: (3.3, 34.65), to: (4.7, 36.35), height: 0.38),
+        (look: "soil_on_steel_deck", from: (3.3, 45.65), to: (4.7, 47.35), height: 0.38),
     ],
 )

@@ -904,13 +904,13 @@ For one home's share of the ring, kg of CO2 a day, at 400 ppm:
 
 | | Area or count | Takes in | Gives back |
 |---|---|---|---|
-| Grass and trees: gardens, open grass, parks, commons | 1,348 m2 | 32.9 | 20.6 within days |
+| Grass and trees: gardens, open grass, parks, commons | 1,320 m2 | 32.2 | 20.1 within days |
 | Soil beds in the gardens | 146 m2 (72.8 beds of 2 x 1 m) | 5.7 | 2.8 within days |
 | The four greenhouses | as measured in section 11 | 3.0 | 1.5 within days |
-| Soil, litter and food scraps rotting | | | 15.6 |
+| Soil, litter and food scraps rotting | | | 15.4 |
 | One person | 1 | | 0.78 |
 | Three hens | 3 | | 0.34 |
-| **Total** | | **41.6** | **41.6** |
+| **Total** | | **40.9** | **40.9** |
 
 - **Areas** come from the garden plans (`data/homes/gardens/`) by their weights (kitchen garden 2,
   market garden 2, orchard 1, lawn and beds 1, wild garden 1 since 2026-12-22, the same bed area a home as
@@ -970,8 +970,8 @@ still the small four-legged block every farm animal is drawn as, until [characte
 rung 5 gives each kind its own body.
 
 **What animals do to the ring's air: almost nothing.** The ring's 51,165 hens breathe out 5.7 t a day
-against the 710 t the plants catch. (The card on Colony says 285 t for the plants: what is left once they
-have burned some of it again themselves, 16.7 of the 41.6 kg a home in 12.3.) Methane is duller still:
+against the 700 t the plants catch. (The card on Colony says 281 t for the plants: what is left once they
+have burned some of it again themselves, 16.5 of the 40.9 kg a home in 12.3.) Methane is duller still:
 
 | Herd on one ring | Methane | After ten years with none removed | Explosive at 5% after |
 |---|---|---|---|
