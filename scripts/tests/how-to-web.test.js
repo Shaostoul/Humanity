@@ -24,6 +24,7 @@ const L = require(path.join(WEB, "shared", "how-to-logic.js"));
 const PANES = require(path.join(WEB, "pages", "files-panes.js"));
 const HOW = require(path.join(WEB, "shared", "how-it-works.js"));
 const PAGE = require(path.join(WEB, "pages", "how-to-app.js"));
+const PW = require(path.join(WEB, "shared", "plain-words.js"));
 
 const data = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, "data", rel), "utf8"));
 const INDEX = data("how_to/index.json");
@@ -40,7 +41,7 @@ function dataFetch() {
       const p = path.join(ROOT, "data", rel);
       if (!url.startsWith("/data/") || !fs.existsSync(p)) return Promise.resolve({ ok: false, status: 404, json: () => Promise.reject(new Error("404")) });
       const text = fs.readFileSync(p, "utf8");
-      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(text)) });
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(text)), text: () => Promise.resolve(text) });
     },
   };
 }
@@ -65,7 +66,7 @@ async function boot(o) {
   const location = { hash: o.hash || "" };
   const page = PAGE.createHowToPage({
     document: doc, root, announce, fetch: slow(net.fetch), storage: H.fakeStorage(), runs,
-    now: () => clock, location, history: null, setInterval: null, logic: L, panes: PANES, how: HOW, win: null,
+    now: () => clock, location, history: null, setInterval: null, logic: L, pw: PW, panes: PANES, how: HOW, win: null,
     copy: () => {},
   });
   const started = page.start();
@@ -187,6 +188,21 @@ test("5. search finds a how-to by what you see when something goes wrong", async
   await settle();
   const cards = all(b.root).filter((e) => e.className && e.className.split(/\s+/).includes("howto-card"));
   assert.deepStrictEqual(cards.map((c) => c.querySelector(".howto-name").textContent), ["Test the seals on home-canned jars"]);
+});
+
+// The front page finds a how-to for "diarrhea" and "throwing up"; this page found none, because the
+// guide says "diarrhoea" (2026-12-22). Seen red that day on the page as it was: "diarrhea: null".
+test("5b. search reads plain words, as the front page's does", async () => {
+  for (const c of data("../tests/fixtures/plain-search-cases.json").how_to) {
+    const b = await boot();
+    const box = all(b.root).find((e) => e.tagName === "INPUT" && e.className.split(" ").includes("howto-search"));
+    box.value = c.q;
+    box.dispatch("input");
+    await settle();
+    const first = all(b.root).find((e) => e.className && e.className.split(/\s+/).includes("howto-card"));
+    const want = c.first && INDEX.how_tos.find((h) => h.id === c.first).title;
+    assert.strictEqual(first ? first.querySelector(".howto-name").textContent : null, want, c.q);
+  }
 });
 
 test("6. a deep link opens the how-to and its step", async () => {

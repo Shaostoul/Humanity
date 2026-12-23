@@ -32,7 +32,7 @@ HumanityOS 是一个免费的应用。它有两个部分，用的是同一套技
 
 HumanityOS 免费且开源，采用的许可证无法收回。这是一项法律行为，不是定价决定：任何人都可以复制、修改和分享它，而改动过的副本必须保持开放，所以以后谁也不能把它圈起来。它背后没有公司，没有非营利组织，没有投资人，没有股权，也没有任何东西要卖。免费版后面没有藏着一个付费的高级版，因为没有一个可以靠它收钱的所有者。“永远免费”的承诺，要靠有人去遵守；开放的许可证不需要。它的免费，就像算术是免费的一样。
 
-<!-- made_from 1e55d1 What we ask -->
+<!-- made_from 60fb6b What we ask -->
 ## 我们的请求
 
 四件事，按对我们的价值排序：
@@ -40,7 +40,7 @@ HumanityOS 免费且开源，采用的许可证无法收回。这是一项法律
 1. 使用它。访问 https://united-humanity.us，或在 https://united-humanity.us/download 下载应用，在你的现实生活中试一试。
 2. 告诉别人。告诉一个你觉得它真能帮上忙的人。
 3. 坏了就告诉我们。你碰到一个问题，并不是项目失败了，而是项目正在起作用。可以在 https://united-humanity.us/chat 的聊天里、在 Discord（https://discord.gg/9XxmmeQnWC）上，或在 GitHub（https://github.com/Shaostoul/Humanity）上告诉我们。
-4. 如果有能力，就捐一点：https://united-humanity.us/donate。把话说清楚：HumanityOS 本身没有可以接受捐赠的组织。全职建设它的维护者在 Patreon（https://www.patreon.com/Shaostoul）上接受捐赠，捐给他的钱归他个人，不能抵税。这笔钱让这项工作继续下去。如果你想要可以抵税的捐赠，请在 https://www.sponsor-a-can.org/donate/ 捐给非营利组织 Sponsor-a-Can，它是美国的 501(c)(3) 组织；那笔钱归 Sponsor-a-Can。如果你没有能力捐，前三件事同样重要。
+4. 如果有能力，就捐一点：https://united-humanity.us/donate。把话说清楚：HumanityOS 本身没有可以接受捐赠的组织。全职建设它的维护者在 Patreon（https://www.patreon.com/Shaostoul）上接受捐赠，捐给他的钱归他个人，不能抵税。这笔钱让这项工作继续下去。如果你没有能力捐，前三件事同样重要。
 
 <!-- made_from 2487c9 Where the project is today -->
 ## 项目目前的情况

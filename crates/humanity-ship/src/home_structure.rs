@@ -675,6 +675,12 @@ pub struct HomeStructure {
     /// body with a roof.
     #[serde(default, skip_serializing_if = "is_false")]
     pub open_roof: bool,
+    /// THIS DESIGN'S OWN FINISHES (home-grid.md 13.1, 2026-12-22): an option of data/homes/finishes.ron by
+    /// choice ("roof", "walls", "fence", "tint"), as a plot's recipe deals them. What a recipe deals a
+    /// plot goes before it. Its roof lies on every slab that is one (`FloorSlab::roof_eaves`). Empty,
+    /// and left out of the file, for a design drawn in its plain materials.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub finishes: std::collections::BTreeMap<String, String>,
     /// The editable interior walls (segments in the floor plan).
     #[serde(default)]
     pub walls: Vec<InteriorWall>,
@@ -1338,7 +1344,15 @@ impl HomeStructure {
     /// corridor tube meets it (piers + header fill the rest, exactly like an interior wall's door).
     /// With no cuts this is byte-identical to the pre-B path (`wall_box` per edge).
     pub fn generate_meshes_with_shell_cuts(&self, shell_cuts: &[ShellCut]) -> HomesteadMeshes {
-        self.meshes_with_cuts(shell_cuts, Some(crate::room_trim::TrimDetail::Full))
+        self.generate_meshes_open(shell_cuts, &[])
+    }
+
+    /// `generate_meshes_with_shell_cuts` with the body's own floor open over `open` (body-local min
+    /// x, min z, max x, max z): where a lift or a stair of the zone below comes up through it
+    /// (`lifts::floor_openings`, home-grid.md section 12.3). With none the floor is the one quad it
+    /// always was.
+    pub fn generate_meshes_open(&self, shell_cuts: &[ShellCut], open: &[(f32, f32, f32, f32)]) -> HomesteadMeshes {
+        self.meshes_with_cuts(shell_cuts, open, Some(crate::room_trim::TrimDetail::Full))
     }
 
     /// The home's walls, grouped by material and part, in that order: the 4 outer box walls (shell
@@ -1507,27 +1521,37 @@ impl HomeStructure {
     }
 
     /// `generate_meshes_with_shell_cuts` with the trim baked at `trim` detail (room_trim.rs), or
-    /// left out (None: a neighbour's shell, whose trim `bake_shell` bakes from the whole body).
-    fn meshes_with_cuts(&self, shell_cuts: &[ShellCut], trim: Option<crate::room_trim::TrimDetail>) -> HomesteadMeshes {
+    /// left out (None: a neighbour's shell, whose trim `bake_shell` bakes from the whole body). `open`
+    /// is `generate_meshes_open`'s.
+    fn meshes_with_cuts(&self, shell_cuts: &[ShellCut], open: &[(f32, f32, f32, f32)], trim: Option<crate::room_trim::TrimDetail>) -> HomesteadMeshes {
         // One group a material, whatever part each piece is: the player's own home is drawn in its
         // design's materials.
         let mut by_mat: std::collections::BTreeMap<u32, (Vec<Vertex>, Vec<u32>)> = std::collections::BTreeMap::new();
         for ((material, _), g) in self.wall_groups(shell_cuts) {
             merge(by_mat.entry(material).or_default(), g);
         }
-        self.meshes_around(by_mat, trim.map_or_else(Vec::new, |detail| crate::room_trim::bake_trim(self, shell_cuts, detail)))
+        self.meshes_around(by_mat, open, trim.map_or_else(Vec::new, |detail| crate::room_trim::bake_trim(self, shell_cuts, detail)))
     }
 
     /// The home's meshes round its walls, `by_mat` (a group a material), and its `trim`: its floors,
     /// slabs, roof, placed pieces, roads and rails.
-    fn meshes_around(&self, by_mat: std::collections::BTreeMap<u32, (Vec<Vertex>, Vec<u32>)>, trim: Vec<crate::fibonacci::TrimGroup>) -> HomesteadMeshes {
+    fn meshes_around(
+        &self,
+        by_mat: std::collections::BTreeMap<u32, (Vec<Vertex>, Vec<u32>)>,
+        open: &[(f32, f32, f32, f32)],
+        trim: Vec<crate::fibonacci::TrimGroup>,
+    ) -> HomesteadMeshes {
         let w = self.width.max(1.0);
         let d = self.depth.max(1.0);
         let h = self.height.max(1.0);
         let col = Self::material_color(self.shell_material);
 
-        // Floor + ceiling: one quad each, spanning the box footprint.
-        let mut floor = floor_quad(Vec3::new(0.0, 0.0, 0.0), Vec3::new(w, 0.0, d));
+        // Floor + ceiling: one quad each, spanning the box footprint (the floor in the pieces its
+        // openings leave).
+        let mut floor: (Vec<Vertex>, Vec<u32>) = (Vec::new(), Vec::new());
+        for (x0, z0, x1, z1) in rect_without((0.0, 0.0, w, d), open) {
+            merge(&mut floor, floor_quad(Vec3::new(x0, 0.0, z0), Vec3::new(x1 - x0, 0.0, z1 - z0)));
+        }
         // FLOOR SLABS (ship homes increment 7, plan section 3 "Geometry"): each a box, so it is
         // walked on from above and seen from below. The opaque pipeline culls back faces and the
         // floor quad faces up only, so every face of a slab is drawn facing out: its top in the
@@ -1919,7 +1943,7 @@ impl HomeStructure {
             depth: self.depth,
             height: self.height,
             shell_material: self.shell_material,
-            roof_material: self.shell_material, open_roof: self.open_roof,
+            roof_material: self.shell_material, open_roof: self.open_roof, finishes: Default::default(),
             walls: self.walls.clone(),
             // The slabs are shell too (a neighbour's upper floor is seen through its door). The
             // all-opaque bake draws a glass slab solid; `keep_glass` keeps it glass.
@@ -1961,7 +1985,7 @@ impl HomeStructure {
                 see_through(v, i, c);
             }
         }
-        let meshes = stub.meshes_around(fixed, Vec::new());
+        let meshes = stub.meshes_around(fixed, &[], Vec::new());
         for (v, i, c) in meshes.material_walls {
             if c[3] >= 0.999 {
                 groups.push(opaque(v, i, c, ShellPart::Fixed));
@@ -2143,7 +2167,10 @@ impl HomeStructure {
     ///   (`wall_in_storey`: those whose base is on it, and the taller walls rising through it) that
     ///   rise at least `ROOM_DIVIDER_MIN_M` (2.0 m) through it. A 1.0 m guard round a stairwell is
     ///   one room on both sides, so it does not cut the upper hall into pieces.
-    /// - The ground storey floods everywhere, exactly as before storeys.
+    /// - The ground storey floods everywhere, exactly as before storeys. A piece of it is OUTSIDE, and
+    ///   no room, when no zone names it and the edge it lies along is open with nothing on the line
+    ///   (`OpenSpan::height` 0): the ground beside the refuge that stands out from the home pod
+    ///   (2026-12-22), which the map drew as two more rooms called "Home pod".
     /// - A storey above floods only where it has a FLOOR (one of its slabs) AND a ZONE of its own
     ///   storey (`storey_of_zone`) says a room is there. Where there is no slab (a stairwell, an
     ///   elevator shaft, the air over the greenhouse) there is nothing to stand on; where there is a
@@ -2205,6 +2232,15 @@ impl HomeStructure {
             })
             .collect();
 
+        // Whether nothing stands on the edge of the box beside an edge cell; None for a cell inside.
+        let open_edge = |x: usize, z: usize| -> Option<bool> {
+            let (px, pz) = ((x as f32 + 0.5) * CELL, (z as f32 + 0.5) * CELL);
+            let sides = [(z == 0, w, px), (x + 1 == nx, d, pz), (z + 1 == nz, w, w - px), (x == 0, d, d - pz)];
+            let bare = |ei: usize, len: f32, t: f32| {
+                perimeter_pieces(&self.open_shell, w, d, ei, len).iter().any(|(from, to, s)| *from <= t && t <= *to && s.is_some_and(|s| s.height <= 0.0))
+            };
+            sides.iter().enumerate().filter(|(_, s)| s.0).map(|(ei, s)| bare(ei, s.1, s.2)).reduce(|a, b| a && b)
+        };
         let mut rooms: Vec<RoomInfo> = Vec::new();
         // The storey each room was flooded on, beside `rooms` (the zone join matches on it).
         let mut room_storeys: Vec<usize> = Vec::new();
@@ -2265,8 +2301,13 @@ impl HomeStructure {
                     // The first storey above this one whose floor is over any cell of the room:
                     // its ceiling. `storeys.len()` while none is (the room is open to the roof).
                     let mut ceiling = storeys.len();
+                    // Whether nothing stands on any edge of the box it lies along (None: along none).
+                    let mut open = None;
                     while let Some((x, z)) = stack.pop() {
                         count += 1;
+                        if let Some(bare) = open_edge(x, z) {
+                            open = Some(open.unwrap_or(true) && bare);
+                        }
                         minx = minx.min(x);
                         maxx = maxx.max(x);
                         minz = minz.min(z);
@@ -2293,6 +2334,9 @@ impl HomeStructure {
                         let (z0, z1) = (minz as f32 * CELL, (maxz + 1) as f32 * CELL);
                         // Storeys are contiguous, so the storey under the ceiling ends at its floor.
                         let (y0, y1) = (storey.floor, storeys[ceiling - 1].top);
+                        if k == 0 && open == Some(true) && !zones_here.iter().any(|z| z.contains_xz((x0 + x1) * 0.5, (z0 + z1) * 0.5)) {
+                            continue;
+                        }
                         rooms.push(RoomInfo {
                             // Anonymous until the zone join below names it (a covering zone lends
                             // its id + room_type); rooms no zone covers keep this room_N id.
@@ -2875,6 +2919,28 @@ fn corner_column(cx: f32, cz: f32, radius: f32, base: f32, height: f32, segments
     (v, idx)
 }
 
+/// The rectangle `whole` (min x, min z, max x, max z) less every one of `holes`, as rectangles that
+/// do not overlap: `whole` itself where there is no hole. Each hole splits every piece it touches
+/// into at most four: the strips before and after it along x, whole across, and what is left of its
+/// own span either side of it.
+pub(crate) fn rect_without(whole: (f32, f32, f32, f32), holes: &[(f32, f32, f32, f32)]) -> Vec<(f32, f32, f32, f32)> {
+    let mut pieces = vec![whole];
+    for &(hx0, hz0, hx1, hz1) in holes {
+        let mut next = Vec::new();
+        for (x0, z0, x1, z1) in pieces {
+            if hx1 <= x0 || hx0 >= x1 || hz1 <= z0 || hz0 >= z1 {
+                next.push((x0, z0, x1, z1));
+                continue;
+            }
+            let (a, b) = (hx0.max(x0), hx1.min(x1));
+            let sides = [(x0, z0, a, z1), (b, z0, x1, z1), (a, z0, b, hz0), (a, hz1, b, z1)];
+            next.extend(sides.into_iter().filter(|(sx0, sz0, sx1, sz1)| sx1 - sx0 > 1e-4 && sz1 - sz0 > 1e-4));
+        }
+        pieces = next;
+    }
+    pieces
+}
+
 /// Build an interior wall as solid pier/sill/header pieces with its DOOR/WINDOW openings cut. The 4
 /// footprint corners (al/ar at a, bl/br at b) carry the MITRE at the true wall ENDS only; every
 /// opening cut stays PERPENDICULAR to the wall (90 deg jambs + headers), so a mitred corner never
@@ -3139,7 +3205,7 @@ mod tests {
     use super::*;
 
     fn box_only() -> HomeStructure {
-        HomeStructure { width: 55.0, depth: 89.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, walls: Vec::new(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default() }
+        HomeStructure { width: 55.0, depth: 89.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(), walls: Vec::new(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default() }
     }
 
     /// v0.631 superstructure M1: zones add/remove with unique ids, the zone_types registry parses, and a
@@ -3203,7 +3269,7 @@ mod tests {
             depth: 12.0,
             height: 3.0,
             shell_material: 1,
-            roof_material: 4, open_roof: false,
+            roof_material: 4, open_roof: false, finishes: Default::default(),
             walls: Vec::new(),
             shell_thickness: None, floors: Vec::new(),
             open_shell: Vec::new(),
@@ -3378,6 +3444,31 @@ mod tests {
         assert!(wall_material(4).expect("glass id 4").color.3 < 1.0, "tempered glass is transparent");
     }
 
+    /// A RECTANGLE LESS ITS HOLES: the pieces never overlap, cover everything but the holes, and are
+    /// the one rectangle where there is no hole. Two holes that overlap each other are taken out once.
+    #[test]
+    fn a_floor_less_its_holes_covers_the_rest_once() {
+        let whole = (0.0, 0.0, 10.0, 8.0);
+        assert_eq!(rect_without(whole, &[]), vec![whole]);
+        let area = |r: &(f32, f32, f32, f32)| (r.2 - r.0) * (r.3 - r.1);
+        for (holes, open) in [
+            (vec![(4.0, 3.0, 6.0, 5.0)], 4.0),                         // in the middle
+            (vec![(-1.0, 3.0, 2.0, 9.0)], 10.0),                       // over the edge
+            (vec![(1.0, 1.0, 4.0, 4.0), (3.0, 3.0, 5.0, 5.0)], 12.0),  // overlapping
+            (vec![(0.0, 0.0, 10.0, 8.0)], 80.0),                       // all of it
+            (vec![(12.0, 1.0, 14.0, 2.0)], 0.0),                       // beside it
+        ] {
+            let pieces = rect_without(whole, &holes);
+            let sum: f32 = pieces.iter().map(area).sum();
+            assert!((sum - (80.0 - open)).abs() < 1e-3, "{holes:?}: {sum} m2 of floor in {pieces:?}");
+            for (i, a) in pieces.iter().enumerate() {
+                let hit = |b: &(f32, f32, f32, f32)| a.0 < b.2 - 1e-4 && b.0 < a.2 - 1e-4 && a.1 < b.3 - 1e-4 && b.1 < a.3 - 1e-4;
+                assert!(!pieces[i + 1..].iter().any(hit), "{holes:?}: two pieces overlap in {pieces:?}");
+                assert!(!holes.iter().any(hit), "{holes:?}: a piece lies in a hole in {pieces:?}");
+            }
+        }
+    }
+
     #[test]
     fn box_generates_floor_ceiling_and_outer_walls() {
         let m = box_only().generate_meshes();
@@ -3397,7 +3488,7 @@ mod tests {
     #[test]
     fn road_centerline_curves_through_a_through_node_but_stays_straight_when_isolated() {
         let mut h = HomeStructure {
-            width: 30.0, depth: 30.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false,
+            width: 30.0, depth: 30.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(),
             walls: Vec::new(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None,
             structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(),
         };
@@ -3426,7 +3517,7 @@ mod tests {
     #[test]
     fn paired_train_platforms_render_a_rail_track_once() {
         let mut h = HomeStructure {
-            width: 40.0, depth: 40.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false,
+            width: 40.0, depth: 40.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(),
             walls: Vec::new(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None,
             structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(),
         };
@@ -3448,7 +3539,7 @@ mod tests {
     #[test]
     fn road_graph_meshes_edges_and_node_removal_prunes() {
         let mut h = HomeStructure {
-            width: 20.0, depth: 20.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false,
+            width: 20.0, depth: 20.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(),
             walls: Vec::new(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None,
             structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(),
         };
@@ -3588,7 +3679,7 @@ mod tests {
             depth: 89.0,
             height: 3.0,
             shell_material: 1,
-            roof_material: 4, open_roof: false,
+            roof_material: 4, open_roof: false, finishes: Default::default(),
             walls: vec![wall(
                 (5.0, 5.0),
                 (5.0, 30.0),
@@ -3635,7 +3726,7 @@ mod tests {
     fn locks_round_trip_through_save() {
         use crate::lock_types::LockState;
         let h = HomeStructure {
-            width: 20.0, depth: 20.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(),
+            width: 20.0, depth: 20.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, finishes: Default::default(), shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(),
             walls: vec![wall((2.0, 2.0), (2.0, 12.0), vec![
                 Opening { kind: OpeningKind::Door, at: 2.0, width: 1.0, sill: 0.0, height: 2.1, style: "swing".into(), open_dist: 2.6, locked: false, auto_open: false, control_panel: true,
                     locks: vec![

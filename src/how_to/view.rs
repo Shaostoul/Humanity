@@ -4,6 +4,7 @@
 
 use super::model::{HowTo, Step};
 use super::runs::Run;
+use humanity_core::plain_words::{found, Groups};
 
 /// The two ways of reading a how-to (docs/design/how-to.md, "Safety, hazard, and the two reading
 /// views"). Short: the steps' words, every safety note's short line, the checks and timers, the
@@ -64,14 +65,10 @@ pub fn removed_steps(h: &HowTo, run: &Run) -> Vec<String> {
 
 /// Whether `h` matches a search: its title, summary, who it is for, its steps, its tools and
 /// materials, and the SIGNS of its problems, because people arrive with a symptom ("lid pops up"),
-/// not a title. `q` is matched word by word, every word somewhere.
-pub fn matches(h: &HowTo, q: &str) -> bool {
-    let q = q.trim().to_lowercase();
-    if q.is_empty() {
-        return true;
-    }
-    let hay = search_text(h);
-    q.split_whitespace().all(|w| hay.contains(w))
+/// not a title. `typed` is what was typed in plain words (humanity_core::plain_words): every group
+/// somewhere. Nothing typed matches everything.
+pub fn matches(h: &HowTo, typed: &Groups) -> bool {
+    typed.is_empty() || found(&search_text(h), typed)
 }
 
 /// Everything search reads, lower case.

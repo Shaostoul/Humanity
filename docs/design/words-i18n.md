@@ -329,7 +329,8 @@ how-to has a hash of its reviewed text, a glossary entry has links, a document i
 **Laid over the English as it is read**, by section 9's rule: a string or section whose English has
 changed shows in English. The desktop app's `humanity_core::i18n_texts` (`json`, `markdown`) and the
 website's `i18n.texts(file, english)` do it, held to the same cases by
-`scripts/tests/fixtures/i18n-texts.json`. The how-to's check and its hash stay those of the English a
+`scripts/tests/fixtures/i18n-texts.json`. A language's file with no `words` in it is that language's own list
+and takes the English one's place whole (`front_door/search_words.json`; the desktop does so since 2026-12-22). The how-to's check and its hash stay those of the English a
 reviewer read, and a translated one says beside its review that the translation was not checked. The
 website asks only for files `scripts/gen-i18n.js` found (`texts` in `HOS_I18N_LANGUAGES`). When a person chooses another language, the desktop app reads them again
 (`gui/texts.rs`, `i18n_texts::PerLanguage`).

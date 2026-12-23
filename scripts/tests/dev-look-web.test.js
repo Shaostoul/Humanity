@@ -77,6 +77,7 @@ test("Files shows the server's own list", { skip }, async () => {
   const d = await run(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms)), names = () => [...document.querySelectorAll('.dev-file > span:nth-of-type(1)')].map((e) => e.textContent);
     const all = names(), stats = document.getElementById('file-stats').textContent, picture = document.querySelector('.dev-file img');
+    for (let i = 0; i < 50 && !picture.naturalWidth; i++) await wait(100); // it arrives after the page
     [...document.querySelectorAll('#file-kinds button')].find((b) => /Shaders/.test(b.textContent)).click();
     const shaders = names();
     document.querySelector('#file-kinds button').click();

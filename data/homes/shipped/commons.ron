@@ -65,6 +65,8 @@
         shell_material: 1,
         roof_material: 4,
         open_roof: true,
+        // How the hall is finished: options of data/homes/finishes.ron, by choice.
+        finishes: {"roof": "solar_gable", "tint": "bone"},
         open_shell: [
             // The Main Street side: open its whole length.
             (a: (0.0, 55.0), b: (34.0, 55.0), height: 0.0, material: 2),
@@ -165,13 +167,14 @@
             (a: (23.55, 10.0), b: (28.35, 10.0), height: 3.5, material: 3, openings: [], thickness: Some(0.1), layers: []),
         ],
         floors: [
-            // The hall's roof, 3.5 m over its floor.
+            // The hall's roof, 3.5 m over its floor: `finishes` says what lies on it.
             (
                 a: (5.5, 4.0),
                 b: (28.5, 16.0),
                 top: 3.5,
                 thickness: 0.25,
                 label: Some("The hall's roof"),
+                roof_eaves: Some((0.3, 0.45, 0.3, 0.45)),
             ),
         ],
         shell_thickness: None,
@@ -201,6 +204,10 @@
             (id: "commons-shed", type_id: "room_workshop", origin: (23.5, 0.0, 10.0), size: (5.0, 3.5, 6.0), label: "Tool shed", room_type: Some("workshop")),
             (id: "commons-first-aid", type_id: "medical", origin: (23.5, 0.0, 4.0), size: (5.0, 3.5, 6.0), label: "First-aid room", room_type: None),
             (id: "commons-green", type_id: "room_garden", origin: (0.0, 0.0, 16.0), size: (34.0, 3.0, 39.0), label: "Green", room_type: Some("garden")),
+            // The green goes on round the hall: its two ends and its back.
+            (id: "commons-green-part-2", type_id: "room_garden", origin: (0.0, 0.0, 0.0), size: (5.5, 3.0, 16.0), label: "Green", room_type: Some("garden")),
+            (id: "commons-green-part-3", type_id: "room_garden", origin: (28.5, 0.0, 0.0), size: (5.5, 3.0, 16.0), label: "Green", room_type: Some("garden")),
+            (id: "commons-green-part-4", type_id: "room_garden", origin: (5.5, 0.0, 0.0), size: (23.0, 3.0, 4.0), label: "Green", room_type: Some("garden")),
         ],
         rail_nodes: [],
         rail_edges: [],

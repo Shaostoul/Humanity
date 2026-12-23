@@ -29,7 +29,8 @@
   var GOAL_KEY = 'hos_front_door_goal';
   var QUEST_KEY = 'humanity_quest_progress';
 
-  /** env = { document, fetch, storage, t, hint, icon, fd (web/shared/front-door.js), location,
+  /** env = { document, fetch, storage, t, hint, icon, fd (web/shared/front-door.js),
+      pw (web/shared/plain-words.js), table, spaced (i18n.js, for the search), location,
       scrollTo(el), inView(el), now(), onWidth(el, f) }. */
   function createFrontDoor(env) {
     var doc = env.document;
@@ -67,6 +68,12 @@
         if (!r.ok) throw new Error(url + ': ' + r.status);
         return r.json();
       }).then(function (j) { return env.texts ? env.texts(url.replace('/data/', ''), j) : j; });
+    }
+    function getText(url) {
+      return env.fetch(url, { cache: 'no-cache' }).then(function (r) {
+        if (!r.ok) throw new Error(url + ': ' + r.status);
+        return r.text();
+      });
     }
     function store(key, value) {
       try { if (value == null) env.storage.removeItem(key); else env.storage.setItem(key, value); } catch (e) { /* private window */ }
@@ -187,10 +194,9 @@
         getJson('/data/how_to/index.json'),
         getJson('/data/how_to/planned.json'),
         getJson('/data/library/index.json'),
-        getJson('/data/front_door/search_words.json')
+        env.pw.load({ json: getJson, text: getText, table: env.table, spaced: env.spaced })
       ]).then(function (g) {
         state.idx = FD.buildIndex(g[0], g[1], g[2], g[3]);
-        state.idx.spaced = env.spaced;
         return state.idx;
       }, function (e) { state.idxLoading = null; throw e; });
       return state.idxLoading;
@@ -285,6 +291,14 @@
       open.setAttribute('href', FD.firstHref(goal.first));
       env.hint(open, 'front_door.goal_open_hint');
       left.appendChild(open);
+      // A second line for someone already in trouble with it, not starting out (goals.json `also`).
+      if (goal.also) {
+        left.appendChild(el('p', 'fd-also', T(goal.also.line)));
+        var also = el('a', 'fd-open hos-button secondary', T(goal.also.label));
+        also.setAttribute('href', FD.firstHref(goal.also));
+        env.hint(also, 'front_door.goal_also_hint');
+        left.appendChild(also);
+      }
       box.appendChild(left);
 
       var chain = goal.chain && state.chains[goal.chain];
@@ -402,9 +416,10 @@
         hint: function (e, k) { if (i18n) i18n.hint(e, k); },
         // Each data file in the reader's language where it is translated, and a search's words apart.
         texts: function (file, j) { return i18n ? i18n.texts(file, j) : j; },
+        table: function (file) { return i18n ? i18n.table(file) : null; },
         spaced: function (q) { return i18n ? i18n.spaced(q) : q; },
         icon: win.hosIcon ? function (n, s) { return win.hosIcon(n, s); } : null,
-        fd: win.HosFrontDoor, names: win.HosNames, location: win.location,
+        fd: win.HosFrontDoor, pw: win.HosPlainWords, names: win.HosNames, location: win.location,
         now: function () { return Date.now(); },
         setTimeout: function (f, ms) { return win.setTimeout(f, ms); }, clearTimeout: function (t) { win.clearTimeout(t); },
         // Stops just under the fixed top menu, measured (it is taller when its rows wrap), so a

@@ -5184,8 +5184,13 @@ mod tests {
         assert_eq!(ship_only.connections.len(), 2, "the 2 connections between the ship's own rows");
         // Since 2026-11-21 (game-setting-and-intro.md rung 2) also General Services' respawner and
         // bunks, and since 2026-12-22 the rest of the town centre's furniture round them (and Cabin Block A's shared respawner, until the cabins went, 2026-12-18).
-        let shared = ["commons", "commons-2", "mall", "town-centre"];
-        assert!(ship_only.all_instances().iter().all(|i| shared.contains(&i.zone.as_str())), "every row stands in a shared zone");
+        // The shared places are the file's own, and what lies under one (the station).
+        let places = crate::ring_plots::SharedPlaces::load(&data).expect("shared_places.ron").places;
+        let shared: Vec<&str> = places.iter().flat_map(|p| std::iter::once(p.zone.id.as_str()).chain(p.below.as_ref().map(|b| b.zone.id.as_str()))).collect();
+        assert!(shared.contains(&"commons"), "the Commons is a shared place: {shared:?}");
+        for i in ship_only.all_instances() {
+            assert!(shared.contains(&i.zone.as_str()), "{} stands in {}, no shared place: {shared:?}", i.id, i.zone);
+        }
         // Since 2026-11-21 (`owner`) the Commons' machines are the ship's, on the ship's own supply:
         // no household wire reaches them (home.ron's battery_7 powered three until then), and the
         // one-person homestead merges them like every other household file (it loaded without

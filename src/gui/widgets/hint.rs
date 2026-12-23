@@ -84,6 +84,9 @@ pub trait Hint {
     fn hint_below(self, y: f32, key: &'static str) -> Response;
     /// `hint_below` for a key built at run time.
     fn hint_dyn_below(self, y: f32, key: &str) -> Response;
+    /// `hint_dyn`, at once and on one line, its `pivot` corner or side at the point `at`: for the
+    /// four corners of the window and the icons down its sides ([`line`]).
+    fn hint_at(self, at: egui::Pos2, pivot: egui::Align2, key: &str) -> Response;
 }
 
 impl Hint for Response {
@@ -117,6 +120,109 @@ impl Hint for Response {
         show_words(below(&self, y), humanity_core::i18n::t_dyn(key));
         self
     }
+    fn hint_at(self, at: egui::Pos2, pivot: egui::Align2, key: &str) -> Response {
+        line(&self, at, pivot, humanity_core::i18n::t_dyn(key));
+        self
+    }
+}
+
+/// Where the line a control's hint shows on is kept ([`line`]), and which control's it is.
+pub(crate) const LINE_ID: &str = "hos_hint_line";
+/// Between the name and what the control does, and inside the line's ends.
+const LINE_GAP: f32 = 14.0;
+/// Over and under the words, inside the line.
+const LINE_PAD: f32 = 6.0;
+/// The widest a line's description gets before it wraps, in points and as a share of the window.
+const LINE_WIDEST: f32 = 880.0;
+const LINE_SHARE: f32 = 0.45;
+/// The name over what the control does: a size up, and what follows a shade quieter (the share of the
+/// way to the line's ground), so the name is read first (the website's line: 15 points over 13).
+const LINE_NAME: f32 = 1.15;
+const LINE_QUIET: f32 = 0.22;
+
+/// Whose hint the line shows, in which pass, under the pointer or for the keyboard, and whether a press
+/// has shut it (until the pointer leaves).
+#[derive(Clone, Copy)]
+struct Shown {
+    id: Id,
+    pass: u64,
+    pointer: bool,
+    shut: bool,
+}
+
+/// A hint on ONE LINE (the operator, 2026-12-22, for the icons down the window's sides: "Icons can be by
+/// themselves, mouse over shows horizontal text then description continue right."): the control's name in
+/// bold when it was `called`, and what it does after it, as if the icon's own row went on into the page.
+/// With the `pivot` on the right (an icon at the window's right side) it runs leftward, the name still
+/// next to its icon. It is there the moment the pointer is on the control, or the keyboard, and gone the
+/// moment it leaves; one line at a time, the pointer's first; a press shuts it. Painted
+/// (`painted_card`), so it takes no click from what is under it.
+fn line(resp: &Response, at: egui::Pos2, pivot: egui::Align2, words: &str) {
+    use super::painted_card::{PaintedCard, Place};
+    let ctx = &resp.ctx;
+    let name = name_of(resp);
+    let words = if shown(ctx) { words } else { "" };
+    #[cfg(test)]
+    audit::note(resp, name.as_deref(), words);
+    if !words.is_empty() && ctx.has_accesskit_node(resp.id) {
+        ctx.accesskit_node_builder(resp.id, |node| node.set_description(words));
+    }
+    // A disabled control is never "hovered" to egui; what it would do is worth saying all the same.
+    let pointer = if resp.enabled() { resp.hovered() } else { resp.contains_pointer() };
+    if (name.is_none() && words.is_empty()) || !(pointer || opens_on_focus(resp)) {
+        return;
+    }
+    let key = Id::unique(LINE_ID);
+    let pass = ctx.cumulative_pass_nr();
+    let last = ctx.data(|d| d.get_temp::<Shown>(key)).filter(|s| s.pass + 1 >= pass);
+    if !pointer && last.is_some_and(|s| s.pointer && s.id != resp.id) {
+        return;
+    }
+    let shut = pointer && (ctx.input(|i| i.pointer.any_down()) || last.is_some_and(|s| s.id == resp.id && s.shut));
+    ctx.data_mut(|d| d.insert_temp(key, Shown { id: resp.id, pass, pointer, shut }));
+    if shut {
+        return;
+    }
+    let style = ctx.global_style();
+    let font = egui::TextStyle::Body.resolve(&style);
+    let big = egui::FontId::new(font.size * LINE_NAME, font.family.clone());
+    let (strong, ink) = (style.visuals.strong_text_color(), style.visuals.text_color().lerp_to_gamma(style.visuals.window_fill, LINE_QUIET));
+    let widest = LINE_WIDEST.min(ctx.content_rect().width() * LINE_SHARE);
+    let (name, words) = ctx.fonts_mut(|f| {
+        (
+            name.map(|n| f.layout_no_wrap(n, big.clone(), strong)),
+            (!words.is_empty()).then(|| f.layout(words.to_string(), font.clone(), ink, widest)),
+        )
+    });
+    let bold = name.as_ref().map_or(0.0, |g| g.size().x + (big.size * BOLD).max(1.0));
+    let said = words.as_ref().map_or(0.0, |g| g.size().x);
+    let gap = if name.is_some() && words.is_some() { LINE_GAP } else { 0.0 };
+    let right = pivot.x() == egui::Align::RIGHT;
+    let mut frame = egui::Frame::popup(&style).inner_margin(egui::Margin::symmetric(LINE_GAP as i8, LINE_PAD as i8));
+    let mut least = 0.0;
+    if pivot.y() == egui::Align::Center {
+        // Level with an icon: as tall as its button, square and without a shadow where the two meet, so
+        // it reads as the button's own row going on.
+        least = resp.rect.height() - 2.0 * (LINE_PAD + frame.stroke.width);
+        frame.shadow = egui::Shadow::NONE;
+        let round = frame.corner_radius;
+        frame.corner_radius = if right { egui::CornerRadius { ne: 0, se: 0, ..round } } else { egui::CornerRadius { nw: 0, sw: 0, ..round } };
+    }
+    let tall = name.iter().chain(&words).map(|g| g.size().y).fold(least, f32::max);
+    let size = big.size;
+    PaintedCard::new(frame)
+        .block(egui::vec2(bold + gap + said, tall), move |p, r| {
+            let y = |g: &egui::Galley| r.center().y - g.size().y * 0.5;
+            if let Some(g) = name {
+                let x = if right { r.right() - bold } else { r.left() };
+                paint_bold(p, egui::pos2(x, y(&g)), g, size, strong);
+            }
+            if let Some(g) = words {
+                let x = if right { r.left() } else { r.left() + bold + gap };
+                p.galley(egui::pos2(x, y(&g)), g, ink);
+            }
+        })
+        .paint(ctx, key, crate::gui::layers::Layer::Tooltip, Place::At(at, pivot));
 }
 
 /// A copy of a control's response for its hint, so the hint opens below the line `y` at the
@@ -353,6 +459,13 @@ pub(crate) mod audit {
             let seen = Hinted { id: resp.id, name: name.map(str::to_string), words: words.to_string() };
             resp.ctx.data_mut(|d| d.get_temp_mut_or_default::<Vec<Hinted>>(Id::unique(SEEN_ID)).push(seen));
         }
+    }
+
+    /// Where the hints up now stand: egui's own, and the one line ([`line`]).
+    pub fn up(ctx: &egui::Context) -> Vec<egui::Rect> {
+        let mut at: Vec<egui::Rect> = ctx.memory(|m| m.areas().visible_layer_ids().into_iter().filter(|l| l.order == egui::Order::Tooltip).filter_map(|l| m.area_rect(l.id)).collect());
+        at.extend(super::super::painted_card::rect(ctx, Id::unique(LINE_ID)));
+        at
     }
 
     /// The hinted controls drawn since the last call.

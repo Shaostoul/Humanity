@@ -250,8 +250,8 @@ pub fn button(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             // hovered, and while the box is open.
             let p = ui.painter().with_clip_rect(ctx.content_rect());
             let under = p.add(egui::Shape::Noop);
-            let hit = corners::band_rect(&band).size();
-            let resp = chat_button::chat_button_on(ui, theme, size, &shown, theme.realm_chat(), hit);
+            let hit = corners::band_rect(&band);
+            let resp = chat_button::chat_button_on(ui, theme, size, &shown, theme.realm_chat(), hit.size(), corners::hint_spot(ctx, theme, hit));
             p.set(under, corners::band_shape(theme, &band, theme.realm_chat(), resp.hovered() || open));
             resp
         });

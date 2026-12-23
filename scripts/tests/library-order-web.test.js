@@ -210,7 +210,7 @@ function storage(initial, refuse) {
 }
 
 /** Boot library.html's scripts against `manifest`, as a browser would, and wait for it to settle. */
-async function bootPage(manifest, ls, search) {
+async function bootPage(manifest, ls, search, more) {
   const doc = { activeElement: null, listeners: {} };
   const ids = {};
   for (const id of ["lib-rail", "lib-rail-wrap", "lib-content", "lib-tags", "lib-search", "lib-results"]) {
@@ -232,6 +232,7 @@ async function bootPage(manifest, ls, search) {
       { slug: "your-first-tomato", title: "Your First Tomato", text: "One plant, one pot, one sunny window: grow a tomato.", headings: [], tags: ["food"] },
       { slug: "starting-seeds", title: "Starting Seeds", text: "Seeds want warmth and water.", headings: [], tags: [] },
     ] },
+    ...more,
   };
   const ctx = {
     document: doc,
@@ -247,7 +248,7 @@ async function bootPage(manifest, ls, search) {
     getComputedStyle: () => ({ position: "static", getPropertyValue: () => "" }),
     fetch: async (url) => {
       const u = String(url);
-      if (u in files) return { ok: true, json: async () => JSON.parse(JSON.stringify(files[u])) };
+      if (u in files) return { ok: true, json: async () => JSON.parse(JSON.stringify(files[u])), text: async () => files[u] };
       if (u.startsWith("/data/library/")) return { ok: true, text: async () => "# A document\n\nSome words." };
       return { ok: false, status: 404 };
     },
@@ -256,8 +257,8 @@ async function bootPage(manifest, ls, search) {
   // The words library.html loads first (web/shared/i18n-en.js), which the order chips' hover notes ask for.
   ctx.HOS_I18N_EN = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
   vm.createContext(ctx);
-  for (const f of ["library-order.js", "library-app.js"]) {
-    vm.runInContext(fs.readFileSync(path.join(WEB, "pages", f), "utf8"), ctx, { filename: f });
+  for (const f of ["shared/plain-words.js", "pages/library-order.js", "pages/library-app.js"]) {
+    if (fs.existsSync(path.join(WEB, f))) vm.runInContext(fs.readFileSync(path.join(WEB, f), "utf8"), ctx, { filename: f });
   }
   (doc.listeners.DOMContentLoaded || []).forEach((f) => f());
   for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r));
@@ -336,6 +337,41 @@ test("5. /library?q= runs the search it was handed", async () => {
   assert.strictEqual(none.ids["lib-search"].value, undefined, "no ?q=, no search");
   const odd = await bootPage(SAMPLE, storage(), "?q=%E0%A4%A");
   assert.strictEqual(odd.ids["lib-search"].value, undefined, "words that cannot be read are not a search");
+});
+
+// 5b. The whole Library's search reads plain words, as the front page's does (2026-12-22): the front
+// page's own link for "basil dying" opened a search for documents holding both words, and "my basil
+// is dying" one for all four, "my" and "is" too.
+// Seen red 2026-12-22 on the page as it was: 23 of the 26 examples missed ("my basil is dying: found
+// [], not watering-and-irrigation, pests-and-disease").
+test("5b. the whole Library's search finds the guides for what people type", async () => {
+  const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+  const shipped = {
+    "/data/library/search-index.json": JSON.parse(read("data/library/search-index.json")),
+    "/data/front_door/search_words.json": JSON.parse(read("data/front_door/search_words.json")),
+    "/data/plants.csv": read("data/plants.csv"),
+  };
+  const missed = [];
+  for (const c of JSON.parse(read("tests/fixtures/plain-search-cases.json")).library) {
+    const { ids } = await bootPage(JSON.parse(read("data/library/index.json")), storage(), "?q=" + encodeURIComponent(c.q), shipped);
+    const got = [...ids["lib-results"].innerHTML.matchAll(/data-slug="([^"]+)"/g)].map((m) => m[1]).slice(0, 5);
+    const lacks = c.finds.filter((slug) => !got.includes(slug));
+    if (lacks.length || (c.first && got[0] !== c.first)) missed.push(c.q + ": found [" + got.join(", ") + "]" + (lacks.length ? ", not " + lacks.join(", ") : ", not " + c.first + " first"));
+  }
+  assert.deepStrictEqual(missed, []);
+});
+
+// A result opens at the passage that answers the most of what was typed, not at the first place that
+// has one of its words. Seen red 2026-12-22: the first word's first place, "About water".
+test("5c. a result opens where the most of the words are", async () => {
+  const text = "# Pots # About water Water is wet. ## Wilting Too much water makes a pot plant wilt. ## Sources Water.";
+  const { ids } = await bootPage(SAMPLE, storage(), "?q=water%20wilt", {
+    "/data/library/search-index.json": { docs: [{ slug: "starting-seeds", title: "Starting Seeds", text, headings: ["Pots", "About water", "Wilting", "Sources"], tags: [] }] },
+  });
+  const html = ids["lib-results"].innerHTML;
+  assert.match(html, /lib-result-where">&rsaquo; Wilting</);
+  assert.match(html, /<mark>water<\/mark>/, "the words found are marked");
+  assert.match(html, /<mark>[Ww]ilt/);
 });
 
 // Red first, 2026-10-10, each break made in a copy of web/pages (HOS_WEB_DIR), the rest passing:

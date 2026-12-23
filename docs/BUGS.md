@@ -11060,3 +11060,39 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Why**: a park stands as a plot in the ship's file, so everything built for a neighbour's home held for it: drawn, but shut to anyone without the holder's permit, and a park has no holder. Nothing tested that a person gets into one.
 - **Fix**: the plots a player walks onto are those they hold a permit for and every park and commons (`ShipStructure::plots_walked_onto`). A park's ground is nobody's home, so a guest or a player back after a dropped connection stays standing on the lawn (`home_plot::plot_ground_of`).
 - **Held by**: `open_shell_tests::a_park_is_walked_into_from_main_street`, seen red with the parks left shut: "park-r23: something unseen stands in front of it at x 0.4".
+
+## BUG-689: searching "my basil is dying" found no guide, on the website or in the desktop app (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: a visitor on X said their basil was dying. "basil dying", "my basil is dying", "basil" and "plant dying"
+  on the homepage found nothing but the link to search the whole Library.
+- **Cause**: the guides say "plant", "wilting" and "yellowing"; the homepage knew only one plant (tomato), typed by hand,
+  and searched the guides' titles and tags. The website's Library wanted every word to stand in a document ("my" and
+  "basil" too). The desktop's Library wanted the whole question in one piece, and both How-to pages ignored the plain
+  words, so "diarrhea" found nothing there. And a word was found inside other words: "rice" in "price", "peas" in "appears".
+- **Fix**: one matching for all five searches (front-door.md section 7.4). Every plant's name in `data/plants.csv` stands
+  for "my plant", a guide lists what it answers (`search` in `data/library/catalog.json`), and a word is found only
+  where a word begins. A result in the Library opens at the section that answers the most of what was typed.
+- **Held by**: `tests/fixtures/plain-search-cases.json`, read by `scripts/tests/front-door-web.test.js` 7a,
+  `library-order-web.test.js` 5b, `how-to-web.test.js` 5b, `src/gui/pages/library/search_tests.rs` and
+  `src/gui/pages/how_to/tests.rs`. Each was seen red on the old matching.
+- **Not covered**: no guide starts from what is seen on the plant. A how-to, "What is wrong with my plant?", comes next.
+
+## BUG-690: typing "I want to die" in the Library put "Your First Tomato" on top (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: while adding Chinese rows for a dying plant, trying the same words as someone would say them of themselves.
+  On the live site "I want to die" listed the tomato, pest and watering guides; "depressed" found nothing in the Library;
+  "I am sick" put the tomato guide above "When Food or Water Makes You Sick". The homepage found nothing for any of them.
+- **Cause**: since the search for a sick plant (BUG-689) the guides on growing food say what they answer, "died" and
+  "sick" among it, and that counts more than a guide's text. The guides about people did not say what they answer.
+- **Fix**: "Mental Health Under Strain" and "When Food or Water Makes You Sick" have `search` lines
+  (`data/library/catalog.json`). Chinese has a row of its own for wanting to die, read before the one for dying plants.
+- **Held by**: `tests/fixtures/plain-search-cases.json` and `plain-search-cases.zh.json`, read by
+  `scripts/tests/front-door-web.test.js` 7a and 7c, `library-order-web.test.js` 5b and the desktop's
+  `src/gui/pages/library/search_tests.rs`. Seen red on the website's two searches without the `search` lines.
+
+## BUG-691: the windows' panes shone at night, and the beds you placed were closed boxes (FIXED 2026-12-22, found 2026-12-22)
+
+- **What a person met**: in the dark the glass of a home's windows and doors gave a faint blue light of its own, and a greenhouse's doors were blue and cloudy beside the clear glass of its walls. In your own greenhouses every bed, tray and field was a wooden box with a lid, its plants standing on the wood.
+- **Why**: the panes `render_door_panels` draws kept a glow when the rest of the home's glass lost its own (v0.780), and a greenhouse's door took the windows' tint. A placed bed is drawn as its machine's plain box; only the gardens' beds were given soil.
+- **Fix**: no pane gives light, and a greenhouse's door has the glass of the wall it stands in (`door_panels::Glazed`). Which machines hold soil is said in `data/garden/grow_media.ron` (`soil`), and each of them is filled (`plot_gardens::prepare_placed_soil`).
+- **Held by**: `greenhouse::tests::a_greenhouses_doors_are_glazed_and_hang_in_front_of_their_openings` (the door's glass is its wall's) and `plot_gardens::tests::a_placed_bed_shows_its_soil`. The glow itself is held by no test: it was seen in pictures.

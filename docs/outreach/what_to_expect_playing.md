@@ -127,9 +127,6 @@ Everything is free and open source, forever. There is no company
 and nothing for sale. If you ever choose to support the work, a gift to
 the maintainer (on Patreon at https://www.patreon.com/Shaostoul, or the
 other links at https://united-humanity.us/donate) goes to him
-personally: not a purchase and not tax-deductible. For a tax-deductible
-donation instead, the nonprofit Sponsor-a-Can, a 501(c)(3), takes them at
-https://www.sponsor-a-can.org/donate/, and that money goes to
-Sponsor-a-Can.
+personally: not a purchase and not tax-deductible.
 
 Come see the ship. The greenhouse could use a hand.

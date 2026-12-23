@@ -58,7 +58,8 @@ impl Page {
 }
 
 /// THE COLUMNS LINE UP (the operator, 2026-07-13: one aligned row a recipe): every station and every time
-/// starts where its heading does. Seen red 2026-12-22 in the game, where each cell was as wide as its words: "Workbench" began at a different place on every row.
+/// starts where its heading does. Seen red 2026-12-22 with each cell as wide as its words: "Smelter" at eleven
+/// places from 115 to 202, its heading at 89.
 #[test]
 fn every_column_stands_under_its_heading() {
     let mut page = Page::open();
@@ -75,7 +76,8 @@ fn every_column_stands_under_its_heading() {
 
 /// CHOOSING A RECIPE MOVES NOTHING. The rows out of view are given the first row's height, so with the
 /// first recipe chosen and the list scrolled far down, choosing another must leave every row where it was.
-/// Seen red 2026-12-22 in the game: the chosen row was 2 points taller than the rest, so the rows under it moved down.
+/// Seen red 2026-12-22 with an outline on the chosen row alone: the first recipe chosen, the rows under it 2 points
+/// lower; and without that first look, another chosen far down, "Bake Whey Bread" from 325 to 93.
 #[test]
 fn choosing_a_recipe_does_not_move_the_list() {
     let mut page = Page::open();

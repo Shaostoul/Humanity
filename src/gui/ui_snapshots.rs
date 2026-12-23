@@ -113,6 +113,7 @@ pub(crate) fn demo_state() -> GuiState {
     s.tools.library = lib.sections;
     s.tools.library_tags = lib.tag_groups;
     s.tools.library_default = lib.default_doc;
+    s.tools.plain_words = humanity_core::plain_words::PlainWords::load(data);
     s.tools.curriculum = crate::gui::load_curriculum(data);
     s.homes.garden_areas = crate::gui::load_garden_areas(&humanity_systems::persistence::live_save::active_home_machines_path(data), data);
     s.homes.grow_media = humanity_systems::grow_machines::load_grow_media(data);
@@ -5744,8 +5745,8 @@ fn snapshot_relay_control_host_node_running() {
     crate::gui::pages::host_node::reset_for_snapshot();
 }
 
-/// Native donate page: the two ways to give (the nonprofit Sponsor-a-Can and the
-/// maintainer on Patreon, from the shipped data/donate/routes.json) above the
+/// Native donate page: the ways to give (the maintainer on Patreon, from the
+/// shipped data/donate/routes.json) above the
 /// other direct links and the crypto cards. The data files come from the base
 /// fixture, so the snapshot shows what ships; only the two example crypto
 /// addresses are made up, to show those cards.
@@ -7286,6 +7287,19 @@ fn snapshot_library_ladder() {
         );
         crate::gui::pages::library::draw(ctx, theme, state);
     });
+}
+
+/// The Library's search, in a person's own words (2026-12-22, front-door.md section 7.4): the guides
+/// for a dying basil in the rail, each with the section it opens at.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_library_search() {
+    render_page_png("library_search", 1280, 900, |ctx, theme, state| {
+        crate::gui::pages::library::search::type_words("my basil is dying");
+        crate::gui::pages::library::draw(ctx, theme, state);
+    });
+    // The page's state is the thread's, which the next picture shares.
+    crate::gui::pages::library::search::type_words("");
 }
 
 /// The Library's third face: the syllabus ("What there is to learn"), which is its map of
@@ -9018,10 +9032,10 @@ fn corners_frame_on(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState
     crate::gui::dispatch::draw_tool_page(ctx, page, theme, state);
 }
 
-/// The four corners on the TV over Notes, every page of each realm a button in its section
-/// (navigation-redesign.md 13.22, 2026-12-21): Life lit top left, Notes marked, with Back, Forward and
-/// the clock on its end; System top right ending in More, with the WIP badge; Play bottom left with the
-/// door; Society bottom right with the chat button.
+/// The four corners on the TV over Notes, every page of each realm an icon in a column from its corner
+/// (navigation-redesign.md 13.25, 2026-12-22): Life lit top left, Planner marked, with the clock on its
+/// end, then Back and Forward; System top right, the language button first and More last, with the WIP
+/// badge; Play bottom left with the door; Society bottom right with the chat button.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners() {
@@ -9064,8 +9078,9 @@ fn snapshot_corners_dev() {
     render_page_png("corners_dev", 1280, 720, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Dev, None));
 }
 
-/// The four corners on the TV with "Icon and text" chosen for their buttons (13.23; the icons alone
-/// are the look with nothing chosen, `corners.png`).
+/// The four corners on the TV with "Icon and text" chosen for their buttons (13.23): the columns as wide
+/// as the longest name on their side, the right side's icons at the window's edge. The icons alone are
+/// the look with nothing chosen, `corners.png`.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_names() {
@@ -9075,7 +9090,7 @@ fn snapshot_corners_names() {
     });
 }
 
-/// Play's corner and its pages as buttons in its section (navigation-redesign.md 13.18), over the
+/// Play's corner and its pages up the window's side from it (navigation-redesign.md 13.25), over the
 /// first of them on the TV: Play's corner the same button as Life's, its triangle and word (the
 /// operator, 2026-12-20: "Play should probably still be a button, like life, system, and society"),
 /// then its pages in the file's order, the page on screen (Avatar, Play's own page, which its corner
@@ -9163,7 +9178,7 @@ fn snapshot_corners_hover() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_hover_clock() {
-    render_page_png_pointer("corners_hover_clock", 2560, 1440, egui::pos2(620.0, 24.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
+    render_page_png_pointer("corners_hover_clock", 2560, 1440, egui::pos2(260.0, 24.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
 }
 
 /// The pointer resting on Back on the TV over Notes (2026-12-17): the hover tokens' fill over its face
@@ -9172,7 +9187,90 @@ fn snapshot_corners_hover_clock() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_hover_back() {
-    render_page_png_pointer("corners_hover_back", 2560, 1440, egui::pos2(103.0, 24.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
+    render_page_png_pointer("corners_hover_back", 2560, 1440, egui::pos2(422.0, 24.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// An icon of each corner under the pointer on the TV over Notes, its name and what it does beside it on
+/// one line (navigation-redesign.md 13.25, 2026-12-22, the operator: "mouse over shows horizontal text
+/// then description continue right"): Life's Library here, then the other three corners.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_name_life() {
+    render_page_png_pointer("corners_name_life", 2560, 1440, egui::pos2(24.0, 202.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// The same at System's Settings: at the right side, the name by its icon and the rest left of it.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_name_system() {
+    render_page_png_pointer("corners_name_system", 2560, 1440, egui::pos2(2536.0, 290.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// The same at Play's Your home.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_name_play() {
+    render_page_png_pointer("corners_name_play", 2560, 1440, egui::pos2(24.0, 1326.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// The same at Society's Chat.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_name_society() {
+    render_page_png_pointer("corners_name_society", 2560, 1440, egui::pos2(2536.0, 1018.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// The four corners over Notes at 1920 x 1080 with an icon under the pointer.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_1080() {
+    render_page_png_pointer("corners_1080", 1920, 1080, egui::pos2(24.0, 114.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// The four corners in a window too low for every icon (1280 x 560): the icons stand less tall and a
+/// column's last place is More.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_short() {
+    render_page_png_pointer("corners_short", 1280, 560, egui::pos2(1256.0, 130.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// The language button's list open on the TV over Notes (13.24), beside System's column: every language
+/// by its own name.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_language() {
+    render_page_png("corners_language", 2560, 1440, |ctx, theme, state| {
+        egui::Popup::open_id(ctx, egui::Id::unique(crate::gui::pages::menu::language_button::LIST_ID));
+        corners_frame(ctx, theme, state, None);
+    });
+}
+
+/// The same list open in the two rows, beside "How buttons show" at their right end, where it opens
+/// leftward to stay on the window.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_language_rows() {
+    render_page_png("corners_language_rows", 2560, 1440, |ctx, theme, state| {
+        egui::Popup::open_id(ctx, egui::Id::unique(crate::gui::pages::menu::language_button::LIST_ID));
+        if !state.shell.history.is_empty() {
+            state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Rows);
+        }
+        phone_realms_frame(ctx, theme, state, false);
+    });
+}
+
+/// The same list open on a phone, in the Menu page's header: the button left of the chat button. (The
+/// first picture of this header, 2026-12-22, showed it under the chat button.)
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_corners_language_phone() {
+    humanity_core::platform::device::set_phone_preview(true);
+    let _off = NavPhonePreviewOff;
+    render_page_png_at("corners_language_phone", 824, 1830, 200.0, |ctx, theme, state| {
+        egui::Popup::open_id(ctx, egui::Id::unique(crate::gui::pages::menu::language_button::LIST_ID));
+        phone_realms_frame(ctx, theme, state, true);
+    });
 }
 
 /// The chat button (the bell until 2026-12-18) with a conversation unread and no notice waiting, on

@@ -3511,8 +3511,9 @@ pub(crate) fn render_door_panels(
     let glass_mat = match state.door_glass_mat {
         Some(m) => m,
         None => {
-            // theme-exempt: tinted glass, transparent pass.
-            let m = gpu!(state).renderer.add_material_full([0.55, 0.78, 0.92, 0.34], 0.0, 0.08, 1.0, 0.10);
+            // theme-exempt: tinted glass, transparent pass. It gives no light of its own, as no glass
+            // does since v0.780: this one kept its glow and shone at night until 2026-12-22.
+            let m = gpu!(state).renderer.add_material_full([0.55, 0.78, 0.92, 0.34], 0.0, 0.08, 1.0, 0.0);
             state.door_glass_mat = Some(m);
             m
         }
@@ -3629,7 +3630,16 @@ pub(crate) fn render_door_panels(
         let rot = hinge_rot * p.rotation;
         let scale = Vec3::new(p.size.x * m.scale.0, p.size.y * m.scale.1, p.size.z * m.scale.2);
         // A GREENHOUSE'S DOOR: a pane in a metal frame over a kick board (`PanelPlacement::pieces`).
-        if let Some(pieces) = p.pieces() {
+        if let (Some(g), Some(pieces)) = (p.glazed, p.pieces()) {
+            // Its pane as clear as the wall's beside it, and drawn as that is (`homestead_material_walls`).
+            let pane_mat = match state.door_pane_mats.get(&g.glass) {
+                Some(m) => *m,
+                None => {
+                    let m = gpu!(state).renderer.add_material_full(humanity_ship::home_structure::HomeStructure::material_color(g.glass), 0.0, 0.1, 1.0, 0.0);
+                    state.door_pane_mats.insert(g.glass, m);
+                    m
+                }
+            };
             for piece in pieces {
                 let at = Vec3::new(piece.foot.x * m.scale.0, piece.foot.y * m.scale.1, piece.foot.z);
                 let obj = RenderObject {
@@ -3638,7 +3648,7 @@ pub(crate) fn render_door_panels(
                     rotation: rot,
                     scale: Vec3::new(piece.size.x * m.scale.0, piece.size.y * m.scale.1, piece.size.z),
                     mesh,
-                    material: if piece.glass { glass_mat } else { slab_mat },
+                    material: if piece.glass { pane_mat } else { slab_mat },
                 };
                 if piece.glass { &mut *transparent } else { &mut *opaque }.push(obj);
             }
