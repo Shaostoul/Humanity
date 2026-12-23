@@ -314,4 +314,12 @@ rig boot at space-50000km, and `photograph-home.js` at 00-overview and
 
 ### Measured
 
-MEASURED_HERE
+2026-12-23, release builds with and without the change, on an RTX 4070 at 2560 x 1387:
+
+- **Time**: the present pass, which now holds the curve, takes 0.06 to 0.08 ms at seven places (0.06 to
+  0.08 before). In the Sahara at noon and over the sea at sunset every other pass that both builds draw took
+  the same to within 0.4 ms. Indoors there is no fair pair: the older builds do not draw today's home.
+- **Picture**: the middle brightness of the same place differs by at most one step of 255, at home, in
+  the Sahara, over the sea at sunset, from orbit and in a hut on a planet. What does differ is the third
+  point above: stars seen through air are a little dimmer (the bright end of a night sky went from 15 to 12),
+  and the haze over land from orbit is stronger (222 to 232).
