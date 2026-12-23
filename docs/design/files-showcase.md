@@ -1934,8 +1934,8 @@ network address by default; each app guards its own address by its own ICE polic
 
 **6. On screen (both apps).** The sender's attach step offers this for a file over their private
 file limit (`max_private_file_mb` for their role) with a line saying why ("Files over 6 MB go from
-your device to Ann's while you are both online. The server keeps no copy."; until 2026-12-23 it said
-"instead of through the server", which is only true of a direct connection). Both sides get a row in the
+your device to Ann's while you are both online. The server keeps no copy."). Until 2026-12-23 it said
+"instead of through the server", which is only true of a direct connection. Both sides get a row in the
 conversation: the name, the size, a progress bar, Pause, Resume and Cancel, and words for each
 state: "Waiting for Ann to accept", "Waiting for Ann to come online", "Sending through the
 server's call relay", "Sent", "Saved", "Ann declined", "Cancelled", "This server is not set up
