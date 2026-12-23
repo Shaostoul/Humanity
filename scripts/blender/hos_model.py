@@ -1,0 +1,358 @@
+# hos_model.py - the shared half of HumanityOS's model scripts (docs/design/blender-models.md).
+#
+# A model is one small file in scripts/blender/models/ that says what the thing is made of, in
+# metres, and nothing else; everything the game needs of a model is done here: the shapes, the
+# surfaces (surfaces.json), one joined mesh, one set of pictures, the .glb. It runs inside the
+# person's own Blender, in the background, with no window and no add-on:
+#
+#   just blender-models washer            build one model into assets/models/machines/washer/
+#   just blender-models washer --preview  also draw it, a quick look before the game
+#
+# THE AXES. Write a model the way it stands in a room: x is left to right, y is front to back, z is
+# up, the floor is z = 0 and the middle of the footprint is x = y = 0. THE FRONT IS MINUS Y (what a
+# person standing before it sees), which the export turns into the game's front, +Z.
+#
+# WHAT COMES OUT, for the game's model reader (src/assets/, docs/game/model-pipeline.md): one mesh
+# with one material and up to three pictures: the base colour; "ORM", the glTF packing of three
+# grey pictures in one (red: how open a spot is to the light round it, green: roughness, blue:
+# metal); and, only when a surface has a bump, a normal map.
+
+import json
+import math
+import os
+import sys
+import time
+
+import bpy
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+with open(os.path.join(HERE, "surfaces.json"), encoding="utf-8") as f:
+    SURFACES = json.load(f)["surfaces"]
+
+ARGS = json.loads(sys.argv[sys.argv.index("--") + 1])
+T0 = time.time()
+
+
+def say(*words):
+    print("[model] " + " ".join(str(w) for w in words) + " (%.0f s)" % (time.time() - T0), flush=True)
+
+
+class Model:
+    """One model: `size` is its width, height and depth in metres, the same numbers as its row's
+    `size` in data/machines/*.ron. `px` is the side of its pictures."""
+
+    def __init__(self, name, size, px=1024, max_triangles=15000):
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        self.name, self.px, self.max_triangles = name, px, max_triangles
+        self.w, self.h, self.d = size
+        self.front = -self.d / 2
+        self.parts, self.mats, self.bumpy = [], {}, False
+        self.scene = bpy.context.scene
+
+    # ---- Surfaces -------------------------------------------------------------------------------
+
+    def surface(self, key):
+        """The Blender material for a row of surfaces.json."""
+        if key in self.mats:
+            return self.mats[key]
+        s = SURFACES[key]
+        m = bpy.data.materials.new(key)
+        m.use_nodes = True
+        nt = m.node_tree
+        b = nt.nodes.get("Principled BSDF")
+        b.inputs["Base Color"].default_value = (*s["color"], 1)
+        b.inputs["Metallic"].default_value = s.get("metal", 0.0)
+        b.inputs["Roughness"].default_value = s["rough"]
+        where = nt.nodes.new("ShaderNodeTexCoord").outputs["Object"]
+        if "vary" in s:
+            # Patches of a little more and a little less gloss, in the thing's own metres.
+            n = nt.nodes.new("ShaderNodeTexNoise")
+            n.inputs["Scale"].default_value = 1.0 / s["vary"]["size_m"]
+            n.inputs["Detail"].default_value = 4.0
+            r = nt.nodes.new("ShaderNodeMapRange")
+            r.inputs["From Min"].default_value, r.inputs["From Max"].default_value = 0.3, 0.7
+            r.inputs["To Min"].default_value = max(0.02, s["rough"] - s["vary"]["amount"])
+            r.inputs["To Max"].default_value = min(1.0, s["rough"] + s["vary"]["amount"])
+            nt.links.new(where, n.inputs["Vector"])
+            nt.links.new(n.outputs[0], r.inputs["Value"])
+            nt.links.new(r.outputs["Result"], b.inputs["Roughness"])
+        if "bump" in s:
+            # A fine relief (cloth, a textured plastic, brushed steel): baked into the normal map.
+            n = nt.nodes.new("ShaderNodeTexNoise")
+            n.inputs["Detail"].default_value = 2.0
+            stretch = nt.nodes.new("ShaderNodeMapping")
+            stretch.inputs["Scale"].default_value = [1.0 / v for v in s["bump"]["size_m"]]
+            n.inputs["Scale"].default_value = 1.0
+            bump = nt.nodes.new("ShaderNodeBump")
+            bump.inputs["Strength"].default_value = 1.0
+            bump.inputs["Distance"].default_value = s["bump"]["height_m"]
+            nt.links.new(where, stretch.inputs["Vector"])
+            nt.links.new(stretch.outputs[0], n.inputs["Vector"])
+            nt.links.new(n.outputs[0], bump.inputs["Height"])
+            nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+            self.bumpy = True
+        self.mats[key] = m
+        return m
+
+    # ---- Shapes ---------------------------------------------------------------------------------
+
+    def _finish(self, surface, bevel=0.0, segs=3):
+        o = bpy.context.object
+        o.data.materials.clear()
+        o.data.materials.append(self.surface(surface))
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        if bevel:
+            b = o.modifiers.new("bevel", "BEVEL")
+            b.width, b.segments, b.limit_method = bevel, segs, "ANGLE"
+            bpy.ops.object.modifier_apply(modifier="bevel")
+        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35))
+        o.select_set(False)
+        self.parts.append(o)
+        return o
+
+    def box(self, surface, size, at, bevel=0.0, segs=3):
+        """A box, `size` along x, y and z, its middle at `at`, its edges rounded by `bevel`."""
+        bpy.ops.mesh.primitive_cube_add(size=1, location=at)
+        bpy.context.object.scale = size
+        return self._finish(surface, bevel, segs)
+
+    def cyl(self, surface, r, length, at, along="y", verts=48, bevel=0.0, r2=None):
+        """A round bar (a cone with `r2`) of radius `r`, lying `along` x, y or z."""
+        turn = {"x": (0, math.radians(90), 0), "y": (math.radians(90), 0, 0), "z": (0, 0, 0)}[along]
+        if r2 is None:
+            bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=length, location=at, vertices=verts, rotation=turn)
+        else:
+            bpy.ops.mesh.primitive_cone_add(radius1=r, radius2=r2, depth=length, location=at, vertices=verts, rotation=turn)
+        return self._finish(surface, bevel, 2)
+
+    def ring(self, surface, r, thick, at, along="y", seg=56, tube=12, flat=1.0):
+        """A ring of radius `r` made of a bar `thick` in radius, facing `along` x, y or z; `flat`
+        presses it thinner that way."""
+        turn = {"x": (0, math.radians(90), 0), "y": (math.radians(90), 0, 0), "z": (0, 0, 0)}[along]
+        bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=thick, location=at,
+                                         major_segments=seg, minor_segments=tube, rotation=turn)
+        bpy.context.object.scale = (1, 1, flat)
+        return self._finish(surface)
+
+    def dome(self, surface, r, deep, at, along="y", seg=48, rings=24):
+        """A round pillow of radius `r` standing out `deep` on both sides, facing `along`."""
+        turn = {"x": (0, math.radians(90), 0), "y": (math.radians(90), 0, 0), "z": (0, 0, 0)}[along]
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=at, segments=seg, ring_count=rings, rotation=turn)
+        bpy.context.object.scale = (1, 1, deep / r)
+        return self._finish(surface)
+
+    # ---- Done -----------------------------------------------------------------------------------
+
+    def done(self):
+        """Join, unwrap, bake and write <out>/<name>.glb, and tell the build what came out."""
+        if ARGS.get("preview"):
+            self._preview()
+        bpy.ops.object.select_all(action="DESELECT")
+        for p in self.parts:
+            p.select_set(True)
+        bpy.context.view_layer.objects.active = self.parts[0]
+        bpy.ops.object.join()
+        o = bpy.context.view_layer.objects.active
+        o.name = o.data.name = self.name
+        # Flat faces stay flat and only the rounded edges turn the light: without it a large panel
+        # is shaded by its corners, and a reflection across it bends.
+        wn = o.modifiers.new("wn", "WEIGHTED_NORMAL")
+        wn.mode, wn.weight, wn.keep_sharp = "FACE_AREA", 100, True
+        bpy.ops.object.modifier_apply(modifier="wn")
+        o.modifiers.new("tri", "TRIANGULATE").keep_custom_normals = True
+        bpy.ops.object.modifier_apply(modifier="tri")
+        tris = len(o.data.polygons)
+        say(len(self.parts), "parts,", tris, "triangles")
+        if tris > self.max_triangles:
+            raise SystemExit("%s has %d triangles, over its %d" % (self.name, tris, self.max_triangles))
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        pictures = self._bake(o)
+        self._export(o, pictures)
+        lo = [min(v.co[k] for v in o.data.vertices) for k in range(3)]
+        hi = [max(v.co[k] for v in o.data.vertices) for k in range(3)]
+        with open(os.path.join(ARGS["out"], self.name + ".json"), "w", encoding="utf-8") as f:
+            json.dump({
+                "triangles": tris, "px": self.px, "pictures": sorted(pictures),
+                "size_m": [round(hi[0] - lo[0], 3), round(hi[2] - lo[2], 3), round(hi[1] - lo[1], 3)],
+                "row_size_m": [self.w, self.h, self.d], "blender": bpy.app.version_string,
+            }, f)
+        say("written")
+
+    def _bake(self, o):
+        """The pictures, each baked from the surfaces' own settings with Cycles on the processor."""
+        sc = self.scene
+        sc.render.engine, sc.cycles.device, sc.cycles.seed = "CYCLES", "CPU", 0
+        sc.cycles.use_denoising = False
+        sc.render.threads_mode, sc.render.threads = "FIXED", ARGS["threads"]
+        margin = max(4, self.px // 128)
+        mats = [m for m in o.data.materials]
+        emits, targets = {}, {}
+        for m in mats:
+            nt = m.node_tree
+            emits[m.name] = nt.nodes.new("ShaderNodeEmission")
+            targets[m.name] = nt.nodes.new("ShaderNodeTexImage")
+
+        def bake(name, colour, samples, feed, px=self.px):
+            """Bake what `feed(material, its emission's colour input)` plugs in."""
+            img = bpy.data.images.new(self.name + "_" + name, px, px, float_buffer=not colour)
+            img.colorspace_settings.name = "sRGB" if colour else "Non-Color"
+            sc.cycles.samples = samples
+            for m in mats:
+                nt = m.node_tree
+                out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+                em = emits[m.name].inputs["Color"]
+                for l in list(em.links):
+                    nt.links.remove(l)
+                feed(m, em)
+                nt.links.new(emits[m.name].outputs[0], out.inputs["Surface"])
+                targets[m.name].image = img
+                nt.nodes.active = targets[m.name]
+            bpy.ops.object.bake(type="EMIT", margin=margin * px // self.px)
+            if px != self.px:
+                img.scale(self.px, self.px)
+            say("baked", name)
+            return img
+
+        def from_input(socket):
+            def feed(m, em):
+                inp = m.node_tree.nodes.get("Principled BSDF").inputs[socket]
+                if inp.links:
+                    m.node_tree.links.new(inp.links[0].from_socket, em)
+                else:
+                    v = inp.default_value
+                    em.default_value = tuple(v) if hasattr(v, "__len__") else (v, v, v, 1)
+            return feed
+
+        def openness(m, em):
+            ao = m.node_tree.nodes.new("ShaderNodeAmbientOcclusion")
+            ao.samples = 8
+            ao.inputs["Distance"].default_value = 0.08
+            m.node_tree.links.new(ao.outputs["AO"], em)
+
+        base = bake("base", True, 1, from_input("Base Color"))
+        # How open each spot is changes slowly, so it is baked at half the size and stretched.
+        grey = [bake("open", False, 16, openness, self.px // 2), bake("rough", False, 4, from_input("Roughness")),
+                bake("metal", False, 1, from_input("Metallic"))]
+        n = self.px * self.px * 4
+        orm = np.ones(n, dtype=np.float32)
+        for k, g in enumerate(grey):
+            v = np.empty(n, dtype=np.float32)
+            g.pixels.foreach_get(v)
+            orm[k::4] = v[0::4]
+        packed = bpy.data.images.new(self.name + "_orm", self.px, self.px)
+        packed.colorspace_settings.name = "Non-Color"
+        packed.pixels.foreach_set(orm)
+        packed.update()
+        pictures = {"base": base, "orm": packed}
+        if self.bumpy:
+            img = bpy.data.images.new(self.name + "_normal", self.px, self.px)
+            img.colorspace_settings.name = "Non-Color"
+            sc.cycles.samples = 8
+            for m in mats:
+                nt = m.node_tree
+                out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+                nt.links.new(nt.nodes.get("Principled BSDF").outputs[0], out.inputs["Surface"])
+                targets[m.name].image = img
+                nt.nodes.active = targets[m.name]
+            bpy.ops.object.bake(type="NORMAL", normal_space="TANGENT", margin=margin)
+            say("baked normal")
+            pictures["normal"] = img
+        return pictures
+
+    def _export(self, o, pictures):
+        game = bpy.data.materials.new(self.name)
+        game.use_nodes = True
+        nt = game.node_tree
+        b = nt.nodes.get("Principled BSDF")
+
+        def picture(key):
+            t = nt.nodes.new("ShaderNodeTexImage")
+            t.image = pictures[key]
+            pictures[key].pack()
+            return t.outputs["Color"]
+
+        nt.links.new(picture("base"), b.inputs["Base Color"])
+        split = nt.nodes.new("ShaderNodeSeparateColor")
+        nt.links.new(picture("orm"), split.inputs["Color"])
+        nt.links.new(split.outputs["Green"], b.inputs["Roughness"])
+        nt.links.new(split.outputs["Blue"], b.inputs["Metallic"])
+        # The exporter reads the openness from a node group of this name (glTF's own "occlusion").
+        group = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+        group.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+        gn = nt.nodes.new("ShaderNodeGroup")
+        gn.node_tree = group
+        nt.links.new(split.outputs["Red"], gn.inputs["Occlusion"])
+        if "normal" in pictures:
+            nm = nt.nodes.new("ShaderNodeNormalMap")
+            nt.links.new(picture("normal"), nm.inputs["Color"])
+            nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])
+        o.data.materials.clear()
+        o.data.materials.append(game)
+        for p in o.data.polygons:
+            p.material_index = 0
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.ops.export_scene.gltf(
+            filepath=os.path.join(ARGS["out"], self.name + ".glb"), export_format="GLB", use_selection=True,
+            export_apply=True, export_yup=True, export_image_format="AUTO", export_animations=False,
+            export_copyright="The HumanityOS contributors, CC0 1.0 (public domain). Made by scripts/blender/models/%s.py" % self.name)
+
+    def _preview(self):
+        """A quick picture of the model with its real surfaces, in the build's own folder."""
+        sc = self.scene
+        sc.render.engine, sc.cycles.device = "CYCLES", "CPU"
+        sc.cycles.samples, sc.cycles.use_denoising = 12, True
+        sc.render.threads_mode, sc.render.threads = "FIXED", ARGS["threads"]
+        sc.render.resolution_x, sc.render.resolution_y = 560, 600
+        world = sc.world = bpy.data.worlds.new("w")
+        world.use_nodes = True
+        world.node_tree.nodes["Background"].inputs[0].default_value = (0.32, 0.34, 0.38, 1)
+        world.node_tree.nodes["Background"].inputs[1].default_value = 0.55
+        extra = []
+
+        def plain(name, rgb, rough):
+            m = bpy.data.materials.new(name)
+            m.use_nodes = True
+            m.node_tree.nodes.get("Principled BSDF").inputs["Base Color"].default_value = (*rgb, 1)
+            m.node_tree.nodes.get("Principled BSDF").inputs["Roughness"].default_value = rough
+            return m
+
+        def add(m):
+            ob = bpy.context.object
+            ob.data.materials.append(m)
+            extra.append(ob)
+            return ob
+
+        big = max(self.w, self.h, self.d)
+        bpy.ops.mesh.primitive_plane_add(size=12 * big)
+        add(plain("floor", (0.20, 0.17, 0.14), 0.55))
+        bpy.ops.mesh.primitive_plane_add(size=12 * big, location=(0, self.d / 2 + 0.3, 0), rotation=(math.radians(90), 0, 0))
+        add(plain("wall", (0.46, 0.47, 0.46), 0.80))
+        aim = bpy.data.objects.new("aim", None)
+        aim.location = (0, 0, self.h / 2)
+        cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+        cam.data.lens = 50
+        cam.location = (-1.1 * big, -2.0 * big, self.h / 2 + 0.75 * big)
+        lamps = []
+        for at, energy, wide in (((-1.8, -2.2, 2.5), 70, 1.1), ((2.2, -1.6, 1.5), 24, 0.8)):
+            lamp = bpy.data.objects.new("l", bpy.data.lights.new("l", "AREA"))
+            lamp.data.energy, lamp.data.size = energy * big * big, wide * big
+            lamp.location = [v * big for v in at]
+            lamps.append(lamp)
+        for ob in [aim, cam] + lamps:
+            sc.collection.objects.link(ob)
+            extra.append(ob)
+            if ob is not aim:
+                k = ob.constraints.new("TRACK_TO")
+                k.target, k.track_axis, k.up_axis = aim, "TRACK_NEGATIVE_Z", "UP_Y"
+        sc.camera = cam
+
+        sc.render.filepath = os.path.join(ARGS["out"], "preview.png")
+        bpy.ops.render.render(write_still=True)
+        say("drew the preview")
+        for ob in extra:
+            bpy.data.objects.remove(ob)
