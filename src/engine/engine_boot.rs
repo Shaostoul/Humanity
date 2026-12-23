@@ -137,6 +137,7 @@ impl EngineState {
         gui_state.tools.library = lib.sections;
         gui_state.tools.library_tags = lib.tag_groups;
         gui_state.tools.library_default = lib.default_doc;
+        gui_state.tools.plain_words = humanity_core::plain_words::PlainWords::load(&data_dir);
         gui_state.tools.curriculum = crate::gui::load_curriculum(&data_dir);
         gui_state.prefs.equipment_slots = crate::gui::load_equipment_slots(&data_dir);
         let (sevs, cats) = crate::gui::load_bug_taxonomy(&data_dir);

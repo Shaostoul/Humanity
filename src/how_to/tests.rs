@@ -412,10 +412,11 @@ pub(crate) fn a_no_goes_to_its_problem_or_back_to_its_step() {
 #[test]
 pub(crate) fn search_finds_a_how_to_by_the_sign_of_its_problem() {
     let lib = shipped();
+    let words = humanity_core::plain_words::PlainWords::default();
     let seals = &lib.find("test_jar_seals").unwrap().how_to;
-    assert!(view::matches(seals, "lid springs up"), "a problem's sign");
-    assert!(view::matches(seals, "teaspoon"), "a tool");
-    assert!(!view::matches(seals, "furnace arrow"));
+    assert!(view::matches(seals, &words.groups("lid springs up")), "a problem's sign");
+    assert!(view::matches(seals, &words.groups("teaspoon")), "a tool");
+    assert!(!view::matches(seals, &words.groups("furnace arrow")));
 }
 
 /// THE TWO HASHES AGREE ON EVERY SHIPPED HOW-TO: the one this crate works out and the one

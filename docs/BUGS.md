@@ -11060,3 +11060,19 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Why**: a park stands as a plot in the ship's file, so everything built for a neighbour's home held for it: drawn, but shut to anyone without the holder's permit, and a park has no holder. Nothing tested that a person gets into one.
 - **Fix**: the plots a player walks onto are those they hold a permit for and every park and commons (`ShipStructure::plots_walked_onto`). A park's ground is nobody's home, so a guest or a player back after a dropped connection stays standing on the lawn (`home_plot::plot_ground_of`).
 - **Held by**: `open_shell_tests::a_park_is_walked_into_from_main_street`, seen red with the parks left shut: "park-r23: something unseen stands in front of it at x 0.4".
+
+## BUG-689: searching "my basil is dying" found no guide, on the website or in the desktop app (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: a visitor on X said their basil was dying. "basil dying", "my basil is dying", "basil" and "plant dying"
+  on the homepage found nothing but the link to search the whole Library.
+- **Cause**: the guides say "plant", "wilting" and "yellowing"; the homepage knew only one plant (tomato), typed by hand,
+  and searched the guides' titles and tags. The website's Library wanted every word to stand in a document ("my" and
+  "basil" too). The desktop's Library wanted the whole question in one piece, and both How-to pages ignored the plain
+  words, so "diarrhea" found nothing there. And a word was found inside other words: "rice" in "price", "peas" in "appears".
+- **Fix**: one matching for all five searches (front-door.md section 7.4). Every plant's name in `data/plants.csv` stands
+  for "my plant", a guide lists what it answers (`search` in `data/library/catalog.json`), and a word is found only
+  where a word begins. A result in the Library opens at the section that answers the most of what was typed.
+- **Held by**: `tests/fixtures/plain-search-cases.json`, read by `scripts/tests/front-door-web.test.js` 7a,
+  `library-order-web.test.js` 5b, `how-to-web.test.js` 5b, `src/gui/pages/library/search_tests.rs` and
+  `src/gui/pages/how_to/tests.rs`. Each was seen red on the old matching.
+- **Not covered**: no guide starts from what is seen on the plant. A how-to, "What is wrong with my plant?", comes next.

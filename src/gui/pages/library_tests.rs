@@ -24,10 +24,12 @@ fn shipped() -> GuiState {
     let lib = crate::gui::load_library(&data);
     state.tools.library = lib.sections;
     state.tools.library_default = lib.default_doc;
+    state.tools.plain_words = humanity_core::plain_words::PlainWords::load(&data);
     state.tools.curriculum = crate::gui::load_curriculum(&data);
     lib_state(|s| {
         s.sel = Sel::Dictionary;
         s.initialized = false;
+        s.search.clear();
     });
     state
 }
@@ -179,4 +181,20 @@ fn back_and_forward_walk_the_default_and_the_documents_opened_from_it() {
     assert!(p.state.back());
     p.frames();
     assert_eq!(shown_doc(&p.state).as_deref(), Some("starting-seeds"), "Back from it returns to the document");
+}
+
+/// TYPING INTO THE PAGE'S SEARCH LISTS THE GUIDES, in a person's own words (2026-12-22): the rail
+/// shows them in place of the shelves, and clearing the search brings the shelves back.
+#[test]
+fn a_dying_basil_typed_into_the_search_lists_the_guides_for_it() {
+    let mut p = Page::new(shipped());
+    let titles = |words: &[String]| -> Vec<String> {
+        ["Watering and Irrigation", "Pests and Disease"].iter().filter(|t| words.iter().any(|w| w == *t)).map(|t| t.to_string()).collect()
+    };
+    search::type_words("my basil is dying");
+    assert_eq!(titles(&p.frames()), ["Watering and Irrigation", "Pests and Disease"]);
+    search::type_words("no such words anywhere at all");
+    assert!(titles(&p.frames()).is_empty(), "what was found before is not shown for other words");
+    search::type_words("");
+    p.frames();
 }

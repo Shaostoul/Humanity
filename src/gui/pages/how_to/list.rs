@@ -21,7 +21,7 @@ pub enum Entry<'a> {
 /// What the list shows for the page's current branch, search, chips and sort.
 pub fn entries<'a>(state: &GuiState, lib: &'a Library, dev: bool) -> Vec<Entry<'a>> {
     let h = &state.tools.how_to;
-    let q = h.search.trim();
+    let typed = state.tools.plain_words.groups(&h.search);
     let branch = h.branch.as_ref().map(|b| lib.branch_ids(b));
     let in_branch = |cat: &str| branch.as_ref().map(|ids| ids.contains(cat)).unwrap_or(true);
     let shows = |a: crate::how_to::model::Audience, cat: &str| {
@@ -31,7 +31,7 @@ pub fn entries<'a>(state: &GuiState, lib: &'a Library, dev: bool) -> Vec<Entry<'
         .how_tos
         .iter()
         .filter(|l| in_branch(&l.how_to.category) && shows(l.how_to.audience, &l.how_to.category))
-        .filter(|l| crate::how_to::view::matches(&l.how_to, q))
+        .filter(|l| crate::how_to::view::matches(&l.how_to, &typed))
         .filter(|l| !h.easy_only || l.how_to.difficulty <= 1)
         .filter(|l| !h.quick_only || l.how_to.time.active_min + l.how_to.time.waiting_min < 30)
         .collect();
@@ -44,12 +44,11 @@ pub fn entries<'a>(state: &GuiState, lib: &'a Library, dev: bool) -> Vec<Entry<'
     let mut out: Vec<Entry> = written.into_iter().map(Entry::Written).collect();
     // Planned ones after the written, never narrowed by the chips (they have no time yet).
     if !h.easy_only && !h.quick_only {
-        let ql = q.to_lowercase();
         let mut planned: Vec<&Planned> = lib
             .planned
             .iter()
             .filter(|p| in_branch(&p.category) && shows(p.audience, &p.category))
-            .filter(|p| ql.split_whitespace().all(|word| format!("{} {}", p.title, p.summary).to_lowercase().contains(word)))
+            .filter(|p| typed.is_empty() || humanity_core::plain_words::found(&format!("{} {}", p.title, p.summary).to_lowercase(), &typed))
             .collect();
         planned.sort_by(|a, b| order(&a.category).cmp(&order(&b.category)).then(a.title.cmp(&b.title)));
         out.extend(planned.into_iter().map(Entry::Planned));

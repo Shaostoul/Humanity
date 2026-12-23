@@ -20,6 +20,7 @@ const H = require("./files-web-harness.js");
 const ROOT = H.ROOT;
 const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, "web");
 const FD = require(path.join(WEB, "shared", "front-door.js"));
+const PW = require(path.join(WEB, "shared", "plain-words.js"));
 const PAGE = require(path.join(WEB, "pages", "index-app.js"));
 const DEVLOG = require(path.join(WEB, "pages", "devlog-app.js"));
 const ROADMAP = require(path.join(WEB, "pages", "roadmap-app.js"));
@@ -37,6 +38,14 @@ function t(key, vars) {
   return v.replace(/\{\{(\w+)\}\}/g, (_m, k) => (vars && vars[k] != null ? String(vars[k]) : ""));
 }
 const hint = (el, key) => { el.setAttribute("data-tip-desc", t(key)); el.setAttribute("data-hint-key", key); };
+
+/** The anchors of a Library document's headings, as the Library page makes them. */
+function headingsOf(slug) {
+  const win = {};
+  require("node:vm").runInNewContext(fs.readFileSync(path.join(WEB, "shared", "markdown.js"), "utf8"), { window: win, document: {} });
+  const doc = data("library/search-index.json").docs.find((d) => d.slug === slug);
+  return doc.headings.map((h) => win.hosMarkdown.headingSlug(h));
+}
 
 const PREFIX = "https://github.com/Shaostoul/Humanity/releases/tag/";
 /** Nine releases, newest first, the newest and the fifth signed, the way the server answers. */
@@ -63,9 +72,9 @@ function network(answers) {
         return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(JSON.stringify(body))) });
       }
       const p = path.join(ROOT, "data", path0.replace(/^\/data\//, ""));
-      if (!path0.startsWith("/data/") || !fs.existsSync(p)) return Promise.resolve({ ok: false, status: 404, json: () => Promise.reject(new Error("404")) });
+      if (!path0.startsWith("/data/") || !fs.existsSync(p)) return Promise.resolve({ ok: false, status: 404, json: () => Promise.reject(new Error("404")), text: () => Promise.reject(new Error("404")) });
       const text = fs.readFileSync(p, "utf8");
-      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(text)) });
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(text)), text: () => Promise.resolve(text) });
     },
   };
 }
@@ -91,8 +100,8 @@ async function boot(o) {
   let clock = 1_792_800_000_000;
   let width = o.width == null ? 1068 : o.width;
   const page = PAGE.createFrontDoor({
-    texts: o.texts, spaced: o.spaced,
-    document: doc, fetch: net.fetch, storage, t, hint, icon: () => "", fd: FD, names: require(path.join(WEB, "shared", "names.js")),
+    texts: o.texts, spaced: o.spaced, table: o.table,
+    document: doc, fetch: net.fetch, storage, t, hint, icon: () => "", fd: FD, pw: PW, names: require(path.join(WEB, "shared", "names.js")),
     location: Object.assign({ search: o.search || "", hash: "", replace: (u) => replaced.push(u) }, o.location || {}),
     now: () => clock, widthOf: () => width, scrollTo: (e) => scrolled.push(e.getAttribute("id")), inView: () => !o.belowTheFold,
   });
@@ -108,7 +117,7 @@ const cards = (doc) => byClass(doc.getElementById("fd-cards"), "update-card");
 test("1. the page's ids are index.html's, and it loads the shared card and its own script after the words", () => {
   for (const id of IDS) assert.ok(INDEX_HTML.includes('id="' + id + '"'), "index.html has #" + id);
   const at = (s) => INDEX_HTML.indexOf(s);
-  assert.ok(at('src="/shared/i18n.js"') < at('src="/shared/front-door.js"') && at('src="/shared/front-door.js"') < at('src="/pages/index-app.js"'), "words, then the rules, then the page");
+  assert.ok(at('src="/shared/i18n.js"') < at('src="/shared/front-door.js"') && at('src="/shared/plain-words.js"') < at('src="/shared/front-door.js"') && at('src="/shared/front-door.js"') < at('src="/pages/index-app.js"'), "words, then the rules, then the page");
   assert.ok(at('href="/shared/update-card.css"') > 0, "the card's styles");
   assert.ok(!/chat-slice|\/api\/messages/.test(INDEX_HTML + fs.readFileSync(path.join(WEB, "pages", "index-app.js"), "utf8")), "no chat on the front page");
 });
@@ -230,6 +239,30 @@ test("7. the search reads plain words: the design's table (section 7.4)", async 
   assert.ok(doc.getElementById("fd-results").textContent.includes('Nothing yet for "xyzzy"'));
 });
 
+test("7a. a sick plant, in the words people use for it, finds its guides", async () => {
+  // A visitor's basil was dying (2026-12-22), and none of "basil dying", "my basil is dying", "basil"
+  // and "plant dying" found a guide. Seen red: 22 of the 23 examples then missed on the old page ("basil
+  // dying: found [], not watering-and-irrigation, pests-and-disease"); without the rule that one line of a
+  // guide's own words says it all, "basil dying: found [starting-seeds, watering-and-irrigation,
+  // pests-and-disease], not watering-and-irrigation first"; and with a word found inside other words,
+  // "peas" gave '/how-to#back_up_recovery_phrase' ("appears").
+  const { doc, page, net } = await boot();
+  const missed = [];
+  for (const c of data("../tests/fixtures/plain-search-cases.json").library) {
+    await page.typeQuery(c.q);
+    const got = all(doc.getElementById("fd-results")).filter((e) => e.tagName === "A").map((e) => e.getAttribute("href")).filter((h) => h.startsWith("/library#")).map((h) => h.slice("/library#".length));
+    const lacks = c.finds.filter((slug) => !got.includes(slug));
+    if (lacks.length || (c.first && got[0] !== c.first)) missed.push(c.q + ": found [" + got.join(", ") + "]" + (lacks.length ? ", not " + lacks.join(", ") : ", not " + c.first + " first"));
+  }
+  assert.deepStrictEqual(missed, []);
+  assert.strictEqual(net.asked.filter((u) => u === "/data/plants.csv").length, 1, "the plants' names are data/plants.csv's, read once");
+  for (const c of data("../tests/fixtures/plain-search-cases.json").how_to) {
+    await page.typeQuery(c.q);
+    const first = all(doc.getElementById("fd-results")).filter((e) => e.tagName === "A").map((e) => e.getAttribute("href")).find((h) => h.startsWith("/how-to#")) || null;
+    assert.strictEqual(first, c.first && "/how-to#" + c.first, c.q);
+  }
+});
+
 test("7b. a language with its own search words finds a guide for every example its search box gives", async () => {
   const I18N = require(path.join(WEB, "shared", "i18n.js"));
   const own = fs.readdirSync(path.join(ROOT, "data", "i18n"), { withFileTypes: true })
@@ -243,7 +276,13 @@ test("7b. a language with its own search words finds a guide for every example i
       const over = JSON.parse(fs.readFileSync(at, "utf8"));
       return over.words ? I18N.layJson(over, j) : over;
     };
-    const { doc, page } = await boot({ texts, spaced: (q) => I18N.spaced(q) });
+    // A table's words in that language, as i18n.js `table` gives them.
+    const table = (file) => {
+      const at = path.join(ROOT, "data", "i18n", code, file + ".json");
+      const words = fs.existsSync(at) ? JSON.parse(fs.readFileSync(at, "utf8")).words : {};
+      return Promise.resolve((field, english) => words[field + "/" + english] || english);
+    };
+    const { doc, page } = await boot({ texts, table, spaced: (q) => I18N.spaced(q) });
     const examples = data("i18n/" + code + ".json").front_door.search_placeholder.replace(/^[^:：]*[:：]/, "").split(/[,，、]/).map((s) => s.trim()).filter(Boolean);
     assert.ok(examples.length >= 3, code + ": the box gives examples: " + examples);
     for (const q of examples) {
@@ -251,6 +290,11 @@ test("7b. a language with its own search words finds a guide for every example i
       const found = all(doc.getElementById("fd-results")).filter((e) => e.tagName === "A" && !e.className.includes("fd-r-more"));
       assert.ok(found.length > 0, code + ": \"" + q + "\" finds nothing");
     }
+    // A plant by its name in that language (data/i18n/<code>/plants.csv.json), as in English. Seen red
+    // without the table's words: 'zh: basil, "罗勒", finds the guides for plants'.
+    const basil = (await table("plants.csv"))("name", "Basil").toLowerCase();
+    await page.typeQuery(basil);
+    assert.ok(all(doc.getElementById("fd-results")).some((e) => e.tagName === "A" && e.getAttribute("href") === "/library#pests-and-disease"), code + ": basil, \"" + basil + "\", finds the guides for plants");
   }
 });
 
@@ -291,6 +335,23 @@ test("8. What brought you here: each answer opens its first thing, and its steps
   assert.strictEqual(byClass(refused.doc.getElementById("fd-goals"), "fd-goal").length, goals.length, "a private window still works");
 });
 
+test("8b. a goal's second line is for someone already in trouble: Grow food, and a plant that is sick", async () => {
+  // Seen red before the line was there: "then the sick plant's line".
+  const { doc, page } = await boot();
+  page.pick("food", true);
+  const answer = doc.getElementById("fd-answer");
+  const opens = all(answer).filter((e) => e.tagName === "A" && e.className.includes("fd-open"));
+  assert.strictEqual(opens[0].getAttribute("href"), "/library#your-first-tomato", "starting out, first");
+  assert.ok(answer.textContent.includes(EN.front_door.goal_food_also), "then the sick plant's line");
+  const also = data("front_door/goals.json").goals.find((g) => g.id === "food").also;
+  assert.strictEqual(opens.length, 2);
+  assert.strictEqual(opens[1].getAttribute("href"), FD.firstHref(also));
+  assert.strictEqual(opens[1].textContent, EN.front_door.goal_food_also_first);
+  assert.ok(opens[1].getAttribute("data-tip-desc"), "with its hint");
+  page.pick("water", true);
+  assert.strictEqual(all(answer).filter((e) => e.className && e.className.includes("fd-open")).length, 1, "a goal without a second line has one button");
+});
+
 test("9. every button, goal and word the data names exists", () => {
   const icons = fs.readFileSync(path.join(WEB, "shared", "icons.js"), "utf8");
   const pages = new Set(fs.readdirSync(path.join(WEB, "pages")).filter((f) => f.endsWith(".html")).map((f) => "/" + f.replace(/\.html$/, "")));
@@ -306,12 +367,18 @@ test("9. every button, goal and word the data names exists", () => {
   (function walk(c) { (c || []).forEach((x) => { (x.docs || []).forEach((d) => slugs.add(FD.slugOf(d.file))); walk(x.children); }); })(data("library/index.json").categories);
   const chains = new Set(data("onboarding/quests.json").chains.map((c) => c.id));
   for (const g of data("front_door/goals.json").goals) {
-    const f = g.first;
-    if (f.kind === "how_to") assert.ok(how.has(f.id), g.id + ": how-to " + f.id);
-    else if (f.kind === "library") assert.ok(slugs.has(f.id), g.id + ": Library " + f.id);
-    else assert.ok(exists(f.id), g.id + ": page " + f.id);
+    for (const f of [g.first].concat(g.also || [])) {
+      // A Library place may name a heading after its document ("pests-and-disease/<heading>").
+      const [slug, heading] = f.id.split("/");
+      if (f.kind === "how_to") assert.ok(how.has(f.id), g.id + ": how-to " + f.id);
+      else if (f.kind === "library") {
+        assert.ok(slugs.has(slug), g.id + ": Library " + f.id);
+        if (heading) assert.ok(headingsOf(slug).includes(heading), g.id + ": " + slug + " has the heading " + heading);
+      } else assert.ok(exists(f.id), g.id + ": page " + f.id);
+      assert.ok(key(f.label), f.label);
+    }
     if (g.chain) assert.ok(chains.has(g.chain), g.id + ": chain " + g.chain);
-    for (const k of [g.name, g.line, g.answer, f.label]) assert.ok(key(k), k);
+    for (const k of [g.name, g.line, g.answer].concat(g.also ? [g.also.line] : [])) assert.ok(key(k), k);
   }
 });
 

@@ -20,6 +20,7 @@
   var tagFilter = null;     // active tag id, or null for everything
   var searchIndex = null;   // lazy: fetched on the first keystroke, never on load
   var searchLoading = false;
+  var searchWords = null;   // the plain words (web/shared/plain-words.js), read with the index
   var searchQuery = '';
   var syllabus = null;      // fetched in the background at load; 10 KB gzipped
   // The Curriculum view's place in the address, /library#what-there-is-to-learn, the words a
@@ -236,13 +237,25 @@
     if (searchIndex || searchLoading) { if (searchIndex) then(); return; }
     searchLoading = true;
     renderResults();   // show the loading note
-    fetch(SEARCH_URL, { cache: 'no-cache' })
-      .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function(j) { return inLanguage(j.docs || []); })
-      .then(function(docs) { searchIndex = docs; searchLoading = false; then(); })
+    var get = function(url) {
+      return fetch(url, { cache: 'no-cache' }).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r; });
+    };
+    var i18 = window.i18n || {};
+    Promise.all([
+      get(SEARCH_URL).then(function(r) { return r.json(); }).then(function(j) { return inLanguage(j.docs || []); }),
+      HosPlainWords.load({
+        json: function(url) {
+          return get(url).then(function(r) { return r.json(); }).then(function(j) { return i18.texts ? i18.texts(url.replace('/data/', ''), j) : j; });
+        },
+        text: function(url) { return get(url).then(function(r) { return r.text(); }); },
+        table: i18.table ? function(file) { return i18.table(file); } : null,
+        spaced: i18.spaced ? function(q) { return i18.spaced(q); } : null
+      }).catch(function(err) { console.error('library: the plain words failed to load', err); return null; })
+    ])
+      .then(function(got) { searchIndex = got[0]; searchWords = got[1] || HosPlainWords.read(null); searchLoading = false; then(); })
       .catch(function(err) {
         console.error('library: search index failed to load', err);
-        searchIndex = []; searchLoading = false; then();
+        searchIndex = []; searchWords = HosPlainWords.read(null); searchLoading = false; then();
       });
   }
 
@@ -272,52 +285,50 @@
     }));
   }
 
-  /** Score a document against the query terms, and find where the best hit is.
-      Title and heading matches outrank body matches, because someone searching
-      "botulism" wants the section about botulism, not the doc that mentions it
-      once in passing. */
+  /** The documents that answer what was typed, in plain words (web/shared/plain-words.js), the best
+      first, each with the passage that answers the most of it. */
   function searchDocs(q) {
-    // One letter is no word, but one Chinese or Japanese letter can be (water, fire).
-    var terms = (window.i18n && i18n.spaced ? i18n.spaced(q) : q).toLowerCase().split(/\s+/)
-      .filter(function(t) { return t.length > 1 || /[\u3040-\u30ff\u3400-\u9fff]/.test(t); });
-    if (!terms.length) return [];
-    var out = [];
-    (searchIndex || []).forEach(function(d) {
-      var hay = d.text.toLowerCase();
-      var title = (d.title || '').toLowerCase();
-      var score = 0, missing = false;
-      terms.forEach(function(t) {
-        var inTitle = title.indexOf(t) >= 0;
-        var inHead = d.headings.some(function(h) { return h.toLowerCase().indexOf(t) >= 0; });
-        var inBody = hay.indexOf(t) >= 0;
-        var inTag = (d.tags || []).some(function(x) { return x.indexOf(t) >= 0; });
-        if (!inTitle && !inHead && !inBody && !inTag) { missing = true; return; }
-        if (inTitle) score += 10;
-        if (inHead) score += 5;
-        if (inTag) score += 3;
-        if (inBody) score += 1;
+    var groups = HosPlainWords.groupsOf(q, searchWords);
+    return (searchIndex || []).map(function(d) { return { doc: d, score: HosPlainWords.rank(d, groups) }; })
+      .filter(function(hit) { return hit.score > 0; })
+      .sort(function(a, b) { return b.score - a.score; }).slice(0, 25)
+      .map(function(hit) {
+        var at = passageOf(hit.doc, groups);
+        return { doc: hit.doc, score: hit.score, snippet: snippetFor(at.text, groups), where: at.heading };
       });
-      if (missing || !score) return;   // every term must appear somewhere
-
-      // Which heading is the hit under? Walk headings and pick the last one
-      // that precedes the first body match.
-      var first = hay.indexOf(terms[0]);
-      var where = '';
-      if (first >= 0) {
-        var best = -1;
-        d.headings.forEach(function(h) {
-          var at = hay.indexOf(h.toLowerCase());
-          if (at >= 0 && at <= first && at > best) { best = at; where = h; }
-        });
-      }
-      out.push({ doc: d, score: score, snippet: snippetFor(d.text, terms[0]), where: where });
-    });
-    return out.sort(function(a, b) { return b.score - a.score; }).slice(0, 25);
   }
 
-  function snippetFor(text, term) {
-    var at = text.toLowerCase().indexOf(term);
-    if (at < 0) return text.slice(0, 160) + '...';
+  /** The section of `d` that answers the most of `groups`: its heading ('' above the first) and text. */
+  function passageOf(d, groups) {
+    var low = d.text.toLowerCase();
+    var cuts = [{ at: 0, heading: '' }];
+    d.headings.forEach(function(h) {
+      var from = cuts[cuts.length - 1].at;
+      var name = h.toLowerCase();
+      // The index keeps each heading's # marks; a translation's text has lost them.
+      var at = low.indexOf('# ' + name, from);
+      if (at < 0) at = low.indexOf(name, from);
+      if (at >= 0) cuts.push({ at: at, heading: h });
+    });
+    var texts = cuts.map(function(c, i) { return d.text.slice(c.at, i + 1 < cuts.length ? cuts[i + 1].at : undefined); });
+    var best = HosPlainWords.bestPassage(texts, groups);
+    best = Math.max(best, 0);
+    return { heading: cuts[best].heading, text: texts[best].replace(/^#+ /, '') };
+  }
+
+  /** A few words of `text` round the first place that has one of the words looked for, each marked. */
+  function snippetFor(text, groups) {
+    var low = text.toLowerCase();
+    var at = -1, marked = [];
+    groups.forEach(function(g) {
+      g.forEach(function(w) {
+        var here = HosPlainWords.wordAt(low, w);
+        if (here < 0) return;
+        marked.push(w);
+        if (at < 0 || here < at) at = here;
+      });
+    });
+    if (at < 0) return esc(text.slice(0, 160)) + '...';
     var start = Math.max(0, at - 70);
     var raw = (start > 0 ? '...' : '') + text.slice(start, at + 110) + '...';
     // Escape first, then re-introduce the one tag we want, so a document
@@ -325,9 +336,8 @@
     var safe = esc(raw);
     // Escape every non-alphanumeric so a term like "C++" or "3.5" cannot become
     // a regex. Broad on purpose: over-escaping is harmless, under-escaping throws.
-    var esc2 = term.replace(/[^a-z0-9 ]/gi, function(c) { return '\\' + c; });
-    var re = new RegExp('(' + esc2 + ')', 'ig');
-    return safe.replace(re, '<mark>$1</mark>');
+    var words = marked.sort(function(a, b) { return b.length - a.length; }).map(function(w) { return esc(w).replace(/[^a-z0-9 ]/gi, function(c) { return '\\' + c; }); });
+    return safe.replace(new RegExp('(' + words.join('|') + ')', 'ig'), '<mark>$1</mark>');
   }
 
   function renderResults() {

@@ -100,6 +100,9 @@ pub struct ToolsArea {
     pub library_tags: Vec<LibraryTagGroup>,
     /// The document the Library opens on when nothing asked for one (catalog.json `default`).
     pub library_default: Option<String>,
+    /// The plain words the Library's and the How-to page's searches read
+    /// (data/front_door/search_words.json), loaded with the Library.
+    pub plain_words: humanity_core::plain_words::PlainWords,
     /// Library rail order: false = A to Z (the default), true = the catalog's
     /// suggested reading order. Kept as `AppConfig::library_suggested_order`.
     pub library_suggested_order: bool,
@@ -175,6 +178,7 @@ impl Default for ToolsArea {
             library: Vec::new(),
             library_tags: Vec::new(),
             library_default: None,
+            plain_words: Default::default(),
             library_suggested_order: false,
             curriculum: CurriculumData { subjects: Vec::new(), topics: Vec::new() },
             qa_test_tasks: Vec::new(),

@@ -40,6 +40,18 @@ be carded into fiber. For modders: `put_together.ron` has `stations` and a line 
 `FEATURES.md`, `recipe.md`, `skills.md`, `tuning-numbers.md`, `modding-basics.md`, `making_a_tool.md`,
 `fibre_cord_and_textiles.md`. Out of date: any other guide or help topic that says a thing can only be bought or found.
 
+### 2026-12-22, "The searches read plain words" (BUG-689, front-door.md section 7.4)
+
+What a person sees: "my basil is dying", "yellow leaves" or "bugs on my plants" now finds the right guide, in the
+homepage's search, the Library and the How-to page, on the website and in the desktop app. Any plant's name from
+`data/plants.csv` works, in the person's language too. A Library result opens at the section that answers the most.
+Grow food under "What brought you here?" has a second line, "What is wrong with my plant?". For whoever writes a
+Library document: `search` in `data/library/catalog.json` says what it answers, in the words people type. Updated in
+the commit: front-door.md, how-to.md, words-i18n.md, translations.md, words-and-docs.md, FEATURES.md, BUGS.md. Out of
+date: the help topics for the Library and the How-to page, where they say how to search. The other guides could use
+`search` lines of their own (only the six on growing food have them). Chinese: `front_door.goal_food_also`,
+`goal_food_also_first`, `goal_also_hint`.
+
 ### 2026-12-22, "One reactor for every 500 homes" (mothership-master-plan.md 1.24)
 
 What a person sees: Colony's card "The colony's power" used to say the whole ship ran on one 30 MW reactor. It now says there is
