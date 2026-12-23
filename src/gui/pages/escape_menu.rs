@@ -106,9 +106,6 @@ fn step(prev: Hover, now: f64, hovered: Option<usize>, in_rows: bool, docked: Op
 
 /// Where this frame's choice of top bar is kept for [`rows_height`] (true: the one-row bar).
 const ONE_ROW_ID: &str = "nav_one_row_bar";
-/// Where the one-row bar's height is kept for [`rows_height`]: with the four corners it is as many
-/// rows tall as the buttons in its sections take (pages/menu/corners.rs `top_height`, 13.22).
-const ONE_ROW_HEIGHT_ID: &str = "nav_one_row_bar_height";
 
 /// Draw the top menu: the one-row bar (Back, Forward, Menu, the breadcrumb: pages/menu/bar.rs) or
 /// the two rows, as [`menu_bar`] says, then the chat button (gui/chat_box.rs, where the notices bell
@@ -125,26 +122,22 @@ pub fn draw_nav_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // How the corners' buttons show, before anything measures them (13.23).
     use crate::gui::pages::menu::{prefs, realm_buttons};
     realm_buttons::set_display(ctx, prefs::corner_display(state.shell.nav.corner_display));
-    let height = if corners { crate::gui::pages::menu::corners::top_height(ctx, theme) } else { primary_height(ctx, theme) };
-    ctx.data_mut(|d| d.insert_temp(Id::unique(ONE_ROW_HEIGHT_ID), height));
-    // Where the top-left corner's section ends (the breadcrumb's end), for the corners' tint.
-    let mut top_left_end = None;
     if corners {
         // Life's corner first, so the keyboard reads the top bar from its left end (corners.rs).
         crate::gui::pages::menu::corners::draw_first(ctx, theme, state);
     }
     if state.shell.active_page != GuiPage::Menu || corners {
         if one {
-            top_left_end = crate::gui::pages::menu::bar::draw(ctx, theme, state);
+            crate::gui::pages::menu::bar::draw(ctx, theme, state);
         } else {
             draw_rows(ctx, theme, state);
         }
     }
     if corners {
-        crate::gui::pages::menu::corners::draw(ctx, theme, state, top_left_end);
+        crate::gui::pages::menu::corners::draw(ctx, theme, state);
     } else if crate::gui::pages::menu::corners::phone_realms(state) {
         // A phone showing the realms (13.21): its tint runs along the bar's foot, nothing to go round.
-        crate::gui::pages::menu::corners::note_drawn(ctx, 0.0);
+        crate::gui::pages::menu::corners::note_drawn(ctx, 0.0, 0.0);
     }
     // The chat button (where the notices bell was), at the corner beside help (or in its place
     // where there is no help button): every page with this header has it (gui/chat_box.rs).
@@ -200,8 +193,7 @@ pub fn rows_height(ctx: &egui::Context, theme: &Theme) -> f32 {
     // phone's own (the bar) before the first frame.
     let one = ctx.data(|d| d.get_temp::<bool>(Id::unique(ONE_ROW_ID))).unwrap_or_else(humanity_core::platform::device::phone);
     if one {
-        let bar = ctx.data(|d| d.get_temp::<f32>(Id::unique(ONE_ROW_HEIGHT_ID))).unwrap_or_else(|| primary_height(ctx, theme));
-        return bar + theme.nav_separator_height;
+        return primary_height(ctx, theme) + theme.nav_separator_height;
     }
     primary_height(ctx, theme) + secondary_height(ctx, theme) + theme.nav_separator_height
 }
@@ -470,7 +462,10 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
             let icon = mode.show_icon().then_some(theme.nav_icon_size);
             let widths: Vec<f32> = menu.desktop.iter().map(|c| button_width(ui, t_dyn(&c.button.label), size, icon, mode.show_label()).max(least)).collect();
             let more_w = button_width(ui, t("nav.more"), size, None, true).max(least) + GAP;
-            let fit = fitting(&widths, (aa.left() - 10.0 - x).max(0.0), more_w);
+            // The language button before it (menu/language_button.rs).
+            let lang_w = super::menu::language_button::width(theme).max(least);
+            let lang = Rect::from_min_size(egui::pos2(aa.left() - 3.0 - lang_w, aa.top()), Vec2::new(lang_w, bh));
+            let fit = fitting(&widths, (lang.left() - 10.0 - x).max(0.0), more_w);
             for (ci, cat) in menu.desktop.iter().enumerate().take(fit) {
                 let r = Rect::from_min_size(egui::pos2(x, cy - bh / 2.0), Vec2::new(widths[ci], bh));
                 let look = if Some(ci) == docked {
@@ -495,6 +490,8 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
                 let col = docked.and_then(|d| menu.desktop.get(d)).map_or(theme.accent(), |c| colour(theme, c));
                 out.clicked |= more_button(ui, theme, state, r, Id::unique(PRIMARY_MORE), active.then_some(col), &rest, size);
             }
+
+            super::menu::language_button::draw(ui, theme, state, lang, super::menu::language_button::At::Bar(rows_height(ctx, theme)));
 
             let aa_resp = named(ui.interact(aa, Id::unique("nav_display_mode"), Sense::click()), true, None, t("nav.display_mode"));
             let fill = if aa_resp.hovered() { theme.hover_over(theme.bg_secondary()) } else { theme.bg_secondary() };
@@ -540,7 +537,15 @@ pub(crate) fn arrow_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
     } else {
         crate::gui::widgets::icons::paint_arrow_right(ui.painter(), ir, ink);
     }
-    if resp.called(t(name)).hint_below(rows_height(ui.ctx(), theme), hint).clicked() && can {
+    let resp = resp.called(t(name));
+    // With the corners, on the page's side of their bar like everything in it (corners.rs).
+    let resp = if crate::gui::pages::menu::corners::on(state) {
+        let (at, pivot) = crate::gui::pages::menu::corners::hint_spot(ui.ctx(), theme, r);
+        resp.hint_at(at, pivot, hint)
+    } else {
+        resp.hint_below(rows_height(ui.ctx(), theme), hint)
+    };
+    if resp.clicked() && can {
         if back {
             crate::gui::history::ask_back(ui.ctx(), state);
         } else {

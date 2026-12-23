@@ -1407,11 +1407,25 @@
                         pints: [(up_to_ft: Some(8000.0), value: 35.0)], quarts: [(up_to_ft: Some(8000.0), value: 40.0)],
                         psi: [(up_to_ft: Some(2000.0), value: 11.0), (up_to_ft: Some(4000.0), value: 12.0), (up_to_ft: Some(6000.0), value: 13.0), (up_to_ft: Some(8000.0), value: 14.0)]),
                 ]),
+            // Chili con carne, hot pack only, 1-inch headspace, PRESSURE CANNER ONLY, pints only (NCHFP,
+            // "Chili Con Carne", from the USDA guide, revised 2015, read 2026-12-22): Pints 75 min; pressures
+            // as carrots. "Caution: Do not thicken." The page prints no time for quarts, so there is none here. The
+            // recipe takes mutton for the beef: the guide cans beef and lamb alike (data/recipes.csv).
+            (recipe: "can_chili", makes: "canned_food_0", kind: Can, fresh: "raw_mutton_0", pick: "pressure_weighted",
+                acid: false, jar: Some("canning_jar_0"), tested: [
+                    (canner: "pressure_weighted",
+                        pints: [(up_to_ft: None, value: 75.0)],
+                        psi: [(up_to_ft: Some(1000.0), value: 10.0), (up_to_ft: None, value: 15.0)]),
+                    (canner: "pressure_dial",
+                        pints: [(up_to_ft: Some(8000.0), value: 75.0)],
+                        psi: [(up_to_ft: Some(2000.0), value: 11.0), (up_to_ft: Some(4000.0), value: 12.0), (up_to_ft: Some(6000.0), value: 13.0), (up_to_ft: Some(8000.0), value: 14.0)]),
+                ]),
         ],
         not_procedures: [
             ("cook_jerky", "jerky's own rule is heat to 160 F first, then dry (its text, F8); drying meat on the water curve waits for a sourced jerky dryness (rung 2)"),
             ("cook_dried_meat", "salting is rung 2: the one complete home salt-by-weight procedure found (a country ham) cures for about 60 days below 40 F"),
             ("cook_mre", "packing field rations is assembly, not a home preserving procedure"),
+            ("cook_ration", "packing food that keeps already is assembly, not a home preserving procedure"),
         ],
         // GAME CHOICE: the chance that eating one jar with a botulism risk gives Botulism. No source
         // gives a chance per jar; CDC: "You cannot see, smell, or taste the toxin that causes
@@ -1659,9 +1673,12 @@
         ("can_applesauce", "canning is preserving's procedure (food_system.ron preserving)"),
         ("can_carrots", "canning is preserving's procedure (food_system.ron preserving)"),
         ("can_potatoes", "canning is preserving's procedure (food_system.ron preserving)"),
+        ("can_chili", "canning is preserving's procedure (food_system.ron preserving)"),
         ("cook_cheese", "warming milk to culture it is cheesemaking, fermenting's procedure"),
         ("cook_coffee", "roasting coffee beans is not a dish and carries no food-safety line"),
         ("cook_sugar", "refining sugar is a process, not a dish"),
+        ("cook_tea", "drying tea leaves is not a dish and carries no food-safety line"),
+        ("mix_energy_drink", "sweet coffee sealed cold is a drink, not a dish"),
     ],
 
     meal_quality_levels: [

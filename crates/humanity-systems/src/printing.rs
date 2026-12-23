@@ -65,8 +65,8 @@ pub struct PrintBook {
     pub printers: Vec<Printer>,
 }
 
-/// One way a thing is made: the key of its line, whether a printer makes it, and whether a person puts it
-/// together from printed parts (`crate::kits`).
+/// One way a thing is made: the key of its line, whether a printer makes it, and whether no home makes it, when the
+/// line says why.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Way {
@@ -75,7 +75,7 @@ pub struct Way {
     #[serde(default)]
     pub prints: bool,
     #[serde(default)]
-    pub kit: bool,
+    pub not_made: bool,
 }
 
 /// Which things go a way: those that fit everything it names.

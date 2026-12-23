@@ -186,8 +186,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     crate::gui::layers::window(ctx, egui::Id::unique("first_minutes_card"), "first_minutes_card", crate::gui::layers::Layer::PageFloat)
         .title_bar(false)
         .resizable(false)
-        // Standing on the unfinished-software warning: egui anchors to the whole screen.
-        .anchor(Align2::RIGHT_BOTTOM, Vec2::new(-16.0, -16.0 - crate::gui::bottom_strip::height(ctx)))
+        // Standing on the unfinished-software warning, beside the corners' icons: egui anchors to the
+        // whole screen.
+        .anchor(Align2::RIGHT_BOTTOM, Vec2::new(-16.0 - crate::gui::pages::menu::corners::sides(ctx).1, -16.0 - crate::gui::bottom_strip::height(ctx)))
         .fixed_size(Vec2::new(340.0, 0.0))
         .frame(egui::Frame::window(&ctx.global_style()).fill(theme.bg_card()))
         .show_fitted(ctx, |ui| {

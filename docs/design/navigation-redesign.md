@@ -1793,6 +1793,9 @@ Snapshot: `menu_phone_realms` (new).
 
 ### 13.22 Every corner's pages in its spot, and a corner opens its own page (operator, 2026-12-21; built the same day)
 
+**Since 2026-12-22 the buttons stand in a column from each corner, not in rows beside it (13.25)**: items 2
+to 4 and 6 below are how it was for a day. Item 1 stands.
+
 The operator: "Let's add all the buttons for the four corners menus to their respective spot.
 Instead of clicking on life and going to a submenu, just go to the life page with its data and what
 not. Life could be a combination of things, including profile."
@@ -1939,7 +1942,7 @@ any of these pages?" Asked whether to fold the app's 45 corner buttons down to 2
    way up): it is wide enough for the corners and 412 tall, where two rows above, two below and the
    strip took 232. On a screen under 500 tall each corner has one row (`navRowsUpTo`), every icon
    there is 44 wide, and with the keyboard up (under 260 tall) the bottom bar and the strip give way.
-   Test: `scripts/tests/corners-sideways-web.test.js`.
+   (The same evening 13.25 gave a phone held sideways the phone's own bar instead.)
 
 **Next, in this order** (each is a deeper blend than the strip, and the strip stays until it lands):
 Studio as the "Go live" part of Watch, Laws as part of Rules, the Devlog's updates in the Roadmap,
@@ -1961,3 +1964,92 @@ Tests: `parts_strip_tests.rs` (`the_operators_folds_lose_no_page`,
 `how_buttons_show_sets_the_bar_in_force`), `corners_tests.rs` (the rules on a bad file, both looks at
 six sizes), `scripts/tests/corners-web.test.js` (the website's strip and icons). Snapshots:
 `corners` (Notes in the Planner), `corners_dev`, `corners_names`, `corners_phone`.
+
+### 13.24 A language button (operator, 2026-12-22; built the same day)
+
+The operator, looking at the website's top right corner on Settings:
+
+> How is someone supposed to change the language on the web presently? We should add it to the
+> settings bar to the right of the WIP bar and left of the lock.
+
+Until now the only ways were Settings > App > Language and the first step of chat's first run, both
+under words a person who needs them may not read.
+
+- **Where**: in the System corner's column, the first icon under System, over the lock (13.25: until
+  then the icons stood in a row, where this was right of the WIP badge and left of the lock). With the
+  two rows it stands left of the button style; with the one-row bar and on a phone, at the right end
+  of the Menu page's header, left of the chat button, a tap away under the bar's Menu button.
+- **What it shows**: two scripts side by side, the usual sign for a choice of language. Its list
+  holds every language file by its own name in its own script (`i18n::languages`,
+  `i18n.languages()`), the one in use marked, and nothing else to read. A new `data/i18n/<code>.json`
+  is in it with no change to either.
+- **A choice** does what the Settings row does and shows there too: it is kept, and the person stays
+  on the page they were on (the website draws that page again; the app turns the words at once).
+- **By keyboard**: Enter or Space opens it on the language in use, the arrows move, Enter chooses,
+  Escape shuts it and goes back to the button.
+
+Code: `src/gui/pages/menu/language_button.rs` (placed by `corners.rs`, `escape_menu.rs` and
+`menu/mod.rs`), `src/gui/widgets/icons.rs` (`paint_translate`); `web/shared/shell.js`
+(`navLanguageButton`, `navLanguageList`), `web/shared/icons.js` (`translate`), `web/pages/menu-app.js`.
+Tests: `language_button_tests.rs`, `scripts/tests/corners-web.test.js`. Checked against the code
+2026-12-22.
+
+With the same words he asked for each icon's name to be spelled downwards from it. That was built and
+shown to him, and 13.25 is what he chose instead; it never landed.
+
+### 13.25 Icons down the sides, the name and what it does beside each (operator, 2026-12-22; built the same day)
+
+The operator, of the corners as 13.22 to 13.24 left them:
+
+> I'm not happy with the current menu. Let's change how it is. Same 4 corners. Icons go vertical from
+> their corner icon with its label. Icons can be by themselves, mouse over shows horizontal text then
+> description continue right. Easier on the eyes. The top remains the life button but, after that
+> becomes the clock horizontally. Then extrapolate to all 4 corners.
+
+This replaces 13.22's rows (its items 2 to 4 and 6) and where 13.19 and 13.23 (item 7) stood things.
+What a corner opens, which pages it holds and in what order, the folds and their strip are unchanged.
+
+1. **A column from each corner.** A realm's pages stand as icons down the window's side from a top
+   corner, up it from a bottom one, the first in the file nearest the corner, so a column reads away
+   from its corner. It is as wide as a bar is tall, joined to its corner's section, edged in the
+   realm's colour and ended at 45 degrees as the sections are. The page on screen's icon is marked.
+   System's begins with the language button (13.24) and ends with More, which holds the Menu's
+   chapters.
+2. **The bars are one row tall and hold little.** Along the top: Life, the clock on its slant, Back and
+   Forward, then at the other end the WIP badge and System. Along the bottom: Play and the door, then the
+   chat and Society. The page stands between the two columns and between the two bars.
+3. **The name, then what it does, on one line.** Resting on an icon opens a line in the icon's own row
+   at once: its name in bold, then its description, running into the page. On the left it runs right,
+   as he asked. **On the right there is no room to its right, so it is mirrored**: the name stays next
+   to the icon and the description stands to its left (his to change). What stands in a bar opens the
+   same line past the bar's edge, between the columns, over neither. A press puts it away; the keyboard
+   landing on an icon opens it too; with hints off it is the name alone.
+4. **How tall an icon stands**: `realms.icon_height` in the file (44 points as shipped), where the
+   window has room for both of a side's columns; less on a lower window, both sides alike, down to 28
+   (a finger's 44 on a touch screen, on the website); below that each column has its share by its count
+   of icons and its last place is **More**, which opens the realm's table of contents. On his TV and at
+   1080 tall every icon stands at 44.
+5. **"How buttons show"** still sets the corners' buttons (13.23 item 4): icons alone unless chosen.
+   With the names chosen a column is as wide as its longest name; in the app only while the two
+   columns take at most two fifths of the window, else the icons alone.
+6. **Phones are unchanged, either way up**: the one-row bar and the Menu page. A phone held sideways on
+   the website had the corners in one row each (13.23 item 7); 412 points hold no column a finger can
+   press, so it now has the phone's bar, as the app's phone does. A tablet has the corners.
+7. **With the words slanted** (`label_style` `diagonal`) there are no columns and a corner opens its
+   table of contents, as before.
+
+What it costs, for him to weigh: every page is narrower by two columns, 96 points in all, and taller by
+nothing it had not already with one-row bars; and on the right side the eye reads the name first only
+from the icon inwards.
+
+Code: `src/gui/pages/menu/corners.rs` (`layout`, `column`, `side_bars`, `sides`, `hint_spot`),
+`src/gui/pages/menu/realm_buttons.rs` (`columns`, `Holds`, `Slot`, `column`),
+`src/gui/pages/menu/bar.rs`, `src/gui/widgets/hint.rs` (`hint_at`), `src/gui/navigation.rs`
+(`Realms::icon_height`), `src/gui/bottom_strip.rs` (`room_above` between the columns);
+`web/shared/shell.js` (`navColumn`, `navColumns`, `navLayoutCorners`, `cornerLine`, `navIsPhone`),
+`scripts/gen-navigation.js`. Checked against the code 2026-12-22.
+
+Tests: `corners_tests.rs`, `hint_tests.rs`, `language_button_tests.rs`;
+`scripts/tests/corners-web.test.js` (what stands where, and the arithmetic in the app's own numbers),
+`scripts/tests/corners-layout-web.test.js` (a browser: low windows, phones, tablets, and every icon's
+line).

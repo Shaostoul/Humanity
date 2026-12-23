@@ -260,5 +260,5 @@ test('the room at the bottom is the strip\'s and the open footer\'s', () => {
     assert.ok(!/--hos-bottom-h\s*:/.test(fs.readFileSync(file, 'utf8')), path.relative(WEB, file) + ' sets --hos-bottom-h: only the shell does');
   }
   // Inside the chat box the shell's parts are hidden, the footer too: no room for either.
-  assert.match(shell, /:root\[data-in-chat-box\] \{ --hos-wip-h: 0px !important; --hos-foot-h: 0px !important; \}/);
+  assert.match(shell, /:root\[data-in-chat-box\] \{ --hos-wip-h: 0px !important; --hos-foot-h: 0px !important;/);
 });

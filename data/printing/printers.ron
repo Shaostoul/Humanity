@@ -30,6 +30,7 @@
             takes: {
                 "steel": "steel_beads_g",
                 "iron": "iron_beads_g",
+                "cast_iron": "iron_beads_g",
                 "stainless_steel": "stainless_steel_beads_g",
                 "aluminum": "aluminum_beads_g",
                 "titanium": "titanium_beads_g",

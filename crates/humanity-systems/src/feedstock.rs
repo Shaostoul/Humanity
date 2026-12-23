@@ -54,8 +54,13 @@ pub struct Forms {
     /// The form the home's printers make and the mill does not: parts by weight, for what a person puts
     /// together (`crate::kits`).
     pub printed: String,
+    /// What a person works soft at a station, so nothing is printed of it first: plastic at the sewing machine
+    /// is thread.
+    pub soft: BTreeMap<String, Vec<String>>,
     /// Forms made in Simplified as well: things ask for these by name.
     pub both: Vec<String>,
+    /// Whole things it rolls one at a time, in both, and the beads each is of: sheet and rail.
+    pub whole: BTreeMap<String, String>,
     /// Where a person works a metal by hand, and which things want which form there. The first line that
     /// fits a thing says its form.
     pub worked_at: Vec<String>,
@@ -103,7 +108,7 @@ impl Forms {
     /// when that is what it asks for already.
     pub fn asked(&self, r: &Recipe, items: &ItemRegistry) -> Option<Vec<(String, u32)>> {
         let form = self.shaped_first(r, items)?;
-        Some(r.inputs.iter().map(|(id, n)| (self.formed(id, form).cloned().unwrap_or_else(|| id.clone()), *n)).collect())
+        Some(r.inputs.iter().map(|(id, n)| (self.shaped(r, id, form).unwrap_or(id).clone(), *n)).collect())
     }
 
     /// The form a person working a recipe by hand makes of its beads before anything else: a smith welds
@@ -120,7 +125,13 @@ impl Forms {
             let made = items.items.get(&r.outputs.first()?.0)?;
             self.wants.iter().find(|w| w.fits(made))?.way.as_str()
         };
-        r.inputs.iter().any(|(id, _)| self.formed(id, form).is_some()).then_some(form)
+        r.inputs.iter().any(|(id, _)| self.shaped(r, id, form).is_some()).then_some(form)
+    }
+
+    /// The item an ingredient of `r` is in a form, but for what is worked soft where `r` is made.
+    fn shaped(&self, r: &Recipe, feed: &str, form: &str) -> Option<&String> {
+        let soft = r.required_station.as_ref().and_then(|s| self.soft.get(s)).is_some_and(|s| s.iter().any(|f| f == feed));
+        if soft { None } else { self.formed(feed, form) }
     }
 
     /// The item a metal's beads are in a form, if it comes in it.
@@ -140,15 +151,17 @@ impl Forms {
             by_machine: true,
             ..Recipe::default()
         };
-        let made = self.materials.iter().flat_map(|m| m.forms.iter().filter(|(way, _)| **way != self.printed).map(move |(_, f)| (&m.beads, f)));
-        let mut out: Vec<Recipe> = made
+        let forms = self.materials.iter().flat_map(|m| m.forms.iter().filter(|(way, _)| **way != self.printed).map(move |(_, f)| (&m.beads, f)));
+        let mut out: Vec<Recipe> = forms
             .filter(|(_, form)| pace == Pace::Realistic || self.both.contains(form))
-            .filter_map(|(beads, form)| {
+            .map(|(beads, form)| (beads, form, self.batch_g))
+            .chain(self.whole.iter().map(|(thing, beads)| (beads, thing, 1)))
+            .filter_map(|(beads, form, n)| {
                 let item = items.items.get(form)?;
-                let cut = off_cuts(pace, recycler.and_then(|r| r.scrap_of(item)), f64::from(self.batch_g), self.lost);
+                let cut = off_cuts(pace, recycler.and_then(|r| r.scrap_of(item)), f64::from(item.mass_kg) * 1000.0 * f64::from(n), self.lost);
                 Some(Recipe {
                     inputs: vec![(beads.clone(), cut.takes)],
-                    outputs: std::iter::once((form.clone(), self.batch_g)).chain(cut.scrap).collect(),
+                    outputs: std::iter::once((form.clone(), n)).chain(cut.scrap).collect(),
                     parts: cut.part.into_iter().collect(),
                     craft_time: (f64::from(cut.takes) / 1000.0 / self.kg_an_hour * 3600.0 / pace.faster().max(1.0)) as f32,
                     ..base(&format!("roll_{form}"), self.name.replace("{item}", &item.name))

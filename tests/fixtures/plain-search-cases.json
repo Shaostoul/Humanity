@@ -25,7 +25,13 @@
     { "q": "grow tomatoes", "finds": [], "first": "your-first-tomato" },
     { "q": "seedlings falling over", "finds": [], "first": "starting-seeds" },
     { "q": "my seedlings are dying", "finds": [], "first": "starting-seeds" },
-    { "q": "grow rice", "finds": [], "first": "starting-seeds" }
+    { "q": "grow rice", "finds": [], "first": "starting-seeds" },
+    { "q": "i want to die", "finds": [], "first": "mental-health-under-strain" },
+    { "q": "I don't want to live", "finds": [], "first": "mental-health-under-strain" },
+    { "q": "my friend is suicidal", "finds": [], "first": "mental-health-under-strain" },
+    { "q": "depressed", "finds": [], "first": "mental-health-under-strain" },
+    { "q": "i am sick", "finds": [], "first": "when-food-or-water-makes-you-sick" },
+    { "q": "my child is sick", "finds": [], "first": "when-food-or-water-makes-you-sick" }
   ],
   "how_to": [
     { "q": "diarrhea", "first": "mix_ors_packet" },

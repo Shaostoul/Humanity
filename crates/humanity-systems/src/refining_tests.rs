@@ -66,6 +66,21 @@ fn a_tonne_of_rock_comes_apart_into_a_tonne() {
     }
 }
 
+/// SALT, LYE AND POTASSIUM BICARBONATE COME OUT OF ROCK (the operator, 2026-12-22, of the things no home made: "Add
+/// them"), and what they are made of is counted once: salt has its chlorine and the sodium for it, lye the
+/// sodium that is left, and water the hydrogen lye leaves. Metal has none of them. The figures are Lodders
+/// 2021's CM column through the atomic weights.
+#[test]
+fn rock_gives_salt_and_lye_and_nothing_is_counted_twice() {
+    let data = store(SIMPLIFIED);
+    let of = |kind: &str| -> BTreeMap<String, f64> { book(&data).apart(book(&data).kind(kind).unwrap(), false).taken.into_iter().collect() };
+    let (carbon, metal) = (of("carbonaceous"), of("metallic"));
+    for (item, grams) in [("salt_food_0", 774.8), ("lye_0", 6428.0), ("potassium_bicarbonate_0", 1049.8), ("water_purified_0", 101_221.0)] {
+        assert!((carbon[item] / grams - 1.0).abs() < 0.001, "a tonne of carbon-rich rock gives {:.1} g of {item}, not {grams}", carbon[item]);
+    }
+    assert!(!metal.contains_key("salt_food_0") && !metal.contains_key("lye_0"), "{metal:?}");
+}
+
 /// TWO SPEEDS, ONE CHEMISTRY. At Simplified each kind of rock has one recipe that gives everything,
 /// sixty times faster than the real machine; at Realistic the machine takes its real half hour for 5 kg,
 /// and the light metals are a second recipe with the seventeen hours more their electricity takes. The
@@ -171,7 +186,7 @@ fn slag_over_what_the_home_keeps_comes_back_as_light_metals() {
     data.insert(SLAG_KEY, SlagKept::Pooled { keep_g: 500_000 });
     let (little, o_home) = run(&data, plain, 499_999);
     assert!((little[slag] - makes(plain)[slag]).abs() < 1e-6 && !little.contains_key("aluminum_beads_g"), "under what it keeps, the slag stays: {little:?}");
-    assert!((o_home - 119.0).abs() < 1.0, "5 kg of stony rock frees {o_home:.1} g of oxygen (23.8 kg a tonne)");
+    assert!((o_home - 116.0).abs() < 1.0, "5 kg of stony rock frees {o_home:.1} g of oxygen (23.2 kg a tonne)");
 
     let (pooled, o_all) = run(&data, plain, 500_000);
     assert!(!pooled.contains_key(slag), "past it, the slag leaves: {pooled:?}");
@@ -224,6 +239,8 @@ fn a_table_that_does_not_add_up_is_refused() {
         ("\"Fe\": 906000.0", "\"Fe\": 990000.0", "g in a tonne"),
         ("density_t_m3: 4.22", "density_t_m3: 0.0", "needs a density above 0"),
         ("\"O\": 337400.0", "\"O\": 1000.0", "does not hold the oxygen"),
+        ("\"Na\": 4000.0", "\"Na\": 100.0", "does not hold the Na its salt_food_0 would need"),
+        ("binds: {\"H\": 0.0438}", "binds: {\"H\": 0.0438, \"Cl\": 0.1}", "does not hold the"),
         ("batch_kg: 5.0", "batch_kg: 0.0", "must be above 0"),
         ("id: \"stony\"", "id: \"metallic\"", "shares its id"),
     ] {

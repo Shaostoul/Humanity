@@ -46,6 +46,8 @@
     user: '<circle cx="24" cy="16" r="10"/><path d="M6,44 A18,18 0 0 1 42,44"/>',
     plan: '<rect x="4" y="7" width="40" height="34" rx="3"/><path d="M13,25 L24,14 L35,25"/><path d="M17,22 L17,34 L31,34 L31,22"/>',
     server: '<rect x="8" y="9" width="32" height="12" rx="2"/><rect x="8" y="27" width="32" height="12" rx="2"/><circle cx="14" cy="15" r="1.5"/><circle cx="14" cy="33" r="1.5"/>',
+    // Two scripts side by side, the usual sign for a choice of language (the app's icons.rs paint_translate).
+    translate: '<path d="M15,4 V10 M3,10 H27 M22,10 L18.5,18 L12.5,25 L4,30 M8,10 L11.5,18 L16,24 L21,28"/><path d="M22,45 L32.5,19 L43,45 M25.5,36.5 H39.5"/>',
     building: '<rect x="8" y="6" width="22" height="38" rx="2"/><path d="M30,20 L40,20 L40,44 L30,44"/><path d="M15,14 L23,14 M15,22 L23,22 M15,30 L23,30"/>',
     users: '<circle cx="18" cy="16" r="8"/><path d="M4,42 A14,14 0 0 1 32,42"/><circle cx="34" cy="18" r="6"/><path d="M32,42 A10,10 0 0 1 44,42"/>',
     // Crown, marks a group the current user created/owns (vs joined).

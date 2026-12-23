@@ -87,6 +87,18 @@ pub struct Take {
     /// Grams of the item one gram of the element makes: hydrogen leaves as water.
     #[serde(default = "one")]
     pub makes: f64,
+    /// Grams of the rock's other elements that go into it with each gram: salt is chlorine and its sodium.
+    /// Oxygen is not named: what an item needs of it comes out of what the rock frees.
+    #[serde(default)]
+    pub binds: BTreeMap<String, f64>,
+}
+
+/// Grams of `element` left in a tonne once everything that binds it has its share: lye is made of the sodium
+/// that salt leaves, and water of the hydrogen that lye leaves. Two that bind each other never settle, which
+/// `deep` turns into a number [`RockBook::from_ron`] refuses.
+fn left_of(takes: &[&Take], holds: &dyn Fn(&str) -> f64, element: &str, deep: usize) -> f64 {
+    let bound = |t: &&Take| Some(t.binds.get(element)? * if deep == 0 { f64::INFINITY } else { left_of(takes, holds, &t.element, deep - 1) });
+    holds(element) - takes.iter().filter_map(bound).sum::<f64>()
 }
 
 fn one() -> f64 {
@@ -218,6 +230,14 @@ impl RockBook {
                 return Err(format!("the rock {:?} holds {sum:.0} g in a tonne", k.id));
             }
             for light in [false, true] {
+                for t in book.takes(light) {
+                    for e in t.binds.keys().chain([&t.element]) {
+                        let g = left_of(&book.takes(light), &|e| k.holds.get(e).copied().unwrap_or(0.0), e, r.takes.len());
+                        if !(g.is_finite() && g >= 0.0) {
+                            return Err(format!("the rock {:?} does not hold the {e} its {} would need", k.id, t.item));
+                        }
+                    }
+                }
                 let a = book.apart(k, light);
                 if a.slag_g < 0.0 || a.gas_g < -0.5 {
                     return Err(format!("the rock {:?} does not hold the oxygen its water and slag would need", k.id));
@@ -243,6 +263,11 @@ impl RockBook {
         self.kinds.iter().find(|k| k.id == id)
     }
 
+    /// What the refinery takes, with the light metals too when `light`.
+    fn takes(&self, light: bool) -> Vec<&Take> {
+        self.refinery.takes.iter().chain(self.refinery.takes_light.iter().filter(|_| light)).collect()
+    }
+
     /// A tonne of `kind` taken apart, with the light metals too when `light`.
     pub fn apart(&self, kind: &RockKind, light: bool) -> Apart {
         let r = &self.refinery;
@@ -250,15 +275,16 @@ impl RockBook {
         let named: f64 = kind.holds.values().sum();
         let fit = (1_000_000.0 / named).min(1.0);
         let holds = |e: &str| kind.holds.get(e).copied().unwrap_or(0.0) * fit;
-        let takes: Vec<&Take> = r.takes.iter().chain(r.takes_light.iter().filter(|_| light)).collect();
-        let taken: Vec<(String, f64)> = takes.iter().map(|t| (t.item.clone(), holds(&t.element) * t.makes)).filter(|(_, g)| *g > 0.0).collect();
+        let takes = self.takes(light);
+        let left = |e: &str| left_of(&takes, &holds, e, takes.len());
+        let taken: Vec<(String, f64)> = takes.iter().map(|t| (t.item.clone(), left(&t.element) * t.makes)).filter(|(_, g)| *g > 0.0).collect();
         // What is neither taken nor a gas stays in the slag with the oxygen it is bound to; the rock's
-        // own oxygen covers that and the water's, and the rest of it is freed.
+        // own oxygen covers that, the water's and the salts', and the rest of it is freed.
         let left: f64 = kind
             .holds
             .iter()
             .filter(|(e, _)| !r.gases.contains(e) && !takes.iter().any(|t| t.element == **e))
-            .map(|(e, g)| g * fit * (1.0 + r.slag_oxygen.get(e).copied().unwrap_or(0.0)))
+            .map(|(e, _)| left(e) * (1.0 + r.slag_oxygen.get(e).copied().unwrap_or(0.0)))
             .sum();
         let out: f64 = taken.iter().map(|(_, g)| g).sum();
         // Where the table names less than the tonne, what it does not name is in the slag.
