@@ -658,9 +658,9 @@ His words, after the discs' and collars' water was shown to be 47% of a home's s
   refuge on the underside under each home, and the comment on `Shield::Bare` in
   `crates/humanity-ship/src/ship_gen/mod.rs`, which still says the discs and collars keep the water.
   *Checked against the code 2026-12-20: the disc is a dry frame (one, at the stern, since 1.18) and
-  the `Shield::Bare` comment says so; the refuge is not built yet.* Its design (2026-12-22, proposed):
-  one steel room of 25 m3 at the foot of each home's lift, for storms and for lost air alike
-  ([ship-life-support.md](ship-life-support.md) section 13.4).
+  the `Shield::Bare` comment says so.* The refuge is built since 2026-12-22: one steel room of 25 m3 at
+  the foot of each home's lift, for storms and for lost air alike
+  ([ship-life-support.md](ship-life-support.md) sections 13.4 and 13.9).
 
 ### 1.17 Decided 2026-12-20: the Captain, his day and year, and shared hangar halls
 

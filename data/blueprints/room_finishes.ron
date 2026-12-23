@@ -95,7 +95,7 @@ RoomFinishCatalog(
         // A wet room is tiled and coved into the floor (rung 3): no timber trim.
         (room_types: ["wetroom"], skirting: "none", crown: "none", material: "white_enamel", casing: "none", sill: "none", chair_rail: "none", picture_rail: "none"),
         // Working rooms: a rubber cove base, no crown, the openings left in their steel.
-        (room_types: ["workshop", "garage", "depot", "hangar", "storage", "recycling", "life_support", "reactor", "engineering", "laboratory", "server_room", "armory", "gym", "medbay", "cargo", "brig", "airlock", "bridge", "computer", "network", "respawner", "observatory"], skirting: "cove_base_100", crown: "none", material: "grey_rubber", casing: "none", sill: "none", chair_rail: "none", picture_rail: "none"),
+        (room_types: ["workshop", "garage", "depot", "hangar", "storage", "recycling", "life_support", "reactor", "engineering", "laboratory", "server_room", "armory", "gym", "medbay", "cargo", "brig", "airlock", "bridge", "computer", "network", "respawner", "observatory", "refuge"], skirting: "cove_base_100", crown: "none", material: "grey_rubber", casing: "none", sill: "none", chair_rail: "none", picture_rail: "none"),
         // Growing rooms and the outdoors: nothing.
         (room_types: ["garden", "ranch", "hydroponics"], skirting: "none", crown: "none", material: "white_enamel", casing: "none", sill: "none", chair_rail: "none", picture_rail: "none"),
     ],

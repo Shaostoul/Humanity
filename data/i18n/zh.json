@@ -18736,6 +18736,8 @@
   "ship_rooms": {
     "home_pod": {
       "pod_lift": "升降梯",
+      "pod_printers": "打印间",
+      "pod_refuge": "避难所",
       "pod_services": "水和空气",
       "pod_stores": "谷仓",
       "pod_trunk": "主干管线",
@@ -43500,6 +43502,8 @@
     "ship_rooms": {
       "home_pod": {
         "pod_lift": "f539ea",
+        "pod_printers": "47e784",
+        "pod_refuge": "e8efd2",
         "pod_services": "0b522d",
         "pod_stores": "ba1401",
         "pod_trunk": "480c16",

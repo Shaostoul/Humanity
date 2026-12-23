@@ -2149,7 +2149,10 @@ impl HomeStructure {
     ///   (`wall_in_storey`: those whose base is on it, and the taller walls rising through it) that
     ///   rise at least `ROOM_DIVIDER_MIN_M` (2.0 m) through it. A 1.0 m guard round a stairwell is
     ///   one room on both sides, so it does not cut the upper hall into pieces.
-    /// - The ground storey floods everywhere, exactly as before storeys.
+    /// - The ground storey floods everywhere, exactly as before storeys. A piece of it is OUTSIDE, and
+    ///   no room, when no zone names it and the edge it lies along is open with nothing on the line
+    ///   (`OpenSpan::height` 0): the ground beside the refuge that stands out from the home pod
+    ///   (2026-12-22), which the map drew as two more rooms called "Home pod".
     /// - A storey above floods only where it has a FLOOR (one of its slabs) AND a ZONE of its own
     ///   storey (`storey_of_zone`) says a room is there. Where there is no slab (a stairwell, an
     ///   elevator shaft, the air over the greenhouse) there is nothing to stand on; where there is a
@@ -2211,6 +2214,15 @@ impl HomeStructure {
             })
             .collect();
 
+        // Whether nothing stands on the edge of the box beside an edge cell; None for a cell inside.
+        let open_edge = |x: usize, z: usize| -> Option<bool> {
+            let (px, pz) = ((x as f32 + 0.5) * CELL, (z as f32 + 0.5) * CELL);
+            let sides = [(z == 0, w, px), (x + 1 == nx, d, pz), (z + 1 == nz, w, w - px), (x == 0, d, d - pz)];
+            let bare = |ei: usize, len: f32, t: f32| {
+                perimeter_pieces(&self.open_shell, w, d, ei, len).iter().any(|(from, to, s)| *from <= t && t <= *to && s.is_some_and(|s| s.height <= 0.0))
+            };
+            sides.iter().enumerate().filter(|(_, s)| s.0).map(|(ei, s)| bare(ei, s.1, s.2)).reduce(|a, b| a && b)
+        };
         let mut rooms: Vec<RoomInfo> = Vec::new();
         // The storey each room was flooded on, beside `rooms` (the zone join matches on it).
         let mut room_storeys: Vec<usize> = Vec::new();
@@ -2271,8 +2283,13 @@ impl HomeStructure {
                     // The first storey above this one whose floor is over any cell of the room:
                     // its ceiling. `storeys.len()` while none is (the room is open to the roof).
                     let mut ceiling = storeys.len();
+                    // Whether nothing stands on any edge of the box it lies along (None: along none).
+                    let mut open = None;
                     while let Some((x, z)) = stack.pop() {
                         count += 1;
+                        if let Some(bare) = open_edge(x, z) {
+                            open = Some(open.unwrap_or(true) && bare);
+                        }
                         minx = minx.min(x);
                         maxx = maxx.max(x);
                         minz = minz.min(z);
@@ -2299,6 +2316,9 @@ impl HomeStructure {
                         let (z0, z1) = (minz as f32 * CELL, (maxz + 1) as f32 * CELL);
                         // Storeys are contiguous, so the storey under the ceiling ends at its floor.
                         let (y0, y1) = (storey.floor, storeys[ceiling - 1].top);
+                        if k == 0 && open == Some(true) && !zones_here.iter().any(|z| z.contains_xz((x0 + x1) * 0.5, (z0 + z1) * 0.5)) {
+                            continue;
+                        }
                         rooms.push(RoomInfo {
                             // Anonymous until the zone join below names it (a covering zone lends
                             // its id + room_type); rooms no zone covers keep this room_N id.

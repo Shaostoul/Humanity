@@ -18738,6 +18738,8 @@ window.HOS_I18N_EN = {
   "ship_rooms": {
     "home_pod": {
       "pod_lift": "Lift",
+      "pod_printers": "Printers",
+      "pod_refuge": "Refuge",
       "pod_services": "Water and air",
       "pod_stores": "Barn",
       "pod_trunk": "The trunk",

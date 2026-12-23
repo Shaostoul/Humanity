@@ -35,6 +35,9 @@ owns it (made 2026-12-20).
   a park or commons cell across Main Street from the drawn homes stands as a plot of its own kind:
   on the steel ship, four parks.
 - **The car at the kerb, 2026-12-20** (section 12.10): a new home's car parks on its street.
+- **The refuge, 2026-12-22** ([ship-life-support.md](ship-life-support.md) section 13.4): a steel room
+  of 25 m3 beside every pod's roller door, its own box outside the pod's 8 x 8 m, with one door that
+  opens inward by hand, a window beside it, and a valve and gauge on each side.
 
 **Not built yet:** the underside's floor, lanes and columns as places to walk (the pod's roller
 door stays shut), the spiral stair, the house floor's own opening over the shaft (the ship's deck
@@ -569,7 +572,7 @@ sound).
 | Freight round the ring | in the hangar halls, with the taxiing craft, on signals | two pods back to back take 16 m of the works strip's 19, so no lane runs round the ring in a strip |
 | The trams | the round line in a 14 m strip of the middle hangar band; 21 along lines under every third cross path, their stops in the works strips | section 12.6 |
 | The ring's air and water plants, batteries | under the shaft cells and the town centre (this page's proposal; where exactly is the generator's) | master plan 3.18.8 sizes them for a ring of 496 homes (about 2,000 m2 of water plant, 500 of air plant); a steel ship ring has 34 times the homes, about 69,000 and 17,000 m2 (derived), together less than half the 204,000 m2 under its 109 shaft cells |
-| Storm refuges | under every floor (master plan 1.16) | not designed yet |
+| Refuges, for a storm or lost air | under every home, in the yard against its pod's aft wall, one door from the lift's landing | 3.5 x 2.6 m, 2.75 m tall inside, 25 m3, steel (built 2026-12-22, data/ship/home_pod.ron) |
 | Feet of the stairs, lifts and ramps | under their cells | section 12 |
 
 ### 10.3 Along and round the ring

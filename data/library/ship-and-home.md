@@ -44,7 +44,10 @@ Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
   metres below the floor, where the home's machines and stores stand. The ship builds one under
   every home's plot, from `data/ship/home_pod.ron` (its header says what each part is and where every size
   comes from; `at` is the pod's corner measured from its plot's corner). Your home's lift rides
-  down to it.
+  down to it. Beside its roller door stands **the refuge**, a small steel room for a solar storm or
+  for the day the ring loses its air. Its walls, its door and its window are in the same file, marked
+  `THE REFUGE`; a door with `auto_open: false` and `control_panel: true`, like the refuge's, opens only
+  when you press E at it, and a `swing` door like that turns the same way for everyone.
 - **A shaft through the ship's deck** (a lift's, a stair's) needs no hole drawn: put walls round it that
   start under the deck and end over it (the deck is 5 metres deep under your plot's floor), each corner
   meeting the next, and the deck opens inside them within a second. A side left open keeps the deck whole.

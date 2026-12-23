@@ -4165,6 +4165,15 @@ ring on both sides, the glass roof's panes letting the sky and the sun through, 
   rides up. First Steps is walked to its end at home. The pod's roller door onto the underside
   stays shut until the underside can be walked; Maps shows the pods as Basement 1. No loops between
   the machines yet.
+- **The refuge at the foot of every home's lift** (2026-12-22; the operator said yes to "A refuge at the
+  foot of every home's lift, one room for both storms and lost air"): a steel room of 25 m3 beside the
+  pod's roller door, a few steps from the lift, for a solar storm or for the day the ring loses its
+  air. Its one door turns inward, toward the air it holds, and is worked by hand with E at the valve
+  beside it, from either side, with no power; a window beside the valve shows what is beyond. Inside are
+  two steel benches (E sleeps on one), carbon dioxide canisters and an oxygen bottle, a week for two
+  people. Find it on the map as "Refuge". The valve, the gauge and the air bottles do nothing yet: they wait for the
+  ring's air to be lost for real (docs/design/ship-life-support.md, section 13.9, rung 3).
+  Rules held by crates/humanity-ship/src/refuge_tests.rs.
 - **The ship's places** (crates/humanity-ship/src/ring_plots.rs): twelve homestead plots on the
   row pairs nearest halfway along the ring, each with its street (the path round the ring) and
   front walk; the spine (the cross path at the floor's lowest point) joining every street; and the
