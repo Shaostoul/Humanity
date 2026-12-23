@@ -210,7 +210,7 @@ impl SoilPhData {
             },
             Err(e) => format!("{} could not be read ({e})", path.display()),
         };
-        humanity_core::embedded_data::note_builtin_copy("garden/soil_ph.ron", why);
+        humanity_core::embedded_data::note_unreadable("garden/soil_ph.ron", why);
         Self::parse(SOIL_PH_RON).expect("the shipped data/garden/soil_ph.ron parses")
     }
 

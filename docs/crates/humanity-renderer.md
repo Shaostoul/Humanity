@@ -15,10 +15,10 @@ static check cannot see.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - no gate (every build): `renderer/`, `assets/`
-- **Size:** 84,215 lines in 93 files, 4,077 of them in 10 test files.
+- **Size:** 84,164 lines in 93 files, 4,077 of them in 10 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `renderer/materials.rs` 500 of 500, `renderer/tree_cards.rs` 450 of 450, `renderer/celestial.rs` 1,945 of 1,950, `renderer/capture.rs` 299 of 300, `renderer/tree_species.rs` 743 of 750, `renderer/mod.rs` 2,740 of 2,800, `renderer/tree_allometry.rs` 540 of 560, `renderer/tree_mesh.rs` 5,953 of 6,400, `renderer/scene_draw.rs` 665 of 750, `renderer/surface.rs` 355 of 500, `renderer/overlay_draw.rs` 390 of 550, `renderer/material_bind_groups.rs` 241 of 350, `renderer/view_depth.rs` 160 of 250, `renderer/shadow_cutout.rs` 102 of 250.
-- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 79, `wasm` 10.
-- **May use** (the plan): core, terrain. **Uses today** (references in non-test code): core 99, terrain 38.
+- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 78, `wasm` 10.
+- **May use** (the plan): core, terrain. **Uses today** (references in non-test code): core 100, terrain 38.
 - **May be used by** (the plan): gui, engine, base, app. **Used today by:** engine 421, gui 76, base 2.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 632 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):

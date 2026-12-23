@@ -194,7 +194,7 @@ pub fn install() -> &'static Glossary {
         let parsed: GlossaryFile = match read(&bytes) {
             Ok(g) => g,
             Err(e) => {
-                humanity_core::embedded_data::note_builtin_copy("glossary.json", format_args!("{} does not parse ({e})", path.display()));
+                humanity_core::embedded_data::note_unreadable("glossary.json", format_args!("{} does not parse ({e})", path.display()));
                 match read(humanity_core::embedded_data::GLOSSARY_JSON.as_bytes()) {
                     Ok(g) => g,
                     Err(e2) => {

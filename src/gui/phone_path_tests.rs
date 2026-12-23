@@ -88,7 +88,7 @@ const SETTLE: usize = 24;
 
 /// The files "not used this run" Settings > Data lists while the sweep draws it: a fixed sample
 /// (data_folder.rs `not_used_here`, `not_used_sample`), so its count is the page's. The process's own
-/// list (`embedded_data::builtin_copies_this_run`) is filled by the data loaders' own tests with their
+/// list (`embedded_data::unused_files`) is filled by the data loaders' own tests with their
 /// temp folders' broken files: in `just verify` (2026-11-27) it counted 19 faults where the sweep alone
 /// counted 8, so the scene was held to no number until 2026-11-29 (the critic's third look: then its
 /// phone layout went unmeasured; data_folder.rs also measures those lines at a phone's width, wherever

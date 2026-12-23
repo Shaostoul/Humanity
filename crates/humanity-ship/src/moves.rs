@@ -69,7 +69,7 @@ impl SharedWorldRules {
         match from_disk {
             Ok(rules) => rules,
             Err(why) => {
-                humanity_core::embedded_data::note_builtin_copy("ship/shared_world.ron", why);
+                humanity_core::embedded_data::note_unreadable("ship/shared_world.ron", why);
                 Self::parse(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/shared_world.ron")))
                     .expect("the built-in data/ship/shared_world.ron parses (moves.rs tests)")
             }

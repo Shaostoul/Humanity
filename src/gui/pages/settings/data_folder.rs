@@ -11,13 +11,16 @@
 //! - each file it KEPT because it was edited, with "Use the game's copy" (moves the player's file
 //!   aside as `<name>.yours-<version>`, never deletes it) and "Show the file";
 //! - each file this run did not use because this version cannot read it, and why (BUG-163 part
-//!   1's `[built-in data copy]` line), so a player whose edit did nothing can see why.
+//!   1's `[built-in data copy]` line), so a player whose edit did nothing can see why; apart from
+//!   them, those the game has no copy of its own for, whose things are missing from it. Each is also
+//!   said once on the screen when it is found (gui/unread_files.rs).
 
 use egui::RichText;
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, with_hint};
 use crate::gui::HintDisplay;
+use humanity_core::embedded_data::UnusedFile;
 use humanity_core::i18n::{t, tf, tn};
 use humanity_core::storage::refresh::{self, View};
 
@@ -31,27 +34,28 @@ enum Asked {
 #[cfg(test)]
 thread_local! {
     /// ONE TEST THREAD draws the files "not used this run" from a fixed list (2026-11-29, BUG-432): the
-    /// real list is the whole process's (embedded_data.rs `builtin_copies_this_run`), and the data
+    /// real list is the whole process's (embedded_data.rs `unused_files`), and the data
     /// loaders' own tests fill it with their temp folders' paths, so the phone sweep's counts of
     /// Settings > Data moved with whichever tests ran beside it (gui/phone_path_tests.rs). A fixed list,
     /// not none, so the sweep still measures how those lines lay out on a phone (the critic's third look).
-    static NOT_USED_HERE: std::cell::RefCell<Option<Vec<(String, String)>>> = const { std::cell::RefCell::new(None) };
+    static NOT_USED_HERE: std::cell::RefCell<Option<Vec<UnusedFile>>> = const { std::cell::RefCell::new(None) };
 }
 
 /// Draw the files not used this run from `list` on this thread (`NOT_USED_HERE`), or (None) from the
 /// process's own list again.
 #[cfg(test)]
-pub(crate) fn not_used_here(list: Option<Vec<(String, String)>>) {
+pub(crate) fn not_used_here(list: Option<Vec<UnusedFile>>) {
     NOT_USED_HERE.with(|h| *h.borrow_mut() = list);
 }
 
 /// The fixed files not used that the phone sweep draws (gui/phone_path_tests.rs) and the width test
-/// below measures: two lines as a player meets them, one with a long path.
+/// below measures: a line of each list as a player meets them, one with a long path.
 #[cfg(test)]
-pub(crate) fn not_used_sample() -> Vec<(String, String)> {
+pub(crate) fn not_used_sample() -> Vec<UnusedFile> {
+    let file = |rel: &str, why: &str, built_in: bool| UnusedFile { rel: rel.into(), why: why.into(), built_in, unreadable: true };
     vec![
-        ("status_effects.csv".to_string(), "this version cannot read line 21: a column it does not know".to_string()),
-        ("ships/hulls/long_range_hauler_with_a_very_long_file_name_that_runs_on.ron".to_string(), "it names a part this version does not have".to_string()),
+        file("status_effects.csv", "this version cannot read line 21: a column it does not know", true),
+        file("ships/hulls/long_range_hauler_with_a_very_long_file_name_that_runs_on.ron", "it names a part this version does not have", false),
     ]
 }
 
@@ -59,7 +63,7 @@ pub(crate) fn not_used_sample() -> Vec<(String, String)> {
 pub(super) fn draw_data_folder(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay) {
     let Some(view) = refresh::view() else { return };
     #[allow(unused_mut)]
-    let mut not_used = humanity_core::embedded_data::builtin_copies_this_run();
+    let mut not_used = humanity_core::embedded_data::unused_files();
     #[cfg(test)]
     if let Some(fixed) = NOT_USED_HERE.with(|h| h.borrow().clone()) {
         not_used = fixed;
@@ -94,7 +98,7 @@ fn small(ui: &mut egui::Ui, theme: &Theme, text: &str, color: egui::Color32) {
 
 /// Draw `view` (and the files this run did not use) and return what was pressed. Pure apart from
 /// the drawing, so a test can draw any state of the folder.
-fn draw_view(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay, view: &View, not_used: &[(String, String)]) -> Option<Asked> {
+fn draw_view(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay, view: &View, not_used: &[UnusedFile]) -> Option<Asked> {
     let mut asked = None;
     ui.label(RichText::new(t("settings.data_folder.title")).color(theme.text_secondary()).strong());
     ui.add_space(theme.spacing_xs);
@@ -148,11 +152,17 @@ fn draw_view(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay, view: &View, n
         }
     }
 
-    if !not_used.is_empty() {
+    // Those the game had its own copy of, and those it did not (a mod's file, a character's), whose
+    // things are missing from the game.
+    for (built_in, intro) in [(true, "settings.data_folder.not_used_intro"), (false, "settings.data_folder.no_copy_intro")] {
+        let mut files = not_used.iter().filter(|f| f.built_in == built_in).peekable();
+        if files.peek().is_none() {
+            continue;
+        }
         ui.add_space(theme.spacing_xs);
-        small(ui, theme, t("settings.data_folder.not_used_intro"), theme.text_secondary());
-        for (rel, why) in not_used {
-            small(ui, theme, &format!("{rel}: {why}"), theme.warning());
+        small(ui, theme, t(intro), theme.text_secondary());
+        for f in files {
+            small(ui, theme, &format!("{}: {}", f.rel, f.why), theme.warning());
         }
     }
     asked
@@ -169,7 +179,7 @@ mod tests {
     use humanity_core::storage::refresh::{NotWritten, Report};
 
     /// The words drawn for `view`, and what a press would ask for (none: nothing is pressed).
-    fn drawn(view: &View, not_used: &[(String, String)]) -> Vec<String> {
+    fn drawn(view: &View, not_used: &[UnusedFile]) -> Vec<String> {
         let theme = crate::gui::theme::load_theme();
         let ctx = crate::gui::headless::context();
         let out = ctx.run_pass(egui::RawInput::default(), |ctx| {
@@ -250,7 +260,10 @@ mod tests {
                 failed: vec![NotWritten { file: "recipes.csv".into(), why: "it could not be written (in use)".into() }],
             }),
         };
-        let not_used = vec![("status_effects.csv".to_string(), "this version cannot read line 21".to_string())];
+        let not_used = vec![
+            UnusedFile { rel: "status_effects.csv".into(), why: "this version cannot read line 21".into(), built_in: true, unreadable: true },
+            UnusedFile { rel: "quests/my_own.ron".into(), why: "3:7: Expected comma".into(), built_in: false, unreadable: true },
+        ];
         let texts = drawn(&view, &not_used);
         let has = |want: &str| texts.iter().any(|t| t.contains(want));
         assert!(has("Holds the data files of version 0.1490.0."), "{texts:?}");
@@ -260,6 +273,11 @@ mod tests {
         assert_eq!(texts.iter().filter(|t| *t == "Show the file").count(), 1, "{texts:?}");
         assert!(has("Not brought up to date: recipes.csv: it could not be written (in use)"), "{texts:?}");
         assert!(has("status_effects.csv: this version cannot read line 21"), "{texts:?}");
+        // A file the game has no copy of is never said to be replaced by one (BUG-673). Seen red
+        // 2026-12-22 with every file under the one heading: the second heading missing.
+        let at = |want: &str| texts.iter().position(|t| t.contains(want)).unwrap_or_else(|| panic!("no line says {want:?}: {texts:?}"));
+        assert!(at("the game used its own copy instead") < at("status_effects.csv"), "{texts:?}");
+        assert!(at("status_effects.csv") < at("the game has no copy of its own") && at("the game has no copy of its own") < at("quests/my_own.ron"), "{texts:?}");
 
         // A folder written before stamps: the last update says it came from an earlier version.
         let mut first = view.clone();

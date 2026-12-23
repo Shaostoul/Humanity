@@ -304,10 +304,9 @@ pub struct ShowcaseCfg {
     pub tower_overrides: HashMap<String, String>,
 }
 
-/// Read data/world/showcase.ron. `None` when it is absent or does not parse.
+/// Read data/world/showcase.ron, or the copy built into the exe when it is absent or does not read.
 pub fn load_showcase(data_dir: &Path) -> Option<ShowcaseCfg> {
-    let text = std::fs::read_to_string(data_dir.join("world").join("showcase.ron")).ok()?;
-    ron::from_str(&text).ok()
+    humanity_core::embedded_data::load_data_or_embedded(data_dir, "world/showcase.ron", humanity_core::data_parse::parse_ron).ok()
 }
 
 /// The crop in each of a tower's `cups` cups: `plants` cycled until every cup

@@ -49,6 +49,8 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     }) {
         crate::engine::net_route::reload_planet_defs(state);
     }
+    // What the loaders could not read since the last frame, on the screen once (gui/unread_files.rs).
+    crate::gui::unread_files::tell(&mut state.gui_state, &state.data_dir);
     // Plant-visual hot-reload (v0.862): saving data/plants_visual.ron
     // regenerates every procedural plant next frame (the rebuild re-reads
     // the file; zeroing the signature forces it) - edit a leaf color,

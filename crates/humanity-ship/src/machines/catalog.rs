@@ -46,34 +46,19 @@ impl MachineCatalog {
     }
 
     /// The catalog beside the machine files in `machines_dir` (its `catalog.ron`), disk first,
-    /// else the copy built into the exe; with no folder, the built-in copy. A catalog that does
-    /// not parse is said in the log and comes back empty, so every placed type is then skipped
-    /// as unknown (`MachineHome::placements`) rather than drawn from a stale copy.
+    /// else the copy built into the exe; with no folder, the built-in copy.
+    ///
+    /// One this version cannot read, for a typo or because it is newer than the exe, is replaced
+    /// whole by the built-in copy, and the log and the screen say which file and why
+    /// (`embedded_data::load_file_or_embedded`). Until BUG-673 it came back EMPTY, so that no home was
+    /// drawn from a stale copy: in play that took every bed, crop, lamp and machine out of the home
+    /// and nothing on the screen said why. A copy one release old, said so, is the better of the two;
+    /// a type only the unread file has is skipped as unknown (`MachineHome::placements`), as before.
     pub fn load(machines_dir: Option<&Path>) -> Self {
         let rel = format!("machines/{CATALOG_FILE}");
-        let on_disk = machines_dir.map(|d| d.join(CATALOG_FILE)).and_then(|p| std::fs::read_to_string(&p).ok().map(|t| (p, t)));
-        let (text, from) = match on_disk {
-            Some((p, t)) => (t, p.display().to_string()),
-            None => match humanity_core::embedded_data::get_embedded(&rel) {
-                Some(s) => {
-                    if let Some(d) = machines_dir {
-                        humanity_core::embedded_data::note_builtin_copy(&rel, format_args!("{} has no {CATALOG_FILE}", d.display()));
-                    }
-                    (s.to_string(), format!("the built-in {rel}"))
-                }
-                None => {
-                    log::warn!("machines: no {CATALOG_FILE} on disk or built in; every machine type is unknown");
-                    return Self::default();
-                }
-            },
-        };
-        match Self::parse(&humanity_core::data_words::text(&rel, text)) {
-            Ok(c) => c,
-            Err(e) => {
-                log::warn!("machines: failed to parse {from}: {e}; every machine type is unknown until it parses");
-                Self::default()
-            }
-        }
+        let path = machines_dir.unwrap_or(Path::new("")).join(CATALOG_FILE);
+        // Err only when the built-in copy does not parse either, which a test forbids; the log has it.
+        humanity_core::embedded_data::load_text_file_or_embedded(&path, &rel, Self::parse).unwrap_or_default()
     }
 
     /// Every type, keyed by id: the machines, then the furniture, each piece of furniture under

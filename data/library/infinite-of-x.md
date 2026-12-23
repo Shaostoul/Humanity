@@ -74,8 +74,9 @@ the repo audit).
 
 All v0.123.0 migrations follow the same shape: top-level `pub fn load_X(data_dir)`
 in `src/gui/mod.rs` returning an owned Vec, populated into `GuiState` at startup
-in `lib.rs`, consumed by pages from `state.X`. Graceful fallback to empty Vec on
-missing/malformed input, pages render an empty filter row rather than crashing.
+in `lib.rs`, consumed by pages from `state.X`. They fell back to an empty Vec on
+missing/malformed input. Do not copy that part: since BUG-673 (2026-12-22) a file that does not
+read gives the copy built into the exe (step 3 of the template below).
 
 ### Migrated in v0.133.0
 
@@ -146,7 +147,7 @@ When you move a hardcoded list into a data file, follow this template:
 
 1. **Create the data file** under `data/<category>/<name>.{json,ron,csv,toml}`. Pick the format that fits the shape of the data (CSV for flat tables, TOML for small config, RON for Rust-shaped structs, JSON for universal consumption).
 2. **Define the schema** as a Rust struct (or TypeScript if web-only) with `#[derive(Deserialize)]`. Put the struct next to the code that uses it.
-3. **Replace the hardcoded vec!** with a load function. Graceful fallback: if the file is missing or malformed, log a warning and return a sensible default (often an empty vec), do not panic.
+3. **Replace the hardcoded vec!** with a load function that reads through `humanity_core::embedded_data::load_data_or_embedded(data_dir, "<file>", parse)`, and build the file into the exe (a constant, a line in `get_embedded` and the same line in `EMBEDDED_KEYS`, all in `embedded_data.rs`). A file that is missing, or that this version cannot read, then gives the built-in copy; the log says it once, the screen names the file and its line, and Settings > Data lists it. **Never return an empty list because a file did not parse**: on 2026-12-22 that emptied a home of every bed, crop and machine, and nothing on the screen said why (BUG-673). A file too big to build in calls `note_refused` instead, so the screen says that what it holds is missing.
 4. **Hot reload** where it makes sense: `AssetManager` + `FileWatcher` already exist. Subscribe to changes, re-parse on file change.
 5. **Schema file**: if the data shape is complex, add `schemas/<name>.toml` documenting the fields, valid ranges, and relationships. Modders read this first.
 6. **Documentation**: add an entry to `docs/FEATURES.md` under the relevant system so the capability is discoverable.

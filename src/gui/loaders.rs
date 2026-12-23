@@ -39,27 +39,14 @@ use humanity_systems::inventory::placed::PlacedItem;
 /// (`kind == "software"`) and real-world help services (`kind == "service"`), in
 /// one flat list tagged with its category and kind. The web Tools page reads the
 /// same file, which is what keeps the two clients in step.
-/// `data_dir` is the root data directory (e.g. from AssetManager).
-/// Returns an empty Vec on any error (graceful degradation).
+/// `data_dir` is the root data directory (e.g. from AssetManager). The copy built into the exe
+/// when the file is absent or this version cannot read it.
 #[cfg(feature = "native")]
 pub fn load_external_catalog(data_dir: &std::path::Path) -> Vec<CatalogEntry> {
-    let path = data_dir.join("external").join("catalog.json");
-    let bytes = match std::fs::read_to_string(&path) {
-        Ok(b) => b,
-        Err(e) => {
-            eprintln!("[external] Failed to read {}: {}", path.display(), e);
-            return Vec::new();
-        }
-    };
     // The shape (categories, each with its id, kind and file types, holding entries) is read in
     // software/catalog.rs, with each entry's detection, Steam and winget fields.
-    match crate::software::catalog::parse(&humanity_core::data_words::text("external/catalog.json", bytes)) {
-        Ok(entries) => entries,
-        Err(e) => {
-            eprintln!("[external] Failed to parse external/catalog.json: {}", e);
-            Vec::new()
-        }
-    }
+    let parse = |text: &str| crate::software::catalog::parse(text).map_err(|e| e.to_string());
+    humanity_core::embedded_data::load_text_or_embedded(data_dir, "external/catalog.json", parse).unwrap_or_default()
 }
 
 // ─── Infinite-of-X data loaders (v0.123.0) ─────────────────────────────────

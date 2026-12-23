@@ -72,7 +72,10 @@ make balances and histories say that Solana did not answer. A busy server needs 
   and the page says so while it is a practice one. A server's owner may name another Solana server for
   mainnet (`SOLANA_RPC_URL`).
 - **The history** asks about two addresses: the wallet's, and where it keeps its USDC. USDC paid into an account
-  that is already there is listed under that account alone.
+  that is already there is listed under that account alone. Both lists are asked for at once, and what each
+  transaction moved in one question after them. Solana's public servers take 2 to 6 seconds for each, so the
+  amounts are waited for until 10 of the 12 seconds are gone; then the rows go out without them, marked not
+  `read`, and the page offers to ask again (BUG-672).
 - The server cuts Solana's answers down to what the page shows: the validators are 314 KB as Solana
   sends them, ten transactions about 300 KB.
 - **Why payments are off at first:** in some places passing payments on for other people may need a licence:

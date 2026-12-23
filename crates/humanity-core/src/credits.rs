@@ -148,21 +148,11 @@ pub struct Credits {
 }
 
 impl Credits {
-    /// Load `data/credits.ron`. A missing or broken file yields an empty list
-    /// and a warning rather than a panic: a bad data edit must not make the
-    /// game unstartable.
+    /// Load `data/credits.ron`, or the copy built into the exe when it is absent or does not read:
+    /// the names and licences the page owes its sources must not go missing for a typo (BUG-673).
     pub fn load(data_dir: &Path) -> Self {
-        let p = data_dir.join("credits.ron");
-        let mut credits = match std::fs::read_to_string(&p)
-            .map_err(|e| e.to_string())
-            .and_then(|t| ron::from_str::<Credits>(&crate::data_words::text("credits.ron", t)).map_err(|e| e.to_string()))
-        {
-            Ok(c) => c,
-            Err(e) => {
-                log::warn!("credits: {} failed to load: {e}", p.display());
-                Credits::default()
-            }
-        };
+        let mut credits: Credits =
+            crate::embedded_data::load_data_or_embedded(data_dir, "credits.ron", crate::data_parse::parse_ron).unwrap_or_default();
         credits.contributions = load_contributions(data_dir);
         credits
     }
@@ -172,23 +162,13 @@ impl Credits {
     }
 }
 
-/// Load `data/contributions.json`, newest first. Missing or broken: an empty log and a warning.
+/// Load `data/contributions.json`, newest first, or the copy built into the exe.
 pub fn load_contributions(data_dir: &Path) -> Vec<Contribution> {
-    let p = data_dir.join("contributions.json");
-    match std::fs::read_to_string(&p)
-        .map_err(|e| e.to_string())
-        .and_then(|t| serde_json::from_str::<ContributionsFile>(&t).map_err(|e| e.to_string()))
-    {
-        Ok(f) => {
-            let mut log = f.contributions;
-            log.sort_by(|a, b| b.taken_in.cmp(&a.taken_in).then_with(|| b.id.cmp(&a.id)));
-            log
-        }
-        Err(e) => {
-            log::warn!("credits: {} failed to load: {e}", p.display());
-            Vec::new()
-        }
-    }
+    let mut log = crate::embedded_data::load_data_or_embedded(data_dir, "contributions.json", crate::data_parse::parse_json::<ContributionsFile>)
+        .map(|f| f.contributions)
+        .unwrap_or_default();
+    log.sort_by(|a, b| b.taken_in.cmp(&a.taken_in).then_with(|| b.id.cmp(&a.id)));
+    log
 }
 
 /// The OpenStreetMap notice, for the two surfaces that DRAW OSM data: the Maps

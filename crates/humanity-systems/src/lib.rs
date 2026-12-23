@@ -58,6 +58,8 @@ mod day_energy_tests;
 // split, 2026-10-31): crossing_tests/mod.rs.
 #[cfg(test)]
 mod crossing_tests;
+#[cfg(test)]
+mod unread_file_tests;
 pub mod combat;
 pub mod quests;
 pub mod crafting;

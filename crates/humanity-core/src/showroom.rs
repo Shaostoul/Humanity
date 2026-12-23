@@ -20,20 +20,13 @@ pub struct Backdrop {
     pub sphere: bool,
 }
 
-/// Load the backdrop list from `data/showroom/backdrops.ron`. Returns a single neutral
-/// fallback if the file is missing/invalid so the showroom always has at least one.
+/// Load the backdrop list from `data/showroom/backdrops.ron`, or the copy built into the exe when
+/// the file is absent or does not read. A list with none in it gives a single neutral one, so the
+/// showroom always has at least one.
 pub fn load_backdrops(data_dir: &Path) -> Vec<Backdrop> {
-    let path = data_dir.join("showroom").join("backdrops.ron");
-    match std::fs::read_to_string(&path) {
-        Ok(text) => match ron::from_str::<Vec<Backdrop>>(&crate::data_words::text("showroom/backdrops.ron", text)) {
-            Ok(v) if !v.is_empty() => v,
-            Ok(_) => fallback(),
-            Err(e) => {
-                log::warn!("showroom: failed to parse backdrops.ron: {e}");
-                fallback()
-            }
-        },
-        Err(_) => fallback(),
+    match crate::embedded_data::load_data_or_embedded(data_dir, "showroom/backdrops.ron", crate::data_parse::parse_ron::<Vec<Backdrop>>) {
+        Ok(v) if !v.is_empty() => v,
+        _ => fallback(),
     }
 }
 

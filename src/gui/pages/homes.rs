@@ -112,21 +112,10 @@ pub struct CannotCloseData {
     pub footer: String,
 }
 
-/// Pure loader (unit-tested below): parse data/self_sufficiency/cannot_close.ron.
-/// Missing or malformed file yields empty data (the panel hides; the page still works).
+/// Pure loader (unit-tested below): parse data/self_sufficiency/cannot_close.ron, or the copy built
+/// into the exe when the file is missing or does not read.
 pub fn load_cannot_close(data_dir: &std::path::Path) -> CannotCloseData {
-    let path = data_dir.join("self_sufficiency").join("cannot_close.ron");
-    let text = match std::fs::read_to_string(&path) {
-        Ok(t) => t,
-        Err(_) => return CannotCloseData::default(),
-    };
-    match ron::from_str::<CannotCloseData>(&humanity_core::data_words::text("self_sufficiency/cannot_close.ron", text)) {
-        Ok(d) => d,
-        Err(e) => {
-            eprintln!("load_cannot_close: failed to parse {}: {e}", path.display());
-            CannotCloseData::default()
-        }
-    }
+    humanity_core::embedded_data::load_data_or_embedded(data_dir, "self_sufficiency/cannot_close.ron", humanity_core::data_parse::parse_ron).unwrap_or_default()
 }
 
 /// Load-once cache. Same pattern as laws/glossary: `humanity_core::storage::data_dir()` is the
@@ -992,12 +981,12 @@ mod tests {
         }
     }
 
-    /// A missing file degrades to empty data (panel hides), never a panic.
+    /// A missing file gives the copy built into the exe, never a panic or a hidden panel.
     #[test]
-    fn cannot_close_missing_file_is_empty() {
+    fn cannot_close_missing_file_is_the_built_in_copy() {
         let data = super::load_cannot_close(std::path::Path::new("data/definitely_not_a_dir"));
-        assert!(data.entries.is_empty());
-        assert!(data.intro.is_empty());
+        assert_eq!(data.entries.len(), super::load_cannot_close(std::path::Path::new("data")).entries.len());
+        assert!(!data.intro.is_empty());
     }
 
     #[test]

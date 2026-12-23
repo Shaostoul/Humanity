@@ -133,7 +133,7 @@ pub fn tuning() -> &'static ScreensTuning {
             Err(why) => {
                 // The copy built into the exe, used when the data folder's copy cannot be, and
                 // said so the way every data file says it (the compiled-in check holds this).
-                humanity_core::embedded_data::note_builtin_copy("gui/screens.json", format!("{} could not be used ({why})", path.display()));
+                humanity_core::embedded_data::note_unreadable("gui/screens.json", format!("{} could not be used ({why})", path.display()));
                 const BUILT_IN: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/screens.json"));
                 parse(BUILT_IN).unwrap_or_default()
             }

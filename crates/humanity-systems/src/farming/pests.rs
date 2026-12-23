@@ -338,7 +338,7 @@ impl PestData {
             },
             Err(e) => format!("{} could not be read ({e})", path.display()),
         };
-        humanity_core::embedded_data::note_builtin_copy("garden/pests.ron", why);
+        humanity_core::embedded_data::note_unreadable("garden/pests.ron", why);
         Self::parse(PESTS_RON).expect("the shipped data/garden/pests.ron parses")
     }
 

@@ -301,7 +301,7 @@ fn load() -> Vec<Lang> {
         match std::fs::read_to_string(&path) {
             Ok(text) => {
                 if !lang.add(&text, Source::File(path.clone())) {
-                    crate::embedded_data::note_builtin_copy(
+                    crate::embedded_data::note_unreadable(
                         &format!("i18n/{code}.json"),
                         format_args!("{} does not parse", path.display()),
                     );

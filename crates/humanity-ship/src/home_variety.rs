@@ -79,18 +79,15 @@ impl Recipe {
         ron::from_str(text).map_err(|e| e.to_string())
     }
 
-    /// Home kind `kind`'s recipe from `data_dir`, None with no file. A recipe that does not parse is
-    /// said in the log, and its kind's plots all take their kind's defaults.
+    /// Home kind `kind`'s recipe from `data_dir`, None with no file (its kind's plots then all take
+    /// their kind's defaults). One this version cannot read is the copy built into the exe, and the
+    /// log and the screen say so (BUG-673).
     pub fn load(data_dir: &Path, kind: &str) -> Option<Self> {
-        let path = data_dir.join(VARIETY_DIR).join(format!("{kind}.ron"));
-        let text = std::fs::read_to_string(&path).ok()?;
-        match Self::parse(&text) {
-            Ok(r) => Some(r),
-            Err(e) => {
-                log::warn!("home variety: {} does not parse, so its plots take their defaults: {e}", path.display());
-                None
-            }
+        let rel = format!("{VARIETY_DIR}/{kind}.ron");
+        if !data_dir.join(&rel).is_file() {
+            return None;
         }
+        humanity_core::embedded_data::load_text_or_embedded(data_dir, &rel, Self::parse).ok()
     }
 }
 
