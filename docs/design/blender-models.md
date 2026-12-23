@@ -58,18 +58,28 @@ wherever one truly fits.
 
 ## 3. How the game draws a model's own surface
 
-glTF, the file format, carries up to three pictures: the colour; "ORM", three grey pictures in one (how
-**o**pen each spot is to the light, how **r**ough, how **m**etal); and a relief. A file that has the
-second now draws as **material type 30** (`fs_surface`, [materials-and-pipelines.md](materials-and-pipelines.md)).
-A file with a colour only (the Kenney palettes) draws as type 19, as it always did.
+glTF, the file format, carries up to four pictures for each material: the colour; "ORM", three grey
+pictures in one (how **o**pen each spot is to the light, how **r**ough, how **m**etal); a relief; and what
+it gives off by itself. A material that says how metal or glossy it is, by a picture or by its numbers, or
+that has a relief, a glow or clear glass, draws as **material type 30** (`fs_surface`,
+[materials-and-pipelines.md](materials-and-pipelines.md)). A matt one with a colour only (the Kenney
+palettes, every plant) draws as type 19, whose clear parts are cut away.
 
-- **Loading** (`src/assets/model_pictures.rs`): the pictures, with the file's own numbers multiplied in.
+- **Loading** (`src/assets/model_pictures.rs`): the first mesh whole, one run of triangles for each of its
+  materials, and each material's pictures with the file's own numbers multiplied in.
   `src/engine/machine_models.rs` reads a home's model files several at a time.
 - **On the graphics card** (`src/renderer/model_materials.rs`): the colour with the openness in its
   alpha; and one more picture holding the relief's two directions, the roughness and the metal, in the
-  slot only a ring floor used before (group 3, binding 11). Both have all their smaller copies, so a
-  model does not sparkle across a room. Where a relief is averaged away in a smaller copy, that copy is
-  made rougher by as much (Toksvig 2005).
+  slot only a ring floor used before (group 3, binding 11), with the glow as a second layer of it when the
+  file has one.
+- **Every picture has all its smaller copies**, a plant's and a tree's too, so nothing sparkles across a
+  room or a garden. Where a relief is averaged away in a smaller copy, that copy is made rougher by as
+  much (Toksvig 2005). A leaf sheet's copies keep its cover: each one's clear parts are scaled until as
+  much of it is leaf as of the sheet itself, or a tree would thin to nothing as you walk away. The Kenney
+  palettes need no copies: every triangle of such a model reads one point of its palette.
+- **Several materials.** Each draws by itself, sharing the machine's place, label and pick volume
+  (`HomeDraw::machine_parts`). Clear glass goes with the see-through things, and hides more of what is
+  behind it the flatter it is seen.
 - **What metal reflects** (`86-shiny.wgsl`). Metal has no colour of its own to light: its whole look is
   what it reflects, and the game gave an indoor surface nothing to reflect. A type 30 surface now gets:
   - **the room it stands in.** The bounced light pass already worked out the light on 8 x 8 spots of each
@@ -94,8 +104,8 @@ The size classes of [simready-props.md](simready-props.md), section 9, hold here
 | Largest side | Triangles | Colour / surface picture | Video memory |
 |---|---|---|---|
 | Under 0.4 m | 3,000 | 512 / 256 | 2 MB |
-| 0.4 to 1.2 m | 10,000 | 1024 / 512 | 7 MB |
-| Over 1.2 m | 25,000 | 1024 / 512 | 7 MB |
+| 0.4 to 1.2 m | 10,000 | 1024 / 512 | 7 MB, 8 with a glow |
+| Over 1.2 m | 25,000 | 1024 / 512 | 7 MB, 8 with a glow |
 
 **Measured in the home, 2026-12-22** (RTX 4070, 2560 x 1387, one run of the game with each switch turned in
 turn, `HUMANITY_FRAME_COSTS=1`; other builds were running, so read them to about half a millisecond):
@@ -121,25 +131,54 @@ things fill the picture. The rest of the difference is every model in the home, 
    triangles, in the wet room where a pale box stood (vantage `home-washer-close`). Its chrome ring bends
    the room round it and its glass shows the ceiling panels. Every other model whose file says how rough
    and how metal it is draws that way too: the steel bench in the plot under the home was grey card before.
-2. **What a person meets first**, a few at a time: single bed, stove, oven, shower, water heater, sewing
-   machine, the printers, battery bank, water tank, wood stove. Each checked in the home before the next
-   batch. A row with a special body of its own (`machine_body_mesh` in `src/engine/home_meshes.rs`) is
-   looked at first: some of those are better than a model. In the order the standing home
-   (`data/machines/home_cell.ron`, read 2026-12-22) shows them:
-   - **the toilet, the basin and the kitchen sink have models already and draw as boxes.** That file gives
-     each its own water figures, an override replaces the whole row, and its row names no model
-     (`resolve_catalog` in `crates/humanity-ship/src/machines.rs`). It needs the catalog row's model and
-     size, and nothing made. `home_solo.ron` has the same three;
-   - the shower and the water heater, in the same room as the washing machine;
-   - the three printers, the recycler, the refinery, the battery bank and the water tank, in the plot
-     under the home;
-   - the single bed, stove, oven, sewing machine and wood stove, which other homes and the build menu have
-     and this one does not.
-3. **The rest of the 73**, workshop and water and power, skipping what is not a thing with a shape (soil
-   beds, fields).
+2. **What a person meets first.** Built 2026-12-23, thirty-two more things drawn as themselves. In the
+   standing home (`data/machines/home_cell.ron`) and the plot under it:
+   - **the wet room**: the shower and the water heater, made here; the toilet and the basin, which had
+     SimReady models all along. That file gives each machine its own water figures, an override replaces
+     the whole row, and its rows named no model (`resolve_catalog` in
+     `crates/humanity-ship/src/machines.rs`), so they drew as boxes. `home_solo.ron` had the same gap;
+   - **the kitchen and the command room**: the sink in its cupboard, the home's server;
+   - **the plot under the home**: the workbench, the refinery, the recycler, the rolling mill, the metal,
+     plastic and ceramic printers, the battery bank, the carbon dioxide scrubber, the water tank, the purifier;
+   - **round the whole home**: the composter, the respawner in the garden, the air handler under the ceiling,
+     the ship's power and water at the trunk, the refuge's canisters, oxygen bottle, pressure valve and benches, and
+     the box that waters the beds.
+
+   And for other homes and the build menu: the single bed (the parts of the twin bed in the operator's own
+   `assets/models/furniture.blend`), the stove, the oven, the sewing machine and the wood stove.
+3. **The rest of the 73**, which stand only in other homes and the build menu, skipping what is not a thing
+   with a shape (soil beds, fields). First, built 2026-12-23, the furniture of the living room, where Kenney's
+   plain set stood: the double bed, the nightstand, the wardrobe, the desk, the chair, the low table, the
+   pantry cupboard and the fridge with its freezer; and for other homes the couch, the bookshelf, the low shelf
+   and the dining table. Kenney's fronts face -Z, so those rows have a
+   `model_yaw` of 180 and no home had to turn its furniture; the bed, the chair and the couch are built facing the way
+   Kenney's did, because the places a person sits and lies (`data/characters/interactions.ron`) are written
+   in the model's own frame. The rug and the mirrors are left as they were (a mirror's glass is live).
 4. **Smaller pictures on the card.** Block compression (BC7) would take a model from 7 MB to under 2, and
-   let the surface picture keep all its detail. It needs an encoder, or files encoded when they are built.
+   let the surface picture keep all its detail. Our own encoder (`scripts/lib/bc7.js`) and reader
+   (`src/renderer/bc7.rs`) are there since the characters' pictures, so the files are encoded when they are built.
 5. **A simpler shape far away**, and one draw for many of the same thing, as simready-props.md rung 4 has it.
 
-Glow (a lit display) and see-through glass are not carried yet: glass is drawn solid, so what is behind
-it is painted on it (`Model.rings` in `hos_model.py`, the washing machine's drum).
+A row with a special body of its own (`machine_body_mesh` in `src/engine/home_meshes.rs`) is looked at
+first: some of those are better than a model.
+
+**The shapes a script has** (`hos_model.py`): `box`, `cyl`, `ring`, `dome`; `pipe` (a tube along
+points, its corners bent), `turned` (an outline spun round an axis, for a tank or a knob), `cushion` (a
+stuffed thing) and `cut` (a hole through a part, for a window or a drain). The front is the side facing
+-Y, which a placement's `rotation` turns: 0 faces +z in the room, 90 +x, 180 -z, 270 -x. **A borrowed
+model may face another way** (the SimReady toilet and basin face the other way about, the tap's spout points
+to +x): look at it in the game before trusting its row, and where it lies across its box give the row a
+`model_yaw`. **A model is fitted to its row by height**, so a tap
+standing over a worktop belongs in the row's height.
+
+**Where a pipe goes in** is the row's `anchor` on that port, in metres from the machine's foot (Blender's
+(x, y, z) is the row's (x, z, -y)), and the model has a collar there. The bead pipe under the home ends on
+it (`conduit_runs` in `src/engine/home_meshes.rs`); a port with no anchor takes the pipe by the middle of
+the machine, which on a plain box nobody could see and on a printer went through the vase it was printing.
+
+**Wood has a grain** (`grain` in `scripts/blender/surfaces.json`): each part of an oak thing is a board of
+its own, the year's rings running along its longest side, a little paler or darker than the last.
+
+`glow` on a surface makes it give off light and `clear` makes it glass you see through. The
+washing machine's window stays solid all the same, its drum painted on it (`Model.rings` in
+`hos_model.py`): smoked glass a person looks down at shows next to nothing of what is behind.

@@ -91,7 +91,7 @@ A material's type is `material.params.z` (group 2), tested in half-open bands at
 | 26 | card hair, brows, lashes | Surface | as 25, plus `params2.z` the alpha cut (its sign picks the opaque core or the blended fringe) and `params2.w` the texture's mean luminance |
 | 27 | frosted film (a fruiting tent's cover) | Surface | `params2`: diffuse transmission, light transmittance, scatter spread, blur reach |
 | 28, 29 | the ship seen from outside: flat zone colours, and its look | Surface | [ship-generator.md](ship-generator.md), `src/engine/zone_view.rs` |
-| 30 | a model with its own metal, gloss and relief (2026-12-22) | Surface | the colour picture's alpha is how open the spot is; binding 11 holds relief x, relief y, roughness, metal; `params2.x = 1` with a relief. [blender-models.md](blender-models.md) section 3 |
+| 30 | a model with its own metal, gloss and relief (2026-12-22) | Surface | the colour picture's alpha is how open the spot is; binding 11 holds relief x, relief y, roughness, metal, and where it glows in a second layer; `params2.x = 1` with a relief, `params2.yzw` the light it gives off; `base_color.a` under 1 is clear glass. [blender-models.md](blender-models.md) section 3 |
 
 `shader_class` sends any type outside the other classes' bands to Surface, and `fs_surface` gives a
 type it does not test "the plain PBR look of its base_color" (`90-fragment-main.wgsl:1280`), so a new

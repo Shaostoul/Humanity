@@ -99,6 +99,31 @@ out, each with when to call; the game's Botulism and its broken bones; fly mode 
 Updated in the commit: the five guides and their Library copies, words-i18n.md section 10, FEATURES.md, the finding
 2026-12-23-emergency-and-crisis-lines.md.
 
+### 2026-12-23, the living room's furniture is our own (blender-models.md rung 3)
+
+What a person sees: in every home the double bed, the nightstand, the wardrobe, the desk, the chair, the low table, the
+pantry cupboard, the fridge with its freezer, the couch, the bookshelf, the low shelf and the dining table are new models,
+the wood ones oak with a grain, where Kenney's plain set stood; and the refuge has two steel benches where grey boxes were. Updated in the commit: blender-models.md, FEATURES.md.
+To check: the third-party credits, which still name Kenney's Furniture Kit (right: the rug, the mirror's
+frame and more of it are still drawn).
+
+### 2026-12-23, thirty-one more things in the home are real models (blender-models.md rung 2)
+
+What a person sees: in the homestead's wet room a glass shower, a water heater, a toilet and a basin; in the kitchen
+a steel sink with a tap; in the plot under the home a workbench with a vise, a refinery, a recycler, a rolling mill, three
+printers, a battery bank with its charge lamps, a scrubber, a purifier and a blue water tank with a level gauge; the respawner, the composter, the air handler, the refuge's canisters, bottle and valve, the trunk's power
+and water boards and the garden's watering box. All were plain boxes. The pipe that brings beads to the printers ends in a collar on each. The single bed, stove, oven, sewing machine and wood stove of the
+build menu are models too. Updated in the commit: blender-models.md, FEATURES.md. To check: any page or picture that
+shows or describes these as boxes.
+
+### 2026-12-23, models glow, have clear glass and wear several materials; no more sparkle (blender-models.md section 3)
+
+What a person sees: things across a room and leaves across a garden no longer shimmer as you walk; the washing
+machine's display is lit. For people who make models: a file may have several materials, an Emission colour
+glows, an Alpha under 1 is clear glass. Updated in the commit: blender-models.md, materials-and-pipelines.md,
+renderer-roadmap.md, adding-3d-models.md, model-pipeline.md, 3d-model.md and its Library copy, FEATURES.md.
+To check: any guide that says a model may have one material only.
+
 ### 2026-12-23, first aid and mental health in Chinese, and the numbers for where you are
 
 What a person sees: the guides First Aid Until Help Arrives and Mental Health Under Strain are in Chinese, and

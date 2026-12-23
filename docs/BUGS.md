@@ -11229,3 +11229,17 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   the step it comes after. The website also gives each step the number its writer gave it, and reads `2)` as the app does.
 - **Held by**, seen red first against the old website file: five cases in `scripts/check-library-render.js`, one of them
   the real guide.
+
+## BUG-701: hair, a tent's film and anything with a lit dial took their own numbers for the sun's colour (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: looking at the new home models in the game at noon. The garden's watering box and the respawner stood in the
+  sunline with every sunlit part cyan, white pipe and dark tray alike. Hair and the fruiting tent's film had the same fault
+  and nobody had seen it.
+- **Cause**: a moon or a planet carries its own sunlight in its material's four spare numbers, and the shader took any
+  material with a fourth number for such a body (`is_sky_body`, `assets/shaders/pbr/80-fragment-shared.wgsl`). A model keeps
+  the colour it gives off there, hair its mean brightness, a film how far it blurs. The ship's looks fell into the same
+  hole on 2026-12-18 and were given an exception of their own.
+- **Fix**: the rule names what a sky body can be, a type up to 24 that is not the cloud deck, so a new material cannot fall in.
+  The Rust twin is `celestial_sun_for` (`src/renderer/key_lights.rs`).
+- **Held by**: `key_lights.rs`'s test of the Moon at night, which now also asks for types 26, 27 and 30, and for the
+  three types bodies are drawn in.

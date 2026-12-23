@@ -23,6 +23,7 @@ use glam::{Quat, Vec3};
 use crate::assets::GltfCpuMesh;
 use crate::engine::fungus_mesh::{self, Growth};
 use crate::engine::plant_layout::{bake_copy, plot_draw_cap, plot_plants, PlotRect};
+use crate::renderer::model_materials::{picture_levels, Levels, Picture};
 use humanity_terrain::plant_mesh::{build_plant, generic_visual, PlantMeshBuilder, PlantVisualRegistry};
 
 /// The part of a tower's config its plants are placed from.
@@ -115,9 +116,10 @@ impl BuiltGroup {
 /// What the worker sends back, in order: a model before the first machine
 /// that uses it, every machine, then `Done`.
 pub(crate) enum WorkerMsg {
-    /// A stage model loaded for the first time: its geometry and texture,
-    /// for the main thread to make its material and remember.
-    Model { name: String, cpu: Arc<GltfCpuMesh>, texture: Option<(Vec<u8>, u32, u32)> },
+    /// A stage model loaded for the first time: its geometry and its picture
+    /// with every smaller copy, for the main thread to make its material and
+    /// remember.
+    Model { name: String, cpu: Arc<GltfCpuMesh>, texture: Option<Levels> },
     /// A stage model that does not exist (most species have none).
     Missing(String),
     Group(BuiltGroup),
@@ -182,6 +184,7 @@ fn run_job(job: Job, tx: &mpsc::Sender<WorkerMsg>) {
             Ok((cpu, texture)) => {
                 let cpu = Arc::new(cpu);
                 known.insert(name.to_string(), cpu.clone());
+                let texture = texture.map(|(rgba, w, h)| picture_levels(Picture { rgba, w, h }));
                 let _ = tx.send(WorkerMsg::Model { name: name.to_string(), cpu: cpu.clone(), texture });
                 Some(cpu)
             }

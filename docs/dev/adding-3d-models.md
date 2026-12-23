@@ -120,9 +120,9 @@ until a multi-primitive loader exists).
 
 ## Rendering textured models: material type 19
 
-`Renderer::add_textured_material(base_color, metallic, roughness,
-material_type, emissive, rgba, width, height)` (`src/renderer/materials.rs:277`) uploads
-the RGBA8 texture and binds it as the draw's group-3 albedo texture. Material
+`Renderer::add_picture_material(&picture_levels(picture), sway)`
+(`src/renderer/model_materials.rs`) uploads the RGBA8 picture with its smaller copies, a leaf
+sheet's keeping their cover, and binds it as the draw's group-3 albedo texture. Material
 type **19.0** is the textured-mesh path in the megashader's Surface entry
 (`assets/shaders/pbr/90-fragment-main.wgsl`):
 albedo texture times `base_color`, **alpha cutout at a < 0.35** (photoscan

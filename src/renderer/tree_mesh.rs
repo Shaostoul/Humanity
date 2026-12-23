@@ -4589,11 +4589,12 @@ mod tests {
     #[test]
     fn no_furniture_or_decoration_site_opts_into_wind() {
         let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
-        // A crop's own stage model (home_meshes.rs) takes CROP_LEAF_LIGHT, which is no wind.
+        // Where each file says the wind class: beside the type itself, or as the last argument of
+        // `add_picture_material`. A crop's own stage model takes CROP_LEAF_LIGHT, which is no wind.
         for (rel, call, may) in [
-            ("src/renderer/model_materials.rs", "19.0,", "0.0"),
-            ("src/engine/world_load.rs", "19.0,", "0.0"),
-            ("src/engine/home_meshes.rs", "19.0,", "CROP_LEAF_LIGHT"),
+            ("src/renderer/model_materials.rs", "19.0,", &["0.0", "sway"][..]),
+            ("src/engine/world_load.rs", "add_picture_material(&p,", &["0.0"][..]),
+            ("src/engine/home_meshes.rs", "add_picture_material(&p,", &["CROP_LEAF_LIGHT"][..]),
         ] {
             let src = std::fs::read_to_string(root.join(rel)).expect(rel);
             // Its code without comments or spaces, so a call reads the same on one line or on eight.
@@ -4602,7 +4603,7 @@ mod tests {
             assert!(!sites.is_empty(), "{rel}: no `{call}` found - did the material move to another file?");
             for wind in sites {
                 assert!(
-                    wind == may,
+                    may.contains(&wind),
                     "{rel}: a type-19 material passes `{wind}` in the params.w slot. That slot is the \
                      WIND CLASS (assets/shaders/pbr/00-bindings-vertex.wgsl); anything over zero makes this \
                      mesh lean and sway in the wind, and this file draws furniture, machines and static \
