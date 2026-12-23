@@ -19,7 +19,7 @@ A sound in HumanityOS is two things working together: an audio file (the actual 
 2. **Two folders of the game.** To find them, open HumanityOS, go to **Settings**, then **Data**, and press **Open** on the line "Game data (modding)". That opens your data folder. (If you unpacked the game's download, it is the `data` folder next to `HumanityOS.exe`.) The folder that holds it also holds an `assets` folder, and the game looks for sound files there:
    - `assets/audio/` : where the actual audio files live, sorted into subfolders `ui/` (interface clicks) and `sfx/` (sound effects). For example, `assets/audio/ui/button_click.ogg` is the click you hear on buttons.
    - `data/sounds.toml` : the text file that lists every sound. TOML is just a simple, human-readable text format. You edit it like any other text file.
-3. **An audio file in `.ogg` format.** OGG (also called Vorbis) is a free, open audio format, like MP3 but with no licensing strings attached. Many free tools (for example, the free program Audacity) can save or convert audio to `.ogg`. If you use someone else's sound, check that you are allowed to. The file `assets/audio/LICENSE.md` shows how the game's own sounds are credited.
+3. **An audio file in `.ogg` format.** OGG (also called Vorbis) is a free, open audio format, like MP3 but with no licensing strings attached. Many free tools (for example, the free program Audacity) can save or convert audio to `.ogg`. A `.wav` file works as well, and is bigger; the game's own hit sounds are `.wav`. If you use someone else's sound, check that you are allowed to. The file `assets/audio/LICENSE.md` shows how the game's own sounds are credited.
 
 ## How the game uses a sound
 
