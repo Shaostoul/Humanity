@@ -496,6 +496,46 @@ fn the_bead_pipe_goes_into_each_machine_where_its_row_says() {
     }
 }
 
+/// THE POD'S PIPES STAY IN THE POD (2026-12-23). A pipe crosses under the ceiling of the level it is
+/// on, and the plot's workshop 18 m under the home counted as the home's ground floor: the bead pipe rose
+/// out of each printer, up through the living room and the wet room, and black pipes stood beside the
+/// washing machine. In the shipped home every pipe between two machines of the pod is under the pod's
+/// own ceiling the whole way, and one that joins the pod to the home goes up in one place only,
+/// straight under its machine upstairs.
+///
+/// Seen red first with the home's levels alone.
+#[test]
+fn a_pipe_in_the_pod_stays_under_the_pods_ceiling() {
+    let ship = ship("p2");
+    let (home, placements) = shipped_placements(&ship, "home_cell.ron");
+    let site = run_site(Some(&ship));
+    let pod = &ship.zones[ship.home_pod_index().expect("the home has its pod")];
+    let ceiling = pod.origin_vec().y + pod.body.height;
+    let up = ship.zones[ship.home_zone_index()].origin_vec().y;
+    assert!(ceiling < up - 1.0, "the pod's ceiling at {ceiling} is under the home's floor at {up}");
+    let (mut within, mut between) = (0, 0);
+    for run in conduit_runs(Some(&ship), &home, &placements, &[]) {
+        let (route, _, _) = route_run(&site, &run);
+        let name = format!("{} {} -> {}", run.kind, run.from, run.to);
+        let over: Vec<Vec3> = route.points.iter().copied().filter(|p| p.y > ceiling).collect();
+        match (run.foot_a < ceiling, run.foot_b < ceiling) {
+            (true, true) => {
+                within += 1;
+                assert!(over.is_empty(), "{name}: rises out of the pod to {over:?}");
+            }
+            (false, false) => assert!(route.points.iter().all(|p| p.y > ceiling), "{name}: goes down into the pod"),
+            (a_down, _) => {
+                between += 1;
+                let top = if a_down { run.b } else { run.a };
+                assert!(!over.is_empty() && over.iter().all(|p| (p.x - top.x).hypot(p.z - top.z) < 0.02), "{name}: over the pod at {over:?}, its machine at {top}");
+            }
+        }
+    }
+    assert!(within >= 5 && between >= 1, "{within} pipes in the pod and {between} to it");
+    // A sill a little under the home's floor is still the home's.
+    assert_eq!(run_level(&site.levels, up - 0.2, up - 0.2), run_level(&site.levels, up, up));
+}
+
 /// WORLD ENTRIES AGAIN AND AGAIN KEEP THE MACHINES' SLOTS (ship homes increment 7 follow-ups,
 /// 2026-10-21). The renderer only appends meshes and materials, so the machine bodies must reuse
 /// theirs, as the shell does. On the two-storey homestead, six world entries, each drawing the shell
