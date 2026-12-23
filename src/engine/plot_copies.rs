@@ -250,6 +250,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut [RenderObject], ship: 
     let proj = humanity_terrain::celestial_projection::celestial_projection_f64(state.camera.fov_degrees.max(1.0) as f64, state.camera.aspect.max(0.01) as f64);
     let view = humanity_terrain::planet_chunks::FrustumPlanes::from_view_proj(&(proj * state.camera.view_matrix().as_dmat4())).into_local(turn, off);
     let maps = state.gui_state.tools.maps.was_open;
+    let detail = crate::engine::zone_view::detail(state);
     let zv = &mut state.zone_view;
     let drawn = std::mem::take(&mut zv.far.copies.ship_drawn);
     let renderer = &mut gpu!(state).renderer;
@@ -261,6 +262,8 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut [RenderObject], ship: 
         return;
     };
     let c = &mut zv.far.copies;
+    state.gui_state.world.homes_reach = Some(reach);
+    let reach = reach.times(detail);
     c.groups.iter_mut().for_each(Vec::clear);
     c.groups.resize_with(c.sets.len(), Vec::new);
     let mut report = CopiesReport::default();

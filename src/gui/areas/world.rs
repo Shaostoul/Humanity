@@ -307,6 +307,9 @@ pub struct WorldArea {
     pub zone_view: ZoneView,
     /// How the zone view draws: zone colours or materials (the X key); never saved.
     pub zone_look: ZoneLook,
+    /// How far the homes on the ship's far plots stand at a ship detail of 1 (data/ship/drums.ron's
+    /// `far_plots`), for Settings > Graphics to say what the setting comes to; None before a ship is drawn.
+    pub homes_reach: Option<humanity_ship::plot_copies::Reach>,
     /// A showcase pin over drums.ron's world ship (`zone_view_ship`): a rig's vantage per size.
     pub zone_view_ship: Option<String>,
     /// F11 live weather panel (v0.1050). Permanent operator tooling: the
@@ -486,6 +489,7 @@ impl Default for WorldArea {
 
             zone_view: ZoneView::Ship,
             zone_look: ZoneLook::Materials,
+            homes_reach: None,
             zone_view_ship: None,
             show_weather_panel: false,
             weather_manual: false,

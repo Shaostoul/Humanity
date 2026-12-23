@@ -168,6 +168,8 @@ pub struct ZoneViewState {
     /// Earth's clouds are worked out behind the deck too, as before 2026-12-23 (the `behind_deck`
     /// showcase: the red twin of `ring_hides`).
     pub(crate) behind_deck: bool,
+    /// The rigs' own ship detail (the `ship_detail` showcase), None for the player's.
+    pub(crate) detail_pin: Option<f64>,
 }
 
 /// What the last frame of the zone view did.
@@ -328,6 +330,12 @@ fn ring_seen_from(rings: &[RingSpace], p: DVec3) -> Option<(usize, bool)> {
     }
     let off = rings.iter().map(|r| r.off_m(p)).enumerate().min_by(|a, b| a.1.total_cmp(&b.1))?;
     (off.1 <= SEEN_FROM_M).then_some((off.0, false))
+}
+
+/// How far the homes on the far plots stand, times data/ship/drums.ron's distances (Settings > Graphics'
+/// ship detail, or a rig's `ship_detail` showcase); 0 leaves their flat pictures alone.
+pub(crate) fn detail(state: &EngineState) -> f64 {
+    state.zone_view.detail_pin.unwrap_or(f64::from(state.gui_state.prefs.settings.ship_detail))
 }
 
 /// Whether the ring the camera is in stands between it and a ball of `radius_m` at `middle` (render
