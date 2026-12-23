@@ -21,10 +21,10 @@ pub struct GovernanceArea {
     pub rules: crate::gui::pages::rules::RulesState,
     /// The People page's answers, its directory search and its look-up (pages/people.rs, 2026-12-19).
     pub people: crate::gui::pages::people::PeopleState,
-    /// Dynamic donation addresses configured LOCALLY in Settings (persisted to
+    /// Dynamic addresses for tips configured LOCALLY in Settings (persisted to
     /// AppConfig -- this is a self-hosting operator's own list).
     pub donate_addresses: Vec<DonateAddress>,
-    /// Donation addresses fetched from the CONNECTED server's GET /api/server-info
+    /// Addresses for tips fetched from the CONNECTED server's GET /api/server-info
     /// `funding.addresses` (v0.659). Kept separate from `donate_addresses` on
     /// purpose: this list is never persisted (AppConfig ignores it), so a server's
     /// funding info can never clobber an operator's hand-configured local list,
@@ -40,7 +40,7 @@ pub struct GovernanceArea {
     pub donate_funding_goal: Option<(f64, String)>,
     /// The server's books (2026-12-22, gui/server_books.rs): what it publishes, and its owner's own copy.
     pub books: crate::gui::server_books::ServerBooks,
-    /// Which server (trimmed URL) the two fields above came from. Donation info is
+    /// Which server (trimmed URL) the two fields above came from. Where tips go is
     /// MONEY-ROUTING data: server A's addresses must never be displayed while
     /// connected to server B (adversarial review, 2026-07-01), so the connect
     /// handler clears the fields whenever this doesn't match the new server, and
@@ -64,7 +64,7 @@ pub struct GovernanceArea {
     pub donate_new_label: String,
     /// Donate page FAQ entries (`data/donate/faq.json`).
     pub donate_faq: Vec<DonateFaqEntry>,
-    /// Direct-support donation methods (`data/donate/methods.json`).
+    /// More ways to send the maintainer a tip (`data/donate/methods.json`).
     pub donate_methods: Vec<DonateMethod>,
     /// Endorsed charities (`data/donate/charities.json`).
     pub donate_charities: Vec<DonateCharity>,

@@ -1374,11 +1374,11 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
 
     ui.add_space(theme.spacing_md);
 
-    // ── Donation addresses (admin/owner): the header carries the title, so
+    // ── Addresses for tips (admin/owner): the header carries the title, so
     // the card no longer repeats it inside ──
-    widgets::subsection_header(ui, theme, accent, t("settings.account.donations"), "");
+    widgets::subsection_header(ui, theme, accent, t("settings.account.tip_addresses"), "");
     widgets::card(ui, theme, |ui| {
-        ui.label(RichText::new(t("settings.account.donations_note"))
+        ui.label(RichText::new(t("settings.account.tip_addresses_note"))
             .color(theme.text_muted()).size(theme.font_size_small));
         ui.add_space(theme.spacing_sm);
 
@@ -1492,12 +1492,12 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     });
 }
 
-/// A donation address's kind as config.json saves it (`DonateAddress::addr_type`): an address to
+/// A tip address's kind as config.json saves it (`DonateAddress::addr_type`): an address to
 /// send to, or a web link. These are ids; the words shown are [`donate_type_words`]'.
 const DONATE_ADDRESS: &str = "address";
 const DONATE_URL: &str = "url";
 
-/// The words for a donation address's kind. A kind written into config.json by hand shows as written.
+/// The words for a tip address's kind. A kind written into config.json by hand shows as written.
 fn donate_type_words(kind: &str) -> &str {
     match kind {
         DONATE_ADDRESS => humanity_core::i18n::t("settings.account.type_address"),
@@ -1506,7 +1506,7 @@ fn donate_type_words(kind: &str) -> &str {
     }
 }
 
-/// The Type box of a donation address (each saved one, and the one being added).
+/// The Type box of a tip address (each saved one, and the one being added).
 fn donate_type_combo(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debug, kind: &mut String) {
     use humanity_core::i18n::t;
     use crate::gui::widgets::Hint;

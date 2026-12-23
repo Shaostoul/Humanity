@@ -194,7 +194,7 @@ Reuse existing `qrcode.js` (already loaded for chat identity). Generate QR on pa
 
 ## Legal
 
-- **HumanityOS is not a 501(c)(3)**: a gift to the maintainer is NOT tax-deductible. No tax-deductible way to give is offered (since 2026-12-22, see the note at the top)
+- **HumanityOS is not a 501(c)(3)**: a tip to the maintainer is NOT tax-deductible. No tax-deductible way to give is offered (since 2026-12-22, see the note at the top)
 - Incorporate when revenue exceeds $50k/year
 - **No MSB classification**, non-custodial crypto (wallet addresses displayed, not exchanged or held on behalf of users)
 - No securities implications, donations, not investments; no tokens issued

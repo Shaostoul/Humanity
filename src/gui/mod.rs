@@ -190,7 +190,7 @@ pub use click_sound::ui_click_should_sound;
 #[cfg(feature = "native")]
 pub use crate::software::catalog::CatalogEntry;
 
-/// A single donation address entry (for the dynamic addresses array).
+/// One address for tips on the Donate page (for the dynamic addresses array).
 #[cfg(feature = "native")]
 #[derive(Debug, Clone, Default)]
 pub struct DonateAddress {
@@ -237,8 +237,8 @@ impl GuiState {
     /// Land a finished connect-time /api/server-info fetch into the Donate page's
     /// server-funding fields. `from_url` is the trimmed server URL the fetch was
     /// sent to; a result from a server we are no longer connected to is DISCARDED
-    /// (donation info is money-routing data -- showing server A's addresses while
-    /// connected to server B sends a donor's money to the wrong operator). A
+    /// (where tips go is money-routing data -- showing server A's addresses while
+    /// connected to server B sends a person's tip to the wrong operator). A
     /// matching result always REPLACES both fields, so a server whose funding is
     /// disabled/absent clears any previously-shown list instead of inheriting it.
     pub fn apply_server_funding(&mut self, from_url: &str, funding: Option<&serde_json::Value>) {
@@ -618,7 +618,6 @@ pub struct GuiState {
 
     // ── v0.278.0 auto-unlock state ──
 
-    // ── Donation address config ──
 
 
     // ── Chat user profile modal ──

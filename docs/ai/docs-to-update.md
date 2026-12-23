@@ -81,6 +81,14 @@ publishes the books, what the Money part shows); the glossary ("book", "holding"
 `docs/outreach/for_funders_and_sponsors.md` ("The books, itemized"), which points at `/money` once the operator has
 published his own figures, not before.
 
+One word changed with it (operator, 2026-12-23: "Let's go with tips"): what people give him through Patreon, GitHub
+Sponsors, PayPal, Cash App or an address is a **tip**, not a gift, a donation or a sponsorship. The page keeps its name,
+Donate, and a charity is still donated to. Changed in the commit: the Donate page, Settings > Account > Addresses for
+tips, `funding.md`, `settings-page.md`. Still saying gift or donation for it: `docs/outreach/for_funders_and_sponsors.md`
+("The mechanics, stated plainly", which has a Library copy), the other pages of `docs/outreach/` and `docs/website/` that
+name his Patreon, the rest of `funding.md`, and code comments in `src/config.rs`, `src/gui/loaders.rs` and
+`src/engine/frame_tail.rs` ("donation address").
+
 ### 2026-12-22, a danger is understood in many words (BUG-694, front-door.md section 7.4)
 
 What a person sees: the guide searches understand most ways of writing that someone is in danger, first aid first. For

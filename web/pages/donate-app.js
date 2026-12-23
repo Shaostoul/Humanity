@@ -303,7 +303,7 @@
 
     // More direct links first (data/donate/methods.json), then the server's
     // addresses, de-duped by network name and by link, and never repeating a
-    // route that already has its own card above. Native's build_donation_sources
+    // route that already has its own card above. Native's build_tip_sources
     // applies the same three rules.
     var entries = [];
     var seenNetwork = {};
