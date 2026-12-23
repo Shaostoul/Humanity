@@ -870,6 +870,19 @@
     .hos-wip-strip .hos-wip-menu-item { font: inherit; text-align: left; color: var(--text); background: none; border: 0; border-radius: var(--radius); padding: 4px 8px; cursor: pointer; }
     .hos-wip-strip .hos-wip-menu-item:hover, .hos-wip-strip .hos-wip-menu-item:focus-visible { background: var(--bg-hover); }
     .hos-wip-strip .hos-wip-menu-note { color: var(--text-muted); padding: 4px 8px; white-space: normal; }
+    /* On a phone the folded footer's tab stands in the warning strip's last row, at its right end, which that
+       row keeps free, so it lies over none of the page (2026-12-22: in the middle, on top of the strip, it lay
+       over two of the homepage's choices). With the strip muted that is the window's bottom right corner.
+       Folded, the footer goes over the strip in the stack with only its tab showing.
+       --hos-tab-over is how far the tab reaches up over the page: nothing in the strip, its own height with
+       the strip muted or the footer open. The chat's Send button and Settings' bar keep that clear. */
+    :root[data-topbar="menu"] { --hos-foot-tab: 24px; --hos-tab-over: max(0px, var(--hos-foot-tab) - var(--hos-wip-h, 0px)); }
+    :root[data-topbar="menu"]:has(.site-footer:not(.collapsed)) { --hos-tab-over: var(--hos-foot-tab); }
+    @media (pointer: coarse) { :root[data-topbar="menu"] { --hos-foot-tab: var(--touch-target); } }
+    :root[data-topbar="menu"] .footer-toggle { left: auto; right: 0; transform: none; padding: 0; width: var(--hos-foot-tab); height: var(--hos-foot-tab); }
+    :root[data-topbar="menu"] .site-footer.collapsed { visibility: hidden; backdrop-filter: none; z-index: calc(var(--z-warning) + 1); }
+    :root[data-topbar="menu"] .site-footer.collapsed .footer-toggle { visibility: visible; bottom: auto; top: calc(var(--hos-wip-h, 0px) - var(--hos-foot-tab) - 1px); /* 1px: the footer's own border */ }
+    :root[data-topbar="menu"] .hos-wip-strip .hos-wip-version { display: inline-flex; align-items: center; min-height: var(--hos-foot-tab); margin-right: calc(var(--hos-foot-tab) - var(--space-lg, 12px)); }
     /* The shell's whole room at the bottom (2026-12-20): the strip, or the corners' bottom bar, that the
        footer stands on (--hos-wip-h), and the footer while it is open (--hos-foot-h, its height; 0px
        folded; the footer's fold below keeps it). Every page's end, window-tall box and element
@@ -4346,9 +4359,12 @@
     document.body.appendChild(strip);
 
     // The footer and the spacer follow the strip's real height (two lines on a narrow window), and
-    // none at all while it is muted, so nothing is left standing on a stale height.
+    // none at all while it is muted, so nothing is left standing on a stale height. Its lines come to a
+    // fraction of a pixel: it is made whole pixels tall, so what stands on it leaves no slit of the page.
     function syncHeight() {
+      strip.style.minHeight = '';
       var h = strip.hidden ? 0 : Math.ceil(strip.getBoundingClientRect().height);
+      if (h) strip.style.minHeight = h + 'px';
       document.documentElement.style.setProperty('--hos-wip-h', h + 'px');
     }
 
@@ -4517,7 +4533,9 @@
     window.hosWipMute = { inForce: function () { return inForce(Math.floor(Date.now() / 1000)); }, words: mutedWords, lengths: lengths, choose: choose, showAgain: showAgain };
 
     applyMute();
-    if (window.ResizeObserver) new ResizeObserver(syncHeight).observe(strip);
+    // In the next frame: syncHeight changes the strip's own height, and a watcher that resizes what it
+    // watches is reported as an error, which the page shows in a red bar.
+    if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFrame(syncHeight); }).observe(strip);
     else window.addEventListener('resize', syncHeight);
   })();
 

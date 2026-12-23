@@ -33,6 +33,13 @@ What a person sees: the guide searches understand most ways of writing that some
 modders: a line of `alone` in `data/front_door/search_words.json` may use `...`, `a/b` and `someone`. Updated in the commit:
 front-door.md, BUGS.md. To check: a modder guide that describes `search_words.json`, if there is one.
 
+### 2026-12-22, a phone's footer tab leaves the page alone (web-native-parity.md)
+
+What a person sees: on a phone the small tab with the up arrow, which opens the site's footer, stands at the right end of
+the yellow warning strip on every page, where it was in the middle, over the page (with the strip muted: the bottom right
+corner). The chat's message box stands lower for it. Updated in the commit: web-native-parity.md, phone-tester-path.md. To
+check: pictures of the website on a phone.
+
 ### 2026-12-22, a person in danger decides what a search shows (BUG-692, front-door.md section 7.4)
 
 What a person sees: typing that someone wants to die, is not breathing, is bleeding badly or took too many pills, in any
