@@ -981,10 +981,13 @@ motherships jump):
 - **A crossing is several hops, never one.** How far a hop goes is a number we choose.
 - **There are stops between the stars,** to gather material and to recharge the jump.
 
-**Two things that follow, which he has not said (J):**
-- **A disc can leave its rings and jump alone,** as a tow truck would. Its rings stay where they are,
-  sealed, with their own air and power (1.16), until it comes back. Another train's disc could come
-  for them instead, so rings that lose their disc wait for a rescue and are not lost.
+- **A disc can leave its rings and jump alone,** as a tow truck would (decided the same day; asked
+  whether it can: "Yes, it can"). It needs reactors of its own for that (1.24).
+
+**What follows from it, which he has not said (J):**
+- **The rings a disc leaves** stay where they are, sealed, with their own air and power (1.16), until
+  it comes back. Another train's disc could come for them instead, so rings that lose their disc wait
+  for a rescue and are not lost.
 - **The disc's still homes (3.22.6) are its crew's.** Whether a disc's crew also keep a plot in a ring
   is not asked yet (question 25).
 
@@ -1072,11 +1075,11 @@ by itself, because a ring keeps its own power while the disc is away (1.23).
 
    | Reactors on the disc | A stop lasts | Their heat, of one face's 17.3 km2 | The disc jumping alone is ready in |
    |---|---|---|---|
-   | 0 | 14 days | 0 | it needs its rings |
+   | 0 | 14 days | 0 | never: it has no power of its own |
    | **30 (recommended)** | **7 days** | 8.7 km2 | 10 hours |
    | 60 | 5 days | 17.4 km2 | 5 hours |
 
-   Question 42.
+   Since a disc can jump alone (1.23), it needs reactors of its own, so 0 is out. How many is question 42.
 3. **The yard on reactors.** Its 57 GW is right for the work: 348 million tonnes a year at 1,440 kWh a tonne is
    57.2 GW. By these reactors it would take 1,900 of them and 553 km2 of radiator, seven times the skin
    of both rings. So the yard keeps to what 3.22.8 already says: it works at a star, on sunlight. Its mirror
@@ -3320,7 +3323,8 @@ jump, the rings cannot, and a crossing is several hops with stops between the st
   rings around the spine, sheltered by the rings and the discs: a harbour (since 1.16 from debris and the drive's exhaust,
   not from cosmic rays). Craft hold still there,
   clear of the spokes' planes and the sunbeam.
-- **A disc alone** (J) closes its field round itself, so it can leave its rings, jump, and come back.
+- **A disc alone** closes its field round itself, so it can leave its rings, jump, and come back
+  (decided 2026-12-22, 1.23).
 - **How the fleet gathers:** each train jumps on its own disc's field. A fleet jump is the trains
   jumping together, on a countdown, to arrive together, at a stop as at a star. Small craft come into a train's field to travel
   with it.
@@ -4242,8 +4246,8 @@ settled, one marked OPEN keeps its recommendation until he answers.
     own. *Since 1.23* the still homes are read as the disc's crew's (J). *Recommendation:* each of
     them keeps a plot in a ring too, so nobody has to live weightless all the time.
 26. **The jump module** (new, 2026-12-18). **PARTLY DECIDED 2026-12-22** (1.23): the jump core is in
-    the disc and the rings have none; a crossing is several hops with stops to gather and recharge.
-    The rest is OPEN. *Recommendation* (3.22.7): the field filling the train from the disc to the
+    the disc and the rings have none; a crossing is several hops with stops to gather and recharge;
+    a disc can leave its rings and jump alone. The rest is OPEN. *Recommendation* (3.22.7): the field filling the train from the disc to the
     bow's mast, craft travelling docked or parked in the bore; a hop of 1 light-year to start;
     the charge a data row, mass x (an opening term + c x distance); the yard disc as the factory
     that "produce[s] more gates" (game-setting-and-intro.md 10.4).
@@ -4409,7 +4413,7 @@ settled, one marked OPEN keeps its recommendation until he answers.
     like a long evening with glowing gardens. Lamps cannot make full daylight on the whole floor: the ring
     could not shed the heat. The gardens need lamps of their own under their glass (3.18.1).
 42. **How long a stop lasts** (new, 2026-12-22, after 1.24's sums). OPEN. *Recommendation:* about a week, with
-    30 reactors on the disc. His server runs in real time, so that is a real week, four times on the way to
+    30 reactors on the disc, which also make it ready to jump alone in 10 hours. His server runs in real time, so that is a real week, four times on the way to
     a neighbouring star. The jump's charge is our own number, so halving it halves the stop with nothing
     else to build.
 
