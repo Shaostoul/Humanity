@@ -2165,9 +2165,9 @@ page's Where we stand on both apps (see Mission, under Web Tools and Utilities);
 A title screen with tools in it, adopted by the operator on 2026-11-02 ("Let's do it"), in place of the
 seven-screen picture-book page: the mission in a line, what HumanityOS is (the tools and the game), one
 search box that reads plain words, one question, "What brought you here?", its seven choices shown at once
-(no button in front of them since 2026-12-22), eight buttons to the in-depth areas and one row
-of update cards (as many as fit at 220 px, at most nine; a swipe row on a phone). Each choice has one first
-thing to open (Grow food has a second, for someone whose plant looks sick) and its quest chain
+(no button in front of them since 2026-12-22), eight buttons to the in-depth areas under
+"Or go straight to", and one row of update cards (as many as fit at 220 px, at most nine; a swipe row on a
+phone). Each choice has one first thing to open (Grow food has a second, for someone whose plant looks sick) and its quest chain
 sharing the ticks of the Tasks page's suggested cards. The standard 1,100 px column. No chat on the page (the operator:
 "Let's exclude it from the front page"); the Chat button opens the chat. The welcome step for a
 visitor the chat sent here (`?welcome=1`) is part of it, and follows only a `?return=` of this site
@@ -2185,7 +2185,7 @@ visitor the chat sent here (`?welcome=1`) is part of it, and follows only a `?re
   page: `web/shared/plain-words.js`, `crates/humanity-core/src/plain_words.rs`; the examples both must find:
   `tests/fixtures/plain-search-cases.json`; a guide's own words for what it answers: `search` in
   `data/library/catalog.json` (2026-12-22). Chinese has its own rows for a sick plant and its own examples
-  (`plain-search-cases.zh.json`), and words about wanting to die lead to "Mental Health Under Strain" in both languages
+  (`plain-search-cases.zh.json`), and words that a person is in danger decide the answer alone in both languages (`alone`)
 - Server: `GET /api/front-door`, `GET /api/releases` (the Devlog), `POST /api/release-signature`
   (`src/relay/front_door.rs`, table `release_signatures` in `src/relay/storage/front_door.rs`); the check
   is `crates/humanity-protocol/src/release_signature.rs`, the desktop updater's own; `just sign-release`

@@ -39,6 +39,13 @@ renderer-roadmap.md, simready-props.md, hot-reload.md, adding-shaders.md, adding
 model-pipeline.md, FEATURES.md, the modder guide 3d-model.md and its Library copy. To check: any page that calls the machines in a home
 plain boxes.
 
+### 2026-12-22, a person in danger decides what a search shows (BUG-692, front-door.md section 7.4)
+
+What a person sees: typing that someone wants to die, is not breathing, is bleeding badly or took too many pills, in any
+sentence, shows the guide that helps first, in every guide search of the website and the app. Hurt people and sick animals
+find their guides too. Later the same day in Chinese as well, 14 kinds of danger, tried on what two readers wrote. Updated
+in the commits: front-door.md, translations.md, FEATURES.md, BUGS.md. To check: nothing else describes the search's words.
+
 ### 2026-12-22, everything else is made at home too, and spinning gives thread
 
 What a person sees: clothes, bags, blankets, power tools, lamps, kitchen things, instruments, books and paper are in
@@ -51,6 +58,11 @@ be carded into fiber. For modders: `put_together.ron` has `stations` and a line 
 `made_how.ron` marks a way `not_made`; `forms.ron` has `whole` and `soft`. Updated in the commit: `ore-to-parts.md`,
 `FEATURES.md`, `recipe.md`, `skills.md`, `tuning-numbers.md`, `modding-basics.md`, `making_a_tool.md`,
 `fibre_cord_and_textiles.md`. Out of date: any other guide or help topic that says a thing can only be bought or found.
+
+### 2026-12-22, the homepage's eight buttons have a heading (front-door.md section 2)
+
+What a person sees: the eight buttons under the seven choices stand under "Or go straight to", with more room over it.
+Updated in the commit: front-door.md, FEATURES.md, the Chinese words. To check: nothing else names them.
 
 ### 2026-12-22, "The searches read plain words" (BUG-689, front-door.md section 7.4)
 
