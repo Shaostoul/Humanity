@@ -12,7 +12,10 @@
 //   painted    true: drawn in the plot's tint instead of the look's own colour
 //   trim_tint  on a wall: the paint of the door and window frames and of the roof's edges beside it,
 //              in place of the plot's own tint
-//   shape      on a roof: one of `roof_shapes` below
+//   shape      on a roof: one of `roof_shapes` below; on a fence that is no boards: one of
+//              `fence_shapes`
+//   within     on a fence with a shape: which other row of `fences` the fences inside the plot are (the
+//              hens' run, a screen, a balcony's rail), where half a metre of hedge has no room
 //
 // `houses` are the houses themselves, by the id of their file (data/homes/shipped/<id>.ron), with the
 // name and the line you read beside "Move into this house" on the Home page.
@@ -21,10 +24,16 @@
 // (one slope, low on the street's side) or Barrel (one curve). `rise_m` is how far its highest line
 // stands over the house's flat ceiling, which is 3 m up; keep it under 2.
 //
+// A fence shape's `form` is Hedge (a clipped, leafy body) or DryStone (stones laid without mortar, the
+// wall narrower at its top). It stands on the plot's edges, as tall as the house's design has its fence
+// there. `thick_m` is how thick it is at its foot, 0.2 to 0.7, half on each side of the line you share
+// with a neighbour.
+//
 // Where the numbers come from (2026-12-22): plain tiles and timber shingles want a steep roof, 35
 // degrees and up, which over this house's 5 m is a rise of 1.75 m; a standing-seam steel roof or
 // solar tiles lie on far less. A roof of sedum grows in 6 to 15 cm of light soil and is laid nearly
-// flat. The tints are judgement: lime paints, linseed oil paints and earth colours.
+// flat. A hedge clipped low is kept about half a metre thick; a dry-stone field wall is 60 to 70 cm
+// at its foot for 1.2 m of height, so 50 for one of 0.9 m. The tints are judgement: lime paints, linseed oil paints and earth colours.
 (
     walls: [
         (id: "timber_boards", name: "Timber boards", look: "timber_boards"),
@@ -46,6 +55,8 @@
         (id: "painted_boards", name: "Painted boards", look: "painted_fence", painted: true),
         (id: "weathered_boards", name: "Weathered boards", look: "weathered_fence"),
         (id: "wattle", name: "Woven hazel (wattle)", look: "wattle"),
+        (id: "hedge", name: "Clipped hedge", look: "clipped_hedge", shape: Some("hedge"), within: Some("wattle")),
+        (id: "dry_stone", name: "Dry-stone wall", look: "field_stone", shape: Some("dry_stone"), within: Some("weathered_boards")),
     ],
     // The frames round the house's doors and windows, and the edges of its roof.
     trim: (id: "frames", name: "Frames and edges", look: "painted_timber", painted: true),
@@ -69,6 +80,10 @@
         (id: "gable", form: Gable, rise_m: 1.75),
         (id: "shed", form: Shed, rise_m: 1.4),
         (id: "barrel", form: Barrel, rise_m: 1.25),
+    ],
+    fence_shapes: [
+        (id: "hedge", form: Hedge, thick_m: 0.5),
+        (id: "dry_stone", form: DryStone, thick_m: 0.5),
     ],
     houses: [
         (id: "homestead", name: "The homestead", about: "One storey, the house and its greenhouses close together, with a wide stretch of open grass."),

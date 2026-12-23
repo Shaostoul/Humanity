@@ -59,6 +59,8 @@
             (pick: "painted_boards", weight: 1.0),
             (pick: "weathered_boards", weight: 1.0),
             (pick: "wattle", weight: 1.0),
+            (pick: "hedge", weight: 2.0),
+            (pick: "dry_stone", weight: 1.0),
         ]),
         (choice: "tint", options: [
             (pick: "barn_red", weight: 1.0),

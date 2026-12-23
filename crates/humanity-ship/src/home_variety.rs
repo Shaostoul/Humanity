@@ -35,7 +35,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use crate::fibonacci::TrimGroup;
-use crate::home_structure::{HomeStructure, ShellPart};
+use crate::home_fence::FenceShape;
+use crate::home_structure::{HomeStructure, ShellCut, ShellPart};
 use crate::ship_looks::ShipLooks;
 use serde::{Deserialize, Serialize};
 
@@ -244,8 +245,12 @@ pub struct PlotFinish {
     pub walls: Option<Surface>,
     pub roof: Option<Surface>,
     pub fence: Option<Surface>,
+    /// The fences inside the plot (`ShellPart::Screen`).
+    pub screen: Option<Surface>,
     pub trim: Option<Surface>,
     pub roof_shape: Option<String>,
+    /// What stands on the plot's edges when it is no boards, one of `Finishes::fence_shapes`.
+    pub fence_shape: Option<String>,
 }
 
 impl PlotFinish {
@@ -255,6 +260,7 @@ impl PlotFinish {
             ShellPart::Fixed => None,
             ShellPart::Walls => self.walls.as_ref(),
             ShellPart::Fence => self.fence.as_ref(),
+            ShellPart::Screen => self.screen.as_ref(),
             ShellPart::Trim => self.trim.as_ref(),
             ShellPart::Roof => self.roof.as_ref(),
         }
@@ -293,15 +299,17 @@ impl Finishing {
         plot_finish(&PlotLook { picks: body.finishes.clone() }, &self.finishes)
     }
 
-    /// Everything over and round a design in its own finish that its walls are not: its roofs, and the
-    /// frames of its outside doors and windows, each part in its look, in the design's metres. A part
+    /// Everything over and round a design in its own finish that its walls are not: its roofs, the
+    /// frames of its outside doors and windows, and the hedge or wall on its plot's edges, less the
+    /// shell's `cuts`, each part in its look, in the design's metres. A part
     /// nobody picked is in its design's own colour (the gables' walls under a roof alone). With the
     /// walls (`HomeStructure::generate_meshes_open`) it is what a zone the player walks in wears.
-    pub fn own_outside(&self, body: &HomeStructure) -> Vec<TrimGroup> {
+    pub fn own_outside(&self, body: &HomeStructure, cuts: &[ShellCut]) -> Vec<TrimGroup> {
         let Some(finish) = self.of_design(body) else { return Vec::new() };
         let roofs = self.roof(&finish).map_or_else(Vec::new, |shape| body.bake_roof(shape));
         let frames = finish.trim.is_some().then(|| body.outside_frames()).unwrap_or_default();
-        roofs.into_iter().chain(frames).map(|g| TrimGroup { look: self.group_look(&finish, g.part, g.colour), verts: g.vertices, indices: g.indices }).collect()
+        let fence = self.fence(&finish).map_or_else(Vec::new, |shape| body.bake_fence(shape, cuts, true));
+        roofs.into_iter().chain(frames).chain(fence).map(|g| TrimGroup { look: self.group_look(&finish, g.part, g.colour), verts: g.vertices, indices: g.indices }).collect()
     }
 
     /// What each pick is (`FINISHES_FILE`).
@@ -340,6 +348,11 @@ impl Finishing {
     /// The shape of a finish's roof.
     pub fn roof(&self, finish: &PlotFinish) -> Option<&RoofShape> {
         self.finishes.shape(finish.roof_shape.as_deref()?)
+    }
+
+    /// What stands on the edges of a plot of this finish in place of its design's boards, if anything.
+    pub fn fence(&self, finish: &PlotFinish) -> Option<&FenceShape> {
+        self.finishes.fence_shape(finish.fence_shape.as_deref()?)
     }
 
     /// The look `surface` is drawn in: its row, in its paint.
@@ -407,9 +420,13 @@ pub struct FinishRow {
     /// the plot's own: white frames on painted walls.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub trim_tint: Option<String>,
-    /// A roof's shape, one of `roof_shapes`.
+    /// A roof's shape, one of `roof_shapes`; on a fence, what it is when it is no boards, one of
+    /// `fence_shapes`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shape: Option<String>,
+    /// On a fence with a shape: the row of `fences` the fences inside the plot are.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub within: Option<String>,
 }
 
 /// One paint: its name and its colour, sRGB 0 to 255.
@@ -433,6 +450,7 @@ pub struct Finishes {
     pub trim: FinishRow,
     pub tints: Vec<Tint>,
     pub roof_shapes: Vec<RoofShape>,
+    pub fence_shapes: Vec<FenceShape>,
     /// The houses a person may move into, in words (`House`).
     pub houses: Vec<House>,
 }
@@ -463,6 +481,7 @@ impl Finishes {
             ("tints", f.tints.iter().map(|t| t.id.clone()).collect()),
             ("houses", f.houses.iter().map(|h| h.id.clone()).collect()),
             ("roof_shapes", f.roof_shapes.iter().map(|s| s.id.clone()).collect()),
+            ("fence_shapes", f.fence_shapes.iter().map(|s| s.id.clone()).collect()),
         ] {
             if names.is_empty() {
                 return Err(format!("{list} is empty"));
@@ -476,6 +495,20 @@ impl Finishes {
             if f.shape(shape).is_none() {
                 return Err(format!("the roof {} has the shape {shape}, which roof_shapes does not have", r.id));
             }
+        }
+        for r in f.fences.iter().filter(|r| r.shape.is_some() || r.within.is_some()) {
+            let shape = r.shape.as_deref().unwrap_or_default();
+            if f.fence_shape(shape).is_none() {
+                return Err(format!("the fence {} has the shape {shape:?}, which fence_shapes does not have", r.id));
+            }
+            let within = r.within.as_deref().unwrap_or_default();
+            if !f.fences.iter().any(|w| w.id == within && w.shape.is_none()) {
+                return Err(format!("the fence {} has {within:?} within, which is no row of boards in fences", r.id));
+            }
+        }
+        let (thin, thick) = crate::home_fence::THICK_M;
+        if let Some(s) = f.fence_shapes.iter().find(|s| !(thin..=thick).contains(&s.thick_m)) {
+            return Err(format!("the fence shape {} must be {thin} to {thick} m thick", s.id));
         }
         for r in &f.walls {
             if let Some(t) = r.trim_tint.as_ref().filter(|t| f.tint(t).is_none()) {
@@ -497,6 +530,11 @@ impl Finishes {
     /// The roof shape named `id`.
     pub fn shape(&self, id: &str) -> Option<&RoofShape> {
         self.roof_shapes.iter().find(|s| s.id == id)
+    }
+
+    /// The fence shape named `id`.
+    pub fn fence_shape(&self, id: &str) -> Option<&FenceShape> {
+        self.fence_shapes.iter().find(|s| s.id == id)
     }
 
     /// The paint named `id`, sRGB.
@@ -533,8 +571,10 @@ pub fn plot_finish(look: &PlotLook, finishes: &Finishes) -> Option<PlotFinish> {
         walls: walls.map(|r| surface(r, tint)),
         roof: roof.map(|r| surface(r, tint)),
         fence: fence.map(|r| surface(r, tint)),
+        screen: fence.map(|r| surface(r.within.as_ref().and_then(|w| finishes.fences.iter().find(|b| &b.id == w)).unwrap_or(r), tint)),
         trim: frames.map(|_| surface(&finishes.trim, frames)),
         roof_shape: roof.and_then(|r| r.shape.clone()),
+        fence_shape: fence.and_then(|r| r.shape.clone()),
     })
 }
 
@@ -742,7 +782,7 @@ mod tests {
             }
             // Its roofs as drawn, from above: the covering's faces over each slab add up to its area.
             let slate = f.of_design(body).and_then(|p| Some(f.look(p.roof.as_ref()?).as_group()));
-            let drawn = f.own_outside(body);
+            let drawn = f.own_outside(body, &[]);
             for s in body.floors.iter().filter(|s| s.roof_eaves.is_some()) {
                 let (x0, z0, x1, z1) = s.rect();
                 let mut area = 0.0;

@@ -56,7 +56,7 @@
 
 use humanity_core::vertex::Vertex;
 use crate::fibonacci::{HomesteadMeshes, TrimGroup};
-use crate::home_structure::{glass_slab_face_alpha, PlacedLight, ShellBake, ShellCut, ShellGroup, GLASS_ROOF_RGBA, GLASS_ROOF_TYPE};
+use crate::home_structure::{glass_slab_face_alpha, PlacedLight, ShellBake, ShellCut, ShellGroup, ShellPart, GLASS_ROOF_RGBA, GLASS_ROOF_TYPE};
 use crate::home_variety::Finishing;
 use crate::ship_structure::{
     design_fits_plot, end_mouth_cut, push_corridor_tube, CorridorGeom, CorridorMouth, HomeDesign, Plot, ShipStructure,
@@ -289,6 +289,7 @@ fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Op
     // The see-through walls and the greenhouses' roofs, a mesh a glass (its rgba) across every home.
     let mut panes: Vec<([f32; 4], (Vec<Vertex>, Vec<u32>))> = Vec::new();
     let mut roofs: Vec<(&'static HomeDesign, String, Vec<ShellGroup>)> = Vec::new();
+    let mut fences: Vec<(&'static HomeDesign, String, Option<ShellCut>, Vec<ShellGroup>)> = Vec::new();
     for n in neighbours {
         let cut = own_cut(n);
         let storey = storey_cut(n, level);
@@ -332,7 +333,16 @@ fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Op
             });
             roofs[at].2.iter().for_each(&mut draw);
         }
-        shell.opaque.iter().for_each(&mut draw);
+        // A hedge or a wall on the plot's edges stands in place of the shell's boards there.
+        let thick = finished.as_ref().and_then(|(f, finish)| f.fence(finish));
+        if let Some(shape) = thick {
+            let at = fences.iter().position(|(d, s, c, _)| std::ptr::eq(*d, n.design) && *s == shape.id && *c == cut).unwrap_or_else(|| {
+                fences.push((n.design, shape.id.clone(), cut, n.design.body.bake_fence(shape, cut.as_slice(), true)));
+                fences.len() - 1
+            });
+            fences[at].3.iter().for_each(&mut draw);
+        }
+        shell.opaque.iter().filter(|g| thick.is_none() || g.part != ShellPart::Fence).for_each(&mut draw);
         // Its trim at low detail (room_trim.rs `TrimDetail::Coarse`), in the trim family with the
         // player's own: one draw per trim look across every home.
         TrimGroup::merge_into(&mut out.trim, shell.trim.clone(), glam::Vec3::new(o.0, o.1, o.2));
@@ -899,7 +909,8 @@ mod tests {
     /// and its walls and fences round it, each in the looks its plot was dealt; and an edit of the
     /// finishes makes the view again.
     ///
-    /// Seen red 2026-12-22 with every home drawn in its design's materials: "nothing is drawn in p1's roof".
+    /// Seen red 2026-12-22 with every home drawn in its design's materials: "nothing is drawn in p1's roof"; and 2026-12-23
+    /// with the hedges left out: "p4's hedge has 0 corners along its edge".
     #[test]
     fn every_neighbours_home_wears_its_own_plots_finish() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
@@ -909,6 +920,7 @@ mod tests {
         let homes: Vec<&Neighbour> = view.neighbours.iter().filter(|n| n.plot.kind == "homestead").collect();
         assert!(homes.len() >= 10, "{} homesteads", homes.len());
         let mut worn = BTreeSet::new();
+        let mut thick = 0;
         for n in &homes {
             let finish = finishing.of(&n.plot.id).unwrap_or_else(|| panic!("{} was dealt no finish", n.plot.id));
             let slab = n.design.body.floors.iter().find(|s| s.roof_eaves.is_some()).expect("a homestead has a roof");
@@ -924,9 +936,21 @@ mod tests {
                 });
                 assert!(here, "{}'s {what} are not in {surface:?}", n.plot.id);
             }
+            // Its hedge or wall along the fence it shares with the next plot (x = 34, its first 34 m), leaf by leaf.
+            if let Some(shape) = finishing.fence(&finish) {
+                let look = finishing.look(finish.fence.as_ref().expect("a shape is a fence's")).as_group();
+                let edge = view.meshes.trim.iter().filter(|t| t.look == look).flat_map(|t| &t.verts).filter(|v| {
+                    let (x, z) = (v.position[0] - o.0, v.position[2] - o.2);
+                    (x - n.design.body.width).abs() < shape.thick_m && z > 0.0 && z < 34.0
+                });
+                let points = edge.count();
+                assert!(points > 10_000, "{}'s {} has {points} corners along its edge", n.plot.id, shape.id);
+                thick += 1;
+            }
             worn.insert(format!("{finish:?}"));
         }
         assert!(worn.len() * 10 >= homes.len() * 9, "{} homes wear only {} finishes", homes.len(), worn.len());
+        assert!(thick >= 2, "{thick} homes with a hedge or a wall");
         let _alone = views_alone();
         assert!(crate::home_variety::note_edit("homes/finishes.ron") && !crate::home_variety::note_edit("homes/homestead.ron"));
         assert!(!Rc::ptr_eq(&view, &neighbour_view(&ship)), "an edit of the finishes left the old view");

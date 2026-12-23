@@ -47,6 +47,8 @@ pub mod gardens;
 /// windows.
 pub mod greenhouse;
 pub mod home_exterior;
+/// A hedge or a dry-stone wall on a plot's edges, in place of its design's boards.
+pub mod home_fence;
 pub mod home_structure;
 /// Every home of a kind its own: a kind's recipe (data/homes/variety/<kind>.ron) and the picks each
 /// plot is dealt (`plot_looks`; docs/design/home-grid.md section 13).
