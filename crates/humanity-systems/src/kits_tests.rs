@@ -96,7 +96,8 @@ fn every_weapon_and_piece_of_armor_is_made_at_home() {
 /// EVERYTHING HAS A RECIPE, OR ITS CARD SAYS WHY NOT (the Orchestrator's brief of 2026-12-22: "If something truly
 /// can't be made at home, list it with the reason instead of leaving it out quietly"). A way of making marked
 /// `not_made` has no recipe, and every other has one or comes off another's (whey off cheese). What such a card says the trading post sells, it sells.
-/// Seen red 2026-12-22 on the items as they were: 168 had neither.
+/// Seen red 2026-12-22 with no line for the toaster ("1 things have no recipe, and nothing says why"), and with
+/// toothpaste off the trading post's list.
 #[test]
 fn everything_has_a_recipe_or_says_why_not() {
     // Realistic, where the mill and the printers list the forms and the parts as well.
@@ -130,7 +131,8 @@ fn everything_has_a_recipe_or_says_why_not() {
 
 /// A thing is made on the machine that really makes it, and teaches that machine's skill: a coat at the
 /// sewing machine, a blanket on the loom out of thread, a mug's enamel in the kiln. Thread is spun out of
-/// fiber and cloth woven out of thread (the brief, 2026-12-22). Seen red 2026-12-22 with the coat at the workbench.
+/// fiber and cloth woven out of thread (the brief, 2026-12-22). Seen red 2026-12-22 with the clothes at
+/// the workbench, and with thread spun out of cloth.
 #[test]
 fn a_thing_is_made_where_it_really_is() {
     let data = store(SIMPLIFIED);
