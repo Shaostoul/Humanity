@@ -404,6 +404,7 @@
   },
   "combat": {
     "hits": "{{with}} 击中 {{target}}，造成 {{damage}} 点伤害",
+    "marks_out": "击中：{{target}} 出局",
     "out_of_reach": "够不着，请走近一点",
     "the_target": "目标"
   },
@@ -2358,6 +2359,12 @@
       "volume": "音量"
     },
     "sync_not_sealed": "你的笔记和设置没有复制到服务器。这个浏览器没能用你的密钥加密它们，而未加密的内容绝不会发送。它们仍然在这台设备上。"
+  },
+  "sealing": {
+    "hole_here": "这里有个洞，空气正在猛烈地往外跑！上到住家那一层去，或者把自己关进避难所。",
+    "hole_patched": "你的环下方，飞船上的洞已经补好了。新的空气正在重新充进来。",
+    "hole_ring": "你的环下方，飞船上有一个洞，里面的空气正在流失。这个环非常大，所以要好几天才会漏光。",
+    "refuge_at": "你的避难所是电梯底部的那间钢制房间。关上门后，里面的空气够一个人呼吸大约两周。"
   },
   "secret_field": {
     "box_hint": "在这里输入。内容会显示为圆点；点输入框旁边的眼睛，就能看到你输入了什么。",
@@ -16082,31 +16089,96 @@
     "unknown": "不是恢复短语会用到的单词：第 {{list}} 个。请对照你纸上写的，检查拼写。"
   },
   "attack": {
-    "card_approach": "{{n}} 只 {{who}} 已经出来，正朝 {{place}} 过去。",
-    "card_breach": "{{n}} 只 {{who}} 正在破坏 {{place}}。门的强度还剩 {{percent}}%。",
+    "braces": "顶住门的撑杆：{{n}}。",
+    "card_approach": "{{n}} 个 {{who}} 已经出来，正朝 {{place}} 过去。",
+    "card_breach": "{{n}} 个 {{who}} 正在破坏 {{place}}。门的强度还剩 {{percent}}%。",
     "card_choice": "你不必前往：你的家绝不会是目标。想少一些或完全没有袭击：设置 > 玩法 > 袭击。",
-    "card_inside": "{{n}} 只 {{who}} 已经闯入，{{wants}}。",
-    "card_retreat": "{{n}} 只 {{who}} 正在离开。",
+    "card_drill": "这是演练。袭击者是穿着鲜艳上衣的船员，谁都不会受伤，结束后一切都会恢复原样。被击中会让你出局一会儿。你不必前来。",
+    "card_drill_warning": "约 {{time}} 后，他们就会出来。",
+    "card_help": "不想战斗也能帮忙：在里面把门撑住，站到门边，按 {{key}}。",
+    "card_hurt": "伤者在 {{place}}：站到其中一人身边，按 {{key}}。先救正在流血的人。",
+    "card_inside": "{{n}} 个 {{who}} 已经闯入，{{wants}}。",
+    "card_out": "你已出局，还有 {{time}}：他们不会理你，在那之前你只能帮助伤者。",
+    "card_retreat": "{{n}} 个 {{who}} 正在离开。",
     "card_warning": "{{sign}}约 {{time}} 后，它们就会出来。",
+    "did_stopped": "拦下 {{n}} 个袭击者",
+    "did_treated": "救治 {{n}} 人",
+    "drill_called": "{{n}} 秒后，飞船将在 {{place}} 进行演练。穿着鲜艳上衣的船员会试着闯进来。愿意的话，就来练一练。",
+    "drill_crew": "你不在的时候，船员完成了 {{place}} 的演练。",
+    "drill_held": "演练结束：{{place}} 守住了。一切都恢复原样。",
+    "drill_hurt": "袭击者闯进来了。在 {{place}} 扮演伤者的是：{{who}}。去那里练习急救。",
+    "drill_stopped": "演练结束：他们闯了进来，但什么都没拿到就被拦下了。一切都恢复原样。",
+    "drill_thanks": "练得不错：{{did}}。",
+    "drill_took": "演练结束：他们闯了进来，拿到了想要的东西。一切都恢复原样。",
+    "drill_treated": "你救治了 {{who}}，这是练习。",
+    "hurt": {
+      "arm": "一条胳膊可能骨折",
+      "bite": "被咬伤",
+      "bleeding": "正在流血"
+    },
+    "hurt_some": "门被攻破时受伤的人：{{who}}。他们在 {{place}}。医护人员会在一小时内把每个人都处理好，你也可以动手：去找他们。",
+    "job": {
+      "brace": "撑住门",
+      "brace_did": "装上 {{n}} 根撑杆",
+      "brace_why": "一根钢杆横在门上，另一头楔进地板，这样撞击的力会传到甲板，而不是门闩。",
+      "check": "检查手指",
+      "check_why": "按一下指尖再松开：大约两秒内应该恢复粉红。手指苍白、发青或发麻，就需要救护车。",
+      "clean": "清理撕裂的边缘",
+      "clean_why": "打磨到露出光亮的金属。油漆、铁锈和油污在焊接时会变成气体，在焊缝里留下气孔。",
+      "cover": "盖住咬伤",
+      "cover_why": "用不会粘住伤口的干净敷料。在现实中，任何咬破皮肤的伤，都应该在一天之内让医生看。",
+      "dress": "在纱布垫上缠绷带",
+      "dress_why": "纱布垫留在原处。如果血渗透了，就在上面再加一块。",
+      "first_aid": "进行急救",
+      "first_aid_why": "伤口流血，就用干净的垫子按住，一直按着。被咬伤，就用肥皂和流动的水清洗。胳膊受伤，就让它保持不动。",
+      "fit": "装上钢板并固定",
+      "fit_why": "先把每一边都夹紧。焊缝冷却时会拉扯金属，没固定好的钢板会变形。",
+      "patch": "修补门",
+      "patch_why": "一块钢板，焊在裂口上。",
+      "press": "按住伤口",
+      "press_why": "用干净的垫子，对准出血的地方用力按住。不要掀开来看：那会让伤口重新流血。",
+      "splint": "按原来的样子上夹板",
+      "splint_why": "用硬的东西，垫上软物，轻轻绑好，把骨折处的上方和下方都固定住。",
+      "still": "让胳膊保持不动",
+      "still_why": "不要把它扳直，也不要试它能不能动。",
+      "test": "试一试门",
+      "test_why": "把门完全打开，再完全关上，并沿着焊缝查看有没有裂纹。",
+      "warm": "给他保暖",
+      "warm_why": "失血的人会发冷，而血变冷后很难凝固。在现实中，还要让他平躺，并叫救护车。",
+      "wash": "清洗咬伤",
+      "wash_why": "用肥皂和流动的水，在现实中至少洗 20 分钟。咬伤比割伤更容易感染。",
+      "weld": "焊上钢板",
+      "weld_why": "在一边焊一小段，再到另一边焊一小段，这样哪里都不会热到变形。只能透过深色滤光镜看：电弧会灼伤眼睛。"
+    },
+    "job_going": "{{what}}：还剩 {{time}}。按 {{key}} 或走开就会停止。",
+    "job_prompt": "[{{key}}] {{what}}",
+    "medic_did": "医护人员已经处理好 {{who}} 的伤。",
     "mended": "船员修好了 {{place}}。",
     "minutes": "{{n}} 分钟",
     "over_crew": "你不在的时候，船员应对了对 {{place}} 的袭击。",
     "over_held": "袭击结束：{{place}} 守住了。",
-    "over_stopped": "袭击结束：它们闯了进来，但什么都没拿到就被拦下了。船员会修好 {{place}}。",
-    "over_took": "袭击结束：它们闯了进来，拿到了想要的东西。船员会修好 {{place}}。",
+    "over_stopped": "袭击结束：它们闯了进来，但什么都没拿到就被拦下了。船员会在一小时内修好 {{place}}，你也可以自己修：走到那里去。",
+    "over_took": "袭击结束：它们闯了进来，拿到了想要的东西。船员会在一小时内修好 {{place}}，你也可以自己修：走到那里去。",
     "place": {
+      "food_hall": "美食广场",
       "mall_goods_door": "商场的进货门"
     },
+    "raider": "袭击者",
     "seconds": "{{n}} 秒",
     "sign": {
       "yard_crate": "商场后勤区的一个板条箱里有东西在动。"
     },
+    "thanks": "飞船感谢你：{{did}}。你得到 {{credits}} CR。",
     "title": "袭击：{{place}}",
+    "title_drill": "演练：{{place}}",
     "title_warning": "袭击预警：{{place}}",
     "wants": {
       "food": "正在找食物"
     },
-    "warned": "袭击预警。{{sign}}警报会关上 {{place}}。"
+    "warned": "袭击预警。{{sign}}警报会关上 {{place}}。",
+    "you_are_out": "你在演练中出局 {{n}} 秒。没有人受伤。",
+    "you_mended": "你修好了 {{place}}。飞船付给你 {{credits}} CR。",
+    "you_treated": "你处理好了 {{who}} 的伤。飞船付给你 {{credits}} CR。"
   },
   "avatar": {
     "abilities": "能力",
@@ -16784,6 +16856,17 @@
   },
   "recycling": {
     "left_of_it": "剩下的部分在你的背包里：{{pieces}}。回收机可以把它重新熔化。"
+  },
+  "refuge": {
+    "bottle": "还剩 {{kg}} 公斤：够一个人用 {{days}} 天",
+    "canisters": "还能吸收 {{kg}} 公斤：够一个人用 {{days}} 天",
+    "gauge_even": "两边气压相同：门可以打开",
+    "gauge_inside": "避难所里面高 {{kpa}} kPa",
+    "gauge_outside": "避难所外面高 {{kpa}} kPa",
+    "gauge_valve_open": "{{gauge}}，阀门开着",
+    "let_air_out": "[E] 把你这里的空气放出去：外面没有可以呼吸的空气",
+    "open_valve": "[E] 打开阀门（空气正以 {{push}} 的力压着这扇门）",
+    "shut_valve": "[E] 关上阀门（空气仍以 {{push}} 的力压着门）"
   },
   "relay_control": {
     "add": "+ 添加中继",
@@ -23062,6 +23145,7 @@
       "normal": "正常",
       "slow": "慢",
       "real_time": "真实时间",
+      "drills": "仅演练",
       "fast": "快",
       "gentle": "温和",
       "station_supplied": "飞船供应"
@@ -23079,9 +23163,10 @@
     "vitals_drain_fast": "快：真实速度的两倍。",
     "vitals_drain_between": "真实速度的 {{rate}} 倍。",
     "attacks": "袭击",
+    "attacks_drills": "仅演练：每玩大约 8 到 14 小时，飞船进行一次演练，真正的袭击永远不会来。穿着鲜艳上衣的船员扮演袭击者。愿意就参加，谁都不会受伤，结束后一切都会恢复原样。",
     "attacks_few": "少量：很少发生，大约每玩 16 到 28 小时一次，对方的实力约为你的一半。每次都会先有预警，提前约 10 分钟。",
     "attacks_normal": "正常：偶尔发生，大约每玩 5 到 10 小时一次，对方的实力略低于你。",
-    "attacks_note": "有东西想闯进飞船的公共区域，但绝不会闯进你的家。你不必前往，它会自己结束。新角色玩满 10 小时后才会遇到第一次。目前袭击只会出现在你自己的世界里，服务器上没有。关闭后，正在进行的袭击也会结束。",
+    "attacks_note": "有东西想闯进飞船的公共区域，但绝不会闯进你的家。你不必前往，它会自己结束。新角色玩满 10 小时后才会遇到第一次真正的袭击，在那之前飞船会先进行一次演练。目前袭击只会出现在你自己的世界里，服务器上没有。关闭后，正在进行的袭击也会结束。",
     "attacks_off": "关闭：完全没有袭击。游戏里没有任何内容需要它。",
     "body_heat": "体温",
     "body_heat_off": "关闭：气温对你没有任何影响。不管什么天气，你的体温都保持正常：不发抖，不出汗，寒冷和炎热都不会伤害你。",
@@ -23121,6 +23206,13 @@
     "mining_drone_simplified": "简化：即使家里没有多余的电，停靠座也会给它充电，它的磨损速度减半。",
     "mining_drone_realistic": "写实：每趟行程都需要家里真正供给的电，并且会造成完整一趟的磨损。",
     "level_slider_hint": "可以设为各档之间的任何速度；上面的每一档都是这个滑块上的一个点。",
+    "drill_not_now": "可以进行演练的条件：你在自己的世界里、身在飞船上；没有正在进行的袭击或演练；“袭击”没有设为“关闭”；进行演练的那扇门没有因为袭击而仍然坏着。",
+    "drill_now": "立即演练",
+    "drill_now_hint": "为袭击做练习：穿着鲜艳上衣的船员会按真正袭击的规则试着闯进来。一分钟后开始，结束后一切都会恢复原样。",
+    "fighting": "战斗",
+    "fighting_forgiving": "宽松：坏掉的门补一块钢板就好，受伤的人做一次急救就好。",
+    "fighting_note": "袭击对身在其中的人有多难。目前它决定两件事：坏掉的门怎样修，以及受伤的船员怎样救治。",
+    "fighting_realistic": "写实：坏掉的门要像焊工那样一步步修，受伤的人要按急救课教的步骤救治，每一步都说明原因。",
     "garden_heading": "菜园和飞船",
     "garden_pests": "菜园的虫害、病害和杂草",
     "garden_pests_note": "蚜虫、叶螨、毛虫、蛞蝓和马铃薯甲虫会在它们吃的作物上越积越多；灰霉病、白粉病和霜霉病会在潮湿的空气里传播；任何土床或田地里，杂草都会从土里的种子长出来。在每一档，温室里的空气都保持真实。",
@@ -25178,6 +25270,7 @@
     },
     "combat": {
       "hits": "4b1487",
+      "marks_out": "387df2",
       "out_of_reach": "83dc80",
       "the_target": "f54499"
     },
@@ -27132,6 +27225,12 @@
         "volume": "ac18c0"
       },
       "sync_not_sealed": "2d2b47"
+    },
+    "sealing": {
+      "hole_here": "1e83bd",
+      "hole_patched": "479587",
+      "hole_ring": "891187",
+      "refuge_at": "c3610e"
     },
     "secret_field": {
       "box_hint": "2bdaf7",
@@ -40856,31 +40955,96 @@
       "unknown": "659861"
     },
     "attack": {
+      "braces": "249758",
       "card_approach": "f52555",
       "card_breach": "d465f0",
       "card_choice": "d43625",
+      "card_drill": "dc252f",
+      "card_drill_warning": "d950b8",
+      "card_help": "830a0c",
+      "card_hurt": "b2cbfc",
       "card_inside": "982875",
+      "card_out": "b9fe55",
       "card_retreat": "f02791",
       "card_warning": "16f05b",
+      "did_stopped": "02848d",
+      "did_treated": "1c8a7d",
+      "drill_called": "7e6fe4",
+      "drill_crew": "e3eeea",
+      "drill_held": "1e649f",
+      "drill_hurt": "9a6bdc",
+      "drill_stopped": "271862",
+      "drill_thanks": "cd7129",
+      "drill_took": "524487",
+      "drill_treated": "462baf",
+      "hurt": {
+        "arm": "88e18f",
+        "bite": "a4129e",
+        "bleeding": "00c1ca"
+      },
+      "hurt_some": "e2e46d",
+      "job": {
+        "brace": "8d8c7e",
+        "brace_did": "9ed8c8",
+        "brace_why": "6bd46a",
+        "check": "c469b1",
+        "check_why": "5e58c1",
+        "clean": "221362",
+        "clean_why": "d5a0f7",
+        "cover": "4c127d",
+        "cover_why": "138b57",
+        "dress": "938ac6",
+        "dress_why": "0cd23d",
+        "first_aid": "e39bbe",
+        "first_aid_why": "f58366",
+        "fit": "9d689e",
+        "fit_why": "88f530",
+        "patch": "8b74c3",
+        "patch_why": "708f4f",
+        "press": "0342c7",
+        "press_why": "ad19e8",
+        "splint": "af0998",
+        "splint_why": "145268",
+        "still": "3f079d",
+        "still_why": "b5e99a",
+        "test": "e1ffa2",
+        "test_why": "5fe689",
+        "warm": "75f3c0",
+        "warm_why": "a771d8",
+        "wash": "c07d7a",
+        "wash_why": "d4dda9",
+        "weld": "7cf4c8",
+        "weld_why": "fc5e7d"
+      },
+      "job_going": "e9500b",
+      "job_prompt": "eaa851",
+      "medic_did": "888ea3",
       "mended": "c9672a",
       "minutes": "353b38",
       "over_crew": "3f26f4",
       "over_held": "42bb70",
-      "over_stopped": "cec611",
-      "over_took": "054f77",
+      "over_stopped": "749fdd",
+      "over_took": "98aae1",
       "place": {
+        "food_hall": "5db4c2",
         "mall_goods_door": "85d575"
       },
+      "raider": "7e74bc",
       "seconds": "7df916",
       "sign": {
         "yard_crate": "8de28e"
       },
+      "thanks": "440938",
       "title": "320d1d",
+      "title_drill": "d3fcf4",
       "title_warning": "620405",
       "wants": {
         "food": "1eaef7"
       },
-      "warned": "34f9db"
+      "warned": "34f9db",
+      "you_are_out": "0c055e",
+      "you_mended": "526dee",
+      "you_treated": "0899a7"
     },
     "avatar": {
       "abilities": "0c1779",
@@ -41558,6 +41722,17 @@
     },
     "recycling": {
       "left_of_it": "6148a4"
+    },
+    "refuge": {
+      "bottle": "28d1fc",
+      "canisters": "c02931",
+      "gauge_even": "8fdbb0",
+      "gauge_inside": "b68392",
+      "gauge_outside": "9f4248",
+      "gauge_valve_open": "8f2f2b",
+      "let_air_out": "38a611",
+      "open_valve": "a11f7b",
+      "shut_valve": "363d69"
     },
     "relay_control": {
       "add": "60d730",
@@ -47836,6 +48011,7 @@
         "normal": "de272a",
         "slow": "c18e35",
         "real_time": "b47868",
+        "drills": "ffcadb",
         "fast": "3ab74a",
         "gentle": "999f02",
         "station_supplied": "817a40"
@@ -47853,9 +48029,10 @@
       "vitals_drain_fast": "207c23",
       "vitals_drain_between": "49cb9a",
       "attacks": "5bf663",
+      "attacks_drills": "88fb61",
       "attacks_few": "89c942",
       "attacks_normal": "5dc877",
-      "attacks_note": "931883",
+      "attacks_note": "9f4998",
       "attacks_off": "191ff1",
       "body_heat": "398b07",
       "body_heat_off": "1ce880",
@@ -47895,6 +48072,13 @@
       "mining_drone_simplified": "bcecb8",
       "mining_drone_realistic": "25af9e",
       "level_slider_hint": "3ef26c",
+      "drill_not_now": "f13af7",
+      "drill_now": "083a4b",
+      "drill_now_hint": "2b61f0",
+      "fighting": "9edbde",
+      "fighting_forgiving": "1998da",
+      "fighting_note": "d2546d",
+      "fighting_realistic": "312dbd",
       "garden_heading": "240dab",
       "garden_pests": "2b68fd",
       "garden_pests_note": "6d0b2a",

@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, first aid and mental health in Chinese, and the numbers for where you are
+
+What a person sees: the guides First Aid Until Help Arrives and Mental Health Under Strain are in Chinese, and
+both now have, in English too, a table of the numbers to call in Hong Kong, Macao, mainland China, Singapore,
+Taiwan and the United States (ambulance, fire, police, poison, crisis line). American numbers say that they are
+American. Updated in the commit: both guides and their Library copies, words-i18n.md section 10, FEATURES.md, the
+finding 2026-12-23-emergency-and-crisis-lines.md. Out of date: the other guides that name 911, 988 or Poison Help
+without saying they are American numbers (how_your_body_works.md, bleeding_and_wounds.md, floating_and_boats.md
+and more: grep `docs/user/skills/` for 911), and `data/safety/outside_help.json`, which has none of the five places.
+
 ### 2026-12-22, drills (alien invasions rung 3c, alien-invasions.md section 10)
 
 What a person sees: after five hours played the ship holds a drill at the mall's goods door. Crew in bright

@@ -466,7 +466,7 @@ garden bed the simulation knows only by its id ("grow_bed_2") is named by
 `humanity_systems::words::placed`: English keeps the id's words, another language takes the machine's
 label from the catalog and keeps the number.
 
-**The Library: which documents.** It holds 305 documents, 1.6 million words, and most should not be
+**The Library: which documents.** It holds 306 documents, 1.6 million words, and most should not be
 translated. The proposal, in order:
 
 1. **What a person agrees to or relies on, and what this is** (12 documents, 22,000 words,
@@ -475,9 +475,26 @@ translated. The proposal, in order:
    absolute prohibitions, the mission, how HumanityOS helps, what to expect playing.
 2. **Real-life guides that hold anywhere** (about 150,000 words): safe water, first aid, wounds,
    burns, heat and cold, hygiene, food keeping, growing food. Each needs more than a translation. They
-   name American agencies, telephone numbers and rules, so the Chinese must say which country a rule
-   or number belongs to and give the reader's own (120, 119 and 110 in mainland China), checked
-   against that country's own sources as the English was against its sources.
+   name American agencies, telephone numbers and rules, so the guide must say which country a rule
+   or number belongs to and give the reader's own. **Two are done (2026-12-23):** First Aid Until
+   Help Arrives and Mental Health Under Strain. The way they were done is the way for the next:
+   - **The numbers go into the English first**, in one table near the top, because an English reader
+     in Singapore needs them too; a step then says "911 (or your own emergency number)", and "in the
+     United States" stands beside anything that holds only there. The Chinese says 拨打急救电话
+     (在美国是 911).
+   - **A table goes by what is happening, not by the name of a service,** where more than one service
+     could be meant. 急救电话 means the ambulance to a reader, and in mainland China someone about to
+     take their own life, with nobody hurt yet, is a call to 110. So the mental health guide's columns
+     are the dangers, and its steps say 紧急电话 or name the column.
+   - **Each number is read on the official page of that place**, dated, with the words it was read
+     from, in a finding (`docs/reference/findings/2026-12-23-emergency-and-crisis-lines.md`). One
+     that no official page confirms is left out. They change: read them again when a guide is
+     checked again.
+   - **Doses, times, depths and the order of steps stay the English's.** Second readers who did not
+     translate compare the two texts, and one who sees only the Chinese says its instructions back in
+     English. Anything that comes back different is mended, and what was mended is read once more. (In
+     these two they found no wrong number, and about ten conditions that had grown wider or narrower:
+     "slow or shallow" breathing had become slow and shallow, a fall had become a fall from a height.)
 3. **Making things for the game, and running a server** (about 75,000 words): the guides in Creating
    Content and Running Your Own Server, when someone who reads Chinese asks.
 4. **Left in English:** project history, research findings, design and contributor documents (they
