@@ -2620,9 +2620,16 @@ pub(crate) fn service_levels(body: &humanity_ship::home_structure::HomeStructure
 /// the higher level, so every run from a machine downstairs to one upstairs rose at the downstairs
 /// end, through the upper floor, and crossed the upper storey under its glass roof, through rooms
 /// like the bedroom that have nothing to do with it. The service height is 0.3 m under the
-/// ceiling, never under 0.6 m over the floor.
+/// ceiling, never under 0.6 m over the floor. An end between two levels is on the nearer: the pod is
+/// 15 m under the home's ground floor, and a sill a hand lower than that floor is still the home's.
 pub(crate) fn run_level(levels: &[(f32, f32)], foot_a: f32, foot_b: f32) -> (f32, f32) {
-    let on = |y: f32| levels.iter().rposition(|(floor, _)| *floor <= y + humanity_ship::home_structure::STOREY_EPS).unwrap_or(0);
+    let on = |y: f32| {
+        let k = levels.iter().rposition(|(floor, _)| *floor <= y + humanity_ship::home_structure::STOREY_EPS).unwrap_or(0);
+        match (levels.get(k), levels.get(k + 1)) {
+            (Some(under), Some(over)) if y - under.1 > over.0 - y => k + 1,
+            _ => k,
+        }
+    };
     let (floor, ceiling) = levels.get(on(foot_a).min(on(foot_b))).copied().unwrap_or((0.0, 3.0));
     ((ceiling - 0.3).max(floor + 0.6), ceiling)
 }
@@ -2644,9 +2651,12 @@ pub(crate) struct ConduitRun {
 
 /// Every run of the home's machine layout `home`, its machines placed at `placements` with their
 /// port gizmos `port_pick` (`port_picks`): the point-to-point connections, then the conduit node
-/// graph's edges (v0.581), one routing list for both. A wire ends at its machine's PORT of its
+/// graph's edges (v0.581), one routing list for both. A wire ends on the machine's body where its row
+/// says that utility goes in or out (`Port::anchor`: a printer's hopper), else at its PORT of the
 /// utility (v0.627, the gizmo above the machine), else at the machine's low anchor 0.35 m over the
 /// floor of the storey it stands on; a node (it carries no zone) is clamped into the ship's box.
+/// (The bead pipe ran down through the printers and out under their beds until their rows said where
+/// it goes in: a plain box hid it, a real model with a glass door does not. 2026-12-23.)
 pub(crate) fn conduit_runs(
     ship: Option<&ShipStructure>,
     home: &humanity_ship::machines::MachineHome,
@@ -2673,8 +2683,15 @@ pub(crate) fn conduit_runs(
         .collect();
     let anchors: HashMap<&str, Vec3> =
         placements.iter().map(|p| (p.id.as_str(), Vec3::new(p.pos.0, storey_floor[p.id.as_str()] + 0.35, p.pos.2))).collect();
+    let types = home.instance_types();
+    let on_body = |id: &str, kind: &str| -> Option<Vec3> {
+        let port = home.catalog.get(types.get(id)?)?.ports.iter().find(|p| p.utility.id() == kind && p.anchor != (0.0, 0.0, 0.0))?;
+        let p = placements.iter().find(|p| p.id == id)?;
+        Some(Vec3::from(p.pos) + glam::Quat::from_rotation_y(p.rotation.to_radians()) * Vec3::from(port.anchor))
+    };
     let port_pos = |id: &str, kind: &str| -> Option<Vec3> {
-        port_pick.iter().find(|(mid, _, port, _)| mid == id && port.utility.id() == kind).map(|(_, _, _, wp)| *wp)
+        on_body(id, kind)
+            .or_else(|| port_pick.iter().find(|(mid, _, port, _)| mid == id && port.utility.id() == kind).map(|(_, _, _, wp)| *wp))
     };
     let foot = |id: &str, at: Vec3| storey_floor.get(id).copied().unwrap_or(at.y);
     let mut runs: Vec<ConduitRun> = home
@@ -2706,8 +2723,9 @@ pub(crate) fn conduit_runs(
     runs
 }
 
-/// What the runs are routed against (`route_run`): the home zone's storey levels
-/// (`service_levels`; one level shared by every zone, as since v0.754), where it stands, its floor
+/// What the runs are routed against (`route_run`): the levels of the pod under the home and of the
+/// home's own storeys, bottom up (`service_levels`; every other zone shares them, as since v0.754),
+/// where the home stands, its floor
 /// slabs (a riser's sleeves) and shell material, and EVERY zone's walls moved to the world, heights
 /// included, so a run gaskets only through the walls it passes at its own height. Without a ship,
 /// the one level a legacy home had.
@@ -2773,8 +2791,12 @@ pub(crate) fn run_site(ship: Option<&ShipStructure>) -> RunSite {
         }));
     }
     let o = home.origin_vec();
+    // The pod's level first: with the home's alone, a pipe between two printers down there rose 18 m,
+    // through the living room and the wet room, to cross under the home's ceiling (2026-12-23).
+    let mut levels = ship.home_pod_index().map_or_else(Vec::new, |i| service_levels(&ship.zones[i].body, ship.zones[i].origin_vec()));
+    levels.extend(service_levels(&home.body, o));
     RunSite {
-        levels: service_levels(&home.body, o),
+        levels,
         origin: o,
         size: (home.body.width, home.body.height, home.body.depth),
         slabs: home.body.floors.clone(),

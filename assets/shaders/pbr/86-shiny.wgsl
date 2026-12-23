@@ -172,10 +172,19 @@ fn shiny_lamp(
         let a = r * r;
         let t = up / mirror.y;
         let wide = max(t * 2.0 * a, 0.001);
-        // How much of the lobe's footprint on the ceiling the panel covers, one way and the other.
+        // How much of the lobe's footprint on the ceiling the panel covers, one way and the other. Across a
+        // line through it a GGX lobe is (1 + x^2)^(-3/2) / 2, so its share on one side of an edge is
+        // x / sqrt(1 + x^2) / 2: a long soft tail, which is how brushed steel glows round a lamp. The width
+        // gsaa_roughness adds is a pixel's spread of mirrors and no tail of the metal's own: that part ends
+        // as a Gaussian does, so chrome on a tight curve keeps a crisp lamp. (A flat box did for both, and
+        // ended a bright panel's shine on steel in a hard edge round every fleck of its gloss, 2026-12-23.)
         let off = abs(p.xz + mirror.xz * t - lamp.xz);
-        let over = max(min(off + vec2<f32>(wide), vec2<f32>(panel)) - max(off - vec2<f32>(wide), vec2<f32>(-panel)), vec2<f32>(0.0))
-            / (2.0 * wide);
+        let x0 = (off + vec2<f32>(panel)) / wide;
+        let x1 = (off - vec2<f32>(panel)) / wide;
+        let own = clamp(pow(roughness, 4.0) / max(a * a, 1.0e-8), 0.0, 1.0);
+        let tail = x0 / sqrt(vec2<f32>(1.0) + x0 * x0) - x1 / sqrt(vec2<f32>(1.0) + x1 * x1);
+        let quick = tanh(min(x0 * 1.2, vec2<f32>(9.0))) - tanh(clamp(x1 * 1.2, vec2<f32>(-9.0), vec2<f32>(9.0)));
+        let over = 0.5 * mix(quick, tail, own);
         let nv = clamp(dot(n, v), 0.001, 1.0);
         let e = env_brdf(r, nv);
         // The panel's own brightness, from the light it sends here.
