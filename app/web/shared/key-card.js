@@ -317,37 +317,12 @@
     return fingerprintConfirmedAt(keyHex, positions, typed, deriveKey) ? 'matched' : 'mismatched';
   }
 
-  /** The longest name an honest relay lets a person take (relay.rs identify). */
-  const NAME_MAX = 24;
-  /** Whether `name` is one an honest relay could list: 1 to 24 letters, digits, _ or - (key_card.rs
-   *  `honest_name`, the rule relay.rs identify holds every name to). The owner's picker shows any
-   *  other as a refused name in words, never the text itself (the third review's M2). */
-  function honestName(name) {
-    return typeof name === 'string' && /^[A-Za-z0-9_-]{1,24}$/.test(name) && !reservedName(name);
-  }
-  /** The app's own voice and the server's names, nobody's to take (key_card.rs `RESERVED_NAMES`, the
-   *  owner branch's seventh review, H1 (b)); scripts/tests/key-card-web.test.js holds the two lists
-   *  equal. */
-  const RESERVED_NAMES = ['System', 'HumanityOS', 'HumanityOSApp', 'Humanity', 'UnitedHumanity', 'FromThisServer', 'ThisServer', 'Server', 'App'];
-  const FOLD = { 0: 'o', 1: 'l', i: 'l', 2: 'z', 3: 'e', 4: 'a', 5: 's', 6: 'g', 9: 'g', 7: 't', 8: 'b' };
-  /** key_card.rs `fold_name`: lower case, `_` and `-` dropped, the ASCII lookalikes read as the
-   *  letter they imitate, then "rn" m and "vv" w. */
-  function foldName(name) {
-    const mapped = [...String(name)].filter((c) => c !== '_' && c !== '-').map((c) => { const l = c.toLowerCase(); return FOLD[l] || l; }).join('');
-    return mapped.split('rn').join('m').split('vv').join('w');
-  }
-  function reservedName(name) {
-    const f = foldName(name);
-    return RESERVED_NAMES.some((r) => foldName(r) === f);
-  }
-
   const api = {
     CARD_TAG, CARD_VERSION, KEY_HEX_LEN, KYBER_LEN, SIG_LEN, KYBER_B64_LEN, SIG_B64_LEN, REQUEST_MAX,
     /** The button under the change notice. */
     get ACCEPT_LABEL() { return say('chat.key_change.accept'); },
     cardText, isKeyText, shapeOk, parseCard, verifyCard, cardFor, compare, take, sealingKey, accept,
     refusalText, changeNotice, signCard, canonicalB64, FINGERPRINT_DOMAIN, fingerprint, CONFIRM_GROUPS, FINGERPRINT_GROUPS, confirmSets, confirmPositions, groupsAt, groupsMatchAt, fingerprintConfirmedAt, judgeAt,
-    NAME_MAX, honestName, RESERVED_NAMES, foldName, reservedName,
   };
   if (typeof module === 'object' && module && module.exports) module.exports = api;
   if (root) root.HosKeyCard = api;

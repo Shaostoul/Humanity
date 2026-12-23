@@ -551,7 +551,7 @@
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/puzzle.js?v=2"></script>
 <script src="/shared/relay-session.js?v=2026122201"></script>
-<script src="/shared/key-card.js?v=2026122201"></script>
+<script src="/shared/key-card.js?v=2026122251"></script>
 <!-- strict-json.js: the strict readers of signed JSON both apps share (BUG-517). -->
 <script src="/shared/strict-json.js?v=2026121301"></script>
 <script src="/shared/org-engine.js?v=2026122245"></script>
@@ -568,9 +568,9 @@
   <!-- Topbar -->
   <div id="cal-topbar">
     <div id="cal-nav">
-      <button class="nav-btn" data-on-click="navigate(-1)" data-i18n-tip="calendar.prev_hint" data-tip-desc="Goes back one month, week or day, whichever you are looking at.">‹</button>
+      <button class="nav-btn" data-on-click="navigate(-1)" data-i18n-aria-label="calendar.earlier" aria-label="Earlier" data-i18n-tip="calendar.prev_hint" data-tip-desc="Goes back one month, week or day, whichever you are looking at.">‹</button>
       <button class="nav-btn today" data-on-click="goToday()" data-i18n="calendar.today" data-i18n-tip="calendar.today_hint" data-tip-desc="Jumps back to today's date.">Today</button>
-      <button class="nav-btn" data-on-click="navigate(1)" data-i18n-tip="calendar.next_hint" data-tip-desc="Goes forward one month, week or day, whichever you are looking at.">›</button>
+      <button class="nav-btn" data-on-click="navigate(1)" data-i18n-aria-label="calendar.later" aria-label="Later" data-i18n-tip="calendar.next_hint" data-tip-desc="Goes forward one month, week or day, whichever you are looking at.">›</button>
     </div>
     <div id="cal-title"></div>
     <div id="view-tabs">

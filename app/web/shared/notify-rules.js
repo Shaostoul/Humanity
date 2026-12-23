@@ -12,7 +12,7 @@
  *   HosNotifyRules.use(file)                          the data file, once fetched
  *   HosNotifyRules.decide(c, synced, local, at)       {why, toast, sound}
  *   HosNotifyRules.words(c, show, t)                  [title, body], t = i18n.t
- *   HosNotifyRules.isMention(text, name)              '@name', the whole name
+ *   HosNotifyRules.isMention(text, name, others)      '@name' (/shared/names.js mentions)
  *   HosNotifyRules.parseClock / inQuiet / formatClock quiet hours
  *   HosNotifyRules.active / muteKey                   mutes
  *   HosNotifyRules.roomLevel(levels, server, room)    a room's level (rung 2)
@@ -83,22 +83,14 @@
     return a === null || b === null ? null : [a, b];
   }
 
-  var WORD_AFTER = /[\p{L}\p{N}_-]/u;
-
-  /** '@' and the whole name, any case, not followed by a letter, digit, '_' or '-'. */
-  function isMention(text, name) {
-    name = String(name || '').trim();
-    if (!name) return false;
-    var hay = String(text || '').toLowerCase();
-    var needle = '@' + name.toLowerCase();
-    var from = 0;
-    for (;;) {
-      var i = hay.indexOf(needle, from);
-      if (i < 0) return false;
-      var next = String.fromCodePoint(hay.codePointAt(i + needle.length) || 32);
-      if (i + needle.length >= hay.length || !WORD_AFTER.test(next)) return true;
-      from = i + 1;
-    }
+  /** Does `text` call on `name` by '@name' (/shared/names.js, the one reading)? `others(folded)`
+   *  says whether somebody else goes by a name: '@小明明' calls on them and not on 小明. */
+  function isMention(text, name, others) {
+    var N = root.HosNames || (typeof require === 'function' ? require('./names.js') : null);
+    var me = N ? N.folded(String(name || '').trim()) : '';
+    if (!me) return false;
+    return N.mentions(text, function (n) { return n === me || (!!others && others(n)); })
+      .some(function (m) { return N.folded(m.name) === me; });
   }
 
   function flagOn(synced, flag) {

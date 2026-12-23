@@ -299,8 +299,8 @@
     #settings-action-bar {
       position: fixed;
       bottom: var(--hos-bottom-h, 0px);
-      left: 0;
-      right: 0;
+      left: var(--hos-side-l, 0px);
+      right: var(--hos-side-r, 0px);
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -310,12 +310,12 @@
       z-index: var(--z-page-float);
       box-shadow: 0 -4px 16px rgba(0,0,0,0.3);
     }
-    /* On a touch screen the footer's tab is a finger's size and stands centred on the strip (or on the
-       open footer): the bar stands above it, so neither button lies under the tab (2026-11-27,
+    /* On a touch screen the footer's tab is a finger's size: the bar stands above it wherever the tab reaches
+       up over the page (--hos-tab-over, shell.js), so neither button lies under the tab (2026-11-27,
        docs/design/phone-tester-path.md). The list's rows are a finger tall there too (2026-12-20: the
        app's 28 px row, kept on a mouse, left the AI row, a button, 28 tall). */
     @media (pointer: coarse) {
-      #settings-action-bar { bottom: calc(var(--hos-bottom-h, 0px) + var(--touch-target)); }
+      #settings-action-bar { bottom: calc(var(--hos-bottom-h, 0px) + var(--hos-tab-over, var(--touch-target))); }
       .s-nav { min-height: var(--touch-target); }
     }
     /* Danger zone: the row's words in the danger colour (its buttons are the shared danger button). */
@@ -908,7 +908,7 @@
         <div class="setting-row">
           <div class="setting-label">
             <strong id="lbl-hint-display" data-i18n="settings.hints">Hints</strong>
-            <span data-i18n="settings.hints_desc">How help is shown. Full: each setting's description under it, and a hint when you rest the pointer on a button or box. Hover: the descriptions hide behind a small (?) you point at, and the hints still show. Off: no descriptions and no hints, for when you know your way around.</span>
+            <span data-i18n="settings.hints_desc">How help is shown. Full: each setting's description under it, and a hint when you rest the pointer on a button or box. Hover: the descriptions hide behind a small (?) you point at, and the hints still show. Off: no descriptions and no hints, only the name of a button that is just a picture, for when you know your way around.</span>
           </div>
           <select class="hos-select" id="pref-hint_display" aria-labelledby="lbl-hint-display" data-on-change="savePref(); hosOn.maybe('hosApplyA11yToggles')">
             <option value="full" data-i18n="settings.hints_full">Full</option>
@@ -1387,11 +1387,11 @@
         <div class="setting-row">
           <div class="setting-label">
             <label for="account-name" data-i18n="settings.account.display_name">Display name</label>
-            <span data-i18n="names.settings_note">The name people see on this server, on what you post now and on what you posted before. Letters A to Z, numbers, - and _, up to 24; a space becomes a dash.</span>
+            <span data-i18n="names.settings_note">The name people see on this server, on what you post now and on what you posted before. Up to 24 characters: letters of any one alphabet, numbers, - and _; a space becomes a dash.</span>
             <span id="account-name-said" role="status" aria-live="polite"></span>
           </div>
           <div style="display:flex;gap:var(--space-md);align-items:center;flex-wrap:wrap;">
-            <input type="text" class="hos-text" id="account-name" maxlength="40" autocomplete="off" data-i18n-tip="settings.account.display_name_hint" data-tip-desc="The name other people see beside your messages. Letters A to Z, numbers, - and _, up to 24; a space becomes a dash. Press Enter or Save to ask for it.">
+            <input type="text" class="hos-text" id="account-name" maxlength="160" autocomplete="off" data-i18n-tip="settings.account.display_name_hint" data-tip-desc="The name other people see beside your messages. Up to 24 characters: letters of any one alphabet, numbers, - and _; a space becomes a dash. Press Enter or Save to ask for it.">
             <button class="hos-button primary" id="account-name-save" data-i18n="common.save" data-i18n-tip="settings.account.display_name_save_hint" data-tip-desc="Keeps the name you typed and tells the server, so other people see it from now on.">Save</button>
           </div>
         </div>
@@ -2291,8 +2291,10 @@
 <script src="/shared/pq-relay-auth.js?v=2026122240"></script>
 <!-- Your notes and log, sealed, which Export / Import carries as they are (2026-12-18). -->
 <script src="/shared/notes-store.js?v=2026121801"></script>
-<script src="/shared/key-card.js?v=2026122201"></script>
+<script src="/shared/key-card.js?v=2026122251"></script>
 <script src="/shared/own-fingerprint.js?v=2"></script>
+<!-- What a name may be, in any alphabet: Account, and the mentions rule (notify-rules.js). -->
+<script src="/shared/names.js"></script>
 <!-- The wallet key, derived from the identity seed under its own label (Wallet section) -->
 <script src="/shared/wallet.js"></script>
 <!-- Settings > Privacy (BUG-237, 2026-11-03): the levels and how a choice is kept
@@ -2306,7 +2308,7 @@
 <script src="/shared/puzzle.js?v=2"></script>
 <script src="/shared/relay-session.js?v=2026122201"></script>
 <script src="/shared/privacy-tiers.js?v=1"></script>
-<script src="/pages/settings-account.js?v=2026122241"></script>
+<script src="/pages/settings-account.js?v=2026122302"></script>
 <script src="/pages/settings-privacy.js?v=20261221"></script>
 <script src="/shared/chat-commands.js?v=1"></script>
 <script src="/shared/defaults.js"></script>
@@ -2317,6 +2319,6 @@
 <!-- Audio & Video > Sound levels (2026-11-06): each notification sound's level, kept in this browser. -->
 <script src="/shared/sound-levels.js?v=2"></script>
 <script src="/shared/widgets.js?v=1"></script>
-<script src="/pages/settings-app.js?v=2026122244"></script>
+<script src="/pages/settings-app.js?v=2026122245"></script>
 </body>
 </html>

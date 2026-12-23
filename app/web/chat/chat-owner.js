@@ -139,11 +139,11 @@
   }
   function peers() { return (typeof peerData !== 'undefined' && peerData) ? peerData : {}; }
   function me() { return typeof myKey === 'string' ? myKey : ''; }
-  /** A name as the relay gave it, when an honest relay could have listed it (/shared/key-card.js
-   *  honestName, the third review's M2); a refused name in words otherwise, never the relay's text. */
+  /** A name as the relay gave it, when an honest relay could have listed it (/shared/names.js
+   *  check, the third review's M2); a refused name in words otherwise, never the relay's text. */
   function honestOr(raw) {
-    const K = window.HosKeyCard;
-    return K && typeof K.honestName === 'function' && K.honestName(raw) ? String(raw) : t('owner.name_refused');
+    const N = window.HosNames;
+    return N && N.check(raw) === '' ? String(raw) : t('owner.name_refused');
   }
   /** A person's name as the member list shows it (honest, or a refused name); the start of their
    *  key when none is listed. */

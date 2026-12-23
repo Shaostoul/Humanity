@@ -39,7 +39,6 @@ var mtLastOrderSearch = '';
 /** The longest note an offer on a listing carries: the relay keeps a trade note to one short line
  *  (80 characters) for people who have not befriended the sender (msg_handlers.rs
  *  TRADE_NOTE_MAX_CHARS_NON_FRIEND); the native twin is market_trades.rs OFFER_NOTE_MAX. */
-var MT_NAME_RE = /^[A-Za-z0-9_-]{1,24}$/;
 // A public key as the relay holds it: lowercase hex (a Dilithium3 key is 3904 characters).
 var MT_KEY_RE = /^[0-9a-f]{64,}$/;
 
@@ -498,7 +497,8 @@ async function tradeResolveTarget(raw) {
   var text = String(raw || '').trim();
   if (!text) return { error: i18n.t('market.trades.need_key') };
   if (MT_KEY_RE.test(text.toLowerCase())) return { key: text.toLowerCase() };
-  if (!MT_NAME_RE.test(text)) return { error: i18n.t('market.trades.not_name_or_key') };
+  text = HosNames.tidy(text);
+  if (HosNames.check(text)) return { error: i18n.t('market.trades.not_name_or_key') };
   var data = null;
   try {
     var r = await fetch('/api/members?search=' + encodeURIComponent(text) + '&limit=50');
@@ -507,12 +507,11 @@ async function tradeResolveTarget(raw) {
   } catch (e) {
     return { error: i18n.t('market.trades.lookup_failed') };
   }
-  var want = text.toLowerCase();
   var keys = [];
   ((data && data.members) || []).forEach(function(m) {
     if (!m || typeof m.name !== 'string' || typeof m.public_key !== 'string') return;
     var key = m.public_key.toLowerCase();
-    if (m.name.toLowerCase() === want && keys.indexOf(key) < 0) keys.push(key);
+    if (HosNames.same(m.name, text) && keys.indexOf(key) < 0) keys.push(key);
   });
   if (keys.length === 1) return { key: keys[0] };
   if (keys.length === 0) return { error: i18n.t('market.trades.no_one_named', { name: text }) };

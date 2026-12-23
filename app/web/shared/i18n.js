@@ -202,10 +202,37 @@
 
   function fillVars(str, vars) {
     if (!vars || typeof vars !== 'object') return str;
-    return str.replace(/\{\{(\w+)\}\}/g, function (_, name) {
-      return vars[name] !== undefined ? String(vars[name]) : '{{' + name + '}}';
-    });
+    var parts = str.split(/\{\{(\w+)\}\}/), said = '', after = '';
+    // Words and names by turns: words, name, words, name, words.
+    for (var i = 0; i < parts.length; i++) {
+      var piece = parts[i];
+      if (i % 2) {
+        if (vars[piece] === undefined) { said += '{{' + piece + '}}'; after = ''; continue; }
+        piece = String(vars[piece]);
+        if (WIDE_FIRST.test(piece) && UNSPACED_THEN_SPACE.test(parts[i - 1])) said = said.slice(0, -1);
+        else if (chinese() && SPACED_FIRST.test(piece) && UNSPACED_LAST.test(parts[i - 1])) said += ' ';
+        after = piece;
+      } else if (after) {
+        if (WIDE_LAST.test(after) && SPACE_THEN_UNSPACED.test(piece)) piece = piece.slice(1);
+        else if (chinese() && SPACED_LAST.test(after) && UNSPACED_FIRST.test(piece)) piece = ' ' + piece;
+      }
+      said += piece;
+    }
+    return said;
   }
+
+  // WHERE A VALUE MEETS CHINESE (2026-12-22): Chinese stands without a space beside Chinese and with
+  // one beside a Latin letter or a number, and a translator cannot know which the value will be. So
+  // the space follows what the value turned out to be, as the desktop app's does (`fill`,
+  // crates/humanity-core/src/i18n.rs, which says more; both pass fixtures/i18n-seams.json).
+  // U: characters written without spaces. W: those and their full width marks. L: Latin and the like.
+  var U = '\\u3040-\\u30ff\\u3400-\\u9fff\\uf900-\\ufaff\\u{20000}-\\u{3ffff}';
+  var W = '[' + U + '\\u3000-\\u303f\\uff00-\\uff60]', L = '(?![' + U + '])[\\p{L}\\p{N}%]';
+  var WIDE_FIRST = new RegExp('^' + W, 'u'), WIDE_LAST = new RegExp(W + '$', 'u');
+  var SPACED_FIRST = new RegExp('^' + L, 'u'), SPACED_LAST = new RegExp(L + '$', 'u');
+  var UNSPACED_FIRST = new RegExp('^[' + U + ']', 'u'), UNSPACED_LAST = new RegExp('[' + U + ']$', 'u');
+  var SPACE_THEN_UNSPACED = new RegExp('^ [' + U + ']', 'u'), UNSPACED_THEN_SPACE = new RegExp('[' + U + '] $', 'u');
+  function chinese() { return /^zh/.test(currentLang); }
 
   /** The marked string for a key: the language, then English, then undefined. */
   function lookup(key) {
@@ -266,7 +293,9 @@
   function markPage() {
     var dir = (strings.meta && strings.meta.direction) || 'ltr';
     document.documentElement.setAttribute('dir', dir);
-    document.documentElement.setAttribute('lang', currentLang);
+    // The file's own tag where its code is not enough: `zh-Hans` has the device draw Chinese in its
+    // simplified forms, where a bare `zh` leaves it to guess (W3C, Requirements for Chinese Text Layout, 1.2).
+    document.documentElement.setAttribute('lang', (strings.meta && strings.meta.tag) || currentLang);
   }
 
   /** The chosen language's words before the page's own scripts run: read in step with the page
