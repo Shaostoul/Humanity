@@ -384,6 +384,11 @@
       "date": "2026-12-22",
       "decision": "Visual effects have a plan: docs/design/visual-effects.md (eight shared building blocks, effects as data files, the three-flashes limit and Reduce motion built into the first block). Nine more realism gaps are in renderer-roadmap.md section 0. BUG-686: the attack alert is held to 2.5 flashes a second. Nothing of the effects plan is built, and no session has it yet: the operator was asked whether to start a rendering session once two current ones finish.",
       "why": "The operator, 2026-12-22: \"Let's make sure we have absolutely everything we need to make the game look realistic and all kinds of cool not realistic visual effects.\" A read of the code found the plan had no unreal effects at all, and found the flashing fault on the way."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The hold on the next release is lifted by 12e977478d (BUG-685, on main): a pixel asks only the lamps that can reach it. The release of 2026-12-23 may be cut from 4f1941e0d1 or later once main's full check is green there. Before it: the warnings count for the app on this PC, verify-runtime (a shader changed), then C:/Humanity moved forward and the exe delivered together.",
+      "why": "Colony spaceship measured graphics time in one running game with the fix on, off and on again: Main Street 16.9, 25.2, 17.2 ms; the town hall's chamber at night 13.6, 27.1, 13.3; the mall 10.9, 23.0, 11.0. The pictures with and without it match."
     }
   ],
   "active_scopes_to_avoid": [
