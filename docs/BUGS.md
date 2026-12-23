@@ -11358,3 +11358,31 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   that number, so at 2 it was taken away twice. Strips and beams had the upper end already.
 - **Fix**: stronger gives more light, never more than all of what is behind it hidden (`Instance::of`, `src/renderer/effect_shapes.rs`).
 - **Held by**: `renderer::effect_shapes::tests::a_strong_surface_never_hides_more_than_all`.
+
+## BUG-711: a text size chosen on the website was gone at the next page (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: the Font Size slider in the website's Settings grew the words at once, and the next page opened, or
+  Settings itself again, was back at 16 pixels, with the slider still saying the size chosen.
+- **Cause**: two scripts wrote the same thing. `web/shared/accessibility.js` loads after `web/shared/settings.js` and put the
+  page's size to its own font scale, always 100%, which no control anywhere set. And seven pages (the bug reports, How to, the
+  laws, the proposals, the recovery page, Settings and Watch) never loaded `settings.js`, which puts every choice on a page, so
+  there an accent colour or square corners were not shown either.
+- **Fix**: the font scale is gone; `settings.js` alone sets the size, and only when a person chose one, so a browser set to larger
+  text keeps it. Every page with the menu loads it.
+- **Held by**: `scripts/tests/text-size-and-motion-web.test.js` (22 pixels chosen, another page opened, Settings opened again;
+  "every page with the menu shows the look a person chose"). Seen red: 16 pixels, and the seven pages.
+
+## BUG-712: a device set to reduce motion was not followed by the website (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: Windows, a phone or a browser set to show less movement, and the website moved all the same until Reduce
+  Motion was found and turned on by hand.
+- **Cause**: opening the first page kept "no" as if the person had chosen it, one line before the script looked at whether nothing
+  was chosen yet.
+- **The other half**: ten pages and scripts asked the device themselves, so on a device set to less movement a person who turned
+  Reduce Motion off here still found some things standing still. A browser that opened the site before this day keeps the "no" it
+  was given then, until Reduce Motion is changed.
+- **Fix**: one attribute, `data-reduced-motion` on `<html>`, set by `web/shared/shell.js` before the first picture and kept by
+  `web/shared/accessibility.js`: the person's choice, or the device's own setting while nothing is chosen. Nothing else asks the
+  device.
+- **Held by**: `scripts/tests/text-size-and-motion-web.test.js` ("a device set to reduce motion is followed until the person
+  chooses", "one attribute says what may move"). Seen red.

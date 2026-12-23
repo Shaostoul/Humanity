@@ -44,6 +44,13 @@ this: facts only, never "safe", "risky", "verified" or "scam", and never that a 
 Chinese: all of `coin_check.*` and `coin_facts.*` (168 lines), with the independent check that words about money get.
 The finding on a price chart (2026-12-23) recommends one source and nothing is built from it.
 
+### 2026-12-23, the website keeps the text size you choose, and follows a device set to reduce motion
+
+What a person sees: the Font Size chosen in the website's Settings now holds on every page. On a computer or phone set to show
+less movement the website stands still from the first visit, until Reduce Motion is turned off in Settings > Accessibility. A
+browser set to larger text keeps its own size while nobody chose one. Updated in the commit: BUGS.md, FEATURES.md. To check:
+nothing else says how either behaves.
+
 ### 2026-12-23, every visual effect is a text file, and the game plays them (visual-effects.md)
 
 This takes the place of the entry on the row of particle effects: the guide that one said to wait with is written, and its
