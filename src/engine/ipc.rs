@@ -2595,6 +2595,18 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             log::warn!("Showcase: bounced_light_detail {id:?} is not a level ({})", known.join(", "));
         }
     }
+    // {"furniture_detail":"boxes"} sets Settings > Graphics > Furniture detail (2026-12-22), so a rig
+    // photographs a home's models and the boxes they replace in one boot: the bodies are rebuilt the
+    // next frame. "auto" is the default and the rigs' release.
+    if let Some(d) = grab("furniture_detail") {
+        let id = d.to_ascii_lowercase();
+        if crate::gui::furniture_detail::is_level(&id) {
+            log::info!("Showcase: furniture_detail -> {id}");
+            state.gui_state.prefs.settings.furniture_detail = id;
+        } else {
+            log::warn!("Showcase: furniture_detail {id:?} is not a level of data/gui/furniture_detail.json");
+        }
+    }
     // Optional "bake":"trees" runs the automated billboard sprite baker
     // (v0.959) over EVERY species in data/vegetation/trees.ron (v0.1083, was
     // the six hardcoded conifers): each tile renders side-on into

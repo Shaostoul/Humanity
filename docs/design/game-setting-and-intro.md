@@ -372,8 +372,8 @@ What a light-year sphere between the stars holds (computed; the sources are in t
 stop between two stars the fleet gathers material while the jump recharges. The everyday find is one of
 those small bodies: the nearest is about 1 AU away, and 11 to 23 lie within the drones' 3 AU reach
 ([drone-mining.md](drone-mining.md) section 2). One of them 200 m across is about 4 Mt, more than drones
-carry off in one stop. How long a hop and a stop are is data, worked through in
-[mothership-master-plan.md](mothership-master-plan.md) 1.23.
+carry off in one stop. A stop lasts about a week (decided 2026-12-22, 10.1). How long a hop and a stop are is
+data, worked through in [mothership-master-plan.md](mothership-master-plan.md) 1.23.
 
 [closed-loop-test.md](closed-loop-test.md) says "There is no mine between the stars". That is true
 without jumps, and it is the honest reason the fleet's loops are closed. With jumps, the mine is every
@@ -1037,7 +1037,9 @@ So the still disc at a ship's stern makes the jump and tows the turning rings, a
 several hops. A stop between the stars has two jobs: gathering (3.2 says what is out there) and
 recharging. The hop's length and the recharge are data rows, planned in the ship's drive file
 ([mothership-master-plan.md](mothership-master-plan.md) 1.23). Asked the same day whether a disc can
-leave its rings behind and jump alone, he said "Yes, it can". One thing follows that he has not said (J):
+leave its rings behind and jump alone, he said "Yes, it can". Asked how long the ship should stop between
+stars before its next jump, he said "About a week"; his server runs in real time, so that is a real week, and
+the way to a neighbouring star has about four. One thing follows that he has not said (J):
 the homes on the disc are its crew's.
 
 - **Designed 2026-11-03: [respawn-and-revival.md](respawn-and-revival.md)** (the field lifeline,

@@ -255,7 +255,7 @@ pub fn roofs(houses: &[House], walls: &[WallLine], lamps: &[Vec3]) -> (Vec<(u32,
         let bars = steps(len, b.pane_m.0);
         let bays = steps(len, b.bay_m);
         let rise = b.pitch * w * 0.5;
-        let slope = ((w * 0.5).powi(2) + rise.powi(2)).sqrt();
+        let slope = crate::det_math::hypot(w * 0.5, rise);
         // Another greenhouse already drawn that goes on from this end under the same roof.
         let goes_on = |s: f32| houses[..i].iter().any(|o| o.ridge == h.ridge && (o.eaves - h.eaves).abs() < 1e-3 && {
             let (p, q) = (h.at(s, 0.0, 0.0), h.at(s, across, 0.0));

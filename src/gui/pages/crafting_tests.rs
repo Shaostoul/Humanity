@@ -106,3 +106,22 @@ fn choosing_a_recipe_does_not_move_the_list() {
     page.choose(&down[5].0.clone());
     assert_eq!(page.rows(), down, "another chosen, far down");
 }
+
+/// HOW LONG IT TAKES READS THE WAY A PERSON SAYS IT, here and on the website (scripts/tests/crafting-web.test.js reads
+/// these very examples). Seen in the game 2026-12-22 with the number as it came: "14.436s" for a jerrycan.
+#[test]
+fn a_craft_time_reads_the_way_a_person_says_it() {
+    for (secs, want) in [
+        (0.02, "0.1s"),
+        (0.252, "0.3s"),
+        (6.012, "6s"),
+        (14.436, "14s"),
+        (30.0, "30s"),
+        (60.036, "60s"),
+        (258.0, "4.3 min"),
+        (1800.0, "30 min"),
+        (63000.0, "18 h"),
+    ] {
+        assert_eq!(time_words(secs), want, "{secs} seconds");
+    }
+}

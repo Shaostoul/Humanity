@@ -13,6 +13,9 @@ pub mod ron_edit;
 /// A model's physics, from the `physics.ron` beside it (the SimReady props, docs/design/simready-props.md).
 #[cfg(feature = "native")]
 pub mod model_physics;
+/// A model's pictures: its colour, metal, gloss and relief (docs/design/blender-models.md).
+#[cfg(feature = "native")]
+pub mod model_pictures;
 /// glTF skins: every primitive drawn with a file's skin, its joints, weights and animations, as
 /// the plain data the animation crate builds characters from (character animation rung 1,
 /// 2026-11-08, docs/design/character-animation.md section 2.2).
@@ -33,6 +36,7 @@ use humanity_core::embedded_data;
 /// worker threads) and uploaded later via
 /// `crate::renderer::mesh::Mesh::from_vertices(device, &vertices, &indices)`.
 #[cfg(feature = "native")]
+#[derive(Clone)]
 pub struct GltfCpuMesh {
     pub vertices: Vec<humanity_core::vertex::Vertex>,
     pub indices: Vec<u32>,

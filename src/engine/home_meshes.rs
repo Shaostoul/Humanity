@@ -973,7 +973,7 @@ pub(crate) fn rebuild_machine_objects(state: &mut EngineState) {
 /// rebuild finds the lists in step and takes the move path, and the home looks the same before and
 /// after an edit.
 pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humanity_ship::machines::PlacedMachine]) {
-    use std::collections::HashMap;
+    use std::collections::{HashMap, HashSet};
     // Reuse the machines' mesh/material SLOTS
     // (replace in place) instead of clear()+re-add, so a single add/remove doesn't orphan the
     // whole ~100-mesh home (v0.531 -- the renderer free path). Since the 2026-10-21 follow-ups
@@ -1000,98 +1000,73 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
         &state.gui_state.prefs.settings.furniture_detail,
         crate::renderer::bounced_light_detail::adapter_memory(),
     );
-    let mut texture_bytes: HashMap<String, u64> = HashMap::new();
     let mut model_mesh_bytes: u64 = 0;
-    // One read of each model file per build, at each height and turn it is fitted to: the workshop's eight
-    // tool chests, four shelves and three benches are three files, and each read decodes a
-    // 1,024-pixel picture (2026-11-09: 45 SimReady instances, 31 files). Local to this call and
-    // dropped with it, so nothing is kept between builds; every instance still gets its own GPU
-    // mesh (below).
+    // One read of each model file per build: the workshop's eight tool chests, four shelves and three
+    // benches are three files (2026-11-09: 45 SimReady instances, 31 files), and each read decodes up
+    // to three 1,024-pixel pictures, so they are read several at a time (engine/machine_models.rs).
+    // Local to this call and dropped with it, so nothing is kept between builds; every instance still
+    // gets its own GPU mesh (below).
+    let wanted: HashSet<&str> = placements.iter().filter(|_| divisor > 0).filter_map(|p| p.model.as_deref()).collect();
+    let reuse = humanity_core::reuse::enabled();
+    let kept: HashSet<&str> = wanted
+        .iter()
+        .copied()
+        .filter(|m| state.machine_model_materials.get(*m).is_some_and(|k| crate::engine::home_reuse::model_material_kept(k.drawn_at, divisor, reuse)))
+        .collect();
+    let read = crate::engine::machine_models::read_models(&state.asset_manager, &wanted, &kept, divisor);
+    // Each model's shared material, made once: instances of the same model share it, so the
+    // slot-reuse path never repaints it. The one time its pictures change is a change of Furniture
+    // detail level, and then they are REPLACED in place (`Renderer::set_model_material`): the old
+    // size's textures are freed with their bind group, so Simple really gives the memory back, and
+    // every sibling, rebuilt in this same pass (`furniture_detail::before_scene` forces the full
+    // rebuild), draws the new size.
+    for (path, model) in &read {
+        if let Ok(crate::engine::machine_models::ReadModel { look: Some(look), .. }) = model {
+            let had = state.machine_model_materials.get(path).map(|k| k.slot);
+            let slot = gpu!(state).renderer.set_model_material(had, look);
+            let made = crate::engine::machine_models::ModelMaterial { slot, drawn_at: divisor, bytes: look.bytes() };
+            state.machine_model_materials.insert(path.clone(), made);
+        }
+    }
+    let texture_bytes: u64 = read.keys().filter_map(|m| state.machine_model_materials.get(m)).map(|k| k.bytes).sum();
     // The download packs (data/models/packs.ron), read once per build: a piece whose model is in a
     // pack not installed says so on its card (below).
     let packs = crate::model_packs::catalog::ModelPackCatalog::load(state.asset_manager.data_dir()).ok();
-    let mut parsed: HashMap<(String, u32, u32), Result<(crate::assets::GltfCpuMesh, Option<(Vec<u8>, u32, u32)>), String>> = HashMap::new();
     for (i, p) in placements.iter().enumerate() {
-        // GLB model when the def declares one (v0.734): parsed fresh PER
-        // INSTANCE (no shared cache), so the replace/reuse slot logic
-        // below stays safe — each machine owns its mesh slot. Primitive
-        // fallback on any load error, so a bad file never blanks it.
-        // v0.993 (textured machine models): the TEXTURED parse runs first;
-        // a model that carries an albedo texture (the Kenney furniture
-        // palettes) gets a type-19 textured material from the per-model
-        // cache instead of the def's flat color.
-        let mut model_tex: Option<(Vec<u8>, u32, u32)> = None;
-        let mut model_path: Option<String> = None;
+        // GLB model when the def declares one (v0.734). Each instance owns its mesh slot, so the
+        // replace/reuse slot logic below stays safe. Primitive fallback on any load error, so a bad
+        // file never blanks it.
+        let mut model_path: Option<&str> = None;
         let mesh = p
             .model
             .as_deref()
             .filter(|_| divisor > 0)
-            .and_then(|m| {
-                let read = parsed.entry((m.to_string(), p.size.1.to_bits(), p.model_yaw.to_bits())).or_insert_with(|| {
+            .and_then(|m| match &read[m] {
+                Ok(model) => {
                     // Fitted to the def SIZE height (v0.1324): the pack is authored at
                     // about half real scale, so an unfitted model put a 0.46 m chair
                     // next to a player whose eyes are at 1.7 m. Turned inside its box first by the
                     // def's model_yaw, and centred on the placement (`fit_for_machine`).
-                    state.asset_manager.parse_gltf_mesh_with_texture(m).map(|(mut cpu, tex)| {
-                        cpu.fit_for_machine(p.size.1, p.model_yaw);
-                        (cpu, tex)
-                    })
-                });
-                match read {
-                    Ok((cpu, tex)) => {
-                        let mesh = crate::renderer::mesh::Mesh::from_vertices(&gpu!(state).renderer.device, &cpu.vertices, &cpu.indices);
-                        model_tex = tex.clone();
-                        model_path = Some(m.to_string());
-                        // Each instance owns its mesh (above), so each one counts.
-                        model_mesh_bytes += mesh.vertex_buffer.size() + mesh.index_buffer.size();
-                        Some(mesh)
-                    }
-                    Err(e) => {
-                        log::warn!("machine {} model '{m}' failed: {e}; primitive fallback", p.id);
-                        None
-                    }
+                    let mut cpu = model.mesh.clone();
+                    cpu.fit_for_machine(p.size.1, p.model_yaw);
+                    let mesh = crate::renderer::mesh::Mesh::from_vertices(&gpu!(state).renderer.device, &cpu.vertices, &cpu.indices);
+                    model_path = Some(m);
+                    // Each instance owns its mesh (above), so each one counts.
+                    model_mesh_bytes += mesh.vertex_buffer.size() + mesh.index_buffer.size();
+                    Some(mesh)
+                }
+                Err(e) => {
+                    log::warn!("machine {} model '{m}' failed: {e}; primitive fallback", p.id);
+                    None
                 }
             })
             .unwrap_or_else(|| {
                 let ty = type_by_id.get(&p.id).map_or("", String::as_str);
                 machine_body_mesh(&gpu!(state).renderer.device, &state.gui_state.homes.grow_media, ty, &p.shape, p.size)
             });
-        // Shared textured material per model path, created once: instances of the same model
-        // share it, so the slot-reuse path never repaints it. The one time its picture changes
-        // is a change of Furniture detail level, and then it is REPLACED in place
-        // (`set_material_albedo_texture`): the old size's texture is freed with its bind group, so
-        // Simple really gives the memory back, and every sibling, rebuilt in this same pass
-        // (`furniture_detail::before_scene` forces the full rebuild), draws the new size.
-        let textured_mat: Option<usize> = match (&model_path, model_tex) {
-            (Some(mp), Some((rgba, w, h))) => {
-                let (rgba, w, h) = crate::gui::furniture_detail::shrink_rgba(rgba, w, h, divisor);
-                texture_bytes.insert(mp.clone(), w as u64 * h as u64 * 4);
-                let reuse = humanity_core::reuse::enabled();
-                Some(match state.machine_model_materials.get(mp).copied() {
-                    Some((ma, drawn_at)) if crate::engine::home_reuse::model_material_kept(drawn_at, divisor, reuse) => ma,
-                    Some((ma, _)) => {
-                        gpu!(state).renderer.set_material_albedo_texture(ma, &rgba, w, h);
-                        state.machine_model_materials.insert(mp.clone(), (ma, divisor));
-                        ma
-                    }
-                    None => {
-                        let ma = gpu!(state).renderer.add_textured_material(
-                            [1.0, 1.0, 1.0, 1.0],
-                            0.0,
-                            0.85,
-                            19.0,
-                            0.0,
-                            &rgba,
-                            w,
-                            h,
-                        );
-                        state.machine_model_materials.insert(mp.clone(), (ma, divisor));
-                        ma
-                    }
-                })
-            }
-            _ => None,
-        };
+        // The model's shared material, made above; none for a file with no picture, which draws in its
+        // row's flat colour.
+        let textured_mat: Option<usize> = model_path.and_then(|m| state.machine_model_materials.get(m)).map(|k| k.slot);
         // A model with a `physics.ron` beside it from NVIDIA SimReady (assets/model_physics.rs) says
         // on its walk-up card whose model it is: CC BY 4.0 asks for the credit "in any reasonable
         // manner", and the card is where the object is met. Its mass is NOT shown: NVIDIA's authored
@@ -1171,14 +1146,16 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
     // Boxes draws no model, so no model's picture is in use: each one shrinks to a single pixel,
     // freeing its memory, and is put back at its level's size the next time a model is drawn.
     if divisor == 0 {
-        for (ma, drawn_at) in state.machine_model_materials.values_mut() {
-            if *drawn_at != 0 {
-                gpu!(state).renderer.set_material_albedo_texture(*ma, &[255, 255, 255, 255], 1, 1);
-                *drawn_at = 0;
+        use crate::renderer::model_materials::{ModelLook, Picture};
+        let pixel = ModelLook::Plain(Picture { rgba: vec![255; 4], w: 1, h: 1 });
+        for k in state.machine_model_materials.values_mut() {
+            if k.drawn_at != 0 {
+                gpu!(state).renderer.set_model_material(Some(k.slot), &pixel);
+                (k.drawn_at, k.bytes) = (0, pixel.bytes());
             }
         }
     }
-    crate::gui::furniture_detail::note_model_memory(texture_bytes.values().sum(), model_mesh_bytes, divisor, started.elapsed());
+    crate::gui::furniture_detail::note_model_memory(texture_bytes, model_mesh_bytes, divisor, started.elapsed());
     crate::gui::furniture_detail::note_built(divisor);
     // Record grow anchors for the procedural plant pass (v0.862/0.863):
     // EVERY placed machine, with its catalog type, footprint and top
@@ -3435,7 +3412,7 @@ pub(crate) fn placed_room_lights(lights: &[humanity_ship::home_structure::Placed
                     })
                     .collect()
             }
-            _ => vec![RoomLight::point(pos, color, intensity, range)],
+            _ => vec![RoomLight::point(pos, color, intensity, range).panel(t.panel_m)],
         })
     })
     .flatten()

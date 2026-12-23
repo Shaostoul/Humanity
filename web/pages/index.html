@@ -147,7 +147,9 @@
 
     /* The title screen's menu: buttons to the in-depth areas (data/front_door/destinations.json) */
     .fd-menu, .fd-goals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--fd-gap); }
-    .fd-menu { margin: var(--space-xl) 0 0; }
+    /* A heading of their own, and more room over it than a section's: seven choices and eight buttons
+       read as one wall of fifteen (2026-12-22). */
+    .fd-menu-head { margin-top: var(--space-3xl); }
     .fd-tile { display: flex; gap: var(--space-md); align-items: flex-start; color: var(--text); font: inherit; text-align: left; text-decoration: none; }
     .fd-tile:focus-visible { border-color: var(--accent); outline: none; }
     .fd-tile .pg-ico { color: var(--accent); flex-shrink: 0; display: flex; margin-top: 2px; }
@@ -286,7 +288,10 @@
     <div class="fd-answer hos-card" id="fd-answer" hidden aria-live="polite"></div>
   </section>
 
-  <nav class="fd-menu" id="fd-menu" data-i18n-aria-label="front_door.menu_label" aria-label="Where to go"></nav>
+  <nav aria-labelledby="fd-menu-h">
+    <div class="fd-head fd-menu-head"><h2 id="fd-menu-h" data-i18n="front_door.menu_title">Or go straight to</h2></div>
+    <div class="fd-menu" id="fd-menu"></div>
+  </nav>
 
   <!-- ══ What changed lately: one card per release, from this server (/api/front-door) ══ -->
   <section aria-labelledby="fd-updates-h">

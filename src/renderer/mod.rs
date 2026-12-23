@@ -96,6 +96,9 @@ pub mod light;
 pub mod ring_shade;
 pub mod line;
 pub mod material_bind_groups;
+/// A model's own colour, metal, gloss and relief on the GPU: material type 30 (2026-12-22).
+#[cfg(feature = "native")]
+pub mod model_materials;
 pub mod materials;
 /// The far homes' pictures and each ring floor's table of them, on the GPU (ship generator rung 3b).
 #[cfg(feature = "native")]

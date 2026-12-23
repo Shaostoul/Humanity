@@ -201,7 +201,7 @@ Each line is written the way a player would hear it; the release notes and
 ### v0.1591.0 (17 December 2026)
 
 - The Donate page's questions open again in the desktop app when you click them.
-- A new question on the Donate page, in the app and on both websites, says which coin is ours: HOS on Pump.fun, at the address AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump. Someone else created it; Shaostoul receives its creator fee and holds some. Buying it is not a donation and not an investment in HumanityOS: nothing is promised about it, its price can fall to nothing, and HumanityOS sells no coin or token of its own.
+- A new question on the Donate page, in the app and on both websites, says which coin is the one named after HumanityOS: HOS on Pump.fun, at the address AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump. Someone else created it; Shaostoul receives its creator fee and holds some. Buying it is not a donation and not an investment in HumanityOS: nothing is promised about it, its price can fall to nothing, and HumanityOS sells no coin or token of its own.
 
 ### v0.1592.0 (18 December 2026)
 

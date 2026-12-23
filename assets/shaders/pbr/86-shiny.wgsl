@@ -1,0 +1,135 @@
+// ── A MODEL'S OWN METAL AND GLOSS (material type 30, 2026-12-22;
+//    docs/design/blender-models.md, renderer roadmap rung 0, and rung 3's shell) ──
+//
+// Light that bounces about a room was only ever added as if every surface were
+// chalk (albedo times irradiance). That is right for a wall and wrong for
+// metal, which has no chalk in it: all of its look is what it reflects. Here a
+// model whose file says how rough and how metal each spot is gets the other
+// half: the room it stands in (gi_room_seen, 85-room-gi.wgsl), the open deck of
+// the world ship, and its lamps as the shapes they are drawn as.
+//
+// Read only behind HAS_ROOM_SPECULAR and only while `g_shiny` is set, which
+// type 30 alone sets (90-fragment-main.wgsl): every other surface draws exactly
+// the picture it drew before. Wall and floor polish comes with the roadmap's
+// next rungs, once a reflection can see the furniture too.
+var<private> g_shiny: bool = false;
+
+// How much of a white world round it a surface sends to the eye: the f0 half
+// and the grazing half, Karis 2014 ("Physically Based Shading on Mobile").
+fn env_brdf(r: f32, nv: f32) -> vec2<f32> {
+    let q = r * vec4<f32>(-1.0, -0.0275, -0.572, 0.022) + vec4<f32>(1.0, 0.0425, 1.04, -0.04);
+    let k = min(q.x * q.x, exp2(-9.28 * nv)) * q.x + q.y;
+    return vec2<f32>(-1.04 * k + q.z, 1.04 * k + q.w);
+}
+
+// How much of its reflection a sheltered spot still gets (Lagarde and de
+// Rousiers 2014), and none from under its own surface.
+fn shiny_open(nv: f32, ao: f32, a: f32, under: f32) -> f32 {
+    let so = clamp(pow(nv + ao, exp2(-16.0 * a - 1.0)) - 1.0 + ao, 0.0, 1.0);
+    let up = clamp(1.0 + under, 0.0, 1.0);
+    return so * up * up;
+}
+
+// Is `p` on the ring's deck at all: between its ends, and not under it
+// (the test ring_env makes, 80-fragment-shared.wgsl)?
+fn ring_on_deck(p: vec3<f32>) -> bool {
+    let along = normalize(camera.ring_light[1].xyz);
+    let to_axis = camera.ring_light[0].xyz - p;
+    let t = -dot(to_axis, along);
+    let ends = camera.ring_shade[2].xy;
+    return t >= ends.x && t <= ends.y
+        && length(to_axis + along * t) <= camera.ring_shade[0].w + 0.3 + 0.002 * length(p - camera.view_pos.xyz);
+}
+
+// The open deck of the world ship seen along `d`: the far side overhead, the
+// ground below (ring_shade.rs), the edge between them as soft as the lobe, each
+// by how much of it the spot sees (`deck`: less under a porch roof).
+fn ring_seen(p: vec3<f32>, d: vec3<f32>, a: f32, deck: vec4<f32>) -> vec3<f32> {
+    let along = normalize(camera.ring_light[1].xyz);
+    let to_axis = camera.ring_light[0].xyz - p;
+    let up = normalize(to_axis - along * dot(to_axis, along));
+    let soft = 2.0 * a + 0.02;
+    return mix(camera.ring_shade[1].rgb * deck.yzw, camera.ring_shade[0].rgb * deck.x, smoothstep(-soft, soft, dot(d, up)));
+}
+
+// The indirect light a shiny surface sends to the eye, chalk and mirror both.
+// `room` is the fragment's row in the room table, or -1 outside every room;
+// `indirect` is the light on it as chalk, `deck` how much it sees of the ring's
+// overhead and ground.
+fn shiny_ambient(
+    p: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32>, v: vec3<f32>, albedo: vec3<f32>, metallic: f32, roughness: f32,
+    f0: vec3<f32>, ao: f32, indirect: vec3<f32>, room: i32, deck: vec4<f32>,
+) -> vec3<f32> {
+    let r = gsaa_roughness(roughness);
+    let a = r * r;
+    let nv = clamp(dot(n, v), 0.001, 1.0);
+    let e = env_brdf(r, nv);
+    let once = f0 * e.x + vec3<f32>(e.y);
+    // What bounces twice and more between the microfacets (Fdez-Aguera 2019).
+    let lost = 1.0 - e.x - e.y;
+    let mean = f0 + (vec3<f32>(1.0) - f0) / 21.0;
+    let more = once * mean / (vec3<f32>(1.0) - lost * mean) * lost;
+    let mirror = reflect(-v, n);
+    // A rough lobe leans toward the normal (Lagarde and de Rousiers 2014).
+    let d = normalize(mix(n, mirror, (1.0 - a) * (sqrt(1.0 - a) + a)));
+    // A home's pod hangs under the deck: nothing of the open air reaches it.
+    let ring = camera.ring_shade[0].w >= 1.0 && ring_on_deck(p);
+    let w = gi_lobe_probes(a);
+    var seen = indirect;
+    if (room >= 0 && room_gi.rooms[room].lights.w < GI_FACE_ROOMS) {
+        let s = gi_room_seen(u32(room), p, d, a, w);
+        seen = s.rgb;
+        if (ring) {
+            seen = seen + s.w * ring_seen(p, d, a, deck);
+            if ((room_gi.rooms[room].lights.z & GI_ROOM_OPEN) != 0u) {
+                seen = seen + w * ring_env(p, d, deck);
+            }
+        }
+    } else if (room < 0 && ring) {
+        seen = mix(ring_seen(p, d, a, deck), indirect, w);
+    }
+    // Where the thing shelters a spot, the spot reflects the thing itself, not black.
+    seen = mix(albedo * indirect, seen, shiny_open(nv, ao, a, dot(mirror, flat_n)));
+    return once * seen + (more + albedo * (1.0 - metallic) * (vec3<f32>(1.0) - once - more)) * indirect * ao;
+}
+
+// One lamp on a shiny surface. A ceiling panel is drawn as a lit square and lit
+// the room as a point, so a mirror showed a pinprick: here its reflection is the
+// square. `panel` is half its side (light::gpu_packed; 0 or less = a bulb, a
+// strip or a spot, which stay the highlight every surface has).
+fn shiny_lamp(
+    p: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32>, v: vec3<f32>, albedo: vec3<f32>, metallic: f32, roughness: f32,
+    f0: vec3<f32>, ao: f32, lamp: vec3<f32>, light_dir: vec3<f32>, dist: f32, color: vec3<f32>, strength: f32, panel: f32,
+) -> vec3<f32> {
+    let r = gsaa_roughness(roughness);
+    // A rough surface's highlight is wider than the panel: the point is right again.
+    let point = smoothstep(0.25, 0.5, r);
+    if (panel <= 0.0 || point >= 1.0) {
+        return evaluate_light(light_dir, color, strength, n, v, albedo, metallic, roughness, f0);
+    }
+    let nl = max(dot(n, light_dir), 0.0);
+    let fresnel = fresnel_schlick(max(dot(normalize(v + light_dir), v), 0.0), f0);
+    var out = (vec3<f32>(1.0) - fresnel) * (1.0 - metallic) * albedo / PI * color * strength * nl;
+    if (point > 0.0) {
+        out = out + evaluate_light(light_dir, color, strength, n, v, vec3<f32>(0.0), metallic, roughness, f0) * point;
+    }
+    let mirror = reflect(-v, n);
+    let up = lamp.y - p.y;
+    if (up > 0.0 && mirror.y > 0.001) {
+        let a = r * r;
+        let t = up / mirror.y;
+        let wide = max(t * 2.0 * a, 0.001);
+        // How much of the lobe's footprint on the ceiling the panel covers, one way and the other.
+        let off = abs(p.xz + mirror.xz * t - lamp.xz);
+        let over = max(min(off + vec2<f32>(wide), vec2<f32>(panel)) - max(off - vec2<f32>(wide), vec2<f32>(-panel)), vec2<f32>(0.0))
+            / (2.0 * wide);
+        let nv = clamp(dot(n, v), 0.001, 1.0);
+        let e = env_brdf(r, nv);
+        // The panel's own brightness, from the light it sends here.
+        let glow = color * strength * dist * dist / (4.0 * panel * panel * max(light_dir.y, 0.2));
+        out = out + (f0 * e.x + vec3<f32>(e.y)) * glow
+            * (over.x * over.y * (1.0 - point) * shiny_open(nv, ao, a, dot(mirror, flat_n)));
+    }
+    return out;
+}
+

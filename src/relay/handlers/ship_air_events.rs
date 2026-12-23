@@ -17,18 +17,12 @@
 
 use std::sync::Arc;
 
-use humanity_systems::sealing::{Cause, Hull, Maker, NoHole, Now, Sealing, SHIP, SPACE};
-use humanity_systems::ship_air::{AirEvent, FailureKind, ShipAirData};
+use humanity_systems::sealing::{Cause, Hull, Maker, NoHole, Now, Sealing, MOST_HOLES, SHIP, SPACE};
+use humanity_systems::ship_air::{AirEvent, FailureKind, ShipAirData, MOST_EVENTS};
 use humanity_systems::time;
 
 use super::game_state::GameWorld;
 use crate::relay::relay::{RelayMessage, RelayState};
-
-/// The most events the world keeps: each is a line sent to every game that joins.
-pub const MOST_EVENTS: usize = 64;
-
-/// The most holes, and the most a game takes (engine/ship_air_events.rs).
-pub const MOST_HOLES: usize = 256;
 
 /// How long a mended event is kept, in days of the shared clock, before a new one pushes it out:
 /// longer than any game still works its air out from it (`ShipAirModel::advance`). A patched hole is kept as long,

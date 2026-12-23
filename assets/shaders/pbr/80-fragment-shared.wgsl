@@ -823,7 +823,14 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                 attenuation = attenuation * local_light_visibility(u32(i), in.world_position, normal, dot(normal, light_dir));
                 shadowed_color = light_color * g_shadow_tint;
             }
-            lo = lo + evaluate_light(light_dir, shadowed_color, attenuation, normal, view_dir, albedo, metallic, roughness, f0);
+            if (HAS_ROOM_SPECULAR && g_shiny) {
+                // A model with its own metal and gloss sees the lamp's shape (86-shiny.wgsl).
+                let panel = select(0.0, scene_lights[i].cone_inner.x, sent > -1.5 && sent <= -1.0);
+                lo = lo + shiny_lamp(in.world_position, normalize(in.world_normal), normal, view_dir, albedo, metallic,
+                    roughness, f0, ao, light_pos, light_dir, dist, shadowed_color, attenuation, panel);
+            } else {
+                lo = lo + evaluate_light(light_dir, shadowed_color, attenuation, normal, view_dir, albedo, metallic, roughness, f0);
+            }
             // A frosted film passes on what falls on its far side (the sun's note above).
             if (film_t > 0.0) {
                 lo = lo + thin_transmit(light_dir, shadowed_color, attenuation, normal, albedo, film_t);
@@ -890,8 +897,12 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // that stands open to it: the first takes the deck's light, the second that and its own
     // lamps'. Off the ring both terms are zero and the floor stands, bit for bit.
     var gloss = vec3<f32>(0.0);
+    var room_row = -1;
+    // How much of the overhead (x) and of the sunlit ground (yzw) this spot sees, where that was measured.
+    var deck = vec4<f32>(1.0);
     if (HAS_ROOM_GI && !under_sky && !screen_emitter && (out_alpha >= 0.999 || film_t > 0.0)) {
         let room_light = room_gi_irradiance(in.world_position, normal);
+        room_row = i32(room_light.a) - 1;
         var room_rgb = room_light.rgb;
         var open_air = true;
         if (room_light.a > 0.5) {
@@ -920,11 +931,19 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                 }
                 gloss = ring_gloss(in.world_position, normal, view_dir, f0, roughness, seen);
             }
+            deck = seen;
             room_rgb = room_rgb + ring_env(in.world_position, normal, seen);
         }
         indirect = max(room_rgb, AMBIENT_FLOOR);
     }
-    let ambient = albedo * indirect * ao;
+    var ambient = albedo * indirect * ao;
+    if (HAS_ROOM_SPECULAR && g_shiny) {
+        // Chalk and mirror both, for a model that says which it is where (86-shiny.wgsl).
+        ambient = shiny_ambient(in.world_position, normalize(in.world_normal), normal, view_dir, albedo, metallic,
+            roughness, f0, ao, indirect, room_row, deck);
+        // The deck's shine is in that.
+        gloss = vec3<f32>(0.0);
+    }
 
     var color = ambient + lo + gloss * ao;
     if (pane) {

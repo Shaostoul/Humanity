@@ -1,5 +1,18 @@
 {
   "_comment": "Plain words that mean the same, for the front door's search (docs/design/front-door.md, section 7.4). People arrive with a symptom in their own words and spelling; the guides are written in one spelling. Each row of same is a set of words any one of which matches the others. A row must hold only words that truly mean the same: \"runs\" sat in the diarrhoea row for an hour and sent \"diarrhea\" to the furnace filter first (\"so it runs as it should\"). Found 2026-11-02: an American typing \"diarrhea\" found nothing, because the ORS how-to says \"diarrhoea\". Read by every search of guides in both apps (web/shared/plain-words.js, crates/humanity-core/src/plain_words.rs). English only: a translation brings its own.",
+  "_alone": "Words that a person is in danger. When one of them is typed, the rest of the sentence is not looked for, so \"my husband wants to die\" finds help though no guide says husband; the first row that is typed decides. A row holds words that mean the same, and a guide answers by having one of them in its `search` (data/library/catalog.json). Only for danger to a person: everything else keeps every word.",
+  "alone": [
+    ["want to die", "wants to die", "wanting to die", "wanna die", "want to be dead", "wish i was dead", "wish i were dead", "better off dead", "how to die", "ways to die", "way to die", "painless death", "kill myself", "killing myself", "kill himself", "kill herself", "kill themselves", "killing himself", "killing herself", "end my life", "ending my life", "take my own life", "end it all", "don't want to live", "dont want to live", "do not want to live", "doesn't want to live", "doesnt want to live", "don't want to be here", "dont want to be here", "don't want to be alive", "dont want to be alive", "no reason to live", "nothing to live for", "can't go on like this", "cant go on like this", "can't go on anymore", "cant go on anymore", "feel like dying", "suicide", "suicidal"],
+    ["self-harm", "self harm", "selfharm", "harming myself", "hurting myself", "hurt myself on purpose", "cutting myself", "harming himself", "harming herself", "hurting himself", "hurting herself", "cutting himself", "cutting herself"],
+    ["i am dying", "i'm dying", "im dying", "someone is dying"],
+    ["not breathing", "isn't breathing", "isnt breathing", "stopped breathing", "can't breathe", "cant breathe", "cannot breathe"],
+    ["unconscious", "passed out", "won't wake up", "wont wake up", "not waking up"],
+    ["choking"],
+    ["heart attack", "chest pain"],
+    ["having a stroke", "had a stroke", "signs of a stroke"],
+    ["bleeding badly", "bleeding heavily", "bleeding a lot", "heavy bleeding", "bleeding out", "bleeding to death", "won't stop bleeding", "wont stop bleeding"],
+    ["overdose", "overdosed", "overdosing", "too many pills"]
+  ],
   "same": [
     ["diarrhea", "diarrhoea", "loose stool"],
     ["vomit", "vomiting", "throw up", "throwing up", "puke", "sick to my stomach"],
@@ -14,6 +27,7 @@
     ["wilting", "wilted", "wilt", "wilts", "drooping", "droopy", "drooped", "droop", "droops"],
     ["yellow", "yellowing", "yellowed", "yellows"],
     ["spots", "spotted", "spotty"],
+    ["someone", "somebody", "my husband", "my wife", "my partner", "my boyfriend", "my girlfriend", "my mum", "my mom", "my mother", "my dad", "my father", "my parents", "my grandmother", "my grandma", "my grandfather", "my grandpa", "my son", "my daughter", "my child", "my kid", "my baby", "my brother", "my sister", "my friend"],
     ["too much water", "overwatered", "overwatering", "over watered", "watered too much"],
     ["too little water", "underwatered", "underwatering", "under watered"],
     ["seal", "seals", "sealed", "lid", "lids"],
@@ -25,5 +39,5 @@
   "_names": "A table whose names stand for something, so no list of them is typed here: a plant's name (data/plants.csv, in English and in the reader's language, one or many) finds what \"my plant\" finds, as well as its own word. A guide answers for every plant by having \"my plant\" in its `search` (data/library/catalog.json).",
   "names": [{ "table": "plants.csv", "means": "my plant" }],
   "_ignore": "Small words a person types that no guide's search words need: they are dropped from the query, so \"my jar lid is bulging\" asks for jar, lid and bulging. English only: a translation brings its own list.",
-  "ignore": ["a", "an", "the", "my", "our", "is", "are", "was", "i", "im", "i'm", "to", "of", "and", "or", "how", "do", "does", "what", "it", "its", "in", "on", "for", "with", "can", "should", "help", "please", "me", "am", "why", "has", "have", "had", "got", "gone", "going", "getting", "keeps", "there", "this", "that", "these", "some", "so"]
+  "ignore": ["a", "an", "the", "my", "our", "is", "are", "was", "i", "im", "i'm", "to", "of", "and", "or", "how", "do", "does", "what", "it", "its", "in", "on", "for", "with", "can", "should", "help", "please", "me", "am", "why", "has", "have", "had", "got", "gone", "going", "getting", "keeps", "there", "this", "that", "these", "some", "so", "he", "she", "they", "we", "you", "his", "her", "their", "your", "be", "been", "were", "think", "feel", "feeling", "just", "now", "anymore", "having"]
 }

@@ -54,7 +54,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         let panel = state.light_fixture_panel.unwrap();
         let tube = state.light_fixture_tube.unwrap();
         let mat_off = state.light_fixture_mat_off.unwrap();
-        // Collect (pos, dir, color, on, kind, length, type_id-is-panel) for
+        // Collect (pos, dir, color, on, kind, length, panel side) for
         // EVERY zone's lights, world-shifted; then resolve materials (the
         // material cache needs &mut renderer, so collect first).
         struct Fx {
@@ -64,7 +64,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             on: bool,
             kind: crate::renderer::light::LightKind,
             length: f32,
-            flat_panel: bool,
+            /// The side of a flat square panel, 0 for a bulb (light_types.ron `panel_m`).
+            panel_m: f32,
             /// Strip control path in WORLD coords (pos first); empty
             /// = the old straight bar. (v0.781)
             path: Vec<Vec3>,
@@ -100,7 +101,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                                 on: l.on,
                                 kind: t.kind,
                                 length: t.length_m.max(0.3),
-                                flat_panel: l.type_id.contains("panel"),
+                                panel_m: t.panel_m,
                                 path,
                                 subdivision: l.subdivision,
                                 key: (zi, li),
@@ -216,12 +217,12 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                         material: mat,
                     });
                 }
-                _ if fx.flat_panel => {
+                _ if fx.panel_m > 0.0 => {
                     // Ceiling/cool panel: a thin flat luminous slab.
                     f.all_objects.push(RenderObject { fade: 0.0,
                         position: fx.pos,
                         rotation: Quat::IDENTITY,
-                        scale: Vec3::new(0.6, 0.03, 0.6),
+                        scale: Vec3::new(fx.panel_m, 0.03, fx.panel_m),
                         mesh: panel,
                         material: mat,
                     });

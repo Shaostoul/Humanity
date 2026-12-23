@@ -81,6 +81,7 @@ pub const DEFAULT_WINDOW: (u32, u32) = (960, 540);
 pub const HELD_PINS: &[&str] = &[
     "room_gi",
     "bounced_light_detail",
+    "furniture_detail",
     "sun_shadows",
     "local_shadows",
     "godrays",

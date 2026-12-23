@@ -5745,8 +5745,8 @@ fn snapshot_relay_control_host_node_running() {
     crate::gui::pages::host_node::reset_for_snapshot();
 }
 
-/// Native donate page: the two ways to give (the nonprofit Sponsor-a-Can and the
-/// maintainer on Patreon, from the shipped data/donate/routes.json) above the
+/// Native donate page: the ways to give (the maintainer on Patreon, from the
+/// shipped data/donate/routes.json) above the
 /// other direct links and the crypto cards. The data files come from the base
 /// fixture, so the snapshot shows what ships; only the two example crypto
 /// addresses are made up, to show those cards.

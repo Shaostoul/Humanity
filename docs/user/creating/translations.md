@@ -254,7 +254,8 @@ rows. A row holds words that mean the same thing to someone in trouble, and only
 a row about health sends a person to the wrong guide. Try words said of plants and of people alike ("died", "sick")
 the way someone would say them of themselves. End a row with the English words the guides use, so it
 also finds guides nobody has translated yet. Keep the `names` line as it is: it lets every plant's name in your
-language (from your `plants.csv.json`) find the guides for plants.
+language (from your `plants.csv.json`) find the guides for plants. The `alone` rows are for a person in danger: write
+what a frightened person types, then ask someone who has not seen your rows for some sentences, and try them.
 
 ## Adding new words to the app (for developers)
 

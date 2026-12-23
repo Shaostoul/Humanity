@@ -461,6 +461,8 @@ pub mod footing;
 pub mod drone;
 /// The refinery's engine half (2026-12-22): the Machine speed level into its recipes and their rows.
 pub mod machine_speed;
+/// The home's model files, read several at a time for one build of its bodies (2026-12-22).
+pub mod machine_models;
 pub mod net_route;
 pub mod registries;
 /// The registries live (hot reload rung 1, 2026-12-11): a save to any file they are read from reads
