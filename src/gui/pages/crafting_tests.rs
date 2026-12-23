@@ -31,7 +31,9 @@ impl Page {
     fn frame(&mut self, events: Vec<egui::Event>) -> Vec<(String, egui::Rect)> {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)), events, ..Default::default() };
         let (theme, state) = (&self.theme, &mut self.state);
-        let out = self.ctx.run_pass(input, |ctx| ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_recipes(ui, theme, state, 600.0))));
+        let out = self.ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_recipes(ui, theme, state, 600.0)));
+        });
         out.shapes
             .iter()
             .filter_map(|s| match &s.shape {
