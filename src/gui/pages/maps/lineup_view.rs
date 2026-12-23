@@ -25,7 +25,7 @@ use std::time::{Duration, Instant};
 
 use egui::{Align2, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use humanity_core::i18n::{t, t_dyn, tf};
-use humanity_ship::ship_gen::{self, arch_height, CellKind, Front, GenData, Head, Order, Parking, Refusal, RingShape, RingSize, Roof, Shape, Shield, ShipPlan, Tail, VaultLayout, VaultsRun, ZoneKinds};
+use humanity_ship::ship_gen::{self, arch_height, CellKind, Front, GenData, Head, Order, Parking, Refusal, RingShape, RingSize, Roof, Shape, Shield, ShipPlan, Tail, Valleys, VaultLayout, VaultsRun, ZoneKinds};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
@@ -47,6 +47,10 @@ const GRASS_ZONE: &str = "open_land";
 const FIGURES_W: f32 = 340.0;
 /// How often the order files' stamps are checked while reuse is on.
 const RECHECK: Duration = Duration::from_secs(1);
+/// The two widths of vault the panel offers and how high each rises, metres: one over three streets, and one over
+/// each (master plan question 43). The order's file takes any other.
+const WIDE_VAULTS: (VaultsRun, f64) = (VaultsRun::Round { streets_per_vault: 3, valleys: Valleys::Streets }, 36.0);
+const NARROW_VAULTS: (VaultsRun, f64) = (VaultsRun::Round { streets_per_vault: 1, valleys: Valleys::Streets }, 18.5);
 
 /// The view's own state (on `MapsState::lineup`).
 pub struct LineupState {
@@ -735,12 +739,12 @@ fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, mat
             if widgets::Button::secondary(t("ship_gen.lineup.shape_band")).active(!drum).hint("ship_gen.lineup.shape_band_hint").show(ui, theme) && drum {
                 // Master plan 3.21.3's vaults, gutters 30 m up, rising 36 m more, turned round the
                 // ring over every third street (1.21).
-                edit.order.shape = RingShape::Band { roof: Roof::Vaults { runs: VaultsRun::Round { streets_per_vault: 3 }, rise_m: 36.0, spring_m: 30.0 }, front: Front::Glazed };
+                edit.order.shape = RingShape::Band { roof: Roof::Vaults { runs: WIDE_VAULTS.0, rise_m: WIDE_VAULTS.1, spring_m: 30.0 }, front: Front::Glazed };
             }
         });
         // Which way a glass roof's vaults run (master plan 1.21, question 40): both built from the
         // same members, to compare by eye.
-        if let RingShape::Band { roof: Roof::Vaults { runs, .. }, front } = &mut edit.order.shape {
+        if let RingShape::Band { roof: Roof::Vaults { runs, rise_m, .. }, front } = &mut edit.order.shape {
             ui.horizontal(|ui| {
                 ui.label(t("ship_gen.lineup.vaults_run"));
                 let along = matches!(runs, VaultsRun::Along { .. });
@@ -750,9 +754,37 @@ fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, mat
                 }
                 if widgets::Button::secondary(t("ship_gen.lineup.vaults_round")).active(!along).hint("ship_gen.lineup.vaults_round_hint").show(ui, theme) && along {
                     // Valleys over every third street (master plan 1.21).
-                    *runs = VaultsRun::Round { streets_per_vault: 3 };
+                    (*runs, *rise_m) = WIDE_VAULTS;
                 }
             });
+            // How wide each is, and what its columns stand on (master plan question 43).
+            if let VaultsRun::Round { streets_per_vault, valleys } = *runs {
+                ui.horizontal(|ui| {
+                    ui.label(t("ship_gen.lineup.vault_width"));
+                    for (vaults, word, hint) in [
+                        (WIDE_VAULTS, "ship_gen.lineup.vault_three_streets", "ship_gen.lineup.vault_three_streets_hint"),
+                        (NARROW_VAULTS, "ship_gen.lineup.vault_one_street", "ship_gen.lineup.vault_one_street_hint"),
+                    ] {
+                        let VaultsRun::Round { streets_per_vault: wide, .. } = vaults.0 else { continue };
+                        if widgets::Button::secondary(t(word)).active(streets_per_vault == wide).hint(hint).show(ui, theme) {
+                            (*runs, *rise_m) = (VaultsRun::Round { streets_per_vault: wide, valleys }, vaults.1);
+                        }
+                    }
+                });
+                ui.horizontal(|ui| {
+                    ui.label(t("ship_gen.lineup.roof_columns"));
+                    for (over, word, hint) in [
+                        (Valleys::Streets, "ship_gen.lineup.columns_streets", "ship_gen.lineup.columns_streets_hint"),
+                        (Valleys::BackFences, "ship_gen.lineup.columns_fences", "ship_gen.lineup.columns_fences_hint"),
+                    ] {
+                        if widgets::Button::secondary(t(word)).active(valleys == over).hint(hint).show(ui, theme) {
+                            if let VaultsRun::Round { valleys, .. } = &mut *runs {
+                                *valleys = over;
+                            }
+                        }
+                    }
+                });
+            }
             // What faces the open bow (master plan 1.21, question 40): glass with its promenade, or a
             // steel wall as every other end of a ring has.
             ui.horizontal(|ui| {

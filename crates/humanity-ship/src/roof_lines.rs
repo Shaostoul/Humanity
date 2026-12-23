@@ -69,6 +69,22 @@ pub fn round_bar_lit(cos: f64) -> f64 {
     ((1.0 - c * c).sqrt() + (std::f64::consts::PI - a) * c) / 4.0
 }
 
+/// Which deep arch stands at `t` radians round from the first, a whole number at the middle of one, for
+/// arches `step` radians apart with a gap `more` wider after every `every`th (0: none). In a wider gap the
+/// count runs on from one side to its middle and back from the other. LOCKSTEP with `ship_arch_at`.
+pub fn arch_at(t: f64, step: f64, every: f64, more: f64) -> f64 {
+    if every < 0.5 {
+        return t / step;
+    }
+    let run = every * step + more;
+    let into = t - (t / run).floor() * run;
+    if into > (every - 0.5) * step + 0.5 * more {
+        every + (into - run) / step
+    } else {
+        into / step
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -137,6 +153,37 @@ mod tests {
         }
     }
 
+    /// AN ARCH IS PAINTED WHERE ONE STANDS and nowhere else, with the cross paths' wider gaps between them
+    /// (columns on the back fences, question 43): walked round the ring, the count passes a whole number at
+    /// each arch, once, and not in the middle of a gap.
+    #[test]
+    fn roof_lines_arches_stand_where_the_columns_do() {
+        use crate::ship_gen::{even_step, turn_from_first, WiderGap};
+        let gap = WiderGap { every: 8, more: 8.0 / 2286.0 };
+        for (count, wider) in [(504u64, None), (504, Some(gap))] {
+            let step = even_step(count, wider);
+            let (every, more) = wider.map_or((0.0, 0.0), |g| (g.every as f64, g.more));
+            for k in 0..count {
+                let n = arch_at(turn_from_first(k, count, wider), step, every, more);
+                assert!((n - n.round()).abs() < 1e-6, "arch {k} of {count} is painted at {n}");
+            }
+            // In steps of a fiftieth of an arch, how many times the count is within a hundredth of a whole number.
+            let fine = 50 * count;
+            let mut seen = 0;
+            let mut last = false;
+            for i in 0..fine {
+                let n = arch_at((i as f64 + 0.5) / fine as f64 * std::f64::consts::TAU, step, every, more);
+                let on = (n - n.round()).abs() < 0.02;
+                seen += (on && !last) as u64;
+                last = on;
+            }
+            // The first is met at both ends of the walk.
+            assert!(seen == count || seen == count + 1, "{seen} painted of {count}");
+        }
+        // The last before a cross path and the first after it stand wider apart, by the path.
+        assert!((turn_from_first(8, 504, Some(gap)) - turn_from_first(7, 504, Some(gap)) - even_step(504, Some(gap)) - gap.more).abs() < 1e-12);
+    }
+
     /// A round bar's light is the mean over the half you see: over three quarters of the light's strength from
     /// behind you, a sliver from behind it, the same as adding it up piece by piece.
     #[test]
@@ -178,6 +225,12 @@ mod tests {
             "let near = -arch.z * slope;",
             "let far = -(arch.z + arch.y) * slope;",
             "return vec2<f32>(min(near, far) - 0.5 * arch.x, max(near, far) + 0.5 * arch.x);",
+        ]);
+        holds(main, "ship_arch_at", &[
+            "let run = every * step + more;",
+            "let into = t - floor(t / run) * run;",
+            "let past = into > (every - 0.5) * step + 0.5 * more;",
+            "return select(into / step, every + (into - run) / step, past);",
         ]);
         holds(shared, "ship_bar_lit", &["let diffuse = square * (sqrt(1.0 - c * c) + (PI - acos(c)) * c) * 0.25;"]);
     }

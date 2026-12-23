@@ -459,6 +459,15 @@ pub fn vault_radius(span_m: f64, rise_m: f64) -> f64 {
     (span_m * span_m / 4.0 + rise_m * rise_m) / (2.0 * rise_m.max(1e-6))
 }
 
+/// How high a vault over `span_m` rises when it pulls along as hard as one over `full_m` that rises
+/// `rise_m`. The air's push on an arc of a circle pulls its crown along with the pressure times the
+/// distance from the circle's middle up to the springing line, its radius less its rise: both have that
+/// distance the same.
+pub fn rise_pulling_alike(span_m: f64, full_m: f64, rise_m: f64) -> f64 {
+    let d = vault_radius(full_m, rise_m) - rise_m;
+    (d * d + span_m * span_m / 4.0).sqrt() - d
+}
+
 /// A band roof's arc over its span (an arc of a circle through the gutters and the crown): the
 /// arc's length over the span, and the mean height of the air under it above the gutters.
 pub fn vault_geometry(span_m: f64, rise_m: f64) -> (f64, f64) {
@@ -649,6 +658,32 @@ pub fn round_columns(rules: &GenRules, grid: &RingGrid) -> (u64, f64, f64) {
     (plain, 0.0, 0.0)
 }
 
+/// The roof's columns round one valley, and the deep arches over them, where the vaults run round the ring.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ColumnsRound {
+    pub count: u64,
+    /// The first, metres round the floor from its lowest point.
+    pub first_m: f64,
+    /// Even but for these gaps.
+    pub wider: Option<super::WiderGap>,
+}
+
+/// Where they stand: in the valley streets clear of every home's berth and gate (`round_columns`), or on
+/// the back fences, `roof_fence_columns` to each plot, whose cross paths are the wider gaps.
+pub fn columns_round(valleys: super::Valleys, rules: &GenRules, grid: &RingGrid) -> ColumnsRound {
+    let f = rules.structure.roof_fence_columns;
+    if valleys == super::Valleys::BackFences && grid.blocks > 0 && f.a_plot > 0 {
+        let per = (grid.cells_around / grid.blocks).max(1) * f.a_plot as u64;
+        return ColumnsRound {
+            count: grid.blocks * per,
+            first_m: grid.cell_s(0) + f.first_m,
+            wider: Some(super::WiderGap { every: per, more: grid.path_around_m / grid.radius_m }),
+        };
+    }
+    let (count, first_m, _) = round_columns(rules, grid);
+    ColumnsRound { count, first_m, wider: None }
+}
+
 /// Where a band roof's vaults meet on one ring whose grid starts at `x0` (ring frame), its edge
 /// walls' inner faces at `a` and `b`.
 /// - Vaults that run along the axis: one every `blocks_per_vault` blocks round, the valleys over
@@ -656,11 +691,20 @@ pub fn round_columns(rules: &GenRules, grid: &RingGrid) -> (u64, f64, f64) {
 /// - Vaults that run round the ring: a valley over the middle of every `streets_per_vault`th
 ///   street, counted from the fore end's street, the end vaults springing from the edge walls
 ///   (master plan 1.21). The last valley stands only where it leaves the aft end vault at least
-///   half a vault's streets, so no vault is much narrower than the rest (judgement).
+///   half a vault's streets, so no vault is much narrower than the rest (judgement). With
+///   `valleys: BackFences` they stand over the fence down the middle of every `streets_per_vault`th
+///   row pair instead, as near the same from both ends as whole pairs allow.
 pub fn vault_layout(runs: VaultsRun, rules: &GenRules, grid: &RingGrid, x0: f64, a: f64, b: f64) -> VaultLayout {
     match runs {
         VaultsRun::Along { blocks_per_vault } => VaultLayout::Along { count: (grid.blocks / blocks_per_vault.max(1) as u64).max(1) },
-        VaultsRun::Round { streets_per_vault } => {
+        VaultsRun::Round { streets_per_vault, valleys: super::Valleys::BackFences } => {
+            let n = streets_per_vault.max(1) as u64;
+            let left = grid.pairs.saturating_sub(1);
+            let count = if grid.pairs == 0 { 0 } else { left / n + 1 };
+            let fence = grid.round_path_x((left % n) / 2) + rules.grid.path_min_m + rules.grid.cell_along_m;
+            VaultLayout::Round { x0: a, x1: b, first_m: x0 + fence, pitch_m: n as f64 * grid.pair_pitch_m, count }
+        }
+        VaultsRun::Round { streets_per_vault, valleys: super::Valleys::Streets } => {
             let n = streets_per_vault.max(1) as u64;
             let mut count = 0;
             while (count + 1) * n < grid.pairs && grid.pairs - (count + 1) * n >= n.div_ceil(2) {

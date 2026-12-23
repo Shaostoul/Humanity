@@ -59,7 +59,7 @@ use humanity_core::surface_patches::{PatchKey, PatchSurface};
 use humanity_core::vertex::Vertex;
 
 use super::shafts::{closed_off, TallWall};
-use super::{sizing, Shape, ShipPlan, VaultLayout};
+use super::{sizing, turn_from_first, Shape, ShipPlan, VaultLayout, WiderGap};
 use crate::det_math;
 
 /// How much of the ship is cut away.
@@ -141,8 +141,9 @@ pub enum Member {
     /// under their ribs (master plan 3.21.3). Vaults that run along the axis carry arches standing
     /// along it, measured along; vaults that run round carry arches standing round it, measured
     /// round at `spring_r` from straight down (master plan 1.21). `round`: a round bar `width_m`
-    /// across (`ROUND_SIDES` faces with normals round it), else a box.
-    Arches { first_m: f64, pitch_m: f64, count: u64, width_m: f64, depth_m: f64, round: bool, gap_m: f64, spring_r: f64, rise_m: f64, layout: VaultLayout },
+    /// across (`ROUND_SIDES` faces with normals round it), else a box. `wider`: evenly round but for
+    /// these gaps.
+    Arches { first_m: f64, pitch_m: f64, count: u64, wider: Option<WiderGap>, width_m: f64, depth_m: f64, round: bool, gap_m: f64, spring_r: f64, rise_m: f64, layout: VaultLayout },
     /// `count` rings round the axis, each `width_m` along it, `pitch_m` apart from `x0` (the
     /// first's fore face), from `r_in` to `r_out` out from the axis: the gutters of vaults that run
     /// round the ring.
@@ -152,7 +153,8 @@ pub enum Member {
     Bars { count: u64, width_m: f64, r_in: f64, r_out: f64 },
     /// Posts `width_m` square from `r_in` to `r_out`, `count_around` evenly round from `phase` and
     /// `count_along` along, `pitch_m` apart, the first centred on `x0`: a band roof's columns.
-    Posts { x0: f64, pitch_m: f64, count_along: u64, count_around: u64, phase: f64, width_m: f64, r_in: f64, r_out: f64 },
+    /// `wider`: evenly round but for these gaps.
+    Posts { x0: f64, pitch_m: f64, count_along: u64, count_around: u64, phase: f64, wider: Option<WiderGap>, width_m: f64, r_in: f64, r_out: f64 },
     /// The glass front wall's upright bars, round, `width_m` across, one every `pitch_m` round at
     /// `r_out` (the grass) from straight down, each following the bowed glass (`Shape::FrontGlass`)
     /// `gap_m` outside it.
@@ -232,7 +234,7 @@ impl Member {
                     mesh.cuboid(o, DVec3::X * (xb - xa), d * (r_out - r_in), w * width_m, faces);
                 }
             }
-            Member::Posts { x0, pitch_m, count_along, count_around, phase, width_m, r_in, r_out } => {
+            Member::Posts { x0, pitch_m, count_along, count_around, phase, wider, width_m, r_in, r_out } => {
                 let first = (((xa - x0) / pitch_m).ceil().max(0.0)) as u64;
                 for j in first..count_along {
                     let xc = x0 + j as f64 * pitch_m;
@@ -243,7 +245,7 @@ impl Member {
                         continue;
                     }
                     for k in 0..count_around {
-                        let th = (Self::round_at(k, count_around) + phase).rem_euclid(std::f64::consts::TAU);
+                        let th = (turn_from_first(k, count_around, wider) + phase).rem_euclid(std::f64::consts::TAU);
                         if !in_t(th) {
                             continue;
                         }
@@ -317,7 +319,7 @@ impl Member {
                     }
                 }
             }
-            Member::Arches { first_m, pitch_m, count, width_m, depth_m, round, gap_m, spring_r, rise_m, layout } => {
+            Member::Arches { first_m, pitch_m, count, width_m, depth_m, round, gap_m, spring_r, rise_m, layout, .. } => {
                 let VaultLayout::Along { count: vaults } = layout else {
                     self.build_round_arches(mesh, (ta, tb, t_end), (xa, xb));
                     return;
@@ -475,16 +477,23 @@ impl Member {
     /// The arches of vaults that run round the ring (master plan 1.21) inside the patch from theta
     /// `ta` to `tb` (`t_end`: whether `tb` is the run's own end, which then counts as inside) and
     /// from x `xa` to `xb`. Each stands at its own angle round, its centre `first_m` plus half its
-    /// width plus a whole number of pitches round at `spring_r` from straight down, and runs along
-    /// the axis over every vault in the plane of the axis and that angle.
+    /// width plus a whole number of pitches (and the wider gaps before it) round at `spring_r` from
+    /// straight down, and runs along the axis over every vault in the plane of the axis and that angle.
     fn build_round_arches(&self, mesh: &mut MemberMesh, (ta, tb, t_end): (f64, f64, bool), (xa, xb): (f64, f64)) {
-        let Member::Arches { first_m, pitch_m, count, width_m, depth_m, round, gap_m, spring_r, rise_m, layout } = *self else { return };
+        let Member::Arches { first_m, pitch_m, count, wider, width_m, depth_m, round, gap_m, spring_r, rise_m, layout } = *self else { return };
         let Some(springs) = layout.springs_along() else { return };
         if pitch_m <= 0.0 || spring_r <= 0.0 {
             return;
         }
-        let centre = |j: u64| (first_m + width_m / 2.0 + j as f64 * pitch_m) / spring_r;
-        let lo = ((ta * spring_r - first_m - width_m / 2.0) / pitch_m - 1e-9).ceil().max(0.0) as u64;
+        // How many stand evenly between two wider gaps, and how much wider those are there.
+        let (every, more_m) = wider.map_or((u64::MAX, 0.0), |g| (g.every.max(1), g.more * spring_r));
+        let centre = |j: u64| (first_m + width_m / 2.0 + j as f64 * pitch_m + (j / every) as f64 * more_m) / spring_r;
+        let from_first = ta * spring_r - first_m - width_m / 2.0;
+        let lo = match wider {
+            None => (from_first / pitch_m - 1e-9).ceil().max(0.0) as u64,
+            // The first of the run of even ones the patch starts in.
+            Some(_) => (from_first / (every as f64 * pitch_m + more_m)).floor().max(0.0) as u64 * every,
+        };
         // Metres along the axis for the texture, less whole UV_WRAP_M spans from the patch's start,
         // so they stay small in f32 and two patches side by side differ by whole spans only.
         let x_off = (xa / UV_WRAP_M).floor() * UV_WRAP_M;
@@ -506,6 +515,7 @@ impl Member {
                     continue;
                 }
                 let (span, mid) = (vb - va, (va + vb) / 2.0);
+                let rise_m = layout.rise_over(span, rise_m);
                 // Steps short enough that a straight piece strays under ARCH_TOL_M from its arch.
                 let step = 2.0 * (2.0 * ARCH_TOL_M * sizing::vault_radius(span, rise_m)).sqrt();
                 let n = ((b - a) / step).ceil().max(1.0) as usize;
@@ -1465,6 +1475,7 @@ impl Shell {
                         if b <= a + 1e-6 {
                             continue;
                         }
+                        let rise_m = layout.rise_over(w[1] - w[0], rise_m);
                         surfaces.push(ShellSurface {
                             part: i,
                             kind: part.kind.clone(),
@@ -1601,11 +1612,11 @@ impl Shell {
         for (i, part) in plan.parts.iter().enumerate() {
             let Some(sooner) = members(part.role).filter(|_| !leave_out(part.role)) else { continue };
             let (member, x0, whole_x1) = match part.shape {
-                Shape::Arches { first_m, pitch_m, count, width_m, depth_m, round, gap_m, spring_r, rise_m, layout } => {
+                Shape::Arches { first_m, pitch_m, count, wider, width_m, depth_m, round, gap_m, spring_r, rise_m, layout } => {
                     if count == 0 {
                         continue;
                     }
-                    let member = Member::Arches { first_m, pitch_m, count, width_m, depth_m, round, gap_m, spring_r, rise_m, layout };
+                    let member = Member::Arches { first_m, pitch_m, count, wider, width_m, depth_m, round, gap_m, spring_r, rise_m, layout };
                     match layout {
                         VaultLayout::Along { .. } => (member, first_m, first_m + pitch_m * (count - 1) as f64 + width_m),
                         // Each runs the roof's whole length, from edge wall to edge wall.
@@ -1626,11 +1637,11 @@ impl Shell {
                     (Member::BallBars { x, r: radius_m, to, cuts, width_m }, x - radius_m - half, x - radius_m * det_math::cos(to) + half)
                 }
                 Shape::BarsAround { x0, x1, r_in, r_out, count, width_m } => (Member::Bars { count, width_m, r_in, r_out }, x0, x1),
-                Shape::Posts { x0, pitch_m, count_along, count_around, phase, width_m, r_in, r_out } => {
+                Shape::Posts { x0, pitch_m, count_along, count_around, phase, wider, width_m, r_in, r_out } => {
                     if count_along == 0 {
                         continue;
                     }
-                    (Member::Posts { x0, pitch_m, count_along, count_around, phase, width_m, r_in, r_out }, x0 - width_m / 2.0, x0 + pitch_m * (count_along - 1) as f64 + width_m / 2.0)
+                    (Member::Posts { x0, pitch_m, count_along, count_around, phase, wider, width_m, r_in, r_out }, x0 - width_m / 2.0, x0 + pitch_m * (count_along - 1) as f64 + width_m / 2.0)
                 }
                 _ => continue,
             };
@@ -2941,7 +2952,7 @@ mod tests {
         let Shape::RingsAlong { x0: sx0, pitch_m: sp, count: streets, width_m: sw, .. } = ring0_part(&plan, "round_paths").1 else { panic!("streets are rings") };
         let (gi, gutters) = ring0_part(&plan, "gutters");
         let Shape::RingsAlong { x0: gx0, pitch_m: gp, count: gn, width_m: gw, r_in: g_in, r_out: g_out } = gutters else { panic!("the gutters ring the ship") };
-        let Shape::Posts { x0: cx0, pitch_m: cp, count_along, count_around, phase, width_m: cw, r_in, r_out } = ring0_part(&plan, "roof_columns").1 else { panic!("columns are posts") };
+        let Shape::Posts { x0: cx0, pitch_m: cp, count_along, count_around, phase, width_m: cw, r_in, r_out, .. } = ring0_part(&plan, "roof_columns").1 else { panic!("columns are posts") };
         let Shape::Arches { first_m, pitch_m: ap, count: an, width_m: aw, round: false, .. } = ring0_part(&plan, "roof_arches").1 else { panic!("the deep arches are boxes") };
         assert!(gn > 0 && (count_along, cp) == (gn, gp) && (gx0 + gw / 2.0 - cx0).abs() < 1e-9, "a row of columns under every gutter");
         assert_eq!(gp, 3.0 * sp, "every third street");

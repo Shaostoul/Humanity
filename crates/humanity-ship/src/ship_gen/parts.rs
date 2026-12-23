@@ -13,7 +13,7 @@
 use crate::det_math;
 
 use super::sizing::{self, car_length, Figures, RingGrid};
-use super::{GenRules, Head, Order, Parking, Part, RingPlan, Shape, Shield, Tail, VaultLayout};
+use super::{even_step, GenRules, Head, Order, Parking, Part, RingPlan, Shape, Shield, Tail, VaultLayout, Vaults, WiderGap};
 
 const PI: f64 = std::f64::consts::PI;
 
@@ -342,6 +342,7 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
                 first_m,
                 pitch_m: pitch,
                 count,
+                wider: None,
                 width_m: rw,
                 depth_m: rw,
                 round: true,
@@ -352,10 +353,11 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
             };
             // A deep arch over each pair of columns, centred on them, over every vault: without its
             // air the roof stands on these (a round rib alone buckles under the glass's weight).
-            let arches = |first_m: f64, pitch_m: f64, count: u64| Shape::Arches {
+            let arches = |first_m: f64, pitch_m: f64, count: u64, wider: Option<WiderGap>| Shape::Arches {
                 first_m,
                 pitch_m,
                 count,
+                wider,
                 width_m: aw,
                 depth_m: s.roof_arch_depth_m,
                 round: false,
@@ -379,12 +381,13 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
                         pitch_m: s.roof_column_every_m,
                         count_along: along,
                         phase: 0.0,
+                        wider: None,
                         count_around: vaults_round,
                         width_m: s.roof_column_width_m,
                         r_in: gutter,
                         r_out: r,
                     });
-                    p.add(id, "roof_arches", "structure", arches(cx - aw / 2.0, s.roof_column_every_m, along));
+                    p.add(id, "roof_arches", "structure", arches(cx - aw / 2.0, s.roof_column_every_m, along, None));
                 }
                 VaultLayout::Round { first_m, pitch_m: valley_pitch, count: valleys, .. } => {
                     let round_m = 2.0 * PI * gutter;
@@ -393,31 +396,33 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
                     // A gutter round the ring over every valley, columns under each in the street
                     // below (2 m wide in its 6 m, master plan 1.21), as near 21 m apart round as
                     // keeps every one out of each home's car berth and gate's walk
-                    // (`sizing::round_columns`); the end vaults' gutters are the edge walls' tops.
+                    // (`sizing::round_columns`), or on the fence below; the end vaults' gutters are the
+                    // edge walls' tops.
                     if valleys > 0 {
                         let gw = s.gutter_width_m;
                         p.add(id, "gutters", "ways", Shape::RingsAlong { x0: first_m - gw / 2.0, pitch_m: valley_pitch, count: valleys, width_m: gw, r_in: gutter - s.gutter_depth_m, r_out: gutter });
-                        let (around, first_s, _) = sizing::round_columns(rules, grid);
+                        let c = sizing::columns_round(v.valleys(), rules, grid);
+                        let (around, wider) = (c.count, c.wider);
                         // The first column's turn from straight down, round the floor it stands on.
-                        let phase = first_s / grid.radius_m;
+                        let phase = c.first_m / grid.radius_m;
                         p.add(id, "roof_columns", "structure", Shape::Posts {
                             x0: first_m,
                             pitch_m: valley_pitch,
                             count_along: valleys,
                             count_around: around,
                             phase,
+                            wider,
                             width_m: s.roof_column_width_m,
                             r_in: gutter,
                             r_out: r,
                         });
-                        // Each deep arch over a column of every valley, so at each column's angle
-                        // round (evenly round, as the columns stand).
-                        p.add(id, "roof_arches", "structure", arches(phase * gutter - aw / 2.0, round_m / around as f64, around));
+                        // Each deep arch over a column of every valley, so at each column's angle round.
+                        p.add(id, "roof_arches", "structure", arches(phase * gutter - aw / 2.0, even_step(around, wider) * gutter, around, wider));
                     }
                 }
             }
             if let Some(f) = front {
-                front_parts(p, &format!("{id}.fore"), rules, grid, (x0, r, wall_top, gutter), layout, f);
+                front_parts(p, &format!("{id}.fore"), rules, grid, (x0, r, wall_top, gutter), v, layout, f);
             }
             // The band joins its hub at its inner end: spokes and spoke lifts from the edge wall's
             // top to the bearing (judgement: master plan 3.21 leaves how the band meets its hub open).
@@ -439,6 +444,7 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
                     count_along: 1,
                     count_around: spoke_lifts,
                     phase: beside / wall_top,
+                    wider: None,
                     width_m: lift,
                     r_in: wall_top,
                     r_out: underside_floor,
@@ -489,21 +495,21 @@ fn underside_ways(p: &mut Parts, id: &str, rules: &GenRules, grid: &RingGrid, (x
 /// promenade, the end street paved from the glass to the first homes' gates.
 /// `(x0, r, top, gutter)`: the ring's fore end, and the radii of the grass, the wall's top and the
 /// roof's gutters.
-fn front_parts(p: &mut Parts, id: &str, rules: &GenRules, grid: &RingGrid, (x0, r, top, gutter): (f64, f64, f64, f64), layout: VaultLayout, f: sizing::FrontWall) {
+fn front_parts(p: &mut Parts, id: &str, rules: &GenRules, grid: &RingGrid, (x0, r, top, gutter): (f64, f64, f64, f64), v: Vaults, layout: VaultLayout, f: sizing::FrontWall) {
     let s = &rules.structure;
     p.add(id, "front_glass", "hull", Shape::FrontGlass { x: x0, r_in: top, r_out: r, bow_m: f.bow_m });
     let count = ((2.0 * PI * r - f.bar_m) / s.roof_rib_every_m).floor() as u64 + 1;
     p.add(id, "front_bars", "structure", Shape::FrontBars { x: x0, r_in: top, r_out: r, bow_m: f.bow_m, pitch_m: s.roof_rib_every_m, count, width_m: f.bar_m, gap_m: s.roof_panes_m });
     let gw = s.gutter_width_m;
     p.add(id, "gutters", "ways", Shape::RingsAlong { x0, pitch_m: gw, count: 1, width_m: gw, r_in: top - s.gutter_depth_m, r_out: top });
-    let (count_around, phase) = match layout {
-        VaultLayout::Along { count } => (count, 0.0),
+    let (count_around, phase, wider) = match layout {
+        VaultLayout::Along { count } => (count, 0.0, None),
         VaultLayout::Round { .. } => {
-            let (around, first_s, _) = sizing::round_columns(rules, grid);
-            (around, first_s / grid.radius_m)
+            let c = sizing::columns_round(v.valleys(), rules, grid);
+            (c.count, c.first_m / grid.radius_m, c.wider)
         }
     };
-    p.add(id, "roof_columns", "structure", Shape::Posts { x0: x0 + gw / 2.0, pitch_m: gw, count_along: 1, count_around, phase, width_m: s.roof_column_width_m, r_in: gutter, r_out: r });
+    p.add(id, "roof_columns", "structure", Shape::Posts { x0: x0 + gw / 2.0, pitch_m: gw, count_along: 1, count_around, phase, wider, width_m: s.roof_column_width_m, r_in: gutter, r_out: r });
     p.add(id, "promenade", "ways", Shape::Ring { x0, x1: x0 + grid.round_path_x(0) + rules.grid.path_min_m, r_in: r - PATH_DEPTH_M, r_out: r });
 }
 

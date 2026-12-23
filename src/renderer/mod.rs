@@ -867,7 +867,7 @@ pub struct Renderer {
     pub ring_shade: Option<ring_shade::RingShade>,
     /// The camera uniform's rows for the world ship's far bars (engine/zone_view.rs `ship_lines`), set
     /// each frame, inside a ring or not; all zero with no ship.
-    pub ship_lines: [[f32; 4]; 4],
+    pub ship_lines: [[f32; 4]; 5],
     /// What the ground round the eye sends up, set beside it (`far_plots::ground_squares`); None
     /// while there is no picture of the ground.
     pub ring_ground: Option<ring_shade::GroundSquares>,
@@ -1365,7 +1365,7 @@ impl Renderer {
                 lamp_reach: [[0.0; 4]; 2],
                 ring_shade: [[0.0; 4]; 3],
                 street_lamps: [[0.0; 4]; 6],
-                ship_lines: [[0.0; 4]; 4],
+                ship_lines: [[0.0; 4]; 5],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
@@ -2109,7 +2109,7 @@ impl Renderer {
             ocean_event_rows: [[0.0; 4]; 14],
             ring_light: [[0.0; 4]; 2],
             ring_shade: None,
-            ship_lines: [[0.0; 4]; 4],
+            ship_lines: [[0.0; 4]; 5],
             ring_ground: None,
             street_lamps: [[0.0; 4]; 6],
             street_lamps_off: false,

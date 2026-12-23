@@ -241,9 +241,9 @@ struct World {
     /// The bars on each see-through material's panes (the roof's ribs, the front wall's bars), painted
     /// on the glass where they are too far off to be drawn (`humanity_ship::roof_lines`).
     bars: HashMap<String, RoundBars>,
-    /// The world ship's deep arches round a ring: their size, how many, and the first one's turn
-    /// from straight down. None where none stand round it.
-    arches: Option<(BoxBars, u64, f64)>,
+    /// The world ship's deep arches round a ring: their size, how many, the first one's turn from
+    /// straight down, and the wider gaps between them. None where none stand round it.
+    arches: Option<(BoxBars, u64, f64, Option<ship_gen::WiderGap>)>,
     /// data/ship/sunline.ron, or why it did not read (the light is then the Sun's, as before the
     /// sunline, and the log says why once a read).
     sunline: Result<Sunline, String>,
@@ -466,8 +466,8 @@ fn px_per_rad(state: &EngineState) -> f64 {
 
 /// The camera uniform's `ship_lines` rows (00-bindings-vertex.wgsl says what each holds): where the world
 /// ship's axis runs and what its far bars are, inside a ring or not. All zero with no ship to draw.
-pub(crate) fn ship_lines(state: &EngineState) -> [[f32; 4]; 4] {
-    let none = [[0.0; 4]; 4];
+pub(crate) fn ship_lines(state: &EngineState) -> [[f32; 4]; 5] {
+    let none = [[0.0; 4]; 5];
     let Some(world) = state.zone_view.loaded.as_ref().and_then(|l| l.result.as_ref().ok()) else { return none };
     let Some(ring) = world.rings.first() else { return none };
     let home = state.home_frame();
@@ -478,12 +478,14 @@ pub(crate) fn ship_lines(state: &EngineState) -> [[f32; 4]; 4] {
     let ppr = px_per_rad(state);
     // Metres of distance for each metre of a bar's width, to where the bar itself is gone.
     let reach = |role: &str| world.drums.members.iter().find(|m| m.role == role).map_or(0.0, |m| (ppr / m.from_px) as f32);
-    let (arch, count, first) = world.arches.map_or(([0.0; 3], 0.0, 0.0), |(a, n, first)| ([a.width_m as f32, a.depth_m as f32, a.gap_m as f32], n as f32, first as f32));
+    let (arch, count, first) = world.arches.map_or(([0.0; 3], 0.0, 0.0), |(a, n, first, _)| ([a.width_m as f32, a.depth_m as f32, a.gap_m as f32], n as f32, first as f32));
+    let (every, more) = world.arches.and_then(|a| a.3).map_or((0.0, 0.0), |g| (g.every as f32, g.more as f32));
     [
         [axis.x, axis.y, axis.z, reach("roof_ribs")],
         [along.x, along.y, along.z, count],
         [down.x, down.y, down.z, first],
         [arch[0], arch[1], arch[2], reach("roof_arches")],
+        [every, more, 0.0, 0.0],
     ]
 }
 
@@ -591,8 +593,8 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
         })
         .collect();
     let arches = plan.parts.iter().find_map(|p| match p.shape {
-        Shape::Arches { first_m, count, width_m, depth_m, round: false, gap_m, spring_r, layout: VaultLayout::Round { .. }, .. } => {
-            Some((BoxBars { width_m, depth_m, gap_m }, count, (first_m + width_m / 2.0) / spring_r))
+        Shape::Arches { first_m, count, wider, width_m, depth_m, round: false, gap_m, spring_r, layout: VaultLayout::Round { .. }, .. } => {
+            Some((BoxBars { width_m, depth_m, gap_m }, count, (first_m + width_m / 2.0) / spring_r, wider))
         }
         _ => None,
     });

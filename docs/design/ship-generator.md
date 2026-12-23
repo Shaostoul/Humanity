@@ -229,6 +229,14 @@ sound of this."):
   open ends, so the view along the ring passes between them rather than through them: 1.21 counts
   73% of the open end seen at 15 degrees up through the coated glass, where the vaults along the
   axis pass 19%.
+  - **`valleys: BackFences`, a choice since 2026-12-23** (master plan question 43, the operator's to answer:
+    "Show me both first"): the valleys stand over the fence down the middle of a row pair, not over a
+    street, on `roof_fence_columns` columns to each plot (two, at 3 and 30.5 m). They are 27.5 m apart, and a cross
+    path more once a block (`WiderGap`, which the far roof's shader reads too, `roof_lines::arch_at`). With
+    `streets_per_vault: 1` and a rise of 18.5 m a ring has 36 valleys 74 m apart. The end vaults are then only 39 m
+    wide and rise 6.2 m, so each pulls along the ring as hard as its neighbour (`VaultLayout::rise_over`).
+    Maps, Compare ships has both as buttons, "Vault width" and "Roof columns". The girders under the
+    floor that the research page sizes with this roof are not drawn.
 - **`Along(blocks_per_vault: 1)`:** the vaults run along the axis, from edge wall to edge wall,
   each spanning one block round the ring between two cross paths (master plan 3.21.3).
 The generator adds, for a `Band`:
