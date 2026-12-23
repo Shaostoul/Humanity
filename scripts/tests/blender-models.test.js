@@ -77,7 +77,10 @@ test('the row that draws a model is the size its script says', () => {
     const text = fs.readFileSync(path.join(ROOT, 'data', 'machines', f), 'utf8').replace(/\/\/.*$/gm, '');
     for (const m of text.matchAll(/assets\/models\/machines\/([a-z0-9_]+)\/\1\.glb/g)) {
       // The row's own size is the nearest one before its model line.
-      const size = [...text.slice(0, m.index).matchAll(/size:\s*\(([^)]*)\)/g)].pop()[1].split(',').map(Number);
+      const before = text.slice(0, m.index);
+      const size = [...before.matchAll(/size:\s*\(([^)]*)\)/g)].pop()[1].split(',').map(Number);
+      // A round machine's row gives its radius, height and radius: across, it is twice that.
+      if ([...before.matchAll(/shape:\s*"(\w+)"/g)].pop()[1] === 'cylinder') for (const k of [0, 2]) size[k] *= 2;
       assert.deepStrictEqual(size, manifest.models[m[1]] && manifest.models[m[1]].row_size_m, `${m[1]} in ${f} is [${size}], not the size its script builds`);
       rows += 1;
     }

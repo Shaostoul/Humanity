@@ -27,6 +27,7 @@ import time
 import bmesh
 import bpy
 import numpy as np
+from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(HERE, "surfaces.json"), encoding="utf-8") as f:
@@ -53,6 +54,7 @@ class Model:
         self.front = -self.d / 2
         self.parts, self.clear, self.mats, self.bumpy, self.glow = [], [], {}, False, 0.0
         self.scene = bpy.context.scene
+        self.seen_from = "left"  # the side the preview looks from
 
     # ---- Surfaces -------------------------------------------------------------------------------
 
@@ -156,6 +158,24 @@ class Model:
         bpy.context.object.scale = size
         return self._finish(surface, bevel, segs)
 
+    def cut(self, o, size, at):
+        """Take a box out of the part `o`: a worktop's hole for its bowl, an oven's mouth."""
+        bpy.ops.mesh.primitive_cube_add(size=1, location=at)
+        hole = bpy.context.object
+        hole.scale = size
+        hole.data.materials.append(o.data.materials[0])
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        b = o.modifiers.new("cut", "BOOLEAN")
+        b.operation, b.object, b.solver = "DIFFERENCE", hole, "EXACT"
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.modifier_apply(modifier="cut")
+        bpy.data.objects.remove(hole)
+        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35))
+        o.select_set(False)
+        return o
+
     def cyl(self, surface, r, length, at, along="y", verts=48, bevel=0.0, r2=None):
         """A round bar (a cone with `r2`) of radius `r`, lying `along` x, y or z."""
         turn = {"x": (0, math.radians(90), 0), "y": (math.radians(90), 0, 0), "z": (0, 0, 0)}[along]
@@ -186,6 +206,94 @@ class Model:
         cut.to_mesh(back)
         cut.free()
         bpy.context.object.scale = (1, 1, deep / r)
+        return self._finish(surface)
+
+    def turned(self, surface, profile, at=(0, 0, 0), along="z", seg=64):
+        """A shape turned on a lathe: `profile` is its outline as (radius, height) pairs from the
+        bottom up, spun round the line through `at` (a tank with ribs, a bowl, a knob)."""
+        mesh = bpy.data.meshes.new("turned")
+        verts, faces, rows = [], [], []
+        for r, z in profile:
+            if r < 1e-6:
+                rows.append([len(verts)])
+                verts.append((0, 0, z))
+            else:
+                rows.append(list(range(len(verts), len(verts) + seg)))
+                verts += [(r * math.cos(2 * math.pi * k / seg), r * math.sin(2 * math.pi * k / seg), z) for k in range(seg)]
+        for low, high in zip(rows, rows[1:]):
+            for k in range(seg):
+                n = (k + 1) % seg
+                ring = [low[k % len(low)], low[n % len(low)], high[n % len(high)], high[k % len(high)]]
+                faces.append([v for i, v in enumerate(ring) if v not in ring[:i]])
+        for row, up in ((rows[0], False), (rows[-1], True)):
+            if len(row) > 1:
+                faces.append(row if up else row[::-1])
+        mesh.from_pydata(verts, [], faces)
+        o = bpy.data.objects.new("turned", mesh)
+        o.location = at
+        o.rotation_euler = {"x": (0, math.radians(90), 0), "y": (math.radians(90), 0, 0), "z": (0, 0, 0)}[along]
+        self.scene.collection.objects.link(o)
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        return self._finish(surface)
+
+    def cushion(self, surface, size, at, puff=0.6, square=0.3, seg=48, rings=16):
+        """Something stuffed: `size` along x, y and z, its middle at `at`. `puff` is how round it is
+        from the side (1 an egg, 0.2 nearly a box), `square` the same seen from above."""
+        def bend(v, e):
+            return math.copysign(abs(v) ** e, v)
+        verts, faces = [], []
+        for i in range(rings + 1):
+            up = -math.pi / 2 + math.pi * i / rings
+            for k in range(seg):
+                a = 2 * math.pi * k / seg
+                wide = bend(math.cos(up), puff)
+                verts.append((size[0] / 2 * wide * bend(math.cos(a), square), size[1] / 2 * wide * bend(math.sin(a), square), size[2] / 2 * bend(math.sin(up), puff)))
+        for i in range(rings):
+            for k in range(seg):
+                n = (k + 1) % seg
+                faces.append((i * seg + k, i * seg + n, (i + 1) * seg + n, (i + 1) * seg + k))
+        mesh = bpy.data.meshes.new("cushion")
+        mesh.from_pydata(verts, [], faces)
+        o = bpy.data.objects.new("cushion", mesh)
+        self.scene.collection.objects.link(o)
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.mesh.remove_doubles(threshold=1e-5)
+        bpy.ops.mesh.normals_make_consistent(inside=False)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        o.location = at
+        return self._finish(surface)
+
+    def pipe(self, surface, r, points, bend=0.02, seg=8, sides=12):
+        """A round pipe of radius `r` through `points`, each corner turned in `seg` steps on a curve
+        that starts `bend` before it (a tap's neck, a hose, a drain)."""
+        pts = [Vector(p) for p in points]
+        way = [pts[0]]
+        for a, b, c in zip(pts, pts[1:], pts[2:]):
+            reach = min(bend, (b - a).length / 2, (c - b).length / 2)
+            start, end = b + (a - b).normalized() * reach, b + (c - b).normalized() * reach
+            for i in range(seg + 1):
+                t = i / seg
+                way.append(start.lerp(b, t).lerp(b.lerp(end, t), t))
+        way.append(pts[-1])
+        curve = bpy.data.curves.new("pipe", "CURVE")
+        curve.dimensions, curve.bevel_depth, curve.use_fill_caps = "3D", r, True
+        curve.bevel_resolution = max(0, sides // 4 - 1)
+        line = curve.splines.new("POLY")
+        line.points.add(len(way) - 1)
+        for p, at in zip(line.points, way):
+            p.co = (*at, 1)
+        o = bpy.data.objects.new("pipe", curve)
+        self.scene.collection.objects.link(o)
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.convert(target="MESH")
         return self._finish(surface)
 
     # ---- Done -----------------------------------------------------------------------------------
@@ -393,6 +501,8 @@ class Model:
         world.node_tree.nodes["Background"].inputs[0].default_value = (0.32, 0.34, 0.38, 1)
         world.node_tree.nodes["Background"].inputs[1].default_value = 0.55
         extra = []
+        for key in {p.active_material.name for p in self.clear}:
+            self.mats[key].node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = SURFACES[key]["clear"]
 
         def plain(name, rgb, rough):
             m = bpy.data.materials.new(name)
@@ -416,7 +526,7 @@ class Model:
         aim.location = (0, 0, self.h / 2)
         cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
         cam.data.lens = 50
-        cam.location = (-1.1 * big, -2.0 * big, self.h / 2 + 0.75 * big)
+        cam.location = ({"left": -1.1, "front": 0.1, "right": 1.1}[self.seen_from] * big, -2.0 * big, self.h / 2 + 0.75 * big)
         lamps = []
         for at, energy, wide in (((-1.8, -2.2, 2.5), 70, 1.1), ((2.2, -1.6, 1.5), 24, 0.8)):
             lamp = bpy.data.objects.new("l", bpy.data.lights.new("l", "AREA"))

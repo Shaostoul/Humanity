@@ -5610,7 +5610,10 @@ A machine or a piece of furniture whose file says how rough and how metal it is 
 (`docs/design/blender-models.md`): chrome reflects the room it stands in and the ceiling panel as the
 square it is, enamel has a sheen, and a relief catches the light. The first model of our own is the
 washing machine, 9,948 triangles from a 50-line script that Blender runs in the background, CC0; players
-never need Blender. Furniture detail's Simple level halves the new pictures too, and Boxes draws none.
+never need Blender. Thirty-one more followed on 2026-12-23: the homestead's shower, water heater, kitchen sink,
+toilet, basin and server, the respawner, composter, air handler and watering box, the trunk's two boards, the workbench, refinery, recycler, rolling mill, three printers, battery bank, carbon
+dioxide scrubber, water tank, purifier and the refuge's canisters, bottle and valve under it, and a single bed, stove, oven, sewing machine and wood
+stove for other homes. Furniture detail's Simple level halves the new pictures too, and Boxes draws none.
 A model may have several materials, glow by itself (a lit display) and have clear glass you see through
 (2026-12-23). Every model's, plant's and tree's picture has all its smaller copies, so nothing sparkles
 far away, and a leaf sheet's copies keep as much leaf as the sheet.

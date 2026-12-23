@@ -95,6 +95,15 @@ item, so on the website the number is lost: 45 such lines in 33 guides on 2026-1
 `^\d+\. ` under a line that is not blank; the five guides here are mended, and when wrapping a paragraph never
 begin a line that way.
 
+### 2026-12-23, thirty-one more things in the home are real models (blender-models.md rung 2)
+
+What a person sees: in the homestead's wet room a glass shower, a water heater, a toilet and a basin; in the kitchen
+a steel sink with a tap; in the plot under the home a workbench with a vise, a refinery, a recycler, a rolling mill, three
+printers, a battery bank with its charge lamps, a scrubber, a purifier and a blue water tank with a level gauge; the respawner, the composter, the air handler, the refuge's canisters, bottle and valve, the trunk's power
+and water boards and the garden's watering box. All were plain boxes. The pipe that brings beads to the printers ends in a collar on each. The single bed, stove, oven, sewing machine and wood stove of the
+build menu are models too. Updated in the commit: blender-models.md, FEATURES.md. To check: any page or picture that
+shows or describes these as boxes.
+
 ### 2026-12-23, models glow, have clear glass and wear several materials; no more sparkle (blender-models.md section 3)
 
 What a person sees: things across a room and leaves across a garden no longer shimmer as you walk; the washing
