@@ -1092,7 +1092,8 @@ working before the next:
   **Guide me** button on the Map's Directions card, which takes you into the world, and a crew
   member's "Show me the way", which had a marker of its own until now. The newest replaces the last.
   Either is stopped by "Stop showing the way", on the card, in the Map's Find panel and on a crew
-  member's card. When you arrive it ends and a notice says "You are there".
+  member's card. When you arrive it ends and a notice says "You are there": within 2 m of a point, or, for
+  a whole place, once you stand in it.
 - **The ring stands on the next turn, not on the place** (`src/engine/guide.rs`, once a step of the
   world). The plan put the destination itself in `target_markers`; across a ship of walls that
   points through them, and a body that walks at it stops at the first wall. The ring is at the end

@@ -17,7 +17,8 @@ use super::search::aboard;
 
 /// Standing in no place's box (a doorway), you are at the nearest place this near, metres.
 const NEAR_M: f32 = 2.0;
-/// A walk shorter than this, metres, is no walk: you are there.
+/// A walk to a point shorter than this, metres, is no walk: you are there. In a whole place you are there
+/// when you stand in it, and not in the street before its open side.
 const ARRIVED_M: f32 = 2.0;
 /// What a way answers when you are there.
 pub(crate) const ARRIVED: &str = "maps.find.arrived";
@@ -128,7 +129,7 @@ fn way_to(ship: &ShipStructure, ways: &mut Ways, from: Vec3, place: Option<Strin
     let route = ways.route(you, goal);
     ways.rewind(mark);
     match route {
-        Some(r) if r.length_m < ARRIVED_M && r.rides().is_none() => MapDirections::Not(ARRIVED),
+        Some(r) if !whole_place && r.length_m < ARRIVED_M && r.rides().is_none() => MapDirections::Not(ARRIVED),
         Some(r) => {
             let levels = humanity_ship::levels::ship_levels(ship);
             let level = |p: &Vec3| humanity_ship::levels::level_at(&levels, p.y + ON_FLOOR_M).map_or(0, |i| levels[i].ordinal);
