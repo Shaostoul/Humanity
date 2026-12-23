@@ -1,6 +1,6 @@
 # Visual effects: the unreal ones, and the building blocks every effect shares
 
-Status: **a plan, nothing built (2026-12-22).** The operator, that day: "Let's make sure we have absolutely
+Status: **being built since 2026-12-22, by a session of its own.** The operator, that day: "Let's make sure we have absolutely
 everything we need to make the game look realistic and all kinds of cool not realistic visual effects."
 The realistic half is `docs/design/renderer-roadmap.md` (its section 0 says what is built and in what
 order). This is the other half: teleports, shields, beams, holograms, portals, the ship's jump, cartoon
@@ -70,6 +70,26 @@ realistic fire, smoke and steam use them too.
 
 **Who uses them first.** "How a hit feels" (`docs/design/alien-invasions.md`) needs sparks and the hit
 light; the campfire needs flames; the respawn needs its burst.
+
+## 3a. The effects row: every effect on one street
+
+The operator, 2026-12-22: "Let's implement everything and along that first street outside the player home
+let's do all the particle effects in a line so we can see them all in action. We could also allow adjusting
+properties of the effects. Or we could have several rows with various property settings."
+
+Both, because each answers a different question:
+
+- **A line of stands** along the first street outside the home, one for each effect, with its name on a sign.
+  A new effect file gets a stand by itself. The line starts with the 15 effects of `data/particles.ron` and
+  grows with every block.
+- **Three rows:** calm, as it is, and strong, so a person sees the range without touching anything.
+- **A panel at each stand** changes that effect while it runs: amount, size, speed, colour, life, light,
+  wind. Save writes the effect's file, so what looks right on the street is what the game uses. Put back
+  returns it.
+- **Where the stands go is data**, and they show while Developer mode is on, so a player's street is a
+  street. The home's and the street's own files stay as they are.
+- The bursts take turns, so the row never passes three flashes in a second (section 4).
+- One button stops them all, and each stand shows what it costs a frame.
 
 ## 4. Safety, built into block 1
 

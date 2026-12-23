@@ -389,6 +389,16 @@
       "date": "2026-12-22",
       "decision": "The hold on the next release is lifted by 12e977478d (BUG-685, on main): a pixel asks only the lamps that can reach it. The release of 2026-12-23 may be cut from 4f1941e0d1 or later once main's full check is green there. Before it: the warnings count for the app on this PC, verify-runtime (a shader changed), then C:/Humanity moved forward and the exe delivered together.",
       "why": "Colony spaceship measured graphics time in one running game with the fix on, off and on again: Main Street 16.9, 25.2, 17.2 ms; the town hall's chamber at night 13.6, 27.1, 13.3; the mall 10.9, 23.0, 11.0. The pictures with and without it match."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Everything missing from the realistic rendering list and every visual effect gets built, now, in sessions of their own: one for light and surfaces (renderer-roadmap.md), one for effects (visual-effects.md). Depth of field and motion blur stay off by default. Every particle effect stands in a line on the first street outside the home, in three rows of settings, with its properties adjustable there. The parts listed as already working (shadows, light shafts, sky, clouds, ocean, bounced light, smooth edges, mirrors) are audited for what would make them better.",
+      "why": "The operator, 2026-12-22: \"Let's implement everything. Keep blur off by default.\" and, on waiting for two sessions to finish first: \"That's fine, I'm not playing anything or doing anything other than developing. If I'm going to game I'll just stop dev completely.\""
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "A Theme page (docs/design/theme-page.md): Appearance, Animations and Widgets move out of Settings into it, Settings links to it, and it shows every icon with properties to change (borders hard or fading, thickness, glow). Icons become one drawing each in data, shared by the app and the website.",
+      "why": "The operator, 2026-12-22: Settings is very crowded, people want to customise their theme, and no page of the app shows the icons."
     }
   ],
   "active_scopes_to_avoid": [

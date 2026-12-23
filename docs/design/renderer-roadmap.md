@@ -58,6 +58,11 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 | 8 Depth of field, motion blur, photo mode | Not built |
 | 9 Ambient occlusion indoors, volumetric fog, order-independent transparency, colour grading | Not built |
 
+**Everything is to be built, starting now** (the operator, 2026-12-22, on the list of what is missing:
+"Let's implement everything. Keep blur off by default."). So depth of field and motion blur are choices a
+person turns on. A session of its own has the plan since that day; a model's own material and reflections (rungs 0,
+3a, 3b) are with the 3D models session, and `docs/design/visual-effects.md` with a third.
+
 **Two gaps this plan did not list:**
 
 - **A model file's own material.** The game reads only a model's first primitive and its base colour
