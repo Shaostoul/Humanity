@@ -124,7 +124,7 @@ test('5. on a phone the folded footer\'s tab stands in the warning strip, over n
       return Object.assign(out, { again: box(tab), wrong: window.__wrong });
     }, beside);
     await browser.cdp('Target.closeTarget', { targetId });
-    // Seen red 2026-12-22 with the strip made whole pixels tall in its own size watcher: "ResizeObserver loop
+    // Seen red 2026-12-22 when a script in the strip's own size watcher made it whole pixels tall: "ResizeObserver loop
     // completed with undelivered notifications.", a red bar over the chat.
     assert.deepStrictEqual(got.wrong, [], at + ' at ' + width + ' reports no error');
     return got;

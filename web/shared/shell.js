@@ -853,6 +853,7 @@
       color: var(--text);
       font-size: var(--text-sm);
       line-height: 1.35;
+      line-height: round(up, 1.35em, 1px); /* whole pixels, so what stands on the strip leaves no slit of the page */
     }
     .hos-wip-strip .hos-wip-sign { color: var(--warning); }
     .hos-wip-strip .hos-wip-line { flex: 1 1 24em; min-width: 0; }
@@ -4359,12 +4360,9 @@
     document.body.appendChild(strip);
 
     // The footer and the spacer follow the strip's real height (two lines on a narrow window), and
-    // none at all while it is muted, so nothing is left standing on a stale height. Its lines come to a
-    // fraction of a pixel: it is made whole pixels tall, so what stands on it leaves no slit of the page.
+    // none at all while it is muted, so nothing is left standing on a stale height.
     function syncHeight() {
-      strip.style.minHeight = '';
       var h = strip.hidden ? 0 : Math.ceil(strip.getBoundingClientRect().height);
-      if (h) strip.style.minHeight = h + 'px';
       document.documentElement.style.setProperty('--hos-wip-h', h + 'px');
     }
 
@@ -4533,9 +4531,7 @@
     window.hosWipMute = { inForce: function () { return inForce(Math.floor(Date.now() / 1000)); }, words: mutedWords, lengths: lengths, choose: choose, showAgain: showAgain };
 
     applyMute();
-    // In the next frame: syncHeight changes the strip's own height, and a watcher that resizes what it
-    // watches is reported as an error, which the page shows in a red bar.
-    if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFrame(syncHeight); }).observe(strip);
+    if (window.ResizeObserver) new ResizeObserver(syncHeight).observe(strip);
     else window.addEventListener('resize', syncHeight);
   })();
 
