@@ -509,9 +509,11 @@ fn ring_ground(first: u32, p: vec3<f32>, along: vec3<f32>, around: vec3<f32>, le
 const RING_DISC_M: f32 = 4.0;
 const RING_OVER_M: f32 = 0.3;
 const RING_OUT_M: f32 = 3.0;
-// The spots on the ground stand this far over the deck: a plot's flat floor is up to 0.17 m over the
-// ring's round one, and its beds stand higher.
-const RING_GROUND_M: f32 = 0.6;
+// A spot of the ground is open where nothing stands over it this far up from the deck: the plots,
+// halls and streets are level slabs on a round deck, their edges up to 1.06 m over it, and garden
+// beds stand higher. At 0.6 m the spots round every column were inside the paving (2026-12-23), so
+// the columns were told they see none of the ground they stand on.
+const RING_GROUND_M: f32 = 1.5;
 fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec4<f32> {
     let unmeasured = vec4<f32>(RING_FAR_SEEN);
     let atlas = HAS_SHADOW_ATLAS && shadow_table[0].z > 0.5;
@@ -553,8 +555,10 @@ fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec4<f32> 
             continue;
         }
         var centre = lean * 0.5 + up * RING_OVER_M;
+        var lift = 0.0;
         if (side == 1u) {
-            centre = lean * RING_OUT_M - up * (camera.ring_shade[0].w - r - RING_GROUND_M);
+            centre = lean * RING_OUT_M - up * (camera.ring_shade[0].w - r);
+            lift = RING_GROUND_M;
         }
         var open = 0.0;
         var spots = 0.0;
@@ -565,7 +569,8 @@ fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec4<f32> 
             if (dot(o, n) <= 0.0) {
                 continue;
             }
-            let c = at + shadow_table[v].xyz * o.x + shadow_table[v + 1u].xyz * o.y + shadow_table[v + 2u].xyz * o.z;
+            let q = o + up * lift;
+            let c = at + shadow_table[v].xyz * q.x + shadow_table[v + 1u].xyz * q.y + shadow_table[v + 2u].xyz * q.z;
             let uv = rect.xy + vec2<f32>(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5) * rect.z;
             open = open + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, clamp(uv, lo, hi), c.z);
             spots = spots + 1.0;

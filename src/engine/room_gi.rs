@@ -149,7 +149,7 @@ struct Seg {
 }
 
 /// Every room as a probe box. Rooms no zone covers get `DEFAULT_REFL` and an
-/// opaque lid.
+/// opaque lid, but for a walk over open ground, which has none.
 pub fn room_boxes(ship: Option<&ShipStructure>, rooms: &[RoomInfo]) -> Vec<RoomBox> {
     rooms.iter().map(|r| room_box(ship, r)).collect()
 }
@@ -165,7 +165,15 @@ fn room_box(ship: Option<&ShipStructure>, r: &RoomInfo) -> RoomBox {
         })
     });
     let Some(z) = ship.zip(zone).map(|(s, zi)| &s.zones[zi]) else {
-        return RoomBox { min, max, refl: [[DEFAULT_REFL; 3]; 6], lid_transmittance: 0.0, open: false };
+        // A walk between two open edges is a stretch of ground under the ring's roof (`OpenGround`):
+        // taken for a tube, the metre between a street and the mall was a dark room, and the mall's
+        // front wall, which faces it, near black at noon (2026-12-23).
+        let open = ship.is_some() && r.roofed < 0.5;
+        let mut refl = [[DEFAULT_REFL; 3]; 6];
+        if open {
+            refl[FACE_LID] = [0.0; 3];
+        }
+        return RoomBox { min, max, refl, lid_transmittance: 0.0, open };
     };
     room_box_in(&z.body, z.origin_vec(), r)
 }
@@ -296,8 +304,8 @@ pub fn room_box_in(body: &HomeStructure, o: Vec3, r: &RoomInfo) -> RoomBox {
         // PER ROOM, never per body (2026-12-22): one body holds a roofed hall and an open square (the
         // town centre, the mall). An open one with a roof over less than half of it, an awning over a
         // garden's corner, stays open, and how much of the sky each spot of it sees is measured there
-        // (ring_visibility, 80-fragment-shared.wgsl).
-        out.open &= covered < 0.5 * footprint;
+        // (ring_visibility, 80-fragment-shared.wgsl). By its own floor (`RoomInfo::roofed`), not its box.
+        out.open &= r.roofed < 0.5;
         if !out.open {
             out.lid_transmittance = (t_sum / footprint).clamp(0.0, 1.0);
             out.refl[FACE_LID] = refl.map(|c| (c / covered.max(1e-6)).clamp(0.0, MAX_REFL));
@@ -441,6 +449,44 @@ mod tests {
         assert!(at(5.0).refl[FACE_LID][0] > 0.0 && at(5.0).lid_transmittance == 0.0, "the hall's roof is a ceiling");
         for x in [15.0, 25.0] {
             assert!(at(x).refl[FACE_LID] == [0.0; 3] && at(x).lid_transmittance == 0.0, "{x}: open to the deck's air");
+        }
+    }
+
+    /// A WALK OVER OPEN GROUND IS OPEN, A TUBE IS NOT (2026-12-23): every corridor of the shipped ship,
+    /// by what it crosses. What faces a walk is lit by the deck, the mall's front and the plots' walls.
+    #[test]
+    fn a_walk_over_open_ground_stands_open() {
+        let ship = shipped_ship();
+        let (rooms, boxes) = shipped_rooms();
+        let mut walks = 0;
+        for (r, b) in rooms.iter().zip(&boxes) {
+            let Some(i) = r.id.strip_prefix("corridor_").and_then(|i| i.parse::<usize>().ok()) else { continue };
+            let ground = ship.corridor_geometry(&ship.corridors[i]).expect("a corridor that is drawn").ground.is_some();
+            assert_eq!(b.open, ground, "{}: open ground {ground}", r.id);
+            walks += usize::from(ground);
+        }
+        assert!(walks > 0, "the shipped ship has walks over open ground");
+    }
+
+    /// A COURT IS NOT ROOFED BY THE SHOPS IT WRAPS ROUND (2026-12-23): an L of open ground round a hall
+    /// whose roof covers over half of the L's box. Told by the box, such a court was closed, and its
+    /// walls near black at noon.
+    #[test]
+    fn a_court_round_a_roofed_hall_stands_open() {
+        let body: HomeStructure = ron::from_str(
+            "(width: 30.0, depth: 10.0, height: 5.0, open_roof: true, walls: [
+                (a: (20.0, 0.0), b: (20.0, 8.0), height: 3.5),
+                (a: (0.0, 8.0), b: (20.0, 8.0), height: 3.5),
+            ], floors: [(a: (0.0, 0.0), b: (20.0, 8.0), top: 3.5)])",
+        )
+        .expect("the body reads");
+        let rooms = body.detect_rooms();
+        assert_eq!(rooms.len(), 2, "a hall and its court");
+        let court = rooms.iter().max_by(|a, b| a.dimensions.x.total_cmp(&b.dimensions.x)).expect("two rooms");
+        assert!(court.dimensions.x == 30.0 && court.roofed < 0.1, "the court: {} m, {} of it roofed", court.dimensions.x, court.roofed);
+        for r in &rooms {
+            let is_court = r.id == court.id;
+            assert_eq!(room_box_in(&body, Vec3::ZERO, r).open, is_court, "{} m by {} m", r.dimensions.x, r.dimensions.z);
         }
     }
 

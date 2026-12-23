@@ -2206,6 +2206,7 @@ impl HomeStructure {
                 room_type: None,
                 label: String::new(),
                 label_is_name: false,
+                roofed: 0.0,
             }]
         };
         // No interior walls and no upper floor -> the whole box is one room (keeps the empty-box
@@ -2306,6 +2307,8 @@ impl HomeStructure {
                     // The first storey above this one whose floor is over any cell of the room:
                     // its ceiling. `storeys.len()` while none is (the room is open to the roof).
                     let mut ceiling = storeys.len();
+                    // Its cells under any of those floors (`RoomInfo::roofed`).
+                    let mut under = 0usize;
                     // Whether nothing stands on any edge of the box it lies along (None: along none).
                     let mut open = None;
                     while let Some((x, z)) = stack.pop() {
@@ -2318,8 +2321,9 @@ impl HomeStructure {
                         minz = minz.min(z);
                         maxz = maxz.max(z);
                         let ci = z * nx + x;
-                        if let Some(j) = (k + 1..ceiling).find(|&j| has_floor[j][ci]) {
-                            ceiling = j;
+                        if let Some(j) = (k + 1..storeys.len()).find(|&j| has_floor[j][ci]) {
+                            ceiling = ceiling.min(j);
+                            under += 1;
                         }
                         let neigh = [(x.wrapping_sub(1), z), (x + 1, z), (x, z.wrapping_sub(1)), (x, z + 1)];
                         for (nxp, nzp) in neigh {
@@ -2353,6 +2357,7 @@ impl HomeStructure {
                             room_type: None,
                             label: String::new(),
                             label_is_name: false,
+                            roofed: under as f32 / count as f32,
                         });
                         room_storeys.push(k);
                     }
@@ -4429,6 +4434,7 @@ mod storey_tests {
                 room_type: None,
                 label: String::new(),
                 label_is_name: false,
+                roofed: 0.0,
             }];
         }
 
@@ -4502,6 +4508,7 @@ mod storey_tests {
                         room_type: None,
                         label: String::new(),
                         label_is_name: false,
+                        roofed: 0.0,
                     });
                 }
             }
@@ -4518,6 +4525,7 @@ mod storey_tests {
                 room_type: None,
                 label: String::new(),
                 label_is_name: false,
+                roofed: 0.0,
             }];
         }
         // Give the rooms their identity: a zone that covers a room's centre lends it its id,

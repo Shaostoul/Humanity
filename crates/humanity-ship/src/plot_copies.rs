@@ -111,14 +111,50 @@ fn barred([_, _, _, stops]: [f32; 4], [r, g, b]: [f32; 3]) -> [f32; 4] {
     [r, g, b, stops]
 }
 
-/// How much ground the faces of a mesh that look up cover, square metres.
-fn seen_from_above(vertices: &[Vertex], indices: &[u32]) -> f32 {
-    let at = |k: u32| Vec3::from(vertices[k as usize].position);
-    indices
-        .chunks_exact(3)
-        .filter(|t| vertices[t[0] as usize].normal[1] > 0.1)
-        .map(|t| (at(t[1]) - at(t[0])).cross(at(t[2]) - at(t[0])).y.abs() / 2.0)
-        .sum()
+/// A mesh's corners and triangles, borrowed.
+type Faces<'a> = (&'a [Vertex], &'a [u32]);
+
+/// How much of `glass` the `bars` hide from someone straight above, 0 to 1: each spot of a fine grid
+/// counts once, however many rails, girders and backs of bars lie one under another there (adding up
+/// their faces told three to five times too many, 2026-12-23). The grid's step is no round share of a
+/// pane, so it does not fall on every bar or on none.
+fn hidden_share(bars: &[Faces], glass: &[Faces]) -> f32 {
+    const STEP_M: f32 = 0.0371;
+    let up = |&(v, i): &Faces| i.chunks_exact(3).filter(|t| v[t[0] as usize].normal[1] > 0.1).map(|t| [0, 1, 2].map(|k| Vec3::from(v[t[k] as usize].position))).collect::<Vec<_>>();
+    let panes: Vec<[Vec3; 3]> = glass.iter().flat_map(up).collect();
+    let (lo, hi) = panes.iter().flatten().fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| (lo.min(*p), hi.max(*p)));
+    if panes.is_empty() {
+        return 0.0;
+    }
+    let [wide, deep] = [hi.x - lo.x, hi.z - lo.z].map(|m| (m / STEP_M).ceil() as usize + 1);
+    // The spots of the grid, their middles on it, that the triangles lie over.
+    let over = |faces: &[[Vec3; 3]]| {
+        let mut grid = vec![false; wide * deep];
+        for f in faces {
+            let p = f.map(|p| [(p.x - lo.x) / STEP_M, (p.z - lo.z) / STEP_M]);
+            let ends = |k: usize| (p[0][k].min(p[1][k]).min(p[2][k]), p[0][k].max(p[1][k]).max(p[2][k]));
+            let (top, bottom) = ends(1);
+            for row in top.ceil().max(0.0) as usize..deep.min((bottom.floor() + 1.0).max(0.0) as usize) {
+                // Where the row's line crosses the triangle.
+                let z = row as f32;
+                let (mut from, mut to) = (f32::INFINITY, f32::NEG_INFINITY);
+                for (a, b) in [(p[0], p[1]), (p[1], p[2]), (p[2], p[0])] {
+                    if (a[1] - b[1]).abs() < 1e-6 || (z - a[1]) * (z - b[1]) > 0.0 {
+                        continue;
+                    }
+                    let x = a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]);
+                    (from, to) = (from.min(x), to.max(x));
+                }
+                for col in from.ceil().max(0.0) as usize..wide.min((to.floor() + 1.0).max(0.0) as usize) {
+                    grid[row * wide + col] = true;
+                }
+            }
+        }
+        grid
+    };
+    let (glass, bars) = (over(&panes), over(&bars.iter().flat_map(up).collect::<Vec<_>>()));
+    let both = glass.iter().zip(&bars).filter(|(g, b)| **g && **b).count();
+    both as f32 / glass.iter().filter(|g| **g).count().max(1) as f32
 }
 
 /// How much of a design is drawn.
@@ -144,6 +180,38 @@ const GROUND_M: f32 = 0.06;
 pub fn without(mut piece: Piece, drop: impl Fn([&Vertex; 3]) -> bool) -> Piece {
     let v = &piece.vertices;
     piece.indices = piece.indices.chunks_exact(3).filter(|t| !drop([&v[t[0] as usize], &v[t[1] as usize], &v[t[2] as usize]])).flatten().copied().collect();
+    piece
+}
+
+/// A wall box: its 24 corners, and the same 24 again with their normals turned about.
+const BOX: usize = 24;
+
+/// `piece` without the faces its wall boxes turn inward (2026-12-23). `wall_box` and `wall_piece` lay
+/// every face of a box twice, one looking out and one in. The box is closed, so no one sees the
+/// inward ones, but the graphics card draws and lights them until the near side covers them: half of
+/// what thousands of far homes' walls cost.
+fn without_insides(mut piece: Piece) -> Piece {
+    let v = &piece.vertices;
+    let at = |k: u32| Vec3::from(v[k as usize].position);
+    // The middle of the box each corner is of.
+    let mut middle: Vec<Option<Vec3>> = vec![None; v.len()];
+    let mut k = 0;
+    while k + 2 * BOX <= v.len() {
+        let (out, back) = v[k..k + 2 * BOX].split_at(BOX);
+        if out.iter().zip(back).all(|(a, b)| a.position == b.position && (0..3).all(|c| a.normal[c] == -b.normal[c])) {
+            let mid = out.iter().map(|v| Vec3::from(v.position)).sum::<Vec3>() / BOX as f32;
+            middle[k..k + 2 * BOX].fill(Some(mid));
+            k += 2 * BOX;
+        } else {
+            k += 1;
+        }
+    }
+    // By how a face is wound, which is what the graphics card goes by.
+    let looks_out = |t: &[u32]| {
+        let p = [at(t[0]), at(t[1]), at(t[2])];
+        middle[t[0] as usize].is_none_or(|mid| (p[1] - p[0]).cross(p[2] - p[0]).dot((p[0] + p[1] + p[2]) / 3.0 - mid) > 0.0)
+    };
+    piece.indices = piece.indices.chunks_exact(3).filter(|t| looks_out(t)).flatten().copied().collect();
     piece
 }
 
@@ -179,10 +247,10 @@ pub fn pieces(body: &HomeStructure, detail: Detail) -> Vec<Piece> {
     };
     let shell = body.bake_shell(&[], true);
     // What the bars and frames cover of the glass they carry, as seen from above.
-    let share = |bars: f32, glass: f32| if detail == Detail::Whole || glass <= 0.0 { 0.0 } else { (bars / glass).min(0.5) };
-    let trim = shell.opaque.iter().filter(|g| g.part == ShellPart::Trim).map(|g| seen_from_above(&g.vertices, &g.indices)).sum();
-    let greenhouse = share(trim, shell.glass_walls.iter().map(|(v, i, _)| seen_from_above(v, i)).sum());
-    let flat = share(seen_from_above(&shell.glass_roof_frame.0, &shell.glass_roof_frame.1), seen_from_above(&shell.glass_roof.0, &shell.glass_roof.1));
+    let share = |bars: &[Faces], glass: &[Faces]| if detail == Detail::Whole { 0.0 } else { hidden_share(bars, glass).min(0.5) };
+    let trim: Vec<Faces> = shell.opaque.iter().filter(|g| g.part == ShellPart::Trim).map(|g| (&g.vertices[..], &g.indices[..])).collect();
+    let greenhouse = share(&trim, &shell.glass_walls.iter().map(|(v, i, _)| (&v[..], &i[..])).collect::<Vec<_>>());
+    let flat = share(&[(&shell.glass_roof_frame.0, &shell.glass_roof_frame.1)], &[(&shell.glass_roof.0, &shell.glass_roof.1)]);
     let mut out: Vec<Piece> = Vec::new();
     for ShellGroup { part, vertices, indices, colour } in shell.opaque {
         if part != ShellPart::Trim || detail == Detail::Whole {
@@ -199,7 +267,8 @@ pub fn pieces(body: &HomeStructure, detail: Detail) -> Vec<Piece> {
         add(&mut out, ShellPart::Trim, Skin::RoofBars, shell.glass_roof_frame);
     }
     let on_ground = |t: [&Vertex; 3]| t.iter().all(|v| v.position[1].abs() < GROUND_M);
-    out.into_iter().map(|p| without(p, on_ground)).filter(|p| !p.indices.is_empty()).collect()
+    let seen = |p: Piece| if p.skin.see_through() { p } else { without_insides(p) };
+    out.into_iter().map(|p| seen(without(p, on_ground))).filter(|p| !p.indices.is_empty()).collect()
 }
 
 /// The pieces of the roof `shape` puts over `body`, the same at every detail: a few faces, and what a
@@ -209,7 +278,7 @@ pub fn roof_pieces(body: &HomeStructure, shape: &RoofShape) -> Vec<Piece> {
     for ShellGroup { part, vertices, indices, colour } in body.bake_roof(shape) {
         add(&mut out, part, Skin::Solid(colour), (vertices, indices));
     }
-    out
+    out.into_iter().map(without_insides).collect()
 }
 
 /// `piece` lit by the home's own `lamps` (rung 3d): each corner of a solid face takes what they send it past
@@ -535,7 +604,8 @@ mod tests {
                 let mut made = pieces(&design.body, detail);
                 for p in &made {
                     let (Skin::GlassWall(_, bars) | Skin::GlassRoof(_, bars)) = p.skin else { continue };
-                    assert!(if detail == Detail::Whole { bars == 0.0 } else { (0.0..0.3).contains(&bars) }, "{kind} {detail:?}: {bars} of its glass is bars");
+                    assert!(if detail == Detail::Whole { bars == 0.0 } else { (0.0..0.15).contains(&bars) }, "{kind} {detail:?}: {bars} of its glass is bars");
+                    eprintln!("{kind} {detail:?}: {bars:.3} of its glass is bars");
                 }
                 if kind == PLOT_KIND {
                     let greenhouse = made.iter().any(|p| matches!(p.skin, Skin::GlassWall(_, bars) if (bars > 0.02) != (detail == Detail::Whole)));
@@ -546,9 +616,7 @@ mod tests {
                 eprintln!("{kind} {detail:?}: {triangles} triangles in {} pieces", made.len());
                 assert!(!made.is_empty(), "{kind} {detail:?} has nothing to draw");
                 // Nothing lies on the ground over the picture there (seen in the shell's floor plate).
-                let plates: f32 = made.iter().map(|p| seen_from_above(&p.vertices, &p.indices)).sum();
                 let low = made.iter().flat_map(|p| p.indices.iter().map(|&k| &p.vertices[k as usize])).filter(|v| v.position[1] < GROUND_M && v.normal[1] > 0.9).count();
-                eprintln!("{kind} {detail:?}: {plates:.0} m2 of faces looking up");
                 assert_eq!(low, 0, "{kind} {detail:?}: a floor lies over the picture");
                 for (p, turned) in made.iter().flat_map(|p| [(p, false), (p, true)]) {
                     let s = site.stand(p, turned);
@@ -577,6 +645,56 @@ mod tests {
         }
     }
 
+    /// NO WALL IS DRAWN TWICE (2026-12-23): of a wall with a window in it, each face once, looking out of
+    /// the wall, and none missing: the faces cover what the same wall's two copies did, halved.
+    #[test]
+    fn plot_copies_draw_each_side_of_a_wall_once() {
+        let body: HomeStructure = ron::from_str(
+            "(width: 10.0, depth: 10.0, height: 3.0, open_roof: true, open_shell: [
+                (a: (0.0, 0.0), b: (10.0, 0.0), height: 0.0), (a: (10.0, 0.0), b: (10.0, 10.0), height: 0.0),
+                (a: (10.0, 10.0), b: (0.0, 10.0), height: 0.0), (a: (0.0, 10.0), b: (0.0, 0.0), height: 0.0),
+            ], walls: [(a: (2.0, 5.0), b: (8.0, 5.0), height: 2.5, part: Walls, openings: [(kind: Window, at: 2.0, width: 1.5, sill: 0.9, height: 1.2)])])",
+        )
+        .expect("the body reads");
+        let area = |v: &[Vertex], i: &[u32]| -> f32 {
+            let at = |k: u32| Vec3::from(v[k as usize].position);
+            i.chunks_exact(3).map(|t| (at(t[1]) - at(t[0])).cross(at(t[2]) - at(t[0])).length() / 2.0).sum()
+        };
+        let shell = body.bake_shell(&[], true);
+        let walls: Vec<&ShellGroup> = shell.opaque.iter().filter(|g| g.part == ShellPart::Walls).collect();
+        let twice: f32 = walls.iter().map(|g| area(&g.vertices, &g.indices)).sum();
+        let made = pieces(&body, Detail::Whole);
+        let once: Vec<&Piece> = made.iter().filter(|p| p.part == ShellPart::Walls).collect();
+        let drawn: f32 = once.iter().map(|p| area(&p.vertices, &p.indices)).sum();
+        // The feet on the ground are left out of the copies, a tenth of a square metre or two.
+        assert!(twice > 40.0 && drawn > twice * 0.48 && drawn <= twice * 0.5 + 1e-3, "{drawn} m2 drawn of {twice}");
+        for p in once {
+            for t in p.indices.chunks_exact(3) {
+                let at = [0, 1, 2].map(|k| Vec3::from(p.vertices[t[k] as usize].position));
+                let n = (at[1] - at[0]).cross(at[2] - at[0]);
+                let mid = (at[0] + at[1] + at[2]) / 3.0;
+                assert!(n.z.abs() < 1e-3 || n.z * (mid.z - 5.0) > 0.0, "a side of the wall looks into it at {mid}");
+            }
+        }
+    }
+
+    /// A BAR COUNTS ONCE (2026-12-23): bars of 4 cm a metre apart hide a 25th of the glass, whatever
+    /// else lies under them, their own backs drawn or not, and none of it where there is no glass.
+    /// Every face that looks up, added, would tell the same bars as a sixth.
+    #[test]
+    fn plot_copies_a_bar_over_glass_counts_once() {
+        let flat = |x0: f32, x1: f32, y: f32| {
+            let v = [[x0, y, 0.0], [x0, y, 8.0], [x1, y, 8.0], [x1, y, 0.0]].map(|position| Vertex { position, normal: [0.0, 1.0, 0.0], uv: [0.0; 2] });
+            (v.to_vec(), vec![0u32, 1, 2, 0, 2, 3])
+        };
+        let glass = flat(0.0, 10.0, 3.0);
+        let bars: Vec<_> = (0..10).flat_map(|k| [3.1, 3.0, 2.5, 0.5].map(|y| flat(k as f32 + 0.3, k as f32 + 0.34, y))).chain([flat(11.0, 14.0, 3.0)]).collect();
+        let bars: Vec<Faces> = bars.iter().map(|(v, i)| (&v[..], &i[..])).collect();
+        let share = hidden_share(&bars, &[(&glass.0, &glass.1)]);
+        assert!((share - 0.04).abs() < 0.006, "{share} of the glass is hidden");
+        assert_eq!(hidden_share(&bars, &[]), 0.0);
+    }
+
     /// A HOME WEARS ITS PLOT'S FINISH (2026-12-22): a wall takes the plot's colour, a floor keeps its
     /// design's, and glass whose bars are not drawn takes their paint and keeps what it stops; a clear
     /// pane is as it is.
@@ -592,12 +710,6 @@ mod tests {
         assert_eq!(piece(ShellPart::Fixed, Skin::Solid([0.5; 3])).worn(dealt), Skin::Solid([0.5; 3]));
         assert_eq!(piece(ShellPart::Fixed, Skin::GlassWall([0.5, 0.7, 0.9, 0.1], 0.06)).worn(dealt), Skin::GlassWall([0.8, 0.8, 0.7, 0.1], 0.06));
         assert_eq!(piece(ShellPart::Fixed, Skin::GlassWall([0.5, 0.7, 0.9, 0.1], 0.0)).worn(dealt), Skin::GlassWall([0.5, 0.7, 0.9, 0.1], 0.0));
-        let flat = |half: f32| {
-            let v = |x: f32, z: f32| Vertex { position: [x, 5.0, z], normal: [0.0, 1.0, 0.0], uv: [0.0; 2] };
-            (vec![v(-half, -half), v(half, -half), v(half, half), v(-half, half)], vec![0, 2, 1, 0, 3, 2])
-        };
-        let (v, i) = flat(3.0);
-        assert!((seen_from_above(&v, &i) - 36.0).abs() < 1e-3);
     }
 
     /// A HOME STANDS ON ITS OWN PICTURE (2026-12-22): for homes all over the ring, the middle and the

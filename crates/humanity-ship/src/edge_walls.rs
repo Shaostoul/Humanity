@@ -212,6 +212,24 @@ mod tests {
         assert!((long(&walls(&half, DECK, DVec3::ZERO).0) - (40.0 - 5.0 + 30.0 - 5.0)).abs() < 0.1);
     }
 
+    /// THE LIGHT FROM THE GROUND KNOWS HOW HIGH THE GROUND IS (2026-12-23): the shader takes a spot for
+    /// open ground when nothing stands over it `RING_GROUND_M` up from the round deck, so every level
+    /// floor on it must lie lower, with room for a garden's beds. At 0.6 m the paving round the columns
+    /// hid itself, and they stood black.
+    #[test]
+    fn edge_walls_hold_no_floor_over_the_shades_open_ground() {
+        let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/80-fragment-shared.wgsl"));
+        let line = shader.lines().find_map(|l| l.strip_prefix("const RING_GROUND_M: f32 = ")).expect("RING_GROUND_M");
+        let open_from: f64 = line.trim_end().trim_end_matches(';').parse().expect("metres");
+        let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let ship = crate::ring_plots::world_ship(&dir).expect("the world ship");
+        let (plan, _, frame) = crate::ring_plots::world_plan(&dir).expect("its plan");
+        let deck = Deck { y: frame.y, z: frame.z, radius_m: plan.rings[0].radius_m };
+        let high = flats(&ship).iter().flat_map(|f| f.z.map(|z| f.y - deck.at(z))).fold(0.0, f64::max);
+        eprintln!("the highest floor edge is {high:.2} m over the deck, open ground is told from {open_from} m");
+        assert!(high > 0.6 && high + 0.3 < open_from, "a floor's edge is {high} m over the deck");
+    }
+
     /// THE SHIPPED SHIP: every home's plot and street stands on walls, a verge runs along every street
     /// and Main Street, and nothing is left open between a street and the homes along it.
     #[test]

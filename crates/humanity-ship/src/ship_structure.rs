@@ -2583,6 +2583,7 @@ impl ShipStructure {
                     crate::room_types::corridor_words(&words(g.from_zone_idx), &words(g.to_zone_idx))
                 },
                 label_is_name: false,
+                roofed: if g.ground.is_some() { 0.0 } else { 1.0 },
             });
         }
         // The neighbours' homes and corridors (see above): drawn, never a room, never walked into.
