@@ -15,7 +15,11 @@ fn app() -> (egui::Context, Theme) {
     crate::gui::install_fonts(&ctx);
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
-    ctx.all_styles_mut(|s| s.animation_time = 0.0);
+    ctx.all_styles_mut(|s| {
+        s.animation_time = 0.0;
+        // egui's fade over the end of a list that goes on is as wide as the page, not its column.
+        s.spacing.scroll.fade.strength = 0.0;
+    });
     (ctx, theme)
 }
 
@@ -86,6 +90,9 @@ fn listed() -> Vec<GuiPage> {
 /// block here?"): at 1280, 1920 and 2560 wide, nothing a page draws is outside its column, the column
 /// starts where the middle says, and Mission, whose accent line runs the column's whole width, has the
 /// same gap left and right of it.
+///
+/// Seen red 2026-12-23 with the column at the room's left edge, every page at every width named:
+/// "Humanity at 1280: drawn 54 to 914, its column 210 to 1070".
 #[test]
 fn every_single_column_page_stands_in_the_middle() {
     let theme = crate::gui::theme::load_theme();
@@ -112,6 +119,9 @@ fn every_single_column_page_stands_in_the_middle() {
 /// A FULL PAGE KEEPS INSIDE ITS COLUMN TOO: an empty page has no table in it, so the two whose tables ran
 /// past the column (2026-12-23, seen in the pictures of the change: the Wallet's list of transactions by 87
 /// points, Server settings' channels by 170) are drawn with a transaction, and with a channel as its owner.
+///
+/// Seen red 2026-12-23 with the list's old least width back and the channels' Name box 200 points wider:
+/// "Wallet is drawn 947 wide, its column is 860" and "ServerSettings is drawn 1033 wide, its column is 860".
 #[test]
 fn a_page_with_a_table_in_it_keeps_inside_its_column() {
     use crate::gui::{ChatChannel, ChatUser, WalletTransaction};
@@ -138,6 +148,8 @@ fn a_page_with_a_table_in_it_keeps_inside_its_column() {
 }
 
 /// ON A NARROW WINDOW THE COLUMN TAKES THE ROOM THERE IS, with the page's own margin on each side.
+///
+/// Seen red 2026-12-23 with the column 860 points wide whatever the room: "margins 0 and 0, not 6".
 #[test]
 fn on_a_narrow_window_the_column_fills_the_page() {
     let theme = crate::gui::theme::load_theme();
@@ -148,6 +160,10 @@ fn on_a_narrow_window_the_column_fills_the_page() {
 
 /// NO JUMP WHEN THE SCROLL BAR APPEARS: a page longer than its window has its column where a short one
 /// has it.
+///
+/// Seen red 2026-12-23 with a scroll bar that takes room of its own: "short and long", 414 to 1274 on the
+/// short page and 404 to 1264 on the long one; and with the column at the left edge: "860 points in the
+/// middle of 1280", (6.0, 866.0) for (210.0, 1070.0).
 #[test]
 fn a_long_page_and_a_short_one_have_their_column_in_one_place() {
     let place = |lines: usize| {
