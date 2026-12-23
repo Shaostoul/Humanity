@@ -1,6 +1,28 @@
 {
   "_comment": "Written by scripts/blender/build.js (just blender-models): what each model here was made from and what came out. Never edited by hand.",
   "models": {
+    "air_recycler": {
+      "script": "0122ae760df104a3",
+      "triangles": 9772,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.8,
+        1.2,
+        0.398
+      ],
+      "row_size_m": [
+        0.8,
+        1.2,
+        0.4
+      ],
+      "blender": "5.3.1",
+      "bytes": 718508
+    },
     "battery_bank": {
       "script": "1305f59a31763165",
       "triangles": 8668,
@@ -66,6 +88,28 @@
       ],
       "blender": "5.3.1",
       "bytes": 601160
+    },
+    "home_server": {
+      "script": "ca28b8d2a62dac3f",
+      "triangles": 5732,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.404,
+        0.6,
+        0.496
+      ],
+      "row_size_m": [
+        0.4,
+        0.6,
+        0.5
+      ],
+      "blender": "5.3.1",
+      "bytes": 574264
     },
     "kitchen_sink": {
       "script": "053939d23edfa562",
@@ -153,6 +197,72 @@
       ],
       "blender": "5.3.1",
       "bytes": 547192
+    },
+    "recycler": {
+      "script": "ade0bcf7bcf35321",
+      "triangles": 9280,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.704,
+        1.199,
+        0.716
+      ],
+      "row_size_m": [
+        0.7,
+        1.2,
+        0.7
+      ],
+      "blender": "5.3.1",
+      "bytes": 639920
+    },
+    "refinery": {
+      "script": "de49592f83802bdf",
+      "triangles": 15684,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.7,
+        1.9,
+        0.692
+      ],
+      "row_size_m": [
+        0.7,
+        1.9,
+        0.7
+      ],
+      "blender": "5.3.1",
+      "bytes": 948348
+    },
+    "rolling_mill": {
+      "script": "e03dfb0bdd0cb9cb",
+      "triangles": 9520,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.9,
+        1.105,
+        0.588
+      ],
+      "row_size_m": [
+        0.9,
+        1.1,
+        0.6
+      ],
+      "blender": "5.3.1",
+      "bytes": 701520
     },
     "sewing_machine": {
       "script": "150b5f1059ac216e",
@@ -264,6 +374,27 @@
       "blender": "5.3.1",
       "bytes": 611148
     },
+    "water_purifier": {
+      "script": "741e2de8cffc16b1",
+      "triangles": 8946,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.556,
+        0.7,
+        0.556
+      ],
+      "row_size_m": [
+        0.56,
+        0.7,
+        0.56
+      ],
+      "blender": "5.3.1",
+      "bytes": 641244
+    },
     "water_tank": {
       "script": "f1c949dc238bf870",
       "triangles": 11288,
@@ -305,6 +436,28 @@
       ],
       "blender": "5.3.1",
       "bytes": 580168
+    },
+    "workbench": {
+      "script": "0068b93e785207ce",
+      "triangles": 5580,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.2,
+        0.9,
+        0.596
+      ],
+      "row_size_m": [
+        1.2,
+        0.9,
+        0.6
+      ],
+      "blender": "5.3.1",
+      "bytes": 703760
     }
   }
 }

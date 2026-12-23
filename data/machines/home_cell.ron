@@ -196,6 +196,7 @@
         ),
         "water_purifier": (
             shape: "cylinder", size: (0.28, 0.7, 0.28), color: (0.35, 0.65, 0.78),
+            model: Some("assets/models/machines/water_purifier/water_purifier.glb"), // scripts/blender/models/water_purifier.py
             label: "Water purifier",
             category: "Water",
             stats: [(kind: "water", value: "+240 L/d potable", status: "ok"), (kind: "power", value: "-0.08 kWh/d", status: "ok")],
@@ -438,6 +439,7 @@
         ),
         "workbench": (
             shape: "box", size: (1.2, 0.9, 0.6), color: (0.45, 0.35, 0.22),
+            model: Some("assets/models/machines/workbench/workbench.glb"), // scripts/blender/models/workbench.py
             label: "Workbench",
             category: "Production",
             // Where a person works at it (character animation rung 2b,
@@ -475,7 +477,7 @@
         // The command seat, facing the trunk's screens (the screen walls below).
         (id: "command_seat_1", machine: "chair", room: "room-command", offset: (-1.1, 0.0, 0.2), rotation: 270.0, zone: "home"),
         // The home's server, on the wall beside the trunk (home-grid.md section 6).
-        (id: "home_server_1", machine: "home_server", room: "room-command", offset: (-1.31, 0.0, -0.235), rotation: 270.0, zone: "home"),
+        (id: "home_server_1", machine: "home_server", room: "room-command", offset: (-1.31, 0.0, -0.235), rotation: 90.0, zone: "home"),
         // The urine-diverting toilet, its back to the back wall.
         (id: "toilet_1", machine: "toilet", room: "room-wet", offset: (2.85, 0.0, 2.072), rotation: 180.0, zone: "home"),
         // In the corner by the pillar, its two white walls against the room's and its glass to the room.
@@ -521,7 +523,7 @@
         (id: "pod_rolling_mill", machine: "rolling_mill", room: "pod-printers", offset: (3.15, 0.0, 3.61), rotation: 180.0, zone: "home-pod"),
         (id: "pod_air", machine: "air_recycler", room: "pod-works", offset: (5.5, 0.0, 0.42), rotation: 0.0, zone: "home-pod"),
         (id: "pod_tank", machine: "water_tank", room: "pod-water", offset: (1.1, 0.0, 1.1), rotation: 90.0, zone: "home-pod"),
-        (id: "pod_purifier", machine: "water_purifier", room: "pod-services", offset: (3.6, 0.0, 7.5), rotation: 270.0, zone: "home-pod"),
+        (id: "pod_purifier", machine: "water_purifier", room: "pod-services", offset: (3.6, 0.0, 7.5), rotation: 180.0, zone: "home-pod"),
         (id: "pod_composter", machine: "composter", room: "pod-services", offset: (2.7, 0.0, 7.435), rotation: 270.0, zone: "home-pod"),
         // THE REFUGE beside the pod's roller door (2026-12-22, docs/design/ship-life-support.md section
         // 13.4): what keeps two people for a week with the ship dark, and nothing that burns. Two steel

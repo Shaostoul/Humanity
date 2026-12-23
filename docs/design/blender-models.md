@@ -131,19 +131,20 @@ things fill the picture. The rest of the difference is every model in the home, 
    triangles, in the wet room where a pale box stood (vantage `home-washer-close`). Its chrome ring bends
    the room round it and its glass shows the ceiling panels. Every other model whose file says how rough
    and how metal it is draws that way too: the steel bench in the plot under the home was grey card before.
-2. **What a person meets first.** Built 2026-12-23, fifteen more things drawn as themselves. In the
+2. **What a person meets first.** Built 2026-12-23, twenty-two more things drawn as themselves. In the
    standing home (`data/machines/home_cell.ron`) and the plot under it:
    - **the wet room**: the shower and the water heater, made here; the toilet and the basin, which had
      SimReady models all along. That file gives each machine its own water figures, an override replaces
      the whole row, and its rows named no model (`resolve_catalog` in
      `crates/humanity-ship/src/machines.rs`), so they drew as boxes. `home_solo.ron` had the same gap;
-   - **the kitchen**: the sink in its cupboard, which also drew as a box;
-   - **the plot under the home**: the metal, plastic and ceramic printers, the battery bank, the water tank.
+   - **the kitchen and the command room**: the sink in its cupboard, the home's server;
+   - **the plot under the home**: the workbench, the refinery, the recycler, the rolling mill, the metal,
+     plastic and ceramic printers, the battery bank, the carbon dioxide scrubber, the water tank, the purifier.
 
    And for other homes and the build menu: the single bed (the parts of the twin bed in the operator's own
    `assets/models/furniture.blend`), the stove, the oven, the sewing machine and the wood stove.
-3. **The rest of the 73**, workshop and water and power (the recycler, the refinery, the purifier, the
-   rolling mill, the air scrubber and the home's server are the ones the standing home shows next), skipping what is not a thing with a shape (soil
+3. **The rest of the 73**, workshop and water and power (the standing home shows the composters, the
+   respawner, the air handlers, the ship's water and power at the trunk, the refuge's canisters and valves), skipping what is not a thing with a shape (soil
    beds, fields).
 4. **Smaller pictures on the card.** Block compression (BC7) would take a model from 7 MB to under 2, and
    let the surface picture keep all its detail. Our own encoder (`scripts/lib/bc7.js`) and reader

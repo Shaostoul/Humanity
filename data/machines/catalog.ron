@@ -245,7 +245,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/air_recycler/air_recycler.glb"), // scripts/blender/models/air_recycler.py
         ),
         "anvil_station": (
             shape: "box",
@@ -1342,7 +1342,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/home_server/home_server.glb"), // scripts/blender/models/home_server.py
         ),
         // THE HOUSEHOLD'S WATER (2026-09-27). Three people at data/home_outline.json's one-person
         // fixture list (drinking and cooking 5, kitchen sink 15, bathroom sink 5, shower 35,
@@ -2108,7 +2108,7 @@
             auto_recipe: Some("refine_rock"),
             works_as: ["smelter"],
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/refinery/refinery.glb"), // scripts/blender/models/refinery.py
         ),
         // THE HOME'S TWO 3D PRINTERS (2026-12-22, docs/design/ore-to-parts.md section 5): what each
         // melts, how fast and how big a part, is data/printing/printers.ron's. THE SIZE is a real metal
@@ -2235,7 +2235,7 @@
             // machine's list from the recipe book.
             auto_recipe: Some("recycle_scrap"),
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/recycler/recycler.glb"), // scripts/blender/models/recycler.py
         ),
         "rolling_mill": (
             shape: "box",
@@ -2265,7 +2265,7 @@
             // Its own list, which a person fills from the recipe book, or so much wire kept in stock.
             auto_recipe: Some("forms_to_order"),
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/rolling_mill/rolling_mill.glb"), // scripts/blender/models/rolling_mill.py
         ),
         "smelter": (
             shape: "box",
@@ -2941,7 +2941,7 @@
             outlet_media: {"water": "potable_water"},
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/water_purifier/water_purifier.glb"), // scripts/blender/models/water_purifier.py
         ),
         "water_tank": (
             shape: "cylinder",
