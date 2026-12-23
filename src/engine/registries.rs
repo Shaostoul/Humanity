@@ -140,6 +140,9 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
         use humanity_systems::attacks::{Schedule, Ways, SCHEDULE_FILE, SCHEDULE_KEY, WAYS_FILE, WAYS_KEY};
         put(store, data_dir, SCHEDULE_FILE, SCHEDULE_KEY, Schedule::from_ron);
         put(store, data_dir, WAYS_FILE, WAYS_KEY, Ways::from_ron);
+        use humanity_systems::attack_jobs as jobs;
+        put(store, data_dir, jobs::FILE, jobs::KEY, jobs::Jobs::from_ron);
+        put(store, data_dir, jobs::CREW_FILE, jobs::CREW_KEY, jobs::crew_names);
     }
     // What each kept animal eats and drinks, and what going without does
     // (2026-10-12, first-hour audit S6). Read by the livestock tick.
@@ -192,6 +195,13 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
             store.insert(humanity_systems::sealing::SHIP_KEY, hull);
         }
         Err(e) => log::warn!("the ship's parts: {e}; a hole in the ship does nothing"),
+    }
+    // The refuge at the foot of the home's lift: its valve, its canisters and its oxygen (2026-12-22, its 13.9).
+    match humanity_systems::sealing::refuge::RefugeData::load(data_dir) {
+        Ok(d) => {
+            store.insert(humanity_systems::sealing::refuge::DATA_KEY, d);
+        }
+        Err(e) => log::warn!("the refuge: {e}; it keeps the numbers built into the game"),
     }
     // How each kind of life is kept in the gene vault (2026-12-22, gene-vault.md rung 2).
     match humanity_systems::gene_vault::GeneVault::load(data_dir) {

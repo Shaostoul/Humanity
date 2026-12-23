@@ -114,6 +114,16 @@ pub struct AISystem {
     hunts: hunt::Hunts,
 }
 
+/// One of the crew playing an attacker in a drill (attacks.rs). A blow does no harm either way: each is
+/// noted here, and the drill reads it.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Raider {
+    /// Somebody's blow landed on them.
+    pub struck: bool,
+    /// Theirs landed on somebody.
+    pub landed: bool,
+}
+
 /// Put creature `e` on the attackers' side: it goes for the ship's people. Being an attacker is
 /// what a creature is doing, not what it is, so this is said of one creature, never of a species.
 pub fn make_attacker(world: &mut hecs::World, e: hecs::Entity) {
@@ -304,6 +314,10 @@ impl System for AISystem {
                     let cooling = self.bite_timers.contains_key(&id);
                     if !cooling {
                         self.bite_timers.insert(id, BITE_COOLDOWN_S);
+                        if let Ok(mut r) = world.get::<&mut Raider>(entity) {
+                            r.landed = true;
+                            continue;
+                        }
                         let (damage, my_name) = me
                             .map(|s| {
                                 (bite_damage(s.max_health), s.name.clone())
