@@ -52,7 +52,6 @@
         "gpu.cloud_screen": "graphics.pass.clouds",
         "gpu.cloud_resolve": "graphics.pass.clouds",
         "gpu.cloud_composite": "graphics.pass.clouds",
-        "gpu.gpu_particles": "graphics.pass.gpu_particles",
         "gpu.particles": "graphics.pass.particles",
         "gpu.particles_one": "graphics.pass.particles",
         "cpu.light_tiles": "graphics.pass.light_tiles",
@@ -60,7 +59,10 @@
         "cpu.patch_upload": "graphics.pass.patch_upload",
         "cpu.near_tree_harvest": "graphics.pass.near_tree_harvest",
         "cpu.grass_harvest": "graphics.pass.grass_harvest",
-        "cpu.particles_sim": "graphics.pass.particles_sim",
+        "gpu.particles_sim": "graphics.pass.particles_sim",
+        "gpu.bends": "graphics.pass.bends",
+        "gpu.look": "graphics.pass.look",
+        "gpu.outline": "graphics.pass.outline",
         "vram.patch_arena": "graphics.pass.patch_arena",
         "vram.tree_cards": "graphics.pass.tree_cards",
         "gpu.card_cull": "graphics.pass.card_cull",
@@ -174,6 +176,14 @@
         (id: "cloud_quality", cost: [Gpu(["gpu.cloud_light", "gpu.cloud_screen", "gpu.cloud_resolve", "gpu.cloud_composite"])]),
         (id: "planet_surface_detail", cost: [Shares(["gpu.celestial", "gpu.celestial_t"])]),
         (id: "water_clarity", cost: [Free("graphics.free.shader_number")]),
+        // Effects (2026-12-22, renderer/particle_pool.rs): the step that moves every particle and the
+        // passes that draw them, measured, what bends the picture (renderer/effect_bend.rs, nothing
+        // while nothing bends it), and the pool with its pictures.
+        (id: "effects", cost: [Gpu(["gpu.particles", "gpu.particles_one", "gpu.particles_sim", "gpu.bends"]), Memory(["vram.particles"])]),
+        // Look (2026-12-22, renderer/effect_looks.rs): one pass over the finished picture, none with no
+        // look chosen; and the mask and the line round what can be used, none while nothing is.
+        (id: "look", cost: [Gpu(["gpu.look"])]),
+        (id: "outlines", cost: [Gpu(["gpu.outline"])]),
         // ── Sky and map lines ──
         (id: "sky_orbit_mode", cost: [Gpu(["gpu.celestial_lines"])]),
         (id: "sky_constellations", cost: [Gpu(["gpu.celestial_lines"])]),
@@ -185,7 +195,6 @@
         (id: "star_catalog_download", cost: [Download, Computed]),
         // ── Experimental ──
         (id: "water_fft", cost: [Shares(["gpu.celestial_t"])]),
-        (id: "gpu_particles", cost: [Gpu(["gpu.gpu_particles", "gpu.particles", "gpu.particles_one"]), Cpu(["cpu.particles_sim"]), Memory(["vram.particles"])]),
         (id: "far_tree_sheet", cost: [Shares(["gpu.celestial"])]),
         // ── Furniture and garments (their own files: settings/furniture.rs, settings/garments.rs) ──
         (id: "furniture_detail", words: Some("furniture_detail.title"), hint: Some("furniture_detail.hint"), cost: [Computed]),

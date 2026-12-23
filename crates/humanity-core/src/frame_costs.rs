@@ -139,9 +139,14 @@ pub const GPU_IDS_WITHOUT_CPU_TWIN: &[&str] = &[
     // and a room's picture is filtered (renderer/room_capture.rs) inside `cpu.room_pictures`.
     "gpu.sky_cube",
     "gpu.room_pictures_filter",
-    // One stand's effect on the effects row (2026-12-22, engine/effects_row.rs), timed by itself
-    // inside the particles' pass, so no per-pass CPU twin.
+    // The particles' own step (2026-12-22, renderer/particle_pool.rs) and the one emitter the effects
+    // row is timing: both recorded inside `cpu.particles`, so no per-pass CPU twin.
+    "gpu.particles_sim",
     "gpu.particles_one",
+    // What bends the picture (renderer/effect_bend.rs) is recorded inside `cpu.particles` too, and the line round
+    // what the use key would work on (renderer/effect_looks.rs) inside `cpu.look`.
+    "gpu.bends",
+    "gpu.outline",
 ];
 
 /// Whether `gpu.x` has a `cpu.x` stage the no-timestamp fallback can read.

@@ -6,24 +6,30 @@ The realistic half is `docs/design/renderer-roadmap.md` (its section 0 says what
 order). This is the other half: teleports, shields, beams, holograms, portals, the ship's jump, cartoon
 looks. Costs below are estimates for an RTX 4070 at 2560x1440, not measurements.
 
-Code today: `src/renderer/particles.rs`, `src/renderer/particle_defs.rs`, `src/renderer/flash_guard.rs`,
-`src/engine/effects_row.rs`, `src/gui/effects_row.rs`, `src/renderer/particles_gpu.rs`, `src/renderer/emission_pass.rs`,
-`src/renderer/film_blur.rs`, `src/renderer/hologram.rs`, `src/renderer/mirror.rs`. Data today:
-`data/particles.ron`, `data/dev/effects_row.ron`.
+Code: the player of effect files `src/renderer/effect_player.rs`, the flash limit `src/renderer/flash_guard.rs`,
+particles `src/renderer/particles.rs`, `src/renderer/particle_defs.rs`, `src/renderer/particle_pool.rs` and
+`src/renderer/effect_pictures.rs`, surfaces, beams and trails `src/renderer/effect_shapes.rs`, bending
+`src/renderer/effect_bend.rs`, looks and outlines `src/renderer/effect_looks.rs` and `src/engine/looks.rs`, portals
+`src/engine/portals.rs` with `src/renderer/mirror.rs`, the levels `src/renderer/effect_levels.rs`, what starts each
+effect `src/engine/effects.rs`, the row `src/engine/effects_row.rs` and `src/gui/effects_row.rs`. Data: `data/effects/`
+(its README says what each line means), `data/effects_when.ron`, `data/particles.ron`, `data/looks.ron`,
+`data/gui/effect_levels.json`, `data/dev/effects_row.ron`.
 
 ## 1. What exists (checked against the code, 2026-12-22)
 
+All eight blocks of section 2 are built. What stood here before them, and what became of it:
+
 | Piece | In play? |
 |---|---|
-| Particles on the graphics card (`particles_gpu.rs`) | Rain and snow only |
-| `data/particles.ron` | Read live since 2026-12-22. All 15 run on the effects row (section 3a); the game itself starts eight, welding only while somebody grinds or welds a door broken in an attack. Not started by it yet: fire, smoke, explosion, engine exhaust, healing, magic sparkle, bubbles |
+| Particles on the graphics card | Every effect's, in one pool (`particle_pool.rs`) |
+| `data/particles.ron` | Read live. Every row of it is used by an effect file or by the weather |
 | Glow drawn by adding light (`emission_pass.rs`) | The aurora only |
-| A blurred copy of the picture (`film_blur.rs`) | Mushroom tents' film; the copy can be reused |
-| Dissolve, per object | Only when a thing swaps to a simpler shape far away |
+| A blurred copy of the picture (`film_blur.rs`) | Mushroom tents' film. The bend pass has a copy of its own, made only while something bends |
+| Dissolve, per object | Only when a thing swaps to a simpler shape far away. An effect's surface has one with a glowing edge (`gone`) |
 | `hologram.rs` | Not reached in play; it draws plain solid balls |
 | `assets/shaders/ghost_preview.wgsl` | Loaded by nothing. Build mode's ghosts are see-through materials |
-| Lines | One pixel wide, mostly build tools and planet rings |
-| Abilities (about 110) | They work and draw nothing |
+| Lines | One pixel wide, mostly build tools and planet rings. Beams, bolts and trails have width (`effect_shapes.rs`) |
+| Abilities (about 110) | Each one that can be used is seen, by its own effect or its kind's (`data/effects_when.ron`). One that neither harms, heals nor builds is still refused by the ability system, so a shield or a summoning is seen only on the row |
 | `vfx_id` on disasters (`crates/humanity-systems/src/disasters.rs`) | Named on every disaster, read by nothing |
 
 ## 2. Eight blocks, not one-off effects
@@ -33,36 +39,49 @@ Each effect is a file that names blocks, so a new one is a text file and no new 
 1. **Effect files and one player.** `data/effects/*.ron`, reloaded live: a timeline of layers with curves
    for size, colour and strength, a brief light and a sound. Abilities, doors, the respawn and `vfx_id`
    name a file. This block also holds the safety rules (section 4), so no file can skip them.
+   **Built:** `effect_player.rs`; what starts which file is `data/effects_when.ron`.
 2. **General particles on the graphics card.** Many sources at once, bursts, pictures, soft edges where they
    meet a wall, light from lamps, and adding light for sparks and magic. 0.2 to 0.6 ms.
+   **Built:** `particle_pool.rs`, up to 262,144 particles in one buffer that each effect has a run of; effects
+   are drawn farthest first, and rain and snow use it too. The processor's way of simulating them is gone.
 3. **Strips.** Ribbons with width that face the camera: beams, lightning, trails. Under 0.1 ms.
+   **Built:** `effect_shapes.rs`. Lightning is midpoint displacement (Fournier, Fussell and Carpenter 1982).
 4. **The effect surface.** A shader in a pipeline of its own (the main one has two picture slots left): glow
    at the edges, scan lines, moving noise, glow where it meets a wall, a list of hit points, and a dissolve
    with a burning edge. 0.1 to 0.3 ms.
+   **Built:** `effect_shapes.rs` and `effect_surface.wgsl`: seven forms (ball, dome, tube, box, sheet, disc, ring).
 5. **A copy of the scene, and a bend buffer.** Heat haze, shockwaves, bent space, clear glass and water that
    bend what is behind them. 0.15 to 0.3 ms.
+   **Built** for effects: `effect_bend.rs`. Every bend adds to a picture of how far to push, half the screen's size;
+   the scene is then copied once and pushed where that picture says. Glass and water may use the copy.
 6. **Outlines.** A mask of the chosen things and a line around them. The heat view colours the same mask by
    temperature. 0.1 to 0.2 ms.
+   **Built:** `effect_looks.rs`. The line is round what the use key would work on now, and round everything in reach
+   while Tab is held. The heat view is a look (block 7) that is told where the warm things are.
 7. **The final picture's style.** After brightness is set and before the interface is drawn: a colour table,
    drawn edges, big pixels, a painted look. 0.1 to 0.5 ms.
+   **Built:** `effect_looks.rs`, eleven looks in `data/looks.ron`, chosen in Settings, Graphics, Look; an effect may put
+   one on for a moment. The painted one is a Kuwahara filter (Kuwahara and others 1976).
 8. **A second view.** What `mirror.rs` does, from another place: portals. It can cost as much as drawing the
    scene again, so one portal at a time.
+   **Built:** `portals.rs`. A teleporter with a pair is one: its frame shows the place it leads to, as far as
+   the eye reaches. The picture stands 5 cm behind the shimmer: in one plane they show through each other.
 
 ## 3. The effects, most used first
 
-| Effect | Today | Blocks (1 drives all) |
+| Effect | Now (2026-12-22) | Blocks (1 drives all) |
 |---|---|---|
-| Teleport, and the respawn's burst of light (decided 2026-12-19) | An instant move, no picture | 2, 4, 7 |
-| Abilities and magic | Nothing drawn | 2, 3, 4 |
-| Outlines on things you can use | None | 6 |
-| Dissolve and appear | The fade exists, with no glowing edge | 4, 2 |
-| Beams, lightning, trails | One-pixel lines | 3 |
-| Shields with ripples where they are hit | None | 4, 5 |
-| Holograms | A plain glowing material | 4 |
-| Shockwaves, heat haze | None (heat haze is F9 in `docs/design/fire-props-and-combustion.md`) | 5 |
-| Cartoon, sketch, big pixels, night and heat views | None | 7, 6 |
-| The ship's jump | None | 3, 5, 7 |
-| Portals and other dimensions | None | 8, 4, 5, 7 |
+| Teleport, and the respawn's burst of light (decided 2026-12-19) | `teleport`, `awakening`: a column of light, sparkle, and the picture itself for whoever is in it | 2, 4, 7 |
+| Abilities and magic | An effect for each kind of harm and for healing, and one of their own for some (`bolt`, `gravity_well`, `singularity`) | 2, 3, 4, 5 |
+| Outlines on things you can use | Built; Settings, Graphics turns them off | 6 |
+| Dissolve and appear | `dissolve` on the row; nothing in the game dissolves yet | 4, 2 |
+| Beams, lightning, trails | `beam`, `lightning`, `electric_arc`, `orbit` | 3 |
+| Shields with ripples where they are hit | `shield`; seen on the row, as shields cannot be used in play yet | 4 |
+| Holograms | `hologram` | 4 |
+| Shockwaves, heat haze | In `blast`, `force_push`, `campfire`, `thruster`, `tailpipe` | 5 |
+| Cartoon, sketch, big pixels, night and heat views | Settings, Graphics, Look | 7, 6 |
+| The ship's jump | `ship_jump`: what it looks like from aboard. Nothing in the game makes the ship jump yet; it is on the row, and "Try it on me" there shows it full size | 4, 5, 7 |
+| Portals and other dimensions | `portal` in every teleporter with a pair, with the other side seen through it; two on the row | 8, 4 |
 
 **The order.** The one brightness step and bloom come first (`docs/design/renderer-roadmap.md`, rung 5):
 without them every glow looks like flat paint. Then block 1 together with 2, then 4, 3, 6, 5, 7, 8. The
@@ -81,19 +100,36 @@ properties of the effects. Or we could have several rows with various property s
 Both, because each answers a different question:
 
 - **A line of stands** along the first street outside the home, one for each effect, with its name on a sign.
+  The stands are low, with a sign on each side that leans back, so a near one does not hide the names behind.
   A new effect file gets a stand by itself. The line starts with the 15 effects of `data/particles.ron` and
   grows with every block.
 - **Three rows:** calm, as it is, and strong, so a person sees the range without touching anything.
 - **A panel at each stand** changes that effect while it runs: amount, size, speed, colour, life, light,
   wind. Save writes the effect's file, so what looks right on the street is what the game uses. Put back
-  returns it.
+  returns it. "Try it on me" plays it in its full size round the player. Particles that an effect file sends
+  out are seen on that file's stand and opened from its panel, which says what else they are used in.
 - **Where the stands go is data**, and they show while Developer mode is on, so a player's street is a
   street. The home's and the street's own files stay as they are.
 - The bursts take turns, so the row never passes three flashes in a second (section 4).
 - One button stops them all, and each stand shows what it costs a frame.
-- **Measured in the game 2026-12-23** (RTX 4070, 2560x1387, one running game, the row on, off and on again):
-  all 45 stands together take 0.005 ms a frame on the graphics card; fifty fires at once 0.006 ms, fifty
-  smokes 0.014 ms, where the whole frame takes about 18.6 ms.
+- **Measured in the game 2026-12-23** (RTX 4070, 2560x1387, the graphics card's time a frame, one running game,
+  the row on, off and on again, each time the same within 0.5 ms), on the version with one tone curve:
+
+  | Where you stand | Without the row | With all 105 stands |
+  |---|---|---|
+  | By the gate, a portal in front of you | 12.4 ms | 14.7 to 15.2 ms |
+  | At the far end, looking back along it | 13.2 ms | 14.4 ms |
+
+  Every particle, surface, beam and trail together is 0.09 ms of that, and the bending 0.03. The rest is what
+  they do to the street: the view through a portal 3.0 ms (by the gate it also covers part of the street, which
+  saves some), and the light of their lamps on the street 1 ms. Two hours earlier, before that tone curve and
+  the day's other changes, the same places took 17.5 and 17.6 ms without the row, and 22.7 and 19.2 with it.
+- **Fifty at once,** by the gate, on top of the row (in the earlier version): fires (flames alone) 0.03 ms; shields 0.5 ms and the light
+  of their fifty lamps 6.4; campfires 0.5 ms and their lamps 11. A lamp costs far more than what it belongs to.
+- **Looks:** cartoon 0.17 ms, sketch 0.19, night glasses 0.67, painted 0.87.
+- **More than 256 lamps and every pixel asks every lamp.** The first boot added the effects' lamps after the list
+  was cut to 256, and the same street took 47.4 ms. The nearest 256 are kept now, theirs among them
+  (`lamp_slabs::keep_nearest`).
 
 ## 4. Safety, built into block 1
 
@@ -103,8 +139,11 @@ Both, because each answers a different question:
   The attack alert broke this rule until BUG-686; its test,
   `no_style_flashes_more_than_three_times_in_any_second` (`src/gui/attack_alert_tests.rs`), counts flashes
   the way block 1's own test should.
+  What is asked for is the light a layer really gives, by its strength, its size and how much of it is there, and
+  what moves in one (lines, patches, beads, a bolt's way) is held under three times a second past any point.
 - **Reduce motion** turns off bending, shockwaves, the jump's streaks, camera shake, moving scan lines and a
-  portal's swirl. Each effect file names its still version, and a file without one does not load.
+  portal's swirl. Each effect file names its still version, and a file without one does not load. Bends and
+  streaks go whatever a file says.
 - **Two modes**, as every deep system has: a simple version of each effect for a weaker graphics card, and
   Settings says what each level changes and costs.
 - **Never sent over the network.** The event is ("this shield was hit here"); each computer draws its own.
@@ -114,5 +153,11 @@ Both, because each answers a different question:
 - No effect file, at any speed, passes three flashes in a second.
 - With Reduce motion on, a frame and the next one differ only by the still version.
 - Each block holds its cost on the frame-cost readout, one effect and fifty at once.
+- What each looks like, without starting the game: `just snapshot effects` paints every file of `data/effects` in a
+  bare room at four moments of its life, `just snapshot particle_rows` every row of `data/particles.ron`
+  (`src/renderer/effect_gallery.rs`; GitHub can draw them too, `.github/workflows/pictures.yml`).
 
-<!-- planned files: data/effects/ -->
+## 6. Known limits
+
+- A planet's ground is drawn at a depth of its own, which the looks and the soft edges do not read: standing on a
+  planet, the drawn lines and the heat view see the ground as sky, and smoke is cut off along it instead of fading.

@@ -2179,6 +2179,15 @@
           ]
         },
         {
+          "title": "Make a Visual Effect",
+          "file": "effects.md",
+          "tags": [
+            "guide",
+            "contributor",
+            "sim"
+          ]
+        },
+        {
           "title": "Change the Weather and Climate",
           "file": "weather-and-climate.md",
           "tags": [

@@ -1,0 +1,20 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+
+(
+    lasts_s: 0.0,
+    layers: [
+        Surface(form: Ball, rise_s: 0.5, from: (0.0, 1.0, 0.0), size: (0.7, 0.7, 0.7), color: (0.02, 0.0, 0.05), edge_color: (0.55, 0.3, 1.0), light: 1.4, covers: 1.0, face: 0.1, edge: 1.0, edge_width: 0.25),
+        Surface(form: Ring, rise_s: 0.5, from: (0.0, 1.0, 0.0), turns: 0.2, size: (2.4, 1.0, 2.4), color: (0.5, 0.3, 1.0), edge_color: (0.8, 0.6, 1.0), light: 1.5, face: 0.4, edge: 0.6, edge_width: 0.7, uneven: 0.9, uneven_m: 0.4, uneven_speed: 0.6),
+        Bend(kind: Pull, rise_s: 0.5, from: (0.0, 1.0, 0.0), size_m: 3.2, push: 0.45),
+        Particles(effect: "magic_sparkle", from: (0.0, 0.8, 0.0), amount: 0.8, size: 0.6, speed: 0.5, tint: (0.7, 0.5, 1.0)),
+        Light(from: (0.0, 1.0, 0.0), color: (0.55, 0.35, 1.0), power: 3.0, reach_m: 5.0),
+        Sound(id: "sfx.gravity_well"),
+    ],
+    // The dark ball and its light, with nothing turning round it.
+    still: Instead([
+        Surface(form: Ball, rise_s: 0.8, from: (0.0, 1.0, 0.0), size: (0.7, 0.7, 0.7), color: (0.02, 0.0, 0.05), edge_color: (0.55, 0.3, 1.0), light: 1.2, covers: 1.0, face: 0.1, edge: 1.0, edge_width: 0.25),
+        Light(from: (0.0, 1.0, 0.0), color: (0.55, 0.35, 1.0), power: 3.0, reach_m: 5.0),
+        Sound(id: "sfx.gravity_well"),
+    ]),
+)

@@ -16,7 +16,7 @@
 //!   * `scene_draw.rs`   - the near world: the opaque, transparent and
 //!                         overlay draw loops, god rays, SSAO.
 //!   * `overlay_draw.rs` - post-passes over a finished frame: orbit lines
-//!                         and particle billboards, CPU and GPU.
+//!                         and the effects' particles.
 //!   * `surface.rs`      - the swapchain and render-target lifecycle.
 //!   * `materials.rs`    - the material registry (v0.1093).
 //!   * `capture.rs`      - pixels back off the GPU and onto disk (v0.1108).
@@ -108,7 +108,7 @@ pub mod materials;
 #[cfg(feature = "native")]
 pub mod plot_pictures;
 pub mod mesh;
-/// Post-passes drawn over a finished frame: orbit lines and particle billboards, CPU and GPU.
+/// Post-passes drawn over a finished frame: orbit lines and the effects' particles.
 /// Extracted from mod.rs in v0.1319 - see the file's header for why this cluster.
 pub mod overlay_draw;
 pub mod patch_arena;
@@ -116,10 +116,16 @@ pub mod patch_arena;
 pub mod mesh_pool;
 pub mod tree_mesh;
 pub mod tree_card_cull;
+pub mod effect_bend;
+pub mod effect_levels;
+pub mod effect_looks;
+pub mod effect_player;
+pub mod effect_pictures;
+pub mod effect_shapes;
 pub mod flash_guard;
 pub mod particle_defs;
+pub mod particle_pool;
 pub mod particles;
-pub mod particles_gpu;
 pub mod pipeline;
 /// Room GI rung 1 (2026-09-27): per-room DDGI irradiance probes. The layout,
 /// the math and the CPU twin, then the atlas, the room table and the update.
@@ -380,23 +386,16 @@ pub struct Renderer {
     /// World-space thin-line pipeline (orbit paths). Shares the main
     /// camera bind group; reverse-Z depth-test, no depth-write.
     line_pipeline: wgpu::RenderPipeline,
-    /// Particle billboard pipelines (v0.966): alpha + additive blend pair,
-    /// drawn as a post-pass (draw_particles_onto). The frame uniform holds
-    /// the camera right/up axes for billboard expansion.
-    particle_pipeline_alpha: wgpu::RenderPipeline,
-    particle_pipeline_additive: wgpu::RenderPipeline,
-    particle_frame_buffer: wgpu::Buffer,
-    /// Persistent particle vertex buffers (v0.1067). These used to be created
-    /// FRESH EVERY FRAME with create_buffer_init - a driver allocation, a
-    /// mapped write and a deallocation per frame, per blend mode, whose cost
-    /// scales with particle count exactly when you least want it to. They now
-    /// grow to a high-water mark and are refilled with write_buffer.
-    particle_vb: Option<wgpu::Buffer>,
-    /// GPU-simulated particle pool (v0.1068). None until first use; created on
-    /// demand so a session that never sees weather never allocates it.
-    pub gpu_particles: Option<particles_gpu::GpuParticles>,
-    particle_vb_cap: usize,
-    particle_frame_bind_group: wgpu::BindGroup,
+    /// Every effect's particles (2026-12-22, renderer/particle_pool.rs), drawn as a post-pass
+    /// (`draw_effects_onto`).
+    particle_pool: particle_pool::ParticlePool,
+    /// Its surfaces, beams and trails, drawn among them (renderer/effect_shapes.rs).
+    shape_pass: effect_shapes::ShapePass,
+    /// What bends the picture behind it (renderer/effect_bend.rs).
+    bend_pass: effect_bend::BendPass,
+    /// The finished picture's look and the line round what can be used, made when first wanted
+    /// (renderer/effect_looks.rs).
+    look_pass: Option<effect_looks::LookPass>,
     camera_buffer: wgpu::Buffer,
     camera_bind_group: wgpu::BindGroup,
     /// Uncapped scene-light list (v0.782): a storage buffer of 64-byte GpuLight
@@ -1327,29 +1326,12 @@ impl Renderer {
         // World-space thin-line pipeline — reuses the SAME camera BGL so
         // it can bind the existing camera_bind_group (full view-proj).
         let t_unit = std::time::Instant::now();
-        let (particle_pipeline_alpha, particle_pipeline_additive, particle_frame_bgl) =
-            particles::build_particle_pipelines(
-                &device,
-                scene_format,
-                &pipeline.camera_bind_group_layout,
-            );
+        let particle_pool = particle_pool::ParticlePool::new(&device, &queue, scene_format, &pipeline.camera_bind_group_layout);
+        let shape_pass = effect_shapes::ShapePass::new(&device, &queue, scene_format, &pipeline.camera_bind_group_layout, particle_pool.seen_layout());
+        let bend_pass = effect_bend::BendPass::new(&device, scene_format, &pipeline.camera_bind_group_layout, particle_pool.seen_layout());
         // The far gardens' impostors (renderer/plant_impostors.rs): their own pipeline over the same
         // camera layout and a group of their own (the megashader's texture slots are spoken for).
         let plant_impostors = plant_impostors::PlantImpostors::new(&device, scene_format, &pipeline.camera_bind_group_layout);
-        let particle_frame_buffer = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("Particle Frame UB"),
-            size: 32,
-            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        let particle_frame_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("Particle Frame BG"),
-            layout: &particle_frame_bgl,
-            entries: &[wgpu::BindGroupEntry {
-                binding: 0,
-                resource: particle_frame_buffer.as_entire_binding(),
-            }],
-        });
         let line_pipeline = line::build_line_pipeline(
             &device,
             scene_format,
@@ -2002,13 +1984,10 @@ impl Renderer {
             #[cfg(feature = "native")]
             shader_hot_checked: std::time::Instant::now(),
             line_pipeline,
-            particle_pipeline_alpha,
-            particle_pipeline_additive,
-            particle_frame_buffer,
-            particle_vb: None,
-            gpu_particles: None,
-            particle_vb_cap: 0,
-            particle_frame_bind_group,
+            particle_pool,
+            shape_pass,
+            bend_pass,
+            look_pass: None,
             camera_buffer,
             camera_bind_group,
             lights_buffer,
@@ -2695,15 +2674,18 @@ impl Renderer {
         self.ring_shade.filter(|_| !self.ring_shade_off)
     }
 
-    /// Scene illumination scalar for effects that carry no lighting of
-    /// their own (particle billboards): 1.0 in daylight, clamped to a small
-    /// moon/ambient floor at night so unlit rain dims to near-invisible
-    /// instead of glowing, but never vanishes entirely.
-    fn scene_illum(&self) -> f32 {
-        let luma = |c: [f32; 3]| 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-        let (_, sc, si) = self.cur_sun;
-        let (_, fc, fi) = self.cur_fill;
-        (si * luma(sc) + fi * luma(fc)).clamp(0.04, 1.0)
+    /// The sun's and the sky's light on something with no side of its own (a raindrop, a puff of smoke):
+    /// their own colour, never more than plain daylight, and never under a small floor, so that rain at
+    /// night is dim and not gone (v0.1154, the operator's "rain glows at night").
+    fn open_light(&self) -> [f32; 3] {
+        let (_, sun, sun_power) = self.cur_sun;
+        let (_, fill, fill_power) = self.cur_fill;
+        let c = Vec3::from_array(sun) * sun_power + Vec3::from_array(fill) * fill_power;
+        let luma = c.dot(Vec3::new(0.2126, 0.7152, 0.0722));
+        if luma < 1.0e-4 {
+            return [0.04; 3];
+        }
+        (c * (luma.clamp(0.04, 1.0) / luma)).to_array()
     }
 
     /// How many scene lights are currently uploaded (v0.782): feeds the F2

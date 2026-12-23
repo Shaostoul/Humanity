@@ -364,6 +364,8 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
         "sfx_events",
         std::sync::Mutex::new(Vec::<(String, String)>::new()),
     );
+    // What happened that is seen and heard (engine/effects.rs): systems::push_effect_event.
+    data_store.insert(humanity_systems::EFFECT_EVENTS_KEY, std::sync::Mutex::new(Vec::<humanity_systems::EffectEvent>::new()));
     // Game events for the notices (notifications rung 3): systems::push_game_event.
     data_store.insert(humanity_systems::GAME_EVENTS_KEY, std::sync::Mutex::new(Vec::<(String, String)>::new()));
     system_runner.register(InteractionSystem::new());

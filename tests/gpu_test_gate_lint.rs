@@ -22,7 +22,7 @@
 //! reason, and a removed one lowers the count.
 //!
 //! Seen red (2026-11-14): on main's tree before the helper (11 files: bc7, film_blur_tests,
-//! gpu_costs, lattice_noise, particles_gpu, room_probes_gpu, scene_target_tests, shadow_gpu_tests,
+//! gpu_costs, lattice_noise, particles_gpu (particle_pool since), room_probes_gpu, scene_target_tests, shadow_gpu_tests,
 //! shadow_transmit_tests, stream_capture, gui/ui_snapshots), and with a
 //! `wgpu::Instance::new(..)` and `pollster::block_on(instance.request_adapter(&Default::default()))`
 //! planted in a test of src/renderer/film_blur_tests.rs: rule 1 named "film_blur_tests.rs:238

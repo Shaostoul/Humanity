@@ -7809,7 +7809,7 @@ fn seed_performance_costs() {
     for (id, ms) in [
         ("gpu.celestial", 6.9_f32), ("gpu.shadow", 1.7), ("gpu.scene", 1.1),
         ("gpu.transparent", 0.4), ("gpu.overlay", 0.2), ("gpu.particles", 0.6),
-        ("gpu.gpu_particles", 0.3), ("gpu.lines", 0.1), ("gpu.celestial_lines", 0.05),
+        ("gpu.particles_sim", 0.3), ("gpu.lines", 0.1), ("gpu.celestial_lines", 0.05),
     ] {
         // 40 folds so the smoothing settles on the seeded value.
         for _ in 0..40 {
@@ -7858,7 +7858,7 @@ fn snapshot_performance_narrow() {
             for (id, ms) in [
                 ("gpu.celestial", 6.9_f32), ("gpu.shadow", 1.7), ("gpu.scene", 1.1),
                 ("gpu.transparent", 0.4), ("gpu.overlay", 0.2), ("gpu.particles", 0.6),
-                ("gpu.gpu_particles", 0.3), ("gpu.lines", 0.1), ("gpu.celestial_lines", 0.05),
+                ("gpu.particles_sim", 0.3), ("gpu.lines", 0.1), ("gpu.celestial_lines", 0.05),
             ] {
                 fc::record_gpu(id, ms);
             }

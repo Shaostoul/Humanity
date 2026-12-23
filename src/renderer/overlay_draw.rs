@@ -1,4 +1,4 @@
-//! POST-PASSES: thin lines and particle billboards drawn ON TOP of a frame
+//! POST-PASSES: thin lines and the effects' particles drawn ON TOP of a frame
 //! that has already been rendered.
 //!
 //! Extracted VERBATIM from `renderer/mod.rs` (v0.1319) under the file-size
@@ -9,7 +9,7 @@
 //! shape none of the main passes have: build a TRANSIENT per-frame vertex or
 //! instance buffer, open a render pass that LOADS the existing colour and
 //! depth, depth-TEST against the scene without writing depth, draw, submit.
-//! Nothing here owns a persistent buffer except the GPU particle pool, and
+//! Nothing here owns a persistent buffer except the particle pool, and
 //! nothing here is on the critical path of the picture: drop the whole file
 //! and the world still renders, minus its orbit rings and its rain.
 //!
@@ -20,14 +20,6 @@
 //! AU-scale orbit ring needs, and runs BETWEEN the celestial pass and the
 //! scene pass so a ring is occluded by a planet but drawn over by the walls
 //! of a room. Each function's own doc states its call position.
-//!
-//! THE CPU AND GPU PARTICLE PATHS SHARE A PIPELINE, deliberately: the compute
-//! shader writes the identical vertex layout the CPU path uploads, so the
-//! draw does not know or care which produced the data. That is also why
-//! `deactivate_gpu_particles` exists and must be called every frame the GPU
-//! path is off: stopping the SIM does not stop the DRAW, and without zeroing
-//! `live` the last frame's verts hang in the air as rain frozen mid-fall
-//! (operator field report, 2026-07-31).
 //!
 //! NO RE-EXPORT SHIM IS NEEDED, for the same reason the other four extracted
 //! files needed none: these are inherent methods on `Renderer`, resolved by
@@ -107,198 +99,82 @@ impl Renderer {
         self.queue.submit(std::iter::once(encoder.finish()));
     }
 
-    /// Draw particle billboards onto an already-rendered frame (v0.966).
-    /// Same post-pass shape as draw_lines_onto: transient instance buffer,
-    /// reverse-Z depth TEST against the scene, no depth write. Billboard
-    /// axes come from the camera basis, uploaded to the frame uniform.
+    /// Step every effect's particles by the time that passed and draw them onto an already-rendered
+    /// frame (2026-12-22; before that, billboards made on the processor, v0.966). They are tested
+    /// against the scene's depth and never write it; the same depth, read in the shader, is what they
+    /// fade into (particle_sprites.wgsl), so the pass holds it read-only.
     ///
-    /// The draws come farthest first (`ParticleSystem::collect`), one buffer for them all. The one
-    /// emitter whose graphics time is being read gets a pass of its own, timed as
-    /// `gpu.particles_one`, in its place in that order, so the picture is the same with or without it.
-    pub fn draw_particles_onto(&mut self, camera: &Camera, draws: &particles::ParticleDraws, view: &wgpu::TextureView) {
+    /// The effects' surfaces, beams and trails (`pieces`, effect_shapes.rs) are drawn among them,
+    /// everything farthest first. The one effect whose graphics time is being read gets a pass of its
+    /// own, timed as `gpu.particles_one`, in its place in that order, so the picture is the same with
+    /// or without it.
+    pub fn draw_effects_onto(
+        &mut self,
+        camera: &Camera,
+        effects: &mut particles::ParticleSystem,
+        frames: particles::Frames,
+        measured: Vec<particles::EmitterId>,
+        pieces: &effect_shapes::Pieces,
+        soft: bool,
+        view: &wgpu::TextureView,
+    ) {
         let _cost = frame_costs::stage("cpu.particles");
-        if draws.batches.is_empty() {
+        self.particle_pool.show(&self.device, &self.queue, &effects.pictures);
+        let sky = self.open_light();
+        effects.prepare(&particles::Scene { frames, eye: camera.drawn_from(), look: camera.forward(), lamps: &self.cur_lights, sky, measured });
+        let (sources, draws, used) = effects.told();
+        let flying = !sources.is_empty() && used > 0;
+        if !flying && pieces.is_empty() {
             return;
         }
-        self.queue.write_buffer(
-            &self.camera_buffer,
-            0,
-            bytemuck::bytes_of(&self.lit_uniform(camera.uniforms())),
-        );
-        let right = camera.right();
-        let up = right.cross(camera.forward()).normalize_or_zero() * -1.0;
-        // right.w carries the scene illumination scalar (v0.1154): particle
-        // billboards have no lighting of their own, and an authored-tint
-        // raindrop rendered at full brightness at midnight (the operator's
-        // "rain glows at night" report). Daylight = 1, night = the floor.
-        let frame: [f32; 8] =
-            [right.x, right.y, right.z, self.scene_illum(), up.x, up.y, up.z, 0.0];
-        self.queue
-            .write_buffer(&self.particle_frame_buffer, 0, bytemuck::cast_slice(&frame));
-        // Grow-to-high-water-mark, then refill. Reallocating only when the
-        // count exceeds the previous peak means a steady downpour allocates
-        // once and then never again.
-        if self.particle_vb.is_none() || self.particle_vb_cap < draws.verts.len() {
-            // Round up so a slowly-growing storm does not reallocate every
-            // frame on the way up.
-            let want = (draws.verts.len() * 3 / 2).max(4096);
-            self.particle_vb = Some(self.device.create_buffer(&wgpu::BufferDescriptor {
-                label: Some("Particle VB"),
-                size: (want * std::mem::size_of::<particles::ParticleVertexData>()) as u64,
-                usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-                mapped_at_creation: false,
-            }));
-            self.particle_vb_cap = want;
+        self.shape_pass.write(&self.device, &self.queue, pieces);
+        let uniforms = camera.uniforms();
+        self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&self.lit_uniform(uniforms)));
+        let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Particle Encoder") });
+        if flying {
+            // Claimed only when it is used: a pair of timers no pass writes reads as an old number.
+            let timing = self.gpu_timers.as_deref().and_then(|t| t.compute_writes("gpu.particles_sim"));
+            self.particle_pool.step(&self.device, &self.queue, &mut encoder, sources, used, timing);
         }
-        let Some(vb) = &self.particle_vb else { return };
-        self.queue.write_buffer(vb, 0, bytemuck::cast_slice(&draws.verts));
-        let mut encoder = self
-            .device
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                label: Some("Particle Encoder"),
-            });
+        let right = camera.right();
+        let up = right.cross(camera.forward()).normalize_or_zero();
+        let seen = self.particle_pool.view_group(&self.device, &self.queue, right, up, &camera.projection_matrix(), soft, &self.depth_view);
+        enum Next<'a> {
+            Particles(&'a particle_pool::Draw),
+            Piece(effect_shapes::Piece),
+        }
+        let mut all: Vec<(f32, bool, Next)> = draws.iter().map(|d| (d.away, d.measured, Next::Particles(d))).collect();
+        all.extend(pieces.sorted().into_iter().map(|p| (p.away, p.measured, Next::Piece(p))));
+        // Farthest first; what is equally far keeps the order it came in.
+        all.sort_by(|a, b| b.0.total_cmp(&a.0));
         // One pass for each run of draws timed alike: one in all, or three round the measured one.
-        for run in draws.batches.chunk_by(|a, b| a.measured == b.measured) {
-            let timer = if run[0].measured { "gpu.particles_one" } else { "gpu.particles" };
+        for run in all.chunk_by(|a, b| a.1 == b.1) {
+            let timer = if run[0].1 { "gpu.particles_one" } else { "gpu.particles" };
             let mut rp = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Particle Pass"),
                 timestamp_writes: self.pass_timer(timer),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view, depth_slice: None,
+                    view,
+                    depth_slice: None,
                     resolve_target: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Load,
-                        store: wgpu::StoreOp::Store,
-                    },
+                    ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
                 })],
-                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                    view: &self.depth_view,
-                    depth_ops: Some(wgpu::Operations {
-                        load: wgpu::LoadOp::Load,
-                        store: wgpu::StoreOp::Store,
-                    }),
-                    stencil_ops: None,
-                }),
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: &self.depth_view, depth_ops: None, stencil_ops: None }),
                 ..Default::default()
             });
-            rp.set_bind_group(0, &self.camera_bind_group, &[]);
-            rp.set_bind_group(1, &self.particle_frame_bind_group, &[]);
-            rp.set_vertex_buffer(0, vb.slice(..));
-            for b in run {
-                rp.set_pipeline(if b.additive { &self.particle_pipeline_additive } else { &self.particle_pipeline_alpha });
-                rp.draw(0..4, b.first..b.first + b.count);
+            for (_, _, next) in run {
+                match next {
+                    Next::Particles(d) => self.particle_pool.draw(&mut rp, &self.camera_bind_group, &seen, std::slice::from_ref(d)),
+                    Next::Piece(p) => self.shape_pass.draw(&mut rp, &self.camera_bind_group, &seen, p),
+                }
             }
         }
+        // What bends the picture bends all of it, the effects with it.
+        if !pieces.bends.is_empty() {
+            let timing = [(); 2].map(|_| self.gpu_timers.as_deref().and_then(|t| t.writes("gpu.bends")));
+            self.bend_pass.apply(&self.device, &self.queue, &mut encoder, &self.scene.texture, &self.camera_bind_group, &seen, &pieces.bends, timing);
+        }
         self.queue.submit(std::iter::once(encoder.finish()));
-    }
-
-    /// Stop drawing the GPU precipitation pool. Called every frame the GPU
-    /// path is inactive (Clear condition, altitude gate closed, setting off):
-    /// the sim dispatch stopping does NOT stop the draw, so without zeroing
-    /// `live` the last-written verts render forever as rain frozen mid-air
-    /// (operator field report 2026-07-31).
-    pub fn deactivate_gpu_particles(&mut self) {
-        if let Some(g) = self.gpu_particles.as_mut() {
-            g.live = 0;
-        }
-    }
-
-    /// Advance the GPU particle pool, creating it on first use (v0.1068).
-    /// `live` is how many slots to simulate this frame; the pool itself only
-    /// grows, so dialling density up and down costs nothing after the peak.
-    pub fn simulate_gpu_particles(
-        &mut self,
-        params: particles_gpu::SimParams,
-        live: u32,
-        capacity_hint: u32,
-    ) {
-        // Named to pair with the compute pass's `gpu.particles_sim`, so the
-        // no-timestamp fallback (`gpu.x` reads `cpu.x`) finds it.
-        let _cost = frame_costs::stage("cpu.particles_sim");
-        if self.gpu_particles.is_none()
-            || self
-                .gpu_particles
-                .as_ref()
-                .is_some_and(|g| g.capacity() < capacity_hint)
-        {
-            self.gpu_particles = Some(particles_gpu::GpuParticles::new(
-                &self.device,
-                capacity_hint.max(live),
-            ));
-        }
-        // The timers are read from the FIELD, not through `compute_pass_timer`
-        // (a `&self` method), because `gpu_particles` is borrowed mutably on
-        // the same line: disjoint field borrows are fine, a whole-self borrow
-        // beside a field borrow is not. The slot pair itself is claimed
-        // INSIDE `simulate`, past its `live == 0` early return, so a frame
-        // with no live particles never resolves a pair no pass wrote.
-        let timers = self.gpu_timers.as_deref();
-        if let Some(g) = self.gpu_particles.as_mut() {
-            g.simulate(&self.device, &self.queue, params, live, timers);
-        }
-    }
-
-    /// Draw the GPU-simulated pool. Deliberately the SAME pipeline and the same
-    /// instanced quad the CPU path uses - the compute shader wrote the identical
-    /// vertex layout, so nothing here knows or cares where the data came from.
-    pub fn draw_gpu_particles_onto(&self, camera: &Camera, view: &wgpu::TextureView) {
-        let _cost = frame_costs::stage("cpu.gpu_particles");
-        let Some(g) = self.gpu_particles.as_ref() else {
-            return;
-        };
-        if g.live == 0 {
-            return;
-        }
-        // Same billboard basis the CPU path uses - see draw_particles_onto.
-        self.queue.write_buffer(
-            &self.camera_buffer,
-            0,
-            bytemuck::bytes_of(&self.lit_uniform(camera.uniforms())),
-        );
-        let right = camera.right();
-        let up = right.cross(camera.forward()).normalize_or_zero() * -1.0;
-        // right.w carries the scene illumination scalar (v0.1154): particle
-        // billboards have no lighting of their own, and an authored-tint
-        // raindrop rendered at full brightness at midnight (the operator's
-        // "rain glows at night" report). Daylight = 1, night = the floor.
-        let frame: [f32; 8] =
-            [right.x, right.y, right.z, self.scene_illum(), up.x, up.y, up.z, 0.0];
-        self.queue
-            .write_buffer(&self.particle_frame_buffer, 0, bytemuck::cast_slice(&frame));
-        let mut enc = self
-            .device
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                label: Some("GPU Particle Encoder"),
-            });
-        {
-            let mut rp = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("GPU Particle Pass"),
-                timestamp_writes: self.pass_timer("gpu.gpu_particles"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view, depth_slice: None,
-                    resolve_target: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Load,
-                        store: wgpu::StoreOp::Store,
-                    },
-                })],
-                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                    view: &self.depth_view,
-                    depth_ops: Some(wgpu::Operations {
-                        load: wgpu::LoadOp::Load,
-                        store: wgpu::StoreOp::Store,
-                    }),
-                    stencil_ops: None,
-                }),
-                ..Default::default()
-            });
-            rp.set_bind_group(0, &self.camera_bind_group, &[]);
-            rp.set_bind_group(1, &self.particle_frame_bind_group, &[]);
-            rp.set_pipeline(&self.particle_pipeline_alpha);
-            rp.set_vertex_buffer(0, g.vertex_buf.slice(..));
-            rp.draw(0..4, 0..g.live);
-        }
-        self.queue.submit(std::iter::once(enc.finish()));
     }
 
     /// Orbit paths drawn with the CELESTIAL far plane (v0.451) so the AU-scale rings

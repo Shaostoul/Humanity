@@ -20,8 +20,9 @@ hot-reloads it; at start the copy compiled into the program is used.
 **Every shader that draws the world writes light, not screen colours.** It ends with
 `light_out(color)`, and the present pass shows the finished frame through the one tone curve. Both are
 in `pbr/07-tone-curve.wgsl`, which is also compiled in front of `present`, `cloud_composite`,
-`godrays`, `particles`, `plant_impostor`, `taa` and the three star shaders. A colour picked by how it
-should look on screen goes through `tone_curve_inverse` first.
+`godrays`, `particle_sprites`, `effect_surface`, `effect_strip`, `plant_impostor`, `taa` and the three star
+shaders. A colour picked by how it should look on screen goes through `tone_curve_inverse` first, or, for an
+effect that both covers and glows, through `light_shown`.
 
 ## Other live shaders, and what loads them
 
@@ -44,7 +45,10 @@ All compiled into the program (an edit needs a rebuild), except the three star s
 | `shadow_transmit.wgsl` | `shadow_transmit.rs` |
 | `tree_card_cull.wgsl` | `tree_card_cull.rs` |
 | `room_probes_update.wgsl` | `room_probes_gpu.rs` |
-| `particles.wgsl`, `particle_sim.wgsl` | `particles.rs`, `particles_gpu.rs` |
+| `particle_pool.wgsl`, `particle_sprites.wgsl` | `particle_pool.rs` |
+| `effect_surface.wgsl`, `effect_strip.wgsl` | `effect_shapes.rs` |
+| `effect_bend.wgsl` | `effect_bend.rs` |
+| `effect_look.wgsl`, `effect_outline.wgsl` | `effect_looks.rs` |
 | `stars.wgsl`, `star_halo.wgsl`, `galaxy_glow.wgsl` | `stars.rs` |
 
 ## Unused files (loaded by nothing)

@@ -39,18 +39,41 @@ under `graphics.surface_reflections*` and `graphics.pass.room_pictures*`, and `g
 said anew; the Performance page's "God rays + SSAO + bloom + reflections + anti-aliasing" is a new name (its Chinese
 was changed with it, 反射 for reflections: to be read).
 
-### 2026-12-22, a row of every particle effect on the first street (visual-effects.md section 3a)
+### 2026-12-23, every visual effect is a text file, and the game plays them (visual-effects.md)
 
-What a person sees: with Developer mode on, the first street outside the home has a stand for every effect in
-`data/particles.ron`, each with a sign with its name and what it costs a frame, in three rows: calm, as it is and strong. E at a
-stand opens a panel that changes the effect while it runs, with Save (into the file, notes kept) and Put back.
-The Dev page has a card with Stop all and a Go there for each. An explosion goes off as a burst, and no more than three
-flashes a second are drawn anywhere. New for modders: `data/particles.ron` changes the running game when saved; its field
-`burst`; `data/dev/effects_row.ron` says where the stands are. Updated in the commit: visual-effects.md,
-hot-reload.md, fire-props-and-combustion.md, FEATURES.md, render-frame.md, performance-profiling.md. Out of date: no guide in
-`docs/user/creating/` tells how to make or change a particle effect (the notes at the top of `data/particles.ron` do); how-to
-pages about Developer mode do not mention the row. Wait with a guide until the next landing: the
-fields for size, colour and pictures change with it. Chinese: the 72 words that start `effects_row.`.
+This takes the place of the entry on the row of particle effects: the guide that one said to wait with is written, and its
+fields are the ones below.
+
+What a person sees: a lit campfire has flames, smoke, sparks, light and hot air over it. Welding, explosions, engines, exhaust,
+healing, a level gained, coming back to life and every ability that can be used each have an effect. A teleporter with a
+pair is a portal: its frame shows the place it leads to, and walking in takes you there. A line goes round the thing the use
+key would work on, and round everything in reach while Tab is held. Settings, Graphics has three new controls: Effects (Full
+or Light, each saying what it changes and costs), Look (eleven of them: cartoon, sketch, big pixels, painted, night view, heat
+view and more) and the outline's switch. "GPU particles" is gone from there: all particles are on the graphics card. Nothing
+flashes more than three times in a second, and Reduce motion turns off all bending and streaks.
+
+In Developer mode only, the first street outside the home has a row with a stand for every effect, in three strengths: calm,
+as it is and strong. Each sign gives the effect's name, how many particles it has and what it costs a frame. E at a stand
+opens a panel that changes the effect while it runs, with Save (into its file, notes kept), Put back, "Try it on me" and "Change
+these particles". Two portals stand on the street. The Dev page has a card that shows or hides the row, stops it, and takes you
+to any effect.
+
+New for modders, all read again while the game runs: `data/effects/` (one file an effect; its README says what every line means),
+`data/effects/pictures/`, `data/effects_when.ron` (what starts which effect), `data/looks.ron`, `data/gui/effect_levels.json`,
+`data/particles.ron` and `data/dev/effects_row.ron` (where the stands and the portals are).
+
+The guide is `docs/user/creating/effects.md`, in the same commit. It teaches changing, making and starting an effect, with
+`lasts_s`, `layers`, `still` (`AsItIs` or `Instead`), `from`, `color`, `tint` and `picture`. It leaves the rest to the README and
+the notes in the files, and a longer guide could teach them, one example each: the lists of `effects_when.ron` (`burning`,
+`building`, `running`, `working`, `moving`, `open` and `once`); `at_s`, `for_s` and `strength` (what happens when), `amount`, `size` and
+`speed` of a Particles layer, `power` and `reach_m` of a Light, `form`, `grow`, `edge_color`, `lines`, `uneven` and `gone` of a
+Surface, `to`, `jagged` and `beads` of a Beam, `kind` and `push` of a Bend; and in `particles.ron` `burst`, `gravity`, `drag`,
+`swirl`, `bounce`, `covers`, `spin`, `soft_m` and `streak_stretch`. `power` will become `lumens` when the renderer's real light
+units land, so leave teaching that one until then.
+
+Updated in the commit: visual-effects.md, mirrors.md, FEATURES.md and the design docs that name particles. Out of date: the help
+and how-to pages for Settings, Graphics, for teleporters, for the campfire and for Developer mode say nothing of these. Chinese:
+the words that start `effects_row.`, `graphics.effects`, `graphics.look` and `graphics.outlines`.
 
 ### 2026-12-22, the big home's ventilator is in no December budget (data/home_outline.json)
 

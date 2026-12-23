@@ -240,7 +240,10 @@ pub mod own_home;
 pub mod death_pack;
 /// Every effect in the game on a stand along the first street, in Developer mode (2026-12-22,
 /// docs/design/visual-effects.md section 3a).
+pub mod effects;
 pub mod effects_row;
+pub mod looks;
+pub mod portals;
 /// The medbay (2026-11-21, the operator's call on botulism): whether the player stands in one,
 /// published each frame for its treatment (systems::medbay).
 pub mod medbay;

@@ -33,6 +33,8 @@ fn steps(s: &mut Session, seconds: f32) {
 ///
 /// RED 2026-12-22 with either side of the door taken for its inside: a brace was offered from outside.
 /// RED 2026-12-23 with the plate where the door was: in the middle of the empty opening.
+/// Seen red 2026-12-23 with the torch held a metre above its sparks: "no light at Vec3(209.788, 0.8833333,
+/// 44.020004)".
 #[test]
 fn a_person_braces_and_mends_the_shipped_goods_door() {
     let data = std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT")).join("data");
@@ -103,8 +105,17 @@ fn a_person_braces_and_mends_the_shipped_goods_door() {
     assert!(plate.len() == 1 && on_the_inside(plate[0].0) && flat(plate[0].0 - door).length() > wide * 0.5, "{plate:?} at {door:?}, {wide} m wide");
     let at = s.state.home_frame().to_home(sparks(&s.state).expect("sparks fly while it is welded"));
     assert!(flat(at - plate[0].0).length() < 0.2 && (0.8..1.4).contains(&(at.y - door.y)), "{at:?} for {plate:?}");
+    // The torch's light is at the sparks while it is welded, and goes out with the work (data/effects_when.ron).
+    let torch = |s: &mut Session, at: Vec3| {
+        (0..20).for_each(|_| crate::engine::effects::frame(&mut s.state, 0.1, None));
+        let frames = crate::engine::effects::frames(&s.state);
+        let lights = s.state.effects.player.lights(false, &frames);
+        lights.iter().any(|l| s.state.home_frame().to_home(l.pos).distance(at) < 0.3)
+    };
+    assert!(torch(&mut s, at), "no light at {at:?}");
     steps(&mut s, 15.0);
     assert!(!forced(&s), "mended");
+    assert!(!torch(&mut s, at), "the torch is out");
     assert_eq!((s.state.gui_state.world.attack_job.clone(), sparks(&s.state), steel(&s.state)), (None, None, vec![]));
 
     // Step by step, the plate is there once it has been fitted, and stays.

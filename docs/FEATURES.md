@@ -4547,10 +4547,11 @@ frame uniform now carries a scene-illumination scalar in its free pad
 (Renderer::scene_illum: sun + fill luminance, clamped to a small
 moon/ambient floor), and non-emissive particles (rain, snow, leaves,
 dust) scale by it while emissive ones (sparks, embers) stay self-lit.
-Night rain now reads as faint grey streaks. The wider night-glow
+Night rain now reads as faint grey streaks. (Since 2026-12-22 the lamps near them
+light them too, and the shader is particle_sprites.wgsl.) The wider night-glow
 report is bisected to the tiled-lights setting (A/B proven, mechanism
 hunt journaled) and stays open.
-- Native: assets/shaders/particles.wgsl, src/renderer/mod.rs (scene_illum)
+- Native: assets/shaders/particle_sprites.wgsl, src/renderer/mod.rs (scene_illum)
 
 ### Real Coastlines and Hills: Region DEM + Shore Taper (v0.1153)
 Retired by whole-Earth maps rung 2 (2026-11-09): GEDTM30 in the packs and the shore band replaced the DEM and the taper.
@@ -5151,24 +5152,28 @@ camera-relative itself; the never-wired stubs `src/renderer/multi_scale.rs` (rem
 `src/renderer/floating_origin.rs` (removed) went in the 2026-11-29 KISS pass (`docs/design/kiss-pass.md`).
 
 ### Particle System (v0.90.0; state checked against the code 2026-12-22)
-Billboarded sprites, simulated on the CPU (`particles.rs`) and, for rain and snow when the GPU-particles setting is on (v0.1068), in a GPU compute pass (`particles_gpu.rs` + `particle_sim.wgsl`). `data/particles.ron` DEFINES 15 emitters (fire, smoke, sparks, rain, snow, dust, magic_sparkle, engine_exhaust, healing, explosion, bubbles, welding, dive_bubbles, leaf_drift, space_dust), but a definition only reaches the screen when code spawns it. The ones anything spawns today:
-- `leaf_drift`, `dive_bubbles`, `space_dust`: ambient emitters placed by `src/lib.rs` (around lines 3885-3976).
-- `rain`, `snow`: precipitation (`src/lib.rs` around 4099-4200), CPU or GPU path.
-- Whatever `data/weather/events.ron` lists for an active extreme-weather event: currently `dust` (tornado) and `sparks` (meteor shower), plus rain and snow.
+Billboarded sprites, simulated and drawn on the graphics card (`particle_pool.rs` + `particle_pool.wgsl`, `particle_sprites.wgsl`): one pool of up to 262,144 particles that every effect has a run of, so any number of sources burn at once. Since 2026-12-22 (block 2 of docs/design/visual-effects.md) they have pictures (`data/effects/pictures/`, PNG, a row of square pages plays as a film), soft edges where they meet a wall, the light of the lamps near them, air that slows and swirls them, a floor they bounce on, and colours and sizes in any number of steps; flames and sparks add their light, smoke covers what is behind it. `data/particles.ron` DEFINES 15 rows; an effect file (below), the weather or the surroundings start them.
 
-- `welding`: at a door broken in an attack, while somebody grinds or welds it (`src/engine/attack_jobs.rs`).
-- All 15, on the effects row (2026-12-22, Developer mode only; "Effects row" below).
+An effect either streams (`spawn_rate`) or goes off all at once (`burst`: the explosion). One in the home's frame moves with the ship, one on a planet turns with its ground (BUG-706), and effects are drawn farthest first.
+- Native: `src/renderer/particles.rs` (the emitters), `src/renderer/particle_pool.rs` (the card's side), `src/renderer/effect_pictures.rs`
+- Settings: Graphics, Effects: Light draws half of them with hard edges, Full all of them (`data/gui/effect_levels.json`)
 
-Started by nothing in the game itself yet: fire, smoke, explosion, engine_exhaust, healing, magic_sparkle, bubbles (docs/design/visual-effects.md puts each to use; realistic fire and smoke are docs/design/fire-props-and-combustion.md).
-
-An effect either streams (`spawn_rate`) or goes off all at once (`burst`, 2026-12-22: the explosion). One in the home's own frame moves with the ship, its particles can end at a floor, and overlapping effects are drawn farthest first.
-- Native: `src/renderer/particles.rs`, `src/renderer/particles_gpu.rs`
-- Shaders: `assets/shaders/particles.wgsl` (the live draw shader, PLURAL), `assets/shaders/particle_sim.wgsl` (GPU sim). `assets/shaders/particle.wgsl` (singular) is not loaded by anything.
-- **New particle shapes go in `particles.wgsl`.** The procedural six-fold snowflake of v0.1065 (commit da795adc) was written into the unused `particle.wgsl`, so it never reached the screen: snow's `shape: 1.0` in `particles.ron` is copied into every particle's vertex data, but the live `particles.wgsl` reads only size and emissive from that attribute, and every flake draws as a round dot.
 - Data: `data/particles.ron`, read live (2026-12-22): save it and every effect in the air changes. A file that does not read is refused, named on screen, and the effects stay as they were (`src/renderer/particle_defs.rs`).
 
+### Effect files (2026-12-22)
+An effect is a text file, `data/effects/<name>.ron`: layers on a timeline, each one particles, a glowing surface (ball, dome, tube, box, sheet, disc or ring), a beam or a bolt of lightning, a trail, a bend of the picture behind it (a shockwave, hot air, a pull), a look for whoever stands in it, a light, or a sound. Save the file and the effect changes on the spot. `data/effects_when.ron` says what in the game starts which: a burning campfire, a machine being welded together, a door broken in an attack being mended, a running air stone, a car driving, an explosion, eating, waking after a death, a teleporter's two ends, and every ability by its own name, by the harm it does or by its kind.
+- Safety no file can get round: at most three flashes a second on the whole screen, all effects counted together (`src/renderer/flash_guard.rs`); every file names what it is with Reduce motion on, and one that does not is refused.
+- Never sent over the network: each computer draws what it knows happened.
+- Native: `src/renderer/effect_player.rs`, `src/renderer/effect_shapes.rs`, `src/renderer/effect_bend.rs`, `src/engine/effects.rs`. Native only: the website has no 3D world.
+- Data: `data/effects/` (README.md there says what each line means), `data/effects_when.ron`
+- Not yet: abilities that neither harm, heal nor build are refused by the ability system, so shields, summonings and blinks are seen on the row only; nothing in the game makes the ship jump, so `ship_jump` is too.
+
+### Looks, and a line round what you can use (2026-12-22)
+Settings, Graphics, Look shows the whole world as a cartoon, a comic, a pencil sketch, a painting, a blueprint, big pixels, an old film or screen, in black and white, through night glasses, or by warmth (people, animals, fires and running machines glow, in the dark too). The menus stay as they are. Outline what you can use draws a line round the thing the use key would work on, and round everything in reach while Tab is held.
+- Native: `src/renderer/effect_looks.rs`, `src/engine/looks.rs`; data: `data/looks.ron`, read live, where a new line is a new look
+
 ### Effects row (2026-12-22)
-In Developer mode, every effect in `data/particles.ron` runs on stands along the first street outside the player's own gate, in three rows: calm, as it is, and strong. Each stand's sign gives the effect's name and what it costs a frame on the graphics card and the processor. The use key at a stand opens a panel that changes the effect while it runs (amount, size, speed, life, spread, rise or fall, wind, light, colours); Save writes that effect into `data/particles.ron` with every note and other effect left as it was, and Put back returns it to the file. The Dev page's card shows or hides the row, stops them all, and takes you there. A new effect gets its stands by itself.
+In Developer mode, every effect in `data/particles.ron` and `data/effects/` runs on stands along the first street outside the player's own gate, in three rows: calm, as it is, and strong. The stands are low and their signs lean back, so a near one does not hide the names behind it. Each stand's sign gives the effect's name and what it costs a frame on the graphics card. Two portals stand on the street, by the gate and where it meets Main Street, each showing what is at the other. The use key at a stand opens a panel that changes the effect while it runs (amount, size, speed, life, spread, rise or fall, wind, light, colours, and each layer of an effect file, whose particles open from its panel); Save writes that effect into its file with every note and other effect left as it was, and Put back returns it to the file. "Try it on me" plays it full size round you. The Dev page's card shows or hides the row, stops them all, and takes you there. A new effect gets its stands by itself.
 - Bursts go off one stand at a time, and the whole screen never flashes more than three times in one second (`src/renderer/flash_guard.rs`).
 - Native: `src/engine/effects_row.rs`, `src/gui/effects_row.rs`. Native only: it stands in the 3D world, which the website does not have.
 - Data: `data/dev/effects_row.ron` (where the stands go, what each row multiplies, how an effect too big for a stand is shown), read live.

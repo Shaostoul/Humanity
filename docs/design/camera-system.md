@@ -146,7 +146,7 @@ f32 camera does not jitter.
 
 - **`CameraUniforms` is declared in several shaders and Rust mirrors**
   (`pbr/00-bindings-vertex.wgsl`, `stars.wgsl`, `star_halo.wgsl`, `galaxy_glow.wgsl`,
-  `particles.wgsl`; `renderer/line.rs`, `renderer/stars.rs`; `particle.wgsl` and `orbit_ring.wgsl`
+  `particle_sprites.wgsl`, `effect_surface.wgsl`, `effect_strip.wgsl`, `effect_bend.wgsl`; `renderer/line.rs`, `renderer/stars.rs`; `particle.wgsl` and `orbit_ring.wgsl`
   declare it too but no Rust file loads them). Grow it at the TAIL and change every site, then boot
   into the world: a mismatch fails only at runtime. `ocean_event_block_sits_at_the_struct_tail`
   pins one offset.

@@ -287,6 +287,53 @@ fn draw_world_prep(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint:
     }
 }
 
+/// Effects (2026-12-22, renderer/effect_levels.rs, docs/design/visual-effects.md): how much of every
+/// fire, smoke, rain and magic is drawn, a level a line, from data/gui/effect_levels.json.
+fn draw_effects(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    group_label(ui, theme, "graphics.effects");
+    crate::gui::widgets::fitted_grid("effect_levels", 2, ui).show(ui, |ui| {
+        for level in crate::renderer::effect_levels::levels().iter() {
+            let sel = state.prefs.settings.effects == level.id;
+            let name = t_dyn(&format!("graphics.effects_choice.{}", level.id));
+            if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.effects_level_hint").clicked() && !sel {
+                state.prefs.settings.effects = level.id.clone();
+                state.prefs.settings_dirty = true;
+            }
+            muted(ui, theme, t_dyn(&format!("graphics.effects_says.{}", level.id)).to_string());
+            ui.end_row();
+        }
+    });
+    graphics_hint(ui, theme, hint, "effects");
+}
+
+/// Look (2026-12-22, renderer/effect_looks.rs): the whole picture as a cartoon, a sketch, by night or by
+/// warmth, a line each from data/looks.ron; and the line round what the use key would work on.
+fn draw_look(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    group_label(ui, theme, "graphics.look");
+    let looks = crate::renderer::effect_looks::all();
+    crate::gui::widgets::fitted_grid("looks", 2, ui).show(ui, |ui| {
+        for id in std::iter::once("").chain(looks.looks.keys().map(String::as_str)) {
+            let sel = state.prefs.settings.look == id;
+            let key = if id.is_empty() { "plain" } else { id };
+            // One a person added has no words: its own name says it.
+            let name = format!("looks.name.{key}");
+            let name = if humanity_core::i18n::has(&name) { t_dyn(&name).to_string() } else { id.replace('_', " ") };
+            if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.look_choice_hint").clicked() && !sel {
+                state.prefs.settings.look = id.to_string();
+                state.prefs.settings_dirty = true;
+            }
+            let says = format!("looks.says.{key}");
+            muted(ui, theme, if humanity_core::i18n::has(&says) { t_dyn(&says).to_string() } else { String::new() });
+            ui.end_row();
+        }
+    });
+    graphics_hint(ui, theme, hint, "look");
+    if widgets::toggle(ui, theme, t("graphics.outlines"), &mut state.prefs.settings.outlines) {
+        state.prefs.settings_dirty = true;
+    }
+    graphics_hint(ui, theme, hint, "outlines");
+}
+
 /// Room light shadows (2026-11-10, renderer/local_shadows.rs, docs/design/local-light-shadows.md): the
 /// levels from data/gui/shadow_levels.json, each with what it shadows and its video memory worked out
 /// from its own numbers, the card's memory against the chosen level, and what the shadows are doing
@@ -800,6 +847,8 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "sun_aperture_mm");
+        draw_effects(ui, theme, state, hint);
+        draw_look(ui, theme, state, hint);
         if widgets::labeled_slider(ui, theme, t("graphics.ssao_strength"), &mut state.prefs.settings.ssao_strength, 0.0..=1.5) {
             state.prefs.settings_dirty = true;
         }
@@ -1047,12 +1096,6 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "water_fft");
-        // GPU particle simulation (v0.1068). Same shape as the FFT-ocean
-        // toggle: experimental, default off, CPU path stays as the fallback.
-        if widgets::toggle(ui, theme, t("graphics.gpu_particles"), &mut state.prefs.settings.gpu_particles) {
-            state.prefs.settings_dirty = true;
-        }
-        graphics_hint(ui, theme, hint, "gpu_particles");
         // Far-tree card sheet (v0.1022, default off since v0.1029): kept
         // for A/B against the upcoming impostor system.
         if widgets::toggle(ui, theme, t("graphics.far_tree_sheet"), &mut state.prefs.settings.far_tree_sheet) {

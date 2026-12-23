@@ -4,7 +4,9 @@
 reflection camera, the textures, the levels), `src/engine/mirrors.rs` (which mirror reflects, the
 glass quads, the pass), the player's whole body for the glass in `src/engine/animation.rs`, the
 glass's shading in `assets/shaders/pbr/90-fragment-main.wgsl` (type 24 with `params2.y = 1`).
-Settings: Settings > Graphics > Light and sky > Mirror reflections (`src/gui/pages/settings/mirrors.rs`,
+Since 2026-12-22 a teleporter's frame shows the place it leads to in the same way and in the same texture, by turns with
+the mirrors (`src/engine/portals.rs`, `through_view`; [visual-effects.md](visual-effects.md), block 8).
+Settings: Settings > Graphics > Light and sky > Mirrors and portals (`src/gui/pages/settings/mirrors.rs`,
 the levels in `data/gui/mirror_levels.json`).
 
 ## Why
@@ -130,7 +132,8 @@ by `-station_off` (`engine::mirrors::eye_home`).
 3. `mirrors::render` (frame_load_screens.rs, right after the camera screens, before the live scene
    pass): the lists culled to the reflection's frustum, whose far plane is 80 m from the reflected
    eye (`REFLECTION_FAR_M`: longer than any room's sight line, shorter than the homestead), by each
-   mesh's bounding sphere
+   mesh's bounding sphere; a portal's reaches as far as the eye itself does, because it shows the
+   place and not a room
    (`Renderer::cull_to_view`, `cpu.mirror_cull`: the glass is a narrow window onto the room, and
    every draw costs the processor about a microsecond whatever it covers), then
    `Renderer::mirror_begin` (a side view, `renderer/side_view.rs`: the mirror's own depth, motion and
@@ -153,7 +156,7 @@ is in view. Only the textures' memory is kept while the picture's size holds (as
 keeps its depth buffer), and given back when the level goes Off or no mirror is placed. So there is
 nothing for the Dev page's "Turn off all reuse" switch to turn off.
 
-## 5. Settings > Graphics > Light and sky > Mirror reflections
+## 5. Settings > Graphics > Light and sky > Mirrors and portals
 
 The levels are data (`data/gui/mirror_levels.json`), each saying what it changes and costs:
 
