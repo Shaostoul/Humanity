@@ -359,6 +359,11 @@
       "date": "2026-12-22",
       "decision": "HOLD THE NEXT RELEASE until Colony spaceship sends the hash of the street lamps fix (each part of the street gets a short list of the lamps that can reach it).",
       "why": "v0.1597.0 and main draw the street slower since the town centre, the mall and their lamps (4e486a1558, a32a4d421f, 868d639d90): graphics time a frame, same game, data and shader swapped within minutes: neighbours row 18.5 ms before, 25 to 27 now; Main Street 23.9 before, 29 to 30 now; street 13.2 before, 15.4 now. Every pixel near the lamps checks up to 256 of them; with the lamps skipped the three cost 11.6, 17.7 and 12.0."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Homepage: the seven \"What brought you here?\" choices show right away under the search box and replace the \"New here? Start here\" button. Desktop pages session, together with the homepage search finding help for a sick plant (\"basil dying\" found nothing).",
+      "why": "Operator: \"Yeah, let's try that\", to a visitor on X who asked for the choices without a click in front."
     }
   ],
   "active_scopes_to_avoid": [
