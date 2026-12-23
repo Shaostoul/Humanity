@@ -1,0 +1,36 @@
+// THE WAYS IN (alien invasions rung 2, 2026-12-22; docs/design/alien-invasions.md, section 3.2): the
+// places attackers try to get in, each with the one door they break. Read by
+// crates/humanity-systems/src/attacks.rs, from this file first and else from the copy in the program.
+//
+// Every point is (x, z) in metres in the place's own body, as its walls are written in
+// data/ship/shared_places.ron.
+//
+//   zone         the place's id there.
+//   place        words for the door (data/i18n/en.json).
+//   door         the middle of the door they break.
+//   also_shut    doors beside it that the alarm shuts and holds shut too, so there is one gate.
+//   outside      where they stand to break it.
+//   from         where they come out, and where they go back to. They come out in a row from here
+//                towards `outside`, 0.9 m apart, so keep the first few metres of that way clear.
+//   goal         what they are after inside.
+//   strength     how much the door stands before it is forced, in the same measure as health: one
+//                hive drone does about 4.5 a second, so 800 is three minutes of it.
+//   mend_min     minutes played until the crew have mended it.
+(
+    ways: [
+        // The provisions market's goods door on the service yard, the one nearer the next street. They
+        // come out from behind the yard's first crate, 41 m away.
+        (
+            id: "mall_goods_door",
+            zone: "mall",
+            place: "attack.place.mall_goods_door",
+            door: (61.9, 45.2),
+            also_shut: [(61.9, 27.2)],
+            outside: (62.7, 45.2),
+            from: (67.3, 4.0),
+            goal: (58.0, 44.1),
+            strength: 800.0,
+            mend_min: 60.0,
+        ),
+    ],
+)

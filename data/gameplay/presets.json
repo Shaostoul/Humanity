@@ -16,6 +16,7 @@
       "id": "realistic", "words": "gameplay.preset.realistic", "says": "gameplay.preset.realistic_says",
       "levels": {
         "hostile_wildlife": "normal",
+        "attacks": "normal",
         "vitals_drain": "real_time",
         "body_heat": "realistic",
         "illness": "realistic",

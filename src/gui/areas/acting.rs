@@ -26,6 +26,8 @@ pub struct ActingArea {
     pub pending_cheat_spawn: Option<SpawnAsk>,
     /// Cheats spawn tool: despawn every Creature in the world next frame (cleanup).
     pub pending_cheat_despawn: bool,
+    /// The Cheats page's attack buttons, and a rig's `attack` verb (engine/attacks.rs `refresh`).
+    pub pending_attack_ask: Option<humanity_systems::attacks::Ask>,
     /// Despawn the edited creature next frame (from the editor's Despawn button).
     pub pending_cheat_edit_despawn: bool,
     /// Dev travel (v0.791.x, the Dev tab's Dev section > Travel): when Some(body_id),
@@ -189,6 +191,7 @@ impl Default for ActingArea {
         Self {
             pending_cheat_spawn: None,
             pending_cheat_despawn: false,
+            pending_attack_ask: None,
             pending_cheat_edit_despawn: false,
             pending_cheat_teleport: None,
             pending_cheat_surface: None,

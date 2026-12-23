@@ -14,6 +14,9 @@ pub mod planet_card;
 /// The rings and words of what you track and what guides you (Maps increment 4, 2026-12-22).
 #[path = "hud_markers.rs"]
 pub mod markers;
+/// The card at the top while the ship is under attack (alien invasions rung 2, 2026-12-22).
+#[path = "hud_attack.rs"]
+pub mod attack;
 
 /// The hotbar's slots, points, and where their top edge stands: markers keep over it (hud_markers.rs).
 const HOTBAR_SLOT: f32 = 44.0;
@@ -497,6 +500,10 @@ pub fn draw(
             // that was already up when the broadcast began stops at once.
             if let Some(b) = state.updates.notify.banner.as_ref().filter(|_| !state.world_dev.studio.is_live) {
                 crate::gui::widgets::notice_banner::paint(painter, theme, screen, b, b.opacity());
+            }
+            // An attack on the ship: what is known of it, while it lasts.
+            if let Some(a) = &state.world.attack {
+                attack::paint(painter, theme, screen, a, state.updates.notify.banner.is_some());
             }
 
             // ── Machine labels (world-space, distance LOD + sightline occlusion) ──

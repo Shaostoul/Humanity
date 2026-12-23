@@ -70,6 +70,9 @@ pub(crate) fn tick(state: &mut EngineState) {
     let ship = state.gui_state.build.ship_structure.as_ref();
     let cars = &state.elevator_state;
     let landing_doors = &state.home_draw.landing_doors;
+    // The doors an attack holds: shut by the alarm, being broken, or stuck open (engine/attacks.rs).
+    let held = crate::engine::attacks::door_holds(state);
+    let now_s = state.door_anim_time;
     // A HAND opens a hinged door (rung 2b's follow-up, the operator 2026-11-10: "Sure."): the local
     // player sprinting (Shift with a walk key) opens it at its open_dist as before; the handle's place
     // on the panel is the door anchor's row (data/characters/interactions.ron) when the bodies are
@@ -79,6 +82,10 @@ pub(crate) fn tick(state: &mut EngineState) {
     let mut swings = std::mem::take(&mut state.door_swing);
     swings.resize(state.door_panels.len(), Default::default());
     for (di, (p, open)) in state.door_panels.iter_mut().enumerate() {
+        if let Some(hold) = held.get(&di) {
+            *open = crate::engine::attacks::held_open(*hold, *open, now_s, dt);
+            continue;
+        }
         // An operable DOOR opens on approach; a window or a "fixed"-styled opening stays shut
         // (v0.538: consult door_anim::is_operable so a door explicitly styled "fixed" does not
         // chase an open target it can never animate to).

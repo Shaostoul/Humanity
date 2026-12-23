@@ -294,6 +294,43 @@ jobs:
           echo "peak memory used: $(sort -n /tmp/mem.log | tail -1) MB of $(free -m | awk 'NR==2{print $2}') MB"
           exit $status
 
+  # The app's rustc warnings, counted on Windows on every push (2026-12-22, operator: "Yeah, let's
+  # give that a shot. Might speed up dev without problems."). Until then each session ran this count
+  # on his PC before every Rust push, two compiles of about 9.5 GB, and ten builds stood waiting for
+  # memory that night. The PC runs it once more before each release (`just verify`).
+  # On Windows, not Linux: the app is made for it, and the Linux build warns about code only Windows
+  # calls (11 in the library that day), so a count there would need a budget of its own and would
+  # still miss a Windows-only warning. The same script and budget (0) as everywhere else.
+  # On main a started run finishes and the newest push waits; elsewhere a newer push cancels it,
+  # as native-tests-linux does and for its reason.
+  native-warnings-windows:
+    name: native build, warnings counted (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    concurrency:
+      group: native-warnings-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust (the version rust-toolchain.toml pins)
+        shell: bash
+        run: |
+          rustup toolchain install
+          rustc -V
+
+      # Third-party builds only are kept between runs, as in the Linux jobs.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: native-windows-warnings
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: Native build, warnings counted (node scripts/warnings-ratchet.js native)
+        run: node scripts/warnings-ratchet.js native
+
   # The dev tooling on Linux (2026-11-20, docs/design/cross-platform-dev.md step 5): every node rig
   # test, exactly as `just rig-tests` finds them (scripts/test-discovery.json's excludes included),
   # on a clean Linux checkout. A script that works only on Windows (a taskkill, a tasklist, a

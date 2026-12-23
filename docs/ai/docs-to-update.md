@@ -39,6 +39,18 @@ be carded into fiber. For modders: `put_together.ron` has `stations` and a line 
 `FEATURES.md`, `recipe.md`, `skills.md`, `tuning-numbers.md`, `modding-basics.md`, `making_a_tool.md`,
 `fibre_cord_and_textiles.md`. Out of date: any other guide or help topic that says a thing can only be bought or found.
 
+### 2026-12-22, "The first attack on the ship" (alien invasions rung 2, alien-invasions.md section 10)
+
+What a person sees: Settings > Gameplay has a new row, Attacks (Off, Few, Normal; Few at first). After ten
+hours played, now and then a card at the top of the screen warns that something is moving inside a crate in
+the mall's yard. Ten minutes later hive drones come out, break the provisions market's goods door, eat and
+leave. A ring shows the door and its distance. Nobody has to go, a home is never the target, and it ends by
+itself. An amber lamp hangs over the door during the warning and a red one after it. The crew mend the door
+an hour of play later. The Cheats page has an Attacks card that starts one now. In your own world only.
+Updated in the commit: alien-invasions.md, creatures-and-combat.md, dev-ipc.md, FEATURES.md, STATUS.md, the
+modder guide creatures.md and its Library copy. Out of date: the help topic for Settings > Gameplay, the help
+topic for the Cheats page, and any page that says nothing attacks the ship.
+
 ### 2026-12-22, a one-to-one call outlives a server restart (BUG-679)
 
 It ended whenever the chat connection dropped. Updated in the commit: BUGS.md, calls-and-voice-rooms.md (2.5),

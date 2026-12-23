@@ -361,6 +361,9 @@ pub const LIVESTOCK_SHARING_RON: &str = include_str!(concat!(env!("HUMANITY_REPO
 pub const SHIP_ANIMAL_SECTIONS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/animal_sections.ron"));
 /// How creatures walk when they are after somebody (alien invasions rung 1, 2026-12-22).
 pub const CREATURE_WALK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/crowd/creatures.ron"));
+/// When the ship is attacked and by what, and the ways in (alien invasions rung 2, 2026-12-22).
+pub const ATTACK_SCHEDULE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/schedule.ron"));
+pub const ATTACK_WAYS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/ways_in.ron"));
 pub const WILD_SPAWNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/entities/wild_spawns.ron"));
 pub const WEATHER_EVENTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/events.ron"));
 /// Environment Layer 1, each world's climate (systems::env_layer1, 2026-09-27).
@@ -495,6 +498,8 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "livestock/sharing.ron" => Some(LIVESTOCK_SHARING_RON),
         "ship/animal_sections.ron" => Some(SHIP_ANIMAL_SECTIONS_RON),
         "crowd/creatures.ron" => Some(CREATURE_WALK_RON),
+        "attacks/schedule.ron" => Some(ATTACK_SCHEDULE_RON),
+        "attacks/ways_in.ron" => Some(ATTACK_WAYS_RON),
         "entities/wild_spawns.ron" => Some(WILD_SPAWNS_RON),
         "weather/events.ron" => Some(WEATHER_EVENTS_RON),
         "environment/climate.ron" => Some(CLIMATE_RON),
@@ -1339,6 +1344,8 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/parts.ron",
     "ship/gene_vault.ron",
     "crowd/creatures.ron",
+    "attacks/schedule.ron",
+    "attacks/ways_in.ron",
     "entities/wild_spawns.ron",
     "weather/events.ron",
     "environment/climate.ron",

@@ -1,0 +1,201 @@
+//! AN ATTACK, ABOARD (alien invasions rung 2, 2026-12-22; docs/design/alien-invasions.md, section 10).
+//! `humanity_systems::attacks` decides what happens; this is where it meets the ship: which places
+//! there are and what the person's Attacks setting is (`refresh`, before the systems), the doors the
+//! alarm shuts and the one that is broken (`door_holds`, read by doors.rs), what is heard and what the
+//! HUD says (`settle`, after the systems), the lamp over the door (`lamps`, `push_lamp`) and the
+//! music's danger (`danger`).
+//!
+//! Solo only: in a server's world there is no `AttackGround`, and nothing here has anything to show.
+//!
+//! Its cost with no attack on: a look at the ship's places and one lock a step.
+
+use std::collections::HashMap;
+
+use glam::Vec3;
+use humanity_systems::attacks::{self, AttackGround, BodyIs, DoorHold, Level, Schedule, Sound, Stage, Way, Ways};
+
+use crate::engine::state::EngineState;
+use crate::gui::areas::world::AttackView;
+
+/// How near a way in's door point a door's middle has to be to be that door, metres.
+const THE_DOOR_M: f32 = 0.6;
+/// How far a struck door gives, as a share of its way open: about 3 cm of a goods door. Under 0.02,
+/// where a door is taken to be opening.
+const GIVE: f32 = 0.013;
+/// How far off the fighting is heard, metres.
+const HEARD_M: f32 = 45.0;
+/// The lamp over the door: how far above it and out from its wall, its size, and how far it lights.
+const LAMP_UP_M: f32 = 0.35;
+const LAMP_OUT_M: f32 = 0.22;
+const LAMP_SIZE: Vec3 = Vec3::new(0.42, 0.14, 0.14);
+const LAMP_REACH_M: f32 = 10.0;
+/// How long the ship's klaxon sounds when the warning starts, seconds.
+const KLAXON_S: f32 = 12.0;
+
+/// Is this world the person's own, not a server's?
+fn solo(state: &EngineState) -> bool {
+    use humanity_systems::persistence::{live_save::active_home, SaveSlot};
+    let joined = state.game_joined && !state.gui_state.world_people.copresence_solo;
+    !joined && active_home().slot == SaveSlot::Offline
+}
+
+/// Where the attacks can happen, into the data store for this step.
+pub(crate) fn refresh(state: &mut EngineState) {
+    if let Some(ask) = state.gui_state.acting.pending_attack_ask.take() {
+        attacks::with(&state.data_store, |a| a.ask = Some(ask));
+    }
+    let ship = state.gui_state.build.ship_structure.as_ref().filter(|_| solo(state));
+    let (Some(ship), Some(ways)) = (ship, state.data_store.get::<Ways>(attacks::WAYS_KEY)) else {
+        state.data_store.remove(AttackGround::KEY);
+        return;
+    };
+    let ground = AttackGround {
+        level: Level::from_level(state.gui_state.prefs.settings.level("attacks")).unwrap_or_default(),
+        aboard: crate::engine::crowd_walk::can_walk_here(state),
+        places: ways.ways.iter().filter_map(|w| ship.zones.iter().find(|z| z.id == w.zone)).map(|z| (z.id.clone(), z.origin_vec())).collect(),
+    };
+    state.data_store.insert(AttackGround::KEY, ground);
+}
+
+/// The door panel at `at` (home metres), by its place in `door_panels`.
+fn door_at(state: &EngineState, at: Vec3) -> Option<usize> {
+    let far = |p: &humanity_ship::door_panels::PanelPlacement| glam::Vec2::new(p.center.x - at.x, p.center.z - at.z).length();
+    state
+        .door_panels
+        .iter()
+        .enumerate()
+        .filter(|(_, (p, _))| !p.is_window && (p.center.y - at.y).abs() < 1.0)
+        .map(|(i, (p, _))| (i, far(p)))
+        .filter(|(_, d)| *d < THE_DOOR_M)
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(i, _)| i)
+}
+
+/// Every door an attack holds one way or the other now, by its place in `door_panels`.
+pub(crate) fn door_holds(state: &EngineState) -> HashMap<usize, DoorHold> {
+    let (Some(ways), Some(ground)) = (state.data_store.get::<Ways>(attacks::WAYS_KEY), state.data_store.get::<AttackGround>(AttackGround::KEY)) else {
+        return HashMap::new();
+    };
+    let held = attacks::with(&state.data_store, |a| a.doors(ways)).unwrap_or_default();
+    held.into_iter().filter_map(|(way, door, hold)| Some((door_at(state, ground.at(way, door)?)?, hold))).collect()
+}
+
+/// How far open a door that is held stands after this step, from `open`.
+pub(crate) fn held_open(hold: DoorHold, open: f32, now_s: f32, dt: f32) -> f32 {
+    use humanity_systems::door_anim::ease_open;
+    match hold {
+        DoorHold::Shut => ease_open(open, 0.0, dt),
+        DoorHold::Forced => ease_open(open, 1.0, dt),
+        // It gives a little at each blow and springs back.
+        DoorHold::Struck if open > GIVE => ease_open(open, 0.0, dt),
+        DoorHold::Struck => GIVE * humanity_core::det_math::sin(now_s * 9.0).max(0.0),
+    }
+}
+
+/// The attack under way with its row, its way in and its door's place, if there is one.
+fn under_way<R>(state: &EngineState, f: impl FnOnce(&attacks::Attack, &attacks::Row, &Way, Vec3) -> R) -> Option<R> {
+    let d = &state.data_store;
+    let (schedule, ways, ground) = (d.get::<Schedule>(attacks::SCHEDULE_KEY)?, d.get::<Ways>(attacks::WAYS_KEY)?, d.get::<AttackGround>(AttackGround::KEY)?);
+    attacks::with(d, |a| {
+        let now = a.now.as_ref()?;
+        let way = ways.get(&now.way)?;
+        let row = schedule.attacks.iter().find(|r| r.id == now.row)?;
+        Some(f(now, row, way, ground.at(way, way.door)?))
+    })?
+}
+
+/// After the systems: what was heard, and what the HUD's card and its ring say.
+pub(crate) fn settle(state: &mut EngineState) {
+    let feet = crate::engine::creature_ground::player_feet(state);
+    let aboard = state.aboard_station;
+    for (sound, at) in attacks::with(&state.data_store, |a| std::mem::take(&mut a.sounds)).unwrap_or_default() {
+        let near = aboard && feet.distance(at) < HEARD_M;
+        let play = match sound {
+            Sound::Alarm => {
+                state.klaxon_s = KLAXON_S;
+                aboard.then_some(("sfx.error", "audio/ui/error.ogg"))
+            }
+            Sound::AllClear => aboard.then_some(("sfx.success", "audio/ui/success.ogg")),
+            Sound::Rattle => near.then_some(("sfx.remove_block", "audio/sfx/remove_block.ogg")),
+            Sound::Out | Sound::Forced => near.then_some(("sfx.crash", "audio/sfx/crash.ogg")),
+            Sound::Blow => near.then_some(("sfx.hammer", "audio/sfx/hammer.ogg")),
+        };
+        state.pending_sfx.extend(play);
+    }
+    state.klaxon_s = (state.klaxon_s - state.clock.dt).max(0.0);
+
+    let species = state.data_store.get::<humanity_systems::livestock::CreatureRegistry>("creature_registry");
+    let view = under_way(state, |now, row, way, door| {
+        let view = AttackView {
+            stage: now.stage,
+            left_s: now.left_s,
+            place: humanity_core::i18n::t_dyn(&way.place).to_string(),
+            sign: humanity_core::i18n::t_dyn(&row.sign).to_string(),
+            wants: humanity_core::i18n::t_dyn(&row.wants).to_string(),
+            who: species.and_then(|s| s.get(&row.species)).map_or_else(|| row.species.clone(), |d| d.name.clone()),
+            about: if now.stage == Stage::Warning { now.count as usize } else { now.bodies.iter().filter(|b| b.is == BodyIs::Here).count() },
+            door: (now.door / way.strength).clamp(0.0, 1.0),
+        };
+        (view, door + Vec3::Y * 1.2)
+    });
+    // The ring and the distance on the HUD, so anybody who wants to go knows where.
+    state.gui_state.world.attack = view.filter(|_| aboard).map(|(view, at)| {
+        let mark = (view.place.clone(), state.home_frame().to_render(at), f64::from(at.distance(feet)));
+        state.gui_state.world.target_markers.push(mark);
+        view
+    });
+}
+
+/// The danger the music plays to, 0 to 1, and whether the ship's klaxon sounds.
+pub(crate) fn danger(state: &EngineState) -> (f32, bool) {
+    let at = match state.gui_state.world.attack.as_ref().map(|a| a.stage) {
+        None => 0.0,
+        Some(_) if state.klaxon_s > 0.0 => 0.75,
+        Some(Stage::Warning) => 0.4,
+        Some(Stage::Approach | Stage::Breach | Stage::Inside) => 0.8,
+        Some(Stage::Retreat) => 0.45,
+    };
+    (at, state.klaxon_s > 0.0)
+}
+
+/// Where the lamps over the door hang, both sides of its wall, and their colour: amber while it is a
+/// warning, red from then on. Steady: nothing here flashes.
+fn lamp_places(state: &EngineState) -> Vec<(Vec3, glam::Quat, [f32; 3])> {
+    let Some(stage) = state.gui_state.world.attack.as_ref().map(|a| a.stage) else { return Vec::new() };
+    let color = if stage == Stage::Warning { [1.0, 0.55, 0.08] } else { [1.0, 0.10, 0.06] };
+    let Some((p, _)) = under_way(state, |_, _, _, door| door).and_then(|at| state.door_panels.get(door_at(state, at)?)) else { return Vec::new() };
+    let out = p.rotation * Vec3::Z * LAMP_OUT_M;
+    let over = p.center + Vec3::Y * (p.size.y + LAMP_UP_M);
+    [out, -out].map(|o| (over + o, p.rotation, color)).to_vec()
+}
+
+/// The light the lamps give, for the frame's point lights (engine/frame_world_passes.rs).
+pub(crate) fn lamps(state: &EngineState) -> Vec<crate::renderer::light::RoomLight> {
+    lamp_places(state).into_iter().map(|(at, _, color)| crate::renderer::light::RoomLight::point(at, color, 6.0, LAMP_REACH_M)).collect()
+}
+
+/// The lamps themselves, lit from within, for the frame's draw list (engine/frame_lists_home.rs).
+pub(crate) fn push_lamps(state: &mut EngineState, out: &mut Vec<crate::renderer::RenderObject>) {
+    let places = lamp_places(state);
+    let Some(&(_, _, [r, g, b])) = places.first() else { return };
+    let color = [r, g, b, 1.0];
+    let Some(gpu) = state.gpu.as_mut() else { return };
+    let (mesh, material) = *state.attack_lamp.get_or_insert_with(|| {
+        (
+            gpu.renderer.add_mesh(crate::renderer::mesh::Mesh::box_xyz(&gpu.renderer.device, LAMP_SIZE.x, LAMP_SIZE.y, LAMP_SIZE.z)),
+            gpu.renderer.add_material_full(color, 0.0, 0.4, 1.0, 3.0),
+        )
+    });
+    gpu.renderer.update_material_full(material, color, 0.0, 0.4, 1.0, 3.0);
+    out.extend(places.into_iter().map(|(position, rotation, _)| crate::renderer::RenderObject { position, rotation, scale: Vec3::ONE, mesh, material, fade: 0.0 }));
+}
+
+/// The attack for the rigs (engine/ipc.rs `recorder_frame`), null when there is none.
+pub(crate) fn json(state: &EngineState) -> serde_json::Value {
+    let now = attacks::with(&state.data_store, |a| a.now.clone()).flatten();
+    now.map_or(serde_json::Value::Null, |n| serde_json::json!({ "row": n.row, "way": n.way, "stage": n.stage, "left_s": n.left_s, "door": n.door, "here": n.here(), "bodies": n.bodies }))
+}
+
+#[cfg(test)]
+#[path = "attacks_tests.rs"]
+mod tests;

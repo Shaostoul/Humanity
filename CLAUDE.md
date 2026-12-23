@@ -144,8 +144,9 @@ for rigs), so stale data is ruled in or out with one click. Cited as the no-cach
 reuse rule; sites: `crates/humanity-core/src/reuse.rs`; long form: `docs/ai/code-patterns.md`.
 
 **Before a push, run the checks your change touches, not the whole battery (operator, 2026-12-20:
-"Yeah, let's try it and see how things go"): `just verify-changed`.** Both warnings ratchets
-(when Rust or a manifest changed), the lints, the doc checks, the lib tests of what you changed (a data file counts for every test that
+"Yeah, let's try it and see how things go"): `just verify-changed`.** The relay's warnings
+ratchet (when Rust or a manifest changed; the app's own count is GitHub's since 2026-12-22, on
+Windows on every push, and runs here only before a release), the lints, the doc checks, the lib tests of what you changed (a data file counts for every test that
 reads it) and what depends on it, and validate-data, rig-tests, the KATs or the Library check when
 their files changed. GitHub's Verify runs the full suite on every push and a release runs
 everything, so watch your commit's Verify and fix a red one at once. Detail: `docs/ai/builds.md`.

@@ -21,11 +21,14 @@
 //   - Always (seconds of node): the unreferenced-pub ratchet, the doc path and link checks, CI's
 //     other quick node checks (the page list, the website's example of the game, the BIP39 lists,
 //     the headless walk's route) and `just lints`.
-//   - The warnings ratchet, native and relay (two cargo checks of the whole workspace), when the
+//   - The warnings ratchet for the relay (one cargo check of the whole workspace), when the
 //     change can alter what rustc says (ratchetHits): Rust source, a manifest, the toolchain, cargo's
 //     config, vendor/, the ratchet itself, or a path that is gone, since an include_str! of a deleted
-//     file stops the build. A document, a data file, a page or a script adds no warning, and each
-//     check waits in the build slot for about 10 GB (2026-12-21: a docs push stood 50 minutes there).
+//     file stops the build. A document, a data file, a page or a script adds no warning, and the
+//     check waits in the build slot for memory (2026-12-21: a docs push stood 50 minutes there).
+//     The app's own count (native) is GitHub's since 2026-12-22, on a Windows machine on every push
+//     (verify.yml, native-warnings-windows), and runs here only in `just verify`, before a release:
+//     its two compiles of about 9.5 GB kept every session waiting. The plan says so each time.
 //   - Lib tests, for the workspace members whose files changed AND every member that depends on
 //     one of them (normal, build or dev dependency), read from `cargo metadata`, never a hand list:
 //     humanity-engine (src/) depends on nearly every crate, so a change in a crate runs that crate's
@@ -486,6 +489,9 @@ function ratchetHits(paths, gone = () => false) {
   return paths.filter((p) => gone(p) || (speaks.test(p) && !/^scripts\/build-slot\//.test(p)));
 }
 
+/** Why a Rust change does not run the app's own warnings count here (operator, 2026-12-22). */
+const NATIVE_COUNT_ON_GITHUB = "GitHub counts it on Windows after the push (Verify, native-warnings-windows): watch your commit's run and fix a red one at once";
+
 const node = (...a) => ["node", ...a];
 const just = (...a) => ["just", ...a];
 
@@ -539,7 +545,7 @@ function plan(paths, ctx) {
   // Cargo last: each can wait in the build slot.
   const speaks = ratchetHits(paths, ctx.gone);
   const silent = "no Rust source, manifest, toolchain or cargo config changed, and no file is gone";
-  when("ratchet-native", "warnings ratchet, native", node("scripts/warnings-ratchet.js", "native"), speaks, silent, true);
+  skipped.push({ id: "ratchet-native", title: "warnings ratchet, native", why: speaks.length ? NATIVE_COUNT_ON_GITHUB : silent });
   when("ratchet-relay", "warnings ratchet, relay (CI deploys it)", node("scripts/warnings-ratchet.js", "relay"), speaks, silent, true);
   // validate-data builds the test programs (a filtered lib-tests run): after the ratchets, so a
   // compile error costs one wait in the slot, not two.
