@@ -512,7 +512,10 @@ Kept at 20% (BIOS-3's average over all minerals; applying it to phosphorus is an
 paper gives none for phosphorus), about 0.9 kg a person is lost each year: 7.2 million t for 8.2
 billion people (5.4 to 9.0), a quarter to two-fifths of the 20.9 million t of phosphorus in Earth's
 fertilizer. At 99%, 90,000 t a year; at 99.9%, about 9,000 t a year and 9 million t for the voyage.
-There is no mine between the stars. (The first pass used data/home_outline.json's 2.6 kg, a farm
+There is no mine between the stars. *Since 2026-12-22* the fleet does stop between them to gather from
+small drifting bodies ([mothership-master-plan.md](mothership-master-plan.md) 1.23), but what one is
+made of is not known before a drone looks, so the loops here are still judged closed, as the fleet's
+insurance. (The first pass used data/home_outline.json's 2.6 kg, a farm
 grown about twice as large as its resident eats to trade grain, and got 17 million t a year.)
 
 ### 6.7 Habitat: shielding, spin, and what is open

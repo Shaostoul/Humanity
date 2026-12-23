@@ -13,7 +13,8 @@ measures the ship (3.12), the crew-health rules (3.13), what the drive's thrust 
 (3.14), the apartment block (3.6) and drone mining ([drone-mining.md](drone-mining.md)). **His
 second answers, 2026-11-07, are in section 1.2**: a sector is a community of 500 people (3.15),
 the ship aims for 1 billion and 10 billion (3.16, a fleet), the cruise is a jump with no thrust
-(3.14, a game fiction), and what was called a craft "cradle" is now a parking spot.
+(3.14, a game fiction; since 2026-12-22 the ships' discs make it, in several hops with stops between
+the stars, 1.23), and what was called a craft "cradle" is now a parking spot.
 
 **Words since 2026-11-07.** A **sector** is a community of 500 residents (his unit). A **drum** is a
 spinning cylinder that holds sectors. **Drum 1** is the 250 m x 2 km drum he sized on 2026-09-15,
@@ -178,7 +179,7 @@ question stays open until he reads the answer.
 |---|---|---|
 | 1. How many live aboard? | "Let's aim for 1 billion and 10 billion." | **Decided: the aims are 1 billion and 10 billion.** The honest answer is a fleet (3.16): about 204 ships for a billion and 2,033 for ten billion, each 332 km long with 246 drums of 1 km radius and 4.9 million people. One spine cannot hold them. |
 | 1. The sector | "Let's start with a sector for 500 people. I've heard that communities of 500 people is about the upper limit for one massive group to work together. Can you research that number?" | **Decided: a sector is 500 people.** Researched ([2026-11-07-community-size.md](../reference/findings/2026-11-07-community-size.md)): 500 is the circle of acquaintances and the size past which communities need a formal structure; the group that works together is about 150. So 500 is the sector's cap, with three neighbourhoods of about 167 inside it (3.15). The drum he sized is now called Drum 1; Sector 1 is its first sector. |
-| 10. Cruise thrust | "We can introduce some sort of mechanic that requires no thrusting. Like a teleportation tech requires no thrusting." | **Decided: the cruise is a jump with no thrust** (3.14), named in the game as made up. Thrust is for manoeuvring only. This changes the 2026-11-03 rule that the motherships never jump (game-setting-and-intro.md 10.1); question 10b asks him to confirm it. |
+| 10. Cruise thrust | "We can introduce some sort of mechanic that requires no thrusting. Like a teleportation tech requires no thrusting." | **Decided: the cruise is a jump with no thrust** (3.14), named in the game as made up. Thrust is for manoeuvring only. This changes the 2026-11-03 rule that the motherships never jump (game-setting-and-intro.md 10.1). *Since 2026-12-22* (question 10b, decided): the discs make the jump, the rings cannot, and a crossing is several hops with stops between the stars (1.23). |
 | The lean | "I'm wondering how we'd design a drum design that has subsections that are able to adjust to either one or two axis. Gyroscopes start add a lot of excess structure." | Answered in 3.14: five options compared; recommended: fixed floors and a thrust cap (0.02 g routine, 0.05 g at most), because the lean is then no steeper than floors people walk every day, with no structure added. One axis is all any option would ever need. |
 | 14. Farms | "Let's start with one but, allow for two or more." | **Decided: one level of farms**, with the data allowing two or more (`[farms] levels` in data/ship/space_program.toml; `--farm-levels 2` lets Drum 1 hold 9,031 instead of 7,781). |
 | 15. Private craft | "cradle being the revive mechanic?" | **No: a "cradle" was a parking place for one private craft.** The word misled, so it is now **parking spot** everywhere a person reads it (this plan, the space program's `craft_parking`, the ship file's hangar filler) and in the code (`mesh_kind: "parking_spot"`). Reviving people is respawn-and-revival.md's, whose words (pod, respawner) do not overlap. The question of how many craft (one for every 20 people) stays open with its recommendation. |
@@ -617,6 +618,8 @@ His words, after the discs' and collars' water was shown to be 47% of a home's s
   other disc, if they keep one. A train cannot jump with a yard disc away, since the two are the
   field's poles (3.22.7). Without the bow's collector the crops grow under lamps, as far as the
   power the rings keep allows. How long a pair can live on its own is for the discs' pass.
+  *Since 2026-12-22* (1.23) a ring has no jump of its own, so rings whose disc is away stay where they
+  are until it comes back, or until another disc comes for them.
 - **What it saves** (derived: the fleet-train research's section 12, `shield-depth.js` and
   `material-rings.js`): the steel ship falls from 1.14 to 0.75 Gt and from 35 to 32 GWh a home
   (1.14); a ten-ring train of ring D's size from 9.5 to 5.0 Gt, which nearly doubles its push on the
@@ -694,8 +697,8 @@ same day** (question 37): "Also, let's only have one disc." What he wants from t
   from behind, and Arrivals stays where it was. The bow keeps only a light still mast on the
   spine's end, carrying the crops' light (3.22.9), which now goes straight down the axis, since
   with no shield anywhere there is nothing for the bow disc's labyrinth to stop, and the jump
-  field's second pole, a fitting, not a disc. (1.19 moves the collector beside the bow, out of the
-  view, and leaves the mast a turning mirror.) At the bow instead, the disc would keep the
+  field's second pole, a fitting, not a disc, with no jump core in it (1.23). (1.19 moves the
+  collector beside the bow, out of the view, and leaves the mast a turning mirror.) At the bow instead, the disc would keep the
   collector's mount but its still homes would look down the train.
 - **The yard grows the train sternward:** it builds each new ring round its rim and jacks itself
   back along the spine, so the newest ring still sits next to the yard (3.22.5).
@@ -788,7 +791,8 @@ ship of 1.14 with one disc (1.18). Proposal, apart from the one disc and the ope
   hull that absorbs 10 to 20% of it (derived: 24.8 km2 side-on at 1,361 W/m2), which the skin's
   louvres shed (3.22.9's thermostat). A planet's shadow, 72 minutes a day at most in a one-day
   orbit near the equinoxes, turns the crops' lamps on.
-- **The jump field's second pole** is a fitting on the mast, as 1.18 says.
+- **The jump field's second pole** is a fitting on the mast, as 1.18 says. It has no jump core: only
+  the disc jumps (1.23).
 - **What follows:** the generator draws one disc at the stern and, later, the mast (ship-gen is
   told); the collector beside the bow and its tether are a sunlight rung of their own (3.22.9).
 
@@ -958,6 +962,61 @@ Planned the same day, each in its own document, with nothing built. Each ends wi
   of steel; about 50,000 t each, two in a ring and one in the disc ([gene-vault.md](gene-vault.md)).
 - **Sealing:** a holed hall stays open and the ring's air feeds it through flaps in the deck; small rooms
   shut ([ship-life-support.md](ship-life-support.md) section 13).
+
+### 1.23 Decided 2026-12-22: the discs jump, the rings do not, in hops with stops between the stars
+
+His words, answering question 10b (his answers of 2026-11-03 and 2026-11-07 differed on whether the
+motherships jump):
+
+> "The discs were what allowed the jumping. The rings don't have jump ability themselves. The discs are kinda like tow trucks with habitats on them for the crew. They wouldn't make the full jump in one go. It'd be some arbitrary distance so that we have stops between stars for gathering material and a recharge time for the jump."
+
+**Decided:**
+- **The disc has the jump.** The jump core is in the disc and nowhere else on the train (small craft
+  still jump by themselves, decided 2026-11-03). A ring has no jump of its own: a disc tows it, the way
+  a tow truck pulls a car. So the mast at the bow (1.18), which holds the far end of the disc's field,
+  carries no core and jumps nothing.
+- **People live on the disc:** its crew ("habitats on them for the crew").
+- **A crossing is several hops, never one.** How far a hop goes is a number we choose.
+- **There are stops between the stars,** to gather material and to recharge the jump.
+
+**Two things that follow, which he has not said (J):**
+- **A disc can leave its rings and jump alone,** as a tow truck would. Its rings stay where they are,
+  sealed, with their own air and power (1.16), until it comes back. Another train's disc could come
+  for them instead, so rings that lose their disc wait for a rescue and are not lost.
+- **The disc's still homes (3.22.6) are its crew's.** Whether a disc's crew also keep a plot in a ring
+  is not asked yet (question 25).
+
+**The hops and the stops** (Proposal; the figures are derived by the fleet-train research's
+`stops.js`, its section 17). A hop is 1 light-year to start, the jump reach of
+game-setting-and-intro.md 3.3, and neighbouring stars are about 4.2 light-years apart (3.22.8):
+
+| A hop of | Hops to the next star | Stops between the stars |
+|---|---|---|
+| 0.5 light-years | 9 | 8 |
+| **1 light-year (the start)** | **5** | **4** |
+| 2 light-years | 3 | 2 |
+
+- **How long a stop lasts** is at least the recharge. By 3.22.7's sum, a 1 light-year hop takes
+  315 GWh for the steel ship, 16 hours on 20 GW of reactors. A ten-ring train needs 1,770 GWh, about
+  four days with all of that power or a week with half.
+- **The lamps and the jump share the reactors.** There is no star to light the crops at a stop. Lamps
+  at crop light on every floor of the steel ship would take 8.9 GW, and the recharge would then take
+  28 hours, not 16. Dimming them to leave sooner is a real choice for the crew.
+- **What there is to gather:** small icy and rocky bodies that drift between the stars
+  (game-setting-and-intro.md 3.2). The nearest is about 1 AU away, and 11 to 23 of them lie within the
+  drones' 3 AU reach ([drone-mining.md](drone-mining.md) section 2). One 200 m across is about 4 Mt,
+  some 120 t for each of the steel ship's homes. So a stop offers more than drones can carry off
+  while the jump recharges. What the fleet brings home depends on its haulers and on how long it
+  chooses to stay. A lone planet with no star is a rare find, and an event.
+- **A beacon at each stop** (J): beacons a light-year apart are what would keep the lifeline reaching
+  back to Earth (game-setting-and-intro.md 3.6), and the stops are a light-year apart too.
+- **Why not one long hop, or many tiny ones:** the jump's sum has an opening term, paid at every hop,
+  so short hops cost more in all; long hops give fewer stops to gather at.
+
+**As data** (`data/fleet/drive.ron`, planned): `hop_ly`, how far one hop goes; `charge`, the opening
+term and the kilowatt-hours a tonne a light-year; `recharge_power_gw`, what the reactors give it. The
+realistic mode works the recharge out from the ship's mass; the simplified mode uses one row,
+`recharge_hours`. The crew's upgrades raise the reach (game-setting-and-intro.md 3.4).
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
@@ -1473,7 +1532,8 @@ His question, 2026-11-06: "So this means while on the ship we'd be in 5% earth g
 (answered then: the spin gives 1 g on the drum floor, and thrust only leans it). His answer,
 2026-11-07: "We can introduce some sort of mechanic that requires no thrusting. Like a teleportation
 tech requires no thrusting." **Decided: the motherships cross between the stars by a jump, with no
-thrust while travelling.**
+thrust while travelling.** **Decided 2026-12-22: the disc makes the jump and tows the rings, in
+several hops with stops between the stars** (1.23).
 
 **Why a jump, in real physics.** Steady motion gives no weight at all (Newton's first law); only a
 change of speed does. Burning all the time at 0.05 g reaches 5.2% of light speed in a year and 47%
@@ -1486,9 +1546,9 @@ way, and the jump is the one the game already has for small craft.
 **The jump, as the game plays it (a game fiction, said so in the game's words, like the link in
 game-setting-and-intro.md 2.5):**
 
-- The jump drive is charged from the reactors over hours (the charge time, the reach and the energy
-  are data rows, Proposal: `data/fleet/drive.ron`, beside the fleet's upgrade lines of
-  game-setting-and-intro.md 3.4, where "Cruise speed" becomes the motherships' jump reach).
+- The jump drive is charged from the reactors over hours, again at every stop between two hops (1.23;
+  the charge time, the reach and the energy are data rows, Proposal: `data/fleet/drive.ron`, beside
+  the fleet's upgrade lines of game-setting-and-intro.md 3.4, where "Cruise speed" becomes the motherships' jump reach).
 - During the jump nothing pushes: the drum floor is a plain 1 g straight down and the spine is
   weightless. The ship arrives "moving with whatever it jumped to" (game-setting-and-intro.md 3.1),
   so no burn is needed to stop.
@@ -1496,8 +1556,8 @@ game-setting-and-intro.md 2.5):**
   course changes. Thrusters at the bow pull the ship along its axis (3.16: a long spine is pulled,
   never pushed), and small attitude thrusters turn it.
 - **This changes two earlier decisions**, which the plan records rather than hides: the 2026-11-03
-  "small craft jump, the motherships never do" (game-setting-and-intro.md 10.1; question 10b asks
-  him to confirm the change), and the premise of the 2026-09-15 decision that the spine has
+  "small craft jump, the motherships never do" (game-setting-and-intro.md 10.1; he confirmed the
+  change on 2026-12-22, question 10b), and the premise of the 2026-09-15 decision that the spine has
   gravity, since a jumping ship's spine is weightless (3.3).
 
 **What you feel during a manoeuvre.** The push adds along the axis, at right angles to the spin's
@@ -1971,7 +2031,9 @@ for air, water and industry, 6.3, since each home's household load is inside its
   free (E). Between the stars a homestead costs 24 to 112 kW a person, against the 1.45 kW the
   average American used in 2023 (the sizes research, 8.1).
 - **The cruise is a jump** (3.14), so if jumps are short, the fleet lives near stars almost all
-  the time. That makes question 3 the biggest number in the ship.
+  the time. That makes question 3 the biggest number in the ship. *Since 2026-12-22* the fleet also
+  stops between the stars, about four times a leg, to recharge and gather (1.23). The lamps are on
+  through every stop, so the length of the stops now decides how much light the reactors make.
 - **Lighting the whole floor at crop level (D) is not sensible between the stars.** A line of lamps
   on the axis cannot put 28 mol on a garden and 2.5 W/m2 on the path beside it. So the gardens
   have their own lamps under their glass, and the sunline gives daylight plus what the grass
@@ -2925,11 +2987,12 @@ In order, verbatim:
 - **Still homes and the main hub** sit in the stern disc. They see out through mirror relays (true
   colour, no radiation), and a small shuttered dome in the hub gives bare glass for short visits.
   From a ring they are 17 to 21 minutes away, door to door.
-- **The jump field spans the train between its two yard discs**, which are its poles. Everything
-  between them jumps: the rings, and craft parked in the bore or docked on the discs. The charge is
+- **The disc makes the jump and tows the train** (decided 2026-12-22, 1.23). Its field spans the train
+  from the disc to a second pole on the bow's mast (it was between two yard discs until 1.18).
+  Everything inside is carried along: the rings, and craft parked in the bore or docked on the disc. The charge is
   data, proportional to mass and distance.
 - **One ring a leg**, about 440 Mt and 6,960 TWh, 95% of the energy in the carbon hull. A leg
-  is the dwell at a star plus about 5 jumps. Combat draws on the same refined lines and fabricator
+  is the dwell at a star plus about 5 jumps, with 4 stops between them (1.23). Combat draws on the same refined lines and fabricator
   hours, so the ledger counts those, not tonnes.
 - **Food by sunlight**: the train's axis on the star, a still collector ahead of the bow, a mirror
   labyrinth through the bow disc, and a beam down the axis that each ring spreads out as a
@@ -3071,6 +3134,7 @@ without them the end ring's first homes take about 82 mSv a year more.
 |---|---|---|
 | Role | pulls a train, builds rings, carries the jump | caps a colony module; the "cab car" at its far end |
 | Yard | yes: the rim is the jig | no |
+| Jump core | yes: the only thing on a train that can jump (1.23) | no, so a colony stays (J) |
 | Jump pole | yes (3.22.7) | no |
 | Way gate core | carried | yes (3.19.3) |
 | Docks, Arrivals hall, parking | yes | yes, smaller |
@@ -3153,6 +3217,9 @@ limit:
 *Since 2026-12-19* (1.16) a still home's walls are its whole shield, and it needs a storm refuge of
 its own.
 
+*Since 2026-12-22* the disc is a tow truck "with habitats on them for the crew" (1.23), so the still
+homes are read as the disc's crew's (J): they go where the disc goes, with or without the rings.
+
 **Getting there**, from a ring's floor to the stern disc: a spoke lift up to the axis (13 minutes at
 10 m/s, 7.2% of g sideways, weight falling from 1 g to none on the way), a transfer car at the hub
 that spins its riders down from the ring's 0.34 rpm in 30 seconds, and the spine's rail at 0.1 g
@@ -3167,17 +3234,20 @@ exercise. Question 25.
 #### 3.22.7 The disc as the jump module
 
 His "the main teleportation module for the fleet jumping through space". The jump is fiction
-(3.14); everything around it follows the physics.
+(3.14); everything around it follows the physics. **Decided 2026-12-22** (1.23): the disc makes the
+jump, the rings cannot, and a crossing is several hops with stops between the stars.
 
-- **Where the hardware sits:** a jump core in each yard disc's solid centre. The two yard discs are
-  the field's poles, so **the field fills the cylinder between them**.
-- **What it carries:** everything inside the field, which is the rings, the spine, the collars,
-  craft docked on either disc, and craft parked in the bore. The bore is the vacuum inside the
+- **Where the hardware sits:** a jump core in the disc's solid centre, and nowhere else. The field's
+  other pole is a fitting on the bow's mast, with no core (1.18), so **the field fills the cylinder
+  between them**. (Until 1.18 the poles were two yard discs, each with a core.)
+- **What it carries:** everything inside the field, which is the rings, the spine, craft docked on
+  the disc, and craft parked in the bore. The bore is the vacuum inside the
   rings around the spine, sheltered by the rings and the discs: a harbour (since 1.16 from debris and the drive's exhaust,
   not from cosmic rays). Craft hold still there,
   clear of the spokes' planes and the sunbeam.
-- **How the fleet gathers:** each train jumps on its own field. A fleet jump is the trains jumping
-  together, on a countdown, to arrive together. Small craft come into a train's field to travel
+- **A disc alone** (J) closes its field round itself, so it can leave its rings, jump, and come back.
+- **How the fleet gathers:** each train jumps on its own disc's field. A fleet jump is the trains
+  jumping together, on a countdown, to arrive together, at a stop as at a star. Small craft come into a train's field to travel
   with it.
 - **The charge, a data row** (`data/fleet/drive.ron`, 3.14): energy = mass x (an opening term +
   c x distance). For a sense of scale: a 10-ring train (9.5 Gt) charged over 7 days at 20 GW for
@@ -3193,14 +3263,16 @@ His "the main teleportation module for the fleet jumping through space". The jum
   the way gate core home and builds gates as it builds rings; a colony's end disc carries its
   own way gate core.
 - **The jump reach and the link range** stay as game-setting-and-intro.md 3.3: one light-year each
-  at the start.
+  at the start. The reach is how long one hop can be.
 
 #### 3.22.8 Build pace, the fleet's budget and the ledger
 
 **One ring a leg.** His "building one ring take about the time it takes to travel between two
 stars". Neighbouring stars are about 4.2 light-years apart on average (derived from the census of
 the nearest 339 systems), so at the starting reach of 1 light-year a leg is about 5 jumps, plus
-the dwell at the star where the work happens.
+the dwell at the star where the work happens. *Since 2026-12-22* the leg also has 4 stops between the
+stars, where the jump recharges and drones gather (1.23). The yard's furnaces run on starlight, so
+what is gathered there waits for the next star (J).
 
 **What one bare ring D takes:** about 440 Mt and 6,960 TWh (69 GWh a home).
 - **By mass:** soil and homes 238 Mt, steel deck 126 Mt, carbon hull 40 Mt, roof 30 Mt, air 8 Mt.
@@ -3658,7 +3730,7 @@ Everything above is rows, not code (Proposal for the shapes):
 | `data/ship/bands/*.ron` | a band of a drum floor: from, to, use | `(from_m: 120.0, to_m: 383.0, use: "sectors")` |
 | `data/ship/sectors/*.toml` | a sector TEMPLATE (3.15): its cut (half ring), its three neighbourhoods, its civic heart, its farm band, its workshops | `half_ring` |
 | `data/ship/neighbourhoods/*.ron` | a TEMPLATE: the node's design, street pattern, plot slots by kind, size | `n-mixed-a` (12 homesteads, 16 cabins, a commons) |
-| `data/fleet/ships.ron`, `data/fleet/drive.ron` | a ship of the fleet (its drums by class and seed, its position, its jump state); the jump drive's reach, charge time and the manoeuvring cap (3.14) | 204 ships for a billion (3.16) |
+| `data/fleet/ships.ron`, `data/fleet/drive.ron` | a ship of the fleet (its drums by class and seed, its position, its jump state); the jump drive's reach, the length of a hop, the charge and recharge (1.23), and the manoeuvring cap (3.14) | 204 ships for a billion (3.16) |
 | ship file (data/blueprints/ship_structure.ron) | the authored or generated instances: neighbourhoods placed by (drum, sector, s, a), the ground layer, zones, plots with stable ids | plot `d1-s1-n1-h03` |
 | `data/blueprints/zone_types.ron` | each zone type's colour, its default hum source and `thermal_output` | |
 | `data/audio/hum_sources.ron` (music.md) | a hum source: kind, the ship's part it stands at, strength, colour | the sector's reactor pair |
@@ -3939,6 +4011,8 @@ settled, one marked OPEN keeps its recommendation until he answers.
    watt first. *Since 2026-12-15 this is the biggest number in the ship* (3.18.1): near a star a
    homestead ring averages about 2 kW a person, and between the stars 24 to 112 kW, depending on
    what the lamps light. If jumps are short (3.14), the fleet lives near stars almost all the time.
+   *Since 2026-12-22* it also stops between the stars to recharge and gather, about four times a leg
+   (1.23), and the lamps are on for all of that time.
 4. **One level or many for homes?** DECIDED 2026-11-06: one level, the drum floor; one homestead a
    plot, never stacked; homes may have their own storeys; apartments stack around an atrium (3.6).
 5. **What do we keep of today's home?** OPEN. *Recommendation:* the homestead design whole (your
@@ -3958,7 +4032,10 @@ settled, one marked OPEN keeps its recommendation until he answers.
 10. **Cruise thrust.** DECIDED 2026-11-07: a mechanic with no thrusting, the jump ("Like a
     teleportation tech requires no thrusting."), named as made up; thrust only to manoeuvre, at
     most 0.05 g, routinely 0.02 g; floors fixed (3.14).
-10b. **Do the motherships now jump?** (new) Your 2026-11-07 answer replaces the 2026-11-03 "small
+10b. **Do the motherships now jump?** **DECIDED 2026-12-22** (1.23): "The discs were what allowed the
+    jumping. The rings don't have jump ability themselves." In several hops, "so that we have stops
+    between stars for gathering material and a recharge time for the jump." As asked: your
+    2026-11-07 answer replaces the 2026-11-03 "small
     craft jump, the motherships never do" (game-setting-and-intro.md 10.1). *Recommendation:* yes,
     the whole fleet jumps between stars, small craft and drones jump short distances from it, and
     game-setting-and-intro.md's question 1 is re-read with that.
@@ -4087,9 +4164,12 @@ settled, one marked OPEN keeps its recommendation until he answers.
     windows (true colour, no radiation), bare glass only in the hub's shuttered dome; weightless
     living with a health rule, tracked in the realistic mode and a daily exercise in the simplified
     one. *Since 1.16* a still home's walls are its whole shield, and it needs a storm refuge of its
-    own.
-26. **The jump module** (new, 2026-12-18). OPEN. *Recommendation* (3.22.7): a jump core in each yard
-    disc, the field filling the train between them, craft travelling docked or parked in the bore;
+    own. *Since 1.23* the still homes are read as the disc's crew's (J). *Recommendation:* each of
+    them keeps a plot in a ring too, so nobody has to live weightless all the time.
+26. **The jump module** (new, 2026-12-18). **PARTLY DECIDED 2026-12-22** (1.23): the jump core is in
+    the disc and the rings have none; a crossing is several hops with stops to gather and recharge.
+    The rest is OPEN. *Recommendation* (3.22.7): the field filling the train from the disc to the
+    bow's mast, craft travelling docked or parked in the bore; a hop of 1 light-year to start;
     the charge a data row, mass x (an opening term + c x distance); the yard disc as the factory
     that "produce[s] more gates" (game-setting-and-intro.md 10.4).
 27. **The pace, the budget and the ledger** (new, 2026-12-18). OPEN. *Recommendation* (3.22.8):

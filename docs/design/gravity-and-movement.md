@@ -325,7 +325,8 @@ crossed, and then convert them. Same trick as the crowd's promotion boundary in
 
 **Replaced 2026-11-03:** the operator agreed to a jump between stars, first for small craft. The current
 statement is [game-setting-and-intro.md](game-setting-and-intro.md) 10.1, and
-[mothership-master-plan.md](mothership-master-plan.md) question 10b holds what is still his to confirm.
+[mothership-master-plan.md](mothership-master-plan.md) 1.23 holds how the motherships do it (decided
+2026-12-22): their discs jump and tow the rings, in several hops with stops between the stars.
 The torch-ship sums below still hold for every voyage inside a system.
 
 The operator asked whether a blink drive or a warp bubble is better, on the

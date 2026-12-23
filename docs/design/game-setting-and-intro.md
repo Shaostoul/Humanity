@@ -44,7 +44,8 @@ here.
 - death has three levels, Off, Simplified and Realistic (2.4, 5.4);
 - the death screen, the list of places to wake and the ledger's body line exist (2.2, 2.4, 7);
 - the desk would step in front of one opening, not two (5.8);
-- the motherships cross by a jump and push only to manoeuvre, so there is no drive glow on the
+- the motherships cross by a jump (since 2026-12-22 made by their discs, in several hops with stops
+  between the stars, 10.1) and push only to manoeuvre, so there is no drive glow on the
   approach (0, 1.2, 3.1, 5.1).
 
 **Whose words are whose.** The operator decides. His words are quoted exactly, with their date. A
@@ -114,7 +115,8 @@ design kept of them is in 2.1 (from (b)), 4.3 (from (d)) and section 5.
 - **The fleet's usual state, 2026-09-15** ([gravity-and-movement.md](gravity-and-movement.md)): "The
   most common state of the fleet is going to be in the perpetually forward motion going between stars
   so it makes sense the spine has gravity." *Changed 2026-11-07:* the cruise is a jump with no thrust
-  (10.1).
+  (10.1). *Since 2026-12-22* it is several hops, made by the ships' discs, with stops between the stars
+  to gather material and recharge (10.1).
 - **Faster than light, 2026-10-05** (the same document): "What
   do you think about having FTL but, designing the ships to survive indefinitely in case the FTL
   engines become permanently unavailable? Y'know, just incase the apocalypse happens... again." He
@@ -173,7 +175,7 @@ crew's standard implants, which the fleet fits in every new body" (2.4).
   [docs/game/intro_sequence.md](../game/intro_sequence.md) ("No apocalypse backstory, no trauma
   motivation, just curiosity, ambition, and the deep human need to explore and create"). This design
   keeps that subtext.
-- **Between the stars, by a jump.** Weight in a home is the drum's spin
+- **Between the stars, by jumps, with stops on the way** (decided 2026-12-22, 10.1). Weight in a home is the drum's spin
   ([gravity-and-movement.md](gravity-and-movement.md)). The drives push only for manoeuvring, so the
   spine is weightless on the way ([mothership-master-plan.md](mothership-master-plan.md) 3.14).
 - **No sun between the stars.** [closed-loop-test.md](closed-loop-test.md) already says every ship
@@ -366,6 +368,13 @@ What a light-year sphere between the stars holds (computed; the sources are in t
   2023), though a 2024 model predicts about 2. That gives roughly one chance in four (or in forty) of
   a rogue planet. A planet inside the link is an event, the kind a server remembers.
 
+**This is what the fleet stops for** (decided 2026-12-22, 10.1). A crossing is several hops, and at each
+stop between two stars the fleet gathers material while the jump recharges. The everyday find is one of
+those small bodies: the nearest is about 1 AU away, and 11 to 23 lie within the drones' 3 AU reach
+([drone-mining.md](drone-mining.md) section 2). One of them 200 m across is about 4 Mt, more than drones
+carry off in one stop. How long a hop and a stop are is data, worked through in
+[mothership-master-plan.md](mothership-master-plan.md) 1.23.
+
 [closed-loop-test.md](closed-loop-test.md) says "There is no mine between the stars". That is true
 without jumps, and it is the honest reason the fleet's loops are closed. With jumps, the mine is every
 one of those bodies, and the closed loops become the fleet's insurance (his 2026-10-05 proposal:
@@ -381,7 +390,8 @@ saying why.
 - The **link range** is how far around each mothership (and each beacon) a mind stays on two
   supports. 1 light-year to start.
 - The **jump reach** is how far one jump can take a craft from where it starts. 1 light-year to
-  start, and a jump starts from a mothership or a beacon.
+  start, and a jump starts from a mothership or a beacon. It is also how far a mothership's own hop goes:
+  about 5 hops to a neighbouring star 4.2 light-years away, with 4 stops between (10.1).
 - On day one they are equal, so everything a new player can reach is inside the link: no death can
   be final for anyone who has not chosen to go further. That is safe by default.
 - When the crew's upgrades take the jump reach past the link range, **the band between the two is
@@ -478,7 +488,8 @@ types with no place yet (`data/blueprints/zone_types.ron`).
   mission writes itself. Service runs are a standing reason to fly.
 - **The thread home** (question 3): if the fleet set down a beacon behind it every light-year since
   it left, the link reaches Earth, transports can bring new crew from Earth, designs arrive at once,
-  and a trip home is a chain of jumps.
+  and a trip home is a chain of jumps. The fleet stops about once a light-year anyway (10.1), so each
+  stop is the natural place to set one down (J).
 - **On a server:** a small table of beacons (id, position in light-years, radius, power, state),
   changed rarely and told to everyone in the world when it changes.
 
@@ -932,7 +943,7 @@ The questions as first asked are in the record. Where each one stands:
 
 | Question | Where it stands |
 |---|---|
-| 1. The jump | "Agreed" 2026-11-03: small craft jump. His 2026-11-07 answer let the motherships cross without thrust (10.1); [mothership-master-plan.md](mothership-master-plan.md) question 10b asks him to confirm that they jump too |
+| 1. The jump | "Agreed" 2026-11-03: small craft jump. His 2026-11-07 answer let the motherships cross without thrust (10.1), and on 2026-12-22 he settled how: the ships' discs jump and tow the rings, which cannot, in several hops with stops between the stars (10.1; [mothership-master-plan.md](mothership-master-plan.md) 1.23) |
 | 2. Where is the fleet now? | Answered 2026-12-20 (10.5): between the stars before release, once the basics work in our own solar system; at v1.0, sealed in Agartha's system. "At Earth" stays a row a world can choose |
 | 3. Does the link reach Earth? | Open, below |
 | 4. Can a jump end beyond the link? | Open, below |
@@ -1013,9 +1024,20 @@ him to play with.
 the time or coast, he answered: "We can introduce some sort of mechanic that requires no thrusting.
 Like a teleportation tech requires no thrusting." So the mothership plan now writes the cruise
 between stars as a jump with no thrust, named as made up, and thrust only for manoeuvring
-([mothership-master-plan.md](mothership-master-plan.md) 3.14; its question 10b asks him to confirm
-that the motherships now jump). On drones he said: "Maybe not jump between stars but, at least jump
+([mothership-master-plan.md](mothership-master-plan.md) 3.14; he confirmed it on 2026-12-22, below). On drones he said: "Maybe not jump between stars but, at least jump
 to discovered nearby asteroids/comets/whatever." ([drone-mining.md](drone-mining.md)).
+
+**2026-12-22, how the motherships jump.** Asked which part of a ship jumps, since his two answers above
+differ, he said: "The discs were what allowed the jumping. The rings don't have jump ability themselves.
+The discs are kinda like tow trucks with habitats on them for the crew. They wouldn't make the full jump
+in one go. It'd be some arbitrary distance so that we have stops between stars for gathering material and
+a recharge time for the jump."
+
+So the still disc at a ship's stern makes the jump and tows the turning rings, and a crossing is
+several hops. A stop between the stars has two jobs: gathering (3.2 says what is out there) and
+recharging. The hop's length and the recharge are data rows, planned in the ship's drive file
+([mothership-master-plan.md](mothership-master-plan.md) 1.23). Two things follow that he has not said
+(J): a disc can leave its rings and jump alone, and the homes on it are its crew's.
 
 - **Designed 2026-11-03: [respawn-and-revival.md](respawn-and-revival.md)** (the field lifeline,
   Hardcore's costs side by side, magic's options, everything respawning costs and gives; twelve

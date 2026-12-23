@@ -80,6 +80,7 @@ The scripts sit beside this note; each runs with `node <file>.js` and prints eve
 | `mass-per-home.js` | what a home's share of the train weighs, part by part; a rule of thirds by mass and by output; an allotment by where a thing sits (section 14) |
 | `shield-depth.js` | how strong space radiation is near a star and between stars, what each depth of shield costs a ring, and the dose on a floor for three designs (section 12) |
 | `open-end.js` | one disc a train: what the open end shows from a floor, the collector beside the bow and its beam, how close a ship can watch a planet (section 16) |
+| `stops.js` | the stops between two stars: how many, how long a recharge takes, what drifts within reach (section 17) |
 
 Marks: **(S)** a source, listed at the end; **(D)** derived by these scripts or the scripts they
 reuse; **(J)** a judgement, to be replaced by a source when one is found. Everything not marked
@@ -463,7 +464,7 @@ gave c = 0.168, 0.180 and 0.120: the same charge on half the mass.)
 
 **The leg** (D, from S): Reylé and others count 339 star systems within 10 parsecs. Taken as a
 random scatter, neighbours are on average about 4.2 light-years apart, so at the starting reach of
-1 light-year a leg is about 5 jumps.
+1 light-year a leg is about 5 jumps, with 4 stops between them (section 17).
 
 ## 8. Build pace
 
@@ -1027,6 +1028,26 @@ planet. Or the sun." The design is [the master plan's 1.18 and 1.19](../../../de
   planet on the axis is seen through the bow ring's glazed front wall (master plan 1.19).
 - **Not settled:** the mast's own structure, the collector's tether and how it swings round the mast,
   and the spokes and hub bearings under the one-day orbit's couple, for the structural pass.
+
+## 17. The stops between two stars (2026-12-22)
+
+The operator, 2026-12-22: "They wouldn't make the full jump in one go. It'd be some arbitrary distance so
+that we have stops between stars for gathering material and a recharge time for the jump." `stops.js`
+works out what that gives (master plan 1.23). All (D) from the inputs it names:
+
+- **Hops:** at the starting reach of 1 light-year, 5 hops to a neighbouring star with 4 stops between; at
+  half a light-year 9 and 8; at 2 light-years 3 and 2.
+- **Recharge**, on section 7's 20 GW and its 0.354 kWh a tonne a light-year (J), with no opening term: 315
+  GWh for the steel ship as the generator makes it (0.89 Gt), 16 hours; 1,770 GWh for the 5.0 Gt train,
+  89 hours, or 7.4 days on half the power.
+- **The lamps compete for that power.** Section 4's 10.6 GW for crop light on all of ring D's floor is 8.9
+  GW on the steel ship's two floors, which leaves 11.1 of the 20 GW: 28 hours to recharge.
+- **Bodies in reach:** at 0.1 to 0.2 a cubic AU (S, Do, Tucker and Tonry 2018, read for
+  [game-setting-and-intro.md](../../../design/game-setting-and-intro.md) 3.2) the nearest is 1.19 to 0.95 AU
+  away and 11 to 23 lie within 3 AU. Taking each as 200 m across and as heavy as water ice (J), one is 4.2
+  Mt and a stop's bodies come to 47 to 95 Mt. A leg's four stops hold 189 to 379 Mt, against 348 Mt for one
+  more steel ring. That compares weight only: how much of such a body is metal is not known here, so a ring
+  is still built from a star's asteroids.
 
 ## Sources
 
