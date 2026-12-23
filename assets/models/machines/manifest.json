@@ -1,6 +1,28 @@
 {
   "_comment": "Written by scripts/blender/build.js (just blender-models): what each model here was made from and what came out. Never edited by hand.",
   "models": {
+    "ceramic_printer": {
+      "script": "ff71159572506f30",
+      "triangles": 8436,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.5,
+        1.201,
+        0.518
+      ],
+      "row_size_m": [
+        0.5,
+        1.2,
+        0.5
+      ],
+      "blender": "5.3.1",
+      "bytes": 603496
+    },
     "kitchen_sink": {
       "script": "053939d23edfa562",
       "triangles": 5472,
@@ -21,6 +43,50 @@
       ],
       "blender": "5.3.1",
       "bytes": 471408
+    },
+    "metal_printer": {
+      "script": "de9b3fa6728029cd",
+      "triangles": 9828,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.61,
+        1.296,
+        0.641
+      ],
+      "row_size_m": [
+        0.61,
+        1.295,
+        0.61
+      ],
+      "blender": "5.3.1",
+      "bytes": 635888
+    },
+    "plastic_printer": {
+      "script": "3ce2ded10e30a744",
+      "triangles": 7012,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.61,
+        1.295,
+        0.618
+      ],
+      "row_size_m": [
+        0.61,
+        1.295,
+        0.61
+      ],
+      "blender": "5.3.1",
+      "bytes": 547192
     },
     "shower": {
       "script": "0de7a83c8368a919",
@@ -86,6 +152,27 @@
       ],
       "blender": "5.3.1",
       "bytes": 611148
+    },
+    "water_tank": {
+      "script": "2de65cd7bd0cf322",
+      "triangles": 11288,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        1.778,
+        2.193,
+        1.786
+      ],
+      "row_size_m": [
+        1.8,
+        2.2,
+        1.8
+      ],
+      "blender": "5.3.1",
+      "bytes": 697700
     }
   }
 }

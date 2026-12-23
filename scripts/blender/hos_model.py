@@ -208,6 +208,36 @@ class Model:
         bpy.context.object.scale = (1, 1, deep / r)
         return self._finish(surface)
 
+    def turned(self, surface, profile, at=(0, 0, 0), along="z", seg=64):
+        """A shape turned on a lathe: `profile` is its outline as (radius, height) pairs from the
+        bottom up, spun round the line through `at` (a tank with ribs, a bowl, a knob)."""
+        mesh = bpy.data.meshes.new("turned")
+        verts, faces, rows = [], [], []
+        for r, z in profile:
+            if r < 1e-6:
+                rows.append([len(verts)])
+                verts.append((0, 0, z))
+            else:
+                rows.append(list(range(len(verts), len(verts) + seg)))
+                verts += [(r * math.cos(2 * math.pi * k / seg), r * math.sin(2 * math.pi * k / seg), z) for k in range(seg)]
+        for low, high in zip(rows, rows[1:]):
+            for k in range(seg):
+                n = (k + 1) % seg
+                ring = [low[k % len(low)], low[n % len(low)], high[n % len(high)], high[k % len(high)]]
+                faces.append([v for i, v in enumerate(ring) if v not in ring[:i]])
+        for row, up in ((rows[0], False), (rows[-1], True)):
+            if len(row) > 1:
+                faces.append(row if up else row[::-1])
+        mesh.from_pydata(verts, [], faces)
+        o = bpy.data.objects.new("turned", mesh)
+        o.location = at
+        o.rotation_euler = {"x": (0, math.radians(90), 0), "y": (math.radians(90), 0, 0), "z": (0, 0, 0)}[along]
+        self.scene.collection.objects.link(o)
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        return self._finish(surface)
+
     def pipe(self, surface, r, points, bend=0.02, seg=8, sides=12):
         """A round pipe of radius `r` through `points`, each corner turned in `seg` steps on a curve
         that starts `bend` before it (a tap's neck, a hose, a drain)."""
