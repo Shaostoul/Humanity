@@ -278,7 +278,7 @@ impl Renderer {
             Some(d) if self.cloud_temporal_mat.is_some() => {
                 let d2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
                 if let Some(f) = self.cloud_composite_frame.as_ref() {
-                    let eye = camera.effective_position();
+                    let eye = camera.drawn_from();
                     let dc = ((eye.x - f.center[0]).powi(2)
                         + (eye.y - f.center[1]).powi(2)
                         + (eye.z - f.center[2]).powi(2))
@@ -319,7 +319,7 @@ impl Renderer {
                         if !f.sentinel_ok {
                             return false;
                         }
-                        let eye = camera.effective_position();
+                        let eye = camera.drawn_from();
                         let dc = ((eye.x - f.center[0]).powi(2)
                             + (eye.y - f.center[1]).powi(2)
                             + (eye.z - f.center[2]).powi(2))
@@ -563,7 +563,7 @@ impl Renderer {
             const SHADOW_MAP_SIZE: f32 = SUN_SHADOW_MAP_SIZE;
             let extent = SUN_SHADOW_EXTENT_M;
             let sun = sun_dir.normalize();
-            let center = camera.effective_position();
+            let center = camera.drawn_from();
             let up = if sun.y.abs() > 0.95 { Vec3::Z } else { Vec3::Y };
             let view_m = glam::camera::rh::view::look_at_mat4(center + sun * 4000.0, center, up);
             // DEPTH RANGE, tightened v0.1058. The light sits at center + sun*4000
@@ -762,7 +762,7 @@ impl Renderer {
                 // coarsest horizon patch that could still poke a triangle
                 // into the box; the old 65 km bound re-rasterized thousands
                 // of far patches into the 4096 map every frame for nothing.
-                let cast_center = camera.effective_position();
+                let cast_center = camera.drawn_from();
                 for (i, obj) in objects.iter().enumerate() {
                     if i >= MAX_OBJECTS {
                         break;
@@ -1479,7 +1479,7 @@ impl Renderer {
                         let fwd = -glam::Vec3::new(vm.row(2).x, vm.row(2).y, vm.row(2).z);
                         let right = glam::Vec3::new(vm.row(0).x, vm.row(0).y, vm.row(0).z);
                         let up = glam::Vec3::new(vm.row(1).x, vm.row(1).y, vm.row(1).z);
-                        let eye = camera.effective_position();
+                        let eye = camera.drawn_from();
                         self.cloud_resolve.render(
                             &self.device,
                             &self.queue,
@@ -1912,7 +1912,7 @@ impl Renderer {
             let fwd = -glam::Vec3::new(vm.row(2).x, vm.row(2).y, vm.row(2).z);
             let right = glam::Vec3::new(vm.row(0).x, vm.row(0).y, vm.row(0).z);
             let up = glam::Vec3::new(vm.row(1).x, vm.row(1).y, vm.row(1).z);
-            let eye = camera.effective_position();
+            let eye = camera.drawn_from();
             // The screen accumulation IS the cloud image (v0.1261); the
             // old crossfade weight survives only as the arming ramp.
             let screen_view = &cs.views[cs.cur.get()];

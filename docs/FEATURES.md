@@ -6148,6 +6148,13 @@ person. The ship's medics see to whoever is left within the hour, and nobody die
 bright tops as the raiders. A hit only marks somebody out, and everything is as it was when it ends. The ship
 holds one after five hours played, before a character's first real attack. Settings > Gameplay > Attacks: a
 level of its own, Drills only, and a button, Hold a drill now.
+**How a hit feels (2026-12-23):** a blow is heard, your arm swings or punches, what you hit leans away and gets
+lighter for a moment, and falls over when it dies. A hit on you moves the picture a little, never your aim,
+your reach or your body, and a mark at the edge of the screen shows where it came from. So does a door giving way,
+and the steps of something heavy that is after you. Settings > Animations > Camera shake: 0 to 100%; Reduce
+motion turns the movement off. Every sound has a mark or words beside it. Data: `data/combat/hit_feel.ron`,
+`data/characters/gestures.ron`; code: `crates/humanity-systems/src/hit_feel.rs`, `src/engine/hit_feel.rs`,
+`crates/humanity-animation/src/gesture.rs`; sounds: `scripts/make-hit-sounds.js`.
 - Native: `crates/humanity-systems/src/combat/` (system, `player_swing`, damage types),
   `crates/humanity-systems/src/ai/mod.rs` (behavior machine + bites, `make_attacker`),
   `crates/humanity-systems/src/ai/hunt.rs` (the way to a target), `src/engine/creature_ground.rs`

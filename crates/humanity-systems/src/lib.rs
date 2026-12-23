@@ -40,6 +40,8 @@ pub mod sim_seed;
 pub mod notices;
 /// What a person can do about an attack without fighting (alien invasions rung 3a, 2026-12-22).
 pub mod attack_jobs;
+/// What a blow does to the picture, the bodies and the ear (2026-12-23).
+pub mod hit_feel;
 /// An attack on the ship, from its warning to its end (alien invasions rung 2, 2026-12-22).
 pub mod attacks;
 pub mod farming;

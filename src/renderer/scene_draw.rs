@@ -635,7 +635,7 @@ impl Renderer {
             &self.depth_view,
             view,
             view_proj,
-            camera.effective_position(),
+            camera.drawn_from(),
             sun_dir,
             camera.aspect,
             self.godray_intensity * weather_scale.clamp(0.0, 1.0),

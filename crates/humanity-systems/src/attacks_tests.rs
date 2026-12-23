@@ -8,6 +8,7 @@
 use super::*;
 use crate::ai::{AISystem, CreatureGround, PLAYER_FEET_KEY};
 use crate::combat::damage::DamageEvent;
+use crate::hit_feel::KEY_HITS;
 use humanity_core::ecs::components::Wallet;
 use humanity_ship::crowd_nav::{CrowdParams, FloorRect};
 use humanity_ship::wall_collision::WallSegment;
@@ -90,6 +91,7 @@ impl Scene {
         let mut data = DataStore::new();
         notices::register(&mut data);
         data.insert("damage_events", Mutex::new(Vec::<(u64, DamageEvent)>::new()));
+        data.insert(KEY_HITS, Mutex::new(Vec::<Hit>::new()));
         let csv = std::fs::read(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/creatures.csv")).expect("creatures.csv reads");
         data.insert("creature_registry", CreatureRegistry::from_csv(&csv).expect("creatures.csv parses"));
         data.insert(sim_seed::SLOT, 7u64);
@@ -194,6 +196,11 @@ impl Scene {
         }
     }
 
+    /// What was felt since this was last asked.
+    fn felt(&self) -> Vec<Hit> {
+        std::mem::take(&mut *self.data.get::<Mutex<Vec<Hit>>>(KEY_HITS).unwrap().lock().unwrap())
+    }
+
     fn hurt(&self) -> Vec<Hurt> {
         self.now(|a| a.hurt.clone())
     }
@@ -293,6 +300,30 @@ fn left_alone_they_break_in_take_what_they_want_and_leave() {
     let mut said = notices::take(&s.data, notices::WORLD);
     said.retain(|n| !n.starts_with("Hurt when the door gave") && !n.starts_with("The medics"));
     assert_eq!(said.len(), 3, "the warning, the end, the door mended: {said:?}");
+}
+
+/// EVERY BLOW ON THE DOOR IS SOMEBODY'S, and they take turns at it: each is felt at the door, with who
+/// struck it and where they stood, so the one you hear is the one you see lean in. The door giving way
+/// is felt once, after the last of them.
+///
+/// RED 2026-12-23 with the first one there always the one to strike: "1 of them strike".
+#[test]
+fn the_blows_on_a_door_are_struck_in_turn() {
+    let mut s = Scene::new(400.0, Level::Few);
+    s.start();
+    s.until(Some(Stage::Breach), 40.0);
+    s.felt();
+    s.until(Some(Stage::Inside), 60.0);
+    let mut felt = s.felt();
+    let gave = felt.iter().position(|h| h.what == What::DoorGave).expect("the door giving way is felt");
+    felt.truncate(gave + 1);
+    assert!(felt.pop().is_some_and(|h| h.at.distance(Vec3::new(7.5, h.at.y, WALL_Z)) < 0.1));
+    assert!(felt.len() >= 4 && felt.iter().all(|h| h.what == What::DoorHit && h.at.distance(Vec3::new(7.5, h.at.y, WALL_Z)) < 0.1), "{felt:?}");
+    let mut who: Vec<_> = felt.iter().map(|h| h.by.expect("somebody struck it")).collect();
+    assert!(felt.iter().all(|h| h.from.is_some_and(|f| f.distance(h.at) < 3.0)), "from beside the door: {felt:?}");
+    who.sort();
+    who.dedup();
+    assert!(who.len() > 1, "{} of them strike", who.len());
 }
 
 /// A DOOR THAT HOLDS LONG ENOUGH IS HELD: they give up when the breach's time is over, and leave.
@@ -799,7 +830,10 @@ fn a_raider_who_is_hit_is_out_of_the_drill() {
         let said = crate::combat::player_swing(&mut s.world, &s.data, *e, feet, "Fists", "unarmed", 1000.0, 2.0);
         assert!(said.contains("marked out"), "{said}");
     }
+    s.felt();
     combat.tick(&mut s.world, DT, &s.data);
+    let felt = s.felt();
+    assert!(felt.len() == raiders.len() && felt.iter().all(|h| h.what == What::Given && h.struck.is_some_and(|e| raiders.contains(&e))), "each is felt, though it takes nothing: {felt:?}");
     for e in &raiders {
         assert!(s.world.get::<&Dead>(*e).is_err() && s.world.get::<&Health>(*e).is_ok_and(|h| h.current == h.max), "nobody is hurt");
     }

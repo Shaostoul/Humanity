@@ -23,6 +23,10 @@
 // warping plays each clip at the rate that keeps its feet still (the root-motion file's own travel is
 // recorded beside them: an artist's choice, not the feet's).
 //
+// WHEN EACH STRIKE LANDS (2026-12-23) is measured the same way, from the hands: the moment a hand is
+// furthest ahead of the hips. data/characters/gestures.ron's `lands_s` takes these numbers, so a blow is
+// heard and felt when the arm gets there.
+//
 //   node scripts/gen-quaternius-clips.js            write the files (needs the download)
 //   node scripts/gen-quaternius-clips.js --check    exit 1 if the committed files differ
 //   --src DIR    the download's folder (default HUMANITY_QUATERNIUS_SRC, else
@@ -65,10 +69,15 @@ const CLIPS = [
   'Crouch_Idle_Loop', 'Crouch_Fwd_Loop',
   'Jump_Start', 'Jump_Loop', 'Jump_Land',
   'Sitting_Enter', 'Sitting_Idle_Loop', 'Sitting_Exit',
+  // How a hit feels (2026-12-23, data/characters/gestures.ron).
+  'Punch_Cross', 'Punch_Jab', 'Sword_Attack', 'Hit_Chest',
 ];
 // The gaits whose ground speed is measured, and the feet they are measured on.
 const GAITS = ['Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Crouch_Fwd_Loop'];
 const FEET = ['ball_l', 'ball_r'];
+// The strikes whose landing is measured, and the hands it is measured on.
+const STRIKES = ['Punch_Cross', 'Punch_Jab', 'Sword_Attack'];
+const HANDS = ['hand_l', 'hand_r'];
 
 // ── Reading a GLB ─────────────────────────────────────────────────────────
 function readGlb(buf) {
@@ -157,6 +166,23 @@ function gaitSpeed(json, accessor, rest, anim) {
   }
   speeds.sort((x, y) => x - y);
   return speeds.length ? speeds[Math.floor(speeds.length / 2)] : 0;
+}
+
+/** When a strike lands (see the header): the hand, the second, and how far ahead of the hips it is. */
+function strikeLands(json, accessor, rest, anim) {
+  const tracks = tracksOf(json, accessor, anim);
+  const times = accessor(anim.samplers[anim.channels[0].sampler].input);
+  const at = (name) => json.nodes.findIndex((nd) => nd.name === name);
+  const hips = at('pelvis');
+  let best = { ahead: -Infinity };
+  for (let k = 0; k < times.length; k++) {
+    const pose = poseAt(json, rest, tracks, k);
+    for (const h of HANDS) {
+      const ahead = pose[at(h)].p[2] - pose[hips].p[2];
+      if (ahead > best.ahead) best = { ahead, hand: h, seconds: times[k] - times[0] };
+    }
+  }
+  return best;
 }
 
 function tracksOf(json, accessor, anim) {
@@ -248,6 +274,7 @@ function build(src) {
     const times = accessor(anim.samplers[anim.channels[0].sampler].input);
     const entry = { name, seconds: times[times.length - 1] - times[0], kept, dropped };
     if (GAITS.includes(name)) entry.speed = gaitSpeed(json, accessor, rest, anim);
+    if (STRIKES.includes(name)) entry.lands = strikeLands(json, accessor, rest, anim);
     if (rmTravel[name]) entry.rm = rmTravel[name];
     report.push(entry);
     return { name, samplers, channels };
@@ -302,6 +329,15 @@ function sourceNote(files, report) {
     '| Clip | Seconds | Channels kept (left at rest) | Speed from the feet, m/s | Root-motion travel, m/s |',
     '|---|---:|---:|---:|---:|',
     ...report.map((r) => `| ${r.name} | ${r.seconds.toFixed(3)} | ${r.kept} (${r.dropped}) | ${r.speed != null ? r.speed.toFixed(3) : ''} | ${r.rm && r.rm.metres ? (r.rm.metres / r.rm.seconds).toFixed(3) : ''} |`),
+    '',
+    '## When each strike lands',
+    '',
+    'The moment a hand is furthest ahead of the hips (the converter\'s header), the number',
+    '`data/characters/gestures.ron` uses.',
+    '',
+    '| Clip | Hand | Seconds in | Ahead of the hips, m |',
+    '|---|---|---:|---:|',
+    ...report.filter((r) => r.lands).map((r) => `| ${r.name} | ${r.lands.hand} | ${r.lands.seconds.toFixed(3)} | ${r.lands.ahead.toFixed(2)} |`),
     '',
     '## Output hashes (SHA-256)',
     '',

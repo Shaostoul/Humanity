@@ -33,6 +33,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::ai::{self, Errand};
 use crate::attack_jobs::{self, Fighting, Hurt, Target, Work};
+use crate::hit_feel::{self, Hit, What};
 use crate::livestock::CreatureRegistry;
 use crate::{notices, sim_seed, words};
 
@@ -361,8 +362,6 @@ pub enum Sound {
     Alarm,
     Rattle,
     Out,
-    Blow,
-    Forced,
     AllClear,
     /// Somebody at a job.
     Work(attack_jobs::Heard),
@@ -412,7 +411,7 @@ impl Attack {
 }
 
 /// The marker on every body an attack put in the world, so none outlives it.
-struct Attacker;
+pub(crate) struct Attacker;
 
 pub fn register(data: &mut DataStore) {
     data.insert(STATE_KEY, Mutex::new(Attacks::default()));
@@ -473,11 +472,13 @@ pub struct AttackSystem {
     draws: sim_seed::Stream,
     /// Seconds until the door, or the warning's crate, is heard again.
     heard_in_s: f32,
+    /// How many blows have been struck, so they take turns.
+    blows: u32,
 }
 
 impl Default for AttackSystem {
     fn default() -> Self {
-        AttackSystem { draws: sim_seed::Stream::new(sim_seed::ATTACKS), heard_in_s: 0.0 }
+        AttackSystem { draws: sim_seed::Stream::new(sim_seed::ATTACKS), heard_in_s: 0.0, blows: 0 }
     }
 }
 
@@ -714,12 +715,16 @@ impl AttackSystem {
                 now.braced -= on_braces;
                 now.door -= hit - on_braces;
                 if blows > 0.0 && self.heard_in_s <= 0.0 {
-                    a.sounds.push((Sound::Blow, door));
+                    // They take turns at it.
+                    let at_it: Vec<&Body> = now.bodies.iter().filter(|b| working(b)).collect();
+                    let who = at_it[self.blows as usize % at_it.len()];
+                    hit_feel::push(r.data, Hit { from: Some(Vec3::from_array(who.at)), by: who.entity, ..Hit::new(What::DoorHit, door) });
+                    self.blows = self.blows.wrapping_add(1);
                     self.heard_in_s = BLOW_EVERY_S;
                 }
                 if now.door <= 0.0 || skip {
                     (now.door, now.braced, now.forced) = (0.0, 0.0, true);
-                    a.sounds.push((Sound::Forced, door));
+                    hit_feel::push(r.data, Hit::new(What::DoorGave, door));
                     // The crew who were at it.
                     attack_jobs::hurt_some(a, way, now.here() as u32, now.drill, r.data, |n| self.draws.primed().random_range(0..n));
                     turn(&mut now, Stage::Inside, row.inside_s);

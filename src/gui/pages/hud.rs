@@ -17,6 +17,9 @@ pub mod markers;
 /// The card at the top while the ship is under attack (alien invasions rung 2, 2026-12-22).
 #[path = "hud_attack.rs"]
 pub mod attack;
+/// The mark at the screen's edge towards where a hit came from (2026-12-23).
+#[path = "hud_hit.rs"]
+pub mod hit;
 
 /// The hotbar's slots, points, and where their top edge stands: markers keep over it (hud_markers.rs).
 const HOTBAR_SLOT: f32 = 44.0;
@@ -502,9 +505,11 @@ pub fn draw(
                 crate::gui::widgets::notice_banner::paint(painter, theme, screen, b, b.opacity());
             }
             // An attack on the ship: what is known of it, while it lasts.
-            if let Some(a) = &state.world.attack {
-                attack::paint(painter, theme, screen, a, state.updates.notify.banner.is_some());
-            }
+            let banner = state.updates.notify.banner.is_some();
+            let attack_card = state.world.attack.as_ref().map(|a| attack::paint(painter, theme, screen, a, banner));
+            // Where a hit came from, near the edge of the screen, clear of the cards up there.
+            let cards_end = attack_card.map(|c| c.bottom()).or(banner.then_some(screen.top() + attack::UNDER_A_BANNER));
+            hit::paint(painter, theme, screen, cards_end, &state.world.hit_marks);
             // A built piece in hand with its ghost standing: E BUILDS it
             // (engine/build_place.rs runs ahead of the whole E chain), so no
             // other "[E] ..." prompt may show (review of the shelter commit:

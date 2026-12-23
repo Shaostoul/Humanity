@@ -22,6 +22,7 @@ use humanity_core::hot_reload::data_store::DataStore;
 use crate::words;
 use damage::{DamageEvent, DamageType};
 use effects::StatusEffect;
+use crate::hit_feel::{self, Hit, What};
 
 /// Game-seconds a dead creature lingers before despawning.
 const CREATURE_DECAY_S: f32 = 20.0;
@@ -98,6 +99,7 @@ pub fn player_swing(
         Err(_) => return words::t("hud.nothing_in_reach").to_string(),
     };
     if (target_pos - feet).length() > range + TARGET_BODY_M {
+        hit_feel::push(data, Hit::new(What::Missed, feet));
         return words::t("combat.out_of_reach").to_string();
     }
     let target_name = world
@@ -113,6 +115,7 @@ pub fn player_swing(
                     amount: damage,
                     source_name: None,
                     source_is_player: true,
+                    by: None,
                 },
             ));
         }
@@ -122,6 +125,31 @@ pub fn player_swing(
         return words::tf("combat.marks_out", &[("target", &target_name)]);
     }
     words::tf("combat.hits", &[("with", &weapon_name), ("target", &target_name), ("damage", &format!("{damage:.0}"))])
+}
+
+/// Where the blow came from: the one who dealt it, or the player.
+fn struck_from(world: &hecs::World, data: &DataStore, event: &DamageEvent) -> Option<glam::Vec3> {
+    if event.source_is_player {
+        return data.get::<glam::Vec3>(crate::ai::PLAYER_FEET_KEY).copied();
+    }
+    let by = hecs::Entity::from_bits(event.by?)?;
+    world.get::<&Transform>(by).ok().map(|t| t.position)
+}
+
+/// The player gave a blow or took one, of `share` of full health: say so for the picture, the bodies and
+/// the ear (hit_feel.rs). What an ability does otherwise is its own to show.
+fn felt(world: &hecs::World, data: &DataStore, struck: hecs::Entity, event: &DamageEvent, share: f32) {
+    if event.damage_type != DamageType::Kinetic {
+        return;
+    }
+    let mine = world.get::<&humanity_core::ecs::components::Controllable>(struck).is_ok();
+    let what = match (mine, event.source_is_player) {
+        (true, _) => What::Taken,
+        (false, true) => What::Given,
+        (false, false) => return,
+    };
+    let at = if mine { hit_feel::player_at(world, data, struck) } else { world.get::<&Transform>(struck).map_or(glam::Vec3::ZERO, |t| t.position) };
+    hit_feel::push(data, Hit { from: struck_from(world, data, event), share, struck: Some(struck), by: event.by.and_then(hecs::Entity::from_bits), ..Hit::new(what, at) });
 }
 
 /// Combat system: processes damage events, status effects, and death.
@@ -185,6 +213,7 @@ impl System for CombatSystem {
             // Nor is somebody playing an attacker in a drill hurt: it is only noted.
             if let Ok(mut r) = world.get::<&mut crate::ai::Raider>(entity) {
                 r.struck |= event.source_is_player;
+                felt(world, data, entity, &event, crate::ai::PRACTICE_SHARE);
                 continue;
             }
 
@@ -212,6 +241,10 @@ impl System for CombatSystem {
 
             // Death Off (2026-11-11): a blow leaves the player at the floor, never dead.
             let floor = if world.get::<&humanity_core::ecs::components::Controllable>(entity).is_ok() { death_mode.health_floor() } else { 0.0 };
+            let most = world.get::<&Health>(entity).map_or(0.0, |h| h.max);
+            if most > 0.0 && mitigated > 0.0 {
+                felt(world, data, entity, &event, mitigated / most);
+            }
             if let Ok(mut health) = world.get::<&mut Health>(entity) {
                 health.current = (health.current - mitigated).max(floor);
                 if health.current <= 0.0 {
@@ -221,10 +254,14 @@ impl System for CombatSystem {
                     );
                     deaths_to_handle.push((
                         entity,
-                        event.source_name,
+                        event.source_name.clone(),
                         event.source_is_player,
                         event.damage_type,
                     ));
+                    if world.get::<&Creature>(entity).is_ok() {
+                        let at = world.get::<&Transform>(entity).map_or(glam::Vec3::ZERO, |t| t.position);
+                        hit_feel::push(data, Hit { from: struck_from(world, data, &event), struck: Some(entity), ..Hit::new(What::Died, at) });
+                    }
                 }
             }
         }
@@ -422,6 +459,7 @@ mod tests {
                     amount,
                     source_name: None,
                     source_is_player: true,
+                    by: None,
                 }));
         };
 
@@ -491,6 +529,7 @@ mod tests {
                 amount: 10.0,
                 source_name: None,
                 source_is_player: true,
+                by: None,
             }));
         sys.tick(&mut world, 0.016, &data);
         assert_eq!(
@@ -510,6 +549,7 @@ mod tests {
                 amount: 100.0,
                 source_name: None,
                 source_is_player: true,
+                by: None,
             }));
         sys.tick(&mut world, 0.016, &data);
         assert!(world.get::<&Dead>(hen).is_ok());
@@ -614,6 +654,7 @@ mod tests {
                 amount: 10.0,
                 source_name: Some("Wolf".to_string()),
                 source_is_player: false,
+                by: None,
             }));
         // The wolf also kills the hen: no loot for the player's pack.
         data.get::<std::sync::Mutex<Vec<(u64, DamageEvent)>>>("damage_events")
@@ -625,6 +666,7 @@ mod tests {
                 amount: 100.0,
                 source_name: Some("Wolf".to_string()),
                 source_is_player: false,
+                by: None,
             }));
         sys.tick(&mut world, 0.016, &data);
 

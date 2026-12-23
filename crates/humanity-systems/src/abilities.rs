@@ -348,6 +348,7 @@ impl AbilitySystem {
                             amount: def.damage_base,
                             source_name: None,
                             source_is_player: true,
+                            by: None,
                         },
                     ));
                 }

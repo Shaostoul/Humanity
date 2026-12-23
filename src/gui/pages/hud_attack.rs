@@ -15,7 +15,7 @@ use crate::gui::theme::Theme;
 const WIDTH: f32 = 460.0;
 /// Under the compass and the movement line, and under a notice's banner while one is up.
 const TOP: f32 = 64.0;
-const UNDER_A_BANNER: f32 = 140.0;
+pub(crate) const UNDER_A_BANNER: f32 = 140.0;
 const PAD: f32 = 10.0;
 /// The door's bar.
 const BAR_H: f32 = 6.0;
@@ -98,8 +98,9 @@ pub(crate) fn time_left(s: f32) -> String {
     }
 }
 
-/// Paint it, centred at the top. `banner` says a notice's banner is up above it.
-pub(crate) fn paint(painter: &Painter, theme: &Theme, screen: Rect, a: &AttackView, banner: bool) {
+/// Paint it, centred at the top, and say where it is, so that nothing else is drawn over it. `banner` says
+/// a notice's banner is up above it.
+pub(crate) fn paint(painter: &Painter, theme: &Theme, screen: Rect, a: &AttackView, banner: bool) -> Rect {
     let edge = if a.stage == Stage::Warning || a.drill { theme.warning() } else { theme.danger() };
     let width = WIDTH.min(screen.width() - 32.0).max(120.0);
     let inner = width - PAD * 2.0;
@@ -127,6 +128,7 @@ pub(crate) fn paint(painter: &Painter, theme: &Theme, screen: Rect, a: &AttackVi
             y += BAR_H + 6.0;
         }
     }
+    card
 }
 
 #[cfg(test)]

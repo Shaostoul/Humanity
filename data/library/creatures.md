@@ -221,6 +221,11 @@ a person can do about it, and each explains its own numbers at the top:
   each teaches and what it pays. To add a step, copy one and put it where it belongs in the order. It
   also has the ways the crew can be hurt when a door gives, how many of them, and the steps of treating each.
 
+How a hit feels is one more file, `combat/hit_feel.ron`: how far the picture moves, how far a body leans, which
+sound a blow makes and from how far off you hear it. It is read again as soon as you save it, so you can change a
+number while the game runs and hit something to feel the difference. **Settings > Animations > Camera shake** turns the
+movement of the picture down or off for you alone.
+
 To send something else through the same door, copy the `yard_crate` entry, give it a new `id`, and
 change `species`. To try it at once, open **Cheats**, find **Attacks** and press **Start an attack**,
 then **Next step** to skip the warning. To try it with nobody hurt, open **Settings > Gameplay > Attacks**

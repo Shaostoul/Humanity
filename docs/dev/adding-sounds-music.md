@@ -53,8 +53,8 @@ Sound effects have played since v0.960. The pieces:
 |-------|-------|
 | The mixer (`AudioManager`, kira 0.12) | `crates/humanity-core/src/audio/mod.rs`; owned by `EngineState::audio` (an `Option`: none when no device opened) |
 | The catalog (`SoundCatalog`) | `crates/humanity-core/src/audio/sounds.rs`, loaded from `data/sounds.toml` at boot (`src/engine/engine_boot.rs:291`, `EngineState::sound_catalog`) |
-| What plays each frame | `src/engine/sfx.rs` (three queues: `EngineState::pending_sfx`, `pending_notice_sfx`, and the systems' `"sfx_events"` channel) and `src/engine/frame_audio.rs` (footsteps, button clicks) |
-| The files | `assets/audio/sfx/` and `assets/audio/ui/` (25 files, CC0 from Kenney.nl, `assets/audio/LICENSE.md`) |
+| What plays each frame | `src/engine/sfx.rs` (four queues: `EngineState::pending_sfx`, `pending_notice_sfx`, `pending_hit_sfx`, which has a distance, and the systems' `"sfx_events"` channel) and `src/engine/frame_audio.rs` (footsteps, button clicks) |
+| The files | `assets/audio/sfx/` and `assets/audio/ui/` (31 files, CC0: 25 from Kenney.nl, 6 made here by `scripts/make-hit-sounds.js`; `assets/audio/LICENSE.md`) |
 | The person's controls | Settings > Audio: six volume sliders, "Even out loudness", and Sound levels (every shipped sound with a Play button and its own -24 to +12 dB trim, `src/gui/pages/settings/sound_levels.rs`) |
 
 Voice calls are a separate path (`src/net/voice.rs`, cpal and libopus) and do not go through the

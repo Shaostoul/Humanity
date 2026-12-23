@@ -27,6 +27,21 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, how a hit feels (alien-invasions.md section 14)
+
+What a person sees and hears: a blow has a sound, your arm swings (bare hands punch), what you hit leans away and
+gets lighter for a moment, and an animal that dies falls over instead of snapping onto its side. When you are hit the
+picture moves a little and a mark at the edge of the screen shows where it came from; a door giving way
+and the steps of something heavy that is after you have a mark too. Crew who play raiders punch the door.
+Settings > Animations has a new slider, Camera shake, 0 to 100%; Reduce motion turns the movement off. Settings >
+Audio > Sound levels lists six new sounds. Updated in the commit: alien-invasions.md, creatures-and-combat.md
+(new 2.10), character-animation.md (new 18), audio-engine.md, adding-sounds-music.md, FEATURES.md, STATUS.md, the
+modder guide creatures.md and its Library copy, the humanity-animation card. Out of date: the help topics for
+Settings > Animations and for accessibility, and the guide audio-file.md, which says a sound file must be .ogg (.wav
+works too).
+
+### 2026-12-23, the Stream switches in Server settings decide who may go live (BUG-702)
+
 ### 2026-12-23, the Rules page's table does not say all that a ban or a mute takes away (BUG-698, BUG-699)
 
 The server owner's guide and FEATURES.md are done (2026-12-23). Left: the table on the Rules page, in the app and on the

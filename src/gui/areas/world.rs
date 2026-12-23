@@ -33,6 +33,18 @@ pub struct AttackView {
     pub key: String,
 }
 
+/// A mark at the edge of the screen, towards where a hit came from (engine/hit_feel.rs writes it,
+/// pages/hud_hit.rs draws it).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HitMark {
+    /// Round the edge from the top, turning right, radians.
+    pub bearing: f32,
+    /// 1 as it lands, down to 0.
+    pub strength: f32,
+    /// Were you hit, or is it something else to know of?
+    pub hit: bool,
+}
+
 /// What a person can do at the door or the hurt they stand at (engine/attack_jobs.rs), in words as they
 /// are read.
 #[derive(Debug, Clone, PartialEq)]
@@ -150,6 +162,8 @@ pub struct WorldArea {
     pub drill_can: bool,
     /// What can be done at the door or the hurt the person stands at, if anything.
     pub attack_job: Option<JobView>,
+    /// Where the hits of this moment came from (2026-12-23).
+    pub hit_marks: Vec<HitMark>,
     /// What the game guides you to now, if anything (Maps increment 4, rung 3): `Guide`.
     #[cfg(feature = "native")]
     pub guide: Option<crate::gui::Guide>,
@@ -407,6 +421,7 @@ impl Default for WorldArea {
             attack: None,
             drill_can: false,
             attack_job: None,
+            hit_marks: Vec::new(),
             #[cfg(feature = "native")]
             guide: None,
             own_home: None,

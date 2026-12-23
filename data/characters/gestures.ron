@@ -1,0 +1,24 @@
+// GESTURES: short movements laid over whatever a body is doing (how a hit feels, 2026-12-23;
+// docs/design/alien-invasions.md section 14; read by crates/humanity-animation/src/gesture.rs).
+//
+// The legs go on standing or walking; the gesture has the body from the waist up. In first person it
+// has only your arms, so your view never moves with it.
+//
+//   id         what the game asks for: "strike" (bare hands, and crew playing attackers in a drill),
+//              "swing" (something held in the hand), "struck" (somebody is hit)
+//   clips      movements from clips.ron, used in turn, so two punches are not the same punch
+//     lands_s  the second in its clip at which the blow lands: measured from the hands by
+//              scripts/gen-quaternius-clips.js (assets/models/characters/quaternius_ual/SOURCE.md). The
+//              gesture starts partway in, so that the hand gets there when the blow is heard
+//              (`after_s` in data/combat/hit_feel.ron)
+//     until_s  the second in its clip at which the body goes back to what it was doing
+//   rate       how fast it plays: 1.0 is the speed it was made at
+(
+    fade_in_s: 0.07,
+    fade_out_s: 0.22,
+    gestures: [
+        (id: "strike", clips: [(clip: "punch_cross", lands_s: 0.300, until_s: 0.70), (clip: "punch_jab", lands_s: 0.200, until_s: 0.55)]),
+        (id: "swing", clips: [(clip: "sword_attack", lands_s: 0.433, until_s: 0.95)], rate: 1.3),
+        (id: "struck", clips: [(clip: "hit_chest", lands_s: 0.0, until_s: 0.33)]),
+    ],
+)

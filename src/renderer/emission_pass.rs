@@ -260,7 +260,7 @@ impl Renderer {
         let rp = self.materials[marker.material].metallic.clamp(0.01, 0.9999);
         let shell_r = marker.scale.x.max(1.0e-6);
         let center = marker.position;
-        let eye = camera.effective_position();
+        let eye = camera.drawn_from();
         // Roll-aware basis, the same three rows the cloud composite reads.
         let vm = camera.view_matrix();
         let fwd = -glam::Vec3::new(vm.row(2).x, vm.row(2).y, vm.row(2).z);

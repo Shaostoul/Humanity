@@ -26,4 +26,8 @@ pub struct DamageEvent {
     /// (a wolf's kill is not your loot). (v0.761)
     #[serde(default)]
     pub source_is_player: bool,
+    /// The one who dealt it, by its entity's bits, when it is somebody in the world: where the blow
+    /// came from, and who leans into it (hit_feel.rs).
+    #[serde(default)]
+    pub by: Option<u64>,
 }

@@ -122,8 +122,8 @@ pub(crate) fn settle(state: &mut EngineState) {
             }
             Sound::AllClear => aboard.then_some(("sfx.success", "audio/ui/success.ogg")),
             Sound::Rattle => near.then_some(("sfx.remove_block", "audio/sfx/remove_block.ogg")),
-            Sound::Out | Sound::Forced => near.then_some(("sfx.crash", "audio/sfx/crash.ogg")),
-            Sound::Blow | Sound::Work(Heard::Hammer) => near.then_some(("sfx.hammer", "audio/sfx/hammer.ogg")),
+            Sound::Out => near.then_some(("sfx.crash", "audio/sfx/crash.ogg")),
+            Sound::Work(Heard::Hammer) => near.then_some(("sfx.hammer", "audio/sfx/hammer.ogg")),
             Sound::Work(Heard::Plate) => near.then_some(("sfx.place_block", "audio/sfx/place_block.ogg")),
             Sound::Work(Heard::None) => None,
         };

@@ -277,6 +277,29 @@ An `Attack` with `drill` set, run by the same steps. What differs:
   `data/characters/characters.ron`. The card's title is "Drill", its edge stays amber, and it says that this is
   practice.
 
+### 2.10 How a hit feels (2026-12-23, [alien-invasions.md](alien-invasions.md) section 14)
+
+`crates/humanity-systems/src/hit_feel.rs` works out what a hit does; `src/engine/hit_feel.rs` is where it
+reaches the person, once a frame after the systems. Everything it goes by is `data/combat/hit_feel.ron`.
+
+- **Who says there was a hit:** `hit_feel::push` puts one in the `hits` channel. `CombatSystem` does for a blow
+  given, taken or fatal (kinetic only: being cold is no blow), `player_swing` and the engine for a swing that meets
+  nothing, `AttackSystem` for the blows on a door and the door giving way, `AISystem` for a raider's blow in a
+  drill. A server has no channel. `Feel::steps` adds the steps of anything heavy that is after somebody.
+- **`DamageEvent.by`** is the entity that dealt the damage, so that a blow comes from somewhere.
+- **The picture:** `Camera::hit_shift` moves where the world is drawn from (`drawn_from`, which every pass under
+  `src/renderer/` asks), 5 cm at most. `position`, `effective_position` and the ways of looking never change, so
+  the aim, the reach and the walk cannot. Settings > Animations > Camera shake scales it, Reduce motion
+  takes it away.
+- **The bodies:** a creature leans, gets lighter and falls over as it is drawn (`frame_lists_world.rs`), and it gets
+  lighter only if the screen may flash now (`renderer/flash_guard.rs`, three a second for everything); a person
+  makes a gesture (`AnimationRuntime::gesture`, [character-animation.md](character-animation.md) section 18).
+- **The ear:** `EngineState::pending_hit_sfx`, quieter the further off it is. The side it came from is not heard
+  yet; a mark at the edge of the screen shows it (`pages/hud_hit.rs`).
+- **To try it:** a rig's `{"hit":"taken,0.1"}` feels one hit of a tenth of full health, from 2 m ahead (also `given`,
+  `missed`, `died`, `door_hit`, `door_gave`, `step`), and `{"camera_shake":"0.5"}`. A recording's frames carry a
+  `hit_feel` block.
+
 ## 3. Data and modding
 
 `creatures.csv`, `wild_spawns.ron`, `equipment.csv` and `abilities.csv` all load through
@@ -298,6 +321,7 @@ the world first opens is used when it opens, and otherwise needs a restart.
 - **`data/attacks/schedule.ron`**, **`data/attacks/ways_in.ron`** and **`data/attacks/jobs.ron`**: when the
   ship is attacked, by what, how strong and for how long; where; and what a person can do about it without
   fighting. Each file says what its numbers are.
+- **`data/combat/hit_feel.ron`**: how a hit feels (2.10), read again as soon as it is saved.
 - **Hardcoded today** (`ai/mod.rs`, `combat/mod.rs`): how far a creature notices and
   reaches, bite damage and cooldown, corpse decay, bare hands' 3 damage and 1.5 m, the 0.8 s swing.
   [loadouts.md](loadouts.md) rung 8 moves the strike numbers to data.

@@ -14,6 +14,8 @@
 //!   so turning the clicks down never silences one (docs/design/loudness.md, rung 4).
 //! - the ECS systems' `"sfx_events"` channel (construction and crafting finishing), catalogued the
 //!   same way as the first.
+//! - `EngineState::pending_hit_sfx`: the hits (engine/hit_feel.rs), catalogued the same way and
+//!   quieter the further off they are.
 //!
 //! The volumes the sliders hold reach the mixer here too ([`sync_volumes`]), whenever one moves.
 
@@ -39,8 +41,21 @@ pub(crate) fn play_one<B: kira::backend::Backend>(
     fallback: &str,
     bus: Option<&str>,
 ) -> Result<f64, String> {
+    play_one_from(audio, catalog, assets, id, fallback, bus, 1.0)
+}
+
+/// The same from further off: `near` is 1 beside it, down to 0 where it cannot be heard.
+fn play_one_from<B: kira::backend::Backend>(
+    audio: &mut AudioManager<B>,
+    catalog: &SoundCatalog,
+    assets: &Path,
+    id: &str,
+    fallback: &str,
+    bus: Option<&str>,
+    near: f32,
+) -> Result<f64, String> {
     let path = asset_path(assets, &catalog.path_or(id, fallback));
-    let vol = catalog.volume_or_default(id);
+    let vol = catalog.volume_or_default(id) * f64::from(near.clamp(0.0, 1.0));
     audio.play_sound_bus(&path, vol, bus.unwrap_or_else(|| catalog.bus_or_default(id)))
 }
 
@@ -56,15 +71,17 @@ pub(crate) fn play_queued(state: &mut EngineState) {
     let Some(audio) = state.audio.as_mut() else {
         state.pending_sfx.clear();
         state.pending_notice_sfx.clear();
+        state.pending_hit_sfx.clear();
         return;
     };
     let assets = humanity_core::storage::assets_dir();
     let catalog = &state.sound_catalog;
-    let actions = state.pending_sfx.drain(..).map(|(id, fallback)| (id.to_string(), fallback.to_string(), None));
-    let notices = state.pending_notice_sfx.drain(..).map(|(id, fallback)| (id.to_string(), fallback.to_string(), Some(NOTICE_BUS)));
-    let systems = system_sfx.into_iter().map(|(id, fallback)| (id, fallback, None));
-    for (id, fallback, bus) in actions.chain(notices).chain(systems) {
-        if let Err(e) = play_one(audio, catalog, &assets, &id, &fallback, bus) {
+    let actions = state.pending_sfx.drain(..).map(|(id, fallback)| (id.to_string(), fallback.to_string(), None, 1.0));
+    let notices = state.pending_notice_sfx.drain(..).map(|(id, fallback)| (id.to_string(), fallback.to_string(), Some(NOTICE_BUS), 1.0));
+    let systems = system_sfx.into_iter().map(|(id, fallback)| (id, fallback, None, 1.0));
+    let hits = state.pending_hit_sfx.drain(..).map(|h| (h.id, String::new(), None, h.near));
+    for (id, fallback, bus, near) in actions.chain(notices).chain(systems).chain(hits) {
+        if let Err(e) = play_one_from(audio, catalog, &assets, &id, &fallback, bus, near) {
             // Once per run is plenty: a missing file fails every time it is asked for.
             static WARNED: std::sync::Once = std::sync::Once::new();
             WARNED.call_once(|| log::warn!("[Audio] sfx {id}: {e}"));

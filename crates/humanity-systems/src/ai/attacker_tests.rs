@@ -271,3 +271,22 @@ fn it_catches_somebody_walking_away() {
     }
     assert!(s.bites() > 0, "it never caught them");
 }
+
+/// A RAIDER'S BLOW IN A DRILL IS FELT LIKE ANY OTHER, from where they stand, and takes nothing.
+///
+/// RED 2026-12-23 with the raider's blow not said: nothing was felt in 10 s.
+#[test]
+fn a_blow_in_a_drill_is_felt_and_takes_nothing() {
+    use crate::hit_feel::{Hit, What, KEY_HITS};
+    let mut s = Scene::new(rooms(true), Vec3::new(2.0, 0.0, 3.5));
+    s.data.insert(KEY_HITS, Mutex::new(Vec::<Hit>::new()));
+    let a = s.attacker("hive_drone", ATTACKER_FROM);
+    s.world.insert_one(a, super::Raider::default()).unwrap();
+    for _ in 0..(10.0 / DT) as usize {
+        s.tick();
+    }
+    let felt = s.data.get::<Mutex<Vec<Hit>>>(KEY_HITS).unwrap().lock().unwrap().clone();
+    assert!(!felt.is_empty() && felt.iter().all(|h| h.what == What::Taken && h.by == Some(a) && h.share == super::PRACTICE_SHARE), "{felt:?}");
+    assert!(felt.iter().all(|h| h.from.is_some_and(|f| (0.2..2.5).contains(&f.distance(h.at)))), "from where they stand: {felt:?}");
+    assert_eq!(s.bites(), 0);
+}

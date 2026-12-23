@@ -24,6 +24,8 @@
 // root-motion file's own figures beside them). The crouch, jump and sit clips are retargeted and
 // ready for rung 2's stance and interaction inputs; no state plays them yet.
 //
+// THE STRIKES (2026-12-23) are the same library's, played over the rest by gestures.ron.
+//
 // TURNING ON THE SPOT stays procedural (the library's free tier has no turn clip): our own test clip
 // library's turn steps, made by scripts/gen-test-figure.js, until a CC0 turn clip arrives (CMU or
 // 100STYLE at rung 3).
@@ -40,6 +42,10 @@
     (id: "sit_down", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Sitting_Enter", role_map: "quaternius_ual", looped: false, speed_mps: 0.0, tags: ["interaction", "sit"], credit: Some("quaternius_ual")),
     (id: "sit_idle", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Sitting_Idle_Loop", role_map: "quaternius_ual", looped: true, speed_mps: 0.0, tags: ["interaction", "sit"], credit: Some("quaternius_ual")),
     (id: "sit_up", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Sitting_Exit", role_map: "quaternius_ual", looped: false, speed_mps: 0.0, tags: ["interaction", "sit"], credit: Some("quaternius_ual")),
+    (id: "punch_cross", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Punch_Cross", role_map: "quaternius_ual", looped: false, speed_mps: 0.0, tags: ["gesture"], credit: Some("quaternius_ual")),
+    (id: "punch_jab", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Punch_Jab", role_map: "quaternius_ual", looped: false, speed_mps: 0.0, tags: ["gesture"], credit: Some("quaternius_ual")),
+    (id: "sword_attack", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Sword_Attack", role_map: "quaternius_ual", looped: false, speed_mps: 0.0, tags: ["gesture"], credit: Some("quaternius_ual")),
+    (id: "hit_chest", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Hit_Chest", role_map: "quaternius_ual", looped: false, speed_mps: 0.0, tags: ["gesture"], credit: Some("quaternius_ual")),
     (id: "turn_left", file: "assets/models/characters/hos_test_clips/hos_test_clips.gltf", animation: "turn_left", role_map: "hos_test_clips", looped: true, speed_mps: 0.0, tags: ["locomotion", "turn"], credit: None),
     (id: "turn_right", file: "assets/models/characters/hos_test_clips/hos_test_clips.gltf", animation: "turn_right", role_map: "hos_test_clips", looped: true, speed_mps: 0.0, tags: ["locomotion", "turn"], credit: None),
 ]

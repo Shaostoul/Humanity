@@ -374,6 +374,8 @@ pub const CREATURE_WALK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROO
 /// When the ship is attacked and by what, and the ways in (alien invasions rung 2, 2026-12-22).
 pub const ATTACK_SCHEDULE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/schedule.ron"));
 pub const ATTACK_WAYS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/ways_in.ron"));
+/// How a hit feels (2026-12-23).
+pub const HIT_FEEL_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/combat/hit_feel.ron"));
 /// What a person can do about one without fighting (rung 3a, 2026-12-22).
 pub const ATTACK_JOBS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/jobs.ron"));
 pub const WILD_SPAWNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/entities/wild_spawns.ron"));
@@ -514,6 +516,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "attacks/schedule.ron" => Some(ATTACK_SCHEDULE_RON),
         "attacks/ways_in.ron" => Some(ATTACK_WAYS_RON),
         "attacks/jobs.ron" => Some(ATTACK_JOBS_RON),
+        "combat/hit_feel.ron" => Some(HIT_FEEL_RON),
         "entities/wild_spawns.ron" => Some(WILD_SPAWNS_RON),
         "weather/events.ron" => Some(WEATHER_EVENTS_RON),
         "environment/climate.ron" => Some(CLIMATE_RON),
@@ -1369,6 +1372,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "attacks/schedule.ron",
     "attacks/ways_in.ron",
     "attacks/jobs.ron",
+    "combat/hit_feel.ron",
     "entities/wild_spawns.ron",
     "weather/events.ron",
     "environment/climate.ron",

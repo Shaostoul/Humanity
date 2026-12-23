@@ -441,7 +441,7 @@ impl Renderer {
         self.taa.home_last = Some(home);
         let cur_scene = camera.view_projection_matrix();
         let cur_cel = camera.celestial_projection() * camera.view_matrix();
-        let eye = camera.effective_position();
+        let eye = camera.drawn_from();
         let jumped = self.taa.last.is_some_and(|l| {
             camera_cut(eye, l.eye, scene_old_from_new.inverse(), delta.map(|d| d.inverse()))
         }) || body_changed;
@@ -802,7 +802,7 @@ mod tests {
         let (w, h) = (2560.0_f32, 1440.0_f32);
         let to_px = |c: Vec4| Vec2::new((c.x / c.w * 0.5 + 0.5) * w, (0.5 - c.y / c.w * 0.5) * h);
         let fwd = cam.view_matrix().inverse().transform_vector3(-Vec3::Z).normalize();
-        let then = cam.effective_position() + fwd * 10.0;
+        let then = cam.drawn_from() + fwd * 10.0;
         for step in [Vec3::X, Vec3::Y * -0.5, Vec3::new(0.3, 0.2, -2.0)] {
             let now = then + step;
             let (c_now, c_then) = (vp * now.extend(1.0), vp * then.extend(1.0));

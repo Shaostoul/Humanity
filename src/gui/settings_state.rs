@@ -368,6 +368,8 @@ pub struct SettingsState {
     pub fp_body: bool,
     /// Reduce motion (rung 2b): the first-person eye off the drawn head (default false). AppConfig::reduce_motion.
     pub reduce_motion: bool,
+    /// Camera shake, 0 to 1 (default 1; 2026-12-23): how much a hit moves the picture. AppConfig::camera_shake.
+    pub camera_shake: f32,
     /// Crouch (2026-11-09): false holds the key (default), true toggles it. AppConfig::crouch_toggle.
     pub crouch_toggle: bool,
     /// Pipe markings (2026-10-04, engine::pipe_markers): false is Simplified (one band of the
@@ -540,7 +542,7 @@ impl Default for SettingsState {
             language: "en".to_string(),
             gameplay: Default::default(), server_rules: None,
             vitals_drain: 1.0,
-            fp_body: true, reduce_motion: false,
+            fp_body: true, reduce_motion: false, camera_shake: 1.0,
             crouch_toggle: false,
             pipe_marking_full: false,
             hud_vitals: crate::config::HudVitals::default(),

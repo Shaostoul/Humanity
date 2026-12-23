@@ -107,7 +107,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 // The main hand's grip socket (character animation rung 2b: what is held goes in
                 // the two grip sockets; gloves stay worn in "hands").
                 .and_then(|(_, (o, _))| o.equipped.get("grip_r").cloned());
-            let (weapon_name, skill, damage, range) = hands_item
+            let armed = hands_item
                 .as_deref()
                 .and_then(|id| {
                     let def = state
@@ -128,8 +128,9 @@ pub(crate) fn run(state: &mut EngineState) {
                     // The weapon's own skill (data/equipment.csv), trained by a landed strike.
                     let skill = if def.skill.is_empty() { "unarmed".to_string() } else { def.skill.clone() };
                     Some((name, skill, def.damage, def.range_m.max(1.5)))
-                })
-                .unwrap_or((humanity_core::i18n::t("hud.bare_hands").to_string(), "unarmed".to_string(), humanity_systems::combat::UNARMED_DAMAGE, 1.5));
+                });
+            (state.swung, state.swings_a_thing) = (true, armed.is_some());
+            let (weapon_name, skill, damage, range) = armed.unwrap_or((humanity_core::i18n::t("hud.bare_hands").to_string(), "unarmed".to_string(), humanity_systems::combat::UNARMED_DAMAGE, 1.5));
             let feet = crate::engine::creature_ground::player_feet(state);
             let status = match state.targeted_livestock {
                 Some(target) => humanity_systems::combat::player_swing(
@@ -142,7 +143,11 @@ pub(crate) fn run(state: &mut EngineState) {
                     damage,
                     range,
                 ),
-                None => humanity_core::i18n::t("hud.nothing_in_reach").to_string(),
+                None => {
+                    use humanity_systems::hit_feel::{push, Hit, What};
+                    push(&state.data_store, Hit::new(What::Missed, feet));
+                    humanity_core::i18n::t("hud.nothing_in_reach").to_string()
+                }
             };
             state.gui_state.acting.ability_status = status;
             state.gui_state.acting.ability_status_at = now_s;
@@ -685,6 +690,8 @@ pub(crate) fn run(state: &mut EngineState) {
     crate::engine::guide::tick(state);
     // An attack: what was heard of it, and what the HUD says (engine/attacks.rs).
     crate::engine::attacks::settle(state);
+    // What was hit, on the picture, the bodies and the ear (engine/hit_feel.rs).
+    crate::engine::hit_feel::frame(state, now_s);
 }
 
 /// The player's health into the GUI, once a frame. Any DROP raises the attack alert (v0.745;

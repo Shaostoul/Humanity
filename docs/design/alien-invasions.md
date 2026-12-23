@@ -1,6 +1,6 @@
 # Alien invasions: endless attackers from data, and an attack from first warning to clean-up
 
-<!-- planned files: data/species/families/ data/species/parts/ data/species/parts/fears.ron data/species/named/ data/species/names_never.txt data/species/sizes.ron data/colonies/attacks.ron data/gameplay/aboard.ron data/derelicts/ data/derelicts/practice_wreck.ron data/combat/hit_feel.ron -->
+<!-- planned files: data/species/families/ data/species/parts/ data/species/parts/fears.ron data/species/named/ data/species/names_never.txt data/species/sizes.ron data/colonies/attacks.ron data/gameplay/aboard.ron data/derelicts/ data/derelicts/practice_wreck.ron -->
 
 **Status: direction decided 2026-12-22.** The operator took all seven recommendations of section 11
 the same day ("Yes, all seven"). Section 10 says which rungs are built. What works today is in
@@ -854,7 +854,7 @@ Two things building rung 1 showed, for the rungs after it:
 | 12 | **The other forms of existence** (2.8), one at a time, easiest first: shared mind, field, other pace, pattern, slice | Each is ended once in each of two kinds of way. A person who read its notes does better than one who did not |
 
 **How a hit feels is a rung of its own** (section 14), after rung 3 and before the turret, so that it is
-there when fighting grows.
+there when fighting grows. Built 2026-12-23, but for the parts that wait for the shared effects.
 
 **The raids have three rungs of their own** (13.8), fitted between these: the practice wreck after rung
 2, a dead station after rung 6, stations without end after rung 8. The practice wreck is where walls
@@ -1095,11 +1095,14 @@ circle it swings in must never point at the ship.
 Asked for by the Orchestrator on 2026-12-22, from a list of game tools the operator had asked about. The
 aliens are the first enemies most people will meet, so a hit must be something you can see and hear.
 
-**What there is today** (read in the code, 2026-12-22). In the world, a hit you give is one line of words
-("Bare hands hits Wolf for 3"). A hit you take is a notice with its ordinary chime, a wound on the screen and less
-health. The blow itself makes no sound, the picture does not move, and the creature does not react. The names `sfx.sword_hit`,
-`voice.player_hurt` and `voice.player_death` are in the sound list with no file behind them. Only while a
-page is open do the edges of the screen glow when you are hit (`src/gui/attack_alert.rs`).
+**Built 2026-12-23**, all but the sparks, the light of a hit and the dust, which are shared with other
+work (14.5). How it works in the code: [creatures-and-combat.md](creatures-and-combat.md)
+2.10.
+
+**What there was before** (read in the code, 2026-12-22). In the world, a hit you gave was one line of words
+("Bare hands hits Wolf for 3"). A hit you took was a notice with its ordinary chime, a wound on the screen and less
+health. The blow itself made no sound, the picture did not move, no arm moved, and the creature did not react.
+Only while a page was open did the edges of the screen glow when you were hit (`src/gui/attack_alert.rs`).
 
 ### 14.1 Three sizes
 
@@ -1109,9 +1112,9 @@ Every number here is (J) until it has been tried in the game.
 |---|---|---|---|---|
 | Small | A heavy creature's step near you. A graze: under 5% of full health | 2 mm | nothing | 0.1 s |
 | Medium | An ordinary hit, given or taken: 5 to 25% | 1 cm taken, 4 mm given | the one who strikes leans in, the one struck leans away and lightens | 0.25 s |
-| Large | A death, a door or wall giving way, or over 25% | 4 cm | it falls over; dust from a door or wall | 0.6 s |
+| Large | A door giving way, or over 25%. Something dying is this size too, but moves the picture only 4 mm | 4 cm | it falls over; dust from a door or wall (not built) | 0.6 s |
 
-Each is at its full size within 3 m and gone by 30 m, or 60 m for a door or a wall. Several at once add
+Each is at its full size within 3 m and gone by 30 m; a blow on a door by 45 m, and a door giving way by 60 m. Several at once add
 up, but never past 5 cm.
 
 ### 14.2 The rules
@@ -1120,13 +1123,17 @@ up, but never past 5 cm.
   smooth noise that dies away. It shifts and does not turn, so where you look, what you aim at, what is in
   reach and where you stand do not change. The smoothing of edges is told the shifted place, or every hit
   would smear the picture.
-- **Reduce motion turns the shift and the leaning off.** The sound, the lighter body and the words stay.
+- **Reduce motion turns the shift and the leaning off,** and something that dies is down at once. The sound,
+  the lighter body and the words stay.
 - **At most three bright flashes in any one second, on the whole screen,** and never a strong red one. That
   is the web's accessibility standard, because faster flashing can cause seizures. A fourth is not drawn;
   its sound and its words still come. One counter covers everything that flashes, the glow round an open page
   included. That glow keeps to two and a half a second by itself since BUG-686
   (`MOST_FLASHES_A_SECOND` in `src/gui/attack_alert.rs`); its "Flash white" style had blinked 5.7 times a second.
 - **Every cue has a second form,** so nobody needs to hear it, or to see it.
+- **The mark hides nothing you read.** Ahead it stands under the compass and whatever card is up there,
+  behind it stands over the hotbar, and it never comes over what you aim at. In the game on 2026-12-23,
+  right at the edge, it had covered the compass and the hotbar.
 - **Time never stops on a hit,** because the world is shared with others.
 - **Nothing holds up your controls.** No cue takes a key away, turns your view or slows your step. If a
   wound slows you, that is the wound's own rule and the screen says so.
@@ -1138,14 +1145,16 @@ up, but never past 5 cm.
 | You are hit | a thud, from the side it came from | a mark at that edge of the screen, and the small shift | "You are bitten." (there today) |
 | You hit it | a blow, by what you hold | it leans and lightens | "Bare hands hits Wolf for 3" (there today) |
 | You miss | a swish | your arm passes | "Out of reach - step closer" (there today) |
-| Something dies | its last call | it falls over | what it left behind |
-| A door gives | a crash | dust, and the door is open | the attack's card |
+| Something dies | it falls (each species' own last call is not built) | it falls over | "Wolf is dead" |
+| A blow lands on a door | a hammer blow | the one who strikes it leans in or swings, a mark at that edge when the door gives | the attack's card |
+| A door gives | a crash | the door is open (dust is not built) | the attack's card |
 | Something heavy walks near you | its steps | a mark at that edge of the screen | the attack's card, when it is part of an attack |
 
 ### 14.3 As data
 
-`data/combat/hit_feel.ron`: a row for each size (how far, how long, how much lighter, how far it leans, how
-much dust, which sound) and a row for each event that says which size it is. All of it can be changed in
+`data/combat/hit_feel.ron`: a row for each size (how far, how long, how much lighter, how far it leans) and a
+row for each event that says which size it is, how far off it is noticed, its sound, its mark and its words.
+The movements of an arm are rows of `data/characters/gestures.ron`. All of it can be changed in
 Notepad while the game runs. **Settings > Animations** gets one slider, Camera shake, 0 to 100%, beside the
 attack glow that is there now. Reduce motion sets it to nothing.
 
@@ -1157,7 +1166,8 @@ attack glow that is there now. Reduce motion sets it to nothing.
   measured), inside section 7's 2.0 ms. Eight cues play at once at most, and the weakest go first.
 - **Graphics card:** no new pass. The shift is a different place to draw from, and a lighter body is one
   number. Dust comes out of section 7's 1.0 ms for effects.
-- **Download:** a handful of short sounds, under 1 MB. Free to use (CC0) or made by us.
+- **Download:** six short sounds, 265 KB, made by us from numbers (`scripts/make-hit-sounds.js`), and four
+  movements out of the free (CC0) clip file we already use, 162 KB.
 
 ### 14.5 The rung
 
@@ -1165,15 +1175,19 @@ attack glow that is there now. Reduce motion sets it to nothing.
 |---|---|---|
 | F, after rung 3 | **How a hit feels.** The three sizes, the sounds, the mark at the edge, the leaning and the one counter for flashes, on the attackers of rung 2 and on farm and wild animals alike | A test for each rule: with the shake at its largest, the aim, the reach and the body's place are the same to the last digit; Reduce motion gives no shift; ten hits in a second draw three flashes; a row with no second form is refused. In the game: a small, a medium and a large hit side by side, with the frame time |
 
-**Attackers strike standing still today.** Watching a drill on 2026-12-23, a raider stood with its arms at its
-sides while the door was "breaking down". The lean of the one who strikes (14.1) is for a blow on a door as
-well as for one on a body, at each blow that is heard.
+**Who strikes is seen to strike.** Watching a drill on 2026-12-23, a raider stood with its arms at its sides while
+the door was "breaking down". Now the ones at a door take turns, and each blow that is heard is one of
+them: a creature leans into it, a person punches. The punches are real movements from the clip file our people
+already walk with, laid over whatever the body is doing ([character-animation.md](character-animation.md) section 18). Your own
+arm swings too, and in first person only your arms move, never your view.
 
-**The sparks, the light of a hit and the count of flashes are not built here.** They are shared building
-blocks, planned in [visual-effects.md](visual-effects.md): one player for effect files, which holds the
-three flashes a second and Reduce motion for everything on the screen, and one set of particles. This rung
-adds its rows to them. If neither is built when the rung's turn comes, the parts that need neither go first:
-the sounds, the lighter body, the words and the small shift of the picture.
+**The sparks, the dust and the light of a hit wait.** They are shared building blocks, planned in
+[visual-effects.md](visual-effects.md): one player for effect files, which holds Reduce motion for all of
+them, and one set of particles. This rung adds its rows to them once they are there. The one count of flashes
+is there already (`src/renderer/flash_guard.rs`), and a body that is hit asks it before it gets lighter.
+
+**Nobody has listened to the sounds yet.** They were made from numbers and checked by measurement alone: how loud,
+how long, how deep. Each can be turned up or down, or heard, in Settings > Audio > Sound levels.
 
 It needs one thing from the sound engine: game sounds have no place in the world yet
 ([audio-engine.md](audio-engine.md) section 6), so until that is built the side a blow came from is shown
