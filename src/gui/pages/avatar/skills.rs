@@ -48,11 +48,31 @@ pub(crate) fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tr
     }
 }
 
+/// The widest an ability's row grows, points: its button stays near its words in a wide column.
+const ABILITY_ROW_W: f32 = 420.0;
+
+/// What there is to know of an ability, in one line: its school, what it heals, its energy, and why it cannot be
+/// used now if it cannot.
+fn ability_facts(ab: &GuiAbility) -> String {
+    let mut facts = vec![tf("avatar.ability_school", &[("school", &ab.school), ("flavor", &ab.flavor)])];
+    if ab.heals > 0.0 {
+        facts.push(tf("avatar.ability_heals", &[("amount", &format!("{:.0}", ab.heals))]));
+    }
+    facts.push(tf("avatar.ability_energy", &[("amount", &format!("{:.0}", ab.cost))]));
+    if !ab.castable_now {
+        facts.push(ab.locked_reason.clone());
+    } else if ab.cooldown_remaining > 0.0 {
+        facts.push(tf("avatar.ability_recharging", &[("seconds", &format!("{:.0}", ab.cooldown_remaining.max(1.0)))]));
+    }
+    facts.join(" · ")
+}
+
 /// Your abilities (v0.753, ladder rung 8; under the skills since 2026-12-20, beside the skills that
 /// unlock them): castable actions with an energy cost and a cooldown. Healing abilities cast on
 /// yourself; offensive ones (since v0.760) cast at a creature you face within range, and say so
 /// when there is none (crates/humanity-systems/src/abilities.rs, `cast`). A press here carries no
-/// world target (pages hide the crosshair), so an offensive row says to face a creature.
+/// world target (pages hide the crosshair), so an offensive row says to face a creature. Each is a row of its
+/// own, not a table's: a table's cell broke the names inside a word (BUG-695).
 pub(super) fn abilities(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(RichText::new(t("avatar.abilities")).size(theme.font_size_heading).color(theme.text_primary())).hint("avatar.abilities_hint");
     ui.add_space(theme.spacing_xs);
@@ -65,30 +85,21 @@ pub(super) fn abilities(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         return;
     }
     let mut cast_id: Option<String> = None;
-    egui::Grid::new("abilities_grid").num_columns(4).spacing([theme.spacing_lg, theme.row_gap]).show(ui, |ui| {
-        for ab in &state.acting.abilities {
-            ui.vertical(|ui| {
-                ui.label(RichText::new(&ab.name).color(theme.text_primary()).size(theme.font_size_body)).on_hover_text(&ab.description);
-                ui.label(
-                    RichText::new(tf("avatar.ability_school", &[("school", &ab.school), ("flavor", &ab.flavor)]))
-                        .color(theme.text_muted())
-                        .size(theme.font_size_small),
-                );
-            });
-            let effect = if ab.heals > 0.0 { tf("avatar.ability_heals", &[("amount", &format!("{:.0}", ab.heals))]) } else { String::new() };
-            ui.label(RichText::new(effect).color(theme.text_secondary()).size(theme.font_size_small));
-            ui.label(RichText::new(tf("avatar.ability_energy", &[("amount", &format!("{:.0}", ab.cost))])).color(theme.text_muted()).size(theme.font_size_small));
-            if !ab.castable_now {
-                ui.label(RichText::new(&ab.locked_reason).color(theme.text_muted()).size(theme.font_size_small));
-            } else if ab.cooldown_remaining > 0.0 {
-                let secs = format!("{:.0}", ab.cooldown_remaining.max(1.0));
-                ui.label(RichText::new(tf("avatar.ability_recharging", &[("seconds", &secs)])).color(theme.text_muted()).size(theme.font_size_small));
-            } else if widgets::Button::secondary(t("avatar.ability_cast")).hint("avatar.ability_cast_hint").show(ui, theme) {
+    let row = egui::vec2(ui.available_width().min(ABILITY_ROW_W), 0.0);
+    for ab in &state.acting.abilities {
+        let ready = ab.castable_now && ab.cooldown_remaining <= 0.0;
+        // From the right: the button takes what it needs, and the words wrap in the rest.
+        ui.allocate_ui_with_layout(row, egui::Layout::right_to_left(egui::Align::Min), |ui| {
+            if ready && widgets::Button::secondary(t("avatar.ability_cast")).hint("avatar.ability_cast_hint").show(ui, theme) {
                 cast_id = Some(ab.id.clone());
             }
-            ui.end_row();
-        }
-    });
+            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                ui.label(RichText::new(&ab.name).color(theme.text_primary()).size(theme.font_size_body)).on_hover_text(&ab.description);
+                ui.label(RichText::new(ability_facts(ab)).color(theme.text_muted()).size(theme.font_size_small));
+            });
+        });
+        ui.add_space(theme.row_gap);
+    }
     if let Some(id) = cast_id {
         state.acting.pending_cast = Some((id, None));
     }
