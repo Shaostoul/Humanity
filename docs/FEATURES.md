@@ -2733,10 +2733,11 @@ simulation makes and the kinds, units and stages in the Library's Things lists),
   (`humanity_core::i18n_texts`, `src/gui/texts.rs`; web `i18n.texts`). A document goes section by
   section, and one AI translated says so under its title, and that the English original counts
   (`library.translated_by_ai`). One shown in English says there that it is not translated yet, or
-  that its translation could not be loaded. A translated how-to says its translation was not checked. Seven
+  that its translation could not be loaded. A translated how-to says its translation was not checked. Thirteen
   safety guides are among them (2026-12-23): First Aid Until Help Arrives, Mental Health Under Strain,
   How Your Body Works, Bleeding and Wounds, When Food or Water Makes You Sick, Where Your Own Electrical
-  Work Stops, and Floating and Boats. The first two have the emergency, poison and crisis numbers for Hong
+  Work Stops, Floating and Boats, Treating Burns, Electricity and How It Flows, Your First Solar Power, Glue
+  and Joints, Soap, Lye and Cleaning, and Identifying Wild Plants. The first two have the emergency, poison and crisis numbers for Hong
   Kong, Macao, mainland China, Singapore, Taiwan and the United States, in English and Chinese, and
   Floating and Boats has whom to call for someone in the water, on the shore or at sea; each number was
   read on an official page (`docs/reference/findings/2026-12-23-emergency-and-crisis-lines.md`). Every guide

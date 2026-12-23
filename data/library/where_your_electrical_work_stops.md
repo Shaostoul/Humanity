@@ -439,15 +439,16 @@ you can do it without touching a wire; and keep everyone away from it
 part had, a wire from another circuit, a bundle joined together in the
 back, scorched or brittle insulation, any sign of heat, no ground wire
 (bare or green in the United States; other countries use other colours,
-for the live wires too, so never go by a colour in this guide), or wire
-that is not copper-coloured. That last one may be aluminium. The CPSC's
-booklet on aluminium wiring says to look for "Al" or "Aluminum" marked
-every few feet along the cable's jacket (an American marking: in other
-countries, finding no "Al" does not show that the wire is copper, and
-copper-clad aluminium looks like copper; general practice), to have a
-qualified electrician decide if you cannot tell, and to hire a qualified
-electrician for the repair; where there are signs of trouble, its words
-are "DO NOT TRY TO DO IT YOURSELF."
+for the live wires too, and in mainland China a plain green wire is likely
+to be live, so never go by a colour in this guide), or wire that is not
+copper-coloured. That last one may be aluminium. The CPSC's booklet on
+aluminium wiring says to look for "Al" or "Aluminum" marked every few feet
+along the cable's jacket (an American marking: in other countries, finding
+no "Al" does not show that the wire is copper, and copper-clad aluminium
+looks like copper; general practice), to have a qualified electrician
+decide if you cannot tell, and to hire a qualified electrician for the
+repair; where there are signs of trouble, its words are "DO NOT TRY TO DO
+IT YOURSELF."
 
 **Not in the middle: breakers.** Washington's list of basic electrical
 work includes replacing a circuit breaker. This guide puts it in the next

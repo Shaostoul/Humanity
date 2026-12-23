@@ -27,6 +27,22 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, six more guides in Chinese, and what their English got wrong
+
+What a person sees: Treating Burns, Electricity and How It Flows, Your First Solar Power, Glue and Joints, Soap, Lye
+and Cleaning, and Identifying Wild Plants are in Chinese. Mended in both languages: burns by white phosphorus are kept
+wet (the guide said the opposite), dry lime is brushed off and then washed off, a chemical in the eye, no hunting for a
+pulse, a tetanus date nobody remembers; CPR after a shock is for anyone, trained or not; a plain green wire is likely to
+be live in mainland China, homes there have 220 volts, and the safety switch trips later than an American one; what to
+do once mixed cleaners have made a gas, and swallowed lye is a call for an ambulance; no fan near solvent contact
+cement, and adhesive remover outdoors only; the ambulance comes first when someone who ate an unknown plant is
+unconscious, and the plants and mushrooms named are Washington State's. Updated in the commit: the six guides and their
+Library copies, words-i18n.md section 10, FEATURES.md. Where Your Own
+Electrical Work Stops has the green wire too. Out of date: `cold_and_hypothermia.md` says "If there is no pulse, start
+CPR", where First Aid Until Help Arrives says not to hunt for a pulse (a very cold person's pulse and breathing are slow
+and hard to find, so look up what the American Heart Association says for them first); `heating_a_home_safely.md`
+works out a heater's current at 120 volts only.
+
 ### 2026-12-23, 911 and Poison Help say that they are American, in the guides that did not
 
 What a person sees: thirty-two guides told the reader to call 911, or Poison Help, without saying that these are numbers

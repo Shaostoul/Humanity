@@ -11,7 +11,9 @@ matters more than anything else in this guide:
    bracelets, belt, boots, and any clothing that is not stuck to the
    skin. Anything still stuck to the skin stays where it is.
 3. **Cool the burn under running water.** Twenty minutes, cool not cold.
-   No ice, ever.
+   No ice, ever. If a chemical did it, brush off any dry powder before the
+   water, and see the chemical section below for the few that must be kept
+   dry.
 4. **While the water is running, decide whether this needs a hospital.**
    The list is a few paragraphs down. If you are not sure, it does.
 
@@ -33,13 +35,13 @@ to not get burned by it in the first place.
 
 ## Cooling: the numbers, and why ice is not a shortcut
 
-Cool running water is the whole of burn first aid. It is not a comfort
-measure. A systematic review in the *Journal of Burn Care & Research*
-covering seven studies and 11,383 patients found that people who got
-twenty minutes of cool running water within three hours of injury had
-"significantly decreased odds of requiring skin grafting or other
-surgical intervention." That is the difference between a burn that heals
-and a burn that gets operated on.
+Cool running water is the most important part of burn first aid. It is not
+a comfort measure. A systematic review in the *Journal of Burn Care &
+Research* covering seven studies and 11,383 patients found that people who
+got twenty minutes of cool running water within three hours of injury had
+"significantly decreased odds of requiring skin grafting or other surgical
+intervention." That is the difference between a burn that heals and a burn
+that gets operated on.
 
 The numbers:
 
@@ -47,16 +49,16 @@ The numbers:
   least 5 to 30 minutes. The burn-care guidance summarised by CADTH is
   firmer, calling for at least twenty minutes for any major burn or burn
   over 10 percent of the body. Twenty minutes is the number to aim at.
-- **How cool.** The 2024 international consensus on second-degree burn
-  wounds recommends running water between 12 and 25 degrees Celsius,
-  roughly 54 to 77 Fahrenheit. CADTH's summary cites 15 degrees Celsius,
-  about 59 Fahrenheit. As a rule of thumb, an ordinary cold tap is
-  usually in that band already, which is exactly why this works without
-  a thermometer.
+- **How cool.** A 2024 consensus on second-degree burn wounds, drawn up by
+  two Chinese medical associations, recommends running water between 12
+  and 25 degrees Celsius, roughly 54 to 77 Fahrenheit. CADTH's summary
+  cites 15 degrees Celsius, about 59 Fahrenheit. As a rule of thumb, an
+  ordinary cold tap is usually in that band already, which is exactly why
+  this works without a thermometer.
 - **How soon.** Sooner is better, but the window is wider than people
   assume. The studies that found the grafting benefit measured cooling
   begun within three hours of injury. If you did not cool it at the time,
-  it is still worth doing.
+  it is still worth doing within those three hours.
 
 **Ice and iced water are harmful, and this is not a small point.** The
 2024 consensus is explicit about the mechanism: ice cubes are cold enough
@@ -83,9 +85,12 @@ the person and keep them warm. Cool the burn, warm the patient.
 
 ## Call for help now if any of these are true
 
-MedlinePlus says to call emergency services if:
+MedlinePlus says to call emergency services (911 in the United States, 120
+in mainland China; [First Aid Until Help
+Arrives](first_aid_until_help_arrives.md) lists others) if:
 
-- The burn is large, about the size of your palm or bigger
+- The burn is large, about the size of your palm or bigger (for a child,
+  the child's own palm; our reading)
 - The burn is full thickness
 - You are not sure how serious it is
 - The burn was caused by chemicals or electricity
@@ -141,13 +146,12 @@ Two methods, one for small burns and one for large.
 **The rule of palm.** The flat of a hand is about 1 percent of that
 person's body. Federal emergency medicine guidance gives the palmar hand
 surface as approximately 1 percent of total body surface area, stated
-there for a child. Published clinical teaching gives the finer version
-for patients generally, separating the palm alone, about 0.5 percent,
-from the whole hand including the fingers, about 1 percent. Use the
-injured person's own hand, not yours, because the whole point is that it
-scales with the body you are measuring, and MedlinePlus uses exactly this
-as the household threshold: a burn about the size of your palm or larger
-means call for help.
+there for a child. Published clinical teaching gives the finer version for
+patients generally, separating the palm alone, about 0.5 percent, from the
+whole hand including the fingers, about 1 percent. Use the injured
+person's own hand, not yours, because the whole point is that it scales
+with the body you are measuring, and MedlinePlus uses a palm as the
+household threshold: a burn about that size or larger means call for help.
 
 **The rule of nines.** For larger burns, the body is divided into
 regions worth 9 percent or a multiple of it. For an adult:
@@ -162,7 +166,9 @@ regions worth 9 percent or a multiple of it. For an adult:
 | Genitals | 1 |
 
 Those add to 100. It is a rough field estimate, deliberately coarse, and
-in hospital it gets refined against a proper chart.
+in hospital it gets refined against a proper chart. Other countries teach
+other charts: China's, for one, counts the trunk as 27 and the legs with
+the buttocks as 46 (general knowledge).
 
 **Children are not small adults, and the rule of nines does not fit
 them.** Federal guidance notes that children have proportionally larger
@@ -188,10 +194,11 @@ Below those, it still recommends outpatient burn referral rather than
 nothing, and recommends specialist consultation for any burn that might
 be deep, at any size.
 
-Translated for a household: a partial thickness burn bigger than about
-ten palms, or any full thickness burn bigger than about five, is a
-hospital problem. In practice you will not be measuring. MedlinePlus
-gives the household version, which is that one palm or larger means call.
+Translated for a household: a partial thickness burn bigger than about ten
+of the injured person's hands, fingers included, or any full thickness
+burn bigger than about five, is a hospital problem. In practice you will
+not be measuring. MedlinePlus gives the household version, which is that
+one palm or larger means call.
 
 ## The burns that need professional care whatever their size
 
@@ -217,8 +224,8 @@ published consensus study that updated them.
 - **Every chemical burn.** The consensus criteria say all chemical
   injuries should be cared for in a burn center.
 - **Every electrical burn.** High voltage and lightning injuries go
-  straight in; even low voltage injuries warrant follow-up, because some
-  of the damage shows up late.
+  straight in; even low voltage injuries need to be checked by a doctor,
+  because some of the damage shows up late.
 - **Any inhalation injury**, or a good reason to suspect one.
 - **Burns in young children and in older adults.** The published
   criteria treat both groups as benefiting from specialist involvement
@@ -324,9 +331,9 @@ summary is worth giving straight.
 **What to do in the moment is not in doubt.** Leave blisters intact.
 Military burn guidance says not to debride blisters until the patient has
 reached a facility with emergency medical or surgical capability. The 2024
-international consensus rates preservation of the intact blister during
-early first aid as highly recommended. MedlinePlus says do not disturb
-blistered or dead skin. Every source agrees: not at home, not by you.
+consensus rates preservation of the intact blister during early first aid
+as highly recommended. MedlinePlus says do not disturb blistered or dead
+skin. Every source agrees: not at home, not by you.
 
 **The reason is mechanical.** An intact blister is a sterile dressing
 that fits perfectly and that your own body made. The consensus describes
@@ -355,11 +362,12 @@ After cooling, cover the burn. The purpose is to keep it clean and keep
 the air off it, and that is all.
 
 MedlinePlus: cover with a dry, sterile bandage or a clean dressing, keep
-pressure and friction off it, and where the skin is broken an ointment is
-preferred so the dressing does not stick. For a major burn, cover with a
-dry sterile bandage if you have one or a clean cloth if you do not.
-Military guidance says the same thing in field terms: cover burns with
-loose, dry gauze or a clean sheet.
+pressure and friction off it, and, on a minor burn only, where the skin is
+broken an ointment is preferred so the dressing does not stick. A severe
+burn gets no ointment. For a major burn, cover with a dry sterile bandage
+if you have one or a clean cloth if you do not. Military guidance says the
+same thing in field terms: cover burns with loose, dry gauze or a clean
+sheet.
 
 The word doing the work is **loose**. A burn swells. Anything snug now
 will be a tourniquet in an hour.
@@ -369,11 +377,12 @@ dressings so they do not heal stuck together. Elevate a burned limb above
 the level of the heart if you can, which reduces the swelling.
 
 A rule of thumb for having nothing: clean kitchen cling film, laid over
-the burn in loose sheets rather than wrapped around a limb, is widely
-taught as an improvised burn cover, because it is clean, it does not
-stick, and a clinician can see through it. That is not something a US
-federal source specifies, so treat it as a practical fallback. The
-sourced instruction remains loose dry gauze or a clean sheet.
+the burn in loose sheets rather than wrapped around a limb, and never over
+the face, is widely taught as an improvised burn cover, because it is
+clean, it does not stick, and a clinician can see through it. That is not
+something a US federal source specifies, so treat it as a practical
+fallback. The sourced instruction remains loose dry gauze or a clean
+sheet.
 
 ## Infection and tetanus
 
@@ -386,13 +395,17 @@ swollen lymph nodes. Red streaks in particular mean go now, not tomorrow.
 
 **Tetanus.** The CDC lists burns among the wounds that carry dead tissue
 and therefore tetanus risk, alongside crush injuries, fractures and
-frostbite. Adults are recommended a tetanus booster every ten years. For
-wound management the interval tightens: for a clean minor wound, a
-booster is indicated if the last dose was ten or more years ago, and for
-a dirty or major wound, including a burn, the trigger is five or more
-years. So a burn is a reason to check the date of your last tetanus shot,
-and if you cannot remember it, that itself is the answer. The CDC also
-notes that antibiotics are not a substitute for this.
+frostbite. In the United States, adults are recommended a tetanus booster
+every ten years; many countries do not give adults one, so do not assume
+that you are covered (general practice). For wound management the interval
+tightens, for someone who has had the full first course of three doses or
+more: for a clean minor wound, a booster is indicated if the last dose was
+ten or more years ago, and for a dirty or major wound, including a burn,
+the trigger is five or more years. So a burn is a reason to check the date
+of your last tetanus shot, and if you cannot remember it, or never had the
+full course, treat yourself as not covered and see a doctor: [Bleeding and
+Wounds](bleeding_and_wounds.md) says what is given. The CDC also notes
+that antibiotics are not a substitute for this.
 
 ## Chemical burns are a different problem
 
@@ -407,24 +420,44 @@ MedlinePlus gives the sequence:
 3. **Brush dry chemical powder off before any water touches it.** Brush
    it away from yourself and away from their eyes.
 4. Remove contaminated clothing and jewellery.
-5. Flush the skin with cool running water for 15 minutes or more.
+5. Flush the skin with cool running water for 15 minutes or more. If it is
+   in the eyes, flush them with running water straight away, for at least
+   15 minutes, holding the lids open (holding the lids is general
+   practice).
 6. Cover loosely with a sterile dressing or clean cloth.
 
-**The exception that matters.** Do not flush with water if the exposure
-involves dry lime, which is calcium oxide, or the elemental metals
-sodium, potassium, magnesium, phosphorus or lithium. Those react with
-water, and adding water makes the injury worse.
+**The exceptions that matter.** Dry lime, which is calcium oxide or
+quicklime, and the metals sodium, potassium, magnesium and lithium react
+with water, and MedlinePlus leaves them out of its advice to flush. Get
+every dry bit off first, with something dry, and call emergency services.
+When no dry lime is left on the skin, flush with plenty of water: NIOSH
+wants lime washed off, and the military guidance says the same of any dry
+chemical once it is brushed off. Lime in an eye is flushed at once
+(NIOSH). For the metals, keep the skin dry and do what the call-taker says
+(the order here is our reading of the three).
+
+**White phosphorus is the opposite: keep it wet.** It is found in
+munitions and in some factories (general knowledge), and it catches fire
+in air. NIOSH says to flush it with water immediately. The military
+guidance says to wash the bits out, and to keep any that stay in the skin
+under soaking wet dressings, because a dressing that dries out can be set
+alight. Take off clothing that has it on, and keep everything wet until
+the crew takes over. (MedlinePlus lists phosphorus with the metals above;
+we follow NIOSH and the military guidance, which is our reading.)
 
 **Do not try to neutralise a chemical** with an acid or an alkali unless
 a professional tells you to. The neutralisation reaction releases heat,
 so you end up adding a thermal burn to a chemical one.
 
-Call emergency services for difficulty breathing, seizures or loss of
-consciousness. For a chemical that was swallowed or inhaled, in the United
-States, Poison Control is **1-800-222-1222**, free, and staffed around the
-clock. Anywhere else, call your own poison line, or the ambulance if there
-is none; [First Aid Until Help Arrives](first_aid_until_help_arrives.md)
-lists some. Every chemical burn should be seen by a burn service.
+A burn caused by a chemical is on the list above of reasons to call
+emergency services. Difficulty breathing, seizures or loss of
+consciousness leave no doubt at all. For a chemical that was swallowed or
+inhaled, in the United States, Poison Control is **1-800-222-1222**, free,
+and staffed around the clock. Anywhere else, call your own poison line, or
+the ambulance if there is none (in mainland China, call 120 for any
+poisoning); [First Aid Until Help
+Arrives](first_aid_until_help_arrives.md) lists some. Every chemical burn
+should be seen by a burn service.
 
 ## Electrical burns are a different problem again
 
@@ -432,13 +465,18 @@ With electricity, the visible burn is often the least of it.
 
 **Before you touch anyone.** MedlinePlus says not to get within 20 feet,
 about 6 metres, of someone being electrocuted by high-voltage current
-until the power is confirmed off. For household current, unplug it,
-pull the fuse, or throw the breaker. If you cannot cut the power, push
-them clear with something non-conducting and dry, a wooden broom handle
-or a rubber mat, never metal and never anything wet.
+until the power is confirmed off. From a power line that has come down,
+stay at least 10 metres away, and never try to push anyone clear of it:
+[Where Your Own Electrical Work
+Stops](where_your_electrical_work_stops.md) has the sources. For household
+current, unplug it, pull the fuse, or throw the breaker. If you cannot cut
+household power, push them clear with something non-conducting and dry, a
+wooden broom handle or a rubber mat, never metal and never anything wet.
 
-**Then check breathing and pulse.** Electricity kills mainly by stopping
-the heart. If they are unconscious with no pulse, start CPR.
+**Then check that they respond and breathe.** Electricity kills mainly by
+stopping the heart. If they do not respond and are not breathing normally,
+call emergency services and start CPR. Do not spend time hunting for a
+pulse ([First Aid Until Help Arrives](first_aid_until_help_arrives.md)).
 
 **Why a small electrical burn is not a small injury.** Current enters at
 one point and leaves at another, and it cooks tissue along the path in
@@ -462,8 +500,11 @@ person unless they are in ongoing danger.
 
 Ordinary over-the-counter painkillers are appropriate for minor burns.
 MedlinePlus recommends them for minor burns and names ibuprofen for
-sunburn. Follow the label, respect the dosing, and ask a pharmacist if
-anything about the person makes you unsure.
+sunburn. Do not give aspirin to a child or teenager unless a doctor says
+so ([Preventing and Spotting
+Infection](preventing_and_spotting_infection.md) says why). Follow the
+label, respect the dosing, and ask a pharmacist if anything about the
+person makes you unsure.
 
 Cool running water is itself a good analgesic, which is one more reason
 the twenty minutes is worth doing properly.
@@ -486,14 +527,14 @@ a few hours and the full effect may take 24 hours or longer, pain is
 worst somewhere between 6 and 48 hours, and peeling arrives several days
 in. Peeling is the burn resolving, not an infection.
 
-**A partial thickness burn** blisters, weeps, and is very painful for
-the first days. The 2024 international consensus gives the healing times
-by depth: a superficial second degree burn heals in under two weeks, a
-shallower deep one in two to three weeks, and a deeper one mostly takes
-longer than three weeks. Those weeks are the reason depth matters. A burn
-still open after about three weeks is the kind that scars badly and is
-usually better off surgically treated, which is why a burn that is not
-clearly healing by then needs review.
+**A partial thickness burn** blisters, weeps, and is very painful for the
+first days. The 2024 consensus gives the healing times by depth: a
+superficial second degree burn heals in under two weeks, a shallower deep
+one in two to three weeks, and a deeper one mostly takes longer than three
+weeks. Those weeks are the reason depth matters. A burn still open after
+about three weeks is the kind that scars badly and is usually better off
+surgically treated, which is why a burn that is not clearly healing by
+then needs review.
 
 **A full thickness burn** does not heal from the middle, because there is
 nothing left in the middle to heal from. It closes from the edges, slowly
@@ -520,7 +561,8 @@ seen.
   that face, hands, feet, genitals, joints, anything circumferential,
   anything chemical or electrical, and any burn in a child or an older
   adult goes to a professional whatever its size.
-- Nothing went on the burn except water and a loose clean covering.
+- Nothing went on the burn except water and a loose clean covering, with a
+  plain ointment under it only if the burn was minor.
 - Blisters are intact.
 - You asked when their last tetanus shot was.
 - If someone was in a closed space with smoke, they were seen by a
@@ -545,11 +587,19 @@ with this guide; the rest cannot.
 - US Department of Defense, Joint Trauma System. Burn Care Clinical
   Practice Guideline, CPG ID 12, version 1.3, 10 June 2025 (burn depth
   definitions and blanching, superficial burns excluded from size
-  estimates, do not debride blisters before reaching a facility, loose
-  dry gauze or clean sheet, hypothermia risk above 20 percent body
-  surface area, circumferential burns acting as a tourniquet, high
-  voltage injury hiding soft tissue damage, red or brown urine).
+  estimates, do not debride blisters before reaching a facility, loose dry
+  gauze or clean sheet, hypothermia risk above 20 percent body surface
+  area, circumferential burns acting as a tourniquet, high voltage injury
+  hiding soft tissue damage, red or brown urine; brushing off dry
+  chemicals and washing with plenty of water; keeping white phosphorus
+  under soaking wet dressings).
   https://jts.health.mil/assets/docs/cpgs/Burn_Care_CPG_10_June_2025_ID12_v1.3.pdf
+- National Institute for Occupational Safety and Health. Pocket Guide to
+  Chemical Hazards, read on 23 December 2026: calcium oxide (water flush
+  for skin and eyes, immediately) and yellow phosphorus, also called white
+  (water flush for skin, immediately).
+  https://www.cdc.gov/niosh/npg/npgd0093.html
+  https://www.cdc.gov/niosh/npg/npgd0507.html
 - US Department of Health and Human Services, Radiation Emergency
   Medical Management (REMM). Burns (burn depth appearance, the Rule of
   Nines percentages, palmar surface as approximately 1 percent, larger
@@ -663,9 +713,9 @@ ship in the bundle.
   911, dressings, infection signs, prevention).
   https://medlineplus.gov/ency/article/000030.htm
 - National Library of Medicine, MedlinePlus. Chemical burn or reaction
-  (brushing off dry chemicals, flushing duration, the dry lime and
-  elemental metal exception, not neutralising, Poison Control).
-  https://medlineplus.gov/ency/article/000059.htm
+  (brushing off dry chemicals, flushing duration for skin and eyes, the
+  dry lime and elemental metal exception, not neutralising, Poison
+  Control). https://medlineplus.gov/ency/article/000059.htm
 - National Library of Medicine, MedlinePlus. Electrical injury (the
   20 foot rule, cutting power, CPR, hidden internal damage, what not to
   apply). https://medlineplus.gov/ency/article/000053.htm

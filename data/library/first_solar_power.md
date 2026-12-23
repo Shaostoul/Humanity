@@ -26,11 +26,11 @@ for one, requires a feature that stops them feeding the building's wiring
 during a power outage, so they would not keep anything running when you
 need it.
 
-A power station gives off no fumes, so it can sit indoors. A gas
-generator never can: the CPSC says running one indoors can kill you in
-minutes with carbon monoxide, and Ready.gov says to run one only outdoors,
-at least 20 feet from windows, doors and attached garages, with carbon
-monoxide alarms on every level of the home.
+A power station gives off no fumes, so it can sit indoors. A generator
+that burns fuel never can: the CPSC says running one indoors can kill you
+in minutes with carbon monoxide, and Ready.gov says to run one only
+outdoors, at least 20 feet from windows, doors and attached garages, with
+carbon monoxide alarms on every level of the home.
 
 Where a number matters, it comes from the US Department of Energy, the
 EPA, the US Fire Administration, or a university extension service.
@@ -65,11 +65,11 @@ need both numbers, and the troubleshooting section shows why.
   iron phosphate) battery cells; the chemistry section explains why.
   Around 250 to 500 watt-hours is a sensible first size. Buy one that
   carries a safety certification mark from a testing laboratory, and look
-  its name up at cpsc.gov/Recalls before you buy: the US Fire
-  Administration's first battery rule is to choose certified products, and
-  in 2025 the CPSC told people to stop using one brand's 400 and 500 watt
-  stations, sold online, because their batteries could explode and
-  ignite.
+  its name up on your country's product recall site before you buy
+  (cpsc.gov/Recalls in the United States): the US Fire Administration's
+  first battery rule is to choose certified products, and in 2025 the CPSC
+  told people to stop using one brand's 400 and 500 watt stations, sold
+  online, because their batteries could explode and ignite.
 - A matching folding solar panel. Portable panels commonly range from 100
   to 400 watts (University of Colorado Denver's emergency preparedness
   guidance). Buy the panel made for your station so the plugs simply fit.
@@ -147,27 +147,34 @@ panel causes a significant loss.
 
 So the honest recharge math for a 100-watt panel in a 4-peak-sun-hour
 location is: 100 W x 4 h x 0.86 = about 344 watt-hours per day. That does
-not fully refill the 520 Wh untrimmed day computed above; a 200-watt
-panel (about 688 Wh per day) does. It very nearly covers the 376 Wh
-trimmed day, which is the better argument for trimming. Size the panel to the day, not to the brochure.
+not fully refill the 520 Wh untrimmed day computed above; a 200-watt panel
+(about 688 Wh per day) does. It comes close to the 376 Wh trimmed day but
+does not cover it: after the 10 to 15 percent lost on the way out, 344 Wh
+of sun gives about 292 to 310 Wh at the outlets. Trimming brings a small
+panel within reach; it does not make up the rest. Size the panel to the
+day, not to the brochure.
 
 ## Step 4: One honest paragraph about battery chemistry
 
-Portable stations use two main lithium chemistries. Older-style lithium-ion
-(NMC, the laptop kind) stores more energy per pound. LiFePO4 (lithium iron
-phosphate, LFP) is heavier but lasts far longer and resists overheating.
-The Department of Energy's grid-storage cost assessments have used about
-2,000 full charge cycles for LFP versus about 1,200 for NMC at 80 percent
-depth of discharge (the 2022 update raised both); makers now commonly
-advertise 3,000-plus cycles for LFP. Even at the conservative 2,000, that
-is a full drain and refill every day for over five years. For a box that
-will be cycled for years, LiFePO4 is worth its extra weight and cost.
+Portable stations use two main lithium chemistries. Older-style
+lithium-ion (NMC, the laptop kind) stores more energy per pound. LiFePO4
+(lithium iron phosphate, LFP) is heavier but lasts far longer and resists
+overheating. The Department of Energy's grid-storage cost assessments have
+used about 2,000 full charge cycles for LFP versus about 1,200 for NMC at
+80 percent depth of discharge (the 2022 update raised both); makers now
+commonly advertise 3,000-plus cycles for LFP. Even at the conservative
+2,000, that is using 80 percent of the battery and refilling it every day
+for over five years. For a box that will be cycled for years, LiFePO4 is
+worth its extra weight and cost.
 
 ## Step 5: Place and angle the panel
 
 1. Ground level only. Never put a portable panel on a roof; roof and
    ladder work is where this hobby injures people. Nothing up there is
-   worth it at this scale.
+   worth it at this scale. In a flat, stand it on the balcony floor or
+   inside a sunny window, where the glass costs some of the power; never
+   hang it outside a window or over a railing, where it can fall on
+   someone (general practice).
 2. Face it south (in the northern hemisphere). Maryland Extension: due
    south is best; southeast or southwest costs about 5 percent.
 3. Tilt it toward the sun instead of laying it flat. The extension rule
@@ -177,7 +184,8 @@ will be cycled for years, LiFePO4 is worth its extra weight and cost.
 4. Chase the shade away. Recheck every hour or two; a shadow creeping
    over one corner quietly ruins the whole panel's output.
 5. Keep the station itself out of the sun while charging, in shade or
-   indoors with the cable running out. Heat is the battery's enemy.
+   indoors with the cable running out. In freezing weather that means
+   indoors (next step). Heat is the battery's enemy.
 
 ## Step 6: Charging discipline and storage
 
@@ -197,7 +205,9 @@ emergency preparedness guidance:
   ground is ideal), and do not charge it again. A damaged lithium battery
   goes to your local household hazardous waste site, not the trash, a
   recycling bin or a shop's battery drop-off box (the CPSC, writing of a
-  defective power station).
+  defective power station). In other countries, ask the maker or your
+  waste service where a damaged lithium battery goes, and say that it is
+  damaged (general practice).
 
 Two cautions of our own, not from the sources: unplug the station once it
 is full, and do not leave it charging while you sleep.
@@ -222,19 +232,20 @@ understand beats a $2,000 one bought blind.
 ## What can go wrong (honest troubleshooting)
 
 - It charges much slower than the panel rating. Normal; reread Step 3. A
-  100-watt panel giving 50 to 70 watts under a hazy sky at a lazy angle
-  is physics, not a defect. Fix the angle, chase the shade, and expect
-  the rating only in cloudless noon sun. Near zero in full sun? Check
-  every cable connector first.
+  100-watt panel giving 50 to 70 watts under a hazy sky at a lazy angle is
+  physics, not a defect. Fix the angle, chase the shade, and expect
+  something near the rating only in cloudless noon sun. Near zero in full
+  sun? Check every cable connector first.
 - It will not run my heater, kettle, or toaster. Also physics. Heating
-  appliances draw 1,000 to 1,500 watts continuously (a typical electric
-  kettle is rated 1,500 W), and a small station's output may
-  top out at 300 to 600 watts, so it shuts off to protect itself. Motors
-  (fridges, pumps) are sneakier: they briefly surge far above their
-  running watts at startup, so a station can fail to start a fridge it
-  could otherwise run. Match appliance labels to the station's continuous
-  and surge ratings before the outage. Heat is the job small solar does
-  worst; plan blankets, not electric heaters.
+  appliances draw 1,000 to 1,500 watts continuously in American homes (a
+  typical electric kettle is rated 1,500 W), and often 2,000 watts or more
+  where homes have 220 volts (general knowledge), and a small station's
+  output may top out at 300 to 600 watts, so it shuts off to protect
+  itself. Motors (fridges, pumps) are sneakier: they briefly surge far
+  above their running watts at startup, so a station can fail to start a
+  fridge it could otherwise run. Match appliance labels to the station's
+  continuous and surge ratings before the outage. Heat is the job small
+  solar does worst; plan blankets, not electric heaters.
 - Winter output collapses. Expected. Peak sun hours are annual averages;
   winter days sit well below them, and the effect grows with latitude:
   the University of Alaska Fairbanks extension's solar manual puts

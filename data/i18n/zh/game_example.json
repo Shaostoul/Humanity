@@ -1,6 +1,6 @@
 {
   "words": {
-    "colony_plant/reactor": "小型船用反应堆（KLT-40S，俄罗斯佩韦克镇就靠这种反应堆供电）",
+    "colony_plant/reactor": "用氦气冷却、直接推动自带涡轮机的反应堆（GTHTR300，日本的设计，还没有人建造过）",
     "start/name": "家园",
     "start/sentence": "飞船上的一个地块：小屋围着升降梯建，还有四间温室、一个鸡圈、一片开阔的草地和一个菜园。吃的自己种，电由飞船的线路送到你家门口。",
     "start/household": "只有你自己",
@@ -377,7 +377,7 @@
     "fleet/5/label": "死亡后的新身体"
   },
   "made_from": {
-    "colony_plant/reactor": "290b98",
+    "colony_plant/reactor": "413d11",
     "start/name": "b52301",
     "start/sentence": "3c7f85",
     "start/household": "c121fa",
