@@ -223,10 +223,6 @@ the new folder's files into your old folder instead, and let Windows replace the
 
 Then please tell us which version it was, on the Bugs page, so that it can be held back for everyone else.
 
-**When you choose a version yourself** in Settings > Updates, press **Install** once, and leave **Check now**
-alone from just before that until the download is done. In today's versions, pressing the two close together can
-start two downloads that mix up in one file, and then the new version may not open. A fix is on its way.
-
 ---
 
 ## Good to know

@@ -33,14 +33,22 @@ never cost a person their own edits to the game's data.
 
 ### Looking
 
-`Updater` (`src/updater.rs:401`) asks GitHub's release list
-(`fetch_releases`, `src/updater.rs:2517`:
+`Updater` (`src/updater.rs`) asks GitHub's release list
+(`fetch_releases`:
 `https://api.github.com/repos/Shaostoul/Humanity/releases?per_page=20`) at start
 (`check_at_start`) and then as often as the person chose: `data/updater/check_every.json` holds the
 choices (every hour, the default; six hours; a day; a week; only at start). "Look for updates" in
 Settings turns the looking off (`UpdateChannel::Disabled`); "Check now" still looks once.
 
-`evaluate_update` (`src/updater.rs:2247`) offers the newest release that is not a draft, not a
+A check never disturbs a version already on its way (BUG-713). The timed one asks only while nothing is
+offered, downloading, waiting or stopped, and "Check now" does nothing during a download. A check that
+was already asking when a download started leaves the download alone. A desktop remembers the version it
+put in place (`Updater::in_place`), so every check finds it still waiting for the next start; on a phone
+a download waiting for Install gives way only to a newer version, and a check that fails leaves it
+waiting. Another version chosen in Settings while one is in place goes in instead of the one that waits,
+never of the program running, which stays kept beside it (`apply_update`'s `in_place`, BUG-714).
+
+`evaluate_update` (`src/updater.rs`) offers the newest release that is not a draft, not a
 pre-release, not held back (below), and, on a desktop whose build carries the release keys, carries
 `release-manifest.json`; a phone needs the APK and its checksum instead. Only a version newer than
 the one running is offered (`is_newer`, a number-by-number compare). The offer is a line at the
@@ -48,7 +56,7 @@ bottom of every page, never a window that interrupts, and Settings > Updates say
 
 ### Downloading the desktop's program
 
-`download_and_apply` (`src/updater.rs:2677`), on a thread:
+`download_and_apply` (`src/updater.rs`), on a thread:
 
 1. **The hold, read again** at the release's own address; a held version stops here.
 2. **The signed manifest first.** `release-manifest.json` and `release-manifest.json.sig.json` are
@@ -61,24 +69,31 @@ bottom of every page, never a window that interrupts, and Settings > Updates say
    `HumanityOS-linux-x64`, `desktop_asset_name`). A manifest that does not check out costs no
    download and is final for that release. A build compiled without public keys skips this check,
    installs unverified and logs a warning saying so.
-3. **The changed data files** (`desktop::sync`, below), before the program, so a stopped sync costs
+3. **Its turn** (`fetch::turn`), from here until its program is in: the system's own lock on
+   `<exe name>.update.lock`, so a second download waits, another copy of the app's included. One that
+   waited and finds this very version in place already is done (BUG-715).
+4. **The changed data files** (`desktop::sync`, below), before the program, so a stopped sync costs
    none of it.
-4. **The program**, into `<exe name><version>.part` beside the exe (`fetch::to_part_from`): HTTP range
+5. **The program**, into `<exe name>.update-<version>.part` beside the exe (`fetch::to_part_from`), a file
+   of its own for each version and the one that goes in place (BUG-715): HTTP range
    requests, so a dropped connection or a closed app continues where it stopped, also after a
    restart. Addresses in order: GitHub's release download, then each mirror in
    `data/updater/mirrors.json` (today `https://united-humanity.us/releases/{tag}/{name}`; a mirror on
    this computer or a private network is refused). The size the manifest names caps what any server
    may send.
-5. **The checks on the bytes**: at least 1 MB (`MIN_BINARY_SIZE`), and the SHA-256, hashed as the
-   bytes arrived, equal to the manifest's. A continued download that does not match is fetched whole
+6. **The checks on the finished file**, closed and read back whole from the disk (`fetch::hash_and_size`,
+   never the bytes as they arrived: BUG-715): at least 1 MB (`MIN_BINARY_SIZE`), and the SHA-256 equal
+   to the manifest's. A continued download that does not match is fetched whole
    once; a server whose bytes do not match is passed over for the next address; when none is left,
    nothing installs and the line says the release did not check out.
-6. **The hold once more** (`swap_gate`), since a download can take minutes.
-7. **The swap** (`apply_update`). Windows (`src/updater.rs:2983`): write `restart_target.txt`, rename
+7. **The hold once more** (`swap_gate`), since a download can take minutes.
+8. **The finished file once more**, the last thing before it goes in (`is_file_of`): its size and its
+   SHA-256 are the manifest's, or it is deleted and fetched again at the next try.
+9. **The swap** (`apply_update`). Windows: write `restart_target.txt`, rename
    the running exe to `<name>.exe.old` (a running exe can be renamed, not deleted), rename the download
-   into its place, check it. macOS and Linux (`:3141`): mark it executable, keep the old one, rename. A
+   into its place, check it. macOS and Linux: mark it executable, keep the old one, rename. A
    swap that fails keeps the checked download as the part, so Try again costs no download.
-8. **The notes** for What's new (`keep_notes`, `whats_new.rs`): the signed notes when the manifest
+10. **The notes** for What's new (`keep_notes`, `whats_new.rs`): the signed notes when the manifest
    lists their hash, else the release's own text marked unsigned.
 
 The new version starts the next time HumanityOS opens; the app never restarts by itself.
@@ -90,7 +105,7 @@ the next swap, to go back to if the version running is held back.
 
 ### Install by itself, or ask first
 
-`InstallMode` (`src/updater.rs:124`), kept in `config.json` `update_install`: **By itself** (the
+`InstallMode` (`src/updater.rs`), kept in `config.json` `update_install`: **By itself** (the
 default) downloads, checks and swaps in a version as soon as it is found (`settle_desktop`); **Ask me
 first** waits for Download on the line. "Only while charging" (`power.rs`: Windows asks
 `GetSystemPowerStatus`, Linux reads `/sys/class/power_supply`; macOS is reported unknown) holds a
@@ -174,8 +189,8 @@ an Android app cannot go back). Installing an older version goes through the sam
   `release-manifest.json.sig.json`, `data-manifest-v<version>.json`, the data archive
   `HumanityOS-data-<tag>.tar.gz`, the APK and its `.sha256`, the update APK, `release-notes.md`,
   `release-hold.json` and its signature.
-- Beside the exe: `<name>.exe.old`, `<name>.update`, the version's `.part`, `restart_target.txt`,
-  `<name>.restart.bat`. Beside the data folder: `updates/` (`data-<version>/`, `replaced-<version>/`,
+- Beside the exe: `<name>.exe.old`, the version's `.update-<version>.part`, `<name>.update.lock` (empty;
+  only its lock counts), `restart_target.txt`, `<name>.restart.bat`. Beside the data folder: `updates/` (`data-<version>/`, `replaced-<version>/`,
   `data-held.json`, the kept notes), `kept-edits/`.
 - Environment: `HUMANITY_NO_HANDOFF` (never by itself).
 
@@ -186,6 +201,10 @@ an Android app cannot go back). Installing an older version goes through the sam
   `desktop_tests.rs::the_signed_record_is_checked_before_the_program_downloads_and_a_refusal_is_final`,
   `one_hosts_bad_bytes_are_that_host_failing`, `update_apk_tests.rs`, `smaller_tests.rs`, and the
   real signed pairs of past releases in `tests/fixtures/release/` (cryptography.md's row).
+- **What is checked is the finished file, and two downloads never meet in one**, whatever the order of
+  presses (BUG-715). Tests: `desktop_tests.rs::a_finished_file_that_changed_never_goes_in`,
+  `two_downloads_of_one_version_take_turns`, `two_versions_at_once_each_go_in_as_themselves`,
+  `fetch_tests.rs::the_hash_is_the_finished_files_own`.
 - **A mirror is trusted for nothing, GitHub comes first, and a mirror on this computer or a private
   network is refused** (`mirror_tests.rs::the_servers_are_data_and_github_comes_first`,
   `a_server_on_this_computer_or_a_private_network_is_refused`).
@@ -222,9 +241,6 @@ an Android app cannot go back). Installing an older version goes through the sam
 - **The version picker lists every release that is not a draft among the newest twenty**
   (`available_versions` filters only drafts), so an asset release (`assets-*`) shows with an Install
   button that ends in "No binary for this platform".
-- **A comment that has gone stale:** the doc comment on `InstallMode` (`src/updater.rs:116`) says "The
-  desktop does not ask it"; since 2026-11-29 the desktop's Install by itself reads it
-  (`settle_desktop`).
 - **cryptography.md's APK row** (row "APK signing") ends "the phone has no self-updater", stale since
   2026-11-27; and the table has no row of its own for the hold statement's signature (it uses the
   release-signing scheme, `release_hold.rs`).

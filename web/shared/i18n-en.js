@@ -9311,7 +9311,6 @@ window.HOS_I18N_EN = {
       "not_in_releases": "Version {{version}} not found in releases",
       "not_installed": "Failed to install update binary: {{error}}",
       "not_listed": "this release's signed manifest does not list {{file}}",
-      "not_moved": "Could not move the download into place: {{error}}",
       "not_renamed": "Failed to rename current exe to .old: {{error}}",
       "not_replaced": "Failed to replace executable: {{error}}",
       "not_update_file": "{{path}} is not an update file",
