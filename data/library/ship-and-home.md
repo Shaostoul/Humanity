@@ -255,7 +255,9 @@ storeys, a long house, a courtyard house and a barn house. The `design` choice o
 built again). Each is finished differently on each plot: the walls, the
 roof and its shape, the fences and the paint. Your own home keeps its design's materials until you
 pick others: on the Home page, under **How your house looks**. There you can also look at each of the five
-houses and move into one; your things come with you. Two text files decide the rest, and the
+houses and move into one; your things come with you. (In the Dev play mode the card only shows the
+houses: Dev builds the home everyone on this computer starts with. Pick yours in Creative or Normal.)
+Two text files decide the rest, and the
 homes around you are drawn again when you save either one:
 
 - `data/homes/variety/homestead.ron` says how often each finish is dealt. It has a `walls`, a
