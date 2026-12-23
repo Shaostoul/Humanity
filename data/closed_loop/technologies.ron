@@ -63,7 +63,7 @@
         (
             id: "fission_power", loop_id: Energy, era: Today, trl: (low: 6, high: 9),
             name: "Fission reactors (a ship-mounted plant supplying a town today; breeding for a thousand years of fuel)",
-            trl_note: "9 for a ship-mounted plant supplying a grid: the Akademik Lomonosov's KLT-40S reactors at Pevek since May 2020 (data/ship_power.ron, quoting World Nuclear News, trade press). Running one fleet of reactors for 1,000 years on fuel it breeds aboard has never been done; breeder reactors exist but were not sourced in this pass, so the low end is 6.",
+            trl_note: "9 for a ship-mounted plant supplying a grid: the Akademik Lomonosov's KLT-40S reactors at Pevek since May 2020 (World Nuclear News, trade press). Running one fleet of reactors for 1,000 years on fuel it breeds aboard has never been done; breeder reactors exist but were not sourced in this pass, so the low end is 6.",
             performance: [
                 (kind: Derived, quantity: "Energy per kg of heavy metal fissioned", value: 8.21e13, unit: "J/kg", display: "82 TJ per kg", source: "nist-masses",
                     quote: "200 MeV per U-235 fission / (235.04 u x 1.6605e-27 kg/u) = 8.21e13 J/kg  [Derived; 200 MeV is the textbook round figure, not re-read]"),
