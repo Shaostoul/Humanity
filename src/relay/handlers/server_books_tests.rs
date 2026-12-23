@@ -36,12 +36,8 @@ fn books(n: usize) -> Books {
         in_or_out: Way::Out,
         amount: "3.21".into(),
         currency: "USD".into(),
-        usd_about: String::new(),
         every: Every::Month,
-        next_due: String::new(),
-        link: String::new(),
-        ended: String::new(),
-        replaced_by: String::new(),
+        ..Item::default()
     };
     Books {
         books: vec![Book { id: "running".into(), title: "Running the sample server".into(), counts_for_server: true, ..Book::default() }],
