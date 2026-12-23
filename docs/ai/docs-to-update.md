@@ -39,6 +39,20 @@ Updated in the commit: `ore-to-parts.md`, `FEATURES.md`, `STATUS.md`, `recipe.md
 `making_a_tool.md`. Out of date: any other guide or help topic that says how a weapon or armor is come by.
 These are game items: a guide never says how a real gun or round is made.
 
+### 2026-12-22, "The ship's deck opens over a lift's shaft"
+
+What a person sees: looking up a home lift's shaft from the pod, the shaft goes up to the house's floor;
+the ship's deck used to lie across it 5 m lower, as a sheet of steel. Updated in the commit: ship-geometry.md
+section 9, ship-generator.md, home-grid.md, FEATURES.md, the guide docs/user/creating/ship-and-home.md. Out
+of date: nothing else known.
+
+### 2026-12-22, "You no longer hit a creature through a wall" (BUG-665, BUG-667)
+
+What a person sees: a creature behind a wall, a window or a shut door is no longer offered ("F swings",
+"[E] collect") and cannot be hit, from either side; a low fence can still be reached over. An ability
+now measures its range from where you stand, not from where you last appeared. Updated in the commit:
+BUGS.md, creatures-and-combat.md. Out of date: nothing known.
+
 ### 2026-12-22, a data file the game cannot read (BUG-673)
 
 - **What changed**: a data file with a typo, or one newer than the app, no longer leaves its things

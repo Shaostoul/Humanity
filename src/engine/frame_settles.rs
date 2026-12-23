@@ -130,12 +130,13 @@ pub(crate) fn run(state: &mut EngineState) {
                     Some((name, skill, def.damage, def.range_m.max(1.5)))
                 })
                 .unwrap_or((humanity_core::i18n::t("hud.bare_hands").to_string(), "unarmed".to_string(), 3.0, 1.5));
+            let feet = crate::engine::creature_ground::player_feet(state);
             let status = match state.targeted_livestock {
                 Some(target) => humanity_systems::combat::player_swing(
                     &mut state.game_world.world,
                     &state.data_store,
                     target,
-                    state.camera.position,
+                    feet,
                     &weapon_name,
                     &skill,
                     damage,

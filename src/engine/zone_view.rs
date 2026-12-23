@@ -43,6 +43,7 @@ use glam::{DVec3, Quat, Vec3};
 use humanity_core::surface_patches::{PatchCache, PatchKey};
 use humanity_ship::drums::Drums;
 use humanity_ship::ring_shade::{lit_by, FarShare, Ring, RoofGlass};
+use humanity_ship::ship_gen::shafts::{tall_walls, TallWall};
 use humanity_ship::ship_gen::shell::{Cutaway, Face, Shell};
 use humanity_ship::ship_gen::{self, GenData, ZoneKinds};
 use humanity_ship::ship_looks::{Pattern, ShipLooks};
@@ -133,7 +134,7 @@ pub(crate) fn probe_json(state: &EngineState) -> serde_json::Value {
 #[derive(Default)]
 pub struct ZoneViewState {
     // reuse: site: the world's ship, its plan and its shell, tagged with the stamp of every file they
-    // come from (checked once a second) and the switch's cut; with the switch off they are made
+    // come from (checked once a second), the walls that go through its deck, and the switch's cut; with the switch off they are made
     // again once a second, the rule's schedule form (a plan and shell take milliseconds, not a frame).
     loaded: Option<Loaded>,
     checked: Option<Instant>,
@@ -187,6 +188,9 @@ const DRUM_CLEAR_M: f64 = 60.0;
 
 struct Loaded {
     stamp: u64,
+    /// The ship's walls tall enough to go through its deck, which opens inside the shafts they close
+    /// off (ship_gen/shafts.rs).
+    walls: Vec<TallWall>,
     ship: String,
     cut: ZoneView,
     look: ZoneLook,
@@ -339,7 +343,7 @@ fn files_stamp(data_dir: &std::path::Path) -> u64 {
 /// stands on it (its first plot's corner at drums.ron's `home_at`), and with the view past `Ship`, every order side by side,
 /// smallest first (drums.ron's `lineup`: the operator's first goal, 2026-12-18, every size at full
 /// scale to fly round with F9).
-fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look: ZoneLook) -> Result<World, String> {
+fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look: ZoneLook, walls: &[TallWall]) -> Result<World, String> {
     let drums = Drums::load(data_dir)?;
     let data = GenData::load(data_dir)?;
     let looks = ShipLooks::load(data_dir)?;
@@ -400,11 +404,14 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
         let hull = hull_of(&plan.order_id);
         // The roof's ribs, gutters and columns as members (drums.ron's `members`) and, in the
         // materials look, a part made of a Void material (air) no solid at all.
-        let one = drums.shell_of(plan, cutaway, &hull, &looks, look == ZoneLook::Materials, *at);
+        let mut one = drums.shell_of(plan, cutaway, &hull, &looks, look == ZoneLook::Materials, *at);
         // Each face its own: a shield's water shows only where a cut opens its tanks.
         // The world ship's ring floors have a material each, for the table of the homes on them
         // (`far_plots`); another ship's floor shows none, so it is grass.
         let world_ship = ships.is_empty();
+        if world_ship {
+            one.open_shafts(plan, walls);
+        }
         surface_material.extend(one.surfaces.iter().map(|s| {
             let part = &plan.parts[s.part];
             let id = drums.face_material(part.role, s.own_depth_m, &hull, s.face).0;
@@ -550,7 +557,8 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
     }
 
     let zv = &mut state.zone_view;
-    // The ship, its plan and its shell: kept while their files and the cut are unchanged.
+    // The ship, its plan and its shell: kept while their files, the cut and the walls that go through
+    // the deck are unchanged.
     let reuse = humanity_core::reuse::enabled();
     let want_ship = state.gui_state.world.zone_view_ship.clone();
     let wanted = want_ship.as_deref().unwrap_or(LINEUP);
@@ -559,11 +567,12 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
     if due || changed_switch {
         let dir = humanity_core::storage::data_dir();
         let stamp = files_stamp(&dir);
+        let walls = state.gui_state.build.ship_structure.as_ref().map(tall_walls).unwrap_or_default();
         zv.checked = Some(Instant::now());
-        let same = zv.loaded.as_ref().is_some_and(|l| l.stamp == stamp && l.cut == cut && l.look == look && l.ship == wanted);
+        let same = zv.loaded.as_ref().is_some_and(|l| l.stamp == stamp && l.walls == walls && l.cut == cut && l.look == look && l.ship == wanted);
         // With reuse off the shell is made again on every check (once a second).
         if !(same && reuse) {
-            let result = load(&dir, want_ship.as_deref(), cut, look);
+            let result = load(&dir, want_ship.as_deref(), cut, look, &walls);
             let ship = wanted.to_string();
             if let Err(why) = &result {
                 log::warn!("Zone view: {why}");
@@ -579,7 +588,7 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
             if let Ok(w) = &result {
                 zv.recolour(renderer, &w.kinds, &w.looks);
             }
-            zv.loaded = Some(Loaded { stamp, ship, cut, look, result });
+            zv.loaded = Some(Loaded { stamp, walls, ship, cut, look, result });
         }
     }
     // The loaded ship is taken out for the frame (the cache beside it is changed while its shell

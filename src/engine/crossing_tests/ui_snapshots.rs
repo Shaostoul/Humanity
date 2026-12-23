@@ -116,16 +116,15 @@ fn snapshot_maps_earth_moon() {
     crate::gui::pages::maps::set_clock_for_snapshot(None);
 }
 
-/// Maps increment 3: you in the homestead's upstairs Bedroom on the shipped ship, the page
-/// showing the level you are on (Storey 2) from 70 m, no engine (so the walls are drawn from the
-/// data as lines, the world layer being the game's): the level picker with Storey 2 shown and
-/// marked yours, the upstairs rooms filled in their room types' colours and named as the HUD
-/// names them (the Bedroom among them), never the Dining Room under the Bedroom, and your dot
-/// with the way you face.
-fn ship_view_state(state: &mut crate::gui::GuiState, plan: bool) {
+/// Maps increment 3: you in the upstairs Bedroom of the frozen two-storey homestead (test_homes.rs, the
+/// shipped home until 2026-12-18; today's has nothing upstairs), the page showing the level you are on
+/// (Storey 2) from 70 m, no engine (so the walls are drawn from the data as lines, the world layer
+/// being the game's): the level picker with Storey 2 shown and marked yours, the upstairs
+/// rooms filled in their room types' colours and named as the HUD names them (the Bedroom among them),
+/// never the Dining Room under the Bedroom, and your dot with the way you face.
+fn ship_view_state(state: &mut crate::gui::GuiState, ship: humanity_ship::ship_structure::ShipStructure, plan: bool) {
     use crate::gui::pages::maps::camera::{MapAnchor, MapFrame};
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship");
     state.world.room_bounds = humanity_ship::room_types::RoomTypeRegistry::load(&data).room_bounds(&ship.generate_meshes().room_info);
     let mut me = crate::gui::pages::maps::camera::tests::feed_at(3600.0, glam::DVec3::ZERO);
     me.world_loaded = false;
@@ -154,7 +153,7 @@ fn snapshot_maps_ship_upstairs() {
     crate::gui::pages::maps::set_clock_for_snapshot(Some(843_782_400.0));
     render_page_png("maps_ship_upstairs", 1280, 900, |ctx, theme, state| {
         if state.build.ship_structure.is_none() {
-            ship_view_state(state, false);
+            ship_view_state(state, humanity_ship::test_homes::two_storey_ship(), false);
         }
         crate::gui::pages::maps::draw(ctx, theme, state);
     });
@@ -170,7 +169,7 @@ fn snapshot_maps_ship_plan() {
     crate::gui::pages::maps::set_clock_for_snapshot(Some(843_782_400.0));
     render_page_png("maps_ship_plan", 1280, 900, |ctx, theme, state| {
         if state.build.ship_structure.is_none() {
-            ship_view_state(state, true);
+            ship_view_state(state, humanity_ship::test_homes::two_storey_ship(), true);
         }
         crate::gui::pages::maps::draw(ctx, theme, state);
     });
@@ -208,9 +207,10 @@ fn find_snapshot(name: &str, query: &str, distance_m: f64) {
     crate::gui::pages::maps::set_clock_for_snapshot(Some(843_782_400.0));
     render_page_png(name, 1280, 900, |ctx, theme, state| {
         if state.build.ship_structure.is_none() {
-            ship_view_state(state, true);
-            let household = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/machines/home_cell.ron");
-            state.homes.home_machines = humanity_systems::grow_machines::load_home(&household);
+            let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+            let shipped = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship");
+            ship_view_state(state, shipped, true);
+            state.homes.home_machines = humanity_systems::grow_machines::load_home(&data.join("machines/home_cell.ron"));
             let ship = state.build.ship_structure.as_ref().unwrap();
             let plot = ship.home_plot().unwrap();
             let door = humanity_ship::ship_structure::ShipStructure::plot_spawn(plot, &humanity_ship::ship_structure::HomeDesign::built_in(&plot.kind).unwrap());

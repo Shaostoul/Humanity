@@ -30,6 +30,8 @@ use std::path::Path;
 
 pub mod sizing;
 mod parts;
+/// Where a ring's deck stands open over a shaft (a lift's, a public stair's).
+pub mod shafts;
 pub mod shell;
 #[cfg(test)]
 mod tests;

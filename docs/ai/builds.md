@@ -84,7 +84,10 @@ measures against another ref.
 - a `data/` file only `web/` code names that a rig test loads (`web/` is not searched).
 
 **So after the push, watch the commit's Verify and fix a red one at once:** `just ci` lists
-main's latest test runs and deploys, and `gh run watch <id>` follows one. On main a newer push takes
+main's latest test runs and deploys, and `gh run watch <id> -i 120` follows one. **Always give the `-i 120`:** without it
+`gh run watch` asks GitHub every 3 seconds, and every session here shares one limit of 5,000 requests an
+hour. On 2026-12-22 it ran out in the middle of a release and no session could read a result until it
+cleared. (`gh api rate_limit` costs nothing and says when that is.) On main a newer push takes
 the place of one still waiting for the lib tests, so your commit may be tested by a later commit's
 run.
 
@@ -126,8 +129,8 @@ the line:
 
 1. Merge `origin/main` into your branch and commit.
 2. `git push origin HEAD:refs/heads/claude/<your lane>-check`
-3. `gh workflow run verify.yml --ref claude/<your lane>-check`, then `gh run watch <id>` in the
-   background.
+3. `gh workflow run verify.yml --ref claude/<your lane>-check`, then
+   `gh run watch <id> -i 120` in the background.
 4. Run `just lints` here, seconds long and outside the build line: GitHub runs only 11 of them (the
    list is in `.github/workflows/verify.yml`). Two landings of 2026-12-22 went by GitHub's green alone,
    and main's file size check was red from the first.

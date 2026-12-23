@@ -10766,11 +10766,12 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: the engine publishes where the player's feet are every frame (`creature_ground::player_feet`), creatures hunt and bite that, and the Cheats page stands a creature on the floor.
 - **Tests**: every test in `ai/attacker_tests.rs` now keeps the player entity where it last appeared, in the attacker's own room; `an_attacker_stays_outside_the_home_until_a_door_opens` (`src/engine/creature_ground.rs`) checks both in the real home.
 
-## BUG-665: an ability's range is measured from where you last appeared (OPEN, found 2026-12-22)
+## BUG-665: an ability's range was measured from where you last appeared (FIXED 2026-12-22, found 2026-12-22)
 
-- **Found**: with BUG-664. Read in the code, not tried in the game.
-- **Cause**: `crates/humanity-systems/src/abilities.rs`, about line 280, measures from the player entity's `Transform`, which walking does not move. After a walk, an ability refuses a target beside you as out of range, or reaches one beside where you appeared.
-- **Fix (planned)**: measure from the player's feet that BUG-664 publishes (`ai::PLAYER_FEET_KEY`), with a test that leaves the entity behind.
+- **Found**: with BUG-664. Read in the code, not seen in the game.
+- **Cause**: `abilities.rs` measured from the player entity's `Transform`, which walking does not move. After a long walk, an ability refused the creature beside you as out of range.
+- **Fix**: it measures from the player's feet that BUG-664 publishes (`ai::PLAYER_FEET_KEY`), to the creature's feet.
+- **Test**: `an_ability_reaches_from_where_the_player_is`, red with the old measure.
 
 ## BUG-666: the Moon's test spot is called sunlit, and is in the dark half of every month (OPEN, found 2026-12-22)
 
@@ -10779,11 +10780,13 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **What it costs**: for half of each month the sweep's picture shows nothing of the Moon's ground, and its frame cost is a night's. No player sees a fault: the night is right.
 - **Where to look**: `tests/visual/vantages.json` and `camera_request` in `src/engine/ipc.rs`. Either let a vantage name the date it is taken on, for the Sun and the Moon alike, or let `"time"` on a body other than the Earth move to the longitude where it is that hour now (other ground each day, so its costs could not be compared).
 
-## BUG-667: your own swing reaches a creature through a wall or a shut door (OPEN, found 2026-12-22)
+## BUG-667: your own swing reached a creature through a wall or a shut door (FIXED 2026-12-22, found 2026-12-22)
 
-- **Found**: looking at the first attacker in the game. With the front door shut between them, the game still offered "Hive Drone - 1-9 casts, F swings". The swing itself is read in the code, not tried.
-- **Cause**: the creature you face (`src/engine/frame_look_env.rs`, `targeted_livestock`) and `combat::player_swing` ask only how far away it is, never what stands between. The distance is also from your eye to its feet, so standing next to a small creature already uses up most of a bare hand's reach.
-- **Fix (planned)**: with BUG-665, measure both from the player's feet and ask `CreatureGround::between`, as a creature's bite does.
+
+- **Found**: looking at the first attacker in the game. With the front door shut between them, the game still offered "Hive Drone - 1-9 casts, F swings".
+- **Cause**: the creature you face, which E, the swing and every ability go for, was picked by distance and direction alone. The swing's distance was also from your eye to its feet, which used up most of a bare hand's reach on a small creature.
+- **Fix**: `combat::faced_creature` asks what stands between, with the same rule E follows for machines and built pieces (`sight::ReachBlockers`: walls and shut doors by their height, and floors) and the pieces you built. Nothing is offered through them, so nothing is hit. A low fence is reached over. The swing is measured from feet to feet.
+- **Tests**: `a_creature_behind_a_wall_is_not_the_one_you_face`, red with the walls never asked; `you_do_not_hit_an_attacker_through_the_shut_front_door`, at the shipped home's own door.
 
 ## BUG-668: going to united-humanity.us/#start left "What brought you here?" shut (FIXED 2026-12-22, found 2026-12-22)
 
