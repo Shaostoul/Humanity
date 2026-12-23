@@ -11110,6 +11110,8 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   (`search` in `data/library/catalog.json`). A curly apostrophe is read as a straight one.
 - **Held by**: 33 sentences in `tests/fixtures/plain-search-cases.json`, read by both websites' searches and the desktop's; the
   first 27 were seen red on the homepage. `plain_words.rs` has a test of the rule itself, `words_of_danger_decide_alone`.
+- **In Chinese** (the same day): rows of its own in `data/i18n/zh/front_door/search_words.json`, held by 139 sentences in
+  `plain-search-cases.zh.json` (`front-door-web.test.js` 7c), 112 of them seen red without the rows.
 
 ## BUG-694: three danger sentences in four still found no help (FIXED 2026-12-22, found 2026-12-22)
 

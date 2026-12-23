@@ -72,12 +72,13 @@
 
   /** The lines of the danger rows, cut into words: each word as all it may be. `...` stands for any words
       or none, a/b for either, someone (or someone's) for any of `people`; apostrophes do not count.
-      Where a language has no spaces, a line is the pieces between its `...`. */
+      Where a language has no spaces, a line is the pieces between its `...`; a space at an end of one is
+      where the sentence begins or ends. */
   function dangers(rows, people) {
     var anyone = String(people || 'someone').split('/').reduce(function (all, p) { return all.concat([p, p + 's']); }, []);
     return rows.map(function (row) {
       return { row: row, lines: row.map(function (line) {
-        if (UNSPACED.test(line)) return { pieces: line.split('...').map(function (p) { return p.trim(); }) };
+        if (UNSPACED.test(line)) return { pieces: line.split('...') };
         return { words: line.replace(/'/g, '').split(' ').map(function (w) { return w.split('/').reduce(function (all, one) { return all.concat(one === 'someone' ? anyone : [one]); }, []); }) };
       }) };
     });

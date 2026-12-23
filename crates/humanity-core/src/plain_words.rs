@@ -36,7 +36,8 @@ struct Danger {
 
 /// A line of a danger row. `...` stands for any words or none, a/b for either, someone (or
 /// someone's) for any of the file's `people`; apostrophes do not count. Where a language has no
-/// spaces, a line is the pieces between its `...`.
+/// spaces, a line is the pieces between its `...`; a space at an end of one is where the sentence
+/// begins or ends.
 #[derive(Debug, Clone)]
 enum Line {
     Words(Vec<Word>),
@@ -52,7 +53,7 @@ enum Word {
 impl Line {
     fn read(line: &str, anyone: &[String]) -> Line {
         if line.chars().any(unspaced) {
-            return Line::Pieces(line.split("...").map(|p| p.trim().to_string()).collect());
+            return Line::Pieces(line.split("...").map(str::to_string).collect());
         }
         let word = |w: &str| match w {
             "..." => Word::Any,
@@ -352,6 +353,7 @@ mod tests {
         assert!(fits("took ... pills/tablets", "He took my blood pressure tablets") && !fits("took ... pills/tablets", "tablets he took"));
         assert!(fits("can't wake", "cant wake her") && fits("can't wake", "can’t wake her"));
         assert!(fits("吃了...药", "他吃了很多药") && !fits("吃了...药", "药吃了"));
+        assert!(fits("想不开 ", "他想不开") && !fits("想不开 ", "想不开门"), "a space ends the sentence");
     }
 
     /// WHAT PEOPLE WRITE WHEN SOMEONE IS IN DANGER: each sentence of the shared list is decided by a

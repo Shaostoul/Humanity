@@ -579,6 +579,13 @@ built.
 The row `someone` in `same` lets
 "my wife" or "my baby" find what a guide says of someone. A language's own list brings its own `alone`.
 
+Chinese has one, of 14 kinds of danger. A Chinese phrase is found anywhere in a sentence, so its rows are longer: one that
+also stands in everyday words is written with a word more, or with a space where the sentence ends (its `_alone` says
+how). What is happening to a body now stands before wanting to die, so "he wants to die, he took a bottle of pills" opens
+first aid. **Test such a list on sentences its writer has not seen:** the first Chinese rows caught 70 of a second reader's
+182 sentences; after two rounds they caught 143 of 182 from a reader who had not seen them, and none of that reader's
+100 harmless ones. What was still missed was added after, so the last list has no fresh count.
+
 The examples live in `tests/fixtures/plain-search-cases.json`, one list for all five searches. When
 someone's words find nothing, add them there first and see them fail. Another language's examples are
 `plain-search-cases.<code>.json` beside it (Chinese has them), tried with both ways of cutting. The one difference between
