@@ -29,7 +29,7 @@
      }
     }
    },
-   "payload_blake3": "c222d70b43ac264fd0c804613e9a31ab2ec35b838a54f06a05b219b5e38868e5"
+   "payload_blake3": "34526ac414bb9bf6f6b02ac46699d0d0e54c87ae8f60a9f8708670efa69fc49d"
   },
   {
    "why": "a line nobody has seen is changed where it stands",
@@ -56,7 +56,7 @@
      "x-1": null
     }
    },
-   "payload_blake3": "d80b770b014639963775436c0f0537ec128ed82751212ad574beabfcd8923abe"
+   "payload_blake3": "7da856be2031e3aa9982861acfaf66dbe67f562f3656376f1e457d3e00fd6c78"
   },
   {
    "why": "a published payment is marked, and the change is a new line",
@@ -87,7 +87,7 @@
      }
     }
    },
-   "payload_blake3": "f248c8304190cc757676c2cde244592fbb0bb9dca22173c9a4474bbf02644a3d"
+   "payload_blake3": "07385710bb80fda1f95e87fd1779e4f5190d816706b2f41f4685fa54de088a8c"
   },
   {
    "why": "the new line goes, and the published one stands again",
@@ -106,7 +106,7 @@
      "n-2": null
     }
    },
-   "payload_blake3": "d80b770b014639963775436c0f0537ec128ed82751212ad574beabfcd8923abe"
+   "payload_blake3": "7da856be2031e3aa9982861acfaf66dbe67f562f3656376f1e457d3e00fd6c78"
   },
   {
    "why": "a published payment saved with nothing changed is no correction",
@@ -132,7 +132,7 @@
      "x": null
     }
    },
-   "payload_blake3": "d80b770b014639963775436c0f0537ec128ed82751212ad574beabfcd8923abe"
+   "payload_blake3": "7da856be2031e3aa9982861acfaf66dbe67f562f3656376f1e457d3e00fd6c78"
   },
   {
    "why": "a published payment is taken back",
@@ -151,7 +151,7 @@
      }
     }
    },
-   "payload_blake3": "5a6f32efd125f057ad39cdcddb9f985e65ee73b3e01859486bb24ffb0c738da8"
+   "payload_blake3": "001a208e7f3e4f51abb7a471a65fe993d21d5f53d6f55698deaa6f115513eba2"
   },
   {
    "why": "and put back before anybody saw it",
@@ -168,7 +168,7 @@
      }
     }
    },
-   "payload_blake3": "d80b770b014639963775436c0f0537ec128ed82751212ad574beabfcd8923abe"
+   "payload_blake3": "7da856be2031e3aa9982861acfaf66dbe67f562f3656376f1e457d3e00fd6c78"
   },
   {
    "why": "a mark that is published stays",
@@ -186,7 +186,7 @@
      }
     }
    },
-   "payload_blake3": "d80b770b014639963775436c0f0537ec128ed82751212ad574beabfcd8923abe"
+   "payload_blake3": "7da856be2031e3aa9982861acfaf66dbe67f562f3656376f1e457d3e00fd6c78"
   },
   {
    "why": "Paid: the payment is written down and the item moves on a month",
@@ -220,7 +220,7 @@
      }
     }
    },
-   "payload_blake3": "ae52b9c39c4bfba0e665288ff8f261fa80b173fed35c27d16a0a4f9cae90db37"
+   "payload_blake3": "8ce4b4d233d0582ce156d621409a5594d54bda32c455d6fe643cf10b708a46d6"
   },
   {
    "why": "it did not happen this time: the item moves on and nothing is written down",
@@ -239,7 +239,7 @@
      "x": null
     }
    },
-   "payload_blake3": "be01506ff5b274a8ac6966bb2f956274797032b82319ef6b7c85414264757be6"
+   "payload_blake3": "cf8a8d8872bc7b48662db948cc160c8236969fb1c6a5f4f522679e9ba390f403"
   },
   {
    "why": "a published price is ended today, and the new one is a new line",
@@ -271,7 +271,7 @@
      }
     }
    },
-   "payload_blake3": "15480c50fd664c83e644ccb7161bcd22b4b65901c56678f5ac6c6f54b019cece"
+   "payload_blake3": "02ad5e9c30a8aefed997ce3d4f42910672760e8161be37bee95322f786095591"
   },
   {
    "why": "only the day it is next due changes where the line stands",
@@ -301,7 +301,7 @@
      "x": null
     }
    },
-   "payload_blake3": "975aa30d94a45b27d47806422f312cf61b4f57f468725b5f64e302ce11380b83"
+   "payload_blake3": "3e4216ea1593f84c94671b1e76a15256fc35fa67854113129cceaa717402a033"
   },
   {
    "why": "a regular item stops",
@@ -319,7 +319,7 @@
      }
     }
    },
-   "payload_blake3": "a9360797472580ef0414b4ad0de4307e12437a33ee6c014547fdf314fbdfd389"
+   "payload_blake3": "98076b9a575ed090c598281c873feecdb4032a12d177bbc1b6898943ef2e13f5"
   },
   {
    "why": "a new regular item in another currency",
@@ -346,7 +346,7 @@
      }
     }
    },
-   "payload_blake3": "4ef69366fefbdc0956a6f3988914839a0dff043c4957f8e0a2b2163d96a87595"
+   "payload_blake3": "b735124cdd728e1cb2f04547309f647814b5763432621e60008ad177e4db2c5d"
   },
   {
    "why": "a payment for it",
@@ -373,7 +373,7 @@
      }
     }
    },
-   "payload_blake3": "045d5b2378ea6f564222038521d5403582275ea7dd0eed2cda26a706656ed128"
+   "payload_blake3": "e6644d90e071552729796187962f76725f4dcdfd8082748851f8492abf04c0ce"
   },
   {
    "why": "the item goes, and its payment stays without it",
@@ -393,7 +393,7 @@
      }
     }
    },
-   "payload_blake3": "75e7d26578d8bbdeb576c84233ae3fcc49a2d478aefd30dfe2846e2a853e3385"
+   "payload_blake3": "5881e7232688867f0259d7df94a0f550c6b2a7454f970c16186daae7edf45b51"
   },
   {
    "why": "a new count of what is held",
@@ -418,7 +418,7 @@
      }
     }
    },
-   "payload_blake3": "bb1eca1b4a3aa5e74dca4d7175ff75f557929f1f63b76142ad4a61aa247c9dd5"
+   "payload_blake3": "4281626439262347b4ad6d89d133f8e15aaaa91c8ca964ffde1dcec82a01046b"
   },
   {
    "why": "a published holding is corrected beside itself",
@@ -444,7 +444,7 @@
      }
     }
    },
-   "payload_blake3": "2b183e7dc99b4bb3e0e64a5deb7c217aeccdc8480d2a25560dbc24ae9db8ffed"
+   "payload_blake3": "d882ee7e744515aeb3d2a673c9d6a77db5e2d63411242ac0c7269ff54930f246"
   },
   {
    "why": "a book is renamed",
@@ -465,7 +465,7 @@
      }
     }
    },
-   "payload_blake3": "9cedf88f6f05f91d0a4a9a8dc3045ca846863d80cec5592d6fee040536037110"
+   "payload_blake3": "33f96deaf953a664f2fd91f4d8daa2883739ab15489ccada1ea3b34a0c771f39"
   },
   {
    "why": "a new book",
@@ -485,7 +485,7 @@
      }
     }
    },
-   "payload_blake3": "bcdaa48fe6c3bd6d0930f343db9659cd22d7100a9a304245b18d3b362d64e3e8"
+   "payload_blake3": "e49553ecb6286d7e4c1f5ac44a65509f6641c36e1455ee53a4f05e508c76cf00"
   },
   {
    "why": "it moves up",
@@ -496,7 +496,7 @@
    },
    "new_id": "x",
    "lines": {},
-   "payload_blake3": "15967101a05fd2c32c985f972b6c64ddfe21ef3aee7bdc82d913b0e0e6862b4a"
+   "payload_blake3": "e7344506ebf3d24a90ea03991e0b7795f5536363f36333c7c6d5aa9e97156f49"
   },
   {
    "why": "an empty book goes",
@@ -511,7 +511,7 @@
      "n-9": null
     }
    },
-   "payload_blake3": "9cedf88f6f05f91d0a4a9a8dc3045ca846863d80cec5592d6fee040536037110"
+   "payload_blake3": "33f96deaf953a664f2fd91f4d8daa2883739ab15489ccada1ea3b34a0c771f39"
   },
   {
    "why": "a book with lines stays",
@@ -540,6 +540,7 @@
       "fr": "  "
      },
      "coin": "smpl2",
+     "covers": " Every wallet ",
      "complete_since": " 2026-12-01"
     }
    },
@@ -548,6 +549,7 @@
     "books": {
      "n-11": {
       "coin": "SMPL2",
+      "covers": "Every wallet",
       "note": "Not the server's money.",
       "note_in": {
        "zh": "不是服务器的钱。"
@@ -556,7 +558,7 @@
      }
     }
    },
-   "payload_blake3": "3e197ac8d52bdcb4cc8195aca7b57335eea0e63e37a6691739d6089f74c97c6b"
+   "payload_blake3": "7afbbf741c2041e39f028edcccb1e535c3207bc2cf0450d13405927085e0fca8"
   },
   {
    "why": "a paid promotion in it, in its own currency and with no worth in dollars",
@@ -588,7 +590,7 @@
      }
     }
    },
-   "payload_blake3": "39533ec2874ee7cb2cae2ec258f54188a7a863c71f25c45e9367ce17a6417bcf"
+   "payload_blake3": "9b492c117f870a6ce1df8279393812f8c50360e33e5aeea80e99708578689f7d"
   },
   {
    "why": "a sale, with commas in what is held after it",
@@ -616,7 +618,7 @@
      }
     }
    },
-   "payload_blake3": "fd4445b05593bc0e6f3b2d0aa7143b61c2168e12660c612f54d6c04efeda6f55"
+   "payload_blake3": "5f39ef99bf620c45fee0e32034a5593d81373e128b71bdf9336ca34792e4a051"
   },
   {
    "why": "a published promotion corrected: the old line stays, marked",
@@ -648,7 +650,7 @@
      }
     }
    },
-   "payload_blake3": "a3477d86b9f9ce9c1223d265764e6d1998e05e6e89af9c99ad34cd0f6c3f6251"
+   "payload_blake3": "587ca978759b4a23072d1ecf59d6a07bbcf0be871b2005a980eea0483dbca61d"
   },
   {
    "why": "a published coin's book made an ordinary one",
@@ -662,6 +664,7 @@
       "zh": "这个示例币由别人制作。示例所有者从它的交易中得到一份，也持有一些。这些都不是服务器的钱。"
      },
      "coin": "",
+     "covers": "",
      "complete_since": ""
     }
    },

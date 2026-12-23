@@ -53,3 +53,16 @@ fn every_step_of_the_editor_ends_as_the_website_ends_it() {
         b = after;
     }
 }
+
+/// Every line right and no list over its limit, and still more than one version holds: said while it is
+/// being written, not when it is published.
+#[test]
+fn books_too_big_to_publish_are_refused_at_the_press() {
+    let sample = fixture("server-books-v1.json");
+    let today = parse_date(sample["today"].as_str().unwrap()).unwrap();
+    let mut b: Books = serde_json::from_value(sample["books"].clone()).unwrap();
+    let line = Entry { note: "x".repeat(200), ..b.entries[5].clone() };
+    b.entries.extend((0..1_200).map(|n| Entry { id: format!("x{n}"), ..line.clone() }));
+    let press = Edit::MoveBook { id: b.books[0].id.clone(), up: false };
+    assert_eq!(apply(&b, &Books::default(), &press, "", today).unwrap_err().code, "too_big");
+}

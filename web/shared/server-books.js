@@ -28,6 +28,7 @@ export const NAME_MAX = 80;
 export const WHO_MAX = 60;
 export const BOOK_NOTE_MAX = 1000;
 export const NOTE_LANGUAGES_MAX = 20;
+export const COVERS_MAX = 120;
 export const ENTRY_NOTE_MAX = 200;
 export const LINK_MAX = 300;
 export const CENTS_MAX = 1000000000;
@@ -41,7 +42,7 @@ const DAY_MS = 86400000;
 const T = 'text';
 const SHAPES = {
   // `coin` makes it a coin's book, which is kept apart from the server's money (server_books.rs).
-  books: [['id', T], ['title', T], ['note', T, true], ['note_in', 'texts', true], ['counts_for_server', 'bool', true], ['coin', T, true], ['complete_since', T, true]],
+  books: [['id', T], ['title', T], ['note', T, true], ['note_in', 'texts', true], ['counts_for_server', 'bool', true], ['coin', T, true], ['covers', T, true], ['complete_since', T, true]],
   items: [['id', T], ['book', T], ['name', T], ['paid_to_or_by', T], ['in_or_out', 'way'], ['amount', T], ['currency', T],
     ['usd_about', T, true], ['every', 'every'], ['next_due', T, true], ['link', T, true], ['ended', T, true], ['replaced_by', T, true]],
   entries: [['id', T], ['book', T], ['date', T], ['name', T], ['paid_to_or_by', T], ['in_or_out', 'way'], ['amount', T], ['currency', T],
@@ -229,11 +230,14 @@ export function problem(b, day) {
     if (!k.title || !words(k.title, TITLE_MAX, false) || !words(k.note, BOOK_NOTE_MAX, true) || notes.length > NOTE_LANGUAGES_MAX
       || !notes.every(([code, n]) => isLanguage(code) && n && words(n, BOOK_NOTE_MAX, true))) return bad('words');
     if (!k.coin) {
-      if (k.complete_since) return bad('coin_book');
+      if (k.complete_since || k.covers) return bad('coin_book');
       continue;
     }
     if (!isCurrency(k.coin) || k.counts_for_server) return bad('coin_book');
     if (!k.note) return bad('coin_note');
+    // A figure that does not say what it counts can mislead while every line of it is true.
+    if (!k.covers) return bad('coin_covers');
+    if (!words(k.covers, COVERS_MAX, false)) return bad('words');
     if (!mark(k.complete_since)) return bad('date');
   }
 

@@ -67,7 +67,7 @@ pub fn apply(draft: &Books, published: &Books, edit: &Edit, new_id: &str, today:
     match edit {
         Edit::SaveBook { line } => {
             let mut line = line.clone();
-            for text in [&mut line.title, &mut line.note, &mut line.coin, &mut line.complete_since] {
+            for text in [&mut line.title, &mut line.note, &mut line.coin, &mut line.covers, &mut line.complete_since] {
                 trim(text);
             }
             line.coin = line.coin.to_ascii_uppercase();

@@ -11,7 +11,8 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const REPO = path.join(__dirname, '..', '..');
-const load = (...p) => import(pathToFileURL(path.join(REPO, ...p)).href);
+// HOS_WEB_DIR reads another copy of web/, to see a rule switched off.
+const load = (top, ...p) => import(pathToFileURL(top === 'web' && process.env.HOS_WEB_DIR ? path.join(process.env.HOS_WEB_DIR, ...p) : path.join(REPO, top, ...p)).href);
 const FIX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'server-books-v1.json'), 'utf8'));
 const hex = (u8) => Buffer.from(u8).toString('hex');
 const bytes = (h) => Uint8Array.from(Buffer.from(h, 'hex'));
@@ -77,6 +78,10 @@ async function check(name, fn) {
       b = after;
     }
     assert.ok(steps.length > 25 && steps.some((s) => s.refusal), 'the steps were walked');
+    // Every line right and no list over its limit, and still more than one version holds.
+    const big = B.whole(FIX.books);
+    for (let n = 0; n < 1200; n++) big.entries.push({ ...sample.entries[5], id: `x${n}`, note: 'x'.repeat(200) });
+    assert.throws(() => E.apply(big, B.empty(), { do: 'move_book', id: big.books[0].id, up: false }, '', today), (e) => e.problem.code === 'too_big');
   });
 
   await check('every line that is not right is refused, by its reason and its id', () => {
@@ -223,6 +228,12 @@ async function check(name, fn) {
     assert.equal((await B.readSubmission({ ...sub, payload_b64: other.payload_b64 }, deps)).problem.code, 'signature', 'other numbers under the same signature');
     assert.equal((await B.readSubmission({ ...sub, created_at: at + 1 }, deps)).problem.code, 'signature', 'another day');
     assert.equal((await B.readSubmission(null, deps)).problem.code, 'signature');
+    // Signed as it should be, and still not books: they belong to no space, channel or other object.
+    const { buildSignedObject } = await load('web', 'shared', 'pq-object.js');
+    for (const more of [{ spaceId: 'a' }, { channelId: 'a' }, { references: ['ab'.repeat(32)] }, { objectType: 'server_books_v2' }]) {
+      const { submission } = await buildSignedObject({ objectType: B.OBJECT_TYPE, payload: B.encode(sample), createdAt: at, ...signer, ...more });
+      assert.equal((await B.readSubmission(submission, deps)).problem.code, 'shape', JSON.stringify(more));
+    }
     assert.equal((await B.readSubmission({ ...sub, payload_b64: 'A'.repeat(B.PAYLOAD_MAX * 2) }, deps)).problem.code, 'too_big');
   });
 

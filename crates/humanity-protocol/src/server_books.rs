@@ -73,6 +73,7 @@ pub const NAME_MAX: usize = 80;
 pub const WHO_MAX: usize = 60;
 pub const BOOK_NOTE_MAX: usize = 1_000;
 pub const NOTE_LANGUAGES_MAX: usize = 20;
+pub const COVERS_MAX: usize = 120;
 pub const ENTRY_NOTE_MAX: usize = 200;
 pub const LINK_MAX: usize = 300;
 
@@ -120,6 +121,9 @@ pub struct Book {
     /// The short name of the coin this book is about; empty for every other book.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub coin: String,
+    /// A coin's book: which wallets its figures count, in the owner's words ("Every wallet I use").
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub covers: String,
     /// A coin's book: its owner says every line since this day is here.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub complete_since: String,
@@ -437,7 +441,7 @@ pub fn problem(b: &Books, day: i64) -> Option<Problem> {
             return bad("words");
         }
         if k.coin.is_empty() {
-            if !k.complete_since.is_empty() {
+            if !k.complete_since.is_empty() || !k.covers.is_empty() {
                 return bad("coin_book");
             }
             continue;
@@ -447,6 +451,13 @@ pub fn problem(b: &Books, day: i64) -> Option<Problem> {
         }
         if k.note.is_empty() {
             return bad("coin_note");
+        }
+        // A figure that does not say what it counts can mislead while every line of it is true.
+        if k.covers.is_empty() {
+            return bad("coin_covers");
+        }
+        if !words(&k.covers, COVERS_MAX, false) {
+            return bad("words");
         }
         if !mark(&k.complete_since) {
             return bad("date");

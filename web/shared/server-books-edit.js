@@ -50,7 +50,7 @@ export function apply(draft, published, edit, newId, today) {
   const line = edit.line ? whole({ [LINE_LIST[edit.do]]: [edit.line] })[LINE_LIST[edit.do]][0] : null;
   switch (edit.do) {
     case 'save_book': {
-      trim(line, 'title', 'note', 'coin', 'complete_since');
+      trim(line, 'title', 'note', 'coin', 'covers', 'complete_since');
       line.coin = capitals(line.coin);
       line.note_in = Object.fromEntries(Object.entries(line.note_in).map(([code, note]) => [code, note.trim()]).filter(([, note]) => note));
       if (!line.id) {

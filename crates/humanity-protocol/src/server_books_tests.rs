@@ -288,4 +288,9 @@ fn a_signed_version_reads_back_with_its_day() {
     assert_eq!(read(&other).unwrap_err().code, "shape");
     let undated = ObjectBuilder::new(OBJECT_TYPE).payload_raw(encode(&b).unwrap()).sign(&key).unwrap();
     assert_eq!(read(&undated).unwrap_err().code, "shape");
+    // Books belong to no space, channel or other object.
+    let loose = || ObjectBuilder::new(OBJECT_TYPE).created_at(at).payload_raw(encode(&b).unwrap());
+    for o in [loose().space_id("a"), loose().channel_id("a"), loose().reference(&"ab".repeat(32))] {
+        assert_eq!(read(&o.sign(&key).unwrap()).unwrap_err().code, "shape");
+    }
 }
