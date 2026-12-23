@@ -159,8 +159,8 @@ dehull_spelt,Dehull Spelt,refining,grain_spelt_0:4,spelt_dehulled_0:3|cereal_hul
 purify_water,Purify Water,refining,water_bottle_0:4,water_purified_0:2,5,water_purifier_0,water_purification,0,Filter and sterilize drinking water
 make_charcoal,Make Charcoal,refining,wood_log_0:3,coal_0:4,20,kiln_0,fire_making,0,Carbonize wood into charcoal
 make_charcoal_slabs,Make Charcoal from Slabs,refining,wood_slab_0:8,coal_0:2,20,kiln_0,fire_making,0,Carbonize sawmill slabs into charcoal at the same yield as logs
-extract_fiber,Extract Fiber,refining,wood_log_0:1,fiber_bundle_0:3,8,,textiles,1,Strip plant matter into raw fibers
-make_rope,Make Rope,refining,fiber_bundle_0:1,rope_0:1,10,,textiles,1,Braid plant fibers into strong rope
+extract_fiber,Extract Fiber,refining,wood_log_0:1,fiber_g:1500,8,,textiles,1,Strip plant matter into raw fibers
+make_rope,Make Rope,refining,fiber_g:500,rope_0:1,10,,textiles,1,Braid plant fibers into strong rope
 make_wire,Draw Wire,refining,copper_beads_g:1530,copper_wire_g:1500,8,workbench_0,smithing,2,Draw copper into wire and wind it on a spool
 # Rubber (2026-09-26). A rubber tree is tapped for latex (plants.csv harvests latex_0; it used to
 # harvest a "fiber bundle"). Fresh field latex is about a third rubber: "dry rubber content (DRC) of
@@ -198,8 +198,11 @@ make_concrete,Pour Concrete,refining,cement_0:2|sand_0:5|gravel_0:6|water_purifi
 make_concrete_slag,Pour Slag Concrete,refining,cement_0:2|sand_0:5|gravel_0:3|slag_g:5000|water_purified_0:2,concrete_block_0:2,15,,masonry,2,Mix concrete with smelter slag standing in for half the gravel
 make_plastic,Make Plastic Pellets,refining,oil_crude_0:1,plastic_pellets_g:800,12,fuel_refinery_0,chemistry,2,Polymerize crude oil into HDPE pellets
 make_plastic_from_rock,Make Plastic from Carbon and Water,refining,graphite_g:4667|water_purified_0:7,plastic_pellets_g:5452,260,refinery_0,chemistry,2,Join the carbon out of rock with the hydrogen out of water into polyethylene; the oxygen goes to the air
-weave_cloth,Weave Cloth,refining,fiber_bundle_0:4,cloth_g:1900,15,loom_0,textiles,1,Weave raw fiber into cotton fabric
-spin_thread,Spin Thread,refining,fiber_bundle_0:2,cloth_g:950,20,,textiles,1,Hand-spin fiber into thread and fabric
+# FIBER, THREAD, CLOTH (the Orchestrator's brief of 2026-12-22: "spinning should give thread, and weaving should turn
+# thread into cloth"). Spinning used to give cloth, and the loom took loose fiber. Both losses are this plan's guess:
+# 5% of the fiber flies off as fluff, and a loom leaves the last ends of its thread unwoven, about 2.5%.
+spin_thread,Spin Thread,textile,fiber_g:1000,thread_g:950,20,,textiles,1,Draw out clean fiber and twist it into thread on a hand spindle
+weave_cloth,Weave Cloth,textile,thread_g:2000,cloth_g:1950,15,loom_0,textiles,1,Weave thread into cloth on a loom
 make_glue,Make Glue,refining,bone_0:3|water_purified_0:1,glue_0:2,10,stove_0,chemistry,0,Boil bones into adhesive glue
 render_tallow,Render Tallow,refining,raw_mutton_0:3,animal_fat_0:1,40,stove_0,cooking,1,Slowly melt the fat out of mutton trimmings and strain it to set as tallow
 mold_salt_block,Mold Salt Block,refining,salt_food_0:4|water_purified_0:1,salt_block_0:1,30,stove_0,preserving,0,Pack damp salt into a mold and dry it hard over low heat into a solid block
@@ -306,7 +309,15 @@ cook_jerky,Make Jerky,cooking,raw_mutton_0:2|salt_food_0:1|spice_mix_0:1,jerky_0
 can_applesauce,Can Applesauce,cooking,fruit_apple_0:3|canning_jar_0:1,applesauce_jar_0:1,15,stove_0,preserving,1,Apples washed and peeled and cored then cooked to a sauce and brought to a boil; fill it hot into a pint (473 mL) jar with 1/2 inch (1.3 cm) headspace; a boiling-water canner for 15 minutes up to 1000 ft (300 m) or 20 minutes up to 6000 ft (1800 m) or 25 minutes above that (USDA guide via NCHFP). Apples are an acid food
 can_carrots,Can Carrots,cooking,vegetable_carrot_0:4|canning_jar_0:1,canned_carrots_0:1,15,stove_0,preserving,1,Washed and peeled carrots sliced into a pint (473 mL) jar then covered with boiling water with 1 inch (2.5 cm) headspace; a pressure canner vented 10 minutes then 25 minutes at 10 lb (69 kPa) on a weighted gauge up to 1000 ft (300 m) or 15 lb (103 kPa) higher up; a dial gauge needs 11 lb (76 kPa) up to 2000 ft (600 m) rising to 14 lb (97 kPa) at 8000 ft (2400 m) (USDA guide via NCHFP). Low-acid food: never a boiling-water canner (CDC)
 can_potatoes,Can Potatoes,cooking,vegetable_potato_0:2|canning_jar_0:1,canned_potatoes_0:1,15,stove_0,preserving,1,Washed and peeled potatoes in 1/2 inch (1.3 cm) cubes boiled 2 minutes then packed hot in a pint (473 mL) jar and covered with fresh boiling water with 1 inch (2.5 cm) headspace; a pressure canner vented 10 minutes then 35 minutes at 10 lb (69 kPa) on a weighted gauge up to 1000 ft (300 m) or 15 lb (103 kPa) higher up; a dial gauge needs 11 lb (76 kPa) up to 2000 ft (600 m) rising to 14 lb (97 kPa) at 8000 ft (2400 m) (USDA guide via NCHFP). Low-acid food: never a boiling-water canner (CDC)
+# Chili con carne: 3 lb of ground beef and 3 cups of dried beans and 1 1/2 cups of onion and 2 quarts of tomatoes make 9
+# pints (NCHFP, "Chili Con Carne", from the USDA guide, revised 2015, read 2026-12-22), rounded to whole things here.
+# Mutton stands in for the beef, which nothing in the game gives: the same guide cans beef and lamb alike, 75 minutes a
+# pint ("Meat Strips, Cubes, or Chunks").
+can_chili,Can Chili,cooking,raw_mutton_0:2|legume_bean_0:2|vegetable_onion_0:2|vegetable_tomato_0:8|water_purified_0:1|canning_jar_0:9,canned_food_0:9,30,stove_0,preserving,2,Dry beans soaked 12 to 18 hours then drained and simmered 30 minutes in fresh water and drained again; ground mutton browned with onion and its fat drained off; both simmered 5 minutes with tomatoes and never thickened; filled hot into pint (473 mL) jars with 1 inch (2.5 cm) headspace; a pressure canner vented 10 minutes then 75 minutes at 10 lb (69 kPa) on a weighted gauge up to 1000 ft (300 m) or 15 lb (103 kPa) higher up; a dial gauge needs 11 lb (76 kPa) up to 2000 ft (600 m) rising to 14 lb (97 kPa) at 8000 ft (2400 m) (USDA guide via NCHFP). Low-acid food: never a boiling-water canner (CDC)
+# Home-dried apple rings with ripe dates cut in, which are nearly dry as they come off the palm. Weighed out, nothing lost.
+mix_dried_fruit,Mix Dried Fruit,cooking,dried_apples_0:5|fruit_date_palm_0:1,dried_fruit_0:5,5,,cooking,0,Cut up dates and bag them with home-dried apple rings
 cook_mre,Pack MRE,cooking,bread_0:2|jerky_0:4|protein_bar_0:1,mre_0:2,10,,preserving,2,Vacuum-pack field rations
+cook_ration,Pack Basic Ration,cooking,bread_0:2|jerky_0:3|dried_apples_0:2|protein_bar_0:2,ration_basic_0:3,10,,preserving,0,Pack bread with dried meat and dried fruit into sealed bags
 cook_protein_bar,Make Protein Bar,cooking,flour_0:1|egg_0:2|honey_0:1,protein_bar_0:13,8,oven_0,baking,1,Bake high-protein nutrition bars
 cook_soup,Cook Soup,cooking,vegetable_potato_0:2|vegetable_carrot_0:2|water_purified_0:1,soup_vegetable_0:3,10,stove_0,cooking,1,Simmer a hearty vegetable soup
 cook_stew,Cook Stew,cooking,vegetable_potato_0:3|vegetable_onion_0:1|jerky_0:1|water_purified_0:1,stew_meat_0:3,15,stove_0,cooking,2,Slow-cook a thick meat stew
@@ -329,6 +340,10 @@ cook_juice,Press Juice,cooking,fruit_apple_0:7,juice_0:2|apple_pomace_0:1,8,,coo
 # (commonly cited processing figures), so six 0.3 kg cherries roast into one 250 g bag of beans; a cup is
 # brewed when the beans are drunk (coffee_0's brewed_coffee profile).
 cook_coffee,Roast Coffee Beans,cooking,fruit_coffee_0:6,coffee_0:1,20,stove_0,cooking,0,Pulp dry and roast coffee cherries into beans
+# Fresh tea leaves are about four fifths water, which is this plan's guess: nine 50 g bunches dry to one 100 g box.
+cook_tea,Dry Tea Leaves,cooking,herb_tea_0:9,tea_0:1,20,stove_0,cooking,0,Wilt fresh tea leaves then roll them and dry them
+# A liter of a bought one has about 110 g of sugar, which is this plan's guess, so a 500 g bag makes 13 cans of 335 ml.
+mix_energy_drink,Mix Energy Drink,cooking,water_purified_0:4|sugar_0:1|coffee_0:1|aluminum_beads_g:195,energy_drink_0:13,20,stove_0,cooking,1,Brew strong sweet coffee and seal it cold in aluminum cans
 cook_sugar,Refine Sugar,cooking,vegetable_corn_0:4,sugar_0:2,15,stove_0,cooking,2,Extract and crystallize plant sugar
 # Honey (2026-10-05, the review of BUG-146). This was "Harvest Honey": one litre of tap water into a jar
 # of honey. Honey is not made from water, and since a craft draws tap water free from the home's tanks the
@@ -588,7 +603,7 @@ craft_safe_heavy,Build Heavy Safe,crafting,steel_beads_g:48800|bolt_box_0:3|copp
 craft_barrel_coopered,Cooper Barrel,crafting,wood_plank_0:6|steel_beads_g:1800,barrel_0:2,20,workbench_0,woodworking,2,Stave and band wooden liquid containers
 #
 # === AMMUNITION / CONSUMABLES ===
-craft_arrows_batch,Fletch Arrow Batch,crafting,wood_plank_0:1|iron_beads_g:450|fiber_bundle_0:1,arrow_0:30|sawdust_0:1.8,15,workbench_0,woodworking,1,Whittle shafts and forge broadhead tips
+craft_arrows_batch,Fletch Arrow Batch,crafting,wood_plank_0:1|iron_beads_g:450|fiber_g:500,arrow_0:30|sawdust_0:1.8,15,workbench_0,woodworking,1,Whittle shafts and forge broadhead tips
 craft_bullets_pistol,Load Pistol Rounds,crafting,brass_beads_g:300|copper_beads_g:200|coal_0:1,bullet_pistol_0:50,20,workbench_0,machining,2,Press brass casings and seat projectiles
 craft_bullets_rifle,Load Rifle Rounds,crafting,brass_beads_g:300|steel_beads_g:300|coal_0:1,bullet_rifle_0:30,25,workbench_0,machining,3,Press long casings and seat heavy projectiles
 #
@@ -609,6 +624,20 @@ build_locomotive,Build Locomotive,assembly,steel_plate_0:9200|steel_beads_g:1225
 build_bicycle_full,Build Bicycle,assembly,steel_beads_g:5000|aluminum_beads_g:4500|rubber_pellets_g:2700|copper_wire_g:300,bicycle_0:1,45,workbench_0,mechanics,2,Assemble a lightweight two-wheel pedal vehicle
 build_motorcycle_full,Build Motorcycle,assembly,steel_beads_g:70000|pipe_metal_0:6|steel_plate_0:4|iron_beads_g:6000|aluminum_beads_g:30000|copper_beads_g:2800|copper_wire_g:2400|rubber_pellets_g:12000|plastic_pellets_g:8000|leather_g:1400|glass_pane_0:1|battery_large_0:1|circuit_board_0:2|bolt_box_0:3|paint_0:2,motorcycle_0:1,300,dock_printer_0,mechanics,4,Assemble a two-wheel combustion cycle
 build_hovercraft,Build Hovercraft,assembly,fiberglass_sheet_0:150|resin_0:40|aluminum_beads_g:60000|steel_beads_g:28000|copper_beads_g:19600|battery_large_0:24|copper_wire_g:12000|circuit_board_0:4|rubber_pellets_g:40000|cloth_g:10000|carbon_fiber_sheet_0:30|plastic_pellets_g:30000|glass_pane_0:3|bolt_box_0:6|paint_0:3,hovercraft_0:1,480,dock_printer_0,mechanics,5,Construct an air-cushion surface vehicle
+build_car_sedan,Build Sedan,assembly,steel_beads_g:850000|iron_beads_g:140000|aluminum_beads_g:120000|plastic_pellets_g:140000|rubber_pellets_g:60000|glass_beads_g:40000|copper_beads_g:25000|cloth_g:20000|battery_large_0:3|circuit_board_0:10|paint_0:6,car_sedan_0:1,600,dock_printer_0,mechanics,4,Build a four-door family car
+build_truck_cargo,Build Cargo Truck,assembly,steel_beads_g:3300000|iron_beads_g:700000|aluminum_beads_g:300000|rubber_pellets_g:350000|plastic_pellets_g:250000|glass_beads_g:40000|copper_beads_g:40000|cloth_g:15000|battery_large_0:4|circuit_board_0:10|paint_0:20,truck_cargo_0:1,600,dock_printer_0,mechanics,4,Build a closed truck that hauls freight
+build_bus,Build Bus,assembly,steel_beads_g:4600000|iron_beads_g:900000|aluminum_beads_g:900000|plastic_pellets_g:550000|rubber_pellets_g:450000|glass_beads_g:400000|cloth_g:150000|copper_beads_g:60000|battery_large_0:4|circuit_board_0:20|paint_0:30,bus_0:1,600,dock_printer_0,mechanics,4,Build a bus with seats for a crowd
+build_bus_electric,Build Electric Bus,assembly,steel_beads_g:4300000|iron_beads_g:500000|aluminum_beads_g:1250000|plastic_pellets_g:600000|rubber_pellets_g:450000|glass_beads_g:400000|copper_beads_g:200000|cloth_g:150000|battery_large_0:230|circuit_board_0:60|sensor_module_0:20|computer_terminal_0:1|paint_0:30,bus_electric_0:1,600,dock_printer_0,mechanics,5,Build a bus that runs on batteries
+build_tractor,Build Tractor,assembly,steel_beads_g:1500000|iron_beads_g:1050000|rubber_pellets_g:300000|aluminum_beads_g:60000|plastic_pellets_g:50000|glass_beads_g:20000|copper_beads_g:20000|battery_large_0:2|circuit_board_0:4|paint_0:8,tractor_0:1,600,dock_printer_0,mechanics,4,Build a farm tractor
+build_excavator,Build Excavator,assembly,steel_beads_g:4500000|iron_beads_g:1000000|rubber_pellets_g:100000|plastic_pellets_g:100000|aluminum_beads_g:80000|copper_beads_g:50000|glass_beads_g:40000|pipe_metal_0:40|battery_large_0:4|servo_motor_0:20|circuit_board_0:6|paint_0:15,excavator_0:1,600,dock_printer_0,mechanics,4,Build a digging machine with a hydraulic arm
+build_bike_electric,Build Electric Bike,assembly,aluminum_beads_g:9000|steel_beads_g:5000|rubber_pellets_g:2700|copper_beads_g:1500|plastic_pellets_g:600|copper_wire_g:300|battery_small_0:10|circuit_board_0:1,bike_electric_0:1,600,workbench_0,mechanics,3,Assemble a bicycle with a motor that helps you pedal
+build_motorboat,Build Motorboat,assembly,fiberglass_sheet_0:150|aluminum_beads_g:40000|steel_beads_g:45000|iron_beads_g:20000|plastic_pellets_g:12000|copper_beads_g:6000|rubber_pellets_g:4000|battery_large_0:1|glass_pane_0:1|paint_0:3,boat_motorboat_0:1,600,dock_printer_0,mechanics,4,Build a fiberglass boat with an engine
+build_submarine,Build Submarine,assembly,steel_beads_g:3900000|iron_beads_g:200000|copper_beads_g:180000|aluminum_beads_g:150000|plastic_pellets_g:80000|rubber_pellets_g:60000|glass_beads_g:40000|battery_large_0:60|pipe_metal_0:20|servo_motor_0:20|circuit_board_0:40|air_filter_unit_0:2|computer_terminal_0:1|paint_0:20,submarine_0:1,600,dock_printer_0,mechanics,5,Build a small boat that dives
+build_airplane_small,Build Small Airplane,assembly,aluminum_beads_g:527000|steel_beads_g:122000|plastic_pellets_g:51000|glass_beads_g:20000|copper_beads_g:15000|rubber_pellets_g:15000|cloth_g:12000|carbon_fiber_sheet_0:100|battery_large_0:1|circuit_board_0:8|sensor_module_0:4|radio_0:1|paint_0:8,airplane_small_0:1,600,dock_printer_0,mechanics,5,Build a plane with one engine
+build_helicopter,Build Helicopter,assembly,aluminum_beads_g:860000|steel_beads_g:260000|titanium_beads_g:120000|plastic_pellets_g:80000|glass_beads_g:40000|copper_beads_g:30000|rubber_pellets_g:15000|cloth_g:10000|carbon_fiber_sheet_0:200|battery_large_0:2|circuit_board_0:20|sensor_module_0:10|servo_motor_0:10|computer_terminal_0:1|radio_0:1|paint_0:8,helicopter_0:1,600,dock_printer_0,mechanics,5,Build a craft that lifts itself on its rotor
+build_railcar_passenger,Build Passenger Car,assembly,steel_beads_g:21000000|iron_beads_g:5000000|aluminum_beads_g:1800000|plastic_pellets_g:800000|glass_beads_g:700000|cloth_g:300000|copper_beads_g:200000|rubber_pellets_g:150000|battery_large_0:10|heater_0:2|cooler_0:2|circuit_board_0:20|paint_0:60,railcar_passenger_0:1,600,dock_printer_0,mechanics,4,Build a railway car that seats 60
+build_railcar_freight,Build Freight Car,assembly,steel_beads_g:14500000|iron_beads_g:5500000|rubber_pellets_g:40000|paint_0:60,railcar_freight_0:1,600,dock_printer_0,mechanics,3,Build an open railway car for freight
+build_railcar_tanker,Build Tanker Car,assembly,steel_beads_g:19200000|iron_beads_g:5500000|aluminum_beads_g:200000|rubber_pellets_g:60000|paint_0:80,railcar_tanker_0:1,600,dock_printer_0,mechanics,3,Build a railway car that carries liquids
 build_rover,Build Rover,assembly,aluminum_beads_g:200000|steel_beads_g:59500|titanium_beads_g:10000|battery_large_0:20|copper_beads_g:19600|copper_wire_g:12000|circuit_board_0:6|sensor_module_0:10|computer_terminal_0:1|camera_0:4|radio_0:1|antenna_0:2|solar_panel_0:2|rubber_pellets_g:40000|plastic_pellets_g:20000|carbon_fiber_sheet_0:20|glass_pane_0:2|bolt_box_0:10|servo_motor_0:8,rover_0:1,480,dock_printer_0,mechanics,5,Assemble an all-terrain exploration vehicle
 #
 # === MECH ASSEMBLY ===
@@ -625,6 +654,7 @@ build_spacecraft_fighter,Build Fighter Ship,assembly,titanium_beads_g:1760000|al
 build_spacecraft_freighter,Build Freighter,assembly,steel_plate_0:6000|steel_beads_g:4900000|pipe_metal_0:400|aluminum_beads_g:5000000|titanium_beads_g:1000000|ceramic_plate_0:340|solar_panel_0:80|battery_large_0:400|computer_terminal_0:8|circuit_board_0:400|sensor_module_0:150|radio_0:6|antenna_0:12|copper_wire_g:1500000|air_filter_unit_0:8|water_purifier_0:2|water_tank_0:20|heater_0:8|cooler_0:8|fire_extinguisher_0:10|glass_pane_0:30|servo_motor_0:500|rubber_pellets_g:300000|fiberglass_sheet_0:1000|plastic_pellets_g:500000|bolt_box_0:1000|paint_0:150|glue_0:100,spacecraft_freighter_0:1,1800,dock_printer_0,mechanics,5,Construct a large modular cargo hauler
 build_spacecraft_shuttle,Build Shuttle,assembly,aluminum_beads_g:3600000|titanium_beads_g:400000|ceramic_plate_0:450|steel_beads_g:560000|pipe_metal_0:80|solar_panel_0:12|battery_large_0:100|computer_terminal_0:4|circuit_board_0:120|sensor_module_0:60|radio_0:4|antenna_0:8|copper_wire_g:300000|air_filter_unit_0:8|water_purifier_0:2|water_tank_0:10|heater_0:4|cooler_0:4|fire_extinguisher_0:4|glass_pane_0:24|fiberglass_sheet_0:250|plastic_pellets_g:350000|cloth_g:120000|rope_0:120|carbon_fiber_sheet_0:200|rubber_pellets_g:150000|servo_motor_0:60|bolt_box_0:200|glue_0:50,spacecraft_shuttle_0:1,1050,dock_printer_0,mechanics,5,Assemble a personnel transport shuttle
 build_spacecraft_corvette,Build Corvette,assembly,titanium_beads_g:5250000|aluminum_beads_g:2600000|steel_beads_g:1400000|pipe_metal_0:150|ceramic_plate_0:667|carbon_fiber_sheet_0:2000|battery_large_0:240|solar_panel_0:30|copper_wire_g:699900|circuit_board_0:600|sensor_module_0:400|computer_terminal_0:6|camera_0:20|radio_0:4|antenna_0:12|air_filter_unit_0:6|water_purifier_0:2|water_tank_0:10|heater_0:4|cooler_0:6|fire_extinguisher_0:8|glass_pane_0:30|servo_motor_0:300|rubber_pellets_g:200000|fiberglass_sheet_0:300|plastic_pellets_g:400000|cloth_g:40000|bolt_box_0:400|glue_0:60,spacecraft_corvette_0:1,1500,dock_printer_0,mechanics,5,Construct a fast multi-role warship
+build_spacecraft_cruiser,Build Cruiser,assembly,titanium_beads_g:28000000|aluminum_beads_g:13866667|steel_beads_g:7466667|pipe_metal_0:800|ceramic_plate_0:3557|carbon_fiber_sheet_0:10667|battery_large_0:1280|solar_panel_0:160|copper_wire_g:3732800|circuit_board_0:3200|sensor_module_0:2133|computer_terminal_0:32|camera_0:107|radio_0:21|antenna_0:64|air_filter_unit_0:32|water_purifier_0:11|water_tank_0:53|heater_0:21|cooler_0:32|fire_extinguisher_0:43|glass_pane_0:160|servo_motor_0:1600|rubber_pellets_g:1066667|fiberglass_sheet_0:1600|plastic_pellets_g:2133333|cloth_g:213333|bolt_box_0:2133|glue_0:320,spacecraft_cruiser_0:1,1800,dock_printer_0,mechanics,5,Construct a heavy warship with weapons platforms
 build_spacecraft_mining,Build Mining Vessel,assembly,steel_plate_0:2400|steel_beads_g:3500000|titanium_beads_g:600000|aluminum_beads_g:2000000|pipe_metal_0:300|ceramic_plate_0:300|servo_motor_0:600|copper_beads_g:602000|battery_large_0:300|solar_panel_0:50|copper_wire_g:999900|circuit_board_0:300|sensor_module_0:200|computer_terminal_0:6|camera_0:12|radio_0:4|antenna_0:8|air_filter_unit_0:4|water_purifier_0:2|water_tank_0:10|heater_0:4|cooler_0:6|fire_extinguisher_0:8|glass_pane_0:20|rubber_pellets_g:200000|fiberglass_sheet_0:500|plastic_pellets_g:300000|bolt_box_0:600|paint_0:100,spacecraft_mining_vessel_0:1,1350,dock_printer_0,mechanics,5,Assemble an asteroid ore extraction ship
 build_spacecraft_explorer,Build Explorer,assembly,titanium_beads_g:3600000|aluminum_beads_g:2400000|steel_beads_g:700000|pipe_metal_0:100|ceramic_plate_0:400|carbon_fiber_sheet_0:1500|solar_panel_0:100|battery_large_0:160|copper_wire_g:600000|circuit_board_0:500|sensor_module_0:600|camera_0:40|computer_terminal_0:8|radio_0:6|antenna_0:20|air_filter_unit_0:6|water_purifier_0:4|water_tank_0:20|heater_0:4|cooler_0:6|fire_extinguisher_0:6|glass_pane_0:40|servo_motor_0:200|rubber_pellets_g:150000|fiberglass_sheet_0:300|plastic_pellets_g:300000|cloth_g:50000|bolt_box_0:300|glue_0:50,spacecraft_explorer_0:1,1200,dock_printer_0,mechanics,5,Construct a long-range survey vessel with sensors
 build_station_module,Build Station Module,assembly,steel_plate_0:1900|steel_beads_g:1050000|aluminum_beads_g:2500000|titanium_beads_g:400000|pipe_metal_0:300|cloth_g:300000|plastic_pellets_g:400000|fiberglass_sheet_0:400|air_filter_unit_0:20|water_purifier_0:8|water_tank_0:40|heater_0:10|cooler_0:12|fire_extinguisher_0:12|solar_panel_0:100|battery_large_0:200|copper_wire_g:1200000|circuit_board_0:400|computer_terminal_0:10|sensor_module_0:200|radio_0:4|antenna_0:8|camera_0:10|glass_pane_0:40|servo_motor_0:100|rubber_pellets_g:300000|bolt_box_0:600|glue_0:100,spacecraft_station_module_0:1,1800,dock_printer_0,mechanics,5,Fabricate a habitable orbital station segment
@@ -643,10 +673,10 @@ craft_bracelet_silver,Forge Silver Bracelet,crafting,silver_beads_g:32,bracelet_
 craft_amulet,Carve Amulet,crafting,silver_beads_g:53,amulet_protective_0:1,45,anvil_station_0,smithing,3,Engrave a protective silver charm
 #
 # === BOOK / WRITING CRAFTING ===
-craft_book_blank,Bind Blank Book,crafting,fiber_bundle_0:1|leather_g:80|glue_0:1,book_blank_0:2,60,workbench_0,textiles,2,Sew and bind paper into a blank book
+craft_book_blank,Bind Blank Book,crafting,fiber_g:500|leather_g:80|glue_0:1,book_blank_0:2,60,workbench_0,textiles,2,Sew and bind paper into a blank book
 craft_pencil,Make Pencil,crafting,wood_plank_0:1|graphite_g:200,pencil_0:100|sawdust_0:1.6,15,workbench_0,woodworking,1,Glue graphite core into wooden sticks
 craft_ink,Brew Ink,chemistry,coal_0:1|water_purified_0:1,ink_bottle_0:11,30,chemistry_set_0,chemistry,2,Combine carbon and binder into writing fluid
-craft_notebook,Bind Notebook,crafting,fiber_bundle_0:3|copper_wire_g:50,notebook_0:5,30,workbench_0,textiles,1,Spiral-bind paper into a notebook
+craft_notebook,Bind Notebook,crafting,fiber_g:1500|copper_wire_g:50,notebook_0:5,30,workbench_0,textiles,1,Spiral-bind paper into a notebook
 #
 # === LIGHTING CRAFTING ===
 craft_candle,Pour Candle,crafting,beeswax_0:2|cloth_g:20,candle_0:6,20,workbench_0,chemistry,1,Pour wax around cotton wicks
@@ -690,13 +720,28 @@ cook_salad,Make Salad,cooking,vegetable_lettuce_0:1|vegetable_tomato_0:2|vegetab
 # 215 g of lye; 200 g leaves a few percent of the fat unsaponified, the usual small excess that keeps a bar
 # mild. The water evaporates as the bars cure: about 1.5 kg of bars.
 craft_soap_bar,Make Soap Bar,chemistry,animal_fat_0:3|lye_0:2|water_purified_0:1,soap_bar_0:25,30,chemistry_set_0,chemistry,2,Saponify fat with lye into cleaning bars
+# Soap for dishes, clothes and hair is the bar soap above in hot water, in a plastic bottle. Real ones are mostly made
+# of other things than soap; how much of the bar goes in is this plan's guess.
+mix_dish_soap,Mix Dish Soap,chemistry,soap_bar_0:2|water_purified_0:2|plastic_pellets_g:200,dish_soap_0:4,20,stove_0,chemistry,0,Grate bars of soap into hot water and bottle it
+mix_shampoo,Mix Shampoo,chemistry,soap_bar_0:2|water_purified_0:2|plastic_pellets_g:200,shampoo_bottle_0:6,20,stove_0,chemistry,0,Grate mild soap into warm water and bottle it
+mix_laundry_detergent,Mix Laundry Detergent,chemistry,soap_bar_0:3|water_purified_0:3|plastic_pellets_g:160,laundry_detergent_0:2,20,stove_0,chemistry,0,Grate bars of soap into hot water and bottle it
+# Toothpaste: a polishing powder (silica gels are one), a humectant that keeps it soft (sorbitol is one), a detergent,
+# water and fluoride (American Dental Association, "Toothpastes", updated 2026-02-11, read 2026-12-22). The shares are
+# the plan's guess. The silica is dissolved out of ground slag; a set turns sugar into sorbitol. Fluoride is about
+# 0.15% of a paste, 4 g in the twenty tubes, and is not counted.
+mix_toothpaste,Mix Toothpaste,chemistry,ceramic_powder_g:460|sugar_0:2|water_purified_0:1|soap_bar_0:1|plastic_pellets_g:240,toothpaste_0:20,40,chemistry_set_0,chemistry,1,Fine silica out of slag polishes and sorbitol made from sugar keeps it soft; the set measures in a few grams of fluoride. In life buy it ready made: how much fluoride goes in matters
+grind_sulfur,Grind Sulfur,chemistry,sulfur_0:1,sulfur_powder_0:5,10,,chemistry,0,Crush lumps of sulfur to a fine powder for curing rubber
+grind_garden_sulfur,Bag Garden Sulfur,chemistry,sulfur_0:4,garden_sulfur_0:1,15,,farming,0,Crush lumps of sulfur and bag them for soil that is not sour enough
+# Marble is limestone that heat and weight turned to stone: both are calcium carbonate.
+grind_garden_lime,Grind Garden Lime,refining,marble_0:5,garden_lime_0:3,60,refinery_0,masonry,0,Crush marble to a fine powder for soil that is too sour
+mix_potting_soil,Mix Potting Soil,chemistry,fertilizer_0:1|sand_0:1|clay_raw_0:1,soil_bag_0:1,15,,farming,0,Mix compost with sand and clay into soil for pots
 craft_pipe_metal,Forge Metal Pipe,crafting,steel_beads_g:12600,pipe_metal_0:4,25,forge_0,smithing,2,Form threaded steel pipe segments
 craft_faucet,Forge Faucet,crafting,brass_beads_g:600|rubber_pellets_g:30,faucet_0:1,40,workbench_0,plumbing,3,Assemble a threaded water tap
 craft_toilet,Cast Toilet,crafting,clay_raw_0:27|water_purified_0:1,toilet_0:1,90,kiln_0,ceramics,3,Fire a porcelain waste fixture
 craft_sink,Cast Sink,crafting,clay_raw_0:12,sink_0:1,60,kiln_0,ceramics,2,Fire a porcelain wash basin
 #
 # === ART / INSTRUMENTS ===
-craft_paintbrush_set,Make Paintbrush Set,crafting,wood_plank_0:1|fiber_bundle_0:1,paintbrush_set_0:4|sawdust_0:1.6,20,workbench_0,woodworking,1,Bind bristles to wooden handles
+craft_paintbrush_set,Make Paintbrush Set,crafting,wood_plank_0:1|fiber_g:500,paintbrush_set_0:4|sawdust_0:1.6,20,workbench_0,woodworking,1,Bind bristles to wooden handles
 craft_canvas_blank,Stretch Canvas,textile,cloth_g:800|wood_plank_0:1,canvas_blank_0:4|sawdust_0:0.7,25,workbench_0,textiles,2,Stretch primed cloth on a frame
 craft_easel,Build Easel,crafting,wood_plank_0:2|nail_box_0:1,easel_0:1,30,workbench_0,woodworking,2,Construct a tripod canvas stand
 craft_guitar_acoustic,Build Acoustic Guitar,crafting,wood_plank_0:1|steel_beads_g:30|glue_0:1,guitar_acoustic_0:1|sawdust_0:0.7,300,workbench_0,woodworking,4,Hand-build a six-string fretted guitar
@@ -707,20 +752,23 @@ craft_harmonica,Forge Harmonica,crafting,brass_beads_g:75|plastic_pellets_g:30,h
 #
 # === OUTDOOR / CAMPING ===
 craft_tent_2person,Sew Two-Person Tent,textile,cloth_g:2000|rope_0:1|aluminum_beads_g:650,tent_2person_0:1,90,sewing_machine_0,tailoring,3,Sew a backpack camping shelter
-craft_sleeping_bag,Sew Sleeping Bag,textile,cloth_g:1150|fiber_bundle_0:2,sleeping_bag_0:1,60,sewing_machine_0,tailoring,2,Sew an insulated portable bedroll
+craft_sleeping_bag,Sew Sleeping Bag,textile,cloth_g:1150|fiber_g:1000,sleeping_bag_0:1,60,sewing_machine_0,tailoring,2,Sew an insulated portable bedroll
 craft_fishing_rod,Carve Fishing Rod,crafting,wood_plank_0:1|copper_wire_g:30,fishing_rod_0:1|sawdust_0:1.8,30,workbench_0,woodworking,1,Carve a reel-and-line fish capture pole
 craft_fishing_net,Weave Fishing Net,textile,rope_0:4,fishing_net_0:1,45,sewing_machine_0,textiles,2,Weave a weighted mesh fish trap
 craft_binoculars,Assemble Binoculars,crafting,plastic_pellets_g:400|glass_beads_g:335,binoculars_0:1,60,workbench_0,machining,3,Build a twin-tube long-range optic
 assemble_truck_kit,Assemble Pickup Truck Kit,crafting,steel_beads_g:850000|iron_beads_g:210000|aluminum_beads_g:130000|rubber_pellets_g:90000|plastic_pellets_g:130000|glass_beads_g:30000|copper_beads_g:30000,truck_pickup_kit_0:1,90,workbench_0,mechanics,2,Bolt together a flat-packed pickup truck kit
 assemble_rover_kit,Assemble Rover Kit,crafting,steel_beads_g:120000|aluminum_beads_g:150000|rubber_pellets_g:40000|plastic_pellets_g:47500|copper_wire_g:10000,rover_kit_0:1,60,workbench_0,mechanics,2,Bolt together a flat-packed rover kit
+assemble_nova_kit,Assemble 1975 Chevy Nova Kit,crafting,steel_beads_g:700000|iron_beads_g:230000|rubber_pellets_g:56000|plastic_pellets_g:42000|glass_beads_g:32000|aluminum_beads_g:28000|copper_beads_g:14000,car_nova_1975_kit_0:1,90,workbench_0,mechanics,2,Bolt together a flat-packed 1975 Chevy Nova kit
 assemble_truck,Assemble Pickup Truck,crafting,steel_beads_g:1200000|iron_beads_g:300000|aluminum_beads_g:200000|rubber_pellets_g:120000|plastic_pellets_g:180000|glass_beads_g:60000|copper_beads_g:40000,truck_pickup_0:1,180,dock_printer_0,mechanics,2,Assemble a complete pickup truck
 smelt_iron_graphite,Smelt Iron (graphite),smelting,iron_ore_0:2|graphite_g:1100,iron_beads_g:5000|slag_g:1400,10,smelter_0,metallurgy,1,Reduce iron ore using asteroid graphite as the carbon source
 smelt_copper_graphite,Smelt Copper (graphite),smelting,copper_ore_0:2|graphite_g:1100,copper_beads_g:2800|slag_g:6200,10,smelter_0,metallurgy,1,Reduce copper ore using asteroid graphite and skim off the slag
 assemble_nova,Assemble 1975 Chevy Nova,crafting,steel_beads_g:1000000|iron_beads_g:330000|rubber_pellets_g:80000|plastic_pellets_g:60000|glass_beads_g:45000|aluminum_beads_g:40000|copper_beads_g:20000,car_nova_1975_0:1,240,dock_printer_0,mechanics,3,Assemble a complete 1975 Chevy Nova
-bundle_cotton,Bundle Cotton Fiber,refining,fiber_cotton_0:4,fiber_bundle_0:2.2,10,workbench_0,textiles,0,Card and bundle cotton into usable fiber
-bundle_flax,Bundle Flax Fiber,refining,fiber_flax_0:4,fiber_bundle_0:2.2,10,workbench_0,textiles,0,Rett and bundle flax into usable fiber
-bundle_hemp,Bundle Hemp Fiber,refining,fiber_hemp_0:4,fiber_bundle_0:2.2,10,workbench_0,textiles,0,Strip and bundle hemp into usable fiber
-bundle_jute,Bundle Jute Fiber,refining,fiber_jute_0:4,fiber_bundle_0:2.2,10,workbench_0,textiles,0,Strip and bundle jute into usable fiber
+bundle_cotton,Bundle Cotton Fiber,refining,fiber_cotton_0:4,fiber_g:1100,10,workbench_0,textiles,0,Card and bundle cotton into usable fiber
+bundle_flax,Bundle Flax Fiber,refining,fiber_flax_0:4,fiber_g:1100,10,workbench_0,textiles,0,Rett and bundle flax into usable fiber
+bundle_hemp,Bundle Hemp Fiber,refining,fiber_hemp_0:4,fiber_g:1100,10,workbench_0,textiles,0,Strip and bundle hemp into usable fiber
+bundle_jute,Bundle Jute Fiber,refining,fiber_jute_0:4,fiber_g:1100,10,workbench_0,textiles,0,Strip and bundle jute into usable fiber
+# A fleece is part grease, sweat and dirt, which washing takes out: that three eighths of it goes is this plan's guess.
+bundle_wool,Card Wool,refining,wool_0:4,fiber_g:1000,10,workbench_0,textiles,0,Wash the grease and dirt out of a fleece then comb its fibers straight
 # Insecticidal soap (2026-09-26, garden pests; data/garden/pests.ron): one 100 g bar of soap dissolved in 5 L
 # of tap water is 100 g in 5.1 kg, 1.96%. Clemson HGIC (Ubl and Munnerlyn, revised Williamson, 2021):
 # "Insecticidal soaps are usually used as a 1 to 2% solution"; Nebraska Extension (Browning, 2024): "Some
@@ -728,3 +776,8 @@ bundle_jute,Bundle Jute Fiber,refining,fiber_jute_0:4,fiber_bundle_0:2.2,10,work
 # enough: Tremblay et al. 2009 (Phytoprotection 90: 35-39) saw aphid mortality "close to 100%" above 12.5 g
 # per litre, and this is about 20. Five 1 L sprays of 1.02 kg: no mass made or lost.
 mix_insecticidal_soap,Mix Insecticidal Soap,chemistry,soap_bar_0:1|water_purified_0:5,insecticidal_soap_0:5,30,,farming,1,Dissolve a bar of soap in 5 L of water for a 2% spray against aphids and mites
+# Slug bait: 1.0% iron phosphate and 99.0% other ingredients (the label of EPA Reg. No. 71096-24, 8 April 2022, read
+# 2026-12-22); the other 99% is flour here. Ten grams of FePO4 are 3.7 g of iron and 6.3 g of phosphate (computed). The
+# phosphate is washed out of slag, about 1.1 kg of it from stony rock (1.19 kg of phosphorus in the slag of a tonne),
+# and the rest of that slag goes back, so only what stays in the bait is counted.
+mix_slug_bait,Mix Slug Bait,chemistry,flour_0:2|iron_beads_g:4|slag_g:6,iron_phosphate_bait_0:1,30,chemistry_set_0,farming,1,Flour pellets with one part in a hundred of iron phosphate: iron and the phosphate washed out of slag. In life buy one with a label and do what the label says

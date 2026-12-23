@@ -31,7 +31,7 @@ function wayOf(made, item) {
  *  hammer beads, and a kit's parts are printed (feedstock.rs `shaped_first`, held to it by
  *  `the_smiths_bar_comes_first`). `id` is the recipe's. */
 function shapedFirst(forms, id, station, inputs, made) {
-  if (isKit(id)) return inputs.some((feed) => forms.materials.some((m) => m.beads === feed && m.forms[forms.printed])) ? forms.printed : null;
+  if (isKit(id)) return inputs.some((feed) => !(forms.soft[station] || []).includes(feed) && forms.materials.some((m) => m.beads === feed && m.forms[forms.printed])) ? forms.printed : null;
   if (!made || !forms.worked_at.includes(station)) return null;
   const rule = forms.wants.find((w) => fits(w, made));
   return rule && inputs.some((feed) => forms.materials.some((m) => m.beads === feed && m.forms[rule.form])) ? rule.form : null;
@@ -71,17 +71,21 @@ function prints(book, items) {
   return out.sort(byName);
 }
 
-/** Every kit, by name: what the workbench puts together for everything not in `hasOne` (kits.rs). */
+/** Every kit, by name: what a person puts together for everything a line of put_together.ron fits that no printer
+ *  makes whole and that is not in `hasOne` (kits.rs). */
 function kits(book, items, hasOne) {
   const k = book.kits;
   const grams = (id) => (/_g$/.test(id) ? 1 : Math.round(Number(items.find((i) => i.id === id).weight_kg) * 1e7) / 1e4);
   const out = [];
   for (const item of items) {
-    if (!wayOf(book.made, item)?.kit || hasOne.has(item.id)) continue;
+    const way = wayOf(book.made, item);
+    if (way?.prints || way?.not_made || hasOne.has(item.id)) continue;
     const kit = k.kits.find((r) => fits(r, item));
     if (!kit) continue;
+    const station = kit.station || k.station;
+    const at = k.stations[station];
     const makes = kit.makes || 1;
-    const whole = Object.entries(kit.with || {});
+    const whole = Object.entries(kit.with || {}).sort((a, b) => (a[0] < b[0] ? -1 : 1));
     const left = Math.max(0, grams(item.id) * makes - whole.reduce((sum, [id, n]) => sum + grams(id) * n, 0));
     const inputs = [];
     const outputs = [[item.id, makes]];
@@ -97,20 +101,22 @@ function kits(book, items, hasOne) {
     }
     inputs.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
     inputs.push(...whole);
-    out.push({ id: `kit_${item.id}`, item: item.id, name: k.name.replace('{item}', item.name), template: k.name, about: k.about, station: k.station, skill: kit.skill || k.skill, inputs, outputs, seconds: k.seconds });
+    out.push({ id: `kit_${item.id}`, item: item.id, name: k.name.replace('{item}', item.name), template: k.name, about: at.about, category: at.category, station, skill: kit.skill || at.skill, inputs, outputs, seconds: k.seconds });
   }
   return out.sort(byName);
 }
 
-/** What the rolling mill draws for a new player, in the same shape: the forms things ask for by name. */
+/** What the rolling mill makes for a new player, in the same shape: the forms things ask for by name, and the whole
+ *  things it rolls. */
 function rolled(book, items) {
   const f = book.forms;
-  const out = f.materials.flatMap((m) => Object.values(m.forms).filter((form) => f.both.includes(form)).map((form) => {
-    const item = items.find((i) => i.id === form);
-    const grams = takes(book, item, f.batch_g, f.lost);
-    return { id: `roll_${form}`, item: form, qty: f.batch_g, name: f.name.replace('{item}', item.name), template: f.name, about: f.about, station: f.station, feed: m.beads, grams, hours: grams / 1000 / f.kg_an_hour };
-  }));
-  return out.sort(byName);
+  const made = (id, feed, n) => {
+    const item = items.find((i) => i.id === id);
+    const grams = takes(book, item, Number(item.weight_kg) * 1000 * n, f.lost);
+    return { id: `roll_${id}`, item: id, qty: n, name: f.name.replace('{item}', item.name), template: f.name, about: f.about, station: f.station, feed, grams, hours: grams / 1000 / f.kg_an_hour };
+  };
+  const forms = f.materials.flatMap((m) => Object.values(m.forms).filter((form) => f.both.includes(form)).map((form) => made(form, m.beads, f.batch_g)));
+  return [...forms, ...Object.entries(f.whole).map(([id, feed]) => made(id, feed, 1))].sort(byName);
 }
 
 module.exports = { printBook, wayOf, prints, rolled, kits, shapedFirst };

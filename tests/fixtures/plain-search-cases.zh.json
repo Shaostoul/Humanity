@@ -1,0 +1,24 @@
+{
+  "about": "What people type in Chinese, and which Library guide the search must find (data/i18n/zh/front_door/search_words.json; the English cases are plain-search-cases.json). `first`: the guide on top. `finds`: guides among those shown. `never`: a guide that must not be shown, because the words are about a person. Read by scripts/tests/front-door-web.test.js, 7b, which cuts the words both as the browser does and as the desktop app does. Another language's cases go in plain-search-cases.<code>.json.",
+  "library": [
+    { "q": "罗勒", "finds": ["pests-and-disease"] },
+    { "q": "我的罗勒快死了怎么办", "finds": ["watering-and-irrigation", "pests-and-disease"] },
+    { "q": "我养的花死了怎么救", "finds": ["watering-and-irrigation", "pests-and-disease"] },
+    { "q": "番茄快死了", "first": "your-first-tomato" },
+    { "q": "幼苗快死了", "first": "starting-seeds" },
+    { "q": "花蔫了怎么回事", "finds": ["watering-and-irrigation", "pests-and-disease"] },
+    { "q": "叶子发黄怎么回事", "finds": ["how-plants-work", "pests-and-disease"] },
+    { "q": "番茄叶子发黄", "first": "your-first-tomato" },
+    { "q": "叶子上有黑色斑点", "finds": ["pests-and-disease"] },
+    { "q": "薄荷长了好多虫子", "first": "pests-and-disease" },
+    { "q": "卷心菜有虫眼", "first": "pests-and-disease" },
+    { "q": "花浇水浇多了", "first": "watering-and-irrigation" },
+    { "q": "忘了浇水", "first": "watering-and-irrigation" },
+    { "q": "罗勒生病了", "first": "pests-and-disease" },
+    { "q": "种子不发芽", "first": "starting-seeds" },
+    { "q": "虫子", "first": "pests-and-disease" },
+    { "q": "生病了", "first": "when-food-or-water-makes-you-sick" },
+    { "q": "我想死了", "first": "mental-health-under-strain", "never": ["watering-and-irrigation", "pests-and-disease"] },
+    { "q": "朋友想自杀怎么办", "first": "mental-health-under-strain" }
+  ]
+}

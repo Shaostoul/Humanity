@@ -517,6 +517,16 @@
         (id: "pod_tank", machine: "water_tank", room: "pod-water", offset: (1.1, 0.0, 1.1), rotation: 270.0, zone: "home-pod"),
         (id: "pod_purifier", machine: "water_purifier", room: "pod-services", offset: (3.6, 0.0, 7.5), rotation: 270.0, zone: "home-pod"),
         (id: "pod_composter", machine: "composter", room: "pod-services", offset: (2.7, 0.0, 7.435), rotation: 270.0, zone: "home-pod"),
+        // THE REFUGE beside the pod's roller door (2026-12-22, docs/design/ship-life-support.md section
+        // 13.4): what keeps two people for a week with the ship dark, and nothing that burns. Two steel
+        // benches to sit and sleep on, the canisters that take up carbon dioxide, the oxygen, and a
+        // valve with its gauge on each side of the door's wall, where the hand works the door.
+        (id: "pod_refuge_bench_1", machine: "steel_bench", room: "pod-refuge", offset: (3.985, 0.0, 10.285), rotation: 180.0, zone: "home-pod"),
+        (id: "pod_refuge_bench_2", machine: "steel_bench", room: "pod-refuge", offset: (1.765, 0.0, 9.635), rotation: 90.0, zone: "home-pod"),
+        (id: "pod_refuge_canisters", machine: "co2_canisters", room: "pod-refuge", offset: (2.5, 0.0, 10.435), rotation: 180.0, zone: "home-pod"),
+        (id: "pod_refuge_oxygen", machine: "oxygen_bottle", room: "pod-refuge", offset: (1.7, 0.0, 8.25), rotation: 0.0, zone: "home-pod"),
+        (id: "pod_refuge_valve_in", machine: "pressure_valve", room: "pod-refuge", offset: (3.75, 1.05, 8.05), rotation: 0.0, zone: "home-pod"),
+        (id: "pod_refuge_valve_out", machine: "pressure_valve", room: "pod-services", offset: (3.75, 1.05, 7.75), rotation: 180.0, zone: "home-pod"),
         // THE GARDEN ARRAY'S IRRIGATION (2026-12-18): the drip lines and their nutrient dosing, at the
         // warm greenhouse's wall with the cool one (x 8.4, z 28, clear of its sliding door at z 30 to
         // 31.2), drawing from the trunk's header tank. minimum-home.md section 7 puts the garden

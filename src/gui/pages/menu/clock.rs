@@ -1,7 +1,8 @@
 //! THE CLOCK (docs/design/navigation-redesign.md 13.14, 2026-12-15): with the four corners, the date
 //! and the time stand on a band along the slanted end of the top-left corner's section (Life's), just
-//! after Forward (after the breadcrumb until 13.19, 2026-12-18). The operator, 2026-12-15: "Let's do the clock on life. Form
-//! YYYY:MM:DD:HH:MM:SS".
+//! after its word (13.25, 2026-12-22, the operator: "The top remains the life button but, after that
+//! becomes the clock horizontally"; until then Life's pages, Back and Forward stood between). The
+//! operator, 2026-12-15: "Let's do the clock on life. Form YYYY:MM:DD:HH:MM:SS".
 //!
 //! - **Its words are the language's** (`realm.clock_format`): in English the operator's, the year,
 //!   month, day, hour, minute and second one after another with colons between them, each two figures
@@ -120,15 +121,13 @@ pub fn width(ctx: &egui::Context, theme: &Theme) -> f32 {
     g.size().x + g.size().y + 2.0 * PAD
 }
 
-/// Whether the clock's band fits between the top-left corner's section, ending at `top_left_end`, and
-/// the top-right corner's section with its WIP badge ([`corners::top_right_start`]), [`PAD`] clear of
-/// it. On a narrow window it gives way (2026-12-17: at 640 points wide its band ran over the WIP badge
-/// and System's corner; corners_tests.rs `nothing_in_the_bars_overlaps_at_any_width`). bar.rs leaves
-/// it out when not, and so does the tint.
-pub fn fits(ctx: &egui::Context, theme: &Theme, menu: &crate::gui::navigation::Menu, top_left_end: f32) -> bool {
-    // Life's slanted end is as long as its section is tall (corners.rs `section`).
-    let slant = corners::section_height(ctx, theme, menu, Corner::TopLeft);
-    top_left_end + slant + width(ctx, theme) + PAD <= corners::top_right_start(ctx, theme, menu)
+/// Whether the clock's band fits between Life's section and System's with its WIP badge
+/// ([`corners::top_right_start`]), Back and Forward after it, [`PAD`] clear. On a narrow window it gives
+/// way (2026-12-17: at 640 points wide its band ran over the WIP badge and System's corner;
+/// corners_tests.rs `nothing_in_the_bars_overlaps_at_any_width`). bar.rs leaves it out when not, and so
+/// does the tint.
+pub fn fits(ctx: &egui::Context, theme: &Theme, menu: &crate::gui::navigation::Menu) -> bool {
+    corners::top_left_end(ctx, theme, menu) + width(ctx, theme) + super::bar::arrows_width(ctx, theme) + PAD <= corners::top_right_start(ctx, theme, menu)
 }
 
 /// The clock's band: [`width`] wide along the outside of the top-left corner's `section` (bar.rs gets
@@ -147,7 +146,8 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, band: &[Pos2
     ctx.request_repaint_after(Duration::from_nanos(u64::from(1_000_000_000_u32.saturating_sub(nanos)).max(1)));
     let rect = corners::band_rect(band);
     let name = tf("realm.clock_label", &[("time", &words)]);
-    let resp = em::named(ui.interact(rect, Id::unique(CLOCK_ID), Sense::click()), true, None, &name).hint_below(rect.bottom(), "realm.clock_hint");
+    let (at, pivot) = corners::hint_spot(&ctx, theme, rect);
+    let resp = em::named(ui.interact(rect, Id::unique(CLOCK_ID), Sense::click()), true, None, &name).hint_at(at, pivot, "realm.clock_hint");
     paint(ui.painter(), theme, band, rect, &words, resp.hovered() || resp.has_focus(), resp.has_focus());
     if resp.clicked() {
         let (y, m, d) = humanity_systems::persistence::civil_from_days((secs + offset).div_euclid(86_400));

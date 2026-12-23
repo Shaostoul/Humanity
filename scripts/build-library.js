@@ -157,6 +157,9 @@ for (const cat of categories) {
     rewrites.push({ file, src: d.src });
     const doc = { title: d.title, file };
     if (d.tags && d.tags.length) doc.tags = d.tags;
+    // What someone who needs this document would type (front-door.md, section 7.4): both apps'
+    // searches read it beside the title.
+    if (d.search) doc.search = d.search;
     // A verbatim transcription of somebody else's text. Carried into the
     // manifest so scripts/check-library-dashes.js knows its punctuation is not
     // ours to normalise: the Constitution's dashes are the 1787 parchment's.
@@ -250,6 +253,7 @@ for (const cat of manifest.categories) {
       title: d.title,
       category: cat.name,
       tags: d.tags || [],
+      search: d.search,
       headings,
       // Whitespace collapsed; markup left in place because stripping it would
       // change offsets and the snippet is rendered as plain text anyway.

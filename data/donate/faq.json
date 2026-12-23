@@ -3,19 +3,15 @@
   "entries": [
     {
       "question": "Where does my money go?",
-      "answer": "It depends on which way you give. A donation to Sponsor-a-Can goes to Sponsor-a-Can, a 501(c)(3) nonprofit. A gift through Patreon, GitHub Sponsors, PayPal or Cash App goes to Shaostoul, the maintainer, personally. The project's actual monthly income and costs are itemized in the For Funders and Sponsors guide in the Library."
+      "answer": "To Shaostoul, the maintainer, personally, whether you give through Patreon, GitHub Sponsors, PayPal or Cash App. The project's actual monthly income and costs are itemized in the For Funders and Sponsors guide in the Library."
     },
     {
       "question": "Is my donation tax-deductible?",
-      "answer": "A donation to Sponsor-a-Can is: it is a 501(c)(3) nonprofit, so the gift is tax-deductible as the law allows. How much you can deduct depends on your own situation, so check with a tax advisor if it matters to you. A gift to the maintainer directly (Patreon, GitHub Sponsors, PayPal or Cash App) is a personal gift, and it is not tax-deductible."
+      "answer": "No. HumanityOS has no company or nonprofit behind it, so a gift through Patreon, GitHub Sponsors, PayPal or Cash App is a personal gift to the maintainer, and it is not tax-deductible."
     },
     {
-      "question": "Is Sponsor-a-Can part of HumanityOS?",
-      "answer": "No. Sponsor-a-Can is its own nonprofit, and a donation to it goes to Sponsor-a-Can. HumanityOS has no company or nonprofit behind it. The maintainer serves as Sponsor-a-Can's Vice President. To give to the maintainer himself, use Patreon, GitHub Sponsors, PayPal or Cash App."
-    },
-    {
-      "question": "Is HOS on Pump.fun the HumanityOS coin?",
-      "answer": "Yes. HOS on Pump.fun, at the address AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump, is the HumanityOS coin; a coin using the name at any other address is not ours. Someone else created it. Shaostoul, who makes HumanityOS, receives its creator fee (the part of every trade Pump.fun sets aside for the coin's creator, from 0.05% to 0.95% of the trade depending on the coin's market value) and holds some HOS. Buying it is not a donation and not an investment in HumanityOS: nothing is promised about it, its price can fall to nothing, and HumanityOS sells no coin or token of its own."
+      "question": "What is the HOS coin on Pump.fun?",
+      "answer": "HOS, at the address AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump, is a meme coin named after HumanityOS that someone else created. A coin using the name at any other address is a different one. Shaostoul, who makes HumanityOS, receives its creator fee (a small cut of every trade, from 0.05% to 0.95% depending on the coin's market value, set by Pump.fun) and holds some HOS, so he gains when people trade it. That is his personal income, and it helps cover his living costs. Buying HOS is not a donation and not an investment in HumanityOS: you would own a meme coin, not a piece of the project. Nothing is promised about it, and its price can fall to nothing. HumanityOS sells no coin or token of its own, and it stays free and open source either way."
     },
     {
       "question": "Can I contribute without money?",

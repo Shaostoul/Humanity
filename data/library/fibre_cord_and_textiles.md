@@ -458,14 +458,15 @@ The game has fibre, rope and cloth as materials and ingredients.
   sheep give wool the same way (`data/entities/livestock.ron`). Collecting
   from plants and animals counts toward the Farming skill.
 - **From crop to fibre.** At a workbench, four Cotton, Flax, Hemp or
-  Jute make about two Fiber Bundles. You can also strip a Wood Log into three
-  Fiber Bundles by hand (`data/recipes.csv`).
-- **Rope and cloth.** Make Rope, by hand, turns one Fiber Bundle into
-  a 10-metre braided hemp Rope. Cloth is counted by weight. Weave Cloth, at a
-  loom, turns four Fiber Bundles into 1.9 kg of Cloth; Spin Thread, by hand,
-  turns two Fiber Bundles straight into 950 g of Cloth. All
-  three train Spinning and weaving; sewing clothes and backpacks at a
-  sewing machine trains Sewing and tailoring.
+  Jute make 1.1 kg of Fiber, which is counted by weight, and four Raw
+  Wool make 1 kg, since a fleece is part grease and dirt. You can also
+  strip a Wood Log into 1.5 kg of Fiber by hand (`data/recipes.csv`).
+- **Rope and cloth.** Make Rope, by hand, turns 500 g of Fiber into
+  a 10-metre braided hemp Rope. Spin Thread, by hand, turns 1 kg of Fiber
+  into 950 g of Thread, and Weave Cloth, at a loom, turns 2 kg of Thread
+  into 1.95 kg of Cloth. A wool blanket or a cheesecloth comes off the
+  loom whole. All of these train Spinning and weaving; sewing clothes and
+  backpacks at a sewing machine trains Sewing and tailoring.
 - **What rope and cloth are for.** Rope goes into a hammock (1.15 kg of
   Cloth and two Ropes), a tent, a loom, boats and bows; cloth into
   clothes, backpacks, curtains and rugs. Each takes about its own weight
@@ -500,10 +501,11 @@ needs inspecting, and knots do not exist; clothes and rope never wear
 out; retting appears as a growth stage of the flax crop before it is
 mature, and in the description of the Bundle Flax Fiber recipe, where
 in reality it
-happens to the stalks after they are cut or pulled; spinning by hand
-gives cloth with no weaving, as much from each fibre as the
-loom does; all Cloth is cotton, whatever fibre went into it; no
-crafting recipe uses wool yet; and growing hemp needs no licence. In the
+happens to the stalks after they are cut or pulled; a kilogram of
+fibre is spun in 20 seconds, which takes a person at a hand spindle
+many days; all Thread and Cloth are cotton, whatever fibre went into
+them, so a wool blanket need hold no wool; and growing hemp needs no
+licence. In the
 game, clothes cannot catch fire, whatever they are made of, and fibre
 makes no dust; in real life those, with a breaking rope, are where the
 harm comes from.
@@ -632,7 +634,7 @@ have moved since. That file is now about 1,200 lines, and the frame's work lives
 frame stages (`src/engine/frame_*.rs`) and the crates; the generated `docs/ai/code-map.md` says
 where each piece lives now.*
 
-- Fibre items and crops: `fiber_bundle_0`, `fiber_cotton_0`,
+- Fibre items and crops: `fiber_g`, `thread_g`, `fiber_cotton_0`,
   `fiber_flax_0`, `fiber_hemp_0`, `fiber_jute_0`, `wool_0`, `rope_0` and
   `cloth_g` in `data/items.csv`; the crops in `data/plants.csv`;
   the wild flax stand in `data/creatures.csv` and
@@ -642,7 +644,7 @@ where each piece lives now.*
 - Clothing warmth and wet clothes: `crates/humanity-systems/src/body_heat.rs`
   (`WET_INSULATION_LOSS`) and the `clo` column of `data/equipment.csv`.
 - The recipes `bundle_cotton`, `bundle_flax`, `bundle_hemp`,
-  `bundle_jute`, `extract_fiber`, `make_rope`, `spin_thread`,
+  `bundle_jute`, `bundle_wool`, `extract_fiber`, `make_rope`, `spin_thread`,
   `weave_cloth`, `build_hammock` and the `sew_` recipes in
   `data/recipes.csv`; skill experience for a finished craft in
   `crates/humanity-systems/src/crafting/mod.rs`.

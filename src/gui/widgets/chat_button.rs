@@ -57,31 +57,30 @@ pub fn chat_button(ui: &mut Ui, theme: &Theme, size: f32, shown: &Shown) -> Resp
 /// The button standing on a band of colour `band` (the four corners' chat band, pages/menu/corners.rs
 /// `chat_band`, docs/design/navigation-redesign.md 13.12): no button face of its own (the band is
 /// its face, edged white while it is hovered or the box is open), the icon in whichever of white or
-/// black stands out more on the band, and its hint where the pointer is: it stands at the bottom of
-/// the window, far from the top menu's rows. `hit`: the size of the band's middle (corners.rs
+/// black stands out more on the band. `hint_at`: where its hint opens (corners.rs `hint_spot`), as the
+/// other bands' do. `hit`: the size of the band's middle (corners.rs
 /// `band_rect`, where the caller's Area stands), all of which takes the click as the clock's, the
 /// door's and the WIP badge's bands do, the icon centred in it (2026-12-17: it took clicks on its
 /// own square alone, 26 points of a band 64 wide and 48 tall).
-pub fn chat_button_on(ui: &mut Ui, theme: &Theme, size: f32, shown: &Shown, band: Color32, hit: Vec2) -> Response {
-    button(ui, theme, size, shown, Some((band, hit)))
+pub fn chat_button_on(ui: &mut Ui, theme: &Theme, size: f32, shown: &Shown, band: Color32, hit: Vec2, hint_at: (egui::Pos2, egui::Align2)) -> Response {
+    button(ui, theme, size, shown, Some((band, hit, hint_at)))
 }
 
-fn button(ui: &mut Ui, theme: &Theme, size: f32, shown: &Shown, band: Option<(Color32, Vec2)>) -> Response {
+fn button(ui: &mut Ui, theme: &Theme, size: f32, shown: &Shown, band: Option<(Color32, Vec2, (egui::Pos2, egui::Align2))>) -> Response {
     // The click area: the band's middle, or the button's own square. Laid out from where the Area
     // stands, never at a rect of the screen's: egui keeps an Area on the screen by moving it, and an
     // Area holding a rect away from its own corner grew to reach it (the bell's grew to 204 x 400
     // points, seen 2026-12-17). The icon is drawn in its middle.
-    let (area, resp) = ui.allocate_exact_size(band.map_or(Vec2::splat(size), |(_, hit)| hit), Sense::click());
+    let (area, resp) = ui.allocate_exact_size(band.map_or(Vec2::splat(size), |(_, hit, _)| hit), Sense::click());
     let rect = Rect::from_center_size(area.center(), Vec2::splat(size));
-    let band = band.map(|(c, _)| c);
     // Its hint under both rows of the top menu, never over the secondary row (escape_menu.rs); on a
-    // band at the window's bottom, by the button itself.
+    // band at the window's bottom, over the bar.
     let resp = resp.called(shown.label);
-    let resp = if band.is_some() {
-        resp.hint(shown.hint)
-    } else {
-        resp.hint_below(crate::gui::pages::escape_menu::rows_height(ui.ctx(), theme), shown.hint)
+    let resp = match band {
+        Some((_, _, (at, pivot))) => resp.hint_at(at, pivot, shown.hint),
+        None => resp.hint_below(crate::gui::pages::escape_menu::rows_height(ui.ctx(), theme), shown.hint),
     };
+    let band = band.map(|(c, ..)| c);
     let label = shown.label.to_string();
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, shown.open, &label));
     if !ui.is_rect_visible(rect) {

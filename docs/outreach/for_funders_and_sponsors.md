@@ -90,6 +90,11 @@ Income, per month:
 
 Total: about $620 a month.
 
+Not counted above: since December 2026 the maintainer also receives the
+creator fee from HOS, a meme coin named after this project that someone
+else made. It is a small cut of every trade, it is his personal income, and
+it changes from day to day. The Donate page says more about the coin.
+
 Costs, per month:
 
 - AI development subscription (Anthropic): $200. The single largest
@@ -101,8 +106,8 @@ Costs, per month:
 
 Total: about $241 a month.
 
-What remains is roughly $380 a month. That is what the maintainer lives
-on while building this full time. It is livable because his family
+In August 2026 that left roughly $380 a month, which is what the maintainer
+lived on while building this full time. It is livable because his family
 provides a bedroom, internet, and most meals, and because he lives
 frugally and does essentially nothing except build this. There is no
 salary, no office, no travel budget, and no expense a funder would have
@@ -115,16 +120,10 @@ support is the question we are inviting you to ask.
 
 ## The mechanics, stated plainly
 
-There are two ways to give, and they are not the same thing.
-
-- To the maintainer directly, on Patreon at
-  https://www.patreon.com/Shaostoul (the donate page lists a few more
-  direct links). He receives it personally. It is a personal gift, not a
-  donation to a charity, and it is not tax-deductible.
-- To the nonprofit Sponsor-a-Can, at https://www.sponsor-a-can.org/donate/.
-  Sponsor-a-Can is a 501(c)(3), so a donation to it is tax-deductible as
-  the law allows. The money goes to Sponsor-a-Can, a nonprofit of its own,
-  where the maintainer serves as Vice President.
+You give to the maintainer directly, on Patreon at
+https://www.patreon.com/Shaostoul (the donate page lists a few more
+direct links). He receives it personally. It is a personal gift, not a
+donation to a charity, and it is not tax-deductible.
 
 HumanityOS itself has no 501(c)(3), no foundation, and no fiscal sponsor
 at this time.
