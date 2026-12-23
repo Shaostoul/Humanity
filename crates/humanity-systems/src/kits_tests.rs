@@ -102,7 +102,8 @@ fn everything_has_a_recipe_or_says_why_not() {
     // Realistic, where the mill and the printers list the forms and the parts as well.
     let data = store(Pace::Realistic);
     let made = data.get::<MadeHow>(crate::printing::MADE_KEY).unwrap();
-    let made_for: HashSet<&str> = registry(&data).recipes.values().filter_map(|r| r.product()).collect();
+    // Taking rock apart gives mostly slag, and nobody does it for the slag.
+    let made_for: HashSet<&str> = registry(&data).recipes.values().filter_map(|r| r.product()).filter(|id| *id != "slag_g").collect();
     let comes_off: HashSet<&str> = registry(&data).recipes.values().flat_map(|r| r.outputs.iter().map(|(id, _)| id).chain(r.parts.iter().map(|(id, _)| id))).map(String::as_str).collect();
     // The items a way says one thing of and the recipes another, by name.
     let wrong = |not_made: bool, recipes: &HashSet<&str>| {
