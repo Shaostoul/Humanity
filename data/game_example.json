@@ -398,6 +398,12 @@
           "count": 1
         },
         {
+          "label": "Mixer tap",
+          "kind": "machine",
+          "category": "Kitchen",
+          "count": 1
+        },
+        {
           "label": "Pantry cabinet",
           "kind": "furniture",
           "category": "",
