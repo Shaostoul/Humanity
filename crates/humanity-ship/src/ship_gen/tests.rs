@@ -23,12 +23,14 @@ fn data() -> GenData {
 
 /// The generator's data with the home grid the master plan's tables of 3.17 to 3.21 were worked
 /// for: the 21 x 34 m cell, 34 m round the ring and 21 m along it (home-grid.md section 8 before
-/// master plan 1.12 made a home's plot 34 x 55 m). The sums under those tables are the generator's
-/// own; only the grid changed, so the tests holding them to the plan's worked figures run on it.
+/// master plan 1.12 made a home's plot 34 x 55 m), and 3.18.1's power for the homes that stood on it.
+/// The sums under those tables are the generator's own; only the grid and the homes' power changed, so
+/// the tests holding them to the plan's worked figures run on these.
 fn old_cell() -> GenData {
     let mut d = data();
     d.rules.grid.cell_around_m = 34.0;
     d.rules.grid.cell_along_m = 21.0;
+    (d.rules.power.near_star_all_on_mw, d.rules.power.near_star_average_mw, d.rules.power.food_under_lamps_mw) = (11.4, 1.0, 27.57);
     d
 }
 
@@ -649,6 +651,16 @@ fn ship_gen_drum_figures_match_the_master_plans_three_sizes() {
         let rad = f.radiator_m2 / 1e6;
         assert_eq!(if rad < 10.0 { round(rad, 1) } else { rad.round() }, rad_km2, "{size:?} radiators");
     }
+}
+
+/// THE STEEL SHIP'S POWER IS THE PLAN'S (1.24, 2026-12-23): every machine on at once takes 1,409 MW and an
+/// ordinary day 186, which its reactors, one for every 500 homes, were worked out from.
+#[test]
+fn ship_gen_steel_ship_power_is_the_reactor_sections() {
+    let d = data();
+    let p = plan(&d, "steel_ship").figures.power;
+    assert!((p.near_star_all_on_mw - 1409.0).abs() < 1409.0 * 0.01, "all on {} MW", p.near_star_all_on_mw);
+    assert!((p.near_star_average_mw - 186.0).abs() < 186.0 * 0.01, "an ordinary day {} MW", p.near_star_average_mw);
 }
 
 #[test]
