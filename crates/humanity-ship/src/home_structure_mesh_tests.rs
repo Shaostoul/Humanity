@@ -161,13 +161,17 @@ fn print_one_storey_pin() {
 /// `print_one_storey_pin`, and the same twice in a row (the sums do not depend on the order the
 /// corner columns come out in).
 ///
+/// Two pins moved on purpose on 2026-12-22, when tempered glass went from stopping 0.35 of the view to
+/// 0.1 (wall_materials.ron row 4): with 0.35 put back in that one group's line, both lists hash to the
+/// pins they had (0x679f0c8db36f531e and 0x7b454cbf5eaa1328), so no shape moved.
+///
 /// Seen red 2026-10-20 with the corner columns drawn with 11 sides instead of 10 (the pin's own
 /// control): "homestead, meshes: the meshes are not what main drew".
 #[test]
 fn one_storey_bodies_draw_what_they_drew() {
     const PINS: &[(&str, &str, usize, usize, u64)] = &[
-        ("homestead", "meshes", 8184, 12546, 0x679f0c8db36f531e),
-        ("homestead", "meshes with a door", 8280, 12690, 0x7b454cbf5eaa1328),
+        ("homestead", "meshes", 8184, 12546, 0xfe0916db1ea6ec45),
+        ("homestead", "meshes with a door", 8280, 12690, 0xbfa7bf7e45cac053),
         ("homestead", "neighbour shell", 5844, 9036, 0x2f3670c91e35aa3c),
         ("cabin", "meshes", 200, 300, 0x82bf356c52b496dd),
         ("cabin", "meshes with a door", 296, 444, 0xe6ec84257a2c7ee0),

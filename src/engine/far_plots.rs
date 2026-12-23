@@ -622,7 +622,7 @@ mod tests {
     /// THE SHADER READS THE SQUARES AS THEY ARE LAID OUT: as many a side.
     #[test]
     fn far_plots_ground_squares_match_the_shader() {
-        let src = include_str!("../../assets/shaders/pbr/80-fragment-shared.wgsl");
+        let src = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/80-fragment-shared.wgsl"));
         assert!(src.contains(&format!("const RING_GROUND_SIDE: i32 = {};", ring_ground::SIDE)), "RING_GROUND_SIDE");
     }
 
