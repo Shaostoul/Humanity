@@ -131,7 +131,7 @@ things fill the picture. The rest of the difference is every model in the home, 
    triangles, in the wet room where a pale box stood (vantage `home-washer-close`). Its chrome ring bends
    the room round it and its glass shows the ceiling panels. Every other model whose file says how rough
    and how metal it is draws that way too: the steel bench in the plot under the home was grey card before.
-2. **What a person meets first.** Built 2026-12-23, twenty-two more things drawn as themselves. In the
+2. **What a person meets first.** Built 2026-12-23, thirty-one more things drawn as themselves. In the
    standing home (`data/machines/home_cell.ron`) and the plot under it:
    - **the wet room**: the shower and the water heater, made here; the toilet and the basin, which had
      SimReady models all along. That file gives each machine its own water figures, an override replaces
@@ -139,13 +139,16 @@ things fill the picture. The rest of the difference is every model in the home, 
      `crates/humanity-ship/src/machines.rs`), so they drew as boxes. `home_solo.ron` had the same gap;
    - **the kitchen and the command room**: the sink in its cupboard, the home's server;
    - **the plot under the home**: the workbench, the refinery, the recycler, the rolling mill, the metal,
-     plastic and ceramic printers, the battery bank, the carbon dioxide scrubber, the water tank, the purifier.
+     plastic and ceramic printers, the battery bank, the carbon dioxide scrubber, the water tank, the purifier;
+   - **round the whole home**: the composter, the respawner in the garden, the air handler under the ceiling,
+     the ship's power and water at the trunk, the refuge's canisters, oxygen bottle and pressure valve, and
+     the box that waters the beds.
 
    And for other homes and the build menu: the single bed (the parts of the twin bed in the operator's own
    `assets/models/furniture.blend`), the stove, the oven, the sewing machine and the wood stove.
-3. **The rest of the 73**, workshop and water and power (the standing home shows the composters, the
-   respawner, the air handlers, the ship's water and power at the trunk, the refuge's canisters and valves), skipping what is not a thing with a shape (soil
-   beds, fields).
+3. **The rest of the 73**, which stand only in other homes and the build menu, skipping what is not a thing
+   with a shape (soil beds, fields). The furniture that came with Kenney's set (the bed, the desk, the
+   wardrobe) is plain beside these, and is the next to replace.
 4. **Smaller pictures on the card.** Block compression (BC7) would take a model from 7 MB to under 2, and
    let the surface picture keep all its detail. Our own encoder (`scripts/lib/bc7.js`) and reader
    (`src/renderer/bc7.rs`) are there since the characters' pictures, so the files are encoded when they are built.
@@ -157,8 +160,16 @@ first: some of those are better than a model.
 **The shapes a script has** (`hos_model.py`): `box`, `cyl`, `ring`, `dome`; `pipe` (a tube along
 points, its corners bent), `turned` (an outline spun round an axis, for a tank or a knob), `cushion` (a
 stuffed thing) and `cut` (a hole through a part, for a window or a drain). The front is the side facing
--Y, which a placement's `rotation: 270` turns to face -X in the room. **A model is fitted to its row by
-height**, so a tap standing over a worktop belongs in the row's height.
+-Y, which a placement's `rotation` turns: 0 faces +z in the room, 90 +x, 180 -z, 270 -x. **A borrowed
+model may face another way** (the SimReady toilet and basin face the other way about, the tap's spout points
+to +x): look at it in the game before trusting its row, and where it lies across its box give the row a
+`model_yaw`. **A model is fitted to its row by height**, so a tap
+standing over a worktop belongs in the row's height.
+
+**Where a pipe goes in** is the row's `anchor` on that port, in metres from the machine's foot (Blender's
+(x, y, z) is the row's (x, z, -y)), and the model has a collar there. The bead pipe under the home ends on
+it (`conduit_runs` in `src/engine/home_meshes.rs`); a port with no anchor takes the pipe by the middle of
+the machine, which on a plain box nobody could see and on a printer went through the vase it was printing.
 
 `glow` on a surface makes it give off light and `clear` makes it glass you see through. The
 washing machine's window stays solid all the same, its drum painted on it (`Model.rings` in
