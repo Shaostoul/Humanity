@@ -1,6 +1,7 @@
 # Changing colours: the app's theme
 
-**Checked against the code 2026-12-11 (version 0.1589.7).** Read [modding-basics.md](modding-basics.md)
+**Checked against the code 2026-12-11 (version 0.1589.7); again 2026-12-23: what happens when the
+file does not read.** Read [modding-basics.md](modding-basics.md)
 first if you have not edited a game file before.
 
 The *theme* is every colour and size the HumanityOS desktop app draws with: the backgrounds, the
@@ -110,9 +111,9 @@ and after them the sizes, spacing and fonts. Every one of them can also be chang
 - Decimals with a dot (`0.5`), never a comma.
 - **A misspelt name is ignored** without a word, so the colour you meant to change stays as it was.
 - **A broken file is ignored whole.** If the app cannot read `theme.ron` (a missing bracket, a
-  deleted line it needs), it starts with its built-in colours instead (the very dark grey look
-  above), and only the log says so: open `game.log` (modding-basics.md, section 4) and search for
-  `Failed to parse theme`. The line names the problem and its place in the file.
+  deleted line it needs), it starts with the colours it shipped with instead. A message at the
+  corner of the screen names the line and what is wrong on it, and **Settings > Data** lists the
+  file under "Not used this run".
 
 ## The website's colours are separate
 
@@ -150,8 +151,8 @@ change the background and text colours as above. (Settings > Appearance had a Da
    edit.
 4. Is the name spelt exactly as in the file?
 
-**The app opened with dark grey backgrounds instead of my colours.** The file did not read, and the
-app used its built-in colours. Search `game.log` for `Failed to parse theme`, or put your copy back.
+**The app opened with the colours it came with instead of mine.** The file did not read, and the app
+used its own copy. **Settings > Data** says which line is wrong; fix it, or put your copy back.
 
 **Save Theme said "Theme saved" but my colours were gone the next day.** You are in Per-user mode
 (above). There is no way to keep a theme there yet.

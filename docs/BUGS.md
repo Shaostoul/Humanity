@@ -6963,6 +6963,7 @@ that shows an unsafe method teaches it.
 
 Every fact here still needs the teaching-data refutation pass before the chains that use it ship.
 - **Waits (2026-12-17, the bug lane)**: what is left is replaced by feature rungs, not patched: the water bottle and the water tester by the Water chain's rung 1 (its water-contents model, quest-chains.md section 4.1), the refrigerator zone by the Food chain's Keep It branch, each after the teaching-data refutation pass.
+- **Note, 2026-12-23**: the pressure canner this entry says the game does not have came on 2026-11-21 (`pressure_canner_0`, `data/items.csv`), with rung 1 of preserving food. `cook_canned_food` is gone; Can Carrots and Can Potatoes need the canner by `data/crafting/tools.ron`; Can Chili (2026-12-22) says so in its words only, with no row there. Still open: `purify_water` and `water_tester_0`, and where the cold storage zone ends.
 
 ## BUG-217: a task made in the desktop app is never saved, and vanishes on reconnect (FIXED 2026-11-02, found 2026-10-30)
 
@@ -11138,3 +11139,29 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: `tests/fixtures/danger-search-cases.json`, the three agents' sentences, in `scripts/tests/front-door-web.test.js` 7d
   and `plain_words.rs` `a_person_in_danger_is_understood_in_many_words`.
 - **Not covered**: no guide speaks of asthma or of grief.
+
+## BUG-695: the Avatar page's Abilities list broke names inside a word (FIXED 2026-12-23, found 2026-12-22)
+
+- **Found**: looking at Crafting in the game at 2560 by 1440: "Caute / rize", "Embe / r Shot", "Fireba / ll", in a list a
+  third as wide as its column.
+- **Cause**: the name and its school stood in a box inside a table's cell. A table gives a new column about 40 points, words in
+  a box inside it wrap at that, and a wrapped column never grows. The reason an ability is locked had a column of its own on one
+  line, so a narrow column would have cut it off.
+- **Fix**: each ability is a row of its own (`src/gui/pages/avatar/skills.rs`, `abilities`): the name, then its facts in one line
+  that wraps between words, and the button beside them, never wider than what can be seen.
+- **Held by**: `no_ability_breaks_inside_a_word_at_any_width` (`src/gui/pages/avatar_tests.rs`), the whole page in thirteen
+  widths from 206 points (a phone at the largest Font Size) to 5,120. No picture had ever drawn this list; two do now (`avatar_abilities`, `avatar_abilities_phone`).
+- **The website** shows no such list: its Avatar example says to enter the world to see your abilities.
+
+## BUG-696: chili could be canned without a pressure canner, and its jars kept ten years (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the Orchestrator, reading the recipes before a release. Can Chili came in on 2026-12-22.
+- **What it taught**: meat and beans are low-acid, and canned without pressure they can carry the toxin of botulism. The
+  recipe's own words say so, but the game asked for no canner and no knife.
+- **Cause**: `data/crafting/tools.ron` names each recipe's tools by hand and had no row for `can_chili`, and no test compared the
+  canning procedures with it. The jars kept their old profile's 87,600 hours, from when Canned Food could only be bought.
+- **Fix**: `can_chili` needs the pressure canner (at home or carried) and the knife. Its jars keep 8,760 hours, a year, as the
+  other home-canned jars do: "can no more food than you will use within a year" (NCHFP, Storing Home Canned Foods, from the USDA
+  guide; `docs/reference/findings/2026-11-21-preserving-safety-facts.md`, C9). That is a limit of quality, not of safety.
+- **Held by**: `nothing_is_canned_without_its_canner` (every recipe that fills a canning jar) and
+  `a_home_canned_jar_keeps_a_year_at_most` (every home-canned jar), in `crates/humanity-systems/src/preserving_tests.rs`.

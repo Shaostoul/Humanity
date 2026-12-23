@@ -214,14 +214,16 @@ local helper named like a UI call has its string arguments counted (ui-system.md
 - **No live reload of words** on the desktop: the catalog is built once per run.
 - **Help topics keep their English in their own file**, `data/help/topics.json` (with inline HTML for
   the web), outside the ratchets; they translate as a longer text (section 10).
-- Budgets are still above zero for many files: words written into code remain across older pages,
-  shrinking as pages are touched.
+- Words written into code (2026-12-23): none are left on the desktop's screens (its budget is zero),
+  and 32 on the website, in three files (`web/shared/shell.js`, `web/pages/tasks-app.js`,
+  `web/sw.js`). What the relay answers a person (`src/relay/handlers/mute.rs` `WORDS`, for one) is
+  English in its code, outside both ratchets.
 
 ## 7. What is next
 
 Written: [PRIORITIES.md](../PRIORITIES.md), "TIER 3: UX accessibility (the ELI5 mandate)". For the
-longer texts, section 10's list. Still to do before a translated page reads whole: the words the two
-ratchets of section 5 count, written straight into code, show in English in every language.
+longer texts, section 10's list. Still to do before a translated page reads whole: the website's last 32
+words in code and the relay's own answers (section 6), which show in English in every language.
 
 ## 8. Where to look
 

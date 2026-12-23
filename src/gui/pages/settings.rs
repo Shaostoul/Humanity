@@ -971,17 +971,11 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                     .inner_margin(8.0)
                     .stroke(Stroke::new(1.0_f32, theme.warning()))
                     .show(ui, |ui| {
-                        // MONOSPACE, and this is a safety requirement rather
-                        // than a style choice. These 24 words are the one
-                        // string a user copies by hand, and a proportional
-                        // face packs them so the eye loses its place mid-line.
-                        // The onboarding path at title.rs already renders
-                        // the same words in monospace; this was the surface
-                        // that had drifted. extra_letter_spacing is the
-                        // intervention the reading research actually supports
-                        // (letterform novelty is not: pooled effect g = -0.04
-                        // across 15 studies), and egui has exposed it all
-                        // along. See docs/design/typography.md.
+                        // MONOSPACE and numbered in columns, by the same widget the first run
+                        // uses (pages/title.rs), and that is a safety requirement rather than
+                        // a style choice: these 24 words are the one string a person copies by
+                        // hand, and a proportional face packs them so the eye loses its place
+                        // (docs/design/typography.md).
                         // Covered until the person shows them, every time this opens
                         // (widgets/phrase_cover.rs, 2026-10-16: livestreams, public places).
                         let shown = widgets::phrase_cover::words(ui, theme, "settings_phrase", &phrase);

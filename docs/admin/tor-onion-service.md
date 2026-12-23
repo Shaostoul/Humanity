@@ -6,7 +6,8 @@ privacy gap the application layer cannot: transport-level IP address exposure.
 **Checked against the code 2026-12-16:** `scripts/tor-onion-setup.sh` (the onion door on
 127.0.0.1:3212, `tor --verify-config`, `PUBLIC_HOSTS` and `ONION_PORT` in the relay's `.env`) and
 the relay's own door (`src/relay/onion.rs`, which refuses an `ONION_PORT` the relay already listens
-on) are as this page says.
+on) are as this page says. **Again 2026-12-23:** the relay can serve the website itself
+(`src/relay/website.rs`), so the onion door can too.
 
 ## Why
 
@@ -115,22 +116,28 @@ A user can keep the same identity across the clearnet and onion doors, because
 identity is a key, not an account tied to an address, and the relay cannot see
 where an onion visitor is.
 
-**Known gap: the website does not load over this setup yet (checked
-2026-10-03; the onion door of 2026-11-29 serves the same routes, so it still
-holds).** With the onion pointed at the relay as above, it reaches the relay
-itself, which answers `/health`, the API (`/api/...`) and the WebSocket
-(`/ws`), but not the website. The site's pages are served by nginx
-from `/var/www/humanity`, and the relay's own fallback serves a `client/`
-folder beside its working directory (`/opt/Humanity/client`), which does not
-exist on the VPS, so Tor Browser gets a 404 at `/`. Until the relay is given a
-`client/` copy of `web/` (what `CONTRIBUTING.md` describes for local use; not
-yet tried over Tor), or an nginx server block in front serves the site (which
-would need nginx's own PROXY protocol support to keep each circuit's address,
-not set up), the onion door is for programs that talk to the API, not for a
-person in Tor Browser. Tor is not installed on the VPS today, so nothing live
-is broken; this note exists so it is not switched on in the belief that the
-page works. (Changing the port from 8080 to 3210 on 2026-10-03 made the onion
-reach the relay at all; it did not close this gap.)
+**The website needs one more step (checked against the code 2026-12-23).**
+With the onion pointed at the relay as above, it reaches the relay itself,
+which answers `/health`, the API (`/api/...`) and the WebSocket (`/ws`). The
+website behind it is a `client/` folder in the folder the relay runs in
+(`/opt/Humanity/client` for a server set up by the provision script). That
+folder does not exist until you make it, because on such a server nginx
+serves the pages from `/var/www/humanity`, so without it Tor Browser gets a
+404 at `/`. Lay it out from the repo there (about 700 MB):
+
+```bash
+cd /opt/Humanity
+bash scripts/sync-web-root.sh "$PWD" "$PWD/client"
+```
+
+Since 2026-12-22 the relay finds each page in it by name as nginx does
+(`src/relay/website.rs`), so the site's own links work. Run the same line
+after every update, or the pages stay the old ones. Nobody has tried the site
+in Tor Browser yet, calls least of all: a browser gives a page the microphone
+and the camera only where it counts the connection as secure. Tor is not
+installed on the VPS today, so nothing live depends on this. (An nginx server
+block in front of the onion would also serve the site, but would need nginx's
+own PROXY protocol support to keep each circuit's address, and is not set up.)
 
 ## Each Tor circuit is its own address to the relay (2026-11-29)
 

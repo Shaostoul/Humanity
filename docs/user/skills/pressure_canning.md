@@ -453,7 +453,8 @@ USDA guide.
   pressure canner, a canning jar and a utility knife) follow the guide's
   tables as NCHFP prints them: carrots pints 25 minutes and potatoes 35, at
   10 lb in a weighted-gauge canner up to 1,000 ft (15 lb above), vented 10
-  minutes first (`data/food_system.ron`, `preserving`). The card shows the
+  minutes first (`data/food_system.ron`, `preserving`). Can Chili, nine
+  pints at a time, makes the game's Canned Food the same way. The card shows the
   whole table, quarts and the dial-gauge pounds by altitude too. The home's
   air is at sea-level pressure, so the game uses the up to 1,000 ft rows.
 - **Settings > Gameplay > Preserving**: Simplified (the default) lets the

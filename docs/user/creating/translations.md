@@ -105,9 +105,12 @@ Say you want Portuguese.
    Choose plain UTF-8, not "UTF-8 with BOM": the app's JSON reader does not skip the extra
    mark that choice puts at the start of the file.
 4. Restart the app.
-5. Open **Settings**, then **Appearance**, then **Language**. Your language is in the list,
-   shown as "Português (4 of ... words translated)", counting how many of English's keys you
-   have. Choose it: the app changes language at once.
+5. Press the language button, the one that shows two scripts side by side: with the four corners it
+   is the first icon under System, top right; with the two rows, near the right end of the bar; with
+   the one-row bar, at the top right of the Menu page. Your language is in its list by its own name.
+   Choose it: the app changes language at once. **Settings**, then **Appearance**, then **Language**
+   has the same list with a count beside each, such as "Português (4 of ... words translated)": how
+   many of English's keys you have.
 
 You do not have to translate everything before trying it. Translate a page at a time and
 watch the count grow.

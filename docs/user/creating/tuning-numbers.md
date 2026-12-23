@@ -5,7 +5,8 @@
 parts of `food_system.ron` are now read again a moment after you save them; again 2026-12-19 (version
 0.1593.0): `gui/your_home.ron` added; again 2026-12-19: its graph spans
 (`src/gui/pages/your_home/layout.rs`); again 2026-12-22: the ship's air, the yard, mining, the
-printers, the recycler and what is put together from printed parts.** Read
+printers, the recycler and what is put together from printed parts; again 2026-12-23: where a
+`game.csv` that does not read is said.** Read
 [modding-basics.md](modding-basics.md) first: it says where the data folder is and how to edit a file
 safely.
 
@@ -161,8 +162,9 @@ nothing yet.
 5. Did you edit the right data folder? Compare with **Settings > Data > Game data (modding)**.
 
 **All my speeds went back to the old ones.** If `game.csv` as a whole cannot be read (a broken line,
-say), the game uses its own built-in copy of the file. That shows only in the log (`game.log`, search
-for `game.csv`), not in Settings > Data. Look for a missing or extra comma.
+say), the game uses its own built-in copy of the file. A message at the corner of the screen says so,
+with the line, and **Settings > Data** lists the file until it reads again. Look for a missing or
+extra comma.
 
 **I am faster in my own home than on a server.** Expected: the server checks speed against its own
 limit (above).

@@ -449,10 +449,13 @@ The game has soap, lye, animal fat, and a recipe that joins them.
   leaves a few percent of the fat unsaponified to keep the bar mild.
   That is within the arithmetic above.
 - **Where the parts come from.** Render Tallow, at a stove, turns 3 Raw
-  Mutton into 1 Animal Fat (`data/recipes.csv`). No recipe makes lye; it
-  comes by trade (`data/trade_goods.ron`), or, in the Dev play mode with
-  the cheats switch on, from the Cheats page's "Stock all materials"
-  button, described under the settings below. The default
+  Mutton into 1 Animal Fat (`data/recipes.csv`). The home's refinery gives
+  lye out of asteroid rock: a tonne of the carbon-rich kind holds enough
+  sodium for about 6.4 kg, a tonne of the stony kind 10.5 kg
+  (`data/asteroids/rock.ron`). The trading post sells it as well
+  (`data/trade_goods.ron`), and in the Dev play mode with
+  the cheats switch on, the Cheats page's "Stock all materials"
+  button gives it, as described under the settings below. The default
   family home has a Chemistry Set in its workshop and a stove in its
   kitchen (`data/machines/home.ron`).
 - **Lye is handled as a corrosive.** Its container class is corrosive
@@ -638,7 +641,8 @@ read through a page reader that returns the page's own text.
 - Soap, lye and fat: `data/recipes.csv` (`craft_soap_bar` and its
   note, `render_tallow`, `mix_insecticidal_soap`), `data/items.csv`
   (`soap_bar_0`, `lye_0`, `animal_fat_0`), `data/trade_goods.ron`
-  (`lye_0`), and `data/chemistry/compounds.csv` (the molecular weights).
+  (`lye_0`), `data/asteroids/rock.ron` (the refinery's lye, checked
+  2026-12-23), and `data/chemistry/compounds.csv` (the molecular weights).
 - Containers: `data/containers/content_classes.ron` (the corrosive
   class and soap as the cleaning agent for food),
   `data/containers/types.csv` (the Hazmat Containment Box),

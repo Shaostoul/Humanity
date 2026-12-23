@@ -113,8 +113,9 @@ what it was asked, and the code that starts programs is not compiled into a test
    `--silent` or `--ignore-security-hash`, and never as administrator.
 4. Each winget return code becomes a plain sentence (`failure_words`), with winget's own last words.
 
-Without winget, the page says so (`WINGET_MISSING`) and Download opens the maker's page. An entry
-not in winget says why there is no Install (`NOT_IN_WINGET`).
+Without winget, the page says so (`install.rs` `winget_missing`, the words `apps_shelf.winget_missing`)
+and Download opens the maker's page. An entry not in winget says why there is no Install
+(`apps_shelf.not_in_winget`).
 
 ### 2.5 The art and the matching of pictures
 

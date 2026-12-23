@@ -65,6 +65,7 @@
         "can_applesauce": ["knife_utility_0", "water_bath_canner_0"],
         "can_carrots": ["knife_utility_0", "pressure_canner_0"],
         "can_potatoes": ["knife_utility_0", "pressure_canner_0"],
+        "can_chili": ["knife_utility_0", "pressure_canner_0"],
         "cook_salad": ["knife_utility_0"],
         "cook_sandwich": ["knife_utility_0"],
         "cook_jerky": ["knife_utility_0"],
