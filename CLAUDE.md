@@ -157,7 +157,9 @@ in `docs/reference/research/<date>-<topic>/`, and anything adopted gets a dated 
 
 **Space is not scarce for real assets (operator, 2026-11-09).** "We don't need to be so careful with
 space usage." Keep useful asset data whole, never raising MB-scale size as a question; GB-scale
-data lives in release assets, not git, and every download is still asked first.
+data lives in release assets, not git, and every download is still asked first. **Unused icons and art
+stay too (2026-12-22):** "we might end up using them in the future"; only art already replaced (by a
+vector version, say) may be proposed for removal.
 
 **Release signing is the operator's to raise, never yours (operator, 2026-09-20).** Verbatim: "We
 have a rule that I'll sign when I feel appropriate and that for you to not mention the game needs

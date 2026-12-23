@@ -324,6 +324,16 @@
       "date": "2026-12-22",
       "decision": "The Discord server is renamed HumanityOS and keeps the Project Universe R&D logo as its icon.",
       "why": "Operator: \"The discord is officially renamed to HumanityOS with the Project Universe R&D logo remaining as the icon.\""
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Full cleanup of the PC's folders and GitHub's branches, with the operator's go-ahead: safety copies and a holding folder at E:\\HumanityOS\\cleanup-2026-12-22 (README.txt there), 6,915 files moved (12.2 GB), 12 finished agents' worktrees and 59 finished GitHub branches deleted. On or after 2027-01-22 ask him whether anything was missed, then whether delete-after-2027-01-22 may go.",
+      "why": "Operator: \"I almost feel like we should do a full cleanup of the files/folders... We have to careful not to break or lose anything valuable though\", then \"Yeah, let's do that. We do have E:\\HumanityOS so we could do like a backup-to-purge folder\". Details and what was left alone: docs/design/kiss-pass.md, 2026-12-22."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Unused icons, pictures and other art are kept, never proposed for removal unless something has replaced them (a vector version, say).",
+      "why": "Operator: \"I don't want to get rid of any icons/assets like that as we might end up using them in the future.\" Recorded in CLAUDE.md (Space is not scarce) and docs/design/kiss-pass.md."
     }
   ],
   "active_scopes_to_avoid": [
