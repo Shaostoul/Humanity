@@ -2165,9 +2165,10 @@ page's Where we stand on both apps (see Mission, under Web Tools and Utilities);
 ### The front door (the website's front page, 2026-11-02)
 A title screen with tools in it, adopted by the operator on 2026-11-02 ("Let's do it"), in place of the
 seven-screen picture-book page: the mission in a line, what HumanityOS is (the tools and the game), one
-search box that reads plain words, "New here? Start here", eight buttons to the in-depth areas, one row
-of update cards (as many as fit at 220 px, at most nine; a swipe row on a phone), and Start here's one
-question, "What brought you here?", with one first thing to open for each answer and its quest chain
+search box that reads plain words, one question, "What brought you here?", its seven choices shown at once
+(no button in front of them since 2026-12-22), eight buttons to the in-depth areas and one row
+of update cards (as many as fit at 220 px, at most nine; a swipe row on a phone). Each choice has one first
+thing to open and its quest chain
 sharing the ticks of the Tasks page's suggested cards. The standard 1,100 px column. No chat on the page (the operator:
 "Let's exclude it from the front page"); the Chat button opens the chat. The welcome step for a
 visitor the chat sent here (`?welcome=1`) is part of it, and follows only a `?return=` of this site
@@ -2178,7 +2179,7 @@ visitor the chat sent here (`?welcome=1`) is part of it, and follows only a `?re
 - Web: `web/pages/index.html`, `web/pages/index-app.js`; the rules and the card: `web/shared/front-door.js`,
   `web/shared/update-card.css`
 - Data (rows, not code): `data/front_door/config.json` (the card rule's numbers), `destinations.json` (the
-  buttons, each with the desktop page it opens), `goals.json` (Start here), `search_words.json` (words
+  buttons, each with the desktop page it opens), `goals.json` (the choices), `search_words.json` (words
   that mean the same: "diarrhea" finds the guide that says "diarrhoea")
 - Server: `GET /api/front-door`, `GET /api/releases` (the Devlog), `POST /api/release-signature`
   (`src/relay/front_door.rs`, table `release_signatures` in `src/relay/storage/front_door.rs`); the check
@@ -8423,7 +8424,7 @@ The Real/Sim toggle was removed (operator, 2026-07-16: "do NOT bring it back";
 Six short chains of real-life steps (First Steps, Water Independence, ...), shown as the Tasks page's suggested cards. Progress is kept on the device, per step. On the website they show with no account too, under the words that say My tasks need one (2026-12-22, when its Onboarding page was folded in).
 - Data: `data/onboarding/quests.json` (version 5: six chains, 26 steps; each chain has a one-line `purpose`, a step may name its written `how_to`)
 - Native: `src/gui/pages/tasks.rs`
-- Web: `web/pages/tasks.html`, `tasks-app.js`; the front door's Start here shows the matching chain's progress (`web/pages/index-app.js`)
+- Web: `web/pages/tasks.html`, `tasks-app.js`; the front door's "What brought you here?" shows the matching chain's progress (`web/pages/index-app.js`)
 
 ### Universal Spreadsheet / Nested-Row Widgets (v0.400 - v0.517)
 The one-panel inventory redesign's reusable primitives: a nested expandable row, a fixed-width row cell,

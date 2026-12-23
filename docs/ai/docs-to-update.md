@@ -39,6 +39,21 @@ be carded into fiber. For modders: `put_together.ron` has `stations` and a line 
 `FEATURES.md`, `recipe.md`, `skills.md`, `tuning-numbers.md`, `modding-basics.md`, `making_a_tool.md`,
 `fibre_cord_and_textiles.md`. Out of date: any other guide or help topic that says a thing can only be bought or found.
 
+### 2026-12-22, the homepage's seven choices show at once (front-door.md section 7.3)
+
+What a person sees: "What brought you here?" and its seven choices stand under the search on the homepage, where the
+button "New here? Start here" was. One press shows the answer, on the same page. On a phone the choices are their
+names, two across. https://united-humanity.us/#start still leads there. Updated in the commit: front-door.md,
+navigation.md, web-native-parity.md, FEATURES.md, PAGES.md. To check: any guide, post draft or picture that tells
+people to press "Start here" on the homepage. Chinese: `front_door.start` and `start_hint` are gone, `start_intro`
+and `start_change_hint` are shorter, their Chinese read by the Chinese lane.
+
+### 2026-12-22, "A pixel asks only the lamps that can reach it" (BUG-685)
+
+- The lamps' box (BUG-631) is cut into slices that list their lamps, so a lit street or room costs what its own lamps do. No light changes and there is no new setting.
+- Settings, Graphics, "Tiled light lists" is unchanged: it is still what lets a scene hold more than 256 lamps. It no longer saves time in a scene of fewer.
+- `docs/FEATURES.md` and the lighting docs, where they say that every pixel asks every lamp.
+
 ### 2026-12-22, a server can serve the website itself, calls included (BUG-682, BUG-684)
 
 From a `client/` folder, with no nginx. Its menu links gave the front page, and its pages were forbidden the
