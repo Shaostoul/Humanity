@@ -7,7 +7,7 @@
       "body": [
         "Your identity on HumanityOS is a cryptographic keypair generated on your device the first time you open the chat. No sign-up: no username, no password, no email.",
         "The key is <strong>self-custody</strong>: only you have it. Losing it means losing access, so back it up with the 24-word recovery phrase in Settings.",
-        "<strong>Your name</strong> is what other people see beside your messages. Change it in Settings > Account, or by typing /nick and the new name in a room, up to five times a day. It can hold letters, numbers, - and _, up to 24 of them; a space becomes a dash. Your older messages show the new name too, and your old name stays yours, so nobody else can take it.",
+        "<strong>Your name</strong> is what other people see beside your messages. Change it in Settings > Account, or by typing /nick and the new name in a room, up to five times a day. It can be written in any alphabet, one alphabet to a name, with numbers, - and _, up to 24 characters; a space becomes a dash. A name that could be taken for somebody else's on that server is refused, with the reason. Your older messages show the new name too, and your old name stays yours, so nobody else can take it.",
         "Your wallet is made from the same recovery phrase, under a label of its own, so one phrase backs up both, yet the wallet's key is never your identity's.",
         "<strong>Look someone up</strong>, on the People page (in the desktop app and on the website): type someone's DID (their identity's address, starting did:hum:) and press Look up or Enter to see what the server knows of it: its public key, its trust score and what makes it up, the credentials issued to it, and whether it says it is an AI.",
         "You can move between servers, reinstall the app, or switch devices: enter your recovery phrase and you are yourself again."
@@ -134,7 +134,7 @@
       "title": "The How-to page",
       "body": [
         "A <strong>how-to</strong> is one procedure, step by step: what it achieves, what you need, the steps to tick off, the timers where a step waits, the checks where you test something, and what to do when something goes wrong. The Library is what you read; How-to is what you do.",
-        "Search finds a how-to by its title, its steps, its tools, and by what you see when something goes wrong, so you can type a symptom. A dimmed how-to is planned and not written yet.",
+        "Search reads plain words, so type what is wrong the way you would say it, such as \"my basil is dying\". It looks in a how-to's title, steps, tools and signs of trouble, and it knows every plant in the app by name. A dimmed how-to is planned and not written yet.",
         "<strong>Short</strong> shows the steps and every safety line; <strong>Full</strong> adds the reasons and the details. Short never leaves out a safety line that can seriously hurt or kill. The <strong>Stop and call someone if</strong> box comes before the steps.",
         "<strong>Start</strong>, or ticking any step, keeps your progress on this device only. Close the app and come back and you carry on where you left off; a timer keeps running while the app is closed.",
         "Every how-to lists its sources with the date each was read. One that can kill if done wrong shows as checked only after a person has read it and dated it."
@@ -144,7 +144,7 @@
       "title": "Notifications",
       "body": [
         "A notice tells you something happened while you were looking elsewhere: a direct message, a mention of you (@ and your name), a reply to something you wrote, or someone asking to reach you. By default a notice says who it is from, never what they said; Settings > Notifications > A notice shows changes that.",
-        "<strong>The chat button</strong> at the top (where the bell used to be) shows how many notices you have not opened yet, and a dot when a conversation is unread. On a computer it opens the chat in a box at the bottom right of whatever page you are on (Alt+C does the same); on a phone it opens Chat. The notices themselves are <strong>Notices</strong>, a place in the chat's list just under the scratch pad: the last 100, each opening its conversation. The list is kept until you close HumanityOS (or the browser tab) and is never saved.",
+        "<strong>The chat button</strong> (at the top; with the four corners, at the bottom beside Society) shows how many notices you have not opened yet, and a dot when a conversation is unread. On a computer it opens the chat in a box at the bottom right of whatever page you are on (Alt+C does the same); on a phone it opens Chat. The notices themselves are <strong>Notices</strong>, a place in the chat's list just under the scratch pad: the last 100, each opening its conversation. The list is kept until you close HumanityOS (or the browser tab) and is never saved.",
         "<strong>Muting:</strong> right-click a room or a direct message (on the website, its bell) to mute it for 1 hour, 8 hours or until you unmute it. A server's menu mutes the whole server, and Settings > Notifications > Mute everything mutes all of it. Muting never hides a message or an unread dot. Everything you muted is listed in Settings with Unmute.",
         "<strong>Each room</strong> notifies you about mentions and replies unless you change it: right-click it and choose Every line or Nothing.",
         "<strong>Quiet hours</strong> silence everything between two hours of your own clock. Two exceptions can let through a friend's direct message (a friend is someone you follow who follows you) and mentions or replies. Quiet hours and both exceptions are off unless you turn them on, and they are kept on your server so every device you use agrees."
@@ -236,7 +236,7 @@
       "title": "Donate",
       "body": [
         "HumanityOS is free and has no ads. If you want to support it, this page shows the ways.",
-        "You can give to the maintainer directly, which is not tax-deductible. You can also give something you made. The page answers common questions at the bottom, including what the HOS coin on Pump.fun is: a meme coin someone else made, whose creator fee goes to the maintainer. Buying it is not a way to give, not a donation and not an investment in HumanityOS."
+        "You can give to the maintainer directly, which is not tax-deductible. You can also give something you made. The page answers common questions at the bottom, including what the HOS coin on Pump.fun is: a meme coin someone else made, which pays the maintainer a small commission on every trade. Buying it is not the way to give: almost all of that money goes to whoever sells the coin."
       ]
     },
     "apps": {
@@ -290,6 +290,7 @@
       "title": "The Library",
       "body": [
         "Everything HumanityOS has written, in one place: the Humanity Accord, guides for real life and for the app, and the stories behind the game. Browse the shelves on the left and pick a document to read it. On a phone, <strong>Shelves</strong> and <strong>Reading</strong> at the top switch between the two.",
+        "<strong>Search</strong> reads plain words: type what you need, or what is wrong, the way you would say it. A result opens at the part of the document that answers the most of what you typed.",
         "The <strong>Dictionary</strong> explains every term the app uses. A word underlined in colour anywhere in the app shows what it means when you rest the pointer on it.",
         "The Library also shows its own map: every subject a person needs, and honestly how far each one has got.",
         "The Library is what you read; the How-to page is what you do, step by step."
@@ -341,7 +342,7 @@
       "body": [
         "The Menu lists every page of HumanityOS in one place. Pick one to go there; Back returns you to the page you were on.",
         "After the pages come <strong>Help</strong> (guidance for the page you were on, the keys, and how to report a problem) and <strong>How buttons show</strong>: pictures, names or both on the buttons, what goes between the parts of the path at the top, and which top bar to use.",
-        "With the four corners (on a computer; the website starts with them) there is no Menu button. Each corner opens a page of its own: Life your Profile, System Settings, Play Avatar and Society Humanity. Its other pages are the buttons beside it, and pages that belong together share one button, with a row across the top of the page to go between them: Planner holds Tasks, Calendar and Notes. Help and How buttons show are under <strong>More</strong>, the last button beside System, top right. On a phone with the four corners, the Menu opens on four big buttons, Life, System, Play and Society, one for each part, the one you are in lit."
+        "With the four corners (on a computer; the website starts with them) there is no Menu button. Each corner opens a page of its own: Life your Profile, System Settings, Play Avatar and Society Humanity. Its other pages are icons in a column along the side of the window, down from a top corner and up from a bottom one: rest the pointer on one to read its name and what it is for. Pages that belong together share one icon, with a row across the top of the page to go between them: Planner holds Tasks, Calendar and Notes. The first icon under System, two scripts side by side, changes the language. Help and How buttons show are under <strong>More</strong>, the last icon in that column. On a phone with the four corners, the Menu opens on four big buttons, Life, System, Play and Society, one for each part, the one you are in lit."
       ]
     },
     "settings": {
@@ -350,6 +351,7 @@
         "Everything you can change about this app. The parts are listed down the side: account, appearance, notifications, wallet, sound and music, graphics, gameplay, controls, privacy, safety, AI, your data, updates and credits. Pick one and the page scrolls to it. (The website has fewer parts; the game's are desktop only.)",
         "Account holds your identity: change the name other people see, back up your recovery phrase, lock this device with a passphrase, and set up recovery through trusted people.",
         "In the desktop app, Notifications decides whether the HumanityOS icon shows beside the clock, whether HumanityOS keeps running in the background after you close the game, and whether it stays connected while closed; Account decides what starts when you sign in to this computer and how long your identity stays unlocked.",
+        "In the desktop app, Gameplay decides how hard the game is, and its <strong>Attacks</strong> row whether something sometimes tries to break into a shared part of the ship: Off, Few (how a new game starts) or Normal. Your home is never the target, a warning always comes first, and you do not have to go.",
         "Every graphics setting says what you will see differently and what it costs on this computer. Rest the pointer on any control for a hint."
       ]
     },
@@ -382,7 +384,7 @@
     "cheats": {
       "title": "Cheats",
       "body": [
-        "Every cheat in one place: spawn creatures, travel anywhere, fly through walls and stock what you need.",
+        "Every cheat in one place: spawn creatures, travel anywhere, fly through walls and stock what you need. <strong>Spawn as an attacker</strong> makes the next creature come after you. <strong>Attacks</strong> starts an attack on the ship now instead of waiting for one, and steps through it.",
         "They work only in the Dev play mode with the cheats switch on, so they never change an ordinary game by accident."
       ]
     },
@@ -456,8 +458,8 @@
         "The places people live. The buttons at the top name every colony: yours first, marked (your home), then the others, today Earth. Press one to see it. <strong>Where you live</strong> says whether your home is in the colony shown and, in the mothership, gives its address, the one the Map's Find knows it by.",
         "<strong>The planet</strong> (on a planet, such as Earth) says how big it is, how strongly it pulls and how long its day is, read from the same file the game draws the planet from.",
         "<strong>What things really cost</strong> (on Earth) lists real prices in US dollars for food, metals, fuels, building materials and vehicles, and how much of each the world and the United States produce in a year. Press a row to see what each number counts, the day it was read, and a button that opens the source it came from.",
-        "<strong>The colony's power</strong> shows its power plant, whether your home is tied to it, what your home draws from it and gives back now, and the totals of its meter. Your home's own power (what it makes, uses and stores) is on the Your home page.",
-        "<strong>The ship's air</strong> (with the mothership chosen) shows how the air of the ring your home is on stands: its carbon dioxide, oxygen, humidity and methane, what comes next if something has failed, and what takes carbon dioxide out of the air and puts it back.",
+        "<strong>The colony's power</strong> shows its power plant, whether your home is tied to it, what your home draws from it and gives back now, and the totals of its meter. The mothership's plant is a row of reactors, one for every 500 homes. Your home's own power (what it makes, uses and stores) is on the Your home page.",
+        "<strong>The ship's air</strong> (with the mothership chosen) shows how the air of the ring your home is on stands: its carbon dioxide, oxygen, humidity and methane, what comes next if something has failed, and what takes carbon dioxide out of the air and puts it back. If a hangar hall or a strip between two halls has a hole, it says which one, how much air goes out an hour, and how much spare air is left.",
         "<strong>The yard</strong> shows how far the ship's next ring of homes has come, built out of asteroids, and what sets its pace. Your home can give it iron, steel or nickel from its storage, one tonne or ten at a press. What you give does not come back.",
         "<strong>Find your way</strong> opens the Map, which finds anything in the colony (places, streets, homes, rooms, lifts and hangars) and shows the way there, on foot and by lift. <strong>The captain</strong>, <strong>The crew</strong> and <strong>The hangars</strong> will show who leads the colony, who lives and works in it, and what comes and goes; nothing is there yet.",
         "Each colony is a file in data/colonies/, and which widgets show, and in what order, is the file data/gui/colony.json: edit them in any text editor and the page follows when they are saved. On the website this page is an example of it."

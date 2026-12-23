@@ -1,0 +1,208 @@
+// WHAT A PERSON CAN DO ABOUT AN ATTACK WITHOUT FIGHTING (alien invasions rungs 3a and 3b, 2026-12-22;
+// docs/design/alien-invasions.md, sections 3.5 and 10). Read by
+// crates/humanity-systems/src/attack_jobs.rs, from this file first and else from the copy in the
+// program. Change it with a text editor: the game reads it again while it runs.
+//
+// A job is done at the inside of the door they came to (`inside` in ways_in.ron), or at one of the crew
+// who were hurt when it gave (`seats` there). One press of the Use
+// key starts it, and it goes on by itself until it is done, the key is pressed again or the person
+// steps away. Nobody has to hold a key down.
+//
+//   helped_pays   what the ship pays, once an attack is over, to a person who did anything about it:
+//                 the same whether that was a job or a blow.
+//   hurt_most     the most of the crew who are hurt when a door gives: one for each attacker that got to
+//                 it, up to this many. Nobody dies of it, however long they wait.
+//   medic_min     minutes played until the ship's medics have seen to the first of them, and to each one
+//                 after that. They take the worst first.
+//   hurts         the ways somebody can be hurt:
+//     says            words for it.
+//     worst           the higher, the sooner they need somebody.
+//   jobs          one row for each piece of work:
+//     does            what comes of it, one of:
+//                       Brace(adds, most)   from the warning until the door gives: a brace that stands
+//                                           `adds` more, in the same measure as the door's own
+//                                           `strength` in ways_in.ron, and no more than `most` of them
+//                                           at once. The blows wear the braces down before the door.
+//                       Mend(mode)          a step of mending a broken door. The rows with the same
+//                                           mode are its steps, in this order, and the last one mends
+//                                           it. The mode is Settings > Gameplay > Fighting:
+//                                           forgiving or realistic.
+//                       Treat(mode, [...])  a step of treating somebody hurt in one of these ways, in
+//                                           this order. The last one is the end of it.
+//     work_s          seconds of work.
+//     what, why       words (data/i18n/en.json): what you do, and why it is done like that.
+//     did             words for the thanks at the end, with {{n}} for how many. Leave it out for a
+//                     step of mending or treating: those have their own thanks.
+//     practice        what it teaches: an id in data/skills/practice.json.
+//     pays            credits, when it is done. Pay a mended door or a treated person on the last step.
+//     sound           what is heard: hammer, plate or none.
+//     sparks          does it throw sparks?
+//     plate           does it put a steel plate on the torn frame? It is there from then on, until the
+//                     door is mended.
+//
+// The numbers are judgement, not measurements. The reasons in `why` for welding are how it is taught;
+// those for the hurt are from the first-aid guides in docs/user/skills/ (first_aid_until_help_arrives.md
+// and bleeding_and_wounds.md), which name their sources, and data/medical/wounds.ron. Keep it that way:
+// somebody may do in life what they learned here.
+(
+    helped_pays: 25,
+    hurt_most: 3,
+    medic_min: 15.0,
+    hurts: [
+        (id: "bleeding", says: "attack.hurt.bleeding", worst: 3),
+        (id: "bite", says: "attack.hurt.bite", worst: 2),
+        (id: "arm", says: "attack.hurt.arm", worst: 1),
+    ],
+    jobs: [
+        (
+            id: "brace",
+            does: Brace(adds: 120.0, most: 8),
+            work_s: 10.0,
+            what: "attack.job.brace",
+            why: "attack.job.brace_why",
+            did: "attack.job.brace_did",
+            practice: "door_work.brace",
+            sound: hammer,
+        ),
+        (
+            id: "patch",
+            does: Mend(forgiving),
+            work_s: 15.0,
+            what: "attack.job.patch",
+            why: "attack.job.patch_why",
+            practice: "door_work.weld",
+            pays: 15,
+            sound: none,
+            sparks: true,
+            plate: true,
+        ),
+        (
+            id: "clean",
+            does: Mend(realistic),
+            work_s: 12.0,
+            what: "attack.job.clean",
+            why: "attack.job.clean_why",
+            practice: "door_work.clean",
+            sound: none,
+            sparks: true,
+        ),
+        (
+            id: "fit",
+            does: Mend(realistic),
+            work_s: 12.0,
+            what: "attack.job.fit",
+            why: "attack.job.fit_why",
+            practice: "door_work.brace",
+            sound: plate,
+            plate: true,
+        ),
+        (
+            id: "weld",
+            does: Mend(realistic),
+            work_s: 20.0,
+            what: "attack.job.weld",
+            why: "attack.job.weld_why",
+            practice: "door_work.weld",
+            sound: none,
+            sparks: true,
+        ),
+        (
+            id: "test",
+            does: Mend(realistic),
+            work_s: 8.0,
+            what: "attack.job.test",
+            why: "attack.job.test_why",
+            practice: "door_work.test",
+            pays: 15,
+            sound: plate,
+        ),
+        (
+            id: "first_aid",
+            does: Treat(forgiving, ["bleeding", "bite", "arm"]),
+            work_s: 12.0,
+            what: "attack.job.first_aid",
+            why: "attack.job.first_aid_why",
+            practice: "care_work.first_aid",
+            pays: 5,
+            sound: none,
+        ),
+        // Bleeding hard: press, dress, warm.
+        (
+            id: "press",
+            does: Treat(realistic, ["bleeding"]),
+            work_s: 15.0,
+            what: "attack.job.press",
+            why: "attack.job.press_why",
+            practice: "care_work.first_aid",
+            sound: none,
+        ),
+        (
+            id: "dress",
+            does: Treat(realistic, ["bleeding"]),
+            work_s: 8.0,
+            what: "attack.job.dress",
+            why: "attack.job.dress_why",
+            practice: "care_work.first_aid",
+            sound: none,
+        ),
+        (
+            id: "warm",
+            does: Treat(realistic, ["bleeding"]),
+            work_s: 5.0,
+            what: "attack.job.warm",
+            why: "attack.job.warm_why",
+            practice: "care_work.first_aid",
+            pays: 5,
+            sound: none,
+        ),
+        // Bitten: wash, cover.
+        (
+            id: "wash",
+            does: Treat(realistic, ["bite"]),
+            work_s: 15.0,
+            what: "attack.job.wash",
+            why: "attack.job.wash_why",
+            practice: "care_work.first_aid",
+            sound: none,
+        ),
+        (
+            id: "cover",
+            does: Treat(realistic, ["bite"]),
+            work_s: 8.0,
+            what: "attack.job.cover",
+            why: "attack.job.cover_why",
+            practice: "care_work.first_aid",
+            pays: 5,
+            sound: none,
+        ),
+        // An arm that may be broken: still, splint, check.
+        (
+            id: "still",
+            does: Treat(realistic, ["arm"]),
+            work_s: 5.0,
+            what: "attack.job.still",
+            why: "attack.job.still_why",
+            practice: "care_work.first_aid",
+            sound: none,
+        ),
+        (
+            id: "splint",
+            does: Treat(realistic, ["arm"]),
+            work_s: 12.0,
+            what: "attack.job.splint",
+            why: "attack.job.splint_why",
+            practice: "care_work.first_aid",
+            sound: none,
+        ),
+        (
+            id: "check",
+            does: Treat(realistic, ["arm"]),
+            work_s: 5.0,
+            what: "attack.job.check",
+            why: "attack.job.check_why",
+            practice: "care_work.first_aid",
+            pays: 5,
+            sound: none,
+        ),
+    ],
+)

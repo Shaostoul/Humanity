@@ -1,0 +1,35 @@
+// THE REFUGE'S OWN AIR: the steel room of 25 m3 at the foot of every home's lift
+// (docs/design/ship-life-support.md section 13.9). Read by crates/humanity-systems/src/sealing/refuge.rs
+// with the other lists, and again whenever it is saved while the game runs. If it is missing or does not
+// parse the game uses the copy built into it.
+//
+// The room itself, its door and what stands in it are data/ship/home_pod.ron and data/machines/home_cell.ron.
+// How much a person breathes is data/life_support.ron's.
+(
+    // The hand valve beside the door, square metres: an 8 cm pipe (ours). It evens out most differences in one
+    // to three minutes.
+    valve_m2: 0.005,
+
+    // The door opens by hand only while the two sides are this near each other, kPa. A quarter of a kilopascal
+    // on its 1.8 m2 pushes with 450 newtons, half of which a hand at the handle must pull: 23 kg.
+    door_opens_under_kpa: 0.25,
+
+    // Standing wide open with no wind, the door mixes the room's air with the air outside in about this many
+    // seconds (ours).
+    door_mixes_s: 60.0,
+
+    // The canisters: how much carbon dioxide they can take up, kg (15 kg of lithium hydroxide, by its
+    // chemistry), and the pressure of it they keep the room at, kPa. Headaches start at 0.37 (air.ron).
+    canisters_kg: 13.8,
+    canisters_keep_kpa: 0.3,
+
+    // The oxygen bottle: what it holds, kg; the pressure of oxygen it keeps the room at, kPa (good air has
+    // 21); and how fast it can let it out, kg a second (ours: about 1,300 litres a minute).
+    bottle_kg: 10.0,
+    bottle_keep_kpa: 20.0,
+    bottle_kg_s: 0.03,
+
+    // The crew bring new canisters and a full bottle this many days after they were last used, once nobody is
+    // inside and no hole in the ship is open.
+    restock_days: 1.0,
+)

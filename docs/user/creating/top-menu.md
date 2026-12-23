@@ -1,6 +1,6 @@
 # Changing the top menu
 
-**Checked against the code 2026-12-21:** `src/gui/navigation.rs` (the reader and its rules),
+**Checked against the code 2026-12-23:** `src/gui/navigation.rs` (the reader and its rules),
 `src/gui/pages/menu/corners.rs` (the four corners), `src/engine/hot_reload_gates.rs` (the live
 reload), `scripts/gen-navigation.js` (the website's copy), and `data/gui/navigation.json` as shipped.
 
@@ -29,16 +29,18 @@ page's list of every page, come from the same file.
 **The four corners** are a third choice under **Top bar**, on a computer (the website starts with
 them; a phone keeps the one-row bar, with each realm's colour and a Menu that opens on four big
 buttons, one for each realm): Life, System, Play and
-Society, each in a corner of the window in its own colour, with Back and Forward beside Life (no
-Menu button and no path there: the lit corner already says where you are). Every page of a part has a
-button in its corner, after its word, and the corner itself opens the part's own page: Life opens
-your Profile, System Settings, Play Avatar and Society Humanity. The buttons show their pictures
-(**Settings**, **Appearance**, **How buttons show** can add the names). Pages that belong together
-share one button, and a row across the top of each goes between them: Planner holds Tasks, Calendar
-and Notes. System's last button, More, opens
-the list of its pages, which ends with Help and How buttons show. Which part and group each page sits
-in, which page each corner opens and the order of the buttons come from the same file too, under
-`realms` (below).
+Society, each in a corner of the window in its own colour, with the clock, Back and Forward beside
+Life (no Menu button and no path there: the lit corner already says where you are). The corner itself
+opens the part's own page: Life opens your Profile, System Settings, Play Avatar and Society
+Humanity. The part's pages stand as icons in a column along the side of the window, down from a top
+corner and up from a bottom one. Resting the pointer on an icon shows its name and what it is for
+(**Settings**, **Appearance**, **How buttons show** can keep the names in view). Pages that belong
+together share one icon, and a row across the top of each goes between them: Planner holds Tasks,
+Calendar and Notes. System's column begins with the language button and ends with More, which opens
+the list of its pages, ending with Help and How buttons show. Which part and group each page sits
+in, which page each corner opens, the order of the icons and how tall they stand (`icon_height`)
+come from the same file too, under `realms` (below). The language button does not: it is always
+there.
 
 ## Where the file lives
 

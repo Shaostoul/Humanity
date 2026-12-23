@@ -782,6 +782,85 @@ detected anything or not.
 If the alarm sounds, get everyone outside into fresh air first, then
 call emergency services from outside. Do not go back in to investigate.
 
+## Stuffy air and thin air: carbon dioxide and oxygen
+
+Carbon monoxide is a poison from burning. Two other things in the air
+work more slowly, and no carbon monoxide alarm sees either of them.
+
+### Too much carbon dioxide
+
+You breathe carbon dioxide out all day and all night. So do animals,
+stored vegetables, mushrooms and anything that ferments, and dry ice
+turns into it. Outdoors there is a little over 400 parts per million
+(ppm). In a shut room with people in it, the figure climbs until fresh
+air comes in.
+
+| In the air | What the sources report |
+|---|---|
+| up to about 3,300 ppm, averaged over a week | the risk of a headache stays under 1 in 100, by NASA's figures |
+| about 3,700 to 5,900 ppm | headaches (NASA) |
+| 5,000 ppm | the most the United States allows at work as an average over a shift |
+| above about 5,900 ppm | tiredness, poor sleep and nausea (NASA) |
+| 40,000 ppm | the National Institute for Occupational Safety and Health (NIOSH) calls it immediately dangerous to life or health |
+| 50,000 ppm | signs of poisoning after 30 minutes |
+| 70,000 to 100,000 ppm | unconsciousness within a few minutes |
+
+NASA works in pressures; the ppm here are our arithmetic, at sea level.
+Whether air that is only a little stuffy makes a person think less well
+is not settled: NASA calls the evidence conflicting.
+
+In a home, a headache that comes on in one shut room and goes when you
+leave it is a reason to open a window and look at how that room gets its
+air. **A headache is also the first sign on CDC's list for carbon
+monoxide.** If anything in the building burns fuel, or if more than one
+person feels ill, treat it as carbon monoxide first: everyone outside,
+then call from there.
+
+### Too little oxygen
+
+Air is 21 percent oxygen. The Occupational Safety and Health
+Administration (OSHA) counts air under 19.5 percent as short of oxygen,
+and says what follows:
+
+| Oxygen in the air, at sea level | What OSHA says happens |
+|---|---|
+| 16 to 19.5 percent | anyone working hard can quickly feel it |
+| 12 to 16 percent | fast breathing and heartbeat, and poor attention, thinking and coordination |
+| 10 to 14 percent | bad judgement and exhaustion, even with little effort |
+| 6 to 10 percent | nausea, vomiting, slow movements, perhaps unconsciousness |
+| under 6 percent | convulsions, then breathing stops, then the heart |
+
+The danger is that judgement goes early: a person whose air is running
+short may feel no need to leave (our reading of that table).
+
+An ordinary room does not get there. Closed places do: a tank, a pit, a
+silo, a well, or a small shut store full of something that rots,
+ferments, rusts or gives off dry ice. Do not go into one to see. If
+someone has collapsed inside, call emergency services and stay out; the
+air that felled them will fell you (general practice).
+
+**High ground is the other way to run short.** The air still holds 21
+percent oxygen, but there is less of it in each breath. The Centers for
+Disease Control and Prevention (CDC) says anyone not used to height who
+sleeps at 2,450 metres (8,000 feet) or above, and sometimes lower, may
+get altitude sickness: a headache first, often with nausea, dizziness,
+tiredness or no appetite, usually 2 to 12 hours after arriving. Never go
+higher to sleep while you have those signs, and if they get worse while
+you rest, go down. Coming down 300 metres (1,000 feet) or more usually
+helps fast. Ask a doctor before a high trip if your heart or lungs are
+not well (general practice).
+
+### How the game models it
+
+Aboard the ship the same lines are used, in
+`data/medical/bad_air.ron`: a headache above 3,700 ppm of carbon
+dioxide, tiredness above 5,900, a short breath and then a light head as
+the oxygen falls. They come on over hours and go slowly in good air. In
+Settings > Gameplay > Ship life support, the Realistic level puts them on
+your character; Station-supplied, the default, only warns you. How fast a
+body follows the air, and how much slower you walk, are the game's own
+guesses.
+
 ## Crawlspaces and attics, where the damp usually actually lives
 
 In a marine climate the visible mould in the bedroom corner is often
@@ -1097,6 +1176,8 @@ measured ranking.
   qualified.
 - **The carbon monoxide alarm sounds.** Everyone outside into fresh
   air, then call emergency services from outside.
+- **One room gives you a headache that goes when you leave it.** Rule out
+  carbon monoxide first, outside. Then give that room more fresh air.
 - **Somebody offered to test your air for mould.** Reread the testing
   section. EPA says sampling is usually unnecessary when growth is
   visible, and there is no federal standard for a lab result to be
@@ -1320,8 +1401,24 @@ redistributed with this guide.
   and vary widely with occupant behaviour, the published range for a
   family of four of less than 5 kg/day (11 lb/day) to greater than 20
   kg/day (44 lb/day), and the list of typical sources). Marked as a
-  US Government work.
-  https://www.fpl.fs.usda.gov/documnts/pdf2022/fpl_2022_glass002.pdf
+  US Government work. https://www.fpl.fs.usda.gov/documnts/pdf2022/fpl_2022_glass002.pdf
+- For carbon dioxide and oxygen, all read on 23 December 2026:
+  - National Institute for Occupational Safety and Health. Carbon
+    dioxide, Immediately Dangerous to Life or Health value (40,000 ppm;
+    the 5,000 ppm limits; what 50,000 and 70,000 to 100,000 ppm do).
+    https://www.cdc.gov/niosh/idlh/124389.html
+  - NASA, Office of the Chief Health and Medical Officer. Carbon
+    Dioxide, technical brief OCHMO-TB-004, revision D, 10 March 2026
+    (headache, tiredness, sleep and nausea by level; the conflicting
+    evidence on thinking).
+    https://www.nasa.gov/wp-content/uploads/2023/12/ochmo-tb-004-carbon-dioxide.pdf
+  - Occupational Safety and Health Administration. Interpretation letter
+    of 2 April 2007 (19.5 percent, and what each lower level does).
+    https://www.osha.gov/laws-regs/standardinterpretations/2007-04-02-0
+  - Centers for Disease Control and Prevention. Yellow Book, High
+    Altitude Travel and Altitude Illness (2,450 metres; the signs; never
+    climbing to sleep while ill; coming down 300 metres).
+    https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/high-altitude-travel-and-altitude-illness.html
 
 ### Cited as the authority, not reproduced
 
@@ -1340,6 +1437,8 @@ redistributed with this guide.
   half of this topic: air sealing, R-value, thermal bridging, the dew
   point, vapour retarder placement, and the climate zone 4C targets for
   western Washington. Neither guide is complete without the other.
+- The game's stuffy and thin air: `data/medical/bad_air.ron` and
+  `crates/humanity-systems/src/bad_air.rs` (checked 2026-12-23).
 - `data/locales/silverdale_wa/climate.json`, which holds every
   Silverdale figure quoted here along with its full provenance,
   including which NOAA station was used, how far away it is, and how
@@ -1347,6 +1446,10 @@ redistributed with this guide.
 
 ### Labelled in the text as rules of thumb, not sourced
 
+- Staying out of a closed place where someone has collapsed, asking a
+  doctor before a high trip, and treating a headache as carbon monoxide
+  first. The carbon dioxide figures in ppm are our arithmetic from NASA's pressures at sea level (760 mmHg), and the outdoor figure is common
+  knowledge, not from these pages.
 - The ordering of the "if you have very little money" list. It is
   assembled from the priorities in the sources above, not a measured
   ranking.

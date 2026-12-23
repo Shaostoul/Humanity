@@ -1144,3 +1144,9 @@ what we will say about it.
   back trade by trade. CoinGecko's terms (which cover GeckoTerminal) ask for a linked credit, a user agreement
   naming it and no public statement about it. DexPaprika's free plan is short and not commercial. DefiLlama did not
   know HOS. Not legal or investment advice.
+- [`2026-12-23-emergency-and-crisis-lines.md`](2026-12-23-emergency-and-crisis-lines.md),
+  the numbers for an ambulance, the fire brigade, the police, a poisoning and a crisis of the mind in
+  mainland China, Hong Kong, Macao, Singapore and Taiwan, each from an official page. Mainland China's
+  12356 need only run 18 hours a day; no poison line for the public was found in Hong Kong, Macao or
+  Singapore. Also Article 184 of mainland China's Civil Code, on helping in an emergency. The source for
+  the numbers in *First Aid Until Help Arrives* and *Mental Health Under Strain*. Not legal or medical advice.

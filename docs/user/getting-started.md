@@ -8,10 +8,10 @@ Settings > Account's Recovery through trusted people, Settings > Privacy's Pictu
 Settings > Notifications' Stay connected while HumanityOS is closed) are where it says.*
 
 (Finding your way around and the icon beside the clock checked against the code on 2026-12-16, and
-the four corners again on 2026-12-22: the page each corner opens, the buttons beside it, the pages
-that share a button, and System's **More** with each page's help and the choice of top bar in it
-(`data/gui/navigation.json`, `src/gui/pages/menu/`, `web/shared/shell.js`). The words come from the
-app's own word list, `data/i18n/en.json`.)
+the four corners again on 2026-12-23: the page each corner opens, the icons in a column down the
+side from it, the pages that share a button, the language button, and System's **More** with each
+page's help and the choice of top bar in it (`data/gui/navigation.json`, `src/gui/pages/menu/`,
+`web/shared/shell.js`). The words come from the app's own word list, `data/i18n/en.json`.)
 
 ---
 
@@ -48,7 +48,8 @@ the future.
 Anyone. A family wanting to coordinate and learn to grow food. A community organizing
 mutual aid. A person who wants private messaging they truly control. A teacher, a
 homesteader, a neighbor, a curious kid. If you can use a phone or a browser, it is for
-you. (AI agents are welcome too, as equal participants, see [the AI guide](../ai/).)
+you. (AI agents are welcome too, as equal participants, see
+[AI Participation](../ai/onboarding.md).)
 
 ## When can you use it?
 
@@ -131,32 +132,40 @@ Everything in HumanityOS sits in one of four groups:
 
 The bar at the top of the window can show these three ways. Pick one in Settings > Appearance,
 under **Top bar**, or under **How buttons show** at the end of the Menu (with the four corners there
-is no Menu button: press **More**, the last button beside System, top right, and it is at the end of
-the list that opens):
+is no Menu button: press **More**, the last icon in the column under System, top right, and it is at
+the end of the list that opens):
 
 - **Two rows** (what the desktop app starts with on a computer): every group along the top, and the pages of the
   one you are in under it. It needs a wide screen.
 - **Menu and path** (what a phone shows): one row with Back, Forward, the Menu button and
   where you are.
 - **Four corners** (what the website starts with on a computer): Life top left, System top right, Play bottom left and
-  Society bottom right, each in its own colour, with Back and Forward beside Life. Just after
-  Forward sit the date and time (press them to open the Calendar on the day they show; with
-  Settings > Appearance > Time zone set to UTC, the clock writes UTC after the time). Each corner
+  Society bottom right, each in its own colour. Beside Life stand the date and time (press them to
+  open the Calendar on the day they show; with Settings > Appearance > Time zone set to UTC, the
+  clock writes UTC after the time), then Back and Forward. Each corner
   opens a page of its own: Life opens your Profile, System opens Settings, Play opens Avatar and
-  Society opens Humanity. The part's other pages are the buttons beside it. They show their pictures
-  alone: rest the pointer on one to read what it is, or bring the names back under
-  **How buttons show**. Pages that belong together share one button, and a row across the top of the
+  Society opens Humanity. The part's other pages are icons in a column along the side of the window,
+  down from a top corner and up from a bottom one. Rest the pointer on an icon to read its name and
+  what it is for, or bring the names back under
+  **How buttons show**. Pages that belong together share one icon, and a row across the top of the
   page goes between them: for your notes press Planner, then Notes; for your wallet, Profile, then
-  Wallet. On a window too narrow for all of a part's buttons, the last one is **More**, which lists
-  every page of that part. At the end of Play's buttons a door takes you straight
+  Wallet. On a window too low for all of a part's icons, the last one is **More**, which lists
+  every page of that part. Beside Play a door takes you straight
   into the world, as the character you played last (on the website it opens the Download page).
   Beside Society, the chat button opens the chat in a box at the bottom right of whatever page you
   are on (Alt+C does the same): its red number counts the notices you have not opened, and a small
   dot means a conversation is unread. Buttons light up with an outline under the pointer, and Tab
-  goes round the bars from left to right, the top bar first. The small yellow **WIP** band beside
-  System is the unfinished-software warning: press it to read what that means. System's buttons
-  always end in **More**: its list closes with **Help** for the page you were on and
+  goes from each corner along its column. The small yellow **WIP** band beside
+  System is the unfinished-software warning: press it to read what that means. System's column
+  begins with the language button (below) and always ends in **More**: its list closes with **Help**
+  for the page you were on and
   **How buttons show**, where you can choose another top bar. On a phone (the app or the website) the bar stays one row, but each part keeps its colour: the Menu opens on four big buttons, Life, System, Play and Society, placed as the corners stand on a computer, and each page shows its part's colour at the screen's edges.
+
+**To change the language**, press the button that shows two scripts side by side. With the four
+corners it is the first icon under System, top right; with the two rows it stands near the right end
+of the bar; on a phone, or with Menu and path, it is at the top right of the Menu page. Its list
+gives every language by its own name, and the words change as soon as you choose one. The same choice
+is in Settings > Appearance > Language (on the website, Settings > App).
 
 ## The icon beside the clock (computers)
 
@@ -221,7 +230,7 @@ The whole story, line by line: [The icon beside the clock](the-icon-beside-the-c
 
 - Find your way around: **[every page of HumanityOS](every-page.md)**, what each is for and where
   it is. Each page's own help is in the Menu, under Help (with the four corners, under **More**, the
-  last button beside System).
+  last icon in the column under System).
 - Read the fuller story in **[ONBOARDING.md](ONBOARDING.md)**.
 - See what is coming in **[the roadmap](../ROADMAP.md)**.
 - Want to run this for your own community? **[Self-hosting](../admin/SELF-HOSTING.md)**

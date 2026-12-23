@@ -13,9 +13,10 @@
         // Wolves REMOVED (v0.1025, operator: a live player was killed at
         // spawn - "pwned before even entered the game"): the hunt-AI pack
         // wandered into the ship interior. The spaceship/homestead is a
-        // SAFE zone by design. Wolves return with the predator arc once
-        // hostile AI respects interior/zone boundaries; re-add the row
-        // then:
+        // SAFE zone by design. Hunting creatures have respected walls and shut
+        // doors since 2026-12-22 (docs/design/alien-invasions.md section 10), so
+        // the wolves now wait only for the home being a safe zone;
+        // re-add the row then:
         // (creature: "wolf", count: 2, pos: (75.0, 100.0), radius: 10.0, tint: (0.42, 0.42, 0.48)),
         // Forage flora (v0.978): rooted renewable pickups a short walk past
         // the outdoor fields (fields sit ~x 27-31, z 61-65). Berry bushes in

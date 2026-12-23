@@ -245,9 +245,11 @@
             water_g: 75.69, // SR28 NDB 22904 "Chili con carne with beans, canned entree" (107 kcal), the nearest canned meal in SR28
             vitamins: (A: 0.03, B: 0.05, C: 0.02, D: 0.01, E: 0.01, K: 0.01),
             minerals: (iron: 1.5, calcium: 20.0, zinc: 1.0, potassium: 180.0),
-            spoilage_rate_hours: 87600.0,
+            // A year, as every home-canned jar here: "can no more food than you will use within a year" (NCHFP,
+            // Storing Home Canned Foods, from the USDA guide, 2015), a limit of quality. Ten years until 2026-12-23.
+            spoilage_rate_hours: 8760.0,
             raw_consumption_risk: 0.0,
-            description: "Sealed, heat-sterilized food. Reduced nutrition but lasts for years.",
+            description: "Mutton and bean chili canned at home in a pressure canner. A low-acid food: only a pressure canner makes it safe in a jar.",
         ),
 
         (
@@ -566,7 +568,7 @@
 
         // Base: USDA SR Legacy NDB 19335 "Sugars, granulated".
         // Keeps: FoodKeeper "indefinitely". 87600 h (10 years) is the ceiling
-        // this file uses for food that does not spoil, as canned_food does.
+        // this file uses for what does not spoil, as clean water does.
         (
             id: "sugar",
             name: "Sugar",

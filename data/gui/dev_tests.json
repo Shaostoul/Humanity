@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "_comment": "What the operator is being asked to test in the F10 Cloud dev panel right now. The panel paints a red TEST tag beside every row whose label starts with 'label' and lists these at the top. Edit this file (it is read live while the panel is open); the chat names the same labels in bold. Remove an entry when its question is answered.",
+  "_comment": "What the operator is being asked to test in the F10 Cloud dev panel right now. The panel paints a red TEST tag beside every row whose English name (the one its `test_mark` call in src/gui/pages/cloud_dev.rs passes, whatever language the row is shown in) starts with 'label', and lists these at the top. Edit this file (it is read live while the panel is open); the chat names the same labels in bold. Remove an entry when its question is answered.",
   "tests": [
     {
       "label": "Sun shadow cache",

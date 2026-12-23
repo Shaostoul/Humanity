@@ -118,6 +118,9 @@ pub fn player_swing(
         }
     }
     crate::skills::practice_with(data, "landed_strike", skill, None);
+    if world.get::<&crate::ai::Raider>(target).is_ok() {
+        return words::tf("combat.marks_out", &[("target", &target_name)]);
+    }
     words::tf("combat.hits", &[("with", &weapon_name), ("target", &target_name), ("damage", &format!("{damage:.0}"))])
 }
 
@@ -179,6 +182,11 @@ impl System for CombatSystem {
         for (entity, event) in events {
             // Skip if already dead.
             if world.get::<&Dead>(entity).is_ok() { continue; }
+            // Nor is somebody playing an attacker in a drill hurt: it is only noted.
+            if let Ok(mut r) = world.get::<&mut crate::ai::Raider>(entity) {
+                r.struck |= event.source_is_player;
+                continue;
+            }
 
             // Apply armor mitigation: damage *= (1.0 - resistance).
             let key = damage_type_key(&event.damage_type);
