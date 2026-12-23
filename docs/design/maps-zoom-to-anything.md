@@ -1067,7 +1067,7 @@ working before the next:
 - **On the page** the card reads each leg in words: "Your home, 12 m", "Lift down to Your home pod,
   18 s", "Your home pod, 6 m", under "18 m on foot and by lift, under a minute". A climb inside one
   place names the level it ends on ("Stairs up to Storey 2, 6 m"). The part of the way on the level
-  shown is drawn full, the rest faint and thin (`route_runs`).
+  shown is drawn full, the rest faint and thin (`route_runs`, route_line.rs).
 - **The website** has the same: each place's floors and each edge's kind and seconds are in
   `data/maps/ship_find.json`, and the app writes its legs in words for the website's test to match.
 - **What the shipped ship has**: the home pods' lifts, and since 2026-12-22 the public lifts and stairs
