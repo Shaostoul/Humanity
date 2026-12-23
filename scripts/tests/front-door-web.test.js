@@ -246,6 +246,8 @@ test("7a. a sick plant, in the words people use for it, finds its guides", async
   // guide's own words says it all, "basil dying: found [starting-seeds, watering-and-irrigation,
   // pests-and-disease], not watering-and-irrigation first"; and with a word found inside other words,
   // "peas" gave '/how-to#back_up_recovery_phrase' ("appears").
+  // The people in danger (BUG-692) were seen red the same day: "my baby is not breathing: found [], not
+  // first-aid-until-help-arrives first", "how to die: found [your-first-tomato, ...".
   const { doc, page, net } = await boot();
   const missed = [];
   for (const c of data("../tests/fixtures/plain-search-cases.json").library) {

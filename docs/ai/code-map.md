@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2231 Rust files (1,050,483 lines) under `src/` and `crates/*/src/`; 233 JavaScript files (140,357 lines) under `web/`.
+2231 Rust files (1,050,497 lines) under `src/` and `crates/*/src/`; 233 JavaScript files (140,360 lines) under `web/`.
 
 ## Folders
 
@@ -191,7 +191,7 @@
 - `lod_registry.rs` (89): Per-ITEM-TYPE LOD category registry (v0.971 generalization of the vegetation rung-2a registry): every kind of thing with detail stages - vegetation, creatures, water, planet terrain - gets a row in... Main items: LodCategory, categories, category.
 - `look_data.rs` (419): THE LOOK'S DATA, read (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: BaseShared, BodyBase, DetailTargets, Binding, GarmentData, DETAIL_UNIT_M.
 - `merge_patch.rs` (138): JSON Merge Patch, RFC 7396 (https://www.rfc-editor.org/rfc/rfc7396): how one program tells another what changed in a JSON document without sending the whole of it. Main items: apply, diff.
-- `plain_words.rs` (282): Searching in plain words (docs/design/front-door.md, section 7.4; 2026-12-22): a person types what is wrong in their own words ("my basil is dying"), and the guides are written in one spelling. Main items: PlainWords, Groups, Doc, holds, found, rank, best_passage.
+- `plain_words.rs` (304): Searching in plain words (docs/design/front-door.md, section 7.4; 2026-12-22): a person types what is wrong in their own words ("my basil is dying"), and the guides are written in one spelling. Main items: PlainWords, Groups, Doc, holds, found, rank, best_passage.
 - `platform.rs` (92): What differs by platform: the Windows registry, the phone's device facts, key file and Java calls (the submodules below), and two WASM-only helpers. Main items: current_time_secs, load_asset_bytes_async.
 - `play_journal.rs` (477): The play journal (docs/design/play-journal.md, rung 1): what happened while the game ran, by kind, in small capped files a Claude session reads through the dev MCP (`dev_play_journal`, `dev_play_ma... Main items: MarkAsk, Seen, Now, dir_for, start, dir, record, event_line (+13 more).
 - `player_look.rs` (552): How another player looks, in a shared world (2026-09-29, Tier D). Main items: SliderBlock, DetailBlock, DetailSliderView, LookWear, LookIds, PlayerLook, clean_shape_id, clean_shape (+15 more).
@@ -1078,7 +1078,7 @@
 - `kept_json.rs` (253): A data file a page reads, read again whenever the file's modified time changes (written 2026-12-17 for the Humanity row's pages: the Roadmap, Rules and Humanity pages read their words and lists fro... Main items: KeptJson, KeptRon, KeptJsonAt, DirRead, KeptJsonDir.
 - `laws.rs` (324): Location-aware rules ("Laws") loader (v0.496). Main items: Jurisdiction, Rule, Verified, Laws, install.
 - `layers.rs` (523): THE LAYERS: what is drawn over what, one order for the whole app (navigation rung 3, 2026-11-04; docs/design/navigation.md section 6). Main items: Layer, Close, Shade, area, window, painter, urgent_top, shade (+8 more).
-- `loaders.rs` (1628): Every `data/` file the GUI reads, and the shapes it reads them into. Main items: StudioScenePreset, StudioSourcePreset, Place, HomesteadDesign, DesignRoom, Size3, RoomRequirements, DesignTier (+54 more).
+- `loaders.rs` (1627): Every `data/` file the GUI reads, and the shapes it reads them into. Main items: StudioScenePreset, StudioSourcePreset, Place, HomesteadDesign, DesignRoom, Size3, RoomRequirements, DesignTier (+54 more).
 - `map_credit.rs` (104): THE MAP CREDIT, drawn by its own layer (whole-Earth maps rung 1, 2026-11-09; docs/design/whole-earth-maps.md section 11 and the finding docs/reference/findings/2026-11-08-whole-earth-map-data.md, i... Main items: visible, draw.
 - `mine_tasks.rs` (602): Tasks of my own ("Mine", docs/design/tasks.md rung 1, 2026-11-02; fixes BUG-217): the records, the merge, the notes to myself that carry them between my devices, and the encrypted file that keeps t... Main items: Record, MineTasks, is_id, new_id, wins, is_note, note_texts, pack_notes (+7 more).
 - `mod.rs` (977): egui GUI system for the native desktop client. Main items: DonateAddress, PassphraseMode, ServerInfo, LauncherWhere, LauncherHome, GuiPage, GuiState, VERSION.
@@ -1206,7 +1206,7 @@
 - `devlog.rs` (229): The Devlog (built on the desktop 2026-12-17; docs/design/navigation.md section 8, "Devlog, on the desktop"): every release of HumanityOS, newest first, one update card each, a page at a time from t... Main items: DevlogState, FollowLink, FollowFile, new_visit, follow_links, card_sizes, ask, pump_list (+2 more).
 - `diagnostics.rs` (194): Diagnostics dev-HUD overlays (v0.482). Main items: draw, ID.
 - `donate_figures.rs` (156): The Donate page's "This month" card (2026-11-22; docs/design/live-funding.md). Main items: covered_sentence, draw.
-- `donate.rs` (709): Donations page: the hero, then the ways to give (data/donate/routes.json: the maintainer on Patreon, not tax-deductible, then the nonprofit Sponsor-a-Can, tax-deductible), then more direct links wi... Main items: draw.
+- `donate.rs` (702): Donations page: the hero, then the ways to give (data/donate/routes.json: the maintainer on Patreon, not tax-deductible), then more direct links with the server's funding goal, endorsed charities,... Main items: draw.
 - `escape_menu.rs` (921): The top menu: TWO ROWS since navigation rung 2 (2026-11-03; docs/design/navigation.md, sections 3, 4.1, 7 and 14). Main items: draw_nav_bar, menu_bar, help_button_shown, end_preview, corner_y, rows_height, primary_height, secondary_height (+19 more).
 - `files.rs` (1224): The Files page (called the Media page until 2026-10-19; increment 2 of docs/design/files-showcase.md, 2026-10-11): the pictures, videos, 3D models, sounds and files people on this server chose to s... Main items: Job, FilesAdmin, Place, FilesState, sync_sound, server_here, base_of, host_here (+40 more).
 - `fleet_ledger.rs` (860): THE FLEET LEDGER in the game (2026-10-04): Avatar > The fleet, and Server Settings > ADMIN > Fleet supply. Main items: FleetStore, FleetKindLine, FleetLine, FleetLedger, FleetGive, FleetTotals, FleetView, CounterAsk (+26 more).
@@ -2280,7 +2280,7 @@
 - `dev-app.js` (302): The website's Dev page (web/pages/dev.html), beside the app's Dev (src/gui/pages/dev.rs): the Main items: el, button, say, copy, show, fromAddress, drawWeights, size (+14 more).
 - `dev-claude.js` (245): The website's Dev > Claude (2026-10-22): the web twin of the desktop app's Dev > Claude Main items: oneLine, journalTail, tier0Headings, ago, fill, T, getJson, getText (+7 more).
 - `devlog-app.js` (116): The Devlog page (web/pages/devlog.html): every release, newest first, one update card each, the Main items: createDevlog, followBar, bootInBrowser.
-- `donate-app.js` (297): Donate page logic. Mirrors the desktop app's Donate page Main items: networkAbbrev, networkColor, fmtUSD, el, copyAddress, qrOf, headOf, openLink (+8 more).
+- `donate-app.js` (296): Donate page logic. Mirrors the desktop app's Donate page Main items: networkAbbrev, networkColor, fmtUSD, el, copyAddress, qrOf, headOf, openLink (+8 more).
 - `donate-figures.js` (106): The Donate page's "This month" card (2026-11-22; docs/design/live-funding.md): what the connected Main items: okAmount, okName, okLink, money, read, total, sentence, node (+2 more).
 - `download-app.js` (86): The Download page (web/pages/download.html): the card of the device it is read on, on top, and the files' Main items: deviceOf, newestRelease, fillCards, showThis.
 - `files-add.js` (1056): ── files-add.js ────────────────────────────────────────────────────────── Main items: postFavoriteKey, postFavorites, togglePostFavorite, postChoices, postText, createAddForm.
@@ -2408,7 +2408,7 @@
 - `own-fingerprint.js` (91): own-fingerprint.js: a person's OWN key fingerprint, in words (2026-11-21, the owner branch's Main items: words, hintOn, fill, showOnSettings.
 - `person-controls.js` (144): ── person-controls.js ──────────────────────────────────────────────────── Main items: lower, controlsFrom, mb, isDefault, readAll, get, set, levelOf (+2 more).
 - `phrase-cover.js` (202): ── phrase-cover.js ───────────────────────────────────────────────────────── Main items: say, cover, words, code.
-- `plain-words.js` (147): Searching in plain words (docs/design/front-door.md, section 7.4): a person types what is wrong in Main items: forms, tableNames, read, load, groupsOf, wordAt, holds, found (+3 more).
+- `plain-words.js` (151): Searching in plain words (docs/design/front-door.md, section 7.4): a person types what is wrong in Main items: forms, tableNames, read, load, groupsOf, wordAt, holds, found (+3 more).
 - `pq-identity.js` (356): HumanityOS, PQ Identity Bridge (Phase 0–8 client integration) Main items: getJson, postJson, resolveDid, listCredentials, getCredential, getTrustScore, listProposals, getProposal (+19 more).
 - `pq-object.js` (805): pq-object.js, build + sign Humanity Network signed objects in the browser. Main items: _b64, _b64d, _hex, buildSignedObject, submissionFields, objectProblem, signatureChecks, verifyObjectSubmission (+31 more).
 - `pq-relay-auth.js` (321): pq-relay-auth.js, shared helper for Dilithium-signed relay REST auth Main items: getPqSignedAuth, getPqIdentity, getPqDmStoreKey, getPqTasksKey, getPqStuffKey, getPqNotesKey, getPqOrgsKey, getPqDmKeys (+3 more).

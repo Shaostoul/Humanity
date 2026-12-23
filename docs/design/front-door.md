@@ -130,6 +130,7 @@ Laws, Market, Trade, Wallet and Watch all use it), with a 16 px gutter.
  |  [Grow food]     [Safe water]    [Power at home] [Someone is sick...]   |
  |  [Play the game] [Meet people]   [Just looking]                         |
  |                                                                         |
+ |  Or go straight to                                                      |
  |  [How-to guides] [The Library] [The game]      [Chat]                   |
  |  [Everyday tools][Why this exists][Decide together][What is being built]|
  |                                                                         |
@@ -168,7 +169,10 @@ Laws, Market, Trade, Wallet and Watch all use it), with a 16 px gutter.
   buttons. Like a game's title screen, everything a person can do is on the first screen; unlike
   the current page, the useful thing (the search) comes before any persuasion.
 - **The eight buttons**, all to pages that exist, each with its line and its hint (words
-  `front_door.dest_*`), as data (`destinations.json`, a button is a row):
+  `front_door.dest_*`), as data (`destinations.json`, a button is a row). Since 2026-12-22 they stand under a
+  heading of their own, "Or go straight to" (`front_door.menu_title`), with twice a section's room over it: once the
+  seven choices showed at once, the two read as one wall of fifteen, and some pairs sound alike ("Play the game" and
+  "The game", "Meet people" and "Chat"). The choices ask what someone came for; the buttons name the places.
 
   | Button | Opens | The desktop's page |
   |---|---|---|
@@ -556,6 +560,13 @@ is dying", "basil" and "plant dying" found no guide. Four things were missing:
   desktop's Library looked for the whole question standing in a document word for word. In the
   Library the title counts most, then `search`, the headings, the tags and the text, and a result
   opens at the section that answers the most of what was typed.
+
+**A person in danger (2026-12-22).** Every word typed must be answered, which is right for a jar lid and wrong for
+"my husband wants to die": no guide says "husband". So `alone` in `search_words.json` holds rows of words that a
+person is in danger (wanting to die, not breathing, a heart attack, an overdose, bleeding badly). When one is typed, the
+rest of the sentence is not looked for, and the first row that is typed decides. It is only for danger to a person. It
+errs on the safe side: "I don't want to live in the city" also shows the guide on mental health. The row `someone` lets
+"my wife" or "my baby" find what a guide says of someone. A language's own list brings its own `alone`.
 
 The examples live in `tests/fixtures/plain-search-cases.json`, one list for all five searches. When
 someone's words find nothing, add them there first and see them fail. Another language's examples are
