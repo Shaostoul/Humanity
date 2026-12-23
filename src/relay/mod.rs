@@ -65,6 +65,11 @@ pub mod api_v2_recovery;
 pub mod api_v2_solana;
 #[cfg(test)]
 mod api_v2_solana_tests;
+/// The Wallet's coin checker (2026-12-22, docs/design/wallet.md, "Checking a coin"): what Solana says
+/// about who can change a coin.
+mod coin_check;
+#[cfg(test)]
+mod coin_check_tests;
 pub mod api_v2_trust;
 pub mod api_v2_zk;
 pub mod storage;

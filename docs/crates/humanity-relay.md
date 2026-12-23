@@ -21,13 +21,13 @@ deploy takes.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "relay"`: `relay/`, `how_to/`
-- **Size:** 148,778 lines in 320 files, 34,960 of them in 105 test files.
+- **Size:** 149,165 lines in 322 files, 35,154 of them in 106 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `relay/handlers/profile.rs` 635 of 650, `relay/files.rs` 1,610 of 1,650, `relay/relay.rs` 6,182 of 6,340, `relay/handlers/msg_handlers.rs` 4,537 of 4,660, `relay/api.rs` 3,216 of 3,383, `relay/api_market.rs` 642 of 800, `relay/handlers/stream.rs` 432 of 550.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 6, `relay` 5, `mesh` 1.
-- **May use** (the plan): core, protocol, ship, systems; through those, also terrain. **Uses today** (references in non-test code): protocol 198, core 73, ship 45, systems 21.
+- **May use** (the plan): core, protocol, ship, systems; through those, also terrain. **Uses today** (references in non-test code): protocol 199, core 76, ship 45, systems 21.
 - **May be used by** (the plan): gui, engine, base, app. **Used today by:** gui 138, app 4, engine 3.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 1,431 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
+- **Its lib tests:** 1,436 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
 ```
 just test-lib --crate humanity-engine relay:: how_to:: --skip engine::call_relay:: --skip gui::crossing_tests::how_to:: --skip gui::pages::how_to:: --skip net::call_relay::

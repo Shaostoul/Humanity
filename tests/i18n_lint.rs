@@ -1322,11 +1322,13 @@ fn hinted(toks: &[Token], i: usize) -> bool {
         let mut k = e;
         while k + 2 < block_end {
             if ident(&toks[k]) == Some(name) && punct(&toks[k + 1], '.') {
-                // r.hint(..), r.on_hover_text(..), r.clone().on_hover_text(..), r.response.hint(..)
+                // r.hint(..), r.on_hover_text(..), r.clone().on_hover_text(..), r.response.hint(..), and
+                // r.response.response.hint(..), a text box's whole output (2026-12-23)
                 let mut j = k + 2;
                 if ident(&toks[j]) == Some("clone") && j + 3 < block_end && punct(&toks[j + 3], '.') {
                     j += 4;
-                } else if ident(&toks[j]) == Some("response") && j + 1 < block_end && punct(&toks[j + 1], '.') {
+                }
+                while ident(&toks[j]) == Some("response") && j + 1 < block_end && punct(&toks[j + 1], '.') {
                     j += 2;
                 }
                 // r.called(t("nav.back")).hint(..): a picture's name, then its hint (2026-12-22).
@@ -1547,6 +1549,19 @@ fn draw(ui: &mut Ui) {
     let (total, missing) = hint_coverage(more);
     assert_eq!(total, 4);
     assert_eq!(missing, vec![10], "only the last click area has no hint");
+
+    // A text box kept whole, for its caret or its selection: the hint is two steps in (2026-12-23). Seen red
+    // with one step only: missing [3, 5].
+    let whole = r#"
+fn draw(ui: &mut Ui) {
+    let out = text_box::show(egui::TextEdit::singleline(&mut s), ui);
+    let field = out.response.response.hint("x.box_hint");
+    let bare = text_box::show(egui::TextEdit::singleline(&mut s), ui);
+    let other = bare.response.response;
+}
+"#;
+    let (total, missing) = hint_coverage(whole);
+    assert_eq!((total, missing), (2, vec![5]), "the box with no hint anywhere");
 
     // A picture says its name before its hint (hint.rs `called`, 2026-12-22); a name alone is no
     // hint. Seen red with the step past `called(..)` out: missing [3, 5].

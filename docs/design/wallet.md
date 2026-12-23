@@ -13,8 +13,9 @@ Solana keys are Ed25519. The wallet's key is made from the same 32 bytes the rec
 | Trade | Not offered, because of Jupiter's terms: [the finding](../reference/findings/2026-12-22-jupiter-trades.md). The Swap tab says so | None |
 | Stake | Shows the stakes and the validators. Staking and unstaking are **not built**, and the page says so (BUG-619) | None |
 | NFTs | Their names (Metaplex), not their pictures, which are on other sites | None |
+| Check a coin | Any coin's facts, with or without a wallet ("Checking a coin", below) | The same, without unlocking the wallet (`src/gui/pages/coin_check.rs`) |
 
-The desktop page is behind the website in all of them, against the rule that native leads (CLAUDE.md,
+The desktop page is behind the website in all of them but the last, against the rule that native leads (CLAUDE.md,
 "Web MIRRORS native"). It can use the same two doors below.
 
 ## Key Derivation
@@ -41,8 +42,8 @@ Solana's public servers answer 403 "Access forbidden" to any request that says w
 from, which every browser's does (measured 2026-12-22). So the page asks its own server, and the server asks
 Solana (`src/relay/api_v2_solana.rs`). Neither door passes on whatever a page sends: each takes one of a
 few named questions. Anybody can ask those, so what they can cost is bounded: 60 a minute from one network
-address, 8 KB a question, the first 128 bytes of an account, and six reads with each network's servers at a time
-for everyone together: 2 histories and 4 of the rest. The others wait their turn, and none holds a place for more
+address, 8 KB a question, the first 128 bytes of an account (16 KB when a coin is checked), and eight reads with each
+network's servers at a time for everyone together: 2 histories, 2 checks of a coin and 4 of the rest. The others wait their turn, and none holds a place for more
 than 12 seconds.
 
 **What became of payments is asked for everybody in one question**, every 3 seconds at the most (`Looks`).
@@ -65,7 +66,7 @@ make balances and histories say that Solana did not answer. A busy server needs 
 
 | Door | Feature switch | Takes |
 |---|---|---|
-| `POST /api/v2/solana/read` | `wallet`, on | `balance`, `tokens`, `history`, `accounts`, `follow`, `stakes`, `validators` |
+| `POST /api/v2/solana/read` | `wallet`, on | `balance`, `tokens`, `history`, `accounts`, `follow`, `stakes`, `validators`, `coin` |
 | `POST /api/v2/solana/pay` | `wallet_payments`, **off** until the owner says yes | `start`, `try`, `send` |
 
 - The body is `{"network": "mainnet" | "devnet" | "testnet", "ask": ...}`; Settings, Wallet picks the network,
@@ -88,6 +89,121 @@ make balances and histories say that Solana did not answer. A busy server needs 
   signer, in Solana's older transaction form. The server reads each one and refuses anything else.
 - What the server learns: the address asked about, and from which network address, as any website learns
   what is asked of it. It keeps no record of either.
+
+## Checking a coin
+
+Built 2026-12-22 (step 4 of [money-page.md](money-page.md)). In the Wallet, "Check a coin": paste any coin's
+address and read, in plain words, what the Solana blockchain says about who can change it. It needs no wallet,
+no sign-up and no unlocking, and shows nothing of the reader's.
+
+```
+the app or the website -- {"coin": {"address": ...}} --> its server (src/relay/coin_check.rs) --> Solana
+       ^                                                       |
+       '-- a report: sentences by key, and what fills them <---'  read by crates/humanity-protocol/src/coin_facts/
+```
+
+**All reading happens on the server**, in one place for both apps: a report is a list of questions, each with
+its answer, a list if there is one, and what the answer means and does not rule out. Every sentence is a key
+under `coin_facts.` in `data/i18n/en.json` with the values for its gaps, so each app shows it in the reader's
+own language. An app older than its server says so in place of a sentence it does not have.
+
+| Question | Read from |
+|---|---|
+| What does it call itself? | the coin's own account (Token-2022's metadata) and Metaplex's |
+| Can someone make more of it? Can someone freeze your coins? | the coin's own account |
+| Can its name or picture be changed? | who may change the name, and who may point the coin at another |
+| Does it have special rules built in? | Token-2022's list: taking coins, a fee on every transfer, a program that can refuse one, stopping them all, new accounts that start frozen, coins that cannot be sent, hidden amounts, amounts shown larger or smaller than held, burning that needs somebody's yes, deleting the coin |
+| Who gets the creator fee, and can that change? | the launch site's own records: the sale, the pool, the fee record and each receiver |
+| How many are there? | the coin's own account |
+| Which accounts hold the most? | Solana's list of the 20 largest accounts, and whose each is |
+| What is it trading for? (2026-12-23) | the coins and the SOL in the pool it trades in, or in its launch site's first sale; for the dollars, a large pool of SOL against USDC |
+
+**It opens on an example (2026-12-23).** The operator: "Can we default with HOS selected and displaying the ticker?
+Anyone can switch to any other CA but, just to showcase how it works", and "I figure we default to me and explaining
+what people are looking at. Then they can click to search a new CA and the data for the CA comes up." So the box holds
+the example's address, its answers are asked for when the tab is opened (never when the Wallet is), and two lines say
+that it is an example and what the answers are. "Check another coin" empties the box and puts the cursor in it; one press
+on the box selects the whole address, so a paste replaces it. What a person typed is never replaced. The example is a row
+of `data/coins/known_programs.json` (`example`), so a server's owner can name another coin, or none: then the box is empty
+and nothing is asked. It is a coin that the maker of this app earns from, and being shown first is an advantage no other
+coin has, so the line above the box says both, and the coin's full notice stands over the first answer. That line has two
+texts: the one that speaks of an example is used only while the example is that coin. If the reading fails, that is
+said under the example's address, and nothing older is shown in its place.
+
+**The coin's short name stands over its address**, with a "$" before it as people write one ("$HOS"). One short word stands
+as it is. Anything else is put in quotation marks, so that a hostile name cannot read as this page's words. A coin without
+a short name shows none.
+
+**The price (2026-12-23).** It had none at first. The operator: "Why not show the current price of the coin?" No source
+forbids it ([the price-card finding](../reference/findings/2026-12-19-hos-price-card.md)); leaving it out had been a
+judgement. A price alone misleads, because anybody can set one with a little money. So the row, the same for every coin,
+always says beside it:
+
+- **How much money is really there.** The SOL in the pool, less the fees that wait there to be collected. PumpSwap works
+  out some prices as if there were more SOL than there is ("virtual quote reserves"): that is in the price, is said in a
+  line of its own, and is not counted as money. A place with less than 1 SOL (`price.least_sol`) has no price worth telling.
+- **What that means**: every sale pushes the price down, a few trades can push it up, and it can fall to nothing.
+- **When it was read, which pool, and the pool's address** with a button that copies it, because anybody can look it up. Of
+  several pools the one with the most money is told, and that it is one of several.
+- **Dollars** come from a large pool of SOL against USDC, a row of the same file (`price.dollars`): two more accounts in the
+  same question, no other service. If it does not answer, holds too little or makes no sense, SOL stands alone and the
+  page says so. The website's own SOL price could not serve: each reader's browser asks CoinGecko for it.
+- **Not shown**: a change over a day, a market value, what somebody's coins are worth, a colour for up or down, a chart (see
+  [the finding on where one could come from](../reference/findings/2026-12-23-a-price-chart-for-any-coin.md)).
+
+Only Pump.fun's first sale and PumpSwap's pools against SOL can be read. Anything else is "Not known here", never zero and
+never a guess, and so are empty or impossible numbers, a pool whose accounts are not its own, and a coin whose amounts are
+shown other than held. Other pools of a coin are found among its largest accounts, so only a server that has that list
+sees them.
+
+**What is shown is read again about once a minute** while somebody can see it, and not while the page is hidden, another
+tab is open or the window is put away. The operator: "if it's a live verifiable feed of it? Then aren't we ok?" The time
+stands beside the price. The website changes only the lines that differ, so what somebody selected stays selected. When a
+reading fails, a line over the answers says so and from when they are.
+
+**What it must never do** ([the plan](money-page.md), "The coin checker", and
+[the finding of 2026-12-22](../reference/findings/2026-12-22-publishing-coin-income-and-a-coin-checker.md)):
+
+- **No verdict.** No score, no colour for good or bad or for up or down, no link to buy or sell. The words "safe",
+  "risky", "scam" and "verified" are not used. The same address gives everybody the same answer.
+- **Never a clean answer over a gap.** What Solana did not answer is "Not known" or "Partly known" beside its
+  question. A rule not known here is named by its number on Solana's list, and so is one whose contents are not
+  as they should be. A list of rules that breaks off says that there may be more. An account counts only when the
+  right program owns it, because anybody can fill an account of their own with anything.
+- **No coin is special in the code.** Who here earns from a coin is a row of data (`disclosures` in
+  `data/coins/known_programs.json`, naming a sentence): its notice is shown above the answers, which are worked
+  out as for any other coin. The line above the box, which says that the maker of this app earns from one coin,
+  stands there whatever is checked.
+- **A coin's name is a stranger's words.** It is shown on one line, in quotation marks it cannot close, at most
+  40 characters, without letters nobody can see, and always as text.
+- When it was read and what such a reading cannot tell stand under every report, with a button to report a wrong
+  answer (the Bugs page).
+
+**Launch sites and trading pools are rows** of `data/coins/known_programs.json` (the server's own file first, or
+the copy built in): a site's name, its programs, and which known layout its records have; a pool's name, and the
+program that owns it or the one account that holds its coins. One layout exists, Pump.fun's. A second site with
+other records needs a layout in `coin_facts/accounts.rs`. That layout was read from Pump.fun's public documents
+(github.com/pump-fun/pump-public-docs, which has no licence, so nothing of it is copied) and checked against live
+accounts. Pump.fun's website is never asked: its terms forbid it. Two things its documents say shape the words: an
+instruction lets Pump.fun redirect a fee whose record its maker has given up, and a fee can be turned over to
+everybody who holds the coin.
+
+**The largest accounts need a Solana server of the owner's own** (`SOLANA_RPC_URL`). Measured on 2026-12-22:
+Solana's free public servers refuse that question to everybody. Without one the page says "Not available on this
+server" and shows what the coin's own sale and first pool hold, which are read by their addresses. They are
+always called accounts, never people: one person can have many.
+
+**What a check costs:** two questions (the coin with its name, sale, fee record, first pool and the pool dollars come from;
+then what those point at). On a server with a Solana server of its own, one for the largest accounts, and up to two for
+whose they are and what other pools among them hold. A whole report is kept for a
+minute, so a coin many people look up at once is asked about once; one with a gap is not kept, and with the Dev
+page's "turn off all reuse" nothing is. A check stops waiting after 10 of its 12 seconds and says what it has.
+The `wallet` feature switch covers it: a server that has it off offers no checker, and the page says so.
+
+**Held by** `crates/humanity-protocol/src/coin_facts/tests.rs` (five real coins as Solana answered on 2026-12-22 and 23,
+an invented coin for each dangerous rule, and thousands of broken accounts), `src/relay/coin_check_tests.rs` (the
+door, with a stand-in for Solana), `src/gui/pages/coin_check_tests.rs` and
+`scripts/tests/coin-check-web.test.js` (both apps drawing the same kept report). No test asks the network.
 
 ## Making a payment
 
@@ -238,6 +354,11 @@ Use at your own risk.
 | `web/shared/wallet.js` | The wallet's key, its addresses, every question and payment |
 | `web/pages/wallet-app.js`, `wallet.html` | The page |
 | `src/relay/api_v2_solana.rs` | The two doors, and what a payment may be |
+| `src/relay/coin_check.rs` | Checking a coin: what is asked of Solana, and for how long an answer is kept |
+| `crates/humanity-protocol/src/coin_facts.rs`, `coin_facts/` | What a coin's accounts say, as sentences by key |
+| `data/coins/known_programs.json` | The launch sites and trading pools known by name |
+| `src/gui/pages/coin_check.rs`, `src/gui/widgets/coin_facts.rs` | The desktop's checker, and the drawing of a report for any page |
+| `web/shared/coin-facts.js`, `coin-facts.css` | The website's, for any page |
 | `src/relay/features.rs` | The two switches |
 | `web/pages/settings-app.js` | Settings, Wallet: the address and the network |
 | `web/chat/chat-profile.js` | No wallet on another person's profile card: an address cannot be worked out from a public identity key (removed 2026-11-19) |

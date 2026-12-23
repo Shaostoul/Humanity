@@ -156,6 +156,28 @@ pub fn show(edit: egui::TextEdit<'_>, ui: &mut egui::Ui) -> TextEditOutput {
     out
 }
 
+/// Entering the box selects all of it, so that a paste replaces what is there: for a box that comes filled
+/// with something long, an address or a key. A second press puts the caret where it is pressed, and what was
+/// dragged over on the way in stays the selection. Called with what [`show`] gave, on every frame.
+pub fn select_all_on_entry(ctx: &egui::Context, out: &TextEditOutput) {
+    let response = &out.response.response;
+    let entered = response.id.with("entered");
+    if response.gained_focus() {
+        ctx.data_mut(|d| d.insert_temp(entered, true));
+    }
+    // egui puts the caret where the press is, on the way down and while it is held: after it, then.
+    if ctx.input(|i| i.pointer.any_down()) || ctx.data_mut(|d| d.remove_temp::<bool>(entered)).is_none() {
+        return;
+    }
+    let mut state = out.state.clone();
+    if state.cursor.char_range().is_none_or(|range| range.is_empty()) {
+        let end = egui::text::CCursor::new(out.galley.text().chars().count());
+        state.cursor.set_char_range(Some(egui::text::CCursorRange::two(egui::text::CCursor::default(), end)));
+        state.store(ctx, response.id);
+        ctx.request_repaint();
+    }
+}
+
 /// [`show`] in a space `size` big: `ui.add_sized(size, edit)` for a box that shows emoji as
 /// pictures (the same layout egui's `add_sized` uses, keeping the ui's direction so wrapping holds).
 pub fn show_sized(edit: egui::TextEdit<'_>, ui: &mut egui::Ui, size: egui::Vec2) -> TextEditOutput {

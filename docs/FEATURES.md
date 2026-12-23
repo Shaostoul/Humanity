@@ -2119,6 +2119,19 @@ The wallet's Ed25519 key is derived from the identity seed under its own label (
 - Native: `src/net/identity.rs` (`wallet_address`), `src/gui/pages/wallet.rs`, Settings > Wallet
 - Relay: `src/relay/api_v2_solana.rs` (`/api/v2/solana/read` and `/pay`)
 
+### Coin checker (2026-12-22)
+In the Wallet, "Check a coin": paste any Solana coin's address and read, in plain words, who can make more of it,
+freeze it, rename it, take it back, charge a fee on every transfer or stop them all, who gets its creator fee and who
+can change that, how many there are, which accounts hold the most, and what it trades for with the money really behind
+that price. It opens on an example (HOS, with the notice of who earns from it), and what is shown is read again about
+once a minute. Facts with what each does not rule out: no score, no link to trade, the same for everybody, and "not known" for whatever could not be read. It needs
+no wallet and no unlocking. The largest accounts show only on a server whose owner named a Solana server of their
+own (`SOLANA_RPC_URL`). Design: docs/design/wallet.md, "Checking a coin".
+- Reading: `crates/humanity-protocol/src/coin_facts.rs` and `coin_facts/`; launch sites, pools, the example, where dollar figures come from and who here earns from a coin: `data/coins/known_programs.json`
+- Relay: `src/relay/coin_check.rs` (`/api/v2/solana/read`, `coin`)
+- Native: `src/gui/pages/coin_check.rs`, `src/gui/widgets/coin_facts.rs`
+- Web: `web/shared/coin-facts.js`, `web/shared/coin-facts.css`, `web/pages/wallet.html`
+
 ### Token Swaps (not offered)
 Jupiter's terms rule it out (docs/reference/findings/2026-12-22-jupiter-trades.md); the Swap tab says so.
 
