@@ -17,6 +17,19 @@
 //! with_hint(ui, "settings.nav_preview_desc", |ui| widgets::toggle(ui, theme, label, &mut v));
 //! ```
 //!
+//! **A control that shows no words opens its hint with its name, in bold** (operator, 2026-12-22:
+//! "When a user mouses over an icon and it shows the description of the button, it should also show
+//! the name of the button first in bold letters that way they know the name."): an icon, a "+", a
+//! "?" says `.called(name)` just before its hint. A control with its name on it does not: the
+//! person is reading it. With hints Off the name still shows, alone, since nothing else says what
+//! the picture is (the website's Off does the same). `widgets/hint_tests.rs` draws every page and
+//! fails on a hinted control with no words on it and no name.
+//!
+//! ```ignore
+//! resp.called(t("nav.back")).hint("nav.back_hint");                              // any Response
+//! Button::secondary("+").called(t("stuff.more")).hint("stuff.more_hint").show(ui, theme);
+//! ```
+//!
 //! `with_hint` is for the project's helpers that return `bool` rather than a
 //! `Response` (`toggle`, `labeled_slider`, `custom_checkbox`, `search_bar`,
 //! `compact_button`, `stepper_button`, the `*_button` functions): the helper
@@ -30,6 +43,7 @@ use crate::gui::HintDisplay;
 
 const MODE_ID: &str = "hos_hint_display";
 const PENDING_ID: &str = "hos_pending_hint";
+const CALLED_ID: &str = "hos_control_called";
 
 /// Set this frame's hint mode on a context (the page dispatch does it once per
 /// frame from `state.settings.hint_display`). A context never told shows hints.
@@ -47,8 +61,17 @@ pub fn shown(ctx: &egui::Context) -> bool {
     !matches!(mode(ctx), HintDisplay::Off)
 }
 
+/// The name of a triangle or an arrow that folds something: what a press does to it now.
+pub fn fold_word(folded: bool) -> &'static str {
+    humanity_core::i18n::t(if folded { "common.unfold" } else { "common.fold" })
+}
+
 /// Hints on a `Response`.
 pub trait Hint {
+    /// What this control is called, for one that shows no words of its own (an icon, a "+"): its
+    /// hint opens with it in bold. Say it just before the hint, in the same frame. A screen reader
+    /// reads it as the control's name too.
+    fn called(self, name: &str) -> Response;
     /// Show the words of `key` (from `data/i18n/`) when the pointer rests on
     /// this control, also while it is disabled (where saying what it would do,
     /// and why it cannot yet, matters most).
@@ -64,6 +87,22 @@ pub trait Hint {
 }
 
 impl Hint for Response {
+    fn called(self, name: &str) -> Response {
+        if self.ctx.has_accesskit_node(self.id) {
+            self.ctx.accesskit_node_builder(self.id, |node| node.set_label(name));
+        }
+        // Kept for its hint only where one can open: under the pointer (a disabled control too) or
+        // holding the keyboard. The pass it was said in goes with it, so a button that stops being
+        // an icon (the menu's "How buttons show") stops being named the same frame.
+        let watched = self.contains_pointer() || self.has_focus();
+        #[cfg(test)]
+        let watched = watched || audit::on(&self.ctx);
+        if watched {
+            let pass = self.ctx.cumulative_pass_nr();
+            self.ctx.data_mut(|d| d.insert_temp(Id::unique(CALLED_ID), (self.id, pass, name.to_string())));
+        }
+        self
+    }
     fn hint(self, key: &'static str) -> Response {
         show_words(self, humanity_core::i18n::t(key))
     }
@@ -106,14 +145,69 @@ pub fn below(resp: &Response, y: f32) -> Response {
     tip
 }
 
-/// Put words on a response as its hover hint, unless hints are off.
+/// The name just given to this control (`Hint::called`), for its hint's first line.
+fn name_of(resp: &Response) -> Option<String> {
+    let pass = resp.ctx.cumulative_pass_nr();
+    resp.ctx.data(|d| d.get_temp::<(Id, u64, String)>(Id::unique(CALLED_ID))).filter(|(id, said, _)| *id == resp.id && *said == pass).map(|(_, _, name)| name)
+}
+
+/// Put words on a response as its hover hint, unless hints are off; the control's name over them
+/// in bold when it was `called` (and alone when hints are off).
 pub(crate) fn show_words(resp: Response, words: &str) -> Response {
-    if words.is_empty() || !shown(&resp.ctx) {
+    let words = if shown(&resp.ctx) { words } else { "" };
+    show_card(resp, words)
+}
+
+/// [`show_words`] whatever the hint mode: for words the hint modes do not hide (`Button::tooltip`).
+pub(crate) fn show_card(resp: Response, words: &str) -> Response {
+    let name = name_of(&resp);
+    #[cfg(test)]
+    audit::note(&resp, name.as_deref(), words);
+    let Some(name) = name else {
+        if words.is_empty() {
+            return resp;
+        }
+        let resp = resp.on_hover_text(words).on_disabled_hover_text(words);
+        show_on_focus(&resp, words);
         return resp;
+    };
+    if !words.is_empty() && resp.ctx.has_accesskit_node(resp.id) {
+        // What egui does with `on_hover_text`'s words: the control's description, said after its name.
+        resp.ctx.accesskit_node_builder(resp.id, |node| node.set_description(words));
     }
-    let resp = resp.on_hover_text(words).on_disabled_hover_text(words);
-    show_on_focus(&resp, words);
+    let card = |ui: &mut Ui| {
+        ui.set_max_width(ui.spacing().tooltip_width);
+        bold_line(ui, &name);
+        if !words.is_empty() {
+            ui.label(words);
+        }
+    };
+    let resp = resp.on_hover_ui(card).on_disabled_hover_ui(card);
+    if opens_on_focus(&resp) {
+        resp.show_tooltip_ui(card);
+    }
     resp
+}
+
+/// How far to the right bold words are painted a second time, as a share of their size.
+const BOLD: f32 = 0.045;
+
+/// Paint `galley` in bold with its top left corner at `at`. No font in the app has a bold face, and
+/// none of the 203 that draw the world's other writing systems comes with one, so it is drawn twice,
+/// the second a hair to the right, as a browser makes a missing bold: every script gets one.
+pub(crate) fn paint_bold(p: &egui::Painter, at: egui::Pos2, galley: std::sync::Arc<egui::Galley>, size: f32, ink: egui::Color32) {
+    p.galley(at, galley.clone(), ink);
+    p.galley(at + egui::vec2((size * BOLD).max(1.0 / p.ctx().pixels_per_point()), 0.0), galley, ink);
+}
+
+/// A line of bold words in a hint, in the style's strong ink.
+fn bold_line(ui: &mut Ui, words: &str) {
+    let size = egui::TextStyle::Body.resolve(ui.style()).size;
+    let ink = ui.visuals().strong_text_color();
+    // The room the second painting takes, between the letters.
+    let text = egui::RichText::new(words).color(ink).extra_letter_spacing(size * BOLD * 0.5);
+    let (at, galley, _) = egui::Label::new(text).selectable(false).layout_in_ui(ui);
+    paint_bold(ui.painter(), at, galley, size, ink);
 }
 
 /// The hint of a control the KEYBOARD has reached (WCAG 1.4.13 and 2.1.1; the
@@ -124,13 +218,14 @@ pub(crate) fn show_words(resp: Response, words: &str) -> Response {
 /// the line someone is typing (a text box keeps an edit state; egui's own
 /// `wants_keyboard_input` is true for ANY focused widget, so it cannot tell them apart).
 pub(crate) fn show_on_focus(resp: &Response, words: &str) {
-    if words.is_empty() || !resp.has_focus() || resp.hovered() {
-        return;
+    if !words.is_empty() && opens_on_focus(resp) {
+        resp.show_tooltip_text(words);
     }
-    if egui::widgets::text_edit::TextEditState::load(&resp.ctx, resp.id).is_some() {
-        return;
-    }
-    resp.show_tooltip_text(words);
+}
+
+/// Whether a control's hint opens because the keyboard is on it.
+fn opens_on_focus(resp: &Response) -> bool {
+    resp.has_focus() && !resp.hovered() && egui::widgets::text_edit::TextEditState::load(&resp.ctx, resp.id).is_none()
 }
 
 const NAME_ID: &str = "hos_pending_control_name";
@@ -228,6 +323,47 @@ pub(crate) fn apply_pending(ui: &Ui, resp: Response) -> Response {
         None => resp,
     }
 }
+
+/// What a test sees of every hint on a page, not only the one under the pointer
+/// (`widgets/hint_tests.rs`): each hinted control of the pass, and the name it was given.
+#[cfg(test)]
+pub(crate) mod audit {
+    use super::*;
+
+    const ON_ID: &str = "hos_hint_audit_on";
+    const SEEN_ID: &str = "hos_hint_audit_seen";
+
+    #[derive(Clone, Debug)]
+    pub struct Hinted {
+        pub id: Id,
+        pub name: Option<String>,
+        pub words: String,
+    }
+
+    pub fn start(ctx: &egui::Context) {
+        ctx.data_mut(|d| d.insert_temp(Id::unique(ON_ID), true));
+    }
+
+    pub fn on(ctx: &egui::Context) -> bool {
+        ctx.data(|d| d.get_temp(Id::unique(ON_ID))).unwrap_or(false)
+    }
+
+    pub fn note(resp: &Response, name: Option<&str>, words: &str) {
+        if on(&resp.ctx) {
+            let seen = Hinted { id: resp.id, name: name.map(str::to_string), words: words.to_string() };
+            resp.ctx.data_mut(|d| d.get_temp_mut_or_default::<Vec<Hinted>>(Id::unique(SEEN_ID)).push(seen));
+        }
+    }
+
+    /// The hinted controls drawn since the last call.
+    pub fn take(ctx: &egui::Context) -> Vec<Hinted> {
+        ctx.data_mut(|d| std::mem::take(d.get_temp_mut_or_default::<Vec<Hinted>>(Id::unique(SEEN_ID))))
+    }
+}
+
+#[cfg(test)]
+#[path = "hint_tests.rs"]
+mod name_tests;
 
 #[cfg(test)]
 mod tests {

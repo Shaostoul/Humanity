@@ -201,7 +201,16 @@ fn fill_slot(r: &mut crate::renderer::Renderer, (mi, ma): Slot, verts: &[humanit
     let mesh = Mesh::from_vertices(&r.device, verts, indices);
     r.replace_mesh(mi, mesh);
     let (rgba, metallic, roughness, ty, emissive) = look;
+    // The slot may have held a finished wall (`fill_group`), whose pattern the update keeps.
+    r.update_material_params2(ma, [0.0; 4]);
     r.update_material_full(ma, rgba, metallic, roughness, ty, emissive);
+}
+
+/// Fill `slot` with a trim group, in its own look with its pattern.
+fn fill_group(r: &mut crate::renderer::Renderer, slot: Slot, g: &humanity_ship::fibonacci::TrimGroup) {
+    let l = g.look;
+    fill_slot(r, slot, &g.verts, &g.indices, (l.rgba, l.metallic, l.roughness, l.material_type, 0.0));
+    r.update_material_params2(slot.1, l.params2);
 }
 
 /// A combined family's one slot (`slots` holds it, or nothing when the family is empty), filled.
@@ -277,13 +286,13 @@ pub(crate) fn apply_homestead_meshes(state: &mut EngineState, homestead: humanit
     }
     state.homestead_material_walls = mat_walls;
     // The trim (room finishes rung 1): each group in its trim material's look
-    // (room_finishes.rs `TrimMaterial::trim_look`), opaque, never emissive.
+    // (room_finishes.rs `TrimMaterial::trim_look`), opaque, never emissive. The neighbours' walls,
+    // roofs and fences are groups of it too, in their plots' finishes.
     for (&slot, g) in trim_s.iter().zip(&homestead.trim) {
-        let l = g.look;
-        fill_slot(r, slot, &g.verts, &g.indices, (l.rgba, l.metallic, l.roughness, l.material_type, 0.0));
+        fill_group(r, slot, g);
     }
     state.homestead_trim = trim_s;
-    // Tinted glass (alpha 0.45), transparent pass. NO emissive (v0.780): the old 0.12
+    // Clear glass, transparent pass. NO emissive (v0.780): the old 0.12
     // self-emission bypassed lighting, so windows GLOWED in the dark (operator field report: "the
     // glass texture is emissive"). Glass now only shows light that actually falls on/through it.
     state.homestead_windows = fill_one(r, &window_s, &homestead.windows, (humanity_ship::home_structure::WINDOW_RGBA, 0.0, 0.08, 1.0, 0.0));
@@ -3473,8 +3482,8 @@ pub(crate) fn render_door_panels(
     let glass_mat = match state.door_glass_mat {
         Some(m) => m,
         None => {
-            // theme-exempt: tinted glass, transparent pass.
-            let m = gpu!(state).renderer.add_material_full([0.55, 0.78, 0.92, 0.34], 0.0, 0.08, 1.0, 0.10);
+            // Clear, as the glass walls it stands in.
+            let m = gpu!(state).renderer.add_material_full(humanity_ship::home_structure::GLASS_ROOF_RGBA, 0.0, 0.08, 1.0, 0.0);
             state.door_glass_mat = Some(m);
             m
         }
@@ -3579,7 +3588,9 @@ pub(crate) fn render_door_panels(
             }
         }
         let m = humanity_systems::door_anim::panel_motion(&p.style, open, p.size.x, p.size.y);
-        if m.hidden || !drawn {
+        // A leaf that slides away is gone once open, into its wall; a greenhouse's hangs in front of the
+        // glass and is still there to see.
+        if (m.hidden && p.glazed.is_none()) || !drawn {
             continue;
         }
         let hinge_rot = Quat::from_rotation_y(m.hinge * state.door_swing.get(di).map_or(1.0, |s| s.side));
@@ -3588,6 +3599,22 @@ pub(crate) fn render_door_panels(
         let pos = p.hinge + hinge_rot * (c - p.hinge);
         let rot = hinge_rot * p.rotation;
         let scale = Vec3::new(p.size.x * m.scale.0, p.size.y * m.scale.1, p.size.z * m.scale.2);
+        // A GREENHOUSE'S DOOR: a pane in a metal frame over a kick board (`PanelPlacement::pieces`).
+        if let Some(pieces) = p.pieces() {
+            for piece in pieces {
+                let at = Vec3::new(piece.foot.x * m.scale.0, piece.foot.y * m.scale.1, piece.foot.z);
+                let obj = RenderObject {
+                    fade: 0.0,
+                    position: pos + rot * at,
+                    rotation: rot,
+                    scale: Vec3::new(piece.size.x * m.scale.0, piece.size.y * m.scale.1, piece.size.z),
+                    mesh,
+                    material: if piece.glass { glass_mat } else { slab_mat },
+                };
+                if piece.glass { &mut *transparent } else { &mut *opaque }.push(obj);
+            }
+            continue;
+        }
         // Pick the panel material by style + lock state, and route glowing / glassy panels through
         // the transparent pass so they blend (v0.554).
         let (material, is_transparent) = if p.is_window {

@@ -250,6 +250,7 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.horizontal(|ui| {
                         // Bold/Italic markers
                         if widgets::Button::secondary("B") // i18n-exempt: the bold mark's letter, as in every word processor
+                            .called(t("notes.bold"))
                             .hint("notes.bold_hint")
                             .show(ui, theme)
                         {
@@ -257,6 +258,7 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             note.modified = current_timestamp();
                         }
                         if widgets::Button::secondary("I") // i18n-exempt: the italics mark's letter, as in every word processor
+                            .called(t("notes.italic"))
                             .hint("notes.italic_hint")
                             .show(ui, theme)
                         {

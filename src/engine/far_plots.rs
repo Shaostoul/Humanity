@@ -23,14 +23,14 @@ use glam::Vec3;
 use humanity_core::vertex::Vertex;
 use humanity_ship::drums::Drums;
 use humanity_ship::gardens::GardenPlan;
-use humanity_ship::home_structure::{glass_roof_glazing, HomeStructure, ShellBake, GLASS_ROOF_RGBA};
-use humanity_ship::home_variety::Recipe;
+use humanity_ship::home_structure::{glass_roof_glazing, HomeStructure, ShellBake, ShellGroup, ShellPart, GLASS_ROOF_RGBA};
+use humanity_ship::home_variety::{Finishing, PlotFinish, Recipe, RoofShape, FINISHES_FILE};
 use humanity_ship::plot_bake::{bake, srgb_to_linear, Ground, Lamp, Level, Paint, Sheet};
 use humanity_ship::plot_floor::{Deal, Picture, PlotFloor};
 use humanity_ship::ring_ground::{self, GroundWindow, Place, RingGround, Seen};
 use humanity_ship::ring_plots;
 use humanity_ship::ship_gen::{self, GenData};
-use humanity_ship::ship_looks::{Pattern, ShipLooks};
+use humanity_ship::ship_looks::{Look, Pattern, ShipLooks};
 use humanity_ship::ship_structure::{HomeDesign, ShipStructure, ShipZone};
 use humanity_systems::grow_machines::GrowMedium;
 use humanity_terrain::plant_mesh::PlantVisualRegistry;
@@ -141,7 +141,7 @@ fn files_stamp(data_dir: &Path, ship: u64) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
     ship.hash(&mut h);
-    let mut paths: Vec<PathBuf> = ["plants_visual.ron", "plants.csv", "garden/grow_media.ron", "world/showcase.ron"].iter().map(|p| data_dir.join(p)).collect();
+    let mut paths: Vec<PathBuf> = ["plants_visual.ron", "plants.csv", "garden/grow_media.ron", "world/showcase.ron", FINISHES_FILE].iter().map(|p| data_dir.join(p)).collect();
     for dir in ["homes/gardens", "homes/variety"] {
         let mut here: Vec<PathBuf> = std::fs::read_dir(data_dir.join(dir)).into_iter().flatten().flatten().map(|e| e.path()).collect();
         here.sort();
@@ -273,7 +273,11 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     }
     let g = &data.rules.grid;
     let ground = Ground { along_m: g.cell_along_m as f32, around_m: g.cell_around_m as f32 };
-    let pictures: Vec<Vec<Level>> = names.iter().map(|p| picture(p, ground, drums.far_plots.px, &looks, inputs)).collect();
+    // Each picture's home is finished as a plot's is (home-grid.md 13.1), its walls, roof and paint
+    // dealt over the pictures by the same recipe: eight gardens are eight roofs, for no more to keep.
+    let ids: Vec<(String, &str)> = names.iter().map(|p| (picture_id(p), p.0.as_str())).collect();
+    let finishing = Finishing::load(dir, "far-homes", ids.iter().map(|(id, kind)| (id.as_str(), *kind)));
+    let pictures: Vec<Vec<Level>> = names.iter().map(|p| picture(p, &Worn::of(finishing.as_ref(), p), ground, drums.far_plots.px, &looks, inputs)).collect();
     let bare = look_colour(&looks, GRASS);
     let seen: Vec<Option<Seen>> = pictures.iter().map(|p| Seen::of(p)).collect();
     let frame = ring_plots::frame(&plan, &drums, &data.rules, &ring_plots::SharedPlaces::load(dir)?)?;
@@ -307,7 +311,7 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
             }
         })
         .collect();
-    let copies = plot_copies::make(&names, &floors, &plan, &data.rules, dir, &inputs.media);
+    let copies = plot_copies::make(&names, finishing.as_ref(), &floors, &plan, &data.rules, dir, &inputs.media);
     Ok(Baked { floors, grounds, pictures, names, copies, ms: start.elapsed().as_secs_f64() * 1000.0 })
 }
 
@@ -318,7 +322,7 @@ fn places(ship: &ShipStructure, frame: glam::DVec3, x0: f64, bare: ([f32; 3], f3
     let of = |z: &ShipZone| {
         let ground = Ground { along_m: z.body.width, around_m: z.body.depth };
         let shell = z.body.bake_shell(&[], true);
-        let seen = Seen::of(&bake(&shell_sheets(&shell), &[], ground, bare, PLACE_PX))?;
+        let seen = Seen::of(&bake(&shell_sheets(&shell, &[], &Worn::default()), &[], ground, bare, PLACE_PX))?;
         let at = [f64::from(z.origin.2) - frame.z, f64::from(z.origin.0) - frame.x - x0];
         Some(Place { at, size: [f64::from(z.body.depth), f64::from(z.body.width)], seen })
     };
@@ -357,23 +361,63 @@ pub(crate) fn ground_squares(far: &mut FarPlots, (ring, round, along): (usize, f
 /// A look's own colour from far away, linear, and its roughness: a mottled one's two colours in
 /// about the shares its patches cover (the shader's third of the second).
 fn look_colour(looks: &ShipLooks, material: &str) -> ([f32; 3], f32) {
-    let look = looks.of(material);
+    from_afar(looks.of(material))
+}
+
+/// `look_colour` of a look in hand.
+pub(crate) fn from_afar(look: &Look) -> ([f32; 3], f32) {
     let lin = |c: (u8, u8, u8)| [c.0, c.1, c.2].map(srgb_to_linear);
     let (a, b) = (lin(look.colour), lin(look.second.unwrap_or(look.colour)));
     let share = if matches!(look.pattern, Pattern::Mottle | Pattern::Homes) { SECOND_SHARE } else { 0.0 };
     ([0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * share), look.roughness)
 }
 
-/// A shell as it is seen from above: its walls and floors, and its glass over them.
-pub(crate) fn shell_sheets(shell: &ShellBake) -> Vec<Sheet<'_>> {
-    let mut sheets: Vec<Sheet> = Vec::new();
-    for (v, i, rgb) in &shell.opaque {
-        sheets.push(Sheet { vertices: v, indices: i, paint: Paint::Flat { rgb: *rgb, rough: WALL_ROUGH }, at: Vec3::ZERO });
+/// What a picture's home is dealt by the finishes' recipe, under this name.
+fn picture_id((kind, plan): &Picture) -> String {
+    format!("{kind}/{}", plan.as_deref().unwrap_or("bare"))
+}
+
+/// The walls, roof and paint a picture's home is dealt, as a plot's is; none of them where the design
+/// takes no finish.
+#[derive(Default)]
+pub(crate) struct Worn<'a>(Option<(&'a Finishing, PlotFinish)>);
+
+impl<'a> Worn<'a> {
+    pub(crate) fn of(finishing: Option<&'a Finishing>, p: &Picture) -> Worn<'a> {
+        Worn(finishing.and_then(|f| Some((f, f.of(&picture_id(p))?))))
     }
-    // The roof's bars hang over a lamp's light as the glass does, so they are drawn with it.
+
+    /// A part's colour from afar, linear, and its roughness; None for a part its design colours.
+    pub(crate) fn colour(&self, part: ShellPart) -> Option<([f32; 3], f32)> {
+        let (f, finish) = self.0.as_ref()?;
+        Some(from_afar(&f.look(finish.surface(part)?)))
+    }
+
+    /// The shape of the roof over the house, by its name in the finishes' file.
+    pub(crate) fn roof(&self) -> Option<&'a RoofShape> {
+        let (f, finish) = self.0.as_ref()?;
+        f.roof(finish)
+    }
+}
+
+/// A shell as it is seen from above: its walls, its floors and its `roof` in the finish it wears, and
+/// its glass over them.
+pub(crate) fn shell_sheets<'a>(shell: &'a ShellBake, roof: &'a [ShellGroup], worn: &Worn) -> Vec<Sheet<'a>> {
+    let mut sheets: Vec<Sheet> = Vec::new();
+    for g in shell.opaque.iter().chain(roof) {
+        let (rgb, rough) = worn.colour(g.part).unwrap_or((g.colour, WALL_ROUGH));
+        // Frames, a greenhouse's bars and girders among them, hang over a lamp's light as the glass
+        // does: they are drawn with it, and stand between no lamp and its floor.
+        let paint = if g.part == ShellPart::Trim { Paint::Glass { rgb, cover: 1.0, rough } } else { Paint::Flat { rgb, rough } };
+        sheets.push(Sheet { vertices: &g.vertices, indices: &g.indices, paint, at: Vec3::ZERO });
+    }
+    // So do a glass roof's bars.
     let bar = HomeStructure::material_color(glass_roof_glazing().map_or(5, |g| g.bar_material));
     let (v, i) = &shell.glass_roof_frame;
     sheets.push(Sheet { vertices: v, indices: i, paint: Paint::Glass { rgb: [bar[0], bar[1], bar[2]], cover: 1.0, rough: 0.55 }, at: Vec3::ZERO });
+    for (v, i, [r, g, b, cover]) in &shell.glass_walls {
+        sheets.push(Sheet { vertices: v, indices: i, paint: Paint::Glass { rgb: [*r, *g, *b], cover: *cover, rough: GLASS_ROUGH }, at: Vec3::ZERO });
+    }
     let [r, g, b, cover] = GLASS_ROOF_RGBA;
     for (v, i) in [&shell.glass_slabs, &shell.glass_roof] {
         sheets.push(Sheet { vertices: v, indices: i, paint: Paint::Glass { rgb: [r, g, b], cover, rough: GLASS_ROUGH }, at: Vec3::ZERO });
@@ -382,29 +426,36 @@ pub(crate) fn shell_sheets(shell: &ShellBake) -> Vec<Sheet<'_>> {
 }
 
 /// One garden on its design, from straight above: the design's shell as a neighbour's is drawn, its
-/// glass kept, then its plan's ground, beds and plants, lit by the design's own lamps, all in the
-/// design's own metres.
-fn picture((kind, plan_id): &Picture, ground: Ground, px: u32, looks: &ShipLooks, inputs: &Inputs) -> Vec<Level> {
+/// glass kept, in the walls, roof and paint it wears, then its plan's ground, beds and plants and its
+/// greenhouses' (`GardenPlan::for_plot`), lit by the design's own lamps, all in the design's own metres.
+fn picture((kind, plan_id): &Picture, worn: &Worn, ground: Ground, px: u32, looks: &ShipLooks, inputs: &Inputs) -> Vec<Level> {
     let dir = &inputs.data_dir;
     let floor = look_colour(looks, GRASS);
     let Some(design) = HomeDesign::built_in_ref(kind) else { return bake(&[], &[], ground, floor, px) };
     let flat = |rgb: [f32; 3], rough: f32| Paint::Flat { rgb, rough };
     let shell = design.body.bake_shell(&[], true);
-    let mut sheets = shell_sheets(&shell);
+    let roof = worn.roof().map(|shape| design.body.bake_roof(shape)).unwrap_or_default();
+    let mut sheets = shell_sheets(&shell, &roof, worn);
 
     // The garden: its ground, a mesh a look; its beds; its plants, as many as the near garden's.
-    let plan = plan_id.as_deref().and_then(|id| GardenPlan::load(dir, id));
+    let plans = GardenPlan::for_plot(dir, kind, plan_id.as_deref());
     let mut soil: BTreeMap<&str, (Vec<Vertex>, Vec<u32>)> = BTreeMap::new();
-    for (area, y) in plan.iter().flat_map(|p| p.ground_on(&design.body.zones)) {
+    for (area, y) in plans.iter().flat_map(|(_, p)| p.ground_on(&design.body.zones)) {
         plot_gardens::lay_ground(soil.entry(&area.look).or_default(), area, (0.0, 0.0, 0.0), y);
     }
     for (look, (v, i)) in &soil {
         let (rgb, rough) = look_colour(looks, look);
         sheets.push(Sheet { vertices: v, indices: i, paint: flat(rgb, rough), at: Vec3::ZERO });
     }
-    let beds = plan_id.as_deref().map(|id| plot_gardens::design_beds(dir, id, &design.body.zones, &inputs.media)).unwrap_or_default();
-    let (bed_v, bed_i) = plot_gardens::bed_boxes(&beds);
+    let beds: Vec<Bed> = plans.iter().flat_map(|(id, _)| plot_gardens::design_beds(dir, id, &design.body.zones, &inputs.media)).collect();
+    // A trained row's posts with the beds, as near; its wires, 3 mm, are under a pixel from here.
+    let mut timber = plot_gardens::bed_boxes(&beds);
+    timber.extend(plans.iter().flat_map(|(id, _)| plot_gardens::row_boxes(dir, id, &design.body.zones).0));
+    let (bed_v, bed_i) = plot_gardens::box_mesh(&timber);
     sheets.push(Sheet { vertices: &bed_v, indices: &bed_i, paint: flat(plot_gardens::bed_colour(dir, &beds), 0.9), at: Vec3::ZERO });
+    let (soil_v, soil_i) = plot_gardens::bed_soil(&beds);
+    let (rgb, rough) = look_colour(looks, plot_gardens::BED_SOIL);
+    sheets.push(Sheet { vertices: &soil_v, indices: &soil_i, paint: flat(rgb, rough), at: Vec3::ZERO });
 
     let showcase = humanity_systems::grow_machines::load_showcase(dir);
     let crop_of = |bed: &Bed| {
@@ -479,7 +530,9 @@ mod tests {
     /// THE WHOLE FAR FLOOR BAKES FROM THE SHIPPED FILES (2026-12-22): a table for each ring; every
     /// picture any of them names, no more than there is room for; every homestead's garden green in
     /// the middle and its home not, so neither is missing; its lamps lighting some of it and most of
-    /// it dark (rung 3d); and gardens that differ from one another.
+    /// it dark (rung 3d); hardly any of a homestead pale as a slab, its beds full of soil and its roof
+    /// finished (the operator, 2026-12-22: "They just kind of look like cement slabs for houses."); and
+    /// gardens that differ from one another.
     #[test]
     fn far_plots_bake_every_garden_the_rings_show() {
         let b = bake_all(&inputs()).expect("the shipped files bake");
@@ -500,6 +553,15 @@ mod tests {
         // The share of a picture's texels greener than they are red or blue.
         let green = |l: &Level| l.colour.chunks_exact(4).filter(|c| c[1] as u32 > c[0] as u32 + 4 && c[1] as u32 > c[2] as u32 + 4).count() as f64 / (l.px * l.px) as f64;
         plot_copies::check_made(&b.copies, &b.names, b.floors.len());
+        // The share of a homestead that reads as a pale slab: over 0.4 of the light given back, as
+        // bare concrete and white paint are (a texel is the square root of the linear colour), taken
+        // from the smaller copy whose texels are about half a metre by most of one, so a greenhouse's
+        // white 4 cm bars are counted with the soil between them and a slab is still a slab.
+        let pale = |p: &[Level]| {
+            let l = p.iter().find(|l| l.px == 64).expect("a smaller copy of 64 texels a side");
+            let y = |c: &[u8]| [(0, 0.2126), (1, 0.7152), (2, 0.0722)].map(|(k, w)| (c[k] as f64 / 255.0).powi(2) * w).iter().sum::<f64>();
+            l.colour.chunks_exact(4).filter(|c| y(c) > 0.4).count() as f64 / (l.px * l.px) as f64
+        };
         let mut homes = Vec::new();
         for ((kind, plan), p) in b.names.iter().zip(&b.pictures) {
             assert_eq!(p.last().map(|l| l.px), Some(1), "{kind}: every smaller copy");
@@ -510,6 +572,8 @@ mod tests {
                 let lit = p[0].light.chunks_exact(4).filter(|c| c[0].max(c[2]) > 20).count() as f64 / (p[0].px * p[0].px) as f64;
                 assert!((0.02..0.6).contains(&lit), "{plan:?}: {:.0}% lit at night", lit * 100.0);
                 assert!((0.10..0.95).contains(&g), "{plan:?}: {:.0}% green: its garden or its home is missing", g * 100.0);
+                eprintln!("{kind}/{plan:?}: {:.1}% pale", pale(p) * 100.0);
+                assert!(pale(p) < 0.03, "{plan:?}: {:.1}% of its plot reads as pale slab", pale(p) * 100.0);
                 homes.push(&p[0]);
             }
         }

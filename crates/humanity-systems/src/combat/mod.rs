@@ -65,6 +65,11 @@ pub fn faced_creature(world: &hecs::World, eye: glam::Vec3, forward: glam::Vec3,
 /// body, since both are measured from feet to feet.
 pub(crate) const TARGET_BODY_M: f32 = 0.5;
 
+/// What bare hands do, and how long a person takes from one swing to the next, seconds
+/// (engine/frame_settles.rs; an attack is sized by them, attacks.rs).
+pub const UNARMED_DAMAGE: f32 = 3.0;
+pub const SWING_S: f32 = 0.8;
+
 /// One player melee swing at a target (v0.765): validates the target is a
 /// living creature within `range` of `feet`, the player's own, queues the kinetic hit on
 /// the damage_events channel, and returns the honest status line. Pure over

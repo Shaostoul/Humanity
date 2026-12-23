@@ -9,7 +9,8 @@
     "2026-11-15: skill learning joined (docs/design/skills.md section 3, \"The two modes\", which places it here; skills rung 2). Its id is humanity_systems::skills::quality::LearningMode, and data/skills/practice_quality.json gives each level's numbers: Off counts every practice the same, Simplified (a new player's) is the gentle curve, Realistic the full one. Rung 4 adds what each level does to stages and their assessment.",
     "2026-11-21: in a server's shared world these levels are the SERVER'S, the same for everyone there (data/gameplay/presets.json, src/relay/storage/gameplay_rules.rs, docs/design/server-rules.md); leaving the world gives the person their own back. A setting with `personal: true` (the bodies' animation: how they are drawn, not a rule of the game) stays the person's own everywhere.",
     "2026-12-22: machine speed joined (`making`, docs/design/ore-to-parts.md section 4.2). Its `value` is how many times faster than the real machine the refinery works, and its sentence shows the number, so changing it here is all a faster or slower refinery takes. There is no Off: rock is what the drone brings.",
-    "2026-12-22: leftover slag joined (`slag`, docs/design/ore-to-parts.md section 4.2). The `value` of its Pooled level is how many kilograms of slag a home keeps for its own printing and building; what comes on top goes to the district's plant. It is each person's own choice for their own home, so it is `personal` and no server rules it."
+    "2026-12-22: leftover slag joined (`slag`, docs/design/ore-to-parts.md section 4.2). The `value` of its Pooled level is how many kilograms of slag a home keeps for its own printing and building; what comes on top goes to the district's plant. It is each person's own choice for their own home, so it is `personal` and no server rules it.",
+    "2026-12-22: attacks joined (`attacks`, docs/design/alien-invasions.md sections 6 and 10). Its ids are humanity_systems::attacks::Level; how often and how strong each level is, is data/attacks/schedule.ron."
   ],
   "settings": [
     {
@@ -18,6 +19,14 @@
         { "id": "off", "words": "gameplay.level.off", "says": "gameplay.hostile_wildlife_off", "value": 0.0 },
         { "id": "few", "words": "gameplay.level.few", "says": "gameplay.hostile_wildlife_few", "value": 0.34 },
         { "id": "normal", "words": "gameplay.level.normal", "says": "gameplay.hostile_wildlife_normal", "value": 1.0 }
+      ]
+    },
+    {
+      "id": "attacks", "words": "gameplay.attacks", "note": "gameplay.attacks_note", "default": "few",
+      "levels": [
+        { "id": "off", "words": "gameplay.level.off", "says": "gameplay.attacks_off" },
+        { "id": "few", "words": "gameplay.level.few", "says": "gameplay.attacks_few" },
+        { "id": "normal", "words": "gameplay.level.normal", "says": "gameplay.attacks_normal" }
       ]
     },
     {

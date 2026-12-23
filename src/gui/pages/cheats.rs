@@ -86,6 +86,8 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
                         draw_stock_card(ui, theme, state, why);
                         ui.add_space(theme.spacing_sm);
                         draw_spawn_card(ui, theme, state, why);
+                        ui.add_space(theme.spacing_sm);
+                        draw_attack_card(ui, theme, state, why);
                     });
                 });
         });
@@ -388,6 +390,31 @@ pub(crate) fn species_of(reg: &humanity_systems::livestock::CreatureRegistry) ->
         .collect();
     rows.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
     rows
+}
+
+/// An attack on the ship, started now and stepped through (alien invasions rung 2, 2026-12-22): the
+/// same attack that comes by itself.
+fn draw_attack_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, why: Option<&str>) {
+    use humanity_systems::attacks::Ask;
+    widgets::card(ui, theme, |ui| {
+        heading(ui, theme, "cheats.attack_heading");
+        note(ui, theme, t("cheats.attack_intro"));
+        let off = state.prefs.settings.level("attacks") == "off";
+        let on = state.world.attack.is_some();
+        note(ui, theme, t(if on { "cheats.attack_on" } else if off { "cheats.attack_off" } else { "cheats.attack_none" }));
+        ui.add_space(theme.spacing_xs);
+        ui.horizontal_wrapped(|ui| {
+            if cheat_button(ui, theme, why, "cheats_attack_start", t("cheats.attack_start"), "cheats.attack_start_hint") {
+                state.acting.pending_attack_ask = Some(Ask::Start);
+            }
+            if cheat_button(ui, theme, why, "cheats_attack_next", t("cheats.attack_next"), "cheats.attack_next_hint") {
+                state.acting.pending_attack_ask = Some(Ask::Next);
+            }
+            if cheat_button(ui, theme, why, "cheats_attack_stop", t("cheats.attack_stop"), "cheats.attack_stop_hint") {
+                state.acting.pending_attack_ask = Some(Ask::Stop);
+            }
+        });
+    });
 }
 
 /// The creature and person spawner (v0.777, moved from the Dev page 2026-12-11): any species of

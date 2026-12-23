@@ -98,7 +98,9 @@ pub const OPEN_SPAN_THICKNESS_M: f32 = 0.2;
 /// home beyond is a neighbour's, which only its holder walks into. Where the span faces a SHARED
 /// zone that is open there too (the green, an alley, the street), `ShipStructure::
 /// shell_cuts_for_zone` cuts the line for the walk as a corridor's mouth is cut, so a household
-/// walks from its own yard onto the green and nobody walks onto a neighbour's lawn.
+/// walks from its own yard onto the green and nobody walks onto a neighbour's lawn; but only where
+/// what marks the line can be stepped over (`wall_collision::STEP_UP_M`), never through a fence. A
+/// street a verge away joins the same way through the front walk (`ship_structure::OpenGround`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OpenSpan {
     pub a: (f32, f32),
@@ -115,6 +117,10 @@ pub struct OpenSpan {
     /// keeps the line itself.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub thickness: Option<f32>,
+    /// Which part of the home what marks the line is: `Fence` for a fence each plot finishes its own
+    /// way. Left out of the file while it is `Fixed`.
+    #[serde(default, skip_serializing_if = "ShellPart::is_fixed")]
+    pub part: ShellPart,
 }
 
 fn default_concrete() -> u32 {
@@ -271,6 +277,43 @@ pub fn quantize_corner(p: (f32, f32)) -> (f32, f32) {
     ((p.0 * CORNER_GRID).round() / CORNER_GRID, (p.1 * CORNER_GRID).round() / CORNER_GRID)
 }
 
+/// WHICH PART OF A HOME a piece of its shell is (2026-12-22, docs/design/home-grid.md 13.6 rung 4).
+/// Every home of a kind has the same design, and what differs plot to plot is what its parts are
+/// finished in (`home_variety::plot_finish`): the house's walls in brick on one plot and in timber on
+/// the next. The house and the hens' fence are both wood in the design file, so the file says which
+/// is which.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum ShellPart {
+    /// The same on every plot, drawn in its own material: the greenhouses, the lift's tower, the
+    /// walls inside the house, every floor.
+    #[default]
+    Fixed,
+    /// The house's outside walls.
+    Walls,
+    /// A fence.
+    Fence,
+    /// What is painted: the frames of the outside doors and windows, a roof's edges.
+    Trim,
+    /// A roof's covering (`home_roof.rs`).
+    Roof,
+}
+
+impl ShellPart {
+    fn is_fixed(&self) -> bool {
+        *self == ShellPart::Fixed
+    }
+}
+
+/// One piece of a baked shell: what part of the home it is, its mesh in the body's own metres, and
+/// the design's own colour, which it is drawn in unless its plot finishes that part.
+#[derive(Debug, Clone)]
+pub struct ShellGroup {
+    pub part: ShellPart,
+    pub vertices: Vec<Vertex>,
+    pub indices: Vec<u32>,
+    pub colour: [f32; 3],
+}
+
 /// An interior wall: a straight segment in the floor plan, from corner node `a` to `b` (each is
 /// (x, z) metres from the box's min corner), rising `height` metres from its `base` (the floor it
 /// stands on: 0, the body's floor, unless it is upstairs). Doors and windows are its `openings`.
@@ -312,6 +355,10 @@ pub struct InteriorWall {
     /// every wall that takes its rooms' finish, and left out of the file while it is.
     #[serde(default, skip_serializing_if = "crate::room_finishes::WallFinish::is_empty")]
     pub finish: crate::room_finishes::WallFinish,
+    /// Which part of the home this wall is: `Walls` for a house's outside walls and `Fence` for a
+    /// fence, which each plot finishes its own way. Left out of the file while it is `Fixed`.
+    #[serde(default, skip_serializing_if = "ShellPart::is_fixed")]
+    pub part: ShellPart,
 }
 
 /// One material layer applied to a surface (v0.585): a `wall_materials.ron` id + its thickness. A
@@ -373,6 +420,20 @@ impl InteriorWall {
         }
         ty.guard.as_ref()
     }
+
+    /// The greenhouse build (data/homes/greenhouses.ron) this wall is glazed to, by its id: its
+    /// material's `form`, when that names no structure type (a wall of "Greenhouse glass"). It is
+    /// drawn as panes between posts on a low solid wall (greenhouse.rs) and stands, collides and
+    /// parts rooms as the wall it is.
+    pub fn greenhouse(&self) -> Option<&'static str> {
+        wall_material(self.material)?.form.as_deref().filter(|f| crate::structure::structure_type(f).is_none())
+    }
+
+    /// True for a wall drawn between posts, a guard or a greenhouse's: its ends are posts, so it is
+    /// mitred and columned with nothing.
+    fn stands_on_posts(&self) -> bool {
+        self.guard().is_some() || self.greenhouse().is_some()
+    }
 }
 
 /// True when two heights spans (bottom, top) share more than `STOREY_EPS` of height: two walls
@@ -390,6 +451,10 @@ fn spans_overlap(a: (f32, f32), b: (f32, f32)) -> bool {
 /// this.
 pub const SLAB_DRAW_LIFT_M: f32 = 0.01;
 
+/// How far inside its own edge a house's ceiling slab (`FloorSlab::roof_eaves`) is drawn, metres: its
+/// edges would else lie in the faces of the walls it rests on and flicker through them.
+const ROOF_SLAB_INSET_M: f32 = 0.02;
+
 /// The opaque ceiling's look, rgba: the roof drawn when it is not glass (engine/home_meshes.rs), a
 /// neighbour's roof (`bake_shell_groups`), and a solid slab's underside and edges, the structural
 /// slab the room below and a stairwell see.
@@ -398,14 +463,15 @@ pub const OPAQUE_CEILING_RGBA: [f32; 4] = [0.60, 0.62, 0.68, 1.0];
 pub const OPAQUE_CEILING_TYPE: u32 = 2;
 
 /// The glass roof's look, rgba (engine/home_meshes.rs draws the roof in it): a GLASS slab is drawn
-/// in it too, so a room under a glass lid sees glass like the roof's.
-pub const GLASS_ROOF_RGBA: [f32; 4] = [0.55, 0.78, 0.92, 0.22];
+/// in it too, so a room under a glass lid sees glass like the roof's. The last number is what the glass
+/// itself keeps back; what it mirrors the shader adds (80-fragment-shared.wgsl, `pane_mirror`).
+pub const GLASS_ROOF_RGBA: [f32; 4] = [0.55, 0.78, 0.92, 0.1];
 /// The glass roof's material type in the shader (1, as the roof has always been drawn).
 pub const GLASS_ROOF_TYPE: u32 = 1;
 
 /// One face's opacity on a glass slab. A slab is looked through two faces (its top and its
-/// underside), and blending the roof's 0.22 twice would read as 0.39, a darker pane than the roof;
-/// each face carries 1 - sqrt(1 - 0.22) instead, so the slab blends as one pane of the roof.
+/// underside), and blending the roof's 0.1 twice would read as 0.19, a darker pane than the roof;
+/// each face carries 1 - sqrt(1 - 0.1) instead, so the slab blends as one pane of the roof.
 pub fn glass_slab_face_alpha() -> f32 {
     1.0 - (1.0 - GLASS_ROOF_RGBA[3]).sqrt()
 }
@@ -454,6 +520,17 @@ pub struct FloorSlab {
     /// An optional name for the editor ("upper floor", "landing").
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
+    /// Some on a slab that is a house's roof: a roof covering of the plot's own shape stands on it
+    /// (`home_roof.rs`), its ridge along the slab's longer side. The numbers are how far the covering
+    /// runs out past the slab at its (low x, low z, high x, high z) side, metres.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub roof_eaves: Option<(f32, f32, f32, f32)>,
+    /// Some on a glass slab that is a greenhouse's: its rectangle is the house's floor, its `top` the
+    /// eaves, and a glass roof pitched on bars is drawn over it in place of a flat pane
+    /// (greenhouse.rs). It lids the air and the room under it like any slab, starts no storey and is
+    /// no floor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub greenhouse: Option<crate::greenhouse::GreenhouseRoof>,
 }
 
 impl FloorSlab {
@@ -479,9 +556,10 @@ impl FloorSlab {
         (self.underside(), self.top)
     }
 
-    /// True when this slab is the floor of `storey`: its top is that storey's floor.
+    /// True when this slab is the floor of `storey`: its top is that storey's floor. A greenhouse's
+    /// roof is nobody's floor.
     pub fn is_floor_of(&self, storey: &Storey) -> bool {
-        (self.top - storey.floor).abs() < STOREY_EPS
+        self.greenhouse.is_none() && (self.top - storey.floor).abs() < STOREY_EPS
     }
 
     /// True when sunlight and lamp light pass through the slab (a glass slab); a solid one blocks
@@ -937,7 +1015,8 @@ pub struct WallMaterial {
     /// framed/poured materials are thick). Real-ish figures, so thickness teaches too. (v0.556)
     pub default_thickness_m: f32,
     pub note: String,
-    /// What a wall of this material is drawn AS, when it is not a solid wall: a
+    /// What a wall of this material is drawn AS, when it is not a solid wall: a greenhouse's, by the
+    /// id of its build in data/homes/greenhouses.ron (`InteriorWall::greenhouse`), or a
     /// data/blueprints/structure_types.ron row (ship homes increment 7). "guard" (the Steel and Oak
     /// balustrades) draws the wall as that row's guard, posts, balusters and a top rail, from the
     /// wall's base to its top (`InteriorWall::guard`). None, every other material: a solid wall.
@@ -1171,13 +1250,13 @@ impl HomeStructure {
 
     /// The body's STOREYS, bottom up (ship homes increment 7, plan section 2): the bands between 0,
     /// each distinct slab top, and the body's height. Slab tops within `STOREY_EPS` of each other
-    /// are one floor, and a slab at the ground or at the roof starts no storey. Never empty: with
+    /// are one floor, and a slab at the ground or at the roof, or a greenhouse's, starts no storey. Never empty: with
     /// no slabs it is the one storey from 0 to the height, which is every home and ship zone
     /// written before storeys. The height is the one every mesh and room builder uses, `height`
     /// but never under 1 m.
     pub fn storeys(&self) -> Vec<Storey> {
         let h = self.height.max(1.0);
-        let mut tops: Vec<f32> = self.floors.iter().map(|s| s.top).filter(|t| *t > STOREY_EPS && *t < h - STOREY_EPS).collect();
+        let mut tops: Vec<f32> = self.floors.iter().filter(|s| s.greenhouse.is_none()).map(|s| s.top).filter(|t| *t > STOREY_EPS && *t < h - STOREY_EPS).collect();
         tops.sort_by(f32::total_cmp);
         tops.dedup_by(|later, kept| (*later - *kept).abs() < STOREY_EPS);
         let mut out = Vec::with_capacity(tops.len() + 1);
@@ -1263,63 +1342,14 @@ impl HomeStructure {
         self.meshes_with_cuts(shell_cuts, Some(crate::room_trim::TrimDetail::Full))
     }
 
-    /// `generate_meshes_with_shell_cuts` with the trim baked at `trim` detail (room_trim.rs), or
-    /// left out (None: a neighbour's shell, whose trim `bake_shell` bakes from the whole body).
-    fn meshes_with_cuts(&self, shell_cuts: &[ShellCut], trim: Option<crate::room_trim::TrimDetail>) -> HomesteadMeshes {
+    /// The home's walls, grouped by material and part, in that order: the 4 outer box walls (shell
+    /// material), every interior wall in its own picked material, and the corner columns. A material
+    /// see-through (glass) is routed to the transparent pass at render time.
+    fn wall_groups(&self, shell_cuts: &[ShellCut]) -> std::collections::BTreeMap<(u32, ShellPart), (Vec<Vertex>, Vec<u32>)> {
         let w = self.width.max(1.0);
         let d = self.depth.max(1.0);
         let h = self.height.max(1.0);
-        let col = Self::material_color(self.shell_material);
-
-        // Floor + ceiling: one quad each, spanning the box footprint.
-        let mut floor = floor_quad(Vec3::new(0.0, 0.0, 0.0), Vec3::new(w, 0.0, d));
-        // FLOOR SLABS (ship homes increment 7, plan section 3 "Geometry"): each a box, so it is
-        // walked on from above and seen from below. The opaque pipeline culls back faces and the
-        // floor quad faces up only, so every face of a slab is drawn facing out: its top in the
-        // floor's own material (joined to the floor's entry: an upper storey's floor looks like the
-        // ground's), its underside and edges in the opaque ceiling's concrete (the structural slab
-        // the room below and a stairwell see), and a glass slab all six faces in the glass roof's
-        // look. All of it goes in the FLOORS, never the ceilings: the roof toggle (`show_roof`,
-        // off by default) hides the ceilings, and a floor must not vanish with the roof. With no
-        // slab nothing is added: the floors are the one quad they always were.
-        let mut slab_core: (Vec<Vertex>, Vec<u32>) = (Vec::new(), Vec::new());
-        let mut slab_glass: (Vec<Vertex>, Vec<u32>) = (Vec::new(), Vec::new());
-        for s in &self.floors {
-            let (x0, z0, x1, z1) = s.rect();
-            if x1 - x0 < 1e-3 || z1 - z0 < 1e-3 {
-                continue;
-            }
-            let (top, rest) = slab_faces(x0, z0, x1, z1, s.underside(), s.top + SLAB_DRAW_LIFT_M);
-            if s.passes_light() {
-                merge(&mut slab_glass, top);
-                merge(&mut slab_glass, rest);
-            } else {
-                merge(&mut floor, top);
-                merge(&mut slab_core, rest);
-            }
-        }
-        let mut floors = vec![(floor.0, floor.1, col, self.shell_material)];
-        if !slab_core.0.is_empty() {
-            floors.push((slab_core.0, slab_core.1, OPAQUE_CEILING_RGBA, OPAQUE_CEILING_TYPE));
-        }
-        if !slab_glass.0.is_empty() {
-            let g = GLASS_ROOF_RGBA;
-            floors.push((slab_glass.0, slab_glass.1, [g[0], g[1], g[2], glass_slab_face_alpha()], GLASS_ROOF_TYPE));
-        }
-        // The roof, unless the body stands open under its ship's roof (`open_roof`).
-        let ceilings = if self.open_roof { (Vec::new(), Vec::new()) } else { floor_quad(Vec3::new(0.0, h, 0.0), Vec3::new(w, 0.0, d)) };
-        // A glass roof's glazing bars (2026-11-14), hung under it and drawn with it.
-        let roof_frame = match (self.roof_is_glass() && !self.open_roof, glass_roof_glazing()) {
-            (true, Some(g)) => glass_roof_frame(w, d, h, &g),
-            _ => (Vec::new(), Vec::new()),
-        };
-
-        // Walls grouped BY MATERIAL so each renders in its own color (v0.552): the 4 outer box walls
-        // (shell material) + every interior wall (its own picked material) + the corner columns. A
-        // material with alpha < 1 (glass) is routed to the transparent pass at render time. The legacy
-        // single `walls` family stays EMPTY for the home path -- fibonacci ships still use it.
-        let mut by_mat: std::collections::HashMap<u32, (Vec<Vertex>, Vec<u32>)> =
-            std::collections::HashMap::new();
+        let mut groups: std::collections::BTreeMap<(u32, ShellPart), (Vec<Vertex>, Vec<u32>)> = std::collections::BTreeMap::new();
         let perimeter = [
             (Vec3::new(0.0, 0.0, 0.0), Vec3::new(w, 0.0, 0.0)),
             (Vec3::new(w, 0.0, 0.0), Vec3::new(w, 0.0, d)),
@@ -1337,19 +1367,19 @@ impl HomeStructure {
                 let whole = s <= 1e-6 && e >= len - 1e-6;
                 let u = (b - a) / len.max(1e-6);
                 let (pa, pb) = if whole { (a, b) } else { (a + u * s, a + u * e) };
-                let (top, thick, mat) = match span {
-                    None => (h, shell_t, self.shell_material),
-                    Some(sp) if sp.height > 1e-3 => (sp.height.min(h), sp.drawn_thickness(), sp.material),
+                let (top, thick, mat, part) = match span {
+                    None => (h, shell_t, self.shell_material, ShellPart::Fixed),
+                    Some(sp) if sp.height > 1e-3 => (sp.height.min(h), sp.drawn_thickness(), sp.material, sp.part),
                     Some(_) => continue,
                 };
-                let g = by_mat.entry(mat).or_insert_with(|| (Vec::new(), Vec::new()));
+                let g = groups.entry((mat, part)).or_default();
                 // The cuts on this piece, measured from its own start. On an open span, a cut over
                 // the whole piece is the walk's join to a shared zone open there too
                 // (`ShipStructure::open_span_cuts`), not a hole anyone sees: what marks the line
                 // stays drawn (a corridor's gate through a front wall is narrower than its wall).
                 let cuts: Vec<ShellCut> = shell_cuts
                     .iter()
-                    .filter(|c| c.edge == ei && c.at < e && c.at + c.width > s)
+                    .filter(|c| c.edge == ei && c.at < e - 1e-3 && c.at + c.width > s + 1e-3)
                     .filter(|c| span.is_none() || c.at > s + 1e-3 || c.at + c.width < e - 1e-3)
                     .map(|c| {
                         let from = c.at.max(s);
@@ -1400,12 +1430,26 @@ impl HomeStructure {
         // nothing, its ends being posts.
         let guards: Vec<Option<&'static crate::structure::GuardSpec>> = self.walls.iter().map(|wl| wl.guard()).collect();
         let feet = self.wall_feet();
+        let builds = self.greenhouse_builds();
         for (i, wseg) in self.walls.iter().enumerate() {
             let f = &feet[i];
+            if let Some(b) = wseg.greenhouse().and_then(|id| builds.of(id)) {
+                // A GREENHOUSE'S WALL: panes between posts and bars, on a low solid wall.
+                let gaps: Vec<crate::greenhouse::Gap> = wseg
+                    .openings
+                    .iter()
+                    .map(|o| crate::greenhouse::Gap { at: o.at - f.clip_a, width: o.width, sill: o.sill, head: o.sill + o.height, slides: o.kind == OpeningKind::Door && o.style == "slide" })
+                    .collect();
+                let (frame, low, panes) = crate::greenhouse::wall(b, f.ca, f.cb, wseg.base, wseg.top(), wseg.resolved_thickness(), &gaps);
+                merge(groups.entry((b.frame, ShellPart::Trim)).or_default(), frame);
+                merge(groups.entry((b.low_wall.0, ShellPart::Walls)).or_default(), low);
+                merge(groups.entry((wseg.exposed_material(), wseg.part)).or_default(), panes);
+                continue;
+            }
             if let Some(spec) = guards[i] {
                 // A GUARD: posts, balusters and a top rail from the wall's base to its top, with a
                 // gap at each opening (a gate in it), in the wall's own colour group, one merged mesh.
-                let g = by_mat.entry(wseg.exposed_material()).or_insert_with(|| (Vec::new(), Vec::new()));
+                let g = groups.entry((wseg.exposed_material(), wseg.part)).or_default();
                 merge(g, guard_with_openings(spec, f.ca, f.cb, wseg.base, wseg.top(), f.clip_a, &wseg.openings));
                 continue;
             }
@@ -1414,20 +1458,134 @@ impl HomeStructure {
             let half = wseg.resolved_thickness() * 0.5;
             // Group by the EXPOSED material (the top surface layer if any) so a layered wall renders
             // as its coating -- the "rhino-lining" you see. (v0.585)
-            let g = by_mat.entry(wseg.exposed_material()).or_insert_with(|| (Vec::new(), Vec::new()));
+            let g = groups.entry((wseg.exposed_material(), wseg.part)).or_default();
             merge(g, wall_with_openings(a, b, wseg.base, wseg.height.max(0.1), half * 2.0, f.clip_a, &wseg.openings, f.al, f.ar, f.bl, f.br));
         }
         // Corner columns at the 3+-wall joins (`corner_columns`), each in its meeting walls' most
         // opaque material.
         for c in self.corner_columns() {
-            let g = by_mat.entry(c.material).or_insert_with(|| (Vec::new(), Vec::new()));
+            let g = groups.entry((c.material, ShellPart::Fixed)).or_default();
             merge(g, corner_column(c.cx, c.cz, c.radius, c.bottom, c.top - c.bottom, CORNER_COLUMN_SEGMENTS));
         }
-        // Resolve each material group to (verts, indices, color), sorted by id for a stable order
-        // (so render-slot reuse does not shuffle frame to frame).
-        let mut groups: Vec<(u32, (Vec<Vertex>, Vec<u32>))> = by_mat.into_iter().collect();
-        groups.sort_by_key(|(mid, _)| *mid);
-        let mut material_walls: Vec<(Vec<Vertex>, Vec<u32>, [f32; 4])> = groups
+        // The greenhouses' roofs: their metal here, their panes with the glass slabs (`meshes_around`).
+        for (metal, frame) in self.greenhouse_roofs(&builds).0 {
+            merge(groups.entry((metal, ShellPart::Trim)).or_default(), frame);
+        }
+        groups
+    }
+
+    /// How this body's greenhouses are built: the file read afresh when it has any, else nothing.
+    pub(crate) fn greenhouse_builds(&self) -> crate::greenhouse::Builds {
+        if self.floors.iter().any(|s| s.greenhouse.is_some()) || self.walls.iter().any(|w| w.greenhouse().is_some()) {
+            crate::greenhouse::Builds::load(&humanity_core::storage::data_dir())
+        } else {
+            Default::default()
+        }
+    }
+
+    /// This body's greenhouses, slab by slab, whose build `builds` has.
+    pub(crate) fn greenhouses<'a>(&self, builds: &'a crate::greenhouse::Builds) -> Vec<crate::greenhouse::House<'a>> {
+        self.floors
+            .iter()
+            .filter(|s| s.passes_light())
+            .filter_map(|s| {
+                let g = s.greenhouse.as_ref()?;
+                Some(crate::greenhouse::House { build: builds.of(&g.build)?, rect: s.rect(), eaves: s.top, ridge: g.ridge })
+            })
+            .collect()
+    }
+
+    /// The greenhouses' roofs over this body's walls (`greenhouse::roofs`): the metal, and the panes.
+    #[allow(clippy::type_complexity)]
+    fn greenhouse_roofs(&self, builds: &crate::greenhouse::Builds) -> (Vec<(u32, (Vec<Vertex>, Vec<u32>))>, Vec<(u32, (Vec<Vertex>, Vec<u32>))>) {
+        let houses = self.greenhouses(builds);
+        if houses.is_empty() {
+            return Default::default();
+        }
+        let walls: Vec<crate::greenhouse::WallLine> = self.walls.iter().map(|w| (w.a, w.b, w.top())).collect();
+        let lamps: Vec<Vec3> = self.lights.iter().map(|l| Vec3::new(l.pos.0, l.pos.1, l.pos.2)).collect();
+        crate::greenhouse::roofs(&houses, &walls, &lamps)
+    }
+
+    /// `generate_meshes_with_shell_cuts` with the trim baked at `trim` detail (room_trim.rs), or
+    /// left out (None: a neighbour's shell, whose trim `bake_shell` bakes from the whole body).
+    fn meshes_with_cuts(&self, shell_cuts: &[ShellCut], trim: Option<crate::room_trim::TrimDetail>) -> HomesteadMeshes {
+        // One group a material, whatever part each piece is: the player's own home is drawn in its
+        // design's materials.
+        let mut by_mat: std::collections::BTreeMap<u32, (Vec<Vertex>, Vec<u32>)> = std::collections::BTreeMap::new();
+        for ((material, _), g) in self.wall_groups(shell_cuts) {
+            merge(by_mat.entry(material).or_default(), g);
+        }
+        self.meshes_around(by_mat, trim.map_or_else(Vec::new, |detail| crate::room_trim::bake_trim(self, shell_cuts, detail)))
+    }
+
+    /// The home's meshes round its walls, `by_mat` (a group a material), and its `trim`: its floors,
+    /// slabs, roof, placed pieces, roads and rails.
+    fn meshes_around(&self, by_mat: std::collections::BTreeMap<u32, (Vec<Vertex>, Vec<u32>)>, trim: Vec<crate::fibonacci::TrimGroup>) -> HomesteadMeshes {
+        let w = self.width.max(1.0);
+        let d = self.depth.max(1.0);
+        let h = self.height.max(1.0);
+        let col = Self::material_color(self.shell_material);
+
+        // Floor + ceiling: one quad each, spanning the box footprint.
+        let mut floor = floor_quad(Vec3::new(0.0, 0.0, 0.0), Vec3::new(w, 0.0, d));
+        // FLOOR SLABS (ship homes increment 7, plan section 3 "Geometry"): each a box, so it is
+        // walked on from above and seen from below. The opaque pipeline culls back faces and the
+        // floor quad faces up only, so every face of a slab is drawn facing out: its top in the
+        // floor's own material (joined to the floor's entry: an upper storey's floor looks like the
+        // ground's), its underside and edges in the opaque ceiling's concrete (the structural slab
+        // the room below and a stairwell see), and a glass slab all six faces in the glass roof's
+        // look. All of it goes in the FLOORS, never the ceilings: the roof toggle (`show_roof`,
+        // off by default) hides the ceilings, and a floor must not vanish with the roof. With no
+        // slab nothing is added: the floors are the one quad they always were.
+        let mut slab_core: (Vec<Vertex>, Vec<u32>) = (Vec::new(), Vec::new());
+        let mut slab_glass: (Vec<Vertex>, Vec<u32>) = (Vec::new(), Vec::new());
+        let builds = self.greenhouse_builds();
+        for s in &self.floors {
+            let (x0, z0, x1, z1) = s.rect();
+            if x1 - x0 < 1e-3 || z1 - z0 < 1e-3 {
+                continue;
+            }
+            // A greenhouse's roof is drawn pitched, not as the flat slab that lids its room.
+            if s.passes_light() && s.greenhouse.as_ref().is_some_and(|g| builds.of(&g.build).is_some()) {
+                continue;
+            }
+            // A house's own ceiling is drawn stopping inside the walls it lies on.
+            let i = if s.roof_eaves.is_some() { ROOF_SLAB_INSET_M } else { 0.0 };
+            let (top, rest) = slab_faces(x0 + i, z0 + i, x1 - i, z1 - i, s.underside(), s.top + SLAB_DRAW_LIFT_M);
+            if s.passes_light() {
+                merge(&mut slab_glass, top);
+                merge(&mut slab_glass, rest);
+            } else {
+                merge(&mut floor, top);
+                merge(&mut slab_core, rest);
+            }
+        }
+        let mut floors = vec![(floor.0, floor.1, col, self.shell_material)];
+        if !slab_core.0.is_empty() {
+            floors.push((slab_core.0, slab_core.1, OPAQUE_CEILING_RGBA, OPAQUE_CEILING_TYPE));
+        }
+        if !slab_glass.0.is_empty() {
+            let g = GLASS_ROOF_RGBA;
+            floors.push((slab_glass.0, slab_glass.1, [g[0], g[1], g[2], glass_slab_face_alpha()], GLASS_ROOF_TYPE));
+        }
+        // The greenhouses' roof panes, each house's in its build's own glass.
+        let mut panes = std::collections::BTreeMap::new();
+        for (glass, m) in self.greenhouse_roofs(&builds).1 {
+            merge(panes.entry(glass).or_default(), m);
+        }
+        floors.extend(panes.into_iter().map(|(glass, (v, i))| (v, i, Self::material_color(glass), GLASS_ROOF_TYPE)));
+        // The roof, unless the body stands open under its ship's roof (`open_roof`).
+        let ceilings = if self.open_roof { (Vec::new(), Vec::new()) } else { floor_quad(Vec3::new(0.0, h, 0.0), Vec3::new(w, 0.0, d)) };
+        // A glass roof's glazing bars (2026-11-14), hung under it and drawn with it.
+        let roof_frame = match (self.roof_is_glass() && !self.open_roof, glass_roof_glazing()) {
+            (true, Some(g)) => glass_roof_frame(w, d, h, &g),
+            _ => (Vec::new(), Vec::new()),
+        };
+
+        // Each material group as (verts, indices, color), in the ids' order (a stable one, so
+        // render-slot reuse does not shuffle frame to frame).
+        let mut material_walls: Vec<(Vec<Vertex>, Vec<u32>, [f32; 4])> = by_mat
             .into_iter()
             .map(|(mid, (v, i))| (v, i, Self::material_color(mid)))
             .collect();
@@ -1608,7 +1766,7 @@ impl HomeStructure {
             walls: (Vec::new(), Vec::new()),
             material_walls,
             // The skirting and crown swept along every room's walls (docs/design/room-finishes.md).
-            trim: trim.map_or_else(Vec::new, |detail| crate::room_trim::bake_trim(self, shell_cuts, detail)),
+            trim,
             windows: (Vec::new(), Vec::new()),
             mirrors: (Vec::new(), Vec::new()),
             ceilings,
@@ -1701,22 +1859,23 @@ fn box_filler_into(
 }
 
 /// A window pane's colour and how much of the view it stops (alpha), linear: the home's own windows
-/// (engine/home_meshes.rs) and the far homes' (`plot_copies`).
-pub const WINDOW_RGBA: [f32; 4] = [0.50, 0.74, 0.92, 0.45];
+/// (engine/home_meshes.rs).
+pub const WINDOW_RGBA: [f32; 4] = [0.50, 0.74, 0.92, 0.1];
 
 /// A neighbour's shell as `HomeStructure::bake_shell` bakes it, in the body's own metres (min corner
 /// at the origin).
 pub struct ShellBake {
-    /// The opaque colour groups, (vertices, indices, rgb): the walls and placed structures, the
-    /// floor and the solid slabs, an opaque roof, the trim.
-    pub opaque: Vec<(Vec<Vertex>, Vec<u32>, [f32; 3])>,
-    /// The see-through walls and the windows' panes, (vertices, indices, rgba), one a colour (empty
-    /// unless the glass is kept). Drawn by the homes that stand on the far plots (`plot_copies`): a
-    /// glass house without its walls is a lid in the air.
-    pub glass_walls: Vec<(Vec<Vertex>, Vec<u32>, [f32; 4])>,
+    /// The opaque groups, each a part of the home in its design's colour: the walls and placed
+    /// structures, the floor and the solid slabs, an opaque roof, the outside doors' and windows'
+    /// frames. A house's roof covering is not one of them: its shape is the plot's own
+    /// (`HomeStructure::bake_roof`, home_exterior.rs).
+    pub opaque: Vec<ShellGroup>,
     /// Every glass slab's faces, each drawn in the glass roof's look at `glass_slab_face_alpha`
     /// (empty unless the glass is kept).
     pub glass_slabs: (Vec<Vertex>, Vec<u32>),
+    /// The see-through walls and the greenhouses' roof panes, (vertices, indices, rgba), one a colour
+    /// (empty unless the glass is kept): a glass house without its walls is a lid in the air.
+    pub glass_walls: Vec<(Vec<Vertex>, Vec<u32>, [f32; 4])>,
     /// A glass roof, for the transparent ceiling pass a zone's glass roof is drawn in (empty unless
     /// the glass is kept and the roof is glass; an opaque roof is one of `opaque`).
     pub glass_roof: (Vec<Vertex>, Vec<u32>),
@@ -1744,7 +1903,7 @@ impl HomeStructure {
     /// shell, not only the walls (operator, 2026-07-01: "floors for the mirrored homes aren't
     /// rendering").
     pub fn bake_shell_groups(&self, cuts: &[ShellCut]) -> Vec<(Vec<Vertex>, Vec<u32>, [f32; 3])> {
-        self.bake_shell(cuts, false).opaque
+        self.bake_shell(cuts, false).opaque.into_iter().map(|g| (g.vertices, g.indices, g.colour)).collect()
     }
 
     /// The neighbour's shell (`bake_shell_groups`), with `keep_glass` its glass roof and glass slabs
@@ -1781,14 +1940,41 @@ impl HomeStructure {
             rail_nodes: Vec::new(),
             rail_edges: Vec::new(), shell_finish: Default::default(),
         };
-        let meshes = stub.meshes_with_cuts(cuts, None);
-        let (solid, mut glass_walls): (Vec<_>, Vec<_>) = meshes.material_walls.into_iter().partition(|(_, _, color)| color[3] >= 0.999);
-        if !keep_glass {
-            glass_walls.clear();
-        } else if !meshes.windows.1.is_empty() {
-            glass_walls.push((meshes.windows.0, meshes.windows.1, WINDOW_RGBA));
+        // The parts a plot finishes its own way are kept apart, a group a part and material; the rest
+        // go with the floors and the placed pieces, a group a material.
+        let opaque = |vertices, indices, c: [f32; 4], part| ShellGroup { part, vertices, indices, colour: [c[0], c[1], c[2]] };
+        let mut fixed = std::collections::BTreeMap::new();
+        let mut groups: Vec<ShellGroup> = Vec::new();
+        let mut glass_walls: Vec<(Vec<Vertex>, Vec<u32>, [f32; 4])> = Vec::new();
+        let mut see_through = |v: Vec<Vertex>, i: Vec<u32>, c: [f32; 4]| match glass_walls.iter_mut().find(|g| g.2 == c) {
+            _ if !keep_glass => {}
+            Some(g) => {
+                let mut both = (std::mem::take(&mut g.0), std::mem::take(&mut g.1));
+                merge(&mut both, (v, i));
+                (g.0, g.1) = both;
+            }
+            None => glass_walls.push((v, i, c)),
+        };
+        for ((material, part), (mut v, i)) in stub.wall_groups(cuts) {
+            let c = Self::material_color(material);
+            if part.is_fixed() {
+                fixed.insert(material, (v, i));
+            } else if c[3] >= 0.999 {
+                crate::home_exterior::in_metres(&mut v);
+                groups.push(opaque(v, i, c, part));
+            } else {
+                see_through(v, i, c);
+            }
         }
-        let mut groups: Vec<(Vec<Vertex>, Vec<u32>, [f32; 3])> = solid.into_iter().map(|(v, i, c)| (v, i, [c[0], c[1], c[2]])).collect();
+        let meshes = stub.meshes_around(fixed, Vec::new());
+        for (v, i, c) in meshes.material_walls {
+            if c[3] >= 0.999 {
+                groups.push(opaque(v, i, c, ShellPart::Fixed));
+            } else {
+                see_through(v, i, c);
+            }
+        }
+        groups.extend(self.outside_frames());
         // Floors: per room (vertices, indices, rgba, material_type). The alpha and the material
         // type are dropped: a shell is drawn as flat colour buckets with no per-group material slot.
         // A glass slab's faces (the glass roof's type, alpha under 1: `generate_meshes`) are kept
@@ -1796,9 +1982,13 @@ impl HomeStructure {
         let mut glass_slabs: (Vec<Vertex>, Vec<u32>) = (Vec::new(), Vec::new());
         for (v, i, c, material_type) in meshes.floors {
             if c[3] >= 0.999 {
-                groups.push((v, i, [c[0], c[1], c[2]]));
+                groups.push(opaque(v, i, c, ShellPart::Fixed));
             } else if keep_glass && material_type == GLASS_ROOF_TYPE {
-                merge(&mut glass_slabs, (v, i));
+                if c[..3] == GLASS_ROOF_RGBA[..3] && c[3] == glass_slab_face_alpha() {
+                    merge(&mut glass_slabs, (v, i));
+                } else {
+                    see_through(v, i, c);
+                }
             }
         }
         // The ceiling: a glass roof kept as glass, else the OPAQUE roof colour (src/lib.rs's
@@ -1814,8 +2004,7 @@ impl HomeStructure {
                     bars = glass_roof_frame(self.width.max(1.0), self.depth.max(1.0), self.height.max(1.0), &g);
                 }
             } else {
-                let c = OPAQUE_CEILING_RGBA;
-                groups.push((meshes.ceilings.0, meshes.ceilings.1, [c[0], c[1], c[2]]));
+                groups.push(opaque(meshes.ceilings.0, meshes.ceilings.1, OPAQUE_CEILING_RGBA, ShellPart::Fixed));
             }
         }
         // The trim at low detail, from the whole body (its zones say what each room is for, which
@@ -2264,13 +2453,13 @@ impl HomeStructure {
     ///
     /// Which walls join which (ship homes increment 7, plan section 3): only walls whose heights
     /// overlap are mitred, clipped or joined by a column, so a wall upstairs does not mitre into the
-    /// one under it that ends at the same corner. A GUARD is mitred with nothing (its ends are
-    /// posts); it is clipped back to a solid wall's face it ends on, and no wall is clipped to it.
+    /// one under it that ends at the same corner. A GUARD, or a greenhouse's
+    /// wall, is mitred with nothing (its ends are posts); it is clipped back to a solid wall's face it ends on, and no wall is clipped to it.
     /// A 2-wall join is mitred (ends cut to meet flush, v0.558); a free end stays square; a 3+ join
     /// keeps the corner column (a single bisector is undefined there). Each end is clipped OUT of
     /// any wall it would pass through (a mid-span T, v0.566) before the corners are worked out.
     pub(crate) fn wall_feet(&self) -> Vec<WallFoot> {
-        let guards: Vec<bool> = self.walls.iter().map(|wl| wl.guard().is_some()).collect();
+        let guards: Vec<bool> = self.walls.iter().map(|wl| wl.stands_on_posts()).collect();
         let spans: Vec<(f32, f32)> = self.walls.iter().map(|wl| wl.y_range()).collect();
         let joins = |i: usize, j: usize| i != j && !guards[i] && !guards[j] && spans_overlap(spans[i], spans[j]);
         let clips = |i: usize, j: usize| i != j && !guards[j] && spans_overlap(spans[i], spans[j]);
@@ -2326,11 +2515,11 @@ impl HomeStructure {
     /// Ship homes increment 7: the walls ending at a corner are grouped by height (those whose spans
     /// overlap, directly or through another of the group), so the ground floor's T and the storey
     /// above's are two joins, each with its own column from its lowest base to its highest top; a
-    /// guard joins none. Corners in key order, so the mesh is the same every run.
+    /// guard or a greenhouse's wall joins none. Corners in key order, so the mesh is the same every run.
     pub(crate) fn corner_columns(&self) -> Vec<CornerColumn> {
         let mut corners: std::collections::BTreeMap<(i32, i32), Vec<(f32, f32, u32, f32, (f32, f32))>> = std::collections::BTreeMap::new();
         for wseg in &self.walls {
-            if wseg.guard().is_some() {
+            if wseg.stands_on_posts() {
                 continue;
             }
             let wt = wseg.resolved_thickness();
@@ -2401,7 +2590,7 @@ pub fn glass_roof_frame(w: f32, d: f32, h: f32, g: &Glazing) -> (Vec<Vertex>, Ve
 }
 
 /// Append (verts, indices) onto an accumulator, offsetting the appended indices.
-fn merge(acc: &mut (Vec<Vertex>, Vec<u32>), add: (Vec<Vertex>, Vec<u32>)) {
+pub(crate) fn merge(acc: &mut (Vec<Vertex>, Vec<u32>), add: (Vec<Vertex>, Vec<u32>)) {
     let base = acc.0.len() as u32;
     acc.0.extend(add.0);
     acc.1.extend(add.1.into_iter().map(|i| i + base));
@@ -2413,7 +2602,7 @@ fn merge(acc: &mut (Vec<Vertex>, Vec<u32>), add: (Vec<Vertex>, Vec<u32>)) {
 /// 30:1 into the horizontal/vertical STREAKS the operator screenshotted
 /// (2026-07-04). With metre-true UVs, `tile_scale` means tiles-per-metre and
 /// grain looks the same on every surface size.
-fn planar_uv(p: [f32; 3], n: [f32; 3]) -> [f32; 2] {
+pub(crate) fn planar_uv(p: [f32; 3], n: [f32; 3]) -> [f32; 2] {
     let an = [n[0].abs(), n[1].abs(), n[2].abs()];
     if an[1] >= an[0] && an[1] >= an[2] {
         [p[0], p[2]] // floor / ceiling: XZ plane
@@ -3181,10 +3370,13 @@ mod tests {
         // Locks the embedded wall_materials.ron against a syntax break (which would otherwise
         // silently degrade every wall to grid-grey). Update the count if you add/remove a material.
         let mats = wall_materials();
-        assert_eq!(mats.len(), 10, "all 10 wall materials parse");
-        // The two guards (ship homes increment 7) name the guard row; every other material none.
-        assert!(mats.iter().filter(|m| m.form.is_some()).all(|m| m.form.as_deref() == Some("guard")));
-        assert_eq!(mats.iter().filter(|m| m.form.is_some()).count(), 2, "the Steel and Oak balustrades");
+        assert_eq!(mats.len(), 11, "all 11 wall materials parse");
+        // The two guards (ship homes increment 7) name the guard row, the greenhouse's glass a build
+        // of data/homes/greenhouses.ron; every other material none.
+        let forms: Vec<&str> = mats.iter().filter_map(|m| m.form.as_deref()).collect();
+        assert_eq!(forms, ["guard", "guard", "venlo"]);
+        let builds = crate::greenhouse::Builds::load(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
+        assert!(builds.of("venlo").is_some(), "the greenhouse's glass names a build that is there");
         let steel = wall_material(1).expect("steel id 1 present");
         assert_eq!(steel.name, "Steel");
         assert_eq!(steel.color.3, 1.0, "steel is opaque");
@@ -3204,7 +3396,7 @@ mod tests {
     }
 
     fn wall(a: (f32, f32), b: (f32, f32), openings: Vec<Opening>) -> InteriorWall {
-        InteriorWall { finish: Default::default(), a, b, base: 0.0, height: 3.0, material: 1, openings, thickness: None, layers: Vec::new() }
+        InteriorWall { part: Default::default(), finish: Default::default(), a, b, base: 0.0, height: 3.0, material: 1, openings, thickness: None, layers: Vec::new() }
     }
 
     #[test]
@@ -3299,8 +3491,8 @@ mod tests {
     fn clip_pulls_a_mid_span_t_back_to_the_face() {
         // M runs along +X at z=0, 0.4 m thick (half 0.2). W comes up from (5,-3) and its end (5,0.1)
         // lands INSIDE M's body; it should clip back to M's NEAR face at z = -0.2.
-        let m = InteriorWall { finish: Default::default(), a: (0.0, 0.0), b: (10.0, 0.0), base: 0.0, height: 3.0, material: 1, openings: vec![], thickness: Some(0.4), layers: Vec::new() };
-        let w = InteriorWall { finish: Default::default(), a: (5.0, -3.0), b: (5.0, 0.1), base: 0.0, height: 3.0, material: 1, openings: vec![], thickness: Some(0.1), layers: Vec::new() };
+        let m = InteriorWall { part: Default::default(), finish: Default::default(), a: (0.0, 0.0), b: (10.0, 0.0), base: 0.0, height: 3.0, material: 1, openings: vec![], thickness: Some(0.4), layers: Vec::new() };
+        let w = InteriorWall { part: Default::default(), finish: Default::default(), a: (5.0, -3.0), b: (5.0, 0.1), base: 0.0, height: 3.0, material: 1, openings: vec![], thickness: Some(0.1), layers: Vec::new() };
         let walls = vec![m, w];
         let (clipped, dist) = clip_end_to_walls((5.0, 0.1), (5.0, -3.0), 1, &walls, |_| true);
         assert!((clipped.1 + 0.2).abs() < 1e-3, "clipped to M near face z=-0.2, got {clipped:?}");
@@ -3309,7 +3501,7 @@ mod tests {
 
     #[test]
     fn clip_leaves_a_free_end_alone() {
-        let m = InteriorWall { finish: Default::default(), a: (0.0, 0.0), b: (10.0, 0.0), base: 0.0, height: 3.0, material: 1, openings: vec![], thickness: Some(0.4), layers: Vec::new() };
+        let m = InteriorWall { part: Default::default(), finish: Default::default(), a: (0.0, 0.0), b: (10.0, 0.0), base: 0.0, height: 3.0, material: 1, openings: vec![], thickness: Some(0.4), layers: Vec::new() };
         let walls = vec![m];
         let (clipped, dist) = clip_end_to_walls((5.0, 5.0), (5.0, 3.0), 99, &walls, |_| true);
         assert_eq!(dist, 0.0, "a free end in open space is unchanged");
@@ -3494,7 +3686,7 @@ mod tests {
     #[test]
     fn introspection_json_is_valid_with_a_derived_block() {
         let mut h = box_only();
-        h.walls = vec![InteriorWall { finish: Default::default(), a: (5.0, 5.0), b: (10.0, 5.0), base: 0.0, height: 3.0, material: 1, openings: vec![], thickness: None, layers: Vec::new() }];
+        h.walls = vec![InteriorWall { part: Default::default(), finish: Default::default(), a: (5.0, 5.0), b: (10.0, 5.0), base: 0.0, height: 3.0, material: 1, openings: vec![], thickness: None, layers: Vec::new() }];
         let s = h.to_introspection_json();
         let v: serde_json::Value = serde_json::from_str(&s).expect("valid JSON");
         let d = &v["derived"];
@@ -3818,7 +4010,7 @@ mod storey_tests {
     }
 
     fn slab(a: (f32, f32), b: (f32, f32), top: f32) -> FloorSlab {
-        FloorSlab { a, b, top, thickness: 0.25, material: SlabMaterial::Solid, label: None }
+        FloorSlab { a, b, top, thickness: 0.25, material: SlabMaterial::Solid, label: None, roof_eaves: None, greenhouse: None }
     }
 
     fn zone(id: &str, origin: (f32, f32, f32), size: (f32, f32, f32)) -> Zone {

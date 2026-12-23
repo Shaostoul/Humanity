@@ -8,20 +8,22 @@
 //
 // Edit it in Notepad: a tree is one line, a block of beds is one line. Positions are the design's
 // metres, as data/homes/homestead.ron measures them: x along the ship's axis (0 is the street),
-// z round the floor (0 is the fence to the next plot round). The garden is x 0 to 34, z 0 to 34;
-// the walk from the gate on the street (0, 31) to the house's front door (31.5, 34) stays clear
+// z round the floor (0 is the line of the next plot round). The garden is x 0 to 34, z 0 to 34;
+// the walk from the street (0, 31) to the house's front door (31.5, 34) stays clear
 // (crates/humanity-ship/src/gardens.rs, `the_homestead_s_garden_is_planted`). Every plant is a row
 // of data/plants.csv.
 //
 // WHY THIS LAYOUT.
-// - The orchard: two rows along the far fence, 4 m apart in the row and 4.5 m between rows. In the
+// - The orchard: two rows along the far side, 4 m apart in the row and 4.5 m between rows. In the
 //   ground a dwarf fig grows to about 1.8 m tall and 1.5 m across, a Dwarf Cavendish banana to
 //   3 m and 2 m (data/plants_visual.ron cites both), and citrus on dwarfing Flying Dragon rootstock
 //   under 1.8 m (UC Ventura County's citrus answers; the orange's stage model draws 2.8 m). A
 //   dense citrus row stands 1.5 to 2.1 m apart (UF/IFAS HS1308); 4 m leaves room to walk round
 //   each tree and pick it from every side. The bananas stand together, as a banana mat is
 //   planted, so they shelter each other's big leaves.
-// - Raspberries along the street fence, a cane row 3 m apart.
+// - Raspberries along the street, a row 18 m long on posts and wires of its own, so nothing has to
+//   stand on the plot's line to hold it. A plant every 1.5 m makes one hedge of them: the drawn bush
+//   is 1.7 m across.
 // - The kitchen beds: grow beds 2 x 1 m (data/machines/catalog.ron `grow_bed`), reachable from
 //   both sides, with 0.6 to 0.8 m paths between them: wide enough to kneel in and push a barrow.
 //   Each column of beds holds one crop, as a gardener rotates a crop round the beds year by year.
@@ -40,7 +42,7 @@
             origin: (6.0, 22.5), rows: 2, cols: 8, spacing: (2.8, 1.7)),
     ],
     plants: [
-        // The orchard's first row, along the far fence.
+        // The orchard's first row, along the far side.
         (plant: "fig", at: (3.0, 2.5), growth: Some(0.9)),
         (plant: "fig", at: (7.0, 2.5), growth: Some(0.85)),
         (plant: "fig", at: (11.0, 2.5), growth: Some(0.9)),
@@ -57,13 +59,12 @@
         (plant: "orange", at: (21.0, 7.0), growth: Some(0.9)),
         (plant: "fig", at: (25.0, 7.0), growth: Some(0.85)),
         (plant: "fig", at: (29.0, 7.0), growth: Some(0.9)),
-        // Raspberries along the street fence.
-        (plant: "raspberry", at: (1.2, 11.0)),
-        (plant: "raspberry", at: (1.2, 14.0)),
-        (plant: "raspberry", at: (1.2, 17.0)),
-        (plant: "raspberry", at: (1.2, 20.0)),
-        (plant: "raspberry", at: (1.2, 23.0)),
-        (plant: "raspberry", at: (1.2, 26.0)),
+    ],
+    // Cane fruit on posts and wires: the two end posts, and how far apart the plants stand. A row may
+    // also set posts_every, post_height, wire_height and arm (the crosspiece), metres.
+    rows: [
+        // Raspberries along the street.
+        (plant: "raspberry", from: (1.2, 9.5), to: (1.2, 27.5), every: 1.5),
     ],
     // The ground the garden stands on, so neither the garden, the open grass beside the house (the
     // hens' forage) nor the hens' run shows the deck's bare steel: grass and soil in patches,

@@ -17,6 +17,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use crate::gui::theme::Theme;
+use crate::gui::widgets::hint::Hint;
 use crate::gui::widgets::window_fit::Fitted as _; // every window fits a phone (2026-11-23)
 
 /// A single help topic loaded from `data/help/topics.json`.
@@ -164,7 +165,7 @@ pub fn help_button(
         );
     }
 
-    if response.clicked() {
+    if response.called(humanity_core::i18n::t("menu.help")).hint("help.topic_hint").clicked() {
         *active_topic = Some(topic_id.to_string());
         true
     } else {

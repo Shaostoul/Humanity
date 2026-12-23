@@ -38,6 +38,8 @@ pub const CREATURES: u64 = 0x4352_4541_5455_5245;
 pub const COMBAT: u64 = 0x434F_4D42_4154_2121;
 /// FireSystem's: whether a fire spreads to its neighbour.
 pub const FIRE: u64 = 0x4649_5245_5350_5244;
+/// When an attack comes, and which (attacks.rs).
+pub const ATTACKS: u64 = 0x4154_5441_434B_5321;
 
 /// One system's own random stream (BUG-333, 2026-11-20). It starts from the run's seed mixed with
 /// the system's salt when the run set a seed (`for_system`), and from the operating system's

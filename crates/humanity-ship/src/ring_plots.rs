@@ -546,8 +546,8 @@ mod tests {
     /// whole plot at 5 m, the streets' at 3 m and the shared halls', each a flat pane with glazing
     /// bars, a body's default roof from when a home was a box in space. It was not intentional. So
     /// every zone on the floor and the homestead stand open (`open_roof`) and draw no ceiling, the
-    /// walks have no glass lid, and the greenhouses keep their warmth under glass lids of their own
-    /// at the plot's full height, which start no storey. A home pod under the floor had the same
+    /// walks have no glass lid, and the greenhouses keep their warmth under pitched glass roofs of
+    /// their own (greenhouse.rs), which start no storey. A home pod under the floor had the same
     /// default glass pane, flush on its ceiling slabs and across its lift's shaft: open too.
     #[test]
     fn the_ring_floor_has_one_roof_overhead() {
@@ -563,13 +563,11 @@ mod tests {
         let body = &design.body;
         assert!(body.open_roof, "the homestead stands open under the band roof");
         let lids: Vec<_> = body.floors.iter().filter(|s| s.material == SlabMaterial::Glass).collect();
-        assert_eq!(lids.len(), 4, "a glass lid over each of the four greenhouses");
-        for s in &lids {
-            assert!((s.top - body.height).abs() < 1e-4, "{:?} lies at the plot's full height", s.label);
-        }
+        assert_eq!(lids.len(), 4, "a glass roof over each of the four greenhouses");
+        assert!(lids.iter().all(|s| s.greenhouse.is_some()), "every glass roof on the plot is a greenhouse's");
         let mut unlidded = body.clone();
         unlidded.floors.retain(|s| s.material != SlabMaterial::Glass);
-        assert_eq!(body.storeys().len(), unlidded.storeys().len(), "a lid at the plot's height starts no storey");
+        assert_eq!(body.storeys().len(), unlidded.storeys().len(), "a greenhouse's roof starts no storey");
         // The game draws the player's OWN home, data/homes/homestead.ron, which a fresh install
         // starts as the shipped copy without its note; the first fix changed only the shipped copy,
         // and the rig still drew the pane over the plot. Not pinned byte for byte: the editor's

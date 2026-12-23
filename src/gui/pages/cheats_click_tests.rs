@@ -124,3 +124,23 @@ fn the_cheats_are_greyed_until_dev_mode_and_the_switch_then_each_does_what_it_sa
     assert!(state.acting.pending_cheat_spawn.as_ref().is_some_and(|a| a.attacker), "Spawn as an attacker says so of the next one");
     assert!(drawn(&ctx, &mut theme, &mut state, t("cheats.shared_world_rule")), "the shared world's travel rule is said in words");
 }
+
+/// The Attacks card's three buttons each ask for what they say, and it says whether one is on, or that
+/// none can start while Attacks are Off.
+///
+/// RED 2026-12-22 with Next step asking for a start.
+#[test]
+fn an_attack_is_started_stepped_and_called_off_from_the_cheats_page() {
+    use humanity_systems::attacks::Ask;
+    let mut state = GuiState::default();
+    state.prefs.settings.play_mode = PlayMode::Dev;
+    let (ctx, mut theme) = crate::gui::pages::apps::tests::ctx_and_theme();
+    theme.cheats_enabled = true;
+    assert!(drawn(&ctx, &mut theme, &mut state, t("cheats.attack_none")), "it says none is on");
+    for (key, ask) in [("cheats.attack_start", Ask::Start), ("cheats.attack_next", Ask::Next), ("cheats.attack_stop", Ask::Stop)] {
+        click(&ctx, &mut theme, &mut state, t(key));
+        assert_eq!(state.acting.pending_attack_ask.take(), Some(ask), "{key}");
+    }
+    state.prefs.settings.set_level("attacks", "off");
+    assert!(drawn(&ctx, &mut theme, &mut state, t("cheats.attack_off")), "Off, it says why none can start");
+}

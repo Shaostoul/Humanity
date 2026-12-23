@@ -9,6 +9,8 @@
  *    44x44 pt for all controls", and WCAG 2.2's 2.5.5, 44 by 44 CSS pixels). A link inside a
  *    sentence is exempt, as WCAG exempts it ("Inline: The target is in a sentence");
  *  - CUT: words cut off by the edge of what holds them, with no ellipsis to say so;
+ *  - NAME: a button or a link that shows only a symbol or an icon, with no name for a screen reader
+ *    to say and the hint card to open with (docs/design/ui-system.md "Hints");
  *  - KEYBOARD: a text box focused with the screen made as short as the keyboard leaves it (about
  *    330 CSS pixels upright and 190 sideways, as on his phone) is not on screen, or is covered by
  *    something fixed over it.
@@ -55,7 +57,7 @@ const TABS = 4; // pages measured at once
 
 /**
  * The measurement, run inside the page (as a function's source, so the test can run it on its own
- * pages). Returns { faults: [string], boxes: [selector] }: FIT, TAP and CUT faults now, and a
+ * pages). Returns { faults: [string], boxes: [selector] }: FIT, TAP, NAME and CUT faults now, and a
  * selector for each text box for the keyboard step.
  */
 function MEASURE(touch) {
@@ -140,6 +142,13 @@ function MEASURE(touch) {
     if (r.width < touch - 0.5 || r.height < touch - 0.5) {
       faults.push(`TAP: <${el.tagName.toLowerCase()}> "${words(el)}" is ${Math.round(r.width)} x ${Math.round(r.height)} (a finger needs ${touch} x ${touch})`);
     }
+  }
+  for (const el of scope.querySelectorAll('button, a[href], summary, [role=button]')) {
+    // A symbol or an icon with no name: nothing says what it is (docs/design/ui-system.md "Hints").
+    if (!shown(el) || el.closest('[data-no-tip]') || /[\p{L}\p{N}]/u.test(el.innerText || '')) continue;
+    if (['aria-label', 'data-tip-title', 'data-native-title', 'title'].some((k) => (el.getAttribute(k) || '').trim())) continue;
+    if ([...el.querySelectorAll('img')].some((i) => i.alt.trim())) continue;
+    faults.push(`NAME: <${el.tagName.toLowerCase()}> "${words(el)}" shows no words and has no name`);
   }
   for (const el of scope.querySelectorAll('*')) {
     if (!shown(el)) continue;

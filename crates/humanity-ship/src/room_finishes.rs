@@ -112,14 +112,17 @@ pub struct TrimMaterial {
     pub metallic: f32,
 }
 
-/// How one trim group is drawn: (rgba, metallic, roughness, shader material type). What the home's
-/// trim family fills its slot's material with (engine/home_meshes.rs).
+/// How one trim group is drawn: (rgba, metallic, roughness, shader material type, pattern). What the
+/// home's trim family fills its slot's material with (engine/home_meshes.rs). A neighbour's walls, roof
+/// and fences are groups of it too, each in a row of data/ship/looks.ron (`ship_looks::Look::as_group`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TrimLook {
     pub rgba: [f32; 4],
     pub metallic: f32,
     pub roughness: f32,
     pub material_type: f32,
+    /// The shader's `material.params2`: a ship look's pattern, all 0 for a material without one.
+    pub params2: [f32; 4],
 }
 
 impl TrimMaterial {
@@ -135,7 +138,7 @@ impl TrimMaterial {
             TrimLookKind::Wood => (0.0, 3.0),
             TrimLookKind::Metal => (self.metallic, 1.0),
         };
-        TrimLook { rgba, metallic, roughness: self.roughness, material_type: ty }
+        TrimLook { rgba, metallic, roughness: self.roughness, material_type: ty, params2: [0.0; 4] }
     }
 }
 

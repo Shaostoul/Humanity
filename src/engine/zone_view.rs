@@ -71,7 +71,7 @@ pub(crate) const MATERIAL_TYPE_FLAT_ZONE: f32 = 28.0;
 /// look's pattern packed (`humanity_ship::ship_looks::Look::shader_params2`), drawn by
 /// `ship_look` in 90-fragment-main.wgsl from the vertex's metres on its surface. Listed with the
 /// other types in renderer/materials.rs.
-pub(crate) const MATERIAL_TYPE_SHIP_LOOK: f32 = 29.0;
+pub(crate) const MATERIAL_TYPE_SHIP_LOOK: f32 = humanity_ship::ship_looks::MATERIAL_TYPE;
 
 /// How often the ship's files are checked for a change while reuse is on.
 const RECHECK: Duration = Duration::from_secs(1);
@@ -482,7 +482,7 @@ impl ZoneViewState {
     pub(crate) fn world_rings(&self) -> Option<(Vec<(DVec3, f64)>, Reach)> {
         let w = self.loaded.as_ref()?.result.as_ref().ok()?;
         let far = &w.drums.far_plots;
-        Some((w.rings.iter().map(|r| (DVec3::new(r.x0, r.axis_y, r.axis_z), r.floor_radius_m)).collect(), Reach { glass_m: far.glass_m, whole_m: far.whole_m, plain_m: far.plain_m, trees_m: far.trees_m }))
+        Some((w.rings.iter().map(|r| (DVec3::new(r.x0, r.axis_y, r.axis_z), r.floor_radius_m)).collect(), Reach { bars_m: far.bars_m, whole_m: far.whole_m, plain_m: far.plain_m, trees_m: far.trees_m }))
     }
 
     /// Let every mesh go (switched off, or the shell changed with reuse off).

@@ -27,7 +27,7 @@ use humanity_core::input::bindings::GameAction;
 /// Every verb's key, in the order `poll_showcase_request` takes them (and so the order a request's
 /// verbs run in, on either transport). The test `the_showcase_poll_takes_every_verb_in_order`
 /// reads the poll and holds it to this list.
-pub(crate) const KEYS: &[&str] = &["reload_data", "walk", "illness", "gameplay", "face", "hold", "console", "time", "time_scale", "weather", "enter", "cam", "spawn_creature"];
+pub(crate) const KEYS: &[&str] = &["reload_data", "walk", "illness", "gameplay", "face", "hold", "console", "time", "time_scale", "weather", "enter", "cam", "spawn_creature", "attack"];
 
 /// The keys a verb reads beside its own (`hold_s` with `hold`, `weather_wind` with `weather`):
 /// not verbs, and not refused by the headless transport.
@@ -88,6 +88,9 @@ pub(crate) enum Verb {
     /// ahead of the player (2 when left out), on the attackers' side with the third word.
     /// `{"spawn_creature":"0"}` (`None`) takes every creature away, as Despawn all does.
     SpawnCreature(Option<crate::gui::areas::acting::SpawnAsk>),
+    /// `{"attack":"start"}` (alien invasions rung 2, 2026-12-22): the Cheats page's attack
+    /// buttons, for a rig: `start` one now, end the step it is in (`next`), or `stop` it.
+    Attack(humanity_systems::attacks::Ask),
 }
 
 /// What a verb's value said that the verb cannot take: the sentence for the log, after
@@ -140,6 +143,12 @@ impl Verb {
             "spawn_creature" => match parse_spawn(&raw) {
                 Some(ask) => Ok(Verb::SpawnCreature(ask)),
                 None => Err(format!("spawn_creature wants \"species[,metres ahead[,attacker]]\" or 0, not {raw:?}")),
+            },
+            "attack" => match raw.as_str() {
+                "start" => Ok(Verb::Attack(humanity_systems::attacks::Ask::Start)),
+                "next" => Ok(Verb::Attack(humanity_systems::attacks::Ask::Next)),
+                "stop" => Ok(Verb::Attack(humanity_systems::attacks::Ask::Stop)),
+                _ => Err(format!("attack wants start, next or stop, not {raw:?}")),
             },
             "console" => Ok(Verb::Console(raw)),
             "time" => Ok(Verb::TimeOfDay(raw.parse::<f32>().ok()?)),
@@ -245,6 +254,10 @@ impl Verb {
                 let said = format!("spawn_creature -> {} {} m ahead{}", ask.species, ask.ahead_m, if ask.attacker { ", an attacker" } else { "" });
                 state.gui_state.acting.pending_cheat_spawn = Some(ask);
                 Some(said)
+            }
+            Verb::Attack(ask) => {
+                state.gui_state.acting.pending_attack_ask = Some(ask);
+                Some(format!("attack -> {ask:?}"))
             }
             Verb::Enter => {
                 if !state.gui_state.apply_last_pairing() {

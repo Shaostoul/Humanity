@@ -27,6 +27,29 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "A pixel asks only the lamps that can reach it" (BUG-685)
+
+- The lamps' box (BUG-631) is cut into slices that list their lamps, so a lit street or room costs what its own lamps do. No light changes and there is no new setting.
+- Settings, Graphics, "Tiled light lists" is unchanged: it is still what lets a scene hold more than 256 lamps. It no longer saves time in a scene of fewer.
+- `docs/FEATURES.md` and the lighting docs, where they say that every pixel asks every lamp.
+
+### 2026-12-22, a server can serve the website itself, calls included (BUG-682, BUG-684)
+
+From a `client/` folder, with no nginx. Its menu links gave the front page, and its pages were forbidden the
+microphone and the camera. Updated in the commit: BUGS.md, SELF-HOSTING.md. To check: tor-onion-service.md (`client/`).
+
+### 2026-12-22, "The first attack on the ship" (alien invasions rung 2, alien-invasions.md section 10)
+
+What a person sees: Settings > Gameplay has a new row, Attacks (Off, Few, Normal; Few at first). After ten
+hours played, now and then a card at the top of the screen warns that something is moving inside a crate in
+the mall's yard. Ten minutes later hive drones come out, break the provisions market's goods door, eat and
+leave. A ring shows the door and its distance. Nobody has to go, a home is never the target, and it ends by
+itself. An amber lamp hangs over the door during the warning and a red one after it. The crew mend the door
+an hour of play later. The Cheats page has an Attacks card that starts one now. In your own world only.
+Updated in the commit: alien-invasions.md, creatures-and-combat.md, dev-ipc.md, FEATURES.md, STATUS.md, the
+modder guide creatures.md and its Library copy. Out of date: the help topic for Settings > Gameplay, the help
+topic for the Cheats page, and any page that says nothing attacks the ship.
+
 ### 2026-12-22, a one-to-one call outlives a server restart (BUG-679)
 
 It ended whenever the chat connection dropped. Updated in the commit: BUGS.md, calls-and-voice-rooms.md (2.5),

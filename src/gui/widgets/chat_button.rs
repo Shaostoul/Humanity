@@ -76,6 +76,7 @@ fn button(ui: &mut Ui, theme: &Theme, size: f32, shown: &Shown, band: Option<(Co
     let band = band.map(|(c, _)| c);
     // Its hint under both rows of the top menu, never over the secondary row (escape_menu.rs); on a
     // band at the window's bottom, by the button itself.
+    let resp = resp.called(shown.label);
     let resp = if band.is_some() {
         resp.hint(shown.hint)
     } else {

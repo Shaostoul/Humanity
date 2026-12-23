@@ -68,10 +68,10 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
             //    rooms are created on the active level; multistory homes + the mall stack in Y.
             ui.horizontal(|ui| {
                 ui.label(RichText::new(t("construction.page.rooms_storey")).size(theme.font_size_small).color(theme.text_muted()));
-                if crate::gui::widgets::touch::small_button(ui, "-").hint("construction.page.rooms_level_down_hint").clicked() { state.build.construction_level -= 1; }
+                if crate::gui::widgets::touch::small_button(ui, "-").called(t("construction.storeys.below")).hint("construction.page.rooms_level_down_hint").clicked() { state.build.construction_level -= 1; }
                 let lvl = state.build.construction_level;
                 ui.label(RichText::new(humanity_ship::levels::level_name(lvl)).strong().color(theme.accent()));
-                if crate::gui::widgets::touch::small_button(ui, "+").hint("construction.page.rooms_level_up_hint").clicked() { state.build.construction_level += 1; }
+                if crate::gui::widgets::touch::small_button(ui, "+").called(t("construction.storeys.above")).hint("construction.page.rooms_level_up_hint").clicked() { state.build.construction_level += 1; }
             });
             let active_level = state.build.construction_level;
             let here = state.build.construction_rooms.iter().filter(|r| r.level == active_level).count();
@@ -180,13 +180,13 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     // height; adjacency is level-aware so a stacked room never cuts a door downward.
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(t("construction.page.rooms_storey")).size(theme.font_size_small).color(theme.text_muted()));
-                        if crate::gui::widgets::touch::small_button(ui, "-").hint("construction.page.rooms_storey_down_hint").clicked() {
+                        if crate::gui::widgets::touch::small_button(ui, "-").called(t("construction.page.rooms_storey_down")).hint("construction.page.rooms_storey_down_hint").clicked() {
                             state.build.construction_rooms[ri].level -= 1;
                             state.build.construction_dirty = true;
                         }
                         let rl = state.build.construction_rooms[ri].level;
                         ui.label(RichText::new(humanity_ship::levels::level_name(rl)).color(theme.text_secondary()));
-                        if crate::gui::widgets::touch::small_button(ui, "+").hint("construction.page.rooms_storey_up_hint").clicked() {
+                        if crate::gui::widgets::touch::small_button(ui, "+").called(t("construction.page.rooms_storey_up")).hint("construction.page.rooms_storey_up_hint").clicked() {
                             state.build.construction_rooms[ri].level += 1;
                             state.build.construction_dirty = true;
                         }

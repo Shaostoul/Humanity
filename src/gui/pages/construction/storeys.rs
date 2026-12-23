@@ -15,6 +15,7 @@
 use super::*;
 use crate::gui::widgets::Hint;
 use humanity_core::i18n::{t, tf, tn};
+use humanity_ship::greenhouse::{Builds, GreenhouseRoof, Ridge};
 use humanity_ship::home_structure::{storey_index, SlabMaterial};
 use humanity_ship::storey_edits::{
     add_floor_slab, cut_away_of, left_standing_without, new_slab_top, remove_floor_slab, slab_name, storey_name, CutAway,
@@ -33,6 +34,9 @@ pub struct StoreyEditor {
     /// Index into the edited body's `floors` of the selected slab, whose detail fills the right
     /// panel. Every pick of something else lets go of it.
     pub slab_selected: Option<usize>,
+    /// The ways a greenhouse can be built (data/homes/greenhouses.ron's ids), and the selected slab
+    /// they were read for: read when another slab is picked, never every frame.
+    pub greenhouse_builds: Option<(usize, Vec<String>)>,
     /// The floor-slab drawing tool, while it is on. It is a shape of the drawing tool: the wall
     /// tool's `construction_wall_mode` is on with it, so the view's clicks, its corner marker and
     /// its right-click-to-stop all work as they do for walls (engine/editor_storeys.rs).
@@ -95,11 +99,11 @@ pub(super) fn draw_storey_section(ui: &mut egui::Ui, theme: &Theme, state: &mut 
     ui.horizontal(|ui| {
         ui.label(RichText::new(t("construction.storeys.storey")).size(theme.font_size_small).color(theme.text_muted()));
         // "-" and "+" are signs, the same in every language.
-        if ui.add_enabled(es.index > 0, egui::Button::new("-").small()).hint("construction.storeys.below_hint").clicked() {
+        if ui.add_enabled(es.index > 0, egui::Button::new("-").small()).called(t("construction.storeys.below")).hint("construction.storeys.below_hint").clicked() {
             go_to = Some(es.index - 1);
         }
         ui.label(RichText::new(storey_name(es.index)).strong().color(theme.accent()));
-        if ui.add_enabled(es.has_above(), egui::Button::new("+").small()).hint("construction.storeys.above_hint").clicked() {
+        if ui.add_enabled(es.has_above(), egui::Button::new("+").small()).called(t("construction.storeys.above")).hint("construction.storeys.above_hint").clicked() {
             go_to = Some(es.index + 1);
         }
         ui.label(RichText::new(tf("construction.storeys.of_count", &[("count", &es.count)])).size(theme.font_size_small).color(theme.text_muted()));
@@ -201,6 +205,12 @@ pub(super) fn draw_slab_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     let storey = hs.storey_of_y(s.top);
     let starts = hs.storeys().iter().any(|st| s.is_floor_of(st));
     let standing = left_standing_without(hs, i);
+    let editor = &mut state.build.construction_storeys;
+    if editor.greenhouse_builds.as_ref().is_none_or(|(of, _)| *of != i) {
+        let ids = Builds::load(&humanity_core::storage::data_dir()).builds.into_iter().map(|b| b.id).collect();
+        editor.greenhouse_builds = Some((i, ids));
+    }
+    let builds = editor.greenhouse_builds.as_ref().map(|(_, ids)| ids.clone()).unwrap_or_default();
 
     ui.label(RichText::new(name).strong().size(theme.font_size_body).color(theme.text_primary()));
     let top = format!("{:.2}", s.top);
@@ -273,6 +283,9 @@ pub(super) fn draw_slab_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
             SlabMaterial::Glass => t("construction.storeys.material_glass_note"),
         };
         ui.label(RichText::new(what).size(theme.font_size_small).color(theme.text_muted()));
+        if s.material == SlabMaterial::Glass {
+            changed |= draw_greenhouse_roof(ui, theme, &mut s.greenhouse, &builds);
+        }
     }
 
     ui.add_space(theme.spacing_md);
@@ -330,6 +343,35 @@ pub(super) fn draw_slab_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
         // stays in view.
         select_slab(state, i);
     }
+}
+
+/// A GLASS SLAB'S ROOF: flat glass somebody can stand on, or a greenhouse's pitched roof, by its way of
+/// building (`builds`: data/homes/greenhouses.ron's ids) and which way its ridge runs. True: changed.
+fn draw_greenhouse_roof(ui: &mut egui::Ui, theme: &Theme, roof: &mut Option<GreenhouseRoof>, builds: &[String]) -> bool {
+    let was = roof.clone();
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(t("construction.storeys.roof")).color(theme.text_muted()));
+        if ui.selectable_label(roof.is_none(), t("construction.storeys.roof_flat")).hint("construction.storeys.roof_flat_hint").clicked() {
+            *roof = None;
+        }
+        for id in builds {
+            let on = roof.as_ref().is_some_and(|r| r.build == *id);
+            let name = if builds.len() > 1 { format!("{} ({id})", t("construction.storeys.roof_greenhouse")) } else { t("construction.storeys.roof_greenhouse").to_string() };
+            if ui.selectable_label(on, name).hint("construction.storeys.roof_greenhouse_hint").clicked() {
+                *roof = Some(GreenhouseRoof { build: id.clone(), ridge: roof.as_ref().map_or(Ridge::Z, |r| r.ridge) });
+            }
+        }
+    });
+    if let Some(r) = roof {
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(t("construction.storeys.ridge")).color(theme.text_muted()));
+            // The axis letters are the same in every language.
+            ui.selectable_value(&mut r.ridge, Ridge::X, "x").hint("construction.storeys.ridge_hint");
+            ui.selectable_value(&mut r.ridge, Ridge::Z, "z").hint("construction.storeys.ridge_hint");
+        });
+        ui.label(RichText::new(t("construction.storeys.roof_greenhouse_note")).size(theme.font_size_small).color(theme.text_muted()));
+    }
+    *roof != was
 }
 
 /// The console's storey and floor-slab verbs (`exec_construction_command` hands them here):

@@ -405,7 +405,7 @@ fn ring_env(p: vec3<f32>, n: vec3<f32>, seen: vec4<f32>) -> vec3<f32> {
     let up = to_axis + along * t;
     let r = max(length(up), 1.0e-3);
     let ends = camera.ring_shade[2].xy;
-    if (t < ends.x || t > ends.y || r > above.w + 0.3 + 0.002 * length(p - camera.view_pos.xyz)) {
+    if (t < ends.x || t > ends.y || r > above.w + min(0.3 + 0.002 * length(p - camera.view_pos.xyz), 4.0)) {
         return vec3<f32>(0.0);
     }
     let w = 0.5 + 0.5 * dot(n, up) / r;

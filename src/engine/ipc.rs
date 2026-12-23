@@ -846,7 +846,7 @@ pub(crate) fn ignore_file_request(path: &std::path::Path, now: std::time::Instan
 ///
 /// THE VERB TABLE (the headless sim runner, increment 5, 2026-11-20): the verbs that change the
 /// simulation (walk, illness, gameplay, face, hold, console, time, time_scale, weather, enter, cam,
-/// spawn_creature) are read and run by engine/verbs.rs, the table the headless transport (`--sim verbs`,
+/// spawn_creature, attack) are read and run by engine/verbs.rs, the table the headless transport (`--sim verbs`,
 /// engine/sim_verbs.rs) runs too. This poll takes each of them through `verbs::take` at the place
 /// its block stood, so a request naming several still runs them in the order it always did, among
 /// the picture's pins around them (the order `verbs::KEYS` lists, held by a test there).
@@ -2657,6 +2657,8 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // {"spawn_creature":"hive_drone,6,attacker"}: a creature ahead of the player (engine/verbs.rs).
     // After `cam`, so a rig can say where to stand and what to put there in one request.
     crate::engine::verbs::take(state, &grab, "spawn_creature");
+    // {"attack":"start"}: an attack on the ship, started, stepped on or called off (engine/attacks.rs).
+    crate::engine::verbs::take(state, &grab, "attack");
 }
 
 /// Drive the live broadcast for one frame (v0.853). Called right before
@@ -5267,6 +5269,8 @@ pub(crate) fn recorder_frame(state: &EngineState, t: f64, dt: f32) -> serde_json
         // on, the ceiling, the room the HUD names, the ladder, the elevator cars, the
         // landings so far. What verify-storeys judges.
         "storey": crate::engine::storey_probe::frame_json(state),
+        // The attack on the ship, null when there is none (engine/attacks.rs).
+        "attack": crate::engine::attacks::json(state),
     })
 }
 
@@ -6742,11 +6746,13 @@ mod household_ipc_tests {
     /// THE PROBE REPORTS THE HOUSEHOLD (plan 5, 2A; what verify-copresence --household judges). A
     /// game at home on p2 on server `did:hum:ProbeServer`: Ada's permit for p1 held, the relay having
     /// said it works; a permit for p2 given to Bo, taken. p1 is usable, walkable and lit, and the
-    /// ship has it open; p1's corridor doors stand three quarters open. The probe names me (my whole
+    /// ship has it open. The probe names me (my whole
     /// key and my id as the relay holds plots under it), the server, my plot, Bo's row with his
     /// permit standing, the given row as "taken", the held row as "works", the open plots, how many
-    /// lights the lit plot adds (some), and every neighbour plot's corridor mouths: p1's open to me
-    /// (`others_only` false) and three quarters open, p3's shut to me and closed, none for my own p2.
+    /// lights the lit plot adds (some), and every neighbour plot's corridor mouths: none, listed as
+    /// none, on the shipped ship, whose front walks cross open ground (2026-12-22); with its streets
+    /// walled, p1's open to me (`others_only` false) and three quarters open, p3's shut to me and
+    /// closed; my own p2 is not listed.
     /// And the recorder writes it into its done JSON beside `shared_build`.
     ///
     /// Seen red 2026-10-12 before the probe was wired (`"household"` not yet in the recorder's done
@@ -6757,11 +6763,14 @@ mod household_ipc_tests {
         let mut ship = ShipStructure::load_and_assemble_shipped(&dir, Some("p2")).unwrap();
         let p1: BTreeSet<String> = BTreeSet::from(["p1".to_string()]);
         ship.open = OpenPlots { plots: p1.clone(), lit: Some("p1".into()) };
-        let tail = neighbour_panel_placements(&ship).len();
-        let all = ship_panel_placements(&ship);
-        let first_tail = all.len() - tail;
-        let doors: Vec<(PanelPlacement, f32)> =
-            all.into_iter().enumerate().map(|(i, p)| { let f = if i >= first_tail && !p.others_only { 0.75 } else { 0.0 }; (p, f) }).collect();
+        // Every door of `ship`, a neighbour's that opens for me three quarters open.
+        let doors_of = |ship: &ShipStructure| -> Vec<(PanelPlacement, f32)> {
+            let all = ship_panel_placements(ship);
+            let first_tail = all.len() - neighbour_panel_placements(ship).len();
+            all.into_iter().enumerate().map(|(i, p)| { let f = if i >= first_tail && !p.others_only { 0.75 } else { 0.0 }; (p, f) }).collect()
+        };
+        let doors = doors_of(&ship);
+        let walled = ship.clone().with_walled_streets();
 
         let me = "ab".repeat(16);
         let (ada, bo) = ("cd".repeat(16), "ef".repeat(16));
@@ -6817,13 +6826,19 @@ mod household_ipc_tests {
         assert!(v["open_lights"].as_u64().unwrap() > 0, "the lit plot adds its lights: {}", v["open_lights"]);
         let mouths = v["mouths"].as_object().unwrap();
         assert!(mouths.get("p2").is_none(), "none for my own plot");
-        let p1_mouths = mouths["p1"].as_array().unwrap();
-        assert!(!p1_mouths.is_empty());
-        for m in p1_mouths {
-            assert_eq!((m["doors"].as_u64(), m["others_only"].as_bool(), m["open"].as_f64()), (Some(2), Some(false), Some(0.75)), "p1: {m}");
+        for plot in ["p1", "p3"] {
+            assert_eq!(mouths[plot], serde_json::json!([]), "{plot}'s front walk has no doors, and says so");
         }
-        for m in mouths["p3"].as_array().unwrap() {
-            assert_eq!((m["doors"].as_u64(), m["others_only"].as_bool(), m["open"].as_f64()), (Some(2), Some(true), Some(0.0)), "p3: {m}");
+        let doors = doors_of(&walled);
+        gs.build.ship_structure = Some(walled);
+        let v = crate::engine::household_world::probe_core(&gs, &doors);
+        assert!(v["mouths"].get("p2").is_none(), "none for my own plot");
+        for (plot, others_only, open) in [("p1", false, 0.75), ("p3", true, 0.0)] {
+            let rows = v["mouths"][plot].as_array().unwrap();
+            assert_eq!(rows.len(), 2, "{plot}'s walk has a mouth at each end");
+            for m in rows {
+                assert_eq!((m["doors"].as_u64(), m["others_only"].as_bool(), m["open"].as_f64()), (Some(2), Some(others_only), Some(open)), "{plot}: {m}");
+            }
         }
         gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
 

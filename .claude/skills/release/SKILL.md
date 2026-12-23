@@ -55,6 +55,7 @@ just lints
 node scripts/bundle-web.js                        # refreshes app/web, the desktop's offline copy
 # section 4's commit and push go here; then:
 CARGO_BUILD_JOBS=4 cargo build --features native --release
+node scripts/warnings-ratchet.js native           # the app's count: GitHub does it on every push, this PC once before each release (operator, 2026-12-22)
 node scripts/warnings-ratchet.js relay            # CI's relay check (the deploy feature set, every crate's tests); also settles Cargo.lock
 ```
 

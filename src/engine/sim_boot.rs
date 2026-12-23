@@ -238,6 +238,7 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
     humanity_systems::life_support::register(&mut data_store); // ship life support: the home's air and water loops
     humanity_systems::ship_air::register(&mut data_store); // the whole ship's air, each ring's; its model comes with the registries
     humanity_systems::sealing::register(&mut data_store); // the holes in the ship and the air under its homes; its hull comes with the registries
+    humanity_systems::attacks::register(&mut data_store); // attacks on the ship: when the next one comes and the one under way
     humanity_systems::yard::register(&mut data_store); // the yard that builds the ship's next ring, and what the home gave it
     humanity_systems::mining::register(&mut data_store); // the mining drone's running costs: its data, its state, the Mining panel's requests (first-hour audit S5)
     humanity_systems::farming::weeds::register(&mut data_store); // weeds: their data and the Hoe / Mulch request
@@ -439,6 +440,9 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
         std::sync::Mutex::new(Vec::<(String, u32)>::new()),
     );
     system_runner.register(humanity_systems::combat::CombatSystem::new());
+    // Attacks on the ship (alien invasions rung 2): sends its bodies on their errands, which the
+    // behaviour system right after it walks.
+    system_runner.register(humanity_systems::attacks::AttackSystem::default());
     // AISystem (v0.761, combat arc): the behavior state machine for
     // AI creatures - predators hunt prey INCLUDING the player and
     // their bites ride the damage_events channel above.

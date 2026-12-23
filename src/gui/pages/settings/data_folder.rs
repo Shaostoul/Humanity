@@ -64,11 +64,9 @@ pub(crate) fn not_used_sample() -> Vec<UnusedFile> {
 /// what it had of it, not the copy it came with.
 pub(super) fn draw_data_folder(ui: &mut egui::Ui, theme: &Theme, live: &super::data_reload::DataReloadState, hint: HintDisplay) {
     let Some(view) = refresh::view() else { return };
-    let mut not_used = humanity_core::embedded_data::unused_files();
+    let not_used = humanity_core::embedded_data::unused_files();
     #[cfg(test)]
-    if let Some(fixed) = NOT_USED_HERE.with(|h| h.borrow().clone()) {
-        not_used = fixed;
-    }
+    let not_used = NOT_USED_HERE.with(|h| h.borrow().clone()).unwrap_or(not_used);
     let not_used = not_named_below(not_used, live);
     let result_id = egui::Id::unique("data_folder_result");
     ui.add_space(theme.spacing_lg);

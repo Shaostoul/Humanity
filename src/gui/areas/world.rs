@@ -7,6 +7,24 @@
 #[allow(unused_imports)]
 use crate::gui::*;
 
+/// What the HUD says of an attack on the ship while one is on (alien invasions rung 2, 2026-12-22;
+/// engine/attacks.rs `settle` writes it, pages/hud_attack.rs draws it).
+#[derive(Debug, Clone, PartialEq)]
+pub struct AttackView {
+    pub stage: humanity_systems::attacks::Stage,
+    /// Seconds this step can still last.
+    pub left_s: f32,
+    /// Words, as they are read: the door, what was noticed, what they are after, who they are.
+    pub place: String,
+    pub sign: String,
+    pub wants: String,
+    pub who: String,
+    /// How many are about (in the warning: how many will come).
+    pub about: usize,
+    /// How much the door still stands, 0 to 1.
+    pub door: f32,
+}
+
 /// The ship generator's ZONE VIEW (engine/zone_view.rs, docs/design/ship-generator.md section 6):
 /// the world ship the home stands on, alone or with every size of ship beside it, whole or cut open.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -103,6 +121,8 @@ pub struct WorldArea {
     /// station; planets/ships/enemies join as they become selectable.
     /// (name, render-space position, distance in meters).
     pub target_markers: Vec<(String, glam::Vec3, f64)>,
+    /// The attack on the ship under way, if there is one and you are aboard: `AttackView`.
+    pub attack: Option<AttackView>,
     /// What the game guides you to now, if anything (Maps increment 4, rung 3): `Guide`.
     #[cfg(feature = "native")]
     pub guide: Option<crate::gui::Guide>,
@@ -357,6 +377,7 @@ impl Default for WorldArea {
             room_bounds: Vec::new(),
             crew_labels: Vec::new(),
             target_markers: Vec::new(),
+            attack: None,
             #[cfg(feature = "native")]
             guide: None,
             own_home: None,

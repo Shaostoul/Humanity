@@ -703,6 +703,37 @@ test("Direct and the server cannot relay: device to device, said once, never 10f
   assert.notStrictEqual(pcs[0].connectionState, "closed", "the connection goes on");
 });
 
+// Seen red 2026-12-22 before the change, in a call and in a room: the line was said to people whose
+// call had just connected. In Chrome the search ends within some 10 ms of the devices finding each
+// other, on either side of it, so "connecting" when it ends says nothing yet.
+test("BUG-683: Direct, connected before the server's address came: nothing is said against the server", { timeout: 20000 }, async () => {
+  const searchEnds = async (chat, state) => {
+    const [pc] = chat.pcs;
+    pc.connectionState = "connecting";
+    pc.iceGatheringState = "complete";
+    pc.onicegatheringstatechange();
+    await settle();
+    assert.ok(!chat.said().some((t) => t.includes(DIRECT_LINE)), "nothing while the devices may still find each other");
+    pc.connectionState = state;
+    await chat.fire(vm.runInContext("DIRECT_FOUND_WAIT_MS", chat.ctx));
+  };
+  for (const [state, times] of [["connected", 0], ["closed", 0], ["connecting", 1]]) {
+    const call = loadChat({ mode: "direct" });
+    call.fn("startCall")(ANN, "Ann");
+    await call.handle({ type: "voice_call", from: ANN, from_name: "Ann", to: ME, action: "accept" });
+    await call.handle(reply({ call: ANN }));
+    await searchEnds(call, state);
+    assert.strictEqual(call.said().filter((t) => t.includes(DIRECT_LINE)).length, times, "a call, " + state);
+    const room = loadChat({ mode: "direct" });
+    room.fn("joinVoiceRoom")(ROOM);
+    await settle();
+    await room.handle(reply({ room: ROOM }));
+    await room.handle({ type: "voice_channel_list", channels: [{ id: 7, name: "Lounge", participants: [{ public_key: ME }, { public_key: ANN }] }] });
+    await searchEnds(room, state);
+    assert.strictEqual(room.said().filter((t) => t.includes(DIRECT_LINE)).length, times, "a room, " + state);
+  }
+});
+
 test("the protected setup is always Private, whatever this device chose", { timeout: 20000 }, async () => {
   const { pcs, handle, fn } = loadChat({ mode: "direct_public_stun", protectedOn: true });
   fn("startCall")(ANN, "Ann");

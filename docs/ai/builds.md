@@ -17,7 +17,7 @@ and testing: the passages behind docs/ai/builds.md".
 |---|---|
 | Check a change before a push | `just verify-changed` (`--plan` only prints what it would run) |
 | Run lib tests | `just test-lib`, `just test-lib <part of a name>`, `just test-lib --crate <member>` |
-| Count our warnings | `node scripts/warnings-ratchet.js relay` (CI's own check) and `native` |
+| Count our warnings | `node scripts/warnings-ratchet.js relay`; the app's (`native`) is counted by GitHub on every push, and here only before a release |
 | Run the lints | `just lints` |
 | Check the data files after an edit | `just validate-data` |
 | See why a build is waiting | `just build-slot-status` |
@@ -60,7 +60,7 @@ changed paths triggered each check, then runs it:
 | Runs | When | Why that trigger |
 |---|---|---|
 | unreferenced-pub ratchet, doc paths, doc links, the page list, the website's example of the game, the BIP39 lists, the headless walk's route, `just lints` | always | seconds of node; CI's check + lints job runs them |
-| warnings ratchet `native` and `relay` | a `.rs` file, a manifest, `Cargo.lock`, the toolchain, `.cargo/`, `vendor/` or the ratchet changed, or any path is gone | nothing else can add a warning, and a deleted file may be one a source embeds; CI deploys the relay build |
+| warnings ratchet `relay` | a `.rs` file, a manifest, `Cargo.lock`, the toolchain, `.cargo/`, `vendor/` or the ratchet changed, or any path is gone | nothing else can add a warning, and a deleted file may be one a source embeds; CI deploys the relay build. The `native` count is GitHub's (below) |
 | `scripts/lib-tests.js --crate <m>...` | a member's files changed: that member and every member depending on it (normal, build or dev), from `cargo metadata` | `src/` alone runs the engine's; `crates/humanity-ship/` runs the ship's, the simulation's and the engine's |
 | `scripts/lib-tests.js --crate <m>...` | a `data/` file changed (not `data/library/`) that a member's source names, or whose folder it reads whole: that member and its dependents, as above | a data file is code for every test that reads it (below) |
 | `scripts/lib-tests.js` (a full run) | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `vendor/`, `crates/repo_root.rs`, or anything that reaches every member | refused on a tree that already passed, recorded when it passes |
@@ -319,6 +319,10 @@ bundled one.
 
 ### What a result means
 
+- **A speed failure never blocks a push (operator, 2026-12-22).** "At this point I'd ignore speed failures.
+  We're doing too much at once. The only thing that matters is it works by not crashing." A test whose only
+  complaint is that something took too long on this busy PC is named in the commit and passed over: not
+  rerun, not chased. A crash, a panic or a wrong result still blocks.
 - **A full run that passed is not run again.** The pass is recorded against the identity of the whole
   checkout (the commit's tree, every changed or untracked file's content, `rustc -V`, the features). A
   full run on the same identity is refused, exit 0, naming when it passed. A run with a filter is
@@ -402,6 +406,13 @@ The causes found so far (the 2026-11-15 sweep and since), so the next timing tes
   the subject, and never divided by less than 1 (`tests_cost::Timed::cost`). The thread's own CPU time
   is no help: a load that lasts the whole run slows it too. Prove it both ways: busy threads on every
   logical processor must not fail it, and a spin of known cost planted in the measured path must.
+- **A page's or a widget's drawing has its yardstick ready:** `gui::headless::Yardstick`
+  (`src/gui/headless.rs`, 2026-12-22). Call `turn(ms)` after each timed frame, 100 or more of them,
+  and hold `times()` under a limit. It draws forty plain buttons, egui's own work rather than
+  arithmetic, because the drawing judged is mostly egui too: a slower egui or an unoptimised build
+  then slows both. It compares ten turns at a time. Never write a limit in milliseconds for one: the
+  top menu's failed on GitHub's slower machines with the menu unchanged (BUG-680). Set the limit at
+  about twice what it reads, and see it red with the real mistake planted.
 - **Size a hang guard for a machine whose every core is busy:** Windows lets a starved below-normal
   thread wait about four seconds before it boosts it.
 - **A value held for the whole process (a static) that one test switches is never read by a test
@@ -470,10 +481,14 @@ prints the set. Each lint, one line apiece: `docs/contributor/checks-and-lints.m
 Our crates have **zero** rustc warnings, natively and in the relay build, and a change that adds one
 fails. A warning is fixed, never budgeted.
 
-- `scripts/warnings-ratchet.js native` runs in `just verify`, and `scripts/warnings-ratchet.js relay`
-  in `just verify` (as `just verify-relay-compiles`) and in CI. `just verify-changed` runs both when
-  the change can alter what rustc says. CI counts only the relay's, so a warning in native-only code
-  is caught here or not at all.
+- **The app's own count runs on GitHub (since 2026-12-22).** `scripts/warnings-ratchet.js native` runs
+  on a Windows machine on every push (`verify.yml`, job `native-warnings-windows`) and on this PC only
+  in `just verify`, before a release; never run it here before a push. Its two compiles of about
+  9.5 GB kept every session waiting for memory (operator: "Yeah, let's give that a shot. Might speed
+  up dev without problems."). Watch your commit's Verify and fix a red one at once. Windows, not Linux:
+  the Linux build warns about code only Windows calls, so a count there would differ from this PC's.
+- `scripts/warnings-ratchet.js relay` runs in `just verify` (as `just verify-relay-compiles`), in CI,
+  and in `just verify-changed` when the change can alter what rustc says.
 - Each runs `cargo check --workspace --lib --bins --tests` for its feature set, with
   `--message-format=json` (not part of cargo's fingerprint, so nothing rebuilds), counts every
   workspace member's warnings once, and compares with `scripts/warnings-budget.json` (0 and 0).

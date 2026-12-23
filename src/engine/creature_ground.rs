@@ -23,8 +23,9 @@ use humanity_systems::ai::{CreatureGround, PLAYER_FEET_KEY};
 /// The walking numbers of creatures in the data store (data/crowd/creatures.ron, engine/registries.rs).
 pub(crate) const PARAMS_KEY: &str = "creature_walk";
 
-/// How far round the creatures and the player the walls are gathered, metres: past how far a
-/// creature notices somebody (30 m) and the room its path mesh keeps round the two of them.
+/// How far round the creatures, where they were sent and a player near one the walls are gathered,
+/// metres: past how far a creature notices somebody (30 m) and the room its path mesh keeps round the
+/// two of them.
 const NEAR_M: f32 = 45.0;
 
 /// The creatures' numbers from data/crowd/creatures.ron's bytes.
@@ -55,6 +56,7 @@ pub(crate) fn refresh(state: &mut EngineState) {
     state.data_store.insert(PLAYER_FEET_KEY, player);
     let world = &state.game_world.world;
     let creatures: Vec<Vec3> = world.query::<(&AIBehavior, &Transform)>().iter().map(|(_, t)| t.position).collect();
+    let sent_to: Vec<Vec3> = world.query::<&humanity_systems::ai::Errand>().iter().map(|e| e.to).collect();
     if creatures.is_empty() || !crate::engine::crowd_walk::can_walk_here(state) {
         if state.data_store.contains(CreatureGround::KEY) {
             state.data_store.remove(CreatureGround::KEY);
@@ -65,7 +67,9 @@ pub(crate) fn refresh(state: &mut EngineState) {
 
     let world = &state.game_world.world;
     let (mut lo, mut hi) = (Vec3::MAX, Vec3::MIN);
-    for p in creatures.iter().chain([&player]) {
+    // A player none of them can notice adds no walls: an attack may be a street away from them.
+    let player_near = Some(&player).filter(|p| creatures.iter().any(|c| c.distance(**p) < NEAR_M));
+    for p in creatures.iter().chain(&sent_to).chain(player_near) {
         lo = lo.min(*p);
         hi = hi.max(*p);
     }

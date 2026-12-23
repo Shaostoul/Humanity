@@ -22,6 +22,7 @@ use crate::engine::planet_build::GroundSources;
 pub(crate) fn run(state: &mut EngineState) {
     humanity_core::frame_costs::span("cpu.span.ecs");
     // What stands in a creature's way this step, for the behaviour system (alien invasions rung 1).
+    crate::engine::attacks::refresh(state);
     crate::engine::creature_ground::refresh(state);
     state.death_packs.new_frame();
     let site = FallSite {

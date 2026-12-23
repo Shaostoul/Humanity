@@ -229,8 +229,9 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, key
 /// A square control a finger wide at `rect`, its hover ground painted; `name` is what a screen
 /// reader says for it, `hint` the key of its plain-language hint.
 fn square_button(ui: &mut egui::Ui, theme: &Theme, rect: Rect, id: &str, name: &str, hint: &'static str) -> egui::Response {
-    let resp = ui.interact(rect, Id::unique(id), Sense::click()).hint(hint);
+    let resp = ui.interact(rect, Id::unique(id), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
+    let resp = resp.called(name).hint(hint);
     if resp.hovered() || resp.has_focus() {
         ui.painter().rect_filled(rect, theme.border_radius, theme.bg_tertiary());
     }

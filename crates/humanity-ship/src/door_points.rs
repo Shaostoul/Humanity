@@ -101,11 +101,7 @@ pub struct DoorPoints {
 fn door_of(from: String, to: String, g: &CorridorGeom) -> RouteDoor {
     let dir = (g.end_to - g.end_from).normalize_or_zero();
     let eye = Vec3::Y * SPAWN_EYE_HEIGHT_M;
-    let hw = g.width * 0.5;
-    let (lo, hi) = match g.axis {
-        CorridorAxis::X => (Vec3::new(g.start, g.floor_y, g.lat - hw), Vec3::new(g.end, g.floor_y + g.height, g.lat + hw)),
-        CorridorAxis::Z => (Vec3::new(g.lat - hw, g.floor_y, g.start), Vec3::new(g.lat + hw, g.floor_y + g.height, g.end)),
-    };
+    let (lo, hi) = crate::ship_space::tube_box(g);
     RouteDoor {
         from,
         to,

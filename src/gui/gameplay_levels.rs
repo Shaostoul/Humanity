@@ -194,6 +194,8 @@ pub fn understood(setting: &str, level: &str) -> bool {
         "cooking" => sys::cooking::Mode::from_level(level).is_some(),
         // Preserving (2026-11-21, rung 1): who picks a procedure's method and time.
         "preserving" => sys::preserving::Mode::from_level(level).is_some(),
+        // Attacks on the ship (2026-12-22, alien invasions rung 2).
+        "attacks" => sys::attacks::Level::from_level(level).is_some(),
         // Numbers, used as they are.
         "hostile_wildlife" | "vitals_drain" => setting_has_value(setting, level),
         // The share of a loss kept (0 Off, 1 Realistic): the systems clamp to 0..1, so a level
@@ -258,7 +260,7 @@ mod tests {
         assert!(missing.is_empty(), "{missing:#?}");
         // The garden's and the ship's since 2026-11-12: seen red that day before the file listed
         // them: "the setting garden_pests is in the file".
-        for id in ["body_heat", "illness", "animal_care", "carry", "death", "mining_drone", "hostile_wildlife", "vitals_drain", "garden_pests", "pollination", "soil_ph", "picking"] {
+        for id in ["body_heat", "illness", "animal_care", "carry", "death", "mining_drone", "hostile_wildlife", "attacks", "vitals_drain", "garden_pests", "pollination", "soil_ph", "picking"] {
             let s = f.settings.iter().find(|s| s.id == id).unwrap_or_else(|| panic!("the setting {id} is in the file"));
             assert!(s.level("off").is_some() && s.levels.len() >= 3, "{id} has Off and at least two other levels: {:?}", s.levels.iter().map(|l| &l.id).collect::<Vec<_>>());
         }

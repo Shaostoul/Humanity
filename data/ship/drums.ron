@@ -81,15 +81,14 @@
     //             and blurs homes nearer than about 150 m.
     //   from_m    the pictures begin to show this far from your eye, metres, and show fully from
     //   full_m    here: nearer, a picture lying on the ground looks like a carpet.
-    //   glass_m   homes this near you, metres, have glass you see through; further off it is drawn solid,
-    //             in the colour of the glass over the rooms behind it. The dearest of the three to
-    //             raise: along a street you look through every greenhouse in the row.
+    //   bars_m    homes this near you, metres, have every bar of their greenhouses: thousands of thin
+    //             pieces a home. Further off the glass takes the bars' colour for the share they cover.
     //   whole_m   homes this near you stand with their doors and windows, and
     //   plain_m   homes this near you with plain walls: further off they are the picture alone. Both
     //             cost graphics time as they grow: a home is a few pixels tall at 1,500 m.
     //   trees_m   their gardens' trees stand this near you, metres, each a picture of the tree turned
     //             to you (Settings, Graphics, "Far gardens" turns those off).
-    far_plots: (px: 512, from_m: 15.0, full_m: 45.0, glass_m: 120.0, whole_m: 300.0, plain_m: 1500.0, trees_m: 500.0),
+    far_plots: (px: 512, from_m: 15.0, full_m: 45.0, bars_m: 120.0, whole_m: 300.0, plain_m: 1500.0, trees_m: 500.0),
     // MEMBERS (ship-generator.md rung 4): the plan's parts drawn as members, box sections at their
     // real sizes (data/ship/gen_rules.ron's `structure`), each from where it is about split_px pixels
     // wide (a 0.3 m rib within about 230 m of the eye, a 1.5 m column within about 1.1 km); past

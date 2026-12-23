@@ -9,10 +9,10 @@ v0.762; the F-key melee swing since v0.765 (2026-07-07); the Dev page's creature
 (2026-07-08); a bite leaves wounds since 2026-10-12; Hostile wildlife as a level and Death Off since
 2026-11-11; strikes train the weapon's skill since 2026-11-14; aboard, creatures walk round walls and
 through open doors, bite only what they can reach, and can be spawned as attackers since 2026-12-22
-([alien-invasions.md](alien-invasions.md) rung 1). **Not reachable today:** no hostile
-creature spawns with the shipped data (wolves were taken out of the wild spawns in v0.1025.1,
-2026-07-28), so a fight happens only with a creature placed from the Dev page or a farm or forage
-creature the player attacks. **Dormant code:** the `herd` behaviour (no data maps to it) and the combat
+([alien-invasions.md](alien-invasions.md) rung 1); hive drones attack the ship now and then since the
+same day (its rung 2, section 2.7). **Not reachable today:** no hostile creature lives in the wild with
+the shipped data (wolves were taken out of the wild spawns in v0.1025.1, 2026-07-28), so other fights
+happen only with a creature placed from the Cheats page or a farm or forage creature the player attacks. **Dormant code:** the `herd` behaviour (no data maps to it) and the combat
 system's own effect list. **Planned:** PvP arenas first, then PvE against non-humans (the operator,
 2026-11-14), strikes and hit locations from data ([loadouts.md](loadouts.md) section 7).
 
@@ -185,6 +185,10 @@ meets. `ai/hunt.rs` then does the rest:
 - **Off the ship** there is no ground and creatures go straight, as before.
 - **Not solid to you yet.** Creatures keep off each other, but you can walk through one.
 
+- **On an errand** (`ai::Errand`, rung 2): a creature that was sent somewhere walks the same paths to
+  that spot and works there (`ai::WORKING`), and turns on somebody only when they come within the
+  errand's own distance with nothing between them. An attack sends its bodies this way (2.7).
+
 How they start, stop and turn is `data/crowd/creatures.ron`, read live.
 
 ### 2.5 Status effects in a fight
@@ -205,6 +209,30 @@ but which nothing fills.
   with its cause.
 - Settings > Gameplay > Hostile wildlife; the Dev page's spawn tool and creature editor.
 
+### 2.7 An attack on the ship (2026-12-22, [alien-invasions.md](alien-invasions.md) rung 2)
+
+`crates/humanity-systems/src/attacks.rs` decides what happens; `src/engine/attacks.rs` is where it
+meets the ship. Solo only: in a server's world the engine publishes no `AttackGround` and nothing runs.
+
+| Step | What happens | It ends when |
+|---|---|---|
+| Warning | A notice and the card on the HUD say what was noticed and how long is left; an amber lamp over the door; the ship's klaxon for 12 s | the time is up |
+| Approach | They come out and walk to the door. The alarm shuts it and the doors beside it | the first is at the door, or the time is up |
+| Breach | They strike it, each as hard as it bites (`ai::bite_dps`). It gives a little at each blow. The lamp is red | the door has nothing left, or the time is up and it held |
+| Inside | The door is stuck open. They go to what they want, one after another | each has had its fill, or the time is up |
+| Retreat | They leave the way they came, and turn on nobody | the last is back where it came from, or the time is up |
+
+- **It always ends**, since every step has a longest length, and it only runs in played time. It is
+  saved with the world and goes on where it was.
+- **How many come** is worked out once, when the warning starts: a share of the person's own strength
+  (the square root of health times damage a second), in bodies of the species' strength.
+- **Off the ship** when they come out or while they are about, the crew deal with it.
+- **A home is never a way in.** The ways in are places of the ship.
+- **On the screen:** `pages/hud_attack.rs` (the card) and a ring on the door with its distance. The
+  alarm is in words, light and sound together, and nothing flashes. The music's danger rises with it.
+- **To try it:** Cheats > Attacks (start, next step, call it off), or a rig's `{"attack":"start"}`,
+  `"next"` or `"stop"`. A recording's frames carry an `attack` block.
+
 ## 3. Data and modding
 
 `creatures.csv`, `wild_spawns.ron`, `equipment.csv` and `abilities.csv` all load through
@@ -223,13 +251,25 @@ the world first opens is used when it opens, and otherwise needs a restart.
 - **`data/abilities.csv`**: an offensive row has `damage_base` above 0 and no healing or `builds`.
 - **`data/keybinds.toml`**: `attack_swing = ["F"]`.
 - **`data/crowd/creatures.ron`**: how creatures walk when they are after somebody (2.4.1).
-- **Hardcoded today** (`ai/mod.rs`, `combat/mod.rs`, `frame_settles.rs`): how far a creature notices and
+- **`data/attacks/schedule.ron`** and **`data/attacks/ways_in.ron`**: when the ship is attacked, by
+  what, how strong and for how long; and where. Each file says what its numbers are.
+- **Hardcoded today** (`ai/mod.rs`, `combat/mod.rs`): how far a creature notices and
   reaches, bite damage and cooldown, corpse decay, bare hands' 3 damage and 1.5 m, the 0.8 s swing.
   [loadouts.md](loadouts.md) rung 8 moves the strike numbers to data.
 
 **Safe to change:** any creature's numbers, loot or behaviour column; a new creature is a CSV row; a
 new den is a `wild_spawns.ron` row (a predator row stays dormant at the default Off). **Needs code:**
 a new behaviour, a new damage type, ranged weapons, anything aimed.
+
+### Levels (Settings > Gameplay > Attacks, `attacks`)
+
+| Level | What it does |
+|---|---|
+| Off | no attacks; one under way ends at once and leaves nothing broken |
+| **Few** (default) | one in 16 to 28 hours played, at half your strength; the first after ten hours |
+| Normal | one in 5 to 10 hours played, at nine tenths of it |
+
+The hours and shares are `data/attacks/schedule.ron`'s.
 
 ### Levels (Settings > Gameplay > Hostile wildlife, `hostile_wildlife`)
 
@@ -247,14 +287,14 @@ combat: see [body-and-health.md](body-and-health.md) section 3.
 
 - **DataStore channels:** `damage_events` (`Vec<(u64, DamageEvent)>`, in), `loot_drops`
   (`Vec<(String, u32)>`, out), `player_death` (the cause), `death_mode`, `creature_registry`,
-  `wild_spawn_list`, `creature_ground` and `creature_walk` (2.4.1), `player_feet` (2.4), `equipment_registry`, `item_registry`, `ability_request`, `ability_status`.
+  `wild_spawn_list`, `creature_ground` and `creature_walk` (2.4.1), `player_feet` (2.4), `attack_schedule`, `attack_ways`, `attack_ground` and `attacks` (2.7), `equipment_registry`, `item_registry`, `ability_request`, `ability_status`.
 - **Components:** `Health`, `Armor`, `Dead`, `LootTable`, `Creature`, `AIBehavior`, `Velocity`,
   `Transform`, `Name`, `Controllable` (the player), `StatusEffects` (a body that can be wounded),
   `HerdSlot` (excludes the herd from hunting practice), `Faction` (a side: only an attacker carries one).
 - **Functions:** `combat::player_swing`, `wounds::injure`, `livestock::spawn_creature_at`,
   `behavior_type_for`, `skills::practice_with(data, "landed_strike", skill, None)`,
   `skills::practice(data, "hunt_kill", None)`.
-- **Order:** `AbilitySystem`, then `CombatSystem`, then `AISystem` (`sim_boot.rs:417-435`), so a bite
+- **Order:** `AbilitySystem`, then `CombatSystem`, then `AttackSystem`, then `AISystem` (`sim_boot.rs`), so a bite
   pushed this frame is resolved next frame.
 - **Network:** neither the relay nor the network protocol carries creatures or hits (no match in
   `src/net/`, `src/relay/` or `crates/humanity-protocol/`): combat runs only in each player's local
@@ -296,7 +336,7 @@ combat: see [body-and-health.md](body-and-health.md) section 3.
 
 ## 6. Limits and known gaps
 
-- **No hostile creature in normal play** (section 3). The wolves return "once hostile AI respects
+- **No hostile creature in the wild** (section 3). The only ones in normal play are an attack's (2.7). The wolves return "once hostile AI respects
   interior/zone boundaries" (`wild_spawns.ron`): walls and doors hold them since 2026-12-22, zones do
   not, so an open front door still lets one in.
 - **A creature keeps the height it was spawned at**: no stairs, no falling, no climbing (2.4.1).
@@ -304,7 +344,7 @@ combat: see [body-and-health.md](body-and-health.md) section 3.
   goes straight, through walls, until the player is back.
 - **`herd` is unreachable from data.** **Predators ignore farm animals**, which have no `AIBehavior`. The
   crew has no side yet, so an attacker goes only for the player.
-- **Hits are by distance and facing only**: no aim, no line of sight, no hit location, no block or
+- **Hits are by distance and facing only**, with walls and shut doors in the way (2.2): no aim, no hit location, no block or
   dodge, one whole-body armour value per damage type, and every swing is kinetic whatever the weapon's
   `damage_type`.
 - **Creature effects are unused**: `CombatSystem::active_effects` and `apply_effect` have no caller.
@@ -320,7 +360,8 @@ combat: see [body-and-health.md](body-and-health.md) section 3.
   saying they are magic; the fix waits on the operator's answer on magic
   ([respawn-and-revival.md](respawn-and-revival.md) section 4).
 - **Burns and the fire system** are deferred ([body-and-health.md](body-and-health.md) section 6).
-- **Box figures** with no animation or sound.
+- **Box figures** with no animation or sound. **A hit is words and a chime only**: the blow makes no sound, no movement of the picture
+  or the body. The plan for it is [alien-invasions.md](alien-invasions.md) section 14.
 
 ## 7. What is next
 
@@ -351,8 +392,8 @@ Written plans, summarised:
 - **[respawn-and-revival.md](respawn-and-revival.md):** recommends spells as an Arena sport rather
   than in the fleet's world; designed, not built.
 - **Invasions:** [alien-invasions.md](alien-invasions.md) (direction decided 2026-12-22): species drawn from
-  parts in data, an attack from warning to clean-up. Its rung 1 is sections 2.4 and 2.4.1 here; rung 2,
-  one attack at one gate, is next.
+  parts in data, an attack from warning to clean-up. Its rung 1 is sections 2.4 and 2.4.1 here and rung 2,
+  one attack at one gate, is 2.7. Rung 3, the jobs for people who do not fight and the drill, is next.
 - **Point defense:** [turret-defense-minigame.md](../game/turret-defense-minigame.md), an idea, unbuilt.
 - **Sensing** for creatures and players: [detection-sensing.md](detection-sensing.md), a design, unbuilt.
 

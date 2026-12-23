@@ -1,0 +1,30 @@
+// HumanityOS GARDEN PLAN: the tropical greenhouse, on every homestead plot nobody
+// gardens (docs/design/home-grid.md section 13.1; your own home grows what stands in it,
+// data/machines/home_cell.ron). Read by crates/humanity-ship/src/gardens.rs, which a plan's other
+// settings are explained in, and drawn by src/engine/plot_gardens.rs.
+//
+// Edit it in Notepad: a block of beds is one line, a tree is one line. Positions are the design's
+// metres, as data/homes/homestead.ron measures them. Every plant is a row of data/plants.csv.
+//
+// WHY THIS LAYOUT. Bananas (4 m tall under the 5 m glass) along the far wall with coffee in their
+// shade, as it grows in the wild, and lemongrass and pineapple in beds in front.
+(
+    name: "Tropical greenhouse",
+    default_for: ["homestead"],
+    zone: "room-tropical",
+    beds: [
+        (machine: "grow_bed", crops: ["lemongrass"], origin: (14.8, 48.8), rows: 1, cols: 3, spacing: (2.2, 1.5)),
+        (machine: "grow_bed", crops: ["pineapple"], origin: (14.8, 50.4), rows: 1, cols: 3, spacing: (2.2, 1.5)),
+        (machine: "grow_bed", crops: ["lemongrass"], origin: (14.8, 52.0), rows: 1, cols: 3, spacing: (2.2, 1.5)),
+    ],
+    plants: [
+        (plant: "banana", at: (14.4, 53.9), growth: Some(0.9)),
+        (plant: "banana", at: (17.0, 53.9), growth: Some(0.75)),
+        (plant: "banana", at: (19.6, 53.9), growth: Some(0.9)),
+        (plant: "coffee", at: (15.7, 53.5), growth: Some(0.9)),
+        (plant: "coffee", at: (18.3, 53.5), growth: Some(0.75)),
+    ],
+    ground: [
+        (look: "greenhouse_floor", from: (13.0, 47.0), to: (21.0, 55.0)),
+    ],
+)

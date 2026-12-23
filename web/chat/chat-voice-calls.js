@@ -435,7 +435,7 @@ async function setupPeerConnection(isCaller) {
 
   peerConnection.onicegatheringstatechange = () => {
     if (pc.iceGatheringState === 'complete' && relayAddresses === 0 && peerConnection === pc) {
-      if (direct) sayCallsDirectOnly('call:' + peer);
+      if (direct) directSearchEnded(pc, 'call:' + peer);
       else if (callLost) callConnectionLost(pc); // the network is not back yet: once more in a while
       else callCannotConnect(true); // credentials came: the network or the relay, not the setup
     }

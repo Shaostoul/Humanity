@@ -28,7 +28,8 @@ owns it (made 2026-12-20).
   (`gen_rules.ron`'s `stack.hangar_m`), and between two hangars the 19 m strip under a row pair's
   backs where their lifts and pods stand.
 - **One roof overhead, 2026-12-19:** the plot stands open under the ring's band roof (BUG-566);
-  each greenhouse keeps a glass lid of its own at 5 m.
+  each greenhouse has a pitched glass roof of its own, its gutters at 4 m (3 m on the cool one) and
+  its ridges at most 5.9 m up (section 13.1).
 - **Gardens and parks, 2026-12-20 and 21** (section 15's rung 9): every plot nobody gardens is
   drawn planted, on grass and soil. Each homestead is dealt one of five gardens (section 13.1), and
   a park or commons cell across Main Street from the drawn homes stands as a plot of its own kind:
@@ -741,8 +742,10 @@ the change on every rider; simplified mode shows none (the dual-mode rule).
   19 min. Nobody walks round the ring; the trams do that (12.6).
 - **Main Street**, the cross path at the floor's lowest point, the ring's whole length, is its one
   named way along: the town centre stands on it (section 11) and an along line runs under it (12.6).
-- **Fences and walls topside**: the plot's 0.9 m street fence and its 2 m garden and run fences
-  (`data/homes/homestead.ron`), a park's or a commons' low wall, never a wall across a path. The
+- **Fences and walls topside**: a garden is open to its street and to Main Street, the plot's line a
+  mowing strip set in the ground (open question 14, decided 2026-12-22); the hens' grass keeps a
+  0.9 m fence and the garden and the run their 2 m ones (`data/homes/homestead.ron`); a park's or a
+  commons' low wall, never a wall across a path. The
   ring's edge walls close its two ends (the generator's).
 
 ### 12.3 Between topside and underside: a way for every kind of load
@@ -1062,15 +1065,48 @@ the homes keep the 144 m2 of beds each that the ring's air balance counts on.
 | Hand | plain, flipped round the floor | the house, its lift and the glass move to the plot's other side round the floor; the pod under it moves with the lift (a request to the generator: the pod's place a plot) |
 | Glass | which climate goes in which of the three 8 x 8 m glass houses (cool, temperate, tropical: 6 orders); the warm crops keep the 13 x 13 m house their 126 m2 need | the greenhouses' crops, colours and fittings |
 | Garden | kitchen garden, orchard, meadow and pond, lawn and beds, market garden, wild (each a plan file in `data/homes/gardens/`) | what fills the 34 x 34 m garden: beds, trees, paths, a pond, a seat |
-| Cladding | timber boards, lime render, brick slips, standing-seam steel, cob | the house's walls (a material and its tint) |
-| Roof | flat green roof, solar tiles, timber shingles, steel | the house's roof finish |
-| Fence | picket, hedge, dry-stone wall, post and rail, none | the street fence and the garden's 2 m fence |
-| Tint | a palette of 12 earth and garden colours | the door, the window frames, the fence paint |
-| Trees | from the start garden's trees (data/plants.csv rows) | which two trees stand in the garden |
+| Cladding (`walls`) | timber boards, painted boards, lime render, brick slips, standing-seam steel, cob | the house's walls (a look and, painted, the plot's tint) |
+| Roof (`roof`) | flat green roof, solar tiles on a gable or a shed, timber shingles, a steel barrel | the house's roof: its shape and its covering |
+| Fence (`fence`) | boards, painted boards, weathered boards, wattle; later a hedge and a dry-stone wall, which are thicker than the design's 6 cm fences | the garden's and the hens' fences; a street fence stays the owner's own pick |
+| Tint (`tint`) | a palette of 12 earth and garden colours | the door and window frames, the roof's edges, painted boards, steel and fences |
+| Trees | none of its own: each garden plan names its trees, so a plot's come with its garden | - |
 
-Seven free choices with 2, 6, 6, 5, 4, 5 and 12 options, and about 10 tree pairs, give about
-860,000 combinations (derived), fifty for every home of a ring, so neighbours need never match. A choice can forbid
-another's option (`unless`), so a cob house never takes a steel roof.
+The five choices dealt today have 5, 6, 5, 4 and 12 options: 7,200 combinations (derived), so
+neighbours need never match. An option can say what it never goes with (`unless`), so a cob house
+never takes a steel roof: the plot dealt both trades one with another plot, and every option keeps
+its share.
+
+**What each finish is** (built 2026-12-22): `data/homes/finishes.ron` gives every wall, roof, fence
+and tint its look (a row of `data/ship/looks.ron`), whether the plot's tint paints it, and a roof its
+shape (flat, gable, shed or barrel, and how high it rises). Save either file and the homes around
+you are drawn again. Your own home wears its design's own materials until you change them.
+
+**The greenhouses' beds** (built 2026-12-22): seen from outside the ring, the "cement slabs" were
+mostly the four greenhouses, 361 m2 of bare concrete a plot under clear glass, not the house's 40 m2
+of roof. So every plot nobody gardens now has its greenhouses planted and floored, one plan a
+greenhouse in `data/homes/gardens/under_glass_*.ron` beside its garden's (`GardenPlan::for_plot`). A
+plan with `default_for` fills its zone on every plot of that kind. Your own greenhouses hold your
+own beds.
+
+**The greenhouses themselves** (built 2026-12-22). The operator: "It actually looks like most of the
+house is glass. Are those supposed to be the green houses? Should we have real green houses instead of
+cubes?" Each stands on a low solid wall 0.6 m high, has walls of 1 m panes between bars and posts,
+a glazed door sliding on a rail, and a glass roof at 6 in 12 between gutters, with vents along the
+ridge. How one is built is a row of `data/homes/greenhouses.ron`, with where each number comes from;
+which one a home has is its design's (`greenhouse` on a glass slab, and walls of "Greenhouse glass"),
+or the Build Mode panel's Roof choice on a glass slab.
+- The 13 x 13 m house carries two roofs side by side, so no ridge stands over 5.9 m. The girders under
+  its middle gutter span it: no post stands among the beds.
+- **Heights.** 4 m to the gutter clears tomato (3.05 m) and the banana (4 m, and it stands under a
+  ridge); the cool house keeps the 3 m it was planned at. Each house is one air zone, and its air is
+  what is under its roof (`HomeStructure`, `ship_space::home_air_volume_m3`): 1,820 m3 with the
+  house's, where the flat glass at 5 m held 1,915.
+- **Glass.** The build names its glass, a wall material: clear, hiding a tenth of what is behind it,
+  where the flat lids hid a fifth and read as pale slabs from across the ring. Your own home, the
+  neighbours' (walls and roofs both) and the far pictures draw the same row.
+- **Water.** What condenses on a roof this steep runs down the pane to the gutter, and the gutter is
+  the home's tank's; the simulation's condensers already give it back (ship-life-support.md).
+- **Not here:** the vents are drawn shut. They open when the "Air the house" button runs them.
 
 ### 13.2 What a person changes
 
@@ -1108,15 +1144,19 @@ this lane's, `crates/humanity-ship/src/home_variety.rs`, `plot_looks(recipe, shi
 kind) -> plot id -> PlotLook { picks }` (the design and the mirroring join `PlotLook` at rungs 6 and
 2), read by the bake, by the neighbours' shells near the camera, and by the plot's assembly when
 the player walks in. One function, so the far bake, the near shell and the walked home always
-agree. The engine's gardens read it today (`plot_gardens::plot_plans`).
-Checked against the code 2026-12-21.
+agree. The engine's gardens read it (`plot_gardens::plot_plans`), and so do the neighbours' shells:
+`home_variety::Finishing` loads the picks, the finishes and the looks once, `plot_finish` says what a
+plot's walls, roof, fences and frames wear, and `neighbours.rs` draws each part of a design marked
+`part: Walls` or `part: Fence` in it, with the roof (`HomeStructure::bake_roof`, over a slab with
+`roof_eaves`) and frames round the house's openings (crates/humanity-ship/src/home_exterior.rs).
+The finished pieces of all the neighbours are one mesh a look.
+Checked against the code 2026-12-22.
 
 ### 13.6 Rungs
 
 1. The recipe file and `plot_looks`, with a test that every computer deals the same and that each
    option is dealt its weight's share (built 2026-12-21, `home_variety::tests`); the near
-   neighbours' shells take the tint and the fence (no new geometry): not yet, the tint and the fence
-   choices come with them.
+   neighbours' shells take the tint and the fence (built 2026-12-22 with rung 4).
 2. Row side and hand: the flipped layouts as data. The odd rows' flip along the axis is the one the
    generator's 3d needs; the hand flip round the floor moves the lift, so the pod follows it (a
    request to the generator). Checked by walking a flipped plot of each kind.
@@ -1124,7 +1164,18 @@ Checked against the code 2026-12-21.
    plot draws the garden it was dealt (`plot_gardens::plot_plans`), one bake a garden whatever the
    plot count. **The lawn and beds and the wild garden: written 2026-12-22.** The meadow and pond is still to
    write (a pond waits for water a garden can hold).
-4. Cladding, roof and trees: materials and pieces per pick.
+4. Cladding, roof and trees: materials and pieces per pick. **Built 2026-12-22 near the player**: the
+   walls, the roof, the fences and the tints of 13.1 on every neighbour's home, and the greenhouses
+   planted, then built as greenhouses. The far pictures wear
+   them too, a finish a garden; the standing homes past the near plots take them with the ship
+   generator's rung 3c. **Still bare**: the pale roofs of the Commons, the town centre and the mall.
+   *Cost*, on the graphics card, measured 2026-12-22 at six spots in the release build (2560 x 1387, RTX
+   4070), against the same homes in their designs' plain materials: 0 to 0.4 ms of the scene pass. The
+   processor's times in that run were too uneven to compare.
+   *The greenhouses' cost*, the same way, against the flat glass lids they replace: 0.1 to 0.45 ms more
+   for the lamps' shadows; in the scene pass from 4 ms less (over the home) to 2.5 ms more (from its
+   garden), two readings of one spot differing by up to 3 ms; and inside a greenhouse 10.4 ms of glass
+   where the lids cost 23.6. Ten is still dear, and worth a pass of its own.
 5. The person's own picks on the Homes page (native first, then the web mirror).
 6. More designs (13.3), one at a time, each walked and its air and water balanced like the first.
 7. Families (13.4).
@@ -1271,7 +1322,9 @@ working before many"):
    (`gen_rules.ron`'s `shared_cells`, `design`) and that falls across Main Street from the drawn
    homes, in the last column round on their rows, stands as a plot of that design's kind
    (`ring_plots.rs`). Its id says its kind and row (`park-r23`). It has no pod and nobody can claim
-   it: no start offers its kind. Its front walk crosses a 1 m verge on Main Street's far side. On the
+   it: no start offers its kind. Its front walk crosses a 1 m verge on Main Street's far side, and
+   since 2026-12-22 anyone walks into it from Main Street along its whole 34 m (it was shut as a
+   neighbour's home is until then: `ShipStructure::plots_walked_onto`). On the
    steel ship those are four parks, on rows 23, 31, 39 and 47; no commons falls there. They are
    drawn and planted as the neighbours' homes are, through the same garden drawing.
    **The far gardens' trees: built 2026-12-21.** Past 72 m every garden stood bare, so from any
@@ -1324,15 +1377,20 @@ Each has a recommendation; the work goes ahead on the recommendation until he sa
     25 km/h (the spin's limit round the ring), and no mech topside, since its homes, gardens and
     6 m streets are not built for an 8 t walker. Anyone who wants to drive takes a ramp cell's
     helix down to the hall roads.
-14. **Open green along the streets, with no street fence?** On 2026-11-13, for the row houses'
+14. **Open green along the streets, with no street fence?** **Decided and built 2026-12-22: yes**
+    (his "Agreed." to the recommendation below). On 2026-11-13, for the row houses'
     shared green (deleted 2026-12-11), he chose no fences by default: "I kinda prefer the open green
-    area and then players that want a wall/fence can add one?" (section 17.6). The homestead stands
-    behind a 0.9 m street fence today (section 12.2), and 13.1 picks a fence per plot with "none" as
+    area and then players that want a wall/fence can add one?" (section 17.6). The homestead stood
+    behind a 0.9 m street fence until then, and 13.1 picks a fence per plot with "none" as
     one option. *Recommended: open green, as he chose then*: the garden's street side open, its line
     marked on the ground, and a street fence only as the owner's own pick (13.2). The garden's 2 m
     fence to the grass and the run's 2 m fence stay for the hens, and the grass keeps a fence where
-    it meets the street while hens forage it. **This one waits for his answer**, unlike the rest:
-    it takes down a fence the homestead has today, so the 0.9 m street fence stays until he says.
+    it meets the street while hens forage it. Built so on both sides that can meet a street, the
+    second being Main Street's end; the 0.9 m fence toward the plot behind stays. The metre of
+    verge between a garden and its own street is open ground with it (`ship_structure::OpenGround`):
+    walked over anywhere along the garden, the front walk a path on it with no gate. Until an owner's
+    pick is a choice of the recipe (13.2), a fence on the line is one they build: the 1 m and 1.8 m
+    fences of `data/blueprints/basic.ron`, which snap onto it.
 
 ## 17. Decisions carried over from the earlier home docs (folded 2026-12-20)
 
@@ -1521,11 +1579,14 @@ What they built and still runs is documented beside its code:
   that want a wall/fence can add one?" It decided the row houses' yards as one open green, each
   plot's line marked on the ground, and a fence or wall of the height they choose on a resident's
   own line (built: the 1 m and 1.8 m fences of `data/blueprints/basic.ron`, a wall that snaps onto
-  your plot line). **Decided for the row houses**, deleted 2026-12-11. The homestead today has a
-  0.9 m fence on the street and 2 m fences for the hens (section 12.2; `data/homes/homestead.ron`'s
+  your plot line). **Decided for the row houses**, deleted 2026-12-11. The homestead has
+  2 m fences for the hens (section 12.2; `data/homes/homestead.ron`'s
   header: the run's fence keeps them in, and the garden's fence to the grass keeps them off the
-  seedbeds), and 13.1 picks a street fence per plot with "none" among the options. Whether the
-  streets go open green is open question 14.
+  seedbeds), and 13.1 picks a street fence per plot with "none" among the options. **The
+  grid's streets are open green too since 2026-12-22** (open question 14): the garden's line is a strip
+  in the ground on the street and on Main Street, only the grass the hens forage is still fenced
+  there, and the raspberries that grew along the fence stand on posts and wires of their own
+  (`TrainedRow` in `crates/humanity-ship/src/gardens.rs`).
 - **His performance note, the same day** (no quote; the room program gave it in its own words):
   an open view shows every neighbour's garden, so gardens past the near range draw through the
   instanced, levelled vegetation path, never one draw per plant. **Still holds**, built 2026-11-14
@@ -1580,8 +1641,8 @@ No quote of the operator; each kept with its source:
 
 Each from the current docs and code:
 
-1. **No fences by default** (17.6): decided for the row houses; open question 14 asks whether the
-   grid's streets follow it.
+1. **No fences by default** (17.6): decided for the row houses, and for the grid's streets by open
+   question 14 (2026-12-22).
 2. **The words "command deck" and "battlestation"** (the homestead plan): "command deck" is the ship's
    bridge (`docs/game/humanity_one.md`) and never the home, which **still holds**. "Battlestation"
    was kept for a device role, the operator's PC ([device-mesh.md](device-mesh.md)); his own words
