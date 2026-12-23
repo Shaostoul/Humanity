@@ -467,6 +467,35 @@ fn shipped_placements(ship: &ShipStructure, file: &str) -> (humanity_ship::machi
     (home, placements)
 }
 
+/// A PIPE GOES IN WHERE ITS MACHINE SAYS (2026-12-23). The bead pipe ran down the middle of each
+/// printer to 0.35 m over the floor: through the print head, the vase and the bed, in plain sight once
+/// the printers were real models with glass doors. Each machine on it now names the spot on its body
+/// (`Port::anchor`), and both ends of every bead run in the shipped home are at their machine's spot,
+/// turned with it: on the body (inside its row's box, to 1 cm), its upper half or the top of its base.
+///
+/// Seen red first with `conduit_runs` as it was: every end at 0.35 m, the machine's middle.
+#[test]
+fn the_bead_pipe_goes_into_each_machine_where_its_row_says() {
+    let ship = ship("p2");
+    let (home, placements) = shipped_placements(&ship, "home_cell.ron");
+    // As at world entry, before the editor has made the port gizmos, and as after an edit.
+    let picks = port_picks(&home, &placements, Some(&ship));
+    for picks in [Vec::new(), picks] {
+        let runs: Vec<ConduitRun> = conduit_runs(Some(&ship), &home, &placements, &picks).into_iter().filter(|r| r.kind == "beads").collect();
+        assert!(runs.len() >= 5, "only {} bead runs in the shipped home", runs.len());
+        for (id, end) in runs.iter().flat_map(|r| [(&r.from, r.a), (&r.to, r.b)]) {
+            let p = placements.iter().find(|p| &p.id == id).expect("a run's machine is placed");
+            let at = Quat::from_rotation_y(-p.rotation.to_radians()) * (end - Vec3::from(p.pos));
+            let (w, h, d) = p.size;
+            assert!(
+                at.x.abs() < w * 0.5 + 0.01 && at.z.abs() < d * 0.5 + 0.01 && at.y > h * 0.3 && at.y < h + 0.01,
+                "the bead pipe ends at {at:?} of {id}, a machine {w} x {h} x {d} m"
+            );
+            assert!(at.x.hypot(at.z) > 0.12, "the bead pipe goes down the middle of {id}: {at:?}");
+        }
+    }
+}
+
 /// WORLD ENTRIES AGAIN AND AGAIN KEEP THE MACHINES' SLOTS (ship homes increment 7 follow-ups,
 /// 2026-10-21). The renderer only appends meshes and materials, so the machine bodies must reuse
 /// theirs, as the shell does. On the two-storey homestead, six world entries, each drawing the shell

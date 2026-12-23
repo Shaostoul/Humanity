@@ -2644,9 +2644,12 @@ pub(crate) struct ConduitRun {
 
 /// Every run of the home's machine layout `home`, its machines placed at `placements` with their
 /// port gizmos `port_pick` (`port_picks`): the point-to-point connections, then the conduit node
-/// graph's edges (v0.581), one routing list for both. A wire ends at its machine's PORT of its
+/// graph's edges (v0.581), one routing list for both. A wire ends on the machine's body where its row
+/// says that utility goes in or out (`Port::anchor`: a printer's hopper), else at its PORT of the
 /// utility (v0.627, the gizmo above the machine), else at the machine's low anchor 0.35 m over the
 /// floor of the storey it stands on; a node (it carries no zone) is clamped into the ship's box.
+/// (The bead pipe ran down through the printers and out under their beds until their rows said where
+/// it goes in: a plain box hid it, a real model with a glass door does not. 2026-12-23.)
 pub(crate) fn conduit_runs(
     ship: Option<&ShipStructure>,
     home: &humanity_ship::machines::MachineHome,
@@ -2673,8 +2676,15 @@ pub(crate) fn conduit_runs(
         .collect();
     let anchors: HashMap<&str, Vec3> =
         placements.iter().map(|p| (p.id.as_str(), Vec3::new(p.pos.0, storey_floor[p.id.as_str()] + 0.35, p.pos.2))).collect();
+    let types = home.instance_types();
+    let on_body = |id: &str, kind: &str| -> Option<Vec3> {
+        let port = home.catalog.get(types.get(id)?)?.ports.iter().find(|p| p.utility.id() == kind && p.anchor != (0.0, 0.0, 0.0))?;
+        let p = placements.iter().find(|p| p.id == id)?;
+        Some(Vec3::from(p.pos) + glam::Quat::from_rotation_y(p.rotation.to_radians()) * Vec3::from(port.anchor))
+    };
     let port_pos = |id: &str, kind: &str| -> Option<Vec3> {
-        port_pick.iter().find(|(mid, _, port, _)| mid == id && port.utility.id() == kind).map(|(_, _, _, wp)| *wp)
+        on_body(id, kind)
+            .or_else(|| port_pick.iter().find(|(mid, _, port, _)| mid == id && port.utility.id() == kind).map(|(_, _, _, wp)| *wp))
     };
     let foot = |id: &str, at: Vec3| storey_floor.get(id).copied().unwrap_or(at.y);
     let mut runs: Vec<ConduitRun> = home
