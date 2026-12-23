@@ -152,6 +152,12 @@ dev tooling), and main's own Verify runs the lib tests. Three limits:
   deploy. Cancel a run your newer one replaces (`gh run cancel <id>`), and prove a test red on a broken
   copy with a filtered run here (`just test-lib <name>`) or after your main run has finished.
 
+**Pictures of the app's pages, the same way (2026-12-23).** When the line here is long and you need to
+see a page: `gh workflow run pictures.yml --ref <your branch> -f names="corners menu_page"` draws what
+`just snapshot` would, on GitHub, in about 10 minutes, then `gh run download <id> -n pictures -D <a new
+folder>`. A software driver draws them, so they show where things stand and what they say, never exact
+colours on a real GPU or frame time.
+
 ## BUG numbers are given at the push, not at the start (2026-12-20)
 
 <!-- bug-numbers:off (this passage explains the placeholder; scripts/bug-numbers.js leaves it alone) -->

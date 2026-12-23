@@ -49,6 +49,10 @@ pub struct LightType {
     /// Bar length in metres. Unused for Point/Spot. (later stage)
     #[serde(default)]
     pub length_m: f32,
+    /// The side of a Point light's flat square panel, in metres: what is drawn, and what a smooth
+    /// metal reflects (86-shiny.wgsl). 0 = a round bulb.
+    #[serde(default)]
+    pub panel_m: f32,
     #[serde(default)]
     pub note: String,
     /// Electrical draw in watts while switched on (v0.967, homestead
@@ -91,6 +95,8 @@ pub struct RoomLight {
     pub range: f32,
     /// Aim direction (light-to-illuminated-area sense). Unused unless `cos_outer > -1.0`.
     pub dir: Vec3,
+    /// A spot's inner cone. A point light's half panel in metres (`panel`), or -1 for a bulb: the
+    /// light loop reads it only for a surface smooth enough to show the lamp's shape.
     pub cos_inner: f32,
     pub cos_outer: f32,
 }
@@ -99,6 +105,14 @@ impl RoomLight {
     /// A plain point light: no cone (the sentinel `cos_outer = -1.0`).
     pub fn point(pos: Vec3, color: [f32; 3], intensity: f32, range: f32) -> Self {
         Self { pos, color, intensity, range, dir: Vec3::NEG_Y, cos_inner: -1.0, cos_outer: -1.0 }
+    }
+
+    /// This point light as a flat square panel `side` metres wide, facing down (0 = a bulb).
+    pub fn panel(mut self, side: f32) -> Self {
+        if side > 0.0 && self.cos_outer == -1.0 {
+            self.cos_inner = side * 0.5;
+        }
+        self
     }
 
     /// A LINE light (v0.786): the whole segment `a`..`b` emits. The shader

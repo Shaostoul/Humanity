@@ -157,7 +157,12 @@ rest is node, the repo's scripting language.
    `assets/models/simready/<folder>/<folder>.glb`; the engine draws mesh 0 with its base colour as it
    does the Kenney furniture. The row's `size` is set from the model's measured bounds, so the
    fit-to-height scale becomes 1.0 (a test holds it within 2%: the row and the model agree).
-2. **Real materials (phase 2 if it fits, else next).** Type 19 learns metallic-roughness, normal and
+2. **Real materials. Built 2026-12-22**, as material type 30 rather than a new kind of type 19, and with
+   what the plan below left out, something for the metal to reflect: [blender-models.md](blender-models.md),
+   section 3. The normal picture and the ORM share ONE picture (relief x and y, roughness, metal; the
+   openness rides in the colour's alpha), in the binding the ring floor's far homes had taken, so no new
+   slot was spent. The pictures and materials are shared by path; each instance still uploads its own
+   mesh. The plan as it was written: type 19 learns metallic-roughness, normal and
    occlusion: ONE new group-3 binding, a 2-layer `texture_2d_array` (layer 0 normal, layer 1 ORM;
    both linear, same size), plus the material's metallic and roughness factors. That takes the main
    pipeline's fragment-stage sampled textures up by one (12 to 13 when this was written; 14 are bound as of 2026-12-22,

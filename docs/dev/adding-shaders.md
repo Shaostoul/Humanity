@@ -33,6 +33,7 @@ parts are joined in that order into one source (`assembled_pbr_source`):
 | `50-brdf.wgsl` | The lighting model (Cook-Torrance GGX), and the frosted film (type 27) |
 | `80-fragment-shared.wgsl` | `frag_prologue` and `frag_tail`, shared by every class entry |
 | `85-room-gi.wgsl` | The per-room light probes (also compiled by the probe update compute shader) |
+| `86-shiny.wgsl` | What a model with its own metal and gloss (type 30) reflects |
 | `90-fragment-main.wgsl` | The six class entries (`fs_surface` and the rest) and the shadow entry `fs_shadow` |
 | `95-emission-pass.wgsl` | The fullscreen additive emission pass (aurora), a pass entry, not a material class |
 

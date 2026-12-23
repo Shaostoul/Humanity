@@ -195,7 +195,7 @@ sites under `src/renderer/`, five of them in tests: bloom, TAA, the sky view, th
 the shadows, skinning and so on) and change only with a rebuild.
 
 **One PBR part is compiled twice, and only one copy reloads.** `pbr/85-room-gi.wgsl` (how a surface
-reads the room light probes) is also the head of the room-probe update compute shader,
+reads the room light probes, and since 2026-12-22 what a shiny one sees of its room) is also the head of the room-probe update compute shader,
 `UPDATE_SHADER` in `src/renderer/room_probes_gpu.rs:83-86`, built by `include_str!`. The shader poll
 rebuilds only the megashader's pipelines, so saving that part changes how the megashader reads the
 probes while the probe update pass keeps the copy built into the exe until a rebuild.

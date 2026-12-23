@@ -14091,6 +14091,7 @@ window.HOS_I18N_EN = {
     "method_sun_hint": "Dry outdoors in the sun: fruit only, and only on days of 29 C (85 F) or warmer.",
     "minutes": "{{n}} min",
     "minutes_suffix": " min",
+    "no_tested_time": "never, because no time for them has been tested",
     "pounds": "{{n}} lb",
     "pressure_rule": "Vent the canner 10 minutes before the weight goes on, start the time when it reaches pressure, start again if it drops, and let it cool by itself.",
     "psi_part": " at {{n}} lb, vented",

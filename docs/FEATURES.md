@@ -5587,6 +5587,24 @@ page's music card the playing score's memory and how many notes stream (`music.m
   upload recipe in `docs/ai/release.md`, "Instrument packs"
 - Web: none yet (the website plays no music until music.md rung 9)
 
+### Models with their own metal, gloss and relief, and machine models made by scripts (2026-12-22)
+A machine or a piece of furniture whose file says how rough and how metal it is now draws that way
+(`docs/design/blender-models.md`): chrome reflects the room it stands in and the ceiling panel as the
+square it is, enamel has a sheen, and a relief catches the light. The first model of our own is the
+washing machine, 9,948 triangles from a 50-line script that Blender runs in the background, CC0; players
+never need Blender. Furniture detail's Simple level halves the new pictures too, and Boxes draws none.
+- Native: `src/renderer/model_materials.rs` (type 30), `src/assets/model_pictures.rs`,
+  `src/engine/machine_models.rs` (a home's files read several at a time), `src/renderer/room_probes_gpu.rs`
+  and `bounced_light_detail.rs` (the rooms' faces), `src/renderer/light.rs` (`RoomLight::panel`)
+- Shaders: `assets/shaders/pbr/86-shiny.wgsl`, `85-room-gi.wgsl` (`gi_room_seen`), `90-fragment-main.wgsl`
+  (type 30), `assets/shaders/room_probes_update.wgsl`
+- Data: `data/lighting/light_types.ron` (`panel_m`), `data/machines/*.ron` (`model:`)
+- Assets: `assets/models/machines/` (`SOURCE.md`, `manifest.json`, one folder a model)
+- Tools: `scripts/blender/` (`build.js`, `hos_model.py`, `surfaces.json`, `models/*.py`); `just blender-models`
+- Tests: `scripts/tests/blender-models.test.js`, the `model_materials`, `machine_models` and `model_pictures`
+  lib tests, `what_a_shiny_model_reflects_is_guarded_by_its_switch_and_its_type`
+- Web: none (the website draws no 3D home)
+
 ### NVIDIA SimReady props: real-scale furniture, fixtures, tools and safety gear (2026-11-09)
 The project's first 3D models that are not CC0 (`docs/design/simready-props.md`; licence research
 `docs/reference/findings/2026-11-08-nvidia-simready-assets.md`): 40 of NVIDIA's CC BY 4.0 SimReady
