@@ -23,7 +23,7 @@
     a{color:var(--accent)} button{cursor:pointer;font-family:inherit}
     .panel{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:var(--space-2xl);margin-bottom:var(--space-xl)}
 
-    #page-app{flex:1;overflow-y:auto;padding:var(--space-xl) var(--space-2xl);max-width:900px;width:100%;margin:0 auto}
+    #page-app{flex:1}
 
     /* Hero */
     .guide-hero{text-align:center;margin-bottom:var(--space-2xl)}
@@ -73,7 +73,6 @@
     .back-link:hover{text-decoration:underline}
 
     @media(max-width:600px){
-      #page-app{padding:var(--space-md)}
       .steps li{padding-left:40px}
       .steps li::before{left:8px;width:22px;height:22px;font-size:0.7rem}
       .glossary-grid{grid-template-columns:1fr}
@@ -90,13 +89,12 @@
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
 <script src="/shared/eli5.js"></script>
+<main id="page-app" class="hos-page column">
 <div class="eli5-block">
   <div class="eli5-simple" data-i18n="wallet_guide.eli5_simple">A beginner-friendly guide to everything about your crypto wallet.</div>
   <div class="eli5-expert" data-i18n="wallet_guide.eli5_expert">Step-by-step wallet guide: sending, receiving, buying, selling, backing up, and a glossary.</div>
 </div>
 <p class="page-hint" data-i18n="wallet_guide.page_hint">Complete wallet guide. Everything you need to know about sending, receiving, buying, and managing crypto.</p>
-
-<div id="page-app">
   <a href="/wallet" class="back-link" data-i18n="wallet_guide.back">← Back to Wallet</a>
 
   <div class="guide-hero">
@@ -114,7 +112,7 @@
 
   <!-- Guide sections rendered by JS -->
   <div id="guide-sections"></div>
-</div>
+</main>
 
 <script src="/pages/wallet-guide-app.js"></script>
 </body>

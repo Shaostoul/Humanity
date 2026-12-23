@@ -151,6 +151,19 @@
     document.head.appendChild(style);
   }
 
+  /** Whether an ordered marker (`3. `, `3) `) opens a list item, or is a number
+      that happened to land at the start of a wrapped line: "the best way to
+      reach / 911. Text-to-911 is not available everywhere". In the middle of a
+      paragraph or of an item's text it opens one only when it is a 1, when it
+      follows the last step as far in as itself (`before`), or when it stands
+      level with the open ordered item (`item`, how far in that one is; null
+      when a paragraph or a bullet is open). Where no text is open a list may
+      start at any number, and this is not asked. Mirrors ordered_item_opens in
+      src/gui/widgets/markdown.rs. */
+  function orderedItemOpens(number, indent, before, item) {
+    return number === 1 || number === before + 1 || (item !== null && indent <= item);
+  }
+
   function render(md) {
     // An HTML comment is not content and must never reach the reader. Library
     // documents carry machine-readable markers in comments (the `quote-ok`
@@ -179,6 +192,15 @@
        bold spans as literal asterisks. Flush before emitting anything else. */
     let para = [];
     let liBuf = null;
+    // How far in the open ordered item stands (null for a bullet), and the last
+    // ordered item's number at each indent since a heading (orderedItemOpens).
+    let liIndent = null;
+    let lastNumbers = {};
+    // The number the browser would give the next item of the open <ol>. An item
+    // whose own number is another one carries it, so a step reads "4." on the
+    // website when its writer wrote 4, also after a blank line or a nested list.
+    let nextNumber = 1;
+    let liNumber = null;
     let quote = [];
 
     // A block quote spans consecutive "> " lines and is ONE quote, not one per
@@ -199,7 +221,12 @@
     }
     function flushLi() {
       if (liBuf === null) return;
-      html += '<li>' + inlineMarkdown(liBuf.join(' ')) + '</li>';
+      let value = '';
+      if (liNumber !== null) {
+        if (liNumber !== nextNumber) value = ' value="' + liNumber + '"';
+        nextNumber = liNumber + 1;
+      }
+      html += '<li' + value + '>' + inlineMarkdown(liBuf.join(' ')) + '</li>';
       liBuf = null;
     }
     function closeList() {
@@ -230,7 +257,12 @@
       }
 
       const ulMatch = line.match(/^\s*[-*+]\s+(.*)/);
-      const olMatch = line.match(/^\s*\d+\.\s+(.*)/);
+      const indent = line.length - line.trimStart().length;
+      let olMatch = line.match(/^\s*(\d{1,9})[.)]\s+(.*)/);
+      if (olMatch && (liBuf !== null || para.length)) {
+        const item = liBuf !== null ? liIndent : null;
+        if (!orderedItemOpens(Number(olMatch[1]), indent, lastNumbers[indent], item)) olMatch = null;
+      }
 
       // A wrapped list item: indented, non-blank, and not itself a new bullet.
       // Belongs to the bullet above it, not to a paragraph of its own.
@@ -246,6 +278,7 @@
       const hMatch = line.trim().match(/^(#{1,6})\s+(.*)/);
       if (hMatch) {
         flushPara();
+        lastNumbers = {};
         const level = hMatch[1].length;
         // The anchor is what makes a section addressable: the Library's
         // Contents outline, a search hit that knows which section it matched,
@@ -324,6 +357,8 @@
           listType = 'ul';
         }
         liBuf = [ulMatch[1]];
+        liNumber = null;
+        liIndent = null;
         continue;
       }
 
@@ -334,10 +369,14 @@
         if (!inList || listType !== 'ol') {
           closeList();
           html += '<ol>';
+          nextNumber = 1;
           inList = true;
           listType = 'ol';
         }
-        liBuf = [olMatch[1]];
+        liBuf = [olMatch[2]];
+        liNumber = Number(olMatch[1]);
+        lastNumbers[indent] = liNumber;
+        liIndent = indent;
         continue;
       }
 

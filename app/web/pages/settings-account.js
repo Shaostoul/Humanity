@@ -15,20 +15,10 @@
   /** How long "Asking the server" may stand before the line says no answer has come (BUG-669). */
   const ANSWER_WAIT_MS = 10000;
 
-  /** A typed name as one the server takes: the spaces around it gone, those inside it dashes. */
-  function asName(typed) {
-    return String(typed == null ? '' : typed).trim().replace(/\s+/g, '-');
-  }
-
-  /** Whether `name` is written as a name may be (the server's rule, handlers/names.rs well_formed). */
-  function wellFormed(name) {
-    return /^[A-Za-z0-9_-]{1,24}$/.test(name);
-  }
-
   /** The words for a `my_name` frame: { key, vars, no } with `no` true for a refusal. */
   function answerWords(msg) {
-    const REASONS = ['fault', 'form', 'held', 'locked', 'reserved', 'taken', 'too_many', 'too_often'];
-    if (msg.refused) return { key: 'names.refused.' + (REASONS.includes(msg.refused) ? msg.refused : 'fault'), no: true };
+    const REASONS = ['alike', 'fault', 'form', 'held', 'locked', 'mixed', 'reserved', 'taken', 'too_many', 'too_often'];
+    if (msg.refused) return { key: 'names.refused.' + (REASONS.includes(msg.refused) ? msg.refused : 'fault'), vars: { name: msg.close_to }, no: true };
     if (!msg.name) return { key: 'names.none_here' };
     if (msg.was) return { key: 'names.changed', vars: { name: msg.name, was: msg.was } };
     return { key: msg.asked ? 'names.same' : 'names.first', vars: { name: msg.name } };
@@ -111,9 +101,12 @@
     /** Save pressed, or Enter in the box. */
     async function save() {
       const box = el('account-name');
-      const name = asName(box.value);
+      const names = root.HosNames;
+      const name = names.tidy(box.value);
       box.value = name;
-      if (!wellFormed(name)) { say('names.refused.form', null, true); return; }
+      // What the name itself can say is said here; only the server knows who holds it.
+      const refused = names.check(name);
+      if (refused) { say('names.refused.' + refused, null, true); return; }
       if (!state.session) return;
       asking();
       if (state.session.send({ type: 'name_change', name })) return;
@@ -208,7 +201,7 @@
     root.location.reload();
   }
 
-  const api = { asName, wellFormed, answerWords, createAccountSection };
+  const api = { answerWords, createAccountSection };
   if (typeof module === 'object' && module && module.exports) { module.exports = api; return; }
   root.HosPageSession = pageSession;
   root.settingsReplaceAccount = replaceAccount;

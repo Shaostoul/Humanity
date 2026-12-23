@@ -80,13 +80,11 @@ function isFollowing(key) {
 
 function resolveNameToKey(name) {
   // Search through the known user list for a matching name
-  const lowerName = name.toLowerCase();
   const peerList = document.getElementById('peer-list');
   if (!peerList) return null;
   const peers = peerList.querySelectorAll('.peer[data-pubkey]');
   for (const el of peers) {
-    const peerName = (el.dataset.username || '').toLowerCase();
-    if (peerName === lowerName) return el.dataset.pubkey;
+    if (HosNames.same(el.dataset.username || '', name)) return el.dataset.pubkey;
   }
   return null;
 }

@@ -256,7 +256,7 @@
      Pins stay in the header and the pin bar on a phone, and Attach shows its clip alone. */
   #input-area {
     /* The bottom keeps the site footer's tab clear of the text box (it took the box's bottom 12 px). */
-    padding: var(--space-sm) var(--space-sm) var(--space-3xl);
+    padding: var(--space-sm) var(--space-sm) max(var(--space-sm), var(--hos-tab-over, var(--space-3xl)));
   }
   #composer-box { padding: var(--space-xs); gap: var(--space-xs); }
   #composer-box #composer-search-btn,

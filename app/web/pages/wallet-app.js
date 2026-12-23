@@ -229,20 +229,26 @@
 
   // ── Transaction History ──
 
-  async function loadTransactions() {
+  // Solana can be slow: what did not come is said, with a button that asks again (BUG-672).
+  window.loadTransactions = async function () {
     var loadingEl = document.getElementById('tx-loading');
-    var listEl = document.getElementById('tx-list');
-    var emptyEl = document.getElementById('tx-empty');
-
+    var againEl = document.getElementById('tx-again');
+    loadingEl.style.display = '';
+    againEl.style.display = 'none';
+    var missing = '';
     try {
       var txs = await HosWallet.getTransactionHistory(solAddress);
-      loadingEl.style.display = 'none';
       renderTransactionList(txs);
+      if (txs.some(function (tx) { return !tx.read; })) missing = 'wallet.tx_some_unread';
     } catch (e) {
       console.error('Failed to load transactions:', e);
-      loadingEl.innerHTML = '<span style="color:var(--danger)">' + escapeHtml(i18n.t('wallet.tx_load_failed')) + '</span>';
+      missing = 'wallet.tx_load_failed';
     }
-  }
+    loadingEl.style.display = 'none';
+    if (!missing) return;
+    document.getElementById('tx-again-why').textContent = i18n.t(missing);
+    againEl.style.display = '';
+  };
 
   function renderTransactionList(txs) {
     var listEl = document.getElementById('tx-list');
@@ -256,9 +262,9 @@
     emptyEl.style.display = 'none';
 
     listEl.innerHTML = txs.map(function (tx) {
-      // What it moved for this wallet. Some move nothing here, and for some Solana says only when.
+      // What it moved for this wallet. Some move nothing here, and of some only the time came.
       var dirClass = tx.failed || !tx.amount ? '' : tx.amount < 0 ? 'sent' : 'received'; // i18n-exempt: CSS class names
-      var dirLabel = i18n.t(tx.failed ? 'wallet.tx_row_failed' : !tx.amount ? 'wallet.tx_other' : tx.amount < 0 ? 'wallet.sent' : 'wallet.received');
+      var dirLabel = i18n.t(tx.failed ? 'wallet.tx_row_failed' : !tx.read ? 'wallet.tx_unread' : !tx.amount ? 'wallet.tx_other' : tx.amount < 0 ? 'wallet.sent' : 'wallet.received');
       var addr = tx.other || '-';
       var shortAddr = addr.length > 12 ? addr.slice(0, 6) + '...' + addr.slice(-4) : addr;
       var amount = tx.amount ? formatAmount(Math.abs(tx.amount), 6) + ' ' + escapeHtml(tx.token) : '';
