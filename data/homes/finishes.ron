@@ -1,0 +1,70 @@
+// HumanityOS HOME FINISHES: what each wall, roof, fence and paint a home can be dealt is
+// (docs/design/home-grid.md section 13.1). data/homes/variety/<kind>.ron says how often each is
+// picked; this file says what it looks like. Read by crates/humanity-ship/src/home_variety.rs
+// (`Finishes`) and drawn on every home but your own: yours changes only when you change it.
+//
+// Edit it in Notepad and save: the homes around you are drawn again at once.
+//
+//   id         the name the recipe picks it by
+//   look       a `material` of data/ship/looks.ron: its colour, its boards, bricks or seams, their
+//              sizes
+//   painted    true: drawn in the plot's tint instead of the look's own colour
+//   trim_tint  on a wall: the paint of the door and window frames and of the roof's edges beside it,
+//              in place of the plot's own tint
+//   shape      on a roof: one of `roof_shapes` below
+//
+// A roof shape's `form` is Flat (level inside a raised edge), Gable (two slopes and a ridge), Shed
+// (one slope, low on the street's side) or Barrel (one curve). `rise_m` is how far its highest line
+// stands over the house's flat ceiling, which is 3 m up; keep it under 2, for the greenhouse glass
+// beside the house is at 5 m.
+//
+// Where the numbers come from (2026-12-22): plain tiles and timber shingles want a steep roof, 35
+// degrees and up, which over this house's 5 m is a rise of 1.75 m; a standing-seam steel roof or
+// solar tiles lie on far less. A roof of sedum grows in 6 to 15 cm of light soil and is laid nearly
+// flat. The tints are judgement: lime paints, linseed oil paints and earth colours.
+(
+    walls: [
+        (id: "timber_boards", look: "timber_boards"),
+        (id: "painted_boards", look: "painted_boards", painted: true, trim_tint: Some("bone")),
+        (id: "lime_render", look: "lime_render"),
+        (id: "brick_slips", look: "brick_slips"),
+        (id: "steel_sheet", look: "standing_seam_steel", painted: true, trim_tint: Some("charcoal")),
+        (id: "cob", look: "cob"),
+    ],
+    roofs: [
+        (id: "green_roof", look: "sedum_roof", shape: Some("flat")),
+        (id: "solar_gable", look: "solar_tiles", shape: Some("gable")),
+        (id: "solar_shed", look: "solar_tiles", shape: Some("shed")),
+        (id: "shingles", look: "timber_shingles", shape: Some("gable")),
+        (id: "steel_barrel", look: "standing_seam_steel", shape: Some("barrel")),
+    ],
+    fences: [
+        (id: "boards", look: "fence_boards"),
+        (id: "painted_boards", look: "painted_fence", painted: true),
+        (id: "weathered_boards", look: "weathered_fence"),
+        (id: "wattle", look: "wattle"),
+    ],
+    // The frames round the house's doors and windows, and the edges of its roof.
+    trim: (id: "frames", look: "painted_timber", painted: true),
+    // sRGB, 0 to 255.
+    tints: [
+        (id: "barn_red", colour: (124, 44, 36)),
+        (id: "bone", colour: (228, 222, 204)),
+        (id: "charcoal", colour: (58, 60, 62)),
+        (id: "mist_blue", colour: (142, 166, 176)),
+        (id: "moss", colour: (84, 100, 58)),
+        (id: "ochre", colour: (192, 142, 64)),
+        (id: "plum", colour: (92, 56, 74)),
+        (id: "sage", colour: (150, 162, 134)),
+        (id: "slate_blue", colour: (72, 94, 116)),
+        (id: "straw", colour: (214, 190, 126)),
+        (id: "teal", colour: (44, 104, 104)),
+        (id: "terracotta", colour: (176, 94, 62)),
+    ],
+    roof_shapes: [
+        (id: "flat", form: Flat, rise_m: 0.3),
+        (id: "gable", form: Gable, rise_m: 1.75),
+        (id: "shed", form: Shed, rise_m: 1.4),
+        (id: "barrel", form: Barrel, rise_m: 1.25),
+    ],
+)

@@ -316,6 +316,11 @@ pub(crate) fn poll(state: &mut EngineState, changes: &[String]) {
         state.home_reload.pending.clear();
         return;
     }
+    // What the neighbours' homes are finished in (data/homes/finishes.ron, the recipes, looks.ron):
+    // drawn again at once, whoever's home the files are.
+    if changes.iter().any(|c| humanity_ship::home_variety::note_edit(c)) && state.gpu.is_some() {
+        crate::engine::home_meshes::rebuild_homestead(state);
+    }
     let Some(files) = files_now(state) else { return };
     let now = Instant::now();
     state.home_reload.note(&files, changes, now);

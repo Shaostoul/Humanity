@@ -275,7 +275,8 @@ fn the_repo_home_files_read_and_fit() {
     for entry in std::fs::read_dir(data.join(HOME_DESIGNS_DIR)).expect("data/homes") {
         let path = entry.expect("an entry").path();
         let Some(kind) = path.file_stem().and_then(|s| s.to_str()) else { continue };
-        if path.extension().and_then(|e| e.to_str()) != Some("ron") || kind == "starts" {
+        // The two files there that are no home design: the starts and what the houses are finished with.
+        if path.extension().and_then(|e| e.to_str()) != Some("ron") || ["starts", "finishes"].contains(&kind) {
             continue;
         }
         designs += 1;

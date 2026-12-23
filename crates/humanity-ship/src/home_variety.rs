@@ -5,8 +5,13 @@
 //! but, we eventually want to have them all look different instead of the same cookie cutter." A
 //! kind's RECIPE (`data/homes/variety/<kind>.ron`, one file a home kind) lists CHOICES, each a list
 //! of OPTIONS with a weight, and every plot of that kind gets one option of each choice
-//! (`plot_looks`). The first choice is the garden (home-grid.md 13.6, rung 3); the hand, the glass,
-//! the cladding, the roof, the fence and the tint follow at their rungs.
+//! (`plot_looks`). The first choice was the garden (home-grid.md 13.6, rung 3); the walls, the
+//! roof, the fences and the tint came with rung 4 (2026-12-22); the hand and the glass follow.
+//!
+//! WHAT A PICK LOOKS LIKE. `data/homes/finishes.ron` (`Finishes`) says what each wall, roof, fence
+//! and tint is: a row of data/ship/looks.ron, painted in the plot's tint or not, and for a roof its
+//! shape. `plot_finish` turns a plot's picks into its finish, for everything that draws a home:
+//! the neighbours near the player and the ship generator's far ones.
 //!
 //! HOW A PLOT GETS ITS PICK. For each choice, every plot of the kind on the ship is given a number
 //! from a fixed hash of the ship's id, the plot's id and the choice (`seed_of`), the plots are put
@@ -29,7 +34,9 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use serde::Deserialize;
+use crate::home_structure::ShellPart;
+use crate::ship_looks::ShipLooks;
+use serde::{Deserialize, Serialize};
 
 /// The recipes' folder, relative to the data dir: one `<kind>.ron` a home kind.
 pub const VARIETY_DIR: &str = "homes/variety";
@@ -53,11 +60,22 @@ pub struct Choice {
 }
 
 /// One option of a choice: what it picks and how often, against the choice's other options.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Pick {
     pub pick: String,
     pub weight: f32,
+    /// The picks of earlier choices this option never goes with, each (choice, option): a steel roof
+    /// on no cob house. A plot dealt both swaps this one with another plot.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unless: Vec<(String, String)>,
+}
+
+impl Pick {
+    /// Whether this option may go to a plot that already has `look`'s picks.
+    fn goes_with(&self, look: &PlotLook) -> bool {
+        !self.unless.iter().any(|(choice, option)| look.pick(choice) == Some(option))
+    }
 }
 
 /// One plot's picks: the option it was dealt of each choice, by choice.
@@ -140,7 +158,9 @@ pub fn shares(options: &[Pick], n: usize) -> Vec<usize> {
 
 /// Every plot of `plots` (the ids of one kind's plots on ship `ship_id`) with its picks: for each
 /// choice of `recipe`, the plots in the order of `seed_of(ship id, plot id, choice)` (ties by plot
-/// id), dealt the options in turn by `shares`. The same plots in any order give the same picks.
+/// id), dealt the options in turn by `shares`. A plot dealt an option that never goes with one it
+/// has already (`Pick::unless`) swaps it with the next plot in that order that can take it and give
+/// one back, so each option keeps its share. The same plots in any order give the same picks.
 pub fn plot_looks(recipe: &Recipe, ship_id: &str, plots: &[&str]) -> BTreeMap<String, PlotLook> {
     let mut out: BTreeMap<String, PlotLook> = plots.iter().map(|p| (p.to_string(), PlotLook::default())).collect();
     let ids: Vec<String> = out.keys().cloned().collect();
@@ -148,14 +168,281 @@ pub fn plot_looks(recipe: &Recipe, ship_id: &str, plots: &[&str]) -> BTreeMap<St
         let mut order: Vec<(u64, &str)> = ids.iter().map(|p| (seed_of(&[ship_id, p, &choice.choice]), p.as_str())).collect();
         order.sort();
         let counts = shares(&choice.options, order.len());
-        let dealt = choice.options.iter().zip(counts).flat_map(|(o, k)| std::iter::repeat_n(&o.pick, k));
-        for ((_, plot), pick) in order.iter().zip(dealt) {
+        let mut dealt: Vec<&Pick> = choice.options.iter().zip(counts).flat_map(|(o, k)| std::iter::repeat_n(o, k)).collect();
+        let n = dealt.len();
+        for i in 0..n {
+            let (mine, look) = (dealt[i], &out[order[i].1]);
+            if mine.goes_with(look) {
+                continue;
+            }
+            // The other plot's option must suit this one, and this one's the other.
+            let other = (1..n).map(|k| (i + k) % n).find(|&j| dealt[j].goes_with(look) && mine.goes_with(&out[order[j].1]));
+            if let Some(j) = other {
+                dealt.swap(i, j);
+            }
+        }
+        for ((_, plot), option) in order.iter().zip(dealt) {
             if let Some(look) = out.get_mut(*plot) {
-                look.picks.insert(choice.choice.clone(), pick.clone());
+                look.picks.insert(choice.choice.clone(), option.pick.clone());
             }
         }
     }
     out
+}
+
+/// Every plot's picks on ship `ship_id`, `plots` its (id, kind) pairs: each kind's own recipe dealt
+/// over its own plots. A plot whose kind has no recipe is left out. Read from disk each time.
+pub fn looks_of_plots<'a>(data_dir: &Path, ship_id: &str, plots: impl Iterator<Item = (&'a str, &'a str)>) -> BTreeMap<String, PlotLook> {
+    let mut by_kind: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for (id, kind) in plots {
+        by_kind.entry(kind).or_default().push(id);
+    }
+    by_kind.into_iter().filter_map(|(kind, ids)| Some(plot_looks(&Recipe::load(data_dir, kind)?, ship_id, &ids))).flatten().collect()
+}
+
+/// What each pick of the walls, roof, fence and tint choices is, relative to the data dir.
+pub const FINISHES_FILE: &str = "homes/finishes.ron";
+
+/// The recipe's choices a home's finish is made of.
+pub const WALLS_CHOICE: &str = "walls";
+pub const ROOF_CHOICE: &str = "roof";
+pub const FENCE_CHOICE: &str = "fence";
+pub const TINT_CHOICE: &str = "tint";
+
+/// How one part of a home is drawn: a row of data/ship/looks.ron and, when it is painted, the paint
+/// that stands in for the row's own colour (sRGB, 0 to 255, as looks.ron writes them). The row's
+/// pattern stays: painted boards still show their gaps.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Surface {
+    pub look: String,
+    pub paint: Option<[u8; 3]>,
+}
+
+/// A plot's finish (`plot_finish`): how the parts of its home are drawn (`home_structure::ShellPart`),
+/// and the shape of its roof, one of `Finishes::roof_shapes`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlotFinish {
+    pub walls: Surface,
+    pub roof: Surface,
+    pub fence: Surface,
+    pub trim: Surface,
+    pub roof_shape: String,
+}
+
+impl PlotFinish {
+    /// How the plot draws `part` of its home; None for what every plot draws as its design does.
+    pub fn surface(&self, part: ShellPart) -> Option<&Surface> {
+        match part {
+            ShellPart::Fixed => None,
+            ShellPart::Walls => Some(&self.walls),
+            ShellPart::Fence => Some(&self.fence),
+            ShellPart::Trim => Some(&self.trim),
+            ShellPart::Roof => Some(&self.roof),
+        }
+    }
+}
+
+/// Everything a ship's homes are finished from: each plot's picks, what each pick is and the look
+/// rows. What draws the homes reads it once each time it makes them.
+pub struct Finishing {
+    picks: BTreeMap<String, PlotLook>,
+    finishes: Finishes,
+    looks: ShipLooks,
+}
+
+impl Finishing {
+    /// The finishing of ship `ship_id`'s `plots`, its (id, kind) pairs. None, said in the log, while
+    /// one of its files does not read: every home is then drawn as its design is.
+    pub fn load<'a>(data_dir: &Path, ship_id: &str, plots: impl Iterator<Item = (&'a str, &'a str)>) -> Option<Self> {
+        let read = || Ok::<_, String>((Finishes::load(data_dir)?, ShipLooks::load(data_dir)?));
+        match read() {
+            Ok((finishes, looks)) => Some(Finishing { picks: looks_of_plots(data_dir, ship_id, plots), finishes, looks }),
+            Err(e) => {
+                log::warn!("home variety: the homes are drawn unfinished: {e}");
+                None
+            }
+        }
+    }
+
+    /// Plot `plot`'s finish (`plot_finish`).
+    pub fn of(&self, plot: &str) -> Option<PlotFinish> {
+        plot_finish(self.picks.get(plot)?, &self.finishes)
+    }
+
+    /// The shape of a finish's roof.
+    pub fn roof(&self, finish: &PlotFinish) -> Option<&RoofShape> {
+        self.finishes.shape(&finish.roof_shape)
+    }
+
+    /// The look `surface` is drawn in: its row, in its paint.
+    pub fn look(&self, surface: &Surface) -> crate::ship_looks::Look {
+        let row = self.looks.of(&surface.look);
+        surface.paint.map_or_else(|| row.clone(), |p| row.painted(p))
+    }
+}
+
+/// Counts the edits of the files a home is finished from (`FINISHES_FILE`, the recipes, looks.ron)
+/// since the game started: what draws the homes makes them again when it moves.
+static EDITS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// The count (`EDITS`).
+pub fn finish_edits() -> u64 {
+    EDITS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Whether a save of `file` (a path under data/) changes how homes are finished; if so it is counted.
+pub fn note_edit(file: &str) -> bool {
+    let ours = file == FINISHES_FILE || file == crate::ship_looks::LOOKS_FILE || file.strip_prefix(VARIETY_DIR).is_some_and(|f| f.starts_with('/'));
+    if ours {
+        EDITS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
+    ours
+}
+
+/// How a roof is built up over its house (home_exterior.rs draws each).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum RoofForm {
+    /// Level, inside a raised edge.
+    Flat,
+    /// Two slopes meeting at a ridge along the middle.
+    Gable,
+    /// One slope, its low side the one toward the street.
+    Shed,
+    /// One curve from side to side.
+    Barrel,
+}
+
+/// One roof shape: its name, its form, and how far it rises over the house's flat ceiling, metres (a
+/// flat roof's raised edge; any other's highest line).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoofShape {
+    pub id: String,
+    pub form: RoofForm,
+    pub rise_m: f32,
+}
+
+/// One finish a part can have: its name, which the recipe picks it by, and the look it is drawn in.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FinishRow {
+    pub id: String,
+    /// A `material` of data/ship/looks.ron.
+    pub look: String,
+    /// Painted in the plot's tint.
+    #[serde(default)]
+    pub painted: bool,
+    /// The tint the frames and the roof's edges are painted with this finish on the walls, in place of
+    /// the plot's own: white frames on painted walls.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trim_tint: Option<String>,
+    /// A roof's shape, one of `roof_shapes`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shape: Option<String>,
+}
+
+/// One paint: its name and its colour, sRGB 0 to 255.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Tint {
+    pub id: String,
+    pub colour: (u8, u8, u8),
+}
+
+/// The file (`FINISHES_FILE`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Finishes {
+    pub walls: Vec<FinishRow>,
+    pub roofs: Vec<FinishRow>,
+    pub fences: Vec<FinishRow>,
+    /// What the frames and the roof's edges are.
+    pub trim: FinishRow,
+    pub tints: Vec<Tint>,
+    pub roof_shapes: Vec<RoofShape>,
+}
+
+impl Finishes {
+    /// Parse the file's text and check it holds together: no name twice in a list, every roof's
+    /// shape and every tint a wall names there, and every roof standing clear of its ceiling.
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let f: Self = ron::from_str(text).map_err(|e| e.to_string())?;
+        let twice = |ids: Vec<&str>| {
+            let mut seen = std::collections::BTreeSet::new();
+            ids.into_iter().find(|id| !seen.insert(*id)).map(str::to_string)
+        };
+        let ids = |rows: &'_ [FinishRow]| rows.iter().map(|r| r.id.clone()).collect::<Vec<_>>();
+        for (list, names) in [
+            ("walls", ids(&f.walls)),
+            ("roofs", ids(&f.roofs)),
+            ("fences", ids(&f.fences)),
+            ("tints", f.tints.iter().map(|t| t.id.clone()).collect()),
+            ("roof_shapes", f.roof_shapes.iter().map(|s| s.id.clone()).collect()),
+        ] {
+            if names.is_empty() {
+                return Err(format!("{list} is empty"));
+            }
+            if let Some(id) = twice(names.iter().map(String::as_str).collect()) {
+                return Err(format!("{list} has two rows named {id}"));
+            }
+        }
+        for r in &f.roofs {
+            let shape = r.shape.as_ref().ok_or_else(|| format!("the roof {} names no shape", r.id))?;
+            if f.shape(shape).is_none() {
+                return Err(format!("the roof {} has the shape {shape}, which roof_shapes does not have", r.id));
+            }
+        }
+        for r in &f.walls {
+            if let Some(t) = r.trim_tint.as_ref().filter(|t| f.tint(t).is_none()) {
+                return Err(format!("the walls {} have {t} frames, which tints does not have", r.id));
+            }
+        }
+        if let Some(s) = f.roof_shapes.iter().find(|s| !(s.rise_m.is_finite() && s.rise_m > crate::home_exterior::COVER_M)) {
+            return Err(format!("the roof shape {} must rise more than {} m", s.id, crate::home_exterior::COVER_M));
+        }
+        Ok(f)
+    }
+
+    /// The file from `data_dir`. One this version cannot read is the copy built into the exe, and the
+    /// log and the screen say so (BUG-673).
+    pub fn load(data_dir: &Path) -> Result<Self, String> {
+        humanity_core::embedded_data::load_text_or_embedded(data_dir, FINISHES_FILE, Self::parse)
+    }
+
+    /// The roof shape named `id`.
+    pub fn shape(&self, id: &str) -> Option<&RoofShape> {
+        self.roof_shapes.iter().find(|s| s.id == id)
+    }
+
+    fn tint(&self, id: &str) -> Option<[u8; 3]> {
+        self.tints.iter().find(|t| t.id == id).map(|t| [t.colour.0, t.colour.1, t.colour.2])
+    }
+}
+
+/// The finish of a plot with picks `look`: None when its recipe has none of a finish's choices (a
+/// park), so it is drawn as its design is. A pick the file does not have is said in the log, and the
+/// first row of its list stands in, so a home edited halfway still stands.
+pub fn plot_finish(look: &PlotLook, finishes: &Finishes) -> Option<PlotFinish> {
+    fn row<'a>(rows: &'a [FinishRow], choice: &str, look: &PlotLook) -> Option<&'a FinishRow> {
+        let id = look.pick(choice)?;
+        rows.iter().find(|r| r.id == id).or_else(|| {
+            log::warn!("home variety: the {choice} {id} is no row of {FINISHES_FILE}, so its first stands in");
+            rows.first()
+        })
+    }
+    let walls = row(&finishes.walls, WALLS_CHOICE, look)?;
+    let roof = row(&finishes.roofs, ROOF_CHOICE, look)?;
+    let fence = row(&finishes.fences, FENCE_CHOICE, look)?;
+    let tint = look.pick(TINT_CHOICE).and_then(|t| finishes.tint(t)).or_else(|| finishes.tints.first().map(|t| [t.colour.0, t.colour.1, t.colour.2]));
+    let surface = |r: &FinishRow, paint: Option<[u8; 3]>| Surface { look: r.look.clone(), paint: paint.filter(|_| r.painted) };
+    let frames = walls.trim_tint.as_ref().and_then(|t| finishes.tint(t)).or(tint);
+    Some(PlotFinish {
+        walls: surface(walls, tint),
+        roof: surface(roof, tint),
+        fence: surface(fence, tint),
+        trim: surface(&finishes.trim, frames),
+        roof_shape: roof.shape.clone().unwrap_or_default(),
+    })
 }
 
 #[cfg(test)]
@@ -167,7 +454,7 @@ mod tests {
     }
 
     fn recipe(weights: &[(&str, f32)]) -> Recipe {
-        Recipe { choices: vec![Choice { choice: "garden".into(), options: weights.iter().map(|(p, w)| Pick { pick: p.to_string(), weight: *w }).collect() }] }
+        Recipe { choices: vec![Choice { choice: "garden".into(), options: weights.iter().map(|(p, w)| Pick { pick: p.to_string(), weight: *w, unless: Vec::new() }).collect() }] }
     }
 
     /// EVERY COMPUTER DEALS THE SAME, AND EACH OPTION ITS SHARE (2026-12-20, home-grid.md 13.1).
@@ -208,11 +495,24 @@ mod tests {
 
     /// THE SHIPPED RECIPES PICK WHAT EXISTS (2026-12-20). Every recipe in data/homes/variety/ parses,
     /// is named after a shipped design kind, and every option of its garden choice is a garden plan
-    /// that parses; a choice with no option of positive weight is an error.
+    /// that parses, of its walls, roof, fence and tint choices a row of data/homes/finishes.ron; what
+    /// an option never goes with is an option of an earlier choice; a choice with no option of
+    /// positive weight is an error.
     #[test]
     fn the_shipped_recipes_pick_what_exists() {
         let dir = data().join(VARIETY_DIR);
         let plans: Vec<String> = crate::gardens::GardenPlan::load_all(&data()).into_iter().map(|(id, _)| id).collect();
+        let f = Finishes::load(&data()).expect("data/homes/finishes.ron");
+        let rows = |choice: &str| -> Option<Vec<&str>> {
+            Some(match choice {
+                WALLS_CHOICE => f.walls.iter().map(|r| r.id.as_str()).collect(),
+                ROOF_CHOICE => f.roofs.iter().map(|r| r.id.as_str()).collect(),
+                FENCE_CHOICE => f.fences.iter().map(|r| r.id.as_str()).collect(),
+                TINT_CHOICE => f.tints.iter().map(|t| t.id.as_str()).collect(),
+                GARDEN_CHOICE => plans.iter().map(String::as_str).collect(),
+                _ => return None,
+            })
+        };
         let mut seen = 0;
         for e in std::fs::read_dir(&dir).expect("data/homes/variety exists").filter_map(Result::ok) {
             let path = e.path();
@@ -222,16 +522,113 @@ mod tests {
             let kind = path.file_stem().unwrap().to_string_lossy().into_owned();
             let r = Recipe::parse(&std::fs::read_to_string(&path).unwrap()).unwrap_or_else(|e| panic!("{kind}.ron: {e}"));
             assert!(crate::ship_structure::HomeDesign::built_in_ref(&kind).is_some(), "{kind}.ron names no shipped design");
-            for c in &r.choices {
+            for (i, c) in r.choices.iter().enumerate() {
                 assert!(c.options.iter().any(|o| o.weight > 0.0), "{kind}.ron's {} has no option to pick", c.choice);
-                if c.choice == GARDEN_CHOICE {
-                    for o in &c.options {
-                        assert!(plans.contains(&o.pick), "{kind}.ron picks the garden {}, which is no plan of data/homes/gardens/", o.pick);
+                let there = rows(&c.choice).unwrap_or_else(|| panic!("{kind}.ron has the choice {}, which nothing reads", c.choice));
+                for o in &c.options {
+                    assert!(there.contains(&o.pick.as_str()), "{kind}.ron picks the {} {}, which its file does not have", c.choice, o.pick);
+                    for (choice, option) in &o.unless {
+                        let before = r.choices[..i].iter().find(|b| &b.choice == choice);
+                        assert!(before.is_some_and(|b| b.options.iter().any(|x| &x.pick == option)), "{kind}.ron's {} never goes with {choice} {option}, which no earlier choice has", o.pick);
                     }
                 }
             }
             seen += 1;
         }
         assert!(seen > 0, "no recipe in data/homes/variety/");
+    }
+
+    /// A ring of homes, `streets` plots one way and `n` the other, dealt the shipped recipe: each
+    /// plot's picks by its place.
+    fn ring(streets: usize, n: usize) -> Vec<Vec<PlotLook>> {
+        let r = Recipe::load(&data(), "homestead").expect("data/homes/variety/homestead.ron");
+        let ids: Vec<String> = (0..streets * n).map(|i| format!("p{i}")).collect();
+        let looks = plot_looks(&r, "test_ring", &ids.iter().map(String::as_str).collect::<Vec<_>>());
+        (0..streets).map(|s| (0..n).map(|k| looks[&format!("p{}", s * n + k)].clone()).collect()).collect()
+    }
+
+    /// NO COB HOUSE UNDER STEEL, AND EVERY OPTION KEEPS ITS SHARE (2026-12-22, home-grid.md 13.1's
+    /// `unless`). Over a ring of 1,000 homes no plot has two picks of which one never goes with the
+    /// other, though each roof and each wall is still dealt as often as its weight says.
+    ///
+    /// Seen red 2026-12-22 with no swap: "28 homes have the roof steel_barrel with what it never goes with".
+    #[test]
+    fn what_never_goes_together_is_swapped_and_every_option_keeps_its_share() {
+        let r = Recipe::load(&data(), "homestead").expect("data/homes/variety/homestead.ron");
+        let homes: Vec<PlotLook> = ring(20, 50).into_iter().flatten().collect();
+        for c in &r.choices {
+            for (o, want) in c.options.iter().zip(shares(&c.options, homes.len())) {
+                let mine: Vec<&PlotLook> = homes.iter().filter(|l| l.pick(&c.choice) == Some(&o.pick)).collect();
+                assert_eq!(mine.len(), want, "{} {} is dealt {} times", c.choice, o.pick, mine.len());
+                let clash = mine.iter().filter(|l| !o.goes_with(l)).count();
+                assert_eq!(clash, 0, "{clash} homes have the {} {} with what it never goes with", c.choice, o.pick);
+            }
+        }
+    }
+
+    /// NEIGHBOURS DO NOT MATCH (the operator, 2026-12-22: "clone to all the other plots with a bit of
+    /// variation so it's not all exactly the same"). Over a ring of 4,000 homes, fewer than one pair
+    /// in 20 standing side by side or back to back share both their walls and their roof, and fewer
+    /// than one in 200 their whole finish.
+    ///
+    /// Seen red 2026-12-22 with every house in the first walls: "1537 of 7800 pairs share walls and roof".
+    #[test]
+    fn homes_side_by_side_seldom_share_walls_and_roof() {
+        let f = Finishes::load(&data()).expect("data/homes/finishes.ron");
+        let homes = ring(20, 200);
+        let finish = |s: usize, k: usize| plot_finish(&homes[s][k], &f).expect("every homestead is finished");
+        let (mut pairs, mut walls_and_roof, mut whole) = (0, 0, 0);
+        for s in 0..20 {
+            for k in 0..200 {
+                let a = finish(s, k);
+                for (s2, k2) in [(s + 1, k), (s, (k + 1) % 200)] {
+                    if s2 < 20 {
+                        let b = finish(s2, k2);
+                        pairs += 1;
+                        walls_and_roof += usize::from(a.walls == b.walls && a.roof == b.roof && a.roof_shape == b.roof_shape);
+                        whole += usize::from(a == b);
+                    }
+                }
+            }
+        }
+        assert!(walls_and_roof * 20 < pairs, "{walls_and_roof} of {pairs} pairs share walls and roof");
+        assert!(whole * 200 < pairs, "{whole} of {pairs} pairs are finished alike");
+    }
+
+    /// Every finish is drawn in a row of data/ship/looks.ron of its own, and a paint keeps the
+    /// pattern: boards painted red still show their gaps, darker than the paint.
+    ///
+    /// Seen red 2026-12-22 with a paint that lost them: "the gaps between red boards are (0, 0, 0)".
+    #[test]
+    fn every_finish_has_its_look_and_a_paint_keeps_its_pattern() {
+        let f = Finishes::load(&data()).expect("data/homes/finishes.ron");
+        let looks = ShipLooks::load(&data()).expect("data/ship/looks.ron");
+        for r in f.walls.iter().chain(&f.roofs).chain(&f.fences).chain([&f.trim]) {
+            assert!(looks.looks.iter().any(|l| l.material == r.look), "{} is drawn in {}, which looks.ron has no row for", r.id, r.look);
+        }
+        let boards = looks.of("painted_boards");
+        let red = boards.painted([124, 44, 36]);
+        assert_eq!((red.colour, red.size_m, red.line_mm), ((124, 44, 36), boards.size_m, boards.line_mm));
+        let gap = red.second.expect("painted boards have gaps");
+        assert!(gap.0 < 124 && gap.0 > 60 && gap.1 < 44, "the gaps between red boards are {gap:?}");
+        assert_eq!(red.as_group().params2, red.shader_params2());
+    }
+
+    /// A finishes file that does not hold together says what is wrong with it.
+    ///
+    /// Seen red 2026-12-22 with the names not checked: "two rows named boards" was read whole.
+    #[test]
+    fn a_finishes_file_that_does_not_hold_together_is_refused() {
+        let text = std::fs::read_to_string(data().join(FINISHES_FILE)).unwrap();
+        for (from, to, says) in [
+            ("shape: Some(\"gable\")", "shape: Some(\"dome\")", "dome"),
+            ("trim_tint: Some(\"bone\")", "trim_tint: Some(\"ivory\")", "ivory"),
+            ("(id: \"wattle\"", "(id: \"boards\"", "two rows named boards"),
+            ("rise_m: 0.3", "rise_m: 0.05", "must rise more"),
+        ] {
+            assert!(text.contains(from), "the file no longer has {from}");
+            let e = Finishes::parse(&text.replacen(from, to, 1)).expect_err(says);
+            assert!(e.contains(says), "{from} as {to} says: {e}");
+        }
     }
 }

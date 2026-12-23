@@ -43,6 +43,9 @@ pub mod door_panels;
 pub mod door_points;
 pub mod fibonacci;
 pub mod gardens;
+/// A home's outside as its plot finishes it: the roof coverings and the frames round its doors and
+/// windows.
+pub mod home_exterior;
 pub mod home_structure;
 /// Every home of a kind its own: a kind's recipe (data/homes/variety/<kind>.ron) and the picks each
 /// plot is dealt (`plot_looks`; docs/design/home-grid.md section 13).
