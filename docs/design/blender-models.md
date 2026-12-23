@@ -40,6 +40,11 @@ files are committed, CC0 like the rest of our own media (`assets/models/machines
 `scripts/tests/blender-models.test.js` runs without Blender and refuses a script or a surface changed
 without a rebuild, a model over its budget, and a row whose size is not the script's.
 
+**After a change to a home's rows** (`data/machines/home*.ron`), two files made from them are made again, or
+the full test run refuses them: `node scripts/gen-game-example.js` (the website's example of the game), and
+`HUMANITY_WRITE_SHIP_PLAN=1 node scripts/lib-tests.js the_web_ship_plan` (the ship map's finds; it compiles, so
+on a busy computer let GitHub run it). `scripts/tests/home-chairs.test.js` refuses a chair with its back to its table.
+
 **No maker's name, mark or design.** Proportions come from the common sizes of the real thing.
 
 ### Why this way and not an AI inside Blender
