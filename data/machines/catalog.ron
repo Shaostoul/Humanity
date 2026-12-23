@@ -580,6 +580,21 @@
             container_type: None,
             model: None,
         ),
+        // The ship's guard gun (data/attacks/guns.ron): its bracket on the wall. What turns on it is drawn by
+        // src/engine/attack_guns.rs, and its draw goes up while it is on.
+        "guard_gun": (
+            shape: "box", size: (0.50, 0.12, 0.30), color: (0.30, 0.32, 0.35),
+            label: "Guard gun",
+            category: "Defense",
+            stats: [(kind: "power", value: "20 W off, 350 W on", status: "ok")],
+            power: Some(Consumer(watts: 20.0, priority: 1)),
+        ),
+        "gun_cabinet": (
+            shape: "box", size: (0.18, 0.80, 0.55), color: (0.55, 0.57, 0.60),
+            label: "Guard gun's cabinet",
+            category: "Defense",
+            stats: [(kind: "use", value: "switches the gun on in an attack", status: "ok")],
+        ),
         "desk_monitor": (
             shape: "box",
             size: (0.9, 0.54, 0.05),

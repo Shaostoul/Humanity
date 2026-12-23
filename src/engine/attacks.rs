@@ -126,6 +126,12 @@ pub(crate) fn settle(state: &mut EngineState) {
             Sound::Work(Heard::Hammer) => near.then_some(("sfx.hammer", "audio/sfx/hammer.ogg")),
             Sound::Work(Heard::Plate) => near.then_some(("sfx.place_block", "audio/sfx/place_block.ogg")),
             Sound::Work(Heard::None) => None,
+            // Quieter the further off, as a blow is (engine/hit_feel.rs).
+            Sound::Shot if near => {
+                state.pending_hit_sfx.push(humanity_systems::hit_feel::Heard { id: "sfx.guard_gun".into(), near: 1.0 - feet.distance(at) / HEARD_M });
+                None
+            }
+            Sound::Shot => None,
         };
         state.pending_sfx.extend(play);
     }
@@ -149,6 +155,7 @@ pub(crate) fn settle(state: &mut EngineState) {
             door: (now.door / way.strength).clamp(0.0, 1.0),
             braces: jobs.map_or(0, |j| attack_jobs::braces(now, j)),
             hurt_place: wait.then(|| humanity_core::i18n::t_dyn(&way.hurt_place).to_string()),
+            gun: crate::engine::attack_guns::view(state, now),
             key: key.to_string(),
         };
         (view, door + Vec3::Y * 1.2)
@@ -163,6 +170,7 @@ pub(crate) fn settle(state: &mut EngineState) {
     // On the hurt, who can be seen to.
     if aboard {
         crate::engine::attack_jobs::push_marks(state, feet);
+        crate::engine::attack_guns::push_marks(state, feet);
     }
     // And on a broken door, near it: it can be mended.
     let broken: Vec<(String, Vec3)> = match (state.data_store.get::<Ways>(attacks::WAYS_KEY), state.data_store.get::<AttackGround>(AttackGround::KEY)) {
@@ -226,7 +234,7 @@ pub(crate) fn push_lamps(state: &mut EngineState, out: &mut Vec<crate::renderer:
 /// The attack for the rigs (engine/ipc.rs `recorder_frame`), null when there is none.
 pub(crate) fn json(state: &EngineState) -> serde_json::Value {
     let now = attacks::with(&state.data_store, |a| a.now.clone()).flatten();
-    now.map_or(serde_json::Value::Null, |n| serde_json::json!({ "row": n.row, "way": n.way, "drill": n.drill, "stage": n.stage, "left_s": n.left_s, "door": n.door, "braced": n.braced, "here": n.here(), "bodies": n.bodies, "did": n.did }))
+    now.map_or(serde_json::Value::Null, |n| serde_json::json!({ "row": n.row, "way": n.way, "drill": n.drill, "stage": n.stage, "left_s": n.left_s, "door": n.door, "braced": n.braced, "here": n.here(), "bodies": n.bodies, "did": n.did, "guns": n.guns }))
 }
 
 /// The crew who are hurt, for the rigs.

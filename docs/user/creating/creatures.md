@@ -208,7 +208,7 @@ at the front.
 ## Attacks on the ship
 
 Now and then something tries to get into a shared part of the ship. Three files say when, where and what
-a person can do about it, and each explains its own numbers at the top:
+a person can do about it, one more says which guns guard the ship, and each explains its own numbers at the top:
 
 - `attacks/schedule.ron`: how many hours of play lie between attacks and how strong they are at each
   level of **Settings > Gameplay > Attacks**, and one entry for each attack that can come: the
@@ -220,6 +220,10 @@ a person can do about it, and each explains its own numbers at the top:
   much a brace stands before it gives, the steps of mending one in each level of **Settings > Gameplay > Fighting**, what
   each teaches and what it pays. To add a step, copy one and put it where it belongs in the order. It
   also has the ways the crew can be hurt when a door gives, how many of them, and the steps of treating each.
+- `attacks/guns.ron`: the guns that guard a way in once somebody switches them on. How far one reaches, how fast it turns,
+  how many rounds it fires and how often, by itself and by hand, and what each does; and for Realistic how many rounds it
+  holds, how soon it is too hot and how often it jams. To make the yard gun harmless, set `damage` to a tiny
+  number; to make it stop anything, a large one.
 
 How a hit feels is one more file, `combat/hit_feel.ron`: how far the picture moves, how far a body leans, which
 sound a blow makes and from how far off you hear it. It is read again as soon as you save it, so you can change a

@@ -703,6 +703,11 @@ pub(crate) struct EngineState {
     pub(crate) attack_lamp: Option<(usize, usize)>,
     /// The braces across a door and the plate on a broken one: their box and material (engine/attack_jobs.rs).
     pub(crate) attack_steel: Option<(usize, usize)>,
+    /// How a guard gun looks (engine/attack_guns.rs).
+    pub(crate) gun_look: Option<crate::engine::attack_guns::GunLook>,
+    /// The guard gun the person is at the controls of, and their own eye while the picture is its camera's.
+    pub(crate) at_gun: Option<crate::engine::attack_guns::AtGun>,
+    pub(crate) own_eye: Option<Box<crate::renderer::camera::Camera>>,
     pub(crate) klaxon_s: f32,
     /// How the hits of this moment feel (engine/hit_feel.rs), and their sounds, each with how near it is.
     pub(crate) hit_feel: humanity_systems::hit_feel::Feel,

@@ -77,6 +77,12 @@ measure = "max_momentary"
 true_peak_dbtp = -0.91
 seconds = 0.25
 
+[sounds."audio/sfx/guard_gun.wav"]
+loudness_lufs = -19.83
+measure = "max_momentary"
+true_peak_dbtp = -1.91
+seconds = 0.50
+
 [sounds."audio/sfx/hammer.ogg"]
 loudness_lufs = -20.04
 measure = "max_momentary"

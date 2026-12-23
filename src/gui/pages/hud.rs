@@ -520,7 +520,7 @@ pub fn draw(
             // whatever else is in reach (engine/frame_keys.rs), a vehicle apart, so it alone says so.
             let job = state.world.attack_job.as_ref().filter(|_| !e_builds);
             if let Some(job) = job {
-                attack::paint_job(painter, theme, center, job);
+                attack::paint_job(painter, theme, screen, job);
             }
             let e_taken = e_builds || job.is_some();
 
@@ -550,9 +550,9 @@ pub fn draw(
             // 2026-10-21), by the same rule and at the same point, the machine's foot.
             let cut = crate::gui::pages::construction::storeys::editor_cut_of(state);
             // While you are guided, the guide's ring and words win: a card or a name that would touch
-            // them is left out, its dot kept (BUG-661).
+            // them is left out, its dot kept (BUG-661). So is one that would touch the attack's card.
             let guide = markers::guide_rect(painter, state, view_proj, screen);
-            let clear = |r: Rect| guide.is_none_or(|g| !g.intersects(r));
+            let clear = |r: Rect| guide.is_none_or(|g| !g.intersects(r)) && attack_card.is_none_or(|c| !c.intersects(r));
             for (i, label) in state.build.machine_labels.iter().enumerate() {
                 if cut.is_some_and(|c| c.hides(Vec3::new(label.pos.x, label.foot_y, label.pos.z))) {
                     continue;
@@ -2940,6 +2940,30 @@ mod marker_and_mode_tests {
         assert!(find_text_in_shapes(&shapes, "the mess hall").is_some(), "the guide's words are drawn");
         assert!(find_text_in_shapes(&shapes, "Smelter").is_none(), "the machine under them leaves its name out");
         assert!(find_text_in_shapes(&shapes, "Workbench").is_some(), "one off to the side keeps it");
+    }
+
+    /// THE ATTACK'S CARD CAN BE READ: a machine whose name or card would lie over it leaves that out, and
+    /// one lower down keeps it. In the game the gun cabinet's own card lay over how to switch the gun on.
+    /// RED 2026-12-23 with every name drawn, as it was.
+    #[test]
+    fn a_machines_card_gives_way_to_the_attacks() {
+        use crate::gui::MachineLabel;
+        let cam = ground_camera();
+        let mut state = GuiState::default();
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN);
+        let up = |m: f32| cam.position + cam.forward() * 6.0 + Vec3::Y * m;
+        let high = (0..90).map(|i| up(i as f32 * 0.1)).find(|p| super::world_to_screen(*p, cam.view_projection_matrix(), screen).is_some_and(|s| s.y < 110.0)).expect("a place under the card");
+        let machine = |name: &str, pos: Vec3| MachineLabel { pos, foot_y: pos.y, name: name.into(), stats: Vec::new(), room: String::new(), machine_id: name.into(), on_use: None };
+        state.build.machine_labels = vec![machine("Smelter", high), machine("Workbench", up(0.0))];
+        state.build.machine_label_dot_dist = 30.0;
+        state.build.machine_label_name_dist = 20.0;
+        let shapes = hud_shapes(&state, &cam);
+        assert!(["Smelter", "Workbench"].iter().all(|n| find_text_in_shapes(&shapes, n).is_some()), "both are named while there is no attack");
+        state.world.attack = Some(super::attack::tests::view(humanity_systems::attacks::Stage::Warning, 300.0));
+        let shapes = hud_shapes(&state, &cam);
+        assert!(find_text_in_shapes(&shapes, "Something is moving.").is_some(), "the card is drawn");
+        assert!(find_text_in_shapes(&shapes, "Smelter").is_none(), "the machine behind the card leaves its name out");
+        assert!(find_text_in_shapes(&shapes, "Workbench").is_some(), "one lower down keeps it");
     }
 
     /// BUG-148: behind the player the marker is not lost. It is pinned to

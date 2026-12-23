@@ -749,8 +749,8 @@ And three rules about being away:
 
 Each works by itself and is checked before the next. The first five use one attacker kind.
 
-**Built so far: rungs 1 to 3 (2026-12-22).** How they work is
-[creatures-and-combat.md](creatures-and-combat.md) sections 2.4, 2.7 and 2.8.
+**Built so far: rungs 1 to 3 (2026-12-22) and rung 4 (2026-12-23).** How they work is
+[creatures-and-combat.md](creatures-and-combat.md) sections 2.4, 2.7, 2.8 and 2.11.
 
 **Rung 2, the first attack.** Something came aboard in a crate of salvage in the mall's service yard.
 Ten minutes after the first noises, hive drones come out, cross the yard to the provisions market's
@@ -829,6 +829,53 @@ go wrong half way.
 - **What it leaves for later:** the raiders carry no marker weapons and move as fast as the kind they play;
   nobody can choose which kind; it is held only where a real attack can come, so not at your home or section;
   and mending the door cannot be practised, because the door is whole when the drill ends.
+
+**Rung 4, the yard gun, in three parts** (designed 2026-12-23). It guards the mall's service yard, the one way
+in there is so far. Each part is finished and checked before the next.
+
+*4a. It guards while it has power (built 2026-12-23).* A gun on a mount that turns two ways hangs high on the yard's end wall and looks
+down its whole length, so whatever goes for the goods door crosses its view.
+
+- **It is off until somebody switches it on.** Between attacks the ship keeps it off and locked. From the first
+  warning its cabinet, on the market's side of the wall, can be switched on: one press, a few seconds (J). It is a job
+  like bracing the door, so whoever does it has helped and is thanked for it. It goes off again when the attack is over.
+- **It is one of the ship's machines**, on the ship's own supply, and draws more while it tracks and fires. With no
+  power it stops where it is and fires nothing. The lamp on it says which: green when it guards, dark when it cannot.
+- **It fires at attackers only,** the one nearest the door that it can see. It knows the badge of everybody
+  in the fleet, and it never fires at a person, a crew member or an animal (4.2). A wall or a shut door stops its fire.
+- **Its rounds break up on hard surfaces,** a real kind made for places like ships, where a round that goes
+  through a wall or glances off steel is worse than a miss. So it cannot hole anything.
+- **It takes time.** It has to turn, settle, and fire several rounds for each of them, so it thins a wave rather
+  than ending it, and bracing the door buys it time. Its numbers are `data/attacks/guns.ron`.
+- **In a drill it fires paint.** A raider who is hit is out.
+- **It does not make attacks bigger.** Their size is settled when the warning starts, from the people (3.1), and
+  nobody has switched it on by then.
+
+*4b. Aimed by a person (built 2026-12-23).* Real ones are worked from a screen and a hand control some way off, which is
+what the cabinet has. Press the Use key at it once the gun is on, and you see through its camera: look around to turn
+it, and press the key you strike with to fire. Press Use again, or walk away, and it goes back to guarding by itself.
+
+- **By hand it fires more than twice as often** (J), and where it points is up to you. It turns no faster, so you still
+  have to lead it.
+- **It never fires through one of ours,** by hand or by itself. With a person or an animal in its line it holds its
+  fire, and says so.
+- **Your body stays at the cabinet,** looking the way it did, and can be hurt there.
+- **Hitting somebody with it teaches gunnery.**
+
+*4c. Looked after (built 2026-12-23).* Only with Settings > Gameplay > Fighting on Realistic (section 6). On Forgiving it
+runs while it has power, and that is all. The work is done at its cabinet like switching it on, with the reason for
+each step, and whoever does it is thanked.
+
+- **It holds 60 rounds** (J). With a third of them left or fewer it can be loaded again; empty, it stops. The card counts them.
+- **It gets too hot** after 45 rounds in one go (J), and then it rests for half a minute. By itself it is
+  empty before that. By hand, held on without a pause, it is not, so short bursts pay.
+- **It jams** after about 70 rounds (J), sooner or later than that by chance. Clearing it is three steps: switch it off,
+  lock it and try it; take the stuck round out; and switch it on again with hands and tools out of the way.
+- **Always full, cold and clean when it is switched on:** the crew see to it between attacks.
+
+*What it leaves for later:* cutting its cable and feeding it another way, which waits for a kind that goes for
+cables (rung 8); more than one gun; building one yourself; and the sparks of its rounds, which are the shared
+effects' (14.5).
 
 Two things building rung 1 showed, for the rungs after it:
 
@@ -954,6 +1001,14 @@ The sums and the species test are scripts anyone can run:
   Permits before cutting: 29 CFR 1910.252
   ([text](https://www.law.cornell.edu/cfr/text/29/1910.252)). Weight from a cable: Gemini 11, 1966
   ([NASA](https://www.nasa.gov/mission/gemini-xi)).
+- **The yard gun:** a gun on a mount that turns two ways, worked from a screen and hand controls away from it, as
+  the United States Army's ([page](https://en.wikipedia.org/wiki/CROWS)) and a patent for one
+  ([page](https://patents.google.com/patent/US5949015)) describe. Clearing a jam follows the United States' rule for
+  working on machines that could start: the power is cut and locked off, that is tried before anybody reaches in,
+  tools and people are clear before it starts again, and whoever put the lock on takes it off (29 CFR 1910.147, read
+  2026-12-23: [text](https://www.law.cornell.edu/cfr/text/29/1910.147)). Rounds that break up on hard surfaces, and that they are used
+  aboard ships and aircraft: ([page](https://en.wikipedia.org/wiki/Frangible_bullet)). All but the rule were read as
+  search extracts, 2026-12-23. How fast it turns, fires, hits, heats and jams is (J).
 - **The ship's sizes:** [mothership-master-plan.md](mothership-master-plan.md) 1.14 to 1.21 and
   3.22.16. **A ring's air:** [ship-life-support.md](ship-life-support.md) section 12.
 

@@ -54,13 +54,15 @@ pub enum What {
     Given,
     Missed,
     Died,
+    /// A round of a guard gun lands on somebody.
+    Shot,
     DoorHit,
     DoorGave,
     Step,
 }
 
 impl What {
-    pub const ALL: [What; 7] = [What::Taken, What::Given, What::Missed, What::Died, What::DoorHit, What::DoorGave, What::Step];
+    pub const ALL: [What; 8] = [What::Taken, What::Given, What::Missed, What::Died, What::Shot, What::DoorHit, What::DoorGave, What::Step];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -281,7 +283,7 @@ impl Feel {
             let way = flat(hit.at - hit.from.unwrap_or(hit.at));
             // Only what the player hits gets lighter: they do not see themselves.
             let lighter = if hit.what == What::Given { size.lighter } else { 0.0 };
-            let push = if matches!(hit.what, What::Taken | What::Given | What::Died) { way } else { flat(feet - hit.at) };
+            let push = if matches!(hit.what, What::Taken | What::Given | What::Died | What::Shot) { way } else { flat(feet - hit.at) };
             self.cues.push(Cue { hit, size, near, shift_m: size.shift_m * row.shift * near, lighter, after_s: row.after_s, mark_s: row.mark_s, t: 0.0, begun: false, way, push });
             if self.cues.len() > data.most_cues {
                 // The one that would be missed least, then the furthest off.

@@ -52,6 +52,14 @@ const SOUNDS = {
     { kind: 'noise', at: 0.13, low: 120, high: 900, rise: 0.003, fade: 0.05, loud: 0.5 },
     { kind: 'noise', at: 0.22, low: 300, high: 1500, rise: 0.05, fade: 0.11, loud: 0.10 },
   ] },
+  // One round from a guard gun: the crack, the push of air behind it, the hall answering, and its working parts.
+  guard_gun: { seconds: 0.50, parts: [
+    { kind: 'noise', at: 0, low: 1200, high: 5200, rise: 0.0004, fade: 0.007, loud: 1.0 },
+    { kind: 'thump', at: 0, from: 190, to: 62, fade: 0.045, loud: 0.9 },
+    { kind: 'noise', at: 0.001, low: 250, high: 1600, rise: 0.001, fade: 0.030, loud: 0.9 },
+    { kind: 'noise', at: 0.012, low: 160, high: 900, rise: 0.012, fade: 0.120, loud: 0.22 },
+    { kind: 'ring', at: 0.028, hz: [1240, 2310, 3470], fade: 0.030, loud: 0.12 },
+  ] },
   // A heavy foot on the ship's deck: the weight, and the plates under it answering.
   heavy_step: { seconds: 0.70, parts: [
     { kind: 'thump', at: 0, from: 62, to: 34, fade: 0.16, loud: 1.0 },

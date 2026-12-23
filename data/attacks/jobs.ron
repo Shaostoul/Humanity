@@ -3,8 +3,8 @@
 // crates/humanity-systems/src/attack_jobs.rs, from this file first and else from the copy in the
 // program. Change it with a text editor: the game reads it again while it runs.
 //
-// A job is done at the inside of the door they came to (`inside` in ways_in.ron), or at one of the crew
-// who were hurt when it gave (`seats` there). One press of the Use
+// A job is done at the inside of the door they came to (`inside` in ways_in.ron), at one of the crew
+// who were hurt when it gave (`seats` there), or at a guard gun's cabinet (`stand` in guns.ron). One press of the Use
 // key starts it, and it goes on by itself until it is done, the key is pressed again or the person
 // steps away. Nobody has to hold a key down.
 //
@@ -29,6 +29,11 @@
 //                                           forgiving or realistic.
 //                       Treat(mode, [...])  a step of treating somebody hurt in one of these ways, in
 //                                           this order. The last one is the end of it.
+//                       SwitchOn            at a guard gun's cabinet (attacks/guns.ron): the gun is on until
+//                                           the attack is over.
+//                       Load                there, with Fighting on Realistic: it is full of rounds again.
+//                       Clear               there, on Realistic: a step of clearing a jam. The rows are its
+//                                           steps, in this order, and the last one ends it.
 //     work_s          seconds of work.
 //     what, why       words (data/i18n/en.json): what you do, and why it is done like that.
 //     did             words for the thanks at the end, with {{n}} for how many. Leave it out for a
@@ -42,7 +47,8 @@
 //
 // The numbers are judgement, not measurements. The reasons in `why` for welding are how it is taught;
 // those for the hurt are from the first-aid guides in docs/user/skills/ (first_aid_until_help_arrives.md
-// and bleeding_and_wounds.md), which name their sources, and data/medical/wounds.ron. Keep it that way:
+// and bleeding_and_wounds.md), which name their sources, and data/medical/wounds.ron; and those for clearing
+// a jam are the United States' rule for working on machines that could start (29 CFR 1910.147). Keep it that way:
 // somebody may do in life what they learned here.
 (
     helped_pays: 25,
@@ -63,6 +69,54 @@
             did: "attack.job.brace_did",
             practice: "door_work.brace",
             sound: hammer,
+        ),
+        (
+            id: "gun_on",
+            does: SwitchOn,
+            work_s: 4.0,
+            what: "attack.job.gun_on",
+            why: "attack.job.gun_on_why",
+            did: "attack.job.gun_on_did",
+            practice: "door_work.gun_on",
+            sound: none,
+        ),
+        (
+            id: "gun_load",
+            does: Load,
+            work_s: 8.0,
+            what: "attack.job.gun_load",
+            why: "attack.job.gun_load_why",
+            did: "attack.job.gun_load_did",
+            practice: "gun.load",
+            sound: plate,
+        ),
+        (
+            id: "gun_safe",
+            does: Clear,
+            work_s: 3.0,
+            what: "attack.job.gun_safe",
+            why: "attack.job.gun_safe_why",
+            practice: "gun.clear",
+            sound: none,
+        ),
+        (
+            id: "gun_clear",
+            does: Clear,
+            work_s: 6.0,
+            what: "attack.job.gun_clear",
+            why: "attack.job.gun_clear_why",
+            practice: "gun.clear",
+            sound: plate,
+        ),
+        (
+            id: "gun_back",
+            does: Clear,
+            work_s: 3.0,
+            what: "attack.job.gun_back",
+            why: "attack.job.gun_back_why",
+            did: "attack.job.gun_back_did",
+            practice: "gun.clear",
+            sound: none,
         ),
         (
             id: "patch",

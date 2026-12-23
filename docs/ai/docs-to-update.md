@@ -27,6 +27,21 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, the yard gun (alien-invasions.md section 10, rung 4)
+
+What a person sees: on the wall at the end of the mall's service yard hangs a gun, and on the market's side of the same
+wall, by the goods door, is its cabinet. From the first warning of an attack or a drill until it is over, standing at the
+cabinet and pressing the Use key switches it on. It turns and fires by itself at the attackers only (paint in a drill), and
+it needs the ship's power: the lamps on it and on the cabinet are green while it guards. The attack's card says whether it is off, on, or
+without power. Whoever switches it on is thanked and paid as other helpers are. Once it is on, the same key at the cabinet shows
+the view of its camera: look around to turn it, the strike key fires, the Use key again leaves it. With Settings > Gameplay >
+Fighting on Realistic it runs out of rounds, gets too hot and jams; loading it and clearing a jam are jobs at the
+cabinet. Updated in the commit: alien-invasions.md,
+creatures-and-combat.md (new 2.11), turret-defense-minigame.md, activities.md, FEATURES.md, STATUS.md, adding-sounds-music.md,
+the modder guide creatures.md and its Library copy. Out of date: help topics about attacks and drills, if they list what a
+person can do. Chinese: the words that start `attack.gun` and `attack.job.gun_`, and `gameplay.fighting_note`,
+`gameplay.fighting_forgiving` and `gameplay.fighting_realistic`, which now name the gun.
+
 ### 2026-12-23, how a hit feels (alien-invasions.md section 14)
 
 What a person sees and hears: a blow has a sound, your arm swings (bare hands punch), what you hit leans away and

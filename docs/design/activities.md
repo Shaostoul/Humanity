@@ -239,7 +239,7 @@ the table carries the first two paths.
 | `firefighting` Fire safety and firefighting | designed | firefighting | `systems/fire.rs`; `data/fire_system.ron`; design: `fire-props-and-combustion.md` | FireSystem (spread and suppression) is a deferred scaffold; smoke alarms are designed in quest-chains.md 2.3 (warm_alarm). Fire visuals run locally, never networked. |
 | `fire_making` Making and tending a fire | partial | fire_making | FEATURES: "Abilities (v0.753)"; `systems/construction/fires.rs`; `systems/abilities.rs`; design: `quest-chains.md` | The Campfire ability builds a campfire that burns down, takes a log on E and warms the body; building it trains fire making, and so do the kiln charcoal recipes (skills rung 1). Making a Fire is designed in quest-chains.md 2.3. |
 | `damage_control` Damage control and hull breaches | designed | firefighting | `src/gui/pages/dev_music.rs`; design: `engine-architecture.md` | engine-architecture.md section 6 (Hull Breach Simulation) is the design; only the music's breach alarm exists (the Dev page's knob). |
-| `point_defense` Point defense against debris and attackers | designed | gunnery, tactics | `data/machines/home.ron`; design: `game/turret-defense-minigame.md` | A marker defense_turret sits on the garage hull. Build, maintain, operate. |
+| `point_defense` Point defense against debris and attackers | partial | gunnery, tactics | FEATURES: "Combat (v0.760 - v0.765)"; `systems/attack_guns.rs`; `data/attacks/guns.ron`; design: `game/turret-defense-minigame.md` | A gun guards the mall's service yard in an attack, by itself or aimed by a person, once somebody switches it on; on Realistic it has to be loaded and cleared. Not yet: building one, debris. A marker defense_turret sits on the garage hull. |
 | `radiation_shielding` Radiation and shielding | designed | radiation_safety | design: `slag.md` | slag.md designs slag and rock as shielding mass, with a player vote per ship on armour. |
 | `disaster_response` Disaster response | designed | firefighting, rescue | `systems/disasters.rs`; `systems/weather_events.rs`; design: `weather-water-roadmap.md` | The extreme-weather event registry exists (weather-water-roadmap.md section 5) and DisasterSystem is a deferred scaffold; nothing asks the player to respond. |
 | `wildlife_safety` Living with wildlife | live | tracking | FEATURES: "Combat (v0.760 - v0.765)"; `systems/ai/mod.rs`; `systems/livestock.rs`; design: `gameplay-loop-map.md` | Predators hunt prey and the player and livestock flee them; the home is a safe zone and wolves are out of its wild spawns. |
@@ -336,7 +336,7 @@ something already produced, then the ones that make a dead skill trainable, then
 9. **Piloting a mining drone** (`drone_piloting`, designed). The operator named mining as a
    minigame; drone-mining.md designs the optional piloted approach on top of the live drone loop
    (reuse before new systems), with realistic light delay as its two modes.
-10. **Point defense against debris** (`point_defense`, designed). A recurring sink for power and
+10. **Point defense against debris** (`point_defense`, partial). A recurring sink for power and
     production, and a cooperative hook (several people crew one ring). Build mode and walk-up
     machines, its stated prerequisites, now exist. Recommended first slice: the turret doc's own
     (one fixed turret, a scripted debris wave, power drawn while firing), debris only until the

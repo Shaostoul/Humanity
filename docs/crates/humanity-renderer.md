@@ -19,7 +19,7 @@ static check cannot see.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `renderer/materials.rs` 500 of 500, `renderer/tree_cards.rs` 450 of 450, `renderer/celestial.rs` 1,945 of 1,950, `renderer/capture.rs` 299 of 300, `renderer/tree_species.rs` 743 of 750, `renderer/mod.rs` 2,754 of 2,800, `renderer/tree_allometry.rs` 540 of 560, `renderer/tree_mesh.rs` 5,949 of 6,400, `renderer/scene_draw.rs` 684 of 750, `renderer/surface.rs` 355 of 500, `renderer/material_bind_groups.rs` 241 of 350, `renderer/overlay_draw.rs` 364 of 550, `renderer/view_depth.rs` 160 of 250, `renderer/shadow_cutout.rs` 102 of 250.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 81, `wasm` 10.
 - **May use** (the plan): core, terrain. **Uses today** (references in non-test code): core 104, terrain 38.
-- **May be used by** (the plan): gui, engine, base, app. **Used today by:** engine 459, gui 78, base 2.
+- **May be used by** (the plan): gui, engine, base, app. **Used today by:** engine 463, gui 78, base 2.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 659 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
@@ -31,15 +31,15 @@ just test-lib --crate humanity-engine renderer:: assets:: --skip gui::crossing_t
 
 | Item | References | From |
 |---|---:|---|
-| `renderer::mesh::Mesh` | 39 | engine 39 |
+| `renderer::mesh::Mesh` | 40 | engine 40 |
 | `renderer::line::push_polyline` | 33 | engine 33 |
-| `renderer::camera::CameraMode` | 31 | engine 31 |
-| `renderer::RenderObject` | 28 | engine 28 |
+| `renderer::camera::CameraMode` | 32 | engine 32 |
+| `renderer::RenderObject` | 29 | engine 29 |
 | `renderer::Renderer` | 27 | engine 25, base 1, gui 1 |
 | `renderer::light::RoomLight` | 14 | engine 14 |
 | `renderer::line::push_circle` | 13 | engine 13 |
 | `renderer::line::LineVertex` | 12 | engine 12 |
-| `renderer::camera::Camera` | 10 | engine 9, gui 1 |
+| `renderer::camera::Camera` | 11 | engine 10, gui 1 |
 | `renderer::light::LightKind` | 9 | engine 5, gui 4 |
 | `renderer::light::light_type` | 9 | engine 6, gui 3 |
 | `renderer::stars::StarCatalogTier` | 9 | gui 6, engine 3 |

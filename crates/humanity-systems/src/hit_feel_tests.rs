@@ -105,6 +105,11 @@ fn a_body_leans_the_way_the_blow_goes() {
     }
     assert!((into - 14.0).abs() < 0.5 && (away - 14.0).abs() < 0.5 && away_early == 0.0, "{into} {away} {away_early}");
     assert!(f.lean(struck).is_none() && f.lean(striker).is_none());
+    // And away from a gun, whose round lands as it is fired.
+    f.take(vec![Hit { from: Some(Vec3::new(5.0, 3.0, 0.0)), struck: Some(struck), share: 0.1, ..Hit::new(What::Shot, Vec3::ZERO) }], &data, Vec3::new(0.0, 0.0, 4.0));
+    f.step(DT, &data, false, || true);
+    let (way, by) = f.lean(struck).expect("it flinches");
+    assert!(way.distance(Vec3::NEG_X) < 1e-5 && by > 0.0, "{way} {by}");
 }
 
 /// WHAT YOU HIT GETS LIGHTER FOR A MOMENT, IF THE SCREEN MAY FLASH: that is asked once for all who are hit

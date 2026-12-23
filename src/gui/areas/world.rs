@@ -29,8 +29,19 @@ pub struct AttackView {
     pub out_s: f32,
     /// Where the hurt are, while any of them wait.
     pub hurt_place: Option<String>,
+    /// The guard gun over the door.
+    pub gun: Option<GunView>,
     /// The Use key, as the person has it.
     pub key: String,
+}
+
+/// The guard gun over a door under attack, as a person reads of it (engine/attack_guns.rs).
+#[derive(Debug, Clone, PartialEq)]
+pub struct GunView {
+    pub name: String,
+    pub is: humanity_systems::attack_guns::GunIs,
+    /// The rounds left in it, while somebody has to load it.
+    pub rounds: Option<u32>,
 }
 
 /// A mark at the edge of the screen, towards where a hit came from (engine/hit_feel.rs writes it,
@@ -58,6 +69,8 @@ pub struct JobView {
     /// How much of it is done, 0 to 1, while they are at it.
     pub done: Option<f32>,
     pub sparks: bool,
+    /// They look through a gun's camera.
+    pub aiming: bool,
 }
 
 /// The ship generator's ZONE VIEW (engine/zone_view.rs, docs/design/ship-generator.md section 6):

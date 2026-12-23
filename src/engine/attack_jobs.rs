@@ -1,6 +1,6 @@
 //! THE JOBS OF AN ATTACK, ABOARD (alien invasions rungs 3a and 3b, 2026-12-22; docs/design/alien-invasions.md,
 //! sections 3.5 and 10). `humanity_systems::attack_jobs` knows what there is to do and does it; this
-//! is where a person meets it: standing at the inside of the door, or at one of the hurt, and facing it
+//! is where a person meets it: standing at the inside of the door, at one of the hurt or at a guard gun's cabinet, and facing it
 //! (`frame`, once a frame), the Use key (`activate`), the braces across the door and the plate on its
 //! torn frame (`push_steel`), the sparks (`sparks`) and the hurt crew sitting where they were taken (`the_hurt`, `seated`).
 //!
@@ -84,11 +84,16 @@ pub(crate) fn frame(state: &mut EngineState) {
                 return None;
             }
             let them = a.hurt.iter().filter(|h| h.well_s.is_none()).find(|h| seat_of(ground, ways, h).is_some_and(|s| at_them(s, feet, eye, look)));
-            let target = match them {
-                Some(h) => Target::Hurt(h.name.clone()),
-                None => Target::Door(ways.ways.iter().find(|w| at_it(ground, w, feet, eye, look))?.id.clone()),
+            let gun = || crate::engine::attack_guns::at_cabinet(state, a.now.as_ref()?, ways, ground, (feet, eye, look));
+            let target = match (them, gun()) {
+                (Some(h), _) => Target::Hurt(h.name.clone()),
+                (None, Some(gun)) => Target::Gun(gun),
+                (None, None) => Target::Door(ways.ways.iter().find(|w| at_it(ground, w, feet, eye, look))?.id.clone()),
             };
-            let job = jobs::offer(a, all, ways, &target, ground.fighting)?;
+            let Some(job) = jobs::offer(a, all, ways, &target, ground.fighting) else {
+                let aim = crate::engine::attack_guns::can_aim(a, &target);
+                return aim.then(|| (target, false, "attack.gun_aim".to_string(), "attack.gun_aim_why".to_string(), false, 0.0, 0.0));
+            };
             let work = a.work.as_ref().filter(|w| w.at == target && w.job == job.id);
             Some((target, work.is_some(), job.what.clone(), job.why.clone(), job.sparks, work.map_or(0.0, |w| w.done_s), job.work_s))
         })?
@@ -105,14 +110,15 @@ pub(crate) fn frame(state: &mut EngineState) {
     state.gui_state.world.attack_job = view.map(|(at, working, what, why, sparks, done_s, work_s)| JobView {
         what: match &at {
             Target::Hurt(who) => humanity_core::words::labelled(who, humanity_core::i18n::t_dyn(&what)),
-            Target::Door(_) => humanity_core::i18n::t_dyn(&what).to_string(),
+            Target::Door(_) | Target::Gun(_) => humanity_core::i18n::t_dyn(&what).to_string(),
         },
         at,
         why: humanity_core::i18n::t_dyn(&why).to_string(),
         key: key.to_string(),
         left_s: (work_s - done_s).max(0.0),
-        done: working.then_some((done_s / work_s).clamp(0.0, 1.0)),
+        done: working.then(|| (done_s / work_s).clamp(0.0, 1.0)),
         sparks,
+        aiming: false,
     });
 }
 
@@ -129,14 +135,19 @@ fn place(state: &EngineState) -> Option<(Vec3, Vec3, Vec3)> {
 /// so the key goes on to what comes after.
 pub(crate) fn activate(state: &mut EngineState) -> bool {
     let Some(view) = state.gui_state.world.attack_job.clone() else { return false };
-    at_the_ways(state, |a, ways, ground, all| {
+    if state.at_gun.take().is_some() {
+        return true;
+    }
+    let working = at_the_ways(state, |a, ways, ground, all| {
         if view.done.is_some() {
             jobs::stop(a);
             return true;
         }
         jobs::start(a, all, ways, &view.at, ground.fighting)
     })
-    .unwrap_or(false)
+    .unwrap_or(false);
+    // With nothing to do to it, a gun can be aimed.
+    working || crate::engine::attack_guns::take(state, &view.at)
 }
 
 /// The setting, for `attacks::refresh`.

@@ -1427,7 +1427,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     }
     // {"camera_shake":"0.5"}: Settings > Animations > Camera shake, 0 to 1. {"hit":"taken,0.1"}: feel one
     // hit now, of that share of full health, from 2 m ahead: taken, given, missed, died, door_hit,
-    // door_gave or step (engine/hit_feel.rs). Nobody is hurt.
+    // door_gave, step or shot (engine/hit_feel.rs). Nobody is hurt.
     if let Some(v) = grab("camera_shake").and_then(|v| v.parse::<f32>().ok()) {
         state.gui_state.prefs.settings.camera_shake = v.clamp(0.0, 1.0);
         state.gui_state.prefs.settings_dirty = true;
@@ -1435,6 +1435,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(v) = grab("hit") {
         let said = crate::engine::hit_feel::try_one(state, &v);
         log::info!("Showcase: hit {v} -> {said}");
+    }
+    // {"gun":"x,y,z"} or {"gun":"fire"}: aim or fire the guard gun one is at the controls of (engine/attack_guns.rs).
+    if let Some(v) = grab("gun") {
+        log::info!("Showcase: gun {v} -> {}", crate::engine::attack_guns::rig(state, &v));
     }
     // {"anchor_probe":"1.5"}: for that many seconds, measure every near person in an interaction (the
     // hips on the seat, the hands on the rungs or the work surface, the hand at a door's handle) and

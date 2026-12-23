@@ -424,6 +424,17 @@ falloff_max = 25.0
 bus = "sfx"
 tags = ["combat", "ranged", "impact"]
 
+# One round from a guard gun (alien invasions rung 4a; data/attacks/guns.ron says how many and how fast).
+[sfx.guard_gun]
+path = "audio/sfx/guard_gun.wav"
+volume = 0.6
+loop = false
+spatial = true
+falloff_min = 2.0
+falloff_max = 60.0
+bus = "sfx"
+tags = ["combat", "ranged", "loud"]
+
 [sfx.gun_fire]
 path = "audio/sfx/gun_fire.ogg"
 volume = 0.8

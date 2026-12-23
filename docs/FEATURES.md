@@ -6140,6 +6140,12 @@ Settings > Gameplay > Fighting: one patch (Forgiving, the default) or clean, fit
 (Realistic), each step with its reason. Whoever helped is thanked and paid the same as whoever fought.
 Data: `data/attacks/jobs.ron`; code: `crates/humanity-systems/src/attack_jobs.rs`,
 `src/engine/attack_jobs.rs`.
+**The yard gun (2026-12-23, alien invasions rung 4):** a gun on the wall over the mall's service yard. In an attack,
+switch it on at its cabinet inside, by the goods door; it then turns and fires by itself at whatever is attacking,
+never at people or animals, as long as the ship has power. In a drill it fires paint. Its lamp is green while it guards.
+By itself it only just stops the largest wave. Press the Use key at the cabinet again to see through its camera and aim it
+yourself, which is quicker. With Fighting on Realistic it has to be loaded, gets too hot and jams. Data: `data/attacks/guns.ron`; code:
+`crates/humanity-systems/src/attack_guns.rs`, `src/engine/attack_guns.rs`.
 **The crew who are hurt (2026-12-22, alien invasions rung 3b):** when the door gives, up to three of the crew
 are hurt and sit in the mall's food hall. Stand by one and press the Use key: one go of first aid
 (Forgiving), or the steps for bleeding, a bite or a broken arm with the reason for each (Realistic). 5 CR a

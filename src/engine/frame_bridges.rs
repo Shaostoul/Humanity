@@ -42,6 +42,7 @@ pub(crate) fn run(state: &mut EngineState) {
     crate::engine::death_pack::frame(state);
     // At a door under attack, or a broken one: what can be done there (2026-12-22).
     crate::engine::attack_jobs::frame(state);
+    crate::engine::attack_guns::hands(state);
     // A landing hard enough to hurt becomes the player's injury (falls, 2026-10-20).
     if let Some(impact) = state.controller.take_landing() {
         humanity_systems::falls::player_landed(&mut state.game_world.world, impact);
