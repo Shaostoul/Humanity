@@ -27,6 +27,15 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, the Stream switches in Server settings decide who may go live (BUG-702)
+
+What a person sees: in Server settings > Roles, the Stream column now does what it says. Unticked in the "Server master"
+row, nobody can go live on that server; unticked for a role, nobody with that role can; a stream already going ends within
+seconds, and whoever presses Go Live is told which of the two it was. Both start ticked, for every role, so nothing
+changes until an admin unticks one. The hints and the text over the table say so. Updated in the commit: roles-system.md,
+streaming.md, in-world-screens.md, FEATURES.md, BUGS.md. Out of date: any guide for people who run a server that says
+streaming is off by default or only for moderators and admins.
+
 ### 2026-12-23, six more guides in Chinese, and what their English got wrong
 
 What a person sees: Treating Burns, Electricity and How It Flows, Your First Solar Power, Glue and Joints, Soap, Lye

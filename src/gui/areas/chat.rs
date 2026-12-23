@@ -480,7 +480,7 @@ impl Default for ChatArea {
                 r.color = "#7E57C2".to_string();
                 r.trust_level = 1;
                 r.built_in = false;
-                r.can_stream = false;
+                r.can_stream = true; // every role may until an admin says otherwise, as the seeded ones
                 r.can_upload = true;
                 r.can_voice = true;
                 r.can_image_share = true; // a typical custom role (e.g. "family") shares media

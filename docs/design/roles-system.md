@@ -46,7 +46,7 @@ CREATE TABLE roles (
     color       TEXT NOT NULL,      -- badge color hex, e.g. "#4FC3F7"
     trust_level INTEGER NOT NULL,   -- ordering; higher = more trusted
     built_in    INTEGER NOT NULL,   -- 1 = seed role, cannot be deleted
-    can_stream  INTEGER NOT NULL,   -- may start a livestream
+    can_stream  INTEGER NOT NULL DEFAULT 1, -- may stream live video (Go Live)
     can_upload  INTEGER NOT NULL,   -- may upload files/images (legacy general)
     can_voice   INTEGER NOT NULL,   -- may create/use voice channels
     can_image_share INTEGER NOT NULL DEFAULT 1, -- v0.261: per-role image attach
@@ -110,19 +110,22 @@ behavior), so nothing breaks if a role is deleted while assigned.
 
 | id | label | trust | can_stream | can_upload | can_voice | base_tier |
 |----|-------|-------|-----------|-----------|----------|-----------|
-| `unverified` | Unverified | 0 | no | no  | no  | unverified |
-| `verified`   | Verified   | 1 | no | yes | yes | verified   |
+| `unverified` | Unverified | 0 | yes | no  | no  | unverified |
+| `verified`   | Verified   | 1 | yes | yes | yes | verified   |
 | `mod`        | Moderator  | 3 | yes | yes | yes | mod        |
 | `admin`      | Admin      | 4 | yes | yes | yes | admin      |
 
 `donor` (trust 2, = verified caps) is also seeded for backward compat
 with existing `user_roles` rows that say `"donor"`.
 
-Streaming defaults **off** for everyone except mod/admin, the operator
-opts a role in (e.g. creates a "Streamer" or "Family" role with
-`can_stream = 1`). The server-wide `video_streaming_enabled` bool is
-retained as a **master kill-switch**: if it's off, nobody streams
-regardless of role; if on, the per-role `can_stream` decides.
+Streaming starts **on** for every role since 2026-12-23 (BUG-702), and so
+does the server-wide `video_streaming_enabled`, the **master kill-switch**:
+if it's off, nobody streams regardless of role; if on, the per-role
+`can_stream` decides. Go Live asks both when a stream starts and every two
+seconds while it runs, and says which of the two refused
+(`handlers/stream.rs` `stream_refusal`, asked by `live.rs` `kept_off`). Until
+that day the two started off and only the older screen-sharing messages,
+which no app sends any more, asked them.
 
 Same kill-switch composition for upload (`image_sharing_enabled` /
 `file_sharing_enabled`) and voice (`voice_channels_enabled`):

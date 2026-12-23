@@ -27,32 +27,26 @@
 
 use super::*;
 
+/// Why `key` may not stream live video here, in the words they are told; None when they may. Two settings
+/// decide, both on until an admin turns one off in Server settings, the Roles table's Stream column: the
+/// server's own switch (its "Server master" row) and then their role's (docs/design/roles-system.md). Asked
+/// by Go Live (live.rs) and by the older screen-sharing messages below.
+pub fn stream_refusal(db: &crate::relay::storage::Storage, key: &str) -> Option<String> {
+    if !db.get_server_settings().is_ok_and(|s| s.video_streaming_enabled) {
+        return Some("Live streaming is turned off on this server. One of its admins can turn it on in Server settings.".to_string());
+    }
+    let role = db.role_def(&db.get_role(key).unwrap_or_default());
+    (!role.can_stream).then(|| format!("Your role on this server, {}, may not stream live video. One of its admins can change that in Server settings.", role.label))
+}
+
 pub async fn handle_stream_start(
     state: &Arc<RelayState>,
     my_key: &str,
     title: String,
     category: String,
 ) {
-    // Capability composition (v0.239, docs/design/roles-system.md):
-    //   effective_can_stream = server master switch AND role.can_stream
-    // The server-wide video_streaming_enabled is the master kill-switch;
-    // the per-role can_stream decides who, when it's on. Seed defaults:
-    // mod + admin can_stream=1, so the operator opts other roles in by
-    // editing/creating a role (e.g. a "Family" role with can_stream=1).
-    let role = state.db.get_role(my_key).unwrap_or_default();
-    let settings = state.db.get_server_settings().unwrap_or_default();
-    let rd = state.db.role_def(&role);
-    let may_stream = settings.video_streaming_enabled && rd.can_stream;
-    if !may_stream {
-        let private = RelayMessage::Private {
-            to: my_key.to_string(),
-            message: if !settings.video_streaming_enabled {
-                "Streaming is disabled server-wide (enable it in Server Settings).".to_string()
-            } else {
-                format!("Your role \"{}\" is not permitted to stream on this server.", rd.label)
-            },
-        };
-        let _ = state.broadcast_tx.send(private);
+    if let Some(message) = stream_refusal(&state.db, my_key) {
+        let _ = state.broadcast_tx.send(RelayMessage::Private { to: my_key.to_string(), message });
     } else {
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -336,15 +330,6 @@ mod stream_tests {
         tokio::runtime::Runtime::new().expect("tokio rt").block_on(f)
     }
 
-    /// Enable the server-wide streaming switch (off by default) and grant the
-    /// streamer's role can_stream (mirrors the real admin/mod seed defaults).
-    fn allow_streaming(st: &Arc<RelayState>, streamer_key: &str) {
-        st.db.set_role(streamer_key, "admin").unwrap();
-        let mut settings = st.db.get_server_settings().unwrap_or_default();
-        settings.video_streaming_enabled = true;
-        st.db.set_server_settings(&settings, streamer_key).unwrap();
-    }
-
     /// The exact bug this test guards: `viewer_peak` used to be fed the LIVE
     /// `viewer_keys.len()` at leave/stop time, which is only ever highest
     /// right at a join and monotonically decreases from there -- so by the
@@ -356,8 +341,6 @@ mod stream_tests {
     #[test]
     fn viewer_peak_survives_viewers_leaving_before_stream_stops() {
         let st = fresh_state();
-        allow_streaming(&st, "streamer_key");
-
         block(handle_stream_start(&st, "streamer_key", "Test Stream".to_string(), "testing".to_string()));
         block(handle_stream_viewer_join(&st, "viewer1_key"));
         block(handle_stream_viewer_join(&st, "viewer2_key"));
@@ -381,8 +364,6 @@ mod stream_tests {
     #[test]
     fn viewer_peak_of_one_is_not_lost_when_that_viewer_leaves() {
         let st = fresh_state();
-        allow_streaming(&st, "streamer_key");
-
         block(handle_stream_start(&st, "streamer_key", "Solo Viewer Stream".to_string(), "testing".to_string()));
         block(handle_stream_viewer_join(&st, "viewer1_key"));
         block(handle_stream_viewer_leave(&st, "viewer1_key"));
@@ -398,8 +379,6 @@ mod stream_tests {
     #[test]
     fn a_stream_with_no_viewers_records_zero_peak() {
         let st = fresh_state();
-        allow_streaming(&st, "streamer_key");
-
         block(handle_stream_start(&st, "streamer_key", "Empty Room".to_string(), "testing".to_string()));
         block(handle_stream_stop(&st, "streamer_key"));
 
@@ -409,19 +388,20 @@ mod stream_tests {
     }
 
     /// Streaming is refused when the server-wide switch is off, even for an
-    /// admin -- the master-kill-switch half of the authorization check
-    /// (`may_stream = settings.video_streaming_enabled && rd.can_stream`).
+    /// admin -- the server's half of [`stream_refusal`].
     #[test]
     fn streaming_disabled_server_wide_blocks_even_an_admin() {
         let st = fresh_state();
         st.db.set_role("streamer_key", "admin").unwrap();
-        // Deliberately do NOT enable video_streaming_enabled.
+        let mut settings = st.db.get_server_settings().unwrap();
+        settings.video_streaming_enabled = false;
+        st.db.set_server_settings(&settings, "streamer_key").unwrap();
         let mut rx = st.broadcast_tx.subscribe();
         block(handle_stream_start(&st, "streamer_key", "Should Not Start".to_string(), "testing".to_string()));
         let mut saw_refusal = false;
         while let Ok(msg) = rx.try_recv() {
             if let RelayMessage::Private { message, .. } = msg {
-                if message.contains("disabled server-wide") {
+                if message.contains("turned off on this server") {
                     saw_refusal = true;
                 }
             }
@@ -438,7 +418,6 @@ mod stream_tests {
     #[test]
     fn the_owner_sets_links_on_and_stops_anyones_stream_and_streams_herself() {
         let st = fresh_state();
-        allow_streaming(&st, "streamer_key");
         assert!(st.db.claim_owner("owner_key", 0).unwrap());
         block(handle_stream_start(&st, "streamer_key", "Theirs".to_string(), "testing".to_string()));
         let url = StreamExternalUrl { platform: "other".into(), url: "https://example.com/live".into() };

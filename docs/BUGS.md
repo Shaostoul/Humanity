@@ -11211,10 +11211,8 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   every 2 seconds while it runs, as a voice room does. The question is one function now
   (`handlers/mute.rs` `silenced`), which the voice room asks too. A refused start says why in the Studio. A stream that is
   ended tells its viewers it is over.
-- **Held by**: `a_mute_or_a_ban_takes_a_live_stream_off_the_air` (`src/relay/live_mute_tests.rs`), over real sockets, seen
-  red with neither asked.
-- **Not covered**: the older per-role permission to stream (`can_stream`) and the setting beside it are asked by the older
-  screen-sharing messages only, not by this route, where anyone with a name on the server may go live.
+- **Held by**: `who_may_not_go_live_is_told_why_and_is_taken_off_the_air` (`src/relay/live_access_tests.rs`), over real
+  sockets, seen red with neither asked. The server's own Stream switch and a role's are BUG-702.
 
 ## BUG-700: the website cut "911" out of a safety guide's sentence, and numbered steps began at 1 again (FIXED 2026-12-23, found 2026-12-23)
 
@@ -11244,3 +11242,26 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   The Rust twin is `celestial_sun_for` (`src/renderer/key_lights.rs`).
 - **Held by**: `key_lights.rs`'s test of the Moon at night, which now also asks for types 26, 27 and 30, and for the
   three types bodies are drawn in.
+
+## BUG-702: the "Stream" switches in Server settings did nothing to Go Live (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the bug lane, reading what else decides who may go live after BUG-699.
+- **What a person met**: Server settings has a Stream switch for the whole server, whose hint said "Off turns streaming off
+  for everyone, whatever their role", and one for each role. Go Live asked neither: with both off, anyone with a name on
+  the server could still stream video through it. Both were asked only by the older screen-sharing messages, which no app
+  sends any more.
+- **Fix**: Go Live asks both, when a stream starts and every 2 seconds while it runs, so turning one off also ends a stream
+  already going (`src/relay/handlers/stream.rs` `stream_refusal`, asked by `src/relay/live.rs` `kept_off`). Whoever is
+  refused is told which of the two it was: "Live streaming is turned off on this server" or "Your role on this server,
+  Verified, may not stream live video". Both start on, for a new role too, so nothing changes until an admin turns one off.
+- **The two live servers**: off was the old default and did nothing, so an "off" a server holds from before is no choice of
+  its owner's, and would have ended Go Live for everyone the day this went out (what the two hold was not read: their
+  backups are sealed). The first start with this code makes the two columns again with the new default, on. It tells an old column from a new one
+  by the default in the table's own definition, so it happens once, and an off saved later stays. That step in
+  `src/relay/storage/mod.rs` is to be taken out once both servers have started with it (public.guide does so with the first
+  release that carries it), so no upgrade code stays behind.
+- **Held by**: `who_may_not_go_live_is_told_why_and_is_taken_off_the_air` and
+  `both_streaming_settings_start_on_and_an_off_saved_since_stays` (`src/relay/live_access_tests.rs`), over real sockets
+  and on a copy of an older server's database, each seen red without its part.
+- **Not covered**: someone whose stream is ended by a switch reads "stream dropped" in the Studio; the reason comes when
+  they press Go Live again. A person whose role was deleted may not go live until they are given one that exists.

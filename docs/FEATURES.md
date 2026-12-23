@@ -369,9 +369,10 @@ the P2P data mesh is unchanged. The voice-room JOIN registers with the relay
   `scripts/browser-webrtc/`; how-to: `docs/ai/builds.md`, "The check against a real browser".
 
 ### Screen Sharing / Streaming
-Share your screen or stream to a channel. Server-wide master switch
-(`video_streaming_enabled`, off by default) plus per-role `can_stream`
-(mod/admin by default) both gate who can start one. Verified end-to-end
+Share your screen or stream to a channel. Go Live (the Studio) and these older messages ask the
+same two settings, both on until an admin turns one off: the server-wide switch
+(`video_streaming_enabled`) and each role's `can_stream` (2026-12-23, BUG-702). No app sends
+the older messages any more. Verified end-to-end
 live against a local relay (2026-07-01 overnight-loop priority #2 sweep):
 start/stop, viewer join/leave, and stream chat send + persistence all work
 correctly. Found and fixed a real bug in the process (v0.645.0): the
