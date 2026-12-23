@@ -60,6 +60,10 @@ fn the_mission_shows_and_every_control_does_what_it_says() {
     kit.size = egui::vec2(1400.0, 9000.0);
     let mut state = ready();
     assert!(kit.drawn(&mut state, t("mission.title")) && kit.drawn(&mut state, t("humanity.mission")), "the hero");
+    // The maker's promise, all of it and signed (operator 2026-12-23).
+    for key in ["mission.promise", "mission.promise_1", "mission.promise_2", "mission.promise_3", "mission.promise_signed"] {
+        assert!(kit.drawn(&mut state, t(key)), "the promise shows {key}");
+    }
     assert!(kit.drawn(&mut state, t("mission.where_we_stand")), "Where we stand");
     assert!(kit.drawn(&mut state, "1234") && kit.drawn(&mut state, "98765"), "the server's numbers");
     assert!(kit.drawn(&mut state, "#welcome"), "the busiest channel");
