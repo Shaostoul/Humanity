@@ -113,7 +113,7 @@ fn a_kit_weighs_what_the_thing_weighs() {
     }
     assert!(checked > 200, "{checked} kits");
     let musket = &registry(&data).recipes["kit_musket_0"];
-    assert_eq!(musket.name, "Put Together Musket");
+    assert_eq!(musket.name, "Make Musket");
     assert_eq!(musket.inputs, vec![("iron_beads_g".to_string(), 2_700), ("wood_plank_0".to_string(), 1)]);
     assert_eq!(musket.outputs, vec![("musket_0".to_string(), 1)]);
     assert!(matches!(musket.parts.as_slice(), [(id, n)] if id == "sawdust_0" && (n - 0.7).abs() < 1e-6), "{:?}", musket.parts);

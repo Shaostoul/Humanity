@@ -23,7 +23,7 @@
 // out. One that is forged can be put together as well: the home a person starts in has no forge.
 (
     // What it is called in the recipe book; {item} is the thing's own name.
-    name: "Put Together {item}",
+    name: "Make {item}",
     station: "workbench_0",
     // The skill it takes and teaches; a line below may name its own.
     skill: "mechanics",

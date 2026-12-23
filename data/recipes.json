@@ -29410,8 +29410,8 @@
     },
     {
       "id": "kit_scope_1_6x24_0",
-      "name": "Put Together 1-6x24 Rifle Scope",
-      "named": "Put Together {item}",
+      "name": "Make 1-6x24 Rifle Scope",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -29451,8 +29451,8 @@
     },
     {
       "id": "kit_scope_3_9x40_0",
-      "name": "Put Together 3-9x40 Rifle Scope",
-      "named": "Put Together {item}",
+      "name": "Make 3-9x40 Rifle Scope",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -29492,8 +29492,8 @@
     },
     {
       "id": "kit_flip_magnifier_3x_0",
-      "name": "Put Together 3x Flip Magnifier",
-      "named": "Put Together {item}",
+      "name": "Make 3x Flip Magnifier",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -29533,8 +29533,8 @@
     },
     {
       "id": "kit_prism_sight_4x_0",
-      "name": "Put Together 4x Prism Sight",
-      "named": "Put Together {item}",
+      "name": "Make 4x Prism Sight",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -29574,8 +29574,8 @@
     },
     {
       "id": "kit_scope_5_25x56_0",
-      "name": "Put Together 5-25x56 Rifle Scope",
-      "named": "Put Together {item}",
+      "name": "Make 5-25x56 Rifle Scope",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -29615,8 +29615,8 @@
     },
     {
       "id": "kit_ammo_case_alice_0",
-      "name": "Put Together ALICE Ammunition Case",
-      "named": "Put Together {item}",
+      "name": "Make ALICE Ammunition Case",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -29651,8 +29651,8 @@
     },
     {
       "id": "kit_air_rifle_0",
-      "name": "Put Together Air Rifle",
-      "named": "Put Together {item}",
+      "name": "Make Air Rifle",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -29697,8 +29697,8 @@
     },
     {
       "id": "kit_air_pellet_0",
-      "name": "Put Together Airgun Pellet (.177)",
-      "named": "Put Together {item}",
+      "name": "Make Airgun Pellet (.177)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -29733,8 +29733,8 @@
     },
     {
       "id": "kit_arbalest_0",
-      "name": "Put Together Arbalest",
-      "named": "Put Together {item}",
+      "name": "Make Arbalest",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -29784,8 +29784,8 @@
     },
     {
       "id": "kit_arming_doublet_0",
-      "name": "Put Together Arming Doublet",
-      "named": "Put Together {item}",
+      "name": "Make Arming Doublet",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -29817,8 +29817,8 @@
     },
     {
       "id": "kit_atlatl_dart_0",
-      "name": "Put Together Atlatl Dart",
-      "named": "Put Together {item}",
+      "name": "Make Atlatl Dart",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -29863,8 +29863,8 @@
     },
     {
       "id": "kit_baldric_0",
-      "name": "Put Together Baldric",
-      "named": "Put Together {item}",
+      "name": "Make Baldric",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -29896,8 +29896,8 @@
     },
     {
       "id": "kit_club_ball_headed_0",
-      "name": "Put Together Ball-Headed War Club",
-      "named": "Put Together {item}",
+      "name": "Make Ball-Headed War Club",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -29934,8 +29934,8 @@
     },
     {
       "id": "kit_ballistic_visor_0",
-      "name": "Put Together Ballistic Helmet Visor",
-      "named": "Put Together {item}",
+      "name": "Make Ballistic Helmet Visor",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -29970,8 +29970,8 @@
     },
     {
       "id": "kit_shield_ballistic_0",
-      "name": "Put Together Ballistic Shield (Level IIIA)",
-      "named": "Put Together {item}",
+      "name": "Make Ballistic Shield (Level IIIA)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30006,8 +30006,8 @@
     },
     {
       "id": "kit_viewport_ballistic_0",
-      "name": "Put Together Ballistic Shield Viewport",
-      "named": "Put Together {item}",
+      "name": "Make Ballistic Shield Viewport",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30042,8 +30042,8 @@
     },
     {
       "id": "kit_bandolier_0",
-      "name": "Put Together Bandolier",
-      "named": "Put Together {item}",
+      "name": "Make Bandolier",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30075,8 +30075,8 @@
     },
     {
       "id": "kit_bill_0",
-      "name": "Put Together Bill",
-      "named": "Put Together {item}",
+      "name": "Make Bill",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30121,8 +30121,8 @@
     },
     {
       "id": "kit_shotshell_birdshot_0",
-      "name": "Put Together Birdshot Shell (12 gauge)",
-      "named": "Put Together {item}",
+      "name": "Make Birdshot Shell (12 gauge)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30167,8 +30167,8 @@
     },
     {
       "id": "kit_blowgun_0",
-      "name": "Put Together Blowgun",
-      "named": "Put Together {item}",
+      "name": "Make Blowgun",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30205,8 +30205,8 @@
     },
     {
       "id": "kit_blowgun_dart_0",
-      "name": "Put Together Blowgun Dart",
-      "named": "Put Together {item}",
+      "name": "Make Blowgun Dart",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30248,8 +30248,8 @@
     },
     {
       "id": "kit_blunderbuss_0",
-      "name": "Put Together Blunderbuss",
-      "named": "Put Together {item}",
+      "name": "Make Blunderbuss",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30291,8 +30291,8 @@
     },
     {
       "id": "kit_arrow_blunt_0",
-      "name": "Put Together Blunt Arrow",
-      "named": "Put Together {item}",
+      "name": "Make Blunt Arrow",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30334,8 +30334,8 @@
     },
     {
       "id": "kit_spear_boar_0",
-      "name": "Put Together Boar Spear",
-      "named": "Put Together {item}",
+      "name": "Make Boar Spear",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30380,8 +30380,8 @@
     },
     {
       "id": "kit_helmet_boar_tusk_0",
-      "name": "Put Together Boar's Tusk Helmet",
-      "named": "Put Together {item}",
+      "name": "Make Boar's Tusk Helmet",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30421,8 +30421,8 @@
     },
     {
       "id": "kit_arrow_bodkin_0",
-      "name": "Put Together Bodkin Arrow",
-      "named": "Put Together {item}",
+      "name": "Make Bodkin Arrow",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30467,8 +30467,8 @@
     },
     {
       "id": "kit_bola_0",
-      "name": "Put Together Bola",
-      "named": "Put Together {item}",
+      "name": "Make Bola",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30505,8 +30505,8 @@
     },
     {
       "id": "kit_rifle_bolt_0",
-      "name": "Put Together Bolt-Action Rifle",
-      "named": "Put Together {item}",
+      "name": "Make Bolt-Action Rifle",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30551,8 +30551,8 @@
     },
     {
       "id": "kit_helmet_bomb_disposal_0",
-      "name": "Put Together Bomb Disposal Helmet",
-      "named": "Put Together {item}",
+      "name": "Make Bomb Disposal Helmet",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30587,8 +30587,8 @@
     },
     {
       "id": "kit_bomb_suit_jacket_0",
-      "name": "Put Together Bomb Suit Jacket",
-      "named": "Put Together {item}",
+      "name": "Make Bomb Suit Jacket",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30623,8 +30623,8 @@
     },
     {
       "id": "kit_bomb_suit_trousers_0",
-      "name": "Put Together Bomb Suit Trousers",
-      "named": "Put Together {item}",
+      "name": "Make Bomb Suit Trousers",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30659,8 +30659,8 @@
     },
     {
       "id": "kit_bow_stabiliser_0",
-      "name": "Put Together Bow Stabiliser Rod",
-      "named": "Put Together {item}",
+      "name": "Make Bow Stabiliser Rod",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30705,8 +30705,8 @@
     },
     {
       "id": "kit_sling_braided_0",
-      "name": "Put Together Braided Wool Sling",
-      "named": "Put Together {item}",
+      "name": "Make Braided Wool Sling",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30738,8 +30738,8 @@
     },
     {
       "id": "kit_targe_boss_brass_0",
-      "name": "Put Together Brass Targe Boss",
-      "named": "Put Together {item}",
+      "name": "Make Brass Targe Boss",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30771,8 +30771,8 @@
     },
     {
       "id": "kit_shotgun_break_0",
-      "name": "Put Together Break-Action Double Shotgun",
-      "named": "Put Together {item}",
+      "name": "Make Break-Action Double Shotgun",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30817,8 +30817,8 @@
     },
     {
       "id": "kit_brigandine_0",
-      "name": "Put Together Brigandine",
-      "named": "Put Together {item}",
+      "name": "Make Brigandine",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30858,8 +30858,8 @@
     },
     {
       "id": "kit_arrow_broadhead_0",
-      "name": "Put Together Broadhead Arrow",
-      "named": "Put Together {item}",
+      "name": "Make Broadhead Arrow",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30904,8 +30904,8 @@
     },
     {
       "id": "kit_bolt_broadhead_0",
-      "name": "Put Together Broadhead Crossbow Bolt",
-      "named": "Put Together {item}",
+      "name": "Make Broadhead Crossbow Bolt",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30950,8 +30950,8 @@
     },
     {
       "id": "kit_shotshell_buckshot_0",
-      "name": "Put Together Buckshot Shell (12 gauge)",
-      "named": "Put Together {item}",
+      "name": "Make Buckshot Shell (12 gauge)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -30996,8 +30996,8 @@
     },
     {
       "id": "kit_buff_coat_0",
-      "name": "Put Together Buff Coat",
-      "named": "Put Together {item}",
+      "name": "Make Buff Coat",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31029,8 +31029,8 @@
     },
     {
       "id": "kit_buttstock_shell_holder_0",
-      "name": "Put Together Buttstock Shell Holder",
-      "named": "Put Together {item}",
+      "name": "Make Buttstock Shell Holder",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31065,8 +31065,8 @@
     },
     {
       "id": "kit_revolver_percussion_0",
-      "name": "Put Together Cap-and-Ball Revolver",
-      "named": "Put Together {item}",
+      "name": "Make Cap-and-Ball Revolver",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31111,8 +31111,8 @@
     },
     {
       "id": "kit_cartridge_box_0",
-      "name": "Put Together Cartridge Box",
-      "named": "Put Together {item}",
+      "name": "Make Cartridge Box",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31154,8 +31154,8 @@
     },
     {
       "id": "kit_plate_ceramic_rf2_0",
-      "name": "Put Together Ceramic Rifle Plate (RF2)",
-      "named": "Put Together {item}",
+      "name": "Make Ceramic Rifle Plate (RF2)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31195,8 +31195,8 @@
     },
     {
       "id": "kit_bandolier_clip_0",
-      "name": "Put Together Cloth Clip Bandolier",
-      "named": "Put Together {item}",
+      "name": "Make Cloth Clip Bandolier",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31228,8 +31228,8 @@
     },
     {
       "id": "kit_coat_of_plates_0",
-      "name": "Put Together Coat of Plates",
-      "named": "Put Together {item}",
+      "name": "Make Coat of Plates",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31269,8 +31269,8 @@
     },
     {
       "id": "kit_coconut_fiber_cuirass_0",
-      "name": "Put Together Coconut Fiber Cuirass",
-      "named": "Put Together {item}",
+      "name": "Make Coconut Fiber Cuirass",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31302,8 +31302,8 @@
     },
     {
       "id": "kit_helmet_combat_0",
-      "name": "Put Together Combat Helmet",
-      "named": "Put Together {item}",
+      "name": "Make Combat Helmet",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31338,8 +31338,8 @@
     },
     {
       "id": "kit_knife_combat_0",
-      "name": "Put Together Combat Knife",
-      "named": "Put Together {item}",
+      "name": "Make Combat Knife",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31379,8 +31379,8 @@
     },
     {
       "id": "kit_bow_horse_0",
-      "name": "Put Together Composite Horse Bow",
-      "named": "Put Together {item}",
+      "name": "Make Composite Horse Bow",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31427,8 +31427,8 @@
     },
     {
       "id": "kit_shield_cowhide_0",
-      "name": "Put Together Cowhide War Shield (Isihlangu)",
-      "named": "Put Together {item}",
+      "name": "Make Cowhide War Shield (Isihlangu)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31470,8 +31470,8 @@
     },
     {
       "id": "kit_plunger_button_0",
-      "name": "Put Together Cushion Plunger",
-      "named": "Put Together {item}",
+      "name": "Make Cushion Plunger",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31503,8 +31503,8 @@
     },
     {
       "id": "kit_deltoid_protectors_0",
-      "name": "Put Together Deltoid Protectors",
-      "named": "Put Together {item}",
+      "name": "Make Deltoid Protectors",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31539,8 +31539,8 @@
     },
     {
       "id": "kit_dory_0",
-      "name": "Put Together Dory",
-      "named": "Put Together {item}",
+      "name": "Make Dory",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31585,8 +31585,8 @@
     },
     {
       "id": "kit_pouch_pistol_mag_double_0",
-      "name": "Put Together Double Pistol Magazine Pouch",
-      "named": "Put Together {item}",
+      "name": "Make Double Pistol Magazine Pouch",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31621,8 +31621,8 @@
     },
     {
       "id": "kit_pouch_rifle_mag_double_0",
-      "name": "Put Together Double Rifle Magazine Pouch",
-      "named": "Put Together {item}",
+      "name": "Make Double Rifle Magazine Pouch",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31657,8 +31657,8 @@
     },
     {
       "id": "kit_holster_drop_leg_0",
-      "name": "Put Together Drop-Leg Holster",
-      "named": "Put Together {item}",
+      "name": "Make Drop-Leg Holster",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31693,8 +31693,8 @@
     },
     {
       "id": "kit_plate_esapi_m_0",
-      "name": "Put Together ESAPI Plate (medium)",
-      "named": "Put Together {item}",
+      "name": "Make ESAPI Plate (medium)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31734,8 +31734,8 @@
     },
     {
       "id": "kit_ebira_0",
-      "name": "Put Together Ebira",
-      "named": "Put Together {item}",
+      "name": "Make Ebira",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31772,8 +31772,8 @@
     },
     {
       "id": "kit_elk_hide_armor_0",
-      "name": "Put Together Elk Hide Armor Tunic",
-      "named": "Put Together {item}",
+      "name": "Make Elk Hide Armor Tunic",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31805,8 +31805,8 @@
     },
     {
       "id": "kit_enarmes_0",
-      "name": "Put Together Enarmes",
-      "named": "Put Together {item}",
+      "name": "Make Enarmes",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31838,8 +31838,8 @@
     },
     {
       "id": "kit_cannon_0",
-      "name": "Put Together Field Cannon",
-      "named": "Put Together {item}",
+      "name": "Make Field Cannon",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31889,8 +31889,8 @@
     },
     {
       "id": "kit_cleaning_kit_field_0",
-      "name": "Put Together Field Cleaning Kit",
-      "named": "Put Together {item}",
+      "name": "Make Field Cleaning Kit",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31925,8 +31925,8 @@
     },
     {
       "id": "kit_arrow_field_point_0",
-      "name": "Put Together Field-Point Arrow",
-      "named": "Put Together {item}",
+      "name": "Make Field-Point Arrow",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -31971,8 +31971,8 @@
     },
     {
       "id": "kit_bolt_field_point_0",
-      "name": "Put Together Field-Point Crossbow Bolt",
-      "named": "Put Together {item}",
+      "name": "Make Field-Point Crossbow Bolt",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32017,8 +32017,8 @@
     },
     {
       "id": "kit_turnout_coat_0",
-      "name": "Put Together Firefighter Turnout Coat",
-      "named": "Put Together {item}",
+      "name": "Make Firefighter Turnout Coat",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32053,8 +32053,8 @@
     },
     {
       "id": "kit_turnout_trousers_0",
-      "name": "Put Together Firefighter Turnout Trousers",
-      "named": "Put Together {item}",
+      "name": "Make Firefighter Turnout Trousers",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32089,8 +32089,8 @@
     },
     {
       "id": "kit_pistol_flintlock_0",
-      "name": "Put Together Flintlock Pistol",
-      "named": "Put Together {item}",
+      "name": "Make Flintlock Pistol",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32135,8 +32135,8 @@
     },
     {
       "id": "kit_cartridge_rifle_full_0",
-      "name": "Put Together Full-Power Rifle Cartridge (7.62 mm)",
-      "named": "Put Together {item}",
+      "name": "Make Full-Power Rifle Cartridge (7.62 mm)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32173,8 +32173,8 @@
     },
     {
       "id": "kit_gambeson_0",
-      "name": "Put Together Gambeson",
-      "named": "Put Together {item}",
+      "name": "Make Gambeson",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32206,8 +32206,8 @@
     },
     {
       "id": "kit_glaive_0",
-      "name": "Put Together Glaive",
-      "named": "Put Together {item}",
+      "name": "Make Glaive",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32252,8 +32252,8 @@
     },
     {
       "id": "kit_gorytos_0",
-      "name": "Put Together Gorytos",
-      "named": "Put Together {item}",
+      "name": "Make Gorytos",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32285,8 +32285,8 @@
     },
     {
       "id": "kit_groin_protector_0",
-      "name": "Put Together Groin Protector",
-      "named": "Put Together {item}",
+      "name": "Make Groin Protector",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32321,8 +32321,8 @@
     },
     {
       "id": "kit_guige_0",
-      "name": "Put Together Guige",
-      "named": "Put Together {item}",
+      "name": "Make Guige",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32354,8 +32354,8 @@
     },
     {
       "id": "kit_haidate_0",
-      "name": "Put Together Haidate",
-      "named": "Put Together {item}",
+      "name": "Make Haidate",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32395,8 +32395,8 @@
     },
     {
       "id": "kit_halberd_0",
-      "name": "Put Together Halberd",
-      "named": "Put Together {item}",
+      "name": "Make Halberd",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32441,8 +32441,8 @@
     },
     {
       "id": "kit_cuirass_leather_hardened_0",
-      "name": "Put Together Hardened Leather Cuirass",
-      "named": "Put Together {item}",
+      "name": "Make Hardened Leather Cuirass",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32474,8 +32474,8 @@
     },
     {
       "id": "kit_harpoon_0",
-      "name": "Put Together Harpoon",
-      "named": "Put Together {item}",
+      "name": "Make Harpoon",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32520,8 +32520,8 @@
     },
     {
       "id": "kit_shield_heater_0",
-      "name": "Put Together Heater Shield",
-      "named": "Put Together {item}",
+      "name": "Make Heater Shield",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32571,8 +32571,8 @@
     },
     {
       "id": "kit_helmet_counterweight_0",
-      "name": "Put Together Helmet Counterweight",
-      "named": "Put Together {item}",
+      "name": "Make Helmet Counterweight",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32612,8 +32612,8 @@
     },
     {
       "id": "kit_mandible_guard_0",
-      "name": "Put Together Helmet Mandible Guard",
-      "named": "Put Together {item}",
+      "name": "Make Helmet Mandible Guard",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32648,8 +32648,8 @@
     },
     {
       "id": "kit_quiver_hip_0",
-      "name": "Put Together Hip Quiver",
-      "named": "Put Together {item}",
+      "name": "Make Hip Quiver",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32681,8 +32681,8 @@
     },
     {
       "id": "kit_holographic_sight_0",
-      "name": "Put Together Holographic Sight",
-      "named": "Put Together {item}",
+      "name": "Make Holographic Sight",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32727,8 +32727,8 @@
     },
     {
       "id": "kit_hoplon_0",
-      "name": "Put Together Hoplon (Aspis)",
-      "named": "Put Together {item}",
+      "name": "Make Hoplon (Aspis)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32773,8 +32773,8 @@
     },
     {
       "id": "kit_crest_horsehair_0",
-      "name": "Put Together Horsehair Crest",
-      "named": "Put Together {item}",
+      "name": "Make Horsehair Crest",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32811,8 +32811,8 @@
     },
     {
       "id": "kit_boomerang_hunting_0",
-      "name": "Put Together Hunting Boomerang",
-      "named": "Put Together {item}",
+      "name": "Make Hunting Boomerang",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32849,8 +32849,8 @@
     },
     {
       "id": "kit_cartridge_rifle_556_0",
-      "name": "Put Together Intermediate Rifle Cartridge (5.56 mm)",
-      "named": "Put Together {item}",
+      "name": "Make Intermediate Rifle Cartridge (5.56 mm)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32887,8 +32887,8 @@
     },
     {
       "id": "kit_cartridge_rifle_762_short_0",
-      "name": "Put Together Intermediate Rifle Cartridge (7.62 mm short)",
-      "named": "Put Together {item}",
+      "name": "Make Intermediate Rifle Cartridge (7.62 mm short)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32925,8 +32925,8 @@
     },
     {
       "id": "kit_lamellar_iron_0",
-      "name": "Put Together Iron Lamellar",
-      "named": "Put Together {item}",
+      "name": "Make Iron Lamellar",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -32966,8 +32966,8 @@
     },
     {
       "id": "kit_sling_bullet_iron_0",
-      "name": "Put Together Iron Sling Bullet",
-      "named": "Put Together {item}",
+      "name": "Make Iron Sling Bullet",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33002,8 +33002,8 @@
     },
     {
       "id": "kit_javelin_0",
-      "name": "Put Together Javelin",
-      "named": "Put Together {item}",
+      "name": "Make Javelin",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33048,8 +33048,8 @@
     },
     {
       "id": "kit_shield_kite_0",
-      "name": "Put Together Kite Shield",
-      "named": "Put Together {item}",
+      "name": "Make Kite Shield",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33099,8 +33099,8 @@
     },
     {
       "id": "kit_sheath_knife_0",
-      "name": "Put Together Knife Sheath",
-      "named": "Put Together {item}",
+      "name": "Make Knife Sheath",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33132,8 +33132,8 @@
     },
     {
       "id": "kit_kukri_scabbard_0",
-      "name": "Put Together Kukri Scabbard",
-      "named": "Put Together {item}",
+      "name": "Make Kukri Scabbard",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33183,8 +33183,8 @@
     },
     {
       "id": "kit_laced_plate_cuirass_0",
-      "name": "Put Together Laced Plate Cuirass (Do)",
-      "named": "Put Together {item}",
+      "name": "Make Laced Plate Cuirass (Do)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33224,8 +33224,8 @@
     },
     {
       "id": "kit_manica_0",
-      "name": "Put Together Laminated Arm Guard (Manica)",
-      "named": "Put Together {item}",
+      "name": "Make Laminated Arm Guard (Manica)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33265,8 +33265,8 @@
     },
     {
       "id": "kit_lance_0",
-      "name": "Put Together Lance",
-      "named": "Put Together {item}",
+      "name": "Make Lance",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33311,8 +33311,8 @@
     },
     {
       "id": "kit_cartridge_pistol_45_0",
-      "name": "Put Together Large Pistol Cartridge (.45)",
-      "named": "Put Together {item}",
+      "name": "Make Large Pistol Cartridge (.45)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33349,8 +33349,8 @@
     },
     {
       "id": "kit_laser_aiming_module_0",
-      "name": "Put Together Laser Aiming Module (AN/PEQ-15)",
-      "named": "Put Together {item}",
+      "name": "Make Laser Aiming Module (AN/PEQ-15)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33395,8 +33395,8 @@
     },
     {
       "id": "kit_bracers_leather_0",
-      "name": "Put Together Leather Bracers",
-      "named": "Put Together {item}",
+      "name": "Make Leather Bracers",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33428,8 +33428,8 @@
     },
     {
       "id": "kit_holster_flap_0",
-      "name": "Put Together Leather Flap Holster",
-      "named": "Put Together {item}",
+      "name": "Make Leather Flap Holster",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33461,8 +33461,8 @@
     },
     {
       "id": "kit_leather_jerkin_0",
-      "name": "Put Together Leather Jerkin",
-      "named": "Put Together {item}",
+      "name": "Make Leather Jerkin",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33494,8 +33494,8 @@
     },
     {
       "id": "kit_sling_leather_0",
-      "name": "Put Together Leather Rifle Sling",
-      "named": "Put Together {item}",
+      "name": "Make Leather Rifle Sling",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33527,8 +33527,8 @@
     },
     {
       "id": "kit_rifle_lever_0",
-      "name": "Put Together Lever-Action Rifle",
-      "named": "Put Together {item}",
+      "name": "Make Lever-Action Rifle",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33573,8 +33573,8 @@
     },
     {
       "id": "kit_linothorax_0",
-      "name": "Put Together Linen Cuirass (Linothorax)",
-      "named": "Put Together {item}",
+      "name": "Make Linen Cuirass (Linothorax)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33606,8 +33606,8 @@
     },
     {
       "id": "kit_bow_long_0",
-      "name": "Put Together Longbow",
-      "named": "Put Together {item}",
+      "name": "Make Longbow",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33649,8 +33649,8 @@
     },
     {
       "id": "kit_mace_0",
-      "name": "Put Together Mace",
-      "named": "Put Together {item}",
+      "name": "Make Mace",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33695,8 +33695,8 @@
     },
     {
       "id": "kit_macuahuitl_0",
-      "name": "Put Together Macuahuitl",
-      "named": "Put Together {item}",
+      "name": "Make Macuahuitl",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33738,8 +33738,8 @@
     },
     {
       "id": "kit_maedate_0",
-      "name": "Put Together Maedate",
-      "named": "Put Together {item}",
+      "name": "Make Maedate",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33771,8 +33771,8 @@
     },
     {
       "id": "kit_mail_mittens_0",
-      "name": "Put Together Mail Mittens",
-      "named": "Put Together {item}",
+      "name": "Make Mail Mittens",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33812,8 +33812,8 @@
     },
     {
       "id": "kit_matchlock_0",
-      "name": "Put Together Matchlock Arquebus",
-      "named": "Put Together {item}",
+      "name": "Make Matchlock Arquebus",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33858,8 +33858,8 @@
     },
     {
       "id": "kit_cartridge_pistol_9mm_0",
-      "name": "Put Together Medium Pistol Cartridge (9 mm)",
-      "named": "Put Together {item}",
+      "name": "Make Medium Pistol Cartridge (9 mm)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33896,8 +33896,8 @@
     },
     {
       "id": "kit_mere_0",
-      "name": "Put Together Mere",
-      "named": "Put Together {item}",
+      "name": "Make Mere",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33929,8 +33929,8 @@
     },
     {
       "id": "kit_mgobo_0",
-      "name": "Put Together Mgobo",
-      "named": "Put Together {item}",
+      "name": "Make Mgobo",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -33967,8 +33967,8 @@
     },
     {
       "id": "kit_flail_military_0",
-      "name": "Put Together Military Flail",
-      "named": "Put Together {item}",
+      "name": "Make Military Flail",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34013,8 +34013,8 @@
     },
     {
       "id": "kit_minie_ball_0",
-      "name": "Put Together Minie Ball",
-      "named": "Put Together {item}",
+      "name": "Make Minie Ball",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34049,8 +34049,8 @@
     },
     {
       "id": "kit_morning_star_0",
-      "name": "Put Together Morning Star",
-      "named": "Put Together {item}",
+      "name": "Make Morning Star",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34095,8 +34095,8 @@
     },
     {
       "id": "kit_musket_0",
-      "name": "Put Together Musket",
-      "named": "Put Together {item}",
+      "name": "Make Musket",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34141,8 +34141,8 @@
     },
     {
       "id": "kit_musket_ball_0",
-      "name": "Put Together Musket Ball",
-      "named": "Put Together {item}",
+      "name": "Make Musket Ball",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34177,8 +34177,8 @@
     },
     {
       "id": "kit_rifle_muzzleloader_0",
-      "name": "Put Together Muzzle-Loading Long Rifle",
-      "named": "Put Together {item}",
+      "name": "Make Muzzle-Loading Long Rifle",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34223,8 +34223,8 @@
     },
     {
       "id": "kit_naginata_0",
-      "name": "Put Together Naginata",
-      "named": "Put Together {item}",
+      "name": "Make Naginata",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34269,8 +34269,8 @@
     },
     {
       "id": "kit_neck_protector_0",
-      "name": "Put Together Neck and Throat Protector",
-      "named": "Put Together {item}",
+      "name": "Make Neck and Throat Protector",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34305,8 +34305,8 @@
     },
     {
       "id": "kit_nocking_point_0",
-      "name": "Put Together Nocking Point",
-      "named": "Put Together {item}",
+      "name": "Make Nocking Point",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34338,8 +34338,8 @@
     },
     {
       "id": "kit_nunchaku_0",
-      "name": "Put Together Nunchaku",
-      "named": "Put Together {item}",
+      "name": "Make Nunchaku",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34381,8 +34381,8 @@
     },
     {
       "id": "kit_outer_tactical_vest_0",
-      "name": "Put Together Outer Tactical Vest",
-      "named": "Put Together {item}",
+      "name": "Make Outer Tactical Vest",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34417,8 +34417,8 @@
     },
     {
       "id": "kit_scope_pso1_0",
-      "name": "Put Together PSO-1 Sniper Scope",
-      "named": "Put Together {item}",
+      "name": "Make PSO-1 Sniper Scope",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34458,8 +34458,8 @@
     },
     {
       "id": "kit_padded_jack_0",
-      "name": "Put Together Padded Jack",
-      "named": "Put Together {item}",
+      "name": "Make Padded Jack",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34491,8 +34491,8 @@
     },
     {
       "id": "kit_shield_cover_plains_0",
-      "name": "Put Together Painted Shield Cover",
-      "named": "Put Together {item}",
+      "name": "Make Painted Shield Cover",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34524,8 +34524,8 @@
     },
     {
       "id": "kit_paper_cartridge_0",
-      "name": "Put Together Paper Cartridge",
-      "named": "Put Together {item}",
+      "name": "Make Paper Cartridge",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34565,8 +34565,8 @@
     },
     {
       "id": "kit_patched_round_ball_0",
-      "name": "Put Together Patched Round Ball",
-      "named": "Put Together {item}",
+      "name": "Make Patched Round Ball",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34606,8 +34606,8 @@
     },
     {
       "id": "kit_pavise_0",
-      "name": "Put Together Pavise",
-      "named": "Put Together {item}",
+      "name": "Make Pavise",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34649,8 +34649,8 @@
     },
     {
       "id": "kit_pike_0",
-      "name": "Put Together Pike",
-      "named": "Put Together {item}",
+      "name": "Make Pike",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34695,8 +34695,8 @@
     },
     {
       "id": "kit_pilum_0",
-      "name": "Put Together Pilum",
-      "named": "Put Together {item}",
+      "name": "Make Pilum",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34741,8 +34741,8 @@
     },
     {
       "id": "kit_pistol_0",
-      "name": "Put Together Pistol",
-      "named": "Put Together {item}",
+      "name": "Make Pistol",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34782,8 +34782,8 @@
     },
     {
       "id": "kit_pistol_light_0",
-      "name": "Put Together Pistol Light",
-      "named": "Put Together {item}",
+      "name": "Make Pistol Light",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34828,8 +34828,8 @@
     },
     {
       "id": "kit_pistol_reflex_sight_0",
-      "name": "Put Together Pistol Reflex Sight",
-      "named": "Put Together {item}",
+      "name": "Make Pistol Reflex Sight",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34874,8 +34874,8 @@
     },
     {
       "id": "kit_shield_rawhide_plains_0",
-      "name": "Put Together Plains Rawhide Shield",
-      "named": "Put Together {item}",
+      "name": "Make Plains Rawhide Shield",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34907,8 +34907,8 @@
     },
     {
       "id": "kit_plate_carrier_0",
-      "name": "Put Together Plate Carrier (No Plates)",
-      "named": "Put Together {item}",
+      "name": "Make Plate Carrier (No Plates)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34943,8 +34943,8 @@
     },
     {
       "id": "kit_plumbata_0",
-      "name": "Put Together Plumbata",
-      "named": "Put Together {item}",
+      "name": "Make Plumbata",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -34989,8 +34989,8 @@
     },
     {
       "id": "kit_poleaxe_0",
-      "name": "Put Together Poleaxe",
-      "named": "Put Together {item}",
+      "name": "Make Poleaxe",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35035,8 +35035,8 @@
     },
     {
       "id": "kit_plate_pe_rf1_0",
-      "name": "Put Together Polyethylene Rifle Plate (RF1)",
-      "named": "Put Together {item}",
+      "name": "Make Polyethylene Rifle Plate (RF1)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35071,8 +35071,8 @@
     },
     {
       "id": "kit_powder_horn_0",
-      "name": "Put Together Powder Horn",
-      "named": "Put Together {item}",
+      "name": "Make Powder Horn",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35104,8 +35104,8 @@
     },
     {
       "id": "kit_pull_through_0",
-      "name": "Put Together Pull-Through and Oil Bottle",
-      "named": "Put Together {item}",
+      "name": "Make Pull-Through and Oil Bottle",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35142,8 +35142,8 @@
     },
     {
       "id": "kit_shotgun_pump_0",
-      "name": "Put Together Pump-Action Shotgun",
-      "named": "Put Together {item}",
+      "name": "Make Pump-Action Shotgun",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35188,8 +35188,8 @@
     },
     {
       "id": "kit_bolt_quarrel_0",
-      "name": "Put Together Quarrel",
-      "named": "Put Together {item}",
+      "name": "Make Quarrel",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35234,8 +35234,8 @@
     },
     {
       "id": "kit_quilted_cotton_armor_0",
-      "name": "Put Together Quilted Cotton Armor",
-      "named": "Put Together {item}",
+      "name": "Make Quilted Cotton Armor",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35267,8 +35267,8 @@
     },
     {
       "id": "kit_lamellar_rawhide_0",
-      "name": "Put Together Rawhide Lamellar",
-      "named": "Put Together {item}",
+      "name": "Make Rawhide Lamellar",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35300,8 +35300,8 @@
     },
     {
       "id": "kit_shield_rim_rawhide_0",
-      "name": "Put Together Rawhide Shield Rim",
-      "named": "Put Together {item}",
+      "name": "Make Rawhide Shield Rim",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35333,8 +35333,8 @@
     },
     {
       "id": "kit_red_dot_sight_0",
-      "name": "Put Together Red Dot Sight",
-      "named": "Put Together {item}",
+      "name": "Make Red Dot Sight",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35379,8 +35379,8 @@
     },
     {
       "id": "kit_boomerang_return_0",
-      "name": "Put Together Returning Boomerang",
-      "named": "Put Together {item}",
+      "name": "Make Returning Boomerang",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35417,8 +35417,8 @@
     },
     {
       "id": "kit_revolver_0",
-      "name": "Put Together Revolver",
-      "named": "Put Together {item}",
+      "name": "Make Revolver",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35458,8 +35458,8 @@
     },
     {
       "id": "kit_cartridge_revolver_38_0",
-      "name": "Put Together Revolver Cartridge (.38)",
-      "named": "Put Together {item}",
+      "name": "Make Revolver Cartridge (.38)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35496,8 +35496,8 @@
     },
     {
       "id": "kit_rifle_0",
-      "name": "Put Together Rifle",
-      "named": "Put Together {item}",
+      "name": "Make Rifle",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35537,8 +35537,8 @@
     },
     {
       "id": "kit_cartridge_rifle_rimmed_30_0",
-      "name": "Put Together Rimmed Lever-Action Cartridge (.30)",
-      "named": "Put Together {item}",
+      "name": "Make Rimmed Lever-Action Cartridge (.30)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35575,8 +35575,8 @@
     },
     {
       "id": "kit_helmet_riot_0",
-      "name": "Put Together Riot Helmet",
-      "named": "Put Together {item}",
+      "name": "Make Riot Helmet",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35611,8 +35611,8 @@
     },
     {
       "id": "kit_visor_riot_0",
-      "name": "Put Together Riot Helmet Visor",
-      "named": "Put Together {item}",
+      "name": "Make Riot Helmet Visor",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35647,8 +35647,8 @@
     },
     {
       "id": "kit_shield_riot_0",
-      "name": "Put Together Riot Shield",
-      "named": "Put Together {item}",
+      "name": "Make Riot Shield",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35683,8 +35683,8 @@
     },
     {
       "id": "kit_riot_shield_arm_strap_0",
-      "name": "Put Together Riot Shield Forearm Strap",
-      "named": "Put Together {item}",
+      "name": "Make Riot Shield Forearm Strap",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35719,8 +35719,8 @@
     },
     {
       "id": "kit_rope_cocker_0",
-      "name": "Put Together Rope Cocking Aid",
-      "named": "Put Together {item}",
+      "name": "Make Rope Cocking Aid",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35755,8 +35755,8 @@
     },
     {
       "id": "kit_shield_round_0",
-      "name": "Put Together Round Shield",
-      "named": "Put Together {item}",
+      "name": "Make Round Shield",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35796,8 +35796,8 @@
     },
     {
       "id": "kit_plate_sapi_m_0",
-      "name": "Put Together SAPI Plate (medium)",
-      "named": "Put Together {item}",
+      "name": "Make SAPI Plate (medium)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35837,8 +35837,8 @@
     },
     {
       "id": "kit_scabbard_rifle_0",
-      "name": "Put Together Saddle Rifle Scabbard",
-      "named": "Put Together {item}",
+      "name": "Make Saddle Rifle Scabbard",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35870,8 +35870,8 @@
     },
     {
       "id": "kit_sarissa_0",
-      "name": "Put Together Sarissa",
-      "named": "Put Together {item}",
+      "name": "Make Sarissa",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35916,8 +35916,8 @@
     },
     {
       "id": "kit_saya_0",
-      "name": "Put Together Saya",
-      "named": "Put Together {item}",
+      "name": "Make Saya",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35954,8 +35954,8 @@
     },
     {
       "id": "kit_scale_armor_0",
-      "name": "Put Together Scale Armor",
-      "named": "Put Together {item}",
+      "name": "Make Scale Armor",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -35995,8 +35995,8 @@
     },
     {
       "id": "kit_scutum_0",
-      "name": "Put Together Scutum",
-      "named": "Put Together {item}",
+      "name": "Make Scutum",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36046,8 +36046,8 @@
     },
     {
       "id": "kit_bow_self_0",
-      "name": "Put Together Self Bow",
-      "named": "Put Together {item}",
+      "name": "Make Self Bow",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36089,8 +36089,8 @@
     },
     {
       "id": "kit_rifle_semi_0",
-      "name": "Put Together Semi-Automatic Rifle",
-      "named": "Put Together {item}",
+      "name": "Make Semi-Automatic Rifle",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36130,8 +36130,8 @@
     },
     {
       "id": "kit_shillelagh_0",
-      "name": "Put Together Shillelagh",
-      "named": "Put Together {item}",
+      "name": "Make Shillelagh",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36168,8 +36168,8 @@
     },
     {
       "id": "kit_suneate_0",
-      "name": "Put Together Shin Guards (Suneate)",
-      "named": "Put Together {item}",
+      "name": "Make Shin Guards (Suneate)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36209,8 +36209,8 @@
     },
     {
       "id": "kit_shotgun_0",
-      "name": "Put Together Shotgun",
-      "named": "Put Together {item}",
+      "name": "Make Shotgun",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36255,8 +36255,8 @@
     },
     {
       "id": "kit_shell_belt_12ga_0",
-      "name": "Put Together Shotgun Shell Belt",
-      "named": "Put Together {item}",
+      "name": "Make Shotgun Shell Belt",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36288,8 +36288,8 @@
     },
     {
       "id": "kit_holster_shoulder_0",
-      "name": "Put Together Shoulder Holster",
-      "named": "Put Together {item}",
+      "name": "Make Shoulder Holster",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36321,8 +36321,8 @@
     },
     {
       "id": "kit_side_armor_plate_0",
-      "name": "Put Together Side Armor Plate",
-      "named": "Put Together {item}",
+      "name": "Make Side Armor Plate",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36362,8 +36362,8 @@
     },
     {
       "id": "kit_sling_single_point_0",
-      "name": "Put Together Single-Point Sling",
-      "named": "Put Together {item}",
+      "name": "Make Single-Point Sling",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36398,8 +36398,8 @@
     },
     {
       "id": "kit_sling_stone_0",
-      "name": "Put Together Sling Stone",
-      "named": "Put Together {item}",
+      "name": "Make Sling Stone",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36431,8 +36431,8 @@
     },
     {
       "id": "kit_recoil_pad_slip_on_0",
-      "name": "Put Together Slip-On Recoil Pad",
-      "named": "Put Together {item}",
+      "name": "Make Slip-On Recoil Pad",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36464,8 +36464,8 @@
     },
     {
       "id": "kit_shotshell_slug_0",
-      "name": "Put Together Slug Shell (12 gauge)",
-      "named": "Put Together {item}",
+      "name": "Make Slug Shell (12 gauge)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36510,8 +36510,8 @@
     },
     {
       "id": "kit_cartridge_rimfire_22_0",
-      "name": "Put Together Small-Bore Rimfire Cartridge (.22)",
-      "named": "Put Together {item}",
+      "name": "Make Small-Bore Rimfire Cartridge (.22)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36548,8 +36548,8 @@
     },
     {
       "id": "kit_rifle_rimfire_0",
-      "name": "Put Together Small-Bore Rimfire Rifle",
-      "named": "Put Together {item}",
+      "name": "Make Small-Bore Rimfire Rifle",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36594,8 +36594,8 @@
     },
     {
       "id": "kit_sniper_0",
-      "name": "Put Together Sniper Rifle",
-      "named": "Put Together {item}",
+      "name": "Make Sniper Rifle",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36635,8 +36635,8 @@
     },
     {
       "id": "kit_sode_0",
-      "name": "Put Together Sode",
-      "named": "Put Together {item}",
+      "name": "Make Sode",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36676,8 +36676,8 @@
     },
     {
       "id": "kit_soft_armor_ii_0",
-      "name": "Put Together Soft Body Armor (Level II or HG1)",
-      "named": "Put Together {item}",
+      "name": "Make Soft Body Armor (Level II or HG1)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36712,8 +36712,8 @@
     },
     {
       "id": "kit_soft_armor_iia_0",
-      "name": "Put Together Soft Body Armor (Level IIA)",
-      "named": "Put Together {item}",
+      "name": "Make Soft Body Armor (Level IIA)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36748,8 +36748,8 @@
     },
     {
       "id": "kit_soft_armor_iiia_0",
-      "name": "Put Together Soft Body Armor (Level IIIA or HG2)",
-      "named": "Put Together {item}",
+      "name": "Make Soft Body Armor (Level IIIA or HG2)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36784,8 +36784,8 @@
     },
     {
       "id": "kit_spear_0",
-      "name": "Put Together Spear",
-      "named": "Put Together {item}",
+      "name": "Make Spear",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36830,8 +36830,8 @@
     },
     {
       "id": "kit_atlatl_0",
-      "name": "Put Together Spear-Thrower (Atlatl)",
-      "named": "Put Together {item}",
+      "name": "Make Spear-Thrower (Atlatl)",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36868,8 +36868,8 @@
     },
     {
       "id": "kit_stab_vest_0",
-      "name": "Put Together Stab-Resistant Vest",
-      "named": "Put Together {item}",
+      "name": "Make Stab-Resistant Vest",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36904,8 +36904,8 @@
     },
     {
       "id": "kit_staff_sling_0",
-      "name": "Put Together Staff Sling",
-      "named": "Put Together {item}",
+      "name": "Make Staff Sling",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36947,8 +36947,8 @@
     },
     {
       "id": "kit_cheek_riser_0",
-      "name": "Put Together Stock Cheek Riser",
-      "named": "Put Together {item}",
+      "name": "Make Stock Cheek Riser",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -36980,8 +36980,8 @@
     },
     {
       "id": "kit_hand_axe_stone_0",
-      "name": "Put Together Stone Hand Axe",
-      "named": "Put Together {item}",
+      "name": "Make Stone Hand Axe",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -37013,8 +37013,8 @@
     },
     {
       "id": "kit_knife_stone_0",
-      "name": "Put Together Stone Knife",
-      "named": "Put Together {item}",
+      "name": "Make Stone Knife",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -37046,8 +37046,8 @@
     },
     {
       "id": "kit_mace_stone_0",
-      "name": "Put Together Stone Mace",
-      "named": "Put Together {item}",
+      "name": "Make Stone Mace",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -37089,8 +37089,8 @@
     },
     {
       "id": "kit_arrow_stone_point_0",
-      "name": "Put Together Stone-Point Arrow",
-      "named": "Put Together {item}",
+      "name": "Make Stone-Point Arrow",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -37132,8 +37132,8 @@
     },
     {
       "id": "kit_spear_stone_0",
-      "name": "Put Together Stone-Tipped Spear",
-      "named": "Put Together {item}",
+      "name": "Make Stone-Tipped Spear",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -37175,8 +37175,8 @@
     },
     {
       "id": "kit_d_loop_0",
-      "name": "Put Together String D-Loop",
-      "named": "Put Together {item}",
+      "name": "Make String D-Loop",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -37211,8 +37211,8 @@
     },
     {
       "id": "kit_string_silencers_0",
-      "name": "Put Together String Silencers",
-      "named": "Put Together {item}",
+      "name": "Make String Silencers",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -37244,8 +37244,8 @@
     },
     {
       "id": "kit_sword_0",
-      "name": "Put Together Sword",
-      "named": "Put Together {item}",
+      "name": "Make Sword",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -37285,8 +37285,8 @@
     },
     {
       "id": "kit_sword_frog_0",
-      "name": "Put Together Sword Frog",
-      "named": "Put Together {item}",
+      "name": "Make Sword Frog",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -37318,8 +37318,8 @@
     },
     {
       "id": "kit_sword_knot_0",
-      "name": "Put Together Sword Knot",
-      "named": "Put Together {item}",
+      "name": "Make Sword Knot",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -37351,8 +37351,8 @@
     },
     {
       "id": "kit_scabbard_sword_0",
-      "name": "Put Together Sword Scabbard",
-      "named": "Put Together {item}",
+      "name": "Make Sword Scabbard",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -37402,8 +37402,8 @@
     },
     {
       "id": "kit_targe_0",
-      "name": "Put Together Targe",
-      "named": "Put Together {item}",
+      "name": "Make Targe",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -37450,8 +37450,8 @@
     },
     {
       "id": "kit_tonfa_0",
-      "name": "Put Together Tonfa",
-      "named": "Put Together {item}",
+      "name": "Make Tonfa",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -37488,8 +37488,8 @@
     },
     {
       "id": "kit_shield_tower_0",
-      "name": "Put Together Tower Shield",
-      "named": "Put Together {item}",
+      "name": "Make Tower Shield",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -37529,8 +37529,8 @@
     },
     {
       "id": "kit_trauma_pad_0",
-      "name": "Put Together Trauma Pad",
-      "named": "Put Together {item}",
+      "name": "Make Trauma Pad",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -37562,8 +37562,8 @@
     },
     {
       "id": "kit_sling_two_point_0",
-      "name": "Put Together Two-Point Sling",
-      "named": "Put Together {item}",
+      "name": "Make Two-Point Sling",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -37598,8 +37598,8 @@
     },
     {
       "id": "kit_warangka_0",
-      "name": "Put Together Warangka",
-      "named": "Put Together {item}",
+      "name": "Make Warangka",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -37636,8 +37636,8 @@
     },
     {
       "id": "kit_weapon_light_0",
-      "name": "Put Together Weapon Light",
-      "named": "Put Together {item}",
+      "name": "Make Weapon Light",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -37682,8 +37682,8 @@
     },
     {
       "id": "kit_club_0",
-      "name": "Put Together Wooden Club",
-      "named": "Put Together {item}",
+      "name": "Make Wooden Club",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -37720,8 +37720,8 @@
     },
     {
       "id": "kit_shield_round_wooden_0",
-      "name": "Put Together Wooden Round Shield",
-      "named": "Put Together {item}",
+      "name": "Make Wooden Round Shield",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {
@@ -37771,8 +37771,8 @@
     },
     {
       "id": "kit_bow_yumi_0",
-      "name": "Put Together Yumi",
-      "named": "Put Together {item}",
+      "name": "Make Yumi",
+      "named": "Make {item}",
       "category": "assembly",
       "inputs": [
         {

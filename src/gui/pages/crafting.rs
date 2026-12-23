@@ -27,17 +27,17 @@ pub(crate) fn item_name(state: &GuiState, id: &str) -> String {
 }
 
 /// Fixed-width column cell for the recipe-list table, so columns line up row to
-/// row. Content is left-aligned + vertically centered within the cell.
+/// row. Content is left-aligned + vertically centered within the cell, which keeps its whole
+/// width however short its words (a cell as wide as its words put no column under its heading).
 fn col(ui: &mut egui::Ui, w: f32, content: impl FnOnce(&mut egui::Ui)) {
-    ui.allocate_ui_with_layout(
-        egui::Vec2::new(w, 18.0),
-        egui::Layout::left_to_right(egui::Align::Center),
-        content,
-    );
+    ui.allocate_ui_with_layout(egui::Vec2::new(w, 18.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+        ui.set_width(w);
+        content(ui);
+    });
 }
 
 // Recipe-table column widths (shared by the header + every row so they align).
-const CRAFT_NAME_W: f32 = 190.0;
+const CRAFT_NAME_W: f32 = 220.0;
 const CRAFT_TIME_W: f32 = 46.0;
 const CRAFT_STATION_W: f32 = 118.0;
 const CRAFT_SKILL_W: f32 = 96.0;
@@ -402,6 +402,7 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, list_h: 
                 ui.label(RichText::new(label).size(theme.font_size_small).color(theme.text_muted()).strong());
             });
         };
+        ui.add_space(5.0); // a row's margin and outline
         h(ui, CRAFT_NAME_W, t("crafting.col_recipe"));
         h(ui, CRAFT_TIME_W, t("crafting.col_time"));
         h(ui, CRAFT_STATION_W, t("crafting.col_station"));
@@ -471,11 +472,9 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, list_h: 
                 }
                 let is_selected = state.acting.craft_selected == Some(*idx);
                 let fill = if is_selected { theme.bg_card() } else { Color32::TRANSPARENT };
-                let stroke = if is_selected {
-                    Stroke::new(1.0_f32, theme.accent())
-                } else {
-                    Stroke::NONE
-                };
+                // An outline takes room, so every row has one and only the chosen one's is seen: a taller
+                // chosen row pushed the rest down, and as the first row it would set the height of all.
+                let stroke = Stroke::new(1.0_f32, if is_selected { theme.accent() } else { Color32::TRANSPARENT });
 
                 let frame = egui::Frame::NONE
                     .fill(fill)
@@ -1006,3 +1005,7 @@ fn storage_not_here(state: &GuiState) -> Option<&'static str> {
     use humanity_systems::crafting::home_store::not_here_reason;
     not_here_reason(&state.world.stations_where, state.homes.home_storage_here).map(t)
 }
+
+#[cfg(test)]
+#[path = "crafting_tests.rs"]
+mod tests;

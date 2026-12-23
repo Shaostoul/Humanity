@@ -30,7 +30,7 @@ make sure you inform the duet to update docs as you develop them."
 ### 2026-12-22, weapons, armor and ammunition are made at home
 
 What a person sees: every weapon, piece of armor and round has a recipe. One of a single metal or plastic is on a
-printer's list like a hammer; one of several materials is "Put Together ..." at the workbench (Crafting, Assembly),
+printer's list like a hammer; one of several materials is "Make ..." at the workbench (Crafting, Assembly),
 taking beads, or printed parts with Machine speed on Realistic. A new table, `data/printing/put_together.ron`, says what
 each is made of by share of its weight. Crafting's search also finds things by kind, material, station and skill.
 What was cast in lead is iron now, in its name and weight too, because space rock holds almost no lead.
