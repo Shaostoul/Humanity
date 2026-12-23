@@ -199,7 +199,6 @@ fn pane_history_tokens(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
         } else {
             // Table header
             ui.horizontal(|ui| {
-                ui.set_min_width(500.0);
                 let header_style = |words: &str| RichText::new(words).size(theme.font_size_small).color(theme.text_muted());
                 ui.label(header_style(t("wallet.date")));
                 ui.add_space(40.0);
@@ -218,7 +217,7 @@ fn pane_history_tokens(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
                 .max_height(200.0)
                 .show(ui, |ui| {
                     for tx in &state.market.wallet_transactions {
-                        ui.horizontal(|ui| {
+                        ui.horizontal_wrapped(|ui| {
                             ui.label(
                                 RichText::new(&tx.timestamp)
                                     .size(theme.font_size_small)

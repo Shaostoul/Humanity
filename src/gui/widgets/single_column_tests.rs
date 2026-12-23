@@ -20,7 +20,7 @@ fn app() -> (egui::Context, Theme) {
 }
 
 /// A page's own room, left to right (what the corner menus leave it), and the extent of what the page
-/// draws inside its scrolling list: every shape whose clip is that list's.
+/// draws in it.
 struct Seen {
     room: egui::Rangef,
     drawn: egui::Rangef,
@@ -29,28 +29,36 @@ struct Seen {
 fn extent(out: &egui::FullOutput, room: egui::Rangef) -> egui::Rangef {
     let mut drawn = egui::Rangef::NOTHING;
     for s in &out.shapes {
-        // The list's clip is tall and inside the page's margin; the corners, the bars, the tab row and
-        // the page's own ground are drawn in clips of the window, of the page or of a low row.
+        // The page draws in clips as wide as its room, or narrower (a list in it); the corners and the bars
+        // in the window's or their own, the tab row in a low one.
         let c = s.clip_rect;
-        if c.height() < 300.0 || c.left() < room.min + 1.0 || c.right() > room.max - 1.0 {
+        if c.height() < 300.0 || c.left() < room.min - 1.0 || c.right() > room.max + 1.0 {
             continue;
         }
         let r = s.shape.visual_bounding_rect().intersect(c);
-        if r.is_positive() {
+        // Not the page's own ground, which fills the room, nor its scroll bar at the right edge.
+        let ground = r.width() > room.span() - 2.0 && r.height() > 300.0;
+        if r.is_positive() && !ground && r.left() < room.max - 40.0 {
             drawn = egui::Rangef::new(drawn.min.min(r.left()), drawn.max.max(r.right()));
         }
     }
     drawn
 }
 
-/// `page` between the four corners as the app draws it, `size` points big.
+/// `page` between the four corners as the app draws it, `size` points big, nothing loaded in it.
 fn page(page: GuiPage, size: Vec2) -> Seen {
+    page_with(page, size, |_| {})
+}
+
+/// The same with what `fill` puts in the app's state first.
+fn page_with(page: GuiPage, size: Vec2, fill: impl FnOnce(&mut GuiState)) -> Seen {
     let (ctx, mut theme) = app();
     let mut state = GuiState::default();
     state.servers.server_url = "http://127.0.0.1:9".into(); // a closed port on this computer: no network
     state.governance.civ_stats_loaded = true;
     state.shell.nav.top_bar = Some(TopBar::Corners);
     state.shell.active_page = page;
+    fill(&mut state);
     let mut room = egui::Rangef::NOTHING;
     let mut out = egui::FullOutput::default();
     for _ in 0..3 {
@@ -98,6 +106,34 @@ fn every_single_column_page_stands_in_the_middle() {
             }
         }
     }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// A FULL PAGE KEEPS INSIDE ITS COLUMN TOO: an empty page has no table in it, so the two whose tables ran
+/// past the column (2026-12-23, seen in the pictures of the change: the Wallet's list of transactions by 87
+/// points, Server settings' channels by 170) are drawn with a transaction, and with a channel as its owner.
+#[test]
+fn a_page_with_a_table_in_it_keeps_inside_its_column() {
+    use crate::gui::{ChatChannel, ChatUser, WalletTransaction};
+    let theme = crate::gui::theme::load_theme();
+    let mut wrong = Vec::new();
+    let mut look = |p: GuiPage, fill: &dyn Fn(&mut GuiState)| {
+        let Seen { drawn, .. } = page_with(p, vec2(1280.0, 9000.0), |s| fill(s)); // tall: what is below the window's edge is not drawn
+        if !(drawn.span() > 0.0 && drawn.span() <= theme.column_width + 2.0) {
+            wrong.push(format!("{p:?} is drawn {:.0} wide, its column is {:.0}", drawn.span(), theme.column_width));
+        }
+    };
+    look(GuiPage::Wallet, &|s| {
+        s.market.wallet_address = "7xKQ9fAb".into();
+        s.market.wallet_transactions = vec![WalletTransaction { signature: "5gH7kQ2mNp8rTz".into(), direction: "Sent".into(), amount: 12.4, counterparty: "Ada".into(), timestamp: "2026-06-20 14:33".into() }];
+    });
+    look(GuiPage::ServerSettings, &|s| {
+        s.profile.profile_public_key = "ab".into();
+        s.chat.chat_users.push(ChatUser { name: "Me".into(), public_key: "ab".into(), role: "owner".into(), status: "online".into() });
+        for id in ["announcements", "global", "garden"] {
+            s.chat.chat_channels.push(ChatChannel { id: id.into(), name: id.into(), ..Default::default() });
+        }
+    });
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 

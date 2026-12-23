@@ -2860,7 +2860,6 @@ window.HOS_I18N_EN = {
       "built_in": "(built-in)",
       "changed_underneath": "This server's settings changed while you were editing. Saving sends your whole copy and would undo that change; Revert to server state shows the new settings.",
       "channel_delete_hint": "Deletes this channel for good, with no question asked. Its past messages stay in the database, but the channel leaves everyone's list.",
-      "channel_description_box_hint": "This channel's one-line summary. Change it, then press Save on this row.",
       "channel_down": "Down",
       "channel_down_hint": "Moves this channel one place down in the channel list.",
       "channel_federated_box_hint": "On: this channel's messages are shared with the servers this one federates with. Off: they stay on this server only. Press Save on this row to apply it.",
