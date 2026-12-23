@@ -2115,6 +2115,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         (r.ring_shade_off, r.ring_wide_off) = (t == "0", t == "flat");
         log::info!("Showcase: ring_env -> {t}");
     }
+    // {"behind_deck":"1"}: Earth's clouds and air are worked out behind the ship's deck too, as before
+    // 2026-12-23 (engine/zone_view.rs `ring_hides`, the red twin); "0" or "auto" leaves them out.
+    if let Some(t) = grab("behind_deck") {
+        state.zone_view.behind_deck = t == "1";
+        log::info!("Showcase: behind_deck -> {t}");
+    }
     // {"standing_homes":"0"}: the ship's far plots are pictures on the floor alone, as before
     // 2026-12-22 (renderer/copies.rs, the red twin); "1" or "auto" stands their homes.
     if let Some(t) = grab("standing_homes") {

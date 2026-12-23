@@ -165,6 +165,9 @@ pub struct ZoneViewState {
     /// The sunline's light this frame while the camera is inside a ring (set by
     /// engine/frame_sky_light.rs from `ring_light`), for the probe report; None under the Sun.
     pub(crate) sunline_now: Option<humanity_ship::sunline::Light>,
+    /// Earth's clouds are worked out behind the deck too, as before 2026-12-23 (the `behind_deck`
+    /// showcase: the red twin of `ring_hides`).
+    pub(crate) behind_deck: bool,
 }
 
 /// What the last frame of the zone view did.
@@ -330,7 +333,7 @@ pub(crate) fn ring_hides(state: &EngineState, middle: DVec3, radius_m: f64) -> b
     let zv = &state.zone_view;
     let Some(l) = zv.loaded.as_ref().filter(|l| matches!(l.cut, ZoneView::Ship | ZoneView::Whole) && l.look == ZoneLook::Materials) else { return false };
     let Ok(world) = &l.result else { return false };
-    if zv.report.drawn == 0 {
+    if zv.report.drawn == 0 || zv.behind_deck {
         return false;
     }
     let home = state.home_frame();
