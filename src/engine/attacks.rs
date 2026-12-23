@@ -134,7 +134,7 @@ pub(crate) fn settle(state: &mut EngineState) {
     let species = state.data_store.get::<humanity_systems::livestock::CreatureRegistry>("creature_registry");
     let jobs = state.data_store.get::<Jobs>(attack_jobs::KEY);
     let key = humanity_core::input::bindings::pretty_key_name(state.gui_state.prefs.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
-    let wait = attacks::with(&state.data_store, |a| a.hurt.iter().any(|h| h.well_s.is_none())).unwrap_or(false);
+    let (wait, out_s) = attacks::with(&state.data_store, |a| (a.hurt.iter().any(|h| h.well_s.is_none()), a.out_s)).unwrap_or_default();
     let view = under_way(state, |now, row, way, door| {
         let view = AttackView {
             stage: now.stage,
@@ -142,7 +142,9 @@ pub(crate) fn settle(state: &mut EngineState) {
             place: humanity_core::i18n::t_dyn(&way.place).to_string(),
             sign: humanity_core::i18n::t_dyn(&row.sign).to_string(),
             wants: humanity_core::i18n::t_dyn(&row.wants).to_string(),
-            who: species.and_then(|s| s.get(&row.species)).map_or_else(|| row.species.clone(), |d| d.name.clone()),
+            who: if now.drill { humanity_core::i18n::t("attack.raider").to_string() } else { species.and_then(|s| s.get(&row.species)).map_or_else(|| row.species.clone(), |d| d.name.clone()) },
+            drill: now.drill,
+            out_s: if now.drill { out_s } else { 0.0 },
             about: if now.stage == Stage::Warning { now.count as usize } else { now.bodies.iter().filter(|b| b.is == BodyIs::Here).count() },
             door: (now.door / way.strength).clamp(0.0, 1.0),
             braces: jobs.map_or(0, |j| attack_jobs::braces(now, j, way)),
@@ -157,6 +159,8 @@ pub(crate) fn settle(state: &mut EngineState) {
         state.gui_state.world.target_markers.push(mark);
         view
     });
+    let can = state.data_store.get::<AttackGround>(AttackGround::KEY).is_some_and(|g| g.aboard && g.level != Level::Off);
+    state.gui_state.world.drill_can = can && attacks::with(&state.data_store, |a| a.now.is_none()).unwrap_or(false);
     // On the hurt, who can be seen to.
     if aboard {
         crate::engine::attack_jobs::push_marks(state, feet);
@@ -223,7 +227,7 @@ pub(crate) fn push_lamps(state: &mut EngineState, out: &mut Vec<crate::renderer:
 /// The attack for the rigs (engine/ipc.rs `recorder_frame`), null when there is none.
 pub(crate) fn json(state: &EngineState) -> serde_json::Value {
     let now = attacks::with(&state.data_store, |a| a.now.clone()).flatten();
-    now.map_or(serde_json::Value::Null, |n| serde_json::json!({ "row": n.row, "way": n.way, "stage": n.stage, "left_s": n.left_s, "door": n.door, "here": n.here(), "bodies": n.bodies, "did": n.did }))
+    now.map_or(serde_json::Value::Null, |n| serde_json::json!({ "row": n.row, "way": n.way, "drill": n.drill, "stage": n.stage, "left_s": n.left_s, "door": n.door, "here": n.here(), "bodies": n.bodies, "did": n.did }))
 }
 
 /// The crew who are hurt, for the rigs.

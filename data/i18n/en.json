@@ -402,6 +402,7 @@
   },
   "combat": {
     "hits": "{{with}} hits {{target}} for {{damage}}",
+    "marks_out": "A hit: {{target}} is marked out",
     "out_of_reach": "Out of reach - step closer",
     "the_target": "the target"
   },
@@ -16089,13 +16090,24 @@
     "card_approach": "{{who}} x {{n}}, out and heading for {{place}}.",
     "card_breach": "{{who}} x {{n}}, breaking down {{place}}. It still stands at {{percent}}%.",
     "card_choice": "You do not have to go: your home is never the target. Fewer or none: Settings > Gameplay > Attacks.",
+    "card_drill": "This is practice. The raiders are crew in bright vests, nobody can be hurt, and everything is left as it was. A hit marks you out for a while. You do not have to come.",
+    "card_drill_warning": "They come out in about {{time}}.",
     "card_help": "To help without fighting, brace the door from the inside: stand close to it and press {{key}}.",
     "card_hurt": "The hurt are in {{place}}: stand close to one and press {{key}}. Whoever is bleeding comes first.",
     "card_inside": "{{who}} x {{n}}, inside, {{wants}}.",
+    "card_out": "You are marked out for another {{time}}: they leave you alone, and nothing you do counts.",
     "card_retreat": "{{who}} x {{n}}, leaving.",
     "card_warning": "{{sign}} They will be out in about {{time}}.",
     "did_stopped": "attackers stopped: {{n}}",
     "did_treated": "people treated: {{n}}",
+    "drill_called": "The ship is holding a drill at {{place}}, in {{n}} seconds. Crew in bright vests will try to get in. Come and practise if you like.",
+    "drill_crew": "The crew finished the drill at {{place}} without you.",
+    "drill_held": "The drill is over: {{place}} held. Everything is as it was.",
+    "drill_hurt": "The raiders are in. {{who}} are playing the hurt, in {{place}}: go and practise on them.",
+    "drill_stopped": "The drill is over: they got in, and were stopped before they took anything. Everything is as it was.",
+    "drill_thanks": "Well practised: {{did}}.",
+    "drill_took": "The drill is over: they got in and had what they came for. Everything is as it was.",
+    "drill_treated": "You have treated {{who}}, as practice.",
     "hurt": {
       "arm": "an arm that may be broken",
       "bite": "bitten",
@@ -16148,17 +16160,20 @@
       "food_hall": "the food hall",
       "mall_goods_door": "the mall's goods door"
     },
+    "raider": "Raider",
     "seconds": "{{n}} s",
     "sign": {
       "yard_crate": "Something is moving inside a crate in the mall's yard."
     },
     "thanks": "The ship thanks you: {{did}}. You are paid {{credits}} CR.",
     "title": "Attack: {{place}}",
+    "title_drill": "Drill: {{place}}",
     "title_warning": "Attack warning: {{place}}",
     "wants": {
       "food": "after the food"
     },
     "warned": "Attack warning. {{sign}} The alarm will shut {{place}}.",
+    "you_are_out": "You are marked out of the drill for {{n}} seconds. Nobody is hurt.",
     "you_mended": "You have mended {{place}}. The ship pays you {{credits}} CR.",
     "you_treated": "You have seen to {{who}}. The ship pays you {{credits}} CR."
   },
@@ -23127,6 +23142,7 @@
       "normal": "Normal",
       "slow": "Slow",
       "real_time": "Real time",
+      "drills": "Drills only",
       "fast": "Fast",
       "gentle": "Gentle",
       "station_supplied": "Station-supplied"
@@ -23144,9 +23160,10 @@
     "vitals_drain_fast": "Fast: twice the real rate.",
     "vitals_drain_between": "{{rate}} times the real rate.",
     "attacks": "Attacks",
+    "attacks_drills": "Drills only: the ship holds a drill about once in 8 to 14 hours played, and nothing real ever comes. Crew in bright vests play the attackers. You join if you like, nobody can be hurt, and everything is left as it was.",
     "attacks_few": "Few: seldom, about once in 16 to 28 hours played, at about half your own strength. Always with a warning first, about ten minutes.",
     "attacks_normal": "Normal: now and then, about once in 5 to 10 hours played, at nearly your own strength.",
-    "attacks_note": "Something tries to get into a shared part of the ship, never your home. You do not have to go, and it ends by itself. A new character's first comes after ten hours played. For now attacks come only in your own world, not on a server. Turning them off ends one that is under way.",
+    "attacks_note": "Something tries to get into a shared part of the ship, never your home. You do not have to go, and it ends by itself. A new character's first real one comes after ten hours played, and the ship holds a drill before it. For now attacks come only in your own world, not on a server. Turning them off ends one that is under way.",
     "attacks_off": "Off: no attacks at all. Nothing in the game needs one.",
     "body_heat": "Body heat",
     "body_heat_off": "Off: temperature never touches you. Your body stays at its normal temperature whatever the weather: no shivering, no sweat, no harm from cold or heat.",
@@ -23186,6 +23203,9 @@
     "mining_drone_simplified": "Simplified: its dock charges it even when the home has no power to spare, and it wears half as fast.",
     "mining_drone_realistic": "Realistic: each trip needs a charge the home really gave, and wears it a full trip.",
     "level_slider_hint": "Sets any rate between the levels; each level above is a point on this slider.",
+    "drill_not_now": "A drill can be held while you are aboard the ship in your own world, with no attack or drill on, and Attacks not at Off.",
+    "drill_now": "Hold a drill now",
+    "drill_now_hint": "Practise for an attack: crew in bright vests try to get in, by the same rules as the real thing. It starts in a minute, and leaves everything as it was.",
     "fighting": "Fighting",
     "fighting_forgiving": "Forgiving: a broken door takes one patch, and somebody who was hurt takes one go of first aid.",
     "fighting_note": "How hard an attack is for the people in it. So far it decides two things: how a door that was broken is mended, and how the crew who were hurt are treated.",

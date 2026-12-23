@@ -257,6 +257,23 @@ meets the ship. Solo only: in a server's world the engine publishes no `AttackGr
   well sits for a minute more, and is gone once nobody is within 25 m.
 - **To try it:** a rig's `{"attack":"work"}` is the Use key at the door or at one of the hurt.
 
+### 2.9 A drill (2026-12-22, [alien-invasions.md](alien-invasions.md) rung 3c)
+
+An `Attack` with `drill` set, run by the same steps. What differs:
+
+- **Its attackers carry `ai::Raider`.** `CombatSystem` does no damage to one and `AISystem` sends no damage
+  from one: each blow is only noted on it, and `AttackSystem` reads the note. A raider who was struck is `out`
+  and walks back; a person who was struck is out for `drill.out_s` (`Attacks.out_s`), is not noticed by the
+  raiders and is offered no job.
+- **Its hurt are `acting`**, are not paid for, and are gone soon after it ends.
+- **When it is over** nothing is written down but that one was held (`drilled`): no broken door, no `fought`, no
+  `last`, no pay, and `next_in_s` as it was.
+- **When it comes:** `drill.first_after_h` in `schedule.ron`, before the first real attack; always, at the
+  level `drills`; or when somebody asks (`Ask::Drill`: Settings > Gameplay, or a rig's `{"attack":"drill"}`).
+- **How it looks:** a raider is drawn with the people, not the creatures, as the wearer `raider` in
+  `data/characters/characters.ron`. The card's title is "Drill", its edge stays amber, and it says that this is
+  practice.
+
 ## 3. Data and modding
 
 `creatures.csv`, `wild_spawns.ron`, `equipment.csv` and `abilities.csv` all load through
@@ -419,7 +436,8 @@ Written plans, summarised:
 - **Invasions:** [alien-invasions.md](alien-invasions.md) (direction decided 2026-12-22): species drawn from
   parts in data, an attack from warning to clean-up. Its rung 1 is sections 2.4 and 2.4.1 here and rung 2,
   one attack at one gate, is 2.7. Rungs 3a and 3b,
-  bracing and mending the door and treating the hurt, are 2.8. The drill (3c) is next.
+  bracing and mending the door and treating the hurt, are 2.8, and 3c, the drill, is 2.9. How a hit feels is
+  next.
 - **Point defense:** [turret-defense-minigame.md](../game/turret-defense-minigame.md), an idea, unbuilt.
 - **Sensing** for creatures and players: [detection-sensing.md](detection-sensing.md), a design, unbuilt.
 

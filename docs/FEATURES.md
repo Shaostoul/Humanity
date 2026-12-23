@@ -6093,6 +6093,10 @@ Data: `data/attacks/jobs.ron`; code: `crates/humanity-systems/src/attack_jobs.rs
 are hurt and sit in the mall's food hall. Stand by one and press the Use key: one go of first aid
 (Forgiving), or the steps for bleeding, a bite or a broken arm with the reason for each (Realistic). 5 CR a
 person. The ship's medics see to whoever is left within the hour, and nobody dies.
+**Drills (2026-12-22, alien invasions rung 3c):** practice for an attack, by the same rules, with crew in
+bright tops as the raiders. A hit only marks somebody out, and everything is as it was when it ends. The ship
+holds one after five hours played, before a character's first real attack. Settings > Gameplay > Attacks: a
+level of its own, Drills only, and a button, Hold a drill now.
 - Native: `crates/humanity-systems/src/combat/` (system, `player_swing`, damage types),
   `crates/humanity-systems/src/ai/mod.rs` (behavior machine + bites, `make_attacker`),
   `crates/humanity-systems/src/ai/hunt.rs` (the way to a target), `src/engine/creature_ground.rs`

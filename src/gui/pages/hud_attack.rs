@@ -28,6 +28,7 @@ const JOB_W: f32 = 380.0;
 pub(crate) fn lines(a: &AttackView) -> [String; 3] {
     let who = |key: &'static str| tf(key, &[("who", &a.who), ("n", &a.about), ("place", &a.place), ("wants", &a.wants), ("percent", &((a.door * 100.0).ceil() as u32))]);
     let mut what = match a.stage {
+        Stage::Warning if a.drill => tf("attack.card_drill_warning", &[("time", &time_left(a.left_s))]),
         Stage::Warning => tf("attack.card_warning", &[("sign", &a.sign), ("time", &time_left(a.left_s))]),
         Stage::Approach => who("attack.card_approach"),
         Stage::Breach => who("attack.card_breach"),
@@ -37,14 +38,24 @@ pub(crate) fn lines(a: &AttackView) -> [String; 3] {
     if a.braces > 0 {
         humanity_core::words::add_sentence(&mut what, &tf("attack.braces", &[("n", &a.braces)]));
     }
-    let mut choice = t("attack.card_choice").to_string();
+    let mut choice = String::new();
+    if a.out_s > 0.0 {
+        humanity_core::words::add_sentence(&mut choice, &tf("attack.card_out", &[("time", &time_left(a.out_s))]));
+    }
+    humanity_core::words::add_sentence(&mut choice, t(if a.drill { "attack.card_drill" } else { "attack.card_choice" }));
     if matches!(a.stage, Stage::Warning | Stage::Approach | Stage::Breach) {
         humanity_core::words::add_sentence(&mut choice, &tf("attack.card_help", &[("key", &a.key)]));
     }
     if let Some(place) = &a.hurt_place {
         humanity_core::words::add_sentence(&mut choice, &tf("attack.card_hurt", &[("place", place), ("key", &a.key)]));
     }
-    let title = if a.stage == Stage::Warning { "attack.title_warning" } else { "attack.title" };
+    let title = if a.drill {
+        "attack.title_drill"
+    } else if a.stage == Stage::Warning {
+        "attack.title_warning"
+    } else {
+        "attack.title"
+    };
     [tf(title, &[("place", &a.place)]), what, choice]
 }
 
@@ -89,7 +100,7 @@ pub(crate) fn time_left(s: f32) -> String {
 
 /// Paint it, centred at the top. `banner` says a notice's banner is up above it.
 pub(crate) fn paint(painter: &Painter, theme: &Theme, screen: Rect, a: &AttackView, banner: bool) {
-    let edge = if a.stage == Stage::Warning { theme.warning() } else { theme.danger() };
+    let edge = if a.stage == Stage::Warning || a.drill { theme.warning() } else { theme.danger() };
     let width = WIDTH.min(screen.width() - 32.0).max(120.0);
     let inner = width - PAD * 2.0;
     let [title, what, choice] = lines(a);
@@ -133,6 +144,8 @@ mod tests {
             about: 3,
             door: 0.415,
             braces: 0,
+            drill: false,
+            out_s: 0.0,
             hurt_place: None,
             key: "E".into(),
         }
@@ -156,9 +169,28 @@ mod tests {
         }
     }
 
+    /// A DRILL IS NEVER TAKEN FOR A REAL ONE: at every step its title and its words say it is practice,
+    /// and a real one's never do. Whoever is marked out is told for how long.
+    ///
+    /// RED 2026-12-22 with the attack's own title over a drill: "Attack: the mall's goods door".
+    #[test]
+    fn a_drill_says_that_it_is_one() {
+        for stage in [Stage::Warning, Stage::Approach, Stage::Breach, Stage::Inside, Stage::Retreat] {
+            let real = lines(&view(stage, 10.0));
+            let drill = lines(&AttackView { drill: true, who: "Raider".into(), ..view(stage, 10.0) });
+            assert!(drill[0].contains("Drill") && drill[2].contains("practice"), "{drill:?}");
+            assert!(!real.iter().any(|l| l.contains("Drill") || l.contains("practice")), "{real:?}");
+            assert!(!drill.iter().any(|l| l.contains('{') || l.contains("attack.") || l.contains("Something is moving")), "{drill:?}");
+            let out = lines(&AttackView { drill: true, out_s: 42.3, ..view(stage, 10.0) });
+            assert!(out[2].contains("43 s") && !drill[2].contains("marked out for another"), "{out:?}");
+        }
+    }
+
     /// WHAT CAN BE DONE WITHOUT FIGHTING IS SAID while there is time for it, with the person's own key,
     /// and so is every brace that holds the door. At the door itself the words say what to press, then
     /// how long is left and how to stop, and always why it is done like that.
+    ///
+    /// RED 2026-12-22 with the help told of only in the warning: not a word of it while they came.
     #[test]
     fn the_jobs_are_said() {
         for stage in [Stage::Warning, Stage::Approach, Stage::Breach, Stage::Inside, Stage::Retreat] {

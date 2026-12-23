@@ -149,10 +149,11 @@ impl Verb {
             },
             "attack" => match raw.as_str() {
                 "start" => Ok(Verb::Attack(humanity_systems::attacks::Ask::Start)),
+                "drill" => Ok(Verb::Attack(humanity_systems::attacks::Ask::Drill)),
                 "next" => Ok(Verb::Attack(humanity_systems::attacks::Ask::Next)),
                 "stop" => Ok(Verb::Attack(humanity_systems::attacks::Ask::Stop)),
                 "work" => Ok(Verb::AttackWork),
-                _ => Err(format!("attack wants start, next, stop or work, not {raw:?}")),
+                _ => Err(format!("attack wants start, drill, next, stop or work, not {raw:?}")),
             },
             "console" => Ok(Verb::Console(raw)),
             "time" => Ok(Verb::TimeOfDay(raw.parse::<f32>().ok()?)),

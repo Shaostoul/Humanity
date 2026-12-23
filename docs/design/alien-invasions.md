@@ -749,7 +749,7 @@ And three rules about being away:
 
 Each works by itself and is checked before the next. The first five use one attacker kind.
 
-**Built so far: rungs 1 and 2, and 3a and 3b (2026-12-22).** How they work is
+**Built so far: rungs 1 to 3 (2026-12-22).** How they work is
 [creatures-and-combat.md](creatures-and-combat.md) sections 2.4, 2.7 and 2.8.
 
 **Rung 2, the first attack.** Something came aboard in a crate of salvage in the mall's service yard.
@@ -760,8 +760,6 @@ by itself, and nobody has to go. When it comes, how strong and how long are
 
 - **The market holds no goods in the game yet**, so nothing is counted as lost. The tenth of 3.4 waits
   for a stock to take it from.
-- **"Drills only" is not a level yet.** Rung 3 builds the drill and adds it. Until then "never before
-  you have been offered a drill" is only "not in the first ten hours played".
 - **The crate stays whole** when they come out from behind it.
 - **The crew mend the door** an hour of play later. Since rung 3a a person can do it sooner.
 - **No crew stand guard**, so an attack is sized by you alone, and one with you off the ship is over at
@@ -809,9 +807,25 @@ mall's food hall, a short walk from the door, each with a ring that says what is
   nowhere to lie but a bed; nobody looks hurt yet beyond the ring and the words; you do not use up a
   bandage of your own; and they do not talk.
 
-*3c. The drill.* The same row, with crew in bright vests as the raiders. A hit marks somebody out for a
-minute. When it ends, everything is put back as it was before: the door, your health, what you carry, and
-the clock to the next real attack. It brings the Drills only level.
+*3c. The drill (built 2026-12-22).* The same row, with crew in bright tops as the raiders. Nothing has to be put
+back when it ends, because nothing is ever harmed: that is simpler than a copy of the world, and it cannot
+go wrong half way.
+
+- **A blow marks somebody out**, and does nothing else. You are out for a minute (J): the raiders leave you
+  alone, and nothing you do counts. A raider who is hit walks back out, and the drill is over when all of them
+  are out.
+- **The door gives and is whole again.** What it stands is the drill's own number, and no drill is held at a
+  door that is really broken.
+- **Crew play the hurt**, so treating them can be practised too. A drill pays nothing. It trains the same
+  skills as the real work.
+- **The clock to the next real attack stands still** while a drill is on.
+- **The ship holds the first one after five hours played** (J), before a new character's first real attack at
+  ten. With **Drills only** it holds one about every 8 to 14 hours (J), and nothing real comes.
+- **Anyone can call one**: Settings > Gameplay > Attacks > Hold a drill now. Its warning is a minute long, not
+  ten, so nobody waits long for practice they asked for.
+- **What it leaves for later:** the raiders carry no marker weapons and move as fast as the kind they play;
+  nobody can choose which kind; it is held only where a real attack can come, so not at your home or section;
+  and mending the door cannot be practised, because the door is whole when the drill ends.
 
 Two things building rung 1 showed, for the rungs after it:
 
@@ -1147,6 +1161,12 @@ attack glow that is there now. Reduce motion sets it to nothing.
 | # | What is built | How we know it works |
 |---|---|---|
 | F, after rung 3 | **How a hit feels.** The three sizes, the sounds, the mark at the edge, the leaning and the one counter for flashes, on the attackers of rung 2 and on farm and wild animals alike | A test for each rule: with the shake at its largest, the aim, the reach and the body's place are the same to the last digit; Reduce motion gives no shift; ten hits in a second draw three flashes; a row with no second form is refused. In the game: a small, a medium and a large hit side by side, with the frame time |
+
+**The sparks, the light of a hit and the count of flashes are not built here.** They are shared building
+blocks, planned in [visual-effects.md](visual-effects.md): one player for effect files, which holds the
+three flashes a second and Reduce motion for everything on the screen, and one set of particles. This rung
+adds its rows to them. If neither is built when the rung's turn comes, the parts that need neither go first:
+the sounds, the lighter body, the words and the small shift of the picture.
 
 It needs one thing from the sound engine: game sounds have no place in the world yet
 ([audio-engine.md](audio-engine.md) section 6), so until that is built the side a blow came from is shown

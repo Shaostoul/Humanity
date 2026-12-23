@@ -25,6 +25,7 @@
       "id": "attacks", "words": "gameplay.attacks", "note": "gameplay.attacks_note", "default": "few",
       "levels": [
         { "id": "off", "words": "gameplay.level.off", "says": "gameplay.attacks_off" },
+        { "id": "drills", "words": "gameplay.level.drills", "says": "gameplay.attacks_drills" },
         { "id": "few", "words": "gameplay.level.few", "says": "gameplay.attacks_few" },
         { "id": "normal", "words": "gameplay.level.normal", "says": "gameplay.attacks_normal" }
       ]

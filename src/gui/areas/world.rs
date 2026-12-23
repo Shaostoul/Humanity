@@ -24,6 +24,9 @@ pub struct AttackView {
     /// How much the door still stands, 0 to 1, and how many braces hold it besides.
     pub door: f32,
     pub braces: u32,
+    /// Practice, with crew as the attackers, and how much longer the person is marked out of it, seconds.
+    pub drill: bool,
+    pub out_s: f32,
     /// Where the hurt are, while any of them wait.
     pub hurt_place: Option<String>,
     /// The Use key, as the person has it.
@@ -143,6 +146,8 @@ pub struct WorldArea {
     pub target_markers: Vec<(String, glam::Vec3, f64)>,
     /// The attack on the ship under way, if there is one and you are aboard: `AttackView`.
     pub attack: Option<AttackView>,
+    /// Can a drill be held now: aboard, in the person's own world, with nothing else on?
+    pub drill_can: bool,
     /// What can be done at the door or the hurt the person stands at, if anything.
     pub attack_job: Option<JobView>,
     /// What the game guides you to now, if anything (Maps increment 4, rung 3): `Guide`.
@@ -400,6 +405,7 @@ impl Default for WorldArea {
             crew_labels: Vec::new(),
             target_markers: Vec::new(),
             attack: None,
+            drill_can: false,
             attack_job: None,
             #[cfg(feature = "native")]
             guide: None,

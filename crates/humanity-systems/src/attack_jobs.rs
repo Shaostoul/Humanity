@@ -189,6 +189,9 @@ pub struct Hurt {
     pub medic_in_s: f64,
     /// Seen to, and how much longer they sit there.
     pub well_s: Option<f32>,
+    /// Only playing it, in a drill.
+    #[serde(default)]
+    pub acting: bool,
 }
 
 /// Where a job is done.
@@ -217,8 +220,11 @@ fn next<'a>(steps: impl Iterator<Item = &'a Job>, done: u32) -> Option<&'a Job> 
     all.get((done as usize).min(all.len().checked_sub(1)?)).copied()
 }
 
-/// What can be done at `target` now, if anything.
+/// What can be done at `target` now, if anything. Somebody marked out of a drill can do nothing.
 pub fn offer<'a>(a: &Attacks, jobs: &'a Jobs, ways: &Ways, target: &Target, mode: Fighting) -> Option<&'a Job> {
+    if a.out_s > 0.0 {
+        return None;
+    }
     match target {
         Target::Door(way) => at_the_door(a, jobs, ways.get(way)?, mode),
         Target::Hurt(name) => {
@@ -262,9 +268,9 @@ pub fn stop(a: &mut Attacks) {
     a.work = None;
 }
 
-/// The door gave: up to `count` of the crew who were at it are hurt, and taken to the way's seats.
-/// `roll` draws a number below the one it is given.
-pub(crate) fn hurt_some(a: &mut Attacks, way: &Way, count: u32, data: &DataStore, mut roll: impl FnMut(usize) -> usize) {
+/// The door gave: up to `count` of the crew who were at it are hurt, and taken to the way's seats;
+/// in a drill they act it. `roll` draws a number below the one it is given.
+pub(crate) fn hurt_some(a: &mut Attacks, way: &Way, count: u32, acting: bool, data: &DataStore, mut roll: impl FnMut(usize) -> usize) {
     let (Some(jobs), Some(crew)) = (data.get::<Jobs>(KEY), data.get::<Vec<String>>(CREW_KEY)) else { return };
     let mut crew: Vec<&String> = crew.iter().filter(|n| !a.hurt.iter().any(|h| h.name == **n)).collect();
     let mut seats: Vec<usize> = (0..way.seats.len()).filter(|s| !a.hurt.iter().any(|h| h.way == way.id && h.seat == *s)).collect();
@@ -278,7 +284,7 @@ pub(crate) fn hurt_some(a: &mut Attacks, way: &Way, count: u32, data: &DataStore
         }
         let name = crew.swap_remove(roll(crew.len())).clone();
         let hurt = jobs.hurts[roll(jobs.hurts.len())].id.clone();
-        new.push(Hurt { name, hurt, way: way.id.clone(), seat: seats.remove(0), steps: 0, medic_in_s: 0.0, well_s: None });
+        new.push(Hurt { name, hurt, way: way.id.clone(), seat: seats.remove(0), steps: 0, medic_in_s: 0.0, well_s: None, acting });
     }
     if new.is_empty() {
         return;
@@ -290,7 +296,8 @@ pub(crate) fn hurt_some(a: &mut Attacks, way: &Way, count: u32, data: &DataStore
         h.medic_in_s = (before + i + 1) as f64 * jobs.medic_min * 60.0;
     }
     let who: Vec<String> = new.iter().map(|h| words::aside(&h.name, words::t_dyn(says(jobs, &h.hurt)))).collect();
-    notices::world(data, words::tf("attack.hurt_some", &[("who", &words::list_and(&who)), ("place", &words::t_dyn(&way.hurt_place))]));
+    let key = if acting { "attack.drill_hurt" } else { "attack.hurt_some" };
+    notices::world(data, words::tf(key, &[("who", &words::list_and(&who)), ("place", &words::t_dyn(&way.hurt_place))]));
     a.hurt.extend(new);
 }
 
@@ -345,7 +352,10 @@ pub(crate) fn step(a: &mut Attacks, ways: &Ways, at: impl Fn(&Way) -> Option<Vec
 
     log::info!("Attack job {}: done at {:?}", job.id, w.at);
     skills::practice(data, &job.practice, None);
-    pay(world, job.pays);
+    let acting = matches!(&w.at, Target::Hurt(name) if a.hurt.iter().any(|h| h.name == *name && h.acting));
+    if !acting {
+        pay(world, job.pays);
+    }
     match (&job.does, &w.at) {
         (Does::Brace { adds, most }, Target::Door(way)) => {
             if let (Some(now), Some(way)) = (a.now.as_mut(), ways.get(way)) {
@@ -370,7 +380,8 @@ pub(crate) fn step(a: &mut Attacks, ways: &Ways, at: impl Fn(&Way) -> Option<Vec
             let Some(h) = a.hurt.iter_mut().find(|h| h.name == *name) else { return };
             if jobs.treating(&h.hurt, mode).last().is_some_and(|j| j.id == job.id) {
                 h.well_s = Some(RESTS_S);
-                notices::world(data, words::tf("attack.you_treated", &[("who", name), ("credits", &job.pays)]));
+                let key = if acting { "attack.drill_treated" } else { "attack.you_treated" };
+                notices::world(data, words::tf(key, &[("who", name), ("credits", &job.pays)]));
                 if let Some(now) = a.now.as_mut() {
                     *now.did.entry(TREATED.to_string()).or_default() += 1;
                 }
@@ -386,8 +397,8 @@ pub(crate) fn step(a: &mut Attacks, ways: &Ways, at: impl Fn(&Way) -> Option<Vec
 const TREATED: &str = "treated";
 
 /// An attack is over: thank the person for what they did about it, `did` jobs and `stopped`
-/// attackers, and pay them. Somebody who did nothing hears nothing of it.
-pub(crate) fn thank(did: &BTreeMap<String, u32>, stopped: usize, world: &mut hecs::World, data: &DataStore) {
+/// attackers, and pay them (a drill pays nobody). Somebody who did nothing hears nothing of it.
+pub(crate) fn thank(did: &BTreeMap<String, u32>, stopped: usize, drill: bool, world: &mut hecs::World, data: &DataStore) {
     let Some(jobs) = data.get::<Jobs>(KEY) else { return };
     let mut said: Vec<String> = jobs.jobs.iter().filter(|j| !j.did.is_empty()).filter_map(|j| Some(words::t_dyn(&j.did).replace("{{n}}", &did.get(&j.id)?.to_string()))).collect();
     if let Some(n) = did.get(TREATED) {
@@ -397,6 +408,10 @@ pub(crate) fn thank(did: &BTreeMap<String, u32>, stopped: usize, world: &mut hec
         said.push(words::tf("attack.did_stopped", &[("n", &stopped)]));
     }
     if said.is_empty() {
+        return;
+    }
+    if drill {
+        notices::world(data, words::tf("attack.drill_thanks", &[("did", &words::list_and(&said))]));
         return;
     }
     pay(world, jobs.helped_pays);

@@ -30,6 +30,8 @@ fn steps(s: &mut Session, seconds: f32) {
 /// At the inside and facing it there is something to do; outside it, with the back to it or across the
 /// room there is not. A door being braced is shut, though somebody stands right at it. Stepping away
 /// stops the work.
+///
+/// RED 2026-12-22 with either side of the door taken for its inside: a brace was offered from outside.
 #[test]
 fn a_person_braces_and_mends_the_shipped_goods_door() {
     let data = std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT")).join("data");
@@ -99,6 +101,8 @@ fn a_person_braces_and_mends_the_shipped_goods_door() {
 /// THE HURT SIT IN THE SHIPPED FOOD HALL, each on a chair of their own, with a ring that says what is
 /// wrong. A person beside one and facing them treats them with one press; across the hall there is
 /// nothing to do. Whoever has been seen to keeps their seat and loses their ring.
+///
+/// RED 2026-12-22 with no limit on how far away: first aid was offered from across the hall.
 #[test]
 fn a_person_treats_the_hurt_in_the_shipped_food_hall() {
     let data = std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT")).join("data");
@@ -111,11 +115,18 @@ fn a_person_treats_the_hurt_in_the_shipped_food_hall() {
     let hurts = ["bleeding", "bite", "arm"];
     attacks::with(&s.state.data_store, |a| {
         for (seat, hurt) in hurts.iter().enumerate() {
-            a.hurt.push(Hurt { name: format!("Crew {seat}"), hurt: hurt.to_string(), way: way.id.clone(), seat, steps: 0, medic_in_s: 3000.0, well_s: None });
+            a.hurt.push(Hurt { name: format!("Crew {seat}"), hurt: hurt.to_string(), way: way.id.clone(), seat, steps: 0, medic_in_s: 3000.0, well_s: None, acting: false });
         }
     });
     let seat = ground.at(&way, way.seats[0]).unwrap();
 
+    // The furniture's bodies are built on the graphics card, which this has none of: its two lists are
+    // laid out here from the same placements, so the seats in ways_in.ron are held to the real chairs.
+    let placed = crate::engine::home_meshes::placements_now(&s.state).expect("the ship's furniture");
+    for p in &placed {
+        s.state.machine_objects.push((0, 0, Vec3::from(p.pos), p.rotation));
+        s.state.gui_state.build.machine_labels.push(crate::gui::MachineLabel { pos: Vec3::from(p.pos), foot_y: p.pos.1, name: String::new(), stats: Vec::new(), room: String::new(), machine_id: p.id.clone(), on_use: None });
+    }
     let lib = crate::engine::animation::read_library(&data).unwrap();
     let sat = seated(&s.state, &lib);
     let chairs: std::collections::BTreeSet<String> = sat
@@ -127,6 +138,8 @@ fn a_person_treats_the_hurt_in_the_shipped_food_hall() {
         .collect();
     assert!(chairs.len() == 3 && chairs.iter().all(|c| c.starts_with("food_chair")), "{chairs:?}");
     assert_eq!(sat.iter().map(|p| p.0).collect::<std::collections::BTreeSet<_>>().len(), 3, "three different people");
+    s.state.machine_objects.clear();
+    s.state.gui_state.build.machine_labels.clear();
 
     // Behind the first one's chair, a step off.
     let beside = seat + Vec3::new(0.0, 0.0, -1.0);
@@ -143,7 +156,8 @@ fn a_person_treats_the_hurt_in_the_shipped_food_hall() {
     assert!(job.what.starts_with("Crew 0") && job.what.contains("first aid") && !job.sparks, "{job:?}");
     assert!(activate(&mut s.state));
     steps(&mut s, 13.0);
-    assert_eq!(s.state.gui_state.world.attack_job, None, "seen to");
+    let next = s.state.gui_state.world.attack_job.clone().expect("the next one is within reach");
+    assert!(next.what.starts_with("Crew 1") && next.done.is_none(), "the first is seen to: {next:?}");
     let now = the_hurt(&s.state);
     assert_eq!(now.iter().map(|h| h.1.is_some()).collect::<Vec<_>>(), [false, true, true], "{now:?}");
     s.finish();

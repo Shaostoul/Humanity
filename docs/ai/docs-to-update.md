@@ -27,6 +27,15 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, drills (alien invasions rung 3c, alien-invasions.md section 10)
+
+What a person sees: after five hours played the ship holds a drill at the mall's goods door. Crew in bright
+yellow-green tops play the raiders. A blow either way only marks somebody out, and when it is over nothing is
+changed. Settings > Gameplay > Attacks has a new level between Off and Few, Drills only, and a button, Hold a
+drill now, which works aboard the ship in a person's own world. Updated in the commit: alien-invasions.md,
+creatures-and-combat.md (new 2.9), FEATURES.md, STATUS.md, the modder guide creatures.md and its Library copy.
+Out of date: the help topic for Settings > Gameplay, and any page that lists the Attacks levels.
+
 ### 2026-12-22, the crew who are hurt in an attack (alien invasions rung 3b, alien-invasions.md section 10)
 
 What a person sees: when the mall's goods door gives, up to three of the crew are hurt and sit at a table in

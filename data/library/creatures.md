@@ -213,6 +213,7 @@ a person can do about it, and each explains its own numbers at the top:
 - `attacks/schedule.ron`: how many hours of play lie between attacks and how strong they are at each
   level of **Settings > Gameplay > Attacks**, and one entry for each attack that can come: the
   creature, by its id in `creatures.csv`, the most that can come, and how many seconds each step may last.
+  `drill` is for practice: when the ship holds the first one, and how long a hit marks somebody out.
 - `attacks/ways_in.ron`: the doors they try. Its points are metres in that place's own plan, as in
   `ship/shared_places.ron`.
 - `attacks/jobs.ron`: what a person can do without fighting. How long it takes to brace a door and how
@@ -222,7 +223,8 @@ a person can do about it, and each explains its own numbers at the top:
 
 To send something else through the same door, copy the `yard_crate` entry, give it a new `id`, and
 change `species`. To try it at once, open **Cheats**, find **Attacks** and press **Start an attack**,
-then **Next step** to skip the warning. An attack only comes in your own world, not on a server.
+then **Next step** to skip the warning. To try it with nobody hurt, open **Settings > Gameplay > Attacks**
+and press **Hold a drill now**. An attack only comes in your own world, not on a server.
 
 ## When your change shows up
 
