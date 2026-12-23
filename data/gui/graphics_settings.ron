@@ -69,6 +69,10 @@
         "gpu.reflect": "graphics.pass.reflect",
         "cpu.reflect": "graphics.pass.reflect_cpu",
         "gpu.sky_cube": "graphics.pass.sky_cube",
+        "gpu.room_pictures": "graphics.pass.room_pictures",
+        "gpu.room_pictures_filter": "graphics.pass.room_pictures_filter",
+        "cpu.room_pictures": "graphics.pass.room_pictures_cpu",
+        "vram.room_pictures": "graphics.pass.room_pictures_memory",
         "gpu.taa": "graphics.pass.taa",
         "vram.taa_history": "graphics.pass.taa_history",
         "gpu.film_blur": "graphics.pass.film_blur",
@@ -149,8 +153,10 @@
         (id: "bounced_light_detail", cost: [Computed, Gpu(["gpu.room_probes"])]),
         // Surface reflections (2026-12-22, renderer/reflect.rs): the pass that adds what glossy surfaces
         // mirror (gpu.reflect) and the sky they mirror outdoors (gpu.sky_cube), both measured, and
-        // sending them (cpu.reflect). The surface target the scene passes write is there either way.
-        (id: "surface_reflections", cost: [Gpu(["gpu.reflect", "gpu.sky_cube"]), Cpu(["cpu.reflect"])]),
+        // sending them (cpu.reflect). The surface target the scene passes write is there either way. And
+        // the rooms' pictures (renderer/room_capture.rs): a face in turn, its filter, and their memory,
+        // each level's most worked out beside it.
+        (id: "surface_reflections", cost: [Gpu(["gpu.reflect", "gpu.sky_cube", "gpu.room_pictures", "gpu.room_pictures_filter"]), Cpu(["cpu.reflect", "cpu.room_pictures"]), Memory(["vram.room_pictures"]), Computed]),
         // Mirror reflections (2026-11-21, renderer/mirror.rs, docs/design/mirrors.md): the room drawn
         // again for the nearest mirror in view (gpu.mirror_scene, gpu.mirror_transparent, measured,
         // nothing while no mirror is in view), preparing it (cpu.mirror_scene), the reflection's

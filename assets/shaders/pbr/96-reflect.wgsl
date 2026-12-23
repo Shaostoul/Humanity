@@ -7,12 +7,13 @@
 // (renderer/reflect.rs), as the emission pass's are.
 //
 // WHERE THE LIGHT COMES FROM, by the place the surface is in:
-//   - in a room: the room's own six faces, as an empty box (gi_room_seen, 85-room-gi.wgsl), and
-//     through an open or glass lid what is outside;
+//   - in a room: the picture taken of it, furniture and all (renderer/room_capture.rs), or its own six
+//     faces, as an empty box (gi_room_seen, 85-room-gi.wgsl); and through an open or glass lid, or a
+//     window, what is outside;
 //   - on a ring's deck: the far side overhead and the ground (ring_seen, 86-shiny.wgsl);
 //   - under a planet's sky: the sky cube (renderer/sky_cube.rs), sharper mip for a smoother surface.
-// What stands between (the furniture, a person, a tree) is the next rungs': room captures and
-// screen-space reflections replace `seen` where they know better.
+// What stands between outdoors, and a person anywhere, is the next rung's: screen-space reflections
+// replace `seen` where they know better.
 
 struct ReflectUniforms {
     // xyz = eye (render frame), w = how far to the side a step of 1 across the screen (NDC x) turns.
@@ -39,6 +40,12 @@ struct ReflectUniforms {
 @group(1) @binding(6) var reflect_motion: texture_2d<f32>;
 @group(1) @binding(7) var sky_cube: texture_cube<f32>;
 @group(1) @binding(8) var sky_cube_samp: sampler;
+// Which room (its place in the probes' list) has which picture: x = its layer plus how far it has come in
+// (under 1), or -1.
+@group(1) @binding(9) var<uniform> room_pictures: array<vec4<f32>, GI_FACE_ROOMS>;
+@group(1) @binding(10) var room_cubes: texture_cube_array<f32>;
+// How high over a tall room's floor its picture is taken from (room_capture.rs EYE_M).
+const ROOM_PICTURE_EYE: f32 = 1.5;
 
 // The cube's mips go from a mirror to a surface that scatters all round, a fifth of the way each
 // (renderer/sky_cube.rs MIPS).
@@ -58,6 +65,24 @@ fn sky_seen(d: vec3<f32>, r: f32) -> vec3<f32> {
     let light = textureSampleLevel(sky_cube, sky_cube_samp, at, sky_cube_mip(r)).rgb;
     let drawn = mix(reflect_u.sky_up.w, 1.0, smoothstep(0.1, 0.6, r));
     return light * mix(1.0, drawn, smoothstep(-0.05, 0.05, at.y));
+}
+
+// Room `ri`'s picture seen from `p` along `d` by a surface of roughness `r`: rgb = the light, a = how much
+// of the lobe ended on something drawn. The room is a box, so where the ray meets it is where to look from
+// the picture's own middle (Lagarde and Zanuttini 2012), and what is close to a surface is mirrored sharper
+// than what is far (Lagarde and de Rousiers 2014, the distance-based roughness).
+fn room_picture(layer: i32, ri: u32, p: vec3<f32>, d: vec3<f32>, r: f32) -> vec4<f32> {
+    let bmin = room_gi.rooms[ri].bmin.xyz;
+    let bmax = room_gi.rooms[ri].bmax.xyz;
+    let taken = vec3<f32>((bmin.x + bmax.x) * 0.5, bmin.y + min((bmax.y - bmin.y) * 0.5, ROOM_PICTURE_EYE), (bmin.z + bmax.z) * 0.5);
+    let q = clamp(p, bmin + vec3<f32>(0.001), bmax - vec3<f32>(0.001));
+    let far = gi_trace_box(q, d, bmin, bmax).x;
+    let to = q + d * far - taken;
+    let close = clamp(far / max(length(to), 0.01), 0.0, 1.0);
+    let sharp = r * mix(close, 1.0, r);
+    // The picture is the world with z turned round (room_capture.rs `face_view`).
+    return textureSampleLevel(room_cubes, sky_cube_samp, vec3<f32>(to.x, to.y, -to.z), layer,
+        sharp * f32(textureNumLevels(room_cubes) - 1u));
 }
 
 @fragment
@@ -101,6 +126,13 @@ fn fs_reflect(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
                 let faces = gi_room_seen(u32(room), p, d, a, 0.0);
                 seen = faces.rgb;
                 out = faces.w;
+                let picture = room_pictures[room_gi.rooms[room].lights.w].x;
+                if (picture >= 0.0) {
+                    let c = room_picture(i32(floor(picture)), u32(room), p, d, r);
+                    let k = fract(picture) / 0.999;
+                    seen = mix(seen, c.rgb, k);
+                    out = mix(out, 1.0 - c.a, k);
+                }
             } else {
                 // A neighbour's room keeps no faces: its light all round.
                 seen = gi_room_light(u32(room), p, d);

@@ -47,7 +47,7 @@ fn the_shaders_and_the_rust_agree() {
     let at = src.find("struct ReflectUniforms {").expect("the uniform");
     let body = &src[at..at + src[at..].find('}').expect("its end")];
     assert_eq!(body.matches(": vec4<f32>,").count() * 16, std::mem::size_of::<ReflectUniforms>());
-    for (binding, name) in [(3, "var<uniform> reflect_u:"), (4, "var reflect_depth:"), (5, "var reflect_surf:"), (6, "var reflect_motion:"), (7, "var sky_cube:"), (8, "var sky_cube_samp:")] {
+    for (binding, name) in [(3, "var<uniform> reflect_u:"), (4, "var reflect_depth:"), (5, "var reflect_surf:"), (6, "var reflect_motion:"), (7, "var sky_cube:"), (8, "var sky_cube_samp:"), (9, "var<uniform> room_pictures:"), (10, "var room_cubes:")] {
         assert!(src.contains(&format!("@group(1) @binding({binding}) {name}")), "binding {binding} is {name}");
     }
     assert!(src.contains(&format!("return clamp(r, 0.0, 1.0) * {}.0;", sky_cube::MIPS - 1)), "the reader's mips are the cube's");
@@ -85,9 +85,10 @@ fn the_way_to_the_sun_is_level() {
 
 // ── On the GPU ───────────────────────────────────────────────────────────────────────────────────
 
+#[cfg(feature = "native")]
 /// Run a compute entry `cs` of `code` once over a storage buffer of `n` vec4s (group 0, binding 0), with
 /// `more` bound after it, and read the buffer back.
-fn run(gpu: &crate::renderer::test_gpu::Gpu, code: &str, n: usize, more: &[wgpu::BindGroupEntry<'_>]) -> Vec<[f32; 4]> {
+pub(in crate::renderer) fn run(gpu: &crate::renderer::test_gpu::Gpu, code: &str, n: usize, more: &[wgpu::BindGroupEntry<'_>]) -> Vec<[f32; 4]> {
     let (device, queue) = (&gpu.device, &gpu.queue);
     let size = (n * 16) as u64;
     let make = |usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some("reflect test"), size, usage, mapped_at_creation: false });
@@ -120,6 +121,7 @@ fn run(gpu: &crate::renderer::test_gpu::Gpu, code: &str, n: usize, more: &[wgpu:
     bytes.chunks_exact(16).map(bytemuck::pod_read_unaligned).collect()
 }
 
+#[cfg(feature = "native")]
 /// The text of the megashader from `from` up to the next line that starts with `to`.
 fn cut(from: &str, to: &str) -> String {
     let src = assembled_pbr_source();
@@ -131,6 +133,7 @@ fn cut(from: &str, to: &str) -> String {
 /// WHAT IS PACKED COMES BACK, on the graphics card: 4,096 surfaces of every facing, gloss and colour
 /// through `surf_pack` and `surf_unpack`, the megashader's own. The normal within a twentieth of a degree,
 /// the rest within half a step of their bits, the place exactly.
+#[cfg(feature = "native")]
 #[test]
 fn what_is_packed_comes_back() {
     let Some(gpu) = crate::renderer::test_gpu::open(crate::renderer::test_gpu::Ask::new("surface target test")) else { return };
@@ -171,6 +174,7 @@ fn what_is_packed_comes_back() {
 /// from the Sun and whose green says how high goes through the cube, and the cube read as a surface reads it
 /// gives both back, along every face. Below the horizon is the ground, under that sky and the Sun. And a
 /// sky of one brightness (the blue) stays that bright straight up at every roughness.
+#[cfg(feature = "native")]
 #[test]
 fn the_cube_is_the_sky_the_right_way_round() {
     let Some(gpu) = crate::renderer::test_gpu::open(crate::renderer::test_gpu::Ask::new("sky cube test")) else { return };

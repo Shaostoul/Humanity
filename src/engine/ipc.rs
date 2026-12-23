@@ -1925,14 +1925,15 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: taa -> {:?} (None = Settings > Graphics)", gpu!(state).renderer.taa.pin);
     }
-    // {"reflections":"0"} draws without the reflections pass (2026-12-22, renderer/reflect.rs), the red
-    // twin; "1" pins it on, "auto" hands it back to Settings > Graphics > Surface reflections.
+    // {"reflections":"off"} draws without the reflections pass (2026-12-22, renderer/reflect.rs), the red
+    // twin; another level's id (data/gui/reflection_levels.json) pins that one, "auto" hands it back to
+    // Settings > Graphics > Surface reflections.
     if let Some(r) = grab("reflections") {
-        gpu!(state).renderer.reflect.pin = match r.as_str() {
-            "auto" => None,
-            "0" | "off" => Some(false),
-            _ => Some(true),
-        };
+        if r == "auto" || crate::renderer::reflect::is_level(&r) {
+            gpu!(state).renderer.reflect.pin = (r != "auto").then_some(r);
+        } else {
+            log::warn!("Showcase: no surface reflections level {r:?}");
+        }
         log::info!("Showcase: reflections -> {:?} (None = Settings > Graphics)", gpu!(state).renderer.reflect.pin);
     }
     if let Some(t) = grab("taa_view") {

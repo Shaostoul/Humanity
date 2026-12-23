@@ -346,7 +346,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 let imp = &mut gpu!(state).renderer.plant_impostors;
                 imp.off = !imp.pin.unwrap_or(far_gardens);
                 // Surface reflections (2026-12-22, renderer/reflect.rs): the setting; the pin is its own.
-                gpu!(state).renderer.reflect.on = state.gui_state.prefs.settings.surface_reflections;
+                gpu!(state).renderer.reflect.level.clone_from(&state.gui_state.prefs.settings.surface_reflections);
                 gpu!(state).renderer.shadow_strength =
                     state.gui_state.prefs.settings.shadow_strength.clamp(0.0, 1.0);
                 gpu!(state).renderer.godray_intensity =

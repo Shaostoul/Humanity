@@ -154,8 +154,8 @@ pub struct SettingsState {
     pub anti_aliasing: String, pub sharpening: f32, pub film_blur: bool, pub mirror_reflections: String,
     /// Far gardens (2026-12-21, renderer/plant_impostors.rs): the gardens' trees and bushes as pictures past their 3D models.
     pub far_gardens: bool,
-    /// Surface reflections (2026-12-22, renderer/reflect.rs): what glossy surfaces mirror of the room, the deck or the sky.
-    pub surface_reflections: bool,
+    /// Surface reflections' level id (2026-12-22, data/gui/reflection_levels.json): what glossy surfaces mirror.
+    pub surface_reflections: String,
     /// How dark a full sun shadow gets, 0..1 (v0.1104). 1.0 = no direct sun
     /// reaches a shadowed surface and the sky-irradiance term fills it, which
     /// is what real shadows are. Lower values leak warm sunlight into shadow.
@@ -476,7 +476,7 @@ impl Default for SettingsState {
             grass_detail: 0.6,
             veg_tree_card_m: humanity_core::lod_registry::category("tree").map(|c| c.card_m).unwrap_or(1500.0),
             water_detail_depth: 20.0,
-            sun_shadows: true, local_shadows: crate::renderer::local_shadows::DEFAULT_LEVEL.to_string(), anti_aliasing: crate::renderer::taa::DEFAULT_MODE.to_string(), sharpening: crate::renderer::taa::DEFAULT_SHARPENING, film_blur: true, mirror_reflections: crate::renderer::mirror::DEFAULT_LEVEL.to_string(), far_gardens: true, surface_reflections: true,
+            sun_shadows: true, local_shadows: crate::renderer::local_shadows::DEFAULT_LEVEL.to_string(), anti_aliasing: crate::renderer::taa::DEFAULT_MODE.to_string(), sharpening: crate::renderer::taa::DEFAULT_SHARPENING, film_blur: true, mirror_reflections: crate::renderer::mirror::DEFAULT_LEVEL.to_string(), far_gardens: true, surface_reflections: crate::renderer::reflect::DEFAULT_LEVEL.to_string(),
             shadow_strength: 1.0,
             sun_aperture_mm: crate::renderer::sun_disc::DEFAULT_APERTURE_MM,
             time_speed: humanity_systems::time::DEFAULT_TIME_SPEED,

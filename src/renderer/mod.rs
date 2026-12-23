@@ -34,6 +34,8 @@ pub mod atmo_luts;
 pub mod sky_view;
 pub mod sky_cube;
 pub mod reflect;
+pub mod room_capture;
+pub mod side_view;
 /// CPU twin + calibration of the megashader's indirect-light terms (v0.1104).
 /// Pure math, no wgpu, so it compiles and tests under the relay feature too.
 pub mod sky_ambient;
@@ -351,8 +353,11 @@ pub struct Renderer {
     beside: taa::SceneBuffers,
     /// The off-screen views' pair, parked or active exactly as `view_depth` is.
     view_beside: Option<taa::SceneBuffers>,
-    /// What glossy surfaces reflect (renderer/reflect.rs): the setting, the sky cube, the pass.
+    /// What glossy surfaces reflect (renderer/reflect.rs): the setting, the sky cube, the rooms' pictures,
+    /// the pass.
     pub reflect: reflect::Reflect,
+    /// The window's depth buffer and what goes beside it while a side view is drawn (renderer/side_view.rs).
+    side_parked: Option<side_view::SideBuffers>,
     /// Temporal anti-aliasing (renderer/taa.rs): the setting, the history, this frame's jitter.
     pub taa: taa::Taa,
     pipeline: Pipeline,
@@ -1980,6 +1985,7 @@ impl Renderer {
             beside,
             view_beside: None,
             reflect,
+            side_parked: None,
             taa: taa::Taa::default(),
             pipeline,
             #[cfg(feature = "native")]

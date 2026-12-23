@@ -9,20 +9,21 @@
 //! roughness, the colour a mirror of it would have, how open the spot is and where it is. In the same
 //! breath the surface lights itself as chalk, less what its gloss sends off (`surf_ambient`,
 //! 86-shiny.wgsl). After the opaque scene, before anything see-through, one full-screen pass
-//! (`fs_reflect`, 96-reflect.wgsl) adds what each glossy pixel mirrors: its room's faces, a ring's far
-//! side and ground, or the sky ([`super::sky_cube`]).
+//! (`fs_reflect`, 96-reflect.wgsl) adds what each glossy pixel mirrors: its room, from the picture taken
+//! of it ([`super::room_capture`]) or from its bare faces, a ring's far side and ground, or the sky
+//! ([`super::sky_cube`]).
 //!
 //! WHY A PASS, and not a few more samples in each surface: the megashader has no room for more pictures
 //! (docs/ai/renderer.md), a pixel is shaded once here however many surfaces were drawn under it, and
-//! the rungs after this one (room captures, reflections traced on the screen) replace what this pass
-//! reads, in this one place.
+//! the rung after this one (reflections traced on the screen) replaces what this pass reads, in this one
+//! place.
 //!
-//! WHAT IT LEAVES OUT. What stands between a surface and its walls (the furniture, a person): the next
-//! rungs. See-through surfaces, which write no surface target: a model of clear glass keeps its own
+//! WHAT IT LEAVES OUT. People, and what stands on an open deck or a planet: the next rung. See-through surfaces, which write no surface target: a model of clear glass keeps its own
 //! path (`shiny_ambient`). Mirrors and camera screens, which draw without this pass and take that path
 //! too; the big screenshot has it.
 //!
-//! OFF (Settings > Graphics > Surface reflections, the showcase `reflections` "0"): the pass does not run
+//! THE LEVELS are data (data/gui/reflection_levels.json): how many rooms have a picture and how sharp.
+//! Off (Settings > Graphics > Surface reflections, the showcase `reflections` "off"): the pass does not run
 //! and every surface is drawn as before it; only a model with its own metal and gloss still
 //! reflects its room, in its own shader.
 
@@ -30,7 +31,98 @@ use std::cell::Cell;
 
 use glam::{Mat4, Vec3};
 
-use super::{key_lights, sky_cube, Camera, Renderer};
+use serde::Deserialize;
+
+use super::{key_lights, room_capture, sky_cube, Camera, Renderer};
+
+/// The levels' file (Settings > Graphics > Surface reflections).
+pub const LEVELS_PATH: &str = "data/gui/reflection_levels.json";
+/// The level a new player gets, and the one an unknown id falls back to.
+pub const DEFAULT_LEVEL: &str = "high";
+
+/// One level of Settings > Graphics > Surface reflections.
+#[derive(Clone, Debug, Deserialize)]
+pub struct ReflectionLevel {
+    /// Its name is `graphics.surface_reflections_choice.<id>`.
+    pub id: String,
+    /// Whether surfaces reflect at all.
+    #[serde(default = "yes")]
+    pub on: bool,
+    /// How many rooms near you have a picture of their own (0 = every room is an empty box).
+    #[serde(default)]
+    pub rooms: u32,
+    /// Each face's side in texels: a power of two.
+    #[serde(default = "least_side")]
+    pub side: u32,
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn least_side() -> u32 {
+    128
+}
+
+#[derive(Deserialize)]
+struct LevelsFile {
+    levels: Vec<ReflectionLevel>,
+}
+
+/// The levels from `text` (the file's contents), held to what the renderer can draw: a side of 32 to 512, a
+/// power of two, and at most 32 rooms. With no file, or one that does not parse, the one level reflects
+/// the sky and the bare rooms.
+pub fn parse_levels(text: Option<&str>) -> Vec<ReflectionLevel> {
+    let parsed = text.and_then(|t| match serde_json::from_str::<LevelsFile>(t) {
+        Ok(f) => Some(f.levels),
+        Err(e) => {
+            log::warn!("[Reflections] {LEVELS_PATH} does not parse ({e}); Surface reflections offers one level");
+            None
+        }
+    });
+    let mut out: Vec<ReflectionLevel> = Vec::new();
+    for mut l in parsed.unwrap_or_default() {
+        if l.id.is_empty() || out.iter().any(|k| k.id == l.id) {
+            continue;
+        }
+        l.side = l.side.clamp(32, 512).next_power_of_two().min(512);
+        l.rooms = if l.on { l.rooms.min(32) } else { 0 };
+        out.push(l);
+    }
+    if out.is_empty() {
+        out.push(ReflectionLevel { id: DEFAULT_LEVEL.to_string(), on: true, rooms: 0, side: least_side() });
+    }
+    out
+}
+
+/// Every level, from the file, read once a run (a change to it takes effect at the next start).
+pub fn levels() -> &'static [ReflectionLevel] {
+    static LEVELS: std::sync::OnceLock<Vec<ReflectionLevel>> = std::sync::OnceLock::new();
+    LEVELS.get_or_init(|| {
+        let text = std::fs::read_to_string(LEVELS_PATH).ok();
+        if text.is_none() {
+            log::warn!("[Reflections] {LEVELS_PATH} not found; Surface reflections offers one level");
+        }
+        parse_levels(text.as_deref())
+    })
+}
+
+pub fn is_level(id: &str) -> bool {
+    levels().iter().any(|l| l.id == id)
+}
+
+/// The level `id` names, or the default's for an id the file does not list.
+pub fn level(id: &str) -> &'static ReflectionLevel {
+    let all = levels();
+    all.iter().find(|l| l.id == id).or_else(|| all.iter().find(|l| l.id == DEFAULT_LEVEL)).unwrap_or(&all[0])
+}
+
+/// How many rooms have a picture on the last frame, for Settings > Graphics to say.
+static NOW: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+pub fn rooms_now() -> u32 {
+    NOW.load(std::sync::atomic::Ordering::Relaxed)
+}
 
 /// The surface target: two 32-bit words a pixel. With the colour and the motion that is 24 of the 32
 /// bytes a pixel every WebGPU card gives (`max_color_attachment_bytes_per_sample`, which counts four
@@ -82,7 +174,8 @@ pub fn uniforms(view: Mat4, proj: Mat4, eye: Vec3, jitter: [f32; 2], sky: Option
     }
 }
 
-/// Group 1 of the pass (96-reflect.wgsl): its uniform, the scene's depth, surface and motion, the sky.
+/// Group 1 of the pass (96-reflect.wgsl): its uniform, the scene's depth, surface and motion, the sky, the
+/// rooms' pictures and which room has which.
 pub fn bind_group_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
     let entry = |binding: u32, ty: wgpu::BindingType| wgpu::BindGroupLayoutEntry { binding, visibility: wgpu::ShaderStages::FRAGMENT, ty, count: None };
     let picture = |sample_type: wgpu::TextureSampleType, view_dimension: wgpu::TextureViewDimension| wgpu::BindingType::Texture { sample_type, view_dimension, multisampled: false };
@@ -103,16 +196,29 @@ pub fn bind_group_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
             entry(6, picture(wgpu::TextureSampleType::Float { filterable: false }, flat)),
             entry(7, picture(wgpu::TextureSampleType::Float { filterable: true }, wgpu::TextureViewDimension::Cube)),
             entry(8, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering)),
+            entry(
+                9,
+                wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Uniform,
+                    has_dynamic_offset: false,
+                    min_binding_size: wgpu::BufferSize::new(ROWS_BYTES),
+                },
+            ),
+            entry(10, picture(wgpu::TextureSampleType::Float { filterable: true }, wgpu::TextureViewDimension::CubeArray)),
         ],
     })
 }
 
+const ROWS_BYTES: u64 = 16 * super::room_probes::FACE_ROOMS as u64;
+
 /// The reflections' state on the renderer.
 pub struct Reflect {
-    /// Settings > Graphics > Surface reflections.
-    pub on: bool,
-    /// The rig's showcase pin (`{"reflections":"0"}`): None follows Settings.
-    pub pin: Option<bool>,
+    /// Settings > Graphics > Surface reflections: a level's id.
+    pub level: String,
+    /// The rig's showcase pin (`{"reflections":"off"}`): None follows Settings.
+    pub pin: Option<String>,
+    /// The rooms' pictures.
+    pub rooms: room_capture::RoomCaptures,
     /// From the frame's start until its pass has run: the main view's opaque passes leave the mirror half
     /// of a glossy surface to it (`camera.taa_hash.z`).
     follows: Cell<bool>,
@@ -120,30 +226,37 @@ pub struct Reflect {
     follows_view: Cell<bool>,
     cube: sky_cube::SkyCube,
     params: wgpu::Buffer,
+    rows: wgpu::Buffer,
 }
 
 impl Reflect {
     pub fn new(device: &wgpu::Device, sky_table: &wgpu::TextureView) -> Self {
+        let buffer = |label: &str, size: u64| {
+            device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false })
+        };
         Self {
-            on: true,
+            level: DEFAULT_LEVEL.to_string(),
             pin: None,
+            rooms: room_capture::RoomCaptures::new(device),
             follows: Cell::new(false),
             follows_view: Cell::new(false),
             cube: sky_cube::SkyCube::new(device, sky_table),
-            params: device.create_buffer(&wgpu::BufferDescriptor {
-                label: Some("Reflections Params"),
-                size: std::mem::size_of::<ReflectUniforms>() as u64,
-                usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-                mapped_at_creation: false,
-            }),
+            params: buffer("Reflections Params", std::mem::size_of::<ReflectUniforms>() as u64),
+            rows: buffer("Reflections Rooms", ROWS_BYTES),
         }
     }
 
-    /// Whether the pass runs: the pin, else the setting.
-    pub fn wanted(&self) -> bool {
-        self.pin.unwrap_or(self.on)
+    /// The level in force: the pin, else the setting.
+    pub fn level_now(&self) -> &'static ReflectionLevel {
+        level(self.pin.as_deref().unwrap_or(&self.level))
     }
 
+    /// Whether the pass runs.
+    pub fn wanted(&self) -> bool {
+        self.level_now().on
+    }
+
+    /// The sky cube's (the rooms' pictures are `vram.room_pictures`).
     pub fn vram_bytes(&self) -> u64 {
         sky_cube::bytes()
     }
@@ -162,7 +275,7 @@ impl Renderer {
 
     /// Whether the pass being drawn is followed by the reflections pass.
     pub(super) fn reflections_follow(&self) -> bool {
-        if self.mirror_view_active() {
+        if self.side_view_active() {
             false
         } else if self.offscreen_view_active() {
             self.reflect.follows_view.get()
@@ -190,6 +303,8 @@ impl Renderer {
         let jitter = if main && now.live { now.jitter_ndc } else { [0.0; 2] };
         let u = uniforms(camera.view_matrix(), camera.projection_matrix(), eye, jitter, sky);
         self.queue.write_buffer(&self.reflect.params, 0, bytemuck::bytes_of(&u));
+        self.queue.write_buffer(&self.reflect.rows, 0, bytemuck::cast_slice(&self.reflect.rooms.rows()));
+        NOW.store(self.reflect.rooms.ready() as u32, std::sync::atomic::Ordering::Relaxed);
         // The rooms and the ring the pass reads are in the camera's own group.
         self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&self.colour_uniform(camera)));
         let group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -202,6 +317,8 @@ impl Renderer {
                 wgpu::BindGroupEntry { binding: 6, resource: wgpu::BindingResource::TextureView(&self.beside.motion_view) },
                 wgpu::BindGroupEntry { binding: 7, resource: wgpu::BindingResource::TextureView(&self.reflect.cube.view) },
                 wgpu::BindGroupEntry { binding: 8, resource: wgpu::BindingResource::Sampler(&self.reflect.cube.sampler) },
+                wgpu::BindGroupEntry { binding: 9, resource: self.reflect.rows.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 10, resource: wgpu::BindingResource::TextureView(&self.reflect.rooms.view) },
             ],
         });
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Reflections Encoder") });
@@ -232,4 +349,4 @@ impl Renderer {
 
 #[cfg(test)]
 #[path = "reflect_tests.rs"]
-mod tests;
+pub(super) mod tests;

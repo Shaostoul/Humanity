@@ -806,9 +806,18 @@ impl Renderer {
         }
     }
 
+    /// The meshes the near bodies are drawn with (the scene list holds them as ordinary objects).
+    pub(super) fn skin_body_meshes(&self) -> std::collections::HashSet<usize> {
+        self.skinning.as_ref().map_or_else(Default::default, |sk| sk.slots.iter().flatten().flat_map(|s| s.meshes.iter().copied()).collect())
+    }
+
     /// Draw the queued middle bodies into a scene pass whose group 0 is already bound. Called by
     /// `render_scene_onto` after the opaque list.
     pub(super) fn draw_skinned_middle(&self, pass: &mut wgpu::RenderPass<'_>) {
+        // A room's picture leaves the people out (renderer/room_capture.rs).
+        if self.reflect.rooms.drawing {
+            return;
+        }
         let Some(sk) = self.skinning.as_ref() else { return };
         // A mirror's reflection also draws the player's twin for the glass (renderer/mirror.rs).
         let twins: &[MiddleDraw] = if self.mirror_view_active() { &sk.mirror_twins } else { &[] };

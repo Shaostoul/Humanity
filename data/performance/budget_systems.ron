@@ -211,7 +211,7 @@
         id: "post_process",
         display: "God rays + SSAO + bloom + sun visibility + reflections + anti-aliasing",
         category: "gpu",
-        sources: ["gpu.godrays", "gpu.ssao", "gpu.bloom", "gpu.sun_vis", "gpu.taa", "gpu.film_blur", "gpu.reflect", "gpu.sky_cube"],
+        sources: ["gpu.godrays", "gpu.ssao", "gpu.bloom", "gpu.sun_vis", "gpu.taa", "gpu.film_blur", "gpu.reflect", "gpu.sky_cube", "gpu.room_pictures", "gpu.room_pictures_filter"],
         locked: false,
         base_frac: 0.10,
         color: "success",
@@ -246,7 +246,7 @@
             "cpu.stars", "cpu.celestial", "cpu.scene", "cpu.transparent",
             "cpu.overlay", "cpu.lines", "cpu.celestial_lines", "cpu.particles",
             "cpu.gpu_particles", "cpu.particles_sim", "cpu.present",
-            "cpu.shadow_near", "cpu.shadow_local", "cpu.film_blur", "cpu.impostors", "cpu.reflect",
+            "cpu.shadow_near", "cpu.shadow_local", "cpu.film_blur", "cpu.impostors", "cpu.reflect", "cpu.room_pictures", "cpu.room_pictures_pass",
         ],
         locked: true,
         base_frac: 0.25,
@@ -528,7 +528,8 @@
         display: "Render targets",
         category: "vram",
         // vram.mirror: a mirror's reflection (colour, depth, motion; 2026-11-21, renderer/mirror.rs).
-        sources: ["vram.render_targets", "vram.mirror"],
+        // vram.room_pictures: the rooms' pictures glossy things mirror (renderer/room_capture.rs).
+        sources: ["vram.render_targets", "vram.mirror", "vram.room_pictures"],
         locked: true,
         base_frac: 0.08,
         color: "success",
