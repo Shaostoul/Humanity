@@ -97,11 +97,7 @@ far to stay from a fallen power line, and looking first at what a shocked person
 someone in the water, in six places; blood ketones, very high blood pressure, sepsis and a baby who may be dried
 out, each with when to call; the game's Botulism and its broken bones; fly mode on the Cheats page. American rules, dates and markings say that they are American.
 Updated in the commit: the five guides and their Library copies, words-i18n.md section 10, FEATURES.md, the finding
-2026-12-23-emergency-and-crisis-lines.md. A line
-of a paragraph that happens to begin with a number and a full stop ("call" / "911. Text-to-911") is drawn as a list
-item, so on the website the number is lost: 45 such lines in 33 guides on 2026-12-23, listed by looking for
-`^\d+\. ` under a line that is not blank; the five guides here are mended, and when wrapping a paragraph never
-begin a line that way.
+2026-12-23-emergency-and-crisis-lines.md.
 
 ### 2026-12-23, first aid and mental health in Chinese, and the numbers for where you are
 
