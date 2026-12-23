@@ -11314,3 +11314,10 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Why**: particles stood in render space and were moved by the floating origin, which holds them still among the stars. The ground under them is not still there. The graphics card's rain was not moved at all.
 - **Fix**: what belongs to a planet is placed in metres of its ground, which turns with it (`Space::Ground`, `src/engine/effects.rs` `ground` and `frames`), and is drawn where the terrain is drawn.
 - **Held by**: `engine::effects::tests::a_campfires_effect_stands_on_the_campfire`: the ground's metres and the placement the built piece is drawn with agree to a millimetre a quarter of a turn on.
+
+## BUG-707: two machines side by side drew their cards over each other (FIXED 2026-12-22, found 2026-12-22)
+
+- **What a person met**: at the home pod's two printers, 63 cm apart, one card lay over the other and neither could be read.
+- **Why**: every machine's card stood just right of its dot, whatever stood there already.
+- **Fix**: the machine looked at is placed first, then the nearest; each card takes the right of its dot, else the left, else the machine says its name alone, else keeps its dot (`src/gui/pages/hud_labels.rs`).
+- **Held by**: `gui::pages::hud::labels::tests::no_card_covers_another`.
