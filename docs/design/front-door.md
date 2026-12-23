@@ -130,6 +130,7 @@ Laws, Market, Trade, Wallet and Watch all use it), with a 16 px gutter.
  |  [Grow food]     [Safe water]    [Power at home] [Someone is sick...]   |
  |  [Play the game] [Meet people]   [Just looking]                         |
  |                                                                         |
+ |  Or go straight to                                                      |
  |  [How-to guides] [The Library] [The game]      [Chat]                   |
  |  [Everyday tools][Why this exists][Decide together][What is being built]|
  |                                                                         |
@@ -168,7 +169,10 @@ Laws, Market, Trade, Wallet and Watch all use it), with a 16 px gutter.
   buttons. Like a game's title screen, everything a person can do is on the first screen; unlike
   the current page, the useful thing (the search) comes before any persuasion.
 - **The eight buttons**, all to pages that exist, each with its line and its hint (words
-  `front_door.dest_*`), as data (`destinations.json`, a button is a row):
+  `front_door.dest_*`), as data (`destinations.json`, a button is a row). Since 2026-12-22 they stand under a
+  heading of their own, "Or go straight to" (`front_door.menu_title`), with twice a section's room over it: once the
+  seven choices showed at once, the two read as one wall of fifteen, and some pairs sound alike ("Play the game" and
+  "The game", "Meet people" and "Chat"). The choices ask what someone came for; the buttons name the places.
 
   | Button | Opens | The desktop's page |
   |---|---|---|
