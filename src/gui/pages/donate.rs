@@ -1,6 +1,5 @@
 //! Donations page: the hero, then the ways to give (data/donate/routes.json: the
-//! maintainer on Patreon, not tax-deductible, then the nonprofit Sponsor-a-Can,
-//! tax-deductible), then more direct links with the server's funding goal,
+//! maintainer on Patreon, not tax-deductible), then more direct links with the server's funding goal,
 //! endorsed charities, and the collapsible FAQ. The web page
 //! (web/pages/donate-app.js) reads the same four data files;
 //! tests/page_parity_lint.rs checks that both sides call the reads.
@@ -116,7 +115,7 @@ fn build_donation_sources(state: &GuiState) -> Vec<DonationSource> {
 
     // More direct links from data/donate/methods.json (GitHub Sponsors, PayPal,
     // Cash App), shared with the web donate page. Like the Patreon route above
-    // them, these go to the maintainer, not to the nonprofit Sponsor-a-Can.
+    // them, these go to the maintainer.
     for m in &state.governance.donate_methods {
         if !admit(state, &sources, &mut seen, &m.network, &m.value) { continue; }
         let color = parse_hex_color(&m.color, network_color(&m.network));
@@ -277,14 +276,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
                 // The ways to give (data/donate/routes.json, in file order), as
                 // the operator set them on 2026-10-04: the maintainer on Patreon
-                // (he receives it, not tax-deductible) and the nonprofit
-                // Sponsor-a-Can (tax-deductible, the money goes to Sponsor-a-Can).
-                // Patreon is first because this page is "Support HumanityOS" and
-                // the Humanity page's "Fund the work" buttons open it. Each card
-                // says where the money goes in one sentence, with a badge.
-                // HumanityOS itself still has no company or nonprofit behind it
-                // (the hero says so); Sponsor-a-Can is its own organization,
-                // which the FAQ spells out.
+                // (he receives it, not tax-deductible). A second card, the
+                // nonprofit Sponsor-a-Can, was taken out "for now" on 2026-12-22
+                // (docs/design/funding.md). Each card says where the money goes
+                // in one sentence, with a badge. HumanityOS itself has no company
+                // or nonprofit behind it (the hero says so).
                 if state.governance.donate_routes.iter().any(route_is_shown) {
                     ui.label(
                         RichText::new(t("donate.ways_to_give"))
@@ -433,10 +429,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
                 // Charities the maintainer personally endorses (independent
                 // nonprofits from data/donate/charities.json). NOT HumanityOS
-                // funding: a gift goes to that organization directly. Sponsor-a-Can
-                // was listed here from v0.846.3 until 2026-10-04, when it became
-                // one of the ways to give above; the list is empty for now, so
-                // the section is hidden.
+                // funding: a gift goes to that organization directly. The
+                // list is empty for now, so the section is hidden.
                 if !state.governance.donate_charities.is_empty() {
                     ui.label(
                         RichText::new(t("donate.charities"))
@@ -585,7 +579,6 @@ mod tests {
     fn every_shipped_route_says_what_its_tax_flag_says() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let routes = crate::gui::load_donate_routes(&data);
-        assert!(routes.iter().any(|r| r.tax_deductible), "no tax-deductible route (the nonprofit) in data/donate/routes.json");
         assert!(routes.iter().any(|r| !r.tax_deductible), "no direct route (the maintainer) in data/donate/routes.json");
         for r in &routes {
             let says_not = r.goes_to.contains("not tax-deductible");
