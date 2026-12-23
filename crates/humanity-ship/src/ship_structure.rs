@@ -87,6 +87,9 @@ const CORRIDOR_SURFACE_EPS: f32 = 0.01;
 /// Minimum run length (metres): the clear gap between the two zone boxes must be at least this,
 /// or the "corridor" is really a doorway between touching (or overlapping) boxes.
 const CORRIDOR_MIN_RUN: f32 = 0.25;
+/// The longest front walk whose sides can be open ground (`OpenGround`), metres: the verge between a
+/// street and a plot is 1 m; a longer run crosses something that is not theirs.
+const OPEN_GROUND_MAX_M: f32 = 2.0;
 /// Minimum corridor width (metres): narrower than this is not walkable (player radius 0.3).
 const CORRIDOR_MIN_WIDTH: f32 = 0.5;
 /// Minimum door-mouth height (metres): lower than this reads as a crawl vent, not a doorway.
@@ -173,6 +176,72 @@ pub struct CorridorGeom {
     /// the corridor's own door size now (kept as a pair so consumers stay shape-stable).
     pub door_from: (f32, f32),
     pub door_to: (f32, f32),
+    /// The open ground it crosses, where both its ends stand on open edges; None: a tube.
+    pub ground: Option<OpenGround>,
+}
+
+/// OPEN GROUND (2026-12-22, home-grid.md question 14): a front walk between two edges that are both
+/// open there (`OpenSpan`, nothing on the line a step cannot clear) crosses a verge and not a wall,
+/// so the walk is a path on the ground, with no sides, no lid and no doors of its own, and the whole
+/// stretch the two edges share is walked over: from the street onto the garden anywhere along it.
+/// It is floor and air as a tube is (`CorridorGeom::sides`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct OpenGround {
+    /// The stretch across the run, world metres: z for an X run, x for a Z run.
+    pub lo: f32,
+    pub hi: f32,
+    /// Whether the walk is stopped at (`lo`, `hi`): not where another zone lies open there too (the
+    /// verge's end on Main Street).
+    pub held: [bool; 2],
+}
+
+impl CorridorGeom {
+    /// How far it reaches across its run, world metres (low, high): its tube's sides, or all of the
+    /// open ground it crosses.
+    pub fn sides(&self) -> (f32, f32) {
+        self.ground.map_or((self.lat - self.width * 0.5, self.lat + self.width * 0.5), |g| (g.lo, g.hi))
+    }
+}
+
+/// The stretches of `body`'s edge `ei` (`ShellCut`'s edges) a person can step across, the body
+/// standing at `org`: world metres along the edge, low to high, those that touch as one. An open
+/// span whose line is marked by more than a step (a fence, a front wall: `OpenSpan::height`) is not
+/// one of them.
+fn open_stretches(body: &HomeStructure, org: (f32, f32, f32), ei: usize) -> Vec<(f32, f32)> {
+    let (bw, bd) = (body.width, body.depth);
+    let mut out: Vec<(f32, f32)> = body
+        .open_shell
+        .iter()
+        .filter(|s| s.height <= crate::wall_collision::STEP_UP_M)
+        .filter_map(|s| s.on_edge(bw, bd))
+        .filter(|e| e.0 == ei)
+        .map(|(_, from, to)| match ei {
+            0 => (org.0 + from, org.0 + to),
+            1 => (org.2 + from, org.2 + to),
+            2 => (org.0 + bw - to, org.0 + bw - from),
+            _ => (org.2 + bd - to, org.2 + bd - from),
+        })
+        .collect();
+    out.sort_by(|a, b| a.0.total_cmp(&b.0));
+    out.dedup_by(|b, a| {
+        let touches = b.0 <= a.1 + 1e-3;
+        if touches {
+            a.1 = a.1.max(b.1);
+        }
+        touches
+    });
+    out
+}
+
+/// Where the world stretch `lo`..`hi` starts along edge `ei` of a `w` x `d` body at `org`, in the
+/// edge's own winding (`ShellCut::at`).
+fn along_edge(ei: usize, (w, d): (f32, f32), org: (f32, f32, f32), lo: f32, hi: f32) -> f32 {
+    match ei {
+        0 => lo - org.0,
+        1 => lo - org.2,
+        2 => org.0 + w - hi,
+        _ => org.2 + d - hi,
+    }
 }
 
 /// One corridor DOOR MOUTH resolved to world space (corridor door panels, v0.795): a perimeter
@@ -1129,13 +1198,51 @@ impl ShipStructure {
         if from_idx == to_idx {
             return Err(format!("connects zone '{}' to itself", c.from_zone));
         }
-        tube_between(
-            EndBox::of_zone(&self.zones[from_idx]),
-            EndBox::of_zone(&self.zones[to_idx]),
-            c,
-            from_idx,
-            to_idx,
-        )
+        let (from, to) = (&self.zones[from_idx], &self.zones[to_idx]);
+        let mut g = tube_between(EndBox::of_zone(from), EndBox::of_zone(to), c, from_idx, to_idx)?;
+        g.ground = self.open_ground(&g, (&from.body, from.origin), (&to.body, to.origin));
+        Ok(g)
+    }
+
+    /// The open ground (`OpenGround`) front walk `g` crosses between the bodies at its `from` and
+    /// `to` ends, each standing at its origin: None where either edge is closed, or marked by more
+    /// than a step, at the walk's door, or the run is longer than a verge.
+    fn open_ground(&self, g: &CorridorGeom, from: (&HomeStructure, (f32, f32, f32)), to: (&HomeStructure, (f32, f32, f32))) -> Option<OpenGround> {
+        const E: f32 = 1e-3;
+        if g.end - g.start > OPEN_GROUND_MAX_M || from.0.open_shell.is_empty() || to.0.open_shell.is_empty() {
+            return None;
+        }
+        let (run_from, start_edge, end_edge) = match g.axis {
+            CorridorAxis::X => (g.end_from.x, 1, 3),
+            CorridorAxis::Z => (g.end_from.z, 2, 0),
+        };
+        let (first, last) = if (run_from - g.start).abs() < E { (from, to) } else { (to, from) };
+        let half = g.door_from.0 * 0.5;
+        let at_door = |(body, org): (&HomeStructure, (f32, f32, f32)), ei: usize| {
+            open_stretches(body, org, ei).into_iter().find(|&(lo, hi)| lo <= g.lat - half + E && hi >= g.lat + half - E)
+        };
+        let (a, b) = (at_door(first, start_edge)?, at_door(last, end_edge)?);
+        let (lo, hi) = (a.0.max(b.0), a.1.min(b.1));
+        let held = [lo, hi].map(|side| !(0..self.zones.len()).any(|zi| self.ground_side_cut(zi, g, side).is_some()));
+        Some(OpenGround { lo, hi, held })
+    }
+
+    /// Where zone `zi` lies open against the end `side` (world metres across the run) of the open
+    /// ground walk `g` crosses: the cut through its own perimeter there, the run's width.
+    fn ground_side_cut(&self, zi: usize, g: &CorridorGeom, side: f32) -> Option<ShellCut> {
+        const E: f32 = 1e-3;
+        let z = &self.zones[zi];
+        let (o, w, d) = (z.origin, z.body.width, z.body.depth);
+        if z.body.open_shell.is_empty() || z.id == HOME_ZONE_ID || (o.1 - g.floor_y).abs() > crate::wall_collision::STEP_UP_M + E {
+            return None;
+        }
+        let edges = match g.axis {
+            CorridorAxis::X => [(0usize, o.2), (2, o.2 + d)],
+            CorridorAxis::Z => [(3, o.0), (1, o.0 + w)],
+        };
+        let open = |ei: usize| open_stretches(&z.body, o, ei).iter().any(|&(lo, hi)| lo <= g.start + E && hi >= g.end - E);
+        let (edge, _) = edges.into_iter().find(|&(ei, plane)| (plane - side).abs() < E && open(ei))?;
+        Some(ShellCut { edge, at: along_edge(edge, (w, d), o, g.start, g.end), width: g.end - g.start, base: 0.0, height: z.body.height })
     }
 }
 
@@ -1162,14 +1269,20 @@ pub(crate) fn design_fits_plot(design: &HomeDesign, plot: &Plot) -> Result<(), S
 /// documented on `ShellCut`): 0 runs +x along z=0, 1 runs +z along x=w, 2 runs -x along z=d, 3
 /// runs -z along x=0. Shared by a zone's own cuts (`shell_cuts_for_zone`) and the render-only
 /// cuts a neighbour's corridor makes (crates/humanity-ship/src/neighbours.rs), so the two open the same hole.
+/// A walk over open ground (`OpenGround`) opens the whole stretch, from the box's floor to its top.
 pub(crate) fn end_mouth_cut(o: Vec3, w: f32, d: f32, h: f32, g: &CorridorGeom, end: Vec3, other: Vec3) -> ShellCut {
     let (dw, dh) = g.door_from;
-    let (edge, at) = match g.axis {
-        CorridorAxis::X if other.x > end.x => (1usize, (g.lat - o.z) - dw * 0.5),
-        CorridorAxis::X => (3, d - ((g.lat - o.z) + dw * 0.5)),
-        CorridorAxis::Z if other.z > end.z => (2, w - ((g.lat - o.x) + dw * 0.5)),
-        CorridorAxis::Z => (0, (g.lat - o.x) - dw * 0.5),
+    let edge = match g.axis {
+        CorridorAxis::X if other.x > end.x => 1usize,
+        CorridorAxis::X => 3,
+        CorridorAxis::Z if other.z > end.z => 2,
+        CorridorAxis::Z => 0,
     };
+    let along = |lo: f32, hi: f32| along_edge(edge, (w, d), (o.x, o.y, o.z), lo, hi);
+    if let Some(gr) = g.ground {
+        return ShellCut { edge, at: along(gr.lo, gr.hi), width: gr.hi - gr.lo, base: 0.0, height: h };
+    }
+    let at = along(g.lat - dw * 0.5, g.lat + dw * 0.5);
     // The cut's foot is the corridor's deck, body-local (0 while corridors run level with the
     // boxes they join, which every shipped one does).
     ShellCut { edge, at, width: dw, base: g.floor_y - o.y, height: dh.min(h) }
@@ -1301,6 +1414,7 @@ fn tube_between(
             to_zone_idx: to_idx,
             door_from: door,
             door_to: door,
+            ground: None,
         })
     }
 }
@@ -1376,6 +1490,10 @@ impl ShipStructure {
                 // the tube's path gets the same door-sized cut the end mouths
                 // get. Collision uses these same cuts, so the passage is
                 // walkable too.
+                // Open ground beside the walk is entered from a zone open at its end too.
+                if let Some(gr) = g.ground {
+                    cuts.extend([gr.lo, gr.hi].into_iter().filter_map(|side| self.ground_side_cut(zi, &g, side)));
+                }
                 let (dw, dh) = g.door_from;
                 // `start`/`end` are the run-axis coordinates of the two mouths.
                 let (lo, hi) = (g.start.min(g.end), g.start.max(g.end));
@@ -1437,7 +1555,9 @@ impl ShipStructure {
     /// it: its lawn is seen across the line and never walked onto. "One deck" is floors a step apart
     /// or nearer (`wall_collision::STEP_UP_M`, 2026-12-18): on the generated ring the floor curves
     /// up between cells, so the street of a shared place two cells round stands 0.24 m over the
-    /// spine it meets, and a person steps up onto it (crates/humanity-ship/src/ring_plots.rs).
+    /// spine it meets, and a person steps up onto it (crates/humanity-ship/src/ring_plots.rs). A span
+    /// whose line is marked by more than a step (a fence, a front wall: `OpenSpan::height`) joins
+    /// nothing: the walk keeps its line and goes round (BUG-687).
     pub fn open_span_cuts(&self, zi: usize) -> Vec<ShellCut> {
         self.open_span_joins(zi).into_iter().map(|(_, c)| c).collect()
     }
@@ -1451,22 +1571,6 @@ impl ShipStructure {
             return Vec::new();
         }
         let (o, w, d) = (z.origin, z.body.width, z.body.depth);
-        // An edge in world terms: (the edge index, its fixed coordinate, x-run or z-run, and the
-        // world coordinate along its run of each of its open stretches).
-        let world = |body: &HomeStructure, org: (f32, f32, f32), ei: usize| -> Vec<(f32, f32)> {
-            let (bw, bd) = (body.width, body.depth);
-            body.open_shell
-                .iter()
-                .filter_map(|s| s.on_edge(bw, bd))
-                .filter(|e| e.0 == ei)
-                .map(|(_, from, to)| match ei {
-                    0 => (org.0 + from, org.0 + to),
-                    1 => (org.2 + from, org.2 + to),
-                    2 => (org.0 + bw - to, org.0 + bw - from),
-                    _ => (org.2 + bd - to, org.2 + bd - from),
-                })
-                .collect()
-        };
         let mut out = Vec::new();
         for (zj, other) in self.zones.iter().enumerate() {
             if zj == zi || other.body.open_shell.is_empty() || self.is_away_home(zj) || (other.origin.1 - o.1).abs() > crate::wall_collision::STEP_UP_M + E {
@@ -1486,21 +1590,15 @@ impl ShipStructure {
                 if !touching {
                     continue;
                 }
-                let mine = world(&z.body, o, ei);
-                let theirs = world(&other.body, oo, ej);
+                let mine = open_stretches(&z.body, o, ei);
+                let theirs = open_stretches(&other.body, oo, ej);
                 for &(a0, a1) in &mine {
                     for &(b0, b1) in &theirs {
                         let (lo, hi) = (a0.max(b0), a1.min(b1));
                         if hi - lo <= E {
                             continue;
                         }
-                        // Back into this edge's own winding.
-                        let at = match ei {
-                            0 => lo - o.0,
-                            1 => lo - o.2,
-                            2 => o.0 + w - hi,
-                            _ => o.2 + d - hi,
-                        };
+                        let at = along_edge(ei, (w, d), o, lo, hi);
                         out.push((zj, ShellCut { edge: ei, at, width: hi - lo, base: 0.0, height }));
                     }
                 }
@@ -1527,9 +1625,13 @@ impl ShipStructure {
 
     /// One resolved tube's door mouths (`corridor_mouths`, for each of the ship's corridors; and
     /// a neighbour's corridor, crates/humanity-ship/src/neighbours.rs `neighbour_mouths`, whose doors open only
-    /// for the other players): its two end mouths and any intervening-zone crossings.
+    /// for the other players): its two end mouths and any intervening-zone crossings. A walk over
+    /// open ground (`OpenGround`) has none: a door standing alone on a lawn shuts nothing.
     pub fn tube_mouths(&self, g: &CorridorGeom) -> Vec<CorridorMouth> {
         let mut out = Vec::new();
+        if g.ground.is_some() {
+            return out;
+        }
         {
             // Where THIS corridor's mouths start, for the coincident-plane dedup below (two
             // separate corridors may legitimately share a plane at different lats).
@@ -2021,6 +2123,23 @@ impl ShipStructure {
         })
     }
 
+    /// The plots this player walks onto besides their own: the open ones (`open`, a household
+    /// permit's) and every park and commons (`ring_plots::shared_cell_plot`), which is everyone's.
+    pub fn plots_walked_onto(&self) -> std::collections::BTreeSet<String> {
+        let shared = self.plots.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_some());
+        self.open.plots.iter().cloned().chain(shared.map(|p| p.id.clone())).collect()
+    }
+
+    /// TESTS ONLY: this ship with a wall along every zone's open edges, so every front walk is a tube
+    /// with doors again: on the shipped ship each one crosses open ground (`OpenGround`).
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn with_walled_streets(mut self) -> ShipStructure {
+        for z in self.zones.iter_mut().filter(|z| z.id != HOME_ZONE_ID) {
+            z.body.open_shell.clear();
+        }
+        self
+    }
+
     /// The tube a plot's door corridor makes from a home of `design` standing on it (the home's
     /// box at the plot's origin, as `assemble` puts it), or from the plot's own box when no design
     /// is given. A neighbour's corridor is drawn from this (crates/humanity-ship/src/neighbours.rs), and the rig's
@@ -2032,7 +2151,12 @@ impl ShipStructure {
             Some(d) => EndBox::of_body(Vec3::new(plot.origin.0, plot.origin.1, plot.origin.2), &d.body),
             None => plot.end_box(),
         };
-        tube_between(from, EndBox::of_zone(&self.zones[to_idx]), &plot.door.corridor_from(&plot.id), usize::MAX, to_idx)
+        let to = &self.zones[to_idx];
+        let mut g = tube_between(from, EndBox::of_zone(to), &plot.door.corridor_from(&plot.id), usize::MAX, to_idx)?;
+        if let Some(d) = design {
+            g.ground = self.open_ground(&g, (&d.body, plot.origin), (&to.body, to.origin));
+        }
+        Ok(g)
     }
 
     /// The ship file plus the home design of `plot`'s kind on `plot` (the ship's default plot
@@ -2432,18 +2556,10 @@ impl ShipStructure {
             // The tube inherits the FROM zone's shell material (the zone it was built from); a
             // per-corridor material override is a follow-up.
             push_corridor_tube(&mut out, &g, self.zones[g.from_zone_idx].body.shell_material);
-            let len = g.end - g.start;
-            // Walkable bound: the tube registers as a "room" so the player mid-hallway is inside.
-            let (center, dims) = match g.axis {
-                CorridorAxis::X => (
-                    Vec3::new((g.start + g.end) * 0.5, g.floor_y + g.height * 0.5, g.lat),
-                    Vec3::new(len, g.height, g.width),
-                ),
-                CorridorAxis::Z => (
-                    Vec3::new(g.lat, g.floor_y + g.height * 0.5, (g.start + g.end) * 0.5),
-                    Vec3::new(g.width, g.height, len),
-                ),
-            };
+            // Walkable bound: the tube, or the open ground beside a walk, registers as a "room" so
+            // the player mid-hallway is inside.
+            let (lo, hi) = crate::ship_space::tube_box(&g);
+            let (center, dims) = ((lo + hi) * 0.5, hi - lo);
             out.room_info.push(RoomInfo {
                 id: format!("corridor_{ci}"),
                 center,
@@ -2480,6 +2596,7 @@ impl ShipStructure {
 /// transparent-glass pass are untouched. `mat` is the shell material it is drawn in. No room and
 /// no collision: those are the caller's (`ShipStructure::generate_meshes` registers a ship
 /// corridor's walkable bound; a neighbour's corridor gets none, crates/humanity-ship/src/neighbours.rs).
+/// A walk over open ground (`OpenGround`) is its floor alone, a path across the verge.
 pub(crate) fn push_corridor_tube(out: &mut HomesteadMeshes, g: &CorridorGeom, mat: u32) {
     let col = HomeStructure::material_color(mat);
     let hw = g.width * 0.5;
@@ -2493,6 +2610,9 @@ pub(crate) fn push_corridor_tube(out: &mut HomesteadMeshes, g: &CorridorGeom, ma
     // floor where the tube overlaps the box footprint (coplanar quads z-fight).
     let (fv, fi) = floor_quad(Vec3::new(fx, g.floor_y + CORRIDOR_SURFACE_EPS, fz), Vec3::new(sx, 0.0, sz));
     out.floors.push((fv, fi, col, mat));
+    if g.ground.is_some() {
+        return;
+    }
     // Two side walls, the full run, the full tube height (the SHORTER zone's box height --
     // see CorridorGeom::height). Both merge into one material_walls entry.
     let mut sides: (Vec<Vertex>, Vec<u32>) = (Vec::new(), Vec::new());
@@ -3990,9 +4110,11 @@ mod storey_fields_tests {
             // roof gone and a glass lid over each greenhouse (the operator's two layers of glass,
             // 2026-12-19; they were 32add6e83c65a62c and ea3c786c00fef9b8). Then it named its
             // vehicles' berth on its street, `berth` (BUG-578, 2026-12-20; they were
-            // 2b57fd0667470945 and 222baeb8b83352c5).
-            "47c13d82e8732566",
-            "147f5930c05cd3dc",
+            // 2b57fd0667470945 and 222baeb8b83352c5). Then its fence on the streets came down, a strip
+            // in the ground on the line instead (home-grid.md question 14, 2026-12-22; they were
+            // 47c13d82e8732566 and 147f5930c05cd3dc).
+            "496088fa4c054a17",
+            "a0455ea2846262c3",
         ];
         let moved: Vec<String> = now
             .iter()

@@ -353,26 +353,45 @@ pub(crate) fn plots_in(media: &[humanity_systems::grow_machines::GrowMedium], ma
     media.iter().find(|m| m.matches(machine)).map_or(1, |m| m.plots.max(1))
 }
 
-/// The draw key of plan `plan`'s beds on design `kind` (one mesh of every soil bed of the garden),
+/// The draw key of plan `plan`'s beds on design `kind` (one mesh of every soil bed of the garden and
+/// its trained rows' posts and crosspieces, and one of those rows' wires),
 /// drawn at both levels: a planned garden draws no machines, so without them its plants would stand
 /// in the air.
 pub fn bed_key(kind: &str, plan: &str) -> String {
     format!("{GROUP_PREFIX}{kind}/{plan}:beds")
 }
 
-/// Every bed of `beds` as one box mesh in the design's own metres: each its machine's footprint
-/// and height, turned by its yaw, built the way a wall box is (`fibonacci::wall_box`'s faces and
-/// winding). A lone plant stands in the ground and has no box.
-pub fn bed_boxes(beds: &[Bed]) -> (Vec<Vertex>, Vec<u32>) {
+/// One box a bed or a trained row's post is drawn as: the centre of its base, its turn about the
+/// vertical, degrees, and its size along its own length, up and across, design metres.
+pub type TurnedBox = (Vec3, f32, (f32, f32, f32));
+
+/// The boxes of `beds`, each its machine's footprint and height. A lone plant stands in the ground
+/// and has none.
+pub fn bed_boxes(beds: &[Bed]) -> Vec<TurnedBox> {
+    beds.iter().filter(|b| b.machine.is_some()).map(|b| (b.pos, b.yaw_deg, b.size)).collect()
+}
+
+/// What holds up plan `plan`'s trained rows (`gardens::TrainedRow`) on a design, or a shared place,
+/// with `zones`: their timber and their wires, on the floor or the raised ground each piece is over.
+pub fn row_boxes(data_dir: &std::path::Path, plan: &str, zones: &[Zone]) -> (Vec<TurnedBox>, Vec<TurnedBox>) {
+    let Some(plan) = GardenPlan::load(data_dir, plan) else { return Default::default() };
+    let Some(zone) = zones.iter().find(|z| z.id == plan.zone) else { return Default::default() };
+    let stand = |p: humanity_ship::gardens::Piece| (Vec3::new(p.at.0, zone.origin.1 + plan.height_at((p.at.0, p.at.2)) + p.at.1, p.at.2), p.rotation, p.size);
+    let of = |pieces: fn(&humanity_ship::gardens::TrainedRow) -> Vec<humanity_ship::gardens::Piece>| plan.rows.iter().flat_map(pieces).map(stand).collect();
+    (of(humanity_ship::gardens::TrainedRow::timber), of(humanity_ship::gardens::TrainedRow::wires))
+}
+
+/// `boxes` as one mesh in the design's own metres, each built the way a wall box is
+/// (`fibonacci::wall_box`'s faces and winding).
+pub fn box_mesh(boxes: &[TurnedBox]) -> (Vec<Vertex>, Vec<u32>) {
     let (mut vs, mut is) = (Vec::new(), Vec::new());
-    for bed in beds.iter().filter(|b| b.machine.is_some()) {
-        let turn = Quat::from_rotation_y(bed.yaw_deg.to_radians());
+    for &(pos, yaw_deg, (w, h, d)) in boxes {
+        let turn = Quat::from_rotation_y(yaw_deg.to_radians());
         let dir = turn * Vec3::X;
         let perp = Vec3::new(-dir.z, 0.0, dir.x);
-        let (w, h, d) = bed.size;
-        let (start, end) = (bed.pos - dir * (w * 0.5), bed.pos + dir * (w * 0.5));
+        let (start, end) = (pos - dir * (w * 0.5), pos + dir * (w * 0.5));
         let (p0, p1, p2, p3) = (start - perp * (d * 0.5), start + perp * (d * 0.5), end + perp * (d * 0.5), end - perp * (d * 0.5));
-        let (y0, y1) = (bed.pos.y, bed.pos.y + h);
+        let (y0, y1) = (pos.y, pos.y + h);
         let v = |p: Vec3, y: f32, n: Vec3| Vertex { position: [p.x, y, p.z], normal: n.to_array(), uv: [0.0, 0.0] };
         let base = vs.len() as u32;
         vs.extend([
@@ -404,37 +423,50 @@ pub(crate) fn prepare(state: &mut EngineState) {
     let data_dir = humanity_core::storage::data_dir();
     for (kind, plan) in &gardens {
         let bk = bed_key(kind, plan);
-        let have = BEDS.with(|b| b.borrow().get(&bk).copied());
+        let have = BEDS.with(|b| b.borrow().get(&bk).cloned());
         if have.is_some() && reuse {
             continue;
         }
         let Some(zones) = state.gui_state.build.ship_structure.as_ref().and_then(|s| zones_of(s, kind)) else { continue };
         let beds = design_beds(&data_dir, plan, zones, &state.gui_state.homes.grow_media);
-        if !beds.iter().any(|b| b.machine.is_some()) {
-            continue;
+        let (posts, wires) = row_boxes(&data_dir, plan, zones);
+        let mut timber = bed_boxes(&beds);
+        timber.extend(posts);
+        // The machine's own colour, as a bed you place is drawn (home_meshes, the machines), on the
+        // beds and the posts; the wires are bright steel.
+        let c = bed_colour(&data_dir, &beds);
+        let mut have = have.unwrap_or_default().into_iter();
+        let mut slots = Vec::new();
+        for (boxes, rgb, metallic, roughness) in [(timber, c, 0.1, 0.7), (wires, WIRE_RGB, 0.8, 0.4)] {
+            if boxes.is_empty() {
+                continue;
+            }
+            let (v, i) = box_mesh(&boxes);
+            let mesh = crate::renderer::mesh::Mesh::from_vertices(&gpu!(state).renderer.device, &v, &i);
+            slots.push(match have.next() {
+                Some((mi, ma)) => {
+                    gpu!(state).renderer.replace_mesh(mi, mesh);
+                    gpu!(state).renderer.update_material_typed(ma, [rgb[0], rgb[1], rgb[2], 1.0], metallic, roughness, 0.0);
+                    (mi, ma)
+                }
+                None => {
+                    let ma = gpu!(state).renderer.add_material_typed([rgb[0], rgb[1], rgb[2], 1.0], metallic, roughness, 0.0);
+                    (gpu!(state).renderer.add_mesh(mesh), ma)
+                }
+            });
         }
-        let (v, i) = bed_boxes(&beds);
-        let mesh = crate::renderer::mesh::Mesh::from_vertices(&gpu!(state).renderer.device, &v, &i);
-        let slot = match have {
-            Some((mi, ma)) => {
-                gpu!(state).renderer.replace_mesh(mi, mesh);
-                (mi, ma)
-            }
-            None => {
-                // The machine's own colour, as a bed you place is drawn (home_meshes, the machines).
-                let c = bed_colour(&data_dir, &beds);
-                let ma = gpu!(state).renderer.add_material_typed([c[0], c[1], c[2], 1.0], 0.1, 0.7, 0.0);
-                (gpu!(state).renderer.add_mesh(mesh), ma)
-            }
-        };
-        BEDS.with(|b| b.borrow_mut().insert(bk, slot));
+        BEDS.with(|b| b.borrow_mut().insert(bk, slots));
     }
     prepare_pictures(state, gardens);
 }
 
+/// Galvanized wire's grey.
+const WIRE_RGB: [f32; 3] = [0.62, 0.64, 0.66];
+
 thread_local! {
-    /// Each garden's bed mesh and material (`prepare`), by its `bed_key`.
-    static BEDS: std::cell::RefCell<std::collections::HashMap<String, (usize, usize)>> = std::cell::RefCell::new(std::collections::HashMap::new());
+    /// Each garden's bed meshes and materials (`prepare`), its timber and then its wires, by its
+    /// `bed_key`; none for a garden with neither.
+    static BEDS: std::cell::RefCell<std::collections::HashMap<String, Vec<(usize, usize)>>> = std::cell::RefCell::new(std::collections::HashMap::new());
 }
 
 /// The colour of the first bed's machine in the catalog, else a timber brown.
@@ -752,7 +784,7 @@ pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
     let pass = &state.garden_draw.plants;
     let slots = |k: &str| -> Option<Vec<(usize, usize)>> {
         if k.ends_with(":beds") {
-            BEDS.with(|b| b.borrow().get(k).map(|&s| vec![s]))
+            BEDS.with(|b| b.borrow().get(k).cloned())
         } else {
             pass.slots_of(k)
         }

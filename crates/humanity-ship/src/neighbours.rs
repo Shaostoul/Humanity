@@ -91,6 +91,9 @@ struct NeighbourKey {
     own: Option<String>,
     plots: Vec<Plot>,
     zones: Vec<(String, (f32, f32, f32), f32, f32, f32)>,
+    /// The shared zones' open edges, which say whether a front walk crosses open ground
+    /// (`ship_structure::OpenGround`) or is a tube with doors.
+    open: Vec<Vec<crate::home_structure::OpenSpan>>,
     /// Whether the neighbours' glass is drawn as glass (`glass_drawn`; false is the red twin).
     glass: bool,
     /// Whether the trim is baked (room_trim.rs `trim_drawn`; the showcase's `room_trim`).
@@ -107,6 +110,7 @@ impl NeighbourKey {
                 .iter()
                 .map(|z| (z.id.clone(), z.origin, z.body.width, z.body.depth, z.body.height))
                 .collect(),
+            open: ship.zones.iter().filter(|z| z.id != crate::ship_structure::HOME_ZONE_ID).map(|z| z.body.open_shell.clone()).collect(),
             glass: glass_drawn(),
             trim: crate::room_trim::trim_drawn(),
         }
@@ -419,7 +423,7 @@ impl NeighbourView {
             // Body-local to world, heights included (`WallSegment::moved`).
             out.extend(own.into_iter().map(|s| s.moved(origin)));
             if let Some(g) = &n.tube {
-                out.extend(corridor_side_walls(g));
+                out.extend(corridor_side_walls(g, sight));
             }
         }
         out
@@ -522,17 +526,21 @@ mod tests {
             // One hole for each plot whose door opens on that street.
             let doors = others.iter().filter(|q| q.door.zone == p.door.zone).count();
             assert_eq!(cuts.len(), doors, "{}'s street {} has a hole where each corridor arrives: {} cuts for {doors} doors", p.id, p.door.zone, cuts.len());
-            // This plot's own hole: the door 2 m wide in the middle of the corridor at the plot's
-            // door. A home's front walk runs along the axis into its street's aft wall (edge 1,
-            // winding +z along x = width; its lat is a z); a park's runs round the ring into Main
-            // Street's near wall (edge 0, winding +x along z = 0; its lat is an x).
+            // This plot's own hole: the whole of its 34 m side, open to the street since 2026-12-22
+            // (`ship_structure::OpenGround`; the 2 m of its front walk's door until then). A home's
+            // is in its street's aft wall (edge 1, winding +z along x = width); a park's in Main
+            // Street's near wall (edge 0, winding +x along z = 0).
             let mine: Vec<ShellCut> = view.zone_cuts.iter().filter(|(z, _, ni)| *z == street && view.neighbours[*ni].plot.id == p.id).map(|(_, c, _)| *c).collect();
             assert_eq!(mine.len(), 1, "{}'s corridor opens one hole in its street: {mine:?}", p.id);
             let c = mine[0];
             let o = ship.zones[street].origin;
-            let (edge, from) = if crate::ring_plots::shared_cell_plot(&p.id).is_some() { (0, o.0) } else { (1, o.2) };
+            let (edge, at, width) = if crate::ring_plots::shared_cell_plot(&p.id).is_some() {
+                (0, p.origin.0 - o.0, 34.0)
+            } else {
+                (1, p.origin.2 - o.2, 34.0)
+            };
             assert_eq!(c.edge, edge, "{}'s hole is in the wall its front walk meets: {c:?}", p.id);
-            assert!((c.at - (p.door.lat - from - p.door.door_width / 2.0)).abs() < 1e-3, "{}: edge-local at {}", p.id, c.at);
+            assert!((c.at - at).abs() < 1e-3 && (c.width - width).abs() < 1e-3, "{}: {} m wide, edge-local at {}, not {width} at {at}", p.id, c.width, c.at);
             // Collision keeps the street's wall whole there: no zone cut of its own at that hole.
             assert!(
                 ship.shell_cuts_for_zone(street).iter().all(|k| !(k.edge == c.edge && (k.at - c.at).abs() < 1e-3)),
@@ -668,7 +676,7 @@ mod tests {
         assert_eq!(view.zone_cuts_of(street, &p1).count(), 1, "p1's corridor cuts its street's wall once");
         assert_eq!(view.zone_cuts_of(street, &BTreeSet::new()).count(), 0);
         assert!(!view.segments_of(&p1, false).is_empty() && view.segments_of(&BTreeSet::new(), false).is_empty());
-        assert_eq!(view.mouths_by_plot(&ship).iter().filter(|(p, _)| *p == "p1").count(), 2, "p1's corridor has a mouth at each end");
+        assert_eq!(view.mouths_by_plot(&ship).iter().filter(|(p, _)| *p == "p1").count(), 0, "p1's front walk is a path over open ground, with no doors");
         let (lights, origin) = view.design_lights_of("p1").expect("p1 is drawn as a neighbour's");
         assert!(!lights.is_empty() && origin == glam::Vec3::ZERO, "p1's design lights at p1's corner");
         assert!(view.design_lights_of("p2").is_none(), "the home's own plot is no neighbour's");
@@ -764,12 +772,15 @@ mod tests {
     /// live door list adds) and sees the neighbour's walls. Seen red 2026-10-04 with no
     /// neighbour doors and no neighbour sight lines (the c98c5465b behaviour): "no door at
     /// p2's corridor mouth on First Street (x 65, z 139): []". Since 2026-12-18 on the generated
-    /// ring: p2's corridor is the metre of verge between its street and its front door.
+    /// ring: a plot's corridor is the metre of verge between its street and its gate. Since
+    /// 2026-12-22 every front walk on the shipped ship crosses open ground and has no gate
+    /// (`ship_structure::OpenGround`): the doors are read on the ship with its streets walled.
     #[test]
     fn a_neighbours_corridor_mouth_has_a_door_that_opens_for_others_only() {
         use crate::door_panels::{door_actor_distance, ship_panel_placements};
         use crate::wall_collision::{sight_blocked, ship_sight_segments, ship_wall_segments};
-        let ship = on("p1");
+        let shipped = on("p1");
+        let ship = shipped.clone().with_walled_streets();
         let view = neighbour_view(&ship);
         let tube = |id: &str| view.on_plot(id).and_then(|n| n.tube.as_ref()).unwrap_or_else(|| panic!("{id}'s corridor resolves"));
         let (home_end, street_end) = (tube("p2").end_from, tube("p2").end_to);
@@ -803,13 +814,20 @@ mod tests {
         let (street_eye, in_corridor) = ((street_end.x - 1.0, lat), ((street_end.x + home_end.x) / 2.0, lat));
         assert!(sight_blocked(street_eye, in_corridor, &walk), "the street's wall has a walking gap at p2's corridor");
         assert!(!sight.blocked(eye(street_eye), eye(in_corridor)), "the hole into p2's corridor hides a nameplate in it");
-        // The neighbour's own walls block sight as they are drawn: from its corridor, over its
-        // garden's low street fence (0.9 m, under the eye) and through the garden's 2 m fence to
-        // its grass (beside its gate), onto the grass. Until the homestead turned onto the 34 x 55 m
+        // On the shipped ship the same walk crosses open ground: no gate, and this player still sees
+        // onto p2's garden and does not walk onto it.
+        assert!(ship_panel_placements(&shipped).iter().all(|p| !p.others_only), "a neighbour's front walk has a gate on open ground");
+        let walk = pack(ship_wall_segments(&shipped));
+        let sight = crate::sight::SightBlockers { walls: ship_sight_segments(&shipped), slabs: Vec::new(), pieces: Vec::new() };
+        assert!(sight_blocked(street_eye, in_corridor, &walk), "this player walks onto p2's garden");
+        assert!(!sight.blocked(eye(street_eye), eye(in_corridor)), "p2's open garden hides a nameplate in it");
+        // The neighbour's own walls block sight as they are drawn: from its front walk, over its
+        // garden's street side (open, its line a strip in the ground) and through the garden's 2 m
+        // fence to its grass (beside its gate), onto the grass. Until the homestead turned onto the 34 x 55 m
         // plot (2026-12-19) the house stood on the street and this looked through its street wall
         // into the cool greenhouse.
         let p2 = ship.plots.iter().find(|p| p.id == "p2").expect("p2");
-        assert!(!sight.blocked(eye(in_corridor), eye((p2.origin.0 + 3.0, p2.origin.2 + 31.0))), "the garden's low fence hides nothing");
+        assert!(!sight.blocked(eye(in_corridor), eye((p2.origin.0 + 3.0, p2.origin.2 + 31.0))), "the garden's open street side hides nothing");
         assert!(sight.blocked(eye(in_corridor), eye((p2.origin.0 + 3.0, p2.origin.2 + 37.0))), "a nameplate inside p2's home shows through its walls");
     }
 }

@@ -41,10 +41,10 @@ pub const HEADROOM_M: f32 = 3.0;
 
 /// A corridor's tube as a box: floor to lid, wall to wall, mouth to mouth.
 pub fn tube_box(g: &CorridorGeom) -> Aabb {
-    let hw = g.width * 0.5;
+    let (lo, hi) = g.sides();
     match g.axis {
-        CorridorAxis::X => (Vec3::new(g.start, g.floor_y, g.lat - hw), Vec3::new(g.end, g.floor_y + g.height, g.lat + hw)),
-        CorridorAxis::Z => (Vec3::new(g.lat - hw, g.floor_y, g.start), Vec3::new(g.lat + hw, g.floor_y + g.height, g.end)),
+        CorridorAxis::X => (Vec3::new(g.start, g.floor_y, lo), Vec3::new(g.end, g.floor_y + g.height, hi)),
+        CorridorAxis::Z => (Vec3::new(lo, g.floor_y, g.start), Vec3::new(hi, g.floor_y + g.height, g.end)),
     }
 }
 

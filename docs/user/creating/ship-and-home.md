@@ -199,6 +199,10 @@ own on the ring, copy a plan file, change it, and add a line with its file name 
 - `plants`: trees and bushes in the open ground, one line each: `plant` (a row of
   `data/plants.csv`), `at` (where its stem stands) and, if you like, `growth` (0 to 1, how grown
   it is drawn).
+- `rows`: canes trained along two wires between posts, as raspberries are, one line a row: `plant`,
+  `from` and `to` (the row's two ends), `every` (metres from one plant to the next) and, if you
+  like, `growth`, `posts_every` (6), `post_height` (1.3), `wire_height` (1.1) and `arm` (0.7, how
+  far apart the two wires run). The kitchen garden and the market garden have one each to copy.
 - `ground`: what the garden stands on, one line an area: `look` (a row of `data/ship/looks.ron`,
   such as `soil_on_steel_deck`, grass and soil), `from` and `to` (two opposite corners). An area
   may cover only an open garden of the design (a zone whose room type is `garden`), never the
@@ -363,7 +367,12 @@ Every number is in metres unless it says otherwise. Fields marked optional can b
 - `spawn` (optional): where you stand on entering, `Some((x, z))`.
 - `structures`: stairs, ramps, ladders and similar pieces placed in the home.
 - `zones`: the rooms, as labelled boxes (below).
-- `shell_thickness`, `road_nodes`, `road_edges`, `rail_nodes`, `rail_edges`, `open_shell`: more
+- `open_shell`: the stretches of the home's outer edge that have no wall, one line each: `a` and `b`
+  (its two ends), `height` (metres of what marks the line) and `material` (2 is concrete, 3 is
+  wood). The garden's two street sides are 0.03, a strip in the ground you walk over. For a fence
+  there, change those lines' `height` to 0.9 and their `material` to 3. Anything up to 0.6 is
+  stepped over; anything taller stops you.
+- `shell_thickness`, `road_nodes`, `road_edges`, `rail_nodes`, `rail_edges`: more
   specialised parts; leave them as they are unless you know what they do. The design doc above
   explains each.
 

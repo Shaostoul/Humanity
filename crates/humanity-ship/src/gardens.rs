@@ -94,6 +94,9 @@ pub struct GardenPlan {
     /// Trees and bushes standing alone in the ground.
     #[serde(default)]
     pub plants: Vec<Planting>,
+    /// Cane fruit trained along wires between posts.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rows: Vec<TrainedRow>,
     /// The ground the garden stands on: areas of the design's floor, each drawn in a look of
     /// data/ship/looks.ron. Empty: the design's own floor shows.
     #[serde(default)]
@@ -172,6 +175,133 @@ pub struct Planting {
     /// How grown it is drawn, 0 to 1 (the drawing's growth; None: the drawing's own choice).
     #[serde(default)]
     pub growth: Option<f32>,
+}
+
+/// A TRAINED ROW (2026-12-22): one row of cane fruit from one end post to the other, its canes
+/// between two wires that run post to post at the ends of a crosspiece on each, so a raspberry row
+/// needs no fence behind it. Only the plant, the two ends and the spacing need saying; the rest are
+/// the sizes Iowa State University Extension gives for red raspberries ("Training and Trellising
+/// Raspberries", 2008, and its 2022 answer on trellises): posts 15 to 20 feet apart, 6 to 8 feet
+/// long and 2 to 3 feet of that in the ground, 3 to 5 inches thick; a crosspiece of 2 by 4 inch
+/// lumber 24 to 30 inches long near each post's top; two wires 3 to 4 feet up through its ends.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TrainedRow {
+    /// Its data/plants.csv id.
+    pub plant: String,
+    /// The end posts, (x, z) design metres.
+    pub from: (f32, f32),
+    pub to: (f32, f32),
+    /// From one plant to the next, metres; the first and last stand half of it in from the end posts
+    /// or a little more.
+    pub every: f32,
+    /// How grown its plants are drawn, 0 to 1 (`Planting::growth`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub growth: Option<f32>,
+    /// The widest gap between two posts, metres: posts stand evenly, as many as keep to it.
+    #[serde(default = "posts_every")]
+    pub posts_every: f32,
+    /// How tall the posts stand out of the ground, metres.
+    #[serde(default = "post_height")]
+    pub post_height: f32,
+    /// How high the wires run, metres.
+    #[serde(default = "wire_height")]
+    pub wire_height: f32,
+    /// The crosspiece's length, so the wires' distance apart, metres.
+    #[serde(default = "arm")]
+    pub arm: f32,
+}
+
+fn posts_every() -> f32 {
+    6.0
+}
+fn post_height() -> f32 {
+    1.3
+}
+fn wire_height() -> f32 {
+    1.1
+}
+fn arm() -> f32 {
+    0.7
+}
+
+/// A post's side: 4 inches, in the 3 to 5 the extension gives.
+pub const POST_M: f32 = 0.1;
+/// The crosspiece on edge: a planed 2 by 4, (height, thickness).
+pub const ARM_M: (f32, f32) = (0.089, 0.038);
+/// The wire: No. 12, 0.1055 inch.
+pub const WIRE_M: f32 = 0.0027;
+
+/// One straight piece of a trained row in the plan's metres: a box, the centre of its base `at`
+/// (x, height over the ground, z), `size` along its own length, up and across, and its length's
+/// turn about the vertical from x, degrees (the turn a bed takes).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Piece {
+    pub at: (f32, f32, f32),
+    pub size: (f32, f32, f32),
+    pub rotation: f32,
+}
+
+impl TrainedRow {
+    /// The row's length, metres, and its direction in (x, z).
+    fn run(&self) -> (f32, (f32, f32)) {
+        let (dx, dz) = (self.to.0 - self.from.0, self.to.1 - self.from.1);
+        let len = (dx * dx + dz * dz).sqrt();
+        (len, (dx / len.max(1e-6), dz / len.max(1e-6)))
+    }
+
+    /// The point `s` metres along the row and `side` metres to one side of it.
+    fn point(&self, s: f32, side: f32) -> (f32, f32) {
+        let (_, (ux, uz)) = self.run();
+        (self.from.0 + ux * s - uz * side, self.from.1 + uz * s + ux * side)
+    }
+
+    /// Where its plants stand: `every` apart, the row's spare length shared by its two ends.
+    pub fn plants(&self) -> Vec<(f32, f32)> {
+        let (len, _) = self.run();
+        if self.every <= 0.0 {
+            return Vec::new();
+        }
+        let n = ((len / self.every) + 1e-4).floor() as usize;
+        let first = (len - n.saturating_sub(1) as f32 * self.every) * 0.5;
+        (0..n).map(|k| self.point(first + k as f32 * self.every, 0.0)).collect()
+    }
+
+    /// Where its posts stand: the two ends, and evenly between them.
+    pub fn posts(&self) -> Vec<(f32, f32)> {
+        let (len, _) = self.run();
+        let bays = (len / self.posts_every.max(0.1) - 1e-4).ceil().max(1.0) as usize;
+        (0..=bays).map(|k| self.point(len * k as f32 / bays as f32, 0.0)).collect()
+    }
+
+    /// Its posts and their crosspieces.
+    pub fn timber(&self) -> Vec<Piece> {
+        let (_, (ux, uz)) = self.run();
+        let along = (-uz).atan2(ux).to_degrees();
+        let arm_y = self.wire_height - ARM_M.0 * 0.5;
+        self.posts()
+            .into_iter()
+            .flat_map(|(x, z)| {
+                [
+                    Piece { at: (x, 0.0, z), size: (POST_M, self.post_height, POST_M), rotation: along },
+                    Piece { at: (x, arm_y, z), size: (self.arm, ARM_M.0, ARM_M.1), rotation: along + 90.0 },
+                ]
+            })
+            .collect()
+    }
+
+    /// Its two wires, end post to end post.
+    pub fn wires(&self) -> Vec<Piece> {
+        let (len, (ux, uz)) = self.run();
+        let along = (-uz).atan2(ux).to_degrees();
+        [-0.5, 0.5]
+            .into_iter()
+            .map(|side| {
+                let (x, z) = self.point(len * 0.5, side * (self.arm - WIRE_M));
+                Piece { at: (x, self.wire_height - WIRE_M * 0.5, z), size: (len, WIRE_M, WIRE_M), rotation: along }
+            })
+            .collect()
+    }
 }
 
 /// One bed or plant of a plan where it stands: `machine` is the bed's type, None for a plant in the
@@ -256,7 +386,8 @@ impl GardenPlan {
         self.ground.iter().filter(holds).map(|g| g.height).fold(0.0, f32::max)
     }
 
-    /// Every bed and plant where it stands: the beds block by block, row by row, then the plants.
+    /// Every bed and plant where it stands: the beds block by block, row by row, then the plants, then
+    /// the trained rows' plants, row by row.
     pub fn placed(&self) -> Vec<Placed> {
         let mut out = Vec::new();
         for b in &self.beds {
@@ -278,14 +409,18 @@ impl GardenPlan {
             }
         }
         out.extend(self.plants.iter().map(|p| Placed { machine: None, crop: p.plant.clone(), at: p.at, rotation: 0.0, growth: p.growth }));
+        for r in &self.rows {
+            out.extend(r.plants().into_iter().map(|at| Placed { machine: None, crop: r.plant.clone(), at, rotation: 0.0, growth: r.growth }));
+        }
         out
     }
 
     /// What is wrong with the plan on a design, or a shared place, with `zones`, one sentence each: a
     /// zone it does not have, a bed block with no crops, a growth outside 0 to 1, a bed or plant
     /// outside its zone (a bed by its `footprint` turned by its rotation; `footprint(machine)` gives
-    /// (x, z) metres, None for a machine the catalog does not know), a ground area that lies where
-    /// none may (`ground_zone`).
+    /// (x, z) metres, None for a machine the catalog does not know), a trained row that holds no plant,
+    /// runs its wires over its posts' tops or puts a post outside the zone, a ground area that lies
+    /// where none may (`ground_zone`).
     pub fn problems(&self, zones: &[Zone], footprint: &dyn Fn(&str) -> Option<(f32, f32)>) -> Vec<String> {
         let mut out = Vec::new();
         let Some(zone) = zones.iter().find(|z| z.id == self.zone) else {
@@ -308,6 +443,24 @@ impl GardenPlan {
             if let Some(g) = p.growth {
                 if !(0.0..=1.0).contains(&g) {
                     out.push(format!("{}: the {} at {:?} is drawn {g} grown, outside 0 to 1", self.name, p.plant, p.at));
+                }
+            }
+        }
+        for r in &self.rows {
+            let row = format!("{}: the {} row from {:?} to {:?}", self.name, r.plant, r.from, r.to);
+            if r.plants().is_empty() {
+                out.push(format!("{row} holds no plant, {} m apart", r.every));
+            }
+            if r.wire_height + ARM_M.0 * 0.5 > r.post_height {
+                out.push(format!("{row} runs its wires at {} m, over its posts' tops at {} m", r.wire_height, r.post_height));
+            }
+            if let Some(g) = r.growth.filter(|g| !(0.0..=1.0).contains(g)) {
+                out.push(format!("{row} is drawn {g} grown, outside 0 to 1"));
+            }
+            let reach = r.arm * 0.5;
+            for (x, z) in r.posts() {
+                if x - reach < x0 || x + reach > x1 || z - reach < z0 || z + reach > z1 {
+                    out.push(format!("{row} has a post at ({x}, {z}) whose crosspiece reaches outside {}", self.zone));
                 }
             }
         }
@@ -519,7 +672,60 @@ mod tests {
                         assert!(off >= 1.2, "{id} on {kind}: the {} at {:?} stands {off:.2} m from the walk from the gate to {to:?}", p.crop, p.at);
                     }
                 }
+                for (r, post) in plan.rows.iter().flat_map(|r| r.posts().into_iter().map(move |p| (r, p))) {
+                    for to in walks {
+                        let off = off_segment(design.door, *to, post) - r.arm * 0.5;
+                        assert!(off >= 1.2, "{id} on {kind}: the {} row's post at {post:?} stands {off:.2} m from the walk from the gate to {to:?}", r.plant);
+                    }
+                }
             }
+        }
+    }
+
+    /// A TRAINED ROW HOLDS ITSELF UP (2026-12-22, home-grid.md question 14: the street fence the
+    /// raspberries leaned on came down). Its posts stand at both ends and no farther apart than it
+    /// says, a crosspiece on each across the row at the wires' height, its two wires run the whole
+    /// row at the crosspieces' ends and under the posts' tops, and its plants stand between the wires
+    /// and clear of every post, turned whichever way the row runs. And no raspberry of a homestead's
+    /// garden is planted in a line without one: only the wild garden's thicket stands loose.
+    #[test]
+    fn a_trained_row_has_posts_and_wires() {
+        for (from, to) in [((1.2, 9.5), (1.2, 27.5)), ((4.0, 2.0), (16.0, 2.0)), ((3.0, 3.0), (12.0, 15.0))] {
+            let text = format!("(plant: \"raspberry\", from: {from:?}, to: {to:?}, every: 1.5)");
+            let r: TrainedRow = ron::from_str(&text).expect("a row says only its plant, its ends and its spacing");
+            let (len, (ux, uz)) = r.run();
+            let along = |x: f32, z: f32| ((x - from.0) * ux + (z - from.1) * uz, -(x - from.0) * uz + (z - from.1) * ux);
+            let posts: Vec<f32> = r.posts().iter().map(|&(x, z)| along(x, z).0).collect();
+            assert!(posts[0].abs() < 1e-3 && (posts[posts.len() - 1] - len).abs() < 1e-3, "{text}: a post at each end, not {posts:?}");
+            assert!(posts.windows(2).all(|w| w[1] - w[0] <= r.posts_every + 1e-3 && w[1] - w[0] > r.posts_every * 0.5), "{text}: posts at {posts:?}");
+            // Each piece's own ends, from its centre, its length and its turn, as it is drawn.
+            let ends = |p: &Piece| {
+                let (s, c) = p.rotation.to_radians().sin_cos();
+                let h = p.size.0 * 0.5;
+                [along(p.at.0 - c * h, p.at.2 + s * h), along(p.at.0 + c * h, p.at.2 - s * h)]
+            };
+            let timber = r.timber();
+            assert_eq!(timber.len(), posts.len() * 2, "{text}: a post and a crosspiece each");
+            for arm in timber.iter().filter(|p| p.at.1 > 0.0) {
+                let [a, b] = ends(arm);
+                assert!((a.0 - b.0).abs() < 1e-3 && (a.1.abs() - r.arm * 0.5).abs() < 1e-3 && (b.1.abs() - r.arm * 0.5).abs() < 1e-3, "{text}: a crosspiece from {a:?} to {b:?} along and across the row");
+                assert!(arm.at.1 + arm.size.1 <= r.post_height && arm.at.1 < r.wire_height && arm.at.1 + arm.size.1 > r.wire_height, "{text}: a crosspiece {arm:?} that does not hold the wires");
+            }
+            let wires = r.wires();
+            assert_eq!(wires.len(), 2, "{text}: two wires");
+            for w in &wires {
+                let [a, b] = ends(w);
+                assert!(a.0.min(b.0).abs() < 1e-3 && (a.0.max(b.0) - len).abs() < 1e-3 && (a.1 - b.1).abs() < 1e-3, "{text}: a wire from {a:?} to {b:?}");
+                assert!((a.1.abs() - r.arm * 0.5).abs() < 0.01, "{text}: a wire {} m off the row's line", a.1);
+            }
+            let plants: Vec<f32> = r.plants().iter().map(|&(x, z)| along(x, z).0).collect();
+            assert!(plants.len() >= 6 && plants.windows(2).all(|w| (w[1] - w[0] - 1.5).abs() < 1e-3), "{text}: plants at {plants:?}");
+            assert!(plants[0] >= 0.75 - 1e-3 && plants[plants.len() - 1] <= len - 0.75 + 1e-3, "{text}: plants at {plants:?} of {len} m");
+        }
+        for id in ["kitchen_garden", "market_garden"] {
+            let plan = GardenPlan::load(&data(), id).unwrap_or_else(|| panic!("{id} loads"));
+            assert!(plan.rows.iter().any(|r| r.plant == "raspberry"), "{id} has no trained row of raspberries");
+            assert!(!plan.plants.iter().any(|p| p.plant == "raspberry"), "{id} has a raspberry with nothing to hold it up");
         }
     }
 

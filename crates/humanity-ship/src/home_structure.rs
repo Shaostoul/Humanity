@@ -98,7 +98,9 @@ pub const OPEN_SPAN_THICKNESS_M: f32 = 0.2;
 /// home beyond is a neighbour's, which only its holder walks into. Where the span faces a SHARED
 /// zone that is open there too (the green, an alley, the street), `ShipStructure::
 /// shell_cuts_for_zone` cuts the line for the walk as a corridor's mouth is cut, so a household
-/// walks from its own yard onto the green and nobody walks onto a neighbour's lawn.
+/// walks from its own yard onto the green and nobody walks onto a neighbour's lawn; but only where
+/// what marks the line can be stepped over (`wall_collision::STEP_UP_M`), never through a fence. A
+/// street a verge away joins the same way through the front walk (`ship_structure::OpenGround`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OpenSpan {
     pub a: (f32, f32),
@@ -1349,7 +1351,7 @@ impl HomeStructure {
                 // stays drawn (a corridor's gate through a front wall is narrower than its wall).
                 let cuts: Vec<ShellCut> = shell_cuts
                     .iter()
-                    .filter(|c| c.edge == ei && c.at < e && c.at + c.width > s)
+                    .filter(|c| c.edge == ei && c.at < e - 1e-3 && c.at + c.width > s + 1e-3)
                     .filter(|c| span.is_none() || c.at > s + 1e-3 || c.at + c.width < e - 1e-3)
                     .map(|c| {
                         let from = c.at.max(s);
