@@ -14,8 +14,10 @@
 //   trip_hours
 //   heads            the melt heads round the disc's rim and what each lays an hour, tonnes: one every 3.7 m.
 //   head_t_an_hour
-//   power_gw         the yard's own reactors, and what a tonne takes from rock to ring, kilowatt-hours (1.14:
-//   kwh_a_tonne      348 million tonnes in a year on 57 GW).
+//   power_gw         the sunlight its mirror brings it, and what a tonne takes from rock to ring, kilowatt-hours
+//   kwh_a_tonne      (1.14: 348 million tonnes in a year on 57 GW). Sunlight and not reactors (3.22.8): as far from
+//                    a star like the Sun as the Earth is, the mirror is 7.3 km in radius, if a quarter of its light
+//                    is turned to work; by reactors like the homes' it would take 1,900 of them (1.24).
 //
 // What is least of the three (rock, heads, power) sets its pace, and the card says which.
 (

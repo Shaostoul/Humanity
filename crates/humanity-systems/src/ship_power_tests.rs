@@ -32,6 +32,40 @@ fn the_shipped_reactor_is_one_klt_40s() {
     assert!(d.reactor.contains("KLT-40S"));
 }
 
+/// ONE REACTOR FOR EVERY 500 HOMES (master plan 1.8 and 1.24), counted ring by ring, so the ship's
+/// 17,055 homes a ring have 35 there and not 34.1. Seen red with the count rounded down (34).
+#[test]
+fn a_ship_has_a_reactor_for_every_500_homes_ring_by_ring() {
+    let d = ShipPowerData::parse(SHIP_POWER_RON).expect("parses");
+    let p = ShipPlant::new(&d, 17_055.0, 2);
+    assert_eq!((p.reactors, p.homes), (70, 34_110.0));
+    assert_eq!(p.watts(), 2.1e9);
+    assert_eq!(ShipPlant::new(&d, 500.0, 1).reactors, 1, "a whole section needs one, not two");
+    assert!(ShipPowerData::parse(&SHIP_POWER_RON.replace("homes_a_reactor: 500.0", "homes_a_reactor: 0.0")).is_err(), "no homes to a reactor is refused");
+}
+
+/// EVERY HOME CAN RUN EVERY MACHINE AT ONCE, WITH REACTORS TO SPARE, which is what the operator asked
+/// of them ("every home could be operating at 100% with all machines running"): the world ship's own
+/// homes, each with all of the homestead's machines on, and the ship's machines beside them. The
+/// spares are at least one in ten, so some can be down for refuelling. A reactor for every 1,000
+/// homes would not do, which the last line holds the sum to.
+#[test]
+fn the_ships_reactors_carry_every_home_at_full_power_with_some_to_spare() {
+    let dir = humanity_core::storage::data_dir();
+    let (ring, rings) = crate::ship_air::world_ship_rings(&dir).expect("the world ship has homes");
+    let plant = ShipPlant::new(&ShipPowerData::parse(SHIP_POWER_RON).expect("parses"), ring.homes, rings);
+    let home = crate::grow_machines::load_home(&dir.join("machines").join("home_cell.ron")).expect("the homestead parses");
+    let home_w: f64 = home.instances.iter().filter_map(|m| home.catalog.get(&m.machine)).map(|t| f64::from(t.electrical_load_watts())).sum();
+    assert!((25_000.0..70_000.0).contains(&home_w), "a homestead with everything on draws {home_w} W, within its own 69 kW line");
+    // Drying the ring's air by day, its scrubbers and its workshops, a home's share (power.js, master plan 1.24).
+    let ship_w = 8_000.0;
+    let needed = (plant.homes * (home_w + ship_w) / plant.watts_each).ceil();
+    println!("a homestead with everything on: {home_w:.0} W; the ship needs {needed} reactors of its {}", plant.reactors);
+    assert!(plant.reactors as f64 >= needed * 1.1, "{} reactors for {needed} at full power", plant.reactors);
+    let half = ShipPowerData::parse(&SHIP_POWER_RON.replace("homes_a_reactor: 500.0", "homes_a_reactor: 1000.0")).expect("parses");
+    assert!((ShipPlant::new(&half, ring.homes, rings).reactors as f64) < needed, "half as many reactors carry every home too, so the sum proves nothing");
+}
+
 /// A HOME ON THE SHIP'S REACTOR NEVER SHEDS, AND EVERY WATT-HOUR IS METERED.
 /// Station-supplied: an island with 150 W of its own and 2,500 W of loads
 /// (an optional 500 W and a critical 2,000 W) keeps both on for a game hour

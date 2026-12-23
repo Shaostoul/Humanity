@@ -1672,7 +1672,7 @@ pub(crate) fn mime_for_filename(name: &str) -> &'static str {
 /// Area at the panel boundary the button paints exactly there.
 /// Returns true if the button was clicked (toggle lock state).
 fn draw_panel_lock_button(ui: &mut egui::Ui, theme: &Theme, locked: bool) -> bool {
-    let hint_key = if locked { "chat.page.unlock_width_hint" } else { "chat.page.lock_width_hint" };
+    let (name, hint_key) = if locked { ("chat.page.unlock_width", "chat.page.unlock_width_hint") } else { ("chat.page.lock_width", "chat.page.lock_width_hint") };
     // Locked reads as an active "held" state (warning token); unlocked is a quiet
     // muted glyph. Both from tokens so the lock affordance restyles with the app.
     let color = if locked { theme.warning() } else { theme.text_muted() };
@@ -1682,7 +1682,7 @@ fn draw_panel_lock_button(ui: &mut egui::Ui, theme: &Theme, locked: bool) -> boo
     } else {
         crate::gui::widgets::icons::paint_unlock(ui.painter(), rect, color);
     }
-    resp.hint(hint_key).clicked()
+    resp.called(humanity_core::i18n::t(name)).hint(hint_key).clicked()
 }
 
 /// Draw a tinted section header with optional right-aligned buttons.
@@ -1723,6 +1723,7 @@ fn tinted_section_header_with_buttons(
         Vec2::new(arrow_size + 16.0, header_height), // wider click target for the collapse area
     );
     let arrow_resp = ui.interact(arrow_click_rect, ui.scope_id().with(label).with("arrow"), egui::Sense::click())
+        .called(crate::gui::widgets::hint::fold_word(collapsed))
         .hint("chat.page.section_arrow_hint");
 
     // Draw the arrow
@@ -1931,7 +1932,7 @@ fn draw_commons_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                 egui::FontId::proportional(theme.font_size_small),
                 q_color,
             );
-            if q_resp.hint("chat.page.commons_info_hint").clicked() {
+            if q_resp.called(t("chat.page.commons_info")).hint("chat.page.commons_info_hint").clicked() {
                 info_clicked = true;
             }
         },

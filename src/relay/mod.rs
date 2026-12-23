@@ -134,6 +134,8 @@ pub mod owner_only;
 /// A file posted in a members-only room, served to that room's readers alone; room tickets for
 /// the website (BUG-282, 2026-11-07).
 pub mod upload_rooms;
+/// The website, when this server serves it itself.
+mod website;
 /// Server→Services privilege bridge (v0.262.16). Tightly-allowlisted
 /// daemon start/stop for operator feature control. SECURITY-SENSITIVE —
 /// see the module docs; the allowlist is the trust boundary.
@@ -376,7 +378,10 @@ fn set_security_headers(h: &mut axum::http::HeaderMap, is_upload: bool) {
     h.insert("x-content-type-options",   HeaderValue::from_static("nosniff"));
     h.insert("x-frame-options",          HeaderValue::from_static("SAMEORIGIN"));
     h.insert("referrer-policy",          HeaderValue::from_static("strict-origin-when-cross-origin"));
-    h.insert("permissions-policy",       HeaderValue::from_static("camera=(), microphone=(), geolocation=(), payment=()"));
+    // The camera and the microphone for this server's own pages, which call, talk and scan codes with
+    // them when it serves the website itself (docs/admin/SELF-HOSTING.md, the `client/` folder), and for
+    // no page of anybody else's shown inside one.
+    h.insert("permissions-policy",       HeaderValue::from_static("camera=(self), microphone=(self), geolocation=(), payment=()"));
     if h.contains_key("content-security-policy") {
         return;
     }
@@ -416,6 +421,17 @@ mod security_header_tests {
         set_security_headers(&mut plain, true);
         assert_eq!(plain.get("content-security-policy").and_then(|v| v.to_str().ok()), Some(csp_value()), "an answer without one gets the relay's");
         assert_eq!(plain.get("content-disposition").and_then(|v| v.to_str().ok()), Some("attachment"), "an upload is still an attachment");
+    }
+
+    /// A server that serves the website itself lets its pages ask for the microphone and the camera
+    /// (BUG-682): with `()` a browser refuses them to every page, so no call, voice room, voice message,
+    /// video or scanned code worked there. Nothing the site uses asks where a person is, or for a payment.
+    #[test]
+    fn the_servers_own_pages_may_ask_for_the_microphone_and_the_camera() {
+        let mut h = axum::http::HeaderMap::new();
+        set_security_headers(&mut h, false);
+        let policy = h.get("permissions-policy").and_then(|v| v.to_str().ok()).unwrap_or_default();
+        assert_eq!(policy, "camera=(self), microphone=(self), geolocation=(), payment=()");
     }
 
     /// THE RELAY'S POLICY RUNS ONLY ITS OWN SCRIPT FILES (2026-11-20), as the website's does: no
@@ -1669,10 +1685,7 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
                 .layer(middleware::from_fn_with_state(state.clone(), upload_rooms::gate)),
         )
         .route("/api/uploads/room-ticket", post(upload_rooms::room_ticket))
-        .fallback_service(
-            tower_http::services::ServeDir::new("client")
-                .fallback(tower_http::services::ServeFile::new("client/index.html")),
-        )
+        .fallback_service(website::website("client"))
         // The capability gate sits INSIDE security_headers on purpose: layers
         // added later wrap earlier ones, so security_headers is the outer one
         // and its headers land on the 403 refusal too.

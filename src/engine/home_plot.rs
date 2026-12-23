@@ -487,7 +487,8 @@ pub(crate) fn off_neighbours_ground(ship: &ShipStructure, at: Option<Vec3>) -> O
 /// Commons arrival (None for a ship with no Commons); `camera`: where the game stands; `stand`:
 /// `stand_where_held`. Pure.
 ///
-/// A guest has no plot, so it never stands on one: every plot is a neighbour's, drawn with no
+/// A guest has no plot, so it never stands on one (a park is nobody's, and no plot here): every
+/// plot is a neighbour's, drawn with no
 /// collision (crates/humanity-ship/src/neighbours.rs), and a shared zone's wall is solid across a neighbour's
 /// corridor, so a guest left on a plot cannot walk back out (and has no Respawn button while
 /// alive). Increment 2 review, findings 1 and 9: a guest whose connection dropped got its home
@@ -517,18 +518,22 @@ pub(crate) fn on_plot_ground(ship: &ShipStructure, p: Vec3) -> bool {
     plot_ground_of(ship, p).is_some()
 }
 
-/// The plot whose ground `p` stands on (`on_plot_ground`): the one whose box it is over, else the
-/// one whose door corridor it is in. Household permits (ship homes 5b, engine/household.rs
-/// `open_for`) keep the plot a player stands in walkable, and lit, by it. Pure.
+/// The home's plot whose ground `p` stands on (`on_plot_ground`; never a park's, which is everyone's
+/// to stand in): the one whose box it is over, else the
+/// one whose door corridor it is in: all of the open ground a front walk crosses
+/// (`ship_structure::OpenGround`), as the kind's own design has it. Household permits (ship homes
+/// 5b, engine/household.rs `open_for`) keep the plot a player stands in walkable, and lit, by it.
+/// Pure.
 pub(crate) fn plot_ground_of(ship: &ShipStructure, p: Vec3) -> Option<&humanity_ship::ship_structure::Plot> {
-    ship.plots
-        .iter()
+    use humanity_ship::ship_structure::HomeDesign;
+    let homes = || ship.plots.iter().filter(|p| humanity_ship::ring_plots::shared_cell_plot(&p.id).is_none());
+    homes()
         .find(|plot| over_plot(p, plot.aabb()))
-        .or_else(|| ship.plots.iter().find(|plot| ship.plot_door_tube(plot, None).is_ok_and(|g| in_corridor(&g, p))))
+        .or_else(|| homes().find(|plot| ship.plot_door_tube(plot, HomeDesign::built_in_ref(&plot.kind)).is_ok_and(|g| in_corridor(&g, p))))
 }
 
-/// True when `p` stands inside corridor tube `g` across the floor (x and z), with a centimetre of
-/// slack, the way `over_plot` tests a plot. Pure.
+/// True when `p` stands inside corridor `g` across the floor (x and z; `CorridorGeom::sides`), with
+/// a centimetre of slack, the way `over_plot` tests a plot. Pure.
 pub(crate) fn in_corridor(g: &humanity_ship::ship_structure::CorridorGeom, p: Vec3) -> bool {
     use humanity_ship::ship_structure::CorridorAxis;
     let (along, across) = match g.axis {
@@ -536,7 +541,8 @@ pub(crate) fn in_corridor(g: &humanity_ship::ship_structure::CorridorGeom, p: Ve
         CorridorAxis::Z => (p.z, p.x),
     };
     let (lo, hi) = (g.start.min(g.end), g.start.max(g.end));
-    along >= lo - 0.01 && along <= hi + 0.01 && (across - g.lat).abs() <= g.width * 0.5 + 0.01
+    let (near, far) = g.sides();
+    along >= lo - 0.01 && along <= hi + 0.01 && across >= near - 0.01 && across <= far + 0.01
 }
 
 /// A plot id as a refusal shows it: the id when it is a short plain name (the ship file's
@@ -2256,6 +2262,13 @@ mod tests {
             WelcomeHome::Move { stand_at, .. } => outside_p2(stand_at, "held deep in p2, a move to p3"),
             other => panic!("{other:?}"),
         }
+        // A park is a plot in the ship's file and everyone's to stand in (2026-12-22): held on its
+        // lawn, nobody is moved off it, a guest no more than the holder of a home.
+        let park = ship.plots.iter().find(|p| humanity_ship::ring_plots::shared_cell_plot(&p.id).is_some()).expect("a park");
+        let lawn = Vec3::from(park.origin) + Vec3::new(17.0, 1.7, 25.0);
+        assert!(!on_plot_ground(&ship, lawn), "the lawn of {} is nobody's home", park.id);
+        assert_eq!(off_neighbours_ground(&ship, Some(lawn)), Some(lawn), "held on {}'s lawn", park.id);
+        assert_eq!(guest_stand(&ship, Some(lawn), Some(commons()), lawn, true), (Some(lawn), false), "a guest held on {}'s lawn", park.id);
         // Held anywhere else, it stands where it is held, as before.
         for held in [commons(), p1_door()] {
             let w = welcome_at(Some("p1"), &ship.ship_hash(), Some(held.into()));

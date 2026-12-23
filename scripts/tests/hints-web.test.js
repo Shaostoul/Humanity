@@ -14,7 +14,11 @@
 //     HINT_REPORT=1 prints hinted / total per page.
 //  2. shell.js shows the hint by the hint mode: Full and Hover show data-tip-desc, Off shows none
 //     (only an icon-only control's name); a control with no hint shows no made-up sentence.
-//  3. The scanner itself finds controls and their hints (each check able to fail).
+//  3. A control that shows a symbol or an icon has a name, and the hint opens with it in bold (the
+//     operator, 2026-12-22: "it should also show the name of the button first in bold letters that
+//     way they know the name"), in the top bar too, whose hints opened for the keyboard alone.
+//     The native twin is src/gui/widgets/hint_tests.rs.
+//  4. The scanner itself finds controls and their hints (each check able to fail).
 //
 // HOS_WEB_DIR points the checks at another copy of web/ (used to see each one red).
 
@@ -88,6 +92,13 @@ test('RATCHET: no web page has more controls without a hint than its budget, nor
     '\nRun: I18N_RATCHET_WRITE=1 node --test scripts/tests/hints-web.test.js\n');
 });
 
+// Seen red 2026-12-22 on 19: the calculator's signs, the calendar's arrows, chat's close crosses.
+test('no button of the website that shows only a symbol is without a name', () => {
+  assert.deepStrictEqual(W.namelessPictures(), [],
+    '\n\nGive each one its name: data-i18n-aria-label="page.thing" with its English in aria-label\n' +
+    '(aria-label="${i18n.html(...)}" in script). The hint card shows it first, in bold.\n');
+});
+
 // ── shell.js's hover hint in a stand-in page ──────────────────────────────
 
 /** Run shell.js's tooltip code against a stand-in document and report what the
@@ -120,7 +131,9 @@ function tipFor(mode, attrs, text, tagName = 'SPAN', viaChild = false) {
     textContent: text,
     tagName,
     closest(sel) {
-      if (sel === '.hub-nav' || sel === '[data-tip-above]') return null;
+      // It stands in the top bar, whose controls open their hints like any other's (2026-12-22).
+      if (sel === '.hub-nav') return this;
+      if (sel === '[data-tip-above]') return null;
       return sel.split(',').some((one) => matchesSimple(this, one)) ? this : null;
     },
     getBoundingClientRect() { return { left: 10, top: 10, right: 50, bottom: 30, width: 40, height: 20 }; },
@@ -140,7 +153,7 @@ function tipFor(mode, attrs, text, tagName = 'SPAN', viaChild = false) {
   vm.createContext(ctx);
   vm.runInContext(code, ctx);
   // viaChild: the pointer is on something INSIDE el (a paragraph in a dialog), not on el itself.
-  const child = { closest: (sel) => (sel === '.hub-nav' || sel === '[data-tip-above]' || sel === '[data-no-tip]' ? null : el.closest(sel)) };
+  const child = { closest: (sel) => (sel === '[data-tip-above]' || sel === '[data-no-tip]' ? null : el.closest(sel)) };
   listeners.mouseover({ target: viaChild ? child : el, clientX: 20, clientY: 20 });
   return { shown: tipEl.style.display === 'block', html: tipEl.innerHTML };
 }
@@ -153,6 +166,16 @@ test('shell.js shows the plain-language hint in Full and Hover, and none in Off'
   }
   const off = tipFor('off', attrs, 'C');
   assert.ok(!off.html.includes('Empties the display'), 'off hides the hint: ' + off.html);
+});
+
+// The operator, 2026-12-22 (the head of this file). Red then: shell.js passed over the top bar, for
+// tooltips of its own in CSS that had shown nothing since v0.859.
+test('shell.js opens an icon\'s hint with its name in bold, in the top bar as anywhere', () => {
+  const t = tipFor('full', { 'aria-label': 'Back', 'data-tip-desc': 'Goes back to the page before.' }, '');
+  assert.match(t.html, /font-weight:600[^>]*>Back<[\s\S]*Goes back to the page before\./);
+  assert.ok(t.shown);
+  const off = tipFor('off', { 'aria-label': 'Back', 'data-tip-desc': 'Goes back to the page before.' }, '');
+  assert.ok(off.shown && off.html.includes('>Back<') && !off.html.includes('Goes back'), 'with hints off its name alone: ' + off.html);
 });
 
 // Found 2026-10-23 by the Tasks conversion: a text box or a clickable card carrying only its hint
@@ -194,7 +217,7 @@ function tipEvents(attrs, tagName = 'BUTTON') {
     textContent: '',
     tagName,
     closest(sel) {
-      if (sel === '.hub-nav' || sel === '[data-tip-above]' || sel === '[data-no-tip]') return null;
+      if (sel === '[data-tip-above]' || sel === '[data-no-tip]') return null;
       return sel.split(',').some((one) => matchesSimple(this, one)) ? this : null;
     },
     getBoundingClientRect() { return { left: 10, top: 10, right: 50, bottom: 30, width: 40, height: 20 }; },
@@ -285,6 +308,15 @@ test('scanner: controls in HTML, and which have hints', () => {
   ].join('\n');
   const cs = W.markupControls(html).map((c) => [c.line, c.name, c.hinted]);
   assert.deepStrictEqual(cs, [[1, 'button', true], [2, 'button', false], [3, 'a', false], [6, 'input', true], [7, 'button', true], [8, 'div', false], [9, 'span', false]]);
+});
+
+test('scanner: a button that shows only a symbol, and no name', () => {
+  const nameless = (html) => W.markupControls(html).filter((c) => c.nameless).length;
+  for (const bad of ['<button>+</button>', '<a href="/x">&#x2715;</a>', '<button data-i18n-tip="a.b"><svg></svg></button>', '<div role="button"><span data-icon="home"></span></div>', '<a href="/x"><img src="x.png" alt=""></a>']) assert.strictEqual(nameless(bad), 1, bad);
+  for (const good of ['<button>Save</button>', '<button aria-label="More">+</button>', '<button data-i18n-aria-label="a.b">+</button>', '<button id="filled-later"></button>', '<button>+ <span data-i18n="a.b"></span></button>', '<a href="/x"><img src="x.png" alt="The app"></a>', '<input type="text">', '<button>7</button>']) assert.strictEqual(nameless(good), 0, good);
+  const js = (src) => W.jsControls(src).filter((c) => c.nameless).length;
+  assert.strictEqual(js("list.innerHTML = '<button ' + on('click') + '>✕</button>';"), 0, 'its attributes come from script');
+  assert.strictEqual(js("list.innerHTML = '<button class=\"x\">✕</button><button>' + name + '</button>';"), 1);
 });
 
 test('scanner: controls a script makes, and which have hints', () => {

@@ -132,13 +132,15 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             // « » jump by 1 month at a time; ⏪ ⏩ jump by 1 day. Operator
             // can combine with play/pause to scrub the orbits visually.
             if widgets::Button::secondary("«")
-                .tooltip(t("maps.time.back_month"))
+                .called(t("maps.time.back_month"))
+                .hint("maps.time.back_month_hint")
                 .show(ui, theme)
             {
                 state.tools.maps.sim_time_seconds -= 30.0 * 86_400.0;
             }
             if widgets::Button::secondary("⏪")
-                .tooltip(t("maps.time.back_day"))
+                .called(t("maps.time.back_day"))
+                .hint("maps.time.back_day_hint")
                 .show(ui, theme)
             {
                 state.tools.maps.sim_time_seconds -= 86_400.0;
@@ -158,13 +160,15 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 }
             }
             if widgets::Button::secondary("⏩")
-                .tooltip(t("maps.time.forward_day"))
+                .called(t("maps.time.forward_day"))
+                .hint("maps.time.forward_day_hint")
                 .show(ui, theme)
             {
                 state.tools.maps.sim_time_seconds += 86_400.0;
             }
             if widgets::Button::secondary("»")
-                .tooltip(t("maps.time.forward_month"))
+                .called(t("maps.time.forward_month"))
+                .hint("maps.time.forward_month_hint")
                 .show(ui, theme)
             {
                 state.tools.maps.sim_time_seconds += 30.0 * 86_400.0;

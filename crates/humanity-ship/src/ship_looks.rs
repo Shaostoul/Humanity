@@ -112,6 +112,9 @@ fn solid() -> f32 {
     1.0
 }
 
+/// The shader's material type for a look (assets/shaders/pbr/90-fragment-main.wgsl, type 29).
+pub const MATERIAL_TYPE: f32 = 29.0;
+
 /// The biggest size a look packs whole, metres: 16,777 cm, times 1,000, plus 999 mm stays under 2^24.
 pub const MAX_SIZE_M: f64 = 167.76;
 
@@ -128,6 +131,32 @@ impl Look {
         let x = self.pattern.code() as f32 * 1000.0 + glass as f32 + 0.9 * self.variation.clamp(0.0, 1.0);
         let way = |size: f64, line: u32| ((size * 100.0).round() as u32 * 1000 + line.min(999)) as f32;
         [x, way(self.size_m.0, self.line_mm.0), way(self.size_m.1, self.line_mm.1), packed as f32]
+    }
+
+    /// This look in another paint, sRGB 0 to 255: the pattern stays, its lines (or other patches) as
+    /// much darker or lighter than the paint as they are than the row's own colour.
+    pub fn painted(&self, paint: [u8; 3]) -> Look {
+        let sum = |c: (u8, u8, u8)| (c.0 as f32 + c.1 as f32 + c.2 as f32).max(1.0);
+        let second = self.second.map(|s| {
+            let k = sum(s) / sum(self.colour);
+            let shade = |c: u8| (c as f32 * k).round().clamp(0.0, 255.0) as u8;
+            (shade(paint[0]), shade(paint[1]), shade(paint[2]))
+        });
+        Look { colour: (paint[0], paint[1], paint[2]), second, ..self.clone() }
+    }
+
+    /// This look as a home's mesh group is drawn in it (`fibonacci::TrimGroup`): solid, lit as any
+    /// surface, its pattern from the mesh's texture coordinates in metres.
+    pub fn as_group(&self) -> crate::room_finishes::TrimLook {
+        use crate::pipe_materials::srgb_to_linear;
+        let (r, g, b) = self.colour;
+        crate::room_finishes::TrimLook {
+            rgba: [srgb_to_linear(r), srgb_to_linear(g), srgb_to_linear(b), 1.0],
+            metallic: self.metallic,
+            roughness: self.roughness,
+            material_type: MATERIAL_TYPE,
+            params2: self.shader_params2(),
+        }
     }
 }
 

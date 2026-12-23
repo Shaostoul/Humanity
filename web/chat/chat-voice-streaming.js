@@ -281,7 +281,7 @@ window.openSceneManager = function() {
       <div style="display:flex;align-items:center;gap:var(--space-md);padding:var(--space-sm) 0;border-bottom:1px solid var(--border);font-size:0.78rem;">
         <span style="flex:1;color:var(--text);">${s.name}</span>
         <button ${hosOn.attr('click', `loadScene(${hosNum(i)})`)} style="background:var(--accent-dim);border:1px solid var(--accent);color:var(--accent);padding:var(--space-xs) var(--space-md);border-radius:var(--radius-sm);cursor:pointer;font-size:0.72rem;">${i18n.html('chat.picture_load')}</button>
-        <button ${hosOn.attr('click', `deleteScene(${hosNum(i)})`)} style="background:transparent;border:1px solid var(--danger);color:var(--danger);padding:var(--space-xs) var(--space-sm);border-radius:var(--radius-sm);cursor:pointer;font-size:0.72rem;">✕</button>
+        <button ${hosOn.attr('click', `deleteScene(${hosNum(i)})`)} aria-label="${i18n.html('common.delete')}" data-tip-desc="${i18n.html('chat.stream_web.delete_scene_hint')}" style="background:transparent;border:1px solid var(--danger);color:var(--danger);padding:var(--space-xs) var(--space-sm);border-radius:var(--radius-sm);cursor:pointer;font-size:0.72rem;">✕</button>
       </div>
     `).join('');
   } else {
@@ -300,7 +300,7 @@ window.openSceneManager = function() {
     overlay.id = 'scene-manager-overlay';
     overlay.className = 'profile-modal-overlay';
     overlay.onclick = function(e) { if (e.target === overlay) overlay.classList.remove('open'); };
-    overlay.innerHTML = '<div class="profile-modal" ' + hosOn.attr('click', 'event.stopPropagation()') + ' style="max-width:380px;"><button class="close-btn" ' + hosOn.attr('click', 'hosOn.byId(\'scene-manager-overlay\').classList.remove(\'open\')') + '>✕</button><h2>' + hosIcon('film', 16) + ' ' + i18n.html('chat.stream_web.scenes_title') + '</h2><div id="scene-manager-body"></div></div>';
+    overlay.innerHTML = '<div class="profile-modal" ' + hosOn.attr('click', 'event.stopPropagation()') + ' style="max-width:380px;"><button class="close-btn" aria-label="' + i18n.html('common.close') + '" data-tip-desc="' + i18n.html('chat.phone.info_close_hint') + '" ' + hosOn.attr('click', 'hosOn.byId(\'scene-manager-overlay\').classList.remove(\'open\')') + '>✕</button><h2>' + hosIcon('film', 16) + ' ' + i18n.html('chat.stream_web.scenes_title') + '</h2><div id="scene-manager-body"></div></div>';
     document.body.appendChild(overlay);
   }
   document.getElementById('scene-manager-body').innerHTML = html;

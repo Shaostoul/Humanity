@@ -228,13 +228,7 @@ impl<'a> IconButton<'a> {
         painter.rect(rect, corner, fill, stroke, egui::StrokeKind::Inside);
         paint(&painter, rect.shrink(self.size * 0.26), self.icon, ink);
         // Its name, and what it does while hints are on, on hover and when the keyboard reaches it.
-        let hint_words = self.hint.filter(|_| super::hint::shown(ui.ctx())).map(humanity_core::i18n::t_dyn);
-        let tip = match hint_words {
-            Some(h) => format!("{}\n{h}", self.name),
-            None => self.name.to_string(),
-        };
-        let resp = resp.on_hover_text(tip.clone()).on_disabled_hover_text(tip.clone());
-        super::hint::show_on_focus(&resp, &tip);
+        let resp = super::hint::show_words(super::hint::Hint::called(resp, self.name), self.hint.map_or("", humanity_core::i18n::t_dyn));
         super::focus_ring(ui, theme, &resp);
         resp
     }

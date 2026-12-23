@@ -363,7 +363,8 @@ pub struct HomesteadMeshes {
     /// The trim, one group per trim material (docs/design/room-finishes.md, rung 1): the box home's
     /// skirting and crown swept along every room's walls (room_trim.rs), each group drawn in its
     /// material's look; the legacy fibonacci path's baseboards, crown and frames as one group in
-    /// its wood brown (v0.453).
+    /// its wood brown (v0.453). With them the neighbours' walls, roofs, fences and frames as their
+    /// plots finish them (neighbours.rs), one group a look however many homes wear it.
     pub trim: Vec<TrimGroup>,
     /// (vertices, indices) for all window glass panes combined (v0.453).
     pub windows: (Vec<Vertex>, Vec<u32>),
@@ -397,7 +398,7 @@ pub struct TrimGroup {
 impl TrimGroup {
     /// The legacy fibonacci trim's look: the wood grain (the shader's type 3) at roughness 0.7.
     pub const LEGACY_LOOK: crate::room_finishes::TrimLook =
-        crate::room_finishes::TrimLook { rgba: [0.42, 0.30, 0.18, 1.0], metallic: 0.0, roughness: 0.7, material_type: 3.0 };
+        crate::room_finishes::TrimLook { rgba: [0.42, 0.30, 0.18, 1.0], metallic: 0.0, roughness: 0.7, material_type: 3.0, params2: [0.0; 4] };
 
     /// Merge `groups` into `into`, a group whose look `into` already has joining it (its indices
     /// moved past what is there), so each look is one draw however many zones or homes add to it.

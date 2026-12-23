@@ -1,4 +1,4 @@
-//! The ship's reactor as the homes' baseline supply, and the ledger of what
+//! The ship's reactors as the homes' baseline supply, and the ledger of what
 //! each home draws from the ship (2026-09-27, the operator's decision in
 //! docs/PRIORITIES.md Blocked 3b: "base power budget on nuclear reactors and
 //! then players can build solar and other means of producing electricity ...
@@ -9,8 +9,9 @@
 //! `engine::home_spawn`). In the default Ship life support mode
 //! (Station-supplied) a tapped island is tied to the ship's bus: the
 //! electrical sim uses the island's own generation first, then its
-//! batteries, and the reactor supplies whatever is left, up to the reactor's
-//! whole output (data/ship_power.ron), which no home comes near, so a tapped
+//! batteries, and the reactor of its section (one for every 500 homes,
+//! data/ship_power.ron) supplies whatever is left, up to that reactor's
+//! whole output, which no home comes near, so a tapped
 //! island never sheds a load. What the island makes past its loads and past
 //! what its batteries can take goes back to the ship. In the Realistic mode
 //! the tie is off (`feed_watts` is None) and the island runs on what it makes
@@ -72,18 +73,61 @@ pub struct ShipMachine;
 /// are not counted, and where the flue's exhaust goes aboard is not modelled).
 pub const OXYGEN: &str = "oxygen";
 
-/// The ship's reactor (data/ship_power.ron).
+/// The ship's reactors (data/ship_power.ron): what one is, and how many homes hang on each.
 #[derive(Debug, Clone, Deserialize)]
 pub struct ShipPowerData {
-    /// Which plant it is, for the cards.
+    /// Which kind it is, for the cards.
     pub reactor: String,
-    /// Its electrical output, watts: the most the ship's bus can give.
+    /// One reactor's electrical output, watts: the most a home's own section can give it.
     pub electric_watts: f64,
+    /// How many homes share one, so a ship carries as many as its homes need (`ShipPlant`).
+    pub homes_a_reactor: f64,
+}
+
+/// All the reactors of the ship the home is on, for the Colony page.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShipPlant {
+    pub reactor: String,
+    pub homes_a_reactor: f64,
+    /// One reactor's watts, how many the ship has, and the homes they feed.
+    pub watts_each: f64,
+    pub reactors: u64,
+    pub homes: f64,
+}
+
+impl ShipPlant {
+    /// The reactors of a ship of `rings` rings with `homes_a_ring` homes on each. A ring has its own,
+    /// a part of a section counting as a whole one, so it keeps its power when the disc leaves it.
+    pub fn new(data: &ShipPowerData, homes_a_ring: f64, rings: usize) -> Self {
+        let rings = rings as u64;
+        Self {
+            reactor: data.reactor.clone(),
+            homes_a_reactor: data.homes_a_reactor,
+            watts_each: data.electric_watts,
+            reactors: rings * (homes_a_ring / data.homes_a_reactor).ceil() as u64,
+            homes: rings as f64 * homes_a_ring,
+        }
+    }
+
+    pub fn watts(&self) -> f64 {
+        self.watts_each * self.reactors as f64
+    }
+}
+
+/// The reactors of the ship the world shows, counted from the homes its generator gave it. None until
+/// both are loaded.
+pub fn plant(data: &DataStore) -> Option<ShipPlant> {
+    let ship = data.get::<crate::ship_air::ShipAirModel>(crate::ship_air::MODEL_KEY)?;
+    Some(ShipPlant::new(data.get::<ShipPowerData>(DATA_KEY)?, ship.size.homes, ship.rings))
 }
 
 impl ShipPowerData {
     pub fn parse(text: &str) -> Result<Self, String> {
-        ron::from_str(text).map_err(|e| e.to_string())
+        let d: Self = ron::from_str(text).map_err(|e| e.to_string())?;
+        if !(d.homes_a_reactor.is_finite() && d.homes_a_reactor >= 1.0) {
+            return Err("homes_a_reactor must be 1 or more".to_string());
+        }
+        Ok(d)
     }
 
     /// The data directory's copy, or the shipped one.

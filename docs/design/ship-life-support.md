@@ -572,7 +572,11 @@ through a mirror, during the closed-loop review) gives "Power plant output, net
 2x30 MW(e)", and a home draws what the plant delivers, so `data/ship_power.ron`
 carries the net 30 MWe since 2026-10-23. At the family home's 61.8 kWh a day
 (2.6 kW) one reactor carries about 11,500 such homes, which is what
-"effectively unlimited" means: no home comes near it.
+"effectively unlimited" means: no home comes near it. *Since 2026-12-22* the ship
+has one for every 500 homes, the operator's rule of 2026-12-15, so 70 on the steel
+ship, counted from the homes its generator gives it (`homes_a_reactor`,
+`ship_power::ShipPlant`; [mothership-master-plan.md](mothership-master-plan.md) 1.24
+has their weight, fuel and heat). Colony's Power card says how many.
 
 **How the modes behave now.**
 
@@ -790,20 +794,20 @@ and one over the living room for the home's own air.
 `the_cell_home_holds_every_air_and_returns_its_water` measures it as section 10 measures the
 acre's homes: the household's machines (the surface's and the pod's) on p1 of the world ship, every
 bed and tower sown, a day to settle and a day measured. The figures are 2026-12-22's, since the home
-stands open under the ring's roof (12.9): its garden, grass and coop are the ring's air, and its own is
+stands open under the ring's roof (12.9) and its greenhouses have pitched ones: its garden, grass and coop are the ring's air, and its own is
 the house and the four greenhouses.
 
 | | One-person homestead |
 |---|---|
-| The house's own air | 442.5 m3 (`own_home_air_m3`), airing into the ring at 47 m3 an hour; nothing leaked overboard |
-| Grow rooms, m3: humidity held | warm 720, temperate 262.5, cool 245, tropical 245: each 75.0%; the pod's workshop 147, in the house's air: 54.0% over the day |
+| The house's own air | 365 m3 (`own_home_air_m3`), airing into the ring at 47 m3 an hour; nothing leaked overboard |
+| Grow rooms, m3: humidity held | warm 720, temperate, cool and tropical 245 each, all at 75.0%; the pod's workshop 147, in the house's air: 54.0% over the day |
 | The home's own air | 50.0% |
 | Breathed into its air, L a day | 363.8: the tropical towers 236.0, the warm beds 64.9, the cool and temperate beds 30.0 each, the person 1.8, the mushroom tent 1.2 |
-| Returned by the coils | 283.3 L a day of the 363.8 (at the day's end the tropical pair handing back 221.0 L a day, the warm one 20.8, the cool 15.0, the temperate 13.9, the house's the rest); none condensed on a wall |
-| Gone into the ring's air | 80.5 L a day, through the greenhouses' glass and the house's airing; the ring's own condensers take it from there |
+| Returned by the coils | 284.3 L a day of the 363.8 (at the day's end the tropical pair handing back 221.0 L a day, the warm one 20.8, the cool and the temperate 15.0 each, the house's the rest); none condensed on a wall |
+| Gone into the ring's air | 79.5 L a day, through the greenhouses' glass and the house's airing; the ring's own condensers take it from there |
 | Drawn by the irrigation / kept by the crops | 381.8 / 19.9 L a day |
-| Air handlers | 327 W together over the day, 54.6 W a unit (`average_watts` in home_cell.ron); at the day's end the tropical pair at 36% of their airflow, the warm one at 7%, the cool and temperate at 5% |
-| House air CO2 over the day | 737 to 781 ppm, 366 above the ring's 401: one person's breath in 47 m3 an hour. The crops took up 1.81 kg, the person and the tent breathed out 1.37 (the person about 0.78); oxygen 1.30 kg made, 1.08 used; the scrubber idle |
+| Air handlers | 329 W together over the day, 54.8 W a unit (`average_watts` in home_cell.ron); at the day's end the tropical pair at 36% of their airflow, the warm one at 7%, the cool and temperate at 5% |
+| House air CO2 over the day | 747 to 787 ppm, 371 above the ring's 401: one person's breath in 47 m3 an hour. The crops took up 1.81 kg, the person and the tent breathed out 1.37 (the person about 0.78); oxygen 1.30 kg made, 1.08 used; the scrubber idle |
 
 Until 2026-12-22 the whole plot was one sealed air of 7,640 m3, measured 2026-12-20: the coils returned
 363.7 L a day, the handlers drew 595 W together (99.1 a unit), and the home's CO2 kept to 376 to 411 ppm,
@@ -1107,8 +1111,8 @@ plot, 7,640 m3, though 1,429 of its 1,870 m2 is garden and grass that has stood 
 roof since 2026-12-19 (BUG-566). Since 2026-12-22 (rung c2) a home whose design says `open_roof`
 has air of its own only under its own lids, the slabs in its design's `floors`:
 
-- **Its own air is its house and its four greenhouses**, 1,915 m3 with the rooms in them
-  (`ship_space::home_air_volume_m3`). A person in the garden, on the grass or in the coop breathes the
+- **Its own air is its house and its four greenhouses**, 1,820 m3 with the rooms in them
+  (`ship_space::home_air_volume_m3`; 1,915 until the greenhouses' glass was pitched, 2026-12-22). A person in the garden, on the grass or in the coop breathes the
   ring's air, and so does a crop planted there.
 - **The greenhouses leak into the ring**, not into the house: the ring's air is on every side of them
   and over their glass, so each leaks half its whole box an hour (`AirMap::leak_per_hour`), where a

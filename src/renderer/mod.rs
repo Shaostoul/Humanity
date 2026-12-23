@@ -44,6 +44,7 @@ pub mod sun_disc;
 /// taps) and the numbers the present pass adds the glare with.
 pub mod sun_glare;
 /// Screen-tile light binning (clustering L1).
+pub mod lamp_slabs;
 pub mod light_tiles;
 /// Positioned, sized environmental effects (storms, fog banks, fires) that
 /// every consumer reads the same way. See docs/design/environment-fields.md.
@@ -862,6 +863,8 @@ pub struct Renderer {
     /// The box round every scene light's range (`light::reach_rows`, `CameraUniforms::lamp_reach`):
     /// worked out with each upload of the lights, stamped wherever their count is.
     lamp_reach: [[f32; 4]; 2],
+    /// {"lamp_slabs":"0"} (engine/ipc.rs): every pixel asks every lamp again, for measuring.
+    pub lamp_slabs_off: bool,
     /// Underwater extinction strength (v0.1054): 0 = unlimited visibility (the
     /// old behaviour), 1 = full physical seawater absorption. Driven by the
     /// Settings "Underwater clarity" slider, and zero unless the camera is
@@ -2108,6 +2111,7 @@ impl Renderer {
             ring_shade_off: false,
             ring_wide_off: false,
             lamp_reach: [[0.0; 4]; 2],
+            lamp_slabs_off: false,
             underwater_ext: 0.0,
             water_caster_mats: Vec::new(),
             cloud_temporal: None,
@@ -2600,6 +2604,11 @@ impl Renderer {
         // the authoritative copy). (v0.571)
         self.cur_lights = lights.to_vec();
         self.lamp_reach = light::reach_rows(lights);
+        // Which of them can reach each part of that box (lamp_slabs.rs); row 1's w says it is there.
+        if let Some(bits) = lamp_slabs::bits(lights, &self.lamp_reach).filter(|_| !self.lamp_slabs_off) {
+            self.queue.write_buffer(&self.tile_indices_buffer, 0, bytemuck::cast_slice(&bits));
+            self.lamp_reach[1][3] = 1.0;
+        }
     }
 
     /// Upload the frame's environment regions (v0.1329).

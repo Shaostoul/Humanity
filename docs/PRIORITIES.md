@@ -81,6 +81,13 @@ items included, until the operator changes it.
   home of 2026-12-18 already covers.
 - **Heat as a ship mechanic** (operator, 2026-12-15; mothership-master-plan.md 1.8): radiators
   and heat capacity as parts players build and repair. Waits for the operator to pick it.
+- **The renderer plan, finished** (operator, 2026-12-22: "Let's make sure we have absolutely everything
+  we need to make the game look realistic and all kinds of cool not realistic visual effects."):
+  `docs/design/renderer-roadmap.md`, section 0 has the true state and the order. It stopped on 2026-11-21
+  because this list never named it. First: a model's own metal, gloss and relief, with reflections.
+  Teleports, shields, holograms, portals and cartoon looks: `docs/design/visual-effects.md`. All of it is
+  to be built ("Let's implement everything. Keep blur off by default."), and every effect stands in a row on
+  the first street outside the home.
 - **0. The ship and the playable game** (arc C below): life support, the garden, building and
   survival before rendering.
 - **1. Environment regions** (environment-fields.md): the rest of the arc BUG-080 opened.

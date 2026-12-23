@@ -319,6 +319,10 @@ bundled one.
 
 ### What a result means
 
+- **A speed failure never blocks a push (operator, 2026-12-22).** "At this point I'd ignore speed failures.
+  We're doing too much at once. The only thing that matters is it works by not crashing." A test whose only
+  complaint is that something took too long on this busy PC is named in the commit and passed over: not
+  rerun, not chased. A crash, a panic or a wrong result still blocks.
 - **A full run that passed is not run again.** The pass is recorded against the identity of the whole
   checkout (the commit's tree, every changed or untracked file's content, `rustc -V`, the features). A
   full run on the same identity is refused, exit 0, naming when it passed. A run with a filter is
@@ -402,6 +406,13 @@ The causes found so far (the 2026-11-15 sweep and since), so the next timing tes
   the subject, and never divided by less than 1 (`tests_cost::Timed::cost`). The thread's own CPU time
   is no help: a load that lasts the whole run slows it too. Prove it both ways: busy threads on every
   logical processor must not fail it, and a spin of known cost planted in the measured path must.
+- **A page's or a widget's drawing has its yardstick ready:** `gui::headless::Yardstick`
+  (`src/gui/headless.rs`, 2026-12-22). Call `turn(ms)` after each timed frame, 100 or more of them,
+  and hold `times()` under a limit. It draws forty plain buttons, egui's own work rather than
+  arithmetic, because the drawing judged is mostly egui too: a slower egui or an unoptimised build
+  then slows both. It compares ten turns at a time. Never write a limit in milliseconds for one: the
+  top menu's failed on GitHub's slower machines with the menu unchanged (BUG-680). Set the limit at
+  about twice what it reads, and see it red with the real mistake planted.
 - **Size a hang guard for a machine whose every core is busy:** Windows lets a starved below-normal
   thread wait about four seconds before it boosts it.
 - **A value held for the whole process (a static) that one test switches is never read by a test

@@ -716,7 +716,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                                         egui::Button::new(RichText::new("↩").size(theme.font_size_body).color(chan))
                                             .min_size(Vec2::new(26.0, 22.0))
                                             .corner_radius(CornerRadius::same(4))
-                                    ).on_hover_text(humanity_core::i18n::t("chat.reply")).clicked() {
+                                    ).called(humanity_core::i18n::t("chat.reply")).hint("chat.reply_hint").clicked() {
                                         pending_reply = Some(reply::context_for(msg, &state.chat.chat_active_channel, target_ts));
                                     }
                                     if !is_private_channel(&msg.channel) && ui.add(
@@ -762,7 +762,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                                         egui::Button::new(RichText::new("∞").size(theme.font_size_body).color(chan))
                                             .min_size(Vec2::new(26.0, 22.0))
                                             .corner_radius(CornerRadius::same(4))
-                                    ).on_hover_text(humanity_core::i18n::t("chat.all_reactions"));
+                                    ).called(humanity_core::i18n::t("chat.all_reactions")).hint("chat.all_reactions_hint");
                                     let inf_popup_id = egui::Id::unique(("react_inf_popup", target_ts));
                                     crate::gui::widgets::drop_down::drop_down(
                                         &inf_resp, inf_popup_id, false,

@@ -19,6 +19,8 @@
     "name/Steel balustrade": "钢栏杆",
     "note/A guard, not a solid wall: steel posts, balusters under 100 mm apart and a top rail (the guard structure type). Make the wall as tall as the guard, 1.0 m in the homestead.": "这是护栏，不是实心墙：钢立柱、间距小于 100 mm 的栏杆条，以及顶部横杆（即护栏这种结构类型）。墙要与护栏一样高，家园里为 1.0 m。",
     "name/Oak balustrade": "橡木栏杆",
-    "note/A guard in oak: posts, balusters under 100 mm apart and a top rail (the guard structure type). Make the wall as tall as the guard, 1.0 m in the homestead.": "橡木护栏：立柱、间距小于 100 mm 的栏杆条，以及顶部横杆（即护栏这种结构类型）。墙要与护栏一样高，家园里为 1.0 m。"
+    "note/A guard in oak: posts, balusters under 100 mm apart and a top rail (the guard structure type). Make the wall as tall as the guard, 1.0 m in the homestead.": "橡木护栏：立柱、间距小于 100 mm 的栏杆条，以及顶部横杆（即护栏这种结构类型）。墙要与护栏一样高，家园里为 1.0 m。",
+    "name/Greenhouse glass": "温室玻璃",
+    "note/Tempered panes in an aluminium frame on a low solid wall. The wall keeps soil and barrows off the glass; the frame is painted as your home's trim.": "钢化玻璃板装在铝骨架里，立在一道矮实墙上。矮墙不让泥土和手推车碰到玻璃；骨架的漆色随你家的饰边。"
   }
 }

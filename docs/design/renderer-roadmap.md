@@ -35,6 +35,115 @@ the scene pass (graphics-settings.md); the homestead's ground hall's scene pass 
 (renderer.md). The game does not reach 120 frames a second there today, which is why upscaling
 (section 3) is part of the first rung, not an afterthought.
 
+## 0. Where this plan stands (checked against the code, 2026-12-22)
+
+The operator, 2026-11-12: "Let's make sure we properly fully develop everything and include everything."
+And on 2026-12-22, when a model's metal turned out to be lost: "I thought I asked you to fully implement
+rendering, lighting, particles, etc. a long while ago? Let's make sure we have absolutely everything we
+need to make the game look realistic and all kinds of cool not realistic visual effects."
+
+He was right. Rungs 1a and 1b were built on 2026-11-13 and 14 and mirrors on 2026-11-21; then the plan
+stopped, because `docs/PRIORITIES.md` never named it. It does now.
+
+| Rung | State |
+|---|---|
+| 1a, 1b Temporal anti-aliasing, hashed alpha | **Built** |
+| 1c Edges only (SMAA) | Not built |
+| 2 Render scale and upscaling | Not built |
+| 3 Reflections | **Mirrors only.** Metal, glass, polished floors and wet ground reflect nothing |
+| 4 Skin, cloth, clearcoat, eyes, teeth | Not built |
+| 5 Real light units, eye adaptation, bloom, HDR output | Not built. `bloom.rs` is compiled and never applied; the one tonemap (hdr-scene-target.md increment 5) comes first |
+| 6 Decals | Not built (the "decal" in the terrain code is a road's height above the ground) |
+| 7 Surface relief | Not built |
+| 8 Depth of field, motion blur, photo mode | Not built |
+| 9 Ambient occlusion indoors, volumetric fog, order-independent transparency, colour grading | Not built |
+
+**Everything is to be built, starting now** (the operator, 2026-12-22, on the list of what is missing:
+"Let's implement everything. Keep blur off by default."). So depth of field and motion blur are choices a
+person turns on. A session of its own has the plan since that day; a model's own material and reflections (rungs 0,
+3a, 3b) are with the 3D models session, and `docs/design/visual-effects.md` with a third.
+
+**Two gaps this plan did not list:**
+
+- **A model file's own material.** The game reads only a model's first primitive and its base colour
+  picture (`decode_base_color_texture` in `src/assets/mod.rs`), so its metal, gloss, relief and glow are
+  dropped, and every machine model draws matt. The model viewer in Files already reads them all
+  (`src/gui/model_view/gpu.rs`). This is rung 0 below.
+- **Particles are mostly unused.** `data/particles.ron` defines 15 effects; play uses seven (rain, snow,
+  dust, sparks, drifting leaves, dive bubbles, space dust). Fire, smoke, explosion, engine exhaust,
+  welding, healing, magic sparkle and bubbles are never started. The sprites are flat, take no light from
+  lamps and cut hard edges where they meet a surface.
+
+**The order from here.** Rung 0, a model's own material, together with rung 3a and 3b, because metal with
+nothing to reflect draws dark. Then 5 (one brightness, then bloom), 9's ambient occlusion, 6, 9's
+volumetric fog, 4, 7, 8, 1c, 2, 5c. Upscaling moves back because he plays at native resolution. Nothing is
+dropped.
+
+**Nine more realism gaps** (a read of the code on 2026-12-22; costs are estimates). A star marks one that
+has a design of its own elsewhere, which this plan had not named.
+
+| # | What is missing | How | Cost | Needs |
+|---|---|---|---|---|
+| 1 | Furniture, crops and near trees sparkle far away and blur up close: a model's picture has no smaller copies (`src/renderer/materials.rs`, `mip_level_count: 1`) and is held to 1,024 pixels (`src/assets/mod.rs`) | Smaller copies, 8x anisotropy, BC7, and leaves that keep their cover; `billboard_bake.rs` already builds smaller copies for bark | about 0 ms, a third more picture memory before BC7 | Nothing |
+| 2* | A lit campfire warms you and shows no flame, light or smoke | F3 to F6 of `docs/design/fire-props-and-combustion.md` | 0.3 to 0.6 ms | General particles (`docs/design/visual-effects.md`, block 2) |
+| 3 | On a planet, rain falls through a roof: only the surface mode and the height stop it (`src/engine/frame_particles.rs`) | A height map from above; drops stop at it | about 0.1 ms | Nothing |
+| 4 | A hut on a planet is lit inside by the whole sky, and sunlit ground throws no light up (`sky_ambient`) | How much sky each place sees, from row 3's map; a sun-on-ground term; light probes later | 0.1 ms, probes 0.5 to 1 ms | Row 3 |
+| 5* | Rain never wets the ground and snow never settles (`docs/design/weather-water-roadmap.md`) | Darker, glossier wet ground, puddles in hollows, snow by slope | 0.1 to 0.2 ms | Row 3, rung 3a |
+| 6 | Smoke, steam and dust ignore lamps and cut hard lines into walls | Soft edges, and light from the lamps | 0.2 to 0.6 ms | Block 2 |
+| 7* | The sea mirrors only the sky, the seabed never bends, and clear glass bends nothing (`docs/design/water-rendering.md`) | Refraction and reflection from the scene's copy; caustics | 0.3 to 0.8 ms | Block 5 |
+| 8* | Small objects seem to float (`docs/design/local-light-shadows.md`) | Contact shadows, a short march through the depth | 0.1 to 0.2 ms | A depth pre-pass |
+| 9 | Grass does not part around feet | A small map of who is walking where | under 0.1 ms | Nothing |
+
+Row 1 joins rung 0, since both are about how a model's pictures are read. Rows 3, 4 and 5 are one piece of
+work on one map, and come after rung 5. Unreal effects (teleports, shields, holograms, portals, cartoon
+looks) and the building blocks both halves share: `docs/design/visual-effects.md`.
+
+### 0a. Built, but not finished: outdoors
+
+The operator, 2026-12-22, on the parts listed as working: "Can we make sure those are fully implemented? Not
+missing anything that would make them even better?" A read of the code that day found all of them in play and
+none of them finished. Ordered by how much a person would notice for the least work; costs are estimates.
+
+| # | What is wrong or missing | How | Cost | Needs | How to tell it works |
+|---|---|---|---|---|---|
+| O1 | **Clouds never dim the Sun.** A storm keeps full sunlight and crisp shadows; only textured ground darkens, by up to 35% (`fs_terrain`), and the sea, trees, homes and people not at all | The cover overhead dims the Sun and greys the sky's light; then a cloud shadow map everything reads | 0, then 0.1 to 0.2 ms | one of two free picture slots | noon in a storm: no crisp shadows |
+| O2 | **Moonlight never reaches flat ground at night**, a fault: `fill_gate` in `80-fragment-shared.wgsl` multiplies it by the Sun's height, so it is 0 once the Sun is down. Trees still get it | Gate it by night and by the Moon being up at that place | 0 | nothing | a full Moon shades the dunes, and the sea stays dark from orbit |
+| O3 | The Moon casts no shadow and shines through roofs | The Moon takes over the Sun's shadow maps after dusk | as by day | O2 | a tree's shadow points away from the Moon |
+| O4 | Twilight is too dark and never blue overhead (part of BUG-141): `sky_view_lut.wgsl` treats the air as flat, stops with the Sun 8.6 degrees down, and has no ozone | Curved air and ozone (Hillaire 2020) | under 0.05 ms | rung 5 for the full effect | Sun 8 degrees down: an orange arch under a blue sky |
+| O5 | Thunderstorms have no lightning | The cloud lit from inside, the ground lit for a moment, thunder that comes late | 0.05 ms | the flash limit in `docs/design/visual-effects.md` | a cloud glows from inside |
+| O6 | Light shafts ignore clouds: `godrays.wgsl` reads depth, and clouds write none | Shafts read the clouds' cover | 0.05 ms | nothing | beams through the gaps |
+| O7 | No silver path under the Moon; clouds and sky take no moonlight | The Sun's own terms, for the Moon | 0.1 ms | O2 | the path is there |
+| O8 | **Earth has no tilt, so no seasons** (`body_world_rot` turns it about one upright axis): Silverdale's noon Sun stands at 42 degrees all year, when the real one goes from 19 to 66. A game that teaches must not show that | The real tilt, in every place that asks where the Sun is | 0 | the clock, crops and solar power agree | noon Sun at 19 degrees in December |
+| O9 | Underwater is a tint over the screen (`draw_underwater_tint`), not light lost with depth | Light by depth, caustics, shafts, the bright circle overhead | 0.3 to 0.6 ms | the scene's copy (gap 7) | a hand lamp stays bright at depth |
+| O10 | People and furniture past 16 m cast no shadow, and no edge softens with distance | More near tiles to 240 m (`docs/design/sun-cascades.md`, increments 2 and 3), softer edges (Fernando 2005) | 0.5 to 1 ms | nothing | a person at 50 m has a shadow |
+| O11 | The real wave spectrum is built and off: it runs on the main thread, its wind never turns, and it repeats every 64 and 208 m | Three or four sizes of wave on the graphics card (Tessendorf 2001, Bruneton 2010), the same heights for swimming | 0.3 to 0.6 ms | his word on which sea is the default, asked with both as pictures | no repeat seen from 150 m up |
+| O12 | Lakes are flat sheets | The sea's shading, a lake class in the ocean mask | 0.1 ms | nothing | a lake mirrors the sky and ripples |
+
+Also missing, smaller: distant rain curtains, rainbows, Saturn's rings, other planets' moons, haze coloured by
+direction, waves that break on a shore. Constructed clouds ("Ultra") wait for increments 14 to 16 of the
+environment program and its 4 ms limit; the far cloud rung for its own gates (BUG-079).
+
+### 0b. Built, but not finished: indoors and at night
+
+The same question for lamp shadows, bounced light, smooth edges and mirrors, read from the code on 2026-12-22.
+Smooth edges are finished for the main view; mirrors have finished their first rung; lamp shadows and bounced
+light work with limits a person meets. Costs are estimates.
+
+| # | What is wrong or missing | How | Cost | Needs | How to tell it works |
+|---|---|---|---|---|---|
+| I1 | The pictures that prove lamp shadows and bounced light were taken in a home deleted on 2026-12-18, so nothing checks either today (`tests/visual/vantages.json`) | New places to look from: the home, the square and the street at night | 0 | nothing | the check goes red with the shadow maps off |
+| I2 | A post lamp's shadows stop 5.3 m away while its light reaches 16 m (`shadow_reach`) | The reach comes from the light's real brightness | 0.1 to 0.3 ms | nothing | a person 4 m from a post casts a shadow |
+| I3 | The mirror has jagged edges and hard-cut hair, black windows, no sky and no ring in it, and things behind you can lose their lamp shadow in the glass | The main view's jitter and hashed hair, then its sky | about 0 | nothing | smooth edges in `home-mirror` |
+| I4 | Moving things that share one shape can leave a trail: doors, farm animals, vehicle parts (`MotionBook::turn`) | Movement kept for each object, not each shape | 0 | nothing | an opening door leaves no trail |
+| I5 | **No daylight bounces in through windows or doorways;** only a glass roof passes light (`gi_sun_path`), so a roofed room's bounced light is the same at noon and at midnight. Settings says "lamps and windows", which this makes true | Openings in each room's box | 0.05 to 0.15 ms | nothing | the kitchen at noon is brightest by its window |
+| I6 | **A flashlight, headlamp or lantern gives no light at all;** they are only rows in `data/items.csv` | A held light with a beam and a shadow, its reach and life as data | 0.1 to 0.2 ms | nothing | a beam and a shadow on a wall |
+| I7 | **Lamps shine through walls.** Eight lamps have shadows (`data/gui/shadow_levels.json`); every other lamp passes walls and shut doors | Shadow maps of what stands still, kept for every near lamp, as another layer of the same atlas, made again when something moves and obeying the one off switch for reuse | 0.5 to 1 ms, 64 MB | nothing | a dark room beside a lit one stays dark |
+| I8 | Streets have no lamps, and near neighbours' gardens stay dark while far ones show their lamps | Street lamps and window glow (Colony spaceship, after the standing homes) | 0.2 to 0.5 ms | I7 to keep them out of rooms | pools of light on the street |
+| I9 | Shadows are as sharp far from a thing as beside it | Softer with distance (Fernando 2005) | 0.3 to 0.5 ms | each lamp's size | a chair leg's shadow is sharp only at the floor |
+| I10 | Screens light nothing, and panel lamps make round highlights | Screens as lights; panel-shaped highlights (Heitz 2016, BSD-style code) | 0.3 to 0.5 ms | I7 | the room takes the screen's colour |
+| I11 | Furniture and people neither block nor bounce light in a room | The room's contents as small blocks (Majercik 2021) | 0.2 to 0.4 ms | indoor contact shading | darker under a table |
+| I12 | Ray-traced lamp shadows | A choice for cards that can (his can): the pinned wgpu offers it on DirectX 12 as an experiment, with `dxcompiler.dll` beside the exe | 2 to 3 ms | a finding on that file's licence first | every lamp casts a shadow |
+
 ## 1. What the renderer has, and what it lacks (read from the code, 2026-11-12)
 
 The coordinator's audit of 2026-11-10 (the journal) was checked against the code. It holds, with
