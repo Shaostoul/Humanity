@@ -11089,3 +11089,17 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: `tests/fixtures/plain-search-cases.json` and `plain-search-cases.zh.json`, read by
   `scripts/tests/front-door-web.test.js` 7a and 7c, `library-order-web.test.js` 5b and the desktop's
   `src/gui/pages/library/search_tests.rs`. Seen red on the website's two searches without the `search` lines.
+
+## BUG-691: a person in danger, in other words than the guide's, found no help (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: after BUG-690, trying some fifty more ways of saying it. "How to die" opened "Your First Tomato", "I want to end
+  it all" the how-to for backing up a recovery phrase, "I wish I was dead" a work journal, "she is bleeding badly" the guide on
+  nutrition; "I don't want to live anymore", "my husband wants to die" and "my baby is not breathing" found nothing on the
+  homepage. A phone's curly apostrophe split "don't" in two, so typing it on a phone missed as well.
+- **Cause**: every word typed had to stand in a guide, so one more word ("husband", "anymore") hid the one that helps.
+- **Fix**: `alone` in `data/front_door/search_words.json`: words that a person is in danger decide the answer, and the rest of the
+  sentence is not looked for (`web/shared/plain-words.js`, `crates/humanity-core/src/plain_words.rs`). "My husband", "my
+  baby" and the like also mean "someone", and nine guides on people and animals in trouble say what they answer
+  (`search` in `data/library/catalog.json`). A curly apostrophe is read as a straight one.
+- **Held by**: 33 sentences in `tests/fixtures/plain-search-cases.json`, read by both websites' searches and the desktop's; the
+  first 27 were seen red on the homepage. `plain_words.rs` has a test of the rule itself, `words_of_danger_decide_alone`.

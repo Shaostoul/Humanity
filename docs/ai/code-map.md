@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2228 Rust files (1,049,231 lines) under `src/` and `crates/*/src/`; 233 JavaScript files (140,291 lines) under `web/`.
+2228 Rust files (1,049,253 lines) under `src/` and `crates/*/src/`; 233 JavaScript files (140,295 lines) under `web/`.
 
 ## Folders
 
@@ -191,7 +191,7 @@
 - `lod_registry.rs` (89): Per-ITEM-TYPE LOD category registry (v0.971 generalization of the vegetation rung-2a registry): every kind of thing with detail stages - vegetation, creatures, water, planet terrain - gets a row in... Main items: LodCategory, categories, category.
 - `look_data.rs` (419): THE LOOK'S DATA, read (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: BaseShared, BodyBase, DetailTargets, Binding, GarmentData, DETAIL_UNIT_M.
 - `merge_patch.rs` (138): JSON Merge Patch, RFC 7396 (https://www.rfc-editor.org/rfc/rfc7396): how one program tells another what changed in a JSON document without sending the whole of it. Main items: apply, diff.
-- `plain_words.rs` (282): Searching in plain words (docs/design/front-door.md, section 7.4; 2026-12-22): a person types what is wrong in their own words ("my basil is dying"), and the guides are written in one spelling. Main items: PlainWords, Groups, Doc, holds, found, rank, best_passage.
+- `plain_words.rs` (304): Searching in plain words (docs/design/front-door.md, section 7.4; 2026-12-22): a person types what is wrong in their own words ("my basil is dying"), and the guides are written in one spelling. Main items: PlainWords, Groups, Doc, holds, found, rank, best_passage.
 - `platform.rs` (92): What differs by platform: the Windows registry, the phone's device facts, key file and Java calls (the submodules below), and two WASM-only helpers. Main items: current_time_secs, load_asset_bytes_async.
 - `play_journal.rs` (477): The play journal (docs/design/play-journal.md, rung 1): what happened while the game ran, by kind, in small capped files a Claude session reads through the dev MCP (`dev_play_journal`, `dev_play_ma... Main items: MarkAsk, Seen, Now, dir_for, start, dir, record, event_line (+13 more).
 - `player_look.rs` (552): How another player looks, in a shared world (2026-09-29, Tier D). Main items: SliderBlock, DetailBlock, DetailSliderView, LookWear, LookIds, PlayerLook, clean_shape_id, clean_shape (+15 more).
@@ -2407,7 +2407,7 @@
 - `own-fingerprint.js` (91): own-fingerprint.js: a person's OWN key fingerprint, in words (2026-11-21, the owner branch's Main items: words, hintOn, fill, showOnSettings.
 - `person-controls.js` (144): ── person-controls.js ──────────────────────────────────────────────────── Main items: lower, controlsFrom, mb, isDefault, readAll, get, set, levelOf (+2 more).
 - `phrase-cover.js` (202): ── phrase-cover.js ───────────────────────────────────────────────────────── Main items: say, cover, words, code.
-- `plain-words.js` (147): Searching in plain words (docs/design/front-door.md, section 7.4): a person types what is wrong in Main items: forms, tableNames, read, load, groupsOf, wordAt, holds, found (+3 more).
+- `plain-words.js` (151): Searching in plain words (docs/design/front-door.md, section 7.4): a person types what is wrong in Main items: forms, tableNames, read, load, groupsOf, wordAt, holds, found (+3 more).
 - `pq-identity.js` (356): HumanityOS, PQ Identity Bridge (Phase 0–8 client integration) Main items: getJson, postJson, resolveDid, listCredentials, getCredential, getTrustScore, listProposals, getProposal (+19 more).
 - `pq-object.js` (805): pq-object.js, build + sign Humanity Network signed objects in the browser. Main items: _b64, _b64d, _hex, buildSignedObject, submissionFields, objectProblem, signatureChecks, verifyObjectSubmission (+31 more).
 - `pq-relay-auth.js` (321): pq-relay-auth.js, shared helper for Dilithium-signed relay REST auth Main items: getPqSignedAuth, getPqIdentity, getPqDmStoreKey, getPqTasksKey, getPqStuffKey, getPqNotesKey, getPqOrgsKey, getPqDmKeys (+3 more).

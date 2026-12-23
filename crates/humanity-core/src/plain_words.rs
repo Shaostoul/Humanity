@@ -4,8 +4,8 @@
 //! (src/how_to/view.rs) share. The website's copy is `web/shared/plain-words.js`, function by
 //! function, and both are held to the same examples, `tests/fixtures/plain-search-cases.json`.
 //!
-//! The words are `data/front_door/search_words.json`: rows of words that mean the same, the small
-//! words to drop, and the tables whose names stand for something (a plant's name, from
+//! The words are `data/front_door/search_words.json`: rows of words that a person is in danger, which
+//! decide alone, rows of words that mean the same, the small words to drop, and the tables whose names stand for something (a plant's name, from
 //! data/plants.csv, stands for "my plant"). A guide's own words for what it answers are its
 //! `search` in data/library/catalog.json.
 //!
@@ -18,6 +18,8 @@ use std::path::Path;
 /// The words a search reads. The default knows none: it splits at spaces and nothing more.
 #[derive(Debug, Default, Clone)]
 pub struct PlainWords {
+    /// Rows of words that a person is in danger: one of them typed, the rest is not looked for.
+    alone: Vec<Vec<String>>,
     /// Rows of words any one of which answers for the others.
     same: Vec<Vec<String>>,
     /// Small words a question is made of, dropped.
@@ -26,6 +28,8 @@ pub struct PlainWords {
 
 #[derive(serde::Deserialize)]
 struct File {
+    #[serde(default)]
+    alone: Vec<Vec<String>>,
     #[serde(default)]
     same: Vec<Vec<String>>,
     #[serde(default)]
@@ -113,22 +117,28 @@ impl PlainWords {
                 same.push(row);
             }
         }
-        PlainWords { same, ignore: file.ignore }
+        PlainWords { alone: file.alone, same, ignore: file.ignore }
     }
 
     /// What was typed as groups: "throwing up" becomes the vomit row, "basil" the plant's own; the
-    /// small words are dropped.
+    /// small words are dropped. Words that a person is in danger ("wants to die") are the only group,
+    /// whatever else was typed.
     pub fn groups(&self, typed: &str) -> Groups {
         if typed.trim().is_empty() {
             return Vec::new();
         }
-        let kept: String = typed.to_lowercase().chars().map(|c| if c.is_alphanumeric() || c == '\'' || c == '-' { c } else { ' ' }).collect();
+        // A phone types ’ where the words here have '.
+        let kept: String = typed.to_lowercase().chars().map(|c| if c == '\u{2019}' { '\'' } else { c }).map(|c| if c.is_alphanumeric() || c == '\'' || c == '-' { c } else { ' ' }).collect();
         let mut text = format!(" {} ", kept.split_whitespace().collect::<Vec<_>>().join(" "));
+        let whole = |p: &String| if p.chars().any(unspaced) { p.clone() } else { format!(" {p} ") };
+        if let Some(row) = self.alone.iter().find(|row| row.iter().any(|p| text.contains(&whole(p)))) {
+            return vec![row.clone()];
+        }
         let mut groups: Groups = Vec::new();
         let mut phrases: Vec<(&String, &Vec<String>)> = self.same.iter().flat_map(|row| row.iter().map(move |p| (p, row))).filter(|(p, _)| p.contains(' ') || p.chars().any(unspaced)).collect();
         phrases.sort_by_key(|(p, _)| std::cmp::Reverse(p.chars().count()));
         for (p, row) in phrases {
-            let at = if p.chars().any(unspaced) { p.clone() } else { format!(" {p} ") };
+            let at = whole(p);
             if text.contains(&at) {
                 groups.push(row.clone());
                 text = text.replacen(&at, " ", 1);
@@ -229,7 +239,7 @@ mod tests {
 
     fn words(same: &[&[&str]], ignore: &[&str]) -> PlainWords {
         let own = |list: &[&str]| list.iter().map(|w| w.to_string()).collect::<Vec<_>>();
-        PlainWords { same: same.iter().map(|row| own(row)).collect(), ignore: own(ignore) }
+        PlainWords { alone: Vec::new(), same: same.iter().map(|row| own(row)).collect(), ignore: own(ignore) }
     }
 
     /// Every word group must match, any one word of a group does, and a phrase goes first.
@@ -240,6 +250,18 @@ mod tests {
         assert_eq!(w.groups("is my LEAF b"), vec![vec!["leaf".to_string(), "leaf".into(), "leaves".into()]]);
         assert!(w.groups("is my").is_empty(), "only small words: nothing was asked");
         assert!(!found("anything", &Vec::new()));
+    }
+
+    /// Words that a person is in danger are looked for alone: the rest of the sentence would hide the
+    /// guide that helps. A phone's ’ is the same as '.
+    #[test]
+    fn words_of_danger_decide_alone() {
+        let danger = vec!["wants to die".to_string(), "don't want to live".into()];
+        let w = PlainWords { alone: vec![danger.clone()], ..words(&[&["leaf", "leaves"]], &["my"]) };
+        for typed in ["My husband wants to die", "I don’t want to live like this", "wants to die, leaf"] {
+            assert_eq!(w.groups(typed), vec![danger.clone()], "{typed}");
+        }
+        assert_eq!(w.groups("my leaf died").len(), 2, "every other word is still looked for");
     }
 
     /// Chinese is written without spaces: a row's phrase is found anywhere in it, the small words are

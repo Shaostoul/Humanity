@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, a person in danger decides what a search shows (BUG-691, front-door.md section 7.4)
+
+What a person sees: typing that someone wants to die, is not breathing, is bleeding badly or took too many pills, in any
+sentence, shows the guide that helps first, in every guide search of the website and the app. Hurt people and sick animals
+find their guides too. Updated in the commit: front-door.md, BUGS.md. To check: nothing else describes the search's words.
+
 ### 2026-12-22, everything else is made at home too, and spinning gives thread
 
 What a person sees: clothes, bags, blankets, power tools, lamps, kitchen things, instruments, books and paper are in

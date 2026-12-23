@@ -492,7 +492,7 @@
         },
         {
           "title": "Animal Health and Disease",
-          "src": "docs/user/skills/animal_health_and_disease.md",
+          "src": "docs/user/skills/animal_health_and_disease.md", "search": "my animals, dogs, cats, chickens, hens, goats, sheep, cows, pigs, horses, rabbits: sick, dying, died, dead, hurt, limping, not eating",
           "tags": [
             "guide",
             "real",
@@ -726,7 +726,7 @@
         },
         {
           "title": "Where Your Own Electrical Work Stops",
-          "src": "docs/user/skills/where_your_electrical_work_stops.md",
+          "src": "docs/user/skills/where_your_electrical_work_stops.md", "search": "electrocuted, electric shock, someone got shocked",
           "tags": [
             "guide",
             "real",
@@ -858,7 +858,7 @@
       "docs": [
         {
           "title": "How Your Body Works",
-          "src": "docs/user/skills/how_your_body_works.md",
+          "src": "docs/user/skills/how_your_body_works.md", "search": "having a stroke, signs of a stroke; severe allergic reaction, anaphylaxis; sepsis; poisoned, poisoning, swallowed or drank poison, bleach; what is normal: pulse, breathing, temperature",
           "tags": [
             "guide",
             "real",
@@ -869,7 +869,7 @@
         },
         {
           "title": "First Aid Until Help Arrives",
-          "src": "docs/user/skills/first_aid_until_help_arrives.md",
+          "src": "docs/user/skills/first_aid_until_help_arrives.md", "search": "I am dying, someone is dying; not breathing, can't breathe; unconscious, fainted, collapsed; choking; heart attack, chest pain; overdose; someone is hurt, injured, bleeding; seizure; broken bone, head injury",
           "tags": [
             "guide",
             "real",
@@ -925,7 +925,7 @@
         },
         {
           "title": "Treating Burns",
-          "src": "docs/user/skills/treating_burns.md",
+          "src": "docs/user/skills/treating_burns.md", "search": "burned, burnt, I burned my hand, a burn, scalded, sunburn",
           "tags": [
             "guide",
             "real",
@@ -935,7 +935,7 @@
         },
         {
           "title": "Bleeding and Wounds",
-          "src": "docs/user/skills/bleeding_and_wounds.md",
+          "src": "docs/user/skills/bleeding_and_wounds.md", "search": "bleeding, bleeding badly, won't stop bleeding; I cut myself, a cut, a wound, a deep wound, stitches",
           "tags": [
             "guide",
             "real"
@@ -981,7 +981,7 @@
         },
         {
           "title": "Mental Health Under Strain",
-          "src": "docs/user/skills/mental_health_under_strain.md", "search": "I want to die, wanting to die, I don't want to live, dont want to live, want to kill myself, killing myself, end my life, suicide, suicidal, self-harm; my friend, my family, my child, someone wants to die, is suicidal, talks about suicide; depressed, depression, hopeless; anxious, anxiety, panic attack, stressed; lonely, loneliness, grief; can't sleep, trouble sleeping",
+          "src": "docs/user/skills/mental_health_under_strain.md", "search": "I want to die, wanting to die, I don't want to live, dont want to live, want to kill myself, killing myself, end my life, suicide, suicidal, self-harm; my friend, my family, my child, someone wants to die, is suicidal, talks about suicide; someone died, my friend died, dead, death, grief; depressed, depression, hopeless, I can't go on, can't cope; anxious, anxiety, panic attack, stressed; lonely, loneliness; can't sleep, trouble sleeping",
           "tags": [
             "guide",
             "real",
@@ -1119,7 +1119,7 @@
         },
         {
           "title": "Floating and Boats",
-          "src": "docs/user/skills/floating_and_boats.md",
+          "src": "docs/user/skills/floating_and_boats.md", "search": "drowning, someone is drowning, fell in the water; life jacket, cold water",
           "tags": [
             "guide",
             "real",

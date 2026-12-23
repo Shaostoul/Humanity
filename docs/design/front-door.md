@@ -557,6 +557,13 @@ is dying", "basil" and "plant dying" found no guide. Four things were missing:
   Library the title counts most, then `search`, the headings, the tags and the text, and a result
   opens at the section that answers the most of what was typed.
 
+**A person in danger (2026-12-22).** Every word typed must be answered, which is right for a jar lid and wrong for
+"my husband wants to die": no guide says "husband". So `alone` in `search_words.json` holds rows of words that a
+person is in danger (wanting to die, not breathing, a heart attack, an overdose, bleeding badly). When one is typed, the
+rest of the sentence is not looked for, and the first row that is typed decides. It is only for danger to a person. It
+errs on the safe side: "I don't want to live in the city" also shows the guide on mental health. The row `someone` lets
+"my wife" or "my baby" find what a guide says of someone. A language's own list brings its own `alone`.
+
 The examples live in `tests/fixtures/plain-search-cases.json`, one list for all five searches. When
 someone's words find nothing, add them there first and see them fail. Another language's examples are
 `plain-search-cases.<code>.json` beside it (Chinese has them), tried with both ways of cutting. The one difference between
