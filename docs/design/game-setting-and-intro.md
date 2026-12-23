@@ -450,7 +450,7 @@ His list includes "better guns". **The fleet's weapons point at things that are 
 - **People against people: the Arena and drills, and nowhere else.** The Arena is sport, between
   people who both chose it, and it is a simulation: "Like a holodeck or VR sim so it can appear a
   gorey/destructive as it would normally but, "not real" to the fleet" (2026-12-22). Every weapon can be
-  used there and nobody is really hurt ([ship-life-support.md](ship-life-support.md) 13.7). A drill is an attack with crew playing the raiders, in bright vests with
+  used there and nobody is really hurt ([ship-life-support.md](ship-life-support.md) 13.7). A drill is an attack with crew playing the raiders, in bright tops with
   marker weapons ([alien-invasions.md](alien-invasions.md) section 5). There are no human enemies and
   no player war: people settle conflict by vote and by the Accord.
 - **Beings that attack are not human.** An invasion "is an event that'll happen" (2026-12-22), by

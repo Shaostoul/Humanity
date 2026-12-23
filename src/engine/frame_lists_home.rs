@@ -514,6 +514,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         crate::engine::guide::push_line(state, &mut f.ring_lines);
         // The lamps over a door under attack (engine/attacks.rs).
         crate::engine::attacks::push_lamps(state, &mut f.all_objects);
+        crate::engine::attack_jobs::push_steel(state, &mut f.all_objects);
 
         // Elevator CARS (v0.590): a moving floor slab per elevator at its animated
         // height, so you see + stand on the lift. Cached unit box, scaled/posed per car.

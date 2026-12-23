@@ -406,6 +406,7 @@ window.HOS_I18N_EN = {
   },
   "combat": {
     "hits": "{{with}} hits {{target}} for {{damage}}",
+    "marks_out": "A hit: {{target}} is marked out",
     "out_of_reach": "Out of reach - step closer",
     "the_target": "the target"
   },
@@ -2360,6 +2361,12 @@ window.HOS_I18N_EN = {
       "volume": "Vol"
     },
     "sync_not_sealed": "Your notes and settings were not copied to the server. This browser could not seal them with your key, and they are never sent unsealed. They are still here on this device."
+  },
+  "sealing": {
+    "hole_here": "There is a hole here, and the air is rushing out of it! Go up to the homes, or shut yourself in a refuge.",
+    "hole_patched": "The hole in the ship under your ring is patched. New air is filling it again.",
+    "hole_ring": "There is a hole in the ship under your ring, and its air is going out. The ring is so big that this takes days.",
+    "refuge_at": "Your refuge is the steel room at the foot of your lift. With its door shut it keeps one person's air good for about two weeks."
   },
   "secret_field": {
     "box_hint": "Type it here. It shows as dots; the eye beside the box shows what you typed.",
@@ -16084,31 +16091,96 @@ window.HOS_I18N_EN = {
     "unknown": "Not a recovery phrase word: number {{list}}. Check its spelling against your paper."
   },
   "attack": {
+    "braces": "Braces holding it: {{n}}.",
     "card_approach": "{{who}} x {{n}}, out and heading for {{place}}.",
     "card_breach": "{{who}} x {{n}}, breaking down {{place}}. It still stands at {{percent}}%.",
     "card_choice": "You do not have to go: your home is never the target. Fewer or none: Settings > Gameplay > Attacks.",
+    "card_drill": "This is practice. The raiders are crew in bright tops, nobody can be hurt, and everything is left as it was. A hit marks you out for a while. You do not have to come.",
+    "card_drill_warning": "They come out in about {{time}}.",
+    "card_help": "To help without fighting, brace the door from the inside: stand close to it and press {{key}}.",
+    "card_hurt": "The hurt are in {{place}}: stand close to one and press {{key}}. Whoever is bleeding comes first.",
     "card_inside": "{{who}} x {{n}}, inside, {{wants}}.",
+    "card_out": "You are marked out for another {{time}}: they leave you alone, and until then you can only help the hurt.",
     "card_retreat": "{{who}} x {{n}}, leaving.",
     "card_warning": "{{sign}} They will be out in about {{time}}.",
+    "did_stopped": "attackers stopped: {{n}}",
+    "did_treated": "people treated: {{n}}",
+    "drill_called": "The ship is holding a drill at {{place}}, in {{n}} seconds. Crew in bright tops will try to get in. Come and practise if you like.",
+    "drill_crew": "The crew finished the drill at {{place}} without you.",
+    "drill_held": "The drill is over: {{place}} held. Everything is as it was.",
+    "drill_hurt": "The raiders are in. Playing the hurt, in {{place}}: {{who}}. Go and practise first aid there.",
+    "drill_stopped": "The drill is over: they got in, and were stopped before they took anything. Everything is as it was.",
+    "drill_thanks": "Well practised: {{did}}.",
+    "drill_took": "The drill is over: they got in and had what they came for. Everything is as it was.",
+    "drill_treated": "You have treated {{who}}, as practice.",
+    "hurt": {
+      "arm": "an arm that may be broken",
+      "bite": "bitten",
+      "bleeding": "bleeding"
+    },
+    "hurt_some": "Hurt when the door gave: {{who}}. You will find them in {{place}}. The medics will have seen to everybody within the hour, or you can: go to them.",
+    "job": {
+      "brace": "Brace the door",
+      "brace_did": "braces set: {{n}}",
+      "brace_why": "A steel bar across it, wedged into the floor, so the blows go into the deck and not into the latch.",
+      "check": "Check the fingers",
+      "check_why": "Press on a fingertip and let go: it should turn pink again within about two seconds. Pale, blue or numb fingers need an ambulance.",
+      "clean": "Clean the torn edges",
+      "clean_why": "Grind them to bright metal. Paint, rust and oil turn to gas under a weld and leave holes in it.",
+      "cover": "Cover the bite",
+      "cover_why": "A clean dressing that will not stick. In life, a doctor should see any bite that broke the skin within a day.",
+      "dress": "Bandage over the pad",
+      "dress_why": "Leave the pad where it is. If blood soaks through, put another on top of it.",
+      "first_aid": "Give first aid",
+      "first_aid_why": "Press on a bleeding wound with a clean pad and keep pressing. Wash a bite with soap and running water. Hold a hurt arm still.",
+      "fit": "Fit a plate and brace it",
+      "fit_why": "Hold it tight on every side first. A weld pulls the metal as it cools, and a loose plate bends.",
+      "patch": "Patch the door",
+      "patch_why": "One steel plate, welded over the tear.",
+      "press": "Press on the wound",
+      "press_why": "Firmly, with a clean pad, right where the blood comes from. Do not lift it to look: that starts the bleeding again.",
+      "splint": "Splint it where it lies",
+      "splint_why": "Something stiff, padded and tied on gently, that holds the arm above and below the break.",
+      "still": "Keep the arm still",
+      "still_why": "Do not straighten it, and do not test whether it moves.",
+      "test": "Test the door",
+      "test_why": "Run it right open and shut, and look along the weld for cracks.",
+      "warm": "Keep them warm",
+      "warm_why": "Somebody who has lost blood gets cold, and cold blood clots badly. In life, lay them flat as well, and get an ambulance.",
+      "wash": "Wash the bite",
+      "wash_why": "Soap and running water, in life for at least 20 minutes. Bites go bad more often than cuts.",
+      "weld": "Weld the plate on",
+      "weld_why": "A short run on one side, then one on the other, so no part gets hot enough to warp. Look only through a dark lens: the arc burns eyes."
+    },
+    "job_going": "{{what}}: {{time}} left. Press {{key}} or step away to stop.",
+    "job_prompt": "[{{key}}] {{what}}",
+    "medic_did": "The medics have seen to {{who}}.",
     "mended": "The crew have mended {{place}}.",
     "minutes": "{{n}} min",
     "over_crew": "The crew dealt with the attack on {{place}} while you were away.",
     "over_held": "The attack is over: {{place}} held.",
-    "over_stopped": "The attack is over: they got in, and were stopped before they took anything. The crew will mend {{place}}.",
-    "over_took": "The attack is over: they got in and had what they came for. The crew will mend {{place}}.",
+    "over_stopped": "The attack is over: they got in, and were stopped before they took anything. The crew will mend {{place}} within the hour, or you can: go to it.",
+    "over_took": "The attack is over: they got in and had what they came for. The crew will mend {{place}} within the hour, or you can: go to it.",
     "place": {
+      "food_hall": "the food hall",
       "mall_goods_door": "the mall's goods door"
     },
+    "raider": "Raider",
     "seconds": "{{n}} s",
     "sign": {
       "yard_crate": "Something is moving inside a crate in the mall's yard."
     },
+    "thanks": "The ship thanks you: {{did}}. You are paid {{credits}} CR.",
     "title": "Attack: {{place}}",
+    "title_drill": "Drill: {{place}}",
     "title_warning": "Attack warning: {{place}}",
     "wants": {
       "food": "after the food"
     },
-    "warned": "Attack warning. {{sign}} The alarm will shut {{place}}."
+    "warned": "Attack warning. {{sign}} The alarm will shut {{place}}.",
+    "you_are_out": "You are marked out of the drill for {{n}} seconds. Nobody is hurt.",
+    "you_mended": "You have mended {{place}}. The ship pays you {{credits}} CR.",
+    "you_treated": "You have seen to {{who}}. The ship pays you {{credits}} CR."
   },
   "avatar": {
     "abilities": "Abilities",
@@ -16786,6 +16858,17 @@ window.HOS_I18N_EN = {
   },
   "recycling": {
     "left_of_it": "What is left of it is in your backpack: {{pieces}}. The recycler can melt it again."
+  },
+  "refuge": {
+    "bottle": "{{kg}} kg left: {{days}} days for one person",
+    "canisters": "take up {{kg}} kg more: {{days}} days for one person",
+    "gauge_even": "even on both sides: the door opens",
+    "gauge_inside": "{{kpa}} kPa more inside the refuge",
+    "gauge_outside": "{{kpa}} kPa more outside the refuge",
+    "gauge_valve_open": "{{gauge}}, valve open",
+    "let_air_out": "[E] let your air out: there is none to breathe out there",
+    "open_valve": "[E] open the valve (the air pushes on this door with {{push}})",
+    "shut_valve": "[E] shut the valve (the air still pushes with {{push}})"
   },
   "relay_control": {
     "add": "+ Add relay",
@@ -23064,6 +23147,7 @@ window.HOS_I18N_EN = {
       "normal": "Normal",
       "slow": "Slow",
       "real_time": "Real time",
+      "drills": "Drills only",
       "fast": "Fast",
       "gentle": "Gentle",
       "station_supplied": "Station-supplied"
@@ -23081,9 +23165,10 @@ window.HOS_I18N_EN = {
     "vitals_drain_fast": "Fast: twice the real rate.",
     "vitals_drain_between": "{{rate}} times the real rate.",
     "attacks": "Attacks",
+    "attacks_drills": "Drills only: the ship holds a drill about once in 8 to 14 hours played, and nothing real ever comes. Crew in bright tops play the attackers. You join if you like, nobody can be hurt, and everything is left as it was.",
     "attacks_few": "Few: seldom, about once in 16 to 28 hours played, at about half your own strength. Always with a warning first, about ten minutes.",
     "attacks_normal": "Normal: now and then, about once in 5 to 10 hours played, at nearly your own strength.",
-    "attacks_note": "Something tries to get into a shared part of the ship, never your home. You do not have to go, and it ends by itself. A new character's first comes after ten hours played. For now attacks come only in your own world, not on a server. Turning them off ends one that is under way.",
+    "attacks_note": "Something tries to get into a shared part of the ship, never your home. You do not have to go, and it ends by itself. A new character's first real one comes after ten hours played, and the ship holds a drill before it. For now attacks come only in your own world, not on a server. Turning them off ends one that is under way.",
     "attacks_off": "Off: no attacks at all. Nothing in the game needs one.",
     "body_heat": "Body heat",
     "body_heat_off": "Off: temperature never touches you. Your body stays at its normal temperature whatever the weather: no shivering, no sweat, no harm from cold or heat.",
@@ -23123,6 +23208,13 @@ window.HOS_I18N_EN = {
     "mining_drone_simplified": "Simplified: its dock charges it even when the home has no power to spare, and it wears half as fast.",
     "mining_drone_realistic": "Realistic: each trip needs a charge the home really gave, and wears it a full trip.",
     "level_slider_hint": "Sets any rate between the levels; each level above is a point on this slider.",
+    "drill_not_now": "A drill can be held while you are aboard the ship in your own world, with no attack or drill on, Attacks not at Off, and the door it is held at not still broken from an attack.",
+    "drill_now": "Hold a drill now",
+    "drill_now_hint": "Practise for an attack: crew in bright tops try to get in, by the same rules as the real thing. It starts in a minute, and leaves everything as it was.",
+    "fighting": "Fighting",
+    "fighting_forgiving": "Forgiving: a broken door takes one patch, and somebody who was hurt takes one go of first aid.",
+    "fighting_note": "How hard an attack is for the people in it. So far it decides two things: how a door that was broken is mended, and how the crew who were hurt are treated.",
+    "fighting_realistic": "Realistic: a broken door is mended the way a welder does it, and somebody who was hurt is treated the way first aid is taught, step by step, each with the reason for it.",
     "garden_heading": "Garden and ship",
     "garden_pests": "Garden pests, diseases and weeds",
     "garden_pests_note": "Aphids, spider mites, caterpillars, slugs and potato beetles build up on the crops they feed on, gray mold, powdery mildew and downy mildew spread in humid air, and weeds come up from the seed in any soil bed or field. The greenhouse air stays real at every level.",

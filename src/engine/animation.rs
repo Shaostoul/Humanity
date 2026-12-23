@@ -1587,6 +1587,24 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
         }
         out.push(p);
     }
+    // Crew playing the attackers in a drill, in bright tops (`raider` in characters.ron).
+    for (e, t, _) in world.query::<(hecs::Entity, &humanity_core::ecs::components::Transform, &humanity_systems::ai::Raider)>().iter() {
+        // A number of its own, apart from the server's crew and the hurt (engine/attack_jobs.rs).
+        let key = FigureKey::Crew(e.to_bits().get() & (u64::MAX >> 3) | 1 << 61);
+        out.push(Person { key, feet: t.position, facing: facing_of_turn(t.rotation), height: 1.0, shape: no_look(key), wearer: "raider", body: None, skin: None, hair: None, eyes: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act: None, look: None, first_person: false, mirror_only: false, held: [None, None], second_hand: None });
+    }
+    // The crew who were hurt in an attack, sitting where they were taken (engine/attack_jobs.rs). There
+    // is no server to move them: each has been in the seat a long while.
+    if let Some(lib) = lib.as_deref() {
+        for (who, placed) in crate::engine::attack_jobs::seated(state, lib) {
+            let key = FigureKey::Crew(who);
+            let c = CrowdFigure { motion: CrowdMotion::Turn { at: placed.origin, rate: 0.0 }, phase: 0.0, born: clock - 1000.0, look: None, crouch: false, act: Some(CrowdAct { placed, hold_s: None }) };
+            let (feet, facing) = crowd_place(&c, clock);
+            let mut p = Person { key, feet, facing, height: 1.0, shape: no_look(key), wearer: "crew", body: None, skin: None, hair: None, eyes: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act: None, look: None, first_person: false, mirror_only: false, held: [None, None], second_hand: None };
+            p.act = crowd_act_in(state, lib, &c, clock, &mut p);
+            out.push(p);
+        }
+    }
     out
 }
 

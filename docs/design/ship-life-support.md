@@ -1457,7 +1457,7 @@ is found there is the raid plan's (alien-invasions.md section 13).
 | 2, **built 2026-12-22** | Parts as data (`data/ship/parts.ron`: volume, what feeds it, what shuts it, and whether each door still works, so a derelict can use it) and the deck's flaps | a 16 m2 hole leaves a hall within 5 kPa of the ring; the same part with nothing feeding it empties by 13.2 |
 | 3, **built 2026-12-22** | The ring loses the air (rung e of 12.10) and its spare air makes it up; the server keeps the holes | two players agree |
 | 4 | Patching: the plates of 13.6, by hand and by tug | a hole mended in an hour costs what the table says |
-| 5 | The shutters and the refuge as things in the world. *The refuge is built, 2026-12-22 (below); the shutters are not* | with ship-gen and homestead-decks, whose files those are |
+| 5 | The shutters and the refuge as things in the world. *The refuge is built, 2026-12-22 (below), and so is its own air; the shutters are not* | with ship-gen and homestead-decks, whose files those are |
 | 6 | The craft lock's cycle | master plan 3.22.16, rung 3 |
 
 **How rungs 1 and 2 work** (`crates/humanity-systems/src/sealing.rs`, `data/ship/parts.ron`):
@@ -1529,7 +1529,7 @@ is found there is the raid plan's (alien-invasions.md section 13).
 - **The card knows at once.** The air is worked out on the quarter hours, and what is holed, patched, failed or
   mended counts from its own moment. A patched ring that is short of air stays on Watch until it is full again.
 - **Not yet:** a game played alone does not save a hole, or follow a change of its clock's speed, because nothing makes
-  one there. The home plot keeps its own air, sealed or not by its own walls.
+  one there.
 
 **The refuge as built, 2026-12-22** (`data/ship/home_pod.ron`, room `pod-refuge`; its pieces in
 `data/machines/home_cell.ron`; held by `crates/humanity-ship/src/refuge_tests.rs`). A steel room of
@@ -1537,10 +1537,37 @@ is found there is the raid plan's (alien-invasions.md section 13).
 from the lift. Of 13.5's rules it keeps these: the door turns into the refuge (1), a valve with its
 gauge hangs on each side (2), it is worked by hand from either side with E (3), a window stands beside
 it (4), nothing runs through the doorway (5), and it needs no power (6). It holds two steel benches, 15 kg
-of canisters and 10 kg of oxygen, and nothing that burns. **Not yet:** the gauge shows no figure and the
-valve does nothing, because the ring's air does not differ from the refuge's until rung 3; so a door that
-will not open against a difference (7) waits for the same rung, as do the canisters and the oxygen being
-used up. What a storm does to someone outside a refuge is the flare alarm's own work (master plan 1.16).
+of canisters and 10 kg of oxygen, and nothing that burns. What a storm does to someone outside a refuge is
+the flare alarm's own work (master plan 1.16).
+
+**How the refuge holds its air, built 2026-12-22** (`crates/humanity-systems/src/sealing/refuge.rs`, its numbers
+in `data/ship/refuge.ron`; the door, the valve and the cards in `src/engine/refuge.rs`):
+
+- **The house and the pod lose their air with the ship.** Until now a person at home felt nothing. The house's
+  walls hold no pressure (13.4), so it is at its ring's, with its own mix of gases. The pod stands in the works strip
+  under the home and has a roller door, so it breathes the strip's air.
+- **The refuge is one more part of the hull,** 25 m3, joined to that strip by its door (1.8 m2) and by the hand valve
+  (an 8 cm pipe). Shut, it keeps what it had. Open, it goes where the strip goes, and its stale air mixes out in about
+  a minute.
+- **The door opens only while the two sides are within 0.25 kPa,** which is 23 kg at the handle (rule 7). Until then
+  E at the door turns the valve, and the prompt says how hard the air pushes on the door, in kilograms or tonnes. If
+  nobody could breathe outside, it says that E lets your own air out. When the two are even E opens the door
+  and shuts the valve. Between a refuge full of air and an empty strip the valve needs about four minutes.
+- **People breathe it on the game's clock,** as at home (2,200 kcal a day: 0.65 kg of oxygen, 0.78 of carbon dioxide).
+  With the door and the valve shut and somebody inside, the canisters hold carbon dioxide at 0.3 kPa until they
+  have taken 13.8 kg, and the bottle holds oxygen at 20 kPa until its 10 kg is gone. Without them one person
+  reaches 3% carbon dioxide after 42 hours, as 13.4 says; with them two people last over eight days, and one over
+  two weeks. Somebody who shuts the door on thin air has good air in a few minutes.
+- **The crew bring new ones** a day after they were last used, once nobody is inside and no hole in the ship is open.
+- **The cards say it live:** the gauge which side has more and by how much, the canisters and the bottle how many
+  days one person has left.
+- **A person is told, once each,** when their ring has a hole under it, when the place they stand in has one, and when
+  it is patched, with where their refuge is.
+- **Only the refuge of the home your own game keeps is worked out,** never the ship's 34,110. Each game counts for
+  itself, and nothing is sent. The save keeps its air and what is used up.
+- **Not yet:** a neighbour's refuge holds the strip's air for you. Two people of one household see each other
+  in it, but each game has its own door, valve and count. A wind through the doorway pushes on nobody, and never on
+  the door, so it can always be shut.
 
 ### 13.10 The operator's answers, 2026-12-22
 

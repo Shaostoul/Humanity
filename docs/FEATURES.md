@@ -6085,6 +6085,20 @@ has to go, a home is never the target, and the crew mend the door. Settings > Ga
 Few (default), Normal; none in a character's first ten hours. Cheats > Attacks starts one now. Data:
 `data/attacks/schedule.ron` and `ways_in.ron`; code: `crates/humanity-systems/src/attacks.rs`,
 `src/engine/attacks.rs`, `src/gui/pages/hud_attack.rs`. Your own world only, for now.
+**Helping without fighting (2026-12-22, alien invasions rung 3a):** stand inside the door and press the Use
+key once to brace it, or to mend it when it is broken; the work goes on by itself until you step away.
+Settings > Gameplay > Fighting: one patch (Forgiving, the default) or clean, fit, weld and test
+(Realistic), each step with its reason. Whoever helped is thanked and paid the same as whoever fought.
+Data: `data/attacks/jobs.ron`; code: `crates/humanity-systems/src/attack_jobs.rs`,
+`src/engine/attack_jobs.rs`.
+**The crew who are hurt (2026-12-22, alien invasions rung 3b):** when the door gives, up to three of the crew
+are hurt and sit in the mall's food hall. Stand by one and press the Use key: one go of first aid
+(Forgiving), or the steps for bleeding, a bite or a broken arm with the reason for each (Realistic). 5 CR a
+person. The ship's medics see to whoever is left within the hour, and nobody dies.
+**Drills (2026-12-22, alien invasions rung 3c):** practice for an attack, by the same rules, with crew in
+bright tops as the raiders. A hit only marks somebody out, and everything is as it was when it ends. The ship
+holds one after five hours played, before a character's first real attack. Settings > Gameplay > Attacks: a
+level of its own, Drills only, and a button, Hold a drill now.
 - Native: `crates/humanity-systems/src/combat/` (system, `player_swing`, damage types),
   `crates/humanity-systems/src/ai/mod.rs` (behavior machine + bites, `make_attacker`),
   `crates/humanity-systems/src/ai/hunt.rs` (the way to a target), `src/engine/creature_ground.rs`
@@ -7963,6 +7977,19 @@ docs/design/ship-life-support.md section 13.
 - Relay: `src/relay/handlers/ship_air_events.rs` (`air_hole`, `air_patch`), `src/relay/admin/air.rs`
 - Data: `data/ship/parts.ron`, `data/ship/air.ron` (`spare_air`), `data/admin/actions.json` (`air.hole`, `air.patch`)
 - Tests: `crates/humanity-systems/src/sealing_tests.rs`, `src/engine/world_sim_tests.rs` (`a_person_under_the_homes_breathes_the_halls_air`)
+
+### The Refuge Holds Its Own Air, and the Home Loses Its with the Ship (2026-12-22)
+When a hole takes the air of your ring or of the works strip under your home, your house and your pod lose theirs with it,
+and a notice says so and where your refuge is. The refuge, the steel room at the foot of the lift, keeps the air it had
+when its door was shut. Whoever is inside breathes it; its canisters take up the carbon dioxide and its bottle lets in
+oxygen, enough for one person for over two weeks or two for eight days, and the crew bring new ones a day after it is over.
+Its door does not open while the air pushes on one side: E turns the valve beside it, the prompt says how many kilograms
+or tonnes the air still pushes with, and once both sides are even E opens the door. The gauge, the canisters and the
+bottle show what is left on their cards. The save keeps it.
+docs/design/ship-life-support.md section 13.9.
+- Native: `crates/humanity-systems/src/sealing/refuge.rs` (its air, `hand`, `reading`), `crates/humanity-systems/src/sealing.rs` (`Hull::take_in`, `Sealing::news`), `crates/humanity-systems/src/atmosphere.rs` (the home at its ring's pressure), `crates/humanity-ship/src/ship_space.rs` (`Refuge`: where it is), `src/engine/refuge.rs` (the door, the valve, the prompts and the cards)
+- Data: `data/ship/refuge.ron`; the room is `data/ship/home_pod.ron`, its pieces `data/machines/home_cell.ron`
+- Tests: `crates/humanity-systems/src/sealing/refuge_tests.rs`, `src/engine/refuge_tests.rs`, `crates/humanity-ship/src/refuge_tests.rs`
 
 ### Which Farm Animals Can Share, and the Ring's Herds (2026-12-22)
 A table of all 55 pairs of eleven kinds says who may live in one house, stand on one field, or follow each other on

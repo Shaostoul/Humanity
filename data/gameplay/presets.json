@@ -17,6 +17,7 @@
       "levels": {
         "hostile_wildlife": "normal",
         "attacks": "normal",
+        "fighting": "realistic",
         "vitals_drain": "real_time",
         "body_heat": "realistic",
         "illness": "realistic",

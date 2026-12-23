@@ -27,6 +27,47 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, drills (alien invasions rung 3c, alien-invasions.md section 10)
+
+What a person sees: after five hours played the ship holds a drill at the mall's goods door. Crew in bright
+yellow-green tops play the raiders. A blow either way only marks somebody out, and when it is over nothing is
+changed. Settings > Gameplay > Attacks has a new level between Off and Few, Drills only, and a button, Hold a
+drill now, which works aboard the ship in a person's own world. Updated in the commit: alien-invasions.md,
+creatures-and-combat.md (new 2.9), FEATURES.md, STATUS.md, the modder guide creatures.md and its Library copy.
+Out of date: the help topic for Settings > Gameplay, and any page that lists the Attacks levels.
+
+### 2026-12-22, the crew who are hurt in an attack (alien invasions rung 3b, alien-invasions.md section 10)
+
+What a person sees: when the mall's goods door gives, up to three of the crew are hurt and sit at a table in
+the food hall, each with a ring saying what is wrong. Standing by one and pressing the Use key (E) once gives
+first aid: one go at Forgiving, or at Realistic the steps for bleeding, a bite or a broken arm, each with its
+reason. It pays 5 CR a person and trains first aid. The ship's medics see to the rest within the hour and
+nobody dies. The words of Settings > Gameplay > Fighting now say it decides this too. Updated in the
+commit: alien-invasions.md, creatures-and-combat.md, FEATURES.md, STATUS.md, the modder guide creatures.md and
+its Library copy. Out of date: first_aid_until_help_arrives.md's part on what the game has of first aid (its section
+"How the game models it"), any list of ways to earn CR, and any list of what trains first aid.
+
+### 2026-12-22, bracing and mending the door in an attack (alien invasions rung 3a, alien-invasions.md section 10)
+
+What a person sees: while something is trying to get into the mall's goods door, standing inside it and
+pressing the Use key (E) once sets a steel brace across it, and goes on with the next until they step away.
+A door that was broken can be mended the same way, sooner than the crew's hour. Settings > Gameplay has a new
+row, Fighting: Forgiving (one patch) or Realistic (clean, fit, weld, test, each with its reason). When an
+attack is over, anybody who set braces or stopped attackers is thanked and paid 25 CR; mending pays 15 CR.
+Updated in the commit: alien-invasions.md, creatures-and-combat.md, FEATURES.md, STATUS.md, the
+modder guide creatures.md and its Library copy. Out of date: the help topic for Settings > Gameplay, any list
+of ways to earn CR, and any list of what trains construction, repair and welding.
+
+### 2026-12-22, "The refuge holds its own air, and the home loses its with the ship" (ship-life-support.md 13.9)
+
+What a person sees: when a hole takes the air of their ring, or of the strip under their home, the house and the pod
+lose theirs too, and a notice says so and where their refuge is. The refuge's door does not open while the air pushes on
+one side: E turns its valve first, and its gauge, canisters and oxygen bottle show live figures. New for modders:
+`data/ship/refuge.ron`. Updated in the commit: ship-life-support.md, FEATURES.md, and the modder guides ship-and-home.md,
+modding-basics.md and tuning-numbers.md with their Library copies. Out of date: no player guide says what to do when
+the ship loses its air (go down the lift, shut yourself in the refuge, turn the valve before you leave), and the glossary
+has no card for "refuge".
+
 ### 2026-12-22, a danger is understood in many words (BUG-694, front-door.md section 7.4)
 
 What a person sees: the guide searches understand most ways of writing that someone is in danger, first aid first. For

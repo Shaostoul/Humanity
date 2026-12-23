@@ -35,6 +35,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::ship_air::{self, BreathedAir};
 
+pub mod refuge;
+
 /// The ship's parts, under the data folder.
 pub const PARTS_FILE: &str = "ship/parts.ron";
 
@@ -296,6 +298,8 @@ pub struct Hull {
     parts: Vec<Part>,
     openings: Vec<Opening>,
     bands: Vec<Band>,
+    /// A room inside one of them, by its box in the world: the refuge.
+    rooms: Vec<(usize, humanity_ship::ship_space::Aabb)>,
     /// Where the ship's own frame stands in the world.
     frame: glam::DVec3,
 }
@@ -316,7 +320,7 @@ const NOTHING_KPA: f64 = 1.0e-3;
 impl Hull {
     fn new(fleet: bool, outside: Air) -> Self {
         let outside = Part { id: SPACE.to_string(), m3: f64::INFINITY, air: outside, narrowest_m2: None, through_m3_s: 0.0, ring: None, still: true };
-        Self { fleet, parts: vec![outside], openings: Vec::new(), bands: Vec::new(), frame: glam::DVec3::ZERO }
+        Self { fleet, parts: vec![outside], openings: Vec::new(), bands: Vec::new(), rooms: Vec::new(), frame: glam::DVec3::ZERO }
     }
 
     /// The hull of a file that gives every size itself: a derelict.
@@ -393,9 +397,29 @@ impl Hull {
         Ok(hull)
     }
 
+    /// Put a refuge into the hall or the strip it stands in, holding `air`, its door and its valve shut. The two among
+    /// `openings`; None where there is no hall or strip.
+    fn take_in(&mut self, refuge: &humanity_ship::ship_space::Refuge, air: Air, valve_m2: f64) -> Option<(usize, usize)> {
+        let under = self.part_at(((refuge.room.0 + refuge.room.1) * 0.5).as_dvec3())?;
+        let part = self.parts.len();
+        self.parts.push(Part { id: refuge::PART.to_string(), m3: refuge.m3, air, narrowest_m2: None, through_m3_s: 0.0, ring: None, still: false });
+        self.rooms.push((part, refuge.room));
+        let shut = Kind::Door { open: 0.0, state: DoorState::Works };
+        let first = self.openings.len();
+        self.openings.extend([refuge.door_m2, valve_m2].map(|m2| Opening { from: part, to: under, m2, kind: shut, filed: shut }));
+        Some((first, first + 1))
+    }
+
     /// How many halls and strips it has under its rings.
     pub fn below(&self) -> usize {
         self.bands.len()
+    }
+
+    /// Part `id` leaves nothing behind for the hull that takes this one's place.
+    fn forget(&mut self, id: &str) {
+        if let Some(i) = self.part(id) {
+            self.parts[i].id = format!("{id} (gone)");
+        }
     }
 
     fn part(&self, id: &str) -> Option<usize> {
@@ -409,6 +433,9 @@ impl Hull {
 
     /// The part this point of the world is in, None topside, outside, or in a hull with no such map.
     fn part_at(&self, p: glam::DVec3) -> Option<usize> {
+        if let Some((room, _)) = self.rooms.iter().find(|(_, b)| humanity_ship::ship_space::in_box(b, p.as_vec3())) {
+            return Some(*room);
+        }
         let p = p - self.frame;
         let out = (p.y * p.y + p.z * p.z).sqrt();
         let within = |v: f64, (a, b): (f64, f64)| v >= a && v <= b;
@@ -752,8 +779,15 @@ pub struct Sealing {
     hulls: BTreeMap<String, Hull>,
     pub holes: Vec<Hole>,
     last: u32,
-    /// The stamp of the ship's hull (`SHIP_KEY`) this follows.
-    ship_read: u64,
+    /// The stamp of the ship's hull (`SHIP_KEY`) this follows. None: it is to be put together again.
+    ship_read: Option<u64>,
+    /// The refuge of the home this game keeps, and what is kept of the one before it or of a save's, until it is there.
+    refuge: Option<refuge::Refuge>,
+    refuge_kept: refuge::Away,
+    /// Where the person playing is, None off the ship; and what they have been told: that their ring has a hole
+    /// under it, and that the place they are in has one.
+    person: Option<glam::DVec3>,
+    told: (bool, bool),
 }
 
 impl Sealing {
@@ -887,6 +921,26 @@ impl Sealing {
         moved
     }
 
+    /// What to tell the person: that their ring has a hole under it or the place they are in does, each when it
+    /// begins, with where their refuge is; and that the last under their ring is patched.
+    fn news(&mut self) -> Option<String> {
+        let ship = self.hulls.get(SHIP)?;
+        let here = self.person.and_then(|p| ship.part_at(p)).map(|i| ship.parts[i].id.as_str());
+        let open = || self.holes.iter().filter(|h| h.hull == SHIP && h.mended.is_none());
+        let now = (open().any(|h| ship.ring_of(&h.part) == Some(ship_air::HOME_RING)), open().any(|h| here == Some(h.part.as_str())));
+        let was = std::mem::replace(&mut self.told, now);
+        let refuge = |said: &str| match self.refuge {
+            Some(_) => format!("{said} {}", crate::words::t("sealing.refuge_at")),
+            None => said.to_string(),
+        };
+        match (was, now) {
+            ((_, false), (_, true)) => Some(refuge(crate::words::t("sealing.hole_here"))),
+            ((false, _), (true, _)) => Some(refuge(crate::words::t("sealing.hole_ring"))),
+            ((true, _), (false, _)) => Some(crate::words::t("sealing.hole_patched").to_string()),
+            _ => None,
+        }
+    }
+
     /// `seconds` in every hull that something is moving in.
     pub fn step(&mut self, seconds: f64) {
         if !(seconds > 0.0) {
@@ -918,10 +972,17 @@ pub fn ship_holes_unless(data: &DataStore, known: &[Hole]) -> Option<Vec<Hole>> 
 /// Do `f` to the hulls, the ship's as its files were last read. None where none are followed.
 pub fn with<R>(data: &DataStore, f: impl FnOnce(&mut Sealing) -> R) -> Option<R> {
     let mut s = data.get::<Mutex<Sealing>>(STATE_KEY)?.lock().ok()?;
-    let read = data.stamp(SHIP_KEY);
+    let read = Some(data.stamp(SHIP_KEY));
     if s.ship_read != read {
         if let Some(hull) = data.get::<Hull>(SHIP_KEY) {
-            s.put(SHIP, hull.clone());
+            let mut hull = hull.clone();
+            // One that was not in the ship until now does not take over the air of the one that was.
+            if s.refuge.as_mut().is_some_and(|r| r.join(&mut hull, refuge::numbers(data).valve_m2)) {
+                if let Some(was) = s.hulls.get_mut(SHIP) {
+                    was.forget(refuge::PART);
+                }
+            }
+            s.put(SHIP, hull);
         }
         s.ship_read = read;
     }
@@ -972,13 +1033,23 @@ impl System for SealingSystem {
     }
 
     fn tick(&mut self, _world: &mut hecs::World, dt: f32, data: &DataStore) {
+        let refuge = refuge::numbers(data);
+        let breath = data.get::<ship_air::ShipAirModel>(ship_air::MODEL_KEY).map_or((0.0, 0.0), |m| m.breath_kg_day());
+        let today = ship_air::today(data).unwrap_or(0.0);
         with(data, |s| {
+            if let (Some(r), Some(h)) = (&s.refuge, s.hulls.get_mut(SHIP)) {
+                r.before(h);
+            }
             for p in s.hulls.values_mut().flat_map(|h| h.parts.iter_mut()).filter(|p| p.m3.is_infinite()) {
                 if let Some(a) = p.ring.and_then(|r| ship_air::ring_air(data, r)) {
                     p.air = Air::at(f64::from(a.pressure_kpa), f64::from(a.o2_pct), f64::from(a.co2_ppm));
                 }
             }
             s.step(f64::from(dt));
+            s.refuge_lives(refuge, breath, f64::from(dt), today);
+            if let Some(news) = s.news() {
+                crate::sleep::notice(data, news);
+            }
         });
     }
 }

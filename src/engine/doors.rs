@@ -161,6 +161,7 @@ pub(crate) fn tick(state: &mut EngineState) {
     }
     state.door_swing = swings;
     state.pending_sfx.extend(sfx);
+    crate::engine::refuge::door_stands(state);
 }
 
 /// How far a door a hand opened keeps its panel from a body walking through (metres, across the

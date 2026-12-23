@@ -196,6 +196,8 @@ pub fn understood(setting: &str, level: &str) -> bool {
         "preserving" => sys::preserving::Mode::from_level(level).is_some(),
         // Attacks on the ship (2026-12-22, alien invasions rung 2).
         "attacks" => sys::attacks::Level::from_level(level).is_some(),
+        // How hard an attack's fights and jobs are (2026-12-22, alien invasions rung 3a).
+        "fighting" => sys::attack_jobs::Fighting::from_level(level).is_some(),
         // Numbers, used as they are.
         "hostile_wildlife" | "vitals_drain" => setting_has_value(setting, level),
         // The share of a loss kept (0 Off, 1 Realistic): the systems clamp to 0..1, so a level
@@ -266,7 +268,7 @@ mod tests {
         }
         // No Off where there is no system to switch off (life support: the air is the garden's
         // physics at every level; walking and the bodies' animation).
-        for id in ["walk_pace", "animation", "life_support"] {
+        for id in ["walk_pace", "animation", "life_support", "fighting"] {
             assert!(f.settings.iter().any(|s| s.id == id), "the setting {id} is in the file");
         }
         for id in ["garden_pests", "pollination", "soil_ph", "picking", "life_support"] {
