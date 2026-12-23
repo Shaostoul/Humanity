@@ -654,25 +654,6 @@
     }
     .hub-nav .tab:not(.active):hover .tab-icon img,
     .hub-nav .tab:not(.active):hover .tab-icon svg { opacity: 1; }
-    .hub-nav .tab:not(.active):hover::after {
-      content: none; /* label is always shown now (native parity), tooltip redundant */
-      position: absolute;
-      /* sits below the button with a gap so the icon is never obscured */
-      top: calc(100% + 10px);
-      left: 50%;
-      transform: translateX(-50%);
-      background: var(--bg-card);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 0.22rem 0.55rem;
-      font-size: 0.7rem;
-      font-weight: 600;
-      white-space: nowrap;
-      z-index: var(--z-tooltip);
-      pointer-events: none;
-      letter-spacing: 0.03em;
-    }
 
     /* ── Active: strongest category tint, white text, RGB channeling border ── */
     .hub-nav .tab.active {
@@ -686,8 +667,6 @@
     .hub-nav .tab.active .tab-label { display: inline; }
     .hub-nav .tab.active .tab-icon img,
     .hub-nav .tab.active .tab-icon svg { opacity: 1; }
-    /* No ::after tooltip on active tab */
-    .hub-nav .tab.active::after { display: none !important; }
 
     /* ── Update-ready: RGB border on download button when a new version exists ── */
     .hub-nav .tab.tab-update-ready {
@@ -3416,7 +3395,6 @@
       if (touched) return;
       var el = e.target.closest(SELECTOR);
       if (!el) return;
-      if (el.closest('.hub-nav')) return; // nav tabs use CSS ::after tooltips
       if (el.closest('[data-no-tip]')) { hideTip(); return; }
       // A dialog's dark backdrop says what pressing IT does, so its hint shows on
       // the backdrop itself, never over the dialog it holds (2026-10-23: hovering
@@ -4022,8 +4000,9 @@
     function wsLabel(state) { return WS_LABELS[state] || '-'; }
     function wsColor(state) { return state === 1 ? '#3d3' : state === 0 ? '#fa0' : '#f55'; }
     function keyPrefix() {
-      try { var id = JSON.parse(localStorage.getItem('hos_identity')); if (id && id.publicKeyHex) return id.publicKeyHex.slice(0,10) + '…'; } catch (_) {}
-      return '-';
+      // Chat's own (chat/app.js), so on the pages that load it; '-' on the others.
+      var id = typeof myIdentity !== 'undefined' ? myIdentity : null;
+      return id && id.publicKeyHex ? id.publicKeyHex.slice(0, 10) + '…' : '-';
     }
 
     function update() {

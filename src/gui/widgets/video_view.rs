@@ -572,8 +572,8 @@ pub fn volume_settings_mark(ui: &mut egui::Ui, theme: &Theme) -> bool {
     use crate::gui::widgets::hint::Hint;
     let size = theme.font_size_small + 4.0;
     let (rect, resp) = crate::gui::widgets::icons::icon_button(ui, size);
-    let resp = resp.hint("chat_video.volume_settings_hint");
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, t("chat_video.volume_settings")));
+    let resp = resp.called(t("chat_video.volume_settings")).hint("chat_video.volume_settings_hint");
     if ui.is_rect_visible(rect) {
         let color = if resp.hovered() || resp.has_focus() { theme.text_primary() } else { theme.text_muted() };
         crate::gui::widgets::icons::paint_cog(ui.painter(), rect.shrink(2.0), color);

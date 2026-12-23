@@ -41,11 +41,19 @@ pub struct Words {
     text: String,
     font: FontId,
     color: Color32,
+    bold: bool,
 }
 
 impl Words {
     pub fn new(text: impl Into<String>, font: FontId, color: Color32) -> Self {
-        Words { text: text.into(), font, color }
+        Words { text: text.into(), font, color, bold: false }
+    }
+
+    /// In bold (`hint::paint_bold`), in a line of its own ([`PaintedCard::text`]): the name a hint
+    /// opens with.
+    pub fn bold(mut self) -> Self {
+        self.bold = true;
+        self
     }
 }
 
@@ -139,7 +147,7 @@ impl<'a> PaintedCard<'a> {
 
         // Lay every line out first: its size is known before the card is placed.
         enum Laid<'b> {
-            Text(std::sync::Arc<egui::Galley>),
+            Text(std::sync::Arc<egui::Galley>, Option<(f32, Color32)>),
             Pair(std::sync::Arc<egui::Galley>, std::sync::Arc<egui::Galley>, f32),
             Space(f32),
             Separator,
@@ -149,7 +157,10 @@ impl<'a> PaintedCard<'a> {
             self.lines
                 .into_iter()
                 .map(|line| match line {
-                    Line::Text(w) => Laid::Text(f.layout(w.text, w.font, w.color, wrap)),
+                    Line::Text(w) => {
+                        let bold = w.bold.then_some((w.font.size, w.color));
+                        Laid::Text(f.layout(w.text, w.font, w.color, wrap), bold)
+                    }
                     Line::Pair(l, r) => {
                         let l = f.layout_no_wrap(l.text, l.font, l.color);
                         let r = f.layout_no_wrap(r.text, r.font, r.color);
@@ -165,7 +176,7 @@ impl<'a> PaintedCard<'a> {
         let natural_w = laid
             .iter()
             .map(|l| match l {
-                Laid::Text(g) => g.size().x,
+                Laid::Text(g, _) => g.size().x,
                 Laid::Pair(a, b, _) => a.size().x + pair_gap + b.size().x,
                 Laid::Block(size, _) => size.x,
                 Laid::Space(_) | Laid::Separator => 0.0,
@@ -173,7 +184,7 @@ impl<'a> PaintedCard<'a> {
             .fold(0.0_f32, f32::max);
         let inner_w = self.width.unwrap_or(natural_w.min(self.max_width));
         let height_of = |l: &Laid| match l {
-            Laid::Text(g) => g.size().y,
+            Laid::Text(g, _) => g.size().y,
             Laid::Pair(_, _, h) => *h,
             Laid::Space(h) => *h,
             Laid::Separator => SEPARATOR_ROOM,
@@ -219,7 +230,8 @@ impl<'a> PaintedCard<'a> {
             let h = height_of(&l);
             let after = if matches!(l, Laid::Space(_)) { 0.0 } else { gap };
             match l {
-                Laid::Text(g) => painter.galley(egui::pos2(content.left(), y), g, Color32::PLACEHOLDER),
+                Laid::Text(g, Some((size, ink))) => super::hint::paint_bold(&painter, egui::pos2(content.left(), y), g, size, ink),
+                Laid::Text(g, None) => painter.galley(egui::pos2(content.left(), y), g, Color32::PLACEHOLDER),
                 Laid::Pair(a, b, h) => {
                     painter.galley(egui::pos2(content.left(), y + (h - a.size().y) / 2.0), a, Color32::PLACEHOLDER);
                     painter.galley(egui::pos2(content.right() - b.size().x, y + (h - b.size().y) / 2.0), b, Color32::PLACEHOLDER);

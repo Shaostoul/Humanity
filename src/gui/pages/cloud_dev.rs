@@ -10,6 +10,7 @@
 //! showcase pins set, so the two surfaces can never disagree.
 
 use egui::{Context, RichText};
+use crate::gui::widgets::hint::{fold_word, Hint};
 use humanity_core::i18n::t;
 
 use crate::gui::theme::Theme;
@@ -180,14 +181,10 @@ fn collapse_tab(ui: &mut egui::Ui, theme: &Theme, rect: egui::Rect, expanded: bo
     let x_stroke = egui::Stroke::new(1.5_f32, x_color);
     painter.line_segment([x.left_top(), x.right_bottom()], x_stroke);
     painter.line_segment([x.right_top(), x.left_bottom()], x_stroke);
-    // on_hover_text consumes the response, so read what we need first.
+    // The hint consumes the response, so read what we need first.
     let (close_clicked, close_hovered) = (close.clicked(), close.hovered());
-    close.on_hover_text(t("cloud_dev.close_hint"));
-    let resp = resp.on_hover_text(if expanded {
-        t("cloud_dev.collapse_hint")
-    } else {
-        t("cloud_dev.expand_hint")
-    });
+    close.called(t("common.close")).hint("cloud_dev.close_hint");
+    let resp = resp.called(fold_word(!expanded)).hint(if expanded { "cloud_dev.collapse_hint" } else { "cloud_dev.expand_hint" });
     if close_clicked {
         TabAction::Close
     } else if resp.clicked() && !close_hovered {

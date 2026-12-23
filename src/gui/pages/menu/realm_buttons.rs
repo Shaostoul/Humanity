@@ -350,6 +350,7 @@ pub(crate) fn more_id(realm: &str) -> Id {
 pub(super) fn paint_button(ui: &mut egui::Ui, theme: &Theme, b: &NavButton, id: Id, rect: Rect, icon: Option<IconFn>, name: bool, here: bool, colour: egui::Color32, font: &FontId, below: Option<f32>) -> Response {
     let words = t_dyn(&b.label);
     let resp = em::named(ui.interact(rect, id, Sense::click()), true, Some(here), words);
+    let resp = if name { resp } else { resp.called(words) };
     let resp = match below {
         Some(y) => resp.hint_dyn_below(y, &b.hint),
         None => resp.hint_dyn(&b.hint),
