@@ -1644,6 +1644,7 @@ fn the_admins_count_every_member_listed_or_not() {
     let query = crate::relay::api::SignedBody { key: admin.clone(), timestamp: ts, sig };
     let stats = block(crate::relay::api::post_admin_stats(State(st.clone()), axum::Json(query))).expect("an admin's stats").0;
     assert_eq!(stats["user_count"], 3, "the dashboard counts every member");
+    assert_eq!(stats["your_role"], "admin", "and says who asked: the website shows the owner's panels to the owner");
 }
 
 /// NO PROFILE HERE: NOTHING ASKED, AND HER KEY FINDS NOTHING HERE. Ann has an account here (she

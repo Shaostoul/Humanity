@@ -2662,6 +2662,8 @@ pub async fn post_admin_stats(
     let continuous_backup = serde_json::json!({ "state": cb.state, "words": cb.words, "lag_secs": cb.lag_secs, "restorable_to_ms": cb.restorable_to_ms });
 
     Ok(Json(serde_json::json!({
+        // Who asked, so the website's page shows the owner's panels to the owner (the server's books).
+        "your_role": role,
         "user_count": user_count,
         "online_count": online_count,
         "total_messages": total_messages,
