@@ -216,12 +216,88 @@ pub fn in_metres(vertices: &mut [Vertex]) {
     }
 }
 
+/// One flat triangle of a drawing of the house (`HomeStructure::house_facets`): its corners in the
+/// body's own metres, the way it faces, and its colour in linear light.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Facet {
+    pub corners: [Vec3; 3],
+    pub normal: Vec3,
+    pub rgb: [f32; 3],
+}
+
+/// How far round the house a drawing of it reaches, metres: its eaves and its frames, not the
+/// greenhouses beside it.
+const ROUND_HOUSE_M: f32 = 0.7;
+
+/// The rooms seen through a window of that drawing, in linear light: dark, as a room is by day.
+const ROOM_RGB: [f32; 3] = [0.03, 0.03, 0.035];
+
 impl HomeStructure {
+    /// Whether this body has a house whose outside can be finished: a roof, or walls marked as the
+    /// house's. A cabin aboard has neither.
+    pub fn has_a_house(&self) -> bool {
+        self.floors.iter().any(|s| s.roof_eaves.is_some()) || self.walls.iter().any(|w| w.part == ShellPart::Walls)
+    }
+
+    /// THE HOUSE AS IT IS FINISHED, for a drawing of it on a page: its outside walls, frames and roof as
+    /// `generate_meshes_open` makes them, in the average colours of what its person picked
+    /// (`HomeStructure::finishes`), the greenhouses and the garden left out. The same geometry as the
+    /// world's, so the drawing cannot show a house the world does not.
+    pub fn house_facets(&self, finishing: &crate::home_variety::Finishing) -> Vec<Facet> {
+        let roofs: Vec<&FloorSlab> = self.floors.iter().filter(|s| s.roof_eaves.is_some()).collect();
+        let finish = finishing.of_design(self);
+        let near = |c: &[Vec3; 3]| {
+            let mid = (c[0] + c[1] + c[2]) / 3.0;
+            roofs.iter().any(|r| {
+                let (x0, z0, x1, z1) = r.rect();
+                mid.x > x0 - ROUND_HOUSE_M && mid.x < x1 + ROUND_HOUSE_M && mid.z > z0 - ROUND_HOUSE_M && mid.z < z1 + ROUND_HOUSE_M
+            })
+        };
+        let mut out: Vec<Facet> = Vec::new();
+        let mut add = |m: &Mesh, rgb: [f32; 3]| {
+            for t in m.1.chunks_exact(3) {
+                let v = [m.0[t[0] as usize], m.0[t[1] as usize], m.0[t[2] as usize]];
+                let corners = v.map(|p| Vec3::from(p.position));
+                if near(&corners) {
+                    out.push(Facet { corners, normal: Vec3::from(v[0].normal), rgb });
+                }
+            }
+        };
+        let rgb = |part: ShellPart, own: [f32; 3]| finish.as_ref().map_or(own, |f| finishing.colour_of(f, part, own));
+        for g in self.bake_shell(&[], false).opaque.into_iter().filter(|g| matches!(g.part, ShellPart::Walls | ShellPart::Trim)) {
+            let (part, own) = (g.part, g.colour);
+            let mesh = (g.vertices, g.indices);
+            let (outside, inside) = if part == ShellPart::Walls { outside_faces(&mesh, &roofs) } else { (mesh, Mesh::default()) };
+            add(&outside, rgb(part, own));
+            add(&inside, ROOM_RGB);
+        }
+        match finish.as_ref().and_then(|f| finishing.roof(f)) {
+            Some(shape) => {
+                for g in self.bake_roof(shape) {
+                    add(&(g.vertices, g.indices), rgb(g.part, g.colour));
+                }
+            }
+            // No roof picked: the flat slab it is.
+            None => {
+                let c = crate::home_structure::OPAQUE_CEILING_RGBA;
+                for r in &roofs {
+                    let (x0, z0, x1, z1) = r.rect();
+                    let thick = r.top - r.underside();
+                    let mid = (z0 + z1) * 0.5;
+                    add(&metre_box(Vec3::new(x0, 0.0, mid), Vec3::new(x1, 0.0, mid), r.underside(), thick, z1 - z0), [c[0], c[1], c[2]]);
+                }
+            }
+        }
+        out
+    }
+
     /// The roof coverings of this body in `shape`, one on each slab that is a roof
     /// (`FloorSlab::roof_eaves`), in the body's own metres: the covering, its painted edges and the
     /// walls carried up under it. Drawn beside `bake_shell`, whose slab it stands on.
     pub fn bake_roof(&self, shape: &RoofShape) -> Vec<ShellGroup> {
-        let c = Self::material_color(self.shell_material);
+        // The walls carried up under it are the house's, or the body's own where it has none of its own.
+        let house = self.walls.iter().find(|w| w.part == ShellPart::Walls).map_or(self.shell_material, |w| w.exposed_material());
+        let c = Self::material_color(house);
         self.floors.iter().flat_map(|s| roof_on(s, shape, [c[0], c[1], c[2]])).collect()
     }
 
@@ -262,6 +338,25 @@ impl HomeStructure {
             })
             .collect()
     }
+}
+
+/// The faces of the house's walls `g` that look outside, and those that look into the house: a face
+/// looks into it when a third of a metre in front of it lies under one of `roofs`, the house's roof
+/// slabs. What a person's own walls are parted by: the picked finish is on the outside alone, and the
+/// rooms keep theirs.
+pub(crate) fn outside_faces(g: &Mesh, roofs: &[&FloorSlab]) -> (Mesh, Mesh) {
+    const AHEAD_M: f32 = 0.3;
+    let (mut out, mut inside) = (Mesh::default(), Mesh::default());
+    for t in g.1.chunks_exact(3) {
+        let v = [g.0[t[0] as usize], g.0[t[1] as usize], g.0[t[2] as usize]];
+        let mid = v.iter().fold(Vec3::ZERO, |s, p| s + Vec3::from(p.position)) / 3.0;
+        let ahead = mid + Vec3::from(v[0].normal) * AHEAD_M;
+        let to = if roofs.iter().any(|r| r.contains(ahead.x, ahead.z)) { &mut inside } else { &mut out };
+        let base = to.0.len() as u32;
+        to.0.extend(v);
+        to.1.extend([base, base + 1, base + 2]);
+    }
+    (out, inside)
 }
 
 #[cfg(test)]

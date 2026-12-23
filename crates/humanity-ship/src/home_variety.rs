@@ -220,25 +220,26 @@ pub struct Surface {
 }
 
 /// A plot's finish (`plot_finish`): how the parts of its home are drawn (`home_structure::ShellPart`),
-/// and the shape of its roof, one of `Finishes::roof_shapes`.
+/// and the shape of its roof, one of `Finishes::roof_shapes`. None for a part nobody picked: it is
+/// drawn as the design is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlotFinish {
-    pub walls: Surface,
-    pub roof: Surface,
-    pub fence: Surface,
-    pub trim: Surface,
-    pub roof_shape: String,
+    pub walls: Option<Surface>,
+    pub roof: Option<Surface>,
+    pub fence: Option<Surface>,
+    pub trim: Option<Surface>,
+    pub roof_shape: Option<String>,
 }
 
 impl PlotFinish {
-    /// How the plot draws `part` of its home; None for what every plot draws as its design does.
+    /// How the plot draws `part` of its home; None for what it draws as its design does.
     pub fn surface(&self, part: ShellPart) -> Option<&Surface> {
         match part {
             ShellPart::Fixed => None,
-            ShellPart::Walls => Some(&self.walls),
-            ShellPart::Fence => Some(&self.fence),
-            ShellPart::Trim => Some(&self.trim),
-            ShellPart::Roof => Some(&self.roof),
+            ShellPart::Walls => self.walls.as_ref(),
+            ShellPart::Fence => self.fence.as_ref(),
+            ShellPart::Trim => self.trim.as_ref(),
+            ShellPart::Roof => self.roof.as_ref(),
         }
     }
 }
@@ -275,18 +276,48 @@ impl Finishing {
         plot_finish(&PlotLook { picks: body.finishes.clone() }, &self.finishes)
     }
 
-    /// The roofs a design in its own finish stands under, each part in its look, in the design's metres:
-    /// what a zone the player walks in wears over `HomeStructure::generate_meshes`.
-    pub fn own_roofs(&self, body: &HomeStructure) -> Vec<TrimGroup> {
+    /// Everything over and round a design in its own finish that its walls are not: its roofs, and the
+    /// frames of its outside doors and windows, each part in its look, in the design's metres. A part
+    /// nobody picked is in its design's own colour (the gables' walls under a roof alone). With the
+    /// walls (`HomeStructure::generate_meshes_open`) it is what a zone the player walks in wears.
+    pub fn own_outside(&self, body: &HomeStructure) -> Vec<TrimGroup> {
         let Some(finish) = self.of_design(body) else { return Vec::new() };
-        let Some(shape) = self.roof(&finish) else { return Vec::new() };
-        let group = |g: ShellGroup| Some(TrimGroup { look: self.look(finish.surface(g.part)?).as_group(), verts: g.vertices, indices: g.indices });
-        body.bake_roof(shape).into_iter().filter_map(group).collect()
+        let roofs = self.roof(&finish).map_or_else(Vec::new, |shape| body.bake_roof(shape));
+        let frames = finish.trim.is_some().then(|| body.outside_frames()).unwrap_or_default();
+        roofs.into_iter().chain(frames).map(|g| TrimGroup { look: self.group_look(&finish, g.part, g.colour), verts: g.vertices, indices: g.indices }).collect()
+    }
+
+    /// What each pick is (`FINISHES_FILE`).
+    pub fn finishes(&self) -> &Finishes {
+        &self.finishes
+    }
+
+    /// The colour `finish` draws `part` in as a whole, in linear light: its look's, its pattern evened
+    /// out, or `own` for a part nobody picked.
+    pub fn colour_of(&self, finish: &PlotFinish, part: ShellPart, own: [f32; 3]) -> [f32; 3] {
+        let c = self.group_look(finish, part, own).rgba;
+        [c[0], c[1], c[2]]
+    }
+
+    /// The colour `row` shows by itself, in `tint` when it is painted (else the first tint): what a page
+    /// draws beside its name. In linear light.
+    pub fn swatch(&self, row: &FinishRow, tint: Option<&str>) -> [f32; 3] {
+        let paint = tint.and_then(|t| self.finishes.tint(t)).or_else(|| self.finishes.tints.first().map(|t| [t.colour.0, t.colour.1, t.colour.2]));
+        let c = self.look(&Surface { look: row.look.clone(), paint: paint.filter(|_| row.painted) }).as_group().rgba;
+        [c[0], c[1], c[2]]
+    }
+
+    /// The look `finish` draws `part` in, or the design's own colour for a part nobody picked.
+    fn group_look(&self, finish: &PlotFinish, part: ShellPart, own: [f32; 3]) -> crate::room_finishes::TrimLook {
+        match finish.surface(part) {
+            Some(s) => self.look(s).as_group(),
+            None => crate::room_finishes::TrimLook::plain(own),
+        }
     }
 
     /// The shape of a finish's roof.
     pub fn roof(&self, finish: &PlotFinish) -> Option<&RoofShape> {
-        self.finishes.shape(&finish.roof_shape)
+        self.finishes.shape(finish.roof_shape.as_deref()?)
     }
 
     /// The look `surface` is drawn in: its row, in its paint.
@@ -343,6 +374,8 @@ pub struct RoofShape {
 #[serde(deny_unknown_fields)]
 pub struct FinishRow {
     pub id: String,
+    /// What a person reads for it, where they pick it.
+    pub name: String,
     /// A `material` of data/ship/looks.ron.
     pub look: String,
     /// Painted in the plot's tint.
@@ -362,6 +395,8 @@ pub struct FinishRow {
 #[serde(deny_unknown_fields)]
 pub struct Tint {
     pub id: String,
+    /// What a person reads for it.
+    pub name: String,
     pub colour: (u8, u8, u8),
 }
 
@@ -430,18 +465,20 @@ impl Finishes {
         self.roof_shapes.iter().find(|s| s.id == id)
     }
 
-    fn tint(&self, id: &str) -> Option<[u8; 3]> {
+    /// The paint named `id`, sRGB.
+    pub fn tint(&self, id: &str) -> Option<[u8; 3]> {
         self.tints.iter().find(|t| t.id == id).map(|t| [t.colour.0, t.colour.1, t.colour.2])
     }
 }
 
 /// The finish of a plot with picks `look`: None when it has none of a finish's choices (a park), so it
-/// is drawn as its design is. The first row of its list stands in for a choice left out (a hall's
-/// design names a roof and no fence) and for a pick the file does not have, which the log says, so a
-/// home edited halfway still stands.
+/// is drawn as its design is, as is each part whose choice is left out (a hall's design names a roof
+/// and no fence). The first row of its list stands in for a pick the file does not have, which the
+/// log says, so a home edited halfway still stands; the first tint paints painted walls whose paint
+/// nobody picked.
 pub fn plot_finish(look: &PlotLook, finishes: &Finishes) -> Option<PlotFinish> {
     fn row<'a>(rows: &'a [FinishRow], choice: &str, look: &PlotLook) -> Option<&'a FinishRow> {
-        let Some(id) = look.pick(choice) else { return rows.first() };
+        let id = look.pick(choice)?;
         rows.iter().find(|r| r.id == id).or_else(|| {
             log::warn!("home variety: the {choice} {id} is no row of {FINISHES_FILE}, so its first stands in");
             rows.first()
@@ -450,18 +487,20 @@ pub fn plot_finish(look: &PlotLook, finishes: &Finishes) -> Option<PlotFinish> {
     if [WALLS_CHOICE, ROOF_CHOICE, FENCE_CHOICE, TINT_CHOICE].iter().all(|c| look.pick(c).is_none()) {
         return None;
     }
-    let walls = row(&finishes.walls, WALLS_CHOICE, look)?;
-    let roof = row(&finishes.roofs, ROOF_CHOICE, look)?;
-    let fence = row(&finishes.fences, FENCE_CHOICE, look)?;
+    let walls = row(&finishes.walls, WALLS_CHOICE, look);
+    let roof = row(&finishes.roofs, ROOF_CHOICE, look);
+    let fence = row(&finishes.fences, FENCE_CHOICE, look);
     let tint = look.pick(TINT_CHOICE).and_then(|t| finishes.tint(t)).or_else(|| finishes.tints.first().map(|t| [t.colour.0, t.colour.1, t.colour.2]));
     let surface = |r: &FinishRow, paint: Option<[u8; 3]>| Surface { look: r.look.clone(), paint: paint.filter(|_| r.painted) };
-    let frames = walls.trim_tint.as_ref().and_then(|t| finishes.tint(t)).or(tint);
+    // The frames and the roof's edges, once a paint is picked or the walls bring their own.
+    let own = walls.and_then(|w| w.trim_tint.as_ref()).and_then(|t| finishes.tint(t));
+    let frames = own.or_else(|| tint.filter(|_| look.pick(TINT_CHOICE).is_some()));
     Some(PlotFinish {
-        walls: surface(walls, tint),
-        roof: surface(roof, tint),
-        fence: surface(fence, tint),
-        trim: surface(&finishes.trim, frames),
-        roof_shape: roof.shape.clone().unwrap_or_default(),
+        walls: walls.map(|r| surface(r, tint)),
+        roof: roof.map(|r| surface(r, tint)),
+        fence: fence.map(|r| surface(r, tint)),
+        trim: frames.map(|_| surface(&finishes.trim, frames)),
+        roof_shape: roof.and_then(|r| r.shape.clone()),
     })
 }
 
@@ -663,8 +702,8 @@ mod tests {
                 assert!(body.finishes.get(TINT_CHOICE).is_none_or(|t| f.finishes.tint(t).is_some()), "{id}: its paint is no row of {FINISHES_FILE}");
             }
             // Its roofs as drawn, from above: the covering's faces over each slab add up to its area.
-            let slate = f.of_design(body).map(|p| f.look(&p.roof).as_group());
-            let drawn = f.own_roofs(body);
+            let slate = f.of_design(body).and_then(|p| Some(f.look(p.roof.as_ref()?).as_group()));
+            let drawn = f.own_outside(body);
             for s in body.floors.iter().filter(|s| s.roof_eaves.is_some()) {
                 let (x0, z0, x1, z1) = s.rect();
                 let mut area = 0.0;
@@ -682,6 +721,53 @@ mod tests {
             }
         }
         assert!(roofs >= 5, "the town hall's two roofs, the mall's two and a commons' hall, not {roofs}");
+    }
+
+    /// A HOME WEARS WHAT ITS PERSON PICKS (home-grid.md 13.6, rung 5). The shipped homestead with brick,
+    /// shingles, wattle and sage picked: the outside of the house is brick and its rooms' side of the
+    /// same walls is what it was, the hens' fence is wattle, the frames are sage, and the roof is on.
+    /// One pick changes that part alone, and no pick changes nothing.
+    #[test]
+    fn a_home_wears_what_its_person_picks() {
+        let f = Finishing::load(&data(), "test", std::iter::empty()).expect("the finishes read");
+        let design = crate::ship_structure::HomeDesign::built_in_ref("homestead").expect("the shipped homestead").body.clone();
+        let area = |v: &[humanity_core::vertex::Vertex], i: &[u32]| -> f32 {
+            i.chunks_exact(3)
+                .map(|t| {
+                    let [a, b, c] = [0, 1, 2].map(|k| glam::Vec3::from(v[t[k] as usize].position));
+                    (b - a).cross(c - a).length() * 0.5
+                })
+                .sum()
+        };
+        let made = |picks: &[(&str, &str)]| {
+            let body = HomeStructure { finishes: picks.iter().map(|(c, p)| (c.to_string(), p.to_string())).collect(), ..design.clone() };
+            let m = body.generate_meshes_open(&[], &[], Some(&f));
+            let walls: f32 = m.material_walls.iter().map(|(v, i, _)| area(v, i)).sum();
+            let look = |row: &str, paint: Option<[u8; 3]>| {
+                let l = f.look(&Surface { look: row.into(), paint }).as_group();
+                m.trim.iter().filter(|g| g.look == l).map(|g| area(&g.verts, &g.indices)).sum::<f32>()
+            };
+            let sage = f.finishes.tint("sage");
+            (walls, look("brick_slips", None), look("wattle", None), look("painted_timber", sage), look("timber_shingles", None))
+        };
+        let plain = made(&[]);
+        assert!(plain.0 > 100.0 && (plain.1, plain.2, plain.3, plain.4) == (0.0, 0.0, 0.0, 0.0), "nothing picked, nothing changed: {plain:?}");
+        let all = made(&[("walls", "brick_slips"), ("roof", "shingles"), ("fence", "wattle"), ("tint", "sage")]);
+        // The house is 5 x 8 m and 3 m high: 78 m2 of outside, less its doors and windows, and the
+        // greenhouses' low walls beside it.
+        assert!(all.1 > 50.0, "the outside is brick: {:.0} m2", all.1);
+        assert!(all.2 > 5.0 && all.3 > 1.0 && all.4 > 40.0, "a wattle fence, sage frames, a shingle roof: {all:?}");
+        let roof = made(&[("roof", "shingles")]);
+        assert!((roof.0 - plain.0).abs() < 0.1 && roof.1 == 0.0 && roof.2 == 0.0 && roof.3 == 0.0 && roof.4 > 40.0, "a roof changes the roof alone: {roof:?}");
+        let walls = made(&[("walls", "brick_slips")]);
+        assert!((walls.0 + walls.1 - plain.0).abs() < walls.1 * 0.02 && walls.2 == 0.0, "every face is drawn once, inside or out: {walls:?} of {plain:?}");
+        // The rooms' side of the house's walls is still there, in the design's own wood.
+        let house: Vec<&crate::home_structure::InteriorWall> = design.walls.iter().filter(|w| w.part == ShellPart::Walls).collect();
+        let wood = HomeStructure::material_color(house[0].exposed_material());
+        let body = HomeStructure { finishes: [("walls".to_string(), "brick_slips".to_string())].into(), ..design.clone() };
+        let m = body.generate_meshes_open(&[], &[], Some(&f));
+        let inside: f32 = m.material_walls.iter().filter(|g| g.2 == wood).map(|(v, i, _)| area(v, i)).sum();
+        assert!(inside > 40.0, "the rooms keep their walls: {inside:.0} m2");
     }
 
     /// A finishes file that does not hold together says what is wrong with it.

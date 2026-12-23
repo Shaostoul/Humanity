@@ -241,6 +241,8 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             super::where_you_live::draw_home_line(ui, theme);
         }
     });
+    // Home > How your house looks (2026-12-22, home_outside.rs): your own roof, walls, fence and paint.
+    super::home_outside::draw_card(ui, theme, state);
     // Home > Animals (2026-10-12, herd.rs): the farm animals, fed and watered or not.
     super::herd::draw_card(ui, theme, state);
     // The homestead's own section below (its design, its loops, what one home cannot

@@ -1124,9 +1124,11 @@ or the Build Mode panel's Roof choice on a glass slab.
 
 ### 13.2 What a person changes
 
-- **Their own home** overrides every choice: the Homes page's "This home" panel lists the choices
-  with the plot's picks, and a pick changed there is the person's own (kept in their save with
-  their own design, as the editor's work is). Building in the editor replaces the plan itself.
+- **Their own home** stays as its design is until its person picks: the Home page's card "How your
+  house looks" lists the roof, the walls, the fence and the paint, and a pick there is the person's
+  own (`HomeStructure::finishes`, kept in their save with their own design, as the editor's work
+  is). One choice can be picked and the rest left as built. Building in the editor replaces the plan
+  itself.
 - **Moving in keeps the house.** Claiming a plot takes the house the seed made, as moving into a
   real house does; the person changes it from there.
 - **NPC households** (unclaimed plots are lived in, section 9) keep the seed's picks and dress the
@@ -1193,7 +1195,13 @@ Checked against the code 2026-12-22.
    for the lamps' shadows; in the scene pass from 4 ms less (over the home) to 2.5 ms more (from its
    garden), two readings of one spot differing by up to 3 ms; and inside a greenhouse 10.4 ms of glass
    where the lids cost 23.6. Ten is still dear, and worth a pass of its own.
-5. The person's own picks on the Homes page (native first, then the web mirror).
+5. The person's own picks. **Built 2026-12-22**: the card "How your house looks" on the Home page
+   (`src/gui/pages/home_outside.rs`) offers the roof, walls, fence and paint of
+   `data/homes/finishes.ron` by name, each with its colour beside it, and "As it was built" to take one
+   back. A click changes the home in the world at once. Beside the choices stands a drawing of the
+   person's own house as picked, turned by dragging, made from the geometry the world draws
+   (`HomeStructure::house_facets`). A home without a house (a cabin aboard) has no card. **The website
+   has none, on purpose**: it has no world to show the home in, and the home is saved by the app.
 6. More designs (13.3), one at a time, each walked and its air and water balanced like the first.
 7. Families (13.4).
 

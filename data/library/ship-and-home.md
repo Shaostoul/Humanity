@@ -245,23 +245,25 @@ save. If the change does not show, start the game again.
 
 The other homesteads on the ring are one design, finished differently on each plot: the walls, the
 roof and its shape, the fences and the paint. Your own home keeps its design's materials until you
-change them. Two text files decide the rest, and the homes around you are drawn again when you save
-either one:
+pick others: on the Home page, under **How your house looks**. Two text files decide the rest, and the
+homes around you are drawn again when you save either one:
 
 - `data/homes/variety/homestead.ron` says how often each finish is dealt. It has a `walls`, a
   `roof`, a `fence` and a `tint` choice beside the garden's, and a `weight` on each option (2 is
   twice as often as 1, 0 never). `unless` names what an option never goes with: a cob house never
   gets a steel roof.
-- `data/homes/finishes.ron` says what each finish looks like. `look` is a row of
+- `data/homes/finishes.ron` says what each finish looks like. `name` is what the Home page calls it.
+  `look` is a row of
   `data/ship/looks.ron`, `painted: true` draws it in the plot's paint, `shape` picks a roof's shape,
   and `tints` are the twelve paints, each red, green and blue from 0 to 255.
 
 A design can name its own finish, for the buildings nobody deals one: `finishes: {"roof": "green_roof",
-"tint": "bone"}` in its `body`. The neighbourhood halls (`data/homes/shipped/commons.ron`), the town hall
+"tint": "bone"}` in its `body`. What it leaves out stays as the design draws it. The neighbourhood halls (`data/homes/shipped/commons.ron`), the town hall
 and the mall (`data/ship/shared_places.ron`) have one.
 
 To make every roof shingled, set the other roofs' weights to 0. To add a colour, copy a `tints` line,
-change its `id` and numbers, and add a line with that `id` to the recipe's `tint` choice.
+change its `id`, `name` and numbers, and add a line with that `id` to the recipe's `tint` choice. You can
+pick it for your own house at once.
 
 ### Part 3: the ship (Dev mode, playing on your own)
 

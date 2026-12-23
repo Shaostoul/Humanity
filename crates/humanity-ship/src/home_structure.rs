@@ -1345,15 +1345,17 @@ impl HomeStructure {
     /// corridor tube meets it (piers + header fill the rest, exactly like an interior wall's door).
     /// With no cuts this is byte-identical to the pre-B path (`wall_box` per edge).
     pub fn generate_meshes_with_shell_cuts(&self, shell_cuts: &[ShellCut]) -> HomesteadMeshes {
-        self.generate_meshes_open(shell_cuts, &[])
+        self.generate_meshes_open(shell_cuts, &[], None)
     }
 
     /// `generate_meshes_with_shell_cuts` with the body's own floor open over `open` (body-local min
     /// x, min z, max x, max z): where a lift or a stair of the zone below comes up through it
     /// (`lifts::floor_openings`, home-grid.md section 12.3). With none the floor is the one quad it
-    /// always was.
-    pub fn generate_meshes_open(&self, shell_cuts: &[ShellCut], open: &[(f32, f32, f32, f32)]) -> HomesteadMeshes {
-        self.meshes_with_cuts(shell_cuts, open, Some(crate::room_trim::TrimDetail::Full))
+    /// always was. With `finishing` the body wears the finish it names for itself (`finishes`): the
+    /// outside faces of the house's walls, its fences and its painted frames in their looks, and its
+    /// roof, all in the trim's groups; a part it names no finish for is drawn as the design is.
+    pub fn generate_meshes_open(&self, shell_cuts: &[ShellCut], open: &[(f32, f32, f32, f32)], finishing: Option<&crate::home_variety::Finishing>) -> HomesteadMeshes {
+        self.meshes_with_cuts(shell_cuts, open, Some(crate::room_trim::TrimDetail::Full), finishing)
     }
 
     /// The home's walls, grouped by material and part, in that order: the 4 outer box walls (shell
@@ -1523,15 +1525,35 @@ impl HomeStructure {
 
     /// `generate_meshes_with_shell_cuts` with the trim baked at `trim` detail (room_trim.rs), or
     /// left out (None: a neighbour's shell, whose trim `bake_shell` bakes from the whole body). `open`
-    /// is `generate_meshes_open`'s.
-    fn meshes_with_cuts(&self, shell_cuts: &[ShellCut], open: &[(f32, f32, f32, f32)], trim: Option<crate::room_trim::TrimDetail>) -> HomesteadMeshes {
-        // One group a material, whatever part each piece is: the player's own home is drawn in its
-        // design's materials.
+    /// and `finishing` are `generate_meshes_open`'s.
+    fn meshes_with_cuts(
+        &self,
+        shell_cuts: &[ShellCut],
+        open: &[(f32, f32, f32, f32)],
+        trim: Option<crate::room_trim::TrimDetail>,
+        finishing: Option<&crate::home_variety::Finishing>,
+    ) -> HomesteadMeshes {
+        let mut trims = trim.map_or_else(Vec::new, |detail| crate::room_trim::bake_trim(self, shell_cuts, detail));
+        let finish = finishing.and_then(|f| Some((f, f.of_design(self)?)));
+        let roofs: Vec<&FloorSlab> = self.floors.iter().filter(|s| s.roof_eaves.is_some()).collect();
+        // One group a material, whatever part each piece is, but for the parts the body finishes itself.
         let mut by_mat: std::collections::BTreeMap<u32, (Vec<Vertex>, Vec<u32>)> = std::collections::BTreeMap::new();
-        for ((material, _), g) in self.wall_groups(shell_cuts) {
-            merge(by_mat.entry(material).or_default(), g);
+        for ((material, part), g) in self.wall_groups(shell_cuts) {
+            let Some(look) = finish.as_ref().and_then(|(f, finish)| Some(f.look(finish.surface(part)?).as_group())) else {
+                merge(by_mat.entry(material).or_default(), g);
+                continue;
+            };
+            let (mut worn, kept) = if part == ShellPart::Walls { crate::home_exterior::outside_faces(&g, &roofs) } else { (g, Default::default()) };
+            crate::home_exterior::in_metres(&mut worn.0);
+            trims.push(crate::fibonacci::TrimGroup { verts: worn.0, indices: worn.1, look });
+            if !kept.1.is_empty() {
+                merge(by_mat.entry(material).or_default(), kept);
+            }
         }
-        self.meshes_around(by_mat, open, trim.map_or_else(Vec::new, |detail| crate::room_trim::bake_trim(self, shell_cuts, detail)))
+        if let Some((f, _)) = finish {
+            trims.extend(f.own_outside(self));
+        }
+        self.meshes_around(by_mat, open, trims)
     }
 
     /// The home's meshes round its walls, `by_mat` (a group a material), and its `trim`: its floors,

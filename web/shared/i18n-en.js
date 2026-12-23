@@ -15949,6 +15949,24 @@ window.HOS_I18N_EN = {
     "warmer": "Warmer",
     "warmer_hint": "Turns it up one degree."
   },
+  "home_outside": {
+    "as_built": "As it was built",
+    "as_built_hint": "Takes your pick away, so this part looks as it did when the house was built.",
+    "drawing": "Your house",
+    "drawing_hint": "Your house as you have picked it. Drag it to see the other sides.",
+    "fence": "Fence: {name}",
+    "fence_hint": "Makes the fences on your plot of this.",
+    "intro": "Your house stays as it was built until you change it here. The homes around you are each given their own look by the ship.",
+    "reset": "Put it all back as it was built",
+    "reset_hint": "Takes away every pick on this card.",
+    "roof": "Roof: {name}",
+    "roof_hint": "Puts this roof on your house.",
+    "tint": "Paint: {name}",
+    "tint_hint": "Paints the frames of your doors and windows, the edges of your roof, and any walls or fence that are painted.",
+    "title": "How your house looks",
+    "walls": "Walls: {name}",
+    "walls_hint": "Covers the outside of your house's walls with this. Your rooms stay as they are."
+  },
   "home_reload": {
     "file_line": "{{file}}, line {{line}}",
     "newer_data": "If you did not edit this file, it is probably newer than this copy of the app, and an update will fix it.",

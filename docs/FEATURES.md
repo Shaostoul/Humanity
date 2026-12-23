@@ -8171,6 +8171,17 @@ each room a card. The web Home page mirrors the ideal loops (cards or a table).
 - Web: `web/pages/home.html`, `web/shared/view-toggle.js`, `web/shared/list-views.css`
 - Tests: `gui::widgets::cards::tests`, `gui::widgets::view_toggle::tests::a_click_on_table_shows_the_table`, `gui::widgets::data_table::tests`, `gui::pages::home_loops::tests`, `systems::animal_care::tests::the_walk_up_lines_and_the_animals_card_say_it_plainly`, `scripts/tests/view-toggle-web.test.js`; snapshots `homes`, `homes_wide`, `homes_narrow_tables`
 
+### How your house looks (Home page, 2026-12-22)
+Your own house's roof, walls, fence and paint, picked by name from `data/homes/finishes.ron` (the list
+the neighbours' homes are dealt from), each with its colour beside it; "As it was built" takes one back
+and a button under them takes back all. A pick is worn in the world at once and saved with the home.
+Beside the choices, a drawing of your own house as picked, turned by dragging it, made from the same
+geometry as the world's. Only for a home with a house on it; the website has none (it has no world to
+show the home in).
+- Native: `src/gui/pages/home_outside.rs` (`draw_card`, `draw_choice`, `picture`), `crates/humanity-ship/src/home_exterior.rs` (`HomeStructure::house_facets`, `has_a_house`), `crates/humanity-ship/src/home_variety.rs` (`PlotFinish`, `Finishing::of_design`, `swatch`)
+- Data: `data/homes/finishes.ron` (`name`), `HomeStructure::finishes` in the saved home
+- Tests: `gui::pages::home_outside::tests`, `home_variety::tests::a_home_wears_what_its_person_picks`; snapshot `home_outside`
+
 ### "What one home cannot close" panel (Home page)
 The pedagogical payoff of the homestead design (operator: "people need to see the bare minimum
 for 100% self-sufficiency so they understand the importance of all supporting civilizational

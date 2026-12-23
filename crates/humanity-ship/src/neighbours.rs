@@ -293,24 +293,12 @@ fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Op
         let o = n.plot.origin;
         let shell = &shells[at].3;
         let finished = finishing.and_then(|f| Some((f, f.of(&n.plot.id).or_else(|| f.of_design(&n.design.body))?)));
-        let mut own_way = |g: &ShellGroup| {
-            let Some(look) = finished.as_ref().and_then(|(f, finish)| Some(f.look(finish.surface(g.part)?).as_group())) else { return false };
-            let group = TrimGroup { verts: g.vertices.clone(), indices: g.indices.clone(), look };
-            TrimGroup::merge_into(&mut out.trim, vec![group], glam::Vec3::new(o.0, o.1, o.2));
-            true
-        };
-        if let Some((shape, false)) = finished.as_ref().and_then(|(f, finish)| Some((f.roof(finish)?, storey.is_some()))) {
-            let at = roofs.iter().position(|(d, s, _)| std::ptr::eq(*d, n.design) && *s == shape.id).unwrap_or_else(|| {
-                roofs.push((n.design, shape.id.clone(), n.design.body.bake_roof(shape)));
-                roofs.len() - 1
-            });
-            for g in &roofs[at].2 {
-                own_way(g);
-            }
-        }
-        for g in &shell.opaque {
-            if own_way(g) {
-                continue;
+        // A piece in its plot's finish, or in the design's own colour for a part its plot does not finish.
+        let mut draw = |g: &ShellGroup| {
+            if let Some(look) = finished.as_ref().and_then(|(f, finish)| Some(f.look(finish.surface(g.part)?).as_group())) {
+                let group = TrimGroup { verts: g.vertices.clone(), indices: g.indices.clone(), look };
+                TrimGroup::merge_into(&mut out.trim, vec![group], glam::Vec3::new(o.0, o.1, o.2));
+                return;
             }
             let (verts, idx, rgb) = (&g.vertices, &g.indices, &g.colour);
             let key = [(rgb[0] * 64.0) as i32, (rgb[1] * 64.0) as i32, (rgb[2] * 64.0) as i32];
@@ -324,7 +312,15 @@ fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Op
                 v
             }));
             g.1.extend(idx.iter().map(|i| i + base));
+        };
+        if let Some((shape, false)) = finished.as_ref().and_then(|(f, finish)| Some((f.roof(finish)?, storey.is_some()))) {
+            let at = roofs.iter().position(|(d, s, _)| std::ptr::eq(*d, n.design) && *s == shape.id).unwrap_or_else(|| {
+                roofs.push((n.design, shape.id.clone(), n.design.body.bake_roof(shape)));
+                roofs.len() - 1
+            });
+            roofs[at].2.iter().for_each(&mut draw);
         }
+        shell.opaque.iter().for_each(&mut draw);
         // Its trim at low detail (room_trim.rs `TrimDetail::Coarse`), in the trim family with the
         // player's own: one draw per trim look across every home.
         TrimGroup::merge_into(&mut out.trim, shell.trim.clone(), glam::Vec3::new(o.0, o.1, o.2));
@@ -898,6 +894,7 @@ mod tests {
             let (x0, z0, x1, z1) = slab.rect();
             let o = n.plot.origin;
             for (what, surface, from) in [("roof", &finish.roof, slab.top + 0.05), ("walls", &finish.walls, 0.0)] {
+                let surface = surface.as_ref().unwrap_or_else(|| panic!("{} was dealt no {what}", n.plot.id));
                 let look = finishing.look(surface).as_group();
                 let group = view.meshes.trim.iter().find(|t| t.look == look).unwrap_or_else(|| panic!("nothing is drawn in {}'s {what}", n.plot.id));
                 let here = group.verts.iter().any(|v| {
