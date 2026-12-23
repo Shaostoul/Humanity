@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2253 Rust files (1,057,926 lines) under `src/` and `crates/*/src/`; 233 JavaScript files (140,637 lines) under `web/`.
+2254 Rust files (1,058,194 lines) under `src/` and `crates/*/src/`; 233 JavaScript files (140,637 lines) under `web/`.
 
 ## Folders
 
@@ -26,7 +26,7 @@
 - `crates/humanity-dm/src/` (4 files)
 - `crates/humanity-music/src/` (52 files)
 - `crates/humanity-protocol/src/` (56 files)
-- `crates/humanity-ship/src/` (69 files)
+- `crates/humanity-ship/src/` (70 files)
 - `crates/humanity-ship/src/crowd_nav/` (7 files): CROWD NAVIGATION (rung 1, 2026-11-13; the whole plan is docs/design/crowd-navigation.md): people who walk somewhere, through doors, round...
 - `crates/humanity-ship/src/machines/` (6 files): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427).
 - `crates/humanity-ship/src/ship_gen/` (6 files): The SHIP GENERATOR: every size of colony ship from one short order (docs/design/ship-generator.md).
@@ -395,7 +395,7 @@
 - `home_variety.rs` (705): HOME VARIETY: every home of a kind its own, picked per plot (2026-12-20; docs/design/home-grid.md section 13, "Homes: copies now, every home its own later"). Main items: Recipe, Choice, Pick, PlotLook, Surface, PlotFinish, Finishing, RoofForm (+18 more).
 - `layout.rs` (186): Ship layout, data-driven definitions loaded from RON files. Main items: Direction, RoomType, ShipClass, DoorDef, RoomDef, DeckDef, ShipDef, ShipLayout.
 - `levels.rs` (201): The LEVELS of a ship (Maps increment 3, "into the ship, deck by deck", docs/design/maps-zoom-to-anything.md section 5.7): the floors a person can be on aboard, from the bodies standing in it, so th... Main items: ShipLevel, level_name, standing_bodies, body_on_level, ship_levels, levels_of, level_at, by_ordinal (+3 more).
-- `lib.rs` (180): humanity-ship: the home and the ship as places a person stands in (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-ship.md).
+- `lib.rs` (183): humanity-ship: the home and the ship as places a person stands in (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-ship.md).
 - `lifts.rs` (270): The ship's ELEVATORS as plain data (v0.590, ship homes increment 7): each one aboard with its key, its base, its turn, its type and the STOPS its shaft spans, read from the ship's zones. Main items: LiftKey, Lift, WayUp, ways_up, floor_openings, lifts, LANDING_DOOR_REACH_M, ELEVATOR_SPEED_M_S.
 - `lock_types.rs` (120): Lock TYPES registry (v0.570): the data-driven catalog of locks a door (or wall) can carry, loaded from `data/blueprints/lock_types.ron`. Main items: LockType, LockInteraction, DefeatMethod, LockState, lock_types, lock_type.
 - `machines.rs` (6339): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427). Main items: MachineStat, MachinePower, MachineDef, MirrorDef, FuelBurn, CameraPose, ScreenDef, MachineStorage (+53 more).
@@ -418,6 +418,7 @@
 - `run_benders.rs` (193): Benders, as data: `data/piping/benders.ron` (2026-11-02, spline routing rung 0, `docs/design/spline-routing.md` sections 5.3 and 6.2). Main items: BenderKind, BenderSize, Bender, Benders, benders.
 - `run_fittings.rs` (217): Fittings for runs, as data: `data/piping/fittings.ron` (2026-11-02, spline routing rung 0, `docs/design/spline-routing.md` sections 5.3 and 6.2). Main items: FittingKind, Centreline, FittingMesh, Fitting, Fittings, fittings.
 - `run_rules.rs` (783): The "to code" rules for runs, as data: `data/piping/run_rules.ron` (2026-11-02, spline routing rung 0, `docs/design/spline-routing.md` section 7.1). Main items: Standing, Applies, BendMin, Near, Target, Lay, Zone, Shared (+14 more).
+- `ship_lamps.rs` (263): `data/ship/lamps.ron`: THE LAMPS AT A STOP between two stars, and what goes dim first when there is not power for all of them (docs/design/ship-lamps.md; master plan 1.25 and question 41). Main items: Ground, ShipLamps, light_at, SHIP_LAMPS_FILE.
 - `ship_looks.rs` (360): `data/ship/looks.ron`: how each material of the generated ships is drawn in the MATERIALS LOOK (goal 2 of the operator's order of work, 2026-12-18: "Our second goal is to get them to render with pr... Main items: Pattern, Look, ShipLooks, line_share, LOOKS_FILE, MATERIAL_TYPE, MAX_SIZE_M.
 - `ship_space.rs` (580): Where a point is in the ship (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"): aboard or not, and whose air it breathes. Main items: Aabb, AirSpaces, Refuge, AirAt, tube_box, in_box, aboard_at, home_air_volume_m3 (+4 more).
 - `ship_structure.rs` (4139): ShipStructure: MANY enclosed zones on one ship (increment A of docs/design/ship-superstructure.md, v0.754). Main items: ShipCorridor, CorridorAxis, CorridorGeom, OpenGround, CorridorMouth, ShipZone, PlotDoor, Plot (+27 more).

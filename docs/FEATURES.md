@@ -8040,6 +8040,14 @@ Earth's store. **Data only: no vault stands in the ship and no page shows it yet
 - Data: `data/ship/gene_vault.ron`
 - Tests: in the same file (`every_kind_in_the_game_has_an_answer`)
 
+### What Goes Dim First Between the Stars (2026-12-23)
+The order in which a ring's ground loses its daylight when reactors are lost at a stop between two stars: lawns and
+streets first, then trees, the beds last. It is a file to edit in Notepad, with the sums that turn the power there is into the light
+each kind of ground gets. **Data only: the ship stands by a star, and nothing draws the lamps yet.** docs/design/ship-lamps.md.
+- Native: `crates/humanity-ship/src/ship_lamps.rs` (`ShipLamps`, `light_at`)
+- Data: `data/ship/lamps.ron`
+- Tests: in the same file (`the_ground_goes_dim_in_the_file_s_order`)
+
 ### Home Machine Layout
 The data-driven machine layout for the 3D home: a catalog of machine types, placed instances + arrays
 (row x col grids), connections, conduit nodes/edges, and self-sufficiency loops. Machines carry a power
