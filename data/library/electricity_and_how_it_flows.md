@@ -8,8 +8,8 @@ is to get through). A fourth, the power, says how fast the flow is doing
 work: lighting a lamp, turning a motor, or heating a wire. Once you can
 move between those four, you can see why a thin extension cord gets warm,
 why a loose connection starts fires, why a circuit breaker does not
-protect a person, and why a current far too small to light a bulb can
-stop a heart.
+protect a person, and why a current smaller than an old 60 watt lamp uses
+can kill.
 
 This guide is the physics. Its neighbours are the practice: [Where Your
 Own Electrical Work Stops](/library#where-your-electrical-work-stops) is about
@@ -71,12 +71,16 @@ mainland China, Singapore and Taiwan.
   things.
 - **Overhead lines and lightning.** NIOSH: "Most people do not realize
   that overhead powerlines are usually not insulated." The rules for
-  keeping yourself, a ladder or a pole at least 10 feet away from them,
-  and farther from lines above 50,000 volts, are in [Roofs and Keeping
-  Water Out](/library#roofs-and-keeping-water-out). Lightning safety is in
+  keeping yourself, a ladder or a pole away from lines that are up are in
+  [Roofs and Keeping Water Out](/library#roofs-and-keeping-water-out): in
+  American workplaces at least 10 feet (3.1 metres), and farther above
+  50,000 volts; your own country's rule may ask for more. A line that has
+  come down needs more room than that (below). Lightning safety is in
   [Reading the Weather](/library#reading-the-weather).
 
-**If someone is being shocked, do not touch them.** NIOSH's first aid
+**If someone is being shocked, do not touch them. First see what they are
+touching.** If it is a power line, still up or come down, stay away and go
+to the next paragraph; this one is for household wiring. NIOSH's first aid
 sheet says to shut off the current, and if you cannot get to the switch
 quickly, to pry the person away from the circuit with something that does
 not conduct electricity, such as dry wood: "Do not touch the victim
@@ -85,26 +89,34 @@ OSHA's booklet on electrical hazards adds that a severe shock "can cause
 considerably more damage than meets the eye," including internal bleeding
 and damage to tissues, nerves and muscles that cannot be seen, and says to
 seek emergency medical help immediately after a shock. So: unplug it or
-switch off the breaker, call 911, and have every shock checked by a doctor
-even if the person seems fine. If the person does not respond and is not
-breathing normally, start CPR at once, trained or not: [First Aid Until
-Help Arrives](/library#first-aid-until-help-arrives) says how, and the
-call-taker can talk you through it. The rest of the first aid is in
-[Treating Burns](/library#treating-burns).
+switch off the breaker (the main switch, if you do not know which
+breaker), call 911, and have every shock checked by a doctor even if the
+person seems fine. Once the current is off, or they are clear of it, check
+whether they respond and breathe. If they do not respond, and are not
+breathing or not breathing normally (an occasional gasp is not normal
+breathing), start CPR at once, trained or not: [First Aid Until Help
+Arrives](/library#first-aid-until-help-arrives) says how, and the call-taker can
+talk you through it. The rest of the first aid is in [Treating
+Burns](/library#treating-burns).
 
-**A power line is different: do not go near.** All of that is for a
-circuit you can switch off. If the person is touching an overhead power
-line, or one that has come down, do not go near them or try to free them
-with anything, and keep everyone else back: OSHA's fact sheet on downed
-wires says "Never go near a downed or fallen electric power line," and
-warns that a fallen line can electrocute you if you touch it or the ground
-nearby. Stay at least 10 metres (about 33 feet) from a fallen line and
-from anything it touches, and farther from the big transmission lines on
-tall steel towers; [Where Your Own Electrical Work
+**A power line is different: do not go near.** Going up to someone and
+freeing them is only for a circuit you can switch off. If the person is
+touching an overhead power line, or one that has come down, do not go near
+them or try to free them with anything, and keep everyone else back:
+OSHA's fact sheet on downed wires says "Never go near a downed or fallen
+electric power line," and warns that a fallen line can electrocute you if
+you touch it or the ground nearby. Once anyone is touching a line, or it
+has come down, stay at least 10 metres (about 33 feet) from it and from
+anything it touches, the person included; from a fallen line of the big
+kind on tall steel towers, one American utility says at least 100 feet (31
+metres); [Where Your Own Electrical Work
 Stops](/library#where-your-electrical-work-stops) has the sources, and says how
-to shuffle away if you are already close. Call 911 and the electricity
-utility (applying OSHA's advice, written for workers, to a rescue is our
-reading).
+to shuffle away, feet together and never lifted, if you are already close.
+Call 911 (in mainland China, 120 for someone hurt and 119 for a fire or a
+rescue) and the electricity utility, and stay back until the utility says
+that the power is off, even if the line looks dead or the person is no
+longer touching it (applying OSHA's advice, written for workers, to a
+rescue is our reading).
 
 ## What is flowing
 
@@ -286,10 +298,12 @@ Motors are the exception to reading a label at face value. NIOSH's
 electrical manual says electric motors draw extra current as they start or
 if they stall, "requiring up to 200% of the nameplate current rating." So
 a saw that binds in the cut, or a pump that seizes, draws well over what
-its label says (NIOSH: up to 200 percent of it). An ordinary motor
-switched straight on can draw several times its rated current for a moment
-(general knowledge), so to match one to a generator or a power station,
-use the starting figure in its manual.
+its label says. NIOSH's figure is 200 percent, but an ordinary motor
+switched straight on can draw several times its rated current for a
+moment, and one that is jammed draws as much for as long as it is jammed
+(general knowledge): switch it off at once. To match a motor to a
+generator or a portable power station, use the starting current or
+starting watts in the motor's manual.
 
 ## Why current heats wires
 
@@ -312,6 +326,8 @@ smaller the wire!" The National Bureau of Standards' copper wire tables
 (the bureau is now NIST) give the resistance of standard annealed copper.
 Elsewhere wire is sold by the area of its copper: 16, 14, 12 and 10 gauge
 are about 1.3, 2.1, 3.3 and 5.3 square millimetres (standard conversions).
+Shops sell 1.5, 2.5, 4 and 6: take the next size up, never the next size
+down (general knowledge).
 
 | Gauge (AWG) | Ohms per 1,000 feet at 20 C | Ohms per kilometre at 20 C | Ohms per kilometre at 75 C |
 | --- | --- | --- | --- |
@@ -424,11 +440,13 @@ the GFCI switches off. NIOSH puts the trip point at a leak of as little as
 4 to 6 mA; OSHA says 5 milliamperes, within as little as 1/40 of a second;
 the CPSC says as little as 0.006 amperes. (Those are American figures. In
 many other countries, mainland China included, the switch that does this
-job in a home usually trips at 30 mA (general knowledge). That is in the
-painful range of the table above, so expect to be hurt even when it
-works.) The American trip point is within the "slight shock" end of the
-table above, which is the point: the CPSC writes that GFCIs "are designed
-to operate before the electricity can affect your heartbeat."
+job in a home is usually rated 30 mA (general knowledge), and a smaller
+leak may not trip it. By the table above, a hand can already be unable to
+let go below 30 mA, and NIOSH says 20 mA through the chest can kill. It
+trips fast and is well worth having, but do not count on it to keep you
+from harm.) The American trip point is within the "slight shock" end of
+the table above, which is the point: the CPSC writes that GFCIs "are
+designed to operate before the electricity can affect your heartbeat."
 
 A GFCI has limits. NIOSH warns that it "does not protect a person from
 line-to-line hazards", meaning touching two live wires, or a live wire
@@ -471,28 +489,32 @@ The course gives the peak of a sine wave as 1.414 times the effective
 value, so a 120 volt supply peaks at about 170 volts in each direction
 (our arithmetic).
 
-**Two live wires, and 240 volts.** Some appliances in a house, such as a
-cooker or a water heater, run on 240 volts (general knowledge), and
-NIOSH explains where that comes from: "one live wire may be at +120
+**Two live wires, and 240 volts.** Some appliances in an American house,
+such as a cooker or a water heater, run on 240 volts (general knowledge),
+and NIOSH explains where that comes from: "one live wire may be at +120
 volts while the other is at -120 volts during an alternating current
 cycle--a difference of 240 volts." Touching both of those is a 240 volt
-shock, and a GFCI will not see it (above).
+shock, and a GFCI will not see it (above). In mainland China, two live
+wires of different phases are 380 volts apart (general knowledge).
 
 **The colours of the wires.** In NIOSH's description, "In most household
 wiring, the black wires and the red wires are at 120 volts," white wires
 are connected to ground and at 0 volts, and OSHA adds that equipment
 grounding wires are green, or green with yellow stripes. Those are
-American colours, and other countries use others. In mainland China the
-live wires are usually yellow, green and red, the neutral is light blue,
-and only the wire striped green and yellow is the earth (Hong Kong's
-electrical department): **a plain green wire there is likely to be live.**
-But the words that matter are "most" and "usually". NIOSH tells of a
-maintenance worker who removed the fuse from the black wire of a 277 volt
-light, believing it was the live one, and was killed stripping the white
-wire, which had been made live by a mistake in installation. A colour
-tells you what the installer intended, not what is there. The procedure
-for finding out what is there, with a voltage tester, is in [Working Out
-Why Something Broke](/library#working-out-why-something-broke).
+American colours, and other countries use others. In mainland China a live
+wire is usually yellow, green or red, the neutral is light blue, and only
+the wire striped green and yellow is the earth (Hong Kong's electrical
+department): **a plain green wire there is likely to be live.** In many
+countries, mainland China included, though not usually in the United
+States, the live wire in an appliance's cord is brown and the neutral blue
+(general knowledge). But the words that matter are "most" and "usually".
+NIOSH tells of a maintenance worker who removed the fuse from the black
+wire of a 277 volt light, believing it was the live one, and was killed
+stripping the white wire, which had been made live by a mistake in
+installation. A colour tells you what the installer intended, not what is
+there. The procedure for finding out what is there, with a voltage tester,
+is in [Working Out Why Something
+Broke](/library#working-out-why-something-broke).
 
 **Why one wire is connected to the earth.** OSHA describes the system
 ground: the neutral wire is grounded at the transformer and at the
@@ -531,13 +553,15 @@ shock through dry hands: 12 volts across 100,000 ohms is about 0.12 mA
 an enormous current through anything with very little resistance, and a
 spanner across the terminals, or a ring or watch strap caught between one
 terminal and the other or the car's metal body, is exactly that: the metal
-heats in an instant and burns the skin around it (general practice).
-NIOSH's advice for anyone working near high currents is to remove
-jewellery and other metal objects first, because they "can cause burns if
-worn near high currents". Battery banks for solar power can be built at 48
-volts and more, and the Navy course's record of deaths from 30 volts
-applies to them. [Batteries and Storage](/library#batteries-and-storage) covers
-them, including fire.
+heats in an instant and burns the skin around it (general knowledge). The
+spark can also light the hydrogen that a lead-acid battery gives off, as
+[Batteries and Storage](/library#batteries-and-storage) explains. NIOSH's advice
+for anyone working near high currents is to remove jewellery and other
+metal objects first, because they "can cause burns if worn near high
+currents". Battery banks for solar power can be built at 48 volts and
+more, and the Navy course's record of deaths from 30 volts applies to
+them. [Batteries and Storage](/library#batteries-and-storage) covers them,
+including fire.
 
 ## Know where your own work stops
 
@@ -555,9 +579,12 @@ them, including fire.
   [Where Your Own Electrical Work Stops](/library#where-your-electrical-work-stops)
   draws those lines, with the permits that come with them.
 - **A warm outlet, a burning smell, flickering lights or a shock from an
-  appliance:** a qualified electrician, as the CPSC says above.
-- **Anyone who has had an electric shock:** medical care, every time
-  (OSHA).
+  appliance:** stop using it and switch off its breaker in the panel, not
+  just the switch on the wall (the main switch, if you do not know which
+  breaker; general practice), then a qualified electrician, as the CPSC
+  says above. Smoke or flames: everyone out, and call the fire service.
+- **Anyone who has had an electric shock:** medical care at once, every
+  time (OSHA).
 
 ## Traps
 
@@ -567,12 +594,13 @@ them, including fire.
   current.
 - **"The breaker will cut it off."** A breaker opens at amps; a person
   dies at milliamps.
-- **"A bigger fuse will stop it blowing."** It will, by letting the wire
-  overheat instead.
-- **"The white wire is safe."** Never assume it. A white wire carries
-  the return current whenever something on the circuit is running, and
-  a mistake can make it live, as in NIOSH's 277 volt case. Test, and
-  treat every wire as live.
+- **"A bigger fuse will stop it blowing."** The fuse stops blowing, and
+  the wire overheats instead.
+- **"The white wire is safe."** (White is the American neutral; in
+  mainland China it is light blue, and the same holds.) Never assume it. A
+  white wire carries the return current whenever something on the circuit
+  is running, and a mistake can make it live, as in NIOSH's 277 volt case.
+  Treat every wire as live until someone trained has tested it.
 - **"The switch is off."** A switch can be wired wrongly. NIOSH tells of
   a furnace technician killed by a toggle switch that let power through
   in the "off" position. A switch is a control, not proof.
@@ -669,10 +697,11 @@ following the game's rule). The picker is `cheapest_cable_for` in
 
 ## Sources
 
-Grouped by what kind of authority each one is. Every source here is a
-work of the United States federal government, and its own text is in the
-public domain. Documents were read on 4 October 2026; regulations were
-read in the eCFR's text in force on 1 October 2026.
+Grouped by what kind of authority each one is. Every source here but one
+is a work of the United States federal government, and its own text is in
+the public domain; the one from Hong Kong is listed apart and cited for
+facts. Documents were read on 4 October 2026; regulations were read in the
+eCFR's text in force on 1 October 2026.
 
 ### United States government (public domain)
 
@@ -850,6 +879,14 @@ read in the eCFR's text in force on 1 October 2026.
   ground (our wording of the Navy course's point).
 - The bird on a power line, and a ring or spanner across a battery's
   terminals.
-- That most other countries supply homes at 220 to 240 volts, that the safety switch in many of them trips at 30 mA, the wire areas in square millimetres, and what a motor can draw as it starts.
+- That most other countries supply homes at 220 to 240 volts, and two live
+  wires in mainland China are 380 volts apart; that the safety switch in
+  many of them is rated 30 mA and may not trip for less; the wire areas in
+  square millimetres, the sizes in shops, and taking the next size up;
+  what a motor can draw as it starts or while it is jammed; and brown and
+  blue in an appliance's cord.
+- Stopping the use of a warm outlet and switching off its breaker before
+  the electrician comes; the main switch when you do not know which
+  breaker.
 - That arcs are one reason the inside of a panel is an electrician's
   work, and the comparison of the game's cables with the copper table.

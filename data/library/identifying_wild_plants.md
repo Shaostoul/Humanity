@@ -24,8 +24,10 @@ this whole document carefully and stop here, you have lost nothing.
 
 **The species here are from one place:** western Washington State, in the
 north-west of the United States. Where you live, the deadly plants and
-mushrooms may be other species, and one that is safe here may have a
-deadly twin there. The method travels; the examples do not (our reading).
+mushrooms may be these, or others, or both, and a plant with no dangerous
+twin here may have a deadly one there. The method travels. Never take the
+examples as a list of what is deadly, or safe, where you are (our
+reading).
 
 Its companion, [The Species Where You Live](/library#the-species-where-you-live),
 covers the four questions to ask about any living thing, why a common
@@ -117,10 +119,12 @@ The shipped record does the thing a book almost never does, and says the
 honest thing outright: **a beginner cannot reliably tell the food from the
 poison in the field, and experienced foragers have died getting it
 wrong.** Its working rule is to eat no carrot-family plant gathered from
-wet ground at all. The rule travels. In China, for one, people gather
-water dropwort (*Oenanthe javanica*) as a vegetable from the same kind of
-wet ground where another water hemlock, *Cicuta virosa*, grows, and the
-Chinese names of the two end in the same character (general knowledge).
+wet ground at all. The rule travels. In China people gather wild *Oenanthe
+javanica* as a vegetable from the same kind of wet ground where another
+water hemlock, *Cicuta virosa*, grows, and people call both of them wild
+celery. Do not eat anything picked wild there under either name. Its
+English name, water dropwort, is no safer: in Britain the hemlock water
+dropwort, *Oenanthe crocata*, kills (general knowledge).
 
 One more thing from that record, because it is the part that generalises
 furthest. Water hemlock's lookalike list includes broadleaf cattail,
@@ -160,15 +164,16 @@ condemn, or it can support, rarely both. Before you lean on one, ask
 which direction it runs in, and what its absence actually proves.
 
 The same pattern appears in the shipped record for nodding onion. Onions
-smell of onion and death camas does not, so **no onion smell means do not
-eat it, full stop**. But smelling onion does not prove that the bulb in
-your hand is an onion, because a bulb picks up the smell from your
-fingers, your knife, or a crushed onion lying beside it in the basket.
-Hence the procedure: smell every bulb separately, with clean hands,
-before it joins the others. Note also that the shipped record labels this
-onion-smell test honestly, as something no public-domain federal source
-states in so many words. The half of it that is sourced is the dangerous
-half: USDA records that death camas is mistaken for wild onion.
+smell of onion and death camas does not, so **no onion smell means throw
+it away, full stop**. A smell is not a pass: smelling onion does not prove
+that the bulb in your hand is an onion, because a bulb picks up the smell
+from your fingers, your knife, or a crushed onion lying beside it in the
+basket. Hence the procedure: smell every bulb separately, with clean
+hands, before it joins the others. Note also that the shipped record
+labels this onion-smell test honestly, as something no public-domain
+federal source states in so many words. The half of it that is sourced is
+the dangerous half: USDA records that death camas is mistaken for wild
+onion.
 
 And the honest end of this pair, as the records give it: at the rosette
 stage a beginner cannot separate wild carrot from poison hemlock, and
@@ -210,9 +215,10 @@ your memory of where you walked. Walk the meadow in bloom, mark the
 individual plants you want, come back later, and dig only the plants you
 marked, one at a time, never working through a patch.
 
-If you arrive at a meadow with no flowers and no marks, you have no way
-to do this safely, and the correct action is to leave and come back in
-May.
+If you arrive at a meadow with no flowers and no marks, you have no way to
+do this safely, and the correct action is to leave and come back in May.
+And none of this is an instruction to dig camas, or to eat it: it shows
+how the fourth question works, and nothing more.
 
 ## The parts you must look at, and the parts people look at instead
 
@@ -236,9 +242,12 @@ Look at where the answer actually sat in each case:
 Three lethal pairs, three separators, and not one of them is a leaf
 outline. The answer sat in the flower, the root, the stem and the fine
 veins of a leaflet held up to the light. With other plants it sits in the
-fruit, the inside of the stem or the smell. Those are the parts that carry
-the identification, and it is not an accident: they are the parts that
-vary least within a species and most between species.
+fruit, the inside of the stem or the smell. Of these, the structure of the
+flower and the fruit, though not always their colour, varies least within
+a species and most between species, which is why keys ask for it (general
+knowledge). Stem and root change as the plant ages, and cutting or
+crushing an unknown plant to look inside it or smell it can itself be an
+exposure.
 
 There is a fourth pair worth adding here, because it makes the same point
 about the part people actually reach for. Red baneberry (*Actaea rubra*)
@@ -248,10 +257,10 @@ with a poisonous essential oil or glycoside found in all parts but most
 concentrated in the berries and the root, and the National Park Service
 states that the berries are poisonous and will often send the heart into
 cardiac arrest. It grows in the same moist shaded forest as claspleaf
-twistedstalk, whose red berries are eaten; the Forest Service describes
-twistedstalk as carrying only one flower on each flower stalk, hanging
-downward, giving rise to a single elliptic yellow or red berry which is
-edible.
+twistedstalk, whose red berries are listed as edible, which is not
+permission to eat them; the Forest Service describes twistedstalk as
+carrying only one flower on each flower stalk, hanging downward, giving
+rise to a single elliptic yellow or red berry.
 
 **The colour of the berry tells you nothing**, since baneberry's own
 fruit is red or white and both are poisonous. What separates the two is
@@ -334,11 +343,12 @@ resemblance covering a group that contains staple foods alongside the
 plant USDA calls the most violently toxic in North America and another
 that is poisonous in every one of its parts.
 
-So the instruction here is blunt and it is the shipped data's own:
-**leave the entire carrot family alone until somebody has taught you, in
-person, in front of the plant.** Not until you have read more. Not until
-you are confident. Until a competent person has stood next to you and
-shown you.
+So the instruction here is blunt and it is the shipped data's own: **leave
+every wild member of the carrot family alone until somebody has taught
+you, in person, in front of the plant.** (The carrots and celery you buy
+are not what this is about.) Not until you have read more. Not until you
+are confident. Until a competent person has stood next to you and shown
+you.
 
 The shipped records build this in deliberately. Water hemlock's lookalike
 list does not only name specific twins; it carries a catch-all entry for
@@ -371,11 +381,12 @@ by an expert without a microscope.** That same guide records that *Amanita
 virosa*, *A. verna* and *A. bisporigera* can only be distinguished from
 one another by their spore characteristics, and that collectively they
 cause 95 percent of fatal mushroom poisonings. (It is a guide to the
-eastern forests of the United States, so neither the species nor the
-figure is yours if you live somewhere else. China's disease control centre
-counted 16 deaths from wild mushrooms in 2023, most of them from other
-species, *Amanita fuligineoides* first among them, and some of the people
-poisoned that year had bought their mushrooms at a market.)
+eastern forests of the United States. Somewhere else the deadliest species
+and the figure will be different, but these three may grow there too. In
+the 2023 poisonings that China's disease control centre investigated, 16
+people died, none of them from these three; *Amanita fuligineoides* killed
+the most, and some of the people poisoned that year had bought their
+mushrooms at a market.)
 
 **There is no rule of thumb, and cooking does not help.** FDA states that
 for individuals who are not trained experts there are generally no easily
@@ -421,7 +432,8 @@ discipline. Do not read them as a key.
 ## The universal edibility test does not work
 
 Survival literature carries a procedure, usually called the universal
-edibility test, for deciding whether an unknown plant is safe. In its
+edibility test, for deciding whether an unknown plant is safe. Do not do
+it. It is described here only so that you know it when you meet it. In its
 common form it runs roughly like this: fast for some hours; separate the
 plant into its parts and test one part at a time; hold a piece against
 your skin, then your lip, then your tongue, waiting between each; chew a
@@ -439,12 +451,12 @@ already described.
 **It is defeated by delay.** The test is built on the assumption that a
 dangerous plant will tell you within hours. Several of the ones that
 matter most do not. FDA describes the amatoxin latent period as 6 to 48
-hours with no symptoms at all. The National Park Service, writing for
-visitors rather than for veterinarians, puts the effects of death camas at
-1 to 8 hours after eating the plant, and USDA's plant guide says they can
-take several hours to a day to begin. Any waiting period short enough to
-be practical sits inside those windows, and a waiting period long enough
-to clear them is not a field procedure.
+hours with no symptoms at all. For death camas, USDA's plant guide says
+the signs can take several hours to a day to begin; the National Park
+Service, writing for visitors to Alaska, says 1 to 8 hours. Eight quiet
+hours prove nothing. Any waiting period short enough to be practical sits
+inside those windows, and a waiting period long enough to clear them is
+not a field procedure.
 
 Be careful with onset times generally, including the ones in this
 document's own sources. Most published poisoning timings for wild plants
@@ -568,11 +580,12 @@ plants at every stage, and you see the transitions that a guide can only
 describe. The rosette in February and the bolted stem in June being the
 same plant is a fact you learn by watching, not by reading.
 
-**Photograph the same individuals through the season.** Date and
-location, and the parts that matter: whole plant, stem, leaf underside,
-flower, fruit. This is the mechanism that makes the camas rule work at
-scale. A photo file that runs from flower to seed head to winter rosette
-is an identification you can still use in November.
+**Photograph the same individuals through the season.** Date and location,
+and the parts that matter: whole plant, stem, leaf underside, flower,
+fruit. A photo file that runs from flower to seed head to winter rosette
+teaches you what the same plant looks like in November. It does not
+replace the marker on the plant (above): a photograph is evidence about
+the plant in it, not about the one in your hand.
 
 **Write down what you could not determine.** "I could not check the stem
 because there was not one" is more useful, a year later, than a
@@ -587,21 +600,25 @@ thing no document can do for you.
 
 Act on this immediately. Do not wait to be sure.
 
-1. **If the person is unconscious, having seizures, or having trouble
-   breathing, call the ambulance first. Otherwise, call Poison Control: in
-   the United States, 1-800-222-1222.** It is run by America's Poison
-   Centers, it reaches your local poison centre from anywhere in the
-   country, and it is free, confidential and staffed around the clock. You
-   do not need to be sure anything is wrong to call. Anywhere else, call
-   your own poison line, or the ambulance if there is none; in mainland
-   China, call 120 for any poisoning. [First Aid Until Help
-   Arrives](/library#first-aid-until-help-arrives) lists some numbers.
+1. **If the person cannot be woken, is having a seizure, is having trouble
+   breathing or is not breathing, call the ambulance first (911 in the
+   United States, 120 in mainland China). Otherwise, in the United States
+   call Poison Control, 1-800-222-1222; in mainland China call 120 for any
+   poisoning.** If they do not wake and are not breathing normally, start
+   CPR at once and do what the call-taker tells you ([First Aid Until Help
+   Arrives](/library#first-aid-until-help-arrives)). The American line is run by
+   America's Poison Centers, it reaches your local poison centre from
+   anywhere in the country, and it is free, confidential and staffed
+   around the clock. You do not need to be sure anything is wrong to call.
+   Anywhere else, call your own poison line, or the ambulance if there is
+   none. [First Aid Until Help Arrives](/library#first-aid-until-help-arrives)
+   lists some numbers.
 2. **Keep a sample of the plant, and keep it separate.** Poison control
    will ask what the plant was and which part was eaten. A physical
-   sample, or the rest of what was picked, is often the only way to
-   answer that. Where somebody has already vomited, MedlinePlus advises
-   saving it, because it can help experts identify what medicine will
-   help.
+   sample, or the rest of what was picked, is often the only way to answer
+   that. Send it to the hospital with the person. Where somebody has
+   already vomited, MedlinePlus advises saving it, because it can help
+   experts identify what medicine will help.
 3. **Do not induce vomiting.** MedlinePlus is explicit: do not induce
    vomiting unless told to by poison control or a health care provider.
    Nor should you try to neutralise the poison with lemon juice, vinegar
@@ -645,7 +662,7 @@ What it should have left you with:
   the stem and the smell, not the outline of a leaf**, and those parts are
   absent for most of the year, which is why identification and harvest are
   separate events joined by a physical marker.
-- **The carrot family stays shut** until somebody has taught you in
+- **The wild carrot family stays shut** until somebody has taught you in
   person.
 - **Mushrooms are a different discipline** with a shorter margin and a
   symptom-free window, and belong to their own guide.

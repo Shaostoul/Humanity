@@ -3,31 +3,36 @@
 Someone has been burned. Before you read another word, the first minute
 matters more than anything else in this guide:
 
-1. **Stop the burning.** Get the person away from the heat. If clothing
-   is alight, stop them, get them on the ground, and roll them or smother
-   the flames with something heavy. If it is electricity, the power goes
-   off before anyone touches them.
-2. **Get things off before the swelling starts.** Rings, watch,
-   bracelets, belt, boots, and any clothing that is not stuck to the
-   skin. Anything still stuck to the skin stays where it is.
+1. **Stop the burning.** Get the person away from the heat. If clothing is
+   alight, stop them, get them on the ground, and roll them or smother the
+   flames with a thick wool or cotton blanket, not a synthetic one, which
+   melts. If it is electricity, the power goes off before anyone touches
+   them.
+2. **Get things off before the swelling starts.** Rings, watch, bracelets,
+   belt, boots, and any clothing on or near the burn that is not stuck to
+   the skin. Anything still stuck to the skin stays where it is.
 3. **Cool the burn under running water.** Twenty minutes, cool not cold.
-   No ice, ever. If a chemical did it, brush off any dry powder before the
-   water, and see the chemical section below for the few that must be kept
-   dry.
-4. **While the water is running, decide whether this needs a hospital.**
-   The list is a few paragraphs down. If you are not sure, it does.
+   No ice, ever. If a chemical did it, brush any dry powder off the skin
+   with something dry, then use the water at once. If it is in an eye, do
+   not brush or wipe it: water at once. Only the metals sodium, potassium,
+   magnesium and lithium are kept dry instead (see the chemical section
+   below).
+4. **While the water is running, decide whether to call for an
+   ambulance.** The list is a few paragraphs down. If anything on it fits,
+   or you are not sure, call now, or have someone else call, and keep the
+   water running.
 
-Everything after this is the explanation. Do the four things first.
+Everything after this is the detail. Do the four things first.
 
-One honest boundary before we go further. **This guide is not a
-substitute for medical care, and it does not qualify you to manage a
-serious burn at home.** What it can do is help you act correctly in the
-first minutes, tell you which burns you must hand to someone trained,
-and stop you doing the things that make a burn worse. Many of the
-remedies people reach for instinctively cause real harm, and that is the
-single most useful thing in here. The moment a burn is on the list of
-burns that need professional care, your job stops being treatment and
-becomes getting the person to someone who can treat it.
+One honest boundary before we go further. **This guide is not a substitute
+for medical care, and it does not qualify you to manage a serious burn at
+home.** What it can do is help you act correctly in the first minutes,
+tell you which burns you must hand to someone trained, and stop you doing
+the things that make a burn worse. Many of the remedies people reach for
+instinctively cause real harm, and knowing which ones is the single most
+useful thing in here. The moment a burn is on the list of burns that need
+professional care, your job stops being treatment and becomes getting the
+person to someone who can treat it.
 
 Its companion, [Building a Fire Staff](../making/fire_staff_materials.md),
 covers the other side of this: how to build a thing that burns, and how
@@ -80,8 +85,11 @@ new emergency on top of the burn. Military burn guidance notes that
 casualties with burns over 20 percent of the body are at high risk of
 hypothermia and says plainly to keep the patient warm.
 
-So for a large burn: cool the burned area with running water, then cover
-the person and keep them warm. Cool the burn, warm the patient.
+So for a large burn: cool the burned area with running water, and
+meanwhile keep the rest of the person covered with a blanket or dry
+clothes. If they begin to shiver, stop the water and warm them (general
+practice); but a chemical still has to be washed off for the full time
+(below). Cool the burn, warm the patient.
 
 ## Call for help now if any of these are true
 
@@ -89,18 +97,25 @@ MedlinePlus says to call emergency services (911 in the United States, 120
 in mainland China; [First Aid Until Help
 Arrives](first_aid_until_help_arrives.md) lists others) if:
 
-- The burn is large, about the size of your palm or bigger (for a child,
-  the child's own palm; our reading)
+- The burn is large, about the size of the injured person's own palm,
+  without the fingers, or bigger (MedlinePlus says "your palm"; whose, and
+  without the fingers, is our reading)
 - The burn is full thickness
 - You are not sure how serious it is
 - The burn was caused by chemicals or electricity
-- The person shows signs of shock
+- The person shows signs of shock: pale, clammy skin, weakness, blue lips
+  and fingernails, less alert
 - The person breathed in smoke
 - Physical abuse is the known or suspected cause
 - There are other symptoms alongside the burn
 
 Notice the third one. "You are not sure how serious it is" is on the
-official list, in those words. You are allowed to not know.
+official list, in those words. Not being sure is reason enough to call.
+Some burns that are not on this list still have to go to a hospital: the
+face, the hands, the feet, a joint, a child or an older person are on a
+second list below, under "The burns that need professional care whatever
+their size". Sunburn that is only red, with no blisters, does not count
+towards the size (also below).
 
 ## How deep is it
 
@@ -172,17 +187,17 @@ the buttocks as 46 (general knowledge).
 
 **Children are not small adults, and the rule of nines does not fit
 them.** Federal guidance notes that children have proportionally larger
-heads, up to 20 percent, and smaller legs, 13 percent in infants. This is
-one of several reasons a child's burn is not something to size up by eye
-at home.
+heads, up to 20 percent, and smaller legs, 13 percent for each leg in
+infants. This is one of several reasons a child's burn is not something to
+size up by eye at home.
 
 **The counterintuitive rule: superficial burns do not count.** Military
 guidance states that first degree burns are not included in the estimate
 of burn size at all. Only partial thickness and full thickness are
-counted. So a whole sunburned back is a 0 percent burn by this
-measurement, which sounds absurd until you realise that what is being
-measured is how much skin has stopped working, and a first degree burn
-has not stopped working.
+counted. So a whole back that sunburn has turned red, with no blisters, is
+a 0 percent burn by this measurement, which sounds absurd until you
+realise that what is being measured is how much skin has stopped working,
+and a first degree burn has not stopped working.
 
 **The size thresholds that matter.** The American Burn Association is
 the authority here, and its criteria are copyrighted, so this is a
@@ -195,19 +210,20 @@ nothing, and recommends specialist consultation for any burn that might
 be deep, at any size.
 
 Translated for a household: a partial thickness burn bigger than about ten
-of the injured person's hands, fingers included, or any full thickness
-burn bigger than about five, is a hospital problem. In practice you will
-not be measuring. MedlinePlus gives the household version, which is that
-one palm or larger means call.
+of the injured person's hands, fingers included, or a full thickness burn
+bigger than about five, belongs in a burn centre. That is not the line for
+calling. MedlinePlus gives that one: a burn the size of one palm or larger
+means call, and a full thickness burn means call at any size.
 
 ## The burns that need professional care whatever their size
 
-Size is only one of the reasons a burn goes to a specialist. These go
-regardless of how small they look. The list is drawn from the American
-Burn Association's referral criteria, restated here, and from the
-published consensus study that updated them.
+Size is only one of the reasons a burn goes to a specialist. These go to a
+hospital, one with a burn service where there is a choice, regardless of
+how small they look. The list is drawn from the American Burn
+Association's referral criteria, restated here, and from the published
+consensus study that updated them.
 
-- **Face.** Also because of what it implies about the airway.
+- **Face.** A burn there can also mean that the airway is hurt.
 - **Hands.** Scarring across a hand costs function permanently.
 - **Feet.**
 - **Genitals and perineum.**
@@ -223,9 +239,9 @@ published consensus study that updated them.
   a surgeon, sometimes urgently.
 - **Every chemical burn.** The consensus criteria say all chemical
   injuries should be cared for in a burn center.
-- **Every electrical burn.** High voltage and lightning injuries go
-  straight in; even low voltage injuries need to be checked by a doctor,
-  because some of the damage shows up late.
+- **Every electrical burn.** Any electrical injury is a call to emergency
+  services (above); even low voltage injuries need to be checked by a
+  doctor, because some of the damage shows up late.
 - **Any inhalation injury**, or a good reason to suspect one.
 - **Burns in young children and in older adults.** The published
   criteria treat both groups as benefiting from specialist involvement
@@ -272,8 +288,10 @@ Signs worth taking seriously: the fire was in an enclosed space, soot
 around the nose or mouth, singed nose or facial hair, a hoarse or changed
 voice, a cough with black phlegm, a scratchy throat, chest tightness,
 shortness of breath, confusion, or drowsiness. Any of those, or just the
-fact that they were breathing smoke in a closed room, means emergency
-care now rather than a wait-and-see.
+fact that they were breathing smoke in a closed room, means calling
+emergency services now rather than a wait-and-see. Get them into fresh
+air, and do not go into smoke yourself to do it: that is the fire
+service's work (general practice).
 
 MedlinePlus adds one small mechanical detail for someone with an airway
 burn: do not put a pillow under their head. It closes the airway further.
@@ -390,8 +408,9 @@ A burn is an open wound with its defences removed, and the infection risk
 runs for days after the injury.
 
 MedlinePlus lists the signs to watch for: drainage or pus from the burned
-skin, fever, increased pain, red streaks spreading out from the burn, and
-swollen lymph nodes. Red streaks in particular mean go now, not tomorrow.
+skin (more than the clear weeping described below), fever, increased pain,
+red streaks spreading out from the burn, and swollen lymph nodes. Red
+streaks in particular mean go now, not tomorrow.
 
 **Tetanus.** The CDC lists burns among the wounds that carry dead tissue
 and therefore tetanus risk, alongside crush injuries, fractures and
@@ -402,10 +421,13 @@ tightens, for someone who has had the full first course of three doses or
 more: for a clean minor wound, a booster is indicated if the last dose was
 ten or more years ago, and for a dirty or major wound, including a burn,
 the trigger is five or more years. So a burn is a reason to check the date
-of your last tetanus shot, and if you cannot remember it, or never had the
-full course, treat yourself as not covered and see a doctor: [Bleeding and
+of your last tetanus vaccine. An injection given after an earlier injury
+may have been antitoxin or immune globulin, not the vaccine, and does not
+count. If the last dose was five or more years ago, or you cannot remember
+it, or never had the full course, treat yourself as not covered and see a
+doctor the same day (general practice): [Bleeding and
 Wounds](bleeding_and_wounds.md) says what is given. The CDC also notes
-that antibiotics are not a substitute for this.
+that antibiotics are not a substitute for the vaccine.
 
 ## Chemical burns are a different problem
 
@@ -420,30 +442,50 @@ MedlinePlus gives the sequence:
 3. **Brush dry chemical powder off before any water touches it.** Brush
    it away from yourself and away from their eyes.
 4. Remove contaminated clothing and jewellery.
-5. Flush the skin with cool running water for 15 minutes or more. If it is
-   in the eyes, flush them with running water straight away, for at least
-   15 minutes, holding the lids open (holding the lids is general
-   practice).
+5. Flush the skin with cool running water for 15 minutes or more; twenty
+   is still the number to aim at. If it is in the eyes, do that first,
+   before steps 3 and 4, and do not brush or wipe them: flush them with
+   running water straight away, for at least 15 minutes and until the crew
+   or a doctor tells you to stop, holding the lids open (holding the lids,
+   and going on until you are told, are general practice), and get medical
+   help.
 6. Cover loosely with a sterile dressing or clean cloth.
 
 **The exceptions that matter.** Dry lime, which is calcium oxide or
 quicklime, and the metals sodium, potassium, magnesium and lithium react
-with water, and MedlinePlus leaves them out of its advice to flush. Get
-every dry bit off first, with something dry, and call emergency services.
-When no dry lime is left on the skin, flush with plenty of water: NIOSH
-wants lime washed off, and the military guidance says the same of any dry
-chemical once it is brushed off. Lime in an eye is flushed at once
-(NIOSH). For the metals, keep the skin dry and do what the call-taker says
-(the order here is our reading of the three).
+with water, and MedlinePlus leaves them out of its advice to flush. They
+are not treated alike: lime is brushed off and then flushed with water,
+and only the metals are kept dry. Have someone else call emergency
+services while you work, or call with the phone on speaker (the order here
+is our reading of MedlinePlus, NIOSH and the military guidance).
+
+- **Lime on the skin.** Brush the powder and bits off with a dry brush or
+  cloth, not your bare hand, and take off clothing that has it on. Then
+  flush at once with plenty of running water, for at least 15 minutes:
+  NIOSH wants lime washed off, and the military guidance says the same of
+  any dry chemical once it is brushed off. What is stuck to damp skin and
+  will not brush off is washed off too, so do not hold the water back for
+  it (our reading).
+- **Lime in an eye.** Do not try to clear it first, and do not wipe it out
+  with oil (our reading). Flush the eye at once with plenty of running
+  water (NIOSH), for at least 15 minutes and until the crew or a doctor
+  tells you to stop, holding the lids open.
+- **The metals.** Keep the skin dry and do what the call-taker says. This
+  means the metals themselves, in a laboratory or a workshop, not a burn
+  from a phone or bicycle battery: for those, the fire service of South
+  Australia says cool running water at once, for at least 20 minutes, and
+  urgent medical help for anyone who has touched the battery's liquid, or
+  been in its smoke, vapour or flames.
 
 **White phosphorus is the opposite: keep it wet.** It is found in
 munitions and in some factories (general knowledge), and it catches fire
 in air. NIOSH says to flush it with water immediately. The military
 guidance says to wash the bits out, and to keep any that stay in the skin
 under soaking wet dressings, because a dressing that dries out can be set
-alight. Take off clothing that has it on, and keep everything wet until
-the crew takes over. (MedlinePlus lists phosphorus with the metals above;
-we follow NIOSH and the military guidance, which is our reading.)
+alight. Take off clothing that has it on, and keep everything wet, that
+clothing included, until the crew takes over. (MedlinePlus lists
+phosphorus with the metals above; we follow NIOSH and the military
+guidance, which is our reading.)
 
 **Do not try to neutralise a chemical** with an acid or an alkali unless
 a professional tells you to. The neutralisation reaction releases heat,
@@ -463,20 +505,30 @@ should be seen by a burn service.
 
 With electricity, the visible burn is often the least of it.
 
-**Before you touch anyone.** MedlinePlus says not to get within 20 feet,
-about 6 metres, of someone being electrocuted by high-voltage current
-until the power is confirmed off. From a power line that has come down,
-stay at least 10 metres away, and never try to push anyone clear of it:
-[Where Your Own Electrical Work
-Stops](where_your_electrical_work_stops.md) has the sources. For household
-current, unplug it, pull the fuse, or throw the breaker. If you cannot cut
-household power, push them clear with something non-conducting and dry, a
-wooden broom handle or a rubber mat, never metal and never anything wet.
+**Before you touch anyone.** First see what they are touching.
 
-**Then check that they respond and breathe.** Electricity kills mainly by
-stopping the heart. If they do not respond and are not breathing normally,
-call emergency services and start CPR. Do not spend time hunting for a
-pulse ([First Aid Until Help Arrives](first_aid_until_help_arrives.md)).
+- **A power line, still up or come down:** stay at least 10 metres from
+  it, and from anything it touches, the person included, and never try to
+  push anyone clear of it. Call emergency services and the electricity
+  company, and wait until the company says that the power is off. [Where
+  Your Own Electrical Work Stops](where_your_electrical_work_stops.md) has
+  the sources. (MedlinePlus gives 20 feet, about 6 metres, for anyone
+  being electrocuted by high-voltage current; outdoors, keep to the longer
+  distance.)
+- **Household current:** unplug it, or switch off the breaker (the main
+  switch, if you do not know which one). With an old fuse box, switch off
+  at the main switch before you reach for a fuse. If you cannot cut the
+  power, stand on something dry that does not conduct, such as a rubber
+  mat, and push them clear with something else dry that does not conduct,
+  a wooden broom handle for one, never metal and never anything wet.
+
+**Once the power is off, or they are clear of household current, check
+that they respond and breathe.** Electricity kills mainly by stopping the
+heart. If they do not respond, and are not breathing or not breathing
+normally (an occasional gasp is not normal breathing), call emergency
+services and start CPR at once, trained or not. Do not spend time hunting
+for a pulse ([First Aid Until Help
+Arrives](first_aid_until_help_arrives.md)).
 
 **Why a small electrical burn is not a small injury.** Current enters at
 one point and leaves at another, and it cooks tissue along the path in
@@ -491,20 +543,24 @@ by current releases its contents into the blood, which damages the
 kidneys, and the visible clue is **urine that is red or brown**. That is
 an emergency finding.
 
-Call emergency services for any electrical injury, including the ones
-that look trivial. MedlinePlus adds: no ice, no ointments, no adhesive
-bandages, do not break blisters or remove dead skin, and do not move the
-person unless they are in ongoing danger.
+Call emergency services for any electrical injury, including the ones that
+look trivial. No water anywhere near it until the power is off; after
+that, MedlinePlus says to take off clothing that comes off easily and
+rinse the burned area with cool running water until the pain eases. It
+adds: no ice, no ointments, no adhesive bandages, do not break blisters or
+remove dead skin, and do not move the person unless they are in ongoing
+danger. (Turning someone onto their back for CPR is not what it means; our
+reading.)
 
 ## Pain
 
 Ordinary over-the-counter painkillers are appropriate for minor burns.
 MedlinePlus recommends them for minor burns and names ibuprofen for
-sunburn. Do not give aspirin to a child or teenager unless a doctor says
-so ([Preventing and Spotting
-Infection](preventing_and_spotting_infection.md) says why). Follow the
-label, respect the dosing, and ask a pharmacist if anything about the
-person makes you unsure.
+sunburn. Do not give aspirin, or a medicine with aspirin in it (read the
+label of cold remedies), to a child or teenager unless a doctor says so
+([Preventing and Spotting Infection](preventing_and_spotting_infection.md)
+says why). Follow the label, respect the dosing, and ask a pharmacist if
+anything about the person makes you unsure.
 
 Cool running water is itself a good analgesic, which is one more reason
 the twenty minutes is worth doing properly.
@@ -521,11 +577,11 @@ involved.
 
 So you know what is normal and what is not.
 
-**A superficial burn** is red, warm and sore, and it settles over a few
-days. With sunburn, MedlinePlus notes the first signs may not appear for
-a few hours and the full effect may take 24 hours or longer, pain is
-worst somewhere between 6 and 48 hours, and peeling arrives several days
-in. Peeling is the burn resolving, not an infection.
+**A superficial burn** is red, warm to the touch and sore, and it settles
+over a few days. With sunburn, MedlinePlus notes the first signs may not
+appear for a few hours and the full effect may take 24 hours or longer,
+pain is worst somewhere between 6 and 48 hours, and peeling arrives
+several days in. Peeling is the burn resolving, not an infection.
 
 **A partial thickness burn** blisters, weeps, and is very painful for the
 first days. The 2024 consensus gives the healing times by depth: a
@@ -545,15 +601,17 @@ weeping that gradually dries, itching as it heals, and skin that stays
 pink, tight and sensitive for months and burns easily in the sun. Keep
 new skin covered from sunlight.
 
-What is not normal: increasing rather than decreasing pain after the
-first day or two, spreading redness, red streaks, pus, a smell, fever, or
-a burn that has not closed within about three weeks. Any of those, get it
-seen.
+What is not normal: increasing rather than decreasing pain after the first
+day or two, spreading redness, red streaks, pus, a smell, fever, or a burn
+that has not closed within about three weeks. Any of those, get it seen;
+red streaks, go now, not tomorrow.
 
 ## How you know you got it right
 
 - You stopped the burning before you did anything else.
 - Rings, watch and non-stuck clothing came off before the swelling did.
+- You called, or had someone else call, while the water was running, if
+  anything on the first list fitted or you were not sure.
 - Cool running water ran over it for twenty minutes, and nothing colder
   than a tap went near it.
 - You covered the person up and kept them warm while you cooled the burn.
@@ -564,14 +622,14 @@ seen.
 - Nothing went on the burn except water and a loose clean covering, with a
   plain ointment under it only if the burn was minor.
 - Blisters are intact.
-- You asked when their last tetanus shot was.
-- If someone was in a closed space with smoke, they were seen by a
-  clinician even though their skin looked fine.
+- You asked when their last tetanus vaccine was.
+- If someone was in a closed space with smoke, you called emergency
+  services even though their skin looked fine.
 
-The one that carries the most weight is the fifth. Almost all of burn
-first aid is a short, known procedure that anyone can do. The skill that
-actually matters is recognising the burn that is past you, and handing it
-over before you have made it worse trying to help.
+The one that carries the most weight is the one about where the burn is.
+Almost all of burn first aid is a short, known procedure that anyone can
+do. The skill that actually matters is recognising the burn that is past
+you, and handing it over before you have made it worse trying to help.
 
 ## Sources
 
@@ -693,6 +751,14 @@ them above is written in our own words.
   full thickness burns causing little or no pain). Distributed under
   CC BY-NC-ND 4.0, so cited rather than copied.
   https://www.ncbi.nlm.nih.gov/books/NBK430741/
+
+### Another government, cited for facts
+
+- South Australian Metropolitan Fire Service. *Home fire safety fact
+  sheet: Lithium-ion batteries*, March 2025 (burns: cool running water at
+  once, for at least 20 minutes; urgent medical help after spilt
+  electrolyte, smoke, vapour or flames), read on 23 December 2026.
+  https://mfs.sa.gov.au/__data/assets/pdf_file/0011/1099667/Lithium-ion-batteries.pdf
 
 ### Copyrighted, cited but NOT redistributable
 

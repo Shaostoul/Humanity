@@ -36,8 +36,14 @@ pulse, a tetanus date nobody remembers; CPR after a shock is for anyone, trained
 be live in mainland China, homes there have 220 volts, and the safety switch trips later than an American one; what to
 do once mixed cleaners have made a gas, and swallowed lye is a call for an ambulance; no fan near solvent contact
 cement, and adhesive remover outdoors only; the ambulance comes first when someone who ate an unknown plant is
-unconscious, and the plants and mushrooms named are Washington State's. Updated in the commit: the six guides and their
-Library copies, words-i18n.md section 10, FEATURES.md. Where Your Own
+unconscious, and the plants and mushrooms named are Washington State's. A second reader of each guide found more, mended
+in both languages: look at what a shocked person is touching before anything else, and stay 10 metres from a power line
+that is still up as well as from one that has fallen; a 30 mA safety switch does not promise that nobody is hurt; a burn
+from a lithium-ion battery is cooled for at least 20 minutes (the fire service of South Australia); lye in the eye and
+lye on the skin are separate steps, and the sum for how much lye takes the low end of the range; nothing is lit or switched until a solvent glue
+has dried and the home is aired, and a tight chest means fresh air first; a hot, hissing or smoking battery is not
+carried; the edibility test says "do not do it"; When Food or Water Makes You Sick gets everyone out of the room.
+Updated in the commit: the seven guides and their Library copies, words-i18n.md section 10, FEATURES.md. Where Your Own
 Electrical Work Stops has the green wire too. Out of date: `cold_and_hypothermia.md` says "If there is no pulse, start
 CPR", where First Aid Until Help Arrives says not to hunt for a pulse (a very cold person's pulse and breathing are slow
 and hard to find, so look up what the American Heart Association says for them first); `heating_a_home_safely.md`

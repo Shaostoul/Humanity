@@ -84,13 +84,22 @@ ventilation.
 So, as general practice drawn from the CPSC's findings:
 
 - Follow the label's directions on flames and ventilation.
-- Before you open the can, put out every flame with its gas turned off,
-  never just blown out, turn off heaters, and unplug anything with a
-  motor, the refrigerator included, because its motor starts by itself.
-- Once vapour is in the air, do not work any switch and do not plug in or
-  unplug anything: the CPSC counted sparks from a wall outlet among the
-  things that lit it.
-- Keep the work ventilated to the outdoors, and keep everyone else away.
+- Before you open the can, put out everything that burns or smoulders:
+  cigarettes, candles, incense and mosquito coils. Put out a pilot light
+  or any other gas flame by turning off its gas, never by blowing it out,
+  because the gas can keep coming. Turn off every heater, water heater and
+  boiler or furnace, and turn off the gas to the ones that burn it,
+  because one without a pilot light still lights itself. Unplug anything
+  with a motor, the refrigerator included, because its motor starts by
+  itself.
+- Once vapour is in the air, and until the glue has dried and the house
+  has been aired right through, light nothing, do not work any switch and
+  do not plug in or unplug anything: the CPSC counted sparks from a wall
+  outlet among the things that lit it.
+- Work outdoors if you can. Indoors, open the windows before you open the
+  can, keep them open, use no fan, and keep everyone else away. If the
+  vapour lights, leave at once with everyone, and call the fire service
+  from outside.
 - If your home has gas pilot lights, use a water-based contact cement
   instead; the CPSC rule notes that these dry more slowly in humid
   weather. If a pilot light has gone out or been put out, air the house
@@ -101,18 +110,21 @@ So, as general practice drawn from the CPSC's findings:
 
 The EPA lists glues and adhesives among the household products that give
 off volatile organic compounds, and says the levels can be very high while
-a product is in use and can stay high after the work is done. Its advice,
-which suits every glue with a solvent smell except solvent contact cement,
-where a fan's motor and switch can light the vapour (above): "if a label
-says to use the product in a well-ventilated area, go outdoors or in areas
-equipped with an exhaust fan to use it. Otherwise, open up windows to
-provide the maximum amount of outdoor air possible." It also says to keep
-these products out of reach of children and pets, to buy only what you
-will use soon, and to take old, unwanted containers to a household
-hazardous waste collection rather than the bin. Adhesive removers can
-contain methylene chloride, which the EPA says the body converts to carbon
-monoxide, and whose fumes can make a person pass out and die. Use them
-outdoors only, never in a closed room (general practice).
+a product is in use and can stay high after the work is done. Its advice:
+"if a label says to use the product in a well-ventilated area, go outdoors
+or in areas equipped with an exhaust fan to use it. Otherwise, open up
+windows to provide the maximum amount of outdoor air possible." With one
+exception, ours: for solvent contact cement, and any glue whose label says
+flammable, follow every rule above about flames, switches and plugs, and
+do not use the exhaust fan, because its motor and switch can light the
+vapour. Work outdoors, or open the windows before you open the can. The
+EPA also says to keep these products out of reach of children and pets, to
+buy only what you will use soon, and to take old, unwanted containers to a
+household hazardous waste collection rather than the bin. Adhesive
+removers can contain methylene chloride, which the EPA says the body
+converts to carbon monoxide, and whose fumes can make a person pass out
+and die. Use them outdoors only, never in any room, even with the window
+open (general practice).
 
 ### Skin and lungs: epoxy and polyurethane
 
@@ -122,11 +134,12 @@ repeated exposure to uncured adhesives. It calls the isocyanates in
 polyurethane and similar glues sensitizers capable of causing occupational
 asthma, and says chronic contact with the uncured glue should be avoided.
 It adds that the formaldehyde hardener used with resorcinol glues "is a
-severe irritant." Wear disposable gloves to mix and spread these glues,
-keep them off your skin, wash any that gets on it, and work with air
-moving. If a rash or a tight chest appears after using them, stop and see
-a doctor; if someone is struggling to breathe, call an ambulance (general
-practice).
+severe irritant." Wear disposable nitrile gloves to mix and spread these
+glues, keep them off your skin, wash any that gets on it, and work with
+air moving. If a rash appears after using them, stop and see a doctor. If
+your chest feels tight, stop, get into fresh air at once, and then see a
+doctor; if it does not ease, or someone is struggling to breathe or passes
+out, call an ambulance (general practice).
 
 ### Super glue
 
@@ -138,9 +151,10 @@ vision and watering eyes. Its first aid for the eyes is to irrigate them
 immediately. So: keep it below eye level and away from your face; if it
 gets in an eye, flush the eye with water at once, for at least 15 minutes,
 and get medical care that day; if eyelids are stuck together, do not force
-them open, get medical care; and do not pull glued skin apart (general
-practice). Do not wear cotton or wool gloves with it, or wipe up a spill
-with a cloth: a lot of it soaked into cloth can heat up enough to burn you
+them open, get medical care; and do not pull glued skin apart by force:
+soak it in warm soapy water and ease it apart (general practice). Do not
+wear cotton or wool gloves with it, or wipe up a spill with a cloth or a
+paper towel: a lot of it soaked into them can heat up enough to burn you
 (general knowledge). For a swallowed glue or any poisoning question, the
 Poison Help line, 1-800-222-1222, connects you to your local poison centre
 from anywhere in the United States, at any time. Anywhere else, call your
@@ -151,13 +165,14 @@ Arrives](/library#first-aid-until-help-arrives) lists some.
 ### Hot glue, dust and old paint
 
 - **A hot glue gun** melts its glue, and the nozzle and the glue are hot
-  enough to burn. Rest it on its stand, keep fingers off the bead, and
+  enough to burn. Rest it on its stand, keep fingers off the hot glue, and
   watch children using one (general practice).
 - **Sanding dust.** The Wood Handbook says the lungs cannot handle fine
   dust, even wood dust, and to use a dust mask and ventilation.
-- **Old paint.** Repairing an old painted chair or door can mean sanding
-  paint that contains lead. [Rust, Rot and Decay](/library#rust-rot-and-decay)
-  explains how to tell and what to do instead.
+- **Old paint.** Repairing an old painted chair or door can mean
+  disturbing paint that contains lead. Do not sand or scrape it until you
+  know. [Rust, Rot and Decay](/library#rust-rot-and-decay) explains how to tell
+  and what to do instead.
 
 ## How glue holds
 
@@ -323,8 +338,9 @@ the glue is made for it (general practice).
   legs lock into sockets.
 - **Fasteners** suit joints that must come apart, joints you cannot clamp,
   joints into end grain (where glue fails, though nails and screws hold
-  less there too), and anything people stand on or sit under. [Nails,
-  Screws and Bolts](/library#nails-screws-and-bolts) covers choosing them.
+  less there too), and anything that holds people up or hangs over them
+  (the chair above excepted). [Nails, Screws and
+  Bolts](/library#nails-screws-and-bolts) covers choosing them.
 - **Both together.** The Wood Handbook describes construction adhesive
   under the floor and wall sheathing of a house: the nails or screws hold
   the parts in place while it sets, the floor becomes stiffer, with
@@ -351,10 +367,12 @@ A kitchen chair has a rung that turns in its socket.
 1. Take the joint apart rather than squirting glue into the gap. Glue on
    top of old glue, dirt or finish holds poorly (general practice; the
    handbook's chain of links explains why).
-2. Scrape or pare the old glue off both the end of the rung and the
-   inside of the socket, down to clean wood (general practice). If the
-   chair is painted and might be old, read [Rust, Rot and
-   Decay](/library#rust-rot-and-decay) before sanding anything.
+2. If the chair is painted and might be old, do not scrape or sand
+   anything until you know that the paint has no lead in it: [Rust, Rot
+   and Decay](/library#rust-rot-and-decay) explains how to tell and what to do
+   instead. Once you know it has none, or if the chair was never painted,
+   scrape or pare the old glue off both the end of the rung and the inside
+   of the socket, down to clean wood (general practice).
 3. Dry-fit. If the rung slides in loosely, a wood glue alone will not
    fill the gap, the handbook says; use a gap-filling glue such as epoxy,
    or build up the rung so it fits snugly (general practice).
@@ -378,8 +396,9 @@ A kitchen chair has a rung that turns in its socket.
   Bolts](/library#nails-screws-and-bolts)).
 - **Repairs to laminated beams, boats, aircraft and vehicles**: specialist
   work with specialist adhesives and inspection (general practice).
-- **A rash or a tight chest after using a glue**: a doctor. **Struggling
-  to breathe**: an ambulance (above).
+- **A rash after using a glue**: a doctor. **A tight chest**: fresh air at
+  once, then a doctor. **Not easing, struggling to breathe, or passing
+  out**: an ambulance (above).
 
 ## Traps
 
@@ -388,12 +407,16 @@ The bold words are the mistake.
 - **Gluing end grain and expecting it to hold.** It will not.
 - **Filling a bad fit with wood glue.** It does not fill gaps.
 - **Clamping as hard as you can.** A starved joint is a weak one.
-- **Gluing over dust, oil, finish or old glue.**
-- **Loading the joint the day it was glued.**
+- **Gluing over dust, oil, finish or old glue.** The glue never reaches
+  sound wood.
+- **Loading the joint before the label's cure time is up.** Set is not
+  cured.
 - **Ordinary PVA outdoors, or under a steady load.** It softens with
   moisture and creeps.
-- **Solvent cement in a house with a pilot light burning.**
-- **Bare hands in epoxy or polyurethane glue.**
+- **Solvent cement in a house with a flame, a pilot light or a heater
+  on.** The vapour travels to it, and it can explode.
+- **Bare hands in epoxy or polyurethane glue.** Wear gloves: repeated
+  contact can make you sensitive to it (above).
 
 ## How the game models it
 
@@ -453,8 +476,8 @@ shape matters more than the glue.
 - You make the joint fit dry, glue fresh, clean surfaces at the right
   moisture, spread enough glue, clamp evenly but not crushingly, and wait
   for the full cure.
-- You use fasteners, not glue alone, for anything people stand on, sit
-  under or hang from.
+- You use fasteners, not glue alone, for anything that holds people up or
+  hangs over them, a chair with its rungs locked into sockets excepted.
 
 ## Sources
 
@@ -569,17 +592,17 @@ updated in place. Web pages and documents were read on 4 October 2026.
   keeping others away, choosing a water-based cement in a home with gas
   pilot lights, and airing the house before a pilot is relit by the
   appliance's instructions, drawn from the CPSC's findings and the label.
-- Turning the gas off rather than blowing a flame out; using a remover
-  with methylene chloride outdoors only.
+- Turning the gas off rather than blowing a flame out; no smoking, incense
+  or fan near flammable glue; what to do if the vapour lights; using any
+  adhesive remover outdoors only.
 - Gloves, washing skin and moving air for epoxy and polyurethane, seeing a
-  doctor for a rash or a tight chest, and the ambulance for someone who is
-  struggling to breathe.
+  doctor for a rash or a tight chest, fresh air first, and the ambulance
+  for someone who is struggling to breathe or passes out.
 - Keeping super glue away from the face, flushing an eye for at least 15
   minutes and getting it seen the same day, super glue heating up on
-  cloth, not forcing stuck eyelids open, and not pulling glued skin apart;
-  the use and gap-filling of
-  cyanoacrylate; and the explanation that its quick set on moisture is
-  why it grabs damp skin.
+  cloth, not forcing stuck eyelids open, and soaking glued skin rather
+  than pulling it apart; the use and gap-filling of cyanoacrylate; and the
+  explanation that its quick set on moisture is why it grabs damp skin.
 - Hot glue gun habits.
 - That cross-linkable PVA is still not for constant wetting, and checking
   the label for outdoor or damp use.
@@ -590,5 +613,6 @@ updated in place. Web pages and documents were read on 4 October 2026.
   material.
 - The chair rung repair steps beyond what the handbook says about gaps
   and clean surfaces.
-- Fasteners, not glue alone, for anything that holds people up, and
-  specialist work on laminated beams, boats, aircraft and vehicles.
+- Fasteners, not glue alone, for anything that holds people up or hangs
+  over them, and specialist work on laminated beams, boats, aircraft and
+  vehicles.

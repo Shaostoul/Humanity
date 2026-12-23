@@ -9,28 +9,31 @@ charger. You plug things together; you never touch wiring.
 
 One hard boundary before anything else: whole-house solar, rooftop panels,
 and anything that touches your home's electrical wiring is work for a
-licensed electrician, full stop. So is building your own battery bank from
-loose cells or car batteries. House wiring can kill, roof and ladder falls
-maim, and a badly built battery bank is a fire. This guide is the safe
-first rung of the ladder.
+licensed electrician, full stop. Do not build your own battery bank from
+loose cells or car batteries either. House wiring can kill, roof and
+ladder falls maim, and a badly built battery bank is a fire. This guide is
+the safe first rung of the ladder.
 
-The wall socket is part of that wiring. Never plug a power station, a
-panel or an inverter into a wall outlet to power the house, and never use
-a cord with a plug on both ends. The Consumer Product Safety Commission,
-writing of generators, calls this "backfeeding" and warns that it can
-electrocute utility workers and neighbors on the same transformer. For
-the same reason, panels sold as "plug-in solar" or "balcony solar", which
-plug into a wall socket and feed your home's circuits, are not this
-guide's gear: they connect to the house wiring, and Utah's law for them,
-for one, requires a feature that stops them feeding the building's wiring
-during a power outage, so they would not keep anything running when you
-need it.
+The wall socket is part of that wiring. Charging the station from one with
+its own cord is fine (Step 6); sending power the other way never is. Never
+plug a power station, a panel or an inverter into a wall outlet to power
+the house, and never use a cord with a plug on both ends. The Consumer
+Product Safety Commission, writing of generators, calls this "backfeeding"
+and warns that it can electrocute utility workers and neighbors on the
+same transformer. For the same reason, panels sold as "plug-in solar" or
+"balcony solar", which plug into a wall socket and feed your home's
+circuits, are not this guide's gear: they connect to the house wiring, and
+Utah's law for them, for one, requires a feature that stops them feeding
+the building's wiring during a power outage, so they would not keep
+anything running when you need it.
 
 A power station gives off no fumes, so it can sit indoors. A generator
-that burns fuel never can: the CPSC says running one indoors can kill you
-in minutes with carbon monoxide, and Ready.gov says to run one only
-outdoors, at least 20 feet from windows, doors and attached garages, with
-carbon monoxide alarms on every level of the home.
+that burns fuel never can, whatever the fuel, and an open window or door
+does not change it; a garage, a basement, a balcony or a stairwell counts
+as indoors. The CPSC says running one indoors can kill you in minutes with
+carbon monoxide, and Ready.gov says to run one only outdoors, at least 20
+feet from windows, doors and attached garages, with carbon monoxide alarms
+on every level of the home.
 
 Where a number matters, it comes from the US Department of Energy, the
 EPA, the US Fire Administration, or a university extension service.
@@ -63,13 +66,15 @@ need both numbers, and the troubleshooting section shows why.
   sun actually matters, for less than most gadgets cost.
 - The main event: a portable power station. Pick one with LiFePO4 (lithium
   iron phosphate) battery cells; the chemistry section explains why.
-  Around 250 to 500 watt-hours is a sensible first size. Buy one that
-  carries a safety certification mark from a testing laboratory, and look
-  its name up on your country's product recall site before you buy
-  (cpsc.gov/Recalls in the United States): the US Fire Administration's
-  first battery rule is to choose certified products, and in 2025 the CPSC
-  told people to stop using one brand's 400 and 500 watt stations, sold
-  online, because their batteries could explode and ignite.
+  Around 250 to 500 watt-hours is a sensible first size. Buy one whose
+  outlets give the voltage your appliances need (120 volts in the United
+  States, 220 in mainland China) and that carries a safety certification
+  mark from a testing laboratory, and look its brand and model up on your
+  country's product recall site before you buy (cpsc.gov/Recalls in the
+  United States): the US Fire Administration's first battery rule is to
+  choose certified products, and in 2025 the CPSC told people to stop
+  using the 400 and 500 watt stations of one brand, Aeiusny, sold online,
+  because their batteries could explode and ignite.
 - A matching folding solar panel. Portable panels commonly range from 100
   to 400 watts (University of Colorado Denver's emergency preparedness
   guidance). Buy the panel made for your station so the plugs simply fit.
@@ -148,11 +153,11 @@ panel causes a significant loss.
 So the honest recharge math for a 100-watt panel in a 4-peak-sun-hour
 location is: 100 W x 4 h x 0.86 = about 344 watt-hours per day. That does
 not fully refill the 520 Wh untrimmed day computed above; a 200-watt panel
-(about 688 Wh per day) does. It comes close to the 376 Wh trimmed day but
-does not cover it: after the 10 to 15 percent lost on the way out, 344 Wh
-of sun gives about 292 to 310 Wh at the outlets. Trimming brings a small
-panel within reach; it does not make up the rest. Size the panel to the
-day, not to the brochure.
+(about 688 Wh per day) does. The 100-watt panel comes close to the 376 Wh
+trimmed day but does not cover it: after the 10 to 15 percent lost on the
+way out, 344 Wh of sun gives about 292 to 310 Wh at the outlets. Trimming
+brings a small panel close; it does not make up the rest. Size the panel
+to the day, not to the brochure.
 
 ## Step 4: One honest paragraph about battery chemistry
 
@@ -173,8 +178,9 @@ worth its extra weight and cost.
    ladder work is where this hobby injures people. Nothing up there is
    worth it at this scale. In a flat, stand it on the balcony floor or
    inside a sunny window, where the glass costs some of the power; never
-   hang it outside a window or over a railing, where it can fall on
-   someone (general practice).
+   hang it outside a window or on or over a railing, where it can fall on
+   someone, and weight it or tie it down so the wind cannot lift it
+   (general practice).
 2. Face it south (in the northern hemisphere). Maryland Extension: due
    south is best; southeast or southwest costs about 5 percent.
 3. Tilt it toward the sun instead of laying it flat. The extension rule
@@ -183,9 +189,10 @@ worth its extra weight and cost.
    number. Folding panels have kickstand legs for exactly this.
 4. Chase the shade away. Recheck every hour or two; a shadow creeping
    over one corner quietly ruins the whole panel's output.
-5. Keep the station itself out of the sun while charging, in shade or
-   indoors with the cable running out. In freezing weather that means
-   indoors (next step). Heat is the battery's enemy.
+5. Keep the station itself out of the sun and the rain while charging, in
+   shade or indoors with the cable running out. Heat is the battery's
+   enemy, and so is charging in the cold: in freezing weather it has to be
+   indoors, where it is above 32 F (0 C) (next step).
 
 ## Step 6: Charging discipline and storage
 
@@ -200,14 +207,17 @@ emergency preparedness guidance:
   into a power strip, and use only the cord that came with it.
 - Store it at room temperature, away from anything that can burn.
 - Stop using any battery that gives off an odor, changes color or shape,
-  swells, leaks, gets unusually hot, or makes odd noises. If you safely
-  can, move it away from anything that can catch fire (outdoors on bare
-  ground is ideal), and do not charge it again. A damaged lithium battery
-  goes to your local household hazardous waste site, not the trash, a
-  recycling bin or a shop's battery drop-off box (the CPSC, writing of a
-  defective power station). In other countries, ask the maker or your
-  waste service where a damaged lithium battery goes, and say that it is
-  damaged (general practice).
+  swells, leaks, gets unusually hot, or makes odd noises, and do not
+  charge it again. If you safely can, move it away from anything that can
+  catch fire (outdoors on bare ground is ideal), but never take a battery
+  with any of these signs into a lift. One that is too hot to hold,
+  hissing or smoking you do not carry at all: leave it, get everyone out,
+  and call the fire service (general practice). In the United States, a
+  damaged lithium battery goes to your local household hazardous waste
+  site, not the trash, a recycling bin or a shop's battery drop-off box
+  (the CPSC, writing of a defective power station). In other countries,
+  ask the maker or your waste service where one goes, and say that it is
+  damaged: swollen, leaking, or that it overheated (general practice).
 
 Two cautions of our own, not from the sources: unplug the station once it
 is full, and do not leave it charging while you sleep.
@@ -221,13 +231,13 @@ beginner-level response to a lithium fire.
 
 Ballpark only, and prices move constantly: in 2026, small portable
 stations (a few hundred watt-hours) start around $150 to $300, mid-size
-units around 1,000 watt-hours commonly sell in the $400 to $700 range,
-and the 1,500 to 2,500 Wh class runs roughly $700 to $2,000. Folding
-panels add money on top, from well under $100 for small ones upward.
-The honest way to compare is dollars per watt-hour of capacity: divide
-the price by the rated Wh and prefer the lower number at a given size,
-favoring LiFePO4 chemistry for its longer life. A $200 station you
-understand beats a $2,000 one bought blind.
+units around 1,000 watt-hours commonly sell in the $400 to $700 range, and
+the 1,500 to 2,500 Wh class runs roughly $700 to $2,000. Folding panels
+add money on top, from well under $100 for small ones upward. The honest
+way to compare is dollars per watt-hour of capacity: divide the price by
+the rated Wh and, among certified products, prefer the lower number at a
+given size, favoring LiFePO4 chemistry for its longer life. A $200 station
+you understand beats a $2,000 one bought blind.
 
 ## What can go wrong (honest troubleshooting)
 
@@ -240,12 +250,13 @@ understand beats a $2,000 one bought blind.
   appliances draw 1,000 to 1,500 watts continuously in American homes (a
   typical electric kettle is rated 1,500 W), and often 2,000 watts or more
   where homes have 220 volts (general knowledge), and a small station's
-  output may top out at 300 to 600 watts, so it shuts off to protect
-  itself. Motors (fridges, pumps) are sneakier: they briefly surge far
-  above their running watts at startup, so a station can fail to start a
-  fridge it could otherwise run. Match appliance labels to the station's
-  continuous and surge ratings before the outage. Heat is the job small
-  solar does worst; plan blankets, not electric heaters.
+  output (the OUTPUT line on its label) may top out at 300 to 600 watts,
+  so it shuts off to protect itself. Motors (fridges, pumps) are sneakier:
+  they briefly surge far above their running watts at startup, so a
+  station can fail to start a fridge it could otherwise run. Match
+  appliance labels to the station's continuous and surge ratings before
+  the outage. Heat is the job small solar does worst; plan blankets, not
+  electric heaters.
 - Winter output collapses. Expected. Peak sun hours are annual averages;
   winter days sit well below them, and the effect grows with latitude:
   the University of Alaska Fairbanks extension's solar manual puts
