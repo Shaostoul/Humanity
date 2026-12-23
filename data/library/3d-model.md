@@ -34,6 +34,16 @@ connected shape) because the game reads only the first shape in the file.
 Tools like Blender (a free 3D program) export this way by default. The
 full authoring notes live in `docs/game/model-pipeline.md`.
 
+**Making metal look like metal.** A model file can carry pictures that say
+how rough and how metal each spot is (Blender's "Principled" material writes
+them when its Roughness and Metallic come from a picture). If yours has
+them, chrome mirrors the room and enamel has a soft shine. If it has none,
+the whole model is drawn matt, which is right for wood and cloth.
+
+The game's own washing machine was made by a small script that runs
+Blender. To read it, see `scripts/blender/models/washer.py` in the source
+code.
+
 ## Step by step
 
 We will add a new machine that uses a model. A "machine" here just means
@@ -106,17 +116,18 @@ real dimensions.
 
 For the curious, here is what happens inside the game code:
 
-- The loader lives in `src/assets/mod.rs`. The function `parse_gltf_mesh`
-  reads geometry only (the shape, no pictures) and is used for machine
-  models. A second function, `parse_gltf_mesh_textured`, reads geometry
-  plus the base color texture (the image painted on the surface, shrunk
-  to at most 1024 pixels) and is used for decorations and trees.
+- Machine models are read by `parse_gltf_model` in
+  `src/assets/model_pictures.rs`: the shape, the color picture (at most
+  1024 pixels on a side) and, when the file has them, the pictures of its
+  roughness, metal and fine relief (at most 512). The function
+  `parse_gltf_mesh_textured` in `src/assets/mod.rs` reads the shape and
+  the color only, and is used for decorations and trees.
 - `resolve_model_path` looks for your file in the game DATA folder first
   (`data/models/...`, the tree you can edit and mod), then in that
   folder's parent (the repo root, so `assets/models/...` also works if
   you downloaded the source code).
 - Machine models are wired through the `model` field on `MachineDef` in
-  `crates/humanity-ship/src/machines.rs`. Each placed machine gets its own copy of the mesh.
+  `crates/humanity-ship/src/machines.rs`.
 - A second surface exists for scattered plants: `data/entities/decorations.ron`
   holds rows like `(model: "grass_medium_02_v1", near: "machine_id",
   count: 8, spread: 5.0)` that sprinkle plant models from

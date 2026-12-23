@@ -55,7 +55,7 @@ use super::light::{gpu_packed, gpu_packed_with_slabs, RoomLight};
 use super::room_probes::{
     assign_lights, lattice_for, layered_rows, light_anchor, pack_plot, pack_room, ray_rotation, room_ambient, run_plane,
     slabs_touched, AtlasLayout, DirectSource, GiHeaderGpu, GiParamsGpu, GiRoomGpu, OccluderSlab, ProbeBudget, Residency,
-    ResidencyStep, RoomBox, Sun, HEADER_BYTES, MAX_AMBIENT_ROOMS, MAX_SEEDS_PER_FRAME, NORMAL_BIAS_M,
+    ResidencyStep, RoomBox, Sun, FACE_ROOMS, FACE_TILE, HEADER_BYTES, MAX_AMBIENT_ROOMS, MAX_SEEDS_PER_FRAME, NORMAL_BIAS_M,
     ROOM_BYTES, ROOM_UNLIT_SHIFT, SKY_LIGHTING_EXPOSURE, settled_hysteresis, table_order,
 };
 use super::{pipeline, Renderer};
@@ -663,7 +663,7 @@ impl RoomGi {
     /// Record this frame's compute pass: the ambient colours (`work.rooms`
     /// workgroups and their copy), the seeds, then the traces and their copy,
     /// in that order, so the seeds take this frame's colour and the traces
-    /// read the seeded probes. `bgs` are `make_bind_groups`' pair.
+    /// read the seeded probes; the rooms' faces are copied last. `bgs` are `make_bind_groups`' pair.
     fn encode(
         &self,
         enc: &mut wgpu::CommandEncoder,
@@ -694,6 +694,22 @@ impl RoomGi {
             pass.set_pipeline(&self.resolve);
             pass.set_bind_group(0, resolve_bg, &[]);
             pass.dispatch_workgroups(work.traced, 1, 1);
+        }
+        drop(pass);
+        if work.rooms > 0 {
+            // The rooms' faces, which cs_ambient wrote to the scratch: nothing in the pass above
+            // reads them, so a plain copy after it puts them where the fragments look.
+            let faces = |tex, layout: &AtlasLayout| wgpu::TexelCopyTextureInfo {
+                texture: tex,
+                mip_level: 0,
+                origin: wgpu::Origin3d { x: 0, y: layout.faces_y0, z: 0 },
+                aspect: wgpu::TextureAspect::All,
+            };
+            enc.copy_texture_to_texture(
+                faces(&self._scratch, &self.scratch_layout),
+                faces(&self._atlas, &self.layout),
+                wgpu::Extent3d { width: FACE_ROOMS * 6 * FACE_TILE, height: FACE_TILE, depth_or_array_layers: 1 },
+            );
         }
     }
 
@@ -1217,6 +1233,9 @@ mod tests {
             assert!(UPDATE_SHADER.contains(&irr), "85-room-gi.wgsl must declare {irr}");
             assert!(UPDATE_SHADER.contains(&depth), "85-room-gi.wgsl must declare {depth}");
         }
+        for face in [format!("const GI_FACE_TILE: u32 = {FACE_TILE}u;"), format!("const GI_FACE_ROOMS: u32 = {FACE_ROOMS}u;")] {
+            assert!(UPDATE_SHADER.contains(&face), "85-room-gi.wgsl must declare {face}");
+        }
     }
 
     /// The floors' constants are the same number in the WGSL and the Rust twin
@@ -1367,8 +1386,8 @@ mod tests {
         assert!(!gi.rebind);
         let ambient = detail_level("ambient").budget();
         assert!(gi.set_budget(&device, ambient));
-        assert_eq!((gi.layout.height, gi.layout.probes), (1, 0), "the Ambient level's atlas is its ambient row");
-        assert_eq!(gi.scratch_layout.height, 1);
+        assert_eq!((gi.layout.height, gi.layout.probes), (FACE_TILE + 1, 0), "the Ambient level's atlas is the rooms' own rows");
+        assert_eq!(gi.scratch_layout.height, FACE_TILE + 1);
         println!("Ambient: room GI holds {} bytes of video memory", gi.vram_bytes());
     }
 
@@ -1390,8 +1409,8 @@ mod tests {
     fn the_gpu_ambient_colour_seed_and_packing_are_the_twin_s() {
         use super::super::light::RoomLight;
         use super::super::room_probes::{
-            probe_grid, probe_position, room_ambient, texel_direction, trace_box, Placement, TileMove, DEPTH_N, IRR_N,
-            NOT_RESIDENT, SEED_COUNT,
+            direct_irradiance, face_cell_point, face_normal, probe_grid, probe_position, room_ambient, texel_direction, trace_box, Placement,
+            TileMove, ATLAS_WIDTH, DEPTH_N, IRR_N, NOT_RESIDENT, SEED_COUNT,
         };
         let Some(gpu) = device() else {
             println!("no GPU adapter; skipping");
@@ -1461,6 +1480,25 @@ mod tests {
             assert!(want.min_element() > 1.0e-3, "room {i} is lit in the twin");
             let rel = ((got - *want).abs() / *want).max_element();
             assert!(rel < 4.0e-3, "room {i}: the GPU's ambient colour {got} against the twin's {want} ({:.2}%)", rel * 100.0);
+        }
+        // THE ROOMS' FACES (what a shiny thing reflects): a second pass, whose bounce is the first's
+        // colour, sends back refl x (E / pi + that colour) from every spot, the tile's border the spot
+        // beside it: a face lit by the lamp alone would draw a chrome ring's lower half too dark.
+        let mut enc = device.create_command_encoder(&Default::default());
+        gi.encode(&mut enc, &bgs, PassWork { rooms: 2, traced: 0, seeded: 0 }, None);
+        queue.submit(std::iter::once(enc.finish()));
+        let faces = read_rows(&device, &queue, &gi._atlas, gi.layout.faces_y0, FACE_TILE);
+        for (ri, (room, lights)) in [(&hall, vec![lamp]), (&glass_room, vec![])].into_iter().enumerate() {
+            let direct = DirectSource::Scene { lights, sun: Some(sun) };
+            for face in 0..6usize {
+                for (tx, ty, cell) in [(4u32, 3u32, 3 + 8 * 2), (0, 1, 0), (FACE_TILE - 1, FACE_TILE - 1, 63)] {
+                    let e = direct_irradiance(room, &direct, face_cell_point(room, face, cell), face_normal(face));
+                    let want = Vec3::from(room.refl[face]) * (e / std::f32::consts::PI + twin[ri]);
+                    let t = faces[((ty * ATLAS_WIDTH) + (ri as u32 * 6 + face as u32) * FACE_TILE + tx) as usize];
+                    let rel = ((Vec3::new(t[0], t[1], t[2]) - want).abs() / want).max_element();
+                    assert!(rel < 0.02, "room {ri} face {face} texel ({tx}, {ty}): {t:?} against {want}");
+                }
+            }
         }
         let w = gi.layout.width as usize;
         let all = read_rows(&device, &queue, &gi._atlas, 0, gi.layout.amb_y0);

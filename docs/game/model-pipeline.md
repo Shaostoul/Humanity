@@ -38,15 +38,17 @@ not aspiration:
    generated. Smooth-shaded models should export their own normals.
 6. **UVs are optional** — missing UVs get simple planar projection. Textured
    models should export real UVs (TEXCOORD_0).
-7. **Only the base-colour texture is used** (checked against the code
-   2026-09-25; this line used to say textures were ignored). The loader
-   (`decode_base_color_texture` in `src/assets/mod.rs`) takes the first
-   primitive's material, reads its `pbrMetallicRoughness.baseColorTexture`,
-   converts it to RGBA8 and scales it down to at most 1024 px on the long
-   side. Normal, metallic-roughness, occlusion and emissive maps are NOT read,
-   and neither are the material's roughness and metallic numbers: a machine
-   model draws with fixed values (roughness 0.85, not metallic). So embed one
-   base-colour image, 1024 px is enough, and leave the other maps out.
+7. **A machine model draws with its own metal, gloss and relief** (since
+   2026-12-22; `parse_gltf_model` in `src/assets/model_pictures.rs`). The
+   first primitive's material is read: the base colour (at most 1024 px a
+   side), the metallic-roughness picture, the occlusion and the normal map
+   (at most 512), with the material's own factors multiplied in. **The
+   metallic-roughness picture is what switches this on.** A material with a
+   base colour alone, or one whose alpha mode is MASK or BLEND, draws matt
+   (roughness 0.85, not metallic) with its alpha as a cutout, as before.
+   Emissive maps and see-through glass are not read yet. Decorations, plants
+   and trees still use the base colour only. How metal gets something to
+   reflect: `docs/design/blender-models.md`, section 3.
 8. **Keep it light.** These render alongside a whole homestead: aim for
    game-prop budgets (a vehicle in the low tens of thousands of triangles,
    a machine well under that), not sculpt-resolution meshes.

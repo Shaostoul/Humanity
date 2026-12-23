@@ -2705,6 +2705,7 @@
             shape: "box",
             size: (0.60, 0.85, 0.60),
             color: (0.82, 0.82, 0.84),
+            model: Some("assets/models/machines/washer/washer.glb"), // scripts/blender/models/washer.py
             label: "Washing machine",
             category: "Water",
             household_use: true,
@@ -2778,7 +2779,6 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
         ),
         "water_drum": (
             shape: "box",

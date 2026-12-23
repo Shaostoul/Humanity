@@ -39,6 +39,7 @@ const NOT_A_SANDBOXED_LAUNCH = {
   "scripts/draw-homes.js": "its exe is a Chromium browser drawing a picture, not the game",
   "scripts/phone-web.js": "its exe is a Chromium browser emulating a phone, not the game",
   "scripts/run-lints.js": "its exe is a std-only lint program built by rustc, not the game",
+  "scripts/blender/build.js": "its exe is Blender, not the game",
   "scripts/simready/build.js": "its exe is Blender, not the game",
   "scripts/simready/find-blender.js": "its exe is Blender, not the game",
   "scripts/lib-tests.js": "its exe is a cargo test program: a test build answers its own stand-in folder (humanity_core::storage::test_stand_in_root)",

@@ -519,7 +519,7 @@ fn seed_roughness(n: &[f32; 3], def: &GroundMaterialDef) -> f32 {
 /// grazing angles, which is precisely the angle the low sun on the ground makes
 /// interesting. Smooth materials widen a lot, rough ones barely at all -- which
 /// is correct, and falls out of the maths rather than being tuned.
-fn toksvig_roughness(parent_roughness: f32, avg_len: f32) -> f32 {
+pub(super) fn toksvig_roughness(parent_roughness: f32, avg_len: f32) -> f32 {
     let l = avg_len.clamp(1e-3, 1.0);
     let alpha = (parent_roughness * parent_roughness).clamp(1e-3, 1.0);
     let s = (2.0 / (alpha * alpha) - 2.0).max(0.0);

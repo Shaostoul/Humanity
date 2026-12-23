@@ -2525,6 +2525,11 @@ mod tests {
     fn only_still_opaque_surfaces_take_the_fast_path() {
         assert!(takes_fast_path(0.0, false));
         assert!(takes_fast_path(3.0, false));
+        #[cfg(feature = "native")]
+        {
+            let model = super::super::model_materials::MATERIAL_TYPE_MODEL;
+            assert!(takes_fast_path(model, super::super::shadow_cutout::type_casts_cutout_shadow(model)), "a model with its own surface is solid and still");
+        }
         assert!(!takes_fast_path(0.0, true), "a cutout needs fs_shadow");
         assert!(!takes_fast_path(19.0, false), "type 19 sways in vs_main");
         assert!(!takes_fast_path(20.0, false), "vegetation sways");
