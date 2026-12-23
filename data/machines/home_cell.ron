@@ -520,7 +520,7 @@
         (id: "pod_recycler", machine: "recycler", room: "pod-printers", offset: (3.66, 0.0, 0.565), rotation: 0.0, zone: "home-pod"),
         (id: "pod_rolling_mill", machine: "rolling_mill", room: "pod-printers", offset: (3.15, 0.0, 3.61), rotation: 180.0, zone: "home-pod"),
         (id: "pod_air", machine: "air_recycler", room: "pod-works", offset: (5.5, 0.0, 0.42), rotation: 0.0, zone: "home-pod"),
-        (id: "pod_tank", machine: "water_tank", room: "pod-water", offset: (1.1, 0.0, 1.1), rotation: 270.0, zone: "home-pod"),
+        (id: "pod_tank", machine: "water_tank", room: "pod-water", offset: (1.1, 0.0, 1.1), rotation: 90.0, zone: "home-pod"),
         (id: "pod_purifier", machine: "water_purifier", room: "pod-services", offset: (3.6, 0.0, 7.5), rotation: 270.0, zone: "home-pod"),
         (id: "pod_composter", machine: "composter", room: "pod-services", offset: (2.7, 0.0, 7.435), rotation: 270.0, zone: "home-pod"),
         // THE REFUGE beside the pod's roller door (2026-12-22, docs/design/ship-life-support.md section
