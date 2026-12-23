@@ -195,6 +195,38 @@ background, since nothing would show that it does, so it ends with the game.
 
 The whole story, line by line: [The icon beside the clock](/library#the-icon-beside-the-clock).
 
+## If HumanityOS will not open after an update (computers)
+
+HumanityOS updates itself, and it keeps the version you had before in the same folder. If the new one
+does not open, or closes again at once, you can put the old one back yourself. These steps are for
+Windows; on a Mac or on Linux the kept version's name ends in `.old` too. *(Checked against the code on
+2026-12-23. HumanityOS does not go back by itself yet.)*
+
+1. If its icon stands beside the clock, right-click it and choose **Quit HumanityOS**.
+2. Open the folder HumanityOS is in. Two files there have almost the same name: the program, called
+   `HumanityOS-windows-x64` unless you renamed it (Windows may show `.exe` at the end), and the version you
+   had before, the same name with `.exe.old` at the end.
+3. Right-click the program, choose Rename, and put `new-` in front of its name.
+4. Right-click the one that ends in `.exe.old`, choose Rename, and delete `.old` from the end. Windows asks
+   whether you are sure about changing the ending: press Yes.
+5. Double-click that file. It is the version you had before.
+6. Straight away, go to **Settings > Updates** and under **When a new version is found** choose **Ask me
+   first**. Otherwise HumanityOS downloads the version that failed again. When a newer one than that is
+   out, take it, and choose **Install by itself** again if you like.
+
+**If the old one does not open either**, or there is no file that ends in `.old`, download the version
+you had: open [the list of versions](https://github.com/Shaostoul/Humanity/releases), find the one before the
+version that failed, press **Assets** under it, and download `HumanityOS-windows-x64.zip`. Extract it into a
+new folder, open the program there, and do step 6. Your account, your settings and your saved games are kept
+in your own user folder, so the new copy finds them. (If you chose to keep everything next to the app, copy
+the new folder's files into your old folder instead, and let Windows replace the ones that are there.)
+
+Then please tell us which version it was, on the Bugs page, so that it can be held back for everyone else.
+
+**When you choose a version yourself** in Settings > Updates, press **Install** once, and leave **Check now**
+alone from just before that until the download is done. In today's versions, pressing the two close together can
+start two downloads that mix up in one file, and then the new version may not open. A fix is on its way.
+
 ---
 
 ## Good to know

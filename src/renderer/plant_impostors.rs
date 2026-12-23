@@ -867,14 +867,14 @@ impl PlantImpostors {
 }
 
 impl Renderer {
-    /// Start picture `key`'s bake (`PlantImpostors::bake`): a stage model's colour is its material's
-    /// albedo texture, or for a material with none its base colour as a one-texel texture (sampled the
+    /// Start picture `key`'s bake (`PlantImpostors::bake`): a stage model's colour is the picture its
+    /// material draws, or for a material with none its base colour as a one-texel texture (sampled the
     /// same way).
     pub fn bake_impostor(&mut self, key: &str, parts: &[PicturePart<'_>]) -> Option<PictureFrame> {
         let (device, queue, materials) = (&self.device, &self.queue, &self.materials);
         let colour_of = |m: usize| {
-            materials.get(m).map(|m| match m.albedo_texture.as_ref() {
-                Some((t, _, _)) => t.create_view(&Default::default()),
+            materials.get(m).map(|m| match m.albedo_bind_group.as_ref() {
+                Some(drawn) => drawn.picture.clone(),
                 None => one_texel(device, queue, m.base_color),
             })
         };

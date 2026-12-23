@@ -39,52 +39,6 @@ under `graphics.surface_reflections*` and `graphics.pass.room_pictures*`, and `g
 said anew; the Performance page's "God rays + SSAO + bloom + reflections + anti-aliasing" is a new name (its Chinese
 was changed with it, 反射 for reflections: to be read).
 
-### 2026-12-23, the yard gun (alien-invasions.md section 10, rung 4)
-
-What a person sees: on the wall at the end of the mall's service yard hangs a gun, and on the market's side of the same
-wall, by the goods door, is its cabinet. From the first warning of an attack or a drill until it is over, standing at the
-cabinet and pressing the Use key switches it on. It turns and fires by itself at the attackers only (paint in a drill), and
-it needs the ship's power: the lamps on it and on the cabinet are green while it guards. The attack's card says whether it is off, on, or
-without power. Whoever switches it on is thanked and paid as other helpers are. Once it is on, the same key at the cabinet shows
-the view of its camera: look around to turn it, the strike key fires, the Use key again leaves it. With Settings > Gameplay >
-Fighting on Realistic it runs out of rounds, gets too hot and jams; loading it and clearing a jam are jobs at the
-cabinet. Updated in the commit: alien-invasions.md,
-creatures-and-combat.md (new 2.11), turret-defense-minigame.md, activities.md, FEATURES.md, STATUS.md, adding-sounds-music.md,
-the modder guide creatures.md and its Library copy. Out of date: help topics about attacks and drills, if they list what a
-person can do. Chinese: the words that start `attack.gun` and `attack.job.gun_`, and `gameplay.fighting_note`,
-`gameplay.fighting_forgiving` and `gameplay.fighting_realistic`, which now name the gun.
-
-### 2026-12-23, how a hit feels (alien-invasions.md section 14)
-
-What a person sees and hears: a blow has a sound, your arm swings (bare hands punch), what you hit leans away and
-gets lighter for a moment, and an animal that dies falls over instead of snapping onto its side. When you are hit the
-picture moves a little and a mark at the edge of the screen shows where it came from; a door giving way
-and the steps of something heavy that is after you have a mark too. Crew who play raiders punch the door.
-Settings > Animations has a new slider, Camera shake, 0 to 100%; Reduce motion turns the movement off. Settings >
-Audio > Sound levels lists six new sounds. Updated in the commit: alien-invasions.md, creatures-and-combat.md
-(new 2.10), character-animation.md (new 18), audio-engine.md, adding-sounds-music.md, FEATURES.md, STATUS.md, the
-modder guide creatures.md and its Library copy, the humanity-animation card. Out of date: the help topics for
-Settings > Animations and for accessibility, and the guide audio-file.md, which says a sound file must be .ogg (.wav
-works too).
-
-### 2026-12-23, the Stream switches in Server settings decide who may go live (BUG-702)
-
-### 2026-12-23, the Rules page's table does not say all that a ban or a mute takes away (BUG-698, BUG-699)
-
-The server owner's guide and FEATURES.md are done (2026-12-23). Left: the table on the Rules page, in the app and on the
-website. Its row for Mute (`rules.mute_does`) names posting, reacting, commenting, calling and voice rooms, but not going
-live, and neither it nor the row for Ban (`rules.ban_does`) says that the server's market leaves out what the person
-offers until it is lifted. The words are in `data/i18n/en.json` and again in `web/pages/rules.html`, so both change
-together, then the Chinese of both keys.
-
-### 2026-12-22, one brightness step for the whole picture (hdr-scene-target.md increment 5)
-
-What a person sees: haze over far ground, clouds against the sky, glass over a room and light shafts mix as light does, where
-before each layer was squeezed for the screen first and then blended. No new setting. Updated in the commit:
-hdr-scene-target.md, lighting.md, render-frame.md, mirrors.md, materials-and-pipelines.md, plant-impostors.md,
-atmosphere-and-sky.md, renderer-roadmap.md, adding-shaders.md, the agents' renderer.md, FEATURES.md. Out of date: nothing
-known in the user guides.
-
 ### 2026-12-22, a row of every particle effect on the first street (visual-effects.md section 3a)
 
 What a person sees: with Developer mode on, the first street outside the home has a stand for every effect in
@@ -97,14 +51,6 @@ hot-reload.md, fire-props-and-combustion.md, FEATURES.md, render-frame.md, perfo
 `docs/user/creating/` tells how to make or change a particle effect (the notes at the top of `data/particles.ron` do); how-to
 pages about Developer mode do not mention the row. Wait with a guide until the next landing: the
 fields for size, colour and pictures change with it. Chinese: the 72 words that start `effects_row.`.
-
-### 2026-12-22, Colony's new cards in the menu's hint
-
-Colony shows two more cards with the mothership chosen, **The ship's air** and **The yard**. The guides
-and the help are done (2026-12-22). Left: the menu's own line for the page, `colony_hint` in
-`data/i18n/en.json`, names the power, the captain, the crew and the hangars but neither of these. The line
-is written into `web/shared/shell.js` too, so it goes with that file's next change: `gen-i18n.js`,
-`gen-navigation.js` and `gen-every-page.js`, then a new `?v=` for shell.js on every page.
 
 ### 2026-12-22, the big home's ventilator is in no December budget (data/home_outline.json)
 
