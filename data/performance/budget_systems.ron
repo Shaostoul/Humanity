@@ -209,7 +209,7 @@
         // blur behind a frosted film (2026-11-13, renderer/film_blur.rs): its colour pyramid. And what
         // glossy surfaces mirror (2026-12-22, renderer/reflect.rs), with the sky cube it reads.
         id: "post_process",
-        display: "God rays + SSAO + bloom + sun visibility + reflections + anti-aliasing",
+        display: "God rays + SSAO + bloom + reflections + anti-aliasing",
         category: "gpu",
         sources: ["gpu.godrays", "gpu.ssao", "gpu.bloom", "gpu.sun_vis", "gpu.taa", "gpu.film_blur", "gpu.reflect", "gpu.sky_cube", "gpu.room_pictures", "gpu.room_pictures_filter"],
         locked: false,

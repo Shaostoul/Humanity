@@ -36,7 +36,8 @@ as it ships), its levels in `data/gui/reflection_levels.json`. Updated in the co
 render-frame.md, materials-and-pipelines.md, mirrors.md, blender-models.md, docs/ai/renderer.md, FEATURES.md. To check:
 any list of the graphics settings, and the modder guides' list of files under `data/gui`. Chinese: thirteen new words
 under `graphics.surface_reflections*` and `graphics.pass.room_pictures*`, and `graphics.surface_reflections_hint`
-said anew.
+said anew; the Performance page's "God rays + SSAO + bloom + reflections + anti-aliasing" is a new name (its Chinese
+was changed with it, 反射 for reflections: to be read).
 
 ### 2026-12-22, "The washing machine is a real 3D model, and metal shines" (blender-models.md rung 1)
 

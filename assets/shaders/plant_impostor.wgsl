@@ -85,6 +85,8 @@ struct CameraUniforms {
     // HASHED ALPHA (renderer roadmap rung 1b, renderer/hashed_alpha.rs): x = the jitter phase (0 to
     // 7), y = 1 while hashed alpha replaces the hard cutouts and the hair's blended fringe (the
     // main view's colour passes under Temporal; 0 in the shadow passes and the off-screen views).
+    // z = 1 while the reflections pass follows this one (renderer/reflect.rs): the main view with
+    // Reflections on, under every Anti-aliasing choice.
     taa_hash: vec4<f32>,
     // THE SUNLINE (ship generator rung 3, 2026-12-19; renderer/camera.rs `ring_light`): row 0 = the
     // point of a ring's axis nearest the camera (render frame), w = 1 while the camera is inside a
