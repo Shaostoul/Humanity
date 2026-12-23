@@ -115,7 +115,8 @@ Which design and which plot the engine asks for (`src/engine/save_slot.rs`, `hom
    `ship_hash` matches this ship file and the plot takes the start's kind; else the ship's default
    plot of that kind (`default_plot_of_kind`). The kind comes from the save's start in
    `data/homes/starts.ron` (`plot_kind`).
-2. The design is the character's own (kept in the save outside the Dev mode, `src/engine/own_home.rs`)
+2. The design is the character's own (kept in the save, `src/engine/own_home.rs`; in the Dev mode only
+   when it is the home picked there, `config::stands_the_default_home`)
    when it is of that kind and fits; else, in the Dev mode or offline, `data/homes/<kind>.ron`
    (`HomeDesign::load`: disk first, else the built-in copy); else, for a server's save, the shipped
    design (`HomeDesign::built_in`), so every neighbour on a server draws the same home.
@@ -289,7 +290,8 @@ its console takes typed verbs (`add_wall`, `add_door`, `storey`, `add_slab`, `sl
 `help` lists them) so an AI and a person share one edit path. The ship tools (`construction/ship_tools.rs`)
 edit zones, corridors, plots and districts; the ship itself is editable only in the Dev mode and only
 offline (`config::ship_editing_for`). Where an edit is kept (`own_home.rs`): the Dev mode writes the data
-files; Normal and Creative keep the home in the character's save and write no data file.
+files while the home everyone starts with stands on the plot; Normal and Creative, and the Dev mode with the
+character's own home picked on the Home page, keep it in the character's save and write no data file.
 
 ## 4. Interfaces
 

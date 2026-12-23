@@ -720,6 +720,11 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     ui.add_space(theme.spacing_xs);
                     ui.separator();
                     ui.add_space(theme.spacing_xs);
+                    // Two homes can stand here in the Dev mode (engine/own_home.rs): say which one this is.
+                    if state.prefs.settings.play_mode.allows(crate::config::Capability::DefaultHomeAuthoring) {
+                        let which = if crate::config::authors_data_files(state) { "construction.keep.changes_shared" } else { "construction.keep.changes_own" };
+                        ui.label(RichText::new(t(which)).size(theme.font_size_small).color(theme.text_secondary()));
+                    }
                     if ui.button(RichText::new(t("construction.page.walls_save_home")).color(theme.text_primary())).hint("construction.page.walls_save_home_hint").clicked() {
                         state.build.construction_save = true;
                         // "Save home" means the WHOLE home (v0.735, operator field

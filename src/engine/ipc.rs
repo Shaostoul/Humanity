@@ -1575,6 +1575,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(id) = grab("move_into") {
         state.gui_state.homes.move_into = Some(id);
     }
+    // {"dev_home":"own"} or "shared" (2026-12-23): in the Dev mode, which home stands on the plot, as the
+    // Home page's two buttons ask for it (engine/own_home.rs). Permanent dev tooling.
+    if let Some(which) = grab("dev_home") {
+        state.gui_state.homes.dev_home = Some(which == "own");
+    }
     // {"page":"homes"} (ship homes 5b, 2026-10-12): open that page, as its nav item does (the
     // history keeps it as a step beside the page before). verify-copresence --household opens the
     // Home page, whose Household card it then clicks through. Permanent dev tooling.
