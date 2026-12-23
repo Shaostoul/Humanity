@@ -10972,8 +10972,8 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Not covered**: hanging up while the chat connection is away tells the other side nothing. They see "Connecting
   again" for up to 30 seconds, and then that the connection was lost.
 - **Checked** again the same day with the real server on this computer, killed in the middle of a call and started 5
-  seconds later on the same database, both people taking calls from nobody. Through the server the sound was back within
-  8 seconds of its start; device to device it never stopped.
+  seconds later on the same database, both people taking calls from nobody. Through the server the sound was back
+  about 8 seconds after its start; device to device the connection never dropped.
 - **Not checked**: two real computers through a restart of the live server.
 
 ## BUG-680: the top menu's speed test judged the machine, not the menu, and failed two sessions' GitHub checks (FIXED 2026-12-22, found 2026-12-22)
@@ -11002,6 +11002,21 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `(self)` for both in `set_security_headers` (`src/relay/mod.rs`): the server's own pages may ask the person,
   and a page of anybody else's shown inside one may not.
 - **Held by**: `the_servers_own_pages_may_ask_for_the_microphone_and_the_camera` in `src/relay/mod.rs`.
+
+## BUG-683: a working direct call said "This server cannot carry calls yet" (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: by the bug lane, with two pages in Chrome calling each other through a real server on this computer.
+- **Seen**: in the website's Direct modes, one or both people read that line in the chat as their call
+  connected, though the server had just offered to carry it. A voice room had the same fault.
+- **Cause**: the page took "the browser has stopped looking for addresses, and none is the server's" for a server that
+  does not answer. A browser also stops as soon as the devices have found each other, before the server's address may
+  have come.
+- **Fix**: `directSearchEnded` in `web/chat/chat-voice-rooms.js` gives the connection 3 seconds, and says it only of one
+  that still does not work. The desktop app was right already: it goes by the server's own answer.
+- **Held by**: "BUG-683: Direct, connected before the server's address came" in `scripts/tests/calls-through-server.test.js`,
+  seen red for the call, for the room, and with the line said whatever became of the connection.
+- **Checked** with the same two pages, in calls only: in 8 calls of 8 nobody read it. Before the change
+  at least one of the two did in 4 calls of 4.
 
 ## BUG-684: a server that serves the website itself showed the front page for every page (FIXED 2026-12-22, found 2026-12-22)
 
