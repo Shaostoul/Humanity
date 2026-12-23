@@ -87,18 +87,17 @@ pub(super) fn abilities(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     let mut cast_id: Option<String> = None;
     // No wider than what can be seen: a wider section above stretches the column, past the edge of a narrow window.
     let seen = ui.clip_rect().right() - ui.cursor().left();
-    let row = egui::vec2(ui.available_width().min(seen).min(ABILITY_ROW_W), 0.0);
+    let row = ui.available_width().min(seen).min(ABILITY_ROW_W);
     for ab in &state.acting.abilities {
         let ready = ab.castable_now && ab.cooldown_remaining <= 0.0;
-        // From the right: the button takes what it needs, and the words wrap in the rest.
-        ui.allocate_ui_with_layout(row, egui::Layout::right_to_left(egui::Align::Min), |ui| {
+        let cast = |ui: &mut egui::Ui| {
             if ready && widgets::Button::secondary(t("avatar.ability_cast")).hint("avatar.ability_cast_hint").show(ui, theme) {
                 cast_id = Some(ab.id.clone());
             }
-            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                ui.label(RichText::new(&ab.name).color(theme.text_primary()).size(theme.font_size_body)).on_hover_text(&ab.description);
-                ui.label(RichText::new(ability_facts(ab)).color(theme.text_muted()).size(theme.font_size_small));
-            });
+        };
+        widgets::words_beside(ui, row, cast, |ui| {
+            ui.label(RichText::new(&ab.name).color(theme.text_primary()).size(theme.font_size_body)).on_hover_text(&ab.description);
+            ui.label(RichText::new(ability_facts(ab)).color(theme.text_muted()).size(theme.font_size_small));
         });
         ui.add_space(theme.row_gap);
     }

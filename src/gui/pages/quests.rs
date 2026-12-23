@@ -181,22 +181,22 @@ fn active_card(ui: &mut egui::Ui, theme: &Theme, q: &crate::gui::GuiQuest, open:
             // The chain on the left, "Step 2 of 8" on the right, then the name on a line of its
             // own, wrapping: beside the count, a long name ("Advanced Habitat Construction")
             // pushed a card two-across past its column and under the count.
-            ui.horizontal(|ui| {
+            let count = |ui: &mut egui::Ui| {
+                if q.step_total > 0 {
+                    ui.label(
+                        RichText::new(tf("quests.step_count", &[("n", &(q.step_index + 1).min(q.step_total)), ("total", &q.step_total)]))
+                            .size(theme.font_size_body)
+                            .color(theme.accent()),
+                    );
+                }
+            };
+            widgets::words_beside(ui, ui.available_width(), count, |ui| {
                 if !q.chain_name.is_empty() {
                     ui.label(
                         RichText::new(tf("quests.chain_eyebrow", &[("n", &q.chain_pos), ("chain", &q.chain_name)]))
                             .size(theme.font_size_small)
                             .color(theme.text_muted()),
                     );
-                }
-                if q.step_total > 0 {
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(
-                            RichText::new(tf("quests.step_count", &[("n", &(q.step_index + 1).min(q.step_total)), ("total", &q.step_total)]))
-                                .size(theme.font_size_body)
-                                .color(theme.accent()),
-                        );
-                    });
                 }
             });
             ui.add(egui::Label::new(RichText::new(&q.name).size(theme.font_size_heading).color(theme.text_strong()).strong()).wrap());
@@ -328,17 +328,13 @@ fn draw_available(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, open: 
     for q in &available {
         let card = widgets::card_clickable(ui, theme, |ui| {
             ui.set_width(ui.available_width());
-            ui.horizontal(|ui| {
-                ui.label(
-                    RichText::new(&q.name)
-                        .size(theme.font_size_body)
-                        .color(theme.text_primary()),
-                );
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if with_hint(ui, "quests.accept_hint", |ui| widgets::compact_button(ui, theme, t("quests.accept"), widgets::ButtonVariant::Primary)) {
-                        state.acting.pending_accept_quest = Some(q.id.clone());
-                    }
-                });
+            let accept = |ui: &mut egui::Ui| {
+                if with_hint(ui, "quests.accept_hint", |ui| widgets::compact_button(ui, theme, t("quests.accept"), widgets::ButtonVariant::Primary)) {
+                    state.acting.pending_accept_quest = Some(q.id.clone());
+                }
+            };
+            widgets::words_beside(ui, ui.available_width(), accept, |ui| {
+                ui.label(RichText::new(&q.name).size(theme.font_size_body).color(theme.text_primary()));
             });
             if !q.description.is_empty() {
                 ui.add(

@@ -135,9 +135,7 @@ pub(crate) fn wrap_before(ui: &mut egui::Ui, text: &str) {
     let text_w = ui.fonts_mut(|f| f.layout_no_wrap(text.to_string(), font, color)).size().x;
     let s = ui.spacing();
     let need = (text_w + s.icon_spacing + s.icon_width).max(s.combo_width) + 2.0 * s.button_padding.x + s.item_spacing.x;
-    if ui.available_size_before_wrap().x < need {
-        ui.end_row();
-    }
+    widgets::wrap_before(ui, need);
 }
 
 /// The picked category's description, trimmed ('' when no category is picked, the category is

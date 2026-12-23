@@ -412,6 +412,33 @@ pub fn fitted_grid(id_salt: impl egui::AsIdSalt, columns: usize, ui: &Ui) -> egu
     egui::Grid::new(id_salt).num_columns(columns).max_col_width(share)
 }
 
+/// In a row that wraps, start a new line when something `width` points wide does not fit in what is left of this one. For
+/// what is laid out where the row has got to and only then placed there (a frame, a list choice, a switch): egui cannot
+/// see its width in time, and gives the whole row's as the room left, so it ran past the edge.
+pub fn wrap_before(ui: &mut Ui, width: f32) {
+    if ui.layout().main_wrap() && ui.available_size_before_wrap().x < width - 0.5 {
+        ui.end_row();
+    }
+}
+
+/// Space between two things in a row that wraps, left out where it would end past the row's edge: egui widens the page
+/// to hold empty space as it does for anything drawn.
+pub fn row_gap(ui: &mut Ui, width: f32) {
+    if ui.available_size_before_wrap().x >= width {
+        ui.add_space(width);
+    }
+}
+
+/// A row `width` points wide with `side` at its right edge (a button, a count) and `words` in the room left of it,
+/// wrapping there: in egui's own row the words stay on one line and push the side past the edge of a narrow window
+/// (BUG-697).
+pub fn words_beside(ui: &mut Ui, width: f32, side: impl FnOnce(&mut Ui), words: impl FnOnce(&mut Ui)) {
+    ui.allocate_ui_with_layout(Vec2::new(width, 0.0), egui::Layout::right_to_left(egui::Align::Min), |ui| {
+        side(ui);
+        ui.with_layout(egui::Layout::top_down(egui::Align::Min), words);
+    });
+}
+
 /// Columns side by side where each gets at least `least` points, one under another where they would
 /// not (BUG-432, 2026-11-29): `ui.columns` splits whatever width there is, so on a phone each of two
 /// columns had about 170 points, a fixed-width label or a row of buttons ran past its column, and the
@@ -1334,6 +1361,8 @@ pub fn toggle(ui: &mut Ui, theme: &Theme, label: &str, value: &mut bool) -> bool
         }
         return changed;
     }
+    // As wide as the row, so in a row that wraps it takes a line of its own (BUG-697).
+    wrap_before(ui, room + box_w);
     let label_w = room.max(40.0);
     let mut changed = false;
     ui.horizontal_top(|ui| {

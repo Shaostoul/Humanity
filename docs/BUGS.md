@@ -11165,3 +11165,23 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   guide; `docs/reference/findings/2026-11-21-preserving-safety-facts.md`, C9). That is a limit of quality, not of safety.
 - **Held by**: `nothing_is_canned_without_its_canner` (every recipe that fills a canning jar) and
   `a_home_canned_jar_keeps_a_year_at_most` (every home-canned jar), in `crates/humanity-systems/src/preserving_tests.rs`.
+
+## BUG-697: the game's Avatar page ran off a phone's edge (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: while fixing BUG-695, whose list stood in a column wider than a 320-point window. A check of the whole page then
+  listed 544 things past the edge at four narrow widths. On an ordinary phone (412 points) the lines of a canning
+  recipe's safety words lost their ends, "Lethal if done wrong" among them, and so did an ingredient's "2 short"; at 320
+  points the fleet table's last column, "Yours", was gone.
+- **Cause**: rows that stay on one line whatever the room (a recipe's ingredients, the Status buttons, an item's buttons, a
+  quest's chain and step), and the fleet's tables. One of them is enough: egui widens the column to it, and everything drawn
+  after it is laid out at that width. At the largest Font Size (206 points) it was the Creative mode switch: in a row that
+  wraps, egui gives the whole row's width as the room left, so the switch took a full row's width after the button before it.
+- **Fix**: those rows wrap, words with a button or a count at the right edge wrap in the room left of it
+  (`widgets::words_beside`), the fleet's stock table gives each column at most an equal share and its newest lines take
+  two lines each, what cannot see the room left on its line starts a new one (`widgets::wrap_before`: the switch, on every
+  page, and Status's effects), and a gap in a wrapping row is left out at its end (`widgets::row_gap`): egui widens a page to
+  hold empty space too.
+- **Held by**: `nothing_runs_off_a_narrow_window` (`src/gui/pages/avatar_tests.rs`): the three columns with a full pack, an
+  item, a quest, Can Chili open and a fleet ledger, at eight widths from 206 to 412 points. Pictures: `avatar_narrow_status`, `avatar_narrow_quests`,
+  `avatar_narrow_crafting`.
+- **The website's** Avatar example was looked at too, at 320 and 206 points: nothing ran off.
