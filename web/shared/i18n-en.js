@@ -6620,6 +6620,7 @@ window.HOS_I18N_EN = {
     "why_maps_body": "See the gardens, tools, workshops, and people around you. Providing for yourself is easier together, and cooperation is easiest when it is local.",
     "why_market": "A marketplace with trust scores",
     "why_market_body": "Trade your surplus straight with your neighbors. No middleman takes a cut, so the value you create stays with you and your community instead of leaking away to a distant corporation.",
+    "why_exists_lead": "I wanted food I could trust, so I started building a world that teaches people how to grow their own.",
     "why_identity": "An identity you own, on a network no one owns",
     "why_identity_body": "Your identity is a key on your device, not an account a company can suspend. The network is [[federated|federation]], with no single owner and no single point of failure, so it cannot be bought, censored, or switched off.",
     "why_remade": "Built to be remade by anyone",
