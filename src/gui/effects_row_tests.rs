@@ -50,6 +50,10 @@ fn no_words_of_the_row_show_a_brace() {
         tf("effects_row.part_title", &[("part", &"Fire"), ("effect", &"Campfire")]),
         tf("effects_row.back_to", &[("effect", &"Campfire")]),
         tf("effects_row.used_by", &[("effects", &"Campfire")]),
+        tf("effects_row.part_of", &[("n", &1), ("of", &2), ("first", &"Beam"), ("last", &"Frost")]),
+        tf("effects_row.more_of", &[("n", &1), ("of", &2)]),
+        tf("effects_row.more_next", &[("first", &"Beam"), ("last", &"Frost")]),
+        tf("effects_row.prompt_more", &[("key", &"E"), ("first", &"Beam"), ("last", &"Frost")]),
         tf("effects_row.saved", &[("effect", &"Fire")]),
         tf("effects_row.not_saved", &[("why", &"x")]),
         tf("effects_row.put_back_done", &[("effect", &"Fire")]),
@@ -81,11 +85,16 @@ fn open_stand(now: Shown, changed: bool) -> GuiState {
 
 /// Press the first `words` drawn on the panel, where they are drawn.
 fn press(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, words: &str) {
+    press_on(ctx, state, words, &|ctx, state| draw_panel(ctx, theme, state));
+}
+
+/// The same on whatever `draw` draws.
+fn press_on(ctx: &egui::Context, state: &mut GuiState, words: &str, draw: &dyn Fn(&egui::Context, &mut GuiState)) {
     // A quick click, as a person's is: half a second on the button first opens its hint beside it.
     let mut frame = |events: Vec<egui::Event>| {
         let time = Some(ctx.input(|i| i.time) + 0.05);
         let screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 900.0)));
-        ctx.run_pass(egui::RawInput { screen_rect, time, events, ..Default::default() }, |ctx| draw_panel(ctx, theme, state))
+        ctx.run_pass(egui::RawInput { screen_rect, time, events, ..Default::default() }, |ctx| draw(ctx, state))
     };
     // An anchored panel is placed by the size it had the frame before: a few frames and it stands still.
     for _ in 0..3 {
@@ -129,6 +138,27 @@ fn the_panels_buttons_do_what_they_say() {
     let mut state = open_stand(def, false);
     click(&mut state, t("effects_row.save"));
     assert!(state.world_dev.effects_row.asks.is_empty(), "nothing to save");
+}
+
+/// THE DEV PAGE SHOWS THE NEXT PART OF A LONG ROW, and has no button for it while all of the row stands on the street.
+#[test]
+fn the_dev_page_shows_the_next_part_of_a_long_row() {
+    let (ctx, theme) = crate::gui::pages::apps::tests::ctx_and_theme();
+    let draw = |ctx: &egui::Context, state: &mut GuiState| ctx.root_ui(|root| {
+        egui::CentralPanel::default().show(root, |ui| draw_card(ui, &theme, state));
+    });
+    let mut state = GuiState::default();
+    state.prefs.settings.effects_row = true;
+    state.world_dev.effects_row.here = true;
+    let shown = |state: &mut GuiState| {
+        let out = ctx.run_pass(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 900.0))), ..Default::default() }, |ctx| draw(ctx, state));
+        [t("effects_row.go"), t("effects_row.next_part")].map(|words| crate::gui::screen_surface::find_text_in_shapes(&out.shapes, words).is_some())
+    };
+    assert_eq!(shown(&mut state), [true, false]);
+    state.world_dev.effects_row.part = tf("effects_row.part_of", &[("n", &1), ("of", &2), ("first", &"Beam"), ("last", &"Frost")]);
+    assert_eq!(shown(&mut state), [true, true]);
+    press_on(&ctx, &mut state, t("effects_row.next_part"), &draw);
+    assert_eq!(state.world_dev.effects_row.asks, [RowAsk::NextPart]);
 }
 
 /// AN EFFECT FILE'S PANEL NAMES EVERYTHING IT DOES, and looking at it changes no number: the campfire's

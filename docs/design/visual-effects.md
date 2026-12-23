@@ -110,8 +110,12 @@ Both, because each answers a different question:
   out are seen on that file's stand and opened from its panel, which says what else they are used in.
 - **Where the stands go is data**, and they show while Developer mode is on, so a player's street is a
   street. The home's and the street's own files stay as they are.
-- The bursts and the blows on the shields take turns, those by you first (`burst_within_m`), and each waits until
-  nothing flashes any more, so that it is seen whole (section 4).
+- The bursts and the blows on the shields take turns: the effect you look at first, on each of its three stands,
+  then those by you (`burst_within_m`). Each waits until nothing flashes any more, so that it is seen whole
+  (section 4).
+- **More effects than fit** (2026-12-23): no two stand closer than 0.9 m (`least_m`), and at that the street holds
+  37. With more, the row comes in parts, as few and as even as can be, and the first stand by the gate, "More
+  effects", shows the next one when you use it. So does a button on the Dev page.
 - One button stops them all, and each stand shows what it costs a frame.
 - **Measured in the game 2026-12-23** (RTX 4070, 2560x1387, the graphics card's time a frame, one running game,
   the row on, off and on again, each time the same within 0.5 ms), on the version with one tone curve:
