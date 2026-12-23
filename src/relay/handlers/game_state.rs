@@ -400,8 +400,8 @@ pub struct GameWorld {
     /// The ship file's transit links in its shared zones (crates/humanity-ship/src/transit.rs), what a declared
     /// jump there is checked against. Empty on today's ship, which has no teleporter aboard.
     pub transit: Vec<humanity_ship::transit::TransitLink>,
-    /// The ship's tram tracks and the platforms a player found on one is stood at (move_check.rs).
-    pub tracks: Vec<humanity_ship::tram::WayOff>,
+    /// The ship's tram tracks: by their timetable the relay knows a ride from a leap (move_check.rs).
+    pub tracks: Vec<humanity_ship::tram::KeptTrack>,
     /// Each vehicle's own speed, metres a second, by its item id (data/vehicles/kits.ron): what a
     /// move declared as driving may go at, when faster than on foot.
     pub vehicle_speeds: HashMap<String, f32>,
@@ -736,7 +736,7 @@ impl GameWorld {
                 self.load_ship_rooms(&ship);
                 // Its transit links, by id (increment 4): a declared jump in a shared zone must be one.
                 self.transit = ship.transit_links();
-                self.tracks = ship.tram_tracks().iter().map(|t| t.way_off()).collect();
+                self.tracks = ship.tram_tracks().iter().map(|t| t.kept()).collect();
                 // Where pieces may be built, and what they may be (increment 5, shared_build.rs).
                 self.pieces.set_ship(&ship);
             }
@@ -1575,12 +1575,9 @@ impl GameWorld {
     /// (`engine::net_route`): the world's clock and how fast it runs, so a
     /// game keeps the host's pace between two of them (they come every 5 s:
     /// five game seconds apart at the default 1x, six game minutes at 72x).
-    /// `server_time` is the relay's wall clock, Unix seconds.
+    /// `server_time` is the relay's wall clock, Unix seconds (the trams run by it, on both sides).
     pub fn time_sync_json(&self) -> serde_json::Value {
-        let server_time = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs_f64();
+        let server_time = super::move_check::relay_unix_s();
         serde_json::json!({
             "type": "game_time_sync",
             "game_time": self.game_time,

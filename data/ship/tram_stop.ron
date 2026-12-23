@@ -263,15 +263,15 @@
             walls: [
                 // The track's side: glass, two doors 1.8 m wide with their middles 4.5 m either way.
                 (
-                    a: (0.0, 0.06),
-                    b: (18.8, 0.06),
+                    a: (0.0, 0.05),
+                    b: (18.8, 0.05),
                     height: 4.0,
                     material: 4,
                     openings: [
                         (kind: Door, at: 4.0, width: 1.8, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                         (kind: Door, at: 13.0, width: 1.8, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                     ],
-                    thickness: Some(0.12),
+                    thickness: Some(0.1),
                     layers: [],
                 ),
                 // The hall's side, the open way into it between two pieces.

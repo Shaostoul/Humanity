@@ -1525,8 +1525,8 @@ mod tests {
     /// picture is what it shows (`picture_look`): a stage model's is the model its growth's quartile
     /// draws, a recipe plant's is its crop at its growth, whatever garden or plot. So the steel ship's
     /// lone trees and bushes, in the twelve homes' gardens (dealt five plans between them), the four
-    /// parks' and the town centre's square, want few: at most 20 (about 56 MB of video memory at 2.8 MB a picture, the
-    /// design's budget). Every lone plant stands in the pictures' set once (`pictures_of`), its layer
+    /// parks', the town centre's square, the arcade and the two greens over the tram's ends, want few: at
+    /// most 21 (about 59 MB of video memory at 2.8 MB a picture, the design's budget is 60). Every lone plant stands in the pictures' set once (`pictures_of`), its layer
     /// the place of its own picture in the keys' order, which is the order they are baked in; and the
     /// growths one model draws share its picture while a recipe plant's grows with it. Whether a stage model exists is
     /// read here from its folder in assets/models/plants/, as `a_design_s_garden_plan_is_its_garden`
@@ -1563,7 +1563,9 @@ mod tests {
         let set = pictures_of(&lone_of, &gardens, &visuals, &has_model).expect("every model is known");
         let pictures: Vec<&String> = set.wanted.keys().collect();
         assert!(plants >= 12, "the gardens have lone plants to picture: {plants}");
-        assert!(pictures.len() <= 20, "{} pictures for {plants} lone plants", pictures.len());
+        // 20 until 2026-12-23, when the Fore Green brought the ring its first olives. Seen red that day with
+        // five growths of each tree on the greens: "31 pictures for 668 lone plants".
+        assert!(pictures.len() <= 21, "{} pictures for {plants} lone plants: {pictures:?}", pictures.len());
         for (garden, lone) in &lone_of {
             let stands = set.stands.get(garden).map_or(&[][..], Vec::as_slice);
             assert_eq!(stands.len(), lone.len(), "{garden:?}: every lone plant stands once");
@@ -1783,7 +1785,7 @@ mod tests {
                 assert!(whole(share), "plot {}'s {} stands on the bare deck: {share} of it is covered", p.id, room.id);
             }
         }
-        let rooms = [("town-centre", "town-square"), ("mall", "mall-arcade")].map(|(place, room)| {
+        let rooms = [("town-centre", "town-square"), ("mall", "mall-arcade"), ("fore-green", "room_lawns"), ("hub-green", "room_lawns")].map(|(place, room)| {
             let place = ship.zones.iter().find(|z| z.id == place).unwrap_or_else(|| panic!("no shared place {place}"));
             let room = place.body.zones.iter().find(|z| z.id == room).unwrap_or_else(|| panic!("no room {room}"));
             (place.origin.0 + room.origin.0, place.origin.2 + room.origin.2, room.size.0, room.size.2)
@@ -1791,7 +1793,7 @@ mod tests {
         let boxes: Vec<_> = ship.plots.iter().map(|p| (p.origin.0, p.origin.2, p.size.0, p.size.2)).chain(rooms).collect();
         let on_a_site = |x: f32, z: f32| boxes.iter().any(|b| x >= b.0 - 1e-3 && x <= b.0 + b.2 + 1e-3 && z >= b.1 - 1e-3 && z <= b.1 + b.3 + 1e-3);
         for q in &all {
-            assert!(on_a_site(q.0, q.1) && on_a_site(q.2, q.3), "ground off every plot, the square and the arcade: {q:?}");
+            assert!(on_a_site(q.0, q.1) && on_a_site(q.2, q.3), "ground off every plot, the square, the arcade and the greens: {q:?}");
         }
         // A room where the own garden was: its ground goes, the neighbours' stays.
         let home = ship.zones.iter_mut().find(|z| z.id == HOME_ZONE_ID).expect("the home's zone");

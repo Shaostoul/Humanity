@@ -880,6 +880,12 @@ crosses the whole 14.4 km at 7 m/s:
     opening only onto a standing car, so nobody can be on the track and the tunnel needs no floor to
     walk. A body found there all the same (a connection lost aboard a car that has since gone on) is
     stood on the nearest platform, and the relay checks that by its own copy of the track.
+  - **Nothing you do aboard throws you off.** A rider is carried with a page open and in the orbit camera
+    too, and the others see them ride on. The relay reads the same timetable: a move along the track to
+    where a car has been in the last 30 s is a ride (`Track::rode`), so a connection that stood still for
+    seconds costs nobody their seat, and nobody leaps along the line. A late word on the time moves no car.
+  - **Directions and Guide me go on aboard:** "Stay on this tram to The hub end platform, about 2 min",
+    then the way from there; out here when it is this stop.
   - **Cost.** Nothing is drawn or lit but near the track's own depth. There, the tunnel is 14 blocks
     end to end, its ribs, sleepers and lamps drawn 240 m each way, and about 14 lamps give light.
   - Still to do: the second track with its far platforms (a bridge at the stair's landing 6 m up), all

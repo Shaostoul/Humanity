@@ -380,18 +380,20 @@ impl Ways {
             let b = ways.push_node(c.line[3], pb);
             ways.edges.push(WayEdge { a, b, by: c.by, line: c.line, length_m: c.length_m, time_s: c.time_s });
         }
-        // Between every two platforms of a tram line, from before a door to before a door.
+        // Between every two platforms of a tram line, in at a door and out by the same one.
         for t in ship.tram_tracks() {
-            let mut stops: Vec<(usize, usize, Vec3)> = Vec::new();
-            for k in 0..t.stops_m.len() {
-                let Some((on, aboard)) = t.boards_at(k) else { continue };
-                let Some(i) = ways.place_at(on) else { continue };
-                let n = ways.push_node(on, i);
-                for &(j, m, there) in &stops {
-                    let line = vec![ways.nodes[m].at, there, aboard, on];
-                    ways.edges.push(WayEdge { a: m, b: n, by: By::Tram, line, length_m: 0.0, time_s: t.trip_s(j, k) as f32 });
+            for door in 0..t.line.car.doors_at_m.len() {
+                let mut stops: Vec<(usize, usize, Vec3)> = Vec::new();
+                for k in 0..t.stops_m.len() {
+                    let (on, aboard) = t.boards_at(k)[door];
+                    let Some(i) = ways.place_at(on) else { continue };
+                    let n = ways.push_node(on, i);
+                    for &(j, m, there) in &stops {
+                        let line = vec![ways.nodes[m].at, there, aboard, on];
+                        ways.edges.push(WayEdge { a: m, b: n, by: By::Tram, line, length_m: 0.0, time_s: t.trip_s(j, k) as f32 });
+                    }
+                    stops.push((k, n, aboard));
                 }
-                stops.push((k, n, aboard));
             }
         }
         // The points to reach.

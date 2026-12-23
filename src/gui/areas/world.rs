@@ -162,6 +162,8 @@ pub struct WorldArea {
     pub room_bounds: Vec<humanity_ship::room_types::RoomBounds>,
     /// What the room card says in a tram or on its platform, in the room's place (engine/trams.rs `card`).
     pub tram_card: Option<humanity_ship::room_types::RoomBounds>,
+    /// The tram you are in, None on foot (engine/trams.rs `tick`).
+    pub in_tram: Option<crate::gui::InTram>,
     /// Crew NPC nameplates (v0.667): name + live chore label floating over each
     /// relay-driven crew member. Rebuilt every frame from the RemoteNpc components
     /// (lib.rs, just before hud::draw), so it is always in sync with the amber figures.
@@ -433,6 +435,7 @@ impl Default for WorldArea {
             sight_blockers: Default::default(),
             room_bounds: Vec::new(),
             tram_card: None,
+            in_tram: None,
             crew_labels: Vec::new(),
             target_markers: Vec::new(),
             attack: None,

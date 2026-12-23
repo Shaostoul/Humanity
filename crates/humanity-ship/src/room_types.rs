@@ -416,7 +416,8 @@ mod tests {
             .flat_map(|(_, z)| z.body.zones.iter().map(move |inner| (z.id.clone(), inner.id.clone())))
             .filter_map(|(zone, inner)| {
                 let id = format!("{zone}:{inner}");
-                let room = rooms.iter().find(|r| r.id == id)?;
+                // (A place's own floor reads as the place: `finds::zone_floor`.)
+                let room = rooms.iter().find(|r| r.id == id && !crate::finds::zone_floor(r))?;
                 let key = room_key(&zone, &inner);
                 let ok = humanity_core::i18n::has(&key) && room.display_name == humanity_core::i18n::t_dyn(&key);
                 (!ok).then(|| format!("{id} reads {:?} (key {key})", room.display_name))

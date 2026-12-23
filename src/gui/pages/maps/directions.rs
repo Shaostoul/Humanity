@@ -11,7 +11,7 @@ use humanity_ship::levels::ShipLevel;
 use humanity_ship::route::{By, Goal, Leg, Ways};
 use humanity_ship::ship_structure::ShipStructure;
 
-use crate::gui::state_types::{MapDirections, MapsState};
+use crate::gui::state_types::{InTram, MapDirections, MapsState};
 use crate::gui::theme::Theme;
 use crate::gui::GuiState;
 
@@ -22,6 +22,8 @@ use super::search::{aboard, shown};
 const NEAR_M: f32 = 2.0;
 /// A walk shorter than this, metres, is no walk: you are there.
 const ARRIVED_M: f32 = 2.0;
+/// What a way answers when you are there.
+pub(crate) const ARRIVED: &str = "maps.find.arrived";
 /// How far over a floor its level is looked up, metres: over the hair a floor's height rounds by.
 pub(super) const ON_FLOOR_M: f32 = 0.1;
 /// How far above its floor the route is drawn, metres: over the rooms' fills.
@@ -80,19 +82,42 @@ pub fn leg_words(ship: &ShipStructure, ways: &Ways, levels: &[ShipLevel], leg: &
     }
 }
 
-/// THE WAY from `from` (where you stand, ship metres, on your floor) to `find`, over `ways`, the
-/// ship's (kept while it stands: `refresh_ways`). The ways are left as they were found, but for the
-/// navigation meshes the walk built, which are the ship's.
-pub fn directions(ship: &ShipStructure, ways: &mut Ways, from: Vec3, find: &Find) -> MapDirections {
+/// THE WAY from `from` (where you stand, ship metres, on your floor, or in the tram `tram`) to `find`, over
+/// `ways`, the ship's (kept while it stands: `refresh_ways`). The ways are left as they were found, but
+/// for the navigation meshes the walk built, which are the ship's.
+pub fn directions(ship: &ShipStructure, ways: &mut Ways, from: Vec3, tram: Option<InTram>, find: &Find) -> MapDirections {
     match find.goal.clone() {
-        Some((place, at)) => way_to(ship, ways, from, Some(place), at, find.whole_place),
+        Some((place, at)) => way_from(ship, ways, from, tram, Some(place), at, find.whole_place),
         None => MapDirections::Not("maps.find.below"),
     }
 }
 
+/// The way on from where you are, on foot or in a tram, to `at` (`way_to`): Directions and Guide me both
+/// ask here. From a tram that stands with its doors open it is the way from that platform, unless that
+/// way goes by tram: you are in one. Then, and under way, it is the ride to the next stop and the way on
+/// from there.
+pub(crate) fn way_from(ship: &ShipStructure, ways: &mut Ways, feet: Vec3, tram: Option<InTram>, place: Option<String>, at: Vec3, whole_place: bool) -> MapDirections {
+    let Some(tram) = tram else { return way_to(ship, ways, feet, place, at, whole_place) };
+    if let Some(here) = tram.here {
+        let out = way_to(ship, ways, here, place.clone(), at, whole_place);
+        if !matches!(out, MapDirections::Walk { rides: Some(By::Tram), .. }) {
+            return out;
+        }
+    }
+    match way_to(ship, ways, tram.next, place, at, whole_place) {
+        MapDirections::Walk { line, length_m, time_s, mut legs, .. } => {
+            let stop = ways.place_at(tram.next).map(|i| finds::place_words(ship, &ways.places[i].id)).unwrap_or_default();
+            legs.insert(0, tf("maps.find.tram_on", &[("place", &stop), ("minutes", &tram.minutes)]));
+            MapDirections::Walk { line, length_m, time_s: time_s + tram.minutes as f32 * 60.0, rides: Some(By::Tram), legs, next: Some(0) }
+        }
+        MapDirections::Not(ARRIVED) => MapDirections::Not("maps.find.tram_stay"),
+        not => not,
+    }
+}
+
 /// The way from `from` to the point `at` in `place` (as `door_points` names it; None for the one `at`
-/// stands in), or to anywhere in that place with `whole_place`: Directions and Guide me both ask here.
-pub(crate) fn way_to(ship: &ShipStructure, ways: &mut Ways, from: Vec3, place: Option<String>, at: Vec3, whole_place: bool) -> MapDirections {
+/// stands in), or to anywhere in that place with `whole_place`.
+fn way_to(ship: &ShipStructure, ways: &mut Ways, from: Vec3, place: Option<String>, at: Vec3, whole_place: bool) -> MapDirections {
     let Some(here) = ways.place_near(from, NEAR_M) else { return MapDirections::Not("maps.find.not_on_deck") };
     let there = match &place {
         Some(id) => ways.place_index(id),
@@ -100,7 +125,7 @@ pub(crate) fn way_to(ship: &ShipStructure, ways: &mut Ways, from: Vec3, place: O
     };
     let Some(there) = there else { return MapDirections::Not("maps.find.no_way") };
     if whole_place && there == here {
-        return MapDirections::Not("maps.find.arrived");
+        return MapDirections::Not(ARRIVED);
     }
     let mark = ways.mark();
     let goal = if whole_place { Goal::Place(there) } else { Goal::Node(ways.add_point(there, at)) };
@@ -108,7 +133,7 @@ pub(crate) fn way_to(ship: &ShipStructure, ways: &mut Ways, from: Vec3, place: O
     let route = ways.route(you, goal);
     ways.rewind(mark);
     match route {
-        Some(r) if r.length_m < ARRIVED_M && r.rides().is_none() => MapDirections::Not("maps.find.arrived"),
+        Some(r) if r.length_m < ARRIVED_M && r.rides().is_none() => MapDirections::Not(ARRIVED),
         Some(r) => {
             let levels = humanity_ship::levels::ship_levels(ship);
             let level = |p: &Vec3| humanity_ship::levels::level_at(&levels, p.y + ON_FLOOR_M).map_or(0, |i| levels[i].ordinal);

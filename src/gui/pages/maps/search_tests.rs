@@ -59,9 +59,9 @@ fn directions_walk_from_your_front_door_and_say_why_when_there_is_none() {
     let commons = by_id(&list, "zone:commons");
     let (mut ways, _) = Ways::build(&ship, &prints, &[]);
     let before = (ways.nodes.len(), ways.edges.len());
-    let first = directions(&ship, &mut ways, door, commons);
+    let first = directions(&ship, &mut ways, door, None, commons);
     assert_eq!((ways.nodes.len(), ways.edges.len()), before, "a request leaves the kept ways as it found them");
-    assert_eq!(directions(&ship, &mut ways, door, commons), first, "the same walk again over the kept ways");
+    assert_eq!(directions(&ship, &mut ways, door, None, commons), first, "the same walk again over the kept ways");
     match first {
         MapDirections::Walk { line, length_m, time_s, rides, legs, next } => {
             assert_eq!(next, Some(1), "after your home comes the street: {legs:?}");
@@ -74,10 +74,10 @@ fn directions_walk_from_your_front_door_and_say_why_when_there_is_none() {
         other => panic!("no walk to the Commons: {other:?}"),
     }
     let hangar = list.iter().find(|f| f.kind == FindKind::Hangar).expect("the ship has a hangar");
-    assert_eq!(directions(&ship, &mut ways, door, hangar), MapDirections::Not("maps.find.below"));
+    assert_eq!(directions(&ship, &mut ways, door, None, hangar), MapDirections::Not("maps.find.below"));
     let outside = Vec3::new(door.x, door.y + 500.0, door.z);
-    assert_eq!(directions(&ship, &mut ways, outside, commons), MapDirections::Not("maps.find.not_on_deck"));
-    assert_eq!(directions(&ship, &mut ways, commons.at, commons), MapDirections::Not("maps.find.arrived"));
+    assert_eq!(directions(&ship, &mut ways, outside, None, commons), MapDirections::Not("maps.find.not_on_deck"));
+    assert_eq!(directions(&ship, &mut ways, commons.at, None, commons), MapDirections::Not("maps.find.arrived"));
 }
 
 /// DIRECTIONS RIDE YOUR LIFT DOWN TO YOUR POD AND SAY SO: from your front door to the pod's workbench
@@ -92,16 +92,16 @@ fn directions_ride_your_lift_down_to_your_pod_and_say_so() {
     let (ship, _, prints, list) = shipped();
     let (mut ways, _) = Ways::build(&ship, &prints, &[]);
     let bench = list.iter().find(|f| f.name.starts_with("Workbench") && f.goal.as_ref().is_some_and(|g| g.0 == "zone:pod-p1")).expect("your pod's workbench is found");
-    let MapDirections::Walk { line, length_m, time_s, rides, legs, next: Some(1) } = directions(&ship, &mut ways, front_door(&ship), bench) else { panic!("no way to the workbench") };
+    let MapDirections::Walk { line, length_m, time_s, rides, legs, next: Some(1) } = directions(&ship, &mut ways, front_door(&ship), None, bench) else { panic!("no way to the workbench") };
     let (home, pod) = (t("maps.find.your_home"), t("maps.find.your_pod"));
     let down = tf("maps.find.lift_down", &[("place", &pod), ("seconds", &18)]);
     assert!(legs.len() == 3 && legs[0].starts_with(home) && legs[1] == down && legs[2].starts_with(pod), "home, the lift, the pod: {legs:?}");
     assert!(rides == Some(By::Lift) && walk_words(length_m, time_s, rides).contains("by lift"), "{}", walk_words(length_m, time_s, rides));
     assert_eq!((line.first().map(|p| p.1), line.last().map(|p| p.1)), (Some(0), Some(-1)), "from the ground to the level below");
     let commons = by_id(&list, "zone:commons");
-    let MapDirections::Walk { legs, .. } = directions(&ship, &mut ways, bench.at, commons) else { panic!("no way up from the pod") };
+    let MapDirections::Walk { legs, .. } = directions(&ship, &mut ways, bench.at, None, commons) else { panic!("no way up from the pod") };
     assert_eq!(legs[1], tf("maps.find.lift_up", &[("place", &home), ("seconds", &18)]), "{legs:?}");
-    assert_eq!(directions(&ship, &mut ways, bench.at, by_id(&list, "pod:p1")), MapDirections::Not("maps.find.arrived"));
+    assert_eq!(directions(&ship, &mut ways, bench.at, None, by_id(&list, "pod:p1")), MapDirections::Not("maps.find.arrived"));
 }
 
 /// THE WAY IS DRAWN FULL ON THE LEVEL SHOWN AND FAINT ON THE OTHERS, WITH NO GAP: a line along the
@@ -165,7 +165,7 @@ fn bug_627_a_wall_built_at_home_is_gone_round_by_the_next_way() {
     state.homes.home_machines = Some(household());
     let way = |state: &mut GuiState| {
         refresh_ways(state);
-        match directions(state.build.ship_structure.as_ref().unwrap(), state.tools.maps.find.ways.as_mut().unwrap(), door, &commons) {
+        match directions(state.build.ship_structure.as_ref().unwrap(), state.tools.maps.find.ways.as_mut().unwrap(), door, None, &commons) {
             MapDirections::Walk { line, length_m, .. } => (line, length_m),
             other => panic!("no way to the Commons: {other:?}"),
         }

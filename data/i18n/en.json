@@ -22700,6 +22700,8 @@
       "stairs_up": "Stairs up to {{place}}, {{distance}}",
       "title": "Find",
       "tram": "Tram to {{place}}, wait and ride about {{minutes}} min",
+      "tram_on": "Stay on this tram to {{place}}, about {{minutes}} min",
+      "tram_stay": "Stay on this tram: what you are looking for is at its next stop.",
       "tram_stop": "Tram stop",
       "walk": "{{distance}}, about {{minutes}} min on foot",
       "walk_lift": "{{distance}} on foot and by lift, about {{minutes}} min",

@@ -8,8 +8,9 @@
 //! what comes next ("Next: Lift down to Your home pod, 18 s"), and the way lies on the floor as a strip
 //! as wide as a hand, a thin line farther off. Where no way runs (outdoors, off the ship, or none joins) the ring stands on the place itself.
 //! Between two floors, on a stair or in a lift's moving car, you go on along the way you had
-//! (`route::go_on`): asked for afresh there it would lead back to where the climb began. When you are
-//! there it is over, and a notice says so.
+//! (`route::go_on`): asked for afresh there it would lead back to where the climb began. In a tram it is
+//! the ride to the next stop and the way on from there (`directions::way_from`). When you are there it is
+//! over, and a notice says so.
 //!
 //! Its cost: nothing while nothing guides you or you stand still; a step works the way out again
 //! (0.12 ms, `route::tests::what_a_request_costs`). Whether the ship or a machine in it has changed is
@@ -20,7 +21,7 @@
 //! ring, from your front door to the Commons and down your lift to your pod.
 
 use crate::engine::frame_prelude::*;
-use crate::gui::pages::maps::directions;
+use crate::gui::pages::maps::directions::{self, ARRIVED};
 use crate::gui::{Guide, GuideTo, GuideWay, MapDirections, ToastKind};
 use humanity_ship::route;
 use humanity_systems::quests::{player_position, Aboard, DestinationList};
@@ -44,8 +45,6 @@ const TURN_REACH_M: f32 = 0.6;
 const STEP_M: f32 = 0.25;
 /// How many steps before the ship and its machines are looked at again.
 const CHECK_STEPS: u32 = 40;
-/// What Directions answer when you are there (`directions::way_to`).
-const ARRIVED: &str = "maps.find.arrived";
 
 /// Once a step of the world (engine/frame_settles.rs): the guide where you now stand, or over.
 pub(crate) fn tick(state: &mut EngineState) {
@@ -83,16 +82,20 @@ fn there(state: &mut EngineState, guide: &mut Guide) -> bool {
         guide.asked = None;
     } else {
         let g = &mut state.gui_state;
+        // In a tram the way is the ride and what comes after it, the same until its doors open or it is a
+        // minute nearer.
+        let tram = g.world.in_tram;
         let on_a_floor = g.tools.maps.find.ways.as_ref().is_some_and(|w| w.stands_on_a_floor(feet));
-        let on_the_way = guide.way.as_mut().is_some_and(|w| route::go_on(&mut w.line, feet));
-        if (on_a_floor || !on_the_way) && guide.asked.is_none_or(|(from, to)| from.distance(feet) > STEP_M || to != at) {
+        let on_the_way = tram.is_none() && guide.way.as_mut().is_some_and(|w| route::go_on(&mut w.line, feet));
+        let moved = |from: Vec3| tram.is_none() && from.distance(feet) > STEP_M;
+        if (on_a_floor || !on_the_way) && guide.asked.is_none_or(|(from, to, was)| moved(from) || to != at || was != tram) {
             if guide.steps % CHECK_STEPS == 0 || !humanity_core::reuse::enabled() {
                 directions::refresh_ways(g);
             }
-            guide.asked = Some((feet, at));
+            guide.asked = Some((feet, at, tram));
             guide.steps = guide.steps.wrapping_add(1);
             if let (Some(ship), Some(ways)) = (g.build.ship_structure.as_ref(), g.tools.maps.find.ways.as_mut()) {
-                match directions::way_to(ship, ways, feet, place, at, whole_place) {
+                match directions::way_from(ship, ways, feet, tram, place, at, whole_place) {
                     MapDirections::Walk { line, length_m, mut legs, next, .. } => {
                         guide.way = Some(GuideWay { line: line.into_iter().map(|(p, _)| p).collect(), left_m: length_m, next: next.map(|i| legs.swap_remove(i)) });
                     }
