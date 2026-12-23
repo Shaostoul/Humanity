@@ -11076,3 +11076,16 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   `library-order-web.test.js` 5b, `how-to-web.test.js` 5b, `src/gui/pages/library/search_tests.rs` and
   `src/gui/pages/how_to/tests.rs`. Each was seen red on the old matching.
 - **Not covered**: no guide starts from what is seen on the plant. A how-to, "What is wrong with my plant?", comes next.
+
+## BUG-690: typing "I want to die" in the Library put "Your First Tomato" on top (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: while adding Chinese rows for a dying plant, trying the same words as someone would say them of themselves.
+  On the live site "I want to die" listed the tomato, pest and watering guides; "depressed" found nothing in the Library;
+  "I am sick" put the tomato guide above "When Food or Water Makes You Sick". The homepage found nothing for any of them.
+- **Cause**: since the search for a sick plant (BUG-689) the guides on growing food say what they answer, "died" and
+  "sick" among it, and that counts more than a guide's text. The guides about people did not say what they answer.
+- **Fix**: "Mental Health Under Strain" and "When Food or Water Makes You Sick" have `search` lines
+  (`data/library/catalog.json`). Chinese has a row of its own for wanting to die, read before the one for dying plants.
+- **Held by**: `tests/fixtures/plain-search-cases.json` and `plain-search-cases.zh.json`, read by
+  `scripts/tests/front-door-web.test.js` 7a and 7c, `library-order-web.test.js` 5b and the desktop's
+  `src/gui/pages/library/search_tests.rs`. Seen red on the website's two searches without the `search` lines.

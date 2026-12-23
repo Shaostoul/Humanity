@@ -36,8 +36,9 @@ Grow food under "What brought you here?" has a second line, "What is wrong with 
 Library document: `search` in `data/library/catalog.json` says what it answers, in the words people type. Updated in
 the commit: front-door.md, how-to.md, words-i18n.md, translations.md, words-and-docs.md, FEATURES.md, BUGS.md. Out of
 date: the help topics for the Library and the How-to page, where they say how to search. The other guides could use
-`search` lines of their own (only the six on growing food have them). Chinese: `front_door.goal_food_also`,
-`goal_food_also_first`, `goal_also_hint`.
+`search` lines of their own (only the six on growing food have them). Later the same day: Chinese has the three
+new lines, rows for what is wrong with a plant, and examples of its own; and "I want to die", "depressed" and "I am
+sick" lead to the guides about people first, in both languages (BUG-690).
 
 ### 2026-12-22, "One reactor for every 500 homes" (mothership-master-plan.md 1.24)
 

@@ -2185,7 +2185,8 @@ visitor the chat sent here (`?welcome=1`) is part of it, and follows only a `?re
 - One matching for every guide search, on the website and in the desktop app, its Library and its How-to
   page: `web/shared/plain-words.js`, `crates/humanity-core/src/plain_words.rs`; the examples both must find:
   `tests/fixtures/plain-search-cases.json`; a guide's own words for what it answers: `search` in
-  `data/library/catalog.json` (2026-12-22)
+  `data/library/catalog.json` (2026-12-22). Chinese has its own rows for a sick plant and its own examples
+  (`plain-search-cases.zh.json`), and words about wanting to die lead to "Mental Health Under Strain" in both languages
 - Server: `GET /api/front-door`, `GET /api/releases` (the Devlog), `POST /api/release-signature`
   (`src/relay/front_door.rs`, table `release_signatures` in `src/relay/storage/front_door.rs`); the check
   is `crates/humanity-protocol/src/release_signature.rs`, the desktop updater's own; `just sign-release`

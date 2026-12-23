@@ -558,9 +558,15 @@ is dying", "basil" and "plant dying" found no guide. Four things were missing:
   opens at the section that answers the most of what was typed.
 
 The examples live in `tests/fixtures/plain-search-cases.json`, one list for all five searches. When
-someone's words find nothing, add them there first and see them fail. The one difference between
+someone's words find nothing, add them there first and see them fail. Another language's examples are
+`plain-search-cases.<code>.json` beside it (Chinese has them), tried with both ways of cutting. The one difference between
 the twins: the browser cuts a Chinese question into words, and the desktop cuts out the small words
 and looks for what stands between them (`text_find.rs` says why it carries no word cutter).
+
+**Words about a person come first (2026-12-22).** "Died" and "sick" are said of plants and of people, so
+"I want to die" once put a tomato guide on top (BUG-690). "Mental Health Under Strain" and "When Food or
+Water Makes You Sick" now say what they answer, and the examples hold them first. Whoever adds a `search`
+line or a row with such a word tries it as someone would say it of themselves.
 
 **What is still missing:** no guide starts from what a person can see on the plant. "Pests and
 Disease" has the method, but it is 15,000 words and starts from how to think about it; "Your First
