@@ -81,7 +81,7 @@ const CTX = { ...V.readContext(REPO, { members: MEMBERS }) };
 const ids = (p) => p.steps.map((s) => s.id);
 const libStep = (p) => p.steps.find((s) => s.id === "lib-tests");
 const ALWAYS = ["unreferenced", "doc-paths", "doc-links", "lints"];
-const RATCHETS = ["ratchet-native", "ratchet-relay"];
+const RATCHETS = ["ratchet-relay"];
 
 function assertAlways(p) {
   for (const id of ALWAYS) assert.ok(ids(p).includes(id), `${id} runs on every change`);
@@ -166,6 +166,22 @@ test("the warnings ratchets run when the change can alter what rustc says, and o
   for (const id of RATCHETS) assert.ok(ids(p).includes(id), `data/life_support.ron, deleted: ${id} runs`);
   // One Rust file among documents is enough.
   for (const id of RATCHETS) assert.ok(ids(V.plan(["docs/ai/builds.md", "src/lib.rs"], here)).includes(id));
+});
+
+// 2026-12-22: the app's own count moved to GitHub's Windows machine (operator: "Yeah, let's give that
+// a shot"), so it must be there, and in the release's battery, or nothing counts it at all.
+test("the app's own warnings count runs on GitHub's Windows and before a release, never before a push", () => {
+  const p = V.plan(["src/lib.rs"], { ...CTX, gone: () => false });
+  assert.ok(!ids(p).includes("ratchet-native"), "a Rust change does not run it here");
+  assert.match(p.skipped.find((s) => s.id === "ratchet-native").why, /GitHub counts it on Windows.*watch your commit's run/, "and the plan says who does");
+  const fs = require("fs"), path = require("path");
+  const read = (f) => fs.readFileSync(path.join(__dirname, "..", "..", f), "utf8").replace(/\r\n/g, "\n");
+  const job = read(".github/workflows/verify.yml").split(/\n(?=  [a-z][a-z-]*:\n)/).find((j) => /^  native-warnings-windows:\n/.test(j));
+  assert.ok(job, "verify.yml has the job");
+  assert.match(job, /\n    runs-on: windows-latest\n/);
+  assert.match(job, /\n        run: node scripts\/warnings-ratchet\.js native\n/);
+  const verify = read("Justfile").split(/\n(?=[a-z][a-z-]*[^\n=]*:)/).find((r) => /^verify:\n/.test(r));
+  assert.match(verify, /\n    node scripts\/warnings-ratchet\.js native\n/, "just verify runs it before a release");
 });
 
 test("the real context knows a path that is gone", () => {

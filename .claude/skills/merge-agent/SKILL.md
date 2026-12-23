@@ -68,7 +68,7 @@ their files. A shared file holding both: the hunk-selective recipe in
 ## 4. Verify on main, only what the change touches
 
 - `just verify-changed` (operator, 2026-12-20): it prints what the merge touches against
-  `origin/main` and runs it: both warnings ratchets when Rust or a manifest changed (CI's relay check, the crates' tests included),
+  `origin/main` and runs it: the relay's warnings ratchet when Rust or a manifest changed (CI's relay check, the crates' tests included; the app's own count is GitHub's, on Windows, after the push),
   `just lints` and the doc checks, the lib tests of the changed members and every member depending
   on them, and validate-data, rig-tests, the KATs or the Library check when their files changed.
   In the shared checkout its list includes other sessions' uncommitted files too, as cargo does.
