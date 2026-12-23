@@ -1162,7 +1162,7 @@ rooms and glass: 5 x 8 m of house, four greenhouses of 8 x 8, 8 x 8, 8 x 8 and 1
 | `homestead_tower` | the same, the house two storeys: a bedroom, a landing, a store and a balcony upstairs, 6 m to its roof | 273 m2 |
 | `homestead_long` | the house and three greenhouses in one row of 29 m along the garden, the hens at its street end | 273 m2 |
 | `homestead_courtyard` | a paved court of 8 x 13 m with a fig in a planter, glass on two sides of it and a wall in the house's finish on two | 169 m2 |
-| `homestead_barn` | the house and an 8 x 8 m barn under one roof 13 m long, its wide door on the garden | 209 m2 |
+| `homestead_barn` | the house and an 8 x 8 m barn under one roof 13 m long, its wide door on the garden, its floor open and its shelves along the back wall | 209 m2 |
 
 The recipe's `design` choice (`data/homes/variety/homestead.ron`) deals them 2 : 1 : 1 : 1 : 1, and
 `home_variety::design_of` is the one place a plot's house is looked up: the neighbours near the camera

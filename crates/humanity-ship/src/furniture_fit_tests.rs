@@ -601,3 +601,56 @@ fn the_pod_s_trunk_shaft_is_shut_and_below_the_house_s() {
         assert!(shut, "the pod's trunk shaft is open along its side from {a:?} to {b:?}");
     }
 }
+
+/// THE SHELVES OF A HOME'S STORES leave its doors free and its floor to walk on (2026-12-23), in every house of
+/// the kind and in the pod below. A room of type "storage" is filled with shelving (data/blueprints/zone_filler.ron),
+/// which is nobody's piece, so no other test here sees it: the barn, 8 m square, was one block of 35 units from wall
+/// to wall, with its four doors behind it, and only a picture of its inside showed it.
+#[test]
+fn a_store_s_shelves_leave_its_doors_and_its_floor_free() {
+    use crate::home_structure::{storey_index, wall_in_storey, HomeStructure, OpeningKind};
+    /// How far in front of a door, either side of its wall, nothing stands.
+    const CLEAR_M: f32 = 0.9;
+    let pod = crate::ring_plots::HomePod::load(&repo().join("data")).expect("data/ship/home_pod.ron loads").body;
+    let mut homes: Vec<(&str, HomeStructure)> = HomeDesign::built_in_of("homestead").map(|id| (id, shipped_design(id).expect("a house in the exe has its file").body)).collect();
+    homes.push(("the home pod", pod));
+    let mut problems = Vec::new();
+    let mut units = 0;
+    for (name, body) in &homes {
+        let storeys = body.storeys();
+        // Each room's shelves and floor, m2, a room's parts together.
+        let mut rooms: HashMap<&str, (f32, f32)> = HashMap::new();
+        for z in &body.zones {
+            let room = rooms.entry(z.id.find("-part-").map_or(z.id.as_str(), |i| &z.id[..i])).or_default();
+            room.1 += z.size.0 * z.size.2;
+            let Some(filler) = crate::structure::zone_filler(&z.type_id) else { continue };
+            let (w, d) = filler.footprint_in(z.size.0, z.size.2);
+            for (x0, z0) in filler.cells_within(z.origin.0, z.origin.2, z.size.0, z.size.2, Some((0.0, 0.0, body.width, body.depth))) {
+                units += 1;
+                room.0 += w * d;
+                for wall in body.walls.iter().filter(|wall| wall_in_storey(&storeys, wall, storey_index(&storeys, z.origin.1))) {
+                    let (dx, dz) = (wall.b.0 - wall.a.0, wall.b.1 - wall.a.1);
+                    let len = (dx * dx + dz * dz).sqrt();
+                    let (ux, uz) = (dx / len, dz / len);
+                    for door in wall.openings.iter().filter(|o| o.kind == OpeningKind::Door) {
+                        let at = |t: f32| (wall.a.0 + ux * t, wall.a.1 + uz * t);
+                        let (p, q) = (at(door.at), at(door.at + door.width));
+                        let (gx, gz) = (uz.abs() * CLEAR_M, ux.abs() * CLEAR_M);
+                        let front = (p.0.min(q.0) - gx, p.1.min(q.1) - gz, p.0.max(q.0) + gx, p.1.max(q.1) + gz);
+                        if x0 < front.2 && x0 + w > front.0 && z0 < front.3 && z0 + d > front.1 {
+                            problems.push(format!("{name}: a shelf at ({x0:.2}, {z0:.2}) of {} stands in front of the door at ({:.2}, {:.2})", z.id, (p.0 + q.0) * 0.5, (p.1 + q.1) * 0.5));
+                        }
+                    }
+                }
+            }
+        }
+        for (room, (shelves, floor)) in rooms {
+            if shelves > floor * 0.5 {
+                problems.push(format!("{name}: shelves stand on {shelves:.1} m2 of the {floor:.1} m2 of {room}"));
+            }
+        }
+    }
+    assert!(units >= 4, "the stores have {units} shelf units");
+    problems.sort();
+    assert!(problems.is_empty(), "{} problems:\n{}", problems.len(), problems.join("\n"));
+}

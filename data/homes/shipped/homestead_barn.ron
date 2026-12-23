@@ -292,7 +292,12 @@
             (id: "room-trunk", type_id: "room_utility", origin: (30.3, 0.0, 39.0), size: (0.7, 3.0, 1.0), label: "The trunk", room_type: Some("life_support")),
             (id: "room-command", type_id: "room_study", origin: (29.0, 0.0, 39.0), size: (2.0, 3.0, 3.0), label: "Command center and stair down", room_type: Some("computer")),
             (id: "room-lift", type_id: "room_hall", origin: (28.0, 0.0, 42.0), size: (3.1, 3.65, 2.55), label: "Lift", room_type: Some("hall")),
-            (id: "room-barn", type_id: "storage", origin: (21.0, 0.0, 34.0), size: (8.0, 3.0, 8.0), label: "Barn", room_type: Some("storage")),
+            // The barn: an open floor between its four doors, and shelves along its back wall on either side of
+            // the door there. Only a part of type "storage" is filled with shelving (data/blueprints/zone_filler.ron).
+            (id: "room-barn", type_id: "room_workshop", origin: (21.0, 0.0, 34.0), size: (8.0, 3.0, 6.6), label: "Barn", room_type: Some("storage")),
+            (id: "room-barn-part-2", type_id: "storage", origin: (21.0, 0.0, 40.6), size: (2.7, 3.0, 1.4), label: "Barn", room_type: Some("storage")),
+            (id: "room-barn-part-3", type_id: "room_workshop", origin: (23.7, 0.0, 40.6), size: (1.4, 3.0, 1.4), label: "Barn", room_type: Some("storage")),
+            (id: "room-barn-part-4", type_id: "storage", origin: (25.1, 0.0, 40.6), size: (3.9, 3.0, 1.4), label: "Barn", room_type: Some("storage")),
             (id: "room-cool", type_id: "room_garden", origin: (5.0, 0.0, 47.0), size: (8.0, 4.0, 8.0), label: "Cool greenhouse", room_type: Some("hydroponics")),
             (id: "room-warm", type_id: "room_garden", origin: (21.0, 0.0, 42.0), size: (13.0, 4.8, 13.0), label: "Warm greenhouse", room_type: Some("hydroponics")),
             (id: "room-temperate", type_id: "room_garden", origin: (13.0, 0.0, 39.0), size: (8.0, 5.0, 8.0), label: "Temperate greenhouse", room_type: Some("hydroponics")),
