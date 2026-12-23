@@ -571,7 +571,7 @@ Water-bath canning is a procedure in the game since preserving rung 1
   above; quarts 20 to 35 (`data/food_system.ron`, `preserving`). Apples are
   an acid food, so boiling water is enough for them.
 - **Acid or low-acid decides the canner.** The card says which a food is. A
-  low-acid food (Can Carrots, Can Potatoes) in a boiling-water canner comes
+  low-acid food (Can Carrots, Can Potatoes, Can Chili) in a boiling-water canner comes
   out with a botulism risk on the jar; see [Pressure
   Canning](pressure_canning.md).
 - **Under-processed applesauce spoils** as fast as fresh apples; it is not a
@@ -696,7 +696,7 @@ were read on 4 October 2026.
   Washington](../locale/silverdale_wa.md).
 - The game's items and recipes: `data/items.csv` (Apple, Applesauce, the
   canners and the jar) and `data/recipes.csv` (Can Applesauce, Can Carrots,
-  Can Potatoes); the tested tables: `data/food_system.ron` (`preserving`).
+  Can Potatoes, Can Chili); the tested tables: `data/food_system.ron` (`preserving`).
 - [Why Canning Has Rules](why_canning_has_rules.md), [Keeping What You
   Grew](keeping_what_you_grew.md), [Pressure
   Canning](pressure_canning.md), [Fermenting

@@ -100,7 +100,7 @@
       "engagement_modes": ["direct", "trade", "cooperative"],
       "consumes": ["bandages", "medical items"], "produces": ["wounds closed", "illness passed"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
-      "note": "Treating a wound gives no XP yet; crafting medical items does (bandages, splints and medkits train first aid, medicines and the surgical kit medicine), and the Nano Heal ability trains medicine."
+      "note": "Treating the crew who are hurt when an attack breaks a door trains first aid (data/attacks/jobs.ron); treating a wound of your own gives no XP yet. Crafting medical items does (bandages, splints and medkits train first aid, medicines and the surgical kit medicine), and the Nano Heal ability trains medicine."
     },
     {
       "id": "water_safe", "family": "food", "name": "Finding, purifying and storing water", "skills": ["water_purification"], "status": "partial",
@@ -358,16 +358,16 @@
       "note": "forge_0 (39) and anvil_station_0 (5) recipes with tool wear and quality grades; the procedure (heat, strike, quench) is a menu click."
     },
     {
-      "id": "welding", "family": "materials", "name": "Welding and joining metal", "skills": ["welding"], "status": "idea",
-      "evidence": ["data/items.csv"],
+      "id": "welding", "family": "materials", "name": "Welding and joining metal", "skills": ["welding"], "status": "partial",
+      "evidence": ["crates/humanity-systems/src/attack_jobs.rs", "data/attacks/jobs.ron"],
       "features_heading": null,
-      "design_doc": null, "levels_setting": null, "tier": "T2",
+      "design_doc": "docs/design/alien-invasions.md", "levels_setting": null, "tier": "T2",
       "real_life_twin": "None yet",
       "real_life_twin_path": null,
       "engagement_modes": ["direct", "trade"],
       "consumes": ["gas or power", "rod", "parts"], "produces": ["joined structures and vehicles"],
       "budget": { "frame": "heavy", "network": "local" }, "operator_to_decide": null,
-      "note": "A welding torch item exists (items.csv) and no recipe or tool rule uses it; engine-architecture.md's education table names welding as a taught skill."
+      "note": "One weld is live: a door that an attack broke is mended by welding a plate over the tear, which trains welding (data/attacks/jobs.ron). At Fighting, Realistic it is clean, fit, weld and test, each with its reason. No recipe or tool rule uses the welding torch in items.csv yet, so nothing else is joined."
     },
     {
       "id": "woodworking", "family": "materials", "name": "Woodworking", "skills": ["woodworking"], "status": "partial",
@@ -475,7 +475,7 @@
       "engagement_modes": ["direct", "trade", "cooperative"],
       "consumes": ["planks", "stone", "metal", "time"], "produces": ["structures that provide rest, storage, fire, machines"],
       "budget": { "frame": "light", "network": "state" }, "operator_to_decide": null,
-      "note": "Blueprint, ghost, timed build, a Structure with what it provides; a finished piece trains construction, a stone one masonry, the campfire fire making (data/skills/practice.json)."
+      "note": "Blueprint, ghost, timed build, a Structure with what it provides; a finished piece trains construction, a stone one masonry, the campfire fire making (data/skills/practice.json). Bracing a door against an attack trains construction too (data/attacks/jobs.ron)."
     },
     {
       "id": "home_layout", "family": "building", "name": "Home layout and interior design", "skills": ["drafting"], "status": "live",
@@ -607,7 +607,7 @@
       "engagement_modes": ["direct", "trade", "automation", "cooperative"],
       "consumes": ["spare parts", "time"], "produces": ["working machines and structures"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
-      "note": "Hand tools wear and break; the Repair ability heals the player's target. Machines and structures do not wear, so nothing needs repairing."
+      "note": "Hand tools wear and break; the Repair ability heals the player's target. Machines and structures do not wear. A door that an attack broke can be mended by hand, and its cleaning and testing steps train repair (data/attacks/jobs.ron)."
     },
     {
       "id": "hauling_logistics", "family": "building", "name": "Carrying, hauling and logistics", "skills": ["rigging", "logistics"], "status": "partial",

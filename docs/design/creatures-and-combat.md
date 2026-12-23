@@ -311,8 +311,11 @@ a new behaviour, a new damage type, ranged weapons, anything aimed.
 | Level | What it does |
 |---|---|
 | Off | no attacks; one under way ends at once and leaves nothing broken |
+| Drills only | a drill (2.9) in every 8 to 14 hours played, the first after five; nothing real comes |
 | **Few** (default) | one in 16 to 28 hours played, at half your strength; the first after ten hours |
 | Normal | one in 5 to 10 hours played, at nine tenths of it |
+
+At Few and Normal a drill comes first, after five hours played, and nobody meets a real attack before it.
 
 The hours and shares are `data/attacks/schedule.ron`'s.
 

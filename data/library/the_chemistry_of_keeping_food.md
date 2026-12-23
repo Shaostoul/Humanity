@@ -526,8 +526,8 @@ leaves the chemistry out.
   to 8 C), 0.6 times as fast in cool air (8 to 18 C), at the full rate at
   room temperature and two and a half times as fast above 30 C
   (`temperature_zones`). Preserved foods simply have longer clocks: ten
-  years for canned food and for sugar, three years for field rations, two
-  years for honey, 30 days for jerky, dried meat and dried fruit
+  years for sugar, three years for field rations, two years for honey, a
+  year for canned food, 30 days for jerky, dried meat and dried fruit
   (`data/food_system.ron`, mapped to items in
   `data/food/item_profiles.ron`). Once spoiled, a food always gives you
   Food Poisoning when eaten (`crates/humanity-systems/src/food.rs`).
@@ -540,8 +540,8 @@ leaves the chemistry out.
   `docs/design/preserving.md`). Dry Apples and Dry Carrots dry on a model of
   water leaving the food until it reaches about 20% water for fruit and 10%
   for vegetables; taken off too soon, it spoils like fresh food. Can
-  Applesauce, Can Carrots and Can Potatoes follow the USDA guide's tested
-  tables; a low-acid food canned any way but the tested pressure process
+  Applesauce, Can Carrots, Can Potatoes and Can Chili follow the USDA guide's
+  tested tables; a low-acid food canned any way but the tested pressure process
   carries a botulism risk, said on the jar ([Drying Food](/library#drying-food),
   [Pressure Canning](/library#pressure-canning)). A dried or canned food keeps on
   its own, far longer clock (`data/food_system.ron`, `preserving`).

@@ -27,57 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2026-12-23, the Stream switches in Server settings decide who may go live (BUG-702)
+### 2026-12-23, the Rules page's table does not say all that a ban or a mute takes away (BUG-698, BUG-699)
 
-What a person sees: in Server settings > Roles, the Stream column now does what it says. Unticked in the "Server master"
-row, nobody can go live on that server; unticked for a role, nobody with that role can; a stream already going ends within
-seconds, and whoever presses Go Live is told which of the two it was. Both start ticked, for every role, so nothing
-changes until an admin unticks one. The hints and the text over the table say so. Updated in the commit: roles-system.md,
-streaming.md, in-world-screens.md, FEATURES.md, BUGS.md. Out of date: any guide for people who run a server that says
-streaming is off by default or only for moderators and admins.
-
-### 2026-12-23, six more guides in Chinese, and what their English got wrong
-
-What a person sees: Treating Burns, Electricity and How It Flows, Your First Solar Power, Glue and Joints, Soap, Lye
-and Cleaning, and Identifying Wild Plants are in Chinese. Mended in both languages: burns by white phosphorus are kept
-wet (the guide said the opposite), dry lime is brushed off and then washed off, a chemical in the eye, no hunting for a
-pulse, a tetanus date nobody remembers; CPR after a shock is for anyone, trained or not; a plain green wire is likely to
-be live in mainland China, homes there have 220 volts, and the safety switch trips later than an American one; what to
-do once mixed cleaners have made a gas, and swallowed lye is a call for an ambulance; no fan near solvent contact
-cement, and adhesive remover outdoors only; the ambulance comes first when someone who ate an unknown plant is
-unconscious, and the plants and mushrooms named are Washington State's. A second reader of each guide found more, mended
-in both languages: look at what a shocked person is touching before anything else, and stay 10 metres from a power line
-that is still up as well as from one that has fallen; a 30 mA safety switch does not promise that nobody is hurt; a burn
-from a lithium-ion battery is cooled for at least 20 minutes (the fire service of South Australia); lye in the eye and
-lye on the skin are separate steps, and the sum for how much lye takes the low end of the range; nothing is lit or switched until a solvent glue
-has dried and the home is aired, and a tight chest means fresh air first; a hot, hissing or smoking battery is not
-carried; the edibility test says "do not do it"; When Food or Water Makes You Sick gets everyone out of the room.
-Updated in the commit: the seven guides and their Library copies, words-i18n.md section 10, FEATURES.md. Where Your Own
-Electrical Work Stops has the green wire too. Out of date: `cold_and_hypothermia.md` says "If there is no pulse, start
-CPR", where First Aid Until Help Arrives says not to hunt for a pulse (a very cold person's pulse and breathing are slow
-and hard to find, so look up what the American Heart Association says for them first); `heating_a_home_safely.md`
-works out a heater's current at 120 volts only.
-
-### 2026-12-23, 911 and Poison Help say that they are American, in the guides that did not
-
-What a person sees: thirty-two guides told the reader to call 911, or Poison Help, without saying that these are numbers
-in the United States, or whom to call anywhere else. Each now says so, and points to First Aid Until Help Arrives for Hong Kong, Macao, mainland China,
-Singapore and Taiwan: in a short paragraph at the end of the introduction where the guide names them often, or in a few
-words on the spot where it names them once or twice. Electricity and How It Flows and Emergency Shelter also say how far
-to stay from a fallen power line (10 metres). Updated in the commit: the guides, their Library copies, FEATURES.md. Left
-as they were: Washington State's own lines (the shellfish hotline, the legislature's), which their guides give as
-Washington's. For a new guide: name 911 once with "the number in the United States" and the link to First Aid Until Help
-Arrives. Nothing is out of date that we know of.
-
-### 2026-12-23, a banned or muted person sells nothing on that server, and cannot go live (BUG-698, BUG-699)
-
-What a person sees: the market of a server leaves out the shops, offers, listings and sell orders of anyone banned or
-muted there, and all of it is back when the ban or the mute is lifted. If they send a new one they are told why it was
-turned away; they can still take an old one down. Votes and account recovery are untouched, and other servers decide for
-themselves. A muted person cannot go live with video either, and a mute or a ban ends a stream already going. The words
-over the Banned users and Muted users lists in Server settings say so. Updated in the commits: market-directory.md ("Who
-is kept out"), chat-access.md, streaming.md, BUGS.md, the glossary's Ban and Mute. Out of date: any guide that lists what
-a ban or a mute takes away, and FEATURES.md's lines on moderation and on the market.
+The server owner's guide and FEATURES.md are done (2026-12-23). Left: the table on the Rules page, in the app and on the
+website. Its row for Mute (`rules.mute_does`) names posting, reacting, commenting, calling and voice rooms, but not going
+live, and neither it nor the row for Ban (`rules.ban_does`) says that the server's market leaves out what the person
+offers until it is lifted. The words are in `data/i18n/en.json` and again in `web/pages/rules.html`, so both change
+together, then the Chinese of both keys.
 
 ### 2026-12-23, pages of one column stand in the middle
 
@@ -114,21 +70,6 @@ hot-reload.md, fire-props-and-combustion.md, FEATURES.md, render-frame.md, perfo
 `docs/user/creating/` tells how to make or change a particle effect (the notes at the top of `data/particles.ron` do); how-to
 pages about Developer mode do not mention the row. Wait with a guide until the next landing: the
 fields for size, colour and pictures change with it. Chinese: the 72 words that start `effects_row.`.
-
-### 2026-12-23, chili needs the pressure canner (BUG-696), and every ability has a row (BUG-695)
-
-What a person sees: Can Chili asks for the pressure canner and a utility knife, as Can Carrots and Can Potatoes do, and
-a jar of Canned Food keeps a year, not ten. On Avatar, each ability stands on its own row with its whole name. Out of
-date: `pressure_canning.md`, "How the game models it", names only the carrots and the potatoes; Can Chili is the third
-(pints, 75 minutes; the guide has no time for quarts). To check: any guide that says Canned Food keeps for years.
-
-### 2026-12-23, the ship has better reactors (master plan 1.25)
-
-What a person sees: Colony's Power card names a reactor cooled by helium that turns its own turbine, 302 MW each, where it
-said the kind that powers Pevek, 30 MW. There are still 70, one for every 500 homes, so 21,140 MW in all. Nothing else
-changes yet: the ship stands by a star. Out of date: `docs/user/story/what_is_made_up_in_this_game.md` could say that the
-reactor is a real design from Japan that nobody has built. Chinese: the name in `data/ship_power.ron` and
-`data/game_example.json` is new.
 
 ### 2026-12-23, five more safety guides in Chinese, and what their English got wrong
 
@@ -178,47 +119,6 @@ the five places (the guides still naming American numbers are listed in the entr
 
 Later the same day, in Chinese only: the Mission page's promise and its first line read warmer, and the
 Donate page's answer about the HOS coin says two things more exactly. No doc is left out of date by it.
-
-### 2026-12-22, drills (alien invasions rung 3c, alien-invasions.md section 10)
-
-What a person sees: after five hours played the ship holds a drill at the mall's goods door. Crew in bright
-yellow-green tops play the raiders. A blow either way only marks somebody out, and when it is over nothing is
-changed. Settings > Gameplay > Attacks has a new level between Off and Few, Drills only, and a button, Hold a
-drill now, which works aboard the ship in a person's own world. Updated in the commit: alien-invasions.md,
-creatures-and-combat.md (new 2.9), FEATURES.md, STATUS.md, the modder guide creatures.md and its Library copy.
-Out of date: the help topic for Settings > Gameplay, and any page that lists the Attacks levels.
-
-### 2026-12-22, the crew who are hurt in an attack (alien invasions rung 3b, alien-invasions.md section 10)
-
-What a person sees: when the mall's goods door gives, up to three of the crew are hurt and sit at a table in
-the food hall, each with a ring saying what is wrong. Standing by one and pressing the Use key (E) once gives
-first aid: one go at Forgiving, or at Realistic the steps for bleeding, a bite or a broken arm, each with its
-reason. It pays 5 CR a person and trains first aid. The ship's medics see to the rest within the hour and
-nobody dies. The words of Settings > Gameplay > Fighting now say it decides this too. Updated in the
-commit: alien-invasions.md, creatures-and-combat.md, FEATURES.md, STATUS.md, the modder guide creatures.md and
-its Library copy. Out of date: first_aid_until_help_arrives.md's part on what the game has of first aid (its section
-"How the game models it"), any list of ways to earn CR, and any list of what trains first aid.
-
-### 2026-12-22, bracing and mending the door in an attack (alien invasions rung 3a, alien-invasions.md section 10)
-
-What a person sees: while something is trying to get into the mall's goods door, standing inside it and
-pressing the Use key (E) once sets a steel brace across it, and goes on with the next until they step away.
-A door that was broken can be mended the same way, sooner than the crew's hour. Settings > Gameplay has a new
-row, Fighting: Forgiving (one patch) or Realistic (clean, fit, weld, test, each with its reason). When an
-attack is over, anybody who set braces or stopped attackers is thanked and paid 25 CR; mending pays 15 CR.
-Updated in the commit: alien-invasions.md, creatures-and-combat.md, FEATURES.md, STATUS.md, the
-modder guide creatures.md and its Library copy. Out of date: the help topic for Settings > Gameplay, any list
-of ways to earn CR, and any list of what trains construction, repair and welding.
-
-### 2026-12-22, "The refuge holds its own air, and the home loses its with the ship" (ship-life-support.md 13.9)
-
-What a person sees: when a hole takes the air of their ring, or of the strip under their home, the house and the pod
-lose theirs too, and a notice says so and where their refuge is. The refuge's door does not open while the air pushes on
-one side: E turns its valve first, and its gauge, canisters and oxygen bottle show live figures. New for modders:
-`data/ship/refuge.ron`. Updated in the commit: ship-life-support.md, FEATURES.md, and the modder guides ship-and-home.md,
-modding-basics.md and tuning-numbers.md with their Library copies. Out of date: no player guide says what to do when
-the ship loses its air (go down the lift, shut yourself in the refuge, turn the valve before you leave), and the glossary
-has no card for "refuge".
 
 ### 2026-12-22, a danger is understood in many words (BUG-694, front-door.md section 7.4)
 

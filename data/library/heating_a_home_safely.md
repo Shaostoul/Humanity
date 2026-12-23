@@ -221,7 +221,18 @@ The rules, from the USFA's *Heater Fire Safety* card and the CPSC's
   should be asked to carry for hours at a time. Check the watts on your
   own heater's label: many are rated 1,500 watts on their high setting
   (general knowledge), which is 12.5 amps (1,500 divided by 120 volts),
-  past that 12 amp line on its own (our arithmetic).
+  past that 12 amp line on its own (our arithmetic). **Those are sums for
+  an American outlet, at 120 volts.** Homes in most other countries,
+  mainland China included, have 220 to 240 volts (general knowledge). There
+  1,500 watts draws 6.8 amps at 220 volts and 6.3 at 240, and a 2,000 watt
+  heater draws 9.1 amps at 220 volts and 8.3 at 240 (our arithmetic). The
+  rule is still one heater, straight into a wall outlet, with nothing else
+  on its circuit: check that the outlet is marked for at least the amps
+  your heater draws, and ask an electrician if you cannot tell. **Never
+  plug a heater made for 120 volts into a 220 to 240 volt outlet,** not
+  even through a plug adapter, which changes the shape of the plug and not
+  the voltage (general knowledge): twice the voltage makes about four times
+  the heat (our arithmetic).
 - **A loose or hot plug means stop.** The CPSC: the plug must fit tightly
   in the outlet; during use, check whether the plug, cord, outlet or
   faceplate is hot, and if it is, stop using the heater and have an

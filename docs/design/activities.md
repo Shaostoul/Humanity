@@ -30,8 +30,9 @@ survival chains that teach most of the body and food activities).
   cook it, keep animals, mine, smelt, build, wire a home, drive, look after their body, trade,
   vote, make music. Each of those is an **activity**. The operator calls them minigames.
 - **93 activities** are catalogued in nine families. **26 are live** (you can do them now and a
-  simulation decides the result), **35 partial** (some of it runs, usually as a menu click instead
-  of the real procedure), **15 designed** (a design document plans it) and **17 ideas**.
+  simulation decides the result), **37 partial** (some of it runs, usually as a menu click instead
+  of the real procedure), **16 designed** (a design document plans it) and **14 ideas** (counted
+  2026-12-23).
 - No activity is compulsory. Each one is the hands-on way to meet a need; a person who would rather
   not play it can buy the result, automate it, share it with a group, or have it handled in the
   background.
@@ -144,7 +145,7 @@ the table carries the first two paths.
 | `hygiene_sanitation` Hygiene and sanitation | partial | sanitation | `systems/food.rs`; `data/home_outline.json`; design: `quest-chains.md` | The waste meter and the Compost action that empties it into stored urine run in food.rs; no toilet is placed (home_outline.json says 'not in game yet') and washing is not modelled. Clean Hands is designed in quest-chains.md 2.5. |
 | `fitness` Fitness and exercise | idea | fitness | `data/aging_fitness.ron`; `systems/aging.rs` | aging_fitness.ron authors six fitness levels and exercises that nothing reads (AgingSystem is deferred in tests/engine_wiring_lint.rs). respawn-and-revival.md names conditioning as later work. |
 | `staying_warm` Staying warm (and cool) | live | none | FEATURES: "Body heat (2026-09-27)"; `systems/body_heat.rs`; design: `body-heat.md` | Heat made versus heat lost to weather, clothes and shelter; Off / Forgiving / Realistic levels. |
-| `first_aid_medicine` First aid and medicine | live | first_aid, medicine | FEATURES: "Wounds and healing (first-hour audit S8, 2026-10-12)"; `systems/wounds.rs`; `systems/treatment.rs`; design: `quest-chains.md` | Treating a wound gives no XP yet; crafting medical items does (bandages, splints and medkits train first aid, medicines and the surgical kit medicine), and the Nano Heal ability trains medicine. |
+| `first_aid_medicine` First aid and medicine | live | first_aid, medicine | FEATURES: "Wounds and healing (first-hour audit S8, 2026-10-12)"; `systems/wounds.rs`; `systems/treatment.rs`; design: `quest-chains.md` | Treating the crew who are hurt when an attack breaks a door trains first aid (data/attacks/jobs.ron); treating a wound of your own gives no XP yet. Crafting medical items does (bandages, splints and medkits train first aid, medicines and the surgical kit medicine), and the Nano Heal ability trains medicine. |
 
 ### Food and water
 
@@ -176,7 +177,7 @@ the table carries the first two paths.
 | `prospecting` Prospecting and survey | designed | geology | `systems/geology.rs`; design: `drone-mining.md` | drone-mining.md: a rock must be surveyed first, by the fleet's sensors or a visiting craft. GeologySystem is a deferred scaffold. |
 | `smelting_refining` Smelting and refining (with its slag) | live | metallurgy | FEATURES: "Economy Automation Phase 1: the living production chain (v0.663)"; `data/recipes.csv`; `data/machines/home.ron`; design: `slag.md` | 18 smelting and 38 refining recipes; the smelter runs smelt_iron on its own as an AutoRefine machine. slag.md designs slag's every use (the endless sink); none is built. |
 | `smithing` Smithing and metalworking | partial | smithing | FEATURES: "Hand Tools and Tool Wear"; `data/recipes.csv`; `systems/crafting/tools.rs` | forge_0 (39) and anvil_station_0 (5) recipes with tool wear and quality grades; the procedure (heat, strike, quench) is a menu click. |
-| `welding` Welding and joining metal | idea | welding | `data/items.csv` | A welding torch item exists (items.csv) and no recipe or tool rule uses it; engine-architecture.md's education table names welding as a taught skill. |
+| `welding` Welding and joining metal | partial | welding | `systems/attack_jobs.rs`; `data/attacks/jobs.ron`; design: `alien-invasions.md` | One weld is live: a door that an attack broke is mended by welding a plate over the tear, which trains welding (data/attacks/jobs.ron). At Fighting, Realistic it is clean, fit, weld and test, each with its reason. No recipe or tool rule uses the welding torch in items.csv yet, so nothing else is joined. |
 | `woodworking` Woodworking | partial | woodworking | FEATURES: "Hand Tools and Tool Wear"; `data/recipes.csv`; `systems/crafting/tools.rs` | 45 recipes trained by woodworking (workbench, sawmill, hand); menu crafting. |
 | `tailoring_weaving` Spinning, weaving and tailoring | partial | textiles, tailoring, leatherworking | FEATURES: "Crafting"; `data/recipes.csv` | 39 textile recipes on the loom and the sewing machine (tan_leather among them); menu crafting. Clothes feed staying_warm. |
 | `pottery` Pottery and ceramics | partial | ceramics | FEATURES: "Crafting"; `data/recipes.csv`; design: `quest-chains.md` | kiln_0 has 9 recipes: the seven clay ones train ceramics and the two charcoal ones fire making (skills rung 1, skills.md section 7); water_filter_ceramic is designed in quest-chains.md 2.1. |
@@ -190,7 +191,7 @@ the table carries the first two paths.
 
 | Activity | Status | Skills | Evidence | Note |
 |---|---|---|---|---|
-| `construction` Construction | live | construction, masonry | FEATURES: "Construction"; `systems/construction/mod.rs`; `src/engine/build_place.rs`; design: `construction-architecture.md` | Blueprint, ghost, timed build, a Structure with what it provides; a finished piece trains construction, a stone one masonry, the campfire fire making (data/skills/practice.json). |
+| `construction` Construction | live | construction, masonry | FEATURES: "Construction"; `systems/construction/mod.rs`; `src/engine/build_place.rs`; design: `construction-architecture.md` | Blueprint, ghost, timed build, a Structure with what it provides; a finished piece trains construction, a stone one masonry, the campfire fire making (data/skills/practice.json). Bracing a door against an attack trains construction too (data/attacks/jobs.ron). |
 | `home_layout` Home layout and interior design | live | drafting | FEATURES: "HomeStructure Model + the Ship Superstructure (v0.766 - v0.769)"; `ship/home_structure.rs`; `src/engine/editor.rs`; design: `home-grid.md` | The build editor: interior walls, openings, door panels and locks, lights, storeys. |
 | `electrical` Electrical power and wiring | live | electrical | FEATURES: "Live Electrical System"; `systems/electrical.rs`; `systems/solar.rs`; design: `utility-wiring.md` | Supply, demand and battery state of charge; wires route through conduits in the build editor. |
 | `plumbing` Plumbing | live | plumbing | FEATURES: "Live Water / Plumbing Sim + Power Coupling (v0.608)"; `systems/plumbing.rs`; design: `spline-routing.md` | Per plumbing island, coupled to power; pipes carry materials and marker bands. |
@@ -201,7 +202,7 @@ the table carries the first two paths.
 | `vehicle_building` Building vehicles | partial | drafting, mechanics | FEATURES: "Economy Automation Phase 2, Stage 1: Vehicle Kits (v0.677)"; `systems/vehicles/mod.rs`; `data/vehicles/kits.ron` | A kit is crafted and deploys into a real vehicle; there is no part-by-part assembly. |
 | `ship_building` Building ships | idea | construction, drafting, mechanics | none | mothership-master-plan.md plans the fleet's ships and slag.md's per-ship vote on armour; no player shipyard is designed. |
 | `running_machines` Running machines | live | none | FEATURES: "Machine Walk-Up Cards (live)"; `src/gui/pages/hud.rs`; `data/machines/home.ron` | Walk-up cards with live values and an Auto-build recipe picker; the machines then run on their own. |
-| `maintenance_repair` Maintenance and repair | partial | mechanics, repair | FEATURES: "Hand Tools and Tool Wear"; `systems/crafting/tools.rs`; `systems/abilities.rs`; design: `building-in-the-world.md` | Hand tools wear and break; the Repair ability heals the player's target. Machines and structures do not wear, so nothing needs repairing. |
+| `maintenance_repair` Maintenance and repair | partial | mechanics, repair | FEATURES: "Hand Tools and Tool Wear"; `systems/crafting/tools.rs`; `systems/abilities.rs`; design: `building-in-the-world.md` | Hand tools wear and break; the Repair ability heals the player's target. Machines and structures do not wear. A door that an attack broke can be mended by hand, and its cleaning and testing steps train repair (data/attacks/jobs.ron). |
 | `hauling_logistics` Carrying, hauling and logistics | partial | rigging, logistics | FEATURES: "Carrying weight (2026-10-04, BUG-136)"; `systems/encumbrance.rs`; `src/engine/carry_load.rs`; design: `ship-homes-and-logistics.md` | Carrying weight slows and stops an overloaded body; goods physically moved between homes and the fleet are designed in ship-homes-and-logistics.md. |
 | `storage` Storage and containers | live | logistics | FEATURES: "Typed Containers (volume-capped vessels)"; `systems/inventory/mod.rs`; `data/containers`; design: `containers.md` | Volume-capped typed vessels, wrong-class damage, visible racks and tank gauges. |
 

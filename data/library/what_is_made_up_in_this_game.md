@@ -30,6 +30,12 @@ feel at the rim of a spinning drum, the distances between the stars, and the gra
 hits like a bomb at a starship's speed: all of these follow the real numbers, from sources we can
 point to.
 
+**The ship's reactors are a real design that nobody has built.** It is the GTHTR300, from the Japan
+Atomic Energy Agency: helium cools the reactor and turns the turbine itself, with no steam between. The
+302 megawatts of electricity each one gives in the game is the designers' own figure, on paper. Reactor
+cores of this kind have run in Japan and make power in China. A helium turbine that large is the part
+nobody has proved yet.
+
 Where the game shows a real skill (growing a tomato, cleaning water, treating a burn), it is meant
 to be something you can do where you really live.
 
@@ -41,4 +47,4 @@ in a teaching game is a bug.
 The project says plainly what it will not build and why, and it says just as plainly what it made
 up. That way nobody has to guess which parts of the game they can trust in real life.
 
-*Checked against the game 2026-12-21: every ability named above is a row of `data/abilities.csv`, the spells marked `fantasy` and Nano Heal and Energy Shield `tech`, and the Avatar page's Skills show each one's kind beside its school.*
+*Checked against the game 2026-12-21: every ability named above is a row of `data/abilities.csv`, the spells marked `fantasy` and Nano Heal and Energy Shield `tech`, and the Avatar page's Skills show each one's kind beside its school. The reactors, 2026-12-23: `data/ship_power.ron`, which names its sources.*

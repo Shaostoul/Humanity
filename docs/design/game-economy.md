@@ -21,8 +21,8 @@ the `quality_levels` of `data/manufacturing.ron`, `data/items.csv`, `data/recipe
 ## 1. What it is for
 
 The game has one money, **credits** (CR), whole numbers only. A player earns them by selling things
-at the **trading post** (a vendor that buys and sells at fixed prices) and by a small daily
-**passive income**, and spends them at the same post. The economy's job in the game today is to
+at the **trading post** (a vendor that buys and sells at fixed prices), by a small daily
+**passive income** and by helping when the ship is attacked (2.7), and spends them at the same post. The economy's job in the game today is to
 give gathering and crafting somewhere to go (sell the surplus), to make a missing tool or seed
 buyable, and to price goods so that no loop of buying, crafting and selling makes money from nothing.
 
@@ -41,9 +41,11 @@ means "no wallet saved" and leaves the running balance alone on load
 ([world-save-format.md](world-save-format.md)). A server's save is its own file, so a player's
 credits on a server are separate from their offline home's.
 
-Credits change in exactly three places: `vendor_buy` (`economy/mod.rs:295`), `vendor_sell`
-(`:326`) and the passive income in `EconomySystem::tick` (`:431`). Quests, dialogue and the fleet
-ledger pay no credits.
+Credits change in exactly five places: `vendor_buy` (`economy/mod.rs:330`), `vendor_sell`
+(`:399`), `vendor_sell_from_home` (`:370`, a material sold straight out of home storage), the passive
+income in `EconomySystem::tick` (`:503`), and `pay` in `attack_jobs.rs` (`:437`): what the ship pays
+somebody who helped in an attack (section 2.7). Quests, dialogue and the fleet ledger pay no credits.
+(Checked against the code 2026-12-23.)
 
 ### 2.2 Passive income
 
@@ -135,6 +137,19 @@ at 0.85 per damage type so nothing makes a wearer immune (`frame_settles.rs:506`
 `net_stat_multiplier` for walking speed (`frame_move_setup.rs:55`) and `stat_add_total` for carrying
 capacity in kilograms (`inventory/mod.rs:1374`). How gear is worn, and what it should become, is
 [loadouts.md](loadouts.md).
+
+### 2.7 Pay for helping in an attack
+
+When something gets into a shared part of the ship ([alien-invasions.md](alien-invasions.md) section
+10), the ship pays whoever helped. The amounts are `data/attacks/jobs.ron`'s:
+
+| What | Pays |
+|---|---|
+| Anything done about an attack, a brace set, an attacker stopped or somebody treated while it was on: once, when it is over (`helped_pays`) | 25 CR |
+| Mending the door they broke, on the last step (`pays`) | 15 CR |
+| Treating one of the crew who was hurt, on the last step (`pays`) | 5 CR a person, three people at most |
+
+A drill pays nothing. Attacks come only in a player's own world, never on a server.
 
 ## 3. Data and modding
 

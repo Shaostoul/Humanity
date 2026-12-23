@@ -1341,7 +1341,11 @@ server's own list) and the Admin log from it. Pausing a peer keeps it and its
 trust while federation stops. The admin log names the admin by a keyed fingerprint
 and never holds a token, an address or the member an action was about. Since 2026-12-17
 (BUG-535) it also holds the same moderation done by a typed chat command or the profile's
-buttons, and the typed role and name commands. Coverage:
+buttons, and the typed role and name commands. A mute stops posting, changing old lines, reactions,
+comments, reviews, calls, voice rooms and live streams, never reading or writing to the server's
+admins and moderators (`src/relay/handlers/mute.rs`, BUG-676 and BUG-699), and a mute or a ban ends a
+stream already going and takes the person's offers out of the market for as long as it lasts
+(Market Directory, below). Coverage:
 `tests/admin_action_coverage.rs` (every /api/admin route and chat command is
 registered or a named member command) and the runner-table test. The design and
 what is left: `docs/design/in-app-ops.md` ("The action registry").
@@ -3942,7 +3946,10 @@ filtering, Real/Sim split via the `reality` field. Views: offering browse
 detail with copyable provider key for DM contact. Categories are the
 federation-shared vocabulary in `data/market/categories.json` ({id, label,
 desc}), enforced at the relay's ingest chokepoint and consumed by native,
-web (select population + badge palette), and the validator alike.
+web (select population + badge palette), and the validator alike. Someone banned or muted on a server
+is left out of its directory, its listings and the game's sell orders until that is lifted, and
+anything they send meanwhile is refused with the reason in words; they can still take down their own
+(2026-12-23, BUG-698, `src/relay/handlers/market_access.rs`; market-directory.md, "Who is kept out").
 - Native: `src/gui/pages/market_directory.rs`, `src/gui/pages/market.rs` (tabs)
 - Vocabulary: `data/market/categories.json`; relay: `market_payloads::shared_categories`
 - Web: `web/pages/market-app.js` (`loadMarketCategories`)
@@ -6763,9 +6770,9 @@ Cook It Through. Design: docs/design/cooking.md; sources: docs/reference/finding
 Drying and canning are procedures with right and wrong ways (food_system.ron `preserving`).
 Dry Apples and Dry Carrots (oven) dry on a thin-layer water curve to NCHFP's dryness (fruit 20%
 water, vegetables 10%); the sun dries fruit only, at 29 C (85 F) or warmer; taken off too soon, the
-food spoils on its fresh food's clock. Can Applesauce (boiling-water canner), Can Carrots and Can
-Potatoes (pressure canner) follow the USDA guide's tested tables as NCHFP prints them, by jar size
-and altitude; a low-acid jar canned any other way (boiling water, not vented, too little pressure,
+food spoils on its fresh food's clock. Can Applesauce (boiling-water canner), Can Carrots, Can
+Potatoes and Can Chili (pressure canner; chili in pints only) follow the USDA guide's tested tables as
+NCHFP prints them, by jar size and altitude; a low-acid jar canned any other way (boiling water, not vented, too little pressure,
 too short) carries a botulism risk on the jar, and eating it can give Botulism: by the Illness and
 injury setting, fatal in Realistic unless treated at a medbay, serious but survivable in Forgiving
 (the operator's call, 2026-11-21). The medbay's treatment: stand in a medbay (General Services has one)
