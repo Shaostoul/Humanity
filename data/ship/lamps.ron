@@ -8,14 +8,14 @@
 // file and no code:
 //   another order            move the lines of `ground`: the first goes dim first, the last goes dim last
 //   dark streets always      set `day` of the lawns and streets to 0.0125 (400 lux, a bright room)
-//   nothing ever goes dim    give every kind of ground the same `least_lux` as the day, 32000
+//   everything dims alike    give every kind of ground the day's 32000 as its `least_lux`
 //
 // Nothing in the running game reads this yet: the ship stands by a star (ship-lamps.md, rung 1).
 (
     // WHAT GOES DIM, the first line first. For each kind of ground:
     //   id               its name
     //   lamps_m2_a_home  how many square metres of floor the lamps over it light, for each home. More than the beds or trees
-    //                    themselves: a lamp hangs 30 to 66 m up and lights a patch about 8 m across, so
+    //                    themselves: a lamp hangs 30 to 66 m up and lights a patch 4 to 9 m across, so
     //                    the ground beside them is lit too. Counted from the garden plans by the fleet-train research's
     //                    lamps.js. None: all the floor that is left
     //   day              its share of the day's light at a stop while there is power for it: 1 is the whole day
@@ -23,8 +23,8 @@
     //                    walk and work by, and too little for a plant to grow
     ground: [
         (id: "lawns_and_streets", lamps_m2_a_home: None, day: 1.0, least_lux: 400.0),
-        (id: "trees", lamps_m2_a_home: Some(345.0), day: 1.0, least_lux: 400.0),
-        (id: "beds", lamps_m2_a_home: Some(573.0), day: 1.0, least_lux: 400.0),
+        (id: "trees", lamps_m2_a_home: Some(370.0), day: 1.0, least_lux: 400.0),
+        (id: "beds", lamps_m2_a_home: Some(643.0), day: 1.0, least_lux: 400.0),
     ],
 
     // The light a lamp makes for its electricity: 2.8 micromoles of light a joule (master plan 3.18.1), and how many lux

@@ -13,39 +13,40 @@ the light, and their heat) and question 41; [ship-generator.md](ship-generator.m
 
 ## 1. What it costs a frame
 
-Main Street runs at about 50 frames a second at the operator's screen size, 20 ms a frame, so the lamps may cost
-next to nothing.
+Main Street runs at about 50 frames a second at the operator's screen size, 20 ms a frame. (Other spots were measured at 24 to
+30 on 2026-12-22, so measure again before and after.) The lamps may cost next to nothing.
 
 | When | What is added | Graphics card | Processor | Memory | Sent to others |
 |---|---|---|---|---|---|
 | **An ordinary day at a stop** | a glow on the roof's bars right overhead | **under 0.05 ms** (estimate) | nothing | nothing | one word, when the ship arrives or leaves |
-| **Power lost, some ground dim** | each surface looks up how bright its ground is | **about 0.1 ms** (estimate), 0.2 at the most | under 0.2 ms, only when you have walked 16 m or the power changes | 16 KB | one number a ring, when a reactor stops or starts |
+| **Power lost, some ground dim** | each surface looks up how bright its ground is | **0.1 to 0.2 ms** (estimate); 0.2 is the budget | nothing worth counting: three numbers change with the power | about 50 KB, written once | one number a ring, when a reactor stops or starts |
 | Simplified graphics, power lost | the whole floor takes its average light | nothing | nothing | nothing | the same |
 
-**Why an ordinary day is nearly free.** The game already lights a ring from straight overhead by its own clock,
+**Why an ordinary day is nearly free.** Inside a ring the game already lights everything from straight overhead by its own clock,
 whatever is outside (`data/ship/sunline.ron`). Lamps that make the same day from the same direction need no new
 light, shadow, picture or pass. **So never build them as lights:** there are 9.6 million a ring, and none of them may
 enter the light list, the shadow atlas or the room probes.
 
-**Where the 0.1 ms comes from.** The shade on the deck looks 16 times a pixel into the view from above; taking away
-eight saved about 0.2 ms (ship-generator.md, 3f). Four reads of a small table should cost about half of that. It is
-an estimate until rung 2 measures it.
+**Where the 0.1 to 0.2 ms comes from.** Four looks fewer a pixel into the view from above saved about 0.2 ms on level ground
+(ship-generator.md, 3f). The dim ground takes five reads of a table, and a read is cheaper than such a look. It is an estimate
+until rung 2 measures it.
 
 **The trap to avoid.** A shader's registers are set by its longest path, taken or not: 16 more once cost 0.15 ms
 with the feature switched off (`shadow_atlas_view`, 00-bindings-vertex.wgsl). So the dim ground's lookup
-sits behind an `override` constant, as `HAS_SHADOW_ATLAS` does, and an ordinary day never carries it.
+sits behind an `override` constant, as `HAS_SHADOW_ATLAS` does, and an ordinary day never carries it. Switching to it is
+a compile in the background: the light may take a moment to dim, and the game must not stop for it.
 
 ## 2. What you see
 
 - **By day, the same street as by a star.** Same hours, same colour, same brightness, same shadows.
-- **Outside, only black sky.** No star, no planet, no Moon.
+- **Outside, the stars, and nothing else.** No sun, no planet, no Moon.
 - **Straight overhead, a bright patch** about 8 degrees across, 15 times as wide as the Sun looks, made of short bright
   strips. It follows you, because it is always the lamps right above you.
 - **Everywhere else the roof is dark and clear,** as the operator asked of the railings: "While they're bright they make
   it almost impossible to see outside the roofs."
 - **The evening and the night** are the same as always.
-- **When power is lost,** the streets and lawns fall toward 400 lux, a bright room, while the gardens stay in daylight with
-  soft edges about 4 m wide. So a dim street means something is broken and somebody can mend it.
+- **When power is lost,** the streets and lawns fall toward 400 lux, a bright room, while the gardens stay in daylight, with
+  a soft edge 4 to 9 m wide between them. So a dim street means something is broken and somebody can mend it.
 
 ## 3. The lamps themselves
 
@@ -64,7 +65,7 @@ sits behind an `override` constant, as `HAS_SHADOW_ATLAS` does, and an ordinary 
 asked to be rid of. And its patch would be wider than a garden, so no bed could stay lit beside a dark lawn. Narrow
 beams also keep today's shadows true: one direction, with an edge a hand or two wide.
 
-**Why not from the spine:** the light would cross the glass roof and lose 28% of itself there, which takes 39 reactors
+**Why not from the spine:** the light would cross the glass roof and lose 28% of itself there, which takes 38 reactors
 where a ring has 35.
 
 ## 4. What goes dim, and when
@@ -75,31 +76,44 @@ where a ring has 35.
 | Reactors running, of a ring's 35 | Lawns and streets | Trees | Beds |
 |---|---|---|---|
 | 28 or more | daylight, 32,000 lux | daylight | daylight |
-| 21 | 18,300 | daylight | daylight |
-| 14 | 4,300 | daylight | daylight |
-| 12 | 400, a bright room | 31,400 | daylight |
-| 8 | 400 | 400 | daylight |
-| 3 | 400 | 400 | 8,600 |
+| 21 | 18,200 | daylight | daylight |
+| 14 | 3,000 | daylight | daylight |
+| 12 | 400, a bright room | 26,200 | daylight |
+| 8 | 400 | 400 | 30,200 |
+| 3 | 400 | 400 | 9,400 |
 
-- **The dim ground is wider than a bed.** The roof is 30 to 66 m up, so a lamp cannot light one bed alone. Lamps over
-  the beds light 573 m2 a home, for 267 m2 of beds; the trees take 345 m2 more.
+- **The lit ground is wider than a bed.** The roof is 30 to 66 m up, so a lamp cannot light one bed alone. Lamps over
+  the beds light 643 m2 a home, for 268 m2 of beds; the trees take 370 m2 more.
 - **"Daylight" in the table is what the lamps over a place give,** and some of it lands on the dark ground beside. With
-  everything else dim, the beds alone keep about three quarters of the day's light, and the beds, trees and bushes
-  together four fifths. Lighting 2 m more all round them gives 98%, for 17 reactors instead of 12.
+  everything else dim, the beds alone keep about four fifths of the day's light, and the beds, trees and bushes
+  together six sevenths. Lighting 2 m more all round them gives 99%, for 17 reactors instead of 13.
+- **A dim street is not quite as dark as its lamps.** The lit gardens overhead, on the ring's far side, add about as much again:
+  800 to 1,000 lux in all, 30 to 40 times darker than daylight.
 - **An evening or a night never shows it:** 10 lux takes almost no power.
 
 ## 5. How to draw the dim ground
 
-1. **A small map round you:** 128 x 128 squares of 2 m, one byte each: how bright that ground is drawn. Filled from the
-   garden plans the plots are dealt, by lamps.js's rule: a lamp counts as over a bed if any of the bed is in its
-   square. Blurred by the beam's patch. Written again when you have walked 16 m or the power changes. It should fit in a
-   storage buffer that is already bound; ask Light and surfaces which, since they keep the count.
-2. **Every surface multiplies the light from overhead** by the map where it stands, read smoothly between squares: ground, people,
-   houses, and plants in both shaders (`frag_tail`, plant_impostor.wgsl), so a person walks out of a lit garden into
-   a dim street.
-3. **The far gardens' pictures** carry it past 60 m: how much of a spot is under the beds' lamps, and how much under the
-   trees'. The `surface` and `light` pictures each have an alpha channel nothing uses (`plot_bake` writes 255 there).
-4. **The light in the shade** (`ring_shade::lit_by`) is taken times the floor's average light.
+One table, read by everything, near and far. It is written once, when a ring is drawn, and only three numbers change with
+the power: how bright each kind of ground is drawn.
+
+1. **A small map of each garden:** 17 x 28 squares of 2 m, and for each square two numbers: how much of its light comes from lamps over
+   beds, and how much from lamps over trees. Made from the garden plan by lamps.js's rule: a lamp counts as over a bed
+   if any of the bed is in its square; then blurred by the beam's patch.
+2. **Which garden stands on each plot.** The far floor already has this table (`plot_floor.rs`, `plot_spot` in
+   90-fragment-main.wgsl), but it leaves the homes drawn as themselves empty. Here they need their garden too, or Main
+   Street itself would have no map.
+3. **Where it goes:** `shadow_table` (group 0, binding 10), at a fixed place past what the shadows rewrite each frame. Both the
+   world's shader and `plant_impostor.wgsl` are given that group, so plants drawn 600 m off dim with the ground they
+   stand on. Store whole numbers up to 2^24 in its floats, never raw bits, which a graphics card may alter. Ask Light and
+   surfaces first, since they keep that buffer.
+4. **Every surface looks up where it stands:** its plot, that plot's garden, then the four squares round it, evenly between them. A
+   person walks out of a lit garden into a dim street. The table's first rows say where the eye stands on the grid, so
+   the sums stay small numbers near the camera.
+5. **Two lights are multiplied by it:** the light from overhead, and the light that the ground beside you sends back up
+   (`ring_env`'s from-below part). The light from the ring's far side takes the whole floor's average. With the average for
+   both, a house front on a dim street would shine brighter than the street.
+6. **The far floor's own pictures** can carry the same two numbers in the alpha channels of `surface` and `light`, which nothing uses
+   (`plot_bake` writes 255 there), so they shrink as smoothly as the pictures do.
 
 Not by material: lettuce would then glow beside black soil, and a person in a lit garden would be dark.
 
@@ -116,14 +130,18 @@ Not by material: lettuce would then glow beside black soil, and a person in a li
 |---|---|---|---|
 | 0 | The order as data, its reader and its tests | fleet design | 2026-12-23 |
 | 1 | An ordinary day at a stop | the ship generator's lane | no |
-| 2 | What goes dim | the ship generator's lane, after Light and surfaces has light in real units: until then a dim street is drawn only two fifths darker than the bed beside it, when it is really 80 times darker | no |
+| 2 | What goes dim | the ship generator's lane, after Light and surfaces has light in real units: until then a dim street is drawn only two fifths darker than the bed beside it, when it is really 30 to 40 times darker | no |
 | 3 | The gardens' growth, the ring's air and the ship's heat follow the light | fleet design | no |
 | 4 | Reactors and panels that can be damaged and mended | with the alien invasions | no |
 
 **Rung 1 is done when:**
 - A card on the Dev page moves the ship between a star and a stop, and a showcase key `ship_place` does it for the rigs
   (released with the other pins, `scripts/lib/showcase-pins.js`).
-- At a stop no star, planet or moon is drawn or lights anything, from inside the ship or outside.
+- At a stop no sun, planet or moon is drawn or lights anything, from inside the ship or outside; the distant stars stay. What
+  still takes the Sun today, even inside a ring: the light shafts, the glare, the bodies in the sky, Earth's clouds and the
+  orbit lines.
+- **Outside the rings it gets dark, and that needs a look.** In the hubs, the discs and on the hull the key light is the Sun. Walk
+  them at a stop: wherever a person can stand, lamps must light the way, or the place goes on the list in this document.
 - The strips glow only within the beam of whoever looks: on the roof bars' own look, by the angle between the line of sight and
   straight down. No new meshes, and none of them drawn past the bars' own distance.
 - At noon the street's ground is the same at a stop as by a star, within one step of 255.
@@ -133,8 +151,8 @@ Not by material: lettuce would then glow beside black soil, and a person in a li
 
 **Rung 2 is done when:**
 - The Dev card has "Reactors running", 0 to 35, and at 28, 21, 14, 12 and 8 each kind of ground is as light as section 4 says.
-- No step shows between the map round you and the far pictures.
-- Dim costs 0.2 ms at the most on Main Street, and an ordinary day costs what it did before this rung.
+- On Main Street the drawn homes, their plants and the far gardens all dim alike, and no step shows between them.
+- Dim costs no more than 0.2 ms on Main Street, and an ordinary day costs what it did before this rung.
 - Changing a line of `data/ship/lamps.ron` while the game runs changes the street.
 
 ## 8. What is not settled

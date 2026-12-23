@@ -1173,7 +1173,7 @@ fruit trees and 199,000 fruit bushes in the open: 15 trees and 12 bushes at an a
 commons, the town square and the mall. At 400 lux, about 1% of the game's day, they would probably have lost their
 fruit: 5 or 10 days under 92% shade made whole young apple trees drop all of theirs, when it came 18 to 28 days after
 bloom. Now they stand in daylight with everything else. If a ring is short of reactors they come right after the
-beds: twelve reactors keep the beds, the greenhouses and every fruit tree and bush at about four fifths of the day's light.
+beds: thirteen reactors keep the beds, the greenhouses and every fruit tree and bush at about six sevenths of the day's light.
 (Six would do it with lamps close over each plant; from a roof 30 to 66 m up, a lamp lights the ground beside it too.)
 
 **The lawns** would have had a month of it, because the way to a neighbouring star has four stops in a row (1.23). In one
@@ -1195,7 +1195,7 @@ after one week and 1,700 after four, stuffy but under the 3,700 where headaches 
 up"). A whole ship carries full daylight with every machine in every home on, 30 reactors and 29 km2 a ring. The heat bites
 when panels are lost, or when a crew keeps the daylight on round the clock (39 to 41 km2: all of the hull, and more).
 1. **Reactors and panels can be hit.** Each running reactor is about a twenty-eighth of the day's light. With 21 left, the
-   lawns and streets have a little over half of it, with 14 about an eighth, and the gardens still have all of theirs.
+   lawns and streets have a little over half of it, with 14 about a tenth, and the gardens still have nearly all of theirs.
 2. **What goes dark first is the crew's choice.** To start: lawns and streets, then the trees, and the beds last
    (`data/ship/lamps.ron`).
 3. **A crew that keeps every lamp on with too few panels warms the ring.** With the old reactors' cooling it would have

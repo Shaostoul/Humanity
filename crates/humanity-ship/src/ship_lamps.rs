@@ -82,10 +82,13 @@ impl ShipLamps {
         lux / self.lux_a_umol / self.umol_a_joule
     }
 
-    /// The floor the lamps over kind `i` light, square metres a home, of `floor_m2` a home in all.
+    /// The floor the lamps over kind `i` light, square metres a home, of `floor_m2` a home in all. Kinds that together
+    /// ask for more floor than there is share what there is.
     fn area(&self, i: usize, floor_m2: f64) -> f64 {
+        let floor = floor_m2.max(0.0);
         let named: f64 = self.ground.iter().filter_map(|g| g.lamps_m2_a_home).sum();
-        self.ground[i].lamps_m2_a_home.unwrap_or((floor_m2 - named).max(0.0))
+        let fits = if named > floor { floor / named } else { 1.0 };
+        self.ground[i].lamps_m2_a_home.map_or((floor - named).max(0.0), |a| a * fits)
     }
 
     /// The light kind `g` is dimmed to at the most, and what it has with all the power it wants, lux.
@@ -101,13 +104,15 @@ impl ShipLamps {
 
     /// The light on each kind of ground by day, lux, in the file's order, when `watts` a home are there for the
     /// lamps. Every kind first gets its least; what is left goes to the last line until it has its whole day, then to
-    /// the one before it, so the first line is the first to go dim. Too little even for the least dims all alike.
+    /// the one before it, so the first line is the first to go dim. Too little even for the least dims all alike, and a
+    /// power that is no number is no power.
     pub fn levels(&self, watts: f64, floor_m2: f64, day_lux: f64) -> Vec<f64> {
+        let watts = watts.max(0.0);
         let spans: Vec<(f64, f64)> = self.ground.iter().map(|g| Self::span(g, day_lux)).collect();
         let cost: Vec<f64> = (0..self.ground.len()).map(|i| self.area(i, floor_m2) * self.watts_a_m2(1.0)).collect();
         let least: f64 = spans.iter().zip(&cost).map(|(s, c)| s.0 * c).sum();
         if watts < least {
-            let share = (watts / least).max(0.0);
+            let share = watts / least;
             return spans.iter().map(|s| s.0 * share).collect();
         }
         let mut left = watts - least;
@@ -116,7 +121,8 @@ impl ShipLamps {
             let (low, full) = spans[i];
             let wants = (full - low) * cost[i];
             let gets = left.min(wants);
-            out[i] = if wants > 0.0 { low + (full - low) * (gets / wants) } else { full };
+            // A kind with no ground of its own takes no power; it reads as the next to go dim would.
+            out[i] = low + (full - low) * if wants > 0.0 { gets / wants } else if left > 0.0 { 1.0 } else { 0.0 };
             left -= gets;
         }
         out
@@ -124,34 +130,31 @@ impl ShipLamps {
 }
 
 /// The key light's strength and colour for ground at `lux` at `hour`: what the sunline draws at that hour, or less
-/// where the ground is dimmer. The sunline's file says how each of its three levels is drawn and what lux it stands
-/// for; a level between two of them is drawn between them, by the logarithm of its lux, as an eye sees steps
-/// of light. At evening and night the ground is as dark as everywhere, so nothing shows that it was dimmed.
+/// strong where the ground is dimmer. The colour is always the hour's own, so a dimmed street warms toward the evening
+/// with everything else and nothing jumps. At evening and night the ground is as dark as everywhere, so nothing
+/// shows that it was dimmed.
 pub fn light_at(sunline: &Sunline, hour: f32, lux: f64) -> Light {
     let now = sunline.light_at(hour);
-    let dimmed = drawn(sunline, lux);
-    if dimmed.strength < now.strength { dimmed } else { now }
+    Light { strength: now.strength.min(drawn(sunline, lux)), ..now }
 }
 
-/// How the sunline's three levels would draw `lux`.
-fn drawn(sunline: &Sunline, lux: f64) -> Light {
-    let rgb = |l: Level| [l.colour.0, l.colour.1, l.colour.2];
-    let whole = |l: Level| Light { strength: l.strength, colour: rgb(l) };
+/// How strong the sunline's three levels would draw `lux`. Its file says how strong each level is drawn and what lux
+/// it stands for; a light between two of them is drawn between them, by the logarithm of its lux, as an eye sees steps
+/// of light. Less than the night's is drawn as the night.
+fn drawn(sunline: &Sunline, lux: f64) -> f32 {
     let between = |a: Level, b: Level| {
         let (la, lb) = (f64::from(a.lux), f64::from(b.lux));
-        let t = (crate::det_math::ln(lux / la) / crate::det_math::ln(lb / la)) as f32;
-        // Dim daylight is still daylight: only its strength falls, its colour stays the brighter level's.
-        Light { strength: a.strength + (b.strength - a.strength) * t, colour: rgb(b) }
+        a.strength + (b.strength - a.strength) * (crate::det_math::ln(lux / la) / crate::det_math::ln(lb / la)) as f32
     };
     let (night, evening, day) = (sunline.night, sunline.evening, sunline.day);
     if lux >= f64::from(day.lux) {
-        whole(day)
-    } else if lux > f64::from(evening.lux) {
+        day.strength
+    } else if lux > f64::from(evening.lux) && evening.lux > 0.0 {
         between(evening, day)
     } else if lux > f64::from(night.lux) && night.lux > 0.0 {
         between(night, evening)
     } else {
-        whole(night)
+        night.strength
     }
 }
 
@@ -211,6 +214,23 @@ mod tests {
         assert_eq!(l.levels(0.0, FLOOR_M2, DAY), [0.0; 3], "no power, no light");
     }
 
+    /// Odd input gives a sensible answer and never a bright one: a power that is no number is none; more ground than there
+    /// is floor shares the floor; and a kind with no ground is not read as lit when the power is short.
+    #[test]
+    fn odd_input_never_lights_the_ring() {
+        let l = shipped();
+        assert_eq!(l.levels(f64::NAN, FLOOR_M2, DAY), [0.0; 3]);
+        assert_eq!(l.levels(-5.0, FLOOR_M2, DAY), [0.0; 3]);
+        let whole = l.whole_day_watts(FLOOR_M2, DAY);
+        let mut wide = shipped();
+        wide.ground[2].lamps_m2_a_home = Some(3000.0);
+        assert!((wide.whole_day_watts(FLOOR_M2, DAY) - whole).abs() < 1.0, "no more lamps than there is floor");
+        assert_eq!(wide.levels(whole * 0.5, FLOOR_M2, DAY)[0], 400.0, "no floor is left for lawns, and none is lit");
+        let mut bare = shipped();
+        bare.ground[1].lamps_m2_a_home = Some(0.0);
+        assert_eq!(bare.levels(whole * 0.1, FLOOR_M2, DAY)[1], 400.0, "no trees, and none lit");
+    }
+
     /// The operator's answer changes the file and no code: another order, or streets that are always dark.
     #[test]
     fn another_answer_is_another_file() {
@@ -234,7 +254,7 @@ mod tests {
     #[test]
     fn dimmed_ground_is_drawn_on_the_sunline_s_scale() {
         let s = Sunline::load(&data_dir()).unwrap();
-        assert_eq!(light_at(&s, 12.0, DAY), s.light_at(12.0));
+        assert!((light_at(&s, 12.0, DAY).strength - s.light_at(12.0).strength).abs() < 1e-6, "the day's light is the day's");
         let room = light_at(&s, 12.0, 400.0).strength;
         assert!(room > s.evening.strength && room < s.day.strength, "a bright room lies between evening and day: {room}");
         assert!(light_at(&s, 12.0, 4_000.0).strength > room);
@@ -243,6 +263,14 @@ mod tests {
             assert_eq!(light_at(&s, 0.0, lux), s.light_at(0.0), "and the night");
         }
         assert_eq!(light_at(&s, 12.0, 0.0).strength, s.night.strength, "no light at all is drawn as the night is");
+        // Round the clock no light and no colour jumps, dimmed or not: a step of a hundredth of an hour is a small step.
+        for lux in [0.0, 400.0, 4_000.0, DAY] {
+            for step in 0..2400u16 {
+                let (a, b) = (light_at(&s, f32::from(step) / 100.0, lux), light_at(&s, f32::from(step + 1) / 100.0, lux));
+                let most = (0..3).map(|c| (a.colour[c] - b.colour[c]).abs()).fold((a.strength - b.strength).abs(), f32::max);
+                assert!(most < 0.08, "a jump of {most} at {lux} lux near {} h", f32::from(step) / 100.0);
+            }
+        }
     }
 
     /// A file that makes no sense is refused with its reason.
@@ -257,6 +285,6 @@ mod tests {
         assert!(bad("id: \"trees\"", "id: \"beds\"").contains("twice"));
         assert!(bad("umol_a_joule: 2.8", "umol_a_joule: 0.0").contains("above 0"));
         assert!(bad("beam_deg: 4.0", "beam_deg: 120.0").contains("at most 90"));
-        assert!(bad("lamps_m2_a_home: Some(345.0), day: 1.0", "lamps_m2_a_home: Some(345.0), day: 1.5").contains("trees"));
+        assert!(bad("lamps_m2_a_home: Some(370.0), day: 1.0", "lamps_m2_a_home: Some(370.0), day: 1.5").contains("trees"));
     }
 }
