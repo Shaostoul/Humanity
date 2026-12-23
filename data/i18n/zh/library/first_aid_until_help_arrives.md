@@ -9,7 +9,7 @@
 
 这里的做法来自：FEMA 的 Until Help Arrives 课程和它的社区应急响应队（CERT）培训，美国疾病控制与预防中心（下文称“美国疾控中心”），美国国立卫生研究院下属的国家心肺血液研究所（NHLBI）和糖尿病研究所（NIDDK），美国全国 911 项目，美国卫生资源与服务管理局（HRSA），以及美国职业安全与健康管理局（OSHA）。它们都是美国政府的作品，属于公有领域。有几项分步骤的手法来自 MedlinePlus，它是美国国家医学图书馆面向大众的网站；它的急救文章有版权，所以这里用我们自己的话重新讲述，从不照抄原文。有几处来自美国心脏协会 2025 年的复苏指南，我们注明出处并转述，从不照抄原文。引用美国红十字会，是为了说明它的课程提供什么，以及它和美国心脏协会一起写的 2024 年急救指南；另外还转述了华盛顿州的三条法律。凡是通行做法或我们自己的理解，文中都会说明。
 
-这份指南是它所在书架的中心，遇到别的指南讲过的内容，就交给它们，不再重复。[《你的身体怎样运作》](/library#how-your-body-works)讲的是那些以分钟计的急症，以及怎样认出它们：心脏病发作、中风、严重过敏反应、脓毒症、一氧化碳中毒和其他中毒。[《出血与伤口》](/library#bleeding-and-wounds)、[《烧烫伤的处理》](/library#treating-burns)、[《寒冷与失温》](/library#cold-and-hypothermia)和[《高温什么时候会变得危险》](/library#when-heat-becomes-dangerous)各自把一种伤讲得更深。有人触电，看[《电工活该在哪里停手》](/library#where-your-electrical-work-stops)；有人落水，看[《漂浮与船只》](/library#floating-and-boats)；怎样用手机拨打急救电话，更多内容在[《迷路了怎么办》](/library#what-to-do-when-you-are-lost)；许多人受伤、救护车又一时来不了时的急救，在[《灾后帮助你的邻居》](/library#helping-your-neighbours-after-a-disaster)。
+这份指南是它所在书架的中心，遇到别的指南讲过的内容，就交给它们，不再重复。[《你的身体怎样运作》](/library#how-your-body-works)讲的是那些以分钟计的急症，以及怎样认出它们：心脏病发作、中风、严重过敏反应、脓毒症、一氧化碳中毒和其他中毒。[《出血与伤口》](/library#bleeding-and-wounds)、[《烧烫伤的处理》](/library#treating-burns)、[《寒冷与失温》](/library#cold-and-hypothermia)和[《高温什么时候会变得危险》](/library#when-heat-becomes-dangerous)各自把一种伤讲得更深。有人触电，看[《家里的电工活，做到哪里该停手》](/library#where-your-electrical-work-stops)；有人落水，看[《漂浮与船只》](/library#floating-and-boats)；怎样用手机拨打急救电话，更多内容在[《迷路了怎么办》](/library#what-to-do-when-you-are-lost)；许多人受伤、救护车又一时来不了时的急救，在[《灾后帮助你的邻居》](/library#helping-your-neighbours-after-a-disaster)。
 
 <!-- made_from 7fe15d The number to call where you are -->
 ## 你所在的地方该打哪个号码
@@ -55,7 +55,7 @@ FEMA 的课程列出的顺序是：拨打急救电话、注意安全、止血、
 
 帮忙的人变成第二个伤者，通常是因为下面这些，每一项讲在哪里也写在后面：
 
-- **电。**绝不要碰一个可能还接触着带电电线的人。切断电源，或者用干燥的、不导电的东西把他推开；掉落的电力线，绝对不要靠近。详细内容在[《电工活该在哪里停手》](/library#where-your-electrical-work-stops)。
+- **电。**绝不要碰一个可能还接触着带电电线的人。切断电源，或者用干燥的、不导电的东西把他推开；掉落的电力线，绝对不要靠近。详细内容在[《家里的电工活，做到哪里该停手》](/library#where-your-electrical-work-stops)。
 - **煤气和有毒烟气。**闻到燃气味，密闭空间里有发动机或炉子在运转，或者一间屋里几个人同时不舒服：让所有人都出去，到外面再打电话。一氧化碳的内容在[《你的身体怎样运作》](/library#how-your-body-works)；燃气泄漏的处理步骤在[《灾后帮助你的邻居》](/library#helping-your-neighbours-after-a-disaster)。
 - **水。**扔一件能漂浮的东西过去；不要下水去救人（[《漂浮与船只》](/library#floating-and-boats)）。
 - **火、烟和受损的建筑。**在[《灾后帮助你的邻居》](/library#helping-your-neighbours-after-a-disaster)里讲。
@@ -244,7 +244,7 @@ MedlinePlus 还描述了受过训练的救援人员没法很快赶到时，怎�
 - **烧烫伤：**用流动的凉水冲二十分钟，要凉水，绝不用冰；[《烧烫伤的处理》](/library#treating-burns)。
 - **寒冷：**[《寒冷与失温》](/library#cold-and-hypothermia)。
 - **高温：**[《高温什么时候会变得危险》](/library#when-heat-becomes-dangerous)。
-- **触电：**[《电工活该在哪里停手》](/library#where-your-electrical-work-stops)。
+- **触电：**[《家里的电工活，做到哪里该停手》](/library#where-your-electrical-work-stops)。
 - **有人落水：**[《漂浮与船只》](/library#floating-and-boats)。
 
 <!-- made_from 75a8a3 What to have ready -->
@@ -307,14 +307,14 @@ MedlinePlus 还描述了受过训练的救援人员没法很快赶到时，怎�
 <!-- made_from 4b5455 How the game models it -->
 ## 游戏怎样模拟它
 
-游戏里有一条生命值，有一个能当场给你治疗的急救能力；这份指南讲的其他内容，游戏里几乎都没有。
+游戏里有一条健康值，有一个能当场给你治疗的急救能力；这份指南讲的其他内容，游戏里几乎都没有。
 
-- **生命值，以及重新回来。**你的角色满生命值是 100，生命值怎样下降，列在[《你的身体怎样运作》](/library#how-your-body-works)里。降到零时，屏幕会说出原因，并给出一个“重生”按钮（`src/gui/pages/hud.rs`）。在设置 > 玩法 > 死亡里，默认的简化模式会告诉你“什么都没有丢”；写实模式则会把你背包里的东西留在你倒下的地方，装在一个你可以走回去取的包里（`data/world/death.ron`）。现实生活里没有这样的按钮，所以才有这份指南。
-- **急救这个能力，会立刻治好你。**游戏的能力列表里有“急救”，标明是现实中的能力，而不是幻想能力：它花费 15 点能量，立刻恢复 35 点生命值，10 秒后可以再次使用（`data/abilities.csv`、`crates/humanity-systems/src/abilities.rs`）。你可以在“化身”页面的技能部分按它的施放按钮来用，也可以在游戏画面上按数字键 1 到 9，它们会施放你能用的前九个能力（`src/gui/pages/avatar/skills.rs`、`src/lib.rs`）。同一个列表里还有幻想的治疗法术，比如“治疗”和“圣光”。这两个也从一开始就能用，恢复得比急救更多：花费 30 点能量，分别恢复 50 和 55 点生命值。现实中的急救治不好任何人。它让人保持呼吸，不再失血，保持温暖，并把人送到能治疗的人手里，所以这份指南把篇幅花在打电话、按压和陪伴上（我们的理解）。
+- **健康值，以及重新回来。**你的角色满健康值是 100，健康值怎样下降，列在[《你的身体怎样运作》](/library#how-your-body-works)里。降到零时，屏幕会说出原因，并给出一个“重生”按钮（`src/gui/pages/hud.rs`）。在设置 > 玩法 > 死亡里，默认的简化模式会告诉你“什么都没有丢”；写实模式则会把你背包里的东西留在你倒下的地方，装在一个你可以走回去取的包里（`data/world/death.ron`）。现实生活里没有这样的按钮，所以才有这份指南。
+- **急救这个能力，会立刻治好你。**游戏的能力列表里有“急救”，标明是现实中的能力，而不是幻想能力：它花费 15 点精力，立刻恢复 35 点健康值，10 秒后可以再次使用（`data/abilities.csv`、`crates/humanity-systems/src/abilities.rs`）。你可以在“化身”页面的技能部分按它的施放按钮来用，也可以在游戏画面上按数字键 1 到 9，它们会施放你能用的前九个能力（`src/gui/pages/avatar/skills.rs`、`src/lib.rs`）。同一个列表里还有幻想的治疗法术，比如“治疗”和“圣光”。这两个也从一开始就能用，恢复得比急救更多：花费 30 点精力，分别恢复 50 和 55 点健康值。现实中的急救治不好任何人。它让人保持呼吸，不再失血，保持温暖，并把人送到能治疗的人手里，所以这份指南把篇幅花在打电话、按压和陪伴上（我们的理解）。
 - **有几种伤需要处理。**从 2026 年 10 月 12 日起，被动物咬伤会留下“流血”，它大约十分钟后会自己停止；还会留下“咬伤”，它要好几天才能愈合，如果没有人清洗、包扎，还可能恶化；火会留下烧伤，是皮肤发红、起水泡还是深度烧伤，看你在火里站了多久（目前游戏里还没有火会烧伤人）。游戏画面会说出每一处伤的名字和什么能帮上忙，“化身”页面会说它怎样过去（`data/medical/wounds.ron`、`crates/humanity-systems/src/wounds.rs`；细节在[《出血与伤口》](/library#bleeding-and-wounds)里）。吃饱、喝足、没有受伤的身体会自己慢慢恢复，睡觉时更快。从 2026 年 10 月 20 日起，摔落也会受伤，看你落地时有多快：在写实模式下，在地球上，大约 2 米会扭伤脚踝，大约 3 米会摔断脚踝，大约 6 米会摔断腿，每一种都会让你好几周走得更慢，大约 15 米会摔死；默认的宽松模式，大约要两倍的高度才会这样（`data/medical/falls.ron`、`crates/humanity-systems/src/falls.rs`）。游戏没法告诉你不要动，也没法告诉你去呼救，而且没有医生来接骨，所以骨折会自己愈合。没有脑震荡，也没有严重出血：`data/status_effects.csv` 里的“脑震荡”状态，没有任何东西会触发它。
-- **医疗物品会恢复生命值、处理伤口，或者说明为什么用不了。**物品列表里有绷带、医疗包、夹板、皮肤消毒液、止痛药和除颤器（`data/items.csv`），“化身”页面的制作部分有制作其中几种的配方（`data/recipes.csv`）。在同一页的背包里，每一件都有“使用”按钮。绷带恢复 5 点生命值，医疗包恢复 30 点，高级医疗包恢复 50 点，最多恢复到满；它们每一种都能止住“流血”，并清洗、包扎你的伤口，皮肤消毒液也可以。抗生素能治好“伤口感染”。其余的现在还没有作用，因为游戏里没有任何东西会造成它们所治疗的情况（疼痛、中毒、毒液、心脏停跳），或者游戏没有模拟这种治疗（夹板用于骨折，而骨折会自己愈合）。按下其中一件的“使用”，或者在没有受伤时使用医疗包，它会留在你的背包里，并用简单的话告诉你为什么。只有真的帮上了忙，物品才会被用掉（`data/medical/treatments.ron`、`crates/humanity-systems/src/treatment.rs`、`src/gui/pages/inventory.rs`）。和急救能力一样，医疗包会立刻恢复生命值，而现实中的急救不会。
+- **医疗物品会恢复健康值、处理伤口，或者说明为什么用不了。**物品列表里有绷带、医疗包、夹板、皮肤消毒液、止痛药和除颤器（`data/items.csv`），“化身”页面的制作部分有制作其中几种的配方（`data/recipes.csv`）。在同一页的背包里，每一件都有“使用”按钮。绷带恢复 5 点健康值，医疗包恢复 30 点，高级医疗包恢复 50 点，最多恢复到满；它们每一种都能止住“流血”，并清洗、包扎你的伤口，皮肤消毒液也可以。抗生素能治好“伤口感染”。其余的现在还没有作用，因为游戏里没有任何东西会造成它们所治疗的情况（疼痛、中毒、毒液、心脏停跳），或者游戏没有模拟这种治疗（夹板用于骨折，而骨折会自己愈合）。按下其中一件的“使用”，或者在没有受伤时使用医疗包，它会留在你的背包里，并用简单的话告诉你为什么。只有真的帮上了忙，物品才会被用掉（`data/medical/treatments.ron`、`crates/humanity-systems/src/treatment.rs`、`src/gui/pages/inventory.rs`）。和急救能力一样，医疗包会立刻恢复健康值，而现实中的急救不会。
 - **医疗技能。**制作一个配方，会训练那个配方所写的技能（`crates/humanity-systems/src/crafting/mod.rs`），而医疗类的配方写的是“医疗”。所以在游戏里，医疗技能是靠制作用品提高的，而不是靠帮助别人；医疗等级高，并不能说明你会不会做心肺复苏（我们的理解）。“作弊”页面上“所有技能升到‘大师’”的按钮，会把包括医疗在内的每项技能都升到大师阶段开始的等级；它只在开发模式下有用（设置 > 玩法 > 游戏模式），在游戏开始时的普通模式下没有用（`src/gui/pages/cheats.rs`、`crates/humanity-systems/src/skills/mod.rs`）。
-- **你的身体状况会延续下去。**你的生命值、生命体征和身上的状态会随游戏一起保存，所以退出游戏治不好任何东西（`src/save_load.rs`）；如果设置 > 玩法里的“每次启动都从默认的家开始”是关着的（默认就是关着的），下次启动时，它们会和你离开时一样。如果打开了那个设置，每次开始都会有一个新的身体，只有你角色的名字、外貌和衣服会延续下来。
+- **你的身体状况会延续下去。**你的健康值、生命体征和身上的状态会随游戏一起保存，所以退出游戏治不好任何东西（`src/save_load.rs`）；如果设置 > 玩法里的“每次启动都从默认的家开始”是关着的（默认就是关着的），下次启动时，它们会和你离开时一样。如果打开了那个设置，每次开始都会有一个新的身体，只有你角色的名字、外貌和衣服会延续下来。
 
 游戏里没有的东西，说出来，免得你从游戏里学错：没有心肺复苏，也没有能用的除颤器；没有人会噎住、晕倒或抽搐；摔落只会伤到你自己；没有急救电话可打；也没有别人需要你去帮助。这份指南里的一切，都要到游戏之外去练习：一门课、一个假人，以及那些你将会帮助的邻居。
 
@@ -411,8 +411,8 @@ MedlinePlus 还描述了受过训练的救援人员没法很快赶到时，怎�
 
 *代码位置（2026-12-16 对照代码核对过，“化身”和“作弊”页面的文件在 2026-12-21 又核对了一次）：这份清单里说在 `src/lib.rs` 的代码，之后可能已经搬走。那个文件现在大约有 1,200 行，每一帧的工作在引擎的各个帧阶段（`src/engine/frame_*.rs`）和各个 crate 里；自动生成的 `docs/ai/code-map.md` 会说明每一部分现在在哪里。*
 
-- 死亡画面和“重生”按钮：`src/gui/pages/hud.rs`；死亡设置的两种模式：`data/world/death.ron` 和 `crates/humanity-systems/src/death_pack.rs`。急救能力和幻想的治疗法术：`data/abilities.csv`，由 `crates/humanity-systems/src/abilities.rs` 施放（花费 15 点能量恢复 35 点生命值，两次施放之间隔 10 秒；“治疗”和“圣光”花费 30 点能量，恢复 50 和 55 点生命值，从一开始就能用，因为 1 级的技能门槛总是满足的），在 `src/gui/pages/avatar/skills.rs` 里带着“施放”按钮列出，并在 `src/lib.rs` 里绑定到游戏画面的数字键。“所有技能升到‘大师’”的按钮：`src/gui/pages/cheats.rs`，在 `crates/humanity-systems/src/skills/mod.rs` 里生效。伤口和自行愈合：`data/medical/wounds.ron`，每一刻由 `crates/humanity-systems/src/food.rs` 通过 `crates/humanity-systems/src/wounds.rs` 执行，咬伤造成的伤口由 `crates/humanity-systems/src/combat/mod.rs` 给出；摔落的伤，按落地速度，在 `data/medical/falls.ron`（每个高度的来源写在文件里）和 `crates/humanity-systems/src/falls.rs`；`data/status_effects.csv` 里的“脑震荡”状态，没有任何代码会触发。（旧的医疗目录 `data/medical.ron`（已移除）和它从没运行过的系统，已在 2026 年 10 月 12 日删除。）`data/items.csv` 里的医疗物品，`data/recipes.csv` 里的医疗配方，“化身”页面的“使用”按钮（`src/gui/pages/inventory.rs`），以及每件物品用了以后有什么作用、恢复多少生命值、结束哪些状态、帮不上忙时说什么，在 `data/medical/treatments.ron`，由 `crates/humanity-systems/src/treatment.rs` 执行。制作带来的技能经验：`crates/humanity-systems/src/crafting/mod.rs`。随游戏保存的身体：`crates/humanity-systems/src/persistence.rs` 里的 `BodySave` 和 `src/save_load.rs` 里的 `restore_body`；“每次启动都从默认的家开始”这个设置：`src/config.rs`。
-- [《你的身体怎样运作》](/library#how-your-body-works)、[《出血与伤口》](/library#bleeding-and-wounds)、[《烧烫伤的处理》](/library#treating-burns)、[《寒冷与失温》](/library#cold-and-hypothermia)、[《高温什么时候会变得危险》](/library#when-heat-becomes-dangerous)、[《电工活该在哪里停手》](/library#where-your-electrical-work-stops)、[《漂浮与船只》](/library#floating-and-boats)、[《迷路了怎么办》](/library#what-to-do-when-you-are-lost)、[《洗手与卫生》](/library#handwashing-and-hygiene)和[《灾后帮助你的邻居》](/library#helping-your-neighbours-after-a-disaster)。
+- 死亡画面和“重生”按钮：`src/gui/pages/hud.rs`；死亡设置的两种模式：`data/world/death.ron` 和 `crates/humanity-systems/src/death_pack.rs`。急救能力和幻想的治疗法术：`data/abilities.csv`，由 `crates/humanity-systems/src/abilities.rs` 施放（花费 15 点精力恢复 35 点健康值，两次施放之间隔 10 秒；“治疗”和“圣光”花费 30 点精力，恢复 50 和 55 点健康值，从一开始就能用，因为 1 级的技能门槛总是满足的），在 `src/gui/pages/avatar/skills.rs` 里带着“施放”按钮列出，并在 `src/lib.rs` 里绑定到游戏画面的数字键。“所有技能升到‘大师’”的按钮：`src/gui/pages/cheats.rs`，在 `crates/humanity-systems/src/skills/mod.rs` 里生效。伤口和自行愈合：`data/medical/wounds.ron`，每一刻由 `crates/humanity-systems/src/food.rs` 通过 `crates/humanity-systems/src/wounds.rs` 执行，咬伤造成的伤口由 `crates/humanity-systems/src/combat/mod.rs` 给出；摔落的伤，按落地速度，在 `data/medical/falls.ron`（每个高度的来源写在文件里）和 `crates/humanity-systems/src/falls.rs`；`data/status_effects.csv` 里的“脑震荡”状态，没有任何代码会触发。（旧的医疗目录 `data/medical.ron`（已移除）和它从没运行过的系统，已在 2026 年 10 月 12 日删除。）`data/items.csv` 里的医疗物品，`data/recipes.csv` 里的医疗配方，“化身”页面的“使用”按钮（`src/gui/pages/inventory.rs`），以及每件物品用了以后有什么作用、恢复多少健康值、结束哪些状态、帮不上忙时说什么，在 `data/medical/treatments.ron`，由 `crates/humanity-systems/src/treatment.rs` 执行。制作带来的技能经验：`crates/humanity-systems/src/crafting/mod.rs`。随游戏保存的身体：`crates/humanity-systems/src/persistence.rs` 里的 `BodySave` 和 `src/save_load.rs` 里的 `restore_body`；“每次启动都从默认的家开始”这个设置：`src/config.rs`。
+- [《你的身体怎样运作》](/library#how-your-body-works)、[《出血与伤口》](/library#bleeding-and-wounds)、[《烧烫伤的处理》](/library#treating-burns)、[《寒冷与失温》](/library#cold-and-hypothermia)、[《高温什么时候会变得危险》](/library#when-heat-becomes-dangerous)、[《家里的电工活，做到哪里该停手》](/library#where-your-electrical-work-stops)、[《漂浮与船只》](/library#floating-and-boats)、[《迷路了怎么办》](/library#what-to-do-when-you-are-lost)、[《洗手与卫生》](/library#handwashing-and-hygiene)和[《灾后帮助你的邻居》](/library#helping-your-neighbours-after-a-disaster)。
 
 ### 文中标明是通行做法或我们的理解、没有出处的内容
 
