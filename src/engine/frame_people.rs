@@ -127,6 +127,15 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                     });
                 }
             }
+            // The crew who were hurt in an attack (engine/attack_jobs.rs), standing where the drawn
+            // people sit.
+            for (_, _, at) in crate::engine::attack_jobs::the_hurt(state) {
+                let over = Vec3::Y * crate::engine::animation::CREW_POSITION_OVER_FEET_M;
+                for p in crate::engine::net_route::crew_figure_parts(at + over, glam::Quat::IDENTITY) {
+                    let m = if p.part == crate::engine::net_route::FigurePart::Body { body } else { head };
+                    f.all_objects.push(RenderObject { fade: 0.0, position: p.at, rotation: p.rotation, scale: p.scale, mesh: m, material: mat });
+                }
+            }
         }
     }
     // Showroom ground under the avatar (tinted by the backdrop): a planet

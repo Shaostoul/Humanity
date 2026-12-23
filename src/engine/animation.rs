@@ -1587,6 +1587,18 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
         }
         out.push(p);
     }
+    // The crew who were hurt in an attack, sitting where they were taken (engine/attack_jobs.rs). There
+    // is no server to move them: each has been in the seat a long while.
+    if let Some(lib) = lib.as_deref() {
+        for (who, placed) in crate::engine::attack_jobs::seated(state, lib) {
+            let key = FigureKey::Crew(who);
+            let c = CrowdFigure { motion: CrowdMotion::Turn { at: placed.origin, rate: 0.0 }, phase: 0.0, born: clock - 1000.0, look: None, crouch: false, act: Some(CrowdAct { placed, hold_s: None }) };
+            let (feet, facing) = crowd_place(&c, clock);
+            let mut p = Person { key, feet, facing, height: 1.0, shape: no_look(key), wearer: "crew", body: None, skin: None, hair: None, eyes: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act: None, look: None, first_person: false, mirror_only: false, held: [None, None], second_hand: None };
+            p.act = crowd_act_in(state, lib, &c, clock, &mut p);
+            out.push(p);
+        }
+    }
     out
 }
 

@@ -217,7 +217,8 @@ a person can do about it, and each explains its own numbers at the top:
   `ship/shared_places.ron`.
 - `attacks/jobs.ron`: what a person can do without fighting. How long it takes to brace a door and how
   much a brace adds, the steps of mending one in each level of **Settings > Gameplay > Fighting**, what
-  each teaches and what it pays. To add a step, copy one and put it where it belongs in the order.
+  each teaches and what it pays. To add a step, copy one and put it where it belongs in the order. It
+  also has the ways the crew can be hurt when a door gives, how many of them, and the steps of treating each.
 
 To send something else through the same door, copy the `yard_crate` entry, give it a new `id`, and
 change `species`. To try it at once, open **Cheats**, find **Attacks** and press **Start an attack**,

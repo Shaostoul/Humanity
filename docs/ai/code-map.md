@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2241 Rust files (1,053,320 lines) under `src/` and `crates/*/src/`; 233 JavaScript files (140,461 lines) under `web/`.
+2241 Rust files (1,053,777 lines) under `src/` and `crates/*/src/`; 233 JavaScript files (140,490 lines) under `web/`.
 
 ## Folders
 
@@ -475,8 +475,8 @@
 - `animal_sharing.rs` (202): Which farm animals may share a house or a field (2026-12-22; docs/design/ship-animals.md section 2, rung 1). Main items: May, Pair, Worms, Sharing, left_out, say_left_out, SHARING_FILE, DATA_KEY.
 - `astronomy.rs` (70): Astronomy system, accumulates `Telescope.observation_seconds` while a telescope has a target. Main items: AstronomyData, AstronomySystem.
 - `atmosphere.rs` (401): The home's own air: what it holds, and whether it can be breathed, is poisonous or could burn. Main items: Atmosphere, EnclosedSpace, HomeAir, AirStatus, AtmosphereSystem, publish_air_status.
-- `attack_jobs.rs` (236): THE JOBS OF AN ATTACK (alien invasions rung 3a, 2026-12-22; docs/design/alien-invasions.md, sections 3.5 and 10): what a person can do about one without striking a blow. Main items: Fighting, Jobs, Job, Does, Heard, Work, offer, braces (+6 more).
-- `attacks.rs` (788): AN ATTACK, FROM ITS WARNING TO ITS END (alien invasions rung 2, 2026-12-22; docs/design/alien-invasions.md, sections 3, 5, 8 and 10): one small attack at one gate. Main items: Level, Schedule, HowOften, Row, Ways, Way, AttackGround, Stage (+21 more).
+- `attack_jobs.rs` (411): THE JOBS OF AN ATTACK (alien invasions rungs 3a and 3b, 2026-12-22; docs/design/alien-invasions.md, sections 3.5 and 10): what a person can do about one without striking a blow. Main items: Fighting, Jobs, HurtKind, Job, Does, Heard, Hurt, Target (+15 more).
+- `attacks.rs` (804): AN ATTACK, FROM ITS WARNING TO ITS END (alien invasions rung 2, 2026-12-22; docs/design/alien-invasions.md, sections 3, 5, 8 and 10): one small attack at one gate. Main items: Level, Schedule, HowOften, Row, Ways, Way, AttackGround, Stage (+21 more).
 - `bad_air.rs` (219): What bad air does to a person (2026-12-22; docs/design/ship-life-support.md 12.6 and part e3 of 12.11): too much carbon dioxide brings a headache and then tiredness, too little oxygen a short breat... Main items: Line, NoOxygen, BadAirData, Followed, BadAirSystem, numbers, breathable, BAD_AIR_FILE (+2 more).
 - `body_environment.rs` (647): Per-body environment: which world the player is on, and what its air, water, and temperature are like at the player's position. Main items: BodyEnvironment, earth_season_c, body_baseline_temp_c, surface_temperature_c, diurnal_swing_c, positional_temp_offset_c, environment_for_frame_lock, sanitize_condition (+8 more).
 - `body_heat.rs` (855): Body heat (2026-09-27): how warm a person stays, from the heat they make and the heat the weather, their clothes and their shelter take away. Main items: Mode, Exposure, BodyHeat, Tracked, HeatOutcome, harm_per_s, activity_met, clear_sky_beam_w_m2 (+23 more).
@@ -786,10 +786,10 @@
 
 - `account_erase.rs` (130): An erased account, the engine's side (BUG-135): what the app does when a server confirms it erased our account (the relay's `account_erased`, sent after the erase's receipt). Main items: on_active_server, erased_by_admin_hud, erase_refusal.
 - `anchor_probe.rs` (332): THE INTERACTION PROBE: how far the DRAWN body is from what it touches (character animation rung 2b, 2026-11-10; docs/design/character-animation.md section 17 and its proof). Main items: Measure, ProbeRow, AnchorProbe, key_name, skinned, skinned_drawn, seat_drop, hips_clearance (+9 more).
-- `animation.rs` (3036): CHARACTERS ON SCREEN (character animation rung 1, 2026-11-08; docs/design/character-animation.md). Main items: FigureKey, Person, ActIn, ShapeValues, CrowdMotion, CrowdFigure, CrowdAct, CrowdLook (+36 more).
+- `animation.rs` (3048): CHARACTERS ON SCREEN (character animation rung 1, 2026-11-08; docs/design/character-animation.md). Main items: FigureKey, Person, ActIn, ShapeValues, CrowdMotion, CrowdFigure, CrowdAct, CrowdLook (+36 more).
 - `app_lifecycle.rs` (198): The app going to the background and coming back: Android's drawing surface taken away and given back (Android rung A1, 2026-11-14, docs/design/platforms.md). Main items: suspended, resumed, activity_ended, ended, run_then_code, skip_event, hold_hidden_while_away.
-- `attack_jobs.rs` (159): THE JOBS OF AN ATTACK, ABOARD (alien invasions rung 3a, 2026-12-22; docs/design/alien-invasions.md, sections 3.5 and 10). Main items: frame, activate, fighting, sparks, push_braces.
-- `attacks.rs` (225): AN ATTACK, ABOARD (alien invasions rung 2, 2026-12-22; docs/design/alien-invasions.md, section 10). Main items: refresh, door_at, door_holds, held_open, settle, danger, lamps, push_lamps (+1 more).
+- `attack_jobs.rs` (222): THE JOBS OF AN ATTACK, ABOARD (alien invasions rungs 3a and 3b, 2026-12-22; docs/design/alien-invasions.md, sections 3.5 and 10). Main items: frame, activate, fighting, sparks, the_hurt, seated, push_marks, push_braces.
+- `attacks.rs` (237): AN ATTACK, ABOARD (alien invasions rung 2, 2026-12-22; docs/design/alien-invasions.md, section 10). Main items: refresh, door_at, door_holds, held_open, settle, danger, lamps, push_lamps (+2 more).
 - `base_line.rs` (295): The game's line to its base service (docs/design/base-service.md, rung 1 piece 1a, 2026-12-15). Main items: start, pump.
 - `bed_probe.rs` (204): THE BED PROBE: a road's cross-section and a building's footing, read out for the rig (whole-Earth maps, the rung between 2 and 3, 2026-11-09; docs/design/whole-earth-maps.md 6.1 and 6.2). Main items: parse, report, write_report, REPORT_PATH.
 - `bg_connections.rs` (1055): Background relay connections pump (multi-connection stage 3). Main items: pump_background_connections, link_frame, redial_due, erased_link, bg_begin_fetch, bg_resync, bg_dm_new, bg_dm_batch.
@@ -850,7 +850,7 @@
 - `frame_near_trees.rs` (692): NEAR-FIELD TREES: deciding which real 3D trees stand around the player this frame, and where the far cards must stop so the two never overlap or leave a gap (extracted from lib.rs, v0.1320). Main items: NearTreeState, NearTreeView, draw_near_trees.
 - `frame_net.rs` (300): The frame's network pump (moved out of the frame loop in src/lib.rs, 2026-10-31, notifications rung 2 part 2): dialling the server and keeping its socket, reading every message it sends, the reconn... Main items: pump, poll_relay_messages.
 - `frame_particles.rs` (367): Ambient particles (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: leaves among trees, dust, dive bubbles. Main items: run.
-- `frame_people.rs` (233): Other players and the showroom ground (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: the remote players' bodies, the showroom's ground, the solar... Main items: run.
+- `frame_people.rs` (242): Other players and the showroom ground (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: the remote players' bodies, the showroom's ground, the solar... Main items: run.
 - `frame_planet_walk.rs` (949): Walking on a planet (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the planet frame lock, which keeps the player standing on a turning body, its gro... Main items: run.
 - `frame_prelude.rs` (58): The names every frame stage uses (the file-size split, step 1, 2026-11-14, docs/design/crate-split.md "The file-size split").
 - `frame_probe_hold.rs` (76): The probe hold (the headless sim runner, increment 4, 2026-11-15), split out of frame_particles.rs: a scripted camera park re-asserting its pose after the movement integrator. Main items: run.
@@ -899,7 +899,7 @@
 - `interact.rs` (833): INTERACTIONS IN THE WORLD (character animation rung 2b, 2026-11-10; docs/design/character-animation.md sections 3.3 and 17; the anchors and their poses are `humanity_animation::interact`). Main items: Placed, ObjectRef, SeatPlan, Engaged, InteractRuntime, ChairSlide, Handle, plan_seat (+17 more).
 - `ipc_gate.rs` (236): Which games answer dev request FILES (2026-12-12, a security fix: BUG-524, docs/ai/mcp.md, "Safety"). Main items: FileRequests, decide, now, now, set_for_this_thread, ENV_SWITCH.
 - `ipc_parse.rs` (307): Parsers and formatters lifted out of the dev IPC and the socket pump so they can be tested alone: screenshot request and done file, screen status, notification prefs, planet tooltip. Main items: ScreenshotSize, parse_screenshot_request, parse_screenshot_find, screenshot_output_path, screenshot_done_json, merge_provider_status, planet_tooltip_info, parse_pose5.
-- `ipc.rs` (7074): The dev IPC: file-drop requests under `debug/` (screenshot, showcase, camera, autopilot, screens, UI, cloud dumps, remote players, door points), each answered with a done file. Main items: ShowcasePin, PlaceSpec, RequestWatch, ViewPasses, UiIpcStage, UiIpc, StationPark, showcase_value (+72 more).
+- `ipc.rs` (7075): The dev IPC: file-drop requests under `debug/` (screenshot, showcase, camera, autopilot, screens, UI, cloud dumps, remote players, door points), each answered with a done file. Main items: ShowcasePin, PlaceSpec, RequestWatch, ViewPasses, UiIpcStage, UiIpc, StationPark, showcase_value (+72 more).
 - `key_cards.rs` (412): Key cards in the desktop app (2026-10-22, docs/design/key-cards.md): signing our own card, asking servers for other people's, checking every one, pinning, and the change notice. Main items: KeyCardsState, sign_own_card, on_identity, ensure_pins, want, want_people, note_listed, on_signed_in (+10 more).
 - `keybind_capture.rs` (213): Keybind CAPTURE step (Settings > Controls, 2026-08-12), extracted from lib.rs's raw winit keyboard arm per the monolith ratchet. Main items: handle_keybind_capture.
 - `launch_focus.rs` (440): Launch-focus policy: does this boot deserve the foreground? Main items: launch_audio, open_audio_on_click, launch_in_background, launch_show, quiet_asked, show_window_behind, show_window_behind_as, show_window_behind.
@@ -953,7 +953,7 @@
 - `reach.rs` (879): "Who can reach me" (step B of docs/design/blocking-and-safe-mode.md, section 10c), the native client's half that touches the socket and the app state: the relay's `reach_settings` (the only source... Main items: Arrival, on_frame, ask, current, shares_group, file_if_refused, file_if_refused_in, takes_gifts (+16 more).
 - `redraw.rs` (361): Drawing a frame only when something changed, for the app's pages on a phone (Android rung A1, 2026-11-20; docs/design/platforms.md, "The phone's GPU against the game renderer"). Main items: Redraw, reactive, install, dev_request_seen, note_event, after_ui, shown, net_fingerprint.
 - `refuge.rs` (133): THE REFUGE AT THE FOOT OF THE HOME'S LIFT, WHERE THE GAME MEETS IT (2026-12-22; docs/design/ship-life-support.md 13.9): who is in it, how far its door stands open, what E does at that door, and wha... Main items: who_is_in, door_stands, prompt, press, cards.
-- `registries.rs` (557): The game's small data registries (items, recipes, plants, status effects, skills, quests, containers), loaded into the DataStore at startup, before any world loads, and again whenever one of their... Main items: load_data_registries, seed_registry_state.
+- `registries.rs` (559): The game's small data registries (items, recipes, plants, status effects, skills, quests, containers), loaded into the DataStore at startup, before any world loads, and again whenever one of their... Main items: load_data_registries, seed_registry_state.
 - `registry_reload.rs` (507): The registries live (hot reload rung 1, 2026-12-11; docs/design/hot-reload.md, section 2 "The registries live"). Main items: GameData, Trigger, Did, Outcome, RegistryReload, load, mirror, reload (+2 more).
 - `reminders.rs` (164): The Calendar's reminders on the desktop (organisations rung 3f, 2026-12-14, docs/design/ organisations.md section 8c.4): once a minute, every reminder due is rung through THE notification rule as a... Main items: Due, due_now, step, pump, EVERY, KIND.
 - `renderer_slot.rs` (411): The renderer the engine holds: the pages' GPU always, the 3D world's renderer once something needs it (Android rung A1, 2026-11-20; docs/design/platforms.md). Main items: RendererSlot, PipelineCounts, pipeline_counts.
@@ -1144,7 +1144,7 @@
 - `updates.rs` (28): Updates and notices: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: UpdatesArea.
 - `world_dev.rs` (369): Dev tools and cheats for the world: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: WorldDevArea.
 - `world_people.rs` (106): People, creatures and talk in the world: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: WorldPeopleArea.
-- `world.rs` (485): The world's state mirrored each frame: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: AttackView, JobView, ZoneView, ZoneLook, WorldArea, SkyDownload.
+- `world.rs` (487): The world's state mirrored each frame: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: AttackView, JobView, ZoneView, ZoneLook, WorldArea, SkyDownload.
 
 ## src/gui/bottom_strip/
 
@@ -1235,7 +1235,7 @@
 - `host_node.rs` (2055): Host a node: run a HumanityOS relay on THIS machine, from inside the app. Main items: NodeStatus, HostNodeSettings, OwnNodePass, note_owner_key, autostart_if_configured, autostart_on_first_click, running_local_url, node_running (+7 more).
 - `household.rs` (501): Home > Household (ship homes increment 5b, lane 2B, 2026-10-12; docs/design/ship-homes-increment-5b-plan.md section 3.9, with the amendments in its section 8, which win where they differ): the card... Main items: days_words, give_question, take_back_question, draw_card, draw_card_from.
 - `how_to.rs` (394): The How-to page (docs/design/how-to.md, increment 1, 2026-10-23): step-by-step procedures for real life and for this app, from data/how_to/ (crate::how_to is the model, the checker and the runs; th... Main items: Sort, HowToState, app_pages, section_id, go, load_now, draw, hazard_word (+7 more).
-- `hud_attack.rs` (171): THE HUD'S ATTACK CARD (alien invasions rung 2, 2026-12-22): while an attack is on, what is known of it in plain words at the top of the screen, how long is left, and how much the door still stands;... Main items: lines, job_lines, paint_job, time_left, paint.
+- `hud_attack.rs` (177): THE HUD'S ATTACK CARD (alien invasions rung 2, 2026-12-22): while an attack is on, what is known of it in plain words at the top of the screen, how long is left, and how much the door still stands;... Main items: lines, job_lines, paint_job, time_left, paint.
 - `hud_markers.rs` (275): THE HUD'S MARKERS: a ring, a name and a distance on what you track (a station, a place picked on the Map) and on where the game guides you ("Guide me" on the Map, a crew member's "Show me the way":... Main items: MarkerPlacement, room, marker_placement, marker_distance, TARGET_MARKER_MARGIN.
 - `hud_planet_card.rs` (36): The planet card: the name, resources and status of the body a hologram pin is aimed at, centred above the bottom of the screen while the crosshair is on the pin (engine/frame_ui_run.rs, which reads... Main items: draw, ID.
 - `hud.rs` (3161): In-game HUD: health bar, hotbar, crosshair, compass, FPS, weather, day/night. Main items: VitalRow, hotbar_top, death_screen_lines, draw_death_screen, draw, room_at, room_card_at, lift_card (+19 more).
@@ -2388,7 +2388,7 @@
 - `hold-confirm.js` (172): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: say, holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (24830): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (24859): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (185): HumanityOS Shared Icon System
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).

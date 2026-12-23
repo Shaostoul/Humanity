@@ -41,6 +41,9 @@ pub(crate) fn lines(a: &AttackView) -> [String; 3] {
     if matches!(a.stage, Stage::Warning | Stage::Approach | Stage::Breach) {
         humanity_core::words::add_sentence(&mut choice, &tf("attack.card_help", &[("key", &a.key)]));
     }
+    if let Some(place) = &a.hurt_place {
+        humanity_core::words::add_sentence(&mut choice, &tf("attack.card_hurt", &[("place", place), ("key", &a.key)]));
+    }
     let title = if a.stage == Stage::Warning { "attack.title_warning" } else { "attack.title" };
     [tf(title, &[("place", &a.place)]), what, choice]
 }
@@ -130,6 +133,7 @@ mod tests {
             about: 3,
             door: 0.415,
             braces: 0,
+            hurt_place: None,
             key: "E".into(),
         }
     }
@@ -158,12 +162,14 @@ mod tests {
     #[test]
     fn the_jobs_are_said() {
         for stage in [Stage::Warning, Stage::Approach, Stage::Breach, Stage::Inside, Stage::Retreat] {
+            let hurt = AttackView { hurt_place: Some("the food hall".into()), ..view(stage, 10.0) };
+            assert!(lines(&hurt)[2].contains("The hurt are in the food hall") && !lines(&view(stage, 10.0))[2].contains("hurt are"));
             let a = AttackView { braces: 2, key: "Q".into(), ..view(stage, 10.0) };
             let s = lines(&a).join(" | ");
             assert_eq!(s.contains("press Q"), matches!(stage, Stage::Warning | Stage::Approach | Stage::Breach), "{s}");
             assert!(s.contains("Braces holding it: 2."), "{s}");
         }
-        let job = JobView { way: "w".into(), what: "Brace the door".into(), why: "Because.".into(), key: "Q".into(), left_s: 6.2, done: None, sparks: false };
+        let job = JobView { at: humanity_systems::attack_jobs::Target::Door("w".into()), what: "Brace the door".into(), why: "Because.".into(), key: "Q".into(), left_s: 6.2, done: None, sparks: false };
         assert_eq!(job_lines(&job), ["[Q] Brace the door", "Because."]);
         assert_eq!(job_lines(&JobView { done: Some(0.4), ..job })[0], "Brace the door: 7 s left. Press Q or step away to stop.");
     }

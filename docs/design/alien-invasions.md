@@ -749,7 +749,7 @@ And three rules about being away:
 
 Each works by itself and is checked before the next. The first five use one attacker kind.
 
-**Built so far: rungs 1 and 2, and 3a (2026-12-22).** How they work is
+**Built so far: rungs 1 and 2, and 3a and 3b (2026-12-22).** How they work is
 [creatures-and-combat.md](creatures-and-combat.md) sections 2.4, 2.7 and 2.8.
 
 **Rung 2, the first attack.** Something came aboard in a crate of salvage in the mall's service yard.
@@ -789,10 +789,25 @@ takes, what it does, what it teaches and what it pays.
 - **Settings > Gameplay > Fighting** starts here (section 6): Forgiving or Realistic. For now it decides
   only how a door is mended, and it says so.
 
-*3b. The hurt.* If they get in, some of the crew are hurt, and sit where they can be reached. Treating one
-is the same kind of job at a person instead of a door. Nobody dies of waiting: the ship's medics get to
-them within the hour. It needs crew who are there in your own world, which it brings: people from
-`data/npc/crew.ron`, placed by the attack and gone when they are well.
+*3b. The hurt (built 2026-12-22).* If they get in, some of the crew who were at the door are hurt: one for each
+attacker that got to it, three at the most (J). If the door holds, nobody is. They sit at a table in the
+mall's food hall, a short walk from the door, each with a ring that says what is wrong.
+
+- **Treating one is the same kind of job** at a person instead of a door: stand by them, face them, press the
+  Use key once. Forgiving: one go of first aid. Realistic: each kind of hurt in its own steps, with the
+  reason for each. It pays 5 CR a person (J) and trains first aid.
+- **Three kinds:** bleeding (press, bandage over the pad, keep warm), a bite (wash, cover) and an arm that may
+  be broken (keep still, splint where it lies, check the fingers). What each step says comes from the
+  first-aid guides in the Library, which name their sources, because somebody may do in life what they
+  learned here.
+- **Who cannot wait goes first.** The ship's medics see to them one after another, 15 minutes of play each
+  (J), whoever is bleeding first. So all of them are seen to within the hour, whether you help or not, and
+  nobody dies of the wait.
+- **They are the crew of `data/npc/crew.ron`**, there in your own world because the attack brought them, and
+  gone once they are well and you are not near. The robot is never hurt.
+- **What it leaves for later:** they sit even when the guide would have them lie flat, because there is
+  nowhere to lie but a bed; nobody looks hurt yet beyond the ring and the words; you do not use up a
+  bandage of your own; and they do not talk.
 
 *3c. The drill.* The same row, with crew in bright vests as the raiders. A hit marks somebody out for a
 minute. When it ends, everything is put back as it was before: the door, your health, what you carry, and

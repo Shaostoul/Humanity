@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, the crew who are hurt in an attack (alien invasions rung 3b, alien-invasions.md section 10)
+
+What a person sees: when the mall's goods door gives, up to three of the crew are hurt and sit at a table in
+the food hall, each with a ring saying what is wrong. Standing by one and pressing the Use key (E) once gives
+first aid: one go at Forgiving, or at Realistic the steps for bleeding, a bite or a broken arm, each with its
+reason. It pays 5 CR a person and trains first aid. The ship's medics see to the rest within the hour and
+nobody dies. The words of Settings > Gameplay > Fighting now say it decides this too. Updated in the
+commit: alien-invasions.md, creatures-and-combat.md, FEATURES.md, STATUS.md, the modder guide creatures.md and
+its Library copy. Out of date: first_aid_until_help_arrives.md's part on what the game has of first aid (its section
+"How the game models it"), any list of ways to earn CR, and any list of what trains first aid.
+
 ### 2026-12-22, bracing and mending the door in an attack (alien invasions rung 3a, alien-invasions.md section 10)
 
 What a person sees: while something is trying to get into the mall's goods door, standing inside it and

@@ -32,7 +32,7 @@ use rand::RngExt;
 use serde::{Deserialize, Serialize};
 
 use crate::ai::{self, Errand};
-use crate::attack_jobs::{self, Fighting, Work};
+use crate::attack_jobs::{self, Fighting, Hurt, Target, Work};
 use crate::livestock::CreatureRegistry;
 use crate::{notices, sim_seed, words};
 
@@ -137,6 +137,11 @@ pub struct Way {
     pub goal: (f32, f32),
     pub strength: f32,
     pub mend_min: f32,
+    /// Where the crew hurt there are taken: the seats they sit on, and words for the place.
+    #[serde(default)]
+    pub seats: Vec<(f32, f32)>,
+    #[serde(default)]
+    pub hurt_place: String,
 }
 
 fn parse<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T, String> {
@@ -193,8 +198,9 @@ pub struct AttackGround {
     pub level: Level,
     /// Settings > Gameplay > Fighting.
     pub fighting: Fighting,
-    /// Is the person aboard the ship?
+    /// Is the person aboard the ship, and where their feet are in the home's metres.
     pub aboard: bool,
+    pub feet: Option<Vec3>,
     /// Where each place named by a way in stands: its body's origin in the home's metres.
     pub places: BTreeMap<String, Vec3>,
 }
@@ -245,6 +251,8 @@ pub struct Attacks {
     pub last: Option<Outcome>,
     pub now: Option<Attack>,
     pub broken: Vec<Broken>,
+    /// The crew who were hurt, until they are well.
+    pub hurt: Vec<Hurt>,
     /// What the person is at, if they are at one of its jobs. Not saved: they start it again.
     #[serde(skip)]
     pub work: Option<Work>,
@@ -351,7 +359,7 @@ impl Attacks {
                 Stage::Breach => Some(DoorHold::Struck),
                 Stage::Approach | Stage::Retreat => Some(DoorHold::Shut),
                 // Braced before they are out: a braced door is a shut one.
-                Stage::Warning if now.door > way.strength || self.work.as_ref().is_some_and(|w| w.way == way.id) => Some(DoorHold::Shut),
+                Stage::Warning if now.door > way.strength || self.work.as_ref().is_some_and(|w| w.at == Target::Door(way.id.clone())) => Some(DoorHold::Shut),
                 Stage::Warning | Stage::Inside => None,
             };
             if let Some(hold) = hold.filter(|_| !self.broken.iter().any(|b| b.way == way.id)) {
@@ -476,6 +484,7 @@ impl System for AttackSystem {
                         log::info!("Attack: ended, Attacks are Off");
                     }
                     a.broken.clear();
+                    a.hurt.clear();
                     a.next_in_s = None;
                     a.played_s += dt as f64;
                 }
@@ -503,6 +512,11 @@ impl AttackSystem {
             }
             !mended
         });
+        let seat = |h: &Hurt| {
+            let way = r.ways.get(&h.way)?;
+            r.ground.at(way, *way.seats.get(h.seat)?)
+        };
+        attack_jobs::wait(a, seat, r.ground.feet, r.data, r.dt);
         attack_jobs::step(a, r.ways, |way| r.ground.at(way, way.door), r.ground.fighting, world, r.data, r.dt);
 
         if a.now.is_none() {
@@ -628,6 +642,8 @@ impl AttackSystem {
                 if now.door <= 0.0 || skip {
                     (now.door, now.forced) = (0.0, true);
                     a.sounds.push((Sound::Forced, door));
+                    // The crew who were at it.
+                    attack_jobs::hurt_some(a, way, now.here() as u32, r.data, |n| self.draws.primed().random_range(0..n));
                     turn(&mut now, Stage::Inside, row.inside_s);
                 } else if up {
                     turn(&mut now, Stage::Retreat, row.retreat_s);

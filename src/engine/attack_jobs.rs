@@ -1,14 +1,14 @@
-//! THE JOBS OF AN ATTACK, ABOARD (alien invasions rung 3a, 2026-12-22; docs/design/alien-invasions.md,
+//! THE JOBS OF AN ATTACK, ABOARD (alien invasions rungs 3a and 3b, 2026-12-22; docs/design/alien-invasions.md,
 //! sections 3.5 and 10). `humanity_systems::attack_jobs` knows what there is to do and does it; this
-//! is where a person meets it: standing at the inside of the door and facing it (`frame`, once a
-//! frame), the Use key (`activate`), the braces across the door (`push_braces`) and the sparks
-//! (`sparks`).
+//! is where a person meets it: standing at the inside of the door, or at one of the hurt, and facing it
+//! (`frame`, once a frame), the Use key (`activate`), the braces across the door (`push_braces`), the
+//! sparks (`sparks`) and the hurt crew sitting where they were taken (`the_hurt`, `seated`).
 //!
-//! Its cost with no attack on and no door broken: two looks into the data store a frame.
+//! Its cost with no attack on, no door broken and nobody hurt: a few looks into the data store a frame.
 
 use glam::Vec3;
 use humanity_core::input::bindings::{pretty_key_name, GameAction};
-use humanity_systems::attack_jobs::{self as jobs, Fighting, Jobs};
+use humanity_systems::attack_jobs::{self as jobs, Fighting, Hurt, Jobs, Target};
 use humanity_systems::attacks::{self, AttackGround, Attacks, Way, Ways};
 
 use crate::engine::state::EngineState;
@@ -20,6 +20,13 @@ const REACH_M: f32 = 2.2;
 const FACING_COS: f64 = 0.5;
 /// How high up the door they look, metres.
 const LOOK_AT_M: f32 = 1.2;
+/// How near one of the hurt a person has to be to see to them, how high up they look, and how near a
+/// chair has to be to its `seats` point to be that chair, metres.
+const PATIENT_M: f32 = 1.9;
+const PATIENT_UP_M: f32 = 0.9;
+const SEAT_M: f32 = 1.0;
+/// How near the hurt have their rings on the HUD, metres: the whole of the mall.
+const HURT_SHOWN_M: f32 = 90.0;
 /// A brace: how thick, how far in from the door, how far past its sides, and how far apart they go up.
 const BRACE_M: f32 = 0.09;
 const BRACE_IN_M: f32 = 0.16;
@@ -45,19 +52,36 @@ fn at_it(ground: &AttackGround, way: &Way, feet: Vec3, eye: Vec3, look: Vec3) ->
         && crate::engine::death_pack::faces(eye.as_dvec3(), look.as_dvec3(), (door + Vec3::Y * LOOK_AT_M).as_dvec3(), 6.0, FACING_COS).is_some()
 }
 
+/// Where one of the hurt sits: the way's seat, on its floor, in the home's metres.
+fn seat_of(ground: &AttackGround, ways: &Ways, h: &Hurt) -> Option<Vec3> {
+    let way = ways.get(&h.way)?;
+    ground.at(way, *way.seats.get(h.seat)?)
+}
+
+/// Is that person near the one sitting at `seat`, and facing them?
+fn at_them(seat: Vec3, feet: Vec3, eye: Vec3, look: Vec3) -> bool {
+    (seat.y - feet.y).abs() < 1.0
+        && crate::engine::death_pack::faces(eye.as_dvec3(), look.as_dvec3(), (seat + Vec3::Y * PATIENT_UP_M).as_dvec3(), f64::from(PATIENT_M) + 0.7, FACING_COS).is_some()
+        && glam::Vec2::new(seat.x - feet.x, seat.z - feet.z).length() < PATIENT_M
+}
+
 /// Once a frame, with the other walk-up prompts: what there is to do where the person stands. Work
 /// they have walked away from stops.
 pub(crate) fn frame(state: &mut EngineState) {
     let here = place(state);
     let view = here.and_then(|(feet, eye, look)| {
         at_the_ways(state, |a, ways, ground, all| {
-            if a.now.is_none() && a.broken.is_empty() {
+            if a.now.is_none() && a.broken.is_empty() && a.hurt.is_empty() {
                 return None;
             }
-            let way = ways.ways.iter().find(|w| at_it(ground, w, feet, eye, look))?;
-            let job = jobs::offer(a, all, way, ground.fighting)?;
-            let work = a.work.as_ref().filter(|w| w.way == way.id && w.job == job.id);
-            Some((way.id.clone(), work.is_some(), job.what.clone(), job.why.clone(), job.sparks, work.map_or(0.0, |w| w.done_s), job.work_s))
+            let them = a.hurt.iter().filter(|h| h.well_s.is_none()).find(|h| seat_of(ground, ways, h).is_some_and(|s| at_them(s, feet, eye, look)));
+            let target = match them {
+                Some(h) => Target::Hurt(h.name.clone()),
+                None => Target::Door(ways.ways.iter().find(|w| at_it(ground, w, feet, eye, look))?.id.clone()),
+            };
+            let job = jobs::offer(a, all, ways, &target, ground.fighting)?;
+            let work = a.work.as_ref().filter(|w| w.at == target && w.job == job.id);
+            Some((target, work.is_some(), job.what.clone(), job.why.clone(), job.sparks, work.map_or(0.0, |w| w.done_s), job.work_s))
         })?
     });
     let at_work = view.as_ref().is_some_and(|v| v.1);
@@ -69,9 +93,12 @@ pub(crate) fn frame(state: &mut EngineState) {
         });
     }
     let key = pretty_key_name(state.gui_state.prefs.keybinds.pair(GameAction::Interact).0);
-    state.gui_state.world.attack_job = view.map(|(way, working, what, why, sparks, done_s, work_s)| JobView {
-        way,
-        what: humanity_core::i18n::t_dyn(&what).to_string(),
+    state.gui_state.world.attack_job = view.map(|(at, working, what, why, sparks, done_s, work_s)| JobView {
+        what: match &at {
+            Target::Hurt(who) => humanity_core::words::labelled(who, humanity_core::i18n::t_dyn(&what)),
+            Target::Door(_) => humanity_core::i18n::t_dyn(&what).to_string(),
+        },
+        at,
         why: humanity_core::i18n::t_dyn(&why).to_string(),
         key: key.to_string(),
         left_s: (work_s - done_s).max(0.0),
@@ -89,7 +116,7 @@ fn place(state: &EngineState) -> Option<(Vec3, Vec3, Vec3)> {
     Some((feet, feet + Vec3::Y * 1.6, state.camera.forward()))
 }
 
-/// The Use key at the door: start what there is to do, or stop doing it. False when there is nothing,
+/// The Use key at the door, or at one of the hurt: start what there is to do, or stop doing it. False when there is nothing,
 /// so the key goes on to what comes after.
 pub(crate) fn activate(state: &mut EngineState) -> bool {
     let Some(view) = state.gui_state.world.attack_job.clone() else { return false };
@@ -98,7 +125,7 @@ pub(crate) fn activate(state: &mut EngineState) -> bool {
             jobs::stop(a);
             return true;
         }
-        ways.get(&view.way).is_some_and(|way| jobs::start(a, all, way, ground.fighting))
+        jobs::start(a, all, ways, &view.at, ground.fighting)
     })
     .unwrap_or(false)
 }
@@ -112,11 +139,47 @@ pub(crate) fn fighting(state: &EngineState) -> Fighting {
 pub(crate) fn sparks(state: &EngineState) -> Option<Vec3> {
     let job = state.gui_state.world.attack_job.as_ref().filter(|j| j.sparks && j.done.is_some())?;
     let at = at_the_ways(state, |_, ways, ground, _| {
-        let way = ways.get(&job.way)?;
+        let Target::Door(way) = &job.at else { return None };
+        let way = ways.get(way)?;
         // Near enough to the edge of the opening on the person's side.
         Some(ground.at(way, way.door)?.lerp(ground.at(way, way.inside)?, 0.2) + Vec3::Y * LOOK_AT_M)
     })??;
     Some(state.home_frame().to_render(at))
+}
+
+/// The crew who are hurt, or have just been seen to: who they are, what to say of them (nothing once
+/// they are well) and where they sit, in the home's metres.
+pub(crate) fn the_hurt(state: &EngineState) -> Vec<(String, Option<String>, Vec3)> {
+    at_the_ways(state, |a, ways, ground, all| {
+        let one = |h: &Hurt| {
+            let says = h.well_s.is_none().then(|| humanity_core::i18n::t_dyn(jobs::says(all, &h.hurt)).to_string());
+            Some((h.name.clone(), says, seat_of(ground, ways, h)?))
+        };
+        a.hurt.iter().filter_map(one).collect()
+    })
+    .unwrap_or_default()
+}
+
+/// The hurt on their chairs, for the frame's people (engine/animation.rs `gather`): each by a number
+/// that is theirs from frame to frame, and the seat they are on.
+pub(crate) fn seated(state: &EngineState, lib: &humanity_animation::CharacterLibrary) -> Vec<(u64, crate::engine::interact::Placed)> {
+    let hurt = the_hurt(state);
+    if hurt.is_empty() {
+        return Vec::new();
+    }
+    let Some(seat) = lib.anchors.index("chair_seat") else { return Vec::new() };
+    // Far from the numbers the server gives its crew (and from u64's end: figure_seed adds to it).
+    let key = |name: &str| name.bytes().fold(0_u64, |k, b| (k ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)) >> 2 | 1 << 62;
+    hurt.iter().filter_map(|(name, _, at)| Some((key(name), crate::engine::interact::machine_anchor_near(state, lib, seat, *at, SEAT_M)?))).collect()
+}
+
+/// The rings on the HUD: each of the hurt who waits, with what is wrong with them.
+pub(crate) fn push_marks(state: &mut EngineState, feet: Vec3) {
+    for (name, says, at) in the_hurt(state) {
+        let Some(says) = says.filter(|_| at.distance(feet) < HURT_SHOWN_M) else { continue };
+        let mark = (humanity_core::words::labelled(name, says), state.home_frame().to_render(at + Vec3::Y * 1.3), f64::from(at.distance(feet)));
+        state.gui_state.world.target_markers.push(mark);
+    }
 }
 
 /// The braces across a door, on its inside: one bar for each, from the floor up.

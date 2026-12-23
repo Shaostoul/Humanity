@@ -233,7 +233,7 @@ meets the ship. Solo only: in a server's world the engine publishes no `AttackGr
 - **To try it:** Cheats > Attacks (start, next step, call it off), or a rig's `{"attack":"start"}`,
   `"next"` or `"stop"`. A recording's frames carry an `attack` block.
 
-### 2.8 Helping without fighting (2026-12-22, [alien-invasions.md](alien-invasions.md) rung 3a)
+### 2.8 Helping without fighting (2026-12-22, [alien-invasions.md](alien-invasions.md) rungs 3a and 3b)
 
 `crates/humanity-systems/src/attack_jobs.rs` knows what there is to do and does it;
 `src/engine/attack_jobs.rs` is where a person meets it. A job is a row of `data/attacks/jobs.ron`.
@@ -249,7 +249,13 @@ meets the ship. Solo only: in a server's world the engine publishes no `AttackGr
   the last one mends it. Sparks fly while it is ground or welded. The crew's own hour goes on meanwhile.
 - **Thanks:** once an attack is over, whoever set a brace or stopped an attacker gets a notice of what they
   did and 25 CR, the same for either. A mended door pays 15 CR. Each job also trains its skill.
-- **To try it:** a rig's `{"attack":"work"}` is the Use key at the door.
+- **The hurt:** when a door gives, one of the crew for each attacker at it, three at most, is hurt
+  (`hurt_some`), and is drawn on a chair at the way's `seats` (`seated`, for `gather` in
+  `src/engine/animation.rs`), with a ring on the HUD. They are not entities of the world: `Attacks.hurt` holds
+  who, how and which seat, and is saved. A person within 1.9 m and facing them treats them with the same key;
+  the `Treat` rows for that hurt are the steps. The medics come by `medic_min`, the worst first. Whoever is
+  well sits for a minute more, and is gone once nobody is within 25 m.
+- **To try it:** a rig's `{"attack":"work"}` is the Use key at the door or at one of the hurt.
 
 ## 3. Data and modding
 
@@ -412,8 +418,8 @@ Written plans, summarised:
   than in the fleet's world; designed, not built.
 - **Invasions:** [alien-invasions.md](alien-invasions.md) (direction decided 2026-12-22): species drawn from
   parts in data, an attack from warning to clean-up. Its rung 1 is sections 2.4 and 2.4.1 here and rung 2,
-  one attack at one gate, is 2.7. Rung 3a, bracing and
-  mending the door, is 2.8. The hurt and the drill (3b and 3c) are next.
+  one attack at one gate, is 2.7. Rungs 3a and 3b,
+  bracing and mending the door and treating the hurt, are 2.8. The drill (3c) is next.
 - **Point defense:** [turret-defense-minigame.md](../game/turret-defense-minigame.md), an idea, unbuilt.
 - **Sensing** for creatures and players: [detection-sensing.md](detection-sensing.md), a design, unbuilt.
 

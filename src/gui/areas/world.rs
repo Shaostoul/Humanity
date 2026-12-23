@@ -24,15 +24,17 @@ pub struct AttackView {
     /// How much the door still stands, 0 to 1, and how many braces hold it besides.
     pub door: f32,
     pub braces: u32,
+    /// Where the hurt are, while any of them wait.
+    pub hurt_place: Option<String>,
     /// The Use key, as the person has it.
     pub key: String,
 }
 
-/// What a person can do at the door they stand at (engine/attack_jobs.rs), in words as they are read.
+/// What a person can do at the door or the hurt they stand at (engine/attack_jobs.rs), in words as they
+/// are read.
 #[derive(Debug, Clone, PartialEq)]
 pub struct JobView {
-    /// The way in it is at (data/attacks/ways_in.ron).
-    pub way: String,
+    pub at: humanity_systems::attack_jobs::Target,
     pub what: String,
     pub why: String,
     /// The Use key, as the person has it.
@@ -141,7 +143,7 @@ pub struct WorldArea {
     pub target_markers: Vec<(String, glam::Vec3, f64)>,
     /// The attack on the ship under way, if there is one and you are aboard: `AttackView`.
     pub attack: Option<AttackView>,
-    /// What can be done at the door the person stands at, if it is under attack or broken.
+    /// What can be done at the door or the hurt the person stands at, if anything.
     pub attack_job: Option<JobView>,
     /// What the game guides you to now, if anything (Maps increment 4, rung 3): `Guide`.
     #[cfg(feature = "native")]

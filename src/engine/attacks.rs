@@ -56,6 +56,7 @@ pub(crate) fn refresh(state: &mut EngineState) {
         level: Level::from_level(state.gui_state.prefs.settings.level("attacks")).unwrap_or_default(),
         fighting: crate::engine::attack_jobs::fighting(state),
         aboard: crate::engine::crowd_walk::can_walk_here(state),
+        feet: state.aboard_station.then(|| crate::engine::creature_ground::player_feet(state)),
         places: ways.ways.iter().filter_map(|w| ship.zones.iter().find(|z| z.id == w.zone)).map(|z| (z.id.clone(), z.origin_vec())).collect(),
     };
     state.data_store.insert(AttackGround::KEY, ground);
@@ -133,6 +134,7 @@ pub(crate) fn settle(state: &mut EngineState) {
     let species = state.data_store.get::<humanity_systems::livestock::CreatureRegistry>("creature_registry");
     let jobs = state.data_store.get::<Jobs>(attack_jobs::KEY);
     let key = humanity_core::input::bindings::pretty_key_name(state.gui_state.prefs.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
+    let wait = attacks::with(&state.data_store, |a| a.hurt.iter().any(|h| h.well_s.is_none())).unwrap_or(false);
     let view = under_way(state, |now, row, way, door| {
         let view = AttackView {
             stage: now.stage,
@@ -144,6 +146,7 @@ pub(crate) fn settle(state: &mut EngineState) {
             about: if now.stage == Stage::Warning { now.count as usize } else { now.bodies.iter().filter(|b| b.is == BodyIs::Here).count() },
             door: (now.door / way.strength).clamp(0.0, 1.0),
             braces: jobs.map_or(0, |j| attack_jobs::braces(now, j, way)),
+            hurt_place: wait.then(|| humanity_core::i18n::t_dyn(&way.hurt_place).to_string()),
             key: key.to_string(),
         };
         (view, door + Vec3::Y * 1.2)
@@ -154,6 +157,10 @@ pub(crate) fn settle(state: &mut EngineState) {
         state.gui_state.world.target_markers.push(mark);
         view
     });
+    // On the hurt, who can be seen to.
+    if aboard {
+        crate::engine::attack_jobs::push_marks(state, feet);
+    }
     // And on a broken door, near it: it can be mended.
     let broken: Vec<(String, Vec3)> = match (state.data_store.get::<Ways>(attacks::WAYS_KEY), state.data_store.get::<AttackGround>(AttackGround::KEY)) {
         (Some(ways), Some(ground)) if aboard => attacks::with(&state.data_store, |a| {
@@ -217,6 +224,11 @@ pub(crate) fn push_lamps(state: &mut EngineState, out: &mut Vec<crate::renderer:
 pub(crate) fn json(state: &EngineState) -> serde_json::Value {
     let now = attacks::with(&state.data_store, |a| a.now.clone()).flatten();
     now.map_or(serde_json::Value::Null, |n| serde_json::json!({ "row": n.row, "way": n.way, "stage": n.stage, "left_s": n.left_s, "door": n.door, "here": n.here(), "bodies": n.bodies, "did": n.did }))
+}
+
+/// The crew who are hurt, for the rigs.
+pub(crate) fn hurt_json(state: &EngineState) -> serde_json::Value {
+    attacks::with(&state.data_store, |a| serde_json::json!(a.hurt)).unwrap_or_default()
 }
 
 #[cfg(test)]

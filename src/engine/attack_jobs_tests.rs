@@ -1,4 +1,4 @@
-//! Alien invasions rung 3a, aboard the shipped ship (docs/design/alien-invasions.md, section 10): the
+//! Alien invasions rungs 3a and 3b, aboard the shipped ship (docs/design/alien-invasions.md, section 10): the
 //! engine with no window, the mall as the game builds it, and a person at the inside of its goods door.
 
 use super::*;
@@ -93,5 +93,58 @@ fn a_person_braces_and_mends_the_shipped_goods_door() {
     steps(&mut s, 15.0);
     assert!(!forced(&s), "mended");
     assert_eq!((s.state.gui_state.world.attack_job.clone(), sparks(&s.state)), (None, None));
+    s.finish();
+}
+
+/// THE HURT SIT IN THE SHIPPED FOOD HALL, each on a chair of their own, with a ring that says what is
+/// wrong. A person beside one and facing them treats them with one press; across the hall there is
+/// nothing to do. Whoever has been seen to keeps their seat and loses their ring.
+#[test]
+fn a_person_treats_the_hurt_in_the_shipped_food_hall() {
+    let data = std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT")).join("data");
+    let mut s = Session::boot(&data).expect("the homestead entered with no GPU");
+    say(&mut s, r#"{"spawn_creature":"0"}"#);
+    s.step_for(0.5);
+    let ways = s.state.data_store.get::<Ways>(attacks::WAYS_KEY).expect("the ways in are read").clone();
+    let ground = s.state.data_store.get::<AttackGround>(AttackGround::KEY).expect("a solo world has attacks").clone();
+    let way = ways.get("mall_goods_door").expect("the shipped way in").clone();
+    let hurts = ["bleeding", "bite", "arm"];
+    attacks::with(&s.state.data_store, |a| {
+        for (seat, hurt) in hurts.iter().enumerate() {
+            a.hurt.push(Hurt { name: format!("Crew {seat}"), hurt: hurt.to_string(), way: way.id.clone(), seat, steps: 0, medic_in_s: 3000.0, well_s: None });
+        }
+    });
+    let seat = ground.at(&way, way.seats[0]).unwrap();
+
+    let lib = crate::engine::animation::read_library(&data).unwrap();
+    let sat = seated(&s.state, &lib);
+    let chairs: std::collections::BTreeSet<String> = sat
+        .iter()
+        .map(|(_, p)| match p.object {
+            crate::engine::interact::ObjectRef::Machine(i) => s.state.gui_state.build.machine_labels[i].machine_id.clone(),
+            other => panic!("not on a chair: {other:?}"),
+        })
+        .collect();
+    assert!(chairs.len() == 3 && chairs.iter().all(|c| c.starts_with("food_chair")), "{chairs:?}");
+    assert_eq!(sat.iter().map(|p| p.0).collect::<std::collections::BTreeSet<_>>().len(), 3, "three different people");
+
+    // Behind the first one's chair, a step off.
+    let beside = seat + Vec3::new(0.0, 0.0, -1.0);
+    stand(&mut s, beside + Vec3::new(0.0, 0.0, -6.0), seat);
+    steps(&mut s, 0.5);
+    assert_eq!(s.state.gui_state.world.attack_job, None, "from across the hall");
+    push_marks(&mut s.state, beside);
+    let rings: Vec<String> = s.state.gui_state.world.target_markers.iter().map(|m| m.0.clone()).collect();
+    assert!(rings.iter().any(|r| r.starts_with("Crew 0") && r.contains("bleeding")) && rings.iter().any(|r| r.starts_with("Crew 2") && r.contains("arm")), "{rings:?}");
+
+    stand(&mut s, beside, seat);
+    steps(&mut s, 0.5);
+    let job = s.state.gui_state.world.attack_job.clone().unwrap_or_else(|| panic!("at {:?} nobody to treat at {seat:?}", crate::engine::creature_ground::player_feet(&s.state)));
+    assert!(job.what.starts_with("Crew 0") && job.what.contains("first aid") && !job.sparks, "{job:?}");
+    assert!(activate(&mut s.state));
+    steps(&mut s, 13.0);
+    assert_eq!(s.state.gui_state.world.attack_job, None, "seen to");
+    let now = the_hurt(&s.state);
+    assert_eq!(now.iter().map(|h| h.1.is_some()).collect::<Vec<_>>(), [false, true, true], "{now:?}");
     s.finish();
 }

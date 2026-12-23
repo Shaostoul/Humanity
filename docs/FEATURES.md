@@ -6089,6 +6089,10 @@ Settings > Gameplay > Fighting: one patch (Forgiving, the default) or clean, fit
 (Realistic), each step with its reason. Whoever helped is thanked and paid the same as whoever fought.
 Data: `data/attacks/jobs.ron`; code: `crates/humanity-systems/src/attack_jobs.rs`,
 `src/engine/attack_jobs.rs`.
+**The crew who are hurt (2026-12-22, alien invasions rung 3b):** when the door gives, up to three of the crew
+are hurt and sit in the mall's food hall. Stand by one and press the Use key: one go of first aid
+(Forgiving), or the steps for bleeding, a bite or a broken arm with the reason for each (Realistic). 5 CR a
+person. The ship's medics see to whoever is left within the hour, and nobody dies.
 - Native: `crates/humanity-systems/src/combat/` (system, `player_swing`, damage types),
   `crates/humanity-systems/src/ai/mod.rs` (behavior machine + bites, `make_attacker`),
   `crates/humanity-systems/src/ai/hunt.rs` (the way to a target), `src/engine/creature_ground.rs`
