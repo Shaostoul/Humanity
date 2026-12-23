@@ -1587,7 +1587,7 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
         }
         out.push(p);
     }
-    // Crew playing the attackers in a drill, in bright vests (`raider` in characters.ron).
+    // Crew playing the attackers in a drill, in bright tops (`raider` in characters.ron).
     for (e, t, _) in world.query::<(hecs::Entity, &humanity_core::ecs::components::Transform, &humanity_systems::ai::Raider)>().iter() {
         // A number of its own, apart from the server's crew and the hurt (engine/attack_jobs.rs).
         let key = FigureKey::Crew(e.to_bits().get() & (u64::MAX >> 3) | 1 << 61);

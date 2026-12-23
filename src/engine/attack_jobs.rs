@@ -1,8 +1,8 @@
 //! THE JOBS OF AN ATTACK, ABOARD (alien invasions rungs 3a and 3b, 2026-12-22; docs/design/alien-invasions.md,
 //! sections 3.5 and 10). `humanity_systems::attack_jobs` knows what there is to do and does it; this
 //! is where a person meets it: standing at the inside of the door, or at one of the hurt, and facing it
-//! (`frame`, once a frame), the Use key (`activate`), the braces across the door (`push_braces`), the
-//! sparks (`sparks`) and the hurt crew sitting where they were taken (`the_hurt`, `seated`).
+//! (`frame`, once a frame), the Use key (`activate`), the braces across the door and the plate on its
+//! torn frame (`push_steel`), the sparks (`sparks`) and the hurt crew sitting where they were taken (`the_hurt`, `seated`).
 //!
 //! Its cost with no attack on, no door broken and nobody hurt: a few looks into the data store a frame.
 
@@ -32,6 +32,15 @@ const BRACE_M: f32 = 0.09;
 const BRACE_IN_M: f32 = 0.16;
 const BRACE_PAST_M: f32 = 0.25;
 const BRACE_UP_M: f32 = 0.28;
+/// The plate over a torn frame: its width, height and thickness, how high its middle is, how far in from
+/// the door it lies (on the frame's own boards), and how far it reaches into the opening.
+const PLATE_M: Vec3 = Vec3::new(0.30, 0.50, 0.03);
+const PLATE_UP_M: f32 = 1.1;
+const PLATE_IN_M: f32 = 0.112;
+const PLATE_PAST_M: f32 = 0.02;
+/// How high over a chair's floor the ring of whoever is hurt there floats: clear of their head and of the
+/// chair's own label.
+const RING_UP_M: f32 = 1.65;
 
 /// Every way in with its ground, and how things stand; None in a world that has no attacks.
 fn at_the_ways<R>(state: &EngineState, f: impl FnOnce(&mut Attacks, &Ways, &AttackGround, &Jobs) -> R) -> Option<R> {
@@ -135,16 +144,29 @@ pub(crate) fn fighting(state: &EngineState) -> Fighting {
     Fighting::from_level(state.gui_state.prefs.settings.level("fighting")).unwrap_or_default()
 }
 
-/// Where the sparks fly while somebody grinds or welds, in the picture's own metres.
+/// Where a door's frame was torn, on the side `inside` is on: the middle of the plate that goes over it,
+/// how it is turned, and the way into the opening from there. It is the edge the door shuts against: a
+/// door slides along its own x (`door_anim::panel_motion`), and the frame it left behind is what gave.
+fn torn_frame(state: &EngineState, door: Vec3, inside: Vec3) -> Option<(Vec3, glam::Quat, Vec3)> {
+    let (p, _) = state.door_panels.get(crate::engine::attacks::door_at(state, door)?)?;
+    let (along, normal) = (p.rotation * Vec3::X, p.rotation * Vec3::Z);
+    let side = if normal.dot(inside - door) < 0.0 { -1.0 } else { 1.0 };
+    let out = p.size.x * 0.5 + PLATE_M.x * 0.5 - PLATE_PAST_M;
+    Some((p.center - along * out + normal * side * PLATE_IN_M + Vec3::Y * PLATE_UP_M, p.rotation, along))
+}
+
+/// Where the sparks fly while somebody grinds or welds, in the picture's own metres: up the torn edge of
+/// the frame as the work goes on.
 pub(crate) fn sparks(state: &EngineState) -> Option<Vec3> {
-    let job = state.gui_state.world.attack_job.as_ref().filter(|j| j.sparks && j.done.is_some())?;
-    let at = at_the_ways(state, |_, ways, ground, _| {
-        let Target::Door(way) = &job.at else { return None };
+    let job = state.gui_state.world.attack_job.as_ref().filter(|j| j.sparks)?;
+    let done = job.done?;
+    let Target::Door(way) = &job.at else { return None };
+    let (door, inside) = at_the_ways(state, |_, ways, ground, _| {
         let way = ways.get(way)?;
-        // Near enough to the edge of the opening on the person's side.
-        Some(ground.at(way, way.door)?.lerp(ground.at(way, way.inside)?, 0.2) + Vec3::Y * LOOK_AT_M)
+        Some((ground.at(way, way.door)?, ground.at(way, way.inside)?))
     })??;
-    Some(state.home_frame().to_render(at))
+    let (middle, _, along) = torn_frame(state, door, inside)?;
+    Some(state.home_frame().to_render(middle + along * (PLATE_M.x * 0.5) + Vec3::Y * (PLATE_M.y * (done - 0.5))))
 }
 
 /// The crew who are hurt, or have just been seen to: who they are, what to say of them (nothing once
@@ -177,43 +199,49 @@ pub(crate) fn seated(state: &EngineState, lib: &humanity_animation::CharacterLib
 pub(crate) fn push_marks(state: &mut EngineState, feet: Vec3) {
     for (name, says, at) in the_hurt(state) {
         let Some(says) = says.filter(|_| at.distance(feet) < HURT_SHOWN_M) else { continue };
-        let mark = (humanity_core::words::labelled(name, says), state.home_frame().to_render(at + Vec3::Y * 1.3), f64::from(at.distance(feet)));
+        let mark = (humanity_core::words::labelled(name, says), state.home_frame().to_render(at + Vec3::Y * RING_UP_M), f64::from(at.distance(feet)));
         state.gui_state.world.target_markers.push(mark);
     }
 }
 
-/// The braces across a door, on its inside: one bar for each, from the floor up.
-pub(crate) fn push_braces(state: &mut EngineState, out: &mut Vec<crate::renderer::RenderObject>) {
-    let Some((n, door, inside)) = at_the_ways(state, |a, ways, ground, all| {
-        let now = a.now.as_ref()?;
-        let way = ways.get(&now.way)?;
-        Some((jobs::braces(now, all, way), ground.at(way, way.door)?, ground.at(way, way.inside)?))
+/// Where the steel on a door goes, in the home's metres: the middle of each piece's underside, how it
+/// is turned and its size. The braces are bars across the door on its inside, one for each, from the floor
+/// up; the plate is on the torn frame of a broken one, once a person has put it there.
+fn steel(state: &EngineState) -> Vec<(Vec3, glam::Quat, Vec3)> {
+    let (braced, plated) = at_the_ways(state, |a, ways, ground, all| {
+        let ends = |way: &Way| Some((ground.at(way, way.door)?, ground.at(way, way.inside)?));
+        let braced = a.now.as_ref().and_then(|now| Some((jobs::braces(now, all), ends(ways.get(&now.way)?)?)));
+        let plated: Vec<_> = ways.ways.iter().filter(|w| jobs::plated(a, all, &w.id, ground.fighting)).filter_map(ends).collect();
+        (braced.filter(|b| b.0 > 0), plated)
     })
-    .flatten()
-    .filter(|b| b.0 > 0) else {
+    .unwrap_or_default();
+    let mut out: Vec<_> = plated.into_iter().filter_map(|(door, inside)| torn_frame(state, door, inside)).map(|(at, turned, _)| (at - Vec3::Y * (PLATE_M.y * 0.5), turned, PLATE_M)).collect();
+    if let Some((n, (door, inside))) = braced {
+        if let Some((p, _)) = crate::engine::attacks::door_at(state, door).and_then(|i| state.door_panels.get(i)) {
+            let normal = p.rotation * Vec3::Z;
+            let side = if normal.dot(inside - door) < 0.0 { -1.0 } else { 1.0 };
+            let scale = Vec3::new(p.size.x + BRACE_PAST_M * 2.0, BRACE_M, BRACE_M);
+            out.extend((0..n).map(|i| (p.center + normal * side * BRACE_IN_M + Vec3::Y * (BRACE_UP_M * (i as f32 + 0.8)), p.rotation, scale)));
+        }
+    }
+    out
+}
+
+/// The braces and the plate (`steel`), into the frame's list.
+pub(crate) fn push_steel(state: &mut EngineState, out: &mut Vec<crate::renderer::RenderObject>) {
+    let pieces = steel(state);
+    if pieces.is_empty() {
         return;
-    };
-    let Some((p, _)) = crate::engine::attacks::door_at(state, door).and_then(|i| state.door_panels.get(i)) else { return };
-    let normal = p.rotation * Vec3::Z;
-    let side = if normal.dot(inside - door) < 0.0 { -1.0 } else { 1.0 };
-    let (center, rotation) = (p.center + normal * side * BRACE_IN_M, p.rotation);
-    let scale = Vec3::new(p.size.x + BRACE_PAST_M * 2.0, BRACE_M, BRACE_M);
+    }
     let Some(gpu) = state.gpu.as_mut() else { return };
-    let (mesh, material) = *state.attack_brace.get_or_insert_with(|| {
+    let (mesh, material) = *state.attack_steel.get_or_insert_with(|| {
         (
             gpu.renderer.add_mesh(crate::renderer::mesh::Mesh::box_xyz(&gpu.renderer.device, 1.0, 1.0, 1.0)),
             // Bare steel.
             gpu.renderer.add_material_full([0.56, 0.57, 0.58, 1.0], 0.9, 0.45, 0.0, 0.0),
         )
     });
-    out.extend((0..n).map(|i| crate::renderer::RenderObject {
-        position: center + Vec3::Y * (BRACE_UP_M * (i as f32 + 0.8)),
-        rotation,
-        scale,
-        mesh,
-        material,
-        fade: 0.0,
-    }));
+    out.extend(pieces.into_iter().map(|(position, rotation, scale)| crate::renderer::RenderObject { position, rotation, scale, mesh, material, fade: 0.0 }));
 }
 
 #[cfg(test)]

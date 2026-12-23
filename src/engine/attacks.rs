@@ -147,7 +147,7 @@ pub(crate) fn settle(state: &mut EngineState) {
             out_s: if now.drill { out_s } else { 0.0 },
             about: if now.stage == Stage::Warning { now.count as usize } else { now.bodies.iter().filter(|b| b.is == BodyIs::Here).count() },
             door: (now.door / way.strength).clamp(0.0, 1.0),
-            braces: jobs.map_or(0, |j| attack_jobs::braces(now, j, way)),
+            braces: jobs.map_or(0, |j| attack_jobs::braces(now, j)),
             hurt_place: wait.then(|| humanity_core::i18n::t_dyn(&way.hurt_place).to_string()),
             key: key.to_string(),
         };
@@ -159,8 +159,7 @@ pub(crate) fn settle(state: &mut EngineState) {
         state.gui_state.world.target_markers.push(mark);
         view
     });
-    let can = state.data_store.get::<AttackGround>(AttackGround::KEY).is_some_and(|g| g.aboard && g.level != Level::Off);
-    state.gui_state.world.drill_can = can && attacks::with(&state.data_store, |a| a.now.is_none()).unwrap_or(false);
+    state.gui_state.world.drill_can = attacks::drill_can_be_held(&state.data_store);
     // On the hurt, who can be seen to.
     if aboard {
         crate::engine::attack_jobs::push_marks(state, feet);
@@ -227,7 +226,7 @@ pub(crate) fn push_lamps(state: &mut EngineState, out: &mut Vec<crate::renderer:
 /// The attack for the rigs (engine/ipc.rs `recorder_frame`), null when there is none.
 pub(crate) fn json(state: &EngineState) -> serde_json::Value {
     let now = attacks::with(&state.data_store, |a| a.now.clone()).flatten();
-    now.map_or(serde_json::Value::Null, |n| serde_json::json!({ "row": n.row, "way": n.way, "drill": n.drill, "stage": n.stage, "left_s": n.left_s, "door": n.door, "here": n.here(), "bodies": n.bodies, "did": n.did }))
+    now.map_or(serde_json::Value::Null, |n| serde_json::json!({ "row": n.row, "way": n.way, "drill": n.drill, "stage": n.stage, "left_s": n.left_s, "door": n.door, "braced": n.braced, "here": n.here(), "bodies": n.bodies, "did": n.did }))
 }
 
 /// The crew who are hurt, for the rigs.

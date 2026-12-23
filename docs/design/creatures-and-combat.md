@@ -242,11 +242,12 @@ meets the ship. Solo only: in a server's world the engine publishes no `AttackGr
   the crosshair says what can be done and why it is done like that.
 - **One press of the Use key starts it** and it goes on by itself. A second press, or stepping away, stops
   it. The key goes to a job before anything else but a vehicle.
-- **Brace**, from the warning until the door gives: 120 more on what the door stands, eight at most. After
-  one it goes on with the next. A door being braced, or braced, is shut in the warning too. Each brace is a
+- **Brace**, from the warning until the door gives: a brace stands 120 more, eight at most, and the blows wear
+  them down before the door (`Attack.braced`). After one it goes on with the next. A door being braced, or braced, is shut in the warning too. Each brace is a
   steel bar drawn across the door.
 - **Mend** a broken door: the rows of the person's mode (Settings > Gameplay > Fighting), one after another;
-  the last one mends it. Sparks fly while it is ground or welded. The crew's own hour goes on meanwhile.
+  the last one mends it. Sparks fly at the torn frame while it is ground or welded, and a plate is drawn there
+  from the step that puts it on (`plate` in `jobs.ron`). The crew's own hour goes on meanwhile.
 - **Thanks:** once an attack is over, whoever set a brace or stopped an attacker gets a notice of what they
   did and 25 CR, the same for either. A mended door pays 15 CR. Each job also trains its skill.
 - **The hurt:** when a door gives, one of the crew for each attacker at it, three at most, is hurt
@@ -264,12 +265,14 @@ An `Attack` with `drill` set, run by the same steps. What differs:
 - **Its attackers carry `ai::Raider`.** `CombatSystem` does no damage to one and `AISystem` sends no damage
   from one: each blow is only noted on it, and `AttackSystem` reads the note. A raider who was struck is `out`
   and walks back; a person who was struck is out for `drill.out_s` (`Attacks.out_s`), is not noticed by the
-  raiders and is offered no job.
-- **Its hurt are `acting`**, are not paid for, and are gone soon after it ends.
+  raiders and is offered no job at the door; the hurt they can still treat.
+- **Its hurt are `acting`** and are not paid for. When it ends they get up (`attack_jobs::wait`), all but
+  somebody whose treatment a person has begun and is still near.
 - **When it is over** nothing is written down but that one was held (`drilled`): no broken door, no `fought`, no
   `last`, no pay, and `next_in_s` as it was.
 - **When it comes:** `drill.first_after_h` in `schedule.ron`, before the first real attack; always, at the
-  level `drills`; or when somebody asks (`Ask::Drill`: Settings > Gameplay, or a rig's `{"attack":"drill"}`).
+  level `drills`; or when somebody asks (`Ask::Drill`: Settings > Gameplay, or a rig's `{"attack":"drill"}`). The button is
+  greyed when none could be held (`attacks::drill_can_be_held`), as when the only door is really broken.
 - **How it looks:** a raider is drawn with the people, not the creatures, as the wearer `raider` in
   `data/characters/characters.ron`. The card's title is "Drill", its edge stays amber, and it says that this is
   practice.

@@ -94,6 +94,9 @@ pub struct Job {
     pub sound: Heard,
     #[serde(default)]
     pub sparks: bool,
+    /// Does it put a plate on the torn frame?
+    #[serde(default)]
+    pub plate: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -220,12 +223,11 @@ fn next<'a>(steps: impl Iterator<Item = &'a Job>, done: u32) -> Option<&'a Job> 
     all.get((done as usize).min(all.len().checked_sub(1)?)).copied()
 }
 
-/// What can be done at `target` now, if anything. Somebody marked out of a drill can do nothing.
+/// What can be done at `target` now, if anything. Somebody marked out of a drill can do nothing at the
+/// door until their time is up. They can help the hurt.
 pub fn offer<'a>(a: &Attacks, jobs: &'a Jobs, ways: &Ways, target: &Target, mode: Fighting) -> Option<&'a Job> {
-    if a.out_s > 0.0 {
-        return None;
-    }
     match target {
+        Target::Door(_) if a.out_s > 0.0 => None,
         Target::Door(way) => at_the_door(a, jobs, ways.get(way)?, mode),
         Target::Hurt(name) => {
             let h = a.hurt.iter().find(|h| h.name == *name && h.well_s.is_none())?;
@@ -244,16 +246,23 @@ fn at_the_door<'a>(a: &Attacks, jobs: &'a Jobs, way: &Way, mode: Fighting) -> Op
         return None;
     }
     // Room for half a brace at least, so one that is worn can be renewed and a sound one is not.
-    jobs.jobs.iter().find(|j| matches!(j.does, Does::Brace { adds, most } if now.door + adds * 0.5 <= way.strength + adds * most as f32))
+    jobs.jobs.iter().find(|j| matches!(j.does, Does::Brace { adds, most } if now.braced + adds * 0.5 <= adds * most as f32))
 }
 
-/// How many braces hold `way`'s door in the attack `now`, the last of them perhaps worn.
-pub fn braces(now: &Attack, jobs: &Jobs, way: &Way) -> u32 {
+/// How many braces hold the door in the attack `now`, the last of them perhaps worn.
+pub fn braces(now: &Attack, jobs: &Jobs) -> u32 {
     let adds = jobs.jobs.iter().find_map(|j| match j.does {
         Does::Brace { adds, .. } => Some(adds),
         Does::Mend(_) | Does::Treat(..) => None,
     });
-    adds.map_or(0, |adds| ((now.door - way.strength) / adds).ceil().max(0.0) as u32)
+    adds.map_or(0, |adds| (now.braced / adds).ceil().max(0.0) as u32)
+}
+
+/// Is there a plate on the frame of `way`'s broken door: from the step that puts one there until it is mended.
+pub fn plated(a: &Attacks, jobs: &Jobs, way: &str, mode: Fighting) -> bool {
+    let Some(b) = a.broken.iter().find(|b| b.way == way) else { return false };
+    let at_it = a.work.as_ref().filter(|w| w.at == Target::Door(way.to_string())).map(|w| w.job.as_str());
+    jobs.mending(mode).enumerate().any(|(i, j)| j.plate && ((i as u32) < b.steps || at_it == Some(j.id.as_str())))
 }
 
 /// The Use key at `target`: start what can be done there. False when there is nothing.
@@ -311,8 +320,18 @@ pub fn says<'a>(jobs: &'a Jobs, hurt: &str) -> &'a str {
 }
 
 /// The hurt wait, are seen to by the medics in their turn, rest and are gone. `feet` is where the person is.
+/// Whoever only plays the hurt gets up when the drill is over, all but somebody the person has begun to
+/// treat and is still near: that goes on to its end.
 pub(crate) fn wait(a: &mut Attacks, seat: impl Fn(&Hurt) -> Option<Vec3>, feet: Option<Vec3>, data: &DataStore, dt: f32) {
+    let drill = a.now.as_ref().is_some_and(|n| n.drill);
+    let near = |h: &Hurt| matches!((feet, seat(h)), (Some(f), Some(s)) if f.distance(s) < UNSEEN_M);
     for h in &mut a.hurt {
+        if h.acting && !drill {
+            let begun = h.steps > 0 || a.work.as_ref().is_some_and(|w| w.at == Target::Hurt(h.name.clone()));
+            if !(h.well_s.is_none() && begun && near(h)) {
+                h.well_s = Some(0.0);
+            }
+        }
         match &mut h.well_s {
             Some(s) => *s -= dt,
             None => {
@@ -324,10 +343,7 @@ pub(crate) fn wait(a: &mut Attacks, seat: impl Fn(&Hurt) -> Option<Vec3>, feet: 
             }
         }
     }
-    a.hurt.retain(|h| {
-        let unseen = || !matches!((feet, seat(h)), (Some(f), Some(s)) if f.distance(s) < UNSEEN_M);
-        !(h.well_s.is_some_and(|s| s <= 0.0) && unseen())
-    });
+    a.hurt.retain(|h| h.well_s.is_none_or(|s| s > 0.0) || near(h));
 }
 
 /// A step of the work under way, `dt` seconds of it.
@@ -358,8 +374,8 @@ pub(crate) fn step(a: &mut Attacks, ways: &Ways, at: impl Fn(&Way) -> Option<Vec
     }
     match (&job.does, &w.at) {
         (Does::Brace { adds, most }, Target::Door(way)) => {
-            if let (Some(now), Some(way)) = (a.now.as_mut(), ways.get(way)) {
-                now.door = (now.door + adds).min(way.strength + adds * *most as f32);
+            if let Some(now) = a.now.as_mut().filter(|n| n.way == *way) {
+                now.braced = (now.braced + adds).min(adds * *most as f32);
                 *now.did.entry(job.id.clone()).or_default() += 1;
             }
             // On with the next one, while there is room for it.

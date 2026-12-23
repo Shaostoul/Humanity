@@ -19,9 +19,10 @@
 //     worst           the higher, the sooner they need somebody.
 //   jobs          one row for each piece of work:
 //     does            what comes of it, one of:
-//                       Brace(adds, most)   from the warning until the door gives, `adds` to what the
-//                                           door stands (`strength` in ways_in.ron), and no more than
-//                                           `most` of them at once.
+//                       Brace(adds, most)   from the warning until the door gives: a brace that stands
+//                                           `adds` more, in the same measure as the door's own
+//                                           `strength` in ways_in.ron, and no more than `most` of them
+//                                           at once. The blows wear the braces down before the door.
 //                       Mend(mode)          a step of mending a broken door. The rows with the same
 //                                           mode are its steps, in this order, and the last one mends
 //                                           it. The mode is Settings > Gameplay > Fighting:
@@ -36,6 +37,8 @@
 //     pays            credits, when it is done. Pay a mended door or a treated person on the last step.
 //     sound           what is heard: hammer, plate or none.
 //     sparks          does it throw sparks?
+//     plate           does it put a steel plate on the torn frame? It is there from then on, until the
+//                     door is mended.
 //
 // The numbers are judgement, not measurements. The reasons in `why` for welding are how it is taught;
 // those for the hurt are from the first-aid guides in docs/user/skills/ (first_aid_until_help_arrives.md
@@ -71,6 +74,7 @@
             pays: 15,
             sound: none,
             sparks: true,
+            plate: true,
         ),
         (
             id: "clean",
@@ -90,6 +94,7 @@
             why: "attack.job.fit_why",
             practice: "door_work.brace",
             sound: plate,
+            plate: true,
         ),
         (
             id: "weld",

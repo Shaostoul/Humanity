@@ -563,7 +563,7 @@ explains. So four things are always true:
 
 ## 5. How people learn: drills
 
-- **A drill is an attack with crew playing the raiders**, in bright vests with marker weapons. His
+- **A drill is an attack with crew playing the raiders**, in bright tops with marker weapons. His
   comparison is fire drills and naval exercises. It is the only time the attackers are human, apart
   from arenas.
 - **It runs on the same rules as the real thing**: the same warning, doors, jobs and lengths. A
@@ -774,11 +774,13 @@ takes, what it does, what it teaches and what it pays.
 
 - **One press starts it.** Stand at the inside of the door, press the Use key, and the work goes on by
   itself until it is done. Press again or step away and it stops. Nobody has to hold a key down.
-- **Brace it** from the warning until the door gives. Each brace takes 10 seconds and adds 120 to what the
-  door stands, up to eight at once (J). One hive drone does 4.5 a second, so a person who keeps bracing
+- **Brace it** from the warning until the door gives. Each brace takes 10 seconds to set and stands 120, up
+  to eight at once (J). The braces take the blows first, and the door only when they are worn through, so one
+  set on a door that is already damaged counts at once. One hive drone does 4.5 a second, so a person who keeps bracing
   holds the door against three or four of them until they give up.
 - **Mend it** once it is broken. Forgiving: one patch. Realistic: clean the edges to bright metal, fit a
-  plate and brace it, weld it a short run at a time, then test it. Each step says why it is done. The
+  plate and brace it, weld it a short run at a time, then test it. Each step says why it is done. The work
+  is at the edge of the frame the door shuts against, which is what gave, and the plate is there to see. The
   crew's own hour goes on meanwhile, so it is mended either way.
 - **The ship supplies the plate and the rods.** It is the ship's door. Nothing is counted out of a store,
   because the ship keeps no count of its own stores in your own world yet.
@@ -812,11 +814,12 @@ back when it ends, because nothing is ever harmed: that is simpler than a copy o
 go wrong half way.
 
 - **A blow marks somebody out**, and does nothing else. You are out for a minute (J): the raiders leave you
-  alone, and nothing you do counts. A raider who is hit walks back out, and the drill is over when all of them
-  are out.
+  alone, and you can do nothing at the door, but you can still help the hurt. A raider who is hit walks back
+  out, and the drill is over when all of them are out.
 - **The door gives and is whole again.** What it stands is the drill's own number, and no drill is held at a
   door that is really broken.
-- **Crew play the hurt**, so treating them can be practised too. A drill pays nothing. It trains the same
+- **Crew play the hurt**, so treating them can be practised too, and somebody you have begun on stays until you
+  have finished, though the drill is over. A drill pays nothing. It trains the same
   skills as the real work.
 - **The clock to the next real attack stands still** while a drill is on.
 - **The ship holds the first one after five hours played** (J), before a new character's first real attack at
@@ -1161,6 +1164,10 @@ attack glow that is there now. Reduce motion sets it to nothing.
 | # | What is built | How we know it works |
 |---|---|---|
 | F, after rung 3 | **How a hit feels.** The three sizes, the sounds, the mark at the edge, the leaning and the one counter for flashes, on the attackers of rung 2 and on farm and wild animals alike | A test for each rule: with the shake at its largest, the aim, the reach and the body's place are the same to the last digit; Reduce motion gives no shift; ten hits in a second draw three flashes; a row with no second form is refused. In the game: a small, a medium and a large hit side by side, with the frame time |
+
+**Attackers strike standing still today.** Watching a drill on 2026-12-23, a raider stood with its arms at its
+sides while the door was "breaking down". The lean of the one who strikes (14.1) is for a blow on a door as
+well as for one on a body, at each blow that is heard.
 
 **The sparks, the light of a hit and the count of flashes are not built here.** They are shared building
 blocks, planned in [visual-effects.md](visual-effects.md): one player for effect files, which holds the

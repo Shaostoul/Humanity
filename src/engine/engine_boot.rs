@@ -468,7 +468,7 @@ impl EngineState {
             door_nanowall_mat: None,
             guide_strip: None,
             attack_lamp: None,
-            attack_brace: None,
+            attack_steel: None,
             klaxon_s: 0.0,
             door_anim_time: 0.0,
             avatar_obj_start: 0,

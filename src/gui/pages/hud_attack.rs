@@ -205,4 +205,45 @@ mod tests {
         assert_eq!(job_lines(&job), ["[Q] Brace the door", "Because."]);
         assert_eq!(job_lines(&JobView { done: Some(0.4), ..job })[0], "Brace the door: 7 s left. Press Q or step away to stop.");
     }
+
+    /// ONE KEY, ONE PROMPT: beside somebody hurt the chair they sit on is within reach too, and so may be
+    /// other things. E treats them, so nothing else says what E would do; a vehicle still does, which
+    /// takes the key first. With nothing to do about an attack, all of them are said as before.
+    ///
+    /// RED 2026-12-23 with the prompts as they were: "[E] open Chair" over "[E] Dr. Kel: Wash the bite".
+    #[test]
+    fn only_the_job_says_what_e_does() {
+        let ctx = crate::gui::headless::context();
+        crate::gui::fonts::install_font_fallbacks(&ctx);
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        let mut gs = crate::gui::GuiState::default();
+        gs.build.machine_labels = vec![crate::gui::MachineLabel { pos: glam::Vec3::Z * 50.0, foot_y: 0.0, name: "Chair".into(), stats: Vec::new(), room: String::new(), machine_id: "chair".into(), on_use: None }];
+        gs.homes.targeted_machine = Some(0);
+        gs.homes.control_panel_prompt = "[E] open door".into();
+        gs.homes.vehicle_prompt = "[E] drive Rover".into();
+        gs.build.structure_prompt = "[E] open Chest".into();
+        gs.world.death_pack.prompt = "[E] Take back your pack".into();
+        gs.world_people.livestock_prompt = "[E] collect Egg".into();
+        let others = ["[E] open Chair", "[E] open door", "[E] open Chest", "[E] Take back your pack", "[E] collect Egg"];
+        let said = |gs: &mut crate::gui::GuiState, text: &str| {
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1280.0, 900.0))), ..Default::default() };
+            let out = ctx.run_pass(input, |ctx| crate::gui::pages::hud::draw(ctx, &theme, gs, 0.0, glam::Mat4::IDENTITY, glam::Vec3::ZERO));
+            crate::gui::screen_surface::find_text_in_shapes(&out.shapes, text).is_some()
+        };
+        said(&mut gs, "");
+        for o in others {
+            assert!(said(&mut gs, o), "{o} is said when there is no attack");
+        }
+        gs.world.attack_job = Some(JobView { at: humanity_systems::attack_jobs::Target::Hurt("Dr. Kel".into()), what: "Dr. Kel: Wash the bite".into(), why: "Because.".into(), key: "E".into(), left_s: 6.2, done: None, sparks: false });
+        assert!(said(&mut gs, "[E] Dr. Kel: Wash the bite") && said(&mut gs, "[E] drive Rover"));
+        for o in others {
+            assert!(!said(&mut gs, o), "{o} is not what E does here");
+        }
+        gs.world.attack_job = None;
+        gs.world_people.npc_prompt = "[E] Talk to Vex".into();
+        assert!(said(&mut gs, "[E] Talk to Vex"));
+        gs.world.attack_job = Some(JobView { at: humanity_systems::attack_jobs::Target::Hurt("Dr. Kel".into()), what: "w".into(), why: "w".into(), key: "E".into(), left_s: 6.2, done: None, sparks: false });
+        assert!(!said(&mut gs, "[E] Talk to Vex"));
+    }
 }

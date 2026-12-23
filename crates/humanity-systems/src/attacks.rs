@@ -297,8 +297,10 @@ pub struct Attack {
     pub left_s: f32,
     /// How many come, settled when the warning starts.
     pub count: u32,
-    /// What the door still stands.
+    /// What the door still stands, and what the braces across it do: they take the blows first.
     pub door: f32,
+    #[serde(default)]
+    pub braced: f32,
     /// Has it been forced?
     pub forced: bool,
     pub bodies: Vec<Body>,
@@ -388,7 +390,7 @@ impl Attacks {
                 Stage::Breach => Some(DoorHold::Struck),
                 Stage::Approach | Stage::Retreat => Some(DoorHold::Shut),
                 // Braced before they are out: a braced door is a shut one.
-                Stage::Warning if now.door > way.strength || self.work.as_ref().is_some_and(|w| w.at == Target::Door(way.id.clone())) => Some(DoorHold::Shut),
+                Stage::Warning if now.braced > 0.0 || self.work.as_ref().is_some_and(|w| w.at == Target::Door(way.id.clone())) => Some(DoorHold::Shut),
                 Stage::Warning | Stage::Inside => None,
             };
             if let Some(hold) = hold.filter(|_| !self.broken.iter().any(|b| b.way == way.id)) {
@@ -574,8 +576,11 @@ impl AttackSystem {
                 _ => (next <= 0.0).then_some(only_drills),
             };
             if let Some(drill) = drill {
-                a.drilled += drill as u32;
-                match self.begin(r, world, drill, &a.broken) {
+                let new = self.begin(r, world, drill, &a.broken);
+                // One that could not be held counts, or it would be called again every step; but not one
+                // that was only asked for.
+                a.drilled += (drill && (new.is_some() || ask.is_none())) as u32;
+                match new {
                     Some(new) => {
                         self.heard_in_s = 0.0;
                         a.now = Some(new);
@@ -704,13 +709,16 @@ impl AttackSystem {
             }
             Stage::Breach => {
                 let blows: f32 = now.bodies.iter().filter(|b| working(b)).filter_map(|b| world.get::<&Health>(b.entity?).ok().map(|h| ai::bite_dps(h.max))).sum();
-                now.door -= blows * r.dt;
+                let hit = blows * r.dt;
+                let on_braces = hit.min(now.braced);
+                now.braced -= on_braces;
+                now.door -= hit - on_braces;
                 if blows > 0.0 && self.heard_in_s <= 0.0 {
                     a.sounds.push((Sound::Blow, door));
                     self.heard_in_s = BLOW_EVERY_S;
                 }
                 if now.door <= 0.0 || skip {
-                    (now.door, now.forced) = (0.0, true);
+                    (now.door, now.braced, now.forced) = (0.0, 0.0, true);
                     a.sounds.push((Sound::Forced, door));
                     // The crew who were at it.
                     attack_jobs::hurt_some(a, way, now.here() as u32, now.drill, r.data, |n| self.draws.primed().random_range(0..n));
@@ -776,21 +784,10 @@ impl AttackSystem {
         self.draws.primed().random_range(l.every_h.0..=l.every_h.1) * 3600.0
     }
 
-    /// The warning of a new one: a row drawn from those this ship can have, sized once, now. No drill is
-    /// held at a door that is really broken.
+    /// The warning of a new one: a row drawn from those this ship can have, sized once, now.
     fn begin(&mut self, r: &Reads, world: &hecs::World, drill: bool, broken: &[Broken]) -> Option<Attack> {
         let share = r.schedule.levels.get(&r.ground.level)?.share;
-        let can: Vec<(&Row, &Way, f32)> = r
-            .schedule
-            .attacks
-            .iter()
-            .filter_map(|row| {
-                let way = r.ways.get(&row.way).filter(|w| r.ground.places.contains_key(&w.zone) && !(drill && broken.iter().any(|b| b.way == w.id)))?;
-                let def = r.species.get(&row.species)?;
-                let health = def.health_base.max(1.0);
-                (row.weight > 0.0).then_some((row, way, points(health, ai::bite_dps(health))))
-            })
-            .collect();
+        let can = can_come(r.schedule, r.ways, r.species, r.ground, drill, broken);
         let all: f32 = can.iter().map(|(row, ..)| row.weight).sum();
         if can.is_empty() {
             log::warn!("Attack: nothing in data/attacks can come to this ship");
@@ -815,6 +812,7 @@ impl AttackSystem {
             left_s: warning_s,
             count,
             door: way.strength,
+            braced: 0.0,
             forced: false,
             bodies: Vec::new(),
             did: BTreeMap::new(),
@@ -842,10 +840,8 @@ impl AttackSystem {
         log::info!("Attack {}: over, {how:?}, {down} of {} down, the person did {:?}", now.row, now.count, now.did);
         if now.drill {
             // Everything is as it was: the door, everybody's health, and the clock to the next real one.
+            // Whoever played the hurt gets up (`attack_jobs::wait`).
             a.out_s = 0.0;
-            for h in a.hurt.iter_mut().filter(|h| h.acting) {
-                h.well_s = Some(0.0);
-            }
             if r.ground.level == Level::Drills && a.next_in_s.is_none_or(|s| s <= 0.0) {
                 a.next_in_s = Some(self.draw_next(r));
             }
@@ -886,6 +882,34 @@ impl AttackSystem {
         // In your own world whoever was stopped, you stopped.
         attack_jobs::thank(&now.did, down, false, world, r.data);
     }
+}
+
+/// The rows this ship can have, each with its way in and one attacker's points. No drill is held at a
+/// door that is really broken.
+fn can_come<'a>(schedule: &'a Schedule, ways: &'a Ways, species: &CreatureRegistry, ground: &AttackGround, drill: bool, broken: &[Broken]) -> Vec<(&'a Row, &'a Way, f32)> {
+    schedule
+        .attacks
+        .iter()
+        .filter_map(|row| {
+            let way = ways.get(&row.way).filter(|w| ground.places.contains_key(&w.zone) && !(drill && broken.iter().any(|b| b.way == w.id)))?;
+            let health = species.get(&row.species)?.health_base.max(1.0);
+            (row.weight > 0.0).then_some((row, way, points(health, ai::bite_dps(health))))
+        })
+        .collect()
+}
+
+/// Would a drill asked for now be held? The settings page's button is greyed when not.
+pub fn drill_can_be_held(data: &DataStore) -> bool {
+    let (Some(schedule), Some(ways), Some(species), Some(ground)) = (
+        data.get::<Schedule>(SCHEDULE_KEY),
+        data.get::<Ways>(WAYS_KEY),
+        data.get::<CreatureRegistry>("creature_registry"),
+        data.get::<AttackGround>(AttackGround::KEY),
+    ) else {
+        return false;
+    };
+    let free = |a: &mut Attacks| a.now.is_none() && !can_come(schedule, ways, species, ground, true, &a.broken).is_empty();
+    ground.aboard && ground.level != Level::Off && with(data, free).unwrap_or(false)
 }
 
 fn turn(now: &mut Attack, to: Stage, lasts_s: f32) {

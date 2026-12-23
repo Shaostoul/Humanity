@@ -32,6 +32,7 @@ fn steps(s: &mut Session, seconds: f32) {
 /// stops the work.
 ///
 /// RED 2026-12-22 with either side of the door taken for its inside: a brace was offered from outside.
+/// RED 2026-12-23 with the plate where the door was: in the middle of the empty opening.
 #[test]
 fn a_person_braces_and_mends_the_shipped_goods_door() {
     let data = std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT")).join("data");
@@ -69,8 +70,12 @@ fn a_person_braces_and_mends_the_shipped_goods_door() {
     let job = s.state.gui_state.world.attack_job.clone().expect("on with the next");
     assert!(job.done.is_some_and(|d| d < 0.3), "{job:?}");
     assert!(s.state.door_panels[panel].1 < 0.02, "a braced door is shut: {}", s.state.door_panels[panel].1);
+    let wide = s.state.door_panels[panel].0.size.x;
+    let on_the_inside = |at: Vec3| (at - door).dot(inside - door) > 0.0;
+    let bars = steel(&s.state);
+    assert!(bars.len() == 1 && bars[0].2.x > wide && on_the_inside(bars[0].0), "one bar right across it, on the inside: {bars:?}");
     let mut drawn = Vec::new();
-    push_braces(&mut s.state, &mut drawn);
+    push_steel(&mut s.state, &mut drawn);
     assert!(drawn.is_empty(), "nothing to draw on without a graphics card");
 
     stand(&mut s, inside + (inside - door).normalize() * 6.0, door);
@@ -89,12 +94,28 @@ fn a_person_braces_and_mends_the_shipped_goods_door() {
     assert!(s.state.gui_state.world.target_markers.iter().any(|m| m.0.contains("goods door")), "its ring shows where, near it");
     let job = s.state.gui_state.world.attack_job.clone().expect("it can be mended");
     assert!(job.what.starts_with("Patch") && job.sparks && sparks(&s.state).is_none(), "{job:?}");
+    assert!(steel(&s.state).is_empty(), "nothing is on the torn frame yet");
     assert!(activate(&mut s.state));
     steps(&mut s, 1.0);
-    assert!(sparks(&s.state).is_some(), "sparks fly while it is welded");
+    // At the frame, where there is something to weld, and not in the empty opening.
+    let plate = steel(&s.state);
+    let flat = |v: Vec3| glam::Vec2::new(v.x, v.z);
+    assert!(plate.len() == 1 && on_the_inside(plate[0].0) && flat(plate[0].0 - door).length() > wide * 0.5, "{plate:?} at {door:?}, {wide} m wide");
+    let at = s.state.home_frame().to_home(sparks(&s.state).expect("sparks fly while it is welded"));
+    assert!(flat(at - plate[0].0).length() < 0.2 && (0.8..1.4).contains(&(at.y - door.y)), "{at:?} for {plate:?}");
     steps(&mut s, 15.0);
     assert!(!forced(&s), "mended");
-    assert_eq!((s.state.gui_state.world.attack_job.clone(), sparks(&s.state)), (None, None));
+    assert_eq!((s.state.gui_state.world.attack_job.clone(), sparks(&s.state), steel(&s.state)), (None, None, vec![]));
+
+    // Step by step, the plate is there once it has been fitted, and stays.
+    at_the_ways(&s.state, |a, _, _, all| {
+        let steps: Vec<&str> = all.mending(Fighting::Realistic).map(|j| j.id.as_str()).collect();
+        let fit = steps.iter().position(|j| *j == "fit").expect("a step that fits it") as u32;
+        for done in 0..steps.len() as u32 {
+            a.broken = vec![Broken { way: way.id.clone(), mended_in_s: 3600.0, steps: done }];
+            assert_eq!(jobs::plated(a, all, &way.id, Fighting::Realistic), done > fit, "{done} of {steps:?} done");
+        }
+    });
     s.finish();
 }
 
