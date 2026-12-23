@@ -3,6 +3,9 @@
 //
 // An independent check the same day worked all of it out again its own way, and corrected this script.
 //
+// OVERTAKEN the same evening for the roof now recommended: with a vault over every street no column stands over the gene vault, and it
+// rests on the ring's frame (docs/reference/research/2026-12-23-ring-frame/, frame.js). This holds while the columns stand 222 m apart.
+//
 // Run: node cradle.js (a few seconds). Each input says where it comes from: S sourced, D derived elsewhere (the
 // generator's rules, the master plan, vault.js), J judgement.
 //

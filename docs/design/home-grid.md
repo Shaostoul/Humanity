@@ -140,7 +140,7 @@ Settled the same day by this lane (one concept, one word):
 | **topside** | the ring's floor and everything standing on it under the band roof: homes, gardens, paths, parks, commons, the town centre | the floor at 2,286 m | 1.000 g |
 | **the deck** | the 5 m structure under topside: 1.2 m of soil and drainage, the deck plate, 3.5 m of trusses carrying every main line | 2,286 to 2,291 m | |
 | **underside** | the 13 m clear level under the deck: home pods, yards, hangars and their halls, freight lanes, the trams' lines and stations, the ring's air and water plants | its floor at 2,304 m, 18 m below topside | 1.002 g at its ceiling, 1.008 g at its floor (derived: radius over 2,286) |
-| **the floor zone** | the 2 m double bottom over the hull, with tanks | 2,304 to 2,306 m | |
+| **the floor zone** | the 2 m double bottom over the hull, with tanks (5 m if master plan question 43 is a yes) | 2,304 to 2,306 m | |
 
 **Why these two.** They are the operator's own "top side" and "bottom side", each made one word, and
 a matched pair. "Underside" was already the word most used for the bottom side (61 documents, 44

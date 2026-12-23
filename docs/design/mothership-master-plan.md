@@ -563,7 +563,9 @@ His words, after ring D was set beside the widest steel, maraging steel and carb
   counts the air the same way, and both give 45.6 kPa and 592 mm.
 - **Checked against the generator 2026-12-22:** with the roof counted whole (3.21.3's note) the hull
   carries 55.6 kPa and is 722 mm thick, 5.67 t/m2, and the ship weighs 0.89 Gt. The weights and
-  energies above are from before that count.
+  energies above are from before that count. *Since 2026-12-23* we know the count leaves out the gutters, the columns and the
+  frame that holds the hull against the air: with them the ship is about 0.95 Gt under the roof question 43 recommends, and
+  1.16 under today's.
 - **One working before many:** the other seven ships of 3.22.14's lineup follow once the steel ship
   and its homes work.
 - **What follows, in the generator's lane:** the steel ship's order, the ring's radius and length,
@@ -909,7 +911,7 @@ percentage is the share of the view that comes through.
      (home-grid.md 12.2), instead of on the cross paths. (Built 2026-12-22 at 28.5 m apart, so that
      none stands in a home's car berth or gate's walk, 5,544 in all: ship-generator.md.) Vaults one row pair long (74 m) do a
      little better and take a third of the bars' steel, with three times the columns and
-     gutters, each carrying a third of the load.
+     gutters, each carrying a third of the load. (*Since 2026-12-23* recommended, over the back fences: question 43.)
   3. **The bow ring's front wall, glazed, with its promenade** (1.19): 89% straight ahead, coated,
      and from a ring the only view of the planet, the star or anything else dead on the axis:
      the whole planet from within about 10 m of the wall, its upper half from farther back, a
@@ -2812,7 +2814,7 @@ because the floor is at 1 g in every ring:
 |---|---|---|
 | The deck: 1.2 m of soil and drainage, the deck plate, 3.5 m of trusses with every main line in them | 5 m | about 4.0 t with the homes on it (the sizes research, section 6) |
 | The underside, clear | 13 m | air, and what is stored there |
-| The floor zone: an inner bottom over the hull's frames, with tanks | 2 m | |
+| The floor zone: an inner bottom over the hull's frames, with tanks | 2 m | 5 m if question 43 is a yes: the girders that hold the hull against the air are that deep |
 | **The hull** | **depends on the material and the size (3.20.3)** | |
 | The shield, if it rides on the ring (question 18) | about 10 m of water, or 10.9 m of ice | 10 t |
 
@@ -3022,12 +3024,12 @@ gutters) carried on columns.
 - **The columns hold the roof down.** The air pushes the roof toward the axis, so with air alone
   each column holds it like a tent's guy rope and passes the pull down to the hull. With the
   water shield on (3.21.4) the balance changes.
-- **Not designed yet (found 2026-12-23): what carries the air's push on the hull to the columns.** The hull's steel is sized for the
-  weight in the ring, not for the air, which pushes it out with 10.3 t a square metre between columns that stand 222 m apart along the
-  steel ship's rings. A first size of that frame: 0.6 t a square metre of hull if it may be 18 m deep, through the hangar halls, and
-  3.8 if it must fit the 2 m floor zone, two thirds of the hull again. It is in no weight this plan gives. The columns also have to
-  go on from the street down to the hull, through the middle of every third hangar hall
-  ([gene vault research](../reference/research/2026-12-22-gene-vault/README.md), section 5.4).
+- **What carries the air's push on the hull to the columns (2026-12-23, Proposal, question 43).** The hull's steel is sized for the weight in
+  the ring, not for the air, which pushes it out with 10.3 t a square metre between the columns. The steel ship's stand 222 m apart
+  along the ring, and holding the push over that distance would make a ring a third heavier than we count. With **a vault over every
+  street** (74 m wide, rising 18.5 m) it is 7%, on girders 5 m deep under the hangar halls' floor. **The columns stand along the
+  back fences,** two to a plot, and go on down between the halls to the girders, so no street, square or hall has one in it.
+  The members, the weights and the check: [the ring's frame](../reference/research/2026-12-23-ring-frame/README.md).
 - **The panes are small and layered,** the way every pressure window is built (F, F1 and F5: the
   station's Cupola and NASA's standard for glass). Each has two pressure panes, either able to hold
   the air alone, an outer debris pane and an inner scratch pane, all replaceable.
@@ -4658,6 +4660,13 @@ settled, one marked OPEN keeps its recommendation until he answers.
     reactors on the disc, which also make it ready to jump alone in 10 hours (1.24). The jump's charge is our own
     number, so if a week ever feels too long, halving the charge halves the stop with nothing else to build.
     *Since 2026-12-23* better reactors could charge it in about two nights (1.25), so the charge is set from his week.
+43. **One glass vault over each street** (new, 2026-12-23, found while sizing what holds the hull against the air). Today each vault of
+    the roof covers three streets, 222 m, and rises 36 m, with its columns down the middle of every third street. That width was our
+    suggestion (1.21), to be judged by eye. *Recommendation:* a vault over every street, 74 m wide and rising 18.5 m, with its columns along
+    the back fences between gardens, two to a plot. No street, square or hangar hall then has a column in it, the view toward the open end
+    gets a little better, and a ring comes out 7% heavier than we count today, not 32% (3.21.3). The price: the roof's crown is
+    48.5 m up, not 66, a gutter runs over every back fence, and each garden gives up 0.8 m at two points. Both roofs are data, so
+    they can be drawn side by side before he chooses.
 
 ## 8. Sources
 

@@ -5,7 +5,7 @@ day: "We should add a genetic vault to ever mothership ring and disc containing 
 creatures of Earth. Heavily shielded from radiation and damage. Top tier materials"
 
 **How to read it.** Each figure is marked **S** (sourced, with its number in the Sources list), **D**
-(derived; the sums are in `vault.js` beside this file, `node vault.js`, and in `cradle.js` for section 5.4) or **J** (judgement, mine, with no
+(derived; the sums are in `vault.js` beside this file, `node vault.js`) or **J** (judgement, mine, with no
 authority behind it). Where only a paper's abstract could be read, the Sources list says so.
 
 **The dose basis** is the fleet train's (`../2026-12-18-fleet-train/shield-depth.js`): Globus and Strout's
@@ -255,38 +255,20 @@ best on the inner side of a metal one (S42). The gain from that order is not cou
 least 300 between the stars at the worst (2 becomes 3.3 to 6.6 mSv). Freeze-dried sperm 15,000 years. Seeds
 16,500 by radiation, but they age in centuries first.
 
-### 5.4 What holds it up in a ring (2026-12-23, `cradle.js`)
+### 5.4 What holds it up in a ring (2026-12-23)
 
 Colony spaceship asked whether homes may stay over the vault, or whether a patch of hull must be kept empty round it, as this
-research's first version said. **They may stay.** All figures (D) from the generator's rules; an independent check worked them out
-again its own way, agreed within a few per cent, and corrected several (below).
+research's first version said. **They may stay, and so may the hangars** (D, both checked independently).
 
 - **An empty patch would not work as it was written.** The load the hull is sized for is the floor above: 1.6 t of soil, 1.0 of
   homes and 1.37 of deck on each square metre. Hangars and the craft in them are not in it, so emptying them lightens nothing.
   To make room for the block, the homes, soil and deck over about 12,600 m2 would have to go, nearly 7 plots' worth.
-- **A roof column already pulls the other way.** The air lifts the roof, and the columns hold it down to the hull. Each of a ring's 5,544
-  pulls the hull inward with about 55,000 t (64,000 of air, less 8,900 of roof and column). The block presses out with 50,500 t. Stood
-  under a column, it leaves the hull there with 4,700 t inward.
-- **That does not make the weight free.** The column was holding the air's push on its own 28.5 x 222 m of hull. With the block
-  on its foot, that push goes into the hull's hoop, spread evenly. The plate there feels 14 MPa more pull and up to 25 of bending over its 355.
-- **The steel:** up to about 18% more thickness, 72 to 85 cm at the worst place, back to nothing 110 m along the ring each way and
-  tapering for 100 to 200 m round it. About 44,000 t a vault, counting all ground more than 5 MPa over: nearly the weight of
-  the vault again, because a tonne carried by this hull always takes about a tonne of hull.
-- **With the ring holed and its air gone,** the column stops pulling and the hull carries 59,300 t outward there, 7% more than any column
-  pulls. The check puts the unthickened plate at 400 to 455 MPa then, over its working stress and under the steel's yield (650 to 690).
-- **The column needs legs.** On the middle of the vault's 1.8 m roof it would strain that slab to 260 to 315 MPa (the check). Split in the
-  deck's 5 m into legs that land on the walls (J), it takes about 560 t of steel and the slab carries nothing.
+- **It stands on the ring's own frame,** the girders and ribs under the halls' floor that every ring needs to hold its hull against the air
+  ([the ring's frame](../2026-12-23-ring-frame/README.md)). With the roof recommended there, the hull round it is up to 16%
+  thicker and the steel about 38,000 t a vault, because a tonne carried by this hull always takes about a tonne of hull.
+- **If the roof keeps its 222 m vaults,** a column can stand on the block and hold it: each pulls the hull inward with about 55,000 t, against
+  the vault's 50,500 (`cradle.js`).
 - **The ring goes oval by about a metre** in its 4.6 km under the two vaults. It can be built that much the other way.
-
-**What it depends on, and nobody has designed:**
-1. **The columns must go down to the hull.** The generator ends them at the street.
-2. **The frame between the columns.** The hull's steel is sized for its hoop alone. The air's push on it, 10.3 t/m2, has to reach the
-   columns, 222 m apart along the ring. A first size: 0.6 t a square metre of hull if the frame may be 18 m deep, which would cut every
-   hangar hall, and 3.8 if it must fit the 2 m floor zone, two thirds of the hull again. The hull needs this with or
-   without a vault, and it is in no weight we give.
-
-**What the check corrected:** the airless case, the frame's room, the slab under the column, ends that nothing holds round, a buckling plate, and an
-old patch counted without what it would have taken away.
 
 ## 6. Staying cold with no power
 
