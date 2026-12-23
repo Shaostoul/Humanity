@@ -210,10 +210,11 @@ class Page {
     return card;
   }
 
-  /** A coin's book, under its note: that none of it is the server's money, since when it is complete, the
-   * coin's own facts, then one bar for each kind of line and what is held. */
+  /** A coin's book, under its note: that none of it is the server's money, which wallets it counts, since
+   * when it is complete, the coin's own facts, then one bar for each kind of line and what is held. */
   coinBook(card, book) {
     card.appendChild(el('p', '', t('books.coin_apart')));
+    card.appendChild(el('p', '', t('books.covers', { covers: book.covers })));
     if (book.complete_since) card.appendChild(el('p', '', t('books.complete_since', { day: dayWords(book.complete_since) })));
     this.coinFacts(card, book);
     const bars = coinBars(this.b, book.id);

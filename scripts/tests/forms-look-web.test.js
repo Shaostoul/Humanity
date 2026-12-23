@@ -7,8 +7,8 @@
 // What it proves:
 //  1. Each page is in the shared frame, on the shared widgets, with nothing bold and every control hinted.
 //  2. A form's row is theme.css's, its words as wide as widgets::form_row's, on every page that has one.
-//  3. On the screen Donate's title, cards, circle and buttons, and the monthly figures, have the sizes and
-//     colours of src/gui/pages/donate.rs and donate_figures.rs, and a card is as wide as its words.
+//  3. On the screen Donate's title, cards, circle and buttons have the sizes and colours of
+//     src/gui/pages/donate.rs, and a card is as wide as its words (its Money part: money-web.test.js).
 //  4. Organisations has its buttons right of the title, and its forms are the app's rows with round choices
 //     (src/gui/pages/orgs.rs).
 //  5. Recovery's words are the app's (settings.recovery.*), its four cards look like it, and taking the
@@ -62,8 +62,6 @@ test.after(async () => { if (browser) await browser.close(); if (server) server.
 
 const FUNDING = {
   enabled: true, goal_usd: 250, goal_label: 'a month for servers and tools',
-  channels: [{ name: 'Patreon', link: 'https://www.patreon.com/x', monthly_usd: 20, as_of: '2026-11-22' }],
-  costs: [{ name: 'Servers and domain names', monthly_usd: 41, as_of: '2026-11-22' }],
   addresses: [{ network: 'Solana (SOL)', type: 'address', value: 'So1anaExampleAddress11111111111111111111111', label: 'Send SOL or SPL tokens' }],
 };
 
@@ -124,12 +122,12 @@ const signedIn = async () => {
   };
 };
 
-test("Donate's title, cards and figures have the app's sizes and colours", { skip }, async () => {
-  const d = await (await open('donate', 1280, '.figures-sentence'))(() => ({ ...theme(), title: look('.donate-hero h1'), sub: look('.donate-hero .donate-for'), head: look('.donate-section h2'), icon: look('.donate-icon'), name: look('.donate-head .donate-name, .donate-head h3'), url: look('.donate-url'), sentence: look('.figures-sentence'), amount: look('.figures-amount'), asof: look('.figures-asof'), goal: look('.goal-amount'), cards: [...document.querySelectorAll('.donate-card')].filter((e) => e.offsetWidth).map((e) => look(e).wide), page: look('#page-app').wide, bold: bold() }));
+test("Donate's title, cards and goal have the app's sizes and colours", { skip }, async () => {
+  const d = await (await open('donate', 1280, '.goal-amount'))(() => ({ ...theme(), title: look('.donate-hero h1'), sub: look('.donate-hero .donate-for'), head: look('.donate-section h2'), icon: look('.donate-icon'), name: look('.donate-head .donate-name, .donate-head h3'), url: look('.donate-url'), goal: look('.goal-amount'), cards: [...document.querySelectorAll('.donate-card')].filter((e) => e.offsetWidth).map((e) => look(e).wide), page: look('#page-app').wide, bold: bold() }));
   assert.ok(Math.abs(parseFloat(d.title.size) - parseFloat(d.size['3xl']) - 8) < 0.1, 'the title 8 larger than the title size');
-  assert.deepEqual([d.sub.size, d.head.size, d.name.size, d.goal.size, d.asof.size], [d.size.xl, d.size.xl, d.size.xl, d.size['3xl'], d.size.sm], 'the sizes');
+  assert.deepEqual([d.sub.size, d.head.size, d.name.size, d.goal.size], [d.size.xl, d.size.xl, d.size.xl, d.size['3xl']], 'the sizes');
   assert.deepEqual([d.icon.wide, d.icon.tall, d.icon.round, d.icon.hue], [44, 44, '50%', 'rgb(255, 255, 255)'], 'paint_icon: a circle 44 across, its letters white');
-  assert.deepEqual([d.url.hue, d.sentence.hue, d.amount.hue, d.goal.hue, d.asof.hue], [d.hue.info, d.hue.accent, d.hue.accent, d.hue.accent, d.hue['text-muted']], 'the colours');
+  assert.deepEqual([d.url.hue, d.goal.hue], [d.hue.info, d.hue.accent], 'the colours');
   assert.ok(d.cards.length > 3 && Math.min(...d.cards) < d.page - 200, 'a card is as wide as its words: ' + d.cards);
   assert.deepEqual(d.bold, [], 'nothing bold');
 });
@@ -182,7 +180,7 @@ test("Recovery says the app's words, and taking the pieces back asks on the page
 });
 
 test('a phone holds each page', { skip }, async () => {
-  const at = { donate: '.figures-sentence', orgs: '.og-head', recovery: '#mine-status > p' };
+  const at = { donate: '.goal-amount', orgs: '.og-head', recovery: '#mine-status > p' };
   for (const p of PAGES) {
     const run = await open(p, 412, at[p]);
     if (p !== 'donate') await run(signedIn);
