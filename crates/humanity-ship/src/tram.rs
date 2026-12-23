@@ -23,7 +23,7 @@ use std::path::Path;
 use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
 
-use crate::home_structure::{FloorSlab, HomeStructure, InteriorWall, PlacedLight};
+use crate::home_structure::{FloorSlab, HomeStructure, InteriorWall, PlacedLight, ShellCut};
 use crate::ship_structure::{ShipStructure, ShipZone};
 use crate::wall_collision::{SegmentKind, WallSegment};
 
@@ -606,6 +606,18 @@ impl ShipStructure {
                 Some(Track { line, from, stops_m: mids.iter().map(|m| f64::from(m.x) - f64::from(from.x)).collect() })
             })
             .collect()
+    }
+
+    /// Zone `zi`'s edge along the track, when it is a tram stop's platform: open to the walk wherever its
+    /// design leaves it open, though no zone lies beyond it, only the track. What holds a person back there
+    /// is the platform's own glass wall and its doors, shut but for a car standing at them (`Track::door`).
+    pub fn platform_edge_cuts(&self, zi: usize) -> Vec<ShellCut> {
+        let Some(z) = self.zones.get(zi) else { return Vec::new() };
+        if !self.trams.iter().flat_map(|l| &l.calls_at).any(|s| platform_id(s) == z.id) {
+            return Vec::new();
+        }
+        let open = crate::ship_structure::open_stretches(&z.body, (0.0, 0.0, 0.0), 0);
+        open.into_iter().map(|(from, to)| ShellCut { edge: 0, at: from, width: to - from, base: 0.0, height: z.body.height }).collect()
     }
 
     /// Whether zone `id` is a tram stop's hall or platform.
