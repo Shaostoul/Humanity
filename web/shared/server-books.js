@@ -408,9 +408,6 @@ export function ontoPublished(published, draft) {
 const monthCents = (twelfths) => Math.floor((twelfths + 6) / 12);
 const itemTwelfths = (i) => (i.ended ? 0 : i.every === 'month' ? itemCents(i) * 12 : itemCents(i));
 
-/** What an item comes to in an ordinary month, in cents. */
-export const itemMonth = (i) => monthCents(itemTwelfths(i));
-
 /** An ordinary month of the books that count for the server, in cents. */
 export function ordinaryMonth(b) {
   const counting = new Set(b.books.filter((k) => k.counts_for_server).map((k) => k.id));

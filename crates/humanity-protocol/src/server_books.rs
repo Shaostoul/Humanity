@@ -767,11 +767,6 @@ fn item_twelfths(i: &Item) -> i64 {
     }
 }
 
-/// What an item comes to in an ordinary month, in cents.
-pub fn item_month(i: &Item) -> i64 {
-    month_cents(item_twelfths(i))
-}
-
 /// An ordinary month of the books that count for the server, in cents: what comes in and what goes out.
 /// Worked out from the regular items alone; a payment in the history never moves it.
 pub fn ordinary_month(b: &Books) -> (i64, i64) {
