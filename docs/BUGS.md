@@ -11292,3 +11292,17 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: `scripts/tests/deploy-commit.test.js`, which runs the workflow's own lines on a scratch server whose main has
   moved on, seen red on the old line.
 - **Not covered**: a program and data files of the same commit are still swapped one after the other, seconds apart.
+
+## BUG-705: every tree and bush further off was drawn plain white (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the homestead lane, in the pictures of a run in the game.
+- **What a person met**: the ship's fruit trees, palms and berry bushes were white from a few tens of metres on, all round the
+  ring. Close by the same plants had their colours, and a plant built from a recipe was right at any distance.
+- **Cause**: a plant far off is drawn as a picture baked from its model (docs/design/plant-impostors.md), and the bake read the
+  model's texture from `Material::albedo_texture`. Since `387075d451` (the same morning: models carry smaller copies of their
+  textures) `give_picture` keeps the texture in the material's bind groups alone and leaves that field empty, so the bake took
+  its other branch, the material's base colour, which is white for a model with a texture.
+- **Fix**: a material's pair of bind groups (`AlbedoBindGroup`) holds the view of the picture it draws, and
+  `Renderer::bake_impostor` reads that.
+- **Held by**: the pair itself. It has one constructor and cannot be built without the view, so the bake can no longer take a
+  textured material for a plain one. The materials that share a texture copy the pair whole.

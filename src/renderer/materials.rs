@@ -368,7 +368,7 @@ impl Renderer {
     /// pack worn in another colour, or hair's fringe pass beside its core. None when `src` has no
     /// texture of its own.
     pub fn add_material_like(&mut self, src: usize, base_color: [f32; 4], roughness: f32, material_type: f32, params2: [f32; 4]) -> Option<usize> {
-        let groups = self.materials.get(src)?.albedo_bind_group.as_ref().map(|g| super::AlbedoBindGroup { colour: g.colour.clone(), shadow: g.shadow.clone() })?;
+        let groups = self.materials.get(src)?.albedo_bind_group.clone()?;
         let idx = self.add_material_full(base_color, 0.0, roughness, material_type, 0.0);
         self.materials[idx].albedo_bind_group = Some(groups);
         self.update_material_params2(idx, params2);
@@ -404,7 +404,7 @@ impl Renderer {
     /// Point material `dst` at the texture material `src` holds (shared, as `add_material_like`):
     /// a released garment's other colours and its fringe pass, once its texture is read again.
     pub fn share_material_texture(&mut self, dst: usize, src: usize) {
-        let groups = self.materials.get(src).and_then(|m| m.albedo_bind_group.as_ref()).map(|g| super::AlbedoBindGroup { colour: g.colour.clone(), shadow: g.shadow.clone() });
+        let groups = self.materials.get(src).and_then(|m| m.albedo_bind_group.clone());
         if let (Some(groups), Some(mat)) = (groups, self.materials.get_mut(dst)) {
             mat.albedo_bind_group = Some(groups);
         }
