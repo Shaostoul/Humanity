@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2324 Rust files (1,084,348 lines) under `src/` and `crates/*/src/`; 238 JavaScript files (143,484 lines) under `web/`.
+2324 Rust files (1,084,363 lines) under `src/` and `crates/*/src/`; 238 JavaScript files (143,484 lines) under `web/`.
 
 ## Folders
 
@@ -445,7 +445,7 @@
 - `structure.rs` (1278): Structural building pieces (v0.583): the data-driven registry for every NON-machine, NON-wall buildable element -- stairs, ramps, ladders, elevators, teleporters, train platforms, roads, ... Main items: StructureKind, MeshShape, GuardSpec, HandrailSpec, StructureType, ZoneType, ZoneFiller, NarrowFiller (+30 more).
 - `sunline.rs` (220): `data/ship/sunline.ron`: THE SUNLINE, the generated ship's own light (master plan 3.2 and 3.13; docs/design/ship-generator.md section 9, rung 3). Main items: Level, Sunline, Light, SUNLINE_FILE.
 - `test_homes.rs` (40): THE TEST HOMES (2026-12-18, the ship generator's goal 3): the two-storey homestead and the bit of the seed ship round it, frozen in tests/fixtures/homes/ when the seed ship and its homes were delet... Main items: two_storey_homestead, two_storey_ship_unassembled, two_storey_ship, TWO_STOREY_KIND, TWO_STOREY_HOUSEHOLDS, TWO_STOREY_HOMESTEAD_RON, TWO_STOREY_SHIP_RON.
-- `tram.rs` (559): THE TRAM'S TIMETABLE (home-grid.md section 12.6 and section 15 rung 7): where every car of a line is at a moment, and whether its doors are open, from the moment alone. Main items: TramStop, StopHead, StopRoom, TramLine, Car, Bench, Running, CarAt (+8 more).
+- `tram.rs` (572): THE TRAM'S TIMETABLE (home-grid.md section 12.6 and section 15 rung 7): where every car of a line is at a moment, and whether its doors are open, from the moment alone. Main items: TramStop, StopHead, StopRoom, TramLine, Car, Bench, Running, CarAt (+8 more).
 - `transit.rs` (216): Transit links (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"): the jumps aboard that are not walking. Main items: TransitLink.
 - `wall_collision.rs` (1703): First-person wall + door collision for the home_structure (v0.556). Main items: SegmentKind, WallSegment, door_panel_segment, wall_segments, wall_segments_with_shell_cuts, sight_segments_with_shell_cuts, ship_wall_segments, ship_sight_segments (+10 more).
 - tests: `crossing_tests.rs`, `doorway_tests.rs`, `finds_tests.rs`, `furniture_fit_tests.rs`, `greenhouse_tests.rs`, `home_exterior_tests.rs`, `home_program_tests.rs`, `home_structure_mesh_tests.rs`, `home_vantage_tests.rs`, `homestead_layout_tests.rs`, `house_move_tests.rs`, `lamps_tests.rs`, `levels_tests.rs`, `open_shell_tests.rs`, `refuge_tests.rs`, `respawners_tests.rs`, `room_trim_tests.rs`, `route_tests.rs`, `tram_tests.rs`, `unread_file_tests.rs`, `web_plan_tests.rs`

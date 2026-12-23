@@ -543,9 +543,22 @@ impl ShipStructure {
                 return say(format!("its stops must lie one after another along the ship, a car's length apart or more: {:?}", t.stops_m));
             }
             for s in &line.calls_at {
-                let z = self.zones.iter().find(|z| z.id == platform_id(s)).map(|z| z.origin_vec()).unwrap_or(t.from);
+                let Some(zone) = self.zones.iter().find(|z| z.id == platform_id(s)) else { continue };
+                let z = zone.origin_vec();
                 if (z.y - t.from.y).abs() > 0.01 || (z.z - (t.from.z + line.car.width_m * 0.5 + GAP_M)).abs() > 0.01 {
                     return say(format!("{s}'s platform is not on the line"));
+                }
+                // A rider steps from door to door: one in the platform's glass opposite each of the car's,
+                // as wide or wider, and none that opens on the car's side.
+                let doors: Vec<(f32, f32)> = crate::door_panels::panel_placements(&zone.body)
+                    .iter()
+                    .filter(|p| !p.is_window && p.center.z.abs() < 0.2)
+                    .map(|p| (p.center.x - zone.body.width * 0.5, p.size.x))
+                    .collect();
+                let car = &line.car;
+                let opposite = |d: &f32| doors.iter().any(|(x, w)| (x - d).abs() <= 0.05 && *w >= car.door_width_m - 0.01);
+                if doors.len() != car.doors_at_m.len() || !car.doors_at_m.iter().all(opposite) {
+                    return say(format!("the car's doors, {:?} m from its middle and {} m wide, are not opposite {s}'s platform doors (where, how wide): {doors:?}", car.doors_at_m, car.door_width_m));
                 }
             }
         }

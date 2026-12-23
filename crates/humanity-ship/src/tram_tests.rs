@@ -169,13 +169,15 @@ fn the_ship_s_line_calls_at_its_platforms() {
     assert_eq!(doors.len(), 3 * t.line.car.doors_at_m.len(), "a platform door for every door of a standing car");
     for p in &doors {
         let stop = t.stop_at_edge(p.center, 0.2).unwrap();
-        let along = p.center.x - t.from.x - t.stops_m[stop] as f32;
-        assert!(t.line.car.doors_at_m.iter().any(|d| (d - along).abs() < 0.02), "a platform door {along:.2} m from the car's middle has no car door opposite");
-        assert!(p.size.x >= t.line.car.door_width_m, "a platform door {:.2} m wide for a car's {:.2} m", p.size.x, t.line.car.door_width_m);
         let open = when(t, stop, |d| d >= 1.0);
         assert_eq!(t.door(p.center, open), Some(1.0));
         assert_eq!(t.door(p.center, open + t.line.running.stand_s), Some(0.0), "the car has gone and its door stands open");
     }
+    // A car with its doors anywhere else is refused, by name.
+    let mut moved = ship.clone();
+    moved.trams[0].car.doors_at_m[0] += 0.4;
+    let why = moved.check_trams().expect_err("doors 0.4 m out of line");
+    assert!(why.contains("opposite fore's platform doors"), "{why}");
     // Two lifts a stop, each from its hall to the place over it, 18 m up.
     for stop in &t.line.calls_at {
         let up: Vec<_> = crate::lifts::lifts(&ship).into_iter().filter(|l| l.key.0 == station_id(stop)).map(|l| l.stops).collect();

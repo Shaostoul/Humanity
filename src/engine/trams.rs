@@ -12,7 +12,7 @@
 //! lost in a car that has since gone on. It is stood on the nearest platform, and the relay is told how
 //! (`MoveDecl::OffTheTrack`).
 //!
-//! WHAT IT COSTS. Nothing is drawn and no lamp lit but near the track's own depth; near it, 18 blocks for
+//! WHAT IT COSTS. Nothing is drawn and no lamp lit but near the track's own depth; near it, 14 blocks for
 //! the whole tunnel, its fittings to `FITTINGS_M` each way and a car of a few hundred triangles.
 
 use std::collections::BTreeMap;
