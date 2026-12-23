@@ -94,4 +94,22 @@
         room_type: "shop",
         items: ["notice_board"],
     ),
+    // The two Commons (docs/design/home-grid.md section 11.6, 2026-12-23): the first-aid rooms, the
+    // mending rooms and sheds, the glasshouse and the lockers.
+    (
+        room_type: "room_utility",
+        items: ["first_aid_kit", "cabinet", "wash_basin"],
+    ),
+    (
+        room_type: "room_workshop",
+        items: ["workbench", "tool_cabinet"],
+    ),
+    (
+        room_type: "room_garden",
+        items: ["harvest_bin"],
+    ),
+    (
+        room_type: "room_entry",
+        items: ["locker", "locker", "bench_seating"],
+    ),
 ]

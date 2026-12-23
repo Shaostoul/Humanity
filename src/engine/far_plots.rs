@@ -317,7 +317,7 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
 
 /// The places that stand as themselves (streets, halls, the square) as the light in the shade sees them
 /// from above: `frame` is where the ring's frame stands in the world, `x0` its fore end in it. The home
-/// pods hang under the deck.
+/// pods and the trams' halls and platforms lie under the deck.
 fn places(ship: &ShipStructure, finishing: Option<&Finishing>, frame: glam::DVec3, x0: f64, bare: ([f32; 3], f32)) -> Vec<Place> {
     let of = |z: &ShipZone| {
         let ground = Ground { along_m: z.body.width, around_m: z.body.depth };
@@ -327,7 +327,7 @@ fn places(ship: &ShipStructure, finishing: Option<&Finishing>, frame: glam::DVec
         let at = [f64::from(z.origin.2) - frame.z, f64::from(z.origin.0) - frame.x - x0];
         Some(Place { at, size: [f64::from(z.body.depth), f64::from(z.body.width)], seen })
     };
-    ship.zones.iter().filter(|z| !z.is_home_pod()).filter_map(of).collect()
+    ship.zones.iter().filter(|z| !z.is_home_pod() && !ship.is_tram_stop(&z.id)).filter_map(of).collect()
 }
 
 /// What a floor reflects over all, linear: each cell its picture's smallest copy (one texel, the square
