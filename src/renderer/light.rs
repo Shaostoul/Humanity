@@ -267,7 +267,8 @@ pub fn gpu_packed_with_slabs(l: &RoomLight, first: u32, count: u32, plane: f32) 
 
 /// THE LAMPS' REACH (2026-12-22): one box round every light's range, so the shader's light loop is
 /// skipped whole for a fragment no lamp can touch. Rows for `CameraUniforms::lamp_reach`: row 0 =
-/// the box's centre, w = 1 while it holds; row 1 = its half size. Each light already adds exactly
+/// the box's centre, w = 1 while it holds; row 1 = its half size, w = 1 while the box's slices say
+/// which lamps reach each part of it (lamp_slabs.rs; set where they are uploaded). Each light already adds exactly
 /// nothing at its range or past it (the loop's own reject), so leaving the loop out there changes no
 /// pixel; it saves asking up to 256 lamps for each pixel of the world ship, 25 of a 36 ms frame
 /// looking up from the home. A line light reaches from both its ends. Zeros (never skip) with no
