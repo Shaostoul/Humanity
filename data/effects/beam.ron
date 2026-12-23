@@ -4,7 +4,7 @@
 (
     lasts_s: 0.0,
     layers: [
-        Beam(from: (0.0, 0.0, 0.0), to: (0.0, 0.0, 3.0), rise_s: 0.15, width_m: 0.07, color: (1.0, 0.24, 0.12), light: 4.0, beads: 2.5, beads_speed: 1.1),
+        Beam(from: (0.0, 0.0, 0.0), to: (0.0, 0.0, 3.0), rise_s: 0.15, width_m: 0.07, color: (1.0, 0.24, 0.12), light: 4.0, beads: 3.0, beads_speed: 0.0),
         Light(from: (0.0, 0.0, 0.3), color: (1.0, 0.3, 0.15), power: 2.5, reach_m: 4.0),
     ],
     // Nothing runs along it.

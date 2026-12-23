@@ -21,10 +21,13 @@ goes on (0 is to the end); and `from`, where: (sideways, up, the way the effect 
 Colours are (red, green, blue), 0 to 1. A list such as `strength: [0.0, 1.0, 0.5, 0.0]` is how something
 changes through its time, in as many steps as you like, evenly spaced.
 
-However a file is written, the screen never flashes more than three times in a second: the light or the
-burst that would be the fourth is left out, and its sound still comes. What moves in an effect never makes a
-place flicker either: lines, patches and beads that would go past one point more than three times in a second
-go slower, and a bolt goes over into its new way in no less than a third of a second.
+However a file is written, the screen never flashes more than three times in a second. The game lets two flashes
+through in a second (one with Reduce motion on), since one light that fades beside another that still comes up makes a
+third; a light or a burst that would be one more is left out, and its sound still comes. So an effect is drawn whole
+when it flashes twice in a second at most: each thing in it that grows is a flash for as long as it grows and a second
+more, and all its lights that come up together are one. What moves in an effect never makes a place flicker either:
+lines, patches, beads and a trail that goes round pass one point at most once in three seconds, and a bolt takes that
+long to go over into its next way. What asks for more goes that fast and no faster.
 
 ## The kinds of layer
 

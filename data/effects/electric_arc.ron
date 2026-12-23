@@ -4,7 +4,7 @@
 (
     lasts_s: 0.0,
     layers: [
-        Beam(from: (-0.35, 0.35, 0.0), to: (0.35, 0.35, 0.0), width_m: 0.035, color: (0.55, 0.68, 1.0), light: 6.0, jagged: 0.16, forks: 2, again_s: 0.4),
+        Beam(from: (-0.35, 0.35, 0.0), to: (0.35, 0.35, 0.0), width_m: 0.035, color: (0.55, 0.68, 1.0), light: 6.0, jagged: 0.16, forks: 2, again_s: 5.0),
         Light(from: (0.0, 0.35, 0.0), color: (0.6, 0.72, 1.0), power: 3.0, reach_m: 4.0, waver: 0.045),
     ],
     // One arc that stays as it is.
