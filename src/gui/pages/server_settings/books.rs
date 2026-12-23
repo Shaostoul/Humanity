@@ -26,7 +26,7 @@ use humanity_protocol::server_books::{
 };
 use humanity_protocol::server_books_edit::{apply, Edit};
 
-use crate::gui::pages::money::{self, day_words, entry_amount, entry_mark, held_after_words, item_amount, item_when, post_words, trade_words};
+use crate::gui::pages::money::{self, day_words, entry_amount, entry_mark, held_after_words, item_amount, item_when, kind_words, post_words, trade_words};
 use crate::gui::server_books::{self as desk, Published, Said, Shown};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, AlertKind, Hint, TouchField};
@@ -415,7 +415,7 @@ fn one_book(ui: &mut egui::Ui, theme: &Theme, b: &Books, published: &Books, book
         for i in items {
             let seen = published.items.iter().any(|p| p.id == i.id);
             let marked = published.items.iter().any(|p| p.id == i.id && !p.ended.is_empty());
-            let words = format!("{}: {}. {}", i.paid_to_or_by, i.name, side_word(i.in_or_out));
+            let words = format!("{}: {}. {}", i.paid_to_or_by, i.name, side_words(i.in_or_out, &i.kind));
             written(ui, theme, List::Item, &i.id, seen, marked, !i.ended.is_empty(), press, ed, Form::Item(i.clone()), |ui| {
                 ui.label(RichText::new(words).size(theme.font_size_body).color(theme.text_primary()));
                 ui.label(RichText::new(item_amount(i)).size(theme.font_size_body).strong().color(theme.text_primary()));
@@ -439,7 +439,7 @@ fn one_book(ui: &mut egui::Ui, theme: &Theme, b: &Books, published: &Books, book
             } else if e.promotion {
                 (format!("{}: {}. {}", e.paid_to_or_by, e.name, t("books_admin.form_promotion")), format!("{}. {}", entry_amount(e), post_words(e)))
             } else {
-                (format!("{}: {}. {}", e.paid_to_or_by, e.name, side_word(e.in_or_out)), entry_amount(e))
+                (format!("{}: {}. {}", e.paid_to_or_by, e.name, side_words(e.in_or_out, &e.kind)), entry_amount(e))
             };
             let change = if e.is_trade() { Form::Trade(e.clone()) } else { Form::Entry(e.clone(), false) };
             written(ui, theme, List::Entry, &e.id, seen, marked, !e.corrected.is_empty(), press, ed, change, |ui| {
@@ -481,9 +481,12 @@ fn open(ed: &mut Editor, f: Form) {
     ed.problem = None;
 }
 
-/// "money out", or "money in".
-fn side_word(way: Way) -> &'static str {
-    t(if way == Way::Out { "books_admin.out" } else { "books_admin.in" })
+/// "Money out", or "Money in. Tips": the kind of income it is said after it.
+fn side_words(way: Way, kind: &str) -> String {
+    match way {
+        Way::Out => t("books_admin.out").to_string(),
+        Way::In => format!("{}. {}", t("books_admin.in"), kind_words(kind).0),
+    }
 }
 
 /// "The coin bought", or "The coin sold": the form's own title.
@@ -632,6 +635,42 @@ fn who_field(ui: &mut egui::Ui, theme: &Theme, b: &Books, book: &str, way: Way, 
     ui.add_space(theme.spacing_xs);
 }
 
+/// The kinds of income an owner chooses from (`data/donate/income_kinds.json`, the website's too): another
+/// kind is another id there and its two lines of words, and no code.
+fn income_kinds() -> Vec<String> {
+    #[derive(serde::Deserialize)]
+    struct File {
+        kinds: Vec<String>,
+    }
+    // reuse: site: the parsed list, kept while the file's modified time matches (`reuse::keeps`, in
+    // gui/kept_json.rs); with the switch off the file is read again every time.
+    static KINDS: crate::gui::kept_json::KeptJson<File> = crate::gui::kept_json::KeptJson::new("donate/income_kinds.json");
+    KINDS.get().map(|f| f.kinds.clone()).unwrap_or_default()
+}
+
+/// What kind of income a line is: a button for each kind, whose hint is the sentence that says what it
+/// means, and that sentence again under them for the one chosen. Nothing is chosen beforehand: a commission
+/// taken for a tip would be a wrong thing said in public.
+fn kind_field(ui: &mut egui::Ui, theme: &Theme, kind: &mut String) {
+    let kinds = income_kinds();
+    line(ui, theme, t("books_admin.kind"));
+    // A line may have a kind this app's list lacks: shown as chosen, so opening it to change its amount
+    // does not lose it.
+    let other = (!kind.is_empty() && !kinds.contains(kind)).then(|| kind.clone());
+    ui.horizontal_wrapped(|ui| {
+        for k in kinds.iter().chain(&other) {
+            let (name, what) = kind_words(k);
+            if widgets::Button::secondary(name).active(k == kind).hint_dyn(&what).show(ui, theme) {
+                *kind = k.clone();
+            }
+        }
+    });
+    if !kind.is_empty() {
+        line(ui, theme, t_dyn(&kind_words(kind).1));
+    }
+    ui.add_space(theme.spacing_xs);
+}
+
 /// The line being written, and Save. It stays open, with the reason, when the line is not right.
 fn form(ui: &mut egui::Ui, theme: &Theme, b: &Books, published: &Books, ed: &mut Editor, press: &mut Option<Edit>) {
     let Some(mut f) = ed.form.take() else { return };
@@ -682,6 +721,9 @@ fn form(ui: &mut egui::Ui, theme: &Theme, b: &Books, published: &Books, ed: &mut
             Form::Item(i) => {
                 who_field(ui, theme, b, &i.book, i.in_or_out, &mut i.paid_to_or_by);
                 field(ui, theme, "books_admin.what_for", &mut i.name, rules::NAME_MAX, "books_admin.what_for_example", "books_admin.what_for_hint");
+                if i.in_or_out == Way::In {
+                    kind_field(ui, theme, &mut i.kind);
+                }
                 money_fields(ui, theme, &mut i.amount, &mut i.currency, &mut i.usd_about, "books_admin.usd_about");
                 ui.horizontal_wrapped(|ui| {
                     if widgets::Button::secondary(t("books_admin.every_month")).active(i.every == Every::Month).hint("books_admin.every_month_hint").show(ui, theme) {
@@ -713,6 +755,9 @@ fn form(ui: &mut egui::Ui, theme: &Theme, b: &Books, published: &Books, ed: &mut
                     let usd_label = if in_coin { "books_admin.usd_maybe" } else { "books_admin.usd_then" };
                     who_field(ui, theme, b, &e.book, e.in_or_out, &mut e.paid_to_or_by);
                     field(ui, theme, "books_admin.what_for", &mut e.name, rules::NAME_MAX, "books_admin.what_for_example", "books_admin.what_for_hint");
+                    if e.in_or_out == Way::In {
+                        kind_field(ui, theme, &mut e.kind);
+                    }
                     money_fields(ui, theme, &mut e.amount, &mut e.currency, &mut e.usd_then, usd_label);
                 }
                 field(ui, theme, "books_admin.entry_note", &mut e.note, rules::ENTRY_NOTE_MAX, "books_admin.entry_note_example", "books_admin.entry_note_hint");

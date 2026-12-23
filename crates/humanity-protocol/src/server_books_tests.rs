@@ -162,7 +162,7 @@ fn a_coins_book_is_apart_from_the_servers_money() {
         assert_eq!((x.month, x.total, x.bars.len()), (y.month, y.total, y.bars.len()));
     }
     let bars = coin_bars(&b, "coin");
-    let named: Vec<_> = bars.iter().map(|x| serde_json::json!({ "kind": x.kind.as_str(), "who": x.who, "count": x.count, "sums": x.sums, "coins": x.coins, "entries": x.entries })).collect();
+    let named: Vec<_> = bars.iter().map(|x| serde_json::json!({ "kind": x.kind.as_str(), "who": x.who, "count": x.count, "sums": x.sums, "coins": x.coins, "entries": x.entries, "kinds": x.kinds })).collect();
     assert_eq!(serde_json::Value::from(named), fix["coin_bars"]);
     // In plain numbers, so the fixture is not its own judge: 0.2 SOL and 30 dollars were paid for two
     // promotions, and the line with a zero too many is not in either.
@@ -172,6 +172,47 @@ fn a_coins_book_is_apart_from_the_servers_money() {
     let coin = b.books.iter().find(|k| k.coin == "SMPL").unwrap();
     assert_ne!(coin.note_for("zh"), coin.note);
     assert_eq!(coin.note_for("fr"), coin.note, "never nothing");
+}
+
+/// THE SAME WORD ON BOTH SIDES, AND THE FIGURES NEVER MIX (operator, 2026-12-23): a coin's fee is a
+/// commission and so may be a line of the server's own income. The server's counts in its month and its
+/// bars; the coin's moves neither, whatever it comes to.
+#[test]
+fn a_coins_commission_and_the_servers_own_never_mix() {
+    let fix = fixture();
+    let today = day(&fix["today"]);
+    let b = books_of(&fix["books"]);
+    let line = b.items.iter().find(|i| i.id == "i-tips").unwrap();
+    let mut own = b.clone();
+    own.items.push(Item { id: "x".into(), paid_to_or_by: "Sample Store".into(), kind: "commission".into(), amount: "2.50".into(), ..line.clone() });
+    assert_eq!(problem(&own, today), None, "a shop's commission needs no new code");
+    assert_eq!(ordinary_month(&own).0, ordinary_month(&b).0 + 250);
+    let income = |b: &Books| group(b, "running", Way::In, today);
+    assert_eq!(income(&own).bars.iter().find(|x| x.who == "Sample Store").unwrap().kinds, ["commission"]);
+    // Ten thousand times the coin's fee, and the server's figures are the same to the cent.
+    let mut rich = own.clone();
+    for e in rich.entries.iter_mut().filter(|e| e.book == "coin" && e.kind == "commission") {
+        e.amount = "12500".into();
+        e.usd_then = "999999".into();
+    }
+    assert_eq!(problem(&rich, today), None);
+    assert_ne!(coin_bars(&rich, "coin"), coin_bars(&own, "coin"));
+    assert_eq!((ordinary_month(&rich), income(&rich)), (ordinary_month(&own), income(&own)));
+}
+
+/// The kinds of income under a name: of the lines that stand, or of all of them when none does.
+#[test]
+fn a_name_says_what_kinds_of_income_it_is() {
+    let fix = fixture();
+    let today = day(&fix["today"]);
+    for k in fix["kinds"].as_array().unwrap() {
+        let b = changed(&fix, k);
+        let (book, who) = (k["book"].as_str().unwrap(), k["who"].as_str().unwrap());
+        let sides = [Way::In, Way::Out].into_iter().flat_map(|way| group(&b, book, way, today).bars).map(|x| (x.who, x.kinds));
+        let coin = coin_bars(&b, book).into_iter().map(|x| (x.who, x.kinds));
+        let got = if book == "coin" { coin.collect::<Vec<_>>() } else { sides.collect() };
+        assert_eq!(serde_json::json!(got.iter().find(|(name, _)| name == who).unwrap().1), k["kinds"], "{}", k["why"]);
+    }
 }
 
 /// What is held: a trade says it too, and only the newest known of a thing can be old.
@@ -219,7 +260,7 @@ fn the_bars_are_the_same_as_the_websites() {
         let bars: Vec<_> = got
             .bars
             .iter()
-            .map(|r| serde_json::json!({ "who": r.who, "month": r.month, "total": r.total, "share": r.share, "items": r.items, "entries": r.entries }))
+            .map(|r| serde_json::json!({ "who": r.who, "month": r.month, "total": r.total, "share": r.share, "items": r.items, "entries": r.entries, "kinds": r.kinds }))
             .collect();
         let got = serde_json::json!({ "book": g["book"], "way": g["way"], "month": got.month, "total": got.total, "by_total": got.by_total, "bars": bars });
         assert_eq!(&got, g);
@@ -268,9 +309,11 @@ fn paid_offers_the_usual_amount_and_moves_the_next_day_on() {
     let e = paid_entry(&mail, "new", today);
     assert_eq!((e.date.as_str(), e.amount.as_str(), e.paid_to_or_by.as_str(), e.regular_item.as_str()), ("2026-11-30", "3.5", "Sample Names", "i-mail"));
     assert_eq!(paid_entry(&b.items[0], "new", today).date, "2026-12-22", "today, when it is paid early");
+    let tips = paid_entry(b.items.iter().find(|i| i.id == "i-tips").unwrap(), "new-2", today);
+    assert_eq!(tips.kind, "tips", "money received is the kind its regular line is");
     assert_eq!(due_after_paid(&mail), "2026-12-30");
     assert_eq!(due_after_paid(&b.items[0]), "2028-03-09");
-    b.entries.push(e);
+    b.entries.extend([e, tips]);
     assert_eq!(problem(&b, today), None);
 }
 

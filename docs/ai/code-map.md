@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2251 Rust files (1,058,520 lines) under `src/` and `crates/*/src/`; 237 JavaScript files (142,561 lines) under `web/`.
+2251 Rust files (1,058,795 lines) under `src/` and `crates/*/src/`; 237 JavaScript files (142,639 lines) under `web/`.
 
 ## Folders
 
@@ -371,7 +371,7 @@
 - `release_hold.rs` (115): Holding back a bad release (2026-11-28; docs/design/platforms.md, rung A2, "Holding back a bad release"; docs/ai/release.md, "When a bad release ships"). Main items: ReleaseHold, plain_reason, check_release_hold_with, check_release_hold, HOLD_NAME, HOLD_SIG_NAME, KIND, HOLD_MAX_BYTES (+1 more).
 - `release_signature.rs` (288): Checking that the project's release keys made a release (the supply-chain root of trust). Main items: SigningPubkeys, ManifestArtifact, ReleaseManifest, ManifestSignature, VerifyOutcome, SignedRelease, embedded_pubkeys, sha256_hex (+11 more).
 - `server_books_edit.rs` (255): What an owner's editor does to their copy of the server's books (2026-12-22, docs/design/money-page.md; the books themselves are `server_books`). Main items: Edit, apply.
-- `server_books.rs` (1089): A server's books (2026-12-22, docs/design/money-page.md): what running a server costs, what comes in, and every payment its owner chose to write down, published by the owner for anyone to read. Main items: Way, Every, Book, Item, Entry, Holding, Books, List (+52 more).
+- `server_books.rs` (1138): A server's books (2026-12-22, docs/design/money-page.md): what running a server costs, what comes in, and every payment its owner chose to write down, published by the owner for anyone to read. Main items: Way, Every, Book, Item, Entry, Holding, Books, List (+52 more).
 - `signed_request.rs` (342): The bytes a person's key signs FOR A SERVER (2026-11-20, round 2 on 2026-11-21; docs/BUGS.md under "signed requests"): a REQUEST (an account export, a bug vote, a vault sync, an admin action, a cha... Main items: request_preimage, identify_preimage, is_identify_nonce, audience_of, canonical_audience, is_canonical_key, body_hash, starts_with_signing_domain (+5 more).
 - `strict_json.rs` (175): Strict JSON (BUG-517, 2026-12-13): the one way both apps read a signed JSON text they hold whole, so the same bytes give the same answer on the desktop, on the website and on a relay. Main items: parse, exact_fields, uint, whole_number, canonical_b64, is_lower_hex, MAX_SAFE_INTEGER, MAX_NESTING.
 - `strip_heif_metadata.rs` (1848): HEIF and AVIF still picture metadata removal, in place (privacy hardening, 2026-10-11). Main items: HeifKind, HeifStrip, is_heif_still, strip_heif_metadata_in_place, strip_heif_metadata_in_buffer, HEIF_BRANDS.
@@ -1094,7 +1094,7 @@
 - `loaders.rs` (1627): Every `data/` file the GUI reads, and the shapes it reads them into. Main items: StudioScenePreset, StudioSourcePreset, Place, HomesteadDesign, DesignRoom, Size3, RoomRequirements, DesignTier (+54 more).
 - `map_credit.rs` (104): THE MAP CREDIT, drawn by its own layer (whole-Earth maps rung 1, 2026-11-09; docs/design/whole-earth-maps.md section 11 and the finding docs/reference/findings/2026-11-08-whole-earth-map-data.md, i... Main items: visible, draw.
 - `mine_tasks.rs` (602): Tasks of my own ("Mine", docs/design/tasks.md rung 1, 2026-11-02; fixes BUG-217): the records, the merge, the notes to myself that carry them between my devices, and the encrypted file that keeps t... Main items: Record, MineTasks, is_id, new_id, wins, is_note, note_texts, pack_notes (+7 more).
-- `mod.rs` (977): egui GUI system for the native desktop client. Main items: DonateAddress, PassphraseMode, ServerInfo, LauncherWhere, LauncherHome, GuiPage, GuiState, VERSION.
+- `mod.rs` (976): egui GUI system for the native desktop client. Main items: DonateAddress, PassphraseMode, ServerInfo, LauncherWhere, LauncherHome, GuiPage, GuiState, VERSION.
 - `names.rs` (119): What a page calls a thing that a data file names by its id: an item, a plant, a station, a kind (2026-12-22, the Chinese translation). Main items: readable, kind, market, item, plant, station.
 - `navigation.rs` (1102): The top menu as data (docs/design/navigation.md, section 13; rung 1, 2026-11-03; rung 2, the desktop's two rows, the same day). Main items: Category, Item, Outside, Timings, Breadcrumb, Separator, MenuChapters, Chapter (+28 more).
 - `notes_store.rs` (180): Your notes: the desktop Notes page's notes, kept encrypted on this device (kept since 2026-10-24, encrypted since 2026-12-17, BUG-533, GitHub issue 4). Main items: Keep, Save, ready, sync_at, save_if_changed_at, sync, save_if_changed.
@@ -1219,7 +1219,7 @@
 - `dev.rs` (117): Dev page (v0.777) - operator-facing developer tools, the Dev tab's Dev section. Main items: draw.
 - `devlog.rs` (229): The Devlog (built on the desktop 2026-12-17; docs/design/navigation.md section 8, "Devlog, on the desktop"): every release of HumanityOS, newest first, one update card each, a page at a time from t... Main items: DevlogState, FollowLink, FollowFile, new_visit, follow_links, card_sizes, ask, pump_list (+2 more).
 - `diagnostics.rs` (194): Diagnostics dev-HUD overlays (v0.482). Main items: draw, ID.
-- `donate.rs` (725): Donations page: the hero, then the ways to give (data/donate/routes.json: the maintainer on Patreon, not tax-deductible), then more direct links with the server's funding goal, the server's Money p... Main items: draw.
+- `donate.rs` (728): The Donate page: the hero, then the ways to give (data/donate/routes.json: the maintainer on Patreon, not tax-deductible), then more direct links with the server's funding goal, the server's Money... Main items: draw.
 - `escape_menu.rs` (921): The top menu: TWO ROWS since navigation rung 2 (2026-11-03; docs/design/navigation.md, sections 3, 4.1, 7 and 14). Main items: draw_nav_bar, menu_bar, help_button_shown, end_preview, corner_y, rows_height, primary_height, secondary_height (+19 more).
 - `files.rs` (1224): The Files page (called the Media page until 2026-10-19; increment 2 of docs/design/files-showcase.md, 2026-10-11): the pictures, videos, 3D models, sounds and files people on this server chose to s... Main items: Job, FilesAdmin, Place, FilesState, sync_sound, server_here, base_of, host_here (+40 more).
 - `fleet_ledger.rs` (860): THE FLEET LEDGER in the game (2026-10-04): Avatar > The fleet, and Server Settings > ADMIN > Fleet supply. Main items: FleetStore, FleetKindLine, FleetLine, FleetLedger, FleetGive, FleetTotals, FleetView, CounterAsk (+26 more).
@@ -1253,7 +1253,7 @@
 - `medbay.rs` (60): The medbay's "Get treated" (2026-11-21, the operator's call on botulism; systems::medbay). Main items: set_here, set_treatable, ask, take_asked, draw.
 - `mission.rs` (473): Mission: why HumanityOS exists, what it protects, and where the shared work stands, in the server's live numbers (its own page since 2026-12-17; docs/design/navigation.md section 8, "Mission"). Main items: draw, tiles, activity, stat_card, ESSAY, ACCORD.
 - `mod.rs` (198): GUI pages composing widgets into full screens.
-- `money.rs` (595): The Money part of the Donate page (2026-12-22, docs/design/money-page.md): what running a server costs, what comes in, and every payment its owner chose to write down. Main items: Step, View, bar_key, day_words, compare_words, sums_words, share_words, item_amount (+9 more).
+- `money.rs` (632): The Money part of the Donate page (2026-12-22, docs/design/money-page.md): what running a server costs, what comes in, and every payment its owner chose to write down. Main items: Step, View, bar_key, day_words, compare_words, sums_words, share_words, item_amount (+11 more).
 - `notes.rs` (383): Notes page, full notes app with sidebar list, text editor, toolbar with bold/italic markers, word count, auto-save indicator, delete with confirmation. Main items: draw.
 - `orgs_coming_up.rs` (57): Child of gui/pages/orgs.rs (#[path]): the Coming up card on an organisation's page (organisations rung 3d, 2026-12-10, docs/design/organisations.md section 8c.10).
 - `orgs_door.rs` (120): Child of gui/pages/orgs.rs (#[path]): the organisation door's two controls (rung 0, D4 and D5 of docs/reference/research/2026-12-08-org-round8/design.md).
@@ -1567,7 +1567,7 @@
 - `admin_erase.rs` (293): Server Settings > Members: "Erase their data" (section 10i of docs/design/blocking-and-safe-mode.md, 2026-10-10): the action on a member's row, its confirm, and the server's receipt. Main items: draw_row_action, draw_confirm, draw_receipt.
 - `alerts.rs` (242): Server Settings > ADMIN > Alert channels (2026-10-22; docs/design/in-app-ops.md, "Alert channels"): where this server sends a warning when something goes wrong. Main items: masked_words, add_inputs, update_inputs, draw.
 - `all_actions.rs` (295): Server Settings > ADMIN > Every admin action, and the admin log (2026-10-22; docs/design/in-app-ops.md, the north star). Main items: inputs_from_form, draw.
-- `books.rs` (768): Server Settings > The server's books (2026-12-22, docs/design/money-page.md): where a server's owner writes down what the server costs, what comes in, and what was paid, and publishes it as the Mon... Main items: Form, Editor, problem_words, draw, do_edit.
+- `books.rs` (813): Server Settings > The server's books (2026-12-22, docs/design/money-page.md): where a server's owner writes down what the server costs, what comes in, and what was paid, and publishes it as the Mon... Main items: Form, Editor, problem_words, draw, do_edit.
 - `continuous_backup.rs` (581): Continuous backup in Server Settings > ADMIN > Backups (2026-10-22). Main items: draw.
 - `federation.rs` (394): Server Settings > ADMIN > Federation (rebuilt 2026-10-22 on the server's action registry, `federation.*`, src/relay/admin/federation.rs; first built v0.722 on chat commands): the peer servers this... Main items: peer_state_words, link_words, draw.
 - `flood.rs` (227): Server Settings > ADMIN > Flood defense (2026-11-27, docs/design/flood-defense.md, section 7): what the server sees (the attack state, the connections in use, the puzzles asked), the attack switch,... Main items: typed_numbers, draw, LIMITS, TIERS.
@@ -2339,7 +2339,7 @@
 - `recovery-app.js` (553): recovery-app.js: the website's Recovery through trusted people page (/recovery), the mirror of Main items: noble, say, line, button, day, names, getJson, postJson (+24 more).
 - `roadmap-app.js` (238): The Roadmap page (web/pages/roadmap.html). Renders data/roadmap.json, which Main items: createRoadmap, bootInBrowser.
 - `server-settings-app.js` (167): HumanityOS Server settings (the website's page, named Admin until 2026-12-11): the sign-in, and what Main items: el, when, fetchStats, gate, renderHealth, renderActivity, renderList, render (+2 more).
-- `server-settings-books.js` (569): server-settings-books.js: Server settings > The server's books (docs/design/money-page.md, 2026-12-22): Main items: el, watched, names, start.
+- `server-settings-books.js` (594): server-settings-books.js: Server settings > The server's books (docs/design/money-page.md, 2026-12-22): Main items: el, watched, names, incomeKinds, start.
 - `server-settings-console.js` (739): The Server settings page's console on the server's action registry (2026-10-22; Main items: el, btn, box, askFirst, small, status, run, kindWords (+23 more).
 - `settings-account.js` (228): settings-account.js: Settings > Account on the website (2026-12-21, GitHub #87, #88 and #90; Main items: answerWords, createAccountSection, pageIdentity, pageSession, forgetOldAccount, replaceAccount.
 - `settings-app.js` (2733): The web Settings page's script (pages/settings.html): preferences, theme, accessibility, keybinds, devices, notifications, wallet, Vault and backup. Main items: settingsIdentity, loadPrefs, saveEli5Pref, savePref, applyPrefs, showSection, showSectionFromAddress, applyA11yPrefs (+129 more).
@@ -2393,7 +2393,7 @@
 - `hold-confirm.js` (172): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: say, holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (25119): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (25131): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (185): HumanityOS Shared Icon System
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).
@@ -2408,7 +2408,7 @@
 - `mine-tasks.js` (487): ── mine-tasks.js ───────────────────────────────────────────────────────── Main items: clean, newId, gone, clampRecord, rank, wins, isNote, noteTexts (+10 more).
 - `model-inspect.js` (557): ── model-inspect.js ─────────────────────────────────────────────────────── Main items: multiply, compose, nodeMatrix, asBytes, base64Bytes, dataUri, plainName, emptyRule (+15 more).
 - `model-view.js` (1867): ── model-view.js ────────────────────────────────────────────────────────── Main items: fill, thousands, oneDecimal, sizeWords, isModelFile, modelError, asBytes, numbers (+35 more).
-- `money-view.js` (414): money-view.js: the Money part of the Donate page (docs/design/money-page.md, 2026-12-22): what running a Main items: today, dayWords, monthWords, compareWords, shareWords, itemAmount, itemWhen, entryAmount (+9 more).
+- `money-view.js` (440): money-view.js: the Money part of the Donate page (docs/design/money-page.md, 2026-12-22): what running a Main items: today, dayWords, monthWords, compareWords, shareWords, itemAmount, itemWhen, entryAmount (+11 more).
 - `names.js` (162): ── names.js ──────────────────────────────────────────────────────────────── Main items: settled, tidy, everyAlphabet, zeroOf, marksInReason, check, reservedKey, reserved (+2 more).
 - `notes-store.js` (392): ── notes-store.js ──────────────────────────────────────────────────────── Main items: hex, bundle, clampNote, clampEntry, merged, body, listsOf, idbReq (+12 more).
 - `notify-rules.js` (299): ── notify-rules.js ───────────────────────────────────────────────────────── Main items: use, kind, active, muteKey, parseClock, formatClock, inQuiet, quietWindow (+17 more).
@@ -2447,7 +2447,7 @@
 - `secret-field.js` (157): ── secret-field.js ───────────────────────────────────────────────────────── Main items: word, eye, attach, hideAll, scan, start.
 - `self-mail.js` (223): ── self-mail.js ────────────────────────────────────────────────────────── Main items: isSignInFrame, isSelfPut, randomDelay, createSelfMail, hosSelfMailSendNow.
 - `server-books-edit.js` (172): server-books-edit.js: what an owner's editor does to their copy of the server's books, one press at a Main items: money, apply, takeOut.
-- `server-books.js` (623): server-books.js: a server's books (docs/design/money-page.md, 2026-12-22): what running a server Main items: empty, filled, whole, written, problemOf, isLink, words, splitAmount (+31 more).
+- `server-books.js` (638): server-books.js: a server's books (docs/design/money-page.md, 2026-12-22): what running a server Main items: empty, filled, whole, written, problemOf, isLink, words, splitAmount (+32 more).
 - `server-operator.js` (239): Who runs this server (2026-11-30), for the website's privacy page and rules page. Main items: t, el, load, operatorOf, isEmpty, isSaid, longLines, contactNode (+8 more).
 - `server-strip.js` (447): ── server-strip.js ─────────────────────────────────────────────────────── Main items: say, stripLabel, linkedOrigin, samePagePath, switchLinks, protectedHidesServers, mountServerStrip.
 - `settings.js` (573): Humanity Settings Panel Main items: load, save, hexToRgb, darken, applySettings, isOnChat, injectGearButton, togglePanel (+5 more).

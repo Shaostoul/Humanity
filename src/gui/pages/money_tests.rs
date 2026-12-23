@@ -292,6 +292,53 @@ fn a_bar_is_a_button_to_the_keyboard_and_to_a_screen_reader() {
     assert_eq!(node(&out).is_expanded(), Some(true));
 }
 
+/// MONEY THAT CAME IN SAYS WHAT KIND IT IS, on the bar and to a screen reader; open, one sentence says what
+/// each kind means, and with two of them each line says its own. A kind this app has no words for is
+/// another kind of income, never its bare id. A cost has none.
+#[test]
+fn money_that_came_in_says_what_kind_it_is() {
+    let mut b = sample();
+    b.items.iter_mut().find(|i| i.id == "i-video-in").unwrap().kind = "raffle".into();
+    let (tips, ads, commission, other, unknown) = (kind_words("tips").0, kind_words("ads").0, kind_words("commission").0, kind_words("other").0, t("books.kind_unknown"));
+    let mut view = View::default();
+    let mut w = Window::new(412.0);
+    let out = w.money(&b, &mut view, Vec::new());
+    let at = |out: &egui::FullOutput, words: &str| widgets::tint_section::texts_at(out, words);
+    assert_eq!((at(&out, tips).len(), at(&out, ads).len(), at(&out, unknown).len()), (1, 0, 1));
+    assert_eq!(at(&out, &format!("{commission} and {other}")).len(), 1, "both kinds of the prints");
+    assert_eq!(at(&out, commission).len(), 1, "the coin's fee, in its own part");
+    assert!(at(&out, commission)[0].min.y > found(&out, "The example owner's sample coin").unwrap().min.y);
+    assert!(found(&out, "raffle").is_none());
+    let update = out.platform_output.accesskit_update.as_ref().unwrap();
+    let label = |who: &str, side: &str| update.nodes.iter().filter_map(|(_, n)| n.label()).any(|l| l.starts_with(who) && l.contains(side));
+    assert!(label(&format!("Sample Tips. {tips}. "), "") && label("Sample Video. $", "costs"), "said to a screen reader, and only of income");
+
+    let out = w.money(&b, &mut view, press(found(&out, "Sample Gallery").unwrap().center()));
+    assert!(found(&out, t("books.kind_commission_what")).is_some() && found(&out, t("books.kind_other_what")).is_some());
+    let out = w.money(&b, &mut view, press(found(&out, "All payments (2)").unwrap().center()));
+    assert_eq!((at(&out, commission).len(), at(&out, other).len()), (2, 2), "each payment says its own, besides the coin's bar and the stall's");
+    let out = w.money(&b, &mut view, press(found(&out, "Sample Tips").unwrap().center()));
+    let out = w.money(&b, &mut view, press(found(&out, "All payments (2)").unwrap().center()));
+    assert_eq!(at(&out, tips).len(), 1, "one kind is said once, on the bar");
+    assert!(found(&out, t("books.kind_tips_what")).is_some());
+    let out = w.money(&b, &mut view, press(found(&out, "Sample Launchpad").unwrap().center()));
+    assert_eq!(at(&out, t("books.kind_commission_what")).len(), 2, "in the coin's part too");
+}
+
+/// EVERY KIND AN OWNER CAN CHOOSE HAS ITS NAME AND ITS SENTENCE, so a new id in the file without its words
+/// is seen here and not on somebody's page.
+#[test]
+fn every_kind_of_income_has_its_words() {
+    let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/donate/income_kinds.json");
+    let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let kinds: Vec<&str> = v["kinds"].as_array().unwrap().iter().map(|k| k.as_str().unwrap()).collect();
+    assert!(["tips", "ads", "commission", "other"].iter().all(|k| kinds.contains(k)), "{kinds:?}");
+    for k in kinds {
+        let (name, what) = kind_words(k);
+        assert!(name != t("books.kind_unknown") && i18n::has(&what), "{k} has no words");
+    }
+}
+
 /// A book's note is at its full size above its first figure, and the server's own books come before the
 /// others whatever order they were written in.
 #[test]
@@ -345,7 +392,9 @@ fn a_coins_part_is_apart_and_lists_its_paid_promotions() {
         assert!(y(&out, before) < title, "{before}");
     }
     let bar = y(&out, t("books.promotions"));
-    assert!(title < y(&out, "Somebody else made this sample coin.") && y(&out, "Somebody else made this sample coin.") < y(&out, t("books.coin_apart")));
+    // One note of two paragraphs, drawn whole.
+    let note = &b.books[0].note;
+    assert!(note.contains("\n\n") && title < y(&out, note) && y(&out, note) < y(&out, t("books.coin_apart")));
     assert!(y(&out, t("books.coin_apart")) < y(&out, "Sample Launchpad") && y(&out, "Sample Launchpad") < bar);
     assert!(found(&out, "0.2 SOL and $30 paid in all. Promotions: 2").is_some());
     assert!(found(&out, "150,000 SMPL for 0.4 SOL. Purchases: 1").is_some() && found(&out, "100,000.5 SMPL for 0.3 SOL. Sales: 1").is_some());

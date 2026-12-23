@@ -16,7 +16,7 @@ import {
   BOOK_NOTE_MAX, COVERS_MAX, ENTRY_NOTE_MAX, LINK_MAX, NAME_MAX, TITLE_MAX, WHO_MAX,
   amountWords, dateString, filled, grouped, holdingsOf, isTrade, paidEntry, parseDate,
 } from '/shared/server-books.js';
-import { dayWords, draw as drawMoney, entryAmount, entryMark, heldAfterWords, itemAmount, itemWhen, newView, postWords, today, tradeWords } from '/shared/money-view.js';
+import { andList, dayWords, draw as drawMoney, entryAmount, entryMark, heldAfterWords, itemAmount, itemWhen, kindKey, kindWords, newView, postWords, today, tradeWords } from '/shared/money-view.js';
 
 const t = (key, vars) => window.i18n.t(key, vars);
 const LINES_AT_A_TIME = 20;
@@ -62,10 +62,12 @@ export function names(b, book, typed) {
 }
 
 export class Editor {
-  constructor(box, desk, identity) {
+  constructor(box, desk, identity, kinds) {
     this.box = box;
     this.desk = desk;
     this.identity = identity;
+    /** The kinds of income to choose from (incomeKinds, below). */
+    this.kinds = kinds;
     this.picked = '';
     /** The line being written: {kind: 'book'|'item'|'entry'|'trade'|'holding', line, pays}. */
     this.form = null;
@@ -265,7 +267,7 @@ export class Editor {
       out.push(el('h3', '', t('books_admin.regular_title')));
       for (const i of items) {
         out.push(this.written(published, 'item', i, 'ended', ['item', i], [
-          el('span', 'srv-name', `${i.paid_to_or_by}: ${i.name}. ${sideWord(i.in_or_out)}`), el('span', 'money-strong', itemAmount(i)), el('span', 'srv-small', itemWhen(i, day))]));
+          el('span', 'srv-name', `${i.paid_to_or_by}: ${i.name}. ${sideWords(i)}`), el('span', 'money-strong', itemAmount(i)), el('span', 'srv-small', itemWhen(i, day))]));
       }
     }
     const entries = b.entries.map((e, n) => [e, n]).filter(([e]) => e.book === book.id).sort((x, y) => (x[0].date < y[0].date ? 1 : x[0].date > y[0].date ? -1 : y[1] - x[1])).map(([e]) => e);
@@ -311,7 +313,7 @@ export class Editor {
   }
 
   entryLine(published, book, e) {
-    let words = `${e.paid_to_or_by}: ${e.name}. ${sideWord(e.in_or_out)}`;
+    let words = `${e.paid_to_or_by}: ${e.name}. ${sideWords(e)}`;
     let amount = entryAmount(e);
     if (isTrade(e)) {
       words = t(tradeWord(e.in_or_out));
@@ -405,14 +407,30 @@ export class Editor {
     return [box, picks];
   }
 
+  /** What kind of income a line is: a button for each kind, whose hint is the sentence that says what it
+   * means, and that sentence again under them for the one chosen. Nothing is chosen beforehand, and a kind
+   * this site's list lacks is shown as chosen, so changing the line's amount does not lose it. Nothing for a
+   * line that is not income. */
+  kind(line) {
+    if (line.in_or_out !== 'in') return [];
+    const picks = [...new Set([...this.kinds, line.kind])].filter(Boolean).map((k) => {
+      const n = this.button('secondary' + (line.kind === k ? ' active' : ''), '', kindKey(k) + '_what', () => { line.kind = k; this.draw(); }, kindWords(k)[0], 'kind' + k);
+      n.setAttribute('aria-pressed', String(line.kind === k));
+      return n;
+    });
+    const group = row(...picks);
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', t('books_admin.kind'));
+    return [small(t('books_admin.kind')), group, line.kind ? small(kindWords(line.kind)[1]) : null].filter(Boolean);
+  }
+
   /** Says which words about a coin a reader may take for a promise, while they are being written. It is
    * said, never enforced: the words are the owner's. */
   watch(texts) {
     return this.liveLine('warn', () => {
       const found = [...new Set(texts().flatMap((text) => watched(text, t('books_admin.watch_words'))))];
       if (!found.length) return '';
-      const words = found.length < 2 ? found[0] : t('common.list_and', { rest: found.slice(0, -1).join(t('common.list_separator')), last: found[found.length - 1] });
-      return t('books_admin.watch_found', { words });
+      return t('books_admin.watch_found', { words: andList(found) });
     });
   }
 
@@ -453,6 +471,7 @@ export class Editor {
     return [
       ...this.who(b, i),
       this.field(i, 'name', 'books_admin.what_for', NAME_MAX, 'books_admin.what_for_example', 'books_admin.what_for_hint'),
+      ...this.kind(i),
       ...this.money(i, 'usd_about', 'books_admin.usd_about'),
       row(...every),
       this.field(i, 'next_due', 'books_admin.next_day', 10, 'books_admin.day_example', 'books_admin.next_day_hint'),
@@ -479,6 +498,7 @@ export class Editor {
     } else {
       out.push(...this.who(b, e),
         this.field(e, 'name', 'books_admin.what_for', NAME_MAX, 'books_admin.what_for_example', 'books_admin.what_for_hint'),
+        ...this.kind(e),
         ...this.money(e, 'usd_then', coin ? 'books_admin.usd_maybe' : 'books_admin.usd_then'));
     }
     out.push(this.field(e, 'note', 'books_admin.entry_note', ENTRY_NOTE_MAX, 'books_admin.entry_note_example', 'books_admin.entry_note_hint'));
@@ -534,10 +554,15 @@ export class Editor {
   }
 }
 
-/** "Money out", or "Money in". */
-const sideWord = (way) => t(way === 'out' ? 'books_admin.out' : 'books_admin.in');
+/** "Money out", or "Money in. Tips": the kind of income it is said after it. */
+const sideWords = (l) => (l.in_or_out === 'out' ? t('books_admin.out') : `${t('books_admin.in')}. ${kindWords(l.kind)[0]}`);
 /** The trade form's own title. */
 const tradeWord = (way) => (way === 'out' ? 'books_admin.form_bought' : 'books_admin.form_sold');
+/** The kinds of income an owner chooses from (data/donate/income_kinds.json, the desktop app's too): another
+ * kind is another id there and its two lines of words, and no code. */
+async function incomeKinds() {
+  try { return (await (await fetch('/data/donate/income_kinds.json', { cache: 'no-cache' })).json()).kinds; } catch { return []; }
+}
 /** The page's address on this server, for people to share. */
 const address = () => location.origin + '/money';
 
@@ -555,7 +580,7 @@ export async function start(box, role) {
     const why = String((e && e.message) || e);
     record = { problem: { kind: 'unreadable', why }, read: async () => null, write: async () => { throw new Error(why); } };
   }
-  const editor = new Editor(box, new Desk(record), identity);
+  const editor = new Editor(box, new Desk(record), identity, await incomeKinds());
   await editor.desk.refresh();
   editor.draw();
   // No answer yet: ask again until there is one.

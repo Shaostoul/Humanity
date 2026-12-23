@@ -1,6 +1,6 @@
 # The Money page: one address where people see what comes in, what goes out, and what the coin is
 
-**Status (checked against the code 2026-12-22):** step 2, the books, is built: the shape and its rules
+**Status (checked against the code 2026-12-23):** step 2, the books, is built: the shape and its rules
 (`crates/humanity-protocol/src/server_books.rs`, `server_books_edit.rs`), the server
 (`src/relay/storage/server_books.rs`, `src/relay/server_books.rs`), the app (`src/gui/server_books.rs`,
 `src/gui/pages/money.rs`, `src/gui/pages/server_settings/books.rs`), the website
@@ -59,7 +59,8 @@ A server whose owner publishes nothing shows no Money part at all.
 The numbers are always written, never shown by length or colour alone. A line that belongs to no regular
 item still sits under its company. Every step opens by keyboard, touch and screen reader, and a link can
 open the page with one bar already open. A company that is both a cost and an income is a bar in each group,
-never netted. A long list comes in pieces: 25 bars, 50 payments and 5 holdings at a time.
+never netted. A bar of money that came in also says what kind it is ("Tips", next section); open, one plain
+sentence says what that means. A long list comes in pieces: 25 bars, 50 payments and 5 holdings at a time.
 
 In a coin's book the bars open the same way but have no filled length, since a share of a coin's money means
 nothing: one for each way money came in, one for what was bought, one for what was sold, one for **paid
@@ -84,11 +85,29 @@ as floating point.
   `covers` which wallets its figures count (the finding asks this of every figure, so it is written once, for the
   whole book). `complete_since` is the owner's word that every line since that day is there. It holds no
   regular items: what a coin brings in is never "expected".
-- **Regular item**: `{ id, book, name, paid_to_or_by, in_or_out, amount, currency, usd_about, every: month |
-  year, next_due, link, ended, replaced_by }`.
-- **Entry** (one line of history): `{ id, book, date, name, paid_to_or_by, in_or_out, amount, currency,
+- **Regular item**: `{ id, book, name, paid_to_or_by, in_or_out, kind, amount, currency, usd_about, every:
+  month | year, next_due, link, ended, replaced_by }`.
+- **Entry** (one line of history): `{ id, book, date, name, paid_to_or_by, in_or_out, kind, amount, currency,
   usd_then, regular_item, note, link, corrected, replaced_by }`. An amount in another currency keeps what it was
   worth that day. In a coin's book the worth may be left out.
+- **A kind of income** (`kind`), on every line of money that came in and on no other (a trade has none). The
+  operator, 2026-12-23: "Maybe that's how we should put it on the money sheet then? A commission. Then when we
+  have people buying amazon stuff from an in-game terminal from their amazon website we have a place for that
+  already." The kinds are data, `data/donate/income_kinds.json`; another kind is one more id there and its two
+  lines of words (`books.kind_<id>`, `books.kind_<id>_what`), with no code. The server checks only that an id is
+  one, and an app with no words for it says "Another kind of income". Nothing is ever added up by kind, so the
+  same word in two books mixes nothing.
+
+  | Kind | What the page says it means |
+  |---|---|
+  | `tips` | Tips are money somebody chooses to give straight to the owner. |
+  | `ads` | Ad income is a share of what advertisers pay for adverts shown with the owner's videos or pages. |
+  | `commission` | A commission is a small part of a sale, taken from the sale itself. |
+  | `other` | Other income is money that came in some other way. The line's own words say how. |
+
+  What people give through Patreon, GitHub Sponsors, PayPal, Cash App or an address is a **tip** (operator,
+  2026-12-23: "Let's go with tips"), on the whole Donate page. The page keeps its name, and a charity is still
+  donated to. A coin's creator fee is a commission too, and stays in the coin's book.
 - **A trade** is an entry with a `coin_amount` and a `held_after`: both sides are shown, with no profit and no
   value for the holding, and it cannot be saved without the new holding, so the two are published together
   (finding).
@@ -103,7 +122,7 @@ as floating point.
 
 **Limits**, held by the server before it keeps a version and by every reader before anything is drawn: 20
 books, 200 regular items, 1,500 entries, 200 holdings, 256 KB in all; titles and names 80 characters, a
-company 60, a book's note 1,000 in at most 20 languages, a line's note 200, a link 300 and only https.
+company 60, a book's note 2,000 in at most 20 languages, a line's note 200, a link 300 and only https.
 
 Rules:
 
@@ -184,11 +203,36 @@ things come before the coin's part is published, and they are Shaostoul's:** rea
 about the coin for any promise, seeing that every post he paid for says so, and comparing the fees claimed
 with the chain.
 
+### The notice of the coin's book
+
+The words the operator approved on 2026-12-23. They are what he enters as the note of the coin's book, in two
+paragraphs; no code holds them. The Donate page's question about HOS (`data/donate/faq.json`) says the same.
+
+> HOS is a meme coin that somebody else made and named after HumanityOS. Some people buy it to show support, so
+> here is the difference. A tip on the Donate page goes to Shaostoul, who makes HumanityOS. When you buy HOS,
+> almost all of the money goes to whoever sells the coin, and he gets a small commission on the trade: between 5
+> and 95 cents of each $100, set by Pump.fun, which calls it the creator fee. He also holds some HOS, so he gains
+> when people trade it. That money is his own, and is kept apart from what HumanityOS costs and receives.
+>
+> Holding HOS doesn't give you a share of HumanityOS, or any claim on its money. You don't need it to have a say,
+> either: Shaostoul listens to everyone, coin or no coin. Nothing is promised about the coin, or about how he will
+> use the money. He may buy or sell HOS at any time without saying so first. He doesn't control its price, which
+> can fall to nothing.
+
+In Chinese, for the same book's note in that language (the sentences of the Chinese Donate page):
+
+> HOS 是一种迷因币，由别人创建，并以 HumanityOS 命名。有些人买它来表示支持，所以在这里说明两者的区别。在捐赠页面给的打赏，归制作 HumanityOS 的 Shaostoul。而购买 HOS 时，几乎所有的钱都归卖出这种币的人，他只从这笔交易中得到一小笔佣金：每 100 美元中的 5 到 95 美分，由 Pump.fun 设定，Pump.fun 称之为创建者费用。他也持有一些 HOS，所以别人交易它时他会得利。这些钱归他自己，与 HumanityOS 的花费和收入分开。
+>
+> 持有 HOS 不会让你拥有 HumanityOS 的份额，也不会让你对它的钱享有任何权利。你也不需要靠它才能发表意见：不论有没有币，Shaostoul 都会倾听每个人的声音。对这种币，以及他会怎样使用这些钱，都没有作出任何承诺。他可能随时买入或卖出 HOS，而不会事先说明。它的价格不由他控制，可能跌到零。
+
+The editor will point at "will" and "support" in it (see "Words that read as a promise"). That is only a
+pointer: here they promise nothing.
+
 ## Order of work
 
 1. The finding. Done 2026-12-22.
 2. The books: storage, the signed object, the owner's editor, the Money part in both apps, `/money`. Built
-   2026-12-22, a coin's kind of book and its paid promotions included.
+   2026-12-22, a coin's kind of book and its paid promotions included; the kinds of income 2026-12-23.
 3. The CSV reader.
 4. The coin checker: the mint's own facts and extensions, then the fee record, then the holders.
 5. The operator sees the whole page filled with sample numbers, then enters and publishes his own.
@@ -205,7 +249,8 @@ history. The coin's book never enters the server's totals. A page drawn from a s
 or huge books stays usable. The checker says "unknown" when Solana does not answer, and names each
 dangerous extension on a coin that has it. It also says "a feature this check does not know" for an
 extension number it was never taught, and gives the same answer whoever asks. The coin's notice shows in
-Chinese when the app is in Chinese. A trade cannot be published without its new holding.
+Chinese when the app is in Chinese. A trade cannot be published without its new holding. Money that came in cannot be written without its kind,
+every kind that can be chosen has its words, and a coin's commission adds to nothing outside its own part.
 
 Where they are held: the rules of the books in `server_books_tests.rs` and `server_books_edit_tests.rs` of
 `crates/humanity-protocol` and in `scripts/tests/server-books-web.test.js`, over the same sample

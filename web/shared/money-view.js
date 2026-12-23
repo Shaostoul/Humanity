@@ -98,18 +98,32 @@ export function entryAmount(e) {
   return e.usd_then ? t('books.worth_then', { amount, usd: dollars(entryCents(e)) }) : amount;
 }
 
+/** The words of a kind of income: its name, and the sentence that says what it means. A kind this site has
+ * no words for is another kind of income, never its bare id. */
+export function kindWords(kind) {
+  const key = kindKey(kind);
+  return [t(key), t(key + '_what')];
+}
+/** The key of its name; the sentence's is the same with `_what`. */
+export const kindKey = (kind) => 'books.kind_' + (window.i18n.has('books.kind_' + kind) ? kind : 'unknown');
+
+/** "Ad income and Tips": the kinds of income under one name, or nothing for a cost. */
+export const kindsList = (kinds) => andList(kinds.map((k) => kindWords(k)[0]));
+
 /** What a corrected line says about itself; empty for one that stands. */
 export function entryMark(e) {
   if (!e.corrected) return '';
   return t(e.replaced_by ? 'books.corrected' : 'books.taken_back', { day: dayWords(e.corrected) });
 }
 
-/** "0.2 SOL and $30": what lines came to, in the currencies they were paid in. */
-function sumsList(sums) {
-  const all = sums.map(([currency, amount]) => amountWords(amount, currency));
+/** "A, B and C". */
+export function andList(all) {
   if (all.length < 2) return all.join('');
   return t('common.list_and', { rest: all.slice(0, -1).join(t('common.list_separator')), last: all[all.length - 1] });
 }
+
+/** "0.2 SOL and $30": what lines came to, in the currencies they were paid in. */
+const sumsList = (sums) => andList(sums.map(([currency, amount]) => amountWords(amount, currency)));
 
 const COIN_SUMS = { in: 'books.coin_in_sums', out: 'books.coin_out_sums', bought: 'books.coin_bought_sums', sold: 'books.coin_sold_sums', promotions: 'books.promotions_sums' };
 
@@ -235,11 +249,12 @@ class Page {
     const key = barKey(book.id, x.kind, x.who);
     const [name, sums] = coinBarWords(x, book.coin);
     const open = this.view.open.has(key);
-    const li = el('li', '', '', this.bar(key, open, name, sums, null, 'books.coin_bar_hint', 'payments'));
+    const li = el('li', '', '', this.bar(key, open, name, kindsList(x.kinds), sums, null, 'books.coin_bar_hint', 'payments'));
     if (open) {
       const inside = el('div', 'money-open');
       if (x.kind === 'promotions') inside.appendChild(el('p', 'money-small', t('books.promotions_note')));
-      this.payments(inside, x.entries, key, book.coin);
+      kindsMeaning(inside, x.kinds);
+      this.payments(inside, x.entries, x.kinds.length > 1, key, book.coin);
       li.appendChild(inside);
     }
     return li;
@@ -257,10 +272,11 @@ class Page {
     const key = barKey(book.id, way, x.who);
     const step = this.view.open.get(key);
     const share = { words: shareWords(x.share, g.byTotal, way), length: x.share / 100, way };
-    const li = el('li', '', '', this.bar(key, !!step, x.who, sumsWords(x.month, x.total, x.entries.length), share, 'books.bar_hint', 'coming'));
+    const li = el('li', '', '', this.bar(key, !!step, x.who, kindsList(x.kinds), sumsWords(x.month, x.total, x.entries.length), share, 'books.bar_hint', 'coming'));
     if (!step) return li;
     const inside = el('div', 'money-open');
     li.appendChild(inside);
+    kindsMeaning(inside, x.kinds);
     this.coming(inside, x);
     if (!x.entries.length) {
       inside.appendChild(el('p', 'money-small', t('books.no_payments')));
@@ -269,14 +285,16 @@ class Page {
     const open = step === 'payments';
     inside.appendChild(this.button(key + '#payments', open ? t('books.hide_payments') : t('books.all_payments', { count: x.entries.length }),
       open ? 'books.hide_payments_hint' : 'books.all_payments_hint', () => this.view.open.set(key, open ? 'coming' : 'payments')));
-    if (open) this.payments(inside, x.entries, key, '');
+    if (open) this.payments(inside, x.entries, x.kinds.length > 1, key, '');
     return li;
   }
 
-  /** A bar: its name, what it comes to, and (for a side of a book) its share in words, as a filled length
-   * and in a colour. The whole of it is one button, which says whether it is open. */
-  bar(key, open, name, sums, share, hint, first) {
-    const words = el('span', 'money-words', '', el('span', 'money-name', name), el('span', '', sums));
+  /** A bar: its name, the kinds of income it is (`kinds`, empty for a cost), what it comes to, and (for a
+   * side of a book) its share in words, as a filled length and in a colour. The whole of it is one button,
+   * which says whether it is open. */
+  bar(key, open, name, kinds, sums, share, hint, first) {
+    const who = el('span', 'money-line', '', el('span', 'money-name', name), kinds ? el('span', 'money-small', kinds) : null);
+    const words = el('span', 'money-words', '', who, el('span', '', sums));
     if (share) words.appendChild(el('span', 'money-small', share.words));
     const n = el('button', 'money-bar' + (share ? ' ' + share.way : ''), '', words);
     n.type = 'button';
@@ -317,15 +335,16 @@ class Page {
     for (const n of x.items) {
       const i = this.b.items[n];
       ul.appendChild(el('li', 'money-line' + (i.ended ? ' past' : ''), '',
-        el('span', '', i.name), el('span', 'money-strong', itemAmount(i)), el('span', 'money-quiet', itemWhen(i, this.day)),
+        el('span', '', i.name), x.kinds.length > 1 ? el('span', 'money-small', kindWords(i.kind)[0]) : null, el('span', 'money-strong', itemAmount(i)), el('span', 'money-quiet', itemWhen(i, this.day)),
         i.link ? openLink(i.link, 'books.open_link', 'books.open_link_hint') : null));
     }
     inside.appendChild(ul);
   }
 
-  /** The second step: every payment under the name, newest first, month by month. In a coin's book (`coin`
-   * is its name) a month comes to what it did in each currency, never in dollars. */
-  payments(inside, entries, key, coin) {
+  /** The second step: every payment under the name, newest first, month by month. `kinds`: the name has more
+   * than one kind of income, so each line says which it is. In a coin's book (`coin` is its name) a month
+   * comes to what it did in each currency, never in dollars. */
+  payments(inside, entries, kinds, key, coin) {
     let left = this.shown(key, PAYMENTS_AT_A_TIME);
     for (const m of byMonth(this.b, entries)) {
       if (left <= 0) break;
@@ -333,7 +352,7 @@ class Page {
       const month = monthWords(m.month);
       inside.appendChild(el('h5', '', sums && !sums.length ? month : t('books.month_total', { month, total: sums ? sumsList(sums) : dollars(m.total) })));
       const ul = el('ul', 'money-list');
-      for (const n of m.entries.slice(0, left)) ul.appendChild(payment(this.b.entries[n], coin));
+      for (const n of m.entries.slice(0, left)) ul.appendChild(payment(this.b.entries[n], kinds, coin));
       inside.appendChild(ul);
       left -= m.entries.length;
     }
@@ -353,8 +372,14 @@ class Page {
   }
 }
 
-/** One payment, trade or paid promotion. A corrected one is struck through and says so, and why it does not count. */
-function payment(e, coin) {
+/** What each kind of income under a name means, one sentence each. */
+function kindsMeaning(inside, kinds) {
+  for (const k of kinds) inside.appendChild(el('p', 'money-small', kindWords(k)[1]));
+}
+
+/** One payment, trade or paid promotion (`kind`: say what kind of income it is). A corrected one is struck
+ * through and says so, and why it does not count. */
+function payment(e, kind, coin) {
   const mark = entryMark(e);
   const said = (cls, words) => el(mark ? 's' : 'span', cls, words);
   const line = el('div', 'money-line', '', el('span', 'money-quiet', dayWords(e.date)));
@@ -365,6 +390,7 @@ function payment(e, coin) {
   } else {
     if (e.promotion) line.appendChild(said('money-strong', e.paid_to_or_by));
     line.appendChild(said('', e.name));
+    if (kind) line.appendChild(el('span', 'money-small', kindWords(e.kind)[0]));
     line.appendChild(said('money-strong', entryAmount(e)));
     if (e.link) line.appendChild(openLink(e.link, 'books.open_post', 'books.open_post_hint'));
     if (e.promotion) li.appendChild(el('p', 'money-small', postWords(e)));

@@ -20,6 +20,9 @@
 //  7. A line that falls due offers its usual amount and writes nothing by itself.
 //  8. Words about a coin that read as a promise are pointed out; what is paid around a coin offers its names
 //     to no other book.
+//  9. Money that came in says what kind of income it is, in the coin's part too, where it still counts in no
+//     total; a kind this site has no words for is never its bare id. The owner chooses it from
+//     data/donate/income_kinds.json, chosen by nobody beforehand, and a line of income without one is refused.
 //
 // All but the first half of 8 need a browser, and skip, saying so, where there is none. CI has one.
 // HOS_WEB_DIR points it at another copy of web/. Each test was seen red there 2026-12-22 with its rule switched
@@ -115,7 +118,7 @@ test('the order, the notes above the figures, and what counts', { skip }, async 
     assert.equal(c.size, c.bar, c.title + ': and as large as they are');
   }
   const coin = cards[4];
-  assert.match(coin.text, /None of this is the server's money[\s\S]*kept apart[\s\S]*Which wallets these figures count: Every wallet the example owner uses[\s\S]*every line since 1 October 2026/);
+  assert.match(coin.text, /That money is their own[\s\S]*Nothing here counts in what this server costs or receives[\s\S]*Which wallets these figures count: Every wallet the example owner uses[\s\S]*every line since 1 October 2026/);
   assert.deepEqual(coin.shares, ['', '', '', '', ''], 'no share of anything');
   assert.doesNotMatch(coin.text, /ordinary month|%|so far/);
   assert.match(coin.text, /Paid promotions\s+0\.2 SOL and \$30 paid in all\. Promotions: 2/);
@@ -155,6 +158,47 @@ test('a bar opens in steps, and a corrected line and a paid promotion say what t
   assert.deepEqual(bad, []);
 });
 
+test('money that came in says what kind it is, and a coin\'s fee adds to nothing', { skip }, async () => {
+  const books = copy(FIX.books);
+  books.items.find((i) => i.id === 'i-video-in').kind = 'raffle';
+  const p = await money('/donate', 412, books);
+  const bars = () => p.run(() => Object.fromEntries([...document.querySelectorAll('.money-bar')].map((b) => [
+    (b.className.match(/\b(in|out)\b/) || ['coin'])[0] + ' ' + b.querySelector('.money-name').textContent, [...b.querySelectorAll('.money-line .money-small')].map((s) => s.textContent).join()])));
+  const seen = await bars();
+  assert.equal(seen['in Sample Tips'], EN.books.kind_tips);
+  assert.equal(seen['in Sample Video'], EN.books.kind_unknown, 'an id with no words is not shown as it is');
+  assert.equal(seen['out Sample Video'], '', 'a cost has no kind');
+  assert.equal(seen['in Sample Gallery'], EN.books.kind_commission + ' and ' + EN.books.kind_other);
+  assert.equal(seen['coin Sample Launchpad'], EN.books.kind_commission);
+  assert.doesNotMatch(await p.run(() => document.getElementById('money').innerText), /raffle/);
+
+  // Open: the sentence for each kind, and with two of them each line says its own.
+  const PRINTS = "The example owner's sample prints";
+  const open = (title) => p.run((k) => [...document.querySelectorAll('.money-card')].find((c) => c.querySelector('h3').textContent === k).querySelector('.money-open').innerText, title);
+  await press(p, PRINTS, 'Sample Gallery');
+  const text = await open(PRINTS);
+  assert.ok(text.includes(EN.books.kind_commission_what) && text.includes(EN.books.kind_other_what), text);
+  await press(p, PRINTS, 'All payments (2)');
+  assert.match(await open(PRINTS), /Its part of a sale\s+Commission\s+\$3\.05[\s\S]*Prints sold\s+Other income\s+2\.345 KWD/);
+  await press(p, RUNNING, 'Sample Tips');
+  await press(p, RUNNING, 'All payments (2)');
+  assert.doesNotMatch(await open(RUNNING), /Monthly supporters\s+Tips/, 'said once, on the bar, when it is one kind');
+  await press(p, COIN, 'Sample Launchpad');
+  assert.ok((await open(COIN)).includes(EN.books.kind_commission_what));
+
+  // The coin's commission taken away changes nothing above its own part.
+  const above = () => p.run((k) => [...document.querySelectorAll('.money-card')].map((c) => c.innerText).filter((x) => !x.startsWith(k)), COIN);
+  const was = await above();
+  assert.equal(was.length, 4);
+  books.entries = books.entries.filter((e) => !(e.book === 'coin' && e.kind));
+  const q = await money('/donate', 412, books);
+  await press(q, PRINTS, 'Sample Gallery');
+  await press(q, PRINTS, 'All payments (2)');
+  await press(q, RUNNING, 'Sample Tips');
+  await press(q, RUNNING, 'All payments (2)');
+  assert.deepEqual(await q.run((k) => [...document.querySelectorAll('.money-card')].map((c) => c.innerText).filter((x) => !x.startsWith(k)), COIN), was);
+});
+
 test('a long history comes in pieces, and typed words are never markup', { skip }, async () => {
   const books = copy(FIX.books);
   const nasty = '<img src=x onerror="window.__ran=1">';
@@ -175,7 +219,7 @@ test('a note is read in the reader\'s language, or as it was written', { skip },
   const p = await money('/donate', 412, null, { lang: 'zh' });
   const notes = await p.run(() => [...document.querySelectorAll('#money .money-note')].map((n) => n.textContent));
   const coin = FIX.books.books.find((k) => k.coin);
-  assert.equal(notes[2], coin.note_in.zh);
+  assert.equal(notes[2], coin.note_in.zh, 'both paragraphs of it');
   assert.equal(notes[0], FIX.books.books[1].note, 'a book with no Chinese note shows the one it has');
 });
 
@@ -264,6 +308,51 @@ test('the owner writes a book, sees it as others will, and only then publishes i
   await p.until('the second', () => window.__server.posts.length === 2);
   const later = await B.readSubmission((await posts(p))[1], { blake3, pqVerify: async (pub, msg, sig) => ml_dsa65.verify(sig, msg, pub) });
   assert.deepEqual(later.books.items.map((i) => [i.amount, !!i.ended]), [['12.5', true], ['14', false]]);
+});
+
+test('the owner says what kind of income a line is, or it is not taken', { skip }, async () => {
+  const p = await editor(412, { answer: await H.signed(FIX.books) });
+  const kinds = require(require('node:path').join(__dirname, '..', '..', 'data', 'donate', 'income_kinds.json')).kinds;
+  const group = () => p.run((l) => { const g = document.querySelector('.books-form [aria-label="' + l + '"]'); return g && [...g.querySelectorAll('button')].map((b) => [b.textContent, b.getAttribute('aria-pressed'), b.dataset.tipDesc]); }, W.kind);
+  const all = (on) => kinds.map((k) => [EN.books['kind_' + k], String(k === on), EN.books['kind_' + k + '_what']]);
+  const form = () => p.run(() => document.querySelector('.books-form').innerText);
+  await push(p, W.add_cost);
+  assert.equal(await group(), null, 'a cost has none');
+  await push(p, EN.common.cancel);
+  await push(p, W.add_income);
+  assert.deepEqual(await group(), all(''), 'every kind of the file, none chosen beforehand, each saying what it means');
+  await type(p, W.who_in, 'Sample Shop');
+  await type(p, W.what_for, 'Its part of a sale');
+  await type(p, W.amount, '1');
+  await push(p, W.add);
+  assert.ok((await form()).includes(EN.books.problem_kind), await form());
+  await push(p, EN.books.kind_commission);
+  assert.deepEqual(await group(), all('commission'));
+  assert.ok((await form()).includes(EN.books.kind_commission_what));
+  assert.equal(await p.run(() => document.documentElement.scrollWidth), 412);
+  await push(p, W.add);
+  assert.match(await admin(p), /Sample Shop: Its part of a sale\. Money in\. Commission/);
+
+  // A payment of a coin's fee is asked the same; a trade and a promotion are not.
+  await push(p, COIN);
+  await push(p, W.add_received);
+  assert.deepEqual(await group(), all(''));
+  await push(p, EN.common.cancel);
+  for (const other of [W.add_sold, W.add_promotion, W.add_paid]) {
+    await push(p, other);
+    assert.equal(await group(), null, other);
+    await push(p, EN.common.cancel);
+  }
+});
+
+test('a line keeps a kind this site\'s list does not have', { skip }, async () => {
+  const books = copy(FIX.books);
+  books.items.find((i) => i.id === 'i-tips').kind = 'raffle';
+  const p = await editor(1280, { answer: await H.signed(books) });
+  await p.run(() => { const r = [...document.querySelectorAll('#books-admin .srv-row')].find((x) => x.textContent.includes('Sample Tips: Monthly supporters. Money in.')); [...r.querySelectorAll('button')][0].click(); });
+  await p.until('its form', () => document.querySelector('.books-form'));
+  const pressed = await p.run(() => [...document.querySelectorAll('.books-form button[aria-pressed="true"]')].map((b) => b.textContent));
+  assert.ok(pressed.includes(EN.books.kind_unknown), pressed.join());
 });
 
 test('a refused Publish says so, and what was written stays', { skip }, async () => {

@@ -21,6 +21,9 @@
 //! (docs/reference/findings/2026-12-22-publishing-coin-income-and-a-coin-checker.md, "What the page must
 //! do").
 //!
+//! A bar of money that came in also says what kind of income it is, and open it says in one plain sentence
+//! what that means ([`kind_words`]). The kinds are data: data/donate/income_kinds.json, with their words.
+//!
 //! The bar is a real button to a keyboard and a screen reader (its words are the numbers it shows, and it
 //! says whether it is open). A long list arrives in pieces, so the largest books a server may send
 //! (server_books.rs, the limits) stay a page that moves.
@@ -32,7 +35,7 @@
 use std::collections::HashMap;
 
 use egui::{CornerRadius, Margin, RichText, Sense, Stroke, StrokeKind};
-use humanity_core::i18n::{language, list_and, t, t_dyn, tf};
+use humanity_core::i18n::{self, language, list_and, t, t_dyn, tf};
 use humanity_protocol::calendar::{civil_from_days, parse_date};
 use humanity_protocol::server_books::{
     amount_words, by_month, coin_bars, dollars, group, grouped, held, ordinary_month, sums_by_currency, Bar, Book, Books, CoinBar, CoinKind, Entry, Every, Group, Held, Item, Way,
@@ -173,6 +176,19 @@ pub fn entry_amount(e: &Entry) -> String {
     } else {
         tf("books.worth_then", &[("amount", &amount), ("usd", &dollars(e.cents()))])
     }
+}
+
+/// The words of a kind of income: its name, and a key for the sentence that says what it means. A kind this
+/// app has no words for is another kind of income, never its bare id.
+pub fn kind_words(kind: &str) -> (&'static str, String) {
+    let key = format!("books.kind_{kind}");
+    let key = if i18n::has(&key) { key } else { "books.kind_unknown".to_string() };
+    (t_dyn(&key), format!("{key}_what"))
+}
+
+/// "Ad income and Tips": the kinds of income under one name, or nothing for a cost.
+pub fn kinds_list(kinds: &[String]) -> String {
+    list_and(&kinds.iter().map(|k| kind_words(k).0).collect::<Vec<_>>())
 }
 
 /// What a corrected line says about itself; empty for one that stands.
@@ -340,7 +356,7 @@ fn coin_bar(ui: &mut egui::Ui, theme: &Theme, b: &Books, book: &Book, x: &CoinBa
     let key = format!("{}/{}/{}", book.id, x.kind.as_str(), x.who);
     let open = view.step(&key) != Step::Closed;
     let (name, sums) = coin_bar_words(x, &book.coin);
-    if row(ui, theme, &key, open, &name, &sums, None, "books.coin_bar_hint") {
+    if row(ui, theme, &key, open, &name, &kinds_list(&x.kinds), &sums, None, "books.coin_bar_hint") {
         view.set(&key, if open { Step::Closed } else { Step::Payments });
     }
     if open {
@@ -348,7 +364,8 @@ fn coin_bar(ui: &mut egui::Ui, theme: &Theme, b: &Books, book: &Book, x: &CoinBa
             if x.kind == CoinKind::Promotions {
                 small(ui, theme, t("books.promotions_note"));
             }
-            payments(ui, theme, b, &x.entries, Some(&book.coin), &key, view);
+            kinds_meaning(ui, theme, &x.kinds);
+            payments(ui, theme, b, &x.entries, x.kinds.len() > 1, Some(&book.coin), &key, view);
         });
     }
 }
@@ -398,13 +415,14 @@ fn bar(ui: &mut egui::Ui, theme: &Theme, b: &Books, book: &Book, way: Way, g: &G
     let share = share_words(x.share, g.by_total, way);
     let length = (x.share as f32 / 10_000.0).clamp(0.0, 1.0);
     let colour = if way == Way::Out { theme.info() } else { theme.success() };
-    if row(ui, theme, &key, step != Step::Closed, &x.who, &sums, Some((share.as_str(), length, colour)), "books.bar_hint") {
+    if row(ui, theme, &key, step != Step::Closed, &x.who, &kinds_list(&x.kinds), &sums, Some((share.as_str(), length, colour)), "books.bar_hint") {
         view.set(&key, if step == Step::Closed { Step::Coming } else { Step::Closed });
     }
     if step == Step::Closed {
         return;
     }
     opened(ui, theme, |ui| {
+        kinds_meaning(ui, theme, &x.kinds);
         coming(ui, theme, b, x, today, &key);
         ui.add_space(theme.spacing_sm);
         if x.entries.is_empty() {
@@ -418,9 +436,16 @@ fn bar(ui: &mut egui::Ui, theme: &Theme, b: &Books, book: &Book, way: Way, g: &G
             view.set(&key, if open { Step::Coming } else { Step::Payments });
         }
         if open {
-            payments(ui, theme, b, &x.entries, None, &key, view);
+            payments(ui, theme, b, &x.entries, x.kinds.len() > 1, None, &key, view);
         }
     });
+}
+
+/// What each kind of income under a name means, one sentence each.
+fn kinds_meaning(ui: &mut egui::Ui, theme: &Theme, kinds: &[String]) {
+    for k in kinds {
+        small(ui, theme, t_dyn(&kind_words(k).1));
+    }
 }
 
 /// What is under an open bar, set in from its edges.
@@ -432,10 +457,11 @@ fn opened(ui: &mut egui::Ui, theme: &Theme, draw: impl FnOnce(&mut egui::Ui)) {
     });
 }
 
-/// A bar: its name, what it comes to, and (for a side of a book) its share in words, as a filled length
-/// and in a colour. The whole of it is one button. True when it was pressed.
+/// A bar: its name, the kinds of income it is (`kinds`, empty for a cost), what it comes to, and (for a side
+/// of a book) its share in words, as a filled length and in a colour. The whole of it is one button. True
+/// when it was pressed.
 #[allow(clippy::too_many_arguments)]
-fn row(ui: &mut egui::Ui, theme: &Theme, key: &str, open: bool, name: &str, sums: &str, share: Option<(&str, f32, egui::Color32)>, hint: &'static str) -> bool {
+fn row(ui: &mut egui::Ui, theme: &Theme, key: &str, open: bool, name: &str, kinds: &str, sums: &str, share: Option<(&str, f32, egui::Color32)>, hint: &'static str) -> bool {
     let (track, fill) = (ui.painter().add(egui::Shape::Noop), ui.painter().add(egui::Shape::Noop));
     let inner = egui::Frame::NONE.inner_margin(theme.card_padding).show(ui, |ui| {
         ui.set_width(ui.available_width());
@@ -449,7 +475,12 @@ fn row(ui: &mut egui::Ui, theme: &Theme, key: &str, open: bool, name: &str, sums
                 widgets::icons::paint_triangle_right(ui.painter(), mark, theme.text_secondary());
             }
             ui.vertical(|ui| {
-                ui.add(egui::Label::new(RichText::new(name).size(theme.font_size_body).strong().color(theme.text_primary())).wrap());
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new(name).size(theme.font_size_body).strong().color(theme.text_primary()));
+                    if !kinds.is_empty() {
+                        ui.label(RichText::new(kinds).size(theme.font_size_small).color(theme.text_primary()));
+                    }
+                });
                 ui.add(egui::Label::new(RichText::new(sums).size(theme.font_size_body).color(theme.text_primary())).wrap());
                 if let Some((share, _, _)) = share {
                     ui.add(egui::Label::new(RichText::new(share).size(theme.font_size_small).color(theme.text_primary())).wrap());
@@ -468,10 +499,8 @@ fn row(ui: &mut egui::Ui, theme: &Theme, key: &str, open: bool, name: &str, sums
     }
 
     let resp = ui.interact(rect, ui.make_persistent_id(("money_bar", key)), Sense::click());
-    let said = match share {
-        Some((share, _, _)) => format!("{name}. {sums}. {share}"),
-        None => format!("{name}. {sums}"),
-    };
+    let share = share.map_or("", |(words, _, _)| words);
+    let said = [name, kinds, sums, share].into_iter().filter(|w| !w.is_empty()).collect::<Vec<_>>().join(". ");
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, open, &said));
     if ui.ctx().has_accesskit_node(resp.id) {
         ui.ctx().accesskit_node_builder(resp.id, |n| n.set_expanded(open));
@@ -499,6 +528,9 @@ fn coming(ui: &mut egui::Ui, theme: &Theme, b: &Books, x: &Bar, today: i64, key:
         ui.push_id(("money_item", key, n), |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(&i.name).size(theme.font_size_body).color(colour));
+                if x.kinds.len() > 1 {
+                    ui.label(RichText::new(kind_words(&i.kind).0).size(theme.font_size_small).color(theme.text_secondary()));
+                }
                 ui.label(RichText::new(item_amount(i)).size(theme.font_size_body).strong().color(colour));
                 ui.label(RichText::new(item_when(i, today)).size(theme.font_size_body).color(theme.text_secondary()));
                 if !i.link.is_empty() && widgets::Button::ghost(t("books.open_link")).hint("books.open_link_hint").show(ui, theme) {
@@ -509,9 +541,11 @@ fn coming(ui: &mut egui::Ui, theme: &Theme, b: &Books, x: &Bar, today: i64, key:
     }
 }
 
-/// The second step: every payment under the name, newest first, month by month. In a coin's book (`coin`
-/// is its name) a month comes to what it did in each currency, never in dollars.
-fn payments(ui: &mut egui::Ui, theme: &Theme, b: &Books, entries: &[usize], coin: Option<&str>, key: &str, view: &mut View) {
+/// The second step: every payment under the name, newest first, month by month. `kinds`: the name has more
+/// than one kind of income, so each line says which it is. In a coin's book (`coin` is its name) a month
+/// comes to what it did in each currency, never in dollars.
+#[allow(clippy::too_many_arguments)]
+fn payments(ui: &mut egui::Ui, theme: &Theme, b: &Books, entries: &[usize], kinds: bool, coin: Option<&str>, key: &str, view: &mut View) {
     let mut left = view.shown(key, PAYMENTS_AT_A_TIME);
     for (month, sum, lines) in by_month(b, entries) {
         if left == 0 {
@@ -525,7 +559,7 @@ fn payments(ui: &mut egui::Ui, theme: &Theme, b: &Books, entries: &[usize], coin
         };
         ui.add(egui::Label::new(RichText::new(heading).size(theme.font_size_body).strong().color(theme.text_primary())).wrap());
         for &n in lines.iter().take(left) {
-            ui.push_id(("money_payment", n), |ui| payment(ui, theme, &b.entries[n], coin.unwrap_or_default()));
+            ui.push_id(("money_payment", n), |ui| payment(ui, theme, &b.entries[n], kinds, coin.unwrap_or_default()));
         }
         left -= lines.len().min(left);
     }
@@ -533,9 +567,9 @@ fn payments(ui: &mut egui::Ui, theme: &Theme, b: &Books, entries: &[usize], coin
     more(ui, theme, view, key, entries.len(), PAYMENTS_AT_A_TIME);
 }
 
-/// One payment, trade or paid promotion (`coin` is the name of the coin its book is about, if any). A
-/// corrected one is struck through and says so, and why it does not count.
-fn payment(ui: &mut egui::Ui, theme: &Theme, e: &Entry, coin: &str) {
+/// One payment, trade or paid promotion (`coin` is the name of the coin its book is about, if any; `kind`:
+/// say what kind of income it is). A corrected one is struck through and says so, and why it does not count.
+fn payment(ui: &mut egui::Ui, theme: &Theme, e: &Entry, kind: bool, coin: &str) {
     let mark = entry_mark(e);
     let text = |words: String| {
         let r = RichText::new(words).size(theme.font_size_body);
@@ -551,6 +585,9 @@ fn payment(ui: &mut egui::Ui, theme: &Theme, e: &Entry, coin: &str) {
             ui.label(text(e.paid_to_or_by.clone()).strong());
         }
         ui.label(text(e.name.clone()));
+        if kind {
+            ui.label(RichText::new(kind_words(&e.kind).0).size(theme.font_size_small).color(theme.text_secondary()));
+        }
         ui.label(text(entry_amount(e)).strong());
         if !e.link.is_empty() && widgets::Button::ghost(t("books.open_post")).hint("books.open_post_hint").show(ui, theme) {
             ui.ctx().open_url(egui::OpenUrl::new_tab(&e.link));

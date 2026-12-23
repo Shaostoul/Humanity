@@ -26,7 +26,7 @@ export const ID_MAX = 32;
 export const TITLE_MAX = 80;
 export const NAME_MAX = 80;
 export const WHO_MAX = 60;
-export const BOOK_NOTE_MAX = 1000;
+export const BOOK_NOTE_MAX = 2000;
 export const NOTE_LANGUAGES_MAX = 20;
 export const COVERS_MAX = 120;
 export const ENTRY_NOTE_MAX = 200;
@@ -43,9 +43,10 @@ const T = 'text';
 const SHAPES = {
   // `coin` makes it a coin's book, which is kept apart from the server's money (server_books.rs).
   books: [['id', T], ['title', T], ['note', T, true], ['note_in', 'texts', true], ['counts_for_server', 'bool', true], ['coin', T, true], ['covers', T, true], ['complete_since', T, true]],
-  items: [['id', T], ['book', T], ['name', T], ['paid_to_or_by', T], ['in_or_out', 'way'], ['amount', T], ['currency', T],
+  // `kind`: what kind of income it is, an id (server_books.rs says where the kinds are).
+  items: [['id', T], ['book', T], ['name', T], ['paid_to_or_by', T], ['in_or_out', 'way'], ['kind', T, true], ['amount', T], ['currency', T],
     ['usd_about', T, true], ['every', 'every'], ['next_due', T, true], ['link', T, true], ['ended', T, true], ['replaced_by', T, true]],
-  entries: [['id', T], ['book', T], ['date', T], ['name', T], ['paid_to_or_by', T], ['in_or_out', 'way'], ['amount', T], ['currency', T],
+  entries: [['id', T], ['book', T], ['date', T], ['name', T], ['paid_to_or_by', T], ['in_or_out', 'way'], ['kind', T, true], ['amount', T], ['currency', T],
     ['usd_then', T, true], ['regular_item', T, true], ['note', T, true], ['coin_amount', T, true], ['held_after', T, true], ['promotion', 'bool', true],
     ['post_says_paid', 'bool', true], ['link', T, true], ['corrected', T, true], ['replaced_by', T, true]],
   holdings: [['id', T], ['book', T], ['what', T], ['amount', T], ['as_of', T], ['corrected', T, true]],
@@ -249,6 +250,7 @@ export function problem(b, day) {
     if (!books.has(i.book)) return bad('no_book');
     if (books.get(i.book).coin) return bad('coin_book');
     if (!i.name || !words(i.name, NAME_MAX, false) || !i.paid_to_or_by || !words(i.paid_to_or_by, WHO_MAX, false)) return bad('words');
+    if (!kindFits(i.kind, i.in_or_out === 'in')) return bad('kind');
     if (lineCents(i.amount, i.currency, i.usd_about) === null) return bad('amount');
     if (!(i.next_due === '' || parseDate(i.next_due) !== null) || !mark(i.ended)) return bad('date');
     if (!(i.link === '' || isLink(i.link))) return bad('link');
@@ -266,6 +268,7 @@ export function problem(b, day) {
     // A trade is its two sides: it has no name and nobody it was paid to.
     const named = isTrade(e) ? !e.name && !e.paid_to_or_by : e.name && e.paid_to_or_by;
     if (!named || !words(e.name, NAME_MAX, false) || !words(e.paid_to_or_by, WHO_MAX, false) || !words(e.note, ENTRY_NOTE_MAX, false)) return bad('words');
+    if (!kindFits(e.kind, e.in_or_out === 'in' && !isTrade(e))) return bad('kind');
     // A coin's book may leave out what an amount was worth in dollars.
     const worth = lineCents(e.amount, e.currency, e.usd_then) !== null
       || (book.coin && !e.usd_then && e.currency !== 'USD' && isCurrency(e.currency) && isAmount(e.amount));
@@ -291,6 +294,9 @@ export function problem(b, day) {
 
 /** Is it a trade of the coin its book is about? */
 export const isTrade = (e) => !!(e.coin_amount || e.held_after);
+
+/** Does a line say what kind of income it is exactly when it is income? Any id will do (server_books.rs). */
+const kindFits = (kind, income) => (income ? isId(kind) : kind === '');
 
 /** Do the fields of a coin's book stand only where they mean something (server_books.rs `coin_line`)? */
 function coinLine(e, book) {
@@ -425,6 +431,14 @@ function byBytes(a, b) {
 }
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
+/** The kinds of income some lines are, each once, in the order they are met: of the lines that still stand,
+ * or of all of them when none does (server_books.rs `kinds`). */
+function kindsOf(b, items, entries) {
+  const lines = items.map((n) => [b.items[n].kind, !b.items[n].ended]).concat(entries.map((n) => [b.entries[n].kind, !b.entries[n].corrected]));
+  const any = lines.some(([, stands]) => stands);
+  return [...new Set(lines.filter(([kind, stands]) => (stands || !any) && kind).map(([kind]) => kind))];
+}
+
 /** The costs or the income of one book as bars, the largest first (server_books.rs `group`). */
 export function group(b, id, way, today) {
   const by = new Map();
@@ -467,6 +481,7 @@ export function group(b, id, way, today) {
       share: all > 0 ? Number((BigInt(part) * 20000n + BigInt(all)) / (BigInt(all) * 2n)) : 0,
       items: s.items,
       entries: s.entries,
+      kinds: kindsOf(b, s.items, s.entries),
     };
   });
   bars.sort((x, y) => y.total - x.total || y.month - x.month || byBytes(x.who, y.who));
@@ -532,7 +547,7 @@ export function coinBars(b, id) {
     x.entries.sort(newest(b));
     const stand = x.entries.map((n) => b.entries[n]).filter((e) => !e.corrected);
     const coins = stand.reduce((sum, e) => sum + billionths(e.coin_amount), 0n);
-    return { kind: x.kind, who: x.who, count: stand.length, sums: sumsByCurrency(b, x.entries), coins: coins > 0n ? fromBillionths(coins) : '', entries: x.entries };
+    return { kind: x.kind, who: x.who, count: stand.length, sums: sumsByCurrency(b, x.entries), coins: coins > 0n ? fromBillionths(coins) : '', entries: x.entries, kinds: kindsOf(b, [], x.entries) };
   });
 }
 
@@ -566,7 +581,7 @@ export function paidEntry(i, id, today) {
   const due = parseDate(i.next_due);
   return filled('entries', {
     id, book: i.book, date: dateString(due !== null && due <= today ? due : today), name: i.name, paid_to_or_by: i.paid_to_or_by,
-    in_or_out: i.in_or_out, amount: i.amount, currency: i.currency, usd_then: i.usd_about, regular_item: i.id,
+    in_or_out: i.in_or_out, kind: i.kind, amount: i.amount, currency: i.currency, usd_then: i.usd_about, regular_item: i.id,
   });
 }
 

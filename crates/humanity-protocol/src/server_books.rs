@@ -15,6 +15,13 @@
 //! - `entries`: what happened, one line for each payment. Nothing here is ever written by a schedule.
 //! - `holdings`: something held on a day.
 //!
+//! A KIND OF INCOME. A line for money that comes in says what kind it is ([`Item::kind`], [`Entry::kind`]):
+//! tips, ad income, a commission, and whatever is added later. The kinds are data, not code: the ids an
+//! editor offers are in `data/donate/income_kinds.json`, and each has its name and one plain sentence as
+//! words (`books.kind_<id>`, `books.kind_<id>_what`). Here a kind is only an id, so books with a kind this
+//! app has no words for are still read and shown. Nothing is ever summed by kind: a coin's fee and the
+//! server's own income may both be a commission, and their figures stay in their own books.
+//!
 //! A COIN'S BOOK (`Book::coin` is the coin's short name) is for what an owner earns from a coin and pays
 //! to have it talked about. It is kept apart from the server's money by the shape and not by care
 //! (docs/reference/findings/2026-12-22-publishing-coin-income-and-a-coin-checker.md, "What the page must
@@ -71,7 +78,7 @@ pub const ID_MAX: usize = 32;
 pub const TITLE_MAX: usize = 80;
 pub const NAME_MAX: usize = 80;
 pub const WHO_MAX: usize = 60;
-pub const BOOK_NOTE_MAX: usize = 1_000;
+pub const BOOK_NOTE_MAX: usize = 2_000;
 pub const NOTE_LANGUAGES_MAX: usize = 20;
 pub const COVERS_MAX: usize = 120;
 pub const ENTRY_NOTE_MAX: usize = 200;
@@ -146,6 +153,9 @@ pub struct Item {
     /// Who is paid, or how the money comes in: the bar it sits under.
     pub paid_to_or_by: String,
     pub in_or_out: Way,
+    /// What kind of income it is: an id, there exactly when it is money in.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub kind: String,
     pub amount: String,
     pub currency: String,
     /// About what it is in US dollars, when `currency` is not USD.
@@ -175,6 +185,9 @@ pub struct Entry {
     pub name: String,
     pub paid_to_or_by: String,
     pub in_or_out: Way,
+    /// What kind of income it is: an id, there exactly when it is money in and no trade.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub kind: String,
     pub amount: String,
     pub currency: String,
     /// What it was worth in US dollars that day, when `currency` is not USD. A coin's book may leave it
@@ -481,6 +494,9 @@ pub fn problem(b: &Books, day: i64) -> Option<Problem> {
         if i.name.is_empty() || !words(&i.name, NAME_MAX, false) || i.paid_to_or_by.is_empty() || !words(&i.paid_to_or_by, WHO_MAX, false) {
             return bad("words");
         }
+        if !kind_fits(&i.kind, i.in_or_out == Way::In) {
+            return bad("kind");
+        }
         if line_cents(&i.amount, &i.currency, &i.usd_about).is_none() {
             return bad("amount");
         }
@@ -512,6 +528,9 @@ pub fn problem(b: &Books, day: i64) -> Option<Problem> {
         let named = if e.is_trade() { e.name.is_empty() && e.paid_to_or_by.is_empty() } else { !e.name.is_empty() && !e.paid_to_or_by.is_empty() };
         if !named || !words(&e.name, NAME_MAX, false) || !words(&e.paid_to_or_by, WHO_MAX, false) || !words(&e.note, ENTRY_NOTE_MAX, false) {
             return bad("words");
+        }
+        if !kind_fits(&e.kind, e.in_or_out == Way::In && !e.is_trade()) {
+            return bad("kind");
         }
         // A coin's book may leave out what an amount was worth in dollars.
         let worth = line_cents(&e.amount, &e.currency, &e.usd_then).is_some()
@@ -554,6 +573,12 @@ pub fn problem(b: &Books, day: i64) -> Option<Problem> {
         }
     }
     None
+}
+
+/// Does a line say what kind of income it is exactly when it is income? Any id will do: which kinds there
+/// are is data, and may differ between the owner's app and the reader's.
+fn kind_fits(kind: &str, income: bool) -> bool {
+    if income { is_id(kind) } else { kind.is_empty() }
 }
 
 /// Do the fields of a coin's book stand only where they mean something? A trade and a promotion belong
@@ -795,6 +820,25 @@ pub struct Bar {
     pub items: Vec<usize>,
     /// Its payments (indexes into `Books::entries`), newest first.
     pub entries: Vec<usize>,
+    /// The kinds of income under the name ([`kinds`]); none for a cost.
+    pub kinds: Vec<String>,
+}
+
+/// The kinds of income some lines are, each once, in the order they are met: of the lines that still stand,
+/// or of all of them when none does.
+fn kinds(b: &Books, items: &[usize], entries: &[usize]) -> Vec<String> {
+    let lines = || {
+        let items = items.iter().map(|&n| (&b.items[n].kind, b.items[n].ended.is_empty()));
+        items.chain(entries.iter().map(|&n| (&b.entries[n].kind, b.entries[n].corrected.is_empty())))
+    };
+    let any = lines().any(|(_, stands)| stands);
+    let mut out: Vec<String> = Vec::new();
+    for (kind, stands) in lines() {
+        if (stands || !any) && !kind.is_empty() && !out.contains(kind) {
+            out.push(kind.clone());
+        }
+    }
+    out
 }
 
 /// The bars of one side of one book, with the side's own sums.
@@ -851,6 +895,7 @@ pub fn group(b: &Books, id: &str, way: Way, today: i64) -> Group {
                 month: month_cents(s.twelfths),
                 total: s.total,
                 share: if all > 0 { (part * 20_000 + all).div_euclid(all * 2) } else { 0 },
+                kinds: kinds(b, &s.items, &s.entries),
                 items: s.items,
                 entries: s.entries,
             }
@@ -919,6 +964,8 @@ pub struct CoinBar {
     pub coins: String,
     /// The lines (indexes into `Books::entries`), newest first, the corrected ones too.
     pub entries: Vec<usize>,
+    /// The kinds of income under the name ([`kinds`]); none but for money in.
+    pub kinds: Vec<String>,
 }
 
 /// The bars of a coin's book: money in by name, what was bought, what was sold, the paid promotions,
@@ -946,6 +993,7 @@ pub fn coin_bars(b: &Books, id: &str) -> Vec<CoinBar> {
                 count: stand().count(),
                 sums: sums_by_currency(b, &entries),
                 coins: if coins > 0 { from_billionths(coins) } else { String::new() },
+                kinds: kinds(b, &[], &entries),
                 entries,
             }
         })
@@ -1031,6 +1079,7 @@ pub fn paid_entry(item: &Item, id: &str, today: i64) -> Entry {
         name: item.name.clone(),
         paid_to_or_by: item.paid_to_or_by.clone(),
         in_or_out: item.in_or_out,
+        kind: item.kind.clone(),
         amount: item.amount.clone(),
         currency: item.currency.clone(),
         usd_then: item.usd_about.clone(),

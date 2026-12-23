@@ -156,10 +156,61 @@ fn a_line_that_is_not_right_says_why_and_is_not_written() {
     assert!(shows(&mut s, "owner", t("books.problem_amount")));
     assert!(s.servers.admin_console.books.form.is_some(), "what was typed is still there");
     assert_eq!(s.governance.books.working(), before);
-    for code in ["too_many", "too_big", "shape", "id", "words", "amount", "date", "link", "no_book", "no_item", "replaced", "missing", "changed", "mark", "not_empty", "coin_book", "coin_note", "coin_line"] {
+    for code in ["too_many", "too_big", "shape", "id", "words", "amount", "date", "link", "no_book", "no_item", "kind", "replaced", "missing", "changed", "mark", "not_empty", "coin_book", "coin_note", "coin_line"] {
         let key = format!("books.problem_{code}");
         assert_ne!(t_dyn(&key), key, "{code} has no words");
     }
+}
+
+/// THE OWNER SAYS WHAT KIND OF INCOME A LINE IS, chosen from data/donate/income_kinds.json, with none chosen
+/// beforehand; without one it is not written. A cost, a trade and a promotion are not asked.
+#[test]
+fn the_owner_says_what_kind_of_income_a_line_is() {
+    let mut s = GuiState::default();
+    owner_with_sample(&mut s);
+    let kinds = income_kinds();
+    assert!(kinds.len() >= 4, "the file is read: {kinds:?}");
+    let word = |k: &str| t_dyn(&format!("books_admin.{k}")).to_string();
+    let asked = |s: &mut GuiState| shows(s, "owner", t("books_admin.kind"));
+    let shut = |s: &mut GuiState| s.servers.admin_console.books.form = None;
+    s.servers.admin_console.books.picked = "running".into();
+    frame(&mut s, "owner", Some(&word("add_cost")));
+    assert!(!asked(&mut s), "a cost has none");
+    shut(&mut s);
+    frame(&mut s, "owner", Some(&word("add_income")));
+    assert!(asked(&mut s));
+    let out = frame(&mut s, "owner", None);
+    for k in &kinds {
+        assert!(!widgets::tint_section::texts_at(&out, kind_words(k).0).is_empty(), "{k} is offered");
+        assert!(widgets::tint_section::texts_at(&out, t_dyn(&kind_words(k).1)).is_empty(), "{k} is not chosen for the owner");
+    }
+    let Some(Form::Item(i)) = s.servers.admin_console.books.form.clone() else { panic!("the form is open") };
+    let i = Item { name: "Its part of a sale".into(), paid_to_or_by: "Sample Shop".into(), amount: "1".into(), ..i };
+    let before = s.governance.books.working();
+    assert!(!do_edit(&mut s, &before, &Edit::SaveItem { line: i.clone() }, desk::today()));
+    assert!(shows(&mut s, "owner", t("books.problem_kind")));
+
+    s.servers.admin_console.books.form = Some(Form::Item(i));
+    frame(&mut s, "owner", Some(kind_words("commission").0));
+    let Some(Form::Item(i)) = s.servers.admin_console.books.form.clone() else { panic!("the form is open") };
+    assert_eq!(i.kind, "commission");
+    assert!(shows(&mut s, "owner", t("books.kind_commission_what")), "what it means, under the buttons");
+    assert!(do_edit(&mut s, &before, &Edit::SaveItem { line: i }, desk::today()));
+    assert!(shows(&mut s, "owner", &format!("Sample Shop: Its part of a sale. {}. {}", t("books_admin.in"), kind_words("commission").0)));
+
+    // A payment of a coin's fee is asked the same; what is not income there is not.
+    s.servers.admin_console.books.picked = "coin".into();
+    for (press, is) in [("add_received", true), ("add_paid", false), ("add_sold", false), ("add_promotion", false)] {
+        frame(&mut s, "owner", Some(&word(press)));
+        assert_eq!(asked(&mut s), is, "{press}");
+        shut(&mut s);
+    }
+
+    // A kind this app's list lacks stays on the line, shown as chosen.
+    let mut line = s.governance.books.working().items.iter().find(|i| i.id == "i-tips").unwrap().clone();
+    line.kind = "raffle".into();
+    s.servers.admin_console.books.form = Some(Form::Item(line));
+    assert!(shows(&mut s, "owner", t("books.kind_unknown_what")));
 }
 
 /// A COIN'S BOOK IS WRITTEN APART: it is offered trades and paid promotions and no regular lines, and the

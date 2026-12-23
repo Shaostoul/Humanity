@@ -1,0 +1,4 @@
+{
+  "_comment": "The kinds of income a server's owner can choose from when they write down money that came in (Server Settings > The server's books, in the app and on the website; docs/design/money-page.md). An id is 1 to 32 of a-z, 0-9 and '-', and each has two lines of words: books.kind_<id>, its name, and books.kind_<id>_what, one plain sentence saying what it means (data/i18n/en.json). To add a kind: put its id here and add those two lines; no code changes. An app that has no words for a kind yet shows it as another kind of income. Never take an id away or change what it means once somebody has published books with it. Order here is the order of the buttons: the ones used most first, 'other' last.",
+  "kinds": ["tips", "ads", "commission", "other"]
+}

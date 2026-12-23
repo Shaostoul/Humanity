@@ -150,6 +150,29 @@ async function check(name, fn) {
     assert.equal(B.noteFor(coin, 'fr'), coin.note, 'never nothing');
   });
 
+  await check("a coin's commission and the server's own never mix, though the word is the same", () => {
+    // The operator, 2026-12-23: the coin's fee is a commission, and a shop's may be one of the server's.
+    const line = sample.items.find((i) => i.id === 'i-tips');
+    const own = { ...sample, items: [...sample.items, { ...line, id: 'x', paid_to_or_by: 'Sample Store', kind: 'commission', amount: '2.50' }] };
+    assert.equal(B.problem(own, today), null, "a shop's commission needs no new code");
+    assert.equal(B.ordinaryMonth(own).in, B.ordinaryMonth(sample).in + 250);
+    const income = (b) => B.group(b, 'running', 'in', today);
+    assert.deepEqual(income(own).bars.find((x) => x.who === 'Sample Store').kinds, ['commission']);
+    // Ten thousand times the coin's fee, and the server's figures are the same to the cent.
+    const rich = { ...own, entries: own.entries.map((e) => (e.book === 'coin' && e.kind === 'commission' ? { ...e, amount: '12500', usd_then: '999999' } : e)) };
+    assert.equal(B.problem(rich, today), null);
+    assert.notDeepEqual(B.coinBars(rich, 'coin'), B.coinBars(own, 'coin'));
+    assert.deepEqual([B.ordinaryMonth(rich), income(rich)], [B.ordinaryMonth(own), income(own)]);
+  });
+
+  await check('the kinds of income under a name: of the lines that stand, or of all when none does', () => {
+    for (const k of FIX.kinds) {
+      const b = B.whole(changed(FIX.books, k.change));
+      const bars = k.book === 'coin' ? B.coinBars(b, k.book) : ['in', 'out'].flatMap((way) => B.group(b, k.book, way, today).bars);
+      assert.deepEqual(bars.find((x) => x.who === k.who).kinds, k.kinds, k.why);
+    }
+  });
+
   await check('what is held: a trade says it too, and only the newest known of a thing can be old', () => {
     for (const id of ['coin', 'prints']) assert.deepEqual(B.held(sample, id, today), FIX.held[id], id);
     const b = { ...sample, holdings: sample.holdings.filter((h) => h.id !== 'h-3') };
@@ -210,8 +233,10 @@ async function check(name, fn) {
     assert.equal(B.paidEntry(sample.items[0], 'new', today).date, FIX.today, 'today when it is paid early');
     assert.equal(B.dueAfterPaid(mail), '2026-12-30');
     assert.equal(B.dueAfterPaid(sample.items[0]), '2028-03-09');
+    const tips = B.paidEntry(sample.items.find((i) => i.id === 'i-tips'), 'new-2', today);
+    assert.equal(tips.kind, 'tips', 'money received is the kind its regular line is');
     assert.equal(JSON.stringify(sample), before);
-    assert.equal(B.problem({ ...sample, entries: [...sample.entries, e] }, today), null);
+    assert.equal(B.problem({ ...sample, entries: [...sample.entries, e, tips] }, today), null);
   });
 
   await check('a signed version is read only when its signature checks', async () => {
