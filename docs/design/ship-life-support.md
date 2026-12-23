@@ -562,7 +562,12 @@ to track a whole fleets worth of supplies because, that'll be important once
 the MMORPG storyline begins once the game is ready for release in a couple
 years."
 
-**The reactor** (`data/ship_power.ron`): one KLT-40S-class plant, 35 MWe. The
+**The reactor** (`data/ship_power.ron`): *since 2026-12-23* a helium-cooled reactor that turns its own gas
+turbine, 302 MW net (Japan's GTHTR300 design at 950 C, 50.4% of its heat), after the operator's "Let's make sure
+we go for the best reactors possible." How it was chosen, and that nobody has built one yet:
+[mothership-master-plan.md](mothership-master-plan.md) 1.25. Still one for every 500 homes, 70 on the steel ship.
+
+**Before that, 2026-09-27:** one KLT-40S-class plant, 35 MWe. The
 class is a game choice: the only ship-mounted reactor plant that supplies a
 town's grid today, the floating plant Akademik Lomonosov at Pevek. The figure
 is TRADE PRESS, not a primary source: World Nuclear News, 16 January 2025,
@@ -570,7 +575,7 @@ is TRADE PRESS, not a primary source: World Nuclear News, 16 January 2025,
 gross output: the IAEA/OKBM status report for the KLT-40S (read 2026-10-23
 through a mirror, during the closed-loop review) gives "Power plant output, net
 2x30 MW(e)", and a home draws what the plant delivers, so `data/ship_power.ron`
-carries the net 30 MWe since 2026-10-23. At the family home's 61.8 kWh a day
+carried the net 30 MWe from 2026-10-23 to 2026-12-23. At the family home's 61.8 kWh a day
 (2.6 kW) one reactor carries about 11,500 such homes, which is what
 "effectively unlimited" means: no home comes near it. *Since 2026-12-22* the ship
 has one for every 500 homes, the operator's rule of 2026-12-15, so 70 on the steel

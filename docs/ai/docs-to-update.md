@@ -68,6 +68,14 @@ a jar of Canned Food keeps a year, not ten. On Avatar, each ability stands on it
 date: `pressure_canning.md`, "How the game models it", names only the carrots and the potatoes; Can Chili is the third
 (pints, 75 minutes; the guide has no time for quarts). To check: any guide that says Canned Food keeps for years.
 
+### 2026-12-23, the ship has better reactors (master plan 1.25)
+
+What a person sees: Colony's Power card names a reactor cooled by helium that turns its own turbine, 302 MW each, where it
+said the kind that powers Pevek, 30 MW. There are still 70, one for every 500 homes, so 21,140 MW in all. Nothing else
+changes yet: the ship stands by a star. Out of date: `docs/user/story/what_is_made_up_in_this_game.md` could say that the
+reactor is a real design from Japan that nobody has built. Chinese: the name in `data/ship_power.ron` and
+`data/game_example.json` is new.
+
 ### 2026-12-23, five more safety guides in Chinese, and what their English got wrong
 
 What a person sees: How Your Body Works, Bleeding and Wounds, When Food or Water Makes You Sick, Where Your Own

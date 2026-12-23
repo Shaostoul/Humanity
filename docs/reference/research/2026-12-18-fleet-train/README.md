@@ -1082,7 +1082,94 @@ neighbouring figure agrees with its scale: the maker's 2024 slides give the newe
 reactors would still be 0.15% of the ship, so nothing here turns on it. The heat rule (one side of a skin at 290 K
 for what the ring uses and 300 K for the reactors' own, emissivity 0.9) is closed-loop-test.md 6.4's.
 
+*Corrected 2026-12-23:* the beds under a home's four glass houses are 124 m2 (62 beds of 2 x 1 m, by the garden plans), not
+air.ron's 77.4, which is an equal catch of carbon and no floor area. Dark lawns also need no drying. So the gardens alone
+take 1,098 MW with everything else, not 1,044, two reactors more than the ring had. Section 19 replaces this
+section's reactor.
+
+## 19. The best reactors, the orchards, and daylight between the stars (2026-12-23)
+
+The operator, the same day: "So, cooling is the issue? What could we do to the hull to improve cooling?", "What about
+the orchards that aren't in the gardens by throughout the habitat area?" and "Let's make sure we go for the best reactors
+possible." `cooling.js` works them out, with `steam.js` for the steam plants (the IAPWS-IF97 steam tables). Master plan 1.25
+has the answer in words. All (D) from the inputs the scripts name.
+
+**The reactors compared.** (S) unless marked:
+
+| Plant | Heat, net electricity | Net | Hottest working point | Status |
+|---|---|---|---|---|
+| KLT-40S | 150 MW, 30 | 20% | steam 285 C | running at Pevek |
+| BN-800 | 2,100, 820 | 39.0% (D) | steam 490 C | running since 2015; about break-even on fuel |
+| HTR-PM | 500 in two reactors, 200 by design | 40% (D) | helium 750 C, steam 567 C | commercial since 6 December 2023; the database lists 150 MW net now |
+| AGR, Torness 1 | 1,623, 595 now, 645 by design | 36.7%, 39.7% (D) | steam 538 C | running since 1988 |
+| BREST-OD-300 | 700, 300 | 42 to 43% | steam 505 C, 18 MPa | under construction since 2021, start put back to 2028 or 2029; makes the fuel it burns |
+| GTHTR300 at 850 C | 600, 274 | 45.6% | helium turbine 850 C | design |
+| GTHTR300 at 950 C | 600, 302 | 50.4% | helium turbine 950 C | design |
+| STEP Demo, a carbon dioxide turbine | 10 MW aimed at, 3.9 reached | aims above 50% | 500 C reached, 715 aimed at | being rebuilt in 2026; lets its heat go coolest of the gas cycles (78 to 35 C) |
+| Molten salt (TMSR-LF1) | 2 MW of heat, no electricity | | about 650 C | running since 2023, a test reactor |
+| Fusion | | | | no net electricity from any machine |
+
+**How the sums were checked:**
+- The gas turbine sum gives 46.4% at 850 C with waste from 163 C, where the design says 45.6% and about 168 C, and 49.5% at
+  950 C where the design says 50.4%.
+- The steam tables give 101.4 kPa for water boiling at 100 C and 2,256 kJ to boil a kilogram.
+- The panel rule gives 2,591 m2 for NASA's MARVL, which has about 3,000. Every hull figure is also given with that 16% more.
+- An independent check found five faults in the first draft, all mended: a steam plant with a hot condenser loses more
+  than its share of the Carnot limit; heat stored in the hull cannot feed panels hotter than the hull; the
+  greenhouses' beds; the drying; the fruit bushes. It also found that the ring's own reactors at night were not counted.
+
+**The trees:** 258,261 in the homes' gardens in the open (15.1 a home), 9,821 in the shared places and 51,165 under glass;
+bushes 197,351, 1,308 and 34,110. Counted from `data/homes/gardens/` by the weights of `data/homes/variety/homestead.ron`.
+Lit with 9 m2 a tree and 1.5 a bush (J; the crowns drawn are 1.4 to 2.0 m across), with the beds and greenhouses: 1,785 MW by
+day, six of the new reactors, or 25 more of the old ones.
+
+**If the helium turbine falls short** as Oberhausen's did in efficiency (23% run, 31.3% designed): 37%, 38 reactors and 35.3
+km2 with NASA's margin. If it falls as short in power (30.7 MW of 50, Weisbrodt): 185 MW each, 45 reactors, and a ring's 35
+light 78% of the floor. BREST with panels at 127 C is the fallback, 38 reactors and 30.5 km2. A 2023 recalculation gives Oberhausen 31.27% instead, which was not reconciled with the 23%.
+
+**The panels' finish:** the sums put the panels 10 K under the gas, which takes about 3.8 times the surface of the design's own
+precooler (its mean difference is 38 K). At 20 K the hull used is 28.0 km2, and with the design's own about 29.9 (the
+independent check's figure).
+
+**Dim weeks,** which the best reactors make unnecessary: carbon dioxide by the laws of `ship_air.rs`, from 385 ppm over the day
+to 905, 1,195, 1,440 and 1,676 after one to four weeks end to end, with the trees lit.
+
+**Not settled:** the weight and room of a GTHTR300 in a ship (5,000 t and 4,000 m2 are guesses; the reactor vessel of a like
+design is 838 t), the lamps' place, the panels' own design, light escaping through the glass and heat leaving
+through the roof (which helps by 1 to 2 GW a ring, by the independent check's own estimate, not worked out here).
+
 ## Sources
+
+*Section 19, all read 2026-12-23. "Read" is the page or the document's text; "abstract" and "excerpt" say what was not opened.*
+- Sato, Yan, Tachibana and Kunitomi 2014, "GTHTR300: a nuclear power plant design with 50% generating efficiency",
+  Nuclear Engineering and Design 275, 190 to 196 ([abstract](https://www.osti.gov/etdeweb/biblio/22394919)).
+- Yan and others, "Design and Development of GTHTR300", HTR2002, Petten ([text](https://www.osti.gov/etdeweb/servlets/purl/20265945)),
+  read: 45.60% net, 587 to 850 C, compressor inlet 28 C, 323 MW recuperator.
+- JAEA, [HTTR](https://www.jaea.go.jp/04/o-arai/nhc/en/research/httr/index.html), read: 950 C at 30 MW on 19 April 2004.
+- World Nuclear Association's reactor database, read: [HTR-PM](https://world-nuclear.org/nuclear-reactor-database/details/SHIDAO%20BAY-1),
+  [BN-800](https://world-nuclear.org/nuclear-reactor-database/details/BELOYARSK-4),
+  [Torness 1](https://world-nuclear.org/nuclear-reactor-database/details/Torness-1),
+  [BREST-OD-300](https://world-nuclear.org/nuclear-reactor-database/details/Seversk-BREST-OD-300).
+- POWER Magazine, 7 December 2023, [HTR-PM's helium and steam](https://www.powermag.com/impressive-milestones-achieved-on-chinese-advanced-nuclear-power-projects/), read.
+- Generation IV Forum, [lead-cooled reactors, 2020 report](https://www.gen-4.org/gif/upload/docs/application/pdf/2021-05/lfr_gif_2020_annual_report.pdf), read: BREST's 42%.
+- Weisbrodt, [helium turbines run at Oberhausen and Jülich](https://www.osti.gov/etdeweb/servlets/purl/411378), read; McDonald,
+  [GA-A15184](https://www.osti.gov/servlets/purl/6495603), read: Oberhausen's 31.3% design; the 23% from
+  [ASME's turbine newsletter, April 2026](https://event.asme.org/Events/media/library/resources/turbo/GGTN-April2026-May2026.pdf), read.
+- General Atomics, [H2-MHR reports](https://www.osti.gov/servlets/purl/883323), read: an 838 t vessel "nearly identical" to the GT-MHR's.
+- [STEP Demo, keynote of March 2026](https://sco2symposium.com/proceedings2026/sCO2-KeyNote-Daniel-Dodd-2026.pdf), read.
+- World Nuclear Association on [fusion](https://world-nuclear.org/information-library/current-and-future-generation/nuclear-fusion-power)
+  and [molten salt](https://world-nuclear.org/information-library/current-and-future-generation/molten-salt-reactors), read.
+- Stark and others 2026, [NASA's MARVL radiator, ICES-2026-389](https://ntrs.nasa.gov/citations/20260002836), read: 4 MW on about
+  3,000 m2, 550 K down to 330 K. Mason 2001, [NASA/TM-2001-210593](https://ntrs.nasa.gov/citations/20010016863), read.
+- White 1987, [droplet radiators, NASA TM-89852](https://ntrs.nasa.gov/citations/19870010920), read. The space station test of 2014:
+  [RIA Novosti, 4 July 2021](https://ria.ru/20210704/zevs-1739783833.html), read, in Russian.
+- NASA, [the space station's cooling](https://www.nasa.gov/wp-content/uploads/2021/02/473486main_iss_atcs_overview.pdf), read. The
+  Space Shuttle's boiled water: a search excerpt.
+- Polomski 1986, Virginia Tech thesis, [apple trees under 92% shade](https://vtechworks.lib.vt.edu/handle/10919/104595), abstract.
+- Virginia Tech, [tarping, SPES-616](https://pubs.ext.vt.edu/SPES/spes-616/spes-616.html), Table 1, read: tall fescue alive in 3 of 3
+  plots after 2 weeks covered, 2 of 3 after 4, 0 of 2 after 6.
+
+*The earlier sections:*
 
 - Kopp and Lean 2011, "A new, lower value of total solar irradiance", Geophysical Research
   Letters 38, L01706: 1360.8 W/m2.
