@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2244 Rust files (1,055,658 lines) under `src/` and `crates/*/src/`; 237 JavaScript files (142,464 lines) under `web/`.
+2244 Rust files (1,055,676 lines) under `src/` and `crates/*/src/`; 237 JavaScript files (142,469 lines) under `web/`.
 
 ## Folders
 
@@ -1242,7 +1242,7 @@
 - `market_trades.rs` (1563): Play's Market's trades: live trades against the connected relay, both people confirming (not escrow: the relay holds nobody's items, TRADES MOVE ITEMS below says what guards them) (v0.756, closure... Main items: Moved, promised_to_trades, tick, settle_completed, route_trade_frame, in_progress, open, draw_band (+1 more).
 - `market.rs` (825): Life's Market: the real listings. Main items: category_color, draw.
 - `medbay.rs` (60): The medbay's "Get treated" (2026-11-21, the operator's call on botulism; systems::medbay). Main items: set_here, set_treatable, ask, take_asked, draw.
-- `mission.rs` (459): Mission: why HumanityOS exists, what it protects, and where the shared work stands, in the server's live numbers (its own page since 2026-12-17; docs/design/navigation.md section 8, "Mission"). Main items: draw, tiles, activity, stat_card, ESSAY, ACCORD.
+- `mission.rs` (473): Mission: why HumanityOS exists, what it protects, and where the shared work stands, in the server's live numbers (its own page since 2026-12-17; docs/design/navigation.md section 8, "Mission"). Main items: draw, tiles, activity, stat_card, ESSAY, ACCORD.
 - `mod.rs` (198): GUI pages composing widgets into full screens.
 - `money.rs` (595): The Money part of the Donate page (2026-12-22, docs/design/money-page.md): what running a server costs, what comes in, and every payment its owner chose to write down. Main items: Step, View, bar_key, day_words, compare_words, sums_words, share_words, item_amount (+9 more).
 - `notes.rs` (383): Notes page, full notes app with sidebar list, text editor, toolbar with bold/italic markers, word count, auto-save indicator, delete with confirmation. Main items: draw.
@@ -2384,7 +2384,7 @@
 - `hold-confirm.js` (172): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: say, holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (25022): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (25027): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (185): HumanityOS Shared Icon System
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).
