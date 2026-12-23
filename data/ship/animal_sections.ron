@@ -18,8 +18,10 @@
 
     // THE SECTIONS, one row each.
     //   id          its name
-    //   from_radius_m  the smallest ring that has it, metres in radius: a small ring has few rows, and one pair of them
-    //               would be a large part of its homes
+    //   from_radius_m  the smallest ring that has it, metres in radius. Three flocks that move on every 4.5 days are 90
+    //               days away from a block only on a ring of 63 blocks, which is 2,266 m or more; at 1,000 m
+    //               there are 27, and the ground would rest 36 days. A smaller ring needs a section of its own, with a
+    //               smaller herd
     //   row_pairs   how many pairs of plot rows it takes, right round the ring, from the disc's end; a second
     //               section takes the next ones in. The ship generator grows grass on them instead of homes
     //               (crates/humanity-ship/src/ship_gen/sizing.rs).
@@ -36,7 +38,7 @@
     sections: [
         (
             id: "belt",
-            from_radius_m: 1000.0,
+            from_radius_m: 2270.0,
             row_pairs: 1,
             keeps: ["stair", "ramp", "shaft"],
             herds: [

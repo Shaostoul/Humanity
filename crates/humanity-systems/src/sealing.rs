@@ -354,9 +354,10 @@ impl Hull {
         let mut hull = Self::new(data.fleet, Air::NONE);
         hull.frame = frame;
         let stack = &gen.rules.stack;
-        let ramp = gen.rules.shared_cells.iter().position(|c| c.id == "ramp");
+        let cells = &gen.rules.shared_cells;
+        let all: f64 = cells.iter().map(|c| f64::from(c.weight)).sum();
+        let ramps_share = cells.iter().filter(|c| c.id == "ramp").map(|c| f64::from(c.weight)).sum::<f64>() / all.max(1.0);
         for (r, ring) in plan.rings.iter().enumerate() {
-            let ramps = ramp.map_or(0, |k| ring.grid.how_many(&gen.rules, k));
             let over = hull.parts.len();
             hull.parts.push(Part { id: format!("{RING}-{}", r + 1), m3: f64::INFINITY, air: Air::good(), narrowest_m2: None, through_m3_s: 0.0, ring: Some(r), still: true });
             let out = (ring.radius_m + stack.deck_m, ring.radius_m + stack.deck_m + stack.underside_m);
@@ -385,8 +386,10 @@ impl Hull {
                         let share = (b - a) / bands.iter().map(|(a, b)| b - a).sum::<f64>();
                         let count = match o.each {
                             Each::One => 1.0,
-                            Each::Home => ring.grid.homes as f64 * share,
-                            Each::Ramp => ramps as f64 * share,
+                            // One to a plot, home or the herds' grass: the deck between the ring's air and an emptied hall
+                            // needs them all the same.
+                            Each::Home => ring.grid.plots as f64 * share,
+                            Each::Ramp => (ring.grid.cells - ring.grid.plots) as f64 * ramps_share * share,
                         };
                         hull.openings.push(Opening { from: part, to, m2: o.area_m2 * count, kind: o.kind, filed: o.kind });
                     }

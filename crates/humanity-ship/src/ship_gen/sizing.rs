@@ -48,8 +48,9 @@ pub struct RingGrid {
     pub homes: u64,
     pub shared: u64,
     pub grass: u64,
-    /// The shared cells of the even spread, those in a section's rows among them.
-    dealt: u64,
+    /// The cells the even spread leaves for homes, those that are a section's grass among them. What goes by the deck
+    /// under a plot, home or none, counts these; the rest of `cells` are the shared cells it deals out.
+    pub plots: u64,
 }
 
 /// What one cell of a ring's grid holds.
@@ -128,8 +129,13 @@ impl RingGrid {
             homes,
             shared: cells - homes,
             grass: 0,
-            dealt: cells - homes,
+            plots: homes,
         }
+    }
+
+    /// The shared cells of the even spread, those in a section's rows among them.
+    fn dealt(&self) -> u64 {
+        self.cells - self.plots
     }
 
     /// The rows of section `s` (`GenRules::sections`): whole pairs from the ring's aft end, where the disc is, the
@@ -285,7 +291,7 @@ impl RingGrid {
                 cells.extend(free);
             }
         }
-        cells.truncate(self.of_kind(rules, kind, self.dealt) as usize);
+        cells.truncate(self.of_kind(rules, kind, self.dealt()) as usize);
         cells
     }
 
@@ -329,7 +335,7 @@ impl RingGrid {
         let (_, turn) = spread?;
         let nth = |turn: u64| self.of_kind(rules, stair, turn);
         let met: Vec<u64> = stops.iter().filter_map(|&(r, c)| self.spread(rules, r, c)).map(|(_, t)| nth(t)).collect();
-        let total = nth(self.dealt);
+        let total = nth(self.dealt());
         let (keep, free) = (total - stops.len() as u64, total - met.len() as u64);
         let i = nth(turn) - met.iter().filter(|&&m| m < nth(turn)).count() as u64;
         ((i + 1) * keep / free > i * keep / free).then_some(stair)
@@ -357,11 +363,11 @@ impl RingGrid {
     /// count of shared cells steps up at it, the kinds taking turns by weight. The kind, and how many
     /// shared cells come before this one.
     fn spread(&self, rules: &GenRules, row: u64, col: u64) -> Option<(usize, u64)> {
-        if self.cells == 0 || self.dealt == 0 || row >= self.rows || col >= self.cells_around {
+        if self.cells == 0 || self.dealt() == 0 || row >= self.rows || col >= self.cells_around {
             return None;
         }
         let i = row as u128 * self.cells_around as u128 + col as u128;
-        let (s, n) = (self.dealt as u128, self.cells as u128);
+        let (s, n) = (self.dealt() as u128, self.cells as u128);
         let before = i * s / n;
         let through = (i + 1) * s / n;
         if through == before {

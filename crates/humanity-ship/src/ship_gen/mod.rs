@@ -301,7 +301,7 @@ pub struct SharedCell {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct GrassSection {
     pub id: String,
-    /// The smallest ring that has it, metres in radius: on a small one it would take most of the homes.
+    /// The smallest ring that has it, metres in radius: on a small one a herd is back on a block too soon.
     pub from_radius_m: f64,
     pub row_pairs: u64,
     /// The shared cells (`SharedCell::id`) that stay in it.

@@ -807,11 +807,15 @@ fn ship_gen_the_belt_is_grass_and_moves_no_other_cell() {
         assert_eq!(now, if stays { was } else { CellKind::Grass(0) }, "{cell:?} was {was:?}");
     }
     assert_eq!((homes, shared, grass), (g.homes, g.shared, g.grass));
+    assert_eq!((g.plots, g.cells - g.plots), (before.homes, before.shared), "the deck's own counts stay");
     let took = g.gives_way(&d.rules, 0);
     assert_eq!((took.homes + took.shared, before.homes - took.homes), (g.grass, g.homes));
     println!("{} homes and {} parks and commons are grass; {} homes stay", took.homes, took.shared, g.homes);
-    assert!(took.homes.abs_diff(474) <= 6, "ship-animals.md section 3 says 474: {}", took.homes);
-    assert_eq!(RingGrid::new(&d.rules, 250.0, 300.0).grass, 0, "a small ring keeps its homes");
+    assert_eq!((took.homes, took.shared), (478, 18), "ship-animals.md section 3");
+    for r in [250.0, 1000.0, 2260.0] {
+        let small = RingGrid::new(&d.rules, r, ring_length(&d.rules, r));
+        assert_eq!((small.grass, small.homes), (0, small.plots), "a ring of {r} m keeps its homes");
+    }
     let mut two = d.rules.clone();
     two.sections.push(GrassSection { id: "second".into(), row_pairs: 2, ..two.sections[0].clone() });
     assert_eq!((g.section_rows(&two, 0), g.section_rows(&two, 1)), (70..72, 66..70));
