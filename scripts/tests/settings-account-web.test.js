@@ -124,6 +124,8 @@ test("2. Save asks the server: a yes is shown and kept, a no changes nothing and
   await page.save("Ada");
   ws.say({ type: "my_name", name: "Grok-Bot", was: null, asked: "Ada", refused: "taken" });
   assert.strictEqual(page.said(), WORDS.t("names.refused.taken"));
+  ws.say({ type: "my_name", name: "Grok-Bot", was: null, asked: "Ad\u00e1", refused: "alike", close_to: "Ada" });
+  assert.strictEqual(page.said(), WORDS.t("names.refused.alike", { name: "Ada" }), "it says whose name it is too close to");
   assert.deepStrictEqual([page.box.value, page.ctx.localStorage.getItem("humanity_name")], ["Ada", "Grok-Bot"], "what was typed stays to change; the name is as it was");
   for (const [bad, why] of [["", "form"], ["a.b", "form"], ["x".repeat(25), "form"], ["Ad\u0430", "mixed"], ["\u7cfb\u7edf", "reserved"]]) {
     await page.save(bad);
@@ -223,7 +225,7 @@ test("5. every reason the server refuses a name for has its words in both apps",
   const rs = fs.readFileSync(path.join(ROOT, "src", "relay", "handlers", "names.rs"), "utf8");
   // What the name itself says (core names.rs `Refusal::word`), and what the server alone knows.
   const rule = fs.readFileSync(path.join(ROOT, "crates", "humanity-protocol", "src", "names.rs"), "utf8");
-  const reasons = new Set([...rs.matchAll(/Err\("([a-z_]+)"\)/g), ...rule.matchAll(/Refusal::\w+ => "([a-z_]+)"/g)].map((m) => m[1]));
+  const reasons = new Set([...rs.matchAll(/(?:Err\(|why: )"([a-z_]+)"/g), ...rule.matchAll(/Refusal::\w+ => "([a-z_]+)"/g)].map((m) => m[1]));
   const en = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
   assert.ok(reasons.size > 5);
   assert.deepStrictEqual([...reasons].sort(), Object.keys(en.names.refused).sort());

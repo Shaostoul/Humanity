@@ -252,8 +252,9 @@ Real-time text chat with channels, threads, and message history.
   `web/pages/settings-account.js`. `docs/design/accounts-on-a-server.md` 2.7.
 - **Names in any alphabet (2026-12-22):** a name may be written in Chinese, Arabic, Hindi, Russian or any
   other script, in one alphabet at a time (Japanese kanji with kana and the like count as one), so 小明,
-  محمد and Ада are names as Ada is. A name that only looks like one somebody else has here is refused
-  with the reason (a Cyrillic "Соре" beside "Cope", "B0b" beside "Bob"), and so is the app's or the
+  محمد and Ада are names as Ada is. A name that could be taken for one somebody else has here is refused,
+  saying whose (a Cyrillic "Соре" beside "Cope", "B0b" beside "Bob", and by an accent "José" beside
+  "Jose"; two people who held such names already keep them), and so is the app's or the
   server's own name in any language it speaks. Capitals are matched in every alphabet, wherever a person
   is found by name. An `@name` is read one way by both apps, the server's push messages included, which
   never reached anyone with a `-` in their name before, and works beside words written with no spaces

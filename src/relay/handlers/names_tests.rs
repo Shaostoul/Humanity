@@ -122,9 +122,10 @@ async fn a_refused_name_changes_nothing_and_says_why() {
     let (state, port) = spawn_relay("refused").await;
     let (mut ada, key, _) = sign_in(port, 3, Some("Ada")).await;
     let (_bob, _, _) = sign_in(port, 4, Some("Bob")).await;
-    for (asked, why) in [("bob", "taken"), ("Grok.Bot", "form"), ("", "form"), ("System", "reserved"), ("系统", "reserved"), ("DesktopUser_1234", "reserved"), ("Аda", "mixed"), ("B0b", "alike")] {
+    for (asked, why) in [("bob", "taken"), ("Grok.Bot", "form"), ("", "form"), ("System", "reserved"), ("系统", "reserved"), ("DesktopUser_1234", "reserved"), ("Аda", "mixed"), ("B0b", "alike"), ("Bób", "alike")] {
         say(&mut ada, json!({ "type": "name_change", "name": asked })).await;
         let told = next_of(&mut ada, "my_name").await;
+        assert_eq!(told["close_to"].as_str(), Some("Bob").filter(|_| why == "alike"), "the name it is too close to: {told}");
         assert_eq!((told["name"].as_str(), told["refused"].as_str(), told["asked"].as_str()), (Some("Ada"), Some(why), Some(asked)), "{told}");
     }
     assert_eq!(state.db.current_name_for_key(&key).unwrap().as_deref(), Some("Ada"));
@@ -232,13 +233,13 @@ async fn a_name_may_be_in_any_alphabet() {
     assert_eq!((told["name"].as_str(), told["was"].as_str()), (Some("Ада-Лавлейс"), Some("小明")), "{told}");
 
     let (_bob, bob_key, _) = sign_in(port, 22, Some("Cope")).await;
-    for (character, shown) in [("Astra  Vex", "Astra Vex"), ("\u{202E}Astra \u{200B} Vex", "Astra Vex"), ("星 星", "星 星"), ("ада лавлейс", "ада лавлейс"), ("System", "Ада-Лавлейс"), ("Соре", "Ада-Лавлейс"), ("<b>", "Ада-Лавлейс"), ("", "Ада-Лавлейс")] {
+    for (character, shown) in [("Astra  Vex", "Astra Vex"), ("\u{202E}Astra \u{200B} Vex", "Astra Vex"), ("星 星", "星 星"), ("ада лавлейс", "ада лавлейс"), ("System", "Ада-Лавлейс"), ("Соре", "Ада-Лавлейс"), ("Copé", "Ада-Лавлейс"), ("<b>", "Ада-Лавлейс"), ("", "Ада-Лавлейс")] {
         assert_eq!(in_the_game(&state, &ming_key, character).await, shown, "a character called {character:?}");
     }
     assert_eq!(mentioned(&state, "@АДА-ЛАВЛЕЙС, @小明你好 and @cope. @everyone @nobody a@cope.com"), sorted([&ming_key, &bob_key]), "in any capitals, by a former name, beside words with no space");
     assert_eq!(mentioned(&state, "a@cope.com @everyone"), Vec::<String>::new());
 
-    for (seed, name, words) in [(23, "Соре", "looks"), (24, "Cоpe", "mixes two alphabets"), (25, "ада-лавлейс", "")] {
+    for (seed, name, words) in [(23, "Соре", "too close to 'Cope'"), (26, "Copé", "too close to 'Cope'"), (24, "Cоpe", "mixes two alphabets"), (25, "ада-лавлейс", "")] {
         let refused = refused_sign_in(port, seed, name).await;
         assert!(refused.contains(words) && !refused.is_empty(), "{name}: {refused:?}");
     }

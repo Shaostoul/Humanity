@@ -36,8 +36,8 @@ BUGS.md, wallet.md. Out of date: nothing known.
 ### 2026-12-22, names in any alphabet
 
 What a person sees: a name may be written in any alphabet (小明, محمد, Ада), one alphabet a name, up to 24
-characters. One that mixes two, or only looks like a name somebody else has on that server, is refused with the
-reason, on both apps. `@name` works for names holding a `-`, in push messages too, and beside Chinese or Japanese
+characters. One that mixes two, or could be taken for a name somebody else has on that server (by letters that look the
+same, or one accent away: José beside Jose), is refused with the reason and that name, on both apps. `@name` works for names holding a `-`, in push messages too, and beside Chinese or Japanese
 words written with no spaces. In the game a character's own name shows unless it passes for somebody else's. On the website an Arabic
 or Hebrew message now reads from the right.
 Updated in the commit: FEATURES.md, names.md, accounts-on-a-server.md, hide-and-keep.md, onboarding.md. Out of

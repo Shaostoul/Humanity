@@ -28,7 +28,7 @@ A name is good when all of this holds. Each line has one refusal, said in plain 
 | 5 | **One alphabet.** All its letters belong to one, as Unicode's UTS #39 counts it: Japanese kanji with kana, Korean Hangul with hanja and Chinese with Bopomofo are each one. `-`, `_` and 0 to 9 go with any. Digits come from one number system | `mixed` |
 | 6 | **Not the app's or the server's own name**, or one that looks like it: "System", "HumanityOS", and what the app calls itself and the server in each language it speaks (系统, 服务器, and 系統 in the Traditional writing) | `reserved` |
 | 7 | **Nobody else's here, in any spelling of capitals** | `taken` |
-| 8 | **Not a lookalike of somebody else's here** (section 3) | `alike` |
+| 8 | **Not one that could be taken for somebody else's here**, by its letters or by an accent (section 3) | `alike`, with that name |
 
 Lines 1 to 6 need only the name, so the apps check them while it is typed. Lines 7 and 8 need the
 server's list, so only the server can. The server checks all eight; an app's check is a kindness.
@@ -54,22 +54,28 @@ a letter's age is no danger once lookalikes are refused.
 
 - **The same name** is the same letters in any capitals, in every alphabet that has them: "Ада" and
   "АДА", "İbrahim" and "ibrahim". It finds a person: a mention, a command, a search, a profile.
-- **A lookalike** is a different name nobody could tell apart: the Russian "Сара" (Sara) beside the
+- **Too close** is a different name that could be taken for it. **Lookalikes:** the Russian "Сара" (Sara) beside the
   Latin "Capa", "AIice" with a capital i beside "Alice", "B0b" with a zero beside "Bob". Each name has
   two looks, UTS #39's skeleton of the name as written and of the name in small letters. If either
-  look of a new name is a look of a name somebody else holds here, the new one is refused.
+  look of a new name is a look of a name somebody else holds here, the new one is refused, and the
+  refusal says which name it is too close to.
+- **Accents** are left out of a look, so José is refused beside Jose, Bjørn beside Bjorn and Алёна beside
+  Алена: a name one accent away is as good a way to be taken for somebody. Only in Latin, Greek and
+  Cyrillic. In Hindi, Thai, Arabic and Hebrew the marks are part of the word and stay in. The name
+  itself keeps its accents wherever it is shown.
 
 The two looks are kept beside each name (`registered_names`, two columns) with an index, so a sign-up
 costs one lookup however many people a server has. They are only a comparison: never shown, never
 sent, and worked out again for every name each time the server starts, since Unicode changes its table
 every year.
 
-People who already hold names that look alike keep them: only taking a new name compares looks,
-never signing in under one already held.
+People who already hold names this close keep them: only taking a new name compares looks, never
+signing in under one already held, writing it in other capitals or going back to it.
 
-**Accents are not lookalikes:** José and Jose, or the Vietnamese Lan, Lân and Lăn, are different names,
-as they are to the people who carry them. Someone could take a name one accent away from another's.
-What proves who someone is stays the key and its fingerprint, never the name.
+**What that costs:** where someone goes by Lan, nobody else there can be Lân or Lăn, which are different
+names to the people who carry them; they add something of their own (Lân-Hue). The vowel points
+Arabic and Hebrew may write or leave out are not looked past, so a name with them can stand beside the
+same name without. What proves who someone is stays the key and its fingerprint, never the name.
 
 ## 4. Where it holds
 

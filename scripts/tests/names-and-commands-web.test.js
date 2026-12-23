@@ -65,6 +65,9 @@ test("2. a change made on another page is said here; a no only where it was aske
   await page.type("/nick Ada");
   page.told({ name: "Grok-Bot", asked: "Ada", refused: "taken" });
   assert.deepStrictEqual(page.notices, [WORDS.t("names.refused.taken")]);
+  await page.type("/nick Ad\u00e1");
+  page.told({ name: "Grok-Bot", asked: "Ad\u00e1", refused: "alike", close_to: "Ada" });
+  assert.deepStrictEqual(page.notices, [WORDS.t("names.refused.alike", { name: "Ada" })], "it says whose name it is too close to");
   assert.strictEqual(vm.runInContext("myName", page.ctx), "Grok-Bot", "a no changes nothing");
 });
 

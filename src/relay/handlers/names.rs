@@ -91,18 +91,20 @@ pub fn my_name(key: &str, name: Option<&str>) -> RelayMessage {
         was: None,
         asked: None,
         refused: None,
+        close_to: None,
     }
 }
 
 /// Someone asked to go by `asked` (the `name_change` frame, or `/nick`): the change with everyone
 /// told, or the reason it was refused, which changes nothing. Answered on every socket of theirs.
 pub async fn change(state: &Arc<RelayState>, key: &str, asked: &str) {
-    let answer = |name: Option<String>, was: Option<String>, refused: Option<&str>| RelayMessage::MyName {
+    let answer = |name: Option<String>, was: Option<String>, no: Option<No>| RelayMessage::MyName {
         to: key.to_string(),
         name,
         was,
         asked: Some(asked.trim().chars().take(64).collect()),
-        refused: refused.map(str::to_string),
+        refused: no.as_ref().map(|n| n.why.to_string()),
+        close_to: no.and_then(|n| n.close_to),
     };
     let now_called = state.db.current_name_for_key(key).ok().flatten().filter(|n| !is_placeholder_name(n));
     let name = names::tidy(asked);
@@ -124,50 +126,66 @@ pub async fn change(state: &Arc<RelayState>, key: &str, asked: &str) {
     let _ = state.broadcast_tx.send(answer(now_called, None, refused));
 }
 
+/// Why a name was refused: the reason's word (the apps hold its sentence, `names.refused.*` in
+/// data/i18n/en.json), and for `alike` the name here it is too close to.
+struct No {
+    why: &'static str,
+    close_to: Option<String>,
+}
+
+impl From<&'static str> for No {
+    fn from(why: &'static str) -> Self {
+        No { why, close_to: None }
+    }
+}
+
+fn too_close_to(name: String) -> No {
+    No { why: "alike", close_to: Some(name) }
+}
+
 enum Done {
     Changed { was: Option<String>, keys: Vec<String> },
     Same,
 }
 
-/// Every rule, in order; `Err` is the reason's word (the apps hold its sentence, `names.refused.*`
-/// in data/i18n/en.json).
-async fn try_change(state: &Arc<RelayState>, key: &str, name: &str, has_name: bool) -> Result<Done, &'static str> {
+/// Every rule, in order.
+async fn try_change(state: &Arc<RelayState>, key: &str, name: &str, has_name: bool) -> Result<Done, No> {
     allowed(name).map_err(Refusal::word)?;
     if changed_too_often(state, key).await {
-        return Err("too_often");
+        return Err("too_often".into());
     }
     let done = if has_name {
         match state.db.change_name(key, name, NAMES_PER_PERSON) {
             Ok(NameChange::Changed { was, keys }) => Done::Changed { was: Some(was), keys },
             Ok(NameChange::Same) => return Ok(Done::Same),
-            Ok(NameChange::Taken) => return Err("taken"),
-            Ok(NameChange::Alike) => return Err("alike"),
-            Ok(NameChange::ReleasedFromYou) => return Err("held"),
-            Ok(NameChange::TooMany) => return Err("too_many"),
-            Ok(NameChange::NoName) => return Err("fault"),
+            Ok(NameChange::Taken) => return Err("taken".into()),
+            Ok(NameChange::Alike(name)) => return Err(too_close_to(name)),
+            Ok(NameChange::ReleasedFromYou) => return Err("held".into()),
+            Ok(NameChange::TooMany) => return Err("too_many".into()),
+            Ok(NameChange::NoName) => return Err("fault".into()),
             Err(e) => {
                 tracing::error!("A name change failed: {e}");
-                return Err("fault");
+                return Err("fault".into());
             }
         }
     } else {
         // A first name is a sign-up, with a sign-up's rules (relay.rs, the identify).
         if *state.lockdown.read().await {
-            return Err("locked");
+            return Err("locked".into());
         }
         match state.db.register_name_unless_erased(name, key) {
             Ok(NameRegistered::Registered) => {}
-            Ok(NameRegistered::Taken) => return Err("taken"),
-            Ok(NameRegistered::Alike) => return Err("alike"),
-            Ok(NameRegistered::ReleasedFromYou { .. }) => return Err("held"),
-            Ok(NameRegistered::ErasedHere) => return Err("fault"),
+            Ok(NameRegistered::Taken) => return Err("taken".into()),
+            Ok(NameRegistered::Alike(name)) => return Err(too_close_to(name)),
+            Ok(NameRegistered::ReleasedFromYou { .. }) => return Err("held".into()),
+            Ok(NameRegistered::ErasedHere) => return Err("fault".into()),
             Err(e) => {
                 tracing::error!("A first name could not be registered: {e}");
-                return Err("fault");
+                return Err("fault".into());
             }
         }
         if !crate::relay::handlers::sign_ups::join_as_member(state, key, &Some(name.to_string())) {
-            return Err("fault");
+            return Err("fault".into());
         }
         Done::Changed { was: None, keys: vec![key.to_string()] }
     };

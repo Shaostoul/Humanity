@@ -18,7 +18,7 @@
   /** The words for a `my_name` frame: { key, vars, no } with `no` true for a refusal. */
   function answerWords(msg) {
     const REASONS = ['alike', 'fault', 'form', 'held', 'locked', 'mixed', 'reserved', 'taken', 'too_many', 'too_often'];
-    if (msg.refused) return { key: 'names.refused.' + (REASONS.includes(msg.refused) ? msg.refused : 'fault'), no: true };
+    if (msg.refused) return { key: 'names.refused.' + (REASONS.includes(msg.refused) ? msg.refused : 'fault'), vars: { name: msg.close_to }, no: true };
     if (!msg.name) return { key: 'names.none_here' };
     if (msg.was) return { key: 'names.changed', vars: { name: msg.name, was: msg.was } };
     return { key: msg.asked ? 'names.same' : 'names.first', vars: { name: msg.name } };

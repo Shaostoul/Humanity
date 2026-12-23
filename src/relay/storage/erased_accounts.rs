@@ -133,9 +133,9 @@ pub enum NameRegistered {
     ErasedHere,
     /// Another key registered the name first: nothing written.
     Taken,
-    /// Another key holds a name nobody could tell from this one (docs/design/names.md section 3):
-    /// nothing written.
-    Alike,
+    /// Another key holds this name, which the one asked for could be taken for (docs/design/names.md
+    /// section 3): nothing written.
+    Alike(String),
     /// An admin released the name from this key, which cannot take it back before `until_ms`
     /// (Unix milliseconds): nothing written.
     ReleasedFromYou { until_ms: i64 },
@@ -244,8 +244,8 @@ impl Storage {
             if taken {
                 return Ok(NameRegistered::Taken);
             }
-            if super::names::looks_like_anothers(conn, name, &[key.to_string()])? {
-                return Ok(NameRegistered::Alike);
+            if let Some(close_to) = super::names::looks_like_anothers(conn, name, &[key.to_string()])? {
+                return Ok(NameRegistered::Alike(close_to));
             }
             conn.execute("DELETE FROM name_release_holds WHERE until_ms <= ?1", params![now])?;
             if let Some(until_ms) = super::messages::release_hold_on(conn, name, key, now)? {
