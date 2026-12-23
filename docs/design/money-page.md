@@ -1,12 +1,16 @@
 # The Money page: one address where people see what comes in, what goes out, and what the coin is
 
-**Status:** planned 2026-12-22, nothing built. The finding it waited for is written
-([`2026-12-22-publishing-coin-income-and-a-coin-checker.md`](../reference/findings/2026-12-22-publishing-coin-income-and-a-coin-checker.md));
-the changes it made here are marked "finding". Code it grows from: `src/relay/storage/funding_figures.rs`,
-`src/gui/pages/donate_figures.rs`, `src/gui/pages/funding_admin.rs`, `web/pages/donate-figures.js`,
-`web/chat/chat-funding-admin.js` (the figures of `docs/design/live-funding.md`);
-`src/relay/api_v2_solana.rs` (how a server asks Solana); `web/pages/wallet-app.js` and
-`src/gui/pages/wallet.rs`; `data/donate/faq.json` (the coin's notice).
+**Status (checked against the code 2026-12-22):** step 2, the books, is built: the shape and its rules
+(`crates/humanity-protocol/src/server_books.rs`, `server_books_edit.rs`), the server
+(`src/relay/storage/server_books.rs`, `src/relay/server_books.rs`), the app (`src/gui/server_books.rs`,
+`src/gui/pages/money.rs`, `src/gui/pages/server_settings/books.rs`), the website
+(`web/shared/server-books.js`, `server-books-edit.js`, `books-desk.js`, `money-view.js`,
+`web/pages/server-settings-books.js`) and `/money` (`web/pages/money.html`). Not built: the CSV reader,
+and the place in the coin's book where the coin checker's facts will be drawn is there but empty. The coin
+checker is a piece of its own (`src/relay/api_v2_solana.rs`, `web/pages/wallet-app.js`,
+`src/gui/pages/wallet.rs`). The finding behind the coin's part:
+[`2026-12-22-publishing-coin-income-and-a-coin-checker.md`](../reference/findings/2026-12-22-publishing-coin-income-and-a-coin-checker.md);
+what it changed here is marked "finding".
 
 > The operator, 2026-12-22: "What if we just go full crystal clear transparency?" "How could we be
 > transparent about this stuff through hos? Maybe not other people's servers but at least mine
@@ -17,18 +21,26 @@ the changes it made here are marked "finding". Code it grows from: `src/relay/st
 
 ## One address
 
-`https://united-humanity.us/money` (and `/money` on every server, and in the app). It is not a new page:
-it opens the Donate page at its Money part, which grows out of the "This month" card there now (the
-no-duplicate-pages rule). Whatever sends `/money` there must work on our servers, on a server that
-serves the website itself, and on GitHub Pages, without an nginx change.
+`https://united-humanity.us/money`, and `/money` on every server. It is not a new page: it opens the Donate
+page at its Money part, which took the place of the "This month" card (the no-duplicate-pages rule).
+`/money#<company>` opens it with that company's bar already open. In the app, which has no addresses, the
+Money part is on the Donate page of whichever server it is connected to, with a button down to it at the top.
+
+How it is sent there: `web/pages/money.html` is a page like any other, so our nginx and a server that serves
+the website itself find it with no rule of their own, and its script opens `/donate#money` before anything is
+drawn (a browser that runs no scripts gets a link). The project's site on GitHub Pages holds no server, so
+its `/money` (`docs/website/money.html`) opens the one on united-humanity.us.
 
 From the top, a visitor sees:
 
 1. **Now.** What comes in and what goes out in an ordinary month, and one sentence comparing them.
-2. **Costs**, then **income**: one bar for each company or way of giving (next section).
-3. **The coin.** What the owner gets from it and holds, with its notice first, then the coin checker's
-   facts about it. Its own part, with its own totals, after everything else: never between the ways to
-   give and the goal, and with nothing from the roadmap in it (finding).
+2. **Each book**, those that count for the server first: its note, its **costs**, then its **income**, one
+   bar for each company or way of giving (next section), then what is held.
+3. **A coin's book**, last of all. Its notice first, then the coin checker's facts about it, then what its
+   owner gets from it, buys, sells, pays to have posted about it, and holds. Its own part, with its own
+   totals: never between the ways to give and the goal, and with nothing from the roadmap in it (finding).
+4. **Whose words these are**: the owner typed and signed them, on this day, with this key; the app checked the
+   signature, and HumanityOS has not checked the figures.
 
 A server whose owner publishes nothing shows no Money part at all.
 
@@ -46,48 +58,75 @@ A server whose owner publishes nothing shows no Money part at all.
 
 The numbers are always written, never shown by length or colour alone. A line that belongs to no regular
 item still sits under its company. Every step opens by keyboard, touch and screen reader, and a link can
-open the page with one bar already open.
+open the page with one bar already open. A company that is both a cost and an income is a bar in each group,
+never netted. A long list comes in pieces: 25 bars, 50 payments and 5 holdings at a time.
+
+In a coin's book the bars open the same way but have no filled length, since a share of a coin's money means
+nothing: one for each way money came in, one for what was bought, one for what was sold, one for **paid
+promotions** (closed: what they came to and how many; opened: each one), and one for each other payment.
+They are added up in the currency they were paid in, never turned into dollars.
 
 ## The data
 
-A server's **books**, entered by its owner. Nothing in code names Namecheap, Patreon or HOS.
+A server's **books**, entered by its owner. Nothing in code names a company, a way of giving or a coin. All of
+them are ONE signed object, `server_books_v1`: canonical CBOR inside a signed object
+(`docs/design/storage-architecture.md`), written whole each time, so what a reader checks is what the owner
+saw. Amounts are decimal words ("19.25"), added up in whole cents or in the currency's own billionths, never
+as floating point.
 
-- **Book**: `{ id, title, note, counts_for_server }`. Two on the operator's servers: running HumanityOS,
-  and what Shaostoul gets from the HOS coin. Only books with `counts_for_server` enter "Now" and its
-  sentence. A book's `note` is shown above its rows, always, in the same size of type and never behind a
-  click (the coin's notice). It holds one text per language; where one is missing the original is shown,
-  never nothing (finding).
-- **Regular item**: `{ id, book, name, paid_to_or_by, in_or_out, amount, currency, every: month | year,
-  next_due, link, ended }`.
-- **Entry** (one line of history): `{ id, book, date, name, in_or_out, amount, currency, usd_then,
-  regular_item, note, link }`. An amount in another currency keeps what it was worth that day.
-- **Trade**: `{ id, book, date, bought_or_sold, amount, what, for_amount, for_currency }`. Both sides are
-  shown, with no profit and no value for the holding. Adding one asks for the new holding, and the two are
-  published together (finding).
-- **Paid post**: `{ id, book, date, where, link, paid_amount, paid_currency, says_it_was_paid }`, for
-  anyone paid to post about something. The owner is warned when the post itself does not say so: this list
-  does not replace the words in the post (finding).
-- **Holding** (a book may have them): `{ what, amount, as_of, covers }`, such as coins held. `covers` says
-  which wallets it counts. After 31 days it is marked "not updated since".
-- **Where the history starts**, one date per book. "Complete since" that date is shown only if the owner
-  says it is.
+- **Book**: `{ id, title, note, note_in, counts_for_server, coin, covers, complete_since }`. Any number of
+  them, in the owner's order. Only books with `counts_for_server` enter "Now" and its sentence. A book's
+  `note` is shown above its rows, always, in the same size of type and never behind a click (the coin's
+  notice). `note_in` holds it in other languages; where one is missing the original is shown, never nothing
+  (finding).
+- **A coin's book** is a book with a `coin` (its short name). The rules are held by the server and the reader,
+  not only by the editor: it can never count for the server, it must have a note, and it must say in
+  `covers` which wallets its figures count (the finding asks this of every figure, so it is written once, for the
+  whole book). `complete_since` is the owner's word that every line since that day is there. It holds no
+  regular items: what a coin brings in is never "expected".
+- **Regular item**: `{ id, book, name, paid_to_or_by, in_or_out, amount, currency, usd_about, every: month |
+  year, next_due, link, ended, replaced_by }`.
+- **Entry** (one line of history): `{ id, book, date, name, paid_to_or_by, in_or_out, amount, currency,
+  usd_then, regular_item, note, link, corrected, replaced_by }`. An amount in another currency keeps what it was
+  worth that day. In a coin's book the worth may be left out.
+- **A trade** is an entry with a `coin_amount` and a `held_after`: both sides are shown, with no profit and no
+  value for the holding, and it cannot be saved without the new holding, so the two are published together
+  (finding).
+- **A paid promotion** is an entry with `promotion` ticked, only in a coin's book: `paid_to_or_by` is the account
+  or group it appeared in, `link` the post, and `post_says_paid` the owner's word that the post itself says it was
+  paid for. Without that tick the page says so: this list does not replace the words in the post (finding).
+  The operator, 2026-12-22, wants to be open about the promotions he has paid for. Beside the name stands:
+  "Use the name of the account or group where it appeared. Ask a private person before naming them." The bar
+  says it is the owner's own money and no cost of the server.
+- **Holding** (a book may have them): `{ id, book, what, amount, as_of, corrected }`, such as coins held. After 31
+  days the newest one says how old it is.
+
+**Limits**, held by the server before it keeps a version and by every reader before anything is drawn: 20
+books, 200 regular items, 1,500 entries, 200 holdings, 256 KB in all; titles and names 80 characters, a
+company 60, a book's note 1,000 in at most 20 languages, a line's note 200, a link 300 and only https.
 
 Rules:
 
 - **History is what happened, never what was expected.** A regular item never writes its own history.
   When it falls due the owner is offered "Paid" with the usual amount filled in.
 - **A published line is never quietly changed.** A correction or a removal keeps the line as it was,
-  marked, with the date it was corrected.
+  marked, with the date it was corrected. The server refuses a version in which a published line is gone or
+  different, so this does not rest on the editor. A line nobody has seen yet can be changed or removed freely.
 - **Signed by the owner's own key**, as a signed object (`docs/design/storage-architecture.md`), so a
-  reader's app can check who wrote it. Only a server's owner can publish its books. Two servers with the
-  same owner show the same books, written once.
-- **Never published by accident.** The editor has a draft and a Publish button that first shows the page
-  as others will see it. It warns against names, addresses, order numbers and card numbers, and there is
+  reader's app can check who wrote it. Only a server's owner can publish its books: not an admin, not a
+  member, and not the owner of a linked server that passes books on. Two linked servers with the same owner
+  show the same books, written once. Where they are not linked, the owner opens the editor on the second one,
+  finds the newer books waiting there, and presses Publish. A server that changes hands starts with none.
+- **Never published by accident.** What the owner writes stays on their own device, sealed (`books/` in the
+  app, IndexedDB on the website), and Publish is only under the page as others will see it. It warns against names, addresses, order numbers and card numbers, and there is
   no place to attach a receipt.
 - **Somebody else's books are their own claim.** On another owner's server the page says that HumanityOS has
   not checked them (finding).
-- These books replace the `funding_figures` lists outright (no compatibility shim before launch), so
-  there is one place to write a cost.
+- **Words that read as a promise** are pointed out while a coin's book is being written ("will", "guaranteed",
+  "supports" and the rest of the finding's list, `books_admin.watch_words`, one list per language). It is said,
+  never enforced: the words are the owner's.
+- These books replaced the `funding_figures` lists of `live-funding.md` outright (no compatibility shim before
+  launch), so there is one place to write a cost. An older server's database keeps the old column, unread.
 
 **Bringing in a history:** the editor reads a CSV file (date, name, in or out, amount, currency), shows
 every line it read, and adds only the lines the owner ticks. A shop's own export is matched by choosing
@@ -148,7 +187,8 @@ with the chain.
 ## Order of work
 
 1. The finding. Done 2026-12-22.
-2. The books: storage, the signed object, the owner's editor, the Money part in both apps, `/money`.
+2. The books: storage, the signed object, the owner's editor, the Money part in both apps, `/money`. Built
+   2026-12-22, a coin's kind of book and its paid promotions included.
 3. The CSV reader.
 4. The coin checker: the mint's own facts and extensions, then the fee record, then the holders.
 5. The operator sees the whole page filled with sample numbers, then enters and publishes his own.
@@ -166,3 +206,11 @@ or huge books stays usable. The checker says "unknown" when Solana does not answ
 dangerous extension on a coin that has it. It also says "a feature this check does not know" for an
 extension number it was never taught, and gives the same answer whoever asks. The coin's notice shows in
 Chinese when the app is in Chinese. A trade cannot be published without its new holding.
+
+Where they are held: the rules of the books in `server_books_tests.rs` and `server_books_edit_tests.rs` of
+`crates/humanity-protocol` and in `scripts/tests/server-books-web.test.js`, over the same sample
+(`scripts/tests/fixtures/server-books-v1.json` and `server-books-edit-v1.json`); the server's in
+`src/relay/storage/server_books_tests.rs`; the app's pages in `src/gui/pages/money_tests.rs` and
+`server_settings/books_tests.rs`; the website's in `scripts/tests/money-web.test.js` and
+`books-desk-web.test.js`, in a real browser. Pictures of the app's two pages: the `snapshot_money` test of
+`ui_snapshots.rs`; of the website's, `money-page-harness.js`.

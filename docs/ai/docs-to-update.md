@@ -27,6 +27,19 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, a server's books: what it costs and what comes in, at /money
+
+What a person sees: the Donate page has a Money part, with an address of its own (`/money`). A server's owner writes
+down what running the server costs, what comes in and every payment, in Server Settings > ADMIN > The server's books
+(the app and the website), sees the page as others will, and publishes it signed with their own key. A published line
+stays; a correction is marked beside it. A book about a coin is kept apart from the server's money. It replaced Funding
+figures, in the app and in the web chat's Game Admin window. Updated in the commit: `money-page.md`, `live-funding.md`,
+`funding.md`, `server-settings-page.md`, `FEATURES.md`, `PAGES.md`, `SELF-HOSTING.md`, `storage.md`,
+`storage-architecture.md`, `cryptography.md`. Left: `docs/STATUS.md`; the in-app help and the how-tos (how an owner
+publishes the books, what the Money part shows); the glossary ("book", "holding", if they are marked); and
+`docs/outreach/for_funders_and_sponsors.md` ("The books, itemized"), which points at `/money` once the operator has
+published his own figures, not before.
+
 ### 2026-12-22, everything else is made at home too, and spinning gives thread
 
 What a person sees: clothes, bags, blankets, power tools, lamps, kitchen things, instruments, books and paper are in

@@ -438,23 +438,36 @@ What people feel depends on the server's gameplay rules (above): with Ship life 
 level they get a warning only. The numbers are in `data/ship/air.ron`, and how it all works is in
 `docs/design/ship-life-support.md`, sections 12 and 13. (Checked against `data/admin/actions.json`, 2026-12-22.)
 
-## Your server's funding figures (what donations bring in against what it costs)
+## Your server's books (what it costs, and what comes in)
 
-The Donate page can show what donations bring in each month against what running the project costs,
-so people see what current funding is. It publishes nothing until you enter figures, and it is never
-anyone's pay or personal income.
+You can show everyone what running your server costs, what comes in, and every payment you made. It is
+all on the Donate page of your server, and it has an address of its own that is easy to share:
+`https://your-server/money`. Nothing is shown until you publish something, and only you, the server's
+owner, can. An admin cannot.
 
-- Open **Server Settings > ADMIN > Funding figures** in the desktop app (or the web chat's Game
-  Admin window), press **Add a way people give** for each of Patreon, GitHub Sponsors, CashApp
-  (a name, an `https://` link, and the dollars a month it brings in), press **Add a cost** for each
-  monthly cost, and **Save**. Only an admin or the owner can. People see it on the Donate page at
-  once, with no restart.
-- Each figure carries the date it was last confirmed. A figure you change is dated today when you
-  save; **Still right today** re-dates one you checked and left alone.
-- Stored in your relay's database (`server_settings.funding_figures`, empty on a new server).
-  The funding goal and the address list stay in `data/server-config.json` as before.
+1. Open **Server Settings > ADMIN > The server's books**, in the desktop app or on your server's website
+   (`/server-settings`).
+2. Press **Add a book**. The first one is called "Running this server". Give a separate thing its own book, so
+   its money is never added to the server's.
+3. Press **Add a regular cost** for each bill (who is paid, what it is for, how much, every month or every
+   year, and the next day it is due), and **Add regular income** for money that comes in regularly.
+4. **Write down a payment made** adds one line to the history. When a regular bill falls due, it waits at the
+   top with **Paid** and the usual amount filled in. Nothing is written down until you say it happened.
+5. Press **See it as others will**, read it, and press **Publish**. Until then, everything stays on your
+   own device.
 
-Plan, limits and the automatic version that may come later: `docs/design/live-funding.md`.
+Good to know:
+
+- **Leave out people's names, home addresses, order numbers, and card or account numbers.** Once a line is
+  published it stays for good: you can mark it as wrong, but you cannot remove it.
+- An amount in another money keeps what it was worth in US dollars that day.
+- If you run two servers, you write your books once. Servers that are linked pass them on. On one that is not
+  linked, open the same page there and press Publish.
+- If your books include a coin, tick nothing and fill in the coin's short name: it is kept apart from the
+  server's money, and its own rules are shown as you write.
+- The funding goal and the address list stay in `data/server-config.json` as before.
+
+How it works, and its limits: `docs/design/money-page.md`. (Checked against the code, 2026-12-22.)
 
 ## Say who runs your server (the privacy page's first section)
 
