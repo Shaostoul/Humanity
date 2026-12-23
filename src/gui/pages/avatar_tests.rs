@@ -297,7 +297,7 @@ fn with_abilities(state: &mut GuiState) {
     let csv = std::fs::read(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/abilities.csv")).expect("abilities.csv");
     let reg = humanity_systems::abilities::AbilityRegistry::from_csv(&csv).expect("abilities.csv reads");
     let cooling = std::collections::HashMap::from([("fireball".to_string(), 12.0)]);
-    state.acting.abilities = crate::gui::GuiAbility::rows(&reg, &humanity_systems::skills::PlayerSkills::default(), &cooling);
+    state.acting.abilities = crate::gui::GuiAbility::rows(&reg, &humanity_systems::skills::PlayerSkills::new(), &cooling);
 }
 
 /// Where a line ends inside a word: the text up to there, or nothing when every line ends between words.
