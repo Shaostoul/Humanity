@@ -427,8 +427,8 @@ single hangar has so little that it is a run for the door.
 | A lock and hangar as big as the base's (20 x 60 x 15 m), on an airless world | 1.5 hours | 1 minute | 4 seconds |
 
 These are times to thin air with nobody patching and nothing feeding the space. **How the ship really
-answers a hole** is [ship-life-support.md](ship-life-support.md) section 13 (a plan, not
-built). The operator decided its open points the same day, "I like your suggestions, let's go with that":
+answers a hole** is [ship-life-support.md](ship-life-support.md) section 13. Its sums are in the code
+(`sealing.rs`). The operator decided its open points the same day, "I like your suggestions, let's go with that":
 halls that stay open, a refuge at the foot of every home's lift, and spare air for each ring. So:
 
 - **A holed hall is left open.** The ring's air comes down into it through flaps in the deck, so nobody
@@ -522,7 +522,9 @@ Four layers. Each can be built, looked after and used, which are three different
 ### 4.1 On the fleet's ships nobody is reckless
 
 His words: "We don't want humans doing anything reckless on the fleet ships". So a player or a crew
-member never holes a fleet ship, and never fights another person outside the Arena and drills. A hole
+member never holes a fleet ship, and never fights another person outside a drill. **The Arena is a simulation,**
+like a holodeck: anything can be fired and broken in it, and none of it is real to the ship
+([ship-life-support.md](ship-life-support.md) 13.10). A hole
 comes only from attackers, from debris, or from an accident, and an accident is a machine that failed or
 a craft that lost control. It is never something a player set out to do.
 
@@ -544,7 +546,7 @@ explains. So four things are always true:
 |---|---|---|---|
 | Set off a breaching charge | It clamps on and shows a steady green SAFE: "It hears the ship. It will not arm here." | Its fuse has two locks. One opens only out of reach of the fleet's beacon. The other opens only once everybody in the crew has moved back. Real fuses have two separate safeties too, and one waits until the thing is well away. Charges are kept in one locked store on the still disc and handed out for a raid | The Arena, the practice wreck, a derelict |
 | Cut the hull or a bulkhead | The cutter stays cold and shows the plate's mark: "Pressure wall. Needs a hull permit from Engineering." | Real yards inspect and sign a permit before anyone cuts. On a repair job the permit comes with the job. In an alarm it lights on any inner door, so nobody is left trapped | A job, the practice wreck, a derelict. In your own home, the builder |
-| Hit a person | Your character pulls the blow short, and says so. Nobody is hurt | The fleet's people do not hit each other. Weapons know a fleet badge and will not fire at one | The Arena, a drill |
+| Hit a person | Your character pulls the blow short, and says so. Nobody is hurt | The fleet's people do not hit each other. Weapons know a fleet badge and will not fire at one | The Arena's simulation, a drill |
 | Smash shared things | It thuds and leaves a scuff the crew wipe off next day. Cups and crates do break | Walls are steel, and shared glass is in layers | The practice wreck |
 | Ram the ship with a craft | The dock takes the controls, brings you in and tells you so | A harbour pilot does the same | Open space, well away |
 | Open the inner and outer doors of an airlock together | The second stays shut and its lamp shows why | One door at a time is what makes it an airlock | Nowhere |
@@ -695,9 +697,9 @@ And three rules about being away:
 
 **Rules**
 
-- New enemies are never human, except in drills and arenas.
-- No player or crew member holes a fleet ship, or fights a person aboard outside the Arena and drills.
-- The Arena is a simulation. Nothing in a match reaches the ship, its air or a real body. An invasion is real.
+- New enemies are never human, except in drills and in the Arena's simulation.
+- No player or crew member holes a fleet ship or fights a person aboard, outside a drill.
+- The Arena is a simulation. Nothing in a match reaches a person, a home, the ship or its air. An invasion is real.
 - Nobody raids a station that somebody lives in.
 - No kind is an enemy for what it is. It is an enemy for what it is doing.
 - Every species has at least two kinds of answer.
@@ -708,8 +710,9 @@ And three rules about being away:
 
 **Needed from other plans**
 
-- **The ship's sealing layers,** planned in [ship-life-support.md](ship-life-support.md) section 13, none
-  built. Its 13.7 answers what this plan asked:
+- **The ship's sealing layers,** planned in [ship-life-support.md](ship-life-support.md) section 13. Holes,
+  parts and the deck's flaps are in the code since 2026-12-22, and nothing is drawn yet. Its 13.7 answers what this
+  plan asked:
   - shutters close on smoke, on an alarm or by hand. The deck's flaps open by themselves. The refuges'
     and the disc's doors are shut by people, or are already shut;
   - a space with nothing feeding it has thin air (70 kPa) after 0.0031 x its volume / the hole, and air
@@ -728,6 +731,11 @@ And three rules about being away:
   - a match in the Arena is a hull of its own that is never saved.
 
   A section held or lost, how long a door withstands breakers, and where on the wall a hole is stay here.
+
+  Built 2026-12-22, checked against the code: any number of hulls, each with its own parts, so a match is one of its
+  own; a door that is open or shut, and works or not; air as oxygen, carbon dioxide and the rest; what made a hole.
+  Still to build, listed in 13.9 there: who made it, a door partly open, stuck or welded, what is outside a hull, and
+  a room's narrowest cross-section.
 - **Damage and repair** as records: [ship-geometry.md](ship-geometry.md) section 6.
 - **Walls and doors that bodies respect:** [crowd-navigation.md](crowd-navigation.md) rung 1 is
   built, for people. Attackers use the same since rung 1 (2026-12-22).

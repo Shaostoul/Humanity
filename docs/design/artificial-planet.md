@@ -162,7 +162,9 @@ the same data file rather than inventing a second mechanism.
    atmosphere; per-body weather profiles (Mars dust, airless none) follow.
 6. BREATHABILITY HOOK UNUSED. `AtmosphereSystem::set_outside_atmosphere`
    was built for exactly this and has no production caller; Mars breathes
-   like Earth today. Feed it from the body's atmosphere fields.
+   like Earth today. Feed it from the body's atmosphere fields. (Done in
+   increment 4; the hook itself was removed 2026-12-22: a person outside
+   breathes by `BodyEnvironment::open_air` and the oxygen's own pressure.)
 7. `sol.json` IS COMPILE-TIME EMBEDDED (include_str! + OnceLock), so
    adding a body or editing mass needs a rebuild. Load from disk with the
    embedded copy as fallback, like other data, so new worlds (and the
@@ -221,7 +223,8 @@ while walking a surface (v0.1121.0, `src/gui/pages/diagnostics.rs`).
    published per frame; weather fully gated by body (airless = no weather,
    dry = no rain, def-less bodies treated as airless rather than
    Earth-like); breathability from PlanetDef.breathable (Earth-only today)
-   through set_outside_atmosphere; temperature v1 with the global/at-player
+   through `BodyEnvironment::open_air` and the pressure of the height
+   (2026-12-22; set_outside_atmosphere until then); temperature v1 with the global/at-player
    split: `Weather.temperature` stays the body-surface global reference
    (farming, hydrology), `temperature_at_player` carries latitude +
    altitude-lapse deltas (vitals exposure, HUD thermometer). Known v1

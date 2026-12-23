@@ -173,13 +173,11 @@ impl Default for Vitals {
 /// The player's current environment, recomputed each frame from their position vs the
 /// sealed homestead volume. Lives in the DataStore under "environment_context" and
 /// drives oxygen + body temperature in FoodSystem. Its `Default` is safe
-/// (sealed/oxygenated/comfortable), so absent data never harms the player.
+/// (sealed, good air, comfortable), so absent data never harms the player.
 #[derive(Debug, Clone)]
 pub struct EnvironmentContext {
     /// True inside a sealed/pressurized space (the homestead); outside = vacuum.
     pub sealed: bool,
-    /// True if breathable oxygen is available at the player's location.
-    pub oxygenated: bool,
     /// Air temperature (Celsius) around the player: the home's air inside,
     /// the weather at the player's position outside. The body heat model
     /// (`systems::body_heat`) reads it with everything below.
@@ -202,8 +200,8 @@ pub struct EnvironmentContext {
     /// Air pressure, kPa (101.325 at sea level; about 0 in vacuum).
     pub pressure_kpa: f32,
     /// Carbon dioxide in the air they breathe, parts per million, and oxygen, percent of the mix.
-    /// Ordinary outdoor air where nothing works them out: a vacuum is `oxygenated: false`. What too
-    /// much or too little does: `systems::bad_air`.
+    /// Ordinary outdoor air where nothing works them out; no oxygen where there is no air a person
+    /// can use. What too much or too little does: `systems::bad_air`, by `o2_kpa`.
     pub co2_ppm: f32,
     pub o2_pct: f32,
     /// What the player is doing, in met (`MET_*` below): standing,
@@ -224,7 +222,6 @@ impl Default for EnvironmentContext {
     fn default() -> Self {
         Self {
             sealed: true,
-            oxygenated: true,
             ambient_temp_c: 21.0,
             // The home's air default (atmosphere.rs `Atmosphere::default`).
             relative_humidity: 0.4,
@@ -232,13 +229,34 @@ impl Default for EnvironmentContext {
             precipitation: 0.0,
             sheltered: false,
             radiant_temp_c: None,
-            pressure_kpa: 101.325,
+            pressure_kpa: SEA_LEVEL_KPA,
             co2_ppm: 420.0,
             o2_pct: 20.95,
             activity_met: MET_STANDING,
             g_load: 1.0,
         }
     }
+}
+
+impl EnvironmentContext {
+    /// The oxygen each breath here brings to the lungs (`lung_o2_kpa`): 19.9 kPa at sea level.
+    pub fn o2_kpa(&self) -> f32 {
+        lung_o2_kpa(self.o2_pct, self.pressure_kpa)
+    }
+}
+
+/// Air pressure at sea level, kPa: one atmosphere.
+pub const SEA_LEVEL_KPA: f32 = 101.325;
+
+/// The pressure of the water vapour in a person's lungs, kPa: 47 mmHg at 37 C (NASA OCHMO-TB-003 Rev A,
+/// Habitable Atmosphere, 2023-11-30).
+pub const LUNG_VAPOUR_KPA: f32 = 6.27;
+
+/// The oxygen that reaches the lungs from air holding `o2_pct` percent of it at `pressure_kpa`, as its own
+/// pressure in kPa: "(PB - PH2O) x (FiO2)" (the same brief). The damp of the lungs takes its room first,
+/// so in air under 6.27 kPa none does, whatever its share.
+pub fn lung_o2_kpa(o2_pct: f32, pressure_kpa: f32) -> f32 {
+    (o2_pct / 100.0 * (pressure_kpa - LUNG_VAPOUR_KPA)).max(0.0)
 }
 
 // -- Activity (met; 1 met = 58.2 W per square metre of skin) -------------------------

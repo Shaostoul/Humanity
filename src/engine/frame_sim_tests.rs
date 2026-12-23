@@ -197,7 +197,7 @@ fn daily() -> sim_routine::Routine {
 }
 
 /// The soak's body breathes the home's air the bridges publish, from the first step: the survival
-/// context is the sealed home's (oxygenated, the home's own temperature and humidity), not the
+/// context is the sealed home's (its oxygen, temperature and humidity), not the
 /// boot's default and not vacuum.
 ///
 /// Seen red 2026-11-15 on its first run, on a real defect, BUG-317: "the sealed home's air reads
@@ -227,7 +227,7 @@ fn the_soaks_body_breathes_the_homes_air() {
         .get::<humanity_core::ecs::components::EnvironmentContext>("environment_context")
         .cloned()
         .expect("the bridges published no environment around the body");
-    assert!(env.oxygenated, "the sealed home's air reads unbreathable: {env:?}");
+    assert!(env.o2_kpa() > 19.0, "the sealed home's air reads unbreathable: {env:?}");
     // The air around the body is the home's own, where the person stands outside a grow room.
     let obs = home.read();
     let (air_c, rh) = (get(&obs, "env.air_c"), get(&obs, "env.humidity"));

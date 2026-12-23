@@ -182,7 +182,10 @@ after the save, with no restart and no rebuild:
 `printing/made_how.ron` and `printing/recycler.ron` (the home's printers and recycler),
 `printing/put_together.ron` (weapons and armor put together from printed parts),
 `feedstock/forms.ron` (rod, strip and wire), `recipe_mass_notes.ron` (where a recipe's lost weight
-goes) and `ship/air.ron` (the air of the ship's rings).
+goes), `ship/air.ron` (the air of the ship's rings), `medical/bad_air.ron` (what bad or thin air does to a
+person), `ship/parts.ron` (the parts under the homes, for when something makes a hole in the ship),
+`livestock/sharing.ron` (which farm animals may live together), `ship/animal_sections.ron` (the ring's
+sheep, goats and cows) and `ship/gene_vault.ron` (how each kind of life is kept in the gene vault).
 
 Two more files are read here only in part, and the rest of each only when the game starts:
 

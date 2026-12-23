@@ -56,7 +56,7 @@
         // around the body every step, and the backpack the routine's requests change.
         (id: "env.air_c", abs: 0.05, rel: 0.02, why: "The home's air temperature as the bridges publish it each step; it follows the air step, sampled once a step."),
         (id: "env.humidity", abs: 0.005, rel: 0.02, why: "The home's humidity as the bridges publish it; it follows the vapour the air step keeps."),
-        (id: "env.oxygenated", abs: 0.0, rel: 0.0, why: "The sealed home's air stays breathable whatever the step."),
+        (id: "env.o2_kpa", abs: 0.05, rel: 0.02, why: "The oxygen the home's air brings to the lungs, as the bridges publish it; it follows the air step, sampled once a step."),
         (id: "env.g_load", abs: 0.001, rel: 0.0, why: "The parked ship's felt gravity does not change with the step."),
         (id: "pack.items", abs: 0.0, rel: 0.0, why: "Every act of a routine eats or fills the same items whatever the step, once its two steps are done inside the span."),
         (id: "pack.water_l", abs: 0.001, rel: 0.0, why: "The tank's Fill puts the same litres in the bottles and a drink takes the same out, whatever the step."),

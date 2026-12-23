@@ -39,6 +39,32 @@ Updated in the commit: `ore-to-parts.md`, `FEATURES.md`, `STATUS.md`, `recipe.md
 `making_a_tool.md`. Out of date: any other guide or help topic that says how a weapon or armor is come by.
 These are game items: a guide never says how a real gun or round is made.
 
+### 2026-12-22, "Holes in a hull, and air judged by its oxygen's own pressure" (ship-life-support.md section 13, rungs 1 and 2)
+
+What a person sees: nothing new yet, because nothing in the game makes a hole. Behind it, a hall with a hole
+loses its air as fast as the real sums say while its ring's air feeds it, and whoever stands there breathes
+that air. Thin air now harms by how much oxygen reaches the lungs: in a vacuum a person can think for 5 seconds
+in the Realistic level and 20 in the simplified one. New for modders: `data/ship/parts.ron`, and more in
+`data/medical/bad_air.ron`. Updated in the commit: ship-life-support.md, artificial-planet.md,
+construction-architecture.md, headless-sim-runner.md, FEATURES.md, and the modder guides modding-basics.md,
+tuning-numbers.md and ship-and-home.md with their Library copies. Out of date: the glossary has no card for
+"flap" or "refuge" in this sense.
+
+### 2026-12-22, "Which farm animals can live together, and the ring's herds as counts" (ship-animals.md, rungs 1 and 2)
+
+What a person sees: starting animals a modder writes into one room are left out, with the reason said in
+the game, when the two kinds may not share it. The ring's air now counts 440 sheep, 60 goats and 40 cows a
+ring; nobody can see them yet. New for modders: `data/livestock/sharing.ron` and `data/ship/animal_sections.ron`.
+Updated in the commit: ship-animals.md, ship-life-support.md, FEATURES.md, and the modder guides creatures.md,
+modding-basics.md and tuning-numbers.md with their Library copies. Out of date: the skill guide
+`docs/user/skills/chickens_and_eggs.md` could say which animals not to keep with hens, from the same table.
+
+### 2026-12-22, "The gene vault's data" (gene-vault.md rung 2)
+
+What a person sees: nothing yet. Every plant and animal in the game's files now has an answer to how it is kept
+asleep and what it needs to live again (`data/ship/gene_vault.ron`). Updated in the commit: gene-vault.md,
+FEATURES.md, modding-basics.md, tuning-numbers.md. Out of date: nothing known.
+
 ### 2026-12-22, "The ship's deck opens over a lift's shaft"
 
 What a person sees: looking up a home lift's shaft from the pod, the shaft goes up to the house's floor;

@@ -1,0 +1,97 @@
+// WHICH FARM ANIMALS CAN SHARE GROUND, AND WHICH CANNOT (docs/design/ship-animals.md section 2).
+// Read by crates/humanity-systems/src/animal_sharing.rs with the other lists, and again whenever it is
+// saved while the game runs. If it is missing or does not parse the game uses the copy built into it.
+//
+// Every row and its sources: docs/reference/research/2026-12-22-animal-sections/README.md section 1. This is
+// for a game and for learning. Somebody keeping real animals should ask a vet.
+//
+// A PAIR NOBODY HAS WRITTEN HERE IS KEPT APART, so an animal you add is safe from the start and alone
+// until you give it rows. Two of one kind always share. The order of a and b does not matter.
+(
+    // THE PAIRS. a and b are ids in data/creatures.csv ("horse" is donkeys too, "tilapia" any pond fish).
+    // Nobody keeps turkeys yet; their rows are here for whoever adds one.
+    //   building   in one pen, or breathing the same air
+    //   together   on the same grass or in the same field at the same time
+    //   in_turn    one after the other on the same ground
+    // and in each, one of
+    //   Yes      they may
+    //   If       they may, if what the reason says is seen to
+    //   NoGain   they may, and it helps neither
+    //   No       they may not: the game keeps the second kind out, and says why
+    //   Never    the question does not come up: one lives in water or in a hive
+    //   why      the reason a person reads: "animals.share." and this, in data/i18n/en.json
+    pairs: [
+        (a: "sheep",    b: "goat",    building: If,    together: If,    in_turn: NoGain, why: "one_flock"),
+        (a: "sheep",    b: "cow",     building: No,    together: If,    in_turn: Yes,    why: "worm_break"),
+        (a: "sheep",    b: "pig",     building: No,    together: No,    in_turn: If,     why: "pig_copper"),
+        (a: "sheep",    b: "chicken", building: No,    together: If,    in_turn: Yes,    why: "hens_follow"),
+        (a: "sheep",    b: "duck",    building: No,    together: If,    in_turn: If,     why: "birds_feed"),
+        (a: "sheep",    b: "turkey",  building: No,    together: If,    in_turn: If,     why: "birds_feed"),
+        (a: "sheep",    b: "horse",   building: No,    together: If,    in_turn: Yes,    why: "horse_grazers"),
+        (a: "sheep",    b: "rabbit",  building: No,    together: No,    in_turn: If,     why: "rabbit_trampled"),
+        (a: "sheep",    b: "tilapia", building: Never, together: Never, in_turn: Never,  why: "pond_bank"),
+        (a: "sheep",    b: "bee",     building: Never, together: If,    in_turn: Yes,    why: "hives_fenced"),
+
+        (a: "goat",     b: "cow",     building: No,    together: If,    in_turn: Yes,    why: "worm_break"),
+        (a: "goat",     b: "pig",     building: No,    together: No,    in_turn: If,     why: "pig_copper"),
+        (a: "goat",     b: "chicken", building: No,    together: If,    in_turn: Yes,    why: "hens_follow"),
+        (a: "goat",     b: "duck",    building: No,    together: If,    in_turn: If,     why: "birds_feed"),
+        (a: "goat",     b: "turkey",  building: No,    together: If,    in_turn: If,     why: "birds_feed"),
+        (a: "goat",     b: "horse",   building: No,    together: If,    in_turn: Yes,    why: "horse_grazers"),
+        (a: "goat",     b: "rabbit",  building: No,    together: No,    in_turn: If,     why: "rabbit_trampled"),
+        (a: "goat",     b: "tilapia", building: Never, together: Never, in_turn: Never,  why: "pond_bank"),
+        (a: "goat",     b: "bee",     building: Never, together: If,    in_turn: Yes,    why: "hives_fenced"),
+
+        (a: "cow",      b: "pig",     building: No,    together: No,    in_turn: If,     why: "pig_cattle"),
+        (a: "cow",      b: "chicken", building: No,    together: If,    in_turn: Yes,    why: "hens_follow"),
+        (a: "cow",      b: "duck",    building: No,    together: If,    in_turn: If,     why: "birds_feed"),
+        (a: "cow",      b: "turkey",  building: No,    together: If,    in_turn: If,     why: "birds_feed"),
+        (a: "cow",      b: "horse",   building: No,    together: If,    in_turn: Yes,    why: "horse_grazers"),
+        (a: "cow",      b: "rabbit",  building: No,    together: No,    in_turn: If,     why: "rabbit_trampled"),
+        (a: "cow",      b: "tilapia", building: Never, together: Never, in_turn: Never,  why: "pond_bank"),
+        (a: "cow",      b: "bee",     building: Never, together: If,    in_turn: Yes,    why: "hives_fenced"),
+
+        (a: "pig",      b: "chicken", building: No,    together: No,    in_turn: If,     why: "pig_flu"),
+        (a: "pig",      b: "duck",    building: No,    together: No,    in_turn: No,     why: "pig_flu"),
+        (a: "pig",      b: "turkey",  building: No,    together: No,    in_turn: No,     why: "pig_flu"),
+        (a: "pig",      b: "horse",   building: No,    together: No,    in_turn: If,     why: "pig_horse"),
+        (a: "pig",      b: "rabbit",  building: No,    together: No,    in_turn: If,     why: "pig_rabbit"),
+        (a: "pig",      b: "tilapia", building: Never, together: Never, in_turn: Never,  why: "pond_bank"),
+        (a: "pig",      b: "bee",     building: Never, together: If,    in_turn: Yes,    why: "hives_strong_fence"),
+
+        (a: "chicken",  b: "duck",    building: No,    together: No,    in_turn: If,     why: "duck_flu"),
+        (a: "chicken",  b: "turkey",  building: No,    together: No,    in_turn: No,     why: "blackhead"),
+        (a: "chicken",  b: "horse",   building: No,    together: If,    in_turn: Yes,    why: "hens_follow"),
+        (a: "chicken",  b: "rabbit",  building: No,    together: No,    in_turn: If,     why: "rabbit_birds"),
+        (a: "chicken",  b: "tilapia", building: Never, together: Never, in_turn: Never,  why: "pond_bank"),
+        (a: "chicken",  b: "bee",     building: Never, together: Yes,   in_turn: Yes,    why: "hives_clear"),
+
+        (a: "duck",     b: "turkey",  building: No,    together: No,    in_turn: If,     why: "duck_flu"),
+        (a: "duck",     b: "horse",   building: No,    together: If,    in_turn: Yes,    why: "birds_feed"),
+        (a: "duck",     b: "rabbit",  building: No,    together: No,    in_turn: If,     why: "rabbit_birds"),
+        (a: "duck",     b: "tilapia", building: Never, together: If,    in_turn: Never,  why: "duck_pond"),
+        (a: "duck",     b: "bee",     building: Never, together: Yes,   in_turn: Yes,    why: "hives_clear"),
+
+        (a: "turkey",   b: "horse",   building: No,    together: If,    in_turn: Yes,    why: "birds_feed"),
+        (a: "turkey",   b: "rabbit",  building: No,    together: No,    in_turn: If,     why: "rabbit_birds"),
+        (a: "turkey",   b: "tilapia", building: Never, together: Never, in_turn: Never,  why: "pond_bank"),
+        (a: "turkey",   b: "bee",     building: Never, together: Yes,   in_turn: Yes,    why: "hives_clear"),
+
+        (a: "horse",    b: "rabbit",  building: No,    together: No,    in_turn: If,     why: "rabbit_trampled"),
+        (a: "horse",    b: "tilapia", building: Never, together: Never, in_turn: Never,  why: "pond_bank"),
+        (a: "horse",    b: "bee",     building: Never, together: If,    in_turn: Yes,    why: "hives_fenced"),
+
+        (a: "rabbit",   b: "tilapia", building: Never, together: Never, in_turn: Never,  why: "nothing_shared"),
+        (a: "rabbit",   b: "bee",     building: Never, together: Yes,   in_turn: Yes,    why: "hives_clear"),
+
+        (a: "tilapia",  b: "bee",     building: Never, together: Yes,   in_turn: Never,  why: "bees_drink"),
+    ],
+
+    // WORMS. Kinds that share worms count as one flock on a pasture. Their worms' eggs hatch in about 6
+    // days, and the young then starve in the grass. So a flock must be gone within `stay_days`, and none of
+    // these kinds may come back to that ground for `rest_days`. (At the ring's 20 C a model leaves 41% of them
+    // alive after 35 days, 19% after 65 and 10% after 90; the research's section 3.)
+    worms: [
+        (kinds: ["sheep", "goat"], stay_days: 5.0, rest_days: 90.0),
+    ],
+)

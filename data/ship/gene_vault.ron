@@ -1,0 +1,96 @@
+// THE GENE VAULT: how each kind of life is kept asleep, and what it needs to live again
+// (docs/design/gene-vault.md, rung 2). Read by crates/humanity-systems/src/gene_vault.rs with the other
+// lists, and again whenever it is saved while the game runs. If it is missing or does not parse the game
+// uses the copy built into it.
+//
+// WHICH KINDS ARE INSIDE is not a list here: every plant of data/plants.csv and every animal of
+// data/creatures.csv has a place, so one you add gets a place by itself, the `otherwise` one until you say more.
+//
+// Sources: docs/reference/research/2026-12-22-gene-vault/README.md, and the ones named below. (J) is a
+// judgement.
+(
+    // HOW MANY VAULTS: two in each ring, opposite each other, and one in the disc. Every one holds the same.
+    each_ring: 2,
+    each_disc: 1,
+
+    // HOW FULL. Kinds science has named (Catalogue of Life, 2026-11-20), and how many the vaults hold when a
+    // world begins: about what real banks could keep today. Players find the rest.
+    named_kinds: 2460129,
+    kinds_at_start: 100000,
+
+    // THE TWO STORES, and how cold each is, C:
+    //   seeds   -18 C, dry, as at Svalbard. Age is what ends them, so every lot is tested at least once in
+    //           40 years and grown again when fewer than 85 in 100 sprout (FAO's seed standard).
+    //   cells   -196 C, in liquid nitrogen. Radiation is what ends them: about 1,000 years behind the
+    //           vault's steel near a star, 300 between the stars.
+    stores: { Seeds: -18.0, Cells: -196.0 },
+
+    // THE WAYS LIFE IS KEPT, one row each.
+    //   store    Seeds or Cells
+    //   needs    what must be there for it to live again: Ground (soil and water), Medium (something in a
+    //            dish to grow on), Laboratory, Food, Mother (a living female of its own or a close kind),
+    //            HostHen (a living hen of a close kind) or EggsOfItsKind (from a living female)
+    //   today    whether it is done in real life now: Routine, Some (done for some kinds), Few (shown for
+    //            a few) or NotYet. The Realistic level goes by this; the Forgiving one brings back anything.
+    ways: [
+        // About 11 plants in 12.
+        (id: "dry_seed", store: Seeds, needs: [Ground], today: Routine),
+        // The twelfth plant, whose seed dies when it is dried, and those that make no seed.
+        (id: "shoot_tips", store: Cells, needs: [Laboratory, Ground], today: Some),
+        // Fungi that grow in a dish: threads or spores.
+        (id: "culture", store: Cells, needs: [Medium], today: Routine),
+        (id: "mammal", store: Cells, needs: [Mother], today: Some),
+        // A bird's egg cannot be frozen: the cells of an embryo are, and a hen lays the lost kind.
+        (id: "bird", store: Cells, needs: [HostHen], today: Few),
+        (id: "fish", store: Cells, needs: [EggsOfItsKind], today: Some),
+        (id: "reptile", store: Cells, needs: [EggsOfItsKind], today: NotYet),
+        // Frozen embryos; more than a quarter of a fruit fly's grew up.
+        (id: "insect", store: Cells, needs: [Food], today: Few),
+        // Worms, snails, crabs, spiders, squid, jellyfish: living cells are kept, and how to raise the animal from
+        // them is not known (J).
+        (id: "cells_only", store: Cells, needs: [Laboratory], today: NotYet),
+    ],
+
+    // WHICH WAY EACH PLANT IS KEPT, by its id in data/plants.csv. A plant not named is kept the `otherwise`
+    // way, as most are. The named variety of an apple or a potato does not come true from its seed; its kind does,
+    // and the kind is what is counted.
+    plants: (
+        otherwise: "dry_seed",
+        ways: {
+            // Seeds that die when dried: avocado, cocoa, mango, rubber tree, sweet chestnut, and the acorns of
+            // many oaks (Wikipedia, "Recalcitrant seed"); coconut, citrus and coffee dry a little and no further
+            // (Panis and others 2020, Plants 9(12) 1634); walnut and hazelnut the same (a review, PMC4246898, read
+            // only in a search result). All read 2026-12-22. Then banana, plantain and garlic, which make no seed
+            // (Panis). Not looked up, so taken as most plants are: tea, breadfruit, cinnamon, vanilla, orchid,
+            // willow, and the saffron crocus, ginger and turmeric.
+            "shoot_tips": [
+                "oak", "chestnut", "mango", "cacao", "rubber_tree", "coconut", "orange", "lemon", "coffee",
+                "walnut", "hazelnut", "banana", "plantain", "garlic",
+            ],
+            "culture": ["oyster_mushroom", "shiitake", "button_mushroom"],
+        },
+    ),
+
+    // WHICH WAY EACH ANIMAL IS KEPT, by its id in data/creatures.csv.
+    creatures: (
+        otherwise: "cells_only",
+        ways: {
+            "mammal": [
+                "cow", "pig", "sheep", "goat", "horse", "dog", "cat", "rabbit", "deer", "wolf", "bear_brown", "fox",
+                "boar_wild", "elk", "bison", "lion", "tiger", "elephant", "whale_humpback", "dolphin", "moose",
+                "polar_bear",
+            ],
+            "bird": ["chicken", "duck", "eagle", "owl", "hawk"],
+            "reptile": ["snake_viper", "crocodile", "sea_turtle"],
+            "fish": ["tilapia", "channel_catfish", "salmon", "tuna", "shark_great_white", "manta_ray", "clownfish", "eel_moray"],
+            "insect": ["bee", "ant_worker", "butterfly", "beetle_stag", "firefly", "cricket"],
+            "cells_only": ["spider", "scorpion", "earthworm", "snail", "octopus", "crab", "jellyfish"],
+            "dry_seed": ["berry_bush", "wild_flax"],
+        },
+    ),
+
+    // NEVER IN WITH EARTH'S LIFE. What the plants' and creatures' files call these types is not of Earth, or
+    // not alive. Alien samples have a store of their own in the disc, through quarantine.
+    not_of_earth: ["alien", "monster", "demon", "spirit", "robot"],
+    not_alive: (types: ["mineral"], ids: ["fallen_log"]),
+)

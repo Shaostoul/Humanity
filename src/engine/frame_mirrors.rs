@@ -65,7 +65,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 )
                 .map(|e| {
                     let ex = humanity_systems::body_heat::Exposure::from_context(e);
-                    (e.sealed, e.oxygenated, e.ambient_temp_c, humanity_systems::body_heat::operative_c(&ex, e.activity_met))
+                    (e.sealed, humanity_systems::bad_air::breathable(&state.data_store, e.o2_kpa()), e.ambient_temp_c, humanity_systems::body_heat::operative_c(&ex, e.activity_met))
                 })
                 .unwrap_or((true, true, 20.0, 20.0));
             state.gui_state.world.vitals.sealed = sealed;

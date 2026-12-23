@@ -55,6 +55,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::farming::humidity::HumidityData;
 use crate::life_support::{self, LifeSupportData, Slice};
+use humanity_core::ecs::components::SEA_LEVEL_KPA;
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 
@@ -144,14 +145,13 @@ pub struct StartAir {
     pub humidity: f64,
 }
 
-/// One kind of animal the ring keeps (air.ron, THE ANIMALS).
+/// One kind of animal kept at the homes (air.ron, THE ANIMALS).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AnimalRow {
     /// Its data/creatures.csv and data/livestock/care.ron id.
     pub creature: String,
     pub per_home: f64,
-    pub a_ring: f64,
 }
 
 /// The ring's condensers.
@@ -191,7 +191,7 @@ pub enum Takes {
     Scrubbers,
     /// One kind of plant, by its id in `plants`.
     Plants(String),
-    /// One kind of animal, by its id in `animals`.
+    /// One kind of animal, by its creature's id: one of `animals`, or of the ring's herds.
     Animals(String),
 }
 
@@ -238,11 +238,11 @@ impl ShipAirData {
         for f in &d.failures {
             let known = match &f.takes {
                 Takes::Plants(id) => d.plants.iter().any(|p| p.id == *id),
-                Takes::Animals(id) => d.animals.iter().any(|a| a.creature == *id),
+                // The herds are another file's: `ShipAirModel::load` looks for the animals.
                 _ => true,
             };
             if !known || !(0.0..=1.0).contains(&f.lost) || !(f.back_days >= 0.0 && f.back_days.is_finite()) {
-                return Err(format!("failures row {}: it takes one of the plants or animals named here, lost is a share from 0 to 1, and back_days is not below 0", f.id));
+                return Err(format!("failures row {}: it takes one of the plants named here, lost is a share from 0 to 1, and back_days is not below 0", f.id));
             }
         }
         Ok(d)
@@ -434,22 +434,30 @@ pub struct Herd {
     pub methane_g_day: f64,
 }
 
-/// `data`'s animals on a ring of `size`, each kind's breath from data/livestock/care.ron at its
-/// weight in data/creatures.csv. A kind either file does not know is said in the log and left out.
+/// The animals on a ring of `size`: the homes' own (`data`) and the ring's herds
+/// (data/ship/animal_sections.ron, whose young count as so many more breaths), each kind's breath from
+/// data/livestock/care.ron at its weight in data/creatures.csv. One of the homes' animals either file does not
+/// know is said in the log and left out. A herds file that breaks its own rules is refused for the copy built in.
 pub fn herds(data: &ShipAirData, size: RingSize, data_dir: &Path) -> Result<Vec<Herd>, String> {
     let care = crate::animal_care::CareData::load(data_dir);
     let creatures = humanity_core::embedded_data::load_data_or_embedded(data_dir, "creatures.csv", crate::livestock::CreatureRegistry::from_csv)?;
+    // Each kind, its heads, and how many of it breathe for each head.
+    let mut kinds: Vec<(String, f64, f64)> = data.animals.iter().map(|a| (a.creature.clone(), a.per_home.max(0.0) * size.homes, 1.0)).collect();
+    match crate::ship_herds::ShipHerds::load(data_dir) {
+        Ok(h) => kinds.extend(h.animals().map(|a| (a.creature.clone(), a.heads, 1.0 + a.young))),
+        Err(e) => log::warn!("{}: {e}; the ring keeps no herds", crate::ship_herds::SECTIONS_FILE),
+    }
     let mut out = Vec::new();
-    for a in &data.animals {
-        let (Some(sp), Some(def)) = (care.species.get(&a.creature), creatures.get(&a.creature)) else {
-            log::warn!("{SHIP_AIR_FILE}: animals names '{}', which data/livestock/care.ron and data/creatures.csv do not both hold; it breathes nothing", a.creature);
+    for (creature, heads, breathing) in kinds {
+        let (Some(sp), Some(def)) = (care.species.get(&creature), creatures.get(&creature)) else {
+            log::warn!("the ring's animals: data/livestock/care.ron and data/creatures.csv do not both hold '{creature}'; it breathes nothing");
             continue;
         };
         out.push(Herd {
-            creature: a.creature.clone(),
-            heads: a.per_home.max(0.0) * size.homes + a.a_ring.max(0.0),
-            co2_g_day: sp.breath.day(f64::from(def.weight_kg)).co2_g_day,
-            methane_g_day: sp.breath.methane_g_day(),
+            creature,
+            heads,
+            co2_g_day: sp.breath.day(f64::from(def.weight_kg)).co2_g_day * breathing,
+            methane_g_day: sp.breath.methane_g_day() * breathing,
         });
     }
     Ok(out)
@@ -480,6 +488,13 @@ impl ShipAirModel {
         let sun = humanity_ship::sunline::Sunline::load(data_dir)?;
         let data = ShipAirData::load(data_dir)?;
         let herds = herds(&data, size, data_dir)?;
+        for f in &data.failures {
+            if let Takes::Animals(id) = &f.takes {
+                if !herds.iter().any(|h| h.creature == *id) {
+                    log::warn!("{SHIP_AIR_FILE}: failures row {} takes '{id}', and the ring has none, so it takes nothing", f.id);
+                }
+            }
+        }
         Ok(Self::new(
             data,
             size,
@@ -812,6 +827,7 @@ impl ShipAirModel {
         BreathedAir {
             temp_c: self.data.temp_c as f32,
             humidity: self.humidity(air).clamp(0.0, 1.0) as f32,
+            pressure_kpa: SEA_LEVEL_KPA,
             o2_pct: self.o2_pct(air) as f32,
             co2_ppm: self.co2_ppm(air) as f32,
         }
@@ -820,24 +836,18 @@ impl ShipAirModel {
 
 // -- What a person breathes, and what the page shows -----------------------------------
 
-/// The air at a place on the ring, as the survival context wants it. Its pressure is
-/// ordinary: nothing lets the air out yet (rung e).
+/// The air at a place on the ring, as the survival context wants it. A ring's own pressure is
+/// ordinary: nothing lets its air out yet (rung e). A holed hall's is less (`sealing`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BreathedAir {
     pub temp_c: f32,
     /// Relative humidity, 0 to 1.
     pub humidity: f32,
+    pub pressure_kpa: f32,
     /// Oxygen, percent of the mix.
     pub o2_pct: f32,
     /// Carbon dioxide, parts per million.
     pub co2_ppm: f32,
-}
-
-impl BreathedAir {
-    /// Enough oxygen to breathe, by the home's own line (`atmosphere`).
-    pub fn breathable(&self) -> bool {
-        self.o2_pct >= crate::atmosphere::O2_WARNING_THRESHOLD
-    }
 }
 
 /// Let `grams` of oxygen into the home ring's air: what a refinery frees from rock. Nothing with no ship, or

@@ -729,9 +729,9 @@ pub struct GuiVitals {
     pub energy_max: f32,
     pub oxygen_max: f32,
     pub waste_max: f32,
-    /// True if the player is in a sealed/oxygenated space (else exposed/vacuum).
+    /// True if the player is in a sealed space (else exposed/vacuum).
     pub sealed: bool,
-    /// The air here can be breathed (the survival context's `oxygenated`); the
+    /// The air here can be breathed (`humanity_systems::bad_air::breathable`); the
     /// HUD's Air row warns when it cannot, not for being outside (BUG-105).
     pub breathing: bool,
     /// The air temperature where the player is, C (the survival context's

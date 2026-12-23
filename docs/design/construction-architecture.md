@@ -221,7 +221,7 @@ Locked by nine v0.469 tests (cut-on-solid, free-height glass, two-per-wall, u+v 
 - Construction system + stubs to flesh out: `crates/humanity-systems/src/construction/mod.rs`, `structural.rs` (`StructuralResult`), `solver.rs` (the v0.471 spike), `routing.rs` (the pattern to copy  -  pure, feature-agnostic, data-driven, tested). The `csg.rs` (`CsgBrush`) this list once named is not in the repo.
 - Editor GUI surface: `src/gui/pages/construction.rs` (add room position/size + add/remove here for Step 1).
 - Live rebuild loop + room→gameplay wiring: `src/engine/home_meshes.rs` (`rebuild_homestead`), `src/engine/world_load.rs` (`load_world`), and `construction_dirty`, `room_lights` and `homestead_bounds` in the engine's frame files (no longer `src/lib.rs`).
-- Sealed-air sim to reuse for destruction consequences: `crates/humanity-systems/src/atmosphere.rs` (`EnclosedSpace`, `AtmosphereSystem`, `DECOMPRESSION_DAMAGE`).
+- Sealed-air sim to reuse for destruction consequences: `crates/humanity-systems/src/atmosphere.rs` (`EnclosedSpace`, `AtmosphereSystem`), and air through a hole: `crates/humanity-systems/src/sealing.rs`.
 - Material properties (Layer 2's infinite-of-X store): `data/blueprints/materials.ron` (real `tensile/compressive/yield_strength_mpa`, `density`, `modulus_elasticity`).
 - Room semantics: `crates/humanity-ship/src/room_types.rs` (`RoomTypeRegistry`).
 - New ruleset data file to add at Step 2: `data/blueprints/framing_rules.ron` (not written yet).

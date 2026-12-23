@@ -1,0 +1,48 @@
+// THE SHIP'S PARTS UNDER THE HOMES, AND WHAT JOINS THEM, for when something makes a hole in the hull
+// (docs/design/ship-life-support.md section 13). Read by crates/humanity-systems/src/sealing.rs with the
+// other lists, and again whenever it is saved while the game runs. If it is missing or does not parse the
+// game uses the copy built into it.
+//
+// A ring's air holds for days whatever is lost, so a holed hall is left open to it and fed from above. The
+// deck over a hall could not carry the ring's air with none below, so flaps in it open by themselves.
+//
+// A derelict station's file has the same shape, with every size written out: size: M3(50.0), openings to
+// its other parts by their ids, or to "" for space, and doors: kind: Door(open: false, works: true).
+(
+    // One of the fleet's own hulls: nobody aboard can hole it on purpose.
+    fleet: true,
+
+    // THE PARTS, one row a kind.
+    //   id         its name: the parts are hall-1-18 (ring 1, the 18th hall from the bow) and so on
+    //   size       Halls: every hangar hall, as big as the ship's plan makes it. Strips: every works strip
+    //              between two halls, under the homes' backs.
+    //   openings   what lets air through between it and the ring over it ("ring"), or space (""):
+    //     area_m2  one opening's size, square metres
+    //     each     how many there are: One in the part, one for each Home over it, or one for each Ramp
+    //              that comes down into it from the homes
+    //     kind     Open: nothing shuts it.
+    //              Flap(opens_at_kpa, wide_at_kpa): held shut by a spring, and pushed open by the ring's air
+    //              from the first difference in pressure to the second. It never opens upward, so smoke
+    //              below stays below.
+    parts: [
+        (
+            id: "hall",
+            size: Halls,
+            openings: [
+                // Under a street grating by each home's lift, 0.5 x 0.5 m. It starts at 2 kPa, a fifth of a
+                // tonne on each square metre, and is taken to stand wide a kilopascal later.
+                (to: "ring", area_m2: 0.25, each: Home, kind: Flap(opens_at_kpa: 2.0, wide_at_kpa: 3.0)),
+                // A ramp's two lanes, 4.57 m wide and 2.5 m clear each (home-grid.md 12.3).
+                (to: "ring", area_m2: 22.85, each: Ramp, kind: Open),
+            ],
+        ),
+        (
+            // The strips lie under the homes too, so their deck needs the same flaps. No ramp comes down here.
+            id: "strip",
+            size: Strips,
+            openings: [
+                (to: "ring", area_m2: 0.25, each: Home, kind: Flap(opens_at_kpa: 2.0, wide_at_kpa: 3.0)),
+            ],
+        ),
+    ],
+)
