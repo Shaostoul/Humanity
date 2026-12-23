@@ -877,6 +877,57 @@ each step, and whoever does it is thanked.
 cables (rung 8); more than one gun; building one yourself; and the sparks of its rounds, which are the shared
 effects' (14.5).
 
+**Rung 5, on a server, in four parts** (designed 2026-12-23 from what the server has). A server keeps the clock, the
+food stores and the crew's errands, and passes on where people are. It has no creatures, no health, no hits and no doors:
+each computer keeps its own. Each part is finished and checked before the next, and with no attack on, none
+of them costs anything.
+
+*The one idea:* the server runs the same code your own world does (`AttackSystem` and `AISystem`, which already
+compile into it), in a small world of its own that is there only while an attack is on or something it broke is still
+broken. It has its own thread and its own lock, so a fight never holds up the server's clock or the chat. Your
+computer then stops running attacks of its own and fills the same `Attacks` from what the server says, so the card,
+the alarm, the braces and the gun work as they do now. An attack is not written twice.
+
+*5a. One attack for everybody.* The server decides when, how big, which step it is in, the door, its braces, the gun
+and the hurt. It sends that record, about a quarter of a kilobyte, when somebody joins, at each change of step and at most
+once a second in between.
+
+- **Work is asked for:** "I am at this door and start on a brace." The server looks where that person stands and
+  does the work as time goes by, so two people can brace one door. Each has their own work, and each can be marked
+  out of a drill by themselves.
+- **It starts only when enough people are on,** and is sized from them and the crew (3.1). A restart ends it as a retreat
+  (section 8).
+- *Checked by:* two games on one server read the same record all through an attack, as they do now for the ship's air.
+
+*5b. The attackers walk on the server.* It keeps the walls, floors, furniture and doors of the place that is attacked, read from
+the ship it already loads, and where everybody's feet are. A door that is not held opens there by the same rule as
+in the game.
+
+- **In the ship's metres.** Your own game counts from your home and each home is somewhere else, so whatever is sent
+  is counted from the attacked place's own corner.
+- **A grid first:** today every creature looks at every other one (section 7).
+- *Checked by:* the same attack, seed for seed, ends the same way on a server as in your own world.
+
+*5c. Where they are, in the short form.* Twelve bytes a body: which one, where (three numbers, to the
+centimetre), which way it faces, what it is doing, how hurt it is and how fast it goes. They go straight to each person near, not
+through the one channel that carries the chat, with the server's time on each batch. The nearest 30 go ten times a second and
+the rest twice, to people within 250 m (section 7).
+
+- **Drawn a moment late, by the server's clock.** Every computer shows them as they were 150 ms ago, as it does with other
+  people. Without that, one computer's slower line would put a running attacker more than half a metre from where the
+  other sees it.
+- *Checked by:* two games with lines of 20 and 180 ms draw the same attacker within half a metre at the same moment, and
+  the bytes and the server's time are measured against section 7.
+
+*5d. Hits are asked for and judged.* You say whom you struck, with what and when. The server checks that you were near
+enough, that you are not swinging faster than you can, and that no wall was between at the moment you saw, up to a
+quarter of a second back. The damage comes from the server's own copy of the weapon's row, not from what you say.
+
+- **A blow on you** is the server's to decide too. What your armour stops and what health you have left stay on your own
+  computer for now, as they are today for everything else. So on an open server somebody could cheat about their
+  own hurt, and nobody else's. Health kept by the server is [loadouts.md](loadouts.md) section 11's work.
+- *Checked by:* a blow from too far, through a wall or too soon does nothing, and two people hitting one attacker both count.
+
 Two things building rung 1 showed, for the rungs after it:
 
 - **The home's automatic doors opened for every animal**, so the hens could use the coop's door. An
