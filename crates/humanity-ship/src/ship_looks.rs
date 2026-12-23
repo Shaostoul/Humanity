@@ -323,6 +323,7 @@ mod tests {
             alpha: 1.0,
             surfaces: 4,
             coated: true,
+            lamps: false,
         };
         let p = look.shader_params2();
         let code = (p[0] / 1000.0).floor();
