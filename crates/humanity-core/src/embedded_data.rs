@@ -316,6 +316,7 @@ pub const GARDEN_UNDER_GLASS_TEMPERATE_RON: &str = include_str!(concat!(env!("HU
 pub const GARDEN_UNDER_GLASS_TROPICAL_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/under_glass_tropical.ron"));
 pub const GARDEN_UNDER_GLASS_WARM_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/under_glass_warm.ron"));
 pub const GARDEN_WILD_GARDEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/wild_garden.ron"));
+pub const HOMES_GREENHOUSES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/greenhouses.ron"));
 pub const HOMES_VARIETY_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/variety/homestead.ron"));
 pub const ROOMS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/rooms.ron"));
 pub const ROOM_ACTIONS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/rooms/room_actions.ron"));
@@ -707,6 +708,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "homes/gardens/under_glass_tropical.ron" => Some(GARDEN_UNDER_GLASS_TROPICAL_RON),
         "homes/gardens/under_glass_warm.ron" => Some(GARDEN_UNDER_GLASS_WARM_RON),
         "homes/gardens/wild_garden.ron" => Some(GARDEN_WILD_GARDEN_RON),
+        "homes/greenhouses.ron" => Some(HOMES_GREENHOUSES_RON),
         "homes/variety/homestead.ron" => Some(HOMES_VARIETY_RON),
         "rooms.ron" => Some(ROOMS_RON),
         "rooms/room_actions.ron" => Some(ROOM_ACTIONS_RON),
@@ -1378,6 +1380,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "homes/gardens/under_glass_tropical.ron",
     "homes/gardens/under_glass_warm.ron",
     "homes/gardens/wild_garden.ron",
+    "homes/greenhouses.ron",
     "homes/variety/homestead.ron",
     "rooms.ron",
     "rooms/room_actions.ron",

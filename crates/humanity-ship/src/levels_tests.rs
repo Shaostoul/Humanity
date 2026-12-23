@@ -32,12 +32,13 @@ fn all_vertices(m: &HomesteadMeshes) -> Vec<(Vec3, Vec3)> {
 }
 
 /// The undersides of `slabs` at a body's corner `o` that a mesh still draws: (the slab's
-/// footprint, its underside) for each slab with a downward face at its underside inside it.
+/// footprint, its underside) for each slab with a downward face at its underside inside it. A
+/// greenhouse's roof is no floor and is not drawn as its slab.
 fn undersides_drawn(m: &HomesteadMeshes, o: Vec3, slabs: &[FloorSlab]) -> Vec<(f32, f32)> {
     let verts = all_vertices(m);
     slabs
         .iter()
-        .filter(|s| s.top > 0.5)
+        .filter(|s| s.top > 0.5 && s.greenhouse.is_none())
         .filter(|s| {
             let (x0, z0, x1, z1) = s.rect();
             let y = o.y + s.underside();
@@ -104,7 +105,7 @@ fn a_level_under_the_deck_is_a_basement() {
         thickness: 0.25,
         material: Default::default(),
         label: None,
-        roof_eaves: None,
+        roof_eaves: None, greenhouse: None,
     }];
     let bodies = [(Vec3::new(0.0, -3.0, 0.0), &cellar), (Vec3::ZERO, &house)];
     let levels = levels_of(&bodies);

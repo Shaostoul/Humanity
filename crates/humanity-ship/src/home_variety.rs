@@ -281,7 +281,8 @@ impl Finishing {
     }
 }
 
-/// Counts the edits of the files a home is finished from (`FINISHES_FILE`, the recipes, looks.ron)
+/// Counts the edits of the files a home is finished from (`FINISHES_FILE`, the recipes, looks.ron,
+/// greenhouses.ron)
 /// since the game started: what draws the homes makes them again when it moves.
 static EDITS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
@@ -292,7 +293,7 @@ pub fn finish_edits() -> u64 {
 
 /// Whether a save of `file` (a path under data/) changes how homes are finished; if so it is counted.
 pub fn note_edit(file: &str) -> bool {
-    let ours = file == FINISHES_FILE || file == crate::ship_looks::LOOKS_FILE || file.strip_prefix(VARIETY_DIR).is_some_and(|f| f.starts_with('/'));
+    let ours = [FINISHES_FILE, crate::ship_looks::LOOKS_FILE, crate::greenhouse::GREENHOUSES_FILE].contains(&file) || file.strip_prefix(VARIETY_DIR).is_some_and(|f| f.starts_with('/'));
     if ours {
         EDITS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     }

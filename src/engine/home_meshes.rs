@@ -3587,7 +3587,9 @@ pub(crate) fn render_door_panels(
             }
         }
         let m = humanity_systems::door_anim::panel_motion(&p.style, open, p.size.x, p.size.y);
-        if m.hidden || !drawn {
+        // A leaf that slides away is gone once open, into its wall; a greenhouse's hangs in front of the
+        // glass and is still there to see.
+        if (m.hidden && p.glazed.is_none()) || !drawn {
             continue;
         }
         let hinge_rot = Quat::from_rotation_y(m.hinge * state.door_swing.get(di).map_or(1.0, |s| s.side));
@@ -3596,6 +3598,22 @@ pub(crate) fn render_door_panels(
         let pos = p.hinge + hinge_rot * (c - p.hinge);
         let rot = hinge_rot * p.rotation;
         let scale = Vec3::new(p.size.x * m.scale.0, p.size.y * m.scale.1, p.size.z * m.scale.2);
+        // A GREENHOUSE'S DOOR: a pane in a metal frame over a kick board (`PanelPlacement::pieces`).
+        if let Some(pieces) = p.pieces() {
+            for piece in pieces {
+                let at = Vec3::new(piece.foot.x * m.scale.0, piece.foot.y * m.scale.1, piece.foot.z);
+                let obj = RenderObject {
+                    fade: 0.0,
+                    position: pos + rot * at,
+                    rotation: rot,
+                    scale: Vec3::new(piece.size.x * m.scale.0, piece.size.y * m.scale.1, piece.size.z),
+                    mesh,
+                    material: if piece.glass { glass_mat } else { slab_mat },
+                };
+                if piece.glass { &mut *transparent } else { &mut *opaque }.push(obj);
+            }
+            continue;
+        }
         // Pick the panel material by style + lock state, and route glowing / glassy panels through
         // the transparent pass so they blend (v0.554).
         let (material, is_transparent) = if p.is_window {

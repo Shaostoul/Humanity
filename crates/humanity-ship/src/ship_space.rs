@@ -82,6 +82,7 @@ pub fn aboard_at(bounds: Option<Aabb>, rel: glam::DVec3) -> bool {
 ///
 /// - A body with no roof of its own (`open_roof`) holds its own air only under a lid (`under_a_lid`):
 ///   the rest is open to the ring's.
+/// - A greenhouse holds air from its floor to its pitched roof (`greenhouse::House::over`).
 ///
 /// With no slab it is the body's box, floor to roof, exactly as before storeys: the homestead's
 /// 55 by 89 by 3 m, 14,685 m3, where one 14,000 m3 space used to stand for every home. Measured on
@@ -94,6 +95,8 @@ pub fn home_air_volume_m3(body: &HomeStructure) -> f32 {
     let (w, d) = (body.width.max(0.0), body.depth.max(0.0));
     let (nx, nz) = ((w / CELL).ceil() as usize, (d / CELL).ceil() as usize);
     let storeys = body.storeys();
+    let builds = body.greenhouse_builds();
+    let greenhouses = body.greenhouses(&builds);
     // The thickest slab that is storey k's floor over (x, z), None where none is.
     let slab_at = |k: usize, x: f32, z: f32| -> Option<f32> {
         body.floors.iter().filter(|s| s.is_floor_of(&storeys[k]) && s.contains(x, z)).map(|s| s.thickness.max(0.0)).reduce(f32::max)
@@ -109,6 +112,13 @@ pub fn home_air_volume_m3(body: &HomeStructure) -> f32 {
             for cx in 0..nx {
                 let (x, z) = ((cx as f32 + 0.5) * CELL, (cz as f32 + 0.5) * CELL);
                 let ci = cz * nx + cx;
+                // The cell's own area (the last row and column may be cut short by the box).
+                let cw = ((cx as f32 + 1.0) * CELL).min(w) - cx as f32 * CELL;
+                let cd = ((cz as f32 + 1.0) * CELL).min(d) - cz as f32 * CELL;
+                if let Some(roof) = greenhouses.iter().find_map(|g| g.over(x, z)) {
+                    volume += if k == 0 { f64::from(cw * cd * roof) } else { 0.0 };
+                    continue;
+                }
                 let air = if k == 0 {
                     !body.open_roof || under_a_lid(body, x, z)
                 } else if slab_at(k, x, z).is_some() {
@@ -120,9 +130,6 @@ pub fn home_air_volume_m3(body: &HomeStructure) -> f32 {
                     continue;
                 }
                 here[ci] = true;
-                // The cell's own area (the last row and column may be cut short by the box).
-                let cw = ((cx as f32 + 1.0) * CELL).min(w) - cx as f32 * CELL;
-                let cd = ((cz as f32 + 1.0) * CELL).min(d) - cz as f32 * CELL;
                 let lid = if k + 1 < storeys.len() { slab_at(k + 1, x, z).unwrap_or(0.0) } else { 0.0 };
                 volume += f64::from(cw * cd * (storey.height() - lid).max(0.0));
             }
@@ -363,8 +370,9 @@ mod tests {
         let over = plot_middle(&ship, "p1") + Vec3::new(0.0, 30.0, 0.0);
         assert_eq!(air.at(over), AirAt::Outside, "far over the roof");
         // The home's air is its own design's rooms, storey by storey (`home_air_volume_m3`): what is
-        // under the house's ceiling, 40 m2 by 2.75 m, and under the greenhouses' glass, 361 m2 by
-        // 5 m, on its 0.5 m grid (2026-12-22). It was 9,260 m3 while the open garden counted as the
+        // under the house's ceiling, 40 m2 by 2.75 m, and under the greenhouses' pitched
+        // glass, 361 m2 by 4 to 5 m, on its 0.5 m grid (2026-12-22). It was 1,915 m3 while their
+        // glass lay flat at 5 m, 9,260 m3 while the open garden counted as the
         // home's (2026-12-19), the 21 x 34 m cell's 3,480 m3 and the two-storey acre's 17,454 m3.
         let body = &ship.zones[ship.home_zone_index()].body;
         let v = home_air_volume_m3(body);
@@ -386,7 +394,7 @@ mod tests {
     }
 
     /// The shipped homestead's air, m3 (`each_home_breathes_its_own_air`).
-    const HOME_AIR_M3: f32 = 1_915.0;
+    const HOME_AIR_M3: f32 = 1_820.0;
 
     /// EVERY PLOT IS ABOARD AND BREATHES ITS OWN AIR (the twelve plots of the generated ring since
     /// 2026-12-18; along First Street from 2026-10-04). With the home on any plot: that plot's whole box and its door are aboard (the

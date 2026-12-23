@@ -274,6 +274,8 @@ fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Op
     let mut shells: Vec<(&'static HomeDesign, Option<ShellCut>, Option<usize>, ShellBake)> = Vec::new();
     let mut groups: std::collections::HashMap<[i32; 3], (Vec<Vertex>, Vec<u32>, [f32; 3])> = std::collections::HashMap::new();
     let mut glass_slabs: (Vec<Vertex>, Vec<u32>) = (Vec::new(), Vec::new());
+    // The see-through walls and the greenhouses' roofs, a mesh a glass (its rgba) across every home.
+    let mut panes: Vec<([f32; 4], (Vec<Vertex>, Vec<u32>))> = Vec::new();
     let mut roofs: Vec<(&'static HomeDesign, String, Vec<ShellGroup>)> = Vec::new();
     for n in neighbours {
         let cut = own_cut(n);
@@ -327,6 +329,13 @@ fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Op
         // player's own: one draw per trim look across every home.
         TrimGroup::merge_into(&mut out.trim, shell.trim.clone(), glam::Vec3::new(o.0, o.1, o.2));
         append_moved(&mut glass_slabs, &shell.glass_slabs, o);
+        for (v, i, c) in &shell.glass_walls {
+            let at = panes.iter().position(|(have, _)| have == c).unwrap_or_else(|| {
+                panes.push((*c, Default::default()));
+                panes.len() - 1
+            });
+            append_moved(&mut panes[at].1, &(v.clone(), i.clone()), o);
+        }
         append_moved(&mut out.ceilings, &shell.glass_roof, o);
         append_moved(&mut out.roof_frame, &shell.glass_roof_frame, o);
         if let Some(g) = &n.tube {
@@ -340,6 +349,7 @@ fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Op
         let g = GLASS_ROOF_RGBA;
         out.floors.push((glass_slabs.0, glass_slabs.1, [g[0], g[1], g[2], glass_slab_face_alpha()], GLASS_ROOF_TYPE));
     }
+    out.floors.extend(panes.into_iter().map(|(c, (v, i))| (v, i, c, GLASS_ROOF_TYPE)));
     (out, shells.len())
 }
 

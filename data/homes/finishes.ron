@@ -15,8 +15,7 @@
 //
 // A roof shape's `form` is Flat (level inside a raised edge), Gable (two slopes and a ridge), Shed
 // (one slope, low on the street's side) or Barrel (one curve). `rise_m` is how far its highest line
-// stands over the house's flat ceiling, which is 3 m up; keep it under 2, for the greenhouse glass
-// beside the house is at 5 m.
+// stands over the house's flat ceiling, which is 3 m up; keep it under 2.
 //
 // Where the numbers come from (2026-12-22): plain tiles and timber shingles want a steep roof, 35
 // degrees and up, which over this house's 5 m is a rise of 1.75 m; a standing-seam steel roof or

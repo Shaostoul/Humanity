@@ -63,21 +63,22 @@
 //         under the home cannot be reached (its pod's roller door is locked, home-grid.md section 15,
 //         rung 2) and the open grass is fenced, the hens' forage, so the street's kerb is the one
 //         place a car can be driven away from. What stands on it goes with the home when it moves.
-//   body  the whole plot, 34 x 55 m, 5 m tall: the greenhouses' height (the tomato's 3.05 m
-//         unpruned, the banana's 4 m). It has no roof of its own (`open_roof`, 2026-12-19): the
+//   body  the whole plot, 34 x 55 m, 5 m tall, under its greenhouses' ridges. It has no roof of its own (`open_roof`, 2026-12-19): the
 //         ring's band roof of glass vaults is the only one over the plot, so the grass, the garden
 //         and the hens' run are open to the ring's sky. The house inside it is 5 x 8 m and 3 m tall
-//         under its own ceiling slab, and each greenhouse has a lid of glass at 5 m, 10 mm thick
-//         (horticultural glass is 4 mm; toughened panes 4 to 10), so its warmth and its damp stay
-//         in: the slabs after the house's in `floors`. Later rungs: the cool greenhouse's own 3 m
-//         roof, glazing bars under the lids, and the opening the lift's shaft needs in the deck.
+//         under its own ceiling slab, and each greenhouse under a glass roof pitched on bars, so
+//         its warmth and its damp stay in: the slabs after the house's in `floors`, built as
+//         data/homes/greenhouses.ron says. Their eaves stand 4 m up and their ridges 5.6 and 6 m,
+//         over the tomato's 3.05 m unpruned and the banana's 4 m; the cool one's eaves are 3 m, on
+//         the house's wall, and its ridge 5 m. Later: the opening the lift's shaft needs in the deck.
 //
 // Why these numbers. The house's 40 m2 passes England's Nationally Described Space Standard for
 // one person ("39 (37)" m2, a 2.3 m ceiling) and holds the furniture with its use space in 33.0 m2
 // (home-grid.md section 2). Under glass: 64 + 64 + 64 + 169 m2, less the lift's corner. The grass:
 // 273 m2, the garden 1,156, and the coop's 40.
 //
-// Materials: 0 = grid, 1 = steel/metal, 2 = concrete, 3 = wood, 4 = glass. The perimeter shell
+// Materials: 0 = grid, 1 = steel/metal, 2 = concrete, 3 = wood, 4 = glass, 11 = a
+// greenhouse's glass on its low wall. The perimeter shell
 // stands nowhere (`open_shell` round the whole edge): every wall is an interior wall with its own
 // material, the house of wood, the greenhouses of glass, the lift's shaft of concrete. The garden is
 // open to the streets, its line a mowing strip set in the ground (the operator, 2026-11-13: "I kinda
@@ -270,104 +271,115 @@
                 thickness: Some(0.15),
                 layers: [],
             ),
-            // ---- THE GREENHOUSES (glass, 5 m) ----
+            // ---- THE GREENHOUSES (glass between posts, on a low solid wall: data/homes/greenhouses.ron) ----
+            // Each wall is as tall as the eaves it stands under, 4 m, and 3 m round the cool glass
+            // beside the house; the pitched roofs glaze what is over them.
             // The grass's side of the temperate and tropical glass, a door into each.
             (
                 a: (13.0, 39.0),
                 b: (13.0, 55.0),
-                height: 5.0,
-                material: 4,
+                height: 4.0,
+                material: 11,
                 openings: [
                     (kind: Door, at: 4.0, width: 1.2, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                     (kind: Door, at: 12.0, width: 1.2, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                 ],
-                thickness: Some(0.05),
+                thickness: Some(0.1),
                 layers: [],
             ),
             // The coop | the temperate glass.
             (
                 a: (13.0, 39.0),
                 b: (21.0, 39.0),
-                height: 5.0,
-                material: 4,
+                height: 4.0,
+                material: 11,
                 openings: [],
-                thickness: Some(0.05),
+                thickness: Some(0.1),
                 layers: [],
             ),
             // The temperate | the tropical glass: a door between.
             (
                 a: (13.0, 47.0),
                 b: (21.0, 47.0),
-                height: 5.0,
-                material: 4,
+                height: 4.0,
+                material: 11,
                 openings: [
                     (kind: Door, at: 4.0, width: 1.2, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                 ],
-                thickness: Some(0.05),
+                thickness: Some(0.1),
                 layers: [],
             ),
             // The far wall round the floor of the tropical and the warm glass.
             (
                 a: (13.0, 54.95),
                 b: (33.95, 54.95),
-                height: 5.0,
-                material: 4,
+                height: 4.0,
+                material: 11,
                 openings: [],
-                thickness: Some(0.05),
+                thickness: Some(0.1),
                 layers: [],
             ),
             // The temperate and tropical glass | the warm glass: a door from each.
             (
                 a: (21.0, 42.0),
                 b: (21.0, 55.0),
-                height: 5.0,
-                material: 4,
+                height: 4.0,
+                material: 11,
                 openings: [
                     (kind: Door, at: 2.5, width: 1.2, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                     (kind: Door, at: 9.0, width: 1.2, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                 ],
-                thickness: Some(0.05),
+                thickness: Some(0.1),
                 layers: [],
             ),
             // The cool glass: its wall to the coop and the temperate glass, its wall to the garden, and its
             // wall to the warm glass with a door.
             (
                 a: (21.05, 34.0),
-                b: (21.05, 42.0),
-                height: 5.0,
-                material: 4,
+                b: (21.05, 39.0),
+                height: 3.0,
+                material: 11,
                 openings: [],
-                thickness: Some(0.05),
+                thickness: Some(0.1),
+                layers: [],
+            ),
+            (
+                a: (21.05, 39.0),
+                b: (21.05, 42.0),
+                height: 4.0,
+                material: 11,
+                openings: [],
+                thickness: Some(0.1),
                 layers: [],
             ),
             (
                 a: (29.0, 34.05),
                 b: (21.05, 34.05),
-                height: 5.0,
-                material: 4,
+                height: 3.0,
+                material: 11,
                 openings: [],
-                thickness: Some(0.05),
+                thickness: Some(0.1),
                 layers: [],
             ),
             (
                 a: (29.0, 42.0),
                 b: (21.05, 42.0),
-                height: 5.0,
-                material: 4,
+                height: 3.0,
+                material: 11,
                 openings: [
                     (kind: Door, at: 4.0, width: 1.2, sill: 0.0, height: 2.1, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                 ],
-                thickness: Some(0.05),
+                thickness: Some(0.1),
                 layers: [],
             ),
             // The warm glass's back wall, toward the plot behind.
             (
                 a: (33.95, 42.0),
                 b: (33.95, 54.95),
-                height: 5.0,
-                material: 4,
+                height: 4.0,
+                material: 11,
                 openings: [],
-                thickness: Some(0.05),
+                thickness: Some(0.1),
                 layers: [],
             ),
             // ---- THE COOP AND THE GRASS (wooden fences) ----
@@ -419,42 +431,49 @@
                 thickness: 0.25,
                 label: Some("The house's roof"),
                 // A roof covering stands on it, of the plot's own shape, running out this far past it at
-                // (low x, low z, high x, high z): over the front door, and level with the plot's line.
-                roof_eaves: Some((0.08, 0.45, 0.0, 0.08)),
+                // (low x, low z, high x, high z): over the front door, and level with the plot's line and the warm
+                // greenhouse's glass.
+                roof_eaves: Some((0.08, 0.45, 0.0, 0.0)),
             ),
-            // The greenhouses' glass lids at the plot's full 5 m (a slab at the body's height starts
-            // no storey), one over each, edge to edge along the walls between them.
+            // The greenhouses' roofs: each slab is its house's floor and the height of its eaves, and a
+            // roof pitched on bars is drawn over it. Their ridges all run round the floor, so the
+            // gutters meet: the temperate and the tropical are one house 16 m long, the warm one has two
+            // roofs side by side, and the cool one's eaves meet the top of the house's wall.
             (
                 a: (21.0, 34.0),
                 b: (29.0, 42.0),
-                top: 5.0,
+                top: 3.0,
                 thickness: 0.01,
                 material: Glass,
                 label: Some("The cool greenhouse's glass"),
+                greenhouse: Some((build: "venlo", ridge: Z)),
             ),
             (
                 a: (13.0, 39.0),
                 b: (21.0, 47.0),
-                top: 5.0,
+                top: 4.0,
                 thickness: 0.01,
                 material: Glass,
                 label: Some("The temperate greenhouse's glass"),
+                greenhouse: Some((build: "venlo", ridge: Z)),
             ),
             (
                 a: (13.0, 47.0),
                 b: (21.0, 55.0),
-                top: 5.0,
+                top: 4.0,
                 thickness: 0.01,
                 material: Glass,
                 label: Some("The tropical greenhouse's glass"),
+                greenhouse: Some((build: "venlo", ridge: Z)),
             ),
             (
                 a: (21.0, 42.0),
                 b: (34.0, 55.0),
-                top: 5.0,
+                top: 4.0,
                 thickness: 0.01,
                 material: Glass,
                 label: Some("The warm greenhouse's glass"),
+                greenhouse: Some((build: "venlo", ridge: Z)),
             ),
         ],
         shell_thickness: None,
@@ -469,10 +488,10 @@
             (type_id: "cool_panel", pos: (30.65, 2.6, 39.5), dir: (0.0, -1.0, 0.0), on: false, color: None, intensity: None, range: None, path: [], subdivision: 0),
             // The lift's car.
             (type_id: "ceiling_panel", pos: (29.55, 2.9, 43.275), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            // The greenhouses: a grow panel over each one's beds, hung under the 3 m line so it lights
-            // the ground storey the beds stand on.
-            (type_id: "cool_panel", pos: (25.0, 2.9, 38.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
-            (type_id: "cool_panel", pos: (27.0, 2.9, 49.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            // The greenhouses: a grow panel over each one's beds, hung from the girders, under the 3 m
+            // line so it lights the ground storey the beds stand on.
+            (type_id: "cool_panel", pos: (25.0, 2.4, 38.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "cool_panel", pos: (27.5, 2.9, 50.67), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
             (type_id: "cool_panel", pos: (17.0, 2.9, 43.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
             (type_id: "cool_panel", pos: (17.0, 2.9, 51.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
             // The coop's lamp, and the grass's by the seat.
@@ -492,8 +511,8 @@
             (id: "room-trunk", type_id: "room_utility", origin: (30.3, 0.0, 39.0), size: (0.7, 3.0, 1.0), label: "The trunk", room_type: Some("life_support")),
             (id: "room-command", type_id: "room_study", origin: (29.0, 0.0, 39.0), size: (2.0, 3.0, 3.0), label: "Command center and stair down", room_type: Some("computer")),
             (id: "room-lift", type_id: "room_hall", origin: (28.0, 0.0, 42.0), size: (3.1, 3.65, 2.55), label: "Lift", room_type: Some("hall")),
-            (id: "room-cool", type_id: "room_garden", origin: (21.0, 0.0, 34.0), size: (8.0, 5.0, 8.0), label: "Cool greenhouse", room_type: Some("hydroponics")),
-            (id: "room-warm", type_id: "room_garden", origin: (21.0, 0.0, 42.0), size: (13.0, 5.0, 13.0), label: "Warm greenhouse", room_type: Some("hydroponics")),
+            (id: "room-cool", type_id: "room_garden", origin: (21.0, 0.0, 34.0), size: (8.0, 4.0, 8.0), label: "Cool greenhouse", room_type: Some("hydroponics")),
+            (id: "room-warm", type_id: "room_garden", origin: (21.0, 0.0, 42.0), size: (13.0, 4.8, 13.0), label: "Warm greenhouse", room_type: Some("hydroponics")),
             (id: "room-temperate", type_id: "room_garden", origin: (13.0, 0.0, 39.0), size: (8.0, 5.0, 8.0), label: "Temperate greenhouse", room_type: Some("hydroponics")),
             (id: "room-tropical", type_id: "room_garden", origin: (13.0, 0.0, 47.0), size: (8.0, 5.0, 8.0), label: "Tropical greenhouse", room_type: Some("hydroponics")),
             (id: "room-coop", type_id: "room_garden", origin: (13.0, 0.0, 34.0), size: (8.0, 3.0, 5.0), label: "Hens' coop and run", room_type: Some("ranch")),
