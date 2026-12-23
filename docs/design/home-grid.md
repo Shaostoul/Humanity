@@ -1148,13 +1148,20 @@ the homes keep the 144 m2 of beds each that the ring's air balance counts on.
 | Cladding (`walls`) | timber boards, painted boards, lime render, brick slips, standing-seam steel, cob | the house's walls (a look and, painted, the plot's tint) |
 | Roof (`roof`) | flat green roof, solar tiles on a gable or a shed, timber shingles, a steel barrel | the house's roof: its shape and its covering |
 | Fence (`fence`) | boards, painted boards, weathered boards, wattle; a clipped hedge and a dry-stone wall, half a metre thick, on the plot's edges only (2026-12-23) | the garden's and the hens' fences; a street fence stays the owner's own pick |
-| Tint (`tint`) | a palette of 12 earth and garden colours | the door and window frames, the roof's edges, painted boards, steel and fences |
+| Tint (`tint`) | a palette of 12 earth and garden colours; charcoal only on frames and roof edges, never a whole wall or fence (2026-12-23) | the door and window frames, the roof's edges, painted boards, steel and fences |
 | Trees | none of its own: each garden plan names its trees, so a plot's come with its garden | - |
 
 The garden, walls, roof, fence and tint have 5, 6, 5, 6 and 12 options: 10,800 combinations (derived), so
 neighbours need never match. An option can say what it never goes with (`unless`), so a cob house
 never takes a steel roof: the plot dealt both trades one with another plot, and every option keeps
 its share.
+
+**No wall reads as black** (2026-12-23, after the operator asked why some houses were painted
+charcoal). A house stands half in the shade of the ring's frames, and there a charcoal wall came out
+as 3 of 255 on the screen while brick still showed as brick. So a paint dealt to a neighbour's
+wall or fence throws back at least the light brick does, 12% (a test holds it): barn red, moss, plum,
+slate blue and teal were darker and are lighter now, and charcoal is left to frames, to the edges of
+steel walls and to whoever picks it for their own house.
 
 **What each finish is** (built 2026-12-22): `data/homes/finishes.ron` gives every wall, roof, fence
 and tint its look (a row of `data/ship/looks.ron`), whether the plot's tint paints it, and a roof its
