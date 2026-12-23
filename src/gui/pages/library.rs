@@ -27,6 +27,7 @@ use crate::gui::widgets::Hint as _;
 // THINGS (2026-12-08, docs/design/library-catalog.md): the catalog of every thing the data holds,
 // read generically through data/things/categories.csv. The model, the list's three views and an
 // entry each have a file of their own beside this one.
+pub(crate) mod search;
 mod things;
 mod things_entry;
 mod things_view;
@@ -62,10 +63,13 @@ struct LibState {
     define_mode: bool,
     /// A word the reader clicked in define mode - drives the popup.
     define_popup: Option<String>,
-    /// Document search text. Native searches the in-memory bodies directly:
-    /// every document is already loaded, so unlike web there is no index to
-    /// fetch and no cost to searching.
+    /// Document search text. Native searches the in-memory bodies directly
+    /// (search.rs): every document is already loaded, so unlike web there is no
+    /// index to fetch.
     search: String,
+    /// reuse: site: what the search found, for the words typed and the language the documents were
+    /// read in (they are read again only when it changes); off, it looks again every frame.
+    found: Option<((String, &'static str), search::Found)>,
     /// A heading slug to scroll to on the next frame, then cleared. Set by the
     /// Contents outline and by opening a search hit. One frame only: holding it
     /// would fight the reader every time they scrolled away.
@@ -252,6 +256,7 @@ fn lib_state<R>(f: impl FnOnce(&mut LibState) -> R) -> R {
             define_mode: false,
             define_popup: None,
             search: String::new(),
+            found: None,
             scroll_to: None,
             cur_filter: String::new(),
             toc_open: false,
@@ -425,38 +430,23 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         // navigations.
                         let q = lib_state(|s| s.search.trim().to_lowercase());
                         if !q.is_empty() {
-                            // (section, category, entry, title, score, heading)
-                            // The heading is which SECTION of the document the
-                            // match sits in, so opening a hit lands the reader on
-                            // the passage instead of at the top of a long file.
-                            let mut hits: Vec<(usize, usize, usize, &str, i32, Option<markdown::Heading>)> =
-                                Vec::new();
-                            for (si, sec) in state.tools.library.iter().enumerate() {
-                                for (ci, c) in sec.categories.iter().enumerate() {
-                                    for (ei, e) in c.entries.iter().enumerate() {
-                                        let t = e.title.to_lowercase();
-                                        let b = e.body.to_lowercase();
-                                        // Title beats body: somebody searching
-                                        // "botulism" wants the document about it,
-                                        // not one that mentions it in passing.
-                                        let score = if t.contains(&q) { 10 } else { 0 }
-                                            + if b.contains(&q) { 1 } else { 0 };
-                                        if score > 0 {
-                                            let head = heading_for_match(&e.body, &q);
-                                            hits.push((si, ci, ei, e.title.as_str(), score, head));
-                                        }
-                                    }
-                                }
-                            }
-                            hits.sort_by(|a, b| b.4.cmp(&a.4));
+                            let library = &state.tools.library;
+                            let key = (q, state.shell.texts_language);
+                            let kept = lib_state(|s| s.found.take()).filter(|(have, _)| humanity_core::reuse::keeps(Some(have), &key, humanity_core::reuse::enabled()));
+                            let (_, found) = kept.unwrap_or_else(|| {
+                                let found = search::find(library, &state.tools.plain_words, &key.0);
+                                (key.clone(), found)
+                            });
+                            lib_state(|s| s.found = Some((key, found.clone())));
                             ui.label(
-                                RichText::new(humanity_core::i18n::tn("library.results", hits.len() as i64, &[]))
+                                RichText::new(humanity_core::i18n::tn("library.results", found.total as i64, &[]))
                                 .size(theme.font_size_small)
                                 .color(theme.text_muted()),
                             );
                             ui.add_space(theme.spacing_xs);
                             let mut picked: Option<(Sel, Option<String>)> = None;
-                            for (si, ci, ei, title, _, head) in hits.into_iter().take(40) {
+                            for search::Hit { at: (si, ci, ei), heading: head } in found.shown {
+                                let title = library[si].categories[ci].entries[ei].title.as_str();
                                 let label = match &head {
                                     Some(h) if h.text != title => {
                                         format!("{title}  \u{203a} {}", h.text)
@@ -1292,31 +1282,6 @@ fn note_read(ui: &egui::Ui, s: &mut LibState, slug: &str, body: &str, reading: O
 }
 
 /// A clickable tag-filter chip. Returns true when clicked this frame.
-/// Which section of `body` the first match for `q` (already lowercased) falls
-/// in: the last heading before the matching line.
-///
-/// The heading list comes from `markdown::headings`, the same call the Contents
-/// outline and the renderer's anchors use, so all three agree about which
-/// headings exist and what each one's slug is. Deriving it here a second time
-/// would be a slug that drifts the moment a document repeats a heading name.
-///
-/// Matching walks LINES rather than a byte offset into `body.to_lowercase()`,
-/// because lowercasing can change a string's byte length and the offset would
-/// then point a few bytes off.
-fn heading_for_match(body: &str, q: &str) -> Option<markdown::Heading> {
-    let heads = markdown::headings(body);
-    if heads.is_empty() {
-        return None;
-    }
-    for (n, line) in body.lines().enumerate() {
-        let t = line.trim();
-        if t.to_lowercase().contains(q) {
-            return heads.iter().rev().find(|h| h.line < n).cloned();
-        }
-    }
-    None
-}
-
 /// One entry in the Library rail.
 ///
 /// The open entry takes the same "channeling" colour as the active nav button,
@@ -1475,6 +1440,7 @@ mod tests {
                             slug: t.to_lowercase().replace(' ', "-"),
                             body: String::new(),
                             tags: Vec::new(),
+                            search: String::new(),
                         })
                         .collect(),
                 })

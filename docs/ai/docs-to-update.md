@@ -27,6 +27,18 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "The searches read plain words" (BUG-689, front-door.md section 7.4)
+
+What a person sees: "my basil is dying", "yellow leaves" or "bugs on my plants" now finds the right guide, in the
+homepage's search, the Library and the How-to page, on the website and in the desktop app. Any plant's name from
+`data/plants.csv` works, in the person's language too. A Library result opens at the section that answers the most.
+Grow food under "What brought you here?" has a second line, "What is wrong with my plant?". For whoever writes a
+Library document: `search` in `data/library/catalog.json` says what it answers, in the words people type. Updated in
+the commit: front-door.md, how-to.md, words-i18n.md, translations.md, words-and-docs.md, FEATURES.md, BUGS.md. Out of
+date: the help topics for the Library and the How-to page, where they say how to search. The other guides could use
+`search` lines of their own (only the six on growing food have them). Chinese: `front_door.goal_food_also`,
+`goal_food_also_first`, `goal_also_hint`.
+
 ### 2026-12-22, "The first attack on the ship" (alien invasions rung 2, alien-invasions.md section 10)
 
 What a person sees: Settings > Gameplay has a new row, Attacks (Off, Few, Normal; Few at first). After ten

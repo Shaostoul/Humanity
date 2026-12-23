@@ -2167,8 +2167,8 @@ A title screen with tools in it, adopted by the operator on 2026-11-02 ("Let's d
 seven-screen picture-book page: the mission in a line, what HumanityOS is (the tools and the game), one
 search box that reads plain words, "New here? Start here", eight buttons to the in-depth areas, one row
 of update cards (as many as fit at 220 px, at most nine; a swipe row on a phone), and Start here's one
-question, "What brought you here?", with one first thing to open for each answer and its quest chain
-sharing the ticks of the Tasks page's suggested cards. The standard 1,100 px column. No chat on the page (the operator:
+question, "What brought you here?", with one first thing to open for each answer (Grow food has a second,
+for someone whose plant looks sick, 2026-12-22) and its quest chain sharing the ticks of the Tasks page's suggested cards. The standard 1,100 px column. No chat on the page (the operator:
 "Let's exclude it from the front page"); the Chat button opens the chat. The welcome step for a
 visitor the chat sent here (`?welcome=1`) is part of it, and follows only a `?return=` of this site
 (BUG-227).
@@ -2179,7 +2179,12 @@ visitor the chat sent here (`?welcome=1`) is part of it, and follows only a `?re
   `web/shared/update-card.css`
 - Data (rows, not code): `data/front_door/config.json` (the card rule's numbers), `destinations.json` (the
   buttons, each with the desktop page it opens), `goals.json` (Start here), `search_words.json` (words
-  that mean the same: "diarrhea" finds the guide that says "diarrhoea")
+  that mean the same: "diarrhea" finds the guide that says "diarrhoea"; and since 2026-12-22 every plant's name
+  from `data/plants.csv` finds the guides for a plant, so "my basil is dying" finds Watering and Irrigation)
+- One matching for every guide search, on the website and in the desktop app, its Library and its How-to
+  page: `web/shared/plain-words.js`, `crates/humanity-core/src/plain_words.rs`; the examples both must find:
+  `tests/fixtures/plain-search-cases.json`; a guide's own words for what it answers: `search` in
+  `data/library/catalog.json` (2026-12-22)
 - Server: `GET /api/front-door`, `GET /api/releases` (the Devlog), `POST /api/release-signature`
   (`src/relay/front_door.rs`, table `release_signatures` in `src/relay/storage/front_door.rs`); the check
   is `crates/humanity-protocol/src/release_signature.rs`, the desktop updater's own; `just sign-release`

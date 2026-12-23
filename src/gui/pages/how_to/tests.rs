@@ -150,3 +150,31 @@ fn the_pages_settings_survive_a_restart() {
     assert!(fresh.prefs.settings.how_to_how_open);
     assert_eq!(fresh.prefs.settings.how_to_layout, vec![0.3, 0.3, 0.4]);
 }
+
+/// THE SEARCH READS PLAIN WORDS (2026-12-22): "diarrhea" found nothing here, because the guide says
+/// "diarrhoea", while the website's front page found it. The first how-to listed for each line of
+/// tests/fixtures/plain-search-cases.json, which the website's page is held to too.
+#[test]
+fn what_people_type_finds_the_how_to_for_it() {
+    #[derive(serde::Deserialize)]
+    struct Cases {
+        how_to: Vec<Case>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Case {
+        q: String,
+        first: Option<String>,
+    }
+    let cases: Cases = serde_json::from_str(include_str!("../../../../tests/fixtures/plain-search-cases.json")).unwrap();
+    let (_, mut state) = ctx_and_state(View::Full);
+    state.tools.plain_words = humanity_core::plain_words::PlainWords::load(&humanity_core::storage::data_dir());
+    let lib = state.tools.how_to.lib.clone().unwrap();
+    for c in cases.how_to {
+        state.tools.how_to.search = c.q.clone();
+        let first = super::list::entries(&state, &lib, false).into_iter().find_map(|e| match e {
+            super::list::Entry::Written(l) => Some(l.how_to.id.clone()),
+            super::list::Entry::Planned(_) => None,
+        });
+        assert_eq!(first, c.first, "{}", c.q);
+    }
+}

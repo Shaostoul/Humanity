@@ -244,6 +244,9 @@ and dated session notes and superseded plans in `docs/history/`.
    node scripts/check-library-fresh.js     # what CI checks
    ```
 
+   A document can also carry `search` there: what someone who needs it would type ("my plant is
+   dying; yellow leaves"), so the searches find it by a person's own words (front-door.md section 7.4).
+
    Never edit the copies in `data/library/` by hand. If `build-library.js` reports that it failed part
    way (Windows can briefly hold a file it just wrote), run it again before committing anything in
    `data/library/`.

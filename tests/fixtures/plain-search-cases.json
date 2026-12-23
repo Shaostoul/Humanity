@@ -1,0 +1,38 @@
+{
+  "about": "What people type when something is wrong, and what each app's search must find for it (docs/design/front-door.md, section 7.4). One list for every search that reads data/front_door/search_words.json: the front page's (scripts/tests/front-door-web.test.js), the website's Library and How-to pages' (library-order-web.test.js, how-to-web.test.js) and the desktop's Library and How-to pages' (src/gui/pages/library/search_tests.rs, src/gui/pages/how_to/tests.rs). `library`: every document in `finds` (by its slug) is among the first five, and `first`, where given, is the first. `how_to`: the first how-to found, by its id, or null where none may be found (peas are not in \"appears\"). Add a line whenever someone's words find nothing, and see it fail before adding the words. The first four came from a visitor's dying basil, 2026-12-22: none of them found a guide.",
+  "library": [
+    { "q": "basil dying", "finds": ["pests-and-disease"], "first": "watering-and-irrigation" },
+    { "q": "my basil is dying", "finds": ["watering-and-irrigation", "pests-and-disease"] },
+    { "q": "basil", "finds": ["starting-seeds", "watering-and-irrigation", "pests-and-disease"] },
+    { "q": "plant dying", "finds": ["watering-and-irrigation", "pests-and-disease"] },
+    { "q": "my plant is dying", "finds": ["watering-and-irrigation", "pests-and-disease"] },
+    { "q": "my houseplant died", "finds": ["watering-and-irrigation", "pests-and-disease"] },
+    { "q": "why is my basil wilting?", "finds": ["watering-and-irrigation", "pests-and-disease"] },
+    { "q": "wilting", "finds": ["your-first-tomato", "watering-and-irrigation", "pests-and-disease"] },
+    { "q": "drooping leaves", "finds": ["watering-and-irrigation", "pests-and-disease"] },
+    { "q": "yellow leaves", "finds": ["your-first-tomato", "how-plants-work", "pests-and-disease"] },
+    { "q": "leaves turning yellow", "finds": ["your-first-tomato", "pests-and-disease"] },
+    { "q": "my roses have yellowing leaves", "finds": ["pests-and-disease"] },
+    { "q": "brown spots", "finds": ["your-first-tomato", "pests-and-disease"] },
+    { "q": "brown spots on my basil leaf", "finds": ["pests-and-disease"] },
+    { "q": "bugs on my plants", "finds": ["pests-and-disease"] },
+    { "q": "holes in my lettuce", "finds": ["pests-and-disease"] },
+    { "q": "something is eating my cabbages", "finds": ["pests-and-disease"] },
+    { "q": "sick bell pepper", "finds": ["pests-and-disease"] },
+    { "q": "my strawberries are dying", "finds": ["watering-and-irrigation", "pests-and-disease"] },
+    { "q": "overwatered", "finds": ["watering-and-irrigation"] },
+    { "q": "my tomatoes are dying", "finds": ["pests-and-disease"], "first": "your-first-tomato" },
+    { "q": "grow tomatoes", "finds": [], "first": "your-first-tomato" },
+    { "q": "seedlings falling over", "finds": [], "first": "starting-seeds" },
+    { "q": "my seedlings are dying", "finds": [], "first": "starting-seeds" },
+    { "q": "grow rice", "finds": [], "first": "starting-seeds" }
+  ],
+  "how_to": [
+    { "q": "diarrhea", "first": "mix_ors_packet" },
+    { "q": "throwing up", "first": "mix_ors_packet" },
+    { "q": "my jar lid is bulging", "first": "test_jar_seals" },
+    { "q": "my water is cloudy", "first": "boil_water_safe" },
+    { "q": "bugs in water", "first": "boil_water_safe" },
+    { "q": "peas", "first": null }
+  ]
+}

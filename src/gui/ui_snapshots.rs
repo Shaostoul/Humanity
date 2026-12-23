@@ -113,6 +113,7 @@ pub(crate) fn demo_state() -> GuiState {
     s.tools.library = lib.sections;
     s.tools.library_tags = lib.tag_groups;
     s.tools.library_default = lib.default_doc;
+    s.tools.plain_words = humanity_core::plain_words::PlainWords::load(data);
     s.tools.curriculum = crate::gui::load_curriculum(data);
     s.homes.garden_areas = crate::gui::load_garden_areas(&humanity_systems::persistence::live_save::active_home_machines_path(data), data);
     s.homes.grow_media = humanity_systems::grow_machines::load_grow_media(data);
@@ -7286,6 +7287,19 @@ fn snapshot_library_ladder() {
         );
         crate::gui::pages::library::draw(ctx, theme, state);
     });
+}
+
+/// The Library's search, in a person's own words (2026-12-22, front-door.md section 7.4): the guides
+/// for a dying basil in the rail, each with the section it opens at.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_library_search() {
+    render_page_png("library_search", 1280, 900, |ctx, theme, state| {
+        crate::gui::pages::library::search::type_words("my basil is dying");
+        crate::gui::pages::library::draw(ctx, theme, state);
+    });
+    // The page's state is the thread's, which the next picture shares.
+    crate::gui::pages::library::search::type_words("");
 }
 
 /// The Library's third face: the syllabus ("What there is to learn"), which is its map of

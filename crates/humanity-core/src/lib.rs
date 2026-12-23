@@ -125,6 +125,11 @@ pub mod text;
 /// letters, the search over a person's own messages (2026-12-08, gap C12; web/shared/text-find.js is
 /// its twin, both held to tests/fixtures/text-find-cases.json).
 pub mod text_find;
+/// Searching the guides in a person's own words, for the desktop's Library and How-to page: what was
+/// typed as groups of words that mean the same (2026-12-22; web/shared/plain-words.js is its twin,
+/// both held to tests/fixtures/plain-search-cases.json).
+#[cfg(feature = "native")]
+pub mod plain_words;
 /// A clock a test moves by hand, for code that decides things by elapsed time
 /// (BUG-152). Test builds only: this crate's own, and another crate's through the
 /// `test-support` feature its [dev-dependencies] turn on (the crate split, rung 1).

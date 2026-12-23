@@ -10972,3 +10972,19 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Not covered**: hanging up while the chat connection is away tells the other side nothing. They see "Connecting
   again" for up to 30 seconds, and then that the connection was lost.
 - **Not checked**: two real computers through a restart of the live server.
+
+## BUG-689: searching "my basil is dying" found no guide, on the website or in the desktop app (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: a visitor on X said their basil was dying. "basil dying", "my basil is dying", "basil" and "plant dying"
+  on the homepage found nothing but the link to search the whole Library.
+- **Cause**: the guides say "plant", "wilting" and "yellowing"; the homepage knew only one plant (tomato), typed by hand,
+  and searched the guides' titles and tags. The website's Library wanted every word to stand in a document ("my" and
+  "basil" too). The desktop's Library wanted the whole question in one piece, and both How-to pages ignored the plain
+  words, so "diarrhea" found nothing there. And a word was found inside other words: "rice" in "price", "peas" in "appears".
+- **Fix**: one matching for all five searches (front-door.md section 7.4). Every plant's name in `data/plants.csv` stands
+  for "my plant", a guide lists what it answers (`search` in `data/library/catalog.json`), and a word is found only
+  where a word begins. A result in the Library opens at the section that answers the most of what was typed.
+- **Held by**: `tests/fixtures/plain-search-cases.json`, read by `scripts/tests/front-door-web.test.js` 7a,
+  `library-order-web.test.js` 5b, `how-to-web.test.js` 5b, `src/gui/pages/library/search_tests.rs` and
+  `src/gui/pages/how_to/tests.rs`. Each was seen red first.
+- **Not covered**: no guide starts from what is seen on the plant. A how-to, "What is wrong with my plant?", comes next.
