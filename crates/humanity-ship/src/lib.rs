@@ -130,6 +130,8 @@ pub mod ship_lamps;
 /// How much of the far side's light reaches a spot of a ring's deck through its roofs, for the light
 /// in the shade there (ship generator rung 3f).
 pub mod ring_shade;
+/// The roof's bars seen from too far off to be drawn: which part of the glass each hides.
+pub mod roof_lines;
 pub mod ring_ground;
 pub mod edge_walls;
 /// The world ship's places: its homes' plots, its streets and spine, and the shared places of

@@ -39,8 +39,8 @@
 //     member_side_per_width  a patch of members draws them once each side is at most this many
 //                    times their width, and nothing before (its error is their width, so it splits
 //                    only near the eye, never for its size on screen)
-//   members      the plan's parts drawn as members, by role: box sections at their real sizes, from
-//                where they are about split_px pixels wide (ship-generator.md rung 4)
+//   members      the plan's parts drawn as members, by role, at their real sizes, and from how many
+//                pixels wide each (ship-generator.md rungs 4 and 3g)
 //   materials    what each surface is made of, by its part's role (en.json's ship_gen.parts.<role>
 //                names them). "hull" means the order's own hull material (its hull_material line).
 //                thickness_m: the plate's depth through the surface; left out, it is the part's own
@@ -89,12 +89,23 @@
     //   trees_m   their gardens' trees stand this near you, metres, each a picture of the tree turned
     //             to you (Settings, Graphics, "Far gardens" turns those off).
     far_plots: (px: 512, from_m: 15.0, full_m: 45.0, bars_m: 120.0, whole_m: 300.0, plain_m: 1500.0, trees_m: 500.0),
-    // MEMBERS (ship-generator.md rung 4): the plan's parts drawn as members, box sections at their
-    // real sizes (data/ship/gen_rules.ron's `structure`), each from where it is about split_px pixels
-    // wide (a 0.3 m rib within about 230 m of the eye, a 1.5 m column within about 1.1 km); past
-    // that the glass's own lines carry the ribs. A role the plan lays out as bars or posts round the
-    // axis can be added (the spokes are "spokes"; rings of members, such as the hoop ribs, cannot yet).
-    members: ["roof_ribs", "gutters", "roof_columns", "roof_arches", "front_bars"],
+    // MEMBERS (ship-generator.md rung 4): the plan's parts drawn as members, round bars and box
+    // sections at their real sizes (data/ship/gen_rules.ron's `structure`).
+    //   from_px   each is drawn while it is at least this many pixels wide, and fades out over the last
+    //             fifth of that way. At 75 degrees of view on a 1440-line screen 1.5 is 270 m for a
+    //             38 cm rib and 710 m for a 1 m arch. A smaller number draws it further off.
+    // Past that the ribs, the deep arches and the front wall's bars are lines painted on the glass, as
+    // wide as they look from where you stand, so nothing is gained by drawing them further. The
+    // gutters and columns have no such stand-in, so they are drawn until they are half a pixel: the
+    // whole ring. A role the plan lays out as bars or posts round the axis can be added (the spokes are
+    // "spokes"; rings of members, such as the hoop ribs, cannot yet).
+    members: [
+        (role: "roof_ribs", from_px: 1.5),
+        (role: "roof_arches", from_px: 1.5),
+        (role: "front_bars", from_px: 1.5),
+        (role: "gutters", from_px: 0.5),
+        (role: "roof_columns", from_px: 0.5),
+    ],
     materials: [
         // The pressure hull and its walls: the order's own material.
         (role: "hull", material: "hull"),

@@ -184,6 +184,10 @@ pub struct CameraUniforms {
     /// the ring); row 1 = straight down at the camera, w = the lamps' height; rows 2 to 5 = the lines of
     /// lamps. The camera fills zeros; `Renderer::lit_uniform` stamps `Renderer::street_lamps`.
     pub street_lamps: [[f32; 4]; 6],
+    /// THE ROOF'S FRAME FROM AFAR (ship generator rung 3h, 2026-12-22): what the glass needs to paint the
+    /// world ship's bars where they are too far off to be drawn: engine/zone_view.rs `ship_lines` says
+    /// what each row holds. The camera fills zeros; `Renderer::lit_uniform` stamps `Renderer::ship_lines`.
+    pub ship_lines: [[f32; 4]; 4],
 }
 
 // ── Camera mode enum ─────────────────────────────────────────
@@ -677,6 +681,7 @@ impl Camera {
             lamp_reach: [[0.0; 4]; 2],
             ring_shade: [[0.0; 4]; 3],
             street_lamps: [[0.0; 4]; 6],
+            ship_lines: [[0.0; 4]; 4],
         }
     }
 

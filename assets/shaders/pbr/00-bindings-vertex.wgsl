@@ -96,6 +96,13 @@ struct CameraUniforms {
     // day and off the ring); straight down at the camera, w = the lamps' height; then where the lines of
     // lamps lie from the camera. 87-street-lamps.wgsl reads them.
     street_lamps: array<vec4<f32>, 6>,
+    // THE ROOF'S FRAME FROM AFAR (ship generator rung 3h, 2026-12-22; engine/zone_view.rs `ship_lines`):
+    // row 0 = the point of the world ship's axis nearest the camera, w = how far a round bar is drawn
+    // as itself for each metre of its width (0: no ship); row 1 = the axis's direction, w = the deep
+    // arches round a ring (0: none); row 2 = straight down from the axis, w = the first arch's turn from
+    // there; row 3 = an arch's width, depth and gap off the glass, w = as row 0's for the arches.
+    // 90-fragment-main.wgsl `ship_frame_at`.
+    ship_lines: array<vec4<f32>, 4>,
 };
 
 struct ObjectUniforms {

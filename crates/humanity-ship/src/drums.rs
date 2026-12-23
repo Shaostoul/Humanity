@@ -79,6 +79,15 @@ pub struct FarPlots {
     pub trees_m: f64,
 }
 
+/// A part drawn as members, and from when (the file's `members`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DrawnMember {
+    pub role: String,
+    /// Drawn while they are at least this many pixels wide, fading out over the last fifth of that way.
+    pub from_px: f64,
+}
+
 /// Where every size stands side by side (the file's `lineup`).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -117,8 +126,8 @@ pub struct Drums {
     pub patches: PatchSettings,
     pub far_plots: FarPlots,
     /// The roles drawn as members (`ship_gen::shell`'s MEMBERS): a band roof's ribs, gutters and
-    /// columns.
-    pub members: Vec<String>,
+    /// columns, each from how many pixels wide.
+    pub members: Vec<DrawnMember>,
     pub materials: Vec<RoleMaterial>,
     pub other_material: String,
 }
@@ -128,6 +137,9 @@ impl Drums {
         let d: Self = ron::from_str(text).map_err(|e| format!("{DRUMS_FILE}: {e}"))?;
         if d.patches.grid < 2 || d.patches.grid > 64 {
             return Err(format!("{DRUMS_FILE}: patches.grid {} is not 2 to 64", d.patches.grid));
+        }
+        if let Some(m) = d.members.iter().find(|m| !(0.1..=20.0).contains(&m.from_px)) {
+            return Err(format!("{DRUMS_FILE}: members' {} needs a from_px of 0.1 to 20", m.role));
         }
         let f = &d.far_plots;
         if !f.px.is_power_of_two() || !(64..=2048).contains(&f.px) || !(f.from_m >= 0.0 && f.full_m > f.from_m) || !(f.bars_m >= 0.0 && f.whole_m > f.bars_m && f.plain_m > f.whole_m && f.trees_m >= 0.0) {
@@ -216,7 +228,8 @@ impl Drums {
     /// own hull material.
     pub fn shell_of(&self, plan: &ShipPlan, cut: Cutaway, hull: &str, looks: &ShipLooks, materials_look: bool, at: DVec3) -> Shell {
         let void = |role: &str| materials_look && looks.of(&self.material_of(role, 1.0, hull).0).pattern == Pattern::Void;
-        let members = |role: &str| self.members.iter().any(|m| m == role);
+        // How much sooner or later than `split_px` each is drawn.
+        let members = |role: &str| self.members.iter().find(|m| m.role == role).map(|m| self.patches.split_px / m.from_px);
         let mut one = Shell::of_drawn(plan, cut, self.patches.grid, &void, &members, self.patches.member_side_per_width);
         if materials_look {
             // The floor that shows its homes must know where on it each spot is (`plot_floor`).

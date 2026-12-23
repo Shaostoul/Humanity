@@ -118,7 +118,9 @@ pub enum SurfaceShape {
     /// A run of members (`Member`) from x0 to x1 along and theta0 to theta1 round, its patches
     /// building the members inside them once each side is at most `side_m` (`Shell` builds and
     /// bounds it). u: round; v: along x.
-    Members { x0: f64, x1: f64, theta0: f64, theta1: f64, side_m: f64, member: Member },
+    /// `error_m`: a patch too coarse to build them is out by this much, which is what sets how
+    /// far off they are drawn: their width, times how much sooner than the patches' own line.
+    Members { x0: f64, x1: f64, theta0: f64, theta1: f64, side_m: f64, error_m: f64, member: Member },
 }
 
 /// One run of members, box sections in the ring's frame (rung 4). Theta 0 is straight down, the
@@ -1305,13 +1307,14 @@ impl Shell {
     /// look leaves out air, data/ship/looks.ron's `Void`, so a cut shows the space under the homes
     /// empty with the deck's underside above it, not a painted slab).
     pub fn of_without(plan: &ShipPlan, cut: Cutaway, grid: u32, leave_out: &dyn Fn(&str) -> bool) -> Self {
-        Self::of_drawn(plan, cut, grid, leave_out, &|_| false, 0.0)
+        Self::of_drawn(plan, cut, grid, leave_out, &|_| None, 0.0)
     }
 
     /// The shell of `plan` without the parts `leave_out` names (as `of_without`), and with the
-    /// parts whose role `members` names drawn as members (data/ship/drums.ron's `members`), a patch
-    /// of them fine once each side is at most `member_side_per_width` times their width.
-    pub fn of_drawn(plan: &ShipPlan, cut: Cutaway, grid: u32, leave_out: &dyn Fn(&str) -> bool, members: &dyn Fn(&str) -> bool, member_side_per_width: f64) -> Self {
+    /// parts whose role `members` gives a number for drawn as members (data/ship/drums.ron's `members`),
+    /// a patch of them fine once each side is at most `member_side_per_width` times their width. The number
+    /// is how many times further off than their width alone would have them they are drawn.
+    pub fn of_drawn(plan: &ShipPlan, cut: Cutaway, grid: u32, leave_out: &dyn Fn(&str) -> bool, members: &dyn Fn(&str) -> Option<f64>, member_side_per_width: f64) -> Self {
         let (t0, t1) = match cut {
             Cutaway::Half => (PI, TAU),
             _ => (0.0, TAU),
@@ -1464,9 +1467,7 @@ impl Shell {
         let cuts = lift_openings(plan, &mut surfaces, &mut walls, (t0, t1));
         // The members, after the faces are settled: they are no faces and hide none.
         for (i, part) in plan.parts.iter().enumerate() {
-            if leave_out(part.role) || !members(part.role) {
-                continue;
-            }
+            let Some(sooner) = members(part.role).filter(|_| !leave_out(part.role)) else { continue };
             let (member, x0, whole_x1) = match part.shape {
                 Shape::Arches { first_m, pitch_m, count, width_m, depth_m, round, gap_m, spring_r, rise_m, layout } => {
                     if count == 0 {
@@ -1507,7 +1508,7 @@ impl Shell {
             surfaces.push(ShellSurface {
                 part: i,
                 kind: part.kind.clone(),
-                shape: SurfaceShape::Members { x0, x1, theta0: t0, theta1: t1, side_m: member.width_m() * member_side_per_width.max(1.0), member },
+                shape: SurfaceShape::Members { x0, x1, theta0: t0, theta1: t1, side_m: member.width_m() * member_side_per_width.max(1.0), error_m: member.width_m() * sooner, member },
                 facing: 1.0,
                 face: Face::Outer,
                 two_sided: false,
@@ -1634,6 +1635,17 @@ impl Shell {
         let u0 = (ru as f64 + pu) / nu;
         let v0 = (rv as f64 + pv) / nv;
         Some((s as usize, u0, v0, u0 + du / nu, v0 + dv / nv))
+    }
+
+    /// How far from the eye the members of surface `s` are drawn, metres (None for any other surface),
+    /// with `px_per_rad` pixels a radian and patches split at `split_px`: every patch with a piece of
+    /// one nearer than this is built (`surface_patches::select`), so they can fade out by here
+    /// and no patch's edge ever shows.
+    pub fn members_reach_m(&self, s: usize, px_per_rad: f64, split_px: f64) -> Option<f64> {
+        match self.surfaces[s].shape {
+            SurfaceShape::Members { error_m, .. } => Some(error_m * px_per_rad / split_px.max(1e-6)),
+            _ => None,
+        }
     }
 
     /// Whether a patch of a run of members is fine enough to draw them: each side at most its
@@ -1901,7 +1913,7 @@ impl PatchSurface for Shell {
             // A run of members: their width while the patch is too coarse to draw them, then none.
             Some((s, u0, v0, u1, v1)) => match (self.members_fine(s, u0, v0, u1, v1), self.surfaces[s].shape) {
                 (Some(true), _) => 0.0,
-                (Some(false), SurfaceShape::Members { member, .. }) => member.width_m(),
+                (Some(false), SurfaceShape::Members { error_m, .. }) => error_m,
                 _ => self.surfaces[s].error(u0, v0, u1, v1, self.grid),
             },
             None => 0.0,
@@ -2462,7 +2474,7 @@ mod tests {
     fn members_of(id: &str, cut: Cutaway) -> (ShipPlan, Shell) {
         let (plan, _) = shell_of(id, cut);
         let roles = ["roof_ribs", "gutters", "roof_columns", "roof_arches", "front_bars"];
-        let shell = Shell::of_drawn(&plan, cut, 16, &|_| false, &|role| roles.contains(&role), 256.0);
+        let shell = Shell::of_drawn(&plan, cut, 16, &|_| false, &|role| roles.contains(&role).then_some(1.0), 256.0);
         (plan, shell)
     }
 

@@ -45,9 +45,10 @@ use humanity_ship::drums::Drums;
 use humanity_ship::plot_copies::Reach;
 use humanity_ship::edge_walls::Deck;
 use humanity_ship::ring_shade::{lit_by, FarShare, Ring, RoofGlass};
+use humanity_ship::roof_lines::{BoxBars, RoundBars};
 use humanity_ship::ship_gen::shafts::{tall_walls, TallWall};
 use humanity_ship::ship_gen::shell::{Cutaway, Face, Shell};
-use humanity_ship::ship_gen::{self, GenData, RingGrid, ZoneKinds};
+use humanity_ship::ship_gen::{self, GenData, RingGrid, Shape, VaultLayout, ZoneKinds};
 use humanity_ship::ship_looks::{Pattern, ShipLooks};
 use humanity_ship::street_lamps::StreetLamps;
 use humanity_ship::sunline::Sunline;
@@ -173,6 +174,8 @@ pub struct ZoneViewState {
     pub(crate) detail_pin: Option<f64>,
     /// How far up the streets' lamps are, 0 to 1 (set beside `sunline_now`).
     pub(crate) lamps_lit: f32,
+    /// The rigs' own ship detail (the `ship_detail` showcase), None for the player's.
+    pub(crate) detail_pin: Option<f64>,
 }
 
 /// What the last frame of the zone view did.
@@ -225,6 +228,12 @@ struct World {
     ships: Vec<(String, DVec3, f64)>,
     /// The world ship's rings in the ship's frame, where its sunline lights (`ring_light`).
     rings: Vec<RingSpace>,
+    /// The bars on each see-through material's panes (the roof's ribs, the front wall's bars), painted
+    /// on the glass where they are too far off to be drawn (`humanity_ship::roof_lines`).
+    bars: HashMap<String, RoundBars>,
+    /// The world ship's deep arches round a ring: their size, how many, and the first one's turn
+    /// from straight down. None where none stand round it.
+    arches: Option<(BoxBars, u64, f64)>,
     /// data/ship/sunline.ron, or why it did not read (the light is then the Sun's, as before the
     /// sunline, and the log says why once a read).
     sunline: Result<Sunline, String>,
@@ -432,6 +441,36 @@ pub(crate) fn ring_light(state: &EngineState, hour: f32) -> Option<RingLight> {
     })
 }
 
+/// Pixels a radian of the view, down the screen: how large a metre looks from a metre away. More than the
+/// screen's own where `ship_detail` asks for the ship's detail further off.
+fn px_per_rad(state: &EngineState) -> f64 {
+    let (_, viewport_h) = gpu!(state).renderer.viewport_size();
+    viewport_h.max(1) as f64 / (state.camera.fov_degrees.max(1.0) as f64).to_radians() * state.zone_view.detail_pin.unwrap_or(1.0)
+}
+
+/// The camera uniform's `ship_lines` rows (00-bindings-vertex.wgsl says what each holds): where the world
+/// ship's axis runs and what its far bars are, inside a ring or not. All zero with no ship to draw.
+pub(crate) fn ship_lines(state: &EngineState) -> [[f32; 4]; 4] {
+    let none = [[0.0; 4]; 4];
+    let Some(world) = state.zone_view.loaded.as_ref().and_then(|l| l.result.as_ref().ok()) else { return none };
+    let Some(ring) = world.rings.first() else { return none };
+    let home = state.home_frame();
+    let (to_ship, turn) = (home.off.as_dvec3(), home.rot.as_dquat());
+    let cam_ship = turn.inverse() * (state.camera.position.as_dvec3() - to_ship);
+    let axis = (turn * DVec3::new(cam_ship.x, ring.axis_y, ring.axis_z) + to_ship).as_vec3();
+    let (along, down) = ((turn * DVec3::X).as_vec3(), (turn * DVec3::NEG_Y).as_vec3());
+    let ppr = px_per_rad(state);
+    // Metres of distance for each metre of a bar's width, to where the bar itself is gone.
+    let reach = |role: &str| world.drums.members.iter().find(|m| m.role == role).map_or(0.0, |m| (ppr / m.from_px) as f32);
+    let (arch, count, first) = world.arches.map_or(([0.0; 3], 0.0, 0.0), |(a, n, first)| ([a.width_m as f32, a.depth_m as f32, a.gap_m as f32], n as f32, first as f32));
+    [
+        [axis.x, axis.y, axis.z, reach("roof_ribs")],
+        [along.x, along.y, along.z, count],
+        [down.x, down.y, down.z, first],
+        [arch[0], arch[1], arch[2], reach("roof_arches")],
+    ]
+}
+
 /// What is built for one patch (`PatchCache` keeps when it was built and last used).
 struct Built {
     /// None for a patch with nothing to draw (wholly inside an opening).
@@ -521,6 +560,22 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
     if let Err(why) = &lamps {
         log::warn!("zone view: the streets have no lamps: {why}");
     }
+    let glass_of = |role: &str| drums.face_material(role, 0.0, "", Face::Inner).0;
+    let bars = plan
+        .parts
+        .iter()
+        .filter_map(|p| match p.shape {
+            Shape::Arches { width_m, gap_m, round: true, .. } => Some((glass_of("roof"), RoundBars { across_m: width_m, off_m: gap_m + width_m / 2.0 })),
+            Shape::FrontBars { width_m, gap_m, .. } => Some((glass_of("front_glass"), RoundBars { across_m: width_m, off_m: gap_m + width_m / 2.0 })),
+            _ => None,
+        })
+        .collect();
+    let arches = plan.parts.iter().find_map(|p| match p.shape {
+        Shape::Arches { first_m, count, width_m, depth_m, round: false, gap_m, spring_r, layout: VaultLayout::Round { .. }, .. } => {
+            Some((BoxBars { width_m, depth_m, gap_m }, count, (first_m + width_m / 2.0) / spring_r))
+        }
+        _ => None,
+    });
     let mut placed = vec![(plan, at)];
     if want_ship.is_none() && cut != ZoneView::Ship {
         placed.extend(drums.lineup(data.orders.iter().map(|(id, o)| ship_gen::generate(id, o, &data.rules, &data.bow)).collect()));
@@ -567,7 +622,7 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
         ships.push((plan.order_id.clone(), DVec3::new(at.x + (x0 + x1) / 2.0, at.y, at.z), r));
     }
     let aboard_box = aboard.unwrap_or((glam::Vec3::ZERO, glam::Vec3::ZERO));
-    Ok(World { shell, drums, kinds: data.kinds, looks, surface_material, aboard_box, ships, rings, sunline, lamps })
+    Ok(World { shell, drums, kinds: data.kinds, looks, surface_material, aboard_box, ships, rings, bars, arches, sunline, lamps })
 }
 
 impl ZoneViewState {
@@ -621,15 +676,14 @@ impl ZoneViewState {
 
     /// Every kind's material set to zone_kinds.ron's colour again, and every material id's to its
     /// look in looks.ron (after the files are read again).
-    fn recolour(&mut self, renderer: &mut crate::renderer::Renderer, kinds: &ZoneKinds, looks: &ShipLooks) {
+    fn recolour(&mut self, renderer: &mut crate::renderer::Renderer, world: &World) {
         for (kind, &m) in &self.materials {
-            renderer.update_material_full(m, zone_colour(kinds, kind), 0.0, 1.0, MATERIAL_TYPE_FLAT_ZONE, 1.0);
+            renderer.update_material_full(m, zone_colour(&world.kinds, kind), 0.0, 1.0, MATERIAL_TYPE_FLAT_ZONE, 1.0);
         }
         for (material, &m) in &self.look_materials {
-            set_look(renderer, m, looks, material);
+            set_look(renderer, m, world, material);
         }
     }
-
 }
 
 /// The material for a zone kind (`ZoneViewState::materials`), made the first time it is asked for
@@ -645,12 +699,12 @@ fn kind_material(materials: &mut HashMap<String, usize>, renderer: &mut crate::r
 
 /// The material for a material id in the materials look (`ZoneViewState::look_materials`), made the
 /// first time it is asked for (about a dozen for the run, as the kinds').
-fn look_material(look_materials: &mut HashMap<String, usize>, renderer: &mut crate::renderer::Renderer, looks: &ShipLooks, material: &str) -> usize {
+fn look_material(look_materials: &mut HashMap<String, usize>, renderer: &mut crate::renderer::Renderer, world: &World, material: &str) -> usize {
     if let Some(&m) = look_materials.get(material) {
         return m;
     }
     let m = renderer.add_material_full([1.0; 4], 0.0, 1.0, MATERIAL_TYPE_SHIP_LOOK, 0.0);
-    set_look(renderer, m, looks, material);
+    set_look(renderer, m, world, material);
     look_materials.insert(material.to_string(), m);
     m
 }
@@ -661,13 +715,14 @@ fn see_through(looks: &ShipLooks, material: &str) -> bool {
 }
 
 /// Write a material id's look (looks.ron's row, else its fallback) into material `m`: its colour as
-/// linear light with its alpha, metallic, roughness, emissive 0 (so it casts shadows), and the
-/// packed pattern.
-fn set_look(renderer: &mut crate::renderer::Renderer, m: usize, looks: &ShipLooks, material: &str) {
-    let look = looks.of(far_plots::look_of(material));
+/// linear light with its alpha, metallic (a pane with bars says there what they are: glass has no use for it),
+/// roughness, emissive 0 (so it casts shadows), and the packed pattern.
+fn set_look(renderer: &mut crate::renderer::Renderer, m: usize, world: &World, material: &str) {
+    let look = world.looks.of(far_plots::look_of(material));
+    let metallic = world.bars.get(material).filter(|_| look.alpha < 0.999).map_or(look.metallic, RoundBars::packed);
     let (r, g, b) = look.colour;
     let colour = [srgb_to_linear(r), srgb_to_linear(g), srgb_to_linear(b), look.alpha.clamp(0.0, 1.0)];
-    renderer.update_material_full(m, colour, look.metallic, look.roughness, MATERIAL_TYPE_SHIP_LOOK, 0.0);
+    renderer.update_material_full(m, colour, metallic, look.roughness, MATERIAL_TYPE_SHIP_LOOK, 0.0);
     renderer.update_material_params2(m, look.shader_params2());
 }
 
@@ -738,7 +793,7 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
                 _ => zv.release_all(renderer),
             }
             if let Ok(w) = &result {
-                zv.recolour(renderer, &w.kinds, &w.looks);
+                zv.recolour(renderer, w);
             }
             zv.loaded = Some(Loaded { stamp, walls, ship, cut, look, result });
         }
@@ -771,8 +826,8 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
     let proj = humanity_terrain::celestial_projection::celestial_projection_f64(fov, state.camera.aspect.max(0.01) as f64);
     let frustum = humanity_terrain::planet_chunks::FrustumPlanes::from_view_proj(&(proj * state.camera.view_matrix().as_dmat4()))
         .into_local(turn, to_ship);
-    let (_, viewport_h) = gpu!(state).renderer.viewport_size();
-    let params = world.drums.patches.select_params(viewport_h.max(1) as f64 / fov.to_radians());
+    let ppr = px_per_rad(state);
+    let params = world.drums.patches.select_params(ppr);
     // With the Maps page open its world layer draws this list from its own camera, so nothing is
     // culled by the player's view (the far side comes out coarse, and whole).
     let cull = !state.gui_state.tools.maps.was_open;
@@ -813,7 +868,7 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
                     ZoneLook::Zones => (kind_material(materials, &mut renderer, &world.kinds, &pm.kind), false),
                     ZoneLook::Materials => {
                         let id = &world.surface_material[pm.surface];
-                        (look_material(look_materials, &mut renderer, &world.looks, id), see_through(&world.looks, id))
+                        (look_material(look_materials, &mut renderer, world, id), see_through(&world.looks, id))
                     }
                 };
                 let slot = if pm.indices.is_empty() {
@@ -845,7 +900,8 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
         let at = b.anchor;
         let list = if b.transparent { &mut *transparent } else { &mut *objects };
         list.push(RenderObject {
-            fade: 0.0,
+            // Bars fade out pixel by pixel over the last fifth of how far they are drawn.
+            fade: world.shell.patch_rect(key).and_then(|(s, ..)| world.shell.members_reach_m(s, ppr, params.split_px)).map_or(0.0, |m| m as f32),
             position: Vec3::new(at.x as f32, at.y as f32, at.z as f32),
             rotation: Quat::IDENTITY,
             scale: Vec3::ONE,
@@ -856,7 +912,7 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
     }
     if look == ZoneLook::Materials && want_ship.is_none() {
         let renderer = &mut gpu!(state).renderer;
-        let materials = LOOKS.map(|id| look_material(&mut state.zone_view.look_materials, renderer, &world.looks, id));
+        let materials = LOOKS.map(|id| look_material(&mut state.zone_view.look_materials, renderer, world, id));
         state.zone_view.edges.push(objects, materials);
     }
     let zv = &mut state.zone_view;

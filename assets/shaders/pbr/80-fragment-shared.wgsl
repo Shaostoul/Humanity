@@ -130,7 +130,12 @@ fn frag_prologue(in: VertexOutput) -> FragSetup {
     // pixels at/above f. A rising patch at t and its falling partner at -t
     // partition the screen per-pixel, so terrain LOD swaps dissolve instead
     // of popping - with opaque depth intact and zero overdraw holes.
-    let lod_fade = obj_lod_fade();
+    var lod_fade = obj_lod_fade();
+    if (lod_fade > 1.5) {
+        // A distance (RenderObject::fade): whole to four fifths of it, gone at all of it.
+        lod_fade = clamp((lod_fade - length(in.world_position - camera.view_pos.xyz)) / (0.2 * lod_fade), 1.0e-4, 1.0);
+        lod_fade = select(lod_fade, 0.0, lod_fade >= 1.0);
+    }
     if (lod_fade != 0.0 && taa_hashed()) {
         // Under temporal anti-aliasing (rung 1b, renderer/hashed_alpha.rs `fade_kept`) the threshold
         // changes per pixel AND per frame, so the resolve turns the dissolve into a smooth blend
@@ -451,6 +456,37 @@ fn pane_glints(l: vec3<f32>, n: vec3<f32>, v: vec3<f32>) -> bool {
 // which carry their own shade already (`home.sky`), so nothing is taken from them a second time.
 var<private> g_pictured: f32 = 0.0;
 
+// A ROUND BAR'S LIGHT (ship generator rung 3h, 2026-12-22). A pane far off carries its bars as painted lines
+// (90-fragment-main.wgsl `ship_frame_at`), and a line is a flat strip where a bar is round: lit from
+// behind a flat strip is black, a bar has a bright edge. How much of this pixel's colour is bars, 0 to
+// 1, and the way they run.
+var<private> g_bar: f32 = 0.0;
+var<private> g_bar_way: vec3<f32> = vec3<f32>(0.0);
+var<private> g_bar_colour: vec3<f32> = vec3<f32>(0.0);
+// How rough their coat is: the look they have as themselves (data/ship/looks.ron, dark_bronze_steel).
+const SHIP_BAR_ROUGH: f32 = 0.5;
+
+// What the half of a round bar turned to you sends you of a far light, on average, for each unit of its
+// strength: its paint by Lambert's cosine over that half (LOCKSTEP with humanity_ship::roof_lines
+// `round_bar_lit`), its coat by the integral round the bar of the same GGX curve evaluate_light uses
+// (the integral over theta of a2 / (pi (1 - k cos^2 theta)^2) is a2 (1 - k/2) / (1 - k)^1.5).
+fn ship_bar_lit(way: vec3<f32>, v: vec3<f32>, l: vec3<f32>, albedo: vec3<f32>, roughness: f32, f0: vec3<f32>) -> vec3<f32> {
+    let va = v - way * dot(v, way);
+    let la = l - way * dot(l, way);
+    let square = length(la);
+    let c = clamp(dot(va, la) / max(length(va) * square, 1.0e-4), -1.0, 1.0);
+    let diffuse = square * (sqrt(1.0 - c * c) + (PI - acos(c)) * c) * 0.25;
+    let h = normalize(v + l);
+    let ha = dot(h, way);
+    let a2 = roughness * roughness * roughness * roughness;
+    let k = (1.0 - a2) * (1.0 - ha * ha);
+    let coat = a2 * (1.0 - 0.5 * k) / pow(1.0 - k, 1.5) * 0.125;
+    let n = normalize(h - way * ha);
+    let shade = geometry_smith(max(dot(n, v), 0.001), max(dot(n, l), 0.0), roughness);
+    let f = fresnel_schlick(max(dot(h, v), 0.0), f0);
+    return (vec3<f32>(1.0) - f) * albedo / PI * diffuse + f * (coat * shade);
+}
+
 // THE SLOT UNDER A STREET'S EDGE. The streets and plots stand level while the ring's floor curves up
 // under them, so their edges stand up to 1.06 m over it at Main Street, open until they have walls
 // down to it (ship-generator.md section 9, 3f). The floor looks its light up this far over itself,
@@ -654,6 +690,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         normal, view_dir, albedo, metallic, roughness, f0)
         * sun_seen
         * sun_gate;
+    if (g_bar > 0.0) {
+        lo = mix(lo, ship_bar_lit(g_bar_way, view_dir, normalize(key_dir), g_bar_colour, SHIP_BAR_ROUGH, f0) * bsun.rgb * (bsun.w * select(1.0, sun_seen, sun_ndl > 0.0) * sun_gate), g_bar);
+    }
     // Coloured by the glass or film the near sun view found between (the shadow
     // atlas's partial casters, renderer/shadow_transmit.rs; white otherwise).
     lo = lo * g_shadow_tint;
@@ -906,7 +945,21 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     var room_row = -1;
     // How much of the overhead (x) and of the sunlit ground (yzw) this spot sees, where that was measured.
     var deck = vec4<f32>(1.0);
-    if (HAS_ROOM_GI && !under_sky && !screen_emitter && (out_alpha >= 0.999 || film_t > 0.0)) {
+    if (HAS_ROOM_GI && g_bar > 0.0 && camera.ring_shade[0].w >= 1.0) {
+        // THE FAR BARS OF A ROOF (g_bar above) hang in the open: the light in the shade, at the two
+        // turns of the bar that stand for the half of it you see (Gauss and Legendre's, 0.577 of the
+        // way to each edge). Nothing measures how much they see, so what is taken of any surface so far.
+        let way = normalize(cross(g_bar_way, view_dir));
+        let to = normalize(cross(way, g_bar_way));
+        let seen = vec4<f32>(RING_FAR_SEEN);
+        for (var k = 0u; k < 2u; k = k + 1u) {
+            let n = to * 0.8165 + way * select(-0.57735, 0.57735, k == 0u);
+            indirect = select(indirect, vec3<f32>(0.0), k == 0u) + ring_env(in.world_position, n, seen) * 0.5;
+            gloss = gloss + ring_gloss(in.world_position, n, view_dir, f0, SHIP_BAR_ROUGH, seen) * 0.5;
+        }
+        indirect = max(indirect, AMBIENT_FLOOR);
+        gloss = gloss * g_bar;
+    } else if (HAS_ROOM_GI && !under_sky && !screen_emitter && (out_alpha >= 0.999 || film_t > 0.0)) {
         let room_light = room_gi_irradiance(in.world_position, normal);
         room_row = i32(room_light.a) - 1;
         var room_rgb = room_light.rgb;
@@ -945,7 +998,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         }
         indirect = max(room_rgb, AMBIENT_FLOOR);
     }
-    var ambient = albedo * indirect * ao;
+    var ambient = mix(albedo, g_bar_colour, g_bar) * indirect * ao;
     if (HAS_ROOM_SPECULAR && g_shiny) {
         // Chalk and mirror both, for a model that says which it is where (86-shiny.wgsl).
         ambient = shiny_ambient(in.world_position, normalize(in.world_normal), normal, view_dir, albedo, metallic,
