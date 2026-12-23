@@ -2657,9 +2657,16 @@ pub const FEATURE_ROOM_AMBIENT: &str = "HAS_ROOM_AMBIENT";
 /// a hut shades the ground under them; compiled out of the water, shell and cloud pipelines.
 pub const FEATURE_SHADOW_ATLAS: &str = "HAS_SHADOW_ATLAS";
 
-/// Every feature switch (see `FEATURE_ROOM_GI`, `FEATURE_SLAB_OCCLUSION`,
-/// `FEATURE_ROOM_AMBIENT`, `FEATURE_SHADOW_ATLAS`), in declaration order.
-pub const ALL_FEATURE_SWITCHES: &[&str] = &[FEATURE_ROOM_GI, FEATURE_SLAB_OCCLUSION, FEATURE_ROOM_AMBIENT, FEATURE_SHADOW_ATLAS];
+/// What a model with its own metal and gloss reflects (material type 30, 2026-12-22, 86-shiny.wgsl):
+/// its room, and the shape of the room's lamps. A FEATURE switch with TWO guards in frag_tail, the
+/// light loop's and the indirect term's, both also behind `g_shiny`, which only type 30 sets. Live
+/// in the surface pipelines alone, the class that draws such a model.
+pub const FEATURE_ROOM_SPECULAR: &str = "HAS_ROOM_SPECULAR";
+
+/// Every feature switch (see `FEATURE_ROOM_GI`, `FEATURE_SLAB_OCCLUSION`, `FEATURE_ROOM_AMBIENT`,
+/// `FEATURE_SHADOW_ATLAS`, `FEATURE_ROOM_SPECULAR`), in declaration order.
+pub const ALL_FEATURE_SWITCHES: &[&str] =
+    &[FEATURE_ROOM_GI, FEATURE_SLAB_OCCLUSION, FEATURE_ROOM_AMBIENT, FEATURE_SHADOW_ATLAS, FEATURE_ROOM_SPECULAR];
 
 /// Every switch the megashader declares, in declaration order: the shell
 /// switches, then the feature switches. The permutation tests and
@@ -2673,6 +2680,7 @@ pub const ALL_SWITCHES: &[&str] = &[
     FEATURE_SLAB_OCCLUSION,
     FEATURE_ROOM_AMBIENT,
     FEATURE_SHADOW_ATLAS,
+    FEATURE_ROOM_SPECULAR,
 ];
 
 /// The fragment entry of the two alpha-cutout sun-shadow PSOs: ONE union
@@ -2786,7 +2794,8 @@ impl ShaderClass {
     /// live in the classes that draw room interiors.
     pub const fn live_features(self) -> &'static [&'static str] {
         match self {
-            ShaderClass::Surface | ShaderClass::Vegetation => ALL_FEATURE_SWITCHES,
+            ShaderClass::Surface => ALL_FEATURE_SWITCHES,
+            ShaderClass::Vegetation => &[FEATURE_ROOM_GI, FEATURE_SLAB_OCCLUSION, FEATURE_ROOM_AMBIENT, FEATURE_SHADOW_ATLAS],
             // The near sun view shades the ground under a person or a hut (the shadow atlas).
             ShaderClass::Terrain => &[FEATURE_SHADOW_ATLAS],
             ShaderClass::Water | ShaderClass::Shell | ShaderClass::Cloud => &[],
@@ -2799,10 +2808,17 @@ impl ShaderClass {
     /// a `const` the registry table below reads at compile time.
     pub const fn dead_branches(self) -> &'static [&'static str] {
         match self {
-            ShaderClass::Surface | ShaderClass::Vegetation => ALL_BRANCH_SWITCHES,
-            ShaderClass::Terrain => {
-                &[BRANCH_ATMOSPHERE, BRANCH_CLOUD, BRANCH_OCEAN, FEATURE_ROOM_GI, FEATURE_SLAB_OCCLUSION, FEATURE_ROOM_AMBIENT]
-            }
+            ShaderClass::Surface => ALL_BRANCH_SWITCHES,
+            ShaderClass::Vegetation => &[BRANCH_ATMOSPHERE, BRANCH_CLOUD, BRANCH_OCEAN, FEATURE_ROOM_SPECULAR],
+            ShaderClass::Terrain => &[
+                BRANCH_ATMOSPHERE,
+                BRANCH_CLOUD,
+                BRANCH_OCEAN,
+                FEATURE_ROOM_GI,
+                FEATURE_SLAB_OCCLUSION,
+                FEATURE_ROOM_AMBIENT,
+                FEATURE_ROOM_SPECULAR,
+            ],
             ShaderClass::Water => &[
                 BRANCH_ATMOSPHERE,
                 BRANCH_CLOUD,
@@ -2810,6 +2826,7 @@ impl ShaderClass {
                 FEATURE_SLAB_OCCLUSION,
                 FEATURE_ROOM_AMBIENT,
                 FEATURE_SHADOW_ATLAS,
+                FEATURE_ROOM_SPECULAR,
             ],
             ShaderClass::Shell => &[
                 BRANCH_CLOUD,
@@ -2818,6 +2835,7 @@ impl ShaderClass {
                 FEATURE_SLAB_OCCLUSION,
                 FEATURE_ROOM_AMBIENT,
                 FEATURE_SHADOW_ATLAS,
+                FEATURE_ROOM_SPECULAR,
             ],
             ShaderClass::Cloud => &[
                 BRANCH_ATMOSPHERE,
@@ -2826,6 +2844,7 @@ impl ShaderClass {
                 FEATURE_SLAB_OCCLUSION,
                 FEATURE_ROOM_AMBIENT,
                 FEATURE_SHADOW_ATLAS,
+                FEATURE_ROOM_SPECULAR,
             ],
         }
     }
@@ -3615,6 +3634,35 @@ mod permutation_tests {
         }
     }
 
+    /// WHAT A SHINY MODEL REFLECTS (2026-12-22, 86-shiny.wgsl): one switch, two guards in frag_tail,
+    /// each with the switch first and `g_shiny` second, so a surface that is not a type 30 model runs
+    /// not one instruction of it and draws the picture it always drew: the lamp loop's, whose other
+    /// arm is the old add, and the indirect term's. `g_shiny` is set in one place, type 30's band.
+    /// Live in the surface class alone.
+    #[test]
+    fn what_a_shiny_model_reflects_is_guarded_by_its_switch_and_its_type() {
+        let main = code_only(class_entries_side());
+        let s = FEATURE_ROOM_SPECULAR;
+        let guard = format!("if ({s} && g_shiny) {{");
+        let sites: Vec<usize> = main.match_indices(&guard).map(|(p, _)| p).collect();
+        assert_eq!(sites.len(), 2, "exactly two {guard:?}, found {}", sites.len());
+        let (t0, t1) = function_body(&main, "frag_tail");
+        for (site, func) in sites.iter().zip(["shiny_lamp", "shiny_ambient"]) {
+            assert!(*site > t0 && *site < t1, "both guards must be inside frag_tail");
+            let end = matching_brace(&main, site + guard.len() - 1);
+            let uses: Vec<usize> = identifier_sites(&main, func).into_iter().filter(|&p| !main[..p].ends_with("fn ")).collect();
+            assert_eq!(uses.len(), 1, "{func} must be called in exactly one place");
+            assert!(uses[0] > *site && uses[0] < end, "{func} must be called inside its guard");
+        }
+        let set: Vec<usize> = main.match_indices("g_shiny = true;").map(|(p, _)| p).collect();
+        assert_eq!(set.len(), 1, "g_shiny is set in one place");
+        let band = main.find("if (material_type >= 29.5 && material_type < 30.5) {").expect("type 30's band");
+        assert!(set[0] > band && set[0] < matching_brace(&main, band + main[band..].find('{').unwrap()), "inside type 30's band");
+        let owners: Vec<ShaderClass> = ShaderClass::ALL.iter().copied().filter(|c| c.live_features().contains(&s)).collect();
+        assert_eq!(owners, vec![ShaderClass::Surface]);
+        assert_eq!(shader_class(super::super::model_materials::MATERIAL_TYPE_MODEL), ShaderClass::Surface, "a model draws in the class that can reflect");
+    }
+
     /// The expected registry, PSO by PSO. A hand-written twin of
     /// PSO_REGISTRY so a row cannot be changed without this test naming the
     /// change: ten class rows over six classes (the skinned surface row since
@@ -3683,7 +3731,7 @@ mod permutation_tests {
         for (label, dead) in [
             ("PBR-lite Surface Render Pipeline", ALL_BRANCH_SWITCHES),
             ("PBR-lite Terrain Render Pipeline", terrain_dead.as_slice()),
-            ("PBR-lite Vegetation Render Pipeline", ALL_BRANCH_SWITCHES),
+            ("PBR-lite Vegetation Render Pipeline", &[BRANCH_ATMOSPHERE, BRANCH_CLOUD, BRANCH_OCEAN, FEATURE_ROOM_SPECULAR]),
             ("Patch Batch Render Pipeline", terrain_dead.as_slice()),
         ] {
             let map = pso_constants(label);

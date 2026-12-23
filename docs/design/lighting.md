@@ -111,7 +111,7 @@ pass's declared light count (v0.1155), which fixed interior lights glowing on th
 Ship and home interiors get per-room irradiance probes in the rooms nearest you; rooms farther away
 show one colour each, worked out from their own lamps and windows (the setting's own words). The design,
 budgets and limits are [room-gi.md](room-gi.md). Setting: "Bounced light detail", whose levels and
-video memory (`max_probes x 3,392 B + 64,800 B`) are `data/gui/bounced_light_detail.json`.
+video memory (`max_probes x 3,392 B + 712,800 B`) are `data/gui/bounced_light_detail.json`.
 
 ### 2.6 Shadows
 

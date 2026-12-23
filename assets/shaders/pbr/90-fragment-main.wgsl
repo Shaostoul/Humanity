@@ -1282,6 +1282,31 @@ fn fs_surface(in: VertexOutput) -> FragOut {
                     * t19_day * t19_shadow;
         }
     }
+    if (material_type >= 29.5 && material_type < 30.5) {
+        // Type 30: a MODEL WITH ITS OWN SURFACE (2026-12-22, renderer/model_materials.rs): how open
+        // to the light round it, how rough and how metal each spot is, from the file's own pictures.
+        // The colour with the openness in its alpha; the relief's x and y, the roughness and the
+        // metal at binding 11, which no other type but a ring floor's reads.
+        let look = textureSampleGrad(albedo_texture, albedo_sampler, in.uv, uv_dx, uv_dy);
+        let surf = textureSampleGrad(plot_pictures, albedo_sampler, in.uv, 0, uv_dx, uv_dy);
+        albedo = albedo * look.rgb;
+        ao = look.a;
+        roughness = max(surf.b, 0.045);
+        metallic = surf.a;
+        if (material.params2.x > 0.5) {
+            // The relief, in the cotangent frame types 25 and 26 use below (Schueler 2013; the
+            // map's +y is up the image and v runs down it).
+            let lean = (surf.rg * 255.0 - 128.0) / 127.0;
+            let p1 = cross(wp_dy, normal);
+            let p2 = cross(normal, wp_dx);
+            let t = p1 * uv_dx.x + p2 * uv_dy.x;
+            let b = p1 * uv_dx.y + p2 * uv_dy.y;
+            let scale = inverseSqrt(max(max(dot(t, t), dot(b, b)), 1.0e-24));
+            normal = normalize((t * lean.x - b * lean.y) * scale + normal * sqrt(max(1.0 - dot(lean, lean), 0.0)));
+        }
+        emissive_strength = 0.0;
+        g_shiny = true;
+    }
     if (material_type >= 23.5 && material_type < 24.5) {
         // Type 24: IN-WORLD SCREEN (rung 1, docs/design/in-world-screens.md).
         // The albedo texture is a ScreenSurface's render target (an egui page

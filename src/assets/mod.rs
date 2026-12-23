@@ -36,6 +36,7 @@ use humanity_core::embedded_data;
 /// worker threads) and uploaded later via
 /// `crate::renderer::mesh::Mesh::from_vertices(device, &vertices, &indices)`.
 #[cfg(feature = "native")]
+#[derive(Clone)]
 pub struct GltfCpuMesh {
     pub vertices: Vec<humanity_core::vertex::Vertex>,
     pub indices: Vec<u32>,

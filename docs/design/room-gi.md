@@ -96,7 +96,7 @@ probes at once and the home kept its spacing by coarsening the rest; since probe
 streaming (2026-10-21, "Probe streaming" below) the cap is the residency budget,
 the rooms nearest the player hold probes at the level's spacing, and the "home"
 and "rest of the ship" columns no longer describe what is held. The Ambient level
-(no probes, 64,800 bytes) sits below Low. On the shipped
+(no probes, 712,800 bytes since 2026-12-22) sits below Low. On the shipped
 ship (2026-10-20, `engine::room_gi::tests::every_bounced_light_detail_level_fits_the_shipped_ship`
 with `--nocapture`; the real atlas is up to one more row of each tile kind,
 under 1.8 MB, above the figure shown):
@@ -381,14 +381,46 @@ megashader without it and `the_room_ambient_colour_is_guarded_by_its_switch_in_t
 pins the guard. On the Ambient level every weight is 0: one texel load per
 fragment, no probe fetch, and no probe update at all.
 
-**Memory.** The Ambient level's atlas is its last row alone, 8100 x 1 texels,
-64,800 bytes (63 KB), and so is its scratch. Measured 2026-10-21 in the running
+**Memory.** The Ambient level's atlas is the rooms' own rows alone: this row, 8100 x 1 texels, 64,800
+bytes (63 KB), and since 2026-12-22 the ten rows of the rooms' faces above it (below), 712,800 bytes
+together (696 KB, `bounced_light_detail::ROOM_ROWS_BYTES`); its scratch the same. Before the faces,
+measured 2026-10-21 in the running
 game, the 32 home vantages of `scripts/photograph-home.js` each taken twice in one
 boot (`--ab bounced_light_detail --ab-values low,ambient --ab-settle 5000`, with
 `HUMANITY_FRAME_COSTS=1`; no repeat arm, so no noise floor was measured), means
 over the 32: the room GI's atlas 29,354,400 bytes at Low against 64,800 at
 Ambient; `gpu.room_probes` 0.268 ms against 0.073; `cpu.room_probes` 0.400 ms
 against 0.364; `gpu.scene` 8.52 ms against 8.24.
+
+### What a shiny thing sees: the rooms' faces (2026-12-22)
+
+A chrome ring reflects the room it stands in, and the probes cannot give it one: each holds light
+gathered from half the room at once. But `cs_ambient` already worked out, every frame, the light
+arriving on 8 x 8 spots of each of a room's six faces, summed it into the room's one ambient colour and
+threw the spots away. It now keeps them, as what each spot sends BACK:
+
+`refl x (E / pi + the light that has already bounced)`
+
+with `E` the lamps and the sun through a glass lid, and the bounced light read where a probe ray that
+hits the same spot reads it. A glass lid adds the sky seen through it. Each face is a 10 x 10 tile, its 8 x 8 spots
+and a border that repeats the edge, so a plain bilinear read never bleeds into the next face; six
+tiles a room, side by side, in the ten atlas rows just above the ambient row (`gi_face_at`; Rust
+`AtlasLayout::faces_y0`, `FACE_TILE`). The first 135 rooms keep theirs (the atlas's width over six
+tiles): your own, then the neighbours' in their order. `cs_ambient` writes the scratch, and
+`RoomGi::encode` copies the rows across after the pass.
+
+A reflected ray (`gi_room_seen`, 85-room-gi.wgsl) meets the room's box once and reads the spot it hits.
+The rougher the surface the wider the cone it stands for: near an edge the light of two or three faces is mixed by
+how much of the cone each fills, and by roughness 0.76, where the lobe is as wide as a probe's own, the
+probes answer alone. Only a model with its own metal and gloss (material type 30) asks;
+[blender-models.md](blender-models.md) section 3 has the rest of what it does with the answer.
+
+Memory: ten rows of 8100 texels, 648,000 bytes, in the atlas and again in its scratch, at every level.
+`the_gpu_ambient_colour_seed_and_packing_are_the_twin_s` holds the tiles to the CPU twin on a real card.
+
+**What is not in it:** anything standing in the room. The reflection is of an empty box, the room's own
+average colour on each face (`refl`), with no windows, doors or pictures on it. Reflections of what is
+on the screen (renderer-roadmap.md rungs 3b and 3c) go over it.
 
 ### Probe streaming (2026-10-21)
 

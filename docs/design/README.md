@@ -129,6 +129,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Terrain detail, cliffs, caves, Agartha (design notes, 2026-07-17)](terrain-detail.md)
 - [Terrain draw batching](terrain-draw-batching.md)
 - [NVIDIA SimReady props in the homes](simready-props.md)
+- [Machine models made by scripts, in Blender](blender-models.md): and how a model draws with its own metal and gloss
 
 ## The world: the ship, homes, planets and maps
 

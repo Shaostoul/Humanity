@@ -6,6 +6,10 @@
 //   cs_ambient          one workgroup per room: the room's AMBIENT COLOUR
 //                       (room_probes::room_ambient) into the scratch's last
 //                       row, every frame.
+//                       And what each of the six faces of the first rooms
+//                       sends back, 8 x 8 spots a face, into the tiles above
+//                       that row (gi_face_at), which RoomGi::encode copies
+//                       into the atlas: what a shiny thing sees of its room.
 //   cs_ambient_resolve  copies that row into the atlas's last row, where the
 //                       fragments read it (room_gi_ambient in 85-room-gi.wgsl).
 //   cs_seed             one workgroup per probe of each room that came into
@@ -112,35 +116,6 @@ fn gi_face_normal(f: u32) -> vec3<f32> {
         case 4u: { return vec3<f32>(0.0, 0.0, 1.0); }
         default: { return vec3<f32>(0.0, 0.0, -1.0); }
     }
-}
-
-// Distance from p (inside the box) along d to the wall it hits, and which
-// face (room_probes::trace_box). x = t, y = face.
-fn gi_trace_box(p: vec3<f32>, d: vec3<f32>, bmin: vec3<f32>, bmax: vec3<f32>) -> vec2<f32> {
-    var t = 3.4e38;
-    var face = 2u;
-    if (d.x > 1.0e-8) {
-        let tx = (bmax.x - p.x) / d.x;
-        if (tx < t) { t = tx; face = 1u; }
-    } else if (d.x < -1.0e-8) {
-        let tx = (bmin.x - p.x) / d.x;
-        if (tx < t) { t = tx; face = 0u; }
-    }
-    if (d.y > 1.0e-8) {
-        let ty = (bmax.y - p.y) / d.y;
-        if (ty < t) { t = ty; face = 3u; }
-    } else if (d.y < -1.0e-8) {
-        let ty = (bmin.y - p.y) / d.y;
-        if (ty < t) { t = ty; face = 2u; }
-    }
-    if (d.z > 1.0e-8) {
-        let tz = (bmax.z - p.z) / d.z;
-        if (tz < t) { t = tz; face = 5u; }
-    } else if (d.z < -1.0e-8) {
-        let tz = (bmin.z - p.z) / d.z;
-        if (tz < t) { t = tz; face = 4u; }
-    }
-    return vec2<f32>(max(t, 0.0), f32(face));
 }
 
 // Irradiance the room's own lights deliver at h facing n: the fragment loop
@@ -547,6 +522,11 @@ fn cs_ambient(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_in
     let glass = room_gi.rooms[ri].bmax.w > 0.0;
     let bare = gi_no_ceiling(ri);
     var first = vec3<f32>(0.0);
+    // What this thread's spot of each face sends into the room, as radiance
+    // (cs_trace's own sum at a hit, the bounce from the last frame's atlas),
+    // for the rooms whose faces are kept.
+    let kept = run.w < GI_FACE_ROOMS;
+    var sent: array<vec3<f32>, 6>;
     for (var f = 0u; f < 6u; f = f + 1u) {
         let h = gi_amb_cell_point(bmin, bmax, f, li);
         let n = gi_face_normal(f);
@@ -554,6 +534,9 @@ fn cs_ambient(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_in
         var e = gi_lights_irradiance(ri, h, n);
         e = e + sun_e * max(dot(n, sun), 0.0) * gi_sun_path(ri, h, n);
         wg_amb[f * 64u + li] = e * cell_area;
+        if (kept) {
+            sent[f] = room_gi.rooms[ri].refl[f].rgb * (e / GI_PI + gi_room_light(ri, h, n));
+        }
         if (unlit > 0u && !(f == 3u && bare)) {
             first = first + gi_lights_run(run.x + run.y - unlit, unlit, h, n) * cell_area;
         }
@@ -572,6 +555,23 @@ fn cs_ambient(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_in
             }
         }
         workgroupBarrier();
+    }
+    if (kept) {
+        // A glass lid also shows the sky through it (its mean colour).
+        sent[3] = sent[3] + room_gi.rooms[ri].bmax.w * wg_amb[384] / f32(GI_AMB_SKY_DIRS);
+        let c = vec2<i32>(i32(li % GI_AMB_GRID), i32(li / GI_AMB_GRID));
+        let last = i32(GI_AMB_GRID) - 1;
+        // The spot itself, and out over the tile's border when it lies on an edge.
+        let lo = vec2<i32>(select(c.x, -1, c.x == 0), select(c.y, -1, c.y == 0));
+        let hi = vec2<i32>(select(c.x, last + 1, c.x == last), select(c.y, last + 1, c.y == last));
+        for (var f = 0u; f < 6u; f = f + 1u) {
+            let at = vec2<i32>(gi_face_at(run.w, f, textureDimensions(gi_scratch_out).y)) + vec2<i32>(1);
+            for (var y = lo.y; y <= hi.y; y = y + 1) {
+                for (var x = lo.x; x <= hi.x; x = x + 1) {
+                    textureStore(gi_scratch_out, at + vec2<i32>(x, y), vec4<f32>(sent[f], 1.0));
+                }
+            }
+        }
     }
     if (li == 0u) {
         var amb = gi_ambient_from_faces(ri, wg_amb[384] / f32(GI_AMB_SKY_DIRS));

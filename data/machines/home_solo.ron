@@ -275,6 +275,7 @@
         ),
         "washer": (
             shape: "box", size: (0.6, 0.85, 0.6), color: (0.82, 0.82, 0.86),
+            model: Some("assets/models/machines/washer/washer.glb"), // scripts/blender/models/washer.py
             label: "Washing machine",
             category: "Water",
             household_use: true,

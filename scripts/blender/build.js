@@ -9,7 +9,7 @@
 //
 // Only a person who changes a model needs Blender: the game reads the committed .glb files. The
 // script and surfaces.json are the source, the .glb is what they make, and
-// assets/models/machines/manifest.json says which script text each .glb was made from, so a script
+// assets/models/machines/manifest.json says which script text and surfaces each .glb was made from, so one
 // edited without a rebuild is caught (scripts/tests/blender-models.test.js).
 //
 // No window, no add-on, nothing sent anywhere: Blender starts with --background --factory-startup
@@ -32,10 +32,14 @@ const THREADS = 4;
 
 const names = () => fs.readdirSync(SCRIPTS).filter((f) => f.endsWith('.py')).map((f) => f.slice(0, -3)).sort();
 
-/** The script's text, line endings aside, as a short fingerprint. */
+/** A short fingerprint of what a model is made from: its script's text, line endings aside, and the
+ * surfaces.json rows it names, so a changed surface asks for the models that wear it. hos_model.py is
+ * left out: a change there is the changer's to rebuild after, and most change no model. */
 function scriptHash(name) {
   const text = fs.readFileSync(path.join(SCRIPTS, `${name}.py`), 'utf8').replace(/\r\n/g, '\n');
-  return crypto.createHash('sha256').update(text).digest('hex').slice(0, 16);
+  const { surfaces } = JSON.parse(fs.readFileSync(path.join(__dirname, 'surfaces.json'), 'utf8'));
+  const worn = Object.keys(surfaces).filter((k) => text.includes(`"${k}"`)).sort().map((k) => k + JSON.stringify(surfaces[k]));
+  return crypto.createHash('sha256').update([text, ...worn].join('\n')).digest('hex').slice(0, 16);
 }
 
 const readManifest = () => (fs.existsSync(MANIFEST) ? JSON.parse(fs.readFileSync(MANIFEST, 'utf8')) : { models: {} });

@@ -37,7 +37,7 @@ WGSL has no `#include`, so the module is the parts concatenated in name order:
 | Part | Lines | Holds |
 |---|---:|---|
 | `00-bindings-vertex.wgsl` | 1,896 | uniform structs, every `@group` declaration, the vertex inputs, `vs_main` (wind, water displacement, TAA jitter and motion), the OBJECT-SOURCE block |
-| `05-overrides.wgsl` | 96 | the seven `override` switches (section 2.4) |
+| `05-overrides.wgsl` | 102 | the eight `override` switches (section 2.4) |
 | `10-lighting-patterns.wgsl` | 424 | lighting constants, hashes and lattice noise, procedural patterns |
 | `20-surface-detail.wgsl` | 1,529 | planet surface detail: ocean waves and land texture, ground material weights |
 | `30-atmosphere.wgsl` | 1,183 | scattering, the sky-view hybrid, aerial perspective, `aurora_emission` |
@@ -45,9 +45,10 @@ WGSL has no `#include`, so the module is the parts concatenated in name order:
 | `41-cloud-bodies.wgsl` | 1,373 | cloud primitives and their per-invocation tables |
 | `45-cloud-temporal.wgsl` | 1,213 | the cloud fullscreen entries (`fs_cloud_screen` and five bake entries) |
 | `50-brdf.wgsl` | 80 | Cook-Torrance BRDF, geometric specular anti-aliasing, `is_film` |
-| `80-fragment-shared.wgsl` | 693 | `frag_prologue` and `frag_tail` (lighting, shadows, fog, the ACES-fit tone curve) |
-| `85-room-gi.wgsl` | 485 | the room probe sample (also compiled by the probe update shader) |
-| `90-fragment-main.wgsl` | 2,715 | the six class entries and `fs_shadow` |
+| `80-fragment-shared.wgsl` | 905 | `frag_prologue` and `frag_tail` (lighting, shadows, fog, the ACES-fit tone curve) |
+| `85-room-gi.wgsl` | 621 | the room probe sample, and what a shiny thing sees of its room (also compiled by the probe update shader) |
+| `86-shiny.wgsl` | 121 | what a model with its own metal and gloss reflects: its room, the ring's deck, a lamp's shape (type 30) |
+| `90-fragment-main.wgsl` | 3,040 | the six class entries and `fs_shadow` |
 | `95-emission-pass.wgsl` | 150 | `fs_emission_pass`, the additive aurora pass |
 
 Three modules are compiled from this source at start (`renderer/mod.rs:1235` to `:1246`):
@@ -89,6 +90,8 @@ A material's type is `material.params.z` (group 2), tested in half-open bands at
 | 25 | character clothes, shoes, hats | Surface | `params2.x > 0.5`: a character pack texture (colour left, normal map right); `params2.y` the normal map on |
 | 26 | card hair, brows, lashes | Surface | as 25, plus `params2.z` the alpha cut (its sign picks the opaque core or the blended fringe) and `params2.w` the texture's mean luminance |
 | 27 | frosted film (a fruiting tent's cover) | Surface | `params2`: diffuse transmission, light transmittance, scatter spread, blur reach |
+| 28, 29 | the ship seen from outside: flat zone colours, and its look | Surface | [ship-generator.md](ship-generator.md), `src/engine/zone_view.rs` |
+| 30 | a model with its own metal, gloss and relief (2026-12-22) | Surface | the colour picture's alpha is how open the spot is; binding 11 holds relief x, relief y, roughness, metal; `params2.x = 1` with a relief. [blender-models.md](blender-models.md) section 3 |
 
 `shader_class` sends any type outside the other classes' bands to Surface, and `fs_surface` gives a
 type it does not test "the plain PBR look of its base_color" (`90-fragment-main.wgsl:1280`), so a new
@@ -392,10 +395,12 @@ Windows asks only for DirectX 12; other systems try Vulkan or Metal, then OpenGL
 
 - **Two sampled-texture slots left** in the fragment layout (14 of 16, checked against the code
   2026-12-22): group 3 binding 11 is the ring floor's far homes
-  ([ship-generator.md](ship-generator.md) rung 3b), and binding 12 is gone. The two held the
+  ([ship-generator.md](ship-generator.md) rung 3b) or, for a type 30 model, its surface picture (no
+  material is both), and binding 12 is gone. The two held the
   atmosphere's tables, which no megashader code read.
 - **The classifier test pins types 0 to 24 only** (`EXPECTED_CLASS_BY_TYPE`, "types 0..=24 are the
-  shipped type space"); types 25 to 27 ship and fall to Surface by default, untested by that table.
+  shipped type space"); types 25 to 30 ship and fall to Surface by default, untested by that table (type 30's class is
+  held by `what_a_shiny_model_reflects_is_guarded_by_its_switch_and_its_type`).
 - **Hot reload misses the skinned pipelines,** and an edit made before a start is ignored without
   `HUMANITY_SHADERS_FROM_DISK=1`.
 - **Under FXC the clouds are off with no word on screen,** only a `game.log` line; CLAUDE.md's

@@ -75,6 +75,8 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     // behind HAS_ROOM_GI. SHARED TEXT: the probe update compute shader
     // compiles this same file (renderer::room_probes_gpu::UPDATE_SHADER).
     ("85-room-gi.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/85-room-gi.wgsl"))),
+    // A model's own metal and gloss (material type 30, 2026-12-22): what it reflects of its room.
+    ("86-shiny.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/86-shiny.wgsl"))),
     ("90-fragment-main.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"))),
     // The fullscreen ADDITIVE emission pass (aurora, 2026-09-27): light that
     // lives above the cloud deck, drawn after the composite. A pass entry
@@ -679,7 +681,7 @@ mod tests {
     #[test]
     fn validate_wgsl_refuses_a_megashader_missing_a_permutation_switch() {
         use super::super::pipeline::{
-            ALL_SWITCHES, BRANCH_CLOUD, FEATURE_ROOM_AMBIENT, FEATURE_ROOM_GI, FEATURE_SHADOW_ATLAS, FEATURE_SLAB_OCCLUSION,
+            ALL_SWITCHES, BRANCH_CLOUD, FEATURE_ROOM_AMBIENT, FEATURE_ROOM_GI, FEATURE_ROOM_SPECULAR, FEATURE_SHADOW_ATLAS, FEATURE_SLAB_OCCLUSION,
         };
         let intact = super::assembled_pbr_source();
         super::validate_wgsl(intact).expect("the embedded megashader passes the gate");
@@ -718,6 +720,12 @@ mod tests {
         assert!(naga_alone_accepts(&atlas_gone), "a megashader without HAS_SHADOW_ATLAS is valid WGSL");
         let err = super::validate_wgsl(&atlas_gone).expect_err("a megashader without HAS_SHADOW_ATLAS must be refused");
         assert!(err.contains(FEATURE_SHADOW_ATLAS), "the refusal must name HAS_SHADOW_ATLAS: {err}");
+
+        // And what a shiny model reflects (2026-12-22).
+        let shiny_gone = without_switch(intact, FEATURE_ROOM_SPECULAR);
+        assert!(naga_alone_accepts(&shiny_gone), "a megashader without HAS_ROOM_SPECULAR is valid WGSL");
+        let err = super::validate_wgsl(&shiny_gone).expect_err("a megashader without HAS_ROOM_SPECULAR must be refused");
+        assert!(err.contains(FEATURE_ROOM_SPECULAR), "the refusal must name HAS_ROOM_SPECULAR: {err}");
 
         // One switch gone: naga alone accepts it; the gate refuses it and
         // names the switch.

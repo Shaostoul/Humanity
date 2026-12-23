@@ -84,6 +84,12 @@ impl ModelLook {
     }
 }
 
+/// The most texels a side the surface picture keeps. Its colour keeps 1,024: together 6.7 MB with
+/// their smaller copies, inside the 8 MB a medium model may take (docs/design/simready-props.md,
+/// section 9), against 10.7 MB with both whole. Block compression would keep both whole in 2.7 MB:
+/// a later rung (docs/design/blender-models.md).
+pub const SURFACE_PX: u32 = 512;
+
 fn to_light(byte: u8) -> f32 {
     let c = byte as f32 / 255.0;
     if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
@@ -94,10 +100,14 @@ fn to_srgb(v: f32) -> u8 {
     (c.clamp(0.0, 1.0) * 255.0 + 0.5) as u8
 }
 
-/// Halve a picture until it is one texel. `colour`: red, green and blue are averaged as light, not as
-/// the encoded numbers (which would darken every mixed texel); alpha and data pictures as they are.
-pub fn with_smaller(rgba: Vec<u8>, w: u32, h: u32, colour: bool) -> Levels {
-    let light: Vec<f32> = (0..=255u8).map(to_light).collect();
+/// Both ways as tables: a home reads some thirty models, a million texels each.
+fn tables() -> &'static ([f32; 256], Vec<u8>) {
+    static T: std::sync::OnceLock<([f32; 256], Vec<u8>)> = std::sync::OnceLock::new();
+    T.get_or_init(|| (std::array::from_fn(|i| to_light(i as u8)), (0..=16_384).map(|i| to_srgb(i as f32 / 16_384.0)).collect()))
+}
+
+/// Halve a picture until it is one texel; `mix` makes one texel of the four under it.
+fn halved(rgba: Vec<u8>, w: u32, h: u32, mix: impl Fn([&[u8]; 4]) -> [u8; 4]) -> Levels {
     let mut levels = vec![rgba];
     let (mut lw, mut lh) = (w, h);
     while lw > 1 || lh > 1 {
@@ -105,23 +115,71 @@ pub fn with_smaller(rgba: Vec<u8>, w: u32, h: u32, colour: bool) -> Levels {
         let src = &levels[levels.len() - 1];
         let mut out = Vec::with_capacity((nw * nh * 4) as usize);
         for y in 0..nh {
+            let rows = [(y * 2).min(lh - 1) * lw, (y * 2 + 1).min(lh - 1) * lw];
             for x in 0..nw {
-                let at = |dx: u32, dy: u32| (((y * 2 + dy).min(lh - 1) * lw + (x * 2 + dx).min(lw - 1)) * 4) as usize;
-                let four = [at(0, 0), at(1, 0), at(0, 1), at(1, 1)];
-                for c in 0..4 {
-                    if colour && c < 3 {
-                        out.push(to_srgb(four.iter().map(|&i| light[src[i + c] as usize]).sum::<f32>() * 0.25));
-                    } else {
-                        let sum: u32 = four.iter().map(|&i| src[i + c] as u32).sum();
-                        out.push(((sum + 2) / 4) as u8);
-                    }
-                }
+                let cols = [(x * 2).min(lw - 1), (x * 2 + 1).min(lw - 1)];
+                let at = |r: usize, c: usize| {
+                    let i = ((rows[r] + cols[c]) * 4) as usize;
+                    &src[i..i + 4]
+                };
+                out.extend_from_slice(&mix([at(0, 0), at(0, 1), at(1, 0), at(1, 1)]));
             }
         }
         levels.push(out);
         (lw, lh) = (nw, nh);
     }
     Levels { w, h, levels }
+}
+
+fn mean(four: [&[u8]; 4], c: usize) -> u8 {
+    ((four.iter().map(|t| t[c] as u32).sum::<u32>() + 2) / 4) as u8
+}
+
+/// The colour's copies: averaged as LIGHT, not as the encoded numbers, which would darken every
+/// mixed texel; the openness in its alpha as it is.
+fn colour_levels(rgba: Vec<u8>, w: u32, h: u32) -> Levels {
+    let (light, srgb) = tables();
+    halved(rgba, w, h, |four| {
+        let c = |c: usize| srgb[(four.iter().map(|t| light[t[c] as usize]).sum::<f32>() * 0.25 * 16_384.0 + 0.5) as usize];
+        [c(0), c(1), c(2), mean(four, 3)]
+    })
+}
+
+/// The surface's copies. Where the relief under one texel points several ways, the copy is smoother
+/// than the thing was, so its roughness is raised by as much (Toksvig 2005,
+/// `ground_textures::toksvig_roughness`): without it a brushed panel turns to glitter across a room.
+fn surface_levels(rgba: Vec<u8>, w: u32, h: u32) -> Levels {
+    halved(rgba, w, h, |four| {
+        let mut sum = glam::Vec3::ZERO;
+        for t in four {
+            let (x, y) = (unpack(t[0]), unpack(t[1]));
+            sum += glam::Vec3::new(x, y, (1.0 - x * x - y * y).max(0.0).sqrt());
+        }
+        let long = (sum * 0.25).length();
+        let n = sum.normalize_or(glam::Vec3::Z);
+        let rough = super::ground_textures::toksvig_roughness(four.iter().map(|t| t[2] as f32).sum::<f32>() / (4.0 * 255.0), long);
+        [pack(n.x), pack(n.y), (rough * 255.0 + 0.5) as u8, mean(four, 3)]
+    })
+}
+
+/// A relief number as the shader reads it back (90-fragment-main.wgsl, type 30): 128 is exactly flat.
+fn unpack(b: u8) -> f32 {
+    ((b as f32 - 128.0) / 127.0).max(-1.0)
+}
+
+fn pack(v: f32) -> u8 {
+    (v.clamp(-1.0, 1.0) * 127.0 + 128.5) as u8
+}
+
+impl Levels {
+    /// Without the copies wider or taller than `px` (the last one is always kept).
+    fn at_most(mut self, px: u32) -> Self {
+        while self.levels.len() > 1 && self.w.max(self.h) > px.max(1) {
+            self.levels.remove(0);
+            (self.w, self.h) = ((self.w / 2).max(1), (self.h / 2).max(1));
+        }
+        self
+    }
 }
 
 /// `p` at `w` by `h`, smoothly.
@@ -133,29 +191,35 @@ fn sized(p: &Picture, w: u32, h: u32) -> Vec<u8> {
     image::imageops::resize(&img, w, h, image::imageops::FilterType::Triangle).into_raw()
 }
 
-/// A model's pictures made ready for the GPU at the Furniture detail level's `divisor` (1 as it ships,
-/// 2 half each side). None for a model with no picture at all, which draws in its row's flat colour.
-pub fn model_look(pictures: &ModelPictures, divisor: u32) -> Option<ModelLook> {
-    let less = |n: u32| (n / divisor.max(1)).max(1);
-    let Some(s) = &pictures.surface else {
-        return pictures.base.as_ref().map(|p| ModelLook::Plain(Picture { rgba: sized(p, less(p.w), less(p.h)), w: less(p.w), h: less(p.h) }));
+/// A model's pictures made ready for the GPU, the longest side of each divided by the Furniture detail
+/// level's `divisor` (1 as it ships, 2 half each side). None for a model with no picture at all,
+/// which draws in its row's flat colour. A plain colour is taken as it comes (its level's size is
+/// `gui::furniture_detail::shrink_rgba`'s, as it always was).
+pub fn model_look(pictures: ModelPictures, divisor: u32) -> Option<ModelLook> {
+    let Some(s) = pictures.surface else {
+        return pictures.base.map(ModelLook::Plain);
     };
-    let (sw, sh) = (less(s.orm.w), less(s.orm.h));
-    let orm = sized(&s.orm, sw, sh);
+    let divisor = divisor.max(1);
+    let (sw, sh) = s.normal.as_ref().map_or((s.orm.w, s.orm.h), |n| (s.orm.w.max(n.w), s.orm.h.max(n.h)));
     // The colour, white where the file has none, with the openness in its alpha.
-    let (bw, bh) = pictures.base.as_ref().map_or((sw, sh), |p| (less(p.w), less(p.h)));
-    let mut base = pictures.base.as_ref().map_or_else(|| vec![255; (bw * bh * 4) as usize], |p| sized(p, bw, bh));
-    let open = sized(&Picture { rgba: orm.clone(), w: sw, h: sh }, bw, bh);
+    let (bw, bh) = pictures.base.as_ref().map_or((sw, sh), |p| (p.w, p.h));
+    let mut base = pictures.base.map_or_else(|| vec![255; (bw * bh * 4) as usize], |p| p.rgba);
+    let open = sized(&s.orm, bw, bh);
     for (b, o) in base.chunks_exact_mut(4).zip(open.chunks_exact(4)) {
         b[3] = o[0];
     }
+    let orm = sized(&s.orm, sw, sh);
     let relief = s.normal.as_ref().map(|n| sized(n, sw, sh));
     let mut surface = Vec::with_capacity(orm.len());
     for (i, t) in orm.chunks_exact(4).enumerate() {
         let (nx, ny) = relief.as_ref().map_or((128, 128), |r| (r[i * 4], r[i * 4 + 1]));
         surface.extend_from_slice(&[nx, ny, t[1], t[2]]);
     }
-    Some(ModelLook::Surfaced { base: with_smaller(base, bw, bh, true), surface: with_smaller(surface, sw, sh, false), relief: relief.is_some() })
+    Some(ModelLook::Surfaced {
+        base: colour_levels(base, bw, bh).at_most(bw.max(bh) / divisor),
+        surface: surface_levels(surface, sw, sh).at_most(sw.max(sh).min(SURFACE_PX) / divisor),
+        relief: relief.is_some(),
+    })
 }
 
 impl Renderer {
@@ -222,15 +286,15 @@ mod tests {
         Picture { rgba: rgba.repeat((w * h) as usize), w, h }
     }
 
-    /// The colour keeps its bytes, takes the openness into its alpha, and the surface picture packs the
-    /// relief, the roughness and the metal in the order the shader reads them.
+    /// The colour keeps its bytes and takes the openness into its alpha, and the surface picture packs
+    /// the relief, the roughness and the metal in the order the shader reads them, at every size.
     #[test]
     fn a_surfaced_model_packs_its_pictures_the_way_the_shader_reads_them() {
         let pictures = ModelPictures {
             base: Some(flat([200, 100, 50, 255], 8, 8)),
             surface: Some(SurfacePictures { orm: flat([90, 60, 250, 255], 4, 4), normal: Some(flat([140, 120, 255, 255], 2, 2)) }),
         };
-        let Some(ModelLook::Surfaced { base, surface, relief }) = model_look(&pictures, 1) else { panic!("a model with a surface picture is surfaced") };
+        let Some(ModelLook::Surfaced { base, surface, relief }) = model_look(pictures.clone(), 1) else { panic!("a model with a surface picture is surfaced") };
         assert!(relief);
         assert_eq!((base.w, base.h, base.levels.len()), (8, 8, 4), "8, 4, 2 and 1 texel");
         assert_eq!((surface.w, surface.h, surface.levels.len()), (4, 4, 3));
@@ -241,8 +305,23 @@ mod tests {
             assert!(l.chunks_exact(4).all(|t| t == [140, 120, 60, 250]), "relief x, relief y, roughness, metal: {:?}", &l[..4]);
         }
         // Simple halves each side of both.
-        let Some(ModelLook::Surfaced { base, surface, .. }) = model_look(&pictures, 2) else { panic!("still surfaced") };
-        assert_eq!((base.w, surface.w), (4, 2));
+        let Some(ModelLook::Surfaced { base, surface, .. }) = model_look(pictures, 2) else { panic!("still surfaced") };
+        assert_eq!((base.w, base.levels.len(), surface.w, surface.levels.len()), (4, 3, 2, 2));
+        assert_eq!(base.levels[0].len(), 4 * 4 * 4, "the biggest copy kept is the one its size names");
+    }
+
+    /// A MEDIUM MODEL FITS ITS 8 MB: a 1,024 colour with a 1,024 surface takes 6.7 (the surface kept
+    /// at 512), and the Simple level a quarter of that.
+    #[test]
+    fn a_1024_model_keeps_inside_its_memory_budget() {
+        let whole = || ModelPictures {
+            base: Some(flat([200, 200, 200, 255], 1024, 1024)),
+            surface: Some(SurfacePictures { orm: flat([255, 60, 0, 255], 1024, 1024), normal: None }),
+        };
+        let full = model_look(whole(), 1).unwrap().bytes();
+        let simple = model_look(whole(), 2).unwrap().bytes();
+        println!("full {full}, simple {simple}");
+        assert!(full < 7 << 20 && simple * 4 < full + 64, "full {full}, simple {simple}");
     }
 
     /// A model with one colour picture keeps the plain path, one level: its palette's colours must not
@@ -250,16 +329,33 @@ mod tests {
     #[test]
     fn a_model_with_only_a_colour_stays_plain() {
         let p = ModelPictures { base: Some(flat([1, 2, 3, 255], 4, 2)), surface: None };
-        assert_eq!(model_look(&p, 1), Some(ModelLook::Plain(flat([1, 2, 3, 255], 4, 2))));
-        assert_eq!(model_look(&ModelPictures::default(), 1), None);
+        assert_eq!(model_look(p, 1), Some(ModelLook::Plain(flat([1, 2, 3, 255], 4, 2))));
+        assert_eq!(model_look(ModelPictures::default(), 1), None);
     }
 
-    /// Black beside white averages to the middle of the LIGHT (188 in sRGB), and data to the middle of
-    /// the numbers (128).
+    /// Black beside white averages to the middle of the LIGHT (188 in sRGB), and the openness to the
+    /// middle of the numbers (128).
     #[test]
-    fn smaller_copies_average_colour_as_light_and_data_as_numbers() {
+    fn smaller_copies_average_colour_as_light() {
         let two = vec![0, 0, 0, 0, 255, 255, 255, 255];
-        assert_eq!(with_smaller(two.clone(), 2, 1, true).levels[1], [188, 188, 188, 128]);
-        assert_eq!(with_smaller(two, 2, 1, false).levels[1], [128, 128, 128, 128]);
+        assert_eq!(colour_levels(two, 2, 1).levels[1], [188, 188, 188, 128]);
+        let (light, srgb) = tables();
+        for b in 0..=255u8 {
+            assert_eq!(srgb[(light[b as usize] * 16_384.0 + 0.5) as usize], b, "a flat colour keeps its byte");
+        }
+    }
+
+    /// A relief that leans two ways flattens in the copy, and the copy is rougher for it; a flat one
+    /// keeps its gloss exactly.
+    #[test]
+    fn a_smaller_copy_of_a_relief_is_rougher() {
+        let two = |a: u8, b: u8| surface_levels(vec![a, 128, 51, 255, b, 128, 51, 255], 2, 1).levels[1].clone();
+        let bumpy = two(190, 66);
+        assert_eq!((bumpy[0], bumpy[1], bumpy[3]), (128, 128, 255), "the leans cancel and the metal stays: {bumpy:?}");
+        assert!(bumpy[2] > 80, "a gloss of 0.2 over a relief 30 degrees each way widens: {bumpy:?}");
+        assert_eq!(two(128, 128), [128, 128, 51, 255]);
+        for v in 0..=255u8 {
+            assert_eq!(pack(unpack(v)), v.max(1), "a lean survives being packed");
+        }
     }
 }

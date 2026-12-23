@@ -1,95 +1,15 @@
 {
   "_comment": "The surfaces a model script paints its parts with (scripts/blender/hos_model.py reads this; docs/design/blender-models.md). color is the base colour in LINEAR light, 0 to 1 (for a metal it is the colour of its reflection), metal is 0 or 1, rough is 0 (mirror) to 1 (chalk). vary breaks the gloss up the way hands and cleaning do: rough goes up and down by amount over patches about size_m across. Add a row to add a surface; every model that names it takes a change here at its next `just blender-models <name>`.",
   "surfaces": {
-    "enamel": {
-      "color": [
-        0.8,
-        0.81,
-        0.82
-      ],
-      "rough": 0.28,
-      "vary": {
-        "amount": 0.05,
-        "size_m": 0.12
-      }
-    },
-    "abs_white": {
-      "color": [
-        0.76,
-        0.77,
-        0.78
-      ],
-      "rough": 0.38
-    },
-    "abs_grey": {
-      "color": [
-        0.52,
-        0.54,
-        0.56
-      ],
-      "rough": 0.4
-    },
-    "chrome": {
-      "color": [
-        0.62,
-        0.63,
-        0.65
-      ],
-      "metal": 1,
-      "rough": 0.12,
-      "vary": {
-        "amount": 0.04,
-        "size_m": 0.05
-      }
-    },
-    "steel": {
-      "color": [
-        0.56,
-        0.57,
-        0.58
-      ],
-      "metal": 1,
-      "rough": 0.3
-    },
-    "rubber": {
-      "color": [
-        0.035,
-        0.035,
-        0.04
-      ],
-      "rough": 0.75
-    },
-    "dark_glass": {
-      "color": [
-        0.02,
-        0.025,
-        0.03
-      ],
-      "rough": 0.06
-    },
-    "screen_glass": {
-      "color": [
-        0.01,
-        0.02,
-        0.03
-      ],
-      "rough": 0.1
-    },
-    "amber_lit": {
-      "color": [
-        0.95,
-        0.42,
-        0.06
-      ],
-      "rough": 0.4
-    },
-    "seam": {
-      "color": [
-        0.05,
-        0.05,
-        0.055
-      ],
-      "rough": 0.7
-    }
+    "enamel": {"color": [0.8, 0.81, 0.82], "rough": 0.1, "vary": {"amount": 0.03, "size_m": 0.12}},
+    "abs_white": {"color": [0.76, 0.77, 0.78], "rough": 0.38},
+    "abs_grey": {"color": [0.52, 0.54, 0.56], "rough": 0.4},
+    "chrome": {"color": [0.62, 0.63, 0.65], "metal": 1, "rough": 0.06, "vary": {"amount": 0.02, "size_m": 0.05}},
+    "steel": {"color": [0.67, 0.64, 0.6], "metal": 1, "rough": 0.3},
+    "rubber": {"color": [0.035, 0.035, 0.04], "rough": 0.75},
+    "dark_glass": {"color": [0.02, 0.022, 0.025], "rough": 0.05},
+    "screen_glass": {"color": [0.01, 0.02, 0.03], "rough": 0.1},
+    "amber_lit": {"color": [0.95, 0.42, 0.06], "rough": 0.4},
+    "seam": {"color": [0.05, 0.05, 0.055], "rough": 0.7}
   }
 }

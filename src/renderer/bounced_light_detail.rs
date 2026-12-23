@@ -23,7 +23,7 @@
 
 use humanity_core::words as i18n;
 use super::room_probes::{
-    AtlasLayout, ProbeBudget, ATLAS_WIDTH, DEPTH_TILE, IRR_TILE, MAX_PROBE_SPACING_M, MAX_TOTAL_PROBES, PROBE_SPACING_M,
+    AtlasLayout, ProbeBudget, ATLAS_WIDTH, DEPTH_TILE, FACE_TILE, IRR_TILE, MAX_PROBE_SPACING_M, MAX_TOTAL_PROBES, PROBE_SPACING_M,
 };
 
 /// Video memory one probe takes in the atlas: its irradiance tile and its
@@ -31,19 +31,20 @@ use super::room_probes::{
 /// Rgba16Float): (10 x 10 + 18 x 18) x 8 = 3,392 bytes.
 pub const BYTES_PER_PROBE: u64 = ((IRR_TILE * IRR_TILE + DEPTH_TILE * DEPTH_TILE) * 8) as u64;
 
-/// The atlas's AMBIENT ROW (`AtlasLayout::amb_y0`): one texel per room for
-/// its ambient colour, one atlas row wide, at every level. 64,800 bytes.
-pub const AMBIENT_ROW_BYTES: u64 = ATLAS_WIDTH as u64 * 8;
+/// The atlas's rows that belong to rooms, not probes, at every level: the AMBIENT ROW
+/// (`AtlasLayout::amb_y0`), one texel per room for its ambient colour, and the ten rows of the rooms'
+/// faces above it, what a shiny thing reflects (`FACE_TILE`). 712,800 bytes.
+pub const ROOM_ROWS_BYTES: u64 = (1 + FACE_TILE) as u64 * ATLAS_WIDTH as u64 * 8;
 
 /// The video memory a probe cap takes: `max_probes` x `BYTES_PER_PROBE`. The
 /// atlas holds exactly its level's cap (`room_probes_gpu::RoomGi::relayout`);
 /// its last rows are padded to the atlas width, at most one more row of each
-/// tile kind (1.8 MB), and the ambient row comes on top (`AMBIENT_ROW_BYTES`).
+/// tile kind (1.8 MB), and the rooms' own rows come on top (`ROOM_ROWS_BYTES`).
 pub fn probe_memory_bytes(max_probes: u32) -> u64 {
     max_probes as u64 * BYTES_PER_PROBE
 }
 
-/// "106 MB", or "63 KB" under a megabyte (the Ambient level's whole atlas).
+/// "106 MB", or "696 KB" under a megabyte (the Ambient level's whole atlas).
 pub fn memory_words(bytes: u64) -> String {
     if bytes < 1 << 20 {
         format!("{} KB", grouped((bytes + 512) >> 10))
@@ -108,7 +109,7 @@ impl DetailLevel {
 
     /// Video memory at this level: its cap's probes and the ambient row.
     pub fn memory_bytes(&self) -> u64 {
-        probe_memory_bytes(self.max_probes) + AMBIENT_ROW_BYTES
+        probe_memory_bytes(self.max_probes) + ROOM_ROWS_BYTES
     }
 
     /// What the Settings page says beside the level: its cap and its memory,
@@ -407,10 +408,10 @@ pub(crate) mod tests {
 
     /// The words beside each level give its cap and its memory, and the
     /// memory is the cap x 3,392 bytes (a probe's 10 x 10 irradiance tile and
-    /// 18 x 18 depth tile at 8 bytes a texel) plus the ambient row's 64,800,
+    /// 18 x 18 depth tile at 8 bytes a texel) plus the rooms' own rows' 712,800,
     /// never a number typed in. The real atlas for the cap is at most one more
     /// row of each tile kind (its last rows are padded out to the atlas
-    /// width): 1.8 MB. The Ambient level's is the ambient row alone, 63 KB.
+    /// width): 1.8 MB. The Ambient level's is the rooms' rows alone, 696 KB.
     ///
     /// Seen red 2026-10-20 with `words` printing the memory of half the cap:
     /// "low: \"up to 8,192 probes, about 13 MB of video memory. Probes 2 m
@@ -418,14 +419,14 @@ pub(crate) mod tests {
     #[test]
     fn every_level_s_memory_words_are_its_cap_times_3392_bytes() {
         assert_eq!(BYTES_PER_PROBE, 3392);
-        assert_eq!(AMBIENT_ROW_BYTES, 64_800);
+        assert_eq!(ROOM_ROWS_BYTES, 712_800);
         assert_eq!(super::super::room_probes_gpu::ATLAS_FORMAT.block_copy_size(None), Some(8), "the atlas is 8 bytes a texel");
         assert_eq!(probe_memory_bytes(MAX_TOTAL_PROBES), 111_149_056);
         assert_eq!(mb_words(111_149_056), "106 MB");
         assert_eq!(mb_words(12_878_610_432), "12,282 MB");
-        assert_eq!(memory_words(64_800), "63 KB");
+        assert_eq!(memory_words(712_800), "696 KB");
         for l in detail_levels() {
-            let bytes = l.max_probes as u64 * 3392 + 64_800;
+            let bytes = l.max_probes as u64 * 3392 + 712_800;
             let words = l.words();
             println!("{:<7} {:>5.2} m  {:>6} probes  {}", l.name, l.spacing_m, l.max_probes, words);
             assert!(words.contains(&memory_words(bytes)), "{}: {words:?} lacks {}", l.id, memory_words(bytes));
@@ -439,7 +440,7 @@ pub(crate) mod tests {
             println!("        the atlas at the cap: {real} B, {} more than the words", real - bytes);
             assert!(real >= bytes && real - bytes <= one_row_each, "{}: atlas {real} B against {bytes} B", l.id);
         }
-        assert_eq!(AtlasLayout::for_probes(0).texel_count() as u64 * 8, AMBIENT_ROW_BYTES);
+        assert_eq!(AtlasLayout::for_probes(0).texel_count() as u64 * 8, ROOM_ROWS_BYTES);
     }
 
     /// Each level's spacing reaches every room that fits its per-room cap (a

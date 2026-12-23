@@ -23,6 +23,7 @@ import os
 import sys
 import time
 
+import bmesh
 import bpy
 import numpy as np
 
@@ -40,11 +41,13 @@ def say(*words):
 
 class Model:
     """One model: `size` is its width, height and depth in metres, the same numbers as its row's
-    `size` in data/machines/*.ron. `px` is the side of its pictures."""
+    `size` in data/machines/*.ron. `px` is the side of its colour picture. Its triangles are held to
+    its size's budget (docs/design/simready-props.md, section 9)."""
 
-    def __init__(self, name, size, px=1024, max_triangles=15000):
+    def __init__(self, name, size, px=1024):
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        self.name, self.px, self.max_triangles = name, px, max_triangles
+        self.name, self.px = name, px
+        self.max_triangles = 3000 if max(size) < 0.4 else 10000 if max(size) <= 1.2 else 25000
         self.w, self.h, self.d = size
         self.front = -self.d / 2
         self.parts, self.mats, self.bumpy = [], {}, False
@@ -95,9 +98,42 @@ class Model:
         self.mats[key] = m
         return m
 
+    def rings(self, name, key, at, stops):
+        """A surface called `name`: the row `key`, its colour painted in rings round the front to
+        back line through `at`. `stops` are (metres from that line, colour), nearest first. For what
+        is seen THROUGH a thing the game draws solid: a washing machine's drum behind its glass."""
+        m = self.surface(key).copy()
+        m.name = name
+        self.mats[name] = m
+        nt = m.node_tree
+        off = nt.nodes.new("ShaderNodeVectorMath")
+        off.operation = "SUBTRACT"
+        off.inputs[1].default_value = at
+        flat = nt.nodes.new("ShaderNodeVectorMath")
+        flat.operation = "MULTIPLY"
+        flat.inputs[1].default_value = (1, 0, 1)
+        far = nt.nodes.new("ShaderNodeVectorMath")
+        far.operation = "LENGTH"
+        share = nt.nodes.new("ShaderNodeMath")
+        share.operation = "DIVIDE"
+        share.inputs[1].default_value = stops[-1][0]
+        ramp = nt.nodes.new("ShaderNodeValToRGB")
+        for i, (r, colour) in enumerate(stops):
+            e = ramp.color_ramp.elements[0] if i == 0 else ramp.color_ramp.elements.new(r / stops[-1][0])
+            e.position, e.color = r / stops[-1][0], (*colour, 1)
+        # The ramp starts with an element at 1 of its own, now beside the last stop.
+        ramp.color_ramp.elements.remove(ramp.color_ramp.elements[-1])
+        nt.links.new(nt.nodes.new("ShaderNodeTexCoord").outputs["Object"], off.inputs[0])
+        nt.links.new(off.outputs["Vector"], flat.inputs[0])
+        nt.links.new(flat.outputs["Vector"], far.inputs[0])
+        nt.links.new(far.outputs["Value"], share.inputs[0])
+        nt.links.new(share.outputs[0], ramp.inputs[0])
+        nt.links.new(ramp.outputs["Color"], nt.nodes.get("Principled BSDF").inputs["Base Color"])
+
     # ---- Shapes ---------------------------------------------------------------------------------
 
-    def _finish(self, surface, bevel=0.0, segs=3):
+    def _finish(self, surface, bevel=0.0, segs=None):
+        segs = segs or (2 if bevel < 0.006 else 3)  # a small edge is a pixel or two: two steps round it
         o = bpy.context.object
         o.data.materials.clear()
         o.data.materials.append(self.surface(surface))
@@ -111,7 +147,7 @@ class Model:
         self.parts.append(o)
         return o
 
-    def box(self, surface, size, at, bevel=0.0, segs=3):
+    def box(self, surface, size, at, bevel=0.0, segs=None):
         """A box, `size` along x, y and z, its middle at `at`, its edges rounded by `bevel`."""
         bpy.ops.mesh.primitive_cube_add(size=1, location=at)
         bpy.context.object.scale = size
@@ -136,9 +172,16 @@ class Model:
         return self._finish(surface)
 
     def dome(self, surface, r, deep, at, along="y", seg=48, rings=24):
-        """A round pillow of radius `r` standing out `deep` on both sides, facing `along`."""
+        """A round pillow of radius `r` standing out `deep` from `at`, facing `along`: its front half (y
+        is the way to the front); the back would be inside the thing it stands on."""
         turn = {"x": (0, math.radians(90), 0), "y": (math.radians(90), 0, 0), "z": (0, 0, 0)}[along]
         bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=at, segments=seg, ring_count=rings, rotation=turn)
+        back = bpy.context.object.data
+        cut = bmesh.new()
+        cut.from_mesh(back)
+        bmesh.ops.delete(cut, geom=[v for v in cut.verts if v.co.z < -1e-4], context="VERTS")
+        cut.to_mesh(back)
+        cut.free()
         bpy.context.object.scale = (1, 1, deep / r)
         return self._finish(surface)
 
@@ -183,12 +226,13 @@ class Model:
         say("written")
 
     def _bake(self, o):
-        """The pictures, each baked from the surfaces' own settings with Cycles on the processor."""
+        """The pictures, each baked from the surfaces' own settings with Cycles on the processor. Each
+        part's colour runs on far past its own edge (the EXTEND margin): the game's smaller copies
+        average what lies beside a part, and black there would draw a dark line round it."""
         sc = self.scene
         sc.render.engine, sc.cycles.device, sc.cycles.seed = "CYCLES", "CPU", 0
         sc.cycles.use_denoising = False
         sc.render.threads_mode, sc.render.threads = "FIXED", ARGS["threads"]
-        margin = max(4, self.px // 128)
         mats = [m for m in o.data.materials]
         emits, targets = {}, {}
         for m in mats:
@@ -211,9 +255,7 @@ class Model:
                 nt.links.new(emits[m.name].outputs[0], out.inputs["Surface"])
                 targets[m.name].image = img
                 nt.nodes.active = targets[m.name]
-            bpy.ops.object.bake(type="EMIT", margin=margin * px // self.px)
-            if px != self.px:
-                img.scale(self.px, self.px)
+            bpy.ops.object.bake(type="EMIT", margin=px // 8, margin_type="EXTEND")
             say("baked", name)
             return img
 
@@ -234,22 +276,24 @@ class Model:
             m.node_tree.links.new(ao.outputs["AO"], em)
 
         base = bake("base", True, 1, from_input("Base Color"))
-        # How open each spot is changes slowly, so it is baked at half the size and stretched.
-        grey = [bake("open", False, 16, openness, self.px // 2), bake("rough", False, 4, from_input("Roughness")),
-                bake("metal", False, 1, from_input("Metallic"))]
-        n = self.px * self.px * 4
+        # Half the colour's size: the game keeps no more of these three (model_materials.rs,
+        # SURFACE_PX), and they change slowly over a part.
+        half = self.px // 2
+        grey = [bake("open", False, 16, openness, half), bake("rough", False, 4, from_input("Roughness"), half),
+                bake("metal", False, 1, from_input("Metallic"), half)]
+        n = half * half * 4
         orm = np.ones(n, dtype=np.float32)
         for k, g in enumerate(grey):
             v = np.empty(n, dtype=np.float32)
             g.pixels.foreach_get(v)
             orm[k::4] = v[0::4]
-        packed = bpy.data.images.new(self.name + "_orm", self.px, self.px)
+        packed = bpy.data.images.new(self.name + "_orm", half, half)
         packed.colorspace_settings.name = "Non-Color"
         packed.pixels.foreach_set(orm)
         packed.update()
         pictures = {"base": base, "orm": packed}
         if self.bumpy:
-            img = bpy.data.images.new(self.name + "_normal", self.px, self.px)
+            img = bpy.data.images.new(self.name + "_normal", half, half)
             img.colorspace_settings.name = "Non-Color"
             sc.cycles.samples = 8
             for m in mats:
@@ -258,7 +302,7 @@ class Model:
                 nt.links.new(nt.nodes.get("Principled BSDF").outputs[0], out.inputs["Surface"])
                 targets[m.name].image = img
                 nt.nodes.active = targets[m.name]
-            bpy.ops.object.bake(type="NORMAL", normal_space="TANGENT", margin=margin)
+            bpy.ops.object.bake(type="NORMAL", normal_space="TANGENT", margin=half // 8, margin_type="EXTEND")
             say("baked normal")
             pictures["normal"] = img
         return pictures

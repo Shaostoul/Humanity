@@ -50,7 +50,8 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 | 1a, 1b Temporal anti-aliasing, hashed alpha | **Built** |
 | 1c Edges only (SMAA) | Not built |
 | 2 Render scale and upscaling | Not built |
-| 3 Reflections | **Mirrors only.** Metal, glass, polished floors and wet ground reflect nothing |
+| 0 A model file's own material | **Built 2026-12-22** for the home's machines and furniture ([blender-models.md](blender-models.md) section 3). Not yet: glow, see-through glass, plants and decorations |
+| 3 Reflections | **Mirrors, and 3a for models** (2026-12-22): a model's metal and gloss reflect its room as an empty box, its ceiling panels as squares, and the ring's open deck (`86-shiny.wgsl`). Polished walls and floors, wet ground and other furniture in a reflection wait for 3b and 3c |
 | 4 Skin, cloth, clearcoat, eyes, teeth | Not built |
 | 5 Real light units, eye adaptation, bloom, HDR output | Not built. `bloom.rs` is compiled and never applied; the one tonemap (hdr-scene-target.md increment 5) comes first |
 | 6 Decals | Not built (the "decal" in the terrain code is a road's height above the ground) |
@@ -60,17 +61,16 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 
 **Two gaps this plan did not list:**
 
-- **A model file's own material.** The game reads only a model's first primitive and its base colour
-  picture (`decode_base_color_texture` in `src/assets/mod.rs`), so its metal, gloss, relief and glow are
-  dropped, and every machine model draws matt. The model viewer in Files already reads them all
-  (`src/gui/model_view/gpu.rs`). This is rung 0 below.
+- **A model file's own material.** The game read only a model's base colour picture, so its metal, gloss,
+  relief and glow were dropped, and every machine model drew matt. This is rung 0, built the same day but
+  for the glow. (Still only the first primitive of the first mesh.)
 - **Particles are mostly unused.** `data/particles.ron` defines 15 effects; play uses seven (rain, snow,
   dust, sparks, drifting leaves, dive bubbles, space dust). Fire, smoke, explosion, engine exhaust,
   welding, healing, magic sparkle and bubbles are never started. The sprites are flat, take no light from
   lamps and cut hard edges where they meet a surface.
 
-**The order from here.** Rung 0, a model's own material, together with rung 3a and 3b, because metal with
-nothing to reflect draws dark. Then 5 (one brightness, then bloom), 9's ambient occlusion, 6, 9's
+**The order from here.** Rung 0 and rung 3a for models are built. Then 3b, so that metal also shows what
+stands beside it and floors can be polished; then 5 (one brightness, then bloom), 9's ambient occlusion, 6, 9's
 volumetric fog, 4, 7, 8, 1c, 2, 5c. Upscaling moves back because he plays at native resolution. Nothing is
 dropped.
 

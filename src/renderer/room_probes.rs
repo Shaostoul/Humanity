@@ -311,11 +311,19 @@ impl Lattice {
 /// (`room_probes_gpu` warns).
 pub const MAX_AMBIENT_ROOMS: usize = ATLAS_WIDTH as usize;
 
+/// THE ROOMS' FACES (2026-12-22, 85-room-gi.wgsl "WHAT A SHINY THING SEES OF ITS ROOM"): what each of
+/// a room's six faces sends back, `FACE_N` spots a side with a border of one, six tiles side by side
+/// a room, in `FACE_TILE` rows just above the ambient row.
+pub const FACE_TILE: u32 = 10;
+/// Rooms that keep their faces: the first ones, your own (a neighbour's rooms come after them).
+pub const FACE_ROOMS: u32 = ATLAS_WIDTH / (6 * FACE_TILE);
+
 /// Where each probe's two tiles live. The irradiance tiles fill the top of the
 /// atlas row by row; the depth tiles start below them at `depth_y0`; the last
 /// row (`amb_y0`) is the AMBIENT ROW, one texel per room holding its ambient
-/// colour (`room_ambient`), texel x = the room's index. A layout for 0 probes
-/// is that one row alone: the Ambient level's whole atlas.
+/// colour (`room_ambient`), texel x = the room's index, and the rooms' faces (`FACE_TILE` rows,
+/// from `faces_y0`) stand just above it. A layout for 0 probes is those rows alone: the Ambient
+/// level's whole atlas.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AtlasLayout {
     pub width: u32,
@@ -323,6 +331,8 @@ pub struct AtlasLayout {
     pub irr_per_row: u32,
     pub depth_per_row: u32,
     pub depth_y0: u32,
+    /// The rooms' faces (always the `FACE_TILE` rows above the last; the shaders read them so).
+    pub faces_y0: u32,
     /// The ambient row (always `height - 1`; the shaders read it so).
     pub amb_y0: u32,
     pub probes: u32,
@@ -337,8 +347,9 @@ impl AtlasLayout {
         let irr_rows = probes.div_ceil(irr_per_row);
         let depth_rows = probes.div_ceil(depth_per_row);
         let depth_y0 = irr_rows * IRR_TILE;
-        let amb_y0 = depth_y0 + depth_rows * DEPTH_TILE;
-        AtlasLayout { width, height: amb_y0 + 1, irr_per_row, depth_per_row, depth_y0, amb_y0, probes }
+        let faces_y0 = depth_y0 + depth_rows * DEPTH_TILE;
+        let amb_y0 = faces_y0 + FACE_TILE;
+        AtlasLayout { width, height: amb_y0 + 1, irr_per_row, depth_per_row, depth_y0, faces_y0, amb_y0, probes }
     }
 
     /// Texel of the TOP-LEFT BORDER texel of probe `p`'s irradiance tile.
@@ -2627,11 +2638,12 @@ mod tests {
         }
         assert!(lat.total() > MAX_TOTAL_PROBES as u64, "the ship holds more than the budget: {}", lat.total());
         // THE AMBIENT ROW is the atlas's last row, below every tile, and a
-        // layout for no probes is that row alone (the Ambient level).
+        // layout for no probes is that row and the rooms' faces above it alone (the Ambient level).
         assert_eq!(l.amb_y0, l.height - 1);
-        assert!(l.depth_origin(483).1 + DEPTH_TILE <= l.amb_y0, "the last depth tile ends above the ambient row");
+        assert_eq!(l.faces_y0, l.amb_y0 - FACE_TILE);
+        assert!(l.depth_origin(483).1 + DEPTH_TILE <= l.faces_y0, "the last depth tile ends above the faces");
         let none = AtlasLayout::for_probes(0);
-        assert_eq!((none.height, none.amb_y0, none.probes), (1, 0, 0), "{none:?}");
+        assert_eq!((none.height, none.amb_y0, none.probes), (FACE_TILE + 1, FACE_TILE, 0), "{none:?}");
     }
 
     // ── THE ROOM'S AMBIENT COLOUR (2026-10-21) ──

@@ -2,11 +2,11 @@
 # Proportions are the common ones of a full-size European front loader (a 60 cm kitchen module, a
 # door about 0.36 m across low enough to reach into, the controls in a band under the top). No
 # maker's design, name or mark. docs/design/blender-models.md
-import math, os, sys
+import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from hos_model import Model
 
-m = Model("washer", size=(0.60, 0.85, 0.60), px=1024, max_triangles=15000)
+m = Model("washer", size=(0.60, 0.85, 0.60))
 W, H, D = m.w, m.h, m.d
 F = m.front + 0.03  # the cabinet's front face; the door stands out from it
 
@@ -35,16 +35,18 @@ for i in range(4):
     m.cyl("chrome", 0.0085, 0.010, (0.175 + i * 0.028, F - 0.011, 0.768), "y", 24, 0.002)
     m.box("seam", (0.014, 0.002, 0.002), (0.175 + i * 0.028, F - 0.008, 0.750))
 
-# The door: a chrome ring, a rubber seal, a domed dark window with the drum's rim behind it.
+# The door: a chrome ring, a rubber seal, a domed dark window. The game draws glass solid, so the drum
+# behind it is painted on it, as dim as it is through smoked glass: the back plate, the dark of the
+# drum, its steel rim. Real bars and rings there read as bolts on the window.
 C = 0.405
+m.rings("door_glass", "dark_glass", (0, F, C), [
+    (0.000, (0.034, 0.035, 0.037)), (0.045, (0.030, 0.031, 0.033)), (0.080, (0.012, 0.013, 0.015)),
+    (0.106, (0.010, 0.011, 0.013)), (0.110, (0.085, 0.086, 0.088)), (0.117, (0.060, 0.061, 0.063)),
+    (0.121, (0.016, 0.017, 0.019)), (0.148, (0.020, 0.022, 0.025))])
 m.cyl("seam", 0.212, 0.010, (0, F - 0.002, C), "y", 64, 0.002)
 m.ring("chrome", 0.180, 0.026, (0, F - 0.014, C), "y", 64, 14, 0.9)
-m.ring("rubber", 0.150, 0.010, (0, F - 0.020, C), "y", 56, 10)
-m.dome("dark_glass", 0.148, 0.0325, (0, F - 0.006, C))
-m.ring("steel", 0.112, 0.0035, (0, F - 0.0275, C), "y", 48, 8)
-for i in range(3):
-    a = math.radians(90 + 120 * i)
-    m.cyl("steel", 0.010, 0.006, (math.cos(a) * 0.082, F - 0.0335, C + math.sin(a) * 0.082), "y", 20, 0.002)
+m.ring("rubber", 0.150, 0.010, (0, F - 0.020, C), "y", 56, 8)
+m.dome("door_glass", 0.148, 0.0325, (0, F - 0.006, C))
 m.box("chrome", (0.020, 0.026, 0.085), (0.196, F - 0.036, C), 0.008, 4)  # the handle
 m.box("seam", (0.018, 0.018, 0.090), (-0.212, F - 0.010, C), 0.004)      # the hinge
 
