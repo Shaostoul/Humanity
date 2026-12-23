@@ -347,19 +347,13 @@ pub fn fog_passes(tau: f32, share: f32) -> f32 {
     (-tau * share.clamp(0.0, 1.0)).exp()
 }
 
-/// What a sky ray shows: the dome's light (its tone-mapped in-scatter
-/// `mapped`, capped by the sky's coverage, as the old straight blend capped
-/// it) plus what lies behind passed through the body's coverage. Twin of the
-/// premultiplied output of `atmosphere_scattering` and the Shell pipeline's
-/// blend (One, OneMinusSrcAlpha).
-pub fn dome_over(behind: [f32; 3], mapped: [f32; 3], alpha_sky: f32, alpha_body: f32) -> [f32; 3] {
-    let cap = alpha_sky;
-    let mut out = [0.0; 3];
-    for c in 0..3 {
-        let rgb = (mapped[c] / cap.max(1.0e-3)).clamp(0.0, 1.0);
-        out[c] = rgb * cap + behind[c] * (1.0 - alpha_body);
-    }
-    out
+/// The light a sky ray carries: the dome's own in-scattered light plus what
+/// lies behind passed through the body's coverage. Twin of the premultiplied
+/// output of `atmosphere_scattering` and the Shell pipeline's blend (One,
+/// OneMinusSrcAlpha). All of it is light since 2026-12-22; the present pass
+/// shows it through the one tone curve.
+pub fn dome_over(behind: [f32; 3], sky_light: [f32; 3], alpha_body: f32) -> [f32; 3] {
+    std::array::from_fn(|c| sky_light[c] + behind[c] * (1.0 - alpha_body))
 }
 
 #[cfg(test)]
@@ -601,6 +595,7 @@ mod sky_dome_tests {
     //! Moon, fog, another body's shells, and the frame body from low orbit.
     use super::*;
     use crate::renderer::atmosphere;
+    use crate::renderer::tone_curve::{tone_curve_inverse, tone_curve_rgb};
 
     /// A direction from its elevation and azimuth (degrees; azimuth 0 = +X,
     /// 90 = -Z), in a frame whose local up is +Y.
@@ -617,11 +612,6 @@ mod sky_dome_tests {
         0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
     }
 
-    /// The pipeline's ACES curve (30-atmosphere.wgsl, clamped).
-    fn aces(x: f32) -> f32 {
-        ((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)).clamp(0.0, 1.0)
-    }
-
     /// The grey transmittance of Earth's air from the ground to space at an
     /// elevation, and the dome's coverage from it.
     fn grey_t(elev_deg: f64) -> f32 {
@@ -631,13 +621,14 @@ mod sky_dome_tests {
         (t[0] + t[1] + t[2]) / 3.0
     }
 
-    /// The Moon as the celestial pass draws it before any air, linear: the
+    /// The Moon's light as the celestial pass draws it before any air: the
     /// night capture of BUG-212 (Silverdale, 2026-10-21, a 79% lit Moon 42
-    /// degrees up) reads the mean of its lit disc at 0.177 linear luminance
-    /// (sRGB 108), through the dome's grey on that line (at night the
-    /// coverage there is the plain transmittance).
+    /// degrees up) reads the mean of its lit disc at 0.177 of display white
+    /// (sRGB 108), taken back through the tone curve to the light that shows
+    /// so, then through the dome's grey on that line (at night the coverage
+    /// there is the plain transmittance).
     fn moon_above_the_air() -> f32 {
-        0.177 / grey_t(42.0)
+        tone_curve_inverse(0.177) / grey_t(42.0)
     }
 
     /// A DAYTIME MOON SHOWS THROUGH THE BLUE SKY (2026-10-21, BUG-212's list).
@@ -645,7 +636,7 @@ mod sky_dome_tests {
     /// Sun 30 degrees up and a gibbous Moon 35 degrees up 110 degrees round
     /// the sky from it (the geometry of a late-afternoon waxing Moon). The sky
     /// beside the Moon is the dome's own (the sky-view table at the dome's
-    /// exposure, through the pipeline's ACES curve); the Moon is the
+    /// exposure); the Moon is the
     /// celestial pass's, before any air (`moon_above_the_air`). What shows is
     /// [`dome_over`] with [`dome_cover`]'s two coverages.
     ///
@@ -682,11 +673,8 @@ mod sky_dome_tests {
             sun_el.to_radians().sin() as f32,
             &ms,
         );
-        let mapped = [
-            aces(sky[0] * crate::renderer::sky_ambient::SKY_LUT_EXPOSURE),
-            aces(sky[1] * crate::renderer::sky_ambient::SKY_LUT_EXPOSURE),
-            aces(sky[2] * crate::renderer::sky_ambient::SKY_LUT_EXPOSURE),
-        ];
+        let sky_light = sky.map(|c| c * crate::renderer::sky_ambient::SKY_LUT_EXPOSURE);
+        let shown = tone_curve_rgb(sky_light);
         let alpha = 1.0 - grey_t(moon_el);
         // The dome's day term at the camera (30-atmosphere.wgsl `day`), on the ground.
         let mu = DVec3::Y.dot(sun) as f32;
@@ -694,10 +682,10 @@ mod sky_dome_tests {
         let day = t * t * (3.0 - 2.0 * t);
         let cover_disc = sky_disc_cover(moon.as_vec3(), [moon.x as f32, moon.y as f32, moon.z as f32, 0.0045], 1.0e-4, true);
         assert!(cover_disc > 0.99, "the Moon's centre is inside its disc: {cover_disc}");
-        let (a_sky, a_body) = dome_cover(alpha, lum(mapped), day, cover_disc, false);
+        let (a_sky, a_body) = dome_cover(alpha, lum(shown), day, cover_disc, false);
         let m = moon_above_the_air();
-        let on_moon = lum(dome_over([m; 3], mapped, a_sky, a_body));
-        let beside = lum(dome_over([0.0; 3], mapped, a_sky, a_sky));
+        let on_moon = lum(dome_over([m; 3], sky_light, a_body));
+        let beside = lum(dome_over([0.0; 3], sky_light, a_sky));
         let c_day = (on_moon - beside) / beside;
         println!("daytime Moon contrast {c_day:.3} ({on_moon:.4} against {beside:.4})");
         assert!(
@@ -705,12 +693,13 @@ mod sky_dome_tests {
             "a gibbous Moon 35 degrees up, 110 degrees from a Sun 30 degrees up: contrast {c_day:.4} against the sky beside it ({on_moon:.4} against {beside:.4}, coverage {a_body:.3} over it, {a_sky:.3} beside it)"
         );
         // At night the same Moon stands out far more: the sky is near black.
+        let night = [tone_curve_inverse(0.002); 3];
         let (n_sky, n_body) = dome_cover(alpha, 0.002, 0.0, cover_disc, false);
-        let night_beside = lum(dome_over([0.0; 3], [0.002; 3], n_sky, n_sky)).max(1.0e-4);
-        let c_night = (lum(dome_over([m; 3], [0.002; 3], n_sky, n_body)) - night_beside) / night_beside;
+        let night_beside = lum(dome_over([0.0; 3], night, n_sky)).max(1.0e-4);
+        let c_night = (lum(dome_over([m; 3], night, n_body)) - night_beside) / night_beside;
         assert!(c_day < c_night, "the day sky lowers the Moon's contrast: {c_day} by day, {c_night} at night");
         // The stars stay hidden by day: off the disc the coverage is the day rule's.
-        let (star_sky, star_cover) = dome_cover(alpha, lum(mapped), day, 0.0, false);
+        let (star_sky, star_cover) = dome_cover(alpha, lum(shown), day, 0.0, false);
         assert!(star_sky >= 0.985 && star_cover == star_sky, "a star beside the Moon is still hidden: {star_cover}");
     }
 
@@ -834,10 +823,10 @@ mod sky_dome_tests {
         assert!(atmo.contains("fn sky_disc_cover(rd: vec3<f32>, applies: bool) -> f32"), "30-atmosphere.wgsl has no sky_disc_cover");
         assert!(atmo.contains("let alpha_body = mix(alpha_sky, alpha, sky_disc_cover(rd, cam_inside && !hits_surface));"), "the dome does not let the disc through");
         assert!(atmo.contains("let fog_pass = select(1.0, exp(-tau_fog * clamp(camera.light1_spot.y, 0.0, 1.0)), !hits_surface);"), "the fog does not cover what is behind it");
-        // Premultiplied: the sky's light is rgb * cap, and since 2026-10-21 the
+        // Premultiplied: the sky's own light, with nothing taken off for coverage; since 2026-10-21 the
         // Sun's disc (sun_disc.rs) is mixed into it by its coverage.
         assert!(
-            atmo.contains("var out_rgb = rgb * cap;") && atmo.contains("return vec4<f32>(out_rgb, out_a);"),
+            atmo.contains("var out_rgb = radiance_fog * haze_scale;") && atmo.contains("return vec4<f32>(light_out(out_rgb), out_a);"),
             "the dome's output is not premultiplied"
         );
         assert!(atmo.contains("let lsun = layer_sun();"), "the air is lit by the camera's sun");

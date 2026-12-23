@@ -63,7 +63,7 @@ impl GodrayPass {
     pub fn new(device: &wgpu::Device, scene_format: wgpu::TextureFormat) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Godray Shader"),
-            source: wgpu::ShaderSource::Wgsl(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/godrays.wgsl")).into()),
+            source: wgpu::ShaderSource::Wgsl(super::tone_curve::with_curve(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/godrays.wgsl"))).into()),
         });
 
         let bind_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -120,15 +120,14 @@ impl GodrayPass {
                 entry_point: Some("fs_main"),
                 targets: &[Some(wgpu::ColorTargetState {
                     format: scene_format,
-                    // SCREEN blend (v0.897, was plain additive): out = src *
-                    // (1 - dst) + dst. Dark sky receives the full shafts;
-                    // already-bright pixels (sunlit cloud decks) receive
-                    // almost nothing, so the rays can never blow a white
-                    // cloud out further (operator: "god rays are blowing out
-                    // the clouds with super white").
+                    // Light adds (2026-12-22). The target used to hold screen colours, where a
+                    // plain add blew sunlit clouds out (operator, v0.897: "god rays are blowing
+                    // out the clouds with super white") and a screen blend stood in for the tone
+                    // curve. The curve now runs after every pass and flattens bright pixels
+                    // itself, so a shaft still barely shows over a sunlit cloud.
                     blend: Some(wgpu::BlendState {
                         color: wgpu::BlendComponent {
-                            src_factor: wgpu::BlendFactor::OneMinusDst,
+                            src_factor: wgpu::BlendFactor::One,
                             dst_factor: wgpu::BlendFactor::One,
                             operation: wgpu::BlendOperation::Add,
                         },

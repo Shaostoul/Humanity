@@ -187,6 +187,7 @@ Only one GPU rig may run at a time.
 - Verify: `firepoi-night-10m`. Expect a warm pool brighter on the side the flames are on. Measured gates: ground chromaticity 1700 to 2100 K CCT; the flicker series from the 64-frame capture peaks between 3.5 and 10 Hz for a 5 cm wick.
 
 **F5. Linear HDR frame (gate for "flame reads as light").** Flagged: may exceed one session.
+- **The first two parts are built** (2026-12-22, [hdr-scene-target.md](hdr-scene-target.md) increment 5): the scene target holds light and one curve follows every layer. The glow is next (renderer-roadmap.md rung 5b).
 - Technique: an Rgba16Float scene target, one tone map after every layer, and multi-mip energy-conserving bloom (Jimenez 2014), wiring in the dormant bloom.rs.
 - This is W5 of docs/design/environment-program.md:807, which says the layers cannot be converted piecemeal. Coordinate with that lane rather than doing a fire-only version.
 - Files: src/renderer/surface.rs, mod.rs, bloom.rs, pbr/80-fragment-shared.wgsl, particles.wgsl.

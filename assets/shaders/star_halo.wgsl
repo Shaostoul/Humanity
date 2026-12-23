@@ -132,6 +132,7 @@ fn fs_main(input: HaloOutput) -> @location(0) vec4<f32> {
     // camera.sun_color.y: what twilight leaves of the brightest stars
     // (sky_frame::twilight_fades; they outlast the rest of the field).
     let intensity = input.amplitude * shape * camera.sun_color.y;
-    // Additive blend (ONE, ONE): output = halo + whatever is behind.
-    return vec4<f32>(input.color * intensity, 1.0);
+    // Additive blend (ONE, ONE): output = halo + whatever is behind. The amplitude is what shows
+    // on a black sky, turned back into light (pbr/07-tone-curve.wgsl, compiled in front).
+    return vec4<f32>(tone_curve_inverse(input.color * intensity), 1.0);
 }

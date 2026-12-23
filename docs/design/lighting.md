@@ -6,7 +6,8 @@ as real hemispheric irradiance from the sky table (v0.1104), room lights as data
 cones (v0.639) and line lights (v0.786), no cap on the light count (v0.782) with optional screen-tile
 lists for up to 2048 lights (v0.951), per-room bounced light probes (room GI, 2026-09-27), shadows
 from the Sun (a far map plus a near tile, 2026-11-10) and from room lights, ambient occlusion
-(v0.901, rebuilt v0.1100), a linear Rgba16Float scene target (2026-09-28). Not built: light in real
+(v0.901, rebuilt v0.1100), a scene target that holds light, shown through one tone curve
+(2026-12-22). Not built: light in real
 units (lumens, lux), a physical camera, exposure control and eye adaptation, bloom, HDR display
 output, and emissive surfaces that light their surroundings.
 
@@ -138,20 +139,17 @@ calls: the Sun term (Cook-Torrance GGX, `evaluate_light`, `50-brdf.wgsl:11`) tim
 terminator gate (v0.1052, so the night side of a planet takes no sun); the shadow tint; light
 through frosted film; the Moon fill; the room lights; the indirect term (sky or floor, plus room GI
 indoors, times the material's `ao`, which occludes the hemisphere and nothing else, v0.1104);
-emission; screens (type 24) replace the result; aerial haze (`aerial_apply`) and the underwater fog;
-then the tonemap. Screen-space ambient occlusion (`ssao.rs`, v0.901, rebuilt v0.1100 for BUG-062) is
+emission; screens (type 24) replace the result; aerial haze (`aerial_apply`) and the underwater fog.
+The result is light: the tone curve is the present pass's (section 2.8). Screen-space ambient occlusion (`ssao.rs`, v0.901, rebuilt v0.1100 for BUG-062) is
 a separate full-screen pass after the light shafts that darkens creases and tree bases in the
 celestial pass's colour (terrain and vegetation). Setting: "Ambient occlusion".
 
 ### 2.8 Exposure and tonemapping
 
-There is no exposure control. Each material ends with a fixed ACES curve fit (a = 2.51, b = 0.03,
-c = 2.43, d = 0.59, e = 0.14) inside `frag_tail`, written into a linear Rgba16Float scene target
-([hdr-scene-target.md](hdr-scene-target.md), increments 1 to 4, built 2026-09-28). The present pass
-(`assets/shaders/present.wgsl`) dithers once and adds the Sun's glare by undoing the curve,
-adding, and reapplying it; its `aces_inv` is kept in lockstep with `aces_inverse`
-(`80-fragment-shared.wgsl:686`). Increment 5,
-"the one tonemap" (linear radiance behind a runtime flag), is next. Several fixed exposures live in
+There is no exposure control yet. Every scene shader writes light into an `Rgba16Float` scene
+target, and the present pass (`assets/shaders/present.wgsl`) adds the Sun's glare and shows the
+frame through one tone curve, a fixed ACES fit written once in `pbr/07-tone-curve.wgsl`
+([hdr-scene-target.md](hdr-scene-target.md), built 2026-12-22). Several fixed exposures live in
 the sky and water code (`ATMO_EXPOSURE` 4.0, `SKY_LUT_EXPOSURE` 15, `WATER_SKY_LUT_EXPOSURE` 15).
 
 ## 3. Data and modding

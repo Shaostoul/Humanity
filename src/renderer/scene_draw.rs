@@ -147,10 +147,11 @@ impl Renderer {
                     view: &view, depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
+                        // A dark blue-grey as it shows, written as the light that shows so.
                         load: wgpu::LoadOp::Clear(wgpu::Color {
-                            r: 0.1,
-                            g: 0.1,
-                            b: 0.15,
+                            r: tone_curve::tone_curve_inverse(0.1) as f64,
+                            g: tone_curve::tone_curve_inverse(0.1) as f64,
+                            b: tone_curve::tone_curve_inverse(0.15) as f64,
                             a: 1.0,
                         }),
                         store: wgpu::StoreOp::Store,

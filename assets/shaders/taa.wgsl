@@ -34,11 +34,6 @@ struct TaaParams {
     //     switch off), y = sharpening 0..1, z = the Dev page view (0 the picture, 1 motion,
     //     2 the history's weight, 3 the responsive mask), w = the smallest share of this frame.
     ctl: vec4<f32>,
-    // x = 1 weights the blend by 1 / (1 + luma) (Karis), for when the scene target turns linear
-    //     (hdr-scene-target.md increment 5); 0 while it holds display values. yzw spare.
-    extra: vec4<f32>,
-    // Spare, keeps the matrix 16-byte aligned for every backend.
-    pad: vec4<f32>,
     // A sky pixel's place last frame: the previous celestial view-projection (in this frame's
     // render space) times the inverse of this frame's, both unjittered, applied to the pixel at
     // the far plane.
@@ -66,14 +61,27 @@ fn ycocg_to_rgb(c: vec3<f32>) -> vec3<f32> {
     return vec3<f32>(c.x + c.y - c.z, c.x + c.z, c.x - c.y - c.z);
 }
 
-fn clamp_px(p: vec2<i32>) -> vec2<i32> {
-    return clamp(p, vec2<i32>(0, 0), vec2<i32>(params.size.xy) - vec2<i32>(1, 1));
+// ── THE SPACE THE BLEND WORKS IN (2026-12-22) ──
+// The scene target holds light, and light is the wrong thing to average over an edge: a lamp at 50
+// beside a wall at 0.2 stays a hard, crawling edge however many samples are taken, because one
+// sample in eight already shows as white. So the whole of the resolve and the sharpen work on
+// light squeezed by its brightest channel, m / (K + m), which keeps the colour's hue, runs from 0
+// to 1 as the present's curve does, and is undone exactly at the end (Karis 2014's reversible tone
+// map, applied to the values rather than to the weights, so the clip box and the Catmull-Rom taps
+// are in the same space). K = 0.25 puts its middle where the present's curve has its own. The
+// history textures hold squeezed values; half floats next to 1 cap the light that comes back at
+// about 500, seventy times what the display shows as white.
+const SQUEEZE_K: f32 = 0.25;
+fn squeeze(c: vec3<f32>) -> vec3<f32> {
+    return c / (SQUEEZE_K + max(c.r, max(c.g, c.b)));
+}
+fn unsqueeze(s_in: vec3<f32>) -> vec3<f32> {
+    let s = clamp(s_in, vec3<f32>(0.0), vec3<f32>(0.9995));
+    return s * (SQUEEZE_K / (1.0 - max(s.r, max(s.g, s.b))));
 }
 
-// The Karis weight: 1 / (1 + luma) when switched on, so a single bright pixel cannot dominate
-// the blend and ghost (only meaningful once the target holds linear light).
-fn karis_w(c: vec3<f32>) -> f32 {
-    return select(1.0, 1.0 / (1.0 + c.x), params.extra.x > 0.5);
+fn clamp_px(p: vec2<i32>) -> vec2<i32> {
+    return clamp(p, vec2<i32>(0, 0), vec2<i32>(params.size.xy) - vec2<i32>(1, 1));
 }
 
 // The history at `uv` through a Catmull-Rom filter in five bilinear taps (the four corner taps of
@@ -143,7 +151,7 @@ fn cs_resolve(@builtin(global_invocation_id) gid: vec3<u32>) {
     for (var dy = -1; dy <= 1; dy = dy + 1) {
         for (var dx = -1; dx <= 1; dx = dx + 1) {
             let q = clamp_px(p + vec2<i32>(dx, dy));
-            let c = rgb_to_ycocg(max(textureLoad(scene_tex, q, 0).rgb, vec3<f32>(0.0)));
+            let c = rgb_to_ycocg(squeeze(light_out(textureLoad(scene_tex, q, 0).rgb)));
             m1 = m1 + c;
             m2 = m2 + c * c;
             if (dx == 0 && dy == 0) {
@@ -201,9 +209,7 @@ fn cs_resolve(@builtin(global_invocation_id) gid: vec3<u32>) {
         var alpha = params.ctl.w;
         alpha = mix(alpha, 0.25, clamp(speed_px / 24.0, 0.0, 1.0));
         alpha = max(alpha, clamp(here.z, 0.0, 1.0) * 0.85);
-        let wc = karis_w(cur) * alpha;
-        let wh = karis_w(hist) * (1.0 - alpha);
-        out = (cur * wc + hist * wh) / max(wc + wh, 1.0e-6);
+        out = mix(hist, cur, alpha);
         history_weight = 1.0 - alpha;
     }
     textureStore(history_out, p, vec4<f32>(max(ycocg_to_rgb(out), vec3<f32>(0.0)), history_weight));
@@ -225,6 +231,11 @@ fn vs_full(@builtin(vertex_index) i: u32) -> FullOut {
     return o;
 }
 
+// A Dev page view's colour as it should look, turned into the light the scene target holds.
+fn view_light(shown: vec3<f32>) -> vec4<f32> {
+    return vec4<f32>(tone_curve_inverse(shown), 1.0);
+}
+
 fn hist_at(p: vec2<i32>) -> vec3<f32> {
     return textureLoad(hist_cur, clamp_px(p), 0).rgb;
 }
@@ -239,24 +250,24 @@ fn fs_sharpen(in: FullOut) -> @location(0) vec4<f32> {
         // of a pixel, so rounding noise on a still surface stays black).
         let mv = textureLoad(motion_tex, clamp_px(p), 0);
         if (mv.w < 0.5) {
-            return vec4<f32>(0.0, 0.0, 0.25, 1.0);
+            return view_light(vec3<f32>(0.0, 0.0, 0.25));
         }
         let px = mv.xy * params.size.xy;
-        return vec4<f32>(clamp(abs(px) * 0.1, vec2<f32>(0.0), vec2<f32>(1.0)), select(0.0, 0.5, px.x < -0.05 || px.y < -0.05), 1.0);
+        return view_light(vec3<f32>(clamp(abs(px) * 0.1, vec2<f32>(0.0), vec2<f32>(1.0)), select(0.0, 0.5, px.x < -0.05 || px.y < -0.05)));
     }
     if (view == 2) {
         // How much of the picture is history (white) and how much this frame (black).
         let w = textureLoad(hist_cur, clamp_px(p), 0).a;
-        return vec4<f32>(w, w, w, 1.0);
+        return view_light(vec3<f32>(w));
     }
     if (view == 3) {
         let r = textureLoad(motion_tex, clamp_px(p), 0).z;
-        return vec4<f32>(r, r * 0.5, 0.0, 1.0);
+        return view_light(vec3<f32>(r, r * 0.5, 0.0));
     }
     let c = hist_at(p);
     let s = clamp(params.ctl.y, 0.0, 1.0);
     if (s <= 0.0) {
-        return vec4<f32>(c, 1.0);
+        return vec4<f32>(unsqueeze(c), 1.0);
     }
     let n = hist_at(p + vec2<i32>(0, -1));
     let so = hist_at(p + vec2<i32>(0, 1));
@@ -265,11 +276,11 @@ fn fs_sharpen(in: FullOut) -> @location(0) vec4<f32> {
     let mn = min(c, min(min(n, so), min(e, w)));
     let mx = max(c, max(max(n, so), max(e, w)));
     // The amount: large where the neighbourhood is flat, small where it already has contrast
-    // (the CAS shape), on display values (kept below 1 for the headroom term).
+    // (the CAS shape), on squeezed values, which stay below 1 for the headroom term.
     let mxc = max(mx, vec3<f32>(1.0e-4));
     let amp = sqrt(clamp(min(mn, max(vec3<f32>(1.0) - mx, vec3<f32>(0.0))) / mxc, vec3<f32>(0.0), vec3<f32>(1.0)));
     let peak = -1.0 / mix(8.0, 5.0, s);
     let wgt = amp * peak;
     let res = (c + (n + so + e + w) * wgt) / (vec3<f32>(1.0) + 4.0 * wgt);
-    return vec4<f32>(max(res, vec3<f32>(0.0)), 1.0);
+    return vec4<f32>(unsqueeze(res), 1.0);
 }

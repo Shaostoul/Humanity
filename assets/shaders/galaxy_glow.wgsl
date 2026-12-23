@@ -94,5 +94,7 @@ fn fs_main(input: GlowOutput) -> @location(0) vec4<f32> {
     // camera.sun_color.w is what twilight leaves of the Milky Way
     // (sky_frame::twilight_fades: it needs a fully dark sky, so it is the
     // first sky layer to go at dawn; 1 at night and in space).
-    return vec4<f32>(lin * glow_params.x * camera.sun_color.w, 1.0);
+    // The texels are what shows, so they are turned back into light (pbr/07-tone-curve.wgsl,
+    // compiled in front).
+    return vec4<f32>(tone_curve_inverse(lin * glow_params.x * camera.sun_color.w), 1.0);
 }

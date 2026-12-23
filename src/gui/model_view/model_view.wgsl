@@ -71,10 +71,6 @@ fn smith(n_dot_v: f32, n_dot_l: f32, rough: f32) -> f32 {
     return gv * gl;
 }
 
-fn aces(x: vec3<f32>) -> vec3<f32> {
-    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), vec3<f32>(0.0), vec3<f32>(1.0));
-}
-
 @fragment
 fn fs_main(in: VsOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
     // Every texture read and derivative first, while all the pixel's neighbours still run.
@@ -130,7 +126,7 @@ fn fs_main(in: VsOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f
     let hemi = mix(ground, sky, n.y * 0.5 + 0.5) * 0.6;
     color += hemi * (diffuse + f0 * 0.25) * occlusion;
     color += mat.emissive.rgb * emissive_sample;
-    color = aces(color);
+    color = tone_curve(color); // the scene's own curve (pbr/07-tone-curve.wgsl, compiled in front)
 
     var alpha = base.a;
     if (mat.params.w < 0.5) {

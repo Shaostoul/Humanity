@@ -26,6 +26,7 @@ parts are joined in that order into one source (`assembled_pbr_source`):
 |------|-------|
 | `00-bindings-vertex.wgsl` | Every uniform and binding declaration (groups 0 to 3) and the vertex entry `vs_main` |
 | `05-overrides.wgsl` | The `override` branch switches the pipelines set per class |
+| `07-tone-curve.wgsl` | The one tone curve, its inverse, and `light_out`, what every scene shader writes through |
 | `10-lighting-patterns.wgsl` | Lighting constants and helpers (the sun arrives through `CameraUniforms`) |
 | `20-surface-detail.wgsl` | Close-range planet surface detail for type 12 (ocean waves, land texture) |
 | `30-atmosphere.wgsl` | Analytic atmosphere scattering (type 14) |
@@ -91,7 +92,8 @@ boot (`pso_row`). Draw loops pick the pipeline by the object's class (`Pipeline:
    `shader_class` and its band test in the same change.
 3. **Add the branch** in that class's entry in `90-fragment-main.wgsl`: set `albedo`, `metallic`,
    `roughness`, `emissive_strength` (and the other values the entry hands to `frag_tail`) and fall
-   through to the shared lighting, or `return` a final colour if the material is not a lit surface.
+   through to the shared lighting, or `return` its light through `light_out` if the material is not a lit surface (never through the tone
+   curve: the present pass applies that once, to the whole picture).
    If `shader_class` sends a type to an entry that lacks its branch, the material draws without it
    and no error is raised in a release build (renderer.md).
 4. **Give it a named constant** beside the others in `src/renderer/materials.rs`, with a doc comment

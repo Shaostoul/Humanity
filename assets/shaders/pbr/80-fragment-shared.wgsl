@@ -489,7 +489,7 @@ fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec2<f32> 
 }
 
 // The shared PBR lighting tail every surface class ends with. Reads the
-// setup as the class entry left it and returns the final tone-mapped colour
+// setup as the class entry left it and returns the surface's finished light
 // with the output alpha. The locals below carry the fs_main names so the
 // moved text is verbatim.
 fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
@@ -883,26 +883,6 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // sits below sea level, not the interface itself.
     color = underwater_apply(color, in.world_position, false);
 
-    // ACES-like tone mapping (more filmic than Reinhard)
-    let a = 2.51;
-    let b = 0.03;
-    let c = 2.43;
-    let d = 0.59;
-    let e = 0.14;
-    color = clamp((color * (a * color + vec3<f32>(b))) / (color * (c * color + vec3<f32>(d)) + vec3<f32>(e)), vec3<f32>(0.0), vec3<f32>(1.0));
-
-    return vec4<f32>(color, out_alpha);
-}
-
-// The inverse of the tone curve above (the ACES fit, clamped): solve y = x (a x + b) / (x (c x + d)
-// + e) for x >= 0. A mirror's glass (type 24 with params2.y = 1, renderer/mirror.rs) reads a scene
-// view that already went through the curve and turns it back into light with this. LOCKSTEP with
-// the curve above and with `aces_inv` in present.wgsl: change one, change all three.
-fn aces_inverse(y_in: vec3<f32>) -> vec3<f32> {
-    let y = clamp(y_in, vec3<f32>(0.0), vec3<f32>(0.9995));
-    let qa = 2.43 * y - vec3<f32>(2.51);
-    let qb = 0.59 * y - vec3<f32>(0.03);
-    let qc = 0.14 * y;
-    let disc = max(qb * qb - 4.0 * qa * qc, vec3<f32>(0.0));
-    return max((-qb - sqrt(disc)) / (2.0 * qa), vec3<f32>(0.0));
+    // Light, not a screen colour: the one tone curve is the present pass's (07-tone-curve.wgsl).
+    return vec4<f32>(light_out(color), out_alpha);
 }
