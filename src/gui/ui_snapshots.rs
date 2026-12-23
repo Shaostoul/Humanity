@@ -6839,10 +6839,10 @@ fn snapshot_avatar_skills() {
 }
 
 /// A ring's air as it stands with nothing wrong, by docs/design/ship-life-support.md section 12.3's
-/// balance for the steel ship's 17,055 homes.
+/// balance for the steel ship's 16,577 homes.
 fn steady_air() -> humanity_systems::ship_air::ShipAirStatus {
     use humanity_systems::ship_air::{words, AirFlow, ShipAirStatus};
-    let flow = |key, kg_a_home: f32| AirFlow { key, kg_day: kg_a_home * 17_055.0 };
+    let flow = |key, kg_a_home: f32| AirFlow { key, kg_day: kg_a_home * 16_577.0 };
     ShipAirStatus {
         ring: 1,
         state: words::GOOD,
@@ -6872,7 +6872,7 @@ fn snapshot_colony() {
             let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
             state.build.ship_structure = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).ok();
         }
-        state.world.colony_plant = Some(humanity_systems::ship_power::ShipPlant::new(&humanity_systems::ship_power::ShipPowerData::load(), 17_055.0, 2));
+        state.world.colony_plant = Some(humanity_systems::ship_power::ShipPlant::new(&humanity_systems::ship_power::ShipPowerData::load(), 16_577.0, 2));
         state.world.power_ship = humanity_systems::electrical::ShipFeedReading { fed: true, drawn_w: 1840.0, returned_w: 0.0, drawn_wh: 21_600.0, returned_wh: 3_250.0 };
         state.world.ship_air = Some(steady_air());
         state.world.yard = Some(humanity_systems::yard::Shown {

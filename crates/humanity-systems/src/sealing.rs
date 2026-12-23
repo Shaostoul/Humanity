@@ -144,8 +144,8 @@ pub enum Size {
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 pub enum Each {
     One,
-    /// One for each home over it.
-    Home,
+    /// One for each plot over it, with a home on it or the herds' grass.
+    Plot,
     /// One for each of the ramps down from the homes that comes out in it.
     Ramp,
 }
@@ -388,7 +388,7 @@ impl Hull {
                             Each::One => 1.0,
                             // One to a plot, home or the herds' grass: the deck between the ring's air and an emptied hall
                             // needs them all the same.
-                            Each::Home => ring.grid.plots as f64 * share,
+                            Each::Plot => ring.grid.plots as f64 * share,
                             Each::Ramp => (ring.grid.cells - ring.grid.plots) as f64 * ramps_share * share,
                         };
                         hull.openings.push(Opening { from: part, to, m2: o.area_m2 * count, kind: o.kind, filed: o.kind });

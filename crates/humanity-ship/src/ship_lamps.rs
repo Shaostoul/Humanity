@@ -220,7 +220,7 @@ fn drawn(sunline: &Sunline, lux: f64) -> f32 {
 mod tests {
     use super::*;
 
-    const FLOOR_M2: f64 = 2249.0;
+    const FLOOR_M2: f64 = 2313.0;
     const DAY: f64 = 32_000.0;
 
     fn data_dir() -> std::path::PathBuf {
@@ -235,15 +235,15 @@ mod tests {
         ShipLamps::load(&data_dir()).expect("data/ship/lamps.ron parses")
     }
 
-    /// The shipped order, and an ordinary day everywhere while there is power: about 476 kW a home (cooling.js:
-    /// 8,116 MW a ring of 17,055 homes). Its day is the sunline's.
+    /// The shipped order, and an ordinary day everywhere while there is power: about 490 kW a home (cooling.js:
+    /// 8,116 MW a ring of 16,577 homes). Its day is the sunline's.
     #[test]
     fn the_shipped_lamps_make_an_ordinary_day_everywhere() {
         let l = shipped();
         assert_eq!(l.ground.iter().map(|g| g.id.as_str()).collect::<Vec<_>>(), ["lawns_and_streets", "trees", "beds"]);
         assert_eq!(f64::from(Sunline::load(&data_dir()).unwrap().day.lux), DAY);
         let whole = l.whole_day_watts(FLOOR_M2, DAY);
-        assert!((475_000.0..477_000.0).contains(&whole), "{whole} W a home");
+        assert!((488_500.0..490_500.0).contains(&whole), "{whole} W a home");
         assert!(l.levels(whole, FLOOR_M2, DAY).iter().all(|lux| (lux - DAY).abs() < 1e-3), "power for all of it is the day everywhere");
         assert_eq!(l.levels(whole * 5.0, FLOOR_M2, DAY), [DAY; 3], "more power than it wants makes no brighter day");
         assert!((1.0..10.0).contains(&l.beam_deg), "a narrow beam keeps the view out clear (ship-lamps.md)");

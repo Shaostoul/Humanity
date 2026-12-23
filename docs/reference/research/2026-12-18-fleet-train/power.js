@@ -7,7 +7,8 @@
 // files, J judgement).
 
 // ---- The ship (master plan 1.14, as the generator makes it) ----
-const homes = 17055;               // D: homes a ring
+const homes = 16577;               // D: homes a ring (17,055 until the pasture belt, 2026-12-23)
+const pasture = 927520;            // D: m2 of the herds' grass a ring (data/ship/animal_sections.ron, by the ship generator)
 const rings = 2;
 const ringR = 2286, hullR = 2306, ringL = 2670;  // D: m
 const shipT = 0.89e9;              // D: t
@@ -24,7 +25,7 @@ const homesAReactor = 500;         // decided 2026-12-15 (master plan 1.8)
 const homeAll = 33.3;              // D: kW, every machine on the homestead at once, as the game adds them up (data/machines/home_cell.ron;
                                    // the_ships_reactors_carry_every_home_at_full_power_and_a_floor_in_daylight prints it)
 const homeAvg = 1.0;               // D: kW over a day (minimum-home.md, measured)
-const water = (1348 + 145.5) * 2.34;             // D: litres a home a day the ring's plants breathe out (data/ship/air.ron)
+const water = (1348 + 145.5 + pasture / homes) * 2.34;   // D: litres a home a day the ring's plants breathe out (data/ship/air.ron)
 const whLitre = 27;                // D: to take a litre back out of the air (closed-loop-test.md 6.3)
 const lightH = 13;                 // D: hours of day (data/ship/sunline.ron)
 const condAvg = water * whLitre / 24 / 1000, condDay = water * whLitre / lightH / 1000;  // kW a home

@@ -9,11 +9,11 @@ const G = path.join(__dirname, '../../../../data/homes/gardens');
 const f = (x, d = 0) => x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 
 // ---- The ring ----
-const homes = 17055, ringL = 2670, floor = 2 * Math.PI * 2286 * ringL;         // D: cooling.js; m, m2
+const homes = 16577, ringL = 2670, floor = 2 * Math.PI * 2286 * ringL;         // D: cooling.js; m, m2
 const lux = 32000, lampW = lux / 54 / 2.8, day = 13;                              // D: sunline.ron's day; W of electricity a m2 of floor; hours
 const barEvery = 2, barW = 0.38, spring = 30, rise = 36, span = 222;              // D: gen_rules.ron and steel_ship.ron: m
-const best = 302, reactors = 35;                                                  // D: ship_power.ron: MW, a ring
-const dayUse = 153, dry = 124.6;                                                  // D: MW a ring by day for homes and machines, and how much of that is drying the air (cooling.js)
+const best = 302, reactors = 34;                                                  // D: ship_power.ron: MW, a ring
+const dayUse = 153, dry = 124.8;                                                  // D: MW a ring by day for homes and machines, and how much of that is drying the air (cooling.js)
 const least = 400, leastW = 2.5;                                                  // D: lux of a dimmed place, and its W/m2 (3.18.1)
 
 console.log('--- the lamps ---');
@@ -118,7 +118,7 @@ const area = (pick) => { const r = plots.map((p) => p.w * lit(pick(p), 4).area);
 const A = { beds: area((p) => p.beds), trees: 0, lawns: 0 };
 A.trees = area((p) => [...p.beds, ...p.trees]) - A.beds; A.lawns = other - A.beds - A.trees;
 console.log(`\n--- lamps over ${f(A.beds)} m2 a home of beds, ${f(A.trees)} of trees and bushes, ${f(A.lawns)} of lawns, streets and roofs: the light left, lux ---`);
-for (const n of [35, 28, 24, 21, 18, 14, 12, 10, 8, 6, 3]) {
+for (const n of [34, 28, 24, 21, 18, 14, 12, 10, 8, 6, 3]) {
   let left = n * best * 1e6 / homes - dayUse * 1e6 / homes;                        // W a home for lamps; the drying kept whole, so this errs a little dark
   const w = {}; for (const g of ['beds', 'trees', 'lawns']) { w[g] = A[g] * leastW; left -= w[g]; }
   for (const g of ['beds', 'trees', 'lawns']) { const more = Math.max(0, Math.min(left, A[g] * (lampW - leastW))); w[g] += more; left -= more; }

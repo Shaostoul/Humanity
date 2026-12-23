@@ -655,14 +655,14 @@ fn ship_gen_drum_figures_match_the_master_plans_three_sizes() {
     }
 }
 
-/// THE STEEL SHIP'S POWER IS THE PLAN'S (1.24, 2026-12-23): every machine on at once takes 1,409 MW and an
-/// ordinary day 186, which its reactors, one for every 500 homes, were worked out from.
+/// THE STEEL SHIP'S POWER IS THE PLAN'S (1.24, 2026-12-23): every machine on at once takes 1,378 MW and an
+/// ordinary day 185, which its reactors, one for every 500 homes, were worked out from.
 #[test]
 fn ship_gen_steel_ship_power_is_the_reactor_sections() {
     let d = data();
     let p = plan(&d, "steel_ship").figures.power;
-    assert!((p.near_star_all_on_mw - 1409.0).abs() < 1409.0 * 0.01, "all on {} MW", p.near_star_all_on_mw);
-    assert!((p.near_star_average_mw - 186.0).abs() < 186.0 * 0.01, "an ordinary day {} MW", p.near_star_average_mw);
+    assert!((p.near_star_all_on_mw - 1378.0).abs() < 1378.0 * 0.01, "all on {} MW", p.near_star_all_on_mw);
+    assert!((p.near_star_average_mw - 185.0).abs() < 185.0 * 0.01, "an ordinary day {} MW", p.near_star_average_mw);
 }
 
 #[test]

@@ -130,6 +130,29 @@ fn the_planted_areas_are_the_garden_plans() {
     );
 }
 
+/// THE HERDS' GRASS IS IN THE AIR'S SUMS (2026-12-23). The homes that gave way to it took their gardens with them,
+/// so without it a ring would have lost the work of 4% of its grass and said nothing. Its size is the ship generator's,
+/// 496 plots, and it does what as much of the homes' grass does, no more.
+#[test]
+fn the_pasture_catches_what_its_grass_does() {
+    let m = model();
+    assert_eq!(m.size.pasture_m2, 496.0 * 34.0 * 55.0);
+    let without = ShipAirModel { size: RingSize { pasture_m2: 0.0, ..m.size }, ..m.clone() };
+    let day = |m: &ShipAirModel| -> f64 { m.data.plants.iter().map(|p| m.kg(m.catch_g_m3_day(p, 400.0))).sum() };
+    let more = day(&m) - day(&without);
+    println!("a ring's plants catch {:.0} kg a day, the pasture {more:.0} of it", day(&m));
+    assert!((more - 927_520.0 * 0.0244).abs() < 1.0, "{more} kg a day");
+    let water = |m: &ShipAirModel| {
+        let mut air = m.settled();
+        m.step(&mut air, 0.0, 1.0);
+        m.kg(air.yesterday.water_in)
+    };
+    let more = water(&m) - water(&without);
+    assert!((more / (927_520.0 * 2.34) - 1.0).abs() < 1e-6, "{more} kg of water a day");
+    let bad = ShipAirData::parse(&SHIP_AIR_RON.replace("pasture: \"grass_and_trees\"", "pasture: \"hay\"")).unwrap_err();
+    assert!(bad.contains("'hay'"), "{bad}");
+}
+
 /// Nothing is made or lost: the carbon in the air, the plants, the soil and the scrubbers' store
 /// adds up to what it was, and the oxygen answers the carbon gram for gram, through a year with the
 /// lights, the plants and the scrubbers failing and coming back.
