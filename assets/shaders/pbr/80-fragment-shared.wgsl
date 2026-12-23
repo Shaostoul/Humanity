@@ -353,6 +353,9 @@ fn sun_corona(rd: vec3<f32>) -> vec3<f32> {
 // camera.sun_direction carries, as always. Within a few hundred metres of the camera the two agree
 // to a few degrees, which is why the shadows (one direction a view) and the classes that light
 // themselves take camera.sun_direction; this is what the far side needs.
+// (The lamps' slices, renderer/lamp_slabs.rs: how many a side, and how many numbers of 32 lamps each.)
+const LAMP_SLABS: u32 = 64u;
+const LAMP_WORDS: u32 = 8u;
 fn key_light_dir(p: vec3<f32>) -> vec3<f32> {
     let axis = camera.ring_light[0];
     if (axis.w < 0.5) {
@@ -606,8 +609,31 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         && any(abs(in.world_position - camera.lamp_reach[0].xyz) > camera.lamp_reach[1].xyz)) {
         loop_n = 0;
     }
+    // WHICH OF THEM CAN REACH THIS PLACE (renderer/lamp_slabs.rs): one bit a lamp in each slice of that
+    // box along x, y and z, in the tile lists' buffer while those are off. A lamp not in all three
+    // slices this place lies in adds exactly nothing.
+    let use_slabs = !use_tiles && loop_n > 0 && camera.lamp_reach[1].w > 0.5;
+    var slab_at = vec3<u32>(0u);
+    if (use_slabs) {
+        let f = (in.world_position - camera.lamp_reach[0].xyz) / camera.lamp_reach[1].xyz * 0.5 + 0.5;
+        let s = vec3<u32>(clamp(f * f32(LAMP_SLABS), vec3<f32>(0.0), vec3<f32>(f32(LAMP_SLABS) - 1.0)));
+        slab_at = (s + vec3<u32>(0u, LAMP_SLABS, 2u * LAMP_SLABS)) * LAMP_WORDS;
+    }
+    var slab_word = 0u;
+    var slab_bits = 0u;
     for (var j = 0; j < loop_n; j = j + 1) {
         var i = j;
+        if (use_slabs) {
+            while (slab_bits == 0u && slab_word < LAMP_WORDS) {
+                slab_bits = tile_indices[slab_at.x + slab_word] & tile_indices[slab_at.y + slab_word] & tile_indices[slab_at.z + slab_word];
+                slab_word = slab_word + 1u;
+            }
+            if (slab_bits == 0u) {
+                break;
+            }
+            i = i32((slab_word - 1u) * 32u + firstTrailingBit(slab_bits));
+            slab_bits = slab_bits & (slab_bits - 1u);
+        }
         if (use_tiles) {
             i = i32(tile_indices[tile_base + u32(j)]);
             // Respect THIS pass's declared light count (v0.1155, the
