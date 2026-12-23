@@ -29,6 +29,8 @@
     "blanket": {"color": [0.1, 0.17, 0.24], "rough": 0.95, "bump": {"size_m": [0.04, 0.04, 0.04], "height_m": 0.003}},
     "cast_iron": {"color": [0.045, 0.045, 0.048], "rough": 0.58, "vary": {"amount": 0.08, "size_m": 0.06}},
     "ash_wood": {"color": [0.16, 0.1, 0.06], "rough": 0.9},
+    "milk_glass": {"color": [0.72, 0.78, 0.82], "rough": 0.22},
+    "moulded_green": {"color": [0.05, 0.16, 0.08], "rough": 0.62, "vary": {"amount": 0.06, "size_m": 0.08}},
     "rubber": {"color": [0.035, 0.035, 0.04], "rough": 0.75},
     "dark_glass": {"color": [0.02, 0.022, 0.025], "rough": 0.05},
     "screen_glass": {"color": [0.01, 0.02, 0.03], "rough": 0.1},

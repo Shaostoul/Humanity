@@ -385,6 +385,7 @@
         ),
         "air_handler": (
             shape: "box", size: (1.831, 0.242, 0.56), color: (0.78, 0.8, 0.82),
+            model: Some("assets/models/machines/air_handler/air_handler.glb"), // scripts/blender/models/air_handler.py
             label: "Air handler (condensing coil)",
             category: "Life support",
             // A ducted chilled-water fan coil (Carrier 42CT size 14: at 50 Pa of
@@ -421,6 +422,7 @@
         ),
         "irrigation_system": (
             shape: "box", size: (0.45, 0.3, 0.45), color: (0.30, 0.55, 0.65),
+            model: Some("assets/models/machines/irrigation_system/irrigation_system.glb"), // scripts/blender/models/irrigation_system.py
             label: "Irrigation",
             category: "Water",
             irrigates: true, // waters every grow area while powered (2026-09-25)
@@ -458,8 +460,8 @@
     instances: [
         // The ship's lines in the trunk's shaft: the water main's header tank, and the power board
         // on the shaft's wall.
-        (id: "trunk_water_1", machine: "trunk_water", room: "room-trunk", offset: (0.03, 0.0, -0.2), rotation: 270.0, zone: "home"),
-        (id: "trunk_power_1", machine: "trunk_power", room: "room-trunk", offset: (-0.24, 1.2, 0.25), rotation: 270.0, zone: "home"),
+        (id: "trunk_water_1", machine: "trunk_water", room: "room-trunk", offset: (0.03, 0.0, -0.2), rotation: 0.0, zone: "home"),
+        (id: "trunk_power_1", machine: "trunk_power", room: "room-trunk", offset: (-0.24, 1.2, 0.25), rotation: 90.0, zone: "home"),
         // The bed against the coop side, by the street window.
         (id: "bed_1", machine: "bed", room: "room-living", offset: (2.32, 0.0, -4.34), rotation: 270.0, zone: "home"),
         (id: "nightstand_1", machine: "nightstand", room: "room-living", offset: (2.96, 0.0, -3.0), rotation: 270.0, zone: "home"),
@@ -525,7 +527,7 @@
         (id: "pod_air", machine: "air_recycler", room: "pod-works", offset: (5.5, 0.0, 0.42), rotation: 0.0, zone: "home-pod"),
         (id: "pod_tank", machine: "water_tank", room: "pod-water", offset: (1.1, 0.0, 1.1), rotation: 90.0, zone: "home-pod"),
         (id: "pod_purifier", machine: "water_purifier", room: "pod-services", offset: (3.6, 0.0, 7.5), rotation: 180.0, zone: "home-pod"),
-        (id: "pod_composter", machine: "composter", room: "pod-services", offset: (2.7, 0.0, 7.435), rotation: 270.0, zone: "home-pod"),
+        (id: "pod_composter", machine: "composter", room: "pod-services", offset: (2.7, 0.0, 7.435), rotation: 180.0, zone: "home-pod"),
         // THE REFUGE beside the pod's roller door (2026-12-22, docs/design/ship-life-support.md section
         // 13.4): what keeps two people for a week with the ship dark, and nothing that burns. Two steel
         // benches to sit and sleep on, the canisters that take up carbon dioxide, the oxygen, and a

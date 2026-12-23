@@ -1,6 +1,28 @@
 {
   "_comment": "Written by scripts/blender/build.js (just blender-models): what each model here was made from and what came out. Never edited by hand.",
   "models": {
+    "air_handler": {
+      "script": "b67e4551561a39f2",
+      "triangles": 6888,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        1.803,
+        0.232,
+        0.561
+      ],
+      "row_size_m": [
+        1.831,
+        0.242,
+        0.56
+      ],
+      "blender": "5.3.1",
+      "bytes": 584020
+    },
     "air_recycler": {
       "script": "0122ae760df104a3",
       "triangles": 9772,
@@ -89,6 +111,48 @@
       "blender": "5.3.1",
       "bytes": 601160
     },
+    "co2_canisters": {
+      "script": "e0154480254473d3",
+      "triangles": 7904,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.6,
+        0.7,
+        0.3
+      ],
+      "row_size_m": [
+        0.6,
+        0.7,
+        0.3
+      ],
+      "blender": "5.3.1",
+      "bytes": 673376
+    },
+    "composter": {
+      "script": "2ca96529976fbea5",
+      "triangles": 3688,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.7,
+        0.537,
+        0.668
+      ],
+      "row_size_m": [
+        0.7,
+        0.55,
+        0.7
+      ],
+      "blender": "5.3.1",
+      "bytes": 461984
+    },
     "home_server": {
       "script": "ca28b8d2a62dac3f",
       "triangles": 5732,
@@ -110,6 +174,28 @@
       ],
       "blender": "5.3.1",
       "bytes": 574264
+    },
+    "irrigation_system": {
+      "script": "0a5d251f253a385d",
+      "triangles": 6102,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.45,
+        0.3,
+        0.442
+      ],
+      "row_size_m": [
+        0.45,
+        0.3,
+        0.45
+      ],
+      "blender": "5.3.1",
+      "bytes": 511404
     },
     "kitchen_sink": {
       "script": "4714fa3978dcbcf3",
@@ -176,6 +262,27 @@
       "blender": "5.3.1",
       "bytes": 546424
     },
+    "oxygen_bottle": {
+      "script": "85a184a5c5435ab3",
+      "triangles": 3492,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.228,
+        1.35,
+        0.23
+      ],
+      "row_size_m": [
+        0.23,
+        1.35,
+        0.23
+      ],
+      "blender": "5.3.1",
+      "bytes": 328348
+    },
     "plastic_printer": {
       "script": "6285b59de8193edd",
       "triangles": 7012,
@@ -197,6 +304,27 @@
       ],
       "blender": "5.3.1",
       "bytes": 547192
+    },
+    "pressure_valve": {
+      "script": "823956a5a7a33a9c",
+      "triangles": 1528,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.16,
+        0.3,
+        0.09
+      ],
+      "row_size_m": [
+        0.16,
+        0.3,
+        0.1
+      ],
+      "blender": "5.3.1",
+      "bytes": 261048
     },
     "recycler": {
       "script": "ade0bcf7bcf35321",
@@ -241,6 +369,28 @@
       ],
       "blender": "5.3.1",
       "bytes": 948348
+    },
+    "respawn_pod": {
+      "script": "e703958bf4ba30dd",
+      "triangles": 4628,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.9,
+        2.2,
+        0.905
+      ],
+      "row_size_m": [
+        0.9,
+        2.2,
+        0.9
+      ],
+      "blender": "5.3.1",
+      "bytes": 490452
     },
     "rolling_mill": {
       "script": "e03dfb0bdd0cb9cb",
@@ -329,6 +479,49 @@
       ],
       "blender": "5.3.1",
       "bytes": 525616
+    },
+    "trunk_power": {
+      "script": "f55b8a82a8af614d",
+      "triangles": 5108,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.4,
+        0.6,
+        0.121
+      ],
+      "row_size_m": [
+        0.4,
+        0.6,
+        0.12
+      ],
+      "blender": "5.3.1",
+      "bytes": 470016
+    },
+    "trunk_water": {
+      "script": "89d97d4960a84a31",
+      "triangles": 6872,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.45,
+        0.999,
+        0.452
+      ],
+      "row_size_m": [
+        0.45,
+        1,
+        0.45
+      ],
+      "blender": "5.3.1",
+      "bytes": 571864
     },
     "washer": {
       "script": "bf8d457a120ab243",
