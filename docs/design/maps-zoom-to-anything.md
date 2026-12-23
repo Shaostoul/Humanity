@@ -1051,7 +1051,10 @@ working before the next:
     nobody knows where it stands until they call it, and the hint says so;
   - **stairs** and ramps: from a step before the foot to a step past the head, the metres up the
     slope, at 1.4 m/s;
-  - a **ladder**: the same, climbed at 0.6 of that, the share the game climbs at.
+  - a **ladder**: the same, climbed at 0.6 of that, the share the game climbs at;
+  - the **tram** (added 2026-12-23): a ride between every two platforms of a line, with half the time
+    between two cars counted as the wait (`Track::trip_s`), since a tram comes when it comes. Its leg
+    reads "Tram to The hub end platform, wait and ride about 6 min", and typing "tram" finds its stops.
 - **Only yours and everyone's** (`shared_or_yours`): no route rides a neighbour's lift or goes into
   their pod, and neither is listed.
 - **The best way is the quickest.** The search now adds up seconds instead of metres. On one floor
@@ -1067,10 +1070,11 @@ working before the next:
   shown is drawn full, the rest faint and thin (`route_runs`).
 - **The website** has the same: each place's floors and each edge's kind and seconds are in
   `data/maps/ship_find.json`, and the app writes its legs in words for the website's test to match.
-- **What the shipped ship has**: its only lifts are the home pods', and its homestead is one storey,
-  so stairs, a two-stop elevator and ladders are proven on the two-storey test home
-  (`test_homes::two_storey_ship`). A shared place gets its legs the day it has a lift or a stair.
+- **What the shipped ship has**: the home pods' lifts, and since 2026-12-22 the public lifts and stairs
+  of the tram's stations; its homestead is one storey, so a two-stop elevator and ladders are proven on
+  the two-storey test home (`test_homes::two_storey_ship`).
 - **Proof:** `route_tests.rs` (`your_homes_lift_takes_a_route_down_to_your_pod`,
+  `the_tram_is_the_way_to_the_far_end`,
   `every_way_up_in_a_two_storey_home_is_a_way`), `finds_tests.rs`
   (`every_find_but_a_hangar_is_reached_from_your_front_door`,
   `your_own_things_are_found_where_they_stand`), `search_tests.rs`, the website's test, and the

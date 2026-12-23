@@ -68,7 +68,7 @@ fn directions_walk_from_your_front_door_and_say_why_when_there_is_none() {
             assert!(line.len() >= 3 && length_m > 50.0, "a walk of {length_m} m in {} points", line.len());
             assert!(legs.first().is_some_and(|l| l.starts_with(t("maps.find.your_home"))), "it starts in your home: {legs:?}");
             assert!(legs.last().is_some_and(|l| l.starts_with(&commons.name)), "it ends in the Commons: {legs:?}");
-            assert!(!rides && line.iter().all(|(_, level)| *level == 0), "all of it on the ground");
+            assert!(rides.is_none() && line.iter().all(|(_, level)| *level == 0), "all of it on the ground");
             assert!(walk_words(length_m, time_s, rides).contains("min"), "{}", walk_words(length_m, time_s, rides));
         }
         other => panic!("no walk to the Commons: {other:?}"),
@@ -96,7 +96,7 @@ fn directions_ride_your_lift_down_to_your_pod_and_say_so() {
     let (home, pod) = (t("maps.find.your_home"), t("maps.find.your_pod"));
     let down = tf("maps.find.lift_down", &[("place", &pod), ("seconds", &18)]);
     assert!(legs.len() == 3 && legs[0].starts_with(home) && legs[1] == down && legs[2].starts_with(pod), "home, the lift, the pod: {legs:?}");
-    assert!(rides && walk_words(length_m, time_s, rides).contains("by lift"), "{}", walk_words(length_m, time_s, rides));
+    assert!(rides == Some(By::Lift) && walk_words(length_m, time_s, rides).contains("by lift"), "{}", walk_words(length_m, time_s, rides));
     assert_eq!((line.first().map(|p| p.1), line.last().map(|p| p.1)), (Some(0), Some(-1)), "from the ground to the level below");
     let commons = by_id(&list, "zone:commons");
     let MapDirections::Walk { legs, .. } = directions(&ship, &mut ways, bench.at, commons) else { panic!("no way up from the pod") };
@@ -403,16 +403,17 @@ fn web_ship_find() -> serde_json::Value {
                 By::Lift => 2,
                 By::Stairs => 3,
                 By::Ladder => 4,
+                By::Tram => 5,
             };
             let mut row = vec![serde_json::json!(e.a), serde_json::json!(e.b), serde_json::json!(r2(e.length_m)), serde_json::json!(by), serde_json::json!(line)];
-            if matches!(e.by, By::Lift | By::Ladder) {
+            if matches!(e.by, By::Lift | By::Ladder | By::Tram) {
                 row.push(serde_json::json!(r2(e.time_s)));
             }
             serde_json::Value::Array(row)
         })
         .collect();
     // The app's answers, by the rule `directions` uses.
-    let mut targets: Vec<&str> = vec!["zone:commons", "zone:town-centre", "zone:commons-2", "home:p3"];
+    let mut targets: Vec<&str> = vec!["zone:commons", "zone:town-centre", "zone:commons-2", "zone:hub-green", "home:p3"];
     let commons_thing = list.iter().find(|f| f.kind == FindKind::Thing && f.goal.as_ref().is_some_and(|g| g.0 == "zone:commons")).expect("the Commons holds a machine");
     let home_room = list.iter().find(|f| f.kind == FindKind::Room && f.goal.as_ref().is_some_and(|g| g.0 == "plot:p1")).expect("your home has a named room");
     let bench = list.iter().find(|f| f.name.starts_with("Workbench") && f.goal.as_ref().is_some_and(|g| g.0 == "zone:pod-p1")).expect("your pod has a workbench");

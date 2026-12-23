@@ -22259,10 +22259,13 @@
       "stairs_down": "Stairs down to {{place}}, {{distance}}",
       "stairs_up": "Stairs up to {{place}}, {{distance}}",
       "title": "Find",
+      "tram": "Tram to {{place}}, wait and ride about {{minutes}} min",
+      "tram_stop": "Tram stop",
       "walk": "{{distance}}, about {{minutes}} min on foot",
       "walk_lift": "{{distance}} on foot and by lift, about {{minutes}} min",
       "walk_lift_short": "{{distance}} on foot and by lift, under a minute",
       "walk_short": "{{distance}}, under a minute on foot",
+      "walk_tram": "{{distance}} on foot, the rest by lift and tram, about {{minutes}} min",
       "your_home": "Your home",
       "your_pod": "Your home pod"
     },
