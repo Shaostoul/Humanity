@@ -32,6 +32,8 @@ pub mod billboard_bake;
 pub mod atmo_luts;
 /// Sky-view LUT offscreen pass (sky arc stage 3b-2).
 pub mod sky_view;
+pub mod sky_cube;
+pub mod reflect;
 /// CPU twin + calibration of the megashader's indirect-light terms (v0.1104).
 /// Pure math, no wgpu, so it compiles and tests under the relay feature too.
 pub mod sky_ambient;
@@ -342,13 +344,15 @@ pub struct Renderer {
     /// window's depth buffer is never recreated per view. See
     /// `view_depth::ViewDepth` and `begin_view_depth` / `end_view_depth`.
     view_depth: view_depth::ViewDepth,
-    /// The MOTION target (renderer/taa.rs): where each surface was on screen last frame, written
-    /// beside the colour by every scene pass, at the size of the current depth buffer (swapped with
-    /// it for an off-screen view, `begin_view_depth`).
-    motion_texture: wgpu::Texture,
-    motion_view: wgpu::TextureView,
-    /// The off-screen views' motion target, parked or active exactly as `view_depth` is.
-    view_motion: Option<(wgpu::Texture, wgpu::TextureView)>,
+    /// The MOTION target (renderer/taa.rs): where each surface was on screen last frame, and the
+    /// SURFACE target (renderer/reflect.rs): its normal, gloss and mirror colour. Written beside the
+    /// colour by every scene pass, at the size of the current depth buffer (swapped with it for an
+    /// off-screen view, `begin_view_depth`).
+    beside: taa::SceneBuffers,
+    /// The off-screen views' pair, parked or active exactly as `view_depth` is.
+    view_beside: Option<taa::SceneBuffers>,
+    /// What glossy surfaces reflect (renderer/reflect.rs): the setting, the sky cube, the pass.
+    pub reflect: reflect::Reflect,
     /// Temporal anti-aliasing (renderer/taa.rs): the setting, the history, this frame's jitter.
     pub taa: taa::Taa,
     pipeline: Pipeline,
@@ -1229,7 +1233,7 @@ impl Renderer {
 
         // Depth buffer
         let (depth_texture, depth_view) = Self::create_depth_texture(&device, width, height);
-        let (motion_texture, motion_view) = taa::create_motion_texture(&device, width, height);
+        let beside = taa::SceneBuffers::new(&device, width, height);
 
         // The scene target and the present pass (scene_target.rs). Every
         // scene pipeline below is built for `scene_format`, never for the
@@ -1711,6 +1715,7 @@ impl Renderer {
             atmo_luts::MS_LUT_H as u32,
         );
         let sky_view_pass = sky_view::SkyViewPass::new(&device, &atmo_trans_view, &atmo_ms_view);
+        let reflect = reflect::Reflect::new(&device, &sky_view_pass.target_view);
         // Tree-card sprite atlas (v0.961): fixed-size, zero-filled (alpha 0 =
         // sprite branch discards until the bake lands), swapchain format so
         // bake targets copy_texture_to_texture straight in.
@@ -1972,9 +1977,9 @@ impl Renderer {
             depth_texture,
             depth_view,
             view_depth: view_depth::ViewDepth::None,
-            motion_texture,
-            motion_view,
-            view_motion: None,
+            beside,
+            view_beside: None,
+            reflect,
             taa: taa::Taa::default(),
             pipeline,
             #[cfg(feature = "native")]
@@ -2265,11 +2270,12 @@ impl Renderer {
             .pipeline
             .recreate_pipelines(&self.device, scene_format, &module, &batch_module);
         log::info!(
-            "[HotReload] megashader reassembled + {} PSOs rebuilt ({} megashader + {} cloud + {} emission) in {:.1}s",
+            "[HotReload] megashader reassembled + {} PSOs rebuilt ({} megashader + {} cloud + {} emission + {} reflections) in {:.1}s",
             rebuilt.total(),
             rebuilt.megashader,
             rebuilt.cloud,
             rebuilt.emission,
+            rebuilt.reflect,
             t0.elapsed().as_secs_f32()
         );
     }

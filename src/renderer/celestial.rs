@@ -1504,6 +1504,7 @@ impl Renderer {
         }
 
         {
+            let [motion, surf] = self.motion_attachments(taa::MotionLoad::Clear);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Celestial Pass"),
                 timestamp_writes: self.pass_timer("gpu.celestial"),
@@ -1514,7 +1515,7 @@ impl Renderer {
                         load: wgpu::LoadOp::Load, // preserve the star background
                         store: wgpu::StoreOp::Store,
                     },
-                }), self.motion_attachment(taa::MotionLoad::Clear)],
+                }), motion, surf],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -1694,6 +1695,7 @@ impl Renderer {
         }
 
         {
+            let [motion, surf] = self.motion_attachments(taa::MotionLoad::Load);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Celestial Transparent Pass"),
                 timestamp_writes: self.pass_timer("gpu.celestial_t"),
@@ -1704,7 +1706,7 @@ impl Renderer {
                         load: wgpu::LoadOp::Load,
                         store: wgpu::StoreOp::Store,
                     },
-                }), self.motion_attachment(taa::MotionLoad::Load)],
+                }), motion, surf],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {

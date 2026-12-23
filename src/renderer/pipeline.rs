@@ -191,6 +191,11 @@ pub struct Pipeline {
     /// 2 the scene depth. The class PSOs' group 1 is the object uniform at
     /// binding 0; the two never meet because no class entry reads these.
     pub emission_bind_group_layout: wgpu::BindGroupLayout,
+    /// The fullscreen ADDITIVE reflections pass (`fs_reflect`, 2026-12-22): what glossy surfaces
+    /// mirror, read from the surface target the opaque passes left. Built as the emission pass is,
+    /// with its own group 1 (`reflect_bind_group_layout`). See renderer::reflect.
+    pub reflect_pipeline: wgpu::RenderPipeline,
+    pub reflect_bind_group_layout: wgpu::BindGroupLayout,
     pub camera_bind_group_layout: wgpu::BindGroupLayout,
     pub object_bind_group_layout: wgpu::BindGroupLayout,
     /// Group-1 layout for the terrain-batch pipelines: one shared batch
@@ -227,12 +232,14 @@ pub struct RebuiltPipelines {
     /// The emission pass PSO (`fs_emission_pass`), registry-exempt for the
     /// same reason.
     pub emission: usize,
+    /// The reflections pass PSO (`fs_reflect`), exempt likewise.
+    pub reflect: usize,
 }
 
 impl RebuiltPipelines {
     /// Every PSO the reload installed.
     pub fn total(self) -> usize {
-        self.megashader + self.cloud + self.emission
+        self.megashader + self.cloud + self.emission + self.reflect
     }
 }
 
@@ -771,6 +778,7 @@ impl Pipeline {
         // not arise). Built once here and kept on `Pipeline` because
         // `recreate_pipelines` needs it for the hot-reload rebuild.
         let emission_bind_group_layout = Self::create_emission_bind_group_layout(device);
+        let reflect_bind_group_layout = super::reflect::bind_group_layout(device);
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("PBR-lite Pipeline Layout"),
             bind_group_layouts: &[
@@ -782,7 +790,9 @@ impl Pipeline {
             immediate_size: 0,
         });
         let emission_pipeline_layout =
-            Self::emission_pipeline_layout(device, &camera_bind_group_layout, &emission_bind_group_layout);
+            Self::additive_pass_layout(device, "Emission Pass Pipeline Layout", &camera_bind_group_layout, &emission_bind_group_layout);
+        let reflect_pipeline_layout =
+            Self::additive_pass_layout(device, "Reflections Pipeline Layout", &camera_bind_group_layout, &reflect_bind_group_layout);
         let patch_pipeline_layout =
             device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some("Patch Batch Pipeline Layout"),
@@ -818,6 +828,7 @@ impl Pipeline {
                 cloud_profile_calib: cloud_profile_calib_pipeline,
                 cloud_profile_calib_reduce: cloud_profile_calib_reduce_pipeline,
                 emission_pass: emission_pass_pipeline,
+                reflect: reflect_pipeline,
             },
             clouds,
         ) = Self::build_all_pipelines(
@@ -828,6 +839,7 @@ impl Pipeline {
             &pipeline_layout,
             &patch_pipeline_layout,
             &emission_pipeline_layout,
+            &reflect_pipeline_layout,
             if clouds_off {
                 CloudsWhen::Never
             } else if background_clouds {
@@ -868,6 +880,8 @@ impl Pipeline {
             cloud_profile_calib_reduce_pipeline,
             emission_pass_pipeline,
             emission_bind_group_layout,
+            reflect_pipeline,
+            reflect_bind_group_layout,
             camera_bind_group_layout,
             object_bind_group_layout,
             patch_bind_group_layout,
@@ -910,26 +924,28 @@ impl Pipeline {
         })
     }
 
-    /// The emission pass's pipeline layout: the SHARED camera group (so the
-    /// pass reads the same camera uniform and `env_regions` storage buffer the
-    /// megashader does, which is where the aurora's ovals live) plus its own
+    /// The pipeline layout of a fullscreen additive pass (the emission pass, the reflections): the
+    /// SHARED camera group (so the pass reads the same camera uniform and storage buffers the
+    /// megashader does: the aurora's ovals, the rooms' faces) plus its own
     /// group 1. Two groups, well inside the four-group baseline.
-    fn emission_pipeline_layout(
+    fn additive_pass_layout(
         device: &wgpu::Device,
+        label: &str,
         camera_bind_group_layout: &wgpu::BindGroupLayout,
-        emission_bind_group_layout: &wgpu::BindGroupLayout,
+        own_bind_group_layout: &wgpu::BindGroupLayout,
     ) -> wgpu::PipelineLayout {
         device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("Emission Pass Pipeline Layout"),
-            bind_group_layouts: &[Some(camera_bind_group_layout), Some(emission_bind_group_layout)],
+            label: Some(label),
+            bind_group_layouts: &[Some(camera_bind_group_layout), Some(own_bind_group_layout)],
             immediate_size: 0,
         })
     }
 
-    /// The fullscreen ADDITIVE emission pass (2026-09-27). Fullscreen triangle
+    /// A fullscreen ADDITIVE pass: the emission pass (`fs_emission_pass`, 2026-09-27) and the
+    /// reflections (`fs_reflect`, 2026-12-22). Fullscreen triangle
     /// (`vs_cloud_screen`, the same analytic-ray triangle the cloud passes use;
     /// never a shell mesh, whose chords sag and whose top would cap the
-    /// emitting layer), fragment `fs_emission_pass`, colour blend One/One so
+    /// emitting layer), colour blend One/One so
     /// light ADDS to whatever is behind it instead of replacing it, alpha left
     /// alone. No depth attachment: the fragment reads the scene depth itself
     /// and clips each ray, the way the cloud composite does.
@@ -937,14 +953,16 @@ impl Pipeline {
     /// Registry-EXEMPT like the cloud fullscreen PSOs, and for the same reason:
     /// its entry is no class entry and reaches no material dispatch, so there
     /// is no shell branch for a permutation to switch off.
-    fn build_emission_pass_pipeline(
+    fn build_additive_pass_pipeline(
         device: &wgpu::Device,
         scene_format: wgpu::TextureFormat,
         shader: &wgpu::ShaderModule,
         layout: &wgpu::PipelineLayout,
+        label: &str,
+        fs_entry: &str,
     ) -> wgpu::RenderPipeline {
         device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("Emission Pass Pipeline"),
+            label: Some(label),
             layout: Some(layout),
             vertex: wgpu::VertexState {
                 module: shader,
@@ -954,7 +972,7 @@ impl Pipeline {
             },
             fragment: Some(wgpu::FragmentState {
                 module: shader,
-                entry_point: Some("fs_emission_pass"),
+                entry_point: Some(fs_entry),
                 compilation_options: Default::default(),
                 targets: &[Some(wgpu::ColorTargetState {
                     format: scene_format,
@@ -1128,10 +1146,17 @@ impl Pipeline {
                 ],
                 immediate_size: 0,
             });
-        let emission_pipeline_layout = Self::emission_pipeline_layout(
+        let emission_pipeline_layout = Self::additive_pass_layout(
             device,
+            "Emission Pass Pipeline Layout",
             &self.camera_bind_group_layout,
             &self.emission_bind_group_layout,
+        );
+        let reflect_pipeline_layout = Self::additive_pass_layout(
+            device,
+            "Reflections Pipeline Layout",
+            &self.camera_bind_group_layout,
+            &self.reflect_bind_group_layout,
         );
         // The reload builds the two cloud PSOs INLINE, with the other
         // eighteen, rather than in the background the way the boot does. A
@@ -1149,6 +1174,7 @@ impl Pipeline {
             &pipeline_layout,
             &patch_pipeline_layout,
             &emission_pipeline_layout,
+            &reflect_pipeline_layout,
             if self.clouds_off { CloudsWhen::Never } else { CloudsWhen::Inline },
             // The variant the frame asks for: a reload installs it directly, and a variant build
             // still in flight (from the old module, perhaps for the old format) is cancelled.
@@ -1233,7 +1259,8 @@ impl Pipeline {
         for (slot, fresh) in emission_slots {
             *slot = fresh;
         }
-        RebuiltPipelines { megashader, cloud, emission }
+        self.reflect_pipeline = fresh.reflect;
+        RebuiltPipelines { megashader, cloud, emission, reflect: 1 }
     }
 
     /// One far-rung pipeline (perf increment 4): fullscreen triangle over
@@ -1991,6 +2018,7 @@ impl Pipeline {
         pipeline_layout: &wgpu::PipelineLayout,
         patch_pipeline_layout: &wgpu::PipelineLayout,
         emission_pipeline_layout: &wgpu::PipelineLayout,
+        reflect_pipeline_layout: &wgpu::PipelineLayout,
         clouds_when: CloudsWhen,
         atlas: bool,
     ) -> (MegashaderPsos, Deferred<CloudBuild>) {
@@ -2179,12 +2207,17 @@ impl Pipeline {
             // The emission pass (2026-09-27): a small entry, in the same scope
             // for the same reason as the five above.
             let emission_pass = spawn_compile(s, "Emission Pass Pipeline", || {
-                timed("Emission Pass Pipeline", |_| {
-                    Self::build_emission_pass_pipeline(
-                        device,
-                        scene_format,
-                        shader,
-                        emission_pipeline_layout,
+                timed("Emission Pass Pipeline", |l| {
+                    Self::build_additive_pass_pipeline(
+                        device, scene_format, shader, emission_pipeline_layout, l, "fs_emission_pass",
+                    )
+                })
+            });
+            // The reflections pass (2026-12-22), likewise.
+            let reflect = spawn_compile(s, "Reflections Pipeline", || {
+                timed("Reflections Pipeline", |l| {
+                    Self::build_additive_pass_pipeline(
+                        device, scene_format, shader, reflect_pipeline_layout, l, "fs_reflect",
                     )
                 })
             });
@@ -2224,6 +2257,7 @@ impl Pipeline {
             let cloud_profile_calib_reduce =
                 join(cloud_profile_calib_reduce, "cloud profile calib reduce");
             let emission_pass = join(emission_pass, "emission pass");
+            let reflect = join(reflect, "reflections");
             let shadow = join(shadow, "sun shadow");
             let shadow_alpha = join(shadow_alpha, "sun shadow alpha");
             let patch_render = join(patch_render, "patch render");
@@ -2247,6 +2281,7 @@ impl Pipeline {
                 cloud_profile_calib.1,
                 cloud_profile_calib_reduce.1,
                 emission_pass.1,
+                reflect.1,
             ];
             // An inline cloud pair is part of THIS build, so its two compiles
             // go on this build's line; a background one logs its own line
@@ -2273,6 +2308,7 @@ impl Pipeline {
                 cloud_profile_calib: cloud_profile_calib.0,
                 cloud_profile_calib_reduce: cloud_profile_calib_reduce.0,
                 emission_pass: emission_pass.0,
+                reflect: reflect.0,
             };
             (psos, inline_clouds, timings)
         });
@@ -2453,6 +2489,8 @@ struct MegashaderPsos {
     cloud_profile_calib_reduce: wgpu::RenderPipeline,
     /// The fullscreen additive emission pass (registry-exempt, 2026-09-27).
     emission_pass: wgpu::RenderPipeline,
+    /// The fullscreen additive reflections pass (registry-exempt, 2026-12-22).
+    reflect: wgpu::RenderPipeline,
 }
 
 /// When `build_all_pipelines` builds the two cloud PSOs (`CloudPsos`).
@@ -2605,9 +2643,10 @@ const SHELL_TRANSPARENT_STATE: PsoState = (wgpu::BlendState::PREMULTIPLIED_ALPHA
 // dispatch (so no shell branch to switch off), and the cloud march is the
 // program they exist to run, so a permutation would have nothing to remove.
 // And the emission pass (`fs_emission_pass`, built by
-// `build_emission_pass_pipeline`, 2026-09-27): the aurora above the cloud
+// `build_additive_pass_pipeline`, 2026-09-27): the aurora above the cloud
 // deck, a fullscreen additive pass that calls aurora_emission and no class
-// dispatch. The test `every_megashader_pso_builder_asks_the_registry` lists
+// dispatch; and the reflections pass (`fs_reflect`, the same builder,
+// 2026-12-22), which reads what the class entries left. The test `every_megashader_pso_builder_asks_the_registry` lists
 // them by name and fails on any other fragment entry compiled without the
 // registry's map.
 
@@ -4038,6 +4077,9 @@ mod permutation_tests {
         // the cloud deck): a pass entry, not a class entry. It calls
         // aurora_emission and nothing in any material dispatch.
         "fs_emission_pass",
+        // The fullscreen additive reflections pass (2026-12-22): it shades from the surface target,
+        // not from a material.
+        "fs_reflect",
     ];
 
     /// The one builder whose fragment entry is a PARAMETER rather than the
@@ -4047,7 +4089,7 @@ mod permutation_tests {
     /// P3 no registry entry is ever a literal inside `impl Pipeline` (the
     /// builders take theirs from `pso_fragment_entry`), so any other literal
     /// is a PSO routed around the registry.
-    const PARAMETRIC_EXEMPT_BUILDER: &str = "build_cloud_fullscreen_pipeline";
+    const PARAMETRIC_EXEMPT_BUILDERS: [&str; 2] = ["build_cloud_fullscreen_pipeline", "build_additive_pass_pipeline"];
 
     /// The fragment entry a PSO descriptor names.
     #[derive(Debug)]
@@ -4210,11 +4252,11 @@ mod permutation_tests {
                          without asking the registry (pso_constants(label)); only these entries \
                          are exempt: {REGISTRY_EXEMPT_FRAGMENT_ENTRIES:?}"
                     ),
-                    Some(Entry::Ident(param)) => assert_eq!(
-                        builder_name, PARAMETRIC_EXEMPT_BUILDER,
+                    Some(Entry::Ident(param)) => assert!(
+                        PARAMETRIC_EXEMPT_BUILDERS.contains(&builder_name),
                         "{builder_name}: compiles the megashader without the registry's map for \
                          a fragment entry held in a variable ({param}); only \
-                         {PARAMETRIC_EXEMPT_BUILDER} may do that, and only for the exempt cloud \
+                         {PARAMETRIC_EXEMPT_BUILDERS:?} may do that, and only for the exempt pass \
                          entries"
                     ),
                     None => panic!(
@@ -4587,6 +4629,10 @@ mod taa_motion_tests {
             let t = super::super::taa::scene_targets(f, blend, depth_write);
             let colour = t[0].as_ref().expect("colour");
             assert_eq!(colour.blend, Some(blend));
+            // The surface target (renderer/reflect.rs): an opaque PSO writes it, a blended one never.
+            let surf = t[2].as_ref().expect("every scene PSO has the surface target");
+            assert_eq!((surf.format, surf.blend), (super::super::reflect::SURF_FORMAT, None));
+            assert_eq!(surf.write_mask, if writes_all { wgpu::ColorWrites::ALL } else { wgpu::ColorWrites::empty() });
             let motion = t[1].as_ref().expect("every scene PSO has the motion target");
             assert_eq!(motion.format, super::super::taa::MOTION_FORMAT);
             if writes_all {

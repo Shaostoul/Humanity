@@ -3299,6 +3299,7 @@ pub fn apply_graphics_preset(state: &mut GuiState, p: &GraphicsPreset) {
             "sun_shadows" => { if let Some(x) = b(v) { s.sun_shadows = x; true } else { false } }
             "film_blur" => { if let Some(x) = b(v) { s.film_blur = x; true } else { false } }
             "far_gardens" => { if let Some(x) = b(v) { s.far_gardens = x; true } else { false } }
+            "surface_reflections" => { if let Some(x) = b(v) { s.surface_reflections = x; true } else { false } }
             "local_shadows" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::local_shadows::is_level(x)) { s.local_shadows = x.to_string(); true } else { false } }
             "water_fft" => { if let Some(x) = b(v) { s.water_fft = x; true } else { false } }
             "gpu_particles" => { if let Some(x) = b(v) { s.gpu_particles = x; true } else { false } }

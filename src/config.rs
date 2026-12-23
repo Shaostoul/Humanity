@@ -755,6 +755,11 @@ pub struct AppConfig {
     /// false = a garden there is its soil and beds only.
     #[serde(default = "default_true")]
     pub far_gardens: bool,
+    /// Surface reflections (2026-12-22, Settings > Graphics > Light and sky, renderer/reflect.rs):
+    /// true = every glossy surface mirrors its room, the ship's deck or the sky (the default), false =
+    /// lamps and the Sun shine on it and nothing else shows in it.
+    #[serde(default = "default_true")]
+    pub surface_reflections: bool,
     /// Mirror reflections (2026-11-21, Settings > Graphics > Light and sky, renderer/mirror.rs): a
     /// level id from data/gui/mirror_levels.json (Off, Low, High). An id the file does not list falls
     /// back to High (`renderer::mirror::DEFAULT_LEVEL`).
@@ -1833,6 +1838,7 @@ impl AppConfig {
             anti_aliasing: state.prefs.settings.anti_aliasing.clone(),
             film_blur: state.prefs.settings.film_blur,
             far_gardens: state.prefs.settings.far_gardens,
+            surface_reflections: state.prefs.settings.surface_reflections,
             mirror_reflections: state.prefs.settings.mirror_reflections.clone(),
             sharpening: state.prefs.settings.sharpening,
             shadow_strength: state.prefs.settings.shadow_strength,
@@ -2201,6 +2207,7 @@ impl AppConfig {
         state.prefs.settings.sun_shadows = self.sun_shadows;
         state.prefs.settings.film_blur = self.film_blur;
         state.prefs.settings.far_gardens = self.far_gardens;
+        state.prefs.settings.surface_reflections = self.surface_reflections;
         // Checked against the levels file the Settings chooser draws (data/gui/mirror_levels.json).
         state.prefs.settings.mirror_reflections = if crate::renderer::mirror::is_level(&self.mirror_reflections) {
             self.mirror_reflections.clone()

@@ -1,0 +1,235 @@
+//! REFLECTIONS ON EVERY GLOSSY SURFACE (2026-12-22, docs/design/renderer-roadmap.md section 4, rung 3a).
+//!
+//! Until now a surface reflected lamps and the Sun as spots of light, a mirror drew its room again, and
+//! nothing between the two reflected anything: a tiled floor, a painted panel or a chrome tap was lit
+//! as chalk. Here every opaque surface gets the other half.
+//!
+//! HOW. Every opaque pass writes a third target beside its colour and its motion: the SURFACE target
+//! ([`SURF_FORMAT`], 8 bytes a pixel, packed by `surf_pack` in 00-bindings-vertex.wgsl): the normal, the
+//! roughness, the colour a mirror of it would have, how open the spot is and where it is. In the same
+//! breath the surface lights itself as chalk, less what its gloss sends off (`surf_ambient`,
+//! 86-shiny.wgsl). After the opaque scene, before anything see-through, one full-screen pass
+//! (`fs_reflect`, 96-reflect.wgsl) adds what each glossy pixel mirrors: its room's faces, a ring's far
+//! side and ground, or the sky ([`super::sky_cube`]).
+//!
+//! WHY A PASS, and not a few more samples in each surface: the megashader has no room for more pictures
+//! (docs/ai/renderer.md), a pixel is shaded once here however many surfaces were drawn under it, and
+//! the rungs after this one (room captures, reflections traced on the screen) replace what this pass
+//! reads, in this one place.
+//!
+//! WHAT IT LEAVES OUT. What stands between a surface and its walls (the furniture, a person): the next
+//! rungs. See-through surfaces, which write no surface target: a model of clear glass keeps its own
+//! path (`shiny_ambient`). Mirrors and camera screens, which draw without this pass and take that path
+//! too; the big screenshot has it.
+//!
+//! OFF (Settings > Graphics > Surface reflections, the showcase `reflections` "0"): the pass does not run
+//! and every surface is drawn as before it; only a model with its own metal and gloss still
+//! reflects its room, in its own shader.
+
+use std::cell::Cell;
+
+use glam::{Mat4, Vec3};
+
+use super::{key_lights, sky_cube, Camera, Renderer};
+
+/// The surface target: two 32-bit words a pixel. With the colour and the motion that is 24 of the 32
+/// bytes a pixel every WebGPU card gives (`max_color_attachment_bytes_per_sample`, which counts four
+/// 8-bit channels as 8 bytes, so a target of integers is the tighter fit).
+pub const SURF_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rg32Uint;
+
+/// GPU twin of `ReflectUniforms` in 96-reflect.wgsl. Seven vec4s, no padding.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, bytemuck::Pod, bytemuck::Zeroable)]
+pub struct ReflectUniforms {
+    pub cam_pos: [f32; 4],
+    pub cam_fwd: [f32; 4],
+    pub cam_right: [f32; 4],
+    pub cam_up: [f32; 4],
+    pub flags: [f32; 4],
+    pub sky_up: [f32; 4],
+    pub sky_sun: [f32; 4],
+}
+
+/// The sky over the eye: its up, and the Sun's direction.
+#[derive(Clone, Copy, Debug)]
+pub struct SkyOver {
+    pub up: Vec3,
+    pub sun: Vec3,
+}
+
+/// The pass's view of a camera: `view` and `proj` as the scene is drawn (reverse Z, no jitter), `eye` where
+/// it stands and `jitter` this frame's shift in NDC.
+///
+/// The ray through a point of the screen comes from the projection itself, so a lens shifted to one side
+/// (a page beside the world) and a mirror's leaning one are right too.
+pub fn uniforms(view: Mat4, proj: Mat4, eye: Vec3, jitter: [f32; 2], sky: Option<SkyOver>) -> ReflectUniforms {
+    let row = |i: usize| view.row(i).truncate();
+    let (right, up, fwd) = (row(0), row(1), -row(2));
+    let p = proj.to_cols_array_2d();
+    // clip.x = p00 x + p20 z and clip.w = -z, so one metre ahead lies at NDC p00 x - p20.
+    let mid = [jitter[0] - p[2][0], jitter[1] - p[2][1]];
+    let (on, over) = sky.map_or((0.0, SkyOver { up: Vec3::Y, sun: Vec3::X }), |s| (1.0, s));
+    let sun = sky_cube::level_toward(over.sun, over.up);
+    ReflectUniforms {
+        cam_pos: [eye.x, eye.y, eye.z, 1.0 / p[0][0]],
+        cam_fwd: [fwd.x, fwd.y, fwd.z, 1.0 / p[1][1]],
+        cam_right: [right.x, right.y, right.z, p[2][2]],
+        cam_up: [up.x, up.y, up.z, p[3][2]],
+        // The scene pass is under the same sky: a person or a home on the ground.
+        flags: [mid[0], mid[1], on, on],
+        sky_up: [over.up.x, over.up.y, over.up.z, 1.0 / super::sky_ambient::SKY_AMBIENT_LUT_SCALE],
+        sky_sun: [sun.x, sun.y, sun.z, 0.0],
+    }
+}
+
+/// Group 1 of the pass (96-reflect.wgsl): its uniform, the scene's depth, surface and motion, the sky.
+pub fn bind_group_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
+    let entry = |binding: u32, ty: wgpu::BindingType| wgpu::BindGroupLayoutEntry { binding, visibility: wgpu::ShaderStages::FRAGMENT, ty, count: None };
+    let picture = |sample_type: wgpu::TextureSampleType, view_dimension: wgpu::TextureViewDimension| wgpu::BindingType::Texture { sample_type, view_dimension, multisampled: false };
+    let flat = wgpu::TextureViewDimension::D2;
+    device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+        label: Some("Reflections Bind Group Layout"),
+        entries: &[
+            entry(
+                3,
+                wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Uniform,
+                    has_dynamic_offset: false,
+                    min_binding_size: wgpu::BufferSize::new(std::mem::size_of::<ReflectUniforms>() as u64),
+                },
+            ),
+            entry(4, picture(wgpu::TextureSampleType::Depth, flat)),
+            entry(5, picture(wgpu::TextureSampleType::Uint, flat)),
+            entry(6, picture(wgpu::TextureSampleType::Float { filterable: false }, flat)),
+            entry(7, picture(wgpu::TextureSampleType::Float { filterable: true }, wgpu::TextureViewDimension::Cube)),
+            entry(8, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering)),
+        ],
+    })
+}
+
+/// The reflections' state on the renderer.
+pub struct Reflect {
+    /// Settings > Graphics > Surface reflections.
+    pub on: bool,
+    /// The rig's showcase pin (`{"reflections":"0"}`): None follows Settings.
+    pub pin: Option<bool>,
+    /// From the frame's start until its pass has run: the main view's opaque passes leave the mirror half
+    /// of a glossy surface to it (`camera.taa_hash.z`).
+    follows: Cell<bool>,
+    /// The same for the big screenshot's own view.
+    follows_view: Cell<bool>,
+    cube: sky_cube::SkyCube,
+    params: wgpu::Buffer,
+}
+
+impl Reflect {
+    pub fn new(device: &wgpu::Device, sky_table: &wgpu::TextureView) -> Self {
+        Self {
+            on: true,
+            pin: None,
+            follows: Cell::new(false),
+            follows_view: Cell::new(false),
+            cube: sky_cube::SkyCube::new(device, sky_table),
+            params: device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("Reflections Params"),
+                size: std::mem::size_of::<ReflectUniforms>() as u64,
+                usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            }),
+        }
+    }
+
+    /// Whether the pass runs: the pin, else the setting.
+    pub fn wanted(&self) -> bool {
+        self.pin.unwrap_or(self.on)
+    }
+
+    pub fn vram_bytes(&self) -> u64 {
+        sky_cube::bytes()
+    }
+}
+
+impl Renderer {
+    /// The main view's frame begins (`taa_begin_frame`).
+    pub(super) fn reflect_begin_frame(&self) {
+        self.reflect.follows.set(self.reflect.wanted());
+    }
+
+    /// The big screenshot's own view begins (`engine/ipc.rs`): it gets the pass as the window does.
+    pub fn reflect_begin_view(&self) {
+        self.reflect.follows_view.set(self.reflect.wanted());
+    }
+
+    /// Whether the pass being drawn is followed by the reflections pass.
+    pub(super) fn reflections_follow(&self) -> bool {
+        if self.mirror_view_active() {
+            false
+        } else if self.offscreen_view_active() {
+            self.reflect.follows_view.get()
+        } else {
+            self.reflect.follows.get()
+        }
+    }
+
+    /// Add what the glossy surfaces of this view mirror, onto `view`: after the opaque scene, before the
+    /// see-through things. `sun_dir` is the celestial pass's. Every pass after it draws its own whole light.
+    pub fn render_reflections_onto(&self, camera: &Camera, sun_dir: Vec3, view: &wgpu::TextureView) {
+        if !self.reflections_follow() {
+            return;
+        }
+        let main = !self.offscreen_view_active();
+        if main { &self.reflect.follows } else { &self.reflect.follows_view }.set(false);
+        let _cost = humanity_core::frame_costs::stage("cpu.reflect");
+        let eye = camera.effective_position();
+        let body = self.frame_body_sphere;
+        let up = (eye - Vec3::new(body[0], body[1], body[2])).normalize_or_zero();
+        let sky = (self.sky_view_uniform.is_some() && body[3] > 0.0 && up != Vec3::ZERO && sun_dir != Vec3::ZERO)
+            .then(|| SkyOver { up, sun: sun_dir.normalize() });
+        // The celestial pass and the scene pass share the view and the shift; the depth is the scene's.
+        let now = self.taa.now.get();
+        let jitter = if main && now.live { now.jitter_ndc } else { [0.0; 2] };
+        let u = uniforms(camera.view_matrix(), camera.projection_matrix(), eye, jitter, sky);
+        self.queue.write_buffer(&self.reflect.params, 0, bytemuck::bytes_of(&u));
+        // The rooms and the ring the pass reads are in the camera's own group.
+        self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&self.colour_uniform(camera)));
+        let group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("Reflections Bind Group"),
+            layout: &self.pipeline.reflect_bind_group_layout,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 3, resource: self.reflect.params.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::TextureView(&self.depth_view) },
+                wgpu::BindGroupEntry { binding: 5, resource: wgpu::BindingResource::TextureView(&self.beside.surf_view) },
+                wgpu::BindGroupEntry { binding: 6, resource: wgpu::BindingResource::TextureView(&self.beside.motion_view) },
+                wgpu::BindGroupEntry { binding: 7, resource: wgpu::BindingResource::TextureView(&self.reflect.cube.view) },
+                wgpu::BindGroupEntry { binding: 8, resource: wgpu::BindingResource::Sampler(&self.reflect.cube.sampler) },
+            ],
+        });
+        let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Reflections Encoder") });
+        if let Some(s) = sky {
+            let sun = sky_cube::CubeSun { colour: self.cur_sun.1, strength: key_lights::CELESTIAL_SUN_I * self.celestial_sun_day, height: s.sun.dot(s.up) };
+            self.reflect.cube.encode(&self.queue, &mut encoder, sun, self.compute_pass_timer("gpu.sky_cube"));
+        }
+        {
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("Reflections Pass"),
+                timestamp_writes: self.pass_timer("gpu.reflect"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view, depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
+                })],
+                depth_stencil_attachment: None,
+                ..Default::default()
+            });
+            pass.set_pipeline(&self.pipeline.reflect_pipeline);
+            pass.set_bind_group(0, &self.camera_bind_group, &[]);
+            pass.set_bind_group(1, &group, &[]);
+            pass.draw(0..3, 0..1);
+        }
+        self.queue.submit(std::iter::once(encoder.finish()));
+    }
+}
+
+#[cfg(test)]
+#[path = "reflect_tests.rs"]
+mod tests;

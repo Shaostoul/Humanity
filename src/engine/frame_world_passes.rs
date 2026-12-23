@@ -345,6 +345,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 let far_gardens = state.gui_state.prefs.settings.far_gardens;
                 let imp = &mut gpu!(state).renderer.plant_impostors;
                 imp.off = !imp.pin.unwrap_or(far_gardens);
+                // Surface reflections (2026-12-22, renderer/reflect.rs): the setting; the pin is its own.
+                gpu!(state).renderer.reflect.on = state.gui_state.prefs.settings.surface_reflections;
                 gpu!(state).renderer.shadow_strength =
                     state.gui_state.prefs.settings.shadow_strength.clamp(0.0, 1.0);
                 gpu!(state).renderer.godray_intensity =
@@ -585,6 +587,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     let impostors = crate::engine::plot_gardens::impostor_instances(state);
                     gpu!(state).renderer.render_impostors_onto(&impostors, &view);
                 }
+                // Pass 2.1: WHAT GLOSSY SURFACES MIRROR (renderer/reflect.rs): added in one full-screen
+                // pass from the surface target every opaque pass so far left, before anything
+                // see-through goes over it.
+                gpu!(state).renderer.render_reflections_onto(&state.camera, sun_dir_f, &view);
                 // Pass 2.5: transparent surfaces (glass windows) blended over
                 // the opaque scene so you can see through them. (v0.456)
                 gpu!(state).renderer.render_transparent_onto(&state.camera, &f.transparent_objects, &view, main_view);

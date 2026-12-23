@@ -829,7 +829,12 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         indirect = max(room_rgb, AMBIENT_FLOOR);
     }
     var ambient = albedo * indirect * ao;
-    if (HAS_ROOM_SPECULAR && g_shiny) {
+    if (camera.taa_hash.z > 0.5 && out_alpha >= 0.999 && !screen_emitter && !is_sky_body()) {
+        // The reflections pass adds what a glossy surface mirrors (96-reflect.wgsl); this leaves it
+        // the surface, and lights the rest.
+        ambient = surf_ambient(in.world_position, normalize(in.world_normal), normal, view_dir, albedo, metallic,
+            roughness, f0, ao, indirect, under_sky, room_row, deck);
+    } else if (HAS_ROOM_SPECULAR && g_shiny) {
         // Chalk and mirror both, for a model that says which it is where (86-shiny.wgsl).
         ambient = shiny_ambient(in.world_position, normalize(in.world_normal), normal, view_dir, albedo, metallic,
             roughness, f0, ao, indirect, room_row, deck);

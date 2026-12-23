@@ -242,6 +242,8 @@ fn vs_impostor(@builtin(vertex_index) vi: u32, inst: ImpostorIn) -> VsOut {
 struct ImpostorOut {
     @location(0) color: vec4<f32>,
     @location(1) motion: vec4<f32>,
+    // The surface target (00-bindings-vertex.wgsl `Surf`): a leaf leaves the reflections nothing to add.
+    @location(2) surf: vec2<u32>,
     @builtin(frag_depth) depth: f32,
 };
 
@@ -346,6 +348,7 @@ fn fs_impostor(in: VsOut) -> ImpostorOut {
     let cur = camera.view_proj * vec4<f32>(surface, 1.0);
     let prev = camera.prev_view_proj * vec4<f32>(surface, 1.0);
     out.motion = vec4<f32>(taa_motion(cur.xyw, prev.xyw), 0.0, 1.0);
+    out.surf = vec2<u32>(0u);
     out.depth = clamp(cur.z / max(cur.w, 1.0e-6), 0.0, 1.0);
     return out;
 }

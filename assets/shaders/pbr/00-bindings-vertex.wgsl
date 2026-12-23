@@ -78,6 +78,8 @@ struct CameraUniforms {
     // HASHED ALPHA (renderer roadmap rung 1b, renderer/hashed_alpha.rs): x = the jitter phase (0 to
     // 7), y = 1 while hashed alpha replaces the hard cutouts and the hair's blended fringe (the
     // main view's colour passes under Temporal; 0 in the shadow passes and the off-screen views).
+    // z = 1 while the reflections pass follows this one (renderer/reflect.rs): the main view with
+    // Reflections on, under every Anti-aliasing choice.
     taa_hash: vec4<f32>,
     // THE SUNLINE (ship generator rung 3, 2026-12-19; renderer/camera.rs `ring_light`): row 0 = the
     // point of a ring's axis nearest the camera (render frame), w = 1 while the camera is inside a
@@ -969,18 +971,64 @@ fn taa_motion(c: vec3<f32>, p: vec3<f32>) -> vec2<f32> {
 
 // What every class entry returns: the colour, and the motion target (renderer/taa.rs): xy the
 // motion, z the responsive mask (how much a BLENDED surface covers the pixel; an opaque one says
-// 0), w = 1 (a surface was drawn here; the clear value 0 is the sky sentinel). An opaque PSO
-// writes all four; a blended one writes only z, as the larger of what is there and its own
-// (taa::scene_targets).
+// 0), w = 1 plus how much of a shiny surface's light gets to the eye through the haze (a surface was
+// drawn here; the clear value 0 is the sky sentinel). An opaque PSO writes all four; a blended one
+// writes only z, as the larger of what is there and its own (taa::scene_targets).
+//
+// THE SURFACE TARGET (2026-12-22, renderer/reflect.rs) is the third: what a full-screen pass needs to
+// know of the surface in a pixel, packed in 64 bits. Read it through `surf_unpack` alone.
+//   x: the shading normal (octahedral, 12 bits each way), the roughness (8 bits)
+//   y: the square root of the mirror's colour f0 (8 bits each), how open the spot is (6 bits), and
+//      WHERE it is (2 bits): 0 = nothing for the reflections to add, SURF_SKY = under a planet's sky
+//      (the celestial pass, whose depth the scene pass clears), SURF_SCENE = in the scene pass.
+// An opaque PSO writes it, a blended one never does.
 struct FragOut {
     @location(0) color: vec4<f32>,
     @location(1) motion: vec4<f32>,
+    @location(2) surf: vec2<u32>,
 };
+
+const SURF_NONE: u32 = 0u;
+const SURF_SKY: u32 = 1u;
+const SURF_SCENE: u32 = 2u;
+
+// What frag_tail found of a shiny surface (86-shiny.wgsl `surf_ambient`); nothing, for every other.
+var<private> g_surf: vec2<u32> = vec2<u32>(0u);
+var<private> g_surf_seen: f32 = 0.0;
+
+struct Surf {
+    normal: vec3<f32>,
+    roughness: f32,
+    f0: vec3<f32>,
+    open: f32,
+    place: u32,
+};
+
+fn surf_pack(s: Surf) -> vec2<u32> {
+    let o = vec2<u32>(clamp(gi_oct_encode(s.normal) * 0.5 + 0.5, vec2<f32>(0.0), vec2<f32>(1.0)) * 4095.0 + 0.5);
+    let r = u32(clamp(s.roughness, 0.0, 1.0) * 255.0 + 0.5);
+    let f = vec3<u32>(sqrt(clamp(s.f0, vec3<f32>(0.0), vec3<f32>(1.0))) * 255.0 + 0.5);
+    let k = u32(clamp(s.open, 0.0, 1.0) * 63.0 + 0.5);
+    return vec2<u32>(o.x | (o.y << 12u) | (r << 24u), f.x | (f.y << 8u) | (f.z << 16u) | (k << 24u) | (s.place << 30u));
+}
+
+fn surf_unpack(p: vec2<u32>) -> Surf {
+    var s: Surf;
+    let o = vec2<f32>(vec2<u32>(p.x & 4095u, (p.x >> 12u) & 4095u)) / 4095.0;
+    s.normal = gi_oct_decode(o * 2.0 - 1.0);
+    s.roughness = f32(p.x >> 24u) / 255.0;
+    let f = vec3<f32>(vec3<u32>(p.y & 255u, (p.y >> 8u) & 255u, (p.y >> 16u) & 255u)) / 255.0;
+    s.f0 = f * f;
+    s.open = f32((p.y >> 24u) & 63u) / 63.0;
+    s.place = p.y >> 30u;
+    return s;
+}
 
 fn frag_out(in: VertexOutput, c: vec4<f32>, responsive: f32) -> FragOut {
     var o: FragOut;
     o.color = c;
-    o.motion = vec4<f32>(taa_motion(in.motion_cur, in.motion_prev), clamp(responsive, 0.0, 1.0), 1.0);
+    o.motion = vec4<f32>(taa_motion(in.motion_cur, in.motion_prev), clamp(responsive, 0.0, 1.0), 1.0 + g_surf_seen);
+    o.surf = g_surf;
     return o;
 }
 

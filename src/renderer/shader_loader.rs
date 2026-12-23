@@ -82,6 +82,9 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     // lives above the cloud deck, drawn after the composite. A pass entry
     // (`fs_emission_pass`), not a material class; see renderer::emission_pass.
     ("95-emission-pass.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/95-emission-pass.wgsl"))),
+    // The fullscreen ADDITIVE reflections pass (2026-12-22): what glossy surfaces mirror, for every
+    // material. A pass entry too (`fs_reflect`); see renderer::reflect.
+    ("96-reflect.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/96-reflect.wgsl"))),
 ];
 
 /// Every entry point the megashader must declare: the vertex entry, the
