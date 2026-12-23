@@ -75,8 +75,9 @@ pub struct RingGround {
     /// The picture that stands for each plot drawn as itself.
     pub drawn: BTreeMap<(u64, u64), usize>,
     pub places: Vec<Place>,
-    /// The floor's own colour, and what the whole floor sends up on average.
+    /// The floor's own colour, its streets', and what the whole floor sends up on average.
     pub bare: [f32; 3],
+    pub paving: [f32; 3],
     pub mean: [f32; 3],
 }
 
@@ -93,7 +94,8 @@ impl RingGround {
                 return p.seen.at(a, r);
             }
         }
-        let Some(s) = self.floor.spot(round.rem_euclid(whole), along + self.x0) else { return self.bare };
+        let (round, x) = (round.rem_euclid(whole), along + self.x0);
+        let Some(s) = self.floor.spot(round, x) else { return if self.floor.paved(round, x) { self.paving } else { self.bare } };
         let picture = self.floor.at(s.row, s.col).map(|(n, _)| n).or_else(|| self.drawn.get(&(s.row, s.col)).copied());
         picture.and_then(|n| self.pictures.get(n)?.as_ref()).map_or(self.bare, |p| p.at(s.along, s.around))
     }
@@ -188,6 +190,7 @@ mod tests {
             drawn: BTreeMap::new(),
             places: vec![Place { at: [-20.0, 40.0], size: [40.0, 80.0], seen: paving }],
             bare: [0.05, 0.1, 0.02],
+            paving: [0.05, 0.1, 0.02],
             mean: [0.05, 0.1, 0.02],
         }
     }

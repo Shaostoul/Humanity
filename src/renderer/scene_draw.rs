@@ -355,12 +355,15 @@ impl Renderer {
 
             // The list may carry surfaces, vegetation and terrain (P3): one
             // pass per class present, each through its own class PSO.
-            self.draw_opaque_objects(&mut render_pass, objects, &(0..0), "scene opaque pass");
-            // The homes on the far plots: one mesh at many places. After the list, whose ship and
-            // near homes hide much of them, and before the skinned bodies, which set their own
-            // pipeline and buffers.
+            // The homes on the far plots, one mesh at many places, go after the near homes and before
+            // the ship's own floor and frame: what is behind is then never worked out only to be
+            // painted over (engine/plot_copies.rs `place`). The bodies after it set their own pipeline
+            // and buffers.
+            let behind = if copies { self.copies.before.min(objects.len()) } else { objects.len() };
+            self.draw_opaque_objects(&mut render_pass, objects, &(behind..objects.len()), "scene opaque pass");
             if copies {
                 self.draw_copies(&mut render_pass, objects.len(), false);
+                self.draw_opaque_objects(&mut render_pass, objects, &(0..behind), "scene opaque pass");
             }
             // Middle-distance bodies, skinned in the vertex shader (character
             // animation rung 1, renderer/skinning.rs); near bodies are already

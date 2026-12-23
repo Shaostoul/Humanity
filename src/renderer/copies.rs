@@ -14,8 +14,8 @@
 //! moves with the eye, so there is nothing to keep, and a few thousand placements are some tens of
 //! kilobytes.
 //!
-//! WHERE THEY ARE DRAWN: the live view's scene pass (the solid ones, after the other solids, which
-//! hide much of them) and its transparent pass (the glass ones, first: the glass nearer the eye is then
+//! WHERE THEY ARE DRAWN: the live view's scene pass (the solid ones, after the other solids up to
+//! `before`, which hide much of them, and before the ship they stand on, much of which they hide) and its transparent pass (the glass ones, first: the glass nearer the eye is then
 //! blended over them). A mirror and a camera screen leave them out, and they cast no shadow of their
 //! own; the picture under each home carries the shade at the foot of its walls.
 
@@ -53,6 +53,8 @@ pub struct CopyDraw {
 pub struct Copies {
     /// Showcase pin `standing_homes` "0": none are placed (the red twin).
     pub off: bool,
+    /// The solid ones are drawn before this place in the scene's list, whose rest they stand on.
+    pub before: usize,
     draws: Vec<CopyDraw>,
     placed: u32,
     buffer: Option<wgpu::Buffer>,

@@ -31,6 +31,9 @@ pub(crate) struct FrameVars {
     pub prev_cam_pos: Vec3,
     /// The opaque draw list (the scene pass), taken from `EngineState::draw_bufs`.
     pub all_objects: Vec<RenderObject>,
+    /// Which of them are the generated ship's own (`zone_view::push`): behind everything that stands on
+    /// it, so the scene pass draws them last (`plot_copies::place`).
+    pub ship_solids: std::ops::Range<usize>,
     /// Transparent surfaces (glass windows), drawn in their own alpha-blended pass.
     pub transparent_objects: Vec<RenderObject>,
     /// Drawn over the scene (build gizmos, markers).
@@ -69,6 +72,7 @@ impl FrameVars {
             now: frame_t0,
             prev_cam_pos: Vec3::ZERO,
             all_objects: Vec::new(),
+            ship_solids: 0..0,
             transparent_objects: Vec::new(),
             overlay_objects: Vec::new(),
             celestial_objects: Vec::new(),

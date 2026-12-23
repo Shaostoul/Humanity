@@ -30,6 +30,7 @@ use crate::engine::plot_gardens;
 use crate::engine::state::EngineState;
 use crate::renderer::copies::{CopyDraw, CopyInstance};
 use crate::renderer::mesh::Mesh;
+use crate::renderer::RenderObject;
 
 /// How far a home reaches from the middle of its plot's floor, metres, for the view's cull: half the
 /// diagonal of its 34 x 55 m, and its height.
@@ -204,9 +205,15 @@ impl PlotCopies {
 /// Choose what stands this frame and hand it to the renderer (frame_world_passes, before the scene
 /// pass, in render space): nothing while the ship is not drawn, the Maps page looks at it from its
 /// own camera, or the showcase pin `standing_homes` is "0".
-pub(crate) fn place(state: &mut EngineState) {
+///
+/// THE ORDER. A hidden pixel costs nothing when what hides it is drawn first. The ship's floor and
+/// frame lie behind all that stands on them, so `ship` (its place in `solids`, the scene's list) goes to
+/// the end, and the far homes, nearest first, between the rest and it.
+pub(crate) fn place(state: &mut EngineState, solids: &mut [RenderObject], ship: std::ops::Range<usize>) {
     let _cost = humanity_core::frame_costs::stage("cpu.zone_view");
     let start = std::time::Instant::now();
+    solids[ship.start..].rotate_left(ship.len());
+    gpu!(state).renderer.copies.before = solids.len() - ship.len();
     let home = state.home_frame();
     let (turn, off) = (home.rot.as_dquat(), home.off.as_dvec3());
     let eye = turn.inverse() * (state.camera.position.as_dvec3() - off);
@@ -253,7 +260,13 @@ pub(crate) fn place(state: &mut EngineState) {
     }
     let mut placed = Vec::with_capacity(report.whole + report.plain);
     let mut draws = Vec::new();
-    for (group, set) in c.groups.iter().zip(&c.sets).filter(|(g, _)| !g.is_empty()) {
+    // Nearest first: the whole homes before the plain ones past them, and each drawing's own by how far
+    // off they stand (the glass is the same blend either way round, to within what a tint changes).
+    let far = |i: &CopyInstance| Vec3::new(i.pos_fade[0], i.pos_fade[1], i.pos_fade[2]).distance_squared(state.camera.position);
+    c.groups.iter_mut().for_each(|g| g.sort_unstable_by(|a, b| far(a).total_cmp(&far(b))));
+    let plain = |n: &usize| n % 2 == set_index(0, false, Detail::Plain);
+    let order = (0..c.groups.len()).filter(|n| !plain(n)).chain((0..c.groups.len()).filter(plain));
+    for (group, set) in order.map(|n| (&c.groups[n], &c.sets[n])).filter(|(g, _)| !g.is_empty()) {
         let first = placed.len() as u32;
         placed.extend_from_slice(group);
         for &(mesh, material, see_through) in set.iter().filter_map(|&p| c.drawn.get(p)) {

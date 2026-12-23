@@ -12,7 +12,6 @@
 
 use glam::DVec3;
 
-use crate::det_math;
 use crate::ring_plots::{SPINE_ID, VERGE_M};
 use crate::ship_structure::ShipStructure;
 use humanity_core::vertex::Vertex;
@@ -99,7 +98,7 @@ pub fn walls(flats: &[Flat], deck: Deck, anchor: DVec3) -> (Made, Made) {
     let (mut wall, mut lawn): (Made, Made) = Default::default();
     // Whether a place goes on just past a point of an edge, at least as high.
     let goes_on = |of: &Flat, x: f64, z: f64| flats.iter().any(|f| f.y > of.y - MEET_M && x > f.x[0] && x < f.x[1] && z > f.z[0] && z < f.z[1]);
-    let mut quad = |to: &mut Made, corners: [DVec3; 4], normal: DVec3, uv: [[f64; 2]; 4]| {
+    let quad = |to: &mut Made, corners: [DVec3; 4], normal: DVec3, uv: [[f64; 2]; 4]| {
         let first = to.0.len() as u32;
         for (p, uv) in corners.iter().zip(uv) {
             to.0.push(Vertex { position: (*p - anchor).as_vec3().to_array(), normal: normal.as_vec3().to_array(), uv: [uv[0] as f32, uv[1] as f32] });
@@ -228,7 +227,7 @@ mod tests {
             let near = |x: f64, z: f64| flats.iter().any(|f| x > f.x[0] && x < f.x[1] && z > f.z[0] && z < f.z[1]);
             let (x, z) = (f64::from(p.origin.0), f64::from(p.origin.2));
             if crate::ring_plots::shared_cell_plot(&p.id).is_none() {
-                assert!((1..20).all(|i| near(x - 0.1 * f64::from(i), z + 20.0)), "{}: open ground between its wall and its street", p.id);
+                assert!((0..20).all(|i| near(x - 0.05 - 0.1 * f64::from(i), z + 20.0)), "{}: open ground between its wall and its street", p.id);
             }
         }
         let (wall, lawn) = walls(&flats, deck, DVec3::ZERO);

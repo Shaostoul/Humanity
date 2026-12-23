@@ -384,6 +384,7 @@ mod tests {
         let order = &d.orders.iter().find(|(id, _)| *id == drums.world_ship).expect("the world ship's order").1;
         let plan = generate(&drums.world_ship, order, &d.rules, &d.bow);
         let mut pictures = Vec::new();
+        let paving = crate::ship_looks::ShipLooks::load(&dir).expect("looks.ron").of("paving").clone();
         let floor = {
             let ring = &plan.rings[0];
             let deal = Deal {
@@ -395,6 +396,7 @@ mod tests {
                 recipe: &|k| Recipe::load(&dir, k),
                 plan: &|k| GardenPlan::for_design(&dir, k).map(|(id, _)| id),
                 far: drums.far_plots,
+                paving: &paving,
             };
             PlotFloor::new(&ring.grid, ring.x0, &deal, &mut pictures)
         };
