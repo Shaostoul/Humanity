@@ -308,6 +308,79 @@ pub fn set_map_entry_fields(
     Ok(out)
 }
 
+/// Set fields of the `n`th item of a list of structs at the top of the file,
+/// `( layers: [ Light( ... ), Sound( ... ) ] )` (data/effects/*.ron, 2026-12-22: an effect saved from
+/// its stand on the street). The other items and every note stay as they were. A field the item does
+/// not have yet is added at its end: on a line of its own, or behind the last one where the item is
+/// written on one line. The whole result has to parse before it is handed back.
+pub fn set_list_item_fields(
+    ron_text: &str,
+    list: &str,
+    n: usize,
+    fields: &[(&str, String)],
+) -> Result<String, RonEditError> {
+    let span = list_item_span(ron_text, list, n)?;
+    let mut item = span.slice(ron_text).to_string();
+    for (field, value) in fields {
+        item = match set_top_level_field(&item, field, value) {
+            Err(RonEditError::FieldNotFound(_)) => {
+                let last = top_level_fields(&item)?.last().map(|(_, s)| s.value_end);
+                match last {
+                    Some(end) if !item[end..].contains('\n') => {
+                        validate_replacement(value)?;
+                        format!("{}, {field}: {value}{}", &item[..end], &item[end..])
+                    }
+                    _ => append_top_level_field(&item, field, value)?,
+                }
+            }
+            other => other?,
+        };
+    }
+    let out = format!("{}{item}{}", &ron_text[..span.value_start], &ron_text[span.value_end..]);
+    if let Err(e) = ron::from_str::<ron::Value>(&out) {
+        return Err(RonEditError::ResultUnparseable(e.to_string()));
+    }
+    Ok(out)
+}
+
+/// Where the `n`th item of the top-level list `list` stands. The list may be in a name's brackets,
+/// `still: Instead([ ... ])`.
+fn list_item_span(ron_text: &str, list: &str, n: usize) -> Result<FieldSpan, RonEditError> {
+    let whole = get_top_level_field_span(ron_text, list)?;
+    // The scanner reads from the list's start to the file's end; the list's own ']' stops it.
+    let mut s = Scanner::new(ron_text);
+    s.pos = whole.value_start;
+    if s.peek().is_some_and(|b| b.is_ascii_alphabetic()) {
+        while s.peek().is_some_and(|b| b.is_ascii_alphanumeric() || b == b'_') {
+            s.pos += 1;
+        }
+        s.skip_trivia()?;
+        if s.peek() == Some(b'(') {
+            s.pos += 1;
+            s.skip_trivia()?;
+        }
+    }
+    if s.peek() != Some(b'[') {
+        return Err(RonEditError::Malformed { at: s.pos, what: "expected a list, [ ... ]" });
+    }
+    s.pos += 1;
+    for i in 0.. {
+        s.skip_trivia()?;
+        if s.peek() == Some(b']') {
+            break;
+        }
+        let value_start = s.pos;
+        let value_end = s.scan_value_end(b']')?;
+        if i == n {
+            return Ok(FieldSpan { value_start, value_end });
+        }
+        if s.peek() == Some(b',') {
+            s.pos += 1;
+        }
+    }
+    Err(RonEditError::FieldNotFound(format!("{list}, item {}", n + 1)))
+}
+
 /// Where the value of the entry `"key"` stands in a file that is one map.
 fn map_entry_span(ron_text: &str, key: &str) -> Result<FieldSpan, RonEditError> {
     if ron_text.starts_with('\u{feff}') {
@@ -1488,6 +1561,27 @@ mod tests {
         let appended =
             set_or_append_top_level_field(text, "has_water", "false").expect("appends");
         assert!(appended.contains("has_water: false"));
+    }
+
+    /// ONE ITEM OF A LIST CHANGES AND NOTHING ELSE DOES (data/effects/*.ron, an effect saved from its
+    /// stand): the item asked for takes the new values, on its one line or its many, and the items
+    /// beside it and every note stay byte for byte; an item past the end and a field that is no list are
+    /// refused.
+    /// Seen red 2026-12-23 with each item read as the one after it: "FieldNotFound("layers, item 1")".
+    #[test]
+    fn a_list_item_is_edited_in_place() {
+        let text = "(\n    still: AsItIs, // a ] in a note\n    layers: [\n        Dust(name: \"a\"),\n        // its glow, [really]\n        Light(\n            power: 5.0, // a lamp is 6\n        ),\n        Dust(name: \"b\", power: 1.0),\n    ],\n)\n";
+        let set = |n| set_list_item_fields(text, "layers", n, &[("power", "7.5".into())]);
+        assert_eq!(set(0).unwrap(), text.replace("(name: \"a\")", "(name: \"a\", power: 7.5)"));
+        assert_eq!(set(1).unwrap(), text.replace("power: 5.0", "power: 7.5"));
+        assert_eq!(set(2).unwrap(), text.replace("power: 1.0", "power: 7.5"));
+        assert!(matches!(set(3), Err(RonEditError::FieldNotFound(_))));
+        assert!(set_list_item_fields(text, "still", 0, &[]).is_err());
+        // The list may stand in a name's brackets.
+        let calm = "(\n    // calm\n    still: Instead([ // only\n        Light(power: 1.0), // dim\n    ]),\n    layers: [],\n)\n";
+        let brighter = set_list_item_fields(calm, "still", 0, &[("power", "2.0".into())]).unwrap();
+        assert_eq!(brighter, calm.replace("1.0", "2.0"));
+        assert!(set_list_item_fields(text, "layers", 0, &[("power", "1.0 2.0".into())]).is_err());
     }
 
     /// ONE ENTRY OF A MAP CHANGES AND NOTHING ELSE DOES (data/particles.ron, an effect saved from its

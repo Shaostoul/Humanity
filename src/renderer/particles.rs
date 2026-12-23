@@ -1,46 +1,30 @@
-//! The particle system: what is in the air, simulated on the CPU and drawn as billboards.
+//! The particle system: which effects are playing, where, and how many particles each sends out.
 //!
-//! What each effect is (its row of `data/particles.ron`, read live) is `particle_defs.rs`. Rain and
-//! snow can run on the graphics card instead (`particles_gpu.rs`), from the same rows.
+//! What an effect is (its row of `data/particles.ron`, read live) is `particle_defs.rs`. The particles
+//! themselves live on the graphics card (`particle_pool.rs`): here is only what the card must be told
+//! once a frame for each running effect, which is a few numbers however many particles it has.
 //!
 //! TWO KINDS OF EMITTER. The ambient ones (leaves, dust, rain) are one of a kind, found by their
 //! effect's name (`emitter_by_type_mut`) and moved about by `engine/frame_particles.rs`. Everything
 //! else is started with `start`, which answers with an `EmitterId` that stays its name for as long
 //! as it lives (places in the list move whenever another ends).
 //!
-//! TWO FRAMES (`Space`). The ambient ones are in RENDER space, which the floating origin moves under
-//! them (`shift_all`). An effect on the home (a stand on the street, a campfire) is in HOME metres,
-//! turned and moved to where the home is drawn as it is collected: while the ship rides its orbit,
-//! shifting it as the ambient ones are shifted would throw it off the street.
+//! THREE FRAMES (`Space`). Motes in open space are in RENDER space, which the floating origin moves
+//! under them (`shift`). An effect on the home (a stand on the street) is in HOME metres, turned and
+//! moved to where the home is drawn as its particles are painted: while the ship rides its orbit,
+//! shifting it as the motes are shifted would throw it off the street. An effect on a planet (rain,
+//! leaves, a campfire) is in GROUND metres, which turn with the planet the same way: at Earth's
+//! equator the ground goes 465 metres in a second, and rain that did not go with it would be gone
+//! sideways before it fell (`engine/effects.rs` keeps that frame).
+
+use std::collections::BTreeSet;
 
 use glam::{Quat, Vec3};
 
-pub use crate::renderer::particle_defs::{EffectDefs, EmitterDef};
-
-/// A single live particle.
-#[derive(Clone)]
-/// One live particle - ONLY what varies per particle (v0.1067).
-///
-/// It used to also carry size_start/size_end/color_start/color_end/emissive/
-/// shape, all copied verbatim from the emitter def into every single particle:
-/// 48 bytes of pure duplication against 32 bytes of real state, so 60% of the
-/// struct was a constant repeated a million times.
-///
-/// That mattered because this loop is MEMORY-bound, not compute-bound. The
-/// per-particle maths is a few flops; the cost is streaming the pool through
-/// cache twice a frame (advance, then collect). Measured proof: adding rayon
-/// across 6 cores bought only 1.25x, which is the signature of a bandwidth
-/// limit rather than a compute one. Shrinking 80 bytes to 32 removes 2.5x of
-/// that traffic, which is the actual lever.
-///
-/// The constants now come from the def at collect time, where they are read
-/// once from L1 rather than fetched per particle.
-struct Particle {
-    position: Vec3,
-    velocity: Vec3,
-    age: f32,
-    lifetime: f32,
-}
+use super::effect_pictures::Pictures;
+use super::light::RoomLight;
+use super::particle_pool::{eight, light_at, Blocks, Draw, Run, Source};
+pub use super::particle_defs::{EffectDefs, EmitterDef};
 
 /// Names one started emitter for as long as it lives. 0 is no name: the ambient emitters, found by
 /// their effect's name.
@@ -54,9 +38,11 @@ pub enum Space {
     Render,
     /// The home's own metres: drawn wherever the home is drawn.
     Home,
+    /// Metres from a point of the ground near the player, turning with the planet.
+    Ground,
 }
 
-/// An active emitter instance in the world.
+/// One effect playing somewhere.
 pub struct Emitter {
     id: EmitterId,
     pub emitter_type: String,
@@ -67,34 +53,47 @@ pub struct Emitter {
     pub streams: bool,
     /// This emitter's own row in place of its effect's: a stand's calmer or stronger copy.
     pub own: Option<EmitterDef>,
-    /// Particles end where they reach this height (home metres): rain on a street stops at the
-    /// street instead of falling through the deck into the hangar under it.
+    /// The floor under it, a height in its own frame: particles bounce or end there, as its row says.
     pub floor: Option<f32>,
-    /// What it takes the processor a frame, in milliseconds, smoothed. Started emitters only.
-    pub cpu_ms: f32,
-    /// Per-instance emission direction override (v0.1033, precipitation):
-    /// the shared def says "straight down", but live wind TILTS rain -
-    /// the weather-driven emitter updates this every frame. None = def.
+    /// How its row's own way is turned: an effect that points, pointed.
+    pub turn: Quat,
+    /// Which way is up where it is, in its own frame: its row's pull is down from there, and its floor
+    /// lies across it.
+    pub up: Vec3,
+    /// Which way it goes instead of its row's way: the wind tilts the rain.
     pub dir_override: Option<Vec3>,
-    /// Per-instance spawn-rate multiplier (v0.1033): weather intensity
-    /// scales drizzle -> downpour without forking the def.
+    /// Times how many its row sends out: a drizzle and a downpour are one row.
     pub rate_scale: f32,
-    /// Multiplies the emitter def's max_particles at runtime (v0.1060).
-    /// Operator: "We could make the rain/snow/hail/whatever even denser, maybe
-    /// a slider that goes fairly extreme so we can test limits?" - and the
-    /// limit they were hitting is exactly this: rate_scale only ever changed
-    /// the spawn RATE, while the population ceiling stayed pinned at the RON's
-    /// max_particles (1600 for rain). Past that cap a higher rate buys nothing
-    /// at all, which is why heavy rain looked like light rain. Scaling the cap
-    /// is what actually makes a downpour.
-    pub cap_scale: f32,
-    particles: Vec<Particle>,
-    spawn_accumulator: f32,
-    rng_state: u32,
+    /// It runs for less than a second: what it sends out comes together, like a burst.
+    pub brief: bool,
+    /// Its slots in the pool, from its first particle on.
+    run: Option<Run>,
+    /// The slots it outgrew, and how long something in them may still be in the air.
+    old: Vec<(Run, f32)>,
+    /// How many slots it last asked for: a full pool gives fewer, and asking again gets no more.
+    asked: u32,
+    /// Where in its slots the next particle goes (particle_pool.wgsl, "who is born").
+    next: u32,
+    /// How many are to be born that the card has not been told of, and how many more a burst asked for.
+    born: u32,
+    burst: u32,
+    /// Its run was handed out since the card was last told, so what the slots hold is another's.
+    fresh: bool,
+    /// The part of a particle its rate is owed.
+    owed: f32,
+    /// Seconds since the last one was born: past the longest life, nothing of it is in the air.
+    quiet_s: f32,
+    /// How far render space moved under it since the card was last told.
+    shift: Vec3,
+    /// Where it was then, and how far it went in about the time its particles live: they are strung out that far
+    /// behind it.
+    was: Vec3,
+    went_m: f32,
+    seed: u32,
 }
 
 impl Emitter {
-    fn new(emitter_type: String, position: Vec3) -> Self {
+    fn new(emitter_type: String, position: Vec3, seed: u32) -> Self {
         Self {
             id: 0,
             emitter_type,
@@ -104,108 +103,25 @@ impl Emitter {
             streams: true,
             own: None,
             floor: None,
-            cpu_ms: 0.0,
+            turn: Quat::IDENTITY,
+            up: Vec3::Y,
             dir_override: None,
             rate_scale: 1.0,
-            cap_scale: 1.0,
-            particles: Vec::new(),
-            spawn_accumulator: 0.0,
-            rng_state: (position.x.to_bits() ^ position.y.to_bits() ^ position.z.to_bits())
-                .wrapping_add(42),
+            brief: false,
+            run: None,
+            old: Vec::new(),
+            asked: 0,
+            next: 0,
+            born: 0,
+            burst: 0,
+            fresh: false,
+            owed: 0.0,
+            quiet_s: f32::INFINITY,
+            shift: Vec3::ZERO,
+            was: position,
+            went_m: 0.0,
+            seed,
         }
-    }
-
-    /// Simple fast pseudo-random [0, 1)
-    fn rand(&mut self) -> f32 {
-        self.rng_state = self.rng_state.wrapping_mul(1664525).wrapping_add(1013904223);
-        (self.rng_state >> 9) as f32 / (1u32 << 23) as f32
-    }
-
-    fn rand_range(&mut self, min: f32, max: f32) -> f32 {
-        min + self.rand() * (max - min)
-    }
-
-    /// Particle count above which the physics advance is worth handing to
-    /// rayon (v0.1067). Below this the pool fits in cache and the fork/join
-    /// costs more than the work: measured, a 10k pool is 0.168 ms serial, and
-    /// thread wakeup alone is tens of microseconds. Small emitters - sparks,
-    /// smoke puffs, the ambient dust - stay on the fast serial path.
-    /// MEASURED: at 10k the parallel path was SLOWER (0.319 ms vs 0.168 ms
-    /// serial) - fork/join costs more than a pool that already fits in cache.
-    /// Parallelism only pays once the pool is big enough to be streaming from
-    /// memory anyway.
-    const PAR_THRESHOLD: usize = 50_000;
-
-    fn tick(&mut self, dt: f32, def: &EmitterDef) {
-        // ── ADVANCE (parallel above PAR_THRESHOLD) ──
-        // Split into a parallel ADVANCE and a serial COMPACT. The old
-        // retain_mut did both at once, which is tidy but inherently serial:
-        // removal has to know the surviving order. Advancing is per-particle
-        // and shares nothing, so it parallelises exactly; the compaction that
-        // follows is a memmove over a Vec, which is memory-bound and cheap.
-        //
-        // Measured before this change: 17-20 ns per particle per frame on one
-        // core, which put the practical ceiling near 50k particles at 120 fps.
-        let g = def.gravity;
-        let floor = self.floor.unwrap_or(f32::NEG_INFINITY);
-        if self.particles.len() >= Self::PAR_THRESHOLD {
-            use rayon::prelude::*;
-            self.particles.par_iter_mut().for_each(|p| {
-                p.age += dt;
-                p.velocity += g * dt;
-                p.position += p.velocity * dt;
-            });
-            self.particles.retain(|p| p.age < p.lifetime && p.position.y >= floor);
-        } else {
-            // Serial path keeps advance and removal FUSED in one pass. Splitting
-            // them (as the parallel path must) costs a second walk of the array,
-            // and for a pool small enough to sit in cache that second walk is
-            // pure overhead - measured at 10k it turned 0.168 ms into 0.233 ms.
-            // Small emitters are the common case, so they keep the fast shape.
-            self.particles.retain_mut(|p| {
-                p.age += dt;
-                if p.age >= p.lifetime {
-                    return false;
-                }
-                p.velocity += g * dt;
-                p.position += p.velocity * dt;
-                p.position.y >= floor
-            });
-        }
-
-        // Spawn new particles
-        if self.active && self.streams {
-            let cap = self.cap(def);
-            // ── STEADY-STATE RATE CLAMP (v0.1064) ──
-            // Operator: "the rain kinda pulses from heavy to light to heavy. It
-            // should be consistent."
-            //
-            // A pool of N particles each living L seconds can only sustain N/L
-            // spawns per second - that is what steady state MEANS. Asking for
-            // more does not make denser rain; it fills the pool in a burst, the
-            // cap then blocks all spawning, the whole cohort dies together
-            // because they were born together, and the cycle repeats. That is
-            // the pulse, and raising precip_density made it worse by widening
-            // the gap between the requested rate and the sustainable one.
-            //
-            // Clamping the rate to the sustainable value keeps the pool full
-            // AND lets ages spread out, so deaths become uniform and the fall
-            // looks continuous. Density still rises with the cap, which is the
-            // knob that actually adds rain.
-            let life_avg = ((def.lifetime_min + def.lifetime_max) * 0.5).max(0.05);
-            let sustainable = cap as f32 / life_avg;
-            let want_rate = def.spawn_rate * self.rate_scale.max(0.0);
-            self.spawn_accumulator += want_rate.min(sustainable) * dt;
-            while self.spawn_accumulator >= 1.0 && self.particles.len() < cap {
-                self.spawn_accumulator -= 1.0;
-                self.spawn_particle(def);
-            }
-        }
-    }
-
-    /// The most particles it may have alive.
-    fn cap(&self, def: &EmitterDef) -> usize {
-        ((def.max_particles as f32) * self.cap_scale.max(0.0)) as usize
     }
 
     /// Its name (`ParticleSystem::start`); 0 for an ambient one.
@@ -213,139 +129,177 @@ impl Emitter {
         self.id
     }
 
-    /// How many particles are alive.
-    pub fn alive(&self) -> usize {
-        self.particles.len()
+    /// How many slots it holds in the pool.
+    pub fn slots(&self) -> u32 {
+        self.run.map_or(0, Run::slots)
     }
 
-    fn spawn_particle(&mut self, def: &EmitterDef) {
-        let lifetime = self.rand_range(def.lifetime_min, def.lifetime_max);
-        let speed = self.rand_range(def.speed_min, def.speed_max);
+    /// Every run of slots it has.
+    fn runs(&self) -> impl Iterator<Item = Run> + '_ {
+        self.run.into_iter().chain(self.old.iter().map(|o| o.0))
+    }
 
-        // Random direction within cone
-        let spread_rad = def.spread_angle_deg.to_radians();
-        let theta = self.rand() * std::f32::consts::TAU;
-        let phi = self.rand() * spread_rad;
-        let sin_phi = phi.sin();
-        let local_dir = Vec3::new(sin_phi * theta.cos(), phi.cos(), sin_phi * theta.sin());
+    /// The most it can have alive at once: what it streams in the longest life, and two bursts, so a
+    /// second one never cuts the first short.
+    fn room(&self, def: &EmitterDef) -> u32 {
+        let stream = if self.streams { def.spawn_rate * self.rate_scale.max(0.0) * def.life().1 } else { 0.0 };
+        (stream.ceil() as u32 + 1).saturating_add(def.burst as u32 * 2)
+    }
 
-        // Rotate local direction to align with emitter direction
-        // (instance override wins - wind-tilted precipitation).
-        let up = self.dir_override.unwrap_or(def.direction).normalize_or_zero();
-        let velocity = if up.length_squared() < 0.001 {
-            // Omnidirectional
-            let rx = self.rand() * 2.0 - 1.0;
-            let ry = self.rand() * 2.0 - 1.0;
-            let rz = self.rand() * 2.0 - 1.0;
-            Vec3::new(rx, ry, rz).normalize_or_zero() * speed
-        } else {
-            // Build rotation from Y-axis to emitter direction
-            let right = up.cross(Vec3::Z).normalize_or_zero();
-            let right = if right.length_squared() < 0.001 { up.cross(Vec3::X).normalize() } else { right };
-            let forward = right.cross(up).normalize();
-            (right * local_dir.x + up * local_dir.y + forward * local_dir.z).normalize() * speed
-        };
+    /// Its row: its own, or its effect's live one.
+    fn def<'a>(&'a self, defs: &'a EffectDefs) -> Option<&'a EmitterDef> {
+        self.own.as_ref().or_else(|| defs.get(&self.emitter_type))
+    }
 
-        // Volume jitter (v0.966): random point in a cube of spawn_radius
-        // (slight corner bias is fine for ambience).
-        let jitter = if def.spawn_radius > 0.0 {
-            Vec3::new(
-                self.rand() * 2.0 - 1.0,
-                self.rand() * 2.0 - 1.0,
-                self.rand() * 2.0 - 1.0,
-            ) * def.spawn_radius
-        } else {
-            Vec3::ZERO
-        };
-        self.particles.push(Particle {
-            position: self.position + jitter,
-            velocity,
-            age: 0.0,
-            lifetime,
+    /// Let `dt` seconds pass: how many more are to be born, and room for them. False when the pool has
+    /// none left.
+    fn tick(&mut self, dt: f32, def: &EmitterDef, amount: f32, blocks: &mut Blocks) -> bool {
+        self.quiet_s += dt;
+        self.old.retain_mut(|(run, left_s)| {
+            *left_s -= dt;
+            let over = *left_s <= 0.0;
+            if over {
+                blocks.give_back(*run);
+            }
+            !over
         });
+        if self.active && self.streams {
+            // Never faster than its slots come free again: past that, particles would be taken out of
+            // the air half way through their lives, and the whole effect would pulse (v0.1064's rain).
+            let most = self.run.map_or(f32::INFINITY, |r| r.slots() as f32 / def.life().1);
+            self.owed += (def.spawn_rate * self.rate_scale.max(0.0) * amount).min(most) * dt;
+        }
+        let due = self.owed.floor();
+        self.owed -= due;
+        let more = due as u32 + (std::mem::take(&mut self.burst) as f32 * amount).round() as u32;
+        if more == 0 {
+            return true;
+        }
+        let room = self.room(def);
+        if self.run.is_none() || self.asked < room {
+            // More than it has: a new run, with a quarter over so a slider being dragged does not ask
+            // again at every step. What is in the air lives out its time in the old one: given back at
+            // once, rain that got heavier over half a minute emptied the sky eleven times on the way.
+            if let Some(r) = self.run.take() {
+                if self.fresh || self.quiet_s > def.life().1 {
+                    blocks.give_back(r);
+                } else {
+                    self.old.push((r, def.life().1));
+                }
+            }
+            self.asked = room + room / 4;
+            self.run = blocks.take_up_to(self.asked);
+            (self.next, self.born, self.fresh) = (0, 0, true);
+        }
+        let Some(run) = self.run else { return false };
+        self.born = (self.born + more).min(run.slots());
+        self.quiet_s = 0.0;
+        run.slots() >= room
     }
 
-    /// Collect vertex data for GPU upload; `streak_s` is the emitter def's
-    /// motion-blur seconds (0 = round sprites). Parallel above the same threshold: this is a
-    /// pure map with no shared state, and it was HALF the measured per-particle
-    /// cost (the colour lerp plus the struct write).
-    fn collect_vertices(&self, streak_s: f32, def: &EmitterDef, frame: Placed, out: &mut Vec<ParticleVertexData>) {
-        if self.particles.len() >= Self::PAR_THRESHOLD {
-            use rayon::prelude::*;
-            out.par_extend(self.particles.par_iter().map(|p| Self::vertex_for(p, streak_s, def, frame)));
-            return;
-        }
-        out.extend(self.particles.iter().map(|p| Self::vertex_for(p, streak_s, def, frame)));
+    /// The card has been told: the next ones are born after these, and nothing is new or moved.
+    fn told(&mut self) {
+        self.next = self.run.map_or(0, |r| (self.next + self.born) % r.slots());
+        (self.born, self.fresh, self.shift) = (0, false, Vec3::ZERO);
     }
 
-    /// One particle's vertex data. Extracted so the serial and parallel paths
-    /// cannot drift apart.
-    fn vertex_for(p: &Particle, streak_s: f32, def: &EmitterDef, frame: Placed) -> ParticleVertexData {
-        let t = (p.age / p.lifetime).clamp(0.0, 1.0);
-        let size = def.size_start + (def.size_end - def.size_start) * t;
-        let color = [
-            def.color_start[0] + (def.color_end[0] - def.color_start[0]) * t,
-            def.color_start[1] + (def.color_end[1] - def.color_start[1]) * t,
-            def.color_start[2] + (def.color_end[2] - def.color_start[2]) * t,
-            def.color_start[3] + (def.color_end[3] - def.color_start[3]) * t,
-        ];
-        let (at, s) = match frame {
-            None => (p.position, p.velocity * streak_s),
-            Some((rot, off)) => (rot * p.position + off, rot * (p.velocity * streak_s)),
-        };
-        ParticleVertexData {
-            position: at.to_array(),
-            color,
-            size_emissive: [size, def.emissive, def.shape],
-            stretch: s.to_array(),
+    /// How far from its place its particles get, for what may be left undrawn.
+    fn reach(&self, def: &EmitterDef) -> f32 {
+        let t = def.life().1;
+        self.went_m + def.spawn_radius + def.speed_max * t + def.gravity.length() * t * t * 0.5 + def.size.iter().copied().fold(0.0, f32::max)
+    }
+
+    /// What the card is told about one of its runs of slots this frame.
+    fn source(&self, run: Run, births: [u32; 4], def: &EmitterDef, pictures: &Pictures, (dt, clock): (f32, f32), scene: &Scene, at: Vec3) -> Source {
+        let (turn, step) = scene.frames.of(self.space).unwrap_or_default();
+        let way = self.dir_override.unwrap_or(self.turn * def.direction).normalize_or_zero();
+        let pull = Quat::from_rotation_arc(Vec3::Y, self.up) * def.gravity;
+        // No way at all is every way alike.
+        let (way, spread) = if way == Vec3::ZERO { (Vec3::Y, std::f32::consts::PI) } else { (way, def.spread_angle_deg.to_radians()) };
+        let (page, pages) = pictures.find(&def.picture);
+        let light = if def.emissive >= 1.0 { [1.0; 3] } else { light_at(at, scene.lamps, scene.sky) };
+        let mut colors = eight(&def.color);
+        let mut sizes = eight(&def.size.iter().map(|s| [*s]).collect::<Vec<_>>()).map(|s| s[0]);
+        if def.burst > 0 || self.brief {
+            // What comes out together brightens together, so it may do so once.
+            let much = colors.map(|c| c[0].max(c[1]).max(c[2]) * c[3]);
+            for (c, (held, much)) in colors.iter_mut().zip(one_hill(much).into_iter().zip(much)) {
+                c[3] *= if much > 0.0 { held / much } else { 1.0 };
+            }
+            sizes = one_hill(sizes);
+        }
+        let life = def.life();
+        Source {
+            origin_radius: self.position.extend(def.spawn_radius).to_array(),
+            dir_spread: way.extend(spread).to_array(),
+            gravity_dt: pull.extend(dt).to_array(),
+            speed_life: [def.speed_min, def.speed_max, life.0, life.1],
+            turn: turn.to_array(),
+            step_streak: step.extend(def.streak_stretch).to_array(),
+            shift: self.shift.extend(0.0).to_array(),
+            floor: self.floor.map_or([0.0; 4], |h| self.up.extend(h).to_array()),
+            air: [def.drag, def.swirl, def.swirl_m, def.bounce],
+            lit: [light[0], light[1], light[2], def.emissive],
+            look: [def.covers, def.soft_m, def.spin, clock],
+            slots: [page, pages, run.first(), run.slots()],
+            births,
+            colors,
+            sizes,
         }
     }
 }
 
-/// GPU vertex data for a single particle (matches shader ParticleVertex).
-#[repr(C)]
-#[derive(Copy, Clone, bytemuck::Pod, bytemuck::Zeroable)]
-pub struct ParticleVertexData {
-    pub position: [f32; 3],
-    pub color: [f32; 4],
-    pub size_emissive: [f32; 3],
-    /// World-space motion vector (velocity * streak seconds, v0.1036):
-    /// the shader stretches the billboard along its screen projection.
-    /// Zero = classic round sprite.
-    pub stretch: [f32; 3],
+/// The same steps going up once and down once: none before the highest is over the one after it, and none after it
+/// over the one before.
+fn one_hill(mut v: [f32; 8]) -> [f32; 8] {
+    let top = (0..8).fold(0, |top, i| if v[i] > v[top] { i } else { top });
+    for i in (0..top).rev() {
+        v[i] = v[i].min(v[i + 1]);
+    }
+    for i in top + 1..8 {
+        v[i] = v[i].min(v[i - 1]);
+    }
+    v
 }
 
-/// Where the home is drawn: its turn and its offset. None for what is in render space already.
-type Placed = Option<(Quat, Vec3)>;
-
-/// One draw of the frame's particles: a run of them that share a way of being laid on the picture.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ParticleBatch {
-    pub first: u32,
-    pub count: u32,
-    pub additive: bool,
-    /// The one emitter whose graphics time is being read this frame (`ParticleDraws::measured`).
-    pub measured: bool,
+/// Where the home and the ground under the player are drawn this frame, each as a turn and an offset.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Frames {
+    pub home: (Quat, Vec3),
+    pub ground: Option<(Quat, Vec3)>,
 }
 
-/// This frame's particles, farthest emitter first, so smoke in front of a fire covers it and smoke
-/// behind it does not. The buffer is filled again every frame and kept only for its room.
-#[derive(Default)]
-pub struct ParticleDraws {
-    pub verts: Vec<ParticleVertexData>,
-    pub batches: Vec<ParticleBatch>,
-}
-
-impl ParticleDraws {
-    fn push(&mut self, first: usize, additive: bool, measured: bool) {
-        let count = (self.verts.len() - first) as u32;
-        if count == 0 {
-            return;
+impl Frames {
+    /// One frame; None for the ground with no ground under the player.
+    pub fn of(&self, space: Space) -> Option<(Quat, Vec3)> {
+        match space {
+            Space::Render => Some((Quat::IDENTITY, Vec3::ZERO)),
+            Space::Home => Some(self.home),
+            Space::Ground => self.ground,
         }
-        match self.batches.last_mut() {
-            Some(b) if b.additive == additive && b.measured == measured => b.count += count,
-            _ => self.batches.push(ParticleBatch { first: first as u32, count, additive, measured }),
-        }
+    }
+}
+
+/// What the scene is like where the effects are drawn this frame.
+pub struct Scene<'a> {
+    pub frames: Frames,
+    /// The camera, render space: where it is and where it looks.
+    pub eye: Vec3,
+    pub look: Vec3,
+    pub lamps: &'a [RoomLight],
+    /// The sun's and the sky's light, already dimmed for the hour.
+    pub sky: [f32; 3],
+    /// The emitters whose graphics time is read this frame, together.
+    pub measured: Vec<EmitterId>,
+}
+
+/// A part of all the particles, 1 = every one.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Amount(pub f32);
+
+impl Default for Amount {
+    fn default() -> Self {
+        Self(1.0)
     }
 }
 
@@ -354,38 +308,48 @@ impl ParticleDraws {
 pub struct ParticleSystem {
     /// What each effect is (`particle_defs.rs`).
     pub defs: EffectDefs,
+    /// What their particles wear (`effect_pictures.rs`).
+    pub pictures: Pictures,
+    /// How many of the particles there are to be: the effects level's own number (`effect_levels.rs`).
+    pub amount: Amount,
     pub emitters: Vec<Emitter>,
     started: EmitterId,
-    draws: ParticleDraws,
+    blocks: Blocks,
+    /// Seconds passed since the last `prepare`, and in all.
+    passed: f32,
+    clock: f32,
+    sources: Vec<Source>,
+    draws: Vec<Draw>,
+    /// Effects told once that the pool is full.
+    crowded: BTreeSet<String>,
 }
-
-/// How quickly an emitter's shown processor time follows the measured one.
-const COST_FOLLOW: f32 = 0.1;
 
 impl ParticleSystem {
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// Spawn a new ambient emitter at a position in render space (`emitter_by_type_mut` finds it
-    /// again). Returns the emitter index.
-    pub fn spawn(&mut self, emitter_type: &str, position: Vec3) -> usize {
-        let idx = self.emitters.len();
-        self.emitters.push(Emitter::new(emitter_type.to_string(), position));
-        idx
+    fn push(&mut self, emitter_type: &str, position: Vec3) -> &mut Emitter {
+        self.started += 1;
+        let seed = (self.started as u32).wrapping_mul(2_654_435_761);
+        self.emitters.push(Emitter::new(emitter_type.to_string(), position, seed));
+        self.emitters.last_mut().expect("just pushed")
+    }
+
+    /// Start an ambient emitter, in render space until it is told otherwise (`emitter_by_type_mut`
+    /// finds it again).
+    pub fn spawn(&mut self, emitter_type: &str, position: Vec3) -> &mut Emitter {
+        self.push(emitter_type, position)
     }
 
     /// Start an effect at a place, and say its name for `get_mut` and `end`. An effect that goes off
     /// all at once (a `burst` in its row) waits for `burst`.
     pub fn start(&mut self, emitter_type: &str, position: Vec3, space: Space) -> EmitterId {
-        self.started += 1;
-        let mut e = Emitter::new(emitter_type.to_string(), position);
-        e.id = self.started;
-        e.space = space;
-        e.rng_state = e.rng_state.wrapping_add((self.started as u32).wrapping_mul(2_654_435_761));
-        e.streams = self.defs.get(emitter_type).is_none_or(|d| d.burst == 0);
-        self.emitters.push(e);
-        self.started
+        let streams = self.defs.get(emitter_type).is_none_or(|d| d.burst == 0);
+        let id = self.started + 1;
+        let e = self.push(emitter_type, position);
+        (e.id, e.space, e.streams) = (id, space, streams);
+        id
     }
 
     /// A started emitter; None once it has ended.
@@ -398,15 +362,9 @@ impl ParticleSystem {
     pub fn burst(&mut self, id: EmitterId) -> bool {
         let defs = &self.defs;
         let Some(e) = self.emitters.iter_mut().find(|e| e.id == id && id != 0) else { return false };
-        let own = e.own.take();
-        let Some(def) = own.as_ref().or_else(|| defs.get(&e.emitter_type)) else { return false };
-        let n = def.burst.min(e.cap(def).saturating_sub(e.particles.len()));
-        for _ in 0..n {
-            e.spawn_particle(def);
-        }
-        let went = def.burst > 0;
-        e.own = own;
-        went
+        let n = e.own.as_ref().or_else(|| defs.get(&e.emitter_type)).map_or(0, |d| d.burst);
+        e.burst += n as u32;
+        n > 0
     }
 
     /// End a started emitter: nothing more comes out, and what is in the air lives out its time.
@@ -418,453 +376,116 @@ impl ParticleSystem {
 
     /// End a started emitter and clear what it has in the air, now.
     pub fn remove(&mut self, id: EmitterId) {
-        self.emitters.retain(|e| e.id != id || id == 0);
+        self.keep(|e, _| e.id != id || id == 0);
     }
 
-    /// Advance all particles by dt seconds.
-    pub fn tick(&mut self, dt: f32) {
-        let defs = &self.defs;
-        self.emitters.retain_mut(|emitter| {
-            let began = (emitter.id != 0).then(std::time::Instant::now);
-            let own = emitter.own.take();
-            let known = match own.as_ref().or_else(|| defs.get(&emitter.emitter_type)) {
-                Some(def) => {
-                    emitter.tick(dt, def);
-                    true
-                }
-                None => false,
-            };
-            emitter.own = own;
-            if let Some(began) = began {
-                // This frame's step; collecting them (`collect`) adds its own part after it.
-                let ms = began.elapsed().as_secs_f32() * 1000.0;
-                emitter.cpu_ms += (ms - emitter.cpu_ms) * COST_FOLLOW;
+    /// Keep the emitters that `stays` says yes to; the others' slots are free again.
+    fn keep(&mut self, stays: impl Fn(&Emitter, &EffectDefs) -> bool) {
+        let (blocks, defs) = (&mut self.blocks, &self.defs);
+        self.emitters.retain(|e| {
+            let stay = stays(e, defs);
+            if !stay {
+                e.runs().for_each(|run| blocks.give_back(run));
             }
-            // Remove emitters that are inactive with no live particles
-            known && (emitter.active || !emitter.particles.is_empty())
+            stay
         });
     }
 
-    /// An effect's live row (v0.1068): the GPU path builds its uniform from the SAME row the CPU
-    /// path uses, so the two never drift.
+    /// Let `dt` seconds pass: how many particles each effect sends out. An effect that has ended goes
+    /// once its last particle has.
+    pub fn tick(&mut self, dt: f32) {
+        self.passed += dt;
+        self.clock += dt;
+        for e in &mut self.emitters {
+            let own = e.own.take();
+            if let Some(def) = own.as_ref().or_else(|| self.defs.get(&e.emitter_type)) {
+                if !e.tick(dt, def, self.amount.0, &mut self.blocks) && self.crowded.insert(e.emitter_type.clone()) {
+                    log::warn!("[Particles] the pool is full: some of {} is not shown", e.emitter_type);
+                }
+            }
+            e.own = own;
+        }
+        self.keep(|e, defs| e.def(defs).is_some_and(|d| e.active || e.quiet_s <= d.life().1));
+    }
+
+    /// A frame that draws no world (a page covers it, or the window gave no picture to draw on): what is in the
+    /// air waits as it is until it is seen again, and what would have come out by then does not come.
+    pub fn hold(&mut self) {
+        let dt = std::mem::take(&mut self.passed);
+        for e in &mut self.emitters {
+            e.born = 0;
+            // Nor does the time run out in which something of it may still be in the air.
+            e.quiet_s -= dt;
+            e.old.iter_mut().for_each(|(_, left_s)| *left_s += dt);
+        }
+    }
+
+    /// An effect's live row.
     pub fn def(&self, name: &str) -> Option<&EmitterDef> {
         self.defs.get(name)
     }
 
     /// The ambient emitter of an effect (leaves, dust, rain are one of a kind, managed by their
-    /// effect's name because emitter INDICES are unstable across tick()'s retain). Never a started
-    /// one: a stand showing rain on the street is not the weather's rain.
+    /// effect's name). Never a started one: a stand showing rain on the street is not the weather's.
     pub fn emitter_by_type_mut(&mut self, t: &str) -> Option<&mut Emitter> {
         self.emitters.iter_mut().find(|e| e.id == 0 && e.emitter_type == t)
     }
 
-    /// Shift every render-space particle + emitter by a delta (v0.966): the
-    /// floating origin rebases render space around the camera, so
-    /// world-anchored ambience must move opposite the ship each frame or it
-    /// teleports with you (the camera-pinned test-light lesson). What stands on the home is in the
-    /// home's metres, which do not move.
-    pub fn shift_all(&mut self, delta: Vec3) {
-        for e in self.emitters.iter_mut().filter(|e| e.space == Space::Render) {
+    /// A frame moved under what is in it: render space with the floating origin, the ground's when it
+    /// is measured from a new point. Everything there moves back by `delta`, so a leaf stays where it
+    /// was in the world.
+    pub fn shift(&mut self, space: Space, delta: Vec3) {
+        for e in self.emitters.iter_mut().filter(|e| e.space == space) {
             e.position += delta;
-            for p in &mut e.particles {
-                p.position += delta;
+            e.was += delta;
+            e.shift += delta;
+        }
+    }
+
+    /// Drop everything in a frame: an FTL jump moved render space too far to shift, or the player left
+    /// that ground. What is on the home came along with it.
+    pub fn clear(&mut self, space: Space) {
+        self.keep(|e, _| e.space != space);
+    }
+
+    /// Work out what the card is told this frame (`sources`, `draws`): every effect with something in
+    /// the air, farthest first. The measured one keeps its place in the order, so reading what it
+    /// costs changes nothing on screen.
+    pub fn prepare(&mut self, scene: &Scene) {
+        let dt = std::mem::take(&mut self.passed);
+        self.sources.clear();
+        self.draws.clear();
+        for e in &mut self.emitters {
+            let life_s = e.def(&self.defs).map_or(1.0, |d| d.life().1.max(0.01));
+            e.went_m = e.went_m * (1.0 - dt / life_s).max(0.0) + e.position.distance(e.was);
+            e.was = e.position;
+            if let (Some(def), Some(run)) = (e.def(&self.defs), e.run) {
+                let frame = scene.frames.of(e.space);
+                let at = frame.map_or(e.position, |(turn, step)| turn * e.position + step);
+                let seen = (at - scene.eye).dot(scene.look) > -e.reach(def);
+                let measured = e.id != 0 && scene.measured.contains(&e.id);
+                let births = [e.next, e.born, u32::from(e.fresh), e.seed];
+                let runs = std::iter::once((run, births, e.quiet_s <= def.life().1)).chain(e.old.iter().map(|o| (o.0, [0, 0, 0, e.seed], true)));
+                for (run, births, flying) in runs {
+                    // Stepped whether seen or not: it goes on behind your back.
+                    self.sources.push(e.source(run, births, def, &self.pictures, (dt, self.clock), scene, at));
+                    if frame.is_some() && seen && flying {
+                        // Around the eye (rain, drifting leaves) is nearest of all: in front of everything.
+                        self.draws.push(Draw { run, away: (at.distance(scene.eye) - def.spawn_radius).max(0.0), measured });
+                    }
+                }
             }
+            e.told();
         }
+        self.draws.sort_by(|a, b| b.away.total_cmp(&a.away));
     }
 
-    /// Drop everything in render space (an FTL jump moved it too far to shift). The home came along
-    /// on the jump, and so does what stands on it.
-    pub fn clear(&mut self) {
-        self.emitters.retain(|e| e.space == Space::Home);
-    }
-
-    /// Work out this frame's particles for drawing (`draws`): every emitter's, farthest first from
-    /// `eye` (render space), what stands on the home put where the home is drawn (`home`: its turn
-    /// and its offset). `measured` is the emitter whose graphics time is read this frame: it gets
-    /// draws of its own, in its own place in the order, so reading it changes nothing on screen.
-    pub fn collect(&mut self, home: (Quat, Vec3), eye: Vec3, measured: Option<EmitterId>) {
-        self.draws.verts.clear();
-        self.draws.batches.clear();
-        let mut order: Vec<(f32, usize)> = Vec::with_capacity(self.emitters.len());
-        for (i, e) in self.emitters.iter().enumerate() {
-            if e.particles.is_empty() {
-                continue;
-            }
-            let at = if e.space == Space::Home { home.0 * e.position + home.1 } else { e.position };
-            let reach = e.own.as_ref().or_else(|| self.defs.get(&e.emitter_type)).map_or(0.0, |d| d.spawn_radius);
-            // Around the eye (rain, drifting leaves) is nearest of all: in front of everything.
-            order.push(((at.distance(eye) - reach).max(0.0), i));
-        }
-        order.sort_by(|a, b| b.0.total_cmp(&a.0));
-        for (_, i) in order {
-            let e = &mut self.emitters[i];
-            let began = (e.id != 0).then(std::time::Instant::now);
-            let Some(def) = e.own.as_ref().or_else(|| self.defs.get(&e.emitter_type)) else { continue };
-            let frame = (e.space == Space::Home).then_some(home);
-            let first = self.draws.verts.len();
-            e.collect_vertices(def.streak_stretch, def, frame, &mut self.draws.verts);
-            self.draws.push(first, def.blend_additive, e.id != 0 && measured == Some(e.id));
-            if let Some(began) = began {
-                e.cpu_ms += began.elapsed().as_secs_f32() * 1000.0 * COST_FOLLOW;
-            }
-        }
-    }
-
-    /// What `collect` worked out.
-    pub fn draws(&self) -> &ParticleDraws {
-        &self.draws
-    }
-}
-
-impl ParticleVertexData {
-    /// Per-INSTANCE vertex layout for the billboard pipeline (v0.966): one
-    /// instance per particle; the quad corners come from vertex_index.
-    pub fn instance_layout() -> wgpu::VertexBufferLayout<'static> {
-        wgpu::VertexBufferLayout {
-            array_stride: std::mem::size_of::<ParticleVertexData>() as wgpu::BufferAddress,
-            step_mode: wgpu::VertexStepMode::Instance,
-            attributes: &[
-                wgpu::VertexAttribute {
-                    offset: 0,
-                    shader_location: 0,
-                    format: wgpu::VertexFormat::Float32x3,
-                },
-                wgpu::VertexAttribute {
-                    offset: 12,
-                    shader_location: 1,
-                    format: wgpu::VertexFormat::Float32x4,
-                },
-                wgpu::VertexAttribute {
-                    offset: 28,
-                    shader_location: 2,
-                    format: wgpu::VertexFormat::Float32x3,
-                },
-                wgpu::VertexAttribute {
-                    offset: 40,
-                    shader_location: 3,
-                    format: wgpu::VertexFormat::Float32x3,
-                },
-            ],
-        }
-    }
-}
-
-/// Build the particle billboard pipeline pair (alpha, additive) + the
-/// frame-uniform bind group layout. Mirrors build_line_pipeline's shape:
-/// reverse-Z depth test, no depth write, drawn as a post-pass onto the
-/// rendered frame.
-pub fn build_particle_pipelines(
-    device: &wgpu::Device,
-    scene_format: wgpu::TextureFormat,
-    camera_bgl: &wgpu::BindGroupLayout,
-) -> (wgpu::RenderPipeline, wgpu::RenderPipeline, wgpu::BindGroupLayout) {
-    let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-        label: Some("Particle Shader"),
-        source: wgpu::ShaderSource::Wgsl(super::tone_curve::with_curve(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/particles.wgsl"))).into()),
-    });
-    let frame_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-        label: Some("Particle Frame BGL"),
-        entries: &[wgpu::BindGroupLayoutEntry {
-            binding: 0,
-            visibility: wgpu::ShaderStages::VERTEX,
-            ty: wgpu::BindingType::Buffer {
-                ty: wgpu::BufferBindingType::Uniform,
-                has_dynamic_offset: false,
-                min_binding_size: None,
-            },
-            count: None,
-        }],
-    });
-    let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-        label: Some("Particle Pipeline Layout"),
-        bind_group_layouts: &[Some(camera_bgl), Some(&frame_bgl)],
-        immediate_size: 0,
-    });
-    let build = |label: &str, entry: &str, blend: wgpu::BlendState| {
-        device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some(label),
-            layout: Some(&layout),
-            vertex: wgpu::VertexState {
-                module: &shader,
-                entry_point: Some("vs_main"),
-                buffers: &[Some(ParticleVertexData::instance_layout())],
-                compilation_options: Default::default(),
-            },
-            fragment: Some(wgpu::FragmentState {
-                module: &shader,
-                entry_point: Some(entry),
-                targets: &[Some(wgpu::ColorTargetState {
-                    format: scene_format,
-                    blend: Some(blend),
-                    write_mask: wgpu::ColorWrites::ALL,
-                })],
-                compilation_options: Default::default(),
-            }),
-            primitive: wgpu::PrimitiveState {
-                topology: wgpu::PrimitiveTopology::TriangleStrip,
-                ..Default::default()
-            },
-            // Reverse-Z like the line pipeline: test against the scene,
-            // never write (particles must not occlude each other).
-            depth_stencil: Some(wgpu::DepthStencilState {
-                format: wgpu::TextureFormat::Depth32Float,
-                depth_write_enabled: Some(false),
-                depth_compare: Some(wgpu::CompareFunction::Greater),
-                stencil: wgpu::StencilState::default(),
-                bias: wgpu::DepthBiasState::default(),
-            }),
-            multisample: wgpu::MultisampleState::default(),
-            multiview_mask: None,
-            cache: None,
-        })
-    };
-    let alpha = build(
-        "Particle Pipeline (alpha)",
-        "fs_main",
-        wgpu::BlendState {
-            color: wgpu::BlendComponent {
-                src_factor: wgpu::BlendFactor::SrcAlpha,
-                dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
-                operation: wgpu::BlendOperation::Add,
-            },
-            alpha: wgpu::BlendComponent::OVER,
-        },
-    );
-    let additive = build(
-        "Particle Pipeline (additive)",
-        "fs_add",
-        wgpu::BlendState {
-            color: wgpu::BlendComponent {
-                src_factor: wgpu::BlendFactor::SrcAlpha,
-                dst_factor: wgpu::BlendFactor::One,
-                operation: wgpu::BlendOperation::Add,
-            },
-            alpha: wgpu::BlendComponent::OVER,
-        },
-    );
-    (alpha, additive, frame_bgl)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn def() -> EmitterDef {
-        EmitterDef { spawn_rate: 100.0, max_particles: 1000, ..Default::default() }
-    }
-
-    /// v0.1033 precipitation controls: the per-instance rate multiplier
-    /// scales emission, and the direction override retargets the cone.
-    #[test]
-    fn rate_scale_and_dir_override_drive_the_instance() {
-        let d = def();
-        let mut full = Emitter::new("t".into(), Vec3::ZERO);
-        let mut half = Emitter::new("t".into(), Vec3::ZERO);
-        half.rate_scale = 0.5;
-        full.tick(1.0, &d);
-        half.tick(1.0, &d);
-        assert_eq!(full.particles.len(), 100);
-        assert_eq!(half.particles.len(), 50, "rate_scale must halve emission");
-        // Override: emit straight -X; every velocity should lean -X.
-        let mut tilted = Emitter::new("t".into(), Vec3::ZERO);
-        tilted.dir_override = Some(Vec3::new(-1.0, 0.0, 0.0));
-        tilted.tick(1.0, &d);
-        for p in &tilted.particles {
-            assert!(p.velocity.x < 0.0, "override ignored: {:?}", p.velocity);
-        }
-        // Zero scale = no emission at all (indoors-later posture).
-        let mut off = Emitter::new("t".into(), Vec3::ZERO);
-        off.rate_scale = 0.0;
-        off.tick(1.0, &d);
-        assert!(off.particles.is_empty());
-    }
-
-    /// A system with the shipped effects.
-    fn shipped() -> ParticleSystem {
-        let mut ps = ParticleSystem::new();
-        ps.defs.load(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
-        ps
-    }
-
-    /// The vertices an emitter gives, where it stands.
-    fn verts(e: &Emitter, streak_s: f32, d: &EmitterDef) -> Vec<ParticleVertexData> {
-        let mut out = Vec::new();
-        e.collect_vertices(streak_s, d, None, &mut out);
-        out
-    }
-
-    /// v0.1036 streaks: the shipped defs parse with the field (rain
-    /// streaked, snow round via the serde default), and collected
-    /// vertices carry velocity * streak seconds.
-    #[test]
-    fn shipped_defs_parse_streak_and_vertices_carry_it() {
-        let ps = shipped();
-        assert!(ps.def("rain").unwrap().streak_stretch > 0.0, "rain streaks");
-        assert_eq!(ps.def("snow").unwrap().streak_stretch, 0.0, "snow stays round");
-        // Vertex packing: stretch = velocity * streak seconds.
-        let mut d = def();
-        d.speed_min = 10.0;
-        d.speed_max = 10.0;
-        d.direction = Vec3::new(0.0, -1.0, 0.0);
-        d.spread_angle_deg = 0.0;
-        let mut e = Emitter::new("t".into(), Vec3::ZERO);
-        e.tick(0.1, &d);
-        let streaked = verts(&e, 0.05, &d);
-        assert!(!streaked.is_empty());
-        for v in &streaked {
-            let mag = (v.stretch[0].powi(2) + v.stretch[1].powi(2) + v.stretch[2].powi(2)).sqrt();
-            assert!((mag - 0.5).abs() < 0.05, "10 m/s * 0.05 s should be ~0.5 m, got {mag}");
-        }
-        assert!(verts(&e, 0.0, &d).iter().all(|v| v.stretch == [0.0; 3]));
-    }
-
-    /// WHAT STANDS ON THE HOME STAYS ON THE HOME (the effects row, 2026-12-22): the floating origin
-    /// moves 300 m under it and an FTL jump clears render space, and the flame still draws where the
-    /// home is drawn, turned as the home is turned, its particles' streaks with it.
-    /// Seen red 2026-12-22 with `shift_all` moving every emitter: "the flame left the street".
-    #[test]
-    fn an_effect_on_the_home_is_drawn_where_the_home_is_drawn() {
-        let mut ps = shipped();
-        let at = Vec3::new(-3.5, 0.8, 40.0);
-        let id = ps.start("fire", at, Space::Home);
-        let _ = ps.spawn("dust", Vec3::ZERO);
-        ps.tick(0.5);
-        ps.shift_all(Vec3::new(300.0, 0.0, -50.0));
-        let home = (Quat::from_rotation_y(1.1), Vec3::new(20.0, -4.0, 7.0));
-        let want = home.0 * at + home.1;
-        ps.clear();
-        assert_eq!(ps.emitters.len(), 1, "the dust is gone, the flame is not");
-        assert!(ps.emitter_by_type_mut("fire").is_none(), "a started fire is not the ambient one");
-        ps.collect(home, Vec3::ZERO, None);
-        assert!(!ps.draws().verts.is_empty());
-        for v in &ps.draws().verts {
-            let d = Vec3::from_array(v.position).distance(want);
-            assert!(d < 1.5, "the flame left the street: {d} m from its stand");
-        }
-        assert!(ps.get_mut(id).is_some_and(|e| e.cpu_ms > 0.0), "its cost is read");
-    }
-
-    /// AN EXPLOSION GOES OFF ALL AT ONCE, AND ONLY WHEN IT IS TOLD TO: started, it sends nothing out;
-    /// a burst sends its whole row out in that instant; and with nothing more asked for it burns out.
-    /// Seen red 2026-12-22 with a started explosion left streaming: "nothing before it is told to", 20.
-    #[test]
-    fn a_burst_comes_out_at_once_and_only_when_asked() {
-        let mut ps = shipped();
-        let burst = ps.def("explosion").unwrap().burst;
-        assert!(burst > 100, "the explosion is a burst: {burst}");
-        let id = ps.start("explosion", Vec3::ZERO, Space::Render);
-        ps.tick(1.0);
-        assert_eq!(ps.get_mut(id).unwrap().alive(), 0, "nothing before it is told to");
-        assert!(ps.burst(id));
-        assert_eq!(ps.get_mut(id).unwrap().alive(), burst);
-        for _ in 0..20 {
-            ps.tick(0.1);
-        }
-        assert_eq!(ps.get_mut(id).unwrap().alive(), 0, "burnt out");
-        let steady = ps.start("fire", Vec3::ZERO, Space::Render);
-        assert!(!ps.burst(steady), "a steady effect has no burst to give");
-        ps.end(id);
-        ps.tick(0.1);
-        assert!(ps.get_mut(id).is_none() && !ps.burst(id), "ended");
-    }
-
-    /// RAIN ON THE STREET STOPS AT THE STREET: with a floor, nothing is left under it, and without
-    /// one it falls on.
-    /// Seen red 2026-12-22 with the floor not read: "a drop at -7.9 m under the street".
-    #[test]
-    fn particles_end_at_the_floor() {
-        let lowest = |floor: Option<f32>| {
-            let mut e = Emitter::new("t".into(), Vec3::new(0.0, 2.5, 0.0));
-            e.floor = floor;
-            let d = EmitterDef { direction: Vec3::NEG_Y, speed_min: 9.0, speed_max: 9.0, lifetime_min: 2.0, lifetime_max: 2.0, spread_angle_deg: 0.0, ..def() };
-            for _ in 0..30 {
-                e.tick(0.04, &d);
-            }
-            assert!(e.alive() > 0);
-            e.particles.iter().map(|p| p.position.y).fold(f32::INFINITY, f32::min)
-        };
-        let low = lowest(Some(0.0));
-        assert!(low >= 0.0, "a drop at {low:.1} m under the street");
-        assert!(lowest(None) < -5.0);
-    }
-
-    /// THE FARTHEST IS DRAWN FIRST, and reading one emitter's cost gives it a draw of its own without
-    /// changing the order anything is drawn in. Seen red 2026-12-22 with the emitters in the order
-    /// they were started: "farthest first".
-    #[test]
-    fn the_farthest_effect_is_drawn_first_and_measuring_one_changes_no_order() {
-        let mut ps = shipped();
-        let eye = Vec3::ZERO;
-        let near = ps.start("smoke", Vec3::new(0.0, 0.0, 2.0), Space::Render);
-        let mid = ps.start("fire", Vec3::new(0.0, 0.0, 12.0), Space::Render);
-        let _far = ps.start("smoke", Vec3::new(0.0, 0.0, 24.0), Space::Render);
-        ps.tick(0.5);
-        let read = |ps: &mut ParticleSystem, m| {
-            ps.collect((Quat::IDENTITY, Vec3::ZERO), eye, m);
-            (ps.draws().verts.iter().map(|v| v.position[2]).collect::<Vec<_>>(), ps.draws().batches.clone())
-        };
-        let (plain, batches) = read(&mut ps, None);
-        assert!(plain.first().unwrap() > &20.0 && plain.last().unwrap() < &4.0, "farthest first");
-        assert_eq!(batches.iter().map(|b| b.additive).collect::<Vec<_>>(), [false, true, false], "smoke, fire, smoke");
-        let (measured, with) = read(&mut ps, Some(mid));
-        assert_eq!(plain, measured, "the same particles in the same order");
-        assert_eq!(with.iter().map(|b| b.measured).collect::<Vec<_>>(), [false, true, false]);
-        assert_eq!(with.iter().map(|b| b.count).sum::<u32>() as usize, plain.len());
-        ps.remove(near);
-        assert_eq!(ps.emitters.len(), 2);
+    /// What `prepare` worked out, and how many of the pool's blocks are in use.
+    pub fn told(&self) -> (&[Source], &[Draw], u32) {
+        (&self.sources, &self.draws, self.blocks.used())
     }
 }
 
 #[cfg(test)]
-mod perf_probe {
-    use super::*;
-
-    /// MEASURED particle-budget probe (v0.1066). Ignored by default - it is a
-    /// timing measurement, not an assertion, and timings do not belong in a
-    /// gate. Run it deliberately:
-    ///   cargo test --features native --lib perf_probe -- --ignored --nocapture
-    ///
-    /// It exists because "what is our particle ceiling" is a question the
-    /// operator asks and the honest answer needs a number, not an estimate:
-    /// draw submission is O(1) here (one instanced draw for all alpha
-    /// particles), bandwidth is trivial, so the CPU update+collect loop is the
-    /// real serial cost and this is what measures it.
-    #[test]
-    #[ignore]
-    fn particle_update_cost_per_frame() {
-        let def = EmitterDef {
-            max_particles: 1_000_000,
-            spawn_rate: 1.0e9,
-            lifetime_min: 100.0,
-            lifetime_max: 100.0,
-            speed_min: 1.0,
-            speed_max: 2.0,
-            ..Default::default()
-        };
-        for n in [10_000usize, 100_000, 1_000_000] {
-            let mut e = Emitter::new("probe".to_string(), Vec3::ZERO);
-            e.cap_scale = 1.0;
-            // Fill the pool DIRECTLY. Going through tick() cannot get there:
-            // the v0.1065 steady-state clamp deliberately limits spawning to
-            // cap/lifetime per second, which is the point of it.
-            for _ in 0..n {
-                e.spawn_particle(&def);
-            }
-            assert_eq!(e.particles.len(), n, "pool did not fill");
-            let t0 = std::time::Instant::now();
-            let frames = 30;
-            let mut sink = 0usize;
-            for _ in 0..frames {
-                e.tick(1.0 / 60.0, &def);
-                let mut out = Vec::new();
-                e.collect_vertices(0.0, &def, None, &mut out);
-                sink += out.len();
-            }
-            let ms = t0.elapsed().as_secs_f64() * 1000.0 / frames as f64;
-            println!(
-                "[ParticleProbe] {:>9} particles -> {:.3} ms/frame update+collect ({} sink)",
-                n, ms, sink
-            );
-        }
-    }
-}
+#[path = "particles_tests.rs"]
+mod tests;

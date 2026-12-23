@@ -25,9 +25,8 @@ pub const FILE: &str = "particles.ron";
 
 /// One row of the file, as it is written.
 #[derive(Clone, Debug, serde::Deserialize)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 struct EmitterDefRon {
-    max_particles: usize,
     spawn_rate: f32,
     burst: usize,
     lifetime_min: f32,
@@ -36,23 +35,26 @@ struct EmitterDefRon {
     speed_max: f32,
     direction: (f32, f32, f32),
     spread_angle_deg: f32,
-    gravity: (f32, f32, f32),
-    size_start: f32,
-    size_end: f32,
-    color_start: (f32, f32, f32, f32),
-    color_end: (f32, f32, f32, f32),
-    emissive: f32,
-    blend_mode: String,
     spawn_radius: f32,
+    gravity: (f32, f32, f32),
+    drag: f32,
+    swirl: f32,
+    swirl_m: f32,
+    bounce: f32,
+    size: Vec<f32>,
+    color: Vec<(f32, f32, f32, f32)>,
+    emissive: f32,
+    covers: f32,
+    picture: String,
+    spin: f32,
+    soft_m: f32,
     streak_stretch: f32,
-    shape: f32,
 }
 
 impl Default for EmitterDefRon {
     fn default() -> Self {
         let d = EmitterDef::default();
         Self {
-            max_particles: d.max_particles,
             spawn_rate: d.spawn_rate,
             burst: d.burst,
             lifetime_min: d.lifetime_min,
@@ -61,24 +63,27 @@ impl Default for EmitterDefRon {
             speed_max: d.speed_max,
             direction: d.direction.into(),
             spread_angle_deg: d.spread_angle_deg,
-            gravity: d.gravity.into(),
-            size_start: d.size_start,
-            size_end: d.size_end,
-            color_start: d.color_start.into(),
-            color_end: d.color_end.into(),
-            emissive: d.emissive,
-            blend_mode: "alpha".into(),
             spawn_radius: d.spawn_radius,
+            gravity: d.gravity.into(),
+            drag: d.drag,
+            swirl: d.swirl,
+            swirl_m: d.swirl_m,
+            bounce: d.bounce,
+            size: d.size,
+            color: d.color.into_iter().map(Into::into).collect(),
+            emissive: d.emissive,
+            covers: d.covers,
+            picture: d.picture,
+            spin: d.spin,
+            soft_m: d.soft_m,
             streak_stretch: d.streak_stretch,
-            shape: d.shape,
         }
     }
 }
 
 impl EmitterDefRon {
-    fn to_def(&self) -> EmitterDef {
+    fn into_def(self) -> EmitterDef {
         EmitterDef {
-            max_particles: self.max_particles,
             spawn_rate: self.spawn_rate,
             burst: self.burst,
             lifetime_min: self.lifetime_min,
@@ -87,16 +92,20 @@ impl EmitterDefRon {
             speed_max: self.speed_max,
             direction: self.direction.into(),
             spread_angle_deg: self.spread_angle_deg,
-            gravity: self.gravity.into(),
-            size_start: self.size_start,
-            size_end: self.size_end,
-            color_start: self.color_start.into(),
-            color_end: self.color_end.into(),
-            emissive: self.emissive,
-            blend_additive: self.blend_mode == "additive",
             spawn_radius: self.spawn_radius,
+            gravity: self.gravity.into(),
+            drag: self.drag,
+            swirl: self.swirl,
+            swirl_m: self.swirl_m,
+            bounce: self.bounce,
+            size: self.size,
+            color: self.color.into_iter().map(Into::into).collect(),
+            emissive: self.emissive,
+            covers: self.covers,
+            picture: self.picture,
+            spin: self.spin,
+            soft_m: self.soft_m,
             streak_stretch: self.streak_stretch,
-            shape: self.shape,
         }
     }
 }
@@ -104,7 +113,6 @@ impl EmitterDefRon {
 /// What one particle effect is (a row of `data/particles.ron`, whose header says each in words).
 #[derive(Clone, Debug, PartialEq)]
 pub struct EmitterDef {
-    pub max_particles: usize,
     pub spawn_rate: f32,
     /// How many come out at once each time the effect goes off. 0 = a steady stream
     /// (`spawn_rate`); an explosion is a burst and nothing after it.
@@ -115,32 +123,59 @@ pub struct EmitterDef {
     pub speed_max: f32,
     pub direction: Vec3,
     pub spread_angle_deg: f32,
-    pub gravity: Vec3,
-    pub size_start: f32,
-    pub size_end: f32,
-    pub color_start: [f32; 4],
-    pub color_end: [f32; 4],
-    pub emissive: f32,
-    pub blend_additive: bool,
     /// Particles start anywhere inside this distance of the emitter (v0.966: area effects like
     /// drifting leaves and space dust need a volume, not a point). 0 = a point.
     pub spawn_radius: f32,
+    pub gravity: Vec3,
+    /// How fast the air slows them, a part of their speed each second.
+    pub drag: f32,
+    /// How hard moving air swirls them (m/s2), and how big its eddies are (metres).
+    pub swirl: f32,
+    pub swirl_m: f32,
+    /// How much of its speed one keeps when it hits the floor under its effect. 0 = it ends there.
+    pub bounce: f32,
+    /// How big, and in what colour, through a particle's life: any number of steps, evenly spaced.
+    pub size: Vec<f32>,
+    pub color: Vec<[f32; 4]>,
+    pub emissive: f32,
+    /// How much it hides what is behind it: 1 smoke, 0 only adds light, a flame in between.
+    pub covers: f32,
+    /// Its picture, by the name of a file in `data/effects/pictures/`; empty is a soft dot.
+    pub picture: String,
+    /// Turns a second, at most, either way. 0 = its picture stays upright.
+    pub spin: f32,
+    /// How far from a wall it starts to fade into it, metres. 0 = cut along a line.
+    pub soft_m: f32,
     /// Motion-blur streak length in SECONDS of travel (v0.1036): each particle's quad stretches
     /// along its velocity by v * this. 0 = a round sprite; rain uses ~0.035 s so 12 m/s drops draw
     /// as ~40 cm streaks while snow stays a drifting flake.
     pub streak_stretch: f32,
-    /// Sprite SHAPE (v0.1064): 0 = the classic soft round dot, 1 = a procedural six-fold snowflake.
-    /// Operator: "Can we also do procedural snowflake designs instead of just dots? While it won't
-    /// matter much for distant snow the stuff that falls real close to the screen will look
-    /// beautiful." A data field rather than a magic sentinel packed into emissive, so new shapes
-    /// (hail, ash, blossom) are a data edit and a shader arm.
-    pub shape: f32,
+}
+
+impl EmitterDef {
+    /// How many of its particles are in the air at a time, near enough: what a steady stream keeps
+    /// up, or one burst.
+    pub fn at_once(&self) -> usize {
+        let (least, most) = self.life();
+        if self.burst > 0 { self.burst } else { (self.spawn_rate * (least + most) * 0.5).round() as usize }
+    }
+
+    /// The shortest and the longest that one of its particles lives, seconds. A big one lives a third of a second
+    /// at least, whatever its row says: coming and going faster, it would flicker (flash_guard.rs).
+    pub fn life(&self) -> (f32, f32) {
+        let least = if self.size.iter().any(|s| *s > 0.5) { 1.0 / super::flash_guard::MOST_PAST } else { 0.0 };
+        (self.lifetime_min.max(least), self.lifetime_max.max(least))
+    }
+
+    /// How brightly one of its particles shines at its brightest.
+    pub fn glow(&self) -> f32 {
+        self.emissive * self.color.iter().map(|c| c[0].max(c[1]).max(c[2]) * c[3]).fold(0.0, f32::max)
+    }
 }
 
 impl Default for EmitterDef {
     fn default() -> Self {
         Self {
-            max_particles: 100,
             spawn_rate: 20.0,
             burst: 0,
             lifetime_min: 0.5,
@@ -149,16 +184,20 @@ impl Default for EmitterDef {
             speed_max: 2.0,
             direction: Vec3::Y,
             spread_angle_deg: 30.0,
-            gravity: Vec3::ZERO,
-            size_start: 0.05,
-            size_end: 0.01,
-            color_start: [1.0, 1.0, 1.0, 1.0],
-            color_end: [1.0, 1.0, 1.0, 0.0],
-            emissive: 0.0,
-            blend_additive: false,
             spawn_radius: 0.0,
+            gravity: Vec3::ZERO,
+            drag: 0.0,
+            swirl: 0.0,
+            swirl_m: 0.5,
+            bounce: 0.0,
+            size: vec![0.05, 0.01],
+            color: vec![[1.0, 1.0, 1.0, 1.0], [1.0, 1.0, 1.0, 0.0]],
+            emissive: 0.0,
+            covers: 1.0,
+            picture: String::new(),
+            spin: 0.0,
+            soft_m: 0.0,
             streak_stretch: 0.0,
-            shape: 0.0,
         }
     }
 }
@@ -170,6 +209,10 @@ fn num(v: f32) -> String {
     if s.ends_with('.') { format!("{s}0") } else { s.to_string() }
 }
 
+fn list(v: impl Iterator<Item = String>) -> String {
+    format!("[{}]", v.collect::<Vec<_>>().join(", "))
+}
+
 fn tuple(v: &[f32]) -> String {
     format!("({})", v.iter().map(|x| num(*x)).collect::<Vec<_>>().join(", "))
 }
@@ -178,7 +221,6 @@ impl EmitterDef {
     /// Every field of the row as the file writes it, in the file's order.
     fn fields(&self) -> Vec<(&'static str, String)> {
         vec![
-            ("max_particles", self.max_particles.to_string()),
             ("spawn_rate", num(self.spawn_rate)),
             ("burst", self.burst.to_string()),
             ("lifetime_min", num(self.lifetime_min)),
@@ -187,16 +229,20 @@ impl EmitterDef {
             ("speed_max", num(self.speed_max)),
             ("direction", tuple(&self.direction.to_array())),
             ("spread_angle_deg", num(self.spread_angle_deg)),
-            ("gravity", tuple(&self.gravity.to_array())),
-            ("size_start", num(self.size_start)),
-            ("size_end", num(self.size_end)),
-            ("color_start", tuple(&self.color_start)),
-            ("color_end", tuple(&self.color_end)),
-            ("emissive", num(self.emissive)),
-            ("blend_mode", if self.blend_additive { "\"additive\"" } else { "\"alpha\"" }.to_string()),
             ("spawn_radius", num(self.spawn_radius)),
+            ("gravity", tuple(&self.gravity.to_array())),
+            ("drag", num(self.drag)),
+            ("swirl", num(self.swirl)),
+            ("swirl_m", num(self.swirl_m)),
+            ("bounce", num(self.bounce)),
+            ("size", list(self.size.iter().map(|s| num(*s)))),
+            ("color", list(self.color.iter().map(|c| tuple(c)))),
+            ("emissive", num(self.emissive)),
+            ("covers", num(self.covers)),
+            ("picture", format!("{:?}", self.picture)),
+            ("spin", num(self.spin)),
+            ("soft_m", num(self.soft_m)),
             ("streak_stretch", num(self.streak_stretch)),
-            ("shape", num(self.shape)),
         ]
     }
 
@@ -209,24 +255,42 @@ impl EmitterDef {
     /// number typed wrong in Notepad must never become an endless loop or a million particles.
     fn sane(mut self) -> Self {
         let ok = |v: f32, lo: f32, hi: f32| if v.is_finite() { v.clamp(lo, hi) } else { lo };
-        self.max_particles = self.max_particles.min(MOST_PARTICLES);
-        self.burst = self.burst.min(self.max_particles);
-        self.spawn_rate = ok(self.spawn_rate, 0.0, 1.0e6);
         self.lifetime_min = ok(self.lifetime_min, 0.01, 600.0);
         self.lifetime_max = ok(self.lifetime_max, self.lifetime_min, 600.0);
+        self.burst = self.burst.min(MOST_AT_ONCE / 2);
+        self.spawn_rate = ok(self.spawn_rate, 0.0, MOST_AT_ONCE as f32 / self.lifetime_max);
         self.speed_min = ok(self.speed_min, 0.0, 1000.0);
         self.speed_max = ok(self.speed_max, self.speed_min, 1000.0);
-        self.size_start = ok(self.size_start, 0.0, 100.0);
-        self.size_end = ok(self.size_end, 0.0, 100.0);
-        self.emissive = ok(self.emissive, 0.0, 100.0);
+        self.spread_angle_deg = ok(self.spread_angle_deg, 0.0, 180.0);
         self.spawn_radius = ok(self.spawn_radius, 0.0, 1000.0);
+        self.drag = ok(self.drag, 0.0, 100.0);
+        self.swirl = ok(self.swirl, 0.0, 1000.0);
+        self.swirl_m = ok(self.swirl_m, 0.01, 1000.0);
+        self.bounce = ok(self.bounce, 0.0, 1.0);
+        self.emissive = ok(self.emissive, 0.0, 100.0);
+        self.covers = ok(self.covers, 0.0, 1.0);
+        self.spin = ok(self.spin, 0.0, 100.0);
+        self.soft_m = ok(self.soft_m, 0.0, 100.0);
+        self.streak_stretch = ok(self.streak_stretch, 0.0, 10.0);
+        for v in [&mut self.direction, &mut self.gravity] {
+            *v = v.map(|c| ok(c.abs(), 0.0, 1000.0) * c.signum());
+        }
+        // A list with nothing in it is nothing to draw: one step of nothing says so.
+        self.size.iter_mut().for_each(|s| *s = ok(*s, 0.0, 100.0));
+        self.color.iter_mut().flatten().for_each(|c| *c = ok(*c, 0.0, 100.0));
+        if self.size.is_empty() {
+            self.size.push(0.0);
+        }
+        if self.color.is_empty() {
+            self.color.push([0.0; 4]);
+        }
         self
     }
 }
 
-/// The most particles one row may ask for. Rain at its heaviest slider asks for 100 times its row
-/// (`Emitter::cap_scale`) on top of this.
-const MOST_PARTICLES: usize = 200_000;
+/// The most particles one row may have in the air at once. Rain at its heaviest slider asks for 100
+/// times its row (`Emitter::rate_scale`) on top of this, and gets what the pool has left.
+const MOST_AT_ONCE: usize = 100_000;
 
 /// Read the whole file's text into rows.
 fn parse(text: &str) -> Result<BTreeMap<String, EmitterDef>, String> {
@@ -234,7 +298,7 @@ fn parse(text: &str) -> Result<BTreeMap<String, EmitterDef>, String> {
     if rows.is_empty() {
         return Err("it holds no effects".into());
     }
-    Ok(rows.into_iter().map(|(id, r)| (id, r.to_def().sane())).collect())
+    Ok(rows.into_iter().map(|(id, r)| (id, r.into_def().sane())).collect())
 }
 
 /// Every particle effect: the file's rows, and the live rows the game runs on (this file's header).

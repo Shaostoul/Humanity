@@ -1,9 +1,38 @@
 //! Ambient particles (the file-size split, step 1, 2026-11-14), moved out of `window_event` in
-//! src/lib.rs as they were: leaves among trees, dust, dive bubbles. Drawing, so it runs after the
+//! src/lib.rs: leaves among trees, dust, dive bubbles, rain and snow. What falls on a planet is in the
+//! ground's own frame (engine/effects.rs), motes in space in render space. Drawing, so it runs after the
 //! simulation's step (the headless sim runner, increment 4: the probe hold that shared this file
 //! is frame_probe_hold.rs, a step stage).
 
 use crate::engine::frame_prelude::*;
+use crate::renderer::particles::{ParticleSystem, Space};
+
+/// An ambient effect as it is this frame: where, which way is up there, the way it goes (its row's own
+/// when None) and how many times its row's rate.
+struct Here {
+    at: Vec3,
+    space: Space,
+    up: Vec3,
+    way: Option<Vec3>,
+    rate: f32,
+}
+
+/// Keep the one emitter of an ambient effect (found by its name) where it is wanted, or let it run out.
+fn ambient(particles: &mut ParticleSystem, name: &str, here: Option<Here>) {
+    let Some(h) = here else {
+        if let Some(e) = particles.emitter_by_type_mut(name) {
+            e.active = false;
+        }
+        return;
+    };
+    let e = match particles.emitters.iter().position(|e| e.id() == 0 && e.emitter_type == name) {
+        Some(i) => &mut particles.emitters[i],
+        None => particles.spawn(name, h.at),
+    };
+    e.active = true;
+    (e.position, e.space, e.up, e.dir_override, e.rate_scale) = (h.at, h.space, h.up, h.way, h.rate);
+    e.turn = Quat::from_rotation_arc(Vec3::Y, h.up);
+}
 
 /// Runs this frame's ambient particles.
 pub(crate) fn run(state: &mut EngineState) {
@@ -22,61 +51,24 @@ pub(crate) fn run(state: &mut EngineState) {
         let delta = state.prev_ship_world_pos - state.ship_world_pos;
         let d32 = Vec3::new(delta.x as f32, delta.y as f32, delta.z as f32);
         if d32.length() > 2000.0 {
-            state.particle_system.clear();
+            state.particle_system.clear(Space::Render);
+            state.effects.player.leave(Space::Render);
         } else if d32.length_squared() > 0.0 {
-            state.particle_system.shift_all(d32);
+            state.particle_system.shift(Space::Render, d32);
+            state.effects.player.shift(Space::Render, d32);
         }
         state.prev_ship_world_pos = state.ship_world_pos;
+        // The ground under the player, for what falls on it.
+        let ground = crate::engine::effects::ground(state);
         // Leaves drift while standing among real trees.
-        let want_leaves =
-            state.camera.surface_mode && !state.near_trees.is_empty();
-        let leaf_pos = state.camera.position + state.camera.up * 6.0;
-        match state.particle_system.emitter_by_type_mut("leaf_drift") {
-            Some(e) => {
-                e.active = want_leaves;
-                if want_leaves {
-                    e.position = leaf_pos;
-                }
-            }
-            None => {
-                if want_leaves {
-                    let _ = state.particle_system.spawn("leaf_drift", leaf_pos);
-                }
-            }
-        }
+        let leaves = ground.filter(|_| !state.near_trees.is_empty());
+        ambient(&mut state.particle_system, "leaf_drift", leaves.map(|g| Here { at: g.eye + g.up * 6.0, space: Space::Ground, up: g.up, way: None, rate: 1.0 }));
         // Dive bubbles (v0.984): a rising trickle around the
         // submerged camera - the same manage-an-ambient-
         // emitter pattern as the leaves.
-        let want_bubbles = state.gui_state.world.underwater;
-        let bubble_pos =
-            state.camera.position + state.camera.forward() * 1.5;
-        match state.particle_system.emitter_by_type_mut("dive_bubbles") {
-            Some(e) => {
-                e.active = want_bubbles;
-                if want_bubbles {
-                    e.position = bubble_pos;
-                }
-            }
-            None => {
-                if want_bubbles {
-                    let _ = state
-                        .particle_system
-                        .spawn("dive_bubbles", bubble_pos);
-                }
-            }
-        }
-        // The sparks of somebody grinding or welding a broken door (engine/attack_jobs.rs).
-        let sparks = crate::engine::attack_jobs::sparks(state);
-        match (state.particle_system.emitter_by_type_mut("welding"), sparks) {
-            (Some(e), at) => {
-                e.active = at.is_some();
-                e.position = at.unwrap_or(e.position);
-            }
-            (None, Some(at)) => {
-                let _ = state.particle_system.spawn("welding", at);
-            }
-            (None, None) => {}
-        }
+        let bubbles = ground.filter(|_| state.gui_state.world.underwater);
+        let ahead = state.camera.forward() * 1.5;
+        ambient(&mut state.particle_system, "dive_bubbles", bubbles.map(|g| Here { at: g.eye + g.turn * ahead, space: Space::Ground, up: g.up, way: None, rate: 1.0 }));
         // Space dust: a sparse world-anchored mote field ahead
         // of the camera so motion reads against black space.
         let want_dust =
@@ -124,20 +116,7 @@ pub(crate) fn run(state: &mut EngineState) {
             0.0
         };
         let dust_pos = state.camera.position + state.camera.forward() * 12.0;
-        match state.particle_system.emitter_by_type_mut("space_dust") {
-            Some(e) => {
-                e.active = want_dust;
-                e.rate_scale = dust_rate;
-                if want_dust {
-                    e.position = dust_pos;
-                }
-            }
-            None => {
-                if want_dust {
-                    let _ = state.particle_system.spawn("space_dust", dust_pos);
-                }
-            }
-        }
+        ambient(&mut state.particle_system, "space_dust", want_dust.then_some(Here { at: dust_pos, space: Space::Render, up: Vec3::Y, way: None, rate: dust_rate }));
         // Precipitation (v0.1033): the HUD has said "Rain"
         // for months while the sky stayed dry - now the
         // weather sim drives a camera-following AREA
@@ -213,8 +192,10 @@ pub(crate) fn run(state: &mut EngineState) {
                     // pinned at the RON cap, so past a point a
                     // higher rate bought literally nothing.
                     // Now: a 20x span, times the operator's own
-                    // density slider, and cap_scale lifts the
-                    // ceiling so the extra drops can exist.
+                    // density slider, and an effect asks the pool
+                    // for room for as many as its rate keeps in
+                    // the air (Emitter::room), so there is no
+                    // ceiling of its own to hit.
                     let dens = state
                         .gui_state
                         .prefs.settings
@@ -231,92 +212,11 @@ pub(crate) fn run(state: &mut EngineState) {
                 _ => (false, false, 0.0, -state.camera.up, String::new()),
             }
         };
-        // The cap multiplier rides the same slider: a downpour
-        // needs BOTH a higher rate and room for the drops.
-        let precip_cap = state
-            .gui_state
-            .prefs.settings
-            .precip_density
-            .clamp(0.1, 100.0);
-        let precip_pos = state.camera.position + state.camera.up * 13.0;
         // Union in the active extreme event's emitters
         // (v0.1035): a thunderstorm keeps its rain, a
         // tornado adds dust, a meteor shower adds sparks -
         // and every OTHER event emitter is enumerated so
         // an ended event's particles deactivate cleanly.
-        // ── GPU PARTICLE PATH (v0.1068) ──
-        // When enabled, precipitation is simulated entirely on
-        // the GPU and the CPU emitters for rain/snow are left
-        // inactive. Everything else (event emitters, sparks,
-        // dust) stays on the CPU path, which is correct: those
-        // are small, bursty and short-lived, exactly the case
-        // where the measured fork/join and dispatch overheads
-        // outweigh the work.
-        if state.gui_state.prefs.settings.gpu_particles && (want_rain || want_snow) {
-            let key = if want_snow { "snow" } else { "rain" };
-            if let Some(def) = state.particle_system.def(key) {
-                let dens = state
-                    .gui_state
-                    .prefs.settings
-                    .precip_density
-                    .clamp(0.1, 100.0);
-                // Same steady-state law the CPU path learned in
-                // v0.1064: a pool of N living L seconds sustains
-                // N/L spawns per second, so the POOL is what
-                // density scales, and the recycling sim keeps it
-                // permanently full.
-                let live = ((def.max_particles as f32) * dens) as u32;
-                let up = state.camera.up;
-                let p = crate::renderer::particles_gpu::SimParams {
-                    origin_radius: [
-                        precip_pos.x,
-                        precip_pos.y,
-                        precip_pos.z,
-                        def.spawn_radius,
-                    ],
-                    dir_spread: [
-                        precip_dir.x,
-                        precip_dir.y,
-                        precip_dir.z,
-                        def.spread_angle_deg.to_radians(),
-                    ],
-                    gravity_dt: [
-                        def.gravity.x,
-                        def.gravity.y,
-                        def.gravity.z,
-                        dt as f32,
-                    ],
-                    speed_life: [
-                        def.speed_min,
-                        def.speed_max,
-                        def.lifetime_min,
-                        def.lifetime_max,
-                    ],
-                    size_shape: [
-                        def.size_start,
-                        def.size_end,
-                        def.emissive,
-                        def.shape,
-                    ],
-                    color_start: def.color_start,
-                    color_end: def.color_end,
-                    count_frame_streak: [0.0, 0.0, def.streak_stretch, 0.0],
-                };
-                let _ = up;
-                gpu!(state).renderer.simulate_gpu_particles(p, live, live.max(65_536));
-            }
-        } else {
-            // Deactivate the pool when the GPU path is not
-            // running this frame (condition switched to Clear,
-            // altitude gate closed, or the setting turned off).
-            // Without this the sim dispatch stops but the draw
-            // keeps rendering the last-written verts: rain
-            // frozen mid-air like stopped time (operator field
-            // report 2026-07-31). live=0 makes the draw skip,
-            // and the recycling sim re-seeds cleanly on the
-            // next activation.
-            gpu!(state).renderer.deactivate_gpu_particles();
-        }
         let mut manage: Vec<(String, bool)> =
             vec![("rain".into(), want_rain), ("snow".into(), want_snow)];
         if let Some(reg) = state
@@ -336,32 +236,15 @@ pub(crate) fn run(state: &mut EngineState) {
             }
         }
         for (ty, want) in &manage {
-            let (ty, want) = (ty.as_str(), *want);
-            match state.particle_system.emitter_by_type_mut(ty) {
-                Some(e) => {
-                    e.active = want;
-                    if want {
-                        e.position = precip_pos;
-                        e.dir_override = Some(precip_dir);
-                        e.rate_scale = precip_rate;
-                        e.cap_scale = precip_cap;
-                    }
-                }
-                None => {
-                    if want {
-                        let i = state.particle_system.spawn(ty, precip_pos);
-                        if let Some(e) = state.particle_system.emitters.get_mut(i)
-                        {
-                            e.dir_override = Some(precip_dir);
-                            e.rate_scale = precip_rate;
-                        e.cap_scale = precip_cap;
-                        }
-                    }
-                }
-            }
+            let falls = ground.filter(|_| *want).map(|g| Here { at: g.eye + g.up * 13.0, space: Space::Ground, up: g.up, way: Some(g.turn * precip_dir), rate: precip_rate });
+            ambient(&mut state.particle_system, ty, falls);
         }
         // The effects row along the first street, in Developer mode (engine/effects_row.rs).
         crate::engine::effects_row::frame(state, dt);
+        // Every effect file being played, and what in the game starts one (engine/effects.rs).
+        crate::engine::effects::frame(state, dt, ground);
+        let level = crate::renderer::effect_levels::level(&state.gui_state.prefs.settings.effects);
+        state.particle_system.amount = crate::renderer::particles::Amount(level.amount);
         state.particle_system.tick(dt);
     }
 

@@ -605,12 +605,8 @@ impl Renderer {
         // picture, about 2.8 MB each; none while Far gardens is off and nothing asked for them.
         set_vram("vram.impostors", self.plant_impostors.vram_bytes());
 
-        // Particles: the two billboard vertex pools plus the GPU-simulated
-        // pool's draw buffer (its private state buffer lands in the untracked
-        // remainder, which is exactly what that slice is for).
-        let particles = self.particle_vb.as_ref().map_or(0, |b| b.size())
-            + self.gpu_particles.as_ref().map_or(0, |p| p.vertex_buf.size());
-        set_vram("vram.particles", particles);
+        // Every effect's particles and the pictures they wear (renderer/particle_pool.rs).
+        set_vram("vram.particles", self.particle_pool.bytes() + self.bend_pass.bytes());
 
         // Grass strand instances (near-field vegetation).
         let grass = self.grass_instance_buf.as_ref().map_or(0, |b| b.size())
@@ -627,7 +623,6 @@ impl Renderer {
             + self.tile_indices_buffer.size()
             + self.light_camera_buffer.size()
             + self.shadow_uniform_buffer.size()
-            + self.particle_frame_buffer.size()
             + self.dummy_instance_buf.size();
         set_vram("vram.uniforms", uniforms);
 
@@ -796,22 +791,27 @@ mod tests {
         });
         let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
 
-        // The compute half: the live particle sim, 100k slots, timed through
-        // `compute_writes` exactly as `Renderer::simulate_gpu_particles` does.
-        let mut particles = super::super::particles_gpu::GpuParticles::new(&device, 100_000);
-        let sim = super::super::particles_gpu::SimParams {
+        // The compute half: the live particle pool's step, 100k slots, timed as
+        // `Renderer::draw_effects_onto` times it.
+        use super::super::particle_pool::{Blocks, ParticlePool, Source};
+        let mut pool = ParticlePool::bare(&device, &queue);
+        let mut blocks = Blocks::default();
+        let run = blocks.take(100_000).expect("room in an empty pool");
+        let source = Source {
             origin_radius: [0.0, 50.0, 0.0, 15.0],
             dir_spread: [0.0, -1.0, 0.0, 0.05],
             gravity_dt: [0.0, -2.0, 0.0, 1.0 / 60.0],
             speed_life: [9.0, 14.0, 1.4, 2.0],
-            size_shape: [0.02, 0.02, 0.0, 0.0],
-            color_start: [0.6, 0.7, 0.9, 0.4],
-            color_end: [0.6, 0.7, 0.9, 0.2],
-            count_frame_streak: [0.0, 0.0, 0.0, 0.0],
+            turn: [0.0, 0.0, 0.0, 1.0],
+            slots: [0, 1, run.first(), run.slots()],
+            births: [0, run.slots(), 0, 7],
+            colors: [[0.6, 0.7, 0.9, 0.4]; 8],
+            sizes: [0.02; 8],
+            ..Default::default()
         };
 
         // One frame's worth of passes: the big clear (render) + the sim (compute).
-        let world_frame = |timers: &GpuTimers, particles: &mut super::super::particles_gpu::GpuParticles| {
+        let world_frame = |timers: &GpuTimers, pool: &mut ParticlePool| {
             let mut enc = device.create_command_encoder(&Default::default());
             {
                 let _pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -829,14 +829,14 @@ mod tests {
                     occlusion_query_set: None, multiview_mask: None,
                 });
             }
+            pool.step(&device, &queue, &mut enc, &[source], blocks.used(), timers.compute_writes("gpu.particles_sim"));
             queue.submit(std::iter::once(enc.finish()));
-            particles.simulate(&device, &queue, sim, 100_000, Some(timers));
         };
 
         reset_for_test();
         for _ in 0..4 {
             timers.begin_frame(&device, &queue, true);
-            world_frame(&timers, &mut particles);
+            world_frame(&timers, &mut pool);
             let _ = device.poll(wgpu::PollType::wait_indefinitely());
         }
         // One more boundary so the last frame's readback is harvested.

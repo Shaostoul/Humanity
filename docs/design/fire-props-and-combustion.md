@@ -12,6 +12,12 @@ re-audited and still reads as of 2026-09-24.
 
 Date: 2026-09-24. This brief brings together six read-only scout reports. Every claim about code cites a file and line or a commit. Numbers the scouts marked as "derived estimate" are labelled that way here too, and they need measuring before they go into data.
 
+**Particles since 2026-12-22** (docs/design/visual-effects.md, block 2): what this page says of the particle system
+is from before. All particles are now one pool on the graphics card (`src/renderer/particle_pool.rs`) with an entry for
+each source, positions that stay put when the origin moves, pictures, soft edges, lamp light and swirling air; a
+campfire has flames, smoke and light (`data/effects/campfire.ron`). That covers F3's engine changes and F6's soft
+edges. F3's flame parcels themselves (pre-aged along the wick's sweep, coloured by temperature) are not built.
+
 ---
 
 ## 1. What exists today
@@ -34,8 +40,8 @@ It also helps to know what EmberGen itself is. It is an **offline authoring tool
 ### Rendering pieces that exist
 
 - **Particle system.** CPU simulation with camera-facing sprites (src/renderer/particles.rs:1-649). Motion is constant gravity only (:250-258). Colour and size fade in a straight line (:359-375). Every particle spawned in a frame appears at the emitter's end-of-frame position (:330-335).
-- **GPU particle pool.** One emitter per pool, alpha draw only, built for rain and snow (src/renderer/particles_gpu.rs:1-254; assets/shaders/particle_sim.wgsl). It went in at v0.1068 (146c3335) and became the default at v0.1085 (dabed6a2). Unlike the CPU path (particles.rs:476-487), it has **no floating-origin rebase**.
-- **Particle shader.** A soft round disc that writes `rgb*(1+emissive)` straight into the frame (assets/shaders/particles.wgsl:76-95). No textures, lighting, soft edges against geometry or sorting.
+- **GPU particle pool.** One emitter per pool, alpha draw only, built for rain and snow (particles_gpu.rs and particle_sim.wgsl, both replaced 2026-12-22). It went in at v0.1068 (146c3335) and became the default at v0.1085 (dabed6a2). Unlike the CPU path (particles.rs:476-487), it has **no floating-origin rebase**.
+- **Particle shader.** A soft round disc that writes `rgb*(1+emissive)` straight into the frame (particles.wgsl, replaced 2026-12-22). No textures, lighting, soft edges against geometry or sorting.
 - **The frame is 8-bit and bloom is off.** The scene target is 8-bit sRGB (src/renderer/surface.rs:171-194; mod.rs:1159-1165). Tone mapping happens inside each PBR material (pbr/80-fragment-shared.wgsl:436-442) and never for particles. Bloom is built but never called (src/renderer/bloom.rs:169; intensity 0 at mod.rs:2045). **Any flame brighter than white clips to a flat yellow-white disc.**
 - **Local lights.** Point, spot and capsule line lights (src/renderer/light.rs:86-113), up to 2048 with tiled binning (light_tiles.rs). They cast no shadows and have no flicker type.
 - **Lava material** (type 11, pbr/90-fragment-main.wgsl:1186-1193). A starting point for a glowing, charred wick.
@@ -176,7 +182,7 @@ Only one GPU rig may run at a time.
   - Colour comes from a blackbody lookup table, Planck integrated against CIE 1931 (Nguyen/Fedkiw/Jensen 2002; Pegoraro and Parker 2006).
   - A premultiplied blend (emission plus destination times transmittance) lets soot absorb as well as emit. A thin CH*/C2* blue band sits at the wick.
 - Engine changes: a GPU pool emitter table (replacing the single SimParams, particle_sim.wgsl:29-45) and the missing floating-origin rebase shift.
-- Files: src/renderer/particles_gpu.rs, assets/shaders/particle_sim.wgsl, assets/shaders/particles.wgsl (not particle.wgsl), a new blackbody LUT builder, data/particles.ron flame entries tied to fuel rows.
+- Files: src/renderer/particle_pool.rs, assets/shaders/particle_pool.wgsl, assets/shaders/particle_sprites.wgsl, a new blackbody LUT builder, data/particles.ron flame entries tied to fuel rows.
 - Verify: vantage `firestaff-night-4m` (2 rev/s, kerosene). Expect a continuous tapering tongue about a quarter turn long. Regressions to rule out: no beads spaced one frame apart, no full-circle rings, no flame standing upright at speed. Companion `firestaff-static-1m`: an upright teardrop 25 to 35 cm tall. A single PNG already shows the bead defect, so prove the gate red on today's code first.
 
 **F4. Firelight.**

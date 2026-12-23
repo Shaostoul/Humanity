@@ -4547,10 +4547,11 @@ frame uniform now carries a scene-illumination scalar in its free pad
 (Renderer::scene_illum: sun + fill luminance, clamped to a small
 moon/ambient floor), and non-emissive particles (rain, snow, leaves,
 dust) scale by it while emissive ones (sparks, embers) stay self-lit.
-Night rain now reads as faint grey streaks. The wider night-glow
+Night rain now reads as faint grey streaks. (Since 2026-12-22 the lamps near them
+light them too, and the shader is particle_sprites.wgsl.) The wider night-glow
 report is bisected to the tiled-lights setting (A/B proven, mechanism
 hunt journaled) and stays open.
-- Native: assets/shaders/particles.wgsl, src/renderer/mod.rs (scene_illum)
+- Native: assets/shaders/particle_sprites.wgsl, src/renderer/mod.rs (scene_illum)
 
 ### Real Coastlines and Hills: Region DEM + Shore Taper (v0.1153)
 Retired by whole-Earth maps rung 2 (2026-11-09): GEDTM30 in the packs and the shore band replaced the DEM and the taper.
@@ -5143,24 +5144,28 @@ camera-relative itself; the never-wired stubs `src/renderer/multi_scale.rs` (rem
 `src/renderer/floating_origin.rs` (removed) went in the 2026-11-29 KISS pass (`docs/design/kiss-pass.md`).
 
 ### Particle System (v0.90.0; state checked against the code 2026-12-22)
-Billboarded sprites, simulated on the CPU (`particles.rs`) and, for rain and snow when the GPU-particles setting is on (v0.1068), in a GPU compute pass (`particles_gpu.rs` + `particle_sim.wgsl`). `data/particles.ron` DEFINES 15 emitters (fire, smoke, sparks, rain, snow, dust, magic_sparkle, engine_exhaust, healing, explosion, bubbles, welding, dive_bubbles, leaf_drift, space_dust), but a definition only reaches the screen when code spawns it. The ones anything spawns today:
-- `leaf_drift`, `dive_bubbles`, `space_dust`: ambient emitters placed by `src/lib.rs` (around lines 3885-3976).
-- `rain`, `snow`: precipitation (`src/lib.rs` around 4099-4200), CPU or GPU path.
-- Whatever `data/weather/events.ron` lists for an active extreme-weather event: currently `dust` (tornado) and `sparks` (meteor shower), plus rain and snow.
+Billboarded sprites, simulated and drawn on the graphics card (`particle_pool.rs` + `particle_pool.wgsl`, `particle_sprites.wgsl`): one pool of up to 262,144 particles that every effect has a run of, so any number of sources burn at once. Since 2026-12-22 (block 2 of docs/design/visual-effects.md) they have pictures (`data/effects/pictures/`, PNG, a row of square pages plays as a film), soft edges where they meet a wall, the light of the lamps near them, air that slows and swirls them, a floor they bounce on, and colours and sizes in any number of steps; flames and sparks add their light, smoke covers what is behind it. `data/particles.ron` DEFINES 15 rows; an effect file (below), the weather or the surroundings start them.
 
-- `welding`: at a door broken in an attack, while somebody grinds or welds it (`src/engine/attack_jobs.rs`).
-- All 15, on the effects row (2026-12-22, Developer mode only; "Effects row" below).
+An effect either streams (`spawn_rate`) or goes off all at once (`burst`: the explosion). One in the home's frame moves with the ship, one on a planet turns with its ground (BUG-706), and effects are drawn farthest first.
+- Native: `src/renderer/particles.rs` (the emitters), `src/renderer/particle_pool.rs` (the card's side), `src/renderer/effect_pictures.rs`
+- Settings: Graphics, Effects: Light draws half of them with hard edges, Full all of them (`data/gui/effect_levels.json`)
 
-Started by nothing in the game itself yet: fire, smoke, explosion, engine_exhaust, healing, magic_sparkle, bubbles (docs/design/visual-effects.md puts each to use; realistic fire and smoke are docs/design/fire-props-and-combustion.md).
-
-An effect either streams (`spawn_rate`) or goes off all at once (`burst`, 2026-12-22: the explosion). One in the home's own frame moves with the ship, its particles can end at a floor, and overlapping effects are drawn farthest first.
-- Native: `src/renderer/particles.rs`, `src/renderer/particles_gpu.rs`
-- Shaders: `assets/shaders/particles.wgsl` (the live draw shader, PLURAL), `assets/shaders/particle_sim.wgsl` (GPU sim). `assets/shaders/particle.wgsl` (singular) is not loaded by anything.
-- **New particle shapes go in `particles.wgsl`.** The procedural six-fold snowflake of v0.1065 (commit da795adc) was written into the unused `particle.wgsl`, so it never reached the screen: snow's `shape: 1.0` in `particles.ron` is copied into every particle's vertex data, but the live `particles.wgsl` reads only size and emissive from that attribute, and every flake draws as a round dot.
 - Data: `data/particles.ron`, read live (2026-12-22): save it and every effect in the air changes. A file that does not read is refused, named on screen, and the effects stay as they were (`src/renderer/particle_defs.rs`).
 
+### Effect files (2026-12-22)
+An effect is a text file, `data/effects/<name>.ron`: layers on a timeline, each one particles, a glowing surface (ball, dome, tube, box, sheet, disc or ring), a beam or a bolt of lightning, a trail, a bend of the picture behind it (a shockwave, hot air, a pull), a look for whoever stands in it, a light, or a sound. Save the file and the effect changes on the spot. `data/effects_when.ron` says what in the game starts which: a burning campfire, a machine being welded together, a door broken in an attack being mended, a running air stone, a car driving, an explosion, eating, waking after a death, a teleporter's two ends, and every ability by its own name, by the harm it does or by its kind.
+- Safety no file can get round: at most three flashes a second on the whole screen, all effects counted together (`src/renderer/flash_guard.rs`); every file names what it is with Reduce motion on, and one that does not is refused.
+- Never sent over the network: each computer draws what it knows happened.
+- Native: `src/renderer/effect_player.rs`, `src/renderer/effect_shapes.rs`, `src/renderer/effect_bend.rs`, `src/engine/effects.rs`. Native only: the website has no 3D world.
+- Data: `data/effects/` (README.md there says what each line means), `data/effects_when.ron`
+- Not yet: abilities that neither harm, heal nor build are refused by the ability system, so shields, summonings and blinks are seen on the row only; nothing in the game makes the ship jump, so `ship_jump` is too.
+
+### Looks, and a line round what you can use (2026-12-22)
+Settings, Graphics, Look shows the whole world as a cartoon, a comic, a pencil sketch, a painting, a blueprint, big pixels, an old film or screen, in black and white, through night glasses, or by warmth (people, animals, fires and running machines glow, in the dark too). The menus stay as they are. Outline what you can use draws a line round the thing the use key would work on, and round everything in reach while Tab is held.
+- Native: `src/renderer/effect_looks.rs`, `src/engine/looks.rs`; data: `data/looks.ron`, read live, where a new line is a new look
+
 ### Effects row (2026-12-22)
-In Developer mode, every effect in `data/particles.ron` runs on stands along the first street outside the player's own gate, in three rows: calm, as it is, and strong. Each stand's sign gives the effect's name and what it costs a frame on the graphics card and the processor. The use key at a stand opens a panel that changes the effect while it runs (amount, size, speed, life, spread, rise or fall, wind, light, colours); Save writes that effect into `data/particles.ron` with every note and other effect left as it was, and Put back returns it to the file. The Dev page's card shows or hides the row, stops them all, and takes you there. A new effect gets its stands by itself.
+In Developer mode, every effect in `data/particles.ron` and `data/effects/` runs on stands along the first street outside the player's own gate, in three rows: calm, as it is, and strong. The stands are low and their signs lean back, so a near one does not hide the names behind it. Each stand's sign gives the effect's name and what it costs a frame on the graphics card. Two portals stand on the street, by the gate and where it meets Main Street, each showing what is at the other. The use key at a stand opens a panel that changes the effect while it runs (amount, size, speed, life, spread, rise or fall, wind, light, colours, and each layer of an effect file, whose particles open from its panel); Save writes that effect into its file with every note and other effect left as it was, and Put back returns it to the file. "Try it on me" plays it full size round you. The Dev page's card shows or hides the row, stops them all, and takes you there. A new effect gets its stands by itself.
 - Bursts go off one stand at a time, and the whole screen never flashes more than three times in one second (`src/renderer/flash_guard.rs`).
 - Native: `src/engine/effects_row.rs`, `src/gui/effects_row.rs`. Native only: it stands in the 3D world, which the website does not have.
 - Data: `data/dev/effects_row.ron` (where the stands go, what each row multiplies, how an effect too big for a stand is shown), read live.
@@ -5909,7 +5914,7 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 
 **Gardens planted from garden plans (2026-12-20, docs/design/home-grid.md rung 9, "Real plants on the topside").** The operator, 2026-12-20: "We could also get orchards planted so it's not just glass. Might as well make the greenery area actually have plants." Every homestead's 34 x 34 m garden stood bare. A garden plan (`data/homes/gardens/<id>.ron`, Notepad-editable: blocks of soil beds sown with crops, trees and bushes standing alone, and rows of cane fruit on posts and wires) now says what grows there, and every plot nobody gardens draws it: the neighbours', and the player's own until they place a bed of their own in the garden. The first plan, the kitchen garden and orchard (one of the five a homestead can be dealt since 2026-12-21, below), holds 56 grow beds in columns of one crop and an orchard of dwarf figs, oranges, lemons and bananas with a hedge of raspberries along the street (minimum-home.md's "dwarf fig, citrus and banana"). The ring's shared cells got designs of their own the same day: the park (`data/homes/shipped/park.ron`: one green with a community orchard round its edges, two blocks of allotment beds and an open lawn, low walls a seat's height) and the neighbourhood commons (`data/homes/shipped/commons.ron`: a 23 x 12 m hall facing Main Street with a mess hall for about 78, parcel lockers and the notice board, a laundry, a tool shed and a first-aid room, on a green of fruit trees and kitchen beds), each with its garden plan; the generator places them as plots of kinds "park" and "commons". Drawn through the neighbours' levelled garden path: one merged mesh a garden and a level, two draws a plot. Since 2026-12-22 the garden is open to the street with no fence, as the operator chose ("I kinda prefer the open green area and then players that want a wall/fence can add one?", and "Agreed." for the grid's streets, home-grid.md question 14): the plot's line is a strip of concrete in the ground, and you walk onto your garden anywhere along it, from your own street over the metre of verge between them and from Main Street (`ship_structure::OpenGround`: a short front walk between two open edges is a path on open ground, with floor and air all round it and no gate or walls of its own). The four parks across Main Street are walked into the same way, by anyone (`ShipStructure::plots_walked_onto`; they were shut like a neighbour's home). Only the hens' grass keeps its fence there, and a fence on an open line now stops you (at Main Street one was walked through). The raspberries stand between two wires on posts of their own (a plan's `rows`: `TrainedRow`), to the sizes Iowa State University Extension gives.
 - Data: `data/homes/gardens/kitchen_garden.ron`, `park_orchard.ron`, `commons_green.ron`; `data/homes/shipped/park.ron`, `commons.ron` (embedded beside the homestead, `embedded_data::SHIPPED_HOMES`); fig and banana recipes in `data/plants_visual.ron`
-- Native: `crates/humanity-ship/src/gardens.rs` (`GardenPlan`, `for_design`, `placed`, `problems`), `src/engine/plot_gardens.rs` (renamed from `neighbour_gardens.rs`: `design_beds` from the plan, `garden_job`'s lone plants, `own_unworked`, `planted_gardens`, `draws`)
+- Native: `crates/humanity-ship/src/gardens.rs` (`GardenPlan`, `for_design`, `placed`, `problems`), `src/engine/plot_gardens.rs` (renamed from `neighbour_gardens.rs`: `plan_beds` from the plan, `garden_job`'s lone plants, `own_unworked`, `planted_gardens`, `draws`)
 - Tests: `gardens::tests::every_homestead_garden_is_planted`, `gardens::tests::a_plan_s_beds_are_sown_in_turn`, `gardens::tests::a_trained_row_has_posts_and_wires`, `gardens::tests::every_garden_plan_fits_its_designs`, `open_shell_tests::a_fence_on_an_open_line_is_not_walked_through`, `plot_gardens::tests::a_design_s_garden_plan_is_its_garden`, `plot_gardens::tests::a_lone_plant_is_one_plant`, `plot_gardens::tests::the_own_plot_shows_its_plan_until_gardened`, `plot_gardens::tests::a_plot_s_garden_draws`
 - Vantage: `home-garden-noon` (tests/visual/vantages.json)
 
@@ -5933,6 +5938,11 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Data: `finishes` and `roof_eaves` in `data/homes/shipped/commons.ron` and `data/ship/shared_places.ron`, `soil` in `data/garden/grow_media.ron`
 - Native: `crates/humanity-ship/src/home_variety.rs` (`Finishing::of_design`, `own_roofs`), `crates/humanity-ship/src/home_structure.rs` (`HomeStructure::finishes`), `crates/humanity-ship/src/door_panels.rs` (`Glazed`), `src/engine/plot_gardens.rs` (`prepare_placed_soil`)
 - Tests: `home_variety::tests::no_roof_on_the_ring_is_a_bare_slab`, `plot_gardens::tests::a_placed_bed_shows_its_soil`, `greenhouse::tests::a_greenhouses_doors_are_glazed_and_hang_in_front_of_their_openings`
+
+**The homesteads are five houses (2026-12-22, docs/design/home-grid.md 13.3 and 13.6 rung 6).** The operator, 2026-12-20: "For now we can just copy the first homestead design to others but, we eventually want to have them all look different instead of the same cookie cutter." The neighbours' plots are now dealt one of five houses by the same deal as their gardens and roofs: the homestead, a tower house of two storeys with a stair, a bedroom upstairs and a balcony over the front door, a long house with three greenhouses in a row, a courtyard house round a paved court with a fig tree, and a barn house with house and barn under one roof. Each keeps the lift, the trunk, the front walk and the garden where the first has them, so any of them fits any plot, and each has the same four greenhouses. A garden plan is measured from its own room's corner, so one plan fills that room in every house and is built once.
+- Data: `data/homes/shipped/homestead_tower.ron`, `homestead_long.ron`, `homestead_courtyard.ron`, `homestead_barn.ron` (embedded: `embedded_data::SHIPPED_HOMES`), the `design` choice in `data/homes/variety/homestead.ron`, `data/homes/gardens/courtyard.ron`, `open_grass.ron`, `hens_run.ron`
+- Native: `crates/humanity-ship/src/home_variety.rs` (`design_of`, `Finishing::design`), `crates/humanity-ship/src/ship_structure.rs` (`HomeDesign::built_in_of`), `crates/humanity-ship/src/neighbours.rs` (`Neighbour::design_id`), `crates/humanity-ship/src/gardens.rs` (`GardenPlan::stood`, `floor`), `src/engine/plot_gardens.rs` (`plan_beds`, `room_corner`), `src/engine/far_plots.rs` (`picture`)
+- Tests: `home_program_tests::every_house_of_a_kind_fits_the_same_plot`, `gardens::tests::every_growing_room_is_laid`, `gardens::tests::every_garden_plan_fits_its_designs`, `plot_gardens::tests::a_greenhouse_grows_wherever_its_house_stands_it`
 
 **The homesteads' gardens differ plot to plot, and dissolve between their levels (2026-12-21, docs/design/home-grid.md 13.1 and 13.6 rungs 1 and 3; rung 9's hand-offs).** The operator, 2026-12-20: "we eventually want to have them all look different instead of the same cookie cutter." A home kind's recipe (`data/homes/variety/<kind>.ron`, Notepad-editable) lists choices, each with weighted options; for each choice the ship's plots of that kind are dealt the options in the order of a fixed hash of the ship's id, the plot's id and the choice, each option taking its weight's share, so every computer deals the same and a ring of twelve shows each as often as its weight says. The first choice is the garden: the homestead deals the kitchen garden, a market garden (fourteen long beds of one crop each) and an orchard (five rows of figs, oranges, bananas and lemons with grass between) 2 : 1 : 1. Each garden is baked once, whatever the number of plots dealt it. The gardens' hand-offs dissolve: over the last 12% of the near and far reaches the outgoing level dissolves out and the incoming one in through the Bayer threshold, so a garden no longer pops at 30 m or vanishes at 72 m.
 - Data: `data/homes/variety/homestead.ron`; `data/homes/gardens/market_garden.ron`, `orchard.ron`, and since 2026-12-22 `lawn_and_beds.ron` and `wild_garden.ron` (five gardens dealt 2 : 2 : 1 : 1 : 1)
@@ -8168,6 +8178,35 @@ each room a card. The web Home page mirrors the ideal loops (cards or a table).
 - Native: `src/gui/pages/homes.rs` (`draw`, `draw_page`, `draw_design`, the readout cards, `room_card`), `src/gui/pages/home_loops.rs` (`draw_home_loops`, `gauge_for`, `draw_outline`, `draw_cannot_close`), `src/gui/pages/herd.rs` (`draw_card`, the cards and the table), `crates/humanity-systems/src/animal_care.rs` (`HerdRow`'s columns, `needs_parts`), `src/gui/widgets/cards.rs` (`Grid`, `status_badge`, `plain_badge`, `gauge`, `fold`, `clamped`), `src/gui/widgets/view_toggle.rs`, `src/gui/widgets/data_table.rs`
 - Web: `web/pages/home.html`, `web/shared/view-toggle.js`, `web/shared/list-views.css`
 - Tests: `gui::widgets::cards::tests`, `gui::widgets::view_toggle::tests::a_click_on_table_shows_the_table`, `gui::widgets::data_table::tests`, `gui::pages::home_loops::tests`, `systems::animal_care::tests::the_walk_up_lines_and_the_animals_card_say_it_plainly`, `scripts/tests/view-toggle-web.test.js`; snapshots `homes`, `homes_wide`, `homes_narrow_tables`
+
+### A new home already partly planted, and grow towers with real cups (2026-12-22)
+
+A new home's greenhouses are part sown on the first day: about a third of its beds and towers hold
+crops at every age, some ripe, and the rest wait for the person to plant (the opening's Plant step
+fills the first tower). The grow towers are columns on a reservoir with a net cup for every plant, clay
+pebbles in the cups and a cap, instead of bare cylinders; the plants stand in the cups.
+
+- Data: `data/homes/starts.ron` (`growing`: machines, crops, how far along), `data/towers/aeroponic_configs.ron` (`height_m`, `diameter_m`, `slots`, `helix_turns`, `cup_m`, `reservoir_l`)
+- Native: `crates/humanity-systems/src/farming/first_planting.rs` (`sown`), `src/save_load.rs` (`fresh_garden`), `src/engine/grow_tower.rs` (`Helix::cup`, `body`, `filling`), `src/engine/plot_gardens.rs` (`prepare_placed_soil`)
+- In Creative and Dev the showcase garden still fills every bed and tower of a new home (`engine::ipc::auto_seed_showcase`)
+- Tests: `farming::first_planting::tests`, `engine::grow_tower::tests`
+
+### How your house looks (Home page, 2026-12-22)
+The house itself: the five houses of the kind by name (`houses` in `data/homes/finishes.ron`). A click on
+one draws it and says what it is; "Move into this house" makes your home that house at once, with
+everything that stands in it carried along: each thing to its room's place in the new house, what has no
+room there out on the grass. What you changed on the old house in the build editor stays with it, and the
+card says so beforehand.
+Your own house's roof, walls, fence and paint, picked by name from `data/homes/finishes.ron` (the list
+the neighbours' homes are dealt from), each with its colour beside it; "As it was built" takes one back
+and a button under them takes back all. A pick is worn in the world at once and saved with the home.
+Beside the choices, a drawing of your own house as picked, turned by dragging it, made from the same
+geometry as the world's. Only for a home with a house on it; the website has none (it has no world to
+show the home in).
+- Native: `src/gui/pages/home_outside.rs` (`draw_card`, `draw_choice`, `picture`), `crates/humanity-ship/src/home_exterior.rs` (`HomeStructure::house_facets`, `has_a_house`), `crates/humanity-ship/src/home_variety.rs` (`PlotFinish`, `Finishing::of_design`, `swatch`)
+- Native, moving house: `crates/humanity-ship/src/house_move.rs` (`furnish`, `HouseMove`), `src/engine/moving_house.rs`; the rig's verb `{"move_into":"homestead_tower"}` (`engine/ipc.rs`)
+- Data: `data/homes/finishes.ron` (`name`, `houses`), `spots` in `data/homes/shipped/homestead_tower.ron`, `HomeStructure::finishes` in the saved home
+- Tests: `gui::pages::home_outside::tests`, `house_move::tests`, `home_variety::tests::a_home_wears_what_its_person_picks`; snapshot `home_outside`
 
 ### "What one home cannot close" panel (Home page)
 The pedagogical payoff of the homestead design (operator: "people need to see the bare minimum

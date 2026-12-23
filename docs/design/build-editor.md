@@ -253,7 +253,7 @@ fires) are the construction system's, in `crates/humanity-systems/src/constructi
 | File | Format | What it holds | Reload |
 |---|---|---|---|
 | `data/homes/<kind>.ron` | RON, `HomeDesign` | A home's body: the box, walls, openings, slabs, pieces, lights, spawn | Read at world load; the editor writes it in Dev |
-| `data/homes/shipped/<kind>.ron` | RON | What the exe embeds: the design a neighbour's plot is drawn as | Compiled in; a test checks it matches |
+| `data/homes/shipped/<id>.ron` | RON | What the exe embeds: the designs the neighbours' plots are drawn as, and each kind's default | Compiled in; a test checks it matches |
 | `data/machines/<kind>.ron`, `ship.ron` | RON, `MachineHome` | Machines, connections, conduit graph | World load; the editor writes it in Dev |
 | `data/ship/` | RON, TOML | The generated ship: the drums, the generator's rules and zone kinds, the space program, the orders, the shared places and the home pod, from which its zones, streets and plots are made at every load (`ring_plots::world_ship`) | World load and the relay's start; never written by the game (2026-12-18) |
 | `data/blueprints/structure_types.ron` | RON list | The Structure palette: `id`, `label`, `category`, `kind`, `shape`, `size` (m), `steps`, `anchors`, `note` | **Compiled in** (`include_str!`): a change needs a rebuild |

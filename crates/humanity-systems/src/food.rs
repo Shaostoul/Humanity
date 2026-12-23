@@ -1053,6 +1053,7 @@ impl FoodSystem {
             let mut message = out.message;
             if out.used {
                 inv.remove_item(item_id, 1);
+                crate::push_effect_event(data, vec![item_id.to_string(), "heal".into()], None, 0.0);
             } else {
                 for line in self.illnesses.helps_lines(effects, registry) {
                     crate::words::add_sentence(&mut message, &line);

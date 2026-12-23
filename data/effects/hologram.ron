@@ -1,0 +1,31 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+
+(
+    lasts_s: 0.0,
+    layers: [
+        // The globe,
+        Surface(
+            form: Ball, from: (0.0, 1.15, 0.0), size: (0.8, 0.8, 0.8), rise_s: 0.6, turns: 0.06,
+            color: (0.2, 0.8, 0.95), edge_color: (0.5, 0.95, 1.0), light: 1.3,
+            face: 0.45, edge: 0.7, edge_width: 0.3,
+            lines: 45.0, lines_speed: 0.03, uneven: 1.0, uneven_m: 0.16,
+        ),
+        // and the light that makes it, from below.
+        Surface(
+            form: Tube, from: (0.0, 0.0, 0.0), size: (0.14, 0.95, 0.14), flare: 5.0, rise_s: 0.6,
+            color: (0.2, 0.75, 0.95), light: 0.6, face: 0.35, edge: 0.3, top: 0.15, lines: 12.0, lines_speed: 0.15,
+        ),
+        Light(from: (0.0, 1.0, 0.0), color: (0.3, 0.85, 1.0), power: 1.5, reach_m: 4.0),
+    ],
+    // It neither turns nor climbs.
+    still: Instead([
+        Surface(
+            form: Ball, from: (0.0, 1.15, 0.0), size: (0.8, 0.8, 0.8), rise_s: 0.6,
+            color: (0.2, 0.8, 0.95), edge_color: (0.5, 0.95, 1.0), light: 1.3,
+            face: 0.45, edge: 0.7, edge_width: 0.3, lines: 45.0, uneven: 1.0, uneven_m: 0.16,
+        ),
+        Surface(form: Tube, size: (0.14, 0.95, 0.14), flare: 5.0, rise_s: 0.6, color: (0.2, 0.75, 0.95), light: 0.6, face: 0.35, edge: 0.3, top: 0.15),
+        Light(from: (0.0, 1.0, 0.0), color: (0.3, 0.85, 1.0), power: 1.5, reach_m: 4.0),
+    ]),
+)

@@ -688,7 +688,9 @@ mod tests {
         let kinds: BTreeSet<&str> = pictures.iter().map(|(k, _)| k.as_str()).collect();
         assert!(kinds.contains(PLOT_KIND));
         let finishes = crate::home_variety::Finishes::load(&data_dir()).expect("finishes.ron");
-        for kind in kinds {
+        let houses: Vec<&str> = kinds.iter().flat_map(|k| HomeDesign::built_in_of(k)).collect();
+        assert!(houses.len() >= kinds.len() + 4, "every house of a homestead's kind: {houses:?}");
+        for kind in houses {
             let design = HomeDesign::built_in_ref(kind).unwrap_or_else(|| panic!("no design {kind}"));
             for detail in Detail::ALL {
                 let mut made = pieces(&design.body, detail);
@@ -697,7 +699,7 @@ mod tests {
                     assert!(if detail == Detail::Whole { bars == 0.0 } else { (0.0..0.15).contains(&bars) }, "{kind} {detail:?}: {bars} of its glass is bars");
                     eprintln!("{kind} {detail:?}: {bars:.3} of its glass is bars");
                 }
-                if kind == PLOT_KIND {
+                if design.kind == PLOT_KIND {
                     let greenhouse = made.iter().any(|p| matches!(p.skin, Skin::GlassWall(_, bars) if (bars > 0.02) != (detail == Detail::Whole)));
                     assert!(greenhouse, "{kind} {detail:?} has no greenhouse, or its bars twice or not at all");
                     made.extend(finishes.roof_shapes.iter().flat_map(|s| roof_pieces(&design.body, s)));

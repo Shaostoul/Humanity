@@ -497,20 +497,17 @@ pub fn age_food(world: &mut hecs::World, secs: f64, is_food: impl Fn(&str) -> bo
     }
 }
 
-/// Carry the packs lying aboard inside the box `from` by `delta`: the home moved to another
-/// plot, and what lies in it goes with it, as its built pieces and parked vehicles do
-/// (engine/home_plot.rs `carry_built_pieces`). `inside` says whether a point is in `from`.
-/// Returns how many moved.
-pub fn carry_aboard(world: &mut hecs::World, inside: impl Fn(Vec3) -> bool, delta: Vec3) -> usize {
-    if delta == Vec3::ZERO {
-        return 0;
-    }
+/// Carry the packs lying aboard inside a home's box to where `goes` says: the home moved to another
+/// plot, or its person into another house, and what lies in it goes with it, as its built pieces and
+/// parked vehicles do (engine/home_plot.rs `carry_built_pieces`). `inside` says whether a point is in
+/// the box. Returns how many moved.
+pub fn carry_aboard(world: &mut hecs::World, inside: impl Fn(Vec3) -> bool, goes: impl Fn(Vec3) -> Vec3) -> usize {
     let mut moved = 0;
     for p in world.query_mut::<&mut LeftPack>() {
         if let PackPlace::Aboard { at } = &mut p.place {
             let v = Vec3::from_array(*at);
             if inside(v) {
-                *at = (v + delta).to_array();
+                *at = goes(v).to_array();
                 moved += 1;
             }
         }

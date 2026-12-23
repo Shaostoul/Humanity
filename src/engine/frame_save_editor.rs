@@ -337,6 +337,7 @@ pub(crate) fn run(state: &mut EngineState) {
         }
         rebuild_homestead(state);
     }
+    crate::engine::moving_house::poll(state); // the Home page's "Move into this house"
     // Undo-history tick (v0.575): checkpoint at the dirty-flag choke point, BEFORE the
     // rebuild blocks below consume the flags. Coalesces a drag into one undo step.
     {

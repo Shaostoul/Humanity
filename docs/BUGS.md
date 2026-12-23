@@ -11294,3 +11294,42 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: `scripts/tests/deploy-commit.test.js`, which runs the workflow's own lines on a scratch server whose main has
   moved on, seen red on the old line.
 - **Not covered**: a program and data files of the same commit are still swapped one after the other, seconds apart.
+
+## BUG-705: every tree and bush further off was drawn plain white (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the homestead lane, in the pictures of a run in the game.
+- **What a person met**: the ship's fruit trees, palms and berry bushes were white from a few tens of metres on, all round the
+  ring. Close by the same plants had their colours, and a plant built from a recipe was right at any distance.
+- **Cause**: a plant far off is drawn as a picture baked from its model (docs/design/plant-impostors.md), and the bake read the
+  model's texture from `Material::albedo_texture`. Since `387075d451` (the same morning: models carry smaller copies of their
+  textures) `give_picture` keeps the texture in the material's bind groups alone and leaves that field empty, so the bake took
+  its other branch, the material's base colour, which is white for a model with a texture.
+- **Fix**: a material's pair of bind groups (`AlbedoBindGroup`) holds the view of the picture it draws, and
+  `Renderer::bake_impostor` reads that.
+- **Held by**: the pair itself. It has one constructor and cannot be built without the view, so the bake can no longer take a
+  textured material for a plain one. The materials that share a texture copy the pair whole.
+
+## BUG-706: a turning planet left its drifting leaves and dive bubbles behind (FIXED 2026-12-22, found 2026-12-22)
+
+- **What a person met**: with time running, leaves among the trees and bubbles under water slid away sideways, as fast as the ground turns: 465 metres a second at Earth's equator. Rain and snow drawn by the graphics card had the opposite fault: they came along with whoever walked through them.
+- **Found by**: reading the code, while moving every particle onto the graphics card. Nobody had reported it, and it was not caught in a picture: the rigs hold the clock still.
+- **Why**: particles stood in render space and were moved by the floating origin, which holds them still among the stars. The ground under them is not still there. The graphics card's rain was not moved at all.
+- **Fix**: what belongs to a planet is placed in metres of its ground, which turns with it (`Space::Ground`, `src/engine/effects.rs` `ground` and `frames`), and is drawn where the terrain is drawn.
+- **Held by**: `engine::effects::tests::a_campfires_effect_stands_on_the_campfire`: the ground's metres and the placement the built piece is drawn with agree to a millimetre a quarter of a turn on.
+
+## BUG-707: two machines side by side drew their cards over each other (FIXED 2026-12-22, found 2026-12-22)
+
+- **What a person met**: at the home pod's two printers, 63 cm apart, one card lay over the other and neither could be read.
+- **Why**: every machine's card stood just right of its dot, whatever stood there already.
+- **Fix**: the machine looked at is placed first, then the nearest; each card takes the right of its dot, else the left, else the machine says its name alone, else keeps its dot (`src/gui/pages/hud_labels.rs`).
+- **Held by**: `gui::pages::hud::labels::tests::no_card_covers_another`.
+
+## BUG-708: two runs of the same home with a planted garden did not agree in their last digits (FIXED 2026-12-23, found 2026-12-23)
+
+- **What went wrong**: the headless runs promise the same result from the same start. As soon as a new home came with a planted garden,
+  a room's carbon dioxide read 0.7694335626065192 in one run and 0.7694335626065187 in the next, and the difference grew with the days.
+- **Why**: a room's air adds up what each grow area in it breathes, and the areas stood in a hash map, whose order changes from run to run.
+  Fractions added in another order give another last digit. One planted tower was one number, so nothing showed.
+- **Fix**: the three tallies (breath, gas exchange, fungi) are kept in the areas' own order (`AirStep` in
+  `crates/humanity-systems/src/farming/humidity.rs`, `Held` in `clock.rs`).
+- **Held by**: `engine::frame_sim::tests::the_same_run_repeats_exactly` and `the_routine_soak_repeats_in_one_process_and_across_two`.

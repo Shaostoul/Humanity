@@ -35,8 +35,7 @@
 //! physics::landing::landing_speed), chat, networking, saves, the terrain's shape and streaming,
 //! the water's waves (`water_fft` is the float's twin, lib.rs), the trees that stand (the density
 //! is kept: only how many are drawn as full 3D models goes down, and some still are, so the
-//! textured-model path verify-runtime's forest vantage exists for is still exercised), the CPU
-//! rain path (`gpu_particles` is kept: off moves rain to the processor), audio (a background
+//! textured-model path verify-runtime's forest vantage exists for is still exercised), audio (a background
 //! instance is silent already: launch_focus).
 //!
 //! THE SIMPLEST SETTINGS (base service piece 1e, 2026-12-15). After the game stopped unexpectedly twice
@@ -549,7 +548,7 @@ mod tests {
             assert!(HELD_PINS.contains(&k), "the rigs release the {k:?} pin between vantages and low impact does not hold it");
         }
         // Nothing that changes what the game DOES (the top of this file).
-        for k in ["water_fft", "tree_density", "gpu_particles", "planet_chunked", "planet_surface_detail", "terrain_builds_per_frame", "live_weather", "time_speed"] {
+        for k in ["water_fft", "tree_density", "planet_chunked", "planet_surface_detail", "terrain_builds_per_frame", "live_weather", "time_speed"] {
             assert!(!values.contains_key(k) && !simplest.contains_key(k), "a preset must not change {k:?}: it changes what the game does, not only what it draws");
         }
     }

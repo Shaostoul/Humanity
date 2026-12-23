@@ -1,0 +1,11 @@
+// HumanityOS GARDEN PLAN: the hens' coop and run on every homestead plot, laid in straw over earth
+// (docs/design/home-grid.md section 13.1). Nothing is planted here. Read by
+// crates/humanity-ship/src/gardens.rs, which a plan's other settings are explained in.
+//
+// Edit it in Notepad: `floor` is a row of data/ship/looks.ron.
+(
+    name: "Hens' run",
+    default_for: ["homestead"],
+    zone: "room-coop",
+    floor: Some("straw_and_earth"),
+)

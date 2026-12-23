@@ -143,25 +143,33 @@ pub(crate) fn teleport_rearm(cooldown: f32, on_a_pad: bool, dt: f32) -> (f32, bo
 pub(crate) fn teleporter_tick(state: &mut EngineState, dt: f32) {
     let p = state.camera.position;
     let link = state.gui_state.build.ship_structure.as_ref().and_then(|ship| ship.transit_link_at(p));
-    let (cooldown, armed) = teleport_rearm(state.teleport_cooldown, link.is_some(), dt);
+    // The effects row's own pair of portals is no link of the ship: there is nothing to declare.
+    let row = crate::engine::portals::row_leads_to(state, p).filter(|_| link.is_none());
+    let (cooldown, armed) = teleport_rearm(state.teleport_cooldown, link.is_some() || row.is_some(), dt);
     state.teleport_cooldown = cooldown;
-    let walking_in_person = state.camera.mode.walks_body() && !state.gui_state.build.construction_active && !state.controller.fly_mode;
-    let Some(link) = link.filter(|_| armed && walking_in_person) else { return };
-    let at = teleport_landing(&link, state.controller.eye_height());
+    let walking_in_person = state.camera.mode.walks_body() && state.driving_vehicle.is_none() && !state.gui_state.build.construction_active && !state.controller.fly_mode;
+    let Some(to) = link.as_ref().map(|l| l.to_at).or(row).filter(|_| armed && walking_in_person) else { return };
+    let left = crate::engine::creature_ground::player_feet(state);
+    let at = teleport_landing(to, state.controller.eye_height());
     state.camera.position = at;
-    let floor = crate::engine::home_plot::floor_for_placement(state, at).unwrap_or(link.to_at.y);
+    // Seen where the traveller was, and going with them where they are.
+    crate::engine::effects::at_place(state, "leave", left);
+    crate::engine::effects::on_you(state, "arrive");
+    let floor = crate::engine::home_plot::floor_for_placement(state, at).unwrap_or(to.y);
     state.controller.set_ground_floor(floor);
     state.teleport_cooldown = TELEPORT_REARM_S;
     state.moves.walk = None;
-    declare(state, link.declaration());
+    if let Some(link) = link {
+        declare(state, link.declaration());
+    }
 }
 
-/// Where a teleporter jump through `link` stands a person (ship homes increment 7): the far pad's
+/// Where a teleporter jump to `to` stands a person (ship homes increment 7): the far pad's
 /// middle, their eye `eye_height` over its floor (`TransitLink::to_at`, the pad's placed height
 /// plus its zone's), so a jump to a pad upstairs lands upstairs. It used to set x and z only and
 /// keep the height the person had, which put them under or over the far pad's floor.
-pub(crate) fn teleport_landing(link: &humanity_ship::transit::TransitLink, eye_height: f32) -> Vec3 {
-    link.to_at + Vec3::Y * eye_height
+pub(crate) fn teleport_landing(to: Vec3, eye_height: f32) -> Vec3 {
+    to + Vec3::Y * eye_height
 }
 
 /// The `moved` and `correction` fields of one outgoing update: the declared move (taken), else
@@ -672,7 +680,7 @@ mod storey_tests {
     /// floor if nothing else is under it). The link it took.
     fn jump(ctl: &mut crate::renderer::camera::CameraController, cam: &mut crate::renderer::camera::Camera, w: &Aboard) -> humanity_ship::transit::TransitLink {
         let link = w.ship.transit_link_at(cam.position).expect("the body stands on a pad");
-        let at = teleport_landing(&link, ctl.eye_height());
+        let at = teleport_landing(link.to_at, ctl.eye_height());
         cam.position = at;
         ctl.set_ground_floor(w.footing().reseat(at).unwrap_or(link.to_at.y));
         link

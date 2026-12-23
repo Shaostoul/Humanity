@@ -33,6 +33,10 @@
     name: "Kitchen garden and orchard",
     default_for: ["homestead"],
     zone: "room-garden",
+    // What the garden is laid in: a row of data/ship/looks.ron ("soil_on_steel_deck" is grass and soil in
+    // patches). To try another look, name another row. To lay parts of it in different looks, take this
+    // line out and list areas under `ground` instead, as lawn_and_beds.ron does.
+    floor: Some("soil_on_steel_deck"),
     beds: [
         // The main block: eight columns, five rows, a crop a column.
         (machine: "grow_bed", crops: ["potato", "bean", "tomato", "lettuce", "carrot", "corn", "pumpkin", "beet"],
@@ -65,16 +69,5 @@
     rows: [
         // Raspberries along the street.
         (plant: "raspberry", from: (1.2, 9.5), to: (1.2, 27.5), every: 1.5),
-    ],
-    // The ground the garden stands on, so neither the garden, the open grass beside the house (the
-    // hens' forage) nor the hens' run shows the deck's bare steel: grass and soil in patches,
-    // data/ship/looks.ron's "soil_on_steel_deck", and in the run its "straw_and_earth". An area may
-    // cover only an open garden of the design or an animals' run (room types "garden" and "ranch"),
-    // never the house or the greenhouses. To try another look, change `look` to another row of
-    // looks.ron.
-    ground: [
-        (look: "soil_on_steel_deck", from: (0.0, 0.0), to: (34.0, 34.0)),
-        (look: "soil_on_steel_deck", from: (0.0, 34.0), to: (13.0, 55.0)),
-        (look: "straw_and_earth", from: (13.0, 34.0), to: (21.0, 39.0)),
     ],
 )

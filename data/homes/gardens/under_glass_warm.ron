@@ -3,8 +3,9 @@
 // data/machines/home_cell.ron). Read by crates/humanity-ship/src/gardens.rs, which a plan's other
 // settings are explained in, and drawn by src/engine/plot_gardens.rs.
 //
-// Edit it in Notepad: a block of beds is one line, a tree is one line. Positions are the design's
-// metres, as data/homes/homestead.ron measures them. Every plant is a row of data/plants.csv.
+// Edit it in Notepad: a block of beds is one line, a tree is one line. Positions are metres from the
+// greenhouse's own corner (x along the ship's axis, z round the floor), so the same plan fills it
+// wherever a house design stands it. Every plant is a row of data/plants.csv.
 //
 // WHY THIS LAYOUT. The big one feeds the house: potatoes, melons, pumpkins and corn, a crop a row
 // across its whole width, and two short rows beside the lift's tower.
@@ -12,16 +13,14 @@
     name: "Warm greenhouse",
     default_for: ["homestead"],
     zone: "room-warm",
+    floor: Some("greenhouse_floor"),
     beds: [
-        (machine: "grow_bed", crops: ["bean"], origin: (22.9, 43.4), rows: 1, cols: 2, spacing: (2.2, 1.5)),
-        (machine: "grow_bed", crops: ["tomato"], origin: (22.9, 45.0), rows: 1, cols: 2, spacing: (2.2, 1.5)),
-        (machine: "grow_bed", crops: ["potato"], origin: (22.9, 46.6), rows: 1, cols: 5, spacing: (2.2, 1.5)),
-        (machine: "grow_bed", crops: ["watermelon"], origin: (22.9, 48.2), rows: 1, cols: 5, spacing: (2.2, 1.5)),
-        (machine: "grow_bed", crops: ["pumpkin"], origin: (22.9, 49.8), rows: 1, cols: 5, spacing: (2.2, 1.5)),
-        (machine: "grow_bed", crops: ["corn"], origin: (22.9, 51.4), rows: 1, cols: 5, spacing: (2.2, 1.5)),
-        (machine: "grow_bed", crops: ["corn"], origin: (22.9, 53.0), rows: 1, cols: 5, spacing: (2.2, 1.5)),
-    ],
-    ground: [
-        (look: "greenhouse_floor", from: (21.0, 42.0), to: (34.0, 55.0)),
+        (machine: "grow_bed", crops: ["bean"], origin: (1.9, 1.4), rows: 1, cols: 2, spacing: (2.2, 1.5)),
+        (machine: "grow_bed", crops: ["tomato"], origin: (1.9, 3.0), rows: 1, cols: 2, spacing: (2.2, 1.5)),
+        (machine: "grow_bed", crops: ["potato"], origin: (1.9, 4.6), rows: 1, cols: 5, spacing: (2.2, 1.5)),
+        (machine: "grow_bed", crops: ["watermelon"], origin: (1.9, 6.2), rows: 1, cols: 5, spacing: (2.2, 1.5)),
+        (machine: "grow_bed", crops: ["pumpkin"], origin: (1.9, 7.8), rows: 1, cols: 5, spacing: (2.2, 1.5)),
+        (machine: "grow_bed", crops: ["corn"], origin: (1.9, 9.4), rows: 1, cols: 5, spacing: (2.2, 1.5)),
+        (machine: "grow_bed", crops: ["corn"], origin: (1.9, 11.0), rows: 1, cols: 5, spacing: (2.2, 1.5)),
     ],
 )

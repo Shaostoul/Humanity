@@ -273,6 +273,12 @@ pub const HOME_HOMESTEAD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_RO
 /// as one, and nobody claims those cells, so neither has an own-home copy.
 pub const HOME_PARK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/shipped/park.ron"));
 pub const HOME_COMMONS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/shipped/commons.ron"));
+/// The homestead's other designs (2026-12-22, home-grid.md section 13.3): the houses some neighbours
+/// live in, dealt by data/homes/variety/homestead.ron's "design" choice.
+pub const HOME_HOMESTEAD_BARN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/shipped/homestead_barn.ron"));
+pub const HOME_HOMESTEAD_COURTYARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/shipped/homestead_courtyard.ron"));
+pub const HOME_HOMESTEAD_LONG_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/shipped/homestead_long.ron"));
+pub const HOME_HOMESTEAD_TOWER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/shipped/homestead_tower.ron"));
 /// The starts (ship homes increment 6, crates/humanity-ship/src/starts.rs): the kinds of home a new player can
 /// start in. Built in so a fresh install or a throwaway relay still offers them.
 pub const STARTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/starts.ron"));
@@ -306,10 +312,13 @@ pub const SHIP_ORDER_STEEL_SHIP_RON: &str = include_str!(concat!(env!("HUMANITY_
 /// Built in, so a typo in one, or one newer than the exe, leaves the shipped copy and not nothing.
 pub const HOMES_FINISHES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/finishes.ron"));
 pub const GARDEN_COMMONS_GREEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/commons_green.ron"));
+pub const GARDEN_COURTYARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/courtyard.ron"));
+pub const GARDEN_HENS_RUN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/hens_run.ron"));
 pub const GARDEN_KITCHEN_GARDEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/kitchen_garden.ron"));
 pub const GARDEN_LAWN_AND_BEDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/lawn_and_beds.ron"));
 pub const GARDEN_MALL_ARCADE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/mall_arcade.ron"));
 pub const GARDEN_MARKET_GARDEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/market_garden.ron"));
+pub const GARDEN_OPEN_GRASS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/open_grass.ron"));
 pub const GARDEN_ORCHARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/orchard.ron"));
 pub const GARDEN_PARK_ORCHARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/park_orchard.ron"));
 pub const GARDEN_TOWN_SQUARE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/town_square.ron"));
@@ -432,9 +441,15 @@ pub fn shipped_home_design(kind: &str) -> Option<&'static str> {
     SHIPPED_HOMES.iter().find(|(k, _)| *k == kind).map(|(_, text)| *text)
 }
 
-/// Every shipped home design: (kind, its RON). `HomeDesign::built_in_ref` parses each once.
+/// Every shipped home design: (its id, its RON), the id its file's name. A kind's default design is
+/// named after the kind; its others after the kind and what sets them apart ("homestead_tower" is of
+/// kind "homestead"). `HomeDesign::built_in_ref` parses each once.
 pub const SHIPPED_HOMES: &[(&str, &str)] = &[
     ("homestead", HOME_HOMESTEAD_RON),
+    ("homestead_barn", HOME_HOMESTEAD_BARN_RON),
+    ("homestead_courtyard", HOME_HOMESTEAD_COURTYARD_RON),
+    ("homestead_long", HOME_HOMESTEAD_LONG_RON),
+    ("homestead_tower", HOME_HOMESTEAD_TOWER_RON),
     ("park", HOME_PARK_RON),
     ("commons", HOME_COMMONS_RON),
 ];
@@ -710,10 +725,13 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ship/household.ron" => Some(SHIP_HOUSEHOLD_RON),
         "homes/finishes.ron" => Some(HOMES_FINISHES_RON),
         "homes/gardens/commons_green.ron" => Some(GARDEN_COMMONS_GREEN_RON),
+        "homes/gardens/courtyard.ron" => Some(GARDEN_COURTYARD_RON),
+        "homes/gardens/hens_run.ron" => Some(GARDEN_HENS_RUN_RON),
         "homes/gardens/kitchen_garden.ron" => Some(GARDEN_KITCHEN_GARDEN_RON),
         "homes/gardens/lawn_and_beds.ron" => Some(GARDEN_LAWN_AND_BEDS_RON),
         "homes/gardens/mall_arcade.ron" => Some(GARDEN_MALL_ARCADE_RON),
         "homes/gardens/market_garden.ron" => Some(GARDEN_MARKET_GARDEN_RON),
+        "homes/gardens/open_grass.ron" => Some(GARDEN_OPEN_GRASS_RON),
         "homes/gardens/orchard.ron" => Some(GARDEN_ORCHARD_RON),
         "homes/gardens/park_orchard.ron" => Some(GARDEN_PARK_ORCHARD_RON),
         "homes/gardens/town_square.ron" => Some(GARDEN_TOWN_SQUARE_RON),
@@ -1387,10 +1405,13 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/household.ron",
     "homes/finishes.ron",
     "homes/gardens/commons_green.ron",
+    "homes/gardens/courtyard.ron",
+    "homes/gardens/hens_run.ron",
     "homes/gardens/kitchen_garden.ron",
     "homes/gardens/lawn_and_beds.ron",
     "homes/gardens/mall_arcade.ron",
     "homes/gardens/market_garden.ron",
+    "homes/gardens/open_grass.ron",
     "homes/gardens/orchard.ron",
     "homes/gardens/park_orchard.ron",
     "homes/gardens/town_square.ron",

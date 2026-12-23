@@ -42,7 +42,9 @@ fn repo() -> &'static Path {
 const SCENE_BUILDERS: &[&str] = &[
     "Pipeline::new(",
     ".recreate_pipelines(",
-    "build_particle_pipelines(",
+    "ParticlePool::new(",
+    "ShapePass::new(",
+    "BendPass::new(",
     "build_line_pipeline(",
     "BloomPass::new(",
     "GodrayPass::new(",

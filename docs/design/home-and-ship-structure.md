@@ -59,15 +59,18 @@ editor and by an AI or a modder in a text editor.
   of it: each player's home is a design file (data/homes/<kind>.ron) that the loader places at that
   player's plot as zone "home".
 - **A home design**, `data/homes/<kind>.ron`, read into
-  `HomeDesign { kind, door, trunk, berth, body }`. It carries no position: `door` is the (x, z) point
+  `HomeDesign { kind, door, trunk, berth, spots, body }`. It carries no position: `door` is the (x, z) point
   on its shell where a plot's corridor arrives, `trunk` the shaft its machines are measured from,
   `berth` (optional) the rectangle outside its box where its vehicles park, at the homestead's kerb
-  ([home-grid.md](home-grid.md) section 12.10), and `body` the box in home-local metres from its min
-  corner.
-- **The shipped copy** of each design, `data/homes/shipped/<kind>.ron`, compiled into the exe
-  (`crates/humanity-core/src/embedded_data.rs`, `HOME_*_RON`) and never written by the game. A
-  neighbour's plot is drawn as it, a server's save builds its home from it, and a game with no
-  `data/homes/<kind>.ron` of its own starts from it. In a repo checkout `data/homes/<kind>.ron` is the
+  ([home-grid.md](home-grid.md) section 12.10), `spots` (optional) where the few pieces of a household
+  stand that cannot have their usual place in this house ([home-grid.md](home-grid.md) section 13.3,
+  "Moving into another house"), and `body` the box in home-local metres from its min corner.
+- **The shipped designs**, `data/homes/shipped/<id>.ron`, compiled into the exe
+  (`crates/humanity-core/src/embedded_data.rs`, `HOME_*_RON`) and never written by the game. A kind's
+  default design is named after the kind; its others have the kind first (`homestead_tower`). A
+  neighbour's plot is drawn as the one its kind's recipe deals it
+  ([home-grid.md](home-grid.md) section 13.3, `home_variety::design_of`), a server's save builds its home from the default, and a game with no
+  `data/homes/<kind>.ron` of its own starts from the default. In a repo checkout `data/homes/<kind>.ron` is the
   developer's own home, which the Dev mode's editor Save rewrites.
 
 The shipped kinds (body width x depth x height, metres, read from each file's `body`):
@@ -247,7 +250,7 @@ editor only).
 | `data/ship/` | the generated ship: its zones, streets, plots, home pods and ship id | world entry; the relay at start (`ship_for_relay`) | restart the game (and the relay); offline, a save to `shared_places.ron` rebuilds the home live (`home_reload.rs`) |
 | `data/homes/<kind>.ron` | your home of that kind | world entry, a save switch | restart; no file watch |
 | `data/homes/shipped/<kind>.ron` | the default every newcomer, neighbour and server gets | compiled in | rebuild the exe (it is in `build.rs` `FINGERPRINT_INPUTS`, so a rig refuses an older exe) |
-| `data/homes/starts.ron` | the starts: design, plot kind, households, kit, opening, `own_air`, `home_content` | world entry, the relay | restart |
+| `data/homes/starts.ron` | the starts: design, plot kind, households, kit, opening, `own_air`, `home_content`, what already `growing` there | world entry, the relay | restart |
 | `data/rooms.ron`, `data/rooms/room_actions.ron` | room types and their walk-up actions | the first world entry and every home rebuild | the next home rebuild picks it up (a build-editor edit, switching character or server); its header says "Hot-reloadable", but no file watch reads it |
 | `data/blueprints/wall_materials.ron`, `structure_types.ron`, `zone_types.ron`, `zone_filler.ron`, `extrusion_profiles.ron`, `road_types.ron`, `lock_types.ron`, `room_finishes.ron`, `opening_styles.ron`, `data/lighting/light_types.ron` | the catalogs a body's ids point into | compiled in with `include_str!` | rebuild the exe |
 

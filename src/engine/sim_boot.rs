@@ -364,6 +364,8 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
         "sfx_events",
         std::sync::Mutex::new(Vec::<(String, String)>::new()),
     );
+    // What happened that is seen and heard (engine/effects.rs): systems::push_effect_event.
+    data_store.insert(humanity_systems::EFFECT_EVENTS_KEY, std::sync::Mutex::new(Vec::<humanity_systems::EffectEvent>::new()));
     // Game events for the notices (notifications rung 3): systems::push_game_event.
     data_store.insert(humanity_systems::GAME_EVENTS_KEY, std::sync::Mutex::new(Vec::<(String, String)>::new()));
     system_runner.register(InteractionSystem::new());
@@ -476,6 +478,10 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
     // A new world's asteroids for the mining loop (finite ore; DroneSystem deletes one when
     // mined out), from data/asteroids/belt.ron. A save's replace them.
     crate::save_load::fresh_asteroids(&mut game_world.world, &data_dir);
+    // And what already grows in a new home of its start. A save's crops replace them.
+    let home = humanity_systems::persistence::live_save::active_home();
+    let starts = humanity_ship::starts::Starts::load(&data_dir);
+    crate::save_load::fresh_garden(&mut game_world.world, &data_dir, starts.resolve(Some(&home.start)), &home.household);
 
     // Live HOME POWER in MENU mode (v0.518): spawn the home's electrical-role
     // entities now (no meshes) so SolarSystem + ElectricalSystem publish a live

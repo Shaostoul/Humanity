@@ -769,15 +769,15 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        themselves); the second ring's homes are dealt too, though nobody lives there yet.
    - **3c, the homes that stand on the far plots. Built 2026-12-22.** Every plot past the dozen drawn
      as themselves stands its own home, with walls, a roof and trees, on 3b's picture of it.
-     - **What is drawn** (`humanity_ship::plot_copies`): the plot's own design, from the same walls the
-       home is built from, in the walls, roof and paint its picture is dealt (home-grid.md 13.1), bent
-       to the curved floor. Four distances, each in `drums.ron`'s `far_plots`: as the near homes are,
-       every bar of their greenhouses drawn, to 120 m (`bars_m`); the bars and frames as their share of
-       the glass's colour, to 300 m (`whole_m`); the walls without openings too, to 1,500 m
-       (`plain_m`), where a home is a few pixels tall; the picture alone past that. Each fades
-       into the next over a tenth of the distance, one coming as the other goes. The picture stays
-       under all of them, so the ground, the beds and the paths are the same at every distance; the
-       home's own floor plate is left out, or it would lie over them.
+     - **What is drawn** (`humanity_ship::plot_copies`): the house its picture is dealt among its kind's
+       (home-grid.md 13.3), from the same walls the home is built from, in the walls, roof and paint its
+       picture is dealt (home-grid.md 13.1), bent to the curved floor. Four distances, each in
+       `drums.ron`'s `far_plots`: as the near homes are, every bar of their greenhouses drawn, to 120 m
+       (`bars_m`); the bars and frames as their share of the glass's colour, to 300 m (`whole_m`); the
+       walls without openings too, to 1,500 m (`plain_m`), where a home is a few pixels tall; the
+       picture alone past that. Each fades into the next over a tenth of the distance, one coming as the
+       other goes. The picture stays under all of them, so the ground, the beds and the paths are the
+       same at every distance; the home's own floor plate is left out, or it would lie over them.
      - **The trees** stand to 500 m (`trees_m`), as the near gardens' far trees do: a picture of the
        tree turned to the eye, on the spots its garden plan gives it (`plant_impostors`).
      - **How it is drawn** (`src/engine/plot_copies.rs`, `src/renderer/copies.rs`): the processor walks

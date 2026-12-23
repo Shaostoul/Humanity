@@ -368,7 +368,7 @@ north, -z), `zone` (default "home"), and for a screen `screen_source` and `scree
 | `data/homes/starts.ron` | which household loads which machine file |
 | `data/garden/grow_media.ron` | which machines grow crops, their plots, `stacked`, what may be sown (`takes`), the garden controls |
 | `data/plants_visual.ron` | `plot_visual_cap`, `plot_vertex_budget`; hot-reloads (the plants rebuild next frame) |
-| `data/towers/aeroponic_configs.ron` | a tower's cups and plantings |
+| `data/towers/aeroponic_configs.ron` | a tower's shape (height, width, cups and their spiral, reservoir) and plantings |
 | `data/items.csv` | `<type>_0` items that place a machine in Normal mode; fuel ids |
 | `data/recipes.csv`, `data/containers/types.csv` | `auto_recipe`, `container_type` |
 | `data/characters/interactions.ron` | interaction anchors |

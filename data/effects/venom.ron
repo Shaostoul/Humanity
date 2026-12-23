@@ -1,0 +1,13 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+
+(
+    lasts_s: 3.0,
+    layers: [
+        Particles(effect: "smoke", from: (0.0, 0.3, 0.0), for_s: 2.2, amount: 1.2, size: 1.6, speed: 0.6, tint: (0.75, 1.7, 0.45)),
+        Particles(effect: "bubbles", from: (0.0, 0.2, 0.0), for_s: 2.4, amount: 1.5, size: 0.8, speed: 1.0, tint: (0.6, 1.1, 0.3)),
+        Light(for_s: 2.6, from: (0.0, 0.6, 0.0), color: (0.45, 1.0, 0.25), power: 2.5, reach_m: 5.0, strength: [0.0, 1.0, 0.8, 0.0]),
+        Sound(id: "sfx.magic_impact"),
+    ],
+    still: AsItIs,
+)

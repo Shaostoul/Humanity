@@ -125,6 +125,13 @@ pub struct TrimLook {
     pub params2: [f32; 4],
 }
 
+impl TrimLook {
+    /// A matt colour with no pattern (metallic 0.1: `TrimMaterial::trim_look` says why).
+    pub fn plain(rgb: [f32; 3]) -> Self {
+        TrimLook { rgba: [rgb[0], rgb[1], rgb[2], 1.0], metallic: 0.1, roughness: 0.8, material_type: 0.0, params2: [0.0; 4] }
+    }
+}
+
 impl TrimMaterial {
     /// The look it is drawn in. A Paint is the shader's type 0, which lays the wall PANEL GRID over
     /// any surface with metallic under 0.1 and roughness over 0.3

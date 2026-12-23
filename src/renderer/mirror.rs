@@ -212,18 +212,34 @@ pub fn reflected_view(origin: Vec3, u_axis: Vec3, v_axis: Vec3, normal: Vec3, ey
         return None;
     }
     let eye_r = eye - 2.0 * d * n;
-    let (u_hat, v_hat) = (u_axis / uw, v_axis / vh);
     // Looking along the outward normal with the glass's up (-v): glam's look_to_mat4 (rh) gives the
     // camera's right as n x (-v) = -u (v x u = n, QuadGeom's handedness) and its up as -v. So the
     // camera sees the glass's u running RIGHT TO LEFT: the mirror image, left for right.
-    let view = glam::camera::rh::view::look_to_mat4(eye_r, n, -v_hat);
-    let rel = origin - eye_r;
-    let x_tl = rel.dot(-u_hat);
-    let y_tl = rel.dot(-v_hat);
-    let (left, right) = (x_tl - uw, x_tl);
-    let (bottom, top) = (y_tl - vh, y_tl);
-    let proj = off_axis_reverse_z(left, right, bottom, top, d, far.max(d * 2.0));
-    Some(super::camera::OffAxis { view, proj, eye: eye_r })
+    Some(window_view(eye_r, n, origin, u_axis, v_axis, far))
+}
+
+/// THE CAMERA OF A PORTAL (2026-12-22, engine/portals.rs): `eye` in front of an opening that shows the
+/// place `off` away. It stands where the eye would be there, looking through the same opening there, whose
+/// plane is its near plane: nothing between the two is in the way. Texture x is the opening's u, y its v.
+/// None when the eye is not in front of it. Pure.
+pub fn through_view(origin: Vec3, u_axis: Vec3, v_axis: Vec3, normal: Vec3, off: Vec3, eye: Vec3, far: f32) -> Option<super::camera::OffAxis> {
+    let n = normal.normalize_or_zero();
+    if n == Vec3::ZERO || u_axis.length() < 1.0e-4 || v_axis.length() < 1.0e-4 || !((eye - origin).dot(n) > MIN_EYE_DIST_M) {
+        return None;
+    }
+    Some(window_view(eye + off, -n, origin + off, u_axis, v_axis, far))
+}
+
+/// The camera at `eye` that looks along `look`, square through the rectangle at `origin` (its axes `u`,
+/// and `v` downward), which fills its picture from edge to edge and is its near plane.
+fn window_view(eye: Vec3, look: Vec3, origin: Vec3, u: Vec3, v: Vec3, far: f32) -> super::camera::OffAxis {
+    let up = -v.normalize();
+    let view = glam::camera::rh::view::look_to_mat4(eye, look, up);
+    let (rel, across) = (origin - eye, look.cross(up));
+    let (a, b) = (rel.dot(across), (rel + u).dot(across));
+    let (top, d) = (rel.dot(up), rel.dot(look));
+    let proj = off_axis_reverse_z(a.min(b), a.max(b), top - v.length(), top, d, far.max(d * 2.0));
+    super::camera::OffAxis { view, proj, eye }
 }
 
 /// A right-handed off-axis perspective projection into wgpu's 0..1 depth, REVERSE-Z (the near

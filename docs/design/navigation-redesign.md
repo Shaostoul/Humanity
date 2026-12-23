@@ -993,7 +993,7 @@ on the Menu's last chapter appears once a second design exists. The designs the 
 |---|---|---|---|
 | Colour bleed (built) | one egui mesh along the window's edges, cut round the corners (13.13) | under 0.05 ms | none |
 | Lightning | short-lived branching bolts along the edge ring, a few dozen line segments for a tenth of a second at random intervals, a brief brightening of the bleed | 0.05 ms | none |
-| Fire, no smoke | flame tongues rising from the bottom edge and up the sides, drawn by the game's GPU particles (`src/renderer/particles.rs` and `particles_gpu.rs`, emitters defined in `data/particles.ron`) into a texture egui lays over the page | 0.3 ms GPU, a few MB of video memory | none |
+| Fire, no smoke | flame tongues rising from the bottom edge and up the sides, drawn by the game's GPU particles (`src/renderer/particles.rs` and `particle_pool.rs`, emitters defined in `data/particles.ron`) into a texture egui lays over the page | 0.3 ms GPU, a few MB of video memory | none |
 | Fire with smoke | the same, with a smoke emitter rising and spreading under the top bar | 0.5 ms GPU | none |
 
 The rules each design follows before it is built: it says on screen what it costs on this

@@ -10,7 +10,7 @@ thing, step by step, with every term explained as you go.
 guide builds on and to list every guide, and the old claim that nothing here needs programming was
 replaced by the honest list at the end. **Again 2026-12-11 (hot reload):** the game's lists (items,
 recipes, plants, skills, quests and the rest) are read again while the game runs, so the basics
-entry no longer says "when you first enter the world". **Again 2026-12-19:** the Ship and home entry
+entry no longer says "when you first enter the world". **Again 2026-12-22:** the guide for effects was added. **Again 2026-12-19:** the Ship and home entry
 names the generated ship's files, which that guide now explains field by field.
 
 ## Start here
@@ -28,6 +28,8 @@ After that, pick whatever sounds fun. There is no required order.
 - **[Tuning numbers](tuning-numbers.md)**: gravity, walking speed and the other numbers you can
   tune, and the ones that look tunable but do nothing yet.
 - **[Themes](themes.md)**: change the app's colours and sizes.
+- **[Visual effects](effects.md)**: change how fire, welding, spells and teleports look, make an effect
+  of your own, and pick a look for the whole picture.
 - **[Translations](translations.md)**: put the app's words into another language.
 
 ## Add things to the world
