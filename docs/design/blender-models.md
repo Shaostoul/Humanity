@@ -131,7 +131,7 @@ things fill the picture. The rest of the difference is every model in the home, 
    triangles, in the wet room where a pale box stood (vantage `home-washer-close`). Its chrome ring bends
    the room round it and its glass shows the ceiling panels. Every other model whose file says how rough
    and how metal it is draws that way too: the steel bench in the plot under the home was grey card before.
-2. **What a person meets first.** Built 2026-12-23, thirty-one more things drawn as themselves. In the
+2. **What a person meets first.** Built 2026-12-23, thirty-two more things drawn as themselves. In the
    standing home (`data/machines/home_cell.ron`) and the plot under it:
    - **the wet room**: the shower and the water heater, made here; the toilet and the basin, which had
      SimReady models all along. That file gives each machine its own water figures, an override replaces
@@ -141,7 +141,7 @@ things fill the picture. The rest of the difference is every model in the home, 
    - **the plot under the home**: the workbench, the refinery, the recycler, the rolling mill, the metal,
      plastic and ceramic printers, the battery bank, the carbon dioxide scrubber, the water tank, the purifier;
    - **round the whole home**: the composter, the respawner in the garden, the air handler under the ceiling,
-     the ship's power and water at the trunk, the refuge's canisters, oxygen bottle and pressure valve, and
+     the ship's power and water at the trunk, the refuge's canisters, oxygen bottle, pressure valve and benches, and
      the box that waters the beds.
 
    And for other homes and the build menu: the single bed (the parts of the twin bed in the operator's own
