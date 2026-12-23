@@ -911,7 +911,8 @@ percentage is the share of the view that comes through.
      (home-grid.md 12.2), instead of on the cross paths. (Built 2026-12-22 at 28.5 m apart, so that
      none stands in a home's car berth or gate's walk, 5,544 in all: ship-generator.md.) Vaults one row pair long (74 m) do a
      little better and take a third of the bars' steel, with three times the columns and
-     gutters, each carrying a third of the load. (*Since 2026-12-23* recommended, over the back fences: question 43.)
+     gutters, each carrying a third of the load. (*Since 2026-12-23* recommended, over the back fences: question 43. "A little better" holds only above 40 degrees once
+     the gutters' depth is counted.)
   3. **The bow ring's front wall, glazed, with its promenade** (1.19): 89% straight ahead, coated,
      and from a ring the only view of the planet, the star or anything else dead on the axis:
      the whole planet from within about 10 m of the wall, its upper half from farther back, a
@@ -4663,9 +4664,10 @@ settled, one marked OPEN keeps its recommendation until he answers.
 43. **One glass vault over each street** (new, 2026-12-23, found while sizing what holds the hull against the air). Today each vault of
     the roof covers three streets, 222 m, and rises 36 m, with its columns down the middle of every third street. That width was our
     suggestion (1.21), to be judged by eye. *Recommendation:* a vault over every street, 74 m wide and rising 18.5 m, with its columns along
-    the back fences between gardens, two to a plot. No street, square or hangar hall then has a column in it, the view toward the open end
-    gets a little better, and a ring comes out 7% heavier than we count today, not 32% (3.21.3). The price: the roof's crown is
-    48.5 m up, not 66, a gutter runs over every back fence, and each garden gives up 0.8 m at two points. Both roofs are data, so
+    the back fences between gardens, two to a plot. No street, square or hangar hall then has a column in it, more of the ring's
+    far side shows overhead (56% gets through at 30 degrees, not 31), and a ring comes out 7% heavier than we count today, not 32% (3.21.3). The price: the roof's crown is
+    48.5 m up, not 66, a gutter runs over every back fence, each garden has two columns on its fence, and more gutters cross the view low
+    toward the open end (50% gets through at 10 degrees, not 58). He asked to see both first (2026-12-23). Both roofs are data, so
     they can be drawn side by side before he chooses.
 
 ## 8. Sources

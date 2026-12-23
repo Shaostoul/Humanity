@@ -52,8 +52,20 @@ The check also let the hull be thinner where the girders relieve it, which this 
 
 ## What else the narrower vaults change
 
-- **The view is a little better.** Toward the open end, coated: 71% passes at 10 degrees, 81% at 20, 85% at 45, against 68, 74
-  and 80 (`open-view.js` of the band roof research, with this rise).
+- **The view changes both ways** (`view.js`, coated, with the gutters and columns as thick as they are). The share that gets through:
+
+  | Degrees up | 5 | 10 | 20 | 30 | 45 | 60 |
+  |---|---|---|---|---|---|---|
+  | Toward the open end, a vault over each street | 16% | 50% | 66% | 73% | 80% | 83% |
+  | Toward the open end, over every third | 41% | 58% | 69% | 77% | 78% | 79% |
+  | Round the ring to its far side, over each street | - | - | 30% | 56% | 71% | 76% |
+  | Round the ring to its far side, over every third | - | - | 5% | 31% | 50% | 59% |
+
+  Low toward the open end more gutters stand in the way, so the wide roof is clearer there. Overhead and round the ring the thinner bars
+  hide much less. *This page first said the view gets a little better toward the open end. That came from `open-view.js`, which takes a
+  gutter as a line with no depth.*
+- **A garden feels different.** Two columns stand on its back fence and a gutter runs over it, where today two gardens in three have
+  neither near. `draw.js` draws both roofs to scale from a street, a garden, near the open end and over the homes.
 - **The bars are half as thick:** 18 cm across, not 38.
 - **The roof is lower:** its crown 48.5 m over the grass, not 66. The gutters stay at 30.
 - **There are more gutters and columns:** 36 rows a ring in place of 11, 18,144 columns in place of 5,544, each 1.6 m across in place of 2.
