@@ -24,6 +24,7 @@ use humanity_ship::wall_collision::{WallSegment, PLAYER_RADIUS};
 
 use crate::engine::state::EngineState;
 use crate::engine::tram_look::{self, Parts, Stuff};
+use crate::gui::InTram;
 use crate::renderer::light::RoomLight;
 use crate::renderer::mesh::Mesh;
 use crate::renderer::{RenderObject, Renderer};
@@ -39,34 +40,44 @@ const LIT_M: f32 = 38.0;
 /// The trams' clock and what they are drawn with (`EngineState::trams`).
 #[derive(Default)]
 pub(crate) struct Trams {
-    /// The moment the cars are at, Unix seconds; None before the first step.
+    /// The moment the cars are at, Unix seconds, and the moment they were at a step before; None before
+    /// the first step.
     now_s: Option<f64>,
-    /// What is added to this computer's clock for it.
+    was_s: Option<f64>,
+    /// When the frames' real seconds (`FrameClock::real_s`) began, Unix seconds by this computer's clock.
+    began_s: Option<f64>,
+    /// What is added to this computer's time for the cars'.
     offset_s: f64,
     /// What should be: the relay's clock less this computer's, by its messages.
     heard_s: Option<f64>,
+    /// A relay has let us in and has not told us its time yet.
+    joined: bool,
     /// The moment a rig holds the cars at (`hold`).
     hold_s: Option<f64>,
     drawn: Option<Drawn>,
 }
 
 impl Trams {
-    /// The relay said it was `server_s` when this computer's clock said `own_s` (Unix seconds). A message
-    /// comes late and never early, so the most the relay was ever ahead is the nearest to the truth,
-    /// let slip a little a message for two clocks that drift; far less is another relay, or a clock set.
+    /// The relay said it was `server_s` (Unix seconds), this computer's time being `own_s`. A message comes
+    /// late, by seconds on a bad line, and never early, so the most the relay was ever ahead is the
+    /// nearest to the truth, let slip a little a message for two clocks that drift. The first word after
+    /// joining is taken as it is: another relay's clock may be far from the last one's.
     pub fn hear(&mut self, server_s: f64, own_s: f64) {
         let ahead = server_s - own_s;
         if ahead.is_finite() {
-            self.heard_s = Some(self.heard_s.filter(|h| ahead > h - 2.0).map_or(ahead, |h| ahead.max(h - 0.001)));
+            let before = self.heard_s.filter(|_| !self.joined);
+            self.joined = false;
+            self.heard_s = Some(before.map_or(ahead, |h| ahead.max(h - 0.001)));
         }
     }
 
-    /// The moment now that this computer's clock says `own_s`, `dt` real seconds after the last: a moment
-    /// later, or one put right.
+    /// The cars `dt` real seconds on, this computer's time now being `own_s`: a moment later, or one put
+    /// right.
     fn advance(&mut self, own_s: f64, dt: f64) -> f64 {
         let off = self.heard_s.unwrap_or(0.0) - self.offset_s;
         self.offset_s += if off.abs() > JUMP_S { off } else { off.clamp(-SLIDE * dt, SLIDE * dt) };
         let now = self.hold_s.unwrap_or(own_s + self.offset_s);
+        self.was_s = self.now_s;
         self.now_s = Some(now);
         now
     }
@@ -77,9 +88,16 @@ impl Trams {
     }
 }
 
-/// This computer's clock as the frame reads it, Unix seconds.
-fn own_clock(state: &EngineState) -> f64 {
-    state.clock.sim_epoch_s + humanity_core::cosmos::J2000_UNIX_S
+/// This computer's time as the frame reads it, Unix seconds (`Trams::began_s`).
+fn own_time(state: &mut EngineState) -> f64 {
+    let real_s = state.clock.real_s;
+    let unix = || std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs_f64();
+    *state.trams.began_s.get_or_insert_with(|| unix() - real_s) + real_s
+}
+
+/// A relay's `game_welcome` (net_route.rs): its next word on the time counts as it is.
+pub(crate) fn on_welcome(state: &mut EngineState) {
+    state.trams.joined = true;
 }
 
 /// A rig's pictures (`{"tram":"town"}`, engine/ipc.rs): the cars held where one stands at the stop `at`,
@@ -94,7 +112,7 @@ pub(crate) fn hold(state: &mut EngineState, at: &str) -> bool {
 
 /// The relay's `game_time_sync` (net_route.rs), while we are in its world.
 pub(crate) fn hear(state: &mut EngineState, v: &serde_json::Value) {
-    let own = own_clock(state);
+    let own = own_time(state);
     if let Some(server_s) = v.get("server_time").and_then(|t| t.as_f64()) {
         state.trams.hear(server_s, own);
     }
@@ -105,26 +123,35 @@ fn ship(state: &EngineState) -> Option<&ShipStructure> {
 }
 
 /// Once a step, before the walk (frame_walk_aboard.rs): the cars go on, and the player with the one they
-/// are in.
+/// are in, whatever they look at meanwhile: a page over the world, or their own body from the orbit camera.
+/// Only the build editor and the showroom take the camera off the body, and a body that flies rides nothing.
 pub(crate) fn tick(state: &mut EngineState) {
     let before = state.trams.now_s;
-    let (own, dt) = (own_clock(state), f64::from(state.clock.clock_dt));
+    let (own, dt) = (own_time(state), f64::from(state.clock.clock_dt));
     let now = state.trams.advance(own, dt);
-    let walking = state.camera.mode.walks_body() && !state.gui_state.build.construction_active && !state.controller.fly_mode;
+    let build = &state.gui_state.build;
+    let here = !build.construction_active && !build.showroom_active && !state.controller.fly_mode;
     let up = Vec3::Y * state.controller.eye_height();
     let feet = state.camera.position - up;
-    let (put, card) = match ship(state) {
+    let (put, card, aboard) = match ship(state) {
         Some(ship) => {
             let tracks = ship.tram_tracks();
-            (walking.then(|| put(&tracks, feet, before, now)).flatten(), card(ship, &tracks, feet, now))
+            let put = here.then(|| put(&tracks, feet, before, now)).flatten();
+            let at = put.map_or(feet, |p| p.feet);
+            (put, card(ship, &tracks, at, now), here.then(|| in_tram(&tracks, at, now)).flatten())
         }
-        None => (None, None),
+        None => (None, None, None),
     };
     state.gui_state.world.tram_card = card;
+    state.gui_state.world.in_tram = aboard;
     let Some(put) = put else { return };
-    state.camera.position = put.feet + up;
+    let moved = put.feet - feet;
+    state.camera.position += moved;
+    if state.camera.mode == crate::renderer::camera::CameraMode::Orbit {
+        state.camera.orbit_target += moved;
+    }
     // The feet did not walk this (frame_audio.rs counts the footsteps by it).
-    state.prev_stride_cam += put.feet - feet;
+    state.prev_stride_cam += moved;
     if put.off_the_track {
         state.controller.set_ground_floor(put.feet.y);
         crate::engine::move_check::declare(state, humanity_ship::moves::MoveDecl::OffTheTrack);
@@ -150,6 +177,18 @@ fn put(tracks: &[Track<'_>], feet: Vec3, before: Option<f64>, now: f64) -> Optio
     }
     let off = tracks.iter().find_map(|t| t.off_the_track(to, now));
     (off.is_some() || to != feet).then_some(Put { feet: off.unwrap_or(to), off_the_track: off.is_some() })
+}
+
+/// The tram a body with its feet at `feet` is in: where it lets them out, by the door nearest to them.
+fn in_tram(tracks: &[Track<'_>], feet: Vec3, now: f64) -> Option<InTram> {
+    let (t, (car, middle)) = tracks.iter().find_map(|t| Some((t, t.car_under(feet, now)?)))?;
+    let c = t.car_at(car, now);
+    let out = |stop: usize| {
+        let far = |on: &Vec3| (on.x - t.from.x - t.stops_m[stop] as f32 - (feet.x - middle.x)).abs();
+        t.boards_at(stop).into_iter().map(|(on, _)| on).min_by(|a, b| far(a).total_cmp(&far(b)))
+    };
+    let here = c.at.filter(|_| c.lets_out()).and_then(out);
+    Some(InTram { here, next: out(c.next)?, minutes: (t.next_stop_s(car, now) / 60.0).ceil() as u32 })
 }
 
 /// What a body aboard stands on that is no part of the ship's own rooms, as boxes: the finished pieces
@@ -178,22 +217,30 @@ pub(crate) fn ceiling_over(state: &EngineState, eye: Vec3) -> Option<f32> {
 }
 
 /// The cars as they stand, for telling a body's own motion from its ride's (engine/animation.rs): each as
-/// the box a body in it is in, and how far it has come.
+/// the box a body in it is in, and how far it went this step.
 pub(crate) struct Rides(Vec<(Vec3, Vec3, Vec3)>);
 
 impl Rides {
     pub fn of(state: &EngineState) -> Self {
         let now = state.trams.now_s();
         let tracks = ship(state).map(|s| s.tram_tracks()).unwrap_or_default();
-        Rides(tracks.iter().flat_map(|t| {
-            let c = &t.line.car;
-            let half = Vec3::new(c.length_m * 0.5, 0.0, c.width_m * 0.5);
-            t.cars(now).map(move |(at, _)| (at - half - Vec3::Y * 0.3, at + half + Vec3::Y * c.height_m, at - t.from)).collect::<Vec<_>>()
-        }).collect())
+        Self::between(&tracks, state.trams.was_s.unwrap_or(now), now)
     }
 
-    /// How far the car the feet at `feet` are in has come, metres; nothing for a body in none.
-    pub fn come(&self, feet: Vec3) -> Vec3 {
+    fn between(tracks: &[Track<'_>], was: f64, now: f64) -> Self {
+        let mut out = Vec::new();
+        for t in tracks {
+            let c = &t.line.car;
+            let half = Vec3::new(c.length_m * 0.5, 0.0, c.width_m * 0.5);
+            for ((at, _), (from, _)) in t.cars(now).zip(t.cars(was)) {
+                out.push((at - half - Vec3::Y * 0.3, at + half + Vec3::Y * c.height_m, at - from));
+            }
+        }
+        Rides(out)
+    }
+
+    /// How far the car the feet at `feet` are in took them this step, metres; nothing for a body in none.
+    pub fn took(&self, feet: Vec3) -> Vec3 {
         self.0.iter().find(|(lo, hi, _)| feet.cmpge(*lo).all() && feet.cmple(*hi).all()).map_or(Vec3::ZERO, |r| r.2)
     }
 }
@@ -348,18 +395,7 @@ pub(crate) fn push(state: &mut EngineState, opaque: &mut Vec<RenderObject>, clea
         // The tunnel, whole, as blocks measured from the first stop's platform edge.
         let edge = t.from + Vec3::Z * (c.width_m * 0.5 + GAP_M);
         let last = t.stops_m.last().copied().unwrap_or(0.0) as f32;
-        let platforms: Vec<(f32, f32)> = t
-            .line
-            .calls_at
-            .iter()
-            .filter_map(|s| {
-                let id = platform_id(s);
-                let z = ship.zones.iter().find(|z| z.id == id)?;
-                let a = z.origin_vec().x - edge.x;
-                Some((a, a + z.body.width))
-            })
-            .collect();
-        for (of, lo, hi) in tram_look::tunnel((-OVERRUN_M, last + OVERRUN_M), &platforms, c, GAP_M) {
+        for (of, lo, hi) in tram_look::tunnel((-OVERRUN_M, last + OVERRUN_M), &t.platforms(ship), c, GAP_M) {
             let mid = (lo + hi) * 0.5;
             one(of, d.unit, edge + Vec3::new(mid.x, lo.y, mid.z), hi - lo);
         }

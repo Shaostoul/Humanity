@@ -151,6 +151,41 @@ fn nobody_is_left_in_a_doorway_or_on_the_track() {
     assert!((spot - l.from - Vec3::new(1258.0, 0.0, edge + 1.5)).length() < 1e-3, "{spot:?}");
     assert_eq!(l.off_the_track(l.car_pos(0, gone).0, gone), None, "a rider stays aboard");
     assert_eq!(l.off_the_track(spot, gone), None, "and so does a person on the platform");
+    // The game stood still for seconds and the car went on with a body in its doorway: into the car, all
+    // the way across, or out onto the platform.
+    let far = l.car_pos(0, shutting + 20.0).0;
+    assert!(l.car_at(0, shutting + 20.0).at.is_none(), "it is under way");
+    let z = |at: Vec3, dz: f32| l.clear_of_doors(at + Vec3::new(-4.5, 0.0, edge + dz), 0.3, shutting + 20.0).map(|z| z - car.z - edge);
+    for dz in [-0.38, -0.2, -0.05, -0.001] {
+        assert!(z(far, dz).is_some_and(|z| z < -0.4), "carried off {dz} m from the edge: {:?}", z(far, dz));
+    }
+    for dz in [0.01, 0.05, 0.2] {
+        assert!(z(car, dz).is_some_and(|z| z > 0.4), "left behind {dz} m from the edge: {:?}", z(car, dz));
+    }
+}
+
+/// A RIDE THE RELAY HEARS OF LATE is still one by the timetable: a rider last heard of as the car left is
+/// where it is now, however long they were silent; and nowhere a car has not been, nor from off the track.
+#[test]
+fn a_late_word_of_a_ride_is_known_by_the_timetable() {
+    let line = main_street(1);
+    let kept = track(&line).kept();
+    let l = kept.track();
+    assert_eq!(l, track(&line));
+    let left = when(&l, 1, |d| d >= 1.0) + line.running.stand_s;
+    let seat = Vec3::new(-6.0, 0.0, -1.0);
+    let was = l.car_pos(0, left).0 + seat;
+    for silent in [1.0, 5.0, 30.0, 60.0, 400.0] {
+        let now = left + silent;
+        let is = l.car_pos(0, now).0 + seat;
+        assert!(l.rode(was, is, now, 30.0), "{silent} s on, at {is:?}");
+        // The word itself was long on its way: they are where the car was.
+        assert!(l.rode(was, l.car_pos(0, now - 20.0).0 + seat, now, 30.0), "{silent} s on, 20 s late");
+        assert!(!l.rode(was + Vec3::Y * 18.0, is, now, 30.0) && !l.rode(was, is + Vec3::Z * 3.0, now, 30.0), "from the street, or to a platform");
+    }
+    let now = left + 40.0;
+    let ahead = l.car_pos(0, now + 10.0).0;
+    assert!(!l.rode(was, ahead, now, 30.0), "where the car is not yet: {ahead:?}");
 }
 
 /// THE SHIP'S OWN LINE (data/ship/shared_places.ron, tram_stop.ron): it is checked as the ship is made, it

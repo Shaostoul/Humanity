@@ -509,7 +509,8 @@ mod tests {
     /// The shipped ship's probe lattice since probe streaming (2026-10-21):
     /// EVERY room at the level's spacing, the home and the Commons alike, and
     /// only a room that alone would hold more than a quarter of the budget
-    /// (the commons hall, the street) coarsens, by itself. `--nocapture`
+    /// (the commons hall, the town's square, the two greens over the tram's ends, the street)
+    /// coarsens, by itself. `--nocapture`
     /// prints every room: where the room-gi.md figures come from.
     #[test]
     fn the_shipped_ship_takes_the_level_spacing_in_every_room() {
@@ -533,7 +534,7 @@ mod tests {
             }
         }
         println!("{} rooms, {} probes laid out, {coarsened} coarsened alone", boxes.len(), lat.total());
-        assert!(coarsened < 5, "only the big halls and the street coarsen ({coarsened})");
+        assert!(coarsened <= 5, "only the big halls, the squares and the street coarsen ({coarsened})");
     }
 
     /// PROBE STREAMING ON THE SHIPPED SHIP, every Bounced light detail level:

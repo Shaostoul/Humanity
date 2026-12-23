@@ -136,7 +136,8 @@ pub fn place_map(dests: Option<&humanity_systems::quests::DestinationList>, ship
             map.zones.push((in_a_sentence(z), rooms));
         }
         map.joins = ship.joins.iter().map(|(a, b)| (in_a_sentence(a), in_a_sentence(b))).collect();
-        map.also_real.extend(ship.districts.iter().map(|d| in_a_sentence(d)));
+        map.trams = ship.trams.iter().map(|l| l.iter().map(|p| in_a_sentence(p)).collect()).collect();
+        map.also_real.extend(ship.districts.iter().chain(&ship.tram_stops).map(|d| in_a_sentence(d)));
     }
     for d in dests.map(|d| d.destinations.as_slice()).unwrap_or_default() {
         if d.at.is_none() {

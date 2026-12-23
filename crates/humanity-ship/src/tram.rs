@@ -41,7 +41,7 @@ pub const WALK_THROUGH: f32 = 0.5;
 /// How high a body on a car's seats stops at, metres: their backs.
 const BENCH_M: f32 = 0.9;
 /// How far in from a platform's edge its glass wall reaches, metres (data/ship/tram_stop.ron).
-const PLATFORM_GLASS_M: f32 = 0.12;
+const PLATFORM_GLASS_M: f32 = 0.1;
 /// How far past its last stops the line's tunnel goes, metres: the car's half and room to stop short.
 pub const OVERRUN_M: f32 = 14.8;
 
@@ -100,12 +100,13 @@ impl TramStop {
         body.lights.extend(self.head.lights.iter().cloned());
     }
 
-    /// The hall and the platform of stop `stop`, each `at` its corner from the place's over it. The words
-    /// a person reads are the keys `ship_zones.<stop>_station` and `_platform` (`room_types::zone_words`).
-    pub fn rooms(&self, stop: &str) -> [ShipZone; 2] {
-        [(station_id(stop), "The station", &self.hall), (platform_id(stop), "The platform", &self.platform)].map(|(id, label, room)| ShipZone {
+    /// The hall and the platform of stop `stop` under the place labelled `place`, each `at` its corner from
+    /// the place's. The words a person reads are the keys `ship_zones.<stop>_station` and `_platform`
+    /// (`room_types::zone_words`); a stop with none reads by its place, "The Fore Green's station".
+    pub fn rooms(&self, stop: &str, place: &str) -> [ShipZone; 2] {
+        [(station_id(stop), "station", &self.hall), (platform_id(stop), "platform", &self.platform)].map(|(id, what, room)| ShipZone {
             id,
-            label: label.to_string(),
+            label: format!("{place}'s {what}"),
             purpose: STOP_PURPOSE.to_string(),
             origin: room.at,
             body: room.body.clone(),
@@ -205,23 +206,25 @@ pub struct CarAt {
     pub next: usize,
 }
 
-/// A track as a body could be on it, and the spot on each platform it is stood at (`Track::way_off`). The
-/// relay keeps one a line, so a game that says it stood its player off the track is believed only of a
-/// player the relay holds there (src/relay/handlers/move_check.rs).
-#[derive(Debug, Clone, PartialEq)]
-pub struct WayOff {
-    pub lo: Vec3,
-    pub hi: Vec3,
-    pub spots: Vec<Vec3>,
+impl CarAt {
+    /// Whether it stands with its doors open wide enough to walk through.
+    pub fn lets_out(&self) -> bool {
+        self.at.is_some() && self.doors >= WALK_THROUGH
+    }
 }
 
-impl WayOff {
-    /// The spot nearest to a body with its feet at `feet`, if those are on the track.
-    pub fn spot_for(&self, feet: Vec3) -> Option<Vec3> {
-        if feet.cmplt(self.lo).any() || feet.cmpgt(self.hi).any() {
-            return None;
-        }
-        self.spots.iter().copied().min_by(|a, b| (a.x - feet.x).abs().total_cmp(&(b.x - feet.x).abs()))
+/// A track kept apart from its ship (`Track::kept`). The relay keeps one a line, so it knows by the same
+/// timetable where a rider can be (src/relay/handlers/move_check.rs).
+#[derive(Debug, Clone, PartialEq)]
+pub struct KeptTrack {
+    line: TramLine,
+    from: Vec3,
+    stops_m: Vec<f64>,
+}
+
+impl KeptTrack {
+    pub fn track(&self) -> Track<'_> {
+        Track { line: &self.line, from: self.from, stops_m: self.stops_m.clone() }
     }
 }
 
@@ -359,6 +362,11 @@ impl Track<'_> {
         self.leg_at(car, now_s).map_or(0.0, |(_, _, hop, t)| if t < stand { stand - t } else { stand + hop.whole_s - t })
     }
 
+    /// Seconds until car `car` comes to its next stop, the rest of its stand here counted in.
+    pub fn next_stop_s(&self, car: u32, now_s: f64) -> f64 {
+        self.leg_at(car, now_s).map_or(0.0, |(_, _, hop, t)| self.line.running.stand_s + hop.whole_s - t)
+    }
+
     /// Seconds until a car next opens its doors at stop `stop` going on to `toward` (either way at an
     /// end), and which car: 0 while one stands there with its doors open.
     pub fn next_at(&self, stop: usize, toward: Option<usize>, now_s: f64) -> Option<(f64, u32)> {
@@ -426,7 +434,7 @@ impl Track<'_> {
             wall((l - half, -w), (l - half, w));
             let side = w - half;
             let mut from = -l;
-            if car.at.is_some() && car.doors >= WALK_THROUGH {
+            if car.lets_out() {
                 let mut doors = c.doors_at_m.clone();
                 doors.sort_by(f32::total_cmp);
                 for d in doors {
@@ -444,8 +452,8 @@ impl Track<'_> {
     }
 
     /// Where across the line (z) a body `radius` wide with its feet at `feet` belongs when it stands in a
-    /// doorway whose doors are shut or shutting: in the car or on the platform, whichever it is more in.
-    /// None for a body that is in no such doorway.
+    /// doorway whose doors are shut or shutting, or that its car has carried off (a game that stood still
+    /// for seconds): in the car or on the platform, whichever it is more in. None for any other body.
     pub fn clear_of_doors(&self, feet: Vec3, radius: f32, now_s: f64) -> Option<f32> {
         let c = &self.line.car;
         let edge = self.from.z + c.width_m * 0.5 + GAP_M;
@@ -453,10 +461,11 @@ impl Track<'_> {
         if feet.z <= inner || feet.z >= outer || !(-0.3..c.height_m).contains(&(feet.y - self.from.y)) {
             return None;
         }
-        self.cars(now_s).find_map(|(at, car)| {
-            let doorway = c.doors_at_m.iter().any(|d| (feet.x - at.x - d).abs() <= c.door_width_m * 0.5 + radius);
-            (car.at.is_some() && car.doors < WALK_THROUGH && doorway).then_some(if feet.z < edge { inner } else { outer })
-        })
+        if feet.z < edge {
+            return self.cars(now_s).any(|(at, car)| (feet.x - at.x).abs() <= c.length_m * 0.5 && !car.lets_out()).then_some(inner);
+        }
+        let in_a_doorway = |stop: f64| c.doors_at_m.iter().any(|d| (feet.x - self.from.x - stop as f32 - d).abs() <= c.door_width_m * 0.5 + radius);
+        self.stops_m.iter().enumerate().any(|(i, s)| in_a_doorway(*s) && self.doors_at(i, now_s) < WALK_THROUGH).then_some(outer)
     }
 
     /// Where on a platform to stand a body whose feet are on the track with no car under them: a game
@@ -465,19 +474,52 @@ impl Track<'_> {
         if self.car_under(feet, now_s).is_some() {
             return None;
         }
-        self.way_off().spot_for(feet)
+        self.spot_for(feet)
     }
 
-    /// The track as a body could be on it, and the spot on each platform it is stood at.
-    pub fn way_off(&self) -> WayOff {
+    /// The spot on the nearest platform where a body found on the track is stood, if its feet at `feet` are
+    /// on it.
+    pub fn spot_for(&self, feet: Vec3) -> Option<Vec3> {
+        let out = self.line.car.width_m * 0.5 + GAP_M + 1.5;
+        let nearest = |s: &&f64| (**s - f64::from(feet.x - self.from.x)).abs();
+        self.holds(feet).then(|| self.stops_m.iter().min_by(|a, b| nearest(a).total_cmp(&nearest(b))))?.map(|s| self.from + Vec3::new(*s as f32, 0.0, out))
+    }
+
+    /// The track from end to end as a body could be on it, a box: from under its bed to a car's ceiling, out
+    /// to the platforms' edge.
+    pub fn bounds(&self) -> (Vec3, Vec3) {
         let c = &self.line.car;
         let edge = c.width_m * 0.5 + GAP_M;
         let last = self.stops_m.last().copied().unwrap_or(0.0) as f32;
-        WayOff {
-            lo: self.from + Vec3::new(-OVERRUN_M, -1.5, -edge),
-            hi: self.from + Vec3::new(last + OVERRUN_M, c.height_m, edge),
-            spots: self.stops_m.iter().map(|s| self.from + Vec3::new(*s as f32, 0.0, edge + 1.5)).collect(),
+        (self.from + Vec3::new(-OVERRUN_M, -1.5, -edge), self.from + Vec3::new(last + OVERRUN_M, c.height_m, edge))
+    }
+
+    fn holds(&self, feet: Vec3) -> bool {
+        let (lo, hi) = self.bounds();
+        feet.cmpge(lo).all() && feet.cmple(hi).all()
+    }
+
+    /// Whether a ride can have taken a body from `from` to `to` (both its feet): both are on the track, and a
+    /// car has been over `to` within the last `late_s` seconds, by the timetable. It is asked of a body heard
+    /// of late, so it does not ask how long the ride took.
+    pub fn rode(&self, from: Vec3, to: Vec3, now_s: f64, late_s: f64) -> bool {
+        if !self.holds(from) || !self.holds(to) {
+            return false;
         }
+        // A car turns round only while it stands, which is longer than a second: its places a second apart
+        // span everywhere it has been.
+        let half = f64::from(self.line.car.length_m) * 0.5 + 1.0;
+        let x = f64::from(to.x - self.from.x);
+        (0..self.line.cars).any(|car| {
+            let been = (0..=late_s.ceil() as u32).map(|s| self.car_at(car, now_s - f64::from(s)).along_m);
+            let (lo, hi) = been.fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), m| (lo.min(m), hi.max(m)));
+            (lo - half..=hi + half).contains(&x)
+        })
+    }
+
+    /// The track, to keep apart from its ship.
+    pub fn kept(&self) -> KeptTrack {
+        KeptTrack { line: self.line.clone(), from: self.from, stops_m: self.stops_m.clone() }
     }
 
     /// The first moment of the first car's round when it stands at the stop named `stop`, its doors just
@@ -503,12 +545,20 @@ impl Track<'_> {
         self.round_s() / f64::from(self.line.cars.max(1)) * 0.5 + hops + hi.saturating_sub(lo + 1) as f64 * r.stand_s + r.doors_s
     }
 
-    /// Where a person boards at stop `stop`: on the platform before one of its doors, and in the car
-    /// behind it.
-    pub fn boards_at(&self, stop: usize) -> Option<(Vec3, Vec3)> {
+    /// Where a person boards at stop `stop`, for each door of a car: on the platform before it, and in the
+    /// car behind it.
+    pub fn boards_at(&self, stop: usize) -> Vec<(Vec3, Vec3)> {
         let c = &self.line.car;
-        let door = self.from + Vec3::X * (*self.stops_m.get(stop)? as f32 + c.doors_at_m.first().copied().unwrap_or(0.0));
-        Some((door + Vec3::Z * (c.width_m * 0.5 + GAP_M + 1.0), door))
+        let Some(along) = self.stops_m.get(stop) else { return Vec::new() };
+        let doors = c.doors_at_m.iter().map(|d| self.from + Vec3::X * (*along as f32 + d));
+        doors.map(|door| (door + Vec3::Z * (c.width_m * 0.5 + GAP_M + 1.0), door)).collect()
+    }
+
+    /// How far each platform reaches along the line, metres from the first stop (`ship`: the track's own).
+    pub fn platforms(&self, ship: &ShipStructure) -> Vec<(f32, f32)> {
+        let ids: Vec<String> = self.line.calls_at.iter().map(|s| platform_id(s)).collect();
+        let zones = ids.iter().filter_map(|id| ship.zones.iter().find(|z| z.id == *id));
+        zones.map(|z| (z.origin_vec().x - self.from.x, z.body.width)).map(|(a, w)| (a, a + w)).collect()
     }
 
     /// How far open the platform door whose bottom middle is `at` stands at `now_s` (`doors_at`); None for
@@ -546,7 +596,8 @@ impl ShipStructure {
                     .calls_at
                     .iter()
                     .map(|s| {
-                        let z = self.zones.iter().find(|z| z.id == platform_id(s))?;
+                        let id = platform_id(s);
+                        let z = self.zones.iter().find(|z| z.id == id)?;
                         Some(z.origin_vec() + Vec3::new(z.body.width * 0.5, 0.0, -(line.car.width_m * 0.5 + GAP_M)))
                     })
                     .collect();
@@ -555,6 +606,25 @@ impl ShipStructure {
                 Some(Track { line, from, stops_m: mids.iter().map(|m| f64::from(m.x) - f64::from(from.x)).collect() })
             })
             .collect()
+    }
+
+    /// Whether zone `id` is a tram stop's hall or platform.
+    pub fn is_tram_stop(&self, id: &str) -> bool {
+        self.trams.iter().flat_map(|l| &l.calls_at).any(|s| station_id(s) == id || platform_id(s) == id)
+    }
+
+    /// The places `line` runs between: the one over each stop's hall, in the line's order.
+    pub fn tram_places(&self, line: &TramLine) -> Vec<&ShipZone> {
+        let over = |stop: &String| {
+            let id = station_id(stop);
+            let hall = self.zones.iter().find(|z| z.id == id)?;
+            let mid = hall.origin_vec() + Vec3::new(hall.body.width, 0.0, hall.body.depth) * 0.5;
+            self.zones.iter().find(|z| {
+                let on = mid - z.origin_vec();
+                on.y < -1.0 && (0.0..=z.body.width).contains(&on.x) && (0.0..=z.body.depth).contains(&on.z)
+            })
+        };
+        line.calls_at.iter().filter_map(over).collect()
     }
 
     /// What is wrong with the ship's tram lines, if anything: a stop with no platform, stops out of
@@ -574,7 +644,8 @@ impl ShipStructure {
                 return say(format!("its stops must lie one after another along the ship, a car's length apart or more: {:?}", t.stops_m));
             }
             for s in &line.calls_at {
-                let Some(zone) = self.zones.iter().find(|z| z.id == platform_id(s)) else { continue };
+                let id = platform_id(s);
+                let Some(zone) = self.zones.iter().find(|z| z.id == id) else { continue };
                 let z = zone.origin_vec();
                 if (z.y - t.from.y).abs() > 0.01 || (z.z - (t.from.z + line.car.width_m * 0.5 + GAP_M)).abs() > 0.01 {
                     return say(format!("{s}'s platform is not on the line"));

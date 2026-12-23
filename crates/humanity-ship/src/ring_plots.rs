@@ -224,7 +224,7 @@ impl SharedPlaces {
             for place in &mut shared.places {
                 let Some(id) = &place.tram_stop else { continue };
                 stop.stand_head(&mut place.zone.body);
-                place.below = stop.rooms(id).into();
+                place.below = stop.rooms(id, &place.zone.label).into();
             }
         }
         Ok(shared)
@@ -879,7 +879,9 @@ mod tests {
     }
 
     /// The streets meet the spine: each starts on the spine's round edge and lies within its run
-    /// along the axis, so every door is a walk from every other.
+    /// along the axis, so every door is a walk from every other. Past its run stand only the streets beside
+    /// a place a tram stops under, a ride from the rest (seen red 2026-12-23 with the first line's two ends:
+    /// "street-1 lies along the spine").
     #[test]
     fn every_street_meets_the_spine() {
         let ship = world_ship(&data_dir()).expect("the world ship's places");
@@ -888,11 +890,18 @@ mod tests {
         let (x0, x1) = (spine.origin.0, spine.origin.0 + spine.body.width);
         let streets: Vec<_> = ship.zones.iter().filter(|z| z.id.starts_with("street-")).collect();
         assert!(streets.len() >= PLOTS as usize);
+        let by_tram: Vec<_> = ship.trams.iter().flat_map(|l| ship.tram_places(l)).collect();
+        assert_eq!(by_tram.iter().map(|z| z.id.as_str()).collect::<Vec<_>>(), ["fore-green", "town-centre", "hub-green"]);
+        let mut past = 0;
         for s in streets {
             assert!((s.origin.2 - spine_edge).abs() < 1e-3, "{} starts at the spine's edge", s.id);
-            assert!(s.origin.0 >= x0 - 1e-3 && s.origin.0 + s.body.width <= x1 + 1e-3, "{} lies along the spine", s.id);
+            let on_it = s.origin.0 >= x0 - 1e-3 && s.origin.0 + s.body.width <= x1 + 1e-3;
+            let beside = by_tram.iter().any(|p| (-1e-3..4.0).contains(&(p.origin.0 - s.origin.0 - s.body.width)));
+            assert!(on_it || beside, "{} lies neither along the spine nor beside a tram's stop", s.id);
+            past += u32::from(!on_it);
             assert!((s.origin.1 - spine.origin.1).abs() < 0.3, "{} is a step of {} m from the spine", s.id, s.origin.1 - spine.origin.1);
         }
+        assert_eq!(past, 2, "the streets of the line's two ends");
     }
     /// THE TURNED ROOF'S COLUMNS AND THE CAR BERTHS (master plan 1.21, question 40, 2026-12-21).
     /// Where the vaults run round the ring, the roof's columns stand in every third street, 2 m

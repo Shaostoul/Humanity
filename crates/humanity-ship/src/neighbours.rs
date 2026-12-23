@@ -656,7 +656,9 @@ mod tests {
         assert_eq!(ids, all, "every plot is a neighbour's while the home is away");
         let m = away.generate_meshes();
         let o = Vec3::from(crate::ship_structure::HOME_AWAY_ORIGIN);
-        let near = |p: Vec3| p.distance(o) < 200.0;
+        // The home, its plot and its pod 18 m down all lie within 70 m of its corner. (Within 200 m until
+        // 2026-12-23, when the tram's fore stop came to stand 182 m off.)
+        let near = |p: Vec3| p.distance(o) < 100.0;
         let rooms = m.room_info.iter().filter(|r| near(r.center)).count();
         assert_eq!(rooms, 0, "the home put away is drawn: {rooms} rooms at its place");
         assert_eq!(wall_points(&m).into_iter().filter(|p| near(*p)).count(), 0, "geometry at the home's place");

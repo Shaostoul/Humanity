@@ -220,6 +220,18 @@ fn the_tram_is_the_way_to_the_far_end() {
     let whole = way(1, "hub-green");
     assert_eq!(whole.legs.iter().filter(|l| l.by == By::Tram).count(), 1, "one ride from end to end: {:?}", whole.legs);
     assert_eq!(way(0, "mall").rides(), None, "next door is a walk");
+    // Before either door of a car, that is the door you go in by.
+    let track = &ship.tram_tracks()[0];
+    let town = track.line.calls_at.iter().position(|s| s == "town").unwrap();
+    let doors = track.boards_at(town);
+    assert_eq!(doors.len(), 2);
+    let points: Vec<_> = doors.iter().map(|(on, _)| ("zone:town-platform".to_string(), *on)).collect();
+    let (ways, nodes) = Ways::build(&ship, &[], &points);
+    for ((on, aboard), n) in doors.iter().zip(&nodes) {
+        let r = ways.route(n.unwrap(), Goal::Place(place("hub-green"))).expect("a way from the platform");
+        let first = r.line.iter().find(|p| p.distance(*on) > 0.5).unwrap();
+        assert!(first.distance(*aboard) < 0.01, "from before the door at {on:?} the way goes to {first:?}");
+    }
 }
 
 /// WHERE YOU STAND JOINS THE WAYS: a point on Street 17 a few metres from Main Street is in that

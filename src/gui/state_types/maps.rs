@@ -384,7 +384,7 @@ pub enum MapDirections {
     /// the words a person reads, and which of them comes next (`route::next_leg`).
     Walk { line: Vec<(glam::Vec3, i32)>, length_m: f32, time_s: f32, rides: Option<humanity_ship::route::By>, legs: Vec<String>, next: Option<usize> },
     /// No walk, and why: the key of the words (`maps.find.below`, `no_way`, `not_on_deck`,
-    /// `arrived`).
+    /// `arrived`, `tram_stay`).
     Not(&'static str),
 }
 
@@ -484,6 +484,16 @@ impl Default for MapsState {
     }
 }
 
+/// THE TRAM YOU ARE IN, for a way asked for aboard it (`directions::way_from`): the floor before the door
+/// nearest to you on the platform it stands at, while its doors let you out, and on the platform it comes
+/// to next (ship metres), and the minutes until it is there, rounded up.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct InTram {
+    pub here: Option<glam::Vec3>,
+    pub next: glam::Vec3,
+    pub minutes: u32,
+}
+
 /// WHAT THE GAME GUIDES YOU TO (Maps increment 4, rung 3): a find chosen on the Map ("Guide me") or a
 /// place a crew member shows you ("Show me the way"). One at a time, the newest, kept in
 /// `GuiState.world.guide` until you arrive or stop it. `engine/guide.rs` works out the way as you move;
@@ -497,9 +507,9 @@ pub struct Guide {
     pub way: Option<GuideWay>,
     /// Where the ring stands, render space, and the metres left (along the way, else straight there).
     pub mark: Option<(glam::Vec3, f64)>,
-    /// Where your feet and its end were when the way was last worked out (home metres), and how many
-    /// times it has been: `engine/guide.rs` asks again when either has moved.
-    pub asked: Option<(glam::Vec3, glam::Vec3)>,
+    /// Where your feet and its end were when the way was last worked out (home metres), and the tram you
+    /// were in, and how many times it has been: `engine/guide.rs` asks again when one has changed.
+    pub asked: Option<(glam::Vec3, glam::Vec3, Option<InTram>)>,
     pub steps: u32,
 }
 

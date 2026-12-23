@@ -2304,6 +2304,8 @@
                     shell_material: 1,
                     roof_material: 4,
                     open_roof: true,
+                    // The lid on the stop's glass head.
+                    finishes: {"roof": "green_roof", "tint": "bone"},
                     open_shell: [
                         // Open onto Main Street and onto the streets either side.
                         (a: (0.0, 0.0), b: (68.0, 0.0), height: 0.0, material: 2),
@@ -2332,7 +2334,8 @@
                         (type_id: "post_lamp", pos: (57.0, 3.7, 29.6), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
                     ],
                     zones: [
-                        (id: "fore-green-lawns", type_id: "square", origin: (0.0, 0.0, 0.0), size: (68.0, 3.0, 55.0), label: "The Fore Green", room_type: Some("square")),
+                        // What its garden's plan fills: the green's own floor, no room of its own, so no words.
+                        (id: "room_lawns", type_id: "square", origin: (0.0, 0.0, 0.0), size: (68.0, 3.0, 55.0)),
                     ],
                 ),
             ),
@@ -2354,6 +2357,8 @@
                     shell_material: 1,
                     roof_material: 4,
                     open_roof: true,
+                    // The lid on the stop's glass head.
+                    finishes: {"roof": "green_roof", "tint": "bone"},
                     open_shell: [
                         // Open onto Main Street and onto the streets either side.
                         (a: (0.0, 0.0), b: (68.0, 0.0), height: 0.0, material: 2),
@@ -2382,7 +2387,8 @@
                         (type_id: "post_lamp", pos: (57.0, 3.7, 29.6), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
                     ],
                     zones: [
-                        (id: "hub-green-lawns", type_id: "square", origin: (0.0, 0.0, 0.0), size: (68.0, 3.0, 55.0), label: "The Hub Green", room_type: Some("square")),
+                        // What its garden's plan fills: the green's own floor, no room of its own, so no words.
+                        (id: "room_lawns", type_id: "square", origin: (0.0, 0.0, 0.0), size: (68.0, 3.0, 55.0)),
                     ],
                 ),
             ),
