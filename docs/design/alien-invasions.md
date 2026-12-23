@@ -732,10 +732,8 @@ And three rules about being away:
 
   A section held or lost, how long a door withstands breakers, and where on the wall a hole is stay here.
 
-  Built 2026-12-22, checked against the code: any number of hulls, each with its own parts, so a match is one of its
-  own; a door that is open or shut, and works or not; air as oxygen, carbon dioxide and the rest; what made a hole.
-  Still to build, listed in 13.9 there: who made it, a door partly open, stuck or welded, what is outside a hull, and
-  a room's narrowest cross-section.
+  Built 2026-12-22, checked against the code (`sealing.rs`): all of it but the list of gases. Air is oxygen, carbon
+  dioxide and the rest, and smoke joins it with whatever makes smoke. A match is a hull of its own under another name.
 - **Damage and repair** as records: [ship-geometry.md](ship-geometry.md) section 6.
 - **Walls and doors that bodies respect:** [crowd-navigation.md](crowd-navigation.md) rung 1 is
   built, for people. Attackers use the same since rung 1 (2026-12-22).

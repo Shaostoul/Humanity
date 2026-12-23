@@ -51,7 +51,7 @@ mod tests {
     use super::*;
     use crate::relay::handlers::{game_state::GameWorld, ship_air_events};
     use humanity_core::ecs::systems::System;
-    use humanity_systems::sealing::{Cause, Hull};
+    use humanity_systems::sealing::{Cause, Hull, Maker};
     use humanity_systems::ship_air::{ShipAir, ShipAirModel, ShipAirSystem, HOME_RING, MODEL_KEY, STATE_KEY};
     use humanity_systems::time::GameTime;
     use std::sync::Mutex;
@@ -149,7 +149,7 @@ mod tests {
                     false
                 }
                 55 => {
-                    id = Some(server.air_hole(&ship, "hall-1-7", 16.0, Cause::Debris).expect("a hole"));
+                    id = Some(server.air_hole(&ship, "hall-1-7", 16.0, (Cause::Debris, Maker::Nobody)).expect("a hole"));
                     true
                 }
                 90 => server.air_patch(id.expect("holed")),

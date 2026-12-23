@@ -7842,7 +7842,7 @@ takes. Hours in stuffy or thin air tell on a person: a headache, then tiredness 
 short breath and then a light head from too little oxygen, coming on and going slowly in the Realistic level
 of Settings > Gameplay > Ship life support, and only a warning in Station-supplied, the default. Its reading
 for the Colony page's
-card (`ShipAirStatus`: good, watch or act, why, and what comes next) is published; the card is still to come.
+card "The ship's air" (`ShipAirStatus`, `src/gui/pages/colony.rs`) says good, watch or act, why, and what comes next.
 docs/design/ship-life-support.md section 12.
 - Native: `crates/humanity-systems/src/ship_air.rs` (`ShipAirModel`, `ShipAir`, `ShipAirSystem`, `world_ship_rings`), `src/engine/registries.rs` (loads it with the registries, so saving the file in a running game reads it again)
 - Failures: `src/relay/handlers/ship_air_events.rs` (the server's list), `src/relay/admin/air.rs` (the owner's drill), `src/engine/ship_air_events.rs` (the game's side)
@@ -7856,8 +7856,9 @@ What happens when something opens a hole in the ship: the hangar hall or works s
 area and the pressure on both sides, in real seconds, and the ring's air comes down to it through the ramps and through
 flaps in the deck that open by themselves. A 16 m2 hole leaves a hall within 5 kPa of the ring; the same hall with
 nothing to feed it would be down to thin air in 33 minutes. A person breathes the hall they stand in, and every hall
-with no hole keeps its ring's air. A data file saved while the game runs keeps the holes. A derelict station uses the same thing with a file of its own: rooms by size, and doors that may no longer work. One function
-makes a hole, and it refuses one that people of the fleet would make in a fleet ship.
+with no hole keeps its ring's air. A data file saved while the game runs keeps the holes. A derelict station or a
+base can use the same thing with a file of its own (none has one yet): rooms by size, doors part open, stuck, welded or broken, and the air
+it stands in. One function makes a hole, and it refuses one that a person makes in a fleet ship, whatever cause is given.
 In the shared world the server keeps the holes, saves them and tells every game when one is made or patched. The
 ring over a hole loses what goes out of it: 1% of spare air makes it up first, then the pressure falls for the whole
 ring, and new air brings it back once the hole is patched. Colony's card says where the ship is holed, how much goes

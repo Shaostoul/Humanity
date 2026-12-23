@@ -41,7 +41,8 @@ pub const PARTS_FILE: &str = "ship/parts.ron";
 /// The ship's own hull.
 pub const SHIP: &str = "ship";
 
-/// What is outside every hull, as a part: a hole with this for `to` lets the air out for good.
+/// What is outside a hull, as a part of it: space, or the air a base stands in. A hole with this for `to` lets
+/// the hull's air out for good.
 pub const SPACE: &str = "";
 
 /// DataStore key of the ship's hull as its files give it (`Hull`), put there with the registries.
@@ -96,7 +97,7 @@ pub fn wind_m_s(m2: f64, metres: f64) -> f64 {
 }
 
 /// A part's air: each gas by its own pressure, kPa.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Air {
     pub o2_kpa: f64,
@@ -121,10 +122,6 @@ impl Air {
 
     pub fn pressure_kpa(&self) -> f64 {
         self.o2_kpa + self.co2_kpa + self.rest_kpa
-    }
-
-    fn plus(self, of: Air, times: f64) -> Air {
-        Air { o2_kpa: self.o2_kpa + of.o2_kpa * times, co2_kpa: self.co2_kpa + of.co2_kpa * times, rest_kpa: self.rest_kpa + of.rest_kpa * times }
     }
 }
 
@@ -159,8 +156,20 @@ pub enum Kind {
     /// The air pushes it open by itself, only from the part it opens `to`: it begins at one difference
     /// between the two and stands wide at the other.
     Flap { opens_at_kpa: f64, wide_at_kpa: f64 },
-    /// Somebody opens and shuts it. One that does not work stays as it is.
-    Door { open: bool, works: bool },
+    /// Somebody opens and shuts it, any part of the way: 0 is shut and 1 wide open.
+    Door { open: f64, state: DoorState },
+}
+
+/// Whether a door moves. Only one that `Works` does; the others stay as far open as they are.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub enum DoorState {
+    Works,
+    /// Until somebody cranks it free.
+    Stuck,
+    /// Until somebody cuts it.
+    Welded,
+    /// Until it has a new one.
+    Broken,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -186,6 +195,9 @@ pub struct PartRow {
     /// The air in it to begin with, where it is not good air.
     #[serde(default)]
     pub air: Option<Air>,
+    /// Its narrowest place, square metres, where the wind through it is strongest: a corridor's.
+    #[serde(default)]
+    pub narrowest_m2: Option<f64>,
     #[serde(default)]
     pub openings: Vec<OpeningRow>,
 }
@@ -196,23 +208,33 @@ pub struct PartRow {
 pub struct HullData {
     /// One of the fleet's: nobody aboard can hole it on purpose.
     pub fleet: bool,
+    /// What is outside it: nothing, unless it stands in air.
+    #[serde(default)]
+    pub outside: Air,
     pub parts: Vec<PartRow>,
 }
 
 impl HullData {
     pub fn parse(text: &str) -> Result<Self, String> {
         let d: Self = ron::from_str(text).map_err(|e| e.to_string())?;
+        let gases = |a: &Air| [a.o2_kpa, a.co2_kpa, a.rest_kpa].iter().all(|g| *g >= 0.0 && g.is_finite());
+        if !gases(&d.outside) || !d.parts.iter().filter_map(|p| p.air.as_ref()).all(gases) {
+            return Err("a gas's pressure must be 0 or more".to_string());
+        }
         for p in &d.parts {
             if d.parts.iter().filter(|q| q.id == p.id).count() > 1 || p.id == SPACE || p.id == RING {
                 return Err(format!("part '{}': every part needs a name of its own, not '{RING}' or none", p.id));
             }
-            if matches!(p.size, Size::M3(v) if !(v > 0.0 && v.is_finite())) {
-                return Err(format!("part '{}': its size must be above 0", p.id));
+            if matches!(p.size, Size::M3(v) if !(v > 0.0 && v.is_finite())) || p.narrowest_m2.is_some_and(|m| !(m > 0.0 && m.is_finite())) {
+                return Err(format!("part '{}': its size and its narrowest_m2 must be above 0", p.id));
             }
             for o in &p.openings {
                 let flap = matches!(o.kind, Kind::Flap { opens_at_kpa: a, wide_at_kpa: b } if !(a >= 0.0 && b > a));
                 if !(o.area_m2 > 0.0 && o.area_m2.is_finite()) || flap {
                     return Err(format!("part '{}': an opening's area_m2 must be above 0, and a flap's wide_at_kpa above its opens_at_kpa", p.id));
+                }
+                if matches!(o.kind, Kind::Door { open, .. } if !(0.0..=1.0).contains(&open)) {
+                    return Err(format!("part '{}': a door is open from 0 (shut) to 1 (wide)", p.id));
                 }
             }
         }
@@ -232,6 +254,9 @@ pub struct Part {
     /// m3; without end for space and a ring, whose air no hole here changes.
     pub m3: f64,
     pub air: Air,
+    narrowest_m2: Option<f64>,
+    /// How much air is going through it, m3 a second, by the last step: what leaves it, or what comes in, the greater.
+    through_m3_s: f64,
     /// The ring it is under.
     ring: Option<usize>,
     /// No open hole in it, and no air moving. One under a ring holds that ring's air meanwhile. (A strip's
@@ -244,7 +269,15 @@ struct Opening {
     from: usize,
     to: usize,
     m2: f64,
+    /// As it is now, and as its file has it: a door is moved.
     kind: Kind,
+    filed: Kind,
+}
+
+impl Opening {
+    fn joins(&self, a: usize, b: usize) -> bool {
+        (self.from, self.to) == (a, b) || (self.from, self.to) == (b, a)
+    }
 }
 
 /// Where a hall or a strip of the ship stands, in the ship's own frame: along its axis, and out from it.
@@ -276,27 +309,28 @@ const SLICE: f64 = 0.01;
 /// The most of them, for a step of many minutes: with more to do than that they are longer.
 const SLICES: f64 = 2000.0;
 
-/// Below this, in kPa a second, nothing is moving any more.
-const STILL_KPA_S: f64 = 1.0e-4;
+/// A pascal. With no more than that to drive the air through anything it touches a part is at rest, and one with no
+/// more than that in it is empty: nothing leaves it.
+const NOTHING_KPA: f64 = 1.0e-3;
 
 impl Hull {
-    fn new(fleet: bool) -> Self {
-        let space = Part { id: SPACE.to_string(), m3: f64::INFINITY, air: Air::NONE, ring: None, still: true };
-        Self { fleet, parts: vec![space], openings: Vec::new(), bands: Vec::new(), frame: glam::DVec3::ZERO }
+    fn new(fleet: bool, outside: Air) -> Self {
+        let outside = Part { id: SPACE.to_string(), m3: f64::INFINITY, air: outside, narrowest_m2: None, through_m3_s: 0.0, ring: None, still: true };
+        Self { fleet, parts: vec![outside], openings: Vec::new(), bands: Vec::new(), frame: glam::DVec3::ZERO }
     }
 
     /// The hull of a file that gives every size itself: a derelict.
     pub fn of(data: &HullData) -> Result<Self, String> {
-        let mut hull = Self::new(data.fleet);
+        let mut hull = Self::new(data.fleet, data.outside);
         for row in &data.parts {
             let Size::M3(m3) = row.size else { return Err(format!("part '{}': only the ship's own halls and strips take their size from the ship", row.id)) };
             // Rooms that do not start with the same air begin to even out at once.
-            hull.parts.push(Part { id: row.id.clone(), m3, air: row.air.unwrap_or_else(Air::good), ring: None, still: false });
+            hull.parts.push(Part { id: row.id.clone(), m3, air: row.air.unwrap_or_else(Air::good), narrowest_m2: row.narrowest_m2, through_m3_s: 0.0, ring: None, still: false });
         }
         for (i, row) in data.parts.iter().enumerate() {
             for o in &row.openings {
                 let to = hull.part(&o.to).ok_or_else(|| format!("part '{}' opens to '{}', which is no part", row.id, o.to))?;
-                hull.openings.push(Opening { from: i + 1, to, m2: o.area_m2, kind: o.kind });
+                hull.openings.push(Opening { from: i + 1, to, m2: o.area_m2, kind: o.kind, filed: o.kind });
             }
         }
         Ok(hull)
@@ -310,7 +344,10 @@ impl Hull {
     }
 
     fn under_rings(data: &HullData, plan: &humanity_ship::ship_gen::ShipPlan, gen: &humanity_ship::ship_gen::GenData, frame: glam::DVec3) -> Result<Self, String> {
-        let mut hull = Self::new(data.fleet);
+        if data.outside != Air::NONE {
+            return Err("the ship's rings lose their air as they do in space: leave its outside out".to_string());
+        }
+        let mut hull = Self::new(data.fleet, Air::NONE);
         hull.frame = frame;
         let stack = &gen.rules.stack;
         let cells = &gen.rules.shared_cells;
@@ -318,7 +355,7 @@ impl Hull {
         let ramps_share = cells.iter().filter(|c| c.id == "ramp").map(|c| f64::from(c.weight)).sum::<f64>() / all.max(1.0);
         for (r, ring) in plan.rings.iter().enumerate() {
             let over = hull.parts.len();
-            hull.parts.push(Part { id: format!("{RING}-{}", r + 1), m3: f64::INFINITY, air: Air::good(), ring: Some(r), still: true });
+            hull.parts.push(Part { id: format!("{RING}-{}", r + 1), m3: f64::INFINITY, air: Air::good(), narrowest_m2: None, through_m3_s: 0.0, ring: Some(r), still: true });
             let out = (ring.radius_m + stack.deck_m, ring.radius_m + stack.deck_m + stack.underside_m);
             let end_m2 = std::f64::consts::PI * (out.1 * out.1 - out.0 * out.0);
             for row in &data.parts {
@@ -330,13 +367,17 @@ impl Hull {
                 let bands = ring.grid.underside_bands(stack.hangar_m, halls);
                 for (n, &(a, b)) in bands.iter().enumerate() {
                     let part = hull.parts.len();
-                    hull.parts.push(Part { id: format!("{}-{}-{}", row.id, r + 1, n + 1), m3: end_m2 * (b - a), air: Air::good(), ring: Some(r), still: true });
+                    hull.parts.push(Part { id: format!("{}-{}-{}", row.id, r + 1, n + 1), m3: end_m2 * (b - a), air: Air::good(), narrowest_m2: row.narrowest_m2, through_m3_s: 0.0, ring: Some(r), still: true });
                     hull.bands.push(Band { part, along: (ring.x0 + a, ring.x0 + b), out });
                     for o in &row.openings {
                         let to = match o.to.as_str() {
                             RING => over,
                             other => return Err(format!("part '{}' opens to '{other}': the ship's parts open to \"{RING}\" only", row.id)),
                         };
+                        // A part at rest here holds its ring's air, which a shut door would keep out of it.
+                        if matches!(o.kind, Kind::Door { .. }) {
+                            return Err(format!("part '{}': the ship's halls and strips have no doors to their ring yet", row.id));
+                        }
                         // How many there are goes by the part's length along the ring.
                         let share = (b - a) / bands.iter().map(|(a, b)| b - a).sum::<f64>();
                         let count = match o.each {
@@ -344,7 +385,7 @@ impl Hull {
                             Each::Home => ring.grid.homes as f64 * share,
                             Each::Ramp => ring.grid.shared as f64 * ramps_share * share,
                         };
-                        hull.openings.push(Opening { from: part, to, m2: o.area_m2 * count, kind: o.kind });
+                        hull.openings.push(Opening { from: part, to, m2: o.area_m2 * count, kind: o.kind, filed: o.kind });
                     }
                 }
             }
@@ -391,8 +432,8 @@ impl Hull {
         let fed = |x: f64| {
             let under = kpa * (1.0 - x);
             let open = |o: &Opening| match o.kind {
-                Kind::Open | Kind::Door { open: true, .. } => o.m2,
-                Kind::Door { .. } => 0.0,
+                Kind::Open => o.m2,
+                Kind::Door { open, .. } => o.m2 * open,
                 Kind::Flap { opens_at_kpa: a, wide_at_kpa: b } => o.m2 * ((under - a) / (b - a)).clamp(0.0, 1.0),
             };
             flow_share(x) * over.iter().copied().map(open).sum::<f64>()
@@ -432,24 +473,24 @@ impl Hull {
         let mut ways: Vec<Way> = self
             .openings
             .iter()
-            .filter_map(|o| match o.kind {
-                Kind::Open | Kind::Door { open: true, .. } => Some((o.from, o.to, o.m2, None)),
-                Kind::Door { .. } => None,
-                Kind::Flap { opens_at_kpa, wide_at_kpa } => Some((o.from, o.to, o.m2, Some((opens_at_kpa, wide_at_kpa)))),
+            .map(|o| match o.kind {
+                Kind::Open => (o.from, o.to, o.m2, None),
+                Kind::Door { open, .. } => (o.from, o.to, o.m2 * open, None),
+                Kind::Flap { opens_at_kpa, wide_at_kpa } => (o.from, o.to, o.m2, Some((opens_at_kpa, wide_at_kpa))),
             })
             .collect();
-        ways.retain(|w| !(follows(w.0) && follows(w.1)));
+        ways.retain(|w| w.2 > 0.0 && !(follows(w.0) && follows(w.1)));
         ways.extend(holes.iter().filter_map(|h| Some((self.part(&h.part)?, self.part(&h.to)?, h.m2, None))));
         ways
     }
 
-    /// `seconds` of air going through `ways`. Gives back how fast each part's pressure was changing at the
-    /// end, kPa a second.
+    /// `seconds` of air going through `ways`.
     ///
     /// Each slice, every way lets through by the pressures there will be at the slice's END, all of them worked out
     /// together. So two parts come even and never pass each other, and a part fed as fast as it leaks stands where it
-    /// should however long the slice is. What leaves one part arrives in the other.
-    fn flow(&mut self, ways: &[Way], seconds: f64) -> Vec<f64> {
+    /// should however long the slice is. Then each gas goes by its share of what the givers hold at the end, worked out
+    /// together too: what leaves one part arrives in the other, and a room swept right through holds what came in last.
+    fn flow(&mut self, ways: &[Way], seconds: f64) {
         let out = out_m3_s_m2();
         let n = self.parts.len();
         // The size of all the ways each part has, m2.
@@ -466,15 +507,15 @@ impl Hull {
         moving.sort_by_key(|&i| ways.iter().filter(|w| w.0 == i || w.1 == i).count());
         let row: Vec<Option<usize>> = (0..n).map(|i| moving.iter().position(|&m| m == i)).collect();
         let last = moving.len();
-        let mut eq = vec![vec![0.0f64; last + 1]; last];
+        let (mut eq, mut gases) = (vec![vec![0.0f64; last + 1]; last], vec![vec![0.0f64; last + 3]; last]);
         // For each way: which side gives, which takes, m3 a second for each kPa between them, and the difference
         // it opens at.
         let mut going: Vec<(usize, usize, f64, f64)> = Vec::with_capacity(ways.len());
-        let (mut leaving, mut change) = (vec![0.0f64; n], vec![Air::NONE; n]);
+        let (mut leaving, mut coming) = (vec![0.0f64; n], vec![0.0f64; n]);
         for _ in 0..slices as usize {
             going.clear();
             leaving.fill(0.0);
-            change.fill(Air::NONE);
+            coming.fill(0.0);
             for (r, &i) in moving.iter().enumerate() {
                 eq[r].fill(0.0);
                 eq[r][r] = self.parts[i].m3 / step;
@@ -484,7 +525,7 @@ impl Hull {
                 let (a, b) = (self.parts[from].air.pressure_kpa(), self.parts[to].air.pressure_kpa());
                 let (give, take, high, low) = if a > b { (from, to, a, b) } else { (to, from, b, a) };
                 let (share, opens) = match flap {
-                    _ if high <= low => continue,
+                    _ if high <= low || high <= NOTHING_KPA => continue,
                     None => (1.0, 0.0),
                     Some((opens, _)) if a >= b || b - a <= opens => continue,
                     Some((opens, wide)) => (((b - a - opens) / (wide - opens)).min(1.0), opens),
@@ -501,27 +542,54 @@ impl Hull {
                 }
                 going.push((give, take, eased, opens));
             }
-            solve(&mut eq);
+            solve(&mut eq, 1);
             let then = |i: usize| row[i].map_or(self.parts[i].air.pressure_kpa(), |r| eq[r][last]);
-            // What goes each way, as m3 of what its giver holds now.
-            let m3 = |&(give, take, eased, opens): &(usize, usize, f64, f64)| {
-                (eased * (then(give) - then(take) - opens)).max(0.0) * step / self.parts[give].air.pressure_kpa()
-            };
-            for g in &going {
-                leaving[g.0] += m3(g) / self.parts[g.0].m3;
+            for (r, &i) in moving.iter().enumerate() {
+                gases[r].fill(0.0);
+                gases[r][r] = self.parts[i].m3 / step;
+                let own = [self.parts[i].air.o2_kpa, self.parts[i].air.co2_kpa, self.parts[i].air.rest_kpa];
+                (0..3).for_each(|g| gases[r][last + g] = self.parts[i].m3 / step * own[g]);
             }
-            for g in &going {
-                let (give, take) = (&self.parts[g.0], &self.parts[g.1]);
-                // Only in a slice so long that a room is swept right through: no more of its old air than it has.
-                let went = m3(g) / leaving[g.0].max(1.0);
-                change[g.0] = change[g.0].plus(give.air, -went / give.m3);
-                change[g.1] = change[g.1].plus(give.air, went / take.m3);
+            for &(give, take, eased, opens) in &going {
+                let (high, low) = (then(give), then(take));
+                // Only in a slice much longer than the game's: one emptied within it gives no more.
+                if high <= NOTHING_KPA {
+                    continue;
+                }
+                // m3 a second of what its giver holds, and the same air at the pressure where it arrives.
+                let m3_s = (eased * (high - low - opens)).max(0.0) / high;
+                leaving[give] += m3_s;
+                coming[take] += m3_s * high / low.max(NOTHING_KPA);
+                if let Some(r) = row[give] {
+                    gases[r][r] += m3_s;
+                }
+                let Some(r) = row[take] else { continue };
+                match row[give] {
+                    Some(c) => gases[r][c] -= m3_s,
+                    None => {
+                        let a = &self.parts[give].air;
+                        [a.o2_kpa, a.co2_kpa, a.rest_kpa].iter().enumerate().for_each(|(g, kpa)| gases[r][last + g] += m3_s * kpa);
+                    }
+                }
             }
-            for (p, c) in self.parts.iter_mut().zip(&change) {
-                p.air = p.air.plus(*c, 1.0);
+            solve(&mut gases, 3);
+            for (r, &i) in moving.iter().enumerate() {
+                self.parts[i].air = Air { o2_kpa: gases[r][last], co2_kpa: gases[r][last + 1], rest_kpa: gases[r][last + 2] };
+                debug_assert!(gases[r][last..].iter().all(|kpa| *kpa >= 0.0), "less than no air in {}: {:?}", self.parts[i].id, self.parts[i].air);
             }
         }
-        change.iter().map(|c| c.pressure_kpa().abs() / step).collect()
+        for (i, p) in self.parts.iter_mut().enumerate() {
+            p.through_m3_s = leaving[i].max(coming[i]);
+        }
+    }
+
+    /// Whether anything drives air through `way` now: a pascal, over what its flap needs.
+    fn driven(&self, &(from, to, _, flap): &Way) -> bool {
+        let (a, b) = (self.parts[from].air.pressure_kpa(), self.parts[to].air.pressure_kpa());
+        match flap {
+            None => (a - b).abs() > NOTHING_KPA,
+            Some((opens, _)) => b - a - opens > NOTHING_KPA,
+        }
     }
 
     /// `seconds` with `holes` open in it.
@@ -531,22 +599,29 @@ impl Hull {
             self.disturb(i);
         }
         if self.parts.iter().all(|p| p.still) {
+            self.parts.iter_mut().for_each(|p| p.through_m3_s = 0.0);
             return;
         }
         // A part at rest that the air now reaches starts from its ring's.
         for i in 0..self.parts.len() {
             self.parts[i].air = self.air_of(i);
         }
-        let speeds = self.flow(&self.ways(holes), seconds);
-        for (i, p) in self.parts.iter_mut().enumerate().filter(|(_, p)| p.m3.is_finite()) {
-            p.still = speeds[i] <= STILL_KPA_S && !holed.contains(&i);
+        let ways = self.ways(holes);
+        self.flow(&ways, seconds);
+        let mut moves = vec![false; self.parts.len()];
+        holed.iter().for_each(|&i| moves[i] = true);
+        for w in ways.iter().filter(|w| self.driven(w)) {
+            (moves[w.0], moves[w.1]) = (true, true);
+        }
+        for (p, moves) in self.parts.iter_mut().zip(moves).filter(|(p, _)| p.m3.is_finite()) {
+            p.still = !moves;
         }
     }
 }
 
-/// Solve `eq`, each row its numbers and then what they come to; the answers are left in the last column. In each
-/// row its own number is the largest, so none has to change places.
-fn solve(eq: &mut [Vec<f64>]) {
+/// Solve `eq`, each row its numbers and then the `sets` of what they come to; the answers are left there. In each
+/// row, or in each column, its own number is the largest, so none has to change places.
+fn solve(eq: &mut [Vec<f64>], sets: usize) {
     let last = eq.len();
     for i in 0..last {
         let (done, below) = eq.split_at_mut(i + 1);
@@ -557,8 +632,10 @@ fn solve(eq: &mut [Vec<f64>]) {
         }
     }
     for i in (0..last).rev() {
-        let known: f64 = (i + 1..last).map(|j| eq[i][j] * eq[j][last]).sum();
-        eq[i][last] = (eq[i][last] - known) / eq[i][i];
+        for set in last..last + sets {
+            let known: f64 = (i + 1..last).map(|j| eq[i][j] * eq[j][set]).sum();
+            eq[i][set] = (eq[i][set] - known) / eq[i][i];
+        }
     }
 }
 
@@ -567,12 +644,21 @@ fn solve(eq: &mut [Vec<f64>]) {
 /// What made a hole.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Cause {
-    /// Somebody attacking the hull.
+    /// Somebody breaking in, or shooting at it.
     Attack,
     Debris,
     Accident,
-    /// People of the fleet, breaking into it.
-    Raid,
+}
+
+/// Who made it. Never which person: a world's list of holes goes to everyone in it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Maker {
+    /// Nobody aboard: debris, a thing that failed, a drill of the world's owner.
+    Nobody,
+    /// One of those attacking.
+    Attacker,
+    /// A person playing, or the crew.
+    Person,
 }
 
 /// One hole: a few dozen bytes, whatever it looks like.
@@ -585,6 +671,7 @@ pub struct Hole {
     pub to: String,
     pub m2: f64,
     pub cause: Cause,
+    pub by: Maker,
     /// The day of the game clock it began on, and the day it was mended, as the ring's other failures
     /// have them (`ship_air::AirEvent`).
     pub began: f64,
@@ -642,7 +729,7 @@ pub struct Now {
 /// Why no hole was made.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NoHole {
-    /// The hull is the fleet's own, and a person of the fleet would have made it.
+    /// The hull is the fleet's own, and a person would have made it.
     OurOwn,
     /// No such hull, or no such part of it.
     NoSuchPart,
@@ -664,12 +751,22 @@ pub struct Sealing {
 
 impl Sealing {
     /// Follow a hull's air: the ship's as its files are read, a derelict's while somebody is near it. One
-    /// followed already, its file read again, keeps the air its parts have.
+    /// followed already, its file read again, keeps the air its parts have, and as they were left the doors whose row
+    /// in the file is the same.
     pub fn put(&mut self, id: &str, mut hull: Hull) {
         if let Some(was) = self.hulls.get(id) {
-            for p in &mut hull.parts {
+            for p in hull.parts.iter_mut().skip(1) {
                 if let Some(old) = was.part(&p.id).map(|i| &was.parts[i]) {
-                    (p.air, p.still) = (old.air, old.still);
+                    // At rest only under its ring: what is outside, or a way through, may be another now.
+                    (p.air, p.still) = (old.air, old.still && p.ring.is_some());
+                }
+            }
+            let mut doors: Vec<&Opening> = was.openings.iter().filter(|o| matches!(o.kind, Kind::Door { .. })).collect();
+            let (then, now) = (&was.parts, &hull.parts);
+            for o in &mut hull.openings {
+                let same = |d: &&Opening| (d.m2, d.filed) == (o.m2, o.filed) && then[d.from].id == now[o.from].id && then[d.to].id == now[o.to].id;
+                if let Some(at) = doors.iter().position(same) {
+                    o.kind = doors.remove(at).kind;
                 }
             }
         }
@@ -686,6 +783,14 @@ impl Sealing {
         self.hulls.get(id)
     }
 
+    /// The wind in a part's narrowest place, metres a second, and no faster than air goes out into space. How hard it
+    /// pushes goes by the part's pressure too. None where its file gives no such place.
+    pub fn wind_in(&self, hull: &str, part: &str) -> Option<f64> {
+        let h = self.hulls.get(hull)?;
+        let p = &h.parts[h.part(part)?];
+        Some((p.through_m3_s / p.narrowest_m2?).min(out_m3_s_m2()))
+    }
+
     /// The part of a hull that point `pos` of the world is in.
     pub fn part_name(&self, hull: &str, pos: glam::DVec3) -> Option<String> {
         let h = self.hulls.get(hull)?;
@@ -693,10 +798,10 @@ impl Sealing {
     }
 
     /// Make a hole of `m2` in `part`, open to `to`. THE ONE WAY a hole is made: a hull of the fleet's
-    /// refuses one its own people would make (docs/design/alien-invasions.md 4.1).
-    pub fn open(&mut self, hull: &str, part: &str, to: &str, m2: f64, cause: Cause, now: Now) -> Result<u32, NoHole> {
+    /// refuses a person's, whatever cause is given (docs/design/alien-invasions.md 4.1).
+    pub fn open(&mut self, hull: &str, part: &str, to: &str, m2: f64, (cause, by): (Cause, Maker), now: Now) -> Result<u32, NoHole> {
         let h = self.hulls.get(hull).ok_or(NoHole::NoSuchPart)?;
-        if h.fleet && cause == Cause::Raid {
+        if h.fleet && by == Maker::Person {
             return Err(NoHole::OurOwn);
         }
         if part == to || part == SPACE || h.part(part).is_none() || h.part(to).is_none() {
@@ -707,7 +812,7 @@ impl Sealing {
         }
         self.last += 1;
         let (hull, part, to) = (hull.to_string(), part.to_string(), to.to_string());
-        self.holes.push(Hole { id: self.last, hull, part, to, m2, cause, began: now.day, speeds: vec![(now.day, now.clock_speed.max(0.01))], mended: None });
+        self.holes.push(Hole { id: self.last, hull, part, to, m2, cause, by, began: now.day, speeds: vec![(now.day, now.clock_speed.max(0.01))], mended: None });
         Ok(self.last)
     }
 
@@ -728,15 +833,41 @@ impl Sealing {
         self.holes.extend(holes);
     }
 
-    /// Open or shut every door between two parts. False when there is none, or none that works.
-    pub fn set_door(&mut self, hull: &str, a: &str, b: &str, to_open: bool) -> bool {
+    /// How far open the door between two parts is, and whether it works. None when there is none.
+    pub fn door(&self, hull: &str, a: &str, b: &str) -> Option<(f64, DoorState)> {
+        let h = self.hulls.get(hull)?;
+        let (a, b) = (h.part(a)?, h.part(b)?);
+        h.openings.iter().filter(|o| o.joins(a, b)).find_map(|o| match o.kind {
+            Kind::Door { open, state } => Some((open, state)),
+            _ => None,
+        })
+    }
+
+    /// Move every door between two parts that works, to `open`. False when there is none.
+    pub fn set_door(&mut self, hull: &str, a: &str, b: &str, open: f64) -> bool {
+        self.doors(hull, a, b, |is| (is.1 == DoorState::Works).then_some((open, is.1)))
+    }
+
+    /// What `by` did to the doors between two parts, whatever state they were in: jammed, welded, broken in,
+    /// cut free or mended. A person breaks no way out of a fleet ship, as they make no hole in one: a door to the
+    /// outside is left no further open than it was. (Opening one that works is `set_door`; that a lock opens one
+    /// door at a time is rung 6 of the design.)
+    pub fn door_becomes(&mut self, hull: &str, (a, b): (&str, &str), open: f64, state: DoorState, by: Maker) -> bool {
+        let kept = by == Maker::Person && (a == SPACE || b == SPACE) && self.hulls.get(hull).is_some_and(|h| h.fleet);
+        self.doors(hull, a, b, |(was, _)| (!kept || open <= was).then_some((open, state)))
+    }
+
+    /// Change the doors between two parts to what `to` says of each, None to leave it.
+    fn doors(&mut self, hull: &str, a: &str, b: &str, to: impl Fn((f64, DoorState)) -> Option<(f64, DoorState)>) -> bool {
         let Some(h) = self.hulls.get_mut(hull) else { return false };
         let (Some(a), Some(b)) = (h.part(a), h.part(b)) else { return false };
         let mut moved = false;
-        for o in h.openings.iter_mut().filter(|o| (o.from, o.to) == (a, b) || (o.from, o.to) == (b, a)) {
-            if let Kind::Door { open, works: true } = &mut o.kind {
-                *open = to_open;
-                moved = true;
+        for o in h.openings.iter_mut().filter(|o| o.joins(a, b)) {
+            if let Kind::Door { open, state } = &mut o.kind {
+                if let Some((o, s)) = to((*open, *state)).filter(|d| d.0.is_finite()) {
+                    (*open, *state) = (o.clamp(0.0, 1.0), s);
+                    moved = true;
+                }
             }
         }
         if moved {

@@ -11,7 +11,7 @@ use super::{Caller, Inputs, Ran, Refusal};
 use crate::relay::handlers::ship_air_events::{announce, kinds};
 use crate::relay::relay::RelayState;
 use crate::relay::handlers::game_state::GameWorld;
-use humanity_systems::sealing::{Cause, Hull, NoHole};
+use humanity_systems::sealing::{Cause, Hull, Maker, NoHole};
 use humanity_systems::ship_air::world_ship_rings;
 
 /// What a panel draws: each event, its ring as a person counts it from the bow, and each hole.
@@ -73,7 +73,7 @@ pub async fn hole(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) -> Re
     let part = format!("{}-{}-{}", inputs.text("kind").unwrap_or_default(), count("ring"), count("number"));
     let wide: f64 = inputs.text("wide").and_then(|w| w.parse().ok()).unwrap_or(0.0);
     let mut world = state.game_world.write().await;
-    let id = world.air_hole(&ship, &part, wide * wide, Cause::Accident).map_err(|why| {
+    let id = world.air_hole(&ship, &part, wide * wide, (Cause::Accident, Maker::Nobody)).map_err(|why| {
         Refusal::bad(match why {
             NoHole::TooMany => "The ship has had too many holes these two years to keep count of another.".to_string(),
             NoHole::NoSize => "Say how wide the hole is.".to_string(),

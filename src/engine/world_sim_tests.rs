@@ -204,7 +204,7 @@ fn a_person_under_the_homes_breathes_the_halls_air() {
     assert!((whole.co2_ppm / street.co2_ppm - 1.0).abs() < 1.0e-3 && whole.ambient_temp_c == street.ambient_temp_c, "the ring's air: {whole:?} and {street:?}");
     let far_below = breathe(&mut home, commons - glam::Vec3::Y * 200.0);
     assert!(far_below.pressure_kpa == 0.0, "outside the hull there is none: {far_below:?}");
-    sealing::with(&home.sim.data_store, |s| s.open(sealing::SHIP, &part, sealing::SPACE, 100.0, sealing::Cause::Attack, sealing::Now { day: 0.0, clock_speed: 1.0 })).unwrap().expect("a hole");
+    sealing::with(&home.sim.data_store, |s| s.open(sealing::SHIP, &part, sealing::SPACE, 100.0, (sealing::Cause::Attack, sealing::Maker::Attacker), sealing::Now { day: 0.0, clock_speed: 1.0 })).unwrap().expect("a hole");
     for _ in 0..600 {
         sealing::with(&home.sim.data_store, |s| s.step(1.0));
     }

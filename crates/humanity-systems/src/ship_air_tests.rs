@@ -448,7 +448,7 @@ fn a_hole_takes_the_tonnes_the_design_says() {
 }
 
 fn hole(id: u32, part: &str, m2: f64, began: f64, mended: Option<f64>, clock_speed: f64) -> Hole {
-    Hole { id, hull: sealing::SHIP.into(), part: part.into(), to: sealing::SPACE.into(), m2, cause: sealing::Cause::Debris, began, speeds: vec![(began, clock_speed)], mended }
+    Hole { id, hull: sealing::SHIP.into(), part: part.into(), to: sealing::SPACE.into(), m2, cause: sealing::Cause::Debris, by: sealing::Maker::Nobody, began, speeds: vec![(began, clock_speed)], mended }
 }
 
 /// THE SPARE AIR MAKES UP FOR A HOLE until it is gone, then the pressure falls for the whole ring and only that ring;

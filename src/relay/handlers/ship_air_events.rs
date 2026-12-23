@@ -17,7 +17,7 @@
 
 use std::sync::Arc;
 
-use humanity_systems::sealing::{Cause, Hull, NoHole, Now, Sealing, SHIP, SPACE};
+use humanity_systems::sealing::{Cause, Hull, Maker, NoHole, Now, Sealing, SHIP, SPACE};
 use humanity_systems::ship_air::{AirEvent, FailureKind, ShipAirData};
 use humanity_systems::time;
 
@@ -81,13 +81,13 @@ impl GameWorld {
 
     /// A hole of `m2` to space in `part` of the ship (`hull` is the ship as built), now. Gives back its number.
     /// One that is refused changes nothing.
-    pub fn air_hole(&mut self, hull: &Hull, part: &str, m2: f64, cause: Cause) -> Result<u32, NoHole> {
+    pub fn air_hole(&mut self, hull: &Hull, part: &str, m2: f64, made: (Cause, Maker)) -> Result<u32, NoHole> {
         let now = self.air_now();
         // The one way a hole is made is `Sealing::open`'s, with its rules.
         let mut ship = Sealing::default();
         ship.put(SHIP, hull.clone());
         ship.set_ship_holes(self.air_holes.clone());
-        let id = ship.open(SHIP, part, SPACE, m2, cause, now)?;
+        let id = ship.open(SHIP, part, SPACE, m2, made, now)?;
         let mut holes = ship.holes;
         holes.retain(|h| h.mended.map_or(true, |m| now.day - m < KEPT_DAYS));
         if holes.len() > MOST_HOLES {
@@ -175,8 +175,8 @@ mod tests {
         let mut world = GameWorld::new();
         world.time_scale = 1.0;
         world.game_time = 10.0 * 86_400.0;
-        let open = world.air_hole(&ship, "hall-1-3", 1.0, Cause::Attack).expect("a hole");
-        let patched = world.air_hole(&ship, "strip-2-4", 16.0, Cause::Debris).expect("another");
+        let open = world.air_hole(&ship, "hall-1-3", 1.0, (Cause::Attack, Maker::Attacker)).expect("a hole");
+        let patched = world.air_hole(&ship, "strip-2-4", 16.0, (Cause::Debris, Maker::Nobody)).expect("another");
         world.game_time = 11.0 * 86_400.0;
         assert!(world.air_patch(patched) && !world.air_patch(patched) && !world.air_patch(99));
         assert!(world.run_clock_at(72.0) && !world.run_clock_at(72.0), "the open one is told once");
@@ -202,15 +202,15 @@ mod tests {
         let ship = Hull::of_ship(&humanity_core::storage::data_dir()).expect("the ship's parts");
         let mut world = GameWorld::new();
         for i in 0..MOST_HOLES as u32 {
-            assert_eq!(world.air_hole(&ship, "hall-1-3", 0.01, Cause::Debris), Ok(i + 1));
+            assert_eq!(world.air_hole(&ship, "hall-1-3", 0.01, (Cause::Debris, Maker::Nobody)), Ok(i + 1));
             assert!(world.air_patch(i + 1));
         }
         let kept = world.air_holes.clone();
-        assert_eq!(world.air_hole(&ship, "hall-1-3", 0.01, Cause::Debris), Err(NoHole::TooMany));
+        assert_eq!(world.air_hole(&ship, "hall-1-3", 0.01, (Cause::Debris, Maker::Nobody)), Err(NoHole::TooMany));
         world.game_time = 800.0 * 86_400.0;
-        assert_eq!(world.air_hole(&ship, "hall-9-3", 0.01, Cause::Debris), Err(NoHole::NoSuchPart));
+        assert_eq!(world.air_hole(&ship, "hall-9-3", 0.01, (Cause::Debris, Maker::Nobody)), Err(NoHole::NoSuchPart));
         assert_eq!(world.air_holes, kept, "a refused hole changed the list");
-        assert_eq!(world.air_hole(&ship, "hall-1-3", 0.01, Cause::Debris), Ok(MOST_HOLES as u32 + 1));
+        assert_eq!(world.air_hole(&ship, "hall-1-3", 0.01, (Cause::Debris, Maker::Nobody)), Ok(MOST_HOLES as u32 + 1));
         assert_eq!(world.air_holes.len(), 1, "the old ones go with the next");
     }
 

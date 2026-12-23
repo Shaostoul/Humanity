@@ -1460,11 +1460,17 @@ is found there is the raid plan's (alien-invasions.md section 13).
 
 - **A hull is parts joined by openings.** An opening is one that nothing shuts (a ramp), a flap the air pushes
   open from its own side, or a door. The ship's halls and strips take their size from its generator; a
-  derelict's file writes every size out, with `Door(open, works)` for doors that may be dead.
+  derelict's file writes every size out. A door there stands open by any share of its width, and works, is stuck, is
+  welded or is broken: only one that works moves, until somebody frees, cuts or replaces it.
+  The ship's own halls and strips have no doors yet (rung 5).
+- **What is outside a hull** is space, unless its file says it stands in air, as a base on a planet does. A holed room
+  there comes to the pressure outside, and thicker air comes in.
+- **The wind in a room or a corridor** is what goes through it over its narrowest place, where its file gives one.
 - **A hole** is a few dozen bytes: its number, the hull, the part it is in, what it opens to, its area, what made it
-  (an attack, debris, an accident, a raid), when it opened and when it was mended. Its shape and place are the
+  (an attack, debris or an accident) and who (nobody, an attacker or a person, never which person), when it opened and when it was mended. Its shape and place are the
   damage record's ([ship-geometry.md](ship-geometry.md) section 6), by the same number.
-- **One function makes a hole, and it refuses one that people of the fleet would make in a fleet ship.** A match in
+- **One function makes a hole, and it refuses one that a person makes in a fleet ship, whatever cause is
+  given.** A match in
   the Arena never touches the ship's hull: it is a hull of its own, gone when the match is over.
 - **Air goes through by the pressure's own law:** 119 m3 a second for each m2 until the far side holds 53% of the
   near side's pressure, then less until they are even. Every gas goes by its share, and what leaves one part
@@ -1477,12 +1483,13 @@ is found there is the raid plan's (alien-invasions.md section 13).
   then a light head, as 12.6 says. The halls and strips are in none of the ship's zones, so the hull is asked for
   anyone aboard who is in none.
 - **A data file saved while the game runs keeps every hole.** The ship's parts are read again with the other lists;
-  the holes and the air are kept apart from them, from the start of the program.
-- **Not yet:** a hall is even all through, so the wind near a hole is known (`wind_m_s`) and nothing is pushed.
-- **Asked for by [alien-invasions.md](alien-invasions.md), and still to build:** a hole that says who made it, so one a
-  person makes in a fleet ship is refused whatever cause is written; a door that can stand partly open, stick or be
-  welded; what is outside a hull, because a base can stand in air; and a room's narrowest cross-section, for the wind
-  in a corridor.
+  the holes and the air are kept apart from them, from the start of the program. A door stays
+  as it was left, unless its own row in the file was changed.
+- **Not yet:** a hall is even all through, so the wind near a hole is known (`wind_m_s`) and nothing is pushed. Air
+  moves only from a higher pressure to a lower one, so through an opening between two rooms at the same pressure
+  nothing mixes: a room open to a planet's thinner air goes down to its pressure and keeps its own oxygen.
+- **Asked for by [alien-invasions.md](alien-invasions.md):** all of it is built but smoke and other gases, which come
+  with whatever makes them. Air is oxygen, carbon dioxide and the rest.
 
 **How rung 3 works** (`ship_air.rs`, `crates/humanity-systems/src/sealing.rs`, the server's
 `handlers/ship_air_events.rs`):
