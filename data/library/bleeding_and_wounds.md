@@ -24,8 +24,9 @@ If it is the first one, do this now and read the rest later:
 2. **Press on it. Hard.** On the spot the blood is coming from, your whole
    weight if that is what it takes, and do not lift your hands to look.
    (Something stuck in the wound: leave it in and press around it. An
-   injured eye, or a skull that may be broken: do not press, cover it. The
-   neck: press with your fingers only, and wrap nothing around it.)
+   injured eye, a skull that may be broken, or organs showing through the
+   wound: do not press, cover it. The neck: press with your fingers only,
+   and wrap nothing around it.)
 3. **If pressure alone does not stop it and it is an arm or a leg, use a
    tourniquet** two to three inches (five to eight centimetres) above the
    wound, on the side toward the heart and never over a joint, tightened
@@ -1807,7 +1808,8 @@ restated in our own words.
   leaving the washing of a heavily bleeding bite to the hospital, not
   judging an animal by its looks, getting help within the hour for a bite,
   keeping bleach and household glue off a wound, that many countries give
-  adults no tetanus booster, and who should be seen the same day.
+  adults no tetanus booster, and who needs an ambulance and who should be
+  seen the same day.
 - **That a correctly applied tourniquet is painful.** Stated in the text
   as an observation, because none of the federal materials opened here
   says it in those words. What they do say, and what the guide relies on

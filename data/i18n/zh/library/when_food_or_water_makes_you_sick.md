@@ -204,7 +204,7 @@ NIDDK 说，大多数食物中毒是由病毒、细菌和寄生虫引起的（�
 
 ### 完全停水
 
-水龙头干脆不出水时，危险就不一样了。喝储存的水，或者你处理过的水（[《安全储水》](/library#storing-water-safely)、[《让水变得可以安全饮用》](/library#making-water-safe-to-drink)）。继续用肥皂洗手，用水壶倒水，或者用自制的脚踏式简易水龙头（tippy tap）（[《洗手与卫生》](/library#handwashing-and-hygiene)讲了怎样做一个，以及为什么洗手的水不必是饮用水）。如果同时还停了电，冰箱不打开，大约能让食物保持低温 4 小时，装满的冷冻室大约能保持 48 小时；冰箱里容易变质的食物，如果在高于 4 °C（40 °F）的温度下放了 4 小时或更久，就要扔掉（平时放在外面的食物，仍然只有上文说的 2 小时，气温超过 32 °C（90 °F）时只有 1 小时）（FDA；其余的内容在[《没有冰箱时的冷藏》](/library#cold-storage-without-a-fridge)里）。
+水龙头干脆不出水时，危险就不一样了。喝储存的水，或者你处理过的水（[《安全储水》](/library#storing-water-safely)、[《让水变得可以安全饮用》](/library#making-water-safe-to-drink)）。继续用肥皂洗手，用水壶倒水，或者用自制的脚踏式简易水龙头（tippy tap）（[《洗手与卫生》](/library#handwashing-and-hygiene)讲了怎样做一个，以及为什么洗手的水不必是饮用水）。如果同时还停了电，冰箱不打开，大约能让食物保持低温 4 小时，装满的冷冻室大约能保持 48 小时；冰箱里容易变质的食物，如果在高于 4 °C（40 °F）的温度下放了 4 小时或更久，就要扔掉（放在冰箱外面、室温下的食物，仍然只有上文说的 2 小时，气温超过 32 °C（90 °F）时只有 1 小时）（FDA；其余的内容在[《没有冰箱时的冷藏》](/library#cold-storage-without-a-fridge)里）。
 
 <!-- made_from fded99 Telling someone about it -->
 ## 告诉该知道的人
