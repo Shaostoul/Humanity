@@ -311,13 +311,14 @@ card says it in a line. A test makes sure none is left out.
 |---|---|---|
 | **Printed** | one material, no moving parts: tools, cutlery, pots, hinges, brackets, jars, statues, blades, helmets, plate and mail | it is |
 | **Printed, then put together at home** | weapons, armor and ammunition of several materials: bows, guns, spears, shields, arrows, padded coats | the printers make the metal, plastic and ceramic parts, the wood, cloth and leather are cut to fit, and the workbench joins them (`data/printing/put_together.ron`) |
-| **Printed, then assembled** | machines, vehicles, lamps, locks | many materials; a recipe lists them |
+| **Printed, then assembled** | machines, vehicles, power tools, lamps, thermometers, instruments | many materials; `put_together.ron` or a recipe lists them |
 | **Drawn, rolled or forged** | electrical wire, cable, rope wire, springs, sheet | printing sets metal from a melt; drawing makes it three times as strong (1,960 MPa against 653 to 670) |
 | **Grown** | food, wood, cotton, leather, medicine from plants | living cells do the work; the garden, the orchard and the animals |
-| **Woven, sewn, cured** | cloth, clothing, rubber | the strength is in the threads |
+| **Spun, woven, sewn, cured** | thread, cloth, clothing, bags, blankets, rubber | the strength is in the threads: the sewing machine and the loom make them |
 | **The ship's fab** | chips, screens, solar cells, batteries' cells | they need a clean factory; [home-grid.md](home-grid.md) already says so |
-| **Mixed** | medicine, glue, powder, propellant | chemistry, at its own bench |
-| **Not made here** | alien and creature parts, a found stone | found, never made |
+| **Mixed** | glue, paint, soap, garden mixes | chemistry, at its own bench |
+| **Found** | alien and creature parts, a found stone, crude oil | found, never made |
+| **Not made at home** | the twenty things listed below | each card says why, and the trading post sells it |
 
 - **Hand crafts stay as skills people learn.** The forge, the bench, the wheel and the needle keep their
   recipes, corrected by weight. Printing is the quick way, not the only way, and the only way to a
@@ -329,6 +330,24 @@ card says it in a line. A test makes sure none is left out.
   mode a kit asks for printed parts by weight (`steel_parts_g` and five more), which the printers make half a kilogram at a
   time; in Simplified it asks for the beads and its card says the parts come first. Nothing goes in or comes out
   that the scales do not count: a plank bigger than the haft leaves its rest as sawdust.
+- **So is everything else** (the Orchestrator's brief, 2026-12-22: "clothes, power tools, books and the rest all get a
+  home recipe, using the same table as the weapons where it fits"). `put_together.ron` now names the machine each kind
+  of thing is really made on, and works out a recipe for whatever a line fits that has none: the sewing machine, the
+  loom, the electronics bench, the kiln, the anvil or the workbench. Vehicles, food and soap have rows in
+  `recipes.csv`. The rolling mill rolls whole sheets and rails. A test refuses an item that has neither a recipe nor a
+  reason.
+- **What a home cannot make, and why.** From a mine or a chemical plant: salt, lye, potassium bicarbonate, iron
+  phosphate slug bait. From a laboratory, because every dose is measured: antibiotics, antidote, antivenom, stimulant,
+  vitamins, rehydration salts, fluoride toothpaste. From a person: a blood pack and a blood bag. Alive, so it breeds:
+  Bt spray, predatory mites, cucumeris mites, encarsia wasps, a bumblebee colony. From a cannery: a whole meal in a
+  tin (a home preserves in jars, by tested recipes). And gunpowder: it is an explosive, and the game does not say how
+  one is made. Chips, screens and cells are made in the ship's clean factory, as above.
+- **Salt and lye are what a home leans on the post for most.** Counted from the recipes, another 100 things need
+  one of the twenty somewhere on the way: leather is tanned with salt, and so is every belt, boot and holster made from it;
+  cheese, jerky and antiseptic take salt; soap takes lye.
+- **Thread stands between fiber and cloth.** Spinning gives thread, by hand; the loom weaves thread into cloth. Both
+  are counted by weight. What is lost on the way (5% of the fiber as fluff, 2.5% of the thread at the loom, three
+  eighths of a fleece as grease and dirt) is the plan's guess.
 - **What the game does not say:** these are things in a game, so a gun's recipe is its materials by weight and
   no more, and a round lists only its metal and plastic. How a real one is made or loaded is left out on
   purpose. Lead is as rare in rock as silver, so shot and pellets are cast in iron.

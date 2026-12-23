@@ -1662,6 +1662,8 @@
         ("cook_cheese", "warming milk to culture it is cheesemaking, fermenting's procedure"),
         ("cook_coffee", "roasting coffee beans is not a dish and carries no food-safety line"),
         ("cook_sugar", "refining sugar is a process, not a dish"),
+        ("cook_tea", "drying tea leaves is not a dish and carries no food-safety line"),
+        ("mix_energy_drink", "sweet coffee sealed cold is a drink, not a dish"),
     ],
 
     meal_quality_levels: [

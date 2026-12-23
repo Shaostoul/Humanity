@@ -200,16 +200,15 @@ for (const [category, p] of machineMade) {
   });
 }
 
-// What a person puts together from printed parts, for everything of several materials that recipes.csv has no
-// recipe for at the same bench or by hand.
-const atTheBench = lines.map(splitRow).filter((f) => ['', 'none', tables.kits.station].includes(f[col.station_required]));
-for (const k of kits(tables, itemObjects, new Set(atTheBench.map((f) => f[col.outputs].split(/[|:]/)[0])))) {
+// What a person puts together, for everything recipes.csv has no recipe for, but at a station a new home has not.
+const atHome = lines.map(splitRow).filter((f) => !tables.kits.not_at_home.includes(f[col.station_required]));
+for (const k of kits(tables, itemObjects, new Set(atHome.map((f) => f[col.outputs].split(/[|:]/)[0])))) {
   const goods = (list) => list.map(([id, qty]) => ({ id, label: nameOf(id), qty }));
   recipes.push({
     id: k.id,
     name: k.name,
     named: k.template,
-    category: 'assembly',
+    category: k.category,
     inputs: goods(k.inputs),
     outputs: goods(k.outputs),
     craft_time_sec: k.seconds,

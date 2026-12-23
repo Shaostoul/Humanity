@@ -187,6 +187,7 @@
     (id: "honeycomb_0",       name: "Honeycomb",          category: "food_raw",        base_value: 29,   weight_kg: 3.05,  description: "One deep hive frame's capped comb, for crushing and straining"),
     (id: "salt_food_0",       name: "Salt",               category: "food_raw",        base_value: 2,    weight_kg: 0.5,   description: "Mineral salt for preservation and flavor"),
     (id: "sugar_0",           name: "Sugar",              category: "food_raw",        base_value: 3,    weight_kg: 0.5,   description: "Refined cane sugar"),
+    (id: "canned_food_0",     name: "Canned Food",        category: "food_processed",  base_value: 4,    weight_kg: 0.4,   description: "A meal cooked and sealed in its tin at a cannery"),
     (id: "flour_0",           name: "Flour",              category: "food_processed",  base_value: 2,    weight_kg: 0.5,   description: "Milled wheat for baking"),
     (id: "bread_0",           name: "Bread",              category: "food_processed",  base_value: 3,    weight_kg: 0.4,   description: "Baked loaf, reliable sustenance"),
     (id: "cheese_0",          name: "Cheese",             category: "food_processed",  base_value: 5,    weight_kg: 0.3,   description: "Aged dairy product, long shelf life"),
@@ -306,9 +307,14 @@
     (id: "painkillers_0",     name: "Painkillers",        category: "medical",         base_value: 1,    weight_kg: 0.05,  description: "Analgesic tablets for pain management"),
     (id: "ors_sachet_0",      name: "Oral Rehydration Salts", category: "medical",     base_value: 1,    weight_kg: 0.022, description: "One sachet to mix into a litre of drinking water for vomiting or diarrhoea"),
     (id: "splint_0",          name: "Splint",             category: "medical",         base_value: 5,    weight_kg: 0.3,   description: "Rigid support for broken bones"),
-    (id: "blood_pack_0",      name: "Blood Pack",         category: "medical",         base_value: 30,   weight_kg: 0.5,   description: "Synthetic blood for emergency transfusion"),
+    (id: "blood_pack_0",      name: "Blood Pack",         category: "medical",         base_value: 30,   weight_kg: 0.5,   description: "Donated blood for emergency transfusion"),
     (id: "surgical_kit_0",    name: "Surgical Kit",       category: "medical",         base_value: 100,  weight_kg: 2.0,   description: "Precision instruments for field surgery"),
     (id: "stim_pack_0",       name: "Stim Pack",          category: "medical",         base_value: 5,    weight_kg: 0.1,   description: "Adrenaline injector for combat revival"),
+    // What no home makes (data/printing/made_how.ron says why on each one's card). Their prices are this plan's guess.
+    (id: "stimulant_0",       name: "Stimulant",          category: "medical",         base_value: 4,    weight_kg: 0.02,  description: "One measured dose of adrenaline"),
+    (id: "vitamins_0",        name: "Vitamins",           category: "medical",         base_value: 6,    weight_kg: 0.05,  description: "Daily multivitamin tablets"),
+    (id: "blood_bag_0",       name: "Blood Bag",          category: "medical",         base_value: 30,   weight_kg: 0.5,   description: "Donated blood in a bag"),
+    (id: "toothpaste_0",      name: "Toothpaste",         category: "medical",         base_value: 2,    weight_kg: 0.14,  description: "Fluoride toothpaste, a 100 ml tube"),
 
     // =========================================================================
     // ELECTRONICS, Components and devices

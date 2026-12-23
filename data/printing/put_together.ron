@@ -1,17 +1,22 @@
-// Things a person puts together at the workbench from printed parts (docs/design/ore-to-parts.md section 6,
-// 2026-12-22; crates/humanity-systems/src/kits.rs). Nobody writes a recipe for a musket: the game works one
-// out for everything data/printing/made_how.ron sorts as `kit: true`, from the thing's own weight and what it
-// is made of. Edit this in Notepad and save: the game reads it again.
+// What a person makes by hand out of several materials (docs/design/ore-to-parts.md section 6, 2026-12-22;
+// crates/humanity-systems/src/kits.rs). Nobody writes a recipe for a musket or a jacket: the game works one out
+// for everything a line below fits, from the thing's own weight and what it is made of. Edit this in Notepad and
+// save: the game reads it again.
 //
-// `from`   what each material goes in as. Metal, plastic and ceramic parts come off the home's printers
-//          first: in Realistic the recipe asks for printed parts (data/feedstock/forms.ron, `printed`), and in
-//          Simplified for the material they are printed from.
-// `rest`   what is left of a thing that only comes whole: a bow does not use up its plank.
-// `kits`   read from the top; a thing takes the FIRST line that fits it, as in made_how.ron.
-//          `of`     its materials, as shares of its weight that come to 1.
-//          `with`   whole things that go in as well. Their weight comes off first.
-//          `makes`  how many are made at a time, when one alone is too small to bother with.
-//          `skill`  when it is not the bench's own: a coat is sewn.
+// `stations`  where they are made, the skill each takes and teaches, the page of the recipe book it is on, and what
+//            the card says. A line that names no `station` is made at the first one, `station`.
+// `not_at_home` stations the home a person starts in has not: what is only made there can be put together as well.
+// `from`     what each material goes in as. Metal, plastic and ceramic parts come off the home's printers
+//            first: in Realistic the recipe asks for printed parts (data/feedstock/forms.ron, `printed`), and in
+//            Simplified for the material they are printed from.
+// `rest`     what is left of a thing that only comes whole: a bow does not use up its plank.
+// `kits`     read from the top; a thing takes the FIRST line that fits it, as in made_how.ron.
+//            `of`      its materials, as shares of its weight that come to 1.
+//            `with`    whole things that go in as well. Their weight comes off first; where they are all of it,
+//                      `of` is left empty.
+//            `makes`   how many are made at a time, when one alone is too small to bother with.
+//            `station` when it is not made at the workbench.
+//            `skill`   when it is not the station's own: a coat is sewn wherever it is made.
 //
 // THE SHARES ARE THIS PLAN'S GUESS, from what each thing's description says it is made of. Nobody weighed one.
 //
@@ -19,22 +24,30 @@
 // a real one is made or loaded: that is left out on purpose. Lead is as rare in asteroid rock as silver
 // (docs/reference/findings/2026-12-22-real-ore-and-printing.md), so what is cast in lead on Earth is iron here.
 //
-// A thing recipes.csv already has a recipe for at this bench, or by hand, keeps that one, and none is worked
-// out. One that is forged can be put together as well: the home a person starts in has no forge.
+// What a printer makes whole is not made here, nor is a thing recipes.csv already has a recipe for, unless that is
+// only made at a station a new home has not.
 (
     // What it is called in the recipe book; {item} is the thing's own name.
     name: "Make {item}",
     station: "workbench_0",
-    // The skill it takes and teaches; a line below may name its own.
-    skill: "mechanics",
+    stations: {
+        "workbench_0": (skill: "mechanics", category: "assembly", about: "A person cuts it to fit and puts it together at the workbench."),
+        "sewing_machine_0": (skill: "tailoring", category: "textile", about: "A person cuts it out and sews it together at the sewing machine."),
+        "loom_0": (skill: "textiles", category: "textile", about: "A person weaves it on the loom."),
+        "electronics_bench_0": (skill: "electronics", category: "electronics", about: "A person fits its circuits into its case at the electronics bench."),
+        "kiln_0": (skill: "ceramics", category: "crafting", about: "A person shapes it, and the heat of the kiln sets it hard."),
+        "anvil_station_0": (skill: "smithing", category: "crafting", about: "A person shapes it at the anvil."),
+    },
+    not_at_home: ["forge_0"],
     seconds: 30,
-    about: "A person fits its parts together at the workbench.",
     from: {
         "steel": "steel_beads_g",
         "iron": "iron_beads_g",
         "aluminum": "aluminum_beads_g",
         "bronze": "bronze_beads_g",
         "brass": "brass_beads_g",
+        "stainless_steel": "stainless_steel_beads_g",
+        "silver": "silver_beads_g",
         "copper": "copper_beads_g",
         "plastic": "plastic_pellets_g",
         "rubber": "rubber_pellets_g",
@@ -43,11 +56,16 @@
         "carbon": "graphite_g",
         // Stone tools are cast from what the refinery leaves: a dark glass that takes an edge.
         "stone": "slag_g",
+        "fiberglass": "glass_fiber_g",
+        "granite": "stone_raw_0",
+        // Paper is pressed out of loose fiber.
+        "fiber": "fiber_g",
+        "thread": "thread_g",
         "cloth": "cloth_g",
         "leather": "leather_g",
         "wood": "wood_plank_0",
     },
-    rest: {"wood_plank_0": "sawdust_0"},
+    rest: {"wood_plank_0": "sawdust_0", "stone_raw_0": "gravel_0"},
     kits: [
         // ── Guns: metal and a stock.
         (of: {"bronze": 0.5, "wood": 0.4, "iron": 0.1}, kinds: ["weapon/artillery"]),
@@ -117,15 +135,13 @@
         (of: {"iron": 0.9, "leather": 0.1}, items: ["lamellar_iron_0", "laced_plate_cuirass_0", "sode_0", "manica_0", "mail_mittens_0"]),
         (of: {"iron": 0.6, "cloth": 0.4}, items: ["suneate_0", "haidate_0"]),
         (of: {"ceramic": 0.7, "plastic": 0.3}, kinds: ["clothing/body_armor"], materials: ["ceramic"]),
-        // Woven or pressed from strong plastic thread.
-        (of: {"plastic": 1.0}, skill: Some("tailoring"), kinds: ["clothing/*"], materials: ["aramid", "uhmwpe", "nylon", "polycarbonate"]),
+        // Pressed from many sheets of strong plastic.
+        (of: {"plastic": 1.0}, items: ["plate_pe_rf1_0"]),
         (of: {"rubber": 1.0}, items: ["trauma_pad_0"]),
         (of: {"leather": 0.6, "ceramic": 0.4}, skill: Some("tailoring"), items: ["helmet_boar_tusk_0"]),
         (of: {"cloth": 0.8, "brass": 0.2}, skill: Some("tailoring"), items: ["crest_horsehair_0"]),
         (of: {"brass": 1.0}, items: ["maedate_0"]),
         (of: {"iron": 0.8, "cloth": 0.2}, items: ["helmet_counterweight_0"]),
-        (of: {"cloth": 1.0}, skill: Some("tailoring"), kinds: ["clothing/*"], materials: ["linen", "cotton", "wool", "plant_fiber"]),
-        (of: {"leather": 1.0}, skill: Some("tailoring"), kinds: ["clothing/*"], materials: ["leather", "rawhide"]),
 
         // ── What goes on a weapon. Sights are a tube and its lenses; the lit ones have a circuit board.
         (of: {"aluminum": 0.8, "glass": 0.2}, with: {"circuit_board_0": 1}, items: ["red_dot_sight_0", "holographic_sight_0", "laser_aiming_module_0"]),
@@ -134,14 +150,123 @@
         (of: {"steel": 0.2, "leather": 0.65, "wood": 0.15}, skill: Some("tailoring"), items: ["scabbard_sword_0", "kukri_scabbard_0"]),
         (of: {"leather": 0.7, "wood": 0.3}, skill: Some("tailoring"), items: ["cartridge_box_0"]),
         (of: {"leather": 1.0}, skill: Some("tailoring"), kinds: ["weapon/accessory"], materials: ["leather", "rawhide", "horn"]),
-        (of: {"cloth": 1.0}, skill: Some("tailoring"), kinds: ["weapon/accessory"], materials: ["cotton", "canvas"]),
+        (of: {"cloth": 1.0}, station: Some("sewing_machine_0"), kinds: ["weapon/accessory"], materials: ["cotton", "canvas"]),
         (of: {"brass": 0.5, "cloth": 0.5}, items: ["pull_through_0"]),
         (of: {"brass": 1.0}, makes: 50, items: ["nocking_point_0"]),
         (of: {"brass": 1.0}, kinds: ["weapon/accessory"], materials: ["brass"]),
         (of: {"carbon": 0.5, "plastic": 0.3, "steel": 0.2}, items: ["bow_stabiliser_0"]),
         (of: {"rubber": 1.0}, kinds: ["weapon/accessory"], materials: ["rubber"]),
         (of: {"plastic": 1.0}, makes: 50, items: ["d_loop_0"]),
-        (of: {"plastic": 1.0}, skill: Some("tailoring"), kinds: ["weapon/accessory"], materials: ["nylon", "pvc", "polycarbonate"]),
+        (of: {"plastic": 1.0}, items: ["viewport_ballistic_0"]),
+        (of: {"plastic": 1.0}, station: Some("sewing_machine_0"), kinds: ["weapon/accessory"], materials: ["nylon", "pvc"]),
         (of: {"wood": 1.0}, skill: Some("woodworking"), kinds: ["weapon/accessory"]),
+
+        // ── Clothes and bags, at the sewing machine. Nylon, polyester, fleece and aramid are thread spun out of plastic.
+        (of: {"plastic": 0.65, "cloth": 0.35}, station: Some("sewing_machine_0"), items: ["lab_coat_0"]),
+        (of: {"plastic": 0.8, "cloth": 0.2}, station: Some("sewing_machine_0"), items: ["pillow_0"]),
+        (of: {"plastic": 0.9, "rubber": 0.1}, station: Some("sewing_machine_0"), items: ["hazmat_suit_0"]),
+        (of: {"rubber": 0.8, "plastic": 0.2}, station: Some("sewing_machine_0"), items: ["hazmat_suit_level_a_0"]),
+        (of: {"plastic": 0.45, "aluminum": 0.25, "rubber": 0.15, "cloth": 0.15}, with: {"circuit_board_0": 1, "battery_small_0": 2}, station: Some("sewing_machine_0"), items: ["spacesuit_0"]),
+        (of: {"leather": 0.75, "plastic": 0.25}, station: Some("sewing_machine_0"), items: ["riot_gloves_0"]),
+        (of: {"leather": 0.8, "cloth": 0.2}, station: Some("sewing_machine_0"), items: ["firefighter_gloves_0"]),
+        (of: {"leather": 0.6, "rubber": 0.3, "steel": 0.1}, station: Some("sewing_machine_0"), items: ["firefighter_boots_0"]),
+        (of: {"leather": 0.9, "brass": 0.1}, station: Some("sewing_machine_0"), items: ["sword_belt_0"]),
+        // Boiled hard over a block, knotted, or bound at the quill.
+        (of: {"leather": 1.0}, skill: Some("tailoring"), items: ["leather_cap_hardened_0"]),
+        (of: {"thread": 1.0}, skill: Some("textiles"), items: ["helmet_net_0"]),
+        (of: {}, with: {"feather_0": 1}, skill: Some("tailoring"), items: ["plume_feathers_0"]),
+        // Clear plastic, molded.
+        (of: {"plastic": 1.0}, items: ["sunglasses_0", "visor_motorcycle_0", "face_shield_firefighter_0", "face_shield_industrial_0", "helmet_riot_0", "ballistic_visor_0", "visor_riot_0"]),
+        // Everything else to wear, and the linen.
+        (of: {"cloth": 1.0}, station: Some("sewing_machine_0"), makes: 10, items: ["washcloth_0", "dish_towel_0"]),
+        (of: {"cloth": 1.0}, station: Some("sewing_machine_0"), items: ["towel_0", "hand_towel_0", "bed_sheet_set_0", "oven_mitt_0"]),
+        (of: {"cloth": 1.0}, station: Some("sewing_machine_0"), kinds: ["clothing/*"], materials: ["linen", "cotton", "canvas", "wool", "plant_fiber"]),
+        (of: {"leather": 1.0}, station: Some("sewing_machine_0"), kinds: ["clothing/*"], materials: ["leather", "rawhide"]),
+        (of: {"plastic": 1.0}, station: Some("sewing_machine_0"), items: ["floating_row_cover_0"]),
+        (of: {"plastic": 1.0}, station: Some("sewing_machine_0"), kinds: ["clothing/*"], materials: ["aramid", "uhmwpe", "nylon", "fleece"]),
+        // Woven.
+        (of: {"thread": 1.0}, station: Some("loom_0"), items: ["linen_cloth_0", "wool_blanket_0"]),
+        (of: {"thread": 1.0}, station: Some("loom_0"), makes: 10, items: ["cheesecloth_0"]),
+        (of: {}, with: {"silk_thread_0": 4}, station: Some("loom_0"), items: ["silk_cloth_0"]),
+
+        // ── Hard hats of the peaceful kind, and what clips onto them.
+        (of: {"plastic": 1.0}, items: ["helmet_bicycle_0"]),
+        (of: {"plastic": 0.6, "fiberglass": 0.35, "cloth": 0.05}, items: ["helmet_motorcycle_0", "helmet_firefighter_0"]),
+        (of: {"plastic": 0.9, "steel": 0.1}, items: ["earmuffs_hard_hat_0"]),
+
+        // ── Brooms, brushes and paper.
+        (of: {"fiber": 0.5, "wood": 0.5}, skill: Some("woodworking"), makes: 2, items: ["broom_0"]),
+        (of: {"fiber": 0.4, "wood": 0.6}, skill: Some("woodworking"), makes: 20, items: ["dish_brush_0"]),
+        (of: {"wood": 0.65, "thread": 0.25, "iron": 0.1}, skill: Some("woodworking"), makes: 2, items: ["mop_0"]),
+        (of: {"fiber": 0.7, "wood": 0.3}, makes: 4, items: ["furnace_filter_0"]),
+        (of: {"fiber": 1.0}, skill: Some("textiles"), makes: 10, items: ["toilet_paper_0"]),
+        (of: {"fiber": 0.88, "leather": 0.12}, skill: Some("textiles"), makes: 2, items: ["book_journal_0", "book_field_guide_0", "book_recipes_0", "book_medical_0", "book_engineering_0", "sketchbook_0"]),
+        (of: {"fiber": 1.0}, skill: Some("textiles"), makes: 5, items: ["scroll_blank_0", "map_paper_0"]),
+        (of: {}, with: {"feather_0": 2}, skill: Some("textiles"), makes: 5, items: ["pen_quill_0"]),
+
+        // ── In the kitchen.
+        (of: {"iron": 0.92, "glass": 0.08}, station: Some("kiln_0"), items: ["dutch_oven_enameled_0"]),
+        (of: {"steel": 0.9, "glass": 0.1}, station: Some("kiln_0"), items: ["enamel_camp_mug_0", "enamel_camp_plate_0"]),
+        (of: {"ceramic": 1.0}, station: Some("kiln_0"), items: ["waterstone_0"]),
+        (of: {"steel": 0.97, "aluminum": 0.03}, items: ["loaf_pan_0", "muffin_tin_0"]),
+        (of: {"aluminum": 0.95, "plastic": 0.05}, items: ["frying_pan_nonstick_0"]),
+        (of: {"aluminum": 0.95, "rubber": 0.03, "steel": 0.02}, items: ["pressure_canner_0"]),
+        (of: {"stainless_steel": 0.96, "rubber": 0.04}, items: ["pressure_cooker_0"]),
+        (of: {"stainless_steel": 0.96, "plastic": 0.04}, items: ["vacuum_food_jar_0"]),
+        (of: {"stainless_steel": 0.85, "copper": 0.1, "plastic": 0.05}, items: ["toaster_0"]),
+        (of: {"steel": 0.9, "rubber": 0.1}, makes: 24, items: ["canning_lid_0"]),
+        (of: {"rubber": 0.6, "plastic": 0.4}, makes: 5, items: ["spatula_silicone_0", "pastry_brush_0", "fermentation_lid_0"]),
+        (of: {"stainless_steel": 0.9, "glass": 0.1}, items: ["food_thermometer_0", "candy_thermometer_0", "oven_thermometer_0"]),
+        (of: {"plastic": 0.8, "glass": 0.2}, items: ["fridge_thermometer_0"]),
+        (of: {"plastic": 0.6, "steel": 0.4}, items: ["kitchen_timer_0"]),
+        (of: {"plastic": 0.8, "steel": 0.2}, with: {"circuit_board_0": 1}, station: Some("electronics_bench_0"), items: ["kitchen_scale_0"]),
+        (of: {"wood": 1.0}, skill: Some("woodworking"), items: ["cutting_board_wood_0"]),
+        (of: {"wood": 1.0}, skill: Some("woodworking"), makes: 3, items: ["pizza_peel_0"]),
+        (of: {"wood": 1.0}, skill: Some("woodworking"), makes: 4, items: ["rolling_pin_0"]),
+        (of: {"wood": 1.0}, skill: Some("woodworking"), makes: 25, items: ["wooden_spoon_0"]),
+        (of: {"wood": 0.8, "steel": 0.2}, skill: Some("woodworking"), makes: 4, items: ["pepper_mill_0"]),
+        (of: {}, with: {"produce_bamboo_0": 9, "glue_0": 1}, skill: Some("woodworking"), makes: 3, items: ["cutting_board_bamboo_0"]),
+        (of: {}, with: {"produce_bamboo_0": 1}, skill: Some("woodworking"), makes: 25, items: ["chopsticks_0"]),
+        (of: {"fiber": 1.0}, skill: Some("textiles"), items: ["proofing_basket_0"]),
+        (of: {"granite": 1.0}, skill: Some("masonry"), items: ["mortar_pestle_0"]),
+
+        // ── Tools, and what lights a room.
+        (of: {"steel": 0.6, "plastic": 0.4}, with: {"servo_motor_0": 1}, items: ["saw_circular_0", "drill_electric_0"]),
+        (of: {"steel": 0.6, "plastic": 0.4}, items: ["tape_measure_0"]),
+        (of: {"aluminum": 0.95, "glass": 0.05}, items: ["level_0", "spirit_level_0"]),
+        (of: {"steel": 0.7, "brass": 0.3}, items: ["welding_torch_0"]),
+        (of: {"copper": 0.4, "plastic": 0.4, "steel": 0.2}, items: ["soldering_iron_0"]),
+        (of: {"brass": 0.85, "glass": 0.15}, items: ["sextant_0"]),
+        (of: {"brass": 0.9, "rubber": 0.1}, items: ["shower_head_0"]),
+        (of: {"brass": 1.0}, items: ["candle_holder_0"]),
+        (of: {"steel": 0.9, "copper": 0.1}, with: {"servo_motor_0": 1, "circuit_board_0": 1}, items: ["furnace_0"]),
+        (of: {"plastic": 1.0}, with: {"led_panel_0": 1, "battery_small_0": 1}, station: Some("electronics_bench_0"), items: ["lantern_battery_0"]),
+        (of: {"steel": 1.0}, with: {"led_panel_0": 4, "circuit_board_0": 1}, items: ["streetlight_0"]),
+        (of: {"aluminum": 0.8, "glass": 0.2}, with: {"circuit_board_0": 1}, station: Some("electronics_bench_0"), items: ["shield_spotlight_0"]),
+        (of: {"plastic": 0.8, "glass": 0.2}, with: {"circuit_board_0": 1}, station: Some("electronics_bench_0"), makes: 4, items: ["helmet_light_0", "cap_lamp_mining_0", "ir_strobe_0"]),
+        (of: {"aluminum": 0.6, "glass": 0.4}, with: {"circuit_board_0": 1}, station: Some("electronics_bench_0"), items: ["night_vision_monocular_0"]),
+        (of: {"wood": 0.85, "cloth": 0.15}, with: {"resin_0": 1}, skill: Some("woodworking"), makes: 3, items: ["torch_handheld_0"]),
+
+        // ── In a sickroom and a garden.
+        (of: {"plastic": 0.6, "copper": 0.4}, with: {"battery_small_0": 4, "circuit_board_0": 3}, station: Some("electronics_bench_0"), items: ["defibrillator_0"]),
+        (of: {"steel": 0.6, "plastic": 0.4}, with: {"antiseptic_0": 3, "bandage_0": 4}, skill: Some("first_aid"), items: ["med_kit_advanced_0"]),
+        (of: {"cloth": 1.0}, with: {"produce_comfrey_0": 1}, skill: Some("first_aid"), makes: 4, items: ["poultice_0"]),
+        (of: {"plastic": 1.0}, with: {"glue_0": 1}, makes: 10, items: ["yellow_sticky_cards_0", "blue_sticky_cards_0"]),
+
+        // ── Art and music.
+        (of: {"wood": 0.85, "steel": 0.1, "copper": 0.05}, skill: Some("woodworking"), items: ["guitar_electric_0"]),
+        (of: {"wood": 0.55, "steel": 0.3, "plastic": 0.15}, skill: Some("woodworking"), items: ["drum_kit_0"]),
+        (of: {"wood": 0.55, "iron": 0.4, "steel": 0.04, "cloth": 0.01}, skill: Some("woodworking"), items: ["piano_upright_0"]),
+        (of: {"plastic": 0.9, "steel": 0.1}, with: {"circuit_board_0": 3}, station: Some("electronics_bench_0"), items: ["keyboard_electronic_0"]),
+        (of: {"wood": 0.6, "iron": 0.4}, skill: Some("woodworking"), items: ["pottery_wheel_0"]),
+        (of: {"wood": 1.0}, skill: Some("woodworking"), makes: 5, items: ["palette_painters_0"]),
+        (of: {}, with: {"coal_0": 1}, skill: Some("drawing_painting"), makes: 26, items: ["charcoal_stick_0"]),
+        (of: {"silver": 1.0}, with: {"ruby_raw_0": 1}, station: Some("anvil_station_0"), items: ["pendant_gem_0"]),
+        // No oysters are aboard: its pearls are glass beads.
+        (of: {"silver": 0.4, "glass": 0.6}, station: Some("anvil_station_0"), items: ["earrings_pearl_0"]),
+
+        // ── To build with.
+        (of: {"plastic": 1.0}, items: ["pipe_pvc_0"]),
+        (of: {"wood": 1.0}, with: {"glue_0": 1}, skill: Some("woodworking"), makes: 2, items: ["plywood_0"]),
     ],
 )

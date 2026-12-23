@@ -1,6 +1,11 @@
 {
   "words": {
     "name/Make {item}": "制作{item}",
-    "about/A person fits its parts together at the workbench.": "由人在工作台上把零件组装起来。"
+    "about/A person cuts it to fit and puts it together at the workbench.": "由人在工作台上裁切合身，再组装起来。",
+    "about/A person cuts it out and sews it together at the sewing machine.": "由人在缝纫机上裁剪、缝制。",
+    "about/A person weaves it on the loom.": "由人在织布机上织成。",
+    "about/A person fits its circuits into its case at the electronics bench.": "由人在电子工作台上把电路装进外壳。",
+    "about/A person shapes it, and the heat of the kiln sets it hard.": "由人塑好形，再用窑的高温使它变硬。",
+    "about/A person shapes it at the anvil.": "由人在铁砧上打造成形。"
   }
 }

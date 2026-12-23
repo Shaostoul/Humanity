@@ -21438,21 +21438,28 @@
     "wrong": "Wrong passphrase"
   },
   "made_how": {
-    "assembled": "Put together from parts.",
+    "alive": "Alive: it breeds, and nobody makes it. The trading post sells it.",
+    "assembled": "Put together from parts. The home's printers make the hard ones, and the rest is cut to fit.",
     "by_hand": "Made by hand at a bench.",
+    "cannery": "A whole meal in a tin is cooked and sealed at a cannery. A home preserves its food in jars. The trading post sells it.",
+    "cleaned": "Husked, ground or combed out of what was grown.",
     "cooked": "Cooked, baked or preserved.",
+    "donated": "Blood that a person gave. Nobody makes it. The trading post sells it.",
+    "explosive": "An explosive. The game does not say how one is made. The trading post sells it.",
     "fab": "Made in the ship's clean factory: chips, screens and power cells.",
+    "filled": "An empty one, filled with water.",
     "fired": "Shaped from clay, then fired.",
     "found": "Found or dug up. Nobody makes it.",
     "grown": "Grown, or raised.",
-    "kit": "Put together at the workbench. The home's printers make its hard parts, and the rest is cut to fit.",
     "label": "How it is made",
-    "left_over": "Left over from making something else.",
+    "laboratory": "Made and tested in a laboratory, where every dose is measured. The trading post sells it.",
+    "left_over": "Left over from making or using something else.",
     "mixed": "Mixed from other materials.",
     "printed": "Printed, from its own weight of metal, plastic, glass or ceramic.",
     "refined": "Taken out of rock, ore or oil, and cleaned.",
-    "sewn": "Cut and sewn, woven or molded.",
-    "worked": "Rolled, drawn, cast or pressed into shape."
+    "sewn": "Spun, woven, sewn or molded.",
+    "worked": "Rolled, drawn, cast or pressed into shape.",
+    "works": "Made at a mine or a chemical plant. The trading post sells it."
   },
   "map_packs": {
     "about": "The Planet view on the Maps page draws streets, buildings and water from the map packs. The phone app comes without them, so its first download stays small, and downloads them when you ask. The computer download already has them.",

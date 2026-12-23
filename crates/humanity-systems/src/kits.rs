@@ -1,16 +1,17 @@
-//! Things a person puts together at the workbench from printed parts (docs/design/ore-to-parts.md section 6,
+//! Things a person makes by hand out of several materials (docs/design/ore-to-parts.md section 6,
 //! 2026-12-22; the operator, that day: "They'd offer everything since players need to be able to print
 //! everything at their home.").
 //!
-//! NOBODY WRITES A RECIPE FOR A MUSKET. A thing of one material comes off a printer whole
-//! (`crate::printing`). One of several, or of something no printer takes, is a KIT: its metal, plastic and
-//! ceramic parts are printed, its wood, cloth and leather are cut to fit, and a person puts it together. This
-//! module works that recipe out for everything data/printing/made_how.ron sorts as a kit, from the thing's own
-//! weight and what data/printing/put_together.ron says it is made of. A mod adds one by adding an item.
+//! NOBODY WRITES A RECIPE FOR A MUSKET OR A JACKET. A thing of one metal or plastic comes off a printer whole
+//! (`crate::printing`). One of several materials, or of something no printer takes, is a KIT: its metal, plastic
+//! and ceramic parts are printed, its wood, cloth and leather are cut to fit, and a person makes it at the
+//! workbench, or at the machine it is really made on: a coat at the sewing machine, a blanket on the loom. This
+//! module works that recipe out for everything a line of data/printing/put_together.ron fits, from the thing's own
+//! weight and what the line says it is made of. A mod adds one by adding an item.
 //!
 //! It takes the thing's own weight, no more: what the milling loses was lost where the parts were printed. A
-//! thing recipes.csv has a recipe for at the same bench, or by hand, keeps that one. One that is forged gets
-//! a kit as well, because the home a person starts in has no forge.
+//! thing recipes.csv has a recipe for keeps that one. One that is only forged gets a kit as well, because the
+//! home a person starts in has no forge.
 //!
 //! The two modes are the forms' (`crate::feedstock`): Realistic asks for printed parts, and Simplified for the
 //! material they are printed from, the card saying the parts come first.
@@ -27,14 +28,24 @@ use crate::printing::{self, MadeHow};
 pub const FILE: &str = "printing/put_together.ron";
 /// DataStore key of [`Kits`].
 pub const BOOK_KEY: &str = "kits";
-/// The recipe category: with everything else that is put together.
-pub const CATEGORY: &str = "assembly";
+
+/// A station things are put together at.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Station {
+    /// The skill a line that names none takes and teaches.
+    pub skill: String,
+    /// The recipe category.
+    pub category: String,
+    /// What the card says.
+    pub about: String,
+}
 
 /// What one kind of thing is made of.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Kit {
-    /// Its materials, as shares of its weight that come to 1.
+    /// Its materials, as shares of its weight that come to 1; none where the whole things are all of it.
     pub of: BTreeMap<String, f64>,
     /// Whole things that go in as well, for however many it makes; their weight comes off first.
     #[serde(default)]
@@ -42,7 +53,10 @@ pub struct Kit {
     /// How many are made at a time.
     #[serde(default = "one")]
     pub makes: u32,
-    /// The skill it takes and teaches, when it is not the bench's own.
+    /// Where it is made, when that is not the table's own station.
+    #[serde(default)]
+    pub station: Option<String>,
+    /// The skill it takes and teaches, when it is not the station's own.
     #[serde(default)]
     pub skill: Option<String>,
     #[serde(default)]
@@ -63,11 +77,12 @@ fn one() -> u32 {
 pub struct Kits {
     /// What one is called, with `{item}` for the thing.
     pub name: String,
+    /// Where a line that names no station is made.
     pub station: String,
-    /// The skill a line that names none takes and teaches.
-    pub skill: String,
+    pub stations: BTreeMap<String, Station>,
+    /// Stations the home a person starts in has not: what is only made there can be put together as well.
+    pub not_at_home: Vec<String>,
     pub seconds: f32,
-    pub about: String,
     /// What each material goes in as.
     pub from: BTreeMap<String, String>,
     /// What is left of a thing that only comes whole.
@@ -76,15 +91,19 @@ pub struct Kits {
 }
 
 impl Kits {
-    /// Read and check the file's text: shares that come to 1, of materials it says how to get, and
-    /// something to fit.
+    /// Read and check the file's text: shares that come to 1, of materials it says how to get, at a station it
+    /// describes, and something to fit.
     pub fn from_ron(text: &str) -> Result<Self, String> {
         let book: Self = ron::from_str(text).map_err(|e| e.to_string())?;
         for (n, k) in book.kits.iter().enumerate() {
+            if !book.stations.contains_key(book.station_of(k)) {
+                return Err(format!("line {n} is made at {:?}, and `stations` does not describe it", book.station_of(k)));
+            }
             if let Some(m) = k.of.keys().find(|m| !book.from.contains_key(*m)) {
                 return Err(format!("line {n} is of {m:?}, and `from` does not say what that is"));
             }
-            if k.of.values().any(|s| *s <= 0.0) || (k.of.values().sum::<f64>() - 1.0).abs() > 1e-6 || k.makes == 0 {
+            let only_whole = k.of.is_empty() && !k.with.is_empty();
+            if k.of.values().any(|s| *s <= 0.0) || (!only_whole && (k.of.values().sum::<f64>() - 1.0).abs() > 1e-6) || k.makes == 0 {
                 return Err(format!("line {n} needs shares above 0 that come to 1, and to make at least one"));
             }
             if k.items.is_empty() && k.kinds.is_empty() && k.materials.is_empty() {
@@ -109,13 +128,20 @@ impl Kits {
         self.kits.iter().find(|k| printing::fits(&k.items, &k.kinds, &k.materials, item))
     }
 
-    /// The recipe of every kit that no recipe in `registry` makes at this bench or by hand already, by name.
+    /// The station a line's things are made at.
+    pub fn station_of<'a>(&'a self, kit: &'a Kit) -> &'a str {
+        kit.station.as_deref().unwrap_or(&self.station)
+    }
+
+    /// The recipe of everything a line fits that a home can make, that no printer makes whole and that no recipe
+    /// in `registry` makes already, by name. One that is only made at a station a new home has not gets one too.
     pub fn recipes(&self, made: &MadeHow, items: &ItemRegistry, registry: &RecipeRegistry) -> Vec<Recipe> {
-        let has_one: HashSet<&str> = registry.recipes.values().filter(|r| r.required_station.as_ref().is_none_or(|s| *s == self.station)).filter_map(|r| r.product()).collect();
+        let at_home = |r: &&Recipe| r.required_station.as_ref().is_none_or(|s| !self.not_at_home.contains(s));
+        let has_one: HashSet<&str> = registry.recipes.values().filter(at_home).filter_map(|r| r.product()).collect();
         let mut out: Vec<Recipe> = items
             .items
             .values()
-            .filter(|i| made.way_of(i).is_some_and(|w| w.kit) && !has_one.contains(i.id.as_str()))
+            .filter(|i| !made.way_of(i).is_some_and(|w| w.prints || w.not_made) && !has_one.contains(i.id.as_str()))
             .filter_map(|i| self.recipe(i, items))
             .collect();
         out.sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.id.cmp(&b.id)));
@@ -124,6 +150,8 @@ impl Kits {
 
     fn recipe(&self, item: &ItemDef, items: &ItemRegistry) -> Option<Recipe> {
         let kit = self.kit_of(item)?;
+        let at = self.station_of(kit);
+        let station = self.stations.get(at)?;
         let grams_of = |id: &str| items.items.get(id).map_or(0.0, |d| whole_grams(f64::from(d.mass_kg)));
         let parts_weigh: f64 = kit.with.iter().map(|(id, n)| grams_of(id) * f64::from(*n)).sum();
         let left = (whole_grams(f64::from(item.mass_kg)) * f64::from(kit.makes) - parts_weigh).max(0.0);
@@ -160,11 +188,11 @@ impl Kits {
             outputs,
             parts,
             craft_time: self.seconds,
-            required_station: Some(self.station.clone()),
-            skill_required: Some(kit.skill.clone().unwrap_or_else(|| self.skill.clone())),
+            required_station: Some(at.to_string()),
+            skill_required: Some(kit.skill.clone().unwrap_or_else(|| station.skill.clone())),
             skill_level: 1,
-            category: CATEGORY.to_string(),
-            description: self.about.clone(),
+            category: station.category.clone(),
+            description: station.about.clone(),
             ..Recipe::default()
         })
     }

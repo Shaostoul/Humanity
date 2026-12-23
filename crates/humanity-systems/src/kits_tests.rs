@@ -1,5 +1,5 @@
-//! What a person puts together from printed parts, on the game's own data (docs/design/ore-to-parts.md
-//! section 6).
+//! What a person makes by hand out of several materials, on the game's own data
+//! (docs/design/ore-to-parts.md section 6).
 
 use super::*;
 use crate::feedstock::Forms;
@@ -40,24 +40,19 @@ fn is_arms(i: &ItemDef) -> bool {
 /// EVERY WEAPON, PIECE OF ARMOR AND ROUND IS MADE AT HOME (the operator, 2026-12-22: "They'd offer everything
 /// since players need to be able to print everything at their home."): each has a recipe, at a station a home
 /// has, and every one the printers can make whole is on a printer's list. Every line of the table is
-/// somebody's, and every thing sorted as a kit has a line. Seen red 2026-12-22 with the guns sorted as made by
-/// hand ("dory_0 is made another way: by_hand"), and with no line for the iron ones.
+/// somebody's. Seen red 2026-12-22 with no line for the iron guns.
 #[test]
 fn every_weapon_and_piece_of_armor_is_made_at_home() {
     let data = store(SIMPLIFIED);
     let (book, made) = (data.get::<Kits>(BOOK_KEY).expect("put_together.ron loads"), data.get::<MadeHow>(crate::printing::MADE_KEY).unwrap());
-    // What stands in the pod a person starts with: no forge.
-    let at_home = ["workbench_0", "metal_printer_0", "plastic_printer_0", "ceramic_printer_0"];
+    // No forge: its fire has no place in the pod a person starts with.
+    let at_home = ["workbench_0", "sewing_machine_0", "metal_printer_0", "plastic_printer_0", "ceramic_printer_0"];
     let (mut printed, mut kits) = (0, 0);
     for i in items(&data).items.values() {
         let way = made.way_of(i).unwrap();
-        if way.kit {
-            assert!(book.kit_of(i).is_some(), "{} is a kit, and put_together.ron says nothing of it", i.id);
-        }
         if !is_arms(i) {
             continue;
         }
-        assert!(way.prints || way.kit, "{} is made another way: {}", i.id, way.id);
         let by = registry(&data).recipes_producing(&i.id);
         assert!(
             by.iter().any(|r| r.required_station.as_ref().is_none_or(|s| at_home.contains(&s.as_str()))),
@@ -74,7 +69,7 @@ fn every_weapon_and_piece_of_armor_is_made_at_home() {
     }
     assert!(printed > 120 && kits > 200, "{printed} printed and {kits} put together");
     for (n, k) in book.kits.iter().enumerate() {
-        let its = |i: &&ItemDef| made.way_of(i).is_some_and(|w| w.kit) && book.kit_of(i) == Some(k);
+        let its = |i: &&ItemDef| registry(&data).recipes.contains_key(&kit_id(&i.id)) && book.kit_of(i) == Some(k);
         assert!(items(&data).items.values().any(|i| its(&i)), "line {n} is nobody's: {k:?}");
         for id in &k.items {
             assert!(items(&data).items.get(id).is_some_and(|i| its(&i)), "line {n} names {id}, which it does not make");
@@ -84,7 +79,9 @@ fn every_weapon_and_piece_of_armor_is_made_at_home() {
     let text = std::fs::read_to_string(data_dir().join(FILE)).unwrap();
     for (from, to, why) in [
         ("{\"iron\": 0.6, \"wood\": 0.4}", "{\"iron\": 0.7, \"wood\": 0.4}", "come to 1"),
-        ("{\"stone\": 1.0}", "{\"granite\": 1.0}", "does not say what that is"),
+        ("{\"stone\": 1.0}", "{\"cheese\": 1.0}", "does not say what that is"),
+        ("station: Some(\"loom_0\")", "station: Some(\"stove_0\")", "does not describe it"),
+        ("(of: {}, with: {\"silk_thread_0\": 4}", "(of: {}, with: {}", "come to 1"),
         ("makes: 200", "makes: 0", "at least one"),
     ] {
         assert!(text.contains(from), "put_together.ron still says {from}");
@@ -94,6 +91,64 @@ fn every_weapon_and_piece_of_armor_is_made_at_home() {
     for id in book.from.values().chain(book.rest.values()).chain(book.kits.iter().flat_map(|k| k.with.keys())) {
         assert!(items(&data).items.contains_key(id), "{id} is an item");
     }
+}
+
+/// EVERYTHING HAS A RECIPE, OR ITS CARD SAYS WHY NOT (the Orchestrator's brief of 2026-12-22: "If something truly
+/// can't be made at home, list it with the reason instead of leaving it out quietly"). A way of making marked
+/// `not_made` has no recipe, and every other has one. What such a card says the trading post sells, it sells.
+/// Seen red 2026-12-22 on the items as they were: 168 had neither.
+#[test]
+fn everything_has_a_recipe_or_says_why_not() {
+    // Realistic, where the mill and the printers list the forms and the parts as well.
+    let data = store(Pace::Realistic);
+    let made = data.get::<MadeHow>(crate::printing::MADE_KEY).unwrap();
+    let has: HashSet<&str> = registry(&data).recipes.values().filter_map(|r| r.product()).collect();
+    let sorted = |found: Vec<&str>| {
+        let mut found = found;
+        found.sort_unstable();
+        found
+    };
+    let neither = sorted(items(&data).items.values().filter(|i| !made.way_of(i).unwrap().not_made && !has.contains(i.id.as_str())).map(|i| i.id.as_str()).collect());
+    assert!(neither.is_empty(), "{} things have no recipe, and nothing says why: {neither:?}", neither.len());
+    let both = sorted(items(&data).items.values().filter(|i| made.way_of(i).unwrap().not_made && has.contains(i.id.as_str())).map(|i| i.id.as_str()).collect());
+    assert!(both.is_empty(), "the card says nobody makes these, and a recipe does: {both:?}");
+
+    let words: serde_json::Value = serde_json::from_slice(&std::fs::read(data_dir().join("i18n/en.json")).unwrap()).unwrap();
+    let goods = std::fs::read_to_string(data_dir().join("trade_goods.ron")).unwrap();
+    let mut sold = 0;
+    for i in items(&data).items.values() {
+        let (group, key) = made.way_of(i).unwrap().words.split_once('.').unwrap();
+        if words[group][key].as_str().unwrap().contains("The trading post sells it") {
+            sold += 1;
+            assert!(goods.contains(&format!("id: \"{}\"", i.id)), "the card of {} says the trading post sells it", i.id);
+        }
+    }
+    assert!(sold > 15, "{sold} things only the post has");
+}
+
+/// A thing is made on the machine that really makes it, and teaches that machine's skill: a coat at the
+/// sewing machine, a blanket on the loom out of thread, a mug's enamel in the kiln. Thread is spun out of
+/// fiber and cloth woven out of thread (the brief, 2026-12-22). Seen red 2026-12-22 with the coat at the workbench.
+#[test]
+fn a_thing_is_made_where_it_really_is() {
+    let data = store(SIMPLIFIED);
+    let r = |id: &str| registry(&data).recipes.get(id).unwrap_or_else(|| panic!("{id} is a recipe"));
+    for (id, station, skill, of) in [
+        ("kit_coat_winter_0", "sewing_machine_0", "tailoring", "cloth_g"),
+        ("kit_wool_blanket_0", "loom_0", "textiles", "thread_g"),
+        ("kit_enamel_camp_mug_0", "kiln_0", "ceramics", "steel_beads_g"),
+        ("kit_kitchen_scale_0", "electronics_bench_0", "electronics", "plastic_pellets_g"),
+        ("kit_drill_electric_0", "workbench_0", "mechanics", "steel_beads_g"),
+        ("weave_cloth", "loom_0", "textiles", "thread_g"),
+    ] {
+        assert_eq!((r(id).required_station.as_deref(), r(id).skill_required.as_deref(), r(id).inputs[0].0.as_str()), (Some(station), Some(skill), of), "{id}");
+    }
+    assert_eq!((r("spin_thread").inputs[0].0.as_str(), r("spin_thread").product()), ("fiber_g", Some("thread_g")));
+    assert_eq!(r("weave_cloth").product(), Some("cloth_g"));
+    // The rolling mill rolls sheet and rail whole, and for its own weight.
+    let sheet = r("roll_steel_plate_0");
+    assert_eq!((sheet.required_station.as_deref(), sheet.outputs[0].1), (Some("rolling_mill_0"), 1));
+    assert!((5_000..5_100).contains(&sheet.inputs[0].1), "{:?}", sheet.inputs);
 }
 
 /// A KIT WEIGHS WHAT THE THING WEIGHS, to a gram for each material: what goes in comes out, the offcuts counted.
@@ -130,6 +185,9 @@ fn in_realistic_a_kit_asks_for_printed_parts() {
     assert_eq!(asks(&easy, "kit_musket_0"), ("iron_beads_g".to_string(), 2_700));
     let first = |data: &DataStore| data.get::<Forms>(crate::feedstock::BOOK_KEY).unwrap().shaped_first(&registry(data).recipes["kit_musket_0"], items(data)).map(str::to_string);
     assert_eq!((first(&easy).as_deref(), first(&real)), (Some("parts"), None));
+    // Nylon is thread, not a printed part, while a space suit's hard frame is one.
+    assert_eq!(asks(&real, "kit_jacket_light_0").0, "plastic_pellets_g");
+    assert!(registry(&real).recipes["kit_spacesuit_0"].inputs.iter().any(|(id, _)| id == "aluminum_parts_g"));
 
     let parts = &registry(&real).recipes["print_iron_parts_g"];
     assert_eq!((parts.outputs[0].clone(), parts.inputs.clone()), (("iron_parts_g".to_string(), 500), vec![("iron_beads_g".to_string(), 515)]));

@@ -340,7 +340,8 @@ seed_tree_0,Tree Sapling,material,seed,plant_fiber,0.5,10,0,Young tree for plant
 soil_bag_0,Soil Bag,material,agricultural,clay,5.0,5,0,Nutrient-enriched potting soil,dry_goods,4.63
 water_purified_0,Purified Water,material,liquid,ice,1.0,10,0,Filtered clean water jug,water,1.82
 ice_block_0,Ice Block,material,frozen,ice,10.0,5,0,Solid frozen water block,solid,18.2
-fiber_bundle_0,Fiber Bundle,material,raw,plant_fiber,0.5,20,0,Raw plant fiber bundle,solid,0.69
+fiber_g,Fiber,material,raw,plant_fiber,0.001,1000000,0,Clean loose fiber counted by weight: ready to spin into thread or twist into rope or press into paper,solid,0.00138
+thread_g,Thread,material,processed,cotton,0.001,1000000,0,Spun thread off the spool and counted by weight: woven into cloth on a loom,solid,0.00108
 rubber_pellets_g,Rubber Pellets,material,feedstock,rubber,0.001,1000000,0,Rubber grains counted by weight: pressed or printed into soles and seals and tires,solid,0.00152
 glass_beads_g,Glass Beads,material,feedstock,glass,0.001,1000000,0,Clear glass beads counted by weight: for lenses and small glass parts,solid,0.000667
 ceramic_powder_g,Ceramic Powder,material,feedstock,ceramic,0.001,1000000,0,Fine mineral powder counted by weight: for plates and pots and heat shields,solid,0.000833
