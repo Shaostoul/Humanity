@@ -2,8 +2,8 @@
 //! section 3a; the row itself is engine/effects_row.rs).
 //!
 //! The use key at a stand opens the panel. Its controls change that effect while it runs, on its
-//! three stands and everywhere else in the game it plays; Save writes the change into
-//! `data/particles.ron`, notes and all, and Put back throws it away. Walking still works with the
+//! three stands and everywhere else in the game it plays; Save writes the change into its file
+//! (`data/particles.ron`, or its own in `data/effects/`), notes and all, and Put back throws it away. Walking still works with the
 //! panel open, and leaving the stand closes it.
 
 use egui::RichText;
@@ -12,27 +12,54 @@ use humanity_core::i18n::{t, tf};
 use super::theme::Theme;
 use super::widgets::{self, with_hint, Button, Hint};
 use super::GuiState;
+use crate::renderer::effect_player::{Effect, Layer, Still};
 use crate::renderer::particles::EmitterDef;
+
+/// What a stand shows, as the numbers that can be changed: particles by themselves (a row of
+/// `data/particles.ron`), or an effect file, which is particles, lights and sounds together.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Shown {
+    Particles(EmitterDef),
+    File(Effect),
+}
+
+/// An effect's shown name: its own words, or its id with the underscores gone for one nobody has
+/// named yet (a mod's).
+pub fn effect_name(id: &str) -> String {
+    let key = format!("effects_row.name.{id}");
+    if humanity_core::i18n::has(&key) {
+        return humanity_core::i18n::t_dyn(&key).to_string();
+    }
+    let words = id.replace('_', " ");
+    let mut c = words.chars();
+    c.next().map_or(String::new(), |f| f.to_uppercase().chain(c).collect())
+}
 
 /// The stand whose panel is open.
 pub struct OpenStand {
+    /// The effect the panel shows: the stand's own, or a row of particles that it sends out.
     pub effect: String,
+    /// The effect on the stand.
+    pub stand: String,
+    /// The shown names of the effects that send it out, for a row of particles.
+    pub used_by: Vec<String>,
     /// Which of the rows.
     pub row: usize,
     /// "Fire, as it is".
     pub name: String,
     /// The effect as it is now: the panel's controls write it, and the engine puts it on screen.
-    pub def: EmitterDef,
+    pub now: Shown,
     /// The effect as the file has it, which the sliders' ranges are measured from.
-    pub file: EmitterDef,
+    pub file: Shown,
     /// Its stands show it smaller or thinner than the game does.
     pub shown_smaller: bool,
     /// It differs from the file.
     pub changed: bool,
     pub gpu_ms: Option<f32>,
-    pub cpu_ms: f32,
-    /// How many of its particles are in the air on this stand.
-    pub alive: usize,
+    /// How many of its particles are in the air at a time on this stand.
+    pub at_once: usize,
+    /// The pictures there are for its particles to wear.
+    pub pictures: Vec<String>,
     /// What Save or Put back did.
     pub note: String,
 }
@@ -42,6 +69,10 @@ pub struct OpenStand {
 pub enum RowAsk {
     Save(String),
     PutBack(String),
+    /// Play it in its full size on the player.
+    OnMe(String),
+    /// Show another effect in the open panel: a row of particles this one sends out, or this one again.
+    Look(String),
     GoThere,
 }
 
@@ -57,7 +88,6 @@ pub struct EffectsRowState {
     pub asks: Vec<RowAsk>,
     /// How many effects there are, and what all their stands cost a frame.
     pub effects: usize,
-    pub total_cpu_ms: f32,
     pub total_gpu_ms: Option<f32>,
 }
 
@@ -73,23 +103,118 @@ fn stretch(lo: &mut f32, hi: &mut f32, to: f32) {
     *hi = to;
 }
 
-/// The controls of one effect.
-fn controls(ui: &mut egui::Ui, theme: &Theme, d: &mut EmitterDef, file: &EmitterDef) {
-    let row = |ui: &mut egui::Ui, label: &'static str, hint: &'static str, v: &mut f32, lo: f32, hi: f32| {
-        with_hint(ui, hint, |ui| widgets::labeled_slider_entry(ui, theme, t(label), v, lo..=hi, hi * 10.0, (hi - lo) / 400.0))
-    };
+/// A slider from nothing, or from `lo`, with a box to type a number in.
+fn number(ui: &mut egui::Ui, theme: &Theme, label: &'static str, hint: &'static str, v: &mut f32, lo: f32, hi: f32) -> bool {
+    with_hint(ui, hint, |ui| widgets::labeled_slider_entry(ui, theme, t(label), v, lo..=hi, hi * 10.0, (hi - lo) / 400.0))
+}
+
+/// A colour, which a press opens the picker for.
+fn color_row(ui: &mut egui::Ui, theme: &Theme, label: &'static str, hint: &'static str, color: &mut (f32, f32, f32)) {
+    widgets::settings_row(ui, theme, t(label), |ui| {
+        // A copy, taken only when the person changed it: the button's round trip through its own colour
+        // space moves the numbers a little by itself.
+        let mut edited = [color.0, color.1, color.2];
+        if ui.color_edit_button_rgb(&mut edited).hint(hint).changed() {
+            *color = edited.into();
+        }
+    });
+}
+
+/// The controls of an effect file: each thing it does by its name, and how much of it there is.
+fn layers(ui: &mut egui::Ui, theme: &Theme, now: &mut [Layer], file: &[Layer], ask: &mut Option<RowAsk>) {
+    for (i, (l, f)) in now.iter_mut().zip(file).enumerate() {
+        let name = match l {
+            Layer::Particles { effect, .. } => effect_name(effect),
+            Layer::Light { .. } => t("effects_row.layer_light").to_string(),
+            Layer::Surface(s) => humanity_core::i18n::t_dyn(&format!("effects_row.form.{:?}", s.form).to_lowercase()).to_string(),
+            Layer::Beam(b) => t(if b.jagged > 0.0 { "effects_row.layer_bolt" } else { "effects_row.layer_beam" }).to_string(),
+            Layer::Trail(_) => t("effects_row.layer_trail").to_string(),
+            Layer::Bend(b) => humanity_core::i18n::t_dyn(&format!("effects_row.bend.{:?}", b.kind).to_lowercase()).to_string(),
+            Layer::Look { .. } => t("effects_row.layer_look").to_string(),
+            Layer::Sound { .. } => t("effects_row.layer_sound").to_string(),
+        };
+        ui.add_space(theme.spacing_sm);
+        ui.label(RichText::new(name).size(theme.font_size_body).strong().color(theme.text_primary()));
+        ui.push_id(i, |ui| match (l, f) {
+            (Layer::Particles { effect, amount, size, speed, tint, .. }, Layer::Particles { amount: a, size: s, speed: v, .. }) => {
+                number(ui, theme, "effects_row.amount", "effects_row.layer_amount_hint", amount, 0.0, top(*a, 2.0));
+                number(ui, theme, "effects_row.size", "effects_row.layer_size_hint", size, 0.0, top(*s, 2.0));
+                number(ui, theme, "effects_row.speed", "effects_row.layer_speed_hint", speed, 0.0, top(*v, 2.0));
+                color_row(ui, theme, "effects_row.tint", "effects_row.tint_hint", tint);
+                if Button::secondary(t("effects_row.change_particles")).hint("effects_row.change_particles_hint").show(ui, theme) {
+                    *ask = Some(RowAsk::Look(effect.clone()));
+                }
+            }
+            (Layer::Light { color, power, reach_m, waver, .. }, Layer::Light { power: p, reach_m: m, .. }) => {
+                number(ui, theme, "effects_row.power", "effects_row.power_hint", power, 0.0, top(*p, 6.0));
+                number(ui, theme, "effects_row.reach", "effects_row.reach_hint", reach_m, 0.0, top(*m, 6.0));
+                number(ui, theme, "effects_row.waver", "effects_row.waver_hint", waver, 0.0, 0.045);
+                color_row(ui, theme, "effects_row.light_color", "effects_row.light_color_hint", color);
+            }
+            (Layer::Surface(s), Layer::Surface(f)) => {
+                let widest = |v: (f32, f32, f32)| v.0.max(v.1).max(v.2);
+                let was = widest(s.size);
+                let mut size = was;
+                if number(ui, theme, "effects_row.across", "effects_row.across_hint", &mut size, 0.05, top(widest(f.size), 1.0)) && was > 0.0 {
+                    let by = size / was;
+                    s.size = (s.size.0 * by, s.size.1 * by, s.size.2 * by);
+                }
+                number(ui, theme, "effects_row.power", "effects_row.glow_hint", &mut s.light, 0.0, top(f.light, 2.0));
+                number(ui, theme, "effects_row.face", "effects_row.face_hint", &mut s.face, 0.0, top(f.face, 1.0));
+                number(ui, theme, "effects_row.edge", "effects_row.edge_hint", &mut s.edge, 0.0, top(f.edge, 2.0));
+                number(ui, theme, "effects_row.edge_width", "effects_row.edge_width_hint", &mut s.edge_width, 0.0, 1.0);
+                number(ui, theme, "effects_row.lines", "effects_row.lines_hint", &mut s.lines, 0.0, top(f.lines, 20.0));
+                number(ui, theme, "effects_row.uneven", "effects_row.uneven_hint", &mut s.uneven, 0.0, 1.0);
+                number(ui, theme, "effects_row.covers", "effects_row.covers_hint", &mut s.covers, 0.0, 1.0);
+                color_row(ui, theme, "effects_row.light_color", "effects_row.light_color_hint", &mut s.color);
+                color_row(ui, theme, "effects_row.edge_color", "effects_row.edge_color_hint", &mut s.edge_color);
+            }
+            (Layer::Beam(b), Layer::Beam(f)) => {
+                number(ui, theme, "effects_row.width", "effects_row.width_hint", &mut b.width_m, 0.002, top(f.width_m, 0.1));
+                number(ui, theme, "effects_row.power", "effects_row.glow_hint", &mut b.light, 0.0, top(f.light, 2.0));
+                number(ui, theme, "effects_row.jagged", "effects_row.jagged_hint", &mut b.jagged, 0.0, 0.5);
+                let mut forks = b.forks as f32;
+                if number(ui, theme, "effects_row.forks", "effects_row.forks_hint", &mut forks, 0.0, 12.0) {
+                    b.forks = forks.round() as u32;
+                }
+                color_row(ui, theme, "effects_row.light_color", "effects_row.light_color_hint", &mut b.color);
+            }
+            (Layer::Trail(b), Layer::Trail(f)) => {
+                number(ui, theme, "effects_row.width", "effects_row.width_hint", &mut b.width_m, 0.002, top(f.width_m, 0.1));
+                number(ui, theme, "effects_row.power", "effects_row.glow_hint", &mut b.light, 0.0, top(f.light, 2.0));
+                number(ui, theme, "effects_row.life", "effects_row.trail_life_hint", &mut b.lasts_s, 0.05, top(f.lasts_s, 1.0));
+                color_row(ui, theme, "effects_row.light_color", "effects_row.light_color_hint", &mut b.color);
+            }
+            (Layer::Bend(b), Layer::Bend(f)) => {
+                number(ui, theme, "effects_row.across", "effects_row.across_hint", &mut b.size_m, 0.05, top(f.size_m, 1.0));
+                number(ui, theme, "effects_row.push", "effects_row.push_hint", &mut b.push, 0.0, 0.5);
+            }
+            (Layer::Look { .. }, _) => {
+                ui.label(RichText::new(t("effects_row.layer_look_desc")).size(theme.font_size_small).color(theme.text_muted()));
+            }
+            _ => {
+                ui.label(RichText::new(t("effects_row.layer_sound_desc")).size(theme.font_size_small).color(theme.text_muted()));
+            }
+        });
+    }
+}
+
+/// The controls of one row of particles.
+fn controls(ui: &mut egui::Ui, theme: &Theme, d: &mut EmitterDef, file: &EmitterDef, pictures: &[String]) {
+    let row = |ui: &mut egui::Ui, label, hint, v: &mut f32, lo, hi| number(ui, theme, label, hint, v, lo, hi);
     if d.burst > 0 {
         let mut n = d.burst as f32;
         if row(ui, "effects_row.amount", "effects_row.amount_burst_hint", &mut n, 0.0, top(file.burst as f32, 40.0)) {
             d.burst = n.round().max(1.0) as usize;
-            d.max_particles = d.max_particles.max(d.burst);
         }
-    } else if row(ui, "effects_row.amount", "effects_row.amount_hint", &mut d.spawn_rate, 0.0, top(file.spawn_rate, 40.0)) {
-        // Room for as many as that rate keeps in the air, or more of them would never show.
-        d.max_particles = d.max_particles.max((d.spawn_rate * d.lifetime_max).ceil() as usize);
+    } else {
+        row(ui, "effects_row.amount", "effects_row.amount_hint", &mut d.spawn_rate, 0.0, top(file.spawn_rate, 40.0));
     }
-    row(ui, "effects_row.size_start", "effects_row.size_start_hint", &mut d.size_start, 0.0, top(file.size_start.max(file.size_end), 0.05));
-    row(ui, "effects_row.size_end", "effects_row.size_end_hint", &mut d.size_end, 0.0, top(file.size_start.max(file.size_end), 0.05));
+    let biggest = |sizes: &[f32]| sizes.iter().copied().fold(0.0, f32::max);
+    let mut size = biggest(&d.size);
+    if row(ui, "effects_row.size", "effects_row.size_hint", &mut size, 0.0, top(biggest(&file.size), 0.05)) {
+        resize(&mut d.size, size);
+    }
     let mut speed = d.speed_max;
     if row(ui, "effects_row.speed", "effects_row.speed_hint", &mut speed, 0.0, top(file.speed_max, 1.0)) {
         stretch(&mut d.speed_min, &mut d.speed_max, speed);
@@ -102,9 +227,37 @@ fn controls(ui: &mut egui::Ui, theme: &Theme, d: &mut EmitterDef, file: &Emitter
     signed(ui, theme, "effects_row.rise", "effects_row.rise_hint", &mut d.gravity.y, 12.0);
     signed(ui, theme, "effects_row.wind", "effects_row.wind_hint", &mut d.gravity.x, 6.0);
     row(ui, "effects_row.light", "effects_row.light_hint", &mut d.emissive, 0.0, 12.0);
-    color(ui, theme, "effects_row.color_start", "effects_row.color_start_hint", &mut d.color_start);
-    color(ui, theme, "effects_row.color_end", "effects_row.color_end_hint", &mut d.color_end);
-    with_hint(ui, "effects_row.additive_hint", |ui| widgets::toggle(ui, theme, t("effects_row.additive"), &mut d.blend_additive));
+    row(ui, "effects_row.covers", "effects_row.covers_hint", &mut d.covers, 0.0, 1.0);
+    steps(ui, theme, "effects_row.colors", &mut d.color, |ui, c| {
+        // A copy, taken only when the person changed it: the button's round trip through its own
+        // colour space moves the numbers a little by itself (the Planet Tuner met this first).
+        let mut edited = *c;
+        if ui.color_edit_button_rgba_unmultiplied(&mut edited).hint("effects_row.colors_hint").changed() {
+            *c = edited;
+        }
+    });
+    steps(ui, theme, "effects_row.sizes", &mut d.size, |ui, s| {
+        let _ = ui.add(egui::DragValue::new(s).range(0.0..=100.0).speed(0.002).max_decimals(3)).hint("effects_row.sizes_hint");
+    });
+    widgets::settings_row(ui, theme, t("effects_row.picture"), |ui| {
+        let shown = if d.picture.is_empty() { t("effects_row.picture_none").to_string() } else { picture_name(&d.picture) };
+        let _ = egui::ComboBox::from_id_salt("effects_row_picture")
+            .selected_text(shown)
+            .show_ui(ui, |ui| {
+                ui.selectable_value(&mut d.picture, String::new(), t("effects_row.picture_none")).hint("effects_row.picture_option_hint");
+                for p in pictures {
+                    ui.selectable_value(&mut d.picture, p.clone(), picture_name(p)).hint("effects_row.picture_option_hint");
+                }
+            })
+            .response
+            .hint("effects_row.picture_hint");
+    });
+    row(ui, "effects_row.spin", "effects_row.spin_hint", &mut d.spin, 0.0, 2.0);
+    row(ui, "effects_row.soft", "effects_row.soft_hint", &mut d.soft_m, 0.0, top(file.soft_m, 1.0));
+    row(ui, "effects_row.air", "effects_row.air_hint", &mut d.drag, 0.0, top(file.drag, 4.0));
+    row(ui, "effects_row.swirl", "effects_row.swirl_hint", &mut d.swirl, 0.0, top(file.swirl, 4.0));
+    row(ui, "effects_row.swirl_size", "effects_row.swirl_size_hint", &mut d.swirl_m, 0.05, top(file.swirl_m, 2.0));
+    row(ui, "effects_row.bounce", "effects_row.bounce_hint", &mut d.bounce, 0.0, 1.0);
 }
 
 /// A slider that goes both ways from nothing.
@@ -112,14 +265,31 @@ fn signed(ui: &mut egui::Ui, theme: &Theme, label: &'static str, hint: &'static 
     with_hint(ui, hint, |ui| widgets::labeled_slider_entry(ui, theme, t(label), v, -most..=most, most * 4.0, most / 200.0));
 }
 
-fn color(ui: &mut egui::Ui, theme: &Theme, label: &'static str, hint: &'static str, c: &mut [f32; 4]) {
+/// Bring the biggest of the steps to `to` and the others with it; from nothing at all, every step.
+fn resize(sizes: &mut [f32], to: f32) {
+    let was = sizes.iter().copied().fold(0.0, f32::max);
+    sizes.iter_mut().for_each(|s| *s = if was > 1.0e-6 { *s * to / was } else { to });
+}
+
+/// A picture's name as a person reads it: its own words, or its file's name for one of theirs.
+fn picture_name(p: &str) -> String {
+    let key = format!("effects_row.picture_name.{p}");
+    if humanity_core::i18n::has(&key) { humanity_core::i18n::t_dyn(&key).to_string() } else { p.replace('_', " ") }
+}
+
+/// The steps something goes through in a particle's life, side by side, with a button that adds one
+/// more at the end and one that takes the last away.
+fn steps<T: Clone>(ui: &mut egui::Ui, theme: &Theme, label: &'static str, all: &mut Vec<T>, mut one: impl FnMut(&mut egui::Ui, &mut T)) {
     widgets::settings_row(ui, theme, t(label), |ui| {
-        // A copy, taken only when the person changed it: the button's round trip through its own
-        // colour space moves the numbers a little by itself (the Planet Tuner met this first).
-        let mut edited = *c;
-        if ui.color_edit_button_rgba_unmultiplied(&mut edited).hint(hint).changed() {
-            *c = edited;
-        }
+        ui.horizontal_wrapped(|ui| {
+            all.iter_mut().for_each(|s| one(ui, s));
+            if all.len() < 8 && Button::secondary(t("effects_row.step_add")).hint("effects_row.step_add_hint").show(ui, theme) {
+                all.extend(all.last().cloned());
+            }
+            if all.len() > 1 && Button::secondary(t("effects_row.step_remove")).hint("effects_row.step_remove_hint").show(ui, theme) {
+                all.pop();
+            }
+        });
     });
 }
 
@@ -129,17 +299,15 @@ pub(crate) fn ms_words(ms: f32) -> String {
     if ms < 0.01 { t("effects_row.under").to_string() } else { format!("{ms:.2}") }
 }
 
-/// "0.03 ms on the graphics card, 0.01 ms on the processor".
-fn cost_words(gpu_ms: Option<f32>, cpu_ms: f32) -> String {
-    let cpu = ms_words(cpu_ms);
-    match gpu_ms {
-        Some(gpu) => tf("effects_row.cost", &[("gpu", &ms_words(gpu)), ("cpu", &cpu)]),
-        None => tf("effects_row.cost_cpu", &[("cpu", &cpu)]),
-    }
+/// "0.03 ms of each frame on the graphics card".
+fn cost_words(gpu_ms: Option<f32>) -> String {
+    gpu_ms.map_or_else(|| t("effects_row.cost_unknown").to_string(), |ms| tf("effects_row.cost", &[("gpu", &ms_words(ms))]))
 }
 
 /// The open stand's panel, over the world.
 pub fn draw_panel(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    // With Reduce motion on, an effect's other version is what plays, so it is what is changed here.
+    let still = state.prefs.settings.reduce_motion;
     let row = &mut state.world_dev.effects_row;
     let Some(o) = &mut row.open else { return };
     let (mut close, mut ask) = (false, None);
@@ -150,16 +318,26 @@ pub fn draw_panel(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             egui::Frame::popup(ui.style()).inner_margin(egui::Margin::same(12)).show(ui, |ui| {
                 ui.set_width(380.0_f32.min(ctx.content_rect().width() - 48.0));
                 ui.label(RichText::new(&o.name).size(theme.font_size_heading).strong().color(theme.accent()));
-                ui.label(small(tf("effects_row.in_the_air", &[("n", &o.alive)])));
-                ui.label(small(cost_words(o.gpu_ms, o.cpu_ms)));
+                ui.label(small(tf("effects_row.in_the_air", &[("n", &o.at_once)])));
+                ui.label(small(cost_words(o.gpu_ms)));
                 if o.shown_smaller {
                     ui.label(small(t("effects_row.shown_smaller").to_string()));
+                }
+                if still && matches!(&o.file, Shown::File(e) if matches!(e.still, Still::Instead(_))) {
+                    ui.label(small(t("effects_row.still_shown").to_string()));
+                }
+                if !o.used_by.is_empty() {
+                    ui.label(small(tf("effects_row.used_by", &[("effects", &o.used_by.join(", "))])));
                 }
                 ui.add_space(theme.spacing_xs);
                 let room = (ctx.content_rect().height() - 260.0).max(160.0);
                 // Its full height at once (`min_scrolled_height`): left to the space under its own top, a
                 // panel anchored by its middle grows for several frames, and its buttons with it.
-                egui::ScrollArea::vertical().id_salt("effects_row_controls").max_height(room).min_scrolled_height(room).show(ui, |ui| controls(ui, theme, &mut o.def, &o.file));
+                egui::ScrollArea::vertical().id_salt("effects_row_controls").max_height(room).min_scrolled_height(room).show(ui, |ui| match (&mut o.now, &o.file) {
+                    (Shown::Particles(d), Shown::Particles(file)) => controls(ui, theme, d, file, &o.pictures),
+                    (Shown::File(e), Shown::File(file)) => layers(ui, theme, e.layers_mut(still), file.layers(still), &mut ask),
+                    _ => {}
+                });
                 ui.add_space(theme.spacing_xs);
                 ui.horizontal_wrapped(|ui| {
                     ui.add_enabled_ui(o.changed, |ui| {
@@ -168,6 +346,14 @@ pub fn draw_panel(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         }
                         if Button::secondary(t("effects_row.put_back")).hint("effects_row.put_back_hint").show(ui, theme) {
                             ask = Some(RowAsk::PutBack(o.effect.clone()));
+                        }
+                    });
+                    if o.stand != o.effect && Button::secondary(&tf("effects_row.back_to", &[("effect", &effect_name(&o.stand))])).hint("effects_row.back_to_hint").show(ui, theme) {
+                        ask = Some(RowAsk::Look(o.stand.clone()));
+                    }
+                    ui.add_enabled_ui(matches!(o.now, Shown::File(_)), |ui| {
+                        if Button::secondary(t("effects_row.on_me")).hint("effects_row.on_me_hint").show(ui, theme) {
+                            ask = Some(RowAsk::OnMe(o.effect.clone()));
                         }
                     });
                     stop_button(ui, theme, &mut row.stopped);
@@ -219,8 +405,9 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             stop_button(ui, theme, &mut row.stopped);
         });
         if row.effects > 0 {
-            let words = tf("effects_row.totals", &[("n", &row.effects), ("cost", &cost_words(row.total_gpu_ms, row.total_cpu_ms))]);
-            ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_muted()));
+            for words in [tf("effects_row.totals", &[("n", &row.effects)]), cost_words(row.total_gpu_ms)] {
+                ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_muted()));
+            }
         }
     });
     if go {

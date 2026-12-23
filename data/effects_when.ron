@@ -1,0 +1,89 @@
+// What in the game starts which effect (the effects themselves are data/effects/*.ron). Save this file
+// while the game runs and it holds from that moment. A name that is no effect starts nothing.
+//
+// Each line: the thing, the effect's file without ".ron", and where on the thing it plays: "from" its
+// foot, (sideways, up, forward) in metres, and "along", the way it points. Both may be left out.
+(
+    // Only within this many metres of you: farther off it would be too small to see.
+    seen_m: 90.0,
+
+    // While it burns: what was built, by its blueprint (data/blueprints/).
+    burning: {
+        "campfire": (effect: "campfire", from: (0.0, 0.5, 0.0)),
+    },
+
+    // While it is being built: a blueprint's own name, or its category. The effect goes round the
+    // piece and up it as the work goes on, so "from" is added to that. "broken_door" is a door broken in
+    // an attack, while you grind or weld it: there it goes up the torn edge.
+    building: {
+        "broken_door": (effect: "welder"),
+        "machine": (effect: "welder"),
+    },
+
+    // While it is switched on: a machine, by its type (data/machines/catalog.ron).
+    running: {
+        "aquaponic_tank": (effect: "air_stone", from: (0.45, 0.35, 0.45)),
+    },
+
+    // While something is being made at it: a machine that draws more power while it works, by its type.
+    working: {
+        "metal_printer": (effect: "welder", from: (0.0, 0.7, 0.0)),
+    },
+
+    // While it moves: a vehicle, by its item (data/vehicles/kits.ron). Forward is the way it drives.
+    moving: {
+        "car_nova_1975_0": (effect: "tailpipe", from: (0.55, 0.28, -2.45), along: (0.0, 0.0, -1.0)),
+        "truck_pickup_0": (effect: "tailpipe", from: (0.6, 0.35, -2.45), along: (0.0, 0.0, -1.0)),
+    },
+
+    // While it leads somewhere: a teleporter whose pair stands on the ship.
+    open: {
+        "teleporter": (effect: "portal"),
+    },
+
+    // Once, when it happens. "wake" is you waking after a death, "leave" and "arrive" a teleporter's two
+    // ends. An ability is looked for by its own id (data/abilities.csv), then by "heal" when it heals, by
+    // the kind of harm it does, by its tags, by its school, and last by "ability". It plays on whom it was
+    // used, or on you. An effect that goes on (a shield) goes on for as long as the ability does. "to_you"
+    // ends its beams at you.
+    once: {
+        "wake": (effect: "awakening"),
+        "leave": (effect: "teleport"),
+        "arrive": (effect: "teleport"),
+
+        "heal": (effect: "mending"),
+        "fire": (effect: "blast", from: (0.0, 0.9, 0.0)),
+        "ice": (effect: "frost"),
+        "lightning": (effect: "lightning"),
+        "poison": (effect: "venom"),
+        "holy": (effect: "hallow"),
+        "shadow": (effect: "shadow"),
+        "psychic": (effect: "mind_wave"),
+        "physical": (effect: "force_push"),
+        "defensive": (effect: "shield"),
+        "summon": (effect: "summoning"),
+        "teleport": (effect: "teleport"),
+        "shadow_step": (effect: "teleport"),
+        "scan": (effect: "hologram", from: (0.0, 0.0, 1.2)),
+        "lightning_bolt": (effect: "bolt", to_you: true),
+        "chain_lightning": (effect: "bolt", to_you: true),
+        "static_field": (effect: "electric_arc"),
+        "fire_shield": (effect: "shield"),
+        "thorn_barrier": (effect: "shield"),
+        "orbit": (effect: "orbit"),
+        "repel": (effect: "force_push"),
+        "singularity": (effect: "singularity"),
+        "gravity_well": (effect: "gravity_well"),
+        "crush": (effect: "gravity_well"),
+        "deploy_turret": (effect: "summoning"),
+        "dimensional_rift": (effect: "teleport"),
+        "drain_life": (effect: "drain", to_you: true),
+        "mana_drain": (effect: "drain", to_you: true),
+        "mind_control": (effect: "drain", to_you: true),
+        "dominate": (effect: "drain", to_you: true),
+        "telekinesis": (effect: "drain", to_you: true),
+        "dispel": (effect: "dissolve"),
+        "banish": (effect: "dissolve"),
+        "ability": (effect: "spell", from: (0.0, 1.1, 0.0)),
+    },
+)

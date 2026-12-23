@@ -1,0 +1,24 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+
+(
+    lasts_s: 4.6,
+    layers: [
+        // Low enough that its ring is seen from above.
+        Surface(form: Ball, for_s: 4.0, from: (0.0, 1.2, 0.0), size: (1.5, 1.5, 1.5), grow: [0.1, 0.8, 1.0, 1.0, 0.05], color: (0.0, 0.0, 0.0), edge_color: (1.0, 0.7, 0.35), light: 2.0, covers: 1.0, face: 0.0, edge: 1.0, edge_width: 0.12),
+        Surface(form: Ring, for_s: 4.0, from: (0.0, 1.2, 0.0), turns: 0.35, size: (5.5, 1.0, 5.5), grow: [0.2, 0.8, 1.0, 1.0, 0.1], color: (1.0, 0.55, 0.2), edge_color: (1.0, 0.85, 0.6), light: 2.4, face: 0.7, edge: 0.5, edge_width: 0.8, uneven: 0.9, uneven_m: 1.2, uneven_speed: 0.6, strength: [0.0, 0.8, 1.0, 1.0, 0.0]),
+        Bend(kind: Pull, for_s: 4.0, from: (0.0, 1.2, 0.0), size_m: 9.0, push: 0.5, strength: [0.0, 0.7, 1.0, 1.0, 0.3]),
+        Bend(kind: Wave, at_s: 3.9, for_s: 0.7, from: (0.0, 1.2, 0.0), size_m: 14.0, grow: [0.05, 0.7, 1.0], push: 0.12, strength: [1.0, 0.5, 0.0]),
+        Particles(effect: "dust", for_s: 3.5, amount: 3.0, size: 1.2, speed: 1.5),
+        Light(for_s: 4.0, from: (0.0, 1.2, 0.0), color: (1.0, 0.7, 0.4), power: 12.0, reach_m: 14.0, strength: [0.0, 0.7, 1.0, 1.0, 0.0]),
+        Sound(id: "sfx.gravity_well"),
+        Sound(id: "sfx.thunder", at_s: 3.9),
+    ],
+    // The dark ball, coming up and going once.
+    still: Instead([
+        Surface(form: Ball, for_s: 4.0, from: (0.0, 1.2, 0.0), size: (1.5, 1.5, 1.5), color: (0.0, 0.0, 0.0), edge_color: (1.0, 0.7, 0.35), light: 1.4, covers: 1.0, face: 0.0, edge: 1.0, edge_width: 0.12, strength: [0.0, 1.0, 1.0, 0.0]),
+        Light(for_s: 4.0, from: (0.0, 1.2, 0.0), color: (1.0, 0.7, 0.4), power: 8.0, reach_m: 14.0, strength: [0.0, 1.0, 1.0, 0.0]),
+        Sound(id: "sfx.gravity_well"),
+        Sound(id: "sfx.thunder", at_s: 3.9),
+    ]),
+)

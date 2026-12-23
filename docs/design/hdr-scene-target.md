@@ -29,7 +29,8 @@ slow dark gradient quantises into flat rings one display level apart.
 | God rays | godrays.rs 246 / 127 | SCREEN (OneMinusDst, One) | depth | **yes, and it breaks above 1** |
 | SSAO | ssao.rs 169 / 89 | multiply (Dst, Zero) | depth | safe in HDR |
 | Scene opaque, transparent, overlay | scene_draw.rs 302, 369, 472 / pipeline.rs 1440-1442 | replace, alpha, alpha | no | ACES tail |
-| Particles, CPU and GPU | overlay_draw.rs 180, 300 / particles.rs 602 | alpha, SrcAlpha+One | no | display-referred (particles.wgsl 92) |
+| Particles, surfaces, beams (rebuilt 2026-12-22) | overlay_draw.rs `draw_effects_onto` / particle_pool.rs, effect_shapes.rs | premultiplied over: one blend for smoke that covers and sparks that add | depth, for soft edges | light: a file's colour is what shows, turned back by `light_shown` (07-tone-curve.wgsl) |
+| Bends (2026-12-22) | overlay_draw.rs / effect_bend.rs | replace, where pushed | a copy of the scene | as the scene |
 | Bloom (dormant) | bloom.rs 154 | replace | would read the scene | later it consumes the HDR target |
 | `render_instanced` (no callers) | mod.rs 2675-2799 | writes the swapchain with scene PSOs | | delete it |
 | egui | lib.rs 16112, built at lib.rs 1476 | | | must stay in display space |

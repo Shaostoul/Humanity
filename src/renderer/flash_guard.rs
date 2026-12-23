@@ -15,6 +15,19 @@ use std::time::Instant;
 
 /// The most flashes that may begin in any one second.
 pub const MOST_IN_A_SECOND: usize = 3;
+/// How long one yes counts for: the second, and the moment after it (effect_player.rs `ONE_FLASH_S`) in which
+/// the light of a burst may still come up on the burst's own yes.
+const HOLDS_S: f64 = 1.1;
+
+/// The most often in a second that what moves in an effect (its lines, its patches, the beads along a beam, its own
+/// sides as it turns) may go past one point of the screen. Going past faster, it would make that point flicker,
+/// which nobody asked the guard for. A file that asks for more has its pace held here.
+pub const MOST_PAST: f32 = 2.9;
+
+/// The part of its pace that something keeps which would go past a point `past` times in a second.
+pub fn held(past: f32) -> f32 {
+    MOST_PAST / past.abs().max(MOST_PAST)
+}
 
 /// When the last few flashes began, in seconds, oldest first.
 #[derive(Debug, Default)]
@@ -29,7 +42,7 @@ impl FlashGuard {
 
     /// May a flash begin at `now` (seconds)? A yes is counted: ask only for a flash about to be drawn.
     pub fn ask(&mut self, now: f64) -> bool {
-        self.began.retain(|t| now - *t < 1.0);
+        self.began.retain(|t| now - *t < HOLDS_S);
         if self.began.len() >= MOST_IN_A_SECOND {
             return false;
         }
@@ -68,7 +81,7 @@ mod tests {
         let mut guard = FlashGuard::new();
         let every_frame: Vec<f64> = (0..2400).map(|f| f64::from(f) / 240.0).flat_map(|t| std::iter::repeat_n(t, 60)).filter(|t| guard.ask(*t)).collect();
         assert_eq!(worst_second(&every_frame), MOST_IN_A_SECOND, "{} flashes in one second", worst_second(&every_frame));
-        assert!(every_frame.len() >= 28, "three a second still go: {}", every_frame.len());
+        assert!(every_frame.len() >= 27, "three a second still go: {}", every_frame.len());
 
         let mut guard = FlashGuard::new();
         let (mut t, mut seed) = (0.0_f64, 7_u32);
@@ -85,7 +98,6 @@ mod tests {
     }
 
     /// The screen's own guard answers from one clock for everyone.
-    /// Seen red 2026-12-22 with a fresh guard for each one that asks: "10 at once".
     #[test]
     fn the_screen_has_one_guard() {
         let went = (0..10).filter(|_| may_flash()).count();

@@ -3302,6 +3302,29 @@ pub(crate) fn elevator_car_poses(
         .collect()
 }
 
+/// The chairs that are not where they were put: one pulled out to sit on, being pushed back in, or left
+/// out is drawn where it is (`interact::InteractRuntime::chairs`, BUG-298). Each machine's number, and
+/// how far it is off.
+pub(crate) fn slid_chairs(state: &EngineState) -> Vec<(usize, Vec3)> {
+    let labels = &state.gui_state.build.machine_labels;
+    state.interact.chairs.iter().filter_map(|c| labels.iter().position(|l| l.machine_id == c.machine_id).map(|i| (i, c.offset()))).collect()
+}
+
+/// Machine `i` where it stands, in home metres, drawn with `slot`.
+fn machine_placed(state: &EngineState, i: usize, (mesh, material): Slot, slid: &[(usize, Vec3)]) -> Option<RenderObject> {
+    let &(_, _, pos, yaw) = state.machine_objects.get(i)?;
+    let off = slid.iter().find(|s| s.0 == i).map_or(Vec3::ZERO, |s| s.1);
+    // v0.633 machine yaw
+    Some(RenderObject { fade: 0.0, position: pos + off, rotation: Quat::from_rotation_y(yaw.to_radians()), scale: Vec3::ONE, mesh, material })
+}
+
+/// All that machine `i` is drawn as, in home metres: each material its model has.
+pub(crate) fn machine_whole(state: &EngineState, i: usize, slid: &[(usize, Vec3)]) -> Vec<RenderObject> {
+    let first = state.machine_objects.get(i).map(|&(mesh, material, ..)| (mesh, material));
+    let more = state.home_draw.machine_parts.iter().filter(|p| p.machine == i).map(|p| p.slot);
+    first.into_iter().chain(more).filter_map(|slot| machine_placed(state, i, slot, slid)).collect()
+}
+
 /// Push this frame's home machines and their screens into `out` (the render loop, lib.rs), but
 /// those the build editor's cut-away leaves out (`HomeDraw::cut`, ship homes increment 7 review):
 /// each by where it stands, its placement (a sphere's centre), which its screen's quad shares
@@ -3311,27 +3334,8 @@ pub(crate) fn elevator_car_poses(
 pub(crate) fn push_home_machines(state: &EngineState, out: &mut Vec<RenderObject>, clear: &mut Vec<RenderObject>) {
     let cut = &state.home_draw.cut;
     let shown = |at: Vec3| !cut.hides(at);
-    // A chair pulled out to sit on, being pushed back in, or left out is drawn where it is
-    // (`interact::InteractRuntime::chairs`, BUG-298).
-    let slid: Vec<(usize, Vec3)> = state
-        .interact
-        .chairs
-        .iter()
-        .filter_map(|c| state.gui_state.build.machine_labels.iter().position(|l| l.machine_id == c.machine_id).map(|i| (i, c.offset())))
-        .collect();
-    // The `i`th machine as it stands, drawn with `slot`; None when it is cut away.
-    let placed = |i: usize, slot: Slot| {
-        let &(_, _, pos, yaw) = state.machine_objects.get(i)?;
-        let pos = pos + slid.iter().find(|s| s.0 == i).map_or(Vec3::ZERO, |s| s.1);
-        shown(pos).then(|| RenderObject {
-            fade: 0.0,
-            position: pos,
-            rotation: Quat::from_rotation_y(yaw.to_radians()), // v0.633 machine yaw
-            scale: Vec3::ONE,
-            mesh: slot.0,
-            material: slot.1,
-        })
-    };
+    let slid = slid_chairs(state);
+    let placed = |i: usize, slot: Slot| machine_placed(state, i, slot, &slid).filter(|o| shown(o.position));
     out.extend(state.machine_objects.iter().enumerate().filter_map(|(i, &(mesh, material, ..))| placed(i, (mesh, material))));
     // And what its model has besides (`HomeDraw::machine_parts`).
     for part in &state.home_draw.machine_parts {

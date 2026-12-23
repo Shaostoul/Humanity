@@ -114,7 +114,9 @@ it costs; "Now" is how its cost is known since this audit.
 | Star catalogue to load | yes | none | Shares (star pass), measured; memory computed |
 | Star catalogue downloads | yes | **wrong**: Ultra "~350 MB" for a 241 MB file | Download, sizes from the release record (37,412,217 and 252,662,356 bytes); memory computed (12 bytes a star: about 29 and 286 MB) |
 | Ocean wave spectrum (was "FFT ocean") | yes, jargon | none | Shares (water pass), measured |
-| Rain and snow on the graphics card | yes | the processor's way measured | Gpu, Cpu and Memory, measured |
+| Effects (2026-12-22, in place of "Rain and snow on the graphics card") | yes, each level | none | Gpu, Memory, measured |
+| Look (2026-12-22) | yes, each look | none | Gpu, measured; nothing with none chosen |
+| Outline what you can use (2026-12-22) | yes | none | Gpu, measured |
 | Far tree sheet | yes | none | Shares, measured |
 | Furniture detail | yes | memory per level, measured in the home | Computed (unchanged); its description through `graphics_hint` |
 | Furniture models | yes | download size | Download (unchanged) |

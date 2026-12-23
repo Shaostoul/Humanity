@@ -1,0 +1,11 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+
+(
+    lasts_s: 0.0,
+    layers: [
+        Particles(effect: "smoke", amount: 2.0, size: 0.5, speed: 1.0, tint: (1.7, 1.7, 1.75)),
+        Bend(kind: Haze, size_m: 0.6, push: 0.05),
+    ],
+    still: AsItIs,
+)

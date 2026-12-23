@@ -1,0 +1,18 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+
+(
+    lasts_s: 1.0,
+    layers: [
+        // From whom it hits to you: data/effects_when.ron says so ("to_you").
+        Beam(for_s: 0.25, from: (0.0, 1.1, 0.0), to: (0.0, 1.1, 2.0), width_m: 0.09, color: (0.62, 0.76, 1.0), light: 8.0, jagged: 0.1, forks: 4, strength: [1.0, 0.8, 0.5, 0.0]),
+        Particles(effect: "sparks", from: (0.0, 1.0, 0.0), for_s: 0.12, amount: 10.0, size: 1.0, speed: 1.4, tint: (0.7, 0.85, 1.4)),
+        Light(for_s: 0.4, from: (0.0, 1.2, 0.0), color: (0.7, 0.82, 1.0), power: 25.0, reach_m: 14.0, strength: [1.0, 0.45, 0.15, 0.0]),
+        Sound(id: "sfx.lightning_strike"),
+    ],
+    // A puff of smoke where it hit, and its sound.
+    still: Instead([
+        Particles(effect: "smoke", from: (0.0, 1.0, 0.0), for_s: 0.5, amount: 1.0, size: 0.5, speed: 0.8),
+        Sound(id: "sfx.lightning_strike"),
+    ]),
+)

@@ -17,6 +17,21 @@ fn moving_the_most_of_a_range_moves_the_least_with_it() {
     assert_eq!(moved(1.0, 4.0, 0.0), (0.0, 0.0));
 }
 
+/// ONE SIZE SLIDER MOVES EVERY STEP: the shape a particle's size goes through stays, and from no size
+/// at all every step opens.
+/// Seen red 2026-12-23 with every step set to the same size.
+#[test]
+fn one_size_moves_every_step_of_it() {
+    let sized = |mut s: Vec<f32>, to| {
+        resize(&mut s, to);
+        s
+    };
+    assert!(sized(vec![0.1, 0.4, 0.2], 0.8).iter().zip([0.2, 0.8, 0.4]).all(|(got, want)| (got - want).abs() < 1e-6));
+    assert_eq!(sized(vec![0.0, 0.0], 0.5), [0.5, 0.5]);
+    assert_eq!(picture_name("flake"), "Snowflake");
+    assert_eq!(picture_name("a_mods_own"), "a mods own");
+}
+
 /// EVERY VALUE REACHES THE WORDS IT STANDS IN: what the panel, the signs and the prompt say has no
 /// brace left in it, which is what a name spelled differently in the words and in the code shows.
 /// Seen red 2026-12-22 as the words were first written, with one brace each side: "{gpu} ms on the
@@ -24,14 +39,17 @@ fn moving_the_most_of_a_range_moves_the_least_with_it() {
 #[test]
 fn no_words_of_the_row_show_a_brace() {
     let words = [
-        cost_words(Some(0.02), 0.5),
-        cost_words(None, 0.5),
+        cost_words(Some(0.02)),
+        cost_words(None),
         tf("effects_row.in_the_air", &[("n", &3)]),
-        tf("effects_row.totals", &[("n", &15), ("cost", &"x")]),
+        tf("effects_row.totals", &[("n", &15)]),
         tf("effects_row.sign_gpu", &[("ms", &"0.02")]),
-        tf("effects_row.sign_cpu", &[("ms", &"0.02")]),
+        tf("effects_row.sign_count", &[("n", &31)]),
         tf("effects_row.prompt", &[("key", &"E"), ("effect", &"Fire")]),
         tf("effects_row.panel_title", &[("effect", &"Fire"), ("row", &"calm")]),
+        tf("effects_row.part_title", &[("part", &"Fire"), ("effect", &"Campfire")]),
+        tf("effects_row.back_to", &[("effect", &"Campfire")]),
+        tf("effects_row.used_by", &[("effects", &"Campfire")]),
         tf("effects_row.saved", &[("effect", &"Fire")]),
         tf("effects_row.not_saved", &[("why", &"x")]),
         tf("effects_row.put_back_done", &[("effect", &"Fire")]),
@@ -41,19 +59,21 @@ fn no_words_of_the_row_show_a_brace() {
     }
 }
 
-fn open_stand(def: EmitterDef, changed: bool) -> GuiState {
+fn open_stand(now: Shown, changed: bool) -> GuiState {
     let mut state = GuiState::default();
     state.world_dev.effects_row.open = Some(OpenStand {
         effect: "fire".into(),
+        stand: "fire".into(),
+        used_by: Vec::new(),
         row: 1,
         name: "Fire, as it is".into(),
-        file: def.clone(),
-        def,
+        file: now.clone(),
+        now,
         shown_smaller: true,
         changed,
         gpu_ms: Some(0.02),
-        cpu_ms: 0.004,
-        alive: 31,
+        at_once: 31,
+        pictures: vec!["flame".into(), "a_mods_own".into()],
         note: String::new(),
     });
     state
@@ -89,9 +109,10 @@ fn press(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, words: &str) 
 /// pressed: "\"Save\" moved from [900 712] to Some([900.0 730.0]) under the pointer".
 #[test]
 fn the_panels_buttons_do_what_they_say() {
-    let def = EmitterDef { color_start: [1.0, 0.8, 0.2, 1.0], ..Default::default() };
+    let def = EmitterDef { color: vec![[1.0, 0.8, 0.2, 1.0], [0.5, 0.1, 0.0, 0.0]], size: vec![0.1, 0.3, 0.2], ..Default::default() };
     let (ctx, theme) = crate::gui::pages::apps::tests::ctx_and_theme();
     let click = |state: &mut GuiState, words: &str| press(&ctx, &theme, state, words);
+    let def = Shown::Particles(def);
     let mut state = open_stand(def.clone(), true);
     assert!(state.in_world_panel_open(), "the cursor is free");
     click(&mut state, t("effects_row.save"));
@@ -101,7 +122,7 @@ fn the_panels_buttons_do_what_they_say() {
     assert!(state.world_dev.effects_row.stopped);
     click(&mut state, t("effects_row.start_all"));
     assert!(!state.world_dev.effects_row.stopped);
-    assert_eq!(state.world_dev.effects_row.open.as_ref().unwrap().def, def, "looking changes nothing");
+    assert_eq!(state.world_dev.effects_row.open.as_ref().unwrap().now, def, "looking changes nothing");
     click(&mut state, t("common.close"));
     assert!(state.world_dev.effects_row.open.is_none() && !state.in_world_panel_open());
 
@@ -110,8 +131,47 @@ fn the_panels_buttons_do_what_they_say() {
     assert!(state.world_dev.effects_row.asks.is_empty(), "nothing to save");
 }
 
+/// AN EFFECT FILE'S PANEL NAMES EVERYTHING IT DOES, and looking at it changes no number: the campfire's
+/// flames, smoke and light each stand there by name, and its light's own controls with them.
+/// Seen red 2026-12-23 with a light called a trail: ""Its light" is not on the panel".
+#[test]
+fn an_effect_files_panel_names_each_thing_it_does() {
+    let text = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/data/effects/campfire.ron")).unwrap();
+    let fire: Effect = Effect::from_text(&text).unwrap();
+    let (ctx, theme) = crate::gui::pages::apps::tests::ctx_and_theme();
+    let mut state = open_stand(Shown::File(fire.clone()), false);
+    let screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 2400.0)));
+    let mut out = None;
+    for i in 0..3 {
+        let raw = egui::RawInput { screen_rect, time: Some(f64::from(i) * 0.05), ..Default::default() };
+        out = Some(ctx.run_pass(raw, |ctx| draw_panel(ctx, &theme, &mut state)));
+    }
+    let shapes = out.unwrap().shapes;
+    for words in [effect_name("fire"), effect_name("smoke"), t("effects_row.layer_light").into(), t("effects_row.power").into(), t("effects_row.reach").into()] {
+        assert!(crate::gui::screen_surface::find_text_in_shapes(&shapes, &words).is_some(), "{words:?} is not on the panel");
+    }
+    assert_eq!(state.world_dev.effects_row.open.as_ref().unwrap().now, Shown::File(fire), "looking changes nothing");
+}
+
+/// FROM AN EFFECT TO THE PARTICLES IT SENDS OUT AND BACK, by the buttons: the panel then says where else
+/// they are used.
+/// Seen red 2026-12-23 with the button playing the effect instead: "[OnMe("fire")]".
+#[test]
+fn an_effects_particles_open_from_its_panel() {
+    let text = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/data/effects/campfire.ron")).unwrap();
+    let (ctx, theme) = crate::gui::pages::apps::tests::ctx_and_theme();
+    let mut state = open_stand(Shown::File(Effect::from_text(&text).unwrap()), false);
+    press(&ctx, &theme, &mut state, t("effects_row.change_particles"));
+    let [RowAsk::Look(part)] = state.world_dev.effects_row.asks.as_slice() else { panic!("{:?}", state.world_dev.effects_row.asks) };
+    let part = part.clone();
+    let mut state = open_stand(Shown::Particles(EmitterDef::default()), false);
+    let o = state.world_dev.effects_row.open.as_mut().unwrap();
+    (o.effect, o.stand, o.used_by) = (part, "campfire".into(), vec!["Blast".into(), "Campfire".into()]);
+    press(&ctx, &theme, &mut state, &tf("effects_row.back_to", &[("effect", &effect_name("campfire"))]));
+    assert_eq!(state.world_dev.effects_row.asks, [RowAsk::Look("campfire".into())]);
+}
+
 /// A sign never claims an effect costs nothing.
-/// Seen red 2026-12-22 with every cost written to the hundredth: "0.00" for "under 0.01".
 #[test]
 fn a_small_cost_is_said_as_small() {
     assert_eq!(ms_words(0.234), "0.23");

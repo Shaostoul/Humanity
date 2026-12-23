@@ -923,7 +923,7 @@ worth investigating and is not a reportable regression.
 - `gpu.screen_surface` at `src/gui/screen_surface.rs:1044`, currently
   `timestamp_writes: None`. `gpu.view_star` at `src/engine/ipc.rs:1082`, also
   untimed. `gpu.particle_sim` for the GPU particle compute pass in
-  `src/renderer/particles_gpu.rs` (compute passes take
+  `src/renderer/particle_pool.rs` (compute passes take
   `ComputePassTimestampWrites`, a different type from the render-pass one at
   `frame_costs.rs:592`, so this needs a second helper).
 - `cpu.patch_select` and `cpu.mesh_upload` are listed in

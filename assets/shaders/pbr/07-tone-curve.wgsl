@@ -34,6 +34,15 @@ fn tone_curve_inverse(y_in: vec3<f32>) -> vec3<f32> {
     return max((-qb - sqrt(disc)) / (2.0 * qa), vec3<f32>(0.0));
 }
 
+// The light of an effect whose colour `shown` was chosen by how it looks on screen, and may be brighter than
+// white (particle_sprites.wgsl, effect_surface.wgsl, effect_strip.wgsl; renderer/particle_pool.rs). Given what
+// it paints over black, its colour times how much of it is there, it is right for one that hides what is
+// behind it, for one that only adds to it, and for all between, soft edges included.
+fn light_shown(shown: vec3<f32>) -> vec3<f32> {
+    let peak = max(max(shown.r, shown.g), max(shown.b, 1.0));
+    return light_out(tone_curve_inverse(shown / peak) * peak);
+}
+
 // The brightest light a scene shader may write: the target is Rgba16Float, whose largest number is
 // 65,504, and one infinity in it would spread through anti-aliasing's history. The Sun's own disc is
 // about 36,000 in these units.

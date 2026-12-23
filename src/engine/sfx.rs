@@ -89,6 +89,33 @@ pub(crate) fn play_queued(state: &mut EngineState) {
     }
 }
 
+/// How loud a sound is `away` metres from it, a part of its own volume: whole up to its row's
+/// `falloff_min`, then less the farther it is, and nothing from its `falloff_max` on.
+fn at_distance(near: f32, far: f32, away: f32) -> f64 {
+    let near = near.max(0.1);
+    if away >= far {
+        return 0.0;
+    }
+    // Inverse distance, eased to nothing at the far end so it never stops with a step.
+    let edge = ((far - away) / (far - near).max(0.1)).clamp(0.0, 1.0);
+    f64::from((near / away.max(near)) * edge.sqrt())
+}
+
+/// Play a catalogued sound that comes from somewhere in the world, `away` metres off (an effect's,
+/// engine/effects.rs).
+pub(crate) fn play_from(state: &mut EngineState, id: &str, away: f32) {
+    let (Some(audio), Some(sound)) = (state.audio.as_mut(), state.sound_catalog.get(id)) else { return };
+    let loud = at_distance(sound.falloff_min, sound.falloff_max, away);
+    if loud <= 0.0 {
+        return;
+    }
+    let path = asset_path(&humanity_core::storage::assets_dir(), &sound.path);
+    if let Err(e) = audio.play_sound_bus(&path, f64::from(sound.volume) * loud, &sound.bus) {
+        static WARNED: std::sync::Once = std::sync::Once::new();
+        WARNED.call_once(|| log::warn!("[Audio] {id}: {e}"));
+    }
+}
+
 /// The interface click (a real widget activation this frame, lib.rs decides), on its catalogue bus
 /// (the interface volume).
 pub(crate) fn play_click(state: &mut EngineState) {

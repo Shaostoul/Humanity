@@ -1,0 +1,17 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+
+(
+    lasts_s: 1.2,
+    layers: [
+        Surface(form: Dome, for_s: 0.55, size: (5.0, 2.0, 5.0), grow: [0.08, 0.65, 0.9, 1.0], color: (0.75, 0.82, 0.9), edge_color: (0.9, 0.95, 1.0), light: 0.9, face: 0.04, edge: 0.8, edge_width: 0.25, touch_m: 0.3, strength: [1.0, 0.5, 0.2, 0.0]),
+        Particles(effect: "dust", for_s: 0.15, amount: 25.0, size: 1.4, speed: 9.0),
+        Bend(kind: Wave, for_s: 0.5, from: (0.0, 0.8, 0.0), size_m: 6.0, grow: [0.08, 0.7, 1.0], push: 0.2, strength: [1.0, 0.5, 0.0]),
+        Sound(id: "sfx.gravity_well"),
+    ],
+    // The dust it raises.
+    still: Instead([
+        Particles(effect: "dust", for_s: 0.3, amount: 10.0, size: 1.4, speed: 2.0),
+        Sound(id: "sfx.gravity_well"),
+    ]),
+)

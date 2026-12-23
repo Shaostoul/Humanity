@@ -998,6 +998,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     }
     // {"effects_row":"go:fire"} (2026-12-22): the row of effects along the first street, for the rigs
     // and for pictures (engine/effects_row.rs `dev_verb` lists the verbs). Permanent dev tooling.
+    if let Some(name) = grab("effect") {
+        let did = crate::engine::effects::dev_verb(state, &name);
+        log::info!("Showcase: effect -> {did}");
+    }
     if let Some(verb) = grab("effects_row") {
         let did = crate::engine::effects_row::dev_verb(state, &verb);
         log::info!("Showcase: effects_row -> {did}");
@@ -2475,13 +2479,17 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.debug_test_light_intensity = iv.clamp(0.1, 200.0);
         log::info!("Test light intensity: {}", state.debug_test_light_intensity);
     }
-    // "gpu_precip":"1"/"0" flips the experimental GPU particle SETTING live so
-    // the probe rig can exercise that path (BUG-050 was invisible to every rig
-    // run because the portable sandbox boots with the default config, gpu
-    // particles off). Same live-flip pattern as lights_tiled below.
-    if let Some(t) = grab("gpu_precip") {
-        state.gui_state.prefs.settings.gpu_particles = t == "1";
-        log::info!("Showcase: gpu_particles -> {}", state.gui_state.prefs.settings.gpu_particles);
+    // {"look":"cartoon"}, {"look":""}: Settings > Graphics > Look (data/looks.ron); {"outlines":"0"}.
+    if let Some(look) = grab("look") {
+        log::info!("Showcase: {}", crate::engine::looks::dev_verb(state, &look));
+    }
+    if let Some(on) = grab("outlines") {
+        state.gui_state.prefs.settings.outlines = on != "0";
+    }
+    // {"effects":"light"}: one of the levels of Settings > Graphics > Effects (data/gui/effect_levels.json).
+    if let Some(id) = grab("effects") {
+        state.gui_state.prefs.settings.effects = id.to_string();
+        log::info!("Showcase: effects -> {:?}", crate::renderer::effect_levels::level(&id));
     }
     // {"lamp_slabs":"0"}: every pixel in the lamps' box asks every lamp again, as before 2026-12-22
     // (renderer/lamp_slabs.rs), "1" only those that can reach it: what the slices save, and that they

@@ -1,4 +1,4 @@
-// HumanityOS Particle Emitter Definitions
+// HumanityOS particle effects
 // Each row says how one effect's particles come out, move and look. Save this file while the
 // game runs and every effect changes on the spot; a file that does not read is refused, and the
 // effects stay as they were.
@@ -10,316 +10,296 @@
 // (see "Particle System" in docs/FEATURES.md for what does).
 //
 // The fields, each of which may be left out:
-//   max_particles     the most alive at once
 //   spawn_rate        how many come out a second, in a steady stream
 //   burst             how many come out at once each time it goes off (then spawn_rate rests)
 //   lifetime_min/max  how long each one lives, in seconds
 //   speed_min/max     how fast it leaves, in metres a second
 //   direction         which way it leaves: (sideways, up, along); (0, 0, 0) is every way at once
 //   spread_angle_deg  how far off that way it may go, in degrees
-//   gravity           what pulls on it afterwards, metres a second each second; up is positive
-//   size_start/end    how big it is when it comes out and when it ends, in metres
-//   color_start/end   (red, green, blue, how solid), each 0 to 1
-//   emissive          its own light; 0 is lit by the scene and dim at night
-//   blend_mode        "alpha" covers what is behind it, "additive" adds light to it
 //   spawn_radius      it starts anywhere this far from the middle, in metres
+//   gravity           what pulls on it afterwards, metres a second each second; up is positive
+//   drag              how fast the air slows it: 1 is most of its speed gone in two seconds
+//   swirl, swirl_m    how hard moving air swirls it, and how big the eddies are, in metres
+//   bounce            how much of its speed it keeps when it hits the floor; 0 ends it there
+//   size              how big it is through its life, in metres: [first, ..., last], as many steps
+//                     as you like, evenly spaced
+//   color             its colour through its life, the same way: (red, green, blue, how solid),
+//                     each 0 to 1
+//   emissive          its own light; 0 is lit by the place it is in and dark at night
+//   covers            how much it hides what is behind it: 1 smoke, 0 only adds light like a spark
+//   picture           a picture from data/effects/pictures/, without ".png"; "" is a soft dot. One of
+//                     several pages plays them in order over the particle's life
+//   spin              turns a second, at most, either way; 0 keeps the picture upright
+//   soft_m            how far from a wall it starts to fade into it, in metres; 0 cuts it off there
 //   streak_stretch    drawn as a streak this many seconds of travel long
-//   shape             0 a soft dot, 1 a snowflake
 //
 // Used by: src/renderer/particle_defs.rs (this file), src/renderer/particles.rs (what is in the air)
 
 {
     "fire": (
-        max_particles: 200,
-        spawn_rate: 40.0,           // particles per second
-        lifetime_min: 0.3,
-        lifetime_max: 0.8,
-        speed_min: 0.5,
-        speed_max: 1.5,
+        spawn_rate: 34.0,           // tongues of flame a second
+        lifetime_min: 0.45,
+        lifetime_max: 0.9,
+        speed_min: 0.35,
+        speed_max: 0.9,
         direction: (0.0, 1.0, 0.0), // upward
-        spread_angle_deg: 25.0,
-        gravity: (0.0, 0.3, 0.0),   // slight updraft
-        size_start: 0.08,
-        size_end: 0.02,
-        color_start: (1.0, 0.8, 0.2, 1.0),  // bright yellow
-        color_end: (0.8, 0.2, 0.0, 0.0),     // fade to red, transparent
-        emissive: 3.0,
-        blend_mode: "additive",
+        spread_angle_deg: 14.0,
+        spawn_radius: 0.07,
+        gravity: (0.0, 0.9, 0.0),   // hot air rises
+        swirl: 1.4,
+        swirl_m: 0.25,
+        size: [0.16, 0.30, 0.26, 0.12],
+        color: [(1.0, 0.75, 0.45, 0.0), (1.0, 0.72, 0.38, 0.9), (1.0, 0.5, 0.2, 0.7), (0.9, 0.22, 0.06, 0.0)],
+        emissive: 2.2,
+        covers: 0.25,               // it mostly adds light, and hides a little
+        picture: "flame",
+        soft_m: 0.12,
     ),
     "smoke": (
-        max_particles: 100,
-        spawn_rate: 15.0,
-        lifetime_min: 1.0,
-        lifetime_max: 3.0,
-        speed_min: 0.2,
+        spawn_rate: 14.0,
+        lifetime_min: 2.5,
+        lifetime_max: 4.5,
+        speed_min: 0.3,
         speed_max: 0.6,
         direction: (0.0, 1.0, 0.0),
-        spread_angle_deg: 40.0,
-        gravity: (0.0, 0.1, 0.0),
-        size_start: 0.05,
-        size_end: 0.3,
-        color_start: (0.3, 0.3, 0.3, 0.6),
-        color_end: (0.5, 0.5, 0.5, 0.0),
-        emissive: 0.0,
-        blend_mode: "alpha",
+        spread_angle_deg: 12.0,
+        spawn_radius: 0.05,
+        gravity: (0.0, 0.12, 0.0),
+        drag: 0.35,
+        swirl: 0.5,
+        swirl_m: 0.7,
+        size: [0.14, 0.45, 0.8, 1.05],
+        color: [(0.32, 0.31, 0.30, 0.0), (0.34, 0.33, 0.32, 0.22), (0.42, 0.41, 0.40, 0.10), (0.5, 0.5, 0.5, 0.0)],
+        picture: "puff",
+        spin: 0.08,
+        soft_m: 0.4,
     ),
     "sparks": (
-        max_particles: 50,
-        spawn_rate: 30.0,
-        lifetime_min: 0.1,
-        lifetime_max: 0.5,
-        speed_min: 2.0,
-        speed_max: 5.0,
+        spawn_rate: 40.0,
+        lifetime_min: 0.35,
+        lifetime_max: 1.1,
+        speed_min: 1.5,
+        speed_max: 4.0,
         direction: (0.0, 1.0, 0.0),
-        spread_angle_deg: 60.0,
-        gravity: (0.0, -9.8, 0.0),   // fall with gravity
-        size_start: 0.02,
-        size_end: 0.005,
-        color_start: (1.0, 0.9, 0.5, 1.0),
-        color_end: (1.0, 0.4, 0.1, 0.0),
-        emissive: 5.0,
-        blend_mode: "additive",
+        spread_angle_deg: 40.0,
+        gravity: (0.0, -9.8, 0.0),  // they fall as real ones do
+        drag: 0.6,
+        bounce: 0.35,
+        size: [0.016, 0.014, 0.006],
+        color: [(1.0, 0.92, 0.7, 1.0), (1.0, 0.6, 0.2, 1.0), (0.9, 0.2, 0.04, 0.0)],
+        emissive: 6.0,
+        covers: 0.0,
+        picture: "spark",
+        streak_stretch: 0.02,
     ),
-    // Rain + snow (v0.1033 weather-driven precipitation): a single
-    // camera-following area emitter managed by lib.rs from the live
-    // weather sim (condition picks rain vs snow, intensity scales the
-    // per-instance rate, wind tilts the per-instance fall direction).
-    // spawn_radius makes it a VOLUME over the player, not a point jet;
-    // lifetimes are sized so drops die just below camera level.
+    // Falling water over the player's head: a volume, not a jet. The drops live just long enough to
+    // pass the eye, so the volume never empties.
     "rain": (
-        max_particles: 1600,
-        spawn_rate: 550.0,
+        spawn_rate: 550.0,          // times the weather's own strength and the density slider
         lifetime_min: 1.4,
         lifetime_max: 2.0,
         speed_min: 9.0,
         speed_max: 14.0,
-        direction: (0.0, -1.0, 0.0),  // downward (wind override tilts it)
+        direction: (0.0, -1.0, 0.0),
         spread_angle_deg: 3.0,
-        gravity: (0.0, -2.0, 0.0),
-        size_start: 0.022,
-        size_end: 0.022,
-        color_start: (0.62, 0.70, 0.86, 0.38),
-        color_end: (0.62, 0.70, 0.86, 0.16),
-        emissive: 0.0,
-        blend_mode: "alpha",
         spawn_radius: 15.0,
-        streak_stretch: 0.035,  // ~40 cm motion-blur streaks at 12 m/s
+        gravity: (0.0, -2.0, 0.0),
+        size: [0.02],
+        color: [(0.6, 0.7, 0.9, 0.4), (0.6, 0.7, 0.9, 0.2)],
+        picture: "streak",
+        streak_stretch: 0.035,      // about 40 cm of streak at 12 m/s
     ),
-    // v0.1064 (operator: "Snow is very hard to see and is way too fast even at
-    // zero wind speed. It should be slow and drifting"). Both were the same
-    // cause: gravity -0.35 kept ACCELERATING the flakes, so over a 7-12 s life
-    // they reached 1.6 + 0.35*12 = 5.8 m/s - sleet, not snow. Real snowflakes
-    // hit terminal velocity almost immediately and stay near 1 m/s, so gravity
-    // is nearly zero here BY DESIGN: aerodynamic drag, not ballistics, is what
-    // governs a flake, and the cheapest honest model of drag is simply not
-    // accelerating. Sizes roughly doubled so they read at all, and the wide
-    // spread gives the sideways wander that makes snow look like snow.
     "snow": (
-        max_particles: 900,
         spawn_rate: 160.0,
         lifetime_min: 9.0,
         lifetime_max: 16.0,
         speed_min: 0.7,
-        speed_max: 1.3,
+        speed_max: 1.4,
         direction: (0.0, -1.0, 0.0),
-        spread_angle_deg: 38.0,
-        gravity: (0.0, -0.02, 0.0),
-        size_start: 0.06,
-        size_end: 0.055,
-        color_start: (0.97, 0.97, 1.0, 0.92),
-        color_end: (0.92, 0.94, 1.0, 0.45),
-        shape: 1.0,  // procedural six-fold snowflake (v0.1064)
-        emissive: 0.0,
-        blend_mode: "alpha",
+        spread_angle_deg: 25.0,
         spawn_radius: 15.0,
+        swirl: 0.5,
+        swirl_m: 3.0,
+        drag: 0.25,
+        gravity: (0.0, -0.3, 0.0),
+        size: [0.045],
+        color: [(0.95, 0.97, 1.0, 0.0), (0.95, 0.97, 1.0, 0.9), (0.95, 0.97, 1.0, 0.9), (0.95, 0.97, 1.0, 0.0)],
+        picture: "flake",
+        spin: 0.3,
     ),
     "dust": (
-        max_particles: 80,
         spawn_rate: 10.0,
         lifetime_min: 2.0,
         lifetime_max: 5.0,
-        speed_min: 0.05,
-        speed_max: 0.2,
-        direction: (0.0, 0.2, 0.0),
-        spread_angle_deg: 90.0,
-        gravity: (0.0, -0.1, 0.0),
-        size_start: 0.01,
-        size_end: 0.03,
-        color_start: (0.7, 0.65, 0.5, 0.3),
-        color_end: (0.7, 0.65, 0.5, 0.0),
-        emissive: 0.0,
-        blend_mode: "alpha",
+        speed_min: 0.1,
+        speed_max: 0.35,
+        direction: (0.0, 0.3, 0.0),
+        spread_angle_deg: 80.0,
+        spawn_radius: 0.15,
+        drag: 0.4,
+        swirl: 0.35,
+        swirl_m: 0.8,
+        size: [0.08, 0.35, 0.6],
+        color: [(0.62, 0.54, 0.42, 0.0), (0.62, 0.54, 0.42, 0.26), (0.62, 0.54, 0.42, 0.0)],
+        picture: "puff",
+        spin: 0.06,
+        soft_m: 0.3,
     ),
     "magic_sparkle": (
-        max_particles: 60,
-        spawn_rate: 20.0,
-        lifetime_min: 0.5,
-        lifetime_max: 1.5,
-        speed_min: 0.5,
-        speed_max: 1.5,
-        direction: (0.0, 0.5, 0.0),
-        spread_angle_deg: 180.0,   // omnidirectional
-        gravity: (0.0, 0.2, 0.0),
-        size_start: 0.03,
-        size_end: 0.0,
-        color_start: (0.3, 0.5, 1.0, 1.0),
-        color_end: (0.8, 0.3, 1.0, 0.0),
-        emissive: 4.0,
-        blend_mode: "additive",
+        spawn_rate: 26.0,
+        lifetime_min: 0.6,
+        lifetime_max: 1.6,
+        speed_min: 0.2,
+        speed_max: 0.7,
+        direction: (0.0, 1.0, 0.0),
+        spread_angle_deg: 70.0,
+        spawn_radius: 0.18,
+        gravity: (0.0, 0.15, 0.0),
+        drag: 0.8,
+        swirl: 2.2,
+        swirl_m: 0.35,
+        size: [0.0, 0.10, 0.05, 0.09, 0.0],   // it twinkles once on the way
+        color: [(0.65, 0.45, 1.0, 1.0), (0.45, 0.75, 1.0, 1.0), (1.0, 0.7, 1.0, 0.0)],
+        emissive: 3.0,
+        covers: 0.0,
+        picture: "star",
+        spin: 0.15,
     ),
     "engine_exhaust": (
-        max_particles: 150,
-        spawn_rate: 60.0,
-        lifetime_min: 0.1,
+        spawn_rate: 120.0,
+        lifetime_min: 0.18,
         lifetime_max: 0.4,
         speed_min: 5.0,
-        speed_max: 10.0,
-        direction: (0.0, 0.0, -1.0),  // backward from ship
-        spread_angle_deg: 10.0,
-        gravity: (0.0, 0.0, 0.0),     // no gravity in space
-        size_start: 0.1,
-        size_end: 0.3,
-        color_start: (0.5, 0.7, 1.0, 0.9),
-        color_end: (0.2, 0.3, 0.8, 0.0),
-        emissive: 6.0,
-        blend_mode: "additive",
+        speed_max: 8.0,
+        direction: (0.0, 0.0, -1.0),
+        spread_angle_deg: 4.0,
+        spawn_radius: 0.03,
+        drag: 1.5,
+        size: [0.10, 0.17, 0.30],
+        color: [(0.75, 0.88, 1.0, 0.8), (0.3, 0.5, 1.0, 0.45), (0.25, 0.2, 0.9, 0.0)],
+        emissive: 4.0,
+        covers: 0.0,
+        picture: "glow",
+        soft_m: 0.2,
+        streak_stretch: 0.02,
     ),
     "healing": (
-        max_particles: 40,
-        spawn_rate: 15.0,
-        lifetime_min: 0.8,
-        lifetime_max: 1.5,
-        speed_min: 0.3,
-        speed_max: 0.8,
+        spawn_rate: 16.0,
+        lifetime_min: 1.0,
+        lifetime_max: 1.8,
+        speed_min: 0.35,
+        speed_max: 0.6,
         direction: (0.0, 1.0, 0.0),
-        spread_angle_deg: 45.0,
-        gravity: (0.0, 0.5, 0.0),
-        size_start: 0.02,
-        size_end: 0.0,
-        color_start: (0.2, 1.0, 0.3, 0.8),
-        color_end: (0.4, 1.0, 0.5, 0.0),
+        spread_angle_deg: 8.0,
+        spawn_radius: 0.28,
+        swirl: 0.8,
+        swirl_m: 0.6,
+        size: [0.02, 0.09, 0.07, 0.0],
+        color: [(0.4, 1.0, 0.55, 0.0), (0.4, 1.0, 0.55, 0.9), (0.75, 1.0, 0.7, 0.0)],
         emissive: 2.0,
-        blend_mode: "additive",
+        covers: 0.0,
+        picture: "glow",
     ),
     "explosion": (
-        max_particles: 300,
-        burst: 300,          // all at once
-        lifetime_min: 0.3,
-        lifetime_max: 1.0,
-        speed_min: 3.0,
-        speed_max: 8.0,
-        direction: (0.0, 0.0, 0.0),   // omnidirectional
-        spread_angle_deg: 180.0,
-        gravity: (0.0, -3.0, 0.0),
-        size_start: 0.1,
-        size_end: 0.02,
-        color_start: (1.0, 0.9, 0.5, 1.0),
-        color_end: (0.5, 0.1, 0.0, 0.0),
-        emissive: 8.0,
-        blend_mode: "additive",
+        burst: 90,                  // all at once
+        lifetime_min: 0.35,
+        lifetime_max: 1.1,
+        speed_min: 1.0,
+        speed_max: 9.0,
+        direction: (0.0, 0.0, 0.0), // every way
+        gravity: (0.0, 0.8, 0.0),
+        drag: 4.5,                  // thrown out hard, and stopped by the air
+        swirl: 3.0,
+        swirl_m: 0.6,
+        size: [0.3, 0.9, 1.3, 1.5],
+        color: [(1.0, 0.92, 0.7, 1.0), (1.0, 0.55, 0.18, 0.9), (0.35, 0.16, 0.08, 0.6), (0.12, 0.11, 0.10, 0.0)],
+        emissive: 2.5,
+        covers: 0.55,
+        picture: "puff",
+        spin: 0.3,
+        soft_m: 0.3,
     ),
     "bubbles": (
-        max_particles: 50,
         spawn_rate: 10.0,
-        lifetime_min: 1.0,
+        lifetime_min: 1.2,
         lifetime_max: 3.0,
-        speed_min: 0.3,
-        speed_max: 0.8,
+        speed_min: 0.2,
+        speed_max: 0.5,
         direction: (0.0, 1.0, 0.0),
-        spread_angle_deg: 20.0,
-        gravity: (0.0, 0.5, 0.0),   // buoyancy
-        size_start: 0.01,
-        size_end: 0.03,
-        color_start: (0.7, 0.85, 1.0, 0.5),
-        color_end: (0.8, 0.9, 1.0, 0.0),
-        emissive: 0.0,
-        blend_mode: "alpha",
+        spread_angle_deg: 15.0,
+        spawn_radius: 0.08,
+        gravity: (0.0, 0.25, 0.0),
+        swirl: 0.9,
+        swirl_m: 0.3,
+        size: [0.02, 0.05, 0.06],
+        color: [(0.8, 0.92, 1.0, 0.8), (0.8, 0.92, 1.0, 0.8), (0.9, 0.97, 1.0, 0.0)],
+        picture: "bubble",
     ),
     "welding": (
-        max_particles: 100,
-        spawn_rate: 50.0,
-        lifetime_min: 0.05,
-        lifetime_max: 0.3,
-        speed_min: 1.0,
-        speed_max: 4.0,
-        direction: (0.0, 0.0, 1.0),
-        spread_angle_deg: 45.0,
-        gravity: (0.0, -5.0, 0.0),
-        size_start: 0.01,
-        size_end: 0.003,
-        color_start: (1.0, 1.0, 0.9, 1.0),
-        color_end: (1.0, 0.6, 0.1, 0.0),
-        emissive: 10.0,
-        blend_mode: "additive",
+        spawn_rate: 130.0,
+        lifetime_min: 0.15,
+        lifetime_max: 0.8,
+        speed_min: 1.5,
+        speed_max: 5.0,
+        direction: (0.0, 0.6, 0.4),
+        spread_angle_deg: 65.0,
+        gravity: (0.0, -9.8, 0.0),
+        drag: 0.9,
+        bounce: 0.4,
+        size: [0.012, 0.010, 0.004],
+        color: [(0.85, 0.93, 1.0, 1.0), (1.0, 0.85, 0.5, 1.0), (1.0, 0.35, 0.08, 0.0)],
+        emissive: 9.0,
+        covers: 0.0,
+        picture: "spark",
+        streak_stretch: 0.022,
     ),
-    // Drifting leaves (v0.966): ambient foliage around the player while
-    // standing among trees. Spawned in a wide volume overhead, blown
-    // sideways with a gentle sink - the emitter follows the camera.
-    // Dive bubbles (v0.984, post-audit item 6 residue): a sparse trickle of
-    // rising air around the submerged camera. Buoyancy = negative gravity;
-    // bubbles grow slightly as they rise (pressure) and fade before they
-    // would visibly pop through the surface plane.
     "dive_bubbles": (
-        max_particles: 120,
         spawn_rate: 14.0,
         lifetime_min: 1.6,
         lifetime_max: 3.2,
-        speed_min: 0.2,
+        speed_min: 0.25,
         speed_max: 0.6,
-        direction: (0.0, 1.0, 0.0),   // rise
-        spread_angle_deg: 25.0,
-        gravity: (0.0, 0.55, 0.0),    // buoyant acceleration
-        size_start: 0.02,
-        size_end: 0.05,
-        color_start: (0.75, 0.88, 0.95, 0.55),  // airy blue-white
-        color_end: (0.85, 0.94, 1.0, 0.0),
-        emissive: 0.0,
-        blend_mode: "alpha",
+        direction: (0.0, 1.0, 0.0),
+        spread_angle_deg: 18.0,
         spawn_radius: 2.5,
+        gravity: (0.0, 0.3, 0.0),
+        swirl: 0.8,
+        swirl_m: 0.5,
+        size: [0.012, 0.03],
+        color: [(0.7, 0.85, 0.95, 0.6), (0.8, 0.92, 1.0, 0.0)],
+        picture: "bubble",
     ),
     "leaf_drift": (
-        max_particles: 160,
         spawn_rate: 10.0,
         lifetime_min: 5.0,
         lifetime_max: 10.0,
-        speed_min: 0.4,
-        speed_max: 1.2,
-        direction: (0.7, -0.1, 0.4),  // a prevailing breeze
-        spread_angle_deg: 55.0,
-        gravity: (0.0, -0.30, 0.0),   // slow flutter-sink
-        size_start: 0.09,
-        size_end: 0.07,
-        color_start: (0.45, 0.52, 0.18, 0.9),  // autumn green-gold
-        color_end: (0.40, 0.32, 0.12, 0.0),
-        emissive: 0.0,
-        blend_mode: "alpha",
+        speed_min: 0.3,
+        speed_max: 0.9,
+        direction: (0.4, -0.6, 0.2),
+        spread_angle_deg: 50.0,
         spawn_radius: 16.0,
+        gravity: (0.0, -0.8, 0.0),  // it falls a metre a second at most, held up by the air
+        drag: 0.8,
+        swirl: 0.9,
+        swirl_m: 1.6,
+        size: [0.07],
+        color: [(0.55, 0.42, 0.14, 0.0), (0.55, 0.42, 0.14, 1.0), (0.55, 0.42, 0.14, 1.0), (0.52, 0.38, 0.13, 1.0), (0.48, 0.33, 0.11, 1.0), (0.45, 0.30, 0.10, 1.0), (0.42, 0.28, 0.10, 1.0), (0.4, 0.27, 0.10, 0.0)],
+        picture: "leaf",
+        spin: 0.25,
     ),
-    // Space dust (v0.966, operator: "particle effects that help me tell
-    // which direction I'm moving in the blackness of space"): a sparse
-    // field of near-static motes around the flight path. World-anchored
-    // (the engine shifts them with the floating origin), so flying past
-    // them reads as motion streaks against black space.
+    // Motes hanging in the void: flying past them reads as motion against black space.
     "space_dust": (
-        max_particles: 500,
         spawn_rate: 160.0,
         lifetime_min: 1.5,
         lifetime_max: 3.5,
         speed_min: 0.0,
         speed_max: 0.05,
-        direction: (0.0, 0.0, 0.0),   // omnidirectional (near-static)
+        direction: (0.0, 1.0, 0.0),
         spread_angle_deg: 180.0,
-        gravity: (0.0, 0.0, 0.0),
-        size_start: 0.03,
-        size_end: 0.02,
-        color_start: (0.75, 0.82, 1.0, 0.55),  // faint starlit blue-white
-        color_end: (0.75, 0.82, 1.0, 0.0),
-        // 0.6 -> 0.0 (v0.1083 emissive audit): the ONLY nonzero-emissive
-        // alpha-blended emitter; every other alpha emitter (smoke, rain,
-        // snow, dust, bubbles, leaf_drift) is 0.0. Space dust is lit motes,
-        // not glowing sparks.
-        emissive: 0.0,
-        blend_mode: "alpha",
         spawn_radius: 30.0,
+        size: [0.02],
+        color: [(0.75, 0.8, 0.9, 0.0), (0.75, 0.8, 0.9, 0.5), (0.75, 0.8, 0.9, 0.0)],
+        emissive: 0.6,
+        covers: 0.0,
     ),
 }

@@ -269,7 +269,10 @@ Besides the 15 parts, these files under `assets/shaders/` are loaded, each by th
 | `shadow_transmit.wgsl` | `shadow_transmit.rs` | partial casters into the transmittance atlas |
 | `tree_card_cull.wgsl` | `tree_card_cull.rs` | the tree card cull (compute) |
 | `room_probes_update.wgsl` | `room_probes_gpu.rs` (with `85-room-gi.wgsl`) | room probe update (compute) |
-| `particles.wgsl`, `particle_sim.wgsl` | `particles.rs`, `particles_gpu.rs` | particles and their GPU simulation |
+| `particle_pool.wgsl`, `particle_sprites.wgsl` | `particle_pool.rs` | every particle: its simulation (compute) and its drawing |
+| `effect_surface.wgsl`, `effect_strip.wgsl` | `effect_shapes.rs` | effects' glowing surfaces, beams, bolts and trails |
+| `effect_bend.wgsl` | `effect_bend.rs` | what bends the picture behind it |
+| `effect_look.wgsl`, `effect_outline.wgsl` | `effect_looks.rs` | the finished picture's look, and the line round what can be used |
 | `stars.wgsl`, `star_halo.wgsl`, `galaxy_glow.wgsl` | `stars.rs` | stars, halos, the Milky Way glow |
 
 All are embedded with `include_str!` at compile time except the three star shaders, which

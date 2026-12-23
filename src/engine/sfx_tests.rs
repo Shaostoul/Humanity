@@ -8,10 +8,22 @@ use humanity_core::audio::sound_levels;
 use humanity_core::audio::sounds::SoundCatalog;
 use humanity_core::audio::AudioManager;
 
-use super::{play_one, NOTICE_BUS};
+use super::{at_distance, play_one, NOTICE_BUS};
 
 fn repo() -> &'static Path {
     Path::new(env!("HUMANITY_REPO_ROOT"))
+}
+
+/// A SOUND IS QUIETER THE FARTHER AWAY IT IS: whole beside it, never louder with distance, and nothing
+/// from its row's far end on, reached without a step.
+/// Seen red 2026-12-23 with the distance left out: "it falls steadily".
+#[test]
+fn a_sound_from_somewhere_is_quieter_the_farther_it_is() {
+    let at = |m: f32| at_distance(2.0, 30.0, m);
+    assert_eq!((at(0.0), at(2.0), at(30.0), at(500.0)), (1.0, 1.0, 0.0, 0.0));
+    let steps: Vec<f64> = (0..=300).map(|i| at(i as f32 * 0.1)).collect();
+    assert!(steps.windows(2).all(|w| w[1] <= w[0] && w[0] - w[1] < 0.06), "it falls steadily");
+    assert!(at(4.0) < 0.55 && at(4.0) > 0.4, "twice as far is about half as loud: {}", at(4.0));
 }
 
 /// THE GAME'S CHIME AND SETTINGS' PLAY AGREE, AND THE CLICKS NEVER SILENCE IT (BUG-265): with the

@@ -680,6 +680,8 @@ pub(crate) fn run(state: &mut EngineState) {
             &mut state.follow_vehicle,
         );
         log::info!("[Vitals] player respawned at {wake_at:?}");
+        // In a burst of light (data/effects/awakening.ron).
+        crate::engine::effects::on_you(state, "wake");
         // In the shared world the relay still holds them where they died, up
         // to 154 m away: step out and join again, so it stands them at their
         // door too (ship homes 1b, engine/home_plot.rs).

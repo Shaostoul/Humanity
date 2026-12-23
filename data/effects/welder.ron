@@ -1,0 +1,21 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+
+(
+    lasts_s: 0.0,
+    layers: [
+        Particles(effect: "welding", amount: 1.0, size: 1.0, speed: 1.0),
+        Particles(effect: "smoke", from: (0.0, 0.1, 0.0), amount: 2.0, size: 0.3, speed: 0.8),
+        Light(
+            color: (0.65, 0.82, 1.0),
+            power: 9.0,
+            reach_m: 7.0,
+            waver: 0.045,
+        ),
+    ],
+    // The arc and its light, without the shower of sparks.
+    still: Instead([
+        Particles(effect: "smoke", from: (0.0, 0.1, 0.0), amount: 2.0, size: 0.3, speed: 0.8),
+        Light(color: (0.65, 0.82, 1.0), power: 9.0, reach_m: 7.0),
+    ]),
+)

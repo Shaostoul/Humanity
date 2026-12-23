@@ -115,6 +115,23 @@ impl AbilityDef {
         self.healing_base > 0.0 || self.builds.is_some()
     }
 
+    /// What is seen when it is used (`push_effect_event`): its own id, that it heals, the harm it does,
+    /// or only that it is an ability.
+    pub fn seen_as(&self) -> Vec<String> {
+        let harm = Some(&self.damage_type).filter(|d| self.damage_base > 0.0 && !d.is_empty());
+        let heals = (self.healing_base > 0.0).then_some("heal");
+        let first = [Some(self.id.as_str()), heals, harm.map(String::as_str)].into_iter().flatten();
+        // What it is for ("defensive", "summon", "movement"), then what it is made of ("fire", "time").
+        let kind = self.tags.split('|').chain([self.school.as_str(), "ability"]);
+        first.chain(kind).filter(|w| !w.is_empty()).map(str::to_string).collect()
+    }
+
+    /// On whom it is seen when it is used on `target`: on you (None) when it has no reach, for then it goes out
+    /// from you, a ring of frost or flames round you, whomever it harms.
+    fn seen_on(&self, target: Option<u64>) -> Option<u64> {
+        target.filter(|_| self.range_m > 0.0)
+    }
+
     /// Does the caster's training meet this row's skill gate? Level-1 gates
     /// are baseline-open (everyone has starter competence; untrained skills
     /// read as level 0), matching the recipe convention of gating at 2+.
@@ -319,6 +336,7 @@ impl AbilitySystem {
                     .min((health.max - health.current).max(0.0));
                 health.current = (health.current + def.healing_base).min(health.max);
                 self.cooldowns.insert(id.to_string(), def.cooldown_s);
+                crate::push_effect_event(data, def.seen_as(), None, def.duration_s);
                 if !def.skill_required.is_empty() {
                     crate::skills::award_skill_xp(data, &def.skill_required, 5);
                 }
@@ -331,6 +349,7 @@ impl AbilitySystem {
             // Offensive: queue the hit for CombatSystem (armor mitigation +
             // death + loot all live there - one damage pipeline).
             self.cooldowns.insert(id.to_string(), def.cooldown_s);
+            crate::push_effect_event(data, def.seen_as(), def.seen_on(target), def.duration_s);
             if !def.skill_required.is_empty() {
                 crate::skills::award_skill_xp(data, &def.skill_required, 5);
             }
@@ -627,6 +646,31 @@ mod tests {
         world.insert_one(hen, humanity_core::ecs::components::Dead::default()).unwrap();
         let msg = sys.cast(&mut world, &data, "ember_shot", Some(hen.to_bits().into()));
         assert!(msg.contains("gone"), "got: {msg}");
+    }
+
+    /// A CAST IS SEEN, on whom it was used: a heal on the caster, an ember on the hen, each by its own
+    /// name first; and one that is refused shows nothing.
+    /// Seen red 2026-12-23 with whom it was used on left out: "left: (None, None)".
+    #[test]
+    fn a_cast_is_seen_on_whom_it_was_used() {
+        use humanity_core::ecs::components::{Name, Transform};
+        let (mut world, mut data) = cast_world();
+        data.insert(crate::EFFECT_EVENTS_KEY, std::sync::Mutex::new(Vec::<crate::EffectEvent>::new()));
+        let mut sys = AbilitySystem::new();
+        sys.cast(&mut world, &data, "ember_shot", None);
+        assert_eq!(crate::take_effect_events(&data), [], "no target, nothing to see");
+        sys.cast(&mut world, &data, "cauterize", None);
+        let hen = world.spawn((Name("Chicken".to_string()), Health { current: 15.0, max: 15.0 }, Transform { position: glam::Vec3::X, ..Default::default() }));
+        let bits: u64 = hen.to_bits().into();
+        sys.cast(&mut world, &data, "ember_shot", Some(bits));
+        let seen = crate::take_effect_events(&data);
+        let what: Vec<Vec<&str>> = seen.iter().map(|e| e.what.iter().map(String::as_str).collect()).collect();
+        assert_eq!(what, [vec!["cauterize", "heal", "fire", "utility", "offensive", "fire", "ability"], vec!["ember_shot", "fire", "offensive", "fire", "ability"]]);
+        assert_eq!((seen[0].on, seen[1].on), (None, Some(bits)));
+        let abilities = data.get::<AbilityRegistry>("ability_registry").unwrap();
+        let on = |id: &str| abilities.get(id).unwrap().seen_on(Some(bits));
+        assert_eq!((on("ember_shot"), on("frost_nova"), on("fire_shield")), (Some(bits), None, None), "what goes out from you is seen round you");
+        assert_eq!(crate::take_effect_events(&data), [], "once");
     }
 
     /// The range is from where the player walked to, not from where they appeared (BUG-665). RED with

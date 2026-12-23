@@ -11306,3 +11306,11 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   `Renderer::bake_impostor` reads that.
 - **Held by**: the pair itself. It has one constructor and cannot be built without the view, so the bake can no longer take a
   textured material for a plain one. The materials that share a texture copy the pair whole.
+
+## BUG-706: a turning planet left its drifting leaves and dive bubbles behind (FIXED 2026-12-22, found 2026-12-22)
+
+- **What a person met**: with time running, leaves among the trees and bubbles under water slid away sideways, as fast as the ground turns: 465 metres a second at Earth's equator. Rain and snow drawn by the graphics card had the opposite fault: they came along with whoever walked through them.
+- **Found by**: reading the code, while moving every particle onto the graphics card. Nobody had reported it, and it was not caught in a picture: the rigs hold the clock still.
+- **Why**: particles stood in render space and were moved by the floating origin, which holds them still among the stars. The ground under them is not still there. The graphics card's rain was not moved at all.
+- **Fix**: what belongs to a planet is placed in metres of its ground, which turns with it (`Space::Ground`, `src/engine/effects.rs` `ground` and `frames`), and is drawn where the terrain is drawn.
+- **Held by**: `engine::effects::tests::a_campfires_effect_stands_on_the_campfire`: the ground's metres and the placement the built piece is drawn with agree to a millimetre a quarter of a turn on.

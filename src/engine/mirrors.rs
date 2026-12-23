@@ -65,9 +65,15 @@ pub struct MirrorQuad {
 /// The mirror reflecting this frame and the size its picture is drawn at (`choose`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Active {
-    /// Index into `Mirrors::quads`.
-    pub index: usize,
+    pub pane: Pane,
     pub size: (u32, u32),
+}
+
+/// What has the picture: a mirror, by its place in `Mirrors::quads`, or a portal (engine/portals.rs).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Pane {
+    Mirror(usize),
+    Door(crate::engine::portals::Door),
 }
 
 /// Every placed mirror, on `EngineState`.
@@ -78,7 +84,9 @@ pub struct Mirrors {
     /// made at the first reflection; and the tint it carries now (the reflecting mirror's).
     pub reflect_material: Option<usize>,
     pub reflect_tint: Option<(f32, f32, f32)>,
-    /// This frame's reflecting mirror, chosen before the bodies are posed (`choose`).
+    /// The one metre square a portal's picture is drawn on, turned and stretched to its opening.
+    pub door_mesh: Option<usize>,
+    /// This frame's reflecting mirror or portal, chosen before the bodies are posed (`choose`).
     pub active: Option<Active>,
     /// The reflection was drawn this frame (`render`): what the glass's material shows.
     pub drawn: bool,
@@ -135,7 +143,10 @@ fn tick_probe(state: &mut EngineState) {
     state.mirrors.probe = None;
     let passes = gpu_ref!(state).renderer.mirror.passes.get().saturating_sub(p.start_passes);
     let view_proj = state.camera.view_projection_matrix() * state.home_frame().matrix();
-    let active = state.mirrors.active.and_then(|a| state.mirrors.quads.get(a.index).map(|q| (a, q)));
+    let active = state.mirrors.active.and_then(|a| match a.pane {
+        Pane::Mirror(i) => state.mirrors.quads.get(i).map(|q| (a, q)),
+        Pane::Door(_) => None,
+    });
     let report = serde_json::json!({
         "secs": p.secs,
         "frames": p.frames,
@@ -229,12 +240,16 @@ pub(crate) fn update_poses(mirrors: &mut Mirrors, placements: &[PlacedMachine]) 
 /// reflection's material once its picture is drawn, every other with plain silvered glass.
 pub(crate) fn push_render_objects(mirrors: &Mirrors, out: &mut Vec<RenderObject>) {
     for (i, q) in mirrors.quads.iter().enumerate() {
-        let reflecting = mirrors.active.is_some_and(|a| a.index == i);
+        let reflecting = mirrors.active.is_some_and(|a| a.pane == Pane::Mirror(i));
         let material = match mirrors.reflect_material {
             Some(m) if reflecting => m,
             _ => q.plain,
         };
         out.push(RenderObject { fade: 0.0, position: q.position, rotation: Quat::from_rotation_y(q.yaw_deg.to_radians()), scale: Vec3::ONE, mesh: q.mesh, material });
+    }
+    // A portal has no glass of its own: without a picture there is only its shimmer, an effect.
+    if let (Some(Active { pane: Pane::Door(d), .. }), Some(mesh), Some(material)) = (mirrors.active, mirrors.door_mesh, mirrors.reflect_material) {
+        out.push(RenderObject { fade: 0.0, position: d.foot, rotation: Quat::from_rotation_y(d.yaw), scale: Vec3::new(d.size.0, d.size.1, 1.0), mesh, material });
     }
 }
 
@@ -311,17 +326,28 @@ pub(crate) fn choose(state: &mut EngineState) {
         return;
     }
     rm::publish_now(None);
-    if state.mirrors.quads.is_empty() {
+    let doors: Vec<_> = crate::engine::portals::openings(state).iter().flat_map(|o| o.sides()).collect();
+    if state.mirrors.quads.is_empty() && doors.is_empty() {
         state.mirrors.active = None;
         return;
+    }
+    if state.mirrors.door_mesh.is_none() && !doors.is_empty() {
+        let (vertices, indices) = screen_quad_vertices(&QuadGeom { origin: Vec3::new(-0.5, 1.0, 0.0), u_axis: Vec3::X, v_axis: Vec3::NEG_Y, normal: Vec3::Z });
+        let renderer = &mut gpu!(state).renderer;
+        let mesh = Mesh::from_vertices(&renderer.device, &vertices, &indices);
+        state.mirrors.door_mesh = Some(renderer.add_mesh(mesh));
     }
     let eye = eye_home(state);
     let view_proj = state.camera.view_projection_matrix() * state.home_frame().matrix();
     let screen = gpu_ref!(state).renderer.surface_size();
     let blockers = crate::engine::built_uses::reach_blockers(state, state.aboard_station);
-    let geoms: Vec<QuadGeom> = state.mirrors.quads.iter().map(|q| q.geom).collect();
+    let geoms: Vec<QuadGeom> = state.mirrors.quads.iter().map(|q| q.geom).chain(doors.iter().map(|d| d.geom)).collect();
     let picked = pick(&geoms, eye, view_proj, screen, MAX_DISTANCE_M, |p| !blockers.blocked(eye, p));
-    state.mirrors.active = picked.and_then(|(index, projected)| rm::picture_size(level, projected).map(|size| Active { index, size }));
+    state.mirrors.active = picked.and_then(|(index, projected)| {
+        let mirrors = state.mirrors.quads.len();
+        let pane = if index < mirrors { Pane::Mirror(index) } else { Pane::Door(doors[index - mirrors]) };
+        rm::picture_size(level, projected).map(|size| Active { pane, size })
+    });
 }
 
 /// Whether the player's whole body is queued for the glass this frame (step 2): a mirror reflects
@@ -341,13 +367,24 @@ pub fn reflection_list(opaque: &[RenderObject], reflect_material: Option<usize>,
 /// Draw this frame's reflection (step 3), from the scene lists as built so far (HOME frame).
 pub(crate) fn render(state: &mut EngineState, lists: &SceneDrawLists) {
     let Some(active) = state.mirrors.active else { return };
-    let Some(q) = state.mirrors.quads.get(active.index) else { return };
-    let (geom, tint) = (q.geom, q.def.tint);
+    let (geom, tint, off) = match active.pane {
+        Pane::Mirror(i) => match state.mirrors.quads.get(i) {
+            Some(q) => (q.geom, q.def.tint, None),
+            None => return,
+        },
+        Pane::Door(d) => (d.geom, (1.0, 1.0, 1.0), Some(d.off)),
+    };
     // The reflection reaches this far behind the glass and no farther (what lies beyond is culled
     // and clipped): a home's far rooms and fields are hidden by its walls in a mirror anyway, and
-    // every draw sent costs the processor whatever it covers.
-    let far = REFLECTION_FAR_M;
-    let Some(view) = rm::reflected_view(geom.origin, geom.u_axis, geom.v_axis, geom.normal, eye_home(state), far) else {
+    // every draw sent costs the processor whatever it covers. A portal shows the place itself, so it
+    // reaches as far as the eye does: at 80 m there was no roof over the street in it, only black.
+    let far = if off.is_some() { state.camera.far } else { REFLECTION_FAR_M };
+    let eye = eye_home(state);
+    let view = match off {
+        None => rm::reflected_view(geom.origin, geom.u_axis, geom.v_axis, geom.normal, eye, far),
+        Some(off) => rm::through_view(geom.origin, geom.u_axis, geom.v_axis, geom.normal, off, eye, far),
+    };
+    let Some(view) = view else {
         state.mirrors.active = None;
         return;
     };

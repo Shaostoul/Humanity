@@ -309,8 +309,10 @@ impl EngineState {
             particle_system: {
                 let mut ps = crate::renderer::particles::ParticleSystem::new();
                 ps.defs.load(&data_dir);
+                ps.pictures = crate::renderer::effect_pictures::Pictures::read(&data_dir);
                 ps
             },
+            effects: Default::default(),
             effects_row: Default::default(),
             prev_ship_world_pos: glam::DVec3::ZERO,
             house_light_consumer: None,

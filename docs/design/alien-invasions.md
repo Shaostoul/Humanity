@@ -1287,10 +1287,11 @@ them: a creature leans into it, a person punches. The punches are real movements
 already walk with, laid over whatever the body is doing ([character-animation.md](character-animation.md) section 18). Your own
 arm swings too, and in first person only your arms move, never your view.
 
-**The sparks, the dust and the light of a hit wait.** They are shared building blocks, planned in
-[visual-effects.md](visual-effects.md): one player for effect files, which holds Reduce motion for all of
-them, and one set of particles. This rung adds its rows to them once they are there. The one count of flashes
-is there already (`src/renderer/flash_guard.rs`), and a body that is hit asks it before it gets lighter.
+**The sparks, the dust and the light of a hit are not built yet.** The shared building blocks they wait for are,
+since 2026-12-23 ([visual-effects.md](visual-effects.md)): one player for effect files, which holds the three
+flashes a second and Reduce motion for everything on the screen, and one set of particles. This rung adds its files
+and its lines of `data/effects_when.ron` to them. The welding of a broken door plays there already, and a body that
+is hit asks the same count of flashes (`src/renderer/flash_guard.rs`) before it gets lighter.
 
 **Nobody has listened to the sounds yet.** They were made from numbers and checked by measurement alone: how loud,
 how long, how deep. Each can be turned up or down, or heard, in Settings > Audio > Sound levels.

@@ -83,11 +83,29 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
         crate::gui::navigation::reload(&humanity_core::storage::data_dir());
     }
     // The particle effects (2026-12-22): saving data/particles.ron changes every effect in the air on
-    // the spot, and saving the effects row's own file lays the row out again. A file that does not
-    // read is refused and everything stays as it was (renderer/particle_defs.rs, engine/effects_row.rs).
+    // the spot, as does a picture put in or painted over in data/effects/pictures/, and the levels of
+    // Settings > Graphics > Effects; saving the effects row's own file lays the row out again. A file
+    // that does not read is refused and everything stays as it was (renderer/particle_defs.rs,
+    // renderer/effect_pictures.rs, renderer/effect_levels.rs, engine/effects_row.rs).
     let saved = |file: &str| changes.iter().any(|c| c.replace('\\', "/").ends_with(file));
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::effect_pictures::DIR)) {
+        state.particle_system.pictures = crate::renderer::effect_pictures::Pictures::read(&state.data_dir);
+    }
+    if saved(crate::renderer::effect_looks::FILE) {
+        crate::renderer::effect_looks::reload(&state.data_dir);
+    }
+    if saved(crate::renderer::effect_levels::FILE) {
+        crate::renderer::effect_levels::reload(&state.data_dir);
+    }
     if saved(crate::renderer::particle_defs::FILE) {
         crate::engine::effects_row::reload_effects(state);
+    }
+    // The effect files and what starts each (engine/effects.rs): data/effects/*.ron, data/effects_when.ron. And after
+    // the particles or the looks they name were saved: one that was refused for a name there was none of may read now.
+    let an_effect = |c: &String| c.replace('\\', "/").rsplit_once('/').is_some_and(|(dir, f)| dir.ends_with(crate::renderer::effect_player::DIR) && f.ends_with(".ron"));
+    let named = saved(crate::renderer::particle_defs::FILE) || saved(crate::renderer::effect_looks::FILE);
+    if changes.iter().any(an_effect) || saved(crate::engine::effects::FILE) || named {
+        crate::engine::effects::reload(state);
     }
     if saved(crate::engine::effects_row::FILE) {
         crate::engine::effects_row::reload(state);

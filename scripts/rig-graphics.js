@@ -294,7 +294,7 @@ const KNOWN_VISUAL = new Set([
   "water_clarity",
   "precip_density",
   "fog_density",
-  "gpu_particles",
+  "effects",
   "far_tree_sheet",
   "cloud_quality",
 ]);

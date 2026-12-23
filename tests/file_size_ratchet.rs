@@ -305,7 +305,7 @@ fn repo() -> &'static Path {
 ///       `upload_object_uniforms` through the opaque, transparent and overlay
 ///       lists to god rays and SSAO, plus the whole-frame wrappers.
 ///     * `renderer/overlay_draw.rs` (390) - the post-passes: orbit lines
-///       (both far planes) and particle billboards, CPU and GPU.
+///       (both far planes) and effects.
 ///     * `renderer/surface.rs` (260) - the swapchain and render-target
 ///       lifecycle, including BUG-077's deferred present-mode change and its
 ///       two pure helpers with their unit tests.

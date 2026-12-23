@@ -241,6 +241,7 @@ changed since it last read them. With nothing changed, it reads nothing.
 | `garden/plant_icons.json` | the picture each plant's tile shows on Your home | |
 | `ship/gen_rules.ron`, `ship/drums.ron`, `ship/looks.ron` and the orders in `ship/orders/` | the generated ship's shape and look, drawn again about a second after you save (where the plots and homes stand waits for the next time the world is built) | [ship-and-home.md](/library#ship-and-home) |
 | `social/sites.json` | the websites your Profile's links recognise | |
+| `effects/<name>.ron`, `particles.ron`, `effects_when.ron`, `looks.ron`, the pictures in `effects/pictures/` and `gui/effect_levels.json` | how fire, welding, spells and every other effect look, what starts each, and the looks for the whole picture | [effects.md](/library#effects) |
 | anything under `characters/` | bodies, the way they walk, their colours | [characters.md](/library#characters) |
 | pictures in `assets/emoji/` and `assets/icons/brands/` (beside the data folder) | the emoji and the website logos | |
 

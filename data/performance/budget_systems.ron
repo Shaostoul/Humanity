@@ -166,14 +166,14 @@
         id: "particles",
         display: "Particles",
         category: "gpu",
-        // particles_sim is the compute pass that advances the GPU pool; the
-        // others draw the billboard and GPU pools (particles_one: the one effect on the effects
-        // row whose cost is being read, in a pass of its own).
-        sources: ["gpu.particles", "gpu.particles_one", "gpu.gpu_particles", "gpu.particles_sim"],
+        // particles_sim is the compute pass that moves every effect's particles; the others draw
+        // them (particles_one: the one effect on the effects row whose cost is being read, in a
+        // pass of its own).
+        sources: ["gpu.particles", "gpu.particles_one", "gpu.particles_sim"],
         locked: false,
         base_frac: 0.05,
         color: "info",
-        note: "Rain, snow, dust and sparks - the billboard and GPU-simulated pools, and the sim step that moves them.",
+        note: "Fire, smoke, sparks, rain, snow and every other effect made of particles: moving them and drawing them.",
     ),
     (
         id: "world_lines",
@@ -209,9 +209,11 @@
         // Temporal anti-aliasing (2026-11-13, renderer/taa.rs): the resolve and the sharpen. And the
         // blur behind a frosted film (2026-11-13, renderer/film_blur.rs): its colour pyramid.
         id: "post_process",
-        display: "God rays + SSAO + bloom + sun visibility + anti-aliasing",
+        display: "God rays + SSAO + bloom + sun visibility + anti-aliasing + looks",
         category: "gpu",
-        sources: ["gpu.godrays", "gpu.ssao", "gpu.bloom", "gpu.sun_vis", "gpu.taa", "gpu.film_blur"],
+        // bends, look, outline (2026-12-22, renderer/effect_bend.rs, renderer/effect_looks.rs): hot air and
+        // shockwaves, the whole picture's look, and the line round what the use key would work on.
+        sources: ["gpu.godrays", "gpu.ssao", "gpu.bloom", "gpu.sun_vis", "gpu.taa", "gpu.film_blur", "gpu.bends", "gpu.look", "gpu.outline"],
         locked: false,
         base_frac: 0.10,
         color: "success",
@@ -245,8 +247,9 @@
         sources: [
             "cpu.stars", "cpu.celestial", "cpu.scene", "cpu.transparent",
             "cpu.overlay", "cpu.lines", "cpu.celestial_lines", "cpu.particles",
-            "cpu.gpu_particles", "cpu.particles_sim", "cpu.present",
+            "cpu.present",
             "cpu.shadow_near", "cpu.shadow_local", "cpu.film_blur", "cpu.impostors",
+            "cpu.look",
         ],
         locked: true,
         base_frac: 0.25,

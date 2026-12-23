@@ -158,6 +158,8 @@ pub(crate) struct EngineState {
     /// space dust for motion reference in the void. CPU-ticked each frame,
     /// drawn by the renderer's particle post-pass.
     pub(crate) particle_system: crate::renderer::particles::ParticleSystem,
+    /// The effect files, what starts each, and what is being played (engine/effects.rs).
+    pub(crate) effects: crate::engine::effects::Effects,
     /// Every effect on a stand along the first street, in Developer mode (engine/effects_row.rs).
     pub(crate) effects_row: crate::engine::effects_row::EffectsRow,
     /// Last frame's ship_world_pos, for riding particles through
