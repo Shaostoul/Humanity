@@ -1673,6 +1673,7 @@
         ("can_applesauce", "canning is preserving's procedure (food_system.ron preserving)"),
         ("can_carrots", "canning is preserving's procedure (food_system.ron preserving)"),
         ("can_potatoes", "canning is preserving's procedure (food_system.ron preserving)"),
+        ("can_chili", "canning is preserving's procedure (food_system.ron preserving)"),
         ("cook_cheese", "warming milk to culture it is cheesemaking, fermenting's procedure"),
         ("cook_coffee", "roasting coffee beans is not a dish and carries no food-safety line"),
         ("cook_sugar", "refining sugar is a process, not a dish"),

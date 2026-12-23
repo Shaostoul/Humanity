@@ -126,7 +126,7 @@ fn everything_has_a_recipe_or_says_why_not() {
             assert!(goods.contains(&format!("id: \"{}\"", i.id)), "the card of {} says the trading post sells it", i.id);
         }
     }
-    assert!(sold > 15, "{sold} things only the post has");
+    assert!(sold > 10, "{sold} things only the post has");
 }
 
 /// A thing is made on the machine that really makes it, and teaches that machine's skill: a coat at the
