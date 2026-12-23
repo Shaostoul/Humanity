@@ -1294,11 +1294,13 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         roughness = max(surf.b, 0.045);
         metallic = surf.a;
         if (material.params2.x > 0.5) {
-            // The relief, in the cotangent frame types 25 and 26 use below (Schueler 2013; the
-            // map's +y is up the image and v runs down it).
+            // The relief, in the cotangent frame (Schueler 2013; the map's +y is up the image and v
+            // runs down it). `way`: that paper's screen y runs up and dpdy's runs down, which turns
+            // the whole frame about: without it every bump is a dent.
             let lean = (surf.rg * 255.0 - 128.0) / 127.0;
-            let p1 = cross(wp_dy, normal);
-            let p2 = cross(normal, wp_dx);
+            let way = sign(dot(normal, cross(wp_dx, wp_dy)));
+            let p1 = cross(wp_dy, normal) * way;
+            let p2 = cross(normal, wp_dx) * way;
             let t = p1 * uv_dx.x + p2 * uv_dy.x;
             let b = p1 * uv_dx.y + p2 * uv_dy.y;
             let scale = inverseSqrt(max(max(dot(t, t), dot(b, b)), 1.0e-24));

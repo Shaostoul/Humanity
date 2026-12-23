@@ -30,22 +30,35 @@ fn shiny_open(nv: f32, ao: f32, a: f32, under: f32) -> f32 {
     return so * up * up;
 }
 
+// Is `p` on the ring's deck at all: between its ends, and not under it
+// (the test ring_env makes, 80-fragment-shared.wgsl)?
+fn ring_on_deck(p: vec3<f32>) -> bool {
+    let along = normalize(camera.ring_light[1].xyz);
+    let to_axis = camera.ring_light[0].xyz - p;
+    let t = -dot(to_axis, along);
+    let ends = camera.ring_shade[2].xy;
+    return t >= ends.x && t <= ends.y
+        && length(to_axis + along * t) <= camera.ring_shade[0].w + 0.3 + 0.002 * length(p - camera.view_pos.xyz);
+}
+
 // The open deck of the world ship seen along `d`: the far side overhead, the
-// ground below (ring_shade.rs), the edge between them as soft as the lobe.
-fn ring_seen(p: vec3<f32>, d: vec3<f32>, a: f32) -> vec3<f32> {
+// ground below (ring_shade.rs), the edge between them as soft as the lobe, each
+// by how much of it the spot sees (`deck`: less under a porch roof).
+fn ring_seen(p: vec3<f32>, d: vec3<f32>, a: f32, deck: vec2<f32>) -> vec3<f32> {
     let along = normalize(camera.ring_light[1].xyz);
     let to_axis = camera.ring_light[0].xyz - p;
     let up = normalize(to_axis - along * dot(to_axis, along));
     let soft = 2.0 * a + 0.02;
-    return mix(camera.ring_shade[1].rgb, camera.ring_shade[0].rgb, smoothstep(-soft, soft, dot(d, up)));
+    return mix(camera.ring_shade[1].rgb * deck.y, camera.ring_shade[0].rgb * deck.x, smoothstep(-soft, soft, dot(d, up)));
 }
 
 // The indirect light a shiny surface sends to the eye, chalk and mirror both.
 // `room` is the fragment's row in the room table, or -1 outside every room;
-// `indirect` is the light on it as chalk.
+// `indirect` is the light on it as chalk, `deck` how much it sees of the ring's
+// overhead and ground.
 fn shiny_ambient(
     p: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32>, v: vec3<f32>, albedo: vec3<f32>, metallic: f32, roughness: f32,
-    f0: vec3<f32>, ao: f32, indirect: vec3<f32>, room: i32,
+    f0: vec3<f32>, ao: f32, indirect: vec3<f32>, room: i32, deck: vec2<f32>,
 ) -> vec3<f32> {
     let r = gsaa_roughness(roughness);
     let a = r * r;
@@ -59,20 +72,21 @@ fn shiny_ambient(
     let mirror = reflect(-v, n);
     // A rough lobe leans toward the normal (Lagarde and de Rousiers 2014).
     let d = normalize(mix(n, mirror, (1.0 - a) * (sqrt(1.0 - a) + a)));
-    let ring = camera.ring_shade[0].w >= 1.0;
+    // A home's pod hangs under the deck: nothing of the open air reaches it.
+    let ring = camera.ring_shade[0].w >= 1.0 && ring_on_deck(p);
     let w = gi_lobe_probes(a);
     var seen = indirect;
     if (room >= 0 && room_gi.rooms[room].lights.w < GI_FACE_ROOMS) {
         let s = gi_room_seen(u32(room), p, d, a, w);
         seen = s.rgb;
         if (ring) {
-            seen = seen + s.w * ring_seen(p, d, a);
+            seen = seen + s.w * ring_seen(p, d, a, deck);
             if ((room_gi.rooms[room].lights.z & GI_ROOM_OPEN) != 0u) {
-                seen = seen + w * ring_env(p, d, vec2<f32>(1.0));
+                seen = seen + w * ring_env(p, d, deck);
             }
         }
     } else if (room < 0 && ring) {
-        seen = mix(ring_seen(p, d, a), indirect, w);
+        seen = mix(ring_seen(p, d, a, deck), indirect, w);
     }
     // Where the thing shelters a spot, the spot reflects the thing itself, not black.
     seen = mix(albedo * indirect, seen, shiny_open(nv, ao, a, dot(mirror, flat_n)));

@@ -794,6 +794,8 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // that stands open to it: the first takes the deck's light, the second that and its own
     // lamps'. Off the ring both terms are zero and the floor stands, bit for bit.
     var room_row = -1;
+    // How much of the overhead and of the sunlit ground this spot sees, where that was measured.
+    var deck = vec2<f32>(1.0);
     if (HAS_ROOM_GI && !under_sky && !screen_emitter && (out_alpha >= 0.999 || film_t > 0.0)) {
         let room_light = room_gi_irradiance(in.world_position, normal);
         room_row = i32(room_light.a) - 1;
@@ -821,6 +823,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                     seen = mix(ring_visibility(shade_at, normal, in.clip_position.xy), seen, g_pictured);
                 }
             }
+            deck = seen;
             room_rgb = room_rgb + ring_env(in.world_position, normal, seen);
         }
         indirect = max(room_rgb, AMBIENT_FLOOR);
@@ -829,7 +832,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     if (HAS_ROOM_SPECULAR && g_shiny) {
         // Chalk and mirror both, for a model that says which it is where (86-shiny.wgsl).
         ambient = shiny_ambient(in.world_position, normalize(in.world_normal), normal, view_dir, albedo, metallic,
-            roughness, f0, ao, indirect, room_row);
+            roughness, f0, ao, indirect, room_row, deck);
     }
 
     var color = ambient + lo;
