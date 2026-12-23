@@ -167,8 +167,9 @@
         display: "Particles",
         category: "gpu",
         // particles_sim is the compute pass that advances the GPU pool; the
-        // other two draw the billboard and GPU pools.
-        sources: ["gpu.particles", "gpu.gpu_particles", "gpu.particles_sim"],
+        // others draw the billboard and GPU pools (particles_one: the one effect on the effects
+        // row whose cost is being read, in a pass of its own).
+        sources: ["gpu.particles", "gpu.particles_one", "gpu.gpu_particles", "gpu.particles_sim"],
         locked: false,
         base_frac: 0.05,
         color: "info",

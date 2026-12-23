@@ -996,6 +996,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.gui_state.chat.ws_reconnect_delay = hold;
         log::info!("Showcase: drop_link -> the connection dropped (no game_leave); reconnecting in {hold} s");
     }
+    // {"effects_row":"go:fire"} (2026-12-22): the row of effects along the first street, for the rigs
+    // and for pictures (engine/effects_row.rs `dev_verb` lists the verbs). Permanent dev tooling.
+    if let Some(verb) = grab("effects_row") {
+        let did = crate::engine::effects_row::dev_verb(state, &verb);
+        log::info!("Showcase: effects_row -> {did}");
+    }
     // {"die":"<cause>"} (2026-10-04, the Death setting): the player dies of that cause, through
     // the slot every death goes through, so the death screen comes up and, in Realistic, the
     // backpack is left in a pack where they stand (engine/death_pack.rs). With the respawn

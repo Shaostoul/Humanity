@@ -600,8 +600,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // drifting leaves, space dust - blended over
                 // everything, depth-tested, no depth write.
                 {
-                    let (pa, pad) = state.particle_system.collect_split();
-                    gpu!(state).renderer.draw_particles_onto(&state.camera, &pa, &pad, &view);
+                    let (home, eye) = (state.home_frame(), state.camera.position);
+                    let measured = state.effects_row.measured();
+                    state.particle_system.collect((home.rot, home.off), eye, measured);
+                    gpu!(state).renderer.draw_particles_onto(&state.camera, state.particle_system.draws(), &view);
                     // GPU-simulated precipitation draws after
                     // the CPU pool, same pipeline and blend
                     // (v0.1068). Nothing here knows where the

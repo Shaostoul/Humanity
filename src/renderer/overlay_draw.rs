@@ -111,15 +111,13 @@ impl Renderer {
     /// Same post-pass shape as draw_lines_onto: transient instance buffer,
     /// reverse-Z depth TEST against the scene, no depth write. Billboard
     /// axes come from the camera basis, uploaded to the frame uniform.
-    pub fn draw_particles_onto(
-        &mut self,
-        camera: &Camera,
-        alpha: &[particles::ParticleVertexData],
-        additive: &[particles::ParticleVertexData],
-        view: &wgpu::TextureView,
-    ) {
+    ///
+    /// The draws come farthest first (`ParticleSystem::collect`), one buffer for them all. The one
+    /// emitter whose graphics time is being read gets a pass of its own, timed as
+    /// `gpu.particles_one`, in its place in that order, so the picture is the same with or without it.
+    pub fn draw_particles_onto(&mut self, camera: &Camera, draws: &particles::ParticleDraws, view: &wgpu::TextureView) {
         let _cost = frame_costs::stage("cpu.particles");
-        if alpha.is_empty() && additive.is_empty() {
+        if draws.batches.is_empty() {
             return;
         }
         self.queue.write_buffer(
@@ -140,46 +138,31 @@ impl Renderer {
         // Grow-to-high-water-mark, then refill. Reallocating only when the
         // count exceeds the previous peak means a steady downpour allocates
         // once and then never again.
-        let ensure = |buf: &mut Option<wgpu::Buffer>,
-                          cap: &mut usize,
-                          data: &[particles::ParticleVertexData],
-                          label: &str| {
-            if data.is_empty() {
-                return;
-            }
-            if buf.is_none() || *cap < data.len() {
-                // Round up so a slowly-growing storm does not reallocate every
-                // frame on the way up.
-                let want = (data.len() * 3 / 2).max(4096);
-                *buf = Some(self.device.create_buffer(&wgpu::BufferDescriptor {
-                    label: Some(label),
-                    size: (want * std::mem::size_of::<particles::ParticleVertexData>()) as u64,
-                    usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-                    mapped_at_creation: false,
-                }));
-                *cap = want;
-            }
-            if let Some(b) = buf.as_ref() {
-                self.queue.write_buffer(b, 0, bytemuck::cast_slice(data));
-            }
-        };
-        let mut vb_a = self.particle_vb_alpha.take();
-        let mut vb_b = self.particle_vb_additive.take();
-        let mut cap_a = self.particle_vb_alpha_cap;
-        let mut cap_b = self.particle_vb_additive_cap;
-        ensure(&mut vb_a, &mut cap_a, alpha, "Particle VB (alpha)");
-        ensure(&mut vb_b, &mut cap_b, additive, "Particle VB (additive)");
-        let vb_alpha = (!alpha.is_empty()).then(|| vb_a.as_ref().expect("ensured")).cloned();
-        let vb_add = (!additive.is_empty()).then(|| vb_b.as_ref().expect("ensured")).cloned();
+        if self.particle_vb.is_none() || self.particle_vb_cap < draws.verts.len() {
+            // Round up so a slowly-growing storm does not reallocate every
+            // frame on the way up.
+            let want = (draws.verts.len() * 3 / 2).max(4096);
+            self.particle_vb = Some(self.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("Particle VB"),
+                size: (want * std::mem::size_of::<particles::ParticleVertexData>()) as u64,
+                usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            }));
+            self.particle_vb_cap = want;
+        }
+        let Some(vb) = &self.particle_vb else { return };
+        self.queue.write_buffer(vb, 0, bytemuck::cast_slice(&draws.verts));
         let mut encoder = self
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                 label: Some("Particle Encoder"),
             });
-        {
+        // One pass for each run of draws timed alike: one in all, or three round the measured one.
+        for run in draws.batches.chunk_by(|a, b| a.measured == b.measured) {
+            let timer = if run[0].measured { "gpu.particles_one" } else { "gpu.particles" };
             let mut rp = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Particle Pass"),
-                timestamp_writes: self.pass_timer("gpu.particles"),
+                timestamp_writes: self.pass_timer(timer),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                     view, depth_slice: None,
                     resolve_target: None,
@@ -200,22 +183,13 @@ impl Renderer {
             });
             rp.set_bind_group(0, &self.camera_bind_group, &[]);
             rp.set_bind_group(1, &self.particle_frame_bind_group, &[]);
-            if let Some(vb) = &vb_alpha {
-                rp.set_pipeline(&self.particle_pipeline_alpha);
-                rp.set_vertex_buffer(0, vb.slice(..));
-                rp.draw(0..4, 0..alpha.len() as u32);
-            }
-            if let Some(vb) = &vb_add {
-                rp.set_pipeline(&self.particle_pipeline_additive);
-                rp.set_vertex_buffer(0, vb.slice(..));
-                rp.draw(0..4, 0..additive.len() as u32);
+            rp.set_vertex_buffer(0, vb.slice(..));
+            for b in run {
+                rp.set_pipeline(if b.additive { &self.particle_pipeline_additive } else { &self.particle_pipeline_alpha });
+                rp.draw(0..4, b.first..b.first + b.count);
             }
         }
         self.queue.submit(std::iter::once(encoder.finish()));
-        self.particle_vb_alpha = vb_a;
-        self.particle_vb_additive = vb_b;
-        self.particle_vb_alpha_cap = cap_a;
-        self.particle_vb_additive_cap = cap_b;
     }
 
     /// Stop drawing the GPU precipitation pool. Called every frame the GPU

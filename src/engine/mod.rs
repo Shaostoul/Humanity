@@ -233,6 +233,9 @@ pub mod own_home;
 /// The Death setting's engine half (2026-10-04): a death surfaced, the pack left where the
 /// player fell in Realistic, its prompt, E, drawing, marker and clock (systems::death_pack).
 pub mod death_pack;
+/// Every effect in the game on a stand along the first street, in Developer mode (2026-12-22,
+/// docs/design/visual-effects.md section 3a).
+pub mod effects_row;
 /// The medbay (2026-11-21, the operator's call on botulism): whether the player stands in one,
 /// published each frame for its treatment (systems::medbay).
 pub mod medbay;
