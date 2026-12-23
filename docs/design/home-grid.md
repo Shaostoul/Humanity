@@ -853,17 +853,39 @@ crosses the whole 14.4 km at 7 m/s:
   radius, far gentler than mainline rail's 900 m minimum hollow (S27); the junctions between the
   round line and an along line need curves of 25 m or more (S28). Power by battery or from the
   ground, with no wire under the deck (the scan, 9.6, judgement), in a 4.5 m clear tram way.
-- **The central station's way up: built 2026-12-22.** `town-station`, the place
-  `below` the town centre in `data/ship/shared_places.ron`, is a hall 8.6 by 21.5 m under the
+- **The central station's way up: built 2026-12-22.** `town-station`, the hall of the stop the
+  town centre names (`tram_stop` in `data/ship/shared_places.ron`; every stop is built from
+  `data/ship/tram_stop.ron` since 2026-12-23), is 8.6 by 21.5 m under the
   square, in the strip between two hangar halls, with section 12.3's two public lifts and its public
   stair up to a glass head on the square. It serves Main Street's stop at pair 0, so the grid's own
   stair cell there, across Main Street, needs no design. It starts 2 m from Main Street's edge and
   ends at x 43.0, clear of the platform (z -1 to 2 of the square) and of the fire wall inside the
-  strip's edge (x 43.2). Its floor is 18 m down as the pods' is, about 1 m over the lower deck's own,
-  so its way to the platform needs a few steps and a ramp when the trams come. Until then the door to
-  the platform is locked. Where a lift or a stair of the lower zone comes up, the floor over it is
+  strip's edge (x 43.2). Its floor is 18 m down as the pods' is, about 1 m over the lower deck's own;
+  the platform is level with it and the track raised to the platform, so nobody meets a step. Where a lift or a stair of the lower zone comes up, the floor over it is
   open by the piece itself (`lifts::floor_openings`), drawn and walked from the same footprint, so no
   file says it twice; the home's floor over its own lift opened the same way.
+- **The first tram: built 2026-12-23** (rung 7a, `trams` in `data/ship/shared_places.ron`). One car
+  goes there and back under Main Street between three stops: the glass front (pair -16), the town
+  centre (pair 0) and the hub end (pair +17), 1,184 and 1,258 m apart. Each end has its stop under a
+  new green, the Fore Green and the Hub Green, a cell of lawns and 42 fruit trees with the glass head
+  in its middle. It is a car of one body, 18 by 2.65 m, with two doors on the platform's side.
+  - **By a timetable, not by calls.** Every game works out the same car at the same place from the
+    shared clock (`crates/humanity-ship/src/tram.rs`), so it costs no messages and nobody drives it.
+    The clock is real time, the relay's in a shared world, and never the game's, which a night's sleep
+    runs thousands of times faster.
+  - **20 m/s between stops** this far apart (12 is for the ten stops of the full line), easing in and
+    out with a push of 1.2 m/s2 at its most; 25 s at a stop, its doors 2 s to open and to shut. A round
+    is about seven minutes.
+  - **Glass along the platform's edge**, as on every driverless line (platform screen doors), its doors
+    opening only onto a standing car, so nobody can be on the track and the tunnel needs no floor to
+    walk. A body found there all the same (a connection lost aboard a car that has since gone on) is
+    stood on the nearest platform, and the relay checks that by its own copy of the track.
+  - **Cost.** Nothing is drawn or lit but near the track's own depth. There, the tunnel is 14 blocks
+    end to end, its ribs, sleepers and lamps drawn 240 m each way, and about 14 lamps give light.
+  - Still to do: the second track with its far platforms (a bridge at the stair's landing 6 m up), all
+    ten stops with a car every three minutes, a stair cell's design for the stops between; other
+    riders are seen a few metres back in a moving car, by the time their place takes to arrive;
+    the generator's fire walls need a gap where the line passes.
 - **Platforms** at the car's floor, a step of 35 mm and a gap of 75 mm at most, 3.0 m wide, 1.5 m
   clear of any structure, 2.3 m headroom (Ireland's tramway guidelines, S30).
 - **Every home is within about 490 m of a stop by the paths** (derived: at most 342 m round to an
@@ -1361,7 +1383,9 @@ working before many"):
    **The first public stair and lifts: built 2026-12-22**, from the town centre's square down to the
    central station (section 12.6): six flights of 17 risers with a landing every 3 m, and two lifts
    at 1.6 m/s, 18 m in all, under a glass head on the square. Not yet: the escalators, the stair's
-   pressurized fire enclosure (its walls stand, no fan or fire door does), and the trams.
+   pressurized fire enclosure (its walls stand, no fan or fire door does).
+   **The first tram: built 2026-12-23** (section 12.6), one car under Main Street between the glass
+   front, the town centre and the hub end.
 8. **Homes that differ** (section 13.6's seven rungs).
 9. **Real plants on the topside: built next, ahead of rungs 2 to 8** (the operator, 2026-12-20:
    "I'm most interested in the homestead design and getting the drum populated with all of the stuff

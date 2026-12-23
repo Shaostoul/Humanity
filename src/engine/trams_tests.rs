@@ -41,7 +41,7 @@ fn a_ride_from_the_town_to_the_next_stop() {
     let ship = ship();
     let tracks = ship.tram_tracks();
     let t = &tracks[0];
-    let (l, _) = (t.line, ());
+    let l = t.line;
     let town = l.calls_at.iter().position(|s| s == "town").expect("the line calls at the town");
     let boards = when(1.0e9, |now| t.car_at(0, now).at == Some(town) && t.car_at(0, now).doors >= 1.0);
     let (car, at) = t.car_pos(0, boards);
