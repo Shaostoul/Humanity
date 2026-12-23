@@ -39,6 +39,18 @@ checking a coin, and it still says that the website swaps and stakes, which it d
 never "safe", "risky", "verified" or "scam", and never that a coin funds or supports HumanityOS. Chinese: all of
 `coin_check.*` and `coin_facts.*` (141 lines), with the independent check that words about money get.
 
+### 2026-12-22, "The washing machine is a real 3D model, and metal shines" (blender-models.md rung 1)
+
+What a person sees: a white washing machine with a chrome door ring stands in the wet corner instead of a
+grey box. Metal and glossy parts of any machine or piece of furniture whose file says how rough and how
+metal it is (the faucet, the kettle, the tool chest) now mirror the room round them and its ceiling
+lights. No new setting: Settings > Graphics > Furniture detail still picks Full, Simple or Boxes. The
+model was made by a script that runs Blender (`just blender-models`); players never need Blender.
+Updated in the commit: blender-models.md (new), room-gi.md, lighting.md, materials-and-pipelines.md,
+renderer-roadmap.md, simready-props.md, hot-reload.md, adding-shaders.md, adding-3d-models.md,
+model-pipeline.md, FEATURES.md, the modder guide 3d-model.md and its Library copy. To check: any page that calls the machines in a home
+plain boxes.
+
 ### 2026-12-22, a person in danger decides what a search shows (BUG-692, front-door.md section 7.4)
 
 What a person sees: typing that someone wants to die, is not breathing, is bleeding badly or took too many pills, in any

@@ -4577,7 +4577,7 @@ mod tests {
     ///
     /// Material type 19 is "textured mesh", and it is shared: besides the
     /// near-tree photoscans it draws every machine and furniture glTF
-    /// (`engine/home_meshes.rs`, ~15 models in data/machines/home.ron - bed,
+    /// (`renderer/model_materials.rs`, ~15 models in data/machines/ - bed,
     /// sofa, bookcase, desk, fridge, table, rug, mirror, coat rack) and world
     /// decorations (`engine/world_load.rs`). Those sites must keep passing a
     /// ZERO in the params.w slot, because a non-zero there is now a wind class:
@@ -4589,31 +4589,26 @@ mod tests {
     #[test]
     fn no_furniture_or_decoration_site_opts_into_wind() {
         let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
-        for rel in ["src/engine/home_meshes.rs", "src/engine/world_load.rs"] {
+        // A crop's own stage model (home_meshes.rs) takes CROP_LEAF_LIGHT, which is no wind.
+        for (rel, call, may) in [
+            ("src/renderer/model_materials.rs", "19.0,", "0.0"),
+            ("src/engine/world_load.rs", "19.0,", "0.0"),
+            ("src/engine/home_meshes.rs", "19.0,", "CROP_LEAF_LIGHT"),
+        ] {
             let src = std::fs::read_to_string(root.join(rel)).expect(rel);
-            let lines: Vec<&str> = src.lines().map(|l| l.trim()).collect();
-            let mut found = 0;
-            for (i, l) in lines.iter().enumerate() {
-                if *l != "19.0," {
-                    continue;
-                }
-                found += 1;
-                // The emissive / wind-class argument is the next code line.
-                let next = lines[i + 1..]
-                    .iter()
-                    .find(|l| !l.is_empty() && !l.starts_with("//"))
-                    .copied()
-                    .unwrap_or("");
-                assert_eq!(
-                    next, "0.0,",
-                    "{rel}:{}: a type-19 material passes `{next}` in the params.w slot. That slot \
-                     is the WIND CLASS (assets/shaders/pbr/00-bindings-vertex.wgsl); anything \
-                     non-zero makes this mesh lean and sway in the wind, and this file draws \
-                     furniture, machines and static decorations.",
-                    i + 1
+            // Its code without comments or spaces, so a call reads the same on one line or on eight.
+            let code: String = src.lines().map(|l| l.split("//").next().unwrap_or("")).collect::<String>().split_whitespace().collect();
+            let sites: Vec<&str> = code.split(call).skip(1).map(|rest| rest.split([',', ')']).next().unwrap_or("")).collect();
+            assert!(!sites.is_empty(), "{rel}: no `{call}` found - did the material move to another file?");
+            for wind in sites {
+                assert!(
+                    wind == may,
+                    "{rel}: a type-19 material passes `{wind}` in the params.w slot. That slot is the \
+                     WIND CLASS (assets/shaders/pbr/00-bindings-vertex.wgsl); anything over zero makes this \
+                     mesh lean and sway in the wind, and this file draws furniture, machines and static \
+                     decorations."
                 );
             }
-            assert!(found > 0, "{rel}: no type-19 material site found - did the file move?");
         }
     }
 

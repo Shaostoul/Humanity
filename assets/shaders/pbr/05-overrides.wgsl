@@ -94,3 +94,9 @@ override HAS_ROOM_AMBIENT: bool = true;
 // person or a hut); folded out of the water, shell and cloud PSOs.
 override HAS_SHADOW_ATLAS: bool = true;
 
+// HAS_ROOM_SPECULAR (2026-12-22, 86-shiny.wgsl): a model with its own metal and gloss (material type
+// 30) reflects the room it stands in and the shape of its lamps. Two guards in frag_tail, the light
+// loop's and the indirect term's, both also behind g_shiny. Live in the surface PSOs only, the one
+// class that draws such a model.
+override HAS_ROOM_SPECULAR: bool = true;
+

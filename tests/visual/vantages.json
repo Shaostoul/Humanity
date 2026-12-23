@@ -4394,6 +4394,29 @@
       "settle_s": 10
     },
     {
+      "id": "home-washer-close",
+      "desc": "The washing machine in the wet corner, 1.2 m from its door, standing, looking down at it, at 12:00 station time.",
+      "expect": "A white washing machine with a chrome door ring, a dark window, a control band with a dial and a small amber-lit screen. The chrome ring shows a bright bent lamp square, a lighter upper arc and a darker lower arc with the floor line in it; the door glass shows a smaller lamp square; the enamel has a soft sheen.",
+      "_why": "The first model made by our own scripts and the first drawn with its own metal and gloss (2026-12-22, docs/design/blender-models.md): the one place a person sees whether metal has a room to reflect.",
+      "regressions": [
+        "the ring is one flat grey",
+        "the ring is black at its rim",
+        "a plain grey box stands where the washing machine should",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "32.4,1.35,40.7,1.571,-0.62",
+        "time": 20.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear"
+      },
+      "settle_s": 10
+    },
+    {
       "id": "great-room-face-6",
       "parked": "Staged in the 55 x 89 m acre's great room screens den, which went with the seed ship on 2026-12-18 (the operator's yes); its screens rig parks here. The one-person homestead's screens are its command center's (data/machines/home_cell.ron screen_walls): re-staging is a pose facing one of them, the rig's park with it, and a capture.",
       "desc": "The great room's screens den (its east end), 2.2 m from the east wall, facing wall_screen_6 (the readable-web screen). The screens rig park.",

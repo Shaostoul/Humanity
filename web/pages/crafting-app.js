@@ -18,12 +18,20 @@
         }).join('')+'</span>';
       }
 
+      // How long a craft takes, in the desktop's words (`time_words`, src/gui/pages/crafting.rs).
+      function timeWords(secs){
+        function one(n){var tenth=Math.round(n*10)/10;return n<10&&tenth%1!==0?tenth.toFixed(1):String(Math.round(n));}
+        if(secs<120) return i18n.t('crafting.seconds',{n:one(Math.max(secs,0.1))});
+        if(secs<7200) return i18n.t('crafting.minutes',{n:one(secs/60)});
+        return i18n.t('crafting.hours',{n:one(secs/3600)});
+      }
+
       function card(r){
         var meta=[];
         if(r.station) meta.push(esc(i18n.t('crafting.station_meta',{station:r.station})));
         if(r.tools&&r.tools.length) meta.push(esc(i18n.t('crafting.tools_meta',{tools:r.tools.map(function(tool){return tool.at_home?i18n.t('crafting.tool_kept_at_home',{tool:tool.label}):tool.label;}).join(', ')})));
         if(r.skill) meta.push(esc(i18n.t('crafting.skill_meta',{skill:r.skill,level:r.skill_level})));
-        if(r.craft_time_sec) meta.push(esc(i18n.t('crafting.seconds',{n:r.craft_time_sec})));
+        if(r.craft_time_sec) meta.push(esc(timeWords(r.craft_time_sec)));
         // A dish (cooking rung 1): its method and safety line, in the desktop cooking card's words.
         var dishHtml='';
         if(r.dish){
@@ -39,7 +47,7 @@
         // table, in the desktop preserving card's words; the botulism hazard for low-acid food.
         if(r.preserve){
           var pv=r.preserve, pl=[];
-          var band=function(list,unit){return (list||[]).map(function(b){var v=i18n.t(unit,{n:b.value});if(b.up_to_ft==null)return list.length===1?i18n.t('preserving.band_all',{v:v}):i18n.t('preserving.band_above',{v:v});return i18n.t('preserving.band_upto',{v:v,ft:b.up_to_ft.toLocaleString('en-US')});}).join(', ');};
+          var band=function(list,unit){if(!list||!list.length)return i18n.t('preserving.no_tested_time');return list.map(function(b){var v=i18n.t(unit,{n:b.value});if(b.up_to_ft==null)return list.length===1?i18n.t('preserving.band_all',{v:v}):i18n.t('preserving.band_above',{v:v});return i18n.t('preserving.band_upto',{v:v,ft:b.up_to_ft.toLocaleString('en-US')});}).join(', ');};
           if(pv.kind==='dry'){
             pl.push(['recipe-method',i18n.t('preserving.method_dry')]);
             pl.push(['recipe-method',i18n.t(pv.class==='fruit'?'preserving.dry_until_fruit':'preserving.dry_until_vegetables')]);
