@@ -232,8 +232,8 @@
         // percent. home.ron carries the same list for three and quotes the checks. So 36.8 L of
         // hot water a day (it was 27 L, split by no source), 43% of this home's 85 L.
         "kitchen_sink": (
-            shape: "box", size: (0.6, 1.12, 0.5), color: (0.75, 0.78, 0.80),
-            model: Some("assets/models/machines/kitchen_sink/kitchen_sink.glb"), // scripts/blender/models/kitchen_sink.py; 0.86 m to the worktop, 1.12 m to the top of the tap
+            shape: "box", size: (0.6, 0.85, 0.5), color: (0.75, 0.78, 0.80),
+            model: Some("assets/models/machines/kitchen_sink/kitchen_sink.glb"), // scripts/blender/models/kitchen_sink.py; its tap is a piece of its own, mixer_tap
             label: "Kitchen sink + counter",
             category: "Water",
             household_use: true,
@@ -659,6 +659,14 @@
             machine: "kitchen_sink",
             room: "room-kitchen",
             offset: (31.815, 0.0, 11.4),
+            rotation: 270.0,
+            zone: "home",
+        ),
+        (
+            id: "kitchen_tap_1",
+            machine: "mixer_tap",
+            room: "room-kitchen",
+            offset: (31.965, 0.85, 11.4),
             rotation: 270.0,
             zone: "home",
         ),
