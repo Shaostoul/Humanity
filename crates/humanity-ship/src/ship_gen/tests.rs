@@ -341,9 +341,13 @@ fn ship_gen_the_first_rings_front_wall_is_glass_over_a_promenade() {
         let Shape::Ring { r_in, .. } = by_id(&format!("{id}.edge_wall")) else { panic!("an edge wall is a ring") };
         assert_eq!(r_in, top, "{id}'s steel reaches in to here");
     }
-    // The whole ship still starts at 0: the ring stands aft of its bowed wall and its bars.
+    // With no mast ahead of it the whole ship still starts at 0: the ring stands aft of its bowed wall
+    // and its bars. (The mast reaches 825 m ahead: mast.rs's tests.)
     let Shape::FrontBars { width_m, gap_m, pitch_m, .. } = by_id("car0.ring0.fore.front_bars") else { panic!("bars") };
-    assert!(p.extent().0.abs() < 1e-9 && (rp.x0 - (4.5 + gap_m + width_m)).abs() < 1e-9, "{:?} {}", p.extent(), rp.x0);
+    let mut o = d.orders.iter().find(|(i, _)| i == "steel_ship").expect("the steel ship's order").1.clone();
+    o.head = Head::None;
+    let open = generate("steel_ship", &o, &d.rules, &d.bow);
+    assert!(open.extent().0.abs() < 1e-9 && (open.rings[0].x0 - (4.5 + gap_m + width_m)).abs() < 1e-9, "{:?} {}", open.extent(), open.rings[0].x0);
     // The bars hold: the air's push on 2 m of glass times the wall's 27.25 m radius, 5.52 MN, needs
     // 14.1 cm of the roof steel; a centimetre less than the 15 they have would not do.
     let f = sizing::front_wall(&d.rules, v.spring_m);
@@ -364,11 +368,8 @@ fn ship_gen_the_first_rings_front_wall_is_glass_over_a_promenade() {
     assert!(cx - width_m / 2.0 >= rp.x0 && cx + width_m / 2.0 <= plots - 3.5, "a column from {} to {}", cx - width_m / 2.0, cx + width_m / 2.0);
     // A steel front puts the wall back: heavier by its steel, lighter by the glass and bars, and
     // nothing of the front left.
-    let mut o = d.orders.iter().find(|(i, _)| i == "steel_ship").expect("the steel ship's order").1.clone();
     let RingShape::Band { front, .. } = &mut o.shape else { panic!("a band") };
     *front = Front::Steel;
-    // The mast's length would hide that the front is flat again.
-    o.head = Head::None;
     let s = generate("steel_ship", &o, &d.rules, &d.bow);
     assert!(!s.parts.iter().any(|q| ["front_glass", "front_bars", "promenade"].contains(&q.role)) && s.rings[0].x0 == 0.0);
     let face_m2 = std::f64::consts::PI * (grass * grass - gutter * gutter);
