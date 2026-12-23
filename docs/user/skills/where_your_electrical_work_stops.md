@@ -110,14 +110,29 @@ These hold whatever the job, and they are not negotiable.
    worker who was held for 3 to 8 minutes between a live plug and a
    grounded outlet box while the manager searched for the right breaker,
    and died.
-9. **Know what to do if someone is shocked:** do not touch them; cut the
-   power, or push them clear with something dry that does not conduct;
-   call 911. If they are touching an overhead power line or one that has
-   come down, do not go near them at all, and keep everyone else back:
-   OSHA's fact sheet on downed wires says "Never go near a downed or
+9. **Know what to do if someone is shocked. First see what they are
+   touching.** If it is something in the house, do not touch them: cut the
+   power, or, if you cannot, push them clear with something dry that does
+   not conduct, such as a wooden broom handle. Call 911, or your own
+   ambulance number outside the United States (120 in mainland China).
+   **If it is an overhead power line or one that has come down, do not go
+   near them at all,** not even to push them clear, and keep everyone else
+   back: OSHA's fact sheet on downed wires says "Never go near a downed or
    fallen electric power line," and that a fallen line can electrocute
-   you if you touch it or the ground nearby. Call 911 and the electricity
-   utility (applying OSHA's advice to a rescue is our reading). The
+   you if you touch it or the ground nearby. Stay at least 10 metres
+   (about 33 feet) from a fallen line and from anything it touches: that is
+   the distance given by BC Hydro in Canada and by the State Grid's Beijing
+   company, and one American utility asks for 100 feet from the big
+   transmission lines, the ones on tall steel towers. If you find you are already close, do not run or
+   stride: stand upright, keep your feet together and on the
+   ground, and shuffle away from the line in tiny steps. Call 911
+   and the electricity utility (applying OSHA's advice to a rescue is our
+   reading). In mainland China the electricity companies, the State Grid and
+   the Southern Grid alike, answer on 95598; if someone is hurt call the
+   ambulance on 120, and call 119 for a fire or a rescue.
+   [First Aid
+   Until Help Arrives](first_aid_until_help_arrives.md) has the emergency
+   numbers for Hong Kong, Macao, mainland China, Singapore and Taiwan. The
    detail is in [Electricity and How It
    Flows](electricity_and_how_it_flows.md) and [Treating
    Burns](treating_burns.md).
@@ -128,8 +143,8 @@ the knowledge, tools, and experience to do this work safely?"
 
 ## What everyone in a household should do
 
-None of this opens up the wiring, and all of it is yours, whoever you
-are.
+None of this opens up the wiring, and any grown-up in the house can do it
+without an electrician.
 
 ### Know your panel
 
@@ -151,7 +166,7 @@ are.
   stick: turn off the freezer, the refrigerator and the air conditioner
   first, since motors with compressors can be damaged by repeated power
   interruptions, then switch each breaker off and on three times, at
-  least once a year. That means opening the panel's door and working the
+  least once a year. Then switch those three back on. That means opening the panel's door and working the
   switches, which are made to be used with the inner cover in place;
   never take that cover off (general practice).
 - **Treat even that with care.** NIOSH lists "removing panels and dead
@@ -172,7 +187,7 @@ are.
   the breaker, switch off and unplug what was running on that circuit,
   and look and sniff for anything hot, scorched or smelling of burning;
   if you find it, leave the breaker off and call an electrician (general
-  practice). Then reset it once, pushing the handle fully to off and then
+  practice). If you find nothing, reset it once, pushing the handle fully to off and then
   to on (general practice). If it trips again straight away, stop. OSHA's
   rule for workplaces forbids switching a circuit back on after a breaker
   or fuse has opened until it has been determined that the equipment and
@@ -184,7 +199,8 @@ are.
   if you cannot find the cause, call an electrician.
 - **A blown fuse: the same size only.** The CPSC says to install the
   correct size of fuse, and to have an electrician identify and label it
-  if you do not know it. Never a bigger one and never a bypass: OSHA's
+  if you do not know it. Never one with a higher rating in amperes, and
+  never a bypass: OSHA's
   workplace rule says overcurrent protection "may not be modified, even
   on a temporary basis," beyond what the installation rules allow (29
   CFR 1910.334(b)(3)), and its construction rule forbids changing a
@@ -193,7 +209,11 @@ are.
   [Electricity and How It Flows](electricity_and_how_it_flows.md).
   Changing one means the main switch off first, dry hands and a dry
   place to stand, and touching only the fuse's insulated rim, never its
-  metal or the socket (general practice). The reason shows in OSHA's
+  metal or the socket (general practice). That describes the American plug
+  or cartridge fuse. If yours is a holder with bare fuse wire in it, leave
+  it to an electrician, and never put copper, iron or any other wire in
+  place of the fuse wire: the wrong wire will not melt when it should, and
+  the house wiring will burn instead (general practice). The reason shows in OSHA's
   construction rule: where a fuse's terminals may be live, workers must
   use special tools insulated for the voltage (29 CFR 1926.416(d)).
 - **A tripping GFCI is a warning, not a nuisance.** NIOSH: "If a GFCI
@@ -237,11 +257,11 @@ are.
   to avoid portable heaters in bathrooms, where the many grounded
   surfaces and the water make them an electrocution hazard.
 - **Never reach for anything electrical that has fallen into water.**
-  Cut the power first. The CPSC says to unplug equipment that is wet or
-  immersed before trying to rescue it. Switch off the breaker for that
-  outlet first; pull the plug only if your hands, the plug and the floor
-  you stand on are all dry, and never touch the appliance itself
-  (general practice).
+  Cut the power first. Switch off the breaker for that outlet; then pull the
+  plug, but only if your hands, the plug and the floor you stand on are all
+  dry; and until both are done, never touch the appliance itself (general
+  practice). The CPSC too says to unplug equipment that is wet or immersed
+  before trying to get it out.
 - **After a flood.** Ready.gov: "Do not touch electrical equipment if it
   is wet or if you are standing in water. Turn off the electricity to
   prevent electric shock if it is safe to do so." It says to avoid wading
@@ -291,7 +311,8 @@ CO. So:
   put them, and the early signs of poisoning, are in [Ventilation, Damp and
   Mould](ventilation_damp_and_mould.md).
 - **Feeling dizzy or weak near a running generator** means getting to
-  fresh air at once: the CPSC's words are "DO NOT DELAY."
+  fresh air at once: the CPSC's words are "DO NOT DELAY." Then call an
+  ambulance, from outside (general practice).
 
 **Never connect it to the house through an outlet.** A power cut is when
 a household with a generator is tempted to connect it to the house
@@ -315,8 +336,8 @@ structure, never indoors, and dry your hands before touching it.
 
 The CPSC's checklist and its aluminium wiring booklet, with NIOSH on
 breakers and fuses, list the signs that something in the wiring is wrong.
-When you see one, stop using that circuit and call a qualified
-electrician:
+When you see one, stop using that circuit, switch it off at its breaker
+(general practice) and call a qualified electrician:
 
 - an outlet or switch that is warm to the touch (some dimmer switches
   are warm in normal use, the CPSC notes);
@@ -405,16 +426,26 @@ like-for-like work at all. The Consumer Product Safety Commission
 confirms one of the options those articles describe: a GFCI outlet can
 replace an ungrounded two-slot outlet, marked with the label supplied
 with it, "NO EQUIPMENT GROUND GFCI PROTECTED", which shows that the
-outlet is not grounded.
+outlet is not grounded. That is an American rule. Anywhere else, do not
+put an outlet with a ground hole where there is no ground wire: it tells
+the next person there is a protection that is not there (our caution).
 
-And when you open the box, stop and close it up again if anything is not
-what you expected (general practice): more wires than the old part had, a
+And when you open the box in the wall that holds the outlet or the switch,
+stop if anything is not what you expected: leave the breaker off and call a
+qualified electrician. Do not push a wire back in unless your tester has
+just shown that every wire in the box is dead; put the cover back only if
+you can do it without touching a wire; and keep everyone away from it
+(general practice). That means more wires than the old part had, a
 wire from another circuit, a bundle joined together in the back,
-scorched or brittle insulation, any sign of heat, no bare or green
-ground wire, or wire that is not copper-coloured. That last one may be
-aluminium. The CPSC's booklet on aluminium wiring says to look for "Al"
-or "Aluminum" marked every few feet along the cable's jacket, to have a
-qualified electrician decide if you cannot tell, and to hire a qualified
+scorched or brittle insulation, any sign of heat, no ground wire (bare or
+green in the United States; other countries use other colours, for the live
+wires too, so never go by a colour in this guide), or wire that is not
+copper-coloured. That last one may be aluminium. The CPSC's booklet on
+aluminium wiring says to look for "Al" or "Aluminum" marked every few feet
+along the cable's jacket (an American marking: in other countries, finding
+no "Al" does not show that the wire is copper, and copper-clad aluminium
+looks like copper; general practice), to have a qualified electrician
+decide if you cannot tell, and to hire a qualified
 electrician for the repair; where there are signs of trouble, its words
 are "DO NOT TRY TO DO IT YOURSELF."
 
@@ -441,8 +472,9 @@ item; where your local rules are stricter, they win (our caution).
 - **Any new wiring.** A new circuit, an extended circuit, a new or moved
   outlet or light, anything run inside a wall. This is the work that
   permits and inspections exist for (below).
-- **Aluminium branch wiring,** found in some houses wired from 1965 to
-  the mid 1970s. The CPSC warns that failing aluminium connections
+- **Aluminium branch wiring,** found in some American houses wired from
+  1965 to the mid 1970s (other countries used it in other years, so your
+  home's age does not rule it out). The CPSC warns that failing aluminium connections
   "seldom provide easily detected warning signs," so for aluminium
   wiring that has not been remediated it recommends a permanent repair
   rather than waiting for a sign, and highly recommends a qualified
@@ -472,8 +504,10 @@ item; where your local rules are stricter, they win (our caution).
 - **Overhead lines, the service drop to the house, and any line that is
   down.** These belong to the utility. OSHA's rule keeps a worker who is
   not a trained line worker, and the longest conductive object they might
-  touch, 10 feet from an overhead line of up to 50,000 volts (29 CFR
-  1910.333(c)(3)), and its hazard alert for snow removal says: "Always
+  touch, 10 feet from an overhead line of up to 50,000 volts, and farther
+  from higher voltages (29 CFR 1910.333(c)(3)). That is for a line still up
+  in the air; from one that has come down, stay at least 10 metres (rule 9
+  above). OSHA's hazard alert for snow removal says: "Always
   treat power lines, wires and other conductors as energized, even if
   they are down or appear to be insulated." If a tree falls on a line,
   OSHA's logging rule says to notify the power company immediately and
@@ -601,8 +635,9 @@ December 2026 (WAC 296-46B-010).
 
 ## Hiring
 
-- **Licensed, and the licence checked,** with your state's licensing
-  agency (in Washington, L&I's lookup), and insured: [Trading
+- **Licensed, and the licence checked** with whoever issues it (in the
+  United States your state's licensing agency; in Washington, L&I's
+  lookup), and insured: [Trading
   Fairly](trading_fairly.md) gives the Federal Trade Commission's
   checklist for hiring any contractor.
 - **The contractor pulls the permit** for work that needs one (L&I says
@@ -614,6 +649,8 @@ December 2026 (WAC 296-46B-010).
   practice.)
 
 ## Traps
+
+The words in quotation marks are the mistake; what is true follows them.
 
 - **"It's only like for like."** Until the box has an extra wire in it,
   or no ground wire, or today's rules want a GFCI, AFCI or
@@ -687,11 +724,12 @@ house.
   circuit and the training to use it you do not open up the wiring at
   all.
 - You would not go near someone touching a fallen power line, and you
-  know to call 911 and the utility instead.
+  know to call 911 (or your own emergency number) and the utility instead.
 - You know what your own state, county or city allows a homeowner to do,
   and whether it needs a permit.
 - You can say why the inside of a panel, new wiring, aluminium wiring,
-  pools, generators, solar connections and overhead lines are not yours.
+  pools, connecting a generator or solar panels to the house, and overhead
+  lines are not yours.
 - You know who inspects electrical work where you live, and how to check
   an electrician's licence.
 
@@ -699,7 +737,7 @@ house.
 
 Grouped by what kind of authority each one is. Web pages were read on 4
 October 2026; regulations were read in the eCFR's text in force on 1
-October 2026, and Washington's statutes and rules on the same day.
+October 2026, and Washington's statutes and rules on 4 October.
 
 ### United States government (public domain)
 
@@ -730,6 +768,20 @@ October 2026, and Washington's statutes and rules on the same day.
   (never go near a downed or fallen electric power line; a fallen line
   can electrocute you if you touch it or the ground nearby; contact the
   utility). https://www.osha.gov/sites/default/files/downed_electrical_wires.pdf
+- How far to stay from a fallen line and whom to call, four pages read on 23 December 2026
+  (copyrighted, facts restated). BC Hydro, Canada, *Safe distance from
+  downed power lines*: 10 metres.
+  https://www.bchydro.com/safety-outages/stay-safe/safety-outside/safe-distance.html
+  National Emergency Broadcasting with State Grid Beijing Electric Power,
+  carried by Guangming Online on 1 August 2026, in Chinese: 10 metres,
+  small shuffling steps with the feet together, and 95598.
+  https://m.gmw.cn/2026-08/01/content_1304541362.htm
+  China Southern Power Grid's service commitments, in Chinese: 95598 answered
+  24 hours a day for questions and faults.
+  https://www.csg.cn/xxgk/gdfw/fwcn/201811/t20181122_172953.html
+  FirstEnergy, United States, *Downed Power Lines*: 30 feet from
+  distribution lines, 100 feet from transmission lines.
+  https://www.firstenergycorp.com/help/safety/downed-power-lines.html
 - Occupational Safety and Health Administration. Green Job Hazards,
   Solar Energy: Lockout/Tagout, undated (workers to cover the solar
   panels while installing or servicing them).
@@ -935,6 +987,10 @@ edition Washington enforces.
 - That a sixth like-in-kind replacement needs a permit in Washington,
   and that RCW 19.28.131's penalty reaches owners as well as contractors
   (our readings of WAC 296-46B-901 and the statute).
+- Pushing someone clear only when the power cannot be cut, and with
+  something like a dry wooden broom handle; calling an ambulance after
+  getting out of a generator's exhaust; switching a circuit off at its
+  breaker when it shows a warning sign.
 - Describing a symptom rather than a guess when calling an electrician.
 - The lines this guide draws between the three kinds of work are our
   recommendation for a household, which in many places the law also

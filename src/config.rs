@@ -1027,6 +1027,10 @@ pub struct AppConfig {
     /// Dev before). Applied live: the gates read it per frame.
     #[serde(default)]
     pub play_mode: PlayMode,
+    /// The row of effects along the first street (engine/effects_row.rs), in Dev mode only: the Dev page's
+    /// switch. Rigs start with it off (scripts/lib/rig-gameplay.js), so it is in no other check's picture.
+    #[serde(default = "default_true")]
+    pub effects_row: bool,
     /// Survival bars on the HUD (2026-09-25): Always | WhenLow | Off.
     #[serde(default)]
     pub hud_vitals: HudVitals,
@@ -1889,6 +1893,7 @@ impl AppConfig {
             crouch_toggle: state.prefs.settings.crouch_toggle,
             pipe_marking_full: state.prefs.settings.pipe_marking_full,
             play_mode: state.prefs.settings.play_mode,
+            effects_row: state.prefs.settings.effects_row,
             hud_vitals: state.prefs.settings.hud_vitals,
             // v0.488 voice input prefs (top-level GuiState, not SettingsState).
             voice_input_device: state.prefs.audio_input_device.clone(),
@@ -2323,6 +2328,7 @@ impl AppConfig {
         // Play mode (task #50): the persisted mode; the creative flag preset from it is the start's
         // (`apply_start_up`).
         state.prefs.settings.play_mode = self.play_mode;
+        state.prefs.settings.effects_row = self.effects_row;
         state.prefs.settings.hud_vitals = self.hud_vitals;
         // v0.488 voice input prefs.
         state.prefs.audio_input_device = self.voice_input_device.clone();

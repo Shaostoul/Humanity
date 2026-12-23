@@ -54,6 +54,7 @@
         "gpu.cloud_composite": "graphics.pass.clouds",
         "gpu.gpu_particles": "graphics.pass.gpu_particles",
         "gpu.particles": "graphics.pass.particles",
+        "gpu.particles_one": "graphics.pass.particles",
         "cpu.light_tiles": "graphics.pass.light_tiles",
         "cpu.patch_build": "graphics.pass.patch_build",
         "cpu.patch_upload": "graphics.pass.patch_upload",
@@ -171,7 +172,7 @@
         (id: "star_catalog_download", cost: [Download, Computed]),
         // ── Experimental ──
         (id: "water_fft", cost: [Shares(["gpu.celestial_t"])]),
-        (id: "gpu_particles", cost: [Gpu(["gpu.gpu_particles", "gpu.particles"]), Cpu(["cpu.particles_sim"]), Memory(["vram.particles"])]),
+        (id: "gpu_particles", cost: [Gpu(["gpu.gpu_particles", "gpu.particles", "gpu.particles_one"]), Cpu(["cpu.particles_sim"]), Memory(["vram.particles"])]),
         (id: "far_tree_sheet", cost: [Shares(["gpu.celestial"])]),
         // ── Furniture and garments (their own files: settings/furniture.rs, settings/garments.rs) ──
         (id: "furniture_detail", words: Some("furniture_detail.title"), hint: Some("furniture_detail.hint"), cost: [Computed]),

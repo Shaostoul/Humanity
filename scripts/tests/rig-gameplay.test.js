@@ -97,7 +97,8 @@ test("a rig's config comes out a Dev sandbox with the default home every launch,
   assert.strictEqual(next.fresh_world_each_launch, true);
   assert.strictEqual(next.server_url, RG.RIG_NO_SERVER, "never absent (the game's built-in server, the live one) and never empty");
   assert.deepStrictEqual(next.saved_servers, []);
-  assert.deepStrictEqual(Object.keys(changed).sort(), ["fresh_world_each_launch", "last_world", "play_mode", "saved_servers", "server_url"]);
+  assert.strictEqual(next.effects_row, false, "the row of effects on the street is in no other check's picture");
+  assert.deepStrictEqual(Object.keys(changed).sort(), ["effects_row", "fresh_world_each_launch", "last_world", "play_mode", "saved_servers", "server_url"]);
   assert.strictEqual(next.last_world, "home:", "no server of its own: it boots your own home (ship homes increment 6)");
   assert.deepStrictEqual(RG.gameplayProblems(next), []);
   assert.ok(RG.gameplayProblems({}).length > 0, "an empty config is the fresh-install default: Normal, on the live server");
@@ -316,6 +317,7 @@ test("mirroring the operator's graphics into a rig never copies the play mode or
   assert.strictEqual(m.next.ssao_strength, 0.9594, "the graphics settings are still mirrored");
   assert.strictEqual(G.classifyKey("fresh_world_each_launch"), "record_only");
   assert.strictEqual(G.classifyKey("play_mode"), "record_only");
+  assert.strictEqual(G.classifyKey("effects_row"), "record_only");
   // Servers are private keys: never mirrored from the operator into a rig.
   assert.strictEqual(G.classifyKey("saved_servers"), "private");
   assert.strictEqual(G.classifyKey("server_url"), "private");

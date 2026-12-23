@@ -170,6 +170,37 @@ before the birds go in (general practice); [Testing and Correcting
 Soil](/library#testing-and-correcting-soil) explains where lead is likely and
 how to sample for it.
 
+### Other animals beside the hens
+
+Some animals must not share a house or a yard with hens, because a
+sickness that one carries quietly can kill the other. Before you bring
+home a second kind, ask a vet about your own animals and your own
+district (general practice).
+
+- **Turkeys: never with hens, nor on ground hens have used.** Hens carry
+  a parasite that causes blackhead and seldom look ill from it; most
+  turkeys that catch it die. The Merck Veterinary Manual says it
+  survives in the soil for months or years, inside the eggs of a common
+  worm of hens, and to keep turkeys off ground that hens have fouled.
+  Boots carry that soil too, so change them between the two.
+- **Ducks and geese: in a separate pen or building.** The British
+  government's bird flu guidance says they do not always show signs of
+  the disease and can pass it on quickly.
+- **Pigs: not in the same house or yard as any bird.** A pig can catch
+  bird flu and human flu, which gives the two a place to mix.
+- **Rabbits: apart.** Hens foul a rabbit's food and water, and their
+  droppings can carry salmonella.
+- **Sheep, goats, cattle, horses and donkeys: not in one house, but they
+  can take turns on the grass.** Hens do well two or three days behind
+  the grazers, scratching the dung apart. Two rules keep the bigger
+  animals alive. Shut the hens' feed away: too much grain can kill a
+  sheep, a goat or a cow, the copper in it can poison sheep, and some
+  poultry feeds hold monensin, which kills horses. And never spread hen
+  litter where animals graze or lie: it has killed whole groups of sheep
+  by botulism.
+- **Bees: no trouble,** with the hives raised off the ground and 3
+  metres (10 feet) in front of them kept clear for the bees to fly.
+
 ## Getting your first birds
 
 The CDC advises buying chicks and adult birds from hatcheries that take
@@ -508,6 +539,11 @@ eggs.
   (`data/food_system.ron`, `data/recipes.csv`).
 - **The hens run from predators** that come within 12 metres, and they
   can be killed, which ends their eggs.
+- **Not every animal may share their ground.** The game knows which kinds
+  of farm animal may live together, from the same research as the list
+  above (`data/livestock/sharing.ron`). Two kinds that may not share a
+  place are never put in it: the first keeps it, and you are told why the
+  second was left out.
 
 **Two settings change this.**
 
@@ -549,6 +585,8 @@ nearly all of this guide is the work the game leaves out.
 - You have tested the run's soil for lead if you live where it is
   likely, and you keep the hens away from buildings with lead paint.
 - You buy from an NPIP hatchery and keep new birds apart for 30 days.
+- You keep turkeys, ducks, pigs and rabbits away from your hens, and no
+  hen litter goes where animals graze.
 - You can set up a brooder at the right temperature, feed starter,
   grower and layer feed at the right ages, and read chicks by where they
   stand.
@@ -701,8 +739,39 @@ updated in place. Web pages and documents were read on 4 October 2026.
   indoors; where eggs carried more lead, hens kept away from lead-painted
   structures and higher-lead soil, no unwashed scraps from that ground,
   dust and soil removed from eggshells, and fewer yolks for young
-  children).
-  https://cwmi.css.cornell.edu/UnderstandingTestResultsLeadSoilsEggs.pdf
+  children).  https://cwmi.css.cornell.edu/UnderstandingTestResultsLeadSoilsEggs.pdf
+- For the animals beside the hens (pages read on 22 December 2026; every
+  pair of farm animals, with its source, is in the project's research
+  notes, `docs/reference/research/2026-12-22-animal-sections/`):
+  - Merck Veterinary Manual. *Histomoniasis in Poultry*, March 2024
+    (blackhead: chickens as quiet carriers, most turkeys dying of it,
+    the worm eggs lasting in soil, turkeys kept off that ground).
+    https://www.merckvetmanual.com/poultry/histomoniasis/histomoniasis-in-poultry
+  - Merck Veterinary Manual. *Influenza in Pigs*, July 2026 (pigs
+    catching both bird and human flu).
+    https://www.merckvetmanual.com/respiratory-system/respiratory-diseases-of-pigs/influenza-a-virus-in-swine
+  - Merck Veterinary Manual. *Grain Overload in Ruminants*, June 2022;
+    *Copper Toxicosis in Animals*, April 2026; *Ionophores Use in
+    Animals*, updated September 2025 (what hens' feed does to sheep,
+    goats, cattle and horses).
+    https://www.merckvetmanual.com/pharmacology/antibacterial-agents/ionophores-use-in-animals
+  - Penn State Extension. *Backyard Turkey Health*, updated 15 June 2026
+    (chickens and turkeys on one site as a risk to the turkeys).
+    https://extension.psu.edu/backyard-turkey-health
+  - UK Government. *Bird flu (avian influenza): how to prevent it and
+    stop it spreading*, updated 13 November 2026 (ducks and geese).
+    https://www.gov.uk/guidance/bird-flu-avian-influenza-how-to-prevent-it-and-stop-it-spreading
+  - UK Government. *Botulism in farmed ruminants*, 1 November 2018
+    (poultry litter and sheep).
+    https://www.gov.uk/government/publications/botulism-in-farmed-ruminants/botulism-in-farmed-ruminants
+  - Rabbit Welfare Association & Fund. *Keeping rabbits with birds*,
+    Winter 2020. https://rabbitwelfare.co.uk/keeping-rabbits-with-birds/
+  - US Sustainable Agriculture Research and Education. *Profitable
+    Poultry*, 2012 (hens two to three days behind cattle).
+    https://www.sare.org/publications/profitable-poultry/environmental-benefits-2/
+  - Texas A&M AgriLife. *Setting Up Your Apiary*, July 2025 (the bees'
+    clear way out).
+    https://bexar-tx.tamu.edu/wp-content/uploads/sites/3/2026/01/setting-up-your-apiary-1.pdf
 
 ### Inside this project
 
@@ -715,8 +784,9 @@ where each piece lives now.*
 - The homestead's hens: `data/entities/livestock.ron` (three chickens
   in `room-coop`) and the `chicken` row of `data/creatures.csv` (its
   `renewable_product` of `egg_0:1:93600`); what they eat and drink in
-  `data/livestock/care.ron` and `crates/humanity-systems/src/animal_care.rs`
-  (checked 2026-12-22); the collect prompt and the herd's
+  `data/livestock/care.ron` and `crates/humanity-systems/src/animal_care.rs`  (checked 2026-12-22); which kinds may share a place in
+  `data/livestock/sharing.ron` and `crates/humanity-systems/src/animal_sharing.rs`
+  (checked 2026-12-23); the collect prompt and the herd's
   timers in `crates/humanity-systems/src/livestock.rs`, `src/engine/world_load.rs` and
   `src/lib.rs` (the "[E] collect" prompt); predators within 12 metres in
   `crates/humanity-systems/src/livestock.rs`.
@@ -737,6 +807,8 @@ where each piece lives now.*
 
 ### Labelled in the text as general practice, arithmetic or our reading, not sourced
 
+- Asking a vet before bringing home a second kind of animal; bees and hens
+  sharing a yard.
 - Writing the USDA number inside the coop door; asking the state
   department of agriculture about egg sales; an electrician for coop
   wiring; brooders often sitting near the house; buying pullets sorted as

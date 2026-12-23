@@ -112,6 +112,8 @@ pub mod patch_arena;
 pub mod mesh_pool;
 pub mod tree_mesh;
 pub mod tree_card_cull;
+pub mod flash_guard;
+pub mod particle_defs;
 pub mod particles;
 pub mod particles_gpu;
 pub mod pipeline;
@@ -375,13 +377,11 @@ pub struct Renderer {
     /// mapped write and a deallocation per frame, per blend mode, whose cost
     /// scales with particle count exactly when you least want it to. They now
     /// grow to a high-water mark and are refilled with write_buffer.
-    particle_vb_alpha: Option<wgpu::Buffer>,
-    particle_vb_additive: Option<wgpu::Buffer>,
+    particle_vb: Option<wgpu::Buffer>,
     /// GPU-simulated particle pool (v0.1068). None until first use; created on
     /// demand so a session that never sees weather never allocates it.
     pub gpu_particles: Option<particles_gpu::GpuParticles>,
-    particle_vb_alpha_cap: usize,
-    particle_vb_additive_cap: usize,
+    particle_vb_cap: usize,
     particle_frame_bind_group: wgpu::BindGroup,
     camera_buffer: wgpu::Buffer,
     camera_bind_group: wgpu::BindGroup,
@@ -1992,11 +1992,9 @@ impl Renderer {
             particle_pipeline_alpha,
             particle_pipeline_additive,
             particle_frame_buffer,
-            particle_vb_alpha: None,
-            particle_vb_additive: None,
+            particle_vb: None,
             gpu_particles: None,
-            particle_vb_alpha_cap: 0,
-            particle_vb_additive_cap: 0,
+            particle_vb_cap: 0,
             particle_frame_bind_group,
             camera_buffer,
             camera_bind_group,

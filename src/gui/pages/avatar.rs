@@ -143,7 +143,7 @@ fn title_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> inventor
     // Wrapped: the buttons are wider than a phone held upright.
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(t("nav.avatar")).size(theme.font_size_title).color(theme.text_primary())).hint("nav.avatar_hint");
-        ui.add_space(theme.spacing_md);
+        widgets::row_gap(ui, theme.spacing_md);
         if widgets::Button::secondary(t("avatar.collapse_all")).hint("avatar.collapse_all_hint").show(ui, theme) {
             force = Some(false);
         }
@@ -167,7 +167,7 @@ fn title_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> inventor
         // per-frame bridge in lib.rs enforces it, so no switch is shown), while Creative and Dev set
         // it on but keep the switch live, so using things up can be tested without leaving the mode.
         if state.prefs.settings.play_mode.allows(crate::config::Capability::FreeResources) {
-            ui.add_space(theme.spacing_md);
+            widgets::row_gap(ui, theme.spacing_md);
             widgets::with_hint(ui, "avatar.creative_hint", |ui| widgets::toggle(ui, theme, t("avatar.creative"), &mut state.player.creative_mode));
         }
     });
@@ -199,7 +199,7 @@ fn banner(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, press: &mut Option
             if widgets::Button::primary(t("avatar.enter")).hint("avatar.enter_hint").show(ui, theme) {
                 *press = Some(Press::Enter { picker: false });
             }
-            ui.add_space(theme.spacing_md);
+            widgets::row_gap(ui, theme.spacing_md);
             ui.label(RichText::new(t("avatar.characters")).size(theme.font_size_body).color(theme.text_secondary()));
             let chosen = state.player.launcher_last_world.strip_prefix("home:");
             for h in &state.player.launcher_homes {

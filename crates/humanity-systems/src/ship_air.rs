@@ -703,6 +703,12 @@ impl ShipAirModel {
         p.m2_per_home * p.co2_g_m2_day * self.life.co2_factor(ppm) / at / self.m3_per_home()
     }
 
+    /// What one person takes in of oxygen and gives out of carbon dioxide in a day, kg.
+    pub fn breath_kg_day(&self) -> (f64, f64) {
+        let b = self.life.breath(self.data.kcal_per_person_day);
+        (b.o2_g_day / 1000.0, b.co2_g_day / 1000.0)
+    }
+
     /// What the ring's people breathe out a day, g of carbon dioxide a cubic metre.
     fn people_g_m3_day(&self) -> f64 {
         self.life.breath(self.data.kcal_per_person_day).co2_g_day * self.data.people_per_home / self.m3_per_home()
@@ -1317,6 +1323,11 @@ pub fn restore(data: &DataStore, saved: &ShipAir) {
     }
 }
 
+/// The day of the game's clock, its hour with it; None with no clock.
+pub fn today(data: &DataStore) -> Option<f64> {
+    data.get::<Mutex<crate::time::GameTime>>("game_time").and_then(|m| m.lock().ok().map(|g| g.elapsed_seconds / g.seconds_per_day().max(1.0)))
+}
+
 /// Steps the ship's air on the game clock, and says how the home's ring stands each time it moves.
 #[derive(Default)]
 pub struct ShipAirSystem;
@@ -1328,12 +1339,7 @@ impl System for ShipAirSystem {
 
     fn tick(&mut self, _world: &mut hecs::World, _dt: f32, data: &DataStore) {
         let Some(model) = data.get::<ShipAirModel>(MODEL_KEY) else { return };
-        let Some(now) = data
-            .get::<Mutex<crate::time::GameTime>>("game_time")
-            .and_then(|m| m.lock().ok().map(|g| g.elapsed_seconds / g.seconds_per_day().max(1.0)))
-        else {
-            return;
-        };
+        let Some(now) = today(data) else { return };
         if let Some(Ok(mut ship)) = data.get::<Mutex<ShipAir>>(STATE_KEY).map(|m| m.lock()) {
             if let Some(holes) = sealing::ship_holes_unless(data, &ship.holes) {
                 ship.set_holes(holes);

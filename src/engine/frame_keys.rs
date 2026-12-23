@@ -107,6 +107,10 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         if back && crate::engine::input::escape_closes_cloud_dev(&mut state.gui_state) {
             return;
         }
+        // The effects row's panel, the same way: it is what is on top, and it never takes the keyboard.
+        if back && state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world_dev.effects_row.open.take().is_some() {
+            return;
+        }
 
         // In-world modal panels own the keyboard (v0.773 chat,
         // v0.778 creature editor). egui already received this event
@@ -515,6 +519,9 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                     }
                     state.driving_vehicle = Some(veh);
                 }
+            } else if crate::engine::attack_jobs::activate(state) {
+                // At a door under attack, or a broken one: brace it or mend it, or stop
+                // (engine/attack_jobs.rs). Before the door's own control panel.
             } else if let Some(animal) = state.targeted_livestock {
                 // Walk-up collect from a farm animal (v0.751):
                 // the frame bridge settles it against the pack.
@@ -603,6 +610,8 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                             }
                         }
                     }
+                } else if crate::engine::refuge::press(state, cp) {
+                    // The refuge's valve: its door does not move while the air on one side pushes on it.
                 } else if let Some(panel) = state.door_panels.get(cp) {
                     if !panel.0.auto_open {
                         if let Some(m) = state.door_manual_open.get_mut(cp) {
@@ -632,6 +641,8 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                 // A built bed (sleep) or chest (open): engine/built_uses.rs.
             } else if crate::engine::death_pack::activate(state) {
                 // A pack left where you fell: take back what fits (engine/death_pack.rs).
+            } else if crate::engine::effects_row::activate(state) {
+                // A stand of the effects row, in Developer mode: its panel (engine/effects_row.rs).
             } else if state.gui_state.build.selected_machine.is_some() {
                 // Not looking at any machine but a card is pinned: E closes it
                 // (so "[E] close" works from anywhere, not just at the machine).

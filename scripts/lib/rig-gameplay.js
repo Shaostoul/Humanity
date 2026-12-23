@@ -59,8 +59,11 @@
 const fs = require("fs");
 const path = require("path");
 
-/** What every rig runs with unless it says otherwise (only fresh_world_each_launch may differ). */
-const RIG_GAMEPLAY = Object.freeze({ play_mode: "Dev", fresh_world_each_launch: true });
+/** What every rig runs with unless it says otherwise (only fresh_world_each_launch may differ).
+ *  effects_row: the Dev mode's stands along the first street (src/engine/effects_row.rs) are in no
+ *  other check's picture and cost it no time; a check of the row itself puts it up with the
+ *  showcase verb {"effects_row":"show"}. */
+const RIG_GAMEPLAY = Object.freeze({ play_mode: "Dev", fresh_world_each_launch: true, effects_row: false });
 
 /** The server a rig with no relay of its own is pointed at: a loopback port nothing listens on
  *  (9, "discard"), so a connect is refused at once on this computer and nothing leaves it. */
@@ -128,6 +131,7 @@ function rigGameplay(overrides = {}) {
   }
   return {
     play_mode: RIG_GAMEPLAY.play_mode,
+    effects_row: RIG_GAMEPLAY.effects_row,
     fresh_world_each_launch:
       typeof o.fresh_world_each_launch === "boolean" ? o.fresh_world_each_launch : RIG_GAMEPLAY.fresh_world_each_launch,
     server_url: server,

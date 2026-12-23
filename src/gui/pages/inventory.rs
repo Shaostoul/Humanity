@@ -742,7 +742,7 @@ fn draw_container(
                 // MANUAL row chunking (v0.687), by what is left of this column and on screen: a
                 // 36-item backpack once rendered one endless row off the right edge with no way to
                 // reach the tail (operator field report 2026-07-04). cards_per_row says why.
-                let per_row = cards_per_row(ui, ITEM_TILE_W + 8.0, 2);
+                let per_row = cards_per_row(ui, ITEM_TILE_W + 8.0, 1);
                 if is_backpack {
                     let occupied: Vec<usize> = inv
                         .iter()
@@ -968,7 +968,7 @@ fn draw_item_card(
         return;
     };
     ui.add_space(theme.spacing_sm);
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
         // What is eaten or drunk comes from the food data, the same source
         // the food system uses (2026-09-26); it used to be guessed from the
@@ -3183,7 +3183,7 @@ fn status_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
         } else {
             theme.accent()
         };
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(t("inventory.body_temp")).color(theme.text_secondary()).size(theme.font_size_small));
             ui.label(
                 RichText::new(format!("{:.1}°C", temp))
@@ -3191,7 +3191,7 @@ fn status_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
                     .size(theme.font_size_small)
                     .strong(),
             );
-            ui.add_space(theme.spacing_md);
+            widgets::row_gap(ui, theme.spacing_md);
             // Outside is not airless on Earth: the Air bar says
             // whether there is air, this only says where you are.
             if state.world.vitals.sealed {
@@ -3208,7 +3208,7 @@ fn status_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
 
     // Survival actions.
     ui.add_space(theme.spacing_sm);
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         // A ten-minute nap (2026-09-27, systems::sleep::short_rest);
         // a night in a built bed is what restores energy.
         if widgets::Button::secondary(t("inventory.short_rest")).hint("inventory.short_rest_hint").show(ui, theme) {
@@ -3233,6 +3233,9 @@ fn status_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
                 } else {
                     format!("{} ({:.0}s)", name, remaining)
                 };
+                // Whole on the next line rather than broken into three in what is left of this one.
+                let words = ui.fonts_mut(|f| f.layout_no_wrap(label.clone(), egui::FontId::proportional(theme.font_size_small), theme.text_primary())).size().x;
+                widgets::wrap_before(ui, words + 12.0);
                 egui::Frame::NONE
                     .fill(theme.bg_secondary())
                     .corner_radius(CornerRadius::same(3))
@@ -3375,7 +3378,7 @@ fn places_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
         // containers exist without a spine, so no context menu here.) Chunked
         // by hand, as every row of tiles is (cards_per_row says why).
         let held: Vec<usize> = state.world.inventory_items.iter().enumerate().filter_map(|(i, s)| s.as_ref().map(|_| i)).collect();
-        for row in held.chunks(cards_per_row(ui, ITEM_TILE_W + 8.0, 2)) {
+        for row in held.chunks(cards_per_row(ui, ITEM_TILE_W + 8.0, 1)) {
             ui.horizontal(|ui| {
                 for &i in row {
                     if let Some(it) = &state.world.inventory_items[i] {

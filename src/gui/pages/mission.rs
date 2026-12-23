@@ -135,9 +135,26 @@ fn body(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, press: &mut Option<P
 
     // Why this exists: the personal "why" that grounds the mission.
     quiet_card(ui, theme, t("mission.why_exists"), |ui| {
+        // The reason in one line, in his voice (operator 2026-12-23: "It is good").
+        ui.label(RichText::new(t("mission.why_exists_lead")).size(theme.font_size_body).color(theme.text_primary()));
+        ui.add_space(theme.spacing_sm);
         ui.label(RichText::new(t("mission.why_exists_1")).size(theme.font_size_body).color(theme.text_secondary()));
         ui.add_space(theme.spacing_sm);
         widgets::glossary_words(ui, theme, t_marked("mission.why_exists_2"), theme.font_size_body, theme.text_secondary());
+    });
+    ui.add_space(theme.spacing_md);
+
+    // The maker's own promise, in his words and signed (operator 2026-12-23: "Add my promise"). It
+    // is about humanity and HumanityOS only: nothing about money or any coin ever goes in this card
+    // (docs/reference/findings/2026-12-22-publishing-coin-income-and-a-coin-checker.md).
+    quiet_card(ui, theme, t("mission.promise"), |ui| {
+        ui.label(RichText::new(t("mission.promise_1")).size(theme.font_size_body).color(theme.text_primary()));
+        ui.add_space(theme.spacing_sm);
+        ui.label(RichText::new(t("mission.promise_2")).size(theme.font_size_body).color(theme.text_secondary()));
+        ui.add_space(theme.spacing_sm);
+        ui.label(RichText::new(t("mission.promise_3")).size(theme.font_size_body).color(theme.text_secondary()));
+        ui.add_space(theme.spacing_sm);
+        ui.label(RichText::new(t("mission.promise_signed")).size(theme.font_size_small).color(theme.text_muted()));
     });
     ui.add_space(theme.spacing_md);
 

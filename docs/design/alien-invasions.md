@@ -1,6 +1,6 @@
 # Alien invasions: endless attackers from data, and an attack from first warning to clean-up
 
-<!-- planned files: data/species/families/ data/species/parts/ data/species/parts/fears.ron data/species/named/ data/species/names_never.txt data/species/sizes.ron data/attacks/jobs.ron data/colonies/attacks.ron data/gameplay/aboard.ron data/derelicts/ data/derelicts/practice_wreck.ron data/combat/hit_feel.ron -->
+<!-- planned files: data/species/families/ data/species/parts/ data/species/parts/fears.ron data/species/named/ data/species/names_never.txt data/species/sizes.ron data/colonies/attacks.ron data/gameplay/aboard.ron data/derelicts/ data/derelicts/practice_wreck.ron data/combat/hit_feel.ron -->
 
 **Status: direction decided 2026-12-22.** The operator took all seven recommendations of section 11
 the same day ("Yes, all seven"). Section 10 says which rungs are built. What works today is in
@@ -563,7 +563,7 @@ explains. So four things are always true:
 
 ## 5. How people learn: drills
 
-- **A drill is an attack with crew playing the raiders**, in bright vests with marker weapons. His
+- **A drill is an attack with crew playing the raiders**, in bright tops with marker weapons. His
   comparison is fire drills and naval exercises. It is the only time the attackers are human, apart
   from arenas.
 - **It runs on the same rules as the real thing**: the same warning, doors, jobs and lengths. A
@@ -749,8 +749,8 @@ And three rules about being away:
 
 Each works by itself and is checked before the next. The first five use one attacker kind.
 
-**Built so far: rungs 1 and 2 (2026-12-22).** How they work is
-[creatures-and-combat.md](creatures-and-combat.md) sections 2.4 and 2.7.
+**Built so far: rungs 1 to 3 (2026-12-22).** How they work is
+[creatures-and-combat.md](creatures-and-combat.md) sections 2.4, 2.7 and 2.8.
 
 **Rung 2, the first attack.** Something came aboard in a crate of salvage in the mall's service yard.
 Ten minutes after the first noises, hive drones come out, cross the yard to the provisions market's
@@ -760,12 +760,75 @@ by itself, and nobody has to go. When it comes, how strong and how long are
 
 - **The market holds no goods in the game yet**, so nothing is counted as lost. The tenth of 3.4 waits
   for a stock to take it from.
-- **"Drills only" is not a level yet.** Rung 3 builds the drill and adds it. Until then "never before
-  you have been offered a drill" is only "not in the first ten hours played".
 - **The crate stays whole** when they come out from behind it.
-- **The crew mend the door** an hour of play later. Rung 3 makes that a job a person can take.
+- **The crew mend the door** an hour of play later. Since rung 3a a person can do it sooner.
 - **No crew stand guard**, so an attack is sized by you alone, and one with you off the ship is over at
   once: the crew dealt with it.
+
+**Rung 3, in three parts** (designed 2026-12-22 from what the game had: no way to mend a door, no way to
+treat anybody but yourself, no pay for an attack, and no crew at all in your own world, because crew come
+only from a server). Each part is finished and checked before the next.
+
+*3a. The door, and thanks (built 2026-12-22).* A job is a row of `data/attacks/jobs.ron`: when it can be done, how long it
+takes, what it does, what it teaches and what it pays.
+
+- **One press starts it.** Stand at the inside of the door, press the Use key, and the work goes on by
+  itself until it is done. Press again or step away and it stops. Nobody has to hold a key down.
+- **Brace it** from the warning until the door gives. Each brace takes 10 seconds to set and stands 120, up
+  to eight at once (J). The braces take the blows first, and the door only when they are worn through, so one
+  set on a door that is already damaged counts at once. One hive drone does 4.5 a second, so a person who keeps bracing
+  holds the door against three or four of them until they give up.
+- **Mend it** once it is broken. Forgiving: one patch. Realistic: clean the edges to bright metal, fit a
+  plate and brace it, weld it a short run at a time, then test it. Each step says why it is done. The work
+  is at the edge of the frame the door shuts against, which is what gave, and the plate is there to see. The
+  crew's own hour goes on meanwhile, so it is mended either way.
+- **The ship supplies the plate and the rods.** It is the ship's door. Nothing is counted out of a store,
+  because the ship keeps no count of its own stores in your own world yet.
+- **Everybody who helped is thanked and paid the same** when it is over, 25 CR (J), whether they set braces
+  or stopped attackers. Going home pays nothing and costs nothing. Mending pays 15 CR (J).
+- **Settings > Gameplay > Fighting** starts here (section 6): Forgiving or Realistic. For now it decides
+  only how a door is mended, and it says so.
+
+*3b. The hurt (built 2026-12-22).* If they get in, some of the crew who were at the door are hurt: one for each
+attacker that got to it, three at the most (J). If the door holds, nobody is. They sit at a table in the
+mall's food hall, a short walk from the door, each with a ring that says what is wrong.
+
+- **Treating one is the same kind of job** at a person instead of a door: stand by them, face them, press the
+  Use key once. Forgiving: one go of first aid. Realistic: each kind of hurt in its own steps, with the
+  reason for each. It pays 5 CR a person (J) and trains first aid.
+- **Three kinds:** bleeding (press, bandage over the pad, keep warm), a bite (wash, cover) and an arm that may
+  be broken (keep still, splint where it lies, check the fingers). What each step says comes from the
+  first-aid guides in the Library, which name their sources, because somebody may do in life what they
+  learned here.
+- **Who cannot wait goes first.** The ship's medics see to them one after another, 15 minutes of play each
+  (J), whoever is bleeding first. So all of them are seen to within the hour, whether you help or not, and
+  nobody dies of the wait.
+- **They are the crew of `data/npc/crew.ron`**, there in your own world because the attack brought them, and
+  gone once they are well and you are not near. The robot is never hurt.
+- **What it leaves for later:** they sit even when the guide would have them lie flat, because there is
+  nowhere to lie but a bed; nobody looks hurt yet beyond the ring and the words; you do not use up a
+  bandage of your own; and they do not talk.
+
+*3c. The drill (built 2026-12-22).* The same row, with crew in bright tops as the raiders. Nothing has to be put
+back when it ends, because nothing is ever harmed: that is simpler than a copy of the world, and it cannot
+go wrong half way.
+
+- **A blow marks somebody out**, and does nothing else. You are out for a minute (J): the raiders leave you
+  alone, and you can do nothing at the door, but you can still help the hurt. A raider who is hit walks back
+  out, and the drill is over when all of them are out.
+- **The door gives and is whole again.** What it stands is the drill's own number, and no drill is held at a
+  door that is really broken.
+- **Crew play the hurt**, so treating them can be practised too, and somebody you have begun on stays until you
+  have finished, though the drill is over. A drill pays nothing. It trains the same
+  skills as the real work.
+- **The clock to the next real attack stands still** while a drill is on.
+- **The ship holds the first one after five hours played** (J), before a new character's first real attack at
+  ten. With **Drills only** it holds one about every 8 to 14 hours (J), and nothing real comes.
+- **Anyone can call one**: Settings > Gameplay > Attacks > Hold a drill now. Its warning is a minute long, not
+  ten, so nobody waits long for practice they asked for.
+- **What it leaves for later:** the raiders carry no marker weapons and move as fast as the kind they play;
+  nobody can choose which kind; it is held only where a real attack can come, so not at your home or section;
+  and mending the door cannot be practised, because the door is whole when the drill ends.
 
 Two things building rung 1 showed, for the rungs after it:
 
@@ -1101,6 +1164,16 @@ attack glow that is there now. Reduce motion sets it to nothing.
 | # | What is built | How we know it works |
 |---|---|---|
 | F, after rung 3 | **How a hit feels.** The three sizes, the sounds, the mark at the edge, the leaning and the one counter for flashes, on the attackers of rung 2 and on farm and wild animals alike | A test for each rule: with the shake at its largest, the aim, the reach and the body's place are the same to the last digit; Reduce motion gives no shift; ten hits in a second draw three flashes; a row with no second form is refused. In the game: a small, a medium and a large hit side by side, with the frame time |
+
+**Attackers strike standing still today.** Watching a drill on 2026-12-23, a raider stood with its arms at its
+sides while the door was "breaking down". The lean of the one who strikes (14.1) is for a blow on a door as
+well as for one on a body, at each blow that is heard.
+
+**The sparks, the light of a hit and the count of flashes are not built here.** They are shared building
+blocks, planned in [visual-effects.md](visual-effects.md): one player for effect files, which holds the
+three flashes a second and Reduce motion for everything on the screen, and one set of particles. This rung
+adds its rows to them. If neither is built when the rung's turn comes, the parts that need neither go first:
+the sounds, the lighter body, the words and the small shift of the picture.
 
 It needs one thing from the sound engine: game sounds have no place in the world yet
 ([audio-engine.md](audio-engine.md) section 6), so until that is built the side a blow came from is shown

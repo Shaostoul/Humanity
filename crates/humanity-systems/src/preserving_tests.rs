@@ -175,6 +175,56 @@ fn every_preserving_recipe_is_decided() {
     }
 }
 
+/// NOTHING IS CANNED WITHOUT ITS CANNER (BUG-696): every recipe that fills a canning jar is one of the canning
+/// procedures, meat and beans and vegetables other than tomatoes are low-acid there ("red meats, seafood, poultry,
+/// milk, and all fresh vegetables except for most tomatoes", NCHFP, Ensuring Safe Canned Foods), and a low-acid
+/// food needs the pressure canner, carried or at home: without it the game would teach a way to get botulism. A
+/// tested pickle, made acid with vinegar, would be the first exception, and is to be named here.
+///
+/// Seen red 2026-12-23 on the data before the fix: "can_chili can be made without pressure_canner_0: it needs only []".
+#[test]
+fn nothing_is_canned_without_its_canner() {
+    let p = shipped();
+    let recipes = RecipeRegistry::from_csv(&std::fs::read(data_dir().join("recipes.csv")).unwrap()).unwrap();
+    let recipes = recipes.with_tools(&crate::crafting::tools::load(data_dir()));
+    let low_acid = |id: &str| ["raw_", "legume_", "milk_", "egg_"].iter().any(|k| id.starts_with(k)) || (id.starts_with("vegetable_") && id != "vegetable_tomato_0");
+    let mut wrong = Vec::new();
+    let mut canned = 0;
+    for r in recipes.recipes.values().filter(|r| r.inputs.iter().any(|(id, _)| id.starts_with("canning_jar_"))) {
+        canned += 1;
+        let Some(proc) = p.procedure(&r.id).filter(|p| p.kind == Kind::Can) else {
+            wrong.push(format!("{} fills a canning jar with no tested procedure", r.id));
+            continue;
+        };
+        if let Some((food, _)) = r.inputs.iter().find(|(id, _)| proc.acid && low_acid(id)) {
+            wrong.push(format!("{} is marked acid and cans {food}", r.id));
+        }
+        if !proc.acid && !proc.tested.iter().all(|t| t.canner.starts_with("pressure")) {
+            wrong.push(format!("{} is low-acid and has a time for a canner without pressure", r.id));
+        }
+        let canner = if proc.acid && !proc.pick.starts_with("pressure") { "water_bath_canner_0" } else { "pressure_canner_0" };
+        if !r.tools.iter().any(|t| t == canner) {
+            wrong.push(format!("{} can be made without {canner}: it needs only {:?}", r.id, r.tools));
+        }
+    }
+    assert!(canned >= 4, "{canned} recipes fill a canning jar");
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// A HOME-CANNED JAR KEEPS A YEAR AT MOST (BUG-696): "can no more food than you will use within a year"
+/// (NCHFP, Storing Home Canned Foods, from the USDA guide, 2015: a limit of quality; C9 of
+/// docs/reference/findings/2026-11-21-preserving-safety-facts.md). Eaten a month short of a year it is good, and
+/// after a year it is not. Seen red 2026-12-23 on the data before the fix: `("canned_food_0", 0)` of 2 made ill.
+#[test]
+fn a_home_canned_jar_keeps_a_year_at_most() {
+    let p = shipped();
+    let jars: Vec<&String> = p.data.procedures.iter().filter(|proc| proc.kind == Kind::Can).map(|proc| &proc.makes).collect();
+    assert!(jars.len() >= 4, "{jars:?}");
+    let ill = |hours: f64| -> Vec<(&String, u32)> { jars.iter().map(|jar| (*jar, eat(jar, PreserveState::Safe, hours, 2).0)).collect() };
+    assert!(ill(8000.0).iter().all(|(_, n)| *n == 0), "eleven months old, of 2 each made ill: {:?}", ill(8000.0));
+    assert!(ill(9000.0).iter().all(|(_, n)| *n == 2), "over a year old, of 2 each made ill: {:?}", ill(9000.0));
+}
+
 /// WEIGHTS AND VOLUMES FOLLOW THE DATA: a drying recipe's output weighs what its input's solids
 /// weigh at the dry water share (within one output item); a canned jar weighs its empty jar plus a
 /// pint's food and takes the jar's room, and eating it hands the jar back. Red with dry_apples

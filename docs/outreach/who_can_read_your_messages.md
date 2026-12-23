@@ -1,7 +1,8 @@
 # Who can read your private messages? HumanityOS and 13 other platforms, compared
 
 *As of 6 November 2026; HumanityOS's own lines checked again against its code on 1 December 2026,
-and on 17 December 2026 (the first-meeting line brought up to date for My code).*
+on 17 December 2026 (the first-meeting line brought up to date for My code) and on 23 December 2026
+(how long group messages and blocked addresses are kept, and the locked phone's line).*
 
 When you send a private message, two questions matter more than any promise in a privacy policy.
 Who, besides the person you wrote to, can read it? And when a court or the police ask for it, what
@@ -43,7 +44,7 @@ differ in how hard they are to get.
 
 | Platform | To get what your messages say | To get your account details and network addresses |
 |---|---|---|
-| HumanityOS (united-humanity.us) | Since 30 November 2026 each server's owner has a written guide to court orders and removal notices, and each server's privacy page names who answers for it; no count of requests is published yet. Direct messages and group chats: the server holds only sealed envelopes it cannot open, and none older than 30 days unless its operator chose a longer time. Channel messages: readable | Each member's public key, display name and joining date, and whatever they chose to publish (a profile, posts, channel messages). No email address, no phone number, no friends list. Network addresses: only in the web server's logs, kept at most three days |
+| HumanityOS (united-humanity.us) | Since 30 November 2026 each server's owner has a written guide to court orders and removal notices, and each server's privacy page names who answers for it; no count of requests is published yet. Direct messages and group chats: the server holds only sealed envelopes it cannot open. Direct messages are deleted after 30 days unless its operator chose another time; group messages have no end date. Channel messages: readable | Each member's public key, display name and joining date, and whatever they chose to publish (a profile, posts, channel messages). No email address, no phone number, no friends list. Network addresses: only in the web server's logs, kept about three days, and about five weeks for an address that was blocked for asking too often |
 | X | A search warrant, for what X can read (it says it cannot read X Chat) | A subpoena, a court order or other valid legal process |
 | Meta (Facebook, Messenger, Instagram, Threads) | A search warrant. For an end-to-end encrypted chat it says it cannot give what was said, but still gives logs and addresses | A subpoena for basic records, including a recent login address; a court order for message records, such as who wrote to whom, and addresses |
 | Google (YouTube) | A search warrant | A subpoena for subscriber details and some network addresses; a court order for other records |
@@ -95,7 +96,8 @@ what the software lets it hold:
 - **Hidden until you choose.** New members are not shown as online and are not listed in the member
   directory until they choose to be.
 - **Quiet notices.** A notice says who a message is from, never what it says unless you choose that,
-  and on a locked Android phone it shows nothing unless you turn that on. The Android app keeps its
+  and on a locked Android phone set to hide sensitive content it shows only that something new
+  arrived, or nothing at all if you turn that off. The Android app keeps its
   own connection while closed (if you turn that on), so no other company learns that a message
   arrived.
 - **Your photos keep your secrets.** Photos and videos lose their hidden details (where and when
@@ -114,7 +116,8 @@ A privacy page that hides its own limits is just marketing, so here are ours.
 
 - **Your network address while you are connected.** Any server can see the address of a device
   connected to it; that is how the internet works. HumanityOS does not keep addresses in its
-  database, and the web server's logs keep them at most three days. Server operators can add a Tor
+  database. The web server's logs keep them about three days, and an address that asked too often is
+  kept about five weeks by the guard that blocked it. Server operators can add a Tor
   "onion" address, which hides yours from the server when you connect through Tor, but
   united-humanity.us does not have one yet (checked 6 November 2026), and that door does not yet
   serve the website.

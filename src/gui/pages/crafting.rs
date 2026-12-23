@@ -144,7 +144,7 @@ fn kind_picker(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     };
     let groups = state.prefs.crafting_category_groups.clone();
     let mut picked: Option<Option<String>> = None;
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(t("crafting.categories")).size(theme.font_size_small).color(theme.text_secondary()));
         egui::ComboBox::from_id_salt("craft_kind")
             .selected_text(shown)
@@ -188,7 +188,7 @@ fn queue_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.label(RichText::new(t("crafting.no_active_crafts")).size(theme.font_size_small).color(theme.text_muted()));
         } else {
             for item in &local.queue {
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new(&item.recipe_name).size(theme.font_size_small).color(theme.text_primary()));
                     let progress = (item.elapsed / item.craft_time).clamp(0.0, 1.0);
                     let remaining = (item.craft_time - item.elapsed).max(0.0);
@@ -625,11 +625,11 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
     } else {
         names::station(state, &recipe.station_required)
     };
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(t("crafting.station_label")).size(theme.font_size_small).color(theme.text_muted()));
         ui.label(RichText::new(station).size(theme.font_size_small).color(theme.text_primary()));
     });
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(t("crafting.craft_time_label")).size(theme.font_size_small).color(theme.text_muted()));
         ui.label(
             RichText::new(time_words(recipe.craft_time_sec))
@@ -650,7 +650,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
         let small = |s: String, c| RichText::new(s).size(theme.font_size_small).color(c);
         for (item_id, qty, d) in &draws {
             let ok = d.short == 0;
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(item_name(state, item_id)).size(theme.font_size_body).color(theme.text_primary()));
                 ui.label(small(
                     tf("crafting.in_backpack_count", &[("n", &humanity_core::amount::amount(item_id, in_backpack(state, item_id)))]),
@@ -695,7 +695,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
         widgets::card_with_header(ui, theme, t("crafting.tools"), |ui| {
             for tool in &recipe.tools {
                 let (have, words) = tool_place(state, recipe, tool);
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new(item_name(state, tool)).size(theme.font_size_body).color(theme.text_primary()));
                     ui.label(RichText::new(t(words)).size(theme.font_size_small).color(if have { theme.success() } else { theme.danger() }));
                 });
@@ -728,7 +728,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
     let no_room = too_big && not_here.is_some() && !recipe.by_machine;
     widgets::card_with_header(ui, theme, t("crafting.produces"), |ui| {
         for (item_id, qty) in &recipe.makes() {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(
                     RichText::new(tf("crafting.item_count", &[("item", &item_name(state, item_id)), ("n", &humanity_core::amount::badge_part(item_id, *qty))]))
                         .size(theme.font_size_body)

@@ -102,10 +102,12 @@ More: [ship-generator.md](design/ship-generator.md) and
   piece of it for the day the phrase is lost too.
 - **Post-quantum cryptography.** Your identity signs with ML-DSA-65 (FIPS 204). Private messages
   are sealed with ML-KEM-768 (FIPS 203) and AES-256-GCM: the server cannot read them, does not
-  record who sent them, and deletes undelivered mail after 30 days by default. Your message
-  history lives encrypted on your device.
-- **Private things stay private.** Your body measurements, private notes and possessions never
-  leave your device, and are encrypted there.
+  record who sent a direct message, and deletes direct messages after 30 days by default, read or
+  not. Your message history lives encrypted on your device.
+- **Private things stay private.** Your body measurements, the private notes on your profile and the
+  list of things you own never go to a server. The desktop app keeps them encrypted; the website
+  keeps the profile's in your browser, not encrypted yet. What you write on the Notes page leaves
+  your device only sealed: to your own other devices, or in a backup you make.
 - **No tracking.** No analytics, no tracking pixels, and no IP address column in the server's
   database.
 - **Keys come from people, not servers.** Anything sealed to you uses the key on your own signed
@@ -148,9 +150,10 @@ More: [What Is Protected, and What Is Not](user/what_is_protected.md),
 - **Data, not code.** Anything that can exist more than once (crops, recipes, machines, skills,
   planets, homes) is a data file under `data/`, so adding one is a text edit and a mod is an edit
   there. More: [infinite-of-x.md](design/infinite-of-x.md).
-- **One source of words.** Every word a person reads comes from one file, `data/i18n/en.json`, so
-  the app can be translated; every control explains itself in plain words; jargon is linked to the
-  dictionary.
+- **One source of words.** The words on every screen come from one file, `data/i18n/en.json`, and the
+  longer texts (the dictionary, the how-tos, the Library) from data files beside it, so the app can
+  be translated. What a server answers ("You are muted") is still written in its own code. Every
+  control explains itself in plain words, and jargon is linked to the dictionary.
 - **Open licences.** Code under the GNU AGPL 3.0 or later, the Library and documents under CC BY-SA
   4.0, the game data and the Accord in the public domain (CC0 1.0). More:
   [LICENSING.md](../LICENSING.md).

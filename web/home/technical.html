@@ -33,7 +33,7 @@
         "@type": "SoftwareApplication",
         "name": "HumanityOS",
         "url": "https://public.guide",
-        "description": "One open source Rust crate builds a desktop app and a headless federated server. Post-quantum identity from a 24-word recovery phrase, sealed-sender direct messages, its own call relay. No sign-up, no passwords stored on any server.",
+        "description": "One open source Rust codebase builds a desktop app and a headless federated server. Post-quantum identity from a 24-word recovery phrase, sealed-sender direct messages, its own call relay. No sign-up, no passwords stored on any server.",
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Windows, macOS, Linux, Android, Web",
         "license": "https://spdx.org/licenses/AGPL-3.0-or-later.html",
@@ -57,7 +57,7 @@
       {
         "@type": "SoftwareSourceCode",
         "name": "HumanityOS source",
-        "description": "A single Rust crate: the desktop app (egui, wgpu) and the headless relay (axum, SQLite), selected by Cargo features.",
+        "description": "One Cargo workspace: the desktop app (egui, wgpu) and the headless relay (axum, SQLite), selected by Cargo features.",
         "codeRepository": "https://github.com/Shaostoul/Humanity",
         "programmingLanguage": "Rust",
         "license": "https://spdx.org/licenses/AGPL-3.0-or-later.html"
@@ -257,9 +257,9 @@
     <!-- ══ Hero ══ -->
     <header class="t-hero">
       <div class="t-kicker" data-i18n="technical.kicker">Open source cooperative platform</div>
-      <h1 data-i18n="technical.headline">One Rust crate. A desktop app and a server. No sign-up.</h1>
+      <h1 data-i18n="technical.headline">One Rust codebase. A desktop app and a server. No sign-up.</h1>
       <p class="t-lede" data-i18n="technical.lede">
-        HumanityOS is a single Rust crate that compiles into two programs: a desktop application
+        HumanityOS is a single Rust codebase that compiles into two programs: a desktop application
         with a 3D engine and an offline-first tool suite, and a headless server, the relay, that
         anyone can run. Servers federate pairwise, with no central authority and no home server
         for your account. Your identity is a set of post-quantum keys derived on your own device
@@ -277,7 +277,7 @@
       </div>
 
       <div class="t-facts">
-        <span data-i18n="technical.fact_crate">Rust, one crate, no workspace</span>
+        <span data-i18n="technical.fact_crate">Rust, one Cargo workspace</span>
         <span data-i18n="technical.fact_desktop">egui + wgpu desktop app</span>
         <span data-i18n="technical.fact_relay">axum + SQLite relay</span>
         <span data-i18n="technical.fact_identity">ML-DSA-65 identity</span>
@@ -321,7 +321,7 @@
     <section class="t-sec" id="architecture">
       <h2 data-i18n="technical.architecture_title">Architecture at a glance</h2>
       <p>
-        <span data-i18n="technical.one_crate_a">There is one crate at</span> <code>src/</code><span data-i18n="technical.one_crate_b">. No Cargo workspace, no sub-crates, no separate
+        <span data-i18n="technical.one_crate_a">There is one Cargo workspace: the root package at</span> <code>src/</code><span data-i18n="technical.one_crate_b"> and the smaller crates it is built from, with no separate
         server repository. Cargo features decide what gets compiled in, and the same source tree
         produces the desktop app and the server binary.</span>
       </p>
@@ -436,11 +436,11 @@ HumanityOS --headless   <span class="t-note" data-i18n="technical.code_headless"
             </tr>
             <tr>
               <td translate="no">Ed25519</td>
-              <td><span data-i18n="technical.row_ed25519_body">The same 32-byte root, read as an Ed25519 key, gives a Solana wallet address, and it is the form the website stores the root in. It is not the chat identity.</span> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span></td>
+              <td><span data-i18n="technical.row_ed25519_body">It signs for the Solana wallet and nothing else. It is made from the same 32-byte root through BLAKE3 in key-derivation mode under a label of its own, so giving away the wallet key gives away nothing else. It is not the chat identity.</span> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span></td>
             </tr>
             <tr>
-              <td data-i18n="technical.row_guardian">Guardian recovery</td>
-              <td><span data-i18n="technical.row_guardian_body">The server half is built: shares split M of N, each encrypted to a guardian's ML-KEM-768 key, kept as ciphertext, with signed requests and approvals. The apps can look a setup up but cannot create one yet.</span> <span class="t-st part" data-i18n="technical.st_not_working">Not working yet</span></td>
+              <td data-i18n="technical.row_guardian">Recovery through trusted people</td>
+              <td><span data-i18n="technical.row_guardian_body">You choose 2 to 10 people and how many of them must help. The phrase's 32 bytes are split into pieces (Shamir's secret sharing), each sealed to one person's ML-KEM-768 key. A new device asks with a one-time key and a short code you read aloud, and the pieces come back sealed to that key. The server is never told who the people are and cannot collect a piece.</span> <span class="t-st done" data-i18n="technical.st_shipped">Shipped</span></td>
             </tr>
           </tbody>
         </table>
@@ -871,7 +871,8 @@ BIND_ADDRESS=0.0.0.0           <span class="t-note" data-i18n="technical.code_bi
 
     <p class="t-footnote">
       <span data-i18n="technical.footnote_a">This is the technical front door, last revised on 12 October 2026 against the code on main
-      that day (latest release v0.1487.1). The same project, told mission first, is at</span>
+      that day (latest release v0.1487.1); its lines on the crates, the wallet key and recovery through trusted
+      people were put right on 23 December 2026. The same project, told mission first, is at</span>
       <a href="https://united-humanity.us" rel="noopener">united-humanity.us</a><span data-i18n="technical.footnote_b">.
       This page ships in the repository at</span> <code>web/home/technical.html</code><span data-i18n="technical.footnote_c"> as a homepage
       flavour, so any self-hoster can choose it for their own node.</span>

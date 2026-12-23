@@ -425,8 +425,9 @@ one. **Nothing in HumanityOS can prove who is a child, or who is an adult preten
 the protection is defaults and limits that hold whoever is on the other end, and a setup a parent
 applies on a child's device and locks.
 
-Messages are end-to-end encrypted. Nobody on the server, including admins, can read them, so every
-warning in this section runs **on your own device** and nothing it looks at leaves it. That is a
+Direct messages and group chats are end-to-end encrypted (a channel is not: the server holds what is
+written there). Nobody on the server, including admins, can read them, so every warning in this
+section runs **on your own device** and nothing it looks at leaves it. That is a
 strength (no one scans your messages) and a limit (the server cannot spot a predator for you).
 
 One rule for the protected setup: **no "this is a child" flag ever leaves the device.** Every switch

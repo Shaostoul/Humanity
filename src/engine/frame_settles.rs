@@ -431,52 +431,14 @@ pub(crate) fn run(state: &mut EngineState) {
                 )
                 .and_then(|m| m.lock().ok().map(|g| g.clone()))
                 .unwrap_or_default();
-            let mut rows: Vec<crate::gui::GuiAbility> = Vec::new();
-            {
-                let mut q = state
-                    .game_world
-                    .world
-                    .query::<(hecs::Entity, (&PlayerSkills, &Controllable))>();
-                if let Some((_e, (skills, _c))) = q.iter().next() {
-                    for def in reg.defs.values() {
-                        let gate_ok = def.skill_gate_met(skills);
-                        // Healing rows self-cast; damage rows
-                        // cast at the faced creature (v0.760).
-                        let has_effect =
-                            def.self_castable() || def.damage_base > 0.0;
-                        let castable = has_effect && gate_ok;
-                        let locked_reason = if !has_effect {
-                            humanity_core::i18n::t("inventory.ability_no_effect").to_string()
-                        } else if !gate_ok {
-                            humanity_core::i18n::tf(
-                                "inventory.ability_needs",
-                                &[("skill", &def.skill_required), ("level", &def.skill_level)],
-                            )
-                        } else {
-                            String::new()
-                        };
-                        rows.push(crate::gui::GuiAbility {
-                            id: def.id.clone(),
-                            name: def.name.clone(),
-                            school: def.school.clone(),
-                            flavor: def.flavor.clone(),
-                            cost: def.energy_cost(),
-                            cooldown_s: def.cooldown_s,
-                            cooldown_remaining: cooldowns
-                                .get(&def.id)
-                                .copied()
-                                .unwrap_or(0.0),
-                            heals: def.healing_base,
-                            castable_now: castable,
-                            locked_reason,
-                            description: def.description.clone(),
-                        });
-                    }
-                }
-            }
-            rows.sort_by(|a, b| {
-                (!a.castable_now, &a.name).cmp(&(!b.castable_now, &b.name))
-            });
+            let rows = state
+                .game_world
+                .world
+                .query::<(hecs::Entity, (&PlayerSkills, &Controllable))>()
+                .iter()
+                .next()
+                .map(|(_e, (skills, _c))| crate::gui::GuiAbility::rows(reg, skills, &cooldowns))
+                .unwrap_or_default();
             state.gui_state.acting.abilities = rows;
         }
     }
