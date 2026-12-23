@@ -300,3 +300,19 @@ test('BUG-636: a whole address runs onto the next line in both boxes', () => {
   assert.match(read('shared/hold-confirm.js'), /'\.hold-confirm-msg\{[^']*overflow-wrap:anywhere/);
   assert.match(read('pages/wallet.html'), /\.modal-row \.value\{[^}]*overflow-wrap:anywhere/);
 });
+
+// Seen on the live site 2026-12-22: Solana took over 12 seconds, and the page said so with no way on.
+test('BUG-672: a history that did not come, or came without some amounts, can be asked for again', async () => {
+  const row = (read) => ({ signature: 'a', time: 1, failed: false, read, moved: null });
+  const said = [{ error: 'solana_unreachable', message: 'slow' }, { result: [row(true), row(false)] }, { result: [row(true)] }];
+  const at = await open(H.solana({ history: () => said.shift() }).server);
+  const shows = () => [at.el('tx-again').style.display === '', at.el('tx-again-why').textContent, at.el('tx-loading').style.display];
+  assert.deepStrictEqual(shows(), [true, 'wallet.tx_load_failed', 'none']);
+  await at.page.loadTransactions();
+  assert.deepStrictEqual(shows(), [true, 'wallet.tx_some_unread', 'none']);
+  assert.strictEqual(at.el('tx-list').innerHTML.split('</li>').length, 3, 'the rows are there meanwhile');
+  await at.page.loadTransactions();
+  assert.strictEqual(shows()[0], false, 'nothing is missing any more');
+  const html = fs.readFileSync(path.join(H.WEB, 'pages', 'wallet.html'), 'utf8');
+  assert.match(html, /<div id="tx-again"[^>]*>\s*<span id="tx-again-why"><\/span>\s*<button[^>]*data-on-click="loadTransactions\(\)"/);
+});

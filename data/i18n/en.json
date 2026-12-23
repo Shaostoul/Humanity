@@ -3807,6 +3807,7 @@
         "one": "{{n}} new file",
         "other": "{{n}} new files"
       },
+      "no_copy_intro": "Not used this run, because this version cannot read them (the game has no copy of its own, so what they hold is missing):",
       "not_all_updated": "The last update could not bring every file up to date. The game tries again at the next start.",
       "not_updated": "Not brought up to date: {{file}}: {{why}}. The game tries again at the next start.",
       "not_used_intro": "Not used this run, because this version cannot read them (the game used its own copy instead):",
@@ -7074,8 +7075,10 @@
     "tx_other": "Other",
     "tx_row_failed": "Failed",
     "tx_sent": "Sent. Waiting for Solana to confirm it, which can take a minute or two...",
+    "tx_some_unread": "Some amounts could not be loaded.",
     "tx_turned_down": "Solana turned the payment down. The amount is still in your wallet; only the small fee was taken.",
     "tx_unknown": "The payment was sent, but whether it went through is not known yet. Press Review Send, or open this page again, to look once more. Nothing else is sent from this browser meanwhile. Do not pay again from another device either: paying again now could pay twice.",
+    "tx_unread": "Not loaded",
     "type": "Type",
     "amount": "Amount",
     "status": "Status",
@@ -7152,6 +7155,8 @@
     "broadcasting": "Checking the payment and sending it...",
     "no_room": "Nothing was sent. This browser has no room left to keep track of the payment, and without that you could pay twice. Use your wallet in another browser, or make room in this one.",
     "no_signing_key_connect": "Cannot access signing key. Make sure you are connected to the network.",
+    "tx_again": "Try again",
+    "tx_again_hint": "Asks this server for your transactions once more.",
     "tx_before": "The payment you made before:",
     "tx_confirmed": "It went through: Solana has confirmed it.",
     "view_on_solscan": "View on Solscan",
@@ -16481,6 +16486,16 @@
     "stash_failed": "Your key could not be remembered on this device. The details are in the app's log. Your passphrase still unlocks it.",
     "try_again": "Try again",
     "try_again_hint": "Tries again to forget what this device still remembers for a way to unlock you no longer use. Your passphrase is not needed."
+  },
+  "unread_files": {
+    "many": "The game could not read {{n}} of its data files, so it is using its own copies of them: {{files}}.",
+    "many_mixed": "The game could not read {{n}} of its data files: {{files}}. It is using its own copy of each one it has, and what the others hold is missing.",
+    "many_no_copy": "The game could not read {{n}} of its data files. It has no copies of its own, so what they hold is missing from the game: {{files}}.",
+    "more": "and {{n}} more",
+    "one": "The game could not read {{file}}, so it is using its own copy of that file.",
+    "one_no_copy": "The game could not read {{file}}. It has no copy of its own, so what that file holds is missing from the game.",
+    "see_settings": "Settings > Data says what is wrong with each.",
+    "why": "What is wrong: {{why}}."
   },
   "upload_keep": {
     "title": "Send it with its hidden details?",

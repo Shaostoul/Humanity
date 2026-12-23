@@ -152,9 +152,9 @@ pub(crate) fn read_saved(
     }
     // The machines: each changed machine file parsed for its words, then the household loaded as
     // every world load loads it (the catalog resolved, its ship machines merged, the grow
-    // machines' food computed). The catalog is parsed strictly here because its own loader turns a
-    // catalog that does not parse into an empty one (every placed type then unknown), and a
-    // half-saved catalog must never empty the home of its machines.
+    // machines' food computed). Each is parsed strictly here because its own loader answers a file that
+    // does not parse with the copy built into the exe, and a file someone is halfway through saving
+    // must leave the home as it stands, never turn it into the shipped one.
     let mut machines = None;
     let machine_files: Vec<&String> = files.machine_files().filter(|m| changed.contains(*m)).collect();
     if !machine_files.is_empty() {
@@ -438,6 +438,7 @@ pub(crate) fn tell_ship_not_assembled(gui: &mut crate::gui::GuiState, why: &str)
 /// parser's words>` (humanity-ship's drums.rs and ship_gen), and RON starts its words with the
 /// place it stopped, `line:column` or `line:column-line:column`, read here as the line.
 pub(crate) fn ship_not_assembled_line(why: &str) -> String {
+    use crate::gui::unread_files::{is_ron_position, names_something_unknown};
     use humanity_core::i18n::{t, tf};
     let (file, words) = match why.split_once(": ") {
         Some((file, rest)) if is_data_file(file) => (Some(file), rest),
@@ -463,24 +464,6 @@ pub(crate) fn ship_not_assembled_line(why: &str) -> String {
 /// A path under data/ the ship's loaders name (`ship/drums.ron`): no spaces, a data file's ending.
 fn is_data_file(s: &str) -> bool {
     !s.contains(' ') && [".ron", ".json", ".csv", ".toml"].iter().any(|ext| s.ends_with(ext))
-}
-
-/// RON's place in a file: `75:45` or `75:45-75:49`.
-fn is_ron_position(s: &str) -> bool {
-    let at = |p: &str| p.split_once(':').is_some_and(|(l, c)| !l.is_empty() && !c.is_empty() && l.bytes().chain(c.bytes()).all(|b| b.is_ascii_digit()));
-    match s.split_once('-') {
-        Some((a, b)) => at(a) && at(b),
-        None => at(s),
-    }
-}
-
-/// The parser met a field or a variant this version does not know: RON's "Unexpected field named"
-/// and "Unexpected variant named", serde's "unknown field" and "unknown variant". A file written
-/// for a newer version reads this way here, and so does a typo, which the line's "If you did not
-/// edit this file" leaves room for.
-fn names_something_unknown(words: &str) -> bool {
-    let w = words.to_ascii_lowercase();
-    ["unexpected field named", "unexpected variant named", "unknown field", "unknown variant"].iter().any(|p| w.contains(p))
 }
 
 #[cfg(test)]

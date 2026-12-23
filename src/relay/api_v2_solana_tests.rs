@@ -21,6 +21,8 @@ use super::storage::Storage;
 
 const ME: &str = "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi";
 const YOU: &str = "8qbHbw2BbbTHBW1sbeqakYXVKRQM8Ne7pLK7m6CVfeR";
+/// A wallet whose one transaction Solana lists, and whose contents never come.
+const SLOW: &str = "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9";
 const USDC: &str = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
 
 /// What the stand-in was asked, in order: the method and its parameters.
@@ -37,7 +39,8 @@ fn stand_in_answer(method: &str, params: &Value) -> Value {
             let paid = json!({ "signature": "paid", "slot": 30, "blockTime": 1_797_955_718, "err": null });
             let got = json!({ "signature": "got", "slot": 20, "blockTime": 1_797_955_700, "err": null });
             let gone = json!({ "signature": "gone", "slot": 10, "blockTime": 1_797_955_600, "err": { "InstructionError": [0, "Custom"] } });
-            if params[0] == ME { json!([paid, gone]) } else { json!([paid, got]) }
+            let slow = json!({ "signature": "slow", "slot": 5, "blockTime": 1_797_955_500, "err": null });
+            if params[0] == SLOW { json!([slow]) } else if params[0] == ME { json!([paid, gone]) } else { json!([paid, got]) }
         }
         // ME pays YOU half a SOL and the fee; YOU pay ME 1.5 USDC, in accounts ME and YOU own.
         "getTransaction" if params[0] == "paid" => json!({
@@ -108,6 +111,9 @@ async fn stand_in_held(heard: Heard, open: tokio::sync::watch::Receiver<bool>) -
             if matches!(body["method"].as_str(), Some("getBalance" | "getSignaturesForAddress")) && !*open.borrow() {
                 heard.lock().unwrap().push((format!("held {}", body["method"].as_str().unwrap()), Value::Null));
                 open.wait_for(|open| *open).await.unwrap();
+            }
+            if body[0]["params"][0] == "slow" {
+                std::future::pending::<()>().await;
             }
             // Payment 8's server does not say how far back its records go.
             let lost = body.to_string().contains(&sig(8));
@@ -194,9 +200,9 @@ async fn bug_636_the_wallets_questions_reach_solana_and_come_back_small() {
         (json!("validators"), json!([{ "vote": YOU, "commission": 5, "lamports": 9 }])),
         // Sent, received, and one Solana has no more than the time of.
         (json!({ "history": { "address": ME, "token_account": YOU } }), json!([
-            { "signature": "paid", "time": 1_797_955_718, "failed": false, "moved": { "mint": null, "units": "-500000000", "decimals": 9, "other": YOU } },
-            { "signature": "got", "time": 1_797_955_700, "failed": false, "moved": { "mint": USDC, "units": "1500000", "decimals": 6, "other": YOU } },
-            { "signature": "gone", "time": 1_797_955_600, "failed": true, "moved": null },
+            { "signature": "paid", "time": 1_797_955_718, "failed": false, "read": true, "moved": { "mint": null, "units": "-500000000", "decimals": 9, "other": YOU } },
+            { "signature": "got", "time": 1_797_955_700, "failed": false, "read": true, "moved": { "mint": USDC, "units": "1500000", "decimals": 6, "other": YOU } },
+            { "signature": "gone", "time": 1_797_955_600, "failed": true, "read": false, "moved": null },
         ])),
     ] {
         assert_eq!(ask(&base, "read", json!({ "ask": question })).await, (200, json!({ "result": answer })), "{question}");
@@ -445,4 +451,32 @@ async fn bug_636_a_payment_goes_on_only_when_the_owner_says_so_and_only_a_plain_
         assert_eq!((status, &said["error"]), (400, &json!("bad_question")), "{what}");
     }
     assert!(heard.lock().unwrap().is_empty());
+}
+
+/// A history on a slow day (BUG-672). Solana takes seconds for each question: the wallet's list and
+/// the one of its USDC are asked for at the same time, and amounts that do not come in time leave the
+/// rows, which say when and that they were not read. Before, the live server gave an error instead.
+#[tokio::test]
+async fn bug_672_a_slow_solana_leaves_the_history_its_rows() {
+    use super::api_v2_solana::history;
+    let soon = std::time::Duration::from_secs(5);
+    let at_once = tokio::time::Instant::now();
+    let url = stand_in(Heard::default()).await;
+    let rows = tokio::time::timeout(soon, history(&url, SLOW, None, at_once + soon / 10)).await.expect("the rows wait for their amounts");
+    let want = json!([{ "signature": "slow", "time": 1_797_955_500, "failed": false, "read": false, "moved": null }]);
+    assert_eq!(rows.ok(), Some(want));
+
+    let (opens, open) = tokio::sync::watch::channel(false);
+    let heard = Heard::default();
+    let url = stand_in_held(heard.clone(), open).await;
+    let asked = tokio::spawn(async move { history(&url, ME, Some(YOU), at_once + soon).await.is_ok() });
+    for _ in 0..40 {
+        if heard.lock().unwrap().len() == 2 {
+            break;
+        }
+        tokio::time::sleep(soon / 100).await;
+    }
+    assert_eq!(heard.lock().unwrap().len(), 2, "one list waits for the other");
+    opens.send(true).unwrap();
+    assert!(asked.await.unwrap());
 }

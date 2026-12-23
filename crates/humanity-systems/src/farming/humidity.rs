@@ -187,7 +187,7 @@ impl HumidityData {
             },
             Err(e) => format!("{} could not be read ({e})", path.display()),
         };
-        humanity_core::embedded_data::note_builtin_copy("garden/humidity.ron", why);
+        humanity_core::embedded_data::note_unreadable("garden/humidity.ron", why);
         Self::parse(HUMIDITY_RON).expect("the shipped data/garden/humidity.ron parses")
     }
 

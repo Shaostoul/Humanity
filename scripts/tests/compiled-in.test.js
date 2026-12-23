@@ -257,6 +257,15 @@ test("RULES: a second reader of the table that never says it served the built-in
   assert.strictEqual(cls(a, "data/a.csv"), "UNCLASSIFIED");
 });
 
+// BUG-673 (2026-12-22): a file that is there and does not read is noted by note_unreadable, which
+// writes the same log line. RED FIRST with NOTE_CALL matching note_builtin_copy alone: "the note
+// under its other name counts: ... load_data_or_embedded never calls note_builtin_copy".
+test("RULES: note_unreadable is the note too, wherever a fallback says it", () => {
+  const a = analyse({ "crates/humanity-core/src/embedded_data.rs": EMBEDDED + SECOND_READER.replace("note_builtin_copy(rel, &why);", "note_unreadable(rel, &why);") });
+  assert.deepStrictEqual(a.problems.filter((p) => /load_data_or_embedded/.test(p)), [], "the note under its other name counts");
+  assert.strictEqual(cls(a, "data/a.csv"), "data-disk-first");
+});
+
 test("RULES: a test cfg shape the check does not know is reported, not guessed", () => {
   const a = analyse({ "src/odd_cfg.rs": '#[cfg(any(test, doc))]\nconst X: &str = include_str!("../data/x.ron");\n' });
   assert.ok(a.problems.some((p) => /odd_cfg\.rs:1: a test cfg this check does not understand/.test(p)), a.problems.join("\n"));
@@ -323,7 +332,7 @@ test("RULES: a platform-or-test gate is shipped code, not test code, and is not 
 //                    to say so at run time ...   (the loader the critic broke on purpose)
 //   PROBLEMS: crates/humanity-ship/src/hull.rs:167 (fn load): get_embedded(HULL_PROFILE_REL) reads an embedded
 //   copy chosen at run time, and its fn does not both read the disk before it and call
-//   note_builtin_copy(HULL_PROFILE_REL, ..) ...; FALLBACK_SITES: src/assets/mod.rs::parse_embedded_csv
+//   note_builtin_copy(HULL_PROFILE_REL, ..) ...; FALLBACK_SITES: src/assets/mod.rs::parse_embedded_csv (gone since 2026-12-22)
 //   serves the built-in copy but never calls note_builtin_copy ...
 const DEFS = `
 pub const G1_RON: &str = include_str!("../data/g1.ron");

@@ -101,24 +101,13 @@ pub struct RoomTypeRegistry {
 }
 
 impl RoomTypeRegistry {
-    /// Load from `data/rooms.ron` + `data/rooms/room_actions.ron`, falling back to empty
-    /// (with a warning) on a missing or invalid file so the caller degrades gracefully.
+    /// Load from `data/rooms.ron` + `data/rooms/room_actions.ron`, each the copy built into the exe
+    /// when the file is absent or this version cannot read it (`embedded_data::load_data_or_embedded`).
     pub fn load(data_dir: &Path) -> Self {
-        let types = std::fs::read_to_string(data_dir.join("rooms.ron"))
-            .ok()
-            .and_then(|t| match ron::from_str::<HashMap<String, RoomTypeDef>>(&humanity_core::data_words::text("rooms.ron", t)) {
-                Ok(m) => Some(m),
-                Err(e) => {
-                    log::warn!("room_types: failed to parse rooms.ron: {e}");
-                    None
-                }
-            })
-            .unwrap_or_default();
-        let actions = std::fs::read_to_string(data_dir.join("rooms").join("room_actions.ron"))
-            .ok()
-            .and_then(|t| ron::from_str::<HashMap<String, RoomActionDef>>(&humanity_core::data_words::text("rooms/room_actions.ron", t)).ok())
-            .unwrap_or_default();
-        Self { types, actions }
+        fn read<T: serde::de::DeserializeOwned>(data_dir: &Path, rel: &str) -> HashMap<String, T> {
+            humanity_core::embedded_data::load_data_or_embedded(data_dir, rel, humanity_core::data_parse::parse_ron).unwrap_or_default()
+        }
+        Self { types: read(data_dir, "rooms.ron"), actions: read(data_dir, "rooms/room_actions.ron") }
     }
 
     /// Display name for a room id (falls back to the id itself).

@@ -115,8 +115,6 @@ const FALLBACK_SITES = {
     "the data folder refresh on start (BUG-163 part 2, called by extract_data_if_needed for a folder that exists): writes a built-in copy only over a file that still holds what the game last wrote there, or where the file is absent, never over an edited one, and notes it once when it wrote any; it never touches a source tree's data/ or a folder reached through a link (why_left_alone), which every rig's is, so a rig never has a file written",
   "crates/humanity-core/src/storage/refresh.rs::use_the_games_copy":
     "Settings > Data's \"Use the game's copy\" for one kept file, pressed by the player: moves their file aside and writes the built-in copy in its place, then notes it; refused in a source tree or a linked folder (why_left_alone)",
-  "src/assets/mod.rs::parse_embedded_csv":
-    "private; called only by AssetManager::load_csv_or_embedded, after the disk file is absent, unreadable or does not parse",
   "crates/humanity-systems/src/env_layer1.rs::shipped":
     "the climate table for a reader whose DataStore has none; engine::registries puts data/environment/climate.ron (disk first) in the game's DataStore at boot, so in the game it serves only tests",
 
@@ -295,7 +293,9 @@ const ANY_TEST_CFG = /#\[\s*cfg\s*\((?![^\]]*\bnot\s*\()[^\]]*\btest\b[^\]]*\]/g
 const DISK_READ = /\b(?:std::)?fs::read(?:_to_string)?\s*\(|\bread_data_or_embedded\s*\(|\bFile::open\s*\(|\.exists\s*\(\s*\)/;
 // The run-time line a fallback writes (crates/humanity-core/src/embedded_data.rs note_builtin_copy).
 const NOTE_FN = "note_builtin_copy";
-const NOTE_CALL = /\bnote_builtin_copy\s*\(/g;
+// Its other name is for a file that is there and does not read (`note_unreadable`, BUG-673), which
+// writes the same line and has the screen say so too.
+const NOTE_CALL = /\bnote_(?:builtin_copy|unreadable)\s*\(/g;
 
 /** A data/ target's path as a note names it ("ground/materials.ron"); a note may
  *  also spell it with the data/ prefix. */
@@ -621,8 +621,8 @@ function analyse(root = REPO, opts = {}) {
     const ge = ed.fns.find((f) => f.name === "get_embedded");
     if (ge) for (const m of ed.noComments.slice(ge.open, ge.close).matchAll(/"([^"]+)"\s*=>\s*Some\(\s*([A-Z0-9_]+)\s*\)/g)) tableKey.set(m[1], m[2]);
     // Every fn here that serves the table at run time: read_data_or_embedded, and
-    // load_data_or_embedded (BUG-163), which also serves it when the disk copy cannot be
-    // read in full. The table counts as disk first only when EACH of them reads the disk
+    // load_kept_file_or_embedded, which every load_.._or_embedded goes through (BUG-163) and which
+    // also serves it when the disk copy cannot be read in full. The table counts as disk first only when EACH of them reads the disk
     // before consulting it and says so with the note.
     tableReaders = ed.fns.filter(
       (f) => f.name !== "get_embedded" && !isTest(ed, f.open) && /\bget_embedded\s*\(/.test(ed.codeOnly.slice(f.open, f.close))

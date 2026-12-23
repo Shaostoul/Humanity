@@ -359,7 +359,7 @@ fn load_sol_json(data_dir: &std::path::Path) -> String {
     let embedded = crate::embedded_data::SOLAR_SYSTEM_JSON;
     match sol_json_catalog_version(&disk) {
         Err(why) => {
-            crate::embedded_data::note_builtin_copy(
+            crate::embedded_data::note_unreadable(
                 "star_systems/sol.json",
                 format_args!("{} is unusable ({why})", disk_path.display()),
             );

@@ -99,7 +99,7 @@ impl ShipPowerData {
             },
             Err(e) => format!("{} could not be read ({e})", path.display()),
         };
-        humanity_core::embedded_data::note_builtin_copy("ship_power.ron", why);
+        humanity_core::embedded_data::note_unreadable("ship_power.ron", why);
         Self::parse(SHIP_POWER_RON).expect("the shipped data/ship_power.ron parses")
     }
 }

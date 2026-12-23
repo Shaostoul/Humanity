@@ -237,7 +237,12 @@ Where it lives:
 - `src/gui/pages/settings/data_folder.rs`: the Settings > Data block (one call
   in settings.rs).
 - `crates/humanity-core/src/embedded_data.rs` `note_builtin_copy` remembers each file a run served
-  from the built-in copy (`builtin_copies_this_run`), which the block lists.
+  from the built-in copy (`unused_files`), which the block lists. For a file that is there and does
+  not read it is `note_unreadable`, and `note_refused` for one the exe has no copy of (BUG-673,
+  2026-12-22): these the screen says too, once each, with the line and the reader's words
+  (`src/gui/unread_files.rs`, from `take_untold`), and the block lists the second kind apart, since
+  what they hold is missing. The log says a file again only when what is wrong with it changes, and
+  one that reads again comes off the list.
 - `scripts/lib/compiled-in.js`: `refresh_on_start` and `use_the_games_copy`
   are reviewed `FALLBACK_SITES` (they write built-in copies out, and note it).
 

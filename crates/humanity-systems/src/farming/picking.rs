@@ -176,7 +176,10 @@ impl HarvestWindows {
         if let Ok(text) = std::fs::read_to_string(&path) {
             match Self::parse(&text) {
                 Ok(d) => return d,
-                Err(e) => log::warn!("[Farming] {} does not parse ({e}); using the shipped copy", path.display()),
+                Err(e) => {
+                    humanity_core::embedded_data::note_unreadable("garden/harvest_windows.ron", format_args!("{} does not parse ({e})", path.display()));
+                    return Self::parse(HARVEST_WINDOWS_RON).expect("the shipped data/garden/harvest_windows.ron parses");
+                }
             }
         }
         Self::shipped().clone()

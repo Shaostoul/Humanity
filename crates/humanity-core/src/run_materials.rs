@@ -423,7 +423,7 @@ fn load_run_materials() -> RunMaterials {
     match std::fs::read_to_string(&path) {
         Ok(text) => match RunMaterials::parse(&text) {
             Ok(m) => return m,
-            Err(e) => crate::embedded_data::note_builtin_copy(
+            Err(e) => crate::embedded_data::note_unreadable(
                 "piping/pipe_materials.ron",
                 format_args!("{} does not parse ({e})", path.display()),
             ),
