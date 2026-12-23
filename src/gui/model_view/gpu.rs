@@ -96,7 +96,7 @@ impl Gpu {
     pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, target: wgpu::TextureFormat) -> Gpu {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("model_view"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("model_view.wgsl").into()),
+            source: wgpu::ShaderSource::Wgsl(crate::renderer::tone_curve::with_curve(include_str!("model_view.wgsl")).into()),
         });
         let blit_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("model_view_blit"),

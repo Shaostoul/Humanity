@@ -53,7 +53,8 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 | 0 A model file's own material | **Built 2026-12-22** for the home's machines and furniture ([blender-models.md](blender-models.md) section 3). Not yet: glow, see-through glass, plants and decorations |
 | 3 Reflections | **Mirrors, and the room's shell for models** (2026-12-22): a model's metal and gloss reflect its room as an empty box, its ceiling panels as squares, and the ring's open deck (`86-shiny.wgsl`). Polished walls and floors, wet ground, the sky on metal outdoors, and other furniture in a reflection wait for 3a to 3c |
 | 4 Skin, cloth, clearcoat, eyes, teeth | Not built |
-| 5 Real light units, eye adaptation, bloom, HDR output | Not built. `bloom.rs` is compiled and never applied; the one tonemap (hdr-scene-target.md increment 5) comes first |
+| 5 One tone curve | **Built** (2026-12-22): the scene target holds light and the present pass shows it ([hdr-scene-target.md](hdr-scene-target.md) section 8) |
+| 5 Real light units, eye adaptation, bloom, HDR output | Not built. `bloom.rs` is compiled and never applied. Bloom is next, then units and adaptation |
 | 6 Decals | Not built (the "decal" in the terrain code is a road's height above the ground) |
 | 7 Surface relief | Not built |
 | 8 Depth of field, motion blur, photo mode | Not built |
@@ -159,7 +160,7 @@ four corrections (marked).
 | Decals | none | grep |
 | Light units | intensity is a multiplier; `light_types.ron` carries electrical `watts` but light is `intensity: 9.0` beside them; colour is RGB, not a temperature | `light.rs` ("Brightness multiplier"), `data/lighting/light_types.ron` |
 | Exposure | **fixed constants per shader** (correction: there is no exposure control or eye adaptation) | `30-atmosphere.wgsl` `ATMO_EXPOSURE: f32 = 4.0`, `20-surface-detail.wgsl` `WATER_SKY_LUT_EXPOSURE: f32 = 15.0` |
-| Tonemap | inline in each shader; the float scene target holds display-referred values; the one tonemap is increment 5 of hdr-scene-target.md, not built | `present.wgsl`: "5 (later): the one tonemap" |
+| Tonemap | once, in the present pass; the scene target holds light (built 2026-12-22; until then each shader tone-mapped its own output) | `pbr/07-tone-curve.wgsl`, `present.wgsl` |
 | Bloom | **built but dormant** (correction: the audit listed it as present) | `performance.rs`: "DORMANT: nothing calls `apply` today" |
 | HDR display output | none: the swapchain is the first sRGB format offered | `renderer/mod.rs` `surface_caps ... find(\|f\| f.is_srgb())` |
 | Parallax, displacement | none; the ground textures derive a height for blending only | `ground_textures.rs` `derive_height` |
@@ -283,10 +284,9 @@ sparkling; it costs a few instructions and helps with or without TAA.
   holograms), the line passes and the particles, which draw after it, unjittered. Particles draw after
   the resolve because a blended sprite writes no depth or motion and would trail (Bevy's TAA notes say
   the same). The present pass then reads the resolved image.
-- **The input today is display-referred** (each shader tonemaps inline). The resolve works on it
-  directly; when hdr-scene-target's increment 5 makes the target linear, the resolve switches on
-  Karis's luminance weighting (weight by `1 / (1 + luma)`, undo after) so fireflies do not ghost. One
-  flag; no rewrite.
+- **The input is light** (since 2026-12-22). The whole resolve works in a reversible squeeze of it
+  (Karis 2014: divide by one plus the brightest channel, undone after; `squeeze` in `taa.wgsl`), so a
+  spark far brighter than white does not ghost or crawl along every edge it touches.
 - **History rejection**: Catmull-Rom history sampling, variance clipping in YCoCg, the closest of the
   3 x 3 depths' motion, and a reset on a camera cut (teleport, vantage jump, world entry, the rigs'
   parks): a jump of more than 50 m in one frame against both the home and the planet the camera is
@@ -560,8 +560,8 @@ and water.
 
 ## 6. Light in real units, exposure, bloom and HDR display
 
-These four belong together and come after the one tonemap (hdr-scene-target.md increments 5 and 6),
-because each needs the scene target to hold linear light.
+These four belong together, because each needs the scene target to hold linear light, which it has
+since 2026-12-22 (hdr-scene-target.md section 8).
 
 ### 6.1 Photometric units and a physical camera
 

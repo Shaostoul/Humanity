@@ -73,8 +73,8 @@ fn vs_main(
     return out;
 }
 
-@fragment
-fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+// The sprite's colour as it shows, and its coverage.
+fn sprite(in: VsOut) -> vec4<f32> {
     // Soft round sprite: alpha falls off toward the quad edge.
     let r2 = dot(in.corner, in.corner);
     if (r2 > 1.0) {
@@ -92,4 +92,22 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let lit = mix(in.scene_illum, 1.0, clamp(in.emissive, 0.0, 1.0));
     let rgb = in.color.rgb * (1.0 + in.emissive) * lit;
     return vec4<f32>(rgb, a);
+}
+
+// The scene target holds light, and a definition's colour is what should show, so both entries
+// turn it back through the tone curve (pbr/07-tone-curve.wgsl, compiled in front of this file).
+
+// Covering particles (dust, snow, leaves): blended by their coverage.
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    let s = sprite(in);
+    return vec4<f32>(tone_curve_inverse(s.rgb), s.a);
+}
+
+// Adding particles (sparks, embers): the blend multiplies by the alpha and adds, so what one
+// sprite adds to black, rgb * a, is the shown value to turn back.
+@fragment
+fn fs_add(in: VsOut) -> @location(0) vec4<f32> {
+    let s = sprite(in);
+    return vec4<f32>(tone_curve_inverse(s.rgb * s.a) / max(s.a, 1.0e-4), s.a);
 }

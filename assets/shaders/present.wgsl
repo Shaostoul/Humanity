@@ -16,17 +16,19 @@
 //    can now exceed 1 in the target, where an 8-bit target clamped every
 //    write. A NaN from any pass is written as 0 rather than left to the
 //    hardware's conversion.
-// 4 (this file now): THE ONE DITHER, before the 8-bit write. See `dither`.
-// 5 (later): the one tonemap, in the reserved `flags.w` lane.
+// 4: THE ONE DITHER, before the 8-bit write. See `dither`.
+// 5 and 6 (this file now, 2026-12-22): THE ONE TONE CURVE. The scene target
+//    holds light; this pass adds the Sun's glare to it, puts it through
+//    `tone_curve` (pbr/07-tone-curve.wgsl, compiled in front of this file by
+//    renderer/scene_target.rs), dithers and writes. No scene shader applies
+//    a curve of its own any more.
 
 struct PresentParams {
-    // x: clamp rgba to 0..1 (1) or not (0).
-    // y: the dither's code count: 255 for an 8-bit output, 1023 for a 10-bit
+    // x: the dither's code count: 255 for an 8-bit output, 1023 for a 10-bit
     //    one, 0 for no dither (switched off with the showcase key
     //    `present_dither`, or an output that does not quantise).
-    // z: 1 when the output encodes sRGB on write (an *Srgb format), 0 when it
-    //    stores the value as written.
-    // w: reserved for the tonemap increment.
+    // y: 1 when the output encodes sRGB on write (an *Srgb format), 0 when it
+    //    stores the value as written. zw spare.
     flags: vec4<f32>,
 };
 
@@ -47,10 +49,8 @@ struct PresentParams {
 // angular radius r convolved with the ring-averaged Airy pattern, is
 //   amp * h(r / theta) / theta^3,   h(s) = (1 + B s^2 + C s^4) / (1 - s^2)^P,
 // the closed form sun_disc::disc_glare checks against the brute-force
-// convolution. It is LIGHT, so it is added before the tone curve: the scene
-// target holds tone-mapped values, so the pixel is mapped back through the
-// curve's inverse, the glare added, and the curve applied again. With no glare
-// this is the identity, and the branch is skipped outright.
+// convolution. It is LIGHT, so it is added to the scene's light, before the
+// tone curve. With no glare the branch is skipped outright.
 struct GlareParams {
     // xyz: the unit direction to the Sun in VIEW space (x right, y up, the
     // camera looking down -z); w: the disc's drawn angular radius, radians.
@@ -71,22 +71,6 @@ const SUN_GLARE_B: vec3<f32> = vec3<f32>(0.2320, 0.2537, 0.2903);
 const SUN_GLARE_C: vec3<f32> = vec3<f32>(0.2582, 0.2992, 0.3762);
 const SUN_GLARE_P: vec3<f32> = vec3<f32>(0.7827, 0.7434, 0.6791);
 const SUN_GLARE_S_MAX: f32 = 0.98;
-
-fn aces_fwd(x: vec3<f32>) -> vec3<f32> {
-    return clamp((x * (2.51 * x + vec3<f32>(0.03))) / (x * (2.43 * x + vec3<f32>(0.59)) + vec3<f32>(0.14)), vec3<f32>(0.0), vec3<f32>(1.0));
-}
-
-// The inverse of the tone curve the scene shaders apply (the ACES fit, clamped):
-// solve y = x (a x + b) / (x (c x + d) + e) for x >= 0. A value at the clip maps
-// to the clip's own input (7.24), where adding light changes nothing anyway.
-fn aces_inv(y_in: vec3<f32>) -> vec3<f32> {
-    let y = clamp(y_in, vec3<f32>(0.0), vec3<f32>(0.9995));
-    let qa = 2.43 * y - vec3<f32>(2.51);
-    let qb = 0.59 * y - vec3<f32>(0.03);
-    let qc = 0.14 * y;
-    let disc = max(qb * qb - 4.0 * qa * qc, vec3<f32>(0.0));
-    return max((-qb - sqrt(disc)) / (2.0 * qa), vec3<f32>(0.0));
-}
 
 // The glare's radiance at pixel `pix`, scene units, before the visible share.
 fn sun_glare_at(pix: vec2<f32>) -> vec3<f32> {
@@ -189,20 +173,19 @@ fn fs_main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
     // the same size (the renderer resizes them together, and an off-screen
     // view's scratch is made at the view's size).
     let pix = vec2<u32>(frag.xy);
-    var c = textureLoad(scene_tex, vec2<i32>(pix), 0);
-    if (params.flags.x > 0.5) {
-        // NaN fails every comparison, so `c == c` is false only for NaN.
-        c = select(vec4<f32>(0.0), c, c == c);
-        c = clamp(c, vec4<f32>(0.0), vec4<f32>(1.0));
-    }
+    let texel = textureLoad(scene_tex, vec2<i32>(pix), 0);
+    // NaN fails every comparison, so `t == t` is false only for NaN: written as
+    // 0 rather than left to the hardware's conversion. Blending can still add
+    // light past what one shader may write, so the range is closed here too
+    // (an infinity through the curve would be a NaN).
+    let known = select(vec4<f32>(0.0), texel, texel == texel);
+    var light = light_out(known.rgb);
     if (glare.view.w > 0.5) {
-        let g = sun_glare_at(frag.xy) * textureLoad(sun_vis, vec2<i32>(0, 0), 0).r;
-        if (max(g.r, max(g.g, g.b)) > 1.0e-6) {
-            c = vec4<f32>(aces_fwd(aces_inv(c.rgb) + g), c.a);
-        }
+        light = light + sun_glare_at(frag.xy) * textureLoad(sun_vis, vec2<i32>(0, 0), 0).r;
     }
-    if (params.flags.y > 0.5) {
-        c = vec4<f32>(dither(c.rgb, pix, params.flags.y, params.flags.z > 0.5), c.a);
+    var shown = tone_curve(light);
+    if (params.flags.x > 0.5) {
+        shown = dither(shown, pix, params.flags.x, params.flags.y > 0.5);
     }
-    return c;
+    return vec4<f32>(shown, clamp(known.a, 0.0, 1.0));
 }

@@ -28,7 +28,7 @@ shaders are live, and how hot reload and the Windows shader compilers fit in.
 
 ## 2. How it works
 
-### 2.1 One module, assembled from 13 parts
+### 2.1 One module, assembled from 14 parts
 
 WGSL has no `#include`, so the module is the parts concatenated in name order:
 `shader_loader::PBR_PARTS` (`shader_loader.rs:60`) embeds each with `include_str!`, and
@@ -36,20 +36,21 @@ WGSL has no `#include`, so the module is the parts concatenated in name order:
 
 | Part | Lines | Holds |
 |---|---:|---|
-| `00-bindings-vertex.wgsl` | 1,896 | uniform structs, every `@group` declaration, the vertex inputs, `vs_main` (wind, water displacement, TAA jitter and motion), the OBJECT-SOURCE block |
+| `00-bindings-vertex.wgsl` | 1,929 | uniform structs, every `@group` declaration, the vertex inputs, `vs_main` (wind, water displacement, TAA jitter and motion), the OBJECT-SOURCE block |
 | `05-overrides.wgsl` | 102 | the eight `override` switches (section 2.4) |
+| `07-tone-curve.wgsl` | 47 | the one tone curve, its inverse and `light_out`, what every scene shader writes through; also compiled in front of the present pass and every other module that touches the scene target (`renderer/tone_curve.rs`) |
 | `10-lighting-patterns.wgsl` | 424 | lighting constants, hashes and lattice noise, procedural patterns |
 | `20-surface-detail.wgsl` | 1,529 | planet surface detail: ocean waves and land texture, ground material weights |
-| `30-atmosphere.wgsl` | 1,183 | scattering, the sky-view hybrid, aerial perspective, `aurora_emission` |
-| `40-clouds.wgsl` | 6,525 | the volumetric cloud march |
+| `30-atmosphere.wgsl` | 1,119 | scattering, the sky-view hybrid, aerial perspective, `aurora_emission` |
+| `40-clouds.wgsl` | 6,469 | the volumetric cloud march |
 | `41-cloud-bodies.wgsl` | 1,373 | cloud primitives and their per-invocation tables |
-| `45-cloud-temporal.wgsl` | 1,213 | the cloud fullscreen entries (`fs_cloud_screen` and five bake entries) |
+| `45-cloud-temporal.wgsl` | 1,218 | the cloud fullscreen entries (`fs_cloud_screen` and five bake entries) |
 | `50-brdf.wgsl` | 80 | Cook-Torrance BRDF, geometric specular anti-aliasing, `is_film` |
-| `80-fragment-shared.wgsl` | 905 | `frag_prologue` and `frag_tail` (lighting, shadows, fog, the ACES-fit tone curve) |
+| `80-fragment-shared.wgsl` | 888 | `frag_prologue` and `frag_tail` (lighting, shadows, fog; the result is light) |
 | `85-room-gi.wgsl` | 621 | the room probe sample, and what a shiny thing sees of its room (also compiled by the probe update shader) |
-| `86-shiny.wgsl` | 121 | what a model with its own metal and gloss reflects: its room, the ring's deck, a lamp's shape (type 30) |
-| `90-fragment-main.wgsl` | 3,040 | the six class entries and `fs_shadow` |
-| `95-emission-pass.wgsl` | 150 | `fs_emission_pass`, the additive aurora pass |
+| `86-shiny.wgsl` | 135 | what a model with its own metal and gloss reflects: its room, the ring's deck, a lamp's shape (type 30) |
+| `90-fragment-main.wgsl` | 3,006 | the six class entries and `fs_shadow` |
+| `95-emission-pass.wgsl` | 152 | `fs_emission_pass`, the additive aurora pass |
 
 Three modules are compiled from this source at start (`renderer/mod.rs:1235` to `:1246`):
 

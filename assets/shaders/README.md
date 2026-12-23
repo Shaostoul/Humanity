@@ -7,15 +7,21 @@ the passes that use these shaders, in frame order, are
 [docs/design/render-frame.md](../../docs/design/render-frame.md); how to add a material is
 [docs/dev/adding-shaders.md](../../docs/dev/adding-shaders.md).
 
-All shaders are WGSL. Of the 73 `.wgsl` files here, 37 are loaded and 36 are loaded by nothing.
+All shaders are WGSL. Of the 76 `.wgsl` files here, 40 are loaded and 36 are loaded by nothing.
 
 ## The megashader: `pbr/`
 
-Thirteen numbered parts, joined in name order into one module (`src/renderer/shader_loader.rs`
+Fourteen numbered parts, joined in name order into one module (`src/renderer/shader_loader.rs`
 `PBR_PARTS`). It draws almost everything lit in the 3D world: walls and props, terrain, trees and
 grass, water, the atmosphere and cloud shells, the Sun, people. A surface's look is picked by its
 material type (0 to 27), not by a separate shader file. Saving a part while the game runs
 hot-reloads it; at start the copy compiled into the program is used.
+
+**Every shader that draws the world writes light, not screen colours.** It ends with
+`light_out(color)`, and the present pass shows the finished frame through the one tone curve. Both are
+in `pbr/07-tone-curve.wgsl`, which is also compiled in front of `present`, `cloud_composite`,
+`godrays`, `particles`, `plant_impostor`, `taa` and the three star shaders. A colour picked by how it
+should look on screen goes through `tone_curve_inverse` first.
 
 ## Other live shaders, and what loads them
 

@@ -344,23 +344,7 @@ impl StarRenderer {
         });
 
         // Load star shader
-        let shader_path = Path::new("assets/shaders/stars.wgsl");
-        let shader_src = if shader_path.exists() {
-            std::fs::read_to_string(shader_path).unwrap_or_else(|_| FALLBACK_STAR_SHADER.to_string())
-        } else {
-            // Try relative to exe
-            let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.to_path_buf()));
-            if let Some(dir) = exe_dir {
-                let alt = dir.join("assets/shaders/stars.wgsl");
-                if alt.exists() {
-                    std::fs::read_to_string(alt).unwrap_or_else(|_| FALLBACK_STAR_SHADER.to_string())
-                } else {
-                    FALLBACK_STAR_SHADER.to_string()
-                }
-            } else {
-                FALLBACK_STAR_SHADER.to_string()
-            }
-        };
+        let shader_src = shader_source_with_fallback("assets/shaders/stars.wgsl", FALLBACK_STAR_SHADER);
 
         let shader_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Star Shader"),
@@ -894,8 +878,8 @@ struct GlowVertex {
 /// This formula MUST stay identical in three places - it is the ONLY
 /// alignment contract between the baked glow texture and the live star
 /// points: (1) scripts/build-galaxy-glow.js `dirToUv` (bake-time
-/// accumulation), (2) assets/shaders/galaxy_glow.wgsl `fs_main` + the
-/// embedded FALLBACK_GLOW_SHADER copy below (sample-time), (3) this pure fn
+/// accumulation), (2) assets/shaders/galaxy_glow.wgsl `fs_main`
+/// (sample-time), (3) this pure fn
 /// (the testable Rust port; the round-trip unit tests at the bottom of this
 /// file lock it to known directions like the galactic center).
 pub fn dir_to_equirect_uv(dir: [f32; 3]) -> [f32; 2] {
@@ -1109,20 +1093,7 @@ fn build_glow_layer(
         ],
     });
 
-    // Shader: repo path, exe-relative path, then the embedded fallback
-    // (same lookup ladder as the star shader above).
-    let shader_path = Path::new("assets/shaders/galaxy_glow.wgsl");
-    let shader_src = if shader_path.exists() {
-        std::fs::read_to_string(shader_path).unwrap_or_else(|_| FALLBACK_GLOW_SHADER.to_string())
-    } else {
-        let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.to_path_buf()));
-        match exe_dir.map(|d| d.join("assets/shaders/galaxy_glow.wgsl")) {
-            Some(alt) if alt.exists() => {
-                std::fs::read_to_string(alt).unwrap_or_else(|_| FALLBACK_GLOW_SHADER.to_string())
-            }
-            _ => FALLBACK_GLOW_SHADER.to_string(),
-        }
-    };
+    let shader_src = shader_source_with_fallback("assets/shaders/galaxy_glow.wgsl", FALLBACK_GLOW_SHADER);
     let shader_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
         label: Some("Galaxy Glow Shader"),
         source: wgpu::ShaderSource::Wgsl(shader_src.into()),
@@ -1209,67 +1180,10 @@ fn build_glow_layer(
     })
 }
 
-/// Embedded fallback for the glow shader, mirroring
-/// assets/shaders/galaxy_glow.wgsl (see that file for the full docs). The
-/// equirect uv formula here is part of THE MAPPING CONTRACT - keep it
-/// identical to the .wgsl file, dir_to_equirect_uv, and the bake script.
-const FALLBACK_GLOW_SHADER: &str = r#"
-struct CameraUniforms {
-    view_proj: mat4x4<f32>,
-    view_pos: vec4<f32>,
-    light0: vec4<f32>, light1: vec4<f32>, light2: vec4<f32>, light3: vec4<f32>,
-    light4: vec4<f32>, light5: vec4<f32>, light6: vec4<f32>, light7: vec4<f32>,
-    light0_color: vec4<f32>, light1_color: vec4<f32>, light2_color: vec4<f32>, light3_color: vec4<f32>,
-    light4_color: vec4<f32>, light5_color: vec4<f32>, light6_color: vec4<f32>, light7_color: vec4<f32>,
-    light0_spot: vec4<f32>, light1_spot: vec4<f32>, light2_spot: vec4<f32>, light3_spot: vec4<f32>,
-    light4_spot: vec4<f32>, light5_spot: vec4<f32>, light6_spot: vec4<f32>, light7_spot: vec4<f32>,
-    light0_cone_inner: vec4<f32>, light1_cone_inner: vec4<f32>, light2_cone_inner: vec4<f32>, light3_cone_inner: vec4<f32>,
-    light4_cone_inner: vec4<f32>, light5_cone_inner: vec4<f32>, light6_cone_inner: vec4<f32>, light7_cone_inner: vec4<f32>,
-    light_count: vec4<f32>,
-    sun_direction: vec4<f32>,
-    sun_color: vec4<f32>,
-    fill_direction: vec4<f32>,
-    fill_color: vec4<f32>,
-};
-@group(0) @binding(0)
-var<uniform> camera: CameraUniforms;
-@group(1) @binding(0)
-var glow_tex: texture_2d<f32>;
-@group(1) @binding(1)
-var glow_samp: sampler;
-@group(1) @binding(2)
-var<uniform> glow_params: vec4<f32>;
-
-struct GlowInput {
-    @location(0) direction: vec3<f32>,
-};
-struct GlowOutput {
-    @builtin(position) clip_position: vec4<f32>,
-    @location(0) dir: vec3<f32>,
-};
-
-@vertex
-fn vs_main(input: GlowInput) -> GlowOutput {
-    var out: GlowOutput;
-    let world_pos = input.direction * 5000.0;
-    out.clip_position = camera.view_proj * vec4<f32>(world_pos, 1.0);
-    out.dir = input.direction;
-    return out;
-}
-
-@fragment
-fn fs_main(input: GlowOutput) -> @location(0) vec4<f32> {
-    let d = normalize(input.dir);
-    let u = atan2(d.y, d.x) / 6.28318530717958647692 + 0.5;
-    let v = acos(clamp(d.z, -1.0, 1.0)) / 3.14159265358979323846;
-    let c = textureSample(glow_tex, glow_samp, vec2<f32>(u, v)).rgb;
-    // Linearize display-referred texels before the sRGB target re-encodes
-    // (v0.802.2) - keep in sync with assets/shaders/galaxy_glow.wgsl.
-    let lin = pow(c, vec3<f32>(2.2, 2.2, 2.2));
-    // camera.sun_color.w: what twilight leaves of the Milky Way.
-    return vec4<f32>(lin * glow_params.x * camera.sun_color.w, 1.0);
-}
-"#;
+/// The glow shader as built into the exe, used when no assets folder is beside it. Its equirect uv
+/// formula is part of THE MAPPING CONTRACT: keep it identical to dir_to_equirect_uv and the bake
+/// script.
+const FALLBACK_GLOW_SHADER: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/galaxy_glow.wgsl"));
 
 // ── Star halo layer (2026-07-11) ─────────────────────────────
 // The brightest stars get a soft photographic halo: a camera-facing
@@ -1455,97 +1369,21 @@ fn build_halo_vertices(stars: &[CatalogStar]) -> Vec<HaloVertex> {
     out
 }
 
-/// Load a shader from the repo path, then exe-relative, then the embedded
-/// fallback - the same lookup ladder the star + glow shaders walk inline.
-/// (New helper for the halo shader; migrating the older two paths onto it
-/// is deliberately out of scope for the halo change.)
+/// A sky shader's source behind the shared tone curve (tone_curve.rs): the
+/// file at the repo path, then beside the exe, then the copy in the exe.
 fn shader_source_with_fallback(rel_path: &str, fallback: &'static str) -> String {
-    let repo = Path::new(rel_path);
-    if repo.exists() {
-        return std::fs::read_to_string(repo).unwrap_or_else(|_| fallback.to_string());
-    }
-    let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.to_path_buf()));
-    if let Some(alt) = exe_dir.map(|d| d.join(rel_path)) {
-        if alt.exists() {
-            return std::fs::read_to_string(alt).unwrap_or_else(|_| fallback.to_string());
-        }
-    }
-    fallback.to_string()
+    let beside_exe = std::env::current_exe().ok().and_then(|p| Some(p.parent()?.join(rel_path)));
+    let body = std::fs::read_to_string(rel_path)
+        .ok()
+        .or_else(|| std::fs::read_to_string(beside_exe?).ok())
+        .unwrap_or_else(|| fallback.to_string());
+    super::tone_curve::with_curve(&body)
 }
 
-/// Embedded fallback for the halo shader, mirroring
-/// assets/shaders/star_halo.wgsl (see that file for the full docs). The
-/// tangent-frame and falloff math here are part of THE CONTRACT - keep
-/// identical to the .wgsl file and to halo_tangent_frame / halo_falloff.
-const FALLBACK_HALO_SHADER: &str = r#"
-struct CameraUniforms {
-    view_proj: mat4x4<f32>,
-    view_pos: vec4<f32>,
-    light0: vec4<f32>, light1: vec4<f32>, light2: vec4<f32>, light3: vec4<f32>,
-    light4: vec4<f32>, light5: vec4<f32>, light6: vec4<f32>, light7: vec4<f32>,
-    light0_color: vec4<f32>, light1_color: vec4<f32>, light2_color: vec4<f32>, light3_color: vec4<f32>,
-    light4_color: vec4<f32>, light5_color: vec4<f32>, light6_color: vec4<f32>, light7_color: vec4<f32>,
-    light0_spot: vec4<f32>, light1_spot: vec4<f32>, light2_spot: vec4<f32>, light3_spot: vec4<f32>,
-    light4_spot: vec4<f32>, light5_spot: vec4<f32>, light6_spot: vec4<f32>, light7_spot: vec4<f32>,
-    light0_cone_inner: vec4<f32>, light1_cone_inner: vec4<f32>, light2_cone_inner: vec4<f32>, light3_cone_inner: vec4<f32>,
-    light4_cone_inner: vec4<f32>, light5_cone_inner: vec4<f32>, light6_cone_inner: vec4<f32>, light7_cone_inner: vec4<f32>,
-    light_count: vec4<f32>,
-    sun_direction: vec4<f32>,
-    sun_color: vec4<f32>,
-    fill_direction: vec4<f32>,
-    fill_color: vec4<f32>,
-};
-@group(0) @binding(0)
-var<uniform> camera: CameraUniforms;
-
-struct HaloInput {
-    @location(0) direction: vec3<f32>,
-    @location(1) corner: vec2<f32>,
-    @location(2) color: vec3<f32>,
-    @location(3) amplitude: f32,
-    @location(4) half_extent: f32,
-};
-
-struct HaloOutput {
-    @builtin(position) clip_position: vec4<f32>,
-    @location(0) corner: vec2<f32>,
-    @location(1) color: vec3<f32>,
-    @location(2) amplitude: f32,
-};
-
-@vertex
-fn vs_main(input: HaloInput) -> HaloOutput {
-    var out: HaloOutput;
-    let dir = normalize(input.direction);
-    var up = vec3<f32>(0.0, 0.0, 1.0);
-    if (abs(dir.z) > 0.99) {
-        up = vec3<f32>(1.0, 0.0, 0.0);
-    }
-    let t1 = normalize(cross(up, dir));
-    let t2 = cross(dir, t1);
-    let offset = (input.corner.x * t1 + input.corner.y * t2) * input.half_extent;
-    let world_pos = (dir + offset) * 5000.0;
-    out.clip_position = camera.view_proj * vec4<f32>(world_pos, 1.0);
-    out.corner = input.corner;
-    out.color = input.color;
-    out.amplitude = input.amplitude;
-    return out;
-}
-
-@fragment
-fn fs_main(input: HaloOutput) -> @location(0) vec4<f32> {
-    let c = input.corner;
-    let r2 = dot(c, c);
-    let g = max(exp(-5.5 * r2) - exp(-5.5), 0.0) / (1.0 - exp(-5.5));
-    let sx = exp(-c.y * c.y * 60.0) * exp(-c.x * c.x * 2.5);
-    let sy = exp(-c.x * c.x * 60.0) * exp(-c.y * c.y * 2.5);
-    let w = clamp(1.0 - r2, 0.0, 1.0);
-    let shape = (g + 0.15 * (sx + sy) * w) / 1.3;
-    // camera.sun_color.y: what twilight leaves of the brightest stars.
-    let intensity = input.amplitude * shape * camera.sun_color.y;
-    return vec4<f32>(input.color * intensity, 1.0);
-}
-"#;
+/// The halo shader as built into the exe, used when no assets folder is beside it. Its
+/// tangent-frame and falloff math are part of THE CONTRACT: keep them identical to
+/// halo_tangent_frame / halo_falloff.
+const FALLBACK_HALO_SHADER: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/star_halo.wgsl"));
 
 // ── Star catalog loading ─────────────────────────────────────
 
@@ -2377,66 +2215,8 @@ pub(crate) fn ci_to_rgb(ci: f32) -> [f32; 3] {
     [r.clamp(0.0, 1.0), g.clamp(0.0, 1.0), b.clamp(0.0, 1.0)]
 }
 
-/// Embedded fallback shader in case the external file isn't found.
-const FALLBACK_STAR_SHADER: &str = r#"
-struct CameraUniforms {
-    view_proj: mat4x4<f32>,
-    view_pos: vec4<f32>,
-    light0: vec4<f32>, light1: vec4<f32>, light2: vec4<f32>, light3: vec4<f32>,
-    light4: vec4<f32>, light5: vec4<f32>, light6: vec4<f32>, light7: vec4<f32>,
-    light0_color: vec4<f32>, light1_color: vec4<f32>, light2_color: vec4<f32>, light3_color: vec4<f32>,
-    light4_color: vec4<f32>, light5_color: vec4<f32>, light6_color: vec4<f32>, light7_color: vec4<f32>,
-    light0_spot: vec4<f32>, light1_spot: vec4<f32>, light2_spot: vec4<f32>, light3_spot: vec4<f32>,
-    light4_spot: vec4<f32>, light5_spot: vec4<f32>, light6_spot: vec4<f32>, light7_spot: vec4<f32>,
-    light0_cone_inner: vec4<f32>, light1_cone_inner: vec4<f32>, light2_cone_inner: vec4<f32>, light3_cone_inner: vec4<f32>,
-    light4_cone_inner: vec4<f32>, light5_cone_inner: vec4<f32>, light6_cone_inner: vec4<f32>, light7_cone_inner: vec4<f32>,
-    light_count: vec4<f32>,
-    sun_direction: vec4<f32>,
-    sun_color: vec4<f32>,
-    fill_direction: vec4<f32>,
-    fill_color: vec4<f32>,
-};
-@group(0) @binding(0)
-var<uniform> camera: CameraUniforms;
-
-struct StarInput {
-    // Snorm16x4 attribute: packed unit direction, w = zero pad (no Snorm16x3
-    // vertex format exists). GPU-dequantized to [-1,1]; renormalized below.
-    @location(0) direction: vec4<f32>,
-    // Unorm8x4: rgb = linear color, a = sqrt(brightness) (gamma-2 encode).
-    @location(1) color_brightness: vec4<f32>,
-};
-
-struct StarOutput {
-    @builtin(position) clip_position: vec4<f32>,
-    @location(0) color: vec3<f32>,
-    @location(1) brightness: f32,
-};
-
-@vertex
-fn vs_main(input: StarInput) -> StarOutput {
-    var out: StarOutput;
-    // Renormalize the snorm-quantized direction (max angular error ~0.0015
-    // degrees -- see StarVertex in stars.rs for the error math).
-    let dir = normalize(input.direction.xyz);
-    let world_pos = dir * 5000.0;
-    out.clip_position = camera.view_proj * vec4<f32>(world_pos, 1.0);
-    out.color = input.color_brightness.rgb;
-    // Gamma-2 decode: brightness was stored as sqrt(b) so faint stars keep
-    // sub-display-step precision through the u8 quantization.
-    let s = input.color_brightness.a;
-    out.brightness = s * s;
-    return out;
-}
-
-@fragment
-fn fs_main(input: StarOutput) -> @location(0) vec4<f32> {
-    // camera.sun_color.x: what twilight leaves of the star field.
-    let intensity = input.brightness * camera.sun_color.x;
-    let color = input.color * intensity;
-    return vec4<f32>(color, intensity);
-}
-"#;
+/// The star shader as built into the exe, used when no assets folder is beside it.
+const FALLBACK_STAR_SHADER: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/stars.wgsl"));
 
 /// Is the constellation line buffer, baked in colour `have`, kept for colour `want`? Only with
 /// reuse on and the same colour.
@@ -3093,54 +2873,12 @@ id,proper,mag,ci,x,y,z,bayer,con
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// Parse + validate BOTH copies of the star shader headlessly (naga
-    /// front-end, no GPU): the embedded fallback and the on-disk
-    /// assets/shaders/stars.wgsl. Without this, a WGSL error in the packed
-    /// vertex decode would only surface at first app launch (same rationale
-    /// as shader_loader.rs's embedded_pbr_shader_parses_and_validates).
+    /// The Milky Way glow reads the twilight fade (`camera.sun_color.w`, 2026-10-04). That the three
+    /// sky shaders parse and validate behind the shared tone curve is
+    /// tone_curve.rs's `every_module_behind_the_curve_validates`.
     #[test]
-    fn star_shader_wgsl_parses_and_validates() {
-        let disk_path = std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT"))
-            .join("assets/shaders/stars.wgsl");
-        let disk_src = std::fs::read_to_string(&disk_path).expect("stars.wgsl exists");
-        for (label, src) in [("embedded", FALLBACK_STAR_SHADER), ("assets/shaders/stars.wgsl", disk_src.as_str())] {
-            let module = wgpu::naga::front::wgsl::parse_str(src)
-                .unwrap_or_else(|e| panic!("{label} star shader failed to parse: {e}"));
-            let mut validator = wgpu::naga::valid::Validator::new(
-                wgpu::naga::valid::ValidationFlags::all(),
-                wgpu::naga::valid::Capabilities::all(),
-            );
-            validator
-                .validate(&module)
-                .unwrap_or_else(|e| panic!("{label} star shader failed naga validation: {e:?}"));
-        }
-    }
-
-    /// The Milky Way glow shader, on disk and the embedded fallback, parses
-    /// and validates (2026-10-04: both gained the twilight fade read from
-    /// `camera.sun_color.w`, and nothing checked the glow pair before; the
-    /// rig only ever loads the disk copy).
-    ///
-    /// Red check, run 2026-10-04 with the fallback reading
-    /// `camera.sun_colour.w`: "embedded glow shader failed to parse: invalid
-    /// field accessor `sun_colour`".
-    #[test]
-    fn galaxy_glow_shader_wgsl_parses_and_validates() {
-        let disk_path = std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT"))
-            .join("assets/shaders/galaxy_glow.wgsl");
-        let disk_src = std::fs::read_to_string(&disk_path).expect("galaxy_glow.wgsl exists");
-        for (label, src) in [("embedded", FALLBACK_GLOW_SHADER), ("assets/shaders/galaxy_glow.wgsl", disk_src.as_str())] {
-            let module = wgpu::naga::front::wgsl::parse_str(src)
-                .unwrap_or_else(|e| panic!("{label} glow shader failed to parse: {e}"));
-            let mut validator = wgpu::naga::valid::Validator::new(
-                wgpu::naga::valid::ValidationFlags::all(),
-                wgpu::naga::valid::Capabilities::all(),
-            );
-            validator
-                .validate(&module)
-                .unwrap_or_else(|e| panic!("{label} glow shader failed naga validation: {e:?}"));
-            assert!(src.contains("camera.sun_color.w"), "{label} glow shader does not read the twilight fade");
-        }
+    fn the_galaxy_glow_reads_the_twilight_fade() {
+        assert!(FALLBACK_GLOW_SHADER.contains("camera.sun_color.w"), "the glow shader does not read the twilight fade");
     }
 
     // ── Milky Way glow: THE EQUIRECT MAPPING CONTRACT ──
@@ -3522,45 +3260,24 @@ id,proper,mag,ci,x,y,z,bayer,con
         }
     }
 
-    /// Parse + validate BOTH copies of the halo shader headlessly (naga
-    /// front-end, no GPU), same rationale as
-    /// star_shader_wgsl_parses_and_validates. ALSO lock the shader-mirrored
-    /// constants: the falloff/tangent lines must appear VERBATIM in both
-    /// copies and the Rust constants must equal the shader literals, so a
-    /// retune of any one site fails until all three move together (the
-    /// halo contract's mechanical tripwire).
+    /// THE HALO CONTRACT's tripwire: the falloff and tangent lines appear VERBATIM in the shader and
+    /// the Rust constants equal its literals, so a retune of one site fails until both move together.
     #[test]
-    fn star_halo_shader_wgsl_parses_validates_and_matches_the_contract() {
-        let disk_path = std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT"))
-            .join("assets/shaders/star_halo.wgsl");
-        let disk_src = std::fs::read_to_string(&disk_path).expect("star_halo.wgsl exists");
+    fn star_halo_shader_matches_the_contract() {
         // The Rust constants the shader literals must agree with.
         assert_eq!(HALO_GAUSS_K, 5.5);
         assert_eq!(HALO_CROSS_NARROW, 60.0);
         assert_eq!(HALO_CROSS_LONG, 2.5);
         assert_eq!(HALO_CROSS_AMP, 0.15);
-        for (label, src) in [("embedded", FALLBACK_HALO_SHADER), ("assets/shaders/star_halo.wgsl", disk_src.as_str())] {
-            let module = wgpu::naga::front::wgsl::parse_str(src)
-                .unwrap_or_else(|e| panic!("{label} halo shader failed to parse: {e}"));
-            let mut validator = wgpu::naga::valid::Validator::new(
-                wgpu::naga::valid::ValidationFlags::all(),
-                wgpu::naga::valid::Capabilities::all(),
-            );
-            validator
-                .validate(&module)
-                .unwrap_or_else(|e| panic!("{label} halo shader failed naga validation: {e:?}"));
-            // The contract lines, verbatim (whitespace-exact - both copies
-            // are formatted identically on purpose).
-            for line in [
-                "let g = max(exp(-5.5 * r2) - exp(-5.5), 0.0) / (1.0 - exp(-5.5));",
-                "let sx = exp(-c.y * c.y * 60.0) * exp(-c.x * c.x * 2.5);",
-                "let sy = exp(-c.x * c.x * 60.0) * exp(-c.y * c.y * 2.5);",
-                "let shape = (g + 0.15 * (sx + sy) * w) / 1.3;",
-                "if (abs(dir.z) > 0.99) {",
-                "let t1 = normalize(cross(up, dir));",
-            ] {
-                assert!(src.contains(line), "{label}: contract line drifted: {line}");
-            }
+        for line in [
+            "let g = max(exp(-5.5 * r2) - exp(-5.5), 0.0) / (1.0 - exp(-5.5));",
+            "let sx = exp(-c.y * c.y * 60.0) * exp(-c.x * c.x * 2.5);",
+            "let sy = exp(-c.x * c.x * 60.0) * exp(-c.y * c.y * 2.5);",
+            "let shape = (g + 0.15 * (sx + sy) * w) / 1.3;",
+            "if (abs(dir.z) > 0.99) {",
+            "let t1 = normalize(cross(up, dir));",
+        ] {
+            assert!(FALLBACK_HALO_SHADER.contains(line), "star_halo.wgsl: contract line drifted: {line}");
         }
     }
 }

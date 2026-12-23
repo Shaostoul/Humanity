@@ -556,18 +556,9 @@ impl<'a> CloudRefCtx<'a> {
             radiance[ch] *= reg.tint;
             radiance[ch] *= 1.0 - 0.32 * smoothstep(0.72, 0.98, body_total);
         }
-        // Same ACES curve as the pipeline (aerial deliberately skipped -
-        // see the module docs).
-        let mut mapped = [0.0f32; 3];
-        for ch in 0..3 {
-            let x = radiance[ch];
-            mapped[ch] = clampf(
-                (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14),
-                0.0,
-                1.0,
-            );
-        }
-        (mapped, body_total * CLOUD_HI_MAX_ALPHA)
+        // Shown brightness, as the march's own buffer holds it (45-cloud-temporal.wgsl); aerial
+        // deliberately skipped - see the module docs.
+        (super::tone_curve::tone_curve_rgb(radiance), body_total * CLOUD_HI_MAX_ALPHA)
     }
 }
 
@@ -1530,16 +1521,7 @@ impl<'a> CloudRefCtx<'a> {
             radiance[ch] *= reg.tint;
             radiance[ch] *= 1.0 - 0.32 * smoothstep(0.72, 0.98, body_total);
         }
-        let mut mapped = [0.0f32; 3];
-        for ch in 0..3 {
-            let x = radiance[ch];
-            mapped[ch] = clampf(
-                (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14),
-                0.0,
-                1.0,
-            );
-        }
-        (mapped, body_total * CLOUD_HI_MAX_ALPHA)
+        (super::tone_curve::tone_curve_rgb(radiance), body_total * CLOUD_HI_MAX_ALPHA)
     }
 
     /// The GPU 8-tap geometric sun ladder (0.03 km / ratio 2.4), first two

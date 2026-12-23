@@ -76,7 +76,7 @@ impl CloudCompositePass {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Cloud Composite Shader"),
             source: wgpu::ShaderSource::Wgsl(
-                include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/cloud_composite.wgsl")).into(),
+                super::tone_curve::with_curve(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/cloud_composite.wgsl"))).into(),
             ),
         });
 

@@ -78,6 +78,13 @@ themselves. A muted person cannot go live with video either, and a mute or a ban
 over the Banned users and Muted users lists in Server settings say so. Updated in the commits: market-directory.md ("Who
 is kept out"), chat-access.md, streaming.md, BUGS.md, the glossary's Ban and Mute. Out of date: any guide that lists what
 a ban or a mute takes away, and FEATURES.md's lines on moderation and on the market.
+### 2026-12-22, one brightness step for the whole picture (hdr-scene-target.md increment 5)
+
+What a person sees: haze over far ground, clouds against the sky, glass over a room and light shafts mix as light does, where
+before each layer was squeezed for the screen first and then blended. No new setting. Updated in the commit:
+hdr-scene-target.md, lighting.md, render-frame.md, mirrors.md, materials-and-pipelines.md, plant-impostors.md,
+atmosphere-and-sky.md, renderer-roadmap.md, adding-shaders.md, the agents' renderer.md, FEATURES.md. Out of date: nothing
+known in the user guides.
 
 ### 2026-12-23, pages of one column stand in the middle
 

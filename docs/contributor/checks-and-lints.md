@@ -14,7 +14,7 @@ never ran (see the end of this page). Which check to run for which change, and h
 
 | Family | What it is | Run them all | Run one |
 |---|---|---|---|
-| Std-only lints | 49 small Rust programs in `tests/*.rs` (50 files, one left out: below) that read the source as text | `just lints` | `node scripts/run-lints.js emdash_lint` |
+| Std-only lints | 51 small Rust programs in `tests/*.rs` (52 files, one left out: below) that read the source as text | `just lints` | `node scripts/run-lints.js emdash_lint` |
 | Node checks inside `just lints` | encoding, how-tos, crate layers, crate cards, run catalogues, unreferenced items, held i18n keys | `just lints` | the script itself, e.g. `node scripts/check-unreferenced.js` |
 | Node tests | about 340 `node --test` files in `scripts/tests/`: the website's checks, the rigs' judges, the scripts' own tests | `just rig-tests` | `node --test scripts/tests/tool-guard.test.js` |
 | Library tests | the Rust unit tests of every workspace member | `just test-lib` | `just test-lib <name piece>` |
@@ -106,6 +106,7 @@ that caused it):
 | `text_cut_lint` | text is sliced by bytes where a character may straddle the cut, which panics (BUG-340) |
 | `theme_editor_coverage` | a colour token in `src/gui/theme.rs` has no editable row in Settings > Appearance |
 | `theme_token_lint` | a hardcoded colour appears under `src/gui/` or `src/renderer/`; add a token to `data/gui/theme.ron` and an accessor in `theme.rs`, never an entry in `LEGACY_OFFENDERS` |
+| `tone_curve_lint` | the scene's tone curve is written a second time, or a shader that draws the scene applies it, so display colours would mix with light |
 | `touch_widgets_lint` | egui's own 16-point small button is used outside the touch module; pages use `widgets::touch::small_button` |
 
 `federation_two_relays.rs` is in `tests/` but is not a lint: it runs two whole relays in one process,

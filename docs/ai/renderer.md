@@ -209,7 +209,7 @@ just merge chores (`docs/ai/orchestrator.md`, section 4).
   `[camera group 0, their group 1]`, drawn in a pass of their own straight after `render_scene_onto`
   (`gpu.impostors`). The next step for the megashader's ceiling is texture binding arrays.
 - **Its shader copies the megashader's lighting verbatim** (the camera uniform, `evaluate_light` and
-  its BRDF terms, `key_light_dir`, the TAA helpers, frag_tail's ACES), assembled from those texts, and
+  its BRDF terms, `key_light_dir`, the TAA helpers), assembled from those texts, and
   `the_copies_are_the_megashaders` fails when either side changes alone: change one, change both.
 - **Main view only**: the mirror and the camera screens draw no pictures (a far garden in a mirror
   is a rung of its own if ever wanted).
@@ -233,10 +233,23 @@ just merge chores (`docs/ai/orchestrator.md`, section 4).
   `draw_skinned_middle` only while a reflection draws; `MirrorView::eye_only` names the meshes the
   reflection leaves out (the eye's folded first-person body). A new body path that draws the player
   for the eye must say what the mirror sees instead.
-- **The glass is type 24 with `params2.y = 1`** (`MIRROR_PARAMS2`): its texture holds tone-mapped
-  scene colour, turned back into light by `aces_inverse` (80-fragment-shared.wgsl) before the tail's
-  curve maps it again. `aces_inverse`, the tail's ACES curve and `present.wgsl`'s `aces_inv` are in
-  LOCKSTEP: change one, change all three.
+- **The glass is type 24 with `params2.y = 1`** (`MIRROR_PARAMS2`): its texture holds light, like the
+  window's own target, so the glass is a plain product.
+
+## The scene target holds light; one tone curve, once (2026-12-22)
+
+- **A scene shader writes light through `light_out`** (`pbr/07-tone-curve.wgsl`): linear, in the
+  render's own units (white paper in the noon Sun is about 0.8), never negative, never infinite.
+  `present.wgsl` applies the only tone curve, after every layer has been blended. Design:
+  [hdr-scene-target.md](../design/hdr-scene-target.md) increment 5.
+- **Never apply the curve in a scene shader, and never copy it**: a shader outside the megashader that
+  needs it is built from the shared text (`tone_curve::with_curve`). `tests/tone_curve_lint.rs` fails
+  on both.
+- **A colour chosen by how it looks on the screen** (a map's flat colour, a debug line, a star, a
+  label) goes through `tone_curve_inverse` first, so the present lands it on the colour you chose.
+- **A threshold or an average taken over the target meets values far over 1**: a lamp is hundreds, the
+  Sun's disc 36,000. Weigh or squeeze first, as anti-aliasing does (`taa.wgsl`), or one bright pixel
+  decides the result.
 
 ## The tree card stage needs depth-15 ground (BUG-301, 2026-11-14)
 

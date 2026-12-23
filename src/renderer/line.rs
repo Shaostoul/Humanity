@@ -140,7 +140,9 @@ fn vs_main(in: VsIn) -> VsOut {
 
 @fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
-    return in.color;
+    // A line's colour is how it should look, and the scene target holds light, so it goes back
+    // through the tone curve (pbr/07-tone-curve.wgsl, compiled in front of this source).
+    return vec4<f32>(tone_curve_inverse(in.color.rgb), in.color.a);
 }
 "#;
 
@@ -196,7 +198,7 @@ pub fn build_line_pipeline(
 ) -> wgpu::RenderPipeline {
     let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
         label: Some("World Line Shader"),
-        source: wgpu::ShaderSource::Wgsl(LINE_SHADER.into()),
+        source: wgpu::ShaderSource::Wgsl(super::tone_curve::with_curve(LINE_SHADER).into()),
     });
     let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
         label: Some("World Line Pipeline Layout"),

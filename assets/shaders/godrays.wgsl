@@ -96,6 +96,9 @@ fn fs_main(@builtin(position) fc: vec4<f32>) -> @location(0) vec4<f32> {
     // Shafts live near the sun; fade with radial distance so the far half
     // of the sky never picks up a wash.
     let a = clamp(open * glow_gate * u.intensity, 0.0, 1.0);
-    // Additive blend (ONE, ONE): rgb IS the added light.
-    return vec4<f32>(u.color.rgb * a, 0.0);
+    // Additive blend (ONE, ONE): rgb IS the added light. `color * a` was chosen as what the shaft
+    // adds to a black screen, so it goes through the tone curve backwards. Added as light, the
+    // same shaft shows less over a bright cloud than over a dark ridge, because the curve is flat
+    // up there: what the old screen blend imitated (v0.897, "blowing out the clouds").
+    return vec4<f32>(tone_curve_inverse(u.color.rgb * a), 0.0);
 }
