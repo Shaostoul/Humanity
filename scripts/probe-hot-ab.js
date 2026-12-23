@@ -19,8 +19,8 @@
 //          arms: [{name, patches: [{file, find, replace, count?}], showcase?: {pins for this arm only}, settle_s?}],
 //          shot?: {width, height}, same_park?: true }
 // An arm's `showcase` is merged LAST, so it wins over the plan and vantage
-// pins: it is how an arm flips a runtime switch instead of a shader (the
-// HDR scene target's `present_direct`, 2026-09-27). An arm with no patches
+// pins: it is how an arm flips a runtime switch instead of a shader (such
+// as `present_dither`). An arm with no patches
 // and a showcase needs no reload. `shot` asks every capture for a hi-res
 // off-screen render instead of the window grab.
 //
@@ -218,7 +218,7 @@ async function shoot(v, arm) {
             await applyAndReload(texts[i], arm.name);
             if (arm.showcase) req("showcase_request.json", arm.showcase);
             // The switch lands and the frame-cost EMA settles; an arm whose
-            // switch rebuilds pipelines (scene_format) asks for longer.
+            // switch rebuilds something asks for longer.
             await sleep((arm.settle_s ?? 2.5) * 1000);
             await shoot(v, arm.name);
             results.push({ arm: arm.name, id: v.id, ok: true });

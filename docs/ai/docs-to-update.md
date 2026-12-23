@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, one brightness step for the whole picture (hdr-scene-target.md increment 5)
+
+What a person sees: haze over far ground, clouds against the sky, glass over a room and light shafts mix as light does, where
+before each layer was squeezed for the screen first and then blended. No new setting. Updated in the commit:
+hdr-scene-target.md, lighting.md, render-frame.md, mirrors.md, materials-and-pipelines.md, plant-impostors.md,
+atmosphere-and-sky.md, renderer-roadmap.md, adding-shaders.md, the agents' renderer.md, FEATURES.md. Out of date: nothing
+known in the user guides.
+
 ### 2026-12-23, pages of one column stand in the middle
 
 What a person sees: on every page that is one column of reading or settings (Mission, Humanity, Rules, Laws,

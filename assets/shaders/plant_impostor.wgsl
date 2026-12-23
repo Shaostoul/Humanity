@@ -333,16 +333,9 @@ fn fs_impostor(in: VsOut) -> ImpostorOut {
         camera.fill_direction.xyz, camera.fill_color.rgb, camera.fill_direction.w,
         normal, view_dir, albedo, metallic, roughness, f0);
     var color = albedo * max(ring_env(surface, normal, vec2<f32>(RING_PLANT_SEEN)), AMBIENT_FLOOR) + lo;
-    // COPIED: frag_tail's ACES tone map (80-fragment-shared.wgsl).
-    let a = 2.51;
-    let b = 0.03;
-    let c = 2.43;
-    let d = 0.59;
-    let e = 0.14;
-    color = clamp((color * (a * color + vec3<f32>(b))) / (color * (c * color + vec3<f32>(d)) + vec3<f32>(e)), vec3<f32>(0.0), vec3<f32>(1.0));
-
+    // Light, as frag_tail writes it (07-tone-curve.wgsl, compiled in front of this file).
     var out: ImpostorOut;
-    out.color = vec4<f32>(color, 1.0);
+    out.color = vec4<f32>(light_out(color), 1.0);
     let cur = camera.view_proj * vec4<f32>(surface, 1.0);
     let prev = camera.prev_view_proj * vec4<f32>(surface, 1.0);
     out.motion = vec4<f32>(taa_motion(cur.xyw, prev.xyw), 0.0, 1.0);

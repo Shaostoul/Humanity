@@ -143,8 +143,10 @@ fn fs_emission_pass(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
     // this lands in the Rgba16Float scene target, which does not quantise,
     // and the one dither sits in the present pass before the 8-bit write
     // (assets/shaders/present.wgsl), where it sees the final value rather than
-    // the aurora's share of it. The shoulder goes with the linear increment.
-    let au = vec3<f32>(1.0) - exp(-au_raw);
+    // the aurora's share of it. The strengths in data/ were chosen by how the
+    // shoulder shows them, so the shown value goes back through the tone
+    // curve to become light (2026-12-22); real units replace both.
+    let au = tone_curve_inverse(vec3<f32>(1.0) - exp(-au_raw));
     // ADDITIVE (the pipeline blends One/One on colour and leaves alpha alone).
     return vec4<f32>(au, 0.0);
 }

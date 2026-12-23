@@ -320,9 +320,14 @@ fn fs_cloud_screen(in: CloudScreenVsOut) -> CloudMarchOut {
     // cloud_pix_ang_screen() * 4.0 exactly, and it now TRACKS the cloud
     // resolution setting automatically - raising the resolution actually
     // buys finer field detail instead of just a sharper upsample.
-    let cur_s = cloud_march_core(
+    let lit_s = cloud_march_core(
         rd_w, center, shell_r, jitter,
         ndc_step.y * tanf);
+    // THE CLOUD BUFFERS HOLD SHOWN BRIGHTNESS, not light (2026-12-22): the resolve's averaging, its
+    // variance clip and every threshold in it work on values from 0 to 1, where a sunlit edge
+    // cannot outweigh the eight frames round it. The composite turns the result back into light
+    // (cloud_composite.wgsl), so the scene target still holds light and the curve is undone exactly.
+    let cur_s = vec4<f32>(tone_curve(lit_s.rgb), lit_s.a);
 
     // First-hit distance for the resolve's reprojection; analytic
     // shell-top hit when the march saw no cloud (clear-sky pixels still

@@ -26,7 +26,7 @@
 // an early-out at opacity saturation, per-sample macro N-dot-L lighting, a
 // one-tap sun-direction density gradient for volumetric self-shadow, and a
 // base-to-top height gradient (bases darker, tops brighter). The silver
-// lining and the ACES tail keep increment 1's posture. The increment-1
+// lining keeps increment 1's posture (its tone curve moved to the present pass, 2026-12-22). The increment-1
 // single-sample path is kept verbatim as `cloud_layer_flat`, selected by
 // setting CLOUD_MARCH_SAMPLES to 0 (the quality switch; this file is
 // hot-reloaded from disk, so the fallback is one edit away on weak GPUs).
@@ -1597,7 +1597,7 @@ fn cloud_low_cam_haze(
 // 30 percent opaque from orbit instead of the old field's cue-ball white.
 // Self-shadow comes from the column (Tp toward the sun minus Tp here)
 // instead of a second field sample; the sphere-normal lighting, silver
-// lining, ACES, limb fade and low-camera haze are the flat path's own.
+// lining, limb fade and low-camera haze are the flat path's own.
 // Called only with the knob on and the global valid; `dir` is the planet-
 // local unit direction of the fragment, `inv_model` the world-to-local
 // rotation, both already computed by the caller.
@@ -1717,21 +1717,6 @@ fn cloud_layer_flat_profile(
             + vec3<f32>(CLOUD_NIGHT_FLOOR));
     radiance = radiance + sun_energy * silver;
 
-    // Same ACES curve as the rest of the pipeline: all math above is linear,
-    // the render target view is sRGB, blending happens in linear space per
-    // the WebGPU spec (the v0.802/v0.803 lesson: encode once, never twice).
-    let aces_a = 2.51;
-    let aces_b = 0.03;
-    let aces_c = 2.43;
-    let aces_d = 0.59;
-    let aces_e = 0.14;
-    let mapped = clamp(
-        (radiance * (aces_a * radiance + vec3<f32>(aces_b)))
-            / (radiance * (aces_c * radiance + vec3<f32>(aces_d)) + vec3<f32>(aces_e)),
-        vec3<f32>(0.0),
-        vec3<f32>(1.0),
-    );
-
     // Limb fade: near the disc edge the shell is seen almost edge-on and
     // stacks over the atmosphere's own limb brightening into a hard white
     // ring; ease the deck off as the view grazes the sphere.
@@ -1741,7 +1726,7 @@ fn cloud_layer_flat_profile(
     // The element law already IS the density ramp: alpha is the real
     // transmittance loss, so dense columns approach opaque and thin cloud
     // stays translucent without the old field's re-shaping.
-    return vec4<f32>(mapped, alpha * limb * low_haze * 0.97);
+    return vec4<f32>(light_out(radiance), alpha * limb * low_haze * 0.97);
 }
 
 fn cloud_layer_flat(world_position: vec3<f32>, front_facing: bool) -> vec4<f32> {
@@ -1863,21 +1848,6 @@ fn cloud_layer_flat(world_position: vec3<f32>, front_facing: bool) -> vec4<f32> 
             + vec3<f32>(CLOUD_NIGHT_FLOOR));
     radiance = radiance + sun_energy * silver;
 
-    // Same ACES curve as the rest of the pipeline: all math above is linear,
-    // the render target view is sRGB, blending happens in linear space per
-    // the WebGPU spec (the v0.802/v0.803 lesson: encode once, never twice).
-    let aces_a = 2.51;
-    let aces_b = 0.03;
-    let aces_c = 2.43;
-    let aces_d = 0.59;
-    let aces_e = 0.14;
-    let mapped = clamp(
-        (radiance * (aces_a * radiance + vec3<f32>(aces_b)))
-            / (radiance * (aces_c * radiance + vec3<f32>(aces_d)) + vec3<f32>(aces_e)),
-        vec3<f32>(0.0),
-        vec3<f32>(1.0),
-    );
-
     // Density ramp (2026-07-11 orbital field test): `body` saturates within
     // CLOUD_EDGE of the threshold, which painted every deck the same solid
     // white ("cue ball"). Re-shape by the field's headroom above the
@@ -1895,7 +1865,7 @@ fn cloud_layer_flat(world_position: vec3<f32>, front_facing: bool) -> vec4<f32> 
     // Dense cores approach opaque (a real deck from orbit hides the ground);
     // thin cloud keeps the CLOUD_MAX_ALPHA cap.
     let cap = mix(CLOUD_MAX_ALPHA, 0.97, t_core);
-    return vec4<f32>(mapped, body * density * limb * low_haze * cap);
+    return vec4<f32>(light_out(radiance), body * density * limb * low_haze * cap);
 }
 
 // Increment-2 raymarch: real thickness, parallax, and volumetric
@@ -2058,25 +2028,12 @@ fn cloud_layer_march(world_position: vec3<f32>, front_facing: bool) -> vec4<f32>
         * smoothstep(-0.15, 0.1, dot(n_frag, sun));
     radiance = radiance + sun_energy * silver;
 
-    // Same ACES curve as the rest of the pipeline (linear in, sRGB target).
-    let aces_a = 2.51;
-    let aces_b = 0.03;
-    let aces_c = 2.43;
-    let aces_d = 0.59;
-    let aces_e = 0.14;
-    let mapped = clamp(
-        (radiance * (aces_a * radiance + vec3<f32>(aces_b)))
-            / (radiance * (aces_c * radiance + vec3<f32>(aces_d)) + vec3<f32>(aces_e)),
-        vec3<f32>(0.0),
-        vec3<f32>(1.0),
-    );
-
     // Limb fade, as in increment 1: the deck stacks over the atmosphere's
     // own limb brightening at grazing view angles; ease it off there.
     let mu = clamp(abs(dot(rd_w, n_frag)), 0.0, 1.0);
     let limb = mix(0.55, 1.0, smoothstep(0.0, 0.35, mu));
     let low_haze = cloud_low_cam_haze(world_position, cam_inside, center, shell_r);
-    return vec4<f32>(mapped, body_total * limb * low_haze * CLOUD_MAX_ALPHA);
+    return vec4<f32>(light_out(radiance), body_total * limb * low_haze * CLOUD_MAX_ALPHA);
 }
 
 // ── Increment-3 volumetric helpers (Rust mirrors: renderer::clouds) ──
@@ -5047,7 +5004,7 @@ var<private> g_march_lvl_acc: f32 = 0.0;
 var<private> g_march_frac_acc: f32 = 0.0;
 
 // The marched slab integral: everything from the ray/slab intersection
-// through lighting, aerial perspective, and ACES, WITHOUT the
+// through lighting and aerial perspective, as light, WITHOUT the
 // fragment-specific discard/limb concerns. Callable from the inline
 // fragment path and the temporal octa pass.
 fn cloud_march_core(
@@ -6503,23 +6460,10 @@ fn cloud_march_core(
     radiance = aerial_apply(radiance, srf_world);
     let t_aer = aerial_transmittance(srf_world);
 
-    // Same ACES curve as the rest of the pipeline (linear in, sRGB target).
-    let aces_a = 2.51;
-    let aces_b = 0.03;
-    let aces_c = 2.43;
-    let aces_d = 0.59;
-    let aces_e = 0.14;
-    let mapped = clamp(
-        (radiance * (aces_a * radiance + vec3<f32>(aces_b)))
-            / (radiance * (aces_c * radiance + vec3<f32>(aces_d)) + vec3<f32>(aces_e)),
-        vec3<f32>(0.0),
-        vec3<f32>(1.0),
-    );
-
     // (Limb fade is the fragment wrapper's concern - the octa map must
     // store the un-limbed march so the composite can apply the CURRENT
     // fragment's grazing angle.)
     let a_body = body_total * CLOUD_HI_MAX_ALPHA;
-    return vec4<f32>(mapped, clamp(1.0 - (1.0 - a_body) * t_aer, 0.0, 1.0));
+    return vec4<f32>(light_out(radiance), clamp(1.0 - (1.0 - a_body) * t_aer, 0.0, 1.0));
 }
 
