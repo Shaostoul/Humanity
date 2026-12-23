@@ -21,7 +21,7 @@ Blender).
 | hi-godot/godot-ai | MIT | No. Godot |
 | EpicGames/unreal-engine-skills-for-claude-code-plugin | MIT | No. Unreal |
 | ZSeven-W/dsh-game-studio | MIT | No. Small games from templates |
-| ahujasid/mcp-for-blender | GPL-3.0 | **Later, maybe**, for making models by hand in Blender (below) |
+| ahujasid/mcp-for-blender | GPL-3.0 | Not needed: Blender follows our scripts without it (below) |
 | arjun988/blender-skills | MIT | Later, only together with the one above |
 | scenario-labs/skills | MIT | No. The skills are open, the service that makes the pictures and models is paid |
 | ACE-Music/ACE-Step-1.5 | MIT | **Worth remembering** (below) |
@@ -65,6 +65,21 @@ Lets an AI session work inside a person's own Blender. It would suit models made
 HumanityOS add-on planned in `docs/design/model-inspector.md` (rung 4b). Before anyone uses it: it can run any Python
 code in Blender, and it sends a small anonymous usage record unless `DISABLE_TELEMETRY=true` is set.
 Its paid tier is not needed.
+
+**Tried the same evening, without it.** The operator: "I'm actually interested in this, let's check it out.
+Could drastically improve our available 3D models." Three ways to have an AI model in Blender:
+
+| Way | Needs | Fits us |
+|---|---|---|
+| Blender in the background, following a script (`--background --python`) | only Blender, which he has (5.3.1) | **Chosen.** No window on his screen, `--offline-mode` keeps it off the internet, and the script is a readable source that can remake the model |
+| Blender Lab's own MCP server | Blender 5.1 or newer, an add-on, an open window | Not now. Its page could not be read here (it refuses automated reading); this row is from a search summary |
+| MCP for Blender | an add-on, a local server, `uv`, an open window | Not now. Useful if a person wants to model by hand with an AI beside them |
+
+The test made a washing machine for the `washer` row of `data/machines/catalog.ron`: 13,792 triangles, one
+1024 px colour picture, 39 seconds, and `scripts/inspect-model.js` found nothing wrong with it. Two facts
+came out of it. In that catalogue 73 rows have no model file and 43 do. And the game reads only a model's
+colour picture (`decode_base_color_texture` in `src/assets/mod.rs`), so metal and gloss are lost until the
+loader reads the other pictures too.
 
 ## The post's three rules
 

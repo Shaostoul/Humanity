@@ -364,6 +364,11 @@
       "date": "2026-12-22",
       "decision": "Homepage: the seven \"What brought you here?\" choices show right away under the search box and replace the \"New here? Start here\" button. Desktop pages session, together with the homepage search finding help for a sick plant (\"basil dying\" found nothing).",
       "why": "Operator: \"Yeah, let's try that\", to a visitor on X who asked for the choices without a click in front."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "3D models for the home are made by scripts that run his installed Blender (D: Steam, 5.3.1) in the background; no add-on or MCP server. A washing machine was made as a test. Proposed as its own session (blender-models): first the loader reads metal, gloss and normal pictures, then the rows of catalog.ron without a model.",
+      "why": "Operator: \"let's check it out. Could drastically improve our available 3D models.\" The background way needs nothing installed, opens no window and keeps a readable source."
     }
   ],
   "active_scopes_to_avoid": [
