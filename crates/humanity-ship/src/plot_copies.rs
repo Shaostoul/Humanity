@@ -395,6 +395,11 @@ pub struct Reach {
 }
 
 impl Reach {
+    /// Everything drawn `by` times as far off (Settings > Graphics' ship detail).
+    pub fn times(self, by: f64) -> Reach {
+        Reach { bars_m: self.bars_m * by, whole_m: self.whole_m * by, plain_m: self.plain_m * by, trees_m: self.trees_m * by }
+    }
+
     /// What stands at a cell `d` metres from the eye, each with its dissolve (`RenderObject::fade`: 0
     /// drawn whole; over 0 the share of its pixels drawn; under 0 the share left out, the same pixels
     /// the one rising over it takes).
@@ -762,6 +767,18 @@ mod tests {
             }
             assert!((c - last).abs() < 0.01, "a jump from {last} to {c} at {d} m");
             last = c;
+        }
+    }
+
+    /// THE PLAYER SAYS HOW FAR (2026-12-23, Settings > Graphics' ship detail): twice as far, everything a
+    /// distance shows is shown at twice it; at 0 no home and no tree stands, right beside you or far off.
+    #[test]
+    fn plot_copies_stand_as_far_as_the_setting_says() {
+        let reach = Reach { bars_m: 120.0, whole_m: 300.0, plain_m: 1500.0, trees_m: 500.0 };
+        let (far, none) = (reach.times(2.0), reach.times(0.0));
+        for d in (1..200).map(|i| f64::from(i) * 10.0) {
+            assert_eq!((far.shown(2.0 * d), far.trees(2.0 * d)), (reach.shown(d), reach.trees(d)), "{d} m");
+            assert_eq!((none.shown(d), none.trees(d)), ([None, None], None), "{d} m");
         }
     }
 }

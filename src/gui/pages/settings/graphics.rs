@@ -387,6 +387,23 @@ fn draw_local_shadows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
     }
 }
 
+/// How far the ship's detail is drawn (2026-12-23, engine/zone_view.rs `detail`): times the distances of
+/// data/ship/drums.ron, for the homes on the far plots and their trees; 0 leaves the flat pictures of them
+/// alone. The page says the distances the choice comes to.
+fn draw_ship_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    if widgets::labeled_slider(ui, theme, t("graphics.ship_detail"), &mut state.prefs.settings.ship_detail, 0.0..=crate::config::SHIP_DETAIL_MAX) {
+        state.prefs.settings_dirty = true;
+    }
+    graphics_hint(ui, theme, hint, "ship_detail");
+    if state.prefs.settings.ship_detail <= 0.0 {
+        muted(ui, theme, t("graphics.ship_detail_off"));
+    } else if let Some(r) = state.world.homes_reach {
+        let r = r.times(f64::from(state.prefs.settings.ship_detail));
+        let m = |v: f64| format!("{v:.0}");
+        muted(ui, theme, tf("graphics.ship_detail_now", &[("homes", &m(r.plain_m)), ("windows", &m(r.whole_m)), ("trees", &m(r.trees_m))]));
+    }
+}
+
 /// Far gardens (2026-12-21, renderer/plant_impostors.rs, docs/design/plant-impostors.md): on, past the
 /// gardens' 3D models their trees and bushes go on as pictures of themselves, lit live, to the far
 /// side of the ship's floor; off, a garden there is its soil and beds. A picture's memory is worked
@@ -687,6 +704,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             }
         }
         draw_far_gardens(ui, theme, state, hint);
+        draw_ship_detail(ui, theme, state, hint);
         // TREES, GRASS COVER and GRASS DETAIL are three separate controls
         // (v0.1106). ZERO MEANS OFF on all three (2026-09-18); the number box
         // beside each slider is there so exactly 0 can be TYPED, not just
