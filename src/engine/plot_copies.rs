@@ -25,7 +25,7 @@ use humanity_ship::plot_bake::{Ground, Lamp, Walls};
 use humanity_ship::gardens::GardenPlan;
 use humanity_ship::home_structure::ShellPart;
 use humanity_ship::home_variety::Finishing;
-use humanity_ship::plot_copies::{lit, pieces, roof_pieces, tint, without, Cells, Detail, Piece, Site, Skin};
+use humanity_ship::plot_copies::{fence_pieces, lit, pieces, roof_pieces, tint, without, Cells, Detail, Piece, Site, Skin};
 use humanity_ship::plot_floor::{Picture, PlotFloor};
 use humanity_ship::ship_gen::{GenRules, ShipPlan};
 use humanity_ship::ship_structure::HomeDesign;
@@ -84,7 +84,9 @@ pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[P
     // once a design; and its walls and lamps, which light its rooms at night. A design goes by where it
     // stands in memory: each is built in once.
     let mut shells: BTreeMap<(*const HomeDesign, bool, Detail), Vec<usize>> = BTreeMap::new();
+    // So is a hedge or a wall on its plot's edges, in place of the shell's boards there.
     let mut roofs: BTreeMap<(*const HomeDesign, bool, &str), Vec<usize>> = BTreeMap::new();
+    let mut fences: BTreeMap<(*const HomeDesign, bool, &str), Vec<usize>> = BTreeMap::new();
     let mut rooms: BTreeMap<*const HomeDesign, (Walls, Vec<Lamp>)> = BTreeMap::new();
     let ground = Ground { along_m: site.along_m, around_m: site.around_m };
     let mut parts = Vec::new();
@@ -121,15 +123,19 @@ pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[P
         for turned in [false, true] {
             let beds = stand(beds.as_slice(), turned);
             let roof = worn.roof().map(|shape| &*roofs.entry((key, turned, shape.id.as_str())).or_insert_with(|| stand(&roof_pieces(&design.body, shape).into_iter().map(lit).collect::<Vec<_>>(), turned)));
+            let fence = worn.fence().map(|shape| &*fences.entry((key, turned, shape.id.as_str())).or_insert_with(|| stand(&fence_pieces(&design.body, shape).into_iter().map(lit).collect::<Vec<_>>(), turned)));
             for detail in Detail::ALL {
                 let shell = shells.entry((key, turned, detail)).or_insert_with(|| stand(&pieces(&design.body, detail).into_iter().map(lit).collect::<Vec<_>>(), turned));
-                parts.push((set_index(n, turned, detail), shell.iter().chain(roof.into_iter().flatten()).chain(&beds).copied().collect::<Vec<_>>()));
+                let more: Vec<usize> = roof.into_iter().chain(fence).flatten().chain(&beds).copied().collect();
+                parts.push((set_index(n, turned, detail), shell.clone(), more));
             }
         }
     }
-    for (set, list) in parts {
+    for (set, shell, more) in parts {
         let worn = Worn::of(finishing, &names[set / set_index(1, false, Detail::Whole)]);
-        made.sets[set] = list.into_iter().map(|p| (p, made.pieces[p].worn(|part| Some(worn.colour(part)?.0)))).collect();
+        let boards = worn.fence().is_none();
+        let shell = shell.into_iter().filter(|p| boards || made.pieces[*p].part != ShellPart::Fence);
+        made.sets[set] = shell.chain(more).map(|p| (p, made.pieces[p].worn(|part| Some(worn.colour(part)?.0)))).collect();
     }
     made.site = Some(site);
     // Each ring's cells from its own fore end; one of another radius (no ship has one yet) stands none,

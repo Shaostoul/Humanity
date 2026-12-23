@@ -40,6 +40,7 @@ use glam::{DVec3, Vec3};
 use humanity_core::det_math;
 use humanity_core::vertex::Vertex;
 
+use crate::home_fence::FenceShape;
 use crate::home_structure::{glass_roof_glazing, glass_slab_face_alpha, HomeStructure, ShellGroup, ShellPart, GLASS_ROOF_RGBA};
 use crate::home_variety::RoofShape;
 use crate::plot_bake::{Lamp, Walls};
@@ -279,6 +280,16 @@ pub fn roof_pieces(body: &HomeStructure, shape: &RoofShape) -> Vec<Piece> {
         add(&mut out, part, Skin::Solid(colour), (vertices, indices));
     }
     out.into_iter().map(without_insides).collect()
+}
+
+/// The pieces of the hedge or wall `shape` puts on the edges of `body`'s plot, its outline alone, the same at
+/// every detail.
+pub fn fence_pieces(body: &HomeStructure, shape: &FenceShape) -> Vec<Piece> {
+    let mut out = Vec::new();
+    for ShellGroup { part, vertices, indices, colour } in body.bake_fence(shape, &[], false) {
+        add(&mut out, part, Skin::Solid(colour), (vertices, indices));
+    }
+    out
 }
 
 /// `piece` lit by the home's own `lamps` (rung 3d): each corner of a solid face takes what they send it past

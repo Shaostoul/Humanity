@@ -50,7 +50,7 @@ type Mesh = (Vec<Vertex>, Vec<u32>);
 
 /// One flat, four-cornered face looking along `out`, its corners in order round it, each with its
 /// texture coordinates.
-fn face(mesh: &mut Mesh, corners: [Vec3; 4], uv: [[f32; 2]; 4], out: Vec3) {
+pub(crate) fn face(mesh: &mut Mesh, corners: [Vec3; 4], uv: [[f32; 2]; 4], out: Vec3) {
     // From its two diagonals, so that a face with two corners in one place (a gable's tip) has one.
     let normal = (corners[2] - corners[0]).cross(corners[3] - corners[1]).normalize_or_zero();
     let normal = if normal.dot(out) < 0.0 { -normal } else { normal };
@@ -58,7 +58,7 @@ fn face(mesh: &mut Mesh, corners: [Vec3; 4], uv: [[f32; 2]; 4], out: Vec3) {
 }
 
 /// `face` with a normal of its own at each corner (a curved roof's), wound to face them.
-fn smooth_face(mesh: &mut Mesh, corners: [Vec3; 4], uv: [[f32; 2]; 4], normals: [Vec3; 4]) {
+pub(crate) fn smooth_face(mesh: &mut Mesh, corners: [Vec3; 4], uv: [[f32; 2]; 4], normals: [Vec3; 4]) {
     let base = mesh.0.len() as u32;
     for ((p, uv), n) in corners.iter().zip(uv).zip(normals) {
         mesh.0.push(Vertex { position: p.to_array(), normal: n.to_array(), uv });
@@ -74,7 +74,7 @@ fn smooth_face(mesh: &mut Mesh, corners: [Vec3; 4], uv: [[f32; 2]; 4], normals: 
 }
 
 /// A face whose texture coordinates are its metres on the plane it lies nearest.
-fn plain_face(mesh: &mut Mesh, corners: [Vec3; 4], out: Vec3) {
+pub(crate) fn plain_face(mesh: &mut Mesh, corners: [Vec3; 4], out: Vec3) {
     face(mesh, corners, corners.map(|p| planar_uv(p.to_array(), out.to_array())), out);
 }
 
@@ -294,8 +294,8 @@ impl HomeStructure {
                     add(&inside, ROOM_RGB, all);
                 }
                 // A balcony's floor and posts, and its rail.
-                ShellPart::Fixed | ShellPart::Fence => add(&mesh, rgb(part, own), balcony),
-                ShellPart::Trim | ShellPart::Roof => {}
+                ShellPart::Fixed | ShellPart::Screen => add(&mesh, rgb(part, own), balcony),
+                ShellPart::Fence | ShellPart::Trim | ShellPart::Roof => {}
             }
         }
         // The house's own frames: the shell's painted pieces hold the greenhouses' posts beside it as well.

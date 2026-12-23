@@ -1123,11 +1123,11 @@ the homes keep the 144 m2 of beds each that the ring's air balance counts on.
 | Garden | kitchen garden, orchard, meadow and pond, lawn and beds, market garden, wild (each a plan file in `data/homes/gardens/`) | what fills the 34 x 34 m garden: beds, trees, paths, a pond, a seat |
 | Cladding (`walls`) | timber boards, painted boards, lime render, brick slips, standing-seam steel, cob | the house's walls (a look and, painted, the plot's tint) |
 | Roof (`roof`) | flat green roof, solar tiles on a gable or a shed, timber shingles, a steel barrel | the house's roof: its shape and its covering |
-| Fence (`fence`) | boards, painted boards, weathered boards, wattle; later a hedge and a dry-stone wall, which are thicker than the design's 6 cm fences | the garden's and the hens' fences; a street fence stays the owner's own pick |
+| Fence (`fence`) | boards, painted boards, weathered boards, wattle; a clipped hedge and a dry-stone wall, half a metre thick, on the plot's edges only (2026-12-23) | the garden's and the hens' fences; a street fence stays the owner's own pick |
 | Tint (`tint`) | a palette of 12 earth and garden colours | the door and window frames, the roof's edges, painted boards, steel and fences |
 | Trees | none of its own: each garden plan names its trees, so a plot's come with its garden | - |
 
-The five choices dealt today have 5, 6, 5, 4 and 12 options: 7,200 combinations (derived), so
+The garden, walls, roof, fence and tint have 5, 6, 5, 6 and 12 options: 10,800 combinations (derived), so
 neighbours need never match. An option can say what it never goes with (`unless`), so a cob house
 never takes a steel roof: the plot dealt both trades one with another plot, and every option keeps
 its share.
@@ -1298,6 +1298,14 @@ Checked against the code 2026-12-22.
    *Cost*, on the graphics card, measured 2026-12-23 in the release build (RTX 4070), looking over your own
    plot: each of the five takes about 17 ms a frame in all (13.2 to 13.6 of them the scene pass, 1.6 the
    glass), against 16.5 before them. The tower is the dearest, 0.4 ms over the first house.
+   **Hedges and dry-stone walls, 2026-12-23** (`crates/humanity-ship/src/home_fence.rs`): a fence in
+   `finishes.ron` can have a `shape`, a `Hedge` or a `DryStone`, so thick, and it then stands on the plot's
+   edges in place of the design's boards, on the line two neighbours share: leaf by leaf and stone by stone near you,
+   its outline alone on the far homes. The fences inside the plot (the hens' run, a screen, a
+   balcony's rail) are the row its `within` names, because half a metre has no room there. The walk is stopped
+   at the line, as by any fence. *Cost, reckoned and not yet measured*: about 25,000 triangles and 2 MB
+   a home within the near homes, under 100 triangles on a far one. A hedge's leaves are not in the
+   ring's air count yet (data/ship/air.ron counts the beds and the grass).
 7. Families (13.4).
 
 ## 14. What this changes elsewhere

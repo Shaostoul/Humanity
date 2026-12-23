@@ -266,7 +266,8 @@ homes around you are drawn again when you save either one:
   gets a steel roof.
 - `data/homes/finishes.ron` says what each finish looks like. `name` is what the Home page calls it.
   `look` is a row of
-  `data/ship/looks.ron`, `painted: true` draws it in the plot's paint, `shape` picks a roof's shape,
+  `data/ship/looks.ron`, `painted: true` draws it in the plot's paint, `shape` picks a roof's shape, or makes a fence a
+  hedge or a dry-stone wall (`fence_shapes` says how thick; `within` says what the fences inside the plot are then),
   and `tints` are the twelve paints, each red, green and blue from 0 to 255. `houses` holds the name and
   the line you read about each house on the Home page.
 
