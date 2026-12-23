@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2254 Rust files (1,058,222 lines) under `src/` and `crates/*/src/`; 233 JavaScript files (140,637 lines) under `web/`.
+2254 Rust files (1,058,311 lines) under `src/` and `crates/*/src/`; 233 JavaScript files (140,637 lines) under `web/`.
 
 ## Folders
 
@@ -1669,7 +1669,7 @@
 - `level.rs` (84): How full something is, as a picture of it: a tank of water or a battery (2026-12-18, Your home's dashboard, rungs D7 and D8; docs/design/companion-play.md, "The dashboard"). Main items: Shape, share, show.
 - `line_graph.rs` (200): Readings over time as lines (2026-12-18, Your home's power, water and air graphs, which took in the Ship status page: docs/design/companion-play.md, "The dashboard"). Main items: Line, Graph, value_range, thinned, show, legend.
 - `logo_tile.rs` (171): A link's mark on one tile (2026-11-29): a site's REAL LOGO, or a neutral icon, always the same size (docs/reference/findings/2026-11-29-brand-logos-for-profile-links.md, the per-brand rules and the... Main items: brands_dir, filled, draw_logo, glyph_rect, show, BRANDS_DIR.
-- `markdown.rs` (927): Minimal markdown reader shared by the in-app doc surfaces: the Humanity Accord viewer modal (`pages/humanity.rs`) and the Library doc pane (`pages/library.rs`). Main items: Heading, heading_slug, headings, render_markdown, render_markdown_linked, render_markdown_linked_scrolled, render_markdown_defining, strip_html_comments (+3 more).
+- `markdown.rs` (1016): Minimal markdown reader shared by the in-app doc surfaces: the Humanity Accord viewer modal (`pages/humanity.rs`) and the Library doc pane (`pages/library.rs`). Main items: Heading, heading_slug, headings, render_markdown, render_markdown_linked, render_markdown_linked_scrolled, render_markdown_defining, strip_html_comments (+3 more).
 - `marked_text.rs` (67): Text with some of its words MARKED (2026-12-08, the search inside messages, gap C12 of docs/design/mobile-pilot.md): the words a search found, shown on a wash of the theme's accent inside the rest... Main items: job, marked_text.
 - `mod.rs` (2388): Reusable egui widgets styled by the HumanityOS theme. Main items: TreeNode, LockState, SectionNavItem, draw_underwater_tint, draw_toasts, toast_rects, card, card_clickable (+60 more).
 - `msg_format.rs` (326): Inline chat-message formatting: minimal markdown + URL detection (v0.702). Main items: SpanKind, FormatSpan, parse.

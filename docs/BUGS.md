@@ -11224,11 +11224,12 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   number and showed "1." in its place. 24 other lines in the Library were cut the same way, most of them a year in
   a source. And a list starts again after a blank line, a code block or a wrapped paragraph, so steps 2, 3 and 4 of 20 or
   so guides each read "1.". The app kept every number, but broke the sentence in two and drew "911." as a step.
-- **Fix**: one rule (`orderedItemOpens` in `web/shared/markdown.js`): in the middle of a paragraph or of a step's text a
-  number opens a step only when it is a 1, when it follows the last step as far in as itself, or when it stands level with
-  the step it comes after. The website also gives each step the number its writer gave it, and reads `2)` as the app does.
+- **Fix**: one rule in both readers (`orderedItemOpens` in `web/shared/markdown.js`, `Steps` in
+  `src/gui/widgets/markdown.rs`): in the middle of a paragraph or of a step's text a number opens a step only when it is a
+  1, when it follows the last step as far in as itself, or when it stands level with the step it comes after. The website also gives each step the number its writer gave it, and reads `2)` as the app does.
 - **Held by**, seen red first against the old website file: five cases in `scripts/check-library-render.js`, one of them
-  the real guide.
+  the real guide. The app's half: `a_number_at_the_start_of_a_wrapped_line_is_not_a_step`
+  (`src/gui/widgets/markdown.rs`), which draws the real guide.
 
 ## BUG-701: hair, a tent's film and anything with a lit dial took their own numbers for the sun's colour (FIXED 2026-12-23, found 2026-12-23)
 

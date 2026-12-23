@@ -224,8 +224,7 @@ fn table_cells(row: &str) -> Vec<String> {
 
 /// An ordered-list line: one to nine digits, then `.` or `)`, then a space
 /// (the CommonMark marker). Returns the marker as it should be drawn ("3.")
-/// and the item text. "2026. was a year" style prose is the price of the rule
-/// and the same price every markdown reader pays.
+/// and the item text. Whether it opens an item where it stands is [`Steps::opens`]'s to say.
 fn ordered_item(line: &str) -> Option<(String, &str)> {
     let digits = line.bytes().take_while(|b| b.is_ascii_digit()).count();
     if digits == 0 || digits > 9 {
@@ -236,6 +235,45 @@ fn ordered_item(line: &str) -> Option<(String, &str)> {
         .strip_prefix(". ")
         .or_else(|| after.strip_prefix(") "))?;
     Some((format!("{}.", &line[..digits]), rest))
+}
+
+/// The numbered steps read so far, to tell a step from a number that happened to land at the start
+/// of a wrapped line ("the best way to reach / 911. Text-to-911 is not available everywhere").
+/// Mirrors `orderedItemOpens` in web/shared/markdown.js.
+#[derive(Default)]
+struct Steps {
+    /// How far in the open ordered item stands; none while a bullet or a paragraph is open.
+    item: Option<usize>,
+    /// The last step's number at each indent, since the last heading.
+    last: std::collections::HashMap<usize, u32>,
+}
+
+impl Steps {
+    fn number(marker: &str) -> u32 {
+        marker.trim_end_matches('.').parse().unwrap_or(0)
+    }
+
+    /// Whether `marker`, `indent` characters in, opens a step. Where no text is open a list may
+    /// start at any number. In the middle of a paragraph or of an item's text it opens one only
+    /// when it is a 1, when it follows the last step as far in as itself, or when it stands level
+    /// with the ordered item it comes after.
+    fn opens(&self, marker: &str, indent: usize, item_open: bool, paragraph_open: bool) -> bool {
+        if !item_open && !paragraph_open {
+            return true;
+        }
+        let number = Self::number(marker);
+        number == 1
+            || self.last.get(&indent).is_some_and(|before| number == before + 1)
+            || (item_open && self.item.is_some_and(|item| indent <= item))
+    }
+
+    /// An item opened: a step with its marker, or a bullet (an empty marker).
+    fn opened(&mut self, marker: &str, indent: usize) {
+        self.item = (!marker.is_empty()).then_some(indent);
+        if !marker.is_empty() {
+            self.last.insert(indent, Self::number(marker));
+        }
+    }
 }
 
 fn render_markdown_impl(
@@ -266,6 +304,7 @@ fn render_markdown_impl(
     // The open list item: its marker (a bullet dot, or "3." for an ordered
     // list) and its source lines, joined when it is flushed.
     let mut li: Option<(String, Vec<String>)> = None;
+    let mut steps = Steps::default();
     let mut quote: Vec<String> = Vec::new();
     let mut seen_slugs: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
 
@@ -372,6 +411,7 @@ fn render_markdown_impl(
     // down here instead of being resolved by the caller.
     macro_rules! heading {
         ($rest:expr, $size:expr, $color:expr) => {{
+            steps.last.clear();
             let text = strip_md($rest);
             let r = ui.label(RichText::new(&text).size($size).strong().color($color));
             // Slugged with the same running duplicate counter `headings()` uses,
@@ -489,12 +529,17 @@ fn render_markdown_impl(
         // ordered item ("1. ", "2) "), which keeps its own number. Ordered
         // lists had no branch before 2026-09-27, so a numbered list fell
         // through to the paragraph branch and every step ran together into one
-        // paragraph (04-CONTRIBUTING's "Before coding" steps).
+        // paragraph (04-CONTRIBUTING's "Before coding" steps). A number in the
+        // middle of a sentence is not one (`Steps`).
+        let indent = raw.len() - trimmed.len();
         let list_item: Option<(String, &str)> = trimmed
             .strip_prefix("- ")
             .or_else(|| trimmed.strip_prefix("* "))
             .map(|rest| (String::new(), rest))
-            .or_else(|| ordered_item(trimmed));
+            .or_else(|| {
+                ordered_item(trimmed)
+                    .filter(|(marker, _)| steps.opens(marker, indent, li.is_some(), !para.is_empty()))
+            });
 
         // A wrapped list item: indented, not itself a list item, and an item
         // is open. Belongs to that item rather than to a paragraph of its own.
@@ -608,6 +653,7 @@ fn render_markdown_impl(
             flush_quote!();
             flush_li!();
             flush_para!();
+            steps.opened(&marker, indent);
             li = Some((marker, vec![rest.to_string()]));
         } else {
             para.push(trimmed.to_string());
@@ -853,6 +899,49 @@ mod tests {
         assert_eq!(ordered_item("Step 1. first"), None);
         assert_eq!(ordered_item("1234567890. too long"), None);
         assert_eq!(ordered_item("- bullet"), None);
+    }
+
+    /// Everything one frame of the reader draws for `md`, piece by piece.
+    fn drawn(md: &str) -> Vec<String> {
+        let ctx = crate::gui::headless::context();
+        crate::gui::fonts::install_font_fallbacks(&ctx);
+        let theme = crate::gui::theme::load_theme();
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(900.0, 40_000.0))),
+            ..Default::default()
+        };
+        let out = ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|ui| render_markdown(ui, &theme, md));
+        });
+        crate::gui::pages::maps::tests::drawn_texts(&out)
+    }
+
+    /// A number at the start of a wrapped line stays in its sentence, in a paragraph and in a step,
+    /// and a real step is still a step. The guide for someone who is lost had its "911." cut out of
+    /// "a voice call is still the best way to reach 911." and drawn as a list item's number.
+    #[test]
+    fn a_number_at_the_start_of_a_wrapped_line_is_not_a_step() {
+        let guide = std::fs::read_to_string(
+            std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/library/what_to_do_when_you_are_lost.md"),
+        )
+        .expect("the guide ships");
+        let shown = drawn(&guide);
+        assert!(
+            shown.iter().any(|t| t.contains("the best way to reach 911. Text-to-911 is not available")),
+            "the sentence is whole"
+        );
+        assert!(!shown.iter().any(|t| t == "911."), "911 is not a step's number");
+
+        let shown = drawn(
+            "1. Divide the total by\n   6. The answer is your paces.\n2. Walk it.\n\nMore about it,\non two lines.\n3. Rest.\n",
+        );
+        assert!(shown.iter().any(|t| t == "Divide the total by 6. The answer is your paces."), "{shown:?}");
+        for step in ["1.", "2.", "3.", "Walk it.", "Rest."] {
+            assert!(shown.iter().any(|t| t == step), "{step} is drawn on its own: {shown:?}");
+        }
+
+        let shown = drawn("1. Outer.\n   1. Inner.\n   2. Inner too.\n2. Outer again.\n");
+        assert_eq!(shown.iter().filter(|t| *t == "2.").count(), 2, "both lists keep their numbers: {shown:?}");
     }
 
     /// The web reader mangled every underscored link target for a while,
