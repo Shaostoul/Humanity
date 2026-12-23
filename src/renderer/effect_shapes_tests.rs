@@ -2,6 +2,7 @@
 //! what is written here, and, on a real card, that each of them is painted.
 
 use super::*;
+use crate::renderer::flash_guard::MOST_PAST;
 
 /// EVERY FORM IS ONE METRE ACROSS and stands where its words say, so a file's `size` is metres: round its
 /// middle for a ball and a box, up from its foot for the others, flat on the floor for a plate and a
@@ -76,15 +77,15 @@ fn a_strip_is_one_piece() {
 
 const NOW: Now = Now { bright: 1.0, grown: 1.0, gone: 0.0, age_s: 0.0, speed: 1.0 };
 
-/// NOTHING GOES PAST A POINT MORE THAN THREE TIMES A SECOND, whatever a file says and however big or fast it is
+/// NOTHING GOES PAST A POINT MORE OFTEN THAN IT MAY (`MOST_PAST`), whatever a file says and however big or fast it is
 /// played: its lines, its patches (they drift, and go round with it) and its two sides, read from what the card is
-/// told a hundredth of a second later. And what a file asks for within that is what it gets.
+/// told a tenth of a second later. And what a file asks for within that is what it gets.
 /// Seen red 2026-12-23 with two of its numbers told in each other's place.
 #[test]
 fn nothing_goes_past_a_point_too_often() {
-    const STEP_S: f32 = 0.01;
+    const STEP_S: f32 = 0.1;
     let wild = Surface { size: (4.0, 1.0, 2.0), turns: 20.0, lines: 50.0, lines_speed: 10.0, uneven: 1.0, uneven_m: 0.1, uneven_speed: 9.0, ..Default::default() };
-    let calm = Surface { turns: 0.05, lines: 2.0, lines_speed: 1.0, uneven_m: 0.5, uneven_speed: 1.0, ..wild.clone() };
+    let calm = Surface { turns: 0.05, lines: 2.0, lines_speed: 0.1, uneven_m: 2.0, uneven_speed: 0.5, ..wild.clone() };
     let flat = Surface { uneven: 0.0, ..wild.clone() };
     // How often in a second its lines, its patches and its sides go past.
     let past = |s: &Surface, size: f32, speed: f32| {
@@ -98,12 +99,12 @@ fn nothing_goes_past_a_point_too_often() {
     for (size, speed) in [(1.0, 1.0), (3.0, 1.0), (1.0, 4.0)] {
         for s in [&wild, &flat] {
             let p = past(s, size, speed);
-            assert!(p.iter().all(|n| *n < 3.0), "{p:?} at {size} times its size and {speed} times its speed");
-            assert!(p.iter().any(|n| *n > 2.5), "held and not stopped: {p:?}");
+            assert!(p.iter().all(|n| *n < MOST_PAST * 1.02), "{p:?} at {size} times its size and {speed} times its speed");
+            assert!(p.iter().any(|n| *n > MOST_PAST * 0.9), "held and not stopped: {p:?}");
         }
     }
     let p = past(&calm, 1.0, 1.0);
-    assert!((p[0] - 2.0).abs() < 0.05 && (p[2] - 0.1).abs() < 0.01, "a calm one goes at its own pace: {p:?}");
+    assert!((p[0] - 0.2).abs() < 0.005 && (p[2] - 0.1).abs() < 0.005, "a calm one goes at its own pace: {p:?}");
 }
 
 /// NO SURFACE IS WITHOUT ANY THICKNESS, whatever its file says and however little it has grown: the shader

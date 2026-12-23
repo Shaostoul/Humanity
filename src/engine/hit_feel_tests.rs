@@ -71,5 +71,5 @@ fn blows_never_flash_more_than_three_times_a_second() {
         }
     }
     let most = began.iter().map(|b| began.iter().filter(|c| (*b..*b + 60).contains(c)).count()).max().unwrap_or(0);
-    assert_eq!(most, 3, "in a second; {} in ten", began.len());
+    assert_eq!(most, 2, "in a second; {} in ten", began.len());
 }

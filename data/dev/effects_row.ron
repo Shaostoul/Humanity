@@ -40,10 +40,12 @@
         (name: "effects_row.row.strong", out_m: 5.15, amount: 2.5, size: 1.5, speed: 1.4, life: 1.0, light: 2.0),
     ],
 
-    // An effect that is soon over (an explosion, a spell) goes off on one stand at a time, this many
-    // seconds after the last one did. Whatever stands here, the whole screen never flashes more
-    // than three times in a second.
+    // An effect that is soon over (an explosion, a spell) goes off on one stand at a time, at the soonest this many
+    // seconds after the last one did, and not before its light is gone, so that each is seen whole. The stands
+    // within "burst_within_m" metres of you take their turns first. Whatever stands here, the whole screen never
+    // flashes more than three times in a second.
     burst_every_s: 1.6,
+    burst_within_m: 5.0,
 
     // Two portals, one by your gate and one where the street meets Main Street: (along the street, out
     // from the wall), in metres. Each shows what is at the other, and walking into one brings you out of the other. In the

@@ -61,7 +61,8 @@ pub(crate) fn frame(state: &mut EngineState, now_s: f64) {
         }
     }
     state.hit_feel.take(hits, data, feet);
-    state.pending_hit_sfx.extend(state.hit_feel.step(state.clock.dt, data, state.swings_a_thing, crate::renderer::flash_guard::may_flash));
+    let still = state.gui_state.prefs.settings.reduce_motion;
+    state.pending_hit_sfx.extend(state.hit_feel.step(state.clock.dt, data, state.swings_a_thing, || crate::renderer::flash_guard::may_flash(still)));
     let shift = state.hit_feel.shift(data, strength);
     let marks = state.hit_feel.marks(feet);
     let turn = state.home_frame().rot;

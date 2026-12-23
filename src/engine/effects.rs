@@ -256,7 +256,10 @@ pub(crate) fn frame(state: &mut EngineState, dt: f32, ground: Option<Ground>) {
     lasting(state, ground);
     once(state, ground, dt);
     let still = state.gui_state.prefs.settings.reduce_motion;
-    let sounds = state.effects.player.step(dt, still, &mut state.particle_system, &mut flash_guard::may_flash);
+    let (seen_from, eye) = (frames(state), state.camera.position);
+    let lamps = crate::renderer::effect_levels::level(&state.gui_state.prefs.settings.effects).lamps;
+    state.effects.player.keep_lamps(still, &seen_from, eye, lamps);
+    let sounds = state.effects.player.step(dt, still, &mut state.particle_system, &mut flash_guard::may);
     let eyes = eyes(state, ground);
     for (play, sound, place) in sounds {
         let Some(away) = eyes(place.space).map(|eye| eye.distance(place.at)) else { continue };

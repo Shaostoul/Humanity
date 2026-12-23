@@ -33,6 +33,7 @@ use serde::Deserialize;
 use crate::engine::state::EngineState;
 use crate::gui::effects_row::{effect_name, ms_words, OpenStand, RowAsk, Shown as Now};
 use crate::gui::screen_surface::ScreenSurface;
+use crate::renderer::flash_guard;
 use crate::renderer::effect_player::{EffectPlayer, Place, PlayId, Scale};
 use crate::renderer::mesh::Mesh;
 use crate::renderer::particles::{EffectDefs, EmitterDef, EmitterId, Space};
@@ -133,6 +134,7 @@ struct Plan {
     spacing_m: f32,
     rows: Vec<Row>,
     burst_every_s: f32,
+    burst_within_m: f32,
     stand: Block,
     reach_m: f32,
     hear_within_m: f32,
@@ -316,6 +318,8 @@ pub(crate) struct EffectsRow {
     /// The next stand a blow is shown on, and when.
     next_strike: usize,
     strike_wait_s: f32,
+    /// A blow was the last: a burst is next.
+    struck: bool,
     words_wait_s: f32,
     drawn: Option<Drawn>,
     block_material: Option<usize>,
@@ -494,8 +498,8 @@ pub(crate) fn frame(state: &mut EngineState, dt: f32) {
     lay_out(state, street);
     asks(state);
     edits(state);
-    bursts(state, dt);
     strikes(state, dt);
+    bursts(state, dt, eye);
     measure(state);
     prompt(state);
 }
@@ -647,17 +651,22 @@ fn edits(state: &mut EngineState) {
     }
 }
 
-/// The bursts take turns: one stand at a time, and only when the whole screen may flash
-/// (renderer/flash_guard.rs).
-fn bursts(state: &mut EngineState, dt: f32) {
+/// The bursts take turns: one stand at a time, first those by the player, and each only when nothing flashes on the
+/// screen any more, so that it is seen whole (renderer/flash_guard.rs).
+fn bursts(state: &mut EngineState, dt: f32, eye: Vec3) {
+    let still = state.gui_state.prefs.settings.reduce_motion;
     let row = &mut state.effects_row;
     row.burst_wait_s -= dt;
-    if row.burst_wait_s > 0.0 || state.gui_state.world_dev.effects_row.stopped {
+    if row.burst_wait_s > 0.0 || state.gui_state.world_dev.effects_row.stopped || !flash_guard::is_quiet() {
         return;
     }
     let Some(plan) = &row.plan else { return };
     let (defs, player) = (&state.particle_system.defs, &mut state.effects.player);
-    let waiting: Vec<usize> = (0..row.stands.len()).filter(|i| goes_off(defs, player, &row.stands[*i])).collect();
+    row.struck = false;
+    let mut waiting: Vec<usize> = (0..row.stands.len()).filter(|i| goes_off(defs, player, &row.stands[*i])).collect();
+    if waiting.iter().any(|i| row.stands[*i].foot.distance(eye) < plan.burst_within_m) {
+        waiting.retain(|i| row.stands[*i].foot.distance(eye) < plan.burst_within_m);
+    }
     if waiting.is_empty() {
         return;
     }
@@ -665,7 +674,7 @@ fn bursts(state: &mut EngineState, dt: f32) {
     let s = &mut row.stands[i];
     match &mut s.plays {
         Plays::Particles(id) => {
-            if !crate::renderer::flash_guard::may_flash() {
+            if !flash_guard::may_flash(still) {
                 return;
             }
             state.particle_system.burst(*id);
@@ -680,7 +689,7 @@ fn bursts(state: &mut EngineState, dt: f32) {
     row.burst_wait_s = row.plan.as_ref().map_or(1.6, |p| p.burst_every_s.max(0.4));
 }
 
-/// What a shield does when it is struck, shown at its stands: one after another, from all sides in turn.
+/// What a shield does when it is struck, shown at its stands: one after another, from all sides, in turn with the bursts.
 fn strikes(state: &mut EngineState, dt: f32) {
     let still = state.gui_state.prefs.settings.reduce_motion;
     let row = &mut state.effects_row;
@@ -688,12 +697,13 @@ fn strikes(state: &mut EngineState, dt: f32) {
     let every = |s: &Stand| plan.effects.get(&s.effect).map_or(0.0, |e| e.hit_every_s);
     let struck: Vec<(PlayId, f32)> = row.stands.iter().filter_map(|s| if let Plays::File(Some(id)) = s.plays { Some((id, every(s))) } else { None }).filter(|s| s.1 > 0.0).collect();
     row.strike_wait_s -= dt;
-    if row.strike_wait_s > 0.0 || struck.is_empty() || state.gui_state.world_dev.effects_row.stopped {
+    if row.strike_wait_s > 0.0 || row.struck || struck.is_empty() || !flash_guard::is_quiet() || state.gui_state.world_dev.effects_row.stopped {
         return;
     }
     let (id, every) = struck[row.next_strike % struck.len()];
     let (sin, cos) = (row.next_strike as f32 * 2.4).sin_cos();
-    state.effects.player.hit(id, Vec3::new(cos, 0.5, sin), still, &mut crate::renderer::flash_guard::may_flash);
+    state.effects.player.hit(id, Vec3::new(cos, 0.5, sin), still, &mut flash_guard::may);
+    row.struck = true;
     row.next_strike += 1;
     row.strike_wait_s = (every / struck.len() as f32).max(0.4);
 }
