@@ -19,7 +19,7 @@ Main Street runs at about 50 frames a second at the operator's screen size, 20 m
 | When | What is added | Graphics card | Processor | Memory | Sent to others |
 |---|---|---|---|---|---|
 | **An ordinary day at a stop** | a glow on the roof's bars right overhead | **under 0.05 ms** (estimate) | nothing | nothing | one word, when the ship arrives or leaves |
-| **Power lost, some ground dim** | each surface looks up how bright its ground is | **0.1 to 0.2 ms** (estimate); 0.2 is the budget | nothing worth counting: three numbers change with the power | about 50 KB, written once | one number a ring, when a reactor stops or starts |
+| **Power lost, some ground dim** | each surface looks up how bright its ground is | **about 0.1 ms** (estimate); 0.2 is the budget | nothing worth counting: three numbers change with the power | one picture of the floor, 26 MB of video memory, only while a ring is dim | one number a ring, when a reactor stops or starts |
 | Simplified graphics, power lost | the whole floor takes its average light | nothing | nothing | nothing | the same |
 
 **Why an ordinary day is nearly free.** Inside a ring the game already lights everything from straight overhead by its own clock,
@@ -27,9 +27,9 @@ whatever is outside (`data/ship/sunline.ron`). Lamps that make the same day from
 light, shadow, picture or pass. **So never build them as lights:** there are 9.6 million a ring, and none of them may
 enter the light list, the shadow atlas or the room probes.
 
-**Where the 0.1 to 0.2 ms comes from.** Four looks fewer a pixel into the view from above saved about 0.2 ms on level ground
-(ship-generator.md, 3f). The dim ground takes five reads of a table, and a read is cheaper than such a look. It is an estimate
-until rung 2 measures it.
+**Where the 0.1 ms comes from.** Four looks fewer a pixel into the view from above saved about 0.2 ms on level ground
+(ship-generator.md, 3f). The dim ground takes one look into a picture, and the sum that finds where on the floor it is. It is
+an estimate until rung 2 measures it.
 
 **The trap to avoid.** A shader's registers are set by its longest path, taken or not: 16 more once cost 0.15 ms
 with the feature switched off (`shadow_atlas_view`, 00-bindings-vertex.wgsl). So the dim ground's lookup
@@ -86,34 +86,38 @@ where a ring has 35.
   the beds light 643 m2 a home, for 268 m2 of beds; the trees take 370 m2 more.
 - **"Daylight" in the table is what the lamps over a place give,** and some of it lands on the dark ground beside. With
   everything else dim, the beds alone keep about four fifths of the day's light, and the beds, trees and bushes
-  together six sevenths. Lighting 2 m more all round them gives 99%, for 17 reactors instead of 13.
+  together six sevenths. Lighting 2 m more all round them gives 99%, for 18 reactors instead of 13.
 - **A dim street is not quite as dark as its lamps.** The lit gardens overhead, on the ring's far side, add about as much again:
   800 to 1,000 lux in all, 30 to 40 times darker than daylight.
 - **An evening or a night never shows it:** 10 lux takes almost no power.
 
 ## 5. How to draw the dim ground
 
-One table, read by everything, near and far. It is written once, when a ring is drawn, and only three numbers change with
-the power: how bright each kind of ground is drawn.
+**One picture of the ring's whole floor,** seen from above, a square every 2 m. Everything reads it, near and far.
 
-1. **A small map of each garden:** 17 x 28 squares of 2 m, and for each square two numbers: how much of its light comes from lamps over
-   beds, and how much from lamps over trees. Made from the garden plan by lamps.js's rule: a lamp counts as over a bed
-   if any of the bed is in its square; then blurred by the beam's patch.
-2. **Which garden stands on each plot.** The far floor already has this table (`plot_floor.rs`, `plot_spot` in
-   90-fragment-main.wgsl), but it leaves the homes drawn as themselves empty. Here they need their garden too, or Main
-   Street itself would have no map.
-3. **Where it goes:** `shadow_table` (group 0, binding 10), at a fixed place past what the shadows rewrite each frame. Both the
-   world's shader and `plant_impostor.wgsl` are given that group, so plants drawn 600 m off dim with the ground they
-   stand on. Store whole numbers up to 2^24 in its floats, never raw bits, which a graphics card may alter. Ask Light and
-   surfaces first, since they keep that buffer.
-4. **Every surface looks up where it stands:** its plot, that plot's garden, then the four squares round it, evenly between them. A
-   person walks out of a lit garden into a dim street. The table's first rows say where the eye stands on the grid, so
-   the sums stay small numbers near the camera.
+1. **What it holds.** For each square two numbers: how much of its light comes from lamps over beds, and how much from lamps over trees;
+   the rest is from lamps over the lawns and streets. Three numbers beside it say how bright each kind of ground is drawn, and
+   only those change with the power.
+2. **How it is made,** once, off the main thread, when a ring first goes dim. Lay every plot's garden on the floor: the far plots' as the
+   floor's own table deals them (`plot_floor.rs`), the drawn homes' as they stand, your own garden's as you planted it, with each
+   greenhouse's own beds. A lamp counts as over a bed if any of the bed is in its 2 x 2 m (lamps.js's rule). Then
+   blur it by the beam's patch. When a garden changes, only the squares round it are written again.
+3. **Its size:** the floor is 14,363 m round and 2,670 m long, so 7,182 x 1,335 squares, inside the 8,192 every card must take. Two
+   bytes a square and its smaller copies come to 26 MB. It joins up with itself round the ring, so sample it with repeat that way.
+4. **Every surface looks up where it stands,** one look, evened out by the card between squares. A person walks out of a lit garden into
+   a dim street, and light spills over a fence into the road as it should. Far gardens take the smaller copies, so nothing shimmers.
+   Work from where the eye stands on the floor, so the sums stay small numbers near the camera.
 5. **Two lights are multiplied by it:** the light from overhead, and the light that the ground beside you sends back up
    (`ring_env`'s from-below part). The light from the ring's far side takes the whole floor's average. With the average for
    both, a house front on a dim street would shine brighter than the street.
-6. **The far floor's own pictures** can carry the same two numbers in the alpha channels of `surface` and `light`, which nothing uses
-   (`plot_bake` writes 255 there), so they shrink as smoothly as the pictures do.
+6. **Both shaders need it:** the world's and `plant_impostor.wgsl`, which draws plants as far as 600 m. They share the camera's group
+   (group 0), so it goes there, and the test in plant_impostors.rs that binds that group by hand needs it too. **It takes the
+   15th of the 16 pictures the world's shader may read.** Ask Light and surfaces before taking it.
+
+**If that place cannot be spared:** one small map for each garden, in the `shadow_table` both shaders already read, found by the plot
+a surface stands on. It needs no picture and about 100 KB, but nine reads instead of one, a margin of three squares with the neighbours'
+light added so nothing is cut off at a plot's edge, and special cases for the mall (two cells) and your own garden. That buffer
+is also made anew, empty, whenever it grows (`write_shadow_table`), so the maps would have to be written again each time.
 
 Not by material: lettuce would then glow beside black soil, and a person in a lit garden would be dark.
 
@@ -151,7 +155,8 @@ Not by material: lettuce would then glow beside black soil, and a person in a li
 
 **Rung 2 is done when:**
 - The Dev card has "Reactors running", 0 to 35, and at 28, 21, 14, 12 and 8 each kind of ground is as light as section 4 says.
-- On Main Street the drawn homes, their plants and the far gardens all dim alike, and no step shows between them.
+- On Main Street the drawn homes, their plants and the far gardens all dim alike, no step shows between them, and no line
+  shows where one plot ends and the street begins.
 - Dim costs no more than 0.2 ms on Main Street, and an ordinary day costs what it did before this rung.
 - Changing a line of `data/ship/lamps.ron` while the game runs changes the street.
 
