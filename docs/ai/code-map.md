@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2301 Rust files (1,075,073 lines) under `src/` and `crates/*/src/`; 233 JavaScript files (140,896 lines) under `web/`.
+2302 Rust files (1,075,085 lines) under `src/` and `crates/*/src/`; 233 JavaScript files (140,896 lines) under `web/`.
 
 ## Folders
 
@@ -80,7 +80,7 @@
 - `src/gui/pages/game_market/` (1 files): PLAY'S MARKET (2026-12-20, docs/design/top-menu-and-game-pages.md section 10, the fourth of Play's pages): trading game items with other...
 - `src/gui/pages/how_to/` (6 files): The How-to page (docs/design/how-to.md, increment 1, 2026-10-23): step-by-step procedures for real life and for this app, from data/how_t...
 - `src/gui/pages/library/` (7 files): Library: the in-app home for everything you READ.
-- `src/gui/pages/maps/` (35 files): The Maps page: one page, four views (Planet, Solar System, Galaxy, Night Sky), drawn by `draw` from `GuiState.tools.maps` (`gui/state_typ...
+- `src/gui/pages/maps/` (36 files): The Maps page: one page, four views (Planet, Solar System, Galaxy, Night Sky), drawn by `draw` from `GuiState.tools.maps` (`gui/state_typ...
 - `src/gui/pages/maps/planet_view/` (3 files): The Maps page's Planet view: a named place on the real Earth, its OpenStreetMap roads, buildings and water drawn GPS-map style from the i...
 - `src/gui/pages/menu/` (15 files): THE MENU PAGE (docs/design/navigation-redesign.md section 4, rung 2, 2026-11-30): every page of the app in one list, from the operator's...
 - `src/gui/pages/music/` (21 files): THE MUSIC PAGE (docs/design/music-page.md; the operator, 2026-11-13: "a dedicated music page to try infinite seeds and variations and gen...
@@ -1503,11 +1503,11 @@
 - `camera.rs` (530): The Maps page's camera (Maps increment 1, docs/design/maps-zoom-to-anything.md section 5.1): an ANCHOR (you, a body, or a fixed point) and the camera's offset from it, a zoom from 10 m to 1e14 m, a... Main items: MapAnchor, MapFrame, FlyTo, MapCamera, MapPose, FlyPath, MapProjector, ship_frame_weight (+16 more).
 - `controls.rs` (124): The Maps camera's controls (Maps increment 1): the mouse and the Home key, the follow row over the canvas (Back to me, Stop following, Open where I left it), and the per-frame advance of a flight a...
 - `diagram.rs` (115): The Maps page's DIAGRAM mode (Maps increment 2, decision 5 of docs/design/maps-zoom-to-anything.md, accepted 2026-10-20): the simplified mode of the dual-mode rule, the textbook orrery. Main items: radial_au, helio_au, display_radius_m, near_offset.
-- `directions.rs` (215): DIRECTIONS ABOARD (Maps increment 4; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"): the way to a find over the ship's ways (`humanity_ship::route`), the words a pers... Main items: distance_words, walk_words, leg_words, directions, way_from, refresh_ways, ARRIVED.
+- `directions.rs` (167): DIRECTIONS ABOARD (Maps increment 4; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"): the way to a find over the ship's ways (`humanity_ship::route`) and the words a p... Main items: distance_words, walk_words, leg_words, directions, way_from, refresh_ways, ARRIVED.
 - `galaxy_view.rs` (380): The Maps page's Galaxy view: the real HYG catalog (`data/stars-map.bin`) drawn top-down around Sol at light-year scale, with the curated nearby list as the fallback when the catalog file is missing.
 - `labels.rs` (155): Names on the Solar System view (Maps increment 2, docs/design/maps-zoom-to-anything.md 5.5): every body's name goes through the map label placer (`widgets/label_placer.rs`, already used by the Gala... Main items: LabelOffer, priority, offered, place_and_paint, paint_with_halo.
 - `lineup_view.rs` (818): The Maps page's COMPARE SHIPS view: every order in data/ship/orders/ side by side, cut in half along its spin axis and painted flat in its parts' zone colours (docs/design/ship-generator.md, sectio... Main items: LineupState, tab, draw_lineup_view.
-- `mod.rs` (342): The Maps page: one page, four views (Planet, Solar System, Galaxy, Night Sky), drawn by `draw` from `GuiState.tools.maps` (`gui/state_types/maps.rs`). Main items: MapView, draw.
+- `mod.rs` (343): The Maps page: one page, four views (Planet, Solar System, Galaxy, Night Sky), drawn by `draw` from `GuiState.tools.maps` (`gui/state_types/maps.rs`). Main items: MapView, draw.
 - `night_sky.rs` (257): The Maps page's Night Sky view: the celestial sphere from Earth on an RA/Dec grid, the bright-star catalog and the constellation figures (their myths, seasons and key stars on hover).
 - `numbers.rs` (43): How the Maps page writes its numbers and names: distances in km, thousands with commas, a body's name with its first letter capitalised.
 - `orbits.rs` (279): The Maps page's ORBIT LINES (Maps increment 2, docs/design/maps-zoom-to-anything.md 5.4), the "bunch of lines" of the operator's 2026-10-20 note made into something that reads as motion: Main items: OrbitSample, sample_adaptive, trail_alpha, size_fade, scale_fade, add_polyline, TRAIL_FLOOR.
@@ -1515,6 +1515,7 @@
 - `panes.rs` (47): The Solar System view's columns one at a time, where they do not fit side by side (2026-12-07).
 - `planet_view.rs` (431): The Maps page's Planet view: a named place on the real Earth, its OpenStreetMap roads, buildings and water drawn GPS-map style from the installed whole-Earth map packs (`data/maps/packs/*.hmpack`,... Main items: cut_places_now.
 - `room_names.rs` (7): Which rooms the Map page's ship view names (maps increment 3; split out of ship_view.rs on 2026-11-21, which is at its size budget).
+- `route_line.rs` (58): THE ROUTE'S LINE on the ship's decks (Maps increment 4; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"): the way directions.rs found, drawn over the rooms, and a pin o...
 - `scene.rs` (142): The Maps page's SCENE: where everything is for one draw (Maps increment 1, moved out of `camera.rs` in increment 2 when the Diagram joined it). Main items: MapScene.
 - `search.rs` (217): FIND AND DIRECTIONS ABOARD (Maps increment 4, rungs 1 and 2, 2026-12-20; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"). Main items: choose, clear, search, guide_me.
 - `ship_view.rs` (402): The Maps page's SHIP VIEW (Maps increment 3, "into the ship, deck by deck", docs/design/maps-zoom-to-anything.md 5.7). Main items: picker_shown, shown_level, plan_shown, pick_level, set_plan, back_to_me, rooms_on_level, tiles_wanted (+3 more).

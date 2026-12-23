@@ -1,22 +1,19 @@
 //! DIRECTIONS ABOARD (Maps increment 4; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your
-//! way aboard"): the way to a find over the ship's ways (`humanity_ship::route`), the words a person
-//! reads for it, and its line on the decks. The Map's Find panel (search.rs) and Guide me
+//! way aboard"): the way to a find over the ship's ways (`humanity_ship::route`) and the words a person
+//! reads for it; its line on the decks is route_line.rs. The Map's Find panel (search.rs) and Guide me
 //! (engine/guide.rs) both ask here.
 
-use egui::{Pos2, Shape, Stroke, Vec2};
-use glam::{DVec3, Vec3};
+use glam::Vec3;
 use humanity_core::i18n::tf;
 use humanity_ship::finds::{self, Find};
 use humanity_ship::levels::ShipLevel;
 use humanity_ship::route::{By, Goal, Leg, Ways};
 use humanity_ship::ship_structure::ShipStructure;
 
-use crate::gui::state_types::{InTram, MapDirections, MapsState};
-use crate::gui::theme::Theme;
+use crate::gui::state_types::{InTram, MapDirections};
 use crate::gui::GuiState;
 
-use super::camera::MapProjector;
-use super::search::{aboard, shown};
+use super::search::aboard;
 
 /// Standing in no place's box (a doorway), you are at the nearest place this near, metres.
 const NEAR_M: f32 = 2.0;
@@ -26,8 +23,6 @@ const ARRIVED_M: f32 = 2.0;
 pub(crate) const ARRIVED: &str = "maps.find.arrived";
 /// How far over a floor its level is looked up, metres: over the hair a floor's height rounds by.
 pub(super) const ON_FLOOR_M: f32 = 0.1;
-/// How far above its floor the route is drawn, metres: over the rooms' fills.
-const ROUTE_LIFT_M: f64 = 0.06;
 
 /// A distance as a person reads it: metres to a kilometre, then kilometres to one place, a half
 /// rounded up (1.25 km reads "1.3 km"), as the website's `distanceWords` reads it. Not `{:.1}`,
@@ -168,47 +163,4 @@ pub(crate) fn refresh_ways(state: &mut GuiState) {
     }
     find.ways = Some(Ways::build(ship, &now.footprints, &[]).0);
     find.ways_of = Some(now);
-}
-
-/// THE ROUTE on the decks, from where you stood to the find, and a pin where the find is. The part of
-/// it on the level shown is drawn full and the rest faint and thin, so a way that goes down in a lift
-/// reads as going on below; with the whole ship shown it is all full.
-pub(super) fn draw_route(paint: &egui::Painter, theme: &Theme, proj: &MapProjector, maps: &MapsState) {
-    let (Some(me), Some(find)) = (maps.me.as_ref().filter(|_| shown(maps)), maps.find.chosen.as_ref()) else { return };
-    let on_screen = |p: Vec3, lift: f64| proj.project(me.ship_to_world(DVec3::new(p.x as f64, p.y as f64 + lift, p.z as f64))).map(|(q, _)| q);
-    if let Some(MapDirections::Walk { line, .. }) = &maps.find.directions {
-        let shown = super::ship_view::shown_level(maps);
-        for (full, run) in route_runs(line, shown) {
-            let pts: Vec<Pos2> = run.iter().filter_map(|p| on_screen(*p, ROUTE_LIFT_M)).collect();
-            if pts.len() < 2 {
-                continue;
-            }
-            if full {
-                paint.add(Shape::line(pts.clone(), Stroke::new(7.0_f32, theme.bg_panel())));
-                paint.add(Shape::line(pts, Stroke::new(4.0_f32, theme.accent())));
-            } else {
-                paint.add(Shape::line(pts, Stroke::new(2.0_f32, theme.accent().gamma_multiply(0.45))));
-            }
-        }
-    }
-    if let Some(at) = on_screen(find.at, ROUTE_LIFT_M) {
-        paint.circle_filled(at, 7.0, theme.accent());
-        paint.circle_stroke(at, 10.0, Stroke::new(2.0_f32, theme.bg_panel()));
-        super::labels::paint_with_halo(paint, theme, at + Vec2::new(12.0, -8.0), find.name.clone(), theme.map_label_size, theme.map_label());
-    }
-}
-
-/// A route's line in runs, each with whether it is on the level `shown` (a stretch is when both its
-/// ends are; with no level shown, the whole ship, every stretch is). Consecutive runs share the point
-/// they meet at, so the line has no gap. The website's twin: ship-find.js `runs`.
-pub(super) fn route_runs(line: &[(Vec3, i32)], shown: Option<i32>) -> Vec<(bool, Vec<Vec3>)> {
-    let mut out: Vec<(bool, Vec<Vec3>)> = Vec::new();
-    for w in line.windows(2) {
-        let full = shown.is_none_or(|s| w[0].1 == s && w[1].1 == s);
-        match out.last_mut() {
-            Some((f, run)) if *f == full => run.push(w[1].0),
-            _ => out.push((full, vec![w[0].0, w[1].0])),
-        }
-    }
-    out
 }
