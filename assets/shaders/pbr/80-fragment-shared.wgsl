@@ -430,7 +430,7 @@ var<private> g_pictured: f32 = 0.0;
 const RING_SLABS_M: f32 = 1.25;
 var<private> g_floor_lift: f32 = 0.0;
 
-// WHAT THE GROUND IN FRONT OF A POINT SENDS UP, over the whole floor's average: paving over four of
+// WHAT THE GROUND IN FRONT OF A POINT SENDS UP, over the whole floor's average: paving over two of
 // it, a garden about one. The squares of ground round the eye (humanity_ship::ring_ground) follow the
 // views in the shadow table, four a row, after two rows of head at `first` (0: none): where the eye is
 // among them, a square's side and the largest ratio they hold; and that eye, which is the main
