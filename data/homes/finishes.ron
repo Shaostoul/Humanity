@@ -34,6 +34,11 @@
 // solar tiles lie on far less. A roof of sedum grows in 6 to 15 cm of light soil and is laid nearly
 // flat. A hedge clipped low is kept about half a metre thick; a dry-stone field wall is 60 to 70 cm
 // at its foot for 1.2 m of height, so 50 for one of 0.9 m. The tints are judgement: lime paints, linseed oil paints and earth colours.
+//
+// A house stands half in the shade of the ring's own frames, and a dark paint on a whole wall reads
+// as black there. So every paint a neighbour's wall or fence is dealt throws back at least as much
+// light as brick does (the test `no_neighbours_wall_or_fence_reads_as_black_in_the_shade` holds it).
+// Charcoal does not: it is for frames, and for whoever picks it.
 (
     walls: [
         (id: "timber_boards", name: "Timber boards", look: "timber_boards"),
@@ -62,17 +67,17 @@
     trim: (id: "frames", name: "Frames and edges", look: "painted_timber", painted: true),
     // sRGB, 0 to 255.
     tints: [
-        (id: "barn_red", name: "Barn red", colour: (124, 44, 36)),
+        (id: "barn_red", name: "Barn red", colour: (168, 66, 50)),
         (id: "bone", name: "Bone", colour: (228, 222, 204)),
         (id: "charcoal", name: "Charcoal", colour: (58, 60, 62)),
         (id: "mist_blue", name: "Mist blue", colour: (142, 166, 176)),
-        (id: "moss", name: "Moss", colour: (84, 100, 58)),
+        (id: "moss", name: "Moss", colour: (108, 128, 72)),
         (id: "ochre", name: "Ochre", colour: (192, 142, 64)),
-        (id: "plum", name: "Plum", colour: (92, 56, 74)),
+        (id: "plum", name: "Plum", colour: (146, 92, 120)),
         (id: "sage", name: "Sage", colour: (150, 162, 134)),
-        (id: "slate_blue", name: "Slate blue", colour: (72, 94, 116)),
+        (id: "slate_blue", name: "Slate blue", colour: (96, 124, 150)),
         (id: "straw", name: "Straw", colour: (214, 190, 126)),
-        (id: "teal", name: "Teal", colour: (44, 104, 104)),
+        (id: "teal", name: "Teal", colour: (48, 128, 126)),
         (id: "terracotta", name: "Terracotta", colour: (176, 94, 62)),
     ],
     roof_shapes: [

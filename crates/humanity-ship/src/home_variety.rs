@@ -704,6 +704,41 @@ mod tests {
         }
     }
 
+    /// NO NEIGHBOUR'S WALL OR FENCE READS AS BLACK IN THE SHADE (2026-12-23, home-grid.md 13.1; the
+    /// operator asked why some houses are painted charcoal). Half of a house is shaded by the ring's
+    /// frames, and there brick still shows as brick while charcoal does not. So of every paint a recipe
+    /// deals to a painted wall or fence, as much light comes back as of the brick; and charcoal stays
+    /// among the paints a person picks from.
+    #[test]
+    fn no_neighbours_wall_or_fence_reads_as_black_in_the_shade() {
+        let f = Finishes::load(&data()).expect("data/homes/finishes.ron");
+        let light = |(r, g, b): (u8, u8, u8)| {
+            let [r, g, b] = [r, g, b].map(crate::plot_bake::srgb_to_linear);
+            crate::pipe_marking::relative_luminance([r, g, b, 1.0])
+        };
+        let brick = light(crate::ship_looks::ShipLooks::load(&data()).expect("data/ship/looks.ron").of("brick_slips").colour);
+        let (mut seen, mut dark) = (0, Vec::new());
+        for e in std::fs::read_dir(data().join(VARIETY_DIR)).expect("data/homes/variety exists").filter_map(Result::ok).filter(|e| e.path().extension().is_some_and(|x| x == "ron")) {
+            let kind = e.path().file_stem().unwrap().to_string_lossy().into_owned();
+            let r = Recipe::load(&data(), &kind).unwrap_or_else(|| panic!("{kind}.ron loads"));
+            let dealt = |choice: &str| r.choices.iter().filter(|c| c.choice == choice).flat_map(|c| &c.options).filter(|o| o.weight > 0.0).collect::<Vec<_>>();
+            for (choice, rows) in [(WALLS_CHOICE, &f.walls), (FENCE_CHOICE, &f.fences)] {
+                for on in dealt(choice).into_iter().filter(|o| rows.iter().any(|r| r.id == o.pick && r.painted)) {
+                    for paint in dealt(TINT_CHOICE).into_iter().filter(|p| !p.unless.iter().any(|(c, o)| c == choice && *o == on.pick)) {
+                        let t = f.tints.iter().find(|t| t.id == paint.pick).expect("a paint of finishes.ron");
+                        seen += 1;
+                        if light(t.colour) < brick {
+                            dark.push(format!("{} on the {choice} {}: {:.1}%", t.id, on.pick, light(t.colour) * 100.0));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(seen > 0, "no recipe paints a wall");
+        assert!(dark.is_empty(), "darker than brick ({:.1}%) in {:?}", brick * 100.0, dark);
+        assert!(f.tint("charcoal").is_some(), "charcoal is still a paint to pick");
+    }
+
     /// NEIGHBOURS DO NOT MATCH (the operator, 2026-12-22: "clone to all the other plots with a bit of
     /// variation so it's not all exactly the same"). Over a ring of 4,000 homes, fewer than one pair
     /// in 20 standing side by side or back to back share both their walls and their roof, and fewer
