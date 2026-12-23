@@ -27,10 +27,10 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2026-12-22, a server that serves the website itself allows calls (BUG-682)
+### 2026-12-22, a server can serve the website itself, calls included (BUG-682, BUG-684)
 
-It forbade its own pages the microphone and the camera. BUGS.md updated in the commit. To check: SELF-HOSTING.md
-(`client/` folder) may say that a browser gives them only over https, or on localhost.
+From a `client/` folder, with no nginx. Its menu links gave the front page, and its pages were forbidden the
+microphone and the camera. Updated in the commit: BUGS.md, SELF-HOSTING.md. To check: tor-onion-service.md (`client/`).
 
 ### 2026-12-22, "The first attack on the ship" (alien invasions rung 2, alien-invasions.md section 10)
 

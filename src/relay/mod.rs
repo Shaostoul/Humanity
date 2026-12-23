@@ -134,6 +134,8 @@ pub mod owner_only;
 /// A file posted in a members-only room, served to that room's readers alone; room tickets for
 /// the website (BUG-282, 2026-11-07).
 pub mod upload_rooms;
+/// The website, when this server serves it itself.
+mod website;
 /// Server→Services privilege bridge (v0.262.16). Tightly-allowlisted
 /// daemon start/stop for operator feature control. SECURITY-SENSITIVE —
 /// see the module docs; the allowlist is the trust boundary.
@@ -1683,10 +1685,7 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
                 .layer(middleware::from_fn_with_state(state.clone(), upload_rooms::gate)),
         )
         .route("/api/uploads/room-ticket", post(upload_rooms::room_ticket))
-        .fallback_service(
-            tower_http::services::ServeDir::new("client")
-                .fallback(tower_http::services::ServeFile::new("client/index.html")),
-        )
+        .fallback_service(website::website("client"))
         // The capability gate sits INSIDE security_headers on purpose: layers
         // added later wrap earlier ones, so security_headers is the outer one
         // and its headers land on the 403 refusal too.

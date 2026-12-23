@@ -11002,3 +11002,16 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `(self)` for both in `set_security_headers` (`src/relay/mod.rs`): the server's own pages may ask the person,
   and a page of anybody else's shown inside one may not.
 - **Held by**: `the_servers_own_pages_may_ask_for_the_microphone_and_the_camera` in `src/relay/mod.rs`.
+
+## BUG-684: a server that serves the website itself showed the front page for every page (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: by the bug lane, while checking BUG-682. The live site is not affected: there nginx finds the pages.
+- **Seen**: `/library`, `/settings` and every other link in the menu opened the front page.
+- **Cause**: the site's links name a page without its `.html`. nginx adds it (`try_files $uri $uri.html`); the server's
+  own file service does not, and it answers a name it does not find with the front page.
+- **Fix**: `src/relay/website.rs` looks for the page's file first, as nginx does. The self-hosting guide now lays the
+  folder out with the script the live site uses (`scripts/sync-web-root.sh`); it said to copy `web/`, which puts the
+  pages where no link finds them.
+- **Held by**: `a_page_opens_by_its_name` in that file, which also asks for files outside the folder and gets none.
+- **Checked** with a real server on this computer and the site laid out by that script (with a stand-in for its
+  `rsync`, which Windows lacks): asked for by name, 48 pages of 48 came, and 1 of 48 from the server before.
