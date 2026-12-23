@@ -366,6 +366,7 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("alerts.test", |s, c, i| boxed(alerts::test(s, c, i))),
     ("attack.status", |s, c, i| boxed(attacks::status(s, c, i))),
     ("attack.drill", |s, c, i| boxed(attacks::drill(s, c, i))),
+    ("attack.start", |s, c, i| boxed(attacks::start(s, c, i))),
     ("attack.stop", |s, c, i| boxed(attacks::stop(s, c, i))),
     ("channels.list", |s, c, i| boxed(channels::list(s, c, i))),
     ("channels.access", |s, c, i| boxed(channels::access(s, c, i))),

@@ -14,7 +14,7 @@ use glam::{Quat, Vec3};
 use humanity_core::vertex::Vertex;
 use humanity_systems::attack_guns::{self as guns, Gun, GunIs, GunNow, Guns, Hand};
 use humanity_systems::attack_jobs::Target;
-use humanity_systems::attacks::{self, AttackGround, Attack, Ways};
+use humanity_systems::attacks::{self, AttackGround, Attack, Ways, Who};
 
 use crate::engine::state::EngineState;
 use crate::gui::areas::world::{GunView, JobView};
@@ -43,9 +43,12 @@ const LET_GO_M: f32 = REACH_M + 0.3;
 /// own body looks meanwhile (yaw, pitch).
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct AtGun {
-    id: String,
+    pub(crate) id: String,
     wants: (f32, f32),
     body: (f32, f32),
+    /// What they asked of it in this frame, for a server it is on; and its hits so far there, which train them.
+    pub(crate) hand: Option<Hand>,
+    hits: u32,
 }
 
 /// The meshes and materials of a guard gun, made once: the mount, the gun, the lamp, and the paint, the lamp
@@ -88,18 +91,34 @@ pub(crate) fn at_cabinet(state: &EngineState, now: &Attack, ways: &Ways, ground:
     all.over(&now.way).find(at_it).map(|g| g.id.clone())
 }
 
-/// Can whoever stands at `target` aim it themselves: is it a gun's cabinet, and is that gun on, if only resting?
-/// In a server's world nobody can yet (rung 5d): it guards by itself there.
-pub(crate) fn can_aim(a: &attacks::Attacks, target: &Target) -> bool {
-    let Target::Gun(id) = target else { return false };
-    !a.told && matches!(GunIs::of(a.now.as_ref().and_then(|n| n.guns.get(id))), GunIs::On | GunIs::Hot)
+/// Can whoever stands at `target` aim it themselves: is it a gun's cabinet, and is that gun on, if only resting? Then
+/// the words for it: on a server somebody else, not `me`, can be aiming it.
+pub(crate) fn can_aim(a: &attacks::Attacks, target: &Target, me: Who) -> Option<Aim> {
+    let Target::Gun(id) = target else { return None };
+    let gun = a.now.as_ref()?.guns.get(id)?;
+    matches!(GunIs::of(Some(gun)), GunIs::On | GunIs::Hot).then(|| if gun.manned.is_none_or(|w| w == me) { Aim::Free } else { Aim::Theirs })
+}
+
+/// A gun that is on, for somebody at its cabinet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Aim {
+    Free,
+    /// Somebody else is aiming it.
+    Theirs,
+}
+
+/// The number whoever runs the attack knows this person by.
+pub(crate) fn me(state: &EngineState) -> Who {
+    let told = attacks::with(&state.data_store, |a| a.told).unwrap_or(false);
+    state.net_sync.local_player().filter(|_| told).map_or(attacks::ME, Who::from)
 }
 
 /// The Use key at `target` with nothing to do to it: take a gun's controls. False when that is no gun to aim.
 pub(crate) fn take(state: &mut EngineState, target: &Target) -> bool {
     let Target::Gun(id) = target else { return false };
-    let now = attacks::with(&state.data_store, |a| if can_aim(a, target) { a.now.as_ref()?.guns.get(id).cloned() } else { None }).flatten();
-    state.at_gun = now.map(|g| AtGun { id: id.clone(), wants: (g.yaw, g.pitch), body: (state.camera.yaw, state.camera.pitch) });
+    let me = me(state);
+    let now = attacks::with(&state.data_store, |a| if can_aim(a, target, me) == Some(Aim::Free) { a.now.as_ref()?.guns.get(id).cloned() } else { None }).flatten();
+    state.at_gun = now.map(|g| AtGun { id: id.clone(), wants: (g.yaw, g.pitch), body: (state.camera.yaw, state.camera.pitch), hand: None, hits: g.hits });
     state.at_gun.is_some()
 }
 
@@ -120,13 +139,27 @@ pub(crate) fn hands(state: &mut EngineState) {
     let finer = gun.lens_deg / state.camera.fov_degrees.max(1.0);
     at.wants = gun.within((at.wants.0 - (look.0 - at.body.0) * finer, at.wants.1 + (look.1 - at.body.1) * finer));
     let fire = std::mem::take(&mut state.gui_state.acting.pending_swing);
+    let hand = Hand { who: attacks::ME, yaw: at.wants.0, pitch: at.wants.1, fire };
+    let me = me(state);
     let said = attacks::with(d, |a| {
         let g = a.now.as_mut()?.guns.get_mut(&at.id)?;
-        g.hand = Some(Hand { yaw: at.wants.0, pitch: at.wants.1, fire });
-        g.powered.then(|| (g.held_s > 0.0, GunIs::of(Some(&*g))))
+        // Somebody else was at it a moment sooner.
+        if g.manned.is_some_and(|w| w != me) {
+            return None;
+        }
+        g.hand = Some(hand);
+        g.powered.then(|| (g.held_s > 0.0, GunIs::of(Some(&*g)), a.told.then_some(g.hits)))
     })
     .flatten();
-    let Some((held, is)) = said else { return };
+    let Some((held, is, hits_there)) = said else { return };
+    at.hand = Some(hand);
+    // In your own world the step that fires it does this.
+    if let Some(hits) = hits_there {
+        for _ in at.hits..hits {
+            humanity_systems::skills::practice(d, guns::HIT_PRACTICE, None);
+        }
+        at.hits = hits;
+    }
     (state.camera.yaw, state.camera.pitch) = at.body;
     let key = |a| humanity_core::input::bindings::pretty_key_name(state.gui_state.prefs.keybinds.pair(a).0);
     use humanity_core::input::bindings::GameAction;

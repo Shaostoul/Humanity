@@ -30,7 +30,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::ai;
 use crate::attack_jobs::Fighting;
-use crate::attacks::{Attack, Attacker, Body, BodyIs, Sound};
+use crate::attacks::{Attack, Attacker, Body, BodyIs, Sound, Who};
 use crate::combat::damage::{DamageEvent, DamageType};
 use crate::hit_feel::{self, Hit, What};
 use crate::{det_math, words};
@@ -49,7 +49,7 @@ const HELD_S: f32 = 1.5;
 const COOL_ENOUGH: f32 = 0.5;
 const LOW: f32 = 0.34;
 /// What hitting somebody with it by hand teaches (data/skills/practice.json).
-const HIT_PRACTICE: &str = "gun.hit";
+pub const HIT_PRACTICE: &str = "gun.hit";
 
 /// data/attacks/guns.ron; its own words say what each number is.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -142,6 +142,7 @@ impl Guns {
 /// Somebody at a gun's controls: the way they want it to point, as `GunNow` has it, and whether they ask for a burst.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Hand {
+    pub who: Who,
     pub yaw: f32,
     pub pitch: f32,
     pub fire: bool,
@@ -181,9 +182,14 @@ pub struct GunNow {
     /// Whoever is at its controls, said anew for each step by what reads their hands; else it guards by itself.
     #[serde(skip)]
     pub hand: Option<Hand>,
+    /// And who was in the last step: one person at a time.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub manned: Option<Who>,
     /// Seconds left to say that it did not fire because one of ours was in its line.
-    #[serde(skip)]
     pub held_s: f32,
+    /// Where a server's points, by its last picture (`attack_seen::guns`): a person's own game turns it there.
+    #[serde(skip)]
+    pub toward: Option<(f32, f32)>,
 }
 
 /// How long a gun takes to come back from the kick of a round, seconds.
@@ -201,6 +207,22 @@ impl GunNow {
         self.yaw += dy.clamp(-most, most);
         self.pitch += dp.clamp(-most, most);
         dy.abs().max(dp.abs())
+    }
+
+    /// `dt` seconds in a person's own game, for one that is a server's: it turns to where that has it, a little faster
+    /// than it can, so it is never left behind. Under this person's own hand it turns to where they want it at once, as
+    /// the server's will.
+    pub(crate) fn play(&mut self, gun: Option<&Gun>, dt: f32) {
+        self.since_s += dt;
+        self.held_s = (self.held_s - dt).max(0.0);
+        let hand = self.hand.take();
+        let Some(gun) = gun else { return };
+        let most = gun.turn_deg_s.to_radians() * dt;
+        if let Some(h) = hand.filter(|_| self.powered) {
+            self.turn(gun.within((h.yaw, h.pitch)), most);
+        } else if let Some(to) = self.toward {
+            self.turn(to, most * 1.5);
+        }
     }
 
     /// Can it not fire for want of somebody looking after it?
@@ -348,6 +370,7 @@ pub(crate) fn step(now: &mut Attack, guns: &Guns, goal: Vec3, place: impl Fn((f3
         g.since_s += dt;
         g.held_s = (g.held_s - dt).max(0.0);
         let hand = g.hand.take();
+        g.manned = hand.map(|h| h.who);
         g.cool(gun, mode, dt);
         let cared_for = mode == Fighting::Realistic;
         if g.powered {
@@ -400,13 +423,14 @@ pub(crate) fn step(now: &mut Attack, guns: &Guns, goal: Vec3, place: impl Fn((f3
                     let turn = std::f32::consts::TAU * roll();
                     let side = dir.cross(Vec3::Y).normalize_or_zero();
                     let flies = (dir + side * off * det_math::cos(turn) + side.cross(dir) * off * det_math::sin(turn)).normalize();
-                    let struck = now.bodies.iter().filter(|b| sees(b)).filter_map(|b| {
+                    let struck = now.bodies.iter().enumerate().filter(|(_, b)| sees(b)).filter_map(|(i, b)| {
                         let (to, side) = middle(b);
-                        met(at, flies, to, side * 0.5).map(|far| (far, b))
+                        met(at, flies, to, side * 0.5).map(|far| (far, i))
                     });
-                    if let Some((_, b)) = struck.min_by(|a, b| a.0.total_cmp(&b.0)) {
+                    if let Some((_, i)) = struck.min_by(|a, b| a.0.total_cmp(&b.0)) {
                         g.hits += 1;
-                        strike(b, now.drill, gun, at, world, data);
+                        strike(&now.bodies[i], now.drill, gun, at, world, data);
+                        now.bodies[i].struck_by(h.who);
                         crate::skills::practice(data, HIT_PRACTICE, None);
                     }
                 }
@@ -469,7 +493,7 @@ fn strike(who: &Body, drill: bool, gun: &Gun, from: Vec3, world: &hecs::World, d
     }
     if let Some(Ok(mut all)) = data.get::<Mutex<Vec<(u64, DamageEvent)>>>("damage_events").map(|m| m.lock()) {
         let source_name = Some(words::t_dyn(&gun.name).to_string());
-        all.push((e.to_bits().into(), DamageEvent { damage_type: DamageType::Kinetic, amount: gun.damage, source_name, source_is_player: false, by: None }));
+        all.push((e.to_bits().into(), DamageEvent { damage_type: DamageType::Kinetic, amount: gun.damage, source_name, source_is_player: false, by: None, with: None }));
     }
 }
 

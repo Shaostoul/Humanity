@@ -14,6 +14,7 @@ use humanity_core::input::bindings::{pretty_key_name, GameAction};
 use humanity_systems::attack_jobs::{self as jobs, Fighting, Hurt, Jobs, Target};
 use humanity_systems::attacks::{self, AttackGround, Attacks, Way, Ways, ME};
 
+use crate::engine::attack_guns::{can_aim, Aim};
 use crate::engine::state::EngineState;
 use crate::gui::areas::world::JobView;
 
@@ -45,6 +46,9 @@ const PLATE_PAST_M: f32 = 0.02;
 /// chair's own label.
 const RING_UP_M: f32 = 1.65;
 
+/// What a cabinet says while somebody else is at the gun.
+const GUN_THEIRS: &str = "attack.gun_theirs";
+
 /// Every way in with its ground, and how things stand; None in a world that has no attacks.
 fn at_the_ways<R>(state: &EngineState, f: impl FnOnce(&mut Attacks, &Ways, &AttackGround, &Jobs) -> R) -> Option<R> {
     let d = &state.data_store;
@@ -74,7 +78,7 @@ fn at_them(seat: Vec3, feet: Vec3, eye: Vec3, look: Vec3) -> bool {
 /// Once a frame, with the other walk-up prompts: what there is to do where the person stands. Work
 /// they have walked away from stops.
 pub(crate) fn frame(state: &mut EngineState) {
-    let here = place(state);
+    let (here, me) = (place(state), crate::engine::attack_guns::me(state));
     let view = here.and_then(|(feet, eye, look)| {
         at_the_ways(state, |a, ways, ground, all| {
             if a.now.is_none() && a.broken.is_empty() && a.hurt.is_empty() {
@@ -88,8 +92,11 @@ pub(crate) fn frame(state: &mut EngineState) {
                 (None, None) => Target::Door(ways.ways.iter().find(|w| at_it(ground, w, feet, eye, look))?.id.clone()),
             };
             let Some(job) = jobs::offer(a, ME, all, ways, &target, ground.fighting) else {
-                let aim = crate::engine::attack_guns::can_aim(a, &target);
-                return aim.then(|| (target, false, "attack.gun_aim".to_string(), "attack.gun_aim_why".to_string(), false, 0.0, 0.0));
+                let (what, why) = match can_aim(a, &target, me)? {
+                    Aim::Free => ("attack.gun_aim", "attack.gun_aim_why"),
+                    Aim::Theirs => (GUN_THEIRS, "attack.gun_theirs_why"),
+                };
+                return Some((target, false, what.to_string(), why.to_string(), false, 0.0, 0.0));
             };
             let work = a.part(ME).work.as_ref().filter(|w| w.at == target && w.job == job.id);
             Some((target, work.is_some(), job.what.clone(), job.why.clone(), job.sparks, work.map_or(0.0, |w| w.done_s), job.work_s))
@@ -108,7 +115,7 @@ pub(crate) fn frame(state: &mut EngineState) {
         },
         at,
         why: humanity_core::i18n::t_dyn(&why).to_string(),
-        key: key.to_string(),
+        key: if what == GUN_THEIRS { String::new() } else { key.to_string() },
         left_s: (work_s - done_s).max(0.0),
         done: working.then(|| (done_s / work_s).clamp(0.0, 1.0)),
         sparks,

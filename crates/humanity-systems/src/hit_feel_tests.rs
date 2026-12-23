@@ -272,7 +272,7 @@ fn the_damage_there_is_says_it_was_felt() {
     let me = world.spawn((Transform { position: Vec3::new(50.0, 0.0, 0.0), ..Default::default() }, Controllable, Health { current: 100.0, max: 100.0 }));
     let mut combat = CombatSystem::new();
     let mut deal = |world: &mut hecs::World, who: Entity, amount: f32, damage_type: DamageType, by: Option<Entity>| {
-        let event = DamageEvent { source_name: None, damage_type, amount, source_is_player: by.is_none(), by: by.map(|e| e.to_bits().get()) };
+        let event = DamageEvent { source_name: None, damage_type, amount, source_is_player: by.is_none(), by: by.map(|e| e.to_bits().get()), with: None };
         data.get::<Mutex<Vec<(u64, DamageEvent)>>>("damage_events").unwrap().lock().unwrap().push((who.to_bits().get(), event));
         combat.tick(world, DT, &data);
         std::mem::take(&mut *data.get::<Mutex<Vec<Hit>>>(KEY_HITS).unwrap().lock().unwrap())

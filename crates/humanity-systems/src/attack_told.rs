@@ -7,15 +7,19 @@
 //!   - A word is all of it, never a change to the last one: somebody who has just come in, and somebody who
 //!     missed one, have the same after the next.
 //!   - Nothing is sent for a clock that only runs down (`Told::worth`): every game can do that by itself.
-//!   - Where the attackers are is not in it, only how many (rung 5c sends that another way).
+//!   - Where the attackers are is not in it, only how many: `attack_seen` has that, and which way the guns point.
+
+use std::sync::Mutex;
 
 use glam::Vec3;
+use humanity_core::ecs::components::{Controllable, Health, Name, Transform};
 use humanity_core::hot_reload::data_store::DataStore;
 use serde::{Deserialize, Serialize};
 
-use crate::attack_guns::GunNow;
+use crate::attack_guns::{self, GunNow, Guns};
 use crate::attack_jobs::{self, Hurt, Target, Work};
-use crate::attacks::{Attack, AttackGround, Attacks, Body, BodyIs, Broken, Sound, Stage, Way, Ways, Who, BLOW_EVERY_S, ME, RATTLE_EVERY_S};
+use crate::attacks::{Attack, AttackGround, Attacks, Body, BodyIs, Broken, Sound, Stage, Way, Ways, Who, ME, RATTLE_EVERY_S};
+use crate::combat::damage::{DamageEvent, DamageType};
 use crate::hit_feel::{self, Hit, What};
 
 /// How the attacks on a server's ship stand, for everybody there.
@@ -73,7 +77,8 @@ impl Told {
         if let Some(n) = &mut t.now {
             n.left_s = 0.0;
             for g in n.guns.values_mut() {
-                (g.on_s, g.next_s, g.since_s, g.heat) = (0.0, 0.0, 0.0, 0.0);
+                (g.yaw, g.pitch, g.on_s, g.next_s, g.since_s, g.heat) = Default::default();
+                g.held_s = if g.held_s > 0.0 { 1.0 } else { 0.0 };
             }
         }
         t.broken.iter_mut().for_each(|b| b.mended_in_s = 0.0);
@@ -90,7 +95,7 @@ impl Told {
         if let Some(n) = &mut t.now {
             (n.door, n.braced) = (0.0, 0.0);
             for g in n.guns.values_mut() {
-                *g = GunNow { left: g.left.min(1), resting: g.resting, jammed: g.jammed, steps: g.steps, low: g.low, powered: g.powered, ..GunNow::default() };
+                *g = GunNow { left: g.left.min(1), resting: g.resting, jammed: g.jammed, steps: g.steps, low: g.low, powered: g.powered, held_s: g.held_s, manned: g.manned, ..GunNow::default() };
             }
         }
         t
@@ -125,19 +130,26 @@ impl Yours {
     }
 }
 
-/// A new word of how they all stand, in place of what this game had. What is heard and felt of what changed.
+/// A new word of how they all stand, in place of what this game had, but for the attackers this game has seen and the
+/// way it has the guns pointing. What is heard and felt of what changed.
 pub fn take(a: &mut Attacks, told: Told, data: &DataStore) {
     let before = a.now.take();
-    (a.told, a.struck) = (true, false);
-    a.now = told.now.map(|mut now| {
-        // Nobody knows yet where each of them is.
-        now.bodies = vec![Body { is: BodyIs::Here, at: [0.0; 3], health: 1.0, took_s: 0.0, out: false, entity: None }; told.about as usize];
-        now
-    });
-    (a.broken, a.hurt, a.busy) = (told.broken, told.hurt, told.busy);
+    a.told = true;
+    a.now = told.now;
+    (a.about, a.broken, a.hurt, a.busy) = (told.about, told.broken, told.hurt, told.busy);
+    let Some(now) = &mut a.now else { return };
+    // Nobody knows yet where each of them is.
+    now.bodies = vec![Body::new(BodyIs::Gone); now.count as usize];
     // Only of the same one: somebody who comes in half way hears nothing of what was before.
-    let (Some(now), Some(before)) = (&a.now, before.filter(|b| a.now.as_ref().is_some_and(|n| (&n.row, &n.way) == (&b.row, &b.way)))) else { return };
-    a.struck = now.stage == Stage::Breach && now.door + now.braced < before.door + before.braced;
+    let Some(mut before) = before.filter(|b| (&now.row, &now.way) == (&b.row, &b.way)) else { return };
+    if before.bodies.len() == now.bodies.len() {
+        now.bodies = std::mem::take(&mut before.bodies);
+    }
+    for (id, g) in &mut now.guns {
+        if let Some(had) = before.guns.get(id).filter(|had| had.toward.is_some()) {
+            (g.yaw, g.pitch, g.toward, g.since_s, g.fired) = (had.yaw, had.pitch, had.toward, had.since_s, had.fired);
+        }
+    }
     let at = |p: fn(&Way) -> (f32, f32)| {
         let way = data.get::<Ways>(crate::attacks::WAYS_KEY)?.get(&now.way)?;
         data.get::<AttackGround>(AttackGround::KEY)?.at(way, p(way))
@@ -165,10 +177,30 @@ pub fn take_yours(a: &mut Attacks, yours: Yours) {
     (p.out_s, p.work) = (yours.out_s, yours.work);
 }
 
+/// The blows the server says landed on the person at this computer. What their armour stops is worked out here, with
+/// everything else that hurts them; one in a drill is only felt.
+pub(crate) fn land(a: &mut Attacks, world: &hecs::World, data: &DataStore) {
+    let blows = std::mem::take(&mut a.blows);
+    let (Some(now), false) = (&a.now, blows.is_empty()) else { return };
+    let Some((me, whole)) = world.query::<(hecs::Entity, &Health, &Controllable)>().iter().next().map(|(e, h, _)| (e, h.max)) else { return };
+    for (i, share) in blows {
+        let by = now.bodies.get(i).and_then(|b| b.entity);
+        let from = by.and_then(|e| world.get::<&Transform>(e).ok().map(|t| t.position));
+        if now.drill {
+            hit_feel::push(data, Hit { from, share, struck: Some(me), by, ..Hit::new(What::Taken, hit_feel::player_at(world, data, me)) });
+            continue;
+        }
+        let source_name = by.and_then(|e| world.get::<&Name>(e).ok().map(|n| n.0.clone()));
+        if let Some(Ok(mut all)) = data.get::<Mutex<Vec<(u64, DamageEvent)>>>("damage_events").map(|m| m.lock()) {
+            all.push((me.to_bits().into(), DamageEvent { damage_type: DamageType::Kinetic, amount: share * whole, source_name, source_is_player: false, by: by.map(|e| e.to_bits().into()), with: None }));
+        }
+    }
+}
+
 /// What a game does by itself between two words.
 #[derive(Debug, Default)]
 pub(crate) struct Play {
-    /// Seconds until the door, or the warning's crate, is heard again.
+    /// Seconds until the warning's crate is heard again.
     heard_in_s: f32,
 }
 
@@ -185,16 +217,12 @@ impl Play {
         attack_jobs::play(a, ME, ways, |way| ground.at(way, way.door), ground.fighting, data, dt);
         let Some(now) = &mut a.now else { return };
         now.left_s = (now.left_s - dt).max(0.0);
-        now.guns.values_mut().for_each(|g| g.since_s += dt);
+        let guns = data.get::<Guns>(attack_guns::KEY);
+        now.guns.iter_mut().for_each(|(id, g)| g.play(guns.and_then(|all| all.get(id)), dt));
         self.heard_in_s -= dt;
-        let Some(way) = ways.get(&now.way).filter(|_| self.heard_in_s <= 0.0) else { return };
-        let at = |p| ground.at(way, p);
-        if now.stage == Stage::Warning {
-            a.sounds.extend(at(way.from).map(|p| (Sound::Rattle, p)));
+        if now.stage == Stage::Warning && self.heard_in_s <= 0.0 {
+            a.sounds.extend(ways.get(&now.way).and_then(|w| ground.at(w, w.from)).map(|p| (Sound::Rattle, p)));
             self.heard_in_s = RATTLE_EVERY_S;
-        } else if let (true, Some(door), Some(outside)) = (a.struck, at(way.door), at(way.outside)) {
-            hit_feel::push(data, Hit { from: Some(outside), ..Hit::new(What::DoorHit, door) });
-            self.heard_in_s = BLOW_EVERY_S;
         }
     }
 }

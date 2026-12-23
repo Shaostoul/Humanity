@@ -6184,11 +6184,12 @@ never at people or animals, as long as the ship has power. In a drill it fires p
 By itself it only just stops the largest wave. Press the Use key at the cabinet again to see through its camera and aim it
 yourself, which is quicker. With Fighting on Realistic it has to be loaded, gets too hot and jams. Data: `data/attacks/guns.ron`; code:
 `crates/humanity-systems/src/attack_guns.rs`, `src/engine/attack_guns.rs`.
-**An attack for everybody on a server (2026-12-23, alien invasions rung 5a):** in a shared world the server runs one
-attack for all who are on: the same alarm, card, door, braces and hurt crew for everybody, and two people can brace one
-door. For now it is only a drill, which the server's owner calls and ends (Admin, Attacks on the ship), and the
-attackers cannot be seen there yet. Code: `src/relay/handlers/attacks.rs`, `src/engine/attack_events.rs`,
-`crates/humanity-systems/src/attack_told.rs` and `attack_news.rs`.
+**An attack for everybody on a server (2026-12-23, alien invasions rung 5):** in a shared world the server runs one
+attack for all who are on: the same alarm, card, door, braces, hurt crew and attackers for everybody. Two people can brace
+one door or fight one attacker, and the server judges every blow by what the person who struck saw. One comes by itself
+while two or more are on. The server's owner can start one, hold a drill, or end either (Admin, Attacks on the ship). Code:
+`src/relay/handlers/attacks.rs`, `src/engine/attack_events.rs`, `src/engine/attackers.rs`, and
+`attack_told.rs`, `attack_news.rs`, `attack_seen.rs` and `attack_strikes.rs` in `crates/humanity-systems/src/`.
 **The crew who are hurt (2026-12-22, alien invasions rung 3b):** when the door gives, up to three of the crew
 are hurt and sit in the mall's food hall. Stand by one and press the Use key: one go of first aid
 (Forgiving), or the steps for bleeding, a bite or a broken arm with the reason for each (Realistic). 5 CR a

@@ -212,7 +212,7 @@ but which nothing fills.
 ### 2.7 An attack on the ship (2026-12-22, [alien-invasions.md](alien-invasions.md) rung 2)
 
 `crates/humanity-systems/src/attacks.rs` decides what happens; `src/engine/attacks.rs` is where it
-meets the ship. Solo only: in a server's world the engine publishes no `AttackGround` and nothing runs.
+meets the ship. In a server's world the server runs it and the game only shows it (2.12).
 
 | Step | What happens | It ends when |
 |---|---|---|
@@ -264,7 +264,7 @@ An `Attack` with `drill` set, run by the same steps. What differs:
 
 - **Its attackers carry `ai::Raider`.** `CombatSystem` does no damage to one and `AISystem` sends no damage
   from one: each blow is only noted on it, and `AttackSystem` reads the note. A raider who was struck is `out`
-  and walks back; a person who was struck is out for `drill.out_s` (`Attacks.out_s`), is not noticed by the
+  and walks back; a person who was struck is out for `drill.out_s` (`Part.out_s`), is not noticed by the
   raiders and is offered no job at the door; the hurt they can still treat.
 - **Its hurt are `acting`** and are not paid for. When it ends they get up (`attack_jobs::wait`), all but
   somebody whose treatment a person has begun and is still near.
@@ -285,7 +285,7 @@ reaches the person, once a frame after the systems. Everything it goes by is `da
 - **Who says there was a hit:** `hit_feel::push` puts one in the `hits` channel. `CombatSystem` does for a blow
   given, taken or fatal (kinetic only: being cold is no blow), `player_swing` and the engine for a swing that meets
   nothing, `AttackSystem` for the blows on a door and the door giving way, `AISystem` for a raider's blow in a
-  drill. A server has no channel. `Feel::steps` adds the steps of anything heavy that is after somebody.
+  drill. In a server's world `engine/attackers.rs` does, for what the server says others did (`others`). `Feel::steps` adds the steps of anything heavy that is after somebody.
 - **`DamageEvent.by`** is the entity that dealt the damage, so that a blow comes from somewhere.
 - **The picture:** `Camera::hit_shift` moves where the world is drawn from (`drawn_from`, which every pass under
   `src/renderer/` asks), 5 cm at most. `position`, `effective_position` and the ways of looking never change, so
@@ -297,7 +297,7 @@ reaches the person, once a frame after the systems. Everything it goes by is `da
 - **The ear:** `EngineState::pending_hit_sfx`, quieter the further off it is. The side it came from is not heard
   yet; a mark at the edge of the screen shows it (`pages/hud_hit.rs`).
 - **To try it:** a rig's `{"hit":"taken,0.1"}` feels one hit of a tenth of full health, from 2 m ahead (also `given`,
-  `missed`, `died`, `shot`, `door_hit`, `door_gave`, `step`), and `{"camera_shake":"0.5"}`. A recording's frames carry a
+  `missed`, `died`, `shot`, `others`, `door_hit`, `door_gave`, `step`), and `{"camera_shake":"0.5"}`. A recording's frames carry a
   `hit_feel` block.
 
 ### 2.11 The yard gun (2026-12-23, [alien-invasions.md](alien-invasions.md) rung 4)
@@ -330,6 +330,35 @@ A guard gun over the mall's service yard. `crates/humanity-systems/src/attack_gu
   puts it right every step, so changing the setting half way never leaves it stuck.
 - **To try it:** `{"attack":"work"}` is the Use key at the cabinet too, `{"gun":"x,y,z"}` points it and `{"gun":"fire"}` fires a
   burst while somebody is at its controls, and an `attack` block carries `guns`.
+
+### 2.12 An attack on a server (2026-12-23, [alien-invasions.md](alien-invasions.md) rung 5)
+
+The server runs `AttackSystem`, `AISystem` and `CombatSystem` ten times a second in a small world of its own
+(`ShipAttacks`, `src/relay/handlers/attacks.rs`), which holds the attackers and a body for everybody who is on. A
+person's game runs none of it (`AttackGround.runs` is `Told`) and shows what it is told.
+
+| What goes over | How | Read by |
+|---|---|---|
+| How it stands (`Told`), and each person's own part (`Yours`) | `game_attack`, when it is worth it (`Told::worth`) | `engine/attack_events.rs` |
+| What happened (`News`), and the blows on one person (`blows`) | the same message, once | the same |
+| Where the attackers near one person are (`attack_seen::Seen`) | bytes, ten times a second, down their own connection | `engine/attackers.rs` |
+| Work asked for, or stopped | `game_attack_work` | `ShipAttacks::work` |
+| Whom somebody struck, with what and when (`Strike`) | `game_attack_strike` | `attack_strikes::Judge` |
+| How somebody aims a gun | `game_attack_aim`, ten times a second while they are at it | `ShipAttacks::aim` |
+| Whether somebody has died | `game_attack_down` | `ShipAttacks::down` |
+
+- **What they walk on:** `ai::ShipGround`, from the ship the server already loads: its walls, floors, furniture and doors,
+  with the doors opening for people by the game's own rule. Built once; each step asks for what is near the attackers.
+- **On a person's screen** each attacker is an ordinary creature with `attack_seen::Theirs` on it. The behaviour system leaves
+  those alone and `CombatSystem` never takes health from one: a blow on it is felt and asked for (`Attacks.strikes`). It moves by the
+  buffer other people move by (`net::sync::SnapshotBuffer`). When the server says it is dead it is this game's own again, and falls,
+  lies there and gives what it carried like any other.
+- **A blow on the person** becomes a `DamageEvent` in their own game (`attack_told::land`), so their armour, wounds and
+  death work as they always do.
+- **Pictures are read before words.** The server sends where they are first, then what happened, so the last one to fall
+  is seen to fall before the word that it is all over takes the rest away.
+- **An owner** starts one, holds a drill and ends either under Admin (`data/admin/actions.json`, `src/relay/admin/attacks.rs`).
+- **To try it:** the tests in `src/engine/attack_events_tests.rs` run a server and several games on lines of their own.
 
 ## 3. Data and modding
 

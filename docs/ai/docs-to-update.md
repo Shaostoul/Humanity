@@ -63,11 +63,23 @@ less movement the website stands still from the first visit, until Reduce Motion
 browser set to larger text keeps its own size while nobody chose one. Updated in the commit: BUGS.md, FEATURES.md. To check:
 nothing else says how either behaves.
 
+### 2026-12-23, attacks on a server (alien-invasions.md section 10, rungs 5b to 5d)
+
+What a person sees: in a shared world everybody sees the same attackers and can strike them together. A blow takes health
+from an attacker for everybody; whoever strikes the last one has what it carried, and everybody who struck one that went
+down is thanked. They bite too, and leave somebody who has died alone. In a drill the crew in bright tops can be seen and
+marked. The yard's gun can be aimed by hand there, by one person at a time. One comes by itself while two or more people are on.
+What an owner sees: "Start an attack" beside "Hold a drill" (both need somebody in the shared world, and Attacks in the
+server's gameplay rules on Few or Normal; Drills only allows the drill). To have none by itself: `enough_on: 0` in
+data/attacks/schedule.ron, or Attacks off or on Drills only. Updated in the commit: alien-invasions.md, creatures-and-combat.md (new 2.12),
+FEATURES.md, STATUS.md. Left: docs/admin/SELF-HOSTING.md (a section like the air drill's), docs/user/, data/help/.
+Chinese: the words that start `attack.gun_theirs`.
+
 ### 2026-12-23, a drill for everybody on a server (alien-invasions.md section 10, rung 5a)
 
 What a person sees: in a shared world everybody has the same attack at the same moment: one alarm, one card, one door. Two
 people can brace it together, each hurt crew member is treated by whoever gets there first, and whoever helped is thanked in
-their own game. For now only a drill can happen there, and the crew who play the attackers cannot be seen or marked yet.
+their own game.
 What an owner sees: under Admin, a group "Attacks on the ship" with "See how things stand", "Hold a drill" (it needs
 somebody in the shared world, and Attacks not Off in the server's gameplay rules) and "End it". Updated in the commit:
 alien-invasions.md, FEATURES.md, STATUS.md. Left: docs/admin/SELF-HOSTING.md (a section like the air drill's), docs/user/

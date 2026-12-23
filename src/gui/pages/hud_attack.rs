@@ -77,6 +77,8 @@ pub(crate) fn lines(a: &AttackView) -> [String; 3] {
 pub(crate) fn job_lines(j: &JobView) -> [String; 2] {
     let what = match j.done {
         Some(_) => tf("attack.job_going", &[("what", &j.what), ("time", &time_left(j.left_s)), ("key", &j.key)]),
+        // Nothing to press: it only says how things are.
+        None if j.key.is_empty() => j.what.clone(),
         None => tf("attack.job_prompt", &[("what", &j.what), ("key", &j.key)]),
     };
     [what, j.why.clone()]

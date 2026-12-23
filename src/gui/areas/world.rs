@@ -63,7 +63,7 @@ pub struct JobView {
     pub at: humanity_systems::attack_jobs::Target,
     pub what: String,
     pub why: String,
-    /// The Use key, as the person has it.
+    /// The Use key, as the person has it; empty when there is nothing to press.
     pub key: String,
     pub left_s: f32,
     /// How much of it is done, 0 to 1, while they are at it.

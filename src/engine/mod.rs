@@ -133,6 +133,8 @@ pub mod ship_air_events;
 /// The attack on the shared world's ship, into the game (2026-12-23): from the welcome and `game_attack`
 /// messages, gone when the game leaves that world.
 pub mod attack_events;
+/// The server's attackers as creatures of this game's world (2026-12-23): where they are, from its pictures.
+pub mod attackers;
 /// The mess hall's serving counter (ship homes increment 6): a free crew meal, the server's in
 /// the shared world and the ship's stores on this computer elsewhere, and drinking water.
 pub mod mess_hall;

@@ -1,7 +1,7 @@
 //! The registry's actions on attacks in the shared world (2026-12-23, docs/design/alien-invasions.md
-//! section 10, rung 5a): `attack.status` (how things stand), `attack.drill` (hold a practice attack now, for
-//! everybody there) and `attack.stop` (end what is under way). Both apps draw them under "Every admin
-//! action", and an AI can list and run them.
+//! section 10, rung 5): `attack.status` (how things stand), `attack.drill` (hold a practice attack now, for
+//! everybody there), `attack.start` (a real one, now) and `attack.stop` (end what is under way). Both apps draw
+//! them under "Every admin action", and an AI can list and run them.
 
 use std::sync::Arc;
 
@@ -33,17 +33,26 @@ pub async fn status(state: Arc<RelayState>, _caller: Caller, _inputs: Inputs) ->
     with(&state, |ship| Ok(ship.with(|a| Ran::said(said(a)).with_data(json!({ "now": a.now, "broken": a.broken, "hurt": a.hurt }))))).await
 }
 
-/// `attack.drill`
-pub async fn drill(state: Arc<RelayState>, _caller: Caller, _inputs: Inputs) -> Result<Ran, Refusal> {
+/// Call one now for everybody in the shared world, if it can come.
+async fn begin(state: &RelayState, ask: Ask, said: &'static str) -> Result<Ran, Refusal> {
     let rules = state.db.get_server_settings().unwrap_or_default().gameplay_rules;
-    with(&state, |ship| {
+    with(state, |ship| {
         ship.play_by(&rules);
-        ship.may_drill().map_err(Refusal::bad)?;
-        ship.with(|a| a.ask = Some(Ask::Drill));
-        let said = "A drill was called for everybody in the shared world.";
+        ship.may_begin(ask == Ask::Drill).map_err(Refusal::bad)?;
+        ship.with(|a| a.ask = Some(ask));
         Ok(Ran::said(said).logged_as(said))
     })
     .await
+}
+
+/// `attack.drill`
+pub async fn drill(state: Arc<RelayState>, _caller: Caller, _inputs: Inputs) -> Result<Ran, Refusal> {
+    begin(&state, Ask::Drill, "A drill was called for everybody in the shared world.").await
+}
+
+/// `attack.start`
+pub async fn start(state: Arc<RelayState>, _caller: Caller, _inputs: Inputs) -> Result<Ran, Refusal> {
+    begin(&state, Ask::Start, "An attack on the ship was started. Its warning sounds now.").await
 }
 
 /// `attack.stop`

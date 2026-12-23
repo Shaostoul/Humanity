@@ -316,6 +316,9 @@ pub struct RelayState {
     /// The attacks on the shared world's ship, once their task runs (handlers/attacks.rs). Never take the
     /// world's lock while holding this one.
     pub attacks: tokio::sync::Mutex<Option<super::handlers::attacks::ShipAttacks>>,
+    /// Where its attackers are after the last step, as each connection that is near them is sent it, by its number. Each
+    /// takes the newest when it can: one that is behind misses the ones between, and holds nobody up.
+    pub attack_pictures: tokio::sync::watch::Sender<Arc<HashMap<u64, Vec<u8>>>>,
     /// Maximum concurrent WebSocket connections (from config or default).
     pub max_connections: usize,
     /// How long a disconnected player keeps their place in the world before
@@ -502,6 +505,7 @@ impl RelayState {
             solana: crate::relay::api_v2_solana::Nodes::from_env(),
             game_world: RwLock::new(game_world),
             attacks: Default::default(),
+            attack_pictures: Default::default(),
             live: crate::relay::live::LiveRegistry::new(),
             max_connections,
             reconnect_grace: std::time::Duration::from_secs(reconnect_grace_secs),
@@ -3587,9 +3591,25 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
     // Spawn a task to forward broadcast messages to this client.
     let my_key_for_broadcast = my_key.clone();
     let state_for_broadcast = state.clone();
+    let mut attack_pictures = state.attack_pictures.subscribe();
     let mut send_task = tokio::spawn(async move {
         loop {
-            let Some(msg) = recv_skipping_lag(&mut broadcast_rx).await else {
+            let next = tokio::select! {
+                biased;
+                // Where the attackers near this person are (handlers/attacks.rs): the newest only, and before any word
+                // that was said after it. It comes ten times a second at the most, so the rest never waits long.
+                Ok(()) = attack_pictures.changed() => {
+                    let mine = attack_pictures.borrow_and_update().get(&my_conn_id).cloned();
+                    if let Some(bytes) = mine {
+                        if ws_tx.send(Message::Binary(bytes.into())).await.is_err() {
+                            break;
+                        }
+                    }
+                    continue;
+                }
+                msg = recv_skipping_lag(&mut broadcast_rx) => msg,
+            };
+            let Some(msg) = next else {
                 break; // channel closed: the relay is shutting down
             };
             // Check if this user has been kicked — if so, close the connection.
@@ -4103,6 +4123,16 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             // In an attack on the ship: at work somewhere, or stopped (2026-12-23, handlers/attacks.rs).
                             Some("game_attack_work") => {
                                 super::handlers::attacks::handle_work(&state_clone, &my_key_for_recv, &raw).await;
+                            }
+                            // They struck an attacker, aim a guard gun, or have died there.
+                            Some("game_attack_strike") => {
+                                super::handlers::attacks::handle_strike(&state_clone, &my_key_for_recv, &raw).await;
+                            }
+                            Some("game_attack_aim") => {
+                                super::handlers::attacks::handle_aim(&state_clone, &my_key_for_recv, &raw).await;
+                            }
+                            Some("game_attack_down") => {
+                                super::handlers::attacks::handle_down(&state_clone, &my_key_for_recv, &raw).await;
                                 continue;
                             }
                             // Where you live on the ship, and choosing a home while you hold none (ship homes increment 6, home_plots.rs).

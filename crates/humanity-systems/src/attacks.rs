@@ -21,13 +21,14 @@
 //! the engine (src/engine/attacks.rs) shuts the doors, sounds the alarm, lights the lamp and says on
 //! the screen what is happening.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 use humanity_core::ecs::components::{AIBehavior, Controllable, Dead, Health, Name, Outfit, Transform};
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
+use humanity_ship::door_panels::PanelPlacement;
 use rand::RngExt;
 use serde::{Deserialize, Serialize};
 
@@ -36,8 +37,10 @@ use crate::attack_guns::{self, GunNow, Guns};
 use crate::attack_jobs::{self, Fighting, Hurt, Target, Work};
 use crate::attack_news::{self, News};
 use crate::attack_told;
+use crate::door_anim::ease_open;
 use crate::hit_feel::{self, Hit, What};
-use crate::livestock::CreatureRegistry;
+use crate::combat::damage::With;
+use crate::livestock::{CreatureDef, CreatureRegistry};
 use crate::{sim_seed, words};
 
 /// data/attacks/schedule.ron and ways_in.ron, and their keys in the data store.
@@ -298,16 +301,23 @@ pub struct Attacks {
     pub broken: Vec<Broken>,
     /// The crew who were hurt, until they are well.
     pub hurt: Vec<Hurt>,
-    /// Are these a server's, by its last word? Then where somebody is at work there, and is the door being struck?
+    /// Are these a server's, by its last word? Then how many are about, and where somebody is at work there.
     #[serde(skip)]
     pub told: bool,
     #[serde(skip)]
-    pub busy: Vec<Target>,
+    pub about: u32,
     #[serde(skip)]
-    pub struck: bool,
+    pub busy: Vec<Target>,
     /// What happened in this step, and for whom: None is everybody.
     #[serde(skip)]
     pub news: Vec<(Option<Who>, News)>,
+    /// Blows the server says landed on the person at this computer: whose, by its place among the bodies, and the
+    /// share of a whole person's health.
+    #[serde(skip)]
+    pub blows: Vec<(usize, f32)>,
+    /// And theirs, to be asked of the server: whom, and with what.
+    #[serde(skip)]
+    pub strikes: Vec<(usize, Option<With>)>,
     /// Asked for from the Cheats page or by a rig.
     #[serde(skip)]
     pub ask: Option<Ask>,
@@ -370,8 +380,23 @@ pub struct Body {
     /// Marked out of a drill, and walking back.
     #[serde(default)]
     pub out: bool,
+    /// Everybody who struck it, on a server: the last one last.
+    #[serde(skip)]
+    pub by: Vec<Who>,
     #[serde(skip)]
     pub entity: Option<hecs::Entity>,
+}
+
+impl Body {
+    pub fn new(is: BodyIs) -> Body {
+        Body { is, at: [0.0; 3], health: 1.0, took_s: 0.0, out: false, by: Vec::new(), entity: None }
+    }
+
+    /// `who` struck it. The one who struck it last is the one who brings it down.
+    pub(crate) fn struck_by(&mut self, who: Who) {
+        self.by.retain(|w| *w != who);
+        self.by.push(who);
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -428,6 +453,34 @@ pub enum DoorHold {
     Forced,
 }
 
+/// How near a way in's door point a door's middle has to be to be that door, metres.
+const THE_DOOR_M: f32 = 0.6;
+/// How far a struck door gives, as a share of its way open: about 3 cm of a goods door. Under 0.02,
+/// where a door is taken to be opening.
+const GIVE: f32 = 0.013;
+
+/// Which of `doors` stands at `at`, by its place among them.
+pub fn door_at<'a>(doors: impl Iterator<Item = &'a PanelPlacement>, at: Vec3) -> Option<usize> {
+    doors
+        .enumerate()
+        .filter(|(_, p)| !p.is_window && (p.center.y - at.y).abs() < 1.0)
+        .map(|(i, p)| (i, Vec2::new(p.center.x - at.x, p.center.z - at.z).length()))
+        .filter(|(_, d)| *d < THE_DOOR_M)
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(i, _)| i)
+}
+
+/// How far open a door that is held stands after this step, from `open`.
+pub fn held_open(hold: DoorHold, open: f32, now_s: f32, dt: f32) -> f32 {
+    match hold {
+        DoorHold::Shut => ease_open(open, 0.0, dt),
+        DoorHold::Forced => ease_open(open, 1.0, dt),
+        // It gives a little at each blow and springs back.
+        DoorHold::Struck if open > GIVE => ease_open(open, 0.0, dt),
+        DoorHold::Struck => GIVE * crate::det_math::sin(now_s * 9.0).max(0.0),
+    }
+}
+
 impl Attacks {
     /// `who`'s own part in it.
     pub fn part(&self, who: Who) -> &Part {
@@ -436,6 +489,11 @@ impl Attacks {
 
     pub fn part_mut(&mut self, who: Who) -> &mut Part {
         self.people.entry(who).or_default()
+    }
+
+    /// How many attackers are still about.
+    pub fn about(&self) -> usize {
+        if self.told { self.about as usize } else { self.now.as_ref().map_or(0, Attack::here) }
     }
 
     /// `way`'s door is broken, until somebody or the crew have mended it.
@@ -482,6 +540,17 @@ impl Attack {
 
 /// The marker on every body an attack put in the world, so none outlives it.
 pub(crate) struct Attacker;
+
+/// One of them comes into the world, its feet at `at`: a creature of its kind, or one of the crew who plays it.
+pub fn enter(world: &mut hecs::World, data: &DataStore, def: &CreatureDef, drill: bool, at: Vec3) -> hecs::Entity {
+    let e = crate::livestock::spawn_creature_at(world, def, data.get("item_registry"), at, [0.7, 0.6, 0.5]);
+    ai::make_attacker(world, e);
+    let _ = world.insert_one(e, Attacker);
+    if drill {
+        let _ = world.insert(e, (ai::Raider::default(), Name(words::t("attack.raider").to_string())));
+    }
+    e
+}
 
 /// Whose body it is, on a server, where there are many.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -623,7 +692,10 @@ impl System for AttackSystem {
             match data.get::<AttackGround>(AttackGround::KEY) {
                 // No ship to attack.
                 None => {}
-                Some(ground) if ground.runs == Runs::Told => self.told.play(a, ways, ground, data, dt),
+                Some(ground) if ground.runs == Runs::Told => {
+                    self.told.play(a, ways, ground, data, dt);
+                    attack_told::land(a, world, data);
+                }
                 // Off, or a real one where there are only drills now.
                 Some(ground) if ground.level == Level::Off || (ground.level == Level::Drills && a.now.as_ref().is_some_and(|n| !n.drill)) => {
                     if a.now.take().is_some() {
@@ -782,7 +854,7 @@ impl AttackSystem {
             now.bodies = (0..now.count)
                 .map(|i| {
                     let at = from + ahead * i as f32;
-                    Body { is: BodyIs::Here, at: at.to_array(), health: def.health_base.max(1.0), took_s: 0.0, out: false, entity: None }
+                    Body { at: at.to_array(), health: def.health_base.max(1.0), ..Body::new(BodyIs::Here) }
                 })
                 .collect();
             a.sounds.push((Sound::Out, from));
@@ -804,12 +876,7 @@ impl AttackSystem {
                 },
                 None => match r.species.get(&row.species) {
                     Some(def) => {
-                        let e = crate::livestock::spawn_creature_at(world, def, r.data.get("item_registry"), Vec3::from_array(b.at), [0.7, 0.6, 0.5]);
-                        ai::make_attacker(world, e);
-                        let _ = world.insert_one(e, Attacker);
-                        if now.drill {
-                            let _ = world.insert(e, (ai::Raider::default(), Name(words::t("attack.raider").to_string())));
-                        }
+                        let e = enter(world, r.data, def, now.drill, Vec3::from_array(b.at));
                         if let Ok(mut h) = world.get::<&mut Health>(e) {
                             h.current = b.health.min(h.max);
                         }
@@ -985,12 +1052,18 @@ impl AttackSystem {
             return;
         };
         a.news.push((None, News::Over { way: way.id.clone(), drill: now.drill, how }));
-        // In your own world whoever was stopped, you stopped.
-        let stopped = if r.ground.runs == Runs::Alone { down as u32 } else { 0 };
-        if stopped > 0 && !did.iter().any(|(who, _)| *who == ME) {
-            did.push((ME, BTreeMap::new()));
+        // In your own world whoever was stopped, you stopped. On a server, everybody who struck one that went down.
+        let stopped = |who: Who| match r.ground.runs {
+            Runs::Alone => down as u32,
+            _ => now.bodies.iter().filter(|b| b.is == BodyIs::Down && b.by.contains(&who)).count() as u32,
+        };
+        let struck: BTreeSet<Who> = if r.ground.runs == Runs::Alone { [ME].into() } else { now.bodies.iter().flat_map(|b| b.by.iter().copied()).collect() };
+        for who in struck {
+            if stopped(who) > 0 && !did.iter().any(|(w, _)| *w == who) {
+                did.push((who, BTreeMap::new()));
+            }
         }
-        a.news.extend(did.into_iter().filter(|(_, did)| stopped > 0 || !did.is_empty()).map(|(who, did)| (Some(who), News::Thanks { did, stopped, drill: now.drill })));
+        a.news.extend(did.into_iter().map(|(who, did)| (who, stopped(who), did)).filter(|(_, stopped, did)| *stopped > 0 || !did.is_empty()).map(|(who, stopped, did)| (Some(who), News::Thanks { did, stopped, drill: now.drill })));
         if now.drill {
             return;
         }
@@ -1058,7 +1131,9 @@ fn mark_out(world: &mut hecs::World, a: &Attacks) {
 /// dead are the combat system's: they lie where they fell for a while, and are looted.
 fn take_away_strays(world: &mut hecs::World, now: Option<&Attack>) {
     let here: Vec<hecs::Entity> = now.map(|n| n.bodies.iter().filter(|b| b.is == BodyIs::Here).filter_map(|b| b.entity).collect()).unwrap_or_default();
-    let strays: Vec<hecs::Entity> = world.query::<(hecs::Entity, &Attacker, Option<&Dead>)>().iter().filter(|(e, _, dead)| dead.is_none() && !here.contains(e)).map(|(e, ..)| e).collect();
+    // Whoever has no health left lies where they fell, though the combat system has yet to say so.
+    let lies = |h: &Health, dead: Option<&Dead>| dead.is_some() || h.current <= 0.0;
+    let strays: Vec<hecs::Entity> = world.query::<(hecs::Entity, &Attacker, &Health, Option<&Dead>)>().iter().filter(|(e, _, h, dead)| !lies(h, *dead) && !here.contains(e)).map(|(e, ..)| e).collect();
     for e in strays {
         let _ = world.despawn(e);
     }

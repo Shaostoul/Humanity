@@ -16832,6 +16832,8 @@
     "gun_off": "{{gun}} is off. Its cabinet is on the wall inside, by the door: stand at it and press {{key}} to switch it on.",
     "gun_on": "{{gun}} is on: its lamp is green.",
     "gun_rounds": "Rounds left in it: {{n}}.",
+    "gun_theirs": "Somebody is aiming this gun",
+    "gun_theirs_why": "It guards by itself again when they let go of it, and then you can aim it.",
     "hurt": {
       "arm": "an arm that may be broken",
       "bite": "bitten",

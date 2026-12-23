@@ -24,10 +24,12 @@ use glam::Vec3;
 use rand::RngExt;
 
 mod hunt;
+mod ship_ground;
 #[cfg(test)]
 mod attacker_tests;
 
-pub use hunt::CreatureGround;
+pub use hunt::{near, CreatureGround, NEAR_M};
+pub use ship_ground::{walk_from_ron, ShipGround};
 
 use humanity_core::ecs::components::{AIBehavior, Controllable, Faction, Health, Transform, Velocity};
 use humanity_core::ecs::systems::System;
@@ -195,6 +197,8 @@ impl System for AISystem {
                 Option<&Errand>,
                 Option<&OutOfIt>,
             ))>()
+            // A server moves its own, and they go for nobody here.
+            .without::<&crate::attack_seen::Theirs>()
             .iter()
             .map(|(entity, (tf, hp, faction, ai, player, name, creature, errand, out))| EntitySnapshot {
                 id: entity.to_bits().into(),
@@ -339,7 +343,7 @@ impl System for AISystem {
                             // Felt like the real thing, and it takes nothing.
                             let from = me.map(|m| m.position);
                             let at = of(target_id).map_or(Vec3::ZERO, |t| t.position);
-                            hit_feel::push(data, Hit { from, share: PRACTICE_SHARE, by: Some(entity), ..Hit::new(What::Taken, at) });
+                            hit_feel::push(data, Hit { from, share: PRACTICE_SHARE, struck: hecs::Entity::from_bits(target_id), by: Some(entity), ..Hit::new(What::Taken, at) });
                             continue;
                         }
                         let (damage, my_name) = me
@@ -361,6 +365,7 @@ impl System for AISystem {
                                         source_name: my_name,
                                         source_is_player: false,
                                         by: Some(id),
+                                        with: None,
                                     },
                                 ));
                             }

@@ -1,17 +1,27 @@
 //! One attack for everybody on a server (alien invasions rung 5a, docs/design/alien-invasions.md, section 10):
-//! the server's own `ShipAttacks`, and games that hear nothing but what it sends.
+//! the server's own `ShipAttacks`, and games that hear nothing but what it sends. Since rungs 5b to 5d it has the
+//! attackers walk, and each game draws them from what comes down its own line, as slow as that is, and strikes them.
 
 use super::*;
-use crate::relay::handlers::attacks::{Here, ShipAttacks};
+use crate::relay::handlers::attacks::{in_the_mall as point, shipped, Here, ShipAttacks};
 use glam::Vec3;
 use humanity_core::ecs::systems::System;
 use humanity_systems::attack_jobs::{self as jobs, Jobs};
-use humanity_systems::attacks::{Ask, AttackGround, AttackSystem, Runs, Stage, Way, Ways, ME, WAYS_KEY};
+use humanity_systems::attacks::{Ask, BodyIs, AttackGround, AttackSystem, Runs, Stage, Way, Ways, ME, WAYS_KEY};
+use humanity_core::ecs::components::{Controllable, Dead, Health, Transform};
+use humanity_systems::attack_guns::{self, Guns};
+use humanity_systems::attack_seen::Theirs;
+use humanity_systems::combat::damage::DamageEvent;
+use humanity_systems::combat::{self, Weapon};
+use humanity_systems::hit_feel::{self, Hit, What};
 use humanity_systems::notices;
+use std::collections::VecDeque;
+use std::sync::Mutex;
 
 const DT: f32 = 0.1;
-/// Where the mall stands in the ship's metres.
-const MALL: Vec3 = Vec3::new(300.0, 0.0, -120.0);
+/// Frames a second, and in one step of the server.
+const FPS: f32 = 60.0;
+const FRAMES: usize = 6;
 
 /// A person and their game, whose home's metres begin somewhere of its own.
 struct Game {
@@ -21,12 +31,24 @@ struct Game {
     at: Vec3,
     data: DataStore,
     system: AttackSystem,
+    combat: combat::CombatSystem,
+    sync: crate::net::sync::NetSyncSystem,
     world: hecs::World,
+    me: hecs::Entity,
+    home: Vec3,
     said: Vec<String>,
+    felt: Vec<Hit>,
+    loot: usize,
+    /// How long their line takes one way, seconds; and what is on its way to them and from them, each with when it arrives.
+    line_s: f32,
+    down: VecDeque<(f32, Down)>,
+    up: VecDeque<(f32, Value)>,
 }
 
-fn mall(id: &str) -> Option<Vec3> {
-    (id == "mall").then_some(MALL)
+/// What comes down somebody's line.
+enum Down {
+    Picture(Vec<u8>),
+    Word(Value),
 }
 
 fn game(key: &'static str, who: u64, at: Vec3) -> Game {
@@ -37,10 +59,15 @@ fn game(key: &'static str, who: u64, at: Vec3) -> Game {
     data.insert("creature_registry", creatures);
     notices::register(&mut data);
     attacks::register(&mut data);
+    data.insert("damage_events", Mutex::new(Vec::<(u64, DamageEvent)>::new()));
+    data.insert("loot_drops", Mutex::new(Vec::<(String, u32)>::new()));
+    data.insert(hit_feel::KEY_HITS, Mutex::new(Vec::<Hit>::new()));
     let home = Vec3::new(who as f32 * 1000.0, 3.0, 0.0);
-    let places = attack_told::places(data.get::<Ways>(WAYS_KEY).unwrap(), |id| Some(mall(id)? - home));
+    let mut world = hecs::World::new();
+    let me = world.spawn((Controllable, Transform::default(), Health { current: 100.0, max: 100.0 }));
+    let places = attack_told::places(data.get::<Ways>(WAYS_KEY).unwrap(), |id| (id == "mall").then(|| point((0.0, 0.0)) - home));
     data.insert(AttackGround::KEY, AttackGround { runs: Runs::Told, people: vec![(ME, at - home)], places, ..Default::default() });
-    Game { key, who, at, data, system: AttackSystem::default(), world: hecs::World::new(), said: Vec::new() }
+    Game { key, who, at, data, system: AttackSystem::default(), combat: combat::CombatSystem::new(), sync: crate::net::sync::NetSyncSystem::new(), world, me, home, said: Vec::new(), felt: Vec::new(), loot: 0, line_s: 0.0, down: VecDeque::new(), up: VecDeque::new() }
 }
 
 impl Game {
@@ -48,10 +75,58 @@ impl Game {
         attacks::with(&self.data, f).unwrap()
     }
 
-    fn tick(&mut self) {
-        self.system.tick(&mut self.world, DT, &self.data);
+    fn tick(&mut self, dt: f32) {
+        self.data.insert(humanity_systems::ai::PLAYER_FEET_KEY, self.at - self.home);
+        self.sync.tick(&mut self.world, dt, &self.data);
+        self.system.tick(&mut self.world, dt, &self.data);
+        self.combat.tick(&mut self.world, dt, &self.data);
         self.said.extend(notices::take_said(&self.data));
+        self.felt.append(&mut self.data.get::<Mutex<Vec<Hit>>>(hit_feel::KEY_HITS).unwrap().lock().unwrap());
+        self.loot += self.data.get::<Mutex<Vec<(String, u32)>>>("loot_drops").unwrap().lock().unwrap().drain(..).count();
     }
+
+    /// Everything that has arrived by `t`, in the order it was sent.
+    fn hear(&mut self, t: f32) {
+        while self.down.front().is_some_and(|(due, _)| *due <= t) {
+            match self.down.pop_front().unwrap().1 {
+                Down::Picture(b) => crate::engine::attackers::take(&mut self.world, &self.data, &Seen::read(&b).expect("a whole picture"), self.sync.clock_s()),
+                Down::Word(v) => assert!(on_game_message(&self.data, &v, true)),
+            }
+        }
+    }
+
+    /// Every attacker here that is up: its place among them, its body, and where it is drawn, in the ship's metres.
+    fn sees(&self) -> Vec<(usize, hecs::Entity, Vec3)> {
+        let mut q = self.world.query::<(hecs::Entity, &Theirs, &Transform)>();
+        let mut all: Vec<_> = q.iter().map(|(e, i, t)| (i.0, e, t.position + self.home)).collect();
+        all.sort_by_key(|(i, ..)| *i);
+        all
+    }
+
+    fn health(&self) -> f32 {
+        self.world.get::<&Health>(self.me).unwrap().current
+    }
+
+    fn felt(&self, what: What) -> usize {
+        self.felt.iter().filter(|h| h.what == what).count()
+    }
+
+    /// The strike key at the nearest of them, and what goes to the server of it.
+    fn strikes(&mut self, t: f32) {
+        let feet = self.at - self.home;
+        let near = |(_, _, at): &(usize, hecs::Entity, Vec3)| at.distance(self.at);
+        let Some((_, e, _)) = self.sees().into_iter().min_by(|a, b| near(a).total_cmp(&near(b))) else { return };
+        combat::player_swing(&mut self.world, &self.data, e, feet, &axe(), "Axe");
+        self.combat.tick(&mut self.world, 0.0, &self.data);
+        for (body, with) in self.with(|a| std::mem::take(&mut a.strikes)) {
+            let at_ms = crate::engine::attackers::drawn_at_ms(&self.world, body, self.sync.clock_s()).expect("it is here");
+            self.up.push_back((t + self.line_s, strike_message(&Strike { body: body as u16, with, at_ms })));
+        }
+    }
+}
+
+fn axe() -> Weapon {
+    Weapon { id: Some("axe_0".into()), skill: "impact_weapons".into(), damage: 14.0, range: 2.2 }
 }
 
 /// A server and the games on it.
@@ -62,11 +137,18 @@ struct Server {
     bytes: usize,
     biggest: usize,
     t: f32,
+    frames: usize,
+    /// The attackers' own bytes, and how long each step of the server took while they were about, milliseconds, with when.
+    pictures: usize,
+    took_ms: Vec<(f64, f32)>,
+    /// The health each person was told they lost, by key; and how many strikes landed, and how many did not.
+    lost: std::collections::HashMap<String, f32>,
+    landed: (usize, usize),
 }
 
 impl Server {
     fn new(games: Vec<Game>) -> Server {
-        let mut s = Server { ship: ShipAttacks::new(&humanity_core::storage::data_dir(), mall), games, bytes: 0, biggest: 0, t: 0.0 };
+        let mut s = Server { ship: ShipAttacks::new(&humanity_core::storage::data_dir(), shipped()), games, bytes: 0, biggest: 0, t: 0.0, frames: 0, pictures: 0, took_ms: Vec::new(), lost: Default::default(), landed: (0, 0) };
         for i in 0..s.games.len() {
             s.welcome(i);
         }
@@ -77,20 +159,87 @@ impl Server {
         on_welcome(&self.games[i].data, &json!({ "type": "game_welcome", "attack": self.ship.welcome() }));
     }
 
-    /// A step of the server, what it says to whoever it is for, and a step of every game.
-    fn step(&mut self) {
+    /// A step of the server, and what it says to whoever it is for, on its way down each person's line.
+    fn talk(&mut self) {
         let here: Vec<Here> = self.games.iter().map(|g| Here { key: g.key.into(), who: g.who, eye: g.at + Vec3::Y * humanity_ship::wall_collision::EYE_HEIGHT_M }).collect();
-        for w in self.ship.step(&here, DT) {
+        let began = std::time::Instant::now();
+        let words = self.ship.step(&here, DT);
+        let took_ms = began.elapsed().as_secs_f64() * 1000.0;
+        if !self.ship.up().is_empty() {
+            self.took_ms.push((took_ms, self.t));
+        }
+        for g in &mut self.games {
+            if let Some(b) = self.ship.pictures().get(g.key) {
+                self.pictures += b.len();
+                g.down.push_back((self.t + g.line_s, Down::Picture(b.clone())));
+            }
+        }
+        for w in words {
+            for (_, share) in part::<Vec<(usize, f32)>>(&w.message, "blows").into_iter().flatten() {
+                *self.lost.entry(w.to.clone().expect("a blow is one person's")).or_default() += share * 100.0;
+            }
             let text = w.message.to_string();
             self.biggest = self.biggest.max(text.len());
             self.bytes += text.len() * if w.to.is_none() { self.games.len() } else { 1 };
             let read: Value = serde_json::from_str(&text).unwrap();
-            for g in self.games.iter().filter(|g| w.to.as_deref().is_none_or(|to| to == g.key)) {
-                assert!(on_game_message(&g.data, &read, true));
+            for g in self.games.iter_mut().filter(|g| w.to.as_deref().is_none_or(|to| to == g.key)) {
+                g.down.push_back((self.t + g.line_s, Down::Word(read.clone())));
             }
         }
-        self.games.iter_mut().for_each(Game::tick);
+    }
+
+    /// The same, and a step of every game, whatever its line.
+    fn step(&mut self) {
+        self.talk();
+        for g in &mut self.games {
+            g.hear(f32::INFINITY);
+            g.tick(DT);
+        }
         self.t += DT;
+    }
+
+    /// One frame of every game, and every sixth a step of the server. What was sent arrives when it does, in order.
+    fn frame(&mut self) {
+        let t = self.t;
+        for g in &mut self.games {
+            while g.up.front().is_some_and(|(due, _)| *due <= t) {
+                let (_, v) = g.up.pop_front().unwrap();
+                let v: Value = serde_json::from_str(&v.to_string()).unwrap();
+                match v["type"].as_str() {
+                    Some("game_attack_strike") => match self.ship.strike(g.key, &serde_json::from_value(v).unwrap()) {
+                        Ok(()) => self.landed.0 += 1,
+                        Err(_) => self.landed.1 += 1,
+                    },
+                    Some("game_attack_aim") => self.ship.aim(g.key, serde_json::from_value(v).ok()),
+                    other => panic!("{other:?}"),
+                }
+            }
+        }
+        if self.frames % FRAMES == 0 {
+            self.talk();
+        }
+        for g in &mut self.games {
+            g.hear(t);
+            g.tick(1.0 / FPS);
+        }
+        self.frames += 1;
+        self.t += 1.0 / FPS;
+    }
+
+    /// Start a real one of `count`, whose warning is all but over.
+    fn attacked_by(&mut self, count: u32) {
+        self.step();
+        self.ship.with(|a| a.ask = Some(Ask::Start));
+        self.step();
+        self.ship.with(|a| {
+            let now = a.now.as_mut().expect("the warning");
+            (now.count, now.left_s) = (count, 0.3);
+        });
+    }
+
+    /// Where the server has each that is up.
+    fn has(&self) -> Vec<(usize, Vec3)> {
+        self.ship.up()
     }
 
     fn run(&mut self, seconds: f32) {
@@ -139,10 +288,6 @@ impl Server {
 /// The shipped goods door, and a point of the mall in the ship's metres.
 fn door() -> Way {
     Ways::from_ron(&std::fs::read(humanity_core::storage::data_dir().join(attacks::WAYS_FILE)).unwrap()).unwrap().get("mall_goods_door").expect("the shipped way in").clone()
-}
-
-fn point(p: (f32, f32)) -> Vec3 {
-    MALL + Vec3::new(p.0, 0.0, p.1)
 }
 
 /// TWO GAMES ON ONE SERVER SEE ONE ATTACK, from its warning to its end: the same step, the same door and the same clock
@@ -266,4 +411,324 @@ fn the_router_and_the_leaving_tell_the_attack() {
     assert!(route.contains("crate::engine::attack_events::on_welcome(&state.data_store, &v)"), "the welcome never tells the attack");
     assert!(route.contains("crate::engine::attack_events::on_game_message(&state.data_store, &v, in_shared_world)"), "a game_attack is never routed");
     assert!(read("src/engine/home_plot.rs").contains("crate::engine::attack_events::forget(&state.data_store)"), "leaving the shared world keeps its attack");
+    let net = read("src/engine/frame_net.rs");
+    let (pictures, words) = (net.find("crate::engine::attack_events::on_pictures(state, &pictures)"), net.find("for raw in messages"));
+    assert!(pictures.is_some() && pictures < words, "where the attackers are is not read, or only after the words that came later");
+    assert!(read("src/engine/frame_settles.rs").contains("crate::engine::attack_events::tell(state)"), "whom this person strikes is never said");
+}
+
+/// How long each step of an attack lasted, in order, and how it ended.
+type Course = (Vec<(Stage, f32)>, Option<attacks::Outcome>, usize);
+
+/// Follow one from its warning on, a tenth of a second at a time: `step` goes on by that much and `with` reads it.
+fn course<S>(s: &mut S, mut step: impl FnMut(&mut S), with: impl Fn(&S, &mut dyn FnMut(&mut attacks::Attacks))) -> Course {
+    let (mut lasted, mut down): (Vec<(Stage, f32)>, usize) = (Vec::new(), 0);
+    loop {
+        let (mut stage, mut last) = (None, None);
+        with(s, &mut |a| {
+            stage = a.now.as_ref().map(|n| n.stage);
+            down = down.max(a.now.as_ref().map_or(0, |n| n.bodies.iter().filter(|b| b.is == BodyIs::Down).count()));
+            last = a.last;
+        });
+        let Some(stage) = stage else { return (lasted, last, down) };
+        match lasted.last_mut() {
+            Some((now, t)) if *now == stage => *t += DT,
+            _ => lasted.push((stage, DT)),
+        }
+        assert!(lasted.iter().map(|(_, t)| t).sum::<f32>() < 900.0, "it never ends: {lasted:?}");
+        step(s);
+    }
+}
+
+/// AN ATTACK ON A SERVER GOES AS ONE IN YOUR OWN WORLD: with as many attackers and nobody near, each step lasts as
+/// long and it ends the same way. The walls, the doors and the furniture round the goods door are the
+/// same to both, though one reads them from the ship it draws and the other from the files. On neither is one of
+/// them past the door while it holds.
+/// RED 2026-12-23 with the shut doors left out of the server's walls: three walls that only the game had.
+#[test]
+fn an_attack_on_a_server_goes_as_one_in_your_own_world() {
+    use humanity_systems::ai::CreatureGround;
+    let way = door();
+    let of_four = |a: &mut attacks::Attacks| {
+        let now = a.now.as_mut().expect("the warning");
+        (now.count, now.left_s) = (4, 0.5);
+    };
+
+    let mut own = crate::engine::sim_verbs::Session::boot(&humanity_core::storage::data_dir()).expect("the homestead entered with no GPU");
+    own.handle(r#"{"do":"verbs","verbs":{"spawn_creature":"0"}}"#);
+    own.step_for(0.5);
+    own.handle(r#"{"do":"verbs","verbs":{"attack":"start"}}"#);
+    own.step_for(0.1);
+    attacks::with(&own.state.data_store, of_four);
+
+    let mut ship = ShipAttacks::new(&humanity_core::storage::data_dir(), shipped());
+    let here = [Here { key: "ada".into(), who: 11, eye: point((20.0, 40.0)) + Vec3::Y * humanity_ship::wall_collision::EYE_HEIGHT_M }];
+    ship.step(&here, DT);
+    ship.with(|a| a.ask = Some(Ask::Start));
+    ship.step(&here, DT);
+    ship.with(of_four);
+
+    // What stands within 25 m of the door, in the mall's own metres.
+    let round = |g: &CreatureGround, mall: Vec3| {
+        let near = |p: (f32, f32)| (p.0 - way.door.0).hypot(p.1 - way.door.1) < 25.0;
+        let cm = |v: f32| (v * 100.0).round() as i32;
+        let of = |p: (f32, f32)| (p.0 - mall.x, p.1 - mall.z);
+        let mut walls: Vec<[i32; 6]> = g.walls.iter().map(|w| (of(w.a), of(w.b), w.y0 - mall.y, w.y1 - mall.y)).filter(|(a, b, ..)| near(*a) && near(*b)).map(|(a, b, y0, y1)| [cm(a.0), cm(a.1), cm(b.0), cm(b.1), cm(y0), cm(y1)]).collect();
+        let mut things: Vec<[i32; 3]> = g.furniture.iter().map(|f| (of(f.centre), f.y0 - mall.y)).filter(|(c, _)| near(*c)).map(|(c, y)| [cm(c.0), cm(c.1), cm(y)]).collect();
+        // One that is listed twice stands there once.
+        walls.sort();
+        walls.dedup();
+        things.sort();
+        (walls, things)
+    };
+    let mut seen = [None, None];
+    let past = |at: Vec3, mall: Vec3| (at.x - mall.x) < way.door.0;
+
+    let theirs = course(
+        &mut ship,
+        |s| {
+            s.step(&here, DT);
+            if let Some(g) = s.ground() {
+                seen[0].get_or_insert_with(|| round(g, point((0.0, 0.0))));
+            }
+            let (shut, at) = s.with(|a| a.now.as_ref().map_or((false, Vec::new()), |n| (!n.forced, n.bodies.iter().filter(|b| b.is == BodyIs::Here).map(|b| Vec3::from_array(b.at)).collect())));
+            assert!(!shut || !at.iter().any(|p| past(*p, point((0.0, 0.0)))), "one is in, and the door holds: {at:?}");
+        },
+        |s, f| s.with(|a| f(a)),
+    );
+    let mine = course(
+        &mut own,
+        |s| {
+            s.step_for(DT.into());
+            let mall = s.state.data_store.get::<AttackGround>(AttackGround::KEY).and_then(|g| g.places.get("mall").copied());
+            if let (Some(g), Some(mall)) = (s.state.data_store.get::<CreatureGround>(CreatureGround::KEY), mall) {
+                seen[1].get_or_insert_with(|| round(g, mall));
+            }
+        },
+        |s, f| {
+            attacks::with(&s.state.data_store, |a| f(a));
+        },
+    );
+    own.finish();
+
+    println!("on a server {theirs:?}\nin your own world {mine:?}");
+    let [Some(server), Some(own)] = seen else { panic!("neither walls nor doors were asked for") };
+    let only = |a: &Vec<[i32; 6]>, b: &Vec<[i32; 6]>| a.iter().filter(|w| !b.contains(w)).copied().collect::<Vec<_>>();
+    println!("{} walls and {} pieces on the server, {} and {} in your own world", server.0.len(), server.1.len(), own.0.len(), own.1.len());
+    assert!(server.0.len() > 8 && server.0 == own.0, "walls only the server has: {:?}, only the game: {:?}", only(&server.0, &own.0), only(&own.0, &server.0));
+    assert_eq!(server.1, own.1, "the furniture");
+    assert_eq!((theirs.1, theirs.2), (mine.1, mine.2), "how it ended, and how many fell");
+    let steps = |c: &Course| c.0.iter().map(|(s, _)| *s).collect::<Vec<_>>();
+    assert_eq!(steps(&theirs), steps(&mine));
+    for ((stage, a), (_, b)) in theirs.0.iter().zip(&mine.0) {
+        assert!((a - b).abs() < 2.0 + b * 0.05, "{stage:?}: {a:.1} s on a server, {b:.1} s in your own world");
+    }
+}
+
+/// EVERYBODY SEES AN ATTACKER WHERE IT IS: somebody with a slow line sees it a little further back on its way than
+/// somebody with a quick one, by no more than it goes in the difference between the two, and never anywhere it was not. It
+/// goes smoothly on both screens. What that costs is measured and said.
+/// RED 2026-12-23 with each drawn 2% out from the corner they are counted from: "1.3889139 m from anywhere it was". And drawn at once,
+/// not a moment late, it jumped: 42 m/s on the screen where 7.2 was the most it ran.
+#[test]
+fn everybody_sees_an_attacker_where_it_is() {
+    let far = point((20.0, 40.0));
+    let mut s = Server::new(vec![game("ada", 11, far), game("ben", 12, far)]);
+    (s.games[0].line_s, s.games[1].line_s) = (0.020, 0.180);
+    s.attacked_by(6);
+    // Everywhere each has been, by its place among them.
+    let mut been: Vec<Vec<Vec3>> = vec![Vec::new(); 6];
+    let mut last: [Vec<(usize, hecs::Entity, Vec3)>; 2] = [Vec::new(), Vec::new()];
+    let (mut apart, mut off, mut jump, mut frames, mut quickest) = (0.0f32, 0.0f32, 0.0f32, 0, 0.0f32);
+    while s.stage() != Some(Stage::Breach) || frames < 300 {
+        assert!(s.t < 200.0, "they never come to the door: {:?}", s.stage());
+        s.frame();
+        for (i, at) in s.has() {
+            if been[i].last() != Some(&at) {
+                quickest = quickest.max(been[i].last().map_or(0.0, |b| b.distance(at) / DT));
+                been[i].push(at);
+            }
+        }
+        let see = [s.games[0].sees(), s.games[1].sees()];
+        for ((i, _, a), (j, _, b)) in see[0].iter().zip(&see[1]) {
+            assert_eq!(i, j);
+            apart = apart.max(a.distance(*b));
+        }
+        for (all, last) in see.iter().zip(&mut last) {
+            for (i, e, at) in all {
+                // On the line between two places it was at, one after the other.
+                let along = |w: &[Vec3]| {
+                    let way = w[1] - w[0];
+                    let t = ((*at - w[0]).dot(way) / way.length_squared().max(1e-9)).clamp(0.0, 1.0);
+                    (w[0] + way * t).distance(*at)
+                };
+                off = off.max(been[*i].windows(2).map(along).fold(been[*i][0].distance(*at), f32::min));
+                if let Some((_, _, before)) = last.iter().find(|(_, was, _)| was == e) {
+                    jump = jump.max(before.distance(*at) * FPS);
+                }
+            }
+            last.clone_from(all);
+        }
+        frames += (see[0].len() == 6 && see[1].len() == 6) as usize;
+    }
+    let a_second = s.pictures as f32 / s.t / 2.0;
+    println!("{apart:.2} m apart at the most at up to {quickest:.1} m/s, {off:.2} m off the way it went, {jump:.1} m/s on the screen; {a_second:.0} bytes a second for each person");
+    let mut took = s.took_ms.clone();
+    took.sort_by(|a, b| b.0.total_cmp(&a.0));
+    println!("the server's steps, in a test's slow build: {:.2} ms in the middle, and the slowest with when they were: {:.1?}", took[took.len() / 2].0, &took[..4]);
+    assert!(quickest > 2.0 && apart > 0.1, "they hardly moved: {quickest} m/s");
+    // What arrives waits for the next frame, on either screen.
+    assert!(apart < quickest * (0.160 + 2.0 / FPS) + 0.05, "{apart} m apart");
+    assert!(off < 0.1, "{off} m from anywhere it was");
+    assert!(jump < quickest * 1.5 + 0.5, "it jumps: {jump} m/s on the screen, {quickest} m/s on the ship");
+    assert!(a_second < 1000.0, "{a_second} bytes a second");
+}
+
+/// A FIGHT ON A SERVER: Ben, whose line takes 180 ms, stands in their way and strikes, and Ada watches from the end of
+/// the yard. What he strikes loses its health in both games and falls in both. What they do to him comes out of his health
+/// alone, by as much as the server said. Ada sees the blows, and he alone has what they carried, and the thanks.
+/// RED 2026-12-23 with every blow taken for your own: Ada, who only watched, had what they carried too.
+#[test]
+fn a_fight_on_a_server_is_the_same_for_everybody() {
+    let way = door();
+    let stands = (way.outside.0, way.outside.1 - 4.0);
+    let mut s = Server::new(vec![game("ada", 11, point((67.0, 53.0))), game("ben", 12, point(stands))]);
+    (s.games[0].line_s, s.games[1].line_s) = (0.020, 0.180);
+    s.attacked_by(2);
+    let mut ready_s = 0.0;
+    let mut half_dead = false;
+    while s.stage().is_some() {
+        assert!(s.t < 300.0, "it never ends: {:?}, {:?} landed", s.stage(), s.landed);
+        s.frame();
+        let t = s.t;
+        let ben = &mut s.games[1];
+        if t >= ready_s && ben.sees().iter().any(|(_, _, at)| at.distance(ben.at) < 2.2) {
+            ben.strikes(t);
+            ready_s = t + combat::SWING_S;
+        }
+        // Both have the same health for it, to a hundredth, once both have heard.
+        if !half_dead && s.landed.0 == 2 {
+            (0..30).for_each(|_| s.frame());
+            let of = |g: &Game| g.sees().iter().map(|(_, e, _)| (g.world.get::<&Health>(*e).unwrap().current).round() as i32).collect::<Vec<_>>();
+            assert_eq!(of(&s.games[0]), of(&s.games[1]));
+            assert!(of(&s.games[0]).iter().sum::<i32>() < 90 - 20, "{:?}", of(&s.games[0]));
+            half_dead = true;
+        }
+    }
+    s.run(1.0);
+    println!("{:?} landed and did not; Ben has {:.1} left and was told he lost {:?}", s.landed, s.games[1].health(), s.lost);
+    assert!(half_dead && s.landed.0 >= 8 && s.landed.1 <= 1, "{:?} landed and did not", s.landed);
+    assert_eq!(s.ship.with(|a| a.last), Some(attacks::Outcome::Held));
+    for g in &s.games {
+        let fell = g.world.query::<(&Dead, &humanity_core::ecs::components::Creature)>().iter().count();
+        assert_eq!((fell, g.sees().len(), g.felt(What::Died)), (2, 0, 2), "{}: how many lie there, are up, and were seen to fall", g.key);
+    }
+    let [ada, ben] = &s.games[..] else { unreachable!() };
+    assert!(ben.health() < 95.0 && (100.0 - ben.health() - s.lost["ben"]).abs() < 0.01, "{} left, and told {:?}", ben.health(), s.lost);
+    assert!(ada.health() == 100.0 && s.lost.len() == 1);
+    assert!(ben.felt(What::Taken) > 0 && ben.felt(What::Given) == s.landed.0 + s.landed.1 && ben.felt(What::Others) == 0, "{} taken, {} given, {} of others", ben.felt(What::Taken), ben.felt(What::Given), ben.felt(What::Others));
+    assert!(ada.felt(What::Others) >= s.landed.0 && ada.felt(What::Taken) + ada.felt(What::Given) == 0, "{} of others", ada.felt(What::Others));
+    assert!(ben.loot > 0 && ada.loot == 0);
+    let thanked = |g: &Game| g.said.iter().any(|l| l.contains("stopped"));
+    assert!(thanked(ben) && !thanked(ada), "{:?} {:?}", ben.said, ada.said);
+}
+
+/// THEY LEAVE THE DEAD ALONE: somebody who has died is struck no more until they are up again.
+/// RED 2026-12-23 with whoever is down struck like anybody else: 108 lost, where 20 had been when she died.
+#[test]
+fn nobody_goes_for_somebody_who_has_died() {
+    let way = door();
+    let mut s = Server::new(vec![game("ada", 11, point((way.outside.0, way.outside.1 - 4.0)))]);
+    s.attacked_by(2);
+    let lost = |s: &Server| s.lost.get("ada").copied().unwrap_or(0.0);
+    while lost(&s) < 20.0 {
+        assert!(s.t < 120.0, "nobody struck her: {:?}", s.has());
+        s.step();
+    }
+    s.ship.down("ada", true);
+    s.run(0.3);
+    let so_far = lost(&s);
+    s.run(10.0);
+    assert_eq!(lost(&s), so_far, "she is dead");
+    assert!(s.stage() == Some(Stage::Breach) || s.stage() == Some(Stage::Approach), "they go on with what they came for: {:?}", s.stage());
+    s.ship.down("ada", false);
+    s.run(10.0);
+    assert!(lost(&s) > so_far, "and up again");
+}
+
+/// THE YARD'S GUN BY HAND, ON A SERVER: Ada aims it, and it turns, fires and strikes for everybody as she would have it.
+/// Ben, who takes hold of it after her, does not have it until she lets go. She is thanked for whom it brought down.
+/// RED 2026-12-23 with a gun that anybody can take: "left: Some(11) right: Some(12)", hers while he had hold of it.
+#[test]
+fn a_gun_on_a_server_is_aimed_by_whoever_has_it() {
+    let guns = Guns::from_ron(&std::fs::read(humanity_core::storage::data_dir().join(attack_guns::FILE)).unwrap()).unwrap();
+    let gun = guns.over(&door().id).next().expect("the yard's gun").clone();
+    let mut s = Server::new(vec![game("ada", 11, point(gun.stand)), game("ben", 12, point(gun.stand))]);
+    (s.games[0].line_s, s.games[1].line_s) = (0.020, 0.040);
+    s.attacked_by(2);
+    s.ship.with(|a| a.now.as_mut().unwrap().left_s = 30.0);
+    s.step();
+    assert!(s.press(0, Target::Gun(gun.id.clone())));
+    s.run(10.0);
+    s.ship.with(|a| a.now.as_mut().unwrap().left_s = 0.3);
+    let mount = point((0.0, 0.0)) + Vec3::new(gun.at.0, gun.at.1, gun.at.2);
+    let of = |g: &Game| g.with(|a| a.now.as_ref().and_then(|n| n.guns.get(&gun.id).map(|g| (g.yaw, g.pitch, g.fired, g.manned))));
+    let away = gun.within((attack_guns::toward(mount, point((gun.rests_on.0, gun.rests_on.2))).0 + 1.2, 0.0));
+    let (mut bens, mut shot) = (0, (0, 0));
+    while s.stage().is_some_and(|st| st != Stage::Retreat) && s.has().len() + usize::from(s.stage() == Some(Stage::Warning)) > 0 {
+        assert!(s.t < 200.0, "it never ends: {:?}", s.stage());
+        s.frame();
+        shot = s.ship.with(|a| a.now.as_ref().and_then(|n| n.guns.get(&gun.id)).map_or(shot, |g| (g.fired, g.hits)));
+        if s.frames % 3 != 0 {
+            continue;
+        }
+        let t = s.t;
+        // Ada at the nearest she sees; Ben to one side, from the moment there is something to see.
+        let near = s.games[0].sees().into_iter().map(|(_, _, at)| at + Vec3::Y * 0.3).min_by(|a, b| a.distance(mount).total_cmp(&b.distance(mount)));
+        let Some(at) = near else { continue };
+        let (yaw, pitch) = attack_guns::toward(mount, at);
+        let ada = Hand { who: ME, yaw, pitch, fire: true };
+        let ben = Hand { who: ME, yaw: away.0, pitch: away.1, fire: true };
+        for (g, hand, from) in [(0, ada, 0), (1, ben, 60)] {
+            bens += 1;
+            if bens > from {
+                let line = s.games[g].line_s;
+                s.games[g].up.push_back((t + line, aim_message(Some((&gun.id, hand)))));
+            }
+        }
+        // Both games have it as the server does, near enough: never to the side Ben wants.
+        for g in &s.games {
+            if let Some((yaw, _, fired, manned)) = of(g).filter(|_| bens > 120) {
+                assert!((yaw - away.0).abs() > 0.3 && manned == Some(11) && fired > 0, "{}: {yaw}, {fired} rounds, {manned:?}", g.key);
+            }
+        }
+    }
+    println!("{} rounds, {} hits, in {:.0} s", shot.0, shot.1, s.t);
+    assert!(shot.1 > 0, "she hits nobody");
+    while s.stage().is_some() {
+        assert!(s.t < 400.0, "it never ends");
+        s.step();
+    }
+    s.run(0.5);
+    let thanked = |g: &Game| g.said.iter().any(|l| l.contains("stopped"));
+    assert!(thanked(&s.games[0]) && !thanked(&s.games[1]), "{:?} {:?}", s.games[0].said, s.games[1].said);
+    // Whoever comes after has it once it is let go of.
+    s.ship.with(|a| *a = Default::default());
+    s.attacked_by(2);
+    s.ship.with(|a| a.now.as_mut().unwrap().left_s = 60.0);
+    assert!(s.press(0, Target::Gun(gun.id.clone())));
+    s.run(8.0);
+    let hold = |s: &mut Server, who: &str, on: bool| s.ship.aim(who, on.then(|| serde_json::from_value(aim_message(Some((&gun.id, Hand::default())))).unwrap()));
+    let has = |s: &Server| of(&s.games[0]).and_then(|g| g.3);
+    // Ben first this time: the server goes through people by their keys, and hers comes before his.
+    hold(&mut s, "ben", true);
+    s.step();
+    hold(&mut s, "ada", true);
+    s.run(0.3);
+    assert_eq!(has(&s), Some(12));
+    hold(&mut s, "ben", false);
+    s.run(0.3);
+    assert_eq!(has(&s), Some(11), "he let go");
+    s.run(2.0);
+    assert_eq!(has(&s), None, "nobody has said anything for a while");
 }

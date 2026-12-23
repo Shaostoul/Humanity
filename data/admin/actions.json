@@ -200,7 +200,17 @@
     {
       "id": "attack.drill",
       "label": "Hold a drill",
-      "description": "Practice for everyone in the shared world: the alarm sounds and the mall's goods door is forced, unless enough people brace it. Everything is as it was afterwards. For now the crew who play the attackers cannot be seen or marked in a shared world, only their work on the door.",
+      "description": "Practice for everyone in the shared world: the alarm sounds and the mall's goods door is forced, unless enough people brace it or mark the crew in bright tops who play the attackers. Everything is as it was afterwards.",
+      "category": "attack",
+      "role": "admin",
+      "danger": "caution",
+      "inputs": [],
+      "run": "here"
+    },
+    {
+      "id": "attack.start",
+      "label": "Start an attack",
+      "description": "A real one, for everyone in the shared world, with its ten minutes of warning first. Attackers try to force the mall's goods door. If they do, it stays broken until somebody or the crew mend it, and people near them can be hurt.",
       "category": "attack",
       "role": "admin",
       "danger": "caution",

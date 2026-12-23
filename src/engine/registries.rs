@@ -134,7 +134,7 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
     put(store, data_dir, "creatures.csv", "creature_registry", humanity_systems::livestock::CreatureRegistry::from_csv);
     // How creatures walk when they are after somebody (alien invasions rung 1, 2026-12-22). Read
     // by engine/creature_ground.rs.
-    put(store, data_dir, "crowd/creatures.ron", crate::engine::creature_ground::PARAMS_KEY, crate::engine::creature_ground::params_from_ron);
+    put(store, data_dir, "crowd/creatures.ron", crate::engine::creature_ground::PARAMS_KEY, humanity_systems::ai::walk_from_ron);
     // When the ship is attacked, by what and where (alien invasions rung 2, 2026-12-22).
     {
         humanity_systems::attacks::load(store, data_dir);

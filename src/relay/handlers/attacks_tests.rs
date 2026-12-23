@@ -3,14 +3,15 @@
 
 use super::*;
 use crate::relay::relay::RelayMessage;
+use crate::relay::storage::gameplay_rules::CUSTOM;
 use humanity_systems::attacks::{Ask, Outcome, Schedule, Stage};
 
 fn ship() -> ShipAttacks {
-    ShipAttacks::new(&humanity_core::storage::data_dir(), |id| (id == "mall").then_some(Vec3::ZERO))
+    ShipAttacks::new(&humanity_core::storage::data_dir(), shipped())
 }
 
 fn someone(n: u64) -> Here {
-    Here { key: format!("key{n}"), who: n, eye: Vec3::new(20.0, 1.6, 40.0) }
+    Here { key: format!("key{n}"), who: n, eye: in_the_mall((20.0, 40.0)) + Vec3::Y * EYE_HEIGHT_M }
 }
 
 /// A RESTART ENDS ONE UNDER WAY as if they had left: a door they had forced is broken and the crew mend it, and the
@@ -54,9 +55,9 @@ fn a_restart_ends_one_under_way() {
     }
 }
 
-/// NONE COMES BY ITSELF as the file is shipped, however long people are on; and with `enough_on` at two, none while
-/// one person is on, and its clock does not run.
-/// RED 2026-12-23 with nobody counted: "one came by itself".
+/// NONE COMES BY ITSELF while fewer people are on than the file as shipped says, two, and its clock does not run;
+/// with two the first is a drill. With `enough_on` at 0 none ever does.
+/// RED 2026-12-23 with nobody counted: "one came by itself where none should".
 #[test]
 fn none_comes_until_enough_people_are_on() {
     let mut s = ship();
@@ -71,11 +72,12 @@ fn none_comes_until_enough_people_are_on() {
         false
     };
     let all: Vec<Here> = (1..=9).map(someone).collect();
-    assert!(!play(&mut s, &all, 60), "one came by itself");
+    let shipped = s.data.get::<Schedule>(attacks::SCHEDULE_KEY).unwrap().clone();
+    assert_eq!(shipped.enough_on, 2);
+    s.data.insert(attacks::SCHEDULE_KEY, Schedule { enough_on: 0, ..shipped.clone() });
+    assert!(!play(&mut s, &all, 60), "one came by itself where none should");
 
-    let mut schedule = s.data.get::<Schedule>(attacks::SCHEDULE_KEY).unwrap().clone();
-    schedule.enough_on = 2;
-    s.data.insert(attacks::SCHEDULE_KEY, schedule);
+    s.data.insert(attacks::SCHEDULE_KEY, shipped);
     assert!(!play(&mut s, &all[..1], 60), "one came for one person");
     assert_eq!(s.with(|a| a.played_s), 0.0);
     assert!(play(&mut s, &all[..2], 60), "none came for two");
@@ -95,8 +97,9 @@ async fn next(rx: &mut tokio::sync::broadcast::Receiver<RelayMessage>, stage: Va
     }
 }
 
-/// THE OWNER HOLDS A DRILL and ends it, by the registry's own actions, over a real relay: everybody in its shared world is
-/// told, and somebody who joins half way is welcomed with it. It is refused in words with nobody on.
+/// THE OWNER HOLDS A DRILL and ends it, and starts a real one, by the registry's own actions, over a real relay: everybody
+/// in its shared world is told, and somebody who joins half way is welcomed with it. It is refused in words with nobody
+/// on, and a real one where the rules have drills only.
 /// RED 2026-12-23 with nobody asked whether anybody is on: "A drill was called for everybody in the shared world", which was empty.
 #[tokio::test]
 async fn an_owner_holds_a_drill() {
@@ -123,5 +126,18 @@ async fn an_owner_holds_a_drill() {
     actions::stop(state.clone(), who(), Inputs::default()).await.expect("ended");
     next(&mut rx, Value::Null).await;
     assert!(actions::stop(state.clone(), who(), Inputs::default()).await.is_err(), "nothing is under way");
+
+    let rules = |level: &str| {
+        let mut settings = state.db.get_server_settings().unwrap_or_default();
+        settings.gameplay_rules = GameplayRules { preset: CUSTOM.into(), levels: [("attacks".to_string(), level.to_string())].into() };
+        state.db.set_server_settings(&settings, "op").expect("the rules are set");
+    };
+    rules("drills");
+    let no = actions::start(state.clone(), who(), Inputs::default()).await.expect_err("drills only");
+    assert!(no.message.contains("drills only"), "{}", no.message);
+    rules("few");
+    actions::start(state.clone(), who(), Inputs::default()).await.expect("started");
+    let (_, told) = next(&mut rx, json!("warning")).await;
+    assert_eq!(told["told"]["now"]["drill"], false, "{told}");
     running.abort();
 }

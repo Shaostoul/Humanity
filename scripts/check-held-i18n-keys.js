@@ -49,6 +49,7 @@ const NOT_KEYS = new Map([
   // The relay's admin action ids (relay/admin), which share a first word with a page's words.
   ['attack.status', 'admin action id'],
   ['attack.drill', 'admin action id'],
+  ['attack.start', 'admin action id'],
   ['attack.stop', 'admin action id'],
   ['flood.status', 'admin action id'],
   ['flood.attack', 'admin action id'],

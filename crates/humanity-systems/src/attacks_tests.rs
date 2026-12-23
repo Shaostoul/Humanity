@@ -842,7 +842,7 @@ fn a_raider_who_is_hit_is_out_of_the_drill() {
     let raiders: Vec<hecs::Entity> = s.world.query::<(hecs::Entity, &ai::Raider)>().iter().map(|(e, _)| e).collect();
     for e in &raiders {
         let feet = s.world.get::<&Transform>(*e).unwrap().position;
-        let said = crate::combat::player_swing(&mut s.world, &s.data, *e, feet, "Fists", "unarmed", 1000.0, 2.0);
+        let said = crate::combat::player_swing(&mut s.world, &s.data, *e, feet, &crate::combat::Weapon { damage: 1000.0, range: 2.0, ..crate::combat::Weapon::held(None, None) }, "Fists");
         assert!(said.contains("marked out"), "{said}");
     }
     s.felt();
@@ -1073,7 +1073,7 @@ fn hold_on(s: &mut Scene, target: Option<Vec3>, at: Vec3, seconds: f32) -> (u32,
         if let Some(t) = target {
             one_at(s, t);
         }
-        s.now(|a| a.now.as_mut().unwrap().guns.get_mut("g").unwrap().hand = Some(attack_guns::Hand { yaw, pitch, fire: true }));
+        s.now(|a| a.now.as_mut().unwrap().guns.get_mut("g").unwrap().hand = Some(attack_guns::Hand { who: ME, yaw, pitch, fire: true }));
         s.tick();
     }
     let after = count(s);

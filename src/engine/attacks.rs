@@ -15,16 +15,11 @@ use std::collections::HashMap;
 
 use glam::Vec3;
 use humanity_systems::attack_jobs::{self, Heard, Jobs};
-use humanity_systems::attacks::{self, AttackGround, BodyIs, DoorHold, Level, Runs, Schedule, Sound, Stage, Way, Ways, ME};
+use humanity_systems::attacks::{self, AttackGround, DoorHold, Level, Runs, Schedule, Sound, Stage, Way, Ways, ME};
 
 use crate::engine::state::EngineState;
 use crate::gui::areas::world::AttackView;
 
-/// How near a way in's door point a door's middle has to be to be that door, metres.
-const THE_DOOR_M: f32 = 0.6;
-/// How far a struck door gives, as a share of its way open: about 3 cm of a goods door. Under 0.02,
-/// where a door is taken to be opening.
-const GIVE: f32 = 0.013;
 /// How far off the fighting is heard, metres.
 const HEARD_M: f32 = 45.0;
 /// The lamp over the door: how far above it and out from its wall, its size, and how far it lights.
@@ -70,16 +65,7 @@ pub(crate) fn refresh(state: &mut EngineState) {
 
 /// The door panel at `at` (home metres), by its place in `door_panels`.
 pub(crate) fn door_at(state: &EngineState, at: Vec3) -> Option<usize> {
-    let far = |p: &humanity_ship::door_panels::PanelPlacement| glam::Vec2::new(p.center.x - at.x, p.center.z - at.z).length();
-    state
-        .door_panels
-        .iter()
-        .enumerate()
-        .filter(|(_, (p, _))| !p.is_window && (p.center.y - at.y).abs() < 1.0)
-        .map(|(i, (p, _))| (i, far(p)))
-        .filter(|(_, d)| *d < THE_DOOR_M)
-        .min_by(|a, b| a.1.total_cmp(&b.1))
-        .map(|(i, _)| i)
+    attacks::door_at(state.door_panels.iter().map(|(p, _)| p), at)
 }
 
 /// Every door an attack holds one way or the other now, by its place in `door_panels`.
@@ -89,18 +75,6 @@ pub(crate) fn door_holds(state: &EngineState) -> HashMap<usize, DoorHold> {
     };
     let held = attacks::with(&state.data_store, |a| a.doors(ways)).unwrap_or_default();
     held.into_iter().filter_map(|(way, door, hold)| Some((door_at(state, ground.at(way, door)?)?, hold))).collect()
-}
-
-/// How far open a door that is held stands after this step, from `open`.
-pub(crate) fn held_open(hold: DoorHold, open: f32, now_s: f32, dt: f32) -> f32 {
-    use humanity_systems::door_anim::ease_open;
-    match hold {
-        DoorHold::Shut => ease_open(open, 0.0, dt),
-        DoorHold::Forced => ease_open(open, 1.0, dt),
-        // It gives a little at each blow and springs back.
-        DoorHold::Struck if open > GIVE => ease_open(open, 0.0, dt),
-        DoorHold::Struck => GIVE * humanity_core::det_math::sin(now_s * 9.0).max(0.0),
-    }
 }
 
 /// The attack under way with its row, its way in and its door's place, if there is one.
@@ -146,7 +120,7 @@ pub(crate) fn settle(state: &mut EngineState) {
     let species = state.data_store.get::<humanity_systems::livestock::CreatureRegistry>("creature_registry");
     let jobs = state.data_store.get::<Jobs>(attack_jobs::KEY);
     let key = humanity_core::input::bindings::pretty_key_name(state.gui_state.prefs.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
-    let (wait, out_s) = attacks::with(&state.data_store, |a| (a.hurt.iter().any(|h| h.well_s.is_none()), a.part(ME).out_s)).unwrap_or_default();
+    let (wait, out_s, about) = attacks::with(&state.data_store, |a| (a.hurt.iter().any(|h| h.well_s.is_none()), a.part(ME).out_s, a.about())).unwrap_or_default();
     let view = under_way(state, |now, row, way, door| {
         let view = AttackView {
             stage: now.stage,
@@ -157,7 +131,7 @@ pub(crate) fn settle(state: &mut EngineState) {
             who: if now.drill { humanity_core::i18n::t("attack.raider").to_string() } else { species.and_then(|s| s.get(&row.species)).map_or_else(|| row.species.clone(), |d| d.name.clone()) },
             drill: now.drill,
             out_s: if now.drill { out_s } else { 0.0 },
-            about: if now.stage == Stage::Warning { now.count as usize } else { now.bodies.iter().filter(|b| b.is == BodyIs::Here).count() },
+            about: if now.stage == Stage::Warning { now.count as usize } else { about },
             door: (now.door / way.strength).clamp(0.0, 1.0),
             braces: jobs.map_or(0, |j| attack_jobs::braces(now, j)),
             hurt_place: wait.then(|| humanity_core::i18n::t_dyn(&way.hurt_place).to_string()),
