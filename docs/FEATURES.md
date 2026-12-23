@@ -2739,7 +2739,8 @@ simulation makes and the kinds, units and stages in the Library's Things lists),
   Work Stops, and Floating and Boats. The first two have the emergency, poison and crisis numbers for Hong
   Kong, Macao, mainland China, Singapore, Taiwan and the United States, in English and Chinese, and
   Floating and Boats has whom to call for someone in the water, on the shore or at sea; each number was
-  read on an official page (`docs/reference/findings/2026-12-23-emergency-and-crisis-lines.md`). The chat's
+  read on an official page (`docs/reference/findings/2026-12-23-emergency-and-crisis-lines.md`). Every guide
+  that says to call 911 or Poison Help says that it is an American number, or names your own beside it. The chat's
   command list (`data/commands.json`) is one of them. The safety words translate too (report
   reasons, warnings about scams and files, help outside the server, the protected setup) in
   both apps. Which files:

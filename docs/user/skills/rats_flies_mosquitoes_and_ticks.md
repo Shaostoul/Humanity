@@ -184,8 +184,10 @@ persists, and to use EPA-registered products. If you do:
 - **If someone swallows poison**, the EPA's advice is to call 911 if they
   are unconscious, having trouble breathing or having convulsions, and
   otherwise to read the label's first aid and call Poison Help at
-  1-800-222-1222. If a pet eats bait, call a vet at once, with the
-  package in hand (general practice).
+  1-800-222-1222. Both are numbers in the United States; [First Aid Until
+  Help Arrives](first_aid_until_help_arrives.md) lists some for other
+  places. If a pet eats bait, call a vet at once, with the package in hand
+  (general practice).
 
 ### Cleaning up after them, safely
 

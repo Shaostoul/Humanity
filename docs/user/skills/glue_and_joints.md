@@ -130,16 +130,17 @@ any trouble breathing appears after using them, stop and see a doctor
 Super glue is a cyanoacrylate. NIOSH's entry for one cyanoacrylate,
 methyl-2-cyanoacrylate, notes that contact with moisture makes it set
 rapidly (which is why super glue grabs damp skin so fast, our
-explanation), and that it irritates the eyes, skin and nose, with
-blurred vision and watering eyes. Its first aid for the eyes is to
-irrigate them immediately. So: keep it below eye level and away from
-your face; if it gets in an eye, flush the eye with water at once and
-get medical care that day; if eyelids are stuck together, do not force
-them open, get medical care; and do not pull glued skin apart (general
-practice). For a swallowed glue or any
-poisoning question, the Poison Help line, 1-800-222-1222, connects you
-to your local poison centre from anywhere in the United States, at any
-time.
+explanation), and that it irritates the eyes, skin and nose, with blurred
+vision and watering eyes. Its first aid for the eyes is to irrigate them
+immediately. So: keep it below eye level and away from your face; if it
+gets in an eye, flush the eye with water at once and get medical care that
+day; if eyelids are stuck together, do not force them open, get medical
+care; and do not pull glued skin apart (general practice). For a swallowed
+glue or any poisoning question, the Poison Help line, 1-800-222-1222,
+connects you to your local poison centre from anywhere in the United
+States, at any time. Anywhere else, call your own poison line, or the
+ambulance if there is none; [First Aid Until Help
+Arrives](first_aid_until_help_arrives.md) lists some.
 
 ### Hot glue, dust and old paint
 
@@ -430,7 +431,8 @@ shape matters more than the glue.
   vapour is about.
 - You wear gloves for epoxy and polyurethane glue, keep super glue away
   from your face, and know to flush an eye at once and get it seen.
-- You know the Poison Help number, 1-800-222-1222.
+- You know the number to call about a poisoning where you live. In the
+  United States it is Poison Help, 1-800-222-1222.
 - You can say why an edge joint holds and an end-grain butt joint does
   not, and you choose a joint that puts long grain against long grain.
 - You can work out the length of a 1 in 12 scarf.

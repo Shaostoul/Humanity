@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, 911 and Poison Help say that they are American, in the guides that did not
+
+What a person sees: thirty-two guides told the reader to call 911, or Poison Help, without saying that these are numbers
+in the United States, or whom to call anywhere else. Each now says so, and points to First Aid Until Help Arrives for Hong Kong, Macao, mainland China,
+Singapore and Taiwan: in a short paragraph at the end of the introduction where the guide names them often, or in a few
+words on the spot where it names them once or twice. Electricity and How It Flows and Emergency Shelter also say how far
+to stay from a fallen power line (10 metres). Updated in the commit: the guides, their Library copies, FEATURES.md. Left
+as they were: Washington State's own lines (the shellfish hotline, the legislature's), which their guides give as
+Washington's. For a new guide: name 911 once with "the number in the United States" and the link to First Aid Until Help
+Arrives. Nothing is out of date that we know of.
+
 ### 2026-12-23, a banned or muted person sells nothing on that server, and cannot go live (BUG-698, BUG-699)
 
 What a person sees: the market of a server leaves out the shops, offers, listings and sell orders of anyone banned or
@@ -86,10 +97,7 @@ far to stay from a fallen power line, and looking first at what a shocked person
 someone in the water, in six places; blood ketones, very high blood pressure, sepsis and a baby who may be dried
 out, each with when to call; the game's Botulism and its broken bones; fly mode on the Cheats page. American rules, dates and markings say that they are American.
 Updated in the commit: the five guides and their Library copies, words-i18n.md section 10, FEATURES.md, the finding
-2026-12-23-emergency-and-crisis-lines.md. Out of date: electricity_and_how_it_flows.md and emergency_shelter.md say
-to keep away from a fallen line but not how far (10 metres, as in where_your_electrical_work_stops.md), and
-electricity_and_how_it_flows.md, first_solar_power.md, glue_and_joints.md, identifying_wild_plants.md,
-soap_lye_and_cleaning.md and treating_burns.md name 911 or Poison Help without saying they are American. A line
+2026-12-23-emergency-and-crisis-lines.md. A line
 of a paragraph that happens to begin with a number and a full stop ("call" / "911. Text-to-911") is drawn as a list
 item, so on the website the number is lost: 45 such lines in 33 guides on 2026-12-23, listed by looking for
 `^\d+\. ` under a line that is not blank; the five guides here are mended, and when wrapping a paragraph never

@@ -568,7 +568,8 @@ These rhythms are general practice, built on the sources above.
 - **Hay that is heating past 175 F, or smoking:** the fire department.
 - **Barn wiring, lights and heat lamp circuits:** an electrician.
 - **Manure pits and tanks:** professionals with gas monitors. Someone
-  collapsed inside one: 911 and trained rescuers, never you.
+  collapsed inside one: 911 (or your local emergency number) and trained
+  rescuers, never you.
 - **Hoof trimming, shearing and assisting a difficult birth:** learn from
   an experienced keeper or your vet before you try alone (general
   practice).

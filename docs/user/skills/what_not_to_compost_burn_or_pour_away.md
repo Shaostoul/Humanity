@@ -48,10 +48,13 @@ covers oily rags, which can catch fire on their own.
   to injure or start fires even when used and when they seem flat.
 - **A swallowed button battery.** The CPSC says a button cell can burn
   through a child's throat in as little as two hours, and "If a button
-  cell or coin battery is swallowed, immediately seek medical
-  attention." Call the National Battery Ingestion Hotline (800-498-8666)
-  or the Poison Help Line (800-222-1222), the numbers the CPSC gives.
-  Keep new and used button batteries out of children's reach.
+  cell or coin battery is swallowed, immediately seek medical attention."
+  Call the National Battery Ingestion Hotline (800-498-8666) or the Poison
+  Help Line (800-222-1222), the numbers the CPSC gives. Both are numbers
+  in the United States; anywhere else, go to a hospital at once, or call
+  the ambulance ([First Aid Until Help
+  Arrives](first_aid_until_help_arrives.md) lists some numbers). Keep new
+  and used button batteries out of children's reach.
 - **Hot ashes.** The US Fire Administration: "Put ashes in a metal
   container with a lid. Place the container outside at least 10 feet
   from your home." Never into a plastic bin, a paper sack or a compost
@@ -331,15 +334,15 @@ on them. Then, in order:
    else absorbent, the EPA says those items should be thrown away, and
    for a carpet: "Only cut and remove the affected portion of the
    contaminated carpet for disposal."
-3. **After cleanup:** "keep the area well ventilated to the outside
-   (i.e., windows open and fans in exterior windows running) for at
-   least 24 hours after your successful cleanup", and keep pets and
-   children out of the area. If a thermometer's paper
-scale says "mercury free", it is not mercury; if it does not, the EPA
-says to assume it is. A spill bigger than a thermometer's is a different
-job, and the EPA has separate guidance for it. With questions about
-exposure, the EPA says to call your doctor or the poison control centre
-at 1-800-222-1222.
+3. **After cleanup:** "keep the area well ventilated to the outside (i.e.,
+   windows open and fans in exterior windows running) for at least 24
+   hours after your successful cleanup", and keep pets and children out of
+   the area. If a thermometer's paper scale says "mercury free", it is not
+   mercury; if it does not, the EPA says to assume it is. A spill bigger
+   than a thermometer's is a different job, and the EPA has separate
+   guidance for it. With questions about exposure, the EPA says to call
+   your doctor or the poison control centre at 1-800-222-1222 (a number in
+   the United States).
 
 ## Used motor oil and oil filters
 

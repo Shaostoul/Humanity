@@ -55,6 +55,12 @@ and the International Fire Code that Washington adopts, all restated in
 our own words. Where something is general practice or our own reading
 rather than a published rule, the text says so.
 
+**911 is the number in the United States.** Anywhere else, wherever this
+guide says 911, call your own number for the ambulance, the fire service
+or the police. [First Aid Until Help
+Arrives](/library#first-aid-until-help-arrives) lists them for Hong Kong, Macao,
+mainland China, Singapore and Taiwan.
+
 ## First: the rules for every heater
 
 These hold whatever heats your home, and they are not negotiable.

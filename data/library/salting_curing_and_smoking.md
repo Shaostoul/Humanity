@@ -77,7 +77,9 @@ So:
 - **If someone may have eaten curing salt,** call Poison Help at
   1-800-222-1222 straight away, as HRSA advises for any suspected
   poisoning, and call 911 if they are short of breath, turning bluish,
-  confused or collapsing (our reading of the CDC report).
+  confused or collapsing (our reading of the CDC report). Both are numbers
+  in the United States; [First Aid Until Help
+  Arrives](/library#first-aid-until-help-arrives) lists some for other places.
 
 ### Smoke does not make raw meat safe
 

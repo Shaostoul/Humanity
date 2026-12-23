@@ -39,6 +39,13 @@ Mixing](ratios_and_mixing.md) covers weighing and dilution. [What Not to
 Compost, Burn or Pour Away](what_not_to_compost_burn_or_pour_away.md)
 covers getting rid of chemicals.
 
+**911 and Poison Help (1-800-222-1222) are numbers in the United States.**
+Anywhere else, wherever this guide names them, call your own number for
+the ambulance, the fire service or the police, and your own poison line,
+or the ambulance if there is none. [First Aid Until Help
+Arrives](first_aid_until_help_arrives.md) lists the ones we could confirm
+for Hong Kong, Macao, mainland China, Singapore and Taiwan.
+
 ## First: lye, and the other cleaners that burn
 
 ### What lye is, and where it already is in your house

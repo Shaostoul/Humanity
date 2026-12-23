@@ -30,6 +30,12 @@ chimneys, [Cold and Hypothermia](cold_and_hypothermia.md) is the body
 losing heat, and [Treating Burns](treating_burns.md) is what to do when
 heat has done its damage.
 
+**911 is the number in the United States.** Anywhere else, wherever this
+guide says 911, call your own number for the ambulance, the fire service
+or the police. [First Aid Until Help
+Arrives](first_aid_until_help_arrives.md) lists them for Hong Kong, Macao,
+mainland China, Singapore and Taiwan.
+
 ## First: where heat hurts people
 
 - **Hot water and steam.** The CPSC says most tap water scald injuries
