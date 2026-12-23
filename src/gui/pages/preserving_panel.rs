@@ -79,6 +79,10 @@ pub(crate) fn state_words(item_id: &str, quality: u8) -> Option<(String, bool)> 
 
 /// A table's bands in words: "15 min up to 1,000 ft, 20 min up to 3,000 ft, 25 min above".
 fn bands(list: &[Band], unit: &str) -> String {
+    // The chili guide prints no time for quarts, and a blank after "quarts" would leave a person guessing.
+    if list.is_empty() {
+        return t("preserving.no_tested_time").to_string();
+    }
     let one = list.len() == 1;
     list.iter()
         .map(|b| {
@@ -226,4 +230,19 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, recipe: &
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A JAR SIZE WITH NO TESTED TIME SAYS SO: a blank there could cost a life. Can Chili is for pints only.
+    #[test]
+    fn a_size_with_no_tested_time_says_so() {
+        let chili = tables().procedures.iter().find(|p| p.recipe == "can_chili").expect("can_chili is a procedure");
+        for tested in &chili.tested {
+            assert_eq!(bands(&tested.quarts, "preserving.minutes"), "never, because no time for them has been tested", "{}", tested.canner);
+            assert!(bands(&tested.pints, "preserving.minutes").contains("75"), "{}", tested.canner);
+        }
+    }
 }
