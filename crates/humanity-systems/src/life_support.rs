@@ -187,7 +187,7 @@ impl LifeSupportData {
             },
             Err(e) => format!("{} could not be read ({e})", path.display()),
         };
-        humanity_core::embedded_data::note_builtin_copy("life_support.ron", why);
+        humanity_core::embedded_data::note_unreadable("life_support.ron", why);
         Self::parse(LIFE_SUPPORT_RON).expect("the shipped data/life_support.ron parses")
     }
 

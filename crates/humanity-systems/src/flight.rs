@@ -126,21 +126,13 @@ impl Default for FlightData {
 }
 
 impl FlightData {
-    /// Load `data/ship/flight.ron`. A missing or malformed file is NOT fatal:
-    /// it degrades to defaults, which means no drives and no tolerance rows,
-    /// which in turn means `harm_per_sec` is never consulted and nobody is
-    /// harmed. Failing safe matters here because this file's whole job is to
-    /// decide when to damage the player.
+    /// Load `data/ship/flight.ron`, or the copy built into the exe when the file is absent or does
+    /// not read (BUG-673: until then the ship lost its drives with it). Were neither to read, it
+    /// degrades to defaults, which means no drives and no tolerance rows, which in turn means
+    /// `harm_per_sec` is never consulted and nobody is harmed. Failing safe matters here because
+    /// this file's whole job is to decide when to damage the player.
     pub fn load(data_dir: &std::path::Path) -> Self {
-        let path = data_dir.join("ship").join("flight.ron");
-        let text = match std::fs::read_to_string(&path) {
-            Ok(t) => t,
-            Err(e) => {
-                log::warn!("flight: could not read {}: {e}; g-load effects are OFF", path.display());
-                return Self::default();
-            }
-        };
-        match ron::from_str::<FlightData>(&text) {
+        match humanity_core::embedded_data::load_data_or_embedded(data_dir, "ship/flight.ron", humanity_core::data_parse::parse_ron::<FlightData>) {
             Ok(d) => {
                 log::info!(
                     "flight: {} drives, {} tolerance classes, dampener cancels {} g",
@@ -151,7 +143,7 @@ impl FlightData {
                 d
             }
             Err(e) => {
-                log::warn!("flight: could not parse {}: {e}; g-load effects are OFF", path.display());
+                log::warn!("flight: {e}; g-load effects are OFF");
                 Self::default()
             }
         }

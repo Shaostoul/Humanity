@@ -188,6 +188,9 @@ pub fn install() -> &'static Laws {
             Ok(p) => p,
             Err(e) => {
                 log::warn!("Laws parse failed: {e}");
+                // Not built into the exe (173 KB of law nobody should read a stale copy of): the
+                // screen and Settings say the file is unread, and the page that it has none.
+                humanity_core::embedded_data::note_refused("laws/laws.json", &format!("{} does not parse ({e})", path.display()));
                 return Laws { disclaimer: String::new(), jurisdictions: Vec::new(), categories: Vec::new(), rules: Vec::new() };
             }
         };

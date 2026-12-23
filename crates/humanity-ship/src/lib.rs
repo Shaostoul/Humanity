@@ -166,3 +166,5 @@ pub mod station;
 // split, 2026-10-31, docs/design/crate-split.md): crossing_tests.rs.
 #[cfg(test)]
 mod crossing_tests;
+#[cfg(test)]
+mod unread_file_tests;

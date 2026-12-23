@@ -283,8 +283,11 @@ the files again** on that page; and each download catalogue when its section of 
 3. **Look at the Data folder box in Settings > Data.** If the game could not read one of its files
    this run, it lists it under "Not used this run, because this version cannot read them (the game
    used its own copy instead):", one line per file, with the reason (often a line number and what is
-   wrong on it). Fix the file and save it. A file from the game's lists comes off this list as soon
-   as the game reads your fixed copy; any other file stays listed until you restart.
+   wrong on it). A message at the corner of the screen says so too when the game finds it: which
+   file, which line, and that the game is using its own copy. Files the game has no copy of its own
+   for (a file you added, or a character's) are listed apart, because what they hold is missing from
+   the game until they read. Fix the file and save it. It comes off this list as soon as the game
+   reads your fixed copy, which for a file that is not read live is the next start.
 4. **For keys, look at Settings > Controls.** A key file the game refused is named at the top of
    the keys, with each wrong line and what to fix; a message at the corner of the screen (a
    "toast") says so too the moment you save.
@@ -300,11 +303,9 @@ the files again** on that page; and each download catalogue when its section of 
    You can also read the end of the log inside the app: **Settings > Data > Send my log**, then
    **Look at it first**. Nothing is sent unless you choose a person and send it.
 
-Not every problem reaches Settings > Data. `game.csv` and `gui/theme.ron` report a file they could
-not read only in the log. A live file you save with a mistake in it (other than the key files and
-the game's lists) says so only in the log while the game runs; at the next start, the files that
-have a built-in copy (the top menu's `gui/navigation.json`, for one) are listed in Settings > Data
-too.
+Not every problem reaches the screen. A few live files (the top menu's `gui/navigation.json`, for
+one) say so only in the log when you save them with a mistake while the game runs, and keep what
+they had; at the next start they are listed in Settings > Data too.
 
 ## 5. What a game update does to your changes
 

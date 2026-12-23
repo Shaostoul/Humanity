@@ -93,19 +93,10 @@ impl Default for RoutingRules {
 }
 
 impl RoutingRules {
-    /// Load from RON, falling back to `Default` on a missing or invalid file so the
+    /// Load from RON, or the copy built into the exe when the file is absent or does not read, so the
     /// renderer always has working rules.
     pub fn load(path: &Path) -> Self {
-        match std::fs::read_to_string(path) {
-            Ok(text) => match ron::from_str::<RoutingRules>(&text) {
-                Ok(r) => r,
-                Err(e) => {
-                    log::warn!("routing: failed to parse {}: {e}; using defaults", path.display());
-                    Self::default()
-                }
-            },
-            Err(_) => Self::default(),
-        }
+        humanity_core::embedded_data::load_file_or_embedded(path, "routing_rules.ron", humanity_core::data_parse::parse_ron).unwrap_or_default()
     }
 
     /// Lane offset + radius for a kind, falling back to a neutral default.

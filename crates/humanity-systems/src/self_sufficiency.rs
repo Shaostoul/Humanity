@@ -57,10 +57,10 @@ impl CropNutrition {
         ron::from_str::<CropNutrition>(text).map_err(|e| e.to_string())
     }
 
-    /// Load + parse from a `.ron` file.
+    /// Load + parse `data/food/crop_nutrition.ron` at `path`, or the copy built into the exe when it
+    /// is absent or does not read (the food figures on every bed's card went with it, BUG-673).
     pub fn load(path: &Path) -> Result<Self, String> {
-        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        Self::from_ron(&text)
+        humanity_core::embedded_data::load_text_file_or_embedded(path, "food/crop_nutrition.ron", Self::from_ron)
     }
 
     /// Look a crop up by its `plant_id`.

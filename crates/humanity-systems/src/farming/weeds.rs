@@ -212,7 +212,10 @@ impl WeedData {
         if let Ok(text) = std::fs::read_to_string(&path) {
             match Self::parse(&humanity_core::data_words::text("garden/weeds.ron", text)) {
                 Ok(d) => return d,
-                Err(e) => log::warn!("[Farming] {} does not parse ({e}); using the shipped copy", path.display()),
+                Err(e) => {
+                    humanity_core::embedded_data::note_unreadable("garden/weeds.ron", format_args!("{} does not parse ({e})", path.display()));
+                    return Self::parse(WEEDS_RON).expect("the shipped data/garden/weeds.ron parses");
+                }
             }
         }
         Self::shipped()

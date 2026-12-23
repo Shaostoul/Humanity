@@ -156,7 +156,7 @@ impl PulleyData {
             },
             Err(e) => format!("{} could not be read ({e})", path.display()),
         };
-        humanity_core::embedded_data::note_builtin_copy("pulleys/pulleys.ron", why);
+        humanity_core::embedded_data::note_unreadable("pulleys/pulleys.ron", why);
         Self::parse(PULLEYS_RON).expect("the shipped data/pulleys/pulleys.ron parses")
     }
 

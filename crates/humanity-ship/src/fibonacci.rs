@@ -306,13 +306,9 @@ fn casing_width(p: &TrimProfiles) -> f32 {
     p.casing.iter().map(|(_, u)| *u).fold(0.0_f32, f32::max).max(0.02)
 }
 
-/// Load the trim profiles from data, or the built-in defaults. (v0.457)
+/// Load the trim profiles from data, or the copy built into the exe. (v0.457)
 pub fn load_trim_profiles() -> TrimProfiles {
-    let path = data_dir().join("blueprints").join("trim_profiles.ron");
-    std::fs::read_to_string(&path)
-        .ok()
-        .and_then(|t| ron::from_str::<TrimProfiles>(&t).ok())
-        .unwrap_or_default()
+    humanity_core::embedded_data::load_data_or_embedded(&data_dir(), "blueprints/trim_profiles.ron", humanity_core::data_parse::parse_ron).unwrap_or_default()
 }
 
 /// Metadata about a generated room, exposed for gameplay features.

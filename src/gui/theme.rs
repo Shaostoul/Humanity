@@ -1091,7 +1091,8 @@ pub fn load_theme() -> Theme {
                     return theme;
                 }
                 Err(e) => {
-                    log::warn!("Failed to parse theme from {}: {}", path.display(), e);
+                    humanity_core::embedded_data::note_unreadable("gui/theme.ron", format_args!("{} does not parse ({e})", path.display()));
+                    return ron::from_str(humanity_core::embedded_data::THEME_RON).unwrap_or_else(|_| default_theme());
                 }
             }
         }

@@ -144,7 +144,7 @@ fn load_benders() -> Benders {
     match std::fs::read_to_string(&path) {
         Ok(text) => match Benders::parse(&text) {
             Ok(b) => return b,
-            Err(e) => humanity_core::embedded_data::note_builtin_copy(
+            Err(e) => humanity_core::embedded_data::note_unreadable(
                 "piping/benders.ron",
                 format_args!("{} does not parse ({e})", path.display()),
             ),

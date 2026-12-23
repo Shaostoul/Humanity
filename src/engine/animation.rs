@@ -790,7 +790,10 @@ pub(crate) fn ensure_loaded(state: &mut EngineState) {
                 crate::gui::garment_textures::note_mesh_plan(crate::gui::garment_textures::MeshPlan { bytes: plan.bytes(&lib), people: plan.people });
             }
             rt.report.body = lib.bodies.iter().map(|b| b.def.id.as_str()).collect::<Vec<_>>().join(",");
-            rt.report.error = None;
+            // A file that would not read reads now: it comes off Settings' list.
+            if let Some((rel, _)) = rt.report.error.take().as_deref().and_then(faulty_file) {
+                humanity_core::embedded_data::note_reads_again(rel);
+            }
             // The character page's body chooser lists the bodies a look can choose, and draws the
             // chosen body's shape sliders.
             state.gui_state.player.characters.body_choices = lib.characters.bodies.keys().cloned().collect();
@@ -813,12 +816,22 @@ pub(crate) fn ensure_loaded(state: &mut EngineState) {
         Err(e) => {
             if rt.report.error.as_deref() != Some(e.as_str()) {
                 log::error!("Characters: the character data did not load, so the box figures stand in: {e}");
+                // And on the screen, by file and line: the exe has no copy of these to use instead.
+                if let Some((rel, why)) = faulty_file(&e) {
+                    humanity_core::embedded_data::note_refused(rel, why);
+                }
             }
             rt.report.error = Some(e);
             rt.lib = None;
             rt.gpu_bodies.clear();
         }
     }
+}
+
+/// The file a character library's error names (`data/characters/clips.ron: <the reader's words>`), as
+/// its path under data/, and those words.
+fn faulty_file(e: &str) -> Option<(&str, &str)> {
+    e.strip_prefix("data/")?.split_once(": ").filter(|(rel, _)| rel.starts_with("characters/") && !rel.contains(' '))
 }
 
 /// A body's detail sliders as the character page draws them: in details.ron's group order, each

@@ -370,7 +370,7 @@ impl Prompt {
         match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| Prompt::parse(&t)) {
             Ok(p) => p,
             Err(e) => {
-                humanity_core::embedded_data::note_builtin_copy("ai/prompts/character.txt", format_args!("{} could not be used ({e})", path.display()));
+                humanity_core::embedded_data::note_unreadable("ai/prompts/character.txt", format_args!("{} could not be used ({e})", path.display()));
                 Prompt::parse(BUILTIN_PROMPT).expect("the built-in character prompt parses")
             }
         }
@@ -563,7 +563,7 @@ impl Filter {
         match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| Filter::parse(&t)) {
             Ok(f) => f,
             Err(e) => {
-                humanity_core::embedded_data::note_builtin_copy("ai/filter.ron", format_args!("{} could not be used ({e})", path.display()));
+                humanity_core::embedded_data::note_unreadable("ai/filter.ron", format_args!("{} could not be used ({e})", path.display()));
                 Filter::parse(BUILTIN_FILTER).expect("the built-in filter parses")
             }
         }

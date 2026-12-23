@@ -106,7 +106,7 @@ pub fn integrate_battery(
 }
 
 /// Top-level RON schema for `data/electrical.ron`.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
 pub struct ElectricalData {
     #[serde(default)] pub wires: Vec<ron::Value>,
     #[serde(default)] pub generators: Vec<ron::Value>,
@@ -137,15 +137,9 @@ pub struct ElectricalSystem {
 
 impl ElectricalSystem {
     pub fn new(data_dir: &Path) -> Self {
-        let path = data_dir.join("electrical.ron");
-        let text = std::fs::read_to_string(&path).unwrap_or_else(|e| {
-            log::warn!("Failed to read {}: {e}", path.display());
-            "(wires:[],generators:[],distribution:[],consumers:[])".to_string()
-        });
-        let data: ElectricalData = ron::from_str(&text).unwrap_or_else(|e| {
-            log::warn!("Failed to parse electrical.ron: {e}");
-            ElectricalData { wires: vec![], generators: vec![], distribution: vec![], consumers: vec![] }
-        });
+        // The file, or the copy built into the exe when it is absent or does not read.
+        let data: ElectricalData =
+            humanity_core::embedded_data::load_data_or_embedded(data_dir, "electrical.ron", humanity_core::data_parse::parse_ron).unwrap_or_default();
         log::info!("Loaded electrical data: {} wires, {} generators", data.wires.len(), data.generators.len());
         Self {
             data,

@@ -4993,7 +4993,7 @@ differs from the design):
   the folder holds, what the last update brought up to date, what it could not write, each kept
   file with "Use the game's copy" (moves yours aside as `<name>.yours-<version>`, never deletes)
   and "Show the file", and each file this run did not use because this version cannot read it,
-  with why (`embedded_data::builtin_copies_this_run`, fed by `note_builtin_copy`). In-app debt
+  with why (`embedded_data::unused_files`, fed by `note_builtin_copy`). In-app debt
   closed: `docs/design/in-app-ops.md`, "A data folder older than the app".
 
 Left as they are: an editor save rewrites a home, the ship or a machine layout in its own format,
@@ -10830,3 +10830,32 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   that did not come, or came without some amounts, can be asked for again" in
   `scripts/tests/wallet-page-web.test.js`. Each part of the change was seen red without it.
 - **Not cured**: Solana's public servers stay slow. A server with a Solana server of its own (`SOLANA_RPC_URL`) is quicker.
+
+## BUG-673: one data file the game cannot read emptied the whole home, and nothing on the screen said why (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: the operator opened v0.1596.0 while the data folder was already v0.1597.0's. Every bed, crop, lamp
+  fitting and machine was missing from his home. His save was whole. One typo made in Notepad does the same.
+- **Cause**: `data/machines/catalog.ron` named a utility (`Beads`) that build did not know, and
+  `MachineCatalog::load` gave an EMPTY catalog for a file that does not parse. That was on purpose ("rather than
+  drawn from a stale copy"), and the wrong way round for a person: a copy one release old, said so, loses them
+  nothing, and an empty one took everything. The other loaders written the same way: the ship's garden plans and
+  the recipe that deals them, a home's machine files, the rooms, what the beds are sown with and the food they
+  count for, the drives, the power parts, the factory's stages, the pipes' lanes, the plants round the home,
+  fire and smoke, the credits, the suggested cards and the page of outside programs.
+- **The log**: 22,446 copies of the one warning in two and a half minutes. The gardens of the mall's arcade and
+  the town square have no soil bed, and `plot_gardens::prepare` never remembered that, so it read and parsed the
+  whole catalog again on every frame (with a good file too, where nothing showed it).
+- **Fix**: every one of those loaders goes through `embedded_data::load_data_or_embedded` and its files are built
+  into the exe, so a file that does not read gives the built-in copy, as `ship/air.ron` and others already did.
+  The log says a file once, and again only when what is wrong with it changes or it breaks anew. The screen says
+  it too (`src/gui/unread_files.rs`): the file, the line, the reader's words, that the game's own copy is in use,
+  and, where the file names something this version does not know, that an update will fix it. Settings > Data
+  lists it while it is unread. A file with no built-in copy (a mod's own, a character's, `laws/laws.json`) is said
+  as missing. A garden plan taken out of the folder stays out, and the build editor never saves over a machine
+  file that does not read.
+- **Held by**: `unread_file_tests.rs` in the ship's crate and in the simulation's, two tests in
+  `embedded_data.rs`, and `src/gui/unread_files_tests.rs`, each seen red without its part of the change.
+- **Left as they are**: the ship's own files (`ship/drums.ron` and its neighbours), which say on the screen that
+  the old default home is showing, and `gui/navigation.json` saved with a mistake while the game runs, which keeps
+  the menu it had and says so in the log. The gardens' reading on every frame ends with the Homesteads lane's
+  change to `prepare`.

@@ -605,3 +605,16 @@ fn the_dev_crowd_walks_its_circles_and_paths() {
     assert!((Vec3::new(fb.sin(), 0.0, fb.cos()) - Vec3::new(0.0, 0.0, -1.0)).length() < 1e-4, "facing back");
     assert!(parse_path("0,0,0;1.0").is_none());
 }
+
+/// The character files have no built-in copy, so a broken one is said on the screen and in Settings >
+/// Data (BUG-673): `faulty_file` finds the file and the reader's words in the library's error, and
+/// answers nothing for one that names no file under data/characters/.
+///
+/// Seen red 2026-12-22 with the `data/` left on the path: "the file as Settings names it".
+#[test]
+fn a_broken_character_file_is_named_from_the_librarys_error() {
+    let named = Some(("characters/clips.ron", "7:3: Expected struct"));
+    assert_eq!(faulty_file("data/characters/clips.ron: 7:3: Expected struct"), named, "the file as Settings names it");
+    assert_eq!(faulty_file("the body arm_1 has no clip: idle"), None);
+    assert_eq!(faulty_file("data/models/body.glb: not a glTF file"), None);
+}

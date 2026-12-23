@@ -38,6 +38,9 @@ pub mod drafts;
 /// overlay that says so (2026-10-17).
 #[cfg(feature = "native")]
 pub mod drop_files;
+/// A data file the game cannot read, said on the screen once, with its line (BUG-673).
+#[cfg(feature = "native")]
+pub mod unread_files;
 /// The OpenStreetMap credit over the 3D view, on its own layer (whole-Earth maps rung 1).
 #[cfg(feature = "native")]
 pub mod map_credit;

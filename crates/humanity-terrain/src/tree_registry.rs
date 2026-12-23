@@ -269,7 +269,7 @@ pub fn registry() -> &'static TreeRegistry {
             },
             Err(e) => format!("data/vegetation/trees.ron could not be read ({e})"),
         };
-        humanity_core::embedded_data::note_builtin_copy("vegetation/trees.ron", why);
+        humanity_core::embedded_data::note_unreadable("vegetation/trees.ron", why);
         TreeRegistry::from_ron(EMBEDDED_TREES).unwrap_or_default()
     })
 }
