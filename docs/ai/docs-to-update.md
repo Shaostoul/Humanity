@@ -67,6 +67,9 @@ finding 2026-12-23-emergency-and-crisis-lines.md. Out of date: the other guides 
 without saying they are American numbers (how_your_body_works.md, bleeding_and_wounds.md, floating_and_boats.md
 and more: grep `docs/user/skills/` for 911), and `data/safety/outside_help.json`, which has none of the five places.
 
+Later the same day, in Chinese only: the Mission page's promise and its first line read warmer, and the
+Donate page's answer about the HOS coin says two things more exactly. No doc is left out of date by it.
+
 ### 2026-12-22, drills (alien invasions rung 3c, alien-invasions.md section 10)
 
 What a person sees: after five hours played the ship holds a drill at the mall's goods door. Crew in bright

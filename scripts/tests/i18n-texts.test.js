@@ -56,6 +56,24 @@ test('a document is translated a section at a time, and one that lost a link is 
   fs.rmSync(dir, { recursive: true });
 });
 
+test('saving leaves alone each file whose words did not change', () => {
+  // On Windows git hands files out with CRLF: one corrected line rewrote thirty other files with LF.
+  const key = (file, s) => file + '#name/' + s;
+  const en = new Map([[key('items.csv', 'Bread'), 'Bread'], [key('recipes.csv', 'Rope'), 'Rope']]);
+  const lang = { meta: { code: 'zh' }, words: new Map([[key('items.csv', 'Bread'), '面包'], [key('recipes.csv', 'Rope'), '绳']]), made: new Map(), keepsMade: true };
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'hos-i18n-'));
+  const files = ['items.csv', 'recipes.csv'];
+  const at = (file) => path.join(dir, 'zh', file + '.json');
+  tool.textsSave('zh', lang, en, files, dir);
+  for (const file of files) fs.writeFileSync(at(file), fs.readFileSync(at(file), 'utf8').replace(/\n/g, '\r\n'));
+  const before = fs.readFileSync(at('items.csv'), 'utf8');
+  lang.words.set(key('recipes.csv', 'Rope'), '绳子');
+  tool.textsSave('zh', lang, en, files, dir);
+  assert.strictEqual(fs.readFileSync(at('items.csv'), 'utf8'), before, 'its words are the same, so it is not written');
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(at('recipes.csv'), 'utf8')).words, { 'name/Rope': '绳子' });
+  fs.rmSync(dir, { recursive: true });
+});
+
 test('no translated document holds a numbered line of an answer file', () => {
   // Issue 104: a batch answered in both forms left "2|..." at the end of a section, live on the site.
   // Read from the files themselves: `check` passes over a section whose English has changed since.
