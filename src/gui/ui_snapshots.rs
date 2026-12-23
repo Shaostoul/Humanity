@@ -5783,8 +5783,8 @@ fn snapshot_money() {
     };
     // Tall enough for the coin's part, which is the last on the page, with its paid promotions open.
     render_page_png("money_closed", 1280, 3000, page(false));
-    render_page_png("money_open", 1280, 3900, page(true));
-    render_page_png("money_open_phone", 412, 5500, page(true));
+    render_page_png("money_open", 1280, 4700, page(true));
+    render_page_png("money_open_phone", 412, 5700, page(true));
     let editor = |preview: bool| {
         move |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
             crate::gui::pages::server_settings::books::tests::owner_with_sample(state);

@@ -261,17 +261,24 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, p: &Published, today: i64, view: &
     }
     ui.add_space(theme.spacing_sm);
     if p.books.books.iter().any(|k| k.counts_for_server) {
-        widgets::card(ui, theme, |ui| now(ui, theme, &p.books));
-        ui.add_space(theme.spacing_sm);
+        part(ui, theme, |ui| now(ui, theme, &p.books));
     }
     for book in in_order(&p.books) {
-        widgets::card(ui, theme, |ui| one_book(ui, theme, &p.books, book, today, view));
-        ui.add_space(theme.spacing_sm);
+        part(ui, theme, |ui| one_book(ui, theme, &p.books, book, today, view));
     }
     // Whose words these are, and what this app did and did not check.
     let day = crate::net::household::date_words(p.at / 1000);
     small(ui, theme, &tf("books.whose_words", &[("day", &day)]));
     small(ui, theme, &tf("books.signed_with", &[("key", &humanity_core::text::prefix(&p.author, 16))]));
+}
+
+/// One card of the page, as wide as the page however little is in it.
+fn part(ui: &mut egui::Ui, theme: &Theme, inside: impl FnOnce(&mut egui::Ui)) {
+    widgets::card(ui, theme, |ui| {
+        ui.set_width(ui.available_width());
+        inside(ui);
+    });
+    ui.add_space(theme.spacing_sm);
 }
 
 /// A line that wraps, in the page's small text.

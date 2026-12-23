@@ -163,6 +163,30 @@ fn on_a_phone_the_part_stays_inside_the_screen_with_the_page_above_it() {
     }
 }
 
+/// Every card is as wide as the page however little is in it (2026-12-23: on a phone the first was narrower
+/// than the rest, seen in the picture of the page).
+#[test]
+fn every_card_is_as_wide_as_the_page() {
+    let mut b = sample();
+    b.items.clear();
+    b.entries.clear();
+    b.holdings.clear();
+    for width in [412.0, 1_000.0] {
+        let mut w = Window::new(width);
+        let out = w.money(&b, &mut View::default(), Vec::new());
+        let cards: Vec<f32> = out
+            .shapes
+            .iter()
+            .filter_map(|c| match &c.shape {
+                egui::Shape::Rect(r) if r.fill == w.theme.bg_card() && r.stroke.color == w.theme.border() => Some(r.rect.width()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(cards.len(), 1 + b.books.len(), "{cards:?}");
+        assert!(cards.iter().all(|c| (c - cards[0]).abs() < 1.0 && *c > width - 40.0), "{width}: {cards:?}");
+    }
+}
+
 /// An item's link is one line of words however much of its row the words before it take: at some of these
 /// widths next to nothing is left, where a button in a scope of its own broke them letter by letter
 /// (2026-12-23, seen in the picture of the page).
