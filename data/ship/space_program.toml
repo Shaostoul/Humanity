@@ -510,8 +510,11 @@ id = "reactor_pair"
 name = "Reactor pair with its turbines, pumps and control room (KLT-40S class, 60 MW net)"
 zone = "spine"
 per = "unit"
-# 60 MW net at 10.8 kW a person (closed-loop-test.md) serves about 5,560 people.
-people_per_unit = 5560.0
+# One reactor for every 500 homes, so a pair for every 1,000 people, one to a home: the operator's rule
+# (master plan 1.8 and 1.24), the same as data/ship_power.ron's homes_a_reactor. Until 2026-12-22 this
+# was 5,560, 60 MW net at 10.8 kW a person (closed-loop-test.md), which could not run every home's
+# machines at once.
+people_per_unit = 1000.0
 min_units = 1
 # One pair more than the load needs, so a pair can be down for refuelling or repair without a
 # blackout (the master plan's resilience rule). Proposal.

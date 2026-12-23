@@ -358,6 +358,8 @@ item 4 of minimum-home.md section 16; that edit is on the parked rung 2 branch,
     about 1.0 kW. So a sector at full draw needs 11 MW.
   - The closed-loop budget of 10.8 kW a person (closed-loop-test.md 6.3) is the larger figure
     once crops are lit at that scale.
+  - *Counted for the steel ship 2026-12-22 (1.24):* 35 reactors a ring and 70 in all, and the
+    homestead as it is built now draws about 33 kW with everything on, not 21.9.
 - **Heat is the price, and it is a mechanic.** I pointed out that sizing for full draw makes the
   radiators carry the full load too. His answer: "Then that's a mechanic we should design. We can
   power everything at 100% but, the heat of the ship goes up. This could force emergent gameplay.
@@ -997,11 +999,13 @@ game-setting-and-intro.md 3.3, and neighbouring stars are about 4.2 light-years 
 | 2 light-years | 3 | 2 |
 
 - **How long a stop lasts** is at least the recharge. By 3.22.7's sum, a 1 light-year hop takes
-  315 GWh for the steel ship, 16 hours on 20 GW of reactors. A ten-ring train needs 1,770 GWh, about
-  four days with all of that power or a week with half.
-- **The lamps and the jump share the reactors.** There is no star to light the crops at a stop. Lamps
-  at crop light on every floor of the steel ship would take 8.9 GW, and the recharge would then take
-  28 hours, not 16. Dimming them to leave sooner is a real choice for the crew.
+  315 GWh for the steel ship. *Corrected the same day (1.24):* this said 16 hours, on 20 GW of reactors,
+  a figure 3.22.7 used only for scale. The ship's own reactors come to 2.1 GW, and the recharge takes
+  about two weeks on what they have spare, or one week with 30 more on the disc (question 42).
+- **The lamps and the jump share the reactors.** There is no star to light the crops at a stop, and
+  the ship cannot light every floor to crop level by lamps (1.24, question 41). With the gardens lit and
+  the rest dimmed, the reactors have power to spare for the jump only at night. Dimming the gardens too,
+  to leave sooner, is a real choice for the crew.
 - **What there is to gather:** small icy and rocky bodies that drift between the stars
   (game-setting-and-intro.md 3.2). The nearest is about 1 AU away, and 11 to 23 of them lie within the
   drones' 3 AU reach ([drone-mining.md](drone-mining.md) section 2). One 200 m across is about 4 Mt,
@@ -1017,6 +1021,74 @@ game-setting-and-intro.md 3.3, and neighbouring stars are about 4.2 light-years 
 term and the kilowatt-hours a tonne a light-year; `recharge_power_gw`, what the reactors give it. The
 realistic mode works the recharge out from the ship's mass; the simplified mode uses one row,
 `recharge_hours`. The crew's upgrades raise the reach (game-setting-and-intro.md 3.4).
+
+### 1.24 Worked out 2026-12-22: the steel ship's reactors, and what does not fit
+
+His rule was set on 2026-12-15 (1.8): "Like 1 per drum or one per 500 homesteads or whatever. ... I figure
+we want to make sure every home could be operating at 100% with all machines running, in case of
+catastrophe or war time." Until today the game had one reactor for the whole ship. These are the sums for
+the steel ship (1.14), from the fleet-train research's `power.js` (its section 18). All are derived.
+
+**The rule, as data:** `homes_a_reactor: 500` in `data/ship_power.ron`, beside what one reactor gives (30 MW).
+The game counts the ship's homes from its generator, so another ship gets its own number. Each ring counts
+by itself, because a ring keeps its own power while the disc is away (1.23).
+
+| | One ring | The ship |
+|---|---|---|
+| Homes | 17,055 | 34,110 |
+| **Reactors (KLT-40S class, 30 MW each)** | **35** | **70** |
+| Power | 1,050 MW | 2,100 MW |
+| Every machine in every home on at once, and the ship's own machines | 704 MW, 24 reactors | 1,409 MW, 48 |
+| To spare then | 11 reactors | 22 |
+| An ordinary day | 93 MW | 186 MW |
+
+- **A home's share:** the homestead draws about 33 kW with everything on. The ship's own machines take about
+  8 kW a home by day, nearly all of it drying the air the plants breathe out.
+- **Why not people times 10.8 kW** (closed-loop-test.md 6.3): that is a person's whole food grown under
+  lamps, averaged over a day. For 34,110 people it gives 368 MW, 13 reactors, too few to run every home at
+  once.
+
+**Do they fit?**
+
+| | The 70 reactors | Against | Fits? |
+|---|---|---|---|
+| Weight | 131,000 t, 3.8 t a home, without their turbines | the ship's 0.89 Gt: 0.015% | yes |
+| Room | about 2,000 m2 each with its turbines (a guess) | 0.18% of the underside | yes |
+| Fuel | 355 kg of uranium split a year on ordinary days, 10 g a home | | yes |
+| Heat, near a star, every reactor flat out | 27.9 km2 of hull skin a ring, sunlight included | 38.7 km2 a ring | yes |
+
+**What does not fit:**
+
+1. **Daylight on the whole floor by lamps.** Near a star the light is free. At a stop between the stars
+   (1.23), lamps as bright as the game's day over a whole ring take 8.1 GW, 271 more reactors, and their
+   heat needs 55.9 km2 of skin where the ring has 38.7. A better reactor (29% instead of 20%) needs 39.0,
+   still a little too much. **What does fit:** full light on the gardens and greenhouses alone, and the
+   streets, lawns and parks lit like a bright room (400 lux). That takes 1,044 of the ring's 1,050 MW by day
+   and 7.6 km2 of skin. It leaves no reactor spare by day, so one that fails dims some gardens until it is
+   mended. This is what 3.18.1 already advised. Question 41.
+2. **A quick recharge.** The jump's charge is a number we made up (3.22.7), 315 GWh for a light-year. The rings'
+   reactors have power to spare only at night, about 22.5 GWh, so a stop lasts about 14 days. More
+   reactors on the disc shorten it, and one face of the disc could shed the heat of 60 at most:
+
+   | Reactors on the disc | A stop lasts | Their heat, of one face's 17.3 km2 | The disc jumping alone is ready in |
+   |---|---|---|---|
+   | 0 | 14 days | 0 | it needs its rings |
+   | **30 (recommended)** | **7 days** | 8.7 km2 | 10 hours |
+   | 60 | 5 days | 17.4 km2 | 5 hours |
+
+   Question 42.
+3. **The yard on reactors.** Its 57 GW is right for the work: 348 million tonnes a year at 1,440 kWh a tonne is
+   57.2 GW. By these reactors it would take 1,900 of them and 553 km2 of radiator, seven times the skin
+   of both rings. So the yard keeps to what 3.22.8 already says: it works at a star, on sunlight. Its mirror
+   is 7.3 km in radius at the Earth's distance from the Sun, if a quarter of the light becomes work. Its data
+   file and the Colony page said "its own reactors", and now say sunlight.
+
+**One page still says otherwise:** the ship generator's lineup shows the steel ship at 784 MW with every home on
+and 69 on average, from 3.18.1's older homestead and without the drying. Its lane has the new figures.
+
+**Built 2026-12-22:** the count, on the Colony page. **Not built:** the reactors as things in the ship, their
+heat, their share among 500 homes, a reactor failing, the lamps at a stop. The ship stands by a star today, so
+nothing a player sees depends on the lamps yet.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
@@ -2026,6 +2098,9 @@ for air, water and industry, 6.3, since each home's household load is inside its
 | C. As A, with ground cover that needs only daylight instead of lawn | 27.9 MW | 12.0 MW | 24 kW |
 | D. The whole floor at crop light (the old "the sunline lights it anyway") | 93.2 MW | 55.6 MW | 112 kW |
 | E. Near a star, with sunlight piped in | 11.4 MW | 1.0 MW | 2.0 kW |
+
+*These are the older 500-home ring. The steel ship's figures are in 1.24, where drying the air the plants
+breathe out, left out here, is the largest of the ship's own loads.*
 
 - **Where the fleet spends its time matters more than any machine.** Near a star the light is
   free (E). Between the stars a homestead costs 24 to 112 kW a person, against the 1.45 kW the
@@ -3252,7 +3327,7 @@ jump, the rings cannot, and a crossing is several hops with stops between the st
 - **The charge, a data row** (`data/fleet/drive.ron`, 3.14): energy = mass x (an opening term +
   c x distance). For a sense of scale: a 10-ring train (9.5 Gt) charged over 7 days at 20 GW for
   one light-year gives c about 0.35 kWh a tonne a light-year (the 5.0 Gt train of 1.16 charges
-  1.8 TWh at that c). Drones keep the same law
+  1.8 TWh at that c). No ship here has 20 GW: the steel ship's reactors give 2.1 (1.24). Drones keep the same law
   (drone-mining.md); at that c alone their jumps of a few AU would cost almost nothing, so the
   opening term is the drone lane's lever.
 - **Power and heat:** charging draws on the reactors; its losses are heat at the discs' radiators.
@@ -4329,6 +4404,14 @@ settled, one marked OPEN keeps its recommendation until he answers.
     up, against nothing below 11 today. The price is the view round the ring between 14 and
     30 degrees and columns in every third street. The sawtooth, a new tension roof and a mirror
     round the spine are worse (1.21).
+41. **The light at a stop between the stars** (new, 2026-12-22, after 1.24's sums). OPEN. *Recommendation:*
+    full light on the gardens and greenhouses, and everything else lit like a bright room, so a stop looks
+    like a long evening with glowing gardens. Lamps cannot make full daylight on the whole floor: the ring
+    could not shed the heat. The gardens need lamps of their own under their glass (3.18.1).
+42. **How long a stop lasts** (new, 2026-12-22, after 1.24's sums). OPEN. *Recommendation:* about a week, with
+    30 reactors on the disc. His server runs in real time, so that is a real week, four times on the way to
+    a neighbouring star. The jump's charge is our own number, so halving it halves the stop with nothing
+    else to build.
 
 ## 8. Sources
 

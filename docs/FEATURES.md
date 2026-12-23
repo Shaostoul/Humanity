@@ -7824,15 +7824,18 @@ weather.
 ### The ship's reactor, metered per home (2026-09-27)
 The operator's energy decision (PRIORITIES Blocked #3b): in the default Ship life support mode
 (Station-supplied) every home power island carries a feed tap to the ship's bus; after the island's own
-generation and batteries the reactor (one KLT-40S-class plant, 30 MWe net per the IAEA/OKBM status report; 35 MWe gross) supplies the
+generation and batteries the reactor of its section (KLT-40S class, 30 MWe net per the IAEA/OKBM status report; 35 MWe gross) supplies the
 rest, so a home never sheds, and every watt-hour drawn and returned is metered per home and utility in
 f64, saved with the home, and shown on the Home card's Live power, the HUD power line and the Usage
 meter. Realistic mode runs on the home's own generation and batteries. A buildable Solar Panel
 blueprint (400 W, `generates`) offsets the draw one for one aboard, and powers a planet build site on
 its own island, which the reactor never reaches. In a server's shared world the power a home
 draws and returns is reported to that server's fleet ledger (built 2026-10-04, see "Fleet
-ledger"; designed in docs/design/ship-life-support.md section 8).
-- Native: `crates/humanity-systems/src/ship_power.rs` (`ShipFeed`, `ShipSupplyLedger`, `feed_watts`, `site_island`), `crates/humanity-systems/src/electrical.rs` (`ShipFeedReading`), `crates/humanity-systems/src/construction/mod.rs` (`wire_built_generators`), `src/engine/home_spawn.rs` (`spawn_home_feed_taps`), `crates/humanity-systems/src/crafting/away.rs` (`meter_away_reactor`)
+ledger"; designed in docs/design/ship-life-support.md section 8). Since 2026-12-22 the ship has one
+reactor for every 500 homes (`homes_a_reactor`), counted from the homes its generator makes: 70 on the
+steel ship, 2,100 MW, enough for every home to run every machine at once with 22 to spare. Colony's
+Power card says so (mothership-master-plan.md 1.24).
+- Native: `crates/humanity-systems/src/ship_power.rs` (`ShipPlant`, `ShipFeed`, `ShipSupplyLedger`, `feed_watts`, `site_island`), `crates/humanity-systems/src/electrical.rs` (`ShipFeedReading`), `crates/humanity-systems/src/construction/mod.rs` (`wire_built_generators`), `src/engine/home_spawn.rs` (`spawn_home_feed_taps`), `crates/humanity-systems/src/crafting/away.rs` (`meter_away_reactor`)
 - Data: `data/ship_power.ron`, `data/blueprints/basic.ron` (`solar_panel`)
 - Tests: `crates/humanity-systems/src/ship_power_tests.rs`
 

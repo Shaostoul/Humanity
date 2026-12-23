@@ -66,7 +66,7 @@ test("the example's Colony is the desktop's widgets (data/gui/colony.json) and i
   assert.strictEqual(built.colony_layout.card_width, lay.card_width);
   const app = read("web", "pages", "colony-app.js");
   for (const id of built.colony_layout.widgets) assert.match(app, new RegExp(`\\b${id}: function`), `colony-app.js draws no '${id}'`);
-  assert.ok(built.colony_plant.reactor.length > 0 && built.colony_plant.mw > 0, "the plant has a name and a figure");
+  assert.ok(built.colony_plant.reactor.length > 0 && built.colony_plant.mw > 0 && built.colony_plant.homes > 0, "a reactor has a name, a figure and the homes that share it");
 });
 
 // The colonies (2026-12-21, docs/design/colonies.md): every file in data/colonies/, yours first, each
