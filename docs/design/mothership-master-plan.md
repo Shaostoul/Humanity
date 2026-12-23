@@ -1015,8 +1015,8 @@ game-setting-and-intro.md 3.3, and neighbouring stars are about 4.2 light-years 
   only for scale.
 - **The lamps and the jump share the reactors.** There is no star to light the crops at a stop, and
   so the lamps take most of the reactors by day and the jump gets them at night (1.25, question 41). *Until
-  2026-12-23 this said the ship cannot light every floor to crop level; with the best reactors it can.* Dimming the lamps,
-  to leave sooner, is a real choice for the crew.
+  2026-12-23 this said the ship cannot light every floor to crop level; with the best reactors it can. It also let the crew dim
+  the lamps to leave sooner. Not since question 41 was decided: a dark street means something needs fixing.*
 - **What there is to gather:** small icy and rocky bodies that drift between the stars
   (game-setting-and-intro.md 3.2). The nearest is about 1 AU away, and 11 to 23 of them lie within the
   drones' 3 AU reach ([drone-mining.md](drone-mining.md) section 2). One 200 m across is about 4 Mt,
@@ -1128,6 +1128,22 @@ the trees and the air twice, and over the choice of reactor once.
 rule stays as it is, one reactor for every 500 homes, 34 a ring (16,577 homes, since the pasture belt of
 [ship-animals.md](ship-animals.md)). Daylight everywhere takes 28 of them. Six are to spare.
 
+**Decided 2026-12-23 (question 41): an ordinary day everywhere on the ship between the stars, in the rings and the disc
+alike.** The light fails only when reactors or cooling panels are damaged or switched off. Then the lawns and streets dim first, the
+trees next and the garden beds last, so a dark street means something needs fixing. His answer:
+
+> "Sounds good to me. The fleet should probably be healthy and safe majority of the time. We could add drills as like a test but, make it lore appropriate. Nothing actually damaged but, it's simulated. Like drills on a real submarine."
+
+- **The disc's day** comes from the three reactors it carries for the jump (below). By day they are free, because the rings'
+  can charge the jump at night. They would light 4.2 km2 like day, as much floor as 1,817 homes have in a ring (`lamps.js`).
+  How much floor the disc's crew live on is not designed yet (3.22.6), so that is the most it can have. While a disc is away
+  from its rings, its lamps and its jump share the three.
+- **Healthy and safe most of the time.** The light goes the way the ring's air already does: something always causes it, never
+  chance ([ship-life-support.md](ship-life-support.md) 12.11).
+- **A drill only pretends.** The ship says it is a drill, and nothing is broken or lost: the reactors keep running, and the gardens, the
+  air and the ship's heat go on as if there were none. The drills for failed light and for an air leak are planned with the
+  others ([alien-invasions.md](alien-invasions.md) section 5).
+
 **Why the reactor and not the hull.** Cooling was the only thing in the way (1.24), and four fifths of the heat was the
 reactors' own waste. The KLT-40S turns a fifth of its heat into electricity and throws the rest away barely warm. That is
 the hardest heat to be rid of, because what a panel sheds goes with the fourth power of its temperature: 413 W a
@@ -1201,8 +1217,8 @@ up"). A whole ship carries full daylight with every machine in every home on, 30
 when panels are lost, or when a crew keeps the daylight on round the clock (39 to 41 km2: all of the hull, and more).
 1. **Reactors and panels can be hit.** Each running reactor is about a twenty-eighth of the day's light. With 21 left, the
    lawns and streets have a little over half of it, with 14 about a tenth, and the gardens still have nearly all of theirs.
-2. **What goes dark first is the crew's choice.** To start: lawns and streets, then the trees, and the beds last
-   (`data/ship/lamps.ron`).
+2. **What goes dark first is decided:** lawns and streets, then the trees, and the beds last. It is the order of the lines in
+   `data/ship/lamps.ron`, so a mod can change it.
 3. **A crew that keeps every lamp on with too few panels warms the ring.** With the old reactors' cooling it would have
    been 3 to 6 C the first day, and 15 to 23 C after a week.
 4. **A turbine that is worn** makes less electricity and more heat, so mending it helps twice.
@@ -2327,7 +2343,8 @@ breathe out, left out here, is the largest of the ship's own loads.*
 - **Lighting the whole floor at crop level (D) is not sensible between the stars.** A line of lamps
   on the axis cannot put 28 mol on a garden and 2.5 W/m2 on the path beside it. So the gardens
   have their own lamps under their glass, and the sunline gives daylight plus what the grass
-  needs.
+  needs. *Since 2026-12-23* the whole floor does have an ordinary day at a stop, by lamps under the roof's bars and better
+  reactors (1.25, question 41).
 
 #### 3.18.2 Power: the layers, sized
 
@@ -4622,15 +4639,14 @@ settled, one marked OPEN keeps its recommendation until he answers.
     up, against nothing below 11 today. The price is the view round the ring between 14 and
     30 degrees and columns in every third street. The sawtooth, a new tension roof and a mirror
     round the spine are worse (1.21).
-41. **The light at a stop between the stars** (new, 2026-12-22, after 1.24's sums). OPEN, and the
-    answer changed on 2026-12-23. Then we thought lamps could never light the whole floor, because the ring could
-    not shed the heat. With the best reactors it can (1.25), if their turbine, which nobody has built yet, works as designed.
-    *Recommendation:* an ordinary day, everywhere: gardens,
-    orchards, lawns and streets, on 28 of a ring's 34 reactors. Light goes only when reactors or panels are damaged or
-    switched off, and then the lawns and streets dim first, the trees next, and the beds last. So a dark street means
-    something is wrong and somebody can mend it.
-    **Working assumption since 2026-12-23, not his answer:** yes to all of it. The order is in `data/ship/lamps.ron`,
-    so his answer changes a file and no code ([ship-lamps.md](ship-lamps.md)).
+41. **The light at a stop between the stars** (new, 2026-12-22, after 1.24's sums). **DECIDED 2026-12-23** (1.25):
+    "Sounds good to me." An ordinary day everywhere, in the rings and the disc alike: gardens, orchards, lawns and streets, on 28 of a
+    ring's 34 reactors. The light fails only when reactors or cooling panels are damaged or switched off, and then the lawns and
+    streets dim first, the trees next, and the beds last. So a dark street means something needs fixing. He added that the fleet
+    is healthy and safe most of the time, and that drills are simulated, with nothing damaged. The order is in
+    `data/ship/lamps.ron` ([ship-lamps.md](ship-lamps.md)). *Until 2026-12-23* we thought lamps could never light the whole floor,
+    because the ring could not shed the heat. With the best reactors it can, if their turbine, which nobody has built yet, works
+    as designed.
 42. **How long a stop lasts** (new, 2026-12-22, after 1.24's sums). **DECIDED 2026-12-22:** "About a week". His
     server runs in real time, so that is a real week, four times on the way to a neighbouring star. It takes 30
     reactors on the disc, which also make it ready to jump alone in 10 hours (1.24). The jump's charge is our own

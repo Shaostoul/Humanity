@@ -1177,6 +1177,11 @@ calls the same thing:
 | An attack ([alien-invasions.md](alien-invasions.md)), which can take a ring's lamps, its condensers or a herd | with that plan's own rungs |
 | A hole in the hull (section 13): `air.hole` and `air.patch` in the same list | **built 2026-12-22** (13.9 rung 3) |
 
+*Since 2026-12-23 a drill damages nothing* (the operator: "Nothing actually damaged but, it's simulated", master plan 1.25). What the
+owner's list calls an air drill is not one in that sense: the shared air really changes until it is mended. So these
+actions need another name, such as "Make the air fail", when the drills people practise in are built
+([alien-invasions.md](alien-invasions.md) section 5). Such a drill puts no event in this list.
+
 **Every game works out the same answer.** The ring's air is a sum of the clock and the list of events:
 
 - Each quarter hour reads what is working at that moment from the list.

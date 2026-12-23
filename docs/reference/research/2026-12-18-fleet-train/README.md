@@ -1154,6 +1154,8 @@ Asked by the orchestrator for a plan the ship generator can build from, frame co
   of what must stay lit is in its 2 x 2 m, on average over 16 places the lamps' squares can fall. Beds: lamps over 643 m2 a home, 8.1 reactors,
   82% of the day's light on average and 34% at the worst spot. Beds, trees and bushes: 1,014 m2, 12.6 reactors, 86% and 33%. With 2 m more
   all round: 1,391 m2, 17.1 reactors, 99% and 72%. The whole floor: 27.4.
+- **The disc** (added the same day, when he decided on an ordinary day in the rings and the disc alike): 38.35 km2 of floor over 27.4
+  reactors is 1.40 km2 for each, the homes and the drying included, so its three light 4.2 km2, 1,817 homes' share of a ring.
 - **A dim street:** 400 lux of its own and 4% of the far side's average (ship-generator.md 3f), 780 lux with the beds lit and 990 with
   the trees too: 41 and 32 times darker than daylight.
 - **An independent check** found the first version counting the air's drying twice, the beds' lamps by rounded squares, and a dim street
