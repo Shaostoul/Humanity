@@ -253,6 +253,31 @@ impl RingSpace {
         past_an_end.hypot(past_the_hull)
     }
 
+    /// Whether the deck stands between `eye`, over it in the ring, and everything within `half` radians
+    /// of the way `to` (the ship's frame): each way there meets the floor before it is past an end. The
+    /// middle and the rim are looked at, the rim a twentieth wider for what lies between two looks.
+    pub fn hides(&self, eye: DVec3, to: DVec3, half: f64) -> bool {
+        const LOOKS: usize = 32;
+        let (y, z) = (eye.y - self.axis_y, eye.z - self.axis_z);
+        let short = self.floor_radius_m.powi(2) - (y * y + z * z);
+        if short <= 0.0 || half > 1.2 || !(self.x0..=self.x1).contains(&eye.x) {
+            return false;
+        }
+        let meets = |d: DVec3| {
+            let (across, toward) = (d.y * d.y + d.z * d.z, d.y * y + d.z * z);
+            let far = (toward * toward + across * short).sqrt() - toward;
+            across > 1e-12 && (self.x0..=self.x1).contains(&(eye.x + d.x * far / across))
+        };
+        let to = to.normalize_or_zero();
+        let side = to.any_orthonormal_vector();
+        let (sin, cos) = (half * 1.05).sin_cos();
+        meets(to)
+            && (0..LOOKS).all(|n| {
+                let (s, c) = (n as f64 * std::f64::consts::TAU / LOOKS as f64).sin_cos();
+                meets(to * cos + (side * c + to.cross(side) * s) * sin)
+            })
+    }
+
     /// The ring's up at `p`: from `p` straight toward the axis (zero on the axis itself).
     pub fn up_at(&self, p: DVec3) -> DVec3 {
         DVec3::new(0.0, self.axis_y - p.y, self.axis_z - p.z).normalize_or_zero()
@@ -295,6 +320,25 @@ fn ring_seen_from(rings: &[RingSpace], p: DVec3) -> Option<(usize, bool)> {
     }
     let off = rings.iter().map(|r| r.off_m(p)).enumerate().min_by(|a, b| a.1.total_cmp(&b.1))?;
     (off.1 <= SEEN_FROM_M).then_some((off.0, false))
+}
+
+/// Whether the ring the camera is in stands between it and a ball of `radius_m` at `middle` (render
+/// space), so that nothing of the ball can show: its deck is in the way, whole and in its own look, and
+/// was drawn last frame. What shows of Earth down a lift's shaft and out of an open bay below is not
+/// looked for: it is left without its clouds.
+pub(crate) fn ring_hides(state: &EngineState, middle: DVec3, radius_m: f64) -> bool {
+    let zv = &state.zone_view;
+    let Some(l) = zv.loaded.as_ref().filter(|l| matches!(l.cut, ZoneView::Ship | ZoneView::Whole) && l.look == ZoneLook::Materials) else { return false };
+    let Ok(world) = &l.result else { return false };
+    if zv.report.drawn == 0 {
+        return false;
+    }
+    let home = state.home_frame();
+    let (turn, off) = (home.rot.as_dquat().inverse(), home.off.as_dvec3());
+    let camera = state.camera.effective_position().as_dvec3();
+    let (eye, to) = (turn * (camera - off), turn * (middle - camera));
+    let half = (radius_m / to.length().max(1.0)).min(1.0).asin();
+    world.rings.iter().any(|r| r.hides(eye, to, half))
 }
 
 /// The sunline's light at `hour` (a 24-hour dial) in the world ship's ring the camera is inside, or in
@@ -786,6 +830,44 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// THE DECK HIDES WHAT IS BEHIND IT, ALL OF IT (2026-12-22): Earth's clouds are left out only while no
+    /// way to any of Earth misses the floor. Held against looking out along ways of the disc's inside.
+    #[test]
+    fn zone_view_hides_earth_only_where_no_way_reaches_it() {
+        let floor = Ring { radius_m: 2286.0, length_m: 2670.0, roof_m: 30.0 };
+        let ring = RingSpace { x0: 0.0, x1: 2670.0, axis_y: 2286.0, axis_z: 0.0, hull_radius_m: 2291.0, floor_radius_m: 2286.0, roof_m: 30.0, far_side: FarShare::new(&floor, None) };
+        let half = 8.7f64.to_radians();
+        let at = |x: f64| DVec3::new(x, 1.7, 0.0);
+        assert!(ring.hides(at(1200.0), DVec3::NEG_Y, half), "under your feet");
+        assert!(ring.hides(at(1200.0), DVec3::Y, half), "behind the far side overhead");
+        assert!(!ring.hides(at(1200.0), DVec3::NEG_X, half), "straight out of the bow");
+        assert!(!ring.hides(DVec3::new(1200.0, -8.0, 0.0), DVec3::NEG_Y, half), "from under the deck");
+        assert!(!ring.hides(at(-20.0), DVec3::NEG_Y, half), "from outside");
+        // Turned from straight up to the bow, it is let go of before any of its disc shows.
+        let shows = |to: DVec3| {
+            let (side, up) = (DVec3::Z, to.cross(DVec3::Z));
+            (0..2000).any(|n| {
+                let (r, a) = ((n as f64 / 2000.0).sqrt() * half, n as f64 * 2.399_963);
+                let d = to * r.cos() + (side * a.cos() + up * a.sin()) * r.sin();
+                let across = d.y * d.y + d.z * d.z;
+                let toward = d.y * (1.7 - 2286.0);
+                let far = (toward * toward + across * (2286.0f64.powi(2) - 2284.3f64.powi(2))).sqrt() - toward;
+                !(0.0..=2670.0).contains(&(1200.0 + d.x * far / across))
+            })
+        };
+        let mut let_go = 0;
+        for step in 0..=900 {
+            let a = (step as f64 / 10.0).to_radians();
+            let to = DVec3::new(-a.sin(), a.cos(), 0.0);
+            if ring.hides(at(1200.0), to, half) {
+                assert!(!shows(to), "at {:.1} degrees some of it shows", a.to_degrees());
+            } else {
+                let_go += 1;
+            }
+        }
+        assert!((600..900).contains(&let_go), "let go of in {let_go} of 901");
+    }
 
     /// A RING IS LIT FOR WHOEVER LOOKS INTO IT (2026-12-22): from inside, the ring you are in; from
     /// outside, its nearest, on the axis too, where there is no up; from far off, none.
