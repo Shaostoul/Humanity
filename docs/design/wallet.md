@@ -116,11 +116,55 @@ own language. An app older than its server says so in place of a sentence it doe
 | Who gets the creator fee, and can that change? | the launch site's own records: the sale, the pool, the fee record and each receiver |
 | How many are there? | the coin's own account |
 | Which accounts hold the most? | Solana's list of the 20 largest accounts, and whose each is |
+| What is it trading for? (2026-12-23) | the coins and the SOL in the pool it trades in, or in its launch site's first sale; for the dollars, a large pool of SOL against USDC |
+
+**It opens on an example (2026-12-23).** The operator: "Can we default with HOS selected and displaying the ticker?
+Anyone can switch to any other CA but, just to showcase how it works", and "I figure we default to me and explaining
+what people are looking at. Then they can click to search a new CA and the data for the CA comes up." So the box holds
+the example's address, its answers are asked for when the tab is opened (never when the Wallet is), and two lines say
+that it is an example and what the answers are. "Check another coin" empties the box and puts the cursor in it; one press
+on the box selects the whole address, so a paste replaces it. What a person typed is never replaced. The example is a row
+of `data/coins/known_programs.json` (`example`), so a server's owner can name another coin, or none: then the box is empty
+and nothing is asked. It is a coin that the maker of this app earns from, and being shown first is an advantage no other
+coin has, so the line above the box says both, and the coin's full notice stands over the first answer. That line has two
+texts: the one that speaks of an example is used only while the example is that coin. If the reading fails, that is
+said under the example's address, and nothing older is shown in its place.
+
+**The coin's short name stands over its address**, with a "$" before it as people write one ("$HOS"). One short word stands
+as it is. Anything else is put in quotation marks, so that a hostile name cannot read as this page's words. A coin without
+a short name shows none.
+
+**The price (2026-12-23).** It had none at first. The operator: "Why not show the current price of the coin?" No source
+forbids it ([the price-card finding](../reference/findings/2026-12-19-hos-price-card.md)); leaving it out had been a
+judgement. A price alone misleads, because anybody can set one with a little money. So the row, the same for every coin,
+always says beside it:
+
+- **How much money is really there.** The SOL in the pool, less the fees that wait there to be collected. PumpSwap works
+  out some prices as if there were more SOL than there is ("virtual quote reserves"): that is in the price, is said in a
+  line of its own, and is not counted as money. A place with less than 1 SOL (`price.least_sol`) has no price worth telling.
+- **What that means**: every sale pushes the price down, a few trades can push it up, and it can fall to nothing.
+- **When it was read, which pool, and the pool's address** with a button that copies it, because anybody can look it up. Of
+  several pools the one with the most money is told, and that it is one of several.
+- **Dollars** come from a large pool of SOL against USDC, a row of the same file (`price.dollars`): two more accounts in the
+  same question, no other service. If it does not answer, holds too little or makes no sense, SOL stands alone and the
+  page says so. The website's own SOL price could not serve: each reader's browser asks CoinGecko for it.
+- **Not shown**: a change over a day, a market value, what somebody's coins are worth, a colour for up or down, a chart (see
+  [the finding on where one could come from](../reference/findings/2026-12-23-a-price-chart-for-any-coin.md)).
+
+Only Pump.fun's first sale and PumpSwap's pools against SOL can be read. Anything else is "Not known here", never zero and
+never a guess, and so are empty or impossible numbers, a pool whose accounts are not its own, and a coin whose amounts are
+shown other than held. Other pools of a coin are found among its largest accounts, so only a server that has that list
+sees them.
+
+**What is shown is read again about once a minute** while somebody can see it, and not while the page is hidden, another
+tab is open or the window is put away. The operator: "if it's a live verifiable feed of it? Then aren't we ok?" The time
+stands beside the price. The website changes only the lines that differ, so what somebody selected stays selected. When a
+reading fails, a line over the answers says so and from when they are.
 
 **What it must never do** ([the plan](money-page.md), "The coin checker", and
 [the finding of 2026-12-22](../reference/findings/2026-12-22-publishing-coin-income-and-a-coin-checker.md)):
 
-- **No verdict.** No score, no colour for good or bad, no price, no link to buy or sell. The words "safe",
+- **No verdict.** No score, no colour for good or bad or for up or down, no link to buy or sell. The words "safe",
   "risky", "scam" and "verified" are not used. The same address gives everybody the same answer.
 - **Never a clean answer over a gap.** What Solana did not answer is "Not known" or "Partly known" beside its
   question. A rule not known here is named by its number on Solana's list, and so is one whose contents are not
@@ -149,13 +193,14 @@ Solana's free public servers refuse that question to everybody. Without one the 
 server" and shows what the coin's own sale and first pool hold, which are read by their addresses. They are
 always called accounts, never people: one person can have many.
 
-**What a check costs:** three questions at the most (the coin with its name, sale, fee record and pool; then what
-those point at; then whose the largest accounts are), and one for the largest. A whole report is kept for a
+**What a check costs:** two questions (the coin with its name, sale, fee record, first pool and the pool dollars come from;
+then what those point at). On a server with a Solana server of its own, one for the largest accounts, and up to two for
+whose they are and what other pools among them hold. A whole report is kept for a
 minute, so a coin many people look up at once is asked about once; one with a gap is not kept, and with the Dev
 page's "turn off all reuse" nothing is. A check stops waiting after 10 of its 12 seconds and says what it has.
 The `wallet` feature switch covers it: a server that has it off offers no checker, and the page says so.
 
-**Held by** `crates/humanity-protocol/src/coin_facts/tests.rs` (five real coins as Solana answered on 2026-12-22,
+**Held by** `crates/humanity-protocol/src/coin_facts/tests.rs` (five real coins as Solana answered on 2026-12-22 and 23,
 an invented coin for each dangerous rule, and thousands of broken accounts), `src/relay/coin_check_tests.rs` (the
 door, with a stand-in for Solana), `src/gui/pages/coin_check_tests.rs` and
 `scripts/tests/coin-check-web.test.js` (both apps drawing the same kept report). No test asks the network.

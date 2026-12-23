@@ -146,6 +146,9 @@ pub const SOCIAL_SITES_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROO
 /// The gameplay settings' levels (2026-11-11; src/gui/gameplay_levels.rs), so a data folder without
 /// the file still offers every level. Ungated though only the desktop app reads it, as NAVIGATION_JSON is.
 pub const GAMEPLAY_LEVELS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gameplay/levels.json"));
+/// The Wallet's coin checker (humanity-protocol, coin_facts.rs): the launch sites and trading pools it
+/// knows by name, who here earns from a coin, and the coin it opens on.
+pub const COINS_KNOWN_PROGRAMS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/coins/known_programs.json"));
 /// How much of a message the DM list can show (src/gui/pages/chat/dm_rows.rs), so a data folder
 /// without the file still offers the choice. Ungated though only the desktop app reads it, as
 /// NAVIGATION_JSON is.
@@ -547,6 +550,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "gui/avatar.ron" => Some(AVATAR_RON),
         "social/sites.json" => Some(SOCIAL_SITES_JSON),
         "gameplay/levels.json" => Some(GAMEPLAY_LEVELS_JSON),
+        "coins/known_programs.json" => Some(COINS_KNOWN_PROGRAMS_JSON),
         "gui/dm_preview.json" => Some(DM_PREVIEW_JSON),
         "calendar/event_form.json" => Some(CALENDAR_EVENT_FORM_JSON),
         "external/catalog.json" => Some(EXTERNAL_CATALOG_JSON),
@@ -1407,6 +1411,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "gui/dm_preview.json",
     "calendar/event_form.json",
     "gameplay/levels.json",
+    "coins/known_programs.json",
 ];
 
 #[cfg(test)]

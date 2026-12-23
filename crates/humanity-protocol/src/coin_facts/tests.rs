@@ -1,11 +1,12 @@
 //! The coin checker's reading, on saved accounts and on invented ones; nothing here asks the network.
 //!
-//! The saved ones (tests/fixtures/coins/) are what Solana answered on 2026-12-22 about five live coins.
+//! The saved ones (tests/fixtures/coins/) are what Solana answered on the days they name about five live coins.
 //! Every dangerous rule has an invented coin of its own beside them, made by [`Coin`]. Each sentence is
 //! checked as a person reads it, with the words of data/i18n/en.json filled in. Seen red 2026-12-22: each of 39
 //! parts of the reading, every rule's own number among them, switched off by itself.
 
 use super::answers::{amount, hundredths, number, part_of, program};
+use super::price::written_out;
 use super::*;
 use base64::Engine;
 use serde_json::Value;
@@ -13,8 +14,11 @@ use serde_json::Value;
 /// The time of the reading in every report made here.
 const THEN: u64 = 1_798_000_000_000;
 
+/// The data file as it ships.
+const SHIPPED: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/coins/known_programs.json"));
+
 fn known() -> KnownPrograms {
-    KnownPrograms::parse(BUILT_IN).expect("the shipped data file parses")
+    KnownPrograms::parse(SHIPPED).expect("the shipped data file parses")
 }
 
 /// One answer as it is read: its words, its rows and its meaning, each a line.
@@ -33,6 +37,8 @@ impl Told {
             assert!(words.contains(&gap), "{} has no gap {gap}", say.say);
             words = words.replace(&gap, value);
         }
+        // The one the app fills by itself, with when Solana was asked.
+        words = words.replace("{{time}}", "10:00");
         assert!(!words.contains("{{"), "a gap of {} was left open: {words}", say.say);
         words
     }
@@ -48,7 +54,8 @@ impl Told {
     /// The answer with its list, without what they mean.
     fn answer(&self, ask: &str) -> Vec<String> {
         let part = self.part(ask);
-        part.answer.iter().chain(&part.rows).chain(&part.after).map(Self::words).collect()
+        let looked_up = part.look_up.iter().cloned();
+        part.answer.iter().chain(&part.rows).map(Self::words).chain(looked_up).chain(part.after.iter().map(Self::words)).collect()
     }
 
     /// Every line, as a person reads it from the top.
@@ -62,7 +69,7 @@ impl Told {
                 };
                 let rows = a.rows.iter().map(|r| format!("- {}", Self::words(r)));
                 let ask = [format!("{}{known}", Self::words(&a.ask))];
-                ask.into_iter().chain(a.answer.iter().map(Self::words)).chain(rows).chain(a.after.iter().map(Self::words)).chain(a.means.iter().map(|m| format!("({})", Self::words(m)))).collect::<Vec<_>>()
+                ask.into_iter().chain(a.answer.iter().map(Self::words)).chain(rows).chain(a.look_up.clone()).chain(a.after.iter().map(Self::words)).chain(a.means.iter().map(|m| format!("({})", Self::words(m)))).collect::<Vec<_>>()
             })
             .collect()
     }
@@ -114,7 +121,8 @@ impl Chain {
                 return (check.report(THEN).map(Told), rounds);
             }
             rounds += 1;
-            assert!(rounds <= 3, "still wants {:?}", wants.iter().map(written).collect::<Vec<_>>());
+            let most = if matches!(self.largest, Largest::Are(_)) { 4 } else { 2 };
+            assert!(rounds <= most, "still wants {:?}", wants.iter().map(written).collect::<Vec<_>>());
             for at in wants {
                 let seen = if self.silent.contains(&at) {
                     Seen::NotRead
@@ -259,7 +267,7 @@ fn a_derived_address_is_the_one_solana_uses_and_has_no_key() {
 fn every_program_named_here_and_in_the_data_file_is_an_address() {
     for (named, at) in [
         ("older coins", *program::OLDER_COINS), ("newer coins", *program::NEWER_COINS),
-        ("Metaplex", *program::METAPLEX), ("SOL", *program::SOL),
+        ("Metaplex", *program::METAPLEX), ("SOL", *program::SOL), ("USDC", *program::USDC),
     ] {
         assert_ne!(at, Key::default(), "{named}");
     }
@@ -271,8 +279,12 @@ fn every_program_named_here_and_in_the_data_file_is_an_address() {
         assert!(pool.holder.is_none_or(|k| !has_key(&k)), "{}", pool.name);
     }
     for told in &known.disclosures {
-        Told::words(&Say { say: told.notice.clone(), with: BTreeMap::new() });
+        for line in [Some(&told.notice), told.by_price.as_ref()].into_iter().flatten() {
+            Told::words(&Say { say: line.clone(), with: BTreeMap::new() });
+        }
     }
+    let dollars = known.price.dollars.as_ref().expect("a pool that tells what SOL is worth");
+    assert!(dollars.sol != dollars.usdc && dollars.least > 0.0 && known.price.least_sol > 0.0);
     for wrong in ["", "0", "l", &"1".repeat(33), "AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpumpp", &"z".repeat(5000)] {
         assert_eq!(key(wrong), None, "{wrong:.40}");
     }
@@ -305,7 +317,7 @@ fn a_real_coin_whose_fee_goes_to_a_github_account() {
         "- 100% to the GitHub account number 5695480.",
         "The coin's maker can no longer change this.",
         "Pump.fun can still send it to somebody else, or to everybody who holds the coin.",
-        "(The creator fee is a small part of each trade on Pump.fun.)",
+        "(The creator fee is what Pump.fun calls a commission: a small part of each trade there.)",
         "(Getting it does not mean that somebody made the coin, asked for the fee or agrees with the coin: a coin's maker can name anybody's account.)",
         "How many are there?",
         "947,479,781.790713.",
@@ -313,11 +325,21 @@ fn a_real_coin_whose_fee_goes_to_a_github_account() {
         "Which accounts hold the most? [partly known]",
         "Not available on this server. Solana's free public servers do not answer this question, and the owner of this server has not named another one to ask.",
         "This much could be read without the list:",
-        "- 20.23% in a trading pool on PumpSwap.",
+        "- 22.05% in a trading pool on PumpSwap.",
         "(One person can have many accounts, so this cannot tell how many people have the coin. A trading pool holds coins for people to buy and sell; whoever put them in can often take them out again.)",
+        "What is it trading for?",
+        "0.0000005025 SOL for one coin, which is about 0.00002961 US dollars.",
+        "The money behind that price is 87.41 SOL, about 5,151 US dollars. That is all there is to pay everybody who sells there.",
+        "PumpSwap works out the price as if there were 17.58 SOL more than that.",
+        "Read at 10:00 from its trading pool on PumpSwap.",
+        LOOK_UP,
+        "G6sTPKnF5ACL8gDg9ctq1GzL4k5ponK93mmdEaFN8mvd",
+        "Shaostoul, who makes HumanityOS, earns a commission on every trade in this coin and holds some of it.",
+        "(Every sale pushes the price down, so most of the coins could not be sold at it. A few trades can push it up, and it can fall to nothing.)",
+        "(The dollars are worked out from what SOL trades for against USDC, a coin meant to be worth one US dollar, on Raydium.)",
     ]));
     assert!(told.0.whole, "everything this server can ask for was read");
-    assert_eq!(told.0.read_at, THEN);
+    assert_eq!((told.0.ticker.as_deref(), told.0.read_at), (Some("$HOS"), THEN));
 }
 
 /// Both apps' tests draw the reports kept in tests/fixtures/coins/reports/: they are what is said here of the
@@ -342,13 +364,38 @@ fn the_reports_kept_for_both_apps_are_what_is_said_here() {
     }
 }
 
-/// Who here earns from a coin is said by a row of data, and changes none of its answers.
+/// The coin the checker opens on is a row of data too. Emptied, gone or misspelled there is none, and the
+/// rest of the file is read all the same. The line that says who here earns from a coin tells of the
+/// example only while that is the coin it speaks of.
+#[test]
+fn the_example_is_a_row_that_can_be_changed_or_emptied() {
+    let with = |example: Value| {
+        let mut file: Value = serde_json::from_str(SHIPPED).expect("json");
+        file["example"] = example;
+        let known = KnownPrograms::parse(&file.to_string()).expect("the rest is read");
+        assert!(!known.launch_sites.is_empty() && !known.disclosures.is_empty());
+        (known.example().map(String::from), known.line_with_example().map(String::from))
+    };
+    let (shipped, line) = (known().example().map(String::from), known().line_with_example().map(String::from));
+    assert_eq!(shipped, Some(written(&known().disclosures[0].coin)));
+    let en: Value = serde_json::from_str(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/i18n/en.json"))).expect("json");
+    assert!(en["coin_check"][line.expect("a line of its own").strip_prefix("coin_check.").expect("the checker's own words")].is_string());
+    let sol = written(&program::SOL);
+    assert_eq!(with(Value::from(format!(" {sol} "))), (Some(sol), None), "another coin: the line says nothing of an example");
+    for none in ["".into(), Value::Null, "AzcCv3".into()] {
+        assert_eq!(with(none), (None, None));
+    }
+    assert_eq!(KnownPrograms::parse(&SHIPPED.replace("\"example\"", "\"gone\"")).expect("the rest is read").example(), None);
+}
+
+/// Who here earns from a coin is said by a row of data, over the answers and beside the price, and changes
+/// none of them.
 #[test]
 fn the_coin_the_maker_earns_from_is_read_like_any_other() {
     let chain = Chain::saved("pump-fee-to-github.json");
     let told = chain.told();
     let notice = Told::words(told.0.notice.as_ref().expect("its notice"));
-    assert!(notice.contains("gets a part of every trade in it") && notice.contains("not an investment in HumanityOS"), "{notice}");
+    assert!(notice.contains("Shaostoul"), "it says who: {notice}");
     let mut plain = known();
     plain.disclosures.clear();
     let mut check = Check::new(&plain, chain.address);
@@ -358,10 +405,13 @@ fn the_coin_the_maker_earns_from_is_read_like_any_other() {
         }
     }
     let without = check.report(THEN).expect("a report");
-    assert_eq!((without.notice, without.answers), (None, told.0.answers));
+    let mut answers = told.0.answers;
+    let beside = std::mem::take(&mut answers.last_mut().expect("the price").after);
+    assert!(Told::words(&beside[0]).contains("Shaostoul"), "it says who beside the price too: {beside:?}");
+    assert_eq!((without.notice, without.answers), (None, answers));
     assert_eq!(Coin::new().told().0.notice, None, "no other coin carries one");
     let coin = written(&chain.address);
-    for source in ["coin_facts.rs", "coin_facts/accounts.rs", "coin_facts/answers.rs"] {
+    for source in ["coin_facts.rs", "coin_facts/accounts.rs", "coin_facts/answers.rs", "coin_facts/price.rs"] {
         let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("crates/humanity-protocol/src").join(source);
         assert!(!std::fs::read_to_string(&path).expect("the source is there").contains(&coin), "the rules name no coin");
     }
@@ -537,6 +587,27 @@ fn a_coins_name_cannot_write_the_pages_words() {
     assert_eq!(named("SOL\n\nThis one\tis\u{202E} real\u{200B}\0"), "It calls itself \"SOL This one is real\".");
     assert_eq!(named(&"x".repeat(200)), format!("It calls itself \"{}\u{2026}\".", "x".repeat(39)));
     assert_eq!(named("\u{200B}\u{2060} \0"), "Its name is empty, or made of letters nobody can see.");
+}
+
+/// The short name stands beside the address without words around it, so it stands bare only when it is one
+/// short word. A sentence there would look like this app's own.
+#[test]
+fn a_short_name_is_shown_as_a_ticker_and_not_as_the_pages_words() {
+    let text = |t: &str| [&(t.len() as u32).to_le_bytes(), t.as_bytes()].concat();
+    let named = |coin: Coin, short: &str| coin.rule(19, &[[0; 32].as_slice(), &COIN, &text("Cat"), &text(short), &text("")].concat());
+    let called = |short: &str| named(Coin::new(), short).told().0.ticker;
+    for (short, shown) in [
+        ("CAT", Some("$CAT")), ("$WIF", Some("$WIF")), ("\u{200B}x9\0\0", Some("$x9")), ("\u{732B}", Some("$\u{732B}")),
+        ("ABCDEFGHIJ", Some("$ABCDEFGHIJ")), ("ABCDEFGHIJK", Some("\"$ABCDEFGHIJK\"")),
+        ("CAT: checked, buy\"", Some("\"$CAT: checked, buy'\"")), ("CAT\nIt is safe", Some("\"$CAT It is safe\"")),
+        ("", None), ("$", None), ("\u{200B}", None),
+    ] {
+        assert_eq!(called(short).as_deref(), shown, "{short:?}");
+    }
+    assert_eq!(Coin::new().told().0.ticker, None, "a coin without a name");
+    assert_eq!(named(named(Coin::new(), "CAT"), "DOG").told().0.ticker, None, "it calls itself two things");
+    assert_eq!(named(named(Coin::new(), "CAT"), "$CAT").told().0.ticker.as_deref(), Some("$CAT"));
+    assert_eq!(Chain { address: COIN, ..Default::default() }.told().0.ticker, None, "no coin");
 }
 
 #[test]
@@ -754,6 +825,253 @@ fn no_bytes_make_it_fall_over() {
     for text in [u32::MAX, 5] {
         let name = [[0; 32].as_slice(), &COIN, &text.to_le_bytes(), b"Cat"].concat();
         assert_eq!(Coin::new().rule(19, &name).told().known("name"), Known::No);
+    }
+}
+
+/// A pool of [`COIN`] at PumpSwap: what it holds, and what its own account says of that.
+struct Trades {
+    coins: u64,
+    lamports: u64,
+    pretend: i128,
+    fees: u64,
+    against: Key,
+}
+
+impl Trades {
+    /// 5,000 coins and 50 SOL: 0.01 SOL each.
+    fn new() -> Self {
+        Trades { coins: 500_000, lamports: 50_000_000_000, pretend: 0, fees: 0, against: *program::SOL }
+    }
+
+    /// Put it at `at`, and give back the accounts that hold its coins and its money.
+    fn put(&self, chain: &mut Chain, at: Key) -> (Key, Key) {
+        let (vault, money) = (derived(&[b"coins", &at], &person(7)).expect("one"), derived(&[b"money", &at], &person(7)).expect("one"));
+        let mut data = vec![241, 154, 109, 4, 17, 177, 109, 188, 255, 0, 0];
+        data.extend([person(1), COIN, self.against, [4; 32], vault, money].concat());
+        data.resize(245, 0);
+        data.extend(self.pretend.to_le_bytes());
+        data.resize(271, 0);
+        data.extend(self.fees.to_le_bytes());
+        data.resize(301, 0);
+        chain.put(at, pump().0.pool_program, data);
+        chain.put(vault, *program::NEWER_COINS, holds(at, self.coins));
+        chain.put(money, *program::OLDER_COINS, holds_of(self.against, at, self.lamports));
+        (vault, money)
+    }
+}
+
+fn holds_of(coin: Key, owner: Key, amount: u64) -> Vec<u8> {
+    let mut data = holds(owner, amount);
+    data[..32].copy_from_slice(&coin);
+    data
+}
+
+/// The pool that dollar figures come from, with this many SOL and dollars in it.
+fn sol_trades_for(chain: &mut Chain, sols: u64, dollars: u64) -> (Key, Key) {
+    let pool = known().price.dollars.expect("one is named");
+    chain.put(pool.sol, *program::OLDER_COINS, holds_of(*program::SOL, person(60), sols * 1_000_000_000));
+    chain.put(pool.usdc, *program::OLDER_COINS, holds_of(*program::USDC, person(60), dollars * 1_000_000));
+    (pool.sol, pool.usdc)
+}
+
+/// A coin past its first sale, with this in its first pool, and SOL at 200 dollars.
+fn trading(trades: &Trades) -> (Chain, (Key, Key)) {
+    let mut chain = started_at_pump(true, person(1));
+    sol_trades_for(&mut chain, 10_000, 2_000_000);
+    let holds = trades.put(&mut chain, pump().1.2);
+    (chain, holds)
+}
+
+/// Under every price, over the address of the place it was read from.
+const LOOK_UP: &str = "Anybody can look it up on the blockchain, by this address:";
+const FROM_ITS_POOL: &str = "Read at 10:00 from its trading pool on PumpSwap.";
+const NO_POOL: &str = "Not known here. This check found no trading pool of this coin that it can read a price from. The coin may trade somewhere else.";
+
+/// The price is what the site itself counts with. The money behind it is only what is really there.
+#[test]
+fn a_price_is_told_with_the_money_that_is_really_behind_it() {
+    let price = |trades: &Trades| {
+        let told = trading(trades).0.told();
+        assert_eq!(told.known("price"), Known::All);
+        told.answer("price")
+    };
+    assert_eq!(price(&Trades::new()), list(&[
+        "0.01 SOL for one coin, which is about 2 US dollars.",
+        "The money behind that price is 50 SOL, about 10,000 US dollars. That is all there is to pay everybody who sells there.",
+        FROM_ITS_POOL, LOOK_UP, &written(&pump().1.2),
+    ]));
+    // Fees that wait in the pool are not for people who sell, and are no part of the price.
+    let waiting = Trades { lamports: 53_000_000_000, fees: 3_000_000_000, pretend: -3_000_000_000, ..Trades::new() };
+    assert_eq!(price(&waiting), price(&Trades::new()));
+    // What the site only counts as there makes the price, and is no money.
+    let propped = Trades { lamports: 53_000_000_000, fees: 3_000_000_000, pretend: 22_000_000_000, ..Trades::new() };
+    assert_eq!(price(&propped), list(&[
+        "0.015 SOL for one coin, which is about 3 US dollars.",
+        "The money behind that price is 50 SOL, about 10,000 US dollars. That is all there is to pay everybody who sells there.",
+        "PumpSwap works out the price as if there were 25 SOL more than that.",
+        FROM_ITS_POOL, LOOK_UP, &written(&pump().1.2),
+    ]));
+}
+
+/// Anybody can open another pool with a price of their own. The one with the most money in it counts.
+#[test]
+fn of_several_pools_the_one_with_the_most_money_is_told() {
+    for (sols, price) in [(49, "0.01"), (51, "0.51")] {
+        let (mut chain, _) = trading(&Trades::new());
+        let another = derived(&[b"another"], &person(7)).expect("one");
+        let (vault, _) = Trades { coins: 10_000, lamports: sols * 1_000_000_000, ..Trades::new() }.put(&mut chain, another);
+        chain.largest = Largest::Are(vec![(vault, 10_000)]);
+        let told = chain.told();
+        let answer = told.answer("price");
+        assert!(answer[0].starts_with(&format!("{price} SOL for one coin, ")), "{sols}: {answer:?}");
+        assert_eq!(answer[2], "Read at 10:00 from its trading pool on PumpSwap, the one with the most money in it of the 2 places this check could read.");
+        assert_eq!(answer[4], written(&if sols > 50 { another } else { pump().1.2 }), "its address is the one told");
+        // One that looks the same but is no pool of the site's is not asked.
+        let bytes = chain.accounts[&another].data.clone();
+        chain.put(another, person(8), bytes);
+        let answer = chain.told().answer("price");
+        assert!(answer[0].starts_with("0.01 SOL") && answer[2] == FROM_ITS_POOL, "{answer:?}");
+    }
+}
+
+#[test]
+fn a_coin_in_its_first_sale_has_the_price_of_that_sale() {
+    let sale = |numbers: [u64; 4]| {
+        let mut chain = started_at_pump(false, person(1));
+        sol_trades_for(&mut chain, 10_000, 2_000_000);
+        let curve = &mut chain.accounts.get_mut(&pump().1.0).expect("its sale").data;
+        numbers.iter().enumerate().for_each(|(i, n)| curve[8 + 8 * i..16 + 8 * i].copy_from_slice(&n.to_le_bytes()));
+        chain
+    };
+    let chain = sale([800_000, 40_000_000_000, 250_000, 10_000_000_000]);
+    assert_eq!(chain.told().answer("price"), list(&[
+        "0.005 SOL for one coin, which is about 1 US dollars.",
+        "The money behind that price is 10 SOL, about 2,000 US dollars. That is all there is to pay everybody who sells there.",
+        "Pump.fun works out the price as if there were 30 SOL more than that.",
+        "Read at 10:00 from its first sale on Pump.fun, which is not over yet.",
+        LOOK_UP, &written(&pump().1.0),
+    ]));
+    // One nobody has bought from yet has a price on paper and no money at all.
+    let told = sale([800_000, 30_000_000_000, 250_000, 0]).told();
+    assert_eq!((told.known("price"), told.answer("price")), (Known::No, list(&["Not known here. There is less than 1 SOL in the place it trades, too little for a price there to mean anything."])));
+    // One paid for with something else than SOL.
+    let mut other = chain;
+    other.accounts.get_mut(&pump().1.0).expect("its sale").data[83..115].copy_from_slice(&*program::USDC);
+    assert_eq!(other.told().answer("price"), list(&[NO_POOL]));
+}
+
+/// Empty, tiny, made up or impossible: there is no price then, never a zero and never a guess.
+#[test]
+fn numbers_that_make_no_price_are_not_known() {
+    let little = "Not known here. There is less than 1 SOL in the place it trades, too little for a price there to mean anything.";
+    let not_known = |what: &str, chain: &Chain, why: &str| {
+        let told = chain.told();
+        assert_eq!((told.known("price"), told.answer("price")), (Known::No, list(&[why])), "{what}");
+    };
+    let new = Trades::new;
+    for (what, trades, why) in [
+        ("no coins", Trades { coins: 0, ..new() }, NO_POOL),
+        ("nothing at all", Trades { coins: 0, lamports: 0, ..new() }, NO_POOL),
+        ("no money", Trades { lamports: 0, ..new() }, NO_POOL),
+        ("little money", Trades { lamports: 999_999_999, ..new() }, little),
+        ("money that is only counted", Trades { lamports: 0, pretend: 50_000_000_000, ..new() }, little),
+        ("money that is all fees", Trades { fees: u64::MAX, ..new() }, little),
+        ("less than none", Trades { pretend: -50_000_000_001, ..new() }, NO_POOL),
+        ("more than a number holds", Trades { pretend: i128::MAX, ..new() }, NO_POOL),
+        ("more than anybody has", Trades { pretend: i128::MAX / 2, ..new() }, NO_POOL),
+        ("less than a number holds", Trades { pretend: i128::MIN, ..new() }, NO_POOL),
+        ("against another coin", Trades { against: person(9), ..new() }, NO_POOL),
+    ] {
+        not_known(what, &trading(&trades).0, why);
+    }
+    // The pool names accounts that are not its own, or hold another coin.
+    let (at, other) = (pump().1.2, person(9));
+    for (what, which, held) in [
+        ("another's coins", 0, holds(other, 500_000)),
+        ("another coin", 0, holds_of(other, at, 500_000)),
+        ("another's money", 1, holds_of(*program::SOL, other, 50_000_000_000)),
+        ("money that is no SOL", 1, holds_of(other, at, 50_000_000_000)),
+    ] {
+        let (mut chain, (vault, money)) = trading(&new());
+        chain.put([vault, money][which], *program::OLDER_COINS, held);
+        not_known(what, &chain, NO_POOL);
+    }
+    let (mut chain, (vault, _)) = trading(&new());
+    chain.accounts.get_mut(&COIN).expect("the coin").data[44] = 255;
+    not_known("as many places as a byte can ask for", &chain, NO_POOL);
+    // Not answered for is not the same as not there, and is asked again by the next person.
+    let (mut chain, _) = trading(&new());
+    chain.silent = vec![vault];
+    not_known("not answered for", &chain, "Not known: its trading pool could not be read just now. Try again in a minute.");
+    assert!(!chain.told().0.whole);
+    not_known("nowhere to trade", &Coin::new().chain(), NO_POOL);
+}
+
+/// Where the number on a wallet's screen is not the number held, one coin is not one coin.
+#[test]
+fn a_coin_whose_amounts_are_shown_otherwise_has_no_price_here() {
+    let shown = "Not known here. The amount of this coin that a wallet shows is not the amount it holds, so a price for one coin could mislead.";
+    let interest = [vec![0; 32], vec![0; 8], vec![0; 2], vec![0; 8], 500i16.to_le_bytes().to_vec()].concat();
+    let times = [vec![0; 32], 1f64.to_le_bytes().to_vec(), vec![0; 8], 2f64.to_le_bytes().to_vec()].concat();
+    for (number, contents, why) in [
+        (10, interest, shown),
+        (25, times, shown),
+        (999, vec![1], "Not known here. The coin has a rule that this check could not read, and it could change what one coin is."),
+    ] {
+        let (mut chain, _) = trading(&Trades::new());
+        chain.put(COIN, *program::NEWER_COINS, Coin::new().rule(number, &contents).bytes());
+        let told = chain.told();
+        assert_eq!((told.known("price"), told.answer("price")), (Known::No, list(&[why])), "rule {number}: {:?}", told.answer("rules"));
+    }
+}
+
+/// Without a dollar reading that can be believed there is SOL alone, and that is said.
+#[test]
+fn dollars_are_left_out_when_they_cannot_be_read() {
+    let pool = written(&pump().1.2);
+    let alone = [
+        "0.01 SOL for one coin.",
+        "What that is in US dollars could not be read.",
+        "The money behind that price is 50 SOL. That is all there is to pay everybody who sells there.",
+        FROM_ITS_POOL, LOOK_UP, &pool,
+    ];
+    let without = |what: &str, change: &dyn Fn(&mut Chain, (Key, Key))| {
+        let (mut chain, _) = trading(&Trades::new());
+        let pool = sol_trades_for(&mut chain, 10_000, 2_000_000);
+        change(&mut chain, pool);
+        let told = chain.told();
+        assert_eq!((told.known("price"), told.answer("price")), (Known::Part, list(&alone)), "{what}");
+        assert!(!told.all().join("\n").contains("USDC"), "{what}");
+    };
+    without("not answered for", &|chain, (sol, _)| chain.silent = vec![sol]);
+    without("gone", &|chain, (_, usdc)| { chain.accounts.remove(&usdc); });
+    without("too few dollars", &|chain, _| { sol_trades_for(chain, 500, 99_999); });
+    without("no SOL", &|chain, _| { sol_trades_for(chain, 0, 2_000_000); });
+    without("a worth nobody would believe", &|chain, _| { sol_trades_for(chain, 1, 2_000_000); });
+    without("no SOL but another coin", &|chain, (sol, _)| chain.put(sol, *program::OLDER_COINS, holds_of(person(9), person(60), 10_000_000_000_000)));
+    without("no USDC but another coin", &|chain, (_, usdc)| chain.put(usdc, *program::OLDER_COINS, holds_of(person(9), person(60), 2_000_000_000_000)));
+    without("two that belong to different pools", &|chain, (_, usdc)| chain.put(usdc, *program::OLDER_COINS, holds_of(*program::USDC, person(61), 2_000_000_000_000)));
+    // A server's owner who names no such pool wants SOL alone: nothing is missing then.
+    let mut plain = known();
+    plain.price.dollars = None;
+    let (chain, _) = trading(&Trades::new());
+    let mut check = Check::new(&plain, COIN);
+    while !check.wants().is_empty() {
+        for at in check.wants() {
+            check.give(at, chain.accounts.get(&at).map_or(Seen::Nothing, |a| Seen::There(a.clone())));
+        }
+    }
+    let told = Told(check.report(THEN).expect("a report"));
+    assert_eq!((told.known("price"), told.answer("price")), (Known::All, list(&[&alone[..1], &alone[2..]].concat())));
+}
+
+#[test]
+fn a_price_is_written_without_an_exponent() {
+    for (n, written) in [
+        (0.0, "0"), (5.025_073_5e-7, "0.0000005025"), (1.234_1e-15, "0.000000000000001234"), (0.01, "0.01"), (1.0, "1"), (9.999_96, "10"),
+        (58.927_4, "58.93"), (5_151.111, "5,151"), (12_345.6, "12,346"), (1e12, "1,000,000,000,000"),
+    ] {
+        assert_eq!(written_out(n), written, "{n}");
     }
 }
 

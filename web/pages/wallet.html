@@ -366,18 +366,24 @@
   <div id="tab-check" class="tab-panel">
     <div class="panel coin-facts">
       <h3 data-i18n="coin_check.title">Check a coin</h3>
-      <p data-i18n="coin_check.intro">Paste a coin's address to see what the <span data-term="Solana">Solana</span> <span data-term="blockchain">blockchain</span> says about who can change it. These are facts, not advice: there is no score here, and no price.</p>
-      <p data-i18n="coin_check.maker">Shaostoul, who makes HumanityOS, earns from one coin: HOS, a meme coin somebody else made and named after HumanityOS. He gets a part of every trade in it, and holds some. It is checked here in the same way as every other coin.</p>
+      <p data-i18n="coin_check.intro">Paste a coin's address to see what the <span data-term="Solana">Solana</span> <span data-term="blockchain">blockchain</span> says about who can change it. These are facts, not advice: there is no score here.</p>
+      <p id="coin-line" data-i18n="coin_check.maker">Shaostoul, who makes HumanityOS, earns from one coin: HOS, a meme coin somebody else made and named after HumanityOS. He gets a commission on every trade in it, and holds some. It is checked here in the same way as every other coin.</p>
       <form id="coin-form">
         <label for="coin-address" data-i18n="coin_check.address">The coin's address</label>
         <div class="input-row">
           <input id="coin-address" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste the coin's address" data-i18n-placeholder="coin_check.address_placeholder" data-i18n-tip="coin_check.address_hint" data-tip-desc="The long line of letters and numbers that names one coin on Solana, also called its mint address or contract address. Copy it from wherever you came across the coin.">
           <button class="hos-button primary" id="coin-go" type="submit" data-i18n="coin_check.check" data-i18n-tip="coin_check.check_hint" data-tip-desc="Asks your server to read this coin from the blockchain, and shows what it found. Nothing is bought, sold or sent, and it needs no wallet.">Check</button>
         </div>
+        <div class="action-row">
+          <button class="hos-button secondary" id="coin-another" type="button" data-i18n="coin_check.another" data-i18n-tip="coin_check.another_hint" data-tip-desc="Empties the box and puts the cursor in it, ready for you to paste the address of any other coin. The answers below stay until you check it.">Check another coin</button>
+        </div>
       </form>
+      <p id="coin-example" style="display:none" data-i18n="coin_check.example">This coin is only an example. You can check any other: press "Check another coin", paste its address and press Check.</p>
       <p id="coin-why" role="status"></p>
     </div>
     <div class="panel" id="coin-told" style="display:none">
+      <div class="coin-facts"><p id="coin-example-told" style="display:none" data-i18n="coin_check.example_told">You are looking at an example of a check, done on one coin. Each heading below asks one question about the coin, such as who can change it, and the answer stands under it. Your server read the answers from the Solana blockchain, a public record that anybody can read.</p></div>
+      <div class="coin-facts"><p id="coin-fresh" data-i18n="coin_check.kept_fresh">While you look at this, it is read again about once a minute.</p></div>
       <div id="coin-report"></div>
       <div class="action-row">
         <button class="hos-button secondary" id="coin-instead" type="button" style="display:none" data-i18n="coin_check.check_that" data-i18n-tip="coin_check.check_that_hint" data-tip-desc="Checks the coin this address holds, instead of the address itself.">Check that coin</button>

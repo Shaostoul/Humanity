@@ -7395,9 +7395,9 @@ fn wallet_coin(name: &str, px: (u32, u32), phone: bool, report: &str) {
     let frame = |ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState| {
         let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("tests/fixtures/coins/reports").join(report);
         let report: humanity_protocol::coin_facts::Report = serde_json::from_str(&std::fs::read_to_string(path).expect("the kept report")).expect("it parses");
-        state.market.coin_check.open = true;
         state.market.coin_check.address = report.address.clone();
         state.market.coin_check.told = Some(Ok(report));
+        crate::gui::pages::coin_check::open(ctx, state); // told already, so nobody is asked
         crate::gui::pages::wallet::draw(ctx, theme, state);
     };
     if phone {
@@ -7410,14 +7410,14 @@ fn wallet_coin(name: &str, px: (u32, u32), phone: bool, report: &str) {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_wallet_coin() {
-    wallet_coin("wallet_coin", (1280, 1900), false, "pump-fee-to-github.json");
-    wallet_coin("wallet_coin_rules", (1280, 2400), false, "dollar-newer.json");
+    wallet_coin("wallet_coin", (1280, 2500), false, "pump-fee-to-github.json");
+    wallet_coin("wallet_coin_rules", (1280, 2700), false, "dollar-newer.json");
 }
 
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_wallet_coin_phone() {
-    wallet_coin("wallet_coin_phone", (PHONE_UPRIGHT.0, 6400), true, "pump-fee-to-github.json");
+    wallet_coin("wallet_coin_phone", (PHONE_UPRIGHT.0, 8000), true, "pump-fee-to-github.json");
 }
 /// The Avatar page opened at its Quests section (the Quests page folded into Play, 2026-12-19), in a
 /// window with room for three columns: You, Your home and the quests side by side, Crafting under

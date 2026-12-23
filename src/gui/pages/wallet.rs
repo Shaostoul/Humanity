@@ -64,7 +64,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     *checking = false;
                 }
                 if widgets::Button::tab(t("coin_check.title"), *checking).hint("coin_check.tab_hint").show(ui, theme) {
-                    *checking = true;
+                    super::coin_check::open(ui.ctx(), state);
                 }
             });
             ui.add_space(theme.spacing_md);

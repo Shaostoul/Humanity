@@ -6,7 +6,8 @@
 // over a stand-in page and server. The reports are those the desktop's test draws too
 // (src/gui/pages/coin_check_tests.rs); the decoder's own test holds them to what it says of the saved
 // accounts. HOS_WEB_DIR points it at another copy of web/. Seen red 2026-12-22 with each of 23 parts of the
-// page and the drawing taken out of such a copy.
+// page and the drawing taken out of such a copy, and 2026-12-23 with each of 32 parts of the example,
+// of the price's time and address, and of reading a coin again.
 'use strict';
 
 const test = require('node:test');
@@ -19,42 +20,67 @@ const H = require('./wallet-harness.js');
 const REPORTS = path.join(H.ROOT, 'tests', 'fixtures', 'coins', 'reports');
 const report = (name) => JSON.parse(fs.readFileSync(path.join(REPORTS, name), 'utf8'));
 const HOS = 'AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump';
+const KNOWN = JSON.parse(fs.readFileSync(path.join(H.ROOT, 'data', 'coins', 'known_programs.json'), 'utf8'));
 const WORDS = JSON.parse(fs.readFileSync(path.join(H.ROOT, 'data', 'i18n', 'en.json'), 'utf8'));
 const say = (key, vars = {}) => key.split('.').reduce((o, k) => o[k], WORDS)
   .replace(/\{\{(\w+)\}\}/g, (_, gap) => vars[gap]).replace(/\[\[([^\]]+)\]\]/g, '$1');
 
 /** An element with only what the page uses. `innerHTML` is not there to be used. */
 class El {
-  constructor(tag) { Object.assign(this, { tag, children: [], text: '', className: '', style: {}, value: '', disabled: false, dataset: {}, on: {} }); this.classes = new Set(); }
+  constructor(tag) { Object.assign(this, { tag, children: [], text: '', className: '', style: {}, value: '', disabled: false, dataset: {}, attributes: {}, on: {} }); this.classes = new Set(); }
+  get tagName() { return this.tag; }
+  get previousElementSibling() { return this.parentNode.children[this.parentNode.children.indexOf(this) - 1]; }
   get classList() { return { toggle: (c, on) => (on ? this.classes.add(c) : this.classes.delete(c)) }; }
   get textContent() { return this.text; }
   set textContent(text) { this.text = String(text); this.children = []; }
   set innerHTML(_) { throw new Error('markup made from what a server said'); }
-  appendChild(el) { this.children.push(el); }
-  replaceChildren(...els) { this.children = els; }
+  appendChild(el) { this.children.push(el); el.parentNode = this; }
+  replaceChildren(...els) { this.children = []; els.forEach((el) => this.appendChild(el)); }
+  replaceWith(el) { this.parentNode.children.splice(this.parentNode.children.indexOf(this), 1, el); el.parentNode = this.parentNode; }
   querySelector() { return new El('any'); }
   addEventListener(name, f) { this.on[name] = f; }
-  setAttribute() {}
+  setAttribute(name, value) { this.attributes[name] = value; }
+  focus() { this.focused = true; }
+  select() { [this.selectionStart, this.selectionEnd] = [0, this.value.length]; }
   /** Every text in it, from the top. */
   lines() { return [this.text, ...this.children.flatMap((c) => c.lines())].filter(Boolean); }
 }
 
-/** The Wallet page opened by somebody with no wallet; `answer(body)` is the server. */
-async function open(answer) {
+/**
+ * The Wallet page opened, by somebody with no wallet unless `wallet`; `answer(body)` is the server, whose data
+ * names `example` as the coin the checker opens on. `known` is asked for that data file when it is given.
+ */
+async function open(answer, { example = '', wallet = false, known = async () => ({ ...KNOWN, example }) } = {}) {
   const els = {};
-  const el = (id) => els[id] || (els[id] = new El(id));
+  const page = fs.readFileSync(path.join(H.WEB, 'pages', 'wallet.html'), 'utf8');
+  const el = (id) => {
+    if (els[id]) return els[id];
+    els[id] = new El(id);
+    if (new RegExp(`<[^>]* id="${id}"[^>]* style="display:none"`).test(page)) els[id].style.display = 'none';
+    return els[id];
+  };
   const tabs = ['tab-overview', 'tab-check'].map((id) => Object.assign(el(id), { id }));
-  const asked = [];
+  const asked = [], copied = [], on = {};
   let start;
+  // A clock the test moves: what waits a second or more waits for that.
+  let now = Date.now(), waits = [];
   const window = {
-    console: { log() {}, warn() {}, error() {} }, navigator: { language: 'en' }, AbortSignal, Date, setTimeout,
-    localStorage: { getItem: () => null, setItem() {} }, HosWallet: {}, getPqRecoverySeed: async () => null,
+    console: { log() {}, warn() {}, error() {} }, AbortSignal,
+    navigator: { language: 'en', clipboard: { writeText: async (text) => { copied.push(text); } } },
+    Date: class extends Date { static now() { return now; } },
+    setTimeout: (f, ms) => { if (ms < 1000) return setTimeout(f, ms); const one = { f, at: now + ms }; waits.push(one); return one; },
+    clearTimeout: (one) => { waits = waits.filter((w) => w !== one); },
+    localStorage: { getItem: () => null, setItem() {} },
+    // Whatever the wallet is asked, it answers with one that has nothing in it.
+    HosWallet: wallet ? new Proxy({}, { get: (_, name) => () => { const has = { network: 'mainnet', unfinished: null, walletKeyFromSeed: { address: H.SYSTEM } }; return name in has ? has[name] : []; } }) : {},
+    getPqRecoverySeed: async () => (wallet ? new Uint8Array(32) : null),
     document: {
-      getElementById: el, createElement: (tag) => new El(tag), addEventListener: (name, f) => { if (name === 'DOMContentLoaded') start = f; },
+      getElementById: el, createElement: (tag) => new El(tag), hidden: false, addEventListener: (name, f) => { if (name === 'DOMContentLoaded') start = f; else on[name] = f; },
       querySelectorAll: (q) => (q === '.tab-panel' ? tabs : []), querySelector: () => null, documentElement: new El('html'),
     },
     dispatchEvent() {}, addEventListener() {}, CustomEvent: class {},
     fetch: async (url, init) => {
+      if (url === '/data/coins/known_programs.json') { const file = await known(); return { ok: !!file, json: async () => file }; }
       asked.push([url, JSON.parse(init.body)]);
       const got = await answer(JSON.parse(init.body));
       return { ok: got.status === 200, status: got.status, json: async () => JSON.parse(got.body) };
@@ -74,7 +100,17 @@ async function open(answer) {
     await settle();
   };
   const shown = () => (el('coin-told').style.display === 'none' ? [] : el('coin-report').lines());
-  return { el, asked, check, shown, settle, why: () => el('coin-why').text, tabs };
+  await settle();
+  const seen = (id) => el(id).style.display !== 'none';
+  const later = async (seconds) => {
+    now += seconds * 1000;
+    const due = waits.filter((w) => w.at <= now);
+    waits = waits.filter((w) => w.at > now);
+    due.forEach((w) => w.f());
+    await settle();
+  };
+  const hide = async (hidden) => { window.document.hidden = hidden; on.visibilitychange(); await settle(); };
+  return { el, asked, copied, later, hide, check, shown, settle, seen, document: window.document, why: () => el('coin-why').text, tabs, tab: async (name) => { window.switchTab(name); await settle(); } };
 }
 
 const answering = (result) => async () => ({ status: 200, body: JSON.stringify({ result }) });
@@ -87,12 +123,15 @@ test('everything the server says of a coin is shown, in its order, with the noti
     await p.check(` ${address}\n`);
     assert.deepStrictEqual(p.asked, [['/api/v2/solana/read', { network: 'mainnet', ask: { coin: { address } } }]], 'the address, and nothing about who asks');
     const known = { all: [], part: [say('coin_check.part_known')], no: [say('coin_check.not_known')] };
-    const sentence = (s) => say(s.say, s.with);
+    const time = new Date(told.read_at).toLocaleString();
+    const sentence = (s) => say(s.say, { time, ...s.with });
+    const address_ = (written) => (written ? [written, say('common.copy')] : []);
     assert.deepStrictEqual(p.shown(), [
       ...(told.notice ? [sentence(told.notice)] : []),
+      told.ticker,
       say('coin_check.checked', { address }),
-      ...told.answers.flatMap((a) => [sentence(a.ask), ...known[a.known], ...[a.answer, a.rows || [], a.after || [], a.means].flat().map(sentence)]),
-      say('coin_check.read_at', { time: new Date(told.read_at).toLocaleString() }),
+      ...told.answers.flatMap((a) => [sentence(a.ask), ...known[a.known], ...[a.answer, a.rows || []].flat().map(sentence), ...address_(a.look_up), ...[a.after || [], a.means].flat().map(sentence)]),
+      say('coin_check.read_at', { time }),
       say('coin_check.limits'),
     ]);
     assert.ok(!p.shown().join(' ').includes('undefined'));
@@ -115,8 +154,10 @@ test('a name made of markup is shown as the letters it is', async () => {
   const told = report('pump-fee-to-github.json');
   told.answers[0].answer[0].with.name = '<img src=x onerror=alert(1)>';
   const p = await open(answering(told));
+  told.ticker = '"$<b>x</b>"';
   await p.check(HOS); // El throws at innerHTML
-  assert.ok(p.shown()[3].includes('"<img src=x onerror=alert(1)>"'), p.shown()[3]);
+  assert.strictEqual(p.shown()[1], '"$<b>x</b>"');
+  assert.ok(p.shown()[4].includes('"<img src=x onerror=alert(1)>"'), p.shown()[4]);
 });
 
 test('why nothing was checked is said, for each way there can be no answer', async () => {
@@ -142,18 +183,153 @@ test('why nothing was checked is said, for each way there can be no answer', asy
   assert.strictEqual(p.why(), say('coin_check.unreachable'));
 });
 
-test('one coin at a time, and an earlier answer does not stand beside a later question', async () => {
-  let answer;
-  const p = await open(() => new Promise((done) => { answer = done; }));
+test('one coin at a time, the last one asked about, and no earlier answer beside a later question', async () => {
+  const answers = [];
+  const p = await open(() => new Promise((done) => { answers.push(done); }));
+  const answer = (n, result) => { answers[n]({ status: 200, body: JSON.stringify({ result }) }); return p.settle(); };
   await p.check(HOS);
   assert.strictEqual(p.why(), say('coin_check.checking'));
+  await p.check(HOS);
+  assert.strictEqual(p.asked.length, 1, 'a second press asks nothing twice');
   await p.check(H.SYSTEM);
-  assert.strictEqual(p.asked.length, 1, 'a second press waits for the first');
-  answer({ status: 200, body: JSON.stringify({ result: report('pump-fee-to-github.json') }) });
+  assert.strictEqual(p.asked.length, 2, 'another coin need not wait for the first');
+  await answer(0, report('pump-fee-to-github.json'));
+  assert.deepStrictEqual([p.why(), p.shown()], [say('coin_check.checking'), []], 'the first answer is not the one waited for');
+  await answer(1, { address: H.SYSTEM, answers: [], read_at: 1 });
+  assert.strictEqual(p.shown()[0], say('coin_check.checked', { address: H.SYSTEM }));
+  await p.check(HOS);
+  assert.deepStrictEqual([p.why(), p.shown()], [say('coin_check.checking'), []]);
+});
+
+test('the checker opens on the example, says that it is one, and has its answers at once', async () => {
+  const told = report('pump-fee-to-github.json');
+  const p = await open(answering(told), { example: HOS });
+  assert.deepStrictEqual(p.asked.map((a) => a[1].ask.coin.address), [HOS]);
+  assert.strictEqual(p.el('coin-address').value, HOS);
+  assert.deepStrictEqual([p.seen('coin-example'), p.seen('coin-example-told')], [true, true]);
+  assert.deepStrictEqual([p.el('coin-line').text, p.el('coin-line').attributes['data-i18n']], [say('coin_check.maker_example'), 'coin_check.maker_example']);
+  assert.deepStrictEqual(p.shown().slice(0, 3), [say(told.notice.say), '$HOS', say('coin_check.checked', { address: HOS })], 'its notice first, on the first look');
+  // Another coin: its answers take the place of the example's, and nothing calls it one.
+  p.el('coin-another').on.click();
+  assert.deepStrictEqual([p.el('coin-address').value, p.el('coin-address').focused, p.seen('coin-example')], ['', true, false]);
+  assert.ok(p.shown().length > 10, 'the answers stay until another coin is checked');
+  await p.check(H.SYSTEM);
+  assert.strictEqual(p.why(), say('coin_check.not_here'), 'this server answers about one coin only');
+  const other = await open(async (body) => ({ status: 200, body: JSON.stringify({ result: { ...told, notice: undefined, address: body.ask.coin.address } }) }), { example: HOS });
+  await other.check(H.SYSTEM);
+  assert.deepStrictEqual([other.seen('coin-example'), other.seen('coin-example-told'), other.shown()[1]], [false, false, say('coin_check.checked', { address: H.SYSTEM })]);
+});
+
+test('a server that names no example has an empty box and asks nothing, and another example is not called HOS', async () => {
+  for (const named of [{ example: '' }, { example: 'AzcCv3' }, { known: async () => null }, { known: async () => ({}) }]) {
+    const p = await open(answering(null), named);
+    assert.deepStrictEqual([p.asked, p.el('coin-address').value, p.why(), p.seen('coin-example')], [[], '', '', false]);
+    assert.ok([undefined, 'coin_check.maker'].includes(p.el('coin-line').attributes['data-i18n']));
+  }
+  const p = await open(answering({ address: H.SYSTEM, answers: [], read_at: 1 }), { example: H.SYSTEM });
+  assert.deepStrictEqual([p.asked.length, p.seen('coin-example'), p.el('coin-line').text], [1, true, say('coin_check.maker')]);
+});
+
+test('opening the Wallet asks nothing about a coin: opening the checker does', async () => {
+  const p = await open(answering(report('pump-fee-to-github.json')), { example: HOS, wallet: true });
+  assert.ok(p.tabs[0].classes.has('active') || !p.tabs[1].classes.has('active'), 'the wallet is what opens');
+  assert.deepStrictEqual([p.asked, p.el('coin-address').value], [[], '']);
+  await p.tab('check');
+  await p.tab('overview');
+  await p.tab('check');
+  assert.deepStrictEqual([p.asked.length, p.el('coin-address').value], [1, HOS], 'once, and what is there is not asked for again');
+});
+
+test('the example never takes the place of what somebody typed', async () => {
+  let file;
+  const p = await open(answering(report('pump-fee-to-github.json')), { known: () => new Promise((done) => { file = done; }) });
+  p.el('coin-address').value = 'So1111'; // typed before the example is there
+  file({ ...KNOWN, example: HOS });
   await p.settle();
-  assert.ok(p.shown().length > 10);
+  assert.deepStrictEqual([p.el('coin-address').value, p.asked], ['So1111', []]);
+  await p.tab('overview');
+  await p.tab('check');
+  assert.deepStrictEqual([p.el('coin-address').value, p.asked], ['So1111', []]);
+  const emptied = await open(answering(report('pump-fee-to-github.json')), { example: HOS });
+  emptied.el('coin-another').on.click();
+  await emptied.tab('overview');
+  await emptied.tab('check');
+  assert.deepStrictEqual([emptied.el('coin-address').value, emptied.asked.length], ['', 1], 'nor of a box somebody emptied');
+});
+
+test('an example that could not be read says so beside its address, and is asked for again', async () => {
+  let next = { status: 502, body: '{"error":"solana_unreachable"}' };
+  const p = await open(async () => next, { example: HOS });
+  assert.deepStrictEqual([p.el('coin-address').value, p.why(), p.shown(), p.seen('coin-example')], [HOS, say('coin_check.solana_silent'), [], true]);
+  next = { status: 200, body: JSON.stringify({ result: report('pump-fee-to-github.json') }) };
+  await p.tab('overview');
+  await p.tab('check');
+  assert.deepStrictEqual([p.asked.length, p.why(), p.shown()[1]], [2, '', '$HOS']);
+  next = { status: 502, body: '{"error":"solana_unreachable"}' };
+  await p.check(H.SYSTEM);
+  p.el('coin-another').on.click();
+  assert.strictEqual(p.why(), '', 'what was said of the address that is gone goes with it');
+});
+
+test('the coin shown is read again each minute while somebody can see it, and only what changed is drawn anew', async () => {
+  const told = report('pump-fee-to-github.json');
+  let next = told;
+  const p = await open(async () => (next ? { status: 200, body: JSON.stringify({ result: next }) } : { status: 502, body: '{"error":"solana_unreachable"}' }), { example: HOS });
+  const pool = told.answers.find((a) => a.look_up).look_up;
+  const find = (from, text) => (from.text === text ? from : from.children.map((c) => find(c, text)).find(Boolean));
+  const [notice, copy] = [say(told.notice.say), say('common.copy')].map((text) => find(p.el('coin-report'), text));
+  p.el('coin-address').value = 'half an addr'; // being typed, and nobody's business
+  await p.later(59);
+  assert.strictEqual(p.asked.length, 1);
+  // Its price, its time and its pool are others now.
+  const at = told.read_at + 60000;
+  next = JSON.parse(JSON.stringify(told).replaceAll(pool, H.SYSTEM));
+  next.read_at = at;
+  const price = next.answers.find((a) => a.look_up).answer[0].with;
+  price.sol = '0.0000009';
+  await p.later(1);
+  assert.deepStrictEqual(p.asked.map((a) => a[1].ask.coin.address), [HOS, HOS]);
+  const time = new Date(at).toLocaleString();
+  assert.ok(p.shown().includes(say('coin_facts.price_is_dollars', price)) && p.shown().includes(say('coin_check.read_at', { time })));
+  assert.ok(find(p.el('coin-report'), say(told.notice.say)) === notice && find(p.el('coin-report'), say('common.copy')) === copy, 'what did not change is the same element');
+  await copy.on.click();
+  assert.deepStrictEqual([p.copied, copy.text], [[H.SYSTEM], say('wallet.copied')], 'the pool it was read from last');
+  await p.later(2);
+  assert.deepStrictEqual([copy.text, p.el('coin-address').value, p.why()], [say('common.copy'), 'half an addr', '']);
+  // Not while nobody can see it, and at once when they can again.
+  await p.hide(true);
+  await p.later(600);
+  assert.strictEqual(p.asked.length, 2, 'a hidden page asks nothing');
+  await p.hide(false);
+  assert.strictEqual(p.asked.length, 3);
+  await p.tab('overview');
+  await p.later(600);
+  assert.strictEqual(p.asked.length, 3, 'nor does another tab');
+  await p.tab('check');
+  assert.strictEqual(p.asked.length, 4);
+  assert.strictEqual(p.el('coin-fresh').text, say('coin_check.kept_fresh'));
+  // What does not come is said, beside the older answers and their time, and is asked for again.
+  next = null;
+  await p.later(60);
+  assert.deepStrictEqual([p.asked.length, p.el('coin-fresh').text], [5, say('coin_check.not_fresh', { time })]);
+  assert.ok(p.shown().includes(say('coin_check.read_at', { time })));
+  next = told;
+  await p.later(60);
+  assert.deepStrictEqual([p.asked.length, p.el('coin-fresh').text], [6, say('coin_check.kept_fresh')]);
+});
+
+test('a coin that is read again never takes the place of one asked about since', async () => {
+  const answers = [];
+  const p = await open(() => new Promise((done) => { answers.push(done); }));
+  const answer = (n, result) => { answers[n]({ status: 200, body: JSON.stringify({ result }) }); return p.settle(); };
+  await p.check(HOS);
+  await answer(0, report('pump-fee-to-github.json'));
+  await p.later(60);
   await p.check(H.SYSTEM);
   assert.deepStrictEqual([p.why(), p.shown()], [say('coin_check.checking'), []]);
+  await answer(2, { address: H.SYSTEM, answers: [], read_at: 1 });
+  await answer(1, report('pump-fee-to-github.json')); // too late
+  assert.strictEqual(p.shown()[0], say('coin_check.checked', { address: H.SYSTEM }));
 });
 
 test('an account leads to the coin it holds by one press', async () => {
@@ -167,6 +343,16 @@ test('an account leads to the coin it holds by one press', async () => {
   const plain = await open(answering(report('pump-fee-to-github.json')));
   await plain.check(HOS);
   assert.strictEqual(plain.el('coin-instead').style.display, 'none');
+});
+
+test('the press that enters the box selects the whole address, and the next puts the caret there', async () => {
+  const p = await open(answering(report('pump-fee-to-github.json')), { example: HOS });
+  const box = p.el('coin-address');
+  const press = (from, to) => { box.on.pointerdown(); p.document.activeElement = box; [box.selectionStart, box.selectionEnd] = [from, to]; box.on.click(); return [box.selectionStart, box.selectionEnd]; };
+  assert.deepStrictEqual(press(7, 7), [0, HOS.length]);
+  assert.deepStrictEqual(press(7, 7), [7, 7]);
+  p.document.activeElement = null;
+  assert.deepStrictEqual(press(3, 9), [3, 9], 'what was dragged over stays');
 });
 
 test('the drawing names no coin, writes no colour and offers no trade', () => {

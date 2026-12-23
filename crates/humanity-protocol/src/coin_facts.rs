@@ -2,7 +2,7 @@
 //! docs/design/money-page.md; docs/design/wallet.md, "Checking a coin").
 //!
 //! **Facts, never a verdict.** Each fact is a question, its answer, and what the answer means and does
-//! not rule out. Nothing here scores a coin, calls one safe, or knows a price. What could not be read
+//! not rule out. Nothing here scores a coin or calls one safe. What could not be read
 //! is said to be not known ([`Known`]), never left out and never counted as a no. What the page must say
 //! and why: docs/reference/findings/2026-12-22-publishing-coin-income-and-a-coin-checker.md.
 //!
@@ -15,13 +15,15 @@
 //!   out or say "not that", never panic, and an account counts only when the program that should own
 //!   it does.
 //! - `answers`: the facts, and which sentence each one is.
+//! - `price`: what it trades for, and how much money stands behind that.
 //! - `data/coins/known_programs.json` ([`KnownPrograms`]): the launch sites and trading pools known by
 //!   name. A new pool is a row there; a new launch site is one too when it keeps its records as one
 //!   already there does ([`Layout`]). It also holds which coins the app's maker earns from, so the notice
-//!   that says so is data and every coin is read by the same rules.
+//!   that says so is data and every coin is read by the same rules, and the coin the checker opens on.
 
 mod accounts;
 mod answers;
+mod price;
 #[cfg(test)]
 mod tests;
 
@@ -32,9 +34,6 @@ use sha2::{Digest, Sha256};
 
 /// An address on Solana: 32 bytes, written in base58.
 pub type Key = [u8; 32];
-
-/// The data file as it ships, for a server that has none in its data folder.
-pub const BUILT_IN: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/coins/known_programs.json"));
 
 /// An address from its written form; None when the text is not one.
 pub fn key(text: &str) -> Option<Key> {
@@ -69,6 +68,9 @@ pub fn derived(seeds: &[&[u8]], program: &Key) -> Option<Key> {
     })
 }
 
+/// Where the launch sites, the pools, the notices and the example are, under data/.
+pub const KNOWN_PROGRAMS: &str = "coins/known_programs.json";
+
 /// The launch sites and trading pools known by name (`data/coins/known_programs.json`).
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct KnownPrograms {
@@ -77,6 +79,34 @@ pub struct KnownPrograms {
     /// The coins somebody behind this app earns from. The answers are the same with or without a row.
     #[serde(default)]
     pub disclosures: Vec<Disclosure>,
+    /// The coin the checker opens on, as it is written in the file; read it with [`KnownPrograms::example`].
+    #[serde(default)]
+    example: Option<String>,
+    #[serde(default)]
+    price: Pricing,
+}
+
+/// How a coin's price is worked out from the place it trades.
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct Pricing {
+    /// A place with less SOL than this has no price worth telling.
+    #[serde(default)]
+    least_sol: f64,
+    /// Where dollar figures come from. None: prices are told in SOL alone.
+    #[serde(default)]
+    dollars: Option<DollarPool>,
+}
+
+/// A pool of SOL against USDC: the two accounts that hold its coins, and the fewest dollars it may hold
+/// and still be believed.
+#[derive(Clone, Debug, Deserialize)]
+struct DollarPool {
+    name: String,
+    #[serde(deserialize_with = "from_written")]
+    sol: Key,
+    #[serde(deserialize_with = "from_written")]
+    usdc: Key,
+    least: f64,
 }
 
 /// A coin whose check says who here earns from it.
@@ -86,11 +116,30 @@ pub struct Disclosure {
     pub coin: Key,
     /// The notice, by its key among the app's words (under `coin_facts.`).
     pub notice: String,
+    /// The line over the checker's box while this coin is its example, which it says, by its key.
+    #[serde(default)]
+    pub as_example: Option<String>,
+    /// The line beside its price that says so again, by its key.
+    #[serde(default)]
+    pub by_price: Option<String>,
 }
 
 impl KnownPrograms {
     pub fn parse(text: &str) -> Result<Self, String> {
         serde_json::from_str(text).map_err(|e| e.to_string())
+    }
+
+    /// The address of the coin the checker opens on, to show how a check works. None when the row is
+    /// empty, gone, or no address: the box is empty then.
+    pub fn example(&self) -> Option<&str> {
+        self.example.as_deref().map(str::trim).filter(|address| key(address).is_some())
+    }
+
+    /// The line over the box that also tells of the example, when that is a coin somebody here earns
+    /// from. None for any other example, so that no line says of one coin what is true of another.
+    pub fn line_with_example(&self) -> Option<&str> {
+        let example = key(self.example()?)?;
+        self.disclosures.iter().find(|d| d.coin == example)?.as_example.as_deref()
     }
 }
 
@@ -166,6 +215,7 @@ pub enum Known {
 }
 
 /// One sentence: its key among the app's words (always under `coin_facts.`), and what goes into its gaps.
+/// The gap `time` is left to the app: when Solana was asked ([`Report::read_at`]), as its reader writes it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Say {
     pub say: String,
@@ -183,7 +233,10 @@ pub struct Answer {
     /// What it lists, one row each: rules, receivers, holders.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rows: Vec<Say>,
-    /// What else there is to say of it, below the list.
+    /// The address on the blockchain where anybody can check it, to be shown with a button that copies it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub look_up: Option<String>,
+    /// What else there is to say of it, below the list and the address.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub after: Vec<Say>,
     /// What that means, and what it does not rule out.
@@ -194,6 +247,9 @@ pub struct Answer {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Report {
     pub address: String,
+    /// "$" and the coin's short name, ready to be shown beside its address. None when it has none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ticker: Option<String>,
     pub answers: Vec<Answer>,
     /// When Solana was asked, in milliseconds since 1970.
     pub read_at: u64,
@@ -220,7 +276,7 @@ pub enum Largest {
 }
 
 /// One coin being checked: ask for what it [`wants`](Check::wants), [`give`](Check::give) it, and again
-/// until it wants nothing more (three times at the most), then [`report`](Check::report).
+/// until it wants nothing more (four times at the most, and twice without the largest accounts), then [`report`](Check::report).
 #[derive(Debug)]
 pub struct Check<'a> {
     known: &'a KnownPrograms,
@@ -256,6 +312,11 @@ impl<'a> Check<'a> {
 
     fn sites(&self) -> impl Iterator<Item = (&LaunchSite, &answers::Launch)> {
         self.known.launch_sites.iter().zip(&self.launches).filter_map(|(site, at)| Some((site, at.as_ref()?)))
+    }
+
+    /// Who here earns from this coin, if anybody does.
+    fn disclosure(&self) -> Option<&Disclosure> {
+        self.known.disclosures.iter().find(|d| d.coin == self.address)
     }
 
     fn largest(&self) -> &[(Key, u64)] {

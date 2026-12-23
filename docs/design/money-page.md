@@ -108,10 +108,19 @@ words. The coin part of the Money page draws the same facts for the address its 
 | Does the amount shown match the amount held, and can the coin itself be closed? | Token-2022's extensions: scaled or interest-bearing amounts, confidential amounts, mint close authority |
 | Who gets the creator fee, a creator or the holders, and can that change? | the launch site's own fee record (Pump.fun first) |
 | How much is there, and how much do the largest accounts have? | the supply and the largest accounts (at most 20; an account is not a person), naming a trading pool as a pool |
+| What is it trading for, and how much money is behind that? | the pool it trades in, or its launch site's first sale |
 
-- **Facts, never a verdict.** No score, no "safe", no buy or sell, no price. Each answer says what it
+- **Facts, never a verdict.** No score, no "safe", no buy or sell. Each answer says what it
   means and what it does not rule out, and when it was read. An unknown is shown as unknown, never as a
   pass, and so is an extension the check does not know: new ones are added over time.
+- **A price since 2026-12-23**, against the first plan. The operator: "Why not show the current price of the coin?" No
+  source forbids it: rule 14's "or price" in the finding is marked as a judgement. It is one plain row, the same for every
+  coin, and never stands alone: beside it are the money really in the pool, the time, the pool's own address, and that
+  it can fall to nothing. No change over a day, no market value, no chart yet (wallet.md, "Checking a coin").
+- **It opens on an example, HOS** (2026-12-23). The operator: "I figure we default to me and explaining what people are
+  looking at. Then they can click to search a new CA and the data for the CA comes up." The finding's rules still hold:
+  the answers are worked out as for any other coin (14), the line above the box says who earns from the example and
+  that it is shown first, with its full notice over the first answer (20), and nothing leads to a place that trades it (22).
 - **The same for everybody** (finding). It never looks at the reader's own coins and never says what to do.
   Advice shaped to one person is where the law on advisers begins.
 - **It says who made it** (finding): the maker of this app earns from one coin, HOS, and holds some. When
@@ -130,7 +139,8 @@ words. The coin part of the Money page draws the same facts for the address its 
 **Built 2026-12-22** as the table says. The coin part of the Money page draws a report with the same two pieces as
 the Wallet (`src/gui/widgets/coin_facts.rs`, `web/shared/coin-facts.js`). HOS is named in words and in one row of data
 (`disclosures`, `data/coins/known_programs.json`), never in a rule: the line above the box says that the maker of this
-app earns from it, and checking it shows the coin's full notice first.
+app earns from it, and checking it shows the coin's full notice first. The example, the coin's short name over its address,
+the price and the reading again each minute came on 2026-12-23.
 
 What it must say about HOS, read from the chain on 2026-12-22 and to be used as its first test: mint,
 freeze and name authorities are none; the fee record has one receiver, 100%, a GitHub account; the coin's
@@ -140,7 +150,8 @@ maker can no longer change it; Pump.fun still can.
 
 `docs/reference/findings/2026-12-17-hos-coin-notice.md` is the rule. The coin's part never says the coin
 funds, supports or grows with HumanityOS, promises nothing about what fees will pay for, and shows no
-price. What was already spent may be recorded as history: single dated lines in the coin's part only,
+price. (The checker's own price row came on 2026-12-23. The operator asked for it in the checker, so when this part is
+built it leaves that answer out, unless he says otherwise.) What was already spent may be recorded as history: single dated lines in the coin's part only,
 never as a share of the project's costs "covered", and in the project's own book the same payment is
 simply paid by Shaostoul. No promise to announce a sale first: the page says he may buy or sell at any time,
 and each trade is added afterwards.

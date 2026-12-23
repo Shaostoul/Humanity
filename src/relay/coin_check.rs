@@ -6,10 +6,10 @@
 //! everybody gets the same answer, and like every other question here it is neither logged nor kept
 //! beyond the minute below. What Solana does not answer is handed on as not known.
 //!
-//! **What one check costs:** three questions about accounts at the most, and one about the largest
-//! accounts, which is only asked where the server's owner named a Solana server of their own
-//! (`SOLANA_RPC_URL`): Solana's free public ones refuse it to everybody. Two checks are with Solana at
-//! a time (`Places`), and a whole answer is kept for a minute, so a coin that many people look up at
+//! **What one check costs:** two questions about accounts. Where the server's owner named a Solana server
+//! of their own (`SOLANA_RPC_URL`), one more about the largest accounts, which Solana's free public ones
+//! refuse to everybody, and up to two about what those are. The price is worked out from the same answers.
+//! Two checks are with Solana at a time (`Places`), and a whole answer is kept for a minute, so a coin that many people look up at
 //! once is asked about once.
 
 use std::collections::HashMap;
@@ -68,14 +68,10 @@ impl Kept {
 fn known_programs() -> &'static KnownPrograms {
     static KNOWN: OnceLock<KnownPrograms> = OnceLock::new();
     KNOWN.get_or_init(|| {
-        let path = humanity_core::storage::data_dir().join("coins").join("known_programs.json");
-        let from_disk = std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|text| KnownPrograms::parse(&text));
-        from_disk.unwrap_or_else(|why| {
-            humanity_core::embedded_data::note_builtin_copy("coins/known_programs.json", why);
-            KnownPrograms::parse(coin_facts::BUILT_IN).unwrap_or_else(|e| {
-                tracing::error!("The built-in coins/known_programs.json does not parse ({e}); coins are checked without it");
-                KnownPrograms::default()
-            })
+        let data = humanity_core::storage::data_dir();
+        humanity_core::embedded_data::load_text_or_embedded(&data, coin_facts::KNOWN_PROGRAMS, KnownPrograms::parse).unwrap_or_else(|e| {
+            tracing::error!("{e}; coins are checked without it");
+            KnownPrograms::default()
         })
     })
 }

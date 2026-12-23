@@ -1,5 +1,6 @@
 {
  "address": "AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump",
+ "ticker": "$HOS",
  "answers": [
   {
    "ask": {
@@ -164,7 +165,7 @@
     {
      "say": "coin_facts.held_pool",
      "with": {
-      "percent": "20.23",
+      "percent": "22.05",
       "pool": "PumpSwap"
      }
     }
@@ -172,6 +173,61 @@
    "means": [
     {
      "say": "coin_facts.largest_means"
+    }
+   ]
+  },
+  {
+   "ask": {
+    "say": "coin_facts.price_ask"
+   },
+   "known": "all",
+   "answer": [
+    {
+     "say": "coin_facts.price_is_dollars",
+     "with": {
+      "dollars": "0.00002961",
+      "sol": "0.0000005025"
+     }
+    },
+    {
+     "say": "coin_facts.price_money_dollars",
+     "with": {
+      "dollars": "5,151",
+      "sol": "87.41"
+     }
+    },
+    {
+     "say": "coin_facts.price_pretend",
+     "with": {
+      "site": "PumpSwap",
+      "sol": "17.58"
+     }
+    },
+    {
+     "say": "coin_facts.price_from_pool",
+     "with": {
+      "site": "PumpSwap"
+     }
+    },
+    {
+     "say": "coin_facts.price_look_up"
+    }
+   ],
+   "look_up": "G6sTPKnF5ACL8gDg9ctq1GzL4k5ponK93mmdEaFN8mvd",
+   "after": [
+    {
+     "say": "coin_facts.price_hos"
+    }
+   ],
+   "means": [
+    {
+     "say": "coin_facts.price_means"
+    },
+    {
+     "say": "coin_facts.price_dollars_means",
+     "with": {
+      "pool": "Raydium"
+     }
     }
    ]
   }

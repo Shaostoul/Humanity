@@ -1,7 +1,7 @@
 //! The coin checker over the real router (coin_check.rs), with a stand-in for Solana that serves the saved
 //! accounts of tests/fixtures/coins/. Nothing here reaches the real one. What the bytes say is tested where
 //! they are read (crates/humanity-protocol/src/coin_facts/tests.rs). Every test here seen red 2026-12-22 with
-//! what it is about switched off in coin_check.rs or api_v2_solana.rs.
+//! what it is about switched off in coin_check.rs or api_v2_solana.rs; the price and the ticker 2026-12-23.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -112,7 +112,8 @@ async fn a_coin_is_read_in_few_questions_and_the_public_servers_are_not_asked_fo
     assert_eq!(told(&answer, "more"), ("all".into(), vec!["more_no".into()]));
     assert_eq!(told(&answer, "fee"), ("all".into(), ["fee_goes_to", "fee_to_social", "fee_maker_cannot", "fee_site_can"].map(String::from).into()));
     assert_eq!(told(&answer, "largest"), ("part".into(), ["largest_not_offered", "largest_some", "held_pool"].map(String::from).into()));
-    assert_eq!(answer["result"]["notice"]["say"], "coin_facts.notice_hos");
+    assert_eq!(told(&answer, "price"), ("all".into(), ["price_is_dollars", "price_money_dollars", "price_pretend", "price_from_pool", "price_look_up", "price_hos"].map(String::from).into()));
+    assert_eq!((&answer["result"]["notice"]["say"], &answer["result"]["ticker"]), (&json!("coin_facts.notice_hos"), &json!("$HOS")));
     let ago = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64 - answer["result"]["read_at"].as_u64().unwrap();
     assert!(ago < 60_000, "read {ago} ms ago");
     assert_eq!((solana.asked("getMultipleAccounts"), solana.asked("getTokenLargestAccounts")), (2, 0));
@@ -164,6 +165,7 @@ async fn what_solana_does_not_answer_is_not_made_up() {
     let (status, answer) = ask(&base, "read", coin(COIN)).await;
     assert_eq!((status, told(&answer, "more").1), (200, vec!["more_no".to_string()]));
     assert_eq!(told(&answer, "fee"), ("part".into(), ["fee_goes_to", "fee_to_unread", "fee_maker_cannot", "fee_site_can"].map(String::from).into()));
+    assert_eq!(told(&answer, "price"), ("no".into(), vec!["price_unread".to_string()]));
     // Its first fails, or cannot be matched to what was asked: nothing is known, and it says so.
     let silent = Arc::new(Solana { accounts_answered: Mutex::new(Some(0)), ..Default::default() });
     let base = relay("coinsilent", &silent, false).await;

@@ -329,8 +329,13 @@ fn readable(name: &str) -> String {
 /// field existed ends before it, which reads as no.
 #[derive(Debug, PartialEq)]
 pub(super) struct Curve {
+    /// The coins and the lamports its price is worked out from: more of each than are there.
+    pub coins: u64,
+    pub counted: u64,
     /// How many are still for sale there.
     pub left: u64,
+    /// The lamports people have paid in, less what was paid out again.
+    pub money: u64,
     /// Whether the sale is over.
     pub over: bool,
     pub fee: FeeTo,
@@ -361,18 +366,27 @@ pub(super) fn curve(data: &[u8]) -> Option<Curve> {
     if bytes.array::<8>()? != [23, 183, 248, 55, 96, 216, 172, 96] {
         return None;
     }
-    bytes.take(8 + 8)?; // what the price is worked out from
-    let left = bytes.u64()?; // 24
-    bytes.take(8 + 8)?;
+    let (coins, counted) = (bytes.u64()?, bytes.u64()?); // 8, 16
+    let (left, money) = (bytes.u64()?, bytes.u64()?); // 24, 32
+    bytes.take(8)?;
     let over = bytes.flag()?; // 48
     let fee = FeeTo { creator: key_at(data, 49), traders: after(data, 82), holders: after(data, 124) };
-    Some(Curve { left, over, fee, paid_with: key_at(data, 83) })
+    Some(Curve { coins, counted, left, money, over, fee, paid_with: key_at(data, 83) })
 }
 
-/// A pool at PumpSwap: the account that holds its coins, and where the creator fee goes.
+/// A pool at PumpSwap, and where the creator fee goes.
 #[derive(Debug, PartialEq)]
 pub(super) struct Pool {
+    /// What the coin trades against there.
+    pub against: Key,
+    /// The accounts that hold its coins, and the money.
     pub vault: Key,
+    pub money: Key,
+    /// What the price counts beside the money held: less when fees wait to be collected, more in a pool
+    /// the site props up.
+    pub pretend: i128,
+    /// The fees that wait there.
+    pub fees: u64,
     pub fee: FeeTo,
 }
 
@@ -381,7 +395,17 @@ pub(super) fn pool(address: &Key, data: &[u8]) -> Option<Pool> {
         return None;
     }
     let fee = FeeTo { creator: key_at(data, 211), traders: after(data, 244), holders: after(data, 270) };
-    Some(Pool { vault: Bytes::from(data, 139)?.key()?, fee })
+    // An account from before these were kept ends before them, which reads as none.
+    let number = |at: usize| Bytes::from(data, at).and_then(|mut b| b.u64());
+    let pretend = Bytes::from(data, 245).and_then(|mut b| b.array::<16>()).map_or(0, i128::from_le_bytes);
+    Some(Pool {
+        against: Bytes::from(data, 75)?.key()?,
+        vault: Bytes::from(data, 139)?.key()?,
+        money: Bytes::from(data, 171)?.key()?,
+        pretend,
+        fees: number(271).unwrap_or(0).saturating_add(number(279).unwrap_or(0)),
+        fee,
+    })
 }
 
 /// A coin's fee record at Pump.fun: who gets the creator fee, in hundredths of a percent.

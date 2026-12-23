@@ -9,6 +9,8 @@ use super::{derived, has_key, key, written, Account, Answer, Check, Key, Known, 
 
 /// How many of the largest accounts are told: as many as Solana gives. The words say so.
 pub(super) const MOST_LARGEST: usize = 20;
+/// The longest short name shown without quotation marks: as long as Metaplex allows one to be.
+const LONGEST_TICKER: usize = 10;
 
 /// The programs every coin may meet. Spelled out once, read once.
 pub(super) mod program {
@@ -26,19 +28,21 @@ pub(super) mod program {
     pub static METAPLEX: LazyLock<Key> = LazyLock::new(|| of("metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"));
     /// SOL as a coin of its own, what most pools trade against.
     pub static SOL: LazyLock<Key> = LazyLock::new(|| of("So11111111111111111111111111111111111111112"));
+    /// The coin meant to be worth a US dollar that dollar figures are worked out from.
+    pub static USDC: LazyLock<Key> = LazyLock::new(|| of("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"));
 }
 
-fn say(key: &str, with: &[(&str, &str)]) -> Say {
+pub(super) fn say(key: &str, with: &[(&str, &str)]) -> Say {
     Say { say: key.into(), with: with.iter().map(|(gap, value)| (gap.to_string(), value.to_string())).collect() }
 }
 
 /// An answer without a list.
-fn told(ask: &str, known: Known, answer: Vec<Say>, means: Vec<Say>) -> Answer {
-    Answer { ask: say(ask, &[]), known, answer, rows: Vec::new(), after: Vec::new(), means }
+pub(super) fn told(ask: &str, known: Known, answer: Vec<Say>, means: Vec<Say>) -> Answer {
+    Answer { ask: say(ask, &[]), known, answer, rows: Vec::new(), look_up: None, after: Vec::new(), means }
 }
 
 /// What reading one thing came to.
-enum Read<T> {
+pub(super) enum Read<T> {
     Is(T),
     /// There is no such thing.
     Not,
@@ -61,7 +65,7 @@ enum What {
 /// The accounts a launch site keeps for one coin.
 #[derive(Debug)]
 pub(super) struct Launch {
-    curve: Key,
+    pub curve: Key,
     record: Key,
     /// The one holder of the coin's first pool.
     pool_holder: Key,
@@ -78,7 +82,7 @@ impl Launch {
     }
 
     /// The coin's first pool, by what it is traded against.
-    fn pool(&self, site: &LaunchSite, coin: &Key, paid_with: Option<Key>) -> Option<Key> {
+    pub(super) fn pool(&self, site: &LaunchSite, coin: &Key, paid_with: Option<Key>) -> Option<Key> {
         let against = paid_with.unwrap_or(*program::SOL);
         derived(&[b"pool", &0u16.to_le_bytes(), &self.pool_holder, coin, &against], &site.pool_program)
     }
@@ -98,20 +102,17 @@ impl Check<'_> {
         // Read with the coin itself, not after it: one question to Solana less.
         for (site, at) in self.sites() {
             needs.extend([at.curve, at.record]);
-            let paid_with = match self.curve(site, at) {
-                Read::Is(curve) => curve.paid_with,
-                _ => None,
-            };
-            if let Some(pool) = at.pool(site, coin, paid_with) {
-                needs.push(pool);
-                if let Read::Is(pool) = self.pool(site, &pool) {
-                    needs.push(pool.vault);
+            for address in self.pools(site, at) {
+                needs.push(address);
+                if let Read::Is(pool) = self.pool(site, &address) {
+                    needs.extend([pool.vault, pool.money]);
                 }
             }
             if let Read::Is(record) = self.record(site, at) {
                 needs.extend(record.shares.iter().map(|(to, _)| *to));
             }
         }
+        needs.extend(self.known.price.dollars.iter().flat_map(|pool| [pool.sol, pool.usdc]));
         for (account, _) in self.largest() {
             needs.push(*account);
             if let Read::Is((_, owner, _)) = self.holding(account) {
@@ -131,7 +132,7 @@ impl Check<'_> {
         }
     }
 
-    fn curve(&self, site: &LaunchSite, at: &Launch) -> Read<accounts::Curve> {
+    pub(super) fn curve(&self, site: &LaunchSite, at: &Launch) -> Read<accounts::Curve> {
         self.read(&at.curve, &site.launch_program, |a| accounts::curve(&a.data))
     }
 
@@ -139,12 +140,12 @@ impl Check<'_> {
         self.read(&at.record, &site.fee_program, |a| accounts::fee_record(&self.address, &a.data))
     }
 
-    fn pool(&self, site: &LaunchSite, at: &Key) -> Read<accounts::Pool> {
+    pub(super) fn pool(&self, site: &LaunchSite, at: &Key) -> Read<accounts::Pool> {
         self.read(at, &site.pool_program, |a| accounts::pool(&self.address, &a.data))
     }
 
     /// The coin, owner and amount of an account that holds some of a coin.
-    fn holding(&self, account: &Key) -> Read<(Key, Key, u64)> {
+    pub(super) fn holding(&self, account: &Key) -> Read<(Key, Key, u64)> {
         let reading = |a: &Account| accounts::holding(&a.data, a.size);
         match self.read(account, &program::NEWER_COINS, reading) {
             Read::Not => self.read(account, &program::OLDER_COINS, reading),
@@ -176,18 +177,22 @@ impl Check<'_> {
     /// it did not even say what is at the address.
     pub fn report(&self, read_at: u64) -> Option<Report> {
         let address = written(&self.address);
-        let mut instead = None;
+        let (mut instead, mut ticker) = (None, None);
         let answers = match self.what()? {
-            What::Coin(mint) => vec![
-                self.name(&mint),
-                more(&mint),
-                freeze(&mint),
-                self.change(&mint),
-                special_rules(&mint),
-                self.fee(),
-                supply(&mint),
-                self.accounts(&mint),
-            ],
+            What::Coin(mint) => {
+                ticker = self.ticker(&mint);
+                vec![
+                    self.name(&mint),
+                    more(&mint),
+                    freeze(&mint),
+                    self.change(&mint),
+                    special_rules(&mint),
+                    self.fee(),
+                    supply(&mint),
+                    self.accounts(&mint),
+                    self.price(&mint),
+                ]
+            }
             other => {
                 let answer = match other {
                     What::Holds(coin) => {
@@ -202,9 +207,9 @@ impl Check<'_> {
                 vec![told("coin_facts.what_ask", Known::All, vec![answer], vec![say("coin_facts.what_means", &[])])]
             }
         };
-        let notice = self.known.disclosures.iter().find(|d| d.coin == self.address).map(|d| say(&d.notice, &[]));
+        let notice = self.disclosure().map(|d| say(&d.notice, &[]));
         let whole = self.largest != Largest::NotRead && self.wants().is_empty() && !self.seen.values().any(|s| *s == Seen::NotRead);
-        Some(Report { address, answers, read_at, notice, instead, whole })
+        Some(Report { address, ticker, answers, read_at, notice, instead, whole })
     }
 
     /// The names the coin has, and whether one is kept where this page cannot look.
@@ -225,6 +230,20 @@ impl Check<'_> {
             Some(Read::Unknown) | None => unread = true,
         }
         (names, unread)
+    }
+
+    /// "$" and the coin's short name. One short word stands as it is. Anything else could read as words of
+    /// this app's own, so it is quoted, as the name is. None when it has none, or two that differ.
+    fn ticker(&self, mint: &Mint) -> Option<String> {
+        let (names, _) = self.names(mint);
+        // Some makers write the "$" themselves.
+        let mut short = names.iter().map(|n| n.symbol.trim_start_matches(['$', ' '])).filter(|s| !s.is_empty());
+        let first = short.next()?;
+        if short.any(|other| other != first) {
+            return None;
+        }
+        let one_word = first.chars().count() <= LONGEST_TICKER && first.chars().all(char::is_alphanumeric);
+        Some(if one_word { format!("${first}") } else { format!("\"${first}\"") })
     }
 
     fn name(&self, mint: &Mint) -> Answer {

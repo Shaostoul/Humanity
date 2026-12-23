@@ -22,8 +22,15 @@
     { "name": "Meteora", "program": "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo", "_source": "github.com/MeteoraAg/dlmm-sdk" },
     { "name": "Meteora", "holder": "HLnpSz9h2S4hiLQ43rnSD9XkcUThA7B8hQMKmDaiTLcC", "_source": "github.com/MeteoraAg/damm-v2 (cpamdpZC...), seed \"pool_authority\"" }
   ],
-  "_disclosures": "Coins the maker of this app earns from. The check of one shows its notice above the answers, which are worked out as for every other coin (docs/design/money-page.md).",
+  "_price": "How a coin's price is worked out from the place it trades. least_sol: a place with less SOL than this has no price worth telling. dollars: a large pool of SOL against USDC (a coin meant to be worth one US dollar) that dollar figures come from: the two accounts that hold its coins, and the fewest dollars it may hold and still be believed. Without dollars, prices are told in SOL alone.",
+  "price": {
+    "least_sol": 1,
+    "dollars": { "name": "Raydium", "sol": "DQyrAcCrDXQ7NeoqGgDCZwBvWDcYmFCjSb9JtteuvPpz", "usdc": "HLmqeL62xR1QoZ1HKKbXRrdN1p3phKpxRMb2VVopvBBz", "least": 100000, "_source": "github.com/raydium-io/raydium-amm, the pool 58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2, read on the blockchain 2026-12-23: 78,676 SOL and 4.6 million USDC" }
+  },
+  "_example": "The coin the checker opens on, to show how a check works: any coin's address, or empty (\"\") to open on an empty box and ask nothing. The website reads its server's copy of this file, the desktop app its own.",
+  "example": "AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump",
+  "_disclosures": "Coins the maker of this app earns from. The check of one shows its notice above the answers, which are worked out as for every other coin (docs/design/money-page.md). `as_example`: the line over the box while the row above names this coin; for any other example, or none, it is the one that says nothing about an example. `by_price`: the line beside its price that says so again.",
   "disclosures": [
-    { "coin": "AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump", "notice": "coin_facts.notice_hos" }
+    { "coin": "AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump", "notice": "coin_facts.notice_hos", "as_example": "coin_check.maker_example", "by_price": "coin_facts.price_hos" }
   ]
 }

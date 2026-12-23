@@ -1,5 +1,6 @@
 {
  "address": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+ "ticker": "$PYUSD",
  "answers": [
   {
    "ask": {
@@ -207,6 +208,18 @@
      "say": "coin_facts.largest_means"
     }
    ]
+  },
+  {
+   "ask": {
+    "say": "coin_facts.price_ask"
+   },
+   "known": "no",
+   "answer": [
+    {
+     "say": "coin_facts.price_unknown"
+    }
+   ],
+   "means": []
   }
  ],
  "read_at": 1798000000000
