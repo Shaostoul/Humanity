@@ -1,6 +1,6 @@
 //! Withdrawn friendship passes (2026-10-09, docs/design/blocking-and-safe-mode.md 10b).
 //!
-//! A friendship pass (relay/core/pq_crypto.rs, v2) is held by the friend and checked by the
+//! A friendship pass (humanity-protocol's pq_crypto.rs, v3) is held by the friend and checked by the
 //! relay without a friends list. What the relay DOES keep is the list of passes their issuers
 //! have taken back: `friend_cert_revocations (issuer_fingerprint, serial, revoked_day)`. A pass
 //! carries a random serial, so one withdrawal names exactly one pass, and the issuer is the key
@@ -32,7 +32,8 @@
 //! `data/erased-accounts.key` beside the live database, never in the backups) over
 //! `hum/withdrawn-pass/v1\n` + the lower-cased key. The different first line keeps the two uses
 //! apart: the same key gives unrelated values in the two tables, and nobody can match one
-//! against the other. One secret means one file to carry when a server moves, not two.
+//! against the other. One secret means one file to carry for both when a server moves (what else
+//! travels with it: docs/ai/storage.md, "Moving a server").
 //! With the database alone a row names nobody; the serial means nothing without the pass,
 //! which only the two friends hold. A relay changed to log every pass presented could match a
 //! serial to its holder, but the same changed relay could log who writes to whom today, so

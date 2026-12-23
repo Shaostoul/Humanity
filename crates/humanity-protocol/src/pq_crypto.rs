@@ -259,12 +259,12 @@ pub fn derive_kyber_seed(master_seed: &[u8]) -> [u8; KYBER_SEED_LEN] {
 //   makes ONE pass withdrawable without touching the others: the issuer sends
 //   `cert_revoke {serial}` on its own signed-in socket and the relay keeps
 //   `friend_cert_revocations (issuer_fingerprint, serial, revoked_day)`, under a keyed one-way
-//   fingerprint of the issuer's key, for good (storage/friend_passes.rs). Withdrawn on Unfollow,
-//   and later on Block and Remove friend.
+//   fingerprint of the issuer's key, for good (storage/friend_passes.rs). Withdrawn on Unfollow
+//   and on Block.
 // - `may` is what the friend may do: the sorted, comma-joined, de-duplicated subset of
 //   FRIEND_PASS_KINDS. Changing what a friend may do is a new pass (new serial) and a
-//   withdrawal of the old one. Until step B ("who can reach me") ships, the relay only reads
-//   it; a valid pass lifts the knock budget, as v1 did.
+//   withdrawal of the old one. The relay reads it where the person chose "People I choose" for
+//   that kind of contact; for "Friends" any valid pass will do (src/relay/handlers/reach.rs).
 // - NO END DATE (the operator, 2026-10-09: "I never want to stop being friends with my parents
 //   and brothers"). A pass ends only when one of the two ends it, through the serial.
 //

@@ -5277,6 +5277,7 @@ pub(crate) fn recorder_frame(state: &EngineState, t: f64, dt: f32) -> serde_json
         "storey": crate::engine::storey_probe::frame_json(state),
         // The attack on the ship, null when there is none (engine/attacks.rs).
         "attack": crate::engine::attacks::json(state),
+        "hurt": crate::engine::attacks::hurt_json(state),
     })
 }
 

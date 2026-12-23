@@ -238,6 +238,10 @@ pub struct WorldSave {
     /// at. Empty until the ship's air has first run; it then starts settled.
     #[serde(default, skip_serializing_if = "crate::ship_air::ShipAir::is_empty")]
     pub ship_air: crate::ship_air::ShipAir,
+    /// The refuge at the foot of the home's lift (2026-12-22, systems::sealing::refuge): its air, and what is gone
+    /// from its canisters and its bottle. Empty until the home has one; it then starts full of good air.
+    #[serde(default, skip_serializing_if = "crate::sealing::refuge::Kept::is_empty")]
+    pub refuge: crate::sealing::refuge::Kept,
     /// The attacks on the ship (2026-12-22, systems::attacks): hours played, when the next one
     /// comes, the one under way and the doors still broken.
     #[serde(default)]
@@ -504,6 +508,7 @@ impl WorldSave {
             machine_day_energy: Default::default(),
             ship_supply: Default::default(),
             ship_air: Default::default(),
+            refuge: Default::default(),
             attacks: Default::default(),
             settled_trades: Vec::new(),
             home_id: String::new(),
@@ -1162,6 +1167,7 @@ mod tests {
             machine_day_energy: Default::default(),
             ship_supply: Default::default(),
             ship_air: Default::default(),
+            refuge: Default::default(),
             attacks: Default::default(),
             settled_trades: Vec::new(),
             home_id: String::new(),

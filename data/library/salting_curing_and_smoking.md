@@ -475,13 +475,12 @@ The game has salt-cured meat, but no curing salt and no smoking.
   two Raw Mutton, one Salt and one Spice Mix into four Jerky, and Dry Meat
   turns two Raw Mutton and one Salt into four Dried Meat, an item the game
   describes as "Salt-cured preserved meat" (`data/recipes.csv`,
-  `data/items.csv`). The page lists the parts by their item ids, so Salt
-  appears there as Salt Food (`src/gui/pages/crafting.rs`). Both are made
+  `data/items.csv`). Both are made
   at the home's Stove, which stands in the default home's kitchen
-  (`data/machines/home.ron`), and both are level-1 Cooking recipes, which
-  anyone can make. Make Jerky needs a
-  Utility Knife in your backpack (the Avatar page's Crafting section lists it as Knife
-  Utility); Dry Meat needs no tool (`data/crafting/tools.ron`). Make
+  (`data/machines/home.ron`), and both are level-1 recipes of the skill
+  Preserving food, which anyone can make. Make Jerky needs a
+  Utility Knife in your backpack; Dry Meat needs no tool
+  (`data/crafting/tools.ron`). Make
   Jerky's description quotes the Food Safety and Inspection Service's
   rule to heat the meat to 160 F before drying it, but the craft itself
   has no heating step, thickness, temperature or drying time to get right.
@@ -503,8 +502,9 @@ The game has salt-cured meat, but no curing salt and no smoking.
 - **No curing salt.** No item contains nitrite. The item list has
   Saltpeter, which it describes as, among other things, "a meat cure",
   but no recipe uses it (`data/items.csv`, `data/recipes.csv`).
-- **No smoking.** There is no smoker or smokehouse, no recipe smokes meat
-  or fish, and no recipe uses Raw Fish at all (`data/recipes.csv`). The
+- **No smoking.** There is no smoker or smokehouse, and no recipe smokes
+  meat or fish: Raw Fish can only be grilled, at the stove (Grill Fish,
+  `data/recipes.csv`). The
   food data does list salting and smoking as preservation methods, with
   salting making food keep fifteen times as long and smoking ten times,
   smoking needing a "smokehouse" that does not exist. No code acts on
@@ -709,8 +709,9 @@ were read on 4 October 2026.
 
 ### Inside this project
 
-- The Make Jerky and Dry Meat recipes: `data/recipes.csv` (`cook_jerky`,
-  `cook_dried_meat`); the knife for Make Jerky: `data/crafting/tools.ron`;
+- The Make Jerky, Dry Meat and Grill Fish recipes: `data/recipes.csv`
+  (`cook_jerky`, `cook_dried_meat`, `cook_fish`; checked 2026-12-23); the
+  knife for Make Jerky: `data/crafting/tools.ron`;
   the Jerky, Dried Meat, Raw Mutton, Raw Fish, Salt and Saltpeter items:
   `data/items.csv`; the Stove in the default home's kitchen:
   `data/machines/home.ron`; the starting kit: `data/world/player.ron`. The

@@ -5,7 +5,8 @@ lists are now read again when you save one, or refused with the reason on screen
 (version 0.1593.0): Your home's two files added, the hull file gone with the seed ship; again
 2026-12-19: `gui/your_home.ron`'s graph spans (`src/gui/pages/your_home/layout.rs`) and the
 generated ship's files, which the world draws again when saved (`src/engine/zone_view.rs`); again
-2026-12-21: the files of Play's pages, Avatar, Your home, Colony and Market.** Start here:
+2026-12-21: the files of Play's pages, Avatar, Your home, Colony and Market; again 2026-12-23: what
+the screen says when a file does not read.** Start here:
 every other guide in this folder assumes what this page explains.
 
 HumanityOS keeps almost everything that makes up its world in plain text files: the items, the
@@ -184,6 +185,7 @@ after the save, with no restart and no rebuild:
 `feedstock/forms.ron` (rod, strip and wire), `recipe_mass_notes.ron` (where a recipe's lost weight
 goes), `ship/air.ron` (the air of the ship's rings), `medical/bad_air.ron` (what bad or thin air does to a
 person), `ship/parts.ron` (the parts under the homes, for when something makes a hole in the ship),
+`ship/refuge.ron` (the refuge's valve, canisters and oxygen),
 `livestock/sharing.ron` (which farm animals may live together), `ship/animal_sections.ron` (the ring's
 sheep, goats and cows) and `ship/gene_vault.ron` (how each kind of life is kept in the gene vault).
 
@@ -205,8 +207,9 @@ this matters.
 **What happens when the game cannot read your save.** If a file you saved has a row the game cannot
 read, a field it does not know or a missing bracket, or if you deleted it, the game uses none of
 it. It keeps every list exactly as it was before your save (it does not switch to its own built-in
-copy), and a toast says so with the reason, for example "items.csv was not read, so the game keeps
-what it had." followed by what is wrong. Fix the file and save it again. Until you do, the game
+copy), and one message at the corner of the screen says so with the line and the reason, for example
+"The game could not use items.csv, line 212, so it keeps what it had." followed by what is wrong.
+Fix the file and save it again. Until you do, the game
 reads nothing else you save from this group either, because it reads these files all together.
 
 **Settings > Data, "Live data files".** Just below the Data folder box (section 4), this block says

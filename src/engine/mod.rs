@@ -148,6 +148,9 @@ pub(crate) mod creature_ground;
 /// invasions rung 2, 2026-12-22).
 #[cfg(feature = "native")]
 pub(crate) mod attacks;
+/// What a person can do about one at the door without fighting (rung 3a, 2026-12-22).
+#[cfg(feature = "native")]
+pub(crate) mod attack_jobs;
 /// The ground under a person's feet for humanity-animation's feet (character animation rung 2a,
 /// 2026-11-09): the footing aboard, the drawn terrain on a planet.
 pub mod feet_ground;
@@ -362,6 +365,9 @@ pub mod frame_sim;
 pub mod frame_sim_requests;
 /// The doors' easing, a step of the sim every frame (increment 3; it ran inside the home's draw list).
 pub mod doors;
+/// The refuge at the foot of the home's lift: its door, its valve and its gauge (2026-12-22).
+#[cfg(feature = "native")]
+pub(crate) mod refuge;
 pub mod frame_copresence;
 pub mod frame_save_editor;
 pub mod frame_lists_home;

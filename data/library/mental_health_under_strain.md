@@ -32,8 +32,9 @@ Abuse and Alcoholism, the Surgeon General's 2023 advisory on loneliness
 and the Department of Veterans Affairs (VA), all US federal and public
 domain; and, for Washington and the worked example, Washington's Health
 Care Authority, the Revised Code of Washington, Kitsap County and Kitsap
-911, restated in our own words. Local details were read on 4 and 5
-October 2026 and can change. Where something is general practice or our
+911, restated in our own words. The numbers for other places come from
+their own official pages, listed under Sources. Local details were read
+on 4 and 5 October 2026 and can change. Where something is general practice or our
 reading, the text says so. Where it touches the law, it is not legal
 advice.
 
@@ -41,7 +42,29 @@ advice.
 
 This part comes first because it is the part that saves lives.
 
-1. **Call 911 for immediate danger.** In the words of the National
+**The numbers where you are.** 911 and 988 are numbers in the United States,
+where most of this guide's sources are. Anywhere else, call the ones for the
+place you are in. Wherever a step below says "your own emergency number", find
+what is happening in this table:
+
+| Where you are | An overdose, an injury, a sudden illness or an attempt | About to act, nobody hurt yet | A weapon or violence | Crisis line |
+| --- | --- | --- | --- | --- |
+| United States | 911 | 911 | 911 | 988, call or text, 24 hours |
+| Hong Kong | 999 | 999 | 999 | 18111, 24 hours |
+| Macao | 119 or 120 | 999 | 999 | 2852 5222, in Chinese, 24 hours |
+| Mainland China | 120 | 110 | 110 | 12356, meant to run at least 18 hours a day; the hours differ by city |
+| Singapore | 995 | 995 | 999 | 1767, 24 hours |
+| Taiwan | 119 | 119 | 110 | 1925, 24 hours |
+
+The numbers come from official pages; which one goes with which danger is
+our reading of what each page says it is for. If a crisis line does not
+answer and someone is in danger, do not wait for it: call the number for the
+danger. Somewhere else? Look the numbers up today, for the ambulance, the
+police and a crisis line, and save them in your phone (both general
+practice). The numbers outside the United States were read on 23 December
+2026, and any of these can change.
+
+1. **Call 911, or your own emergency number, for immediate danger.** In the words of the National
    Institute of Mental Health: "Call 911 if there is an immediate
    life-threatening situation." SAMHSA's own examples of when 911 is
    the right call: a suicide attempt in progress; a person with a
@@ -56,10 +79,11 @@ This part comes first because it is the part that saves lives.
 2. **While you wait after an overdose.** The CDC says what to do until
    help arrives. If you are not sure it is an overdose, treat it as one.
    Give naloxone if you have it, which reverses an opioid overdose and is
-   sold without a prescription, and call 911. Then, in the CDC's words:
+   sold without a prescription in the United States, and call 911, or your
+   own ambulance number. Then, in the CDC's words:
    "Try to keep the person awake and breathing." "Lay the person on their
    side to prevent choking." "Stay with the person until emergency
-   assistance arrives." The CDC adds that most states have laws that may
+   assistance arrives." The CDC adds that most American states have laws that may
    protect the person overdosing, and the person who called for help,
    from criminal penalties. Washington's law says that a person who calls
    for help in good faith, and the person overdosing, may not be charged
@@ -69,7 +93,8 @@ This part comes first because it is the part that saves lives.
    Arrives](/library#first-aid-until-help-arrives) shows the signs of an opioid
    overdose and how to put someone on their side in the recovery
    position.
-3. **Call or text 988 for a crisis.** The 988 Suicide and Crisis
+3. **Call or text 988, or your own crisis line, for a crisis.** In the
+   United States, the 988 Suicide and Crisis
    Lifeline answers calls and texts to 988, and chats at
    988lifeline.org, at any hour. The Substance Abuse and Mental Health
    Services Administration: "988 offers 24/7 judgment-free support for
@@ -81,7 +106,8 @@ This part comes first because it is the part that saves lives.
    someone tells you that they are going to kill themselves, do not
    leave them alone." If you are not with them, keep talking, and get
    someone who can be there to go to them tonight; if nobody can, that
-   is a call to 911 (general practice).
+   is a call to 911, or to your own number for someone about to act (general
+   practice).
 5. **Do not promise to keep it secret.** The National Institute of
    Mental Health again: "Do not promise that you will keep their
    suicidal thoughts a secret". Tell a trusted friend, family member or
@@ -92,13 +118,15 @@ This part comes first because it is the part that saves lives.
    safe, below, says how.
 7. **Keep yourself safe.** If they are holding a weapon or can reach
    one, are violent, or you are afraid, do not try to take the weapon:
-   get yourself and anyone else to safety, call 911, and tell the
+   get yourself and anyone else to safety, call 911 (outside the United
+   States, the police), and tell the
    dispatcher about the weapon and that the person is now alone (general
    practice). This is the one exception to staying with them, because a
    helper who is hurt helps nobody; keep them on the phone from somewhere
    safe if you can (general practice).
 
-Veterans and service members, and the people who support them, can dial
+In the United States, veterans and service members, and the people who
+support them, can dial
 988 and press 1 for the Veterans Crisis Line, or text it at 838255; the
 VA says you do not have to be enrolled in VA benefits or health care to
 use it. Spanish speakers have their own option on the 988 menu,
@@ -247,7 +275,8 @@ What to do about it, from the advisory's list for individuals:
   friends or strangers, or by community service.
 - Put the phone away during meals and important conversations.
 - Seek help when loneliness is hard, from a family member, friend,
-  counselor, health care provider or the 988 line.
+  counselor, health care provider or a crisis line (988 in the United
+  States).
 
 The National Institute on Aging adds a practical rule for anyone who
 finds asking for help hard: ask for small things first, keep a list of
@@ -297,7 +326,8 @@ together).
 
 Where to start: NIMH says to talk to a primary care provider, who can
 refer you to a qualified mental health professional such as a
-psychologist, psychiatrist or clinical social worker. SAMHSA's National
+psychologist, psychiatrist or clinical social worker. In the United
+States, SAMHSA's National
 Helpline, 1-800-662-HELP (4357), is a free, confidential, round-the-clock
 treatment referral and information line in English and Spanish, with a
 TTY at 1-800-487-4889; you can also text your ZIP code to 435748. It
@@ -371,15 +401,19 @@ thoughts of suicide, are the core of this guide.
    means less available or less deadly (NIMH). Ask too whether they mean
    to act on it now, tonight. A specific plan that someone is carrying
    out, or means to carry out right away, with the means to do it, is
-   one of SAMHSA's examples of when to call 911. A plan with the means at
+   one of SAMHSA's examples of when to call 911 (elsewhere, use the
+   table near the top: the first number if they have already started, the
+   second if they are about to and nobody is hurt yet). A plan with the means at
    hand, from someone who will not let you put the means out of reach,
-   calls for 911 as well (our reading of the same example). Help them
+   calls for the second number as well, 911 in the United States (our
+   reading of the same example). Help them
    write a safety plan too: NIMH's booklet of questions says research has
    shown that a safety plan or crisis response plan, with specific
    instructions for what to do and how to get help when thoughts of
    suicide come, can help reduce the risk of acting on them. The next
    section says how to make the means less available.
-4. **Help them connect.** Connect them with 988, and with someone they
+4. **Help them connect.** Connect them with 988, or the crisis line where
+   they are, and with someone they
    trust: a family member, friend, spiritual adviser or mental health
    professional (NIMH).
 5. **Follow up.** "Staying in touch with the person after they have
@@ -420,7 +454,7 @@ access to lethal means among the factors that protect against suicide.
   needs it: hand over each day's prescribed dose rather than stopping
   it, and ask their pharmacist or doctor how if you are unsure (general
   practice). If they have a plan and will not let the pills go, that is
-  the 911 call in the steps above.
+  the emergency call in the steps above.
 - **Firearms.** NIMH lists the presence of guns or other firearms in the
   home among the main risk factors. Store a gun locked and unloaded, with
   the key or combination held by someone other than the person at risk;
@@ -456,7 +490,7 @@ access to lethal means among the factors that protect against suicide.
 
 ## Where help is
 
-### 988
+### 988, in the United States
 
 What happens when you call, from SAMHSA's answers to common questions
 (last updated 16 December 2025):
@@ -494,7 +528,7 @@ What happens when you call, from SAMHSA's answers to common questions
   small to reach out to 988." It encourages people to reach out early in
   a crisis rather than waiting.
 
-### Other lines
+### Other lines in the United States
 
 - **After a disaster:** SAMHSA's Disaster Distress Helpline, call or text
   1-800-985-5990, for anyone in emotional distress related to a natural
@@ -506,7 +540,7 @@ What happens when you call, from SAMHSA's answers to common questions
 - **Your own doctor,** for severe or distressing symptoms that have
   lasted two weeks or more (NIMH), or sooner if you want (our reading).
 
-### In Washington and Kitsap County
+### In Washington State and Kitsap County
 
 Washington's Health Care Authority says crisis lines are there for
 everyone in the state, regardless of income or insurance: 911 for a
@@ -531,9 +565,32 @@ illness, of mind or body, that needs emergency medical help. From
 outside the county, its dispatchers are on 360-307-5844 (Kitsap 911,
 restated, read 5 October 2026).
 
+### Lines in other places
+
+The table near the top has one crisis line for each place. What the official
+pages say about them (read 23 December 2026, restated):
+
+- **Hong Kong:** 18111 is the government's Mental Health Support Hotline. It
+  gives support and referral around the clock, and since November 2025 it
+  also answers on WhatsApp.
+- **Macao:** 2852 5222 is Caritas Macau's hotline in Chinese, open around the
+  clock. Its line for other languages, mainly English and Portuguese, is 2852
+  5777; it keeps shorter hours and is closed on Wednesdays and public holidays
+  (a Caritas page from 2019).
+- **Mainland China:** 12356 has been the national psychological support line
+  since 2025. The National Health Commission asks each city's line to run at
+  least 18 hours a day, so late at night some may not answer.
+- **Singapore:** 1767 is the Samaritans of Singapore's 24-hour line, the one
+  the Ministry of Health names for anyone who feels suicidal; they also
+  answer on WhatsApp at 9151 1767. The national mindline, 1771, is open
+  around the clock for mental health support.
+- **Taiwan:** 1925 is the Ministry of Health and Welfare's free 24-hour line.
+  The Ministry also names 1995 (Lifeline) and 1980 (Teacher Chang), without
+  giving their hours.
+
 ## Worked example: a hard winter near Silverdale
 
-An illustration with made-up names and details.
+An illustration in Washington State, with made-up names and details.
 
 **Sam's winter.** Sam is laid off from a job in Silverdale in early
 November. By early December the days are short and wet, Sam is
@@ -613,18 +670,22 @@ Your part is real, and it is limited.
   sooner is always fine (our reading). Medicines, light boxes and
   supplements are chosen with a provider, not from a guide (NIMH;
   general practice).
-- **A crisis belongs to 988, and danger to 911.** You can ask, listen,
+- **A crisis belongs to the crisis line, and danger to the emergency
+  number** (988 and 911 in the United States). You can ask, listen,
   stay and connect; you cannot assess risk the way a trained counselor
   can (our reading of NIMH and SAMHSA together).
 - **You cannot keep someone safe alone.** Bring in others: a trusted
   person, the crisis line, their doctor (NIMH).
 - **Your own safety comes first.** If they hold or can reach a weapon,
-  are violent, or you are afraid, get to safety and call 911, and do not
+  are violent, or you are afraid, get to safety and call 911 (outside the
+  United States, the police), and do not
   try to take the weapon yourself (general practice).
 - **You need looking after too.** Caring for someone in a long crisis is
   a strain of its own (National Institute on Aging).
 
 ## Traps
+
+The words in quotation marks are the mistake; what is true follows them.
 
 - **"Asking about it will put the idea in their head."** NIMH: asking
   does not increase suicidal behaviour or thoughts.
@@ -678,16 +739,17 @@ this guide are the only gauge you will get.
 
 ## You own this when
 
-- You know 911 for immediate danger and 988, by call, text or chat, for a
-  crisis, and you have them in your phone, with your county's crisis
-  line.
+- You know the emergency number and the crisis line for where you live, and
+  you have them in your phone. In the United States that is 911 for
+  immediate danger, 988 by call, text or chat for a crisis, and your
+  county's crisis line.
 - You would stay with someone who says they are going to kill
   themselves, or make sure someone else does, and you would not promise
   secrecy.
 - You can ask "Are you thinking about suicide?" in those words, and you
   know asking does not make it more likely.
 - You would ask whether they mean to act on a plan tonight, and you would
-  call 911, with their address, if they do and the means are at hand.
+  call the emergency number, with their address, if they do and the means are at hand.
 - You know NIMH's five steps: ask, be there, help keep them safe, help
   them connect, follow up, and you would help them write a safety plan.
 - You know the warning signs, including a sudden calm, and you know they
@@ -700,8 +762,8 @@ this guide are the only gauge you will get.
 - You keep your own sleep, meals, movement and contact with people going
   through a hard stretch, and you go easy on alcohol and the news.
 - You see a provider when severe or distressing symptoms last two weeks
-  or more, or sooner, and you know where to find SAMHSA's National
-  Helpline.
+  or more, or sooner, and in the United States you know where to find
+  SAMHSA's National Helpline.
 - You look after yourself when you are the one helping.
 
 ## Sources
@@ -917,6 +979,13 @@ advice.
   overdosing, or for the person overdosing).
   https://app.leg.wa.gov/RCW/default.aspx?cite=69.50.315
 
+### Numbers outside the United States
+
+- The emergency numbers and crisis lines for Hong Kong, Macao, mainland
+  China, Singapore and Taiwan, each with its official page and the words it
+  was read from, on 23 December 2026:
+  `docs/reference/findings/2026-12-23-emergency-and-crisis-lines.md`.
+
 ### Inside this project
 
 - The status effects that nothing applies: `data/status_effects.csv`
@@ -956,6 +1025,10 @@ advice.
   storing a gun locked and unloaded with the key held by someone else,
   or with a trusted person; and helpers needing support of their own are
   general practice.
+- Not waiting for a crisis line that does not answer when someone is in
+  danger; and looking up and saving the numbers for the place you are in, are
+  general practice. Which number goes with which danger, outside the United
+  States, is our reading of the pages in the finding above.
 - That a crisis is often a peak to get through; that a plan with the
   means at hand calls for 911 when the person will not let the means go,
   or stops answering; that two weeks is a line and not a waiting period,

@@ -121,7 +121,7 @@ marks them `desktop_only`).
 | File | Format | What it holds | Reload |
 |---|---|---|---|
 | `data/gui/navigation.json` | JSON | The Dev row's items, each with its page or Dev `section` | Read at start and built into the exe |
-| `data/gui/dev_tests.json` | JSON | F10's "please test this" requests: `label` (a prefix of a row's label), `note` (what to do and expect) | Re-read when the file changes (an AI edits it during a session); a missing or broken file means nothing to test |
+| `data/gui/dev_tests.json` | JSON | F10's "please test this" requests: `label` (the start of the row's English name, the one its `test_mark` call passes, whatever language the row is shown in), `note` (what to do and expect) | Re-read when the file changes (an AI edits it during a session); a missing or broken file means nothing to test |
 | `data/testing/qa_tasks.json` | JSON | The Testing page's checklist | Read by `testing.rs` |
 | `data/admin/dev_commands.json` | JSON | The commands the website's Ops page lists, each a recipe of the justfile (`scripts/tests/ops-look-web.test.js` holds them to it) | Read when the page opens |
 | `data/bugs/taxonomy.json` | JSON | Bug severities and categories | Read by `bugs.rs` |
