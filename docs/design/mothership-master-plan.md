@@ -766,7 +766,9 @@ ship of 1.14 with one disc (1.18). Proposal, apart from the one disc and the ope
   outside the view, it sends its light to a turning mirror on the mast, and the mirror sends it down
   the axis as a narrow beam, about 300 m in radius round the spine: 368 suns, against a limit of
   about 46,000 for sunlight, so the mirrors hold it as a solar furnace's do. From the middle of
-  the bow ring the mast's mirror shows high in the view, 58 degrees up and 13 across. Sunlight
+  the bow ring the mast's mirror shows high in the view, 58 degrees up and 13 across. (*Corrected 2026-12-23, 1.26:* 53 and 12, since the whole
+  mirror stands clear of the ring; the beam widens to about 850 m in radius by the stern; and the
+  collector keeps its place beside the bow and does not swing round the mast.) Sunlight
   pushes on the film with about 350 N, which a tether to the mast holds. And since the collector
   no longer needs the axis on the star, the crops keep their sunlight whichever way the open end
   faces; the collector swings round the mast on its tether to stay in the sun.
@@ -915,7 +917,7 @@ percentage is the share of the view that comes through.
      1,335 m). About 0.38 to 0.76 Mt of glass, 0.05 to 0.1% of the ship. (Those figures are for a
      wall 66 m tall. Built 2026-12-22 it is 30 m tall, spans 17 degrees up from 100 m back and
      weighs 0.34 Mt: the last bullet of this section.)
-  4. **An observatory on the mast's tip,** ahead of its turning mirror: a glass dome (25 m in
+  4. **An observatory on the mast's tip** (its sizes: 1.26), ahead of its turning mirror: a glass dome (25 m in
      radius, a judgement) showing the whole sky ahead, every line through its glass straight on
      (81% coated). The mast is still, so the dome is weightless; it is reached by the spine's
      rail, and storm-shuttered as the ISS's Cupola is. At most about 5 kt and 9 GWh. Not on the
@@ -1216,6 +1218,92 @@ about 40% more power): [ship-lamps.md](ship-lamps.md) is their plan, with what t
 
 **Built 2026-12-23:** the reactor in `data/ship_power.ron` and on the Colony page, still one for every 500 homes. **Not
 built:** the lamps at a stop, the heat, the panels as things that can be hit. The ship stands by a star today.
+
+### 1.26 Worked out 2026-12-23: the bow mast, its mirror and the observatory
+
+The mast (1.18), its turning mirror (1.19) and the observatory on its tip (1.21) were decided on 2026-12-20. The
+mirror's beam and the dome had a radius, and nothing else had a size. The ship generator's lane asked for the
+rest, to build them. Derived by the fleet-train research's `bow-mast.js` (its section 21) unless marked (J), a
+judgement. An independent check the same day agreed with the sizes and corrected several of the reasons.
+
+**Where everything stands,** in metres ahead of the bow ring's open end, along the axis:
+
+| Ahead | What | Size |
+|---|---|---|
+| 0 | The spine's end. The spine is the still tube of 1.19 | 300 m across |
+| 0 to 60 | A steel cone (J) | from 300 m across down to the mast's 40 |
+| 60 to 785 | **The mast:** a plain steel tube, its wall 25 mm, the spine's rail inside it | 40 m across |
+| 100 to 700 | **The turning mirror,** at 45 degrees, its middle at 400 | an ellipse 600 x 849 m, with a hole 300 x 424 m in it |
+| 700 to 720 | The jump field's second pole (J): a plain dark drum round the mast | 60 m across |
+| 785 to 825 | **The observatory:** a ball of glass, its middle at 800 | 50 m across, 40 m of it glass |
+
+- **The mast goes through the middle of the mirror,** and holds it by four struts across the hole (J) from a
+  collar that can turn. The middle is dark anyway, since the spine stands there, so the mast shades only 2.8% of
+  the beam. **The mirror turns only when the ship faces something new.** *Corrected in 1.19:* the film need not
+  swing round the mast each day. Standing off the pole of the ship's orbit, it is in the sun all year and never
+  moves as seen from the ship; it only tilts to follow the Sun.
+- **The whole mirror stands clear of the ring,** 100 m ahead of its spinning end (J). At 45 degrees a beam 300 m
+  in radius needs a mirror that also reaches 300 m fore and aft of its middle. *This moves it from 1.19's
+  place:* from the middle of the bow ring it is now 53 degrees up and 12 across, and from the bow ring's far end
+  37 and 9.
+- **The mast is 40 m across for stiffness (J).** The rings turn once in 95 s and the two pass each other every
+  48, and whatever is out of balance pushes in time with that. On a spine that held still, a mast this wide
+  would sway in 20 s and make those pushes 5% and 23% stronger. One 20 m across would sway in 55 s and make the
+  second one nearly three times as strong. The spine's own bending is not in this yet.
+- **It weighs next to nothing:** the mast 20,000 t, the mirror 7,500 (J: 25 kg a m2), the observatory 5,100,
+  together 0.004% of the ship.
+- **The jump takes the observatory along.** 3.22.7 says the field fills the cylinder between its two poles,
+  which would leave the glass ball behind, and the docks on the disc's far face too. So the field reaches past
+  each pole, at least 150 m past the mast's (J; the jump is made up, so this is a rule and not a sum).
+
+**The observatory is four fifths of a ball,** cut where it is as wide as the mast, so it sits on the mast's end
+with nothing between. Half a ball would show only the sky ahead. This one also looks back, and that may be its
+best view: the bow ring's glass front wall, 4.6 km across and 2.4 km away, turning once every 95 s, and through
+the ring's open end the streets and gardens of its first 900 m or so, seen from steeply above. The mirror hides
+7 to 30% of that, on the film's side. For the weddings and pictures he spoke of (1.21), both views are there at
+once.
+
+- **Its glass is the roof's:** the same stack, 27 cm thick with 1.21's coatings, in its own pattern of
+  triangles. A ball of squares crowds its bars together dead ahead, where people look most. Triangles come out
+  nearly even: each edge of a twenty-sided solid cut in 10 gives about 1,590 panes 2.4 to 3.3 m a side, with one
+  whole pane dead ahead. The roof's glass is strong enough for triangles up to 4.1 m.
+- **Its bars are round and 10 cm across,** against the roof's 38 and the front wall's 15, because a small ball
+  needs far less to hold its air. Each follows the ball, bowing 5 cm over its length, so the air only pulls on
+  it; a straight bar would bend under its panes and need about 18. They hide about 12% of the view.
+- **The steel fifth** of the ball closes it inside the mast's end, with the door to the rail in it, so it holds
+  its own air whatever happens to the mast.
+- **Storm shutters:** steel, in hinged leaves that fold back to the mast (J). They also shut by themselves if
+  the film's light ever strays: a stray ray would pass 58 m behind the glass, as bright as 368 suns and as hot
+  as 135, since only the light plants use is sent.
+
+**What it looks like.** The mirror stands still while the floor turns under it. So from the middle of the bow
+ring it opens and closes once every 95 s, always 12 degrees wide, from 17 degrees the other way down to 2,
+nearly edge-on, when its dark back shows. With no film out, or between the stars, its face is dark and shows the
+stars. At work it is roughly as bright as a sunlit cloud, from the little light that dust scatters, and nobody
+on a floor ever stands in its beam. The mast and the cone are mirror-bright. The jump's pole never glows. What a
+jump looks like has not been designed, and nothing here should decide it.
+
+**Corrected in 1.19: the beam does not stay narrow.** Light squeezed 368 times leans up to 5.1 degrees either
+way, at best. So it is 300 m in radius at the mirror and about 850 at the stern ring's far end, well inside the
+roof's 2,220. To do no worse, the mirror is made of facets, each turned to its own piece of the film; one flat
+sheet would need the film 56 km away. Three things follow for the sunlight's own rung (3.22.9):
+
+- About a fifth of the light glances along the spine, so **the spine's skin is a mirror too.**
+- **The beam meets the spokes** where each ring joins the hub. Bare, they would stop about a quarter of it there
+  and nearly half before the stern ring, so all of them need the mirrored knife edges that 3.22.9 gives the
+  lifts.
+- **At night the film turns its light away.** Nothing on the rings takes it then, and 39 GW would land on the
+  stern disc.
+
+**What it needs first: the spine.** The generator has a hub 60 m across between the rings, bearings 30 m out
+from the axis, and no spine. The plan's spine is a still tube 300 m across from the disc to the bow ring's open
+end (3.22.4, 1.19), seen from every floor as a bar 7.5 degrees wide overhead. The mast stands on its end, and
+the hub and bearings have to grow to fit round it.
+
+**Not settled:** what holds the bow ring at its open end. 1.19 counts a bearing at each end of a ring, so there
+would be spokes across the open end too, and the generator has them at the hub's end only. The mirror stands
+clear either way, but without them the spine's end sways as well, and the mast with it. It waits for the
+structural pass, with the film's tether.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
@@ -3441,7 +3529,8 @@ jump, the rings cannot, and a crossing is several hops with stops between the st
 
 - **Where the hardware sits:** a jump core in the disc's solid centre, and nowhere else. The field's
   other pole is a fitting on the bow's mast, with no core (1.18), so **the field fills the cylinder
-  between them**. (Until 1.18 the poles were two yard discs, each with a core.)
+  between them** and reaches some way past each (1.26: the observatory and the disc's docks stand
+  beyond the poles). (Until 1.18 the poles were two yard discs, each with a core.)
 - **What it carries:** everything inside the field, which is the rings, the spine, craft docked on
   the disc, and craft parked in the bore. The bore is the vacuum inside the
   rings around the spine, sheltered by the rings and the discs: a harbour (since 1.16 from debris and the drive's exhaust,

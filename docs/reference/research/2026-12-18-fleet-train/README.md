@@ -1027,7 +1027,7 @@ planet. Or the sun." The design is [the master plan's 1.18 and 1.19](../../../de
 - **The view, corrected the same day:** the open end's low part is hidden from the floor by the
   roof's ribs and the glass's grazing loss (the band roof research's follow-up of 2026-12-20), so a
   planet on the axis is seen through the bow ring's glazed front wall (master plan 1.19).
-- **Not settled:** the mast's own structure, the collector's tether and how it swings round the mast,
+- **Not settled:** the mast's own structure (section 21 since 2026-12-23), the collector's tether and how it swings round the mast,
   and the spokes and hub bearings under the one-day orbit's couple, for the structural pass.
 
 ## 17. The stops between two stars (2026-12-22)
@@ -1178,6 +1178,37 @@ lawn's. Sections 14 to 20 above keep the figures of the day they were written. W
 | Every reactor's panels | 15.5 km2 | 15.1 km2 |
 | If the turbine falls as short as Oberhausen's | 78% of the floor lit | 76% |
 | Reactors a further ring adds for a week's stop | 14.7 | 15.2 |
+
+## 21. The bow mast, its mirror and the observatory (2026-12-23)
+
+Asked by the ship generator's lane, to build them. The design is [the master plan's 1.26](../../../design/mothership-master-plan.md);
+`bow-mast.js` works the figures, all (D) from the inputs it names.
+
+- **How narrow a beam can be:** squeezing light widens it. From a film of 78 km2 lit by a Sun 0.2666 degrees in half width, into the 212,058 m2 between
+  150 and 300 m, sin t = sqrt(368) x sin 0.2666, so t = 5.1 degrees at best. The beam is 363 m in radius at the bow end and 848 at
+  the stern ring's far end. A single curved film would do worse, since the Sun's image is 9.3 m wide for every km it stands off: the
+  film must be in pieces, each lighting its own part of the ring of mirror, and the mirror in facets that straighten each piece's light. With
+  one flat mirror the film has to stand 56 km off; at 20 km the beam is 1,750 m in radius at the stern, and at 10 km 3,200, past the roof.
+- **What the beam meets:** the generator's spokes (111 of 4 m and 18 lifts of 6 m where each ring joins the hub) would stop 23% of an even beam there and 41%
+  before the stern ring if they were bare. The beam carries 39 GW, 135 suns' worth of power in 368 suns' worth of plants' light.
+- **The mirror:** 600 x 849 m with a 300 x 424 m hole, 300,000 m2. Of the light plants use (36.6%, the plan's 3.22.9) it takes
+  130 kW a m2, and runs at 18 C if it loses 0.5% of it, 182 C if 3%. Scattering 0.1 to 1% of it, it looks 9,000 to 89,000 cd/m2;
+  sunlit white paper is about 25,000 (from memory).
+- **The mast,** as a tube fixed at the spine's end with the mirror and the observatory on it, sways in 55 s at 20 m across, 30 at 30, 20 at 40 and 15 at 50, the cone
+  counted and the spine's end held still. The independent check found that the bow ring's 2,670 m of spine, if only its hub end holds it, sways in about 23 s
+  itself, which would make the mast's 24, a quarter of a ring's turn. So the 40 m waits on the structural pass.
+- **The glass:** an even triangle of height h, held at its edges, is stressed by 0.1554 p h2 / t2, and the roof's 2 x 3 m pane by 0.4872 p b2 / t2 (Timoshenko's
+  and Roark's flat plates, from memory), so the same glass carries triangles 4.09 m a side. An icosahedron's edges cut in 10 give sides of 2.36 to 3.30 m,
+  1,591 panes in the glass part, and bars of up to 2.41 MN, 93 mm of the roof's steel at 355 MPa. That is for bars that follow the ball (5.4 cm over the
+  longest); a straight one also carries a third of each pane beside it in bending, and needs about 18 cm. Cut in 8 the longest side is 4.12 m, just too long. A number
+  that 3 does not divide puts a pane, and not a joint, dead ahead.
+- **Judgements:** the 100 m between the mirror and the ring, the 100 m between the mirror's front edge and the ball's middle, the mast's 40 m, 25 kg a m2 of
+  mirror (the James Webb telescope's is about 28, from memory), a fifth added to the glass for bars, deck and shutters.
+- **An independent check** the same day confirmed the sizes, the 5.1 degrees, the triangles and the view back, and found: the ball beyond the jump field's pole, the
+  spokes in the beam, the film's distance, the straight bars, the spine's own sway, and that a film off the orbit's pole needs no daily swing. All are corrected here and
+  in the plan. (It got 31% and 50% for the spokes, taking the beam as brighter near the spine.)
+- **Not worked out:** the collar and its struts, the petals, the mast's joint with the spine, and the strip of the mast
+  the beam strikes on its way to the mirror's near half (it must be a mirror itself).
 
 ## Sources
 
