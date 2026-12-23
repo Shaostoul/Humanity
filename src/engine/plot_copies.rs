@@ -18,7 +18,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
-use glam::{DVec3, Quat, Vec3};
+use glam::{Quat, Vec3};
 use humanity_core::vertex::Vertex;
 use humanity_ship::plot_copies::{pieces, tint, without, Cells, Detail, Piece, Site, Skin};
 use humanity_ship::plot_floor::{Picture, PlotFloor};
