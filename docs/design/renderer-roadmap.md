@@ -98,6 +98,31 @@ Row 1 joins rung 0, since both are about how a model's pictures are read. Rows 3
 work on one map, and come after rung 5. Unreal effects (teleports, shields, holograms, portals, cartoon
 looks) and the building blocks both halves share: `docs/design/visual-effects.md`.
 
+### 0a. Built, but not finished: outdoors
+
+The operator, 2026-12-22, on the parts listed as working: "Can we make sure those are fully implemented? Not
+missing anything that would make them even better?" A read of the code that day found all of them in play and
+none of them finished. Ordered by how much a person would notice for the least work; costs are estimates.
+
+| # | What is wrong or missing | How | Cost | Needs | How to tell it works |
+|---|---|---|---|---|---|
+| O1 | **Clouds never dim the Sun.** A storm keeps full sunlight and crisp shadows; only textured ground darkens, by up to 35% (`fs_terrain`), and the sea, trees, homes and people not at all | The cover overhead dims the Sun and greys the sky's light; then a cloud shadow map everything reads | 0, then 0.1 to 0.2 ms | one of two free picture slots | noon in a storm: no crisp shadows |
+| O2 | **Moonlight never reaches flat ground at night**, a fault: `fill_gate` in `80-fragment-shared.wgsl` multiplies it by the Sun's height, so it is 0 once the Sun is down. Trees still get it | Gate it by night and by the Moon being up at that place | 0 | nothing | a full Moon shades the dunes, and the sea stays dark from orbit |
+| O3 | The Moon casts no shadow and shines through roofs | The Moon takes over the Sun's shadow maps after dusk | as by day | O2 | a tree's shadow points away from the Moon |
+| O4 | Twilight is too dark and never blue overhead (part of BUG-141): `sky_view_lut.wgsl` treats the air as flat, stops with the Sun 8.6 degrees down, and has no ozone | Curved air and ozone (Hillaire 2020) | under 0.05 ms | rung 5 for the full effect | Sun 8 degrees down: an orange arch under a blue sky |
+| O5 | Thunderstorms have no lightning | The cloud lit from inside, the ground lit for a moment, thunder that comes late | 0.05 ms | the flash limit in `docs/design/visual-effects.md` | a cloud glows from inside |
+| O6 | Light shafts ignore clouds: `godrays.wgsl` reads depth, and clouds write none | Shafts read the clouds' cover | 0.05 ms | nothing | beams through the gaps |
+| O7 | No silver path under the Moon; clouds and sky take no moonlight | The Sun's own terms, for the Moon | 0.1 ms | O2 | the path is there |
+| O8 | **Earth has no tilt, so no seasons** (`body_world_rot` turns it about one upright axis): Silverdale's noon Sun stands at 42 degrees all year, when the real one goes from 19 to 66. A game that teaches must not show that | The real tilt, in every place that asks where the Sun is | 0 | the clock, crops and solar power agree | noon Sun at 19 degrees in December |
+| O9 | Underwater is a tint over the screen (`draw_underwater_tint`), not light lost with depth | Light by depth, caustics, shafts, the bright circle overhead | 0.3 to 0.6 ms | the scene's copy (gap 7) | a hand lamp stays bright at depth |
+| O10 | People and furniture past 16 m cast no shadow, and no edge softens with distance | More near tiles to 240 m (`docs/design/sun-cascades.md`, increments 2 and 3), softer edges (Fernando 2005) | 0.5 to 1 ms | nothing | a person at 50 m has a shadow |
+| O11 | The real wave spectrum is built and off: it runs on the main thread, its wind never turns, and it repeats every 64 and 208 m | Three or four sizes of wave on the graphics card (Tessendorf 2001, Bruneton 2010), the same heights for swimming | 0.3 to 0.6 ms | his word on which sea is the default, asked with both as pictures | no repeat seen from 150 m up |
+| O12 | Lakes are flat sheets | The sea's shading, a lake class in the ocean mask | 0.1 ms | nothing | a lake mirrors the sky and ripples |
+
+Also missing, smaller: distant rain curtains, rainbows, Saturn's rings, other planets' moons, haze coloured by
+direction, waves that break on a shore. Constructed clouds ("Ultra") wait for increments 14 to 16 of the
+environment program and its 4 ms limit; the far cloud rung for its own gates (BUG-079).
+
 ## 1. What the renderer has, and what it lacks (read from the code, 2026-11-12)
 
 The coordinator's audit of 2026-11-10 (the journal) was checked against the code. It holds, with
