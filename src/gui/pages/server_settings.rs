@@ -42,6 +42,9 @@ pub(crate) mod held;
 pub(crate) mod owner;
 /// Who runs this server (2026-11-30): what its owner said, for everyone, and the owner's form.
 pub(crate) mod operator;
+/// The server's books (2026-12-22, docs/design/money-page.md): the owner writes down what the server
+/// costs and what comes in, and publishes it as the Money part of the Donate page.
+pub(crate) mod books;
 
 /// An admin erases another person's data (10i, 2026-10-10): the Members tab's "Erase their data",
 /// its confirm and the server's receipt.
@@ -131,7 +134,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 ui.add_space(theme.spacing_lg);
                             }
                             if is_admin {
-                                draw_admin_section(ui, theme, state);
+                                draw_admin_section(ui, theme, state, &role);
                                 ui.add_space(theme.spacing_lg);
                             }
                         }
@@ -672,7 +675,7 @@ fn draw_system_health_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
 
 // ── Admin Section ───────────────────────────────────────────────────────────
 
-fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, role: &str) {
     widgets::tinted_section(ui, theme, t("server_settings.page.section_admin"), theme.nav_legacy_blue(), |ui, theme| {
         widgets::body_hint(ui, theme, t("server_settings.page.admin_intro"));
         ui.add_space(theme.spacing_sm);
@@ -971,8 +974,8 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.separator();
         ui.add_space(theme.spacing_sm);
 
-        // ── Funding figures (2026-11-22): what donations bring in against what the project costs ──
-        super::funding_admin::draw(ui, theme, state);
+        // ── The server's books (2026-12-22): costs, income and their history; the owner's to write ──
+        books::draw(ui, theme, state, role);
 
         ui.add_space(theme.spacing_md);
         ui.separator();

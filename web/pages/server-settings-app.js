@@ -142,6 +142,9 @@
     if (!consoleStarted && typeof window.hosAdminConsoleStart === 'function') {
       consoleStarted = true;
       window.hosAdminConsoleStart();
+      // The server's books, which only its owner writes (a module of its own, loaded only here).
+      import('/pages/server-settings-books.js').then(function (books) { return books.start(byId('books-admin'), data.your_role); })
+        .catch(function (e) { byId('books-admin').textContent = t('server_admin_page.gate_failed', { error: e && e.message ? e.message : e }); });
     }
   }
 

@@ -28,7 +28,7 @@ pub async fn set(state: Arc<RelayState>, caller: Caller, inputs: Inputs) -> Resu
         return Err(Refusal::with(StatusCode::FORBIDDEN, "Only this server's owner can say who runs it."));
     }
     let text = |name: &str| inputs.text(name).unwrap_or_default();
-    let today = crate::relay::storage::funding_figures::today();
+    let today = crate::relay::storage::server_operator::today();
     let op = checked(&text("responsible"), &text("contact"), &text("country"), &text("regulators"), &today).map_err(Refusal::bad)?;
     match state.db.set_server_operator(&op) {
         Ok(true) => {}
@@ -93,7 +93,7 @@ mod tests {
         let ran = super::set(st.clone(), c, inputs(said)).await.expect("the owner's change runs");
         let stored = st.db.get_server_operator().unwrap();
         assert_eq!(stored.responsible, "Mallory");
-        assert_eq!(stored.updated, crate::relay::storage::funding_figures::today(), "stamped today");
+        assert_eq!(stored.updated, crate::relay::storage::server_operator::today(), "stamped today");
         assert_eq!(ran.data["operator"], serde_json::to_value(&stored).unwrap(), "the answer carries the record");
         assert!(!ran.log.unwrap().contains("m@example.org"), "the admin log never keeps the address");
     }

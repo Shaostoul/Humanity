@@ -1505,7 +1505,6 @@ impl Storage {
                 media_per_person_mb       INTEGER NOT NULL DEFAULT 512,
                 gameplay_preset           TEXT    NOT NULL DEFAULT 'forgiving',
                 gameplay_levels           TEXT    NOT NULL DEFAULT '{}',
-                funding_figures           TEXT    NOT NULL DEFAULT '',
                 operator                  TEXT    NOT NULL DEFAULT '',
                 org_mail_ttl_days         INTEGER NOT NULL DEFAULT 7,
                 door_day_mib              INTEGER NOT NULL DEFAULT 256,
@@ -1667,9 +1666,6 @@ impl Storage {
             // admin picks another in Server Settings > ADMIN > Gameplay rules.
             ("gameplay_preset", "ALTER TABLE server_settings ADD COLUMN gameplay_preset TEXT NOT NULL DEFAULT 'forgiving';"),
             ("gameplay_levels", "ALTER TABLE server_settings ADD COLUMN gameplay_levels TEXT NOT NULL DEFAULT '{}';"),
-            // A server's published funding figures (2026-11-22, storage/funding_figures.rs): none
-            // until its owner enters them in Server Settings > ADMIN > Funding figures.
-            ("funding_figures", "ALTER TABLE server_settings ADD COLUMN funding_figures TEXT NOT NULL DEFAULT '';"),
             // Who runs this server (2026-11-30, storage/server_operator.rs): nothing said until its
             // owner fills it in under Server Settings > Who runs this server.
             ("operator", "ALTER TABLE server_settings ADD COLUMN operator TEXT NOT NULL DEFAULT '';"),
@@ -1756,6 +1752,19 @@ impl Storage {
             conn.execute_batch("ALTER TABLE friend_cert_revocations ADD COLUMN under_until INTEGER;")?;
             info!("Migration: added under_until (friend_cert_revocations)");
         }
+
+        // This server's books (2026-12-22, storage/server_books.rs): the newest version its owner
+        // signed, whole, as the object's JSON. A new table in a batch of its own, its key over its own
+        // CREATE TABLE columns, so a live database from before it simply gains it (BUG-046). It took
+        // the place of `server_settings.funding_figures` (2026-11-22): a database made before then
+        // keeps that column, unread and unwritten.
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS server_books (
+                author_key   TEXT    PRIMARY KEY,
+                published_at INTEGER NOT NULL,
+                object       TEXT    NOT NULL
+            ) WITHOUT ROWID;"
+        )?;
 
         // "Who can reach me" (2026-10-09, storage/reach.rs; blocking-and-safe-mode.md 10c): the
         // audience a person chose for each kind of contact. No row means the safe default for that
@@ -3465,9 +3474,8 @@ mod members;
 // A server's gameplay rules: the realism levels its shared world plays by (2026-11-21).
 pub mod gameplay_rules;
 pub use gameplay_rules::GameplayRules;
-/// A server's published funding figures (2026-11-22, docs/design/live-funding.md).
-pub mod funding_figures;
-pub use funding_figures::FundingFigures;
+/// A server's books, signed by its owner (2026-12-22, docs/design/money-page.md).
+pub mod server_books;
 /// Who runs this server, said by its owner for the privacy page (2026-11-30).
 pub mod server_operator;
 pub use server_operator::ServerOperator;

@@ -28,15 +28,15 @@ const BOUND: Duration = Duration::from_secs(10);
 
 type Sock = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
 
-pub(super) struct Relay {
-    pub(super) state: Arc<RelayState>,
-    pub(super) port: u16,
+pub(crate) struct Relay {
+    pub(crate) state: Arc<RelayState>,
+    pub(crate) port: u16,
     pub(super) key: String,
 }
 
 /// A complete relay on loopback with #global open to Anyone and shared, and a #local that is not.
-/// Shared with the filling-in tests (federation_history_tests.rs).
-pub(super) async fn relay(tag: &str) -> Relay {
+/// Shared with the filling-in tests (federation_history_tests.rs) and the app's books (gui/server_books_tests.rs).
+pub(crate) async fn relay(tag: &str) -> Relay {
     let dir = std::env::temp_dir().join(format!("hos_fed_p3_{tag}_{}_{}", std::process::id(), rand::random::<u32>()));
     std::fs::create_dir_all(&dir).unwrap();
     let db = Storage::open(&dir.join("relay.db")).unwrap();

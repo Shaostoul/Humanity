@@ -141,9 +141,8 @@ pub mod game_admin;
 pub mod world_clock_admin;
 // Server Settings > ADMIN > Gameplay rules (2026-11-21), drawn by game_admin.
 pub mod gameplay_rules_admin;
-// The Donate page's "This month" card and its editor, Server Settings > ADMIN > Funding figures (2026-11-22).
-pub mod donate_figures;
-pub mod funding_admin;
+// The Donate page's Money part (2026-12-22); its editor is server_settings/books.rs.
+pub mod money;
 // The fleet ledger (2026-10-04): Avatar > The fleet, and Server Settings > ADMIN > Fleet supply.
 pub mod fleet_ledger;
 /// People (2026-12-19, docs/design/navigation.md section 8, "Who"): the counts on this server, who looks

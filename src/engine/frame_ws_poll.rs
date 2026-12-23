@@ -223,11 +223,11 @@ pub(crate) fn on_frame(
                 // This account's devices, for the words under Unfollow and Block (BUG-437).
                 if let Some(ref c) = gs.chat.ws_client { c.send(r#"{"type":"device_list_request"}"#); }
             }
-            // Fetch this server's real donation info (GET /api/server-info's
+            // Fetch this server's real addresses for tips (GET /api/server-info's
             // `funding` field) so the Donate page shows the connected server's
             // actual addresses instead of relying on the user (or a self-hosting
             // operator) having hand-typed them into Settings -- native previously
-            // never fetched this at all (only the web client did). Donation info
+            // never fetched this at all (only the web client did). Where tips go
             // is money-routing data, so (adversarial review 2026-07-01): funding
             // carried over from a DIFFERENT server is cleared immediately, and an
             // in-flight fetch aimed at a different server is replaced (dropping
@@ -239,7 +239,6 @@ pub(crate) fn on_frame(
                     gs.governance.donate_funding_server.clear();
                     gs.governance.donate_addresses_server.clear();
                     gs.governance.donate_funding_goal = None;
-                    gs.governance.donate_figures = Default::default();
                 }
                 let already_fetching = gs
                     .governance.donate_info_rx

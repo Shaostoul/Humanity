@@ -76,6 +76,27 @@ Surface, `to`, `jagged` and `beads` of a Beam, `kind` and `push` of a Bend; and 
 `swirl`, `bounce`, `covers`, `spin`, `soft_m` and `streak_stretch`. `power` will become `lumens` when the renderer's real light
 units land, so leave teaching that one until then.
 
+### 2026-12-22, a server's books: what it costs and what comes in, at /money
+
+What a person sees: the Donate page has a Money part, with an address of its own (`/money`). A server's owner writes
+down what running the server costs, what comes in and every payment, in Server Settings > ADMIN > The server's books
+(the app and the website), sees the page as others will, and publishes it signed with their own key. A published line
+stays; a correction is marked beside it. A book about a coin is kept apart from the server's money. It replaced Funding
+figures, in the app and in the web chat's Game Admin window. Updated in the commit: `money-page.md`, `live-funding.md`,
+`funding.md`, `server-settings-page.md`, `FEATURES.md`, `PAGES.md`, `SELF-HOSTING.md`, `storage.md`,
+`storage-architecture.md`, `cryptography.md`. Left: `docs/STATUS.md`; the in-app help and the how-tos (how an owner
+publishes the books, what the Money part shows); the glossary ("book", "holding", if they are marked); and
+`docs/outreach/for_funders_and_sponsors.md` ("The books, itemized"), which points at `/money` once the operator has
+published his own figures, not before.
+
+One word changed with it (operator, 2026-12-23: "Let's go with tips"): what people give him through Patreon, GitHub
+Sponsors, PayPal, Cash App or an address is a **tip**, not a gift, a donation or a sponsorship. The page keeps its name,
+Donate, and a charity is still donated to. Changed in the commit: the Donate page, Settings > Account > Addresses for
+tips, `funding.md`, `settings-page.md`. Still saying gift or donation for it: `docs/outreach/for_funders_and_sponsors.md`
+("The mechanics, stated plainly", which has a Library copy), the other pages of `docs/outreach/` and `docs/website/` that
+name his Patreon, the rest of `funding.md`, and code comments in `src/config.rs`, `src/gui/loaders.rs` and
+`src/engine/frame_tail.rs` ("donation address").
+
 Updated in the commit: visual-effects.md, mirrors.md, FEATURES.md and the design docs that name particles.
 
 ### 2026-12-22, the big home's ventilator is in no December budget (data/home_outline.json)

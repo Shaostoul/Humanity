@@ -102,6 +102,12 @@ pub mod release_signature;
 /// Holding back a bad release (2026-11-28): a statement signed with the release keys that no app
 /// installs the release it names (docs/ai/release.md, "When a bad release ships").
 pub mod release_hold;
+/// A server's books (2026-12-22, docs/design/money-page.md): what a server costs, what comes in and every
+/// payment its owner wrote down: the shape, the one encoding, the rule that a published line stays, and
+/// the page's arithmetic. web/shared/server-books.js is its twin.
+pub mod server_books;
+/// What an owner's editor does to their copy of the books, one press at a time.
+pub mod server_books_edit;
 /// The one shape a signed REQUEST has (2026-11-20): `hum/request/v1`, the purpose, the time, so no
 /// chat message signature can ever stand in for one. The relay, the desktop app and the website
 /// (web/chat/pq.js) all build it from here or its twin.

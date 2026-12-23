@@ -390,7 +390,7 @@ pub async fn ingest(state: &Arc<RelayState>, peer: &str, tx: &UnboundedSender<St
         }
         let pauses_before = pin.flow.pauses;
         let admit = pin.flow.admit(kind, asked, &limits, now);
-        if admit == Admit::Paused && !answers && matches!(kind, Kind::Profile | Kind::KeyCard | Kind::Moderation) {
+        if admit == Admit::Paused && !answers && matches!(kind, Kind::Profile | Kind::KeyCard | Kind::Object | Kind::Moderation) {
             pin.catch_up_wanted = true;
         }
         if pin.flow.pauses > pauses_before {
@@ -452,8 +452,9 @@ pub async fn ingest(state: &Arc<RelayState>, peer: &str, tx: &UnboundedSender<St
         }
         "fed_history_index_page" => crate::relay::handlers::federation_history::take_index(state, peer, tx, &v),
         "fed_history_posts" => crate::relay::handlers::federation_history::take_posts(state, peer, tx, &v),
-        // Un-numbered: the catch-up's profile copies and key cards (federation.rs `send_own_copies`).
-        "profile_gossip" | "key_card_gossip" | "federation_welcome" => {
+        // Un-numbered: the catch-up's profile copies, key cards and, as a signed object, the server's
+        // books (federation.rs `send_own_copies`).
+        "profile_gossip" | "key_card_gossip" | "signed_object_gossip" | "federation_welcome" => {
             if let Ok(msg) = serde_json::from_value::<RelayMessage>(v) {
                 crate::relay::handlers::federation::handle_peer_message(state, peer, msg).await;
             }
