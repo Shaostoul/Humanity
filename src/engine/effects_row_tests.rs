@@ -40,7 +40,7 @@ fn particles_a_file_sends_out_are_seen_on_its_stand() {
 /// opens on, off the berth where their cars park and the walk to their gate, no two closer than a
 /// person can walk between.
 /// Seen red 2026-12-22 with the second stretch starting at 29 m: "a stand 27.1 m along is on the
-/// parked cars".
+/// parked cars"; 2026-12-23 with one more to a part than the street has room for: "38 effects stand 0.85 m apart".
 #[test]
 fn every_stand_is_on_the_street_and_clear_of_the_cars_and_the_gate() {
     let ship = humanity_ship::ring_plots::world_ship(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the ship");
@@ -93,6 +93,8 @@ fn every_stand_is_on_the_street_and_clear_of_the_cars_and_the_gate() {
 
 /// A ROW TOO LONG FOR THE STREET COMES IN PARTS: every effect is in one of them and in their order, no more parts than
 /// it takes, one part as long as the next to within one; and while they all fit there is one line and no parts.
+/// Seen red 2026-12-23 with no place kept for the sign, "73 in 2 parts of 37", and with 45 taken to fit, "38 in 1 parts
+/// of 38".
 #[test]
 fn a_row_too_long_for_the_street_comes_in_even_parts() {
     let p = plan();
@@ -114,6 +116,7 @@ fn a_row_too_long_for_the_street_comes_in_even_parts() {
 
 /// THE EFFECT SOMEBODY LOOKS AT GOES FIRST, on each of its stands; then those near them; and where none is near, all.
 /// In the game 2026-12-23: from the middle of the row each stand's turn came once a minute, those behind the player too.
+/// Seen red 2026-12-23 with where somebody looks not asked: "left: [3, 4, 6], right: [6]".
 #[test]
 fn the_effect_looked_at_takes_its_turn_first() {
     let row = [(3, "blast", 1.0), (4, "blast", 2.0), (6, "shield", 4.0), (9, "drain", 9.0)];

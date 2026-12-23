@@ -141,6 +141,8 @@ fn the_panels_buttons_do_what_they_say() {
 }
 
 /// THE DEV PAGE SHOWS THE NEXT PART OF A LONG ROW, and has no button for it while all of the row stands on the street.
+/// Seen red 2026-12-23 with the button always there, "left: [true, true], right: [true, false]", and with it asking for
+/// the walk there, "left: [GoThere], right: [NextPart]".
 #[test]
 fn the_dev_page_shows_the_next_part_of_a_long_row() {
     let (ctx, theme) = crate::gui::pages::apps::tests::ctx_and_theme();
