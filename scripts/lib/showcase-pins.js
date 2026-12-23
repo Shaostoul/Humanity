@@ -95,6 +95,9 @@ const STICKY_PIN_RESETS = Object.freeze({
   zone_view_ship: "auto",
   // The zone view's look (goal 2, 2026-12-18): "materials" is the default, as a fresh start has it.
   zone_look: "materials",
+  // The trams (engine/trams.rs): a stop's name holds a car there with its doors open, a number that many
+  // seconds into its round; "auto" lets them run.
+  tram: "auto",
   // The HUD (2026-10-21): a sky vantage hides it ({"hud":"0"}) so the crosshair dot in the middle
   // of the screen does not sit on the body it aims at. "1" shows it again.
   hud: "1",

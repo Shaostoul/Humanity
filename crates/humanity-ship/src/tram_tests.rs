@@ -173,6 +173,11 @@ fn the_ship_s_line_calls_at_its_platforms() {
         assert_eq!(t.door(p.center, open), Some(1.0));
         assert_eq!(t.door(p.center, open + t.line.running.stand_s), Some(0.0), "the car has gone and its door stands open");
     }
+    for (k, stop) in t.line.calls_at.iter().enumerate() {
+        let open = t.stands_open(stop).expect("the car stands at every stop");
+        assert_eq!((t.car_at(0, open).at, t.car_at(0, open).doors), (Some(k), 1.0), "{stop}");
+        assert!(t.car_at(0, open - 0.5).doors < 1.0, "{stop}: they were opening just before");
+    }
     // A car with its doors anywhere else is refused, by name.
     let mut moved = ship.clone();
     moved.trams[0].car.doors_at_m[0] += 0.4;
