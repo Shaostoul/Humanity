@@ -856,7 +856,7 @@ pub struct Renderer {
     /// zeros outside a ring of the world ship; stamped by `lit_uniform` into every pass it fills.
     pub ring_light: [[f32; 4]; 2],
     /// The light in the shade on that ring's deck (renderer/ring_shade.rs, rung 3f), set beside
-    /// `ring_light`; None outside a ring.
+    /// `ring_light`; None far from every ring (from near outside one, the light of the ring you look into).
     pub ring_shade: Option<ring_shade::RingShade>,
     /// What the ground round the eye sends up, set beside it (`far_plots::ground_squares`); None
     /// while there is no picture of the ground.

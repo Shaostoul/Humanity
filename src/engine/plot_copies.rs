@@ -160,7 +160,7 @@ pub(crate) struct Grove {
 #[derive(Default, Clone, Copy, PartialEq)]
 pub(crate) struct CopiesReport {
     pub whole: usize,
-    pub shut: usize,
+    pub paneless: usize,
     pub plain: usize,
     pub draws: usize,
     pub triangles: usize,
@@ -170,7 +170,7 @@ pub(crate) struct CopiesReport {
 
 pub(crate) fn probe_json(c: &PlotCopies) -> serde_json::Value {
     let r = &c.report;
-    serde_json::json!({ "whole": r.whole, "shut": r.shut, "plain": r.plain, "draws": r.draws, "triangles": r.triangles, "groves": r.groves, "place_ms": r.place_ms, "meshes": c.drawn.len(), "vram_bytes": c.bytes })
+    serde_json::json!({ "whole": r.whole, "paneless": r.paneless, "plain": r.plain, "draws": r.draws, "triangles": r.triangles, "groves": r.groves, "place_ms": r.place_ms, "meshes": c.drawn.len(), "vram_bytes": c.bytes })
 }
 
 /// A skin's look, as the near homes' same part is drawn (engine/home_meshes.rs
@@ -270,16 +270,16 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut [RenderObject], ship: 
                     g.push(CopyInstance::new(at, turned, tint(s.tone), fade));
                     match detail {
                         Detail::Whole => report.whole += 1,
-                        Detail::Shut => report.shut += 1,
+                        Detail::Paneless => report.paneless += 1,
                         Detail::Plain => report.plain += 1,
                     }
                 }
             }
         });
     }
-    let mut placed = Vec::with_capacity(report.whole + report.shut + report.plain);
+    let mut placed = Vec::with_capacity(report.whole + report.paneless + report.plain);
     let mut draws = Vec::new();
-    // Nearest first: the whole homes, the shut ones past them, then the plain, and each drawing's own by
+    // Nearest first: the whole homes, the paneless ones past them, then the plain, and each drawing's own by
     // how far off they stand (the glass is the same blend either way round, to within what a tint
     // changes).
     let far = |i: &CopyInstance| Vec3::new(i.pos_fade[0], i.pos_fade[1], i.pos_fade[2]).distance_squared(state.camera.position);
@@ -303,21 +303,21 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut [RenderObject], ship: 
 /// EVERY PICTURE HAS A HOME TO STAND (2026-12-22), checked on the shipped files' one bake by
 /// far_plots.rs's `far_plots_bake_every_garden_the_rings_show`: each picture the rings show stands
 /// something in all its drawings, each never more than the one nearer the eye; the homesteads, which are most of
-/// the ring, have solid walls and glass; and everything together keeps to its memory.
+/// the ring, have solid walls and, whole, glass; and everything together keeps to its memory.
 #[cfg(test)]
 pub(crate) fn check_made(made: &Made, names: &[Picture], rings: usize) {
     assert_eq!((made.sets.len(), made.rings.len()), (set_index(names.len(), false, Detail::Whole), rings));
     let triangles = |set: &Vec<usize>| set.iter().map(|&p| made.pieces[p].indices.len() / 3).sum::<usize>();
     for (n, (kind, garden)) in names.iter().enumerate() {
         for turned in [false, true] {
-            let [whole, shut, plain] = Detail::ALL.map(|d| &made.sets[set_index(n, turned, d)]);
-            eprintln!("{kind}/{garden:?} turned {turned}: {} triangles whole, {} shut, {} plain", triangles(whole), triangles(shut), triangles(plain));
-            assert!(triangles(plain) > 0 && triangles(plain) <= triangles(shut) && triangles(shut) <= triangles(whole), "{kind}/{garden:?}");
-            assert!(!shut.iter().chain(plain).any(|&p| made.pieces[p].skin.see_through()), "{kind}/{garden:?}: far glass is solid");
+            let [whole, paneless, plain] = Detail::ALL.map(|d| &made.sets[set_index(n, turned, d)]);
+            eprintln!("{kind}/{garden:?} turned {turned}: {} triangles whole, {} without panes, {} plain", triangles(whole), triangles(paneless), triangles(plain));
+            assert!(triangles(plain) > 0 && triangles(plain) <= triangles(paneless) && triangles(paneless) <= triangles(whole), "{kind}/{garden:?}");
+            assert!(!paneless.iter().chain(plain).any(|&p| made.pieces[p].skin.see_through()), "{kind}/{garden:?}: a far home has no panes");
             if kind == humanity_ship::ring_plots::PLOT_KIND {
-                for set in [whole, shut, plain] {
+                assert!(whole.iter().any(|&p| matches!(made.pieces[p].skin, Skin::GlassWall(_))), "{kind}/{garden:?} has no glass wall");
+                for set in [whole, paneless, plain] {
                     assert!(set.iter().any(|&p| matches!(made.pieces[p].skin, Skin::Solid(_))), "{kind}/{garden:?} has no wall");
-                    assert!(set.iter().any(|&p| matches!(made.pieces[p].skin, Skin::GlassWall(_))), "{kind}/{garden:?} has no glass wall");
                 }
             }
         }
