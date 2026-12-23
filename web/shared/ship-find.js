@@ -9,7 +9,7 @@
 // find, the ways (a node at every door's steps, in every lift's car at each stop, at every stair's
 // and ladder's two ends and at every find a way reaches; and an edge for every way between two of
 // them: through a door, straight across an open floor, round the walls and furniture of a walled
-// one, up a stair, or riding a lift) and the app's own answers, which
+// one, up a stair, or riding a lift or a tram) and the app's own answers, which
 // scripts/tests/ship-find-web.test.js holds this file to.
 //
 // The file's shapes: a node is [x, y, z, place, floor]; an edge is [a, b, metres on foot, by, [x, z,
@@ -27,8 +27,8 @@
   const ARRIVED_M = 2.0;
 
   /** How an edge is gone (route.rs `By`): on foot across a floor, on foot through a door, by lift,
-   *  by stairs, by ladder. */
-  const BY = { across: 0, door: 1, lift: 2, stairs: 3, ladder: 4 };
+   *  by stairs, by ladder, by tram. */
+  const BY = { across: 0, door: 1, lift: 2, stairs: 3, ladder: 4, tram: 5 };
 
   function dist3(a, b) {
     return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -121,7 +121,7 @@
         legs.push({ by, place: at, floor, up: by !== BY.across && y > sf.nodes[was][1], m: e[2], s: edgeSeconds(sf, e) });
       }
     }
-    return { from_place: sf.nodes[from][3], length_m, time_s: dist[end], rides: legs.some((l) => l.by === BY.lift), legs, line };
+    return { from_place: sf.nodes[from][3], length_m, time_s: dist[end], rides: [BY.tram, BY.lift].find((by) => legs.some((l) => l.by === by)) || null, legs, line };
   }
 
   /** THE WAY from find `from` to find `to` (directions.rs `directions`): a way as `quickest` gives it,
@@ -144,11 +144,12 @@
     return m < 1000 ? t('maps.find.distance_m', { m: Math.round(m) }) : t('maps.find.distance_km', { km: (Math.round(m / 100) / 10).toFixed(1) });
   }
 
-  /** A way's metres on foot and its minutes, saying so when some of it is by lift (directions.rs
-   *  `walk_words`). */
+  /** A way's metres on foot and its minutes, saying so when some of it is by lift or by tram
+   *  (directions.rs `walk_words`). */
   function walkWords(t, way) {
     const distance = distanceWords(t, way.length_m);
     const minutes = Math.ceil(way.time_s / 60);
+    if (way.rides === BY.tram) return t('maps.find.walk_tram', { distance, minutes });
     const key = way.rides ? 'maps.find.walk_lift' : 'maps.find.walk';
     return minutes <= 1 ? t(key + '_short', { distance }) : t(key, { distance, minutes });
   }
@@ -165,6 +166,7 @@
     }
     const to = leg.place === from ? level : place.words;
     const way = leg.up ? '_up' : '_down';
+    if (leg.by === BY.tram) return t('maps.find.tram', { place: to, minutes: Math.ceil(leg.s / 60) });
     if (leg.by === BY.lift) return t('maps.find.lift' + way, { place: to, seconds: Math.ceil(leg.s) });
     return t('maps.find.' + (leg.by === BY.stairs ? 'stairs' : 'ladder') + way, { place: to, distance });
   }

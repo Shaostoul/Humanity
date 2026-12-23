@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2324 Rust files (1,084,363 lines) under `src/` and `crates/*/src/`; 238 JavaScript files (143,484 lines) under `web/`.
+2324 Rust files (1,084,441 lines) under `src/` and `crates/*/src/`; 238 JavaScript files (143,489 lines) under `web/`.
 
 ## Folders
 
@@ -400,7 +400,7 @@
 - `drums.rs` (531): `data/ship/drums.ron`: the generated ship the world shows, where it stands in the ship's frame, and the patch tree's settings for drawing its shell (docs/design/ship-geometry.md section 9, rung 1;... Main items: PatchSettings, FarPlots, Lineup, RoleMaterial, Drums, DRUMS_FILE, PATCH_IDLE_FRAMES.
 - `edge_walls.rs` (259): THE EDGES OF THE FLAT PLACES ON A RING'S CURVED DECK (ship generator rung 3, 2026-12-22, docs/design/ship-generator.md section 9): the walls that hold them up, and the verge beside a street. Main items: Flat, Deck, Made, flats, walls.
 - `fibonacci.rs` (2025): Room layout generator. Main items: LayoutStyle, WallKind, WallSet, OpeningKind, Opening, RoomConfig, HomesteadLayout, TrimProfiles (+16 more).
-- `finds.rs` (504): FIND ABOARD (Maps increment 4, rungs 1 and 2, 2026-12-20; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"). Main items: FindKind, Find, Thing, Hangar, FindInputs, ship_things, things_of, hangars (+11 more).
+- `finds.rs` (507): FIND ABOARD (Maps increment 4, rungs 1 and 2, 2026-12-20; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"). Main items: FindKind, Find, Thing, Hangar, FindInputs, ship_things, things_of, hangars (+11 more).
 - `gardens.rs` (1054): GARDEN PLANS: what fills a home's garden, as data (2026-12-20; docs/design/home-grid.md section 13, "Homes that differ", and its rung 9, "Real plants on the topside"). Main items: GardenPlan, GroundArea, BedBlock, Planting, TrainedRow, Piece, Placed, GARDENS_DIR (+10 more).
 - `greenhouse.rs` (538): REAL GREENHOUSES (2026-12-22; docs/design/home-grid.md section 13.1): a glass roof pitched on bars over a slab that says it is a greenhouse's (`FloorSlab::greenhouse`), and glass walls that stand o... Main items: Builds, Build, Ridge, GreenhouseRoof, House, WallLine, Gap, roofs (+4 more).
 - `home_exterior.rs` (401): A HOME'S OUTSIDE, as each plot finishes it (2026-12-22; docs/design/home-grid.md section 13.1 and its 13.6 rung 4): the roof covering a house wears, in the shape its plot was dealt, and the frames... Main items: Facet, in_metres, outside_faces, COVER_M.
@@ -429,7 +429,7 @@
 - `room_trim.rs` (816): THE TRIM SWEPT ALONG EVERY ROOM'S WALLS (room finishes rungs 1 and 2, docs/design/room-finishes.md): a skirting at the foot of each wall face and a crown where the wall meets the ceiling, and where... Main items: TrimDetail, Src, Piece, Run, Layout, Swept, trim_drawn, set_trim_drawn (+6 more).
 - `room_types.rs` (605): Room-type registry: the single source of truth for what a room is FOR. Main items: RoomTypeDef, RoomActionDef, RoomBounds, RoomTypeRegistry, RoomFunction, purpose_words, zone_words, room_key (+2 more).
 - `rooms.rs` (205): Room mesh generation, procedural box rooms with door openings. Main items: generate_room_mesh.
-- `route.rs` (710): DIRECTIONS ABOARD (Maps increment 4, rungs 1 and 2, 2026-12-20; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"). Main items: WayFloor, WayPlace, WayNode, By, WayEdge, Ways, WaysMark, Goal (+10 more).
+- `route.rs` (729): DIRECTIONS ABOARD (Maps increment 4, rungs 1 and 2, 2026-12-20; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"). Main items: WayFloor, WayPlace, WayNode, By, WayEdge, Ways, WaysMark, Goal (+10 more).
 - `run_anchors.rs` (202): Anchors for runs, as data: `data/piping/anchors.ron` (2026-11-02, spline routing rung 0, `docs/design/spline-routing.md` sections 5.3 and 12). Main items: AnchorKind, FixesTo, AnchorMesh, Anchor, Anchors, anchors.
 - `run_benders.rs` (193): Benders, as data: `data/piping/benders.ron` (2026-11-02, spline routing rung 0, `docs/design/spline-routing.md` sections 5.3 and 6.2). Main items: BenderKind, BenderSize, Bender, Benders, benders.
 - `run_fittings.rs` (217): Fittings for runs, as data: `data/piping/fittings.ron` (2026-11-02, spline routing rung 0, `docs/design/spline-routing.md` sections 5.3 and 6.2). Main items: FittingKind, Centreline, FittingMesh, Fitting, Fittings, fittings.
@@ -445,7 +445,7 @@
 - `structure.rs` (1278): Structural building pieces (v0.583): the data-driven registry for every NON-machine, NON-wall buildable element -- stairs, ramps, ladders, elevators, teleporters, train platforms, roads, ... Main items: StructureKind, MeshShape, GuardSpec, HandrailSpec, StructureType, ZoneType, ZoneFiller, NarrowFiller (+30 more).
 - `sunline.rs` (220): `data/ship/sunline.ron`: THE SUNLINE, the generated ship's own light (master plan 3.2 and 3.13; docs/design/ship-generator.md section 9, rung 3). Main items: Level, Sunline, Light, SUNLINE_FILE.
 - `test_homes.rs` (40): THE TEST HOMES (2026-12-18, the ship generator's goal 3): the two-storey homestead and the bit of the seed ship round it, frozen in tests/fixtures/homes/ when the seed ship and its homes were delet... Main items: two_storey_homestead, two_storey_ship_unassembled, two_storey_ship, TWO_STOREY_KIND, TWO_STOREY_HOUSEHOLDS, TWO_STOREY_HOMESTEAD_RON, TWO_STOREY_SHIP_RON.
-- `tram.rs` (572): THE TRAM'S TIMETABLE (home-grid.md section 12.6 and section 15 rung 7): where every car of a line is at a moment, and whether its doors are open, from the moment alone. Main items: TramStop, StopHead, StopRoom, TramLine, Car, Bench, Running, CarAt (+8 more).
+- `tram.rs` (589): THE TRAM'S TIMETABLE (home-grid.md section 12.6 and section 15 rung 7): where every car of a line is at a moment, and whether its doors are open, from the moment alone. Main items: TramStop, StopHead, StopRoom, TramLine, Car, Bench, Running, CarAt (+8 more).
 - `transit.rs` (216): Transit links (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"): the jumps aboard that are not walking. Main items: TransitLink.
 - `wall_collision.rs` (1703): First-person wall + door collision for the home_structure (v0.556). Main items: SegmentKind, WallSegment, door_panel_segment, wall_segments, wall_segments_with_shell_cuts, sight_segments_with_shell_cuts, ship_wall_segments, ship_sight_segments (+10 more).
 - tests: `crossing_tests.rs`, `doorway_tests.rs`, `finds_tests.rs`, `furniture_fit_tests.rs`, `greenhouse_tests.rs`, `home_exterior_tests.rs`, `home_program_tests.rs`, `home_structure_mesh_tests.rs`, `home_vantage_tests.rs`, `homestead_layout_tests.rs`, `house_move_tests.rs`, `lamps_tests.rs`, `levels_tests.rs`, `open_shell_tests.rs`, `refuge_tests.rs`, `respawners_tests.rs`, `room_trim_tests.rs`, `route_tests.rs`, `tram_tests.rs`, `unread_file_tests.rs`, `web_plan_tests.rs`
@@ -1514,7 +1514,7 @@
 - `camera.rs` (530): The Maps page's camera (Maps increment 1, docs/design/maps-zoom-to-anything.md section 5.1): an ANCHOR (you, a body, or a fixed point) and the camera's offset from it, a zoom from 10 m to 1e14 m, a... Main items: MapAnchor, MapFrame, FlyTo, MapCamera, MapPose, FlyPath, MapProjector, ship_frame_weight (+16 more).
 - `controls.rs` (124): The Maps camera's controls (Maps increment 1): the mouse and the Home key, the follow row over the canvas (Back to me, Stop following, Open where I left it), and the per-frame advance of a flight a...
 - `diagram.rs` (115): The Maps page's DIAGRAM mode (Maps increment 2, decision 5 of docs/design/maps-zoom-to-anything.md, accepted 2026-10-20): the simplified mode of the dual-mode rule, the textbook orrery. Main items: radial_au, helio_au, display_radius_m, near_offset.
-- `directions.rs` (186): DIRECTIONS ABOARD (Maps increment 4; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"): the way to a find over the ship's ways (`humanity_ship::route`), the words a pers... Main items: distance_words, walk_words, leg_words, directions, way_to, refresh_ways.
+- `directions.rs` (190): DIRECTIONS ABOARD (Maps increment 4; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"): the way to a find over the ship's ways (`humanity_ship::route`), the words a pers... Main items: distance_words, walk_words, leg_words, directions, way_to, refresh_ways.
 - `galaxy_view.rs` (380): The Maps page's Galaxy view: the real HYG catalog (`data/stars-map.bin`) drawn top-down around Sol at light-year scale, with the curated nearby list as the fallback when the catalog file is missing.
 - `labels.rs` (155): Names on the Solar System view (Maps increment 2, docs/design/maps-zoom-to-anything.md 5.5): every body's name goes through the map label placer (`widgets/label_placer.rs`, already used by the Gala... Main items: LabelOffer, priority, offered, place_and_paint, paint_with_halo.
 - `lineup_view.rs` (818): The Maps page's COMPARE SHIPS view: every order in data/ship/orders/ side by side, cut in half along its spin axis and painted flat in its parts' zone colours (docs/design/ship-generator.md, sectio... Main items: LineupState, tab, draw_lineup_view.
@@ -2446,7 +2446,7 @@
 - `hold-confirm.js` (172): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: say, holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (25665): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (25668): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (185): HumanityOS Shared Icon System
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).
@@ -2505,7 +2505,7 @@
 - `server-strip.js` (447): ── server-strip.js ─────────────────────────────────────────────────────── Main items: say, stripLabel, linkedOrigin, samePagePath, switchLinks, protectedHidesServers, mountServerStrip.
 - `settings.js` (571): Humanity Settings Panel Main items: load, save, hexToRgb, darken, applySettings, isOnChat, injectGearButton, togglePanel (+5 more).
 - `shell.js` (4642): HumanityOS Shared Shell, Nav + Footer Main items: errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl, spaceLadderPlan (+90 more).
-- `ship-find.js` (259): FIND AND DIRECTIONS ABOARD for the web Maps page's ship plan (Maps increment 4, rungs 1 and 2, Main items: dist3, search, quickest, directions, distanceWords, walkWords, legWords, legsWords (+5 more).
+- `ship-find.js` (261): FIND AND DIRECTIONS ABOARD for the web Maps page's ship plan (Maps increment 4, rungs 1 and 2, Main items: dist3, search, quickest, directions, distanceWords, walkWords, legWords, legsWords (+5 more).
 - `ship-plan.js` (187): The ship's PLAN for the web Maps page (Maps increment 3, "into the ship, deck by deck", Main items: storeyIndex, wallInStorey, bodyOnLevel, levelAt, resolve, wallsAt, roomsOn, roomIsNamed (+4 more).
 - `sol-orbits.js` (236): The Sun's family for the web Maps page (Maps increment 2, "a solar system Main items: secondsSinceJ2000, kepler, perifocal, precessionDegPerSec, bodyOrbit, eccentricAnomalyAt, orbitPoint, positionAU (+8 more).
 - `sound-levels.js` (266): shared/sound-levels.js: the person's own level for each sound the website plays (2026-11-06), Main items: keptDb, load, save, levelDb, setLevel, reset, resetAll, gain (+5 more).

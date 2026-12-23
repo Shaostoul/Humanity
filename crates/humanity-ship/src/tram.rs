@@ -480,6 +480,23 @@ impl Track<'_> {
         }
     }
 
+    /// How long a person counts on from stepping onto stop `a`'s platform to stepping out at `b`, seconds:
+    /// half the time between two cars, the hops with the stands between, and the doors.
+    pub fn trip_s(&self, a: usize, b: usize) -> f64 {
+        let r = &self.line.running;
+        let (lo, hi) = (a.min(b), a.max(b));
+        let hops: f64 = self.stops_m.get(lo..=hi).unwrap_or_default().windows(2).map(|w| r.hop_s(w[1] - w[0])).sum();
+        self.round_s() / f64::from(self.line.cars.max(1)) * 0.5 + hops + hi.saturating_sub(lo + 1) as f64 * r.stand_s + r.doors_s
+    }
+
+    /// Where a person boards at stop `stop`: on the platform before one of its doors, and in the car
+    /// behind it.
+    pub fn boards_at(&self, stop: usize) -> Option<(Vec3, Vec3)> {
+        let c = &self.line.car;
+        let door = self.from + Vec3::X * (*self.stops_m.get(stop)? as f32 + c.doors_at_m.first().copied().unwrap_or(0.0));
+        Some((door + Vec3::Z * (c.width_m * 0.5 + GAP_M + 1.0), door))
+    }
+
     /// How far open the platform door whose bottom middle is `at` stands at `now_s` (`doors_at`); None for
     /// a door on none of this line's platforms' edges.
     pub fn door(&self, at: Vec3, now_s: f64) -> Option<f32> {

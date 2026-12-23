@@ -103,9 +103,10 @@
             height: 4.0,
             // Its ceiling is the slabs below, round the lifts and the stair, as the home pod's is.
             open_roof: true,
-            // Its end toward the platform is the two listed pieces of wall, no more.
+            // Its end toward the platform is open where the two listed pieces of wall leave the way through
+            // (Directions go through the middle of this).
             open_shell: [
-                (a: (0.0, 0.0), b: (8.6, 0.0), height: 0.0, material: 2),
+                (a: (1.4, 0.0), b: (3.9, 0.0), height: 0.0, material: 2),
             ],
             walls: [
                 // The hall (concrete, 4 m): its end wall in two pieces, the open way to the platform between.
@@ -253,10 +254,11 @@
             depth: 3.0,
             height: 4.0,
             open_roof: true,
-            // The listed walls are all there is: the track's side is glass, the hall's has the way through.
+            // Open where the listed walls are all there is: the track's side is glass, and the hall's has
+            // the way through, opposite the hall's own.
             open_shell: [
                 (a: (0.0, 0.0), b: (18.8, 0.0), height: 0.0, material: 2),
-                (a: (18.8, 3.0), b: (0.0, 3.0), height: 0.0, material: 2),
+                (a: (13.9, 3.0), b: (11.4, 3.0), height: 0.0, material: 2),
             ],
             walls: [
                 // The track's side: glass, two doors 1.8 m wide with their middles 4.5 m either way.

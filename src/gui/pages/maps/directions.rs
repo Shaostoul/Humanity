@@ -39,11 +39,14 @@ pub fn distance_words(m: f32) -> String {
 }
 
 /// A way's metres on foot and its time, rounded up to the minute, saying so when some of it is by
-/// lift.
-pub fn walk_words(length_m: f32, time_s: f32, rides: bool) -> String {
+/// lift or by tram (`rides`, `Route::rides`).
+pub fn walk_words(length_m: f32, time_s: f32, rides: Option<By>) -> String {
     let distance = distance_words(length_m);
     let minutes = (time_s / 60.0).ceil() as i64;
-    match (minutes <= 1, rides) {
+    if rides == Some(By::Tram) {
+        return tf("maps.find.walk_tram", &[("distance", &distance), ("minutes", &minutes)]);
+    }
+    match (minutes <= 1, rides.is_some()) {
         (true, false) => tf("maps.find.walk_short", &[("distance", &distance)]),
         (false, false) => tf("maps.find.walk", &[("distance", &distance), ("minutes", &minutes)]),
         (true, true) => tf("maps.find.walk_lift_short", &[("distance", &distance)]),
@@ -69,6 +72,7 @@ pub fn leg_words(ship: &ShipStructure, ways: &Ways, levels: &[ShipLevel], leg: &
         (By::Stairs, false) => tf("maps.find.stairs_down", &[("place", &to), ("distance", &distance)]),
         (By::Ladder, true) => tf("maps.find.ladder_up", &[("place", &to), ("distance", &distance)]),
         (By::Ladder, false) => tf("maps.find.ladder_down", &[("place", &to), ("distance", &distance)]),
+        (By::Tram, _) => tf("maps.find.tram", &[("place", &to), ("minutes", &((leg.time_s / 60.0).ceil() as i64))]),
         (By::Across | By::Door, _) => {
             let on = if leg.floor == 0 { words } else { tf("maps.find.on_level", &[("place", &words), ("level", &level)]) };
             tf("maps.find.leg", &[("place", &on), ("distance", &distance)])
@@ -104,7 +108,7 @@ pub(crate) fn way_to(ship: &ShipStructure, ways: &mut Ways, from: Vec3, place: O
     let route = ways.route(you, goal);
     ways.rewind(mark);
     match route {
-        Some(r) if r.length_m < ARRIVED_M && !r.rides() => MapDirections::Not("maps.find.arrived"),
+        Some(r) if r.length_m < ARRIVED_M && r.rides().is_none() => MapDirections::Not("maps.find.arrived"),
         Some(r) => {
             let levels = humanity_ship::levels::ship_levels(ship);
             let level = |p: &Vec3| humanity_ship::levels::level_at(&levels, p.y + ON_FLOOR_M).map_or(0, |i| levels[i].ordinal);
