@@ -18,27 +18,39 @@ patience, clean water, and a willingness to leave things alone.
 
 If it is the first one, do this now and read the rest later:
 
-1. **Call for help, or send somebody to call.** Then keep working.
-2. **Press on it. Hard.** One spot, your whole weight if that is what it
-   takes, and do not lift your hands to look.
+1. **Call for help, or send somebody to call:** 911 in the United States,
+   your own ambulance number anywhere else. If you are alone, put the
+   phone on speaker and press while you talk. Then keep working.
+2. **Press on it. Hard.** On the spot the blood is coming from, your whole
+   weight if that is what it takes, and do not lift your hands to look.
+   (Something stuck in the wound: leave it in and press around it. An
+   injured eye, or a skull that may be broken: do not press, cover it. The
+   neck: press with your fingers only, and wrap nothing around it.)
 3. **If pressure alone does not stop it and it is an arm or a leg, use a
-   tourniquet**, high above the wound, tightened until the bleeding
-   stops. Note the time.
+   tourniquet** two to three inches (five to eight centimetres) above the
+   wound, on the side toward the heart and never over a joint, tightened
+   until the bleeding stops. If you cannot tell where the blood is coming
+   from, put it as high on the limb as it will go. Note the time.
 4. **Keep the person flat and keep them warm** once the bleeding is
    controlled.
 
-Everything after this is the explanation.
+[First Aid Until Help Arrives](first_aid_until_help_arrives.md) has the
+ambulance numbers for Hong Kong, Macao, mainland China, Singapore and
+Taiwan. Everything after this is the explanation.
 
 ## What this guide is, and what it is not
 
 This guide covers two things: stopping bleeding that will kill somebody,
 and caring for a wound that will not.
 
-**It does not qualify you to do either.** Bleeding control is a physical
+**It does not qualify you to do either,** though if somebody is bleeding
+badly in front of you and nobody better is there, do the four steps above
+all the same. Bleeding control is a physical
 skill, and the gap between having read about direct pressure and actually
 leaning on a stranger's femoral artery with both hands while they scream
-is not a gap that any amount of reading closes. There is free, in-person
-bystander training for exactly this, and a few hours of it is worth more
+is not a gap that any amount of reading closes. In the United States there is free,
+in-person bystander training for exactly this (elsewhere, ask your fire
+service or the Red Cross or Red Crescent), and a few hours of it is worth more
 than this entire document. The US Department of Homeland Security lists
 the three things that training teaches as recognising and stopping
 life-threatening bleeding, applying direct pressure and tourniquets, and
@@ -107,16 +119,17 @@ alertness, clammy skin, dizziness after an injury, paleness, a rapid
 pulse, shortness of breath and weakness. Note how many of those are about
 the person's head and skin rather than the wound.
 
-**Two more things worth knowing.** Someone taking a blood thinner, or
-with a bleeding disorder such as haemophilia, can bleed dangerously from
-an injury that would be trivial in anybody else, and that is a reason to
-escalate early rather than wait and see. And some small wounds bleed
-alarmingly without being dangerous: the same first aid guidance gives a
-scalp wound as its example of a minor injury that can bleed a lot.
-Military wound guidance separately notes that the face and scalp have
-very high blood flow, which is consistent with that, though neither
-source explains the scalp's bleeding in those terms and this guide will
-not invent a mechanism for it.
+**Two more things worth knowing.** Someone taking a blood thinner, or with
+a bleeding disorder such as haemophilia, can bleed dangerously from an
+injury that would be trivial in anybody else, and that is a reason to call
+early and, on an arm or a leg, to go to the tourniquet as soon as hard
+pressure is not stopping it, rather than wait and see. And some small
+wounds bleed alarmingly without being dangerous: the same first aid
+guidance gives a scalp wound as its example of a minor injury that can
+bleed a lot. Military wound guidance separately notes that the face and
+scalp have very high blood flow, which is consistent with that, though
+neither source explains the scalp's bleeding in those terms and this guide
+will not invent a mechanism for it.
 
 **The number you will hear, and what it does and does not mean.** The DHS
 Stop the Bleed material states that a person who is bleeding can die from
@@ -140,7 +153,7 @@ do not go and find them. Put a barrier between your hands and the blood
 if one is already in your hand, and otherwise press with your bare hands
 and wash thoroughly afterwards. The risk to you from a few minutes of
 blood contact on intact skin is real but small. The risk to them from a
-few minutes without pressure is neither.
+few minutes without pressure is their life.
 
 ## Direct pressure, which is most of the answer
 
@@ -181,12 +194,18 @@ wound is disturbed, the more likely you are to control the bleeding.
 
 The corollary catches people too. **If blood soaks through the dressing,
 do not remove it.** Put another dressing on top of the first and keep
-pressing. Peeling off a soaked dressing removes the clot with it.
+pressing. Peeling off a soaked dressing removes the clot with it. If it is
+an arm or a leg and the blood keeps coming through, it is time for the
+tourniquet.
 
 **How long.** Until it stops, and longer than you think. Ten minutes of
 genuinely uninterrupted pressure is the figure the first aid guidance
 uses as a decision point: bleeding that is still going after about ten
-minutes of pressure is a call-emergency-services problem. Note the trap
+minutes of pressure is a call-emergency-services problem, even if it is
+slow. That is for bleeding that did not look serious to begin with. If
+blood is spurting, pooling or running, do not wait ten minutes: call at
+once, and on an arm or a leg go to the tourniquet as soon as pressure is
+plainly losing. Note the trap
 in that number. Ten minutes of pressure means ten minutes, not four
 checks spread over ten minutes, and a person who has peeked three times
 has not done the ten minutes and does not yet know whether pressure was
@@ -203,9 +222,18 @@ swap before you fade rather than after. Handing over cleanly, with the
 new person's hands going on before yours come off, is not an
 interruption. Letting go because your arms gave out is.
 
-**The one exception: an eye injury.** Direct pressure is the answer for
-external bleeding everywhere except an injured eye. Do not press on an
-eye. Cover it and get help.
+**Four places not to press directly.** Everywhere else, direct pressure is
+the answer for external bleeding.
+
+- **An injured eye.** Do not press on it. Cover it and get help.
+- **Organs showing through a wound.** Do not press on them or push them back
+  in. Cover them with a clean moist dressing.
+- **A head wound where the skull may be broken.** Do not press directly on
+  the wound or pull anything out of it. Cover it with sterile gauze or a
+  clean dressing ([First Aid Until Help
+  Arrives](first_aid_until_help_arrives.md)).
+- **An object stuck in the wound.** Leave it in, and press around it, not on
+  it (see "What not to do" below).
 
 ## Packing a wound
 
@@ -224,7 +252,10 @@ namely the groin above the inguinal ligament, the buttock and pelvis, the
 perineum, the armpit, and the base of the neck. What they have in common
 is that a big vessel runs there and there is no limb above the wound to
 squeeze, so where a tourniquet cannot go, packing and pressure are what
-is left.
+is left. The buttock and pelvis there means a wound in the flesh on the
+outside, and the base of the neck means where it joins the shoulder;
+bleeding deep inside the pelvis, and the neck itself, are another matter
+(our reading, and both are below).
 
 **It also applies on a limb**, as an adjunct, in two situations: when a
 wound is deep and pressure alone is not controlling it, and as part of
@@ -244,8 +275,8 @@ so requires surgical capability, which tells you whose job it is.
 Abdominal, pelvic, groin, neck and chest wounds are separately flagged in
 the first aid guidance as wounds that can be far more serious than they
 look because of internal bleeding, and as wounds needing medical care
-immediately rather than home management. If organs or tissue are visible
-through the wound, do not push them back in. Cover them with a clean
+immediately rather than home management. If organs, bowel for example,
+are showing through the wound, do not press on them or push them back in. Cover them with a clean
 moist dressing and leave them.
 
 **The neck deserves its own sentence.** Press on the bleeding point with
@@ -265,8 +296,9 @@ handful at a time, pressing each into the cavity and aiming at that
 point, until the cavity will take no more. Then hold firm pressure on top
 of the packing. Military guidance for haemostatic dressings specifies at
 least three minutes of direct pressure after the dressing goes on, which
-is a useful floor for ordinary gauze too: it is longer than people
-naturally hold, and letting go early wastes the packing.
+is the least for ordinary gauze too: it is longer than people naturally
+hold, and letting go early wastes the packing. Three minutes is the floor,
+not the end. Keep pressing until somebody takes over from you.
 
 Haemostatic gauze, which is ordinary-looking gauze impregnated with a
 clotting agent, is what military guidance uses here and it is available
@@ -324,9 +356,9 @@ would cost more time than it is worth.
 **Do not put it over a joint.** Not over an elbow, knee, wrist or ankle.
 The federal poster gives the reason: the joint's structure shields the
 blood vessels, so you cannot generate the pressure needed to shut an
-artery there. If the wound is at or just above a joint, move the
-tourniquet up past the joint, toward the torso, and apply it on the
-solid limb above.
+artery there. If the wound is at a joint, or so close below one that two to
+three inches up would land on it, move the tourniquet up past the joint,
+toward the torso, and apply it on the solid limb above.
 
 **How tight.** Tight enough that the bleeding stops, and the instruction
 for getting there is uncompromising: tighten it as much as you can. With
@@ -366,14 +398,15 @@ for more than six hours should not be removed unless close monitoring and
 laboratory capability are available.
 
 Read what those conditions assume: a trained provider who can assess
-shock, watch a wound continuously, and undo the decision if it goes
-wrong. A bystander waiting for an ambulance has none of that. The
-Uniformed Services University's public material gives the bystander
-version of the instruction directly: call 911 and leave the tourniquet in
-place until medical professionals arrive. The old folk instruction to
-loosen it periodically to "let blood through" appears in none of the
-sources opened here. Put it on, note the time, leave it alone, hand it
-over.
+shock, watch a wound continuously, and undo the decision if it goes wrong.
+A bystander waiting for an ambulance has none of that. The Uniformed
+Services University's public material gives the bystander version of the
+instruction directly: call 911 (your own ambulance number outside the
+United States) and leave the tourniquet in place until medical
+professionals arrive. The old folk instruction to loosen it periodically
+to "let blood through" appears in none of the sources opened here. Put it
+on, note the time, do not loosen it (if it bleeds again, only tighten it
+further or put a second one right beside it), hand it over.
 
 **What the two-hour and six-hour figures actually describe, and why they
 should not make you hesitate.** A systematic review of 55 studies of
@@ -484,8 +517,9 @@ fallback rather than the plan.
 
 What falls out of all of this in practice:
 
-- **A commercial tourniquet is inexpensive and removes this entire
-  question.** Put one in the kit in the workshop, one in the vehicle, one
+- **A commercial windlass tourniquet, the kind with a rod to twist, is
+  inexpensive and removes this entire question.** (Not the rubber strap
+  used for drawing blood, which will not stop an artery.) Put one in the kit in the workshop, one in the vehicle, one
   wherever a chainsaw or a table saw lives. That is the actual conclusion
   of this section.
 - **If you have no tourniquet and you are facing a limb bleed that
@@ -498,9 +532,14 @@ What falls out of all of this in practice:
   two to four inches wide, five to ten centimetres, wrapped around the
   limb several times and tied with a half or square knot, a stiff rod
   placed between that knot and a second one, and the rod twisted until
-  the bleeding stops and then secured.
+  the bleeding stops and then secured. In order: pull the band as tight as
+  you can and tie the first knot; lay the rod on it; tie the second knot
+  over the rod; twist; then tie the rod down so it cannot turn back (our
+  reading).
 - **Do not abandon pressure to go and build one.** If a second person is
-  present, they build while you press.
+  present, they build while you press. If you are alone and pressure is
+  plainly losing on an arm or a leg, make one quickly out of what is
+  within reach (our reading).
 
 A narrow cord, wire, or bootlace is the wrong material. It concentrates
 force into a thin line that damages what is under it before it generates
@@ -523,18 +562,21 @@ second spent on it is a second not spent on the two things that work. If
 you know the technique it is not forbidden, but never let it replace
 pressure on the wound or delay a tourniquet.
 
-**Elevation, where two sources in date disagree.** A European
-resuscitation guideline from 2015 says directly not to try to control
-major external bleeding by using proximal pressure points or elevation of
-an extremity. The National Library of Medicine's first aid material,
-reviewed in October 2025, still tells the public to raise the bleeding
-part of the body when possible. Both were opened for this guide and they
-do not agree, so here is the reconciliation this guide will offer and
-label as its own: nobody claims elevation stops serious bleeding, and the
-disagreement is about whether a weak adjunct is worth mentioning at all.
-Treat it accordingly. Raising a limb does not close a torn artery. If you
-have a spare hand, it costs nothing. If holding a limb up is costing you
-pressure on the wound, stop holding it up.
+**Elevation, where two sources disagree.** A European resuscitation
+guideline from 2015 (there is a newer edition, which was not read for this
+guide) says directly not to try to control major external bleeding by
+using proximal pressure points or elevation of an extremity. The National
+Library of Medicine's first aid material, reviewed in October 2025, still
+tells the public to raise the bleeding part of the body when possible.
+Both were opened for this guide and they do not agree, so here is the
+reconciliation this guide will offer and label as its own: nobody claims
+elevation stops serious bleeding, and the disagreement is about whether a
+weak adjunct is worth mentioning at all. Treat it accordingly. Raising a
+limb does not close a torn artery. If you have a spare hand, raising an
+arm that is not otherwise hurt costs nothing; never raise a limb that may
+be broken, or a leg that is bleeding badly (the next section says why). If
+holding a limb up is costing you pressure on the wound, stop holding it
+up.
 
 **Do not remove an impaled object.** A knife, a stake, a length of rebar,
 a large splinter of wood. The object may be the only thing plugging the
@@ -550,8 +592,11 @@ trained providers: debris can be removed, but foreign bodies penetrating
 vital structures, the eye included, are left in place until the patient
 reaches surgical care.
 
-There is a narrow exception people ask about: an object obstructing the
-airway. That is a different emergency and not this guide's subject.
+Something blocking the airway, so that the person cannot breathe, is a
+different emergency and not this guide's subject: act at once, as
+"Choking" in [First Aid Until Help
+Arrives](first_aid_until_help_arrives.md) shows, and have somebody call
+for help.
 
 **Do not put a tourniquet over a joint.** Covered above, and repeated
 here because it is a specific thing people do when the wound is on a
@@ -572,6 +617,8 @@ document is split.
 would have handled**, and equally, do not spend five minutes proving that
 pressure will not work on an arterial limb bleed that is obviously
 winning. The sequence is pressure, and escalate when pressure is losing.
+A limb that is partly or completely severed is the one exception:
+tourniquet at once, with no trial of pressure.
 
 ## After the bleeding stops
 
@@ -585,7 +632,7 @@ injury is on the first aid guidance's list of reasons to seek medical
 help immediately, and so is any suspicion of internal bleeding or shock.
 Controlled bleeding is a pause, not a resolution. The person still needs
 to be seen, the wound still needs proper cleaning and closure decisions,
-and blood already lost still has to be made up.
+and blood already lost still has to be made up in hospital.
 
 **Lie them down.** Laying the person flat reduces the chance of fainting,
 because it improves blood flow to the brain. Where the bleeding is
@@ -593,7 +640,8 @@ severe, the first aid guidance adds raising the feet about twelve inches,
 thirty centimetres, and keeping the injured part still. There is an
 important exception in the same guidance: if there has been a head, neck,
 back or leg injury, do not move the person, because moving them can make
-that injury worse. When in doubt between positioning them nicely and not
+that injury worse. A leg that is bleeding badly is an injured leg, so do
+not raise that person's feet (our reading). When in doubt between positioning them nicely and not
 moving a possible spinal injury, do not move them.
 
 **Keep them warm, and take this far more seriously than it sounds.** This
@@ -630,15 +678,17 @@ The hypothermia guideline adds the details that matter outdoors: minimise
 exposure to cold ground, wind and air, and put insulation material
 between the person and any cold surface as soon as possible. Replace wet
 clothing with dry clothing or another thermal barrier such as a sleeping
-bag, and if you cannot, wrap an impermeable vapour layer around them
-instead and leave it until they are somewhere warm. Do not leave somebody
+bag, and if you cannot, wrap an impermeable vapour layer (a plastic sheet, for
+example) around them instead and leave it until they are somewhere warm. Keep their face clear
+of it (general practice). Do not leave somebody
 lying on a cold concrete floor in a cut-open shirt because it is July.
 
 That same guidance contains one counterintuitive detail worth knowing if
 a tourniquet is on: it directs that the limb below the tourniquet be left
 exposed and allowed to stay cooler than the body core, because that
 increases the likelihood of preserving the limb while its blood supply is
-cut off. Warm the person; do not warm the tourniquetted limb.
+cut off. Warm the person; do not warm the limb below the tourniquet, and
+do not put ice on it either (general practice).
 
 **Stay with them and keep watching.** Shock develops. Somebody who was
 lucid five minutes ago and is now vague and grey has deteriorated, and
@@ -678,7 +728,12 @@ drops as the volume of fluid going through goes up.
 ### What liquid
 
 This is the question people agonise over, and it is the one with the most
-evidence behind it. The short answer is that clean tap water is fine.
+evidence behind it. The short answer is that clean tap water is fine,
+where the tap water is safe to drink; where it is not, boil it for at
+least three minutes and let it cool first (below). A bite or a scratch
+from an animal is the exception: do not wait for water to boil and cool,
+wash at once with soap and whatever running water you have (our reading of
+the rabies guidance below).
 
 - **Emergency department trials found no meaningful difference.** A
   multicentre trial of adults with simple lacerations requiring closure
@@ -752,7 +807,8 @@ damage and with driving bacteria deeper into the tissue. For moderate
 wounds it suggests low pressure, under 6 psi, from a bulb syringe or a
 bottle with holes punched in the cap. For large wounds it says bluntly
 that any large container may be used to pour water onto the wound while
-gently scrubbing it.
+gently scrubbing it. (That is for trained medics. Do not do it to a large
+wound yourself; see the end of this section.)
 
 **A conflict between two sources, reported rather than resolved.** That
 same military guidance says a 19-gauge catheter on a 35 millilitre
@@ -776,7 +832,7 @@ the needle there, it is not the thing to agonise over at a sink.
 ### In practice, at home
 
 Wash your hands. Irrigate the wound generously with clean running water,
-aimed into it, for long enough that nothing more comes out. Wash the
+aimed into it, for long enough that no more dirt comes out. Wash the
 surrounding skin with mild soap and water. For a puncture, the first aid
 guidance specifies rinsing for five minutes under running water and then
 washing with soap, and that is a good floor for anything deeper than a
@@ -836,7 +892,9 @@ human skin cells found povidone iodine, chlorhexidine and ethanol the
 most cytotoxic of those tested, with povidone iodine reducing fibroblast
 viability to zero and blocking the cells' migration across a scratch,
 which is the laboratory stand-in for a wound closing. Dilute sodium
-hypochlorite was the least damaging of that set. State the limits
+hypochlorite was the least damaging of that set, which is no reason to
+use it: it is the chemical in household bleach, and bleach does not go on
+a wound at home (general practice). State the limits
 honestly: cultured cell lines, not people, and hydrogen peroxide was not
 among the agents tested. A clinical reference makes the same point
 practically for povidone iodine, saying it should be used on the wound
@@ -856,6 +914,22 @@ that thorough wound cleansing alone, without vaccine or other treatment,
 markedly reduces the likelihood of developing rabies. So for a possible
 rabies exposure the calculus reverses, and the washing itself is one of
 the most valuable things you will ever do with a tap.
+
+**Washing is not enough on its own.** Wash with soap and water for at
+least 15 minutes (the CDC's travel advice above says 20), at once, and
+then go straight for medical help: within the hour if you can (our
+reading), never some time this week. You cannot tell by looking whether an
+animal has rabies (general practice), so a dog or cat that seems healthy
+counts. If the bite is bleeding heavily, stop the bleeding first and leave
+the washing to the hospital (our reading), and tell them that an animal
+did it. The World Health Organization says that a bite, a scratch (even
+one that does not bleed), or an animal's spit in a wound or in the eyes,
+nose or mouth, needs the rabies vaccine immediately if the animal may have
+rabies, and that once symptoms appear rabies is fatal in 100 percent of
+cases. For the worst exposures, any bite or scratch that breaks the skin
+among them, it adds rabies immunoglobulin, so ask about it. The CDC says
+the treatment is highly effective if you get it as soon as possible,
+before any symptom. In much of the world the animal is a dog.
 
 **Antibacterial ointment is a different thing, and the distinction is
 easy to lose.** The first aid guidance for minor cuts and punctures ends
@@ -878,7 +952,8 @@ patients irrigated with a castile soap solution had a higher reoperation
 rate than those irrigated with saline, 14.8 percent against 11.6 percent.
 That is about putting a soap solution through a surgical wound, not about
 washing your skin, but it is a reason not to improvise additives into a
-wound flush. Plain water does the work.
+wound flush. Plain water does the work (except for a bite or a scratch
+from an animal: that needs soap and water).
 
 **Things people put on wounds that are not treatments.** Butter, oil,
 toothpaste, ash, cobwebs, chewing tobacco, raw flour. None of these
@@ -944,8 +1019,8 @@ confounding factors.
 than the clock.** In that 2,663-patient study the independent predictors
 of infection were diabetes, a laceration longer than 5 centimetres, a
 location other than the head and neck, and moderate or heavy
-contamination. Note that three of the four are properties of the wound
-and the person, not of the time elapsed. Military guidance makes the same
+contamination. Note that all four are properties of the wound and the
+person, not of the time elapsed. Military guidance makes the same
 ordering: its window for closing a laceration is under 12 hours, extended
 to 24 for the face or scalp, but the conditions attached to it are that
 the wound is clean, has minimal tissue loss, needs minimal cleaning out,
@@ -1006,14 +1081,16 @@ It also reports that nearly a third of bites to the hand become infected.
 A cat bite is the worst combination this guide describes: a puncture,
 carrying saliva, often on a hand, and looking like nothing.
 
-**Wound closure strips and glue at home.** For a clean, shallow, straight
+**At home: where wound closure strips will do, and why not glue.** For a clean, shallow, straight
 cut with edges that fall together on their own, in a low-tension area,
-adhesive strips are a reasonable home measure. Two cautions. First, they
+sterile wound closure strips (not household sticky tape) are a reasonable home measure. Two cautions. First, they
 follow the same logic as stitches, so strips over a puncture or a bite
 are the same mistake as sutures over one. Second, do not pull the edges
 together under tension. Absence of tension is one of the conditions the
 guidance names for a wound being closable, and a closure fighting to stay
-shut will fail and will scar worse than leaving it alone.
+shut will fail and will scar worse than leaving it alone. Leave glue to
+the people who close wounds for a living, and never use household glue
+(general practice).
 
 **Stitching a wound yourself is not covered here, deliberately.** It is a
 procedure with a skill floor and a judgement floor, and the judgement
@@ -1045,8 +1122,9 @@ who has had a complete primary series of three or more doses:
   **5 or more years** ago.
 
 That is the whole rule for the vaccinated majority, and it is why the
-routine advice is a booster every ten years: a dirty wound halves the
-interval, so a person who is current at five years is covered either way.
+routine advice in the United States is a booster every ten years (many
+countries do not give adults one, so do not assume that you are covered;
+general practice): a dirty wound halves the interval, so a person who is current at five years is covered either way.
 
 **A tetanus-prone wound is defined by more than dirt, and this is the
 part people get wrong.** The CDC's examples of wounds that are not "clean
@@ -1058,17 +1136,22 @@ wounds. A clean-looking nail puncture with no visible dirt at all is
 tetanus-prone because it is deep and airless, and a burn is tetanus-prone
 because of the dead tissue, not because of contamination.
 
-**If you cannot remember when your last tetanus shot was, that is the
-answer.** People with an unknown or incomplete vaccination history, and
+**If you cannot remember when your last tetanus vaccine was, treat your
+history as unknown.** An injection of antitoxin or immune globulin given
+after an injury is not a vaccine and does not count. People with an unknown or incomplete vaccination history, and
 those never vaccinated, are in the group the CDC says needs tetanus
 immune globulin in addition to the vaccine for a dirty or major wound,
 which is a stronger intervention and a good reason not to guess about
-your own history. Immune globulin is never indicated for a clean minor
-wound.
+your own history. The CDC adds people with HIV or a severe
+immunodeficiency to that group. For a clean, minor wound, someone whose
+history is unknown or incomplete still needs the vaccine; immune globulin
+is never indicated for a clean minor wound.
 
 **Two things tetanus prevention is not.** It is not a reason to delay
 cleaning the wound, and the CDC's guidance puts cleaning first: clean all
-wounds, remove dirt and foreign material, remove dead tissue. And it is
+wounds, remove dirt and foreign material, remove dead tissue. (That is
+written for clinicians. At home, rinse out what washes loose, and leave
+what is stuck in the wound to them.) And it is
 not something antibiotics substitute for. The CDC states that
 antibiotics, topical or systemic, are not recommended for tetanus
 prevention.
@@ -1089,7 +1172,7 @@ swelling, throbbing, and pus or cloudy tan, green or yellow drainage that
 may smell bad. A wound producing more discomfort each day rather than
 less is infected until shown otherwise. Home wound care guidance gives a
 temperature threshold for calling somebody: 100.5 degrees F, 38 degrees
-C, or higher.
+C, or higher. That is the fever meant in the list below.
 
 **The findings that mean go now, not tomorrow:**
 
@@ -1111,8 +1194,8 @@ C, or higher.
   in 5 people died from it. It names cuts and scrapes, puncture wounds,
   burns, insect bites and surgical wounds among the ways the bacteria get
   in, and says to see a healthcare provider right away, particularly
-  after an injury or surgery. If the pain and the appearance disagree,
-  believe the pain.
+  after an injury or surgery. If it hurts far more than it looks as if it
+  should, believe the pain.
 - **Confusion, a racing heart, breathlessness, clammy skin, or extreme
   pain or discomfort.** The CDC lists these among the signs of sepsis,
   which it describes as the body's extreme response to an infection and a
@@ -1129,7 +1212,10 @@ tier is the emergency.
 
 ## What you cannot manage at home
 
-Hand this over. Not eventually, now.
+Hand this over. Not eventually, now. The first three are for an ambulance.
+So is any wound of the abdomen, pelvis, groin, neck or chest that is more
+than a scratch, and an infected wound in somebody who is confused or short
+of breath. The rest are to be seen the same day (our reading).
 
 - **Bleeding you could not control, or that needed a tourniquet.** On the
   first aid guidance's list of reasons to seek help immediately.
@@ -1140,10 +1226,11 @@ Hand this over. Not eventually, now.
   emergency call: the person cannot feel the injured area, or it does not
   work right. Numbness means a nerve, and an inability to bend or
   straighten something means a tendon. Both need repair, both are
-  time-sensitive, and neither heals by being bandaged. Test it
-  deliberately: ask the person to move each joint beyond the wound
-  against gentle resistance, and ask whether the skin beyond it feels
-  normal.
+  time-sensitive, and neither heals by being bandaged. Once the bleeding
+  has stopped, and only if nothing is stuck in the wound, no bone may be
+  broken and no tourniquet is on, test it deliberately: ask the person to
+  move each joint beyond the wound against gentle resistance, and ask
+  whether the skin beyond it feels normal.
 - **Deep wounds of the hand, wrist, or foot.** The hand packs tendons,
   nerves, arteries and joints into almost no space, so a cut that looks
   minor on the surface can have divided something underneath, and the
@@ -1158,8 +1245,10 @@ Hand this over. Not eventually, now.
   because these are the ones that may need stitches and the closure
   window is finite.
 - **Any bite, human or animal**, and any possible rabies exposure, where
-  washing the wound thoroughly is itself one of the most effective things
-  you can do while arranging care.
+  washing the wound thoroughly with soap and water for at least 15 minutes
+  is itself one of the most effective things you can do while arranging
+  care. If the animal may have rabies, go as soon as you have washed it: the
+  vaccine has to come before any symptom.
 - **Punctures from a nail, a fishhook, or a rusty object**, and stepping
   on a nail specifically.
 - **Anything with material stuck in it**, or where part of the object
@@ -1173,7 +1262,8 @@ Hand this over. Not eventually, now.
   or with a weakened immune system.** Diabetes was one of the strongest
   independent predictors of laceration infection in the study above, and
   it roughly tripled the odds.
-- **An uncertain tetanus history with a tetanus-prone wound.**
+- **A tetanus-prone wound, if your tetanus vaccinations are unknown or
+  incomplete, or the last dose was five or more years ago.**
 
 ## Antibiotics: why this guide will not give you one
 
@@ -1197,8 +1287,8 @@ The three practical reasons this matters to you:
 - **An antibiotic does not fix a wound that needed cleaning or opening.**
   For an infected wound, the guidance's first instructions are
   mechanical: take the dressings off, inspect it, reopen it if it was
-  closed, and get the pus and dead tissue out. Antibiotics come alongside
-  that. Taking a tablet instead is treating the part that is easiest to
+  closed, and get the pus and dead tissue out. That is work for a
+  clinician, not for you at home. Antibiotics come alongside that. Taking a tablet instead is treating the part that is easiest to
   treat.
 - **The wrong antibiotic is worse than none**, because it delays. Days
   spent watching a spreading infection fail to respond to a leftover
@@ -1372,8 +1462,8 @@ could not be read, that is stated rather than worked around.
   settings; and the antibiotic regimens this guide deliberately does not
   reproduce.
   https://jts.health.mil/assets/docs/cpgs/Wound_Management_PFC_24_Jul_2017_ID62.pdf
-- Joint Trauma System. Damage Control Resuscitation, CPG ID 18, 12 July
-  2019. Source of: hypothermia being multifactorial with causes including
+- Joint Trauma System. Damage Control Resuscitation, CPG ID 18, 12
+  July 2019. Source of: hypothermia being multifactorial with causes including
   cold exposure, significant blood loss and shock; that it occurs even
   when ambient temperatures are elevated; covering wounds and using space
   blankets and avoiding or treating shock; and leaving the limb distal to
@@ -1413,6 +1503,17 @@ could not be read, that is stated rather than worked around.
   povidone-iodine where available; and that thorough wound cleansing
   alone markedly reduces the likelihood of developing rabies.
   https://www.cdc.gov/rabies/hcp/clinical-care/post-exposure-prophylaxis.html
+- Centers for Disease Control and Prevention. Rabies Prevention and
+  Control, 1 July 2025, read on 23 December 2026. Washing for 15 minutes;
+  treatment highly effective as soon as possible after exposure, and most
+  people who need the vaccine and do not get it before symptoms die.
+  https://www.cdc.gov/rabies/prevention/index.html
+- World Health Organization. Rabies, fact sheet, 17 September 2026, read
+  on 23 December 2026 (copyrighted, facts restated). Fatal in 100 percent
+  of cases once symptoms appear; washing for at least 15 minutes; immediate
+  vaccination for scratches, bites and an animal's saliva on broken skin or
+  mucous membranes; dogs behind 99 percent of human cases.
+  https://www.who.int/news-room/fact-sheets/detail/rabies
 - Centers for Disease Control and Prevention, Yellow Book. Zoonotic
   Exposures: Bites, Scratches, and Other Hazards. Washing a bite or
   scratch with soap and running water for at least 20 minutes.
@@ -1670,9 +1771,9 @@ restated in our own words.
   both very low certainty, and the benefits and harms of primary closure
   for mammalian bites remain uncertain.
   https://pmc.ncbi.nlm.nih.gov/articles/PMC6894945/
-- Eliya-Masamba, M.C., and Banda, G.W., and others, as summarised in the
-  systematic review of wound age and infection: Impact of wound age on
-  infection rate of simple lacerations. *Injury*, 2012. Four trials,
+- Zehtabchi, S., Tan, A., Yadav, K., Badawy, A., and Lucchesi, M. The
+  impact of wound age on the infection rate of simple lacerations repaired
+  in the emergency department. *Injury*, 43(11), 2012. Four trials,
   3,724 patients; the existing evidence supports neither a golden period
   nor a role for wound age in the infection rate of simple lacerations.
   Abstract read through the NLM service above; PMID 22424703.
@@ -1696,6 +1797,17 @@ restated in our own words.
 
 ### What could not be sourced
 
+- **Lines marked in the text as general practice or our reading.** They
+  are this guide's own judgement, or what is commonly taught, with no page
+  of their own behind them: when to stop pressing and make a tourniquet if
+  you are alone, the order of knots in an improvised one, which wounds at
+  the neck and pelvis can be packed, not raising the feet of someone whose
+  leg is injured, no ice on the limb, keeping a blanket or foil off the
+  face, washing a bite at once with whatever running water there is,
+  leaving the washing of a heavily bleeding bite to the hospital, not
+  judging an animal by its looks, getting help within the hour for a bite,
+  keeping bleach and household glue off a wound, that many countries give
+  adults no tetanus booster, and who should be seen the same day.
 - **That a correctly applied tourniquet is painful.** Stated in the text
   as an observation, because none of the federal materials opened here
   says it in those words. What they do say, and what the guide relies on
@@ -1704,7 +1816,7 @@ restated in our own words.
 - **An instruction to bystanders to loosen a tourniquet.** This one
   resolved in the guide's favour: the Uniformed Services University's
   public page tells the bystander to leave the tourniquet in place until
-  medical professionals arrive, so "leave it alone" is sourced and not
+  medical professionals arrive, so leaving it in place is sourced and not
   merely inferred. What is still absent from every source opened here is
   any mention of the old folk practice of periodically loosening one, in
   either direction.

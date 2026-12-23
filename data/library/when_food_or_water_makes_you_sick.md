@@ -47,13 +47,16 @@ says when you need one.
 
 Most of these illnesses pass in a day or a few days with rest and
 fluids. The signs below mean an illness is not passing, or that the
-person who has it cannot safely wait.
+person who has it cannot safely wait. Where this guide says to call or talk
+with a doctor and you have none to ring, go to a hospital, and at night to
+its emergency department (general practice).
 
 **See a doctor.** The CDC's list for food poisoning:
 
 - bloody diarrhoea;
-- diarrhoea that lasts more than 3 days;
-- a fever over 102 F;
+- diarrhoea that lasts more than 3 days (act sooner than that: after 2 days
+  for an adult, 1 day for a child, at once for a baby; see below);
+- a fever over 102 F (in a baby, any fever; see below);
 - vomiting so often that you cannot keep liquids down;
 - signs of dehydration, which the CDC lists as not urinating much, a dry
   mouth and throat, and feeling dizzy when standing up.
@@ -75,7 +78,8 @@ their doctor (restated). And the CDC, on antibiotics and antifungals: "If
 you have been taking these drugs, tell your doctor if you have three or
 more diarrhea episodes in 24 hours."
 
-**Babies and young children: sooner.** NIDDK says to talk with a doctor
+**Babies and young children: sooner. A baby under 12 months with diarrhoea
+goes to a doctor right away; do not wait out the day.** NIDDK says to talk with a doctor
 right away if a baby or child has diarrhoea lasting more than a day, any
 fever in a baby or a high fever in an older child, frequent loose
 stools, or, in a baby, refuses to eat or drink anything for longer than a
@@ -104,7 +108,8 @@ a fever and feel more tired and achy than usual."
   swallowing or breathing, muscle weakness or difficulty moving the
   eyes:** botulism. The CDC: "Botulism is a medical emergency. If you or
   your child has signs and symptoms of botulism, immediately see your
-  doctor or go to the emergency room. Do not wait." **In a baby the
+  doctor or go to the emergency room. Do not wait." If breathing or
+  swallowing is hard, call an ambulance (our reading). **In a baby the
   CDC's signs are different:** constipation, poor feeding, drooping
   eyelids, pupils slow to react to light, a face with less expression
   than usual, and a weak cry that sounds different from usual. Honey can
@@ -117,13 +122,22 @@ a fever and feel more tired and achy than usual."
   red, swollen, painful, warm or leaking. These are the CDC's signs of a
   *Vibrio* bloodstream or wound infection: "Immediately see your doctor
   or go to the emergency room if you have symptoms of a Vibrio
-  bloodstream or wound infection. Do not wait."
+  bloodstream or wound infection. Do not wait." You cannot judge low blood
+  pressure at home, so after raw shellfish or a wound in sea water, go with
+  a fever and chills alone (our reading).
 - **A stiff neck, confusion, loss of balance or seizures** with fever:
   the CDC lists these among the signs of *Listeria* that has spread
-  through the body. Get medical help at once (our reading).
-- **Someone hard to wake, confused or fainting:** call 911 (general
-  practice). [First Aid Until Help Arrives](/library#first-aid-until-help-arrives)
-  covers what to do while you wait.
+  through the body. Get medical help at once, and call an ambulance for
+  confusion or a seizure (our reading).
+- **Someone hard to wake, confused, fainting, having a seizure or
+  struggling to breathe:** call 911, or your own ambulance number outside
+  the United States (general practice). In mainland China that is 120, and
+  its National Health Commission names food poisoning among the things to
+  call it for, so there you can call 120 for any sign in this list (our
+  reading).
+  [First Aid Until Help Arrives](/library#first-aid-until-help-arrives) covers
+  what to do while you wait, and has the numbers for Hong Kong, Macao,
+  mainland China, Singapore and Taiwan.
 
 ## What these illnesses are
 
@@ -228,7 +242,8 @@ norovirus can lead to dehydration "especially in young children, older
 adults, and people with other illnesses," and the FDA calls dehydration
 its most common complication.
 
-For these groups, the same food is a different decision. The CDC's list
+For these groups, the same food is a different decision: a risk somebody
+else might take is one for them to leave alone. The CDC's list
 of riskier foods is raw or undercooked poultry, meat, seafood or eggs;
 raw or undercooked sprouts; unwashed fruit and vegetables; cut melon;
 unpasteurised milk, juice, cider or soft cheese; and raw dough or batter
@@ -280,7 +295,8 @@ they pass (our reading).
 5. **Older adults, and people with a weak immune system, diabetes, kidney
    disease or another health condition:** NIDDK says to talk with a doctor
    before drinking an oral rehydration solution, because a particular
-   solution or amount may suit them better.
+   solution or amount may suit them better. Until you reach one, do not let
+   them go without: small sips of water or clear broth (our reading).
 6. **Other drinks.** For a mild illness, NIDDK lists water, broths and
    sports drinks for adults, and the CDC says sports drinks and other
    drinks without caffeine or alcohol can help with mild dehydration,
@@ -348,21 +364,34 @@ The CDC's steps, in order:
 2. Disinfect the area, following the product's label. The CDC's bleach
    solution is 5 to 25 tablespoons of household bleach (5 to 8 percent)
    per gallon of water, or use a product registered by the EPA as
-   effective against norovirus.
-3. Leave the bleach on for at least 5 minutes.
+   effective against norovirus. Those are American measures: 75 to 370
+   millilitres of bleach to 3.8 litres of water. Bleach is sold in other
+   strengths elsewhere, so read the label for its strength and for what it
+   says to use (general practice).
+3. Leave the mixed solution on for at least 5 minutes.
 4. Clean the whole area again with soap and hot water.
 5. Wash the laundry, take out the rubbish, and wash your hands.
 
 **Bleach safely.** The CDC: "Never mix bleach with ammonia or other
-cleaners. This will produce a poisonous gas." Open windows and doors for
+cleaners. This will produce a poisonous gas." Toilet bowl cleaners are the
+ones most likely to be in the same room: many are acids, and bleach mixed
+with an acid gives off chlorine gas (Washington State Department of
+Health). If the two have been mixed, or a sharp smell catches your throat,
+leave the room for fresh air at once, and call an ambulance for anyone who
+is struggling to breathe (general practice). Open windows and doors for
 fresh air while you use it (CDC), and keep children and pets out of the
 room until it is done (general practice). Keep the bottle and the mixed
 solution out of children's reach, as HRSA, which funds the Poison Help
 line, says of every household cleaner. If it splashes in someone's eyes,
-rinse them with running water for 15 to 20 minutes (HRSA). For a splash
-in the eyes or a mouthful swallowed, call Poison Help, 1-800-222-1222, or
-911 if the person is unconscious, struggling to breathe or having a
-seizure ([First Aid Until Help Arrives](/library#first-aid-until-help-arrives)).
+rinse them with running water for 15 to 20 minutes (HRSA). Start
+rinsing first, and call for help while you rinse, or have somebody else
+call (our reading). For a mouthful swallowed, call for help at once, and do
+not make them vomit (general practice). In the United
+States that is Poison Help, 1-800-222-1222, or 911 if the person is
+unconscious, struggling to breathe or having a seizure; in mainland China
+it is 120 for any poisoning. [First Aid Until Help
+Arrives](/library#first-aid-until-help-arrives) has the numbers of Hong Kong,
+Macao, Singapore and Taiwan too.
 
 **Laundry.** The CDC: take off and wash soiled clothes and bedding at
 once, wearing gloves; handle them without shaking them; wash with
@@ -388,8 +417,8 @@ Fridge](/library#cold-storage-without-a-fridge).
   food thermometer." The CDC's temperatures: 145 F for whole cuts of
   beef, veal, lamb and pork, then a 3-minute rest; 145 F for fish with
   fins, or until the flesh is opaque and separates easily with a fork;
-  160 F for ground meats; 165 F for all poultry, and for leftovers and
-  casseroles. Wild game is not on that list: cook it to 165 F, as
+  160 F for ground meats other than poultry; 165 F for all poultry, ground
+  or whole, and for leftovers and casseroles. Wild game is not on that list: cook it to 165 F, as
   [Salting, Curing and Smoking](/library#salting-curing-and-smoking) explains
   from the CDC.
 - **Chill.** Perishable food goes in the refrigerator within 2 hours, or
@@ -426,15 +455,16 @@ it is dangerous to confuse them (our reading).
   the rule.
 - **Germs: *Vibrio* and norovirus.** These the cooking does deal with.
   The CDC says *Vibrio* bacteria live naturally in coastal water and are
-  found in higher numbers from May to October, when the water is warmer,
-  and that most people with vibriosis got it from eating raw or
+  found in higher numbers from May to October in the United States, when
+  the water is warmer, and that most people with vibriosis got it from eating raw or
   undercooked shellfish, oysters above all. Its norovirus advice is to
   cook oysters and other shellfish thoroughly, to at least 145 F, and not
   to rely on a quick steam: "Quick steaming processes will not heat foods
   enough to kill noroviruses." The CDC's advice for everyone is not to
   eat raw or undercooked oysters or other seafood, and it says this
   matters most for people at higher risk. A clam or an oyster in its
-  shell cannot take a thermometer, so use the CDC's times instead: throw
+  shell cannot take a thermometer, so use the CDC's times instead (boil
+  rather than steam if you can, for the reason below): throw
   away any whose shells are open before cooking; boil them until the
   shells open and then 3 to 5 minutes more, or put them in a steamer that
   is already steaming and cook them 4 to 9 minutes more; eat only those
@@ -488,7 +518,9 @@ feet, boil for 3 minutes. And from the CDC's page:
   if it has a sanitising cycle or a final rinse of at least 150 F. By
   hand, wash and rinse as usual in hot water, then soak the dishes for at
   least a minute in 1 teaspoon of unscented household liquid bleach per
-  gallon of warm water, and let them air dry completely. Sanitise all
+  gallon of warm water, and let them air dry completely. (That is the
+  American amount for American bleach. With any other product, follow what
+  its own label says for dishes, rinsing included; general practice.) Sanitise all
   baby bottles.
 - Pets get bottled or boiled water; plants and the garden can have tap
   water.
@@ -516,8 +548,9 @@ Hygiene](/library#handwashing-and-hygiene) shows how to make one and why
 washing water need not be drinking water). And if the power is out too,
 the refrigerator
 keeps food cold for about 4 hours unopened and a full freezer about 48
-hours, and perishable food that has been above 40 F for 4 hours or more
-is thrown out (FDA; [Cold Storage Without a
+hours, and perishable food in it that has been above 40 F for 4 hours or
+more is thrown out (food left out in the room still has only the 2 hours
+above, or 1 hour when it is above 90 F) (FDA; [Cold Storage Without a
 Fridge](/library#cold-storage-without-a-fridge) has the rest).
 
 ## Telling someone about it
@@ -534,7 +567,9 @@ investigators trace a food.
 In Kitsap County the local health department is the Kitsap Public Health
 District. Its website has a page for reporting a public health concern,
 and its telephone number is 360-728-2235 (both checked on 5 October
-2026). For a life-threatening emergency, call 911 instead.
+2026). That is for people in that county; elsewhere, look up your own health
+department. For a life-threatening emergency, call 911 instead, or your own
+ambulance number.
 
 ## Worked example: a stomach bug in a Silverdale house
 
@@ -585,12 +620,15 @@ with bottled or boiled water.
 
 ## Know where your own work stops
 
-- **Any sign in the first section** goes to a doctor, or to 911.
+- **Any sign in the first section** goes to a doctor, and for someone hard
+  to wake, confused, fainting, having a seizure or struggling to breathe, to
+  the ambulance (911 in the United States).
 - **A baby under 12 months with diarrhoea** goes to a doctor right away
   (NIDDK).
-- **Medicines**, antibiotics and anti-diarrhoea drugs included, are a
-  healthcare provider's call for anyone with fever, bloody diarrhoea, or
-  a child (CDC, NIDDK).
+- **Medicines.** Whether antibiotics are needed is a doctor's decision for
+  everyone. Ask a healthcare provider before an anti-diarrhoea drug too, and
+  do not use one on your own for a child or anyone with a high fever or
+  bloody diarrhoea (CDC, NIDDK).
 - **Whether a well or spring is safe to drink from** is a laboratory's
   question ([Testing Water](/library#testing-water)).
 - **A suspected outbreak** belongs to the health department.
@@ -623,7 +661,8 @@ the sick away from the cooking.
 
 ## How the game models it
 
-The game has one illness that comes from food, and none from water.
+The game has two illnesses that come from food, Food Poisoning and
+Botulism, and none from water.
 
 - **Food Poisoning.** Eating a spoiled food always gives it, and some
   foods eaten as they are carry a chance of it: raw meat 40 percent, raw
@@ -652,7 +691,20 @@ The game has one illness that comes from food, and none from water.
   (`data/medical/illnesses.ron`, `data/status_effects.csv`,
   `crates/humanity-systems/src/illness.rs`, `crates/humanity-systems/src/food.rs`). If it does kill you,
   the death screen says "dehydration from Food Poisoning".
-- **What to drink.** While you are ill, a drink of oral rehydration
+- **Botulism, the rare and serious one.** It comes only from a low-acid
+  food in a jar that was not canned by the tested pressure process. Eating
+  from such a jar gives it half the time, a chance that is the game's own
+  choice, and the game tells you what it is. Drinking does not help it. In
+  Realistic it slows you to half speed and takes your health hour by hour,
+  and untreated it kills you in about four days of game time; in
+  Forgiving it is shorter and milder and never kills. A medbay treats it
+  at once (General Services has one: stand in it and choose Get treated).
+  In real life it is an emergency for a hospital, as this guide says above
+  (`data/medical/illnesses.ron`, `data/food_system.ron`,
+  `crates/humanity-systems/src/food.rs`,
+  `crates/humanity-systems/src/medbay.rs`). [Why Canning Has
+  Rules](/library#why-canning-has-rules) explains the jars.
+- **What to drink.** While you have Food Poisoning, a drink of oral rehydration
   solution puts back all of its water, plain water and most other drinks
   three quarters of theirs, and sugary or caffeinated drinks (juice, the
   energy drink, coffee and tea) half. That is the guidance in this guide
@@ -661,7 +713,9 @@ The game has one illness that comes from food, and none from water.
   Rehydration Salts, and the trading post sells more. Mix one into a
   litre of drinking water, from your pack or the home's tap, with the
   Mix Oral Rehydration Solution recipe in the Avatar page's Crafting section (Chemistry, by hand, no
-  skill needed). The litre keeps 24 hours, as the WHO's packet says, and
+  skill needed). (The litre is for the game's sachet. Real ones differ, and
+  too much or too little water is a mistake that matters, so use the amount
+  printed on yours.) The litre keeps 24 hours, as the WHO's packet says, and
   after that it counts as spoiled like any food (`data/items.csv`,
   `data/recipes.csv`, `data/world/player.ron`, `data/trade_goods.ron`,
   `data/food_system.ron`). There is no recipe for the salts themselves,
@@ -700,12 +754,14 @@ The game has one illness that comes from food, and none from water.
 - **Nobody catches it from anyone.** Illness does not pass between
   people, and the game's catalogue of illnesses, from a cold to
   parasites, is not given to anyone (`data/status_effects.csv`).
-- **No doctor and no danger signs.** Your Hydration bar is the only
-  sign you get. There is no doctor to call, no hospital and no fluids
-  through a vein: drinking is the whole treatment.
+- **No doctor and no danger signs.** With Food Poisoning, your Hydration
+  bar is the only sign you get. There is no doctor to call, no hospital and
+  no fluids through a vein: drinking is the whole treatment. (The medbay
+  treats Botulism, not this.)
 - **Under the default settings.** The game starts in the Normal play
   mode, and the raw-food chances and Food Poisoning are the same in every
-  play mode; the Illness setting starts at Forgiving. The illness runs on
+  play mode; the Illness setting starts at Forgiving, and Off means no
+  illness at all. The illness runs on
   the game clock, so at the default Realistic time speed its days are
   real days, and a night asleep in a bed moves it along with the rest of
   the night. Your health and the conditions on you are saved with your
@@ -808,7 +864,7 @@ were read on 5 October 2026.
   emergency."; calling the doctor for diarrhoea or vomiting lasting more
   than 2 days; extra fluids for children, "Do not wait.";
   anti-diarrhoeal medicine and antibiotics, and when not to use them).
-  https://www.cdc.gov/ecoli/about/index.html,
+  https://www.cdc.gov/ecoli/about/index.html and
   https://www.cdc.gov/ecoli/signs-symptoms/index.html and
   https://www.cdc.gov/ecoli/treatment/index.html
 - Centers for Disease Control and Prevention. *About Antimicrobial
@@ -890,6 +946,15 @@ were read on 5 October 2026.
   September 2024 ("Never mix bleach with ammonia or other cleaners. This
   will produce a poisonous gas."; opening windows and doors for fresh
   air). https://www.cdc.gov/mold-health/about/index.html
+- Washington State Department of Health. *Dangers of Mixing Bleach with
+  Cleaners*, read on 23 December 2026 (copyrighted, facts restated: bleach
+  mixed with an acid gives off chlorine gas; acids in some toilet bowl
+  cleaners, drain cleaners, rust removers, glass cleaners and vinegar).
+  https://doh.wa.gov/community-and-environment/contaminants/bleach-mixing-dangers
+- National Health Commission of China. When to call 120, republished by the
+  Beijing government, 13 July 2026, read 23 December 2026, in Chinese (every
+  kind of poisoning, food poisoning named among them).
+  https://www.beijing.gov.cn/fuwu/bmfw/sy/jrts/202607/t20260713_4759730.html
 - Environmental Protection Agency. *Emergency Disinfection of Drinking
   Water*, last updated 24 February 2026 (a rolling boil for at least one
   minute, three minutes above 5,000 feet).
@@ -1002,9 +1067,17 @@ where each piece lives now.*
 
 ### Labelled in the text as general practice or our reading, not sourced
 
-- Getting medical help at once for the invasive *Listeria* signs;
-  calling 911 for someone hard to wake, confused or fainting; that very
+- Going to a hospital when you have no doctor to ring; getting medical
+  help at once for the invasive *Listeria* signs; an ambulance for trouble
+  breathing or swallowing in botulism; going with a fever and chills alone
+  after raw shellfish; calling 911 for someone hard to wake, confused,
+  fainting, having a seizure or struggling to breathe; that very
   fast illness usually means a poison made in the food.
+- Sips of water or broth for an older adult until a doctor is reached;
+  leaving the room when cleaners have been mixed; rinsing a splashed eye
+  first and calling while you rinse; not making somebody vomit who has
+  swallowed bleach; calling 120 in mainland China for any of the signs; the label's own amount for
+  dishes with bleach that is not American.
 - Mixing oral rehydration solution exactly as the packet says, and the
   reading that the worse the diarrhoea, the more it should be the
   rehydration solution.

@@ -29,6 +29,9 @@ health guide's table goes by what is happening and not by the name of the servic
 The American numbers in both guides (911, 988, Poison Help) are not in this file: they come from the
 guides' own American sources, listed at their ends.
 
+**Someone in danger at sea:** Hong Kong 2233 7999, Macao 2872 6766, mainland China 12395, Singapore 6226 5539
+or 6325 2493, Taiwan 118 (M7, H4, O4, S5, T5). *Floating and Boats* has them in a table.
+
 Poison lines a member of the public may call: Taiwan (02) 2871-7121, 24 hours; mainland China
 010-83132345, hours not stated. **None confirmed for Hong Kong, Macao or Singapore.**
 
@@ -76,6 +79,23 @@ January 2021.
 [The police of Alxa High-tech Zone, on thepaper.cn](https://m.thepaper.cn/baijiahao_25891155), 3 January
 2024. We did not find the national rule it repeats on a page of the Ministry of Public Security.
 
+**M7. 12395 is the number for danger on the water.** "水上遇险求救电话（24小时）：12395"
+([Rizhao's maritime administration](https://www.sd.msa.gov.cn/art/2026/3/11/art_8718_1827952.html), 11
+March 2026). Shanghai's takes alarms from the public "通过“12395”水上遇险报警专用电话等渠道", from its
+rivers as well as the sea, in a room that keeps "24小时应急值守"
+([sh.msa.gov.cn](https://www.sh.msa.gov.cn/mtbd/79350.jhtml), 13 August 2021). Guangzhou's typhoon list gives 12395
+for the sea ([gz.gov.cn](https://www.gz.gov.cn/zt/fxbxaqdx/gg/content/post_9191468.html), 2 September
+2023). No page we read says that it answers in every city. 110 takes a drowning too (M6), so the guide gives
+both.
+
+**M8. 95598 is the electricity company's line, for a wire that has come down.** "请拨打电力服务热线95598", and
+stay "10米以外" from the wire, in the National Emergency Broadcasting's article with State Grid Beijing Electric
+Power, [carried by Guangming Online](https://m.gmw.cn/2026-08/01/content_1304541362.htm), 1 August 2026. The
+China Southern Power Grid, which serves the far south, uses the same number: "95598供电服务热线24小时受理客户咨询查询、故障报修和投诉举报"
+([csg.cn](https://www.csg.cn/xxgk/gdfw/fwcn/201811/t20181122_172953.html), its service commitments, at an
+address dated November 2018), and Guangzhou's typhoon list still gives it for a power fault (M7's list).
+For somebody hurt the number is still 120 (M1).
+
 ### Hong Kong
 
 **H1. 999 reaches the police, the fire brigade and the ambulance.** "The public can reach police, fire
@@ -97,6 +117,14 @@ It names the line "「情緒通」18111精神健康支援熱線".
 on WhatsApp since 4 November 2025:
 [info.gov.hk](https://www.info.gov.hk/gia/general/202511/04/P2025110400342.htm).
 
+**H4. The Maritime Rescue Co-ordination Centre is at 2233 7999, day and night.** "HK MRCC operates 7 x 24
+hours with a Marine Officer as the duty controller".
+[mardep.gov.hk](https://www.mardep.gov.hk/en/public-services/port-services/search-and-rescue/index.html),
+undated. The government's tips for boating send a vessel in distress first to the Vessel Traffic Centre,
+"either on V.H.F. (channel 02, 12, 14, 63, 67) or by telephone at 2233 7801 or 2233 7808", or to 2233 7999
+"immediately".
+[gov.hk](https://www.gov.hk/en/residents/transport/safetymeasuresandtips/safetyboating.htm), December 2024.
+
 ### Macao
 
 **O1. 119 and 120 reach the Fire Services Bureau, which carries the injured and the ill to hospital.**
@@ -113,6 +141,10 @@ people to "明愛24小時『生命熱線』", 28525222 in Chinese and 28525777 i
 own page gives 24 hours to the Chinese line only. The other: "星期日至二14：00-22：00,星期四至六10：00至18：00,(逢星期三及公眾假期不開放)"
 ([caritas.org.mo](https://www.caritas.org.mo/youth-and-community-service/213), 9 October 2019). The two
 disagree; we follow the page of the people who answer the phone. That line is for other languages, "以英語和葡萄牙語為主".
+
+**O4. A call from the sea goes to the Vessel Traffic Control Centre.** "VHF marine radio channel 16
+(156.800MHz), channel 10 (156.500MHz)" and "Telephone: (853) 2872 6766". The page does not say which hours.
+[gov.mo](https://www.gov.mo/en/services/ps-1823/ps-1823a/), updated 29 September 2026.
 
 ### Singapore
 
@@ -138,6 +170,11 @@ Ministry of Health's Office for Healthcare Transformation: "If you or someone cl
 immediate danger in Singapore, call 995."
 [letstalk.mindline.sg](https://letstalk.mindline.sg/pub/get-help), 13 June 2022.
 
+**S5. The rescue centre for the sea answers 24 hours a day.** Under "24-hour emergency contact": "VHF Channel
+16" and "Tel (+65) 6226 5539 or (+65) 6325 2493".
+[mpa.gov.sg](https://www.mpa.gov.sg/port-marine-ops/port-safety-security/search-rescue), updated 23 December
+2026.
+
 ### Taiwan
 
 **T1. 119 is the fire service, which also runs the ambulances.** It is the number for
@@ -159,7 +196,15 @@ immediate danger in Singapore, call 995."
 [wd.vghtpe.gov.tw](https://wd.vghtpe.gov.tw/CT/Fpage.action?muid=3&fid=1055), updated 29 August 2024. The
 site's poison lessons have a part for the public ("民眾版").
 
+**T5. 118 is the coast guard, day and night, from the sea or the shore.** "一天24小時，全年365天，隨時有專人接聽服務。"
+and "無論海上、岸上、本島、外島，只要可以打電話的地方，都可以撥打「118」。"
+[cga.gov.tw](https://www.cga.gov.tw/GipOpen/wSite/mp?mp=118), updated 23 December 2026.
+
 ## What is still unknown, and what would settle it
+
+- **Whether 12395 answers on every river and lake of mainland China.** A page of the national Maritime
+  Safety Administration that says; the one a search found refused our request (below).
+- **When Macao's Vessel Traffic Control Centre answers the telephone.** Its page does not say.
 
 - **When mainland China's poison line is answered.** A call to it, or a page of the China CDC that says.
 - **Which cities answer 12356 all night.** Each city's health commission says; there is no national list
@@ -175,6 +220,8 @@ site's poison lessons have a part for the public ("民眾版").
 
 - `https://mindline.sg/grovve/get-help` refused our request (403). The Ministry of Health's page has the
   same number.
+- `https://www.msa.gov.cn/page/knowledgeBase.do?action=content&knowledgeBaseId=D43A16B6-EA7A-4BA4-B97A-C76BA137C865`,
+  the national page on reporting danger on the water, refused our request (403).
 - `https://moi.gov.tw/chi/chi_faq/faq_detail.aspx?f=&n=12042&p=82&t=2` did not load. The National Fire
   Agency's pages have the same numbers.
 
