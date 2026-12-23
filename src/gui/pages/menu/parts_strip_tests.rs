@@ -123,10 +123,10 @@ fn the_strip_goes_between_the_pages_folded_together() {
                 let out = frames(&ctx, &mut theme, &mut state, size, Vec::new());
                 let at = drawn(&ctx, &b.parts);
                 assert_eq!(at.iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>(), b.parts.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), "{}: a button for each page", b.id);
-                let bar = corners::section_height(&ctx, &theme, &menu, crate::gui::navigation::Corner::TopLeft).max(corners::section_height(&ctx, &theme, &menu, crate::gui::navigation::Corner::TopRight));
+                let (bar, sides) = (corners::row_height(&ctx, &theme), corners::layout(&ctx, &theme, &menu));
                 for (id, r) in &at {
                     assert!((r.top() - bar).abs() < 1.0, "{id} stands under the top bar: {r:?}, the bar {bar}");
-                    assert!(r.left() >= -0.5 && r.right() <= size.x + 0.5, "{id} is inside the window: {r:?}");
+                    assert!(r.left() >= sides.left - 0.5 && r.right() <= size.x - sides.right + 0.5, "{id} stands between the corners' columns: {r:?}");
                 }
                 for pair in at.windows(2) {
                     assert!(pair[1].1.left() >= pair[0].1.right() - 0.5, "{} then {}", pair[0].0, pair[1].0);

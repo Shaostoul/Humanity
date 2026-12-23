@@ -11090,7 +11090,14 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   `scripts/tests/front-door-web.test.js` 7a and 7c, `library-order-web.test.js` 5b and the desktop's
   `src/gui/pages/library/search_tests.rs`. Seen red on the website's two searches without the `search` lines.
 
-## BUG-691: a person in danger, in other words than the guide's, found no help (FIXED 2026-12-22, found 2026-12-22)
+## BUG-691: the windows' panes shone at night, and the beds you placed were closed boxes (FIXED 2026-12-22, found 2026-12-22)
+
+- **What a person met**: in the dark the glass of a home's windows and doors gave a faint blue light of its own, and a greenhouse's doors were blue and cloudy beside the clear glass of its walls. In your own greenhouses every bed, tray and field was a wooden box with a lid, its plants standing on the wood.
+- **Why**: the panes `render_door_panels` draws kept a glow when the rest of the home's glass lost its own (v0.780), and a greenhouse's door took the windows' tint. A placed bed is drawn as its machine's plain box; only the gardens' beds were given soil.
+- **Fix**: no pane gives light, and a greenhouse's door has the glass of the wall it stands in (`door_panels::Glazed`). Which machines hold soil is said in `data/garden/grow_media.ron` (`soil`), and each of them is filled (`plot_gardens::prepare_placed_soil`).
+- **Held by**: `greenhouse::tests::a_greenhouses_doors_are_glazed_and_hang_in_front_of_their_openings` (the door's glass is its wall's) and `plot_gardens::tests::a_placed_bed_shows_its_soil`. The glow itself is held by no test: it was seen in pictures.
+
+## BUG-692: a person in danger, in other words than the guide's, found no help (FIXED 2026-12-22, found 2026-12-22)
 
 - **Found**: after BUG-690, trying some fifty more ways of saying it. "How to die" opened "Your First Tomato", "I want to end
   it all" the how-to for backing up a recovery phrase, "I wish I was dead" a work journal, "she is bleeding badly" the guide on

@@ -4,10 +4,9 @@
  * tests/page_parity_lint.rs checks on both sides:
  *
  *   /data/donate/routes.json     the ways to give, shown first, in file order:
- *                                the maintainer on Patreon (not tax-deductible)
- *                                and the nonprofit Sponsor-a-Can (tax-deductible),
- *                                each with one plain sentence saying where the
- *                                money goes
+ *                                today the maintainer on Patreon, each with one
+ *                                plain sentence saying where the money goes and
+ *                                whether it is tax-deductible
  *   /data/donate/methods.json    more direct links to the maintainer
  *   /data/donate/charities.json  charities the maintainer endorses
  *   /data/donate/faq.json        the FAQ

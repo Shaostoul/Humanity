@@ -1457,7 +1457,7 @@ is found there is the raid plan's (alien-invasions.md section 13).
 | 2, **built 2026-12-22** | Parts as data (`data/ship/parts.ron`: volume, what feeds it, what shuts it, and whether each door still works, so a derelict can use it) and the deck's flaps | a 16 m2 hole leaves a hall within 5 kPa of the ring; the same part with nothing feeding it empties by 13.2 |
 | 3, **built 2026-12-22** | The ring loses the air (rung e of 12.10) and its spare air makes it up; the server keeps the holes | two players agree |
 | 4 | Patching: the plates of 13.6, by hand and by tug | a hole mended in an hour costs what the table says |
-| 5 | The shutters and the refuge as things in the world | with ship-gen and homestead-decks, whose files those are |
+| 5 | The shutters and the refuge as things in the world. *The refuge is built, 2026-12-22 (below); the shutters are not* | with ship-gen and homestead-decks, whose files those are |
 | 6 | The craft lock's cycle | master plan 3.22.16, rung 3 |
 
 **How rungs 1 and 2 work** (`crates/humanity-systems/src/sealing.rs`, `data/ship/parts.ron`):
@@ -1527,6 +1527,17 @@ is found there is the raid plan's (alien-invasions.md section 13).
   mended counts from its own moment. A patched ring that is short of air stays on Watch until it is full again.
 - **Not yet:** a game played alone does not save a hole, or follow a change of its clock's speed, because nothing makes
   one there. The home plot keeps its own air, sealed or not by its own walls.
+
+**The refuge as built, 2026-12-22** (`data/ship/home_pod.ron`, room `pod-refuge`; its pieces in
+`data/machines/home_cell.ron`; held by `crates/humanity-ship/src/refuge_tests.rs`). A steel room of
+3.5 x 2.6 x 2.75 m, 25 m3, against the aft wall of every home's pod beside its roller door, a few steps
+from the lift. Of 13.5's rules it keeps these: the door turns into the refuge (1), a valve with its
+gauge hangs on each side (2), it is worked by hand from either side with E (3), a window stands beside
+it (4), nothing runs through the doorway (5), and it needs no power (6). It holds two steel benches, 15 kg
+of canisters and 10 kg of oxygen, and nothing that burns. **Not yet:** the gauge shows no figure and the
+valve does nothing, because the ring's air does not differ from the refuge's until rung 3; so a door that
+will not open against a difference (7) waits for the same rung, as do the canisters and the oxygen being
+used up. What a storm does to someone outside a refuge is the flare alarm's own work (master plan 1.16).
 
 ### 13.10 The operator's answers, 2026-12-22
 

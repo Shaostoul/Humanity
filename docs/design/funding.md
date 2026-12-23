@@ -1,21 +1,24 @@
 # Funding & Donation System
 
 > **What the Donate page does today (2026-10-04).** Much of this document is the
-> original plan and no longer matches the page. The page now leads with **two ways
-> to give**, from `data/donate/routes.json`, as the operator set them on
-> 2026-10-04: the nonprofit **Sponsor-a-Can** (https://www.sponsor-a-can.org/donate/,
-> a 501(c)(3), so tax-deductible as the law allows; the money goes to Sponsor-a-Can)
-> and the maintainer **on Patreon** (https://www.patreon.com/Shaostoul; he receives
-> it personally, so it is not tax-deductible). Each card carries one plain sentence
-> saying exactly that. Below them: more direct links (`data/donate/methods.json`),
+> original plan and no longer matches the page. The page now leads with **the ways
+> to give**, from `data/donate/routes.json`: today one card, the maintainer **on
+> Patreon** (https://www.patreon.com/Shaostoul; the maintainer receives it personally,
+> so it is not tax-deductible). Each card carries one plain sentence saying where the
+> money goes. Below them: more direct links (`data/donate/methods.json`),
 > the server's funding goal and any addresses from `/api/server-info`, endorsed
 > charities (`data/donate/charities.json`) and the FAQ (`data/donate/faq.json`).
 > Native and web read the same four files (`tests/page_parity_lint.rs`). There is
 > no progress bar. Since 2026-11-22 both clients also show the figures the server's
 > owner enters by hand: what each way of giving brings in each month against what
 > the project costs each month ([live-funding.md](live-funding.md), rung 1;
-> `src/relay/storage/funding_figures.rs`). The 501(c)(3) status is checked against IRS data in
-> `docs/reference/findings/2026-10-04-sponsor-a-can-tax-status.md`.
+> `src/relay/storage/funding_figures.rs`). 
+>
+> **Sponsor-a-Can was taken out on 2026-12-22.** The operator: "How about we just remove
+> sponsor-a-can for now?" From 2026-10-04 a second card had offered the nonprofit
+> (https://www.sponsor-a-can.org/donate/), where a gift is tax-deductible. If it comes
+> back, the page and the guides say plainly how the maintainer is connected to it. The old
+> wording is in this file's history, and its 501(c)(3) status was checked in `docs/reference/findings/2026-10-04-sponsor-a-can-tax-status.md`.
 >
 > **Checked against the code 2026-12-11:** the identity is Dilithium3 / ML-DSA-65, not
 > Ed25519 (the Solana row below said Ed25519 matched it), and the owner-entered funding
@@ -192,7 +195,7 @@ Reuse existing `qrcode.js` (already loaded for chat identity). Generate QR on pa
 
 ## Legal
 
-- **HumanityOS is not a 501(c)(3)**: a gift to the maintainer is NOT tax-deductible. A donation to the nonprofit Sponsor-a-Can (a separate 501(c)(3)) is, as the law allows, and goes to Sponsor-a-Can (2026-10-04, see the note at the top)
+- **HumanityOS is not a 501(c)(3)**: a gift to the maintainer is NOT tax-deductible. No tax-deductible way to give is offered (since 2026-12-22, see the note at the top)
 - Incorporate when revenue exceeds $50k/year
 - **No MSB classification**, non-custodial crypto (wallet addresses displayed, not exchanged or held on behalf of users)
 - No securities implications, donations, not investments; no tokens issued

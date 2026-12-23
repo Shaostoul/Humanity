@@ -1089,7 +1089,7 @@ const FN_CONTROLS: &[&str] = &[
     "custom_slider_capped", "search_bar", "stepper_button", "hold_to_confirm", "hold_to_confirm_at", "card_clickable",
 ];
 const HINT_CALLS: &[&str] = &[
-    "hint", "hint_dyn", "hint_below", "hint_dyn_below", "with_hint", "tooltip", "tooltip_above", "on_hover_text", "on_hover_ui",
+    "hint", "hint_dyn", "hint_below", "hint_dyn_below", "hint_at", "with_hint", "tooltip", "tooltip_above", "on_hover_text", "on_hover_ui",
     "on_hover_text_at_pointer", "on_hover_ui_at_pointer", "on_disabled_hover_text", "on_disabled_hover_ui",
 ];
 

@@ -27,7 +27,7 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2026-12-22, a person in danger decides what a search shows (BUG-691, front-door.md section 7.4)
+### 2026-12-22, a person in danger decides what a search shows (BUG-692, front-door.md section 7.4)
 
 What a person sees: typing that someone wants to die, is not breathing, is bleeding badly or took too many pills, in any
 sentence, shows the guide that helps first, in every guide search of the website and the app. Hurt people and sick animals
@@ -124,6 +124,11 @@ hall or strip is holed, how much air goes out an hour, the pressure, the spare a
 air is too thin. New admin actions: "Make a hole in the ship" and "Patch a hole in the ship". New for modders:
 `spare_air` and `act_o2_kpa` in `data/ship/air.ron`. Updated in the commit: ship-life-support.md, FEATURES.md,
 SELF-HOSTING.md, tuning-numbers.md. Out of date: any list of the admin actions.
+
+### 2026-12-22, the corners' icons down the sides, and a language button (navigation-redesign.md 13.24 and 13.25)
+
+- **What changed**: in the four corners each part's pages are icons in a column down (or up) the side of the window from its corner, not a row in the bar; the bars hold the corners, the clock, Back and Forward, the WIP badge, the door and the chat. Resting on an icon shows its name in bold, then what it does, on one line beside it. A button for the language is the first icon under System, in the app and on the website; on a phone it is at the right end of the Menu page's heading. Its list is every language by its own name, and a choice keeps the page. For modders `icon_height` replaces `rows_up_to` in `data/gui/navigation.json`.
+- **Out of date**: `docs/user/creating/translations.md` step 5 names only Settings for choosing a language; any guide or help topic that tells a person how to change the language (say the button first, Settings second), or that says a page's button is "in the bar", "along the top" or "beside" its corner.
 
 ### 2026-12-22, a mute covers voice, calls, edits and reactions (BUG-676)
 

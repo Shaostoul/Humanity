@@ -265,7 +265,7 @@ pub fn draw_toasts(ctx: &egui::Context, theme: &Theme, state: &mut super::GuiSta
     // here, wrapped to the window (`toast_wrap_width`), so its height is known before it is
     // placed, and each stands above the one below by that one's real height: a fixed 40 point
     // step assumed every toast was one line.
-    let wrap_w = toast_wrap_width(ctx.content_rect().width());
+    let wrap_w = toast_wrap_width(crate::gui::bottom_strip::room_above(ctx).width());
     let font = egui::FontId::proportional(theme.font_size_body);
     // From the top of the unfinished-software warning, which egui's anchor does not know about.
     let mut from_bottom = 48.0_f32 + crate::gui::bottom_strip::height(ctx);
@@ -302,7 +302,8 @@ pub fn draw_toasts(ctx: &egui::Context, theme: &Theme, state: &mut super::GuiSta
         // faded. A painter draws in the layer and registers nothing, like the HUD (BUG-076).
         let size = egui::vec2(TOAST_CHROME_W + text.size().x, row_h + 2.0 * 9.0 + 3.0);
         let screen = ctx.content_rect();
-        let frame = Rect::from_min_size(egui::pos2(screen.center().x - size.x / 2.0, screen.bottom() + y_off - size.y), size);
+        let across = crate::gui::bottom_strip::room_above(ctx).center().x;
+        let frame = Rect::from_min_size(egui::pos2(across - size.x / 2.0, screen.bottom() + y_off - size.y), size);
         let painter = crate::gui::layers::painter(ctx, egui::Id::unique(("hos_toast", i)), crate::gui::layers::Layer::Tooltip);
         painter.rect(
             frame,

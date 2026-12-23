@@ -252,21 +252,24 @@ pub struct Realms {
     /// How a corner's word is set (question 1 of 13.9).
     #[serde(default)]
     pub label_style: LabelStyle,
-    /// The most rows a corner's buttons take in its section, each the bar's height (13.22, the
-    /// operator, 2026-12-21: "Let's add all the buttons for the four corners menus to their respective
-    /// spot"): the names in as few rows as fit up to this many, then the icons alone, then More for
-    /// the rest (pages/menu/realm_buttons.rs). 1 or more.
-    #[serde(default = "one_row")]
-    pub rows_up_to: usize,
+    /// How tall each page's icon stands in its corner's column, in points, where the window has the
+    /// room (13.25): on a lower window less, down to [`ICON_LEAST`], then More for the rest
+    /// (pages/menu/realm_buttons.rs `columns`).
+    #[serde(default = "icon_height")]
+    pub icon_height: f32,
     /// In the operator's order (Life, System, Play, Society): the order screen readers meet them.
     #[serde(default)]
     pub list: Vec<Realm>,
 }
 
-/// [`Realms::rows_up_to`] where the file says nothing: one row, the bar as it stands.
-fn one_row() -> usize {
-    1
+/// [`Realms::icon_height`] where the file says nothing: a finger's.
+fn icon_height() -> f32 {
+    44.0
 }
+
+/// The least a page's icon stands in its corner's column, and the most the file may ask for.
+pub const ICON_LEAST: f32 = 28.0;
+const ICON_MOST: f32 = 96.0;
 
 /// How a corner's word is set.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -680,8 +683,8 @@ fn check_realms(file: &File) -> Result<(), String> {
     if r.list.is_empty() {
         return Ok(());
     }
-    if r.rows_up_to == 0 {
-        return Err("realms: `rows_up_to` is 1 or more (the rows a corner's buttons may take)".into());
+    if !(ICON_LEAST..=ICON_MOST).contains(&r.icon_height) {
+        return Err(format!("realms: `icon_height` is {ICON_LEAST} to {ICON_MOST} (how tall a page's icon stands in its corner's column)"));
     }
     let places = file.places();
     let kinds: BTreeMap<&str, Kind> = places.iter().map(|p| (p.id, p.kind)).collect();

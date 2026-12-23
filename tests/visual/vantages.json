@@ -1002,6 +1002,48 @@
       "settle_s": 10
     },
     {
+      "id": "town-station-head-noon",
+      "desc": "The glass head of the station's stair and lifts on the square, from in front of the town hall, at 12:00 station time (data/ship/shared_places.ron `town-centre`, THE WAY DOWN).",
+      "expect": "A glass box about 3 m wide and 12 m long standing on the square's paving under a flat lid, three doors in its near side; through the glass, stair treads going down into a lit concrete shaft; no grass or soil in the shaft; planters with fruit trees behind it.",
+      "_why": "The operator, 2026-12-20: \"We need to figure out the ramps, walls, ladders, elevators, train rails around the ship. All that stuff.\" The first public way between the decks, docs/design/home-grid.md section 12.3.",
+      "regressions": [
+        "the stair goes down through an open floor",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "109.5,1.75,21,0.8,-0.12",
+        "time": 20.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear"
+      },
+      "settle_s": 10
+    },
+    {
+      "id": "town-station-hall",
+      "desc": "The central station's hall on the lower deck, from the platform's end, at 12:00 station time (data/ship/shared_places.ron `town-station`).",
+      "expect": "A lit concrete hall about 5 m wide and 4 m high: two rows of chairs along one wall, and across from them two lift doors and the stair's door in a wall; no sky, stars or grass anywhere.",
+      "_why": "The operator, 2026-12-20: \"We need to figure out the ramps, walls, ladders, elevators, train rails around the ship. All that stuff.\" The first public way between the decks, docs/design/home-grid.md section 12.3.",
+      "regressions": [
+        "the station is lit and closed in",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "111.2,-16.25,3.2,3.14,-0.04",
+        "time": 20.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear"
+      },
+      "settle_s": 10
+    },
+    {
       "id": "home-berth-noon",
       "desc": "The one-person homestead's street at 12:00 station time, from 2.2 m up on the street 9 m past the garden's gate, looking back along the kerb: the new home's starter car parked at the home's berth (data/homes/shipped/homestead.ron `berth`, docs/design/home-grid.md section 12.10).",
       "expect": "A street running away from the camera with the homestead's garden open along its right side, a hedge of raspberries on posts and wires just inside the plot's line, and the front walk's gap in it; the 1975 Nova (a long low car) parked along the kerb on the street's near half just beyond the gate, its length along the street; no car among the garden's beds.",
@@ -4172,6 +4214,48 @@
       "camera": {
         "station": "home",
         "pose": "29.0,-16.4,41.0,0,-0.35",
+        "time": 20.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear"
+      },
+      "settle_s": 10
+    },
+    {
+      "id": "home-pod-refuge",
+      "_staged": "Staged 2026-12-22 with the refuge (docs/design/ship-life-support.md section 13.4): the pod's corner is at (26, -18, 38) in the home's metres (data/ship/home_pod.ron).",
+      "desc": "The door of the refuge in the home pod, from beside the lift at eye height, at 12:00 station time.",
+      "expect": "Ahead, a steel wall with a shut steel door, and beside it a small window and a red valve with its gauge at hand height. The roller door stands to its left and the water purifier near it; nothing blocks the way to the refuge's door.",
+      "regressions": [
+        "the home pod's refuge has a door, a window and a valve, with the way to it clear",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "31.6,-16.35,43.7,3.688,-0.15",
+        "time": 20.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear"
+      },
+      "settle_s": 10
+    },
+    {
+      "id": "home-pod-refuge-in",
+      "_staged": "Staged 2026-12-22 with the refuge (docs/design/ship-life-support.md section 13.4): the pod's corner is at (26, -18, 38) in the home's metres (data/ship/home_pod.ron).",
+      "desc": "Inside the refuge, from its door at eye height, at 12:00 station time.",
+      "expect": "A small steel room, lit: two steel benches along the walls, a box of canisters between them and an oxygen bottle standing in the corner. Nothing floats, overlaps its neighbour or stands in a wall. Placeholder shapes are fine.",
+      "regressions": [
+        "the refuge's benches, canisters and oxygen bottle stand on its floor, clear of each other",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "30.75,-16.3,46.25,4.051,-0.3",
         "time": 20.15
       },
       "showcase": {
