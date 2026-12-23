@@ -19110,6 +19110,25 @@
     }
   },
   "ship_rooms": {
+    "commons": {
+      "commons_first_aid": "急救室",
+      "commons_glasshouse": "玻璃温室",
+      "commons_green": "绿地",
+      "commons_market": "市场",
+      "commons_mending": "缝补间",
+      "commons_mushrooms": "蘑菇房",
+      "commons_shed": "盆栽工具棚",
+      "mess_hall": "食堂",
+      "recreation": "娱乐室"
+    },
+    "commons_2": {
+      "mess_hall_2": "南食堂",
+      "south_first_aid": "急救室",
+      "south_green": "南绿地",
+      "south_lockers": "储物柜间",
+      "south_mending": "缝补间",
+      "south_shed": "工具棚"
+    },
     "home_pod": {
       "pod_lift": "升降梯",
       "pod_printers": "打印间",
@@ -44327,6 +44346,25 @@
       }
     },
     "ship_rooms": {
+      "commons": {
+        "commons_first_aid": "374fd1",
+        "commons_glasshouse": "3407e2",
+        "commons_green": "22932f",
+        "commons_market": "5ad61d",
+        "commons_mending": "92fa30",
+        "commons_mushrooms": "ea29fa",
+        "commons_shed": "477a04",
+        "mess_hall": "5f3cf0",
+        "recreation": "d124a8"
+      },
+      "commons_2": {
+        "mess_hall_2": "712e5d",
+        "south_first_aid": "374fd1",
+        "south_green": "0a7838",
+        "south_lockers": "a94efd",
+        "south_mending": "92fa30",
+        "south_shed": "b02d83"
+      },
       "home_pod": {
         "pod_lift": "f539ea",
         "pod_printers": "47e784",

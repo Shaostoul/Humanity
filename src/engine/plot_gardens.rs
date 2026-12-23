@@ -1785,15 +1785,18 @@ mod tests {
                 assert!(whole(share), "plot {}'s {} stands on the bare deck: {share} of it is covered", p.id, room.id);
             }
         }
-        let rooms = [("town-centre", "town-square"), ("mall", "mall-arcade"), ("fore-green", "room_lawns"), ("hub-green", "room_lawns")].map(|(place, room)| {
+        // Each planted room of a shared place, every part of it.
+        let planted = [("town-centre", "town-square"), ("mall", "mall-arcade"), ("fore-green", "room_lawns"), ("hub-green", "room_lawns"), ("commons", "commons-green"), ("commons-2", "south-green")];
+        let rooms = planted.into_iter().flat_map(|(place, room)| {
             let place = ship.zones.iter().find(|z| z.id == place).unwrap_or_else(|| panic!("no shared place {place}"));
-            let room = place.body.zones.iter().find(|z| z.id == room).unwrap_or_else(|| panic!("no room {room}"));
-            (place.origin.0 + room.origin.0, place.origin.2 + room.origin.2, room.size.0, room.size.2)
+            let parts: Vec<_> = place.body.zones.iter().filter(|z| z.id.starts_with(room)).collect();
+            assert!(!parts.is_empty(), "no room {room}");
+            parts.into_iter().map(|r| (place.origin.0 + r.origin.0, place.origin.2 + r.origin.2, r.size.0, r.size.2)).collect::<Vec<_>>()
         });
         let boxes: Vec<_> = ship.plots.iter().map(|p| (p.origin.0, p.origin.2, p.size.0, p.size.2)).chain(rooms).collect();
         let on_a_site = |x: f32, z: f32| boxes.iter().any(|b| x >= b.0 - 1e-3 && x <= b.0 + b.2 + 1e-3 && z >= b.1 - 1e-3 && z <= b.1 + b.3 + 1e-3);
         for q in &all {
-            assert!(on_a_site(q.0, q.1) && on_a_site(q.2, q.3), "ground off every plot, the square, the arcade and the greens: {q:?}");
+            assert!(on_a_site(q.0, q.1) && on_a_site(q.2, q.3), "ground off every plot and every shared place's green: {q:?}");
         }
         // A room where the own garden was: its ground goes, the neighbours' stays.
         let home = ship.zones.iter_mut().find(|z| z.id == HOME_ZONE_ID).expect("the home's zone");

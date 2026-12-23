@@ -289,9 +289,11 @@ pub fn zone_words(id: &str, label: &str) -> String {
 /// `ship_rooms.<zone>.<room>`, hyphens as underscores (`ship_rooms.town_centre.gs_medbay`).
 /// Keyed by both, because an inner zone's id is only unique within its zone. Every home pod is the
 /// same room under every plot (`ring_plots::HomePod`), so the pods share one set of words:
-/// `ship_rooms.home_pod.<room>` (2026-12-18).
+/// `ship_rooms.home_pod.<room>` (2026-12-18). A room's further parts ("commons-green-part-2") are the
+/// same room, by the same words (2026-12-23).
 pub fn room_key(zone: &str, room: &str) -> String {
     let zone = if crate::ring_plots::pod_plot(zone).is_some() { "home_pod" } else { zone };
+    let room = room.split("-part-").next().unwrap_or(room);
     format!("ship_rooms.{}.{}", zone.replace('-', "_"), room.replace('-', "_"))
 }
 
