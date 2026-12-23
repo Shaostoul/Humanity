@@ -557,8 +557,10 @@ The game's craftsmanship is hand work, and no tool in it can hurt you.
   chisel (`data/world/player.ron`).
 - **The power tools are names only.** The item list includes an Electric
   Drill ("Corded rotary drill") and a Circular Saw ("Powered rotary
-  cutting saw"), each with a durability of 200 uses (`data/items.csv`),
-  but no recipe uses or makes either and no vendor sells either. The Home
+  cutting saw"), each with a durability of 200 uses (`data/items.csv`).
+  Both can be made at the workbench since 22 December 2026, from steel,
+  plastic and one motor (`data/printing/put_together.ron`), but no craft
+  asks for either. The Home
   page's outline of an ideal homestead counts a full power tool set in
   its luxury tier at about 0.5 kWh a day (`data/home_outline.json`). The
   sawmill that turns logs into planks is an automatic machine with no

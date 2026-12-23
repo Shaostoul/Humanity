@@ -1,6 +1,6 @@
 # Adding a 3D Model to HumanityOS
 
-**Checked against the code 2026-12-11:** `data/machines/home.ron` is the machine file of the Homestead start's family household only (each start and household has its own); placing a machine in the Normal play mode takes an item named after it; planet trees come from `data/vegetation/trees.ron`, a data file; where the data folder is; `just validate-data` is for source checkouts only. The example block and the loader names were already right.
+**Checked against the code 2026-12-11:** `data/machines/home.ron` is the machine file of the Homestead start's family household only (each start and household has its own); placing a machine in the Normal play mode takes an item named after it; planet trees come from `data/vegetation/trees.ron`, a data file; where the data folder is; `just validate-data` is for source checkouts only. The example block and the loader names were already right. **Again 2026-12-23:** what happens when a machine file does not read.
 
 This guide walks you through adding your own 3D model to the game.
 No experience needed. Every term is explained as we go.
@@ -155,12 +155,14 @@ For the curious, here is what happens inside the game code:
   (`game.log` in `%APPDATA%\HumanityOS\logs`, or in the `logs` folder
   beside the app if you keep everything beside it) for a warning line
   naming your file.
-- If your new machine does not appear at all, or the home's other
-  machines are missing too, the text file itself probably has a typo (a
-  missing comma or parenthesis): the game then skips the whole machine
-  file. The log
-  line starts with `machines: failed to parse` and says where. Compare your
-  block character by character against the example above.
+- If your new machine does not appear at all, the text file itself
+  probably has a typo (a missing comma or parenthesis). The game then uses
+  none of it: a save it cannot read while it runs changes nothing, and a
+  file it cannot read when it starts is set aside for the copy built into
+  the program, so the home keeps its other machines. A message at the
+  corner of the screen names the file, the line and what is wrong, and
+  **Settings > Data** lists it. Compare your block character by character
+  against the example above.
 - If you work from a copy of the source code (with Rust and Node
   installed), `just validate-data` checks the data files in that copy, not
   your game's data folder. Its first run takes minutes because it builds

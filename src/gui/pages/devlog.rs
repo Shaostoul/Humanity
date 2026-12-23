@@ -13,7 +13,7 @@
 //! The list is asked again when the page is opened anew (as a website page is loaded again), and
 //! when the server changes; nothing is kept beyond the page's own list while it is on screen.
 
-use egui::{RichText, ScrollArea};
+use egui::RichText;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use crate::gui::theme::Theme;
@@ -157,7 +157,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let reduce = state.prefs.settings.reduce_motion; // a finger's flick keeps the page going (widgets/fling.rs)
     ctx.root_ui(|root| {
         egui::CentralPanel::default().frame(widgets::page_frame(theme)).show(root, |ui| {
-            widgets::fling::vertical(ui, "devlog_page", reduce, ScrollArea::vertical().auto_shrink([false, false]), |ui| body(ui, theme, state));
+            widgets::single_column::scroll(ui, theme, "devlog_page", reduce, |ui| body(ui, theme, state));
         })
     });
 }

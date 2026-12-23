@@ -11,9 +11,9 @@
    the page actually uses: a reader of English pulls 35 KB, and the
    Cyrillic, Greek, Vietnamese and Devanagari files are never fetched.
 
-   The native app ships the STATIC Regular of the same family instead,
-   because epaint exposes no way to select a variable axis. Same typeface,
-   same design, one weight there and the full range here.
+   The native app ships the STATIC Regular of the same family instead: when
+   it was chosen, egui could not set a variable font's weight (it can since
+   0.37). Same typeface, one weight there and the full range here.
 
    font-display: swap so text is readable immediately in a fallback face
    and never invisible while the font loads.
@@ -228,6 +228,7 @@
   --touch-target: 44px;
   --sidebar-width: 200.3646px;
   --modal-width: 300px;
+  --column-width: 53.75rem;
   --row-height: 15.883123px;
   --row-accent-width: 3px;
   --item-padding: 4.4475px;
@@ -791,6 +792,15 @@ input[type="range"]:focus-visible {
    web-native-parity.md says why). .dense is widgets::page_frame, the card padding round it. */
 .hos-page { box-sizing: border-box; width: 100%; padding: var(--page-margin); }
 .hos-page.dense { padding: var(--card-padding); }
+/* .hos-page.column: a single-column page (2026-12-23, the operator of Mission: "Can we center the block
+   here?"; widgets::single_column in the app; which pages, and why the others are not: docs/PAGES.md,
+   "Single-column pages"). Its words run in one column --column-width wide, in the middle of the space
+   between the corner menus (the shell gives <body> that space); a narrower window it fills, with the
+   page's own margin. No page sets a width or a margin of its own for this. The room for the browser's
+   scroll bar is kept whether it shows or not, so the column does not jump when the page grows longer. */
+.hos-page.column { width: min(100%, calc(var(--column-width) + 2 * var(--page-margin))); margin-inline: auto; }
+.hos-page.column.dense { width: min(100%, calc(var(--column-width) + 2 * var(--card-padding))); }
+:root:has(.hos-page.column) { scrollbar-gutter: stable; }
 .hos-page > h1:first-child { margin: 0 0 var(--space-sm); color: var(--text); }
 
 /* .hos-section-header: widgets::section_header, the heading size in the primary text colour, the

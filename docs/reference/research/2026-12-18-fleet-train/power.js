@@ -22,7 +22,7 @@ const homesAReactor = 500;         // decided 2026-12-15 (master plan 1.8)
 
 // ---- What is switched on ----
 const homeAll = 33.3;              // D: kW, every machine on the homestead at once, as the game adds them up (data/machines/home_cell.ron;
-                                   // the_ships_reactors_carry_every_home_at_full_power_with_some_to_spare prints it)
+                                   // the_ships_reactors_carry_every_home_at_full_power_and_a_floor_in_daylight prints it)
 const homeAvg = 1.0;               // D: kW over a day (minimum-home.md, measured)
 const water = (1348 + 145.5) * 2.34;             // D: litres a home a day the ring's plants breathe out (data/ship/air.ron)
 const whLitre = 27;                // D: to take a litre back out of the air (closed-loop-test.md 6.3)
@@ -35,7 +35,8 @@ const shipKW = condDay + scrub + works;
 // ---- Light, when there is no star ----
 const umol = 32000 / 54;           // D: umol/m2/s of the sunline's day (data/ship/sunline.ron)
 const lampW = umol / 2.8;          // S: 2.8 umol a joule, the fixtures of closed-loop-test.md 6.3
-const garden = 145.5 + 77.4;       // D: m2 a home of beds and greenhouses (data/ship/air.ron)
+const outBeds = 145.5, garden = outBeds + 124;  // D: m2 a home of beds: in the garden (data/ship/air.ron) and under glass (62 beds of
+                                   // 2 x 1 m, data/homes/gardens/under_glass_*.ron; corrected 2026-12-23 from air.ron's 77.4, which is no floor area)
 const peopleW = 2.5;               // D: W/m2 of lamp for people to see and wake by (master plan 3.18.1)
 
 // ---- Heat (closed-loop-test.md 6.4): one side of a skin at 290 K and at 300 K, emissivity 0.9 ----
@@ -65,7 +66,8 @@ console.log(`skin a ring has: ${f(skin / 1e6, 1)} km2. Needs, star-lit with ever
 
 console.log('\n--- a stop between the stars: lamps instead of a star, one ring ---');
 const all = floor * lampW / 1e6, beds = homes * garden * lampW / 1e6, dim = (floor - homes * garden) * peopleW / 1e6;
-const day = beds + dim + homes * (homeAvg + shipKW) / 1000;
+const dimDry = condDay * (1 - outBeds / (1348 + outBeds));   // kW a home of drying saved: only lit plants breathe out water
+const day = beds + dim + homes * (homeAvg + shipKW - dimDry) / 1000;
 console.log(`the sunline as the game draws it, by lamps: ${f(all)} MW by day, ${f(all * lightH / 24)} MW on average, ${Math.ceil(all / netMW)} more reactors`);
 console.log(`  skin it needs: ${f(skinFor(all * lightH / 24 + usual, 0, eff), 1)} km2 of ${f(skin / 1e6, 1)}; with a 29% reactor (RITM-200N) ${f(skinFor(all * lightH / 24 + usual, 0, 0.29), 1)}`);
 console.log(`gardens and greenhouses at full light, the rest bright enough to see and wake by: ${f(beds)} + ${f(dim)} MW; with the ship's machines and ordinary homes ${f(day)} of ${f(n * netMW)} MW`);

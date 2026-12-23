@@ -385,6 +385,8 @@ pub struct SettingsState {
     /// default (2026-10-04; Dev was, while the operator alone played); his
     /// own config.json and every test rig set Dev explicitly.
     pub play_mode: crate::config::PlayMode,
+    /// The row of effects along the first street, in Dev mode (gui/effects_row.rs `draw_card`).
+    pub effects_row: bool,
     // Wallet: no Settings fields - the live selector state is
     // GuiState.market.wallet_network (shared by the Wallet page and Settings >
     // Wallet; v0.980 removed the dead duplicates nothing read).
@@ -545,6 +547,7 @@ impl Default for SettingsState {
             pipe_marking_full: false,
             hud_vitals: crate::config::HudVitals::default(),
             play_mode: crate::config::PlayMode::default(),
+            effects_row: true,
             // Off until a choice, as every server keeps a new member (BUG-240; config.rs).
             online_status_visible: false,
             privacy_tier: String::new(),

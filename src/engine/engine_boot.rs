@@ -308,9 +308,10 @@ impl EngineState {
             near_tree_retry_s: 0.0,
             particle_system: {
                 let mut ps = crate::renderer::particles::ParticleSystem::new();
-                ps.load_defs(&data_dir);
+                ps.defs.load(&data_dir);
                 ps
             },
+            effects_row: Default::default(),
             prev_ship_world_pos: glam::DVec3::ZERO,
             house_light_consumer: None,
             stride_accum: 0.0,
@@ -468,6 +469,7 @@ impl EngineState {
             door_nanowall_mat: None,
             guide_strip: None,
             attack_lamp: None,
+            attack_steel: None,
             klaxon_s: 0.0,
             door_anim_time: 0.0,
             avatar_obj_start: 0,

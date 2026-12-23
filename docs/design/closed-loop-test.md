@@ -137,7 +137,7 @@ stars).
 **Four things in this repository did not balance**, and three were fixed (section 12):
 `data/machines/home_solo.ron`'s Nutrients loop said it closed (it does not; the family home and
 the outline already said so), and `data/home_outline.json` summed the bare-tier land to 0.34 ha
-where its parts give 0.36. A third was fixed the same day by the ship-power lane:
+where its parts gave 0.36 (0.32 since 2026-12-23). A third was fixed the same day by the ship-power lane:
 `data/ship_power.ron` gave the homes the reactor's gross 35 MW, where the plant delivers 30 net, and
 carries 30 since. And **no single "percent closed" number by mass means anything**: a home
 that recycles its water and air and grows no food at all is 99.1% closed by mass, because water
@@ -319,9 +319,10 @@ These do not (`population_steps.ron` and data/home_outline.json's `scaling`):
   heat limit at 8.2 billion**, long before its space limit, unless its radiators reach well beyond
   the hull, its reactors reject heat hotter or more efficiently, or each person needs less.
 
-**Earth, if everyone lived on a self-sufficient homestead.** The outline's homestead needs 0.28 to
-0.36 ha (0.7 to 0.9 acre) a person at the bare tier (greenhouse 200 m2, arable 1,700 to 2,100,
-woodlot 400 to 800, house and yard 500): 2,300 to 2,950 million ha for 8.2 billion people, under
+**Earth, if everyone lived on a self-sufficient homestead.** The outline's homestead needs 0.26 to
+0.32 ha (0.6 to 0.8 acre) a person at the bare tier (greenhouse 200 m2, arable 1,700 to 2,100,
+woodlot 215 to 430, house and yard 500; the woodlot read 400 to 800 and the sum 0.28 to 0.36 until
+the small home's heat was worked out again on 2026-12-23): 2,150 to 2,650 million ha for 8.2 billion people, under
 all agricultural land (4,800). Heated by anything but a woodlot, 0.24 to 0.28 ha: 1,970 to 2,300
 million ha. At the comfort tier, heated by a woodlot, 0.83 to 1.46 ha: 6,800 to 12,000 million ha,
 more than all agricultural land, and at the top of the range 92% of all 13,000 million ha of land on
@@ -481,8 +482,10 @@ heat would be "rejected hotter, at 600 K ... 1.4 m2 more per person". No light-w
 that: Carnot allows no work at all from a 589 K core rejecting at 600 K, and at the KLT-40S's 23.3%
 the condenser can be no hotter than about 452 K (589 x (1 - 0.233); Carnot limits the turbine's
 gross work, so the bound uses the gross figure, not the net 20%). Raising the condenser temperature toward that
-bound trades efficiency for radiator area, and finding the best trade is a design problem this plan
-does not solve. The game does not model any of this yet (ship-life-support.md section 5, Climate);
+bound trades efficiency for radiator area, and finding the best trade was a design problem this plan
+did not solve. *Solved for the ship 2026-12-23* ([mothership-master-plan.md](mothership-master-plan.md) 1.25): with
+this reactor a hotter condenser is a poor trade, and a better reactor is the answer. The figures here stay today's
+proven ship reactor. The game does not model any of this yet (ship-life-support.md section 5, Climate);
 it is the next rung of that work.
 
 ### 6.5 Fuel for a thousand years
@@ -633,7 +636,7 @@ trusted:
 | phosphorus_uptake_matches_what_people_excrete | the person's excreta (0.44 to 0.61 kg) over the plant's edible share (0.5 to 0.75): bounds of 0.59 to 1.22 kg | a farm sized for trade (2.6 kg) |
 | carbon_uptake_is_measured_by_the_air | NOAA's measured rise, not the sink models | 46% for 2024 (measured: 31 to 32%) |
 | fusion_energy_counts_both_reactions | mass defects and the isotope standard, against the values the data stores | no blanket (0.243), 26 g of deuterium a tonne |
-| homestead_land_is_the_sum_of_its_parts | the parts | the outline's 0.34 ha (the parts give 0.36) |
+| homestead_land_is_the_sum_of_its_parts | the parts | the outline's old 0.34 ha (the parts gave 0.36 then, and 0.32 since 2026-12-23) |
 | excreta_is_urine_and_faeces | the table's own rows and a second source | greywater counted as excreta |
 | today_uses_only_demonstrated_performance | the kind of each number (measured, limit, derived) | a calculated LED limit used as today's |
 | transpiration_heat_fits_inside_the_light | the Water loop's transpiration against the Energy loop's light, points only | a lighting figure too low for its canopy |
@@ -800,7 +803,8 @@ The numbers in this section are the second review's. The third (11.3) revised th
   re-read), 22.37 MeV a fusion; the ship carries deuterium and lithium-6, 0.31 of fission's mass per
   joule, not 0.243. The deuterium "correction" to 26 g a tonne used NIST's value for natural materials
   in general; seawater sits near VSMOW (re-read at CIAAW): 34.8 g, as the first draft had it.
-- Homestead land: the outline's parts sum to 0.28 to 0.36 ha, not 0.34 (the outline is fixed too),
+- Homestead land: the outline's parts sum to 0.28 to 0.36 ha, not 0.34 (the outline is fixed too;
+  0.26 to 0.32 since 2026-12-23, with a smaller woodlot),
   0.24 to 0.28 without the woodlot; "a land question before a technology question" was dropped, the
   outline itself saying the woodlot disappears with a different heat source.
 - Excreta: Viskari's Table 1 is "excreta and greywater"; excreta proper are 4.65 kg of nitrogen and
@@ -961,7 +965,8 @@ recorded here rather than changed.
    "N/M loops close" line for the solo home drops by one. No test asserted the old value.
 2. **FIXED: data/home_outline.json summed the bare-tier land to "0.28 to 0.34 ha"**; its own parts
    (greenhouse 200 m2, arable 1,700 to 2,100, woodlot 400 to 800, house and yard 500) give 0.28 to
-   0.36. The shelter line now shows the sum and says what it read. `homestead_land_is_the_sum_of_its_parts`
+   0.36. The shelter line now shows the sum (0.26 to 0.32 since 2026-12-23, when the small home's
+   heat, and so its woodlot, came out smaller). `homestead_land_is_the_sum_of_its_parts`
    would catch it again.
 3. **A single closure-by-mass number hides an open food loop** (section 1). Not a bug in the game,
    which reports loops separately already; a rule for the test's reports.
@@ -1054,4 +1059,4 @@ In order; each is a rung of the whole plan above, not a throwaway.
 | `data/closed_loop/drift.ron` | the 1,000-year processes |
 | `data/closed_loop/test_cases.ron` | the phase-2 cases, budgets and needs, including the independent-route cases |
 | `data/machines/home_solo.ron` | the Nutrients loop corrected to `closes: false` |
-| `data/home_outline.json` | the bare-tier land corrected to 0.28 to 0.36 ha, the sum of its parts |
+| `data/home_outline.json` | the bare-tier land corrected to 0.28 to 0.36 ha, the sum of its parts (0.26 to 0.32 since 2026-12-23) |

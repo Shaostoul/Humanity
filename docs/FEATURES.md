@@ -2733,7 +2733,13 @@ simulation makes and the kinds, units and stages in the Library's Things lists),
   (`humanity_core::i18n_texts`, `src/gui/texts.rs`; web `i18n.texts`). A document goes section by
   section, and one AI translated says so under its title, and that the English original counts
   (`library.translated_by_ai`). One shown in English says there that it is not translated yet, or
-  that its translation could not be loaded. A translated how-to says its translation was not checked. The chat's
+  that its translation could not be loaded. A translated how-to says its translation was not checked. Seven
+  safety guides are among them (2026-12-23): First Aid Until Help Arrives, Mental Health Under Strain,
+  How Your Body Works, Bleeding and Wounds, When Food or Water Makes You Sick, Where Your Own Electrical
+  Work Stops, and Floating and Boats. The first two have the emergency, poison and crisis numbers for Hong
+  Kong, Macao, mainland China, Singapore, Taiwan and the United States, in English and Chinese, and
+  Floating and Boats has whom to call for someone in the water, on the shore or at sea; each number was
+  read on an official page (`docs/reference/findings/2026-12-23-emergency-and-crisis-lines.md`). The chat's
   command list (`data/commands.json`) is one of them. The safety words translate too (report
   reasons, warnings about scams and files, help outside the server, the protected setup) in
   both apps. Which files:
@@ -3287,7 +3293,7 @@ app is not on the screen; no push service, nothing through Google. Not yet run o
   `android/res/xml/data_extraction_rules.xml` (named by the manifest beside `allowBackup="false"`).
 - Why a foreground service and not UnifiedPush or Google's push: `docs/design/platforms.md`, rung A4.
 - Back by itself after a restart or an update (2026-12-04, BUG-462), when the identity opens without
-  the person (Settings, Security, "Remember on this device"): the restart receiver
+  the person (Settings, Account, "Remember on this device"): the restart receiver
   `android/java/.../Boot.java` (BOOT_COMPLETED and MY_PACKAGE_REPLACED, RECEIVE_BOOT_COMPLETED,
   declared disabled and not exported; on exactly while the switch is: `Boot.follow` through
   `stay_connected::follow_restarts`, at every start of the phone app, Settings' switch and the first
@@ -5121,17 +5127,29 @@ Floating-origin and multi-scale rendering for planetary to galactic distances. T
 camera-relative itself; the never-wired stubs `src/renderer/multi_scale.rs` (removed) and
 `src/renderer/floating_origin.rs` (removed) went in the 2026-11-29 KISS pass (`docs/design/kiss-pass.md`).
 
-### Particle System (v0.90.0; state checked against the code 2026-09-25)
+### Particle System (v0.90.0; state checked against the code 2026-12-22)
 Billboarded sprites, simulated on the CPU (`particles.rs`) and, for rain and snow when the GPU-particles setting is on (v0.1068), in a GPU compute pass (`particles_gpu.rs` + `particle_sim.wgsl`). `data/particles.ron` DEFINES 15 emitters (fire, smoke, sparks, rain, snow, dust, magic_sparkle, engine_exhaust, healing, explosion, bubbles, welding, dive_bubbles, leaf_drift, space_dust), but a definition only reaches the screen when code spawns it. The ones anything spawns today:
 - `leaf_drift`, `dive_bubbles`, `space_dust`: ambient emitters placed by `src/lib.rs` (around lines 3885-3976).
 - `rain`, `snow`: precipitation (`src/lib.rs` around 4099-4200), CPU or GPU path.
 - Whatever `data/weather/events.ron` lists for an active extreme-weather event: currently `dust` (tornado) and `sparks` (meteor shower), plus rain and snow.
 
-NOT spawned by anything: fire, smoke, explosion, welding, engine_exhaust, healing, magic_sparkle, bubbles. Fire, smoke and explosions are designed but not built (docs/design/fire-props-and-combustion.md).
+- `welding`: at a door broken in an attack, while somebody grinds or welds it (`src/engine/attack_jobs.rs`).
+- All 15, on the effects row (2026-12-22, Developer mode only; "Effects row" below).
+
+Started by nothing in the game itself yet: fire, smoke, explosion, engine_exhaust, healing, magic_sparkle, bubbles (docs/design/visual-effects.md puts each to use; realistic fire and smoke are docs/design/fire-props-and-combustion.md).
+
+An effect either streams (`spawn_rate`) or goes off all at once (`burst`, 2026-12-22: the explosion). One in the home's own frame moves with the ship, its particles can end at a floor, and overlapping effects are drawn farthest first.
 - Native: `src/renderer/particles.rs`, `src/renderer/particles_gpu.rs`
 - Shaders: `assets/shaders/particles.wgsl` (the live draw shader, PLURAL), `assets/shaders/particle_sim.wgsl` (GPU sim). `assets/shaders/particle.wgsl` (singular) is not loaded by anything.
 - **New particle shapes go in `particles.wgsl`.** The procedural six-fold snowflake of v0.1065 (commit da795adc) was written into the unused `particle.wgsl`, so it never reached the screen: snow's `shape: 1.0` in `particles.ron` is copied into every particle's vertex data, but the live `particles.wgsl` reads only size and emissive from that attribute, and every flake draws as a round dot.
-- Data: `data/particles.ron`, read once at startup (edits take effect on the next launch; it is not hot-reloaded)
+- Data: `data/particles.ron`, read live (2026-12-22): save it and every effect in the air changes. A file that does not read is refused, named on screen, and the effects stay as they were (`src/renderer/particle_defs.rs`).
+
+### Effects row (2026-12-22)
+In Developer mode, every effect in `data/particles.ron` runs on stands along the first street outside the player's own gate, in three rows: calm, as it is, and strong. Each stand's sign gives the effect's name and what it costs a frame on the graphics card and the processor. The use key at a stand opens a panel that changes the effect while it runs (amount, size, speed, life, spread, rise or fall, wind, light, colours); Save writes that effect into `data/particles.ron` with every note and other effect left as it was, and Put back returns it to the file. The Dev page's card shows or hides the row, stops them all, and takes you there. A new effect gets its stands by itself.
+- Bursts go off one stand at a time, and the whole screen never flashes more than three times in one second (`src/renderer/flash_guard.rs`).
+- Native: `src/engine/effects_row.rs`, `src/gui/effects_row.rs`. Native only: it stands in the 3D world, which the website does not have.
+- Data: `data/dev/effects_row.ron` (where the stands go, what each row multiplies, how an effect too big for a stand is shown), read live.
+- Design: docs/design/visual-effects.md, section 3a. For rigs: `{"effects_row":"go:fire"}` and the verbs beside it (`dev_verb`).
 
 ### Bloom Post-Process (v0.90.0, built but not run)
 Half-resolution bright-pixel extraction, Gaussian blur, composite. The pass is built at startup and resized with the window, but nothing calls `BloomPass::apply`: the call site was removed when `bloom_intensity` was set to 0.0 (`src/renderer/mod.rs`), so there is no bloom in the frame and no setting that turns it on. Switching it back on means restoring the call site; the `gpu.bloom` timing row is kept for that (`crates/humanity-core/src/frame_costs.rs`).
@@ -5600,7 +5618,15 @@ A machine or a piece of furniture whose file says how rough and how metal it is 
 (`docs/design/blender-models.md`): chrome reflects the room it stands in and the ceiling panel as the
 square it is, enamel has a sheen, and a relief catches the light. The first model of our own is the
 washing machine, 9,948 triangles from a 50-line script that Blender runs in the background, CC0; players
-never need Blender. Furniture detail's Simple level halves the new pictures too, and Boxes draws none.
+never need Blender. Thirty-one more followed on 2026-12-23: the homestead's shower, water heater, kitchen sink,
+toilet, basin and server, the respawner, composter, air handler and watering box, the trunk's two boards, the workbench, refinery, recycler, rolling mill, three printers, battery bank, carbon
+dioxide scrubber, water tank, purifier and the refuge's canisters, bottle and valve under it, and a single bed, stove, oven, sewing machine and wood
+stove for other homes. The living room's furniture is ours too, in oak with a grain: the double bed, nightstand,
+wardrobe, desk, chair and low table, with the pantry cupboard, the steel fridge and freezer, the couch, the
+bookshelf, the low shelf and the dining table of other homes, and the refuge's steel benches. Furniture detail's Simple level halves the new pictures too, and Boxes draws none.
+A model may have several materials, glow by itself (a lit display) and have clear glass you see through
+(2026-12-23). Every model's, plant's and tree's picture has all its smaller copies, so nothing sparkles
+far away, and a leaf sheet's copies keep as much leaf as the sheet.
 - Native: `src/renderer/model_materials.rs` (type 30), `src/assets/model_pictures.rs`,
   `src/engine/machine_models.rs` (a home's files read several at a time), `src/renderer/room_probes_gpu.rs`
   and `bounced_light_detail.rs` (the rooms' faces), `src/renderer/light.rs` (`RoomLight::panel`)
@@ -5789,7 +5815,7 @@ File watcher (notify) invalidates asset cache per frame.
 - Native: `crates/humanity-core/src/hot_reload/`, `src/assets/mod.rs`
 
 ### The registries live: save a data file, the running game reads it (hot reload rung 1, 2026-12-11)
-Every file the game's registries are read from (items, recipes, plants, skills, status effects, creatures, containers, quests, trade goods and the rest: whatever `load_data_registries` and `load_crafting_recipes` read, reported by the load itself) is read again about 300 ms after a save, on a worker thread (the load costs about 200 ms in a debug build, so the frame never waits; the first frame that finds it finished swaps it in). A saved file that does not read is refused: nothing is swapped, the game keeps what it had, and a toast and Settings > Data name the file and why. Settings > Data, "Live data files": how many files are watched, what the last reload did, "Reload data files now". The dev verb `{"reload_data":"1"}` and the MCP tool `game_reload_data` reload and answer. Design: `docs/design/hot-reload.md` section 2.
+Every file the game's registries are read from (items, recipes, plants, skills, status effects, creatures, containers, quests, trade goods and the rest: whatever `load_data_registries` and `load_crafting_recipes` read, reported by the load itself) is read again about 300 ms after a save, on a worker thread (the load costs about 200 ms in a debug build, so the frame never waits; the first frame that finds it finished swaps it in). A saved file that does not read is refused: nothing is swapped, the game keeps what it had, and one toast and Settings > Data name the file, the line and why (BUG-675: one message a save, however many readers met it, `src/gui/unread_files.rs`). Settings > Data, "Live data files": how many files are watched, what the last reload did, "Reload data files now". The dev verb `{"reload_data":"1"}` and the MCP tool `game_reload_data` reload and answer. Design: `docs/design/hot-reload.md` section 2.
 - Native: `src/engine/registry_reload.rs` (+ `_tests.rs`), `crates/humanity-core/src/embedded_data.rs` (`reporting`, `LoadReport`, `settle_builtin_copies`), `crates/humanity-core/src/hot_reload/data_store.rs` (`absorb`), `src/engine/registries.rs` (`seed_registry_state`), `src/gui/pages/settings/data_reload.rs`, `src/engine/verbs.rs` (`ReloadData`), `src/engine/mcp/tools.rs` (`game_reload_data`)
 - Copies that follow: the Crafting page's recipes, quality grades and tap litres, the Inventory card (`GuiState.prefs.item_registry`, no longer its own items.csv parse), the Cheats page's species, the fleet's prices, the trading post's list (`registry_reload::mirror`)
 
@@ -5959,9 +5985,11 @@ Mod manifest format, directory scanning, load order, path override resolution.
 Nothing calls `ModLoader` yet: the working way to mod today is editing the files
 in the data folder. Every registry reads the folder's copy of a file only when
 this version can read ALL of it (a single CSV row it cannot read refuses the
-file); otherwise it uses the copy built into the exe and writes one
-`[built-in data copy]` log line naming the file, the line and why (BUG-163,
-2026-10-05). Since 2026-10-12 every start brings each data file nobody edited
+file); otherwise it uses the copy built into the exe, says so once in a toast
+at the corner of the screen and in one `[built-in data copy]` log line, each
+naming the file, the line and why, and lists it in Settings > Data (BUG-163,
+2026-10-05; every other loader of a home's data the same way since BUG-673,
+2026-12-22). Since 2026-10-12 every start brings each data file nobody edited
 up to the running game's copy and keeps each edited one (a stamp,
 `data/.shipped.json`, records what the game wrote), never in a source tree or a
 linked folder; Settings > Data > "Data folder" lists what the last update did,
@@ -6091,6 +6119,20 @@ has to go, a home is never the target, and the crew mend the door. Settings > Ga
 Few (default), Normal; none in a character's first ten hours. Cheats > Attacks starts one now. Data:
 `data/attacks/schedule.ron` and `ways_in.ron`; code: `crates/humanity-systems/src/attacks.rs`,
 `src/engine/attacks.rs`, `src/gui/pages/hud_attack.rs`. Your own world only, for now.
+**Helping without fighting (2026-12-22, alien invasions rung 3a):** stand inside the door and press the Use
+key once to brace it, or to mend it when it is broken; the work goes on by itself until you step away.
+Settings > Gameplay > Fighting: one patch (Forgiving, the default) or clean, fit, weld and test
+(Realistic), each step with its reason. Whoever helped is thanked and paid the same as whoever fought.
+Data: `data/attacks/jobs.ron`; code: `crates/humanity-systems/src/attack_jobs.rs`,
+`src/engine/attack_jobs.rs`.
+**The crew who are hurt (2026-12-22, alien invasions rung 3b):** when the door gives, up to three of the crew
+are hurt and sit in the mall's food hall. Stand by one and press the Use key: one go of first aid
+(Forgiving), or the steps for bleeding, a bite or a broken arm with the reason for each (Realistic). 5 CR a
+person. The ship's medics see to whoever is left within the hour, and nobody dies.
+**Drills (2026-12-22, alien invasions rung 3c):** practice for an attack, by the same rules, with crew in
+bright tops as the raiders. A hit only marks somebody out, and everything is as it was when it ends. The ship
+holds one after five hours played, before a character's first real attack. Settings > Gameplay > Attacks: a
+level of its own, Drills only, and a button, Hold a drill now.
 - Native: `crates/humanity-systems/src/combat/` (system, `player_swing`, damage types),
   `crates/humanity-systems/src/ai/mod.rs` (behavior machine + bites, `make_attacker`),
   `crates/humanity-systems/src/ai/hunt.rs` (the way to a target), `src/engine/creature_ground.rs`
@@ -7180,14 +7222,14 @@ Data-driven quest progression from RON files. 10 objective kinds: Gather, Craft,
 - Native: `crates/humanity-systems/src/quests/mod.rs`, `crates/humanity-systems/src/quests/objectives.rs`
 - Data: `data/quests/*.ron`, `data/entities/destinations.ron`
 
-**The opening: the first ten minutes (2026-10-04).** First Steps (`gs_first_steps`, accepted at spawn) is a new player's first ten minutes, in the order the operator accepted: check your vitals (press I, Inventory > Status), eat (a Basic Ration from the starting kit), plant (Inventory > Garden > the Variety Greens and Beans tower > Plant this tower), craft a tool (I > Crafting > Carve Fishing Rod, a plank and a wire from the Barn at the workbench), get rock (Your home > Mining > M-12 > Launch drone; iron ore to dig or buy until 2026-12-22), get a kilogram of iron out of it (the refinery does it by itself, or Crafting > Refine Metallic Rock), build a Storage Chest (Crafting > Structures > Build, then E), and step out of your own front door. Then Toolsmith and Build First Habitat follow as before. Each step's line is the HUD's quest line (64 characters with its counter) and names the key, page and section as the game shows them. A player who finished the old two-step First Steps keeps it finished (same id).
+**The opening: the first ten minutes (2026-10-04).** First Steps (`gs_first_steps`, accepted at spawn) is a new player's first ten minutes, in the order the operator accepted: check your vitals (press I, Avatar > Status), eat (a Basic Ration from the starting kit), plant (I > Your home > Garden > the Variety Greens and Beans tower > Plant this tower), craft a tool (I > Crafting > Carve Fishing Rod, a plank and a wire from the Barn at the workbench), get rock (Your home > Mining > M-12 > Launch drone; iron ore to dig or buy until 2026-12-22), get a kilogram of iron out of it (the refinery does it by itself, or Crafting > Refine Metallic Rock), build a Storage Chest (Crafting > Structures > Build, then E), and step out of your own front door. Then Toolsmith and Build First Habitat follow as before. Each step's line is the HUD's quest line (64 characters with its counter) and names the key, page and section as the game shows them (BUG-617: the garden and the mining drone moved to Your home on 2026-12-20, and the steps followed on 2026-12-22, held by `every_quest_step_names_the_page_its_section_is_on`; checked against the quest data 2026-12-23). A player who finished the old two-step First Steps keeps it finished (same id).
 - **Eat** counts what the food system really eats from the backpack (`eat_<item>`, `FoodSystem` on the consume channel; a drink is not eating). **Plant** counts every crop the player sows, from a backpack seed, a tower design or a bed (`plant_<crop>`, `FarmingSystem`; the showcase garden is not the player). Both count any item when the step names none. **View** is a view coming on screen: the Avatar page's Status section marks "vitals" (`GuiState::on_screen`) and `src/engine/quest_hooks.rs` reports it once per opening. A Plant button that plants nothing now says why (no seed in the backpack for what it grows, or every cup or plot already taken).
-- **Travel** is done while the player stands in the place AND it is the current step (`destinations_here`): walking past a place earlier does not count. A destination can be `at: Some(OwnFrontDoor(out_m: 1.5))` instead of a fixed `pos`: the doorstep of the player's OWN front door, on whichever plot they were given (the Commons for a family plot, First Street for a street plot), published every frame from the assembled ship (`front_door_of`, `publish_front_door`, `FRONT_DOOR_KEY`). A step line can say what the door opens on with `{front_door_opens_on}` (`step_text`). A guest (no plot, the home put away) has no front door aboard, and cannot build or craft at the home's stations either, so a guest's opening waits until they hold a plot or play solo.
+- **Travel** is done while the player stands in the place AND it is the current step (`destinations_here`): walking past a place earlier does not count. A destination can be `at: Some(OwnFrontDoor(out_m: 1.5))` instead of a fixed `pos`: the doorstep of the player's OWN front door, on whichever plot they were given (each home opens on a street of its own since 2026-12-18), published every frame from the assembled ship (`front_door_of`, `publish_front_door`, `FRONT_DOOR_KEY`). A step line can say what the door opens on with `{front_door_opens_on}` (`step_text`). A guest (no plot, the home put away) has no front door aboard, and cannot build or craft at the home's stations either, so a guest's opening waits until they hold a plot or play solo.
 - Tests: `src/engine/crossing_tests/quests_opening.rs` (the engine's since the crate split moved tests that reach up) walks the whole opening on the shipped data with the real systems, plus one test per new kind, the HUD's 64 characters for every step of every shipped quest on every plot, the names each step quotes, and a returning player; `every_shipped_home_has_what_the_starter_quests_need` (`crates/humanity-ship/src/machines.rs`) checks both shipped homes have the food, the seeds, the tower, the stations and every recipe input the chain uses.
 
 **Each start has its own opening (ship homes increment 6, 2026-10-12).** A new character is given its start's `opening` (data/homes/starts.ron): the Homestead's First Steps above. (The Cabin's **Settling In**, `gs_first_steps_cabin`, went with the cabin start and the seed ship on 2026-12-18.) The mess hall and the recreation room are destinations of a new kind, `at: Some(NearestVolume(zone_type: ...))`: the ship's labelled volume of that zone type nearest the player's own front door (nearest where they stand, for a guest), the place being its whole floor plus the destination's radius (the ship's volumes are published every frame beside the front door, `publish_front_door`, `SHIP_PLACES_KEY`). The Quests page never offers another start's opening (`ship::starts::opening_quests`).
 - Data: `data/quests/getting_started.ron` (`gs_first_steps`), `data/entities/destinations.ron` (`mess_hall`, `recreation`), `data/homes/starts.ron` (`opening`)
-- Tests: `src/engine/crossing_tests/quests_opening.rs` (the engine's since the crate split moved tests that reach up) (`the_cabin_opening_walks_on_this_data`, `the_mess_hall_is_the_nearest_one`), `crates/humanity-systems/src/quests/mod.rs` (`a_shared_place_aboard_is_its_whole_floor`)
+- Tests: `src/engine/crossing_tests/quests_opening.rs` (the engine's since the crate split moved tests that reach up) (`a_trip_to_the_mess_hall_walks_on_this_data`, `the_mess_hall_is_the_nearest_one`), `crates/humanity-systems/src/quests/mod.rs` (`a_shared_place_aboard_is_its_whole_floor`)
 
 **The survival chains, rung 1 (2026-11-20, docs/design/quest-chains.md section 4.3).** Eight offered or chained quests that teach water, food, rest, clean hands and first aid, each fact sourced in the data and refuted before it shipped: Water First (look at Hydration, fill and drink bottles, take in 2.5 L in one day, hold Hydration at 60 or more for a day), Food First (2,000 kcal in one day) and its branches Keep It and Grow Your Own (plant a crop, harvest a lettuce you grew and eat it; 2026-11-21), A Night's Sleep (Energy 25 or more for two days; a regular sleeper's day ends tired and above the line since Energy reaches it after 17 waking hours, Williamson and Feyer 2000, no nap needed), Clean Hands (Waste 75 or less for three days), Ready for Accidents and When Water Leaves You (mix and drink oral rehydration salts). Homestead start only (`QuestDef::starts`) until the per-start test (P10). The engine pieces:
 - **Joins (P1):** `after: None / Quest / AnyOf / AllOf` replaced `prerequisite` (`quests/after.rs`); a finished quest starts every quest whose `after` names it and is met (Start Farming is `AnyOf(["tutorial_first_habitat", "food_grow"])`); the chain window draws a join once, under the branch taken.
@@ -7911,7 +7953,7 @@ weather.
 ### The ship's reactor, metered per home (2026-09-27)
 The operator's energy decision (PRIORITIES Blocked #3b): in the default Ship life support mode
 (Station-supplied) every home power island carries a feed tap to the ship's bus; after the island's own
-generation and batteries the reactor of its section (KLT-40S class, 30 MWe net per the IAEA/OKBM status report; 35 MWe gross) supplies the
+generation and batteries the reactor of its section (302 MW net, a helium-cooled gas turbine reactor of Japan's GTHTR300 design since 2026-12-23; a 30 MW KLT-40S before) supplies the
 rest, so a home never sheds, and every watt-hour drawn and returned is metered per home and utility in
 f64, saved with the home, and shown on the Home card's Live power, the HUD power line and the Usage
 meter. Realistic mode runs on the home's own generation and batteries. A buildable Solar Panel
@@ -7969,6 +8011,19 @@ docs/design/ship-life-support.md section 13.
 - Relay: `src/relay/handlers/ship_air_events.rs` (`air_hole`, `air_patch`), `src/relay/admin/air.rs`
 - Data: `data/ship/parts.ron`, `data/ship/air.ron` (`spare_air`), `data/admin/actions.json` (`air.hole`, `air.patch`)
 - Tests: `crates/humanity-systems/src/sealing_tests.rs`, `src/engine/world_sim_tests.rs` (`a_person_under_the_homes_breathes_the_halls_air`)
+
+### The Refuge Holds Its Own Air, and the Home Loses Its with the Ship (2026-12-22)
+When a hole takes the air of your ring or of the works strip under your home, your house and your pod lose theirs with it,
+and a notice says so and where your refuge is. The refuge, the steel room at the foot of the lift, keeps the air it had
+when its door was shut. Whoever is inside breathes it; its canisters take up the carbon dioxide and its bottle lets in
+oxygen, enough for one person for over two weeks or two for eight days, and the crew bring new ones a day after it is over.
+Its door does not open while the air pushes on one side: E turns the valve beside it, the prompt says how many kilograms
+or tonnes the air still pushes with, and once both sides are even E opens the door. The gauge, the canisters and the
+bottle show what is left on their cards. The save keeps it.
+docs/design/ship-life-support.md section 13.9.
+- Native: `crates/humanity-systems/src/sealing/refuge.rs` (its air, `hand`, `reading`), `crates/humanity-systems/src/sealing.rs` (`Hull::take_in`, `Sealing::news`), `crates/humanity-systems/src/atmosphere.rs` (the home at its ring's pressure), `crates/humanity-ship/src/ship_space.rs` (`Refuge`: where it is), `src/engine/refuge.rs` (the door, the valve, the prompts and the cards)
+- Data: `data/ship/refuge.ron`; the room is `data/ship/home_pod.ron`, its pieces `data/machines/home_cell.ron`
+- Tests: `crates/humanity-systems/src/sealing/refuge_tests.rs`, `src/engine/refuge_tests.rs`, `crates/humanity-ship/src/refuge_tests.rs`
 
 ### Which Farm Animals Can Share, and the Ring's Herds (2026-12-22)
 A table of all 55 pairs of eleven kinds says who may live in one house, stand on one field, or follow each other on
@@ -8393,7 +8448,7 @@ Dialogue trees with branching choices, conditions, and consequences.
 - Data: `data/dialogues.ron`
 
 ### Particle Emitters (v0.90.0)
-15 particle emitter DEFINITIONS (fire, smoke, sparks, rain, snow, dust, magic_sparkle, engine_exhaust, healing, explosion, bubbles, welding, dive_bubbles, leaf_drift, space_dust). Only leaf_drift, dive_bubbles, space_dust, rain, snow and the weather-event emitters (dust, sparks) are ever spawned; fire, smoke, explosion and the rest are data with nothing that uses them yet. See "Particle System" under rendering for the detail.
+15 particle emitter DEFINITIONS (fire, smoke, sparks, rain, snow, dust, magic_sparkle, engine_exhaust, healing, explosion, bubbles, welding, dive_bubbles, leaf_drift, space_dust). In the game itself only leaf_drift, dive_bubbles, space_dust, rain, snow, the weather-event emitters (dust, sparks) and welding (a broken door being mended in an attack) are started; all of them run on the effects row in Developer mode. See "Particle System" and "Effects row" under rendering for the detail.
 - Data: `data/particles.ron`
 
 ### Sound Configuration (v0.90.0)

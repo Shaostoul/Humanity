@@ -104,6 +104,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // Packs left where the player fell, and their HUD markers (engine/death_pack.rs).
     if !showroom {
         crate::engine::death_pack::push_render_objects(state, &mut f.all_objects, &mut f.celestial_objects);
+        // The effects row's stands, in Developer mode.
+        crate::engine::effects_row::push_render_objects(state, &mut f.all_objects);
     }
     crate::engine::planet_build::push_render_objects(
         state,
@@ -136,9 +138,12 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                 &humanity_core::ecs::components::Creature,
                 &humanity_core::ecs::components::Transform,
                 Option<&humanity_core::ecs::components::Dead>,
+                Option<&humanity_systems::ai::Raider>,
             )>()
             .iter()
-            .map(|(c, tf, dead)| {
+            // Crew playing the attackers in a drill are drawn with the people (engine/animation.rs).
+            .filter(|(.., raider)| raider.is_none())
+            .map(|(c, tf, dead, _)| {
                 (tf.position, tf.rotation, c.body_side, c.tint, dead.is_some())
             })
             .collect();

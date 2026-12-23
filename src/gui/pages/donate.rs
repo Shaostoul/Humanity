@@ -7,7 +7,7 @@
 //! Supports dynamic donation addresses from server config (funding.addresses array)
 //! with fallback to local config for offline mode.
 
-use egui::{Color32, Frame, RichText, CornerRadius, ScrollArea, Vec2};
+use egui::{Color32, Frame, RichText, CornerRadius, Vec2};
 use crate::gui::GuiState;
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
@@ -248,7 +248,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
         .show(root, |ui| {
-            ScrollArea::vertical().show(ui, |ui| {
+            widgets::single_column::scroll(ui, theme, "donate_page", state.prefs.settings.reduce_motion, |ui| {
                 // Hero section
                 ui.add_space(theme.spacing_lg);
                 ui.vertical_centered(|ui| {

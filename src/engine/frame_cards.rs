@@ -194,6 +194,8 @@ pub(crate) fn run(state: &mut EngineState) {
         }
     }
 
+    crate::engine::refuge::cards(state);
+
     // (The HUD's sight blockers are built earlier this frame, ahead of the
     // walk-up target, which tests its line of sight with them too: search
     // "Sight blockers (v0.975".)

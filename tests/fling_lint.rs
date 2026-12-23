@@ -6,7 +6,8 @@
 //! the page builds it (its id, its sizes, sticking to the bottom) and adds the finger's drag and the
 //! fling, off with Reduce motion. HOW A NEW PAGE GETS IT: by building its list as
 //! `widgets::fling::vertical(ui, "its_id", state.settings.reduce_motion, egui::ScrollArea::vertical()..., |ui| ...)`
-//! instead of `egui::ScrollArea::vertical()....show(ui, |ui| ...)`. This lint is what makes it the
+//! instead of `egui::ScrollArea::vertical()....show(ui, |ui| ...)`; a page that is one column of reading
+//! or settings gets both the fling and its column from `widgets::single_column::scroll`. This lint is what makes it the
 //! default: the pages' bare vertical ScrollAreas (the ones still without the fling, small popups
 //! among them) are counted, and the count may only go DOWN, so a new page that writes a bare one
 //! fails here and is pointed at the fling.
@@ -24,7 +25,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// How many bare vertical ScrollAreas the pages still have. Only goes down.
-const MOST: usize = 76;
+const MOST: usize = 68;
 
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
     let Ok(entries) = fs::read_dir(dir) else { return };

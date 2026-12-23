@@ -6963,6 +6963,7 @@ that shows an unsafe method teaches it.
 
 Every fact here still needs the teaching-data refutation pass before the chains that use it ship.
 - **Waits (2026-12-17, the bug lane)**: what is left is replaced by feature rungs, not patched: the water bottle and the water tester by the Water chain's rung 1 (its water-contents model, quest-chains.md section 4.1), the refrigerator zone by the Food chain's Keep It branch, each after the teaching-data refutation pass.
+- **Note, 2026-12-23**: the pressure canner this entry says the game does not have came on 2026-11-21 (`pressure_canner_0`, `data/items.csv`), with rung 1 of preserving food. `cook_canned_food` is gone; Can Carrots and Can Potatoes need the canner by `data/crafting/tools.ron`; Can Chili (2026-12-22) says so in its words only, with no row there. Still open: `purify_water` and `water_tester_0`, and where the cold storage zone ends.
 
 ## BUG-217: a task made in the desktop app is never saved, and vanishes on reconnect (FIXED 2026-11-02, found 2026-10-30)
 
@@ -11138,3 +11139,107 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: `tests/fixtures/danger-search-cases.json`, the three agents' sentences, in `scripts/tests/front-door-web.test.js` 7d
   and `plain_words.rs` `a_person_in_danger_is_understood_in_many_words`.
 - **Not covered**: no guide speaks of asthma or of grief.
+
+## BUG-695: the Avatar page's Abilities list broke names inside a word (FIXED 2026-12-23, found 2026-12-22)
+
+- **Found**: looking at Crafting in the game at 2560 by 1440: "Caute / rize", "Embe / r Shot", "Fireba / ll", in a list a
+  third as wide as its column.
+- **Cause**: the name and its school stood in a box inside a table's cell. A table gives a new column about 40 points, words in
+  a box inside it wrap at that, and a wrapped column never grows. The reason an ability is locked had a column of its own on one
+  line, so a narrow column would have cut it off.
+- **Fix**: each ability is a row of its own (`src/gui/pages/avatar/skills.rs`, `abilities`): the name, then its facts in one line
+  that wraps between words, and the button beside them, never wider than what can be seen.
+- **Held by**: `no_ability_breaks_inside_a_word_at_any_width` (`src/gui/pages/avatar_tests.rs`), the whole page in thirteen
+  widths from 206 points (a phone at the largest Font Size) to 5,120. No picture had ever drawn this list; two do now (`avatar_abilities`, `avatar_abilities_phone`).
+- **The website** shows no such list: its Avatar example says to enter the world to see your abilities.
+
+## BUG-696: chili could be canned without a pressure canner, and its jars kept ten years (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the Orchestrator, reading the recipes before a release. Can Chili came in on 2026-12-22.
+- **What it taught**: meat and beans are low-acid, and canned without pressure they can carry the toxin of botulism. The
+  recipe's own words say so, but the game asked for no canner and no knife.
+- **Cause**: `data/crafting/tools.ron` names each recipe's tools by hand and had no row for `can_chili`, and no test compared the
+  canning procedures with it. The jars kept their old profile's 87,600 hours, from when Canned Food could only be bought.
+- **Fix**: `can_chili` needs the pressure canner (at home or carried) and the knife. Its jars keep 8,760 hours, a year, as the
+  other home-canned jars do: "can no more food than you will use within a year" (NCHFP, Storing Home Canned Foods, from the USDA
+  guide; `docs/reference/findings/2026-11-21-preserving-safety-facts.md`, C9). That is a limit of quality, not of safety.
+- **Held by**: `nothing_is_canned_without_its_canner` (every recipe that fills a canning jar) and
+  `a_home_canned_jar_keeps_a_year_at_most` (every home-canned jar), in `crates/humanity-systems/src/preserving_tests.rs`.
+
+## BUG-697: the game's Avatar page ran off a phone's edge (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: while fixing BUG-695, whose list stood in a column wider than a 320-point window. A check of the whole page then
+  listed 544 things past the edge at four narrow widths. On an ordinary phone (412 points) the lines of a canning
+  recipe's safety words lost their ends, "Lethal if done wrong" among them, and so did an ingredient's "2 short"; at 320
+  points the fleet table's last column, "Yours", was gone.
+- **Cause**: rows that stay on one line whatever the room (a recipe's ingredients, the Status buttons, an item's buttons, a
+  quest's chain and step), and the fleet's tables. One of them is enough: egui widens the column to it, and everything drawn
+  after it is laid out at that width. At the largest Font Size (206 points) it was the Creative mode switch: in a row that
+  wraps, egui gives the whole row's width as the room left, so the switch took a full row's width after the button before it.
+- **Fix**: those rows wrap, words with a button or a count at the right edge wrap in the room left of it
+  (`widgets::words_beside`), the fleet's stock table gives each column at most an equal share and its newest lines take
+  two lines each, what cannot see the room left on its line starts a new one (`widgets::wrap_before`: the switch, on every
+  page, and Status's effects), and a gap in a wrapping row is left out at its end (`widgets::row_gap`): egui widens a page to
+  hold empty space too.
+- **Held by**: `nothing_runs_off_a_narrow_window` (`src/gui/pages/avatar_tests.rs`): the three columns with a full pack, an
+  item, a quest, Can Chili open and a fleet ledger, at eight widths from 206 to 412 points. Pictures: `avatar_narrow_status`, `avatar_narrow_quests`,
+  `avatar_narrow_crafting`.
+- **The website's** Avatar example was looked at too, at 320 and 206 points: nothing ran off.
+
+## BUG-698: a banned person's offers stayed in the market, and they could go on adding to it (FIXED 2026-12-23, found 2026-12-22)
+
+- **Found**: by the bug lane, reading what a ban and a mute stop after BUG-676. The operator chose how it should be: "Do both".
+- **What a person met**: someone banned from a server kept their shop, offers, listings and sell orders in its market,
+  for anyone to answer. They could add new ones too: a shop or an offer is a signed object and a sell order or a review a
+  signed web request, and neither asked who was sending. A muted person, whose listings and reviews BUG-676 had stopped
+  over the chat connection, could send a review, a sell order and an offer the same way.
+- **Fix**: one rule, `src/relay/handlers/market_access.rs`. The market leaves out what a banned or muted person offers
+  (the directory, the listings, the search, the sell orders), what comes through a linked server included, and takes
+  nothing new from them, saying why. All of it is back when the ban or the mute is lifted. They can still take an offer, a
+  shop, a review or an order down. Votes and account recovery ask nothing (docs/design/market-directory.md, "Who is kept out").
+- **Held by**: the four tests in `market_access_tests.rs`, through the real routes, each seen red with the rule asked nowhere.
+- **Not covered**: reviews they wrote before stay up, as their old chat lines do. A market already open on someone's
+  screen changes the next time it asks for the list.
+
+## BUG-699: a muted person could go live with video, and a ban did not end a stream already going (FIXED 2026-12-23, found 2026-12-22)
+
+- **Found**: by the bug lane, reading what a mute stops after BUG-676.
+- **What a person met**: a muted person cannot post, call or speak in a voice room, but could still press Go Live in the
+  Studio and show their screen and picture to everyone. Someone banned while they were live stayed on the air until they
+  stopped by themselves: a ban closes the chat connection, and a live stream has a connection of its own.
+- **Fix**: the live route (`src/relay/live.rs`) asks whether they are banned or muted when a stream starts, and again
+  every 2 seconds while it runs, as a voice room does. The question is one function now
+  (`handlers/mute.rs` `silenced`), which the voice room asks too. A refused start says why in the Studio. A stream that is
+  ended tells its viewers it is over.
+- **Held by**: `a_mute_or_a_ban_takes_a_live_stream_off_the_air` (`src/relay/live_mute_tests.rs`), over real sockets, seen
+  red with neither asked.
+- **Not covered**: the older per-role permission to stream (`can_stream`) and the setting beside it are asked by the older
+  screen-sharing messages only, not by this route, where anyone with a name on the server may go live.
+
+## BUG-700: the website cut "911" out of a safety guide's sentence, and numbered steps began at 1 again (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the Chinese lane, reading the guide for someone who is lost on the live website.
+- **What a person met**: the guide says "a voice call is still the best way to reach 911." The source wraps before the
+  number, so that line begins "911. Text-to-911 is not available everywhere". The website took it for a list, dropped the
+  number and showed "1." in its place. 24 other lines in the Library were cut the same way, most of them a year in
+  a source. And a list starts again after a blank line, a code block or a wrapped paragraph, so steps 2, 3 and 4 of 20 or
+  so guides each read "1.". The app kept every number, but broke the sentence in two and drew "911." as a step.
+- **Fix**: one rule (`orderedItemOpens` in `web/shared/markdown.js`): in the middle of a paragraph or of a step's text a
+  number opens a step only when it is a 1, when it follows the last step as far in as itself, or when it stands level with
+  the step it comes after. The website also gives each step the number its writer gave it, and reads `2)` as the app does.
+- **Held by**, seen red first against the old website file: five cases in `scripts/check-library-render.js`, one of them
+  the real guide.
+
+## BUG-701: hair, a tent's film and anything with a lit dial took their own numbers for the sun's colour (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: looking at the new home models in the game at noon. The garden's watering box and the respawner stood in the
+  sunline with every sunlit part cyan, white pipe and dark tray alike. Hair and the fruiting tent's film had the same fault
+  and nobody had seen it.
+- **Cause**: a moon or a planet carries its own sunlight in its material's four spare numbers, and the shader took any
+  material with a fourth number for such a body (`is_sky_body`, `assets/shaders/pbr/80-fragment-shared.wgsl`). A model keeps
+  the colour it gives off there, hair its mean brightness, a film how far it blurs. The ship's looks fell into the same
+  hole on 2026-12-18 and were given an exception of their own.
+- **Fix**: the rule names what a sky body can be, a type up to 24 that is not the cloud deck, so a new material cannot fall in.
+  The Rust twin is `celestial_sun_for` (`src/renderer/key_lights.rs`).
+- **Held by**: `key_lights.rs`'s test of the Moon at night, which now also asks for types 26, 27 and 30, and for the
+  three types bodies are drawn in.

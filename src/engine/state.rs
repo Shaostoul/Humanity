@@ -158,6 +158,8 @@ pub(crate) struct EngineState {
     /// space dust for motion reference in the void. CPU-ticked each frame,
     /// drawn by the renderer's particle post-pass.
     pub(crate) particle_system: crate::renderer::particles::ParticleSystem,
+    /// Every effect on a stand along the first street, in Developer mode (engine/effects_row.rs).
+    pub(crate) effects_row: crate::engine::effects_row::EffectsRow,
     /// Last frame's ship_world_pos, for riding particles through
     /// floating-origin rebases (render space moves opposite the ship).
     pub(crate) prev_ship_world_pos: glam::DVec3,
@@ -699,6 +701,8 @@ pub(crate) struct EngineState {
     /// The lamps over a door under attack: their box and material (engine/attacks.rs), and how much
     /// longer the ship's klaxon sounds, seconds.
     pub(crate) attack_lamp: Option<(usize, usize)>,
+    /// The braces across a door and the plate on a broken one: their box and material (engine/attack_jobs.rs).
+    pub(crate) attack_steel: Option<(usize, usize)>,
     pub(crate) klaxon_s: f32,
     /// Accumulated time (s) driving the nanowall's shifting "water" shimmer. (v0.554)
     pub(crate) door_anim_time: f32,

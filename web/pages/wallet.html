@@ -25,7 +25,7 @@
     input:focus,select:focus{border-color:var(--accent)}
     .panel{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:var(--space-2xl);margin-bottom:var(--space-xl)}
 
-    #page-app{flex:1;overflow-y:auto;padding:var(--space-xl) var(--space-2xl);max-width:1100px;width:100%;margin:0 auto}
+    #page-app{flex:1}
 
     /* Warning banner */
     .wallet-warning{background:rgba(202,170,51,0.15);border:1px solid var(--warning);border-radius:var(--radius-lg);padding:var(--space-md) var(--space-xl);margin-bottom:var(--space-xl);display:flex;align-items:center;gap:var(--space-md);flex-wrap:wrap;font-size:0.85rem;line-height:1.5}
@@ -157,7 +157,6 @@
 
     /* Responsive */
     @media(max-width:600px){
-      #page-app{padding:var(--space-md)}
       .balance-main{font-size:1.5rem}
       .stake-summary{grid-template-columns:1fr}
       .nft-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
@@ -176,13 +175,12 @@
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
 <script src="/shared/eli5.js"></script>
+<main id="page-app" class="hos-page column">
 <div class="eli5-block">
   <div class="eli5-simple" data-i18n="wallet.eli5_simple">Your digital <span data-term="wallet">wallet</span> for sending, receiving, and managing crypto on <span data-term="Solana">Solana</span>.</div>
   <div class="eli5-expert" data-i18n="wallet.eli5_expert">Self-custody Solana wallet. Its Ed25519 key is derived from your recovery phrase under its own label (BLAKE3 derive_key, hum/ed25519-wallet/v1), separate from your Dilithium3 identity key, so exporting the wallet key exposes nothing else. Shows SOL, SPL tokens (USDC), stakes and NFTs, and sends SOL, USDC and NFTs on a server whose owner turned payments on. Your server asks Solana for the page, since Solana refuses browsers. All signing happens client-side; private keys never leave the device.</div>
 </div>
 <p class="page-hint" data-i18n="wallet.page_hint">Manage your Solana wallet. Receive SOL and tokens, send them where this server allows it, and see your stakes and NFTs.</p>
-
-<div id="page-app">
   <!-- No identity state -->
   <div id="wallet-no-identity" class="wallet-no-identity" style="display:none;">
     <h2 data-i18n="wallet.no_identity_title">Connect to the network first</h2>
@@ -358,7 +356,7 @@
       </div>
     </div>
   </div>
-</div>
+</main>
 
 <!-- Receive Modal -->
 <div class="wallet-modal-overlay" id="receive-modal" data-on-click="hosOn.ifSelf(event, closeReceiveModal)" data-i18n-tip="wallet.backdrop_hint" data-tip-desc="Pressing outside the box closes it.">

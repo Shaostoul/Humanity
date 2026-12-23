@@ -31,11 +31,8 @@ pub fn refusal(db: &Storage, key: &str, channel: &str) -> Option<&'static str> {
     if let Some((words, _)) = chat_access::read_refusal(db, key, channel) {
         return Some(words);
     }
-    if db.is_banned(key).unwrap_or(true) {
-        return Some("You are banned from this server.");
-    }
-    if mute::muted(db, key) {
-        return Some(mute::WORDS);
+    if let Some(words) = mute::silenced(db, key) {
+        return Some(words);
     }
     (!db.channel_voice_enabled(channel)).then_some("Voice is not enabled for this channel.")
 }

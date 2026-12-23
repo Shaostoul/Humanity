@@ -23,7 +23,7 @@
 //! through the chat channel — the relay's slash-command processor
 //! (`/kick`, `/ban`, `/lockdown`, etc.) does the actual server-side work.
 
-use egui::{Align, Color32, Layout, RichText, ScrollArea, Vec2};
+use egui::{Align, Color32, Layout, RichText, Vec2};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
@@ -79,21 +79,16 @@ pub(crate) mod continuous_backup;
 /// feel without buttons looking cramped.
 const CHANNEL_ROW_H: f32 = 26.0;
 
-/// Shared max width for every tinted section on this page. Picked to
-/// fit the channel grid (~788 px including spacing) plus padding so
-/// the Admin section doesn't bulge out wider than User and Mod.
-/// Operator bug 2026-05-08: width mismatch read as a layout regression.
-/// Using one constant guarantees all sections render at IDENTICAL width,
-/// matching the tab bar and members tab too.
-const SECTION_MAX_WIDTH: f32 = 960.0;
-
-/// The Channels table's columns, in order: Name, Description, Who can read, Who can post, Voice,
-/// Federated, then each row's Delete, Up and Down (the titles' one Save sits over those three).
+/// The Channels table's columns, in order: Name, Who can read, Who can post, Voice, Federated,
+/// Longest line, then each row's Delete, Up and Down (the titles' one Save sits over those three).
+/// A channel's description is a box as wide as the whole table on a line of its own under the row
+/// (2026-12-23: as a column it made the table 170 points wider than the page's column, Save, Up and
+/// Down past its edge).
 /// Their widths come from [`channel_columns`], shared by the titles and every row so they line up
 /// (bug fix 2026-05-04: the titles' labels collapsed to their words' width while the rows' widgets
 /// did not, so the columns drifted; again 2026-12-19: a picker wider than its column).
-const CHANNEL_COLS: usize = 10;
-/// The Name and Description columns' widths: text boxes, as wide as typing in them needs.
+const CHANNEL_COLS: usize = 9;
+/// The Name column's width, and the new channel's description: text boxes, as wide as typing in them needs.
 const CHANNEL_NAME_W: f32 = 144.0;
 const CHANNEL_DESCRIPTION_W: f32 = 200.0;
 /// The Voice and Federated columns' least width: a centred tick under its title.
@@ -105,11 +100,13 @@ const CHANNEL_TITLE_ICON: f32 = 16.0;
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
-        .frame(egui::Frame::NONE.fill(theme.bg_primary()).inner_margin(0.0))
+        .frame(widgets::page_frame(theme))
         .show(root, |ui| {
-            ScrollArea::vertical()
-                .auto_shrink([false, false])
-                .show(ui, |ui| {
+            // The shared column, so every section, the tab row and the Members list are one width (the
+            // operator, 2026-05-08: sections of different widths read as a layout bug).
+            widgets::single_column::scroll(
+                ui, theme, "server_settings_page", state.prefs.settings.reduce_motion,
+                |ui| {
                     draw_header(ui, theme, state);
                     ui.add_space(theme.spacing_md);
 
@@ -157,12 +154,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 /// The line about the last thing done or refused, in the banner its writer chose (BUG-527: never
 /// chosen from its words).
 fn draw_status_banner(ui: &mut egui::Ui, theme: &Theme, status: &StatusLine) {
-    ui.vertical_centered(|ui| {
-        // Never wider than the room there is: a wider max centres the column past
-        // both edges of a phone (the phone sweep's FIT, 2026-12-15).
-        ui.set_max_width(ui.available_width().min(720.0));
-        widgets::alert(ui, theme, status.kind, &status.text);
-    });
+    widgets::alert(ui, theme, status.kind, &status.text);
 }
 
 /// Tab bar — Overview + Members. Channels and Reports merged into
@@ -174,24 +166,19 @@ fn draw_tab_bar(
     state: &mut GuiState,
     is_mod: bool,
 ) {
-    ui.vertical_centered(|ui| {
-        // At most the room there is: a 960-point row centred on a 412-point phone ran past both
-        // edges and dragged the whole page's column left with it (the phone sweep's FIT, 2026-12-15).
-        ui.set_max_width(ui.available_width().min(SECTION_MAX_WIDTH));
-        ui.horizontal(|ui| {
-            // (words, hint key, tab index, shown)
-            let tabs: &[(&str, &'static str, u8, bool)] = &[
-                (t("server_settings.page.tab_overview"), "server_settings.page.tab_overview_hint", 0, true),
-                (t("server_settings.page.tab_members"),  "server_settings.page.tab_members_hint",  1, is_mod),
-            ];
-            for (label, hint, idx, enabled) in tabs {
-                if !*enabled { continue; }
-                let active = state.servers.server_settings_tab == *idx;
-                if widgets::Button::secondary(*label).active(active).hint(*hint).show(ui, theme) {
-                    state.servers.server_settings_tab = *idx;
-                }
+    ui.horizontal(|ui| {
+        // (words, hint key, tab index, shown)
+        let tabs: &[(&str, &'static str, u8, bool)] = &[
+            (t("server_settings.page.tab_overview"), "server_settings.page.tab_overview_hint", 0, true),
+            (t("server_settings.page.tab_members"),  "server_settings.page.tab_members_hint",  1, is_mod),
+        ];
+        for (label, hint, idx, enabled) in tabs {
+            if !*enabled { continue; }
+            let active = state.servers.server_settings_tab == *idx;
+            if widgets::Button::secondary(*label).active(active).hint(*hint).show(ui, theme) {
+                state.servers.server_settings_tab = *idx;
             }
-        });
+        }
     });
 }
 
@@ -249,7 +236,7 @@ fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 // ── User Section ────────────────────────────────────────────────────────────
 
 fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, role: &str) {
-    widgets::tinted_section(ui, theme, t("server_settings.page.section_user"), theme.nav_legacy_red(), SECTION_MAX_WIDTH, |ui, theme| {
+    widgets::tinted_section(ui, theme, t("server_settings.page.section_user"), theme.nav_legacy_red(), |ui, theme| {
         widgets::body_hint(ui, theme, t("server_settings.page.user_intro"));
         // The underlined words are the glossary's (widgets::glossary_words): resting the pointer on
         // one shows its card. The old Alt+hover tip described a mechanism this page no longer uses.
@@ -412,7 +399,7 @@ fn draw_user_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rol
 // ── Mod Section ─────────────────────────────────────────────────────────────
 
 fn draw_mod_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::tinted_section(ui, theme, t("server_settings.page.section_mod"), theme.success(), SECTION_MAX_WIDTH, |ui, theme| {
+    widgets::tinted_section(ui, theme, t("server_settings.page.section_mod"), theme.success(), |ui, theme| {
         widgets::glossary_note(ui, theme, "server_settings.page.mod_intro");
         ui.add_space(theme.spacing_sm);
 
@@ -686,7 +673,7 @@ fn draw_system_health_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
 // ── Admin Section ───────────────────────────────────────────────────────────
 
 fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::tinted_section(ui, theme, t("server_settings.page.section_admin"), theme.nav_legacy_blue(), SECTION_MAX_WIDTH, |ui, theme| {
+    widgets::tinted_section(ui, theme, t("server_settings.page.section_admin"), theme.nav_legacy_blue(), |ui, theme| {
         widgets::body_hint(ui, theme, t("server_settings.page.admin_intro"));
         ui.add_space(theme.spacing_sm);
         // The admin console's answers (alerts, federation, every action, the log) come in here.
@@ -1477,10 +1464,10 @@ fn send_unmute(state: &GuiState, public_key: &str) {
 }
 
 /// Channels spreadsheet (admin only, lives inside the ADMIN tinted section). One row per channel
-/// with editable cells: Name | Description | Who can read | Who can post | Voice | Federated |
-/// Longest line | Delete | Up | Down, under a titles' row that ends in the table's one Save (2026-12-19). Plus a
-/// "+ new channel" row at the bottom. Every cell is its column's width and CHANNEL_ROW_H tall
-/// ([`row_cell`]), so every row is one line and every column lines up under its title.
+/// with editable cells: Name | Who can read | Who can post | Voice | Federated | Longest line |
+/// Delete | Up | Down, under a titles' row that ends in the table's one Save (2026-12-19), and its
+/// description on a line under it. Plus a "+ new channel" row at the bottom. Every cell is its
+/// column's width and CHANNEL_ROW_H tall ([`row_cell`]), so every column lines up under its title.
 pub(crate) fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::subsection_label(ui, theme, t("server_settings.page.channels_title"));
     widgets::glossary_note(ui, theme, "server_settings.page.channels_intro");
@@ -1553,27 +1540,20 @@ pub(crate) fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut 
                     Vec2::new(cols[0], CHANNEL_ROW_H),
                 ).response.response.hint("server_settings.page.channel_name_box_hint");
             });
-            row_cell(ui, cols[1], |ui| {
-                widgets::emoji::text_box::show_sized(
-                    egui::TextEdit::singleline(&mut draft.description).layouter(&mut widgets::emoji::text_box::one_line),
-                    ui,
-                    Vec2::new(cols[1], CHANNEL_ROW_H),
-                ).response.response.hint("server_settings.page.channel_description_box_hint");
-            });
             // Who can read and who can post (chat/access.rs, the same pickers as the channel's
             // editor), each exactly its column's width: as wide as its longest choice.
-            row_cell(ui, cols[2], |ui| crate::gui::pages::chat::access::read_picker(ui, &ch.id, cols[2], &mut draft.read_level));
-            row_cell(ui, cols[3], |ui| crate::gui::pages::chat::access::post_picker(ui, &ch.id, cols[3], &mut draft.post_level));
-            row_cell(ui, cols[4], |ui| {
+            row_cell(ui, cols[1], |ui| crate::gui::pages::chat::access::read_picker(ui, &ch.id, cols[1], &mut draft.read_level));
+            row_cell(ui, cols[2], |ui| crate::gui::pages::chat::access::post_picker(ui, &ch.id, cols[2], &mut draft.post_level));
+            row_cell(ui, cols[3], |ui| {
                 with_hint(ui, "server_settings.page.channel_voice_box_hint", |ui| centered_checkbox(ui, theme, &mut draft.voice_enabled))
             });
             if ch.local_only {
                 // Guaranteed local-only room: the Federated toggle is locked
                 // OFF. The relay refuses it anyway (v0.1132); this makes the
                 // guarantee visible instead of a silently ignored click.
-                row_cell(ui, cols[5], |ui| {
+                row_cell(ui, cols[4], |ui| {
                     ui.add_sized(
-                        Vec2::new(cols[5], CHANNEL_ROW_H),
+                        Vec2::new(cols[4], CHANNEL_ROW_H),
                         egui::Label::new(
                             RichText::new(t("server_settings.page.channel_local"))
                                 .size(theme.font_size_small)
@@ -1584,16 +1564,16 @@ pub(crate) fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut 
                 });
                 draft.federated = false;
             } else {
-                row_cell(ui, cols[5], |ui| {
+                row_cell(ui, cols[4], |ui| {
                     with_hint(ui, "server_settings.page.channel_federated_box_hint", |ui| centered_checkbox(ui, theme, &mut draft.federated))
                 });
             }
             // The room's own longest line (GitHub #85, 2026-12-21): 0 leaves each poster's role
             // limit; above it, it replaces the role's there, up to the admins' own ceiling.
-            row_cell(ui, cols[6], |ui| {
+            row_cell(ui, cols[5], |ui| {
                 let ceiling = humanity_protocol::chat_access::CHANNEL_LINE_CEILING as u32;
                 ui.add_sized(
-                    Vec2::new(cols[6], CHANNEL_ROW_H),
+                    Vec2::new(cols[5], CHANNEL_ROW_H),
                     egui::DragValue::new(&mut draft.max_chars)
                         .range(0..=ceiling)
                         .speed(10.0)
@@ -1602,7 +1582,7 @@ pub(crate) fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut 
                 .hint("server_settings.page.channel_max_chars_box_hint");
             });
             let small = |b: widgets::Button<'static>| b.size(widgets::ButtonSize::Small).min_height(CHANNEL_ROW_H);
-            if row_cell(ui, cols[7], |ui| {
+            if row_cell(ui, cols[6], |ui| {
                 small(widgets::Button::danger(t("common.delete")).hint("server_settings.page.channel_delete_hint")).show(ui, theme)
             }) {
                 delete_id = Some(ch.id.clone());
@@ -1610,18 +1590,28 @@ pub(crate) fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut 
             // Reorder (v0.722 commands-to-buttons pass — /channel-reorder had
             // no GUI). Up/down sends the row's index ± 1 as the new position. The first row's Up
             // and the last row's Down are empty cells, so the columns still line up.
-            if row_cell(ui, cols[8], |ui| {
+            if row_cell(ui, cols[7], |ui| {
                 ci > 0 && small(widgets::Button::ghost(t("server_settings.page.channel_up")).hint("server_settings.page.channel_up_hint")).show(ui, theme)
             }) {
                 reorder = Some((ch.name.clone(), ci as i32 - 1));
             }
-            if row_cell(ui, cols[9], |ui| {
+            if row_cell(ui, cols[8], |ui| {
                 ci + 1 < channels.len()
                     && small(widgets::Button::ghost(t("server_settings.page.channel_down")).hint("server_settings.page.channel_down_hint")).show(ui, theme)
             }) {
                 reorder = Some((ch.name.clone(), ci as i32 + 1));
             }
         });
+        // Its description, as wide as the row above it (never past a narrow window's edge).
+        let table = cols.iter().sum::<f32>() + CHANNEL_GAP * (CHANNEL_COLS - 1) as f32;
+        let wide = table.min(ui.available_width());
+        widgets::emoji::text_box::show_sized(
+            egui::TextEdit::singleline(&mut draft.description).hint_text(t("server_settings.page.col_description"))
+                .layouter(&mut widgets::emoji::text_box::one_line),
+            ui,
+            Vec2::new(wide, CHANNEL_ROW_H),
+        ).response.response.hint("server_settings.page.col_description_hint");
+        ui.add_space(theme.spacing_sm);
         // Keep a draft only while the row differs from its channel.
         if channel_changes(ch, &draft).is_empty() {
             state.servers.server_settings_channel_drafts.remove(&ch.id);
@@ -1659,7 +1649,7 @@ pub(crate) fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut 
             egui::TextEdit::singleline(&mut new_draft.description).hint_text(t("server_settings.page.new_channel_description_placeholder"))
                 .layouter(&mut widgets::emoji::text_box::one_line),
             ui,
-            Vec2::new(cols[1], CHANNEL_ROW_H),
+            Vec2::new(CHANNEL_DESCRIPTION_W, CHANNEL_ROW_H),
         ).response.response.hint("server_settings.page.new_channel_description_hint");
         let valid = !new_draft.name.trim().is_empty();
         if widgets::Button::primary(t("server_settings.page.create"))
@@ -2668,7 +2658,6 @@ fn channel_columns(ui: &egui::Ui, theme: &Theme) -> [f32; CHANNEL_COLS] {
     let button = |key: &'static str| wide(t(key), &small) + 2.0 * sp.button_padding.x + 4.0;
     [
         CHANNEL_NAME_W,
-        CHANNEL_DESCRIPTION_W,
         picker(widest_read).max(title("chat.level_read_label", false)),
         picker(widest_post).max(title("chat.level_post_label", true)),
         CHANNEL_TICK_W.max(title("server_settings.page.col_voice", false)),
@@ -2700,9 +2689,8 @@ fn centered_checkbox(ui: &mut egui::Ui, theme: &Theme, value: &mut bool) {
 /// change this channel section to a single save button. We can put the save button at the end of
 /// the row with the column titles."), greyed while no row has changed. True when Save is pressed.
 fn channel_grid_header(ui: &mut egui::Ui, theme: &Theme, cols: &[f32; CHANNEL_COLS], any_changed: bool) -> bool {
-    let cells: [(&str, &'static str); 7] = [
+    let cells: [(&str, &'static str); 6] = [
         (t("server_settings.page.col_name"),        "server_settings.page.col_name_hint"),
-        (t("server_settings.page.col_description"), "server_settings.page.col_description_hint"),
         (t("chat.level_read_label"),                "chat.level_read_hint"),
         (t("chat.level_post_label"),                "chat.level_post_hint"),
         (t("server_settings.page.col_voice"),       "server_settings.page.col_voice_hint"),
@@ -2714,12 +2702,12 @@ fn channel_grid_header(ui: &mut egui::Ui, theme: &Theme, cols: &[f32; CHANNEL_CO
         ui.spacing_mut().item_spacing.x = CHANNEL_GAP;
         for (i, (label, tip)) in cells.iter().enumerate() {
             let w = cols[i];
-            // Column 3 (who can post: the eye marks a moderators-only room in the sidebar) and
-            // 5 (Federated) get a painted icon before the label so the flag is recognizable at a
+            // Column 2 (who can post: the eye marks a moderators-only room in the sidebar) and
+            // 4 (Federated) get a painted icon before the label so the flag is recognizable at a
             // glance (operator request 2026-05-15, eye and node-graph). Others: plain labels.
             let icon_fn: Option<fn(&egui::Painter, egui::Rect, Color32)> = match i {
-                3 => Some(crate::gui::widgets::icons::paint_eye),
-                5 => Some(crate::gui::widgets::icons::paint_federation),
+                2 => Some(crate::gui::widgets::icons::paint_eye),
+                4 => Some(crate::gui::widgets::icons::paint_federation),
                 _ => None,
             };
             row_cell(ui, w, |ui| {
@@ -2744,7 +2732,7 @@ fn channel_grid_header(ui: &mut egui::Ui, theme: &Theme, cols: &[f32; CHANNEL_CO
                 }
             });
         }
-        let span = cols[7] + cols[8] + cols[9] + 2.0 * CHANNEL_GAP;
+        let span = cols[6] + cols[7] + cols[8] + 2.0 * CHANNEL_GAP;
         save = row_cell(ui, span, |ui| {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 widgets::Button::primary(t("common.save"))
@@ -2767,107 +2755,102 @@ fn channel_grid_header(ui: &mut egui::Ui, theme: &Theme, cols: &[f32; CHANNEL_CO
 /// Target user (or a name's menu in Chat); the one per-row action is an
 /// admin's "Erase their data" (10i, `admin_erase`).
 fn draw_members_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_mod: bool) {
-    ui.vertical_centered(|ui| {
-        ui.set_max_width(ui.available_width().min(SECTION_MAX_WIDTH)); // never past a phone's edges
-        ui.with_layout(egui::Layout::top_down(Align::Min), |ui| {
-            widgets::subsection_label(ui, theme, t("server_settings.page.members_title"));
-            widgets::body_hint(ui, theme, t("server_settings.page.members_intro"));
-            ui.add_space(theme.spacing_md);
-            // The erase sent and not answered yet, or the server's receipt (10i).
-            admin_erase::draw_receipt(ui, theme, state);
+    widgets::subsection_label(ui, theme, t("server_settings.page.members_title"));
+    widgets::body_hint(ui, theme, t("server_settings.page.members_intro"));
+    ui.add_space(theme.spacing_md);
+    // The erase sent and not answered yet, or the server's receipt (10i).
+    admin_erase::draw_receipt(ui, theme, state);
 
-            // The search box: at most MEMBER_ROWS_SHOWN rows are drawn, so this is how anyone
-            // after them is reached (found 2026-10-10: "Erase their data" stopped at the 50th).
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(t("server_settings.page.find_label")).size(theme.font_size_small).color(theme.text_secondary()));
-                ui.add(
-                    egui::TextEdit::singleline(&mut state.identity.admin_erase.member_search)
-                        .desired_width(260.0)
-                        .hint_text(t("server_settings.page.find_placeholder")),
-                ).hint("server_settings.page.find_hint");
-            });
-            ui.add_space(theme.spacing_xs);
+    // The search box: at most MEMBER_ROWS_SHOWN rows are drawn, so this is how anyone
+    // after them is reached (found 2026-10-10: "Erase their data" stopped at the 50th).
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(t("server_settings.page.find_label")).size(theme.font_size_small).color(theme.text_secondary()));
+        ui.add(
+            egui::TextEdit::singleline(&mut state.identity.admin_erase.member_search)
+                .desired_width(260.0)
+                .hint_text(t("server_settings.page.find_placeholder")),
+        ).hint("server_settings.page.find_hint");
+    });
+    ui.add_space(theme.spacing_xs);
 
-            // Header
+    // Header
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        let cols = [
+            (t("server_settings.page.member_col_name"), 160.0),
+            (t("server_settings.page.member_col_did"), 200.0),
+            (t("server_settings.page.member_col_role"), 90.0),
+            (t("server_settings.page.member_col_joined"), 110.0),
+            (t("server_settings.page.member_col_actions"), 200.0),
+        ];
+        for (label, w) in cols {
+            ui.add_sized(
+                Vec2::new(w, CHANNEL_ROW_H),
+                egui::Label::new(RichText::new(label).color(theme.text_muted()).strong().size(theme.font_size_small)),
+            );
+        }
+    });
+
+    ui.separator();
+
+    let _ = is_mod;
+    // The relay's full user list (online and offline), with each member's role, which
+    // decides where "Erase their data" is offered (10i).
+    let viewer_role = current_user_role(state);
+    let peers: Vec<(String, String, String)> = state.chat.chat_users
+        .iter()
+        .map(|p| (p.name.clone(), p.public_key.clone(), p.role.clone()))
+        .collect();
+    if peers.is_empty() {
+        ui.add_space(theme.spacing_md);
+        ui.label(
+            RichText::new(t("server_settings.page.members_none"))
+                .size(theme.font_size_small)
+                .color(theme.text_muted())
+                .italics(),
+        );
+    } else {
+        let named: Vec<(String, String)> = peers.iter().map(|(n, k, _)| (n.clone(), k.clone())).collect();
+        let found = admin_erase_rules::members_matching(&named, &state.identity.admin_erase.member_search);
+        let shown = found.len().min(admin_erase_rules::MEMBER_ROWS_SHOWN);
+        if found.is_empty() {
+            ui.label(RichText::new(t("server_settings.page.members_no_match")).size(theme.font_size_small).color(theme.text_muted()).italics());
+        } else if shown < found.len() {
+            ui.label(
+                RichText::new(tf("server_settings.page.members_showing", &[("shown", &shown), ("total", &found.len())]))
+                    .size(theme.font_size_small)
+                    .color(theme.text_muted()),
+            );
+        }
+        for (name, key, role) in found.iter().take(shown).map(|&i| &peers[i]) {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
-                let cols = [
-                    (t("server_settings.page.member_col_name"), 160.0),
-                    (t("server_settings.page.member_col_did"), 200.0),
-                    (t("server_settings.page.member_col_role"), 90.0),
-                    (t("server_settings.page.member_col_joined"), 110.0),
-                    (t("server_settings.page.member_col_actions"), 200.0),
-                ];
-                for (label, w) in cols {
-                    ui.add_sized(
-                        Vec2::new(w, CHANNEL_ROW_H),
-                        egui::Label::new(RichText::new(label).color(theme.text_muted()).strong().size(theme.font_size_small)),
-                    );
-                }
-            });
-
-            ui.separator();
-
-            let _ = is_mod;
-            // The relay's full user list (online and offline), with each member's role, which
-            // decides where "Erase their data" is offered (10i).
-            let viewer_role = current_user_role(state);
-            let peers: Vec<(String, String, String)> = state.chat.chat_users
-                .iter()
-                .map(|p| (p.name.clone(), p.public_key.clone(), p.role.clone()))
-                .collect();
-            if peers.is_empty() {
-                ui.add_space(theme.spacing_md);
-                ui.label(
-                    RichText::new(t("server_settings.page.members_none"))
-                        .size(theme.font_size_small)
-                        .color(theme.text_muted())
-                        .italics(),
+                ui.add_sized(
+                    Vec2::new(160.0, CHANNEL_ROW_H),
+                    crate::gui::widgets::emoji::Label::new(RichText::new(name).color(theme.text_primary())),
                 );
-            } else {
-                let named: Vec<(String, String)> = peers.iter().map(|(n, k, _)| (n.clone(), k.clone())).collect();
-                let found = admin_erase_rules::members_matching(&named, &state.identity.admin_erase.member_search);
-                let shown = found.len().min(admin_erase_rules::MEMBER_ROWS_SHOWN);
-                if found.is_empty() {
-                    ui.label(RichText::new(t("server_settings.page.members_no_match")).size(theme.font_size_small).color(theme.text_muted()).italics());
-                } else if shown < found.len() {
-                    ui.label(
-                        RichText::new(tf("server_settings.page.members_showing", &[("shown", &shown), ("total", &found.len())]))
-                            .size(theme.font_size_small)
-                            .color(theme.text_muted()),
-                    );
-                }
-                for (name, key, role) in found.iter().take(shown).map(|&i| &peers[i]) {
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 4.0;
-                        ui.add_sized(
-                            Vec2::new(160.0, CHANNEL_ROW_H),
-                            crate::gui::widgets::emoji::Label::new(RichText::new(name).color(theme.text_primary())),
-                        );
-                        // Cut between characters: a key is hex, but a row must never panic on one that is not.
-                        let chars: Vec<char> = key.chars().collect();
-                        let short = if chars.len() > 16 {
-                            format!("{}…{}", chars[..6].iter().collect::<String>(), chars[chars.len() - 6..].iter().collect::<String>())
-                        } else { key.clone() };
-                        ui.add_sized(
-                            Vec2::new(200.0, CHANNEL_ROW_H),
-                            egui::Label::new(RichText::new(short).monospace().color(theme.text_muted()).size(theme.font_size_small)),
-                        );
-                        ui.add_sized(
-                            Vec2::new(90.0, CHANNEL_ROW_H),
-                            egui::Label::new(RichText::new(role_label(role)).color(theme.text_secondary()).size(theme.font_size_small)),
-                        );
-                        ui.add_sized(
-                            Vec2::new(110.0, CHANNEL_ROW_H),
-                            // A dash for "not known": the v0.364 em-dash sweep had turned the old one into ", ".
-                            egui::Label::new(RichText::new("-").color(theme.text_muted()).size(theme.font_size_small)),
-                        );
-                        admin_erase::draw_row_action(ui, theme, state, &viewer_role, key, name, role);
-                    });
-                }
-            }
-        });
-    });
+                // Cut between characters: a key is hex, but a row must never panic on one that is not.
+                let chars: Vec<char> = key.chars().collect();
+                let short = if chars.len() > 16 {
+                    format!("{}…{}", chars[..6].iter().collect::<String>(), chars[chars.len() - 6..].iter().collect::<String>())
+                } else { key.clone() };
+                ui.add_sized(
+                    Vec2::new(200.0, CHANNEL_ROW_H),
+                    egui::Label::new(RichText::new(short).monospace().color(theme.text_muted()).size(theme.font_size_small)),
+                );
+                ui.add_sized(
+                    Vec2::new(90.0, CHANNEL_ROW_H),
+                    egui::Label::new(RichText::new(role_label(role)).color(theme.text_secondary()).size(theme.font_size_small)),
+                );
+                ui.add_sized(
+                    Vec2::new(110.0, CHANNEL_ROW_H),
+                    // A dash for "not known": the v0.364 em-dash sweep had turned the old one into ", ".
+                    egui::Label::new(RichText::new("-").color(theme.text_muted()).size(theme.font_size_small)),
+                );
+                admin_erase::draw_row_action(ui, theme, state, &viewer_role, key, name, role);
+            });
+        }
+    }
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -3416,7 +3399,7 @@ mod tests {
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
         theme.apply_to_egui(&ctx);
-        let words: Vec<(usize, &str)> = ReadLevel::ALL.iter().map(|l| (2, read_word(*l))).chain(PostLevel::ALL.iter().map(|l| (3, post_word(*l)))).collect();
+        let words: Vec<(usize, &str)> = ReadLevel::ALL.iter().map(|l| (1, read_word(*l))).chain(PostLevel::ALL.iter().map(|l| (2, post_word(*l)))).collect();
         let mut wrong: Vec<String> = Vec::new();
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0))), ..Default::default() };
         let _ = ctx.run_pass(input, |ctx| {

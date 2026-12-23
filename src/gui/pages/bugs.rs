@@ -16,7 +16,7 @@
 //! mpsc + `try_recv` pattern the Files page uses, so the UI never blocks.
 
 use crate::net::http::RequestExt;
-use egui::{Color32, Frame, RichText, ScrollArea};
+use egui::{Color32, Frame, RichText};
 use crate::gui::widgets::TouchField;
 use crate::gui::GuiState;
 use crate::gui::theme::Theme;
@@ -429,7 +429,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             // 2026-11-27: "page_bugs sideways: KEYBOARD: the text box ... at [[13.0 198.0] - [854.0
             // 242.0]] is not above the keyboard (visible [[0.0 24.0] - [867.0 222.0]])", the same
             // for the description box).
-            ScrollArea::vertical().show(ui, |ui| {
+            widgets::single_column::scroll(ui, theme, "bugs_page", state.prefs.settings.reduce_motion, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(
                         RichText::new(t("bugs.report_a_bug"))

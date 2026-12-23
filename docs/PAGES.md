@@ -68,6 +68,87 @@
 - **Removing/renaming**: update the table, update `GuiPage`, update `src/gui/pages/escape_menu.rs::sub_pages_for()` if the page was nav-listed.
 - **Audit drift**: `tests/page_registry_lint.rs` (built 2026-07-02, runs in `just lints`) now mechanically enforces this file against the code: every `GuiPage` variant must be mentioned here, every referenced page file must exist, every `web/pages/*.html` must be listed, and the standalone count in the web-pages heading must equal the real file count. Prose accuracy (purpose text) still needs a human audit pass now and then.
 
+## Single-column pages
+
+The operator, of Mission in a window 1280 wide, its words hard against the left menu (2026-12-23): "Can we
+center the block here? I imagine this'll make a lot of the other pages look better too. I guess we'd call
+this a single column page?"
+
+A page that is one column of reading or settings draws that column through the one shared rule: in the app
+`widgets::single_column::scroll`, on the website the class `hos-page column` (`web/shared/theme.css`). The
+column stands in the middle of the space the corner menus leave, never wider than the theme's
+`column_width` (Settings > Widgets > Page column width, 860), with the page's title and badge in it; the row
+of page tabs belongs to the menu and stays where it is. On a narrow window it fills the space. No page sets
+a width or a margin of its own for this.
+
+Every page is in one of the two tables below, and only one (`tests/page_registry_lint.rs`). The first is
+measured, not just listed: `src/gui/widgets/single_column_tests.rs` (App) and
+`scripts/tests/single-column-web.test.js` (Website) open each page in it and compare the gap left of its
+column with the gap right of it.
+
+### The pages that are one column
+
+| Page | App | Website |
+|------|-----|---------|
+| Bugs | `BugReport` | `bugs` |
+| Cheats | `Cheats` | none |
+| Devlog | `Devlog` | `devlog` |
+| Donate | `Donate` | `donate` |
+| Download | none | `download` |
+| Governance | `Governance` | `governance` |
+| Humanity | `Humanity` | `humanity` |
+| Join | none | `join` |
+| Laws | `Laws` | `laws` |
+| Market (Play) | `GameMarket` | `game-market` |
+| Menu | `Menu` | `menu` |
+| Mission | `Mission` | `mission` |
+| Ops | none | `ops` |
+| Organisations | `Orgs` | `orgs` |
+| Page not found | none | `404` |
+| People | `People` | `people` |
+| Privacy | none | `privacy` |
+| Recovery | none | `recovery` |
+| Roadmap | `Roadmap` | `roadmap` |
+| Rules | `Rules` | `rules` |
+| Server settings | `ServerSettings` | `server-settings` |
+| Stuff | `Stuff` | `stuff` |
+| Testing | `Testing` | none |
+| Wallet | `Wallet` | `wallet` |
+| Wallet guide | none | `wallet-guide` |
+
+### The pages that are not, and why
+
+| Page | App | Website | Why not |
+|------|-----|---------|---------|
+| Accord | none | `accord` | opens the Library, a list beside the page being read |
+| Add someone | none | `add` | one small card for a phone's screen, narrower than the column |
+| Apps | `Apps` | `apps` | a grid of covers: a wider window shows more of them |
+| Avatar | `Avatar` | `avatar` | Play's columns side by side |
+| Calculator | `Calculator` | `calculator` | the keypad beside the history and the pulleys |
+| Calendar | `Calendar` | `calendar` | a month's grid, seven days across |
+| Chat | `Chat` | none | rooms, messages and members side by side |
+| Colony | `Colony` | `colony` | widgets placed across the page |
+| Dev | `Dev` | `dev` | a list beside the tool it opens; the website's are wide tables |
+| Files | `Files` | `files` | three panes: the list, the files, the chosen one |
+| Front door | `Title` | `index` | a title screen with its own block of choices in the middle |
+| Hi | none | `hi` | one small card for a phone's screen, narrower than the column |
+| Home plans | `Homes` | `home` | a plan with its rooms and loops in cards across the page |
+| How-to | `HowTo` | `how-to` | three panes: subjects, guides, the one being read |
+| Library | `Library` | `library` | a list beside the page being read |
+| Maps | `Maps` | `maps` | the map takes the window |
+| Market (Life) | `Market` | `market` | a grid of listings beside its filters |
+| Music | `Music` | `music` | the list, what is playing and the notes side by side |
+| Notes | `Notes` | `notes` | the list beside the note being written |
+| Profile | `Profile` | `profile` | a list of its parts beside the chosen one |
+| Servers you run | `RelayControl` | none | a list of servers beside the chosen one |
+| Settings | `Settings` | `settings` | a list of its parts beside the chosen one |
+| Studio | `Studio` | none | scenes, the picture and its settings side by side |
+| Tasks | `Tasks` | `tasks` | a board, four columns across |
+| Watch | `Watch` | `watch` | the video takes the width |
+| Websites | `Websites` | `websites` | a grid of cards: a wider window shows more of them |
+| Widgets | none | `widgets` | samples side by side |
+| Your home | `YourHome` | `your-home` | widgets placed across the page |
+
 ## Native pages (42 `GuiPage` variants, `src/gui/pages/`, plus the `None` in-game/no-menu state)
 
 Source of truth: `GuiPage` enum in `src/gui/mod.rs`.
@@ -109,7 +190,7 @@ Source of truth: `GuiPage` enum in `src/gui/mod.rs`.
 | Governance | `governance.rs` | Proposals + votes + tally (local + civilization scope). **Native is fully LIVE as of v0.660**: fetches real proposals/tallies from `/api/v2`, casts Dilithium-signed `vote_v1` votes, and submits `proposal_v1` proposals via an in-page form (built with the in-crate ObjectBuilder the relay verifies with). **WEB voting is LIVE too (2026-07-01)**: `governance.html` builds + Dilithium-signs `vote_v1` objects in the browser (`pq-object.js buildVoteV1` over the KAT-locked `canonical-cbor.js`; identity from localStorage via `pq-relay-auth.js getPqIdentity`) and POSTs them to `/api/v2/objects`; byte-equality with the Rust encoder is locked by `just vote-kat` (scripts/vote-object-kat.mjs paired with object.rs::vote_v1_cross_language_kat). Voted proposals persist per identity fingerprint in localStorage. Web still lacks the proposal-CREATION form (native-only for now). | everyone | both |
 | Devlog | `devlog.rs` | Every release of HumanityOS, newest first, one update card each (`widgets/update_card.rs`: the version and date, the headline up to five lines, Release notes opening the release's page on GitHub, a signed release in the verified colour with its Signed mark), a page of 25 at a time from the connected server's `GET /api/releases` with Load older releases; the Follow line from `data/devlog/follow.json`; asked again when the page is opened anew or the server changes. Built 2026-12-17 (navigation.md section 9). Tests: `devlog_tests.rs`. Snapshot: `devlog`. | everyone | both (`/devlog`) |
 | Roadmap | `roadmap.rs` | Where HumanityOS is going, by theme, from `data/roadmap.json` (written from docs/ROADMAP.md by scripts/roadmap-to-json.js): the newest three update cards at the top (`widgets/update_card.rs`, from the connected server's `GET /api/releases?limit=3`) with Every update opening the Devlog, how much is done, a filter by status (All, Building, Next, Planned, Future, Done, each with its hint), the Right now queue, each theme with its progress (its header folds it) and Recently shipped (under All and Done). The file is read again when it changes on disk. Built 2026-12-17 (navigation.md section 8). Tests: `roadmap_tests.rs`. Snapshot: `roadmap`. | everyone | both (`/roadmap`) |
-| Mission | `mission.rs` | Why HumanityOS exists, what it protects, what it does in every situation, and where the shared work stands in the connected server's live numbers (`GET /api/civilization`, Refresh); the essay Humanity's Mission and the Humanity Accord open in the Library (2026-12-17; the Mission Dashboard, the Humanity page until then; the Civilization page's numbers since v0.1147). Web mirror `web/pages/mission.html` + `mission-app.js`, the same words by key in the same order (`scripts/tests/mission-web.test.js`). | everyone | both |
+| Mission | `mission.rs` | Why HumanityOS exists, the maker's signed promise (2026-12-23), what it protects, what it does in every situation, and where the shared work stands in the connected server's live numbers (`GET /api/civilization`, Refresh); the essay Humanity's Mission and the Humanity Accord open in the Library (2026-12-17; the Mission Dashboard, the Humanity page until then; the Civilization page's numbers since v0.1147). Web mirror `web/pages/mission.html` + `mission-app.js`, the same words by key in the same order (`scripts/tests/mission-web.test.js`). | everyone | both |
 | Rules | `rules.rs` | This server's rules, who moderates it and what each power does, how to report, takedowns (the log and the copyright form open on the Files page), legal notices (who receives them, from the server's own `GET /api/server-operator`), appeals, what is not built yet, and how the rules change; drawn from `data/rules/page.json`, every word by key (2026-12-17). The website's `rules.html` is the same file written as plain HTML by `scripts/gen-rules-html.js`. | everyone | both |
 | Laws | `laws.rs` | Location-aware rules + rights, nested Humanity to locality; HumanityOS base set + real-law summaries. Data: `data/laws/laws.json`. Web mirror `web/pages/laws.html` (shared jurisdiction-chain logic in `web/shared/laws-logic.js`). | everyone | both |
 | HowTo | `how_to.rs` (+ `how_to/`) | **How-to (2026-10-23, docs/design/how-to.md increment 1)**: step-by-step procedures for real life and for this app, one JSON file each under `data/how_to/<top category>/`, in three panes (`widgets::panes`): the rail (search, which reads the problems' signs too; Doing now; the category tree from `data/how_to/categories.json` with written and planned counts), the list (Suggested, A to Z, Quickest; Easy and Under 30 minutes), and the how-to in its safety order (hazard in words and an icon, review state, Short or Full, Stop and call someone if, What you need, Start, the steps with their timers, checks, values and options, It worked if, If something goes wrong, Learn more, Your history, Sources with the dates read). Runs are kept on this device (`%APPDATA%/HumanityOS/how_to/runs/`, keyed by step id, written after every tick). The model, loader, checker and runs are `src/how_to/` (also compiled into the relay); planned how-tos are `data/how_to/planned.json`; the page's words `data/how_to/words.json`. Nav button beside Library, an Apps tile, and the help topic how-to. | everyone | both (data-parity enforced) |

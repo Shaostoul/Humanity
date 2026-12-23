@@ -290,3 +290,174 @@ fn a_window_shows_as_many_columns_as_fit() {
     let crafting = texts(&out).into_iter().filter(|(s, _)| s == t("avatar.col_crafting")).map(|(_, r)| r).min_by(|a, b| a.top().total_cmp(&b.top())).expect("Crafting's heading");
     assert!((crafting.left() - you.left()).abs() < 1.0 && crafting.top() > you.bottom(), "Crafting under You: {crafting:?} {you:?}");
 }
+
+/// The shipped abilities as a beginner's list: some can be used, some need more skill, some do nothing yet, and
+/// one is recharging.
+fn with_abilities(state: &mut GuiState) {
+    let csv = std::fs::read(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/abilities.csv")).expect("abilities.csv");
+    let reg = humanity_systems::abilities::AbilityRegistry::from_csv(&csv).expect("abilities.csv reads");
+    let cooling = std::collections::HashMap::from([("fireball".to_string(), 12.0)]);
+    state.acting.abilities = crate::gui::GuiAbility::rows(&reg, &humanity_systems::skills::PlayerSkills::new(), &cooling);
+}
+
+/// Where a line ends inside a word: the text up to there, or nothing when every line ends between words.
+fn broken_word(galley: &egui::Galley) -> Option<String> {
+    let words: Vec<char> = galley.text().chars().collect();
+    let mut at = 0;
+    for row in &galley.rows {
+        at += row.char_count_including_newline().0;
+        if at > 0 && at < words.len() && words[at - 1].is_alphanumeric() && words[at].is_alphanumeric() {
+            return Some(format!("{} / {}", words[..at].iter().collect::<String>(), words[at..].iter().collect::<String>()));
+        }
+    }
+    None
+}
+
+/// AN ABILITY'S NAME IS NEVER BROKEN INSIDE A WORD (BUG-695), and no line of the list runs out of its column, in a
+/// window of any width: a phone at the largest Font Size (412 points at 200%), a small phone, a phone, a tablet,
+/// every way his TV shows it, and twice his TV.
+///
+/// Seen red 2026-12-23 on the old table ("320 wide: Caute / rize", 1,037 lines), and on rows as wide as a column
+/// that another section had stretched: 56 lines ending up to 23 points past a window 320 wide.
+#[test]
+fn no_ability_breaks_inside_a_word_at_any_width() {
+    let mut state = state();
+    with_abilities(&mut state);
+    let mine: std::collections::HashSet<String> = state.acting.abilities.iter().flat_map(|a| [a.name.clone(), a.locked_reason.clone()]).filter(|w| !w.is_empty()).collect();
+    let names = state.acting.abilities.len();
+    assert!(names > 100, "{names} abilities");
+    let mut wrong = Vec::new();
+    for width in [206.0, 320.0, 360.0, 412.0, 600.0, 860.0, 1024.0, 1280.0, 1440.0, 1920.0, 2560.0, 3840.0, 5120.0] {
+        let (ctx, theme) = ctx();
+        let screen = egui::Vec2::new(width, 16_000.0);
+        // A table learns its columns' widths from the frames before.
+        for _ in 0..3 {
+            state.shell.avatar_focus = Some("skills");
+            frame(&ctx, &theme, &mut state, screen, Vec::new());
+        }
+        state.shell.avatar_focus = Some("skills");
+        let out = frame(&ctx, &theme, &mut state, screen, Vec::new());
+        let mut seen = std::collections::HashSet::new();
+        for s in &out.shapes {
+            let egui::Shape::Text(text) = &s.shape else { continue };
+            let said = text.galley.text();
+            // A line of facts may hold the reason among others.
+            if !mine.iter().any(|m| said == m || (m.contains(' ') && said.contains(m.as_str()))) {
+                continue;
+            }
+            seen.insert(said.to_string());
+            if let Some(b) = broken_word(&text.galley) {
+                wrong.push(format!("{width} wide: {b}"));
+            }
+            let right = text.galley.rect.translate(text.pos.to_vec2()).right();
+            if right > s.clip_rect.right() + 0.5 {
+                wrong.push(format!("{width} wide: {said:?} ends at {right:.0}, its column at {:.0}", s.clip_rect.right()));
+            }
+        }
+        let shown = state.acting.abilities.iter().filter(|a| seen.contains(&a.name)).count();
+        assert_eq!(shown, names, "at {width} wide the list draws every ability");
+    }
+    assert!(wrong.is_empty(), "{} lines, the first of them: {:#?}", wrong.len(), &wrong[..wrong.len().min(12)]);
+}
+
+/// A person in the middle of a game, for the narrow windows: the pretend player of the pictures (vitals, a pack, a
+/// quest, skills) with their abilities, an item of the pack chosen and Can Chili open, the longest recipe card there is,
+/// in a shared world beside a fleet store that takes what is in the pack.
+fn in_the_middle_of_a_game(state: &mut GuiState) {
+    use crate::gui::pages::fleet_ledger as fleet;
+    state.world_people.copresence_active = true;
+    state.homes.fleet.ledger = Some(fleet::tests::demo_ledger());
+    state.homes.fleet.stores = vec![fleet::FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
+    state.homes.fleet.my_position = Some([68.0, 1.7, 22.0]);
+    for i in state.world.inventory_items.iter().flatten() {
+        state.homes.fleet.prices.insert(i.item_id.clone(), 3.0);
+    }
+    state.player.launcher_homes_loaded = true;
+    with_abilities(state);
+    state.acting.selected_slot = state.world.inventory_items.iter().position(|i| i.is_some());
+    state.acting.craft_selected = state.acting.craft_recipes.iter().position(|r| r.id == "can_chili");
+    assert!(state.acting.selected_slot.is_some() && state.acting.craft_selected.is_some(), "an item and a recipe are open");
+}
+
+/// Everything drawn past the right edge of a window `width` points wide, in each of the page's three columns, by its
+/// words: "320 wide, skills: "Compost" ends at 343".
+fn past_the_edge(width: f32) -> Vec<String> {
+    fn walk(shape: &egui::Shape, found: &mut Vec<(String, egui::Rect)>) {
+        match shape {
+            egui::Shape::Text(t) if !t.galley.text().trim().is_empty() => found.push((format!("{:?}", t.galley.text()), t.galley.rect.translate(t.pos.to_vec2()))),
+            egui::Shape::Rect(r) if r.fill.a() > 0 || r.stroke.width > 0.0 => found.push(("a box".to_string(), r.rect)),
+            egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, found)),
+            _ => {}
+        }
+    }
+    let (ctx, theme) = ctx();
+    let mut state = crate::gui::ui_snapshots::demo_state();
+    in_the_middle_of_a_game(&mut state);
+    let mut past = Vec::new();
+    for section in ["status", "quests", "crafting"] {
+        let screen = egui::vec2(width, 16_000.0);
+        // The first frames learn the sizes the last one is laid out with.
+        let mut out = None;
+        for _ in 0..3 {
+            state.shell.avatar_focus = Some(section);
+            out = Some(frame(&ctx, &theme, &mut state, screen, Vec::new()));
+        }
+        let mut drawn = Vec::new();
+        for s in &out.unwrap().shapes {
+            walk(&s.shape, &mut drawn);
+        }
+        assert!(drawn.len() > 20, "{width} wide, {section}: the column is drawn");
+        for (what, r) in drawn.into_iter().filter(|(_, r)| r.left() < width && r.right() > width + 0.5) {
+            let line = format!("{width} wide, {section}: {what} ends at {:.0}, from {:.0} (y {:.0})", r.right(), r.left(), r.top());
+            if !past.contains(&line) {
+                past.push(line);
+            }
+        }
+    }
+    past
+}
+
+/// NOTHING ON THE PAGE RUNS OFF A NARROW WINDOW (BUG-697), in any of its three columns: a phone at the largest Font
+/// Size (412 points at 200%), a small phone, phones, and widths between where a row has just no room for its last thing.
+///
+/// Seen red 2026-12-23 on the page as it was, at 206, 320, 360 and 412 points: "544 things run off the window".
+#[test]
+fn nothing_runs_off_a_narrow_window() {
+    let past: Vec<String> = [206.0, 230.0, 260.0, 290.0, 320.0, 360.0, 385.0, 412.0].into_iter().flat_map(past_the_edge).collect();
+    assert!(past.is_empty(), "{} things run off the window:\n{}", past.len(), past.join("\n"));
+}
+
+/// The page's three columns on a small phone, 320 points wide.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_avatar_narrow() {
+    for section in ["status", "quests", "crafting"] {
+        crate::gui::ui_snapshots::render_page_png_at(&format!("avatar_narrow_{section}"), 640, 3600, 200.0, |ctx, theme, state| {
+            in_the_middle_of_a_game(state);
+            state.shell.avatar_focus = Some(section);
+            draw(ctx, theme, state);
+        });
+    }
+}
+
+/// The abilities list in a column of his TV, and on a phone.
+fn abilities_page(name: &str, w: u32, h: u32) {
+    crate::gui::ui_snapshots::render_page_png(name, w, h, |ctx, theme, state| {
+        with_abilities(state);
+        ctx.root_ui(|root| {
+            egui::CentralPanel::default().frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding)).show(root, |ui| skills::abilities(ui, theme, state))
+        });
+    });
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_avatar_abilities() {
+    abilities_page("avatar_abilities", 860, 1000);
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_avatar_abilities_phone() {
+    abilities_page("avatar_abilities_phone", 412, 915);
+}

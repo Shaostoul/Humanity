@@ -149,3 +149,55 @@ test('5. on a phone the folded footer\'s tab stands in the warning strip, over n
     assert.ok(muted.strip === null && muted.folded.r === 375 && muted.folded.b === 812 && muted.foldedOnTop, 'with the strip muted, the bottom right corner: ' + JSON.stringify(muted));
   } finally { await browser.close(); server.close(); }
 });
+
+test('6. on a wide window the footer\'s tab stands in the bottom bar, folded and open, over none of the page', { skip }, async () => {
+  // 2026-12-23, the operator's picture of Mission: standing on the bar's top edge, the tab lay over the words in the
+  // middle of the page's end ("poverty, an[...]on"). Seen red with that rule put back, and with the open footer's and
+  // the touch size's taken out: "inside the bottom bar, 1280", the same with the tab moving 103 px, "1024 by touch".
+  const server = await PW.serve(), browser = await PW.openBrowser();
+  try {
+    for (const [width, touch] of [[1280, false], [1920, false], [2560, false], [1024, true], [800, false]]) {
+      const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+      const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+      const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
+      await browser.cdp('Page.enable', {}, sessionId);
+      if (touch) await PW.emulate(browser.cdp, sessionId, width, 900);
+      else await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);
+      const go = async () => {
+        await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/mission` }, sessionId);
+        for (let i = 0; i < 600; i++) { try { if (await run(() => document.readyState === 'complete' && !!document.getElementById('footer-toggle'))) return; } catch (e) { /* not there yet */ } await new Promise((r) => setTimeout(r, 100)); }
+        throw new Error('the footer was never built');
+      };
+      await go();
+      const d = await run(async () => {
+        const footer = document.getElementById('site-footer'), tab = document.getElementById('footer-toggle'), bar = document.getElementById('hos-corners-bottom');
+        const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+        const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+        const frame = () => new Promise((r) => requestAnimationFrame(r));
+        const still = async () => { for (let i = 0; i < 3; i++) { await frame(); await new Promise((r) => setTimeout(r, 30)); } await Promise.all([...footer.getAnimations(), ...tab.getAnimations({ subtree: true })].filter((a) => a.transitionProperty).map((a) => a.finished.catch(() => {}))); };
+        const onTop = () => { const r = box(tab); return tab.contains(document.elementFromPoint((r.l + r.r) / 2, (r.t + r.b) / 2)); };
+        const beside = () => [...bar.children].filter((e) => !e.classList.contains('hos-bar-gap') && e.offsetWidth && hit(box(tab), box(e))).map((e) => e.className);
+        await document.fonts.ready; await still();
+        const out = { topbar: document.documentElement.dataset.topbar, bar: box(bar), folded: box(tab), foldedOnTop: onTop(), beside: beside(), links: box(footer.querySelector('.footer-links')).t >= innerHeight };
+        tab.click();
+        out.moved = 0; // how far the tab goes while the footer slides
+        for (let i = 0; i < 40; i++) { await frame(); out.moved = Math.max(out.moved, Math.abs(box(tab).t - out.folded.t)); }
+        await still();
+        Object.assign(out, { open: box(tab), openOnTop: onTop(), footer: box(footer) });
+        localStorage.removeItem('footer_collapsed'); // the next width starts as a new visitor does
+        return out;
+      });
+      const says = width + (touch ? ' by touch' : '') + ': ' + JSON.stringify(d);
+      assert.strictEqual(d.topbar, 'corners', says);
+      for (const at of [d.folded, d.open]) assert.ok(at.t >= d.bar.t && at.b <= d.bar.b, 'inside the bottom bar, ' + says);
+      assert.ok(Math.abs((d.folded.t + d.folded.b) - (d.bar.t + d.bar.b)) <= 1, 'in the middle of it, ' + says);
+      assert.deepStrictEqual(d.beside, [], 'over nothing else in the bar, ' + says);
+      assert.ok(d.foldedOnTop && d.openOnTop, 'it can be pressed, ' + says);
+      assert.ok(!touch || d.folded.b - d.folded.t >= 44, 'a finger\'s size, ' + says);
+      assert.ok(d.links, 'folded, the footer is out of the window, ' + says);
+      assert.ok(Math.abs(d.footer.b - d.bar.t) <= 1, 'open, the footer stands on the bar, ' + says);
+      assert.ok(d.moved <= 1, 'the tab holds still while the footer slides, ' + says);
+      await browser.cdp('Target.closeTarget', { targetId });
+    }
+  } finally { await browser.close(); server.close(); }
+});

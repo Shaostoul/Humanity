@@ -8,6 +8,8 @@
 //!   a group's object only for a member of that group
 //! - `GET  /api/v2/objects` — list objects with filters, never a P2P group's objects
 //! - `GET  /api/v2/objects/count` — count objects (optionally filtered by type; not a group's)
+//!   (whoever is banned or muted here: their shops and offers are in none of these reads, and a new
+//!   one is refused with 403 and the reason, handlers/market_access.rs)
 //! - `POST /api/v2/groups`, `POST /api/v2/groups/{id}/members|messages|epoch|epochs` — a P2P
 //!   group's projection, for its members alone, each read signed (BUG-284, 2026-11-07: every one
 //!   of these, and the object list, served a group's name, its members and who posted when to
@@ -58,6 +60,7 @@ use base64::{Engine, engine::general_purpose::STANDARD as B64};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
+use crate::relay::handlers::market_access;
 use crate::relay::relay::RelayState;
 use crate::relay::storage::{MAX_SIGNED_OBJECT_PAYLOAD, SignedObjectRecord};
 
@@ -211,6 +214,9 @@ enum IngestError {
     /// schema rules, or its authorization chain → HTTP 400 with the
     /// validator's plain-language reason (v0.1140).
     InvalidPayload(String),
+    /// A shop or an offer from someone banned or muted here → HTTP 403 with the reason
+    /// (handlers/market_access.rs).
+    KeptOut(&'static str),
     /// object_id computation or a genuine storage fault → HTTP 500.
     Storage(String),
     /// Payload exceeded `MAX_SIGNED_OBJECT_PAYLOAD` → HTTP 413.
@@ -327,6 +333,14 @@ pub async fn post_object(
             .object_id()
             .map_err(|e| IngestError::Storage(format!("object_id computation failed: {e}")))?
             .to_hex();
+        // Told only to whoever signed it: anyone knows a person's key, and nobody else is to learn
+        // from this door that they are banned or muted.
+        if let Some(words) = market_access::object_refusal(&state_blocking.db, &object) {
+            return Err(match object.verify_signature() {
+                Ok(()) => IngestError::KeptOut(words),
+                Err(e) => IngestError::BadSignature(e.to_string()),
+            });
+        }
         // Single authoritative verify happens INSIDE put_signed_object; a bad
         // signature returns Err here and nothing is written.
         match state_blocking.db.put_signed_object(&object, None) {
@@ -371,6 +385,7 @@ pub async fn post_object(
             })))
                 .into_response();
         }
+        Ok(Err(IngestError::KeptOut(words))) => return refused(StatusCode::FORBIDDEN, words),
         Ok(Err(IngestError::BadPublicKey(msg))) => {
             return (StatusCode::BAD_REQUEST, Json(serde_json::json!({
                 "error": msg
@@ -545,12 +560,17 @@ mod tests {
     }
 }
 
+/// One stored object as these reads find it: a shop or an offer the market leaves out is not found.
+fn shown_object(state: &RelayState, object_id: &str) -> Result<Option<SignedObjectRecord>, rusqlite::Error> {
+    Ok(state.db.get_signed_object(object_id)?.filter(|rec| !market_access::hides(&state.db, rec)))
+}
+
 /// `GET /api/v2/objects/{object_id}`
 pub async fn get_object_by_id(
     State(state): State<Arc<RelayState>>,
     Path(object_id): Path<String>,
 ) -> impl IntoResponse {
-    match state.db.get_signed_object(&object_id) {
+    match shown_object(&state, &object_id) {
         // A group's object only to its members, through the signed POST (BUG-284).
         Ok(Some(rec)) if is_group_object(&rec.object_type) => refused(
             StatusCode::UNAUTHORIZED,
@@ -586,7 +606,7 @@ pub async fn read_object_signed(
         Ok(p) => p,
         Err(r) => return r,
     };
-    match state.db.get_signed_object(&object_id) {
+    match shown_object(&state, &object_id) {
         Ok(Some(rec)) => {
             if is_group_object(&rec.object_type) && !group_of(&rec).is_some_and(|g| is_member(&state, &g, &pubkey)) {
                 return refused(StatusCode::FORBIDDEN, "Only the group's members read it.");

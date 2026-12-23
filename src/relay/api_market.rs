@@ -76,6 +76,15 @@ pub struct ListingImageEntry {
     pub position: i32,
 }
 
+/// 403 with the reason when the market takes nothing from `key`, who is banned or muted here
+/// (handlers/market_access.rs). Asked once the request is known to be theirs.
+fn taken_from(state: &RelayState, key: &str) -> Result<(), (StatusCode, String)> {
+    match crate::relay::handlers::market_access::refusal(&state.db, key) {
+        Some(words) => Err((StatusCode::FORBIDDEN, words.to_string())),
+        None => Ok(()),
+    }
+}
+
 /// GET /api/listings — browse marketplace listings (public).
 /// When `q` is provided, uses FTS5 full-text search (falls back to LIKE).
 pub async fn get_listings(
@@ -89,6 +98,7 @@ pub async fn get_listings(
                 params.category.as_deref(),
                 params.status.as_deref().or(Some("active")),
                 limit,
+                None,
             ).unwrap_or_default()
         } else {
             state.db.search_listings(q.trim(), limit).unwrap_or_default()
@@ -98,6 +108,7 @@ pub async fn get_listings(
             params.category.as_deref(),
             params.status.as_deref().or(Some("active")),
             limit,
+            None,
         ).unwrap_or_default()
     };
     let offset = params.offset.unwrap_or(0);
@@ -320,6 +331,7 @@ pub async fn create_listing_review(
     // Fresh, signed as a request (never a chat line's shape), used once (signed_request.rs).
     let sig_content = review_purpose(&listing_id, body.rating, &body.comment);
     crate::relay::signed_request::check(&state, &body.public_key, body.timestamp, &body.signature, &sig_content, "review").await?;
+    taken_from(&state, &body.public_key)?;
 
     let reviewer_name = state.db.current_name_for_key(&body.public_key)
         .ok().flatten().unwrap_or_else(|| "Anonymous".to_string());
@@ -428,6 +440,7 @@ pub async fn create_trade_order(
     // Fresh, signed as a request (never a chat line's shape), used once (signed_request.rs).
     let sig_content = trade_order_purpose(&body);
     crate::relay::signed_request::check(&state, &body.public_key, body.timestamp, &body.signature, &sig_content, "trade_order").await?;
+    taken_from(&state, &body.public_key)?;
 
     if body.quantity <= 0 {
         return Err((StatusCode::BAD_REQUEST, "Quantity must be positive.".into()));
@@ -493,6 +506,7 @@ pub async fn fill_trade_order(
     // Fresh, signed as a request (never a chat line's shape), used once (signed_request.rs).
     let sig_content = format!("fill_order\n{}\n{}", order_id, body.quantity);
     crate::relay::signed_request::check(&state, &body.public_key, body.timestamp, &body.signature, &sig_content, "fill_order").await?;
+    taken_from(&state, &body.public_key)?;
 
     match state.db.fill_trade_order(order_id, &body.public_key, body.quantity) {
         Ok(history_id) => Ok(Json(serde_json::json!({

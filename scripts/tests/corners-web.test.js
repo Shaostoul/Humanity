@@ -45,8 +45,8 @@
 //     the rows or the one-row bar chosen, neither.
 //  6. The folded footer leaves the window whole (2026-12-18, seen live in a browser: folded, it
 //     showed through the bottom bar between Play and Society, its links cut by the window's edge),
-//     its fold tab staying on the bar's top edge. The harness lays nothing out, so this reads the
-//     stylesheet's own rules; the result was looked at in a browser.
+//     its fold tab staying in the bar (site-footer-web.test.js 6 measures where). The harness lays
+//     nothing out, so this reads the stylesheet's own rules.
 //
 // Its layout (the sections' slants, the bands, the tint) is CSS, checked by eye in a browser at the
 // widths 13.8 names; HOS_WEB_DIR points the shell at another copy of web/ (how each part was seen red).
@@ -455,8 +455,7 @@ test('the folded footer leaves the window whole, its fold tab on the bottom bar'
   const folded = rule(':root[data-topbar="corners"] .site-footer.collapsed');
   assert.match(folded, /transform:\s*translateY\(calc\(100% \+ var\(--hos-wip-h(, 0px)?\)\)\)/,
     'folded: its top at the window\'s bottom edge, nothing of it in the bar\'s gap');
-  const tab = rule(':root[data-topbar="corners"] .site-footer.collapsed .footer-toggle');
-  assert.match(tab, /bottom:\s*calc\(100% \+ var\(--hos-wip-h(, 0px)?\)\)/, 'its fold tab stays on the bar\'s top edge, to unfold it');
+  assert.match(rule(':root[data-topbar="corners"] .site-footer.collapsed .footer-toggle'), /bottom:\s*calc\(100% \+ /, 'its fold tab does not go down with it');
 });
 
 test('nothing chosen: the corners on a computer, the realms in their colours on a phone', () => {

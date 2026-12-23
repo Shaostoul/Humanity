@@ -1813,7 +1813,7 @@ pub async fn handle_listing_browse(
     state: &Arc<RelayState>,
     my_key: &str,
 ) {
-    let listings = state.db.get_listings(None, None, 200).unwrap_or_default();
+    let listings = state.db.get_listings(None, None, 200, Some(my_key)).unwrap_or_default();
     let data: Vec<ListingData> = listings.iter().map(listing_from_db).collect();
     let _ = state.broadcast_tx.send(RelayMessage::ListingList {
         target: Some(my_key.to_string()),

@@ -1,6 +1,6 @@
 // The website's People page looks like the app's (2026-12-21, docs/design/web-native-parity.md, rung 4).
-// The app's (src/gui/pages/people.rs, people/look_up.rs): five cards in a column of 860 points at the
-// left, each headed at the heading size, the small words of egui's own labels, nothing bold, and a
+// The app's (src/gui/pages/people.rs, people/look_up.rs): five cards in the page's one column (in the
+// middle since 2026-12-23, single-column-web.test.js), each headed at the heading size, the small words of egui's own labels, nothing bold, and a
 // notice in the warning colour when the server does not answer. The website had a middle column, bold
 // headings, buttons and boxes of its own, and the same grey words for an answer and for none.
 //
@@ -29,13 +29,11 @@ const PW = require(path.join(ROOT, 'scripts', 'phone-web.js'));
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8').replace(/\r\n/g, '\n');
 const HTML = read(WEB, 'pages', 'people.html'), APP = read(WEB, 'pages', 'people-app.js');
 const CSS = (HTML.match(/<style>([\s\S]*?)<\/style>/) || [, ''])[1].replace(/\/\*[\s\S]*?\*\//g, '');
-const RUST = read(ROOT, 'src', 'gui', 'pages', 'people.rs');
 
 test("the frame, the cards and the controls are the shared ones, and nothing is bold", () => {
-  assert.match(HTML, /<main id="page-app" class="hos-page dense">/, 'the shared page frame');
+  assert.match(HTML, /<main id="page-app" class="hos-page dense column">/, 'the shared page frame');
   assert.match(HTML, /<h1 class="hos-section-header" /, "the title is the app's section_header");
-  const column = /const COLUMN: f32 = ([\d.]+);/.exec(RUST);
-  assert.ok(column && CSS.includes(`#page-app > * { max-width: ${parseInt(column[1], 10)}px; }`), "the column is the app's");
+  assert.doesNotMatch(CSS, /#page-app[^{]*\{[^}]*max-width/, 'no width of its own: the page\'s one column is the shared one');
   assert.equal((HTML.match(/<section class="hos-card pp-card"/g) || []).length, 5, 'five cards');
   assert.equal((HTML.match(/<h2 class="hos-card-title"/g) || []).length, 5, 'each with its heading');
   for (const m of (HTML + APP).matchAll(/<(button|a) [^>]*>/g)) if (!/data-term/.test(m[0])) assert.match(m[0], /class="hos-button (primary|secondary)( sm)?"/, m[0].slice(0, 90));
@@ -78,7 +76,7 @@ test("the counts and the names are drawn at the app's sizes and colours", { skip
     const css = (q) => { const e = getComputedStyle(document.querySelector(q)); return [e.fontSize, e.color, e.fontWeight]; };
     const want = { title: token('font-size', '--text-3xl'), heading: token('font-size', '--text-xl'), small: token('font-size', '--text-sm'), accent: token('color', '--accent'), secondary: token('color', '--text-secondary') };
     const bare = [...document.querySelectorAll('#page-app button, #page-app a, #page-app input')].filter((e) => !e.dataset.term && !e.dataset.tipDesc && !e.dataset.i18nTip && !e.title).map((e) => e.outerHTML.slice(0, 80));
-    const r = { want, h1: css('#page-app h1'), h2: css('#page-app h2'), tile: css('.pp-tile-value'), name: css('.pp-name'), role: css('.pp-role'), left: document.querySelector('.pp-card').getBoundingClientRect().left - document.querySelector('.hos-col').getBoundingClientRect().right, wide: document.querySelector('.pp-card').offsetWidth, tiles: document.querySelectorAll('.pp-tile').length, look: document.querySelectorAll('.pp-row button.hos-button.sm').length, bare };
+    const r = { want, h1: css('#page-app h1'), h2: css('#page-app h2'), tile: css('.pp-tile-value'), name: css('.pp-name'), role: css('.pp-role'), wide: document.querySelector('.pp-card').offsetWidth, tiles: document.querySelectorAll('.pp-tile').length, look: document.querySelectorAll('.pp-row button.hos-button.sm').length, bare };
     box.remove(); return r;
   });
   assert.deepEqual([d.h1[0], d.h1[2]], [d.want.heading, '400'], "the page's name: widgets::section_header, the heading size");
@@ -86,7 +84,7 @@ test("the counts and the names are drawn at the app's sizes and colours", { skip
   assert.deepEqual(d.tile, [d.want.title, d.want.accent, '400'], 'a count');
   assert.deepEqual(d.name, [d.want.small, d.want.accent, '400'], 'a name');
   assert.deepEqual(d.role, [d.want.small, d.want.secondary, '400'], 'a role');
-  assert.ok(d.left < 10 && d.wide === 860, 'the column starts at the left, by the corners\' icons: ' + d.left + ', ' + d.wide);
+  assert.strictEqual(d.wide, 860, 'a card is as wide as the page\'s column');
   assert.deepEqual([d.tiles, d.look], [3, 2], 'three counts, and Look up on each row');
   assert.deepEqual(d.bare, [], 'every control says what it does');
 });

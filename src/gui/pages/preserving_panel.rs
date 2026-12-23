@@ -196,12 +196,12 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, recipe: &
             Kind::Dry => ("preserving.time_label_dry", "preserving.hours_suffix", "preserving.time_dry_hint", 96.0),
             Kind::Can => ("preserving.time_label_can", "preserving.minutes_suffix", "preserving.time_can_hint", 90.0),
         };
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.label(small(t_dyn(label).to_string(), theme.text_muted()));
             widgets::slider(ui, theme, egui::Slider::new(&mut c.time, 1.0..=top).step_by(1.0).suffix(t_dyn(suffix))).hint(hint);
         });
         if c.method.starts_with("pressure") {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(small(t("preserving.weight_label").to_string(), theme.text_muted()));
                 for w in [5.0_f32, 10.0, 15.0] {
                     let words = fill(t("preserving.pounds"), &[("n", &format!("{w:.0}"))]);

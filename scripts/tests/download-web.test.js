@@ -34,7 +34,7 @@ const HTML = read('pages', 'download.html'), JS = read('pages', 'download-app.js
 test('the page is on the shared widgets, nothing bold, its words by key and its links hinted', () => {
   const page = HTML.replace(/<!--[\s\S]*?-->/g, ''), main = page.slice(page.indexOf('<main'), page.indexOf('</main>'));
   assert.doesNotMatch(page, /font-weight:\s*(500|600|700|800|900|bold)|<strong|<b[ >]/, 'nothing bold');
-  assert.match(main, /<main class="hos-page" id="page-app">/);
+  assert.match(main, /<main class="hos-page column" id="page-app">/);
   for (const m of main.matchAll(/<(a|summary)\b[^>]*>/g)) assert.match(m[0], /data-i18n-tip="/, 'hinted: ' + m[0].slice(0, 90));
   for (const m of main.matchAll(/<(h1|h2|h3|p|li|summary)\b([^>]*)>([^<]+)/g)) assert.ok(/data-i18n="/.test(m[2]) || !m[3].trim(), 'by key: ' + m[0].slice(0, 90));
   assert.doesNotMatch(JS, /innerHTML/);

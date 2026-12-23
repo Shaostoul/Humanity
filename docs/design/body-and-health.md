@@ -5,18 +5,20 @@ clocks since v0.1005 (2026-07-27), on the one game clock since 2026-09-27, exact
 since 2026-10-05 (BUG-164). Illness as water loss since 2026-10-05 (BUG-162); botulism and the
 medbay since 2026-11-21. Wounds and healing by itself since 2026-10-12 (first-hour audit S8). Falls
 since 2026-10-20. Sleep in a bed and the short rest since 2026-09-27. The intake ledger since
-2026-11-20. Off levels for illness, body heat and death since 2026-11-11. **Dormant in the running
+2026-11-20. Off levels for illness, body heat and death since 2026-11-11. Hours in stuffy or thin air
+since 2026-12-22 (section 2.3; that part checked against the code 2026-12-23). **Dormant in the running
 game:** burns (only the deferred `FireSystem` gives them), bites (no predator spawns with the shipped
-data, section 6), `AgingSystem` (deferred), and every status-effect modifier except `speed`.
+data, section 6), `AgingSystem` (deferred), and every status-effect modifier except `speed` and
+`energy_use`.
 **Planned:** wounds by body region and the body's load (loadouts.md rungs 7 and 9), the field
 lifeline and Hardcore (respawn-and-revival.md).
 
 **Code:** `crates/humanity-systems/src/food.rs` (`FoodSystem`, the owner of the body's meters),
 `wounds.rs`, `illness.rs`, `treatment.rs`, `medbay.rs`, `falls.rs`, `sleep.rs`, `status_effects.rs`,
-`intake.rs`, `body_heat.rs`, `death_pack.rs`; `crates/humanity-core/src/ecs/components.rs` (`Vitals`,
+`intake.rs`, `body_heat.rs`, `bad_air.rs`, `death_pack.rs`; `crates/humanity-core/src/ecs/components.rs` (`Vitals`,
 `Health`, `StatusEffects`, `Dead`), `crates/humanity-core/src/physics/landing.rs`.
 **Data:** `data/status_effects.csv` (schema `schemas/status_effect.toml`), `data/medical/wounds.ron`,
-`illnesses.ron`, `treatments.ron`, `falls.ron`, `data/food_system.ron`, `data/food/item_profiles.ron`,
+`illnesses.ron`, `treatments.ron`, `falls.ron`, `bad_air.ron`, `data/food_system.ron`, `data/food/item_profiles.ron`,
 `data/rooms.ron` (the medbay room type), `data/gameplay/levels.json`.
 **Related:** [body-heat.md](body-heat.md), [death-and-your-pack.md](death-and-your-pack.md),
 [respawn-and-revival.md](respawn-and-revival.md), [movement-aboard.md](movement-aboard.md) (how the
@@ -85,9 +87,24 @@ All in `food.rs`; each constant carries its source in a comment there.
 | Satiation | full to empty in 7 days | `hungry` below 25 | starvation: 100 health over 14 days |
 | Hydration | full to empty in 2 days (about 50 mL a point, 2.5 L a day) | `thirsty` below 25 | dehydration: 100 health in 1 day |
 | Energy | 75 points in 17 waking hours; nothing while asleep in a bed (BUG-337) | `fatigued` below 25 | none |
-| Oxygen | drains 2.5 a second unbreathable (about 40 s), recovers 12 a second | `hypoxia` below 50 | `suffocation`: 8 health a second |
+| Oxygen | runs down below 10.0 kPa of oxygen in the lungs (about 5,000 m up), faster the thinner the air: with no air at all, 5 s to `hypoxia` and 10 s to nothing in Realistic, four times as long in Station-supplied (`no_oxygen` in `data/medical/bad_air.ron`); above 6.1 kPa it stops at 25. Recovers 12 a second in good air | `hypoxia` below 50 | `suffocation`: 8 health a second |
 | Core temperature | the Gagge two-node heat balance ([body-heat.md](body-heat.md)) | hypothermia below 35 C, heat exhaustion above 39 C | by level |
 | Waste | fills in 3 days, plus 4 a meal | `unsanitary` above 75 | none |
+
+**Hours in stuffy or thin air** (`bad_air.rs`, `data/medical/bad_air.ron`, since 2026-12-22;
+[ship-life-support.md](ship-life-support.md) 12.6 has the sources). A body follows the air it is in:
+two thirds of the way in a day for carbon dioxide, in a quarter of an hour for oxygen. Four lines,
+each a status effect that lasts while the line is passed and goes slowly in good air:
+
+| Effect | Comes on | What it does |
+|---|---|---|
+| `air_headache` | over 3,700 ppm of carbon dioxide | shown and said; it slows nothing |
+| `air_tiredness` | over 5,900 ppm | energy runs down a quarter faster (`energy_use`) |
+| `short_of_breath` | under 15.7 kPa of oxygen | walking 15% slower |
+| `thin_air` | under 13.9 kPa of oxygen | walking 30% slower |
+
+They are put on the body only in the Realistic level of Settings > Gameplay > Ship life support.
+Station-supplied, the default, says so once as each line is passed and does nothing else.
 
 A day's food is 2,000 kcal (`DAILY_KCAL`); a food puts back its grams (`item_profiles.ron`
 `portions`) times its kcal, and the water it carries. A drink puts back its litres times its water
@@ -204,7 +221,7 @@ older rows in `wounds.ron`, `treatments.ron` and `illnesses.ron` still carry Eng
 
 | File | Format | What matters | Reload |
 |---|---|---|---|
-| `data/status_effects.csv` | CSV, `schemas/status_effect.toml` | `type` (a `disease` or `wound` counts game seconds), `duration_s` (a disease's or wound's Realistic course, game seconds), `stat_modifier` (`stat:value:op`; only `speed` is read), `damage_per_tick`, `healing_per_tick`, `tick_interval_s`, `tags` (what medicine ends it) | loaded at startup and again at each world entry (`engine/registries.rs`, `world_load.rs:466`) |
+| `data/status_effects.csv` | CSV, `schemas/status_effect.toml` | `type` (a `disease` or `wound` counts game seconds), `duration_s` (a disease's or wound's Realistic course, game seconds), `stat_modifier` (`stat:value:op`; only `speed` and `energy_use` are read), `damage_per_tick`, `healing_per_tick`, `tick_interval_s`, `tags` (what medicine ends it) | loaded at startup and again at each world entry (`engine/registries.rs`, `world_load.rs:466`) |
 | `data/medical/wounds.ron` | RON | `forgiving` shares (course 0.5, harm 0.5, goes bad 0.25), `healing` (21 / 3 days, asleep 1.8, slowed 0.5), `care`, `bite`, `burns`, one row per wound (`health_per_h`, `stops_healing`, `goes_bad`, `severity`, the words) | read once when the simulation is built (`FoodSystem::new`): restart the game |
 | `data/medical/falls.ron` | RON | `harm` (m/s to health), `steps` (m/s to wound), `forgiving.speed_share` 0.7 | restart |
 | `data/medical/illnesses.ron` | RON | `water_l_per_day`, `health_per_h`, `forgiving_floor`, `medbay_treats`, `drinks_while_ill` | restart |
@@ -286,7 +303,7 @@ death as Simplified. In a server's shared world these levels are the server's
 - **The combat system writes Health directly** (`combat/mod.rs`, `health.current - mitigated`), in
   f32 and outside the food system's carry, and so does an ability's healing. Both are one-off
   changes, which BUG-164's rule allows; the blow honours Death Off.
-- **Only `speed` is read.** Every other stat in `status_effects.csv` (`xp_gain` on Rested,
+- **Only `speed` and `energy_use` are read** (`energy_use` since 2026-12-22, `food.rs`). Every other stat in `status_effects.csv` (`xp_gain` on Rested,
   `stamina_regen` on Well Fed, `max_hp`, `armor`, `hunger_rate`, `vision_range`) does nothing;
   `stackable`, `max_stacks` and `damage_type` are read but not acted on (the CSV header says so).
   Many rows (plague, flu, curses, spells) are never applied by anything.

@@ -620,8 +620,7 @@ impl Renderer {
         // Particles: the two billboard vertex pools plus the GPU-simulated
         // pool's draw buffer (its private state buffer lands in the untracked
         // remainder, which is exactly what that slice is for).
-        let particles = self.particle_vb_alpha.as_ref().map_or(0, |b| b.size())
-            + self.particle_vb_additive.as_ref().map_or(0, |b| b.size())
+        let particles = self.particle_vb.as_ref().map_or(0, |b| b.size())
             + self.gpu_particles.as_ref().map_or(0, |p| p.vertex_buf.size());
         set_vram("vram.particles", particles);
 

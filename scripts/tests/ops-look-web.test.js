@@ -32,7 +32,7 @@ test("the frame and the controls are the shared ones, and the words are the app'
   const ops = read(WEB, 'pages', 'ops.html'), app = read(WEB, 'pages', 'ops-app.js'), widgets = read(WEB, 'pages', 'widgets.html');
   for (const [name, html] of [['ops', ops], ['widgets', widgets]]) {
     const css = (html.match(/<style>([\s\S]*?)<\/style>/) || [, ''])[1].replace(/\/\*[\s\S]*?\*\//g, '').replace(/\.wg-badge \{[^}]*\}/, '');
-    assert.match(html, /class="hos-page"/, name + ': the shared page frame');
+    assert.ok(html.includes(name === 'ops' ? 'class="hos-page column"' : 'class="hos-page"'), name + ': the shared page frame');
     assert.doesNotMatch(css, /font-weight:\s*(500|600|700|800|bold)|text-transform/, name + ': no bold, no capitals');
     assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b/i, name + ': no colour of its own');
     for (const m of html.matchAll(/<(button|input|select|textarea) [^>]*>/g)) assert.match(m[0], /data-i18n-tip=/, name + ' has no hint: ' + m[0].slice(0, 90));

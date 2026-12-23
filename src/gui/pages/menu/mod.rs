@@ -67,8 +67,6 @@ const FOCUS_FIRST: &str = "menu_page_focus_first";
 /// Set while the keyboard is inside the Menu page: the Menu button (or, with the corners, the corner
 /// that opened it) takes it back when it closes.
 const RETURN_FOCUS: &str = "menu_page_return_focus";
-/// The widest the list grows on a big screen (a TV at 2560 points): rows stay readable across.
-const MAX_WIDTH: f32 = 960.0;
 
 /// Open the Menu over the page on screen (the bar's Menu button, its "..." level). `keyboard`: it
 /// was opened from the keyboard, so its first row takes the keyboard.
@@ -175,17 +173,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // 2026-12-01: on the operator's phone the list stopped dead where the finger lifted).
     let reduce = state.prefs.settings.reduce_motion;
     ctx.root_ui(|root| egui::CentralPanel::default().frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(egui::Margin::symmetric(8, 0))).show(root, |ui| {
-        let area = egui::ScrollArea::vertical().auto_shrink([false, false]);
-        let scrolled = crate::gui::widgets::fling::vertical(ui, "menu_page_scroll", reduce, area, |ui| {
-            let w = ui.available_width().min(MAX_WIDTH);
-            let side = ((ui.available_width() - w) * 0.5).max(0.0);
-            ui.horizontal(|ui| {
-                ui.add_space(side);
-                ui.vertical(|ui| {
-                    ui.set_width(w);
-                    list(ui, theme, state, &menu, under.as_ref(), focus_first);
-                });
-            });
+        let scrolled = crate::gui::widgets::single_column::scroll(ui, theme, "menu_page_scroll", reduce, |ui| {
+            list(ui, theme, state, &menu, under.as_ref(), focus_first);
         });
         // The scroll bar and the dragged content are Tab stops once the list overflows: named.
         crate::gui::widgets::hint::name_scroll_area(ui, scrolled.id, t("menu.scroll"), "menu.scroll_hint");

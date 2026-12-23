@@ -174,6 +174,10 @@ pub struct Theme {
     pub sidebar_width: f32,
     pub card_padding: f32,
     pub modal_width: f32,
+    /// The widest a single-column page's column stands (Mission, Rules, Laws, Donate...: a longer line
+    /// is hard to read), in the middle of the page (widgets/single_column.rs).
+    #[serde(default = "default_column_width")]
+    pub column_width: f32,
 
     // Widget variables -- shared across all widgets for consistent UI
     // Spacing
@@ -916,6 +920,7 @@ impl Theme {
         self.title_size = 24.0;
         self.border_radius_widget = 0.0;
         self.settings_label_width = 200.0;
+        self.column_width = default_column_width();
         self.slider_track = (0.2, 0.2, 0.25, 1.0);
         self.slider_track_height = 4.0;
         self.slider_thumb_radius = 7.0;
@@ -1124,6 +1129,7 @@ fn default_heading_size() -> f32 { 18.0 }
 fn default_title_size() -> f32 { 24.0 }
 fn default_border_radius_widget() -> f32 { 0.0 }
 fn default_settings_label_width() -> f32 { 200.0 }
+fn default_column_width() -> f32 { 860.0 }
 fn default_slider_track_color() -> C { (0.2, 0.2, 0.25, 1.0) }
 fn default_slider_track_height() -> f32 { 4.0 }
 fn default_slider_thumb_radius() -> f32 { 7.0 }
@@ -1371,6 +1377,7 @@ pub(crate) fn default_theme() -> Theme {
         sidebar_width: 280.0,
         card_padding: 16.0,
         modal_width: 480.0,
+        column_width: default_column_width(),
         // Widget variables
         row_gap: 2.0,
         section_gap: 4.0,

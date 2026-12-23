@@ -35,7 +35,7 @@ const CSS = (HTML.match(/<style>([\s\S]*?)<\/style>/) || [, ''])[1].replace(/\/\
 const EN = JSON.parse(read(ROOT, 'data', 'i18n', 'en.json')).governance;
 
 test('the frame and the controls are the shared ones, and nothing is bold', () => {
-  assert.match(HTML, /<main id="page-app" class="hos-page dense">\s*<h1 class="hos-section-header" /, "the shared page frame and the app's section_header");
+  assert.match(HTML, /<main id="page-app" class="hos-page dense column">\s*<h1 class="hos-section-header" /, "the shared page frame and the app's section_header");
   assert.equal((HTML.match(/class="hos-tabs"/g) || []).length, 2, 'two tab rows');
   for (const m of HTML.matchAll(/<button [^>]*>/g)) assert.match(m[0], /class="hos-button (primary|secondary|ghost)"/, m[0].slice(0, 90));
   for (const m of HTML.matchAll(/<(input|textarea) [^>]*>/g)) assert.match(m[0], /class="hos-(text|slider)"/, m[0].slice(0, 90));

@@ -1,0 +1,68 @@
+// The effects row: every effect in the game on a stand of its own, along the first street
+// outside your home, so they can all be seen running at once and changed on the spot.
+//
+// It shows while Developer mode is on (Settings, Play mode) and nobody else ever sees it. Save
+// this file while the game runs and the row moves; a file that does not read is refused, and the
+// row stays as it was. What each effect IS stands in data/particles.ron, never here: this file
+// says only where the stands go and how an effect is shown on one.
+//
+// A new effect gets its stands by itself. Nothing has to be added here for it.
+//
+// Used by: src/engine/effects_row.rs
+(
+    // The row is there while you are this close to it, in metres. Farther off nothing of it runs.
+    show_within_m: 90.0,
+
+    // Where the stands go, in metres along the street from your plot's corner by Main Street.
+    // Each stretch is filled in the order it is given, starting at "from". Your gate is at 31 and
+    // your cars park at 17.5 to 29, so both stretches start at the gate and keep clear of them.
+    stretches: [
+        (from: 34.4, to: 54.0),
+        (from: 16.0, to: 1.5),
+    ],
+
+    // From one effect's stands to the next one's, in metres. With more effects than fit, they
+    // move closer together until they all do.
+    spacing_m: 1.95,
+
+    // The rows, each a line of stands along the street. "out_m" is how far the line is from your
+    // garden's wall (the street is 1 to 6 m out, and its lamps have the half metre along either
+    // edge). The rest multiply what data/particles.ron says:
+    // how many particles, how big, how fast, how long they live and how much light they give.
+    // "name" is a key in data/i18n/en.json.
+    rows: [
+        (name: "effects_row.row.calm",   out_m: 1.85, amount: 0.4, size: 0.75, speed: 0.6, life: 1.0, light: 0.4),
+        (name: "effects_row.row.as_is",  out_m: 3.50),
+        (name: "effects_row.row.strong", out_m: 5.15, amount: 2.5, size: 1.5, speed: 1.4, life: 1.0, light: 2.0),
+    ],
+
+    // An effect that goes off all at once (an explosion) goes off on one stand at a time, this many
+    // seconds after the last one did. Whatever stands here, the whole screen never flashes more
+    // than three times in a second.
+    burst_every_s: 1.6,
+
+    // A stand: a block with the effect on top and its name on both faces, in metres.
+    stand: (width: 0.70, height: 0.74, depth: 0.26),
+
+    // How close you have to be to a stand to press the use key at it, in metres.
+    reach_m: 2.8,
+
+    // An effect that fills the air around you (rain, drifting leaves) fits its stand by starting
+    // within this far of the middle, in metres.
+    widest_m: 0.42,
+
+    // How an effect is shown on its stands when it would not fit as it is. Each of these may be
+    // left out: "up_m" how far over the stand it starts, "point" which way it goes (sideways, up,
+    // along the street), and amount, size, speed and life as in the rows. The game's own effect is
+    // not changed by any of it.
+    effects: {
+        "explosion":      (up_m: 0.9, speed: 0.4, size: 0.6),
+        "engine_exhaust": (point: (0.0, 1.0, 0.0), speed: 0.8, size: 0.6),
+        "rain":           (up_m: 2.3, amount: 0.25),
+        "snow":           (up_m: 2.0, amount: 0.25, size: 0.7),
+        "leaf_drift":     (up_m: 1.7, point: (0.15, -1.0, 0.1), amount: 0.8),
+        "space_dust":     (up_m: 0.8, amount: 0.3),
+        "dive_bubbles":   (up_m: 0.3),
+        "dust":           (up_m: 0.3, amount: 2.0, size: 1.5),
+    },
+)

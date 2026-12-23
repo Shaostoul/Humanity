@@ -236,7 +236,7 @@ fn frag_prologue(in: VertexOutput) -> FragSetup {
 // its slab, so none of those is ever a sky body: read as one, a ship look was
 // lit by a "sun" of (1012, 12, 2.5), solid red (2026-12-18), and a model with a
 // lit dial by the dial's own cyan (type 30), hair by its mean brightness (26)
-// and a tent's film by its blur (27; BUG-NEW). A new type that is a body in the
+// and a tent's film by its blur (27; BUG-701). A new type that is a body in the
 // sky takes a number under 24. Rust twin: key_lights::celestial_sun_for.
 fn is_sky_body() -> bool {
     let t = material.params.z;

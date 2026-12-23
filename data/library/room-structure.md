@@ -8,7 +8,8 @@ home's design (not `data/ships/layout_medium.ron`, which nothing reads); the cod
 `crates/humanity-ship/src/room_types.rs` (not `src/ship/`); there is no file watch on `rooms.ron`;
 `just validate-data` is for source checkouts only. Again 2026-12-19 (version 0.1593.0): the ship's rooms are
 `data/ship/shared_places.ron` and the home pod's `data/ship/home_pod.ron` since the seed ship
-went; an Elevator's optional `speed_m_s`.
+went; an Elevator's optional `speed_m_s`. Again 2026-12-23: a `rooms.ron` the game cannot read
+no longer leaves the rooms without names; the game uses its own copy and says so on the screen.
 
 This guide shows you how to add your own room type to the game, and how a
 new building piece is added. No programming knowledge is needed for the
@@ -82,9 +83,9 @@ reference sheets about them: you read them, you do not edit them.
 1. **Make a safety copy.** Open your data folder in your file browser.
    Copy the file `rooms.ron` and paste the copy somewhere OUTSIDE the data
    folder, for example your Documents folder. If anything goes wrong, you
-   can put the original back from this copy. (This matters more than
-   usual: one mistake in `rooms.ron` makes the game skip the whole file,
-   and every room loses its name until you fix it.)
+   can put the original back from this copy. (One mistake in `rooms.ron`
+   makes the game set the whole file aside and use its own copy, so none
+   of your changes show until you fix it.)
 2. **Open the real file.** In your text editor, open `data/rooms.ron`.
 3. **Look at an existing entry.** The whole file is one list of named
    entries, wrapped in curly brackets `{` and `}`. Each entry starts with
@@ -200,15 +201,16 @@ game.**
 
 ## If something goes wrong
 
-1. **Look at the log.** The game writes a note when it cannot read a file.
-   Open `game.log` in `%APPDATA%\HumanityOS\logs` (or in the `logs` folder
-   beside the app, if you keep everything beside it) and search for
-   `failed to parse rooms.ron`. The line says where the mistake is.
+1. **Read the message at the corner of the screen,** or look at
+   **Settings > Data**: a file the game cannot read is listed there under
+   "Not used this run", with the line and what is wrong on it. The game's
+   log says the same: open `game.log` in `%APPDATA%\HumanityOS\logs` (or in
+   the `logs` folder beside the app, if you keep everything beside it) and
+   search for `[built-in data copy] data/rooms.ron`.
 2. **The game will not crash from a broken file.** If it cannot read
-   `rooms.ron`, it carries on with no room types at all, so every room
-   loses its name and actions. If your rooms suddenly have no names, the
-   file most likely has a typo: a missing comma, a missing quote, or an
-   unmatched parenthesis.
+   `rooms.ron`, it uses the copy built into the program, so the rooms keep
+   their names and only your changes are missing. The file most likely has
+   a typo: a missing comma, a missing quote, or an unmatched parenthesis.
 3. **Worst case, restore your backup.** Copy your safety copy from step 1
    back over `rooms.ron` and you are back where you started.
 4. **If you work from the source code** (with Rust and Node installed),

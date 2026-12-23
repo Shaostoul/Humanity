@@ -280,6 +280,10 @@ function buildCss(tokens) {
   lines.push(`  --touch-target: ${n(t.touch_target, 44)}px;`);
   lines.push(`  --sidebar-width: ${n(t.sidebar_width, 240)}px;`);
   lines.push(`  --modal-width: ${n(t.modal_width, 440)}px;`);
+  // The widest a single-column page's column stands, in the middle of the page (theme.css
+  // .hos-page.column; widgets/single_column.rs). In rem, so larger text gets a wider column, as it
+  // does in the app, where Font Size grows every point.
+  lines.push(`  --column-width: ${pxToRem(n(t.column_width, 860))};`);
   lines.push(`  --row-height: ${n(t.row_height, 18)}px;`);
   lines.push(`  --row-accent-width: ${n(t.row_accent_width, 3)}px;`);
   // The space before a row's words (native item_padding; the chat's side panel starts its rows' words

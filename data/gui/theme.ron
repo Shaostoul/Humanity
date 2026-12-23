@@ -72,6 +72,7 @@
     sidebar_width: 200.3646,
     card_padding: 6.0,
     modal_width: 300.0,
+    column_width: 860.0,
     row_gap: 0.53875,
     section_gap: 0.9175,
     item_padding: 4.4475,

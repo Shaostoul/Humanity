@@ -57,8 +57,15 @@ before you need them:
   judgment-free support for mental health, substance use, and more", by
   text, call or chat.
 
-Outside the United States the numbers differ; find yours before you need
-it. And take a first-aid and CPR class if you can. The CDC notes that
+**These three are American numbers.** Anywhere else, wherever this guide
+says 911, call the ambulance for the place you are in. [First Aid Until
+Help Arrives](/library#first-aid-until-help-arrives) has the emergency numbers
+for Hong Kong, Macao, mainland China, Singapore and Taiwan, with the
+poison lines we could confirm, and [Mental Health Under
+Strain](/library#mental-health-under-strain) has their crisis lines. Somewhere
+else, find yours today, before you need it. Where this guide says to call a
+doctor and you have none to ring, go to a hospital, and at night to its
+emergency department (general practice). And take a first-aid and CPR class if you can. The CDC notes that
 bystanders trained in CPR or in using a defibrillator may be able to help
 someone whose heart has stopped until emergency medical personnel arrive.
 A class is where you learn the hands-on part; no page can teach it.
@@ -238,9 +245,9 @@ posture, keep joints stable, and make heat: nearly 85 percent of the heat
 the body produces comes from muscle contraction, which is why shivering
 warms you.
 
-**How it fails:** injuries are covered in their own guides. Weakness or
-numbness, especially on one side of the body, is not a muscle problem; it
-is a warning sign of stroke.
+**How it fails:** injuries are covered in their own guides. Sudden weakness
+or numbness, especially on one side of the body, is not a muscle problem;
+it is a warning sign of stroke.
 
 ### Reproduction
 
@@ -282,8 +289,8 @@ rate, rest for at least 10 minutes first.
 
 MedlinePlus gives a resting rate of 60 to 100 beats a minute for adults
 and children from 10 years old, and 40 to 60 for well-trained athletes.
-Younger children run faster, and a newborn's normal range reaches up to
-190. A resting rate that is high all the time, or below the normal range,
+Younger children run faster, and a newborn's normal range reaches up
+to 190. A resting rate that is high all the time, or below the normal range,
 is worth raising with a health care provider, and so is an irregular
 pulse.
 
@@ -302,17 +309,31 @@ MedlinePlus gives a normal temperature for a resting adult as about 97.7
 to 99.1 F (36.5 to 37.3 C), averaging 98.6 F (37 C). It varies through the
 day and between people. Two thresholds from the CDC matter most: below
 95 F (35 C) means hypothermia and a need for medical attention at once,
-and 103 F (39.4 C) or higher is a sign of heatstroke. Both are in the
-section below.
+and 103 F (39.4 C) or higher, in someone who has been in the heat, is a
+sign of heatstroke. (A fever from an infection can reach that too, and is
+not heatstroke.) Both are in the section below. Measure in the same place
+each time: MedlinePlus says an armpit reading is most often half a degree
+to one degree Fahrenheit (0.3 to 0.6 C) lower than one in the mouth.
 
 ### Your blood pressure
 
 The CDC defines normal blood pressure as less than 120/80 mm Hg (the first
 number is the pressure while the heart beats, the second while it rests
 between beats), and high blood pressure as "consistently at or above
-130/80 mm Hg". The word "consistently" matters, because the CDC also says
+130/80 mm Hg". (That is the American line; your own country's doctors may
+draw it elsewhere.) The word "consistently" matters, because the CDC also says
 your blood pressure changes through the day with what you are doing. One
 high reading is not a diagnosis; a pattern is.
+
+**A very high reading is the exception.** Above 180/120, the American Heart
+Association says, wait at least a minute and measure again. But if any of the
+signs named next is there already, do not wait for a second reading: call
+911, or your own ambulance number, now (our reading: they are signs of a
+heart attack or a stroke too). If it is still
+as high and there is chest pain, shortness of breath, back pain, numbness,
+weakness, a change in vision or trouble speaking, call 911. If it is as
+high with no such symptoms, contact a health care professional as soon as
+possible.
 
 The most important fact about it, again from the CDC: high blood pressure
 usually has no warning signs or symptoms, many people do not know they
@@ -365,14 +386,18 @@ guide is sorted by how fast you must move.
 
 ### Minutes: call 911
 
-**Someone has collapsed and is not breathing normally.** The CDC says a
+911 is the number in the United States; anywhere else, call the ambulance
+for the place you are in.
+
+**Someone has collapsed and is not breathing normally.** Call 911 and start
+CPR at once. Do not stop to feel for a pulse, and if somebody else is
+there, send them for the defibrillator (general practice). The CDC says a
 person may be in cardiac arrest if they collapse suddenly and lose
 consciousness, are not breathing or are only gasping, do not respond to
 shouting or shaking, and have no pulse. Its instruction: call 911 right
 away, look for an automated external defibrillator (AED), and give CPR
-until medical professionals arrive. Do not delay CPR to hunt for a pulse:
-someone who has collapsed and is not breathing normally needs it now, and
-the 911 call-taker can talk you through it (general practice). The CDC
+until medical professionals arrive. The 911 call-taker can talk you through
+it (general practice). The CDC
 puts out-of-hospital cardiac arrests in the United States at more than
 356,000 a year, with about 60 to 80 percent of those people dying before
 they reach the hospital. That
@@ -408,11 +433,16 @@ off-balance or dizzy), **E**yes (ask if they have trouble seeing), **F**ace
 (ask them to smile; does one side droop?), **A**rms (ask them to raise both
 arms; does one drift down?), **S**peech (ask them to repeat a simple
 phrase; is it slurred or strange?), **T**ime (if you see any of these,
-call 911 right away). Then do two more things the CDC asks:
+call 911 right away). (Mainland China's National Health Commission teaches
+the same check as 1-2-0, its ambulance number: 1, look for one uneven face;
+2, see whether one of the two arms is weak; 0, listen for unclear speech.)
+Then do two more things the CDC asks:
 
 - **Note the time the symptoms started.** The treatments that work best
   are available only if the stroke is recognised and diagnosed within 3
-  hours of the first symptoms, and the time is how doctors decide.
+  hours of the first symptoms, and the time is how doctors decide. If more
+  time has passed, or nobody knows when it began, call just the same
+  (general practice).
 - **Do not drive.** "Do not drive to the hospital or let someone else
   drive you." Call 911 for an ambulance, so treatment starts on the way.
 
@@ -420,7 +450,7 @@ If the symptoms go away after a few minutes, that may have been a
 transient ischemic attack, a "mini-stroke". The CDC says it is a sign of
 a serious condition that will not go away without medical help, and that
 many people ignore one because it clears up. Tell a health care team
-about it right away.
+about it right away: go and be seen, even if you feel well again.
 
 **A severe allergic reaction (anaphylaxis).** MedlinePlus describes it as
 a whole-body allergic reaction that usually comes on within seconds or
@@ -437,16 +467,19 @@ under their head, which can block the airway. A sting left in the skin
 should be scraped off with something firm such as a fingernail or a card,
 not pinched with tweezers, which squeeze in more venom.
 
-**Heatstroke.** The CDC's heat sheet lists a body temperature of 103 F or
-higher; hot, red, dry or damp skin; a fast, strong pulse; headache,
+**Heatstroke.** The CDC's heat sheet tells you to look for a body
+temperature of 103 F or higher; hot, red, dry or damp skin; a fast, strong pulse; headache,
 dizziness, nausea and confusion; and passing out. Its steps: call 911
 right away, because "heat stroke is a medical emergency"; move the person
 somewhere cooler; lower their temperature with cool cloths or a cool
-bath; and **do not give them anything to drink.**
+bath; and **do not give them anything to drink.** Do not wait for every
+sign, wet the cloths, and never leave a confused or passed-out person alone in
+a bath: hold their head above the water (our reading). This is for somebody made ill by heat; a person with a fever
+from an infection needs to drink.
 
 **Hypothermia.** The CDC calls hypothermia a medical emergency: if a
 person's temperature is below 95 F (35 C), get medical attention
-immediately. It warns that a body that is too cold affects the brain, so
+immediately: an ambulance or an emergency room (our reading). It warns that a body that is too cold affects the brain, so
 the person may not know it is happening, and that it can happen at cool
 temperatures above 40 F if someone is wet from rain, sweat or cold water.
 [Cold and Hypothermia](/library#cold-and-hypothermia) covers how to recognise it
@@ -467,7 +500,8 @@ damage, organ failure and death. Its signs:
 - shortness of breath.
 
 The CDC says a person with sepsis "might have one or more" of these signs,
-so do not wait for several. Its patient sheet says that if you or someone
+so do not wait for several: an infection together with any one of them
+means a doctor now (our reading). Its patient sheet says that if you or someone
 you care for has an infection that is not getting better or is getting
 worse, act right away: ask a doctor "Could I have sepsis?" and whether you
 should go to the emergency room, and if the signs are severe, call 911
@@ -495,12 +529,16 @@ Then tell a doctor you suspect carbon monoxide. Prevention, alarms and
 venting are in [Ventilation, Damp and
 Mould](/library#ventilation-damp-and-mould).
 
-**Poisoning.** For anything swallowed, breathed in, splashed in the eyes
-or on the skin, the EPA's emergency advice for pesticides holds as a
+**Poisoning.** In mainland China, call 120 at once for any poisoning, awake
+or not: its National Health Commission says so. While you wait, rinse
+splashed eyes or skin under running water, follow the first aid on the
+label, and keep the container to show the crew (our reading). Anywhere else, for anything
+swallowed, breathed in, splashed in the eyes or on the skin, the EPA's emergency advice for pesticides holds as a
 household rule: call 911 if the person is unconscious, having trouble
 breathing or having convulsions; otherwise check the product label for
-first aid and call Poison Help at 1-800-222-1222, with the container in
-your hand. (Using the pesticide advice for every household product is our
+first aid and call Poison Help at 1-800-222-1222 (in the United States;
+anywhere else, your own poison line, or the ambulance where there is
+none), with the container in your hand. (Using the pesticide advice for every household product is our
 extension of it.)
 
 ### Hours: get medical care today
@@ -509,7 +547,9 @@ extension of it.)
 clammy skin; a fast, weak pulse; nausea or vomiting; muscle cramps;
 tiredness or weakness; dizziness; headache; and fainting. Move to a cool
 place, loosen clothes, put cool wet cloths on the body or take a cool
-bath, and sip water. Get medical help right away if the person is
+bath, and sip water. Give water only to someone who is wide awake: anyone
+confused or passed out in the heat is treated as heatstroke, with a call to
+911 and nothing to drink (our reading of the two lists). Get medical help right away if the person is
 throwing up, the symptoms get worse, or they last longer than 1 hour.
 Left alone, heat exhaustion can become heatstroke.
 
@@ -520,6 +560,9 @@ include a dry mouth and tongue, crying without tears, no wet nappies for 3
 hours or more, a high fever, unusual sleepiness, irritability and sunken
 eyes. It says to get medical help right away if there is also confusion,
 fainting, no urination, a rapid heartbeat, rapid breathing or shock.
+In a baby or a small child, do not wait for those: see a doctor right
+away for any of the signs (our reading). [When Food or Water Makes You
+Sick](/library#when-food-or-water-makes-you-sick) has what to give them to drink.
 Diarrhoea, vomiting, fever, heavy sweating and hot work are the usual
 causes, and older adults, who may lose some of their sense of thirst, and
 infants and young children, are the most likely to be caught by it.
@@ -540,7 +583,8 @@ for pain. Among the changes it lists:
 - a sore that does not heal, a new mole, or a change in an existing one;
 - a cough or hoarseness that does not go away;
 - blood in the stools or the urine, or bleeding or bruising for no known
-  reason;
+  reason (a lot of blood, stools black like tar, or bleeding with
+  dizziness: go now, general practice);
 - a change in bowel habits, trouble swallowing, or heartburn or
   indigestion that does not go away;
 - fatigue that is severe and lasts;
@@ -561,9 +605,14 @@ general practice).
 its symptoms can appear suddenly, in a few weeks or months, and can be
 severe, and it adds nausea, vomiting, stomach pains and diabetic
 ketoacidosis (DKA). In children, unexplained bed-wetting or more accidents
-can be a sign. With nausea, vomiting or stomach pains in someone who has
-those other signs, get medical care the same day, not an appointment in a
-few weeks (general practice).
+can be a sign. **DKA is an emergency, and it is sometimes the first sign
+that a person has diabetes at all.** The CDC says to go to the emergency
+room or call 911 right away for vomiting that keeps food and drink from
+staying down, for trouble breathing, for breath that smells fruity, or for
+several of the signs together; fast, deep breathing, a dry mouth, stomach
+pain and great tiredness are among them. So anyone with those other signs
+who starts vomiting, has stomach pains or breathes fast and deep goes now,
+not to an appointment in a few weeks (our reading).
 
 **Blood pressure.** No symptoms, as above, so measure it.
 
@@ -572,11 +621,13 @@ few weeks (general practice).
 The SEER course places all mental activity in the nervous system. A mind
 that is failing is a body system failing, and it deserves the same
 seriousness: a doctor for a change in mood or thinking that lasts, and
-988 at once for a crisis. SAMHSA says the line offers free and
+988 at once for a crisis in the United States. SAMHSA says the line offers free and
 confidential support around the clock to people in suicidal crisis or
 emotional distress, by call, text or chat, including for Deaf and hard of
-hearing callers and in Spanish. If someone is in immediate danger, call
-911.
+hearing callers and in Spanish. If someone is in immediate danger,
+call 911. Elsewhere, [Mental Health Under
+Strain](/library#mental-health-under-strain) has the numbers for five other
+places.
 
 ## Where your own work stops
 
@@ -604,7 +655,7 @@ fast to get help. Everything after that is a professional's:
 
 - **Telling yourself it is probably nothing.** For the sudden signs,
   minutes count and a false alarm costs little. A stroke that clears in
-  minutes still needs a doctor the same day.
+  minutes still needs a doctor right away.
 - **Waiting for pain.** The NCI says cancer often does not cause pain, and
   high blood pressure causes nothing at all you can feel.
 - **Driving yourself in.** The CDC says not to drive to the hospital with
@@ -613,7 +664,8 @@ fast to get help. Everything after that is a professional's:
   "normal" on paper. If yours is usually 62, it is a change.
 - **Trusting one reading.** Blood pressure changes through the day. Look
   for a pattern before you worry, and see a provider when the pattern is
-  there.
+  there. The exception is a reading above 180/120, in the section on blood
+  pressure.
 - **Ignoring a household of "flu".** Several people ill at once in a house
   with something burning fuel is a carbon monoxide question first.
 
@@ -741,9 +793,8 @@ mode (Settings > Gameplay > Play mode). Creative, and Dev if you choose
 it, make materials free, but no play mode pauses your body: hunger,
 thirst, tiredness, air and body heat run the same in every one. The
 Vitals drain slider changes the pace of hunger, thirst and tiredness,
-the water an illness takes included (0 pauses them), and the Dev page's
-fly mode, a developer tool of the Dev
-play mode, suspends the danger of airless space and the weather while it
+the water an illness takes included (0 pauses them), and the Cheats page's
+fly mode, which works only in the Dev play mode, suspends the danger of airless space and the weather while it
 is on. Your health, your vitals and the conditions on you are saved with
 your game, so quitting heals and refills nothing, and with "Start every
 session from the default home" off, as it is by default, the next launch
@@ -753,13 +804,15 @@ rested, and only your character's name, look and clothes carry over, so
 the food and water in your pack go too.
 
 What the game leaves out, so you do not learn it from the game: there are
-no heart attacks, strokes, allergies, sepsis, diabetes, broken bones or
-carbon monoxide, the only infection is a wound gone bad, and nothing
-about you has a pulse, a breathing rate or a blood pressure to measure.
+no heart attacks, strokes, allergies, sepsis, diabetes or carbon monoxide;
+the only broken bones are an ankle or a leg after a fall; the only
+infection is a wound gone bad; the only illnesses are food poisoning and
+botulism; and nothing about you has a pulse, a breathing rate or a blood pressure to measure.
 The disease effects such as flu in `data/status_effects.csv` are given to
 nobody yet. In the game, a body fails in a handful of clear ways (hunger,
-thirst, air, heat and cold, hard acceleration, and wounds, with food
-poisoning harming you only through thirst), and each one warns you with a
+thirst, air, heat and cold, hard acceleration, wounds, and those two
+illnesses: food poisoning harms you only through thirst, botulism
+directly), and each one warns you with a
 bar or a named condition. A real one fails in hundreds, and tells you
 only if you know how to listen.
 
@@ -838,6 +891,10 @@ Grouped by what kind of authority each one is. Web pages were read on
   above 130/80; changes through the day; usually no symptoms, so measuring
   is the only way to know).
   https://www.cdc.gov/high-blood-pressure/about/index.html
+- Centers for Disease Control and Prevention. Diabetic Ketoacidosis,
+  15 May 2024, read 23 December 2026 (the signs; sometimes the first sign
+  of diabetes; when to go to the emergency room or call 911).
+  https://www.cdc.gov/diabetes/about/diabetic-ketoacidosis.html
 - Centers for Disease Control and Prevention. Symptoms of Diabetes,
   15 May 2024 (the shared symptoms; type 1 symptoms that can appear
   suddenly and be severe, with nausea, vomiting, stomach pains and DKA;
@@ -900,9 +957,23 @@ Grouped by what kind of authority each one is. Web pages were read on
   normal rate as a sign); and Anaphylaxis, reviewed 20 January 2026 (the
   causes, signs, first steps and what not to do). The encyclopedia is
   licensed to MedlinePlus only, so nothing from it is quoted here.
+  Temperature measurement, reviewed 14 January 2026 (an armpit reading
+  lower than one in the mouth), is from the same encyclopedia.
   https://medlineplus.gov/ency/article/002341.htm
   https://medlineplus.gov/ency/article/003399.htm
   https://medlineplus.gov/ency/article/000844.htm
+  https://medlineplus.gov/ency/article/003400.htm
+- American Heart Association. When To Call 911 (for high blood pressure),
+  undated, read 23 December 2026 (above 180/120, wait at least a minute and
+  measure again; the symptoms that mean 911; without them, contact a
+  professional as soon as possible).
+  https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/when-to-call-911-for-high-blood-pressure
+- National Health Commission of China. When to call 120, republished by the
+  Beijing government, 13 July 2026 (every kind of poisoning, awake or not),
+  and its points for World Stroke Day 2025, as reported by Huanqiu (the
+  1-2-0 check), both read 23 December 2026, in Chinese.
+  https://www.beijing.gov.cn/fuwu/bmfw/sy/jrts/202607/t20260713_4759730.html
+  https://society.huanqiu.com/article/4OwinB4XITS
 - MedlinePlus. Dehydration, health topic summary, last updated 29
   December 2023 (the causes; who is most at risk; the signs in adults and
   in infants and young children; when to get medical help right away).
@@ -981,8 +1052,14 @@ where each piece lives now.*
   emergency numbers.
 - Not delaying CPR to search for a pulse, and letting the 911 call-taker
   talk you through it.
-- A test as the way to find diabetes; getting medical care the same day,
-  not weeks later, for the type 1 signs.
+- A test as the way to find diabetes; going now, not weeks later, for the
+  type 1 signs with vomiting, stomach pains or fast, deep breathing.
+- Not waiting for a second blood pressure reading when there is chest pain or
+  another of the signs.
+- Going to a hospital when you have no doctor to ring; not waiting for
+  every sign of heatstroke or sepsis; giving water in the heat only to
+  someone wide awake; a doctor right away for a baby or small child with
+  any sign of drying out; not waiting with heavy bleeding or black stools.
 - Babies and older people deserving the closest watching and an earlier
   call, our reading of the SEER course and of the at-risk groups the CDC
   and MedlinePlus name.
@@ -994,5 +1071,6 @@ where each piece lives now.*
 - Several people ill at once, or feeling better away from home, as clues
   to carbon monoxide.
 - Applying the EPA's pesticide emergency advice to every household
-  product; calling an ambulance rather than driving for a heart attack;
+  product; rinsing, the label's first aid and the container while an
+  ambulance is on its way; calling an ambulance rather than driving for a heart attack;
   asking a pharmacist before mixing medicines.

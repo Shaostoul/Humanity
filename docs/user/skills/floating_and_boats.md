@@ -88,12 +88,14 @@ Read this part even if you skip the physics.
    the same: carry a beacon or a VHF radio. A personal locator beacon
    calls for help by satellite, and the Coast Guard says such beacons
    alert rescuers and guide them to you "even when all other
-   communications fail"; they must be registered with NOAA. That advice
+   communications fail"; in the United States they must be registered with
+   NOAA (elsewhere, ask your own coast guard or maritime authority where to
+   register one). That advice
    is for every trip; beyond the near shore, treat it as a rule and do
    not go without a VHF radio or a beacon (our reading of both). Keep a
    phone in a waterproof case as well (general practice; [What to Do
    When You Are Lost](what_to_do_when_you_are_lost.md)).
-6. **If you go in, stay with the boat.** The Coast Guard says a
+6. **If you go in, get hold of the boat and stay with it.** The Coast Guard says a
    capsized vessel will likely float on or just below the surface, and
    advises: "To reduce the effects of hypothermia, get in or on the
    boat." Keep your life jacket on. Leave the boat only when the shore is
@@ -101,11 +103,36 @@ Read this part even if you skip the physics.
    "If you can swim to safety, stay calm and do so"), or when the boat is
    drifting into rocks, a weir or fast water (general practice).
 7. **If someone else goes in, throw, do not go.** The Army's survival
-   manual: "The best technique for rescuing personnel from the water is
-   to throw them a life preserver attached to a line." And: "A rescuer
-   should not underestimate the strength of a panic-stricken person in
-   the water." [Reading the Tide](reading_the_tide.md) puts it as throw,
-   reach, row, call.
+   manual: "The best technique for rescuing personnel from the water is to
+   throw them a life preserver attached to a line." And: "A rescuer should
+   not underestimate the strength of a panic-stricken person in the
+   water." [Reading the Tide](reading_the_tide.md) puts it as throw,
+   reach, row, call. Row there means going out in a boat, not swimming.
+   Throw or reach first, and row out only if neither gets to them (our
+   reading). But do not leave the call for last: call at once.
+
+### Who to call when someone is in the water
+
+Call as soon as you see it, or send somebody to call while you throw. If
+you are on the shore with only a phone, use the middle column (our
+reading).
+
+| Where you are | On a river or a lake, or from the shore | From a boat at sea, or for someone out at sea |
+| --- | --- | --- |
+| United States | 911 | the Coast Guard on VHF channel 16 |
+| Hong Kong | 999 | the Maritime Rescue Co-ordination Centre, 2233 7999, 24 hours |
+| Macao | 119, 120 or 999 | 2872 6766, or VHF channel 16 |
+| Mainland China | 110 | 12395, or 110 |
+| Singapore | 995 | 6226 5539 or 6325 2493, or VHF channel 16, 24 hours |
+| Taiwan | 119 | 118, 24 hours |
+
+The numbers outside the United States were read on official pages on 23
+December 2026; which one goes with which water is our reading of what each
+page says it is for. In mainland China, 12395 is the line of the maritime
+rescue centres; the pages we read for two coasts describe a watch kept
+day and night, and we have not checked every river and lake, so if it does
+not answer, call 110. Anywhere else, find your own numbers before you go
+out.
 
 ## Why things float
 
@@ -217,16 +244,18 @@ The law keeps seven tenths of that rowboat's reserve unused. That margin
 is for everything that real water does and a calm test tank does not:
 waves slopping in, people shifting their weight, someone leaning out to
 reach a line, rain filling the bottom (our reading of why the fraction is
-so small). Inside the limit, the boat has room for mistakes. At the limit,
-it has none left.
+so small). Inside the plate's limit, the boat has room for mistakes. With
+the water almost at the top of its sides, it has none left.
 
 Note also that the 141 pounds per person is a small adult. If the plate
 says 3 persons or 418 pounds and your three people weigh 600, the pounds
-are the limit that counts (our reading).
+are the limit that counts: the boat is overloaded, and the three of you
+cannot all go (our reading).
 
 **No plate?** The Coast Guard gives a rule of thumb for a boat without
 one, based on a 150-pound person: "Maximum Number of Persons = Boat
-Length X Boat Width/15." It warns that the rule does not account for the
+Length X Boat Width/15." Both lengths are in feet (in metres, use 1.4 in
+place of 15; our arithmetic). It warns that the rule does not account for the
 boat's displacement or volume, and it says that where there is a plate,
 do not exceed it. For a 12-foot boat 4.5 feet wide, the rule gives 3.6,
 so no more than three people (arithmetic, rounding down).
@@ -272,7 +301,8 @@ reading):
   to end up swimming.
 - **Leaning out** over the side, to grab a mooring line, land a fish or
   pull someone in, moves the centre of gravity toward the low side just
-  as that side goes down. Move to the middle and low first (general
+  as that side goes down. Move to the middle and low first. To pull someone
+  in, kneel, and have anyone else aboard sit low on the other side (general
   practice).
 - **Loose gear and water in the bottom** slide toward whichever side is
   lower, moving the centre of gravity exactly the wrong way. The Coast
@@ -310,7 +340,9 @@ The Coast Guard's advice for staying afloat, in order:
   footwear; thrashing wears you out and lets out the air that keeps you
   up.
 - "If you are wearing a PFD, keep it on."
-- Keep your knees bent, float on your back and paddle slowly to safety.
+- Keep your knees bent, float on your back and paddle slowly to safety. If
+  the boat is afloat within reach, that is where to paddle: to the boat, not
+  to the shore (our reading; why is below).
 
 Then the cold. The Coast Guard describes cold water survival in three
 phases: cold shock, a deep sudden gasp and fast breathing that passes in
@@ -332,14 +364,18 @@ vessels, built after 1978, are designed to support you even if full of
 water or capsized." Federal rules require monohull outboard boats under
 20 feet, including those rated for oars or very small motors, to pass
 flotation and stability tests while swamped in fresh, calm water (33 CFR
-183, subparts G and H). Those rules do not cover canoes, kayaks,
-sailboats or inflatable boats (33 CFR 183.201 and 183.301), so check how
+183, subparts G and H). Those are American rules, so a boat built for
+another country may not float like that, and they do not cover canoes,
+kayaks, sailboats or inflatable boats (33 CFR 183.201 and 183.301), so
+check how
 yours behaves when full of water before you rely on it (general
 practice).
 
 **If you cannot get out,** the National Weather Service's guidance,
 from the Coast Guard: "If you cannot swim to safety, conserve energy and
-heat and await rescue." Take up the Heat Escape Lessening Position: "Draw
+heat and await rescue." If you have a life jacket on (without one, use
+your strength to keep your face out of the water; general practice), take
+up the Heat Escape Lessening Position: "Draw
 your knees to your chin and keep your legs together. Press both arms
 against your side and keep your head out of the water." With others, "If
 possible, form a huddle in the water with others to conserve body heat."
@@ -444,11 +480,11 @@ course anyway: where it was known, 69 percent of 2024's boating deaths
 happened on boats whose operator had no boating safety instruction.
 
 **The load.** A canoe carries no federal capacity plate, so use the
-maker's rating. Two adults of 80 kilograms, a 35-kilogram child, 15
+maker's rating. Two adults of about 80 kilograms each, a 35-kilogram child, 15
 kilograms of gear and a 30-kilogram canoe come to 240 kilograms, so the
 canoe settles until it displaces about 240 litres of water: a little
 less in the salt water of the inlet (arithmetic and USGS). Put the
-heaviest paddler in the stern, the child on the floor near the middle,
+heavier of the two adults in the stern, the child on the floor near the middle,
 the gear low and tied in, and nobody stands (general practice, following
 the Coast Guard's rules for a low, central, secured load).
 
@@ -489,13 +525,14 @@ for shore alone.
 
 ## Know where your own work stops
 
-- **Rescue** of anyone in the water is a call to 911, or on the water to
-  the Coast Guard on VHF channel 16. Throw something that floats, but do
+- **Rescue** of anyone in the water is a call to the number in the table
+  above: in the United States 911, or on the water the Coast Guard on VHF
+  channel 16. Throw something that floats, but do
   not swim out ([What to Do When You Are
   Lost](what_to_do_when_you_are_lost.md)).
 - **Repairs to a hull, its flotation or its transom,** and any change to
   the motor or the load a boat was rated for, change the numbers on the
-  plate. For a boat with no plate, the Coast Guard's own advice includes
+  plate, so ask the maker before you touch any of them. For a boat with no plate, the Coast Guard's own advice includes
   asking the manufacturer or hiring a naval architect or marine engineer
   (general practice beyond that).
 - **Engines and fuel** bring fire and carbon monoxide; the Coast Guard's
@@ -504,6 +541,9 @@ for shore alone.
   this guide.
 
 ## Traps
+
+Each line begins, in bold, with the mistake. What is true, or what to do
+instead, follows it.
 
 - **"I'm a strong swimmer."** The National Weather Service: cold shock
   creates a drowning risk "even for confident swimmers in calm waters."
@@ -535,11 +575,11 @@ buoyancy and no boating.
   at the normal speed gear with fly mode off, and your depth holds steady
   until you swim up or down. You reach the Earth, and so its sea, only
   with the tools of the Dev play mode (Settings > Gameplay > Play mode),
-  so in Normal, where the game starts, the sea is out of reach. The Dev
-  page's travel and Land on surface buttons both
-  leave fly mode on, and the line under the compass says so ("FLY x1 -
+  so in Normal, where the game starts, the sea is out of reach. The
+  Cheats page's Travel and "Land on the surface" buttons (they work in the
+  Dev play mode, with "Cheats on" ticked) both leave fly mode on, and the line under the compass says so ("FLY x1 -
   gravity on [F9 to hover]"). Until you press F9 twice, or untick Fly
-  mode on the Dev page, you swim at 5 metres a second.
+  mode on the Cheats page, you swim at 5 metres a second.
   Nothing about your own density,
   clothing or a life jacket changes how you float. The game's code calls
   this riding of the waves its buoyancy float, but it is a floor that
@@ -551,7 +591,9 @@ buoyancy and no boating.
   your clothes or chill you.
 - **Boats are items you cannot launch.** The item list has a Raft (20
   kilograms), a Canoe (25), a Rowboat (40), a Sailboat (200), a
-  Motorboat (400) and a Submarine (5,000). The last two have no recipe.
+  Motorboat (400) and a Submarine (5,000). The last two are built by the
+  ship's printer at the dock out of their own weight in metal, plastic and
+  the rest, and need Mechanics level 4 and level 5.
   The raft is lashed by hand from three logs and two ropes. The canoe,
   rowboat and sailboat are built at a workbench, the canoe and rowboat at
   Woodworking level 3 and the sailboat at level 4, and like other
@@ -771,6 +813,13 @@ facts are used here and the wording is not.
   https://app.leg.wa.gov/RCW/default.aspx?cite=79A.60.640 and
   https://app.leg.wa.gov/RCW/default.aspx?cite=79A.60.630
 
+### Emergency numbers outside the United States
+
+- The numbers for Hong Kong, Macao, mainland China, Singapore and Taiwan, on
+  the shore and at sea, each with its official page and the words it was read
+  from, on 23 December 2026:
+  `docs/reference/findings/2026-12-23-emergency-and-crisis-lines.md`.
+
 ### Inside this project
 
 *Code locations (checked against the code 2026-12-16, and the Avatar and Cheats pages' files
@@ -782,18 +831,19 @@ where each piece lives now.*
 - Standing on and diving under the sea surface, the swim speed (2.5
   metres a second with fly mode off, the walking speed of 5 with it on),
   and the wave-height function (`src/lib.rs`, `crates/humanity-systems/src/surface_move.rs`,
-  `crates/humanity-terrain/src/ocean_waves.rs`, `crates/humanity-terrain/src/ocean_fft.rs`); the Dev
-  page's travel and Land on surface buttons turning fly mode on, F9 and
+  `crates/humanity-terrain/src/ocean_waves.rs`, `crates/humanity-terrain/src/ocean_fft.rs`); the Cheats
+  page's Travel and "Land on the surface" buttons turning fly mode on, F9 and
   the Fly mode box turning it off (`src/lib.rs`,
-  `src/gui/pages/dev.rs`), and the HUD's movement line reading FLY
+  `src/gui/pages/cheats.rs`), and the HUD's movement line reading FLY
   meanwhile (`movement_line` in `src/gui/pages/hud.rs`); oxygen falling
   only where the air
   is not breathable (`crates/humanity-systems/src/food.rs`, `src/engine/survival_env.rs`,
   `crates/humanity-systems/src/body_environment.rs`); clothing wetted only by falling rain
   and snow (`crates/humanity-systems/src/body_heat.rs`), and the weather reaching the body
   only with fly mode off (`src/engine/survival_env.rs`). The Raft, Canoe,
-  Rowboat, Sailboat, Motorboat and Submarine items, and the recipes for
-  the first four with their Woodworking levels (checked 2026-12-22;
+  Rowboat, Sailboat, Motorboat and Submarine items, and their recipes:
+  the first four with their Woodworking levels, the last two at the dock's
+  printer, `dock_printer_0` (checked 2026-12-23;
   `data/items.csv`, `data/recipes.csv`); the Adjustable Wrench and Flat Screwdriver that
   assembly at the workbench needs (`data/crafting/tools.ron`), carried by
   a new character (`data/world/player.ron`); the Crafting section's check
@@ -839,7 +889,9 @@ where each piece lives now.*
   margin between floating and drowning that a life jacket restores; why
   the capacity fraction is so small; the pounds on the plate as the
   limit that counts; how the loading rules follow from the two centres;
-  the cold water phases read together as a plan; a boat being easier to
+  the cold water phases read together as a plan; throwing or reaching before
+  rowing, and the middle column for someone on the shore with a phone; paddling back to the boat
+  rather than to the shore; a boat being easier to
   see than a head in the water; a soaked log settling to the bottom;
   what the Weather Service's lightning advice means on a small boat
   (heading for shore at the first rumble); making a VHF radio or a beacon
@@ -847,14 +899,16 @@ where each piece lives now.*
 - Our explanation: weight moved to one side using up that side's
   freeboard; why anchoring from the stern swamps a boat, and why meeting
   waves at an angle helps.
-- General practice: keeping a phone in a waterproof case; leaving the
-  boat for a close shore you are sure of reaching, or when it drifts
-  into rocks, a weir or fast water; looking for the maker's rating on
-  boats without a plate; moving to the middle and low before reaching
-  out; checking how your own boat floats when swamped; practising
-  re-entry in warm, shallow water, and how hard a swamped canoe or kayak
-  is to re-enter; using a raft only on calm, shallow, warm water near
-  shore with life jackets; the canoe's seating; clothing that insulates
-  when wet, at the least; staying near shore; repairs and changes beyond
-  the plate.
+- General practice: kneeling, with everyone else low on the other side, to
+  pull someone aboard; asking the maker before a repair or a change;
+  keeping a phone in a waterproof case; leaving the boat for a close shore
+  you are sure of reaching, or when it drifts into rocks, a weir or fast
+  water; looking for the maker's rating on boats without a plate; moving
+  to the middle and low before reaching out; checking how your own boat
+  floats when swamped; practising re-entry in warm, shallow water, and how
+  hard a swamped canoe or kayak is to re-enter; keeping your face out of
+  the water first if you have no life jacket on; using a raft only on
+  calm, shallow, warm water near shore with life jackets; the canoe's
+  seating; clothing that insulates when wet, at the least; staying near
+  shore; repairs and changes beyond the plate.
 - The worked example's people, weights, day and route are made up.

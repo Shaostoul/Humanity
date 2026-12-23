@@ -233,6 +233,50 @@ meets the ship. Solo only: in a server's world the engine publishes no `AttackGr
 - **To try it:** Cheats > Attacks (start, next step, call it off), or a rig's `{"attack":"start"}`,
   `"next"` or `"stop"`. A recording's frames carry an `attack` block.
 
+### 2.8 Helping without fighting (2026-12-22, [alien-invasions.md](alien-invasions.md) rungs 3a and 3b)
+
+`crates/humanity-systems/src/attack_jobs.rs` knows what there is to do and does it;
+`src/engine/attack_jobs.rs` is where a person meets it. A job is a row of `data/attacks/jobs.ron`.
+
+- **Where:** at the inside of the door (`inside` in `ways_in.ron`), within 2.2 m and facing it. A card under
+  the crosshair says what can be done and why it is done like that.
+- **One press of the Use key starts it** and it goes on by itself. A second press, or stepping away, stops
+  it. The key goes to a job before anything else but a vehicle.
+- **Brace**, from the warning until the door gives: a brace stands 120 more, eight at most, and the blows wear
+  them down before the door (`Attack.braced`). After one it goes on with the next. A door being braced, or braced, is shut in the warning too. Each brace is a
+  steel bar drawn across the door.
+- **Mend** a broken door: the rows of the person's mode (Settings > Gameplay > Fighting), one after another;
+  the last one mends it. Sparks fly at the torn frame while it is ground or welded, and a plate is drawn there
+  from the step that puts it on (`plate` in `jobs.ron`). The crew's own hour goes on meanwhile.
+- **Thanks:** once an attack is over, whoever set a brace or stopped an attacker gets a notice of what they
+  did and 25 CR, the same for either. A mended door pays 15 CR. Each job also trains its skill.
+- **The hurt:** when a door gives, one of the crew for each attacker at it, three at most, is hurt
+  (`hurt_some`), and is drawn on a chair at the way's `seats` (`seated`, for `gather` in
+  `src/engine/animation.rs`), with a ring on the HUD. They are not entities of the world: `Attacks.hurt` holds
+  who, how and which seat, and is saved. A person within 1.9 m and facing them treats them with the same key;
+  the `Treat` rows for that hurt are the steps. The medics come by `medic_min`, the worst first. Whoever is
+  well sits for a minute more, and is gone once nobody is within 25 m.
+- **To try it:** a rig's `{"attack":"work"}` is the Use key at the door or at one of the hurt.
+
+### 2.9 A drill (2026-12-22, [alien-invasions.md](alien-invasions.md) rung 3c)
+
+An `Attack` with `drill` set, run by the same steps. What differs:
+
+- **Its attackers carry `ai::Raider`.** `CombatSystem` does no damage to one and `AISystem` sends no damage
+  from one: each blow is only noted on it, and `AttackSystem` reads the note. A raider who was struck is `out`
+  and walks back; a person who was struck is out for `drill.out_s` (`Attacks.out_s`), is not noticed by the
+  raiders and is offered no job at the door; the hurt they can still treat.
+- **Its hurt are `acting`** and are not paid for. When it ends they get up (`attack_jobs::wait`), all but
+  somebody whose treatment a person has begun and is still near.
+- **When it is over** nothing is written down but that one was held (`drilled`): no broken door, no `fought`, no
+  `last`, no pay, and `next_in_s` as it was.
+- **When it comes:** `drill.first_after_h` in `schedule.ron`, before the first real attack; always, at the
+  level `drills`; or when somebody asks (`Ask::Drill`: Settings > Gameplay, or a rig's `{"attack":"drill"}`). The button is
+  greyed when none could be held (`attacks::drill_can_be_held`), as when the only door is really broken.
+- **How it looks:** a raider is drawn with the people, not the creatures, as the wearer `raider` in
+  `data/characters/characters.ron`. The card's title is "Drill", its edge stays amber, and it says that this is
+  practice.
+
 ## 3. Data and modding
 
 `creatures.csv`, `wild_spawns.ron`, `equipment.csv` and `abilities.csv` all load through
@@ -251,8 +295,9 @@ the world first opens is used when it opens, and otherwise needs a restart.
 - **`data/abilities.csv`**: an offensive row has `damage_base` above 0 and no healing or `builds`.
 - **`data/keybinds.toml`**: `attack_swing = ["F"]`.
 - **`data/crowd/creatures.ron`**: how creatures walk when they are after somebody (2.4.1).
-- **`data/attacks/schedule.ron`** and **`data/attacks/ways_in.ron`**: when the ship is attacked, by
-  what, how strong and for how long; and where. Each file says what its numbers are.
+- **`data/attacks/schedule.ron`**, **`data/attacks/ways_in.ron`** and **`data/attacks/jobs.ron`**: when the
+  ship is attacked, by what, how strong and for how long; where; and what a person can do about it without
+  fighting. Each file says what its numbers are.
 - **Hardcoded today** (`ai/mod.rs`, `combat/mod.rs`): how far a creature notices and
   reaches, bite damage and cooldown, corpse decay, bare hands' 3 damage and 1.5 m, the 0.8 s swing.
   [loadouts.md](loadouts.md) rung 8 moves the strike numbers to data.
@@ -393,7 +438,9 @@ Written plans, summarised:
   than in the fleet's world; designed, not built.
 - **Invasions:** [alien-invasions.md](alien-invasions.md) (direction decided 2026-12-22): species drawn from
   parts in data, an attack from warning to clean-up. Its rung 1 is sections 2.4 and 2.4.1 here and rung 2,
-  one attack at one gate, is 2.7. Rung 3, the jobs for people who do not fight and the drill, is next.
+  one attack at one gate, is 2.7. Rungs 3a and 3b,
+  bracing and mending the door and treating the hurt, are 2.8, and 3c, the drill, is 2.9. How a hit feels is
+  next.
 - **Point defense:** [turret-defense-minigame.md](../game/turret-defense-minigame.md), an idea, unbuilt.
 - **Sensing** for creatures and players: [detection-sensing.md](detection-sensing.md), a design, unbuilt.
 

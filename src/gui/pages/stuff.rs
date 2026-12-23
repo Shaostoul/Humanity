@@ -12,7 +12,7 @@
 //! The list is kept encrypted on this device and never sent (src/gui/stuff_store.rs); locked, the
 //! page says so and shows nothing. Web mirror: web/pages/stuff.html + stuff-app.js.
 
-use egui::{Frame, RichText, ScrollArea, Stroke};
+use egui::{Frame, RichText, Stroke};
 use humanity_core::sealed_file::Problem;
 use std::cell::RefCell;
 
@@ -96,11 +96,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             .show(root, |ui| {
                 // A finger's flick keeps the list scrolling on a phone (widgets/fling.rs).
                 let reduce_motion = state.prefs.settings.reduce_motion;
-                widgets::fling::vertical(ui, "stuff_page", reduce_motion, ScrollArea::vertical().id_salt("stuff_page"), |ui| {
-                    // A readable column on a wide screen; the whole width on a phone.
-                    ui.set_max_width(ui.available_width().min(760.0));
-                    draw_body(ui, theme, state);
-                });
+                widgets::single_column::scroll(ui, theme, "stuff_page", reduce_motion, |ui| draw_body(ui, theme, state));
             })
     });
     stuff_store::save_if_changed(state);

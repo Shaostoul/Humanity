@@ -5,7 +5,7 @@ read again a moment after you save one, with no restart, and a file the game can
 with the reason on screen. **Earlier on 2026-12-11:** `prerequisite` was replaced by `after` (a
 quest written with `prerequisite` is refused); six quest files, not five; every objective kind and
 the `starts` field listed; where the data folder and the log are; `just validate-data` is for
-source checkouts only.
+source checkouts only. **Again 2026-12-23:** what the screen says when a file does not read.
 
 This guide shows you how to add your own quest to HumanityOS. No programming
 knowledge is needed. If you can open a folder and edit a text file, you can do this.
@@ -138,8 +138,9 @@ If a file has a mistake in it, the game does not crash.
 
 - **While the game runs**, a saved quest file it cannot read is refused: the
   game keeps every quest as it had it, and the message at the corner of the
-  screen names the file and what is wrong ("quests/my_quests.ron was not read,
-  so the game keeps what it had." and the reason). **Settings > Data**, under "Live
+  screen names the file, the line and what is wrong ("The game could not use
+  quests/my_quests.ron, line 12, so it keeps what it had." and the reason).
+  **Settings > Data**, under "Live
   data files", says the same until you fix the file and save it again.
 - **When the game starts**, it writes a note in its log and keeps loading
   everything else. The log is `game.log` in `%APPDATA%\HumanityOS\logs` (or in
@@ -148,8 +149,8 @@ If a file has a mistake in it, the game does not crash.
   "Quest file" and names your file. One of the game's own quest files that it
   cannot read (because you edited it, or because it was written by an older
   version of the game) is set aside for that run, and the copy built into the
-  game is used in its place; that one is also listed in the app under
-  **Settings > Data**, "Not used this run".
+  game is used in its place. Either way a message at the corner of the screen
+  says so, and **Settings > Data** lists the file under "Not used this run".
 
 For the curious: the code that does this is `QuestRegistry::load` in
 `crates/humanity-systems/src/quests/mod.rs`. It reads each of the game's own

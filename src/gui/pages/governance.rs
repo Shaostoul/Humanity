@@ -16,7 +16,7 @@
 //! server-side. The UI says so before the user commits.
 
 use crate::net::http::RequestExt;
-use egui::{RichText, ScrollArea};
+use egui::RichText;
 use humanity_core::i18n::{t, t_marked, tf, tn};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, with_hint, Hint};
@@ -494,7 +494,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(widgets::page_frame(theme))
         .show(root, |ui| {
-            ScrollArea::vertical().show(ui, |ui| {
+            widgets::single_column::scroll(ui, theme, "governance_page", state.prefs.settings.reduce_motion, |ui| {
                 // Heading = the nav label; the old "Civic Participation"
                 // phrase survives as the subtitle (naming rule 2026-08-16).
                 widgets::section_header(ui, theme, t("governance.title"));

@@ -22,14 +22,13 @@
     /* The Menu page (docs/design/navigation-redesign.md sections 4 and 11, 2026-12-01): every page
        in one list, a chapter per category of data/gui/navigation.json, then Help and How buttons
        show. The website's mirror of the app's Menu page (src/gui/pages/menu/mod.rs). A full page,
-       never a drawer; nothing collapsed. Rows the whole width (at most 960 px), each a finger tall
+       never a drawer; nothing collapsed. Rows as wide as the page's column, each a finger tall
        and more, the name at about 1.4 times the body text. Theme tokens only. */
     /* As the app draws it (src/gui/pages/menu/mod.rs, matched 2026-12-20 in rung 4 of "The website
-       looks like the app", web-native-parity.md): the list at most 960 px in the middle, 8 px at its
-       sides; no card round a row: its mark the heading size across, its name at the heading size in
+       looks like the app", web-native-parity.md): one column in the middle (.hos-page.column, theme.css);
+       no card round a row: its mark the heading size across, its name at the heading size in
        the strong text colour (the regular weight, as every word in the app), its hint under it at
        the body size; the page you were on tinted with the accent and its 4 px bar at the left. */
-    .menu-page { max-width: 960px; margin: 0 auto; padding: var(--space-md) 8px calc(var(--space-md) * 3); box-sizing: border-box; }
     .menu-head { display: flex; align-items: center; gap: 14px; margin-bottom: var(--space-sm); }
     .menu-head h1 { margin: 0; font-size: var(--text-xl); font-weight: 400; color: var(--text-strong); }
     .menu-head .hos-lang { margin-left: auto; min-height: var(--touch-target); }
@@ -119,7 +118,7 @@
 <script src="/shared/shell.js" data-active="menu"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
-<main class="menu-page">
+<main class="hos-page dense column">
   <div class="menu-head">
     <button id="menu-back" class="menu-back" type="button" data-i18n="nav.back" data-i18n-tip="menu.back_hint"
       data-tip-desc="Closes the menu and goes back to the page you were on.">Back</button>

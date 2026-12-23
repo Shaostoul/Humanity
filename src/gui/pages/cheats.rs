@@ -68,7 +68,7 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
                 .show(root, |ui| {
                     // A finger's flick keeps the page going (widgets/fling.rs).
                     let reduce = state.prefs.settings.reduce_motion;
-                    widgets::fling::vertical(ui, "cheats_page", reduce, ScrollArea::vertical().auto_shrink([false, false]), |ui| {
+                    widgets::single_column::scroll(ui, theme, "cheats_page", reduce, |ui| {
                         ui.label(RichText::new(t("cheats.title")).size(theme.font_size_title).color(theme.text_primary()));
                         ui.label(RichText::new(t("cheats.intro")).size(theme.font_size_small).color(theme.text_muted()));
                         ui.add_space(theme.spacing_sm);

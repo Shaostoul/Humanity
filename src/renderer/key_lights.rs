@@ -436,7 +436,7 @@ mod sky_body_tests {
         assert_eq!(celestial_sun_for(hull, 29.0, cam_rgb, cam_i), (cam_rgb, cam_i));
         // Nor is what a model gives off (type 30, model_materials.rs): the watering box's lit bars
         // made the noon sun on all of it cyan. Nor hair's cut and mean brightness (26), nor a
-        // tent film's haze and blur (27). BUG-NEW, 2026-12-23.
+        // tent film's haze and blur (27). BUG-701, 2026-12-23.
         for (params2, material_type) in [([1.0, 0.25, 0.85, 1.0], 30.0), ([1.0, 1.0, 0.33, 0.2], 26.0), ([0.6, 0.8, 0.05, 0.3], 27.0)] {
             assert_eq!(celestial_sun_for(params2, material_type, cam_rgb, cam_i), (cam_rgb, cam_i), "type {material_type}");
         }

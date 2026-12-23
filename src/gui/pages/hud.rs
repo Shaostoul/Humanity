@@ -505,6 +505,19 @@ pub fn draw(
             if let Some(a) = &state.world.attack {
                 attack::paint(painter, theme, screen, a, state.updates.notify.banner.is_some());
             }
+            // A built piece in hand with its ghost standing: E BUILDS it
+            // (engine/build_place.rs runs ahead of the whole E chain), so no
+            // other "[E] ..." prompt may show (review of the shelter commit:
+            // the machine, door and talk prompts kept promising what E would
+            // not do). The placing hint below says what E does instead.
+            let e_builds = state.build.build_placing.as_ref().is_some_and(|p| p.ghost.is_some());
+            // And what can be done at its door or for the hurt, under the crosshair. E goes to that before
+            // whatever else is in reach (engine/frame_keys.rs), a vehicle apart, so it alone says so.
+            let job = state.world.attack_job.as_ref().filter(|_| !e_builds);
+            if let Some(job) = job {
+                attack::paint_job(painter, theme, center, job);
+            }
+            let e_taken = e_builds || job.is_some();
 
             // ── Machine labels (world-space, distance LOD + sightline occlusion) ──
             // dot within dot_dist -> +name within name_dist -> +card within card_dist.
@@ -607,18 +620,12 @@ pub fn draw(
                     text_shadowed(painter, sp + Vec2::new(0.0, 2.0), Align2::CENTER_TOP, &act, 10.0, col);
                 }
             }
-            // A built piece in hand with its ghost standing: E BUILDS it
-            // (engine/build_place.rs runs ahead of the whole E chain), so no
-            // other "[E] ..." prompt may show (review of the shelter commit:
-            // the machine, door and talk prompts kept promising what E would
-            // not do). The placing hint below says what E does instead.
-            let e_builds = state.build.build_placing.as_ref().is_some_and(|p| p.ghost.is_some());
             // Crew NPC talk prompt (v0.797): looking at a crew member within
             // talk range shows "[E] Talk to X". Owns the +22 crosshair slot
             // while set -- the machine/door prompts below yield to it, which
             // matches the E chain in lib.rs (a faced person outranks the
             // machine behind them).
-            if !state.world_people.npc_prompt.is_empty() && !e_builds {
+            if !state.world_people.npc_prompt.is_empty() && !e_taken {
                 text_shadowed(
                     painter,
                     Pos2::new(center.x, center.y + 22.0),
@@ -631,7 +638,7 @@ pub fn draw(
             // Walk-up interaction prompt at the crosshair (v0.431): looking at a machine
             // within reach shows [E] open/close, or what E does at a machine that is
             // used (the home's bed: "[E] sleep in the Bed", first-hour audit F5).
-            if state.world_people.npc_prompt.is_empty() && !e_builds {
+            if state.world_people.npc_prompt.is_empty() && !e_taken {
                 if let Some(i) = state.homes.targeted_machine {
                     if let Some(label) = state.build.machine_labels.get(i) {
                         text_shadowed(
@@ -653,7 +660,7 @@ pub fn draw(
             }
             // Built bed / chest prompt (2026-09-27, engine/built_uses.rs): set
             // only when nothing the E chain tries first is targeted.
-            if !state.build.structure_prompt.is_empty() && state.world_people.npc_prompt.is_empty() {
+            if !state.build.structure_prompt.is_empty() && state.world_people.npc_prompt.is_empty() && job.is_none() {
                 text_shadowed(
                     painter,
                     Pos2::new(center.x, center.y + 22.0),
@@ -666,7 +673,7 @@ pub fn draw(
             // A pack left where the player fell (2026-10-04, the Death setting's Realistic mode,
             // engine/death_pack.rs): "[E] Take back your pack (14 items)". Set only when nothing
             // the E chain tries first is targeted, so it never shares the slot.
-            if !state.world.death_pack.prompt.is_empty() && !e_builds {
+            if !state.world.death_pack.prompt.is_empty() && !e_taken {
                 text_shadowed(
                     painter,
                     Pos2::new(center.x, center.y + 22.0),
@@ -676,9 +683,13 @@ pub fn draw(
                     theme.accent(),
                 );
             }
+            // A stand of the effects row (engine/effects_row.rs), after everything the E chain tries first.
+            if !state.world_dev.effects_row.prompt.is_empty() && !e_builds {
+                text_shadowed(painter, Pos2::new(center.x, center.y + 22.0), Align2::CENTER_TOP, &state.world_dev.effects_row.prompt, 13.0, theme.accent());
+            }
             // Door control panel prompt at the crosshair (v0.567): looking at a panel within reach
             // shows [E] open/close (or "locked"). Precomputed in the walk-up block in lib.rs.
-            if !state.homes.control_panel_prompt.is_empty() && state.world_people.npc_prompt.is_empty() && !e_builds {
+            if !state.homes.control_panel_prompt.is_empty() && state.world_people.npc_prompt.is_empty() && !e_taken {
                 text_shadowed(
                     painter,
                     Pos2::new(center.x, center.y + 22.0),
@@ -702,7 +713,7 @@ pub fn draw(
             }
             // Livestock prompt (v0.751): "[E] collect Egg (Chicken)" when the
             // faced animal is ready, or the regrow countdown while it is not.
-            if !state.world_people.livestock_prompt.is_empty() && !e_builds {
+            if !state.world_people.livestock_prompt.is_empty() && !e_taken {
                 let ready = state.world_people.livestock_prompt.starts_with("[E]");
                 text_shadowed(
                     painter,

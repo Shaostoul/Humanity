@@ -139,6 +139,9 @@ pub const GPU_IDS_WITHOUT_CPU_TWIN: &[&str] = &[
     // and a room's picture is filtered (renderer/room_capture.rs) inside `cpu.room_pictures`.
     "gpu.sky_cube",
     "gpu.room_pictures_filter",
+    // One stand's effect on the effects row (2026-12-22, engine/effects_row.rs), timed by itself
+    // inside the particles' pass, so no per-pass CPU twin.
+    "gpu.particles_one",
 ];
 
 /// Whether `gpu.x` has a `cpu.x` stage the no-timestamp fallback can read.

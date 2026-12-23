@@ -13,8 +13,8 @@ output, and emissive surfaces that light their surroundings.
 
 **Code:** `assets/shaders/pbr/80-fragment-shared.wgsl` (`frag_tail`, the shared lighting ending),
 `50-brdf.wgsl` (`evaluate_light`), `90-fragment-main.wgsl` (`sky_ambient`), `85-room-gi.wgsl`;
-`src/renderer/key_lights.rs`, `sky_ambient.rs`, `light.rs`, `light_tiles.rs`, `local_shadows.rs`,
-`room_gi.rs`, `ssao.rs`; `src/engine/frame_sky_light.rs`, `home_meshes.rs` (`home_lights`),
+`src/renderer/key_lights.rs`, `sky_ambient.rs`, `light.rs`, `light_tiles.rs`, `lamp_slabs.rs`,
+`local_shadows.rs`, `room_gi.rs`, `ssao.rs`; `src/engine/frame_sky_light.rs`, `home_meshes.rs` (`home_lights`),
 `frame_world_passes.rs` (the light list). **Data:** `data/lighting/light_types.ron`,
 `data/gui/shadow_levels.json`, `data/gui/bounced_light_detail.json`, `data/gui/graphics_settings.ron`.
 **Related:** [atmosphere-and-sky.md](atmosphere-and-sky.md), [room-gi.md](room-gi.md),
@@ -104,9 +104,19 @@ lights by how far the camera is outside each light's reach (distance minus range
 **How they are evaluated.** `set_point_lights` (`src/renderer/mod.rs`) writes every light into a
 storage buffer that doubles when it fills; nothing in the renderer caps the count. Each light
 attenuates as `intensity / (1 + d^2) * max(1 - d / range, 0)`, spots fade between their inner and
-outer cones, and far lights are rejected early. With "Many lights at once" on, `light_tiles.rs`
+outer cones, and far lights are rejected early.
+
+**A pixel asks only the lamps that can reach it** (checked against the code 2026-12-23). One box round
+every lamp's reach (`light::reach_rows`, BUG-631) lets a pixel outside it skip them all. Inside it,
+the box is cut into 64 slices along each of its three sides, and each slice lists the lamps whose
+reach touches it (`src/renderer/lamp_slabs.rs`, BUG-685); a pixel weighs only the lamps in all three
+of its slices. This is the ordinary way, with "Many lights at once" off and up to 256 lamps. It leaves
+no lamp out, so it changes no pixel, and it serves mirrors and camera screens as well as the main view.
+
+With "Many lights at once" on, `light_tiles.rs`
 bins every light's sphere into a 16 x 9 grid of screen tiles on the CPU (at most 64 per tile,
-v0.951), and each pixel loops only its tile's list. The tiled loop skips indices at or past the
+v0.951), and each pixel loops only its tile's list. That setting is for a scene of more than 256
+lamps; with fewer it saves no time. The tiled loop skips indices at or past the
 pass's declared light count (v0.1155), which fixed interior lights glowing on the night terrain.
 
 ### 2.5 Bounced light indoors (room GI)

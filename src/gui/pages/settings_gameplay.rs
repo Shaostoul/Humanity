@@ -97,6 +97,21 @@ fn draw_setting(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: Hi
     for line in note(state, s) {
         widgets::setting_hint(ui, theme, hint, &line);
     }
+    if s.id == "attacks" {
+        draw_drill(ui, theme, state);
+    }
+}
+
+/// Hold a drill now (alien invasions rung 3c): practice for an attack, beside the setting that says how
+/// often the ship holds one by itself.
+fn draw_drill(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    let label = t_dyn("gameplay.drill_now");
+    if !state.world.drill_can {
+        widgets::unavailable::show(ui, theme, "gameplay_drill", label, t_dyn("gameplay.drill_not_now"), theme.font_size_body, widgets::unavailable::Look::Button);
+    } else if widgets::Button::secondary(label).hint("gameplay.drill_now_hint").show(ui, theme) {
+        state.acting.pending_attack_ask = Some(humanity_systems::attacks::Ask::Drill);
+        state.world.drill_can = false;
+    }
 }
 
 /// A setting's radios (and its slider): a click chooses the person's own level.
@@ -222,6 +237,25 @@ mod tests {
         frame(&mut state, Some(off.left_center() - egui::vec2(10.0, 0.0)));
         assert_eq!(state.prefs.settings.level("body_heat"), "off", "a click on Body heat's Off chooses it");
         assert!(state.prefs.settings_dirty, "and marks the settings to be saved");
+    }
+
+    /// A DRILL IS CALLED FROM THE PAGE, under the Attacks row, when one can be held; when none can, the
+    /// button says so and does nothing.
+    ///
+    /// RED 2026-12-22 with the button live when none can be held: a drill was asked for all the same.
+    #[test]
+    fn a_drill_is_called_under_the_attacks_row() {
+        use humanity_systems::attacks::Ask;
+        for can in [true, false] {
+            let mut state = GuiState::default();
+            state.world.drill_can = can;
+            let out = frame(&mut state, None);
+            let at = |key| crate::gui::widgets::tint_section::texts_at(&out, t_dyn(key)).first().copied();
+            let (row, button) = (at("gameplay.attacks").expect("the row"), at("gameplay.drill_now").expect("the button is there either way"));
+            assert!(button.top() > row.top() && button.top() < at("gameplay.fighting").expect("the next row").top());
+            frame(&mut state, Some(button.center()));
+            assert_eq!(state.acting.pending_attack_ask, can.then_some(Ask::Drill), "can: {can}");
+        }
     }
 
     /// IN A SERVER'S SHARED WORLD THE PAGE SHOWS THE SERVER'S RULES, GREYED (2026-11-21): with

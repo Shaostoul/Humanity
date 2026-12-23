@@ -39,6 +39,9 @@ use crate::gui::theme::Theme;
 use crate::gui::{widgets, GuiState};
 use humanity_systems::inventory::FleetHeld;
 
+/// The widest a newest line's row gets, in points: its worth stays near its words in a wide window.
+const RECENT_ROW_W: f32 = 420.0;
+
 // How near a player stands to use a fleet store: the reach of every interaction, 5 m, and on
 // their own floor (crates/humanity-ship/src/moves.rs `in_reach`, the relay's own rule, ship homes increment 7;
 // the relay checks it, this only says so first).
@@ -367,7 +370,9 @@ pub fn draw_stock(ui: &mut egui::Ui, theme: &Theme, kinds: &[StockKind], ledger:
         .map(|k| (k.label.as_str(), k.unit.as_str(), k.direction == StockDirection::Used, lines.iter().find(|x| x.kind == k.id)))
         .collect();
     rows.extend(lines.iter().filter(|x| !kinds.iter().any(|k| k.id == x.kind)).map(|x| (x.label.as_str(), x.unit.as_str(), x.direction == "used", Some(x))));
-    egui::Grid::new("fleet_stock").num_columns(3).striped(true).spacing([theme.spacing_md, theme.spacing_xs]).show(ui, |ui| {
+    // At most an equal share of the room each, so that "Yours" always has its own.
+    let share = ((ui.available_width() - 2.0 * theme.spacing_md) / 3.0).max(1.0);
+    egui::Grid::new("fleet_stock").num_columns(3).max_col_width(share).striped(true).spacing([theme.spacing_md, theme.spacing_xs]).show(ui, |ui| {
         for word in ["inventory.stock_what", "inventory.stock_fleet_has", "inventory.stock_yours"] {
             ui.label(RichText::new(t(word)).size(theme.font_size_small).strong().color(theme.text_secondary()));
         }
@@ -638,7 +643,7 @@ fn draw_ledger(ui: &mut egui::Ui, theme: &Theme, l: &FleetLedger, supply: &str) 
     ui.label(RichText::new(standing_sentence(l)).size(theme.font_size_heading).strong().color(color));
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(tf("fleet.used_total", &[("amount", &credits(l.used))])).color(theme.text_primary()));
-        ui.add_space(theme.spacing_md);
+        widgets::row_gap(ui, theme.spacing_md);
         ui.label(RichText::new(tf("fleet.given_total", &[("amount", &credits(l.contributed))])).color(theme.text_primary()));
     });
     let (power_used, power_given) = l.power_values();
@@ -655,17 +660,19 @@ fn draw_ledger(ui: &mut egui::Ui, theme: &Theme, l: &FleetLedger, supply: &str) 
     if !l.recent.is_empty() {
         ui.add_space(theme.spacing_sm);
         widgets::subsection_label(ui, theme, t("fleet.newest_lines"));
-        egui::Grid::new("fleet_recent").num_columns(4).spacing([theme.spacing_md, theme.spacing_xs]).show(ui, |ui| {
-            for line in &l.recent {
-                let used = line.direction == "used";
-                ui.label(RichText::new(when_text(line.game_time, line.real_day)).size(theme.font_size_small).color(theme.text_muted()));
-                ui.label(RichText::new(&line.label).size(theme.font_size_small).color(theme.text_primary()));
-                ui.label(RichText::new(amount_text(line.quantity, &line.unit, &line.item_id, line.item_name.as_deref())).size(theme.font_size_small).color(theme.text_secondary()));
+        for line in &l.recent {
+            let used = line.direction == "used";
+            let worth = |ui: &mut egui::Ui| {
                 let v = if used { format!("-{}", credits(line.value)) } else { format!("+{}", credits(line.value)) };
                 ui.label(RichText::new(v).size(theme.font_size_small).color(if used { theme.danger() } else { theme.success() }));
-                ui.end_row();
-            }
-        });
+            };
+            widgets::words_beside(ui, ui.available_width().min(RECENT_ROW_W), worth, |ui| {
+                ui.label(RichText::new(&line.label).size(theme.font_size_small).color(theme.text_primary()));
+                let amount = amount_text(line.quantity, &line.unit, &line.item_id, line.item_name.as_deref());
+                ui.label(RichText::new(format!("{amount} · {}", when_text(line.game_time, line.real_day))).size(theme.font_size_small).color(theme.text_muted()));
+            });
+            ui.add_space(theme.spacing_xs);
+        }
     }
 }
 

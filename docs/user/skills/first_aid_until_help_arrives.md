@@ -31,8 +31,9 @@ step-by-step techniques come from MedlinePlus, the National Library of
 Medicine's consumer site, whose first aid articles are copyrighted, so they
 are restated here in our own words and never quoted. A few points come from
 the American Heart Association's 2025 resuscitation guidelines, which are
-cited and restated, never quoted. The American Red Cross is cited only for
-what its classes offer, and three Washington State laws are restated. Where
+cited and restated, never quoted. The American Red Cross is cited for what
+its classes offer and for the 2024 first aid guidelines it wrote with the
+Heart Association, and three Washington State laws are restated. Where
 something is general practice or our own reading, the text says so.
 
 This guide is the hub of the shelf it sits on, and it hands off to the
@@ -48,6 +49,38 @@ Stops](where_your_electrical_work_stops.md), someone in the water is in
 mobile phone is in [What to Do When You Are Lost](what_to_do_when_you_are_lost.md),
 and first aid when many people are hurt and no ambulance is coming soon is
 in [Helping Your Neighbours After a Disaster](helping_your_neighbours_after_a_disaster.md).
+
+## The number to call where you are
+
+**911 is the number in the United States.** This guide names it because
+most of its sources are American. Anywhere else, wherever you read 911
+here, call the number for the place you are in: for someone hurt or ill,
+the ambulance's.
+
+| Where you are | Ambulance | Fire | Police |
+| --- | --- | --- | --- |
+| United States | 911 | 911 | 911 |
+| Hong Kong | 999 | 999 | 999 |
+| Macao | 119 or 120 | 119 or 120 | 999 |
+| Mainland China | 120 | 119 | 110 |
+| Singapore | 995 | 995 | 999 |
+| Taiwan | 119 | 119 | 110 |
+
+**Somewhere else?** Look the number up today, before you need it, and save
+it in your phone (general practice).
+
+**A possible poisoning, in someone awake and breathing normally.** The
+United States has Poison Help, 1-800-222-1222. Taiwan has the poison line of
+Taipei Veterans General Hospital, (02) 2871-7121, day and night. In mainland
+China, the National Health Commission says to call 120 straight away for any
+poisoning; the Chinese Center for Disease Control and Prevention also has a
+poison advice line, 010-83132345, but the pages we read do not say what
+hours it keeps. We found no poison line for the public in Hong Kong, Macao
+or Singapore: call the ambulance number.
+
+The numbers outside the United States were read on official pages on 23
+December 2026, and any of these numbers can change. The lines to call for a crisis of the mind are in [Mental Health Under
+Strain](mental_health_under_strain.md).
 
 ## What this guide is, and what it is not
 
@@ -75,7 +108,8 @@ about 6 to 12 months, and that the American Heart Association's emergency
 care committee encouraged review and practice at least every six months.
 If you take only one thing from this guide, take a class, and then practise.
 
-**The law is on the side of a bystander who helps.** FEMA's course says that
+**In the United States and in mainland China, the law is on the side of a
+bystander who helps.** In the United States, FEMA's course says that
 state Good Samaritan laws generally protect people who give unpaid care in
 a life-threatening situation, that the laws vary from state to state, and
 that their shared aim is to protect care given in a prudent and reasonable
@@ -93,6 +127,11 @@ an emergency: they are not liable for injury from its use unless their
 acts amount to gross negligence or willful or wanton misconduct, and the
 training and upkeep duties the law places on a defibrillator's owner do not
 apply to a Good Samaritan using it (RCW 70.54.310, restated).
+
+Other countries have laws of their own. In mainland China, Article 184 of the
+Civil Code says that someone who chooses to give emergency help does not bear
+civil liability for harm the help causes to the person helped (restated, and
+not legal advice). Anywhere else, look up the law where you live.
 
 ## The five steps, and the order they really go in
 
@@ -146,7 +185,7 @@ MedlinePlus says that if you must move the person, you pull them to safety
 by their clothing, such as the shoulders of a shirt, a belt or the
 trouser legs.
 
-### Call 911
+### Call 911, or your own emergency number
 
 FEMA's course is emphatic: "No matter what, you should ALWAYS call 911!"
 It adds that you should make the call even if you think someone else
@@ -169,8 +208,9 @@ first aid or CPR." And: "Do not hang up until the call-taker instructs you
 to do so." Put the phone on speaker and set it down so both your hands are
 free (general practice).
 
-One other number belongs beside 911. For a possible poisoning in someone
-who is awake and breathing normally, Poison Help is 1-800-222-1222. HRSA,
+In the United States, one other number belongs beside 911. For a possible
+poisoning in someone who is awake and breathing normally, Poison Help is
+1-800-222-1222 (for other places, see the numbers above). HRSA,
 which funds the line, says it connects you to your local poison center and
 is available around the clock in more than 100 languages. For someone
 unconscious, struggling to breathe or having a seizure after a poisoning,
@@ -226,7 +266,7 @@ six.
 
 The steps, from MedlinePlus's overview of CPR, restated:
 
-1. **Call 911, and send for an AED.** Send one person to call and another
+1. **Call 911 (or your own emergency number), and send for an AED.** Send one person to call and another
    to fetch a defibrillator if there is one nearby. If you are alone, the
    NHLBI says a family member or caregiver can call 911 while performing
    CPR; put the phone on speaker beside you (general practice). Alone with
@@ -294,16 +334,18 @@ The CDC lists the signs: the person cannot be woken, breathing is slow or
 shallow or makes choking, gurgling or snoring sounds, the skin is
 discoloured (especially the lips and nails), and the pupils are small
 pinpoints that do not react to light. Its steps: give naloxone if you have
-it and call 911, try to keep the person awake and breathing, lay them on
+it and call 911 (or your own emergency number), try to keep the person awake
+and breathing, lay them on
 their side to prevent choking, and stay with them until help arrives. It says naloxone is sold over the
-counter in all 50 states, and that "Naloxone will not harm someone if you
+counter in all 50 states of the United States (elsewhere you may need a
+prescription: ask a pharmacist), and that "Naloxone will not harm someone if you
 give it to them and they are not overdosing on an opioid." It also says to
 wait 2 to 3 minutes after the first dose to see whether normal breathing
-returns before giving a second. If they are not breathing normally, give
-CPR as well, with breaths if you can give them: the 2024 American Heart
+returns before giving a second. If they cannot be woken and are not
+breathing normally, lay them on their back and give CPR as well, with breaths if you can give them: the 2024 American Heart
 Association and American Red Cross first aid guidelines ask for chest
 compressions and breaths here (restated). MedlinePlus says to give naloxone in a way that does not
-interrupt it. The CDC notes that most states have laws that may protect
+interrupt it. The CDC notes that most American states have laws that may protect
 the person overdosing, or the person who calls for help, from criminal
 penalties. Washington's is RCW 69.50.315: someone who seeks medical help in
 good faith for a person having a drug overdose, and the person overdosing,
@@ -316,12 +358,13 @@ still be revived, and is handled gently: [Cold and
 Hypothermia](cold_and_hypothermia.md) explains why, and why you do not
 stop.
 
-## Unconscious and breathing: the recovery position
+## Unconscious but breathing normally: the recovery position
 
 FEMA's course: "The recovery position is a way to place the body on its
 side to keep the airway open and prevent choking." A person lying on their
 back, unconscious, can choke on their own tongue or on vomit; on their
-side, both drain away (our explanation of why the position works).
+side, the tongue falls clear and vomit can run out (our explanation of why
+the position works).
 
 How to do it, restated from MedlinePlus:
 
@@ -385,8 +428,8 @@ Heart Association's 2025 resuscitation guidelines:
   below the ribs, grasped with your other hand, pressed hard inward and
   upward; or lean over the back of a chair, a table edge or a railing and
   thrust your upper belly against it. Repeat until the object comes out.
-- **If they lose consciousness,** shout for help and have someone call 911,
-  lower them onto a firm flat surface, and start CPR; the compressions
+- **If they lose consciousness,** shout for help and have someone call 911
+  (or your own emergency number), lower them onto a firm flat surface, and start CPR; the compressions
   themselves may push the object out. Before giving a breath, look in the
   mouth. Take an object out only if you can see it and it is loose: do not
   reach blindly into the throat, which can push it further in.
@@ -469,7 +512,7 @@ the steps (our reading of the two sets of signs together).
 
 What to do:
 
-- **Call 911** for anyone with signs of shock, and do not wait for mild
+- **Call 911 (or your own emergency number)** for anyone with signs of shock, and do not wait for mild
   signs to get worse (MedlinePlus).
 - **Treat the cause you can treat,** above all bleeding.
 - **Lay them down flat** and keep them still, as [Bleeding and
@@ -494,7 +537,9 @@ What to do:
 a sports injury, an electric shock, or any hard blow to the head, face,
 neck or back (MedlinePlus); and, according to the CERT manual, whenever
 someone is unconscious, or was found under collapsed building material or
-heavy debris. The CERT manual's signs include a change in consciousness,
+heavy debris. (Someone with no sign of an injury who is unconscious but
+breathing normally still goes on their side, as in the recovery position
+above: our reading.) The CERT manual's signs include a change in consciousness,
 being unable to move a part of the body,
 severe pain or pressure in the head, neck or back, tingling or numbness in
 the hands or feet, blood or fluid from the ears or nose, bruising behind
@@ -503,7 +548,7 @@ vomiting.
 
 **What to do,** from MedlinePlus, restated:
 
-- Call 911.
+- Call 911 (or your own emergency number).
 - Do not move them unless you must, to get them out of danger or to help
   them breathe.
 - Hold the head and neck in the position you found them, with a hand on
@@ -547,7 +592,8 @@ From MedlinePlus, restated:
 - **Check the circulation beyond the injury.** Press on the skin past the
   break (on the foot, for a broken leg): it should blanch and then turn pink
   again within about two seconds. Pale or blue skin, numbness or tingling,
-  or a lost pulse below the injury is a reason to call 911.
+  or a lost pulse below the injury is a reason to call 911 (or your own
+  emergency number).
 - **A bone through the skin:** cover the wound with a clean or sterile
   dressing, do not push the bone back, and call 911.
 - **Hip, pelvis or upper leg:** do not move the person unless you have to;
@@ -593,7 +639,8 @@ teeth or jaw."; do not give mouth-to-mouth breaths during the seizure,
 because people usually start breathing again on their own afterwards; and
 offer no food or water until they are fully alert.
 
-The CDC says to call 911 if the seizure lasts longer than 5 minutes, if
+The CDC says to call 911 (or your own emergency number) if the seizure
+lasts longer than 5 minutes, if
 another follows soon after, if they have trouble breathing or waking
 afterwards, if they were hurt, or if it happened in water; and also if it
 is their first seizure ever, if they have diabetes and lose consciousness,
@@ -605,8 +652,8 @@ choking (restated).
 
 ## Fainting
 
-From MedlinePlus, restated: check that they are breathing (and if not,
-call 911 and start CPR); loosen anything tight at the neck; raise their
+From MedlinePlus, restated: check that they are breathing normally (and if
+they are not, or only gasp, call 911, or your own emergency number, and start CPR); loosen anything tight at the neck; raise their
 feet about 30 cm (12 inches) above the level of the heart; turn them on
 their side if they vomit; and keep them lying down for at least 10 to 15
 minutes, somewhere cool and quiet. If they cannot lie down, sit them
@@ -631,17 +678,18 @@ seizure. Common early signs include a fast heartbeat, shaking, sweating,
 nervousness, irritability or confusion, dizziness and hunger.
 
 If the person is awake and able to swallow, the CDC's treatment is fast
-sugar: 4 ounces (half a cup) of juice or ordinary, not diet, soda, a
+sugar: 4 ounces (half a cup, about 120 ml) of juice or ordinary, not diet, soda, a
 tablespoon of sugar, honey or syrup, or glucose tablets or gel. Then give
 it time. The CDC calls it the 15-15 rule: 15 grams of carbohydrate, a
 15-minute wait, then another check of the blood sugar, and the same again
-if it is still below 70 mg/dL, with a snack once they recover. With no
+if it is still below 70 mg/dL (3.9 mmol/L on a meter that shows that unit;
+our conversion), with a snack once they recover. With no
 meter to check, give more sugar if they are no better after 15 minutes
 (our reading). Someone with severe low blood sugar may need glucagon, an
 injection or a nasal spray prescribed in advance, and the CDC says to get
 emergency medical treatment immediately after giving it. If they cannot
 swallow safely, give nothing by mouth (general practice, the same rule as
-for shock and seizures) and call 911. The National Institute of Diabetes
+for shock and seizures) and call 911 (or your own emergency number). The National Institute of Diabetes
 and Digestive and Kidney Diseases (NIDDK), part of the
 National Institutes of Health, asks people with diabetes to teach their
 family and friends to give glucagon, and adds: "Tell them to call 911
@@ -667,7 +715,7 @@ MedlinePlus says to call 911 for anyone with diabetes who faints.
 
 **A kit you can find in the dark.** The CERT manual says to assemble a
 first aid kit for the home and one for each car, and its list includes
-two-inch and four-inch sterile gauze pads, roller bandages, triangular
+two-inch and four-inch (5 and 10 cm) sterile gauze pads, roller bandages, triangular
 bandages, adhesive tape, sterile adhesive bandages in assorted sizes,
 non-latex exam gloves, scissors, tweezers, safety pins, a thermometer,
 moist towelettes, soap, a hot and cold compress and a first aid manual. Add the
@@ -677,8 +725,10 @@ and for learning to use it, is in [Bleeding and
 Wounds](bleeding_and_wounds.md).
 
 **The things that are not in the box** (general practice): the street
-address written where a visitor or a child can read it out to 911; the
-Poison Help number, 1-800-222-1222, saved in every phone; knowing where the
+address written where a visitor or a child can read it out to 911, or to
+your own emergency number; the ambulance and poison numbers for where you
+live saved in every phone (in the United States, Poison Help is
+1-800-222-1222); knowing where the
 nearest AED is; and someone in the household who has taken a class.
 
 ## Handing over
@@ -700,11 +750,13 @@ says that in a life-threatening emergency your sense of time may be
 distorted, you may get tunnel vision or hear sounds as if muffled, and you
 may feel shaky or sick, and that these are normal reactions to stress
 which most people experience. If the feelings stay with you, talk to
-someone; [How Your Body Works](how_your_body_works.md) has the 988 line.
+someone: the lines to call, for the United States and other places, are in
+[Mental Health Under Strain](mental_health_under_strain.md).
 
 ## Worked examples
 
-Made-up situations, to show the order of the steps.
+Made-up situations in the United States, to show the order of the steps.
+Elsewhere, call your own number where these say 911.
 
 **A fall from a stepladder.** A neighbour clearing a gutter falls about two
 metres onto a patio. He does not answer for a few seconds, then says he is
@@ -765,6 +817,8 @@ When in doubt, call. A call that turns out not to be needed costs little;
 one made too late can cost a life (our reading of the sources above).
 
 ## Traps
+
+The words in quotation marks are the mistake; what to do follows them.
 
 - **"Someone has probably called."** FEMA's course says to make the call
   anyway.
@@ -872,7 +926,8 @@ helping.
 
 - Your first move is to look, listen and smell before you go in, and you
   know the ways a helper becomes the second casualty.
-- You call 911 even when you think someone else has, you can give your
+- You call 911, or your own emergency number, even when you think someone
+  else has, you can give your
   address under stress, and you keep the line open until told to hang up.
 - You can tell, in a few seconds, whether a person is awake and whether
   they are breathing normally, and you know that gasping is not breathing.
@@ -889,7 +944,8 @@ helping.
 - You keep the head still after a fall or a blow to it, and you know the
   CDC's danger signs for the hours after.
 - You time a seizure, put nothing in the mouth, and know when to call 911.
-- You have Poison Help, 1-800-222-1222, saved in your phone.
+- You have the ambulance and poison numbers for where you live saved in your
+  phone (in the United States, Poison Help is 1-800-222-1222).
 - You have taken a first aid and CPR class, or booked one, and you know
   that a Red Cross certificate lasts two years and the skills fade sooner.
 
@@ -1119,6 +1175,13 @@ were read on 4 October 2026 and are cited with the date they carry.
   other charges).
   https://app.leg.wa.gov/RCW/default.aspx?cite=69.50.315
 
+### Emergency numbers outside the United States
+
+- The numbers for Hong Kong, Macao, mainland China, Singapore and Taiwan, the
+  poison lines and Article 184 of mainland China's Civil Code, each with its
+  official page and the words it was read from, on 23 December 2026:
+  `docs/reference/findings/2026-12-23-emergency-and-crisis-lines.md`.
+
 ### Inside this project
 
 *Code locations (checked against the code 2026-12-16, and the Avatar and Cheats pages' files
@@ -1188,5 +1251,7 @@ where each piece lives now.*
 - Treating a collapse in the heat as heat illness rather than shock, read
   from the two sets of signs together.
 - That a bed or a sofa gives way under CPR; giving more sugar after 15
-  minutes when there is no meter to check the blood sugar.
+  minutes when there is no meter to check the blood sugar; the blood sugar
+  figure in mmol/L, converted from the CDC's mg/dL.
+- Looking up and saving the numbers for the place you are in.
 - The worked examples are made up to illustrate the steps.
