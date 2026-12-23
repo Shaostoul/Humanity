@@ -179,6 +179,11 @@ pub struct CameraUniforms {
     /// the axis (0 while there is none); row 1 = from the ground; row 2 = the ring's two ends along
     /// the axis from `ring_light`'s point. The camera fills zeros; `Renderer::lit_uniform` stamps it.
     pub ring_shade: [[f32; 4]; 3],
+    /// THE STREETS' LAMPS on a ring (ship generator rung 3g, 2026-12-23; `StreetLamps::rows` and
+    /// engine/zone_view.rs `lamp_rows`): row 0 = colour times strength, w = the reach (0 by day and off
+    /// the ring); row 1 = straight down at the camera, w = the lamps' height; rows 2 to 5 = the lines of
+    /// lamps. The camera fills zeros; `Renderer::lit_uniform` stamps `Renderer::street_lamps`.
+    pub street_lamps: [[f32; 4]; 6],
 }
 
 // ── Camera mode enum ─────────────────────────────────────────
@@ -657,6 +662,7 @@ impl Camera {
             ring_light: [[0.0; 4]; 2],
             lamp_reach: [[0.0; 4]; 2],
             ring_shade: [[0.0; 4]; 3],
+            street_lamps: [[0.0; 4]; 6],
         }
     }
 
@@ -1881,8 +1887,9 @@ mod uniform_layout_tests {
         assert_eq!(std::mem::offset_of!(CameraUniforms, ocean_event), 672);
         // + the TAA tail (2026-11-13): the previous view-projection (64), the jitter row (16) and
         // the hashed-alpha row (16, rung 1b); + the sunline's two rows (32, 2026-12-19); + the
-        // lamps' reach (32, 2026-12-22); + the ring's shade (48, 2026-12-22).
-        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48);
+        // lamps' reach (32, 2026-12-22); + the ring's shade (48, 2026-12-22); + the streets' lamps
+        // (96, 2026-12-23).
+        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 96);
     }
 }
 

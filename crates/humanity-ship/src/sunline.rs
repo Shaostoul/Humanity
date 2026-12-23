@@ -113,6 +113,14 @@ impl Sunline {
         Ok(())
     }
 
+    /// How far the streets' lamps are up at `hour`, 0 to 1: off by day, up over the change to the evening
+    /// and down over the dawn's (street_lamps.rs).
+    pub fn lamps_at(&self, hour: f32) -> f32 {
+        let share = |from: f32| if self.day.strength > from { ((self.day.strength - self.light_at(hour).strength) / (self.day.strength - from)).clamp(0.0, 1.0) } else { 0.0 };
+        // Whole from the evening on, whose light the night falls below.
+        share(self.evening.strength)
+    }
+
     /// The light at `hour` (a 24-hour dial): each level, eased into the next over `ramp_h` centred
     /// on the hour it changes, colour and strength together.
     pub fn light_at(&self, hour: f32) -> Light {
@@ -158,6 +166,22 @@ mod tests {
 
     fn data_dir() -> std::path::PathBuf {
         Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
+    }
+
+    /// THE STREETS' LAMPS BURN FROM DUSK TO DAWN (2026-12-23): off at noon, whole through the evening and
+    /// the night, and halfway as each change is halfway.
+    #[test]
+    fn sunline_the_lamps_burn_from_dusk_to_dawn() {
+        let s = shipped();
+        for hour in [12.0, s.dawn_h + s.ramp_h, s.dusk_h - s.ramp_h] {
+            assert_eq!(s.lamps_at(hour), 0.0, "off at {hour}");
+        }
+        for hour in [s.dusk_h + s.ramp_h, s.night_h, 0.0, s.dawn_h - s.ramp_h] {
+            assert_eq!(s.lamps_at(hour), 1.0, "whole at {hour}");
+        }
+        for hour in [s.dusk_h, s.dawn_h] {
+            assert!((0.4..0.7).contains(&s.lamps_at(hour)), "halfway at {hour}: {}", s.lamps_at(hour));
+        }
     }
 
     fn shipped() -> Sunline {

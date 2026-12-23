@@ -416,8 +416,13 @@ impl Reach {
 
     /// The trees' dissolve at a cell `d` metres from the eye, as `shown`'s; None past their reach.
     pub fn trees(&self, d: f64) -> Option<f32> {
-        fading(through(d, self.trees_m))
+        fading_at(d, self.trees_m)
     }
+}
+
+/// The dissolve (`Reach::shown`) of something drawn to `reach` metres, `d` off; None past it.
+pub fn fading_at(d: f64, reach: f64) -> Option<f32> {
+    fading(through(d, reach))
 }
 
 /// How far through the last tenth of a reach something `d` metres off is: 0 or less before it, 1 and

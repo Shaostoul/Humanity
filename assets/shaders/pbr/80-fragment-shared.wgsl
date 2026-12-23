@@ -939,6 +939,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             deck = seen;
             room_rgb = room_rgb + ring_env(in.world_position, normal, seen);
         }
+        if (open_air && camera.street_lamps[0].w > 0.0) {
+            lo = lo + street_lamps(in.world_position, normal, view_dir, albedo, metallic, roughness, f0);
+        }
         indirect = max(room_rgb, AMBIENT_FLOOR);
     }
     var ambient = albedo * indirect * ao;

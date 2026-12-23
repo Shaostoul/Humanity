@@ -11,6 +11,9 @@
 //! gardens near enough go with the near gardens' far trees, a picture each (`Grove`,
 //! plot_gardens.rs `standing_trees`, renderer/plant_impostors.rs).
 //!
+//! THE STREETS' LAMP POSTS near you ride the same list (rung 3g, 2026-12-23; `Posts`,
+//! `humanity_ship::street_lamps`): their light is the shader's own and has no end.
+//!
 //! BUDGET (stated before it was built): under 0.25 ms of graphics time a frame (the design's), under
 //! 0.15 ms of processor time (in `cpu.zone_view`, whose ship they stand on), about 5 MB of meshes and
 //! 48 bytes a home; nothing sent, saved or kept across runs.
@@ -24,10 +27,11 @@ use humanity_ship::plot_bake::{Ground, Lamp, Walls};
 use humanity_ship::gardens::GardenPlan;
 use humanity_ship::home_structure::ShellPart;
 use humanity_ship::home_variety::Finishing;
-use humanity_ship::plot_copies::{lit, pieces, roof_pieces, tint, without, Cells, Detail, Piece, Site, Skin};
+use humanity_ship::plot_copies::{fading_at, lit, pieces, roof_pieces, tint, without, Cells, Detail, Piece, Site, Skin};
 use humanity_ship::plot_floor::{Picture, PlotFloor};
 use humanity_ship::ship_gen::{GenRules, ShipPlan};
 use humanity_ship::ship_structure::HomeDesign;
+use humanity_ship::street_lamps::{post_meshes, Post};
 
 use crate::engine::far_plots::{self, Worn};
 use crate::engine::home_meshes::{roof_frame_rgba, GLASS_ROOF_LOOK};
@@ -154,9 +158,48 @@ pub(crate) struct PlotCopies {
     materials: HashMap<String, usize>,
     /// This frame's placements a drawing, its memory kept.
     groups: Vec<Vec<CopyInstance>>,
+    /// The streets' lamp posts.
+    posts: Option<Posts>,
     /// Whether the ship was drawn this frame in its own look, so its homes stand (`zone_view::push`).
     pub ship_drawn: bool,
     pub report: CopiesReport,
+}
+
+/// The lamp post as it is drawn: made from this file's `post` in this paint, its pole and shade, and the
+/// light under the shade glowing as far as the lamps are up.
+struct Posts {
+    post: Post,
+    paint: ([f32; 3], f32),
+    meshes: [usize; 2],
+    materials: [usize; 2],
+    lit: f32,
+}
+
+/// The colour of a lamp's light where you look into it: nearly white, whatever it paints the ground.
+const LAMP_GLASS: [f32; 4] = [1.0, 0.92, 0.78, 1.0];
+
+impl Posts {
+    /// The post for this file, made again when the file has changed; its glow follows `lit`.
+    fn ready(have: &mut Option<Posts>, renderer: &mut crate::renderer::Renderer, post: &Post, paint: ([f32; 3], f32), lit: f32) {
+        let ([r, g, b], rough) = paint;
+        let same = have.as_ref().is_some_and(|p| p.post == *post && p.paint == paint);
+        if !same {
+            let made = post_meshes(post).map(|(v, i)| Mesh::from_vertices(&renderer.device, &v, &i));
+            let (meshes, materials) = match have.take() {
+                Some(p) => {
+                    made.into_iter().zip(p.meshes).for_each(|(m, slot)| renderer.replace_mesh(slot, m));
+                    renderer.update_material_full(p.materials[0], [r, g, b, 1.0], 0.0, rough, 1.0, 0.0);
+                    (p.meshes, p.materials)
+                }
+                None => (made.map(|m| renderer.add_mesh(m)), [renderer.add_material_full([r, g, b, 1.0], 0.0, rough, 1.0, 0.0), renderer.add_material_full(LAMP_GLASS, 0.0, 0.5, 1.0, 0.0)]),
+            };
+            *have = Some(Posts { post: post.clone(), paint, meshes, materials, lit: -1.0 });
+        }
+        if let Some(p) = have.as_mut().filter(|p| p.lit != lit) {
+            renderer.update_material_full(p.materials[1], LAMP_GLASS, 0.0, 0.5, 1.0, p.post.glow * lit);
+            p.lit = lit;
+        }
+    }
 }
 
 /// One far garden whose trees stand this frame: its picture's number, whether its design is turned
@@ -179,12 +222,13 @@ pub(crate) struct CopiesReport {
     pub draws: usize,
     pub triangles: usize,
     pub groves: usize,
+    pub posts: usize,
     pub place_ms: f64,
 }
 
 pub(crate) fn probe_json(c: &PlotCopies) -> serde_json::Value {
     let r = &c.report;
-    serde_json::json!({ "whole": r.whole, "barless": r.barless, "plain": r.plain, "draws": r.draws, "triangles": r.triangles, "groves": r.groves, "place_ms": r.place_ms, "meshes": c.slots.len(), "vram_bytes": c.bytes })
+    serde_json::json!({ "whole": r.whole, "barless": r.barless, "plain": r.plain, "draws": r.draws, "triangles": r.triangles, "groves": r.groves, "posts": r.posts, "place_ms": r.place_ms, "meshes": c.slots.len(), "vram_bytes": c.bytes })
 }
 
 /// A skin's look, as the near homes' same part is drawn (engine/home_meshes.rs
@@ -261,6 +305,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut [RenderObject], ship: 
         zv.far.copies.report = CopiesReport::default();
         return;
     };
+    let (lamps, lit) = (zv.world_lamps(), zv.lamps_lit);
     let c = &mut zv.far.copies;
     state.gui_state.world.homes_reach = Some(reach);
     let reach = reach.times(detail);
@@ -294,6 +339,24 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut [RenderObject], ship: 
     }
     let mut placed = Vec::with_capacity(report.whole + report.barless + report.plain);
     let mut draws = Vec::new();
+    // The streets' lamp posts, which stand before the homes.
+    if let Some((lamps, paint, rings)) = lamps {
+        Posts::ready(&mut c.posts, renderer, &lamps.post, paint, lit);
+        for (ring, grid) in &rings {
+            lamps.near(grid, 0.0, eye - *ring, |s| {
+                if !view.sphere_visible(*ring + s.foot, f64::from(lamps.post.height_m) + 1.0) {
+                    return;
+                }
+                if let Some(fade) = fading_at(s.from_eye_m, f64::from(lamps.post.drawn_m)) {
+                    placed.push(CopyInstance::new((turn * (*ring + s.foot) + off).as_vec3(), home.rot * Quat::from_rotation_x(-s.angle as f32), [1.0; 3], fade));
+                }
+            });
+        }
+        report.posts = placed.len();
+        if let Some(p) = c.posts.as_ref().filter(|_| !placed.is_empty()) {
+            draws.extend((0..2).map(|n| CopyDraw { mesh: p.meshes[n], material: p.materials[n], at: 0..placed.len() as u32, see_through: false }));
+        }
+    }
     // Nearest first: the whole homes, the barless ones past them, then the plain, and each drawing's own by
     // how far off they stand (the glass is the same blend either way round, to within what a tint
     // changes).
