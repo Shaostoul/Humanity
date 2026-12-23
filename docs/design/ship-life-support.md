@@ -1464,8 +1464,8 @@ is found there is the raid plan's (alien-invasions.md section 13).
 - **A hole** is a few dozen bytes: its number, the hull, the part it is in, what it opens to, its area, what made it
   (an attack, debris, an accident, a raid), when it opened and when it was mended. Its shape and place are the
   damage record's ([ship-geometry.md](ship-geometry.md) section 6), by the same number.
-- **One function makes a hole, and it refuses one that people of the fleet would make in a fleet ship.** The Arena
-  never calls it: a match keeps its own damage.
+- **One function makes a hole, and it refuses one that people of the fleet would make in a fleet ship.** A match in
+  the Arena never touches the ship's hull: it is a hull of its own, gone when the match is over.
 - **Air goes through by the pressure's own law:** 119 m3 a second for each m2 until the far side holds 53% of the
   near side's pressure, then less until they are even. Every gas goes by its share, and what leaves one part
   arrives in the other. It comes out the same whatever the frame rate, so a slow computer empties no room later
@@ -1480,6 +1480,10 @@ is found there is the raid plan's (alien-invasions.md section 13).
   the holes and the air are kept apart from them, from the start of the program.
 - **Not yet:** nothing in the game makes a hole. A hole is not saved or sent, and the ring does not run down: that
   is rung 3. A hall is even all through, so the wind near a hole is known (`wind_m_s`) and nothing is pushed.
+- **Asked for by [alien-invasions.md](alien-invasions.md), and still to build:** a hole that says who made it, so one a
+  person makes in a fleet ship is refused whatever cause is written; a door that can stand partly open, stick or be
+  welded; what is outside a hull, because a base can stand in air; and a room's narrowest cross-section, for the wind
+  in a corridor.
 
 **Rung 3, planned before it is built** (this session's choices, 2026-12-22; nothing here is in the code):
 

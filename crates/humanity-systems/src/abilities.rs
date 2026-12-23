@@ -276,19 +276,21 @@ impl AbilitySystem {
             {
                 return words::tf("abilities.target_gone", &[("name", &def.name)]);
             }
-            // Range gate: caster position vs target position, with a small
-            // tolerance since the player Transform trails the camera.
+            // Range gate: from the player's feet, which the engine publishes, to the target's. The
+            // player's own Transform is where they last appeared (BUG-665); only the web build,
+            // which publishes nothing, still reads it.
             if def.range_m > 0.0 {
-                let caster_pos = world
+                let appeared = world
                     .query_mut::<(&humanity_core::ecs::components::Transform, &Controllable)>()
                     .into_iter()
                     .next()
-                    .map(|(t, _c)| t.position);
+                    .map(|(t, _c)| t.position - glam::Vec3::Y * humanity_ship::wall_collision::EYE_HEIGHT_M);
+                let caster_pos = data.get::<glam::Vec3>(crate::ai::PLAYER_FEET_KEY).copied().or(appeared);
                 if let (Some(cp), Ok(tt)) = (
                     caster_pos,
                     world.get::<&humanity_core::ecs::components::Transform>(e),
                 ) {
-                    if (tt.position - cp).length() > def.range_m + 2.0 {
+                    if (tt.position - cp).length() > def.range_m + crate::combat::TARGET_BODY_M {
                         return words::tf("abilities.out_of_range", &[("name", &def.name), ("metres", &format!("{:.0}", def.range_m))]);
                     }
                 }
@@ -624,6 +626,28 @@ mod tests {
         world.insert_one(hen, humanity_core::ecs::components::Dead::default()).unwrap();
         let msg = sys.cast(&mut world, &data, "ember_shot", Some(hen.to_bits().into()));
         assert!(msg.contains("gone"), "got: {msg}");
+    }
+
+    /// The range is from where the player walked to, not from where they appeared (BUG-665). RED with
+    /// the player's Transform read first: the hen beside them was "out of range", and the one beside
+    /// the place they appeared was hit.
+    #[test]
+    fn an_ability_reaches_from_where_the_player_is() {
+        use glam::Vec3;
+        use humanity_core::ecs::components::{Name, Transform};
+
+        let (mut world, mut data) = cast_world(); // they appeared at the origin
+        data.insert(crate::ai::PLAYER_FEET_KEY, Vec3::new(40.0, 0.0, 0.0));
+        let mut hen = |x: f32| {
+            let at = Transform { position: Vec3::new(x, 0.0, 0.0), ..Default::default() };
+            u64::from(world.spawn((Name("Chicken".to_string()), Health { current: 15.0, max: 15.0 }, at)).to_bits())
+        };
+        let (beside, back_there) = (hen(41.0), hen(1.0));
+        let mut sys = AbilitySystem::new();
+        let far = sys.cast(&mut world, &data, "ember_shot", Some(back_there));
+        assert!(far.contains("out of range"), "39 m away with a reach of 25: {far}");
+        let near = sys.cast(&mut world, &data, "ember_shot", Some(beside));
+        assert!(near.contains("hits Chicken"), "1 m away: {near}");
     }
 
     // ── BUG-153: the Campfire ability builds a campfire ────────────────

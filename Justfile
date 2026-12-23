@@ -467,9 +467,9 @@ ci:
     gh run list --repo Shaostoul/Humanity --branch main --workflow verify.yml --limit 5
     gh run list --repo Shaostoul/Humanity --branch main --workflow "Deploy to VPS" --limit 5
 
-# Watch the most recent deploy in real time (a test run: gh run watch <id>)
+# Watch the most recent deploy in real time (a test run: gh run watch <id> -i 120)
 ci-watch:
-    gh run watch --repo Shaostoul/Humanity $(gh run list --repo Shaostoul/Humanity --workflow "Deploy to VPS" --limit 1 --json databaseId --jq '.[0].databaseId')
+    gh run watch -i 60 --repo Shaostoul/Humanity $(gh run list --repo Shaostoul/Humanity --workflow "Deploy to VPS" --limit 1 --json databaseId --jq '.[0].databaseId')
 
 # Check if the live site and API are responding
 ping:

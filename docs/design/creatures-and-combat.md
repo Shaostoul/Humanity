@@ -81,9 +81,12 @@ There is no ray, projectile or body collision. A hit is decided by distance and 
 
 - **The player's target** (`frame_look_env.rs`): the nearest living `Creature` 0.3 to 4 m from the
   camera whose direction is within the look cone (dot product with the view of at least 0.8). The
-  same target serves the E collect, the swing and abilities.
+  same target serves the E collect, the swing and abilities (`combat::faced_creature`). A creature
+  behind a wall, a shut door, a window, a floor or a built piece is not offered and so cannot be hit
+  (`sight::ReachBlockers`, by height: you reach over a low fence), as it cannot bite you (BUG-667).
 - **The swing** lands if that target is within the weapon's `range_m` (at least 1.5 m) plus 0.5 m;
-  it can swing every 0.8 s. **An ability** lands within its `range_m` plus 2 m.
+  it can swing every 0.8 s. **An ability** lands within its `range_m` plus 0.5 m. Both are measured
+  from your feet, where you are now (BUG-665), to the creature's.
 - **A bite** lands when the creature is within half its body and 1.2 m of its target (`REACH_M`; 5 m
   until 2026-12-22) and, aboard, no wall, shut door or built piece stands between them. The creature
   turns to face what it bites.
@@ -267,6 +270,9 @@ combat: see [body-and-health.md](body-and-health.md) section 3.
   `economy/mod.rs::armor_from_worn_sums_and_caps`.
 - **A channel hit kills and drops loot.** `channel_hit_kills_and_drops_loot`.
 - **The swing refuses what is out of reach.** `player_swing_hits_in_range_and_refuses_otherwise`.
+- **Nothing is hit through a wall or a shut door.** `a_creature_behind_a_wall_is_not_the_one_you_face`,
+  and at the shipped home's front door `you_do_not_hit_an_attacker_through_the_shut_front_door`.
+- **An ability reaches from where you are.** `an_ability_reaches_from_where_the_player_is`.
 - **Predators hunt the player and bite.** `ai/mod.rs::predator_hunts_the_player_and_bites`.
 - **A shut door keeps a creature out, and an open one is how it comes in.**
   `ai/attacker_tests.rs::with_the_door_shut_an_attacker_never_gets_in`,
