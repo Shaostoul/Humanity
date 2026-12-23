@@ -2900,7 +2900,7 @@
     "ship_reactor": {
       "term": "Ship's Reactor",
       "category": "gaming",
-      "definition": "The mothership's nuclear power plant, which every home aboard is tied to in the default Station-supplied life support mode. Your home uses its own panels and batteries first, the reactor covers whatever is still needed, and power your home makes beyond what its batteries can hold goes back to the ship, both metered on the Your home and Colony pages. In the Realistic mode the tie is off and your home lives on what it makes and stores."
+      "definition": "One of the mothership's nuclear power plants. The ship carries one for every 500 homes, and in the default Station-supplied life support mode every home aboard is tied to the one that serves it. Your home uses its own panels and batteries first, the reactor covers whatever is still needed, and power your home makes beyond what its batteries can hold goes back to the ship, both metered on the Your home and Colony pages. In the Realistic mode the tie is off and your home lives on what it makes and stores."
     },
     "frontier": {
       "term": "Frontier",
@@ -2936,6 +2936,16 @@
       "term": "Deck",
       "category": "space",
       "definition": "The 5 m structure between a ring's two levels, topside above and the underside below. It carries the floor you walk on and the ship's big mains."
+    },
+    "flap": {
+      "term": "Flap",
+      "category": "space",
+      "definition": "A small trapdoor in a ship's deck that works by itself. A spring holds it shut. If the space under the deck loses its air, the air above pushes the flap open and feeds that space, so the deck is never left holding up all the air above it with nothing below. There is one by each home's lift. The ship's air already counts on them; they are not drawn yet."
+    },
+    "refuge": {
+      "term": "Refuge",
+      "category": "space",
+      "definition": "A small steel room at the foot of each home's lift, beside the home pod's roller door, where the people of that home go during a solar storm or when the air is being lost. Its door never opens by itself, only from its own control panel, so nobody lets the air out by walking past."
     }
   }
 }

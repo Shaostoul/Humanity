@@ -3,7 +3,7 @@
 **Checked against the code 2026-12-11 (hot reload):** `items.csv`, `recipes.csv`, `equipment.csv`
 and `trade_goods.ron` are read again a moment after you save them, and the Avatar page's item
 card now reads the same item list as the rest of the game; the trading post's list and eating still
-wait for a restart.
+wait for a restart. **Again 2026-12-23:** what the screen says when a file does not read.
 
 This guide shows you how to add your own item to the game: a tool, a piece of food, a material,
 anything a person can carry. You do not need any programming experience. If you can open a folder
@@ -188,12 +188,13 @@ Either way, the sign of a mistake is that your new item, *and every other change
 file*, is missing.
 
 1. **Look at Settings > Data, "Live data files".** It says whether the game read your save again,
-   or names the file it did not read and why ("items.csv was not read, so the game keeps what it
-   had." and the reason, which the message at the corner of the screen also showed). Press
+   or names the file it did not read and why. The message at the corner of the screen said it too:
+   "The game could not use items.csv, line 212, so it keeps what it had." and the reason. Press
    **Reload data files now** to make it check again. Fix the line and save; the game reads it then.
 2. **Look in Settings > Data's Data folder box.** For a file the game could not read when it
    started, it says under "Not used this run, because this version cannot read them" the file and
-   the line it could not read, and why. The same line is in the game's log,
+   the line it could not read, and why. A message at the corner of the screen names it as the game
+   starts, and the same line is in the game's log,
    `game.log`, starting with `[built-in data copy] data/items.csv`. The log is in
    `%APPDATA%\HumanityOS\logs`, or in the `logs` folder beside the game if you keep the game in one
    folder.

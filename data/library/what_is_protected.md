@@ -1,6 +1,7 @@
 # What is protected, and what is not
 
 *Checked against the app's code, and the settings of united-humanity.us, on 9
+December 2026; what is taken out of photos and videos, again on 23
 December 2026. The long version is
 [How Your Privacy Is Built](/library#how-your-privacy-is-built).*
 
@@ -34,19 +35,20 @@ the truth is uncomfortable, it says so.
   message. They can only ask to be in contact, and you choose. You can change
   who may reach you in Settings, Safety in the app, or with the Safety button
   under your name in the website's chat.
-- **Most photos lose where they were taken.** Before a photo leaves your
-  device, the app takes out the hidden details, such as where and when it was
-  taken and the camera, from the usual kinds of photo: JPEG, PNG, WebP and GIF,
-  and in the app HEIC and AVIF too. If it cannot read one, it tells you before
+- **Most photos and videos lose where they were taken.** Before one leaves
+  your device, the app takes out the hidden details, such as where and when it
+  was taken and the camera. It does this for the usual kinds of photo (JPEG,
+  PNG, WebP, GIF, TIFF and DNG, and in the app HEIC and AVIF too) and of video
+  (MP4, MOV, 3GP, WebM and MKV). If it cannot read one, it tells you before
   anything is sent. It does not cover everything:
-  - A video (MP4 or MOV) loses the place written in it, but keeps the time it
-    was recorded.
-  - WebM and MKV videos, and TIFF, DNG, BMP and camera raw photos, go exactly
-    as they are, with no warning. A DNG from a phone camera can carry where it
-    was taken.
-  - On the website, a HEIC or AVIF photo sent to a room or the Files page
-    leaves your device with its place still in it. The server takes it out
-    when the photo arrives.
+  - A camera's own raw photo (NEF, CR2, ARW and others) cannot be cleaned all
+    the way: it needs some of those details to open. The app tells you, and
+    asks before it goes.
+  - The website cannot clean a HEIC or AVIF photo on your device. Before one
+    goes to a room or the Files page it asks you: "Send it anyway, or don't
+    send?" If you send it, the server takes the details out when it arrives.
+  - What the photo or video itself shows stays: a street sign, a house number,
+    a face.
   - Taking the details out is a switch, on at first. If you turn it off, the
     app remembers, and later photos go with their details until you turn it
     back on.
