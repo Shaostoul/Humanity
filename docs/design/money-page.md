@@ -221,9 +221,9 @@ paragraphs; no code holds them. The Donate page's question about HOS (`data/dona
 
 In Chinese, for the same book's note in that language (the sentences of the Chinese Donate page):
 
-> HOS 是一种迷因币，由别人创建，并以 HumanityOS 命名。有些人买它来表示支持，所以在这里说明两者的区别。在捐赠页面给的打赏，归制作 HumanityOS 的 Shaostoul。而购买 HOS 时，几乎所有的钱都归卖出这种币的人，他只从这笔交易中得到一小笔佣金：每 100 美元中的 5 到 95 美分，由 Pump.fun 设定，Pump.fun 称之为创建者费用。他也持有一些 HOS，所以别人交易它时他会得利。这些钱归他自己，与 HumanityOS 的花费和收入分开。
+> HOS 是一种迷因币，由别人创建，并以 HumanityOS 命名。有些人买它来表示支持，所以在这里说明两者的区别。在捐赠页面给的打赏，归制作 HumanityOS 的 Shaostoul。而购买 HOS 时，几乎所有的钱都归卖出这种币的人，他从这笔交易中得到一小笔佣金：每 100 美元中的 5 到 95 美分，由 Pump.fun 设定，Pump.fun 称之为创建者费用。他也持有一些 HOS，所以别人交易它时他会得利。这些钱归他自己，与 HumanityOS 的花费和收入分开。
 >
-> 持有 HOS 不会让你拥有 HumanityOS 的份额，也不会让你对它的钱享有任何权利。你也不需要靠它才能发表意见：不论有没有币，Shaostoul 都会倾听每个人的声音。对这种币，以及他会怎样使用这些钱，都没有作出任何承诺。他可能随时买入或卖出 HOS，而不会事先说明。它的价格不由他控制，可能跌到零。
+> 持有 HOS 不会让你拥有 HumanityOS 的份额，也不会让你对 HumanityOS 的钱享有任何权利。你也不需要持有它才有发言权：不管有没有这种币，Shaostoul 都会倾听每个人的意见。对这种币，以及他会怎样使用这些钱，都没有作出任何承诺。他可能随时买入或卖出 HOS，而不会事先说明。它的价格不由他控制，可能跌到零。
 
 The editor will point at "will" and "support" in it (see "Words that read as a promise"). That is only a
 pointer: here they promise nothing.

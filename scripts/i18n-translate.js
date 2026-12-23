@@ -199,7 +199,16 @@ function textsLoad(code, files, dir = DIR) {
   return lang;
 }
 
-/** Write each file that has a translated line. */
+/**
+Write `text` to `f`, unless it already says that apart from its line ends. On Windows git hands files out
+with CRLF, and one corrected line rewrote thirty other files with LF (2026-12-23).
+*/
+function writeIfChanged(f, text) {
+  if (fs.existsSync(f) && fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n') === text) return;
+  fs.writeFileSync(f, text);
+}
+
+/** Write each file that has a translated line, and leave alone those whose words did not change. */
 function textsSave(code, lang, en, files, dir = DIR) {
   for (const file of files) {
     const out = { words: {}, made_from: {} };
@@ -213,7 +222,7 @@ function textsSave(code, lang, en, files, dir = DIR) {
     if (isTable(file)) delete out.made_from;
     const f = translated(dir, code, file);
     fs.mkdirSync(path.dirname(f), { recursive: true });
-    fs.writeFileSync(f, isDoc(file)
+    writeIfChanged(f, isDoc(file)
       ? Object.entries(out.words).map(([at, s]) => '<!-- made_from ' + out.made_from[at] + ' ' + at + ' -->\n' + s + '\n').join('\n')
       : JSON.stringify(out, null, 2) + '\n');
   }
@@ -596,7 +605,7 @@ function main() {
   }
 
   const lang = loadOne(code);
-  const save = () => (texts ? textsSave(code, lang, en, texts.files) : fs.writeFileSync(langFile(code), serialize(lang, en)));
+  const save = () => (texts ? textsSave(code, lang, en, texts.files) : writeIfChanged(langFile(code), serialize(lang, en)));
 
   if (cmd === 'batch' || cmd === 'pairs') {
     if (!o.out) throw new Error('--out <dir> says where the files go');
