@@ -56,6 +56,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   // The homes that stand on the ship's far plots (2026-12-22, engine/plot_copies.rs): "0" leaves the
   // flat pictures alone (the red twin).
   standing_homes: "1",
+  // Earth's clouds behind the ship's deck (engine/zone_view.rs `ring_hides`): "1" works them out too.
+  behind_deck: "0",
   atlas_code: "0",
   // Temporal anti-aliasing (2026-11-13, renderer/taa.rs): {"taa":"off"} is its red twin (the
   // picture must equal the pre-TAA one), "auto" hands it back to Settings > Graphics; taa_view "0"
