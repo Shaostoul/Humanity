@@ -399,6 +399,11 @@
       "date": "2026-12-22",
       "decision": "A Theme page (docs/design/theme-page.md): Appearance, Animations and Widgets move out of Settings into it, Settings links to it, and it shows every icon with properties to change (borders hard or fading, thickness, glow). Icons become one drawing each in data, shared by the app and the website.",
       "why": "The operator, 2026-12-22: Settings is very crowded, people want to customise their theme, and no page of the app shows the icons."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The four corners change shape (told to the Four corners session directly): each corner keeps its button and label, its icons run along the side of the window from that corner, and pointing at an icon shows its name horizontally beside it, then the description. The bars keep Life then the clock, System then the WIP banner, Play then the door, Society then the chat button. The names spelled downwards are dropped and never landed; the language button stays, in System's column. The Theme page follows after it.",
+      "why": "The operator, 2026-12-22: \"I'm not happy with the current menu. Let's change how it is. Same 4 corners. Icons go vertical from their corner icon with its label. Icons can be by themselves, mouse over shows horizontal text then description continue right. Easier on the eyes. The top remains the life button but, after that becomes the clock horizontally. Then extrapolate to all 4 corners.\""
     }
   ],
   "active_scopes_to_avoid": [
