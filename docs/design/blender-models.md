@@ -97,11 +97,30 @@ The size classes of [simready-props.md](simready-props.md), section 9, hold here
 | 0.4 to 1.2 m | 10,000 | 1024 / 512 | 7 MB |
 | Over 1.2 m | 25,000 | 1024 / 512 | 7 MB |
 
-@@MEASURED@@
+**Measured in the home, 2026-12-22** (RTX 4070, 2560 x 1387, one run of the game with each switch turned in
+turn, `HUMANITY_FRAME_COSTS=1`; other builds were running, so read them to about half a millisecond):
+
+| Where the eye stands | Scene pass, boxes | Models, reflecting nothing | Models as they are |
+|---|---|---|---|
+| The wet room, washing machine in the middle | 14.7 ms | 15.8 ms | 16.2 ms |
+| The same, close to the door ring | 14.5 ms | 16.5 ms | 16.3 to 16.7 ms |
+| Kneeling before it, the ring filling much of the picture | 12.7 ms | 14.9 ms | 17.0 to 17.1 ms |
+| The kitchen | 17.5 ms | 18.3 ms | 18.9 to 19.3 ms |
+
+So what metal and gloss reflect costs about half a millisecond in an ordinary view, and 2 ms where shiny
+things fill the picture. The rest of the difference is every model in the home, not this one.
+
+- **The washing machine alone** takes 7.0 MB of video memory: 5.3 for its colour, 1.3 for its surface
+  picture (each with its smaller copies) and 0.4 for its shape. Boxes takes none of it, Simple about 2.
+- **All the home's models** take 40 MB of pictures and 273 MB of shapes. The shapes are the older props'
+  and were there before; rung 5 is what brings them down.
 
 ## 5. The rungs
 
-1. **One finished model: the washing machine.** @@RUNG1@@
+1. **One finished model: the washing machine.** Built 2026-12-22: `scripts/blender/models/washer.py`, 9,948
+   triangles, in the wet room where a pale box stood (vantage `home-washer-close`). Its chrome ring bends
+   the room round it and its glass shows the ceiling panels. Every other model whose file says how rough
+   and how metal it is draws that way too: the steel bench in the plot under the home was grey card before.
 2. **What a person meets first**, a few at a time: single bed, stove, oven, shower, water heater, sewing
    machine, the printers, battery bank, water tank, wood stove. Each checked in the home before the next
    batch. A row with a special body of its own (`machine_body_mesh` in `src/engine/home_meshes.rs`) is
