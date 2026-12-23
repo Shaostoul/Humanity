@@ -18,6 +18,8 @@
 //  4. A microphone that opens late, for a call that has ended, never takes the next call's
 //     microphone out of `localStream` (after which Mute found nothing to mute and hanging up left
 //     the microphone on).
+//  5. A connection that worked and was lost does not end the call (BUG-678, 2026-12-22): one of the
+//     two makes a new one, the bar says so meanwhile, and after 30 s without one the call ends.
 //
 // chat-voice-calls.js runs as it does in the browser, in one global scope (node:vm), over stand-ins
 // for what it leans on (the page's elements, the socket, the relay's credentials, the browser's
@@ -44,7 +46,7 @@ function element(id) {
     id,
     innerHTML: "",
     textContent: "",
-    hidden: id === "call-muted-line",
+    hidden: id === "call-muted-line" || id === "call-route-line", // as chat/index.html has them
     title: "",
     attrs: {},
     setAttribute(k, v) { this.attrs[k] = String(v); },
@@ -71,11 +73,13 @@ function stream(name) {
   return { name, track: t, getTracks: () => [t], getAudioTracks: () => [t] };
 }
 
-function loadCalls() {
+/** The page of `me`, in no call yet. */
+function loadCalls(me = ME) {
   const els = new Map();
   const timers = [];
   const pcs = [];
   const mic = { waiting: [], opened: [] };
+  const pageEvents = {};
   const sock = { readyState: 1, sent: [], send(s) { this.sent.push(JSON.parse(s)); } };
   function FakePeerConnection() {
     this.senders = [];
@@ -85,11 +89,13 @@ function loadCalls() {
     this.addTrack = (t) => { this.senders.push({ track: t }); };
     this.getSenders = () => this.senders;
     this.setRemoteDescription = async () => {};
-    this.setLocalDescription = async () => {};
+    this.setLocalDescription = async (d) => { this.signalingState = d.type === "offer" ? "have-local-offer" : "stable"; };
     this.createAnswer = async () => ({ type: "answer", sdp: "v=0 answer" });
     this.createOffer = async () => ({ type: "offer", sdp: "v=0 offer" });
     this.addIceCandidate = async () => {};
     this.close = () => { this.closed = true; };
+    /** The browser says how the connection is. */
+    this.now = (state) => { this.connectionState = state; this.onconnectionstatechange(); };
     pcs.push(this);
   }
   const ctx = {
@@ -110,10 +116,11 @@ function loadCalls() {
       },
     },
     // Timers the test fires by hand.
-    setTimeout: (fn) => { timers.push({ fn, cleared: false }); return timers.length; },
+    setTimeout: (fn, ms) => { timers.push({ fn, ms, cleared: false }); return timers.length; },
     clearTimeout: (id) => { if (timers[id - 1]) timers[id - 1].cleared = true; },
     setInterval: () => 1,
     clearInterval: () => {},
+    addEventListener: (name, fn) => { pageEvents[name] = fn; },
     WebSocket: { OPEN: 1 },
     RTCPeerConnection: FakePeerConnection,
     RTCSessionDescription: function (d) { return d; },
@@ -129,7 +136,7 @@ function loadCalls() {
   vm.runInContext(
     `
     var ws = null;
-    var myKey = ${JSON.stringify(ME)};
+    var myKey = ${JSON.stringify(me)};
     function handleMessage() {}
     function openSocket() {}
     function addSystemMessage(t) { said.push(String(t)); }
@@ -142,6 +149,8 @@ function loadCalls() {
     async function callRtcConfig(creds) { return creds ? { iceServers: [creds], iceTransportPolicy: 'relay' } : null; }
     function sayCallsNeedServer() { said.push('calls need the server'); }
     function sayCallsDirectOnly() {}
+    function sayCallsUnreachable() { said.push('calls cannot get through'); }
+    async function noteCallRoute() { return null; }
     `,
     ctx,
   );
@@ -159,7 +168,14 @@ function loadCalls() {
   };
   const handle = async (msg) => { vm.runInContext("handleMessage", ctx)(msg); await settle(); };
   const el = (id) => ctx.document.getElementById(id);
-  return { ctx, sock, timers, pcs, mic, get, handle, settle, el };
+  /** Run the waits of `ms` that are still going. */
+  const pass = async (ms) => {
+    const due = timers.filter((t) => t.ms === ms && !t.cleared);
+    for (const t of due) { t.cleared = true; t.fn(); }
+    await settle();
+    return due.length;
+  };
+  return { ctx, sock, timers, pass, pageEvents, pcs, mic, get, handle, settle, el };
 }
 
 const voice = (action, from = BEN) => ({ type: "voice_call", from, from_name: "Ben", to: ME, action });
@@ -291,4 +307,134 @@ test("three calls in a row each start clean", async () => {
     assert.equal(get("callState"), "idle");
     assert.ok(pcs[n].closed && mic.waiting[n].stream.track.stopped, `call ${n + 1} let go of its connection and microphone`);
   }
+});
+
+/** `me` in a call with Ben, connected: they rang and I accepted. */
+async function inCall(me = ME) {
+  const page = loadCalls(me);
+  await page.handle(voice("ring"));
+  page.ctx.acceptIncomingCall();
+  await page.handle(signal("offer", { type: "offer", sdp: "v=0" }));
+  await page.mic.open(0);
+  page.pcs[0].now("connected");
+  await page.settle();
+  page.sock.sent.length = 0;
+  page.line = () => (page.el("call-route-line").hidden ? null : page.el("call-route-line").textContent);
+  page.sentOf = (what) => page.sock.sent.filter((m) => m.signal_type === what || m.action === what).length;
+  return page;
+}
+const LARGER = "c3".repeat(32); // than Ben's key
+
+// Seen red against web/ before the change (HOS_WEB_DIR): "the call is still on", 'idle'.
+test("BUG-678: a call whose connection is lost connects again, with the same microphone", async () => {
+  const page = await inCall();
+  const { ctx, pcs, mic, get, pass, settle } = page;
+  const started = get("callStartTime");
+  ctx.toggleMute();
+  // A short drop that mends itself changes nothing.
+  pcs[0].now("disconnected");
+  pcs[0].connectionState = "connected";
+  await pass(5000);
+  assert.equal(pcs.length, 1, "a drop that mended itself is left alone");
+  assert.equal(page.line(), null);
+  // One that does not.
+  pcs[0].now("disconnected");
+  assert.equal(get("callState"), "in-call", "the call is still on");
+  await pass(5000);
+  assert.ok(pcs[0].closed, "the dead connection is let go");
+  assert.equal(page.line(), EN.calls.connecting_again, "and the bar says the call is connecting again");
+  assert.equal(await pass(0), 1, "mine is the smaller key: I dial at once");
+  assert.equal(pcs.length, 2);
+  assert.equal(page.sentOf("offer"), 1, "Ben is offered the new connection");
+  assert.equal(mic.waiting.length, 1, "the microphone is not asked for again");
+  const sending = pcs[1].getSenders()[0].track;
+  assert.ok(sending === mic.waiting[0].stream.track && !sending.stopped, "the one in use goes onto it");
+  assert.equal(sending.enabled, false, "still muted");
+  await page.handle(signal("answer", { type: "answer", sdp: "v=0" }));
+  pcs[1].now("connected");
+  await settle();
+  assert.equal(page.line(), null, "connected: the line goes");
+  assert.equal(await pass(30000), 0, "and nothing is left waiting to end the call");
+  assert.equal(get("callState"), "in-call");
+  assert.equal(get("callStartTime"), started, "the call's clock ran on");
+  assert.equal(page.sentOf("hangup"), 0);
+});
+
+// Seen red with both keys dialling at once: "the larger key waits for Ben", left 1.
+test("BUG-678: the larger key waits for the other to dial, and takes their connection", async () => {
+  const page = await inCall(LARGER);
+  const { pcs, pass, get } = page;
+  pcs[0].now("failed");
+  await pass(0);
+  assert.equal(page.sentOf("offer"), 0, "the larger key waits for Ben");
+  await page.handle(signal("offer", { type: "offer", sdp: "v=0 again" }));
+  assert.equal(page.sentOf("answer"), 1, "Ben dialled: he is answered");
+  assert.equal(await pass(8000), 0, "and I do not dial as well");
+  pcs[1].now("connected");
+  assert.equal(page.line(), null);
+  // Lost again, and Ben did not reach me: I dial.
+  pcs[1].now("failed");
+  await pass(8000);
+  assert.equal(page.sentOf("offer"), 1);
+  assert.equal(get("callState"), "in-call");
+});
+
+// Seen red with an offer in a call making a second connection beside the first, "ours is let go"; and
+// with the keys not compared, "theirs is not answered as well", 2.
+test("BUG-678: their new connection takes the place of one I had not missed yet", async () => {
+  const page = await inCall();
+  const { pcs, pass, get, mic } = page;
+  await page.handle(signal("offer", { type: "offer", sdp: "v=0 again" }));
+  assert.ok(pcs[0].closed, "ours is let go");
+  assert.equal(page.sentOf("answer"), 1);
+  assert.equal(mic.waiting.length, 1);
+  assert.ok(!mic.waiting[0].stream.track.stopped, "the microphone goes on");
+  // It comes to nothing: the call worked once, so it is given its time.
+  pcs[1].now("failed");
+  assert.equal(get("callState"), "in-call");
+  // Both dialled at once: the smaller key's (mine) stands.
+  await pass(8000);
+  assert.equal(page.sentOf("offer"), 1);
+  await page.handle(signal("offer", { type: "offer", sdp: "v=0 theirs" }));
+  assert.equal(page.sentOf("answer"), 1, "theirs is not answered as well");
+  assert.ok(!pcs[2].closed);
+});
+
+// Seen red with nothing ending the wait: still 'in-call'; and with no second try, "try 1", 'idle'.
+test("BUG-678: a call that cannot connect again ends after 30 s, and says why", async () => {
+  const page = await inCall();
+  const { ctx, pcs, pass, get, mic } = page;
+  pcs[0].now("failed");
+  for (let n = 1; n < 4; n++) {
+    // The network is away: no address of the server's, so nothing can connect. Tried again in a while.
+    await pass(n === 1 ? 0 : 8000);
+    pcs[n].iceGatheringState = "complete";
+    pcs[n].onicegatheringstatechange();
+    assert.equal(get("callState"), "in-call", "try " + n);
+  }
+  assert.equal(await pass(30000), 1, "nothing connected in 30 s: the call is over");
+  assert.equal(get("callState"), "idle");
+  assert.equal(page.sentOf("hangup"), 1, "Ben is told");
+  assert.ok(mic.waiting[0].stream.track.stopped, "the microphone closes");
+  assert.equal(ctx.said.at(-1), EN.calls.ended_disconnected.replace("{{name}}", "Ben"));
+  assert.equal(page.line(), null);
+  assert.equal(await pass(8000), 0, "and nobody is dialled any more");
+});
+
+// Seen red with nothing said on leaving, "leaving the page tells Ben", and with the call only cleared
+// away here, "and Ben is told": 0 for each, not 1.
+test("BUG-678: a call that never connected ends at once, and leaving the page hangs up", async () => {
+  const page = loadCalls();
+  await page.handle(voice("ring"));
+  page.ctx.acceptIncomingCall();
+  await page.handle(signal("offer", { type: "offer", sdp: "v=0" }));
+  await page.mic.open(0);
+  page.pcs[0].onicecandidate({ candidate: { toJSON: () => ({}) } });
+  page.pcs[0].now("failed");
+  assert.equal(page.get("callState"), "idle", "there was nothing to connect again");
+  assert.equal(page.sock.sent.filter((m) => m.action === "hangup").length, 1, "and Ben is told");
+  const up = await inCall();
+  up.pageEvents.pagehide();
+  assert.equal(up.sentOf("hangup"), 1, "leaving the page tells Ben");
+  assert.equal(up.get("callState"), "idle");
 });

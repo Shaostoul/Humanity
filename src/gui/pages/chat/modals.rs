@@ -1214,6 +1214,8 @@ pub(crate) fn draw_call_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiS
                     (t("chat.page.connected"), theme.success())
                 } else if relay_line.is_some() {
                     (t("chat.modals.call_not_connected"), theme.warning())
+                } else if state.calls.call_lost_since.is_some() {
+                    (t("calls.connecting_again"), theme.warning())
                 } else {
                     (t("chat.modals.call_connecting"), theme.warning())
                 };

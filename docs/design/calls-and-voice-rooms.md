@@ -151,11 +151,21 @@ Limits: 4,000 connections, 64 per caller address, closed after two minutes idle.
 - **A voice room's connection that worked and was lost is made again** (2026-12-22,
   `src/engine/voice_roster.rs` `on_closed` and `dial_the_lost`; the website's `redialRoomPeer`),
   while both people are still in the room: the smaller key of the two dials after 2 seconds, the
-  other after 8 if that did not reach it. The one dialled may not have noticed yet that the old
-  connection is dead (str0m takes about 21 seconds), so a room's connection that has heard nothing
-  for 7 seconds (`QUIET_FOR`, `src/net/webrtc.rs`) gives way to a new offer from the same person.
-  One still heard from does not, so a person's second device never takes the first one's place. It
-  is one try for each loss: a new connection that never comes up is not dialled again.
+  other after 8 if that did not reach it. A connection that has heard nothing for 10 seconds is lost
+  (`LOST_AFTER`, `src/net/webrtc.rs`; str0m by itself takes about 21, a browser about 10). The one
+  dialled may not have noticed yet, so a connection that has heard nothing for 7 seconds
+  (`QUIET_FOR`) gives way to a new offer from the same person. One still heard from does not, so a
+  person's second device never takes the first one's place. When both dialled at once, the smaller
+  key's offer stands. It is one try for each loss: a new connection that never comes up is not
+  dialled again.
+- **A one-to-one call's connection that worked and was lost is made again the same way** (2026-12-22,
+  `src/engine/call_again.rs`; the website's `callConnectionLost`). The call stays up, the call bar
+  says it is connecting again, the microphone and its mute stay as they are, and the two go on trying
+  for 30 seconds (`GIVE_UP`, `CALL_GIVE_UP_MS`). Then the call ends, in words, and the other side is
+  told. A call that never connected ends at once, and so does a Private one whose forwarder is gone.
+  A chat connection that drops still ends the call: its signals ride on it. Silence alone is no sign
+  of a lost connection, since a muted person sends none; a connection that works always hears the
+  other side's checks, every 3 seconds or so, and those are what the two apps go by.
 - **The call bar** (`src/gui/pages/chat/call_relay_bar.rs`) keeps the line; the room UI is
   `src/gui/pages/chat/voice_room.rs`; the choice in Settings is `src/gui/pages/settings/calls.rs`.
 

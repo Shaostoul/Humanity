@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, a one-to-one call outlives a short drop (BUG-678)
+
+It ended at the first one. Now both apps say "The connection was lost. Connecting again…", try for 30 seconds,
+and then end the call in words. Updated in the commit: BUGS.md, calls-and-voice-rooms.md, blocking-and-safe-mode.md.
+To check: any guide to calls that says what a lost connection does. Chinese: `calls.connecting_again`.
+
 ### 2026-12-22, "A holed ring loses its air, and its spare air makes it up" (ship-life-support.md section 13, rung 3)
 
 What a person sees: in a shared world whose owner starts a drill, Colony's card "The ship's air" says which hangar

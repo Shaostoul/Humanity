@@ -192,8 +192,10 @@ pub const CONTACT_REQUESTS_PER_DAY: u32 = 5;
 pub const GROUP_REPORTS_PER_DAY: u32 = 3;
 
 /// How long a call that was let through stays open with no ring or signal between its two
-/// people. Each one refreshes it, so a long call stays open; an abandoned one closes by itself.
-const CALL_IDLE: Duration = Duration::from_secs(2 * 60 * 60);
+/// people; an abandoned one closes by itself. As long as the forwarder carries a call: a call that is
+/// going says nothing here, and at two hours (until 2026-12-22) its hang-up, and the offer that makes
+/// a lost connection again, were asked about as if from a stranger.
+const CALL_IDLE: Duration = crate::relay::call_forwarder::MAX_ALLOCATION_AGE;
 
 /// The most open calls the relay remembers at once (past it, the oldest is forgotten first,
 /// which only means its next signal is checked against the callee's setting again).

@@ -10,11 +10,13 @@
 //! website makes it (`redialRoomPeer`): one of the two dials first ([`DIAL_FIRST`]), the other only if
 //! that did not reach it ([`DIAL_SECOND`]), so the two never dial together. The one dialled may not have
 //! noticed yet that the old connection is dead, so a new offer takes the place of one that has gone
-//! quiet (net/webrtc.rs `QUIET_FOR`).
+//! quiet (net/webrtc.rs `QUIET_FOR`). A one-to-one call's lost connection is dialled here too, by the
+//! same waits; what becomes of the call meanwhile is call_again.rs.
 
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
+use super::call_again;
 use crate::gui::GuiState;
 
 /// How long someone may be off the room's list before this app hangs up on them.
@@ -68,6 +70,9 @@ pub(crate) fn on_list(gs: &mut GuiState, frame: &serde_json::Value, now: Instant
 /// made gets the same wait, since no other list need come.
 pub(crate) fn on_connected(gs: &mut GuiState, peer: &str, now: Instant) {
     gs.calls.voice_connected_peers.insert(peer.to_string());
+    if call_again::is_mine(gs, peer) {
+        gs.calls.call_lost_since = None;
+    }
     if on_my_rooms_list(gs, peer) == Some(false) {
         start_the_wait(gs, peer.to_string(), now);
     }
@@ -80,36 +85,47 @@ fn on_my_rooms_list(gs: &GuiState, peer: &str) -> Option<bool> {
     Some(channel.voice_participants.iter().any(|(k, _)| k == peer))
 }
 
-/// The voice connection to `peer` is gone (frame_net.rs). One that worked, to someone still in my room,
-/// is made again by [`dial_the_lost`]. The person I am in a call with is the call's to end.
+/// The voice connection to `peer` is gone (frame_net.rs). One that worked, to someone still in my room
+/// or to the person I am in a call with, is made again by [`dial_the_lost`].
 pub(crate) fn on_closed(gs: &mut GuiState, peer: &str, now: Instant) {
     let worked = gs.calls.voice_connected_peers.remove(peer);
-    let in_a_call = gs.calls.call_active.as_ref().is_some_and(|(k, _)| k == peer);
-    if worked && !in_a_call && on_my_rooms_list(gs, peer) == Some(true) {
+    let again = if call_again::is_mine(gs, peer) {
+        call_again::on_closed(gs, worked, now)
+    } else {
+        worked && on_my_rooms_list(gs, peer) == Some(true)
+    };
+    if again {
         let wait = if gs.profile.profile_public_key.as_str() < peer { DIAL_FIRST } else { DIAL_SECOND };
         gs.calls.voice_redial.insert(peer.to_string(), now + wait);
     }
 }
 
-/// Dial whoever's connection was lost, once their wait is over and if they are still in my room and not
-/// connected again. Run beside [`hang_up_on_the_gone`].
+/// Dial whoever's connection was lost, once their wait is over and if they are still in my room, or in
+/// a call with me, and not connected again. Run beside [`hang_up_on_the_gone`].
 pub(crate) fn dial_the_lost(gs: &mut GuiState, now: Instant) {
     let due: Vec<String> = gs.calls.voice_redial.iter().filter(|(_, at)| now >= **at).map(|(k, _)| k.clone()).collect();
     for key in due {
         gs.calls.voice_redial.remove(&key);
-        if gs.calls.voice_connected_peers.contains(&key) || on_my_rooms_list(gs, &key) != Some(true) {
+        if gs.calls.voice_connected_peers.contains(&key) {
             continue;
         }
-        if let (Some(webrtc), Some(room)) = (&gs.calls.webrtc, &gs.calls.voice_active_room) {
+        let room = if call_again::is_mine(gs, &key) {
+            Some(crate::net::webrtc::CALL_ROOM_ID.to_string())
+        } else if on_my_rooms_list(gs, &key) == Some(true) {
+            gs.calls.voice_active_room.clone()
+        } else {
+            None
+        };
+        if let (Some(webrtc), Some(room)) = (&gs.calls.webrtc, room) {
             log::info!("Voice: the connection to {} was lost, dialling again", humanity_core::text::prefix(&key, 8));
-            webrtc.offer_to_voice(key, room.clone());
+            webrtc.offer_to_voice(key, room);
         }
     }
 }
 
 /// Start `key`'s wait, unless it runs already or they are the person I am in a call with.
 fn start_the_wait(gs: &mut GuiState, key: String, now: Instant) {
-    if gs.calls.call_active.as_ref().is_none_or(|(k, _)| *k != key) {
+    if !call_again::is_mine(gs, &key) {
         gs.calls.voice_off_list.entry(key).or_insert(now);
     }
 }
@@ -298,9 +314,9 @@ mod tests {
         assert_eq!(dialled(&gs, SOON).as_deref(), Some("ann"), "and dials if they did not");
     }
 
-    /// Seen red 2026-12-22 with each of the five questions taken out, at its own line: "someone who left
+    /// Seen red 2026-12-22 with each of the four questions taken out, at its own line: "someone who left
     /// is not dialled", "someone connected again is not dialled", "nobody is dialled in a room I left",
-    /// "a connection that never worked is not dialled again", "a call that ended is not dialled again".
+    /// "a connection that never worked is not dialled again".
     #[test]
     fn only_someone_still_in_the_room_and_not_back_is_dialled_again() {
         let start = Instant::now();
@@ -327,11 +343,6 @@ mod tests {
         gs.calls.voice_connected_peers.clear();
         on_closed(&mut gs, "bo", start);
         assert_eq!(waiting(&gs), 0, "a connection that never worked is not dialled again");
-        // The person I am in a call with: hanging up on them is not a lost connection.
-        let mut gs = dialling_in_crew("ann", &["bo"], start);
-        gs.calls.call_active = Some(("bo".into(), "Bo".into()));
-        on_closed(&mut gs, "bo", start);
-        assert_eq!(waiting(&gs), 0, "a call that ended is not dialled again");
     }
 
     /// Seen red 2026-12-22 with the pump not asking: left None, right Some("bo").

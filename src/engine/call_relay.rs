@@ -53,6 +53,8 @@ pub(crate) fn pump(gs: &mut GuiState) {
     crate::engine::voice_roster::hang_up_on_the_gone(gs, Instant::now());
     // Whoever's connection was lost while we are both still in the room.
     crate::engine::voice_roster::dial_the_lost(gs, Instant::now());
+    // A call that got no connection back is over.
+    crate::engine::call_again::give_up(gs, Instant::now());
     // A manager whose thread ended carries no call: its call ends, and a new one takes its place.
     replace_ended_manager(gs, Instant::now());
     // How this person's calls connect (10p): the setting, the protected setup applied, handed to
@@ -144,6 +146,9 @@ pub(crate) fn on_event(gs: &mut GuiState, ev: WebrtcEvent) {
                 if let Some(line) = gs.calls.call_relay.line_for(&scope) {
                     gs.shell.pending_notices.push(line.to_string());
                 }
+            }
+            if lost {
+                crate::engine::call_again::relay_gone(gs, &scope);
             }
         }
         _ => {}

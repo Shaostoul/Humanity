@@ -477,6 +477,35 @@ fn contact_requests_are_five_a_day_per_sender_and_separate_from_knocks() {
 ///
 /// Seen red 2026-10-09 with the gate in `handle_voice_call` moved after the presence check:
 /// "a refused ring to someone shown offline hears nothing: [\"User is not online.\"]".
+/// A call between two people whose settings let nobody in: open for as long as the forwarder carries it,
+/// with nothing said here meanwhile, and closed after. Seen red 2026-12-22 with the two hours it had:
+/// "the offer that makes a lost connection again passes".
+#[test]
+fn a_call_stays_open_as_long_as_the_forwarder_carries_it() {
+    let st = fresh_state("long_call");
+    let (a, b) = (person(164), person(165));
+    for p in [&a, &b] {
+        st.db.set_reach_settings(&p.key, &[("call", "nobody")]).unwrap();
+    }
+    let quiet_for = |hours: u64| {
+        let Some(then) = Instant::now().checked_sub(Duration::from_secs(hours * 60 * 60)) else { return false };
+        st.reach.open_call(&a.key, &b.key);
+        *st.reach.calls.lock().unwrap().values_mut().next().unwrap() = then;
+        true
+    };
+    let offer = || block(signal_may_pass(&st, &a.key, &b.key, "offer", None, None));
+    if quiet_for(11) {
+        assert!(offer(), "the offer that makes a lost connection again passes");
+    }
+    if quiet_for(11) {
+        assert!(call_may_pass(&st, &b.key, &a.key, "hangup", None), "and so does the hang-up");
+        assert!(!offer(), "which closes it");
+    }
+    if quiet_for(12) {
+        assert!(!offer(), "one left open is closed after twelve hours");
+    }
+}
+
 #[test]
 fn a_refused_call_hears_nothing_and_a_call_let_through_flows_both_ways() {
     let st = fresh_state("calls");

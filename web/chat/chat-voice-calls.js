@@ -16,6 +16,10 @@
 // bar says why; there is no direct fallback. That is the Private mode, the
 // default; a person who chose Direct (10p) offers their own address too, and
 // connects device to device where it can when the server cannot relay.
+//
+// A connection that worked and was lost does not end the call (2026-12-22): the
+// call bar says so and one of the two makes a new one (callConnectionLost), for
+// up to CALL_GIVE_UP_MS. The desktop app does the same (src/engine/call_again.rs).
 // ─────────────────────────────────────────────────────────────────────────
 
 // ── Voice Call / WebRTC (1-on-1 DM calls) ──
@@ -38,13 +42,71 @@ let ringSeq = 0;
 // This call's credentials request: { peer, promise }. Asked once per call, by
 // the callee as it accepts and by the caller as the accept arrives.
 let callCredentials = null;
+// How long a call whose connection was lost is given to connect again (the desktop app's
+// src/engine/call_again.rs GIVE_UP).
+const CALL_GIVE_UP_MS = 30000;
+// This call's lost connection: { giveUp, dial } (two timers), or null while nothing is lost.
+let callLost = null;
+// Counts the connections this page has set out to make, so one overtaken by a newer one stops.
+let callDial = 0;
 
 /** The credentials for the call with `peerKey` (chat-voice-rooms.js requestCallCredentials). */
-function callCredentialsFor(peerKey) {
-  if (!callCredentials || callCredentials.peer !== peerKey) {
-    callCredentials = { peer: peerKey, promise: requestCallCredentials({ call: peerKey }) };
+async function callCredentialsFor(peerKey) {
+  const asked = callCredentials && callCredentials.peer === peerKey ? callCredentials : null;
+  if (asked) {
+    const creds = await asked.promise;
+    // They last an hour: a connection made again later in a long call asks for new ones.
+    if (!creds || !(creds.expiresAt < Date.now() + 60000) || callCredentials !== asked) return creds;
   }
-  return callCredentials.promise;
+  const mine = { peer: peerKey, promise: requestCallCredentials({ call: peerKey }) };
+  callCredentials = mine;
+  return mine.promise;
+}
+
+/** Let go of the call's connection; the call, and the microphone with it, stay. */
+function dropCallConnection() {
+  const pc = peerConnection;
+  peerConnection = null;
+  pendingIceCandidates = [];
+  remoteDescriptionSet = false;
+  if (pc) pc.close();
+}
+
+/** The call has lost its connection: the bar says so, and it has CALL_GIVE_UP_MS to get another. */
+function waitForCall() {
+  dropCallConnection();
+  if (!callLost) callLost = { giveUp: setTimeout(endLostCall, CALL_GIVE_UP_MS), dial: 0 };
+  clearTimeout(callLost.dial);
+  showCallRoute(i18n.t('calls.connecting_again'));
+}
+
+/**
+ * The call's connection worked and is gone, or a new one made in its place came to nothing: the two
+ * connect again. The smaller key dials at once and the other only if that did not reach it
+ * (chat-voice-rooms.js redialRoomPeer), so the two do not dial together. Until 2026-12-22 the first
+ * drop ended the call.
+ */
+function callConnectionLost(pc) {
+  if (peerConnection !== pc || callState !== 'in-call') return;
+  const first = !callLost;
+  waitForCall();
+  callLost.dial = setTimeout(() => { if (!peerConnection) createAndSendOffer(); }, first && myKey < callPeerKey ? 0 : 8000);
+}
+
+/** The call is connected again, or over: nothing is being waited for. */
+function callFound() {
+  if (!callLost) return;
+  clearTimeout(callLost.giveUp);
+  clearTimeout(callLost.dial);
+  callLost = null;
+  showCallRoute(null);
+}
+
+/** Nothing connected in CALL_GIVE_UP_MS: the call is over, and both sides are told. */
+function endLostCall() {
+  const name = callPeerName;
+  hangupCall();
+  addSystemMessage(i18n.t('calls.ended_disconnected', { name: shownName(name) }));
 }
 
 /**
@@ -158,16 +220,11 @@ function hangupCall() {
 }
 
 function cleanupCall() {
-  if (peerConnection) {
-    peerConnection.close();
-    peerConnection = null;
-  }
+  dropCallConnection();
   if (localStream) {
     localStream.getTracks().forEach(t => t.stop());
     localStream = null;
   }
-  pendingIceCandidates = [];
-  remoteDescriptionSet = false;
   resetCallState();
 }
 
@@ -175,6 +232,7 @@ function resetCallState() {
   // However the ring ended (declined, the caller's hang-up, a disconnect): its notice goes.
   if (window.HosChatNotify) HosChatNotify.ringEnded();
   stopRingWait();
+  callFound();
   callState = 'idle';
   callPeerKey = null;
   callPeerName = '';
@@ -198,6 +256,7 @@ function resetCallState() {
 }
 
 function showCallBar() {
+  if (callStartTime) return; // up already: the call is connecting again
   document.getElementById('call-peer-name').textContent = i18n.t('chat.modals.in_call', { name: callPeerName });
   document.getElementById('call-bar').classList.add('active');
   document.getElementById('ringing-status').classList.remove('active');
@@ -264,10 +323,13 @@ async function setupPeerConnection(isCaller) {
   // (10p, chat-voice-rooms.js callRtcConfig) connects device to device where it
   // can without them.
   const peer = callPeerKey;
+  const dial = ++callDial;
+  // Ended while waiting, or a newer connection is being made (they dialled, or dialled again).
+  const overtaken = () => callState !== 'in-call' || callPeerKey !== peer || callDial !== dial;
   const creds = await callCredentialsFor(peer);
-  if (callState !== 'in-call' || callPeerKey !== peer) return false; // ended while waiting
+  if (overtaken()) return false;
   const config = await callRtcConfig(creds);
-  if (callState !== 'in-call' || callPeerKey !== peer) return false; // ended while waiting
+  if (overtaken()) return false;
   if (!config) { callCannotConnect(); return false; }
   const direct = config.iceTransportPolicy !== 'relay';
   if (direct && !creds) sayCallsDirectOnly('call:' + peer);
@@ -277,13 +339,15 @@ async function setupPeerConnection(isCaller) {
   // means the server's call port did not answer: in the Private mode no
   // connection can form; in a Direct one it may still, device to device.
   let relayAddresses = 0;
+  let worked = false; // it carried the call
 
   // Get microphone. It becomes the call's (`localStream`) only once it is known that this call
   // is still the one going: a microphone that opened late, for a call that had ended, used to be
   // written over the NEXT call's and then cleared, after which Mute found nothing to mute and
   // hanging up left the microphone on (BUG-459).
-  let stream = null;
-  try {
+  // A call connecting again still has the one it was using.
+  let stream = localStream;
+  if (!stream) try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: getMicConstraints(), video: false });
   } catch (e) {
     if (peerConnection !== pc) return false; // that call ended meanwhile: nothing of this one's to end
@@ -293,7 +357,7 @@ async function setupPeerConnection(isCaller) {
   }
   if (peerConnection !== pc) {
     // The call ended while the microphone was being asked for.
-    stream.getTracks().forEach(t => t.stop());
+    if (stream !== localStream) stream.getTracks().forEach(t => t.stop());
     return false;
   }
   localStream = stream;
@@ -339,24 +403,30 @@ async function setupPeerConnection(isCaller) {
   peerConnection.onicegatheringstatechange = () => {
     if (pc.iceGatheringState === 'complete' && relayAddresses === 0 && peerConnection === pc) {
       if (direct) sayCallsDirectOnly('call:' + peer);
+      else if (callLost) callConnectionLost(pc); // the network is not back yet: once more in a while
       else callCannotConnect(true); // credentials came: the network or the relay, not the setup
     }
   };
 
   peerConnection.onconnectionstatechange = () => {
-    // Connected over a web connection to the server (the network blocks UDP): the call bar says so.
-    if (peerConnection === pc && pc.connectionState === 'connected') {
+    if (peerConnection !== pc) return; // let go of
+    if (pc.connectionState === 'connected') {
+      worked = true;
+      callFound();
+      // Over a web connection to the server (the network blocks UDP): the call bar says so.
       noteCallRoute(pc, 'call:' + peer, (line) => { if (peerConnection === pc) showCallRoute(line); });
-    }
-    if (peerConnection && (peerConnection.connectionState === 'disconnected' || peerConnection.connectionState === 'failed')) {
+    } else if (pc.connectionState === 'failed') {
       // Never a direct retry: in the Private mode the call is through the
       // server or not at all.
-      if (peerConnection.connectionState === 'failed' && relayAddresses === 0 && !direct) {
-        callCannotConnect(true);
-        return;
+      if (worked || callLost) callConnectionLost(pc);
+      else if (relayAddresses === 0 && !direct) callCannotConnect(true);
+      else {
+        addSystemMessage(i18n.t('chat.call_web.disconnected'));
+        hangupCall(); // the other side is told, rather than left waiting
       }
-      addSystemMessage(i18n.t('chat.call_web.disconnected'));
-      cleanupCall();
+    } else if (pc.connectionState === 'disconnected') {
+      // Give it a moment, it often comes back by itself (as a voice room's does).
+      setTimeout(() => { if (pc.connectionState === 'disconnected') callConnectionLost(pc); }, 5000);
     }
   };
 
@@ -365,8 +435,10 @@ async function setupPeerConnection(isCaller) {
 
 async function createAndSendOffer() {
   if (!await setupPeerConnection(true)) return;
-  const offer = await peerConnection.createOffer();
-  await peerConnection.setLocalDescription(offer);
+  const pc = peerConnection;
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  if (peerConnection !== pc) return; // ended, or theirs came first
   ws.send(JSON.stringify({
     type: 'webrtc_signal',
     from: myKey,
@@ -378,12 +450,21 @@ async function createAndSendOffer() {
 }
 
 async function handleOffer(data) {
+  if (peerConnection || callLost) {
+    // They lost this call's connection and dial again: theirs takes the place of ours, which may not
+    // have noticed yet. When both dialled at once, the smaller key's stands.
+    if (callLost && peerConnection && peerConnection.signalingState === 'have-local-offer' && myKey < callPeerKey) return;
+    waitForCall();
+  }
   if (!await setupPeerConnection(false)) return;
-  await peerConnection.setRemoteDescription(new RTCSessionDescription(data));
+  const pc = peerConnection;
+  await pc.setRemoteDescription(new RTCSessionDescription(data));
+  if (peerConnection !== pc) return; // ended, or a newer offer came
   remoteDescriptionSet = true;
   await flushPendingIceCandidates();
-  const answer = await peerConnection.createAnswer();
-  await peerConnection.setLocalDescription(answer);
+  const answer = await pc.createAnswer();
+  await pc.setLocalDescription(answer);
+  if (peerConnection !== pc) return;
   ws.send(JSON.stringify({
     type: 'webrtc_signal',
     from: myKey,
@@ -550,6 +631,10 @@ function handleWebrtcSignalMessage(msg) {
     case 'ice':    handleIceCandidate(msg.data); break;
   }
 }
+
+// Leaving the page ends the call: the other side is told, rather than left waiting for it to connect
+// again.
+window.addEventListener('pagehide', () => { if (callState !== 'idle') hangupCall(); });
 
 // Auto-hangup on WebSocket disconnect
 const _origWsOnClose = null; // We'll patch the openSocket function
