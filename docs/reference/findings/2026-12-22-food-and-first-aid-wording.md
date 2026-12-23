@@ -471,6 +471,27 @@ bruise or swelling, never on broken skin.
 `docs/user/skills/how_your_body_works.md` said "four sachets of Oral Rehydration Salts to mix into a
 litre of water", which can be read as all four in one litre; it now says one whole sachet to each.
 
+## Added the same evening: the first quests' water steps
+
+The Chinese translators' second reader found one more line that could hurt somebody. The "Water
+Independence" quests (`data/onboarding/quests.json`) said "Make any water safe to drink" and named a
+hand-built sand-and-charcoal filter beside boiling, as if either would do.
+
+- **The EPA** ([Emergency Disinfection of Drinking Water](https://www.epa.gov/ground-water-and-drinking-water/emergency-disinfection-drinking-water),
+  last updated 24 February 2026, read 2026-12-22): "boiling or disinfection will not destroy other
+  contaminants, such as heavy metals, salts, and most other chemicals." It has cloudy water settled and
+  strained through a cloth first, then boiled: the straining is never the treatment.
+- **The CDC** refused the fetch this time. Its rule that water with fuel or toxic chemicals in it cannot be
+  made safe by boiling, and that small-pored filters still let viruses through, is quoted in the Library's
+  Making Water Safe to Drink.
+
+Changed: the step's title and text (boil after any homemade filter; what ceramic and camping filters miss;
+another source where there may be fuel or chemicals). Three neighbours were corrected with it: "the safest
+water is water you can collect, filter, and store yourself" is now the water "you can count on most"; the
+rainwater step says roof water is for plants and washing, as the Library's guide does; and the storage step
+no longer says any clean container will do. No official page about a homemade sand-and-charcoal filter was
+found today: "germs still get through" rests on the pore sizes in the Library's guide.
+
 ## What the second reader changed
 
 It was given the new lines without these sources and told to refute them, then given the corrected
