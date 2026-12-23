@@ -163,15 +163,7 @@ fn a_picture_keeps_its_light_at_every_roughness() {
     }}
 }}"
     );
-    let got = crate::renderer::reflect::tests::run(
-        &gpu,
-        &code,
-        3 * n as usize,
-        &[
-            wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&r.view) },
-            wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(&r.sampler) },
-        ],
-    );
+    let got = crate::renderer::reflect::tests::run(&gpu, &code, 3 * n as usize, Some((&r.view, &r.sampler)));
     let mut red_before = f32::MAX;
     for m in 0..n as usize {
         let [away, toward, other] = [got[m * 3], got[m * 3 + 1], got[m * 3 + 2]];

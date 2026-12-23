@@ -174,12 +174,18 @@ pub fn uniforms(view: Mat4, proj: Mat4, eye: Vec3, jitter: [f32; 2], sky: Option
     }
 }
 
+/// One entry of the pass's group.
+fn entry(binding: u32, ty: wgpu::BindingType) -> wgpu::BindGroupLayoutEntry {
+    wgpu::BindGroupLayoutEntry { binding, visibility: wgpu::ShaderStages::FRAGMENT, ty, count: None }
+}
+
+fn picture(sample_type: wgpu::TextureSampleType, view_dimension: wgpu::TextureViewDimension) -> wgpu::BindingType {
+    wgpu::BindingType::Texture { sample_type, view_dimension, multisampled: false }
+}
+
 /// Group 1 of the pass (96-reflect.wgsl): its uniform, the scene's depth, surface and motion, the sky, the
 /// rooms' pictures and which room has which.
 pub fn bind_group_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
-    let entry = |binding: u32, ty: wgpu::BindingType| wgpu::BindGroupLayoutEntry { binding, visibility: wgpu::ShaderStages::FRAGMENT, ty, count: None };
-    let picture = |sample_type: wgpu::TextureSampleType, view_dimension: wgpu::TextureViewDimension| wgpu::BindingType::Texture { sample_type, view_dimension, multisampled: false };
-    let flat = wgpu::TextureViewDimension::D2;
     device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
         label: Some("Reflections Bind Group Layout"),
         entries: &[
@@ -191,9 +197,9 @@ pub fn bind_group_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
                     min_binding_size: wgpu::BufferSize::new(std::mem::size_of::<ReflectUniforms>() as u64),
                 },
             ),
-            entry(4, picture(wgpu::TextureSampleType::Depth, flat)),
-            entry(5, picture(wgpu::TextureSampleType::Uint, flat)),
-            entry(6, picture(wgpu::TextureSampleType::Float { filterable: false }, flat)),
+            entry(4, picture(wgpu::TextureSampleType::Depth, wgpu::TextureViewDimension::D2)),
+            entry(5, picture(wgpu::TextureSampleType::Uint, wgpu::TextureViewDimension::D2)),
+            entry(6, picture(wgpu::TextureSampleType::Float { filterable: false }, wgpu::TextureViewDimension::D2)),
             entry(7, picture(wgpu::TextureSampleType::Float { filterable: true }, wgpu::TextureViewDimension::Cube)),
             entry(8, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering)),
             entry(

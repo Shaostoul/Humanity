@@ -106,8 +106,8 @@ fn the_way_to_the_sun_is_level() {
 
 #[cfg(feature = "native")]
 /// Run a compute entry `cs` of `code` once over a storage buffer of `n` vec4s (group 0, binding 0), with
-/// `more` bound after it, and read the buffer back.
-pub(in crate::renderer) fn run(gpu: &crate::renderer::test_gpu::Gpu, code: &str, n: usize, more: &[wgpu::BindGroupEntry<'_>]) -> Vec<[f32; 4]> {
+/// a cube and its sampler bound after it (1, 2), and read the buffer back.
+pub(in crate::renderer) fn run(gpu: &crate::renderer::test_gpu::Gpu, code: &str, n: usize, cube: Option<(&wgpu::TextureView, &wgpu::Sampler)>) -> Vec<[f32; 4]> {
     let (device, queue) = (&gpu.device, &gpu.queue);
     let size = (n * 16) as u64;
     let make = |usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some("reflect test"), size, usage, mapped_at_creation: false });
@@ -122,9 +122,22 @@ pub(in crate::renderer) fn run(gpu: &crate::renderer::test_gpu::Gpu, code: &str,
         compilation_options: Default::default(),
         cache: None,
     });
-    let mut entries = vec![wgpu::BindGroupEntry { binding: 0, resource: out.as_entire_binding() }];
-    entries.extend_from_slice(more);
-    let group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("reflect test"), layout: &pso.get_bind_group_layout(0), entries: &entries });
+    let group = match cube {
+        None => device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("reflect test"),
+            layout: &pso.get_bind_group_layout(0),
+            entries: &[wgpu::BindGroupEntry { binding: 0, resource: out.as_entire_binding() }],
+        }),
+        Some((view, sampler)) => device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("reflect test"),
+            layout: &pso.get_bind_group_layout(0),
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: out.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(view) },
+                wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(sampler) },
+            ],
+        }),
+    };
     let mut encoder = device.create_command_encoder(&Default::default());
     {
         let mut pass = encoder.begin_compute_pass(&Default::default());
@@ -182,7 +195,7 @@ fn what_is_packed_comes_back() {
 }
 "#
     );
-    let got = run(&gpu, &code, 2, &[]);
+    let got = run(&gpu, &code, 2, None);
     let [normal, rough, f0, open] = got[0];
     assert!(normal > 0.0 && normal < 0.05_f32.to_radians(), "the normal is off by {normal}");
     assert!(rough < 0.51 / 255.0 && f0 < 0.9 / 255.0 && open < 0.51 / 63.0, "{:?}", got[0]);
@@ -256,15 +269,7 @@ fn the_cube_is_the_sky_the_right_way_round() {
         n = ways.len(),
         list = list.join(", ")
     );
-    let got = run(
-        &gpu,
-        &code,
-        ways.len(),
-        &[
-            wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&cube.view) },
-            wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(&cube.sampler) },
-        ],
-    );
+    let got = run(&gpu, &code, ways.len(), Some((&cube.view, &cube.sampler)));
     let light = crate::renderer::sky_ambient::SKY_LUT_EXPOSURE * crate::renderer::sky_ambient::SKY_AMBIENT_LUT_SCALE;
     for (d, c) in ways.iter().zip(&got).take(sides) {
         let round = 0.5 + 0.5 * d[0] / (d[0] * d[0] + d[2] * d[2]).sqrt();

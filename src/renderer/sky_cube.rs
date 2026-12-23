@@ -122,7 +122,6 @@ impl SkyCube {
             compilation_options: Default::default(),
             cache: None,
         });
-        let layout = pso.get_bind_group_layout(0);
         let mips = (0..MIPS)
             .map(|m| {
                 let face = texture.create_view(&wgpu::TextureViewDescriptor {
@@ -134,7 +133,7 @@ impl SkyCube {
                 });
                 device.create_bind_group(&wgpu::BindGroupDescriptor {
                     label: Some("Sky Cube Bind Group"),
-                    layout: &layout,
+                    layout: &pso.get_bind_group_layout(0),
                     entries: &[
                         wgpu::BindGroupEntry {
                             binding: 0,

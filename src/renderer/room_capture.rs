@@ -311,12 +311,11 @@ impl RoomCaptures {
         let (n, storage) = (mips(side), wgpu::TextureUsages::STORAGE_BINDING);
         let cubes = cube_texture(device, "Room Pictures", side, rooms * 6, n, storage | wgpu::TextureUsages::COPY_DST);
         let drawn = cube_texture(device, "Room Picture Drawn", side, 6, n, storage | wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC);
-        let layout = self.half.get_bind_group_layout(0);
         let halves = (1..n)
             .map(|m| {
                 device.create_bind_group(&wgpu::BindGroupDescriptor {
                     label: Some("Room Picture Half"),
-                    layout: &layout,
+                    layout: &self.half.get_bind_group_layout(0),
                     entries: &[
                         wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(&faces_view(&drawn, 0, m)) },
                         wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::TextureView(&faces_view(&drawn, 0, m - 1)) },
@@ -361,14 +360,13 @@ impl RoomCaptures {
             wgpu::TexelCopyTextureInfo { origin: wgpu::Origin3d { x: 0, y: 0, z: layer * 6 }, ..t.cubes.as_image_copy() },
             wgpu::Extent3d { width: t.side, height: t.side, depth_or_array_layers: 6 },
         );
-        let layout = self.filter.get_bind_group_layout(0);
         let groups: Vec<wgpu::BindGroup> = (1..n)
             .map(|m| {
                 let row = [(t.side >> m) as f32, m as f32 / (n - 1) as f32, t.side as f32, 0.0];
                 queue.write_buffer(&self.uniforms, UNIFORM_STRIDE * m as u64, bytemuck::bytes_of(&row));
                 device.create_bind_group(&wgpu::BindGroupDescriptor {
                     label: Some("Room Picture Filter"),
-                    layout: &layout,
+                    layout: &self.filter.get_bind_group_layout(0),
                     entries: &[
                         wgpu::BindGroupEntry {
                             binding: 0,
