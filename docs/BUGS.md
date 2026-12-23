@@ -11274,6 +11274,8 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **What is known**: it is always the same line. Earth's own ground and its air are whole past it, only the clouds are gone.
   It is not the rule that leaves the clouds out where the ship hides Earth: two of the three were taken with that rule
   switched off (`behind_deck` "1"), and the cloud stages took their usual 3 ms in all three.
+- **Older than the rule too (2026-12-23)**: the released v0.1597.0, built before it, shows the same line in 2 of 20 pictures from the
+  same two spots, going back and forth between them about 3 seconds each. Handed to the renderer lane.
 - **Where to look**: what works the clouds out a part at a time and could show a frame with one part missing (the cloud light's
   four phases in `src/renderer/celestial.rs`, the history the screen pass blends with). First repeat it with every reuse off
   (`HUMANITY_NO_REUSE=1`): if the cut never comes, it is one of those. Not traced further.
