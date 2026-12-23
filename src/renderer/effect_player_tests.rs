@@ -524,6 +524,37 @@ fn a_changed_effect_is_saved_in_its_own_layer() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// OF MANY LAMPS THE ONES THAT LIGHT THE PLACE ROUND YOU BEST ARE KEPT, and walking past a street of them
+/// none goes on or off at once: a step of five centimetres changes no lamp by more than a tenth of its light.
+/// RED 2026-12-23 with the last ones left at full: "lamp 0 went from 6 to 0 at 8.05 m".
+#[test]
+fn the_lamps_that_matter_most_are_kept_and_none_blinks() {
+    let street = || -> Vec<RoomLight> { (0..40).map(|i| RoomLight::point(Vec3::new(i as f32 * 2.0, 1.0, 3.0), [1.0, 0.5, 0.2], if i == 39 { 60.0 } else { 6.0 }, 8.0)).collect() };
+    let mut few = street();
+    keep_lamps(&mut few, Vec3::ZERO, 40);
+    assert!(few.iter().zip(street()).all(|(a, b)| (a.pos, a.intensity) == (b.pos, b.intensity)), "as many as may be shine as they are");
+    // What each shines with, by its place in the street, seen from `x` metres along it.
+    let from = |x: f32| {
+        let mut kept = street();
+        keep_lamps(&mut kept, Vec3::new(x, 1.0, 0.0), 8);
+        assert_eq!(kept.len(), 8);
+        let mut out = [0.0f32; 40];
+        kept.iter().for_each(|l| out[(l.pos.x / 2.0).round() as usize] = l.intensity);
+        out
+    };
+    let near = from(20.0);
+    assert_eq!((near[10], near[0], near[30]), (6.0, 0.0, 0.0), "{near:?}");
+    assert!(from(60.0)[39] > 6.0, "a far one that is ten times as bright counts for more");
+    let mut last = from(0.0);
+    for step in 1..1200 {
+        let now = from(step as f32 * 0.05);
+        for i in 0..39 {
+            assert!((now[i] - last[i]).abs() <= 0.6, "lamp {i} went from {} to {} at {} m", last[i], now[i], step as f32 * 0.05);
+        }
+        last = now;
+    }
+}
+
 /// AN EFFECT FACES THE WAY IT IS PLAYED, on a planet's side as well as aboard: its own up is the ground's
 /// up there, its third number goes along, and what stands on the home is lit where the home is drawn.
 /// Seen red 2026-12-23 with its sides swapped: "[-1, 0, 0] is not [1, 0, 0]".

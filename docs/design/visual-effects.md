@@ -125,7 +125,10 @@ Both, because each answers a different question:
   saves some), and the light of their lamps on the street 1 ms. Two hours earlier, before that tone curve and
   the day's other changes, the same places took 17.5 and 17.6 ms without the row, and 22.7 and 19.2 with it.
 - **Fifty at once,** by the gate, on top of the row (in the earlier version): fires (flames alone) 0.03 ms; shields 0.5 ms and the light
-  of their fifty lamps 6.4; campfires 0.5 ms and their lamps 11. A lamp costs far more than what it belongs to.
+  of their fifty lamps 6.4; campfires 0.5 ms and their lamps 11. A lamp costs far more than what it belongs to,
+  so each level says how many of the effects' lamps light the place at once: 64 at Full, 8 at Light, the ones that
+  light it round you best, the last of them dim (`lamps` in `data/gui/effect_levels.json`, `effect_player::keep_lamps`).
+  Measured with that limit, by night in the middle of the row: fifty campfires add 4.5 ms at Full and 1.0 at Light.
 - **Looks:** cartoon 0.17 ms, sketch 0.19, night glasses 0.67, painted 0.87.
 - **More than 256 lamps and every pixel asks every lamp.** The first boot added the effects' lamps after the list
   was cut to 256, and the same street took 47.4 ms. The nearest 256 are kept now, theirs among them

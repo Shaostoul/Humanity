@@ -413,6 +413,22 @@ struct Playing {
     from: (u64, u64),
 }
 
+/// Keeps the `most` lamps that light the place round `eye` best (Settings, Graphics, Effects). One that is only
+/// just among them is dim, and grows as it counts for more, so that none goes on or off as you walk past.
+pub fn keep_lamps(lamps: &mut Vec<RoomLight>, eye: Vec3, most: usize) {
+    if lamps.len() <= most {
+        return;
+    }
+    let worth = |l: &RoomLight| l.intensity * Vec3::from(l.color).max_element() / (1.0 + l.pos.distance_squared(eye));
+    lamps.sort_by(|a, b| worth(b).total_cmp(&worth(a)));
+    let line = worth(&lamps[most]);
+    lamps.truncate(most);
+    for l in lamps {
+        // Whole from half as much again as the first that is left out.
+        l.intensity *= ((worth(l) / line.max(1.0e-9) - 1.0) * 2.0).clamp(0.0, 1.0);
+    }
+}
+
 /// How long the lights of an effect that is ended take to go out.
 const FADE_S: f32 = 0.4;
 

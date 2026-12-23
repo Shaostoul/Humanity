@@ -23290,7 +23290,7 @@
     "effects_level_hint": "Draws the effects this way from now on.",
     "effects_says": {
       "full": "Every particle, and smoke and flames fade softly into the walls and floor behind them, and blasts and hot air bend the picture. On an RTX 4070 a whole street of effects takes about 0.1 ms a frame, and the light they throw on it 1 to 2 ms more.",
-      "light": "Half as many particles, so rain and smoke look thinner, and smoke is cut off along a line where it meets a wall, and nothing bends the picture. In thick smoke or rain that is about half the work for the graphics card; the light they throw costs the same."
+      "light": "Half as many particles, so rain and smoke look thinner, and smoke is cut off along a line where it meets a wall, and nothing bends the picture. Only the 8 lights that matter most round you shine on the walls and floor. In thick smoke or rain that is about half the work for the graphics card, and among many fires their light costs it about a quarter."
     },
     "far_gardens": "Far gardens",
     "far_gardens_hint": "A garden's plants are drawn as 3D models only near you. On: farther out its trees and bushes go on as pictures of themselves, taken from many directions while the world loads and lit like the real ones, so the gardens along the ship's floor keep their orchards. Off: farther out, a garden is its soil and beds only.",
