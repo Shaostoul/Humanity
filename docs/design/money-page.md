@@ -23,13 +23,27 @@ serves the website itself, and on GitHub Pages, without an nginx change.
 From the top, a visitor sees:
 
 1. **Now.** What comes in and what goes out in an ordinary month, and one sentence comparing them.
-2. **Regular costs and income.** One row each: what it is, who is paid, how much, how often (month or
-   year), when it is next due. A yearly bill also shows what it comes to a month.
-3. **History.** Every payment made or received, newest first, by month, with each month's totals.
-4. **The coin.** What the owner gets from it and holds, with its notice first, then the coin checker's
+2. **Costs**, then **income**: one bar for each company or way of giving (next section).
+3. **The coin.** What the owner gets from it and holds, with its notice first, then the coin checker's
    facts about it. Its own part, with its own totals.
 
 A server whose owner publishes nothing shows no Money part at all.
+
+### How it looks: bars that open in steps
+
+> The operator, 2026-12-22: "Maybe it could visually be, one bar is for namecheap with the totals. Then
+> expanded once it shows the costs coming up. Then expanded again goes into dates/amounts of all the
+> transactions?"
+
+| The bar is | It shows |
+|---|---|
+| Closed | The name, what it comes to in an ordinary month, and the total so far. Its filled length is its share of all costs (or of all income). |
+| Opened once | What is coming up: each regular item under that name, its amount, how often, and when it is next due, soonest first. |
+| Opened again | Every past payment, newest first, with its date and amount, by month with totals. Corrected lines are marked. |
+
+The numbers are always written, never shown by length or colour alone. A line that belongs to no regular
+item still sits under its company. Every step opens by keyboard, touch and screen reader, and a link can
+open the page with one bar already open.
 
 ## The data
 
