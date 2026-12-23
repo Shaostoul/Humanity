@@ -589,19 +589,81 @@ fn a_faster_clock_lets_no_more_out_in_a_real_hour() {
     assert!(!h.clock_runs(sealing::Now { day: 61.0, clock_speed: 1.0 }), "a patched hole lets nothing out at any speed");
 }
 
-/// WHAT IT COSTS one who joins a world holed long ago: all of it worked out at once, both rings.
+thread_local! {
+    /// How often this test had the holes of a ring, or what is working on it, worked out.
+    pub(super) static WORKED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// WHAT IT COSTS one who joins a world holed long ago: all of it worked out at once, both rings. What its holes draw and
+/// what still works are worked out when one of them changes or the pressure moves, not again for every quarter hour, so
+/// the longest lists a server may send stop the game for a moment and not for a minute (BUG-693). Seen red 2026-12-22 with
+/// nothing carried from one quarter hour to the next: "1 holes and 0 failures were worked out 23044 times in 30 days".
 #[test]
 fn a_long_holed_ring_is_worked_out_quickly() {
     let m = model();
-    for (days, holes) in [(30.0, 1), (30.0, 10), (1000.0, 1)] {
+    let hull = m.hull.as_ref().expect("the ship's parts");
+    let parts: Vec<&str> = hull.part_ids().filter(|p| !p.starts_with("ring-")).collect();
+    let kinds: Vec<&FailureKind> = m.data.failures.iter().collect();
+    for (days, holes, failures) in [(30.0, 1, 0), (30.0, 10, 0), (730.0, 1, 1), (730.0, sealing::MOST_HOLES, MOST_EVENTS)] {
         let mut ship = ShipAir::default();
-        ship.set_holes((0..holes).map(|i| hole(i + 1, &format!("hall-1-{}", i + 1), 4.0, 50.0, None, 1.0)).collect());
+        ship.set_holes((0..holes).map(|i| hole(i as u32 + 1, parts[i % parts.len()], 0.01, 50.0, None, 1.0)).collect());
+        ship.set_events((0..failures).map(|i| AirEvent { kind: kinds[i % kinds.len()].id.clone(), ring: i % 2, began: 50.0, mended: None }).collect());
         let start = std::time::Instant::now();
+        WORKED.with(|n| n.set(0));
         m.advance(&mut ship, 50.0 + days);
-        let ms = start.elapsed().as_secs_f64() * 1000.0;
-        println!("{holes} holes open {days} days: {ms:.0} ms, unoptimised; {:.1} kPa", m.pressure_kpa(&ship.rings[0]));
-        assert!(ship.rings.iter().all(|r| r.co2_g_m3.is_finite() && m.pressure_kpa(r) >= 0.0) && ms < 20_000.0);
+        let (ms, worked) = (start.elapsed().as_secs_f64() * 1000.0, WORKED.with(|n| n.get()));
+        println!("{holes} holes and {failures} failures for {days} days: {ms:.0} ms, worked out {worked} times; {:.1} kPa", m.pressure_kpa(&ship.rings[0]));
+        assert!(ship.rings.iter().all(|r| r.co2_g_m3.is_finite() && m.pressure_kpa(r) >= 0.0));
+        assert!(worked < 2_000, "{holes} holes and {failures} failures were worked out {worked} times in {days} days");
     }
+}
+
+/// WORKED OUT IN ONE GO, OR EACH QUARTER HOUR ON ITS OWN, IT IS THE SAME AIR to the last digit: through holes made, patched
+/// and told of another clock speed in the middle of a quarter hour, two of them in one hall, and through failures that
+/// are mended at once and little by little.
+#[test]
+fn one_long_catch_up_is_the_same_as_many_short_ones() {
+    let m = model();
+    let holes = vec![
+        Hole { speeds: vec![(50.31, 1.0), (52.007, 24.0), (52.013, 72.0), (54.4, 1.0)], ..hole(1, "hall-1-5", 4.0, 50.31, None, 1.0) },
+        hole(2, "hall-1-5", 1.0, 51.2, Some(53.777), 1.0),
+        hole(3, "strip-1-9", 16.0, 51.9, Some(55.01), 1.0),
+        hole(4, "hall-2-3", 0.25, 52.5, None, 1.0),
+    ];
+    let failed = |kind: &str, ring: usize, began: f64, mended: Option<f64>| AirEvent { kind: kind.into(), ring, began, mended };
+    let events = vec![failed("lamps_out", 0, 50.6, Some(54.123)), failed("crop_failure", 0, 51.05, Some(52.2)), failed("condensers_down", 1, 53.3, None)];
+    let start = |holes: &Vec<Hole>| {
+        let mut ship = ShipAir::default();
+        ship.set_holes(holes.clone());
+        ship.set_events(events.clone());
+        m.advance(&mut ship, 50.0);
+        ship
+    };
+    let (mut long, mut short) = (start(&holes), start(&holes));
+    m.advance(&mut long, 57.0);
+    (1..=7 * 96).for_each(|q| assert!(m.advance(&mut short, 50.0 + f64::from(q) / SLICES_A_DAY)));
+    assert!(long.rings[0].missing_kpa > 1.0, "nothing went out: {:?}", long.rings[0]);
+    assert_eq!(long.rings, short.rings, "in one go, and quarter by quarter");
+}
+
+/// A SERVER'S LIST IS TAKEN NO LONGER THAN ONE OF OURS KEEPS, and what cannot be worked with is left out of it. A hole's
+/// clock may change any number of times: the last speed is always the one it goes by. Seen red 2026-12-22 with neither
+/// list cut short: "left: (1000, 998, 3), right: (64, 256, 3)".
+#[test]
+fn a_game_takes_no_longer_a_list_than_a_server_keeps() {
+    let mut ship = ShipAir::default();
+    ship.set_events(vec![AirEvent { kind: "lamps_out".into(), ring: 0, began: 1.0, mended: None }; 1_000]);
+    let mut s = sealing::Sealing::default();
+    let mut holes: Vec<Hole> = (0..1_000).map(|i| hole(i + 1, "hall-1-5", 1.0, 1.0, None, 1.0)).collect();
+    holes[0].m2 = f64::INFINITY;
+    holes[1].speeds.clear();
+    s.set_ship_holes(holes);
+    assert_eq!((ship.events.len(), s.holes.len(), s.holes[0].id), (MOST_EVENTS, sealing::MOST_HOLES, 3));
+    let mut h = hole(1, "hall-1-5", 1.0, 1.0, None, 1.0);
+    for day in 2..1_000 {
+        assert!(h.clock_runs(sealing::Now { day: f64::from(day), clock_speed: f64::from(day) }));
+    }
+    assert!(h.makes_sense() && h.speeds.len() == sealing::MOST_SPEEDS && h.speeds.last() == Some(&(999.0, 999.0)), "{} speeds", h.speeds.len());
 }
 
 /// What the Colony page's card is told: a ring with nothing wrong is good, and what its plants take

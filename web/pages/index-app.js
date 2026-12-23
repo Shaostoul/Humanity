@@ -229,8 +229,9 @@
       if (!state.idx) { box.appendChild(el('span', 'fd-r-none', T('front_door.search_loading'))); return null; }
       var r = FD.search(state.idx, q);
       group(box, 'front_door.search_howtos', r.howtos.map(function (h) { return resultLink('/how-to#' + encodeURIComponent(h.id), h.title, h.summary, '', 'front_door.result_hint'); }));
-      group(box, 'front_door.search_planned', r.planned.map(function (h) { return resultLink('/how-to', h.title, h.summary, 'fd-r-planned', 'front_door.planned_hint'); }));
+      // What is written comes before what is only planned: someone may be bleeding.
       group(box, 'front_door.search_library', r.docs.map(function (d) { return resultLink('/library#' + d.slug, d.title, d.where, '', 'front_door.result_hint'); }));
+      group(box, 'front_door.search_planned', r.planned.map(function (h) { return resultLink('/how-to', h.title, h.summary, 'fd-r-planned', 'front_door.planned_hint'); }));
       if (!r.howtos.length && !r.planned.length && !r.docs.length) box.appendChild(el('span', 'fd-r-none', T('front_door.search_none', { q: q })));
       var more = el('a', 'fd-r-more', T('front_door.search_more', { q: q }));
       more.setAttribute('href', '/library?q=' + encodeURIComponent(q));

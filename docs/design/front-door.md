@@ -562,10 +562,21 @@ is dying", "basil" and "plant dying" found no guide. Four things were missing:
   opens at the section that answers the most of what was typed.
 
 **A person in danger (2026-12-22).** Every word typed must be answered, which is right for a jar lid and wrong for
-"my husband wants to die": no guide says "husband". So `alone` in `search_words.json` holds rows of words that a
-person is in danger (wanting to die, not breathing, a heart attack, an overdose, bleeding badly). When one is typed, the
-rest of the sentence is not looked for, and the first row that is typed decides. It is only for danger to a person. It
-errs on the safe side: "I don't want to live in the city" also shows the guide on mental health. The row `someone` lets
+"my husband wants to die": no guide says "husband". So `alone` in `search_words.json` holds rows of lines that say a
+person is in danger (not breathing, bleeding badly, an overdose, wanting to die), one danger to a row. When a line fits what was
+typed, the rest of the sentence is not looked for, and the first row that fits decides, so what cannot wait a minute stands
+above the rest. It is only for danger to a person. It errs on the safe side: "I don't want to live in the city" also shows the guide on
+mental health.
+
+People write a danger in too many ways to list each. So a line may say several: `...` is any words or none, `took/taken` is
+either, `someone` is any word of `people` in the same file, and apostrophes do not count. "someone ... collapsed" fits "my nan has
+collapsed in the kitchen" and not "the greenhouse roof collapsed". Three readers (fresh Claude agents, not people) who had not seen the rows wrote 483 sentences of danger
+and 350 everyday searches. With one phrase to a line the rows understood 41 of the second reader's 161; as they are now, 131 of the
+third's 161 before those were looked at, and 1 of the third's 150 everyday searches set one off. The sentences are
+`tests/fixtures/danger-search-cases.json`, held to in both apps. The next step up, a guess at the meaning when no line fits, is not
+built.
+
+The row `someone` in `same` lets
 "my wife" or "my baby" find what a guide says of someone. A language's own list brings its own `alone`.
 
 Chinese has one, of 14 kinds of danger. A Chinese phrase is found anywhere in a sentence, so its rows are longer: one that

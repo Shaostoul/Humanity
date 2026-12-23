@@ -310,12 +310,12 @@
       z-index: var(--z-page-float);
       box-shadow: 0 -4px 16px rgba(0,0,0,0.3);
     }
-    /* On a touch screen the footer's tab is a finger's size and stands centred on the strip (or on the
-       open footer): the bar stands above it, so neither button lies under the tab (2026-11-27,
+    /* On a touch screen the footer's tab is a finger's size: the bar stands above it wherever the tab reaches
+       up over the page (--hos-tab-over, shell.js), so neither button lies under the tab (2026-11-27,
        docs/design/phone-tester-path.md). The list's rows are a finger tall there too (2026-12-20: the
        app's 28 px row, kept on a mouse, left the AI row, a button, 28 tall). */
     @media (pointer: coarse) {
-      #settings-action-bar { bottom: calc(var(--hos-bottom-h, 0px) + var(--touch-target)); }
+      #settings-action-bar { bottom: calc(var(--hos-bottom-h, 0px) + var(--hos-tab-over, var(--touch-target))); }
       .s-nav { min-height: var(--touch-target); }
     }
     /* Danger zone: the row's words in the danger colour (its buttons are the shared danger button). */

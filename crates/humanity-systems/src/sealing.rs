@@ -661,6 +661,12 @@ pub enum Maker {
     Person,
 }
 
+/// The most holes in its ship a world keeps, and the most a game takes from its server.
+pub const MOST_HOLES: usize = 256;
+
+/// The most speeds of the clock a hole keeps. Past that a new one is written over the last.
+pub const MOST_SPEEDS: usize = 64;
+
 /// One hole: a few dozen bytes, whatever it looks like.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Hole {
@@ -708,6 +714,7 @@ impl Hole {
     pub fn clock_runs(&mut self, now: Now) -> bool {
         let news = self.mended.is_none() && self.speeds.last().is_some_and(|s| s.1 != now.clock_speed);
         if news {
+            self.speeds.truncate(MOST_SPEEDS - 1);
             self.speeds.push((now.day, now.clock_speed));
         }
         news
@@ -715,7 +722,7 @@ impl Hole {
 
     /// Whether every number in it can be worked with: one that came from a server may be anything.
     pub fn makes_sense(&self) -> bool {
-        self.m2 > 0.0 && self.m2.is_finite() && !self.speeds.is_empty() && self.speeds.iter().all(|s| s.0.is_finite() && (0.01..=1.0e6).contains(&s.1))
+        self.m2 > 0.0 && self.m2.is_finite() && (1..=MOST_SPEEDS).contains(&self.speeds.len()) && self.speeds.iter().all(|s| s.0.is_finite() && (0.01..=1.0e6).contains(&s.1))
     }
 }
 
@@ -823,8 +830,11 @@ impl Sealing {
         true
     }
 
-    /// Take `holes` as all of the ship's: what its world's server keeps, or a save.
-    pub fn set_ship_holes(&mut self, holes: Vec<Hole>) {
+    /// Take `holes` as all of the ship's: what its world's server keeps, or a save. The first `MOST_HOLES` that can be
+    /// worked with, since a server that sends more is not one of ours.
+    pub fn set_ship_holes(&mut self, mut holes: Vec<Hole>) {
+        holes.retain(|h| h.hull == SHIP && h.makes_sense());
+        holes.truncate(MOST_HOLES);
         if self.holes.iter().filter(|h| h.hull == SHIP).eq(&holes) {
             return;
         }

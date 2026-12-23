@@ -6,22 +6,18 @@
 //! `engine::net_route` routes the messages here.
 
 use humanity_core::hot_reload::data_store::DataStore;
-use humanity_systems::sealing::{self, SHIP};
+use humanity_systems::sealing;
 use humanity_systems::ship_air;
 
-/// The most events, and the most holes, a game takes from a server: past this the server is not one of ours.
-const MOST_EVENTS: usize = 256;
-
 fn list<T: serde::de::DeserializeOwned>(v: &serde_json::Value) -> Vec<T> {
-    v.as_array().map(|a| a.iter().take(MOST_EVENTS).filter_map(|e| serde_json::from_value(e.clone()).ok()).collect()).unwrap_or_default()
+    v.as_array().map(|a| a.iter().filter_map(|e| serde_json::from_value(e.clone()).ok()).collect()).unwrap_or_default()
 }
 
-/// What the server says has failed, and where the ship is holed (nothing where it says neither).
+/// What the server says has failed, and where the ship is holed (nothing where it says neither). Each takes no longer
+/// a list than a server of ours keeps.
 fn take(data: &DataStore, v: &serde_json::Value) {
     ship_air::set_events(data, list(&v["events"]));
-    let mut holes: Vec<sealing::Hole> = list(&v["holes"]);
-    holes.retain(|h| h.hull == SHIP && h.makes_sense());
-    sealing::with(data, |s| s.set_ship_holes(holes));
+    sealing::with(data, |s| s.set_ship_holes(list(&v["holes"])));
 }
 
 /// A welcome: what has failed here so far (nothing from a relay that sends none).
@@ -51,7 +47,7 @@ mod tests {
     use super::*;
     use crate::relay::handlers::{game_state::GameWorld, ship_air_events};
     use humanity_core::ecs::systems::System;
-    use humanity_systems::sealing::{Cause, Hull, Maker};
+    use humanity_systems::sealing::{Cause, Hull, Maker, SHIP};
     use humanity_systems::ship_air::{ShipAir, ShipAirModel, ShipAirSystem, HOME_RING, MODEL_KEY, STATE_KEY};
     use humanity_systems::time::GameTime;
     use std::sync::Mutex;
