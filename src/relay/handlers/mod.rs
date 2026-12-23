@@ -3,6 +3,8 @@
 
 pub mod account_erase;
 pub mod announce;
+/// One attack on the ship for everybody in the shared world (2026-12-23).
+pub mod attacks;
 pub mod broadcast;
 pub mod chat_gate;
 pub mod chat_rate;

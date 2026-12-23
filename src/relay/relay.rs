@@ -313,6 +313,9 @@ pub struct RelayState {
     pub solana: crate::relay::api_v2_solana::Nodes,
     /// Server-authoritative game world state.
     pub game_world: RwLock<GameWorld>,
+    /// The attacks on the shared world's ship, once their task runs (handlers/attacks.rs). Never take the
+    /// world's lock while holding this one.
+    pub attacks: tokio::sync::Mutex<Option<super::handlers::attacks::ShipAttacks>>,
     /// Maximum concurrent WebSocket connections (from config or default).
     pub max_connections: usize,
     /// How long a disconnected player keeps their place in the world before
@@ -498,6 +501,7 @@ impl RelayState {
             features,
             solana: crate::relay::api_v2_solana::Nodes::from_env(),
             game_world: RwLock::new(game_world),
+            attacks: Default::default(),
             live: crate::relay::live::LiveRegistry::new(),
             max_connections,
             reconnect_grace: std::time::Duration::from_secs(reconnect_grace_secs),
@@ -4094,6 +4098,11 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             // Building in the shared world (ship homes 5 and 5b): pieces built, taken down, a frame's list asked for again, a permit checked.
                             Some(kind @ ("game_build" | "game_unbuild" | "game_pieces_request" | "game_permit_check")) => {
                                 super::handlers::shared_build::handle(&state_clone, &my_key_for_recv, kind, &raw).await;
+                                continue;
+                            }
+                            // In an attack on the ship: at work somewhere, or stopped (2026-12-23, handlers/attacks.rs).
+                            Some("game_attack_work") => {
+                                super::handlers::attacks::handle_work(&state_clone, &my_key_for_recv, &raw).await;
                                 continue;
                             }
                             // Where you live on the ship, and choosing a home while you hold none (ship homes increment 6, home_plots.rs).

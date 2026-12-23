@@ -137,14 +137,7 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
     put(store, data_dir, "crowd/creatures.ron", crate::engine::creature_ground::PARAMS_KEY, crate::engine::creature_ground::params_from_ron);
     // When the ship is attacked, by what and where (alien invasions rung 2, 2026-12-22).
     {
-        use humanity_systems::attacks::{Schedule, Ways, SCHEDULE_FILE, SCHEDULE_KEY, WAYS_FILE, WAYS_KEY};
-        put(store, data_dir, SCHEDULE_FILE, SCHEDULE_KEY, Schedule::from_ron);
-        put(store, data_dir, WAYS_FILE, WAYS_KEY, Ways::from_ron);
-        use humanity_systems::attack_jobs as jobs;
-        put(store, data_dir, jobs::FILE, jobs::KEY, jobs::Jobs::from_ron);
-        put(store, data_dir, jobs::CREW_FILE, jobs::CREW_KEY, jobs::crew_names);
-        use humanity_systems::attack_guns as guns;
-        put(store, data_dir, guns::FILE, guns::KEY, guns::Guns::from_ron);
+        humanity_systems::attacks::load(store, data_dir);
         // And how a hit feels (2026-12-23).
         use humanity_systems::hit_feel as feel;
         put(store, data_dir, feel::FILE, feel::KEY, feel::HitFeel::from_ron);

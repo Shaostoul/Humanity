@@ -20,8 +20,9 @@ use humanity_core::ecs::components::{Controllable, Wallet};
 use humanity_core::hot_reload::data_store::DataStore;
 use serde::{Deserialize, Serialize};
 
-use crate::attacks::{Attack, Attacks, Sound, Stage, Way, Ways};
-use crate::{attack_guns, notices, skills, words};
+use crate::attack_news::News;
+use crate::attacks::{Attack, AttackGround, Attacks, Sound, Stage, Way, Ways, Who};
+use crate::{attack_guns, notices, words};
 
 /// data/attacks/jobs.ron and its key in the data store.
 pub const FILE: &str = "attacks/jobs.ron";
@@ -35,6 +36,12 @@ const HEARD_EVERY_S: f32 = 1.1;
 /// before they are gone, metres, so nobody vanishes in front of anybody.
 const RESTS_S: f32 = 60.0;
 const UNSEEN_M: f32 = 25.0;
+/// How near the inside of a door, one of the hurt, or a gun's cabinet somebody has to stand to work there, metres.
+const DOOR_M: f32 = 2.2;
+const PATIENT_M: f32 = 1.9;
+const CABINET_M: f32 = 1.6;
+/// How far past the middle of a door is still in its doorway, and so inside, metres.
+const DOORWAY_M: f32 = 0.3;
 
 /// Settings > Gameplay > Fighting (data/gameplay/levels.json, `fighting`). So far it decides how a
 /// broken door is mended, how the hurt are treated and whether a guard gun has to be looked after.
@@ -212,7 +219,8 @@ pub struct Hurt {
 }
 
 /// Where a job is done.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Target {
     /// At a way in's door.
     Door(String),
@@ -223,13 +231,14 @@ pub enum Target {
     Gun(String),
 }
 
-/// The work the person is at.
-#[derive(Debug, Clone, PartialEq)]
+/// The work somebody is at.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Work {
     pub at: Target,
     pub job: String,
     pub done_s: f32,
     /// Seconds until it is heard again.
+    #[serde(skip)]
     heard_in_s: f32,
 }
 
@@ -240,11 +249,41 @@ fn next<'a>(steps: impl Iterator<Item = &'a Job>, done: u32) -> Option<&'a Job> 
     all.get((done as usize).min(all.len().checked_sub(1)?)).copied()
 }
 
-/// What can be done at `target` now, if anything. Somebody marked out of a drill can do nothing at the
-/// door, or its gun, until their time is up. They can help the hurt.
-pub fn offer<'a>(a: &Attacks, jobs: &'a Jobs, ways: &Ways, target: &Target, mode: Fighting) -> Option<&'a Job> {
+/// Where one of the hurt sits: the way's seat, on its floor.
+pub fn seat_of(ground: &AttackGround, ways: &Ways, h: &Hurt) -> Option<Vec3> {
+    let way = ways.get(&h.way)?;
+    ground.at(way, *way.seats.get(h.seat)?)
+}
+
+/// Are `feet` near enough to `target` to work there? `more_m` metres further is still near enough: a server
+/// hears a little late where somebody is. Which way they look is their own game's to ask.
+pub fn near(a: &Attacks, ways: &Ways, guns: Option<&attack_guns::Guns>, ground: &AttackGround, target: &Target, feet: Vec3, more_m: f32) -> bool {
+    let flat = |v: Vec3| glam::Vec2::new(v.x, v.z);
+    let by = |p: Option<Vec3>, reach_m: f32| p.is_some_and(|p| (p.y - feet.y).abs() < 1.0 + more_m && flat(p - feet).length() < reach_m + more_m);
     match target {
-        Target::Door(_) | Target::Gun(_) if a.out_s > 0.0 => None,
+        Target::Door(id) => ways.get(id).is_some_and(|way| {
+            // On the inside: the door stands between them and where the attackers do.
+            let within = |d: Vec3, o: Vec3| flat(feet - d).dot(flat(o - d).normalize_or_zero()) < DOORWAY_M;
+            by(ground.at(way, way.inside), DOOR_M) && matches!((ground.at(way, way.door), ground.at(way, way.outside)), (Some(d), Some(o)) if within(d, o))
+        }),
+        Target::Hurt(name) => a.hurt.iter().find(|h| h.name == *name).is_some_and(|h| by(seat_of(ground, ways, h), PATIENT_M)),
+        Target::Gun(id) => guns.and_then(|g| g.get(id)).is_some_and(|g| by(ways.get(&g.way).and_then(|w| ground.at(w, g.stand)), CABINET_M)),
+    }
+}
+
+/// What `who` can do at `target` now, if anything. Somebody marked out of a drill can do nothing at the
+/// door, or its gun, until their time is up. They can help the hurt. Any number of people can brace one door;
+/// anything else is one person's at a time.
+pub fn offer<'a>(a: &Attacks, who: Who, jobs: &'a Jobs, ways: &Ways, target: &Target, mode: Fighting) -> Option<&'a Job> {
+    let job = there(a, who, jobs, ways, target, mode)?;
+    let taken = || a.at_work().any(|(w, work)| w != who && work.at == *target) || a.part(who).work.is_none() && a.busy.contains(target);
+    (matches!(job.does, Does::Brace { .. }) || !taken()).then_some(job)
+}
+
+/// What there is to do at `target` now, whoever else is at it.
+fn there<'a>(a: &Attacks, who: Who, jobs: &'a Jobs, ways: &Ways, target: &Target, mode: Fighting) -> Option<&'a Job> {
+    match target {
+        Target::Door(_) | Target::Gun(_) if a.part(who).out_s > 0.0 => None,
         Target::Gun(id) => match a.now.as_ref()?.guns.get(id) {
             None => jobs.at_a_gun(Does::SwitchOn).next(),
             Some(g) if mode == Fighting::Realistic && g.jammed => next(jobs.at_a_gun(Does::Clear), g.steps),
@@ -284,20 +323,24 @@ pub fn braces(now: &Attack, jobs: &Jobs) -> u32 {
 /// Is there a plate on the frame of `way`'s broken door: from the step that puts one there until it is mended.
 pub fn plated(a: &Attacks, jobs: &Jobs, way: &str, mode: Fighting) -> bool {
     let Some(b) = a.broken.iter().find(|b| b.way == way) else { return false };
-    let at_it = a.work.as_ref().filter(|w| w.at == Target::Door(way.to_string())).map(|w| w.job.as_str());
-    jobs.mending(mode).enumerate().any(|(i, j)| j.plate && ((i as u32) < b.steps || at_it == Some(j.id.as_str())))
+    let door = Target::Door(way.to_string());
+    // Whoever is at it in a server's world, it is the next step they are at.
+    let doing = |i: usize, j: &Job| a.at_work().any(|(_, w)| w.at == door && w.job == j.id) || a.busy.contains(&door) && i as u32 == b.steps;
+    jobs.mending(mode).enumerate().any(|(i, j)| j.plate && ((i as u32) < b.steps || doing(i, j)))
 }
 
-/// The Use key at `target`: start what can be done there. False when there is nothing.
-pub fn start(a: &mut Attacks, jobs: &Jobs, ways: &Ways, target: &Target, mode: Fighting) -> bool {
-    let Some(job) = offer(a, jobs, ways, target, mode) else { return false };
-    a.work = Some(Work { at: target.clone(), job: job.id.clone(), done_s: 0.0, heard_in_s: 0.0 });
+/// The Use key at `target`: `who` starts what can be done there. False when there is nothing.
+pub fn start(a: &mut Attacks, who: Who, jobs: &Jobs, ways: &Ways, target: &Target, mode: Fighting) -> bool {
+    let Some(job) = offer(a, who, jobs, ways, target, mode) else { return false };
+    a.part_mut(who).work = Some(Work { at: target.clone(), job: job.id.clone(), done_s: 0.0, heard_in_s: 0.0 });
     true
 }
 
 /// Pressed again, or stepped away.
-pub fn stop(a: &mut Attacks) {
-    a.work = None;
+pub fn stop(a: &mut Attacks, who: Who) {
+    if let Some(p) = a.people.get_mut(&who) {
+        p.work = None;
+    }
 }
 
 /// The door gave: up to `count` of the crew who were at it are hurt, and taken to the way's seats;
@@ -327,9 +370,7 @@ pub(crate) fn hurt_some(a: &mut Attacks, way: &Way, count: u32, acting: bool, da
     for (i, h) in new.iter_mut().enumerate() {
         h.medic_in_s = (before + i + 1) as f64 * jobs.medic_min * 60.0;
     }
-    let who: Vec<String> = new.iter().map(|h| words::aside(&h.name, words::t_dyn(says(jobs, &h.hurt)))).collect();
-    let key = if acting { "attack.drill_hurt" } else { "attack.hurt_some" };
-    notices::world(data, words::tf(key, &[("who", &words::list_and(&who)), ("place", &words::t_dyn(&way.hurt_place))]));
+    a.news.push((None, News::Hurt { way: way.id.clone(), who: new.iter().map(|h| (h.name.clone(), h.hurt.clone())).collect(), acting }));
     a.hurt.extend(new);
 }
 
@@ -342,15 +383,16 @@ pub fn says<'a>(jobs: &'a Jobs, hurt: &str) -> &'a str {
     jobs.hurts.iter().find(|k| k.id == hurt).map_or("", |k| k.says.as_str())
 }
 
-/// The hurt wait, are seen to by the medics in their turn, rest and are gone. `feet` is where the person is.
-/// Whoever only plays the hurt gets up when the drill is over, all but somebody the person has begun to
+/// The hurt wait, are seen to by the medics in their turn, rest and are gone. `people` are everybody aboard.
+/// Whoever only plays the hurt gets up when the drill is over, all but somebody a person has begun to
 /// treat and is still near: that goes on to its end.
-pub(crate) fn wait(a: &mut Attacks, seat: impl Fn(&Hurt) -> Option<Vec3>, feet: Option<Vec3>, data: &DataStore, dt: f32) {
+pub(crate) fn wait(a: &mut Attacks, seat: impl Fn(&Hurt) -> Option<Vec3>, people: &[(Who, Vec3)], dt: f32) {
     let drill = a.now.as_ref().is_some_and(|n| n.drill);
-    let near = |h: &Hurt| matches!((feet, seat(h)), (Some(f), Some(s)) if f.distance(s) < UNSEEN_M);
+    let near = |h: &Hurt| seat(h).is_some_and(|s| people.iter().any(|(_, f)| f.distance(s) < UNSEEN_M));
+    let treated: Vec<Target> = a.at_work().map(|(_, w)| w.at.clone()).collect();
     for h in &mut a.hurt {
         if h.acting && !drill {
-            let begun = h.steps > 0 || a.work.as_ref().is_some_and(|w| w.at == Target::Hurt(h.name.clone()));
+            let begun = h.steps > 0 || treated.contains(&Target::Hurt(h.name.clone()));
             if !(h.well_s.is_none() && begun && near(h)) {
                 h.well_s = Some(0.0);
             }
@@ -361,7 +403,7 @@ pub(crate) fn wait(a: &mut Attacks, seat: impl Fn(&Hurt) -> Option<Vec3>, feet: 
                 h.medic_in_s -= dt as f64;
                 if h.medic_in_s <= 0.0 {
                     h.well_s = Some(RESTS_S);
-                    notices::world(data, words::tf("attack.medic_did", &[("who", &h.name)]));
+                    a.news.push((None, News::MedicDid(h.name.clone())));
                 }
             }
         }
@@ -369,13 +411,10 @@ pub(crate) fn wait(a: &mut Attacks, seat: impl Fn(&Hurt) -> Option<Vec3>, feet: 
     a.hurt.retain(|h| h.well_s.is_none_or(|s| s > 0.0) || near(h));
 }
 
-/// A step of the work under way, `dt` seconds of it.
-pub(crate) fn step(a: &mut Attacks, ways: &Ways, at: impl Fn(&Way) -> Option<Vec3>, mode: Fighting, world: &mut hecs::World, data: &DataStore, dt: f32) {
-    let Some(mut w) = a.work.take() else { return };
-    let Some(jobs) = data.get::<Jobs>(KEY) else { return };
-    // The door gave, it was mended, the medics came or the step is done: this is no longer what there is
-    // to do.
-    let Some(job) = offer(a, jobs, ways, &w.at, mode).filter(|j| j.id == w.job) else { return };
+/// `dt` seconds more of `w`, and the sound of it. The job, while it is still what there is to do there.
+fn go_on<'a>(a: &mut Attacks, who: Who, w: &mut Work, jobs: &'a Jobs, ways: &Ways, at: impl Fn(&Way) -> Option<Vec3>, mode: Fighting, dt: f32) -> Option<&'a Job> {
+    // The door gave, it was mended, the medics came or the step is done: there is something else to do now.
+    let job = offer(a, who, jobs, ways, &w.at, mode).filter(|j| j.id == w.job)?;
     w.done_s += dt;
     w.heard_in_s -= dt;
     if w.heard_in_s <= 0.0 {
@@ -388,45 +427,67 @@ pub(crate) fn step(a: &mut Attacks, ways: &Ways, at: impl Fn(&Way) -> Option<Vec
         };
         a.sounds.extend(way.and_then(|w| ways.get(w)).and_then(&at).map(|at| (Sound::Work(job.sound), at)));
     }
+    Some(job)
+}
+
+/// What `who` is at goes on, `dt` seconds of it, for as long as the server that decides says so: it is done
+/// when that says it is.
+pub(crate) fn play(a: &mut Attacks, who: Who, ways: &Ways, at: impl Fn(&Way) -> Option<Vec3>, mode: Fighting, data: &DataStore, dt: f32) {
+    let (Some(jobs), Some(mut w)) = (data.get::<Jobs>(KEY), a.part_mut(who).work.take()) else { return };
+    if let Some(job) = go_on(a, who, &mut w, jobs, ways, at, mode, dt) {
+        w.done_s = w.done_s.min(job.work_s);
+        a.part_mut(who).work = Some(w);
+    }
+}
+
+/// A step of all the work under way, `dt` seconds of it.
+pub(crate) fn step(a: &mut Attacks, ways: &Ways, at: impl Fn(&Way) -> Option<Vec3>, mode: Fighting, data: &DataStore, dt: f32) {
+    let all: Vec<Who> = a.at_work().map(|(who, _)| who).collect();
+    for who in all {
+        work(a, who, ways, &at, mode, data, dt);
+    }
+}
+
+fn work(a: &mut Attacks, who: Who, ways: &Ways, at: impl Fn(&Way) -> Option<Vec3>, mode: Fighting, data: &DataStore, dt: f32) {
+    let (Some(jobs), Some(mut w)) = (data.get::<Jobs>(KEY), a.part_mut(who).work.take()) else { return };
+    let Some(job) = go_on(a, who, &mut w, jobs, ways, at, mode, dt) else { return };
     if w.done_s < job.work_s {
-        a.work = Some(w);
+        a.part_mut(who).work = Some(w);
         return;
     }
 
     log::info!("Attack job {}: done at {:?}", job.id, w.at);
-    skills::practice(data, &job.practice, None);
     let acting = matches!(&w.at, Target::Hurt(name) if a.hurt.iter().any(|h| h.name == *name && h.acting));
-    if !acting {
-        pay(world, job.pays);
-    }
+    let last = match (&job.does, &w.at) {
+        (Does::Mend(_), _) => jobs.mending(mode).last().is_some_and(|j| j.id == job.id),
+        (Does::Treat(..), Target::Hurt(name)) => a.hurt.iter().find(|h| h.name == *name).is_some_and(|h| jobs.treating(&h.hurt, mode).last().is_some_and(|j| j.id == job.id)),
+        _ => false,
+    };
+    a.news.push((Some(who), News::Did { job: job.id.clone(), at: w.at.clone(), last, acting }));
     match (&job.does, &w.at) {
         (Does::Brace { adds, most }, Target::Door(way)) => {
             if let Some(now) = a.now.as_mut().filter(|n| n.way == *way) {
                 now.braced = (now.braced + adds).min(adds * *most as f32);
-                *now.did.entry(job.id.clone()).or_default() += 1;
+                *a.part_mut(who).did.entry(job.id.clone()).or_default() += 1;
             }
             // On with the next one, while there is room for it.
-            if offer(a, jobs, ways, &w.at, mode).is_some_and(|j| j.id == job.id) {
-                a.work = Some(Work { done_s: 0.0, ..w });
+            if offer(a, who, jobs, ways, &w.at, mode).is_some_and(|j| j.id == job.id) {
+                a.part_mut(who).work = Some(Work { done_s: 0.0, ..w });
             }
         }
         (Does::Mend(_), Target::Door(way)) => {
-            if jobs.mending(mode).last().is_some_and(|j| j.id == job.id) {
+            if last {
                 a.broken.retain(|b| b.way != *way);
-                let place = ways.get(way).map(|w| words::t_dyn(&w.place)).unwrap_or_default();
-                notices::world(data, words::tf("attack.you_mended", &[("place", &place), ("credits", &job.pays)]));
             } else if let Some(b) = a.broken.iter_mut().find(|b| b.way == *way) {
                 b.steps += 1;
             }
         }
         (Does::Treat(..), Target::Hurt(name)) => {
             let Some(h) = a.hurt.iter_mut().find(|h| h.name == *name) else { return };
-            if jobs.treating(&h.hurt, mode).last().is_some_and(|j| j.id == job.id) {
+            if last {
                 h.well_s = Some(RESTS_S);
-                let key = if acting { "attack.drill_treated" } else { "attack.you_treated" };
-                notices::world(data, words::tf(key, &[("who", name), ("credits", &job.pays)]));
-                if let Some(now) = a.now.as_mut() {
-                    *now.did.entry(TREATED.to_string()).or_default() += 1;
+                if a.now.is_some() {
+                    *a.part_mut(who).did.entry(TREATED.to_string()).or_default() += 1;
                 }
             } else {
                 h.steps += 1;
@@ -446,18 +507,18 @@ pub(crate) fn step(a: &mut Attacks, ways: &Ways, at: impl Fn(&Way) -> Option<Vec
                     now.guns.insert(id.clone(), attack_guns::switched_on(gun));
                 }
             }
-            *now.did.entry(job.id.clone()).or_default() += 1;
+            *a.part_mut(who).did.entry(job.id.clone()).or_default() += 1;
         }
         _ => {}
     }
 }
 
-/// The count of people treated, among what somebody did about an attack (`Attack::did`).
+/// The count of people treated, among what somebody did about an attack (`Part::did`).
 const TREATED: &str = "treated";
 
-/// An attack is over: thank the person for what they did about it, `did` jobs and `stopped`
+/// An attack is over: thank the person at this computer for what they did about it, `did` jobs and `stopped`
 /// attackers, and pay them (a drill pays nobody). Somebody who did nothing hears nothing of it.
-pub(crate) fn thank(did: &BTreeMap<String, u32>, stopped: usize, drill: bool, world: &mut hecs::World, data: &DataStore) {
+pub(crate) fn thank(did: &BTreeMap<String, u32>, stopped: u32, drill: bool, world: &mut hecs::World, data: &DataStore) {
     let Some(jobs) = data.get::<Jobs>(KEY) else { return };
     let mut said: Vec<String> = jobs.jobs.iter().filter(|j| !j.did.is_empty()).filter_map(|j| Some(words::t_dyn(&j.did).replace("{{n}}", &did.get(&j.id)?.to_string()))).collect();
     if let Some(n) = did.get(TREATED) {
@@ -477,7 +538,7 @@ pub(crate) fn thank(did: &BTreeMap<String, u32>, stopped: usize, drill: bool, wo
     notices::world(data, words::tf("attack.thanks", &[("did", &words::list_and(&said)), ("credits", &jobs.helped_pays)]));
 }
 
-fn pay(world: &mut hecs::World, credits: i64) {
+pub(crate) fn pay(world: &mut hecs::World, credits: i64) {
     for (w, _) in world.query_mut::<(&mut Wallet, &Controllable)>() {
         w.credits += credits;
     }

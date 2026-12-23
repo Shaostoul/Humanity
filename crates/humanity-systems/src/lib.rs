@@ -41,6 +41,9 @@ pub mod notices;
 /// What a person can do about an attack without fighting (alien invasions rung 3a, 2026-12-22).
 pub mod attack_guns;
 pub mod attack_jobs;
+/// What happened in one, for whoever it is for, and a server's word of it (rung 5a, 2026-12-23).
+pub mod attack_news;
+pub mod attack_told;
 /// What a blow does to the picture, the bodies and the ear (2026-12-23).
 pub mod hit_feel;
 /// An attack on the ship, from its warning to its end (alien invasions rung 2, 2026-12-22).

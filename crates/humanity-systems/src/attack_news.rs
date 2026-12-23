@@ -1,0 +1,94 @@
+//! WHAT HAPPENED IN AN ATTACK, for whoever it is for (alien invasions rung 5a, 2026-12-23;
+//! docs/design/alien-invasions.md, section 10). `attacks::AttackSystem` decides, and says each thing here once
+//! as it happens; a person's own game turns it into words, sounds, practice and pay (`tell`). In your own world
+//! that is the same game in the same step. A server sends it instead, and every game tells its own person in
+//! their own language.
+
+use std::collections::BTreeMap;
+
+use humanity_core::hot_reload::data_store::DataStore;
+use serde::{Deserialize, Serialize};
+
+use crate::attack_jobs::{self, Does, Jobs, Target};
+use crate::attacks::{AttackGround, Attacks, Outcome, Schedule, Sound, Way, Ways, SCHEDULE_KEY, WAYS_KEY};
+use crate::{notices, skills, words};
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum News {
+    /// One is coming: the row and the way in, and in how many seconds.
+    Warned { row: String, way: String, drill: bool, in_s: f32 },
+    /// The door gave, and these of the crew are hurt, each with how; in a drill they act it.
+    Hurt { way: String, who: Vec<(String, String)>, acting: bool },
+    /// The ship's medics have seen to somebody.
+    MedicDid(String),
+    /// The crew have mended a way in's door.
+    Mended(String),
+    /// It is over, and how it ended.
+    Over { way: String, drill: bool, how: Outcome },
+    /// You are marked out of a drill, for so many seconds.
+    Out(f32),
+    /// You have done a job; was it the last step of what there was to do there, and were they only acting?
+    Did { job: String, at: Target, last: bool, acting: bool },
+    /// What you did about one that is over: the jobs, and how many you stopped.
+    Thanks { did: BTreeMap<String, u32>, stopped: u32, drill: bool },
+}
+
+/// Tell the person at this computer.
+pub fn tell(a: &mut Attacks, news: &News, world: &mut hecs::World, data: &DataStore) {
+    let way = |id: &str| data.get::<Ways>(WAYS_KEY).and_then(|w| w.get(id));
+    let place = |id: &str| way(id).map(|w| words::t_dyn(&w.place).to_string()).unwrap_or_default();
+    let door = |w: &Way| data.get::<AttackGround>(AttackGround::KEY)?.at(w, w.door);
+    let jobs = data.get::<Jobs>(attack_jobs::KEY);
+    match news {
+        News::Warned { row, way: id, drill, in_s } => {
+            let sign = data.get::<Schedule>(SCHEDULE_KEY).and_then(|s| s.attacks.iter().find(|r| r.id == *row)).map(|r| words::t_dyn(&r.sign).to_string());
+            notices::world(data, if *drill {
+                words::tf("attack.drill_called", &[("place", &place(id)), ("n", &(in_s.round() as u32))])
+            } else {
+                words::tf("attack.warned", &[("sign", &sign.unwrap_or_default()), ("place", &place(id))])
+            });
+            a.sounds.extend(way(id).and_then(door).map(|at| (Sound::Alarm, at)));
+        }
+        News::Hurt { way: id, who, acting } => {
+            let Some(jobs) = jobs else { return };
+            let who: Vec<String> = who.iter().map(|(name, hurt)| words::aside(name, words::t_dyn(attack_jobs::says(jobs, hurt)))).collect();
+            let at = way(id).map(|w| words::t_dyn(&w.hurt_place).to_string()).unwrap_or_default();
+            let key = if *acting { "attack.drill_hurt" } else { "attack.hurt_some" };
+            notices::world(data, words::tf(key, &[("who", &words::list_and(&who)), ("place", &at)]));
+        }
+        News::MedicDid(who) => notices::world(data, words::tf("attack.medic_did", &[("who", who)])),
+        News::Mended(id) => notices::world(data, words::tf("attack.mended", &[("place", &place(id))])),
+        News::Over { way: id, drill, how } => {
+            a.sounds.extend(way(id).and_then(door).map(|at| (Sound::AllClear, at)));
+            let key = match (drill, how) {
+                (true, Outcome::Held) => "attack.drill_held",
+                (true, Outcome::Stopped) => "attack.drill_stopped",
+                (true, Outcome::Took) => "attack.drill_took",
+                (true, Outcome::Crew) => "attack.drill_crew",
+                (false, Outcome::Held) => "attack.over_held",
+                (false, Outcome::Stopped) => "attack.over_stopped",
+                (false, Outcome::Took) => "attack.over_took",
+                (false, Outcome::Crew) => "attack.over_crew",
+            };
+            notices::world(data, words::tf(key, &[("place", &place(id))]));
+        }
+        News::Out(s) => notices::world(data, words::tf("attack.you_are_out", &[("n", &(s.round() as u32))])),
+        News::Did { job, at, last, acting } => {
+            let Some(job) = jobs.and_then(|j| j.get(job)) else { return };
+            skills::practice(data, &job.practice, None);
+            if !acting {
+                attack_jobs::pay(world, job.pays);
+            }
+            match (&job.does, at) {
+                (Does::Mend(_), Target::Door(id)) if *last => notices::world(data, words::tf("attack.you_mended", &[("place", &place(id)), ("credits", &job.pays)])),
+                (Does::Treat(..), Target::Hurt(who)) if *last => {
+                    let key = if *acting { "attack.drill_treated" } else { "attack.you_treated" };
+                    notices::world(data, words::tf(key, &[("who", who), ("credits", &job.pays)]));
+                }
+                _ => {}
+            }
+        }
+        News::Thanks { did, stopped, drill } => attack_jobs::thank(did, *stopped, *drill, world, data),
+    }
+}

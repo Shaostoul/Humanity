@@ -89,9 +89,10 @@ pub(crate) fn at_cabinet(state: &EngineState, now: &Attack, ways: &Ways, ground:
 }
 
 /// Can whoever stands at `target` aim it themselves: is it a gun's cabinet, and is that gun on, if only resting?
+/// In a server's world nobody can yet (rung 5d): it guards by itself there.
 pub(crate) fn can_aim(a: &attacks::Attacks, target: &Target) -> bool {
     let Target::Gun(id) = target else { return false };
-    matches!(GunIs::of(a.now.as_ref().and_then(|n| n.guns.get(id))), GunIs::On | GunIs::Hot)
+    !a.told && matches!(GunIs::of(a.now.as_ref().and_then(|n| n.guns.get(id))), GunIs::On | GunIs::Hot)
 }
 
 /// The Use key at `target` with nothing to do to it: take a gun's controls. False when that is no gun to aim.

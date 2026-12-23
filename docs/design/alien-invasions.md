@@ -749,7 +749,7 @@ And three rules about being away:
 
 Each works by itself and is checked before the next. The first five use one attacker kind.
 
-**Built so far: rungs 1 to 3 (2026-12-22) and rung 4 (2026-12-23).** How they work is
+**Built so far: rungs 1 to 3 (2026-12-22), rung 4 and the first part of rung 5 (2026-12-23).** How they work is
 [creatures-and-combat.md](creatures-and-combat.md) sections 2.4, 2.7, 2.8 and 2.11.
 
 **Rung 2, the first attack.** Something came aboard in a crate of salvage in the mall's service yard.
@@ -888,16 +888,28 @@ broken. It has its own thread and its own lock, so a fight never holds up the se
 computer then stops running attacks of its own and fills the same `Attacks` from what the server says, so the card,
 the alarm, the braces and the gun work as they do now. An attack is not written twice.
 
-*5a. One attack for everybody.* The server decides when, how big, which step it is in, the door, its braces, the gun
-and the hurt. It sends that record, about a quarter of a kilobyte, when somebody joins, at each change of step and at most
-once a second in between.
+*5a. One attack for everybody (built 2026-12-23).* The server decides when, how big, which step it is in, the door, its
+braces, the gun and the hurt. It sends that record whole, under 300 bytes, when somebody joins, at once when it goes into
+another step, and once a second while a number in it moves. A clock that only runs down is never sent: every game runs it.
+What happened (one is coming, somebody was hurt, it is over) is sent once as news, and each game puts it into its own
+person's language.
 
-- **Work is asked for:** "I am at this door and start on a brace." The server looks where that person stands and
-  does the work as time goes by, so two people can brace one door. Each has their own work, and each can be marked
-  out of a drill by themselves.
-- **It starts only when enough people are on,** and is sized from them and the crew (3.1). A restart ends it as a retreat
-  (section 8).
-- *Checked by:* two games on one server read the same record all through an attack, as they do now for the ship's air.
+- **Work is asked for:** "I am at this door and start on a brace." The server looks where that person stands, then
+  and all the while, and does the work as time goes by. Two people can brace one door; anything else is one person's
+  at a time. Each has their own work, is marked out of a drill by themselves, and is thanked for what they did.
+- **It starts only when enough people are on:** `enough_on` in data/attacks/schedule.ron, and its clock runs only then.
+  **It is 0 for now, which means never by itself,** because nobody there can see the attackers or strike them until 5b
+  to 5d are built. Until then the one way to have one is a drill, which the server's owner calls under Admin.
+  With 5d it becomes 2 (J).
+- **Sized from everybody who is on.** Each counts as a healthy person with bare hands, whatever they carry, until the
+  server knows more of them (5d).
+- **A restart ends it as a retreat** (section 8): a door they had forced stays broken until it is mended, and a drill
+  leaves nothing.
+- **Not yet, on a server:** seeing the attackers (5b, 5c), aiming the yard's gun by hand, being hurt or marked out by one
+  you can see, and marking or striking them (5d). The gun guards by itself once somebody has switched it on. Because the
+  server has no walls yet, attackers there go for the door and for nobody.
+- *Checked by:* two games on one server show the same step, door and clock at every tenth of a second from the
+  warning to the end, and somebody who comes in half way shows the same.
 
 *5b. The attackers walk on the server.* It keeps the walls, floors, furniture and doors of the place that is attacked, read from
 the ship it already loads, and where everybody's feet are. A door that is not held opens there by the same rule as

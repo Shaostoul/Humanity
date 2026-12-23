@@ -5,7 +5,9 @@
 //! HUD says (`settle`, after the systems), the lamp over the door (`lamps`, `push_lamp`) and the
 //! music's danger (`danger`).
 //!
-//! Solo only: in a server's world there is no `AttackGround`, and nothing here has anything to show.
+//! In a server's world the server runs the attacks, for everybody there (rung 5a, engine/attack_events.rs),
+//! and what is shown here is what it said last. Between the two, on the way in or out of one, there is
+//! no `AttackGround`, and nothing here has anything to show.
 //!
 //! Its cost with no attack on: a look at the ship's places and one lock a step.
 
@@ -13,7 +15,7 @@ use std::collections::HashMap;
 
 use glam::Vec3;
 use humanity_systems::attack_jobs::{self, Heard, Jobs};
-use humanity_systems::attacks::{self, AttackGround, BodyIs, DoorHold, Level, Schedule, Sound, Stage, Way, Ways};
+use humanity_systems::attacks::{self, AttackGround, BodyIs, DoorHold, Level, Runs, Schedule, Sound, Stage, Way, Ways, ME};
 
 use crate::engine::state::EngineState;
 use crate::gui::areas::world::AttackView;
@@ -35,11 +37,14 @@ const BROKEN_SHOWN_M: f32 = 40.0;
 /// How long the ship's klaxon sounds when the warning starts, seconds.
 const KLAXON_S: f32 = 12.0;
 
-/// Is this world the person's own, not a server's?
-fn solo(state: &EngineState) -> bool {
+/// Whose attacks this world has: the person's own, or those of the server they are in the world of. None between
+/// the two.
+fn runs(state: &EngineState) -> Option<Runs> {
     use humanity_systems::persistence::{live_save::active_home, SaveSlot};
-    let joined = state.game_joined && !state.gui_state.world_people.copresence_solo;
-    !joined && active_home().slot == SaveSlot::Offline
+    if state.game_joined && !state.gui_state.world_people.copresence_solo {
+        return state.game_welcomed.then_some(Runs::Told);
+    }
+    (active_home().slot == SaveSlot::Offline).then_some(Runs::Alone)
 }
 
 /// Where the attacks can happen, into the data store for this step.
@@ -47,17 +52,18 @@ pub(crate) fn refresh(state: &mut EngineState) {
     if let Some(ask) = state.gui_state.acting.pending_attack_ask.take() {
         attacks::with(&state.data_store, |a| a.ask = Some(ask));
     }
-    let ship = state.gui_state.build.ship_structure.as_ref().filter(|_| solo(state));
-    let (Some(ship), Some(ways)) = (ship, state.data_store.get::<Ways>(attacks::WAYS_KEY)) else {
+    let ship = state.gui_state.build.ship_structure.as_ref();
+    let (Some(runs), Some(ship), Some(ways)) = (runs(state), ship, state.data_store.get::<Ways>(attacks::WAYS_KEY)) else {
         state.data_store.remove(AttackGround::KEY);
         return;
     };
+    let feet = crate::engine::crowd_walk::can_walk_here(state).then(|| (ME, crate::engine::creature_ground::player_feet(state)));
     let ground = AttackGround {
+        runs,
         level: Level::from_level(state.gui_state.prefs.settings.level("attacks")).unwrap_or_default(),
         fighting: crate::engine::attack_jobs::fighting(state),
-        aboard: crate::engine::crowd_walk::can_walk_here(state),
-        feet: state.aboard_station.then(|| crate::engine::creature_ground::player_feet(state)),
-        places: ways.ways.iter().filter_map(|w| ship.zones.iter().find(|z| z.id == w.zone)).map(|z| (z.id.clone(), z.origin_vec())).collect(),
+        people: feet.into_iter().collect(),
+        places: humanity_systems::attack_told::places(ways, |id| ship.zones.iter().find(|z| z.id == id).map(|z| z.origin_vec())),
     };
     state.data_store.insert(AttackGround::KEY, ground);
 }
@@ -140,7 +146,7 @@ pub(crate) fn settle(state: &mut EngineState) {
     let species = state.data_store.get::<humanity_systems::livestock::CreatureRegistry>("creature_registry");
     let jobs = state.data_store.get::<Jobs>(attack_jobs::KEY);
     let key = humanity_core::input::bindings::pretty_key_name(state.gui_state.prefs.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
-    let (wait, out_s) = attacks::with(&state.data_store, |a| (a.hurt.iter().any(|h| h.well_s.is_none()), a.out_s)).unwrap_or_default();
+    let (wait, out_s) = attacks::with(&state.data_store, |a| (a.hurt.iter().any(|h| h.well_s.is_none()), a.part(ME).out_s)).unwrap_or_default();
     let view = under_way(state, |now, row, way, door| {
         let view = AttackView {
             stage: now.stage,
@@ -233,8 +239,8 @@ pub(crate) fn push_lamps(state: &mut EngineState, out: &mut Vec<crate::renderer:
 
 /// The attack for the rigs (engine/ipc.rs `recorder_frame`), null when there is none.
 pub(crate) fn json(state: &EngineState) -> serde_json::Value {
-    let now = attacks::with(&state.data_store, |a| a.now.clone()).flatten();
-    now.map_or(serde_json::Value::Null, |n| serde_json::json!({ "row": n.row, "way": n.way, "drill": n.drill, "stage": n.stage, "left_s": n.left_s, "door": n.door, "braced": n.braced, "here": n.here(), "bodies": n.bodies, "did": n.did, "guns": n.guns }))
+    let now = attacks::with(&state.data_store, |a| a.now.clone().map(|n| (n, a.part(ME).did.clone()))).flatten();
+    now.map_or(serde_json::Value::Null, |(n, did)| serde_json::json!({ "row": n.row, "way": n.way, "drill": n.drill, "stage": n.stage, "left_s": n.left_s, "door": n.door, "braced": n.braced, "here": n.here(), "bodies": n.bodies, "did": did, "guns": n.guns }))
 }
 
 /// The crew who are hurt, for the rigs.

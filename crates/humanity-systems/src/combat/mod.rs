@@ -212,7 +212,12 @@ impl System for CombatSystem {
             if world.get::<&Dead>(entity).is_ok() { continue; }
             // Nor is somebody playing an attacker in a drill hurt: it is only noted.
             if let Ok(mut r) = world.get::<&mut crate::ai::Raider>(entity) {
-                r.struck |= event.source_is_player;
+                // Whoever is marked out marks nobody. Where there are many, a blow says whose it is.
+                let out = match event.by.and_then(hecs::Entity::from_bits) {
+                    Some(by) => world.get::<&crate::ai::OutOfIt>(by).is_ok(),
+                    None => world.query::<&crate::ai::OutOfIt>().iter().next().is_some(),
+                };
+                r.struck |= event.source_is_player && !out;
                 felt(world, data, entity, &event, crate::ai::PRACTICE_SHARE);
                 continue;
             }

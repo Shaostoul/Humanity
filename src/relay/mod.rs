@@ -1133,6 +1133,12 @@ pub async fn run_relay() {
         });
     }
 
+    // The attacks on the ship, for everybody in the shared world (2026-12-23): in a task and behind a
+    // lock of their own, so the world's tick never waits for one.
+    if game_enabled {
+        tokio::spawn(crate::relay::handlers::attacks::run(state.clone()));
+    }
+
     // Periodic save: every 30 seconds, persist GameWorld to SQLite so
     // player movement / interactions / game_time survive a relay restart.
     if game_enabled {

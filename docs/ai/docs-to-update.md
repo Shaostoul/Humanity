@@ -63,6 +63,16 @@ less movement the website stands still from the first visit, until Reduce Motion
 browser set to larger text keeps its own size while nobody chose one. Updated in the commit: BUGS.md, FEATURES.md. To check:
 nothing else says how either behaves.
 
+### 2026-12-23, a drill for everybody on a server (alien-invasions.md section 10, rung 5a)
+
+What a person sees: in a shared world everybody has the same attack at the same moment: one alarm, one card, one door. Two
+people can brace it together, each hurt crew member is treated by whoever gets there first, and whoever helped is thanked in
+their own game. For now only a drill can happen there, and the crew who play the attackers cannot be seen or marked yet.
+What an owner sees: under Admin, a group "Attacks on the ship" with "See how things stand", "Hold a drill" (it needs
+somebody in the shared world, and Attacks not Off in the server's gameplay rules) and "End it". Updated in the commit:
+alien-invasions.md, FEATURES.md, STATUS.md. Left: docs/admin/SELF-HOSTING.md (a section like the air drill's), docs/user/
+(where drills are explained), data/help/.
+
 ### 2026-12-23, every visual effect is a text file, and the game plays them (visual-effects.md)
 
 This takes the place of the entry on the row of particle effects: the guide that one said to wait with is written, and its

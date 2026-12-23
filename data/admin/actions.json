@@ -35,6 +35,7 @@
   "categories": [
     { "id": "air", "label": "The ship's air", "description": "Drills in the shared world: something that keeps a ring's air good fails on purpose, and everyone aboard sees the air change until it is mended." },
     { "id": "alerts", "label": "Alert channels", "description": "Where this server sends a warning when something goes wrong, such as the relay going down or the disk filling up: a phone notification through ntfy, a Discord or Slack channel, a Telegram chat, or any web address that takes a message." },
+    { "id": "attack", "label": "Attacks on the ship", "description": "Practice attacks for everyone in the shared world. In a drill crew members play the attackers: nobody is hurt and nothing is really broken." },
     { "id": "federation", "label": "Federation", "description": "The other servers this one links with, which channels travel between them, and how much each is trusted." },
     { "id": "channels", "label": "Channels", "description": "The chat rooms on this server and how they are grouped." },
     { "id": "members", "label": "Members and moderation", "description": "Who may post, who is a moderator, and who is kept out." },
@@ -184,6 +185,36 @@
           "min": 1
         }
       ],
+      "run": "here"
+    },
+    {
+      "id": "attack.status",
+      "label": "See how things stand",
+      "description": "Whether an attack or a drill is under way on the ship, which doors are broken, and how many of the crew are hurt.",
+      "category": "attack",
+      "role": "admin",
+      "danger": "read",
+      "inputs": [],
+      "run": "here"
+    },
+    {
+      "id": "attack.drill",
+      "label": "Hold a drill",
+      "description": "Practice for everyone in the shared world: the alarm sounds and the mall's goods door is forced, unless enough people brace it. Everything is as it was afterwards. For now the crew who play the attackers cannot be seen or marked in a shared world, only their work on the door.",
+      "category": "attack",
+      "role": "admin",
+      "danger": "caution",
+      "inputs": [],
+      "run": "here"
+    },
+    {
+      "id": "attack.stop",
+      "label": "End it",
+      "description": "Whatever is under way on the ship is over at once, and leaves nothing broken.",
+      "category": "attack",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [],
       "run": "here"
     },
     {

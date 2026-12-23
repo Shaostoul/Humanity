@@ -130,6 +130,9 @@ pub mod server_rules;
 /// What has failed in the shared world's air, into the game's own (2026-12-22): from the welcome and
 /// a `game_ship_air`, gone when the game leaves that world.
 pub mod ship_air_events;
+/// The attack on the shared world's ship, into the game (2026-12-23): from the welcome and `game_attack`
+/// messages, gone when the game leaves that world.
+pub mod attack_events;
 /// The mess hall's serving counter (ship homes increment 6): a free crew meal, the server's in
 /// the shared world and the ship's stores on this computer elsewhere, and drinking water.
 pub mod mess_hall;

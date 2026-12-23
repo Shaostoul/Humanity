@@ -370,11 +370,11 @@ pub(crate) fn step(now: &mut Attack, guns: &Guns, goal: Vec3, place: impl Fn((f3
             // The badges of everybody of ours it could hit, nearer than `far` the way `dir` points: the person's own, and
             // every animal's.
             let ours_in = |dir: Vec3, far: f32| {
-                let person = data.get::<Vec3>(ai::PLAYER_FEET_KEY).map(|f| (*f, 1.8));
+                let people = ai::people(world, data).into_iter().map(|(_, feet)| (feet, 1.8));
                 let mut q = world.query::<(&Transform, &Creature)>().without::<&Attacker>();
                 let animals = q.iter().map(|(t, c)| (t.position, c.body_side));
                 let hit = |(p, tall): (Vec3, f32)| met(at, dir, p + Vec3::Y * tall * 0.5, tall * 0.5 + CLEAR_OF_OURS_M).is_some_and(|m| m < far) && !walled(p);
-                person.into_iter().chain(animals).any(hit)
+                people.chain(animals).any(hit)
             };
             if let Some(h) = hand {
                 if g.follows.take().is_some() {

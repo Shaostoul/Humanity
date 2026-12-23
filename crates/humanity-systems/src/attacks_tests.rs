@@ -10,6 +10,7 @@ use crate::ai::{AISystem, CreatureGround, PLAYER_FEET_KEY};
 use crate::attack_guns::GunIs;
 use crate::combat::damage::DamageEvent;
 use crate::hit_feel::KEY_HITS;
+use crate::notices;
 use humanity_core::ecs::components::Wallet;
 use humanity_ship::crowd_nav::{CrowdParams, FloorRect};
 use humanity_ship::wall_collision::WallSegment;
@@ -17,6 +18,8 @@ use humanity_ship::wall_collision::WallSegment;
 const DT: f32 = 1.0 / 20.0;
 const WALL_Z: f32 = 5.0;
 const HOUR: f64 = 3600.0;
+/// Aboard, and nowhere near the yard.
+const FAR: Vec3 = Vec3::new(500.0, 0.0, 500.0);
 
 fn wall(a: (f32, f32), b: (f32, f32)) -> WallSegment {
     WallSegment { y0: 0.0, y1: 3.0, ..WallSegment::at_every_height(a, b, 0.05) }
@@ -26,6 +29,7 @@ fn schedule() -> Schedule {
     Schedule::from_ron(
         br#"(
         first_after_h: 10.0,
+        enough_on: 1,
         drill: (first_after_h: 1000.0, warning_s: 10.0, out_s: 30.0),
         levels: { drills: (share: 0.5, every_h: (8.0, 14.0)), few: (share: 0.5, every_h: (16.0, 28.0)), normal: (share: 0.9, every_h: (5.0, 10.0)) },
         attacks: [(
@@ -106,8 +110,8 @@ impl Scene {
         data.insert(attack_jobs::CREW_KEY, ["Ada", "Ben", "Cho", "Dov", "Eve"].map(String::from).to_vec());
         data.insert("skill_registry", crate::skills::shipped_for_tests());
         data.insert("xp_grants", Mutex::new(Vec::<crate::skills::SkillXPEvent>::new()));
-        data.insert(AttackGround::KEY, AttackGround { level, fighting: Fighting::Forgiving, aboard: true, feet: None, places: BTreeMap::from([("mall".to_string(), Vec3::ZERO)]) });
-        data.insert(PLAYER_FEET_KEY, Vec3::new(500.0, 0.0, 500.0));
+        data.insert(AttackGround::KEY, AttackGround { level, runs: Runs::Alone, fighting: Fighting::Forgiving, people: vec![(ME, FAR)], places: BTreeMap::from([("mall".to_string(), Vec3::ZERO)]) });
+        data.insert(PLAYER_FEET_KEY, FAR);
         register(&mut data);
         let mut world = hecs::World::new();
         // Strong, so several come.
@@ -188,16 +192,16 @@ impl Scene {
     fn press_at(&mut self, target: Target) -> bool {
         let (w, j) = (self.data.get::<Ways>(WAYS_KEY).unwrap(), self.data.get::<attack_jobs::Jobs>(attack_jobs::KEY).unwrap());
         let mode = self.data.get::<AttackGround>(AttackGround::KEY).unwrap().fighting;
-        self.now(|a| attack_jobs::start(a, j, w, &target, mode))
+        self.now(|a| attack_jobs::start(a, ME, j, w, &target, mode))
     }
 
     /// Step until the work under way is done.
     fn work_done(&mut self) {
         let mut t = 0.0;
-        while self.now(|a| a.work.is_some()) {
+        while self.now(|a| a.part(ME).work.is_some()) {
             self.tick();
             t += DT;
-            assert!(t < 20.0, "the work never ends: {:?}", self.now(|a| a.work.clone()));
+            assert!(t < 20.0, "the work never ends: {:?}", self.now(|a| a.part(ME).work.clone()));
         }
     }
 
@@ -375,7 +379,7 @@ fn off_the_ship_the_crew_deal_with_it() {
         let mut s = Scene::new(1.0e6, Level::Few);
         s.start();
         s.until(Some(away_from), 40.0);
-        s.ground(|g| g.aboard = false);
+        s.ground(|g| g.people.clear());
         s.until(None, 21.0);
         assert_eq!((s.now(|a| a.last), s.creatures()), (Some(Outcome::Crew), 0), "from the {away_from:?}");
         assert!(s.now(|a| a.broken.is_empty()));
@@ -535,7 +539,7 @@ fn who_never_strikes_a_blow_holds_the_door_and_is_credited() {
     while s.stage().is_some() {
         s.tick();
         assert!(!s.now(|a| a.doors(&w).iter().any(|(.., h)| *h == DoorHold::Forced)), "it gave: {:?}", s.now(|a| a.now.clone()));
-        if s.now(|a| a.work.is_none()) && s.press() {
+        if s.now(|a| a.part(ME).work.is_none()) && s.press() {
             presses += 1;
         }
     }
@@ -594,7 +598,7 @@ fn a_door_takes_only_so_many_braces() {
     }
     let now = s.now(|a| a.now.clone()).unwrap();
     assert_eq!((now.door, now.braced), (200.0, 8.0 * 120.0), "eight of them, and no more");
-    assert_eq!((attack_jobs::braces(&now, &j), now.did["brace"]), (8, 8));
+    assert_eq!((attack_jobs::braces(&now, &j), s.now(|a| a.part(ME).did["brace"])), (8, 8));
     assert!(!s.press(), "there is no room for another");
     assert_eq!(s.now(|a| a.doors(&w).len()), 1, "and it stays shut");
 }
@@ -617,7 +621,7 @@ fn the_braces_take_the_blows_first() {
     while door(&s).1 == 0 {
         s.tick();
     }
-    s.now(attack_jobs::stop);
+    s.now(|a| attack_jobs::stop(a, ME));
     let damaged = door(&s).0;
     assert!(damaged < 2600.0, "{damaged}");
     while door(&s).1 == 1 {
@@ -670,7 +674,7 @@ fn the_crew_at_a_door_that_gave_are_hurt_and_the_medics_come() {
     assert!(held.press());
     while held.stage().is_some() {
         held.tick();
-        if held.now(|a| a.work.is_none()) {
+        if held.now(|a| a.part(ME).work.is_none()) {
             held.press();
         }
     }
@@ -692,12 +696,12 @@ fn the_crew_at_a_door_that_gave_are_hurt_and_the_medics_come() {
 
     // A person beside them the whole time.
     s.until(None, 300.0);
-    s.ground(|g| g.feet = Some(Vec3::new(5.0, 0.0, 8.0)));
+    s.ground(|g| g.people = vec![(ME, Vec3::new(5.0, 0.0, 8.0))]);
     s.play_h(1.0);
     assert!(s.hurt().iter().all(|h| h.well_s.is_some()) && s.hurt().len() == hurt.len(), "all seen to and still there: {:?}", s.hurt());
     assert_eq!(notices::said(&s.data).iter().filter(|n| n.starts_with("The medics have seen to")).count(), hurt.len());
     assert_eq!(s.credits(), 100, "the medics' work pays nobody else");
-    s.ground(|g| g.feet = Some(Vec3::new(500.0, 0.0, 500.0)));
+    s.ground(|g| g.people = vec![(ME, Vec3::new(500.0, 0.0, 500.0))]);
     s.play_h(0.1);
     assert_eq!(s.hurt(), vec![], "gone once nobody is looking");
 }
@@ -733,7 +737,7 @@ fn the_hurt_are_treated_by_hand() {
 
 /// Everything a drill must leave as it was, of the attacks and of the world.
 fn as_it_was(s: &Scene) -> String {
-    let a = s.now(|a| (a.broken.clone(), a.hurt.clone(), a.fought, a.last, a.next_in_s.map(|n| n.round()), a.out_s, a.now.is_some()));
+    let a = s.now(|a| (a.broken.clone(), a.hurt.clone(), a.fought, a.last, a.next_in_s.map(|n| n.round()), a.part(ME).out_s, a.now.is_some()));
     let mut q = s.world.query::<(&Health, &Wallet)>();
     let people: Vec<_> = q.iter().map(|(h, w)| (h.current, w.credits)).collect();
     format!("{a:?} {people:?} {} creatures", s.creatures())
@@ -764,7 +768,7 @@ fn after_a_drill_nothing_is_changed() {
     s.data.insert(PLAYER_FEET_KEY, me);
     s.world.query_mut::<(&mut Transform, &Controllable)>().into_iter().for_each(|(t, _)| t.position = me);
     let mut t = 0.0;
-    while s.now(|a| a.out_s) <= 0.0 {
+    while s.now(|a| a.part(ME).out_s) <= 0.0 {
         s.tick();
         t += DT;
         assert!(t < 40.0, "nobody marked them out");
@@ -775,7 +779,7 @@ fn after_a_drill_nothing_is_changed() {
     s.until(Some(Stage::Inside), 200.0);
     s.world.query_mut::<(&mut Transform, &Controllable)>().into_iter().for_each(|(t, _)| t.position = Vec3::splat(500.0));
     s.data.insert(PLAYER_FEET_KEY, Vec3::splat(500.0));
-    s.now(|a| a.out_s = 0.0);
+    s.now(|a| a.part_mut(ME).out_s = 0.0);
     let hurt = s.hurt();
     assert!(!hurt.is_empty() && hurt.iter().all(|h| h.acting), "{hurt:?}");
     assert!(s.press_at(Target::Hurt(hurt[0].name.clone())));
@@ -799,12 +803,12 @@ fn after_a_drill_nothing_is_changed() {
 fn a_treatment_goes_on_when_the_drill_ends() {
     for stays in [true, false] {
         let mut s = Scene::new(200.0, Level::Few);
-        s.ground(|g| (g.fighting, g.feet) = (Fighting::Realistic, Some(Vec3::new(5.0, 0.0, 8.0))));
+        s.ground(|g| (g.fighting, g.people) = (Fighting::Realistic, vec![(ME, Vec3::new(5.0, 0.0, 8.0))]));
         s.now(|a| a.ask = Some(Ask::Drill));
         s.tick();
         s.until(Some(Stage::Inside), 200.0);
         let act = |name: &str, seat| Hurt { name: name.into(), hurt: "bleeding".into(), way: "shop".into(), seat, steps: 0, medic_in_s: 900.0, well_s: None, acting: true };
-        s.now(|a| (a.hurt, a.out_s) = (vec![act("Ada", 0), act("Ben", 1)], 500.0));
+        s.now(|a| (a.hurt, a.part_mut(ME).out_s) = (vec![act("Ada", 0), act("Ben", 1)], 500.0));
         let ada = || Target::Hurt("Ada".into());
         assert!(s.press_at(ada()), "who is marked out can still help the hurt");
         s.work_done();
@@ -818,7 +822,7 @@ fn a_treatment_goes_on_when_the_drill_ends() {
             let said = notices::said(&s.data);
             assert!(said.iter().any(|n| n.starts_with("You have treated Ada")), "{said:?}");
         }
-        s.ground(|g| g.feet = Some(Vec3::new(500.0, 0.0, 500.0)));
+        s.ground(|g| g.people = vec![(ME, Vec3::new(500.0, 0.0, 500.0))]);
         s.tick();
         s.tick();
         assert_eq!((s.hurt(), s.credits()), (vec![], 100), "and then it is all as it was");
@@ -1199,12 +1203,12 @@ fn a_gun_is_looked_after_on_realistic_and_never_on_forgiving() {
     assert_eq!(run(&mut s, 4.0), (2, GunIs::Jammed));
     for step in ["gun_safe", "gun_back"] {
         assert!(s.press_at(gun()));
-        assert_eq!(s.now(|a| a.work.as_ref().map(|w| w.job.clone())).as_deref(), Some(step));
+        assert_eq!(s.now(|a| a.part(ME).work.as_ref().map(|w| w.job.clone())).as_deref(), Some(step));
         assert_eq!(now(&s).fired, { run(&mut s, DT); now(&s).fired }, "nobody's hands are in one that fires");
         s.work_done();
     }
     assert!(run(&mut s, 3.0).0 >= 3, "cleared, it goes on");
-    let did = s.now(|a| a.now.as_ref().unwrap().did.clone());
+    let did = s.now(|a| a.part(ME).did.clone());
     assert_eq!((did.get("gun_load"), did.get("gun_back"), did.get("gun_safe")), (Some(&1), Some(&1), None), "a jam counts once");
 
     // One more round makes it too hot, and it is half cold after half of a minute.
