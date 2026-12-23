@@ -239,7 +239,8 @@ async fn a_name_may_be_in_any_alphabet() {
     assert_eq!(mentioned(&state, "@АДА-ЛАВЛЕЙС, @小明你好 and @cope. @everyone @nobody a@cope.com"), sorted([&ming_key, &bob_key]), "in any capitals, by a former name, beside words with no space");
     assert_eq!(mentioned(&state, "a@cope.com @everyone"), Vec::<String>::new());
 
-    for (seed, name, words) in [(23, "Соре", "too close to 'Cope'"), (26, "Copé", "too close to 'Cope'"), (24, "Cоpe", "mixes two alphabets"), (25, "ада-лавлейс", "")] {
+    // One key asks twice: a refused name registers nothing, and an address may bring five new keys an hour.
+    for (seed, name, words) in [(23, "Соре", "too close to 'Cope'"), (23, "Copé", "too close to 'Cope'"), (24, "Cоpe", "mixes two alphabets"), (25, "ада-лавлейс", "")] {
         let refused = refused_sign_in(port, seed, name).await;
         assert!(refused.contains(words) && !refused.is_empty(), "{name}: {refused:?}");
     }
