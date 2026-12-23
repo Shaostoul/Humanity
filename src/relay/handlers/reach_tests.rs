@@ -468,15 +468,6 @@ fn contact_requests_are_five_a_day_per_sender_and_separate_from_knocks() {
     assert_eq!(landed(&st) as u32, CONTACT_REQUESTS_PER_DAY + 1, "another sender has their own five");
 }
 
-/// A refused call gets nothing back at all, whatever the callee's presence: a stranger's ring to
-/// someone who shows as offline is not told "not online" (a caller who is let in is), nor is one
-/// to someone online, and the stranger's own call signals do not reach them. A ring that is let
-/// through opens the call: the callee's accept reaches the caller although the caller's own
-/// default (calls from people they choose) would refuse the callee, and offers, answers and
-/// candidates pass both ways, until a hangup closes it.
-///
-/// Seen red 2026-10-09 with the gate in `handle_voice_call` moved after the presence check:
-/// "a refused ring to someone shown offline hears nothing: [\"User is not online.\"]".
 /// A call between two people whose settings let nobody in: open for as long as the forwarder carries it,
 /// with nothing said here meanwhile, and closed after. Seen red 2026-12-22 with the two hours it had:
 /// "the offer that makes a lost connection again passes".
@@ -506,6 +497,74 @@ fn a_call_stays_open_as_long_as_the_forwarder_carries_it() {
     }
 }
 
+/// A server that restarted knows no calls. One between two people whose settings let nobody in goes on
+/// once both say it does, and one person's word opens nothing.
+///
+/// Seen red 2026-12-22 with each part taken out: one word opening it, two words opening nothing, a word
+/// more than a minute old still counting, or one from someone who has hung up since, two words about two
+/// different calls, a call with oneself, and "User is not online." said within an open call.
+#[test]
+fn a_call_goes_on_after_a_restart_when_both_say_so() {
+    let st = fresh_state("resume");
+    let (a, b, stranger) = (person(166), person(167), person(168));
+    for p in [&a, &b, &stranger] {
+        connect(&st, &p.key);
+        st.db.set_reach_settings(&p.key, &[("call", "nobody")]).unwrap();
+    }
+    let say = |from: &str, to: &str| -> (Vec<String>, Vec<String>) {
+        let mut rx = st.broadcast_tx.subscribe();
+        let mut rx_to = st.broadcast_tx.subscribe();
+        block(handle_voice_call(&st, from, to.to_string(), "resume".to_string(), None));
+        (heard(&mut rx, from), heard(&mut rx_to, to))
+    };
+    let offer = |from: &str, to: &str| block(signal_may_pass(&st, from, to, "offer", None, None));
+    let (nothing, told) = (Vec::<String>::new(), vec!["voice_call resume".to_string()]);
+
+    assert_eq!(say(&stranger.key, &a.key), (nothing.clone(), nothing.clone()), "a stranger's word is heard by nobody");
+    assert_eq!(say(&b.key, &stranger.key), (nothing.clone(), nothing.clone()), "two words about two different calls open neither");
+    assert_eq!(say(&a.key, &b.key), (nothing.clone(), nothing.clone()), "nor is the first one's: the other may never have been in it");
+    assert_eq!(say(&a.key, &b.key), (nothing.clone(), nothing.clone()), "said twice by the same person");
+    assert!(!offer(&a.key, &b.key) && !call_is_open(&st, &a.key, &b.key), "one alone opens nothing");
+    assert_eq!(say(&b.key, &a.key), (told.clone(), told.clone()), "both said so: both are told");
+    assert!(offer(&a.key, &b.key) && offer(&b.key, &a.key) && call_is_open(&st, &a.key, &b.key), "and the call is open");
+    assert!(!offer(&stranger.key, &a.key), "to nobody else");
+    // One of them is away: the other's app says so itself, and needs no word from here.
+    st.db.join_server(&b.key, "Bo").unwrap();
+    st.db.set_hide_presence(&b.key, false).unwrap(); // shown
+    block(async { st.peers.write().await.remove(&b.key) });
+    let mut rx = st.broadcast_tx.subscribe();
+    block(handle_webrtc_signal(&st, &a.key, b.key.clone(), "ice".to_string(), serde_json::json!({}), None, None));
+    assert_eq!(heard(&mut rx, &a.key), nothing, "a signal to someone away in a call");
+    connect(&st, &b.key);
+    // Only one of them had a new connection: the call was open all along.
+    assert_eq!(say(&a.key, &b.key), (told.clone(), told.clone()), "an open call is answered at once");
+
+    assert!(call_may_pass(&st, &a.key, &b.key, "hangup", None));
+    assert_eq!(say(&a.key, &b.key), (nothing.clone(), nothing.clone()), "hung up: closed again");
+    if let Some(long_ago) = Instant::now().checked_sub(RESUME_WAIT) {
+        st.reach.resumes.lock().unwrap().get_mut(&a.key).unwrap().1 = long_ago;
+        assert_eq!(say(&b.key, &a.key), (nothing.clone(), nothing.clone()), "a word said a minute ago no longer counts");
+    }
+    st.reach.resumes.lock().unwrap().clear();
+    say(&b.key, &a.key);
+    call_may_pass(&st, &b.key, &a.key, "hangup", None);
+    assert_eq!(say(&a.key, &b.key), (nothing.clone(), nothing.clone()), "nor does the word of someone who has hung up since");
+    call_may_pass(&st, &a.key, &stranger.key, "reject", None);
+    assert_eq!(say(&b.key, &a.key), (told.clone(), told), "turning somebody else away is no hang-up");
+    for _ in 0..2 {
+        assert_eq!(say(&a.key, &a.key), (nothing.clone(), nothing.clone()), "nobody is in a call with themselves");
+    }
+}
+
+/// A refused call gets nothing back at all, whatever the callee's presence: a stranger's ring to
+/// someone who shows as offline is not told "not online" (a caller who is let in is), nor is one
+/// to someone online, and the stranger's own call signals do not reach them. A ring that is let
+/// through opens the call: the callee's accept reaches the caller although the caller's own
+/// default (calls from people they choose) would refuse the callee, and offers, answers and
+/// candidates pass both ways, until a hangup closes it.
+///
+/// Seen red 2026-10-09 with the gate in `handle_voice_call` moved after the presence check:
+/// "a refused ring to someone shown offline hears nothing: [\"User is not online.\"]".
 #[test]
 fn a_refused_call_hears_nothing_and_a_call_let_through_flows_both_ways() {
     let st = fresh_state("calls");

@@ -10946,6 +10946,29 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Checked** with two pages in Chrome calling each other over a road that drops every packet. A drop of 3 seconds
   changed nothing. After one of 20 the call was up again as soon as the network was, with the same microphone and its
   clock running on; before the change it was over 4 seconds into it. After one for good, the call ended in 30 seconds.
-- **Not covered**: a call still ends when the chat connection itself drops, as when a phone leaves Wi-Fi for mobile
-  data, because the two sides find each other again through it.
+- **Not covered here**: a call still ended when the chat connection itself dropped (BUG-679).
 - **Not checked**: two real computers with a network that drops between them.
+
+## BUG-679: every one-to-one call ended when the chat connection dropped, so at each server restart (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: by the bug lane, as the part BUG-678 left out. No person reported it.
+- **Cause**: a call's sound has its own connection, and only its signals ride the chat's. But both apps ended the call
+  with the chat connection: at every restart of the server, and when a phone leaves Wi-Fi for mobile data. The desktop
+  also threw away the manager that carried the sound. Keeping the call was not enough, because a server that restarted
+  knows no calls: it refused the credentials to connect again, and took the offer for a stranger's.
+- **Fix**: a call that has been connected goes on without the chat. On the next chat connection each side says
+  `resume`. The server opens the call again only when both have said so, whatever their settings, and tells both
+  (`resume_call` in `src/relay/handlers/reach.rs`); one person alone opens nothing and reaches nobody, and
+  hanging up takes the word back. Until the server's word nobody dials. Then a connection lost meanwhile is made again
+  as in BUG-678, with new credentials, within the same 30 seconds. The server no longer answers a call's signals with
+  "User is not online." while the other side is away. A request for credentials that the dropped connection took with
+  it is no longer waited for, so a call that works without them hears nothing about it.
+- **Held by**: `a_call_goes_on_after_a_restart_when_both_say_so` in `src/relay/handlers/reach_tests.rs`; three tests in
+  `src/engine/call_again.rs`; one in `src/net/call_relay.rs`; and five in `scripts/tests/call-cycles-web.test.js`. Each was seen red without its part of
+  the change.
+- **Checked** with two pages in Chrome in a call, against a stand-in for the server that restarts: every road through it
+  closed, one page back after 4 seconds and the other after 9. The sound was back 11 seconds after the restart, with the
+  same microphone and the clock running on. A drop of the chat connections alone was not heard at all.
+- **Not covered**: hanging up while the chat connection is away tells the other side nothing. They see "Connecting
+  again" for up to 30 seconds, and then that the connection was lost.
+- **Not checked**: two real computers through a restart of the live server.

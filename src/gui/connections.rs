@@ -850,15 +850,18 @@ impl GuiState {
 
     /// The active socket dropped by itself (engine/frame_ws_poll.rs; the teardown moved here
     /// from there, 2026-10-05, so a test runs the one the app runs). The client goes, and with
-    /// it the WebRTC manager, whose signalling rides it (it starts again lazily on reconnect);
+    /// it the WebRTC manager, whose signalling rides it (it starts again lazily on reconnect),
+    /// unless it carries a call, which goes on (engine/call_again.rs);
     /// the on-demand admin lists and the server's settings are asked for again after a
     /// reconnect (the relay sends them only on request); and the backoff reconnect's countdown
     /// is armed, unless the person closed the connection (`ws_manually_disconnected`: a
     /// Disconnect, or an erase). An address being typed holds nothing here.
     pub fn active_socket_dropped(&mut self) {
         self.chat.ws_client = None;
-        self.end_call_without_connection();
-        self.calls.webrtc = None;
+        if !crate::engine::call_again::outlives_the_chat_connection(self) {
+            self.end_call_without_connection();
+            self.calls.webrtc = None;
+        }
         // The relay ended this socket's upload token with it, and the people it listed are not
         // known online until the next socket's peer_list (a file transfer dialled them on the new
         // socket's first frame, before sign-in: BUG-446).

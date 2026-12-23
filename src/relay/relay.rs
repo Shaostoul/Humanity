@@ -1442,13 +1442,13 @@ pub enum RelayMessage {
         count: usize,
     },
 
-    /// Voice call signaling (ring/accept/reject/hangup) — forwarded peer-to-peer.
+    /// Voice call signaling (ring/accept/reject/hangup) — forwarded peer-to-peer; `resume` is the relay's own to answer.
     #[serde(rename = "voice_call")]
     VoiceCall {
         from: String,
         from_name: Option<String>,
         to: String,
-        action: String, // "ring" | "accept" | "reject" | "hangup"
+        action: String, // "ring" | "accept" | "reject" | "hangup" | "resume" (handlers/reach.rs resume_call)
         /// The callee's friendship pass for the caller (handlers/friend_passes.rs); read by the relay, never forwarded.
         #[serde(default, skip_serializing_if = "Option::is_none")] friend_cert: Option<String>,
     },

@@ -402,7 +402,7 @@ fn a_new_offer_takes_the_place_of_a_connection_gone_quiet() {
 /// In a voice room and in a call alike, a new offer takes the place of a connection gone quiet, and of
 /// nothing else but my own offer when both dialled at once: the smaller key's stands.
 /// Seen red 2026-12-22 with a call left to its own signals, as before: "__call__: quiet", left false; and
-/// with the keys not compared: "__call__: both dialled, theirs is the smaller key", left false.
+/// with the keys not compared: "r1: both dialled, theirs is the smaller key", left false.
 #[test]
 fn a_new_offer_takes_the_place_of_a_quiet_connection_or_of_my_own_offer() {
     let (mut mgr, outbound, _events) = test_manager("mm");

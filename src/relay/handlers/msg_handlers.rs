@@ -695,6 +695,9 @@ pub async fn handle_voice_call(
     action: String,
     friend_cert: Option<String>,
 ) {
+    if action == "resume" {
+        return reach::resume_call(state, my_key, &to);
+    }
     // Who can reach me (handlers/reach.rs): a ring the callee's call setting refuses, and any
     // other call message outside a call it let through, hears nothing at all, whatever the
     // callee's presence: it rings out (10c, BUG-172).
@@ -754,8 +757,9 @@ pub async fn handle_webrtc_signal(
     let target_connected = state.peers.read().await.contains_key(&to);
     if !target_connected {
         // Same rule as handle_voice_call: no answer for a hidden target, so
-        // a connection offer cannot be used to probe whether they are online.
-        if may_report_offline(state, &to) {
+        // a connection offer cannot be used to probe whether they are online. In a call that is
+        // connecting again, both apps say so themselves.
+        if may_report_offline(state, &to) && !reach::call_is_open(state, my_key, &to) {
             let private = RelayMessage::Private {
                 to: my_key.to_string(),
                 message: "User is not online.".to_string(),

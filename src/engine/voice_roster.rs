@@ -27,7 +27,7 @@ pub(crate) const GONE_FOR: Duration = Duration::from_secs(15);
 const DIAL_FIRST: Duration = Duration::from_secs(2);
 
 /// How long after it the larger key does, unless they are connected again by then (the website's wait).
-const DIAL_SECOND: Duration = Duration::from_secs(8);
+pub(crate) const DIAL_SECOND: Duration = Duration::from_secs(8);
 
 /// A `voice_channel_list` frame, after the rosters it names were taken (frame_ws_poll.rs). It names
 /// every room we may join, so a channel it leaves out has nobody we may see in voice, and being in the
@@ -110,6 +110,10 @@ pub(crate) fn dial_the_lost(gs: &mut GuiState, now: Instant) {
             continue;
         }
         let room = if call_again::is_mine(gs, &key) {
+            if gs.calls.call_away.is_some() {
+                continue; // nobody would hear of it: call_again.rs `resumed` sets the wait again
+            }
+            call_again::before_an_offer(gs, &key);
             Some(crate::net::webrtc::CALL_ROOM_ID.to_string())
         } else if on_my_rooms_list(gs, &key) == Some(true) {
             gs.calls.voice_active_room.clone()

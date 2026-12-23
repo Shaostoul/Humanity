@@ -20,6 +20,8 @@
 //     the microphone on).
 //  5. A connection that worked and was lost does not end the call (BUG-678, 2026-12-22): one of the
 //     two makes a new one, the bar says so meanwhile, and after 30 s without one the call ends.
+//  6. Nor does a chat connection that was lost (BUG-679, 2026-12-22): a call that has been connected
+//     goes on, says `resume` on the next one, and dials once the server says the call is open.
 //
 // chat-voice-calls.js runs as it does in the browser, in one global scope (node:vm), over stand-ins
 // for what it leans on (the page's elements, the socket, the relay's credentials, the browser's
@@ -128,6 +130,7 @@ function loadCalls(me = ME) {
     Audio: function () { return { play: () => null, remove() {} }; },
     i18n: { t: (k, v) => String(k.split(".").reduce((o, q) => (o ? o[q] : undefined), EN) || k).replace(/\{\{(\w+)\}\}/g, (_, n) => (v || {})[n]) },
     said: [],
+    hos: { heard: {}, on(name, fn) { this.heard[name] = fn; } },
   };
   ctx.window = ctx;
   ctx.HosCallConnection = { isRelayCandidate: () => true };
@@ -437,4 +440,97 @@ test("BUG-678: a call that never connected ends at once, and leaving the page ha
   up.pageEvents.pagehide();
   assert.equal(up.sentOf("hangup"), 1, "leaving the page tells Ben");
   assert.equal(up.get("callState"), "idle");
+});
+
+/** The chat connection is lost. */
+async function goAway(page) {
+  page.get("openSocket()");
+  page.sock.readyState = 3;
+  page.sock.onclose();
+  await page.settle();
+}
+
+/** A new chat connection, signed in. */
+async function comeBack(page) {
+  page.sock.readyState = 1;
+  page.ctx.hos.heard["socket-identified"]();
+  await page.settle();
+}
+
+test("BUG-679: a call goes on when the chat connection is lost, and says so on the next one", async () => {
+  const page = await inCall();
+  await goAway(page);
+  assert.equal(page.get("callState"), "in-call", "the call's own connection still carries it");
+  assert.ok(!page.pcs[0].closed && page.line() === null, "and nothing about it changes");
+  await comeBack(page);
+  assert.equal(page.sentOf("resume"), 1, "the server hears that the call is still going");
+  await page.handle(voice("resume"));
+  assert.equal(await page.pass(0), 0, "nothing was lost, so nobody is dialled");
+  // A server that restarted took the call's own connection with it. The next one needs credentials of
+  // the new server's.
+  page.get("requestCallCredentials = () => { said.push('asked'); return Promise.resolve({ urls: ['turn:x:1'], username: 'new', credential: 'c' }); }");
+  page.pcs[0].now("failed");
+  assert.equal(await page.pass(0), 1, "mine is the smaller key: I dial at once");
+  assert.deepEqual([page.ctx.said.filter((s) => s === "asked").length, page.sentOf("offer")], [1, 1], "with credentials asked for anew");
+});
+
+test("BUG-679: with the chat connection away nobody is dialled until the server has the call open", async () => {
+  for (const [me, ms] of [[ME, 0], [LARGER, 8000]]) {
+    const page = await inCall(me);
+    await goAway(page);
+    page.pcs[0].now("failed");
+    assert.equal(page.line(), EN.calls.connecting_again, "the bar says it is connecting again");
+    await page.pass(0);
+    await page.pass(8000);
+    assert.equal(page.pcs.length, 1, "no connection is made that nobody would hear of");
+    await comeBack(page);
+    await page.pass(0);
+    assert.equal(page.pcs.length, 1, "nor before the server's word");
+    await page.handle({ ...voice("resume"), from: "ff".repeat(32) });
+    assert.equal(await page.pass(ms), 0, "somebody else's is not it");
+    await page.handle(voice("resume"));
+    assert.equal(await page.pass(ms), 1, "then this side dials, in its turn");
+    assert.equal(page.sentOf("offer"), 1);
+  }
+});
+
+test("BUG-679: an offer that reached nobody is made again when the other is back", async () => {
+  const page = await inCall();
+  page.pcs[0].now("failed");
+  await page.pass(0);
+  assert.equal(page.sentOf("offer"), 1, "sent while Ben's chat connection was away");
+  await page.handle(voice("resume"));
+  await page.pass(0);
+  assert.ok(page.pcs[1].closed && page.pcs.length === 3, "a new one takes its place");
+  assert.equal(page.sentOf("offer"), 2);
+  // One nobody answers no longer stands in the way of theirs, though mine is the smaller key.
+  page.get("{ const now = Date.now(); Date.now = () => now + 7000; }");
+  await page.handle(signal("offer", { type: "offer", sdp: "v=0 theirs" }));
+  assert.ok(page.pcs[2].closed && page.sentOf("answer") === 1, "theirs is answered");
+});
+
+test("BUG-679: credentials refused while connecting again are asked for once more, not the end", async () => {
+  const page = await inCall();
+  page.get("callCredentials = null; requestCallCredentials = () => Promise.resolve(null)");
+  page.pcs[0].now("failed");
+  await page.pass(0);
+  assert.equal(page.get("callState"), "in-call");
+  assert.deepEqual([...page.ctx.said], [], "it does not say that calls are not set up here");
+  page.get("requestCallCredentials = () => Promise.resolve({ urls: ['turn:x:1'], username: 'u', credential: 'c' })");
+  await page.pass(8000);
+  assert.equal(page.sentOf("offer"), 1, "the next try has them");
+});
+
+test("BUG-679: a ring, and a call not connected yet, end with the chat connection as before", async () => {
+  const ringing = loadCalls();
+  ringing.ctx.startCall(BEN, "Ben");
+  await goAway(ringing);
+  assert.equal(ringing.get("callState"), "idle", "a ring");
+  const early = loadCalls();
+  await early.handle(voice("ring"));
+  early.ctx.acceptIncomingCall();
+  await goAway(early);
+  assert.equal(early.get("callState"), "idle", "a call that never connected");
+  await comeBack(early);
+  assert.equal(early.sock.sent.filter((m) => m.action === "resume").length, 0);
 });
