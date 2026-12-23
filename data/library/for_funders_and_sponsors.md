@@ -90,6 +90,11 @@ Income, per month:
 
 Total: about $620 a month.
 
+Not counted above: since December 2026 the maintainer also receives the
+creator fee from HOS, a meme coin named after this project that someone
+else made. It is a small cut of every trade, it is his personal income, and
+it changes from day to day. The Donate page says more about the coin.
+
 Costs, per month:
 
 - AI development subscription (Anthropic): $200. The single largest
@@ -101,8 +106,8 @@ Costs, per month:
 
 Total: about $241 a month.
 
-What remains is roughly $380 a month. That is what the maintainer lives
-on while building this full time. It is livable because his family
+In August 2026 that left roughly $380 a month, which is what the maintainer
+lived on while building this full time. It is livable because his family
 provides a bedroom, internet, and most meals, and because he lives
 frugally and does essentially nothing except build this. There is no
 salary, no office, no travel budget, and no expense a funder would have

@@ -4,8 +4,8 @@
     "entries/0/answer": "归维护者 Shaostoul 个人，不论你通过 Patreon、GitHub Sponsors、PayPal 还是 Cash App 给。项目每月实际的收入和花费，逐项列在图书馆的指南《写给资助者和赞助者》（For Funders and Sponsors）中。",
     "entries/1/question": "我的捐款可以抵税吗？",
     "entries/1/answer": "不能。HumanityOS 背后没有公司或非营利组织，所以通过 Patreon、GitHub Sponsors、PayPal 或 Cash App 给的钱，是给维护者个人的赠与，不能抵税。",
-    "entries/2/question": "Pump.fun 上的 HOS 是 HumanityOS 币吗？",
-    "entries/2/answer": "是的。Pump.fun 上地址为 AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump 的 HOS 就是 HumanityOS 币；在任何其他地址使用这个名称的币都不是我们的。它是由别人创建的。制作 HumanityOS 的 Shaostoul 收取它的创建者费用（Pump.fun 从每笔交易中为币的创建者留出的那一部分，按币的市值不同，为交易额的 0.05% 到 0.95%），并持有一些 HOS。购买它不是捐款，也不是对 HumanityOS 的投资：关于它没有任何承诺，它的价格可能跌到一文不值，而且 HumanityOS 不出售任何自己的币或代币。",
+    "entries/2/question": "Pump.fun 上的 HOS 币是什么？",
+    "entries/2/answer": "地址为 AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump 的 HOS 是一种以 HumanityOS 命名的迷因币，由别人创建。在任何其他地址使用这个名称的币，都是另一种币。制作 HumanityOS 的 Shaostoul 收取它的创建者费用（每笔交易中的一小部分，由 Pump.fun 设定，按币的市值不同，为交易额的 0.05% 到 0.95%），并持有一些 HOS，所以别人交易它时他会得利。这是他的个人收入，用来贴补他的生活费用。购买 HOS 不是捐赠，也不是对 HumanityOS 的投资：你买到的是一种迷因币，而不是这个项目的一部分。没有对它作出任何承诺，它的价格可能跌到零。HumanityOS 自己不出售任何币或代币，而且无论如何都会保持免费和开源。",
     "entries/3/question": "不捐钱也能做贡献吗？",
     "entries/3/answer": "当然可以！贡献代码、反馈问题、翻译、编写文档和建设社区，都非常有价值。"
   },
@@ -14,8 +14,8 @@
     "entries/0/answer": "8fb3b5",
     "entries/1/question": "b2e55a",
     "entries/1/answer": "6f7d01",
-    "entries/2/question": "76b9b3",
-    "entries/2/answer": "78ad0d",
+    "entries/2/question": "7e82d8",
+    "entries/2/answer": "f21b84",
     "entries/3/question": "b44871",
     "entries/3/answer": "6904f6"
   }
