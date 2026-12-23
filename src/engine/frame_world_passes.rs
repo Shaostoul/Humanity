@@ -12,6 +12,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
     humanity_core::frame_costs::span("cpu.span.world_passes");
     let scene_result = if page_active {
         // UI-only frame: skip 3D render, clear to dark background
+        state.particle_system.hold();
         gpu!(state).renderer.acquire_surface_cleared(wgpu::Color {
             r: 0.07,
             g: 0.07,
@@ -106,7 +107,6 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
 
                 // Update point lights (up to 8 nearest to camera)
                 {
-                    let cam_pos = state.camera.position;
                     let mut lights = state.room_lights.clone();
                     // The lamps over a door under attack (engine/attacks.rs).
                     lights.extend(crate::engine::attacks::lamps(state));
@@ -135,26 +135,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // num_lights with an early range rejection
                     // that makes far lights nearly free, so a
                     // string's every bulb can light its own
-                    // surroundings. Sort by how far outside each
-                    // light's influence sphere the camera sits
-                    // (distance minus range - a big far light
-                    // outranks a small near one) and keep a
-                    // generous 64.
-                    lights.sort_by(|a, b| {
-                        let da = ((a.pos - cam_pos).length() - a.range).max(0.0);
-                        let db = ((b.pos - cam_pos).length() - b.range).max(0.0);
-                        da.partial_cmp(&db).unwrap_or(std::cmp::Ordering::Equal)
-                    });
-                    // 256 (v0.912, operator: "could we have
-                    // 1,000 or more?"): the storage buffer
-                    // grows unbounded and out-of-range lights
-                    // early-out per pixel, so the ceiling is
-                    // the per-pixel loop, ~10 ALU per light.
-                    // 256 is safe on midrange GPUs; 1000+
-                    // needs screen-tile light clustering -
-                    // queued as its own arc in PRIORITIES.
-                    let tiled = state.gui_state.prefs.settings.lights_tiled;
-                    lights.truncate(if tiled { 2048 } else { 256 });
+                    // surroundings. The nearest of them are kept, below.
                     // Home lights ride the station (v0.881).
                     // BUG-061 (v0.1095): LINE lights pack their
                     // SECOND ENDPOINT in the `dir` field (the
@@ -184,6 +165,19 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                             l.dir = home.rot * l.dir;
                         }
                     }
+                    // The lights of the effects being played (a campfire's, a welder's), already in
+                    // render space: some stand on the home and some on a planet's ground.
+                    let still = state.gui_state.prefs.settings.reduce_motion;
+                    let mut theirs = state.effects.player.lights(still, &crate::engine::effects::frames(state));
+                    let level = crate::renderer::effect_levels::level(&state.gui_state.prefs.settings.effects);
+                    crate::renderer::effect_player::keep_lamps(&mut theirs, state.camera.position, level.lamps);
+                    lights.append(&mut theirs);
+                    // The nearest to the camera are kept, the effects' among them: one lamp more than
+                    // the slices hold (renderer/lamp_slabs.rs) and every pixel asks every lamp again,
+                    // which made two portals cost 24 ms a frame (2026-12-23).
+                    let tiled = state.gui_state.prefs.settings.lights_tiled;
+                    let most = if tiled { 2048 } else { crate::renderer::lamp_slabs::MOST };
+                    crate::renderer::lamp_slabs::keep_nearest(&mut lights, state.camera.position, most);
                     // Dev test lights (showcase lights:N): regenerated
                     // around the CURRENT camera position every frame,
                     // because render space rebases with the floating
@@ -594,33 +588,33 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // history and sharpen it back into the scene target. Everything after it (the
                 // overlay, the lines, the particles) writes no motion and draws unjittered.
                 gpu!(state).renderer.taa_resolve();
-                // Pass 2.6: editor gizmos on top (depth off), visible through walls. (v0.560)
-                gpu!(state).renderer.render_overlay_onto(&state.camera, &f.overlay_objects, &view, main_view);
-                // Pass 2.7: door auto-open rings as constant-width lines (v0.565).
-                gpu!(state).renderer.draw_lines_onto(&state.camera, &f.ring_lines, &view, main_view);
-                // Pass 2.8: particle billboards (v0.966) -
-                // drifting leaves, space dust - blended over
-                // everything, depth-tested, no depth write.
+                // Pass 2.6: every effect's particles, surfaces and beams (renderer/particle_pool.rs):
+                // stepped on the graphics card, then blended over everything, tested against its depth.
+                // Before the gizmos, whose pass clears that depth.
                 {
-                    let (home, eye) = (state.home_frame(), state.camera.position);
-                    let measured = state.effects_row.measured();
-                    state.particle_system.collect((home.rot, home.off), eye, measured);
-                    gpu!(state).renderer.draw_particles_onto(&state.camera, state.particle_system.draws(), &view);
-                    // GPU-simulated precipitation draws after
-                    // the CPU pool, same pipeline and blend
-                    // (v0.1068). Nothing here knows where the
-                    // vertex data came from - the compute pass
-                    // wrote the identical layout.
-                    if state.gui_state.prefs.settings.gpu_particles {
-                        gpu!(state)
-                            .renderer
-                            .draw_gpu_particles_onto(&state.camera, &view);
+                    let (measured, play) = crate::engine::effects_row::measured(state);
+                    let level = crate::renderer::effect_levels::level(&state.gui_state.prefs.settings.effects);
+                    let frames = crate::engine::effects::frames(state);
+                    let mut pieces = state.effects.player.pieces(state.gui_state.prefs.settings.reduce_motion, &frames, state.camera.effective_position(), play);
+                    if !level.bends {
+                        pieces.bends.clear();
                     }
+                    gpu!(state).renderer.draw_effects_onto(&state.camera, &mut state.particle_system, frames, measured, &pieces, level.soft_edges, &view);
                 }
-                gpu!(state).renderer.present_scene(&swap_view);
+                // Pass 2.7: editor gizmos on top (depth off), visible through walls. (v0.560)
+                gpu!(state).renderer.render_overlay_onto(&state.camera, &f.overlay_objects, &view, main_view);
+                // Pass 2.8: door auto-open rings as constant-width lines (v0.565).
+                gpu!(state).renderer.draw_lines_onto(&state.camera, &f.ring_lines, &view, main_view);
+                // The present, in the look that was chosen, with the line round what can be used
+                // (engine/looks.rs). With neither it is `present_scene` alone.
+                let finish = crate::engine::looks::finish(state, &crate::engine::effects::frames(state));
+                gpu!(state).renderer.finish_scene(&state.camera, &finish, &f.all_objects, &swap_view);
                 Ok((output, swap_view))
             }
-            Err(e) => Err(e),
+            Err(e) => {
+                state.particle_system.hold();
+                Err(e)
+            }
         }
     };
     scene_result

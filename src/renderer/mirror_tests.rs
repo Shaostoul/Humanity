@@ -57,6 +57,31 @@ fn the_reflection_camera_puts_every_point_where_the_glass_shows_it() {
     }
 }
 
+/// A PORTAL SHOWS THE OTHER PLACE AS IF THE TWO WERE ONE OPENING: a point past the far side is in the
+/// picture where the straight line from the eye to it, moved back by the jump, crosses the opening; what
+/// stands before the far side is not in it.
+/// Seen red 2026-12-23 with the picture's corner left on this side: a point at 31 of 1.
+#[test]
+fn a_portal_puts_every_point_where_the_eye_would_see_it_once_through() {
+    let (o, u, v, n) = glass();
+    let off = Vec3::new(30.0, 3.0, -7.0);
+    let eye = Vec3::new(0.3, 1.6, 2.0);
+    let view = through_view(o, u, v, n, off, eye, FAR).expect("an eye in front of it sees through it");
+    let see = |p: Vec3| {
+        let c = view.proj * view.view * (p + off).extend(1.0);
+        let ndc = c.xyz() / c.w;
+        ((ndc.x + 1.0) * 0.5, (1.0 - ndc.y) * 0.5, ndc.z)
+    };
+    for p in [Vec3::new(0.2, 1.0, -1.0), Vec3::new(-0.4, 0.4, -3.0), Vec3::new(-0.5, 1.7, -0.5)] {
+        let at = eye + (p - eye) * (eye.z / (eye.z - p.z));
+        let (x, y, depth) = see(p);
+        assert!((x - (at.x - o.x)).abs() < 1e-4 && (y - (o.y - at.y) / 2.0).abs() < 1e-4, "{p:?} is at ({x}, {y})");
+        assert!(depth > 0.0 && depth < 1.0, "{p:?}: depth {depth}");
+    }
+    assert!(see(Vec3::new(0.0, 1.0, 0.5)).2 > 1.0, "what stands before the far side is clipped");
+    assert!(through_view(o, u, v, n, off, Vec3::new(0.0, 1.0, -1.0), FAR).is_none(), "from behind, the other side is seen");
+}
+
 /// WHAT LIES BEHIND THE GLASS IS CLIPPED: the wall the mirror stands against, and the mirror's own
 /// body 2 mm behind the glass, are nearer to the reflection camera than its near plane (the glass),
 /// so their depth is past 1 (reverse-Z) and the clipper drops them; a point just in front of the

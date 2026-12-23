@@ -918,6 +918,15 @@ pub fn fresh_asteroids(world: &mut hecs::World, data_dir: &std::path::Path) {
     }
 }
 
+/// Sow what already grows in a new home of `start` for `household` (data/homes/starts.ron `growing`,
+/// 2026-12-22) into `world`, whose clock stands at its start. A save's crops replace them.
+pub fn fresh_garden(world: &mut hecs::World, data_dir: &std::path::Path, start: &humanity_ship::starts::Start, household: &str) {
+    use humanity_systems::farming::first_planting::{sown, FirstPlanting};
+    for crop in sown(data_dir, start, household) {
+        world.spawn((crop, FirstPlanting));
+    }
+}
+
 /// The places a home of the start `start` holds at the start: the start's storage file under data/
 /// (`Start::storage`, data/places/seed.json for a homestead, data/places/cabin_seed.json for a cabin),
 /// the spine the Inventory's containers are drawn on (`GuiState.homes.places`). None for a start with no

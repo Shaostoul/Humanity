@@ -19,8 +19,8 @@ fn text(dir: &Path) -> String {
 /// A SAVE FROM A STAND WRITES THAT EFFECT AND NOTHING ELSE: the changed numbers are in the file, every
 /// note and every other effect stays as it was, the game goes on with what was saved, and saved again
 /// with nothing changed the file is the same bytes.
-/// Seen red 2026-12-22 with `fields` leaving out the wind: "left: 3, right: 4", its line not among
-/// the changed ones.
+/// Seen red 2026-12-22 with `fields` leaving out the wind: "the changes to fire did not read back as
+/// they were written".
 #[test]
 fn a_saved_effect_changes_only_its_own_numbers() {
     let (mut defs, dir) = shipped("save");
@@ -29,7 +29,7 @@ fn a_saved_effect_changes_only_its_own_numbers() {
     assert_eq!(text(&dir), before, "saved unchanged, the same bytes");
 
     let was = defs.get("fire").unwrap().clone();
-    let now = EmitterDef { spawn_rate: 75.5, gravity: Vec3::new(1.25, 0.3, 0.0), color_end: [0.1, 0.2, 0.9, 0.0], blend_additive: false, ..was.clone() };
+    let now = EmitterDef { spawn_rate: 75.5, gravity: Vec3::new(1.25, 0.3, 0.0), color: vec![[0.1, 0.2, 0.9, 0.0]], picture: "puff".into(), ..was.clone() };
     defs.set("fire", now.clone());
     assert_eq!(defs.get("fire"), Some(&now), "on screen at once");
     assert!(defs.edited("fire") && !defs.edited("smoke"));
@@ -42,7 +42,7 @@ fn a_saved_effect_changes_only_its_own_numbers() {
     assert_eq!(old.len(), new.len(), "no line came or went");
     let changed: Vec<&str> = new.iter().zip(&old).filter(|(n, o)| n != o).map(|(n, _)| n.trim()).collect();
     assert_eq!(changed.len(), 4, "{changed:?}");
-    assert!(changed[0].starts_with("spawn_rate: 75.5,") && changed[0].contains("// particles per second"), "the note stays: {changed:?}");
+    assert!(changed[0].starts_with("spawn_rate: 75.5,") && changed[0].contains("// tongues of flame a second"), "the note stays: {changed:?}");
     let mut again = EffectDefs::default();
     again.load(&dir);
     assert_eq!(again.get("fire"), Some(&now), "the file reads back as it was on screen");
@@ -74,12 +74,14 @@ fn put_back_is_what_the_file_says() {
 #[test]
 fn a_save_in_notepad_shows_at_once_and_a_mistake_changes_nothing() {
     let (mut defs, dir) = shipped("live");
-    let good = text(&dir);
+    let good = text(&dir).replace("\r\n", "\n");
     let fire = EmitterDef { spawn_rate: 5.0, ..defs.get("fire").unwrap().clone() };
     defs.set("fire", fire.clone());
-    let changed = good.replace("spawn_rate: 15.0,\n        lifetime_min: 1.0,", "spawn_rate: 33.0,\n        lifetime_min: 1.0,");
-    let changed = changed.replace("\r\n", "\n").replace("spawn_rate: 15.0,\n        lifetime_min: 1.0,", "spawn_rate: 33.0,\n        lifetime_min: 1.0,");
-    let changed = changed.replacen("    \"smoke\": (", "    \"new_glow\": (emissive: 2.0),\n    \"smoke\": (", 1);
+    // Whatever the smoke's rate is in the file, as anybody may tune it.
+    let (before, smoke) = good.split_once("    \"smoke\": (").expect("the smoke's row");
+    let (first, rate) = smoke.split_once("spawn_rate: ").expect("its rate");
+    let after = rate.split_once(',').expect("a comma after it").1;
+    let changed = format!("{before}    \"new_glow\": (emissive: 2.0),\n    \"smoke\": ({first}spawn_rate: 33.0,{after}");
     std::fs::write(dir.join(FILE), &changed).unwrap();
     defs.reload(&dir).expect("reads");
     assert_eq!(defs.get("smoke").unwrap().spawn_rate, 33.0, "the change in the file shows");
@@ -97,10 +99,10 @@ fn a_save_in_notepad_shows_at_once_and_a_mistake_changes_nothing() {
 /// Seen red 2026-12-22 with `sane` not called: "a life of 0".
 #[test]
 fn a_wild_number_is_brought_back_into_range() {
-    let rows = parse("{ \"x\": (max_particles: 1000000000, burst: 1000000000, spawn_rate: inf, lifetime_min: 0.0, lifetime_max: -3.0, speed_min: 5.0, speed_max: 1.0, size_start: NaN) }").expect("reads");
+    let rows = parse("{ \"x\": (burst: 1000000000, spawn_rate: inf, lifetime_min: 0.0, lifetime_max: -3.0, speed_min: 5.0, speed_max: 1.0, size: [NaN, 0.1], color: []) }").expect("reads");
     let d = &rows["x"];
     assert!(d.lifetime_min > 0.0 && d.lifetime_max >= d.lifetime_min, "a life of {}", d.lifetime_min);
-    assert!(d.max_particles <= MOST_PARTICLES && d.burst <= d.max_particles);
-    assert!(d.spawn_rate.is_finite() && d.size_start == 0.0 && d.speed_max >= d.speed_min);
+    assert!(d.burst <= MOST_AT_ONCE && d.at_once() <= MOST_AT_ONCE);
+    assert!(d.spawn_rate.is_finite() && d.size == [0.0, 0.1] && d.color == [[0.0; 4]] && d.speed_max >= d.speed_min);
     assert!(parse("{}").is_err() && parse("(x: 1)").is_err());
 }

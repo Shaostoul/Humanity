@@ -13,11 +13,14 @@
 //! whichever plot is theirs, and it is drawn and heard in the home's own frame.
 //!
 //! WHAT. One stand for each effect in each row, in the order of their shown names; an effect added
-//! to `data/particles.ron` gets its stands the moment the file is saved. The panel a stand opens
-//! (gui/effects_row.rs) changes the effect's LIVE row (`particle_defs::EffectDefs`), so the change is
-//! on all three of its stands and everywhere else it plays, the same frame; Save writes it.
+//! to `data/particles.ron` or to `data/effects/` gets its stands the moment the file is saved. A row of
+//! particles that an effect file sends out has none of its own: it is seen on that file's stand, and
+//! that stand's panel opens it. The
+//! panel a stand opens (gui/effects_row.rs) changes the LIVE effect (`particle_defs::EffectDefs`,
+//! `effect_player::EffectPlayer`), so the change is on all three of its stands and everywhere else it
+//! plays, the same frame; Save writes it. An effect that is over soon plays on one stand at a time.
 //!
-//! COST. Each stand's processor time is read as it runs (`Emitter::cpu_ms`). Graphics time is read
+//! COST. The particles live on the graphics card, so that is where an effect costs. It is read
 //! one stand at a time, round the row ([`Measure`]): that stand's particles are drawn in a pass of
 //! their own for [`MEASURE_FRAMES`] frames. The signs are one picture, painted when a word on it
 //! changes. Away from the street nothing of the row runs, is drawn or is kept.
@@ -28,10 +31,11 @@ use glam::{Quat, Vec3};
 use serde::Deserialize;
 
 use crate::engine::state::EngineState;
-use crate::gui::effects_row::{ms_words, OpenStand, RowAsk};
+use crate::gui::effects_row::{effect_name, ms_words, OpenStand, RowAsk, Shown as Now};
 use crate::gui::screen_surface::ScreenSurface;
+use crate::renderer::effect_player::{EffectPlayer, Place, PlayId, Scale};
 use crate::renderer::mesh::Mesh;
-use crate::renderer::particles::{EmitterDef, EmitterId, Space};
+use crate::renderer::particles::{EffectDefs, EmitterDef, EmitterId, Space};
 use crate::renderer::RenderObject;
 use humanity_core::i18n;
 use humanity_core::vertex::Vertex;
@@ -46,9 +50,9 @@ const MEASURE_FRAMES: u32 = 30;
 /// The graphics pass the measured stand is drawn in (renderer/overlay_draw.rs).
 const MEASURE_PASS: &str = "gpu.particles_one";
 
-/// One sign's part of the signs' picture, in pixels, and how many stand side by side in it.
-const SIGN_PX: (u32, u32) = (256, 272);
-const SIGNS_ACROSS: u32 = 16;
+/// How many pixels wide a sign's part of the signs' picture is, and how many stand side by side in it.
+const SIGN_WIDE_PX: u32 = 320;
+const SIGNS_ACROSS: u32 = 12;
 
 fn one() -> f32 {
     1.0
@@ -80,12 +84,23 @@ struct Stretch {
     to: f32,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize)]
+/// A stand: a low block whose two faces lean back from its foot, `depth` along the street, to its flat
+/// top, `top` along it.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 struct Block {
     width: f32,
     height: f32,
     depth: f32,
+    top: f32,
+}
+
+impl Block {
+    /// The pixels of one sign's part of the picture: the shape of the face it is on.
+    fn sign_px(&self) -> (u32, u32) {
+        let up_the_face = self.height.hypot((self.depth - self.top) * 0.5);
+        (SIGN_WIDE_PX, (SIGN_WIDE_PX as f32 * up_the_face / self.width).round().clamp(64.0, 512.0) as u32)
+    }
 }
 
 /// How one effect is shown on its stands.
@@ -99,11 +114,13 @@ struct Shown {
     size: f32,
     speed: f32,
     life: f32,
+    /// Something strikes it this often, seconds, to show what that looks like; 0 is never.
+    hit_every_s: f32,
 }
 
 impl Default for Shown {
     fn default() -> Self {
-        Self { up_m: 0.05, point: (0.0, 0.0, 0.0), amount: 1.0, size: 1.0, speed: 1.0, life: 1.0 }
+        Self { up_m: 0.05, point: (0.0, 0.0, 0.0), amount: 1.0, size: 1.0, speed: 1.0, life: 1.0, hit_every_s: 0.0 }
     }
 }
 
@@ -118,7 +135,12 @@ struct Plan {
     burst_every_s: f32,
     stand: Block,
     reach_m: f32,
+    hear_within_m: f32,
     widest_m: f32,
+    /// A pair of portals: how far along the street and out from the wall each of them stands. None at
+    /// all, or two.
+    #[serde(default)]
+    doors: Vec<(f32, f32)>,
     #[serde(default)]
     effects: BTreeMap<String, Shown>,
 }
@@ -133,8 +155,14 @@ impl Plan {
         if !good(p.spacing_m) || !good(p.show_within_m) || !good(p.stand.width) || !good(p.stand.height) || !good(p.stand.depth) || !good(p.widest_m) {
             return Err("spacing_m, show_within_m, widest_m and the stand's sizes must be more than nothing".into());
         }
+        if !(0.0..=p.stand.depth).contains(&p.stand.top) {
+            return Err(format!("a stand's top is from nothing to its depth at the foot, not {}", p.stand.top));
+        }
         if p.stretches.iter().map(|s| (s.to - s.from).abs()).sum::<f32>() < 0.5 {
             return Err("its stretches have no length".into());
+        }
+        if !matches!(p.doors.len(), 0 | 2) {
+            return Err(format!("doors are a pair: two of them or none, not {}", p.doors.len()));
         }
         if let Some(r) = p.rows.iter().find(|r| !i18n::has(&r.name)) {
             return Err(format!("the row name {:?} is not a key in data/i18n/en.json", r.name));
@@ -167,11 +195,9 @@ impl Plan {
         let count = |n: usize| if n == 0 { 0 } else { ((n as f32 * amount).ceil() as usize).max(1) };
         let (size, speed, life) = (shown.size * row.size, shown.speed * row.speed, shown.life * row.life);
         EmitterDef {
-            max_particles: count(live.max_particles),
             burst: count(live.burst),
             spawn_rate: live.spawn_rate * amount,
-            size_start: live.size_start * size,
-            size_end: live.size_end * size,
+            size: live.size.iter().map(|s| s * size).collect(),
             speed_min: live.speed_min * speed,
             speed_max: live.speed_max * speed,
             lifetime_min: live.lifetime_min * life,
@@ -183,9 +209,26 @@ impl Plan {
         }
     }
 
-    /// Whether an effect is shown smaller, slower or thinner on its stands than it is in the game.
-    fn shown_smaller(&self, id: &str, live: &EmitterDef) -> bool {
-        live.spawn_radius > self.widest_m || self.effects.get(id).is_some_and(|s| s.amount < 1.0 || s.size < 1.0 || s.speed < 1.0 || s.life < 1.0)
+    /// How much of an effect file one row shows on its stand.
+    fn scale(&self, id: &str, row: usize) -> Scale {
+        let (shown, row) = (self.effects.get(id).cloned().unwrap_or_default(), &self.rows[row]);
+        Scale { amount: (shown.amount * row.amount).max(0.0), size: shown.size * row.size, speed: shown.speed * row.speed, light: row.light }
+    }
+
+    /// Play an effect file on its stand.
+    fn play(&self, player: &mut EffectPlayer, effect: &str, row: usize, foot: Vec3) -> Option<PlayId> {
+        let shown = self.effects.get(effect).cloned().unwrap_or_default();
+        let place = Place::home(foot + Vec3::Y * (self.stand.height + shown.up_m)).facing(Vec3::from(shown.point));
+        let id = player.play(effect, place)?;
+        player.scale(id, self.scale(effect, row));
+        player.stand_on(id, foot.y);
+        Some(id)
+    }
+
+    /// Whether an effect is shown smaller, slower or thinner on its stands than it is in the game;
+    /// `wide` is how far from its middle a row of particles starts.
+    fn shown_smaller(&self, id: &str, wide: f32) -> bool {
+        wide > self.widest_m || self.effects.get(id).is_some_and(|s| s.amount < 1.0 || s.size < 1.0 || s.speed < 1.0 || s.life < 1.0)
     }
 }
 
@@ -221,8 +264,16 @@ struct Stand {
     row: usize,
     /// Its foot, in home metres.
     foot: Vec3,
-    emitter: EmitterId,
+    plays: Plays,
     gpu_ms: Option<f32>,
+}
+
+/// What is going on a stand: a row of particles, or an effect file (None between two goes of one that is
+/// soon over, and while the row is stopped).
+#[derive(Clone, Copy, Debug)]
+enum Plays {
+    Particles(EmitterId),
+    File(Option<PlayId>),
 }
 
 /// Whose graphics time is being read.
@@ -246,8 +297,9 @@ struct Drawn {
     sign_material: usize,
     /// The words the picture was last painted with.
     words: Vec<[String; 4]>,
-    /// The stands' feet the meshes were built for.
+    /// The stands' feet and shape the meshes were built for.
     feet: Vec<Vec3>,
+    stand: Block,
 }
 
 /// The row, as the engine keeps it.
@@ -261,30 +313,84 @@ pub(crate) struct EffectsRow {
     measure: Measure,
     burst_wait_s: f32,
     next_burst: usize,
+    /// The next stand a blow is shown on, and when.
+    next_strike: usize,
+    strike_wait_s: f32,
     words_wait_s: f32,
     drawn: Option<Drawn>,
     block_material: Option<usize>,
     /// A rig's crowd: the same effect many times over, to see what fifty cost.
-    crowd: Vec<EmitterId>,
+    crowd: Vec<Plays>,
 }
 
 impl EffectsRow {
-    /// The emitter whose graphics time is read this frame.
-    pub(crate) fn measured(&self) -> Option<EmitterId> {
-        self.stands.get(self.measure.stand).map(|s| s.emitter)
+    /// Whether the sound of an effect being played is a stand's, and the player too far from it to have
+    /// come for it: a row that bangs all day would be heard in the kitchen.
+    pub(crate) fn hushes(&self, play: PlayId, away: f32) -> bool {
+        let far = self.plan.as_ref().is_some_and(|p| away > p.hear_within_m);
+        far && self.stands.iter().any(|s| matches!(s.plays, Plays::File(Some(id)) if id == play))
     }
 }
 
-/// An effect's shown name: its own words, or its id with the underscores gone for one nobody has
-/// named yet (a mod's).
-pub(crate) fn effect_name(id: &str) -> String {
-    let key = format!("effects_row.name.{id}");
-    if i18n::has(&key) {
-        return i18n::t_dyn(&key).to_string();
+/// Where the row's two portals stand, while the row is there.
+pub(crate) fn doors(state: &EngineState) -> Option<[Vec3; 2]> {
+    let row = &state.effects_row;
+    let (plan, street) = (row.plan.as_ref()?, row.street.filter(|_| !row.stands.is_empty())?);
+    let &[a, b] = plan.doors.as_slice() else { return None };
+    Some([a, b].map(|(along, out)| street.at(along, out)))
+}
+
+/// Whose graphics time is read this frame: all of one stand's emitters, and the effect file it plays.
+pub(crate) fn measured(state: &EngineState) -> (Vec<EmitterId>, Option<PlayId>) {
+    let row = &state.effects_row;
+    match row.stands.get(row.measure.stand).map(|s| s.plays) {
+        Some(Plays::Particles(id)) => (vec![id], None),
+        Some(Plays::File(Some(id))) => (state.effects.player.emitters(id), Some(id)),
+        _ => (Vec::new(), None),
     }
-    let words = id.replace('_', " ");
-    let mut c = words.chars();
-    c.next().map_or(String::new(), |f| f.to_uppercase().chain(c).collect())
+}
+
+/// Every effect that has stands, in the order of their shown names: each file, and each row of
+/// particles that no file sends out.
+fn on_stands(defs: &EffectDefs, player: &EffectPlayer) -> Vec<String> {
+    let ids = defs.ids().filter(|id| senders(player, id).is_empty()).chain(player.names());
+    let mut named: Vec<(String, String)> = ids.map(|id| (effect_name(id).to_lowercase(), id.to_string())).collect();
+    named.sort();
+    named.into_iter().map(|(_, id)| id).collect()
+}
+
+/// The effect files that send out a row of particles.
+fn senders<'a>(player: &'a EffectPlayer, row: &str) -> Vec<&'a str> {
+    player.names().filter(|n| player.get(n).is_some_and(|e| e.sends_out(row))).collect()
+}
+
+/// An effect as it is now and as its file has it, for the panel.
+fn now(state: &EngineState, id: &str) -> Option<(Now, Now)> {
+    let (defs, player) = (&state.particle_system.defs, &state.effects.player);
+    if let Some(live) = defs.get(id) {
+        return Some((Now::Particles(live.clone()), Now::Particles(defs.in_file(id).unwrap_or(live).clone())));
+    }
+    let live = player.get(id)?;
+    Some((Now::File(live.clone()), Now::File(player.file(id).unwrap_or(live).clone())))
+}
+
+/// How many particles a stand has in the air at a time.
+fn at_once(state: &EngineState, plan: &Plan, s: &Stand) -> usize {
+    match s.plays {
+        Plays::Particles(id) => state.particle_system.emitters.iter().find(|e| e.id() == id).and_then(|e| e.own.as_ref()).map_or(0, |d| d.at_once()),
+        Plays::File(_) => state.effects.player.at_once(&s.effect, plan.scale(&s.effect, s.row), state.gui_state.prefs.settings.reduce_motion, &state.particle_system),
+    }
+}
+
+/// Take what is going on some stands away, with nothing left in the air.
+fn take_away(state: &mut EngineState, plays: Vec<Plays>) {
+    for p in plays {
+        match p {
+            Plays::Particles(id) => state.particle_system.remove(id),
+            Plays::File(Some(id)) => state.effects.player.remove(id, &mut state.particle_system),
+            Plays::File(None) => {}
+        }
+    }
 }
 
 /// The file was saved while the game runs (engine/hot_reload_gates.rs): the row is laid out again. A
@@ -307,22 +413,24 @@ pub(crate) fn reload(state: &mut EngineState) {
 /// `data/particles.ron` was saved while the game runs.
 pub(crate) fn reload_effects(state: &mut EngineState) {
     if state.particle_system.defs.reload(&state.data_dir).is_ok() {
-        // An open panel shows the row as it is now.
-        let defs = &state.particle_system.defs;
-        if let Some(o) = &mut state.gui_state.world_dev.effects_row.open {
-            if let Some(live) = defs.get(&o.effect) {
-                o.def = live.clone();
-            }
-        }
+        look_again(state);
+    }
+}
+
+/// A file of an effect was read again: an open panel shows it as it is now.
+pub(crate) fn look_again(state: &mut EngineState) {
+    let Some(id) = state.gui_state.world_dev.effects_row.open.as_ref().map(|o| o.effect.clone()) else { return };
+    if let (Some((live, file)), Some(o)) = (now(state, &id), &mut state.gui_state.world_dev.effects_row.open) {
+        (o.now, o.file) = (live, file);
     }
 }
 
 /// Take the stands down: their emitters, their signs, their meshes' use.
 fn clear(state: &mut EngineState) {
     let row = &mut state.effects_row;
-    for id in row.stands.drain(..).map(|s| s.emitter).chain(row.crowd.drain(..)) {
-        state.particle_system.remove(id);
-    }
+    let going = row.stands.drain(..).map(|s| s.plays).chain(row.crowd.drain(..)).collect();
+    take_away(state, going);
+    let row = &mut state.effects_row;
     row.street = None;
     row.measure = Measure::default();
     if let Some(d) = &mut row.drawn {
@@ -387,6 +495,7 @@ pub(crate) fn frame(state: &mut EngineState, dt: f32) {
     asks(state);
     edits(state);
     bursts(state, dt);
+    strikes(state, dt);
     measure(state);
     prompt(state);
 }
@@ -394,25 +503,28 @@ pub(crate) fn frame(state: &mut EngineState, dt: f32) {
 /// Stand the row up, or again when the street, the effects or their number changed, and work out
 /// every stand's own copy of its effect when an effect changed.
 fn lay_out(state: &mut EngineState, street: Street) {
-    let defs = &state.particle_system.defs;
-    let mut ids: Vec<(String, String)> = defs.ids().map(|id| (effect_name(id).to_lowercase(), id.to_string())).collect();
-    ids.sort();
+    let ids = on_stands(&state.particle_system.defs, &state.effects.player);
     let row = &mut state.effects_row;
     let plan = row.plan.as_ref().expect("read by the caller");
-    let same = row.street == Some(street) && row.stands.len() == ids.len() * plan.rows.len() && ids.iter().zip(row.stands.chunks(plan.rows.len())).all(|((_, id), s)| s[0].effect == *id);
+    let same = row.street == Some(street) && row.stands.len() == ids.len() * plan.rows.len() && ids.iter().zip(row.stands.chunks(plan.rows.len())).all(|(id, s)| s[0].effect == *id);
     if !same {
-        for id in row.stands.drain(..).map(|s| s.emitter) {
-            state.particle_system.remove(id);
-        }
-        for ((_, id), along) in ids.iter().zip(plan.along(ids.len())) {
+        let going = row.stands.drain(..).map(|s| s.plays).collect();
+        take_away(state, going);
+        let row = &mut state.effects_row;
+        let plan = row.plan.as_ref().expect("read by the caller");
+        for (id, along) in ids.iter().zip(plan.along(ids.len())) {
             for (r, line) in plan.rows.iter().enumerate() {
                 let foot = street.at(along, line.out_m);
-                let up = plan.effects.get(id).map_or(Shown::default().up_m, |s| s.up_m);
-                let emitter = state.particle_system.start(id, foot + Vec3::Y * (plan.stand.height + up), Space::Home);
-                if let Some(e) = state.particle_system.get_mut(emitter) {
-                    e.floor = Some(foot.y);
+                let mut plays = Plays::File(None);
+                if state.particle_system.defs.get(id).is_some() {
+                    let up = plan.effects.get(id).map_or(Shown::default().up_m, |s| s.up_m);
+                    let emitter = state.particle_system.start(id, foot + Vec3::Y * (plan.stand.height + up), Space::Home);
+                    if let Some(e) = state.particle_system.get_mut(emitter) {
+                        e.floor = Some(foot.y);
+                    }
+                    plays = Plays::Particles(emitter);
                 }
-                row.stands.push(Stand { effect: id.clone(), row: r, foot, emitter, gpu_ms: None });
+                row.stands.push(Stand { effect: id.clone(), row: r, foot, plays, gpu_ms: None });
             }
         }
         row.street = Some(street);
@@ -420,23 +532,40 @@ fn lay_out(state: &mut EngineState, street: Street) {
         row.measure = Measure::default();
         log::info!("[Effects row] {} effects on {} stands along the street", ids.len(), row.stands.len());
     }
+    let row = &mut state.effects_row;
+    let plan = row.plan.as_ref().expect("read by the caller");
     let version = state.particle_system.defs.version();
     if row.from_version != version {
         row.from_version = version;
         for s in &row.stands {
             let Some(live) = state.particle_system.defs.get(&s.effect) else { continue };
             let own = plan.on_stand(&s.effect, live, &plan.rows[s.row]);
-            if let Some(e) = state.particle_system.get_mut(s.emitter) {
+            let Plays::Particles(id) = s.plays else { continue };
+            if let Some(e) = state.particle_system.get_mut(id) {
                 e.streams = own.burst == 0;
                 e.own = Some(own);
             }
         }
     }
     let stopped = state.gui_state.world_dev.effects_row.stopped;
-    for s in &row.stands {
-        if let Some(e) = state.particle_system.get_mut(s.emitter) {
-            // Stopped, it sends nothing more out and stays, so Start has it back in place.
-            e.streams = !stopped && e.own.as_ref().is_some_and(|d| d.burst == 0);
+    let player = &mut state.effects.player;
+    for s in &mut row.stands {
+        match &mut s.plays {
+            Plays::Particles(id) => {
+                if let Some(e) = state.particle_system.get_mut(*id) {
+                    // Stopped, it sends nothing more out and stays, so Start has it back in place.
+                    e.streams = !stopped && e.own.as_ref().is_some_and(|d| d.burst == 0);
+                }
+            }
+            Plays::File(id) => {
+                *id = id.filter(|id| player.is_playing(*id));
+                match *id {
+                    Some(id) if stopped => player.end(id),
+                    // One that goes on until it is stopped; the others wait for their turn (`bursts`).
+                    None if !stopped && player.get(&s.effect).is_some_and(|e| e.lasts_s == 0.0) => *id = plan.play(player, &s.effect, s.row, s.foot),
+                    _ => {}
+                }
+            }
         }
     }
 }
@@ -447,7 +576,7 @@ fn asks(state: &mut EngineState) {
         let mut said = None;
         match ask {
             RowAsk::Save(id) => {
-                let saved = state.particle_system.defs.save(&state.data_dir, &id);
+                let saved = if state.particle_system.defs.get(&id).is_some() { state.particle_system.defs.save(&state.data_dir, &id) } else { state.effects.player.save(&state.data_dir, &id) };
                 said = Some(match &saved {
                     Ok(()) => i18n::tf("effects_row.saved", &[("effect", &effect_name(&id))]),
                     Err(e) => i18n::tf("effects_row.not_saved", &[("why", e)]),
@@ -458,12 +587,17 @@ fn asks(state: &mut EngineState) {
             }
             RowAsk::PutBack(id) => {
                 state.particle_system.defs.put_back(&id);
-                if let (Some(o), Some(live)) = (&mut state.gui_state.world_dev.effects_row.open, state.particle_system.defs.get(&id)) {
-                    o.def = live.clone();
-                }
+                state.effects.player.put_back(&id);
+                look_again(state);
                 said = Some(i18n::tf("effects_row.put_back_done", &[("effect", &effect_name(&id))]));
             }
             RowAsk::GoThere => go_there(state, 0),
+            RowAsk::Look(id) => {
+                if let Some(i) = open_stand(&state.effects_row, &state.gui_state) {
+                    open(state, i, Some(&id));
+                }
+            }
+            RowAsk::OnMe(id) => crate::engine::effects::try_on(state, &id),
         }
         if let (Some(said), Some(o)) = (said, &mut state.gui_state.world_dev.effects_row.open) {
             o.note = said;
@@ -475,7 +609,7 @@ fn asks(state: &mut EngineState) {
 fn go_there(state: &mut EngineState, n: usize) {
     let Some(plan) = state.effects_row.plan.clone().or_else(|| humanity_core::embedded_data::load_text_or_embedded(&state.data_dir, FILE, Plan::parse).ok()) else { return };
     let Some(street) = state.gui_state.build.ship_structure.as_ref().and_then(Street::of) else { return };
-    let effects = state.particle_system.defs.ids().count();
+    let effects = on_stands(&state.particle_system.defs, &state.effects.player).len();
     let along = plan.along(effects.max(1));
     let n = n.min(along.len() - 1);
     // Step back from the stand toward the start of its stretch (the gate), and face along the street.
@@ -491,17 +625,25 @@ fn go_there(state: &mut EngineState, n: usize) {
 /// The open panel's changes go to the effect's live row, and what the panel shows comes from it.
 fn edits(state: &mut EngineState) {
     let Some(o) = &mut state.gui_state.world_dev.effects_row.open else { return };
-    let defs = &mut state.particle_system.defs;
-    defs.set(&o.effect, o.def.clone());
-    o.changed = defs.edited(&o.effect);
+    match &o.now {
+        Now::Particles(d) => {
+            state.particle_system.defs.set(&o.effect, d.clone());
+            o.changed = state.particle_system.defs.edited(&o.effect);
+        }
+        Now::File(e) => {
+            state.effects.player.set(&o.effect, e.clone());
+            o.changed = state.effects.player.edited(&o.effect);
+        }
+    }
     let row = &state.effects_row;
-    let Some(s) = row.stands.iter().find(|s| s.effect == o.effect && s.row == o.row) else {
+    let Some(s) = row.stands.iter().find(|s| s.effect == o.stand && s.row == o.row) else {
         state.gui_state.world_dev.effects_row.open = None;
         return;
     };
     o.gpu_ms = s.gpu_ms;
-    if let Some(e) = state.particle_system.get_mut(s.emitter) {
-        (o.cpu_ms, o.alive) = (e.cpu_ms, e.alive());
+    let n = row.plan.as_ref().map_or(0, |plan| at_once(state, plan, s));
+    if let Some(o) = &mut state.gui_state.world_dev.effects_row.open {
+        o.at_once = n;
     }
 }
 
@@ -513,13 +655,24 @@ fn bursts(state: &mut EngineState, dt: f32) {
     if row.burst_wait_s > 0.0 || state.gui_state.world_dev.effects_row.stopped {
         return;
     }
-    let defs = &state.particle_system.defs;
-    let waiting: Vec<usize> = (0..row.stands.len()).filter(|i| goes_off(defs, &row.stands[*i])).collect();
-    if waiting.is_empty() || !crate::renderer::flash_guard::may_flash() {
+    let Some(plan) = &row.plan else { return };
+    let (defs, player) = (&state.particle_system.defs, &mut state.effects.player);
+    let waiting: Vec<usize> = (0..row.stands.len()).filter(|i| goes_off(defs, player, &row.stands[*i])).collect();
+    if waiting.is_empty() {
         return;
     }
     let i = waiting[row.next_burst % waiting.len()];
-    state.particle_system.burst(row.stands[i].emitter);
+    let s = &mut row.stands[i];
+    match &mut s.plays {
+        Plays::Particles(id) => {
+            if !crate::renderer::flash_guard::may_flash() {
+                return;
+            }
+            state.particle_system.burst(*id);
+        }
+        // The player asks the guard itself, for each part of it that would flash.
+        Plays::File(id) => *id = plan.play(player, &s.effect, s.row, s.foot),
+    }
     if open_stand(row, &state.gui_state).is_none_or(|o| o == i) {
         row.measure = Measure { stand: i, frames: 0, gone_off: true, ..row.measure };
     }
@@ -527,15 +680,33 @@ fn bursts(state: &mut EngineState, dt: f32) {
     row.burst_wait_s = row.plan.as_ref().map_or(1.6, |p| p.burst_every_s.max(0.4));
 }
 
-/// Whether a stand's effect goes off all at once, now and then.
-fn goes_off(defs: &crate::renderer::particles::EffectDefs, s: &Stand) -> bool {
-    defs.get(&s.effect).is_some_and(|d| d.burst > 0)
+/// What a shield does when it is struck, shown at its stands: one after another, from all sides in turn.
+fn strikes(state: &mut EngineState, dt: f32) {
+    let still = state.gui_state.prefs.settings.reduce_motion;
+    let row = &mut state.effects_row;
+    let Some(plan) = &row.plan else { return };
+    let every = |s: &Stand| plan.effects.get(&s.effect).map_or(0.0, |e| e.hit_every_s);
+    let struck: Vec<(PlayId, f32)> = row.stands.iter().filter_map(|s| if let Plays::File(Some(id)) = s.plays { Some((id, every(s))) } else { None }).filter(|s| s.1 > 0.0).collect();
+    row.strike_wait_s -= dt;
+    if row.strike_wait_s > 0.0 || struck.is_empty() || state.gui_state.world_dev.effects_row.stopped {
+        return;
+    }
+    let (id, every) = struck[row.next_strike % struck.len()];
+    let (sin, cos) = (row.next_strike as f32 * 2.4).sin_cos();
+    state.effects.player.hit(id, Vec3::new(cos, 0.5, sin), still, &mut crate::renderer::flash_guard::may_flash);
+    row.next_strike += 1;
+    row.strike_wait_s = (every / struck.len() as f32).max(0.4);
+}
+
+/// Whether a stand's effect is soon over, and so goes off now and then.
+fn goes_off(defs: &EffectDefs, player: &EffectPlayer, s: &Stand) -> bool {
+    defs.get(&s.effect).is_some_and(|d| d.burst > 0) || player.get(&s.effect).is_some_and(|e| e.lasts_s > 0.0)
 }
 
 /// The stand whose panel is open.
 fn open_stand(row: &EffectsRow, gui: &crate::gui::GuiState) -> Option<usize> {
     let o = gui.world_dev.effects_row.open.as_ref()?;
-    row.stands.iter().position(|s| s.effect == o.effect && s.row == o.row)
+    row.stands.iter().position(|s| s.effect == o.stand && s.row == o.row)
 }
 
 /// Read the graphics time of one stand after another; of the open one alone while a panel is open.
@@ -546,19 +717,16 @@ fn measure(state: &mut EngineState) {
         return;
     }
     let costs = humanity_core::frame_costs::snapshot();
-    let (n, defs) = (row.stands.len(), &state.particle_system.defs);
+    let (n, defs, player) = (row.stands.len(), &state.particle_system.defs, &state.effects.player);
     let i = row.measure.stand.min(n - 1);
-    if row.measure.gone_off || !goes_off(defs, &row.stands[i]) {
+    if row.measure.gone_off || !goes_off(defs, player, &row.stands[i]) {
         row.stands[i].gpu_ms = costs.gpu_measurable(MEASURE_PASS).then(|| costs.value(MEASURE_PASS) as f32);
     }
-    let next = (1..=n).map(|k| (row.measure.next + k) % n).find(|j| !goes_off(defs, &row.stands[*j])).unwrap_or(0);
+    let next = (1..=n).map(|k| (row.measure.next + k) % n).find(|j| !goes_off(defs, player, &row.stands[*j])).unwrap_or(0);
     row.measure = Measure { stand: open_stand(row, &state.gui_state).unwrap_or(next), frames: 0, gone_off: false, next };
     let g = &mut state.gui_state.world_dev.effects_row;
     g.total_gpu_ms = row.stands.iter().map(|s| s.gpu_ms).sum::<Option<f32>>();
-    let particles = &state.particle_system;
-    let ours = |id: EmitterId| particles.emitters.iter().find(|e| e.id() == id);
-    g.total_cpu_ms = row.stands.iter().filter_map(|s| ours(s.emitter)).map(|e| e.cpu_ms).sum();
-    g.effects = particles.defs.ids().count();
+    g.effects = row.stands.len() / row.plan.as_ref().map_or(1, |p| p.rows.len().max(1));
 }
 
 /// The stand in reach in front of the player.
@@ -569,7 +737,8 @@ fn target(state: &EngineState) -> Option<usize> {
     let plan = state.effects_row.plan.as_ref()?;
     let home = state.home_frame();
     let (eye, look) = (home.to_home(state.camera.position), home.rot.inverse() * state.camera.forward());
-    let middle = Vec3::Y * (plan.stand.height * 0.8);
+    // Where people look: at the effect, just over its stand.
+    let middle = Vec3::Y * (plan.stand.height + 0.3);
     let reach = f64::from(plan.reach_m);
     let found = state.effects_row.stands.iter().enumerate().filter_map(|(i, s)| {
         let to = s.foot + middle;
@@ -586,7 +755,7 @@ fn prompt(state: &mut EngineState) {
     });
     let eye = state.home_frame().to_home(state.camera.position);
     let left = state.gui_state.world_dev.effects_row.open.as_ref().is_some_and(|o| {
-        let foot = state.effects_row.stands.iter().find(|s| s.effect == o.effect && s.row == o.row).map(|s| s.foot);
+        let foot = state.effects_row.stands.iter().find(|s| s.effect == o.stand && s.row == o.row).map(|s| s.foot);
         foot.is_none_or(|f| f.distance(eye) > 12.0)
     });
     let g = &mut state.gui_state.world_dev.effects_row;
@@ -603,25 +772,36 @@ pub(crate) fn activate(state: &mut EngineState) -> bool {
         return true;
     }
     let Some(i) = target(state) else { return false };
-    open(state, i)
+    open(state, i, None)
 }
 
-/// Open the panel of a stand.
-fn open(state: &mut EngineState, i: usize) -> bool {
+/// Open the panel of a stand: on its effect, or on a row of particles (`part`) that it sends out.
+fn open(state: &mut EngineState, i: usize, part: Option<&str>) -> bool {
     let Some(s) = state.effects_row.stands.get(i) else { return false };
-    let (Some(live), Some(plan)) = (state.particle_system.defs.get(&s.effect), &state.effects_row.plan) else { return false };
-    let name = i18n::tf("effects_row.panel_title", &[("effect", &effect_name(&s.effect)), ("row", &i18n::t_dyn(&plan.rows[s.row].name))]);
+    let id = part.unwrap_or(&s.effect);
+    let (Some((live, file)), Some(plan)) = (now(state, id), &state.effects_row.plan) else { return false };
+    let own = id == s.effect;
+    let wide = match &live {
+        Now::Particles(d) if own => d.spawn_radius,
+        _ => 0.0,
+    };
+    let (shown, on) = (effect_name(id), effect_name(&s.effect));
+    let name = if own { i18n::tf("effects_row.panel_title", &[("effect", &on), ("row", &i18n::t_dyn(&plan.rows[s.row].name))]) } else { i18n::tf("effects_row.part_title", &[("part", &shown), ("effect", &on)]) };
+    let mut used_by: Vec<String> = senders(&state.effects.player, id).into_iter().map(effect_name).collect();
+    used_by.sort();
     state.gui_state.world_dev.effects_row.open = Some(OpenStand {
-        effect: s.effect.clone(),
+        effect: id.to_string(),
+        stand: s.effect.clone(),
+        used_by,
         row: s.row,
         name,
-        def: live.clone(),
-        file: state.particle_system.defs.in_file(&s.effect).unwrap_or(live).clone(),
-        shown_smaller: plan.shown_smaller(&s.effect, live),
+        now: live,
+        file,
+        shown_smaller: plan.shown_smaller(&s.effect, wide),
         changed: false,
         gpu_ms: s.gpu_ms,
-        cpu_ms: 0.0,
-        alive: 0,
+        at_once: 0,
+        pictures: state.particle_system.pictures.names().map(str::to_string).collect(),
         note: String::new(),
     });
     state.controller.stop_movement();
@@ -631,8 +811,8 @@ fn open(state: &mut EngineState, i: usize) -> bool {
 }
 
 /// The showcase verb (engine/ipc.rs), for the rigs and for pictures:
-/// `{"effects_row":"stop"}`, `"start"`, `"hide"`, `"show"`, `"go:fire"`, `"open:fire:2"` (its third
-/// row), `"close"`, `"crowd:fire:50"` (that effect fifty times over behind the row) and `"crowd:0"`.
+/// `{"effects_row":"stop"}`, `"start"`, `"hide"`, `"show"`, `"go:campfire"`, `"open:campfire:2"` (its
+/// third row), `"open:campfire:1:fire"` (the flames it sends out), `"close"`, `"crowd:fire:50"` (that effect fifty times over behind the row) and `"crowd:0"`.
 pub(crate) fn dev_verb(state: &mut EngineState, verb: &str) -> String {
     let mut parts = verb.split(':').map(str::trim);
     let what = parts.next().unwrap_or_default();
@@ -643,25 +823,24 @@ pub(crate) fn dev_verb(state: &mut EngineState, verb: &str) -> String {
         "show" | "hide" => state.gui_state.prefs.settings.effects_row = what == "show",
         "close" => state.gui_state.world_dev.effects_row.open = None,
         "go" => {
-            let mut ids: Vec<(String, String)> = state.particle_system.defs.ids().map(|i| (effect_name(i).to_lowercase(), i.to_string())).collect();
-            ids.sort();
-            go_there(state, ids.iter().position(|(_, i)| *i == id).unwrap_or(0));
+            let n = on_stands(&state.particle_system.defs, &state.effects.player).iter().position(|i| *i == id).unwrap_or(0);
+            go_there(state, n);
         }
         "open" => match find(state, n.unwrap_or(1)) {
             Some(i) => {
-                open(state, i);
+                open(state, i, parts.next());
             }
             None => return format!("no stand for {id:?}"),
         },
         "crowd" => {
-            for e in std::mem::take(&mut state.effects_row.crowd) {
-                state.particle_system.remove(e);
-            }
+            let going = std::mem::take(&mut state.effects_row.crowd);
+            take_away(state, going);
             let Some(street) = state.effects_row.street else { return "the row is not up".into() };
             for i in 0..n.unwrap_or(0).min(500) {
                 // Ten to a line across the street, half a metre apart, off the end of the row.
                 let at = street.at(35.0 + 0.9 * (i / 10) as f32, 1.4 + 0.45 * (i % 10) as f32) + Vec3::Y * 1.4;
-                state.effects_row.crowd.push(state.particle_system.start(&id, at, Space::Home));
+                let one = if state.particle_system.defs.get(&id).is_some() { Plays::Particles(state.particle_system.start(&id, at, Space::Home)) } else { Plays::File(state.effects.player.play(&id, Place::home(at))) };
+                state.effects_row.crowd.push(one);
             }
         }
         _ => return format!("not a verb: {verb:?}"),
@@ -670,13 +849,17 @@ pub(crate) fn dev_verb(state: &mut EngineState, verb: &str) -> String {
     format!("{verb}: {} stands, crowd {}, stopped {}, shown {}", state.effects_row.stands.len(), state.effects_row.crowd.len(), g.stopped, state.gui_state.prefs.settings.effects_row)
 }
 
-/// What each sign says: the effect, its row, and what it costs a frame.
-fn sign_words(row: &EffectsRow, particles: &crate::renderer::particles::ParticleSystem) -> Vec<[String; 4]> {
+/// What each sign says: the effect, its row, what it costs a frame, and how many particles that is.
+fn sign_words(state: &EngineState) -> Vec<[String; 4]> {
+    let row = &state.effects_row;
     let Some(plan) = &row.plan else { return Vec::new() };
     let words = |s: &Stand| {
-        let cpu = particles.emitters.iter().find(|e| e.id() == s.emitter).map_or(0.0, |e| e.cpu_ms);
+        let n = at_once(state, plan, s);
         let gpu = s.gpu_ms.map_or(String::new(), |ms| i18n::tf("effects_row.sign_gpu", &[("ms", &ms_words(ms))]));
-        [effect_name(&s.effect), i18n::t_dyn(&plan.rows[s.row].name).to_string(), gpu, i18n::tf("effects_row.sign_cpu", &[("ms", &ms_words(cpu))])]
+        // The graphics time is known a while later: at the end, where it moves nothing when it comes.
+        // A shield or a hologram has no particles, and its sign does not count them.
+        let count = if n == 0 { String::new() } else { i18n::tf("effects_row.sign_count", &[("n", &n)]) };
+        [effect_name(&s.effect), i18n::t_dyn(&plan.rows[s.row].name).to_string(), count, gpu]
     };
     row.stands.iter().map(words).collect()
 }
@@ -694,7 +877,7 @@ pub(crate) fn paint_signs(state: &mut EngineState) {
         return;
     }
     state.effects_row.words_wait_s = 1.0;
-    let words = sign_words(&state.effects_row, &state.particle_system);
+    let words = sign_words(state);
     // reuse: site: the signs are painted every second, changed or not, with the switch off.
     if state.effects_row.drawn.as_ref().is_some_and(|d| d.words == words) && humanity_core::reuse::enabled() {
         return;
@@ -703,12 +886,12 @@ pub(crate) fn paint_signs(state: &mut EngineState) {
     let gpu = gpu!(state);
     let Some(d) = state.effects_row.drawn.as_mut() else { return };
     let theme = &mut state.theme;
-    let looks = sign_looks(theme);
+    let (looks, px) = (sign_looks(theme), d.stand.sign_px());
     d.signs.run_and_render(&gpu.renderer.device, &gpu.renderer.queue, theme, &mut state.gui_state, |core, _, gui| {
         core.run_with(gui, |ctx, _| {
             let painter = ctx.layer_painter(egui::LayerId::background());
             for (i, w) in words.iter().enumerate() {
-                for (at, line, color) in sign_lines(&painter, w, &looks, sign_rect(i)) {
+                for (at, line, color) in sign_lines(&painter, w, &looks, sign_rect(i, px)) {
                     painter.galley(at, line, color);
                 }
             }
@@ -717,7 +900,7 @@ pub(crate) fn paint_signs(state: &mut EngineState) {
     d.words = words;
 }
 
-/// The size and colour of a sign's four lines: the effect, its row, and the two costs.
+/// The size and colour of a sign's four lines: the effect, its row, how many it has in the air, and its cost.
 fn sign_looks(theme: &crate::gui::theme::Theme) -> [(f32, egui::Color32); 4] {
     let (small, cost) = (theme.font_size_title, theme.text_secondary());
     [(small * 1.5, theme.text_primary()), (small, theme.accent()), (small * 0.85, cost), (small * 0.85, cost)]
@@ -727,8 +910,8 @@ fn sign_looks(theme: &crate::gui::theme::Theme) -> [(f32, egui::Color32); 4] {
 /// their own size, or all of them smaller by the same share until they fit. A line too many would be
 /// painted over the sign below it in the picture.
 fn sign_lines(painter: &egui::Painter, words: &[String; 4], looks: &[(f32, egui::Color32); 4], cell: egui::Rect) -> Vec<(egui::Pos2, std::sync::Arc<egui::Galley>, egui::Color32)> {
-    const EDGE: egui::Vec2 = egui::vec2(12.0, 14.0);
-    const BETWEEN: f32 = 6.0;
+    const EDGE: egui::Vec2 = egui::vec2(10.0, 8.0);
+    const BETWEEN: f32 = 2.0;
     let room = cell.shrink2(EDGE);
     let mut share = 1.0_f32;
     loop {
@@ -736,6 +919,7 @@ fn sign_lines(painter: &egui::Painter, words: &[String; 4], looks: &[(f32, egui:
         let lines: Vec<_> = words
             .iter()
             .zip(looks)
+            .filter(|(text, _)| !text.is_empty())
             .map(|(text, &(size, color))| {
                 let mut job = egui::text::LayoutJob::simple(text.clone(), egui::FontId::proportional(size * share), color, room.width());
                 job.halign = egui::Align::Center;
@@ -753,17 +937,23 @@ fn sign_lines(painter: &egui::Painter, words: &[String; 4], looks: &[(f32, egui:
     }
 }
 
-/// The part of the signs' picture sign `i` is painted in.
-fn sign_rect(i: usize) -> egui::Rect {
-    let (x, y) = (i as u32 % SIGNS_ACROSS * SIGN_PX.0, i as u32 / SIGNS_ACROSS * SIGN_PX.1);
-    egui::Rect::from_min_size(egui::pos2(x as f32, y as f32), egui::vec2(SIGN_PX.0 as f32, SIGN_PX.1 as f32))
+/// The part of the signs' picture sign `i` is painted in, each part being `px` pixels.
+fn sign_rect(i: usize, px: (u32, u32)) -> egui::Rect {
+    let (x, y) = (i as u32 % SIGNS_ACROSS * px.0, i as u32 / SIGNS_ACROSS * px.1);
+    egui::Rect::from_min_size(egui::pos2(x as f32, y as f32), egui::vec2(px.0 as f32, px.1 as f32))
+}
+
+/// The whole picture's size for `n` signs.
+fn signs_size(n: usize, px: (u32, u32)) -> (u32, u32) {
+    (SIGNS_ACROSS * px.0, (n as u32).div_ceil(SIGNS_ACROSS).max(1) * px.1)
 }
 
 /// The stands' two meshes, home metres: the blocks, and their faces along the street, each with its
 /// sign's part of a picture of `size` pixels.
 fn meshes(feet: &[Vec3], stand: &Block, size: (u32, u32)) -> [(Vec<Vertex>, Vec<u32>); 2] {
     let (mut blocks, mut faces) = ((Vec::new(), Vec::new()), (Vec::new(), Vec::new()));
-    let (w, h, d) = (stand.width * 0.5, stand.height, stand.depth * 0.5);
+    let (w, h, d, px) = (stand.width * 0.5, stand.height, stand.depth * 0.5, stand.sign_px());
+    let t = stand.top / stand.depth;
     for (i, foot) in feet.iter().enumerate() {
         let quad = |out: &mut (Vec<Vertex>, Vec<u32>), corners: [Vec3; 4], uv: [[f32; 2]; 4]| {
             let normal = (corners[1] - corners[0]).cross(corners[2] - corners[0]).normalize_or_zero().to_array();
@@ -774,15 +964,15 @@ fn meshes(feet: &[Vec3], stand: &Block, size: (u32, u32)) -> [(Vec<Vertex>, Vec<
         let p = |x: f32, y: f32, z: f32| Vec3::new(x * w, y * h, z * d);
         let flat = [[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]];
         // The top and the two ends, counter-clockwise as seen from outside.
-        quad(&mut blocks, [p(-1.0, 1.0, 1.0), p(1.0, 1.0, 1.0), p(1.0, 1.0, -1.0), p(-1.0, 1.0, -1.0)], flat);
-        quad(&mut blocks, [p(1.0, 0.0, 1.0), p(1.0, 0.0, -1.0), p(1.0, 1.0, -1.0), p(1.0, 1.0, 1.0)], flat);
-        quad(&mut blocks, [p(-1.0, 0.0, -1.0), p(-1.0, 0.0, 1.0), p(-1.0, 1.0, 1.0), p(-1.0, 1.0, -1.0)], flat);
+        quad(&mut blocks, [p(-1.0, 1.0, t), p(1.0, 1.0, t), p(1.0, 1.0, -t), p(-1.0, 1.0, -t)], flat);
+        quad(&mut blocks, [p(1.0, 0.0, 1.0), p(1.0, 0.0, -1.0), p(1.0, 1.0, -t), p(1.0, 1.0, t)], flat);
+        quad(&mut blocks, [p(-1.0, 0.0, -1.0), p(-1.0, 0.0, 1.0), p(-1.0, 1.0, t), p(-1.0, 1.0, -t)], flat);
         // The faces up and down the street, each reading left to right from its own side.
-        let r = sign_rect(i);
+        let r = sign_rect(i, px);
         let (u0, u1, v0, v1) = (r.left() / size.0 as f32, r.right() / size.0 as f32, r.top() / size.1 as f32, r.bottom() / size.1 as f32);
         let sign = [[u0, v1], [u1, v1], [u1, v0], [u0, v0]];
-        quad(&mut faces, [p(-1.0, 0.0, 1.0), p(1.0, 0.0, 1.0), p(1.0, 1.0, 1.0), p(-1.0, 1.0, 1.0)], sign);
-        quad(&mut faces, [p(1.0, 0.0, -1.0), p(-1.0, 0.0, -1.0), p(-1.0, 1.0, -1.0), p(1.0, 1.0, -1.0)], sign);
+        quad(&mut faces, [p(-1.0, 0.0, 1.0), p(1.0, 0.0, 1.0), p(1.0, 1.0, t), p(-1.0, 1.0, t)], sign);
+        quad(&mut faces, [p(1.0, 0.0, -1.0), p(-1.0, 0.0, -1.0), p(-1.0, 1.0, -t), p(1.0, 1.0, -t)], sign);
     }
     [blocks, faces]
 }
@@ -790,12 +980,11 @@ fn meshes(feet: &[Vec3], stand: &Block, size: (u32, u32)) -> [(Vec<Vertex>, Vec<
 /// Make the stands' meshes and the signs' picture, or make them again for a row that changed.
 fn build(state: &mut EngineState) {
     let feet: Vec<Vec3> = state.effects_row.stands.iter().map(|s| s.foot).collect();
-    if state.effects_row.drawn.as_ref().is_some_and(|d| d.feet == feet) {
+    let Some(stand) = state.effects_row.plan.as_ref().map(|p| p.stand) else { return };
+    if state.effects_row.drawn.as_ref().is_some_and(|d| d.feet == feet && d.stand == stand) {
         return;
     }
-    let Some(stand) = state.effects_row.plan.as_ref().map(|p| p.stand) else { return };
-    let lines = (feet.len() as u32).div_ceil(SIGNS_ACROSS).max(1);
-    let size = (SIGNS_ACROSS * SIGN_PX.0, lines * SIGN_PX.1);
+    let size = signs_size(feet.len(), stand.sign_px());
     let theme = &state.theme;
     let r = &mut gpu!(state).renderer;
     let [b, f] = meshes(&feet, &stand, size);
@@ -808,14 +997,14 @@ fn build(state: &mut EngineState) {
             }
             r.replace_mesh(d.blocks, blocks);
             r.replace_mesh(d.faces, faces);
-            d.feet = feet;
+            (d.feet, d.stand) = (feet, stand);
         }
         None => {
             let signs = ScreenSurface::new(&r.device, "effects_row", "effects_row", size.0, size.1, theme);
             // A display's own light, turned down: readable at night without lighting the street.
             let sign_material = r.add_material_with_albedo_view([1.0; 4], 0.0, 1.0, crate::renderer::materials::MATERIAL_TYPE_SCREEN, 0.55, signs.view());
             let (blocks, faces) = (r.add_mesh(blocks), r.add_mesh(faces));
-            state.effects_row.drawn = Some(Drawn { signs, blocks, faces, sign_material, words: Vec::new(), feet });
+            state.effects_row.drawn = Some(Drawn { signs, blocks, faces, sign_material, words: Vec::new(), feet, stand });
         }
     }
     if state.effects_row.block_material.is_none() {

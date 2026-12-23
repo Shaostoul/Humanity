@@ -84,8 +84,9 @@ bottom of every page, never a window that interrupts, and Settings > Updates say
 The new version starts the next time HumanityOS opens; the app never restarts by itself.
 "Restart to apply" on the line starts it at once (`restart_into_update`: on Windows a small batch
 file waits two seconds for this process to end, starts the exe and deletes itself; it carries the
-focus state forward, so a background launch comes back in the background). A start deletes the
-`.old` exe and part files of versions not newer than the running one (`cleanup_old_versions`).
+focus state forward, so a background launch comes back in the background). A start deletes the part
+files of versions not newer than the running one (`cleanup_old_versions`); the `.old` exe stays until
+the next swap, to go back to if the version running is held back.
 
 ### Install by itself, or ask first
 
@@ -208,6 +209,14 @@ an Android app cannot go back). Installing an older version goes through the sam
 
 ## 6. Limits and known gaps
 
+- **Nothing brings the version before back when a new one does not start** (checked against the code
+  2026-12-23). The replaced exe stays beside the new one as `<name>.exe.old` (`<name>.old` elsewhere), but
+  only a hold puts it back (`desktop::roll_back`), and it is the new version that reads the hold as it runs.
+  A program that cannot run at all leaves the data files as they were; one that starts and then crashes has
+  already moved its new data files in (`commit_at_start`, the first thing the window's start does), and the
+  version before then reads newer files. When only the game crashes, the icon beside the clock stays and
+  offers to start it again, not to go back. The way out by hand is in the person's guide,
+  [getting-started.md](../user/getting-started.md), "If HumanityOS will not open after an update".
 - **macOS "Only while charging" cannot tell** (`power.rs` answers `Power::Unknown` there, which counts
   as charging, and Settings says so on that computer).
 - **The version picker lists every release that is not a draft among the newest twenty**
@@ -228,6 +237,15 @@ The written plan is [platforms.md](platforms.md), rung A2. It is built except S6
 download) and the rest of S7 (single files, the release list and the hold from our own servers); its
 "Not yet recorded on a phone" lists what only a phone can show. Peer-to-peer seeding of updates is designed in
 [staged_download_and_trusted_seeding.md](staged_download_and_trusted_seeding.md) and not built.
+
+**A way back from a version that does not start** (planned 2026-12-23, not built yet), the smallest safe one,
+in two parts. First, before the swap, the finished file is run once with a flag that only says its version
+and ends: one that cannot run on this computer (a missing library, a blocked file) never goes in. Second,
+the base service, which already counts the game's crashes in a row (`src/base/mod.rs`, A CRASHED GAME),
+offers **Go back to the version before** on its icon after two crashes of a version that never once ended
+well: the exe and the data files go back together (`roll_back` and `mark_put_back`, both built for holds), and
+that version is not installed by itself again. Nothing goes back without a press. Not covered by it: a
+desktop that shows no icon, and a crash that takes the base service too; there the guide's way stands.
 
 [update_distribution_architecture.md](update_distribution_architecture.md) is a March 2026 proposal,
 marked by its own banner as not the shipped design. Against it:

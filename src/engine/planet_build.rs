@@ -82,6 +82,8 @@ pub(crate) struct BodyFrame {
 pub(crate) fn note_body(state: &mut EngineState, body: &str, render_off: DVec3, rot: DQuat) {
     if state.frame_lock_body.as_deref() == Some(body) {
         state.planet_body_frame = Some(BodyFrame { body: body.to_string(), render_off, rot });
+        // The rain, the leaves and the campfires go with this ground (engine/effects.rs).
+        crate::engine::effects::note_ground(state, body, render_off, rot);
         // The floating origin for temporal anti-aliasing (renderer/taa.rs): this frame's placement
         // of the world the player stands in, so last frame's matrices can be re-expressed in it.
         #[cfg(feature = "native")]

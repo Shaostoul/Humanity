@@ -11,7 +11,9 @@
 // `unless` lists what an option never goes with, each (choice, option): a plot dealt both trades it
 // with another plot.
 //
-// The choices so far (section 13.6's rungs add the rest: hand and glass):
+// The choices so far:
+// - design: which house stands on the plot, a file of data/homes/shipped/ (homestead.ron's own header
+//   says how they share the garden, the lift and the front walk). Those files are built into the exe.
 // - garden: which plan of data/homes/gardens/ fills the plot's 34 x 34 m garden. The kitchen garden
 //   is the start garden (minimum-home.md). The market garden is dealt as often: its long beds make up
 //   for the few in the orchard, the lawn and the wild garden, so the homes keep between them the
@@ -22,6 +24,13 @@
 //   that file says is painted.
 (
     choices: [
+        (choice: "design", options: [
+            (pick: "homestead", weight: 2.0),
+            (pick: "homestead_barn", weight: 1.0),
+            (pick: "homestead_courtyard", weight: 1.0),
+            (pick: "homestead_long", weight: 1.0),
+            (pick: "homestead_tower", weight: 1.0),
+        ]),
         (choice: "garden", options: [
             (pick: "kitchen_garden", weight: 2.0),
             (pick: "market_garden", weight: 2.0),

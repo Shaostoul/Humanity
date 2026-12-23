@@ -1341,10 +1341,16 @@ pub(crate) fn over_plot(p: Vec3, plot: PlotBox) -> bool {
 /// are kept: the pieces are moved, not built again. Returns (pieces, vehicles) moved. Pure on the
 /// world.
 pub(crate) fn carry_built_pieces(world: &mut hecs::World, from: PlotBox, delta: Vec3) -> (usize, usize) {
-    use humanity_systems::construction::{shared::SharedPiece, Construction, PlanetSite, Structure};
     if delta == Vec3::ZERO {
         return (0, 0);
     }
+    carry_built_pieces_to(world, from, |p| p + delta)
+}
+
+/// `carry_built_pieces`, each to where `goes` says: a move into another house takes each to its room's
+/// new place (engine/moving_house.rs).
+pub(crate) fn carry_built_pieces_to(world: &mut hecs::World, from: PlotBox, goes: impl Fn(Vec3) -> Vec3) -> (usize, usize) {
+    use humanity_systems::construction::{shared::SharedPiece, Construction, PlanetSite, Structure};
     let stays = |t: &Transform, mark: Option<&NotTheHomes>| still_not_the_homes(mark, t.position);
     let mut pieces = 0;
     for (t, _built, site, mark) in world.query_mut::<hecs::Without<
@@ -1352,7 +1358,7 @@ pub(crate) fn carry_built_pieces(world: &mut hecs::World, from: PlotBox, delta: 
         &SharedPiece,
     >>() {
         if site.is_none() && over_plot(t.position, from) && !stays(t, mark) {
-            t.position += delta;
+            t.position = goes(t.position);
             pieces += 1;
         }
     }
@@ -1364,16 +1370,16 @@ pub(crate) fn carry_built_pieces(world: &mut hecs::World, from: PlotBox, delta: 
         Option<&NotTheHomes>,
     )>() {
         if over_plot(t.position, from) && !stays(t, mark) {
-            t.position += delta;
+            t.position = goes(t.position);
             vehicles += 1;
             if let Some(r) = route.filter(|r| over_plot(r.dest, from)) {
-                r.dest += delta;
+                r.dest = goes(r.dest);
             }
         }
     }
     // A pack left where the player fell in the home goes with the home, as a chest built in it
     // does (2026-10-04, systems::death_pack).
-    humanity_systems::death_pack::carry_aboard(world, |p| over_plot(p, from), delta);
+    humanity_systems::death_pack::carry_aboard(world, |p| over_plot(p, from), &goes);
     (pieces, vehicles)
 }
 
@@ -1403,7 +1409,7 @@ pub(crate) fn built_positions(world: &hecs::World) -> (Vec<Vec3>, Vec<Vec3>) {
 /// machine stays put: the farm animals (each grazes around a machine, `Creature.anchor`) and
 /// the decoration plants (each scattered around one). Health, yield timers and which animals
 /// are still alive are kept: they are moved, not spawned again.
-fn carry_anchored_things(state: &mut EngineState, shifts: &[MachineShift]) {
+pub(crate) fn carry_anchored_things(state: &mut EngineState, shifts: &[MachineShift]) {
     let mut animals = 0;
     for (c, t) in state
         .game_world

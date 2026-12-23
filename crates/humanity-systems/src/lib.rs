@@ -211,6 +211,39 @@ pub fn push_game_event(data: &humanity_core::hot_reload::data_store::DataStore, 
     }
 }
 
+/// DataStore key of what happened that is seen and heard ([`push_effect_event`]).
+pub const EFFECT_EVENTS_KEY: &str = "effect_events";
+
+/// Something happened that may have an effect to be seen (`data/effects_when.ron`'s `once`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct EffectEvent {
+    /// Its names, the most particular first: an ability's own id, then the kind of harm it does. The
+    /// first that has a line in the file is played.
+    pub what: Vec<String>,
+    /// The entity it happened to, as bits; None is the player.
+    pub on: Option<u64>,
+    /// How long it goes on, seconds: a shield is up that long. 0 is over at once.
+    pub for_s: f32,
+}
+
+/// Say that something happened, for the eye and the ear. The `sfx_events` contract: the native client
+/// registers the list and empties it each frame (`engine/effects.rs`); on a headless relay or in a lib
+/// test nothing registers it and this does nothing. Nothing is networked: each computer draws what it
+/// knows happened.
+pub fn push_effect_event(data: &humanity_core::hot_reload::data_store::DataStore, what: Vec<String>, on: Option<u64>, for_s: f32) {
+    if let Some(mut events) = data.get::<std::sync::Mutex<Vec<EffectEvent>>>(EFFECT_EVENTS_KEY).and_then(|l| l.lock().ok()) {
+        // A bound, in case nothing empties it (a run with no frame).
+        if events.len() < 256 {
+            events.push(EffectEvent { what, on, for_s });
+        }
+    }
+}
+
+/// Everything said to have happened since the last call.
+pub fn take_effect_events(data: &humanity_core::hot_reload::data_store::DataStore) -> Vec<EffectEvent> {
+    data.get::<std::sync::Mutex<Vec<EffectEvent>>>(EFFECT_EVENTS_KEY).and_then(|l| l.lock().ok()).map(|mut e| std::mem::take(&mut *e)).unwrap_or_default()
+}
+
 /// Push a one-shot SFX request onto the shared `"sfx_events"` DataStore
 /// channel (v0.985): ECS systems (construction, crafting) have no engine
 /// state, so they emit (catalog id, fallback path) pairs here; the native

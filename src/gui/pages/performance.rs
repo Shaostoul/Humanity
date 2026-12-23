@@ -909,7 +909,7 @@ let b = stage(\"cpu.after\");\n";
         let snap = Snapshot {
             gpu: vec![
                 frame_costs::Entry { id: "gpu.particles", value: 1.5 },
-                frame_costs::Entry { id: "gpu.gpu_particles", value: 2.0 },
+                frame_costs::Entry { id: "gpu.particles_sim", value: 2.0 },
             ],
             cpu: Vec::new(),
             vram: Vec::new(),

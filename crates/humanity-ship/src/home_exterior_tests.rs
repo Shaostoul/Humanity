@@ -181,3 +181,34 @@ fn a_house_s_ceiling_stops_inside_its_walls() {
         assert!(near, "the ceiling's edge {plane:?} stops short of every wall");
     }
 }
+
+/// THE DRAWING ON THE HOME PAGE HOLDS THE HOUSE AND NOTHING ELSE, whichever house it is: its floor under
+/// every roof, so a window never shows the grass; nothing over its flat roof, where a greenhouse's post
+/// beside it once stood up like a spike; and the tower's balcony with its floor and its rail.
+///
+/// Seen red 2026-12-23 with the greenhouse's post in it: "homestead: something stands 4 m high over a
+/// flat roof at 3 m".
+#[test]
+fn a_houses_drawing_holds_the_house_alone() {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let finishing = crate::home_variety::Finishing::load(&data, "", std::iter::empty()).expect("the finishes read");
+    for id in HomeDesign::built_in_of("homestead") {
+        let body = &HomeDesign::built_in_ref(id).expect("built in").body;
+        let facets = body.house_facets(&finishing);
+        let roofs: Vec<&FloorSlab> = body.floors.iter().filter(|s| s.roof_eaves.is_some()).collect();
+        let top = roofs.iter().map(|r| r.top).fold(0.0, f32::max);
+        let highest = facets.iter().flat_map(|f| f.corners).map(|p| p.y).fold(0.0, f32::max);
+        assert!(highest <= top + 0.05, "{id}: something stands {highest} m high over a flat roof at {top} m");
+        for r in &roofs {
+            let (x0, z0, x1, z1) = r.rect();
+            let floor: f32 = facets
+                .iter()
+                .filter(|f| f.normal.y > 0.99 && f.corners.iter().all(|c| c.y < 0.05 && r.contains(c.x, c.z)))
+                .map(|f| (f.corners[1] - f.corners[0]).cross(f.corners[2] - f.corners[0]).length() * 0.5)
+                .sum();
+            assert!(floor > (x1 - x0) * (z1 - z0) * 0.98, "{id}: {floor} m2 of floor under a roof of {} m2", (x1 - x0) * (z1 - z0));
+        }
+        let out = |y0: f32, y1: f32| facets.iter().flat_map(|f| f.corners).any(|c| c.z < 33.0 && c.y > y0 && c.y < y1);
+        assert_eq!((out(2.7, 3.05), out(3.9, 4.05)), (id == "homestead_tower", id == "homestead_tower"), "{id}: a balcony's floor and its rail");
+    }
+}

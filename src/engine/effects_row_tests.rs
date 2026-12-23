@@ -13,12 +13,34 @@ fn effects() -> crate::renderer::particles::EffectDefs {
     defs
 }
 
-/// EVERY STAND IS ON THE STREET, CLEAR OF THE CARS, THE GATE AND EACH OTHER, for the 15 effects there
-/// are and for the 45 there will be: inside the walked width of the street the player's own door
+/// Every effect with a stand, from the shipped files.
+fn on_the_row() -> Vec<String> {
+    let (defs, mut player) = (effects(), EffectPlayer::default());
+    let refused = player.read(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"), &|n| defs.get(n).is_some(), &|_| true);
+    assert!(refused.is_empty(), "{refused:?}");
+    on_stands(&defs, &player)
+}
+
+/// EVERY EFFECT IS ON THE ROW ONCE: a file by its own stands, the particles it sends out with it, and
+/// particles that no file sends out (rain, snow) by their own.
+/// Seen red 2026-12-23 with every particle row given a stand: "fire is on a file's stand already".
+#[test]
+fn particles_a_file_sends_out_are_seen_on_its_stand() {
+    let on = on_the_row();
+    for id in ["campfire", "blast", "rain", "snow", "leaf_drift"] {
+        assert!(on.iter().any(|o| o == id), "{id} has no stand: {on:?}");
+    }
+    for id in ["fire", "smoke", "explosion"] {
+        assert!(!on.iter().any(|o| o == id), "{id} is on a file's stand already");
+    }
+}
+
+/// EVERY STAND IS ON THE STREET, CLEAR OF THE CARS, THE GATE AND EACH OTHER, for the effects there
+/// are and for more: inside the walked width of the street the player's own door
 /// opens on, off the berth where their cars park and the walk to their gate, no two closer than a
 /// person can walk between.
-/// Seen red 2026-12-22 with the second stretch starting at 29 m: "a stand 29.0 m along is on the
-/// parked cars or the gate's walk".
+/// Seen red 2026-12-22 with the second stretch starting at 29 m: "a stand 27.1 m along is on the
+/// parked cars".
 #[test]
 fn every_stand_is_on_the_street_and_clear_of_the_cars_and_the_gate() {
     let ship = humanity_ship::ring_plots::world_ship(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the ship");
@@ -27,14 +49,14 @@ fn every_stand_is_on_the_street_and_clear_of_the_cars_and_the_gate() {
         // The player's own plot is the ship's first, as offline.
         let plot = ship.default_plot.clone().or_else(|| ship.plots.first().map(|p| p.id.clone())).unwrap();
         let p = ship.plots.iter().find(|p| p.id == plot).unwrap();
-        ship.home = Some(humanity_ship::ship_structure::HomeAssembly { plot, kind: p.kind.clone(), door: (0.0, 0.0), trunk: (0.0, 0.0), away: false, berth: None });
+        ship.home = Some(humanity_ship::ship_structure::HomeAssembly { plot, kind: p.kind.clone(), door: (0.0, 0.0), trunk: (0.0, 0.0), away: false, berth: None, spots: Vec::new() });
         ship
     };
     let street = Street::of(&ship).expect("the first home's door opens on a street beside it");
     let plot = ship.home_plot().unwrap();
     let zone = ship.zones.iter().find(|z| z.id == plot.door.zone).unwrap();
     let p = plan();
-    for n in [15, 45] {
+    for (n, room) in [(on_the_row().len(), 0.9), (45, p.stand.depth + 0.25)] {
         let along = p.along(n);
         assert_eq!(along.len(), n, "every effect has its place");
         for a in &along {
@@ -48,7 +70,13 @@ fn every_stand_is_on_the_street_and_clear_of_the_cars_and_the_gate() {
         let mut sorted = along.clone();
         sorted.sort_by(f32::total_cmp);
         let least = sorted.windows(2).map(|w| w[1] - w[0]).fold(f32::INFINITY, f32::min);
-        assert!(least > if n == 15 { 1.8 } else { p.stand.depth + 0.4 }, "{n} effects stand {least:.2} m apart");
+        assert!(least > room, "{n} effects stand {least:.2} m apart");
+        for (door, out) in &p.doors {
+            assert!(along.iter().all(|a| (a - door).abs() > 1.2), "a stand is in the way of the portal at {door} m");
+            let at = street.at(*door, *out);
+            let (x, z) = (at.x - zone.origin.0, at.z - zone.origin.2);
+            assert!(!(17.0..=32.6).contains(door) && x > 1.0 && x < zone.body.width - 1.0 && z > 1.0 && z < zone.body.depth - 1.0, "the portal at {door} m is off the street or in the gate's way");
+        }
     }
     for r in &p.rows {
         let half = p.stand.width * 0.5;
@@ -70,19 +98,20 @@ fn the_three_rows_go_from_calm_to_strong() {
     for id in defs.ids() {
         let live = defs.get(id).unwrap();
         let [calm, as_is, strong] = [0, 1, 2].map(|r| p.on_stand(id, live, &p.rows[r]));
-        assert!(calm.spawn_rate <= as_is.spawn_rate && as_is.spawn_rate <= strong.spawn_rate && calm.max_particles < strong.max_particles, "{id}");
+        assert!(calm.spawn_rate <= as_is.spawn_rate && as_is.spawn_rate <= strong.spawn_rate && calm.at_once() < strong.at_once(), "{id}");
         if live.burst > 0 {
             assert!(calm.burst < as_is.burst && as_is.burst < strong.burst, "{id}: calm bursts {} of {}", calm.burst, as_is.burst);
-            assert!(strong.max_particles >= strong.burst, "{id}: room for all of it");
         }
+        assert!(calm.size[0] <= strong.size[0] && calm.size.len() == live.size.len(), "{id}");
         assert!(calm.emissive <= as_is.emissive && as_is.emissive <= strong.emissive, "{id}");
         assert!(strong.spawn_radius <= p.widest_m, "{id} spills off its stand");
         if !p.effects.contains_key(id) && live.spawn_radius <= p.widest_m {
             assert_eq!(&as_is, live, "{id} is not as it is");
-            assert!(!p.shown_smaller(id, live));
+            assert!(!p.shown_smaller(id, live.spawn_radius));
         }
     }
-    assert!(p.shown_smaller("rain", defs.get("rain").unwrap()) && p.shown_smaller("explosion", defs.get("explosion").unwrap()));
+    let wide = |id: &str| defs.get(id).unwrap().spawn_radius;
+    assert!(p.shown_smaller("rain", wide("rain")) && p.shown_smaller("blast", 0.0));
 }
 
 /// EVERY EFFECT HAS A NAME A PERSON CAN READ, one nobody has named yet too; and every row in the file
@@ -91,19 +120,19 @@ fn the_three_rows_go_from_calm_to_strong() {
 /// data/i18n/en.json".
 #[test]
 fn every_effect_has_a_name() {
-    for id in effects().ids() {
+    let on = on_the_row();
+    for id in effects().ids().map(str::to_string).chain(on.clone()) {
         assert!(i18n::has(&format!("effects_row.name.{id}")), "{id} has no name in data/i18n/en.json");
     }
     assert_eq!(effect_name("leaf_drift"), "Drifting leaves");
     assert_eq!(effect_name("a_mods_blue_flame"), "A mods blue flame");
-    let defs = effects();
     for id in plan().effects.keys() {
-        assert!(defs.get(id).is_some(), "data/{FILE} says how {id:?} stands, and there is no such effect");
+        assert!(on.contains(id), "data/{FILE} says how {id:?} stands, and it has no stand");
     }
 }
 
 /// A FILE THAT WOULD LAY OUT NO ROW IS REFUSED, with what is wrong with it.
-/// Seen red 2026-12-22 with the row names not looked up: ".row.clam was taken".
+/// Seen red 2026-12-22 with the row names not looked up: the misspelt one was taken.
 #[test]
 fn a_row_file_with_a_mistake_is_refused() {
     let good = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join(FILE)).unwrap();
@@ -118,11 +147,13 @@ fn a_row_file_with_a_mistake_is_refused() {
 /// gives and at half as much again; and words that fit keep their full size.
 /// Seen in the game 2026-12-23: the end of a long sign was painted over the name on another stand's,
 /// "Fire" with "Processor under 0.01 ms" across it.
+/// Seen red 2026-12-23 with the words kept at their own size: "Graphics under 0.01 ms" of one sign was on the
+/// next one down.
 #[test]
 fn no_signs_words_spill_onto_another_sign() {
     let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
-    let (looks, plan, defs) = (sign_looks(&crate::gui::theme::load_theme()), plan(), effects());
+    let (looks, plan) = (sign_looks(&crate::gui::theme::load_theme()), plan());
     let cost = |key: &'static str| i18n::tf(key, &[("ms", &ms_words(0.0))]);
     let mut seen = 0;
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(4096.0, 816.0))), ..Default::default() };
@@ -130,10 +161,10 @@ fn no_signs_words_spill_onto_another_sign() {
         let painter = ctx.layer_painter(egui::LayerId::background());
         for bigger in [1.0, 1.5] {
             let looks = looks.map(|(size, color)| (size * bigger, color));
-            for id in defs.ids() {
+            for id in on_the_row() {
                 for row in &plan.rows {
-                    let words = [effect_name(id), i18n::t_dyn(&row.name).to_string(), cost("effects_row.sign_gpu"), cost("effects_row.sign_cpu")];
-                    let cell = sign_rect(20);
+                    let words = [effect_name(&id), i18n::t_dyn(&row.name).to_string(), i18n::tf("effects_row.sign_count", &[("n", &999)]), cost("effects_row.sign_gpu")];
+                    let cell = sign_rect(20, plan.stand.sign_px());
                     for (at, line, _) in sign_lines(&painter, &words, &looks, cell) {
                         let drawn = line.rect.translate(at.to_vec2());
                         assert!(cell.contains_rect(drawn), "{:?} on the sign of {id} reaches {drawn:?}, off its own part {cell:?}", line.text());
@@ -144,7 +175,7 @@ fn no_signs_words_spill_onto_another_sign() {
         }
         // Three short words keep their size.
         let short = ["Fire".to_string(), "calm".to_string(), String::new(), String::new()];
-        let first = &sign_lines(&painter, &short, &looks, sign_rect(0))[0].1;
+        let first = &sign_lines(&painter, &short, &looks, sign_rect(0, plan.stand.sign_px()))[0].1;
         assert_eq!(first.job.sections[0].format.font_id.size, looks[0].0, "a sign that fits is not made smaller");
     });
     assert!(seen >= 15 * 3 * 4 * 2, "every effect in every row was laid out: {seen}");
@@ -158,23 +189,45 @@ fn no_signs_words_spill_onto_another_sign() {
 #[test]
 fn the_signs_read_the_right_way_round() {
     let feet: Vec<Vec3> = (0..45).map(|i| Vec3::new(1.0, 0.0, i as f32 * 2.0)).collect();
-    let size = (SIGNS_ACROSS * SIGN_PX.0, 45_u32.div_ceil(SIGNS_ACROSS) * SIGN_PX.1);
+    let px = plan().stand.sign_px();
+    let size = signs_size(45, px);
     let [_, faces] = meshes(&feet, &plan().stand, size);
     assert_eq!(faces.0.len(), 45 * 8);
     for (q, quad) in faces.0.chunks(4).enumerate() {
         let n = Vec3::from_array(quad[0].normal);
-        assert!((n.z.abs() - 1.0).abs() < 1e-4, "faces along the street: {n}");
+        assert!(n.x.abs() < 1e-4 && n.z.abs() > 0.7 && n.y > 0.3, "faces along the street and leans back, toward the eyes over it: {n}");
         let at = |v: &Vertex| Vec3::from_array(v.position);
         assert!((at(&quad[0]) - feet[q / 2]).dot(n) > 0.0, "sign {} faces into its own stand", q / 2);
         // Standing in front of the face, looking back at it: the reader's right.
         let right = (-n).cross(Vec3::Y);
         assert!((at(&quad[1]) - at(&quad[0])).dot(right) > 0.0 && quad[1].uv[0] > quad[0].uv[0], "the sign at {}Z reads backwards", if n.z > 0.0 { "+" } else { "-" });
         assert!(at(&quad[2]).y > at(&quad[1]).y && quad[2].uv[1] < quad[1].uv[1], "upside down");
-        let cell = sign_rect(q / 2);
+        let cell = sign_rect(q / 2, px);
         for v in quad {
             let px = egui::pos2(v.uv[0] * size.0 as f32, v.uv[1] * size.1 as f32);
             assert!(cell.expand(0.01).contains(px) && v.uv.iter().all(|u| (0.0..=1.0).contains(u)), "sign {} is off its part", q / 2);
         }
     }
-    assert!(sign_rect(0).intersect(sign_rect(1)).area() <= 0.0 && sign_rect(3).intersect(sign_rect(19)).area() <= 0.0);
+    let below = 3 + SIGNS_ACROSS as usize;
+    assert!(sign_rect(0, px).intersect(sign_rect(1, px)).area() <= 0.0 && sign_rect(3, px).intersect(sign_rect(below, px)).area() <= 0.0);
+}
+
+/// A NEAR STAND DOES NOT HIDE THE NAME ON THE NEXT ONE: walking up the street, a person of 1.75 m sees the
+/// upper third of every sign, where the name is, over the stand before it, up to 8 m ahead of them and
+/// with every effect there is on the row.
+/// The operator's pictures of 2026-12-23: only the first two stands of a row could be read.
+/// Seen red 2026-12-23 with stands 0.74 m high: "4 m ahead, a stand hides the next 0.95 m on up to 0.53 of its
+/// 0.74 m".
+#[test]
+fn a_near_stand_does_not_hide_the_next_ones_name() {
+    let p = plan();
+    let mut along = p.along(on_the_row().len());
+    along.sort_by(f32::total_cmp);
+    let least = along.windows(2).map(|w| w[1] - w[0]).fold(f32::INFINITY, f32::min);
+    const EYE: f32 = 1.63;
+    for near in [2.0_f32, 4.0, 8.0] {
+        // The line from the eye over the top of the stand `near` away, where it comes to the next one.
+        let seen_from = EYE - (EYE - p.stand.height) * (near + least) / near;
+        assert!(seen_from < p.stand.height * 0.67, "{near} m ahead, a stand hides the next {least:.2} m on up to {seen_from:.2} of its {:.2} m", p.stand.height);
+    }
 }

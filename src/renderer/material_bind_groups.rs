@@ -236,6 +236,7 @@ impl Renderer {
         AlbedoBindGroup {
             colour: build(&self.shadow_map_view, "Material Albedo Bind Group"),
             shadow: build(&self.dummy_depth_view, "Material Albedo BG (shadow pass)"),
+            picture: view.clone(),
         }
     }
 }

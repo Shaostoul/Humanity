@@ -971,13 +971,17 @@ pub struct AppConfig {
     /// Weather fog/dust extinction multiplier (v0.1060).
     #[serde(default = "default_fog_density_cfg")]
     pub fog_density: f32,
-    /// GPU particle simulation for precipitation (v0.1068). DEFAULT ON as of
-    /// v0.1085 (operator: "I'd prefer GPU be default" - higher particle
-    /// counts, and the operator confirmed GPU rain renders in play while the
-    /// CPU path measured zero pixels on the rig). CPU path stays as the
-    /// fallback toggle.
-    #[serde(default = "default_gpu_particles")]
-    pub gpu_particles: bool,
+    /// How much of every effect (fire, smoke, rain, magic) is drawn: a level's id
+    /// (data/gui/effect_levels.json, renderer/effect_levels.rs). An id the file does not list draws as
+    /// the design's level, Full.
+    #[serde(default = "default_effects")]
+    pub effects: String,
+    /// The whole picture's look: a row of data/looks.ron, or empty for the picture as it is.
+    #[serde(default)]
+    pub look: String,
+    /// A line round the thing the use key would work on.
+    #[serde(default = "default_true")]
+    pub outlines: bool,
     /// Far-tree canopy card sheet (v0.1022-v0.1027). Default OFF: the
     /// clump cards read as "black squares in a grid" at altitude (operator,
     /// twice) - proper far coverage arrives with the instancing/impostor
@@ -1396,7 +1400,7 @@ fn default_tree_density() -> f32 { 0.6 }
 fn default_grass_density() -> f32 { 1.0 }
 /// 0.6 = the shipped tiller mesh, 9 blades x 3 segments.
 fn default_grass_detail() -> f32 { 0.6 }
-fn default_gpu_particles() -> bool { true }
+fn default_effects() -> String { crate::renderer::effect_levels::DEFAULT_LEVEL.to_string() }
 fn default_veg_tree_card_m() -> f32 { 1500.0 }
 fn default_aerial_strength() -> f32 { 1.0 }
 fn default_ssao_strength() -> f32 { 0.55 }
@@ -1898,7 +1902,9 @@ impl AppConfig {
             water_clarity: state.prefs.settings.water_clarity,
             precip_density: state.prefs.settings.precip_density,
             fog_density: state.prefs.settings.fog_density,
-            gpu_particles: state.prefs.settings.gpu_particles,
+            effects: state.prefs.settings.effects.clone(),
+            look: state.prefs.settings.look.clone(),
+            outlines: state.prefs.settings.outlines,
             far_tree_sheet: state.prefs.settings.far_tree_sheet,
             cloud_quality: state.prefs.settings.cloud_quality.clone(),
             gameplay: state.prefs.settings.gameplay.clone(),
@@ -2300,7 +2306,9 @@ impl AppConfig {
         state.prefs.settings.water_clarity = self.water_clarity;
         state.prefs.settings.precip_density = self.precip_density;
         state.prefs.settings.fog_density = self.fog_density;
-        state.prefs.settings.gpu_particles = self.gpu_particles;
+        state.prefs.settings.effects = self.effects.clone();
+        state.prefs.settings.look = self.look.clone();
+        state.prefs.settings.outlines = self.outlines;
         state.prefs.settings.far_tree_sheet = self.far_tree_sheet;
         // Guard a corrupted saved value: only known tiers pass through;
         // anything else falls back to the high default.

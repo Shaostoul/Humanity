@@ -143,7 +143,9 @@ reason), or the test names the orphan.
 | `gpu.scene`, `gpu.transparent`, `gpu.overlay`, `gpu.instanced` | the live frame's homestead/prop passes | |
 | `gpu.screen_ui` | the in-world screens' egui-to-texture pass, one per framed screen, summed | 2026-09-18 |
 | `gpu.screen_sky`, `gpu.screen_scene`, `gpu.screen_transparent`, `gpu.screen_overlay`, `gpu.screen_lines` | the camera wall's 10 Hz re-render of the world, every pass under its own key (the scene pass used to sum into `gpu.scene`, so a 17 ms re-render was invisible; the overlay and line passes summed into `gpu.overlay` / `gpu.lines` until the review the same day) | 2026-09-18 |
-| `gpu.particles`, `gpu.gpu_particles` | billboard and GPU particle draws | |
+| `gpu.particles` | effects: particles, surfaces, beams, trails | |
+| `gpu.bends` | what bends the picture; nothing while nothing does | 2026-12-22 |
+| `gpu.look`, `gpu.outline` | the look on the finished picture, and the line round what can be used | 2026-12-22 |
 | `gpu.particles_one` | the one effect the effects row is measuring, taken out of `gpu.particles` while it is | 2026-12-22 |
 | `gpu.particles_sim` | the GPU particle compute step | 2026-09-18 |
 | `gpu.godrays`, `gpu.ssao`, `gpu.bloom` | post-process (bloom reads zero: dormant) | |
@@ -174,7 +176,7 @@ the same list in prose (as of 2026-09-18, after the review).
 | `gpu.celestial` | `gpu.celestial_t`, `gpu.sky_view` (encoded inside `render_celestial_onto`, under `cpu.celestial`) |
 | `gpu.scene`, `gpu.transparent`, `gpu.overlay`, `gpu.lines` | `gpu.instanced` |
 | `gpu.screen_ui`, `gpu.screen_sky`, `gpu.screen_scene`, `gpu.screen_transparent`, `gpu.screen_overlay`, `gpu.screen_lines` | `gpu.shadow` |
-| `gpu.particles`, `gpu.gpu_particles`, `gpu.particles_sim` | `gpu.cloud_light`, `gpu.cloud_screen`, `gpu.cloud_resolve`, `gpu.cloud_composite`, `gpu.cloud_profile`, `gpu.cloud_profile_calib` (all inside `cpu.celestial`) |
+| `gpu.particles`, `gpu.particles_sim` | `gpu.cloud_light`, `gpu.cloud_screen`, `gpu.cloud_resolve`, `gpu.cloud_composite`, `gpu.cloud_profile`, `gpu.cloud_profile_calib` (all inside `cpu.celestial`) |
 | `gpu.godrays`, `gpu.ssao`, `gpu.celestial_lines` | `gpu.bloom` (dormant) |
 
 So in the fallback the Clouds, Sun shadows and Interface rows are wholly

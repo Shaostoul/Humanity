@@ -1,0 +1,22 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+
+(
+    lasts_s: 0.0,
+    layers: [
+        Particles(effect: "engine_exhaust", amount: 1.6, size: 1.7, speed: 1.0),
+        Light(
+            from: (0.0, 0.0, -0.4),
+            color: (0.45, 0.62, 1.0),
+            power: 10.0,
+            reach_m: 9.0,
+            waver: 0.03,
+        ),
+        Bend(kind: Haze, from: (0.0, -0.8, 1.2), size_m: 2.2, push: 0.08),
+    ],
+    // Its glow at the nozzle, without the rushing plume.
+    still: Instead([
+        Particles(effect: "engine_exhaust", amount: 0.5, size: 1.0, speed: 0.1),
+        Light(from: (0.0, 0.0, -0.4), color: (0.45, 0.62, 1.0), power: 10.0, reach_m: 9.0),
+    ]),
+)

@@ -1,0 +1,10 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+
+(
+    lasts_s: 0.0,
+    layers: [
+        Particles(effect: "bubbles", amount: 4.0, size: 0.5, speed: 0.6),
+    ],
+    still: AsItIs,
+)

@@ -559,15 +559,15 @@ impl Scope {
 /// that area's last step's average, as the air of one tick always ran on the tick's.
 #[derive(Debug, Clone, Default)]
 pub struct Held {
-    pub breathed: HashMap<String, f64>,
-    pub photo: HashMap<String, (f64, f64)>,
-    pub fungi: HashMap<String, f64>,
+    pub breathed: BTreeMap<String, f64>,
+    pub photo: BTreeMap<String, (f64, f64)>,
+    pub fungi: BTreeMap<String, f64>,
 }
 
 impl Held {
     /// Keep what a run of `scope` worked out: the whole farm's replaces everything; a slice's
     /// replaces only its own areas' (an area of the slice with no watered crop now has none).
-    pub fn update(&mut self, scope: &Scope, breathed: &HashMap<String, f64>, photo: &HashMap<String, (f64, f64)>, fungi: &HashMap<String, f64>) {
+    pub fn update(&mut self, scope: &Scope, breathed: &BTreeMap<String, f64>, photo: &BTreeMap<String, (f64, f64)>, fungi: &BTreeMap<String, f64>) {
         if scope.every() {
             self.breathed = breathed.clone();
             self.photo = photo.clone();

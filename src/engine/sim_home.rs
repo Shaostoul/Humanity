@@ -304,8 +304,13 @@ pub(crate) const OBSERVABLES: &[Observable] = &[
     Observable {
         id: "crops.health",
         system: "FarmingSystem",
-        what: "crop health summed over every crop, 0 to 100 each",
-        read: |r| sum_of::<humanity_core::ecs::components::CropInstance>(r, |c| f64::from(c.health)),
+        // The average, not the sum: a new home comes with a planted garden (2026-12-23), and a sum's
+        // error grows with the number of crops while its tolerance does not.
+        what: "the average health of a living crop, 0 to 100",
+        read: |r| {
+            let crops = sum_of::<humanity_core::ecs::components::CropInstance>(r, |_| 1.0)?;
+            sum_of::<humanity_core::ecs::components::CropInstance>(r, |c| f64::from(c.health)).map(|h| h / crops)
+        },
     },
     Observable {
         id: "power.battery_wh",

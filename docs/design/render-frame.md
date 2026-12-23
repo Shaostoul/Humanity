@@ -74,8 +74,9 @@ When a page covers the world, `frame_world_passes::run` only clears the swapchai
 | 13 | TAA Resolve (compute) and TAA Sharpen | `taa.rs:644` `taa_resolve` | the history (ping-pong); the sharpened result back into the scene target | scene colour, motion, depth, last history | `gpu.taa` |
 | 14 | Overlay Pass (editor gizmos) | `scene_draw.rs:504` | scene colour, motion (loaded), depth (**cleared**) | none | `gpu.overlay` |
 | 15 | World Line Pass | `overlay_draw.rs:53` | scene colour | depth (test only) | `gpu.lines` |
-| 16 | Particle Pass, then GPU particles | `overlay_draw.rs:114`, `:270` | scene colour, blended | depth (test only) | `gpu.particles` (and `gpu.particles_one`, the one effect the effects row is measuring), `gpu.gpu_particles` |
-| 17 | Present | `scene_target.rs:439` `present_scene`, `present.wgsl` | the swapchain image | scene target, the sun visibility, the glare uniform | `gpu.present` |
+| 16 | Effects (2026-12-22): the particles' step (compute), then particles, surfaces, beams and trails together, farthest first | `overlay_draw.rs` `draw_effects_onto`, `particle_pool.rs`, `effect_shapes.rs` | scene colour, blended | depth (test, and read for soft edges) | `gpu.particles_sim`, `gpu.particles` (and `gpu.particles_one`, the one effect the effects row is measuring) |
+| 16b | Bends: how far to push (half size), then the scene pushed. Skipped while nothing bends | `effect_bend.rs` | scene colour | a copy of the scene, depth | `gpu.bends` |
+| 17 | Present. With a look chosen, into a picture the look then draws from; then the line round what can be used | `effect_looks.rs` `finish_scene`, `scene_target.rs` `present_scene`, `present.wgsl` | the swapchain image | scene target, the sun visibility, the glare uniform; the depth, for lines and warmth | `gpu.present`, `gpu.look`, `gpu.outline` |
 | 18 | egui Render Pass | `frame_ui_paint.rs:94` | the swapchain image (loaded) | egui's textures | `gpu.ui` |
 | 19 | (queue) present to the screen | `frame_tail.rs:111` `queue.present` | the window | | `cpu.present_wait` |
 
@@ -164,7 +165,7 @@ whose controls are rows in `data/gui/graphics_settings.ron` (text, editable, eac
 [graphics-settings.md](graphics-settings.md)), and the shadow atlas levels in
 `data/gui/shadow_levels.json` (atlas side, lights, near sun tile and extent, taps; read at start, so a
 change takes effect at the next start). The frame reads these each frame in
-`frame_world_passes.rs` (lines 314 to 372, and `:596` for GPU particles): terrain detail distance,
+`frame_world_passes.rs` (lines 314 to 372): terrain detail distance,
 tree silhouette distance, sun shadows, room light shadows level, frosted plastic, far gardens, shadow strength,
 god ray intensity, water clarity, SSAO strength, anti-aliasing mode and sharpening. A slider at 0
 skips its pass entirely (god rays, SSAO).

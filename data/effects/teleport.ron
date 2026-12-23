@@ -1,0 +1,33 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+
+(
+    lasts_s: 1.4,
+    layers: [
+        Surface(
+            form: Tube, for_s: 1.2, size: (1.1, 2.5, 1.1), grow: [0.7, 1.0, 1.0, 0.8],
+            color: (0.3, 0.65, 1.0), edge_color: (0.7, 0.9, 1.0), light: 2.4,
+            face: 0.5, edge: 0.7, edge_width: 0.3, top: 0.0, touch_m: 0.15,
+            lines: 3.0, lines_speed: 0.9, uneven: 0.6, uneven_m: 0.4, uneven_speed: 2.0,
+            strength: [0.0, 1.0, 0.7, 0.3, 0.0],
+        ),
+        Surface(
+            form: Ring, for_s: 0.8, from: (0.0, 0.03, 0.0), size: (3.0, 1.0, 3.0), grow: [0.3, 0.75, 1.0],
+            color: (0.4, 0.75, 1.0), edge_color: (0.7, 0.9, 1.0), light: 2.2, face: 0.3, edge: 1.0, edge_width: 0.8,
+            strength: [1.0, 0.5, 0.0],
+        ),
+        Particles(effect: "magic_sparkle", for_s: 0.8, amount: 5.0, size: 0.8, speed: 3.0, tint: (0.6, 0.85, 1.0)),
+        Light(for_s: 1.2, from: (0.0, 1.0, 0.0), color: (0.45, 0.75, 1.0), power: 14.0, reach_m: 9.0, strength: [0.2, 1.0, 0.5, 0.2, 0.0]),
+        Look(look: "leap", for_s: 0.6, strength: [1.0, 0.5, 0.15, 0.0], within_m: 1.2),
+        Sound(id: "sfx.teleport"),
+    ],
+    // A column of light that comes up and goes once.
+    still: Instead([
+        Surface(
+            form: Tube, for_s: 1.4, size: (1.1, 2.5, 1.1), color: (0.3, 0.65, 1.0), edge_color: (0.7, 0.9, 1.0),
+            light: 1.8, face: 0.4, edge: 0.7, edge_width: 0.3, top: 0.0, strength: [0.0, 1.0, 0.0],
+        ),
+        Light(for_s: 1.4, from: (0.0, 1.0, 0.0), color: (0.45, 0.75, 1.0), power: 7.0, reach_m: 9.0, strength: [0.0, 1.0, 0.0]),
+        Sound(id: "sfx.teleport"),
+    ]),
+)

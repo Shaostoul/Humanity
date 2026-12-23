@@ -1,0 +1,56 @@
+// Looks for the whole picture, and the line round what you can use. Save this file while the game runs
+// and the picture changes on the spot. You choose a look in Settings, Graphics, Look; a new row here is a
+// new look there (its name and its line of words are looks.name.<id> and looks.says.<id> in
+// data/i18n/en.json).
+//
+// A look changes the finished picture and nothing else: menus and words stay as they are.
+//
+// Used by: src/renderer/effect_looks.rs
+(
+    // The line round the thing the use key would work on.
+    outline: (
+        width_px: 2.5,     // how wide the line is, in dots of the screen
+        strength: 0.9,     // 0 is not seen, 1 is solid
+    ),
+
+    // What each number does. What is left out is as in the last column: the picture as it is.
+    //   lines         lines drawn where one thing ends and another begins: how dark        0
+    //   line_px       how wide they are, in dots of the screen                             1
+    //   line_color    their colour                                                         black
+    //   steps         into how many brightnesses the picture is cut, as in a cartoon       0, not cut
+    //   pixel_px      big pixels: how many dots of the screen each is wide                 0, none
+    //   paint_px      paint: how far a stroke of the brush reaches, in dots                0, none
+    //   hatch         pencil strokes instead of shade                                      0
+    //   paper         the colour of the paper under them                                   white
+    //   saturation    0 is black and white, 1 as it is, 2 loud                             1
+    //   contrast      1 as it is                                                           1
+    //   bright        1 as it is                                                           1
+    //   tint          multiplies every colour                                              white
+    //   lift          how much the dark is lifted, as night glasses do                     0
+    //   grain         specks                                                               0
+    //   vignette      how dark the corners are                                             0
+    //   scan          dark lines across it, as an old screen has                           0
+    //   heat          colours by warmth: people, animals, fires and running machines glow  0
+    //   streaks       everything drawn out from the middle, as at great speed              0
+    looks: {
+        "blueprint": (lines: 1.0, line_px: 1.2, line_color: (0.85, 0.93, 1.0), hatch: 1.0, paper: (0.08, 0.20, 0.42), saturation: 0.0),
+        "cartoon": (lines: 0.95, line_px: 1.5, steps: 5.0, saturation: 1.35, contrast: 1.08),
+        "comic": (lines: 1.0, line_px: 2.2, steps: 3.0, saturation: 1.6, contrast: 1.25, paper: (1.0, 0.97, 0.88)),
+        "film": (saturation: 0.75, contrast: 1.12, tint: (1.05, 1.0, 0.9), grain: 0.09, vignette: 0.45),
+        "heat": (heat: 1.0, grain: 0.03),
+        "night": (saturation: 0.0, lift: 7.0, tint: (0.35, 1.0, 0.45), grain: 0.12, vignette: 0.7, contrast: 1.1),
+        "noir": (saturation: 0.0, contrast: 1.45, grain: 0.06, vignette: 0.5),
+        "old_screen": (pixel_px: 3.0, scan: 0.35, steps: 16.0, tint: (0.75, 1.0, 0.8), vignette: 0.35),
+        "painted": (paint_px: 6.0, saturation: 1.2),
+        "pixels": (pixel_px: 6.0, steps: 12.0, saturation: 1.15),
+        "sketch": (lines: 1.0, line_px: 1.2, line_color: (0.13, 0.13, 0.17), hatch: 1.0, paper: (0.97, 0.95, 0.90), saturation: 0.0),
+    },
+
+    // Looks an effect puts on the picture for a moment, by the name its Look layer has (data/effects/).
+    // They are not in Settings.
+    moments: {
+        "jump": (streaks: 1.0, bright: 1.15, saturation: 0.7, tint: (0.8, 0.92, 1.0), vignette: 0.6),
+        "leap": (streaks: 1.0, bright: 1.35, saturation: 0.6, tint: (0.85, 0.95, 1.0), vignette: 0.5),
+        "waking": (bright: 1.8, saturation: 0.25, tint: (1.0, 0.97, 0.9)),
+    },
+)

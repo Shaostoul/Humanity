@@ -31,6 +31,11 @@
 //   own_air     false: the home is on the ship's ventilation and breathes the ship's air.
 //   home_content  the homestead's world content this home carries (its herd, the wild spawns,
 //               the decoration plants, the showcase garden's first planting, the hologram).
+//   growing       what already grows there (2026-12-22): `machines` are ids in the household's file
+//                 (an array's are its id_prefix and a number from 0), `crops` plants.csv ids (left out
+//                 for a tower: what its design plants), `grown` how far along each is, 0 just sown to 1
+//                 ripe. A bed holds two plants of the lists, a tower fifty; a list that runs out
+//                 begins again. Machines not named here stand empty, for the person to plant.
 //
 // Design, plots, machines, kit, storage, opening and shared places are checked for OFFERED rows
 // only (crates/humanity-ship/src/starts.rs tests): a row not offered yet may name a design nobody has built. The
@@ -111,6 +116,21 @@
             own_air: true,
             // Its three hens, in the coop's run (data/entities/livestock.ron, 2026-12-22).
             home_content: [Herd],
+            // About a third of the glass, so a new home's greenhouses are gardens on the first day, some
+            // of it ready to pick, and the rest is yours to plant: each house keeps empty beds, and the
+            // first tower is the one the opening asks you to fill. Each crop stands in the house whose
+            // warmth suits it, as in the neighbours' (data/homes/gardens/under_glass_*.ron).
+            growing: [
+                (machines: ["cool_bed_0", "cool_bed_1"], crops: ["lettuce"], grown: [1.0, 0.7, 0.45, 0.2]),
+                (machines: ["cool_bed_3"], crops: ["carrot"], grown: [0.8, 0.5]),
+                (machines: ["warm_bed_0", "warm_bed_1"], crops: ["bean"], grown: [0.95, 0.75, 0.5, 0.3]),
+                (machines: ["warm_bed_3", "warm_bed_4"], crops: ["potato"], grown: [0.85, 0.7, 0.5, 0.35]),
+                (machines: ["warm_front_bed_0"], crops: ["corn"], grown: [0.6, 0.55]),
+                (machines: ["temperate_bed_0", "temperate_bed_1"], crops: ["tomato"], grown: [1.0, 0.8, 0.6, 0.4]),
+                (machines: ["temperate_bed_3"], crops: ["strawberry"], grown: [1.0, 0.65]),
+                (machines: ["tropical_tower_4", "tropical_tower_5", "tropical_tower_8", "tropical_tower_9", "tropical_tower_12"],
+                    grown: [0.55, 0.8, 0.35, 0.9, 0.65, 0.25, 0.75]),
+            ],
         ),
     ],
 )

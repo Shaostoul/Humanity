@@ -6105,6 +6105,23 @@ fn snapshot_homes() {
     });
 }
 
+/// How your house looks (home_outside.rs), on the Home page with the shipped homestead: a shingle roof,
+/// brick walls, a wattle fence and teal paint picked, the drawing beside the choices.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_home_outside() {
+    render_page_png("home_outside", 1280, 700, |ctx, theme, state| {
+        if state.build.ship_structure.is_none() {
+            let mut ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(std::path::Path::new("data"), Some("p1")).expect("assembles");
+            let home = ship.home_zone_index();
+            let picks = [("roof", "shingles"), ("walls", "brick_slips"), ("fence", "wattle"), ("tint", "teal")];
+            ship.zones[home].body.finishes = picks.into_iter().map(|(c, p)| (c.to_string(), p.to_string())).collect();
+            state.build.ship_structure = Some(ship);
+        }
+        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::home_outside::draw_card(ui, theme, state)));
+    });
+}
+
 /// The Home page on a 2560-point window: the operator's "a ton of unused space", now filled. The
 /// ideal Power loop's "How this is worked out" is open: its words in a panel the width of the
 /// grid under the loops' row, in three columns (the note, the arithmetic, what it assumes).
@@ -7809,7 +7826,7 @@ fn seed_performance_costs() {
     for (id, ms) in [
         ("gpu.celestial", 6.9_f32), ("gpu.shadow", 1.7), ("gpu.scene", 1.1),
         ("gpu.transparent", 0.4), ("gpu.overlay", 0.2), ("gpu.particles", 0.6),
-        ("gpu.gpu_particles", 0.3), ("gpu.lines", 0.1), ("gpu.celestial_lines", 0.05),
+        ("gpu.particles_sim", 0.3), ("gpu.lines", 0.1), ("gpu.celestial_lines", 0.05),
     ] {
         // 40 folds so the smoothing settles on the seeded value.
         for _ in 0..40 {
@@ -7858,7 +7875,7 @@ fn snapshot_performance_narrow() {
             for (id, ms) in [
                 ("gpu.celestial", 6.9_f32), ("gpu.shadow", 1.7), ("gpu.scene", 1.1),
                 ("gpu.transparent", 0.4), ("gpu.overlay", 0.2), ("gpu.particles", 0.6),
-                ("gpu.gpu_particles", 0.3), ("gpu.lines", 0.1), ("gpu.celestial_lines", 0.05),
+                ("gpu.particles_sim", 0.3), ("gpu.lines", 0.1), ("gpu.celestial_lines", 0.05),
             ] {
                 fc::record_gpu(id, ms);
             }

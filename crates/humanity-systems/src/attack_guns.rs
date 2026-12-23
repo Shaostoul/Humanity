@@ -320,7 +320,7 @@ fn round(from: f32, to: f32) -> f32 {
 pub fn hit_share(side: f32, far: f32, spread_deg: f32) -> f32 {
     let spread = far * det_math::tan(spread_deg.to_radians());
     let half = side * 0.5;
-    if spread <= half { 1.0 } else { (half / spread).powi(2) }
+    if spread <= half { 1.0 } else { det_math::powi(half / spread, 2) }
 }
 
 /// The gun's own machine: does it have power, and what does it draw from now on? One that is not in the

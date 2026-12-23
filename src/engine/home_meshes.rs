@@ -584,14 +584,20 @@ pub(crate) fn machine_mesh(device: &wgpu::Device, shape: &str, size: (f32, f32, 
 /// 2026-09-27), so the shelves and what grows on them show instead of hiding
 /// inside a solid box; otherwise [`machine_mesh`]. `machine_type` is the
 /// catalog key (`mushroom_rack`). Both machine paths draw through this: the
-/// world load and the editor's rebuild.
+/// world load and the editor's rebuild. A grow `tower` is its column, reservoir and cups
+/// (`engine::grow_tower`, 2026-12-22).
 pub(crate) fn machine_body_mesh(
     device: &wgpu::Device,
     grow_media: &[humanity_systems::grow_machines::GrowMedium],
+    tower: Option<crate::engine::grow_tower::Helix>,
     machine_type: &str,
     shape: &str,
     size: (f32, f32, f32),
 ) -> Mesh {
+    if let Some(tower) = tower {
+        let (v, ix) = tower.body();
+        return Mesh::from_vertices(device, &v, &ix);
+    }
     // The first medium that matches, the one the farm divides it by.
     match grow_media.iter().find(|m| m.matches(machine_type)).filter(|m| m.stacked) {
         Some(m) => {
@@ -1001,6 +1007,7 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
         .as_ref()
         .map(|home| home.all_instances().into_iter().map(|i| (i.id, i.machine)).collect())
         .unwrap_or_default();
+    let tower_designs = crate::gui::load_tower_configs(state.asset_manager.data_dir());
     let mut objs = Vec::with_capacity(placements.len());
     // Settings > Graphics > Furniture detail (gui/furniture_detail.rs): 1 draws each model's
     // texture as it ships, 2 halves each side, 0 draws the plain boxes. The model textures and
@@ -1108,7 +1115,8 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
             })
             .unwrap_or_else(|| {
                 let ty = type_by_id.get(&p.id).map_or("", String::as_str);
-                machine_body_mesh(&gpu!(state).renderer.device, &state.gui_state.homes.grow_media, ty, &p.shape, p.size)
+                let tower = crate::engine::grow_tower::Helix::of_machine(&tower_designs, ty);
+                machine_body_mesh(&gpu!(state).renderer.device, &state.gui_state.homes.grow_media, tower, ty, &p.shape, p.size)
             });
         // The model's shared material, made above; none for a file with no picture, which draws in its
         // row's flat colour.
@@ -1218,6 +1226,7 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
                 yaw: p.rotation,
                 top_y: p.top_y,
                 size: p.size,
+                helix: crate::engine::grow_tower::Helix::of_machine(&tower_designs, ty),
             });
         }
     }
@@ -1502,7 +1511,8 @@ pub(crate) fn areas_in_sight(spots: &[GrowSpot], frustum: &humanity_terrain::pla
 /// finished is in the new one.
 fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool) {
     use crate::engine::plant_layout::plot_rects;
-    use crate::engine::plant_pass::{CropDraw, GroupJob, GroupLayout, Helix, Job, WorkerMsg};
+    use crate::engine::grow_tower::Helix;
+    use crate::engine::plant_pass::{CropDraw, GroupJob, GroupLayout, Job, WorkerMsg};
     use humanity_systems::farming::units;
     use std::collections::{HashMap, HashSet};
     use std::hash::{Hash, Hasher};
@@ -1636,7 +1646,7 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
             }
             if let Some(cfg) = helix_cfg {
                 cfg.slots.hash(&mut gh);
-                [cfg.height_m, cfg.helix_turns, cfg.diameter_m].map(f32::to_bits).hash(&mut gh);
+                [cfg.height_m, cfg.helix_turns, cfg.diameter_m, cfg.cup_m].map(f32::to_bits).hash(&mut gh);
             }
             for (def_id, stage, slot, health) in crops {
                 def_id.hash(&mut gh);
@@ -1659,15 +1669,7 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
             continue;
         }
         let layout = match (helix_cfg, grid_spot) {
-            (Some(cfg), _) => GroupLayout::Tower {
-                helix: Helix {
-                    slots: cfg.slots.max(1),
-                    turns: cfg.helix_turns,
-                    height_m: cfg.height_m,
-                    radius_m: cfg.diameter_m * 0.5,
-                },
-                base,
-            },
+            (Some(cfg), _) => GroupLayout::Tower { helix: Helix::of(cfg), base },
             (None, Some(g)) => {
                 // A bed/tray/field's plots (data/garden/grow_media.ron): the
                 // medium's count, shelves when stacked. The farm gives every
@@ -3302,6 +3304,29 @@ pub(crate) fn elevator_car_poses(
         .collect()
 }
 
+/// The chairs that are not where they were put: one pulled out to sit on, being pushed back in, or left
+/// out is drawn where it is (`interact::InteractRuntime::chairs`, BUG-298). Each machine's number, and
+/// how far it is off.
+pub(crate) fn slid_chairs(state: &EngineState) -> Vec<(usize, Vec3)> {
+    let labels = &state.gui_state.build.machine_labels;
+    state.interact.chairs.iter().filter_map(|c| labels.iter().position(|l| l.machine_id == c.machine_id).map(|i| (i, c.offset()))).collect()
+}
+
+/// Machine `i` where it stands, in home metres, drawn with `slot`.
+fn machine_placed(state: &EngineState, i: usize, (mesh, material): Slot, slid: &[(usize, Vec3)]) -> Option<RenderObject> {
+    let &(_, _, pos, yaw) = state.machine_objects.get(i)?;
+    let off = slid.iter().find(|s| s.0 == i).map_or(Vec3::ZERO, |s| s.1);
+    // v0.633 machine yaw
+    Some(RenderObject { fade: 0.0, position: pos + off, rotation: Quat::from_rotation_y(yaw.to_radians()), scale: Vec3::ONE, mesh, material })
+}
+
+/// All that machine `i` is drawn as, in home metres: each material its model has.
+pub(crate) fn machine_whole(state: &EngineState, i: usize, slid: &[(usize, Vec3)]) -> Vec<RenderObject> {
+    let first = state.machine_objects.get(i).map(|&(mesh, material, ..)| (mesh, material));
+    let more = state.home_draw.machine_parts.iter().filter(|p| p.machine == i).map(|p| p.slot);
+    first.into_iter().chain(more).filter_map(|slot| machine_placed(state, i, slot, slid)).collect()
+}
+
 /// Push this frame's home machines and their screens into `out` (the render loop, lib.rs), but
 /// those the build editor's cut-away leaves out (`HomeDraw::cut`, ship homes increment 7 review):
 /// each by where it stands, its placement (a sphere's centre), which its screen's quad shares
@@ -3311,27 +3336,8 @@ pub(crate) fn elevator_car_poses(
 pub(crate) fn push_home_machines(state: &EngineState, out: &mut Vec<RenderObject>, clear: &mut Vec<RenderObject>) {
     let cut = &state.home_draw.cut;
     let shown = |at: Vec3| !cut.hides(at);
-    // A chair pulled out to sit on, being pushed back in, or left out is drawn where it is
-    // (`interact::InteractRuntime::chairs`, BUG-298).
-    let slid: Vec<(usize, Vec3)> = state
-        .interact
-        .chairs
-        .iter()
-        .filter_map(|c| state.gui_state.build.machine_labels.iter().position(|l| l.machine_id == c.machine_id).map(|i| (i, c.offset())))
-        .collect();
-    // The `i`th machine as it stands, drawn with `slot`; None when it is cut away.
-    let placed = |i: usize, slot: Slot| {
-        let &(_, _, pos, yaw) = state.machine_objects.get(i)?;
-        let pos = pos + slid.iter().find(|s| s.0 == i).map_or(Vec3::ZERO, |s| s.1);
-        shown(pos).then(|| RenderObject {
-            fade: 0.0,
-            position: pos,
-            rotation: Quat::from_rotation_y(yaw.to_radians()), // v0.633 machine yaw
-            scale: Vec3::ONE,
-            mesh: slot.0,
-            material: slot.1,
-        })
-    };
+    let slid = slid_chairs(state);
+    let placed = |i: usize, slot: Slot| machine_placed(state, i, slot, &slid).filter(|o| shown(o.position));
     out.extend(state.machine_objects.iter().enumerate().filter_map(|(i, &(mesh, material, ..))| placed(i, (mesh, material))));
     // And what its model has besides (`HomeDraw::machine_parts`).
     for part in &state.home_draw.machine_parts {

@@ -76,7 +76,7 @@ with near-zero impedance.
    exceeds a roll: spray is physically anchored to breaking crests. Up-kick
    `3.5 + breaking*9.0` m/s, wind drag `mix(0.35, 2.6, seed)` (small droplets
    couple faster), forward-scatter phase `0.55 + 1.9*mu^6` (glows backlit). We
-   already have a GPU particle sim (`src/renderer/particles_gpu.rs`) and an FFT
+   already have a GPU particle sim (`src/renderer/particle_pool.rs`) and an FFT
    foam field to spawn from; ocean spray is entirely missing today.
 
 ## Tier 2: upgrades to systems we already have
