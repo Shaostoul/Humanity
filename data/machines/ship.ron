@@ -673,6 +673,24 @@
             rotation: 90.0,
             zone: "town-centre",
         ),
+        // The yard's guard gun, on the market's wall at the yard's end, and its cabinet, inside by the goods door
+        // (alien invasions rung 4a). Where the gun turns and what it does are data/attacks/guns.ron.
+        (
+            id: "yard_gun",
+            machine: "guard_gun",
+            room: "service-yard",
+            offset: (62.25, 2.50, 54.0),
+            rotation: 0.0,
+            zone: "mall",
+        ),
+        (
+            id: "yard_gun_cabinet",
+            machine: "gun_cabinet",
+            room: "provisions-market",
+            offset: (61.71, 1.0, 49.6),
+            rotation: 0.0,
+            zone: "mall",
+        ),
     ],
     arrays: [
         (

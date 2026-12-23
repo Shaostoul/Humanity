@@ -19,6 +19,8 @@
 //! real anchor; two-bone arm IK with a grip library blended per finger; look-at; and the
 //! first-person body's hidden head.
 //!
+//! Gestures, 2026-12-23 (`gesture`): a punch, a swing or being hit, laid over what the body is doing.
+//!
 //! WHAT IT IS NOT: no GPU code, no egui, no glTF reader, no network. The engine reads the files
 //! (`assets::skin`) into `humanity_core::skin_data` and draws the palettes this crate writes
 //! (`renderer::skinning`); the relay never compiles this crate, because animation is cosmetic and
@@ -36,6 +38,7 @@
 
 pub mod clip;
 pub mod feet;
+pub mod gesture;
 pub mod graph;
 pub mod humanoid;
 pub mod interact;
@@ -51,6 +54,7 @@ pub mod tiers;
 
 pub use clip::{Clip, ClipSet, SourceClip};
 pub use feet::{FeetDef, FeetReport, FootFrame, FootMode, FootPlacer, FootRig, Ground, GroundHit, StepInfo};
+pub use gesture::Gestures;
 pub use graph::{Animator, Graph, GraphDef, LocomotionInput};
 pub use humanoid::{HumanoidDef, Tier};
 pub use interact::{AnchorDef, AnchorKind, Anchors, Engagement, Grips, HandRig, HandTarget, Limbs, LookState, Phase};

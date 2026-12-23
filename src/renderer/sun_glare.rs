@@ -324,7 +324,7 @@ impl Renderer {
         let _cost = frame_costs::stage("cpu.sun_vis");
         self.sun_vis_disc.set(None);
         let off = GlareParams::default();
-        let Some(sun) = self.sun_frame.filter(|_| self.sun_glare_on).map(|f| f.for_eye(camera.effective_position())) else {
+        let Some(sun) = self.sun_frame.filter(|_| self.sun_glare_on).map(|f| f.for_eye(camera.drawn_from())) else {
             self.queue.write_buffer(self.present.glare_buffer(), 0, bytemuck::bytes_of(&off));
             return;
         };

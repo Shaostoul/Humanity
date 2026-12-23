@@ -435,6 +435,8 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
             Vec::<(u64, humanity_systems::combat::damage::DamageEvent)>::new(),
         ),
     );
+    // What was hit, for how it feels (engine/hit_feel.rs takes them).
+    data_store.insert(humanity_systems::hit_feel::KEY_HITS, std::sync::Mutex::new(Vec::<humanity_systems::hit_feel::Hit>::new()));
     data_store.insert(
         "loot_drops",
         std::sync::Mutex::new(Vec::<(String, u32)>::new()),

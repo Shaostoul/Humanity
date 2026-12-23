@@ -151,6 +151,11 @@ pub(crate) mod attacks;
 /// What a person can do about one at the door without fighting (rung 3a, 2026-12-22).
 #[cfg(feature = "native")]
 pub(crate) mod attack_jobs;
+/// The ship's guard guns, as they are seen and worked (alien invasions rung 4a, 2026-12-23).
+#[cfg(feature = "native")]
+pub(crate) mod attack_guns;
+/// How a hit feels: the picture, the bodies, the ear and the edge of the screen (2026-12-23).
+pub(crate) mod hit_feel;
 /// The ground under a person's feet for humanity-animation's feet (character animation rung 2a,
 /// 2026-11-09): the footing aboard, the drawn terrain on a planet.
 pub mod feet_ground;

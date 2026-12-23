@@ -260,6 +260,18 @@ also finds guides nobody has translated yet. Keep the `names` line as it is: it 
 language (from your `plants.csv.json`) find the guides for plants. The `alone` rows are for a person in danger: write
 what a frightened person types, then ask someone who has not seen your rows for some sentences, and try them.
 
+One line of an `alone` row can stand for many sentences:
+
+- `...` is any words, or none: `can't find ... pulse` fits "I can't find his pulse".
+- `a/b` is either word: `took ... pills/tablets`.
+- `someone` is any word of the file's `people` list, such as nan, he or baby:
+  `someone ... collapsed` fits "my nan has collapsed".
+- Apostrophes do not count: "can't" and "cant" are the same.
+
+In a language written without spaces, only `...` works: `吃了...药` fits "他吃了很多药". A phrase there is found
+anywhere in what was typed, so make it long enough not to sit inside an everyday word. The first row that
+fits decides, so put what cannot wait a minute, such as somebody who is not breathing, at the top.
+
 ## Adding new words to the app (for developers)
 
 A new key in the program needs its English words in `en.json`. Add them with

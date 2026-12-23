@@ -31,7 +31,7 @@ fn the_shipped_character_data_reads_whole() {
     assert_eq!(ids, vec!["female", "male", "hos_test_figure"]);
     for b in &lib.bodies {
         assert!(!b.stand_in, "{} is standing in", b.choice);
-        assert_eq!(b.clips.clips.len(), 14, "{}", b.choice);
+        assert_eq!(b.clips.clips.len(), 18, "{}", b.choice);
         assert_eq!(b.primitive_regions.len(), b.model.primitives.len());
         for id in ["idle", "walk", "jog", "sprint", "turn_left", "turn_right", "crouch_walk", "sit_idle", "jump_air"] {
             assert!(b.clips.index(id).is_some(), "{}: {id}", b.choice);
@@ -617,4 +617,49 @@ fn a_broken_character_file_is_named_from_the_librarys_error() {
     assert_eq!(faulty_file("data/characters/clips.ron: 7:3: Expected struct"), named, "the file as Settings names it");
     assert_eq!(faulty_file("the body arm_1 has no clip: idle"), None);
     assert_eq!(faulty_file("data/models/body.glb: not a glTF file"), None);
+}
+
+/// A PUNCH LANDS WHERE THE BODY FACES, on every shipped body and with every clip of the two gestures
+/// that strike: `after_s` after it is asked for (the moment its sound is heard, data/combat/hit_feel.ron)
+/// a hand is well ahead of the hips, and it has gone back to standing by the end. In first person the
+/// arms do the same and the head, which carries the view, has not moved at all.
+/// RED 2026-12-23 with every clip played from its start: "female strike 0 Upper: the hands are [0.28, 0.15] m
+/// ahead of the hips".
+#[test]
+fn a_punch_lands_ahead_when_it_is_heard() {
+    use humanity_animation::gesture::{lay_over, Part};
+    use humanity_systems::hit_feel::{HitFeel, What, FILE};
+    let lib = read_library(&repo_data()).unwrap();
+    let feel = HitFeel::from_ron(&std::fs::read(repo_data().join(FILE)).unwrap()).unwrap();
+    let after = feel.event(What::Given).after_s;
+    for b in lib.bodies.iter().filter(|b| b.choice != "hos_test_figure") {
+        let skel = &b.skeleton;
+        let j = |r: &str| skel.joint_by_role(&lib.humanoid, r).unwrap();
+        let mut stand = Pose::default();
+        b.clips.get(b.clips.index("idle").unwrap()).sample(skel, 0.0, &mut stand);
+        let place = |p: &Pose| {
+            let mut m = Vec::new();
+            pose::model_matrices(skel, p, &mut m);
+            m
+        };
+        let was = place(&stand);
+        for (id, nth) in [("strike", 0), ("strike", 1), ("swing", 0)] {
+            for part in [Part::Upper, Part::Arms] {
+                let mut clip = Pose::default();
+                let now = lib.gestures.at(id, nth, after, after).expect("it is under way when it lands");
+                assert!(now.weight > 0.99, "{id} {nth}: only {} of it shows", now.weight);
+                b.clips.get(b.clips.index(now.clip).unwrap()).sample(skel, now.at_s, &mut clip);
+                let mut p = stand.clone();
+                lay_over(part, skel, &lib.humanoid, &clip, now.weight, &mut p);
+                let m = place(&p);
+                let ahead = ["leftHand", "rightHand"].map(|h| m[j(h)].w_axis.z - m[j("hips")].w_axis.z);
+                assert!(ahead[0].max(ahead[1]) > 0.3, "{} {id} {nth} {part:?}: the hands are {ahead:?} m ahead of the hips", b.choice);
+                assert!(m[j("hips")].abs_diff_eq(was[j("hips")], 1e-5));
+                if part == Part::Arms {
+                    assert!(m[j("head")].abs_diff_eq(was[j("head")], 1e-5), "{} {id}: the head moved", b.choice);
+                }
+            }
+        }
+        assert!(lib.gestures.at("struck", 0, 0.05, 0.0).is_some() && lib.gestures.at("strike", 0, 1.0, after).is_none());
+    }
 }

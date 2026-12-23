@@ -39,7 +39,10 @@ pub mod sim_seed;
 /// enters a world) and replies to a page action (shown at once). BUG-258, 2026-11-06.
 pub mod notices;
 /// What a person can do about an attack without fighting (alien invasions rung 3a, 2026-12-22).
+pub mod attack_guns;
 pub mod attack_jobs;
+/// What a blow does to the picture, the bodies and the ear (2026-12-23).
+pub mod hit_feel;
 /// An attack on the ship, from its warning to its end (alien invasions rung 2, 2026-12-22).
 pub mod attacks;
 pub mod farming;

@@ -143,6 +143,11 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
         use humanity_systems::attack_jobs as jobs;
         put(store, data_dir, jobs::FILE, jobs::KEY, jobs::Jobs::from_ron);
         put(store, data_dir, jobs::CREW_FILE, jobs::CREW_KEY, jobs::crew_names);
+        use humanity_systems::attack_guns as guns;
+        put(store, data_dir, guns::FILE, guns::KEY, guns::Guns::from_ron);
+        // And how a hit feels (2026-12-23).
+        use humanity_systems::hit_feel as feel;
+        put(store, data_dir, feel::FILE, feel::KEY, feel::HitFeel::from_ron);
     }
     // What each kept animal eats and drinks, and what going without does
     // (2026-10-12, first-hour audit S6). Read by the livestock tick.

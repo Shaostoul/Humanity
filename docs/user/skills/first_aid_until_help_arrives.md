@@ -841,7 +841,8 @@ The words in quotation marks are the mistake; what to do follows them.
 ## How the game models it
 
 The game has a health bar, a First Aid ability that heals you on the
-spot, and little else of what this guide is about.
+spot, a few injuries of your own to treat, and, now and then, someone else
+who is hurt and needs you.
 
 - **Health, and coming back.** Your character has Health out of 100, and
   the ways it falls are listed in [How Your Body
@@ -882,6 +883,22 @@ spot, and little else of what this guide is about.
   bone, so a break heals by itself. There are no concussions or severe
   bleeding: the Concussion condition in `data/status_effects.csv` is
   applied by nothing.
+- **The crew who are hurt in an attack.** In a world of your own (not on a
+  server), and unless you turn attacks off (Settings > Gameplay > Attacks),
+  something sometimes breaks a door of the ship, and up to three of the crew
+  are hurt. They sit at a table in the food hall, each
+  with a ring that says what is wrong: bleeding, a bite, or an arm that may be
+  broken. Whoever is bleeding comes first. Stand close to one and press the
+  Use key (E) once. What you do is Settings > Gameplay > Fighting's to decide.
+  At Forgiving, the default, it is one go of first aid. At Realistic it is the
+  steps, each with its reason: press on the wound, bandage over the pad
+  and keep them warm; wash the bite and cover it; or keep the arm still,
+  splint it where it lies and check the fingers. It pays 5 CR a person and
+  trains the First Aid skill. The ship's medics see to everyone within the
+  hour if you do not, and nobody dies of it. "Hold a drill now", under the
+  same Attacks row, lets you practise on crew who only play the hurt, for no
+  pay (`data/attacks/jobs.ron`, `data/attacks/schedule.ron`,
+  `crates/humanity-systems/src/attack_jobs.rs`).
 - **Medical items put health back, treat wounds, or say why not.** The
   item list includes a Bandage, a Medkit, a Splint, Antiseptic,
   Painkillers and a Defibrillator (`data/items.csv`), and the Avatar
@@ -898,12 +915,14 @@ spot, and little else of what this guide is about.
   (`data/medical/treatments.ron`, `crates/humanity-systems/src/treatment.rs`,
   `src/gui/pages/inventory.rs`). Like First Aid, a medkit restores
   health at once, which real first aid does not.
-- **The Medicine skill.** Crafting a recipe trains the skill that recipe
-  names (`crates/humanity-systems/src/crafting/mod.rs`), and the medical recipes name
-  Medicine. So in the game, Medicine rises by making supplies, not by
-  helping anyone, and a high Medicine level says nothing about whether you
-  can do CPR (our reading). The Cheats page's "Every skill to
-  Master" button, which puts every skill, Medicine included, at the level
+- **The First Aid and Medicine skills.** Crafting a recipe trains the skill
+  that recipe names (`crates/humanity-systems/src/crafting/mod.rs`). Making
+  bandages, splints and medkits trains First Aid; making antiseptic,
+  painkillers and a surgical kit trains Medicine (`data/recipes.csv`). First
+  Aid also rises when you treat the crew who are hurt in an attack. Medicine
+  rises by making supplies, not by helping anyone, and a high level in either
+  says nothing about whether you can do CPR (our reading). The Cheats page's "Every skill to
+  Master" button, which puts every skill, these two included, at the level
   its Master stage starts, works only in the Dev play mode (Settings >
   Gameplay > Play mode), not in Normal, where the game starts
   (`src/gui/pages/cheats.rs`, `crates/humanity-systems/src/skills/mod.rs`).
@@ -917,10 +936,10 @@ spot, and little else of what this guide is about.
 
 What the game leaves out, so you do not learn it from the game: there is
 no CPR and no defibrillator to use, nobody chokes, faints or has a seizure,
-a fall hurts only you, there is no 911 to call, and there is no other
-person for you to help. Everything in this guide is practice you have to find
-outside the game: a class, a manikin, and the neighbours you would be
-helping.
+a fall hurts only you, and there is no 911 to call. The hurt crew wait
+calmly, one key does each step for you, and nobody gets worse. Hands
+learn from hands, so find the real practice outside the game: a class,
+a manikin, and the neighbours you would be helping.
 
 ## You own this when
 

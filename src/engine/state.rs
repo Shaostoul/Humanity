@@ -703,7 +703,18 @@ pub(crate) struct EngineState {
     pub(crate) attack_lamp: Option<(usize, usize)>,
     /// The braces across a door and the plate on a broken one: their box and material (engine/attack_jobs.rs).
     pub(crate) attack_steel: Option<(usize, usize)>,
+    /// How a guard gun looks (engine/attack_guns.rs).
+    pub(crate) gun_look: Option<crate::engine::attack_guns::GunLook>,
+    /// The guard gun the person is at the controls of, and their own eye while the picture is its camera's.
+    pub(crate) at_gun: Option<crate::engine::attack_guns::AtGun>,
+    pub(crate) own_eye: Option<Box<crate::renderer::camera::Camera>>,
     pub(crate) klaxon_s: f32,
+    /// How the hits of this moment feel (engine/hit_feel.rs), and their sounds, each with how near it is.
+    pub(crate) hit_feel: humanity_systems::hit_feel::Feel,
+    pub(crate) pending_hit_sfx: Vec<humanity_systems::hit_feel::Heard>,
+    /// Did the player swing this frame, and with something in their hand?
+    pub(crate) swung: bool,
+    pub(crate) swings_a_thing: bool,
     /// Accumulated time (s) driving the nanowall's shifting "water" shimmer. (v0.554)
     pub(crate) door_anim_time: f32,
     /// Podium floor position the avatar stands on (respawner center). (v0.441)

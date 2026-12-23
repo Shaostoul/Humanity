@@ -1341,7 +1341,11 @@ server's own list) and the Admin log from it. Pausing a peer keeps it and its
 trust while federation stops. The admin log names the admin by a keyed fingerprint
 and never holds a token, an address or the member an action was about. Since 2026-12-17
 (BUG-535) it also holds the same moderation done by a typed chat command or the profile's
-buttons, and the typed role and name commands. Coverage:
+buttons, and the typed role and name commands. A mute stops posting, changing old lines, reactions,
+comments, reviews, calls, voice rooms and live streams, never reading or writing to the server's
+admins and moderators (`src/relay/handlers/mute.rs`, BUG-676 and BUG-699), and a mute or a ban ends a
+stream already going and takes the person's offers out of the market for as long as it lasts
+(Market Directory, below). Coverage:
 `tests/admin_action_coverage.rs` (every /api/admin route and chat command is
 registered or a named member command) and the runner-table test. The design and
 what is left: `docs/design/in-app-ops.md` ("The action registry").
@@ -1997,7 +2001,8 @@ synced to your own devices. **Reports the admins can check** (v0.1469): signed r
 reported person's own signed DMs as evidence, never a file; Reports page for admins and
 moderators; kept 90 days. **Help outside this server** (v0.1472): for a child or someone in
 danger, the report dialog shows the emergency number and child-report body for a country the
-person picks (`data/safety/outside_help.json`, from a dated finding). **The content policy**
+person picks (`data/safety/outside_help.json`, from two dated findings; for Hong Kong, Macao, mainland
+China, Singapore and Taiwan the numbers, and INHOPE's list of hotlines). **The content policy**
 (2026-11-20): `docs/legal/content-policy.md`, in the Library as "What Is Not Allowed, and How to
 Report It" (what is never allowed, child sexual abuse material first; how to report in the app or
 straight to the CyberTipline; what an operator does on a report; what sealed DMs mean), from the
@@ -3942,7 +3947,10 @@ filtering, Real/Sim split via the `reality` field. Views: offering browse
 detail with copyable provider key for DM contact. Categories are the
 federation-shared vocabulary in `data/market/categories.json` ({id, label,
 desc}), enforced at the relay's ingest chokepoint and consumed by native,
-web (select population + badge palette), and the validator alike.
+web (select population + badge palette), and the validator alike. Someone banned or muted on a server
+is left out of its directory, its listings and the game's sell orders until that is lifted, and
+anything they send meanwhile is refused with the reason in words; they can still take down their own
+(2026-12-23, BUG-698, `src/relay/handlers/market_access.rs`; market-directory.md, "Who is kept out").
 - Native: `src/gui/pages/market_directory.rs`, `src/gui/pages/market.rs` (tabs)
 - Vocabulary: `data/market/categories.json`; relay: `market_payloads::shared_categories`
 - Web: `web/pages/market-app.js` (`loadMarketCategories`)
@@ -6140,6 +6148,12 @@ Settings > Gameplay > Fighting: one patch (Forgiving, the default) or clean, fit
 (Realistic), each step with its reason. Whoever helped is thanked and paid the same as whoever fought.
 Data: `data/attacks/jobs.ron`; code: `crates/humanity-systems/src/attack_jobs.rs`,
 `src/engine/attack_jobs.rs`.
+**The yard gun (2026-12-23, alien invasions rung 4):** a gun on the wall over the mall's service yard. In an attack,
+switch it on at its cabinet inside, by the goods door; it then turns and fires by itself at whatever is attacking,
+never at people or animals, as long as the ship has power. In a drill it fires paint. Its lamp is green while it guards.
+By itself it only just stops the largest wave. Press the Use key at the cabinet again to see through its camera and aim it
+yourself, which is quicker. With Fighting on Realistic it has to be loaded, gets too hot and jams. Data: `data/attacks/guns.ron`; code:
+`crates/humanity-systems/src/attack_guns.rs`, `src/engine/attack_guns.rs`.
 **The crew who are hurt (2026-12-22, alien invasions rung 3b):** when the door gives, up to three of the crew
 are hurt and sit in the mall's food hall. Stand by one and press the Use key: one go of first aid
 (Forgiving), or the steps for bleeding, a bite or a broken arm with the reason for each (Realistic). 5 CR a
@@ -6148,6 +6162,13 @@ person. The ship's medics see to whoever is left within the hour, and nobody die
 bright tops as the raiders. A hit only marks somebody out, and everything is as it was when it ends. The ship
 holds one after five hours played, before a character's first real attack. Settings > Gameplay > Attacks: a
 level of its own, Drills only, and a button, Hold a drill now.
+**How a hit feels (2026-12-23):** a blow is heard, your arm swings or punches, what you hit leans away and gets
+lighter for a moment, and falls over when it dies. A hit on you moves the picture a little, never your aim,
+your reach or your body, and a mark at the edge of the screen shows where it came from. So does a door giving way,
+and the steps of something heavy that is after you. Settings > Animations > Camera shake: 0 to 100%; Reduce
+motion turns the movement off. Every sound has a mark or words beside it. Data: `data/combat/hit_feel.ron`,
+`data/characters/gestures.ron`; code: `crates/humanity-systems/src/hit_feel.rs`, `src/engine/hit_feel.rs`,
+`crates/humanity-animation/src/gesture.rs`; sounds: `scripts/make-hit-sounds.js`.
 - Native: `crates/humanity-systems/src/combat/` (system, `player_swing`, damage types),
   `crates/humanity-systems/src/ai/mod.rs` (behavior machine + bites, `make_attacker`),
   `crates/humanity-systems/src/ai/hunt.rs` (the way to a target), `src/engine/creature_ground.rs`
@@ -6771,9 +6792,9 @@ Cook It Through. Design: docs/design/cooking.md; sources: docs/reference/finding
 Drying and canning are procedures with right and wrong ways (food_system.ron `preserving`).
 Dry Apples and Dry Carrots (oven) dry on a thin-layer water curve to NCHFP's dryness (fruit 20%
 water, vegetables 10%); the sun dries fruit only, at 29 C (85 F) or warmer; taken off too soon, the
-food spoils on its fresh food's clock. Can Applesauce (boiling-water canner), Can Carrots and Can
-Potatoes (pressure canner) follow the USDA guide's tested tables as NCHFP prints them, by jar size
-and altitude; a low-acid jar canned any other way (boiling water, not vented, too little pressure,
+food spoils on its fresh food's clock. Can Applesauce (boiling-water canner), Can Carrots, Can
+Potatoes and Can Chili (pressure canner; chili in pints only) follow the USDA guide's tested tables as
+NCHFP prints them, by jar size and altitude; a low-acid jar canned any other way (boiling water, not vented, too little pressure,
 too short) carries a botulism risk on the jar, and eating it can give Botulism: by the Illness and
 injury setting, fatal in Realistic unless treated at a medbay, serious but survivable in Forgiving
 (the operator's call, 2026-11-21). The medbay's treatment: stand in a medbay (General Services has one)

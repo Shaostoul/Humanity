@@ -95,7 +95,9 @@ activities in `data/gameplay/activities.json`. "Can rise": **today** means an XP
 once existing rows or ids are pointed at it; **wire** means its activity runs but awards nothing yet;
 **build** means its activity is designed or an idea. "Origin" says where the row comes from among the
 current twenty. The coarse "can rise" column is this pass's reading and is rechecked against the code
-when each row is added.
+when each row is added. (Read again 2026-12-23 for the skills an attack on the ship trains,
+`data/attacks/jobs.ron`: welding a plate over a broken door trains welding, cleaning and testing it
+trains repair, bracing it trains construction, and treating the crew who were hurt trains first aid.)
 
 ### Body and health
 
@@ -135,7 +137,7 @@ when each row is added.
 | `mining` Mining and quarrying | Breaking and moving rock and ore safely, by hand or by drone | `gathering_by_hand`, `drone_mining` | today | kept |
 | `metallurgy` Smelting and metallurgy | Ore to metal, refining, alloys, slag | `smelting_refining`, `recycling_salvage` | today | split from metalworking |
 | `smithing` Smithing | Forging with heat and hammer, heat treatment, making tools | `smithing` | today | renamed metalworking |
-| `welding` Welding | Joining metal: arc, gas, brazing; reading a weld | `welding` | build | split from metalworking |
+| `welding` Welding | Joining metal: arc, gas, brazing; reading a weld | `welding` | today | split from metalworking |
 | `machining` Machining and fabrication | Lathe, mill, measuring to tolerance, 3D printing | `fabrication_printing` | build | split from engineering |
 | `woodworking` Woodworking | Joinery, carving, furniture, wooden tools | `woodworking` | today | kept |
 | `textiles` Spinning and weaving | Fibre to yarn to cloth; dyeing | `tailoring_weaving` | today | split from tailoring |
@@ -160,7 +162,7 @@ when each row is added.
 | `networking` Networks and computers | Cabling, setting up networks, keeping systems running | `data_networking` | wire | split from engineering |
 | `rigging` Rigging and ropes | Knots, pulleys, hoists, lifting and securing loads | `pulleys_rigging`, `hauling_logistics` | wire | split from engineering |
 | `mechanics` Mechanics | Engines, drivetrains, suspension; building and fixing vehicles | `vehicle_building`, `ship_building`, `maintenance_repair` | today | split from engineering |
-| `repair` Maintenance and repair | Finding faults, preventive care, fixing worn and broken things, salvage | `maintenance_repair`, `recycling_salvage` | wire | split from engineering |
+| `repair` Maintenance and repair | Finding faults, preventive care, fixing worn and broken things, salvage | `maintenance_repair`, `recycling_salvage` | today | split from engineering |
 | `logistics` Logistics | Storing, tracking, packing and moving goods | `hauling_logistics`, `storage` | wire | new |
 
 ### Moving and travel

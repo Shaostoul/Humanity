@@ -1,0 +1,53 @@
+// HOW A HIT FEELS (2026-12-23; docs/design/alien-invasions.md section 14; read by
+// crates/humanity-systems/src/hit_feel.rs). Change any number while the game runs.
+//
+// Only the picture moves, never your body or your aim. Settings > Animations > Camera shake turns the
+// movement down or off, and Reduce motion takes away the movement and the leaning.
+(
+    // Together, all the hits of one moment never move the picture further than this.
+    most_shift_m: 0.05,
+    // How many hits can be felt at once. The weakest are left out first.
+    most_cues: 8,
+    // A creature this heavy is heard and felt walking when it is after you.
+    heavy_kg: 250.0,
+
+    // THE THREE SIZES
+    //   from_share  a hit is this size from this share of full health up (0.05 = 5%)
+    //   shift_m     how far the picture moves, in metres
+    //   lean_deg    how far the one who strikes leans in, and the one struck leans away
+    //   lighter     how much lighter the one struck gets: 0 = not at all, 1 = white
+    //   seconds     how long it lasts
+    sizes: [
+        (id: small, from_share: 0.0, shift_m: 0.002, lean_deg: 0.0, lighter: 0.0, seconds: 0.10),
+        (id: medium, from_share: 0.05, shift_m: 0.010, lean_deg: 14.0, lighter: 0.35, seconds: 0.25),
+        (id: large, from_share: 0.25, shift_m: 0.040, lean_deg: 22.0, lighter: 0.50, seconds: 0.60),
+    ],
+
+    // WHAT CAN HAPPEN
+    //   what        taken: you are hit          given: you hit something     missed: you hit nothing
+    //               died: something dies        door_hit: a blow on a door   door_gave: a door is broken
+    //               step: something heavy walks near you
+    //   size        its size, or none to go by how much health it took
+    //   shift       how much of the size's movement of the picture it makes (0 = none, 1 = all)
+    //   lean_deg    its own lean, when it is not its size's
+    //   after_s     how long the arm takes to get there, so that you hear the blow when you see it land
+    //   full_m      up to this far off it is at its full strength
+    //   gone_m      from this far off you do not notice it
+    //   heard       its sound in data/sounds.toml
+    //   heard_with  its sound when you have something in your hand
+    //   mark_s      how long a mark at the edge of the screen shows where it came from (0 = no mark)
+    //   says        the words that say it as well, by their key in data/i18n/en.json
+    //
+    // Each needs a second form beside its sound: a mark, words or both. Without one the game refuses the
+    // file, because somebody who cannot hear would miss it.
+    events: [
+        (what: taken, size: None, shift: 1.0, after_s: 0.15, full_m: 3.0, gone_m: 30.0, heard: Some("sfx.body_hit"), mark_s: 1.2, says: Some("wounds.bitten")),
+        (what: given, size: None, shift: 0.4, after_s: 0.15, full_m: 3.0, gone_m: 30.0, heard: Some("sfx.punch"), heard_with: Some("sfx.sword_hit"), mark_s: 0.0, says: Some("combat.hits")),
+        (what: missed, size: Some(small), shift: 0.0, after_s: 0.10, full_m: 3.0, gone_m: 30.0, heard: Some("sfx.sword_swing"), mark_s: 0.0, says: Some("combat.out_of_reach")),
+        (what: died, size: Some(large), shift: 0.1, after_s: 0.45, full_m: 3.0, gone_m: 30.0, heard: Some("sfx.body_fall"), mark_s: 0.0, says: Some("combat.died")),
+        (what: shot, size: None, shift: 0.0, after_s: 0.0, full_m: 2.0, gone_m: 25.0, heard: Some("sfx.body_hit"), mark_s: 0.0, says: Some("attack.gun_on")),
+        (what: door_hit, size: Some(small), shift: 1.0, lean_deg: Some(14.0), after_s: 0.15, full_m: 3.0, gone_m: 45.0, heard: Some("sfx.hammer"), mark_s: 0.0, says: Some("attack.card_breach")),
+        (what: door_gave, size: Some(large), shift: 1.0, after_s: 0.0, full_m: 3.0, gone_m: 60.0, heard: Some("sfx.crash"), mark_s: 1.5, says: Some("attack.card_inside")),
+        (what: step, size: Some(small), shift: 1.0, after_s: 0.0, full_m: 3.0, gone_m: 30.0, heard: Some("sfx.heavy_step"), mark_s: 0.6, says: None),
+    ],
+)

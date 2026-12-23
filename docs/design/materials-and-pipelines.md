@@ -3,9 +3,9 @@
 **Status (2026-12-11):** built; every count below was made in the code at main `b1919a3f8`. The
 megashader's source was split into numbered parts on v0.973 (2026-07-26); its pipelines were cut by
 material class in the frame-cost arc's P1 to P3 (2026-09-18); the skinned-body pipelines joined the
-registry on 2026-11-08 and 2026-11-10; the shadow atlas twins on 2026-11-12. There are **28
-material types (0 to 27)**, **6 shader classes**, **16 registered megashader pipelines** (plus 7
-shadow atlas twins and 7 registry-exempt fullscreen pipelines), **13 megashader parts**, and **37 of
+registry on 2026-11-08 and 2026-11-10; the shadow atlas twins on 2026-11-12. There are **31
+material types (0 to 30)**, **6 shader classes**, **16 registered megashader pipelines** (plus 7
+shadow atlas twins and 7 registry-exempt fullscreen pipelines), **15 megashader parts** (types and parts counted again 2026-12-23), and **37 of
 the 73 `.wgsl` files under `assets/shaders/` are loaded** (36 are loaded by nothing; section 2.9).
 **Code:** `src/renderer/pipeline.rs`, `materials.rs`, `material_bind_groups.rs`, `shader_loader.rs`
 (and `shader_loader/wgsl_eval.rs`), `assets/shaders/pbr/*.wgsl`. **Data:** none for the type space;
@@ -28,7 +28,7 @@ shaders are live, and how hot reload and the Windows shader compilers fit in.
 
 ## 2. How it works
 
-### 2.1 One module, assembled from 14 parts
+### 2.1 One module, assembled from 15 parts
 
 WGSL has no `#include`, so the module is the parts concatenated in name order:
 `shader_loader::PBR_PARTS` (`shader_loader.rs:60`) embeds each with `include_str!`, and
@@ -249,7 +249,7 @@ body's last pose, otherwise the mesh's own buffer again). A new draw site binds 
 
 ### 2.8 The other live shaders
 
-Besides the 13 parts, these files under `assets/shaders/` are loaded, each by the module named:
+Besides the 15 parts, these files under `assets/shaders/` are loaded, each by the module named:
 
 | Shader | Loaded by | What |
 |---|---|---|
@@ -299,7 +299,7 @@ copies `assets/shaders/` whole). Nothing here deletes them; that is the orchestr
 
 ### 2.10 Shader hot reload
 
-- **What reloads:** the 13 megashader parts, nothing else. `Renderer::poll_shader_reload`
+- **What reloads:** the 15 megashader parts, nothing else. `Renderer::poll_shader_reload`
   (`renderer/mod.rs:2172`, called once a frame from `engine/frame_dev_ipc.rs:20`) checks once a
   second for a newer modification time among `assets/shaders/pbr/*.wgsl` (`pbr_parts_mtime`), found
   beside the exe or up its parent folders (`find_shaders_dir`). A modification-time poll, not a
@@ -437,7 +437,7 @@ Suggestions (mine, not plans): delete the 36 unused files and the unused `Shader
 - `src/renderer/mod.rs`: module creation at start (`:1222`), `dxc_beside_exe`, `poll_shader_reload`.
 - `src/renderer/skinning.rs`: the skinned module and its three pipelines.
 - `src/renderer/shadow_cutout.rs`: which types cut out in the shadow pass.
-- `assets/shaders/pbr/`: the 13 parts; `assets/shaders/README.md`: the short list of live files.
+- `assets/shaders/pbr/`: the 15 parts; `assets/shaders/README.md`: the short list of live files.
 - `crates/humanity-core/src/vertex.rs`: `Vertex`, `SkinnedVertex`.
 - Tests: `pipeline.rs` (`permutation_tests`, `shadow_cutout_tests`, `taa_motion_tests`),
   `shader_loader.rs` tests, `tests/bind_group_entry_lint.rs`, `tests/scene_format_lint.rs`.

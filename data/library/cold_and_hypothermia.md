@@ -23,7 +23,9 @@ Someone is cold and not acting right. Before you read another word:
    States, your own ambulance number; [First Aid Until Help
    Arrives](/library#first-aid-until-help-arrives) lists some) if the person is
    confused or has trouble thinking. CDC says a body temperature below 95
-   F (35 C) needs medical attention immediately.
+   F (35 C) needs medical attention immediately. **If they will not wake
+   and are not breathing normally, start CPR, even if they look dead**
+   (CDC; the reasons are below).
 
 Everything after this is the explanation. Do those five things first.
 
@@ -145,13 +147,31 @@ same effect that surgeons deliberately induce for some operations. A
 person cooled to the point of apparent death may have an intact brain
 that is simply running very slowly, and that brain can come back.
 
-What this means for you: **start CPR and keep going.** The decision that
-someone cold is beyond help belongs to a clinician who has rewarmed
-them, not to you at the scene and not to the first responder either. The
-guidance does list genuine stopping conditions, such as a valid
-do-not-resuscitate order or clear signs of irreversible death like fixed
-dependent lividity, but those are deliberately narrow and none of them
-is "they look dead."
+What this means for you: **if they will not wake and are not breathing
+normally, start CPR and keep going.** Do not hunt for a pulse first. CDC
+says why: "A person with severe hypothermia may be unconscious and may
+not seem to have a pulse or to be breathing." Its instruction for that
+person is "Perform CPR, even if the person appears dead," until they
+respond or medical help arrives, and "Keep warming the person while
+performing CPR."
+
+How to check and how to press are in [First Aid Until Help
+Arrives](/library#first-aid-until-help-arrives): call the ambulance with the
+phone on speaker, tap and shout, then watch the chest and listen for no
+more than 10 seconds. If you see no normal breathing, start. Deep cold
+can slow breathing until it is hard to see, and the 2021 update has
+trained rescuers look for signs of life for up to a minute. If the
+call-taker tells you to watch for longer, do what they say. Someone who
+is breathing normally does not need CPR: move them gently into the
+recovery position that guide describes, keep them warm, and keep watching
+their breathing.
+
+The decision that someone cold is beyond help belongs to a clinician who
+has rewarmed them, not to you at the scene and not to the first responder
+either. The guidance does list genuine stopping conditions, such as a
+valid do-not-resuscitate order or clear signs of irreversible death like
+fixed dependent lividity, but those are deliberately narrow and none of
+them is "they look dead."
 
 ## Why gentle handling matters
 
@@ -234,7 +254,8 @@ Park Service all say the same thing in one line: do not give alcohol.
   nothing by mouth for someone who is not fully awake.
 - Once they are warming, keep them dry and wrap the whole body including
   the head and neck.
-- If there is no pulse, start CPR.
+- If they will not wake and are not breathing normally, start CPR, and
+  keep warming them while you do it. Do not wait to find a pulse.
 
 Notice that the warming is aimed at the trunk. The CMAJ review explains
 why heat goes "to the trunk rather than the extremities" in exactly the
@@ -559,8 +580,8 @@ leaving, that is a separate subject and it has its own guide:
 - You warm the chest, neck, head and groin, not the hands and feet, and
   you can say why.
 - You know that shivering stopping is a deterioration.
-- You would start CPR on someone cold who looks dead, and you know that
-  the decision to stop is not yours.
+- You would start CPR on someone cold who looks dead, without hunting
+  for a pulse, and you know that the decision to stop is not yours.
 - You know that a hot bath, rubbing the limbs and a drink are three
   versions of the same mistake, and that the mistake is called afterdrop.
 - You would not let a hypothermic person walk to the vehicle.
@@ -587,8 +608,11 @@ redistributed with this guide; the rest cannot.
 - Centers for Disease Control and Prevention. Preventing Hypothermia,
   Winter Weather (warning signs in adults and infants, the below 95 F
   rule, the treatment order, warming the centre of the body, electric
-  blanket and skin-to-skin, warm non-alcoholic drinks, CPR, who is at
-  risk). https://www.cdc.gov/winter-weather/prevention/index.html
+  blanket and skin-to-skin, warm non-alcoholic drinks, who is at risk;
+  that someone with severe hypothermia may not seem to have a pulse or to
+  be breathing, CPR even if they appear dead, and warming them
+  meanwhile). Read again 23 December 2026.
+  https://www.cdc.gov/winter-weather/prevention/index.html
 - Centers for Disease Control and Prevention. Preventing Frostbite,
   Winter Weather (early signs, body parts affected, what to do, and the
   four do-nots: no walking on frostbitten feet, no rubbing, no fireplace
@@ -604,7 +628,9 @@ redistributed with this guide; the rest cannot.
   Occupational Safety and Health. Cold-related Illnesses in Workers
   (early and late hypothermia symptoms, frostbite first aid and why numb
   skin burns easily, trench foot at temperatures as high as 60 F with
-  its symptom list and first aid, chilblains).
+  its symptom list and first aid, chilblains). Its line for workplaces is
+  to begin CPR if the person has no pulse; this guide follows the CDC page
+  above, because a pulse in the cold is hard to find.
   https://www.cdc.gov/niosh/cold-stress/about/related-illness.html
 - Centers for Disease Control and Prevention, NIOSH. Cold and Work:
   Types, Causes, Preparation (the four cold-related illnesses; regions
@@ -682,7 +708,8 @@ redistributed with this guide; the rest cannot.
   death in severely hypothermic patients; transport gently and
   horizontally; walking increases afterdrop; calories and about 30
   minutes of shivering before walking; apparent rigor mortis is not a
-  reliable sign of death; the list of findings that are not
+  reliable sign of death; that signs of life can be very hard to detect,
+  so rescuers look for up to a minute; the list of findings that are not
   contraindications to rewarming a hypothermic patient in cardiac
   arrest, and the narrow list that is).
   https://pmc.ncbi.nlm.nih.gov/articles/PMC8744717/

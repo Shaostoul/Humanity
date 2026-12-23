@@ -58,6 +58,23 @@ pub(crate) enum FigureKey {
     Crowd(u32),
 }
 
+/// The figure of a crew member playing an attacker in a drill: a number of its own, apart from the
+/// server's crew and the hurt (engine/attack_jobs.rs).
+pub(crate) fn raider_key(e: hecs::Entity) -> FigureKey {
+    FigureKey::Crew(e.to_bits().get() & (u64::MAX >> 3) | 1 << 61)
+}
+
+/// A short movement laid over what a figure is doing (humanity_animation::gesture).
+#[derive(Debug, Clone, Copy)]
+struct Gesture {
+    id: &'static str,
+    /// How many this figure has made, so its clips take turns.
+    nth: u32,
+    /// Seconds since it was asked for, and from then to its blow landing.
+    t: f32,
+    lands_in_s: f32,
+}
+
 /// The u64 a figure's palette rows are known by from frame to frame (renderer `skin_push_palette`):
 /// a hash of who they are, the same every frame of a run.
 fn figure_motion_key(k: FigureKey) -> u64 {
@@ -66,6 +83,9 @@ fn figure_motion_key(k: FigureKey) -> u64 {
     k.hash(&mut h);
     h.finish()
 }
+
+/// How long a figure's last gesture is remembered, seconds.
+const GESTURE_KEPT_S: f32 = 10.0;
 
 /// Mixed into a figure's motion key for its shadow-only twin, so the two sets of rows never meet.
 const SHADOW_TWIN_MOTION_KEY: u64 = 0x5348_4144_4f57_0001;
@@ -537,6 +557,8 @@ pub(crate) struct AnimationRuntime {
     reread: bool,
     read_at: Option<std::time::Instant>,
     figures: HashMap<FigureKey, Figure>,
+    /// Who is making a gesture, or has made one a moment ago (how a hit feels, 2026-12-23).
+    gestures: HashMap<FigureKey, Gesture>,
     /// Region materials by colour and roughness (64 steps each): a GPU allocation keyed by its own
     /// value, so it can never be stale; made once each, like the remote looks' materials.
     materials: HashMap<[u8; 4], usize>,
@@ -623,6 +645,7 @@ impl Default for AnimationRuntime {
             reread: false,
             read_at: None,
             figures: HashMap::new(),
+            gestures: HashMap::new(),
             materials: HashMap::new(),
             frame: 0,
             clock: 0.0,
@@ -661,6 +684,13 @@ impl AnimationRuntime {
     /// A file under `data/characters/` changed: read the library again next frame.
     pub(crate) fn request_reread(&mut self) {
         self.reread = true;
+    }
+
+    /// Have a figure make a short movement, its blow landing in `lands_in_s` seconds: `id` is a row of
+    /// data/characters/gestures.ron. A new one takes over from the one before.
+    pub(crate) fn gesture(&mut self, key: FigureKey, id: &'static str, lands_in_s: f32) {
+        let nth = self.gestures.get(&key).filter(|g| g.id == id).map_or(0, |g| g.nth.wrapping_add(1));
+        self.gestures.insert(key, Gesture { id, nth, t: 0.0, lands_in_s });
     }
 
     /// The runtime's clock, seconds of frames drawn (the dev crowd walks by it).
@@ -1589,8 +1619,7 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
     }
     // Crew playing the attackers in a drill, in bright tops (`raider` in characters.ron).
     for (e, t, _) in world.query::<(hecs::Entity, &humanity_core::ecs::components::Transform, &humanity_systems::ai::Raider)>().iter() {
-        // A number of its own, apart from the server's crew and the hurt (engine/attack_jobs.rs).
-        let key = FigureKey::Crew(e.to_bits().get() & (u64::MAX >> 3) | 1 << 61);
+        let key = raider_key(e);
         out.push(Person { key, feet: t.position, facing: facing_of_turn(t.rotation), height: 1.0, shape: no_look(key), wearer: "raider", body: None, skin: None, hair: None, eyes: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act: None, look: None, first_person: false, mirror_only: false, held: [None, None], second_hand: None });
     }
     // The crew who were hurt in an attack, sitting where they were taken (engine/attack_jobs.rs). There
@@ -2604,6 +2633,18 @@ pub(crate) fn draw_people(
                 me_act = Some((def.id.clone(), tr.phase));
             }
         }
+        // A GESTURE (how a hit feels, 2026-12-23): a punch, a swing or being hit, over the rest. In first
+        // person only the arms, because the head carries the view; being hit is then the picture's shift.
+        // Hands that are on something stay on it.
+        if let Some(g) = rt.gestures.get_mut(&p.key) {
+            g.t += dt;
+            let part = if p.first_person { humanity_animation::gesture::Part::Arms } else { humanity_animation::gesture::Part::Upper };
+            let free = engage_w <= 0.0 && !(p.first_person && g.id == "struck");
+            if let Some((now, clip)) = lib.gestures.at(g.id, g.nth, g.t, g.lands_in_s).filter(|_| free).and_then(|n| Some((n, body.clips.index(n.clip)?))) {
+                body.clips.get(clip).sample(skel, now.at_s, &mut rt.pose2);
+                humanity_animation::gesture::lay_over(part, skel, &lib.humanoid, &rt.pose2, now.weight, &mut rt.pose);
+            }
+        }
         pose::model_matrices(skel, &rt.pose, &mut rt.model);
         let act_kind = act.map(|(tr, _)| lib.anchors.anchors[tr.anchor].kind);
         // FEET ON THE WORLD (rung 2a, humanity_animation::feet): the near bodies in the realistic
@@ -2959,6 +3000,8 @@ pub(crate) fn draw_people(
         }
     }
     rt.figures.retain(|_, f| f.seen == frame);
+    // Kept a while after it is over, so the next one is the next clip.
+    rt.gestures.retain(|_, g| g.t < GESTURE_KEPT_S);
     // What a full solve cost this frame, eased (one slow frame does not hand the crowd to the
     // pelvis offset); measured again every frame, so a faster frame raises the count back.
     if full_n > 0 {

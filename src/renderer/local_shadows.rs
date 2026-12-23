@@ -1247,7 +1247,7 @@ impl Renderer {
             publish(stats);
             return;
         };
-        let eye = camera.effective_position();
+        let eye = camera.drawn_from();
         let cam_planes = frustum_planes(&camera.view_projection_matrix());
         let filter = level.filter_texels();
         let margin = filter + 1.5;

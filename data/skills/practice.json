@@ -44,6 +44,10 @@
     "door_work.clean": { "skills": ["repair"], "xp": 8 },
     "door_work.weld": { "skills": ["welding"], "xp": 12 },
     "door_work.test": { "skills": ["repair"], "xp": 6 },
+    "door_work.gun_on": { "skills": ["electrical"], "xp": 4 },
+    "gun.hit": { "skills": ["gunnery"], "xp": 1 },
+    "gun.load": { "skills": ["gunnery"], "xp": 3 },
+    "gun.clear": { "skills": ["gunnery", "repair"], "xp": 3 },
     "care_work.first_aid": { "skills": ["first_aid"], "xp": 8 },
 
     "landed_strike": { "skills": [], "xp": 4 },

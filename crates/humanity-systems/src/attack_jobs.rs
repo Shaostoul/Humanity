@@ -21,7 +21,7 @@ use humanity_core::hot_reload::data_store::DataStore;
 use serde::{Deserialize, Serialize};
 
 use crate::attacks::{Attack, Attacks, Sound, Stage, Way, Ways};
-use crate::{notices, skills, words};
+use crate::{attack_guns, notices, skills, words};
 
 /// data/attacks/jobs.ron and its key in the data store.
 pub const FILE: &str = "attacks/jobs.ron";
@@ -37,7 +37,7 @@ const RESTS_S: f32 = 60.0;
 const UNSEEN_M: f32 = 25.0;
 
 /// Settings > Gameplay > Fighting (data/gameplay/levels.json, `fighting`). So far it decides how a
-/// broken door is mended and how the hurt are treated.
+/// broken door is mended, how the hurt are treated and whether a guard gun has to be looked after.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Fighting {
@@ -106,6 +106,11 @@ pub enum Does {
     Mend(Fighting),
     /// A step of treating somebody hurt in one of these ways.
     Treat(Fighting, Vec<String>),
+    /// Switch a guard gun on, for as long as the attack lasts.
+    SwitchOn,
+    /// Fill it with rounds again, and a step of clearing a jam in it (with Fighting on Realistic).
+    Load,
+    Clear,
 }
 
 /// What the work sounds like.
@@ -126,7 +131,7 @@ impl Jobs {
         for j in &all.jobs {
             let adds = match j.does {
                 Does::Brace { adds, .. } => adds,
-                Does::Mend(_) | Does::Treat(..) => 1.0,
+                Does::Mend(_) | Does::Treat(..) | Does::SwitchOn | Does::Load | Does::Clear => 1.0,
             };
             if !(j.work_s.is_finite() && j.work_s > 0.0 && adds.is_finite() && adds > 0.0 && j.pays >= 0) {
                 return Err(format!("the job {} has a number that is not one: {j:?}", j.id));
@@ -139,6 +144,10 @@ impl Jobs {
             if let Some(h) = all.hurts.iter().find(|h| all.treating(&h.id, mode).next().is_none()) {
                 return Err(format!("no job treats {} in {mode:?}", h.id));
             }
+        }
+        // A gun nobody could load or clear would be of no use after its first jam.
+        if all.at_a_gun(Does::SwitchOn).next().is_some() && [Does::Load, Does::Clear].into_iter().any(|d| all.at_a_gun(d).next().is_none()) {
+            return Err("a gun can be switched on, and nothing loads it or clears it".to_string());
         }
         if !(all.medic_min.is_finite() && all.medic_min > 0.0) {
             return Err(format!("medic_min is {}", all.medic_min));
@@ -153,6 +162,11 @@ impl Jobs {
     /// The steps of mending a door, in order.
     pub fn mending(&self, mode: Fighting) -> impl Iterator<Item = &Job> {
         self.jobs.iter().filter(move |j| j.does == Does::Mend(mode))
+    }
+
+    /// The jobs at a guard gun's cabinet that do `does`, in order.
+    pub(crate) fn at_a_gun(&self, does: Does) -> impl Iterator<Item = &Job> {
+        self.jobs.iter().filter(move |j| j.does == does)
     }
 
     /// The steps of treating somebody hurt like `hurt`, in order.
@@ -204,6 +218,9 @@ pub enum Target {
     Door(String),
     /// At one of the hurt, by name.
     Hurt(String),
+    /// At a guard gun's cabinet, by the gun's id (data/attacks/guns.ron). Only while what it guards is
+    /// under attack.
+    Gun(String),
 }
 
 /// The work the person is at.
@@ -224,10 +241,16 @@ fn next<'a>(steps: impl Iterator<Item = &'a Job>, done: u32) -> Option<&'a Job> 
 }
 
 /// What can be done at `target` now, if anything. Somebody marked out of a drill can do nothing at the
-/// door until their time is up. They can help the hurt.
+/// door, or its gun, until their time is up. They can help the hurt.
 pub fn offer<'a>(a: &Attacks, jobs: &'a Jobs, ways: &Ways, target: &Target, mode: Fighting) -> Option<&'a Job> {
     match target {
-        Target::Door(_) if a.out_s > 0.0 => None,
+        Target::Door(_) | Target::Gun(_) if a.out_s > 0.0 => None,
+        Target::Gun(id) => match a.now.as_ref()?.guns.get(id) {
+            None => jobs.at_a_gun(Does::SwitchOn).next(),
+            Some(g) if mode == Fighting::Realistic && g.jammed => next(jobs.at_a_gun(Does::Clear), g.steps),
+            Some(g) if mode == Fighting::Realistic && g.low => jobs.at_a_gun(Does::Load).next(),
+            Some(_) => None,
+        },
         Target::Door(way) => at_the_door(a, jobs, ways.get(way)?, mode),
         Target::Hurt(name) => {
             let h = a.hurt.iter().find(|h| h.name == *name && h.well_s.is_none())?;
@@ -253,7 +276,7 @@ fn at_the_door<'a>(a: &Attacks, jobs: &'a Jobs, way: &Way, mode: Fighting) -> Op
 pub fn braces(now: &Attack, jobs: &Jobs) -> u32 {
     let adds = jobs.jobs.iter().find_map(|j| match j.does {
         Does::Brace { adds, .. } => Some(adds),
-        Does::Mend(_) | Does::Treat(..) => None,
+        Does::Mend(_) | Does::Treat(..) | Does::SwitchOn | Does::Load | Does::Clear => None,
     });
     adds.map_or(0, |adds| (now.braced / adds).ceil().max(0.0) as u32)
 }
@@ -357,9 +380,13 @@ pub(crate) fn step(a: &mut Attacks, ways: &Ways, at: impl Fn(&Way) -> Option<Vec
     w.heard_in_s -= dt;
     if w.heard_in_s <= 0.0 {
         w.heard_in_s = HEARD_EVERY_S;
-        if let Target::Door(way) = &w.at {
-            a.sounds.extend(ways.get(way).and_then(&at).map(|at| (Sound::Work(job.sound), at)));
-        }
+        // A gun's cabinet is by the door it keeps.
+        let way = match &w.at {
+            Target::Door(way) => Some(way),
+            Target::Gun(_) => a.now.as_ref().map(|n| &n.way),
+            Target::Hurt(_) => None,
+        };
+        a.sounds.extend(way.and_then(|w| ways.get(w)).and_then(&at).map(|at| (Sound::Work(job.sound), at)));
     }
     if w.done_s < job.work_s {
         a.work = Some(w);
@@ -404,6 +431,22 @@ pub(crate) fn step(a: &mut Attacks, ways: &Ways, at: impl Fn(&Way) -> Option<Vec
             } else {
                 h.steps += 1;
             }
+        }
+        (Does::SwitchOn | Does::Load | Does::Clear, Target::Gun(id)) => {
+            let gun = data.get::<attack_guns::Guns>(attack_guns::KEY).and_then(|g| g.get(id));
+            let (Some(now), Some(gun)) = (a.now.as_mut(), gun) else { return };
+            match (now.guns.get_mut(id), &job.does) {
+                (Some(g), Does::Load) => g.load(gun),
+                (Some(g), _) if jobs.at_a_gun(Does::Clear).last().is_some_and(|j| j.id != job.id) => {
+                    g.steps += 1;
+                    return;
+                }
+                (Some(g), _) => g.clear(),
+                (None, _) => {
+                    now.guns.insert(id.clone(), attack_guns::switched_on(gun));
+                }
+            }
+            *now.did.entry(job.id.clone()).or_default() += 1;
         }
         _ => {}
     }

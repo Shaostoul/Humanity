@@ -1068,7 +1068,7 @@ test("the danger reasons show help outside this server; the country stays on thi
   let html = el("report-card").innerHTML;
   const helpAt = html.indexOf('data-report-help="child_danger"');
   assert.ok(helpAt >= 0 && helpAt < html.indexOf("Help outside this server"), "under the reason's help");
-  assert.ok(html.includes('data-outside-help="GB"') && html.includes("Country:"));
+  assert.ok(html.includes('data-outside-help="GB"') && html.includes("Place:"));
   const options = [...html.matchAll(/<option value="([^"]*)"( selected)?>([^<]*)<\/option>/g)];
   assert.deepEqual(options.map((m) => unesc(m[3])), OUTSIDE.countries.map((c) => c.name).concat(["Another country"]), "the countries by name, then Another country");
   assert.deepEqual(options.filter((m) => m[2]).map((m) => m[1]), ["GB"], "the language's country is the one chosen");
@@ -1121,7 +1121,7 @@ test("the danger reasons show help outside this server; the country stays on thi
 
   // A saved value no longer listed falls through to the language.
   const old = fakeStorage();
-  old.setItem(KEY, "TW");
+  old.setItem(KEY, "ZZ");
   const b = await loadChat({ outsideHelp: OUTSIDE, language: "en-GB", storage: old });
   await b.fn("openReportDialog")({ target: BEN, context: "profile" });
   await settle();

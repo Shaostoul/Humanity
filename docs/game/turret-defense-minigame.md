@@ -1,10 +1,16 @@
 # Turret defense minigame (design capture)
 
+**Checked against the code 2026-12-23:** the first gun that works is not this one but the ship's own yard gun, over the
+mall's service yard: it fires by itself while it has power, at whatever attacks the ship
+([alien-invasions.md](../design/alien-invasions.md) section 10, rung 4;
+[creatures-and-combat.md](../design/creatures-and-combat.md) 2.11). It can be aimed by hand, and on Realistic somebody has
+to look after it. What this page still holds alone: building one, and guarding the hull against debris.
+
 **Checked against the code 2026-12-11:** the combat system's path and state corrected (registered,
 `combat/mod.rs`); still not built, listed as `point_defense`, "designed", in
 [activities.md](../design/activities.md).
 
-Status: idea captured 2026-06-13 (operator). Not built yet. A marker turret
+Status: idea captured 2026-06-13 (operator). A marker turret
 (`defense_turret` in `data/machines/home.ron`) sits on the garage hull beside the
 mining-drone hangar as the future home of this loop.
 

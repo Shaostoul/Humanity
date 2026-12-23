@@ -79,7 +79,8 @@ and vehicle entries are names waiting for recordings.
 ### What plays, and from where
 
 - **Interface and game sounds:** `engine/sfx.rs` plays a notice's chime on the notifications bus,
-  the ECS systems' `sfx_events` (a craft or a build finishing), and the queued sounds; the frame's
+  the ECS systems' `sfx_events` (a craft or a build finishing), the queued sounds, and the hits
+  (`pending_hit_sfx`, 2026-12-23), each quieter the further off it is but not placed to a side; the frame's
   audio stage (`frame_audio`, stage 35 in [frame-loop.md](frame-loop.md)) adds a footstep every
   1.5 m walked (grass on the homestead, metal aboard, from the catalog) and the click of a button
   egui reports as clicked.
@@ -151,7 +152,7 @@ chooses the volume a new video starts at (`audio/start_volume.rs`). The rules an
 - **No 3D audio for game sounds.** `play_spatial` has no caller outside its test, and the catalog's
   `spatial`, `falloff_min` and `falloff_max` are read by nothing; footsteps and machines play
   unplaced. The audio module's header still promises "spatial audio".
-- **78 of the 103 catalog entries have no file** and play as silence.
+- **76 of the 107 catalog entries have no file** and play as silence.
 - **The sliders are multipliers, not kira tracks:** no per-bus effects (reverb, low-pass) and no
   bus-level ducking; the music's ducking under video is done inside `humanity_music`.
 - **Voice calls ignore the sliders** and "Even out loudness" (a separate path; call audio's own plan

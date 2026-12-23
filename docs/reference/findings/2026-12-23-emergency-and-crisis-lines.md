@@ -229,6 +229,11 @@ and "無論海上、岸上、本島、外島，只要可以打電話的地方，
 
 **Certain:** the numbers in the table, as those pages gave them that day.
 
+**Where they are used:** the two guides, and the block "Help outside this server" of the report dialog
+(`data/safety/outside_help.json`), which shows each place's police number first and the ambulance and fire
+numbers under it. Its line for reporting the online abuse of a child was not researched for these five
+places, so the app shows INHOPE's list of hotlines there.
+
 **A judgement call:** showing one crisis line for each place, so that a person in danger does not have to
 choose; which number goes with which danger (an overdose, an injury, a sudden illness or an attempt to the ambulance;
 someone about to act to the number in the short answer; a weapon or violence to the police), which no

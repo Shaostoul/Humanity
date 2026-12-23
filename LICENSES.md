@@ -212,8 +212,8 @@ clothes, hair and material file in the pack opens with "This asset was explicitl
 CC0 in september 2020.", and the pack's own manifest gives `"license": "CC0"` for all 94
 assets. `LOOK-SOURCE.md` in that folder lists every input with its hash and the CC0 text.
 
-`assets/models/characters/quaternius_ual/` (the walk, jog, sprint, idle, crouch, jump
-and sit clips) is trimmed by `scripts/gen-quaternius-clips.js` out of **Quaternius**'s
+`assets/models/characters/quaternius_ual/` (the walk, jog, sprint, idle, crouch, jump,
+sit, punch, sword and being-hit clips) is trimmed by `scripts/gen-quaternius-clips.js` out of **Quaternius**'s
 Universal Animation Library [Standard], downloaded 2026-11-09 (zip SHA-256
 `cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724`), which the
 `License.txt` inside it dedicates under **CC0 1.0**; that file sits beside the clips

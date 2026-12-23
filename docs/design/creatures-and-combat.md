@@ -277,6 +277,60 @@ An `Attack` with `drill` set, run by the same steps. What differs:
   `data/characters/characters.ron`. The card's title is "Drill", its edge stays amber, and it says that this is
   practice.
 
+### 2.10 How a hit feels (2026-12-23, [alien-invasions.md](alien-invasions.md) section 14)
+
+`crates/humanity-systems/src/hit_feel.rs` works out what a hit does; `src/engine/hit_feel.rs` is where it
+reaches the person, once a frame after the systems. Everything it goes by is `data/combat/hit_feel.ron`.
+
+- **Who says there was a hit:** `hit_feel::push` puts one in the `hits` channel. `CombatSystem` does for a blow
+  given, taken or fatal (kinetic only: being cold is no blow), `player_swing` and the engine for a swing that meets
+  nothing, `AttackSystem` for the blows on a door and the door giving way, `AISystem` for a raider's blow in a
+  drill. A server has no channel. `Feel::steps` adds the steps of anything heavy that is after somebody.
+- **`DamageEvent.by`** is the entity that dealt the damage, so that a blow comes from somewhere.
+- **The picture:** `Camera::hit_shift` moves where the world is drawn from (`drawn_from`, which every pass under
+  `src/renderer/` asks), 5 cm at most. `position`, `effective_position` and the ways of looking never change, so
+  the aim, the reach and the walk cannot. Settings > Animations > Camera shake scales it, Reduce motion
+  takes it away.
+- **The bodies:** a creature leans, gets lighter and falls over as it is drawn (`frame_lists_world.rs`), and it gets
+  lighter only if the screen may flash now (`renderer/flash_guard.rs`, three a second for everything); a person
+  makes a gesture (`AnimationRuntime::gesture`, [character-animation.md](character-animation.md) section 18).
+- **The ear:** `EngineState::pending_hit_sfx`, quieter the further off it is. The side it came from is not heard
+  yet; a mark at the edge of the screen shows it (`pages/hud_hit.rs`).
+- **To try it:** a rig's `{"hit":"taken,0.1"}` feels one hit of a tenth of full health, from 2 m ahead (also `given`,
+  `missed`, `died`, `shot`, `door_hit`, `door_gave`, `step`), and `{"camera_shake":"0.5"}`. A recording's frames carry a
+  `hit_feel` block.
+
+### 2.11 The yard gun (2026-12-23, [alien-invasions.md](alien-invasions.md) rung 4)
+
+A guard gun over the mall's service yard. `crates/humanity-systems/src/attack_guns.rs` turns it and fires it, called by
+`AttackSystem` each step; `src/engine/attack_guns.rs` draws it and is where a person meets it. A gun is a row of
+`data/attacks/guns.ron` with its machine and its cabinet in `data/machines/ship.ron`.
+
+- **Off until somebody switches it on** at its cabinet, from the first warning: the job `gun_on` (2.8). On, it has a
+  `GunNow` in `Attack.guns`, saved with the attack, and it is gone when the attack is.
+- **Its power** is its machine's: `PowerConsumer.enabled`, which `ElectricalSystem` sets, says whether it has any, and it
+  writes its own draw there, 350 W while it is on and 20 W otherwise.
+- **Whom it fires at:** the bodies of the attack under way and nobody else, the one nearest the door first, for as long as
+  it can see it (`CreatureGround::between`, the floor's walls and shut doors). In a drill a round marks a raider out. It
+  holds its fire while the player or any `Creature` that is no `Attacker` is in its line (`GunNow.held_s`).
+- **What it hits:** each round has a chance, the share of its spread the body fills at that distance (`hit_share`); one that
+  hits is a kinetic `DamageEvent` with no player as its source, so nobody is given the kill. What is hit leans away
+  from it (2.10, `shot`).
+- **Seen and heard:** the mount and the gun turn as `GunNow` says, it kicks back at each round, a lamp on it and on the
+  cabinet is green while it guards and dark when it cannot, and the attack's card says how it is. No muzzle light
+  yet: that waits for the shared effects ([visual-effects.md](visual-effects.md)).
+- **By hand (4b):** the Use key at the cabinet, with nothing to do to the gun, puts the person at its controls
+  (`EngineState.at_gun`). `hands` runs before the systems: it gives what the head turned to the gun as a wish
+  (`GunNow.hand`), finer by as much as the lens sees less, puts the body's own look back, and hands the strike key
+  over as fire. `look_through` makes the camera the gun's just before the passes and `look_back` undoes it after them, so
+  nothing else ever sees the camera moved. By hand each round flies its own line inside the spread and hits the first
+  body on it. Walking off, dying or a cut in its power ends it.
+- **Looked after (4c), on Realistic only:** `GunNow` counts rounds, heat and rounds to the next jam (`wear`, `cool`), and
+  `stuck` is why it does not fire. The jobs are `Does::Load` and the steps of `Does::Clear` in `jobs.ron`. On Forgiving `cool`
+  puts it right every step, so changing the setting half way never leaves it stuck.
+- **To try it:** `{"attack":"work"}` is the Use key at the cabinet too, `{"gun":"x,y,z"}` points it and `{"gun":"fire"}` fires a
+  burst while somebody is at its controls, and an `attack` block carries `guns`.
+
 ## 3. Data and modding
 
 `creatures.csv`, `wild_spawns.ron`, `equipment.csv` and `abilities.csv` all load through
@@ -295,9 +349,11 @@ the world first opens is used when it opens, and otherwise needs a restart.
 - **`data/abilities.csv`**: an offensive row has `damage_base` above 0 and no healing or `builds`.
 - **`data/keybinds.toml`**: `attack_swing = ["F"]`.
 - **`data/crowd/creatures.ron`**: how creatures walk when they are after somebody (2.4.1).
-- **`data/attacks/schedule.ron`**, **`data/attacks/ways_in.ron`** and **`data/attacks/jobs.ron`**: when the
-  ship is attacked, by what, how strong and for how long; where; and what a person can do about it without
-  fighting. Each file says what its numbers are.
+- **`data/attacks/schedule.ron`**, **`data/attacks/ways_in.ron`**, **`data/attacks/jobs.ron`** and
+  **`data/attacks/guns.ron`**: when the
+  ship is attacked, by what, how strong and for how long; where; what a person can do about it without
+  fighting; and the guns that guard it. Each file says what its numbers are.
+- **`data/combat/hit_feel.ron`**: how a hit feels (2.10), read again as soon as it is saved.
 - **Hardcoded today** (`ai/mod.rs`, `combat/mod.rs`): how far a creature notices and
   reaches, bite damage and cooldown, corpse decay, bare hands' 3 damage and 1.5 m, the 0.8 s swing.
   [loadouts.md](loadouts.md) rung 8 moves the strike numbers to data.
@@ -311,8 +367,11 @@ a new behaviour, a new damage type, ranged weapons, anything aimed.
 | Level | What it does |
 |---|---|
 | Off | no attacks; one under way ends at once and leaves nothing broken |
+| Drills only | a drill (2.9) in every 8 to 14 hours played, the first after five; nothing real comes |
 | **Few** (default) | one in 16 to 28 hours played, at half your strength; the first after ten hours |
 | Normal | one in 5 to 10 hours played, at nine tenths of it |
+
+At Few and Normal a drill comes first, after five hours played, and nobody meets a real attack before it.
 
 The hours and shares are `data/attacks/schedule.ron`'s.
 
@@ -440,8 +499,9 @@ Written plans, summarised:
   parts in data, an attack from warning to clean-up. Its rung 1 is sections 2.4 and 2.4.1 here and rung 2,
   one attack at one gate, is 2.7. Rungs 3a and 3b,
   bracing and mending the door and treating the hurt, are 2.8, and 3c, the drill, is 2.9. How a hit feels is
-  next.
-- **Point defense:** [turret-defense-minigame.md](../game/turret-defense-minigame.md), an idea, unbuilt.
+  2.10, and rung 4a, a gun that guards, is 2.11.
+- **Point defense:** [turret-defense-minigame.md](../game/turret-defense-minigame.md). The yard gun (2.11) is its first
+  piece; building one yourself and defending the hull are unbuilt.
 - **Sensing** for creatures and players: [detection-sensing.md](detection-sensing.md), a design, unbuilt.
 
 Suggestions (this writer's): remove `CombatSystem::active_effects` and `combat/effects.rs` under the

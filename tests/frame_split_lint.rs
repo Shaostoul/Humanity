@@ -83,6 +83,7 @@ const STAGES: &[(&str, Kind, &str)] = &[
     ("frame_cards", Input, "the machine cards' buttons (their requests join frame_sim_requests.rs later, as the tank card's did)"),
     ("frame_dev_ipc", Input, "the dev IPC's requests"),
     ("frame_load_screens", View, "the loading screens"),
+    ("attack_guns", View, "the picture from a guard gun's camera while somebody aims it, and their own eye put back"),
     ("frame_world_passes", View, "the scene passes"),
     ("frame_ui_run", Input, "the GUI: its pages set the requests the next step carries"),
     ("redraw", View, "when the next frame is drawn on a phone, and the frame count (engine/redraw.rs)"),

@@ -180,7 +180,8 @@ held thing, and of 3 the walk, run, turn on the spot, crouch, jump, stairs, slop
 ### 3.1 Layers, from the bottom
 
 1. **Locomotion**: the root and the whole body while moving or standing.
-2. **Actions** over it, masked to the upper body (wave, drink, swing a tool, carry).
+2. **Actions** over it, masked to the upper body (wave, drink, swing a tool, carry). Built for a punch, a
+   swing and being hit (section 18).
 3. **Interactions**: full-body sequences anchored to an object (3.3).
 4. **Procedural**: IK (section 4), look-at, lean into turns, breathing, the body's state.
 5. **Physics**: ragdoll, hit reactions, secondary motion (rung 8).
@@ -1028,6 +1029,25 @@ player sees their own body in first person; other players see where someone look
 - A skirt's cloth sags between the thighs through a seat (skinned cloth; cloth simulation or a seated garment shape
   would fix it), and thighs read 2.6 to 4.7 cm into a cushion: neither the body nor the seat is soft.
 - Another player's sprint is judged by their speed, not their key. A dev stand-in opens no door.
+
+## 18. Gestures (2026-12-23)
+
+A gesture is a short clip laid over whatever the body is doing: a punch, a swing of something held, being hit.
+Made for how a hit feels ([alien-invasions.md](alien-invasions.md) section 14); the first of 3.1's second layer.
+
+- **Data:** `data/characters/gestures.ron`. Each names its clips, used in turn, and for each clip the second at
+  which its blow lands. `scripts/gen-quaternius-clips.js` measures that from the hands. A gesture is asked for
+  with the time until the blow is heard, and starts partway into its clip so that the two agree.
+- **Code:** `crates/humanity-animation/src/gesture.rs`; `AnimationRuntime::gesture` asks for one by a figure's key,
+  and `draw_people` lays it over the graph's pose, before the feet are placed and the hands put on things.
+- **What it moves:** the body from the spine up, or in first person the arms alone, because the head carries the
+  view. The first joint of the part takes the way it faces in the clip, whatever the hips under it do;
+  otherwise a punch that turns the hips would go off to the side. Legs, hips and bone lengths are untouched.
+- **What it gives way to:** hands that are on something (a rung, a workbench) stay on it.
+- **The clips** are `Punch_Cross`, `Punch_Jab`, `Sword_Attack` and `Hit_Chest` of Quaternius' Universal Animation
+  Library (CC0), the file the crew's other clips come from.
+- **Not built:** other people's swings on a server (nothing says they swung), and creatures' own movements, which
+  need their skeletons first (rung 5).
 
 ## References
 

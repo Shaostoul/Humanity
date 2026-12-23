@@ -131,10 +131,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             );
         }
         let unit_box = state.livestock_mesh.unwrap();
-        let animals: Vec<(Vec3, Quat, f32, [f32; 3], bool)> = state
+        let animals: Vec<(Vec3, Quat, f32, crate::engine::hit_feel::BodyNow)> = state
             .game_world
             .world
             .query::<(
+                hecs::Entity,
                 &humanity_core::ecs::components::Creature,
                 &humanity_core::ecs::components::Transform,
                 Option<&humanity_core::ecs::components::Dead>,
@@ -143,20 +144,17 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             .iter()
             // Crew playing the attackers in a drill are drawn with the people (engine/animation.rs).
             .filter(|(.., raider)| raider.is_none())
-            .map(|(c, tf, dead, _)| {
-                (tf.position, tf.rotation, c.body_side, c.tint, dead.is_some())
+            .map(|(e, c, tf, dead, _)| {
+                (tf.position, tf.rotation, c.body_side, crate::engine::hit_feel::body(state, e, c.body_side, c.tint, dead.map(|d| d.since)))
             })
             .collect();
         let mats = &mut state.livestock_mats;
         let renderer = &mut gpu!(state).renderer;
-        for (pos, rot, s, tint, is_dead) in animals {
-            // A dead animal lies on its side until the corpse
-            // decays (CombatSystem despawns it). (v0.760)
-            let rot = if is_dead {
-                rot * Quat::from_rotation_z(std::f32::consts::FRAC_PI_2)
-            } else {
-                rot
-            };
+        for (pos, rot, s, now) in animals {
+            // It leans into a blow or away from one, gets lighter where it is hit, and falls on its side
+            // when it dies, all about its feet (engine/hit_feel.rs). It lies there until the corpse
+            // decays (CombatSystem despawns it). (v0.760; the fall 2026-12-23)
+            let (rot, pos, tint) = (now.lean * rot * now.roll, pos + Vec3::Y * now.up_m, now.tint);
             // One material per distinct tint, built on first sight.
             let key = ((tint[0] * 255.0) as u64) << 16
                 | ((tint[1] * 255.0) as u64) << 8
@@ -172,7 +170,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             let leg_h = s * 0.5;
             // Body: bottom-origin box riding on the legs.
             f.all_objects.push(RenderObject { fade: 0.0,
-                position: pos + Vec3::Y * leg_h,
+                position: pos + rot * Vec3::Y * leg_h,
                 rotation: rot,
                 scale: Vec3::new(s * 0.9, s, s * 1.6),
                 mesh: unit_box,

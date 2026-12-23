@@ -1250,8 +1250,8 @@ Once connected with your admin key, you have access to:
 | `/verify <name>` | Grant verified status to a user |
 | `/mod <name>` | Promote user to moderator |
 | `/kick <name>` | Disconnect a user |
-| `/ban <name>` | Permanently ban a user |
-| `/mute <name> <seconds>` | Temporarily mute a user |
+| `/ban <name>` | Ban a user, until an admin types `/unban <name>` (admins only) |
+| `/mute <name>` | Mute a user, until you type `/unmute <name>`: a mute has no end time of its own |
 | `/lockdown` | Toggle lockdown (block new registrations) |
 | `/invite` | Generate a one-time invite code (24h validity) for lockdown bypass; admins and mods |
 | `/channel-create <name>` | Create a new channel |
@@ -1260,6 +1260,20 @@ Once connected with your admin key, you have access to:
 | `/wipe-all` | Clear all messages across every channel (admin only) |
 | `/server-add <url>` | Add a federated server |
 | `/server-trust <server_id> <0-3>` | Set federation trust tier |
+
+**What a mute takes away.** A muted person still reads everything they could before, can take down what
+they wrote, and can write to your admins and moderators. They can't post, change an old message,
+react, comment, write a review, call anyone else, speak in a voice room or go live, and a stream or a
+voice room they are already in ends for them. **What a ban takes away:** they are
+disconnected at once, and their key is refused whenever it connects again. **Either one** also takes their shops, offers, listings and sell orders out of your server's
+market and turns away anything they send to it. Nothing is deleted: all of it is back when
+you lift the ban or the mute. They can still take down an offer of their own meanwhile, and votes and
+account recovery work as before. Other servers decide for themselves.
+
+**Who may go live** is a separate choice: Server Settings > Roles has a Stream column. Unticked in the
+**Server master** row, nobody can go live on your server; unticked for a role, nobody with that role
+can. Both start ticked for every role. Unticking one ends a stream that is already going within
+seconds, and tells the person which of the two it was.
 
 Since 2026-12-18 (BUG-535) a kick, ban or mute and their undoing, whether typed here, pressed on a
 profile's buttons or decided on a report, and the typed `/verify`, `/unverify` and `/donor`, each

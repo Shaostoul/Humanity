@@ -26,7 +26,7 @@ use std::sync::Mutex;
 fn wolf_bites(data: &DataStore, who: hecs::Entity, amount: f32) {
     data.get::<Mutex<Vec<(u64, DamageEvent)>>>("damage_events").unwrap().lock().unwrap().push((
         who.to_bits().into(),
-        DamageEvent { damage_type: DamageType::Kinetic, amount, source_name: Some("Wolf".into()), source_is_player: false },
+        DamageEvent { damage_type: DamageType::Kinetic, amount, source_name: Some("Wolf".into()), source_is_player: false, by: None },
     ));
 }
 

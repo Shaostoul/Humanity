@@ -15,13 +15,15 @@ use crate::gui::theme::Theme;
 const WIDTH: f32 = 460.0;
 /// Under the compass and the movement line, and under a notice's banner while one is up.
 const TOP: f32 = 64.0;
-const UNDER_A_BANNER: f32 = 140.0;
+pub(crate) const UNDER_A_BANNER: f32 = 140.0;
 const PAD: f32 = 10.0;
 /// The door's bar.
 const BAR_H: f32 = 6.0;
 
 /// Under the crosshair, below the prompts of other things.
 const JOB_DOWN: f32 = 58.0;
+/// At a gun's controls they stand low, over the hotbar and the line above it: what comes is under the crosshair.
+const JOB_UP: f32 = 100.0;
 const JOB_W: f32 = 380.0;
 
 /// The card's lines: its title, what is happening, and what a person may do about it.
@@ -38,6 +40,15 @@ pub(crate) fn lines(a: &AttackView) -> [String; 3] {
     if a.braces > 0 {
         humanity_core::words::add_sentence(&mut what, &tf("attack.braces", &[("n", &a.braces)]));
     }
+    use humanity_systems::attack_guns::GunIs;
+    if let Some(g) = &a.gun {
+        if let Some(says) = g.is.says() {
+            humanity_core::words::add_sentence(&mut what, &tf(says, &[("gun", &g.name)]));
+        }
+        if let (Some(n), GunIs::On | GunIs::Hot) = (g.rounds, g.is) {
+            humanity_core::words::add_sentence(&mut what, &tf("attack.gun_rounds", &[("n", &n)]));
+        }
+    }
     let mut choice = String::new();
     if a.out_s > 0.0 {
         humanity_core::words::add_sentence(&mut choice, &tf("attack.card_out", &[("time", &time_left(a.out_s))]));
@@ -45,6 +56,9 @@ pub(crate) fn lines(a: &AttackView) -> [String; 3] {
     humanity_core::words::add_sentence(&mut choice, t(if a.drill { "attack.card_drill" } else { "attack.card_choice" }));
     if matches!(a.stage, Stage::Warning | Stage::Approach | Stage::Breach) {
         humanity_core::words::add_sentence(&mut choice, &tf("attack.card_help", &[("key", &a.key)]));
+    }
+    if let Some(g) = a.gun.as_ref().filter(|g| g.is == GunIs::Off) {
+        humanity_core::words::add_sentence(&mut choice, &tf("attack.gun_off", &[("gun", &g.name), ("key", &a.key)]));
     }
     if let Some(place) = &a.hurt_place {
         humanity_core::words::add_sentence(&mut choice, &tf("attack.card_hurt", &[("place", place), ("key", &a.key)]));
@@ -68,16 +82,19 @@ pub(crate) fn job_lines(j: &JobView) -> [String; 2] {
     [what, j.why.clone()]
 }
 
-/// Paint it under the crosshair at `center`: the words on a card of their own, because the wall behind
-/// them can be any colour, and a bar while the work goes on.
-pub(crate) fn paint_job(painter: &Painter, theme: &Theme, center: Pos2, j: &JobView) {
+/// Paint it under the crosshair, or low while one aims: the words on a card of their own, because the wall
+/// behind them can be any colour, and a bar while the work goes on.
+pub(crate) fn paint_job(painter: &Painter, theme: &Theme, screen: Rect, j: &JobView) {
+    let center = screen.center();
     let inner = JOB_W - PAD * 2.0;
     let [what, why] = job_lines(j);
     let what = painter.layout(what, FontId::proportional(theme.font_size_body), theme.accent(), inner);
     let why = painter.layout(why, FontId::proportional(theme.font_size_small), theme.text_primary(), inner);
     let bar = if j.done.is_some() { BAR_H + 6.0 } else { 0.0 };
     let (what_h, why_h) = (what.size().y, why.size().y);
-    let card = Rect::from_min_size(Pos2::new(center.x - JOB_W * 0.5, center.y + JOB_DOWN), Vec2::new(JOB_W, what_h + why_h + bar + 2.0 + PAD * 2.0));
+    let height = what_h + why_h + bar + 2.0 + PAD * 2.0;
+    let top = if j.aiming { screen.bottom() - JOB_UP - height } else { center.y + JOB_DOWN };
+    let card = Rect::from_min_size(Pos2::new(center.x - JOB_W * 0.5, top), Vec2::new(JOB_W, height));
     painter.rect(card, CornerRadius::same(theme.border_radius as u8), theme.bg_card(), Stroke::new(1.0_f32, theme.border()), egui::StrokeKind::Inside);
     let at = card.min + Vec2::splat(PAD);
     painter.galley(at, what, theme.accent());
@@ -98,8 +115,9 @@ pub(crate) fn time_left(s: f32) -> String {
     }
 }
 
-/// Paint it, centred at the top. `banner` says a notice's banner is up above it.
-pub(crate) fn paint(painter: &Painter, theme: &Theme, screen: Rect, a: &AttackView, banner: bool) {
+/// Paint it, centred at the top, and say where it is, so that nothing else is drawn over it. `banner` says
+/// a notice's banner is up above it.
+pub(crate) fn paint(painter: &Painter, theme: &Theme, screen: Rect, a: &AttackView, banner: bool) -> Rect {
     let edge = if a.stage == Stage::Warning || a.drill { theme.warning() } else { theme.danger() };
     let width = WIDTH.min(screen.width() - 32.0).max(120.0);
     let inner = width - PAD * 2.0;
@@ -127,13 +145,15 @@ pub(crate) fn paint(painter: &Painter, theme: &Theme, screen: Rect, a: &AttackVi
             y += BAR_H + 6.0;
         }
     }
+    card
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+    use crate::gui::areas::world::GunView;
 
-    fn view(stage: Stage, left_s: f32) -> AttackView {
+    pub(crate) fn view(stage: Stage, left_s: f32) -> AttackView {
         AttackView {
             stage,
             left_s,
@@ -147,8 +167,25 @@ mod tests {
             drill: false,
             out_s: 0.0,
             hurt_place: None,
+            gun: None,
             key: "E".into(),
         }
+    }
+
+    /// THE CARD SAYS HOW THE GUN IS: how to switch it on while it is off, and that it has no power when it
+    /// has none. Where there is no gun it says nothing of one.
+    /// RED 2026-12-23 with a gun that has no power shown as on: the card said that it was on.
+    #[test]
+    fn the_card_says_how_the_gun_is() {
+        use humanity_systems::attack_guns::GunIs;
+        let said = |gun: Option<GunIs>| lines(&AttackView { gun: gun.map(|is| GunView { name: "Yard gun".into(), is, rounds: Some(42) }), ..view(Stage::Breach, 10.0) }).join(" | ");
+        assert!(!said(None).contains("gun"));
+        assert!(said(Some(GunIs::Off)).contains("Yard gun is off") && said(Some(GunIs::Off)).contains("press E to switch it on"), "{}", said(Some(GunIs::Off)));
+        assert!(said(Some(GunIs::On)).contains("Yard gun is on: its lamp is green. Rounds left in it: 42."), "{}", said(Some(GunIs::On)));
+        for (is, words) in [(GunIs::Hot, "too hot"), (GunIs::Empty, "Load it"), (GunIs::Jammed, "Clear it")] {
+            assert!(said(Some(is)).contains(words), "{}", said(Some(is)));
+        }
+        assert!(said(Some(GunIs::NoPower)).contains("no power"), "{}", said(Some(GunIs::NoPower)));
     }
 
     /// THE CARD SAYS WHAT IS KNOWN, at every step: where, how long or how many, how the door stands,
@@ -201,9 +238,28 @@ mod tests {
             assert_eq!(s.contains("press Q"), matches!(stage, Stage::Warning | Stage::Approach | Stage::Breach), "{s}");
             assert!(s.contains("Braces holding it: 2."), "{s}");
         }
-        let job = JobView { at: humanity_systems::attack_jobs::Target::Door("w".into()), what: "Brace the door".into(), why: "Because.".into(), key: "Q".into(), left_s: 6.2, done: None, sparks: false };
+        let job = JobView { at: humanity_systems::attack_jobs::Target::Door("w".into()), what: "Brace the door".into(), why: "Because.".into(), key: "Q".into(), left_s: 6.2, done: None, sparks: false, aiming: false };
         assert_eq!(job_lines(&job), ["[Q] Brace the door", "Because."]);
         assert_eq!(job_lines(&JobView { done: Some(0.4), ..job })[0], "Brace the door: 7 s left. Press Q or step away to stop.");
+    }
+
+    /// AT A GUN'S CONTROLS NOTHING STANDS IN THE LINE OF SIGHT: what comes at the door runs up the picture
+    /// from the crosshair down, so the words are low then, over the hotbar; at a door or a cabinet they
+    /// are under the crosshair as before.
+    /// RED 2026-12-23 as it was in the game: "[E] Let the gun guard by itself again" across the yard.
+    #[test]
+    fn at_a_guns_controls_the_words_stand_low() {
+        let theme = crate::gui::theme::load_theme();
+        let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(1280.0, 900.0));
+        let at = |aiming| {
+            let ctx = crate::gui::headless::context();
+            crate::gui::fonts::install_font_fallbacks(&ctx);
+            let j = JobView { at: humanity_systems::attack_jobs::Target::Gun("yard".into()), what: "Let it guard".into(), why: "Look around to turn it.".into(), key: "E".into(), left_s: 0.0, done: None, sparks: false, aiming };
+            let out = ctx.run_pass(egui::RawInput { screen_rect: Some(screen), ..Default::default() }, |ctx| paint_job(&ctx.debug_painter(), &theme, screen, &j));
+            crate::gui::screen_surface::find_text_in_shapes(&out.shapes, "[E] Let it guard").expect("it is said").rect
+        };
+        assert!(at(false).top() < screen.center().y + 100.0, "{:?}", at(false));
+        assert!(at(true).top() > screen.bottom() * 0.78 && at(true).bottom() < screen.bottom() - 82.0, "{:?}", at(true));
     }
 
     /// ONE KEY, ONE PROMPT: beside somebody hurt the chair they sit on is within reach too, and so may be
@@ -235,7 +291,7 @@ mod tests {
         for o in others {
             assert!(said(&mut gs, o), "{o} is said when there is no attack");
         }
-        gs.world.attack_job = Some(JobView { at: humanity_systems::attack_jobs::Target::Hurt("Dr. Kel".into()), what: "Dr. Kel: Wash the bite".into(), why: "Because.".into(), key: "E".into(), left_s: 6.2, done: None, sparks: false });
+        gs.world.attack_job = Some(JobView { at: humanity_systems::attack_jobs::Target::Hurt("Dr. Kel".into()), what: "Dr. Kel: Wash the bite".into(), why: "Because.".into(), key: "E".into(), left_s: 6.2, done: None, sparks: false, aiming: false });
         assert!(said(&mut gs, "[E] Dr. Kel: Wash the bite") && said(&mut gs, "[E] drive Rover"));
         for o in others {
             assert!(!said(&mut gs, o), "{o} is not what E does here");
@@ -243,7 +299,7 @@ mod tests {
         gs.world.attack_job = None;
         gs.world_people.npc_prompt = "[E] Talk to Vex".into();
         assert!(said(&mut gs, "[E] Talk to Vex"));
-        gs.world.attack_job = Some(JobView { at: humanity_systems::attack_jobs::Target::Hurt("Dr. Kel".into()), what: "w".into(), why: "w".into(), key: "E".into(), left_s: 6.2, done: None, sparks: false });
+        gs.world.attack_job = Some(JobView { at: humanity_systems::attack_jobs::Target::Hurt("Dr. Kel".into()), what: "w".into(), why: "w".into(), key: "E".into(), left_s: 6.2, done: None, sparks: false, aiming: false });
         assert!(!said(&mut gs, "[E] Talk to Vex"));
     }
 }

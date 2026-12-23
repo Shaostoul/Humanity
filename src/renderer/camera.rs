@@ -293,6 +293,11 @@ pub struct Camera {
     /// `view_drop`: the walk, the footing, the walls and reach read `position`. Zero unless the
     /// player's body is drawn in first person and Reduce motion is off (engine::animation).
     pub view_offset: Vec3,
+    /// How far off the eye the picture is drawn from while a hit is felt, metres (2026-12-23,
+    /// engine/hit_feel.rs). Read by the view matrix and the shaders' eye alone: `position`,
+    /// `effective_position` and every way of looking stay as they are, so nothing that aims, reaches or
+    /// walks ever hears of it.
+    pub hit_shift: Vec3,
     /// An OFF-AXIS view (2026-11-21, a mirror's reflection camera, renderer/mirror.rs): when set,
     /// the view and projection matrices and the eye are these, whatever the angles and the field
     /// of view say. None for every other camera.
@@ -356,6 +361,7 @@ impl Camera {
             lens_shift_x: 0.0,
             view_drop: 0.0,
             view_offset: Vec3::ZERO,
+            hit_shift: Vec3::ZERO,
             off_axis: None,
 
             mode: CameraMode::FirstPerson,
@@ -510,6 +516,14 @@ impl Camera {
         }
     }
 
+    /// Where the picture is drawn from: the eye, and the shift of a hit while one is felt. Everything
+    /// under src/renderer/ that draws asks this, so every pass agrees with [`Camera::view_matrix`]. The build
+    /// camera, a mirror's and a change of view in progress have none.
+    pub fn drawn_from(&self) -> Vec3 {
+        let shifts = self.off_axis.is_none() && self.transition.is_none() && self.mode != CameraMode::Orbit;
+        self.effective_position() + if shifts { self.hit_shift } else { Vec3::ZERO }
+    }
+
     /// Compute the effective look-at target based on current mode.
     fn effective_target(&self) -> Vec3 {
         match self.mode {
@@ -558,7 +572,7 @@ impl Camera {
             CameraMode::FirstPerson | CameraMode::ThirdPerson => self.forward(),
             CameraMode::Orbit => (self.orbit_target - pos).normalize(),
         };
-        glam::camera::rh::view::look_to_mat4(pos, dir, self.rolled_up(dir))
+        glam::camera::rh::view::look_to_mat4(self.drawn_from(), dir, self.rolled_up(dir))
     }
 
     /// The up vector with flight roll applied (v0.890): rotated around the
@@ -632,7 +646,7 @@ impl Camera {
     /// Build GPU uniform data from current state (no point lights).
     /// Uses default directional sun/fill lights matching the former shader constants.
     pub fn uniforms(&self) -> CameraUniforms {
-        let pos = self.effective_position();
+        let pos = self.drawn_from();
         let vp = self.view_projection_matrix().to_cols_array_2d();
         CameraUniforms {
             view_proj: vp,
@@ -2057,6 +2071,31 @@ mod camera_body_tests {
     /// One frame of the controller, as lib.rs runs it.
     fn frame(ctl: &mut CameraController, cam: &mut Camera, dt: f32) {
         ctl.update_camera(cam, dt);
+    }
+
+    /// A HIT MOVES THE PICTURE AND NOTHING ELSE (how a hit feels, 2026-12-23): with the largest shift
+    /// there is, where you stand, where you aim from and the way you look are the same to the last bit,
+    /// so what is in reach is too; the picture is drawn from exactly that much to the side, facing the
+    /// same way; and the build camera does not move.
+    /// RED 2026-12-23 with half the shift drawn: "FirstPerson: the picture moved [0.015, -0.02, 0]".
+    #[test]
+    fn a_hit_moves_the_picture_and_nothing_else() {
+        let mut cam = Camera::new();
+        (cam.position, cam.yaw, cam.pitch) = (Vec3::new(12.0, 1.7, -3.0), 0.7, -0.2);
+        for mode in [CameraMode::FirstPerson, CameraMode::ThirdPerson, CameraMode::Orbit] {
+            cam.mode = mode;
+            cam.hit_shift = Vec3::ZERO;
+            let was = (cam.position, cam.effective_position(), cam.forward(), cam.right(), cam.view_matrix(), cam.uniforms().view_pos);
+            cam.hit_shift = Vec3::new(0.03, -0.04, 0.0);
+            assert_eq!((cam.position, cam.effective_position(), cam.forward(), cam.right()), (was.0, was.1, was.2, was.3), "{mode:?}");
+            let moved = cam.view_matrix().inverse().w_axis.truncate() - was.4.inverse().w_axis.truncate();
+            let want = if mode == CameraMode::Orbit { Vec3::ZERO } else { cam.hit_shift };
+            assert!(moved.distance(want) < 1e-4, "{mode:?}: the picture moved {moved}");
+            assert_eq!(glam::Mat3::from_mat4(cam.view_matrix()), glam::Mat3::from_mat4(was.4), "{mode:?}: and it does not turn");
+            let eye = cam.uniforms().view_pos;
+            let eye = Vec3::new(eye[0] - was.5[0], eye[1] - was.5[1], eye[2] - was.5[2]);
+            assert!(eye.distance(want) < 1e-4, "{mode:?}: the shaders' eye moved {eye}");
+        }
     }
 
     /// NO CAMERA MODE JUMPS THE BODY (ship homes increment 4 review, M1; third person changed by

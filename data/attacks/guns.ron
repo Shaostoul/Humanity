@@ -1,0 +1,71 @@
+// THE SHIP'S GUARD GUNS (alien invasions rung 4a, 2026-12-23; docs/design/alien-invasions.md, section 10): a gun
+// on a mount that turns two ways, over one way in. Read by crates/humanity-systems/src/attack_guns.rs, from
+// this file first and else from the copy in the program. Change it with a text editor: the game reads it
+// again while it runs. A second gun is a second row here and its two machines in data/machines/ship.ron.
+//
+// It is off until somebody switches it on at its cabinet, which they can from the first warning until the
+// attack is over (the job `gun_on` in attacks/jobs.ron). It fires only at the ones who are attacking, the
+// one nearest the door first, and never at anybody else. Once it is on, a person at the cabinet can aim it
+// themselves, through its own camera.
+//
+//   name         what it is called (words in data/i18n/en.json).
+//   machine      its row in data/machines/ship.ron, which says what it draws its power from. No power, no gun.
+//   way          the way in it guards: an id in attacks/ways_in.ron. The points below are metres in that
+//                way's place, as its walls are written in data/ship/shared_places.ron.
+//   at           (x, up, z): the middle of its mount, what it turns about.
+//   rests_on     (x, up, z): what it looks at when there is nobody to look at.
+//   cabinet      (x, z): the middle of its cabinet, on a wall.
+//   stand        (x, z): where a person stands to work it.
+//   reach_m      how far off it fires at somebody.
+//   arc_deg      how far it turns to either side of where it rests.
+//   turn_deg_s   how fast it turns.
+//   settle_s     how long it steadies itself on somebody before it fires.
+//   rounds       rounds in one burst, apart_s seconds from each to the next; every_s from one burst to
+//   apart_s      the next.
+//   every_s
+//   hand_every_s from one burst to the next when a person aims it.
+//   lens_deg     how wide its camera sees, up and down: the smaller, the nearer everything looks.
+//   damage       what one round takes, in the same measure as health. A hive drone has 45.
+//   spread_deg   how far off its aim a round can go, either way. So a small body far off is hit seldom and
+//                one near by always.
+//   holds        with Settings > Gameplay > Fighting on Realistic, somebody has to look after it (Forgiving leaves
+//   hot_after    these four out): it has `holds` rounds until it is loaded again at its cabinet; `hot_after`
+//   cools_s      rounds in one go make it too hot, and then it rests until it is half cold, where `cools_s` seconds
+//   jams_after   take it from hot to cold; and it jams after about `jams_after` rounds, until it is cleared.
+//   rests_w      watts it draws while it is off, and
+//   works_w      while it is on.
+//
+// The numbers are judgement, not measurements. As they are, it stops six hive drones at the goods door by
+// itself, only just: with nobody at the door, they have it down to about a third.
+(
+    guns: [
+        // On the market's wall at the yard's end, looking down the whole of it. The goods door is 9 m along.
+        (
+            id: "yard",
+            name: "attack.gun.yard",
+            machine: "yard_gun",
+            way: "mall_goods_door",
+            at: (62.45, 2.80, 54.0),
+            rests_on: (64.5, 0.5, 20.0),
+            cabinet: (61.71, 49.6),
+            stand: (60.9, 49.6),
+            reach_m: 50.0,
+            arc_deg: 85.0,
+            turn_deg_s: 60.0,
+            settle_s: 0.5,
+            rounds: 3,
+            apart_s: 0.1,
+            every_s: 2.0,
+            hand_every_s: 0.8,
+            lens_deg: 32.0,
+            damage: 5.0,
+            spread_deg: 0.5,
+            holds: 60,
+            hot_after: 45,
+            cools_s: 60.0,
+            jams_after: 70,
+            rests_w: 20.0,
+            works_w: 350.0,
+        ),
+    ],
+)

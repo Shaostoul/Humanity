@@ -2193,6 +2193,11 @@ pub(crate) fn draw_animations_content(ui: &mut egui::Ui, theme: &mut Theme, stat
             changed = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.animations.attack_glow_depth_note"));
+        // How far a hit moves the picture in the world (2026-12-23, engine/hit_feel.rs).
+        if widgets::labeled_slider(ui, theme, t("settings.animations.camera_shake"), &mut state.prefs.settings.camera_shake, 0.0..=1.0) {
+            changed = true;
+        }
+        widgets::setting_hint(ui, theme, hint, t("settings.animations.camera_shake_note"));
         // The same alert a hit raises, on the same clock (gui/attack_alert.rs, BUG-569: this
         // stamped egui's clock while the frame ended it against the world's, so nothing showed).
         if widgets::Button::secondary(t("settings.animations.test_attack")).hint("settings.animations.test_attack_hint").show(ui, theme) {

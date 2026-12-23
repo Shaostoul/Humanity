@@ -449,18 +449,20 @@ Pressure canning is a procedure in the game since preserving rung 1
 (2026-11-21, `docs/design/preserving.md`), against the tested tables of the
 USDA guide.
 
-- **Can Carrots and Can Potatoes** (Avatar > Crafting, at the home's Stove, a
-  pressure canner, a canning jar and a utility knife) follow the guide's
-  tables as NCHFP prints them: carrots pints 25 minutes and potatoes 35, at
-  10 lb in a weighted-gauge canner up to 1,000 ft (15 lb above), vented 10
-  minutes first (`data/food_system.ron`, `preserving`). Can Chili, nine
-  pints at a time, makes the game's Canned Food the same way. The card shows the
-  whole table, quarts and the dial-gauge pounds by altitude too. The home's
+- **Can Carrots, Can Potatoes and Can Chili** (Avatar > Crafting, at the
+  home's Stove, a pressure canner, canning jars and a utility knife) follow
+  the guide's tables as NCHFP prints them: pints take 25 minutes for carrots,
+  35 for potatoes and 75 for chili, at 10 lb in a weighted-gauge canner up to
+  1,000 ft (15 lb above), vented 10 minutes first (`data/food_system.ron`,
+  `preserving`). Can Chili fills nine pints at a time and makes the game's
+  Canned Food. Its table is for pints only, because the guide gives no time
+  for quarts of chili. The card shows the whole table, quarts of carrots and
+  potatoes and the dial-gauge pounds by altitude too. The home's
   air is at sea-level pressure, so the game uses the up to 1,000 ft rows.
 - **Settings > Gameplay > Preserving**: Simplified (the default) lets the
   canner pick the tested process. Guided and Realistic let you choose the
   canner, the minutes, the weight and whether you vented.
-- **The wrong way leaves a botulism risk.** Carrots or potatoes in a
+- **The wrong way leaves a botulism risk.** Carrots, potatoes or chili in a
   boiling-water canner, a pressure canner not vented, under the pounds or
   short of the minutes: the jar says BOTULISM RISK, because in real life the
   toxin cannot be seen, smelled or tasted. Eating such a jar can give you
@@ -615,8 +617,8 @@ were read on 4 October 2026.
   USGS 3DEP elevation data: `data/locales/silverdale_wa/locale.json`
   (`elevation_m`), shown in [Silverdale,
   Washington](../locale/silverdale_wa.md).
-- The Can Carrots and Can Potatoes recipes: `data/recipes.csv`
-  (`can_carrots`, `can_potatoes`), their tested tables:
+- The Can Carrots, Can Potatoes and Can Chili recipes: `data/recipes.csv`
+  (`can_carrots`, `can_potatoes`, `can_chili`), their tested tables:
   `data/food_system.ron` (`preserving`); their knife and canner:
   `data/crafting/tools.ron`; the Canned Food item and the other items:
   `data/items.csv`; the Stove in the default home's kitchen:

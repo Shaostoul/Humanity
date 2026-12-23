@@ -1,10 +1,10 @@
 # Adding Shaders and Materials
 
-**Checked against the code 2026-12-11:** `pbr_simple.wgsl` no longer exists; the megashader is 13
+**Checked against the code 2026-12-11:** `pbr_simple.wgsl` no longer exists; the megashader is 15
 numbered parts under `assets/shaders/pbr/`, assembled in name order. Hot reload of those parts works
 (the old "no live hot reload" line contradicted the doc's own hot-reload section). The megashader
-builds 16 registered pipelines, not four, from six class entries. Material types now run 0 to 27
-(the next free number is 28), the daylight fill light was retired in v0.1104, and group 3 now runs
+builds 16 registered pipelines, not four, from six class entries. Material types run 0 to 30
+(the next free number is 31; parts and types counted again 2026-12-23), the daylight fill light was retired in v0.1104, and group 3 now runs
 to binding 15. The verify bar is `just verify-runtime`.
 
 Almost everything lit in the 3D world goes through ONE shader program, the "megashader", assembled
@@ -83,7 +83,7 @@ boot (`pso_row`). Draw loops pick the pipeline by the object's class (`Pipeline:
 
 ## Adding a new material type
 
-1. **Pick the next free number: 28** as of 2026-12-11. Grep the parts for `material_type >=` to see
+1. **Pick the next free number: 31** as of 2026-12-23. Grep the parts for `material_type >=` to see
    the bands; ranges are half-open floating bands (`>= 26.5 && < 27.5` is type 27).
 2. **Decide its class.** A new surface look belongs in an existing class, usually Surface. A new
    heavyweight branch gets its own `override` switch in `05-overrides.wgsl`, lives in ONE class

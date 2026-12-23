@@ -32,7 +32,9 @@ use rand::RngExt;
 use serde::{Deserialize, Serialize};
 
 use crate::ai::{self, Errand};
+use crate::attack_guns::{self, GunNow, Guns};
 use crate::attack_jobs::{self, Fighting, Hurt, Target, Work};
+use crate::hit_feel::{self, Hit, What};
 use crate::livestock::CreatureRegistry;
 use crate::{notices, sim_seed, words};
 
@@ -307,6 +309,9 @@ pub struct Attack {
     /// The jobs the person has done about it, and how many times each (`attack_jobs`).
     #[serde(default)]
     pub did: BTreeMap<String, u32>,
+    /// The guard guns that are switched on, by their ids, and where each points.
+    #[serde(default)]
+    pub guns: BTreeMap<String, GunNow>,
 }
 
 /// One attacker of it.
@@ -361,9 +366,9 @@ pub enum Sound {
     Alarm,
     Rattle,
     Out,
-    Blow,
-    Forced,
     AllClear,
+    /// A guard gun fires a round.
+    Shot,
     /// Somebody at a job.
     Work(attack_jobs::Heard),
 }
@@ -412,7 +417,7 @@ impl Attack {
 }
 
 /// The marker on every body an attack put in the world, so none outlives it.
-struct Attacker;
+pub(crate) struct Attacker;
 
 pub fn register(data: &mut DataStore) {
     data.insert(STATE_KEY, Mutex::new(Attacks::default()));
@@ -473,11 +478,15 @@ pub struct AttackSystem {
     draws: sim_seed::Stream,
     /// Seconds until the door, or the warning's crate, is heard again.
     heard_in_s: f32,
+    /// How many blows have been struck, so they take turns.
+    blows: u32,
+    /// Was a guard gun on at the last step?
+    guns_on: bool,
 }
 
 impl Default for AttackSystem {
     fn default() -> Self {
-        AttackSystem { draws: sim_seed::Stream::new(sim_seed::ATTACKS), heard_in_s: 0.0 }
+        AttackSystem { draws: sim_seed::Stream::new(sim_seed::ATTACKS), heard_in_s: 0.0, blows: 0, guns_on: false }
     }
 }
 
@@ -527,6 +536,11 @@ impl System for AttackSystem {
                 }
             }
             take_away_strays(world, a.now.as_ref());
+            let on = a.now.as_ref().is_some_and(|n| !n.guns.is_empty());
+            if self.guns_on && !on {
+                attack_guns::rest(world, data);
+            }
+            self.guns_on = on;
         });
     }
 }
@@ -609,6 +623,11 @@ impl AttackSystem {
             now.forced = false;
             self.over(a, r, world, now, way, None);
             return;
+        }
+        if let Some(guns) = r.data.get::<Guns>(attack_guns::KEY) {
+            let place = |p: (f32, f32, f32)| r.ground.at(way, (p.0, p.2)).map(|at| at + Vec3::Y * p.1);
+            let draws = &mut self.draws;
+            attack_guns::step(&mut now, guns, door, place, world, r.data, r.ground.fighting, r.dt, &mut a.sounds, || draws.primed().random_range(0.0..1.0));
         }
         let mut skip = ask == Some(Ask::Next);
         now.left_s -= r.dt;
@@ -714,12 +733,16 @@ impl AttackSystem {
                 now.braced -= on_braces;
                 now.door -= hit - on_braces;
                 if blows > 0.0 && self.heard_in_s <= 0.0 {
-                    a.sounds.push((Sound::Blow, door));
+                    // They take turns at it.
+                    let at_it: Vec<&Body> = now.bodies.iter().filter(|b| working(b)).collect();
+                    let who = at_it[self.blows as usize % at_it.len()];
+                    hit_feel::push(r.data, Hit { from: Some(Vec3::from_array(who.at)), by: who.entity, ..Hit::new(What::DoorHit, door) });
+                    self.blows = self.blows.wrapping_add(1);
                     self.heard_in_s = BLOW_EVERY_S;
                 }
                 if now.door <= 0.0 || skip {
                     (now.door, now.braced, now.forced) = (0.0, 0.0, true);
-                    a.sounds.push((Sound::Forced, door));
+                    hit_feel::push(r.data, Hit::new(What::DoorGave, door));
                     // The crew who were at it.
                     attack_jobs::hurt_some(a, way, now.here() as u32, now.drill, r.data, |n| self.draws.primed().random_range(0..n));
                     turn(&mut now, Stage::Inside, row.inside_s);
@@ -816,6 +839,7 @@ impl AttackSystem {
             forced: false,
             bodies: Vec::new(),
             did: BTreeMap::new(),
+            guns: BTreeMap::new(),
         })
     }
 

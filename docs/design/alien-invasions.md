@@ -1,6 +1,6 @@
 # Alien invasions: endless attackers from data, and an attack from first warning to clean-up
 
-<!-- planned files: data/species/families/ data/species/parts/ data/species/parts/fears.ron data/species/named/ data/species/names_never.txt data/species/sizes.ron data/colonies/attacks.ron data/gameplay/aboard.ron data/derelicts/ data/derelicts/practice_wreck.ron data/combat/hit_feel.ron -->
+<!-- planned files: data/species/families/ data/species/parts/ data/species/parts/fears.ron data/species/named/ data/species/names_never.txt data/species/sizes.ron data/colonies/attacks.ron data/gameplay/aboard.ron data/derelicts/ data/derelicts/practice_wreck.ron -->
 
 **Status: direction decided 2026-12-22.** The operator took all seven recommendations of section 11
 the same day ("Yes, all seven"). Section 10 says which rungs are built. What works today is in
@@ -749,8 +749,8 @@ And three rules about being away:
 
 Each works by itself and is checked before the next. The first five use one attacker kind.
 
-**Built so far: rungs 1 to 3 (2026-12-22).** How they work is
-[creatures-and-combat.md](creatures-and-combat.md) sections 2.4, 2.7 and 2.8.
+**Built so far: rungs 1 to 3 (2026-12-22) and rung 4 (2026-12-23).** How they work is
+[creatures-and-combat.md](creatures-and-combat.md) sections 2.4, 2.7, 2.8 and 2.11.
 
 **Rung 2, the first attack.** Something came aboard in a crate of salvage in the mall's service yard.
 Ten minutes after the first noises, hive drones come out, cross the yard to the provisions market's
@@ -830,6 +830,104 @@ go wrong half way.
   nobody can choose which kind; it is held only where a real attack can come, so not at your home or section;
   and mending the door cannot be practised, because the door is whole when the drill ends.
 
+**Rung 4, the yard gun, in three parts** (designed 2026-12-23). It guards the mall's service yard, the one way
+in there is so far. Each part is finished and checked before the next.
+
+*4a. It guards while it has power (built 2026-12-23).* A gun on a mount that turns two ways hangs high on the yard's end wall and looks
+down its whole length, so whatever goes for the goods door crosses its view.
+
+- **It is off until somebody switches it on.** Between attacks the ship keeps it off and locked. From the first
+  warning its cabinet, on the market's side of the wall, can be switched on: one press, a few seconds (J). It is a job
+  like bracing the door, so whoever does it has helped and is thanked for it. It goes off again when the attack is over.
+- **It is one of the ship's machines**, on the ship's own supply, and draws more while it tracks and fires. With no
+  power it stops where it is and fires nothing. The lamp on it says which: green when it guards, dark when it cannot.
+- **It fires at attackers only,** the one nearest the door that it can see. It knows the badge of everybody
+  in the fleet, and it never fires at a person, a crew member or an animal (4.2). A wall or a shut door stops its fire.
+- **Its rounds break up on hard surfaces,** a real kind made for places like ships, where a round that goes
+  through a wall or glances off steel is worse than a miss. So it cannot hole anything.
+- **It takes time.** It has to turn, settle, and fire several rounds for each of them, so it thins a wave rather
+  than ending it, and bracing the door buys it time. Its numbers are `data/attacks/guns.ron`.
+- **In a drill it fires paint.** A raider who is hit is out.
+- **It does not make attacks bigger.** Their size is settled when the warning starts, from the people (3.1), and
+  nobody has switched it on by then.
+
+*4b. Aimed by a person (built 2026-12-23).* Real ones are worked from a screen and a hand control some way off, which is
+what the cabinet has. Press the Use key at it once the gun is on, and you see through its camera: look around to turn
+it, and press the key you strike with to fire. Press Use again, or walk away, and it goes back to guarding by itself.
+
+- **By hand it fires more than twice as often** (J), and where it points is up to you. It turns no faster, so you still
+  have to lead it.
+- **It never fires through one of ours,** by hand or by itself. With a person or an animal in its line it holds its
+  fire, and says so.
+- **Your body stays at the cabinet,** looking the way it did, and can be hurt there.
+- **Hitting somebody with it teaches gunnery.**
+
+*4c. Looked after (built 2026-12-23).* Only with Settings > Gameplay > Fighting on Realistic (section 6). On Forgiving it
+runs while it has power, and that is all. The work is done at its cabinet like switching it on, with the reason for
+each step, and whoever does it is thanked.
+
+- **It holds 60 rounds** (J). With a third of them left or fewer it can be loaded again; empty, it stops. The card counts them.
+- **It gets too hot** after 45 rounds in one go (J), and then it rests for half a minute. By itself it is
+  empty before that. By hand, held on without a pause, it is not, so short bursts pay.
+- **It jams** after about 70 rounds (J), sooner or later than that by chance. Clearing it is three steps: switch it off,
+  lock it and try it; take the stuck round out; and switch it on again with hands and tools out of the way.
+- **Always full, cold and clean when it is switched on:** the crew see to it between attacks.
+
+*What it leaves for later:* cutting its cable and feeding it another way, which waits for a kind that goes for
+cables (rung 8); more than one gun; building one yourself; and the sparks of its rounds, which are the shared
+effects' (14.5).
+
+**Rung 5, on a server, in four parts** (designed 2026-12-23 from what the server has). A server keeps the clock, the
+food stores and the crew's errands, and passes on where people are. It has no creatures, no health, no hits and no doors:
+each computer keeps its own. Each part is finished and checked before the next, and with no attack on, none
+of them costs anything.
+
+*The one idea:* the server runs the same code your own world does (`AttackSystem` and `AISystem`, which already
+compile into it), in a small world of its own that is there only while an attack is on or something it broke is still
+broken. It has its own thread and its own lock, so a fight never holds up the server's clock or the chat. Your
+computer then stops running attacks of its own and fills the same `Attacks` from what the server says, so the card,
+the alarm, the braces and the gun work as they do now. An attack is not written twice.
+
+*5a. One attack for everybody.* The server decides when, how big, which step it is in, the door, its braces, the gun
+and the hurt. It sends that record, about a quarter of a kilobyte, when somebody joins, at each change of step and at most
+once a second in between.
+
+- **Work is asked for:** "I am at this door and start on a brace." The server looks where that person stands and
+  does the work as time goes by, so two people can brace one door. Each has their own work, and each can be marked
+  out of a drill by themselves.
+- **It starts only when enough people are on,** and is sized from them and the crew (3.1). A restart ends it as a retreat
+  (section 8).
+- *Checked by:* two games on one server read the same record all through an attack, as they do now for the ship's air.
+
+*5b. The attackers walk on the server.* It keeps the walls, floors, furniture and doors of the place that is attacked, read from
+the ship it already loads, and where everybody's feet are. A door that is not held opens there by the same rule as
+in the game.
+
+- **In the ship's metres.** Your own game counts from your home and each home is somewhere else, so whatever is sent
+  is counted from the attacked place's own corner.
+- **A grid first:** today every creature looks at every other one (section 7).
+- *Checked by:* the same attack, seed for seed, ends the same way on a server as in your own world.
+
+*5c. Where they are, in the short form.* Twelve bytes a body: which one, where (three numbers, to the
+centimetre), which way it faces, what it is doing, how hurt it is and how fast it goes. They go straight to each person near, not
+through the one channel that carries the chat, with the server's time on each batch. The nearest 30 go ten times a second and
+the rest twice, to people within 250 m (section 7).
+
+- **Drawn a moment late, by the server's clock.** Every computer shows them as they were 150 ms ago, as it does with other
+  people. Without that, one computer's slower line would put a running attacker more than half a metre from where the
+  other sees it.
+- *Checked by:* two games with lines of 20 and 180 ms draw the same attacker within half a metre at the same moment, and
+  the bytes and the server's time are measured against section 7.
+
+*5d. Hits are asked for and judged.* You say whom you struck, with what and when. The server checks that you were near
+enough, that you are not swinging faster than you can, and that no wall was between at the moment you saw, up to a
+quarter of a second back. The damage comes from the server's own copy of the weapon's row, not from what you say.
+
+- **A blow on you** is the server's to decide too. What your armour stops and what health you have left stay on your own
+  computer for now, as they are today for everything else. So on an open server somebody could cheat about their
+  own hurt, and nobody else's. Health kept by the server is [loadouts.md](loadouts.md) section 11's work.
+- *Checked by:* a blow from too far, through a wall or too soon does nothing, and two people hitting one attacker both count.
+
 Two things building rung 1 showed, for the rungs after it:
 
 - **The home's automatic doors opened for every animal**, so the hens could use the coop's door. An
@@ -854,7 +952,7 @@ Two things building rung 1 showed, for the rungs after it:
 | 12 | **The other forms of existence** (2.8), one at a time, easiest first: shared mind, field, other pace, pattern, slice | Each is ended once in each of two kinds of way. A person who read its notes does better than one who did not |
 
 **How a hit feels is a rung of its own** (section 14), after rung 3 and before the turret, so that it is
-there when fighting grows.
+there when fighting grows. Built 2026-12-23, but for the parts that wait for the shared effects.
 
 **The raids have three rungs of their own** (13.8), fitted between these: the practice wreck after rung
 2, a dead station after rung 6, stations without end after rung 8. The practice wreck is where walls
@@ -954,6 +1052,14 @@ The sums and the species test are scripts anyone can run:
   Permits before cutting: 29 CFR 1910.252
   ([text](https://www.law.cornell.edu/cfr/text/29/1910.252)). Weight from a cable: Gemini 11, 1966
   ([NASA](https://www.nasa.gov/mission/gemini-xi)).
+- **The yard gun:** a gun on a mount that turns two ways, worked from a screen and hand controls away from it, as
+  the United States Army's ([page](https://en.wikipedia.org/wiki/CROWS)) and a patent for one
+  ([page](https://patents.google.com/patent/US5949015)) describe. Clearing a jam follows the United States' rule for
+  working on machines that could start: the power is cut and locked off, that is tried before anybody reaches in,
+  tools and people are clear before it starts again, and whoever put the lock on takes it off (29 CFR 1910.147, read
+  2026-12-23: [text](https://www.law.cornell.edu/cfr/text/29/1910.147)). Rounds that break up on hard surfaces, and that they are used
+  aboard ships and aircraft: ([page](https://en.wikipedia.org/wiki/Frangible_bullet)). All but the rule were read as
+  search extracts, 2026-12-23. How fast it turns, fires, hits, heats and jams is (J).
 - **The ship's sizes:** [mothership-master-plan.md](mothership-master-plan.md) 1.14 to 1.21 and
   3.22.16. **A ring's air:** [ship-life-support.md](ship-life-support.md) section 12.
 
@@ -1095,11 +1201,14 @@ circle it swings in must never point at the ship.
 Asked for by the Orchestrator on 2026-12-22, from a list of game tools the operator had asked about. The
 aliens are the first enemies most people will meet, so a hit must be something you can see and hear.
 
-**What there is today** (read in the code, 2026-12-22). In the world, a hit you give is one line of words
-("Bare hands hits Wolf for 3"). A hit you take is a notice with its ordinary chime, a wound on the screen and less
-health. The blow itself makes no sound, the picture does not move, and the creature does not react. The names `sfx.sword_hit`,
-`voice.player_hurt` and `voice.player_death` are in the sound list with no file behind them. Only while a
-page is open do the edges of the screen glow when you are hit (`src/gui/attack_alert.rs`).
+**Built 2026-12-23**, all but the sparks, the light of a hit and the dust, which are shared with other
+work (14.5). How it works in the code: [creatures-and-combat.md](creatures-and-combat.md)
+2.10.
+
+**What there was before** (read in the code, 2026-12-22). In the world, a hit you gave was one line of words
+("Bare hands hits Wolf for 3"). A hit you took was a notice with its ordinary chime, a wound on the screen and less
+health. The blow itself made no sound, the picture did not move, no arm moved, and the creature did not react.
+Only while a page was open did the edges of the screen glow when you were hit (`src/gui/attack_alert.rs`).
 
 ### 14.1 Three sizes
 
@@ -1109,9 +1218,9 @@ Every number here is (J) until it has been tried in the game.
 |---|---|---|---|---|
 | Small | A heavy creature's step near you. A graze: under 5% of full health | 2 mm | nothing | 0.1 s |
 | Medium | An ordinary hit, given or taken: 5 to 25% | 1 cm taken, 4 mm given | the one who strikes leans in, the one struck leans away and lightens | 0.25 s |
-| Large | A death, a door or wall giving way, or over 25% | 4 cm | it falls over; dust from a door or wall | 0.6 s |
+| Large | A door giving way, or over 25%. Something dying is this size too, but moves the picture only 4 mm | 4 cm | it falls over; dust from a door or wall (not built) | 0.6 s |
 
-Each is at its full size within 3 m and gone by 30 m, or 60 m for a door or a wall. Several at once add
+Each is at its full size within 3 m and gone by 30 m; a blow on a door by 45 m, and a door giving way by 60 m. Several at once add
 up, but never past 5 cm.
 
 ### 14.2 The rules
@@ -1120,13 +1229,17 @@ up, but never past 5 cm.
   smooth noise that dies away. It shifts and does not turn, so where you look, what you aim at, what is in
   reach and where you stand do not change. The smoothing of edges is told the shifted place, or every hit
   would smear the picture.
-- **Reduce motion turns the shift and the leaning off.** The sound, the lighter body and the words stay.
+- **Reduce motion turns the shift and the leaning off,** and something that dies is down at once. The sound,
+  the lighter body and the words stay.
 - **At most three bright flashes in any one second, on the whole screen,** and never a strong red one. That
   is the web's accessibility standard, because faster flashing can cause seizures. A fourth is not drawn;
   its sound and its words still come. One counter covers everything that flashes, the glow round an open page
   included. That glow keeps to two and a half a second by itself since BUG-686
   (`MOST_FLASHES_A_SECOND` in `src/gui/attack_alert.rs`); its "Flash white" style had blinked 5.7 times a second.
 - **Every cue has a second form,** so nobody needs to hear it, or to see it.
+- **The mark hides nothing you read.** Ahead it stands under the compass and whatever card is up there,
+  behind it stands over the hotbar, and it never comes over what you aim at. In the game on 2026-12-23,
+  right at the edge, it had covered the compass and the hotbar.
 - **Time never stops on a hit,** because the world is shared with others.
 - **Nothing holds up your controls.** No cue takes a key away, turns your view or slows your step. If a
   wound slows you, that is the wound's own rule and the screen says so.
@@ -1138,14 +1251,16 @@ up, but never past 5 cm.
 | You are hit | a thud, from the side it came from | a mark at that edge of the screen, and the small shift | "You are bitten." (there today) |
 | You hit it | a blow, by what you hold | it leans and lightens | "Bare hands hits Wolf for 3" (there today) |
 | You miss | a swish | your arm passes | "Out of reach - step closer" (there today) |
-| Something dies | its last call | it falls over | what it left behind |
-| A door gives | a crash | dust, and the door is open | the attack's card |
+| Something dies | it falls (each species' own last call is not built) | it falls over | "Wolf is dead" |
+| A blow lands on a door | a hammer blow | the one who strikes it leans in or swings, a mark at that edge when the door gives | the attack's card |
+| A door gives | a crash | the door is open (dust is not built) | the attack's card |
 | Something heavy walks near you | its steps | a mark at that edge of the screen | the attack's card, when it is part of an attack |
 
 ### 14.3 As data
 
-`data/combat/hit_feel.ron`: a row for each size (how far, how long, how much lighter, how far it leans, how
-much dust, which sound) and a row for each event that says which size it is. All of it can be changed in
+`data/combat/hit_feel.ron`: a row for each size (how far, how long, how much lighter, how far it leans) and a
+row for each event that says which size it is, how far off it is noticed, its sound, its mark and its words.
+The movements of an arm are rows of `data/characters/gestures.ron`. All of it can be changed in
 Notepad while the game runs. **Settings > Animations** gets one slider, Camera shake, 0 to 100%, beside the
 attack glow that is there now. Reduce motion sets it to nothing.
 
@@ -1157,7 +1272,8 @@ attack glow that is there now. Reduce motion sets it to nothing.
   measured), inside section 7's 2.0 ms. Eight cues play at once at most, and the weakest go first.
 - **Graphics card:** no new pass. The shift is a different place to draw from, and a lighter body is one
   number. Dust comes out of section 7's 1.0 ms for effects.
-- **Download:** a handful of short sounds, under 1 MB. Free to use (CC0) or made by us.
+- **Download:** six short sounds, 265 KB, made by us from numbers (`scripts/make-hit-sounds.js`), and four
+  movements out of the free (CC0) clip file we already use, 162 KB.
 
 ### 14.5 The rung
 
@@ -1165,15 +1281,19 @@ attack glow that is there now. Reduce motion sets it to nothing.
 |---|---|---|
 | F, after rung 3 | **How a hit feels.** The three sizes, the sounds, the mark at the edge, the leaning and the one counter for flashes, on the attackers of rung 2 and on farm and wild animals alike | A test for each rule: with the shake at its largest, the aim, the reach and the body's place are the same to the last digit; Reduce motion gives no shift; ten hits in a second draw three flashes; a row with no second form is refused. In the game: a small, a medium and a large hit side by side, with the frame time |
 
-**Attackers strike standing still today.** Watching a drill on 2026-12-23, a raider stood with its arms at its
-sides while the door was "breaking down". The lean of the one who strikes (14.1) is for a blow on a door as
-well as for one on a body, at each blow that is heard.
+**Who strikes is seen to strike.** Watching a drill on 2026-12-23, a raider stood with its arms at its sides while
+the door was "breaking down". Now the ones at a door take turns, and each blow that is heard is one of
+them: a creature leans into it, a person punches. The punches are real movements from the clip file our people
+already walk with, laid over whatever the body is doing ([character-animation.md](character-animation.md) section 18). Your own
+arm swings too, and in first person only your arms move, never your view.
 
-**The sparks, the light of a hit and the count of flashes are not built here.** They are shared building
-blocks, planned in [visual-effects.md](visual-effects.md): one player for effect files, which holds the
-three flashes a second and Reduce motion for everything on the screen, and one set of particles. This rung
-adds its rows to them. If neither is built when the rung's turn comes, the parts that need neither go first:
-the sounds, the lighter body, the words and the small shift of the picture.
+**The sparks, the dust and the light of a hit wait.** They are shared building blocks, planned in
+[visual-effects.md](visual-effects.md): one player for effect files, which holds Reduce motion for all of
+them, and one set of particles. This rung adds its rows to them once they are there. The one count of flashes
+is there already (`src/renderer/flash_guard.rs`), and a body that is hit asks it before it gets lighter.
+
+**Nobody has listened to the sounds yet.** They were made from numbers and checked by measurement alone: how loud,
+how long, how deep. Each can be turned up or down, or heard, in Settings > Audio > Sound levels.
 
 It needs one thing from the sound engine: game sounds have no place in the world yet
 ([audio-engine.md](audio-engine.md) section 6), so until that is built the side a blow came from is shown

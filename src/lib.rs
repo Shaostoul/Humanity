@@ -1112,13 +1112,20 @@ mod native_app {
                     crate::engine::frame_dev_ipc::run(state);
                     crate::engine::frame_load_screens::run(state, &mut f);
                     let page_active = f.page_active;
+                    // Somebody aiming a guard gun sees through its camera, and their own eye is back before
+                    // anything after the picture asks where they are.
+                    crate::engine::attack_guns::look_through(state);
                     let scene_result = crate::engine::frame_world_passes::run(state, &mut f);
+                    if scene_result.is_err() {
+                        crate::engine::attack_guns::look_back(state);
+                    }
                     if page_active {
                         humanity_core::frame_costs::span_stop_recording(); // past the acquire on a frame a page covers (frame_total's rule)
                     }
                     match scene_result {
                         Ok((surface_texture, view)) => {
                             let full_output = crate::engine::frame_ui_run::run(state, event_loop);
+                            crate::engine::attack_guns::look_back(state);
                             crate::engine::redraw::after_ui(state, &full_output); // the next frame egui wants, the count
                             crate::engine::frame_audio::run(state, &full_output);
                             crate::engine::frame_ui_paint::run(state, full_output, &view);

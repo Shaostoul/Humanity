@@ -9,7 +9,8 @@ included, and Part 4's keys and server check corrected against the code. **And a
 the world's ship is now the steel ship (`data/ship/orders/steel_ship.ron`), a home's plot is 34 m
 along and 55 m round, a ship's rings are as long as their whole row pairs, and an order's shield can
 be `Bare`. **Checked against the code 2026-12-22:** the homesteads' five gardens and the parks across
-Main Street, the files behind the ship's air and its yard, and the bead pipe.
+Main Street, the files behind the ship's air and its yard, and the bead pipe. **2026-12-23:** what to do if
+the ship loses its air.
 
 This guide shows you how to change your own home in HumanityOS (move a wall, add a door or a window,
 name a room) and explains how the ship around it works. You do not need any programming experience.
@@ -70,6 +71,24 @@ Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
 - **What a hole in the ship opens into** is `data/ship/parts.ron`: the hangar halls and works strips under
   the homes, and what lets the ring's air down into one that is losing its own. How big each is comes from
   the ship's plan. So far only a server's owner can make a hole, as a drill.
+
+**If the ship loses its air while you play:**
+
+1. **Read the notice.** A hole under your ring is no hurry: the ring is so big that thinning its air
+   takes days. A hole where you stand is: leave at once, up to the homes or into your refuge.
+2. **Go down your home's lift to the refuge.** It is the small steel room beside the roller door. Press
+   the Use key (E) at its door to open it, step in, and press it again to shut the door behind you. Shut, its
+   canisters and its oxygen bottle keep the air good for one person for about two weeks, or for two
+   people for more than eight days. Their figures show how much is left.
+3. **Before you leave, look at the gauge.** While one side has more air than the other the door does not
+   open, and the Use key turns the valve beside it instead. Press it once, wait until the gauge says both
+   sides are even (about four minutes when there is no air at all on the other side), then press it again.
+4. **If the words at the door say there is none to breathe out there, stay in.** Turning the valve then
+   lets your own air out.
+
+Your house holds the ring's air, so it thins only as slowly as the ring does. The pod breathes the air of
+the strip it stands in, so a hole there empties the pod too, and only the refuge stays good. If the
+refuge's door will not open from outside, it is the same thing the other way round: turn the valve and wait.
 
 The full technical description, for the curious, is
 [Home and ship structure](../../design/home-and-ship-structure.md).

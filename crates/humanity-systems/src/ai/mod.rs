@@ -34,6 +34,8 @@ use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 use humanity_ship::wall_collision::EYE_HEIGHT_M;
 
+use crate::hit_feel::{self, Hit, What};
+
 /// The side the player and the ship's crew are on (`Faction::id`). The player has it without
 /// carrying the component.
 pub const SHIP_SIDE: &str = "ship";
@@ -113,6 +115,9 @@ pub struct AISystem {
     /// The creatures on their way to something, and the path meshes they share.
     hunts: hunt::Hunts,
 }
+
+/// How a blow in a drill feels, as a share of full health: an ordinary one, though it takes nothing.
+pub const PRACTICE_SHARE: f32 = 0.1;
 
 /// One of the crew playing an attacker in a drill (attacks.rs). A blow does no harm either way: each is
 /// noted here, and the drill reads it.
@@ -316,6 +321,10 @@ impl System for AISystem {
                         self.bite_timers.insert(id, BITE_COOLDOWN_S);
                         if let Ok(mut r) = world.get::<&mut Raider>(entity) {
                             r.landed = true;
+                            // Felt like the real thing, and it takes nothing.
+                            let from = me.map(|m| m.position);
+                            let at = of(target_id).map_or(Vec3::ZERO, |t| t.position);
+                            hit_feel::push(data, Hit { from, share: PRACTICE_SHARE, by: Some(entity), ..Hit::new(What::Taken, at) });
                             continue;
                         }
                         let (damage, my_name) = me
@@ -336,6 +345,7 @@ impl System for AISystem {
                                         amount: damage,
                                         source_name: my_name,
                                         source_is_player: false,
+                                        by: Some(id),
                                     },
                                 ));
                             }

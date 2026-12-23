@@ -29,8 +29,31 @@ pub struct AttackView {
     pub out_s: f32,
     /// Where the hurt are, while any of them wait.
     pub hurt_place: Option<String>,
+    /// The guard gun over the door.
+    pub gun: Option<GunView>,
     /// The Use key, as the person has it.
     pub key: String,
+}
+
+/// The guard gun over a door under attack, as a person reads of it (engine/attack_guns.rs).
+#[derive(Debug, Clone, PartialEq)]
+pub struct GunView {
+    pub name: String,
+    pub is: humanity_systems::attack_guns::GunIs,
+    /// The rounds left in it, while somebody has to load it.
+    pub rounds: Option<u32>,
+}
+
+/// A mark at the edge of the screen, towards where a hit came from (engine/hit_feel.rs writes it,
+/// pages/hud_hit.rs draws it).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HitMark {
+    /// Round the edge from the top, turning right, radians.
+    pub bearing: f32,
+    /// 1 as it lands, down to 0.
+    pub strength: f32,
+    /// Were you hit, or is it something else to know of?
+    pub hit: bool,
 }
 
 /// What a person can do at the door or the hurt they stand at (engine/attack_jobs.rs), in words as they
@@ -46,6 +69,8 @@ pub struct JobView {
     /// How much of it is done, 0 to 1, while they are at it.
     pub done: Option<f32>,
     pub sparks: bool,
+    /// They look through a gun's camera.
+    pub aiming: bool,
 }
 
 /// The ship generator's ZONE VIEW (engine/zone_view.rs, docs/design/ship-generator.md section 6):
@@ -150,6 +175,8 @@ pub struct WorldArea {
     pub drill_can: bool,
     /// What can be done at the door or the hurt the person stands at, if anything.
     pub attack_job: Option<JobView>,
+    /// Where the hits of this moment came from (2026-12-23).
+    pub hit_marks: Vec<HitMark>,
     /// What the game guides you to now, if anything (Maps increment 4, rung 3): `Guide`.
     #[cfg(feature = "native")]
     pub guide: Option<crate::gui::Guide>,
@@ -407,6 +434,7 @@ impl Default for WorldArea {
             attack: None,
             drill_can: false,
             attack_job: None,
+            hit_marks: Vec::new(),
             #[cfg(feature = "native")]
             guide: None,
             own_home: None,

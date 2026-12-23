@@ -144,7 +144,9 @@ test("which country first: the saved choice, then the language's region, then An
   assert.equal(first(null, "en-GB"), "GB", "en-GB gives GB");
   assert.equal(first(null, "pt-BR"), "BR");
   assert.equal(first(null, "en_gb"), "GB", "written with an underscore or in lower case");
-  assert.equal(first(null, "zh-Hant-TW"), OTHER, "a script before the region is skipped (TW is not listed)");
+  assert.equal(first(null, "zh-Hant-TW"), "TW", "a script before the region is skipped");
+  assert.equal(first(null, "zh-CN"), "CN");
+  assert.equal(first(null, "uz-Cyrl-UZ"), OTHER, "a script before a region that is not listed");
   assert.equal(first(null, "sr-Latn-DE"), "DE", "a script before the region is skipped");
   assert.equal(first(null, "en"), OTHER, "en alone gives Another country");
   assert.equal(first(null, "en-ZZ"), OTHER, "an unlisted region gives Another country");
@@ -155,8 +157,8 @@ test("which country first: the saved choice, then the language's region, then An
   assert.equal(first("DE", "en-GB"), "DE", "the saved choice wins over the language");
   assert.equal(first(OTHER, "en-GB"), OTHER, "Another country, once picked, is kept too");
   // A saved value that is no longer listed falls through.
-  assert.equal(first("TW", "en-GB"), "GB", "a saved value no longer listed falls through to the language");
-  assert.equal(first("TW", "en"), OTHER, "and then to Another country");
+  assert.equal(first("ZZ", "en-GB"), "GB", "a saved value no longer listed falls through to the language");
+  assert.equal(first("ZZ", "en"), OTHER, "and then to Another country");
   assert.equal(first("", "en-GB"), "GB");
   // The spec's order, in its words.
   assert.ok(/The last one this person picked on this device/.test(TEN_E_II));

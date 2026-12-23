@@ -1015,6 +1015,11 @@ pub struct AppConfig {
     /// Held in GuiState as `settings.reduce_motion`.
     #[serde(default)]
     pub reduce_motion: bool,
+    /// Camera shake (2026-12-23): how much of a hit's movement of the picture is drawn, 0 to 1
+    /// (engine/hit_feel.rs). An old settings file reads as all of it. Held in GuiState as
+    /// `settings.camera_shake`.
+    #[serde(default = "default_camera_shake")]
+    pub camera_shake: f32,
     /// Crouch (2026-11-09): false is Hold (the crouch key held), true is Toggle (pressed once to
     /// crouch, again to stand), so someone who cannot hold a key can crouch. Hold by default; an old
     /// settings file reads as Hold. Held in GuiState as `settings.crouch_toggle`.
@@ -1282,6 +1287,7 @@ fn default_fov() -> f32 { 90.0 }
 // 0.25 with the camera's `dx * sensitivity * 0.01` formula is a calm, precise default;
 // the old 3.0 was ~12x too fast (it made every new player's view whip around).
 fn default_mouse_sensitivity() -> f32 { 0.25 }
+fn default_camera_shake() -> f32 { 1.0 }
 fn default_master_volume() -> f32 { 0.8 }
 /// A third (the operator, 2026-11-23): a new person cannot reach the Music page until sign-up and the
 /// tour are done, so the music must not start loud.
@@ -1897,6 +1903,7 @@ impl AppConfig {
             vitals_drain: state.prefs.settings.vitals_drain,
             fp_body: state.prefs.settings.fp_body,
             reduce_motion: state.prefs.settings.reduce_motion,
+            camera_shake: state.prefs.settings.camera_shake,
             crouch_toggle: state.prefs.settings.crouch_toggle,
             pipe_marking_full: state.prefs.settings.pipe_marking_full,
             play_mode: state.prefs.settings.play_mode,
@@ -2337,6 +2344,7 @@ impl AppConfig {
         state.prefs.settings.vitals_drain = self.vitals_drain.clamp(0.0, 5.0);
         state.prefs.settings.fp_body = self.fp_body;
         state.prefs.settings.reduce_motion = self.reduce_motion;
+        state.prefs.settings.camera_shake = self.camera_shake.clamp(0.0, 1.0);
         state.prefs.settings.crouch_toggle = self.crouch_toggle;
         state.prefs.settings.pipe_marking_full = self.pipe_marking_full;
         // Play mode (task #50): the persisted mode; the creative flag preset from it is the start's
@@ -3281,17 +3289,21 @@ mod play_mode_tests {
         assert!(state.prefs.settings.fp_body && !state.prefs.settings.reduce_motion, "the body starts shown, Reduce motion off");
         state.prefs.settings.fp_body = false;
         state.prefs.settings.reduce_motion = true;
+        state.prefs.settings.camera_shake = 0.25;
         let json = serde_json::to_string(&AppConfig::from_gui_state(&state)).unwrap();
         let back: AppConfig = serde_json::from_str(&json).unwrap();
         let mut fresh = crate::gui::GuiState::default();
         back.apply_to_gui_state(&mut fresh);
         assert!(!fresh.prefs.settings.fp_body && fresh.prefs.settings.reduce_motion, "both stay chosen after a restart");
+        assert_eq!(fresh.prefs.settings.camera_shake, 0.25, "so does Camera shake");
         let mut old: serde_json::Value = serde_json::from_str(&json).unwrap();
         old.as_object_mut().unwrap().remove("fp_body");
         old.as_object_mut().unwrap().remove("reduce_motion");
+        old.as_object_mut().unwrap().remove("camera_shake");
         let read: AppConfig = serde_json::from_value(old).expect("a settings file from before the switches reads");
         assert!(read.fp_body, "a settings file from before the switch shows the body");
         assert!(!read.reduce_motion);
+        assert_eq!(read.camera_shake, 1.0, "and shakes the picture as a new one does");
     }
 
     /// The pipe-marking mode (2026-10-04) starts Simplified and a chosen Full survives a save

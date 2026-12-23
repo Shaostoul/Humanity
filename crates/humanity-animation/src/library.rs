@@ -11,6 +11,7 @@
 //! - `data/characters/clips.ron`: each clip's file, animation name, rig, loop flag, gait speed and
 //!   credit;
 //! - `data/characters/locomotion.ron`: the state machine (`graph`).
+//! - `data/characters/gestures.ron`: punches and the like, laid over it (`gesture`).
 //!
 //! Model files are read through a function the engine passes in (its glTF reader), so this crate
 //! reads no file format itself. Everything is built in memory; nothing is written. Every clip is
@@ -549,6 +550,8 @@ pub struct CharacterLibrary {
     /// (`grips.ron`), checked against the clips.
     pub anchors: crate::interact::Anchors,
     pub grips: crate::interact::Grips,
+    /// The short movements laid over the rest (`data/characters/gestures.ron`).
+    pub gestures: crate::Gestures,
 }
 
 impl CharacterLibrary {
@@ -776,7 +779,9 @@ impl CharacterLibrary {
         let grips = crate::interact::Grips::parse(&read("grips.ron")?)?;
         let anchors = crate::interact::Anchors::parse(&read("interactions.ron")?)?;
         anchors.check(&bodies[0].clips, &grips)?;
-        Ok(CharacterLibrary { characters, humanoid, bodies, graph, warnings, look, anchors, grips })
+        let gestures = crate::Gestures::parse(&read("gestures.ron")?)?;
+        gestures.check(&bodies[0].clips)?;
+        Ok(CharacterLibrary { characters, humanoid, bodies, graph, warnings, look, anchors, grips, gestures })
     }
 
     /// The largest own mesh `look::build_person` can make (2026-11-10, the own-mesh pool): the

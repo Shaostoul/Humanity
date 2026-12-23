@@ -39,12 +39,27 @@ Speed: measured from the feet (the converter's header says how), the number
 | Sitting_Enter | 1.300 | 51 (144) |  |  |
 | Sitting_Idle_Loop | 1.667 | 46 (149) |  |  |
 | Sitting_Exit | 1.033 | 51 (144) |  |  |
+| Punch_Cross | 1.000 | 51 (144) |  |  |
+| Punch_Jab | 0.867 | 50 (145) |  |  |
+| Sword_Attack | 1.533 | 48 (147) |  | 0.979 |
+| Hit_Chest | 0.333 | 50 (145) |  |  |
+
+## When each strike lands
+
+The moment a hand is furthest ahead of the hips (the converter's header), the number
+`data/characters/gestures.ron` uses.
+
+| Clip | Hand | Seconds in | Ahead of the hips, m |
+|---|---|---:|---:|
+| Punch_Cross | hand_r | 0.300 | 0.68 |
+| Punch_Jab | hand_l | 0.200 | 0.72 |
+| Sword_Attack | hand_r | 0.433 | 0.85 |
 
 ## Output hashes (SHA-256)
 
 `node scripts/gen-quaternius-clips.js --check` compares the files with these when the download is
 not on the machine.
 
-- `quaternius_ual.gltf` `cd0c1d532fdbfac714c5313ce6282013838be98d792dc8df10867d5fddadf75d`
-- `quaternius_ual.bin` `ce448a08b51a4427a9ce6ac828d95e687b0e6a0cbdf023ef29834b58cb521b28`
+- `quaternius_ual.gltf` `d04f4cd83a746b93a2b9a43e79a21d2da5a9b3942020629f59b55910d1dd4382`
+- `quaternius_ual.bin` `e6afa709abe1ac26aa914e1df4f17e467e2409a20cc46035138e1690785419b3`
 - `License.txt` `6d01f55c6e4c49a2c9963e147e561945ae2c83958c8ca667d90a6bffdbfac061`

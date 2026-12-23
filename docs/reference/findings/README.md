@@ -212,7 +212,8 @@ what we will say about it.
   anyone, is in danger: the emergency number and the official body for
   reporting online child sexual exploitation in 18 countries, each quoted from
   the government's or the body's own page, with INHOPE's member directory as
-  the fallback. The data is `data/safety/outside_help.json`. Canada is not in
+  the fallback. The data is `data/safety/outside_help.json`, which has the emergency
+  numbers of five more places from `2026-12-23-emergency-and-crisis-lines.md`. Canada is not in
   INHOPE's directory; Mexico, the Philippines and Nigeria have INHOPE-member
   hotlines but no confirmed government line.
 - [`2026-10-10-report-duties-child-abuse-material.md`](2026-10-10-report-duties-child-abuse-material.md),

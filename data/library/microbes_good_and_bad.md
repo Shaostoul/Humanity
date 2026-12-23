@@ -498,7 +498,7 @@ themselves.
   has a time it keeps (`spoilage_rate_hours` in `data/food_system.ron`):
   18 hours for raw fish, a day for raw meat, three days for cooked meat, a
   week for fresh milk and for vegetables such as lettuce, cabbage and
-  tomatoes, three weeks for eggs, ten years for canned food. The clock
+  tomatoes, three weeks for eggs, a year for canned food. The clock
   stands in for the work of spoilage microbes, and it runs faster or
   slower with the temperature where the food is kept: a twentieth as fast
   frozen, a quarter as fast in cold air, 0.6 times as fast in cool air and

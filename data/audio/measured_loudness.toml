@@ -5,6 +5,18 @@
 # highest point between the samples. data/audio/loudness.toml says what each kind plays at;
 # docs/design/loudness.md explains both. A lib test fails when a sound changes and this does not.
 
+[sounds."audio/sfx/body_fall.wav"]
+loudness_lufs = -15.50
+measure = "max_momentary"
+true_peak_dbtp = -1.92
+seconds = 0.75
+
+[sounds."audio/sfx/body_hit.wav"]
+loudness_lufs = -18.13
+measure = "max_momentary"
+true_peak_dbtp = -1.91
+seconds = 0.42
+
 [sounds."audio/sfx/crash.ogg"]
 loudness_lufs = -20.79
 measure = "max_momentary"
@@ -65,11 +77,23 @@ measure = "max_momentary"
 true_peak_dbtp = -0.91
 seconds = 0.25
 
+[sounds."audio/sfx/guard_gun.wav"]
+loudness_lufs = -19.83
+measure = "max_momentary"
+true_peak_dbtp = -1.91
+seconds = 0.50
+
 [sounds."audio/sfx/hammer.ogg"]
 loudness_lufs = -20.04
 measure = "max_momentary"
 true_peak_dbtp = -1.14
 seconds = 0.27
+
+[sounds."audio/sfx/heavy_step.wav"]
+loudness_lufs = -17.05
+measure = "max_momentary"
+true_peak_dbtp = -1.93
+seconds = 0.70
 
 [sounds."audio/sfx/mining_hit.ogg"]
 loudness_lufs = -16.24
@@ -83,6 +107,12 @@ measure = "max_momentary"
 true_peak_dbtp = -1.02
 seconds = 0.33
 
+[sounds."audio/sfx/punch.wav"]
+loudness_lufs = -18.80
+measure = "max_momentary"
+true_peak_dbtp = -1.85
+seconds = 0.32
+
 [sounds."audio/sfx/remove_block.ogg"]
 loudness_lufs = -21.97
 measure = "max_momentary"
@@ -94,6 +124,18 @@ loudness_lufs = -28.01
 measure = "max_momentary"
 true_peak_dbtp = -6.85
 seconds = 0.45
+
+[sounds."audio/sfx/sword_hit.wav"]
+loudness_lufs = -18.51
+measure = "max_momentary"
+true_peak_dbtp = -1.86
+seconds = 0.45
+
+[sounds."audio/sfx/sword_swing.wav"]
+loudness_lufs = -13.40
+measure = "max_momentary"
+true_peak_dbtp = -1.73
+seconds = 0.36
 
 [sounds."audio/ui/button_click.ogg"]
 loudness_lufs = -28.90
