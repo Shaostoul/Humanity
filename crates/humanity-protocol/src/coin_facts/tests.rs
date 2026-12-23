@@ -334,7 +334,7 @@ fn a_real_coin_whose_fee_goes_to_a_github_account() {
         "Read at 10:00 from its trading pool on PumpSwap.",
         LOOK_UP,
         "G6sTPKnF5ACL8gDg9ctq1GzL4k5ponK93mmdEaFN8mvd",
-        "Shaostoul, who makes HumanityOS, earns a commission on every trade in this coin and holds some of it.",
+        "Shaostoul, who makes HumanityOS, earns a commission on every trade in this coin that goes through Pump.fun, and holds some of it.",
         "(Every sale pushes the price down, so most of the coins could not be sold at it. A few trades can push it up, and it can fall to nothing.)",
         "(The dollars are worked out from what SOL trades for against USDC, a coin meant to be worth one US dollar, on Raydium.)",
     ]));
@@ -439,7 +439,7 @@ fn four_more_real_coins() {
     }
     let stock = Chain::saved("stock-newer.json").told();
     let rules = stock.answer("rules").join("\n");
-    for one in ["Somebody can take your coins: the account ", "can stop everybody from sending it", "is the coins you hold, times ", "Now they start free.", "None is set now."] {
+    for one in ["Somebody can take your coins: the account ", "can stop everybody from sending or selling it", "is the coins you hold, times ", "Now they start free.", "None is set now."] {
         assert!(rules.contains(one), "{one}: {rules}");
     }
     for coin in [newer, stock] {
@@ -477,7 +477,7 @@ fn every_dangerous_rule_is_named() {
         ]),
         (12, who.to_vec(), vec![format!("Somebody can take your coins: the account {name} can move or destroy the coins in any wallet, without asking.")]),
         (12, nobody.to_vec(), vec!["It was made with a right to take coins out of any wallet, but nobody holds that right any more.".into()]),
-        (14, of(&[&nobody, &who]), vec![format!("The program {name} runs on every transfer and can refuse it."), "Nobody can choose another.".into()]),
+        (14, of(&[&nobody, &who]), vec![format!("The program {name} runs on every transfer, sales included, and can refuse it."), "Nobody can choose another.".into()]),
         (14, of(&[&who, &nobody]), vec![
             "It was made so that a program can check every transfer and refuse it. None is set now.".into(),
             format!("The account {name} can choose another program."),
@@ -490,7 +490,7 @@ fn every_dangerous_rule_is_named() {
             "It is set to change to times 10.5, or has already.".into(),
             format!("The account {name} can change that."),
         ]),
-        (26, of(&[&who, &[1]]), vec!["All transfers are stopped right now.".into(), format!("The account {name} can stop everybody from sending it, for as long as it likes.")]),
+        (26, of(&[&who, &[1]]), vec!["All transfers are stopped right now, so nobody can send or sell it.".into(), format!("The account {name} can stop everybody from sending or selling it, for as long as it likes.")]),
         (28, who.to_vec(), vec![format!("Nobody can destroy their coins without the agreement of the account {name}.")]),
     ];
     for (rule, contents, rows) in cases {
