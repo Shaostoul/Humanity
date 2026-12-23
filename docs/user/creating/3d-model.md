@@ -37,8 +37,14 @@ full authoring notes live in `docs/game/model-pipeline.md`.
 **Making metal look like metal.** A model file can carry pictures that say
 how rough and how metal each spot is (Blender's "Principled" material writes
 them when its Roughness and Metallic come from a picture). If yours has
-them, chrome mirrors the room and enamel has a soft shine. If it has none,
-the whole model is drawn matt, which is right for wood and cloth.
+them, chrome mirrors the room and enamel has a soft shine. Plain numbers
+work too: a Metallic of 1, or a Roughness under 0.8, is read the same way.
+If it says nothing, the whole model is drawn matt, which is right for wood
+and cloth.
+
+**Lights and glass.** A material with an Emission color glows: a dial's lit
+mark, a display. A material with an Alpha under 1 is glass you see through.
+A model can have several materials, each with its own look.
 
 The game's own washing machine was made by a small script that runs
 Blender. To read it, see `scripts/blender/models/washer.py` in the source
@@ -119,7 +125,7 @@ For the curious, here is what happens inside the game code:
 - Machine models are read by `parse_gltf_model` in
   `src/assets/model_pictures.rs`: the shape, the color picture (at most
   1024 pixels on a side) and, when the file has them, the pictures of its
-  roughness, metal and fine relief (at most 512). The function
+  roughness, metal, fine relief and glow (at most 512). The function
   `parse_gltf_mesh_textured` in `src/assets/mod.rs` reads the shape and
   the color only, and is used for decorations and trees.
 - `resolve_model_path` looks for your file in the game DATA folder first

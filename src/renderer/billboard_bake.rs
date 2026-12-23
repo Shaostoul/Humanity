@@ -3126,7 +3126,7 @@ fn coverage_scaled(rgba: &[u8], cutoff: f32, scale: f32) -> f32 {
 /// build. Without it a cutout foliage sprite loses coverage every level and
 /// the canopy visibly thins with distance - the same failure mode that made
 /// the fir sprite bake "nearly bare" and forced this baker's 0.3 cutoff.
-fn rescale_alpha_to_coverage(rgba: &mut [u8], cutoff: f32, target: f32) {
+pub(crate) fn rescale_alpha_to_coverage(rgba: &mut [u8], cutoff: f32, target: f32) {
     if target <= 0.0 || rgba.len() < 4 {
         return;
     }

@@ -62,9 +62,11 @@ fn the_ships_reactors_carry_every_home_at_full_power_and_a_floor_in_daylight() {
     // Drying the ring's air by day, its scrubbers and its workshops, a home's share (power.js, master plan 1.24).
     let ship_w = 8_000.0;
     let every_home = (plant.homes * (home_w + ship_w) / plant.watts_each).ceil();
-    // Lamps for the day over a home's share of the floor (cooling.js, master plan 1.25): 32,000 lux at 54 lux a umol and
-    // 2.8 umol a joule, on 38.35 km2 a ring of 17,055 homes, beside an ordinary day's kilowatt at home.
-    let lamps_w = 32_000.0 / 54.0 / 2.8 * 38.35e6 / 17_055.0;
+    // Lamps for the day over a home's share of the floor (data/ship/lamps.ron; cooling.js, master plan 1.25), on
+    // 38.35 km2 a ring of 17,055 homes, beside an ordinary day's kilowatt at home.
+    let lamps = humanity_ship::ship_lamps::ShipLamps::load(&dir).expect("the lamps parse");
+    let day_lux = f64::from(humanity_ship::sunline::Sunline::load(&dir).expect("the sunline parses").day.lux);
+    let lamps_w = lamps.whole_day_watts(38.35e6 / 17_055.0, day_lux);
     let daylight = (plant.homes * (lamps_w + 1_000.0 + ship_w) / plant.watts_each).ceil();
     println!("a homestead with everything on: {home_w:.0} W; every home at once takes {every_home} reactors and daylight by lamps {daylight}, of {}", plant.reactors);
     assert!(plant.reactors as f64 >= every_home * 1.1, "{} reactors for {every_home} at full power", plant.reactors);

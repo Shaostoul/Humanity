@@ -282,7 +282,12 @@ impl AssetManager {
             .ok_or_else(|| format!("No meshes in {relative_path}"))?;
         let primitive = gltf_mesh.primitives().next()
             .ok_or_else(|| format!("No primitives in mesh of {relative_path}"))?;
+        Self::decode_primitive(&primitive, buffers, relative_path)
+    }
 
+    /// One primitive's triangles (a glTF mesh has one per material).
+    #[cfg(feature = "native")]
+    fn decode_primitive(primitive: &gltf::Primitive, buffers: &[gltf::buffer::Data], relative_path: &str) -> Result<GltfCpuMesh, String> {
         let reader = primitive.reader(|buffer| Some(&buffers[buffer.index()]));
         let positions: Vec<[f32; 3]> = reader.read_positions()
             .ok_or_else(|| format!("No positions in {relative_path}"))?
@@ -331,7 +336,7 @@ impl AssetManager {
     ///
     /// The caller uploads the pair via
     /// `Mesh::from_vertices(device, &mesh.vertices, &mesh.indices)` +
-    /// `Renderer::add_textured_material(.., &rgba, width, height)`, or uses
+    /// `Renderer::add_picture_material(&picture_levels(..), sway)`, or uses
     /// the `parse_gltf_mesh_textured` convenience below.
     #[cfg(feature = "native")]
     pub fn parse_gltf_mesh_with_texture(
@@ -347,7 +352,7 @@ impl AssetManager {
 
     /// GPU convenience over `parse_gltf_mesh_with_texture`: uploads the
     /// geometry and hands back the ready `Mesh` plus the decoded base-color
-    /// texture for `Renderer::add_textured_material`.
+    /// texture for `Renderer::add_picture_material`.
     #[cfg(feature = "native")]
     pub fn parse_gltf_mesh_textured(
         &self,
