@@ -33,6 +33,9 @@ Three words recur:
   window's swapchain image at the end, and egui (the app's pages and overlays) draws after that.
 - The **motion target** (`taa::MOTION_FORMAT`, `Rgba16Float`): beside the scene colour in every
   opaque pass, it records where each pixel's surface was last frame, for temporal anti-aliasing.
+- The **surface target** (`reflect::SURF_FORMAT`, `Rg32Uint`): the third target of every opaque pass,
+  what the reflections pass must know of the surface in each pixel. It is made, cleared and swapped
+  with the motion target (`taa::SceneBuffers`).
 - The **depth buffer** (`Renderer::depth_view`, `Depth32Float`, reverse-Z: cleared to 0.0, nearer is
   larger). One buffer, but **cleared three times a frame**: by the celestial pass (planet scale, far
   plane at 1e13 m), by the scene pass (the home and everything near), and by the overlay pass (the
@@ -68,6 +71,7 @@ When a page covers the world, `frame_world_passes::run` only clears the swapchai
 | 10 | Room probe update (compute) | `engine/room_gi.rs` `before_scene`, `room_probes_gpu.rs` | the room probe atlas (group 0 binding 5) | the room table | `gpu.room_probes` |
 | 11 | Scene Overlay Pass (despite the label, the opaque near scene) | `scene_draw.rs:300` `render_scene_onto` | scene colour (loaded), motion (cleared only if no celestial pass ran), depth (**cleared**) | everything group 0 and 3 hold; compute-skins near bodies first | `gpu.skinning`, `gpu.scene` |
 | 11b | The far gardens' pictures (2026-12-21) | `frame_world_passes.rs` after `render_scene_onto`, `plant_impostors.rs` `render_impostors_onto` | scene colour, motion and depth (all loaded; depth written) | the picture arrays (its own group 1), the camera (group 0); its instances from `plot_gardens::impostor_instances`. Skipped when none are in reach or Far gardens is off | `gpu.impostors` |
+| 11c | Sky Cube (compute), then Reflections (2026-12-22) | `frame_world_passes.rs` before the see-through pass, `reflect.rs` `render_reflections_onto`, `sky_cube.rs` | the sky cube (only on a planet); then scene colour, added | the sky-view table; the surface target, motion, depth, the rooms and the ring (group 0), the sky cube. Skipped with Surface reflections off | `gpu.sky_cube`, `gpu.reflect` |
 | 12 | Film blur, then Transparent Pass | `scene_draw.rs:376`, `film_blur.rs` | the film colour pyramid; then scene colour (blended), motion mask | scene colour and depth | `gpu.film_far`, `gpu.film_blur`, `gpu.transparent` |
 | 13 | TAA Resolve (compute) and TAA Sharpen | `taa.rs:644` `taa_resolve` | the history (ping-pong); the sharpened result back into the scene target | scene colour, motion, depth, last history | `gpu.taa` |
 | 14 | Overlay Pass (editor gizmos) | `scene_draw.rs:504` | scene colour, motion (loaded), depth (**cleared**) | none | `gpu.overlay` |
@@ -203,6 +207,10 @@ The order of the passes is code, not data, and is not something to mod.
   swapchain's. `tests/scene_format_lint.rs`.
 - **Every pass that draws before the resolve and writes depth writes the motion target**, through
   `taa::scene_targets`. `pipeline::taa_motion_tests::every_scene_pso_writes_motion`.
+- **What a glossy surface mirrors is added once.** While the reflections pass follows
+  (`camera.taa_hash.z`, set by `Renderer::reflections_follow`), an opaque surface packs itself into the
+  surface target and leaves its mirror half out; in every other view it draws that half itself.
+  `reflect::tests::the_mirror_half_is_added_once`.
 - **A new pass that needs the planet's depth runs before the scene pass** (steps 6 to 9); after it,
   the depth buffer holds the near scene, then the gizmos.
 - **The cloud shell and the patch draws read uniform buffers the card cull reads too:** the cull is

@@ -51,7 +51,7 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 | 1c Edges only (SMAA) | Not built |
 | 2 Render scale and upscaling | Not built |
 | 0 A model file's own material | **Built 2026-12-22** for the home's machines and furniture ([blender-models.md](blender-models.md) section 3). Not yet: glow, see-through glass, plants and decorations |
-| 3 Reflections | **Mirrors, and the room's shell for models** (2026-12-22): a model's metal and gloss reflect its room as an empty box, its ceiling panels as squares, and the ring's open deck (`86-shiny.wgsl`). Polished walls and floors, wet ground, the sky on metal outdoors, and other furniture in a reflection wait for 3a to 3c |
+| 3 Reflections | **Mirrors, the room's shell, and 3a** (2026-12-22): every opaque surface, as much as it is smooth, reflects its room as an empty box, the ring's far side and ground, or a planet's sky (`96-reflect.wgsl`); a model's metal also shows its ceiling panels as squares (`86-shiny.wgsl`). Other furniture, people and the ground's own shapes in a reflection wait for 3b and 3c; glass and water for 3b |
 | 4 Skin, cloth, clearcoat, eyes, teeth | Not built |
 | 5 Real light units, eye adaptation, bloom, HDR output | Not built. `bloom.rs` is compiled and never applied; the one tonemap (hdr-scene-target.md increment 5) comes first |
 | 6 Decals | Not built (the "decal" in the terrain code is a road's height above the ground) |
@@ -901,7 +901,7 @@ needs the models to fade out over the same distance band). And 1c, "Edges only".
        model with its own metal and gloss. A step of 3b's design (a room is a box, exact for its
        walls), and what a room without a capture will fall back to in place of one flat colour.
    3a. The thin G-buffer, the sky cube and the specular composite, with energy compensation: every
-       outdoor metal and wet surface gains its sky.
+       outdoor metal and wet surface gains its sky. **Built 2026-12-22**, below.
    3b. Room captures, box-projected, versioned, budgeted; glass and water read them.
    3c. Screen-space reflections with the depth pyramid and the denoiser (Full).
    3d. Ray-traced reflections where ray queries exist. wgpu 30 has DirectX 12 ray queries behind
@@ -921,6 +921,34 @@ needs the models to fade out over the same distance band). And 1c, "Edges only".
 8. **Depth of field and motion blur** (section 9), with photo mode.
 9. **The smaller gaps** (section 10), the ambient occlusion first, alongside the local shadow plan's
    rung 1b.
+
+### Rung 3a as built (2026-12-22)
+
+Every opaque surface in the main view now has both halves of its light: as chalk in its own shader, less
+what its gloss sends off, and what it mirrors in one full-screen pass. The code is `renderer/reflect.rs`
+(the pass and its rules), `renderer/sky_cube.rs` with `sky_cube.wgsl`, `96-reflect.wgsl`, and
+`surf_ambient` in `86-shiny.wgsl`.
+
+- **The thin G-buffer is one target, not two:** `Rg32Uint`, 8 bytes a pixel, packed by hand (normal 24
+  bits, roughness 8, the mirror's colour 24, openness 6, the place 2). wgpu counts four 8-bit channels as
+  8 bytes toward the 32 a pass may write, so two targets of the plan's formats would have come to 28 with
+  the colour and the motion; this comes to 24. The haze goes in the motion target's w, which only said
+  "a surface was drawn here": now 1 plus how much of the light gets to the eye.
+- **Where the light comes from:** the room's own six faces (the shell); the ring's far side and ground; or
+  the sky cube, 128 texels a side with six mips, 1 MB, made from the sky-view table every frame a planet's
+  sky is in view, so there is nothing to go stale.
+- **A rough surface skips the pass.** From roughness 0.76 up the lobe is as wide as a light probe's own,
+  so the light already on the surface says what it would mirror; its pixel is thrown away at once.
+- **The sky is drawn brighter than it lights** (15 against 3.6: `sky_ambient.rs`). A mirror shows the sky
+  as it is drawn beside it, a dull sheen matches the light on the ground, and the two fade into each
+  other with the roughness. Rung 5's real units make them one number.
+- **Left as it was:** see-through surfaces (they write no surface target), mirrors and camera screens (no
+  pass follows them), and everything with the setting off. In those a model with its own metal and gloss
+  still reflects its room, in its own shader.
+- **Settings > Graphics > Light and sky > Surface reflections**, on by default; showcase `reflections`
+  "0", "1", "auto". It becomes Off, Simplified and Full with 3b's captures.
+
+@@3A_MEASURED@@
 
 ## 13. Questions only the operator can answer
 

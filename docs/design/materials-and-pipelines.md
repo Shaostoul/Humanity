@@ -206,7 +206,8 @@ binding slot by necessity. The layouts are made once in `Pipeline::new` (`pipeli
 **Group 1, the object.** For the classic module, one `ObjectUniforms` (model, normal matrix, last
 frame's model: 192 bytes) at a dynamic offset in a buffer of 256-byte slots (`MAX_OBJECTS` 16,384).
 The terrain-batch module binds one 64-byte rotation instead (`patch_bind_group_layout`), the skinned
-pipelines their own group 1, and the emission pass its own (uniform plus scene depth).
+pipelines their own group 1, the emission pass its own (uniform plus scene depth), and the reflections
+pass its own (bindings 3 to 8: uniform, scene depth, surface target, motion, sky cube, sampler).
 
 **Group 2, the material:** one `MaterialUniforms` (`base_color`, `params` = metallic, roughness,
 type, emissive or per-type data, `params2` = per-type data), vertex and fragment.
@@ -261,6 +262,7 @@ Besides the 13 parts, these files under `assets/shaders/` are loaded, each by th
 | `cloud_resolve.wgsl` | `cloud_resolve.rs` | cloud accumulation |
 | `cloud_composite.wgsl` | `cloud_composite.rs` | cloud composite |
 | `sky_view_lut.wgsl` | `sky_view.rs` | the sky-view table |
+| `sky_cube.wgsl` | `sky_cube.rs` | the sky as a cube with a mip for each roughness (compute) |
 | `film_blur.wgsl` | `film_blur.rs` | the colour pyramid behind a film (compute) |
 | `shadow_atlas_instanced.wgsl` | `local_shadows.rs`, `shadow_gpu.rs` | the atlas fast path and plain draw sets |
 | `shadow_atlas_cutout.wgsl`, `shadow_atlas_sway.wgsl` | `shadow_gpu.rs` | card-hair and swaying draw sets |

@@ -23,8 +23,8 @@ struct ReflectUniforms {
     cam_right: vec4<f32>,
     // xyz = up, w = m32 of the same projection.
     cam_up: vec4<f32>,
-    // xy = the middle of the view in NDC: a shifted lens, and this frame's jitter. z = 1 while the sky cube holds a sky, w = 1 while the scene pass
-    // is under it too (a home standing on a planet).
+    // xy = the middle of the view in NDC: a shifted lens, and this frame's jitter. z = 1 while the sky
+    // cube holds a sky, w = 1 while the scene pass is under it too (a home standing on a planet).
     flags: vec4<f32>,
     // xyz = the sky's up, w = how much brighter the sky is DRAWN than it lights (sky_cube.rs).
     sky_up: vec4<f32>,
