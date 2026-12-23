@@ -10813,3 +10813,20 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: `formatBody` (`web/chat/app.js`) wrote a picture's click-to-load box, its address in an attribute, before it turned `__bold__` and `@name` into markup, so their tags landed inside the address. Links and file cards were already set aside first.
 - **Fix**: the picture's box is set aside with them.
 - **Tests**: "7. an @name lights up when somebody here goes by it, and never inside an address" (`scripts/tests/message-links-web.test.js`), seen failing first on `https://pics.example/@vic/__a__.png`.
+
+## BUG-672: the website's Wallet shows an error in place of the history whenever Solana is slow (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: by the bug lane, looking at the Wallet on united-humanity.us an hour after BUG-636 went live. Of nine
+  histories asked for, eight came after 4 to 11 seconds; the ninth took over 12, and the page said "Failed to load
+  transactions." with no way to ask again.
+- **Cause**: a history is three questions to Solana, one after another (the wallet's list, the list of its USDC, then
+  what each transaction moved), each 2 to 6 seconds on Solana's public servers. One limit of 12 seconds covers them
+  all (`A_TURN`), and when it ran out the rows already in hand were thrown away. The rule that rows go out without
+  amounts when Solana is busy sat inside that limit, so it never came to it.
+- **Fix**: `history` in `src/relay/api_v2_solana.rs` asks for the two lists at the same time and waits for the amounts
+  until 10 of the 12 seconds are gone (`AMOUNTS_BY`). A row whose amount did not come says so ("Not loaded", where it
+  said "Other"), and the page offers "Try again", as it does when nothing came.
+- **Held by**: `bug_672_a_slow_solana_leaves_the_history_its_rows` in `src/relay/api_v2_solana_tests.rs`, and "a history
+  that did not come, or came without some amounts, can be asked for again" in
+  `scripts/tests/wallet-page-web.test.js`. Each part of the change was seen red without it.
+- **Not cured**: Solana's public servers stay slow. A server with a Solana server of its own (`SOLANA_RPC_URL`) is quicker.

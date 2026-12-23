@@ -102,7 +102,7 @@ function solana(how = {}) {
     if (ask.accounts) return { result: ask.accounts.addresses.map((a) => ((how.there || {})[a] ? { owner: how.there[a], data: '' } : null)) };
     if (ask.balance) return { result: 50e9 };
     if (ask.tokens) return { result: how.tokens || [] };
-    if (ask.history) return { result: [] };
+    if (ask.history) return how.history ? how.history() : { result: [] };
     throw new Error('asked ' + JSON.stringify(ask));
   };
   return { server, seen };

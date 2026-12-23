@@ -53,6 +53,12 @@ What a person sees: nothing yet. Every plant and animal in the game's files now 
 asleep and what it needs to live again (`data/ship/gene_vault.ron`). Updated in the commit: gene-vault.md,
 FEATURES.md, modding-basics.md, tuning-numbers.md. Out of date: nothing known.
 
+### 2026-12-22, the Wallet's history on a slow day (BUG-672)
+
+What a person sees on united-humanity.us/wallet: when Solana is slow, the history still lists its rows; one whose
+amount did not come in time says "Not loaded", and a "Try again" button asks once more. Updated in the commit:
+BUGS.md, wallet.md. Out of date: nothing known.
+
 ### 2026-12-22, names in any alphabet
 
 What a person sees: a name may be written in any alphabet (小明, محمد, Ада), one alphabet a name, up to 24
