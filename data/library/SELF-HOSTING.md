@@ -116,7 +116,10 @@ The relay also has a static fallback at `/` that serves a `client/` directory,
 but **no build step populates `client/`** -- so on a bare relay `/` returns 404.
 The website is served **separately** (nginx over the `web/` files), which the
 Production section below sets up. To serve the site from the relay itself
-instead, copy your built `web/` files into a `client/` folder beside the binary.
+instead, lay it out in a `client/` folder in the folder the relay runs in (about
+700 MB). From a checkout of the repo there:
+`bash scripts/sync-web-root.sh "$PWD" "$PWD/client"`. A browser gives a page the
+microphone and the camera only over https, or at `http://localhost`.
 
 ---
 
@@ -285,7 +288,7 @@ the Pi by itself, step 3 runs it as a systemd service that starts at boot and re
 stops. On a Pi at home add `PUBLIC_HOSTS=<the Pi's address>:3210` to `.env` (`192.168.1.42:3210`,
 or `raspberrypi.local:3210`; Configuration, below, explains why) and skip nginx and TLS until you
 want it reachable from outside your network. The website needs nginx in front (step 4) or the
-`web/` files copied into a `client/` folder in `/opt/Humanity`; the desktop app connects to the
+site laid out in a `client/` folder in `/opt/Humanity` (Quick start, above); the desktop app connects to the
 relay directly. Install the release follower too (Updating, below), and the Pi keeps itself on
 the newest release, picking the arm64 build each time. `scripts/provision-vps.sh` is written for
 a rented server with its own domain name (it also sets up the firewall, SSH, swap and
