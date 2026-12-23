@@ -76,8 +76,8 @@ fn a_ring_holds_the_air_the_generator_gives_it() {
     assert!((m.m3_per_home() / 122_487.0 - 1.0).abs() < 0.01, "{:.0} m3 a home", m.m3_per_home());
 }
 
-/// air.ron's garden areas are the garden plans': each home garden by its weight in the homestead's
-/// recipe, with the home's share of the parks and commons by the generator's shared cells. Only ground
+/// air.ron's garden areas are the garden plans': each house design with each home garden by their
+/// weights in the homestead's recipe, with the home's share of the parks and commons by the generator's shared cells. Only ground
 /// that grows is counted: the straw in the hens' run (2026-12-22) takes up no carbon dioxide. Seen red
 /// with it counted: "air.ron has 1348 m2 of grass and trees a home, the plans 1388.2".
 #[test]
@@ -88,25 +88,39 @@ fn the_planted_areas_are_the_garden_plans() {
     // Whether a look of data/ship/looks.ron laid as a garden's ground is green.
     let grows = |look: &str| match look {
         "soil_on_steel_deck" | "mown_lawn" => true,
-        "straw_and_earth" => false,
+        "straw_and_earth" | "greenhouse_floor" | "paving" => false,
         other => panic!("a garden's ground is {other}, and this test does not know whether it grows"),
     };
-    // (beds, ground) of a plan, m2. The ground is every look laid over the design's floor that grows.
-    let areas = |id: &str| -> (f64, f64) {
-        let p = GardenPlan::load(&dir, id).unwrap_or_else(|| panic!("no garden plan {id}"));
-        assert!(p.beds.iter().all(|b| b.machine == "grow_bed"), "{id} has a bed this test does not know the size of");
-        let beds: f64 = p.beds.iter().map(|b| f64::from(b.rows * b.cols)).sum::<f64>() * BED_M2;
-        let ground = p.ground.iter().filter(|g| grows(&g.look)).map(|g| { let r = g.rect(); f64::from((r.2 - r.0) * (r.3 - r.1)) }).sum();
+    // (beds, ground) of a plot of `kind` with house `design` and garden `plan`, m2. The beds are the
+    // open garden's, the greenhouses' being air.ron's own row; the ground is every look laid over the
+    // design's floor that grows.
+    let areas = |kind: &str, design: &str, plan: &str| -> (f64, f64) {
+        let zones = &humanity_ship::ship_structure::HomeDesign::built_in_ref(design).unwrap_or_else(|| panic!("no design {design}")).body.zones;
+        let (mut beds, mut ground) = (0.0, 0.0);
+        for (id, p) in GardenPlan::for_plot(&dir, kind, design, Some(plan)) {
+            assert!(p.beds.iter().all(|b| b.machine == "grow_bed"), "{id} has a bed this test does not know the size of");
+            let room = zones.iter().find(|z| z.id == p.zone).unwrap_or_else(|| panic!("{design} has no {}", p.zone));
+            if room.room_type.as_deref() != Some("hydroponics") {
+                beds += p.beds.iter().map(|b| f64::from(b.rows * b.cols)).sum::<f64>() * BED_M2;
+            }
+            ground += p.ground_on(zones).iter().filter(|(g, _)| grows(&g.look)).map(|(g, _)| { let r = g.rect(); f64::from((r.2 - r.0) * (r.3 - r.1)) }).sum::<f64>();
+        }
         (beds, ground)
     };
     let recipe = humanity_ship::home_variety::Recipe::load(&dir, "homestead").expect("the homestead's recipe");
-    let options = &recipe.choices.iter().find(|c| c.choice == "garden").expect("a garden choice").options;
-    let total: f64 = options.iter().map(|o| f64::from(o.weight)).sum();
+    // Each option of a choice with the share of the homes dealt it.
+    let dealt = |choice: &str| -> Vec<(String, f64)> {
+        let options = &recipe.choices.iter().find(|c| c.choice == choice).unwrap_or_else(|| panic!("a {choice} choice")).options;
+        let total: f64 = options.iter().map(|o| f64::from(o.weight)).sum();
+        options.iter().map(|o| (o.pick.clone(), f64::from(o.weight) / total)).collect()
+    };
     let (mut beds, mut ground) = (0.0, 0.0);
-    for o in options {
-        let (b, g) = areas(&o.pick);
-        beds += b * f64::from(o.weight) / total;
-        ground += g * f64::from(o.weight) / total;
+    for (design, homes) in dealt("design") {
+        for (garden, of_them) in dealt("garden") {
+            let (b, g) = areas("homestead", &design, &garden);
+            beds += b * homes * of_them;
+            ground += g * homes * of_them;
+        }
     }
     let data = humanity_ship::ship_gen::GenData::load(&dir).expect("the generator's data");
     let m = model();
@@ -118,7 +132,7 @@ fn the_planted_areas_are_the_garden_plans() {
     for (design, plan) in [("commons", "commons_green"), ("park", "park_orchard")] {
         let cell = data.rules.shared_cells.iter().find(|c| c.design.as_deref() == Some(design)).unwrap_or_else(|| panic!("no {design} cell"));
         let share = f64::from(cell.weight) / weights * shared_per_home;
-        let (b, g) = areas(plan);
+        let (b, g) = areas(design, design, plan);
         beds += b * share;
         ground += g * share;
     }

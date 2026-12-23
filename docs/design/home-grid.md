@@ -38,6 +38,15 @@ owns it (made 2026-12-20).
 - **The refuge, 2026-12-22** ([ship-life-support.md](ship-life-support.md) section 13.4): a steel room
   of 25 m3 beside every pod's roller door, its own box outside the pod's 8 x 8 m, with one door that
   opens inward by hand, a window beside it, and a valve and gauge on each side.
+- **What a new home already grows, 2026-12-22.** A new person's greenhouses were 25 empty beds and 16
+  empty towers. About a third of them are sown now: `data/homes/starts.ron`'s `growing` names the
+  machines, the crops and how far along each plant is, from just sown to ripe. Some lettuce, tomatoes
+  and strawberries can be picked on the first day. Every greenhouse keeps empty beds, and the first
+  tower stays empty for the opening's Plant step. A home already lived in is never sown.
+- **The grow towers, 2026-12-22**, are drawn as what they are and not as bare cylinders: a column of
+  stacked sections on its reservoir, under a cap, with a net cup for every plant and clay pebbles in
+  the cup (`src/engine/grow_tower.rs`). `data/towers/aeroponic_configs.ron` gives the height, the
+  column's width, the cups' number, size and spiral, and the reservoir's litres.
 
 **Not built yet:** the underside's floor, lanes and columns as places to walk (the pod's roller
 door stays shut), the spiral stair, the house floor's own opening over the shaft (the ship's deck
@@ -1099,8 +1108,10 @@ you are drawn again. Your own home wears its design's own materials until you ch
 mostly the four greenhouses, 361 m2 of bare concrete a plot under clear glass, not the house's 40 m2
 of roof. So every plot nobody gardens now has its greenhouses planted and floored, one plan a
 greenhouse in `data/homes/gardens/under_glass_*.ron` beside its garden's (`GardenPlan::for_plot`). A
-plan with `default_for` fills its zone on every plot of that kind. Your own greenhouses hold your
-own beds.
+plan with `default_for` fills its zone on every plot of that kind, wherever the house design on the
+plot stands that room: a plan's positions are measured from its own room's corner
+(`GardenPlan::stood`), and its plants are built once and drawn at that corner on each plot. Your own
+greenhouses hold your own beds.
 
 **The greenhouses themselves** (built 2026-12-22). The operator: "It actually looks like most of the
 house is glass. Are those supposed to be the green houses? Should we have real green houses instead of
@@ -1124,9 +1135,11 @@ or the Build Mode panel's Roof choice on a glass slab.
 
 ### 13.2 What a person changes
 
-- **Their own home** overrides every choice: the Homes page's "This home" panel lists the choices
-  with the plot's picks, and a pick changed there is the person's own (kept in their save with
-  their own design, as the editor's work is). Building in the editor replaces the plan itself.
+- **Their own home** stays as its design is until its person picks: the Home page's card "How your
+  house looks" lists the roof, the walls, the fence and the paint, and a pick there is the person's
+  own (`HomeStructure::finishes`, kept in their save with their own design, as the editor's work
+  is). One choice can be picked and the rest left as built. Building in the editor replaces the plan
+  itself.
 - **Moving in keeps the house.** Claiming a plot takes the house the seed made, as moving into a
   real house does; the person changes it from there.
 - **NPC households** (unclaimed plots are lived in, section 9) keep the seed's picks and dress the
@@ -1135,13 +1148,52 @@ or the Build Mode panel's Roof choice on a glass slab.
 
 ### 13.3 Plans that differ, not only finishes
 
-Finishes alone make a street of the same house in different coats. The plan rung adds **more
-designs of the same kind**: `data/homes/homestead_*.ron` files that each fit the 34 x 55 m plot,
-keep the lift over the pod (the pod and the lift's column are the ship's: data/ship/home_pod.ron),
-and meet the one-person needs of section 3. The recipe's first choice becomes `Design`, weighted
-across them. First designs to add, each a real house type: the courtyard house (the glass round a
-court), the long house (house and glass in one row along the axis), the tower house (a second
-storey over the house, the garden bigger), the barn house (house and barn under one roof).
+Finishes alone make a street of the same house in different coats. So a kind has **more designs than
+one** (built 2026-12-22): `data/homes/shipped/homestead_*.ron`, built into the exe beside the first.
+Each fits the 34 x 55 m plot, keeps the lift over the pod (the pod and the lift's column are the
+ship's: data/ship/home_pod.ron), the trunk, the front walk at (0, 31), the berth and the 34 x 34 m
+garden where the first has them, and meets the one-person needs of section 3 with the first's own
+rooms and glass: 5 x 8 m of house, four greenhouses of 8 x 8, 8 x 8, 8 x 8 and 13 x 13 m, the hens'
+40 m2. What differs is how they stand:
+
+| Design | How it stands | Open grass |
+|---|---|---|
+| `homestead` | the house and the cool glass on the garden, the warm glass behind | 273 m2 |
+| `homestead_tower` | the same, the house two storeys: a bedroom, a landing, a store and a balcony upstairs, 6 m to its roof | 273 m2 |
+| `homestead_long` | the house and three greenhouses in one row of 29 m along the garden, the hens at its street end | 273 m2 |
+| `homestead_courtyard` | a paved court of 8 x 13 m with a fig in a planter, glass on two sides of it and a wall in the house's finish on two | 169 m2 |
+| `homestead_barn` | the house and an 8 x 8 m barn under one roof 13 m long, its wide door on the garden, its floor open and its shelves along the back wall | 209 m2 |
+
+The recipe's `design` choice (`data/homes/variety/homestead.ron`) deals them 2 : 1 : 1 : 1 : 1, and
+`home_variety::design_of` is the one place a plot's house is looked up: the neighbours near the camera
+(their shells, rooms, doors, light, walls you walk into, map and gardens) and the far pictures, whose
+eight pictures are each dealt a house as they are dealt a roof (`far_plots::house`), with the same house
+standing on every far plot that shows the picture. `home_program_tests.rs`
+`every_house_of_a_kind_fits_the_same_plot` holds each to every rule the first is held to, and to the
+shared ground above. The relay needs only the front walk, which they share. Your own home starts as the
+first design, and you can move into any of them.
+
+**Moving into another house** (built 2026-12-22; `crates/humanity-ship/src/house_move.rs`, done by
+`src/engine/moving_house.rs`). The plot stays, and with it the garden, the pod and the lift. A household's
+file (`data/machines/home_cell.ron`) is laid out once, for the first house, and every other house takes it
+by one rule, so no house needs a list of its own:
+
+- a piece still standing where its household's file set it out goes where the file sets it out in the new
+  house: the same place in the same room, wherever that room stands there. A design names the few that
+  stand elsewhere (`spots`: the tower's bed, nightstand and wardrobe are upstairs, where its stair takes
+  their old place);
+- what the person placed keeps its place in its room: as far from the nearer walls as it was, when the room
+  has another shape there. What stands on a table goes with the table;
+- what would stand in the stair or in another piece goes to the nearest free floor of its room, and what
+  has no room in the new house stands out on the open grass, which the notice says and counts;
+- pieces built with the hammer, parked vehicles and a pack left lying go by the same rule.
+
+Walls, doors and lamps the person changed belong to the old house and stay behind with it, which the page
+says before they move. Which house a home is, is kept with its finishes (`HomeStructure::finishes`,
+"design"), so it is saved with the home. `house_move_tests.rs` holds that the household fits every house,
+and that moving there and back leaves a home laid out exactly as it was.
+
+Checked against the code 2026-12-22.
 
 ### 13.4 Families
 
@@ -1155,8 +1207,8 @@ two plots. Children come with families; the town centre's school is sized then (
 The ship generator's far-floor bake (its rung 3b) looks a plot up by "its design, mirrored or not,
 a variation seed, a version". This lane gives it that lookup: one function in a new code file of
 this lane's, `crates/humanity-ship/src/home_variety.rs`, `plot_looks(recipe, ship id, plots of the
-kind) -> plot id -> PlotLook { picks }` (the design and the mirroring join `PlotLook` at rungs 6 and
-2), read by the bake, by the neighbours' shells near the camera, and by the plot's assembly when
+kind) -> plot id -> PlotLook { picks }` (the design among them since rung 6; the mirroring joins at
+rung 2), read by the bake, by the neighbours' shells near the camera, and by the plot's assembly when
 the player walks in. One function, so the far bake, the near shell and the walked home always
 agree. The engine's gardens read it (`plot_gardens::plot_plans`), and so do the neighbours' shells:
 `home_variety::Finishing` loads the picks, the finishes and the looks once, `plot_finish` says what a
@@ -1181,8 +1233,8 @@ Checked against the code 2026-12-22.
 4. Cladding, roof and trees: materials and pieces per pick. **Built 2026-12-22 near the player**: the
    walls, the roof, the fences and the tints of 13.1 on every neighbour's home, and the greenhouses
    planted, then built as greenhouses. The far pictures wear
-   them too, a finish a garden; the standing homes past the near plots take them with the ship
-   generator's rung 3c. **The shared buildings' roofs, the same day**: a
+   them too, a finish a garden, and so do the homes standing on them past the near plots (ship
+   generator rung 3c, built the same day). **The shared buildings' roofs, the same day**: a
    design can name a finish of its own (`HomeStructure::finishes`), and the neighbourhood commons' hall wears
    solar tiles on a gable, the town hall sedum, the mall steel vaults. The same field is where rung 5's
    own picks go. The two big Commons still have no ceilings.
@@ -1193,8 +1245,21 @@ Checked against the code 2026-12-22.
    for the lamps' shadows; in the scene pass from 4 ms less (over the home) to 2.5 ms more (from its
    garden), two readings of one spot differing by up to 3 ms; and inside a greenhouse 10.4 ms of glass
    where the lids cost 23.6. Ten is still dear, and worth a pass of its own.
-5. The person's own picks on the Homes page (native first, then the web mirror).
-6. More designs (13.3), one at a time, each walked and its air and water balanced like the first.
+   *The shared roofs, the refuge and the station* were measured together the same evening: from outside
+   the ring and over the home the whole frame took no longer on the graphics card than before them (10.7
+   and 16.5 ms, against 11.4 and 22.0). Over the town square and over the mall it takes 20.3 ms, and in
+   the station's hall 19.7, 12.2 of them drawing the scene: the ring above the hall's ceiling is still
+   drawn behind its walls, which is worth a pass of its own.
+5. The person's own picks. **Built 2026-12-22**: the card "How your house looks" on the Home page
+   (`src/gui/pages/home_outside.rs`) offers the roof, walls, fence and paint of
+   `data/homes/finishes.ron` by name, each with its colour beside it, and "As it was built" to take one
+   back. A click changes the home in the world at once. Beside the choices stands a drawing of the
+   person's own house as picked, turned by dragging, made from the geometry the world draws
+   (`HomeStructure::house_facets`). A home without a house (a cabin aboard) has no card. **The website
+   has none, on purpose**: it has no world to show the home in, and the home is saved by the app.
+6. More designs (13.3). **Built 2026-12-22**: the tower, long, courtyard and barn houses, dealt to the
+   neighbours beside the first; and on the same card of the Home page you look at each of them and move
+   into one, your things with you.
 7. Families (13.4).
 
 ## 14. What this changes elsewhere
@@ -1528,7 +1593,8 @@ What they built and still runs is documented beside its code:
   still want to allow multiple stories so that we can get multiple floors working" It kept an upper
   floor in the household homestead. **Holds for the engine** (storeys from floor slabs,
   home-and-ship-structure.md section 2.4); the house itself is one storey (decided 2026-12-15,
-  section 1), and the tower house of 13.3 is the first design to use a second storey again.
+  section 1), and the tower house of 13.3 (built 2026-12-22) is the first design to use a second storey
+  again.
 - **2026-11-13** (his answer 2, where the upstairs goes): "Plumbing in one stack makes sense. Let's
   do it over the quiet wing." **The quiet wing is overtaken** (one storey). **The one stack carries
   over** to any design of two storeys, the tower house first: its wet rooms stand one over the

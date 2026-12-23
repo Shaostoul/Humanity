@@ -81,7 +81,7 @@
 //! gases, and passes a room's heat on to the air around it as it does its
 //! vapour.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
 
 use serde::Deserialize;
@@ -1063,18 +1063,20 @@ fn humid_diseases(pests: &PestData, rh: f64) -> Vec<String> {
 /// tick tallies the crops into it.
 #[derive(Debug, Clone, Default)]
 pub struct AirStep {
-    /// Litres a day each area's growing, watered crops breathe out.
-    pub breathed: HashMap<String, f64>,
+    /// Litres a day each area's growing, watered crops breathe out. This and the two below are kept in
+    /// the areas' own order: a room's areas are added up, and a sum taken in a changing order changes
+    /// in its last digits, so no two runs of a planted home agreed (BUG-708, 2026-12-23).
+    pub breathed: BTreeMap<String, f64>,
     /// Grams a day of carbon dioxide each area's crops would take up, and of
     /// oxygen they would give out, at the reference CO2 and their light
     /// (life_support.rs, `Exchange`).
-    pub photo: HashMap<String, (f64, f64)>,
+    pub photo: BTreeMap<String, (f64, f64)>,
     /// Grams of carbon dioxide an hour each area's growing fungus breathes out
     /// (2026-09-27): the blocks or square feet actually planted there, each at
     /// its species' rate (`HumidityData::fungus_co2_g_h`). It used to be a set
     /// of areas, and a tent breathed for its whole ten-block load as soon as
     /// one shelf was planted.
-    pub fungi: HashMap<String, f64>,
+    pub fungi: BTreeMap<String, f64>,
     /// The home has water for the garden (the humidifiers may run).
     pub water_ok: bool,
     pub hours: f64,

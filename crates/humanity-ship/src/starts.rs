@@ -67,6 +67,21 @@ pub enum HomeContent {
     Hologram,
 }
 
+/// What already grows in some of a new home's machines (2026-12-22). Every place of `machines` (a
+/// bed's plots, a tower's cups) holds a plant: the first place `crops`' first at `grown`'s first, and so
+/// on, each list begun again when it runs out.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Growing {
+    /// The machines' own ids in the household's file ("cool_bed_0": the first of its cool beds).
+    pub machines: Vec<String>,
+    /// plants.csv ids. Left out for a tower: what its own design plants.
+    #[serde(default)]
+    pub crops: Vec<String>,
+    /// How far along each plant is, 0 (just sown) to 1 (ripe).
+    pub grown: Vec<f32>,
+}
+
 /// One start: a row of data/homes/starts.ron (its header says what each field means).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -102,6 +117,9 @@ pub struct Start {
     /// False: the home is on the ship's ventilation and breathes the ship's air.
     pub own_air: bool,
     pub home_content: Vec<HomeContent>,
+    /// What already grows there; the rest of its beds and towers stand empty.
+    #[serde(default)]
+    pub growing: Vec<Growing>,
 }
 
 /// The whole starts file.
@@ -230,6 +248,9 @@ impl Starts {
             }
             if let Some((item, _)) = s.kit.iter().find(|(_, n)| *n == 0) {
                 return Err(format!("the start '{}' carries none of {item}", s.id));
+            }
+            if let Some(g) = s.growing.iter().find(|g| g.grown.is_empty() || g.grown.iter().any(|a| !(0.0..=1.0).contains(a))) {
+                return Err(format!("the start '{}': the plants at {:?} are {:?} grown; give each a share from 0 to 1", s.id, g.machines, g.grown));
             }
         }
         match self.get(&self.default) {
@@ -399,6 +420,24 @@ mod tests {
         assert!(std::ptr::eq(openings, opening_quests(&data)), "read once");
     }
     use std::path::PathBuf;
+
+    /// What grows in a new home is grown by a share from just sown to ripe, and a row that says none, or
+    /// one past ripe, is refused by its start's and its machines' names.
+    ///
+    /// Seen red 2026-12-22 with the shares not checked: "refused: ()", such a row read as good.
+    #[test]
+    fn a_growing_row_says_how_far_along_its_plants_are() {
+        let with = |grown: Vec<f32>| {
+            let mut file = the_file();
+            file.starts[0].growing = vec![Growing { machines: vec!["cool_bed_0".into()], crops: vec!["lettuce".into()], grown }];
+            file.validate()
+        };
+        assert_eq!(with(vec![0.0, 1.0]), Ok(()));
+        for bad in [vec![], vec![0.5, 1.2], vec![f32::NAN]] {
+            let said = with(bad.clone()).expect_err("refused");
+            assert!(said.contains("homestead") && said.contains("cool_bed_0"), "{bad:?}: {said}");
+        }
+    }
 
     fn data_dir() -> PathBuf {
         Path::new(env!("HUMANITY_REPO_ROOT")).join("data")

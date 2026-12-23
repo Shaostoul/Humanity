@@ -12,8 +12,9 @@
 //! the soak's report says so (`RoutineLog`).
 //!
 //! An act takes two steps: the first fetches (fills the bottles at the tank, harvests what is ripe,
-//! takes a food from storage), the second eats or drinks what the first fetched. A step is the
-//! soak's (600 s at the safe step), so a meal is fetched and eaten within ten game minutes.
+//! takes a food from storage), the second eats or drinks what the first fetched; a meal with
+//! something of the garden's in it takes a third, the garden's first and the filling food after it.
+//! A step is the soak's (600 s at the safe step), so a meal is fetched and eaten within half an hour.
 //!
 //! No GPU, window, painter or `EngineState` in here (tests/sim_gpu_free_lint.rs).
 
@@ -35,8 +36,8 @@ pub(crate) const ROUTINES_DIR: &str = "sim/routines";
 pub(crate) enum ActKind {
     /// A drink: the first carried drink, the bottles filled at the home's tank first when none is.
     Drink,
-    /// A meal: the ripe crops harvested, then the first carried food, one taken from home storage
-    /// first when none is carried.
+    /// A meal: the ripe crops harvested, and a food taken from home storage when none is carried;
+    /// then one of the garden's own if the person carries any, and the first carried food.
     Eat,
     /// The night in the home's bed.
     Sleep,
@@ -61,7 +62,8 @@ pub(crate) enum ActKind {
     Compost,
     /// The Avatar page's "Stash to" on every stack of item `what` the backpack holds, into the
     /// home-storage container labelled `into` (2026-11-21, preserving rung 1: the empty canning jars
-    /// eaten jars hand back go to the Barn, where a craft at home still takes them).
+    /// eaten jars hand back go to the Barn, where a craft at home still takes them). With no `what`,
+    /// everything the garden gave that is still carried (2026-12-23).
     Store,
 }
 
@@ -113,11 +115,12 @@ impl Routine {
 pub(crate) struct RoutineLog {
     /// Drinks the body took (a carried drink's count fell after the Drink request).
     pub drinks: u32,
-    /// Meals eaten (a carried food's count fell after the Eat request).
+    /// Meals eaten (a carried food's count fell after the Eat request): a salad and the food after it
+    /// are one.
     pub meals: u32,
-    /// Of those, produce the garden's harvest put in the backpack.
+    /// What was eaten of the garden's own at them, items.
     pub crops_eaten: u32,
-    /// Ripe crops harvested for a meal (the harvest's produce in the backpack, items).
+    /// What the harvests put in the backpack, items.
     pub produce_harvested: u32,
     /// Foods taken from home storage for a meal.
     pub taken_from_storage: u32,
@@ -189,9 +192,13 @@ enum Pending {
     /// Fetched; eat or drink on the next step. `pack` is the backpack before the fetch; `harvested`
     /// when the fetch was the garden's harvest (what it put in the pack is the garden's), not a take
     /// from home storage (increment 4: with storage seeded, a take was counted as produce).
-    Consume { kind: ActKind, pack: BTreeMap<String, u32>, harvested: bool },
-    /// Asked to eat or drink `item`, carried `before` of it.
-    Check { kind: ActKind, item: String, before: u32, from_garden: bool },
+    /// `taken` is what was asked of home storage beside it.
+    Consume { kind: ActKind, pack: BTreeMap<String, u32>, harvested: bool, taken: Option<String> },
+    /// The garden's own eaten: the meal's filling food on the next step.
+    RestOfMeal,
+    /// Asked to eat or drink `item`, carried `before` of it. `rest`: the food after the garden's, of
+    /// a meal already counted.
+    Check { kind: ActKind, item: String, before: u32, from_garden: bool, rest: bool },
     /// Asked for the tank's Fill: the full vessels carried before.
     Filled { full_before: f64 },
     /// Asked to store every `item` carried, `before` of them.
@@ -209,7 +216,7 @@ pub(crate) struct RoutineRun {
     /// The day of the run's first step, counted from the clock's start (an act's `day` counts from it).
     first_day: Option<f64>,
     pending: Vec<Pending>,
-    /// Produce the garden's harvest put in the backpack and not yet eaten, by item.
+    /// What the garden's harvests put in the backpack and is neither eaten nor stored yet, by item.
     garden: BTreeMap<String, u32>,
     pub log: RoutineLog,
     /// Attempts at skills already copied into the log (`practice_since`).
@@ -249,10 +256,10 @@ impl RoutineRun {
         // What the last step fetched is eaten or drunk now.
         let fetched: Vec<Pending> = std::mem::take(&mut self.pending);
         for p in fetched {
-            if let Pending::Consume { kind, pack, harvested } = p {
-                self.consume(world, gui, kind, &pack, harvested);
-            } else {
-                self.pending.push(p);
+            match p {
+                Pending::Consume { kind, pack, harvested, taken } => self.consume(world, gui, kind, &pack, harvested, taken.as_deref()),
+                Pending::RestOfMeal => self.rest_of_meal(world, gui),
+                other => self.pending.push(other),
             }
         }
         // One new act a step, so two acts due in one coarse step do not ask for the same thing twice.
@@ -301,7 +308,7 @@ impl RoutineRun {
         let still: Vec<Pending> = std::mem::take(&mut self.pending);
         for p in still {
             match p {
-                Pending::Check { kind, item, before, from_garden } => {
+                Pending::Check { kind, item, before, from_garden, rest } => {
                     let now = carried(world, &item);
                     if now < before {
                         match kind {
@@ -310,8 +317,9 @@ impl RoutineRun {
                                 *self.log.drunk.entry(item).or_default() += 1;
                             }
                             _ => {
-                                self.log.meals += 1;
+                                self.log.meals += u32::from(!rest);
                                 if from_garden {
+                                    self.pending.push(Pending::RestOfMeal);
                                     self.log.crops_eaten += 1;
                                     if let Some(n) = self.garden.get_mut(&item) {
                                         *n = n.saturating_sub(1);
@@ -335,6 +343,7 @@ impl RoutineRun {
                 Pending::Stored { item, before } => {
                     let now = carried(world, &item);
                     if now < before {
+                        self.garden.remove(&item);
                         self.log.stored += before - now;
                     } else {
                         self.miss(format!("store request did nothing ({item})"));
@@ -351,7 +360,7 @@ impl RoutineRun {
         match kind {
             ActKind::Drink => {
                 if self.routine.drinks.iter().any(|d| pack.get(d).copied().unwrap_or(0) > 0) {
-                    self.consume(world, gui, kind, &pack, false);
+                    self.consume(world, gui, kind, &pack, false, None);
                     return;
                 }
                 // Carrying no drink: fill the empty bottles carried at the home's water tank (its card's Fill).
@@ -361,7 +370,7 @@ impl RoutineRun {
                 };
                 gui.build.machine_card_fluid_pending = Some((tank, key));
                 self.pending.push(Pending::Filled { full_before: full_vessel_litres(world, data) });
-                self.pending.push(Pending::Consume { kind, pack, harvested: false });
+                self.pending.push(Pending::Consume { kind, pack, harvested: false, taken: None });
             }
             ActKind::Eat => {
                 // The Garden page's "Harvest N ready": every ripe crop.
@@ -369,15 +378,21 @@ impl RoutineRun {
                 let harvested = !ripe.is_empty();
                 if harvested {
                     gui.acting.pending_harvest_many = ripe;
-                } else if !self.routine.foods.iter().any(|f| pack.get(f).copied().unwrap_or(0) > 0) {
-                    // Nothing ripe and no food carried: "Take to backpack" on one from home storage.
-                    if !take_from_storage(gui, &self.routine.foods) {
+                }
+                // No food carried but the garden's: "Take to backpack" on one from home storage. What
+                // is ripe does not stand in for it (2026-12-23): a basil plant is no meal, and a person
+                // who had only that starved beside a full Barn.
+                let mut taken = None;
+                if self.filling(&pack).is_none() {
+                    taken = take_from_storage(gui, &self.routine.foods);
+                    if taken.is_some() {
+                        self.log.taken_from_storage += 1;
+                    } else if !harvested && !self.routine.foods.iter().any(|f| pack.get(f).copied().unwrap_or(0) > 0) {
                         self.miss("no food carried, ripe or in home storage".to_string());
                         return;
                     }
-                    self.log.taken_from_storage += 1;
                 }
-                self.pending.push(Pending::Consume { kind, pack, harvested });
+                self.pending.push(Pending::Consume { kind, pack, harvested, taken });
             }
             ActKind::Sleep => {
                 // The bed's prompt (engine/built_uses.rs) asks the same: the night in the home's bed.
@@ -414,6 +429,17 @@ impl RoutineRun {
                 gui.acting.pending_plant_tower = Some((tower.id.clone(), cups));
             }
             ActKind::Compost => gui.acting.pending_compost = true,
+            ActKind::Store if what.is_empty() => {
+                // The day's harvest, all of it: a day with none is no miss.
+                let items: Vec<String> = self.garden.keys().filter(|i| pack.get(*i).copied().unwrap_or(0) > 0).cloned().collect();
+                for item in items {
+                    if store_in(world, data, gui, &item, into) {
+                        self.pending.push(Pending::Stored { before: pack[&item], item });
+                    } else {
+                        self.miss(format!("no home storage called {into}"));
+                    }
+                }
+            }
             ActKind::Store => {
                 if !store_in(world, data, gui, what, into) {
                     self.miss(format!("nothing to store ({what}) or no home storage called {into}"));
@@ -428,14 +454,28 @@ impl RoutineRun {
         }
     }
 
+    /// The first food of the routine's list that `pack` holds more of than the garden gave.
+    fn filling(&self, pack: &BTreeMap<String, u32>) -> Option<String> {
+        let own = |f: &String| pack.get(f).copied().unwrap_or(0) > self.garden.get(f).copied().unwrap_or(0);
+        self.routine.foods.iter().find(|f| own(f)).cloned()
+    }
+
+    /// The filling food after the garden's own. With none the garden's was the meal.
+    fn rest_of_meal(&mut self, world: &hecs::World, gui: &mut GuiState) {
+        let pack = pack_counts(world);
+        let Some(item) = self.filling(&pack) else { return };
+        gui.acting.pending_consume_item = Some(item.clone());
+        self.pending.push(Pending::Check { kind: ActKind::Eat, before: pack[&item], item, from_garden: false, rest: true });
+    }
+
     /// Eat or drink the first carried item from the routine's list (the harvest's produce first).
-    fn consume(&mut self, world: &hecs::World, gui: &mut GuiState, kind: ActKind, before_fetch: &BTreeMap<String, u32>, harvested: bool) {
+    fn consume(&mut self, world: &hecs::World, gui: &mut GuiState, kind: ActKind, before_fetch: &BTreeMap<String, u32>, harvested: bool, taken: Option<&str>) {
         let pack = pack_counts(world);
         let has = |id: &str| pack.get(id).copied().unwrap_or(0) > 0;
         if kind == ActKind::Eat && harvested {
-            // What the harvest just put in the pack is the garden's (a take from storage is not).
-            for f in &self.routine.foods {
-                let gained = pack.get(f).copied().unwrap_or(0).saturating_sub(before_fetch.get(f).copied().unwrap_or(0));
+            // What the harvest just put in the pack is the garden's (the one taken from storage is not).
+            for (f, n) in &pack {
+                let gained = n.saturating_sub(before_fetch.get(f).copied().unwrap_or(0) + u32::from(taken == Some(f.as_str())));
                 if gained > 0 {
                     *self.garden.entry(f.clone()).or_default() += gained;
                     self.log.produce_harvested += gained;
@@ -455,7 +495,7 @@ impl RoutineRun {
             gui.acting.pending_consume_item = Some(item.clone());
         }
         let before = pack.get(&item).copied().unwrap_or(0);
-        self.pending.push(Pending::Check { kind, item, before, from_garden });
+        self.pending.push(Pending::Check { kind, item, before, from_garden, rest: false });
     }
 
     fn miss(&mut self, why: String) {
@@ -604,9 +644,9 @@ fn store_in(world: &hecs::World, data: &DataStore, gui: &mut GuiState, item: &st
 
 /// "Take to backpack" on one of the first food in `foods` home storage holds, as the Inventory
 /// page sends it (a transfer into the backpack, the stack in storage one smaller, where it came
-/// from kept for an overflow's return). False when storage holds none of them.
-fn take_from_storage(gui: &mut GuiState, foods: &[String]) -> bool {
-    let Some(idx) = foods.iter().find_map(|f| gui.build.placed_items.iter().position(|p| &p.key == f && p.qty > 0)) else { return false };
+/// from kept for an overflow's return). The food asked for; None when storage holds none of them.
+fn take_from_storage(gui: &mut GuiState, foods: &[String]) -> Option<String> {
+    let idx = foods.iter().find_map(|f| gui.build.placed_items.iter().position(|p| &p.key == f && p.qty > 0))?;
     let mut one = gui.build.placed_items[idx].clone();
     one.qty = 1;
     gui.acting.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
@@ -617,11 +657,12 @@ fn take_from_storage(gui: &mut GuiState, foods: &[String]) -> bool {
         quality: one.quality,
         age_s: one.age_s,
     });
+    let item = one.key.clone();
     gui.acting.pending_take_origins.push(one);
     if gui.build.placed_items[idx].qty <= 1 {
         gui.build.placed_items.remove(idx);
     } else {
         gui.build.placed_items[idx].qty -= 1;
     }
-    true
+    Some(item)
 }

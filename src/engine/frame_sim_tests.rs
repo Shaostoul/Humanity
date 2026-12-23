@@ -120,6 +120,9 @@ fn a_span_stepped_at_the_frames_dt_and_coarsely_agrees() {
 /// also found the batteries off at 600 s, 521.6 Wh against 128.8 allowed, the first step's
 /// nameplate billing of the air handlers (3.1 kW for 600 s); with it fixed every rung holds over
 /// these two night hours, and the day's sun is the 24-hour ladder's (`just sim-ladder`).
+/// Seen red 2026-12-23 when a new home first came with a planted garden: "crops.health
+/// (FarmingSystem) at 600 s off by 9.079208374023438 (allowed 1.5021800231933593)", the sum over 276
+/// crops judged by the tolerance of the first tower's four. The reading is the average crop's now.
 #[test]
 fn the_recorded_safe_step_holds_on_the_ladder() {
     let tol = tolerances();
@@ -150,6 +153,9 @@ fn the_recorded_safe_step_holds_on_the_ladder() {
 /// seeded reaching a quantity): "two runs of one seed differ: power.battery_wh: 28525.2370691572
 /// then Some(28525.2323810702)". (With the run's seed left out it still passed: the homestead
 /// aboard sees no weather, so the seed's streams do not reach its quantities; a planet run's will.)
+/// Seen red 2026-12-23 when a new home first came with a planted garden (BUG-708): "two runs of one
+/// seed differ: air.co2_g_m3: 0.7694335626065192 then Some(0.7694335626065187)", the breath of the
+/// grow areas added up in a hash map's order.
 #[test]
 fn the_same_run_repeats_exactly() {
     let tol = tolerances();
@@ -538,6 +544,10 @@ fn the_routine_soak_in_a_process_of_its_own() {
 /// and the workbench and smelter; before the irrigation went in the crops died of thirst inside a
 /// day (health 0). Since home_cell.ron places its air handlers (2026-12-19) the home's air holds 50%
 /// and the soak finishes every survival quest with no pest control act.
+/// Seen red 2026-12-23 when a new home first came with ripe plants: "the person died playing the
+/// survival quests: Some((2477999.9744829983, \"starvation\"))", with "nothing to eat after fetching" 52
+/// times. The routine harvested what was ripe instead of taking food from the Barn, though that was
+/// basil or a single kale. It does both now, as a person would (sim_routine.rs, the Eat act).
 #[test]
 fn the_survival_chains_finish_in_the_soak() {
     let tol = tolerances();
@@ -579,7 +589,7 @@ fn the_survival_chains_finish_in_the_soak() {
         "the soak finished {finished:?} of the survival quests; under way {under_way:?}; crops {} (grown {:.1} days each on average, health {:.0}); Energy every 3 h of the first days {:?}; notices {:?}; asked {:?}; {log:?}",
         get(&span.end, "crops.count"),
         get(&span.end, "crops.growing_s") / get(&span.end, "crops.count").max(1.0) / DAY_S,
-        get(&span.end, "crops.health") / get(&span.end, "crops.count").max(1.0),
+        get(&span.end, "crops.health"),
         span.marks.iter().take(32).map(|(_, o)| get(o, "vitals.energy").round()).collect::<Vec<_>>(),
         span.notices.iter().filter(|n| n.contains("sleep") || n.contains("slept") || n.contains("lie down") || n.contains("Plant") || n.contains("plant") || n.starts_with("Quest complete")).take(16).collect::<Vec<_>>(),
         log.asked
@@ -590,4 +600,3 @@ fn the_survival_chains_finish_in_the_soak() {
     );
     assert!(!done.iter().any(|q| q == "tutorial_first_habitat"), "the join's other quest was never done");
 }
-

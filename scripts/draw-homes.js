@@ -4,14 +4,14 @@
 // the drawings and the game can never disagree").
 //
 // Usage:
-//   node scripts/draw-homes.js <out folder> [kind ...]        shipped designs (data/homes/shipped/<kind>.ron);
-//                                                             no kind draws every shipped design
+//   node scripts/draw-homes.js <out folder> [design ...]      shipped designs (data/homes/shipped/<design>.ron);
+//                                                             no name draws every shipped design
 //   node scripts/draw-homes.js <out folder> --file <x.ron> [--terrace N] [--prefix p]
 //                                                             a draft in the same shape (a row house before it
 //                                                             is data), N side by side as a terrace
 //
-// For each storey it writes <prefix><kind>-<storey>.svg and, when Chrome or Edge is installed, a
-// .png of it (headless, --screenshot), plus <prefix><kind>-rooms.md, the room table. The street is
+// For each storey it writes <prefix><design>-<storey>.svg and, when Chrome or Edge is installed, a
+// .png of it (headless, --screenshot), plus <prefix><design>-rooms.md, the room table. The street is
 // always at the top of the drawing, whichever wall of the design its door is in (the door is where
 // the plot's corridor from the street arrives). Everything drawn is read from the file: zones
 // (rooms and areas, each one's label and size), walls with their doors and windows, the floor slabs
@@ -300,10 +300,11 @@ function drawStorey(design, k, opts = {}) {
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${f2(width)}" height="${f2(height)}" viewBox="0 0 ${f2(width)} ${f2(height)}" font-family="Segoe UI, Arial, sans-serif">`);
   out.push('<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2b2b2b"/></marker><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#bbb" stroke-width="1.5"/></pattern></defs>');
   out.push(`<rect width="${f2(width)}" height="${f2(height)}" fill="#ffffff"/>`);
-  const title = opts.title || design.kind;
+  const id = opts.id || design.kind;
+  const title = opts.title || id;
   const storeyName = k === 0 ? 'Ground floor' : `Floor ${k} (at ${f2(st[k].floor)} m)`;
   out.push(`<text x="${m}" y="28" font-size="18" font-weight="700">${esc(title)}: ${esc(storeyName)}</text>`);
-  out.push(`<text x="${m}" y="48" font-size="11" fill="#555">${esc(opts.source || `Drawn from data/homes/shipped/${design.kind}.ron by scripts/draw-homes.js`)}: every size is the file's own.</text>`);
+  out.push(`<text x="${m}" y="48" font-size="11" fill="#555">${esc(opts.source || `Drawn from data/homes/shipped/${id}.ron by scripts/draw-homes.js`)}: every size is the file's own.</text>`);
   out.push(`<text x="${m}" y="64" font-size="11" fill="#555">Plot ${f2(fr.W)} m along the street, ${f2(fr.H)} m deep${copies > 1 ? `; ${copies} homes side by side` : ''}. Top of the drawing = the street.</text>`);
   out.push(`<rect x="${m}" y="${top - 22}" width="${f2(plotW)}" height="18" fill="#cfcfcf"/><text x="${m + plotW / 2}" y="${top - 9}" font-size="11" text-anchor="middle">STREET</text>`);
   for (let c = 0; c < copies; c++) {
@@ -505,25 +506,28 @@ function structureTypes() {
 }
 
 function draw(design, outDir, opts) {
+  // A kind has several designs (a homestead's tower, long, courtyard and barn houses), so a file is
+  // named after its design; a draft from --file after its kind.
+  const id = opts.id || design.kind;
   const st = storeys(design.body);
   const written = [];
   const prefix = opts.prefix || '';
   const types = structureTypes();
   for (let k = 0; k < st.length; k++) {
     if (k > 0 && !design.body.zones.some((z) => storeyIndex(st, z.origin[1]) === k)) continue;
-    const name = `${prefix}${design.kind}-${k === 0 ? 'ground' : `floor${k}`}.svg`;
+    const name = `${prefix}${id}-${k === 0 ? 'ground' : `floor${k}`}.svg`;
     const file = path.join(outDir, name);
     fs.writeFileSync(file, drawStorey(design, k, { ...opts, structureTypes: types }));
     written.push(file);
   }
   const table = roomTable(design);
-  const md = [`# ${opts.title || design.kind}: rooms`, '', `${opts.source || `Drawn from data/homes/shipped/${design.kind}.ron by scripts/draw-homes.js`}.`, ''];
+  const md = [`# ${opts.title || id}: rooms`, '', `${opts.source || `Drawn from data/homes/shipped/${id}.ron by scripts/draw-homes.js`}.`, ''];
   for (let k = 0; k < st.length; k++) {
     const rows = table.filter((r) => storeyIndex(st, r.y) === k);
     if (!rows.length) continue;
     md.push(`## ${k === 0 ? 'Ground floor' : `Floor ${k}`}`, '', '| Room or area | Room type | Size |', '|---|---|---|', ...rows.map((r) => `| ${r.label} | ${r.room_type || ''} | ${r.size} |`), '');
   }
-  const mdFile = path.join(outDir, `${prefix}${design.kind}-rooms.md`);
+  const mdFile = path.join(outDir, `${prefix}${id}-rooms.md`);
   fs.writeFileSync(mdFile, md.join('\n'));
   written.push(mdFile);
   return written;
@@ -532,7 +536,7 @@ function draw(design, outDir, opts) {
 function main(argv) {
   const out = argv[0];
   if (!out) {
-    console.error('usage: node scripts/draw-homes.js <out folder> [kind ...] | --file <design.ron> [--terrace N] [--prefix p] [--title t]');
+    console.error('usage: node scripts/draw-homes.js <out folder> [design ...] | --file <design.ron> [--terrace N] [--prefix p] [--title t]');
     process.exit(2);
   }
   fs.mkdirSync(out, { recursive: true });
@@ -551,10 +555,10 @@ function main(argv) {
     jobs.push([design, { copies, prefix, title, source: `Drawn from ${path.basename(file)} (a draft, not yet game data) by scripts/draw-homes.js` }]);
   } else {
     const dir = path.join(ROOT, 'data/homes/shipped');
-    const kinds = rest.length ? rest : fs.readdirSync(dir).filter((n) => n.endsWith('.ron')).map((n) => n.slice(0, -4));
-    for (const kind of kinds) {
-      const design = parseRon(fs.readFileSync(path.join(dir, `${kind}.ron`), 'utf8'));
-      jobs.push([design, { copies, prefix, title, machines: machinesFor(kind, design) }]);
+    const ids = rest.length ? rest : fs.readdirSync(dir).filter((n) => n.endsWith('.ron')).map((n) => n.slice(0, -4));
+    for (const id of ids) {
+      const design = parseRon(fs.readFileSync(path.join(dir, `${id}.ron`), 'utf8'));
+      jobs.push([design, { id, copies, prefix, title, machines: machinesFor(id, design) }]);
     }
   }
   const exe = browser();

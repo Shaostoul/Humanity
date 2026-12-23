@@ -481,6 +481,10 @@ pub struct HomeDesign {
     /// the Commons, a test home), whose vehicles stand wherever they were left.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub berth: Option<HomeBerth>,
+    /// Where a household's pieces stand in this house when their usual place is taken
+    /// (`house_move`): the tower's bed, upstairs. Empty, and left out of the file, for most.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub spots: Vec<crate::house_move::HouseSpot>,
     /// The home itself, in home-local metres. Its `spawn` is where the player arrives.
     pub body: HomeStructure,
 }
@@ -558,29 +562,41 @@ impl HomeDesign {
         }
     }
 
-    /// The SHIPPED design of `kind`: the copy built into the exe, never the file on disk, which
-    /// is this player's own home and may be edited. What a NEIGHBOUR's plot of that kind is drawn
-    /// as (increment 2, crates/humanity-ship/src/neighbours.rs): every other player's home looks like the
-    /// default until homes are shared. None when no design of that kind is built in.
-    pub fn built_in(kind: &str) -> Option<HomeDesign> {
-        Self::built_in_ref(kind).cloned()
+    /// The SHIPPED design `id`, a kind's default when it is the kind: the copy built into the exe,
+    /// never the file on disk, which is this player's own home and may be edited. What a NEIGHBOUR's
+    /// plot is drawn as (increment 2, crates/humanity-ship/src/neighbours.rs), the one of its kind's
+    /// designs its recipe deals it (`home_variety::DESIGN_CHOICE`), until homes are shared. None when
+    /// no such design is built in.
+    pub fn built_in(id: &str) -> Option<HomeDesign> {
+        Self::built_in_ref(id).cloned()
+    }
+
+    /// Whether `id` can name a design of `kind`: the kind itself, or it and a word more
+    /// ("homestead_tower" is a homestead).
+    fn names_kind(id: &str, kind: &str) -> bool {
+        id.strip_prefix(kind).is_some_and(|rest| rest.is_empty() || rest.starts_with('_'))
+    }
+
+    /// The ids of every shipped design of `kind`, its default first.
+    pub fn built_in_of(kind: &str) -> impl Iterator<Item = &'static str> + '_ {
+        humanity_core::embedded_data::SHIPPED_HOMES.iter().map(|(id, _)| *id).filter(move |id| Self::built_in_ref(id).is_some_and(|d| d.kind == kind))
     }
 
     /// `built_in` without the copy: every shipped design is parsed ONCE per process, the first
     /// time any is asked for, and kept (the embedded text never changes while the game runs).
     /// Increment 2 review, finding 6: the neighbours parsed about 1650 lines of RON twice on every
-    /// home rebuild, every frame of an editor drag. A design that does not parse, or names
-    /// another kind, is left out (None), as before.
-    pub fn built_in_ref(kind: &str) -> Option<&'static HomeDesign> {
+    /// home rebuild, every frame of an editor drag. A design that does not parse, or whose id names
+    /// another kind (`names_kind`), is left out (None), as before.
+    pub fn built_in_ref(id: &str) -> Option<&'static HomeDesign> {
         static PARSED: std::sync::OnceLock<std::collections::HashMap<&'static str, HomeDesign>> = std::sync::OnceLock::new();
         PARSED
             .get_or_init(|| {
                 humanity_core::embedded_data::SHIPPED_HOMES
                     .iter()
-                    .filter_map(|(k, text)| ron::from_str::<HomeDesign>(text).ok().filter(|d| d.kind == *k).map(|d| (*k, d)))
+                    .filter_map(|(k, text)| ron::from_str::<HomeDesign>(text).ok().filter(|d| Self::names_kind(k, &d.kind)).map(|d| (*k, d)))
                     .collect()
             })
-            .get(kind)
+            .get(id)
     }
 
     /// Write back to RON, keeping an existing file's leading comment header (the same
@@ -619,6 +635,8 @@ pub struct HomeAssembly {
     /// The design's berth (`HomeDesign::berth`), home-local: where its vehicles park, beside the home
     /// wherever it stands.
     pub berth: Option<HomeBerth>,
+    /// The design's `HomeDesign::spots`.
+    pub spots: Vec<crate::house_move::HouseSpot>,
 }
 
 /// Where a guest's home is kept while it is put away (`ShipStructure::put_home_away`), ship
@@ -2069,7 +2087,7 @@ impl ShipStructure {
             },
         );
         self.corridors.insert(0, plot.door.corridor_from(HOME_ZONE_ID));
-        self.home = Some(HomeAssembly { plot: plot.id.clone(), kind: design.kind, door: design.door, trunk: design.trunk, away: false, berth: design.berth });
+        self.home = Some(HomeAssembly { plot: plot.id.clone(), kind: design.kind, door: design.door, trunk: design.trunk, away: false, berth: design.berth, spots: design.spots });
         self.validate()?;
         Ok(self)
     }
@@ -2094,7 +2112,7 @@ impl ShipStructure {
                 body,
             },
         );
-        ship.home = Some(HomeAssembly { plot: String::new(), kind: a.kind.clone(), door: a.door, trunk: a.trunk, away: true, berth: a.berth });
+        ship.home = Some(HomeAssembly { plot: String::new(), kind: a.kind.clone(), door: a.door, trunk: a.trunk, away: true, berth: a.berth, spots: a.spots.clone() });
         ship.validate().ok()?;
         Some(ship)
     }
@@ -2237,7 +2255,7 @@ impl ShipStructure {
     pub fn home_design(&self) -> Option<HomeDesign> {
         let a = self.home.as_ref()?;
         let z = self.zones.iter().find(|z| z.id == HOME_ZONE_ID)?;
-        Some(HomeDesign { kind: a.kind.clone(), door: a.door, trunk: a.trunk, berth: a.berth, body: z.body.clone() })
+        Some(HomeDesign { kind: a.kind.clone(), door: a.door, trunk: a.trunk, berth: a.berth, spots: a.spots.clone(), body: z.body.clone() })
     }
 
     /// The assembled home's berth (`HomeDesign::berth`, BUG-578), home-local; None for a ship with
@@ -2482,7 +2500,7 @@ impl ShipStructure {
         // run to (the street's wall where a neighbour's corridor arrives); those holes are cut
         // in the meshes only, so the wall still stops anyone walking into a neighbour's home.
         let neighbours = crate::neighbours::neighbour_view_at(self, level);
-        // What the zones with a finish of their own are roofed from (`HomeStructure::finishes`), read once.
+        // What the zones with a finish of their own are finished from (`HomeStructure::finishes`), read once.
         let finishing = self.zones.iter().any(|z| !z.body.finishes.is_empty()).then(|| crate::home_variety::Finishing::load(&humanity_core::storage::data_dir(), &self.id, std::iter::empty())).flatten();
         for (zi, z) in self.zones.iter().enumerate() {
             // A home put away is drawn nowhere (`put_home_away`).
@@ -2497,7 +2515,7 @@ impl ShipStructure {
             let mut cuts = self.shell_cuts_for_zone(zi);
             cuts.extend(neighbours.zone_cuts(zi));
             // Its floor open where a lift or a stair of the zone below comes up through it.
-            let m = z.body.generate_meshes_open(&cuts, &crate::lifts::floor_openings(self, zi));
+            let m = z.body.generate_meshes_open(&cuts, &crate::lifts::floor_openings(self, zi), finishing.as_ref());
             for (v, i, c, mt) in m.floors {
                 out.floors.push((shift_verts(v, o), i, c, mt));
             }
@@ -2506,9 +2524,6 @@ impl ShipStructure {
             }
             merge_shifted(&mut out.walls, m.walls, o);
             TrimGroup::merge_into(&mut out.trim, m.trim, o);
-            if let Some(f) = &finishing {
-                TrimGroup::merge_into(&mut out.trim, f.own_roofs(&z.body), o);
-            }
             merge_shifted(&mut out.windows, m.windows, o);
             merge_shifted(&mut out.mirrors, m.mirrors, o);
             if z.body.roof_is_glass() {
@@ -3507,7 +3522,7 @@ mod tests {
         let grandchild = Plot { parent: Some("c1".into()), ..plot("g1", 31.0, 2.0, 32.0) };
         let mut ship = overlap_fixture(vec![plot("block", 30.0, 20.0, 40.0), child, grandchild, plot("p9", 60.0, 10.0, 65.0)], vec![]);
         let on = |ship: &mut ShipStructure, id: &str| {
-            ship.home = Some(HomeAssembly { plot: id.into(), kind: "test".into(), door: (10.0, 2.5), trunk: (0.0, 0.0), away: false, berth: None });
+            ship.home = Some(HomeAssembly { plot: id.into(), kind: "test".into(), door: (10.0, 2.5), trunk: (0.0, 0.0), away: false, berth: None, spots: Vec::new() });
             ship.neighbour_plots().map(|p| p.id.clone()).collect::<Vec<_>>()
         };
         assert_eq!(on(&mut ship, "c1"), ["p9"], "on the cabin c1, its block is drawn as a neighbour: {:?}", on(&mut ship, "c1"));

@@ -804,7 +804,7 @@ fn a_run_to_a_unit_hung_in_a_double_height_room_ends_at_its_port() {
 #[test]
 fn the_areas_in_sight_are_the_machines_in_the_view() {
     use humanity_terrain::planet_chunks::FrustumPlanes;
-    let spot = |ty: &str, id: &str, z: f32| GrowSpot { ty: ty.into(), id: id.into(), pos: Vec3::new(0.0, 0.0, z), yaw: 0.0, top_y: 2.0, size: (1.0, 2.0, 1.0) };
+    let spot = |ty: &str, id: &str, z: f32| GrowSpot { ty: ty.into(), id: id.into(), pos: Vec3::new(0.0, 0.0, z), yaw: 0.0, top_y: 2.0, size: (1.0, 2.0, 1.0), helix: None };
     let spots = vec![spot("aeroponic_tower_nutrition", "ntower_0", -20.0), spot("raised_bed", "raised_bed_1", 20.0)];
     let eye = Vec3::new(0.0, 1.7, 0.0);
     // The camera's own projection: reverse-Z perspective (renderer/camera.rs).

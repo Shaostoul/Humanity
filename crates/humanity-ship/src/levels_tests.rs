@@ -199,6 +199,7 @@ fn the_ground_level_draws_no_floor_over_it() {
 #[test]
 fn the_level_view_and_the_whole_view_are_both_kept() {
     let ship = shipped();
+    let _alone = crate::neighbours::views_alone();
     let before = crate::neighbours::views_made();
     for _ in 0..2 {
         let _ = crate::neighbours::neighbour_view_at(&ship, None);

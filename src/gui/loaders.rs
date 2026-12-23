@@ -416,6 +416,12 @@ pub struct TowerConfig {
     pub height_m: f32,
     #[serde(default = "default_helix_turns")]
     pub helix_turns: f32,
+    /// How wide a net cup is, metres, and how much the reservoir at the foot holds, litres: the
+    /// column is drawn from them (engine/grow_tower.rs, 2026-12-22).
+    #[serde(default = "default_cup_m")]
+    pub cup_m: f32,
+    #[serde(default = "default_reservoir_l")]
+    pub reservoir_l: f32,
     #[serde(default)]
     pub plantings: Vec<TowerPlanting>,
     /// Real-world parts to BUILD this tower (the game->real bridge / north star:
@@ -433,6 +439,12 @@ fn default_height_m() -> f32 {
 }
 fn default_helix_turns() -> f32 {
     4.0
+}
+fn default_cup_m() -> f32 {
+    0.076
+}
+fn default_reservoir_l() -> f32 {
+    60.0
 }
 
 /// One plant assigned to N slots of a tower, with its role + a nutrition/medicinal note.
@@ -713,6 +725,8 @@ mod tower_compat_tests {
             diameter_m: 0.4,
             height_m: 2.0,
             helix_turns: 4.0,
+            cup_m: 0.076,
+            reservoir_l: 60.0,
             plantings: vec![],
             parts: vec![],
         };

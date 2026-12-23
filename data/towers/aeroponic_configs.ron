@@ -64,6 +64,9 @@
             diameter_m: 0.6,
             height_m: 2.4,
             helix_turns: 6.0,
+            // The parts below: 3 inch net cups on a tank of about 80 L.
+            cup_m: 0.076,
+            reservoir_l: 80.0,
             plantings: [
                 (plant: "lettuce", slots: 1, role: "Leafy green", note: "Salad base, vitamin A, folate."),
                 (plant: "spinach", slots: 1, role: "Leafy green", note: "Iron, folate, magnesium."),
@@ -130,10 +133,13 @@
             gaps_note: "",
             disclaimer: "Culinary and traditional / folk uses, not medical advice. Some plants carry cautions (topical only, sedative, drug interactions, not for pregnancy), noted per plant. Consult a professional before any medicinal use.",
             slots: 50,
-            // Narrow + coarse helix: a slim column with widely spaced plants.
+            // Narrow: a slim column. Its 50 cups of 7.6 cm need 4 turns or more, or they run into each
+            // other (2.5 until 2026-12-22, when the cups were first drawn).
             diameter_m: 0.32,
             height_m: 1.9,
-            helix_turns: 2.5,
+            helix_turns: 4.5,
+            cup_m: 0.076,
+            reservoir_l: 40.0,
             plantings: [
                 (plant: "basil", slots: 1, role: "Culinary", note: "Cooking staple."),
                 (plant: "mint", slots: 1, role: "Culinary and tea", note: "Digestive; refreshing."),

@@ -174,7 +174,7 @@ pub(crate) const VERGE_M: f32 = 1.0;
 const WAY_HEIGHT_M: f32 = 3.0;
 
 /// How tall a plot's box is, metres: room over the design's 5 m greenhouses.
-const PLOT_HEIGHT_M: f32 = 6.0;
+pub(crate) const PLOT_HEIGHT_M: f32 = 6.0;
 
 /// The street zones' purpose (the seed ship's First Street's).
 const STREET_PURPOSE: &str = "street";

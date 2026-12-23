@@ -51,8 +51,8 @@ fn summed(kit: &[(String, u32)]) -> Vec<(String, u32)> {
 /// barn of gold. Taking up a server's save that does not exist yet (`take_up_before_home` and
 /// `take_up_after_home`, all of `take_up` but the home's rebuild) writes a fresh save of the start
 /// asked for there and puts it on the world: that start's kit only, no skills, the default credits,
-/// no own home, that start's opening (never the Homestead's First Steps), no crops, vehicles or
-/// drone, the belt's fresh asteroids, a fresh body, the bank back at its spawn charge, that start's
+/// no own home, that start's opening (never the Homestead's First Steps), that start's garden and
+/// none of yours, no vehicles or drone, the belt's fresh asteroids, a fresh body, the bank back at its spawn charge, that start's
 /// own storage, and
 /// the same name, look and outfit. "Start every session from the default home" is ON here, as in
 /// the operator's own settings: it is about your own home and must not make a server's save load
@@ -159,7 +159,10 @@ fn a_fresh_server_save_carries_only_the_look() {
     let opening: Vec<String> = cabin.opening.iter().cloned().collect();
     assert_eq!(quests.active_quests.iter().map(|q| q.quest_id.clone()).collect::<Vec<_>>(), opening, "the start's opening");
     assert!(quests.completed_quests.is_empty() && !quests.is_active("gs_first_steps"), "never the Homestead's First Steps: {quests:?}");
-    assert_eq!(world.query::<&CropInstance>().iter().count(), 0, "no crops");
+    let grows = |crops: &[CropInstance]| crops.iter().map(|c| (c.crop_def_id.clone(), c.tower_id.clone(), c.tower_slot)).collect::<Vec<_>>();
+    let leeks: Vec<_> = (0..2).map(|slot| ("leek".to_string(), Some("cool_bed_2".to_string()), Some(slot))).collect();
+    let here: Vec<CropInstance> = world.query::<&CropInstance>().iter().cloned().collect();
+    assert_eq!(grows(&here), leeks, "the start's own garden and not your home's");
     assert_eq!(world.query::<&Vehicle>().iter().count(), 0, "no vehicles");
     assert_eq!(world.query::<&Drone>().iter().count(), 0, "no drone");
     let rocks: Vec<serde_json::Value> =
@@ -193,7 +196,8 @@ fn a_fresh_server_save_carries_only_the_look() {
     assert_eq!((on_disk.kind.as_str(), on_disk.start.as_str(), on_disk.household.as_str()), ("server", kind, "solo"));
     assert_eq!(on_disk.server, "https://example.test");
     assert_eq!(summed(&on_disk.inventory), kit);
-    assert!(on_disk.skills.is_empty() && on_disk.crops.is_empty() && on_disk.deployed_vehicles.is_empty());
+    assert!(on_disk.skills.is_empty() && on_disk.deployed_vehicles.is_empty());
+    assert_eq!(grows(&on_disk.crops), leeks, "the garden as the save keeps it");
     assert!(on_disk.drone.is_none() && on_disk.home.is_none() && on_disk.body.is_none());
     assert!(on_disk.machine_levels.is_empty() && on_disk.settled_trades.is_empty() && on_disk.home_id.is_empty());
     assert_eq!(on_disk.credits, Wallet::default().credits);

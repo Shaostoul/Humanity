@@ -15949,6 +15949,36 @@ window.HOS_I18N_EN = {
     "warmer": "Warmer",
     "warmer_hint": "Turns it up one degree."
   },
+  "home_outside": {
+    "as_built": "As it was built",
+    "as_built_hint": "Takes your pick away, so this part looks as it did when the house was built.",
+    "drawing": "Your house",
+    "drawing_hint": "Your house as you have picked it. Drag it to see the other sides.",
+    "fence": "Fence: {{name}}",
+    "fence_hint": "Makes the fences on your plot of this.",
+    "house": "House: {{name}}",
+    "house_hint": "Shows this house here. Nothing changes until you move in.",
+    "intro": "Your house stays as it is until you change it here. The homes around you are each given their own look by the ship.",
+    "move_failed": "You can't move into that house here: {{why}}",
+    "move_in": "Move into this house",
+    "move_in_hint": "Your home becomes this house at once, and everything that stands in it comes along. You can move back the same way.",
+    "moved_in": "You live in your new house now, and it's saved with your home.",
+    "moved_outside": {
+      "one": "{{n}} of your things had no room in it, so it stands on the open grass.",
+      "other": "{{n}} of your things had no room in it, so they stand on the open grass."
+    },
+    "no_home": "your home isn't on the ship right now.",
+    "own_work": "You have changed this house in the build editor. The walls, doors and lamps you changed stay behind with it.",
+    "reset": "Put it all back as it was built",
+    "reset_hint": "Takes away every pick on this card.",
+    "roof": "Roof: {{name}}",
+    "roof_hint": "Puts this roof on your house.",
+    "tint": "Paint: {{name}}",
+    "tint_hint": "Paints the frames of your doors and windows, the edges of your roof, and any walls or fence that are painted.",
+    "title": "How your house looks",
+    "walls": "Walls: {{name}}",
+    "walls_hint": "Covers the outside of your house's walls with this. Your rooms stay as they are."
+  },
   "home_reload": {
     "file_line": "{{file}}, line {{line}}",
     "newer_data": "If you did not edit this file, it is probably newer than this copy of the app, and an update will fix it.",

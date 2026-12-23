@@ -398,6 +398,25 @@ impl GrowFoodModel {
         })
     }
 
+    /// Every plant there is.
+    pub fn plants(&self) -> &PlantRegistry {
+        &self.plants
+    }
+
+    /// The places a machine of type `machine` grows a crop in, in order, each with the crop its own
+    /// design puts there, if it has one: a tower's cups, a bed's plots, a rack's shelves. None for a
+    /// machine nothing grows in.
+    pub fn places(&self, machine: &str) -> Vec<Option<String>> {
+        let Some(medium) = self.media.iter().find(|m| m.matches(machine)) else { return Vec::new() };
+        match machine.strip_prefix("aeroponic_tower_").and_then(|k| self.towers.iter().find(|t| t.id == k)) {
+            Some(t) => {
+                let plants: Vec<String> = t.plantings.iter().map(|p| p.plant.clone()).collect();
+                tower_cup_crops(&plants, t.slots.max(1)).into_iter().map(Some).collect()
+            }
+            None => vec![None; medium.plots.max(1) as usize],
+        }
+    }
+
     /// What a machine of type `machine` with footprint `size` (the catalog's
     /// w, h, d in m) grows. `None` for a machine no grow medium matches, or a
     /// grow machine with no tower config and no crop named for it.

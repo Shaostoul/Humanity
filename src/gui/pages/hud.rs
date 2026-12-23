@@ -11,6 +11,9 @@ use crate::updater::UpdateState;
 /// The planet card over a targeted hologram pin (painted, takes no click; 2026-11-15).
 #[path = "hud_planet_card.rs"]
 pub mod planet_card;
+/// Which machines' cards and names show, none over another (2026-12-22).
+#[path = "hud_labels.rs"]
+mod labels;
 /// The rings and words of what you track and what guides you (Maps increment 4, 2026-12-22).
 #[path = "hud_markers.rs"]
 pub mod markers;
@@ -550,9 +553,10 @@ pub fn draw(
             // 2026-10-21), by the same rule and at the same point, the machine's foot.
             let cut = crate::gui::pages::construction::storeys::editor_cut_of(state);
             // While you are guided, the guide's ring and words win: a card or a name that would touch
-            // them is left out, its dot kept (BUG-661). So is one that would touch the attack's card.
+            // them stands elsewhere or is left out, its dot kept (BUG-661). So is one that would touch the
+            // attack's card, and none covers another (hud_labels.rs).
             let guide = markers::guide_rect(painter, state, view_proj, screen);
-            let clear = |r: Rect| guide.is_none_or(|g| !g.intersects(r)) && attack_card.is_none_or(|c| !c.intersects(r));
+            let mut in_view: Vec<(usize, Pos2, f32)> = Vec::new();
             for (i, label) in state.build.machine_labels.iter().enumerate() {
                 if cut.is_some_and(|c| c.hides(Vec3::new(label.pos.x, label.foot_y, label.pos.z))) {
                     continue;
@@ -575,7 +579,26 @@ pub fn draw(
                     continue;
                 }
                 let Some(sp) = world_to_screen(wpos, view_proj, screen) else { continue };
-                let is_target = state.homes.targeted_machine == Some(i);
+                in_view.push((i, sp, cam_dist));
+            }
+            // The machine looked at chooses its place first, then the nearest.
+            let target = state.homes.targeted_machine;
+            in_view.sort_by(|a, b| (target != Some(a.0)).cmp(&(target != Some(b.0))).then(a.2.total_cmp(&b.2)));
+            let name_at = |sp: Pos2| sp + Vec2::new(8.0, 0.0);
+            let asks: Vec<labels::Ask> = in_view
+                .iter()
+                .map(|&(i, sp, cam_dist)| {
+                    let label = &state.build.machine_labels[i];
+                    let card = cam_dist <= card_dist && card_at_walk_up(label, target == Some(i));
+                    labels::Ask {
+                        card: if card { machine_card_rects(painter, sp, label).to_vec() } else { Vec::new() },
+                        name: (cam_dist <= name_dist).then(|| markers::text_rect(painter, name_at(sp), Align2::LEFT_CENTER, &label.name, 12.0)),
+                    }
+                })
+                .collect();
+            for (&(i, sp, _), shown) in in_view.iter().zip(labels::place(&asks, guide.into_iter().chain(attack_card))) {
+                let label = &state.build.machine_labels[i];
+                let is_target = target == Some(i);
                 // Marker dot; the machine you are looking at gets an accent ring.
                 painter.circle_filled(sp, 1.7, crate::gui::theme::translucent(egui::Color32::WHITE, 220));
                 painter.circle_stroke(
@@ -586,14 +609,10 @@ pub fn draw(
                         if is_target { theme.accent() } else { Color32::from_black_alpha(150) },
                     ),
                 );
-                let name_at = sp + Vec2::new(8.0, 0.0);
-                if cam_dist <= card_dist && card_at_walk_up(label, is_target) {
-                    let card = machine_card_rect(painter, sp, label);
-                    if clear(card) {
-                        draw_machine_card(painter, theme, sp, card, label);
-                    }
-                } else if cam_dist <= name_dist && clear(markers::text_rect(painter, name_at, Align2::LEFT_CENTER, &label.name, 12.0)) {
-                    text_shadowed(painter, name_at, Align2::LEFT_CENTER, &label.name, 12.0, Color32::WHITE);
+                match shown {
+                    labels::Shown::Card(card) => draw_machine_card(painter, theme, sp, card, label),
+                    labels::Shown::Name => text_shadowed(painter, name_at(sp), Align2::LEFT_CENTER, &label.name, 12.0, Color32::WHITE),
+                    labels::Shown::Dot => {}
                 }
             }
             // ── Crew NPC nameplates (v0.667): name + live chore over each crew member ──
@@ -1916,10 +1935,10 @@ fn machine_card_size(label: &crate::gui::MachineLabel) -> Vec2 {
     Vec2::new(CARD_W, h)
 }
 
-/// Where the card of a machine whose dot is at `anchor` stands: just right of it.
-fn machine_card_rect(painter: &egui::Painter, anchor: Pos2, label: &crate::gui::MachineLabel) -> Rect {
+/// Where the card of a machine whose dot is at `anchor` may stand: just right of it, or just left.
+fn machine_card_rects(painter: &egui::Painter, anchor: Pos2, label: &crate::gui::MachineLabel) -> [Rect; 2] {
     let size = machine_card_size_in(painter, label);
-    Rect::from_min_size(Pos2::new(anchor.x + 12.0, anchor.y - size.y * 0.5), size)
+    [anchor.x + 12.0, anchor.x - 12.0 - size.x].map(|x| Rect::from_min_size(Pos2::new(x, anchor.y - size.y * 0.5), size))
 }
 
 /// The card's size as drawn: `machine_card_size`'s height, and wide enough for its name and its
@@ -2127,8 +2146,9 @@ pub fn draw_npc_talk_card(ctx: &egui::Context, theme: &Theme, state: &mut GuiSta
 /// Floating card next to a machine's screen dot.
 fn draw_machine_card(painter: &egui::Painter, theme: &Theme, anchor: Pos2, card: Rect, label: &crate::gui::MachineLabel) {
     draw_machine_card_body(painter, theme, card, label, false);
-    // A connector tick from the dot to the card.
-    painter.line_segment([anchor + Vec2::new(4.0, 0.0), Pos2::new(card.left(), anchor.y)], egui::Stroke::new(1.0_f32, crate::gui::theme::translucent(egui::Color32::WHITE, 70)));
+    // A connector tick from the dot to the card, whichever side it stands.
+    let (from, to) = if card.left() > anchor.x { (4.0, card.left()) } else { (-4.0, card.right()) };
+    painter.line_segment([anchor + Vec2::new(from, 0.0), Pos2::new(to, anchor.y)], egui::Stroke::new(1.0_f32, crate::gui::theme::translucent(egui::Color32::WHITE, 70)));
 }
 
 /// Map a stat kind to its painted icon, drawn in `color` (the status color).
