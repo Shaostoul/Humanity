@@ -958,9 +958,10 @@ what its gloss sends off, and what it mirrors in one full-screen pass. The code 
   no room of its own in the ship's sense, a metal locker mirrors a sky its walls hide: 10 steps of 255
   brighter in a dark hut at noon. 3c's screen rays see the walls that are in the picture.
 
-**Measured 2026-12-23** (RTX 4070, 2560 x 1387, off against on at ten spots in one boot, the graphics card's
-own clock): the pass takes 0.26 to 0.54 ms in the home, the pod, the shops and on the ring's streets, and
-0.03 to 0.06 ms on a planet's ground, where nearly everything is rough. The sky cube takes 0.02 ms. The scene
+**Measured 2026-12-23** (RTX 4070, 2560 x 1387, off against on at eighteen spots in two boots, the graphics
+card's own clock): the pass takes 0.23 to 0.69 ms in the home, the pod, the shops and on the ring's streets,
+most where the ground is mirrored by its own colour, and 0.03 to 0.06 ms on a planet's ground, where nearly
+everything is rough. The sky cube takes 0.02 ms. The scene
 pass writes one more target and samples nothing for it: its time moved by less than it does between two runs
 of the same setting. The target is 28 MB at this size and is kept with the setting off. The processor's share is under 1 ms; the PC was compiling through the whole run, so that
 number is a ceiling and not a reading.
