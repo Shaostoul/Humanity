@@ -224,7 +224,7 @@ fn save(gs: &mut GuiState) {
     let mut said = HashMap::new();
     for server in &servers {
         let (words, no, waiting) = if refused.is_some() {
-            (answer(None, None, true, refused), true, false)
+            (answer(None, None, true, refused, None), true, false)
         } else if !gs.profile.own_profile.name.here.contains_key(server) {
             (AppVoice::say(voice_key!("names.older_server"), &[]), true, false) // it says no names, so it takes none
         } else {
@@ -243,7 +243,7 @@ fn save(gs: &mut GuiState) {
             gs.prefs.settings_dirty = true;
             AppVoice::say(voice_key!("names.kept"), &[])
         } else {
-            answer(None, None, true, refused)
+            answer(None, None, true, refused, None)
         };
         said.insert(String::new(), Said { words, no: refused.is_some(), waiting: false });
     }
@@ -286,7 +286,7 @@ fn words_by_server(gs: &GuiState) -> Vec<(String, String, bool)> {
         .filter_map(|server| {
             let (words, no) = match own.said.get(&server) {
                 Some(said) => (said.words.text().to_string(), said.no),
-                None => (answer(own.here.get(&server)?.as_deref(), None, false, None).text().to_string(), false),
+                None => (answer(own.here.get(&server)?.as_deref(), None, false, None, None).text().to_string(), false),
             };
             Some((server, words, no))
         })
