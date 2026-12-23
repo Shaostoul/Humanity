@@ -55,9 +55,10 @@ pub fn mips(side: u32) -> u32 {
 
 /// The video memory `rooms` pictures of `side` texels take, with the one being drawn.
 pub fn bytes(side: u32, rooms: u32) -> u64 {
-    let cube = |from: u32| -> u64 { (0..mips(side)).map(|m| 6 * 8 * (((side >> m) as u64).pow(2))).skip(from as usize).sum() };
-    let drawn = cube(0) + (side as u64).pow(2) * (4 + 8 + 8);
-    cube(0) * rooms as u64 + drawn
+    let cube: u64 = (0..mips(side)).map(|m| 6 * 8 * ((side >> m) as u64).pow(2)).sum();
+    // Depth, motion and the surface beside the face being drawn.
+    let beside = (side as u64).pow(2) * (4 + 8 + 8);
+    cube * (rooms as u64 + 1) + beside
 }
 
 /// Where a room's picture is taken from.
@@ -461,6 +462,7 @@ impl Renderer {
         let vp: Mat4 = view.proj * view.view;
         let mut left_out: HashSet<usize> = self.skin_body_meshes();
         left_out.extend(lamps);
+        left_out.extend(&self.mirror.eye_only);
         let mut objects = self.cull_to_view(opaque, vp);
         objects.retain(|o| !left_out.contains(&o.mesh));
         let mut camera = camera::Camera::new();
