@@ -49,7 +49,7 @@
         same.push(row.concat([from.means]));
       });
     });
-    return { alone: (file && file.alone) || [], same: same, ignore: (file && file.ignore) || [] };
+    return { dangers: dangers((file && file.alone) || [], file && file.people), same: same, ignore: (file && file.ignore) || [] };
   }
 
   /** The words, read from this site: `net.json(url)` and `net.text(url)` are promises, `net.table(file)`
@@ -70,6 +70,33 @@
     });
   }
 
+  /** The lines of the danger rows, cut into words: each word as all it may be. `...` stands for any words
+      or none, a/b for either, someone (or someone's) for any of `people`; apostrophes do not count.
+      Where a language has no spaces, a line is the pieces between its `...`. */
+  function dangers(rows, people) {
+    var anyone = String(people || 'someone').split('/').reduce(function (all, p) { return all.concat([p, p + 's']); }, []);
+    return rows.map(function (row) {
+      return { row: row, lines: row.map(function (line) {
+        if (UNSPACED.test(line)) return { pieces: line.split('...').map(function (p) { return p.trim(); }) };
+        return { words: line.replace(/'/g, '').split(' ').map(function (w) { return w.split('/').reduce(function (all, one) { return all.concat(one === 'someone' ? anyone : [one]); }, []); }) };
+      }) };
+    });
+  }
+
+  /** Whether a danger's line fits what was typed: its words, or its pieces, in their order. */
+  function fits(text, said, line) {
+    if (line.pieces) {
+      var from = 0;
+      return line.pieces.every(function (p) { var at = text.indexOf(p, from); from = at + p.length; return at >= 0; });
+    }
+    function on(i, j) {
+      if (j === line.words.length) return true;
+      if (line.words[j][0] === '...') { for (var k = i; k <= said.length; k++) if (on(k, j + 1)) return true; return false; }
+      return i < said.length && line.words[j].indexOf(said[i]) >= 0 && on(i + 1, j + 1);
+    }
+    return said.some(function (_, i) { return on(i, 0); });
+  }
+
   /** What was typed as groups of words, any one of which may match: "throwing up" becomes the vomit
       row, "basil" the plant's own; the small words are dropped. Every group must match. Words that a
       person is in danger ("wants to die") are the only group, whatever else was typed. */
@@ -77,8 +104,9 @@
     // A phone types ’ where the words here have '.
     var text = ' ' + String(q).toLowerCase().replace(/\u2019/g, "'").replace(/[^\p{L}\p{N}'\s-]/gu, ' ').replace(/\s+/g, ' ').trim() + ' ';
     function typed(p) { return text.indexOf(UNSPACED.test(p) ? p : ' ' + p + ' ') >= 0; }
-    var danger = (words.alone || []).filter(function (row) { return row.some(typed); })[0];
-    if (danger) return [danger];
+    var said = text.replace(/'/g, '').trim().split(' ');
+    var danger = (words.dangers || []).filter(function (d) { return d.lines.some(function (line) { return fits(text, said, line); }); })[0];
+    if (danger) return [danger.row];
     var groups = [];
     var phrases = [];
     words.same.forEach(function (row) { row.forEach(function (p) { if (p.indexOf(' ') >= 0 || UNSPACED.test(p)) phrases.push({ p: p, row: row }); }); });

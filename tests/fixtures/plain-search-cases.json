@@ -63,6 +63,13 @@
     { "q": "my son is drowning", "finds": [], "first": "floating-and-boats" },
     { "q": "he got electrocuted", "finds": [], "first": "where-your-electrical-work-stops" },
     { "q": "i burned my hand", "finds": [], "first": "treating-burns" },
+    { "q": "my son tried suicide and is not breathing", "finds": [], "first": "first-aid-until-help-arrives" },
+    { "q": "she is unconscious after trying to kill herself", "finds": [], "first": "first-aid-until-help-arrives" },
+    { "q": "he took too many pills and wants to die", "finds": [], "first": "first-aid-until-help-arrives" },
+    { "q": "cutting myself and won't stop bleeding", "finds": [], "first": "bleeding-and-wounds" },
+    { "q": "I can't breathe and I want to die", "finds": [], "first": "mental-health-under-strain" },
+    { "q": "carbon monoxide poisoning", "finds": [], "first": "how-your-body-works" },
+    { "q": "my wife fell off a ladder and hit her head", "finds": [], "first": "first-aid-until-help-arrives" },
     { "q": "my dog is dying", "finds": [], "first": "animal-health-and-disease" },
     { "q": "my cat is sick", "finds": [], "first": "animal-health-and-disease" }
   ],

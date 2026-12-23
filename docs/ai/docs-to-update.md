@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, a danger is understood in many words (BUG-694, front-door.md section 7.4)
+
+What a person sees: the guide searches understand most ways of writing that someone is in danger, first aid first. For
+modders: a line of `alone` in `data/front_door/search_words.json` may use `...`, `a/b` and `someone`. Updated in the commit:
+front-door.md, BUGS.md. To check: a modder guide that describes `search_words.json`, if there is one.
+
 ### 2026-12-22, a person in danger decides what a search shows (BUG-692, front-door.md section 7.4)
 
 What a person sees: typing that someone wants to die, is not breathing, is bleeding badly or took too many pills, in any

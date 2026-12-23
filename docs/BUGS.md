@@ -11110,3 +11110,22 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   (`search` in `data/library/catalog.json`). A curly apostrophe is read as a straight one.
 - **Held by**: 33 sentences in `tests/fixtures/plain-search-cases.json`, read by both websites' searches and the desktop's; the
   first 27 were seen red on the homepage. `plain_words.rs` has a test of the rule itself, `words_of_danger_decide_alone`.
+
+## BUG-694: three danger sentences in four still found no help (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: after BUG-692, by the session that writes the Chinese words: "my son tried suicide and is not breathing" opened
+  "Mental Health Under Strain", not first aid. Then two fresh Claude agents wrote 161 sentences of danger each without seeing the
+  rows, and 44 and 41 of them opened a right guide. "I took too many tablets", "can't wake my boyfriend up" and "face
+  drooping on one side" found nothing.
+- **Cause**: wanting to die was the first row, and the first row that fits decides. A line was one phrase, word for word, and people
+  write a danger in too many ways for that.
+- **Fix**: what cannot wait a minute stands first. A line of `alone` (`data/front_door/search_words.json`) may say many sentences:
+  `...` for any words, a/b for either, `someone` for any person of `people`; apostrophes do not count
+  (`web/shared/plain-words.js`, `crates/humanity-core/src/plain_words.rs`). New rows: drowning, heart attack, stroke, allergy, poison,
+  carbon monoxide, a smell of gas, electric shock, a blow to the head, burns, seizures. Of a third agent's 161, 131 opened a right
+  guide before anyone had looked at them, and 1 of its 150 everyday searches set a danger off.
+- **Also**: on the homepage a how-to that was only planned ("Stop heavy bleeding until help arrives") stood above the guide that
+  is written; the Library's guides now come first (7e).
+- **Held by**: `tests/fixtures/danger-search-cases.json`, the three agents' sentences, in `scripts/tests/front-door-web.test.js` 7d
+  and `plain_words.rs` `a_person_in_danger_is_understood_in_many_words`.
+- **Not covered**: no guide speaks of asthma or of grief.
