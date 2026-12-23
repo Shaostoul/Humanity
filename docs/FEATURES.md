@@ -5611,6 +5611,9 @@ A machine or a piece of furniture whose file says how rough and how metal it is 
 square it is, enamel has a sheen, and a relief catches the light. The first model of our own is the
 washing machine, 9,948 triangles from a 50-line script that Blender runs in the background, CC0; players
 never need Blender. Furniture detail's Simple level halves the new pictures too, and Boxes draws none.
+A model may have several materials, glow by itself (a lit display) and have clear glass you see through
+(2026-12-23). Every model's, plant's and tree's picture has all its smaller copies, so nothing sparkles
+far away, and a leaf sheet's copies keep as much leaf as the sheet.
 - Native: `src/renderer/model_materials.rs` (type 30), `src/assets/model_pictures.rs`,
   `src/engine/machine_models.rs` (a home's files read several at a time), `src/renderer/room_probes_gpu.rs`
   and `bounced_light_detail.rs` (the rooms' faces), `src/renderer/light.rs` (`RoomLight::panel`)

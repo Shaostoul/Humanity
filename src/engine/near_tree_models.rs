@@ -22,6 +22,7 @@
 //! dependency surface besides.
 
 use crate::assets::AssetManager;
+use crate::renderer::model_materials::{picture_levels, Picture};
 use crate::renderer::Renderer;
 use std::collections::HashMap;
 
@@ -156,11 +157,8 @@ pub(crate) fn ensure_near_tree_models(
                     // transmission in the shader).
                     // Carries the sprite's FULL MIP
                     // CHAIN behind a trilinear clamped
-                    // sampler (v0.1090): the chain was
-                    // already baked and the old
-                    // add_textured_material upload
-                    // threw it away, so every cluster
-                    // card crawled as it minified.
+                    // sampler (v0.1090): a single size
+                    // crawled as it minified.
                     let cma =
                         renderer.cluster_sprite_material(spr);
                     decoration_mesh_cache.insert(
@@ -315,37 +313,17 @@ pub(crate) fn ensure_near_tree_models(
                     );
                 }
                 let ma = match &tex {
-                    Some((rgba, w, h)) => {
-                        renderer.add_textured_material(
-                            [1.0, 1.0, 1.0, 1.0],
-                            0.0,
-                            0.9,
-                            19.0,
-                            // WIND CLASS, not
-                            // emissive (v0.1089):
-                            // params.w is free on
-                            // type 19 (the shader
-                            // zeroes emissive for
-                            // this type) and the
-                            // vertex stage reads
-                            // it as the wind
-                            // class. 1.0 = woody.
-                            // It is set HERE and
-                            // nowhere else on
-                            // purpose: type 19
-                            // also draws furniture
-                            // and machine glTFs
-                            // (home_meshes.rs) and
-                            // world decorations
-                            // (world_load.rs),
-                            // which must stay
-                            // rigid.
-                            1.0,
-                            rgba,
-                            *w,
-                            *h,
-                        )
-                    }
+                    // The wind moves it (type 19's
+                    // params.w, 1.0 = woody): set
+                    // HERE and nowhere else, since
+                    // type 19 also draws furniture
+                    // (home_meshes.rs) and world
+                    // decorations (world_load.rs),
+                    // which must stay rigid.
+                    Some((rgba, w, h)) => renderer.add_picture_material(
+                        &picture_levels(Picture { rgba: rgba.clone(), w: *w, h: *h }),
+                        1.0,
+                    ),
                     None => renderer.add_material_full(
                         [0.2, 0.35, 0.15, 1.0],
                         0.0,

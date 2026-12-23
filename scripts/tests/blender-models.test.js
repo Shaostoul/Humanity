@@ -49,19 +49,24 @@ test('every script has its model, made from the script as it stands', () => {
   }
 });
 
-test('each model is one mesh with one surface, inside its budgets', () => {
+test('each model is one mesh with one set of pictures, inside its budgets', () => {
   for (const n of names()) {
     const { json, sizes } = readGlb(path.join(OUT, n, `${n}.glb`));
     assert.strictEqual(json.meshes.length, 1, `${n}: the game reads the first mesh only`);
-    assert.strictEqual(json.meshes[0].primitives.length, 1, `${n}: the game reads the first primitive only`);
-    const triangles = json.accessors[json.meshes[0].primitives[0].indices].count / 3;
+    const triangles = json.meshes[0].primitives.reduce((sum, p) => sum + json.accessors[p.indices].count / 3, 0);
     assert.strictEqual(triangles, manifest.models[n].triangles, `${n}: the manifest is another build's`);
     const big = Math.max(...manifest.models[n].row_size_m);
     const most = big < 0.4 ? 3000 : big <= 1.2 ? 10000 : 25000;
     assert.ok(triangles <= most, `${n} has ${triangles} triangles, over the ${most} of its size (docs/design/simready-props.md, section 9)`);
-    const pbr = json.materials[0].pbrMetallicRoughness;
+    // One solid surface with its pictures; each further one is clear glass, which needs none.
+    const [solid, ...clear] = json.meshes[0].primitives.map((p) => json.materials[p.material]);
+    const pbr = solid.pbrMetallicRoughness;
     assert.ok(pbr.baseColorTexture && pbr.metallicRoughnessTexture, `${n}: a colour and a metal and gloss picture`);
-    assert.strictEqual(json.materials[0].alphaMode || 'OPAQUE', 'OPAQUE', `${n}: a see-through model draws as a cutout, without its metal`);
+    assert.strictEqual(solid.alphaMode || 'OPAQUE', 'OPAQUE', `${n}: its first surface is solid`);
+    for (const m of clear) {
+      const g = m.pbrMetallicRoughness;
+      assert.ok(m.alphaMode === 'BLEND' && g.baseColorFactor[3] < 1 && !g.baseColorTexture, `${n}: ${m.name} is neither the one solid surface nor clear glass`);
+    }
     for (const s of sizes) assert.ok(Math.max(...s) <= 1024, `${n}: a ${s.join(' x ')} picture`);
   }
 });

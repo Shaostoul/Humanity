@@ -2,11 +2,12 @@
   "_comment": "Written by scripts/blender/build.js (just blender-models): what each model here was made from and what came out. Never edited by hand.",
   "models": {
     "washer": {
-      "script": "eb2a307a1c99e140",
+      "script": "bf8d457a120ab243",
       "triangles": 9948,
       "px": 1024,
       "pictures": [
         "base",
+        "glow",
         "orm"
       ],
       "size_m": [
@@ -20,7 +21,7 @@
         0.6
       ],
       "blender": "5.3.1",
-      "bytes": 587896
+      "bytes": 592828
     }
   }
 }

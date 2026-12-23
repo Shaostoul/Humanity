@@ -11,6 +11,7 @@ use crate::engine::net_route::reload_planet_defs;
 use crate::engine::state::EngineState;
 use crate::engine::world_sim::{spawn_herd, spawn_wilds};
 use crate::renderer::mesh::Mesh;
+use crate::renderer::model_materials::{picture_levels, Picture};
 use humanity_ship::starts::HomeContent;
 
 /// Place a blockman avatar standing on a podium at `base` (the podium floor position),
@@ -657,21 +658,12 @@ pub(crate) fn place_decorations(state: &mut EngineState, machine_world_pos: &std
                             Ok((mesh, tex)) => {
                                 let mesh_idx = gpu!(state).renderer.add_mesh(mesh);
                                 let mat_idx = match tex {
+                                    // Type 19: its picture with every
+                                    // smaller copy, cut at its clear
+                                    // parts, sun-lit; rigid.
                                     Some((rgba, w, h)) => {
-                                        // Type 19: textured mesh
-                                        // (albedo texture + alpha
-                                        // cutout + standard sun-lit
-                                        // shading).
-                                        gpu!(state).renderer.add_textured_material(
-                                            [1.0, 1.0, 1.0, 1.0],
-                                            0.0,
-                                            0.9,
-                                            19.0,
-                                            0.0,
-                                            &rgba,
-                                            w,
-                                            h,
-                                        )
+                                        let p = picture_levels(Picture { rgba, w, h });
+                                        gpu!(state).renderer.add_picture_material(&p, 0.0)
                                     }
                                     None => gpu!(state).renderer.add_material_full(
                                         [0.35, 0.5, 0.3, 1.0],

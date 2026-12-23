@@ -95,6 +95,14 @@ item, so on the website the number is lost: 45 such lines in 33 guides on 2026-1
 `^\d+\. ` under a line that is not blank; the five guides here are mended, and when wrapping a paragraph never
 begin a line that way.
 
+### 2026-12-23, models glow, have clear glass and wear several materials; no more sparkle (blender-models.md section 3)
+
+What a person sees: things across a room and leaves across a garden no longer shimmer as you walk; the washing
+machine's display is lit. For people who make models: a file may have several materials, an Emission colour
+glows, an Alpha under 1 is clear glass. Updated in the commit: blender-models.md, materials-and-pipelines.md,
+renderer-roadmap.md, adding-3d-models.md, model-pipeline.md, 3d-model.md and its Library copy, FEATURES.md.
+To check: any guide that says a model may have one material only.
+
 ### 2026-12-23, first aid and mental health in Chinese, and the numbers for where you are
 
 What a person sees: the guides First Aid Until Help Arrives and Mental Health Under Strain are in Chinese, and
