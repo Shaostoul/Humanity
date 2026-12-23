@@ -98,6 +98,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   // The trams (engine/trams.rs): a stop's name holds a car there with its doors open, a number that many
   // seconds into its round; "auto" lets them run.
   tram: "auto",
+  // The closed rooms (engine/closed_rooms.rs): "0" draws the ring behind their walls too (the red twin).
+  closed_rooms: "1",
   // The HUD (2026-10-21): a sky vantage hides it ({"hud":"0"}) so the crosshair dot in the middle
   // of the screen does not sit on the body it aims at. "1" shows it again.
   hud: "1",
