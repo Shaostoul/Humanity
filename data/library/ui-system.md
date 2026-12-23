@@ -250,12 +250,27 @@ left its hint open over the posts; checked against `web/shared/shell.js` 2026-12
 | On a control | `.hint("notes.new_hint")` on any `Response`; `Button::primary(..).hint(key)` | `data-i18n-tip="notes.new_hint"` + `data-tip-desc="<English>"` (`just i18n` fills it) |
 | A helper returning bool | `with_hint(ui, key, \|ui\| widgets::toggle(..))` | n/a |
 | Made in script | n/a | `i18n.hint(el, 'notes.open_hint')` |
+| Shows no words (an icon, "+", "?") | `.called(t("nav.back"))` just before `.hint(..)`; `Button::..called(..)` too | `data-i18n-aria-label="nav.back"` + `aria-label="<English>"` |
 | Explains itself, no hint | `// hint-exempt: <reason>` on the line | `data-no-tip` on it or around it |
+
+**An icon's hint opens with its name, in bold** (operator, 2026-12-22): "When a user mouses over an
+icon and it shows the description of the button, it should also show the name of the button first in
+bold letters that way they know the name. Right now when I mouse over the icons it just shows the
+popup description with no name." So a control that shows a symbol or an icon says its name first,
+then what it does; with hints Off the name still shows, alone, since nothing else says what the
+picture is. A name is a name ("Back", "Lock panel width"), and the hint under it does not say it
+again. In the desktop app a control whose name is written on it keeps its hint alone; the website's
+card repeats the name there too. The app's fonts have no bold face, so `hint::paint_bold` paints the
+line twice, a hair apart, which works for every script the fonts hold. Checked against the code
+2026-12-22: `src/gui/widgets/hint_tests.rs` draws every page, and the top menu each way it can look,
+and fails on a hinted control with no words on it and no name; `scripts/tests/hints-web.test.js`
+does the same for the website's own markup, and `node scripts/phone-web.js` for what its scripts draw.
 
 **The hint modes** are the person's (Settings > Appearance on the desktop app, Settings > Appearance
 > Page Hints on the website, the same three): **Full** shows each setting's description under it
 and every control's hint on hover; **Hover** tucks the descriptions behind a small (?) and keeps
-the hover hints; **Off** hides both, for someone who knows the app. A Settings row's description is
+the hover hints; **Off** hides both, for someone who knows the app, and
+keeps an icon's name. A Settings row's description is
 also its control's hover hint.
 
 **The ratchets:** `native_hint_coverage_only_grows` in `tests/i18n_lint.rs`

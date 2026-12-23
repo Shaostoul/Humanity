@@ -1715,6 +1715,8 @@ allocation, so they can reach Private people. Opening the one port is the operat
 says 10f's sentence and connects nothing, as before. A Direct call connects device to device where
 it can, and the person is told once: "This server cannot carry calls yet, so this one connects
 device to device where your networks allow it. The people in it can see your network address."
+The website says it when no credentials came, or when the server gave no address and the call still does not work 3
+seconds after the search for addresses ended (BUG-683).
 
 **The protected setup** is always Private (7.4: "Hide my address" is on and cannot be turned off).
 

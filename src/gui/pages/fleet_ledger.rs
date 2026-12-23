@@ -358,7 +358,7 @@ pub fn stock_kinds() -> std::sync::Arc<Vec<StockKind>> {
 pub fn draw_stock(ui: &mut egui::Ui, theme: &Theme, kinds: &[StockKind], ledger: Option<&FleetLedger>, supply: &str) {
     use crate::gui::widgets::Hint;
     // The infinity sign is one of the glyphs the egui font draws (docs/ai/code-patterns.md, "Theme
-    // and glyph lints"); it is en.json's like every word, with a hint that says it in words.
+    // and glyph lints"); it is en.json's like every word, with a name and a hint in words.
     let (has, has_hint) = if supply == "stocked" { (t("inventory.stock_limited"), "inventory.stock_limited_hint") } else { (t("inventory.stock_unlimited"), "inventory.stock_unlimited_hint") };
     // Each row: its words, its unit, whether it is used (else given), and your line of it.
     let lines = ledger.map(|l| l.kinds.as_slice()).unwrap_or(&[]);
@@ -374,7 +374,9 @@ pub fn draw_stock(ui: &mut egui::Ui, theme: &Theme, kinds: &[StockKind], ledger:
         ui.end_row();
         for (label, unit, used, line) in rows {
             ui.label(RichText::new(label).color(theme.text_primary()));
-            ui.label(RichText::new(has).size(theme.font_size_heading).color(theme.text_primary())).hint(has_hint);
+            let cell = ui.label(RichText::new(has).size(theme.font_size_heading).color(theme.text_primary()));
+            let cell = if supply == "stocked" { cell } else { cell.called(t("inventory.stock_unlimited_name")) };
+            cell.hint(has_hint);
             match line.filter(|x| x.quantity > 0.0) {
                 Some(x) => {
                     let amount = amount_text(x.quantity, unit, "", None);

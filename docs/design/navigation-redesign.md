@@ -844,8 +844,8 @@ the phone's Menu by realm (7), the website (8), customisation (9).
 Cost: `corners_tests.rs` draws the corners headless at 2560 x 1440 and times them: fastest 0.29 to
 0.41 ms a frame over three runs, median about 0.46, in an unoptimized test build beside other
 compiles (egui itself is several times slower there). The release build was not measured, so
-13.8's budget of 0.1 ms is not yet shown; the test guards against a blow-up (1.5 ms in a test
-build). An idle frame with the corners asks for no repaint, so an idle app stays idle.
+13.8's budget of 0.1 ms is not yet shown; the test guards against a blow-up (how: 13.16, item
+10). An idle frame with the corners asks for no repaint, so an idle app stays idle.
 
 Tests: `src/gui/pages/menu/corners_tests.rs`, eleven tests, each seen red once (what each saw is at
 the test). Snapshots: `tests/snapshots/corners.png` (Notes under the level corners),
@@ -1325,7 +1325,10 @@ Built the same day:
    both apps), and a press opens the Calendar on the day the clock shows (`calendar::show_day`).
 10. **The cost guard failed under load** (1.571 ms in v0.1591.0's release run, 1.648 the day before;
    both passed alone). The bound is 4 ms now: a blow-up is several times the frame, while other
-   sessions' compiles make a test build up to half again slower (alone, 1.08 ms).
+   sessions' compiles make a test build up to half again slower (alone, 1.08 ms). (Since 2026-12-22
+   no bound in milliseconds: the corners are judged against forty plain buttons drawn on the same
+   machine, about 3.4 times them today, failing at 7; the tint's mesh about 0.9 times, failing at
+   2.5. BUG-680.)
 
 **Proposed, not built: two mocks on his own screenshot**, sent 2026-12-17 for his answer:
 

@@ -84,7 +84,7 @@
   <script src="/shared/icons.js?v=8"></script>
   <script src="/shared/events.js?v=1"></script>
   <script src="/shared/hold-confirm.js?v=2026122247"></script>
-  <script src="/shared/shell.js?v=2026122231" data-active="chat"></script>
+  <script src="/shared/shell.js?v=2026122232" data-active="chat"></script>
   <!-- Which server this page is on, held under the nav (media-round-5-plan.md 3.11). Needs nothing
        from the chat scripts; asks Chat's protectedHidesRooms only when Switch opens, long after load. -->
   <script src="/shared/server-strip.js?v=2026122220"></script>
@@ -124,7 +124,7 @@
   <div id="chat-screen">
     <header>
       <div class="header-left">
-        <button id="hamburger" data-on-click="toggleSidebar('sidebar')">☰</button>
+        <button id="hamburger" data-on-click="toggleSidebar('sidebar')" data-i18n-aria-label="chat.phone.rooms" aria-label="Rooms" data-i18n-tip="chat.phone.rooms_hint" data-tip-desc="Back to the list of rooms and conversations. Pick one to open it.">☰</button>
         <h1 translate="no"><span class="pg-ico" data-icon="globe" data-size="20"></span> HumanityOS</h1>
         <span id="stats"></span>
       </div>
@@ -524,7 +524,7 @@
   <!-- Help Modal -->
   <div id="help-modal-overlay" data-on-click="closeHelpModal(event)">
     <div id="help-modal" data-on-click="event.stopPropagation()">
-      <button id="help-close" data-on-click="toggleHelpModal()">✕</button>
+      <button id="help-close" data-on-click="toggleHelpModal()" data-i18n-aria-label="common.close" aria-label="Close" data-i18n-tip="chat.phone.info_close_hint" data-tip-desc="Closes this window and goes back to the conversation.">✕</button>
       <h2>📖 <span data-i18n="chat.help.title">Commands &amp; Help</span></h2>
 
       <div style="background:var(--bg-input);border:1px solid var(--border);border-radius:8px;padding:.65rem 1rem;margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem">
@@ -600,7 +600,7 @@
   <!-- Device Management Modal -->
   <div id="device-panel-overlay" class="profile-modal-overlay" data-on-click="hosOn.ifSelf(event, hosOn.removeClass, this, 'open')">
     <div class="profile-modal" data-on-click="event.stopPropagation()" style="max-width:420px;">
-      <button class="close-btn" data-on-click="hosOn.byId('device-panel-overlay').classList.remove('open')">✕</button>
+      <button class="close-btn" data-on-click="hosOn.byId('device-panel-overlay').classList.remove('open')" data-i18n-aria-label="common.close" aria-label="Close" data-i18n-tip="chat.phone.info_close_hint" data-tip-desc="Closes this window and goes back to the conversation.">✕</button>
       <h2>🔑 <span data-i18n="chat.identity_menu.devices">My Devices</span></h2>
       <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.5rem" data-i18n="chat.devices.intro">Keys linked to your account. Label them to remember which device is which.</p>
       <div id="device-list"></div>
@@ -621,7 +621,7 @@
   <!-- System Info Modal -->
   <div id="system-info-overlay" class="profile-modal-overlay" data-on-click="hosOn.ifSelf(event, hosOn.removeClass, this, 'open')">
     <div class="profile-modal" data-on-click="event.stopPropagation()" style="max-width:460px;">
-      <button class="close-btn" data-on-click="hosOn.byId('system-info-overlay').classList.remove('open')">&#x2715;</button>
+      <button class="close-btn" data-on-click="hosOn.byId('system-info-overlay').classList.remove('open')" data-i18n-aria-label="common.close" aria-label="Close" data-i18n-tip="chat.phone.info_close_hint" data-tip-desc="Closes this window and goes back to the conversation.">&#x2715;</button>
       <h2>💻 <span data-i18n="chat.identity_menu.system_info">System Info</span></h2>
       <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.75rem" data-i18n="chat.system_info.intro">Your computer's info. Helps AI assistants give you better answers.</p>
       <div id="system-info-detected"></div>
@@ -644,7 +644,7 @@
   <!-- View Profile Modal -->
   <div id="view-profile-overlay" class="profile-modal-overlay" data-on-click="closeViewProfileModal(event)">
     <div class="profile-modal" id="view-profile-card" data-on-click="event.stopPropagation()">
-      <button class="close-btn" data-on-click="closeViewProfileOverlay()">✕</button>
+      <button class="close-btn" data-on-click="closeViewProfileOverlay()" data-i18n-aria-label="common.close" aria-label="Close" data-i18n-tip="chat.modals.profile_close_hint" data-tip-desc="Closes this person's card.">✕</button>
       <div id="view-profile-content">
         <div style="color:var(--text-muted);font-style:italic;" data-i18n="chat.loading_profile">Loading profile…</div>
       </div>
@@ -897,10 +897,10 @@
   <script src="/shared/text-find.js?v=1"></script>
   <script src="/chat/chat-local-search.js?v=1"></script>
   <script src="/chat/chat-ui.js?v=2026122251"></script>
-  <script src="/chat/chat-voice-rooms.js?v=2026122242"></script>
-  <script src="/chat/chat-voice-calls.js?v=2026122249"></script>
+  <script src="/chat/chat-voice-rooms.js?v=2026122250"></script>
+  <script src="/chat/chat-voice-calls.js?v=2026122250"></script>
   <script src="/chat/chat-voice-webrtc.js?v=3"></script>
-  <script src="/chat/chat-voice-streaming.js?v=3"></script>
+  <script src="/chat/chat-voice-streaming.js?v=4"></script>
   <!-- (The live-now list, chat-live.js, left the chat page 2026-11-23 with the native live strip:
        live streams are listed on /watch, and Go Live is the desktop Studio page's.) -->
   <!-- Per-user voice control modal: volume/mute/squelch + role-tiered actions -->

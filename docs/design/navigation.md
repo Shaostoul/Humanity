@@ -953,6 +953,9 @@ the frame costs discard (no world was drawn), so it is timed headless instead
 (`the_two_rows_cost_a_small_part_of_a_frame`): 0.31 ms on the fastest frame and 0.32 to 0.34 ms
 median in a test build (our code unoptimised), on his screen with the preview showing. The release
 build was not timed; if it is near the 0.1 ms this section calls a finding, that is the next look.
+Since 2026-12-22 the test judges the rows against a fixed piece of egui drawing on the same machine,
+not in milliseconds (BUG-680): they cost about 1.2 times forty plain buttons, and it fails at 2.5.
+Checked against the code 2026-12-22.
 
 **New theme tokens** (`theme.ron`, each with its Settings editor row and its accessor): the sizes in
 section 7 (`nav_primary_height`, `nav_primary_button_height`, `nav_icon_size`,

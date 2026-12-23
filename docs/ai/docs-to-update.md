@@ -34,7 +34,18 @@ button "New here? Start here" was. One press shows the answer, on the same page.
 names, two across. https://united-humanity.us/#start still leads there. Updated in the commit: front-door.md,
 navigation.md, web-native-parity.md, FEATURES.md, PAGES.md. To check: any guide, post draft or picture that tells
 people to press "Start here" on the homepage. Chinese: `front_door.start` and `start_hint` are gone, `start_intro`
-and `start_change_hint` are shorter (their Chinese is in the commit, to be read by the Chinese lane).
+and `start_change_hint` are shorter, their Chinese read by the Chinese lane.
+
+### 2026-12-22, "A pixel asks only the lamps that can reach it" (BUG-685)
+
+- The lamps' box (BUG-631) is cut into slices that list their lamps, so a lit street or room costs what its own lamps do. No light changes and there is no new setting.
+- Settings, Graphics, "Tiled light lists" is unchanged: it is still what lets a scene hold more than 256 lamps. It no longer saves time in a scene of fewer.
+- `docs/FEATURES.md` and the lighting docs, where they say that every pixel asks every lamp.
+
+### 2026-12-22, a server can serve the website itself, calls included (BUG-682, BUG-684)
+
+From a `client/` folder, with no nginx. Its menu links gave the front page, and its pages were forbidden the
+microphone and the camera. Updated in the commit: BUGS.md, SELF-HOSTING.md. To check: tor-onion-service.md (`client/`).
 
 ### 2026-12-22, "The first attack on the ship" (alien invasions rung 2, alien-invasions.md section 10)
 

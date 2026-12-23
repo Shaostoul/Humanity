@@ -112,7 +112,7 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, band: &[Pos2
     let resp = em::named(ui.interact(rect, Id::unique(BADGE_ID), Sense::click()), true, Some(was_open), t("wip.label"));
     // Its hint is the warning's sentence itself; while the warning is open under it, the hint would
     // only say it again over it.
-    let resp = if was_open { resp } else { resp.hint_below(rect.bottom(), "wip.badge_hint") };
+    let resp = if was_open { resp } else { resp.called(t("wip.label")).hint_below(rect.bottom(), "wip.badge_hint") };
     paint(ui.painter(), theme, band, rect, resp.hovered() || was_open, resp.has_focus());
     let mut open = was_open;
     if resp.clicked() {

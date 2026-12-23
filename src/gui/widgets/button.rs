@@ -22,7 +22,7 @@
 //! if Button::ghost("Back").show(ui, theme) { /* clicked */ }
 //!
 //! // Icon-only with tooltip
-//! if Button::icon_only("\u{2699}").tooltip("Settings").show(ui, theme) { /* clicked */ }
+//! if Button::icon_only("\u{2699}").called(t("nav.settings")).hint("nav.settings_hint").show(ui, theme) { /* clicked */ }
 //!
 //! // Full-width primary with leading icon
 //! if Button::primary("Sign in").icon("\u{1F511}").full_width().show(ui, theme) { /* clicked */ }
@@ -84,6 +84,8 @@ pub struct Button<'a> {
     /// When true, the button visually represents a current/selected/active state.
     /// Overrides the variant fill: any non-Primary variant flips to filled-accent.
     active: bool,
+    /// What it is called, for a button that shows only a symbol (`.called`).
+    name: Option<&'a str>,
     tooltip: Option<&'a str>,
     /// The plain-language hint's key in `data/i18n/` (`.hint`), shown as the
     /// tooltip unless the person turned hints off. See `widgets/hint.rs`.
@@ -110,6 +112,7 @@ impl<'a> Button<'a> {
             full_width: false,
             disabled: false,
             active: false,
+            name: None,
             tooltip: None,
             hint: None,
             tooltip_above: None,
@@ -201,6 +204,13 @@ impl<'a> Button<'a> {
         self
     }
 
+    /// What this button is called, for one that shows only a symbol ("+", "?", a picture): its hint
+    /// opens with it in bold, and a screen reader reads it (`Hint::called`).
+    pub fn called(mut self, name: &'a str) -> Self {
+        self.name = Some(name);
+        self
+    }
+
     /// Show a tooltip on hover.
     pub fn tooltip(mut self, text: &'a str) -> Self {
         self.tooltip = Some(text);
@@ -210,7 +220,7 @@ impl<'a> Button<'a> {
     /// The plain-language hint for this button, by its key in `data/i18n/`:
     /// what it does, in words a person new to computers understands. Shown on
     /// hover in the Full and Hover hint modes, hidden in Off. With a `.tooltip`
-    /// (an icon-only button's name) the name comes first, the hint under it.
+    /// too, the tooltip comes first, the hint under it.
     pub fn hint(mut self, key: &'static str) -> Self {
         self.hint = Some(key);
         self
@@ -227,8 +237,13 @@ impl<'a> Button<'a> {
     /// the pointer: for buttons beside a text box, such as the chat composer's, so the hint never
     /// covers what is being typed. (Operator, 2026-10-11: the Attach hint, still showing when the
     /// file picker closed, sat over the chat bar.)
-    pub fn tooltip_above(mut self, text: &'a str, bar_top: f32) -> Self {
-        self.tooltip = Some(text);
+    pub fn tooltip_above(self, text: &'a str, bar_top: f32) -> Self {
+        self.tooltip(text).above(bar_top)
+    }
+
+    /// Open its words (`.hint`, `.tooltip`, `.called`) above a bar whose top edge is `bar_top`
+    /// (screen y): [`Button::tooltip_above`] for a button hinted by key.
+    pub fn above(mut self, bar_top: f32) -> Self {
         self.tooltip_above = Some(bar_top);
         self
     }
@@ -349,28 +364,21 @@ impl<'a> Button<'a> {
             response.request_focus();
         }
 
-        // The words on hover: the name (an icon-only button's `.tooltip`) and the
+        // The words on hover: its name when it shows only a symbol, the tooltip, and the
         // plain-language hint, the hint only while hints are on.
         let hint_key = self.hint.or_else(|| super::hint::pending(ui));
         let hint_words = hint_key.filter(|_| super::hint::shown(ui.ctx())).map(humanity_core::i18n::t_dyn);
-        let composed_tip: Option<String> = match (self.tooltip, hint_words) {
-            (Some(name), Some(h)) => Some(format!("{name}\n{h}")),
-            (Some(name), None) => Some(name.to_string()),
-            (None, Some(h)) => Some(h.to_string()),
-            (None, None) => None,
+        let tip = [self.tooltip, hint_words].into_iter().flatten().collect::<Vec<_>>().join("\n");
+        let response = match self.name {
+            Some(name) => super::hint::Hint::called(response, name),
+            None => response,
         };
-        let response = match (composed_tip, self.tooltip_above) {
-            (Some(tip), Some(bar_top)) => {
-                show_tip_above(ui, &response, &tip, bar_top);
+        let response = match self.tooltip_above {
+            Some(bar_top) => {
+                show_tip_above(ui, &response, self.name, &tip, bar_top);
                 response
             }
-            (Some(tip), None) => {
-                let r = response.on_hover_text(tip.clone()).on_disabled_hover_text(tip.clone());
-                // The same words when the keyboard reaches it (widgets::hint).
-                super::hint::show_on_focus(&r, &tip);
-                r
-            }
-            _ => response,
+            None => super::hint::show_card(response, &tip),
         };
         super::focus_ring(ui, theme, &response);
 
@@ -386,22 +394,29 @@ pub(crate) const TIP_ABOVE_LAST: &str = "tip_above_last_rect";
 /// edge at the button's left, kept on screen, and never taking the pointer: it is PAINTED
 /// (`widgets::painted_card`, 2026-11-15), because an egui Area there took the click of whatever
 /// stood under it for the frame the pointer left the button (the BUG-316 class).
-fn show_tip_above(ui: &Ui, response: &egui::Response, text: &str, bar_top: f32) {
+fn show_tip_above(ui: &Ui, response: &egui::Response, name: Option<&str>, text: &str, bar_top: f32) {
+    use super::painted_card::{PaintedCard, Place, Words};
+    #[cfg(test)]
+    super::hint::audit::note(response, name, text);
     let rested = ui.input(|i| i.pointer.time_since_last_movement() >= ui.style().interaction.tooltip_delay && !i.pointer.any_down());
-    if !response.hovered() || !rested {
+    if !response.hovered() || !rested || (name.is_none() && text.is_empty()) {
         return;
     }
     let style = ui.style();
     let body = egui::TextStyle::Body.resolve(style);
-    let shown = super::painted_card::PaintedCard::new(egui::Frame::popup(style))
-        .max_width(style.spacing.tooltip_width)
-        .text(super::painted_card::Words::new(text, body, style.visuals.text_color()))
-        .paint(
-            ui.ctx(),
-            response.id.with("tip_above"),
-            crate::gui::layers::Layer::Tooltip,
-            super::painted_card::Place::At(egui::pos2(response.rect.left(), bar_top - 4.0), egui::Align2::LEFT_BOTTOM),
-        );
+    let mut card = PaintedCard::new(egui::Frame::popup(style)).max_width(style.spacing.tooltip_width);
+    if let Some(name) = name {
+        card = card.text(Words::new(name, body.clone(), style.visuals.strong_text_color()).bold());
+    }
+    if !text.is_empty() {
+        card = card.text(Words::new(text, body, style.visuals.text_color()));
+    }
+    let shown = card.paint(
+        ui.ctx(),
+        response.id.with("tip_above"),
+        crate::gui::layers::Layer::Tooltip,
+        Place::At(egui::pos2(response.rect.left(), bar_top - 4.0), egui::Align2::LEFT_BOTTOM),
+    );
     ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique(TIP_ABOVE_LAST), shown));
 }
 
@@ -421,11 +436,6 @@ pub fn btn_secondary(ui: &mut Ui, theme: &Theme, label: &str) -> bool {
 /// Red danger button for destructive actions. Returns true if clicked.
 pub fn btn_danger(ui: &mut Ui, theme: &Theme, label: &str) -> bool {
     Button::danger(label).show(ui, theme)
-}
-
-/// Small icon-only button with tooltip.
-pub fn btn_icon(ui: &mut Ui, theme: &Theme, icon: &str, tooltip: &str) -> bool {
-    Button::icon_only(icon).tooltip(tooltip).show(ui, theme)
 }
 
 /// A SHORT, tight inline action button for table-row clusters (e.g. a crop row's
@@ -500,7 +510,7 @@ mod tests {
         let _ = Button::secondary("Cancel").size(ButtonSize::Small);
         let _ = Button::danger("Delete").icon("\u{1F5D1}").disabled(true);
         let _ = Button::ghost("Back");
-        let _ = Button::icon_only("\u{2699}").tooltip("Settings");
+        let _ = Button::icon_only("\u{2699}").called("Settings");
         let _ = Button::success("Confirm").icon_trailing("\u{2192}");
     }
 

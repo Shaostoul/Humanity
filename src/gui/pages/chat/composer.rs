@@ -154,7 +154,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                             .size(theme.font_size_small)
                             .color(theme.text_muted()),
                         );
-                        if widgets::Button::ghost("X").hint("chat.composer.cancel_reply_hint").show(ui, theme) {
+                        if widgets::Button::ghost("X").called(humanity_core::i18n::t("chat.controls.cancel_reply")).hint("chat.composer.cancel_reply_hint").show(ui, theme) {
                             state.chat.chat_reply_to = None;
                         }
                     });

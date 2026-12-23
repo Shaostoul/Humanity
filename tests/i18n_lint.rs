@@ -353,7 +353,7 @@ const TEXT_CALLS: &[&str] = &[
     "setting_hint", "settings_row", "toggle", "labeled_slider", "labeled_slider_entry", "detail_row",
     "detail_row_bold", "card_with_header", "badge", "badge_sm", "stat_card", "stat_row", "search_bar",
     "primary_button", "secondary_button", "danger_button", "btn_primary", "btn_secondary", "btn_danger",
-    "btn_icon", "compact_button", "tab_bar", "sidebar_nav", "category_filter", "progress_bar",
+    "compact_button", "tab_bar", "sidebar_nav", "category_filter", "progress_bar",
     "hold_to_confirm", "hold_to_confirm_at", "section_disclosure", "tinted_section", "definition_text",
     "collapsible_section", "stepper_button", "empty_state", "help_button", "kv_row", "push_toast",
     "toast", "leaf", "branch", "selectable",
@@ -1084,7 +1084,7 @@ const QUALIFIED_CONTROLS: &[(&str, &str)] = &[
     ("emoji", "selectable_label"),
 ];
 const FN_CONTROLS: &[&str] = &[
-    "primary_button", "secondary_button", "danger_button", "btn_primary", "btn_secondary", "btn_danger", "btn_icon",
+    "primary_button", "secondary_button", "danger_button", "btn_primary", "btn_secondary", "btn_danger",
     "compact_button", "toggle", "custom_checkbox", "labeled_slider", "labeled_slider_entry", "custom_slider",
     "custom_slider_capped", "search_bar", "stepper_button", "hold_to_confirm", "hold_to_confirm_at", "card_clickable",
 ];
@@ -1329,7 +1329,11 @@ fn hinted(toks: &[Token], i: usize) -> bool {
                 } else if ident(&toks[j]) == Some("response") && j + 1 < block_end && punct(&toks[j + 1], '.') {
                     j += 2;
                 }
-                if ident(&toks[j]).is_some_and(|m| HINT_CALLS.contains(&m)) {
+                // r.called(t("nav.back")).hint(..): a picture's name, then its hint (2026-12-22).
+                if ident(&toks[j]) == Some("called") && punct(&toks[j + 1], '(') {
+                    j = matching(toks, j + 1) + 2;
+                }
+                if toks.get(j).and_then(ident).is_some_and(|m| HINT_CALLS.contains(&m)) {
                     return true;
                 }
             }
@@ -1543,6 +1547,18 @@ fn draw(ui: &mut Ui) {
     let (total, missing) = hint_coverage(more);
     assert_eq!(total, 4);
     assert_eq!(missing, vec![10], "only the last click area has no hint");
+
+    // A picture says its name before its hint (hint.rs `called`, 2026-12-22); a name alone is no
+    // hint. Seen red with the step past `called(..)` out: missing [3, 5].
+    let called = r#"
+fn draw(ui: &mut Ui) {
+    let (rect, cog) = ui.allocate_exact_size(sz, Sense::click());
+    if cog.called(t("nav.server_settings")).hint("x.cog_hint").clicked() { go(); }
+    let (rect, bare) = ui.allocate_exact_size(sz, Sense::click());
+    bare.called(t("x.name"));
+}
+"#;
+    assert_eq!(hint_coverage(called), (2, vec![5]), "the cog is hinted, the one with only a name is not");
 
     // The phone's touch helpers (src/gui/widgets/touch.rs, 2026-11-27) are controls like egui's
     // own. Before they were listed, the pages that moved `ui.small_button` to `touch::small_button`

@@ -129,13 +129,13 @@ fn draw_pad(ui: &mut egui::Ui, theme: &Theme, calc: &mut sums::Pad, wide: f32) {
     for row in FUNCTION_KEYS.chunks(6) {
         ui.horizontal(|ui| {
             for &(label, types, hint) in row {
-                let resp = ui.add(
+                let resp = named(label, ui.add(
                     egui::Button::new(
                         RichText::new(label).size(theme.font_size_small).color(Theme::c32(&theme.info)),
                     )
                     .fill(theme.bg_card())
                     .min_size(Vec2::new(across(6.0), 32.0)),
-                )
+                ))
                 .hint(hint);
                 if resp.clicked() {
                     calc.press(types);
@@ -160,7 +160,7 @@ fn draw_pad(ui: &mut egui::Ui, theme: &Theme, calc: &mut sums::Pad, wide: f32) {
             for &label in *row {
                 let (text_color, fill) = key_colours(theme, label);
                 let display_label = if label == "DEL" { t("calculator.del") } else { label };
-                let resp = ui.add(
+                let resp = named(label, ui.add(
                     egui::Button::new(
                         RichText::new(display_label)
                             .size(theme.font_size_heading)
@@ -169,7 +169,7 @@ fn draw_pad(ui: &mut egui::Ui, theme: &Theme, calc: &mut sums::Pad, wide: f32) {
                     .fill(fill)
                     .corner_radius(CornerRadius::same(6))
                     .min_size(btn_size),
-                )
+                ))
                 .hint(key_hint(label));
                 if resp.clicked() {
                     calc.press(label);
@@ -281,6 +281,30 @@ fn key_colours(theme: &Theme, label: &str) -> (Color32, Color32) {
         "+" | "-" | "*" | "/" => (theme.accent(), theme.bg_secondary()),
         _ => (theme.text_primary(), theme.bg_card()),
     }
+}
+
+/// A key that shows a sign, called by its name in words; a letter or a number is its own name.
+fn named(label: &str, key: egui::Response) -> egui::Response {
+    match key_name(label) {
+        Some(name) => key.called(t(name)),
+        None => key,
+    }
+}
+
+fn key_name(label: &str) -> Option<&'static str> {
+    Some(match label {
+        "=" => "calculator.equals",
+        "+" => "calculator.add",
+        "-" => "calculator.subtract",
+        "*" => "calculator.multiply",
+        "/" => "calculator.divide",
+        "(" => "calculator.paren_open",
+        ")" => "calculator.paren_close",
+        "." => "calculator.point",
+        "^" => "calculator.power",
+        "%" => "calculator.percent",
+        _ => return None,
+    })
 }
 
 /// The hint key for a keypad key, by what the key does. The key labels are

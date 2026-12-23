@@ -95,11 +95,11 @@ pub(super) fn draw_storey_section(ui: &mut egui::Ui, theme: &Theme, state: &mut 
     ui.horizontal(|ui| {
         ui.label(RichText::new(t("construction.storeys.storey")).size(theme.font_size_small).color(theme.text_muted()));
         // "-" and "+" are signs, the same in every language.
-        if ui.add_enabled(es.index > 0, egui::Button::new("-").small()).hint("construction.storeys.below_hint").clicked() {
+        if ui.add_enabled(es.index > 0, egui::Button::new("-").small()).called(t("construction.storeys.below")).hint("construction.storeys.below_hint").clicked() {
             go_to = Some(es.index - 1);
         }
         ui.label(RichText::new(storey_name(es.index)).strong().color(theme.accent()));
-        if ui.add_enabled(es.has_above(), egui::Button::new("+").small()).hint("construction.storeys.above_hint").clicked() {
+        if ui.add_enabled(es.has_above(), egui::Button::new("+").small()).called(t("construction.storeys.above")).hint("construction.storeys.above_hint").clicked() {
             go_to = Some(es.index + 1);
         }
         ui.label(RichText::new(tf("construction.storeys.of_count", &[("count", &es.count)])).size(theme.font_size_small).color(theme.text_muted()));

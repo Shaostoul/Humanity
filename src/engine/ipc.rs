@@ -2498,6 +2498,13 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.gui_state.prefs.settings.gpu_particles = t == "1";
         log::info!("Showcase: gpu_particles -> {}", state.gui_state.prefs.settings.gpu_particles);
     }
+    // {"lamp_slabs":"0"}: every pixel in the lamps' box asks every lamp again, as before 2026-12-22
+    // (renderer/lamp_slabs.rs), "1" only those that can reach it: what the slices save, and that they
+    // change no pixel.
+    if let Some(t) = grab("lamp_slabs") {
+        gpu!(state).renderer.lamp_slabs_off = t == "0";
+        log::info!("Showcase: lamp_slabs -> {}", !gpu!(state).renderer.lamp_slabs_off);
+    }
     if let Some(t) = grab("lights_tiled") {
         state.gui_state.prefs.settings.lights_tiled = t == "1";
         log::info!("Tiled light lists: {}", state.gui_state.prefs.settings.lights_tiled);
