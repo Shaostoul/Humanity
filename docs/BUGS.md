@@ -11277,3 +11277,18 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Where to look**: what works the clouds out a part at a time and could show a frame with one part missing (the cloud light's
   four phases in `src/renderer/celestial.rs`, the history the screen pass blends with). First repeat it with every reuse off
   (`HUMANITY_NO_REUSE=1`): if the cut never comes, it is one of those. Not traced further.
+
+## BUG-704: the live world lost its ship for minutes when two sessions pushed close together (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the bug lane, reading the live server's log after the deploy of BUG-702.
+- **What a person met**: whoever walked into the live server's world in those minutes got no plot, and the world had no rooms.
+  The log said "the ship did not load (ship/drums.ron: Unexpected field named `bars_m` in `FarPlots`...)". It happened at 07:23
+  and at 15:05 UTC that day.
+- **Cause**: a deploy builds the server's program from the push that started it, and then moved the server's files to the
+  newest main. When another push had landed in between, the older program met ship files in a shape it does not know. The
+  second push's own deploy, waiting its turn, put it right when it was done.
+- **Fix**: a deploy moves the server's files to the commit its program was built from (`.github/workflows/deploy.yml`). A
+  newer push has a deploy of its own, which brings its files with its program.
+- **Held by**: `scripts/tests/deploy-commit.test.js`, which runs the workflow's own lines on a scratch server whose main has
+  moved on, seen red on the old line.
+- **Not covered**: a program and data files of the same commit are still swapped one after the other, seconds apart.

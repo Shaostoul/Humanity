@@ -34,7 +34,7 @@ concurrency:
 #           It checks that, too. It runs on GitHub's runner of the VPS's own kind, x86-64 or arm64
 #           (the plan reads `uname -m` from the VPS, 2026-11-28), so a move to an Arm VPS needs no
 #           change here.
-#   deploy  updates the checkout, the timers and the web root as before, swaps the new program in
+#   deploy  updates the checkout to this push, the timers and the web root, swaps the new program in
 #           with one rename, and restarts only if the plan says so, then waits for /health.
 
 jobs:
@@ -194,9 +194,12 @@ jobs:
             set -e
             cd /opt/Humanity
 
-            # Pull latest code — reset first so local edits never block CI
+            # This push's files, the commit its program was built from, not main as it is by now: a
+            # push made while this ran has a deploy of its own waiting, and its data/ may have a shape
+            # this program cannot read (BUG-704: the live world twice had no ship until that deploy was
+            # done). A reset, so local edits never block CI.
             git fetch origin main
-            git reset --hard origin/main
+            git reset --hard "$SHA"
             git clean -fd --exclude=backups/ --exclude=data/ --exclude=target/
 
             # ── The build leftovers in target/ (incident 2026-05-17; 2026-11-06) ──
