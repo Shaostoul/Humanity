@@ -29,9 +29,11 @@ function makes(book, kind, grams, weight) {
   const fit = Math.min(1, 1e6 / named);
   const holds = (e) => (kind.holds[e] || 0) * fit;
   const takes = [...r.takes, ...r.takes_light];
-  const taken = takes.map((t) => [t.item, holds(t.element) * (t.makes === undefined ? 1 : t.makes)]).filter(([, g]) => g > 0);
+  // What is left of an element once everything that binds it has its share (`left_of`).
+  const left_of = (e) => takes.reduce((n, t) => n - ((t.binds || {})[e] ? t.binds[e] * left_of(t.element) : 0), holds(e));
+  const taken = takes.map((t) => [t.item, left_of(t.element) * (t.makes === undefined ? 1 : t.makes)]).filter(([, g]) => g > 0);
   const gone = new Set([...r.gases, ...takes.map((t) => t.element)]);
-  const left = Object.entries(kind.holds).filter(([e]) => !gone.has(e)).reduce((n, [e, g]) => n + g * fit * (1 + (r.slag_oxygen[e] || 0)), 0);
+  const left = Object.entries(kind.holds).filter(([e]) => !gone.has(e)).reduce((n, [e]) => n + left_of(e) * (1 + (r.slag_oxygen[e] || 0)), 0);
   // Three significant figures: the table's own.
   return [...taken, [r.slag, left + 1e6 - named * fit]].map(([id, g]) => [id, Number(((g * grams) / 1e6 / weight(id)).toPrecision(3))]);
 }

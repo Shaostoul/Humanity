@@ -236,7 +236,7 @@
             medium: "textile",
             skill_required: "textiles",
             skill_level: 3,
-            materials_consumed: [("fiber_bundle_0", 6), ("pigment_0", 1)],
+            materials_consumed: [("fiber_g", 3000), ("pigment_0", 1)],
         ),
         (
             id: "camera_art",

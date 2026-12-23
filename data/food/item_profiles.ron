@@ -352,7 +352,7 @@
         ("sky_blubber_0", 500.0),
 
         // --- Preserved and packaged ---
-        ("canned_food_0", 400.0),
+        ("canned_food_0", 450.0),    // a pint of chili, the jar weighed out
         ("mre_0", 500.0),            // field_ration is per 100 g of PACKED ration, so all 0.5 kg
         ("ration_basic_0", 400.0),   // the same
         ("jerky_0", 100.0),

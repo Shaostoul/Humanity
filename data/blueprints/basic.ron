@@ -66,7 +66,7 @@
     // choice near a residential 400 W module's size.
     (id: "solar_panel", name: "Solar Panel", category: "machine", materials: [("solar_panel_0", 1)], build_time: 5.0, size: (1.7, 0.05, 1.0), snap_to: [], health: 80.0, provides: Some("power"), generates: Some(Solar(peak_watts: 400.0, average_watts: Some(45.3)))),
     (id: "storage_chest", name: "Storage Chest", category: "furniture", materials: [("wood_plank_0", 8)], build_time: 3.0, size: (1.0, 0.8, 0.6), snap_to: ["foundation"], mount: OnTop, health: 80.0, provides: Some("storage")),
-    (id: "bed", name: "Bed", category: "furniture", materials: [("wood_plank_0", 6), ("fiber_bundle_0", 4)], build_time: 4.0, size: (1.0, 0.6, 2.0), snap_to: ["foundation"], mount: OnTop, health: 60.0, provides: Some("rest")),
+    (id: "bed", name: "Bed", category: "furniture", materials: [("wood_plank_0", 6), ("fiber_g", 2000)], build_time: 4.0, size: (1.0, 0.6, 2.0), snap_to: ["foundation"], mount: OnTop, health: 60.0, provides: Some("rest")),
     // A CAMPFIRE (BUG-153, 2026-10-05): a ring of stones with logs in it, as
     // data/structures.csv always listed it (stone:6|log:3, 1.0 x 0.6 x 1.0 m, 30 hp,
     // outdoor_only). The Campfire ability builds it in front of the player; the
