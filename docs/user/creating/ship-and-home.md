@@ -608,11 +608,10 @@ dark lines in the glass no longer sit under the ribs.
 - `far_plots`: every home past the nearest dozen, which are drawn as themselves. A ring has 18,144
   plots; the ground under every other one shows its home and garden as a picture taken from straight
   above, so looking up at the ring's far side you see a town, and the ones near enough to you stand
-  on that picture. You can see through a home's glass to `glass_m` (120) metres from you, and past
-  that it is drawn solid; homes stand with their doors and windows to `whole_m` (300) and with plain
+  on that picture. A greenhouse's bars are drawn one by one to `bars_m` (120) metres from you, and past
+  that as a tint of its glass; homes stand with their doors and windows to `whole_m` (300) and with plain
   walls to `plain_m` (1,500); their gardens' trees stand to `trees_m` (500). Raise one and more of the
-  town stands, for more work for the graphics card. `glass_m` costs the most: down a street you look
-  through every greenhouse in the row. `px` (512) is how many
+  town stands, for more work for the graphics card. `px` (512) is how many
   dots wide each picture is, a power of two from 64 to 2048: half of it takes a quarter of the
   graphics memory (1.1 MB a garden instead of 4.2) and looks softer nearer to you. The pictures begin
   to show `from_m` (15) metres from your eye and show fully from `full_m` (45): bring them closer and
