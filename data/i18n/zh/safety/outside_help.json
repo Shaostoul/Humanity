@@ -1,7 +1,7 @@
 {
   "words": {
     "default/emergency_text": "请拨打当地的紧急电话。",
-    "default/child_report/name": "INHOPE 成员热线（查找你所在国家的热线）",
+    "default/child_report/name": "INHOPE 成员热线（查找你所在国家或地区的热线）",
     "countries/0/name": "美国",
     "countries/1/name": "加拿大",
     "countries/2/name": "英国",
@@ -29,7 +29,19 @@
     "countries/15/name": "日本",
     "countries/16/name": "南非",
     "countries/17/name": "尼日利亚",
-    "countries/17/note": "拨打 112 会接通来电者所在州的紧急中心；资料来源没有说每个州都有正在运行的中心。"
+    "countries/17/note": "拨打 112 会接通来电者所在州的紧急中心；资料来源没有说每个州都有正在运行的中心。",
+    "countries/18/name": "香港",
+    "countries/18/also/0/for": "紧急求助，用手机拨打",
+    "countries/19/name": "澳门",
+    "countries/19/also/0/for": "救护车和火警",
+    "countries/19/also/1/for": "救护车和火警",
+    "countries/20/name": "中国大陆",
+    "countries/20/also/0/for": "救护车",
+    "countries/20/also/1/for": "火警",
+    "countries/21/name": "新加坡",
+    "countries/21/also/0/for": "救护车和火警；有人即将自伤或自杀时，也打这个号码",
+    "countries/22/name": "台湾",
+    "countries/22/also/0/for": "救护车和火警；有人即将自伤或自杀时，也打这个号码"
   },
   "made_from": {
     "default/emergency_text": "8c0bef",
@@ -61,6 +73,18 @@
     "countries/15/name": "8f4459",
     "countries/16/name": "086d47",
     "countries/17/name": "d1cafd",
-    "countries/17/note": "9966a8"
+    "countries/17/note": "9966a8",
+    "countries/18/name": "ac1109",
+    "countries/18/also/0/for": "104e9f",
+    "countries/19/name": "74ff64",
+    "countries/19/also/0/for": "2025ab",
+    "countries/19/also/1/for": "2025ab",
+    "countries/20/name": "0d6615",
+    "countries/20/also/0/for": "f90792",
+    "countries/20/also/1/for": "ab1657",
+    "countries/21/name": "7d16a0",
+    "countries/21/also/0/for": "843ae7",
+    "countries/22/name": "623268",
+    "countries/22/also/0/for": "843ae7"
   }
 }
