@@ -676,10 +676,9 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        are built into the exe (`embedded_data.rs`), so an install that unpacks only those copies
        still has its ship and its home.
    - Still to build: the underside's floor and lanes as places to walk (the pod's roller door stays
-     shut), the spiral stair down the pillar, the opening over each lift's shaft in the deck and the house's floor (the car rides through
-     both, and a landing's gate bars it while the car is away, but both are drawn whole: the shell cuts
-     only the end caps' discs so far, and a cylinder's cut is the same clipping in its own (x, arc)
-     frame); walking the whole 9.3 km
+     shut), the spiral stair down the pillar, the opening over each lift's shaft in the house's floor (the car
+     rides through it, and a landing's gate bars it while the car is away, but it is drawn whole; the
+     deck under it is open since 2026-12-22: ship-geometry.md section 9, rung 1); walking the whole 9.3 km
      floor in f64 frames (the floor is flat under each zone today, fine near the lowest point;
      CLAUDE.md's planet-scale rule); the odd rows and the cells further round; coloured cells and
      other homes beyond the camera.

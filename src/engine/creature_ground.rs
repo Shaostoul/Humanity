@@ -130,7 +130,7 @@ mod tests {
     fn an_attacker_stays_outside_the_home_until_a_door_opens() {
         let data = std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT")).join("data");
         let mut s = crate::engine::sim_verbs::Session::boot(&data).expect("the homestead entered with no GPU");
-        let mut say = |s: &mut crate::engine::sim_verbs::Session, verbs: &str| {
+        let say = |s: &mut crate::engine::sim_verbs::Session, verbs: &str| {
             let (r, _) = s.handle(&format!("{{\"do\":\"verbs\",\"verbs\":{verbs}}}"));
             assert_eq!(r["ok"], true, "{r}");
         };
@@ -180,6 +180,44 @@ mod tests {
         let (e, at) = attacker(&s.state);
         let doing = s.state.game_world.world.get::<&AIBehavior>(e).unwrap().state.clone();
         assert!(bitten, "it had the player in reach and never bit: it is {doing} at {at:?} ({attacked} steps attacking), the player at {eye:?}");
+        s.finish();
+    }
+
+    /// WHAT CANNOT BITE YOU THROUGH THE DOOR, YOU CANNOT HIT THROUGH IT (BUG-667): the attacker waits
+    /// outside the shipped home's shut front door, the player stands 0.6 m behind it and swings. The
+    /// game offers nothing and nothing is hit; beside it in the garden the same swing lands.
+    #[test]
+    fn you_do_not_hit_an_attacker_through_the_shut_front_door() {
+        let data = std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT")).join("data");
+        let mut s = crate::engine::sim_verbs::Session::boot(&data).expect("the homestead entered with no GPU");
+        let say = |s: &mut crate::engine::sim_verbs::Session, verbs: &str| {
+            let (r, _) = s.handle(&format!("{{\"do\":\"verbs\",\"verbs\":{verbs}}}"));
+            assert_eq!(r["ok"], true, "{r}");
+        };
+        say(&mut s, r#"{"spawn_creature":"0"}"#);
+        s.step_for(0.1);
+        say(&mut s, r#"{"walk":"1","cam":"31.5,1.7,28.0,0,0"}"#);
+        s.step_for(0.1);
+        say(&mut s, r#"{"spawn_creature":"hive_drone,4,attacker"}"#);
+        s.step_for(0.02);
+        say(&mut s, r#"{"walk":"1","cam":"31.5,1.7,34.65,0,-0.75"}"#);
+        s.step_for(6.0);
+        let (e, at) = attacker(&s.state);
+        let its_health = |s: &crate::engine::sim_verbs::Session| s.state.game_world.world.get::<&Health>(e).unwrap().current;
+        let whole = its_health(&s);
+        assert!(at.z < 34.05 && at.distance(Vec3::new(31.5, 0.0, 34.65)) < 2.0, "the test means nothing unless it stands just outside: {at:?}");
+        assert_eq!(s.state.targeted_livestock, None, "the game offers a creature through the shut door");
+        assert_eq!(s.state.gui_state.world_people.livestock_prompt, "");
+        s.state.gui_state.acting.pending_swing = true;
+        s.step_for(1.0);
+        assert_eq!(its_health(&s), whole, "it was hit through the shut door");
+
+        say(&mut s, &format!(r#"{{"walk":"1","cam":"{},1.7,{},3.1416,-0.9"}}"#, at.x, at.z - 1.2));
+        s.step_for(0.1);
+        assert_eq!(s.state.targeted_livestock, Some(e), "beside it in the garden it is the one you face, at {:?}", attacker(&s.state).1);
+        s.state.gui_state.acting.pending_swing = true;
+        s.step_for(0.1);
+        assert!(its_health(&s) < whole, "the swing lands: {}", s.state.gui_state.acting.ability_status);
         s.finish();
     }
 

@@ -4064,6 +4064,12 @@ sized for its 225 m end vaults.
   drawn at start by a worker thread from the same walls, beds, plants and lamps a near plot is drawn
   from, so at night the far side is a town of small lights and glowing greenhouses
   (`drums.ron`'s `far_plots`, `plot_bake.rs`, `plot_floor.rs`, `src/engine/far_plots.rs`).
+- **The deck opens over a shaft** (2026-12-22): the ship's 5 m deck has a hole exactly where the walls of a
+  lift's or a stair's shaft go down through it, one under each near home and one for any shaft built in
+  the editor: four walls that rise through the whole deck and meet are enough, and moving them moves the
+  hole within a second. `crates/humanity-ship/src/ship_gen/shafts.rs`, `ship_gen/shell.rs`
+  (`open_shafts`), docs/design/ship-geometry.md section 9.
+
 - **Light in the shade on the deck** (2026-12-22, rung 3f): house fronts, garden walls and the
   undersides of eaves are lit by the sunlit grass below them and the far side overhead, following the
   hour, where they were near black at noon. A wall under a deep eave is darker than one in the open,
@@ -5994,7 +6000,7 @@ equipment rows: axe 14, spear 15 at 3m, pickaxe 12...) or bare hands (3 dmg);
 offensive abilities cast at the faced creature (v0.760). Wild spawns are data.
 **Attackers that respect walls (2026-12-22, alien invasions rung 1):** aboard, a creature after
 something walks the crowd's paths to it, round walls and furniture and through open doors; a shut
-door keeps it out until somebody opens it, and nothing is bitten through a wall. It moves at its
+door keeps it out until somebody opens it, and nothing is bitten through a wall, nor hit by you through one. It moves at its
 species' own speed, never faster than the player runs, and bites about 1.3 m away (it was 5 m). An
 attacker is one because it was put on the attackers' side, never for its species: the Cheats page's
 "Spawn as an attacker", or a rig's `{"spawn_creature":"hive_drone,6,attacker"}`. Solo only.

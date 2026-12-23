@@ -37,8 +37,36 @@ fn damage_type_key(t: &DamageType) -> &'static str {
     }
 }
 
+/// The creature the player faces, which E tends, F swings at and an ability is cast at: the nearest
+/// living one 0.3 to 4 m from their eye and within about 37 degrees of straight ahead, with nothing
+/// between that a hand does not pass (`blocked`, asked of the point aimed at). A wall or a shut door
+/// hides a creature from the offer and from the hit alike (BUG-667).
+pub fn faced_creature(world: &hecs::World, eye: glam::Vec3, forward: glam::Vec3, blocked: impl Fn(glam::Vec3) -> bool) -> Option<hecs::Entity> {
+    let mut best: Option<(hecs::Entity, f32)> = None;
+    for (e, (c, tf, dead)) in world.query::<(hecs::Entity, (&Creature, &Transform, Option<&Dead>))>().iter() {
+        if dead.is_some() {
+            continue; // corpses are not collect/attack targets
+        }
+        let at = tf.position + glam::Vec3::Y * (c.body_side * 0.8);
+        let to = at - eye;
+        let dist = to.length();
+        // Wider cone than machines: animals are small and moving.
+        if !(0.3..=4.0).contains(&dist) || (to / dist).dot(forward) < 0.8 {
+            continue;
+        }
+        if best.is_none_or(|b| dist < b.1) && !blocked(at) {
+            best = Some((e, dist));
+        }
+    }
+    best.map(|b| b.0)
+}
+
+/// How far past a weapon's or an ability's own reach a target still counts, metres: about half its
+/// body, since both are measured from feet to feet.
+pub(crate) const TARGET_BODY_M: f32 = 0.5;
+
 /// One player melee swing at a target (v0.765): validates the target is a
-/// living creature within `range` of `caster_pos`, queues the kinetic hit on
+/// living creature within `range` of `feet`, the player's own, queues the kinetic hit on
 /// the damage_events channel, and returns the honest status line. Pure over
 /// world + channel so lib.rs's F-key bridge and the tests share one rule. A landed strike is
 /// practice (skills rung 1, docs/design/skills.md section 7: technique, not kills): it trains
@@ -48,7 +76,7 @@ pub fn player_swing(
     world: &mut hecs::World,
     data: &DataStore,
     target: hecs::Entity,
-    caster_pos: glam::Vec3,
+    feet: glam::Vec3,
     weapon_name: &str,
     skill: &str,
     damage: f32,
@@ -64,7 +92,7 @@ pub fn player_swing(
         Ok(t) => t.position,
         Err(_) => return words::t("hud.nothing_in_reach").to_string(),
     };
-    if (target_pos - caster_pos).length() > range + 0.5 {
+    if (target_pos - feet).length() > range + TARGET_BODY_M {
         return words::t("combat.out_of_reach").to_string();
     }
     let target_name = world
@@ -517,6 +545,31 @@ mod tests {
         world.insert_one(hen, Dead::default()).unwrap();
         let msg = player_swing(&mut world, &data, hen, Vec3::new(1.0, 0.0, 0.0), "Axe", "impact_weapons", 14.0, 2.2);
         assert!(msg.contains("Nothing in reach"), "got: {msg}");
+    }
+
+    /// A creature behind a shut door is not offered and so not hit (BUG-667), a nearer one past it
+    /// does not hide one you can reach, and a low fence is reached over. RED with `blocked` never
+    /// asked: the hen behind the door was the one faced.
+    #[test]
+    fn a_creature_behind_a_wall_is_not_the_one_you_face() {
+        use humanity_ship::sight::ReachBlockers;
+        use humanity_ship::wall_collision::WallSegment;
+
+        let mut world = hecs::World::new();
+        let (near, far) = (spawn_hen(&mut world), spawn_hen(&mut world));
+        world.get::<&mut Transform>(near).unwrap().position = Vec3::new(0.0, 0.0, -1.2);
+        world.get::<&mut Transform>(far).unwrap().position = Vec3::new(1.2, 0.0, -1.6);
+        let eye = Vec3::new(0.0, 1.7, 0.0);
+        let forward = Vec3::new(0.3, -1.0, -1.0).normalize();
+        // Across the way to the near one only, 0.6 m off.
+        let across = |y1: f32| [WallSegment { y0: 0.0, y1, ..WallSegment::at_every_height((-0.5, -0.6), (0.35, -0.6), 0.05) }];
+        let faced = |walls: &[WallSegment]| {
+            let here = ReachBlockers { walls, ..Default::default() };
+            faced_creature(&world, eye, forward, |at| here.blocked(eye, at))
+        };
+        assert_eq!(faced(&[]), Some(near), "with nothing between, the nearest");
+        assert_eq!(faced(&across(2.1)), Some(far), "behind a door it is out of reach, and the other is not");
+        assert_eq!(faced(&across(0.6)), Some(near), "over a fence 0.6 m high it is in reach");
     }
 
     /// A combat death of the PLAYER publishes its cause to the same
