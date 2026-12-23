@@ -7857,11 +7857,16 @@ area and the pressure on both sides, in real seconds, and the ring's air comes d
 flaps in the deck that open by themselves. A 16 m2 hole leaves a hall within 5 kPa of the ring; the same hall with
 nothing to feed it would be down to thin air in 33 minutes. A person breathes the hall they stand in, and every hall
 with no hole keeps its ring's air. A data file saved while the game runs keeps the holes. A derelict station uses the same thing with a file of its own: rooms by size, and doors that may no longer work. One function
-makes a hole, and it refuses one that people of the fleet would make in a fleet ship. **Nothing in the game makes a
-hole yet**, a hole is not saved or sent, and the ring itself does not run down (rung 3).
+makes a hole, and it refuses one that people of the fleet would make in a fleet ship.
+In the shared world the server keeps the holes, saves them and tells every game when one is made or patched. The
+ring over a hole loses what goes out of it: 1% of spare air makes it up first, then the pressure falls for the whole
+ring, and new air brings it back once the hole is patched. Colony's card says where the ship is holed, how much goes
+out an hour, how much spare air is left and how long until the air is too thin. **The only cause so far is a drill**
+the world's owner starts (`air.hole`, `air.patch`).
 docs/design/ship-life-support.md section 13.
-- Native: `crates/humanity-systems/src/sealing.rs` (`Sealing`, `Hull`, `Hole`, `SealingSystem`, `air_below`, `wind_m_s`), `src/engine/registries.rs` (loads the ship's parts), `src/engine/sim_boot.rs` (keeps the holes), `src/engine/survival_env.rs` (who breathes it)
-- Data: `data/ship/parts.ron`
+- Native: `crates/humanity-systems/src/sealing.rs` (`Sealing`, `Hull`, `Hole`, `SealingSystem`, `air_below`, `wind_m_s`), `src/engine/registries.rs` (loads the ship's parts), `src/engine/sim_boot.rs` (keeps the holes), `src/engine/survival_env.rs` (who breathes it), `crates/humanity-systems/src/ship_air.rs` (`SpareAir`, `holed`: what the ring loses), `src/engine/ship_air_events.rs` (what the server says), `src/gui/pages/colony.rs` (`hole_readings`)
+- Relay: `src/relay/handlers/ship_air_events.rs` (`air_hole`, `air_patch`), `src/relay/admin/air.rs`
+- Data: `data/ship/parts.ron`, `data/ship/air.ron` (`spare_air`), `data/admin/actions.json` (`air.hole`, `air.patch`)
 - Tests: `crates/humanity-systems/src/sealing_tests.rs`, `src/engine/world_sim_tests.rs` (`a_person_under_the_homes_breathes_the_halls_air`)
 
 ### Which Farm Animals Can Share, and the Ring's Herds (2026-12-22)

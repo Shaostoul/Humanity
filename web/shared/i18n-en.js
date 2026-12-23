@@ -319,7 +319,12 @@ window.HOS_I18N_EN = {
     "air_co2_now": "{{now}} ppm now, {{low}} to {{high}} over the last day",
     "air_each_day": "{{mass}} a day",
     "air_gives_back": "What gives carbon dioxide back",
+    "air_going_out": "Going out",
+    "air_going_out_now": "{{t}} an hour",
     "air_hint": "The air of the ring your home is on: how it stands, and what takes carbon dioxide out of it and puts it in. ppm means parts in a million.",
+    "air_hole_hall": "hangar hall {{n}}",
+    "air_hole_strip": "strip {{n}}",
+    "air_holed": "Holed",
     "air_humidity": "Humidity",
     "air_methane": "Methane",
     "air_next_days": "Next, if nobody mends it: {{line}}. Days until then: about {{n}}.",
@@ -328,8 +333,11 @@ window.HOS_I18N_EN = {
     "air_oxygen": "Oxygen",
     "air_percent": "{{n}}%",
     "air_ppm": "{{n}} ppm",
+    "air_pressure": "Pressure",
+    "air_pressure_now": "{{n}}% of the usual",
     "air_ring": "Ring {{n}}, where your home is",
     "air_share": "{{n}}% of the air",
+    "air_spare": "Spare air left",
     "air_takes_in": "What takes carbon dioxide in",
     "captain": "The captain",
     "captain_empty": "The colony's captain will be shown here, with what they ask of you. Nobody holds the post yet.",
@@ -18424,7 +18432,8 @@ window.HOS_I18N_EN = {
       "co2_watch": "more carbon dioxide than usual",
       "damp": "air damp enough for mould",
       "fog": "fog",
-      "o2_act": "too little oxygen to work safely"
+      "o2_act": "too little oxygen to work safely",
+      "thin": "the spare air used up, so the pressure falls"
     },
     "reason": {
       "animals": "Some of the ring's animals are gone, so less carbon dioxide is given back.",
@@ -18433,11 +18442,13 @@ window.HOS_I18N_EN = {
       "condensers": "Some of the machines that dry the air have stopped, so the plants' water stays in it.",
       "damp": "The air is damp enough for mould to grow.",
       "fog": "The air holds all the water it can, so there is fog and the glass roof drips.",
+      "hole": "There is a hole in the ship, and this ring's air is going out through it.",
       "lights": "Some of the ring's light is out, so its plants take in less carbon dioxide.",
       "o2_low": "There is too little oxygen in the air to work safely.",
       "plants": "Some of the ring's plants are gone, so less carbon dioxide is taken in.",
       "scrubbers": "Some of the backup machines that take out carbon dioxide have stopped. The plants still do that work.",
-      "steady": "The plants take in as much carbon dioxide as the soil, the people and the animals give back."
+      "steady": "The plants take in as much carbon dioxide as the soil, the people and the animals give back.",
+      "thin": "This ring has lost air through a hole, so its pressure is low. New air is filling it again."
     },
     "state": {
       "act": "Act now",

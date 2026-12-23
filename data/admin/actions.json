@@ -122,6 +122,71 @@
       "run": "here"
     },
     {
+      "id": "air.hole",
+      "label": "Make a hole in the ship",
+      "description": "A drill for everyone in the shared world: a square hole to space in one hangar hall, or one strip between the halls, now. The hall thins out in minutes and its ring in days, until you patch it. Nobody's home loses its air at once (docs/design/ship-life-support.md 13.2 says how fast).",
+      "category": "air",
+      "role": "admin",
+      "danger": "caution",
+      "inputs": [
+        {
+          "name": "kind",
+          "label": "In a hangar hall, or a strip between halls",
+          "kind": "choice",
+          "required": true,
+          "choices": [
+            "hall",
+            "strip"
+          ]
+        },
+        {
+          "name": "ring",
+          "label": "Which ring, counted from 1 at the bow",
+          "kind": "number",
+          "required": true,
+          "min": 1
+        },
+        {
+          "name": "number",
+          "label": "Which hall or strip of that ring, counted from 1 at the bow",
+          "kind": "number",
+          "required": true,
+          "min": 1
+        },
+        {
+          "name": "wide",
+          "label": "How wide, in metres",
+          "kind": "choice",
+          "required": true,
+          "choices": [
+            "0.1",
+            "0.5",
+            "1",
+            "4"
+          ]
+        }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "air.patch",
+      "label": "Patch a hole in the ship",
+      "description": "A plate goes over one hole now. The hall fills up again in minutes; what the ring lost comes back from its spare air.",
+      "category": "air",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [
+        {
+          "name": "hole",
+          "label": "Which hole: its number, from the list of what has failed",
+          "kind": "number",
+          "required": true,
+          "min": 1
+        }
+      ],
+      "run": "here"
+    },
+    {
       "id": "alerts.list",
       "label": "List alert channels",
       "description": "The channels alerts go to. Every address and token is shown only by its last few characters; the app never shows them whole again once saved.",

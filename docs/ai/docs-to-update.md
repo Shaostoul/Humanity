@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "A holed ring loses its air, and its spare air makes it up" (ship-life-support.md section 13, rung 3)
+
+What a person sees: in a shared world whose owner starts a drill, Colony's card "The ship's air" says which hangar
+hall or strip is holed, how much air goes out an hour, the pressure, the spare air left, and how many days until the
+air is too thin. New admin actions: "Make a hole in the ship" and "Patch a hole in the ship". New for modders:
+`spare_air` and `act_o2_kpa` in `data/ship/air.ron`. Updated in the commit: ship-life-support.md, FEATURES.md,
+SELF-HOSTING.md, tuning-numbers.md. Out of date: any list of the admin actions.
+
 ### 2026-12-22, a mute covers voice, calls, edits and reactions (BUG-676)
 
 It covered only new lines and direct messages. Updated in the commit: BUGS.md, chat-access.md, the glossary's "Mute" and

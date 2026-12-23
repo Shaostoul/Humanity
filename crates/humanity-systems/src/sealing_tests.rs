@@ -11,6 +11,8 @@ fn hull(parts: &str) -> Hull {
     Hull::of(&HullData::parse(&format!("(fleet: false, parts: [{parts}])")).expect("it parses")).expect("a hull")
 }
 
+const NOW: Now = Now { day: 0.0, clock_speed: 1.0 };
+
 fn with_hull(id: &str, h: Hull) -> Sealing {
     let mut s = Sealing::default();
     s.put(id, h);
@@ -33,7 +35,7 @@ fn at_rest(s: &Sealing, hull: &str) -> bool {
 /// Real seconds until a shut room of `m3` with a hole of `m2` to space is down to `to_kpa`.
 fn seconds_to(m3: f64, m2: f64, to_kpa: f64) -> f64 {
     let mut s = with_hull("wreck", hull(&format!("(id: \"room\", size: M3({m3:?}))")));
-    s.open("wreck", "room", SPACE, m2, Cause::Raid, 0.0).expect("a hole");
+    s.open("wreck", "room", SPACE, m2, Cause::Raid, NOW).expect("a hole");
     let step = 0.00001 * m3 / m2;
     let mut t = 0.0;
     while kpa(&s, "wreck", "room") > to_kpa {
@@ -112,7 +114,7 @@ fn a_holed_hall_stays_near_its_rings_air() {
     let full = f64::from(SEA_LEVEL_KPA);
     let after = |part: &str, m2: f64| {
         let mut s = with_hull(SHIP, ship());
-        let id = s.open(SHIP, part, SPACE, m2, Cause::Attack, 0.0).expect("a hole");
+        let id = s.open(SHIP, part, SPACE, m2, Cause::Attack, NOW).expect("a hole");
         for _ in 0..1800 {
             s.step(4.0);
         }
@@ -138,13 +140,36 @@ fn a_holed_hall_stays_near_its_rings_air() {
     let mut alone = ship();
     alone.openings.clear();
     let mut s = with_hull(SHIP, alone);
-    s.open(SHIP, "hall-1-18", SPACE, 16.0, Cause::Debris, 0.0).unwrap();
+    s.open(SHIP, "hall-1-18", SPACE, 16.0, Cause::Debris, NOW).unwrap();
     let mut t = 0.0_f64;
     while kpa(&s, SHIP, "hall-1-18") > 70.0 {
         s.step(1.0);
         t += 1.0;
     }
     assert!((t / 60.0 - 33.2).abs() < 0.5, "unfed, {} min to 70 kPa", t / 60.0);
+}
+
+/// WHAT A HOLED HALL DRAWS FROM ITS RING, worked out in one go, is what the hall comes to when it is let run: the
+/// ring's own loss goes by it. Seen red 2026-12-22 with the flaps left out of the sum: "100 m2 in
+/// hall-2-5: 0.9368835290958248 of its ring's when run, 0.6614788588172509 by the sum". And the first time it ran, by
+/// a real fault in the run: "16 m2 in strip-1-9: 0.9719537718388136 of its ring's when run, 0.9761298663503499".
+#[test]
+fn a_settled_halls_pressure_is_the_one_it_comes_to() {
+    let full = f64::from(SEA_LEVEL_KPA);
+    for (part, m2) in [("hall-2-5", 1.0), ("hall-2-5", 16.0), ("hall-2-5", 100.0), ("strip-1-9", 16.0), ("strip-1-9", 200.0)] {
+        let mut s = with_hull(SHIP, ship());
+        s.open(SHIP, part, SPACE, m2, Cause::Debris, NOW).unwrap();
+        for _ in 0..3600 {
+            s.step(4.0);
+        }
+        let (ran, sum) = (kpa(&s, SHIP, part) / full, s.hull(SHIP).unwrap().share_left(part, m2, full));
+        assert!((ran - sum).abs() < 0.002, "{m2} m2 in {part}: {ran} of its ring's when run, {sum} by the sum");
+    }
+    let h = ship();
+    assert_eq!((h.share_left("ring-1", 16.0, full), h.ring_of("hall-2-5"), h.ring_of("nowhere")), (1.0, Some(1), None));
+    let mut shut = ship();
+    shut.openings.clear();
+    assert!(shut.share_left("hall-2-5", 1.0, full) < 1.0e-9, "nothing feeds it, so it draws nothing");
 }
 
 /// ROOMS AND DOORS, as a derelict has them: a shut door keeps one room's air when the next is holed; opened,
@@ -159,7 +184,7 @@ fn doors_keep_rooms_apart_and_no_air_is_made_or_lost() {
         ))
     };
     let mut s = with_hull("wreck", rooms(true));
-    s.open("wreck", "lock", SPACE, 2.0, Cause::Raid, 0.0).unwrap();
+    s.open("wreck", "lock", SPACE, 2.0, Cause::Raid, NOW).unwrap();
     for _ in 0..600 {
         s.step(1.0 / 60.0);
     }
@@ -205,7 +230,7 @@ fn doors_keep_rooms_apart_and_no_air_is_made_or_lost() {
 fn the_air_goes_as_fast_whatever_the_step() {
     let after = |m2: f64, seconds: f64, step: f64| {
         let mut s = with_hull("wreck", hull("(id: \"lock\", size: M3(50.0), openings: [(to: \"hall\", area_m2: 2.0, kind: Door(open: true, works: true))]), (id: \"hall\", size: M3(1000.0))"));
-        s.open("wreck", "lock", SPACE, m2, Cause::Raid, 0.0).unwrap();
+        s.open("wreck", "lock", SPACE, m2, Cause::Raid, NOW).unwrap();
         for _ in 0..(seconds / step).round() as u32 {
             s.step(step);
         }
@@ -224,7 +249,7 @@ fn the_air_goes_as_fast_whatever_the_step() {
     // Fed from the ring as fast as it leaks, a hall or a strip settles where it does at any step.
     let settled = |part: &str, m2: f64, step: f64| {
         let mut s = with_hull(SHIP, ship());
-        s.open(SHIP, part, SPACE, m2, Cause::Attack, 0.0).unwrap();
+        s.open(SHIP, part, SPACE, m2, Cause::Attack, NOW).unwrap();
         for _ in 0..(7200.0 / step) as u32 {
             s.step(step);
         }
@@ -243,7 +268,7 @@ fn the_air_goes_as_fast_whatever_the_step() {
 #[test]
 fn only_the_holed_hall_leaves_its_rings_air() {
     let mut s = with_hull(SHIP, ship());
-    let id = s.open(SHIP, "hall-1-18", SPACE, 1.0, Cause::Attack, 0.0).unwrap();
+    let id = s.open(SHIP, "hall-1-18", SPACE, 1.0, Cause::Attack, NOW).unwrap();
     s.step(1.0);
     let evening = Air::at(f64::from(SEA_LEVEL_KPA), 20.9, 900.0);
     let h = s.hulls.get_mut(SHIP).unwrap();
@@ -258,7 +283,7 @@ fn only_the_holed_hall_leaves_its_rings_air() {
     assert!(holed.co2_kpa < 0.7 * evening.co2_kpa, "a second of the ring's air in ten million m3: {holed:?}");
     // One between two halls puts both on their own.
     s.mend(id, 1.0);
-    s.open(SHIP, "hall-1-3", "strip-1-3", 1.0, Cause::Debris, 1.0).unwrap();
+    s.open(SHIP, "hall-1-3", "strip-1-3", 1.0, Cause::Debris, NOW).unwrap();
     s.step(1.0);
     let own = |s: &Sealing, part: &str| s.hull(SHIP).unwrap().parts.iter().any(|p| p.id == part && !p.still);
     assert!(own(&s, "hall-1-3") && own(&s, "strip-1-3") && !own(&s, "hall-1-4"));
@@ -270,10 +295,10 @@ fn only_the_holed_hall_leaves_its_rings_air() {
 fn the_fleet_does_not_hole_its_own() {
     let mut s = with_hull(SHIP, ship());
     s.put("wreck", hull("(id: \"room\", size: M3(50.0))"));
-    assert_eq!(s.open(SHIP, "hall-1-1", SPACE, 1.0, Cause::Raid, 0.0), Err(NoHole::OurOwn));
-    assert_eq!(s.open("wreck", "room", SPACE, 1.0, Cause::Raid, 0.0), Ok(1));
+    assert_eq!(s.open(SHIP, "hall-1-1", SPACE, 1.0, Cause::Raid, NOW), Err(NoHole::OurOwn));
+    assert_eq!(s.open("wreck", "room", SPACE, 1.0, Cause::Raid, NOW), Ok(1));
     for (i, cause) in [Cause::Attack, Cause::Debris, Cause::Accident].into_iter().enumerate() {
-        assert_eq!(s.open(SHIP, "hall-1-1", SPACE, 1.0, cause, 5.0), Ok(2 + i as u32));
+        assert_eq!(s.open(SHIP, "hall-1-1", SPACE, 1.0, cause, NOW), Ok(2 + i as u32));
     }
     for (hull, part, to, m2, why) in [
         (SHIP, "hall-9-1", SPACE, 1.0, NoHole::NoSuchPart),
@@ -283,7 +308,7 @@ fn the_fleet_does_not_hole_its_own() {
         ("wreck", "room", SPACE, 0.0, NoHole::NoSize),
         ("wreck", "room", SPACE, f64::NAN, NoHole::NoSize),
     ] {
-        assert_eq!(s.open(hull, part, to, m2, Cause::Attack, 0.0), Err(why), "{m2} m2 from '{part}' to '{to}' of {hull}");
+        assert_eq!(s.open(hull, part, to, m2, Cause::Attack, NOW), Err(why), "{m2} m2 from '{part}' to '{to}' of {hull}");
     }
     s.take_away("wreck");
     assert!(s.hull("wreck").is_none() && s.holes.len() == 3, "its holes go with it");
@@ -318,7 +343,7 @@ fn a_hole_stays_while_the_ships_files_are_read_again() {
     let whole = air_below(&data, below).expect("the hall's air");
     assert!((whole.pressure_kpa - SEA_LEVEL_KPA).abs() < 0.01 && (whole.o2_pct - 20.95).abs() < 0.01, "{whole:?}");
     assert_eq!(air_below(&data, above), None, "the street over it");
-    with(&data, |s| s.open(SHIP, "hall-1-18", SPACE, 100.0, Cause::Attack, 0.0)).unwrap().unwrap();
+    with(&data, |s| s.open(SHIP, "hall-1-18", SPACE, 100.0, Cause::Attack, NOW)).unwrap().unwrap();
     let mut world = hecs::World::new();
     for _ in 0..600 {
         SealingSystem.tick(&mut world, 1.0, &data);
@@ -338,7 +363,7 @@ fn a_hole_stays_while_the_ships_files_are_read_again() {
 #[test]
 fn one_hole_costs_little() {
     let mut s = with_hull(SHIP, ship());
-    s.open(SHIP, "hall-1-18", SPACE, 16.0, Cause::Attack, 0.0).unwrap();
+    s.open(SHIP, "hall-1-18", SPACE, 16.0, Cause::Attack, NOW).unwrap();
     let start = std::time::Instant::now();
     for _ in 0..1000 {
         s.step(1.0 / 60.0);
@@ -346,6 +371,29 @@ fn one_hole_costs_little() {
     let us = start.elapsed().as_secs_f64() * 1000.0;
     println!("one hole in the ship: {us:.0} microseconds a tick, unoptimised");
     assert!(us < 5000.0, "{us} microseconds a tick");
+}
+
+/// A STATION OF A HUNDRED ROOMS: every one opens off one corridor by a door, and the corridor is holed. They empty
+/// together, the last as fast as the first, and nothing is lost but what the hole let out. Prints what a tick costs,
+/// held loosely for a busy computer. Seen red 2026-12-22 with each room worked out as if the corridor held
+/// nothing: "97.66221849433396, 99.90980732665042 and 99.90980732665042 kPa".
+#[test]
+fn a_station_of_a_hundred_rooms_is_quick() {
+    let rooms: String = (0..100).map(|i| format!("(id: \"room-{i}\", size: M3(60.0), openings: [(to: \"corridor\", area_m2: 2.0, kind: Door(open: true, works: true))]),")).collect();
+    let mut s = with_hull("station", hull(&format!("(id: \"corridor\", size: M3(900.0)), {rooms}")));
+    s.open("station", "corridor", SPACE, 1.0, Cause::Debris, NOW).unwrap();
+    let start = std::time::Instant::now();
+    for _ in 0..60 {
+        s.step(1.0 / 60.0);
+    }
+    let ms = start.elapsed().as_secs_f64() * 1000.0 / 60.0;
+    println!("a hundred rooms and a corridor: {ms:.2} ms a tick, unoptimised");
+    let (hall, near, far) = (kpa(&s, "station", "corridor"), kpa(&s, "station", "room-0"), kpa(&s, "station", "room-99"));
+    let left = (hall * 900.0 + (0..100).map(|i| kpa(&s, "station", &format!("room-{i}")) * 60.0).sum::<f64>()) / 6900.0 / f64::from(SEA_LEVEL_KPA);
+    // One second of 119 m3 a second out of 6,900.
+    // Through a door of 2 m2 a room keeps up with the corridor to a few pascals.
+    assert!((near - far).abs() < 1.0e-9 && (0.0..0.05).contains(&(near - hall)) && (left - 0.983).abs() < 0.001, "{hall}, {near} and {far} kPa, {left} of the air left");
+    assert!(ms < 500.0, "{ms} ms a tick");
 }
 
 /// A file that would give nonsense is refused, with a word about why.
@@ -359,9 +407,11 @@ fn a_bad_parts_file_is_refused() {
     let lost = HullData::parse("(fleet: false, parts: [(id: \"a\", size: M3(1.0), openings: [(to: \"b\", area_m2: 1.0, kind: Open)])])").unwrap();
     assert!(Hull::of(&lost).unwrap_err().contains("opens to 'b'"));
     // One that reads well and could not be the ship's: said, and the one built in used.
-    let edited = crate::crossing_tests::EditedShip::new(PARTS_FILE, "to: \"ring\"", "to: \"strip\"");
-    let (hull, report) = humanity_core::embedded_data::reporting(|| Hull::of_ship(&edited.0));
-    assert!(hull.is_ok_and(|h| h == ship()));
-    let said = report.refused.iter().find(|(file, _)| file == PARTS_FILE).map(|(_, why)| why.as_str());
-    assert!(said.is_some_and(|s| s.contains("part 'hall' opens to 'strip'")), "{said:?}");
+    for to in ["strip", ""] {
+        let edited = crate::crossing_tests::EditedShip::new(PARTS_FILE, "to: \"ring\"", &format!("to: \"{to}\""));
+        let (hull, report) = humanity_core::embedded_data::reporting(|| Hull::of_ship(&edited.0));
+        assert!(hull.is_ok_and(|h| h == ship()));
+        let said = report.refused.iter().find(|(file, _)| file == PARTS_FILE).map(|(_, why)| why.as_str());
+        assert!(said.is_some_and(|s| s.contains(&format!("part 'hall' opens to '{to}'"))), "{said:?}");
+    }
 }

@@ -17,12 +17,12 @@
 //! ring's plants and people make of it (`Part::still`).
 //!
 //! CLOCKS. A room empties in real seconds, whatever the game clock's speed: a person has to get out of
-//! it. A ring's own air is `ship_air`'s, on the game clock; what it loses through a hole is the next
-//! rung's, so a ring here is a place without end.
+//! it. A ring's own air is `ship_air`'s, on the game clock, and it goes down by what the holes under it
+//! draw (`Hull::share_left`); here it is a place without end.
 //!
 //! COST. While every hull is whole and still, reading the two rings' air. With a hole open, the flow through
-//! what touches the parts it disturbs, each tick; the tests print what that costs. Nothing is sent yet: the server keeps the
-//! holes from the next rung on, a few dozen bytes each, when they change.
+//! what touches the parts it disturbs, each tick; the tests print what that costs. A shared world's server
+//! keeps its ship's holes and sends the list when it changes (`set_ship_holes`), about 150 bytes each.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -335,8 +335,7 @@ impl Hull {
                     for o in &row.openings {
                         let to = match o.to.as_str() {
                             RING => over,
-                            SPACE => 0,
-                            other => return Err(format!("part '{}' opens to '{other}': the ship's parts open to \"{RING}\" or to space", row.id)),
+                            other => return Err(format!("part '{}' opens to '{other}': the ship's parts open to \"{RING}\" only", row.id)),
                         };
                         // How many there are goes by the part's length along the ring.
                         let share = (b - a) / bands.iter().map(|(a, b)| b - a).sum::<f64>();
@@ -375,6 +374,42 @@ impl Hull {
         self.bands.iter().find(|b| within(p.x, b.along) && within(out, b.out)).map(|b| b.part)
     }
 
+    /// The ring over `part`, counted from 0 at the bow; None in space, or on another hull.
+    pub fn ring_of(&self, part: &str) -> Option<usize> {
+        self.parts[self.part(part)?].ring
+    }
+
+    /// The pressure in `part` as a share of its ring's `kpa`, once holes of `m2` to space in it have settled (13.3
+    /// of the design: a hall does in minutes, its ring in days). 1 for the ring itself.
+    pub fn share_left(&self, part: &str, m2: f64, kpa: f64) -> f64 {
+        let Some(i) = self.part(part) else { return 0.0 };
+        if self.parts[i].m3.is_infinite() {
+            return 1.0;
+        }
+        let over: Vec<&Opening> = self.openings.iter().filter(|o| o.from == i && o.to != 0 && self.parts[o.to].m3.is_infinite()).collect();
+        // What comes in from the ring with the part at the share `x`, as m2 of hole straight out of the ring.
+        let fed = |x: f64| {
+            let under = kpa * (1.0 - x);
+            let open = |o: &Opening| match o.kind {
+                Kind::Open | Kind::Door { open: true, .. } => o.m2,
+                Kind::Door { .. } => 0.0,
+                Kind::Flap { opens_at_kpa: a, wide_at_kpa: b } => o.m2 * ((under - a) / (b - a)).clamp(0.0, 1.0),
+            };
+            flow_share(x) * over.iter().copied().map(open).sum::<f64>()
+        };
+        // The more is in it the less comes in and the more goes out, so there is one place they meet.
+        let (mut low, mut high) = (0.0, 1.0);
+        for _ in 0..30 {
+            let x = 0.5 * (low + high);
+            if fed(x) > m2 * x {
+                low = x;
+            } else {
+                high = x;
+            }
+        }
+        low
+    }
+
     /// The air in part `i` now: its own, or its ring's while it is at rest under one.
     fn air_of(&self, i: usize) -> Air {
         let own = &self.parts[i];
@@ -392,7 +427,7 @@ impl Hull {
 
     /// Everything that lets air through now, and this hull's open holes; but nothing between a part at rest and
     /// its ring, whose air it has.
-    fn ways(&self, holes: &[Hole]) -> Vec<Way> {
+    fn ways(&self, holes: &[&Hole]) -> Vec<Way> {
         let follows = |i: usize| self.parts[i].still && self.parts[i].ring.is_some();
         let mut ways: Vec<Way> = self
             .openings
@@ -426,7 +461,9 @@ impl Hull {
         let slices = (seconds / (SLICE * quickest)).ceil().clamp(1.0, SLICES);
         let step = seconds / slices;
         // One equation for each part whose pressure can move; a ring's and space's stay as they are.
-        let moving: Vec<usize> = (0..n).filter(|&i| wide[i] > 0.0 && self.parts[i].m3.is_finite()).collect();
+        // The ones with the fewest ways come first, which keeps the sum short in a station of a hundred rooms.
+        let mut moving: Vec<usize> = (0..n).filter(|&i| wide[i] > 0.0 && self.parts[i].m3.is_finite()).collect();
+        moving.sort_by_key(|&i| ways.iter().filter(|w| w.0 == i || w.1 == i).count());
         let row: Vec<Option<usize>> = (0..n).map(|i| moving.iter().position(|&m| m == i)).collect();
         let last = moving.len();
         let mut eq = vec![vec![0.0f64; last + 1]; last];
@@ -488,7 +525,7 @@ impl Hull {
     }
 
     /// `seconds` with `holes` open in it.
-    fn step(&mut self, holes: &[Hole], seconds: f64) {
+    fn step(&mut self, holes: &[&Hole], seconds: f64) {
         let holed: Vec<usize> = holes.iter().flat_map(|h| [self.part(&h.part), self.part(&h.to)]).flatten().collect();
         for &i in &holed {
             self.disturb(i);
@@ -510,14 +547,18 @@ impl Hull {
 /// Solve `eq`, each row its numbers and then what they come to; the answers are left in the last column. In each
 /// row its own number is the largest, so none has to change places.
 fn solve(eq: &mut [Vec<f64>]) {
-    for i in 0..eq.len() {
-        let own = eq[i][i];
-        eq[i].iter_mut().for_each(|v| *v /= own);
-        let lead = eq[i].clone();
-        for (_, r) in eq.iter_mut().enumerate().filter(|(j, r)| *j != i && r[i] != 0.0) {
-            let times = r[i];
-            r.iter_mut().zip(&lead).for_each(|(v, l)| *v -= times * l);
+    let last = eq.len();
+    for i in 0..last {
+        let (done, below) = eq.split_at_mut(i + 1);
+        let own = &done[i];
+        for r in below.iter_mut().filter(|r| r[i] != 0.0) {
+            let times = r[i] / own[i];
+            r[i..].iter_mut().zip(&own[i..]).for_each(|(v, o)| *v -= times * o);
         }
+    }
+    for i in (0..last).rev() {
+        let known: f64 = (i + 1..last).map(|j| eq[i][j] * eq[j][last]).sum();
+        eq[i][last] = (eq[i][last] - known) / eq[i][i];
     }
 }
 
@@ -547,7 +588,55 @@ pub struct Hole {
     /// The day of the game clock it began on, and the day it was mended, as the ring's other failures
     /// have them (`ship_air::AirEvent`).
     pub began: f64,
+    /// The clock's speed, game seconds a real second, from each day on: the first when it was made, and one more for
+    /// each time the speed changed while it was open. A hole lets out so much a real second, and a ring's air goes
+    /// by the clock, so every game works out the same loss from these.
+    pub speeds: Vec<(f64, f64)>,
     pub mended: Option<f64>,
+}
+
+impl Hole {
+    /// The share of `from..to`, days on the clock, it stood open; and the same with each stretch divided by the
+    /// clock's speed in it, which is how much of it was real time.
+    pub fn open_share(&self, from: f64, to: f64) -> (f64, f64) {
+        let shut = self.mended.unwrap_or(f64::INFINITY).min(to);
+        let mut open = (0.0, 0.0);
+        for (i, &(since, speed)) in self.speeds.iter().enumerate() {
+            let until = self.speeds.get(i + 1).map_or(shut, |next| next.0.min(shut));
+            let share = ((until - since.max(from)) / (to - from)).clamp(0.0, 1.0);
+            open = (open.0 + share, open.1 + share / speed);
+        }
+        open
+    }
+
+    /// The same as it stands: whole while it is open, nothing once it is mended.
+    pub fn open_now(&self) -> (f64, f64) {
+        match (self.mended, self.speeds.last()) {
+            (None, Some(&(_, speed))) => (1.0, 1.0 / speed),
+            _ => (0.0, 0.0),
+        }
+    }
+
+    /// The clock runs at `now`'s speed from `now` on. True when that is news to an open hole.
+    pub fn clock_runs(&mut self, now: Now) -> bool {
+        let news = self.mended.is_none() && self.speeds.last().is_some_and(|s| s.1 != now.clock_speed);
+        if news {
+            self.speeds.push((now.day, now.clock_speed));
+        }
+        news
+    }
+
+    /// Whether every number in it can be worked with: one that came from a server may be anything.
+    pub fn makes_sense(&self) -> bool {
+        self.m2 > 0.0 && self.m2.is_finite() && !self.speeds.is_empty() && self.speeds.iter().all(|s| s.0.is_finite() && (0.01..=1.0e6).contains(&s.1))
+    }
+}
+
+/// When something is done: the day of the game clock, and the clock's speed (game seconds a real second).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Now {
+    pub day: f64,
+    pub clock_speed: f64,
 }
 
 /// Why no hole was made.
@@ -559,6 +648,8 @@ pub enum NoHole {
     NoSuchPart,
     /// A hole has to have a size.
     NoSize,
+    /// The world keeps no more at once.
+    TooMany,
 }
 
 /// Every hull whose air is followed, and the holes in them.
@@ -603,7 +694,7 @@ impl Sealing {
 
     /// Make a hole of `m2` in `part`, open to `to`. THE ONE WAY a hole is made: a hull of the fleet's
     /// refuses one its own people would make (docs/design/alien-invasions.md 4.1).
-    pub fn open(&mut self, hull: &str, part: &str, to: &str, m2: f64, cause: Cause, today: f64) -> Result<u32, NoHole> {
+    pub fn open(&mut self, hull: &str, part: &str, to: &str, m2: f64, cause: Cause, now: Now) -> Result<u32, NoHole> {
         let h = self.hulls.get(hull).ok_or(NoHole::NoSuchPart)?;
         if h.fleet && cause == Cause::Raid {
             return Err(NoHole::OurOwn);
@@ -616,7 +707,7 @@ impl Sealing {
         }
         self.last += 1;
         let (hull, part, to) = (hull.to_string(), part.to_string(), to.to_string());
-        self.holes.push(Hole { id: self.last, hull, part, to, m2, cause, began: today, mended: None });
+        self.holes.push(Hole { id: self.last, hull, part, to, m2, cause, began: now.day, speeds: vec![(now.day, now.clock_speed.max(0.01))], mended: None });
         Ok(self.last)
     }
 
@@ -625,6 +716,16 @@ impl Sealing {
         let Some(h) = self.holes.iter_mut().find(|h| h.id == id && h.mended.is_none()) else { return false };
         h.mended = Some(today);
         true
+    }
+
+    /// Take `holes` as all of the ship's: what its world's server keeps, or a save.
+    pub fn set_ship_holes(&mut self, holes: Vec<Hole>) {
+        if self.holes.iter().filter(|h| h.hull == SHIP).eq(&holes) {
+            return;
+        }
+        self.last = holes.iter().map(|h| h.id).max().unwrap_or(0).max(self.last);
+        self.holes.retain(|h| h.hull != SHIP);
+        self.holes.extend(holes);
     }
 
     /// Open or shut every door between two parts. False when there is none, or none that works.
@@ -651,7 +752,7 @@ impl Sealing {
             return;
         }
         for (id, h) in &mut self.hulls {
-            let holes: Vec<Hole> = self.holes.iter().filter(|x| x.hull == *id && x.mended.is_none()).cloned().collect();
+            let holes: Vec<&Hole> = self.holes.iter().filter(|x| x.hull == *id && x.mended.is_none()).collect();
             h.step(&holes, seconds);
         }
     }
@@ -662,6 +763,15 @@ impl Sealing {
 /// Put an empty state in the store at boot, before the world runs.
 pub fn register(store: &mut DataStore) {
     store.insert(STATE_KEY, Mutex::new(Sealing::default()));
+}
+
+/// The ship's own holes, open and mended, when they are not `known`; None when nothing is new.
+pub fn ship_holes_unless(data: &DataStore, known: &[Hole]) -> Option<Vec<Hole>> {
+    with(data, |s| {
+        let ship = || s.holes.iter().filter(|h| h.hull == SHIP);
+        (!ship().eq(known)).then(|| ship().cloned().collect())
+    })
+    .flatten()
 }
 
 /// Do `f` to the hulls, the ship's as its files were last read. None where none are followed.
@@ -700,12 +810,12 @@ pub fn air_below(data: &DataStore, pos: glam::DVec3) -> Option<BreathedAir> {
 
 fn breathed(data: &DataStore, air: Air, ring: Option<usize>) -> BreathedAir {
     let base = humanity_core::ecs::components::EnvironmentContext::default();
-    let (temp_c, humidity) = ring.and_then(|r| ship_air::ring_air(data, r)).map_or((base.ambient_temp_c, base.relative_humidity), |a| (a.temp_c, a.humidity));
+    let (temp_c, humidity, over) = ring.and_then(|r| ship_air::ring_air(data, r)).map_or((base.ambient_temp_c, base.relative_humidity, SEA_LEVEL_KPA), |a| (a.temp_c, a.humidity, a.pressure_kpa));
     let kpa = air.pressure_kpa();
     let share = |of: f64| if kpa > 0.0 { of / kpa } else { 0.0 };
     BreathedAir {
         temp_c,
-        humidity: humidity * (kpa as f32 / SEA_LEVEL_KPA).min(1.0),
+        humidity: if over > 0.0 { humidity * (kpa as f32 / over).min(1.0) } else { 0.0 },
         pressure_kpa: kpa as f32,
         o2_pct: (share(air.o2_kpa) * 100.0) as f32,
         co2_ppm: (share(air.co2_kpa) * 1.0e6) as f32,

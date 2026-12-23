@@ -16,7 +16,7 @@
     //   id         its name: the parts are hall-1-18 (ring 1, the 18th hall from the bow) and so on
     //   size       Halls: every hangar hall, as big as the ship's plan makes it. Strips: every works strip
     //              between two halls, under the homes' backs.
-    //   openings   what lets air through between it and the ring over it ("ring"), or space (""):
+    //   openings   what lets air through between it and the ring over it ("ring"):
     //     area_m2  one opening's size, square metres
     //     each     how many there are: One in the part, one for each Home over it, or one for each Ramp
     //              that comes down into it from the homes

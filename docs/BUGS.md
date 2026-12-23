@@ -10916,3 +10916,10 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   the change.
 - **Not covered**: a muted person may still change their name, their profile and their status text, which are looked at
   one person at a time and which a moderator can report on or release. A file they publish waits on their role.
+
+## BUG-677: a failure in the ship's air could be on Colony's card up to a quarter of an hour late (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the design lane's reviewer, reading the next step (holes that empty a ring). Read in the code, then shown by a test. Not reported by a person.
+- **Cause**: the ring's air is worked out on the quarter hours of the world's clock, and the card took what was working from the start of the current one (`ShipAirModel::run`, `crates/humanity-systems/src/ship_air.rs`). A drill started ten minutes into a quarter hour said nothing for five more, and one that was over went on being warned of. On a server at its ordinary speed those are real minutes.
+- **Fix**: the card counts what has failed, been mended, holed or patched up to now; only the air itself waits for the quarter hour.
+- **Tests**: `what_happens_inside_a_quarter_hour_is_known_at_once` (`crates/humanity-systems/src/ship_air_tests.rs`), seen failing first.

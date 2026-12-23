@@ -25,7 +25,7 @@ use std::sync::OnceLock;
 
 use serde::Deserialize;
 
-use humanity_core::ecs::components::{Controllable, Dead, EnvironmentContext, StatusEffects};
+use humanity_core::ecs::components::{Controllable, Dead, EnvironmentContext, StatusEffects, SEA_LEVEL_KPA};
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 
@@ -177,7 +177,9 @@ impl System for BadAirSystem {
     fn tick(&mut self, world: &mut hecs::World, dt: f32, data: &DataStore) {
         let d = numbers(data);
         let env = data.get::<EnvironmentContext>("environment_context").cloned().unwrap_or_default();
-        let (co2, o2, now) = (f64::from(env.co2_ppm), f64::from(env.o2_kpa()), crate::time::elapsed_now(data));
+        // Carbon dioxide too is counted by its own pressure: as the parts in a million that would be it at sea level.
+        let co2 = f64::from(env.co2_ppm) * f64::from(env.pressure_kpa / SEA_LEVEL_KPA);
+        let (o2, now) = (f64::from(env.o2_kpa()), crate::time::elapsed_now(data));
         let realistic = crate::life_support::is_realistic(data);
         for (effects, _, dead) in world.query_mut::<(&mut StatusEffects, &Controllable, Option<&Dead>)>() {
             if dead.is_some() {
