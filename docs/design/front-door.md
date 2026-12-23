@@ -416,8 +416,9 @@ longer depends on either.
   the main schema batch as a new table (no ALTER, so BUG-046's order rule is not in play);
   `migration-guard` reviews it.
 - **The search** reads, on the first key and never on load: the How-to index (12.9 KB), the
-  planned list (10.1 KB), the Library's manifest (66 KB, titles and tags) and the plain-words file
-  (`data/front_door/search_words.json`, section 7.4), about 90 KB; never the Library's 9.5 MB full-text index.
+  planned list (10.1 KB), the Library's manifest (66 KB, titles and tags), the plain-words file
+  (`data/front_door/search_words.json`, section 7.4) and the tables it names (since 2026-12-22 the plants'
+  names, `data/plants.csv`, 72 KB), about 160 KB; never the Library's 9.5 MB full-text index.
   "Search the whole Library" hands the words to `/library?q=`, which the Library page has to learn
   to read (it opens on `#slug` only today).
 - **No third party:** the front door asks nothing of GitHub or any other site, so no visitor's
@@ -440,9 +441,10 @@ built in egui and mirrored, not the other way round.
   signatures itself in its updater, so its card can say Signed from its own check.
 - **No chat slice on either** (section 4). Talking stays in the chat, and on the desktop in the
   chat footer (desktop only, answer 4).
-- **The search:** the same plain-words file and the same matching, in the desktop's How-to page
-  (`src/how_to/view.rs`) and the website's, held to one fixture of queries and expected guides by
-  both apps' tests, the way the how-to checkers share `tests/fixtures/how_to/broken.json`.
+- **The search:** the same plain-words file and the same matching, in the desktop's Library and
+  How-to page and the website's, held to one fixture of queries and expected guides by both apps'
+  tests, the way the how-to checkers share `tests/fixtures/how_to/broken.json` (built 2026-12-22,
+  section 7.4).
 - **"What brought you here?"** is the website's alone so far (checked against the code 2026-12-22: nothing
   in `src/` reads `goals.json`), so taking the button away changed nothing on the desktop. The goals file and its
   words (`front_door.goal_*`) are ready for it: on the desktop the question can be the first card of the first minutes (`src/gui/first_minutes.rs`), the quest
@@ -481,6 +483,9 @@ shows at once, on the same page:
 
 - one sentence of answer, and **one** first thing to open (a How-to, a Library guide or a page),
   with no sign-up for any of them;
+- where the same words bring a second kind of person, a second line under it for them (`also` in
+  `goals.json`, 2026-12-22): Grow food answers someone starting out, and "Already have a plant that
+  looks sick?" the one whose basil is dying. It opens a guide at the section that helps;
 - **then, step by step:** the matching quest chain from `data/onboarding/quests.json` with "Step 1
   of 4", its meter and its next step, sharing the Onboarding page's progress
   (`humanity_quest_progress`), so a tick in either place is a tick in both;
@@ -532,6 +537,41 @@ types). A phrase of a row is found anywhere in a Chinese question, since it has 
 first. Its rows were read by a second reader for the same rule: "frostbite" and "hypothermia" are two rows,
 and so are "power cut" and "tripped breaker". `scripts/tests/front-door-web.test.js` 7b types each
 example the search box itself gives, in every language with a list of its own, and each must find a guide.
+
+**A sick plant, and every search (2026-12-22).** A visitor's basil was dying, and "basil dying", "my basil
+is dying", "basil" and "plant dying" found no guide. Four things were missing:
+
+- **A name stands for what it is.** `names` in `search_words.json` lists tables whose rows' names
+  mean something else too: every plant in `data/plants.csv` (its English name, its name in the
+  person's language, and their plurals) also finds what "my plant" finds. No list of plants is typed
+  by hand, so a plant added to the table is found the same day.
+- **A guide says what it answers.** `search` on a document in `data/library/catalog.json`: lines of
+  what someone who needs it would type, in English, separated by `;`. A guide whose one line holds
+  everything typed comes before one that holds it in pieces.
+- **A word matches only where a word begins:** "seal" finds "seals", and "rice" no longer finds
+  "price" nor "peas" "appears". Chinese and Japanese are matched anywhere, having no spaces.
+- **One matching for every search:** `web/shared/plain-words.js` serves the front page, the
+  website's Library and its How-to page, and `crates/humanity-core/src/plain_words.rs` the desktop's
+  Library (`src/gui/pages/library/search.rs`) and How-to page (`src/how_to/view.rs`). Until then the
+  desktop's Library looked for the whole question standing in a document word for word. In the
+  Library the title counts most, then `search`, the headings, the tags and the text, and a result
+  opens at the section that answers the most of what was typed.
+
+The examples live in `tests/fixtures/plain-search-cases.json`, one list for all five searches. When
+someone's words find nothing, add them there first and see them fail. Another language's examples are
+`plain-search-cases.<code>.json` beside it (Chinese has them), tried with both ways of cutting. The one difference between
+the twins: the browser cuts a Chinese question into words, and the desktop cuts out the small words
+and looks for what stands between them (`text_find.rs` says why it carries no word cutter).
+
+**Words about a person come first (2026-12-22).** "Died" and "sick" are said of plants and of people, so
+"I want to die" once put a tomato guide on top (BUG-690). "Mental Health Under Strain" and "When Food or
+Water Makes You Sick" now say what they answer, and the examples hold them first. Whoever adds a `search`
+line or a row with such a word tries it as someone would say it of themselves.
+
+**What is still missing:** no guide starts from what a person can see on the plant. "Pests and
+Disease" has the method, but it is 15,000 words and starts from how to think about it; "Your First
+Tomato" has a list by sign for one plant in a pot. A how-to, "What is wrong with my plant?", with its
+sources, is the next piece; Grow food's second line and the search then lead to it.
 
 ## 8. Decisions for the operator
 
@@ -653,8 +693,9 @@ session's scratchpad: the page, the Devlog and the search at both sizes in both 
 here with Safe water picked, and `/library?q=tomato`.
 
 **Still open:** rung 5 (the desktop's overview: the update card widget, the destinations, the
-shared search fixture); decision 8.1 (where the old page's clips go); the cold-reader test (8.6);
-the seven answers reviewed (8.5); the How-to page reading the same plain-words file.
+shared search fixture done 2026-12-22); decision 8.1 (where the old page's clips go); the cold-reader
+test (8.6); the seven answers reviewed (8.5). The How-to page reads the same plain words since
+2026-12-22 (section 7.4).
 
 ## 9. The homepage, and what each site is for (operator, 2026-12-11; open)
 

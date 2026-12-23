@@ -7,7 +7,7 @@
     "recipe/Refine Metallic Rock": "精炼金属质岩石",
     "any_rock/Refine Rock": "精炼岩石",
     "any_rock_words/Asteroid Rock": "小行星岩石",
-    "about/Takes rock apart: water, carbon and sulfur first, then the metals; what is left is slag.": "把岩石分解开：先取出水、碳和硫，再取出金属，剩下的就是炉渣。",
+    "about/Takes rock apart: water, carbon, sulfur and salts first, then the metals; what is left is slag.": "把岩石分解开：先取出水、碳、硫和盐类，再取出金属；剩下的就是炉渣。",
     "about_light/The same, and then the oxygen is taken out of the slag with electricity, which frees the aluminium, titanium and chromium.": "和上面一样，然后再用电把炉渣里的氧取出来，这样就能得到铝、钛和铬。"
   }
 }

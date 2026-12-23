@@ -22,6 +22,7 @@ pub fn follow_language(state: &mut GuiState) {
     state.tools.library = library.sections;
     state.tools.library_tags = library.tag_groups;
     state.tools.library_default = library.default_doc;
+    state.tools.plain_words = humanity_core::plain_words::PlainWords::load(&data_dir);
     follow_catalog_words(state, &data_dir);
     follow_safety_words(state, &data_dir);
 }

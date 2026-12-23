@@ -556,6 +556,21 @@
         min_size_m: (3.0, 2.5, 3.0),
         tags: ["quiet"],
     ),
+    // The refuge at the foot of every home's lift (2026-12-22, docs/design/ship-life-support.md 13.4).
+    "refuge": (
+        name: "Refuge",
+        purpose: "An airtight steel room to wait in through a solar storm, or if the ring loses its air",
+        actions: [],
+        access: "private",
+        default_color: (0.55, 0.57, 0.62, 1.0),
+        default_material: "polished_metal",
+        equipment: ["steel_bench", "co2_canisters", "oxygen_bottle", "pressure_valve"],
+        power_draw_watts: 40,
+        requires_life_support: true,
+        ambient_sound: "ambient.space_station",
+        min_size_m: (2.5, 2.5, 2.5),
+        tags: ["safety"],
+    ),
     "square": (
         name: "Square",
         purpose: "Open ground to meet, sit under the trees, trade and hold events on",

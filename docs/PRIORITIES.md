@@ -278,9 +278,8 @@ them up.
    heading: it dates from v0.25.0 (2026-03-21) and nothing in the repo shows he
    set or confirmed it (keep, change, or `goal_usd: 0` to hide it; there is no
    in-app editor yet, see "Boot-default config editor" in
-   `data/admin/ops_registry.json` planned); (c) the funders guide names his Vice
-   President role at Sponsor-a-Can but lists that income in its books only as
-   "side-job", so whether to say the side-job is Sponsor-a-Can is his. Known
+   `data/admin/ops_registry.json` planned); (c) answered 2026-12-22: Sponsor-a-Can
+   is out of the page and the guides for now (`docs/design/funding.md`). Known
    gap, not Donate's own: the desktop updater swaps only the exe, so an
    auto-updated install keeps its old `data/` (old FAQ, no route cards) and
    only a fresh download gets new data files.

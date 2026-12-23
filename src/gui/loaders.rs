@@ -790,6 +790,8 @@ pub struct LibraryEntry {
     /// them, `catalog.json` assigns them). A category is the one shelf a doc
     /// sits on; these are every other way someone might look for it.
     pub tags: Vec<String>,
+    /// What someone who needs it would type (catalog.json `search`), lines apart by `;`.
+    pub search: String,
 }
 
 /// A Library document's slug from its file's name in data/library/, exactly the way
@@ -978,6 +980,8 @@ pub fn load_library(data_dir: &std::path::Path) -> LibraryData {
             file: String,
             #[serde(default)]
             tags: Vec<String>,
+            #[serde(default)]
+            search: String,
         }
         #[derive(serde::Deserialize)]
         struct DocCat {
@@ -1037,6 +1041,7 @@ pub fn load_library(data_dir: &std::path::Path) -> LibraryData {
                                     title: d.title,
                                     body,
                                     tags: d.tags,
+                                    search: d.search,
                                 })
                         })
                         .collect(),
@@ -1463,8 +1468,8 @@ pub fn load_donate_faq(data_dir: &std::path::Path) -> Vec<DonateFaqEntry> {
 }
 
 /// One more direct-support donation link (GitHub Sponsors, PayPal, Cash App;
-/// Patreon is a route, see `DonateRoute`). These go to the maintainer, not to
-/// the nonprofit Sponsor-a-Can, and are not tax-deductible. Data-driven
+/// Patreon is a route, see `DonateRoute`). These go to the maintainer
+/// and are not tax-deductible. Data-driven
 /// from `data/donate/methods.json` so adding a method needs no code change; the
 /// same file is read by the web donate page.
 #[cfg(feature = "native")]
@@ -1516,9 +1521,8 @@ pub fn load_donate_charities(data_dir: &std::path::Path) -> Vec<DonateCharity> {
         .unwrap_or_default()
 }
 
-/// One of the ways to give shown first on the Donate page: today the nonprofit
-/// Sponsor-a-Can (tax-deductible) and the maintainer on Patreon (not), as the
-/// operator set them on 2026-10-04. `goes_to` is the one plain sentence saying
+/// One of the ways to give shown first on the Donate page: today the
+/// maintainer on Patreon (not tax-deductible), as the operator set it on 2026-10-04. `goes_to` is the one plain sentence saying
 /// where the money goes and whether it is tax-deductible; it must agree with
 /// `tax_deductible` (checked by a test in pages/donate.rs). Shared with the web
 /// donate page through `data/donate/routes.json`.

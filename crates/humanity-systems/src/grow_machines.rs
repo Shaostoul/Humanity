@@ -101,6 +101,10 @@ pub struct GrowMedium {
     /// the whole footprint.
     #[serde(default)]
     pub stacked: bool,
+    /// Its machines are boards round soil, a bed, a tray or a field (2026-12-22): drawn with the soil
+    /// showing inside them, and what a garden plan may stand on a plot.
+    #[serde(default)]
+    pub soil: bool,
     /// How many of a machine's places Your home draws across in its tile strip (2026-12-18, the
     /// dashboard): a tower's cups ten to a ring, a rack's shelves one above another (1). 0 or
     /// absent: as many as fit.

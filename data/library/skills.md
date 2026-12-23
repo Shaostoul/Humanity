@@ -137,7 +137,7 @@ one.
 **With a recipe.** Open `recipes.csv` and add this line at the end:
 
 ```
-weave_proofing_basket,Weave Proofing Basket,crafting,fiber_bundle_0:3,proofing_basket_0:1,60,,basketry,0,Coil and stitch plant fibre into a bread-proofing basket
+weave_proofing_basket,Weave Proofing Basket,crafting,fiber_g:200,proofing_basket_0:1,60,,basketry,0,Coil and stitch plant fibre into a bread-proofing basket
 ```
 
 The eighth column, `basketry`, is the skill the recipe trains, and the ninth, `0`, the level it
@@ -146,8 +146,10 @@ level. Each craft trains the skill by a base of 10 plus 5 per level of the recip
 hard the recipe is for you and how well the craft came out. The empty seventh column means it is made
 by hand, at no station. [Adding a recipe](/library#recipe) explains every column.
 
-Fibre bundles come from stripping a log (the Extract Fiber recipe), from bundling flax at a
-workbench, or from a berry bush you cut down.
+`fiber_g:200` is 200 g of fibre, which is what the basket weighs: an id that ends in `_g` is counted in grams. Fibre comes from
+stripping a log (the Extract Fiber recipe), from bundling flax at a workbench, or from a berry bush
+you cut down. The game works out a recipe of its own for a Proofing Basket
+(`data/printing/put_together.ron`), and yours takes its place.
 
 **With an action in the world.** `skills/practice.json` lists the actions the game reports and the
 skills each trains:
@@ -172,7 +174,7 @@ driving, building, harvesting, trading and the rest already in the file). Two ki
 3. Enter the world, open the **Avatar** page and its **Skills** section, and open the "Materials
    and making" group (a group starts closed until you have practised one of its skills). Basketry
    is there, marked "Not practised yet".
-4. Gather three fibre bundles and make a Proofing Basket in the same page's Crafting section. Back in
+4. Gather 200 g of fibre and make a Proofing Basket in the same page's Crafting section. Back in
    the Skills section, Basketry has reached Novice, with your first "I can" sentence.
 
 To look at every stage at once without the practice, the Cheats page has an **Every skill to

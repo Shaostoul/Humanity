@@ -13,7 +13,8 @@ reload, where a person's files live (`storage`), the Sol system's bodies and orb
 word source (`i18n`), the cost store every system records into (`frame_costs`), the one switch
 that turns off all reuse (`reuse`), the one way to cut text by characters, never panicking
 (`text`, BUG-340), the one way to find words in text in every writing system, shared with the
-website's `web/shared/text-find.js` (`text_find`, 2026-12-08), and the one material catalog of what a run (a pipe, hose or
+website's `web/shared/text-find.js` (`text_find`, 2026-12-08), the search for a guide in a person's own
+words, the twin of `web/shared/plain-words.js` (`plain_words`, 2026-12-22), and the one material catalog of what a run (a pipe, hose or
 cable) is made of (`run_materials`, with `row_source`, where each row's numbers come from), here
 because `utilities`' cable checks read it. It may use no other crate and every crate may use it, so an
 edit here re-checks all of the code: keep it small, stable and free of anything that belongs higher.
@@ -23,15 +24,15 @@ edit here re-checks all of the code: keep it small, stable and free of anything 
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** all of `crates/humanity-core/`, a crate of its own since the crate split cut it (`scripts/crate-layers.json` gives its `dir`; the rung is in `docs/design/crate-split.md`); the modules its `lib.rs` declares, by the gate each compiles under:
   - no gate (every build): `crates/humanity-core/src/ecs/`, `crates/humanity-core/src/det_math.rs`, `crates/humanity-core/src/physics/`, `crates/humanity-core/src/audio/`, `crates/humanity-core/src/input/`, `crates/humanity-core/src/data_parse.rs`, `crates/humanity-core/src/amount.rs`, `crates/humanity-core/src/vertex.rs`, `crates/humanity-core/src/skin_data.rs`, `crates/humanity-core/src/look_data.rs`, `crates/humanity-core/src/frame_costs.rs`, `crates/humanity-core/src/data_words.rs`, `crates/humanity-core/src/words.rs`, `crates/humanity-core/src/build_permission.rs`, `crates/humanity-core/src/chat_commands.rs`, `crates/humanity-core/src/atomic_write.rs`, `crates/humanity-core/src/merge_patch.rs`, `crates/humanity-core/src/weather_map.rs`, `crates/humanity-core/src/civil_date.rs`, `crates/humanity-core/src/embedded_data.rs`, `crates/humanity-core/src/platform.rs` + `crates/humanity-core/src/platform/`, `crates/humanity-core/src/showroom.rs`, `crates/humanity-core/src/utilities.rs`, `crates/humanity-core/src/run_materials.rs`, `crates/humanity-core/src/row_source.rs`, `crates/humanity-core/src/cosmetics.rs`, `crates/humanity-core/src/cosmos.rs`, `crates/humanity-core/src/player_look.rs`, `crates/humanity-core/src/stance.rs`, `crates/humanity-core/src/dev_travel.rs`, `crates/humanity-core/src/credits.rs`, `crates/humanity-core/src/camera_angles.rs`, `crates/humanity-core/src/turning.rs`, `crates/humanity-core/src/scenic_views.rs`, `crates/humanity-core/src/reactions.rs`, `crates/humanity-core/src/lod_registry.rs`, `crates/humanity-core/src/surface_patches.rs`, `crates/humanity-core/src/boot_timing.rs`, `crates/humanity-core/src/reuse.rs`, `crates/humanity-core/src/text.rs`, `crates/humanity-core/src/text_find.rs`, `crates/humanity-core/src/hot_reload/`, `crates/humanity-core/src/storage.rs` + `crates/humanity-core/src/storage/`, `crates/humanity-core/src/debug.rs`
-  - `feature = "native"`: `crates/humanity-core/src/play_journal.rs`, `crates/humanity-core/src/raw_frame.rs`, `crates/humanity-core/src/i18n.rs`, `crates/humanity-core/src/i18n_texts.rs`, `crates/humanity-core/src/sealed_file.rs`, `crates/humanity-core/src/mods/`, `crates/humanity-core/src/auto_unlock.rs`
+  - `feature = "native"`: `crates/humanity-core/src/play_journal.rs`, `crates/humanity-core/src/raw_frame.rs`, `crates/humanity-core/src/i18n.rs`, `crates/humanity-core/src/i18n_texts.rs`, `crates/humanity-core/src/sealed_file.rs`, `crates/humanity-core/src/plain_words.rs`, `crates/humanity-core/src/mods/`, `crates/humanity-core/src/auto_unlock.rs`
   - `any(test, feature = "test-support")`: `crates/humanity-core/src/test_clock.rs`, `crates/humanity-core/src/test_temp.rs`, `crates/humanity-core/src/test_log.rs`
   - `all(any(test, feature = "test-support"), feature = "native")`: `crates/humanity-core/src/test_gpu.rs`
-- **Size:** 29,270 lines in 85 files, 1,763 of them in 8 test files.
-- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 78, `test-support` 19, `wasm` 4.
+- **Size:** 29,659 lines in 86 files, 1,763 of them in 8 test files.
+- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 79, `test-support` 19, `wasm` 4.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, relay, net, renderer, gui, engine, base, app. **Used today by:** gui 1,852, engine 984, systems 623, net 118, ship 112, renderer 100, relay 72, animation 21, base 19, terrain 6.
+- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, relay, net, renderer, gui, engine, base, app. **Used today by:** gui 1,871, engine 989, systems 626, net 118, ship 118, renderer 100, relay 73, animation 21, base 19, terrain 6.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 347 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 353 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-core
@@ -41,23 +42,23 @@ just test-lib --crate humanity-core
 
 | Item | References | From |
 |---|---:|---|
-| `i18n::t` | 408 | gui 347, engine 42, net 10, ship 5, base 4 |
-| `i18n` | 322 | gui 282, engine 24, net 15, renderer 1 |
+| `i18n::t` | 412 | gui 351, engine 42, net 10, ship 5, base 4 |
+| `i18n` | 323 | gui 283, engine 24, net 15, renderer 1 |
 | `i18n::tf` | 250 | gui 202, engine 29, ship 11, net 7, renderer 1 |
-| `hot_reload::data_store::DataStore` | 172 | systems 100, engine 66, gui 4, net 1, ship 1 |
-| `storage::data_dir` | 142 | gui 83, systems 27, engine 16, relay 7, ship 5, net 3, base 1 |
-| `reuse::enabled` | 112 | gui 47, engine 43, renderer 16, systems 4, relay 2 |
+| `hot_reload::data_store::DataStore` | 173 | systems 101, engine 66, gui 4, net 1, ship 1 |
+| `storage::data_dir` | 145 | gui 84, systems 27, engine 16, relay 7, ship 7, net 3, base 1 |
+| `reuse::enabled` | 113 | gui 48, engine 43, renderer 16, systems 4, relay 2 |
+| `ecs::components` | 92 | systems 65, engine 26, ship 1 |
 | `text::prefix` | 92 | gui 61, relay 15, net 12, base 2, engine 1, systems 1 |
-| `ecs::components` | 91 | systems 64, engine 26, ship 1 |
 | `debug::push_debug` | 79 | gui 44, net 25, engine 10 |
 | `ecs::components::Transform` | 61 | engine 42, systems 15, gui 1, net 1, relay 1, ship 1 |
 | `ecs::components::Controllable` | 59 | systems 29, engine 28, gui 2 |
 | `frame_costs::stage` | 57 | engine 35, systems 16, gui 4, renderer 2 |
-| `i18n::t_dyn` | 53 | gui 44, ship 5, engine 1, net 1, relay 1, systems 1 |
+| `i18n::t_dyn` | 56 | gui 44, ship 5, engine 4, net 1, relay 1, systems 1 |
 | `frame_costs::span` | 52 | engine 52 |
 | `embedded_data::load_data_or_embedded` | 49 | systems 23, gui 9, engine 6, net 6, ship 3, relay 1, renderer 1 |
 
-And 403 more items, 1,908 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
+And 408 more items, 1,928 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
 <!-- end generated -->
 
 ## Rules

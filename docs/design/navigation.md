@@ -29,21 +29,21 @@ choice of top bar beside this document's two rows and the one-row Menu bar: **Fo
 (`src/gui/pages/menu/prefs.rs` `TopBar::Corners`; a phone that has it saved shows its Menu bar).
 The two rows are still a computer's default when nothing is chosen (`top_bar`: `None` on a computer
 is `Rows`). The choice is made in the Menu page's How buttons show (with the corners, at the end of
-System's table of contents, which System's last button, More, opens: the corners' top bar holds Back
-and Forward alone, 13.19) and in
+System's table of contents, which System's last icon, More, opens) and in
 Settings > Appearance, and saved as `nav_top_bar` in config.json. In the corners, `data/gui/navigation.json`'s `realms` place
 every category and item of section 3 in one of four realms: Life top left, System top right, Play
 bottom left, Society bottom right. Each realm has groups (navigation-redesign.md 13.7), and
 `src/gui/navigation.rs` refuses a file where an entry is in no group or in two. A corner opens its
 realm's own page (Life's Profile, System's Settings, Play's Avatar, Society's Humanity: the file's
-`page` for each), and every page of the realm is a button after it, in the file's order, in up to two
-rows (`rows_up_to`; 13.22), by its icon alone unless "How buttons show" says otherwise. Pages that
+`page` for each), and every page of the realm is an icon in a column from it, down the window's side from
+a top corner and up it from a bottom one, in the file's order (`icon_height`; 13.25), by its icon alone
+unless "How buttons show" says otherwise. Pages that
 belong together share one button (an item's `parts`), with a strip across each to go between them
 (`menu/parts_strip.rs`; 13.23). Beside the corners sit four bands: the clock on Life's
 slanted end, which opens the Calendar on today (`menu/clock.rs`); System's WIP badge
 (`menu/wip_badge.rs`); a door on Play's that goes straight into the world (`menu/door.rs`, through
 `pages/avatar.rs` `enter_world`); and the chat button on Society's, which opens the chat box (13.17).
-Tab reads the two bars left to right, the top one first, and on a narrow window the clock gives way.
+Tab goes from each corner along its column, the top two first, and on a narrow window the clock gives way.
 The website mirrors the corners from the same file (`web/shared/shell.js`, rung 8, 13.15), its door
 opening the download page. The corners' own design,
 cost and tests are navigation-redesign.md section 13. This document stays the design of the two rows,

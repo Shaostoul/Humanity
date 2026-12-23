@@ -36,11 +36,15 @@
         (beads: "silver_beads_g", forms: {"wire": "silver_wire_g"}),
         (beads: "gold_beads_g", forms: {"wire": "gold_wire_g"}),
     ],
-    // Parts come off the home's printers, not this mill, by weight. Whatever a person puts together at the
-    // workbench (data/printing/put_together.ron) asks for them.
+    // Parts come off the home's printers, not this mill, by weight. Whatever a person puts together
+    // (data/printing/put_together.ron) asks for them.
     printed: "parts",
+    // But not of what is worked soft at a station: plastic is spun into thread to sew, and clay goes in the kiln wet.
+    soft: {"sewing_machine_0": ["plastic_pellets_g"], "kiln_0": ["ceramic_powder_g"]},
     // Wire that things ask for by name: machines take copper, a home's own wiring aluminium.
     both: ["copper_wire_g", "aluminum_wire_g"],
+    // Whole things it rolls one at a time, and what of: sheet and rail.
+    whole: {"steel_plate_0": "steel_beads_g", "rail_segment_0": "steel_beads_g"},
     worked_at: ["forge_0", "workbench_0", "anvil_station_0"],
     wants: [
         // Drawn: nails, rings and chains, and the strings of an instrument.

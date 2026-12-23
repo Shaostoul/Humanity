@@ -124,7 +124,7 @@ Each of these explains its own numbers in notes at its top. Open it and read tho
 | `mining/hauler.ron` | your share of the ship's hauler: how much rock it brings, how many homes share it, how long a load takes | restart |
 | `asteroids/rock.ron` | what each kind of asteroid is made of, in grams a tonne, and so what the refinery makes of it | a moment after you save |
 | `printing/printers.ron` | the home's 3D printers: what each melts, how many kilograms it lays an hour, how big a part it takes, how much is lost | a moment after you save |
-| `printing/put_together.ron` | weapons and armor made of several materials: what share of each one's weight is steel, plastic, wood, cloth and so on, and how many rounds are made at a time | a moment after you save |
+| `printing/put_together.ron` | everything made by hand of several materials, from guns and coats to toasters: what share of each one's weight is steel, plastic, wood, cloth and so on, which machine it is made at, and how many are made at a time | a moment after you save |
 | `printing/recycler.ron` | the recycler: what comes back from each material and how much the melt loses | a moment after you save |
 | `feedstock/forms.ron` | rod, strip and wire: what the rolling mill makes, and which things a smith makes from each on Realistic | a moment after you save |
 | `ship/shared_world.ron` | a server's rules for moving aboard: the fastest walk it allows, who counts as in view | when the server starts (for people who run a server) |

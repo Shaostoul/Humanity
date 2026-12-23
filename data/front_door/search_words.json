@@ -1,5 +1,5 @@
 {
-  "_comment": "Plain words that mean the same, for the front door's search (docs/design/front-door.md, section 7.4). People arrive with a symptom in their own words and spelling; the guides are written in one spelling. Each row of same is a set of words any one of which matches the others. A row must hold only words that truly mean the same: \"runs\" sat in the diarrhoea row for an hour and sent \"diarrhea\" to the furnace filter first (\"so it runs as it should\"). Found 2026-11-02: an American typing \"diarrhea\" found nothing, because the ORS how-to says \"diarrhoea\". Read by web/shared/front-door.js; the How-to pages of both apps are to read it too (design section 6). English only: a translation brings its own.",
+  "_comment": "Plain words that mean the same, for the front door's search (docs/design/front-door.md, section 7.4). People arrive with a symptom in their own words and spelling; the guides are written in one spelling. Each row of same is a set of words any one of which matches the others. A row must hold only words that truly mean the same: \"runs\" sat in the diarrhoea row for an hour and sent \"diarrhea\" to the furnace filter first (\"so it runs as it should\"). Found 2026-11-02: an American typing \"diarrhea\" found nothing, because the ORS how-to says \"diarrhoea\". Read by every search of guides in both apps (web/shared/plain-words.js, crates/humanity-core/src/plain_words.rs). English only: a translation brings its own.",
   "same": [
     ["diarrhea", "diarrhoea", "loose stool"],
     ["vomit", "vomiting", "throw up", "throwing up", "puke", "sick to my stomach"],
@@ -9,13 +9,21 @@
     ["germs", "bacteria", "bugs in water", "unsafe water", "not safe to drink"],
     ["power cut", "power outage", "blackout", "power is out", "no power"],
     ["solar", "sun power", "solar panel"],
-    ["tomato", "tomatoes"],
+    ["my plant", "my plants", "houseplant", "houseplants", "house plant", "house plants", "potted plant", "pot plant"],
+    ["leaf", "leaves"],
+    ["wilting", "wilted", "wilt", "wilts", "drooping", "droopy", "drooped", "droop", "droops"],
+    ["yellow", "yellowing", "yellowed", "yellows"],
+    ["spots", "spotted", "spotty"],
+    ["too much water", "overwatered", "overwatering", "over watered", "watered too much"],
+    ["too little water", "underwatered", "underwatering", "under watered"],
     ["seal", "seals", "sealed", "lid", "lids"],
     ["bulging", "swollen", "puffed"],
     ["furnace", "heater", "heating"],
     ["filter", "filters"],
     ["phrase", "recovery phrase", "24 words", "lost my account", "locked out"]
   ],
+  "_names": "A table whose names stand for something, so no list of them is typed here: a plant's name (data/plants.csv, in English and in the reader's language, one or many) finds what \"my plant\" finds, as well as its own word. A guide answers for every plant by having \"my plant\" in its `search` (data/library/catalog.json).",
+  "names": [{ "table": "plants.csv", "means": "my plant" }],
   "_ignore": "Small words a person types that no guide's search words need: they are dropped from the query, so \"my jar lid is bulging\" asks for jar, lid and bulging. English only: a translation brings its own list.",
-  "ignore": ["a", "an", "the", "my", "our", "is", "are", "was", "i", "im", "i'm", "to", "of", "and", "or", "how", "do", "does", "what", "it", "its", "in", "on", "for", "with", "can", "should", "help", "please", "me"]
+  "ignore": ["a", "an", "the", "my", "our", "is", "are", "was", "i", "im", "i'm", "to", "of", "and", "or", "how", "do", "does", "what", "it", "its", "in", "on", "for", "with", "can", "should", "help", "please", "me", "am", "why", "has", "have", "had", "got", "gone", "going", "getting", "keeps", "there", "this", "that", "these", "some", "so"]
 }

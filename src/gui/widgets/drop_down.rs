@@ -12,9 +12,15 @@ use egui::{Align, Id, Layout, Popup, PopupCloseBehavior, RectAlign, Response, Ui
 /// list's contents' return value while it is open. Open or close it from elsewhere with
 /// `Popup::open_id`, `Popup::close_id` and `Popup::is_id_open` on the same `id`.
 pub fn drop_down<R>(button: &Response, id: Id, above: bool, close: PopupCloseBehavior, add: impl FnOnce(&mut Ui) -> R) -> Option<R> {
+    drop_from(button, id, if above { RectAlign::TOP_START } else { RectAlign::BOTTOM_START }, close, add)
+}
+
+/// [`drop_down`], opening on the side `align` says (a button in a column at the window's side opens
+/// its list beside the column).
+pub fn drop_from<R>(button: &Response, id: Id, align: RectAlign, close: PopupCloseBehavior, add: impl FnOnce(&mut Ui) -> R) -> Option<R> {
     Popup::from_toggle_button_response(button)
         .id(id)
-        .align(if above { RectAlign::TOP_START } else { RectAlign::BOTTOM_START })
+        .align(align)
         .close_behavior(close)
         .layout(Layout::top_down_justified(Align::LEFT))
         .width(button.rect.width())

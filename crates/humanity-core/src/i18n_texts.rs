@@ -55,10 +55,18 @@ pub fn json<'a>(file: &str, english: &'a [u8]) -> Cow<'a, [u8]> {
     let Some(text) = read(file) else { return Cow::Borrowed(english) };
     let Ok(mut value) = serde_json::from_slice::<serde_json::Value>(english) else { return Cow::Borrowed(english) };
     match serde_json::from_str::<Overlay>(&text) {
+        Ok(over) if over.words.is_empty() && is_own_list(&text) => return Cow::Owned(text.into_bytes()),
         Ok(over) => lay_json(&over, &mut value),
         Err(e) => log::warn!("i18n: data/i18n/{}/{file} does not parse ({e}); showing the English", language()),
     }
     Cow::Owned(value.to_string().into_bytes())
+}
+
+/// A language's file with no `words` in it is that language's own list, not a translation of the
+/// English one (front_door/search_words.json), and stands in its place whole, as on the website
+/// (web/shared/i18n.js `texts`).
+fn is_own_list(text: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(text).is_ok_and(|v| v.get("words").is_none())
 }
 
 /// A CSV or RON data file in the person's language (2026-12-22): the items', recipes', plants' and
