@@ -3,7 +3,7 @@
   "_protocol": "Update this file at every significant decision/checkpoint. Treat it like a running session journal — newest at the bottom of recent_decisions, oldest pruned. The aggregator script `node scripts/agent-status.js` complements this with per-scope status from data/coordination/sessions/*.json.",
   "_what_vs_why": "As of v0.283.x: this file records WHY decisions were made (running journal). `docs/PRIORITIES.md` records WHAT comes next (strict-ranked backlog). Both must be updated when scope changes. Don't put 'next action' here — put it in PRIORITIES.md.",
   "current_orchestrator_session": "2026-12-18 orchestrator (desktop app session e0219a39). Lanes it started and their ids are in the newest recent_decisions entries: four corners local_ba1f1030, bug fixes local_32e0424d (idle), desktop pages local_6e8dc643 (idle, keep open), colony ships local_6e1603e0, your home page local_0e74bd65, fleet design local_5491652f.",
-  "current_focus": "2026-12-18 evening. v0.1593.0 released and delivered (ab1425318: your home on the generated colony ship, the home pod and lift, the ship frame). NEXT: land the four corners lane's chat box, top-left corner and Play buttons (7daa08ec1 and after); the Your home dashboards, then Inventory in columns, then the Play hub (your home page lane); the colony ships lane's roof members and the home drawn from outside the ship's frame; put master plan 3.22's questions 23 to 30 (the fleet as a train) to the operator; the docs condense pass (journal rotated, CLAUDE.md trim, the cloud project's queue in docs/ai/docs-to-update.md).",
+  "current_focus": "2026-12-23. v0.1597.0 is released and delivered; the next release takes what is on main at 12:00 Pacific. In it: the first attack and its drills, the refuge, homes on every plot, real models, greenhouses, everything made at home, the corner menus' icons down the sides, centred pages, calls that survive a restart, safety guides in Chinese. After it: Main Street's speed, street lamps, the roof's frame, the five house designs, the later effects, raised surfaces, the Theme page. Waiting on the operator: the coin checker and the Money page, the corner icons and shades.",
   "open_questions_for_human": [
     "Issue #6, release seeding (bug lane's plan in the notes folder, issue-6-seeding-plan.md): rungs 2 to 4 open TCP port 51413 only (DHT, uTP and local discovery off; no public UDP) and spend transfer allowance. His three answers: the upload cap (placeholder 512 KB/s in scripts/vps/release-seeding.json), every file or archives only, united-humanity.us only or public.guide too.",
     "Ancestry slider words African / Asian / European (MakeHuman says Caucasian), and proportions \"shorter legs / longer legs\" (MakeHuman: unusual / idealistic): rec keep as built.",
@@ -439,6 +439,41 @@
       "date": "2026-12-23",
       "decision": "The real grow tower (docs/design/real-grow-tower.md): a wide, gentle spiral, plants facing out, that never turns, stands in the open, works with or without gravity, and is built from blocks that stack like Lego, with the plant's box sliding out. The turning spiral, the C round a chair and the pools were set aside.",
       "why": "The operator, step by step the same night: easy to handle first; \"because we're designing for zero gravity ... we shouldn't have them rotate\"; plants facing in would shade each other; \"why not something we can stack together in a spiral shape kind of like legos? That way they're sturdy?\""
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "The ship's reactors follow Japan's GTHTR300 design (data/ship_power.ron, master plan 1.25), one for every 500 homes; the lead reactor is the named fallback. Until the operator answers master plan question 41, the ring keeps an ordinary day everywhere at a stop between the stars, and what goes dim first when reactors are lost is data/ship/lamps.ron: lawns and streets, then trees, the beds last. That order is a working assumption, not his answer.",
+      "why": "The operator: \"Let's make sure we go for the best reactors possible.\" Eight kinds were compared from their sources; cooling was the limit, and this one wastes the least heat. docs/design/ship-lamps.md has the frame cost."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "The real grow tower is stacking bricks that lock, made for the operator's Original Prusa XL. The second version of the bricks reaches the strength target of 3 on paper (docs/design/real-grow-tower.md 3.10). A second turn waits for the real 20 kg test and for somebody who knows structures. The print files stay out of the repo until the dated patent and Legionella findings are written.",
+      "why": "The operator: \"why not something we can stack together in a spiral shape kind of like legos? That way they're sturdy?\", and easy to handle for somebody bedridden comes first."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "The coin checker (branch worktree-agent-a08632ff01833ba27, c840dea2d3) and the Money page (branch worktree-agent-acf642c22c8a51059, 0bb4d1a6f4) are finished and green, and wait for the operator's yes before they go live. The Money page goes live with no figures: only he enters real ones. The coin chart comes after, from our own hourly readings.",
+      "why": "Both show his own money and coin to the public, so the moment is his."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "The four corners' new icons and the darker shades behind them (branch claude/theme-page) wait for the operator's yes. The rest of the Theme page may land without them.",
+      "why": "The picture sheets are with him and he has not answered; the Theme page itself he asked for on 2026-12-22."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "A banned or muted person's market offers are hidden and refused on that server, a mute or a ban ends a live stream, and Go Live obeys the Stream switches, which start on for every role (BUG-698, BUG-699, BUG-702).",
+      "why": "The operator chose \"Do both\" for the market. The switches' own hint promised it, so making them work was a fix and not a new decision."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Sponsor-a-Can is off the Donate page and the guides for now, and first aid, mental health and the safety guides are read in Chinese before other guides.",
+      "why": "The operator asked to remove Sponsor-a-Can on 2026-12-22. Safety comes first in any language, and translating them found real mistakes in the English."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Release days: a cutoff in the operator's time, a green Verify on main's newest commit, one game slot passed from session to session, and nobody pushes to main between the cutoff and the tag.",
+      "why": "Ten sessions land on one main: without a cutoff the release build chases a moving target, and two games cannot run at once."
     }
   ],
   "active_scopes_to_avoid": [
@@ -482,6 +517,6 @@
     "2026-12-16 BUG-525 (operator's call): bring increment 4 of docs/design/files-showcase.md forward (smaller copies) so public visitors can really be limited to previews, or leave the tick removed until then."
   ],
   "how_to_resume": "1. `just brief` (version/CI/signing). 2. docs/PRIORITIES.md \"Active focus\" - the top item is fully specified, start implementing rather than investigating. 3. This file for WHY. Note the ONE-GPU rule: `tasklist //FI \"IMAGENAME eq HumanityOS.exe\"` before booting any rig, and never boot beside the operator instance.",
-  "last_updated": "2026-12-22",
+  "last_updated": "2026-12-23",
   "serialization_convention": "Write this file with JSON.stringify(state, null, 2) - two-space indent, the file's actual format (this note said one-space until 2026-10-12, while the file had two; a one-space write re-indented 640 lines). Two sessions serializing with different indents re-churned 800-line diffs against each other (2026-08-29); match this or the diff noise returns."
 }
