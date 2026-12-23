@@ -49,8 +49,9 @@ Grow food under "What brought you here?" has a second line, "What is wrong with 
 Library document: `search` in `data/library/catalog.json` says what it answers, in the words people type. Updated in
 the commit: front-door.md, how-to.md, words-i18n.md, translations.md, words-and-docs.md, FEATURES.md, BUGS.md. Out of
 date: the help topics for the Library and the How-to page, where they say how to search. The other guides could use
-`search` lines of their own (only the six on growing food have them). Chinese: `front_door.goal_food_also`,
-`goal_food_also_first`, `goal_also_hint`.
+`search` lines of their own (only the six on growing food have them). Later the same day: Chinese has the three
+new lines, rows for what is wrong with a plant, and examples of its own; and "I want to die", "depressed" and "I am
+sick" lead to the guides about people first, in both languages (BUG-690).
 
 ### 2026-12-22, "One reactor for every 500 homes" (mothership-master-plan.md 1.24)
 
@@ -112,6 +113,11 @@ hall or strip is holed, how much air goes out an hour, the pressure, the spare a
 air is too thin. New admin actions: "Make a hole in the ship" and "Patch a hole in the ship". New for modders:
 `spare_air` and `act_o2_kpa` in `data/ship/air.ron`. Updated in the commit: ship-life-support.md, FEATURES.md,
 SELF-HOSTING.md, tuning-numbers.md. Out of date: any list of the admin actions.
+
+### 2026-12-22, the corners' icons down the sides, and a language button (navigation-redesign.md 13.24 and 13.25)
+
+- **What changed**: in the four corners each part's pages are icons in a column down (or up) the side of the window from its corner, not a row in the bar; the bars hold the corners, the clock, Back and Forward, the WIP badge, the door and the chat. Resting on an icon shows its name in bold, then what it does, on one line beside it. A button for the language is the first icon under System, in the app and on the website; on a phone it is at the right end of the Menu page's heading. Its list is every language by its own name, and a choice keeps the page. For modders `icon_height` replaces `rows_up_to` in `data/gui/navigation.json`.
+- **Out of date**: `docs/user/creating/translations.md` step 5 names only Settings for choosing a language; any guide or help topic that tells a person how to change the language (say the button first, Settings second), or that says a page's button is "in the bar", "along the top" or "beside" its corner.
 
 ### 2026-12-22, a mute covers voice, calls, edits and reactions (BUG-676)
 

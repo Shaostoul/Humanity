@@ -151,6 +151,8 @@ const BAR_KEYS = [
   'nav.breadcrumb_name', 'nav.breadcrumb_home', 'nav.breadcrumb_home_hint', 'nav.breadcrumb_parent_hint',
   'nav.breadcrumb_more', 'nav.breadcrumb_more_hint', 'nav.breadcrumb_current',
   'nav.in_desktop_app', 'nav.in_desktop_app_hint',
+  // The language button (shell.js navLanguageButton, 13.24, 2026-12-22).
+  'nav.language', 'nav.language_hint',
   // The four corners' (web/shared/shell.js navCorners, 2026-12-17): the clock, the door, the bottom
   // bar's name, the Menu's realm notes and the WIP badge with the warning it opens.
   'realm.clock_format', 'realm.clock_utc', 'realm.clock_label', 'realm.clock_hint', 'realm.door_label', 'realm.door_hint_web',
@@ -281,7 +283,7 @@ const REALM_COLOURS = ['realm_life', 'realm_system', 'realm_play', 'realm_societ
  */
 function webRealms(nav, en, entry, need) {
   const r0 = nav.realms;
-  if (!r0) return { style: 'level', list: [], rowsUpTo: 1 };
+  if (!r0) return { style: 'level', list: [], iconHeight: 44 };
   const byId = new Map(places(nav).map((p) => [p.id, p]));
   const style = r0.label_style || 'level';
   if (style !== 'level' && style !== 'diagonal') throw new Error('realms: label_style `' + style + '` is neither level nor diagonal');
@@ -330,10 +332,10 @@ function webRealms(nav, en, entry, need) {
       icon: r.icon || '', corner: r.corner, colour: '--' + r.colour.replace(/_/g, '-'), groups,
     };
   });
-  // 13.22: the most rows a corner's buttons take in its section.
-  const rows = r0.rows_up_to === undefined ? 1 : r0.rows_up_to;
-  if (!Number.isInteger(rows) || rows < 1) throw new Error('realms: rows_up_to `' + r0.rows_up_to + '` is not a whole number of rows, one or more');
-  return { style, list, rowsUpTo: rows };
+  // 13.25: how tall each icon stands in a corner's column where the window has the room.
+  const tall = r0.icon_height === undefined ? 44 : r0.icon_height;
+  if (!(tall >= 28 && tall <= 96)) throw new Error('realms: icon_height `' + r0.icon_height + '` is not a height from 28 to 96');
+  return { style, list, iconHeight: tall };
 }
 
 /** The generated block, its BEGIN and END lines included. */
@@ -384,10 +386,10 @@ function block(row, web) {
     const keys = Object.keys(web.words);
     keys.forEach((k, i) => lines.push('    ' + q(k) + ': ' + q(web.words[k]) + (i < keys.length - 1 ? ',' : '') + EX));
     lines.push('  };');
-    const realms = web.realms || { style: 'level', list: [], rowsUpTo: 1 };
+    const realms = web.realms || { style: 'level', list: [], iconHeight: 44 };
     lines.push('  // The four corners (docs/design/navigation-redesign.md 13.8, rung 8): each realm, its corner, colour and groups.');
     lines.push('  var NAV_REALM_STYLE = ' + q(realms.style) + ';');
-    lines.push('  var NAV_REALM_ROWS_UP_TO = ' + Number(realms.rowsUpTo || 1) + '; // the most rows a corner\'s buttons take in its section (13.22)');
+    lines.push('  var NAV_REALM_ICON_HEIGHT = ' + Number(realms.iconHeight) + '; // how tall a page\'s icon stands in its corner\'s column, where there is room (13.25)');
     lines.push('  var NAV_REALMS = [');
     realms.list.forEach((r, ri) => {
       lines.push('    { id: ' + q(r.id) + ', label: ' + q(r.label) + ', key: ' + q(r.key) + ', hint: ' + q(r.hint) + ', hintKey: ' + q(r.hintKey) +

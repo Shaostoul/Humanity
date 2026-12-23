@@ -1030,7 +1030,8 @@
             "water",
             "food",
             "safety"
-          ]
+          ],
+          "search": "I am sick, I feel sick, my child is sick; vomiting, throwing up, nausea, diarrhea, diarrhoea, stomach cramps, fever; dehydrated, dehydration; food poisoning, botulism"
         },
         {
           "title": "Rats, Flies, Mosquitoes and Ticks",
@@ -1107,7 +1108,8 @@
             "real",
             "health",
             "safety"
-          ]
+          ],
+          "search": "I want to die, wanting to die, I don't want to live, dont want to live, want to kill myself, killing myself, end my life, suicide, suicidal, self-harm; my friend, my family, my child, someone wants to die, is suicidal, talks about suicide; depressed, depression, hopeless; anxious, anxiety, panic attack, stressed; lonely, loneliness, grief; can't sleep, trouble sleeping"
         },
         {
           "title": "Helping Your Neighbours After a Disaster",

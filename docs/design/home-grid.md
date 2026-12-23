@@ -35,6 +35,9 @@ owns it (made 2026-12-20).
   a park or commons cell across Main Street from the drawn homes stands as a plot of its own kind:
   on the steel ship, four parks.
 - **The car at the kerb, 2026-12-20** (section 12.10): a new home's car parks on its street.
+- **The refuge, 2026-12-22** ([ship-life-support.md](ship-life-support.md) section 13.4): a steel room
+  of 25 m3 beside every pod's roller door, its own box outside the pod's 8 x 8 m, with one door that
+  opens inward by hand, a window beside it, and a valve and gauge on each side.
 
 **Not built yet:** the underside's floor, lanes and columns as places to walk (the pod's roller
 door stays shut), the spiral stair, the house floor's own opening over the shaft (the ship's deck
@@ -569,7 +572,7 @@ sound).
 | Freight round the ring | in the hangar halls, with the taxiing craft, on signals | two pods back to back take 16 m of the works strip's 19, so no lane runs round the ring in a strip |
 | The trams | the round line in a 14 m strip of the middle hangar band; 21 along lines under every third cross path, their stops in the works strips | section 12.6 |
 | The ring's air and water plants, batteries | under the shaft cells and the town centre (this page's proposal; where exactly is the generator's) | master plan 3.18.8 sizes them for a ring of 496 homes (about 2,000 m2 of water plant, 500 of air plant); a steel ship ring has 34 times the homes, about 69,000 and 17,000 m2 (derived), together less than half the 204,000 m2 under its 109 shaft cells |
-| Storm refuges | under every floor (master plan 1.16) | not designed yet |
+| Refuges, for a storm or lost air | under every home, in the yard against its pod's aft wall, one door from the lift's landing | 3.5 x 2.6 m, 2.75 m tall inside, 25 m3, steel (built 2026-12-22, data/ship/home_pod.ron) |
 | Feet of the stairs, lifts and ramps | under their cells | section 12 |
 
 ### 10.3 Along and round the ring
@@ -841,6 +844,17 @@ crosses the whole 14.4 km at 7 m/s:
   radius, far gentler than mainline rail's 900 m minimum hollow (S27); the junctions between the
   round line and an along line need curves of 25 m or more (S28). Power by battery or from the
   ground, with no wire under the deck (the scan, 9.6, judgement), in a 4.5 m clear tram way.
+- **The central station's way up: built 2026-12-22.** `town-station`, the place
+  `below` the town centre in `data/ship/shared_places.ron`, is a hall 8.6 by 21.5 m under the
+  square, in the strip between two hangar halls, with section 12.3's two public lifts and its public
+  stair up to a glass head on the square. It serves Main Street's stop at pair 0, so the grid's own
+  stair cell there, across Main Street, needs no design. It starts 2 m from Main Street's edge and
+  ends at x 43.0, clear of the platform (z -1 to 2 of the square) and of the fire wall inside the
+  strip's edge (x 43.2). Its floor is 18 m down as the pods' is, about 1 m over the lower deck's own,
+  so its way to the platform needs a few steps and a ramp when the trams come. Until then the door to
+  the platform is locked. Where a lift or a stair of the lower zone comes up, the floor over it is
+  open by the piece itself (`lifts::floor_openings`), drawn and walked from the same footprint, so no
+  file says it twice; the home's floor over its own lift opened the same way.
 - **Platforms** at the car's floor, a step of 35 mm and a gap of 75 mm at most, 3.0 m wide, 1.5 m
   clear of any structure, 2.3 m headroom (Ireland's tramway guidelines, S30).
 - **Every home is within about 490 m of a stop by the paths** (derived: at most 342 m round to an
@@ -1168,7 +1182,10 @@ Checked against the code 2026-12-22.
    walls, the roof, the fences and the tints of 13.1 on every neighbour's home, and the greenhouses
    planted, then built as greenhouses. The far pictures wear
    them too, a finish a garden; the standing homes past the near plots take them with the ship
-   generator's rung 3c. **Still bare**: the pale roofs of the Commons, the town centre and the mall.
+   generator's rung 3c. **The shared buildings' roofs, the same day**: a
+   design can name a finish of its own (`HomeStructure::finishes`), and the neighbourhood commons' hall wears
+   solar tiles on a gable, the town hall sedum, the mall steel vaults. The same field is where rung 5's
+   own picks go. The two big Commons still have no ceilings.
    *Cost*, on the graphics card, measured 2026-12-22 at six spots in the release build (2560 x 1387, RTX
    4070), against the same homes in their designs' plain materials: 0 to 0.4 ms of the scene pass. The
    processor's times in that run were too uneven to compare.
@@ -1268,13 +1285,16 @@ working before many"):
    open to the band roof). On the other: three shops, the provisions market (888 m2) and the service
    yard behind them. One storey for now; the shops' second is section 11.3's.
    Still to do: the clinic, the sports hall, the hall for 1,000, the hearing room and the full
-   library, in the cells farther round; the central station under the square; the mall's second
-   storey and its next cells.
+   library, in the cells farther round; the mall's second storey and its next cells.
 7. **The ways** (section 12), each built and walked before the next: a stair cell with its public
    stair and two lifts; a ramp cell's helix; one along line with one tram and its stops; the round
    line; the hub crossing to the other ring; one hall road and one lane along the axis, driven,
    with their doors through the fire walls; a mech built in a berth and walked to another, then a
    sale's route with a crew driver (sections 12.9 to 12.11).
+   **The first public stair and lifts: built 2026-12-22**, from the town centre's square down to the
+   central station (section 12.6): six flights of 17 risers with a landing every 3 m, and two lifts
+   at 1.6 m/s, 18 m in all, under a glass head on the square. Not yet: the escalators, the stair's
+   pressurized fire enclosure (its walls stand, no fan or fire door does), and the trams.
 8. **Homes that differ** (section 13.6's seven rungs).
 9. **Real plants on the topside: built next, ahead of rungs 2 to 8** (the operator, 2026-12-20:
    "I'm most interested in the homestead design and getting the drum populated with all of the stuff

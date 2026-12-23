@@ -1392,6 +1392,30 @@
             id_prefix: "yard_crate",
             zone: "mall",
         ),
+        // ---- THE CENTRAL STATION, under the square ----
+        // Seats along the hall's wall, across from the lifts and the stair.
+        (
+            machine: "chair",
+            room: "town-station",
+            origin: (0.395, 0.0, 4.0),
+            rows: 6,
+            cols: 1,
+            spacing: (0.0, 0.7),
+            rotation: 270.0,
+            id_prefix: "station_seat_a",
+            zone: "town-station",
+        ),
+        (
+            machine: "chair",
+            room: "town-station",
+            origin: (0.395, 0.0, 10.5),
+            rows: 6,
+            cols: 1,
+            spacing: (0.0, 0.7),
+            rotation: 270.0,
+            id_prefix: "station_seat_b",
+            zone: "town-station",
+        ),
     ],
     connections: [
         (

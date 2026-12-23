@@ -720,6 +720,74 @@
             container_type: None,
             model: None,
         ),
+        "co2_canisters": (
+            shape: "box",
+            // A REFUGE'S CANISTERS (2026-12-22, docs/design/ship-life-support.md section 13.4): about 15 kg of
+            // lithium hydroxide, which takes up carbon dioxide with no power at all. Two people breathe out about
+            // 14 kg in a week; 15 kg takes up 13.8 (2 LiOH, 47.9 g, to 44 g of CO2). SIZE, ours: the powder is
+            // about 35 L, in its cans on a shelf with a lid.
+            size: (0.6, 0.7, 0.3),
+            color: (0.86, 0.87, 0.84),
+            label: "Carbon dioxide canisters",
+            category: "Safety",
+            stats: [
+                (
+                    kind: "air",
+                    value: "15 kg: a week for two people",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "oxygen_bottle": (
+            shape: "cylinder",
+            // A REFUGE'S OXYGEN (2026-12-22): 10 kg. SIZE, worked out: at 200 bar oxygen weighs about 0.28 kg a
+            // litre, so 36 L, a metre of a bottle 0.23 m across with its shoulder and its valve over it.
+            size: (0.115, 1.35, 0.115),
+            color: (0.92, 0.94, 0.95),
+            label: "Oxygen bottle",
+            category: "Safety",
+            stats: [
+                (
+                    kind: "air",
+                    value: "10 kg: a week for two people",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
+        "pressure_valve": (
+            shape: "box",
+            // AN AIRTIGHT DOOR'S HAND VALVE AND GAUGE (2026-12-22, section 13.5's second rule: one on each side).
+            // The valve lets the two sides even out; the gauge shows how far apart they are. SIZE, ours.
+            size: (0.16, 0.3, 0.1),
+            color: (0.75, 0.16, 0.12),
+            label: "Valve and pressure gauge",
+            category: "Safety",
+            stats: [
+                (
+                    kind: "air",
+                    value: "lets the two sides even out by hand",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
         "extinguisher_stand": (
             shape: "box",
             size: (0.448, 1.206, 0.454),
@@ -3604,6 +3672,23 @@
         // data/credits.ron, CREDITS.md, LICENSES.md and each model folder. Sizes are each model's
         // measured size, so the fit-to-height scale is 1. The Medical Bay rows draw their pack's
         // models once it is installed (Settings > Graphics > Furniture models), and plain boxes until.
+        "steel_bench": (
+            shape: "box",
+            // A REFUGE'S BENCH (2026-12-22, docs/design/ship-life-support.md section 13.4): long enough to
+            // sleep on and all steel, because nothing in a refuge may burn. SIZE, ours: a single bed's 1.9 m,
+            // a seat's height (0.45 m), 0.6 m deep.
+            size: (1.9, 0.45, 0.6),
+            color: (0.55, 0.57, 0.62),
+            label: "Steel bench",
+            stats: [],
+            provides: Some("rest"),
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
         "steel_shelf": (
             shape: "box",
             size: (0.920, 2.438, 0.615),
