@@ -299,7 +299,7 @@ impl Renderer {
         let main = !self.offscreen_view_active();
         if main { &self.reflect.follows } else { &self.reflect.follows_view }.set(false);
         let _cost = humanity_core::frame_costs::stage("cpu.reflect");
-        let eye = camera.effective_position();
+        let eye = camera.drawn_from();
         let body = self.frame_body_sphere;
         let up = (eye - Vec3::new(body[0], body[1], body[2])).normalize_or_zero();
         let sky = (self.sky_view_uniform.is_some() && body[3] > 0.0 && up != Vec3::ZERO && sun_dir != Vec3::ZERO)
