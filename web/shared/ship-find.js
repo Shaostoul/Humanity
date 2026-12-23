@@ -23,7 +23,8 @@
 (function (root) {
   'use strict';
 
-  /** A walk shorter than this, metres, is no walk: you are there (directions.rs ARRIVED_M). */
+  /** A walk to a point shorter than this, metres, is no walk: you are there; in a whole place you are
+   *  there when you stand in it (directions.rs ARRIVED_M). */
   const ARRIVED_M = 2.0;
 
   /** How an edge is gone (route.rs `By`): on foot across a floor, on foot through a door, by lift,
@@ -134,7 +135,7 @@
     if (place !== null && place === here) return { not: 'maps.find.arrived' };
     const r = quickest(sf, from.node, to.node, place);
     if (!r) return { not: 'maps.find.no_way' };
-    if (r.length_m < ARRIVED_M && !r.rides) return { not: 'maps.find.arrived' };
+    if (place === null && r.length_m < ARRIVED_M && !r.rides) return { not: 'maps.find.arrived' };
     return r;
   }
 

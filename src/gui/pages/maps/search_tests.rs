@@ -47,7 +47,9 @@ fn by_id<'a>(list: &'a [Find], id: &str) -> &'a Find {
 /// DIRECTIONS WALK FROM YOUR FRONT DOOR TO THE COMMONS, AND SAY WHY WHEN THERE IS NO WALK: from
 /// your front door the Commons is a walk whose legs start in your home and end in the Commons,
 /// read with its minutes on foot; a hangar has no way down to it yet ("below"); outside the ship no
-/// way starts ("not on a floor aboard"); and inside the Commons you are already there ("arrived").
+/// way starts ("not on a floor aboard"); and inside the Commons you are already there ("arrived"), but not
+/// in the street before its open side, half a metre from its edge (2026-12-23: Guide me ended there, 0.7 m
+/// short, in the headless walk's `guided_to_the_commons`).
 ///
 /// Seen red 2026-12-20 with both "you are there" checks taken out: "left: Walk { line:
 /// [Vec3(-205.0, 0.0, 27.5)], length_m: 0.0, legs: [] }, right: Not("maps.find.arrived")".
@@ -79,6 +81,11 @@ fn directions_walk_from_your_front_door_and_say_why_when_there_is_none() {
     let outside = Vec3::new(door.x, door.y + 500.0, door.z);
     assert_eq!(directions(&ship, &mut ways, outside, None, commons), MapDirections::Not("maps.find.not_on_deck"));
     assert_eq!(directions(&ship, &mut ways, commons.at, None, commons), MapDirections::Not("maps.find.arrived"));
+    let edge = ways.places[ways.place_index("zone:commons").expect("a place")].max.x;
+    let beside = |x: f32| Vec3::new(edge + x, commons.at.y, commons.at.z);
+    assert_eq!(directions(&ship, &mut ways, beside(-0.5), None, commons), MapDirections::Not("maps.find.arrived"), "a step in from the street");
+    let before_it = directions(&ship, &mut ways, beside(0.5), None, commons);
+    assert!(matches!(before_it, MapDirections::Walk { length_m, .. } if length_m < 2.0), "in the street before it: {before_it:?}");
 }
 
 /// DIRECTIONS RIDE YOUR LIFT DOWN TO YOUR POD AND SAY SO: from your front door to the pod's workbench
@@ -200,11 +207,11 @@ fn distances_and_minutes_read_plainly() {
     assert_eq!(distance_words(42.4), "42 m");
     assert_eq!(distance_words(1250.0), "1.3 km");
     assert_eq!(distance_words(1150.0), "1.2 km", "a half up, though 1.15 is a hair under it in floating point");
-    let walk = |m: f32| walk_words(m, m / WALK_MPS, false);
+    let walk = |m: f32| walk_words(m, m / WALK_MPS, None);
     assert_eq!(walk(60.0), "60 m, under a minute on foot");
     assert_eq!(walk(250.0), "250 m, about 3 min on foot");
-    assert_eq!(walk_words(30.0, 40.0, true), "30 m on foot and by lift, under a minute");
-    assert_eq!(walk_words(100.0, 90.0, true), "100 m on foot and by lift, about 2 min");
+    assert_eq!(walk_words(30.0, 40.0, Some(By::Lift)), "30 m on foot and by lift, under a minute");
+    assert_eq!(walk_words(100.0, 90.0, Some(By::Lift)), "100 m on foot and by lift, about 2 min");
 }
 
 /// CHOOSING A FIND FLIES THE MAP TO IT, SHOWS ITS LEVEL AND DRAWS THE WAY: with you standing at
