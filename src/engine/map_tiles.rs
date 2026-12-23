@@ -236,7 +236,7 @@ fn tile_lists(state: &EngineState) -> (Vec<RenderObject>, Vec<RenderObject>) {
         if glass { transparent.push(at_origin((mesh, material))) } else { opaque.push(at_origin((mesh, material))) }
     }
     transparent.extend(state.homestead_windows.map(at_origin));
-    crate::engine::home_meshes::push_home_machines(state, &mut opaque);
+    crate::engine::home_meshes::push_home_machines(state, &mut opaque, &mut transparent);
     crate::engine::home_meshes::push_home_plants(state, &mut opaque);
     (opaque, transparent)
 }

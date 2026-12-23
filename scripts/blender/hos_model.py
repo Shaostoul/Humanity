@@ -13,9 +13,10 @@
 # person standing before it sees), which the export turns into the game's front, +Z.
 #
 # WHAT COMES OUT, for the game's model reader (src/assets/, docs/game/model-pipeline.md): one mesh
-# with one material and up to three pictures: the base colour; "ORM", the glTF packing of three
+# with one material and up to four pictures: the base colour; "ORM", the glTF packing of three
 # grey pictures in one (red: how open a spot is to the light round it, green: roughness, blue:
-# metal); and, only when a surface has a bump, a normal map.
+# metal); only when a surface has a bump, a normal map; and only when one gives off light, where. A
+# "clear" surface is a second material with no picture: what is behind it shows through.
 
 import json
 import math
@@ -50,7 +51,7 @@ class Model:
         self.max_triangles = 3000 if max(size) < 0.4 else 10000 if max(size) <= 1.2 else 25000
         self.w, self.h, self.d = size
         self.front = -self.d / 2
-        self.parts, self.mats, self.bumpy = [], {}, False
+        self.parts, self.clear, self.mats, self.bumpy, self.glow = [], [], {}, False, 0.0
         self.scene = bpy.context.scene
 
     # ---- Surfaces -------------------------------------------------------------------------------
@@ -137,6 +138,8 @@ class Model:
         o = bpy.context.object
         o.data.materials.clear()
         o.data.materials.append(self.surface(surface))
+        if "clear" in SURFACES.get(surface, {}):
+            self.clear.append(o)
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
         if bevel:
             b = o.modifiers.new("bevel", "BEVEL")
@@ -191,30 +194,25 @@ class Model:
         """Join, unwrap, bake and write <out>/<name>.glb, and tell the build what came out."""
         if ARGS.get("preview"):
             self._preview()
-        bpy.ops.object.select_all(action="DESELECT")
-        for p in self.parts:
-            p.select_set(True)
-        bpy.context.view_layer.objects.active = self.parts[0]
-        bpy.ops.object.join()
-        o = bpy.context.view_layer.objects.active
-        o.name = o.data.name = self.name
-        # Flat faces stay flat and only the rounded edges turn the light: without it a large panel
-        # is shaded by its corners, and a reflection across it bends.
-        wn = o.modifiers.new("wn", "WEIGHTED_NORMAL")
-        wn.mode, wn.weight, wn.keep_sharp = "FACE_AREA", 100, True
-        bpy.ops.object.modifier_apply(modifier="wn")
-        o.modifiers.new("tri", "TRIANGULATE").keep_custom_normals = True
-        bpy.ops.object.modifier_apply(modifier="tri")
-        tris = len(o.data.polygons)
+        o = self._joined([p for p in self.parts if p not in self.clear], self.name)
+        # The clear parts stay apart until the pictures are done: they need none, and must not shade
+        # what is behind them.
+        glass = self._joined(self.clear, self.name + "_clear") if self.clear else None
+        if glass:
+            glass.hide_render = True
+        tris = len(o.data.polygons) + (len(glass.data.polygons) if glass else 0)
         say(len(self.parts), "parts,", tris, "triangles")
         if tris > self.max_triangles:
             raise SystemExit("%s has %d triangles, over its %d" % (self.name, tris, self.max_triangles))
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
         bpy.ops.object.mode_set(mode="EDIT")
         bpy.ops.mesh.select_all(action="SELECT")
         bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004)
         bpy.ops.object.mode_set(mode="OBJECT")
         pictures = self._bake(o)
-        self._export(o, pictures)
+        self._export(o, pictures, glass)
         lo = [min(v.co[k] for v in o.data.vertices) for k in range(3)]
         hi = [max(v.co[k] for v in o.data.vertices) for k in range(3)]
         with open(os.path.join(ARGS["out"], self.name + ".json"), "w", encoding="utf-8") as f:
@@ -224,6 +222,24 @@ class Model:
                 "row_size_m": [self.w, self.h, self.d], "blender": bpy.app.version_string,
             }, f)
         say("written")
+
+    def _joined(self, parts, name):
+        bpy.ops.object.select_all(action="DESELECT")
+        for p in parts:
+            p.select_set(True)
+        bpy.context.view_layer.objects.active = parts[0]
+        if len(parts) > 1:
+            bpy.ops.object.join()
+        o = bpy.context.view_layer.objects.active
+        o.name = o.data.name = name
+        # Flat faces stay flat and only the rounded edges turn the light: without it a large panel
+        # is shaded by its corners, and a reflection across it bends.
+        wn = o.modifiers.new("wn", "WEIGHTED_NORMAL")
+        wn.mode, wn.weight, wn.keep_sharp = "FACE_AREA", 100, True
+        bpy.ops.object.modifier_apply(modifier="wn")
+        o.modifiers.new("tri", "TRIANGULATE").keep_custom_normals = True
+        bpy.ops.object.modifier_apply(modifier="tri")
+        return o
 
     def _bake(self, o):
         """The pictures, each baked from the surfaces' own settings with Cycles on the processor. Each
@@ -292,6 +308,15 @@ class Model:
         packed.pixels.foreach_set(orm)
         packed.update()
         pictures = {"base": base, "orm": packed}
+        # Where it gives off light, and what colour: each lit surface's own colour, the brightest at
+        # full and the rest by their share of it (_export gives the material that strength).
+        self.glow = max([SURFACES.get(m.name, {}).get("glow", 0.0) for m in mats])
+        if self.glow > 0.0:
+            def lit(m, em):
+                s = SURFACES.get(m.name, {})
+                share = s.get("glow", 0.0) / self.glow
+                em.default_value = (*[c * share for c in s.get("color", (0, 0, 0))], 1)
+            pictures["glow"] = bake("glow", True, 1, lit, half)
         if self.bumpy:
             img = bpy.data.images.new(self.name + "_normal", half, half)
             img.colorspace_settings.name = "Non-Color"
@@ -307,7 +332,7 @@ class Model:
             pictures["normal"] = img
         return pictures
 
-    def _export(self, o, pictures):
+    def _export(self, o, pictures, glass):
         game = bpy.data.materials.new(self.name)
         game.use_nodes = True
         nt = game.node_tree
@@ -334,10 +359,21 @@ class Model:
             nm = nt.nodes.new("ShaderNodeNormalMap")
             nt.links.new(picture("normal"), nm.inputs["Color"])
             nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])
+        if "glow" in pictures:
+            nt.links.new(picture("glow"), b.inputs["Emission Color"])
+            b.inputs["Emission Strength"].default_value = self.glow
         o.data.materials.clear()
         o.data.materials.append(game)
         for p in o.data.polygons:
             p.material_index = 0
+        if glass:
+            # One mesh, its clear parts keeping their own materials, "clear" how solid each looks.
+            for m in glass.data.materials:
+                m.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = SURFACES[m.name]["clear"]
+            o.select_set(True)
+            glass.select_set(True)
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.join()
         bpy.ops.object.select_all(action="DESELECT")
         o.select_set(True)
         bpy.ops.export_scene.gltf(

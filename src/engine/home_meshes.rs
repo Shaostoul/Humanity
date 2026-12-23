@@ -8,6 +8,7 @@ use crate::engine::color::hsv_to_rgb;
 use crate::engine::home_spawn::spawn_home_machine_entity;
 use crate::engine::state::{EngineState, GrowSpot};
 use crate::renderer::mesh::Mesh;
+use crate::renderer::model_materials::Levels;
 use crate::renderer::RenderObject;
 use humanity_ship::ship_structure::{zone_body, ShipStructure};
 
@@ -45,6 +46,10 @@ pub(crate) struct HomeDraw {
     /// can go to the spares and come back as anything. Before the 2026-10-21 follow-ups the world
     /// entry asked the renderer for a fresh slot per machine every time, orphaning the last entry's.
     machine_slots: Vec<Slot>,
+    /// A model's further materials (`machine_models`), each drawn with the machine it is part of: a
+    /// machine's first is its entry in `EngineState::machine_objects`, which stays one per machine,
+    /// as its label and its pick volume are.
+    machine_parts: Vec<MachinePart>,
     /// The cut-aways as last drawn, empty when the whole ship is drawn (the build editor's one, or
     /// one per home of the level the Maps page shows cut open, Maps increment 3): set by every
     /// upload of the home's shell (`apply_homestead_meshes` draws the whole ship, which a world load
@@ -67,6 +72,15 @@ pub(crate) struct HomeDraw {
     /// rebuilt every 5 s while aboard (`home_reuse::home_rebuild_due`; a rebuild with every machine
     /// drawn afresh measured 301 to 637 ms, far over a frame).
     pub(crate) reuse_off_at: Option<std::time::Instant>,
+}
+
+/// One of a machine's further materials: which machine (its place in `EngineState::machine_objects`),
+/// its mesh and material, and whether it is clear glass, drawn with the see-through things.
+#[derive(Debug, Clone, Copy)]
+struct MachinePart {
+    machine: usize,
+    slot: Slot,
+    clear: bool,
 }
 
 impl HomeDraw {
@@ -110,6 +124,7 @@ pub(crate) fn machine_body_slots(draw: &mut HomeDraw, need: usize, fresh: impl F
 /// `machine_body_slots` against the renderer: the slots for `need` machine bodies, a fresh one
 /// holding a stand-in until it is filled, and every slot let go parked (its mesh freed).
 pub(crate) fn take_machine_slots(state: &mut EngineState, need: usize) -> Vec<Slot> {
+    state.home_draw.machine_parts.clear();
     let renderer = &mut gpu!(state).renderer;
     let (slots, idle) = machine_body_slots(&mut state.home_draw, need, || new_slot(renderer));
     for s in idle {
@@ -964,12 +979,8 @@ pub(crate) fn rebuild_machine_objects(state: &mut EngineState) {
 /// rebuild finds the lists in step and takes the move path, and the home looks the same before and
 /// after an edit.
 pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humanity_ship::machines::PlacedMachine]) {
+    use crate::engine::machine_models::{part_key, part_mesh, ReadPart};
     use std::collections::{HashMap, HashSet};
-    // Reuse the machines' mesh/material SLOTS
-    // (replace in place) instead of clear()+re-add, so a single add/remove doesn't orphan the
-    // whole ~100-mesh home (v0.531 -- the renderer free path). Since the 2026-10-21 follow-ups
-    // a shrink gives its tail to the home's spares (`machine_body_slots`), where it was orphaned.
-    let slots = take_machine_slots(state, placements.len());
     state.machine_objects.clear();
     state.gui_state.build.machine_labels.clear();
     state.machine_pick.clear();
@@ -1012,14 +1023,32 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
     // every sibling, rebuilt in this same pass (`furniture_detail::before_scene` forces the full
     // rebuild), draws the new size.
     for (path, model) in &read {
-        if let Ok(crate::engine::machine_models::ReadModel { look: Some(look), .. }) = model {
-            let had = state.machine_model_materials.get(path).map(|k| k.slot);
+        for (i, part) in model.iter().flat_map(|m| m.parts.iter().enumerate()) {
+            let Some(look) = &part.look else { continue };
+            let key = part_key(path, i);
+            let had = state.machine_model_materials.get(&key).map(|k| k.slot);
             let slot = gpu!(state).renderer.set_model_material(had, look);
             let made = crate::engine::machine_models::ModelMaterial { slot, drawn_at: divisor, bytes: look.bytes() };
-            state.machine_model_materials.insert(path.clone(), made);
+            state.machine_model_materials.insert(key, made);
         }
     }
-    let texture_bytes: u64 = read.keys().filter_map(|m| state.machine_model_materials.get(m)).map(|k| k.bytes).sum();
+    let texture_bytes: u64 = read
+        .iter()
+        .flat_map(|(path, model)| (0..model.as_ref().map_or(0, |m| m.parts.len())).map(move |i| part_key(path, i)))
+        .filter_map(|key| state.machine_model_materials.get(&key))
+        .map(|k| k.bytes)
+        .sum();
+    // The model each placement draws, when it has one and it reads.
+    let model_of = |p: &humanity_ship::machines::PlacedMachine| p.model.as_ref().filter(|_| divisor > 0).and_then(|m| read[m].as_ref().ok());
+    // Reuse the machines' mesh/material SLOTS
+    // (replace in place) instead of clear()+re-add, so a single add/remove doesn't orphan the
+    // whole ~100-mesh home (v0.531 -- the renderer free path). Since the 2026-10-21 follow-ups
+    // a shrink gives its tail to the home's spares (`machine_body_slots`), where it was orphaned.
+    // One each, then one for every further material a model has.
+    let further: usize = placements.iter().filter_map(model_of).map(|m| m.parts.len() - 1).sum();
+    let slots = take_machine_slots(state, placements.len() + further);
+    let mut spare_slots = slots[placements.len()..].iter().copied();
+    let mut machine_parts = Vec::with_capacity(further);
     // The download packs (data/models/packs.ron), read once per build: a piece whose model is in a
     // pack not installed says so on its card (below).
     let packs = crate::model_packs::catalog::ModelPackCatalog::load(state.asset_manager.data_dir()).ok();
@@ -1040,11 +1069,28 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
                     // def's model_yaw, and centred on the placement (`fit_for_machine`).
                     let mut cpu = model.mesh.clone();
                     cpu.fit_for_machine(p.size.1, p.model_yaw);
-                    let mesh = crate::renderer::mesh::Mesh::from_vertices(&gpu!(state).renderer.device, &cpu.vertices, &cpu.indices);
                     model_path = Some(m);
-                    // Each instance owns its mesh (above), so each one counts.
-                    model_mesh_bytes += mesh.vertex_buffer.size() + mesh.index_buffer.size();
-                    Some(mesh)
+                    // Each instance owns its meshes (above), so each one counts.
+                    let mut made = |state: &EngineState, part: &ReadPart| {
+                        let mesh = part_mesh(&gpu_ref!(state).renderer.device, &cpu, &part.indices);
+                        model_mesh_bytes += mesh.vertex_buffer.size() + mesh.index_buffer.size();
+                        mesh
+                    };
+                    for (n, part) in model.parts.iter().enumerate().skip(1) {
+                        let mesh = made(state, part);
+                        let Some((mi, own_ma)) = spare_slots.next() else { break };
+                        gpu!(state).renderer.replace_mesh(mi, mesh);
+                        let ma = match state.machine_model_materials.get(&part_key(m, n)) {
+                            Some(k) => k.slot,
+                            // Its picture did not decode (the log says so): the row's flat colour.
+                            None => {
+                                gpu!(state).renderer.update_material_typed(own_ma, [p.color.0, p.color.1, p.color.2, 1.0], 0.1, 0.7, 0.0);
+                                own_ma
+                            }
+                        };
+                        machine_parts.push(MachinePart { machine: i, slot: (mi, ma), clear: part.clear });
+                    }
+                    Some(made(state, &model.parts[0]))
                 }
                 Err(e) => {
                     log::warn!("machine {} model '{m}' failed: {e}; primitive fallback", p.id);
@@ -1134,11 +1180,11 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
         ));
     }
     state.machine_objects = objs;
+    state.home_draw.machine_parts = machine_parts;
     // Boxes draws no model, so no model's picture is in use: each one shrinks to a single pixel,
     // freeing its memory, and is put back at its level's size the next time a model is drawn.
     if divisor == 0 {
-        use crate::renderer::model_materials::{ModelLook, Picture};
-        let pixel = ModelLook::Plain(Picture { rgba: vec![255; 4], w: 1, h: 1 });
+        let pixel = crate::renderer::model_materials::ModelLook::pixel();
         for k in state.machine_model_materials.values_mut() {
             if k.drawn_at != 0 {
                 gpu!(state).renderer.set_model_material(Some(k.slot), &pixel);
@@ -1745,7 +1791,7 @@ fn drain_plant_work(state: &mut EngineState, pass: &mut PlantPass, t0: std::time
         let m0 = std::time::Instant::now();
         let what = match msg {
             WorkerMsg::Model { name, cpu, texture } => {
-                let size = texture.as_ref().map_or((0, 0), |t| (t.1, t.2));
+                let size = texture.as_ref().map_or((0, 0), |t| (t.w, t.h));
                 if !pass.models.contains_key(&name) {
                     let material = stage_model_material(state, texture);
                     pass.models.insert(name.clone(), (cpu, material));
@@ -2390,9 +2436,9 @@ fn hitch_probe_pass(frame_ms: f32, pass_ms: f32, busy: bool, machines: usize, ve
 /// model's geometry used to load right here, on the frame).
 const CROP_LEAF_LIGHT: f32 = -2.0;
 
-fn stage_model_material(state: &mut EngineState, texture: Option<(Vec<u8>, u32, u32)>) -> usize {
+fn stage_model_material(state: &mut EngineState, texture: Option<Levels>) -> usize {
     match texture {
-        Some((rgba, w, h)) => gpu!(state).renderer.add_textured_material([1.0, 1.0, 1.0, 1.0], 0.0, 0.9, 19.0, CROP_LEAF_LIGHT, &rgba, w, h),
+        Some(p) => gpu!(state).renderer.add_picture_material(&p, CROP_LEAF_LIGHT),
         None => gpu!(state).renderer.add_material_full([0.35, 0.5, 0.3, 1.0], 0.0, 0.9, 0.0, 0.0),
     }
 }
@@ -3229,7 +3275,8 @@ pub(crate) fn elevator_car_poses(
 /// each by where it stands, its placement (a sphere's centre), which its screen's quad shares
 /// (`screens::Screens::push_render_objects`). Before this the upper floor's furniture and screens
 /// drew in the air over the cut.
-pub(crate) fn push_home_machines(state: &EngineState, out: &mut Vec<RenderObject>) {
+/// A model's clear glass goes to `clear`, the list drawn over the solid things.
+pub(crate) fn push_home_machines(state: &EngineState, out: &mut Vec<RenderObject>, clear: &mut Vec<RenderObject>) {
     let cut = &state.home_draw.cut;
     let shown = |at: Vec3| !cut.hides(at);
     // A chair pulled out to sit on, being pushed back in, or left out is drawn where it is
@@ -3240,18 +3287,24 @@ pub(crate) fn push_home_machines(state: &EngineState, out: &mut Vec<RenderObject
         .iter()
         .filter_map(|c| state.gui_state.build.machine_labels.iter().position(|l| l.machine_id == c.machine_id).map(|i| (i, c.offset())))
         .collect();
-    for (i, &(mesh, material, pos, yaw)) in state.machine_objects.iter().enumerate() {
+    // The `i`th machine as it stands, drawn with `slot`; None when it is cut away.
+    let placed = |i: usize, slot: Slot| {
+        let &(_, _, pos, yaw) = state.machine_objects.get(i)?;
         let pos = pos + slid.iter().find(|s| s.0 == i).map_or(Vec3::ZERO, |s| s.1);
-        if shown(pos) {
-            out.push(RenderObject {
-                fade: 0.0,
-                position: pos,
-                rotation: Quat::from_rotation_y(yaw.to_radians()), // v0.633 machine yaw
-                scale: Vec3::ONE,
-                mesh,
-                material,
-            });
-        }
+        shown(pos).then(|| RenderObject {
+            fade: 0.0,
+            position: pos,
+            rotation: Quat::from_rotation_y(yaw.to_radians()), // v0.633 machine yaw
+            scale: Vec3::ONE,
+            mesh: slot.0,
+            material: slot.1,
+        })
+    };
+    out.extend(state.machine_objects.iter().enumerate().filter_map(|(i, &(mesh, material, ..))| placed(i, (mesh, material))));
+    // And what its model has besides (`HomeDraw::machine_parts`).
+    for part in &state.home_draw.machine_parts {
+        let list = if part.clear { &mut *clear } else { &mut *out };
+        list.extend(placed(part.machine, part.slot));
     }
     // In-world screens (rung 2): the display quad of every placed machine with a `screen` def,
     // drawn with the body's own position + yaw. Hidden with the machines, since each sits on one.

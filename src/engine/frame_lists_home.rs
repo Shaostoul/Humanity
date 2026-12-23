@@ -326,7 +326,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         if !hide_machines {
         // The machines and their in-world screens (rung 2), but those the build
         // editor's cut-away leaves out (home_meshes `push_home_machines`).
-        crate::engine::home_meshes::push_home_machines(state, &mut f.all_objects);
+        crate::engine::home_meshes::push_home_machines(state, &mut f.all_objects, &mut f.transparent_objects);
         // Procedural plants (v0.862): one merged mesh per planted
         // tower, geometry already in world coordinates; and the
         // photoscanned decoration plants (v0.909, CC0 models
