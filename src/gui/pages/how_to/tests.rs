@@ -165,7 +165,7 @@ fn what_people_type_finds_the_how_to_for_it() {
         q: String,
         first: Option<String>,
     }
-    let cases: Cases = serde_json::from_str(include_str!("../../../../tests/fixtures/plain-search-cases.json")).unwrap();
+    let cases: Cases = serde_json::from_str(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/tests/fixtures/plain-search-cases.json"))).unwrap();
     let (_, mut state) = ctx_and_state(View::Full);
     state.tools.plain_words = humanity_core::plain_words::PlainWords::load(&humanity_core::storage::data_dir());
     let lib = state.tools.how_to.lib.clone().unwrap();

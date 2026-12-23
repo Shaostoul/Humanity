@@ -29,7 +29,7 @@ fn slug<'a>(library: &'a [LibrarySection], hit: &Hit) -> &'a str {
 #[test]
 fn a_sick_plant_in_the_words_people_use_finds_its_guides() {
     let (library, words) = shipped();
-    let cases: Cases = serde_json::from_str(include_str!("../../../../tests/fixtures/plain-search-cases.json")).unwrap();
+    let cases: Cases = serde_json::from_str(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/tests/fixtures/plain-search-cases.json"))).unwrap();
     let mut missed = Vec::new();
     for c in &cases.library {
         let found = find(&library, &words, &c.q);

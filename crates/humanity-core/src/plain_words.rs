@@ -56,8 +56,8 @@ fn forms(name: &str) -> Vec<String> {
     if !end.is_ascii_lowercase() {
         return vec![name.to_string()];
     }
-    if end == 'y' && !"aeiou".contains(before) {
-        return vec![name.to_string(), format!("{}ies", &name[..name.len() - 1])];
+    if let Some(stem) = name.strip_suffix('y').filter(|_| !"aeiou".contains(before)) {
+        return vec![name.to_string(), format!("{stem}ies")];
     }
     let es = matches!(end, 's' | 'x' | 'z' | 'o') || (end == 'h' && matches!(before, 'c' | 's'));
     vec![name.to_string(), format!("{name}{}", if es { "es" } else { "s" })]
