@@ -14,35 +14,31 @@
 // watt-hour (crates/humanity-systems/src/ship_power.rs). In the Realistic mode the tie is off and
 // the home runs on what it makes and stores. A planet build site is never on it.
 //
-// THE REACTOR CLASS IS A GAME CHOICE; its figure is a real one. The model is the
-// only ship-mounted reactor plant that supplies a town's grid today: the KLT-40S
-// pressurised water reactors of the floating nuclear power plant Akademik
-// Lomonosov, which supplies Pevek in Chukotka. The figure is from TRADE PRESS,
-// not a primary source: World Nuclear News, "Russia's floating nuclear power plant
-// passes one billion kWh" (published "Thursday, 16 January 2025", read
-// 2026-09-27, https://www.world-nuclear-news.org/articles/russias-floating-nuclear-power-plant-passes-one-billion-kwh):
-// "two KLT-40S reactors generating 35 MWe each"; "It began commercial operation
-// in May 2020". The IAEA's reactor database (PRIS) and its SMR booklet (ARIS)
-// carry the plant's official figures; neither could be read on 2026-09-27.
+// THE REACTOR CLASS IS A GAME CHOICE; its figures are a real design's. The operator, 2026-12-23: "Let's make
+// sure we go for the best reactors possible." It is Japan's GTHTR300 (Japan Atomic Energy Agency): helium
+// cools the core and turns the turbine itself, with no steam between. At 950 C it is designed to turn "50.4%"
+// of its heat into electricity (Sato, Yan, Tachibana and Kunitomi 2014, Nuclear Engineering and Design 275,
+// 190 to 196, abstract read 2026-12-23 at https://www.osti.gov/etdeweb/biblio/22394919): 302 MW net of 600 MW
+// of heat. NOBODY HAS BUILT ONE. Japan's HTTR ran a core of this kind at 950 C and full power on 19 April 2004, and
+// the kind of core makes power in China at 750 C (HTR-PM, commercial since December 2023); the large helium
+// turbine is the unproven part. How it was chosen against seven others, and what it does for daylight at a stop
+// between the stars: docs/design/mothership-master-plan.md section 1.25.
 //
-// NET, 2026-10-23: the IAEA/OKBM status report for the KLT-40S (aris.iaea.org
-// returned an empty file; read through the mirror
-// https://clara.nz/docs/hardware-unsorted/iaea/KLT-40S.pdf on 2026-10-23, during
-// the closed-loop review, docs/design/closed-loop-test.md) gives "Power plant
-// output, net 2x30 MW(e)" from two 150 MW(th) reactors. The 35 MWe above is the
-// gross output (the table's 23.3% is footnoted "in the mode of maximum electric
-// output"). A home draws what the plant delivers, so this file carries the net
-// 30 MWe.
+// From 2026-09-27 to 2026-12-23 it was the KLT-40S of the floating plant at Pevek, 30 MW net of 150 (IAEA/OKBM
+// status report), the only ship-mounted reactor plant that supplies a town today. To go back to it, put its
+// name and 30000000.0 below: every home still runs everything at once, but a ring's floor could not be lit
+// like day by lamps.
 //
 // HOW MANY THE SHIP HAS follows from its homes, never from a number written here. The operator,
 // 2026-12-15: "Like 1 per drum or one per 500 homesteads or whatever. ... I figure we want to make
 // sure every home could be operating at 100% with all machines running, in case of catastrophe or
 // war time." So the ship carries one for every `homes_a_reactor` homes, ring by ring: the steel
-// ship's 17,055 homes a ring have 35, and its two rings 70, 2,100 MW. A homestead with every machine
-// on draws about 33 kW and the ship's own machines about 8 kW a home by day, so 24 of a ring's 35
-// carry everything and 11 are to spare. An ordinary day takes about 93 MW a ring. Raise
-// `homes_a_reactor` for fewer reactors (at 1,000 they no longer carry every home at once).
-// Their weight, room, fuel and heat: docs/design/mothership-master-plan.md section 1.24.
+// ship's 17,055 homes a ring have 35, and its two rings 70, 21,140 MW. A homestead with every machine
+// on draws about 33 kW and the ship's own machines about 8 kW a home by day, so 3 of a ring's 35
+// carry every home at once. The rest is for the light: between two stars, lamps as bright as the
+// game's day over a whole ring take 28 of them. An ordinary day near a star takes about 93 MW a
+// ring, a third of one. Raise `homes_a_reactor` for fewer reactors (at 1,000 they no longer light
+// the whole floor). Their weight, room, fuel and heat: the master plan's sections 1.24 and 1.25.
 //
 // The yard that builds new rings is not on these: it works by sunlight (data/ship/yard.ron).
 //
@@ -50,8 +46,8 @@
 // Sharing one among its 500 homes is the fleet ledger's job, not built yet
 // (docs/design/ship-life-support.md, section 8).
 (
-    // Colony's power card says it as "Each is <reactor> and gives 30 MW."
-    reactor: "a small ship's reactor (KLT-40S, the kind that powers the town of Pevek in Russia)",
-    electric_watts: 30000000.0,
+    // Colony's power card says it as "Each is <reactor> and gives 302 MW."
+    reactor: "a reactor cooled by helium, which turns its own turbine (GTHTR300, a design from Japan that nobody has built yet)",
+    electric_watts: 302000000.0,
     homes_a_reactor: 500.0,
 )

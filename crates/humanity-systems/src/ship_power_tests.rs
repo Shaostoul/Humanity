@@ -26,10 +26,10 @@ fn status(data: &DataStore) -> PowerStatus {
 
 /// The shipped reactor parses and is the figure its data file quotes.
 #[test]
-fn the_shipped_reactor_is_one_klt_40s() {
+fn the_shipped_reactor_is_the_helium_turbine_design() {
     let d = ShipPowerData::parse(SHIP_POWER_RON).expect("parses");
-    assert_eq!(d.electric_watts, 30_000_000.0); // net, per the IAEA/OKBM status report (data file)
-    assert!(d.reactor.contains("KLT-40S"));
+    assert_eq!(d.electric_watts, 302_000_000.0); // net: 50.4% of 600 MW of heat (data file)
+    assert!(d.reactor.contains("GTHTR300"));
 }
 
 /// ONE REACTOR FOR EVERY 500 HOMES (master plan 1.8 and 1.24), counted ring by ring, so the ship's
@@ -39,18 +39,20 @@ fn a_ship_has_a_reactor_for_every_500_homes_ring_by_ring() {
     let d = ShipPowerData::parse(SHIP_POWER_RON).expect("parses");
     let p = ShipPlant::new(&d, 17_055.0, 2);
     assert_eq!((p.reactors, p.homes), (70, 34_110.0));
-    assert_eq!(p.watts(), 2.1e9);
+    assert_eq!(p.watts(), 21.14e9);
     assert_eq!(ShipPlant::new(&d, 500.0, 1).reactors, 1, "a whole section needs one, not two");
     assert!(ShipPowerData::parse(&SHIP_POWER_RON.replace("homes_a_reactor: 500.0", "homes_a_reactor: 0.0")).is_err(), "no homes to a reactor is refused");
 }
 
-/// EVERY HOME CAN RUN EVERY MACHINE AT ONCE, WITH REACTORS TO SPARE, which is what the operator asked
-/// of them ("every home could be operating at 100% with all machines running"): the world ship's own
-/// homes, each with all of the homestead's machines on, and the ship's machines beside them. The
-/// spares are at least one in ten, so some can be down for refuelling. A reactor for every 1,000
-/// homes would not do, which the last line holds the sum to.
+/// EVERY HOME CAN RUN EVERY MACHINE AT ONCE, AND A STOP BETWEEN THE STARS CAN HAVE AN ORDINARY DAY, WITH
+/// REACTORS TO SPARE. The first is what the operator asked of them ("every home could be operating at
+/// 100% with all machines running"); the second is what one for every 500 homes is still for, now that
+/// a few of them carry every home (master plan 1.25): lamps as bright as the game's day over all of a
+/// ring's floor. The spares are at least one in ten, so some can be down for refuelling. A reactor for
+/// every 1,000 homes would not light the floor, and nor would the 30 MW reactor the ship had before (70 of
+/// them for the 552 that light needs): the last lines hold the sum to both, so it can fail.
 #[test]
-fn the_ships_reactors_carry_every_home_at_full_power_with_some_to_spare() {
+fn the_ships_reactors_carry_every_home_at_full_power_and_a_floor_in_daylight() {
     let dir = humanity_core::storage::data_dir();
     let (ring, rings) = crate::ship_air::world_ship_rings(&dir).expect("the world ship has homes");
     let plant = ShipPlant::new(&ShipPowerData::parse(SHIP_POWER_RON).expect("parses"), ring.homes, rings);
@@ -59,11 +61,20 @@ fn the_ships_reactors_carry_every_home_at_full_power_with_some_to_spare() {
     assert!((25_000.0..70_000.0).contains(&home_w), "a homestead with everything on draws {home_w} W, within its own 69 kW line");
     // Drying the ring's air by day, its scrubbers and its workshops, a home's share (power.js, master plan 1.24).
     let ship_w = 8_000.0;
-    let needed = (plant.homes * (home_w + ship_w) / plant.watts_each).ceil();
-    println!("a homestead with everything on: {home_w:.0} W; the ship needs {needed} reactors of its {}", plant.reactors);
-    assert!(plant.reactors as f64 >= needed * 1.1, "{} reactors for {needed} at full power", plant.reactors);
+    let every_home = (plant.homes * (home_w + ship_w) / plant.watts_each).ceil();
+    // Lamps for the day over a home's share of the floor (cooling.js, master plan 1.25): 32,000 lux at 54 lux a umol and
+    // 2.8 umol a joule, on 38.35 km2 a ring of 17,055 homes, beside an ordinary day's kilowatt at home.
+    let lamps_w = 32_000.0 / 54.0 / 2.8 * 38.35e6 / 17_055.0;
+    let daylight = (plant.homes * (lamps_w + 1_000.0 + ship_w) / plant.watts_each).ceil();
+    println!("a homestead with everything on: {home_w:.0} W; every home at once takes {every_home} reactors and daylight by lamps {daylight}, of {}", plant.reactors);
+    assert!(plant.reactors as f64 >= every_home * 1.1, "{} reactors for {every_home} at full power", plant.reactors);
+    assert!(plant.reactors as f64 >= daylight * 1.1, "{} reactors for the {daylight} that light the floor", plant.reactors);
     let half = ShipPowerData::parse(&SHIP_POWER_RON.replace("homes_a_reactor: 500.0", "homes_a_reactor: 1000.0")).expect("parses");
-    assert!((ShipPlant::new(&half, ring.homes, rings).reactors as f64) < needed, "half as many reactors carry every home too, so the sum proves nothing");
+    assert!((ShipPlant::new(&half, ring.homes, rings).reactors as f64) < daylight, "half as many reactors light the floor too, so the sum proves nothing");
+    let before = ShipPowerData::parse(&SHIP_POWER_RON.replace("electric_watts: 302000000.0", "electric_watts: 30000000.0")).expect("parses");
+    let old = ShipPlant::new(&before, ring.homes, rings);
+    assert_eq!(old.watts_each, 30_000_000.0, "the old reactor was put back");
+    assert!(old.watts() < plant.homes * (lamps_w + 1_000.0 + ship_w), "the old reactors light the floor too, so the sum proves nothing");
 }
 
 /// A HOME ON THE SHIP'S REACTOR NEVER SHEDS, AND EVERY WATT-HOUR IS METERED.
