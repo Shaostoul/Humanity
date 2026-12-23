@@ -84,7 +84,7 @@ has a design of its own elsewhere, which this plan had not named.
 
 | # | What is missing | How | Cost | Needs |
 |---|---|---|---|---|
-| 1 | Furniture, crops and near trees sparkle far away and blur up close: a model's picture has no smaller copies (`src/renderer/materials.rs`, `mip_level_count: 1`) and is held to 1,024 pixels (`src/assets/mod.rs`) | Smaller copies, 8x anisotropy, BC7, and leaves that keep their cover; `billboard_bake.rs` already builds smaller copies for bark | about 0 ms, a third more picture memory before BC7 | Nothing |
+| 1 | Furniture, crops and near trees sparkle far away and blur up close: a model's picture has no smaller copies (`src/renderer/materials.rs`, `mip_level_count: 1`) and is held to 1,024 pixels (`src/assets/mod.rs`) | **Built 2026-12-22 but for BC7** (`src/renderer/model_materials.rs`, `picture_levels`): smaller copies, 8x anisotropy, and leaves that keep their cover, for every model, plant and photographed tree. BC7: [blender-models.md](blender-models.md), rung 4 | about 0 ms, a third more picture memory before BC7 | Nothing |
 | 2* | A lit campfire warms you and shows no flame, light or smoke | F3 to F6 of `docs/design/fire-props-and-combustion.md` | 0.3 to 0.6 ms | General particles (`docs/design/visual-effects.md`, block 2) |
 | 3 | On a planet, rain falls through a roof: only the surface mode and the height stop it (`src/engine/frame_particles.rs`) | A height map from above; drops stop at it | about 0.1 ms | Nothing |
 | 4 | A hut on a planet is lit inside by the whole sky, and sunlit ground throws no light up (`sky_ambient`) | How much sky each place sees, from row 3's map; a sun-on-ground term; light probes later | 0.1 ms, probes 0.5 to 1 ms | Row 3 |

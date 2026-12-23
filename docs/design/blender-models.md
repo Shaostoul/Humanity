@@ -58,18 +58,28 @@ wherever one truly fits.
 
 ## 3. How the game draws a model's own surface
 
-glTF, the file format, carries up to three pictures: the colour; "ORM", three grey pictures in one (how
-**o**pen each spot is to the light, how **r**ough, how **m**etal); and a relief. A file that has the
-second now draws as **material type 30** (`fs_surface`, [materials-and-pipelines.md](materials-and-pipelines.md)).
-A file with a colour only (the Kenney palettes) draws as type 19, as it always did.
+glTF, the file format, carries up to four pictures for each material: the colour; "ORM", three grey
+pictures in one (how **o**pen each spot is to the light, how **r**ough, how **m**etal); a relief; and what
+it gives off by itself. A material that says how metal or glossy it is, by a picture or by its numbers, or
+that has a relief, a glow or clear glass, draws as **material type 30** (`fs_surface`,
+[materials-and-pipelines.md](materials-and-pipelines.md)). A matt one with a colour only (the Kenney
+palettes, every plant) draws as type 19, whose clear parts are cut away.
 
-- **Loading** (`src/assets/model_pictures.rs`): the pictures, with the file's own numbers multiplied in.
+- **Loading** (`src/assets/model_pictures.rs`): the first mesh whole, one run of triangles for each of its
+  materials, and each material's pictures with the file's own numbers multiplied in.
   `src/engine/machine_models.rs` reads a home's model files several at a time.
 - **On the graphics card** (`src/renderer/model_materials.rs`): the colour with the openness in its
   alpha; and one more picture holding the relief's two directions, the roughness and the metal, in the
-  slot only a ring floor used before (group 3, binding 11). Both have all their smaller copies, so a
-  model does not sparkle across a room. Where a relief is averaged away in a smaller copy, that copy is
-  made rougher by as much (Toksvig 2005).
+  slot only a ring floor used before (group 3, binding 11), with the glow as a second layer of it when the
+  file has one.
+- **Every picture has all its smaller copies**, a plant's and a tree's too, so nothing sparkles across a
+  room or a garden. Where a relief is averaged away in a smaller copy, that copy is made rougher by as
+  much (Toksvig 2005). A leaf sheet's copies keep its cover: each one's clear parts are scaled until as
+  much of it is leaf as of the sheet itself, or a tree would thin to nothing as you walk away. The Kenney
+  palettes need no copies: every triangle of such a model reads one point of its palette.
+- **Several materials.** Each draws by itself, sharing the machine's place, label and pick volume
+  (`HomeDraw::machine_parts`). Clear glass goes with the see-through things, and hides more of what is
+  behind it the flatter it is seen.
 - **What metal reflects** (`86-shiny.wgsl`). Metal has no colour of its own to light: its whole look is
   what it reflects, and the game gave an indoor surface nothing to reflect. A type 30 surface now gets:
   - **the room it stands in.** The bounced light pass already worked out the light on 8 x 8 spots of each
@@ -94,8 +104,8 @@ The size classes of [simready-props.md](simready-props.md), section 9, hold here
 | Largest side | Triangles | Colour / surface picture | Video memory |
 |---|---|---|---|
 | Under 0.4 m | 3,000 | 512 / 256 | 2 MB |
-| 0.4 to 1.2 m | 10,000 | 1024 / 512 | 7 MB |
-| Over 1.2 m | 25,000 | 1024 / 512 | 7 MB |
+| 0.4 to 1.2 m | 10,000 | 1024 / 512 | 7 MB, 8 with a glow |
+| Over 1.2 m | 25,000 | 1024 / 512 | 7 MB, 8 with a glow |
 
 @@MEASURED@@
 
@@ -119,8 +129,10 @@ The size classes of [simready-props.md](simready-props.md), section 9, hold here
 3. **The rest of the 73**, workshop and water and power, skipping what is not a thing with a shape (soil
    beds, fields).
 4. **Smaller pictures on the card.** Block compression (BC7) would take a model from 7 MB to under 2, and
-   let the surface picture keep all its detail. It needs an encoder, or files encoded when they are built.
+   let the surface picture keep all its detail. Our own encoder (`scripts/lib/bc7.js`) and reader
+   (`src/renderer/bc7.rs`) are there since the characters' pictures, so the files are encoded when they are built.
 5. **A simpler shape far away**, and one draw for many of the same thing, as simready-props.md rung 4 has it.
 
-Glow (a lit display) and see-through glass are not carried yet: glass is drawn solid, so what is behind
-it is painted on it (`Model.rings` in `hos_model.py`, the washing machine's drum).
+In a script, `glow` on a surface makes it give off light and `clear` makes it glass you see through. The
+washing machine's window stays solid all the same, its drum painted on it (`Model.rings` in
+`hos_model.py`): smoked glass a person looks down at shows next to nothing of what is behind.

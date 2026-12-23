@@ -29,9 +29,11 @@ not aspiration:
    there the def's `size` decides the drawn height, not the file.
 2. **Y is up, -Z is forward** (glTF convention; Blender's exporter converts
    automatically when "+Y up" is checked, which is its default).
-3. **Only the FIRST mesh's FIRST primitive is used.** Join your objects into
-   one mesh before export (Blender: select all → Ctrl+J). Multi-material
-   models: not yet — one material slot.
+3. **Only the FIRST mesh is used.** Join your objects into one mesh before
+   export (Blender: select all → Ctrl+J). A machine or furniture model may
+   have several materials, each drawn with its own look (since 2026-12-22);
+   each costs a draw, so keep them few. Plants, trees and decorations still
+   read the first material alone.
 4. **Indexed triangles are required.** Export as triangles (the Blender GLB
    exporter does this by default). A mesh without indices is rejected.
 5. **Normals are optional** — missing normals get flat face normals
@@ -39,15 +41,17 @@ not aspiration:
 6. **UVs are optional** — missing UVs get simple planar projection. Textured
    models should export real UVs (TEXCOORD_0).
 7. **A machine model draws with its own metal, gloss and relief** (since
-   2026-12-22; `parse_gltf_model` in `src/assets/model_pictures.rs`). The
-   first primitive's material is read: the base colour (at most 1024 px a
-   side), the metallic-roughness picture, the occlusion and the normal map
-   (at most 512), with the material's own factors multiplied in. **The
-   metallic-roughness picture is what switches this on.** A material with a
-   base colour alone, or one whose alpha mode is MASK or BLEND, draws matt
-   (roughness 0.85, not metallic) with its alpha as a cutout, as before.
-   Emissive maps and see-through glass are not read yet. Decorations, plants
-   and trees still use the base colour only. How metal gets something to
+   2026-12-22; `parse_gltf_model` in `src/assets/model_pictures.rs`). Each
+   material's base colour (at most 1024 px a side), metallic-roughness
+   picture, occlusion, normal map and emissive picture (at most 512) are
+   read, with the material's own factors and `KHR_materials_emissive_strength`
+   multiplied in. Any of these switches it on: a metallic-roughness picture,
+   a normal map, a glow, a metallic factor over 0, a roughness factor under
+   0.8, or clear glass (alpha mode BLEND with a base colour alpha under 1).
+   A matt material with a base colour alone, and one whose alpha mode is
+   MASK, draws matt (roughness 0.85, not metallic) with its alpha as a
+   cutout. Decorations, plants and trees use the base colour only. Every
+   picture gets its smaller copies on loading. How metal gets something to
    reflect: `docs/design/blender-models.md`, section 3.
 8. **Keep it light.** These render alongside a whole homestead: aim for
    game-prop budgets (a vehicle in the low tens of thousands of triangles,
