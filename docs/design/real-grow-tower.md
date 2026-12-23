@@ -1,11 +1,11 @@
-# The real grow tower: printed slots that stack, water inside, cables on a dry side
+# The real grow tower: a wide spiral of stacked bricks that stands in the open and works with or without gravity
 
-<!-- planned files: data/real_towers/joint.ron data/real_towers/modules.ron data/real_towers/designs.ron data/real_towers/crops.ron data/real_towers/warnings.ron data/sensors/kinds.ron data/sensors/boards.ron data/how_to/food/still_water_salad_box.json data/how_to/food/print_the_tower_test_pieces.json data/how_to/food/wash_a_tower_slot.json src/sensors/ -->
+<!-- planned files: data/real_towers/joint.ron data/real_towers/modules.ron data/real_towers/designs.ron data/real_towers/crops.ron data/real_towers/warnings.ron data/sensors/kinds.ron data/sensors/boards.ron data/how_to/food/still_water_salad_box.json data/how_to/food/print_the_tower_test_pieces.json data/how_to/food/change_a_tower_pad.json src/sensors/ -->
 
-Status: a PLAN, written 2026-12-23. Nothing here is printed, built or tested yet. Every size and weight of
-our own parts is a target worked out on paper until section 3.10's test pieces say otherwise. The plan is
-about a real tower in a real home. The game's towers are described in
-[self-sufficiency.md](self-sufficiency.md) and `data/towers/aeroponic_configs.ron`.
+Status: a PLAN, written 2026-12-23 and reshaped with the operator the same day. Nothing here is printed,
+built or tested yet. Every size and weight of our own parts is a target worked out on paper until section
+3.10's test pieces say otherwise. The plan is about a real tower in a real home. The game's towers are
+described in [self-sufficiency.md](self-sufficiency.md) and `data/towers/aeroponic_configs.ron`.
 
 How to read the numbers: a linked name is a source that was opened and read on 2026-12-23. **(ours)** marks
 our own arithmetic or design target. **(practice)** marks something growers say that we found no published
@@ -13,27 +13,45 @@ measurement for.
 
 ## 0. In short
 
-- **The design is the operator's: one slot is one printed module, the modules stack and lock, the water runs
-  inside, and the cables have a dry place of their own** (section 1).
-- **One change makes it liveable: the plant sits in a small drawer that slides out of the front.** In a
-  plain stack, reaching the lowest slot means lifting about 4.8 kg (10.6 lb) of wet leafy tower first. With
-  a drawer, the most anyone lifts is 0.4 kg (0.9 lb) and the stack stays standing (section 3.2).
-- **The modules drop straight down and click. They do not twist.** A twist needs a grip and a turn of the
-  wrist, and it drags the water and cable paths out of line (section 3.3).
-- **The water comes down like his DNA strand**: a short open slide in each module, a quarter turn at a time.
-  The same two printed parts stack as a tower that faces one person, or as a full spiral (section 3.6).
-- **No rubber seals between modules.** The joints overlap like roof tiles, so water never has to be held
-  back, only led inward (section 3.4).
-- **The first tower is not a mist (aeroponic) tower.** A trickle fills a small pool in each drawer. If the
-  pump stops, each plant still has about two days of water. Mist roots have an hour or two (section 4).
-- **The very first thing to grow in needs no printer, pump or electricity**: a lidded box of still water
-  with two to four lettuces. It feeds someone while the first slot is being proved.
-- **Six slots is the right height** for someone sitting: every opening is between 0.52 and 1.12 m (20 and 44
-  in) above the floor.
-- **Honest harvest: six slots give about two bowls of salad a week.** That is about 3 kcal a day. It is
-  fresh greens, not a way to live (section 7.4).
-- **HumanityOS warns before the plants suffer**, in plain words with one thing to do, over the person's own
-  network, with no cloud. The tower also works with no electronics at all.
+- **The design is the operator's: a wide spiral wall of printed bricks that stack and lock together, with a
+  place for a cup every step of the way up.** The plants face out. It does not turn. The same tower works on
+  a floor in a home and in a room with no gravity.
+- **Two bricks make the whole wall** (section 3.1). A tall one with an open front holds one plant's box. A
+  short one with a step in it ties its neighbours together. Every part fits a small printer, 180 mm (7 in)
+  each way.
+- **The bricks carry the weight. The boxes carry nothing**, so any box can come out, in any order, and the
+  wall is as strong as before.
+- **One strap up the hollow middle is what really locks it**, against a sideways push and where there is no
+  weight. The clicks only keep the bricks in place.
+- **The size: 610 mm (24 in) across, climbing 250 mm (10 in) a turn, 9 places a turn.** That is a gentle
+  slope of about 7 degrees. Up to three turns, 27 places, all between 435 and 1,157 mm (17 and 46 in) above
+  the floor (section 3.2).
+- **Build one turn first.** Nine places at the easiest height, 685 to 907 mm (27 to 36 in). The second turn
+  goes on top. For the third, a helper takes the stack down, lowers the stand by one turn and builds it up
+  again.
+- **Every place is one small closed box, with a damp pad in the bottom and air above.** The pad holds its
+  water like a sponge, so it does not care which way is down. Nothing slops when the tower is bumped
+  (section 3.5).
+- **If the pump stops**, a lettuce has about 33 to 60 hours. A big kale has about 13, with a double pad.
+- **It stands by itself, on feet 0.9 m (3 ft) across, with the water at the bottom.** Three turns is the
+  most. Where somebody is unsteady on their feet, or a child might climb, it also gets a pole to the ceiling
+  (section 3.7).
+- **It needs a clear patch 3.1 m (10 ft 3 in) square** for a wheelchair to go all round, or 2.6 m (8 ft 6
+  in) for a person walking. One turn needs as much floor as three.
+- **Five slim lamps hang round it**, just outside the leaves, facing in. The gap between two of them is wide
+  enough to work through (section 3.6).
+- **The most anyone lifts in a normal week is 0.4 kg (0.9 lb).**
+- **What the bricks cost us:** about 70% more plastic and printing than boxes hung on poles. One turn is
+  about 5.8 kg (13 lb) and 5 to 9 days of printing day and night (section 3.9).
+- **Honest harvest, all lettuce:** one turn gives about 3 bowls of salad a week, three turns about 9. The
+  lamps use 1.3 to 1.9 kWh a day for one turn and 2.4 to 3.1 for three.
+- **It is damp.** One turn puts 0.9 L (30 fl oz) of water into the room's air every day. The limit for a
+  closed bedroom is still four places (section 8.3).
+- **For a small room, or someone who cannot get round it, there is a half spiral** with its flat back to a
+  wall. It uses the same bricks, and every plant is in front of the person.
+- **What a floor on Earth cannot prove**, and how close we can get, is in section 3.10.
+- **The very first thing to grow in needs no printer or pump:** a lidded box of still water with two to four
+  lettuces (section 4).
 
 ## 1. The operator's words, and who it is for
 
@@ -42,20 +60,41 @@ the other features we want to add for automation and monitoring", and set the fi
 
 > The towers need to be as easy as possible to handle.
 
-The same day he described how he pictures it, and later added "What about a spiral like a DNA strand?":
+The same day he shaped it, one step at a time:
 
 > I was thinking each slot on the tower could be printed individually and then they stack and lock
 > together somehow. Ideally we incorporate as much internal channeling as possible so we don't need
 > hoses and sensors/monitors/cables have a dedicated place.
+
+> I like it but we should have the cups spiral all the way up and be fit for different size plants. Like
+> it could be like a peg board spiraling up. The helix would be a lot more squat.
+
+> We could also just make it wide. Most towers I see are based on a 5 gallon but, but we could make
+> something much wider if it'd be easier/safer.
+
+> I feel like because we're designing for zero gravity that we shouldn't have them rotate.
+
+Shown a C shape with the plants facing in, he turned it down, and he was right (section 3.9):
+
+> I don't think this inside approach is right. As the plants grow they're make it hard to get light to
+> all of them. If that's the angle of the ramp that also looks very steep.
+
+Asked where his first one stands: "Out in the open".
+
+Shown boxes hung on nine poles, he went back to his first picture:
+
+> Instead of having them suspended on like a straw like shape, why not something we can stack together in a
+> spiral shape kind of like legos? That way they're sturdy?
 
 **Who it is for.** Someone who is weak, tired, sitting down, or in bed for part of the day. Somebody may
 help sometimes, and at other times nobody is there. If it works for them it works for everyone. So every
 choice below is judged in this order:
 
 1. Can a weak person do it with one hand, sitting?
-2. What happens when nobody does anything for two days?
-3. Is it safe beside a bed?
-4. Only then: how much it grows, how it looks, how clever it is.
+2. What happens when nobody does anything for a day or two?
+3. Is it safe in a home?
+4. Does the same part also work with no gravity?
+5. Only then: how much it grows, how it looks, how clever it is.
 
 ## 2. What already exists
 
@@ -74,426 +113,518 @@ Checked against the code 2026-12-23.
 - **Nothing reads a real sensor yet.** The app has no code for it. The HTTP client it needs (`ureq`) is
   already in the build.
 
-## 3. The design: his picture, worked through
+## 3. The design
 
-### 3.1 The parts, by name
+### 3.1 The wall of bricks, and the parts by name
 
 ```
-   one slot, seen from above             the stack, seen from the front
+ the wall from outside, unrolled. Tall bricks have a cup (o). The bricks with a step in them are the
+ short ones. The climb is drawn steeper than it is.
 
-             back                                  .-------.
-               S                                   |  cap  |
-            /     \                                |    \__|__ 6
-         /  slide    \                           __|__/    |
-       /   .-----.     \                      5    |  \    |
-     P     |plant|=>     C                         |    \__|__ 4
-       \   '-----'     /                         __|__/    |
-         \  drawer   /                        3    |  \    |
-            \     /                                |    \__|__ 2
-               F                                 __|__/    |
-             front                            1    |_______|
-          (the person)                               base
-                                               tank, wide feet
-   P  corner for the water pipe, going up
-   C  corner for the cables, dry            The slide swings left and right:
-   S  corner for the strap                  a DNA strand seen from the side.
-   F  corner that points at the person
+  |    |         |         |    _____|____|         |         |
+  |    |         |    _____|____|         |         |    o    |
+  |    |    _____|____|         |         |    o    |         |
+  |____|____|         |         |    o    |         |_________|
+  |         |         |    o    |         |_________|    |    |
+  |         |    o    |         |_________|    |         |    |
+  |    o    |         |_________|    |         |         |    |
+  |         |_________|    |         |         |    _____|____|
+  |_________|    |         |         |    _____|____|         |
+  |    |         |         |    _____|____|         |         |
+  |    |         |    _____|____|         |         |    o    |
+  |    |    _____|____|         |         |    o    |         |
+  |____|____|         |         |    o    |         |_________|
+  |         |         |    o    |         |_________|    |    |
+
+ one place, cut through (the hollow middle is on the left)
+
+  the hollow     ||======================||   short brick above
+  middle         ||
+                 ||   .---------------.
+  cable      (o) ||   |               \\      the door, sloping 45 degrees
+  feed tube  (o)=||=> v  air, roots    \\__
+                 ||   |                 \_/   cup
+                 ||   |______________,   |
+  return     (o)<||== |# # damp pad # # #|    30 mm (1.2 in)
+  tube           ||   '------------------'    the box
+                 ||======================||   floor of the tall brick
 ```
 
-- **A slot** is two printed parts. The **frame** is the piece that stacks and locks. The **drawer** is a
-  small tray that holds one plant and its pool of water.
-- **The frame is a square with its four corners cut into open grooves**, about 140 x 140 mm and 120 mm tall
-  (5.5 x 5.5 x 4.7 in) (ours). It fits common printers, down to the small 180 mm (7.1 in) beds.
-- **One corner points at the person.** The drawers sit on the two near faces, left and right in turn, so
-  every plant is within reach and none is behind. Two plants on the same side are 240 mm (9.4 in) apart.
-- **The four corners run straight up the whole tower**, whichever way each module is turned. Water goes up
-  the left corner, cables up the right one, and the module's full width is between them.
-- **Inside each frame a short open slide carries the water a quarter turn round** to the next drawer down.
-  That is his DNA strand, and section 3.6 works it through.
+**Two bricks make the whole wall.** Both are 174 mm (6.9 in) wide at the front, 113 mm (4.4 in) at the back,
+100 mm (4 in) deep, and weigh about 0.12 kg (0.26 lb). Their walls are full of diamond holes, because no
+brick ever holds water.
 
-### 3.2 Taking one slot out of the middle
+- **The tall brick**, 140 mm (5.5 in) high, is level and open at the front. It holds one plant's box.
+- **The short brick**, 110 mm (4.3 in) high, has a 28 mm (1.1 in) step in its middle. It sits half on one
+  tall brick and half on the next one up. **Its step is the climb of the spiral.** It is an open window, for
+  air to come out and a hand to go in.
+- Together they are 250 mm (10 in), exactly one turn. So every place stands right above the one a turn
+  below, and the same two bricks repeat from bottom to top (checked by script for one, two and three turns:
+  no gaps).
+- **Nine feet**, each one step taller than the last, start the spiral on a flat stand. Nine posts under the
+  **cap** finish it. They can be printed, or cut from wood.
+- **The box** slides into a tall brick. Its sloping front is a **door** with one round socket for a cup
+  (section 3.3).
+- **The pad** is a slab of felt or fine sponge in the bottom of the box. It is the only water store at the
+  plant.
 
-This decides more than the lock does. The weights are ours, to be checked with a scale:
+**Why not one brick, repeated?**
 
-| Part | Weight |
+- **A brick a full turn high** makes nine separate columns that only long side keys could join. It stands
+  256 mm (10 in) tall: too tall for small printers, and nothing to spare on a 256 mm one.
+- **A half-height brick, repeated,** does lock like house bricks. But its opening is only 97 mm (3.8 in)
+  high. A common cup would stand on the bottom of its box, with no air under it. A tall and a short brick
+  lock just as well, and the opening is 126 mm (5 in).
+
+**Which printers.**
+
+- **180 mm beds**, such as the [Bambu Lab A1 mini](https://3dpros.com/printers/bambu-lab-a1-mini) and the
+  [Prusa MINI+](https://www.bgr.com/2181368/budget-3d-pritners-better-than-prusa-mini/): everything fits,
+  one brick at a time, with 3 mm (0.1 in) to spare each side.
+- **220 to 256 mm beds:** the same files, two tall bricks at once.
+- **How they are printed:** the tall one standing up, the short one lying on its flat back. Neither needs
+  supports.
+
+**The opening, and what carries the load round it.** It is 126 mm (5 in) high, 105 mm (4.1 in) wide at the
+back and 165 mm (6.5 in) at the front, so the box only ever gets looser as it comes out.
+
+- **The load runs straight down the back of the wall.** At the front it steps sideways over each opening, so
+  every short brick has a front edge 20 mm (0.8 in) deep.
+- **It is lightly loaded** (ours): with three turns and the strap, about 0.6 MPa in the back wall and at
+  most 3 to 6 MPa in a front edge. Printed PETG of one make gives way at about 40 MPa, and its layers part
+  at about 16 ([Prusament PETG
+  V0](https://cdn.shopify.com/s/files/1/1745/6181/files/prusament-petg-v0-technical-data-sheet.pdf)). Here
+  the layers are pressed together, not pulled apart.
+- **With several boxes out the wall is exactly as strong.** Only the balance changes, and the sums in
+  section 3.7 already have one whole side empty.
+- **Weak hands:** the box never has to come out full. The cup, the pad and the empty box come out one at a
+  time (section 3.8).
+
+**How it locks.**
+
+- **The clicks only place the bricks.** 5 to 10 N (1 to 2 lbf) each, so one brick rocks off with one hand.
+  Fifty strong latches would be fifty things to wear out, and a fight for weak fingers.
+- **The step is the side key.** Each tall brick stands 28 mm (1.1 in) deep in the step of a short one, and
+  its floor grips the walls of the two short ones under it, as one toy brick holds two others.
+- **One strap holds it all:** from the stand, up the hollow middle, over the cap. A helper pulls it until
+  its spring reaches a mark, about 400 N (90 lbf).
+- **What the strap does** (ours). Without it, a sideways push of 35 to 39 N (8 to 9 lbf) at the top starts
+  to open the lowest seam. With it, that takes 146 N (33 lbf) at one turn, 95 N (21 lbf) at two and 76 N (17
+  lbf) at three. The furniture standard in section 3.7 uses 50 N. **So the strap is not an extra, even at
+  one turn.** With no gravity it is the only thing holding the bricks.
+- **Plastic slowly gives.** Printed PETG crept noticeably within hours under a steady load ([Polymers,
+  2025](https://www.mdpi.com/2073-4360/17/15/2075)). Ours should shrink by a millimetre or two, and the
+  spring takes that up. Look at its mark every season. A plain strap with no spring should do if it is
+  pulled tight again every month.
+- **Slack.** Each joint has about 0.3 mm of play, so three turns could sway 2 mm (0.08 in) before the strap
+  is on. Height errors add up where one turn meets the next, perhaps 0.75 mm (0.03 in) a turn. **So the feet
+  are printed last, to fit the real bricks.**
+- **Taking it down:** boxes out, strap off, cap off, then brick by brick from the top. No tools. It is a
+  helper's job, because of the strap and the cap.
+
+**The hollow middle** is 310 mm (12 in) wide.
+
+- **Three clips on the back of each tall brick** hold the feed tube, the return tube and, highest and
+  driest, the cable. They climb with the spiral, so the return tube always runs downhill.
+- **A box connects by sliding in.** A spout pokes through a slot and ends over a small funnel at the back of
+  the box. Spare water drips from the box's low corner into a funnel on the return tube. Nothing is plugged
+  in. With the box out, the spout drips straight into the return.
+- **Without weight** two soft caps push on instead (section 3.5).
+- **The fan's air** goes down from the cap and out through the short bricks (section 3.6).
+- **Cleaning:** a hand or a bottle brush goes in through any short brick, 88 mm (3.5 in) high. For a real
+  wash, a helper takes the cap off.
+- **If nobody cleans it:** dust where it is dry. Slime where spare water splashes, and green algae if light
+  gets in. A joint 0.2 mm wide pulls water about 70 mm (2.8 in) up by itself (ours), so **a joint that gets
+  wet stays wet.** That is why the tubes are dark, every slot has a drip edge, and the fan blows down the
+  inside.
+
+### 3.2 Two forms, their size and their climb
+
+Because each box is fed by itself, water no longer sets the slope. **Room for leaves and reach set it:**
+
+- **Side to side:** 216 mm (8.5 in) apart at the boxes and 328 mm (13 in) at the leaf tips, because plants
+  that face out fan apart.
+- **Up and down:** 250 mm (10 in). At 200 mm (8 in) they shade each other more (section 3.4).
+- That gives each plant 0.064 m2 (0.7 ft2). Hawaii's lettuce spacing, 200 x 300 mm, is 0.06 m2 ([Kratky
+  2009](https://www.ctahr.hawaii.edu/Hawaii/downloads/Three_Non-circulating_Hydroponic_Methods_for_Growing_lettuce.pdf)).
+- **The climb is 28 mm (1.1 in) a place, about 7 degrees.** Every box sits level.
+- Nine or ten a turn both work. Nine leaves the half spiral's outer plants clear of the wall.
+- **The wall itself is 510 mm (20 in) across.** The boxes stick out 50 mm (2 in) past it.
+
+| | **Full spiral, in the open** | Half spiral, back to a wall |
+|---|---|---|
+| Who for | Someone who can get to three sides of it. And weightless rooms | Small rooms. Someone in bed, or who cannot get round |
+| Across the boxes | 610 mm (24 in) | 610 mm wide, 305 mm (12 in) deep |
+| With leaves | 0.94 m (3 ft 1 in) | 0.94 m wide, 0.47 m (18 in) deep |
+| With lamps | 1.3 m (4 ft 3 in) | 0.94 m wide, 0.5 m (20 in) deep |
+| Places | 9, 18 or 27 | 4, 8 or 12 |
+| Floor it needs | See section 3.7 | About 1.25 x 1.25 m (4 x 4 ft), the person's chair included |
+| Weight, tank full | 66 to 86 kg (145 to 190 lb) | about 45 kg (100 lb), 20 L tank |
+| Held by | The strap and a wide stand | Two upright boards screwed to the wall |
+
+**The half** is the same nine columns with five left out. Each band stops at the wall, and the next starts
+on the other side at the height it would have reached. It uses the same bricks, with half-width ones to
+finish its ends. The boards on the wall do the work of the strap.
+
+**Reach, from three places:**
+
+- **From a chair.** US rules put a seated person's reach between 380 and 1,220 mm (15 and 48 in), and no
+  higher than 1,170 mm (46 in) when leaning over something 255 to 610 mm (10 to 24 in) deep ([ADA Standards,
+  308](https://www.access-board.gov/files/ada/ADA-Standards.pdf)). Our highest place is at 1,157 mm (46 in).
+  Parked beside the tower and reaching in between two lamps, a person gets to the three nearest columns. So
+  three parking spots cover the whole full spiral. The whole half is within reach from one (ours).
+- **From a bed.** Beside the full spiral, only those three columns: up to 9 of 27 places. **Plainly: for
+  someone who stays in bed the half is the one.** All 12 places face them.
+- **Floating.** The person moves round and holds on to a rail on the room, not to the tower. The shortest
+  reach NASA designs for is 650 mm (26 in) ([NASA handbook, Table
+  1f](https://www.nasa.gov/sites/default/files/atoms/files/human_integration_design_handbook_revision_1.pdf)),
+  and no plant is deeper in than that. Height stops mattering, so the spiral may have as many turns as the
+  room is long.
+
+| | One turn | Two turns | Three turns |
+|---|---|---|---|
+| Places | **9** | 18 | 27 |
+| Heights of the openings | **685 to 907 mm (27 to 36 in)** | 685 to 1,157 mm (27 to 46 in) | 435 to 1,157 mm (17 to 46 in) |
+| Weight, 40 L (10.6 gal) tank full | 66 kg (145 lb) | 76 kg (167 lb) | 86 kg (190 lb) |
+| Bricks, tall and short | 18 | 36 | 54 |
+
+### 3.3 The peg system
+
+**One socket everywhere: a round hole 80 mm (3.1 in) across, tilted 45 degrees outward.** It takes the
+common 76 mm (3 in) net cup, the size the game's towers already use. Any peg goes in any place.
+
+| Peg | For | Room it needs across | What to leave empty |
+|---|---|---|---|
+| **Small** | Herbs. Or six seedlings in one insert | 100 to 180 mm (4 to 7 in) | Nothing |
+| **Medium** | Lettuce, pak choi, spinach | 200 to 250 mm (8 to 10 in) | Nothing |
+| **Large**, on a double pad | Kale, chard, a dwarf tomato | about 400 mm (16 in) | **The one on each side and the one above** |
+| **Plug** | An empty place. Keeps out light and algae | none | none |
+| **Sensor, support, hook** | A thermometer. A stick for a climber. Snips and a cloth | none | none |
+
+(Kale: 12 to 18 inches, 300 to 450 mm, from [Utah
+State](https://extension.usu.edu/yardandgarden/research/kale-in-the-garden.php). A dwarf tomato is 15 to 50
+cm, 6 to 20 in, tall by kind (practice).)
+
+```
+ the peg board unrolled: three turns, nine columns
+
+ column     1   2   3   4   5   6   7   8   9
+ turn 3     M   x   L   x   M   x   T   x   M      L  large: a kale    T  tall: a dwarf tomato
+ turn 2     M   M   s   M   M   M   s   M   M      M  medium   s  small   x  plug
+ turn 1     M   M   M   M   M   M   M   M   M
+
+ 19 lettuces, 2 herbs, 1 kale, 1 tomato, 4 plugs
+```
+
+- **Big plants go on the top turn.** Nothing is above them to shade. The plant below loses about 4% of its
+  light. In the middle, the same kale would take more than half the light of the plant above it.
+- **All of them must like the same water** (section 7.2). A tomato wants it much stronger than lettuce does,
+  so it is a guest in a salad tower.
+
+### 3.4 How much the plants shade each other
+
+This was the operator's objection to the inside shape, so it was worked out (ours: light rays traced from
+five upright lamps to round heads of leaves; light bounced off walls and through leaves is left out).
+
+| A grown lettuce, in the middle of a full tower | Light it keeps, against standing there alone |
 |---|---|
-| Frame, dry | 0.21 kg (0.47 lb) |
-| Drawer, empty | 0.09 kg (0.2 lb) |
-| Its pool of water, 0.3 L (10 fl oz) | 0.30 kg (0.66 lb) |
-| A grown lettuce in its cup, with wet roots | 0.30 kg (0.66 lb) |
-| **One slot, planted and full** | **0.90 kg (2.0 lb)** |
+| Heads 220 mm (9 in) across, our 250 mm climb | **about 80%** |
+| The same, with a 200 mm climb | about 72% |
+| Very large heads, 260 mm (10 in), our 250 mm climb | about 69% |
 
-**In a plain stack**, reaching the lowest slot of six means lifting the five above and the cap: 5 x 0.9 +
-0.3 = **4.8 kg (10.6 lb)**, all at once or one wet slot at a time, at arm's length, without crushing leaves.
-The UK's filter for seated lifting is 3 kg for women and 5 kg for men, with two hands and close to the body
-([HSE](https://www.hse.gov.uk/pubns/indg143.pdf)), and HSE says a person with a health problem needs a
-closer look than that. So a plain stack fails for the person this is for.
+- **Nearly all of the loss is from the two beside it.** The ones above and below take only 1 to 5 points at
+  our climb.
+- **One grown kale, 400 mm (16 in) across, with nobody moved out of its way:** the plant above keeps under
+  half its light, those beside it 81 to 90%, the one below about 91%. That is why the rule empties the sides
+  and the one above.
+- **With the rule kept**, every other plant stays at 90% or better.
 
-Four ways round it:
+### 3.5 The root box: one that works with weight and without
 
-| | A. Plain stack | **B. Stack with a drawer** | C. Ring of four cups | D. Slots hung on a post |
-|---|---|---|---|---|
-| What it is | His picture, everything in one part | His picture, with the plant's part sliding out | One wide ring holds four plants | Each slot hooks on a post and comes off by itself |
-| Heaviest thing to reach the lowest plant | 4.8 kg (10.6 lb) | **0.4 kg (0.9 lb)** | 0.3 kg (0.7 lb), cup only | 0.9 kg (2 lb) |
-| To wash the part the roots grew in | Take the stack down | **Carry one 0.09 kg (0.2 lb) drawer to a table** | Take the stack down, in rings of 1.7 to 2.7 kg (3.7 to 6 lb) | Unhook 0.9 kg (2 lb) |
-| Plants within a sitting reach | 6 | 6 | **16** | 6 |
-| Every plant faces the person | Yes | Yes | No, it must be turned | Yes |
-| Plastic for each plant | about 0.27 kg (0.6 lb) | 0.30 kg (0.66 lb) | **0.12 kg (0.26 lb)** | about 0.3 kg and a strong post |
-| Printing time for each plant | 5 to 10 h | 6 to 11 h | **2 to 4 h** | 6 to 11 h |
-| A dry side for cables | Yes | Yes | Hard: the middle is wet and plants are all round | Yes |
+**What has flown, and what we take from it:**
 
-(All ours, from section 6's arithmetic.)
+| Tried by NASA | What happened | What we take |
+|---|---|---|
+| **Veggie pillows**: bags of clay grains, fed by a wick from a tank | "one of the plant pillows failed to wet". After design changes they still failed to draw water, and it was added by hand. All three tests still grew mature plants ([Hatch and others, 2022](https://ntrs.nasa.gov/api/citations/20220003535/downloads/Plant%20Water%20Management%20in%20Microgravity%20Final%2002.pdf)) | Never trust a wick to pull water from far away. Push it with a pump |
+| **PONDS**: a wick and a 400 mL reserve, no pump | "The first time we tested in microgravity, too much water was delivered to the seeds." "The second time, too little water." ([NASA](https://www.nasa.gov/missions/station/the-shape-of-watering-plants-in-space/)). We did not find the third result | The size of the reserve, and walls that let air in |
+| **Advanced Plant Habitat**: porous tubes in clay grains | The speed of filling spoiled how the water spread in orbit "but not at 1g" ([Monje and others, 2019](https://ntrs.nasa.gov/citations/20190033200)) | Fill slowly |
+| **XROOTS**: bare roots, mist or flowing water | "Tech demo successful: plants were grown" ([NASA](https://ntrs.nasa.gov/api/citations/20230016096/downloads/ASGSR%202023%20Presentation.pdf)). We found no yields | Roots need no soil |
+| **Plant Water Management**: water held in V-shaped channels by its own surface | Stable. Bubbles "100% separated". But "the remaining unknown is the role that real growing plants will play" ([NASA](https://science.nasa.gov/science-research/science-enabling-technology/unearthly-plumbing-required-for-plant-watering-in-space/)) | Our second choice, once plants have been grown in it |
+| **Porous tube**, on the ground only | Lettuces up to 68 g in 28 days, about 2 days behind ordinary hydroponics ([Dreschel and others, 1992](https://ntrs.nasa.gov/api/citations/19920018634/downloads/19920018634.pdf)). They grew better under less suction ([1990](https://ntrs.nasa.gov/citations/19910022483)) | Hold the water only gently |
 
-**Recommended: B.** It is his picture with one part made separate. The price is honest: it uses more than
-twice the plastic and time per plant of a ring of four, and holds fewer plants at a height someone sitting
-can reach. The ring is the better tower for a strong person who wants the most salad. B is the better one to
-live with.
+The common failure is **too much water round the roots and too little air**. Without weight, water does not
+drain. It clings.
 
-B has a second gift. **Cleaning day almost disappears.** Each time a plant is eaten, its one drawer is
-washed at a table and planted again. That is one small part a week, not a whole tower at once.
+**So: a damp pad under an air space, in a closed box.**
 
-**How the drawer moves (targets, ours):**
+- **Why it works both ways.** Felt or sponge with holes finer than 0.2 mm (0.008 in) holds water up to 147
+  mm (5.8 in) high against gravity (ours, from water's surface tension). Our pad lies only 30 mm (1.2 in)
+  deep, and stands at most 140 mm (5.5 in) tall when tipped on its side. So weight hardly matters to it, and
+  it should work upright, on its side or upside down. **That can be tested in a kitchen** (section 3.10).
+- **The reserve:** the pad holds 0.35 L (12 fl oz), and a plant can get about 0.25 L of it (ours).
+- **The foot of the cup** just touches the pad, which waters a seedling. After a week or two the roots reach
+  it. A fine cloth over the pad keeps most roots out of it, so the plant pulls away (practice).
+- **Air for the roots** comes through a patch of cloth that water does not wet, about 2 cm2 (0.3 in2), at
+  the back where the fan blows. PONDS has the same idea.
 
-- It slides straight out on two rails, over a small bump that holds it shut. The pull is 10 N (2.2 lbf) at
-  most. The US rule for things a hand must work is 22.2 N (5 lbf), with one hand and no "tight grasping,
-  pinching, or twisting of the wrist" ([ADA Standards,
-  309.4](https://www.access-board.gov/files/ada/ADA-Standards.pdf)). We aim for half.
-- A loop big enough for a whole finger, or for the side of a hand that cannot pinch.
-- The plant's cup lifts out first (0.3 kg, 0.7 lb), then the drawer with its water (0.4 kg, 0.9 lb).
-- **With a drawer out, the water keeps to its path.** Under each drawer the frame's floor slopes into its
-  own slide. It catches what falls from above and sends it on to the next drawer.
-- **If roots block a drawer's overflow, the water rises and spills backward into the frame.** The drawer's
-  front lip is 10 mm (0.4 in) higher than its back.
+**How it is fed.** Four times a day the pump sends each box 40 to 70 mL (1.5 to 2.5 fl oz) through its own
+small dripper, over about five minutes. That is about half as much again as the plant will drink. Uneven
+drippers do not matter, because every box gets too much and the rest goes back.
 
-### 3.3 The lock
+**How spare water comes back.** Through a plug of soaked felt in the lowest corner. A soaked plug lets water
+through and holds air back.
 
-First, what the lock must do. Six planted slots and the cap weigh about 5.7 kg (12.6 lb). With no lock, a
-sideways push of only **5 N (1.2 lbf) at the cap opens the lowest joint** (ours: 5.7 kg x 9.81 x 0.07 m of
-half width, over 0.77 m of height). Pulling a sticky top drawer is a stronger pull than that. So the modules
-must lock, as he said.
+- **On a floor** the spare water drips from the plug, across a small air gap, into the return tube and down
+  to the tank.
+- **With no weight** nothing drips. The cap with the gap is swapped for a sealed one, and a second pump
+  sucks very gently, 1 kPa (0.15 psi) or less. A bubble separator of the kind NASA flew sits before the
+  tank, which is a soft bag. **This cap is the only part of a place that differs.**
 
-| | Quarter turn (bayonet) | **Drop on and click** | One rod or band down the stack |
+**Salt.** Plants drink the water and leave some of the salts. A lettuce is sent about 4.4 g (0.16 oz) of
+plant food in its life. If a quarter stayed in the pad, the water there would be about three and a half
+times as strong as it began (ours). Salt gathers most near the top, "because of surface evaporation and
+deposition of nutrient residues"
+([UMass](https://www.umass.edu/agriculture-food-environment/greenhouse-floriculture/fact-sheets/subirrigation-for-greenhouse-crops)).
+Two answers: the spare water washes the pad every day, and **the pad is changed with every crop, about every
+five weeks.** It is rinsed, scalded and used again until it stays flat (practice).
+
+**When the pump stops** (ours):
+
+| Plant | Drinks a day | Its pad lasts |
+|---|---|---|
+| Basil | 0.09 L (3 fl oz) | about 70 hours |
+| **Lettuce** | 0.10 to 0.18 L (3 to 6 fl oz) | **33 to 60 hours** |
+| **Kale, full size, on a double pad** | 0.9 L (30 fl oz) | **about 13 hours** |
+
+(Crop data: `data/plants.csv`.) Someone who may be alone for two days plants no large ones.
+
+### 3.6 Light from outside, and moving air
+
+**Five slim upright lamps hang from a light ring at the top**, evenly spaced, 0.62 m (24 in) from the
+middle. That is about 150 mm (6 in) outside the leaves.
+
+- **They never stand on the floor**, and they hang inside the edge of the space the tower already needs.
+- **The gap between two lamps is 0.73 m (29 in)**, wide enough to work through. The ring turns on its hub
+  with a finger, so a lamp can be pushed aside. **The lamps can move. The plants never do.**
+- **Not in anyone's eyes.** Every lamp faces the plants, and its back is a printed shade. The person sees
+  the backs of the near ones, and the tower hides the far ones.
+- **How even it is** (ours): the worst placed plant gets between two thirds and nine tenths of the average
+  light, the best about 1.2 to 1.3 times. Pushing the ring round a little each week evens it out.
+- **If one lamp fails**, the two columns behind it go almost dark. Push the ring round once a day until it
+  is mended.
+- **The half** needs two lamps, at its front corners, 0.8 m (31 in) apart. The person works between them.
+
+**What a window adds.** In the middle of a room, about a metre from an ordinary window, the nearest plants
+get roughly 14% of the light outdoors (ours). In a northern US winter, 5 to 30 mol per square metre a day
+([our finding](../reference/findings/2026-09-26-crop-daily-light-integrals.md)), that is 1 to 4 of the 12 a
+lettuce wants. On a bright summer day it can be 8. Only the three columns on that side get it. **So a tower
+in the open lives by its lamps.**
+
+**Air.** Warm air does not rise where there is no weight, so the damp, used-up air round a leaf just stays
+there. On the space station, zinnias got wet leaves and then mould, and the crew had to "toggle the fan to
+high to dry things out". Then it dried them too much ([NASA,
+2016](https://www.sciencedaily.com/releases/2016/01/160119143038.htm)).
+
+- **How fast:** lettuce in a closed chamber grew best at 0.3 to 0.5 m/s (1 to 1.6 ft/s), and above 0.6 "can
+  depress the lettuce plant growth" ([Peiro and others,
+  2020](https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2020.00537/full)).
+- **How:** two quiet fans under the cap blow down the hollow middle, and the air comes out through the short
+  bricks, between the plants. About 0.1 m3/s (200 cubic feet a minute) and 5 W for three turns, less for one
+  (ours, to be tested with a thread).
+- **On Earth it is a help. Without weight it is as vital as the pump**, so a stopped fan is an alarm there.
+
+### 3.7 Standing in the open
+
+**It has no wall to lean on.** So the water sits at the bottom, in a low 40 L (10.6 gal) tank, and the stand
+spreads to **0.9 m (3 ft)**, hidden under the leaves. It is a low, heavy table of ordinary timber over the
+tank, made once by a helper. Its top is 0.57 m (22 in) up for one or two turns and 0.32 m (13 in) for three.
+This is the sideways push at the top that tips it, with every plant on one side (ours):
+
+| | Tank full | Tank nearly empty, 5 L (1.3 gal) | The same, with a stand only as wide as the boxes |
 |---|---|---|---|
-| The hand's job | Grip the body with two hands and turn the wrist. A study of jar lids proposes at most 1 N·m so that 97 to 98 of 100 people can do it ([Janson 2007](https://etheses.whiterose.ac.uk/id/eprint/14919/)): about 14 N (3.2 lbf) at this module's edge | Lower 0.2 kg onto a guiding pin. To undo, lift one tab with a finger, 10 N (2.2 lbf) or less | Close one lever at the top. Thread the rod or band first, which is fiddly |
-| Water and cable paths | They slide past each other and must end exactly in line | They meet straight on | Not affected |
-| Undoing a middle joint | Everything above must turn, cables too | Lift off what is above | Undo the whole stack |
-| What holds it when knocked | Printed tabs, pulled across their layers, the weak way | A latch, printed lying flat so its layers run along it | The band. The strongest of the three |
-| How it fails | The person stops short of the end and thinks it is locked | The latch tires and snaps. It is a separate part, so only the latch is printed again | The band stretches, or was never tightened |
+| One turn | 223 N (50 lbf) | 98 N (22 lbf) | 65 N (15 lbf) |
+| Two turns | 199 N (45 lbf) | 98 N (22 lbf) | 64 N (14 lbf) |
+| Three turns | 217 N (49 lbf) | 116 N (26 lbf) | 75 N (17 lbf) |
 
-**Recommended: drop on and click**, one latch on each side. The latch is a small separate part so it can be
-printed flat and replaced alone.
+- **Three turns are as steady as two**, because the stand is lowered by one turn first.
+- **The bricks open before the tower tips.** With two or three turns the lowest seam starts to gape at 95 or
+  76 N (21 or 17 lbf, section 3.1). When the push stops, the strap pulls it shut.
+- **To compare:** a furniture standard for tall units uses 50 N (11 lbf) sideways, with 350 N (77 lbf)
+  pressing down on top ([ISO 7171, described in the US Federal
+  Register](https://www.govinfo.gov/content/pkg/FR-2022-11-25/html/2022-24587.htm)). Ours should pass that
+  at every height, even nearly empty. The stand is wider than the boxes, so weight hung on a box does not
+  tip it. Weight hung on a lamp could, so the lamps hang on clips that let go.
+- **Someone walks into it.** A person of 70 kg (154 lb) at a slow walk carries about 35 J, and only part of
+  that goes into the tower. Tipping it takes over 110 J with a full tank, but only 38 J with one turn and 5
+  L left (ours). So a slow bump makes it rock and come back, and the app asks for water at 15 L (4 gal),
+  long before the plants need it. The cups are clicked in, and there is no open water to slop.
+- **Someone falls on it or grabs it.** It will not hold them. A guard rail must take 890 N (200 lbf) ([OSHA
+  1910.29](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.29)), and no free-standing
+  tower can. It is not a handrail, and it says so on the cap.
 
-**One pin makes the wrong way impossible.** A module goes onto the one below in only one position, so its
-slide always ends over the next drawer. The person never has to line anything up by eye.
+**Wide stand, or a pole to the ceiling?**
 
-**The lock does not hold the tower up if someone falls against it. The strap does.** With wide feet the
-whole tower tips at about 67 N (15 lbf) at the cap. By then the lowest joint would be pulling its latches
-with about 340 N (76 lbf), which is a lot for a printed hook. So the cap has a strap to the wall or to heavy
-furniture, and the latches are sized for 100 N (22 lbf), an ordinary bump. **Where there is nothing to strap
-to, the tower stops at three slots.** If the latches fail their test, a band up the back corner becomes the
-lock, because in arrangement B the frames come apart only a few times a year.
+| | Wide, low stand | Pole from the cap to the ceiling |
+|---|---|---|
+| Holds against a bump | Yes, best with the tank full | Yes, always |
+| Holds against a grab | No | Only if a plate is screwed into a ceiling beam. A pole held by a spring just rubs: pressed with 300 N (67 lbf) it resists about 100 N (22 lbf) (ours) |
+| Damage to the home | None | Two screws |
+| Without weight | Useless | **A clamp at both ends does this job** |
 
-A useful detail from the open guide for printed assistive devices ([OpenAT Design Guide, Twist
-Lock](https://makersmakingchange.github.io/OpenAT_Design_Guide/Design_Elements_For_3D_Printed_Parts/Twist-Lock.html)):
-it warns that people meet the first resistance and "may assume they have properly assembled the parts". Our
-latch must be seen and heard to be shut: a coloured mark disappears when it is home.
+**So: the stand always. The most turns that are safe without a pole or a wall is three, and only where
+nobody is likely to hold on to it.** If someone in the home is unsteady, or a child might climb, add the
+screwed pole at any height, or use the half on a wall. A fourth turn is refused. It is out of reach.
 
-### 3.4 The seal is a shape, not a part
+**The floor it needs:**
 
-| | Ready-made rubber ring | Printed flexible ring | **Overlap, like roof tiles** |
+| | Clear patch |
+|---|---|
+| Walking round, 0.65 m (26 in) each side (practice) | 2.6 x 2.6 m (8 ft 6 in square) |
+| **A wheelchair all the way round**, 915 mm (36 in) each side ([ADA, 403.5.1](https://www.access-board.gov/files/ada/ADA-Standards.pdf)) | **3.1 x 3.1 m (10 ft 3 in square)** |
+| The same, with room on one side to turn the chair about, 1,525 mm (60 in) (ADA 304.3) | 3.1 x 3.75 m (10 ft 3 in x 12 ft 3 in) |
+
+The lamps' circle, 1.3 m, is what is measured from. The clear way can also be the room's ordinary walking
+space. **One turn needs as much floor as three**, so what you save by starting small is printing, power and
+damp, not room.
+
+**The cord and the water:**
+
+- **Only a thin 24 V cable crosses the room.** The power supply stays at the wall.
+- **From above is best:** along the ceiling on two hooks and down to the top of the tower, with a plug that
+  pulls apart at a light tug, so a snagged cable never pulls the tower.
+- **Where nothing may go in the ceiling:** along the floor on the side nobody uses, under a cover no higher
+  than 13 mm (1/2 in) with sloped edges (ADA 303.3). Never under a rug: "they prevent heat from being
+  released by the cord" ([CPSC](https://www.cpsc.gov/content/limit-extension-cords-to-reduce-risk-of-fire)).
+- **No hose lives on the floor.** One turn needs filling only about every three weeks. Somebody runs a hose
+  out, waits for the float valve to shut, and puts it away. For three turns, or someone alone, a thin tube
+  runs with the cable from a covered bucket or a tap at the wall, and a small pump there fills the tank at
+  the press of a button.
+
+### 3.8 Taking a plant out, with weight and without
+
+1. **Squeeze and lift.** The cup is held by one soft click. Two tabs squeezed between finger and thumb let
+   it go, with 10 N (2.2 lbf) or less, half the US limit of 22.2 N (5 lbf) for a thing a hand must work
+   ([ADA, 309.4](https://www.access-board.gov/files/ada/ADA-Standards.pdf)). A squeeze is chosen because a
+   push would send a floating person backwards.
+2. **Let it drip.** On Earth it parks half out, over its own pad.
+3. **A slit sleeve closes behind it.** A soft ring wipes the roots as they come and shuts the hole. In
+   orbit, when NASA's model plants were pulled out, "nearly all liquid remains attached to the channel"
+   ([Weislogel and others,
+   2026](https://ntrs.nasa.gov/api/citations/20260000212/downloads/CR-20260000212_rev.pdf)).
+4. **Change the pad.** Unclip the sloping door. Pull the wet pad out by its tab into a bowl (0.38 kg, 0.8
+   lb), wipe the box, push a clean pad in. The box stays in the wall. The pump rests while the door is off.
+   The other plants do not notice.
+5. **The box itself** comes out only for a deep clean: empty, 0.2 kg (0.45 lb), straight forward past one
+   soft click. Full it would weigh 0.9 kg (2 lb), too much for one weak hand, so nothing ever asks for that.
+
+**A cut plant without weight** floats off, and so do its crumbs. So a clear bag clips to the collar round
+the plant before anything is cut, and the snips are used through it. The fan carries small bits to a mesh at
+its inlet. On Earth the same bag is just a tidy way to harvest.
+
+**A large plant is never lifted.** We guess 1 to 2 kg (2 to 4 lb), and will weigh one. It is picked where it
+stands, then cut up into the bag. The cup and root come last, at about 0.4 kg (0.9 lb).
+
+### 3.9 Considered and set aside
+
+**Boxes hung on nine poles**, the version before this one. The honest price of the bricks against it (ours):
+
+| | **Stacked bricks** | Boxes hung on poles |
+|---|---|---|
+| Plastic, one turn and three | 5.8 and 14.5 kg (13 and 32 lb) | **3.3 and 8.7 kg (7 and 19 lb)** |
+| Printing day and night | 5 to 9 days, and 12 to 22 | **3 to 5 days, and 7 to 13** |
+| Weight, three turns, tank full | 86 kg (190 lb) | 81 kg (179 lb) |
+| What the plastic feels | **Squeezed, straight down** | Hooks bent all day, every day |
+| Not printed | A strap with a spring, a stand | Nine matching straight poles, a stand |
+| Taking one plant out | Any one, any time | The same |
+| One part cracks | **A printed frame slides into the opening and takes the load.** To change the brick itself, up to 26 of 54 come off first | **Unhook that one** |
+| Adding the third turn | A helper takes the stack down | **It hooks on underneath** |
+| Joints that can hold slime | All round 54 bricks | **Few** |
+| Tubes and cable | **Hidden inside** | In a strip behind the boxes |
+
+- **The poles win** on plastic, time, repair and cleaning. **The bricks win** on having no hooks to bend,
+  needing no matching poles, and hiding everything.
+- **Are the bricks sturdier? Than wooden poles, yes. Than steel ones, hardly** (ours, three turns, slack
+  left out). A 50 N (11 lbf) push at the top bends the brick wall about 1 mm (0.04 in), nine 22 mm (0.9 in)
+  wooden poles 3 to 12 mm (0.1 to 0.5 in), and nine steel tubes of that size about as little as the bricks.
+  The hooks are what the bricks really get rid of. Tipping is about the same, because the stand and the
+  water decide it.
+- **The best mix is the one chosen:** bricks take the push, one strap takes the pull. Hanging boxes on a
+  brick wall would only bring the hooks back.
+
+Also set aside:
+
+- **A spiral that turns.** Without weight it would push the person round instead, and on Earth its ring of
+  balls was the least proven part. Now the person, or the lamps, go round.
+- **A C that wraps round the person, plants facing in.** Plants that face in grow towards each other and
+  close the gaps the light comes through. Facing out they fan apart, from 216 mm at the boxes to 328 mm at
+  the tips.
+- **A staircase of open pools.** For a home that never leaves the ground it is better in some ways: less
+  plastic, no pads to change, and wide channels a brush can clean. But water only stays in a pool if it has
+  weight, and it slops when bumped.
+- **A narrow tower of drawers.** The half spiral now does its job.
+- **Mist.** Fine drops have to be caught where nothing falls, and on Earth it is the least forgiving way to
+  feed a plant (section 4).
+
+### 3.10 What must be proved first, smallest first, all on Earth
+
+| # | Piece | Print time (ours) | It passes when |
 |---|---|---|---|
-| How it works | Squeezed hard between two smooth faces | The same, in soft printed plastic | The upper part's skirt hangs inside the lower part's rim. Water runs down and inward and never meets the gap |
-| Force to close | Hundreds of newtons for a ring round the whole module (below) | Less, not known | None. Gravity |
-| How it fails | A groove from printing or one grain of dirt lets water by, and it drips outside | It takes a set and loosens; hard to print well | If the way down is blocked, water backs up over the overlap |
-| Cleaning | A groove that traps slime | Worse: layer lines in a soft part | Both faces are open and wipe clean |
+| 1 | **The pad.** Nothing is printed: felts and sponges from around the house | none | It holds 0.35 L (12 fl oz). Turned on its side and upside down for a day it drips nothing. A lettuce root likes it |
+| 2 | **The peg**: a socket ring, three collars, a plug | 2 to 4 h | One weak hand clicks it in and out at 10 N (2.2 lbf) or less. No light passes the plug |
+| 3 | **The click**: two wall corners and the piece that grips them | 1 to 2 h | On and off 200 times, dry and wet, at 10 N or less. Then it still holds the weight of a brick hanging from it |
+| 4 | **Three bricks**: two tall, a short one across them, and water bottles on top, low down where nobody rests | 7 to 13 h | 20 kg (44 lb), over twice what a short brick carries in a full tower, for a week. No crack, and less than 0.5 mm (0.02 in) shorter |
+| 5 | **One box with its door**, in a brick from piece 4, with the bottles still on | 4 to 8 h | It slides in and out at 10 N or less. Full, it leaves dry paper dry for 48 h, upright, sideways and upside down |
+| 6 | **Three boxes growing**: one upright, one on its side, one upside down, each lit from its own front, five weeks | 8 to 16 h more | The three lettuces weigh within a fifth of each other. **If so, gravity is not doing the work.** On its side is a harder test than no weight at all |
+| 7 | **One full turn of bricks**, strapped to its stand, 5 L in the tank, sandbags for plants | 3 to 6 days | A 50 N (11 lbf) pull at the top opens no seam and lifts no foot. The same with any three boxes out. Never tested by a person leaning on it |
+| 8 | **Feeding**: boxes at the lowest, middle and highest places | none more | None runs dry, none floods, and the spare water comes back from each. The bricks round them stay dry |
+| 9 | **Light and air**: the turn with paper balls as grown plants | none more | A phone's light meter agrees with section 3.4 within a quarter. A thread moves at every ball |
 
-Why not rubber: a common 1.8 mm (0.070 in) ring squeezed by a fifth needs roughly 5 to 18 pounds of force
-for each inch of its length. (Parker's figure, read in a search summary because their page would not open
-for us.) A ring round our module is about 50 cm (20 in) long, so 440 N (100 lbf) or more. No weak hand does
-that, and a stack this light would lift itself open.
+**What cannot be proved here:**
 
-**The overlap has one trap: thin gaps climb.** Water creeps up a narrow gap by itself. Between two wetted
-faces 0.3 mm (0.012 in) apart it can climb about 49 mm (1.9 in). At 3 mm (0.12 in) it climbs 5 mm (0.2 in)
-(ours, from water's surface tension). So the joint has **two separate jobs in two separate places**:
+- **How water spreads in a pad over weeks with no weight at all.** Upside down is a good hint, not a proof:
+  NASA's filling fault showed in orbit "but not at 1g".
+- **Bubbles.** On Earth they rise out of the tubes by themselves.
+- **Still air.** On Earth warm air always moves a little, so a stopped fan never looks as bad as it is.
+- **Where loose drops and crumbs go** when a cup is swapped.
+- **How roots find the pad** when there is no down.
 
-- a **snug fit of 0.3 mm (0.012 in) on the outside**, dry, which lines the parts up. Prusa's advice for
-  parts that move is "at least 0.3 mm"
-  ([Prusa](https://help.prusa3d.com/article/modeling-with-3d-printing-in-mind_164135));
-- a **loose skirt inside**, 15 mm (0.6 in) long with a 3 mm (0.12 in) gap and a drip edge, which leads the
-  water.
+### 3.11 The joints as data, so anyone can add a part
 
-### 3.5 Water inside the parts: the walls, and the way up
-
-**What the walls must hold is small.** From the pump to the cap is about 1.1 m (3.6 ft), so the most
-pressure anywhere is 11 kPa (0.11 bar, 1.6 psi). The pool in a drawer is 60 mm (2.4 in) deep and presses
-with 0.6 kPa (0.09 psi) (ours).
-
-**What is known about printed parts seeping:**
-
-- It happens. Prusa's own test found "PETG leaked really quickly through the seams and contact points
-  between perimeters and solid infill" ([Prusa
-  blog](https://blog.prusa3d.com/watertight-3d-printing-part-2_53638/)).
-- It can be printed out. Of 27 PETG vessels only one lost nothing in seven hours; wall count and flow
-  mattered most (abstract only, [Springer 2020](https://link.springer.com/chapter/10.1007/978-3-030-68024-4_19)). PLA
-  cylinders held at 96 to 102% flow with wall lines of 0.64 mm or more, and failed along the seam and where
-  wall meets floor ([Irimia and others,
-  2025](https://reference-global.com/download/article/10.2478/bipcm-2025-0023.pdf)).
-- Pressure finds the gaps. Untreated printed fittings, PETG included, "do not meet hydraulic leak tightness
-  requirements at pressures exceeding 0.5 bar" ([Backiel and others,
-  2026](https://www.mdpi.com/1996-1944/19/4/799)). We are at a fifth of that.
-- Hollow walls are worse. Water "may leak into the void between the inner and outer walls, creating a place
-  where all kinds of nasty stuff can grow"
-  ([Prusa](https://help.prusa3d.com/article/watertight-prints_112324)).
-
-So three rules:
-
-1. **Assume every printed wall may weep, and put it where a weep falls back inside.** A drawer sits inside
-   its frame, over the sloping floor. A slow leak is then a drip in the right place, not a puddle.
-2. **Walls that hold water are solid**: four lines, about 1.8 mm (0.07 in), no hollow filling, the seam
-   turned inward.
-3. **Print every part the way up it stands.** The walls are then unbroken rings. Floors slope at 45 degrees
-   and need no supports; Prusa gives 45 to 60 degrees as what prints cleanly.
-
-**Up: one smooth pipe, hidden.** Three places it could go:
-
-| | In the printed walls | One pipe down the middle | **One pipe in a covered corner** |
-|---|---|---|---|
-| Joints under pressure | Six, each needing a squeezed seal | None, or two if it is made in pieces | **None.** Both ends are above the tank |
-| Inside surface | Layer lines, a hold for slime | Smooth | Smooth |
-| Cleaning | Take the tower down and brush six bores | Pull it **straight up**, 1 m (3.3 ft) above a tower already at the limit of a sitting reach | Open the cover and take it out **sideways** |
-| If it leaks | Into the wall | **Into the tower, always** | Down the corner, onto the base's tray and into the tank |
-| Goes with | Nothing in particular | A spiral that turns round a still pole | A tower that faces the person |
-
-**Recommended: the corner.** His goal, no loose hoses, is kept: a snap cover hides it. The middle pipe is
-the better one for a turning spiral (section 3.6), and the printed bore is still tested (section 3.10, piece
-2). If that holds and stays clean it can replace the pipe later without changing the outline.
-
-**The smallest width.** No published minimum for tower channels was found. What is published is that they
-clog: in the closest design to ours, roots reached the pump's filter and intake in every tank within five
-weeks ([Shaw and others, 2026](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0346497)).
-Our rule: **nothing that water falls through is narrower than 25 mm (1 in)**; an overflow edge is at least
-40 mm (1.6 in) wide; the pipe's bore is at least 12 mm (0.5 in) with a strainer before the pump. And **every
-wet surface is either reached by a plain bottle brush or is on a part one hand can carry to a sink.**
-
-### 3.6 The way down: a spiral like DNA
-
-The operator, 2026-12-23: "What about a spiral like a DNA strand?" Worked through as a real candidate: two
-strands round the tower, one wet and one dry, with a straight pipe taking the water up.
-
-**In short: the spiral earns its place in the way down, one quarter turn in every module. It does not earn
-it for the cables, and for someone sitting it does not earn it for the plants.** The same printed parts
-still stack as a full spiral for anyone who wants one.
-
-**1. The slope decides what the spiral can be.** A hydroponic channel that roots live in is almost flat:
-Oregon State asks for at least a 2% slope, 2 cm a metre ([EM
-9457](https://extension.oregonstate.edu/catalog/pub/em9457)). Our water must drop 70 mm (2.8 in) from one
-pool to the next, with the rest of the module's height used by the pool and an air gap. At 2% that would
-take a slide 3.5 m (11.5 ft) long, about twelve turns between two plants. In the space there is:
-
-| Turn from one slot to the next | Length of slide at 45 mm (1.8 in) from the centre | Slope |
-|---|---|---|
-| **90 degrees** | 71 mm (2.8 in) | **45 degrees** |
-| 120 degrees | 94 mm (3.7 in) | 37 degrees |
-| 137.5 degrees (golden angle) | 108 mm (4.3 in) | 33 degrees |
-| A full turn | 283 mm (11.1 in) | 14 degrees |
-
-(All ours.) So it is a **slide, not a stream**. At 1 L (0.26 gal) a minute on a slide 40 mm (1.6 in) wide,
-the water is a film 0.6 mm (0.02 in) thick moving at 0.7 m/s (2.4 ft/s). All six slides together hold 14 mL
-(half a fluid ounce). They would be dry seconds after the pump stops. **Roots cannot live from the slide.
-The pools feed the plants, and the slide carries water from pool to pool.**
-
-**2. Open or closed?**
-
-| | **Open slide, a short piece in each module** | Closed spiral channel |
-|---|---|---|
-| Slime | Seen at once, wiped or brushed | Out of sight. No brush goes round the bends |
-| Roots | They can creep along it, so the slide ends in a 25 mm (1 in) fall that they do not bridge easily (to be tested) | They fill it, and it has to be thrown away |
-| Splashing | Needs a high outer edge (below) | None |
-| Noise | Quieter than water falling free, because it is laid into the pool from 25 mm (1 in) (to be judged by ear) | Quietest |
-| Evaporation | Almost none to the room: it is open inside the tower, and the tower's walls are closed | None |
-
-Open wins, on cleaning alone.
-
-**3. The flow.** The pump gives 1 to 2 L a minute (60 to 120 L, 16 to 32 gal, an hour) while it runs.
-Minnesota found 8 to 10 fluid ounces a minute, about 16 L (4 gal) an hour, ideal for lettuce in flat
-channels ([UMN](https://extension.umn.edu/how/small-scale-hydroponics)); we need more because each run must
-freshen six pools in a few minutes. Two things follow from the speed:
-
-- **Water swings outward on a bend**, here by about 32 degrees at 1 L (0.26 gal) a minute and perhaps 55 at
-  2 L. The slide's floor rises outward at 45 degrees and ends in an upright lip 15 mm (0.6 in) high. The pump
-  starts at 1 L a minute, and test piece 2 tries 2 L.
-- **At the end of a slide the water jumps** about 20 mm (0.8 in) forward while it falls the 25 mm (1 in) gap.
-  The place it lands is 40 mm (1.6 in) long.
-
-**Air:** the film takes back only about 8% of the water's missing oxygen on one trip down (ours, from
-textbook diffusion). The six small falls add more. It helps. It is not a reason to choose a spiral.
-
-**4. At each joint** the slide stays inside one module, start to finish. Only the falling water crosses from
-one module to the next. That is the best kind of joint: nothing has to meet, and nothing can leak.
-
-**5. Printing it.** A gentle spiral floor hangs in the air and needs supports. Ours does not, for a reason
-that does not depend on the slope: **its floor rises from the centre outward at 45 degrees**, like the
-inside of a funnel cut into a spiral. Every layer then rests on the one below. The same shape is what holds
-the water in on the bend.
-
-**6. Two strands: can wet and dry be kept apart?** Not by height. In a double spiral each strand is above
-the other in turn, all the way up, so below the top turn **a dry strand always has a wet one over it**. They can only
-be kept apart sideways: wet inside, dry outside, a full wall between, and the overlap of section 3.4 at
-every joint. That works. But a cable laid in a spiral goes round the tower one and a half times, and
-somebody has to walk round to press it in or take it out. **A straight dry corner does the same job, is
-opened from one side, and never has a wet joint over it.** So the dry strand stays straight.
-
-**7. Where the plants sit.** Six plants, 120 mm (4.7 in) of height between each and the next:
-
-| Turn each step | Nearest two plants | Plants a seated person can face at once | Which slots line up exactly |
-|---|---|---|---|
-| **Left and right, near side only** | 240 mm (9.4 in) | **6 of 6** | Every second one |
-| 90 degrees, a square spiral | 336 mm (13.2 in) | 4 of 6 | Every fourth |
-| 120 degrees | 360 mm (14.2 in) | 4 of 6 | Every third |
-| 137.5 degrees, golden | **382 mm (15 in)** | 3 of 6 | None, ever |
-
-(Ours. Measured round a circle of leaves 400 mm (16 in) across. "Face" means within 60 degrees of straight
-ahead.)
-
-- **The golden angle does give the most room**, but only 6% more than equal steps of 120 degrees. A lettuce
-  here needs about 200 mm (8 in), so with six plants every row of the table is roomy enough.
-- **What the golden angle does in nature is a different job**: many leaves on one stem, lit from above. Even
-  there, a 2020 study with computer models found that "other angles generated by Fibonacci-like series found
-  in nature are equally optimal for light capture" ([Strauss and
-  others](https://algorithmicbotany.org/papers/Strauss2019pit.html)). Our lamps stand at the side.
-- **It costs the straight corners.** With 137.5 degrees no part of one module is ever above the same part of
-  another, so nothing can run straight up except in the very middle: no side pipe, no straight dry channel,
-  and a round body. The ship home's Fibonacci plan ([minimum-home.md](minimum-home.md)) sets sizes on a
-  floor, where nothing has to line up overhead.
-- **Plants all round mean turning the tower, or lamps on two sides.** By hand it takes about 10 N (2.3 lbf)
-  at the edge on plain plastic. That is within our limit, but it twists the pipe and cables, so it stops
-  after half a turn each way.
-
-**Recommended: quarter turns.** They are what lets one tower be two:
-
-- **Every frame is printed as a "left" or a "right"**, named for the way its slide turns. The pin allows
-  only the position that belongs to it.
-- **Left, right, left, right** gives the near-side tower for someone sitting or in bed. Seen from the front,
-  the water swings from side to side as it goes down, which is what a DNA strand looks like from the side.
-- **All rights** gives a true spiral staircase of plants, one and a half turns in six slots, for the middle
-  of a room and someone who can walk round it. The four corners still run straight.
-
-Nobody has to choose before printing, and the game can show both.
-
-### 3.7 The dry side
-
-- **The cable channel is a closed tube in the corner opposite the water pipe**, with its own wall and a gap
-  before the wet wall. It opens outward, with a snap cover.
-- **It is never below a joint that can drip into it.** At each joint the upper channel's lip hangs outside
-  the lower one, so a drop runs down the outside. Where cables enter the base they rise over a 20 mm (0.8
-  in) collar, and hang in a loop below it first, so water drips off the loop.
-- **Low voltage only.** Nothing on the tower carries more than 24 V (section 8.1).
-
-**How the electrical link crosses from module to module:**
-
-| | Contacts that meet as the modules lock | **One cable in the open channel** |
-|---|---|---|
-| To assemble | Nothing to do | Press the cable in, close the cover |
-| Damp and fertiliser | Six sets of bare contacts beside salty water, live all day. They corrode (practice) | No bare metal along the tower |
-| One bad joint | Everything above it goes dark | There are no joints |
-| Printing accuracy | Contacts must line up within the printer's error, about 0.2 to 0.3 mm (0.01 in) | Does not matter |
-
-**Recommended: one cable.** With drawers, the frames rarely come apart, so contacts would save almost no
-work. They stay a later experiment.
-
-**Where each thing sits, so each can be changed without draining the tower:**
-
-| Thing | Where | How it comes out |
-|---|---|---|
-| Pump and its root screen | A cartridge on a tall handle through a hatch in the base | Lift by the handle, about 0.5 kg (1.1 lb) |
-| Water level, water temperature, later strength | One stick through the base | Lift the stick out |
-| "Water has arrived" | A float with a magnet in the cap. Its switch is on the dry side of the wall | Unclip the switch. It is never wet |
-| Air temperature and dampness | A clip in the cable channel, shaded, at mid height | Unclip |
-| Light | A clip facing the plants | Unclip |
-| Leak | A flat pad on the floor by the feet | Pick it up, by a cord |
-| Small screen and one big button | A box clipped to the dry corner at about 0.9 m (35 in) | Unclip. It may also hang by the bed |
-
-**The big button pauses the pump for ten minutes**, so nothing drips while a drawer is open. The pump starts
-again by itself. Nobody has to remember.
-
-### 3.8 One joint, many modules, written as data
-
-Every module has the same outline and the same joint, so any module fits on any other. The set:
-
-| Module | What it does | When |
-|---|---|---|
-| **Base** | Sits on the tank's own lid. Pump cartridge, level stick, first joint | First tower |
-| **Slot, left and right** | Frame, slide and drawer, one plant | First tower |
-| **Cap** | Turns the rising water down into the top drawer. Strap point. "Water has arrived" | First tower |
-| **Blank drawer** | Closes an empty slot against light and splash | First tower |
-| **Light holder** | An arm each side for an upright lamp, 250 to 300 mm (10 to 12 in) from the plants | Second step |
-| **Screen box** | Screen, big button, the small computer | With monitoring |
-| **Sensor ring** | A 30 mm (1.2 in) spacer with clips, for a sensor that must sit in the air | With monitoring |
-| **Seedling drawer** | Six small starts in place of one plant | Later |
-| **Turning ring** | Lets an all-round spiral be turned half a turn each way by hand | Only for a spiral |
-| **Spray drawer** | Mist instead of trickle (section 4) | Last, optional |
-
-The joint is a file, not something buried in a drawing, so anyone can design a module for it
+Two joints, one for cups and one for bricks, make the whole system, and both are rows in a file
 ([infinite-of-x.md](infinite-of-x.md)). The shape of `data/real_towers/joint.ron`:
 
 ```ron
 (
-    id: "slot_joint_1",
-    outline_mm: (width: 140.0, depth: 140.0, corner_cut: 30.0),
-    pitch_mm: 120.0,                 // height each module adds
-    corners: 4,                      // straight grooves: pipe, cables, strap, front
-    key: (positions: 1),             // one pin: only the right turn fits
-    fit_gap_mm: 0.3,                 // dry, outside: lines the parts up
-    skirt: (length_mm: 15.0, gap_mm: 3.0),   // wet, inside: leads the water
-    min_fall_mm: 25.0,               // nothing water falls through is narrower
-    latch: (open_force_max_n: 10.0, hold_n: 100.0),
-    max_slots: (strapped: 6, free_standing: 3),
+    joints: [
+        ( id: "peg_1",  hole_mm: 80.0, tilt_deg: 45.0, release: Squeeze, release_max_n: 10.0, hold_kg: 2.5 ),
+        ( id: "brick_1", tall_mm: 140.0, short_mm: 110.0, step_mm: 27.8, shift_places: 0.5, click_max_n: 10.0, strap_n: 400.0 ),
+    ],
+    spirals: [
+        ( id: "open_610", form: Full, across_mm: 610.0, rise_per_turn_mm: 250.0, places_per_turn: 9, max_turns: 3 ),
+        ( id: "wall_610", form: Half, across_mm: 610.0, rise_per_turn_mm: 250.0, places_per_turn: 4, max_turns: 3 ),
+    ],
+    outlets: [
+        ( id: "drip_gap", needs_weight: true ),
+        ( id: "sealed_suction", needs_weight: false, suction_kpa: 1.0 ),
+    ],
 )
 ```
 
-A module is a row that names the joint it uses, its sizes, its print files, its weight dry and full, and
-what it does: `turn_deg: 90.0` or `-90.0` for a slot's slide, `plants: 1`, `reads: ["air_temp"]`. A
-**design** is a list of modules from the bottom up, so the near-side tower and the spiral are two lists of
-the same parts. The game draws its tower from the same list, so a tower on the ship and the one beside
-someone's bed are the same thing.
-
-### 3.9 The other half of the honesty
-
-What gets harder because each slot is its own module:
-
-- **More joints.** Six where a ring tower has four. Overlaps make a joint cheap, but each is a place to get
-  wrong.
-- **More plastic and hours per plant** (section 3.2).
-- **Fewer plants in reach.** Six, not sixteen. A second tower beside the first is the answer, not a taller
-  one.
-- **In return**: every print is small, so a failed one costs an evening, not a day; one broken part is one
-  small print; a person can start with a single slot and add one a month.
-
-### 3.10 What one print must prove first
-
-Before anybody prints a whole tower. Each piece is small, and each test can fail.
-
-| # | Piece | Print time (ours) | It passes when |
-|---|---|---|---|
-| 1 | **The joint**: two collars 30 mm (1.2 in) tall, full outline, with pin and latches | 2 to 3 h | They go together one way only, with no filing. The latch opens at 10 N (2.2 lbf) or less on a luggage scale. The joint holds a 10 kg (22 lb) hanging weight, and still does after 200 openings |
-| 2 | **The way down and up**: one frame section with its slide, a pipe corner, and a printed bore beside it for comparison | 3 to 4 h | It prints with no supports. At 2 L (0.5 gal) a minute nothing leaves the slide. A bottle brush reaches every wet face. The bore, filled 1.1 m (3.6 ft) deep through a tube for 24 h, leaves dry paper dry |
-| 3 | **The drawer and cup** | 2 to 3 h | Full of water it stands 48 h on dry paper with no mark. It pulls out at 10 N (2.2 lbf) or less with one finger. With the overflow blocked by a thumb, the water spills to the back and not the front |
-| 4 | **The dry side**: pieces 1 and 2 joined, paper strips in the cable channel, coloured water poured down the inside for 10 minutes, then for 10 more with the way down half blocked | none | The paper is dry both times |
-| 5 | **One real slot** on a tank, with one lettuce, for five weeks | 6 to 11 h | The plant is ready. The roots have not blocked the overflow or crossed the air gap. The drawer still slides. The person it is for has done every step sitting, and says which one was annoying |
-
-If piece 1 fails, the band replaces the latch. If piece 3 cannot be made dry in three tries, a small
-ready-made food tub sits inside a printed drawer shell, and the plan goes on.
+- **A peg is a row** in `modules.ron`. Its `needs_mm` is how the app knows which neighbours to plug. A
+  stranger's peg needs only that row and a print file.
+- **A design is a map of the board**, turn by turn and column by column. The app draws the same map, and the
+  game builds its tower from it.
 
 ## 4. How the plants are fed
 
-| | Still water (Kratky) | **Trickle with a pool (this tower)** | Deep water with bubbles | Wick | Mist (aeroponic) |
-|---|---|---|---|---|---|
-| Moving parts | None | One pump | One air pump | None | Pump, fine nozzles, a fast timer |
-| Pump or power stops | Nothing happens | **About two days** of water in each drawer (ours) | Water stays, oxygen falls | Nothing happens | Roots dry in 1 to 2 hours (practice) |
-| Attention | Fill once, look now and then | A look every few days, top up about weekly | Weekly | Keep the reservoir topped up | Daily eyes on it. Nozzles block |
-| Cleaning | The box, after each crop or up to every third | One drawer per harvest; the tank every 6 to 7 weeks | The tank and air stone | Tray and wick | Nozzles, chamber, tank |
-| Handling | Plants in a lid over a box that stays put | Small drawers at sitting height | Like still water | Good, small | Good, until something blocks |
-| Main weakness | Low and flat, not a tower | A pump to watch | Noise, another machine | Weak for big thirsty plants (practice) | Unforgiving. Makes breathable droplets |
+| | Still water (Kratky) | **Damp pad, topped up by a pump (this tower)** | Staircase of pools (set aside) | Mist (aeroponic) |
+|---|---|---|---|---|
+| Works without weight | No | **It should. Section 3.10 is the test** | No | Yes, if the drops are caught |
+| Moving parts | None | One small pump (two without weight), a slow fan | One pump | Pump, fine nozzles, a fast timer |
+| Pump or power stops | Nothing happens | **33 to 60 hours** for a lettuce (ours) | 40 to 72 hours | Roots dry in 1 to 2 hours (practice) |
+| Bumped | It can slop | Nothing spills | It slops | Nothing spills |
+| Cleaning | The box, after each crop or up to every third | One pad and box per harvest. The tank every 6 to 7 weeks | One tray per harvest | Nozzles, chamber, tank |
+| Main weakness | Low and flat, not a tower | Pads to change, small drippers that can block, and we found no record of lettuces grown in just this way | Only on Earth | Unforgiving. Makes breathable droplets |
 
 What the sources say:
 
@@ -504,7 +635,7 @@ What the sources say:
   cannot access water, and they can dry out quickly"
   ([UMN](https://extension.umn.edu/how/small-scale-hydroponics)). Oregon State on thin-film channels: pump
   failure "can lead to immediate plant wilting" ([EM
-  9457](https://extension.oregonstate.edu/catalog/pub/em9457)). The pool in each drawer is our answer.
+  9457](https://extension.oregonstate.edu/catalog/pub/em9457)). The damp pad under each plant is our answer.
   Oregon State describes the same trick in buckets: outlets raised "to create a minimum reservoir within the
   bucket" ([EM 9456](https://extension.oregonstate.edu/catalog/pub/em-9456-hydro-hints-buckets)).
 - **Mist did not grow more lettuce.** In a direct comparison it grew more root, but "the greater root growth
@@ -513,93 +644,98 @@ What the sources say:
   timing, but it is the reverse of the usual claim.
 
 **So the answer, plainly: the easiest and most forgiving way to start is not aeroponic, and it is not even a
-tower.** It is a still-water box. The easiest *tower* is his stack, trickle-fed, with a pool in every
-drawer.
+tower.** It is a still-water box. The easiest *tower* that also works without weight is one turn of his
+spiral, with a damp pad under every plant.
 
-**How the same modules become aeroponic later.** Only two things change: the drawer (a spray drawer with a
-low-pressure nozzle over the roots) and the timer. The frame, joint, corners, tank and dry side stay. The
-pool stays under the spray, so a blocked nozzle is a nuisance and not a dead plant. It comes last, and never
-for someone with weak lungs or a weak immune system without a doctor's word (section 8.4).
+**Mist can still come later**, as a spray door on the same box. The pad stays underneath, so a blocked
+nozzle is a nuisance and not a dead plant. It is never for someone with weak lungs or a weak immune system
+without a doctor's word (section 8.4).
 
 ## 5. Handling
 
-### 5.1 Reach
-
-- US accessibility rules put what a seated person must reach between 380 and 1,220 mm (15 and 48 in) above
-  the floor ([ADA Standards, 308](https://www.access-board.gov/files/ada/ADA-Standards.pdf)). Six slots on a
-  20 L (5 gal) tank put the drawers at **520 to 1,120 mm (20 to 44 in)** and the top of the cap at 1,210 mm
-  (48 in) (ours). A seventh slot would pass the limit.
-- **Lying down:** no published reach limits for a person in bed were found. Our working rule: the drawers
-  wanted from bed are the middle ones, between the mattress and about 0.9 m (35 in), with the tower beside
-  the shoulder. This must be tried with real people, and the plan changes if it is wrong.
-- A table for washing and planting: 710 to 865 mm (28 to 34 in) high suits a wheelchair ([ADA,
-  902.3](https://www.access-board.gov/files/ada/ADA-Standards.pdf)). A tray across the bed works for
-  planting.
-
-### 5.2 What is lifted, and what never is
+### 5.1 What is lifted, and what never is
 
 | Thing | Weight | Who, how |
 |---|---|---|
-| Plant in its cup | 0.3 kg (0.66 lb) | One hand, sitting |
-| Drawer with its water | 0.4 kg (0.9 lb) | One hand, sitting |
-| Pump cartridge | about 0.5 kg (1.1 lb) | One hand, by a tall handle |
-| One frame, when washing the tower | 0.2 kg (0.4 lb) | One hand, from the top down, drawers out first |
-| 1 L jug, if there is no hose | 1 kg (2.2 lb) | One or two hands |
-| **Full tank** | 20 kg (44 lb) | **Nobody, ever.** It is filled and emptied where it stands |
+| Lettuce in its cup | 0.3 kg (0.66 lb) | One hand, sitting |
+| A wet pad | 0.38 kg (0.8 lb) | One hand, sitting, straight into a bowl |
+| An empty box and door | 0.2 kg (0.45 lb) | One hand, only for a deep clean |
+| Large plant | 1 to 2 kg (2 to 4 lb), a guess | **Not lifted.** Picked, then cut up where it stands |
+| Pump, by its handle | about 0.5 kg (1.1 lb) | One hand |
+| One brick | 0.12 kg (0.26 lb) | A helper, when the tower is built or changed |
+| Stand, cap and light ring | 1 to 8 kg (2 to 18 lb) | A helper, once |
+| **Full tank** | 40 kg (88 lb) | **Nobody, ever.** It is filled and emptied where it stands |
 
-Our limits: **0.5 kg (1.1 lb) for a one-hand job, 1.5 kg (3.3 lb) for a rare two-hand job.** Both are far
-below HSE's filter, because that filter is for healthy workers.
+Our limit is **0.5 kg (1.1 lb) for a one-hand job**. The UK's filter for seated lifting is 3 kg for women
+and 5 kg for men with two hands ([HSE](https://www.hse.gov.uk/pubns/indg143.pdf)), and that filter is for
+healthy workers.
 
-### 5.3 Filling and emptying
+- **Emptying:** the tower's own pump sends the water through a hose to a sink. No bending, no carrying.
+- **Nothing is done at floor level.** The stand, bricks, strap and ceiling hooks are set once, by a helper.
+- **Washing and planting:** a table 710 to 865 mm (28 to 34 in) high suits a wheelchair ([ADA,
+  902.3](https://www.access-board.gov/files/ada/ADA-Standards.pdf)). A tray across the bed works for
+  planting.
 
-- **Fill:** a hose from the nearest tap to a funnel on the base, at 0.45 m (18 in), with a float valve so it
-  cannot overfill. With no tap near: a helper leaves a covered bucket of water, and a small low-voltage pump
-  moves it over. With no pump: a 1 L jug, about five trips a week.
-- **Empty:** the tower's own pump sends the water out through the same hose to a sink. No bending, no
-  carrying.
-- **Nothing is done at floor level.** The feet and strap are set once, by a helper.
+### 5.2 Minutes a week
 
-### 5.4 Minutes a week
+Our estimates, to be timed with a real person at rungs 3 and 4:
 
-Our estimate for six slots, to be timed with a real person at rung 3:
+| Job | One turn (9) | Two turns (18) | Three turns (27) |
+|---|---|---|---|
+| Look round it (or read the app) | 4 | 4 | 5 |
+| Top up the tank | 2 | 4 | 5 |
+| Check acidity with drops | 3 | 3 | 3 |
+| Harvest, change the pad, plant the next: 8 minutes each | 14 | 29 | 43 |
+| **Total minutes a week** | **about 25** | **about 40** | **about 55** |
 
-| Job | How often | Minutes a week |
-|---|---|---|
-| Look (or read the app) | Most days | 3 |
-| Top up by hose | Weekly | 5 |
-| Check acidity with drops | Weekly | 3 |
-| Harvest a plant, wash its drawer, plant the next | Once or twice a week | 9 |
-| **Total** | | **about 20** |
-
-Every 6 to 7 weeks: empty the tank, wipe it, rinse the pipe and pump, about 40 minutes. **This is the one
-job to keep for a helper.** It can wait a week or two if nobody comes.
+Every 6 to 7 weeks the tank, pump and tubes are rinsed, about 40 minutes. **That is the one job to keep for
+a helper.** It can wait a week or two if nobody comes. One turn may be the right size for good, and plugs
+cost nothing: the tower can shrink for a bad month and grow back.
 
 ## 6. Printing it
 
 **Sizes and time (ours).** Plastic at 1.27 g/cm3. Prusa lists 8 to 15 mm3 a second for PETG
 ([Prusa](https://help.prusa3d.com/article/max-volumetric-speed_127176)); 30% is added for travel and slow
-layers.
+layers. **Every part fits a 180 mm (7 in) print bed, and none needs supports.**
 
-| Part | Plastic | Time |
+| What | Plastic | Time |
 |---|---|---|
-| Frame, with its slide | 167 cm3, 0.21 kg (0.47 lb) | 4 to 7.5 h |
-| Drawer | 70 cm3, 0.09 kg (0.2 lb) | 1.7 to 3.2 h |
-| **One slot** | **0.30 kg (0.66 lb)** | **6 to 11 h, one night** |
-| Six slots | 1.8 kg (4 lb) | 34 to 64 h, about six nights |
+| A tall brick and a short one | 0.24 kg (0.5 lb) | 4.6 to 8.6 h |
+| Box and door | 0.22 kg (0.5 lb) | 4.2 to 7.9 h |
+| Cup | 0.02 kg (0.05 lb) | under 1 h |
+| **One place, complete** | **0.48 kg (1.1 lb)** | **9 to 17 h** |
+| Feet, cap, light ring, clips | about 1.5 kg (3.3 lb) | 29 to 54 h |
+| **One turn, 9 places** | **5.8 kg (13 lb)** | **5 to 9 days** |
+| Two turns, 18 places | 10.1 kg (22 lb) | 8 to 15 days |
+| Three turns, 27 places | 14.5 kg (32 lb) | 12 to 22 days |
+
+"Days" means day and night. Feet and posts cut from wood save about a day.
 
 For comparison, a published four-plant printed module weighs 216 g and a whole single tower about 2 kg
-([Shaw and others, 2026](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0346497)). It is
-lighter per plant because each module holds four and the seams are filled with silicone.
+([Shaw and others, 2026](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0346497)). It
+uses a fifth as much plastic for each plant. Its plants share water that falls through the middle, so it
+cannot leave Earth.
+
+**Will a printed box hold water?** It only has to stop a damp pad weeping. Prusa found "PETG leaked really
+quickly through the seams and contact points between perimeters and solid infill" ([Prusa
+blog](https://blog.prusa3d.com/watertight-3d-printing-part-2_53638/)). PLA cylinders were tight at 96 to
+102% flow with wall lines of 0.64 mm or more ([Irimia and others,
+2025](https://reference-global.com/download/article/10.2478/bipcm-2025-0023.pdf)). So the bottom 40 mm (1.6
+in) is solid and 2 mm (0.08 in) thick. If three tries fail, a small ready-made food tub sits inside.
+
+**How it joins:** section 3.1. No glue, and no tools for the bricks, boxes, tubes and cable. The stand needs
+ordinary tools once.
 
 **Material.**
 
 | | Good for | Against |
 |---|---|---|
-| **PETG** | The choice. Takes warmth and damp ([Prusa](https://help.prusa3d.com/article/petg_2059)) | Seeps if badly printed (section 3.5) |
+| **PETG** | The choice. Takes warmth and damp ([Prusa](https://help.prusa3d.com/article/petg_2059)) | Leaks if badly printed (above) |
 | PLA | Test pieces | "Low UV and temperature resistance" ([Prusa](https://help.prusa3d.com/article/pla_2062)). It can sag by a warm window |
 | ASA | Outdoors in sun | "Potentially dangerous fumes (styrene)" while printing ([Prusa](https://help.prusa3d.com/article/asa_1809)). Never print it in the room where someone rests |
 
-Use a dark or fully opaque colour: light on wet roots grows algae.
+**Boxes and tubes: a dark or fully opaque colour**, because light on wet roots grows algae. **Bricks: white
+is better.** They stay dry, and white throws light back at the leaves.
 
 **Food contact: what is known and not known.**
 
@@ -611,13 +747,10 @@ Use a dark or fully opaque colour: light on wet roots grows algae.
 - The USDA-funded team ran its parts for two years and reports "minimal wear, signs of damage, or biofilm
   accumulation". They also say long-term food safety is not proven and that shed plastic is unstudied.
 - Not found: any official study of what printed PETG gives off into plant water over years.
-- So we say so on the page, and offer a way out: a ready-made food tub inside the printed shell.
+- So we say so on the page, and offer a way out: a ready-made food tub inside the printed box.
 
-**Never printed:** the tank, the water pipe and its ends, anything carrying mains power, a lamp's housing or
-power supply, and the wall strap.
-
-**Fit without tools or glue.** Every joint is overlap, key and click. The tank lid needs two or three holes
-once. A printed template shows where; a helper cuts them.
+**Never printed:** the tank, the stand, the strap and its spring, the feed tubes under pressure, anything
+carrying mains power, a lamp's housing or power supply, and the wall or ceiling fixings.
 
 ## 7. Water, feeding, light and harvest
 
@@ -627,23 +760,23 @@ once. A printed template shows where; a helper cuts them.
   2009](https://www.ctahr.hawaii.edu/Hawaii/downloads/Three_Non-circulating_Hydroponic_Methods_for_Growing_lettuce.pdf)).
   Spread over five weeks that is 0.1 L (3.4 fl oz) a day on average (ours). A grown one drinks more: a NASA
   chamber measured about 4 L per square metre a day at harvest (Wheeler and others, 1994, read in summary
-  only), about 0.15 L for each plant at our spacing. Our own crop data says 0.18 L.
-- **Six plants: 0.6 L (20 fl oz) a day, up to 0.9 to 1.1 L when all are grown.** That is 4 to 7.5 L (1.1 to
-  2 gal) a week.
-- **A 20 L (5 gal) tank, filled to 18 L and used down to 5 L, lasts 12 to 21 days** (ours). A week away is
-  safe, and so are two weeks if the sowing is staggered. The last 5 L stay as weight and to keep the pump
-  wet.
-- **If the pump stops, 0.3 L in a drawer lasts 40 hours for the thirstiest plant and 72 for an average one**
-  (ours). We promise 24 until the test at rung 3 shows more.
-- The pump runs about four times a day for five minutes and rests at night. Each run changes the water in
-  every drawer several times.
+  only), about 0.15 L for each grown plant. Our own crop data says 0.18 L.
+- **Nine lettuces: 0.9 L (30 fl oz) a day, up to 1.3 to 1.6 L (44 to 55 fl oz) when all are grown.** Three
+  turns: 2.7 L (0.7 gal), up to 4 to 4.9 L (1.1 to 1.3 gal).
+- **One full-size kale drinks as much as five to nine lettuces**, 0.9 L (30 fl oz) a day in our crop data.
+- **A 40 L (10.6 gal) tank, used down to 5 L, lasts one turn 3 to 5 weeks, two turns 11 to 19 days and three
+  turns 7 to 13 days** (ours). The last 5 L stay as weight, and keep the pump wet.
+- **If the pump stops, we promise a lettuce 24 hours** until the test at rung 3 shows more, and a large
+  plant 8.
+- The pump runs four times by day and rests at night (section 3.5).
 
 ### 7.2 Feeding
 
 - **Strength** (EC): 1.2 to 1.8 mS/cm for lettuce ([Oklahoma State
   HLA-6722](https://extension.okstate.edu/fact-sheets/electrical-conductivity-and-ph-guide-for-hydroponics.html)).
-  In practice, about 1.25 g of complete dry plant food per litre (5 g in 4 L, Kratky), so roughly 5 g (0.2
-  oz) a week for six plants (ours). A helper can weigh out a month of small packets in one go.
+  In practice, about 1.25 g of complete dry plant food per litre (5 g in 4 L, Kratky), so roughly 8 g (0.3
+  oz) a week for one turn and 24 g (0.85 oz) for three (ours). A helper can weigh out a month of small
+  packets in one go.
 - **Acidity** (pH): aim for 6.0, and anywhere from 5.5 to 6.5 is fine for leafy plants (Kratky; Oklahoma
   State gives 6.0 to 7.0 for lettuce).
 - **Drops, not a probe, to begin with.** Hawaii warns that a bad meter "can wrongly direct a grower to alter
@@ -652,7 +785,7 @@ once. A printed template shows where; a helper cuts them.
 - **No machine doses acid.** A stuck valve would kill the plants and leave a strong acid beside a bed. A
   person does it, or nobody does.
 - **Plants that share a tank must like the same water.** Lettuce, basil and pak choi get along. Spinach and
-  parsley want it stronger.
+  parsley want it stronger, and tomatoes much stronger (2.0 to 4.0 mS/cm).
 - No compost tea and no manure in water that feeds raw salad.
 
 ### 7.3 Light
@@ -662,31 +795,40 @@ once. A printed template shows where; a helper cuts them.
   ([Cornell](https://cpb-us-e1.wpmucdn.com/blogs.cornell.edu/dist/8/8824/files/2019/06/Cornell-CEA-Lettuce-Handbook-.pdf)).
   Our findings agree:
   [2026-09-26-crop-daily-light-integrals.md](../reference/findings/2026-09-26-crop-daily-light-integrals.md).
-- **Energy (ours):** six plants x 0.04 m2 x 12 mol, from a grow lamp at 2.5 µmol/J (the least the
-  [DesignLights
+- **Power (ours).** Light traced as in section 3.4, lamps at 2.5 µmol/J (the least the [DesignLights
   Consortium](https://designlights.org/our-work/horticultural-lighting/technical-requirements/hort-v4-0/)
-  lists), with half the light landing on leaves: **0.64 kWh a day, a 40 W lamp for 16 hours, about 235 kWh a
-  year.** At 0.20 a kWh that is about 47 a year. An ordinary white bulb needs about 1.7 times as much. The
-  pump adds less than 0.01 kWh a day.
-- **A bright window** does part of the work for free in summer and little of it in winter. The app asks
-  which one is used and never pretends.
-- **Lamps stand upright beside the tower**, not above it. In the USDA-funded tower, plants at the bottom got
-  15.3 mol against 19.7 at the top, and were smaller.
-- **For the person:** lamps are shaded on the side facing the bed, and the eight dark hours are set to their
-  sleep.
+  lists), 12 mol a day on every plant. "Aimed" means the printed shade narrows the beam to about 60 degrees.
+  An ordinary white bulb needs about 1.7 times as much. The pump and fan add about 0.1 kWh a day.
+
+| Under lamps only, 16 hours a day | Bare strips | **Aimed** | Aimed, a year | At 0.20 a kWh, a year |
+|---|---|---|---|---|
+| **One turn, 9 places** | 120 W, 1.9 kWh a day | **81 W, 1.3 kWh a day** | 475 kWh | about 95 |
+| Two turns, 18 places | 153 W, 2.4 kWh | 113 W, 1.8 kWh | 660 kWh | about 130 |
+| Three turns, 27 places | 194 W, 3.1 kWh | 150 W, 2.4 kWh | 875 kWh | about 175 |
+
+- **One turn wastes the most light**, because so much passes over and under a single band. For each plant it
+  uses about 60% more than three turns do.
+- All of that power ends as heat in the room. Welcome in winter, not in July.
+- **For the person:** the eight dark hours are set to their sleep. How the lamps hang, and what a window
+  adds, is in section 3.6.
 
 ### 7.4 What it really gives
 
-- Six plants, each ready in five weeks: 1.2 heads a week. At 150 g (5 oz) a head and 70% eaten, **126 g (4.4
-  oz) a week, two bowls of salad** (ours; a serving of raw leaves is "2 cups (60 grams)",
-  [MedlinePlus](https://medlineplus.gov/ency/article/002093.htm)).
-- That is 0.3 of a serving a day and **about 3 kcal a day** (lettuce is 15 kcal per 100 g in
-  `data/food/crop_nutrition.ron`). One full serving of salad every day takes about 20 plants.
-- Herbs earn their place better: a few leaves change a meal.
-- Picking outer leaves and letting the plant grow on gives more. Minnesota says leaf lettuce and herbs can
-  be cut three to five times. Not counted above.
-- It costs about 25 kWh per kg of lettuce under lamps (ours). A published estimate for hydroponic lettuce is
-  the same: 90,000 kJ/kg, 82 times the field's ([Barbosa and others,
+- A lettuce is ready in five weeks. At 150 g (5 oz) a head and 70% eaten (ours; a serving of raw leaves is
+  "2 cups (60 grams)", [MedlinePlus](https://medlineplus.gov/ency/article/002093.htm)):
+
+| All lettuce | Heads a week | Eaten a week | Bowls a week | Servings a day | Food energy a day |
+|---|---|---|---|---|---|
+| **One turn, 9 places** | **1.8** | **190 g (7 oz)** | **about 3** | **0.5** | **4 kcal** |
+| Two turns, 18 places | 3.6 | 380 g (13 oz) | about 6 | 0.9 | 8 kcal |
+| Three turns, 27 places | 5.4 | 570 g (20 oz) | about 9 | 1.3 | 12 kcal |
+
+- So three turns keep **one person** in fresh salad every day. It is almost no food energy: lettuce has 15
+  kcal per 100 g (`data/food/crop_nutrition.ron`).
+- Herbs earn their place better: a few leaves change a meal. Picking outer leaves and letting the plant grow
+  on gives more. Minnesota says leaf lettuce and herbs can be cut three to five times. Not counted above.
+- It costs about 20 to 35 kWh per kg of lettuce under lamps (ours). A published estimate for hydroponic
+  lettuce is 25: 90,000 kJ/kg, 82 times the field's ([Barbosa and others,
   2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4483736/)). The gain is freshness, trust and something
   green in the room, not energy.
 
@@ -706,34 +848,47 @@ once. A printed template shows where; a helper cuts them.
   flows](../user/skills/electricity_and_how_it_flows.md) and [where your electrical work
   stops](../user/skills/where_your_electrical_work_stops.md).
 
-### 8.2 Tipping, leaks and the floor
+### 8.2 Leaks and the floor
 
-- **Wide feet, 0.6 m (24 in) across, and a strap at the cap.** It is not a handrail, and says so on the cap.
-  A nearly empty tank tips twice as easily as a full one, so the app asks for water at 5 L.
-- **The whole tower weighs about 27 kg (60 lb), less than half a person.** On its feet it loads the floor
-  with 0.75 kPa (16 lb/ft2). Homes are designed for 1.44 kPa (30 lb/ft2) in bedrooms (IRC table R301.5, in
-  [Washington's
-  code](https://lawfilesext.leg.wa.gov/Law/WACArchive/2024/pdf/WAC%20%2051%20-%2051%20%20CHAPTER/WAC%20%2051%20-%2051%20-0301.pdf)).
-  One or two are fine. A row of many is a question for a builder.
-- **Every leak we can design falls into the tank.** The worst case left is a split tank: up to 18 L on the
-  floor. So: a tray under it, and a leak pad that stops the pump.
+- Tipping, the clear way round, the cable and bumps are in section 3.7.
+- **Hardly any water is loose above the tank.** Each box's water is held in its pad, and spare water runs
+  back in a closed tube. Nine boxes together hold 3 L (0.8 gal).
+- **The feed tubes are under pressure, so a split one squirts.** So they lie inside the hollow wall, over a
+  tray that drains to the tank, the pump runs only minutes a day, and the leak pad stops it.
+- **The worst case is a split tank**, up to 40 L (10.6 gal) on the floor. It is a low box inside a tray.
 - **The filling hose is never left running alone.** The float valve is a second defence, not the first.
+- **Weight:** 86 kg (190 lb) with three turns, about one adult, on a stand of 0.64 m2 (6.8 ft2). That is 1.3
+  kPa (28 lb/ft2). Homes are designed for 1.44 kPa (30 lb/ft2) in bedrooms and 1.92 kPa (40 lb/ft2)
+  elsewhere (IRC table R301.5, in [Washington's
+  code](https://lawfilesext.leg.wa.gov/Law/WACArchive/2024/pdf/WAC%20%2051%20-%2051%20%20CHAPTER/WAC%20%2051%20-%2051%20-0301.pdf)).
+  Several towers together, or an old floor, is a question for a builder.
 
 ### 8.3 Damp and mould
 
-This was the surprise. **Nearly all the water the plants drink goes into the room's air** (practice).
+**Nearly all the water the plants drink goes into the room's air** (practice).
 
-| In a closed 30 m3 (1,060 ft3) bedroom | Water a day | Dampness added (ours) |
-|---|---|---|
-| 2 to 3 plants | 0.3 L | about 5 points |
-| **Six plants** | 0.6 L | **about 10 points, 14 when all are grown** |
-| Sixteen plants | 1.6 L | about 26 points |
+| Places planted with lettuce | Water a day | A closed bedroom, 30 m3 (1,060 ft3) | The same room, window ajar or fan on | A large room, 100 m3 (3,500 ft3) |
+|---|---|---|---|---|
+| **4** | 0.4 L | **about 6 points, 10 when all are grown** | 3 to 5 | 2 to 3 |
+| **9, one turn** | 0.9 L | 14 to 22 | **7 to 11** | 5 to 6 |
+| 12, a full half spiral | 1.2 L | 19 to 29 | 10 to 14 | 6 to 9 |
+| 18, two turns | 1.8 L | 29 to 43 | 14 to 22 | **9 to 13** |
+| 27, three turns | 2.7 L | 43 to 65: water runs down the walls | 22 to 32 | 14 to 19 |
 
-(Air changing once every two hours, 20 °C. Real rooms do better or worse.) The US EPA says to stay "below 60
-percent (ideally between 30 and 50 percent)"
-([EPA](https://www.epa.gov/mold/brief-guide-mold-moisture-and-your-home)). So **a bedroom starts with two or
-three slots**, the room's dampness is one of the first readings we show, and six go in a room with an opened
-window or a fan. See [ventilation, damp and mould](../user/skills/ventilation_damp_and_mould.md).
+(Points of relative humidity added, ours. Air changing once every two hours, or once an hour with the window
+ajar, at 20 °C, 68 °F. Real rooms do better or worse.) The US EPA says to stay "below 60 percent (ideally
+between 30 and 50 percent)" ([EPA](https://www.epa.gov/mold/brief-guide-mold-moisture-and-your-home)). So:
+
+- **Closed bedroom: 4 places planted, the rest plugged.**
+- **Bedroom with a window ajar or a fan: 9 places.**
+- **Two or three turns belong in a kitchen or a large living room, with a fan.** Never in the room someone
+  sleeps in.
+- **One full-size kale counts as five to nine lettuces.** It alone can add about 14 points to a closed
+  bedroom.
+
+The room's dampness is one of the first readings we show. See [ventilation, damp and
+mould](../user/skills/ventilation_damp_and_mould.md). In a sealed home in space the same water is caught by
+the home's own air dryer and drunk again.
 
 ### 8.4 Breathing: mist and Legionella
 
@@ -745,9 +900,9 @@ window or a fan. See [ventilation, damp and mould](../user/skills/ventilation_da
   ([CDC](https://www.cdc.gov/mmwr/preview/mmwrhtml/00001563.htm)).
 - We found no study of Legionella in home hydroponic towers. That means nobody looked where we could see,
   not that it is safe.
-- **So this tower trickles inside closed walls and makes no mist.** Water is kept under 25 °C (77 °F), which
-  lettuce wants too.
-- **The spray drawer is not published until a dated finding is written** in `docs/reference/findings/`.
+- **So this tower keeps its water in damp pads inside closed boxes and makes no mist.** Water is kept under
+  25 °C (77 °F), which lettuce wants too.
+- **The spray door is not published until a dated finding is written** in `docs/reference/findings/`.
 - **Anyone with weak lungs or a weak immune system asks their doctor before having any water-growing system
   in the room they sleep in.** CDC's hospital guidance keeps plants away from such patients
   ([CDC](https://www.cdc.gov/infection-control/hcp/environmental-control/environmental-services.html)).
@@ -784,10 +939,12 @@ is complete. No AI is used anywhere in this plan.
 
 | Order | Reading | Why | Simplest way |
 |---|---|---|---|
-| 1 | **Water reached the top** | Catches a dead pump, a blocked pipe, an empty tank and a pulled plug, all in one | A float in the cap |
-| 2 | **Water left in the tank** | The most common job | One float switch at 8 L. Later a scale under the tank, which also shows how much the plants drink |
+| 1 | **Water came back** | Every box is sent too much on purpose. So if none returns, something is wrong: a dead pump, an empty tank, a pulled plug, a split tube | A float where the return tube meets the tank |
+| 1b | **The fan turns** | A help on Earth, vital without weight | The fan's own signal wire |
+| 2 | **Water left in the tank** | The most common job | One float switch at 15 L (4 gal). Later a scale under the tank, which also shows how much the plants drink |
 | 3 | **Leak on the floor** | Stops the pump | A pad |
 | 4 | **Dampness and warmth of the room** | Mould, and the person's comfort | One small sensor |
+| Later | One box's dampness | Finds a single blocked dripper, which reading 1 cannot see | A sensor in the pad, moved from place to place |
 | 5 | Water temperature | Over 25 °C is bad for roots and good for germs | On the level stick |
 | Later | Strength (EC) | Useful, slow to change | On the level stick |
 | Later | Light | The timer already knows | A clip |
@@ -838,43 +995,49 @@ sets both to zero, and **the pump's timetable lives on the board and never waits
 ### 9.4 Warnings that come in time
 
 Each is a row in `data/real_towers/warnings.ron`: a condition, plain words, and **one** thing to do. The app
-works out the hours left from the pool and how fast the plants have been drinking.
+works out the hours left from the pads and how fast the plants have been drinking.
 
 | What happened | What the person reads | Time left |
 |---|---|---|
-| No water at the top when expected | "The tower's pump did not run at 14:00. The plants are fine until about tomorrow evening. Check that the plug is in." | about a day, or more |
-| Tank at 8 L | "The tower needs water in the next two days. Open the filling hose until it stops." | 3 to 5 days |
+| No water came back when expected | "The tower's pads were not topped up at 14:00. The lettuces are fine until about tomorrow evening. Check that the plug is in." | about a day |
+| The same, with a large plant on the board | "The tower's pads were not topped up at 14:00. The kale needs water by about 22:00. Check that the plug is in." | about 8 hours |
+| The fan stopped | On a floor: "The tower's fan has stopped. The plants are fine. Look at it this week." Without weight: "The tower's fan has stopped. The plants need moving air today." | days on a floor, hours without weight |
+| Tank at 15 L | "The tower needs water in the next two days. Open the filling hose until it stops." | 2 to 4 days with three turns, a week with one |
 | Tank at 5 L | "Fill the tower today." | 1 day, then the pump rests |
 | Leak pad wet | "There is water on the floor by the tower. The pump has stopped. The plants are fine until tomorrow. Mind your step." | about a day |
-| Room above 60% damp for 6 hours | "The bedroom is getting damp. Open a window for a while." | days |
+| Room above 60% damp for 6 hours | "The room is getting damp. Open a window for a while." | days |
+| A place's crop is ready, or its pad is old | "The lettuce at turn 1, column 4 is ready. Put in a clean pad when you pick it." | days |
 | Water above 25 °C | "The tower's water is warm. Move the lamp back or shade the tank." | days |
 | Nothing heard for an hour | "HumanityOS cannot see the tower. It keeps running by itself. Check it when you can." | not urgent |
 
-Rules: no warning without something to do. Quiet hours are kept, because all of these can wait until morning
-except water on the floor, which is told at once. With consent, the same line goes to one chosen helper as a sealed message, so a person who cannot
-get up does not have to explain it.
+Rules: no warning without something to do. Quiet hours are kept, because most of these can wait until
+morning. Two cannot, and are told at once: water on the floor, and a stopped pump with a large plant on the
+board. Without weight, a stopped fan makes three. With consent, the same line goes to one chosen helper as a
+sealed message, so a person who cannot get up does not have to explain it.
 
 ## 10. In HumanityOS
 
 ### 10.1 Where it lives
 
-**A tower is a thing in [Stuff](stuff.md), not a new page.** Its card shows one tile per slot (the app's
-tile grid): what is growing, days to harvest, and one line at the top that says "All well" or the one thing
-to do. Below: water left in days, last run, room dampness. It is a real thing and sits with a person's real
-life; the game's towers stay under Play ([two-realities.md](two-realities.md)).
+**A tower is a thing in [Stuff](stuff.md), not a new page.** Its card **is the peg board**: the app's tile
+grid, nine columns wide, one row for each turn, with a tile for every place showing what is growing and the
+days to harvest. Putting a kale down dims the places it closes. Columns are numbered on the tower's cap, so
+the app and the person mean the same place. One line at the top says "All well" or the one thing to do.
+Below: water left in days, last run, room dampness. It is a real thing and sits with a person's real life;
+the game's towers stay under Play ([two-realities.md](two-realities.md)).
 
 ### 10.2 What must work from bed
 
-Everything in the app can be done one-handed from a phone: read the state, pause the pump, mark a slot
+Everything in the app can be done one-handed from a phone: read the state, pause the pump, mark a place
 harvested, ask a helper. Large targets and few words. Nothing that needs two fingers.
 
 ### 10.3 Data, not code
 
 | File (planned) | Holds |
 |---|---|
-| `data/real_towers/joint.ron` | The joint (section 3.8) |
-| `data/real_towers/modules.ron` | Every module: size, weight, print files, what it carries |
-| `data/real_towers/designs.ron` | Towers as lists of modules, and their parts, each marked printed, scavenged, ready-made or homemade, with what works without it |
+| `data/real_towers/joint.ron` | The joints, the sizes of spiral, and the outlets (section 3.11) |
+| `data/real_towers/modules.ron` | Every part and peg: size, weight, print files, the room it needs, what it carries |
+| `data/real_towers/designs.ron` | Towers as maps of the board, and their parts, each marked printed, scavenged, ready-made or homemade, with what works without it |
 | `data/real_towers/crops.ron` | Which plants suit it, by id from `data/plants.csv`: spacing, light, strength, acidity, days |
 | `data/real_towers/warnings.ron` | Section 9.4 |
 | `data/sensors/kinds.ron` | Kinds of reading: name, unit, sensible range |
@@ -884,17 +1047,31 @@ Words go in `data/i18n/en.json`. The print files travel as a downloadable pack
 ([downloadable-packs.md](downloadable-packs.md)) and open in the app's model viewer
 ([model-viewer.md](model-viewer.md)). Native first; the website mirrors it.
 
-### 10.4 The game uses the same modules
+### 10.4 One tower for the ship's rings and its still homes
 
-Once the real slot works, the game gets a third tower made from the same design file. How it differs from
-the two there now:
+On the ship the rings spin, so their homes have full weight. The discs, the still homes and the main hub
+have none ([mothership-master-plan.md](mothership-master-plan.md), section 3.22). **One design file serves
+both.** What changes:
+
+| | With weight: a home on Earth, a ring | Without: a still home, the hub, a disc |
+|---|---|---|
+| Held by | Its weight, the strap, a wide stand | The strap, and a clamp at both ends |
+| Spare water | Drips across a gap and runs down | A sealed cap, gentle suction, a bubble separator |
+| Tank | A box | A soft bag |
+| Fan | A help | Vital. Its alarm is as loud as the pump's |
+| Turns | Up to three | As many as the room is long |
+| Harvest | Bag if you like | Always in the bag |
+| Bricks, box, pad, cup, lamps, spacing | **the same** | **the same** |
+
+Once the real place works, the game gets this as a third tower. How it differs from the two there now:
 
 | | Game towers now | The real one |
 |---|---|---|
-| Height | 1.9 and 2.4 m (6.2 and 7.9 ft) | about 1.2 m (4 ft) with its tank |
-| Shape | A smooth spiral, 6 and 2.5 turns (`helix_turns`) | Quarter turns: side to side, or a square spiral of 1.5 turns |
-| Plants | 50 | 6 |
-| Feeding | Mist | Trickle with pools |
+| Height | 1.9 and 2.4 m (6.2 and 7.9 ft) | about 1.3 m (4 ft 3 in) |
+| Shape | A smooth spiral (`helix_turns`): 6 turns at 0.6 m (24 in) across, and 2.5 turns at 0.32 m (13 in) | A spiral of 1 to 3 turns, 0.61 m (24 in) across |
+| Places | 50 | 9 to 27 |
+| Cups | 76 mm (3 in) | The same 76 mm (3 in) |
+| Feeding | Mist | Damp pads |
 | Crops together | 32 varieties | Those that share one strength and acidity |
 | Medicinal plants | Yes | No. Several interact with medicines |
 
@@ -907,17 +1084,22 @@ Each is useful alone and is checked before the next.
 
 | Rung | What a person has | What HumanityOS needs | How we know it works |
 |---|---|---|---|
-| **0. The still-water box** | Two to four lettuces in the lid of a dark box. No printer, pump or power beyond a window or lamp. Filled once | A how-to with its timers. A "salad box" added as a thing in Stuff with a harvest date and a reminder | Someone who never grew anything eats a salad from it in 6 to 7 weeks |
-| **1. The test pieces** | Proof of the joint, channel, drawer and dry side | A how-to for each piece, a place to record results | Section 3.10, pieces 1 to 4 |
-| **2. One slot** | One plant in a real slot on a tank, fed by a pump on a plug-in timer | `joint.ron`, `modules.ron`, the print files as a pack | Piece 5: five weeks, one lettuce, one honest person sitting down |
-| **3. The tower** | Three slots, then six. Lamp, feet, strap. The pump runs only about 20 minutes a day, so drawers are opened between runs | The tower's card in Stuff: slots, dates, weekly jobs. No electronics | **Pump off for 24 h on purpose, no wilting, then 48.** Weights, forces and minutes measured against section 5 |
-| **4. Watching** | Warnings on the phone before anything wilts. The screen box and its big pause button | Reading a board, sensor kinds, warnings, notices, the watch duty in the base service, USB setup | Each warning is caused on purpose (plug pulled, tank low, pad wet) and must arrive with the right words and time |
-| **5. Helping** | Pause and run from the app. A chosen helper gets the same line. How much the plants drink, week by week | Commands with a password; the sealed helper message; the scale under the tank | With HumanityOS shut for a week the tower runs unchanged |
-| **6. More kinds** | The full spiral, stacked from the same prints, with its turning ring. Other people's modules and designs. The game's tower from the same file | Sharing of designs; the game mirror | A stranger's module fits a tower it was never tried on |
-| **7. Mist, if wanted** | The spray drawer | One more module row | Only after the dated health finding. Nozzle blocked on purpose: the pool carries the plant |
+| **0. The still-water box** | Two to four lettuces in the lid of a dark box. No printer, pump or power beyond a window or lamp. Filled once | A how-to with its timers. A "salad box" in Stuff with a harvest date and a reminder | Someone who never grew anything eats a salad from it in 6 to 7 weeks |
+| **1. One place** | **The smallest true piece of the final tower:** a pad, a box with its door and a cup, standing in one tall brick. Watered by hand with a measured squeeze bottle | A how-to for each test piece, a place to record results, `joint.ron`, the print files as a pack | Section 3.10, pieces 1 to 5: the bricks carry twice their load, and dry paper stays dry whichever way up it is |
+| **2. Three places, three ways up** | Three lettuces, one of them upside down | The test's page: weigh, photograph, compare | Piece 6: five weeks, within a fifth of each other |
+| **3. One turn, in the open** | **Nine places on the full stand**, with pump, tank, five lamps and a fan | The tower's card in Stuff: the peg map, dates, weekly jobs. No electronics | Pieces 7 to 9. **Pump off for 24 h on purpose, no wilting, then 48.** Lifts and minutes measured against section 5 |
+| **4. Two turns, then three** | 18, then 27 places, and big plants on top. For the third turn a helper rebuilds the stack on a lower stand | Planning the board: which neighbours a big plant closes, what drinks alike | The 50 N (11 lbf) pull again at the new height. A kale's pad timed |
+| **5. Watching** | Warnings on the phone before anything wilts. The screen box and its big pause button | Reading a board, sensor kinds, warnings, the watch duty in the base service, USB setup | Each warning is caused on purpose and must arrive with the right words and time |
+| **6. Helping** | Pause and run from the app. A chosen helper gets the same line | Commands with a password; the sealed helper message; the scale under the tank | With HumanityOS shut for a week the tower runs unchanged |
+| **7. More kinds** | The half spiral. Other people's pegs and sizes. The game's tower from the same file | Sharing of designs; the game mirror | A stranger's peg fits a tower it was never tried on |
+| **8. Ready for no weight** | The sealed cap, the second pump, the bag tank and the bubble separator, on the same nine places | The `needs_weight` choice in the design file | The whole turn runs for five weeks lying on its side. The rest waits for someone in orbit |
 
-If a person has no printer: rung 0 is complete without one. A library, school or neighbour with one can
-print a slot in a night.
+- **Why one turn first:** it needs the same floor as three but a third of the printing, power and damp, and
+  every part of it stays in the bigger tower.
+- **Anyone short of room, or who stays in bed, builds the half at rung 3 instead.** Rungs 0 to 2 are the
+  same.
+- If a person has no printer: rung 0 is complete without one. A library, school or neighbour with one can
+  print a place in a day.
 
 ## 12. Other people's work, licences and patents
 
@@ -928,47 +1110,43 @@ print a slot in a night.
   licences. We learn from the paper and draw every part ourselves.
 - **Printed towers with bayonet joints already exist** on model sites. We could not read their pages or
   licences, so nothing is taken from them.
-- **The OpenAT Design Guide** is "licensed under the CC BY SA 4.0 License". We quote it and credit Neil
-  Squire / Makers Making Change.
 - **Patents found so far** (Google Patents; its status line is an assumption, not a legal conclusion, and
   neither is this):
 
 | Patent | About | Status shown |
 |---|---|---|
-| US 10,136,594 B2 | Aeroponic column hung from above on a turning shaft | **Active, to 2036-05-03.** Ours stands on its tank and hangs from nothing. The optional turning ring is checked against it first |
-| US 9,968,039 B2 | Tower tube with clip-in cups | Expired, fee related |
-| US 10,791,688 B2 | Net cup holder for vertical towers | Expired, fee related |
-| US 9,468,154 B2 | Tower planter on a support pipe | Expired, fee related |
+| US 12,096,728 B1 (NASA) | A plant wrapped on a porous tube, both tube ends joined to a tank in a loop with no pump, for low gravity | **Active, to 2041-04-21.** Ours is a flat pad in a box, fed by a pump. **Read first** |
+| US 10,945,389 B1 (NASA, PONDS) | A growing cylinder joined by a wick to a tank with windows that let oxygen in | **Active.** Ours has no wick from the tank and no tank at the plant. **Read second** |
+| US 4,926,585 A | The older porous tube | Expired, lifetime |
+| US 10,136,594 B2 and US 10,842,084 B2 | Columns that turn | Active, but ours no longer turns |
+| US 10,117,389 B2 and US 10,721,882 B2 | Helical troughs with floating trays | Expired, fee related |
+| US 9,968,039 B2, US 10,791,688 B2, US 9,468,154 B2 | Clip-in cups, cup holders, a planter on a support pipe | Expired, fee related |
+| US 8,919,040 B2, US 8,689,485 B2 | A spiral garden of modules; planter blocks that lock as they stack | Expired, fee related |
 | US 6,840,008 B1 | Self-aligning stacked growing containers | Expired, lifetime |
-| US 8,505,238 and US 8,250,809 | Aeroponic growing systems | Expired, fee related |
 
 **Gate: before any print file is published, a dated finding in `docs/reference/findings/`** covers patents
 and the health question, read from the primary sources.
 
 ## 13. Questions for the operator
 
-1. **May the plant sit in a drawer that slides out, so the module itself stays in the stack?** It is your
-   design with one part made separate. Recommended: yes. Without it, reaching the lowest plant means lifting
-   4.8 kg (10.6 lb).
-2. **The spiral: the water slides down a quarter turn in each module, and the plants stay on the near
-   side?** The same parts also stack as a full spiral with plants all round, for someone who can walk round
-   it or turn it. Recommended: build the near-side one first, then stack the spiral from the same prints.
-3. **Water up through one smooth pipe hidden in a covered corner, not through the printed walls or the
-   middle?** No hose shows any of the three ways. Recommended: the corner, because the pipe comes out
-   sideways to be washed.
-4. **Trickle with a small pool first, mist last and only as an extra?** Recommended: yes. A stopped pump
-   then costs nothing for a day or more.
-5. **Should the print files be free for anyone to use, change and sell, with no conditions?** That is CC0,
+1. **Are the bricks worth about 70% more plastic and printing than hanging boxes?** One turn is 5.8 kg (13
+   lb) and 5 to 9 days, against 3.3 kg (7 lb) and 3 to 5. Recommended: yes. They squeeze the plastic instead
+   of bending hooks, need no matching poles and hide the tubes, and test pieces 3 and 4, about a day of
+   printing, show whether the idea holds.
+2. **Should the print files be free for anyone to use, change and sell, with no conditions?** That is CC0,
    the rule for everything in `data/` ([LICENSING.md](../../LICENSING.md)). Recommended: yes. A village or a
    small shop could then make towers for others.
 
 ## 14. What we do not know yet
 
 - Every weight, force and time of our own parts. Section 3.10 is how we find out.
-- How far a person lying down can comfortably reach. No published figure was found.
-- How long roots last without mist. Growers say an hour or two; nobody we found measured it.
-- The narrowest safe channel for roots. Ours is a rule of thumb.
+- **How sturdy the real wall is.** The sums leave out friction and slack. The strength figures are for one
+  fire-resisting PETG and new parts, and we found no figure for printed PETG after years of steady load.
+- **Whether lettuce really thrives on a thin damp pad.** The nearest measured case is NASA's porous tube,
+  about two days slower in 28.
+- How far the real shading is from our ray sums, which leave out light bounced off walls and through leaves.
+- What a grown kale or dwarf tomato weighs and drinks in a tower. Our crop data is for plants in a garden.
+- How soon small drippers block with salts, and whether roots grow into the pad in spite of the cloth.
+- How PONDS did on its third flight. We did not find it.
 - What printed PETG gives off into plant water over years.
 - Whether home towers of any kind carry a Legionella risk.
-- Whether refilling a drawer after a long stop harms the air roots. Hawaii warns that raising the water in
-  still systems "will cause the plant to 'drown'". The 48-hour test at rung 3 looks for exactly this.

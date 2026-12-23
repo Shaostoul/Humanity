@@ -160,7 +160,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [The gene vault: a copy of life in every ring and disc (plan, 2026-12-22)](gene-vault.md)
 - [Closing the loops, from one person to all of humanity: the test plan (2026-10-23)](closed-loop-test.md)
 - [Homestead self-sufficiency: the variables, and a model for the score](self-sufficiency.md)
-- [The real grow tower: printed slots that stack, water inside, cables on a dry side (plan, 2026-12-23)](real-grow-tower.md)
+- [The real grow tower: a wide spiral of stacked bricks that stands in the open and works with or without gravity (plan, 2026-12-23)](real-grow-tower.md)
 - [Flood defense: doors by role, room kept for known members, and a puzzle under attack](flood-defense.md)
 - [Shared building](shared-building.md)
 - [Movement aboard: walking, standing and falling on the ship and on the ground](movement-aboard.md)
