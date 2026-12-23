@@ -164,7 +164,12 @@ Both, because each answers a different question:
   once, every pair, each beside one that stays), is run by name after a change to an effect, the player or the guard. A file must also fit by
   itself: `every_shipped_effect_fits_by_itself` fails when one asks for more flashes than it can get.
   Not counted yet (2026-12-23): single particles of a stream (a flame's, a welder's sparks), the pictures on wall
-  screens, the sun between posts as you walk, the hour slider and the light changing as you dive.
+  screens (next), the sun between posts as you walk and the light changing as you dive. Left as they are: the hour
+  slider and the build editor's lamp switch, which only your own hand moves.
+- **What the standards say, read 2026-12-23:** `docs/reference/findings/2026-12-23-flash-and-pattern-limits.md`. Film
+  grain is no flash: its specks are one dot, and balanced. Still stripes over the whole picture have a limit of their
+  own, which the scan lines of "Old screen" and the strokes of "Sketch" and "Blueprint" can pass; that is changed
+  together with the rework of the drawn looks.
 - **Reduce motion** turns off bending, shockwaves, the jump's streaks, camera shake, moving scan lines and a
   portal's swirl. Each effect file names its still version, and a file without one does not load. Bends and
   streaks go whatever a file says.
