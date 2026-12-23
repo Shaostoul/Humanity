@@ -131,27 +131,34 @@ things fill the picture. The rest of the difference is every model in the home, 
    triangles, in the wet room where a pale box stood (vantage `home-washer-close`). Its chrome ring bends
    the room round it and its glass shows the ceiling panels. Every other model whose file says how rough
    and how metal it is draws that way too: the steel bench in the plot under the home was grey card before.
-2. **What a person meets first**, a few at a time: single bed, stove, oven, shower, water heater, sewing
-   machine, the printers, battery bank, water tank, wood stove. Each checked in the home before the next
-   batch. A row with a special body of its own (`machine_body_mesh` in `src/engine/home_meshes.rs`) is
-   looked at first: some of those are better than a model. In the order the standing home
-   (`data/machines/home_cell.ron`, read 2026-12-22) shows them:
-   - **the toilet, the basin and the kitchen sink have models already and draw as boxes.** That file gives
-     each its own water figures, an override replaces the whole row, and its row names no model
-     (`resolve_catalog` in `crates/humanity-ship/src/machines.rs`). It needs the catalog row's model and
-     size, and nothing made. `home_solo.ron` has the same three;
-   - the shower and the water heater, in the same room as the washing machine;
-   - the three printers, the recycler, the refinery, the battery bank and the water tank, in the plot
-     under the home;
-   - the single bed, stove, oven, sewing machine and wood stove, which other homes and the build menu have
-     and this one does not.
-3. **The rest of the 73**, workshop and water and power, skipping what is not a thing with a shape (soil
+2. **What a person meets first.** Built 2026-12-23, fifteen more things drawn as themselves. In the
+   standing home (`data/machines/home_cell.ron`) and the plot under it:
+   - **the wet room**: the shower and the water heater, made here; the toilet and the basin, which had
+     SimReady models all along. That file gives each machine its own water figures, an override replaces
+     the whole row, and its rows named no model (`resolve_catalog` in
+     `crates/humanity-ship/src/machines.rs`), so they drew as boxes. `home_solo.ron` had the same gap;
+   - **the kitchen**: the sink in its cupboard, which also drew as a box;
+   - **the plot under the home**: the metal, plastic and ceramic printers, the battery bank, the water tank.
+
+   And for other homes and the build menu: the single bed (the parts of the twin bed in the operator's own
+   `assets/models/furniture.blend`), the stove, the oven, the sewing machine and the wood stove.
+3. **The rest of the 73**, workshop and water and power (the recycler, the refinery, the purifier, the
+   rolling mill, the air scrubber and the home's server are the ones the standing home shows next), skipping what is not a thing with a shape (soil
    beds, fields).
 4. **Smaller pictures on the card.** Block compression (BC7) would take a model from 7 MB to under 2, and
    let the surface picture keep all its detail. Our own encoder (`scripts/lib/bc7.js`) and reader
    (`src/renderer/bc7.rs`) are there since the characters' pictures, so the files are encoded when they are built.
 5. **A simpler shape far away**, and one draw for many of the same thing, as simready-props.md rung 4 has it.
 
-In a script, `glow` on a surface makes it give off light and `clear` makes it glass you see through. The
+A row with a special body of its own (`machine_body_mesh` in `src/engine/home_meshes.rs`) is looked at
+first: some of those are better than a model.
+
+**The shapes a script has** (`hos_model.py`): `box`, `cyl`, `ring`, `dome`; `pipe` (a tube along
+points, its corners bent), `turned` (an outline spun round an axis, for a tank or a knob), `cushion` (a
+stuffed thing) and `cut` (a hole through a part, for a window or a drain). The front is the side facing
+-Y, which a placement's `rotation: 270` turns to face -X in the room. **A model is fitted to its row by
+height**, so a tap standing over a worktop belongs in the row's height.
+
+`glow` on a surface makes it give off light and `clear` makes it glass you see through. The
 washing machine's window stays solid all the same, its drum painted on it (`Model.rings` in
 `hos_model.py`): smoked glass a person looks down at shows next to nothing of what is behind.

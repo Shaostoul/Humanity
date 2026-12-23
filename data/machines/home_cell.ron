@@ -171,6 +171,7 @@
         ),
         "water_tank": (
             shape: "cylinder", size: (0.9, 2.2, 0.9), color: (0.20, 0.45, 0.75),
+            model: Some("assets/models/machines/water_tank/water_tank.glb"), // scripts/blender/models/water_tank.py
             label: "Cistern (8000 L)",
             category: "Water",
             stats: [(kind: "storage", value: "62 days (dry season, net draw ~128 L/d)", status: "ok"), (kind: "water", value: "rain + well fed", status: "ok")],
@@ -225,7 +226,8 @@
         // percent. home.ron carries the same list for three and quotes the checks. So 36.8 L of
         // hot water a day (it was 27 L, split by no source), 43% of this home's 85 L.
         "kitchen_sink": (
-            shape: "box", size: (0.6, 0.85, 0.5), color: (0.75, 0.78, 0.80),
+            shape: "box", size: (0.6, 1.12, 0.5), color: (0.75, 0.78, 0.80),
+            model: Some("assets/models/machines/kitchen_sink/kitchen_sink.glb"), // scripts/blender/models/kitchen_sink.py; 0.86 m to the worktop, 1.12 m to the top of the tap
             label: "Kitchen sink + counter",
             category: "Water",
             household_use: true,
@@ -236,7 +238,8 @@
             ],
         ),
         "bath_sink": (
-            shape: "box", size: (0.5, 0.8, 0.4), color: (0.85, 0.87, 0.88),
+            shape: "box", size: (0.576, 0.461, 0.350), color: (0.85, 0.87, 0.88),
+            model: Some("assets/models/simready/washbasin_a01/washbasin_a01.glb"),
             label: "Bathroom sink",
             category: "Water",
             household_use: true,
@@ -248,6 +251,7 @@
         ),
         "shower": (
             shape: "box", size: (0.9, 2.1, 0.9), color: (0.70, 0.82, 0.86),
+            model: Some("assets/models/machines/shower/shower.glb"), // scripts/blender/models/shower.py
             label: "Shower",
             category: "Water",
             household_use: true,
@@ -258,7 +262,8 @@
             ],
         ),
         "toilet": (
-            shape: "box", size: (0.45, 0.75, 0.65), color: (0.90, 0.90, 0.92),
+            shape: "box", size: (0.405, 1.038, 0.706), color: (0.90, 0.90, 0.92),
+            model: Some("assets/models/simready/toilet_a01/toilet_a01.glb"),
             label: "Toilet",
             category: "Water",
             household_use: true,
@@ -302,6 +307,7 @@
         // 1.1 m across, too wide for the wet corner's free corner by its door.
         "water_heater": (
             shape: "cylinder", size: (0.23, 1.56, 0.23), color: (0.88, 0.84, 0.70),
+            model: Some("assets/models/machines/water_heater/water_heater.glb"), // scripts/blender/models/water_heater.py
             label: "Water heater (150 L)",
             category: "Water",
             // Energy (2026-09-27). It was ~1.2 kWh/day, a continuous-equivalent 50 W: the heat in
@@ -458,7 +464,7 @@
         // Against the wet corner's wall.
         (id: "wardrobe_1", machine: "wardrobe", room: "room-living", offset: (0.48, 0.0, -0.863), rotation: 0.0, zone: "home"),
         // Under the kitchen window.
-        (id: "kitchen_sink_1", machine: "kitchen_sink", room: "room-living", offset: (-1.307, 0.0, -4.44), rotation: 270.0, zone: "home"),
+        (id: "kitchen_sink_1", machine: "kitchen_sink", room: "room-living", offset: (-1.307, 0.0, -4.44), rotation: 90.0, zone: "home"),
         (id: "pantry_1", machine: "pantry_cabinet", room: "room-living", offset: (-1.107, 0.0, -3.57), rotation: 270.0, zone: "home"),
         // The cold store.
         (id: "freezer_1", machine: "freezer", room: "room-living", offset: (-1.272, 0.0, -2.63), rotation: 270.0, zone: "home"),
@@ -471,14 +477,14 @@
         // The home's server, on the wall beside the trunk (home-grid.md section 6).
         (id: "home_server_1", machine: "home_server", room: "room-command", offset: (-1.31, 0.0, -0.235), rotation: 270.0, zone: "home"),
         // The urine-diverting toilet, its back to the back wall.
-        (id: "toilet_1", machine: "toilet", room: "room-wet", offset: (2.85, 0.0, 2.1), rotation: 180.0, zone: "home"),
-        // In the corner by the pillar.
-        (id: "shower_1", machine: "shower", room: "room-wet", offset: (0.85, 0.0, 1.975), rotation: 270.0, zone: "home"),
+        (id: "toilet_1", machine: "toilet", room: "room-wet", offset: (2.85, 0.0, 2.072), rotation: 180.0, zone: "home"),
+        // In the corner by the pillar, its two white walls against the room's and its glass to the room.
+        (id: "shower_1", machine: "shower", room: "room-wet", offset: (0.85, 0.0, 1.975), rotation: 90.0, zone: "home"),
         // The basin hung on the coop-side wall, its rim at 0.86 m as the acre's basins hang, and the
         // mirror over it (its glass from 1.1 to 1.9 m, flush on the wall, facing into the room): a
         // real reflection (the catalog's `mirror`) and the look editor's station (rooms.ron's
         // wetroom, `customize_appearance`).
-        (id: "bath_sink_1", machine: "bath_sink", room: "room-wet", offset: (3.0, 0.4, 0.4), rotation: 270.0, zone: "home"),
+        (id: "bath_sink_1", machine: "bath_sink", room: "room-wet", offset: (3.025, 0.4, 0.4), rotation: 270.0, zone: "home"),
         (id: "mirror_1", machine: "mirror", room: "room-wet", offset: (3.067, 1.1, 0.4), rotation: 90.0, zone: "home"),
         (id: "washer_1", machine: "washer", room: "room-wet", offset: (2.9, 0.0, 1.25), rotation: 270.0, zone: "home"),
         // The 150 L water heater, in the wet corner's corner beside its door, against the wall to the
