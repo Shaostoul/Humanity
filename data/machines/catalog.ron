@@ -245,7 +245,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/air_recycler/air_recycler.glb"), // scripts/blender/models/air_recycler.py
         ),
         "anvil_station": (
             shape: "box",
@@ -380,7 +380,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/battery_bank/battery_bank.glb"), // scripts/blender/models/battery_bank.py
         ),
         "bench_vise": (
             shape: "box",
@@ -1342,7 +1342,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/home_server/home_server.glb"), // scripts/blender/models/home_server.py
         ),
         // THE HOUSEHOLD'S WATER (2026-09-27). Three people at data/home_outline.json's one-person
         // fixture list (drinking and cooking 5, kitchen sink 15, bathroom sink 5, shower 35,
@@ -1820,7 +1820,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/oven/oven.glb"), // scripts/blender/models/oven.py
         ),
         "plywood_crate": (
             shape: "box",
@@ -2033,7 +2033,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/sewing_machine/sewing_machine.glb"), // scripts/blender/models/sewing_machine.py
         ),
         "shower": (
             shape: "box",
@@ -2073,7 +2073,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/shower/shower.glb"), // scripts/blender/models/shower.py
         ),
         // The refinery (docs/design/ore-to-parts.md section 4.2, 2026-12-22): asteroid rock in, and out come
         // water, carbon, sulfur, iron, nickel, a trace of copper, platinum and gold, and slag. What it makes
@@ -2108,7 +2108,7 @@
             auto_recipe: Some("refine_rock"),
             works_as: ["smelter"],
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/refinery/refinery.glb"), // scripts/blender/models/refinery.py
         ),
         // THE HOME'S TWO 3D PRINTERS (2026-12-22, docs/design/ore-to-parts.md section 5): what each
         // melts, how fast and how big a part, is data/printing/printers.ron's. THE SIZE is a real metal
@@ -2144,7 +2144,7 @@
             // Its own list, which a person fills from the recipe book: it starts nothing by itself.
             auto_recipe: Some("metal_prints"),
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/metal_printer/metal_printer.glb"), // scripts/blender/models/metal_printer.py
         ),
         "plastic_printer": (
             shape: "box",
@@ -2174,7 +2174,7 @@
             // Its own list, which a person fills from the recipe book: it starts nothing by itself.
             auto_recipe: Some("plastic_prints"),
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/plastic_printer/plastic_printer.glb"), // scripts/blender/models/plastic_printer.py
         ),
         "ceramic_printer": (
             shape: "box",
@@ -2204,7 +2204,7 @@
             // Its own list, which a person fills from the recipe book: it starts nothing by itself.
             auto_recipe: Some("ceramic_prints"),
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/ceramic_printer/ceramic_printer.glb"), // scripts/blender/models/ceramic_printer.py
         ),
         "recycler": (
             shape: "box",
@@ -2235,7 +2235,7 @@
             // machine's list from the recipe book.
             auto_recipe: Some("recycle_scrap"),
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/recycler/recycler.glb"), // scripts/blender/models/recycler.py
         ),
         "rolling_mill": (
             shape: "box",
@@ -2265,7 +2265,7 @@
             // Its own list, which a person fills from the recipe book, or so much wire kept in stock.
             auto_recipe: Some("forms_to_order"),
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/rolling_mill/rolling_mill.glb"), // scripts/blender/models/rolling_mill.py
         ),
         "smelter": (
             shape: "box",
@@ -2394,7 +2394,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/stove/stove.glb"), // scripts/blender/models/stove.py
         ),
         "tent_co2_fan": (
             shape: "box",
@@ -2941,7 +2941,7 @@
             outlet_media: {"water": "potable_water"},
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/water_purifier/water_purifier.glb"), // scripts/blender/models/water_purifier.py
         ),
         "water_tank": (
             shape: "cylinder",
@@ -2981,7 +2981,7 @@
             ],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/water_tank/water_tank.glb"), // scripts/blender/models/water_tank.py
         ),
         "wifi_router": (
             shape: "box",
@@ -3207,7 +3207,7 @@
             storage: [],
             auto_recipe: None,
             container_type: Some("stove_firebox"),
-            model: None,
+            model: Some("assets/models/machines/wood_stove/wood_stove.glb"), // scripts/blender/models/wood_stove.py
         ),
         // A shop's upright freezer (2026-12-22), the provisions market's: a type of its own because a
         // household gives "freezer" its own watts (home_cell.ron), and the ship's things are the same in
@@ -3304,10 +3304,8 @@
             model: Some("assets/models/furniture/beddouble/beddouble.gltf"),
         ),
         // A single bed (2026-10-12): a 90 x 200 cm mattress, the cabin's one bed. E sleeps the
-        // night here, as at the family home's bed (`provides: Some("rest")`). Drawn as its box:
-        // the furniture models on disk hold only a double bed, which is never squeezed to fit.
-        // assets/models/furniture.blend holds a twin bed (Frame, Mattress and Covers .Box.Twin)
-        // to export through docs/dev/adding-3d-models.md.
+        // night here, as at the family home's bed (`provides: Some("rest")`). Its model is made
+        // of the parts of the twin bed in assets/models/furniture.blend, at this row's size.
         "bed_single": (
             shape: "box",
             size: (2.00, 0.50, 0.90),
@@ -3326,7 +3324,7 @@
             storage: [],
             auto_recipe: None,
             container_type: None,
-            model: None,
+            model: Some("assets/models/machines/bed_single/bed_single.glb"), // scripts/blender/models/bed_single.py
         ),
         "bench_locker": (
             shape: "box",
