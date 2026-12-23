@@ -196,7 +196,10 @@ To translate many lines at once, from the source code's folder:
 1. `node scripts/i18n-translate.js status` says how much each language has, and how much is outdated
    (the English changed after the line was translated).
 2. `node scripts/i18n-translate.js batch zh --out my-batch` writes what is missing or outdated into text
-   files: a number, the key and the English on each line.
+   files: a number, the key, what the line is (a button, a hint, a heading) and the English on each line.
+   A line above them says who reads that part of the app and in what mood, from
+   `data/i18n/translating/areas.json`; your language's own terms file can add under `voice` how you make
+   that mood.
 3. Write a file with the same name ending in `.zh.txt` beside each: the number, `|`, and your words. A
    file that holds a Library document gives each piece under a line like `<!-- 3 | library/... -->`
    instead: answer that whole file the same way, each piece under a line `<!-- 3 -->` with its number.

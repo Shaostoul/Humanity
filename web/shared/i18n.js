@@ -266,7 +266,9 @@
   function markPage() {
     var dir = (strings.meta && strings.meta.direction) || 'ltr';
     document.documentElement.setAttribute('dir', dir);
-    document.documentElement.setAttribute('lang', currentLang);
+    // The file's own tag where its code is not enough: `zh-Hans` has the device draw Chinese in its
+    // simplified forms, where a bare `zh` leaves it to guess (W3C, Requirements for Chinese Text Layout, 1.2).
+    document.documentElement.setAttribute('lang', (strings.meta && strings.meta.tag) || currentLang);
   }
 
   /** The chosen language's words before the page's own scripts run: read in step with the page

@@ -1,17 +1,17 @@
 {
   "words": {
-    "name/First Steps": "最初几步",
-    "description/Your first ten minutes aboard: check on yourself, eat, plant, make a tool, bring home a load of asteroid rock and make iron of it, build something, then step out of your own front door.": "登船后的头十分钟：看看自己的状态，吃点东西，种点东西，做一件工具，运回一船小行星岩石并炼出铁，建造一样东西，然后走出自己的家门。",
+    "name/First Steps": "迈出第一步",
+    "description/Your first ten minutes aboard: check on yourself, eat, plant, make a tool, bring home a load of asteroid rock and make iron of it, build something, then step out of your own front door.": "上船后的头十分钟：看看自己的状态，吃点东西，种点东西，做件工具，运回一船小行星岩石来炼铁，造一样东西，然后走出自家大门。",
     "description/Check your vitals: press I, see Avatar > Status": "查看生命体征：按 I，化身 > 状态",
     "description/Eat something: press I, click a Basic Ration, then Eat": "吃点东西：按 I，点击“基本口粮”，再选“吃”",
     "description/Plant: I > Your home > Garden > Variety Greens and Beans": "种植：I > 你的家 > 菜园 > 多样蔬菜与豆类",
     "description/Craft a tool: I > Crafting > Carve Fishing Rod > Craft": "做一件工具：I > 制作 > 削制钓鱼竿 > 制作",
-    "description/Get rock: I > Your home > Mining > M-12 > Launch drone": "获得岩石：I > 你的家 > 采矿 > M-12 > 派出无人机",
-    "description/Get iron: Crafting > Refine Metallic Rock, or just wait": "获得铁：制作 > 精炼金属质岩石，或者等着就行",
-    "description/Build a chest: Crafting > Structures > Build, aim, then E": "建造箱子：制作 > 结构 > 建造，瞄准，再按 E",
+    "description/Get rock: I > Your home > Mining > M-12 > Launch drone": "采岩石：I > 你的家 > 采矿 > M-12 > 派出无人机",
+    "description/Get iron: Crafting > Refine Metallic Rock, or just wait": "炼铁：制作 > 精炼金属质岩石，或者等着就行",
+    "description/Build a chest: Crafting > Structures > Build, aim, then E": "建造储物箱：制作 > 结构 > 建造，瞄准，再按 E",
     "description/Step out your front door and look out on {front_door_opens_on}": "走出家门，看看外面的 {front_door_opens_on}",
     "name/Toolsmith": "工具匠",
-    "description/Put your metal to work, forge your first hand tool.": "让你的金属派上用场，锻造第一件手工工具。",
+    "description/Put your metal to work, forge your first hand tool.": "让手里的金属派上用场，锻造第一件手工工具。",
     "description/Forge a hammer: I > Crafting > Craft Hammer > Craft": "锻造锤子：I > 制作 > 锻造锤子 > 制作"
   }
 }

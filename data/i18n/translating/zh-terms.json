@@ -1,5 +1,5 @@
 {
-  "about": "One Chinese word for each concept that repeats in the app's words (data/i18n/zh.json), so a person learns each word once. Everyone who translates or corrects the Chinese works from this list. A term's `note` says when it applies; a list of words means any of them, the first preferred. `node scripts/i18n-translate.js terms zh` shows the strings that use another word. docs/design/words-i18n.md, section 9.",
+  "about": "One Chinese word for each concept that repeats in the app's words (data/i18n/zh.json), so a person learns each word once. Everyone who translates or corrects the Chinese works from this list. A term's `note` says when it applies; a list of words means any of them, the first preferred. `node scripts/i18n-translate.js terms zh` shows the strings that use another word. `voice` says how the mood of an area (areas.json) is made in Chinese; `batch` prints it above that area's lines. docs/design/words-i18n.md, section 9.",
   "rules": [
     "Simplified Chinese as written in mainland China, plain and natural, for a person new to computers. Say what the English means, never word for word. Short: a button stays a button's length.",
     "Address the reader as 你, never 您. The project speaks as 我们.",
@@ -13,8 +13,28 @@
     "Settings > Account becomes 设置 > 账号, with the same > and spaces.",
     ".one and .other are both the same Chinese sentence shape (Chinese has no plural), each keeping its {{n}} if the English has it.",
     "Never soften or drop a warning. Where a mistake costs someone something (the recovery phrase, deleting, blocking, money, first aid, poison, electricity, gas), say exactly what the English says, including who, when, how long and what cannot be undone.",
-    "Plants, animals, foods, tools and instruments take their ordinary Chinese names. When none exists, translate the meaning and keep the original name in （ ）."
+    "Plants, animals, foods, tools and instruments take their ordinary Chinese names. When none exists, translate the meaning and keep the original name in （ ）.",
+    "Write what a Chinese speaker would write, not the English sentence in Chinese words. Say who does it (服务器拒绝了请求, not 请求被服务器拒绝了); 被 is for something bad done to someone (被禁言) or when nobody knows who did it. No 进行 before a verb that stands alone (检查, not 进行检查). 将 only where the future is the point. 一个 only where one is the point. At most two 的 in a clause: cut a third or split the sentence.",
+    "A condition, a time or a reason comes before what depends on it: \"Press Save if you are done\" becomes 改好了，就按“保存”. Only a warning may put what must not be done first.",
+    "Numbers with a unit or a measure word are digits, even under ten (3 分钟, 2 个文件), and never leave a number without its measure word (个, 条, 件, 次, 人, 台). No space before % or a bare °: 80%, 25°. A unit keeps its space: 25 °C, 3 kg.",
+    "A quotation inside a quotation takes ‘ ’ inside “ ”. The name of a book, a document, a guide or a law takes 《 》; a button, a page or a setting takes “ ”. A foreign person's name written in Chinese joins its parts with · (约翰·史密斯).",
+    "An empty page says what is not there yet and, where the English does, what to do next. One sentence on a button, a label or a heading has no full stop.",
+    "Each batch line says what it is. A button is a verb (打开, 保存); a heading or a label is a noun phrase (存储空间); a hint is a full sentence that may leave out its subject (打开这个频道。); a \"piece of a longer line\" is joined to others by the code, so read its neighbours and make the whole line read well. If no Chinese word order can make it work, say so: the English is then changed, never the Chinese bent."
   ],
+  "voice": {
+    "menus and settings": "plain written Chinese, as short as the system's own menus: 打开, 关闭, 已保存. No 请 on a button or a label, no ！, no 哦, 啦 or 亲.",
+    "story and quests": "spoken Chinese a person would say aloud, with 吧, 呢, 了 where they fall naturally; short sentences; concrete words (田, 焊缝, 面包香). No 四字成语 in a row, no 宏伟 or 伟大征程, no internet slang. Each of the crew keeps their own way of talking in every line.",
+    "first run": "as one speaks to a neighbour, 你 throughout: 先看看，不着急. 请 where a person is asked to do something. No ！ to cheer, no 立即, 马上 or 仅需.",
+    "safety and first aid": "the short, direct sentences of a hospital leaflet: 立刻, 不要, 至少, 不超过. An order is an order (马上拨打急救电话), never 建议您 or 可以考虑 unless the English only suggests. Keep the medical word and say it in plain words beside it where the English does.",
+    "keys, privacy and money": "无法撤销, 永久, 只有你, 任何人都不能: the strong word where the English is strong. Name the thing each time (恢复短语, 密钥) where 它 could be read as another. Never 放心 or 安全无忧.",
+    "running a server": "the even tone of a manual: 会, 不会, 可以, 必须. Say who it touches: 所有成员, 被禁言的人.",
+    "playing": "short and present: 正在充电, 还差 3 块铁, 按 E 打开. A cause before its effect. No 恭喜.",
+    "names of things": "the name on the shelf or in the textbook, no 的 where the trade has none (铜管, not 铜的管). A description has no subject and no praise.",
+    "learning": "plain written Chinese a teacher could read aloud: 先, 再, 最后. The everyday word first, then the technical one in （ ）.",
+    "what we stand for": "应当, 不得, 有权 in a rule, as Chinese laws use them; 我们 for the project's own promises. No matched pairs of four characters that sound like a banner.",
+    "talking with people": "as short as a messenger: 已送达, 对方正在输入…… A notice names who first: 小明加入了频道.",
+    "development tools": "the trade's Chinese (渲染, 着色器, 帧, 缓存); keep names of functions, files and settings in English."
+  },
   "terms": {
     "account": { "zh": ["账号", "账户"], "note": "账号 for a person's HumanityOS account; 账户 only for a bank account or the computer's user account" },
     "name (what people call it)": { "zh": ["名字", "名称"], "note": "名字 for a person (the display name others see); 名称 for a server, a channel, a file or any other thing" },

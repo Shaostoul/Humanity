@@ -1,14 +1,14 @@
 {
   "words": {
     "name/Greenhouse Construction": "温室建造",
-    "description/Build a controlled environment for year-round food production.": "建造一个环境可控的空间，一年四季生产食物。",
+    "description/Build a controlled environment for year-round food production.": "建一间冷暖干湿都能调的屋子，一年四季都种得出吃的。",
     "description/Collect glass panes for greenhouse walls (20)": "收集 20 块玻璃板，用来做温室的墙",
-    "description/Enclose the growing space with a wall with a window in it": "用带窗户的墙把种植空间围起来",
+    "description/Enclose the growing space with a wall with a window in it": "建造一面带窗户的墙，把种植的地方围起来",
     "description/Build a space heater to warm a grow room's air": "组装一台电暖器，让种植间的空气暖和起来",
     "name/Automated Farming": "自动化种植",
-    "description/Implement automated systems to manage your crops efficiently.": "安装自动系统，高效地照管你的作物。",
+    "description/Implement automated systems to manage your crops efficiently.": "装上自动设备，照管作物更省力。",
     "description/Assemble an automated irrigation system": "组装一套自动灌溉系统",
     "description/Build a water pump to feed the irrigation network": "组装一台水泵，为灌溉管网供水",
-    "description/Harvest 10 wheat with your automated setup": "用你的自动化设备收获 10 份小麦"
+    "description/Harvest 10 wheat with your automated setup": "用自动设备收获 10 份小麦"
   }
 }

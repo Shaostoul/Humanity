@@ -2713,6 +2713,12 @@ simulation makes and the kinds, units and stages in the Library's Things lists),
   answers (placeholders, glossary marks, tags, plural pairs), and lists lines that stray from the
   terms list (`data/i18n/translating/zh-terms.json`). Tests `scripts/tests/i18n-translate.test.js`,
   `i18n.rs`, `tests/i18n_lint.rs`.
+- A translator is told what each line is, which file shows it, who reads it and in what mood (2026-12-22):
+  read off the code (`scripts/lib/word-places.js`) and `data/i18n/translating/areas.json`; `voice` in a
+  language's terms file says how it makes that mood; `--area "first run"` takes one area alone. The
+  guidance read for it: `docs/reference/research/2026-12-22-chinese-localisation/`.
+- A row of Chinese never ends with an opening mark nor starts with a name's dot or a slash in the desktop
+  app (2026-12-22, our patch in `vendor/epaint`), and the website says `zh-Hans` (`meta.tag`).
 - The longer texts translate too (2026-12-21, words-i18n.md section 10): the dictionary, the help
   beside each page, the how-tos and the Library's documents, each a file of its own at
   `data/i18n/<code>/<the English file's path>`, laid over the English as it is read
