@@ -443,6 +443,9 @@ pub(crate) fn spawn_herd(
         data.get::<humanity_systems::livestock::LivestockSpawnList>("livestock_spawn_list"),
     ) {
         let items = data.get::<ItemRegistry>("item_registry");
+        let sharing = data.get::<humanity_systems::animal_sharing::Sharing>(humanity_systems::animal_sharing::DATA_KEY);
+        // The rows whose animals were let in, for the ones after them.
+        let mut kept: Vec<&humanity_systems::livestock::LivestockPlacement> = Vec::new();
         let mut per_species: std::collections::HashMap<&str, u32> = std::collections::HashMap::new();
         for (pi, p) in list.animals.iter().enumerate() {
             let Some(def) = reg.get(&p.creature) else {
@@ -458,6 +461,14 @@ pub(crate) fn spawn_herd(
                 log::info!("livestock.ron: this home has no {}, so its row of {} is not placed", p.at, p.creature);
                 continue;
             };
+            // Two kinds that may not share a place: the first keeps it (data/livestock/sharing.ron).
+            if let Some((there, why)) = sharing.and_then(|s| s.in_the_way(p, kept.iter().copied())) {
+                let other = reg.get(&there.creature).map_or(&there.creature, |d| &d.name).to_lowercase();
+                log::warn!("livestock.ron: the row of {} at {} is left out: {} are there ({why})", p.creature, p.at, there.creature);
+                humanity_systems::animal_sharing::say_left_out(data, &def.name, &other, &why);
+                continue;
+            }
+            kept.push(p);
             for i in 0..p.count {
                 // Golden-angle scatter: deterministic, spread out.
                 let a = i as f32 * 2.399_963 + pi as f32 * 1.7;

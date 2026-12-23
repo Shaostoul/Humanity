@@ -1,20 +1,19 @@
-//! Atmospheric system -- gas composition, pressure, and breathability simulation.
+//! The home's own air: what it holds, and whether it can be breathed, is poisonous or could burn.
 //!
-//! Simulates planetary atmospheres and enclosed spaces (ship rooms, buildings).
-//! Tracks gas composition, checks for explosive mixtures, monitors oxygen levels
-//! for suffocation, detects toxic gases, and handles sealed/unsealed room equalization.
+//! Ship life support works the gases out (`systems::life_support`); this system judges them and
+//! publishes the reading. Air moving through a hole is `systems::sealing`; the ring's air is
+//! `systems::ship_air`; the weather's is `systems::weather`.
 
 use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
-use humanity_core::ecs::components::Health;
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 
 // ── Data types ─────────────────────────────────────────────
 
-/// Atmospheric state for a planet region or enclosed space.
+/// The air in an enclosed space.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Atmosphere {
     /// Gas composition: gas name -> percentage (0-100).
@@ -29,7 +28,7 @@ pub struct Atmosphere {
     pub wind_speed: f32,
     /// Normalized wind direction vector [x, y, z].
     pub wind_direction: [f32; 3],
-    /// Whether this atmosphere contains enough O2 to breathe.
+    /// Whether it holds oxygen enough to go on breathing it (`bad_air::breathable`).
     pub breathable: bool,
     /// Whether toxic gases are present above safe thresholds.
     pub toxic: bool,
@@ -61,43 +60,6 @@ impl Default for Atmosphere {
 }
 
 impl Atmosphere {
-    /// Create a vacuum (space).
-    pub fn vacuum() -> Self {
-        Self {
-            composition: HashMap::new(),
-            pressure_atm: 0.0,
-            temperature_k: 2.7, // cosmic microwave background
-            humidity: 0.0,
-            wind_speed: 0.0,
-            wind_direction: [0.0, 0.0, 0.0],
-            breathable: false,
-            toxic: false,
-            flammable: false,
-        }
-    }
-
-    /// Create a thin, unbreathable CO2-dominated atmosphere (Mars-like).
-    /// Used for bodies that declare an atmosphere but are not flagged
-    /// breathable; per-body gas composition becomes data in a later
-    /// increment (see docs/design/artificial-planet.md gap list).
-    pub fn thin_unbreathable() -> Self {
-        let mut composition = HashMap::new();
-        composition.insert("CO2".to_string(), 95.0);
-        composition.insert("N2".to_string(), 2.7);
-        composition.insert("Ar".to_string(), 1.6);
-        Self {
-            composition,
-            pressure_atm: 0.01,
-            temperature_k: 210.0,
-            humidity: 0.0,
-            wind_speed: 0.0,
-            wind_direction: [1.0, 0.0, 0.0],
-            breathable: false,
-            toxic: true,
-            flammable: false,
-        }
-    }
-
     /// Get the percentage of a specific gas, defaulting to 0.
     pub fn gas_percent(&self, gas: &str) -> f32 {
         self.composition.get(gas).copied().unwrap_or(0.0)
@@ -111,10 +73,6 @@ pub struct EnclosedSpace {
     pub volume_m3: f32,
     /// Current atmosphere inside the space.
     pub atmosphere: Atmosphere,
-    /// Whether the space is fully sealed (airtight).
-    pub sealed: bool,
-    /// Gas exchange rate with outside atmosphere (m3/s). 0 if perfectly sealed.
-    pub leak_rate: f32,
 }
 
 impl EnclosedSpace {
@@ -123,32 +81,9 @@ impl EnclosedSpace {
         Self {
             volume_m3,
             atmosphere: Atmosphere::default(),
-            sealed: true,
-            leak_rate: 0.0,
-        }
-    }
-
-    /// Create an unsealed room that exchanges gas with the outside.
-    pub fn new_unsealed(volume_m3: f32) -> Self {
-        Self {
-            volume_m3,
-            atmosphere: Atmosphere::default(),
-            sealed: false,
-            leak_rate: 0.1,
         }
     }
 }
-
-/// ECS component marking an entity as being in an enclosed space.
-#[derive(Debug, Clone)]
-pub struct InEnclosedSpace {
-    /// Entity ID of the EnclosedSpace this entity is inside.
-    pub space_entity: hecs::Entity,
-}
-
-/// ECS component marking an entity as an ignition source (sparks, fire, weapons).
-#[derive(Debug, Clone)]
-pub struct IgnitionSource;
 
 /// Marks THE home's enclosed space (v0.617): the one whose atmosphere the live "Air" readout reflects.
 /// Spawned with the home (alongside the HomeMachine marker so re-entering the world re-spawns it once).
@@ -238,36 +173,14 @@ fn toxic_threshold(gas: &str) -> Option<f32> {
     }
 }
 
-// ── Constants ──────────────────────────────────────────────
-
-/// O2 percentage below which entities start taking suffocation damage.
-const O2_DAMAGE_THRESHOLD: f32 = 10.0;
-
-/// O2 percentage that triggers a warning (but no damage yet).
-pub(crate) const O2_WARNING_THRESHOLD: f32 = 16.0;
-
-/// Health damage per second from suffocation (at 0% O2).
-const SUFFOCATION_DAMAGE_MAX: f32 = 25.0;
-
-/// Health damage per second from toxic gas exposure (at 10x threshold).
-const TOXIC_DAMAGE_MAX: f32 = 15.0;
-
-/// Decompression damage per second in vacuum.
-const DECOMPRESSION_DAMAGE: f32 = 50.0;
-
-/// Rate at which unsealed rooms equalize with outside (fraction per second).
-const EQUALIZATION_RATE: f32 = 0.05;
-
 // ── System ─────────────────────────────────────────────────
 
-/// Simulates atmospheric conditions for planets and enclosed spaces.
+/// Judges the air of the home's enclosed space, and publishes it.
 pub struct AtmosphereSystem {
     /// How often to run a full simulation step (seconds).
     tick_interval: f32,
     /// Accumulated time since last step.
     elapsed: f32,
-    /// The planet's outside atmosphere (default: Earth-like).
-    pub outside_atmosphere: Atmosphere,
 }
 
 impl AtmosphereSystem {
@@ -275,20 +188,14 @@ impl AtmosphereSystem {
         Self {
             tick_interval: 1.0,
             elapsed: 0.0,
-            outside_atmosphere: Atmosphere::default(),
         }
     }
 
-    /// Set the planetary atmosphere (for alien worlds, vacuum, etc.).
-    pub fn set_outside_atmosphere(&mut self, atmo: Atmosphere) {
-        self.outside_atmosphere = atmo;
-    }
-
     /// Evaluate flammability, breathability, and toxicity for an atmosphere.
-    fn evaluate_atmosphere(atmo: &mut Atmosphere) {
-        // Check breathability.
-        let o2 = atmo.gas_percent("O2");
-        atmo.breathable = o2 >= O2_WARNING_THRESHOLD && atmo.pressure_atm > 0.3;
+    fn evaluate_atmosphere(atmo: &mut Atmosphere, data: &DataStore) {
+        // Check breathability, by the oxygen's own pressure.
+        let kpa = atmo.pressure_atm * humanity_core::ecs::components::SEA_LEVEL_KPA;
+        atmo.breathable = crate::bad_air::breathable(data, humanity_core::ecs::components::lung_o2_kpa(atmo.gas_percent("O2"), kpa));
 
         // Check flammability: any gas between its explosive limits.
         atmo.flammable = false;
@@ -312,49 +219,6 @@ impl AtmosphereSystem {
             }
         }
     }
-
-    /// Equalize an enclosed space's atmosphere toward the outside atmosphere.
-    fn equalize(space: &mut EnclosedSpace, outside: &Atmosphere, dt: f32) {
-        if space.sealed && space.leak_rate <= 0.0 {
-            return;
-        }
-
-        let rate = if space.sealed {
-            space.leak_rate * 0.1 * dt // slow leak
-        } else {
-            EQUALIZATION_RATE * dt // fast equalization
-        };
-
-        let rate = rate.clamp(0.0, 1.0);
-
-        // Lerp pressure and temperature toward outside.
-        space.atmosphere.pressure_atm +=
-            (outside.pressure_atm - space.atmosphere.pressure_atm) * rate;
-        space.atmosphere.temperature_k +=
-            (outside.temperature_k - space.atmosphere.temperature_k) * rate;
-        space.atmosphere.humidity +=
-            (outside.humidity - space.atmosphere.humidity) * rate;
-
-        // Lerp gas composition toward outside.
-        // Collect all gas names from both atmospheres.
-        let mut all_gases: Vec<String> = space.atmosphere.composition.keys().cloned().collect();
-        for gas in outside.composition.keys() {
-            if !all_gases.contains(gas) {
-                all_gases.push(gas.clone());
-            }
-        }
-
-        for gas in all_gases {
-            let inside_pct = space.atmosphere.gas_percent(&gas);
-            let outside_pct = outside.gas_percent(&gas);
-            let new_pct = inside_pct + (outside_pct - inside_pct) * rate;
-            if new_pct > 0.001 {
-                space.atmosphere.composition.insert(gas, new_pct);
-            } else {
-                space.atmosphere.composition.remove(&gas);
-            }
-        }
-    }
 }
 
 impl System for AtmosphereSystem {
@@ -374,104 +238,12 @@ impl System for AtmosphereSystem {
             }
             return;
         }
-        let step_dt = self.elapsed;
         self.elapsed = 0.0;
 
-        // Per-body outside air (artificial-planet increment 4): the
-        // frame-locked body decides what is outside the hull. This is the
-        // production caller the alien-world hook below waited for: Earth
-        // stays breathable, Mars gets thin toxic CO2, airless bodies and
-        // open space are vacuum. An absent snapshot (unit tests, headless
-        // relay) keeps whatever was set, preserving the Earth-like default.
-        if let Some(env) = data
-            .get::<crate::body_environment::BodyEnvironment>("body_environment")
-        {
-            self.set_outside_atmosphere(
-                crate::body_environment::outside_atmosphere_for(env),
-            );
-        }
-
-        // Evaluate the outside atmosphere.
-        Self::evaluate_atmosphere(&mut self.outside_atmosphere);
-
-        // Check if any ignition sources exist in the world.
-        let ignition_exists = world.query_mut::<&IgnitionSource>().into_iter().next().is_some();
-
-        // Phase 1: Update enclosed spaces.
-        // Collect spaces to process (to avoid borrow conflicts).
-        let space_entities: Vec<hecs::Entity> = world
-            .query_mut::<(hecs::Entity, &EnclosedSpace)>()
-            .into_iter()
-            .map(|(e, _)| e)
-            .collect();
-
-        for space_entity in &space_entities {
-            // Get the space, equalize, evaluate.
-            if let Ok(mut space) = world.get::<&mut EnclosedSpace>(*space_entity) {
-                Self::equalize(&mut space, &self.outside_atmosphere, step_dt);
-                Self::evaluate_atmosphere(&mut space.atmosphere);
-            }
-        }
-
-        // (Phase 1b, the v0.618 home occupancy stand-in, is gone: ship life support runs the home's air
-        // in the farming tick, `systems::life_support`, and writes it into the HomeAir space, judged
-        // in Phase 1 above and published below.)
-
-        // Phase 2: Apply atmospheric effects to entities.
-        // Collect entities with health that are in enclosed spaces.
-        let entities_in_spaces: Vec<(hecs::Entity, hecs::Entity)> = world
-            .query_mut::<(hecs::Entity, &InEnclosedSpace)>()
-            .into_iter()
-            .map(|(e, ies)| (e, ies.space_entity))
-            .collect();
-
-        for (entity, space_entity) in &entities_in_spaces {
-            // Read the atmosphere from the enclosed space.
-            let atmo = match world.get::<&EnclosedSpace>(*space_entity) {
-                Ok(space) => space.atmosphere.clone(),
-                Err(_) => continue,
-            };
-
-            // Apply damage based on atmospheric conditions.
-            let mut damage = 0.0_f32;
-
-            // Vacuum / decompression.
-            if atmo.pressure_atm < 0.1 {
-                damage += DECOMPRESSION_DAMAGE * step_dt;
-            }
-
-            // Suffocation: O2 below damage threshold.
-            let o2 = atmo.gas_percent("O2");
-            if o2 < O2_DAMAGE_THRESHOLD {
-                let severity = 1.0 - (o2 / O2_DAMAGE_THRESHOLD);
-                damage += SUFFOCATION_DAMAGE_MAX * severity * step_dt;
-            }
-
-            // Toxic gas damage.
-            if atmo.toxic {
-                for (gas, &pct) in &atmo.composition {
-                    if let Some(threshold) = toxic_threshold(gas) {
-                        if pct > threshold {
-                            let ratio = (pct / threshold).min(10.0);
-                            damage += TOXIC_DAMAGE_MAX * (ratio / 10.0) * step_dt;
-                        }
-                    }
-                }
-            }
-
-            // Explosion check: flammable atmosphere + ignition source.
-            if atmo.flammable && ignition_exists {
-                // Massive instantaneous damage from explosion.
-                damage += 200.0;
-                log::warn!("EXPLOSION in enclosed space {:?}!", space_entity);
-            }
-
-            // Apply damage.
-            if damage > 0.0 {
-                if let Ok(mut health) = world.get::<&mut Health>(*entity) {
-                    health.current = (health.current - damage).max(0.0);
-                }
-            }
+        // The home's air is run by ship life support in the farming tick (`systems::life_support`), which
+        // writes it into the HomeAir space.
+        for space in world.query_mut::<&mut EnclosedSpace>() {
+            Self::evaluate_atmosphere(&mut space.atmosphere, data);
         }
 
         // Publish the HOME space's air to the GUI (v0.617), mirroring PowerStatus / WaterStatus.
@@ -508,44 +280,40 @@ pub fn publish_air_status(world: &hecs::World, data: &DataStore) {
 mod tests {
     use super::*;
 
-    #[test]
-    fn test_default_atmosphere_is_breathable() {
+    fn judged(change: impl FnOnce(&mut Atmosphere)) -> Atmosphere {
         let mut atmo = Atmosphere::default();
-        AtmosphereSystem::evaluate_atmosphere(&mut atmo);
-        assert!(atmo.breathable);
-        assert!(!atmo.toxic);
-        assert!(!atmo.flammable);
+        change(&mut atmo);
+        AtmosphereSystem::evaluate_atmosphere(&mut atmo, &DataStore::new());
+        atmo
     }
 
     #[test]
-    fn test_vacuum_not_breathable() {
-        let mut atmo = Atmosphere::vacuum();
-        AtmosphereSystem::evaluate_atmosphere(&mut atmo);
-        assert!(!atmo.breathable);
+    fn test_default_atmosphere_is_breathable() {
+        let atmo = judged(|_| {});
+        assert!(atmo.breathable && !atmo.toxic && !atmo.flammable, "{atmo:?}");
+    }
+
+    /// OXYGEN BY ITS OWN PRESSURE (2026-12-22): a room that has lost its air is not breathable though its
+    /// oxygen still reads 21%, and neither is one at full pressure with too little. Seen red that day with the old
+    /// rule, 16% at over 0.3 atm: "a third of the air left".
+    #[test]
+    fn air_is_breathable_by_the_pressure_of_its_oxygen() {
+        assert!(!judged(|a| a.pressure_atm = 0.0).breathable, "nothing left");
+        assert!(!judged(|a| a.pressure_atm = 0.35).breathable, "a third of the air left");
+        assert!(judged(|a| a.pressure_atm = 0.7).breathable, "as on a mountain of 3,000 m");
+        assert!(!judged(|a| _ = a.composition.insert("O2".to_string(), 8.0)).breathable, "8% at sea level");
     }
 
     #[test]
     fn test_flammable_hydrogen() {
-        let mut atmo = Atmosphere::default();
-        atmo.composition.insert("H2".to_string(), 10.0); // between 4-75%
-        AtmosphereSystem::evaluate_atmosphere(&mut atmo);
-        assert!(atmo.flammable);
+        // between 4-75%
+        assert!(judged(|a| _ = a.composition.insert("H2".to_string(), 10.0)).flammable);
     }
 
     #[test]
     fn test_toxic_co() {
-        let mut atmo = Atmosphere::default();
-        atmo.composition.insert("CO".to_string(), 0.01); // above 0.005% threshold
-        AtmosphereSystem::evaluate_atmosphere(&mut atmo);
-        assert!(atmo.toxic);
-    }
-
-    #[test]
-    fn test_low_oxygen_not_breathable() {
-        let mut atmo = Atmosphere::default();
-        atmo.composition.insert("O2".to_string(), 12.0);
-        AtmosphereSystem::evaluate_atmosphere(&mut atmo);
-        assert!(!atmo.breathable);
+        // above 0.005% threshold
+        assert!(judged(|a| _ = a.composition.insert("CO".to_string(), 0.01)).toxic);
     }
 
     /// v0.617: the registered AtmosphereSystem publishes the HOME space's air to `air_status` for the
@@ -589,31 +357,6 @@ mod tests {
     // its tests are in crates/humanity-systems/src/farming/life_support_tests.rs.)
 
     #[test]
-    fn test_equalization() {
-        let mut space = EnclosedSpace::new_unsealed(100.0);
-        space.atmosphere.pressure_atm = 2.0;
-        let outside = Atmosphere::default();
-
-        AtmosphereSystem::equalize(&mut space, &outside, 10.0);
-
-        // Pressure should move toward 1.0.
-        assert!(space.atmosphere.pressure_atm < 2.0);
-        assert!(space.atmosphere.pressure_atm > 1.0);
-    }
-
-    #[test]
-    fn test_sealed_room_no_leak() {
-        let mut space = EnclosedSpace::new_sealed(100.0);
-        space.atmosphere.pressure_atm = 2.0;
-        let outside = Atmosphere::default();
-
-        AtmosphereSystem::equalize(&mut space, &outside, 10.0);
-
-        // Perfectly sealed: pressure should not change.
-        assert!((space.atmosphere.pressure_atm - 2.0).abs() < f32::EPSILON);
-    }
-
-    #[test]
     fn test_system_ticks_without_panic() {
         let mut system = AtmosphereSystem::new();
         let mut world = hecs::World::new();
@@ -622,39 +365,5 @@ mod tests {
         for _ in 0..100 {
             system.tick(&mut world, 0.05, &data);
         }
-    }
-
-    /// Increment 4: the published body environment drives the outside
-    /// atmosphere. On the Moon the outside is vacuum; on Mars it is thin
-    /// unbreathable CO2; standing on Earth restores full breathable air.
-    #[test]
-    fn body_environment_sets_outside_atmosphere() {
-        use humanity_core::ecs::systems::System;
-        use crate::body_environment::BodyEnvironment;
-        let mut sys = AtmosphereSystem::new();
-        let mut world = hecs::World::new();
-        let mut data = DataStore::new();
-
-        // Frame-locked on the Moon: outside becomes vacuum.
-        data.insert("body_environment", BodyEnvironment::airless("moon", 220.0));
-        sys.tick(&mut world, 1.0, &data);
-        assert!(sys.outside_atmosphere.pressure_atm < 0.01, "Moon outside is vacuum");
-        assert!(!sys.outside_atmosphere.breathable);
-
-        // Mars: air exists but is thin and oxygen-free.
-        data.insert("body_environment", BodyEnvironment::dry_atmosphere("mars", 210.0));
-        sys.tick(&mut world, 1.0, &data);
-        assert!(sys.outside_atmosphere.pressure_atm > 0.0, "Mars has SOME air");
-        assert!(!sys.outside_atmosphere.breathable, "Mars air is not breathable");
-        assert!(sys.outside_atmosphere.toxic, "95% CO2 is toxic");
-
-        // Standing on Earth (locked + breathable): full air again.
-        let earth = BodyEnvironment {
-            locked: true,
-            ..Default::default()
-        };
-        data.insert("body_environment", earth);
-        sys.tick(&mut world, 1.0, &data);
-        assert!(sys.outside_atmosphere.breathable, "Earth outside is breathable");
     }
 }

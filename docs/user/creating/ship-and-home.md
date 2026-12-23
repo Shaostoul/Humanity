@@ -62,6 +62,9 @@ Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
   air of the streets, the Commons and your garden) and `data/ship/yard.ron` (the disc that builds the
   ship's next ring). The Colony page shows both. When a change to each shows is in [Tuning
   numbers](tuning-numbers.md).
+- **What a hole in the ship opens into** is `data/ship/parts.ron`: the hangar halls and works strips under
+  the homes, and what lets the ring's air down into one that is losing its own. How big each is comes from
+  the ship's plan. Nothing in the game makes a hole yet.
 
 The full technical description, for the curious, is
 [Home and ship structure](../../design/home-and-ship-structure.md).

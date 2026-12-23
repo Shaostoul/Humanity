@@ -284,6 +284,10 @@ pub const SHIP_GEN_RULES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_RO
 pub const SHIP_ZONE_KINDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/zone_kinds.ron"));
 /// The ship's air: its plants, people and machines (2026-12-21, systems::ship_air).
 pub const SHIP_AIR_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/air.ron"));
+/// How each kind of life is kept in the gene vault (2026-12-22, systems::gene_vault).
+pub const SHIP_GENE_VAULT_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/gene_vault.ron"));
+/// The ship's parts under the homes, and what joins them (2026-12-22, systems::sealing).
+pub const SHIP_PARTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/parts.ron"));
 pub const SHIP_SPACE_PROGRAM_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/space_program.toml"));
 pub const SHIP_SHARED_PLACES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/shared_places.ron"));
 /// The home pod the ship builds under every plot (ring_plots.rs `HomePod`, 2026-12-18).
@@ -350,6 +354,10 @@ pub const ENCHANTMENTS_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT
 pub const LIVESTOCK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/entities/livestock.ron"));
 /// What each kept animal eats and drinks (2026-10-12, systems::animal_care).
 pub const LIVESTOCK_CARE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/livestock/care.ron"));
+/// Which farm animals can share ground (2026-12-22, systems::animal_sharing).
+pub const LIVESTOCK_SHARING_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/livestock/sharing.ron"));
+/// The ring's herds and the ground they walk (2026-12-22, systems::ship_herds).
+pub const SHIP_ANIMAL_SECTIONS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/animal_sections.ron"));
 /// How creatures walk when they are after somebody (alien invasions rung 1, 2026-12-22).
 pub const CREATURE_WALK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/crowd/creatures.ron"));
 pub const WILD_SPAWNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/entities/wild_spawns.ron"));
@@ -477,9 +485,13 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "food/ship_stores.ron" => Some(SHIP_STORES_RON),
         "ship/fleet_ledger.ron" => Some(FLEET_LEDGER_RON),
         "ship/air.ron" => Some(SHIP_AIR_RON),
+        "ship/parts.ron" => Some(SHIP_PARTS_RON),
+        "ship/gene_vault.ron" => Some(SHIP_GENE_VAULT_RON),
         "creatures.csv" => Some(CREATURES_CSV),
         "entities/livestock.ron" => Some(LIVESTOCK_RON),
         "livestock/care.ron" => Some(LIVESTOCK_CARE_RON),
+        "livestock/sharing.ron" => Some(LIVESTOCK_SHARING_RON),
+        "ship/animal_sections.ron" => Some(SHIP_ANIMAL_SECTIONS_RON),
         "crowd/creatures.ron" => Some(CREATURE_WALK_RON),
         "entities/wild_spawns.ron" => Some(WILD_SPAWNS_RON),
         "weather/events.ron" => Some(WEATHER_EVENTS_RON),
@@ -1318,7 +1330,11 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "enchantments.csv",
     "entities/livestock.ron",
     "livestock/care.ron",
+    "livestock/sharing.ron",
+    "ship/animal_sections.ron",
     "ship/air.ron",
+    "ship/parts.ron",
+    "ship/gene_vault.ron",
     "crowd/creatures.ron",
     "entities/wild_spawns.ron",
     "weather/events.ron",

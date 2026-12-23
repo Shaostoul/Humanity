@@ -39,7 +39,7 @@
       "id": "water",
       "title": "Water Independence",
       "purpose": "Never depend on a single water source you do not control.",
-      "description": "Wherever you live, the safest water is water you can collect, filter, and store yourself. Wells run dry, pipes freeze or break, droughts and storms hit, and supplies get cut off or priced out of reach. Learn to never depend on a single source you do not control.",
+      "description": "Wherever you live, the water you can count on most is water you can collect, make safe, and store yourself. Wells run dry, pipes freeze or break, droughts and storms hit, and supplies get cut off or priced out of reach. Learn to never depend on a single source you do not control.",
       "steps": [
         {
           "id": "understand-consumption",
@@ -50,20 +50,20 @@
         {
           "id": "rainwater-basics",
           "title": "Learn to harvest water where you are",
-          "description": "Any roof is a catchment, and even modest rainfall adds up over a year. Where rain is scarce, the same instinct applies to dew, fog nets, morning condensation, and protecting every drop that does fall. Check the Library for collection guides.",
+          "description": "Any roof is a catchment, and even modest rainfall adds up over a year. Where rain is scarce, the same instinct applies to dew, fog nets, morning condensation, and protecting every drop that does fall. Water off a roof picks up droppings and traces of the roof itself, so use it for plants and washing, not for drinking. Check the Library for collection guides.",
           "link": null
         },
         {
           "id": "filtration",
-          "title": "Make any water safe to drink",
-          "description": "From boiling and simple sand-and-charcoal filters you can build by hand, to ceramic gravity filters, to reverse osmosis. Match the method to your water source and what you can afford. The goal is the same everywhere: water you can trust.",
+          "title": "Make your water safe to drink",
+          "description": "Boiling is the surest way to kill germs. A sand-and-charcoal filter you build yourself makes cloudy water clearer, but germs still get through, so boil the water afterwards. Ceramic and camping filters stop more, but can let viruses through. If the water may have fuel or chemicals in it, use another source: boiling does not take them out.",
           "link": null,
           "how_to": "boil_water_safe"
         },
         {
           "id": "storage",
           "title": "Store a reserve you can rely on",
-          "description": "Store at least two weeks of drinking water for everyone in your home, then build toward more. Any clean, food-safe container works, from jugs to large tanks. In freezing climates, store it where it will not burst; in hot ones, store it out of the sun and sealed against pests.",
+          "description": "Store at least two weeks of drinking water for everyone in your home, then build toward more. Use clean containers made for food or water, from jugs to large tanks, and never one that held milk, juice or a chemical. In freezing climates, store it where it will not burst; in hot ones, store it out of the sun and sealed against pests.",
           "link": null
         }
       ]

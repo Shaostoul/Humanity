@@ -29,7 +29,8 @@
 // air: each air reading's scale and the band where it is good, drawn as a bar with the band on it.
 //   The figures and where they come from:
 //   - oxygen, percent: OSHA calls air under 19.5% oxygen-deficient and over 23.5% oxygen-enriched
-//     (29 CFR 1910.146(b)). The game's own line for breathable air is 16% (atmosphere.rs).
+//     (29 CFR 1910.146(b)). What a person can go on breathing goes by the oxygen's pressure
+//     (data/medical/bad_air.ron, `no_oxygen`): about 10.5% at sea level's.
 //   - co2, percent: OSHA's permissible exposure limit is 5,000 ppm, 0.5%, over an 8-hour day
 //     (29 CFR 1910.1000 Table Z-1); 5% is the game's line for toxic.
 //   - pressure, atm: the International Space Station's cabin design range, 97.9 to 102.7 kPa, 0.97

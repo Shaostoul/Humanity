@@ -2163,7 +2163,7 @@
     "atm": {
       "term": "atm (Atmosphere)",
       "category": "engineering",
-      "definition": "A unit of air pressure: 1 atm is the ordinary pressure of the air at sea level on Earth, 101,325 pascals. The Your home page shows your home's air pressure in atm, so a reading near 1.00 is normal Earth air, and the simulation counts air at 0.3 atm or less as not breathable however much oxygen it holds.",
+      "definition": "A unit of air pressure: 1 atm is the ordinary pressure of the air at sea level on Earth, 101,325 pascals. The Your home page shows your home's air pressure in atm, so a reading near 1.00 is normal Earth air, and a person needs oxygen at enough pressure: ordinary air at 0.53 atm or less, as thin as it is 5,000 m (16,400 ft) up, runs the Oxygen meter down.",
       "link": "https://en.wikipedia.org/wiki/Standard_atmosphere_(unit)"
     },
     "kelvin": {

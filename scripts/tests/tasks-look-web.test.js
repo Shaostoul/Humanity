@@ -133,7 +133,7 @@ const WATER = {
   id: 'water', title: 'Water Independence', purpose: 'Never depend on a single water source you do not control.',
   steps: [
     { id: 'understand-consumption', title: 'Know how much water you use', description: 'Count it for a week.' },
-    { id: 'filtration', title: 'Make any water safe to drink', description: 'Boil it or filter it.', how_to: 'water-filter' },
+    { id: 'filtration', title: 'Make your water safe to drink', description: 'Boil it.', how_to: 'water-filter' },
   ],
 };
 

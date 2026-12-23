@@ -67,7 +67,7 @@ const FIT_KPA: (f32, f32) = (60.0, 105.0);
 const FIT_RH_PCT: (f32, f32) = (10.0, 100.0);
 /// Sea-level pressure, kPa (the 1976 US Standard Atmosphere): the column the
 /// body-global reference temperature stands for.
-pub const SEA_LEVEL_KPA: f32 = 101.325;
+pub use humanity_core::ecs::components::SEA_LEVEL_KPA;
 /// A DISPLAY CHOICE: a phase is named on the HUD once it is at least a fifth of
 /// what falls, so "rain and snow" covers the middle of the band (about 2 C
 /// wide at 90 percent humidity).

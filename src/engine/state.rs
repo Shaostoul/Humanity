@@ -933,7 +933,7 @@ pub(crate) struct EngineState {
     /// Room lights currently lit (point or spot, see `RoomLight`).
     pub(crate) room_lights: Vec<crate::renderer::light::RoomLight>,
     /// Sealed homestead volume AABB (min, max), encompassing all rooms — the
-    /// survival environment context: inside = oxygenated/heated, outside =
+    /// survival environment context: inside = good air, heated, outside =
     /// vacuum/cold. None until the homestead generates.
     pub(crate) homestead_bounds: Option<(Vec3, Vec3)>,
     /// Whose air each place breathes (ship homes increment 4, crates/humanity-ship/src/ship_space.rs): this

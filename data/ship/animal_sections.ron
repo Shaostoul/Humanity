@@ -1,0 +1,62 @@
+// THE RING'S HERDS: which ground they have, how many there are, and how they walk it
+// (docs/design/ship-animals.md section 3). Read by crates/humanity-systems/src/ship_herds.rs with the other
+// lists, and again whenever it is saved while the game runs. If it is missing or does not parse the game uses
+// the copy built into it.
+//
+// The herds are counts so far: their breath is in the ring's air and what they give is known, and nobody
+// can see them until the belt is built (that plan's rungs 3 and 4). Every ring has the same.
+//
+// WHERE A FLOCK STANDS is worked out from the world's clock and never simulated, so every player sees it in one
+// place with nothing sent. What each kind eats and breathes is data/livestock/care.ron's, what it gives is
+// data/creatures.csv's (`renewable_product`), and which kinds may share ground is data/livestock/sharing.ron's:
+// a section that breaks its rules is refused.
+(
+    // Grass, everywhere the herds go: tonnes of dry matter a hectare grows in a year, roots and all, and the
+    // share of it animals may eat (ship-life-support.md 12.4).
+    grass_t_ha_year: 20.0,
+    may_eat: 0.40,
+
+    // THE SECTIONS, one row each.
+    //   id          its name
+    //   row_pairs   how many pairs of plot rows it takes, right round the ring, from the disc's end. Every
+    //               home in them gives way to grass.
+    //   keeps       the ring's shared cells (data/ship/gen_rules.ron, `shared_cells`) that stay in it
+    //   herds       who grazes it. Each herd walks the ring block by block (a block is the ground between two
+    //               cross paths) and comes back to where it began:
+    //     id            its name
+    //     flocks        how many groups it is kept in, each on a block of its own, side by side
+    //     stay_days     how long it stands before all its flocks move on, past each other
+    //     starts        where round the ring it begins, as a share of the way round
+    //     animals       (creature, heads: grown animals in all its flocks, young: what their young eat and
+    //                   breathe beside them, as a share of what the grown ones do)
+    sections: [
+        (
+            id: "belt",
+            row_pairs: 1,
+            keeps: ["stair", "ramp", "shaft"],
+            herds: [
+                (
+                    id: "flock",
+                    flocks: 3,
+                    // Under the 5 days after which worms' eggs have hatched. Once round is 94.5 days, so
+                    // the ground rests 90.
+                    stay_days: 4.5,
+                    starts: 0.0,
+                    animals: [
+                        (creature: "sheep", heads: 440.0, young: 0.0),
+                        (creature: "goat", heads: 60.0, young: 0.0),
+                    ],
+                ),
+                (
+                    // Half the ring behind the flock, eating the sheep's worms.
+                    id: "cows",
+                    flocks: 1,
+                    stay_days: 1.5,
+                    starts: 0.5,
+                    // A cow with her calf and a steer eats as much as 1.38 cows (12.4).
+                    animals: [(creature: "cow", heads: 40.0, young: 0.38)],
+                ),
+            ],
+        ),
+    ],
+)

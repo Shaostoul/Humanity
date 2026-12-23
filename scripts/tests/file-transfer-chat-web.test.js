@@ -925,7 +925,6 @@ test("1. a file over my private limit in a DM is offered device to device: the s
   const s = await pair();
   const { noble } = await modules();
   const bytes = zipBytes(7 * MB + 123);
-  const before = Date.now();
   const { going, parts } = await sendFile(s.ann, zip(bytes), null);
   assert.deepEqual(parts.direct.slice(0, 1), ["Files over 6 MB go straight to Ben's device instead of through the server."], "the spec's line");
   assert.ok(SHAPES.includes('("Files over 6 MB go straight to Ann\'s device instead of through the server.")'), "which is the spec's, for Ann");
@@ -957,7 +956,7 @@ test("1. a file over my private limit in a DM is offered device to device: the s
   assert.equal(parsed.hashes, hex(B3.hash(list)), "the BLAKE3 of the piece hashes, each 32 raw bytes, in order");
   assert.ok(/^[0-9a-f]{32}$/.test(parsed.id) && parsed.pass.id === parsed.id, "a 16-byte id, the pass's too");
   const nowSecs = Math.floor(Date.now() / 1000);
-  assert.ok(parsed.pass.expiry > nowSecs && parsed.pass.expiry <= Math.floor(before / 1000) + 7 * 24 * 3600 + 1, "an end at most 7 days ahead");
+  assert.ok(parsed.pass.expiry > nowSecs && parsed.pass.expiry <= nowSecs + 7 * 24 * 3600, "an end at most 7 days ahead");
   assert.equal(parsed.pass.aud, AUD, "the pass names the address Ann's page opened, not the did:hum the server claimed");
   const words = FT.filePassPreimage(AUD, s.ppl.ann.key, s.ppl.ben.key, parsed.id, parsed.pass.expiry);
   const sig = Buffer.from(parsed.pass.sig, "base64");

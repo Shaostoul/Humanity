@@ -167,6 +167,14 @@ pub mod life_support;
 pub mod ship_air;
 /// What bad air does to a person: headache, tiredness, short breath (2026-12-22).
 pub mod bad_air;
+/// Holes in a hull, the parts they are in, and the air that goes through them (2026-12-22).
+pub mod sealing;
+/// Which farm animals may share a house or a field (2026-12-22).
+pub mod animal_sharing;
+/// The ring's herds as counts: their grass, their walk, what they give (2026-12-22).
+pub mod ship_herds;
+/// How each kind of life is kept in the gene vault, and what it needs to live again (2026-12-22).
+pub mod gene_vault;
 pub mod ship_power;
 /// The mess hall's counter away from a server: a free crew meal one a meal time, and drinking
 /// water, counted on the save (ship homes increment 6; the shared world's are the server's).

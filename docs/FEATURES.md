@@ -7841,6 +7841,41 @@ docs/design/ship-life-support.md section 12.
 - Who breathes it: `src/engine/survival_env.rs` (`in_ship_context`), `crates/humanity-ship/src/ship_space.rs` (`AirSpaces`), `crates/humanity-systems/src/farming/humidity.rs` (`AirMap::ring`), `crates/humanity-systems/src/life_support.rs` (`HomeInputs::ring`)
 - Tests: `crates/humanity-systems/src/ship_air_tests.rs`, `crates/humanity-systems/src/bad_air_tests.rs`, `src/engine/world_sim_tests.rs` (`a_person_in_the_commons_breathes_the_rings_air`)
 
+### Holes in a Hull, and the Air That Goes Through Them (2026-12-22)
+What happens when something opens a hole in the ship: the hangar hall or works strip it is in loses air by the hole's
+area and the pressure on both sides, in real seconds, and the ring's air comes down to it through the ramps and through
+flaps in the deck that open by themselves. A 16 m2 hole leaves a hall within 5 kPa of the ring; the same hall with
+nothing to feed it would be down to thin air in 33 minutes. A person breathes the hall they stand in, and every hall
+with no hole keeps its ring's air. A data file saved while the game runs keeps the holes. A derelict station uses the same thing with a file of its own: rooms by size, and doors that may no longer work. One function
+makes a hole, and it refuses one that people of the fleet would make in a fleet ship. **Nothing in the game makes a
+hole yet**, a hole is not saved or sent, and the ring itself does not run down (rung 3).
+docs/design/ship-life-support.md section 13.
+- Native: `crates/humanity-systems/src/sealing.rs` (`Sealing`, `Hull`, `Hole`, `SealingSystem`, `air_below`, `wind_m_s`), `src/engine/registries.rs` (loads the ship's parts), `src/engine/sim_boot.rs` (keeps the holes), `src/engine/survival_env.rs` (who breathes it)
+- Data: `data/ship/parts.ron`
+- Tests: `crates/humanity-systems/src/sealing_tests.rs`, `src/engine/world_sim_tests.rs` (`a_person_under_the_homes_breathes_the_halls_air`)
+
+### Which Farm Animals Can Share, and the Ring's Herds (2026-12-22)
+A table of all 55 pairs of eleven kinds says who may live in one house, stand on one field, or follow each other on
+the same ground, each with its reason; a pair nobody has written is kept apart, so a modder's animal is safe from the
+start. A home's starting animals obey it: ducks written into the hens' run are left out and the game says why. The
+ring's own herds, 440 sheep, 60 goats and 40 cows with their young, are counts: the grass they have, the block each
+flock stands on by the world's clock, about 900 L of milk a day and 3.5 t of wool a year, and their breath in the ring's
+air. A herd that stays longer than its worms allow, or whose worms come back too soon with it or another herd, is refused
+and the game says why. **Nobody can see the herds yet,
+and nobody receives the milk or wool.** docs/design/ship-animals.md.
+- Native: `crates/humanity-systems/src/animal_sharing.rs` (`Sharing`), `crates/humanity-systems/src/ship_herds.rs` (`ShipHerds`), `src/engine/world_sim.rs` (`spawn_herd`), `crates/humanity-systems/src/ship_air.rs` (`herds`)
+- Data: `data/livestock/sharing.ron`, `data/ship/animal_sections.ron`; the reasons are `animals.share.*` in `data/i18n/en.json`
+- Tests: in the first two files, and `src/engine/world_load_tests.rs` (`a_kind_that_may_not_share_the_coop_is_left_out`)
+
+### The Gene Vault's Data (2026-12-22)
+For every plant and animal in the game's files: which store of the gene vault it sleeps in (dry seed at -18 C, or cells at
+-196 C), what it needs to live again (ground, a laboratory, a mother, a host hen, eggs of its kind), and whether real
+people can do that today. A kind a modder adds has a place by itself. Aliens, monsters and spirits are kept out of
+Earth's store. **Data only: no vault stands in the ship and no page shows it yet.** docs/design/gene-vault.md.
+- Native: `crates/humanity-systems/src/gene_vault.rs` (`GeneVault`, `Kept`)
+- Data: `data/ship/gene_vault.ron`
+- Tests: in the same file (`every_kind_in_the_game_has_an_answer`)
+
 ### Home Machine Layout
 The data-driven machine layout for the 3D home: a catalog of machine types, placed instances + arrays
 (row x col grids), connections, conduit nodes/edges, and self-sufficiency loops. Machines carry a power
@@ -8049,9 +8084,11 @@ home's sealed air space (a HomeAir + HomeMachine tagged `EnclosedSpace`), publis
 (O2/CO2/pressure/temp/breathable) to a "Live air" Home-page card beside power + water. **Stage 2 (v0.618):**
 occupancy (a ~3-person household) steadily drains O2 + raises CO2; a powered `air_recycler` (an `AirScrubber`
 derived from an Air-OUT port, gated on its PowerConsumer) offsets it. Cut the grid -> the recycler sheds ->
-O2 falls -> unbreathable -> the inside-homestead `EnvironmentContext.oxygenated` flips off -> the FoodSystem
-drains the player's `Vitals.oxygen` -> hypoxia. So **power -> air -> Vitals** runs end to end.
-- Native: `crates/humanity-systems/src/atmosphere.rs` (`AtmosphereSystem`, `AirStatus`, `HomeAir`, `AirScrubber`, the occupancy/scrubber dynamics), `src/lib.rs` (`spawn_home_air_space`, the AirScrubber spawn from an Air-OUT port, `EnvironmentContext.oxygenated = breathable`), `src/gui/pages/homes.rs` (Live air card)
+O2 falls -> the FoodSystem drains the player's `Vitals.oxygen` -> hypoxia. So **power -> air -> Vitals** runs end
+to end. Since 2026-12-22 everything judges air by the pressure of its oxygen, never its percent, so a room with a
+hole in it and a mountain top count right, and how fast the meter falls follows how long people really stay
+clear-headed (`data/medical/bad_air.ron`, `no_oxygen`).
+- Native: `crates/humanity-systems/src/atmosphere.rs` (`AtmosphereSystem`, `AirStatus`, `HomeAir`, `AirScrubber`, the occupancy/scrubber dynamics), `src/lib.rs` (`spawn_home_air_space`, the AirScrubber spawn from an Air-OUT port), `crates/humanity-core/src/ecs/components.rs` (`EnvironmentContext::o2_kpa`), `src/gui/pages/homes.rs` (Live air card)
 - Data: `data/machines/home.ron` (`air_recycler`: a critical-priority power consumer + an Air-OUT port, wired to the battery bus)
 
 ### Water to Food Coupling (v0.611)

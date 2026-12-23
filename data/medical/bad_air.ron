@@ -3,11 +3,14 @@
 // with the other lists, and again whenever it is saved while the game runs. If it is missing or does not
 // parse the game uses the copy built into it.
 //
-// TWO MODES, the Ship life support setting's: Realistic does all of this; Station-supplied only
-// warns. Neither changes today's danger lines (carbon dioxide 5%, oxygen 10%), past which nobody can
-// breathe the air at all.
+// OXYGEN IS COUNTED BY ITS OWN PRESSURE, in kPa, as it reaches the lungs: its share of the air times the
+// air's pressure, less the 6.27 kPa the lungs' own damp takes up (NASA's rule for a cabin). A room losing its
+// air keeps 21% oxygen to the end, so a percentage would say nothing is wrong. At sea level 21% is 19.9 kPa.
 //
-// Every source was read on 2026-12-21; the links are in section 12.12 of the design.
+// TWO MODES, the Ship life support setting's: Realistic does all of this; Station-supplied only
+// warns of the lines, and gives longer without oxygen (simplified_times).
+//
+// The sources of the lines are in sections 12.12 and 13.11 of the design, with the days they were read.
 (
     // HOW FAST A BODY FOLLOWS THE AIR, hours on the game clock: after this long in new air it has gone
     // about two thirds of the way, and the same coming back out of it.
@@ -22,15 +25,51 @@
     // does to the body (walking slower, energy running down faster); its words are bad_air.<effect> in
     // data/i18n/en.json.
     //   co2_above_ppm    felt while the carbon dioxide a body has followed is above this
-    //   o2_below_pct     felt while the oxygen it has followed is below this
+    //   o2_below_kpa     felt while the oxygen it has followed is below this
     lines: [
         // "Headaches at levels between 2.8-4.5 mmHg" (NASA): 3,700 to 5,900 ppm.
-        (effect: "air_headache", co2_above_ppm: Some(3700.0), o2_below_pct: None),
+        (effect: "air_headache", co2_above_ppm: Some(3700.0), o2_below_kpa: None),
         // "Fatigue malaise, decreased sleep, and nausea reported at levels above 4.5 mmHg" (NASA).
-        (effect: "air_tiredness", co2_above_ppm: Some(5900.0), o2_below_pct: None),
-        // Under 19.5% "workers engaged in any form of exertion can rapidly become symptomatic" (OSHA).
-        (effect: "short_of_breath", co2_above_ppm: None, o2_below_pct: Some(19.5)),
-        // 12 to 16%: faster breathing and heartbeat, poor attention, thinking and coordination (OSHA).
-        (effect: "thin_air", co2_above_ppm: None, o2_below_pct: Some(16.0)),
+        (effect: "air_tiredness", co2_above_ppm: Some(5900.0), o2_below_kpa: None),
+        // Above 6,000 ft (1,829 m) thin air "decreases physical and cognitive work performance" (US Army,
+        // in NASA's brief): the same oxygen as 16.5% at sea level.
+        (effect: "short_of_breath", co2_above_ppm: None, o2_below_kpa: Some(15.7)),
+        // "Mood and reaction time affected around 9,000 ft" (2,743 m, the same brief): the same oxygen as
+        // 14.6% at sea level, inside OSHA's 12 to 16% for poor attention, thinking and coordination.
+        (effect: "thin_air", co2_above_ppm: None, o2_below_kpa: Some(13.9)),
     ],
+
+    // TOO LITTLE OXYGEN TO GO ON. Below enough_kpa a person's Oxygen meter runs down. At half of it they can
+    // no longer think clearly, and at nothing they suffocate.
+    //   enough_kpa         at this and above, a person can go on for good. 5,000 m up; assumed, a little
+    //                      above the first row below.
+    //   lives_kpa          at this and above, the meter stops at settles_at and nobody suffocates: 8,000 m,
+    //                      where the game's mountains have always become deadly.
+    //   settles_at         where it stops, of 100
+    //   recover_per_s      how fast it comes back in good air, of 100 a real second
+    //   simplified_times   in the Station-supplied mode everything takes this many times as long. With 4 a
+    //                      vacuum gives 20 s to think and 40 s in all.
+    //   clear_s            (oxygen in kPa, real seconds of clear thinking), from the thickest air to none.
+    //                      In between, the game draws a line. These are the US aviation authority's
+    //                      averages after a sudden loss of air, at 18,000 to 50,000 ft: the middle of each
+    //                      range. The last row, no air at all, is taken to be like the one above it.
+    no_oxygen: (
+        enough_kpa: 10.0,
+        lives_kpa: 6.1,
+        settles_at: 25.0,
+        recover_per_s: 12.0,
+        simplified_times: 4.0,
+        clear_s: [
+            (9.29, 750.0),
+            (7.65, 300.0),
+            (6.56, 150.0),
+            (5.59, 82.0),
+            (4.99, 45.0),
+            (3.68, 22.0),
+            (2.62, 8.5),
+            (2.09, 5.5),
+            (1.12, 5.0),
+            (0.0, 5.0),
+        ],
+    ),
 )

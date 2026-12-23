@@ -19,3 +19,37 @@ mod plant_mesh;
 mod starts;
 mod station_orbit;
 mod drawn_surface_pack;
+
+/// The ship's data as a person has edited it: a copy of data/ship in a folder of its own, with `was` in one
+/// file become `now`. Every other file is the copy built in. Gone when dropped.
+pub(crate) struct EditedShip(pub(crate) std::path::PathBuf);
+
+impl EditedShip {
+    pub(crate) fn new(rel: &str, was: &str, now: &str) -> Self {
+        static MADE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let n = MADE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("hos_edited_ship_{}_{n}", std::process::id()));
+        fn copy(from: &std::path::Path, to: &std::path::Path) {
+            std::fs::create_dir_all(to).unwrap();
+            for e in std::fs::read_dir(from).unwrap().flatten() {
+                let at = to.join(e.file_name());
+                if e.path().is_dir() {
+                    copy(&e.path(), &at);
+                } else {
+                    std::fs::copy(e.path(), at).unwrap();
+                }
+            }
+        }
+        copy(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/ship"), &dir.join("ship"));
+        let text = std::fs::read_to_string(dir.join(rel)).unwrap();
+        assert!(text.contains(was), "{rel} has no '{was}'");
+        std::fs::write(dir.join(rel), text.replacen(was, now, 1)).unwrap();
+        Self(dir)
+    }
+}
+
+impl Drop for EditedShip {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}

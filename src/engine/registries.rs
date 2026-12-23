@@ -179,12 +179,35 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
         }
         Err(e) => log::warn!("the ship's air: {e}; the ship's shared places keep ordinary air"),
     }
+    // The parts under the ship's homes, for when something makes a hole in one (2026-12-22, its section 13).
+    match humanity_systems::sealing::Hull::of_ship(data_dir) {
+        Ok(hull) => {
+            log::info!("The ship's parts: {} under its homes", hull.below());
+            store.insert(humanity_systems::sealing::SHIP_KEY, hull);
+        }
+        Err(e) => log::warn!("the ship's parts: {e}; a hole in the ship does nothing"),
+    }
+    // How each kind of life is kept in the gene vault (2026-12-22, gene-vault.md rung 2).
+    match humanity_systems::gene_vault::GeneVault::load(data_dir) {
+        Ok(v) => {
+            store.insert(humanity_systems::gene_vault::DATA_KEY, v);
+        }
+        Err(e) => log::warn!("the gene vault: {e}; it holds nothing"),
+    }
     // What too much carbon dioxide or too little oxygen does to a person (2026-12-22, its 12.6).
     match humanity_systems::bad_air::BadAirData::load(data_dir) {
         Ok(d) => {
             store.insert(humanity_systems::bad_air::DATA_KEY, d);
         }
         Err(e) => log::warn!("bad air: {e}; it does nothing to anyone"),
+    }
+    // Which farm animals may live together (2026-12-22, ship-animals.md section 2), read by the world load.
+    match humanity_core::embedded_data::load_text_or_embedded(data_dir, humanity_systems::animal_sharing::SHARING_FILE, humanity_systems::animal_sharing::Sharing::parse) {
+        Ok(s) => {
+            log::info!("Which animals may share: {} pairs", s.pairs.len());
+            store.insert(humanity_systems::animal_sharing::DATA_KEY, s);
+        }
+        Err(e) => log::warn!("{e}; every kind of animal is let in beside every other"),
     }
     // LivestockSpawnList (v0.751, ladder rung 7): which starter animals the
     // homestead gets and near which field. Read by load_world's spawn pass.

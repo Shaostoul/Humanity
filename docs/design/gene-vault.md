@@ -1,7 +1,5 @@
 # The gene vault: a copy of life in every ring and disc
 
-<!-- planned files: data/ship/gene_vault.ron -->
-
 **Status: decided by the operator, 2026-12-22 (section 9). Section 8 says which rungs are built.**
 
 **His words, 2026-12-22:** "We should add a genetic vault to ever mothership ring and disc containing the
@@ -132,7 +130,7 @@ power, nitrogen or keepers with another.
 - **Two modes.** Forgiving: anything in the vault can be brought back, and it never fails. Realistic: it needs a
   mother or a laboratory, takes its real months, and lots must be tested and regrown.
 
-**In data:** `data/ship/gene_vault.ron` (planned): how each group of life is kept, for how long, and what it
+**In data:** `data/ship/gene_vault.ron` (`gene_vault.rs`): how each group of life is kept, for how long, and what it
 needs to live again. Which kinds are inside comes from the game's own plant and creature files, so a kind a
 modder adds gets a place by itself. **Cost:** a few numbers a vault, changed only by events; nothing runs each
 tick, and what is stored is one shared answer from the server.
@@ -142,11 +140,18 @@ tick, and what is stored is one shared answer from the server.
 | Rung | What | Checked by |
 |---|---|---|
 | 1 | The dose behind the real layers, from OLTARIS (its account and use are the operator's) | steel set from it, not from the scaled curve |
-| 2 | The vault as data: groups, kinds, what each needs to live again | every plant and animal in the game has an answer |
+| 2, **built 2026-12-22** | The vault as data: groups, kinds, what each needs to live again | every plant and animal in the game has an answer |
 | 3 | One vault on the player's ring, to walk into, with its door and its pages | with ship-gen: block, cradle, twin |
 | 4 | Bringing back a crop, then a herd (needs ship-animals.md rung 2) | a lost flock returns only if a mother is alive |
 | 5 | The other four, their tests and refills | one vault emptied is refilled from the others |
 | 6 | Collecting: what is missing, and how it is filled | the shown count only ever comes from real entries |
+
+**What rung 2 does now:** every plant and animal in the game's files has an answer: which store it sleeps in, what it
+needs to live again, and whether that is done in real life today. 14 of the plants sleep as frozen shoot tips,
+because their seed dies when dried or they make none; the rest as dry seed. The aliens, monsters and spirits are not of
+Earth and are kept out. No page shows it yet. **Not sure of:** tea, breadfruit, cinnamon, vanilla, orchid, willow,
+saffron, ginger and turmeric are taken as dry seed like most plants, because the lists that would settle them refuse
+automated reading.
 
 ## 9. The operator's answers, 2026-12-22
 

@@ -75,6 +75,38 @@ fn a_home_that_carries_none_of_the_homesteads_world_spawns_none_of_it() {
     );
 }
 
+/// TWO KINDS THAT MAY NOT SHARE A HOUSE ARE NOT PUT IN ONE (ship-animals.md rung 1): ducks written into the hens'
+/// run are left out, and the person is told why; in a room of their own they are let in; and a herd whose table
+/// is not there is placed as it is written. Seen red 2026-12-22 with the rule taken out of `spawn_herd`:
+/// "left: ["chicken", "chicken", "duck", "duck"]".
+#[test]
+fn a_kind_that_may_not_share_the_coop_is_left_out() {
+    use humanity_systems::livestock::{HerdPlace, LivestockPlacement, LivestockSpawnList};
+    let sharing = humanity_systems::animal_sharing::Sharing::parse(&std::fs::read_to_string(repo_data().join("livestock/sharing.ron")).unwrap()).unwrap();
+    let row = |creature: &str, at: &str| LivestockPlacement { creature: creature.into(), count: 2, at: HerdPlace::Room(at.into()), spread: 1.0, tint: (1.0, 1.0, 1.0) };
+    let rooms = [room("room-coop"), room("room-pond")];
+    let live = |ducks_at: &str, table: bool| {
+        let mut data = registries();
+        data.insert("livestock_spawn_list", LivestockSpawnList { animals: vec![row("chicken", "room-coop"), row("duck", ducks_at)] });
+        data.insert("player_notices", std::sync::Mutex::new(Vec::<String>::new()));
+        if table {
+            data.insert(humanity_systems::animal_sharing::DATA_KEY, sharing.clone());
+        }
+        let mut world = hecs::World::new();
+        spawn_herd(&mut world, &data, &HashMap::new(), &rooms, true);
+        let mut kinds: Vec<String> = world.query::<&humanity_core::ecs::components::Creature>().iter().map(|c| c.def_id.clone()).collect();
+        kinds.sort();
+        let said = data.get::<std::sync::Mutex<Vec<String>>>("player_notices").unwrap().lock().unwrap().join(" ");
+        (kinds, said)
+    };
+    let (kinds, said) = live("room-coop", true);
+    assert_eq!(kinds, ["chicken", "chicken"], "{said}");
+    assert!(said.contains("Duck") && said.contains("chicken") && said.contains("bird flu"), "{said}");
+    let both = ["chicken", "chicken", "duck", "duck"];
+    assert_eq!(live("room-pond", true), (both.map(String::from).to_vec(), String::new()));
+    assert_eq!(live("room-coop", false).0, both);
+}
+
 /// A room of a home's, 8 x 5 m, as the world load has it.
 fn room(id: &str) -> humanity_ship::room_types::RoomBounds {
     humanity_ship::room_types::RoomBounds {
