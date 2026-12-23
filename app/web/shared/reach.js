@@ -106,8 +106,6 @@
 
   // The control marker a contact request's text starts with. Must match native.
   const CONTACT_REQUEST_MARKER = '[[hum:contact-request:v1]]';
-  // The relay's rule for a registered name (src/relay/relay.rs, identify).
-  const REACH_NAME_RE = /^[A-Za-z0-9_-]{1,24}$/;
 
   // The line under each row, by kind and audience, is a key both apps read:
   // reach.meaning.<kind>.<audience> (src/net/reach.rs `Audience::meaning`; the batch
@@ -253,7 +251,8 @@
    * registered-name word or there is no pass.
    */
   function contactRequestText(name, passJson) {
-    if (typeof name !== 'string' || !REACH_NAME_RE.test(name)) return null;
+    const names = root.HosNames || (typeof require === 'function' ? require('./names.js') : null);
+    if (!names || names.check(name) !== '') return null;
     if (typeof passJson !== 'string' || !passJson) return null;
     return CONTACT_REQUEST_MARKER + JSON.stringify({ name, pass: passJson });
   }
@@ -278,7 +277,7 @@
 
   const api = {
     REACH_KINDS, REACH_TICK_KINDS, REACH_AUDIENCES, REACH_DEFAULTS, REACH_KIND_LABELS, REACH_AUDIENCE_LABELS,
-    REACH_REFUSED_TRADE, CONTACT_REQUEST_MARKER, REACH_NAME_RE,
+    REACH_REFUSED_TRADE, CONTACT_REQUEST_MARKER,
     REACH_TICK_LABELS, REACH_TICK_DEFAULTS, REACH_TICK_WORDS, REACH_EMPTY_MAY,
     REACH_TICKS_NOTE, REACH_TICKS_UNUSED,
     reachExplain, reachSettingsFrom, reachSetFrame, reachAllows,

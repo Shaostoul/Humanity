@@ -87,13 +87,6 @@
     return out;
   }
 
-  function matches(howTo, q) {
-    q = (q || '').trim().toLowerCase();
-    if (!q) return true;
-    var hay = searchText(howTo);
-    return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
-  }
-
   /* ── Runs (runs.rs) ── */
 
   function pad(n, w) { n = String(n); while (n.length < w) n = '0' + n; return n; }
@@ -510,7 +503,7 @@
   var api = {
     HAZARDS: HAZARDS, rank: rank, isGrave: isGrave,
     inShort: inShort, visibleSteps: visibleSteps, shown: shown, isDone: isDone, currentStep: currentStep,
-    progress: progress, position: position, removedSteps: removedSteps, matches: matches, searchText: searchText, itemWords: itemWords,
+    progress: progress, position: position, removedSteps: removedSteps, searchText: searchText, itemWords: itemWords,
     iso: iso, msFromIso: msFromIso, startRun: startRun, setDone: setDone, answer: answer, choose: choose,
     record: record, startWait: startWait, waitLeftMs: waitLeftMs, finish: finish,
     cbor: cbor, canonicalBytes: canonicalBytes, hash: hash,

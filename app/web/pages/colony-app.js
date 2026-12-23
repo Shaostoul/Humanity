@@ -51,7 +51,7 @@
       note(b, i18n.t('colony.example_planet'));
     },
     power: function (b, data) {
-      note(b, i18n.t('colony.power_plant', { plant: data.colony_plant.reactor, mw: data.colony_plant.mw }));
+      note(b, i18n.t('colony.power_plant', { homes: data.colony_plant.homes, plant: data.colony_plant.reactor, mw: data.colony_plant.mw }));
       note(b, i18n.t('colony.example_power'));
     },
     air: function (b) { note(b, i18n.t('colony.example_air')); },

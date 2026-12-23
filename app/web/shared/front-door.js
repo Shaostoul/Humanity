@@ -4,9 +4,9 @@
 
    - cardLayout: how many update cards a row shows at a width (design section 3, the rule): as many
      as fit at card_min_px, at most card_max; below two side by side, a swipe row of card_max.
-   - The search over the How-tos and the Library's titles, in plain words (section 7.4):
-     data/front_door/search_words.json says which words mean the same and which small words to drop.
-   - Start here's helpers (section 7.3): where a goal's first thing opens, how far its quest chain is.
+   - The search over the How-tos and what the Library says each document answers, in plain words
+     (section 7.4; plain-words.js, which a page that searches loads before this file).
+   - "What brought you here?" (section 7.3): where a goal's first thing opens, how far its quest chain is.
    - updateCard: one release's card, a signed release dressed its own way (section 3.1): the theme's
      verified colour on its top band, a faint wash of it, and a "Signed" mark with a shield. Its
      styles are web/shared/update-card.css; theme tokens only.
@@ -20,6 +20,9 @@
    dependencies: the page hands in its words (t), hints, icons and document. */
 (function (root) {
   'use strict';
+
+  /** plain-words.js, asked for only by the search: the Devlog and the Roadmap show cards alone. */
+  function plainWords() { return root.HosPlainWords || require('./plain-words.js'); }
 
   var RELEASE_PAGE_PREFIX = 'https://github.com/Shaostoul/Humanity/releases/tag/';
 
@@ -41,8 +44,9 @@
 
   function slugOf(file) { return String(file).replace(/\.md$/i, '').replace(/_/g, '-').toLowerCase(); }
 
-  /** The search's index from the four files it reads on the first key: the How-to index, the planned
-      list, the Library's manifest (titles and tags, never its full-text index) and the plain words. */
+  /** The search's index from what it reads on the first key: the How-to index, the planned list, the
+      Library's manifest (titles, tags and what each document answers, never its full-text index) and
+      the plain words (plain-words.js `load`). */
   function buildIndex(howIndex, planned, library, words) {
     var docs = [];
     // A tag's words as well as its id ("water"), which is English in every language.
@@ -52,7 +56,7 @@
       (cats || []).forEach(function (c) {
         var here = trail.concat([c.name || c.title || '']);
         (c.docs || []).forEach(function (d) {
-          docs.push({ title: d.title, slug: slugOf(d.file), where: here.join(' / '), hay: (d.title + ' ' + (d.tags || []).map(function (x) { return x + ' ' + (tagWords[x] || ''); }).join(' ') + ' ' + here.join(' ')).toLowerCase() });
+          docs.push({ title: d.title, search: d.search, slug: slugOf(d.file), where: here.join(' / '), hay: (d.title + ' ' + (d.search || '') + ' ' + (d.tags || []).map(function (x) { return x + ' ' + (tagWords[x] || ''); }).join(' ') + ' ' + here.join(' ')).toLowerCase() });
         });
         walk(c.children, here);
       });
@@ -61,58 +65,31 @@
       howtos: ((howIndex && howIndex.how_tos) || []).map(function (h) { return { id: h.id, title: h.title, summary: h.summary, hay: ((h.search || '') + ' ' + h.title).toLowerCase() }; }),
       planned: ((planned && planned.planned) || []).map(function (h) { return { id: h.id, title: h.title, summary: h.summary, hay: (h.title + ' ' + (h.summary || '')).toLowerCase() }; }),
       docs: docs,
-      same: (words && words.same) || [],
-      ignore: (words && words.ignore) || []
+      words: words
     };
   }
 
-  /** Chinese and Japanese letters: written without spaces, and one alone can be a word (water, fire). */
-  var UNSPACED = /[\u3040-\u30ff\u3400-\u9fff]/;
-
-  /** The query as groups of words, any one of which may match: "throwing up" becomes the vomit row,
-      "diarrhea" the diarrhoea row; the small words are dropped. Every group must match. `idx.spaced`
-      (i18n.js) puts spaces between the words of a language that writes none. */
-  function groupsOf(q, idx) {
-    var text = ' ' + String(q).toLowerCase().replace(/[^\p{L}\p{N}'\s-]/gu, ' ').replace(/\s+/g, ' ').trim() + ' ';
-    var groups = [];
-    var phrases = [];
-    idx.same.forEach(function (row) { row.forEach(function (p) { if (p.indexOf(' ') >= 0 || UNSPACED.test(p)) phrases.push({ p: p, row: row }); }); });
-    phrases.sort(function (a, b) { return b.p.length - a.p.length; });
-    phrases.forEach(function (x) {
-      var at = UNSPACED.test(x.p) ? x.p : ' ' + x.p + ' ';
-      if (text.indexOf(at) >= 0) { groups.push(x.row); text = text.replace(at, ' '); }
-    });
-    if (idx.spaced) text = idx.spaced(text).replace(/\s+/g, ' ');
-    text.trim().split(' ').forEach(function (w) {
-      if ((w.length < 2 && !UNSPACED.test(w)) || idx.ignore.indexOf(w) >= 0) return;
-      var alts = [w];
-      idx.same.forEach(function (row) { if (row.indexOf(w) >= 0) alts = alts.concat(row); });
-      groups.push(alts);
-    });
-    return groups;
-  }
-
-  /** The entries of `list` every group matches, the ones matching most groups in their title first. */
+  /** The entries of `list` every group matches, the ones matching most groups in their title first,
+      then the ones that say in one line that they answer it. */
   function hits(list, groups) {
-    if (!groups.length) return [];
-    return list.filter(function (e) {
-      return groups.every(function (g) { return g.some(function (alt) { return e.hay.indexOf(alt) >= 0; }); });
-    }).map(function (e, i) {
+    var PW = plainWords();
+    return list.filter(function (e) { return PW.found(e.hay, groups); }).map(function (e, i) {
       var t = e.title.toLowerCase();
-      var score = groups.filter(function (g) { return g.some(function (alt) { return t.indexOf(alt) >= 0; }); }).length;
+      var score = groups.filter(function (g) { return PW.holds(t, g); }).length * 2 + (PW.oneLine(e.search, groups) ? 1 : 0);
       return { e: e, score: score, i: i };
     }).sort(function (a, b) { return b.score - a.score || a.i - b.i; }).map(function (x) { return x.e; });
   }
 
   /** Everything a query finds: up to 4 How-tos, 2 planned ones, 5 Library documents. */
   function search(idx, q) {
-    var g = groupsOf(q, idx);
+    var g = plainWords().groupsOf(q, idx.words);
     return { howtos: hits(idx.howtos, g).slice(0, 4), planned: hits(idx.planned, g).slice(0, 2), docs: hits(idx.docs, g).slice(0, 5) };
   }
 
-  /* ── Start here ── */
+  /* ── What brought you here? ── */
 
-  /** Where a goal's first thing opens. */
+  /** Where a goal's first thing, or its second line's, opens. A Library id may name a heading after
+      its document: "pests-and-disease/<heading>". */
   function firstHref(first) {
     if (first.kind === 'how_to') return '/how-to#' + encodeURIComponent(first.id);
     if (first.kind === 'library') return '/library#' + first.id;
@@ -188,7 +165,7 @@
 
   var api = {
     RELEASE_PAGE_PREFIX: RELEASE_PAGE_PREFIX, isReleasePage: isReleasePage, cardLayout: cardLayout,
-    slugOf: slugOf, buildIndex: buildIndex, groupsOf: groupsOf, hits: hits, search: search,
+    slugOf: slugOf, buildIndex: buildIndex, search: search,
     firstHref: firstHref, progressOf: progressOf, dateText: dateText, updateCard: updateCard
   };
   if (typeof module === 'object' && module && module.exports) module.exports = api;

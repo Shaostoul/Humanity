@@ -59,7 +59,8 @@
   <script src="/shared/key-store.js?v=2"></script>
   <script src="/shared/pq-relay-auth.js?v=2026122240"></script>
   <!-- key-card.js before chat-dm-store.js: the pinned key cards a piece is sealed to (2026-10-22). -->
-  <script src="/shared/key-card.js?v=2026122201"></script>
+  <script src="/shared/names.js"></script>
+  <script src="/shared/key-card.js?v=2026122251"></script>
   <script src="/chat/chat-dm-store.js?v=20261217"></script>
   <script src="/shared/qrcode.js"></script>
 
@@ -67,7 +68,7 @@
        (src/gui/pages/settings/recovery.rs), in the same words. The website's Settings links here
        from its Security section. The protocol: /shared/recovery.js; the design:
        docs/design/recovery-through-trusted-people.md. -->
-  <main class="hos-page" id="page-app">
+  <main class="hos-page column" id="page-app">
     <h1 data-i18n="settings.recovery.title">Recovery through trusted people</h1>
     <div class="rec-row rec-up"><a class="hos-button secondary" href="/settings" data-i18n="recovery_page.open_settings" data-i18n-tip="recovery_page.open_settings_hint" data-tip-desc="Opens Settings, where your recovery phrase is.">Settings</a><span class="rec-muted" data-i18n="recovery_page.beside_phrase">Part of Settings, beside your recovery phrase.</span></div>
 
@@ -165,6 +166,6 @@
     </div>
   </main>
 
-  <script type="module" src="/pages/recovery-app.js?v=2026122230"></script>
+  <script type="module" src="/pages/recovery-app.js?v=2026122251"></script>
 </body>
 </html>

@@ -23,12 +23,11 @@
   <style>
     /* The People page (2026-12-19), the desktop's People page mirrored (src/gui/pages/people.rs):
        the counts, who looks after this server, the member directory, Look someone up, and who
-       builds HumanityOS, one card each, in that order, in its column of 860. The frame, the cards,
+       builds HumanityOS, one card each, in that order, in one column (.hos-page.column). The frame, the cards,
        the buttons and the boxes are the shared widgets (theme.css); egui's own small words here are
        the small size. */
     body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
     #page-app { flex: 1; }
-    #page-app > * { max-width: 860px; }
     #page-app a:not(.hos-button) { color: var(--accent); }
     .pp-intro { margin: 0 0 var(--space-md); color: var(--text-secondary); }
     .pp-card { margin-bottom: var(--space-md); font-size: var(--text-sm); }
@@ -80,7 +79,7 @@
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
 <script src="/shared/key-store.js?v=2"></script>
 <script src="/shared/pq-relay-auth.js?v=2026122240"></script>
-<main id="page-app" class="hos-page dense">
+<main id="page-app" class="hos-page dense column">
   <!-- The desktop's twin is its People page (src/gui/pages/people.rs, 2026-12-19): the same words by key, in the same order (scripts/tests/people-web.test.js holds the order), from the same answers of this server. people-app.js draws every answer with textContent. -->
   <h1 class="hos-section-header" data-i18n="people.title">People</h1>
   <p class="pp-intro" data-i18n="people.intro">Who is on this server, who looks after it, how to look someone up, and the people who build HumanityOS.</p>

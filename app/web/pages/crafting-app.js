@@ -18,12 +18,20 @@
         }).join('')+'</span>';
       }
 
+      // How long a craft takes, in the desktop's words (`time_words`, src/gui/pages/crafting.rs).
+      function timeWords(secs){
+        function one(n){var tenth=Math.round(n*10)/10;return n<10&&tenth%1!==0?tenth.toFixed(1):String(Math.round(n));}
+        if(secs<120) return i18n.t('crafting.seconds',{n:one(Math.max(secs,0.1))});
+        if(secs<7200) return i18n.t('crafting.minutes',{n:one(secs/60)});
+        return i18n.t('crafting.hours',{n:one(secs/3600)});
+      }
+
       function card(r){
         var meta=[];
         if(r.station) meta.push(esc(i18n.t('crafting.station_meta',{station:r.station})));
         if(r.tools&&r.tools.length) meta.push(esc(i18n.t('crafting.tools_meta',{tools:r.tools.map(function(tool){return tool.at_home?i18n.t('crafting.tool_kept_at_home',{tool:tool.label}):tool.label;}).join(', ')})));
         if(r.skill) meta.push(esc(i18n.t('crafting.skill_meta',{skill:r.skill,level:r.skill_level})));
-        if(r.craft_time_sec) meta.push(esc(i18n.t('crafting.seconds',{n:r.craft_time_sec})));
+        if(r.craft_time_sec) meta.push(esc(timeWords(r.craft_time_sec)));
         // A dish (cooking rung 1): its method and safety line, in the desktop cooking card's words.
         var dishHtml='';
         if(r.dish){
@@ -39,7 +47,7 @@
         // table, in the desktop preserving card's words; the botulism hazard for low-acid food.
         if(r.preserve){
           var pv=r.preserve, pl=[];
-          var band=function(list,unit){return (list||[]).map(function(b){var v=i18n.t(unit,{n:b.value});if(b.up_to_ft==null)return list.length===1?i18n.t('preserving.band_all',{v:v}):i18n.t('preserving.band_above',{v:v});return i18n.t('preserving.band_upto',{v:v,ft:b.up_to_ft.toLocaleString('en-US')});}).join(', ');};
+          var band=function(list,unit){if(!list||!list.length)return i18n.t('preserving.no_tested_time');return list.map(function(b){var v=i18n.t(unit,{n:b.value});if(b.up_to_ft==null)return list.length===1?i18n.t('preserving.band_all',{v:v}):i18n.t('preserving.band_above',{v:v});return i18n.t('preserving.band_upto',{v:v,ft:b.up_to_ft.toLocaleString('en-US')});}).join(', ');};
           if(pv.kind==='dry'){
             pl.push(['recipe-method',i18n.t('preserving.method_dry')]);
             pl.push(['recipe-method',i18n.t(pv.class==='fruit'?'preserving.dry_until_fruit':'preserving.dry_until_vegetables')]);
@@ -70,7 +78,7 @@
         var filtered=recipes.filter(function(r){
           if(activeCat!=='all' && r.category!==activeCat) return false;
           if(!q) return true;
-          var hay=(r.name+' '+categoryName(r.category)+' '+r.station+' '+r.skill+' '+
+          var hay=(r.name+' '+categoryName(r.category)+' '+(r.kinds||[]).map(kindName).join(' ')+' '+r.station+' '+r.skill+' '+
             r.inputs.map(function(i){return i.label;}).join(' ')+' '+
             r.outputs.map(function(i){return i.label;}).join(' ')).toLowerCase();
           return hay.indexOf(q)!==-1;
@@ -103,24 +111,25 @@
 
       // A recipe's category and skill in the words the desktop uses for them, by key.
       function categoryName(c){var k='kinds.'+c;return i18n.has(k)?i18n.t(k):c;}
+      function kindName(k){return categoryName(k).replace(/_/g,' ');}
       function skillName(s){var k='skills.'+s.toLowerCase().replace(/ /g,'_')+'.name';return i18n.has(k)?i18n.t(k):s;}
 
       // The names in the reader's language, from the tables they come from.
       Promise.all([
         fetch('/data/recipes.json',{cache:'no-cache'}).then(function(r){return r.json();}),
         i18n.table('items.csv'), i18n.table('recipes.csv'), i18n.table('asteroids/rock.ron'), i18n.table('machines/catalog.ron'),
-        i18n.table('printing/printers.ron'), i18n.table('feedstock/forms.ron')
+        i18n.table('printing/printers.ron'), i18n.table('feedstock/forms.ron'), i18n.table('printing/put_together.ron')
       ]).then(function(got){
-        var d=got[0], item=got[1], recipe=got[2], rock=got[3], machine=got[4], printer=got[5], mill=got[6];
+        var d=got[0], item=got[1], recipe=got[2], rock=got[3], machine=got[4], printer=got[5], mill=got[6], kit=got[7];
         // The first table that holds these words: a refinery's recipe is in rock.ron, not recipes.csv, and
         // a machine nobody can carry is in the machines' catalog only.
         function said(english,ways){for(var i=0;i<ways.length;i++){var w=ways[i][0](ways[i][1],english);if(w!==english)return w;}return english;}
         recipes=(d&&d.recipes)||[];
         recipes.forEach(function(r){
-          // A machine's own product is named from its words and the thing: "Print {item}".
-          r.name=r.named?said(r.named,[[printer,'name'],[mill,'name']]).replace('{item}',item('name',r.outputs[0].label))
+          // What is worked out is named from its words and the thing: "Print {item}", "Put Together {item}".
+          r.name=r.named?said(r.named,[[printer,'name'],[mill,'name'],[kit,'name']]).replace('{item}',item('name',r.outputs[0].label))
             :said(r.name,[[recipe,'name'],[rock,'recipe'],[rock,'light']]);
-          r.description=said(r.description,[[recipe,'description'],[rock,'about'],[rock,'about_light'],[printer,'about'],[mill,'about']]);
+          r.description=said(r.description,[[recipe,'description'],[rock,'about'],[rock,'about_light'],[printer,'about'],[mill,'about'],[kit,'about']]);
           r.station=said(r.station,[[item,'name'],[machine,'label']]);
           r.skill=r.skill&&skillName(r.skill);
           r.inputs.concat(r.outputs,r.tools||[]).forEach(function(x){x.label=item('name',x.label);});
