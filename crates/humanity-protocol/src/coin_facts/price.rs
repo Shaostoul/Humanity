@@ -82,15 +82,15 @@ impl Check<'_> {
             let name = self.known.pools.iter().find(|p| p.program == Some(site.pool_program)).map_or(&site.name, |p| &p.name);
             for address in self.pools(site, at) {
                 let pool = match self.pool(site, &address) {
-                    Read::Is(pool) if pool.against == *program::SOL => pool,
-                    Read::Is(_) | Read::Not => continue,
+                    Read::Is(pool) => pool,
+                    Read::Not => continue,
                     Read::Unknown => {
                         unread = true;
                         continue;
                     }
                 };
                 match (self.holding(&pool.vault), self.holding(&pool.money)) {
-                    // Each is the pool's own account, of the right coin.
+                    // Each is the pool's own account, of the right coin: a pool against anything but SOL ends here.
                     (Read::Is((coin, one, coins)), Read::Is((sol, other, held))) if coin == self.address && sol == *program::SOL && one == address && other == address => {
                         // Fees that wait there to be collected are nobody's who sells.
                         let money = held.saturating_sub(pool.fees);

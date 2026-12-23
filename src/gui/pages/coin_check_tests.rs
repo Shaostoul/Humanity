@@ -121,12 +121,23 @@ impl Page {
     }
 }
 
-/// A server on this computer that gives one answer; what it was asked comes back.
+/// A server on this computer that gives one answer; what it was asked comes back. Asked by nobody for a
+/// minute it gives up, so that a test which waits for it fails and does not hang.
 fn server(status: &'static str, body: String) -> (String, std::thread::JoinHandle<String>) {
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let address = format!("http://{}", listener.local_addr().unwrap());
     let asked = std::thread::spawn(move || {
-        let (mut s, _) = listener.accept().unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        let mut s = loop {
+            match listener.accept() {
+                Ok((s, _)) => break s,
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock && std::time::Instant::now() < until => std::thread::sleep(std::time::Duration::from_millis(5)),
+                Err(e) => panic!("the server was never asked: {e}"),
+            }
+        };
+        s.set_nonblocking(false).unwrap();
+        s.set_read_timeout(Some(std::time::Duration::from_secs(60))).unwrap();
         let mut got = Vec::new();
         let mut some = [0u8; 4096];
         loop {

@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2258 Rust files (1,060,779 lines) under `src/` and `crates/*/src/`; 234 JavaScript files (141,039 lines) under `web/`.
+2258 Rust files (1,060,787 lines) under `src/` and `crates/*/src/`; 234 JavaScript files (141,039 lines) under `web/`.
 
 ## Folders
 
@@ -382,7 +382,7 @@
 
 ## crates/humanity-protocol/src/coin_facts/
 
-- `accounts.rs` (464): What the bytes of a coin's accounts say (`coin_facts.rs` tells what for).
+- `accounts.rs` (461): What the bytes of a coin's accounts say (`coin_facts.rs` tells what for).
 - `answers.rs` (634): From a coin's accounts to the facts a person reads (`coin_facts.rs` tells what for).
 - `price.rs` (191): What a coin trades for, worked out from the coins and the money in the place it trades (`coin_facts.rs` tells what for).
 - tests: `tests.rs`

@@ -377,8 +377,6 @@ pub(super) fn curve(data: &[u8]) -> Option<Curve> {
 /// A pool at PumpSwap, and where the creator fee goes.
 #[derive(Debug, PartialEq)]
 pub(super) struct Pool {
-    /// What the coin trades against there.
-    pub against: Key,
     /// The accounts that hold its coins, and the money.
     pub vault: Key,
     pub money: Key,
@@ -399,7 +397,6 @@ pub(super) fn pool(address: &Key, data: &[u8]) -> Option<Pool> {
     let number = |at: usize| Bytes::from(data, at).and_then(|mut b| b.u64());
     let pretend = Bytes::from(data, 245).and_then(|mut b| b.array::<16>()).map_or(0, i128::from_le_bytes);
     Some(Pool {
-        against: Bytes::from(data, 75)?.key()?,
         vault: Bytes::from(data, 139)?.key()?,
         money: Bytes::from(data, 171)?.key()?,
         pretend,
