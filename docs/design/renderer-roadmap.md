@@ -123,6 +123,27 @@ Also missing, smaller: distant rain curtains, rainbows, Saturn's rings, other pl
 direction, waves that break on a shore. Constructed clouds ("Ultra") wait for increments 14 to 16 of the
 environment program and its 4 ms limit; the far cloud rung for its own gates (BUG-079).
 
+### 0b. Built, but not finished: indoors and at night
+
+The same question for lamp shadows, bounced light, smooth edges and mirrors, read from the code on 2026-12-22.
+Smooth edges are finished for the main view; mirrors have finished their first rung; lamp shadows and bounced
+light work with limits a person meets. Costs are estimates.
+
+| # | What is wrong or missing | How | Cost | Needs | How to tell it works |
+|---|---|---|---|---|---|
+| I1 | The pictures that prove lamp shadows and bounced light were taken in a home deleted on 2026-12-18, so nothing checks either today (`tests/visual/vantages.json`) | New places to look from: the home, the square and the street at night | 0 | nothing | the check goes red with the shadow maps off |
+| I2 | A post lamp's shadows stop 5.3 m away while its light reaches 16 m (`shadow_reach`) | The reach comes from the light's real brightness | 0.1 to 0.3 ms | nothing | a person 4 m from a post casts a shadow |
+| I3 | The mirror has jagged edges and hard-cut hair, black windows, no sky and no ring in it, and things behind you can lose their lamp shadow in the glass | The main view's jitter and hashed hair, then its sky | about 0 | nothing | smooth edges in `home-mirror` |
+| I4 | Moving things that share one shape can leave a trail: doors, farm animals, vehicle parts (`MotionBook::turn`) | Movement kept for each object, not each shape | 0 | nothing | an opening door leaves no trail |
+| I5 | **No daylight bounces in through windows or doorways;** only a glass roof passes light (`gi_sun_path`), so a roofed room's bounced light is the same at noon and at midnight. Settings says "lamps and windows", which this makes true | Openings in each room's box | 0.05 to 0.15 ms | nothing | the kitchen at noon is brightest by its window |
+| I6 | **A flashlight, headlamp or lantern gives no light at all;** they are only rows in `data/items.csv` | A held light with a beam and a shadow, its reach and life as data | 0.1 to 0.2 ms | nothing | a beam and a shadow on a wall |
+| I7 | **Lamps shine through walls.** Eight lamps have shadows (`data/gui/shadow_levels.json`); every other lamp passes walls and shut doors | Shadow maps of what stands still, kept for every near lamp, as another layer of the same atlas, made again when something moves and obeying the one off switch for reuse | 0.5 to 1 ms, 64 MB | nothing | a dark room beside a lit one stays dark |
+| I8 | Streets have no lamps, and near neighbours' gardens stay dark while far ones show their lamps | Street lamps and window glow (Colony spaceship, after the standing homes) | 0.2 to 0.5 ms | I7 to keep them out of rooms | pools of light on the street |
+| I9 | Shadows are as sharp far from a thing as beside it | Softer with distance (Fernando 2005) | 0.3 to 0.5 ms | each lamp's size | a chair leg's shadow is sharp only at the floor |
+| I10 | Screens light nothing, and panel lamps make round highlights | Screens as lights; panel-shaped highlights (Heitz 2016, BSD-style code) | 0.3 to 0.5 ms | I7 | the room takes the screen's colour |
+| I11 | Furniture and people neither block nor bounce light in a room | The room's contents as small blocks (Majercik 2021) | 0.2 to 0.4 ms | indoor contact shading | darker under a table |
+| I12 | Ray-traced lamp shadows | A choice for cards that can (his can): the pinned wgpu offers it on DirectX 12 as an experiment, with `dxcompiler.dll` beside the exe | 2 to 3 ms | a finding on that file's licence first | every lamp casts a shadow |
+
 ## 1. What the renderer has, and what it lacks (read from the code, 2026-11-12)
 
 The coordinator's audit of 2026-11-10 (the journal) was checked against the code. It holds, with
