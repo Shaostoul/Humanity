@@ -1,0 +1,25 @@
+// HumanityOS GARDEN PLAN: the cool greenhouse, on every homestead plot nobody
+// gardens (docs/design/home-grid.md section 13.1; your own home grows what stands in it,
+// data/machines/home_cell.ron). Read by crates/humanity-ship/src/gardens.rs, which a plan's other
+// settings are explained in, and drawn by src/engine/plot_gardens.rs.
+//
+// Edit it in Notepad: a block of beds is one line, a tree is one line. Positions are the design's
+// metres, as data/homes/homestead.ron measures them. Every plant is a row of data/plants.csv.
+//
+// WHY THIS LAYOUT. Cool-season leaves and roots, a crop a row: four rows of three grow beds (2 x 1 m)
+// with 0.6 m between the rows to walk and kneel, clear of the doors from the house and the
+// warm glass.
+(
+    name: "Cool greenhouse",
+    default_for: ["homestead"],
+    zone: "room-cool",
+    beds: [
+        (machine: "grow_bed", crops: ["lettuce"], origin: (22.8, 35.0), rows: 1, cols: 3, spacing: (2.2, 1.5)),
+        (machine: "grow_bed", crops: ["beet"], origin: (22.8, 36.6), rows: 1, cols: 3, spacing: (2.2, 1.5)),
+        (machine: "grow_bed", crops: ["garlic"], origin: (22.8, 38.2), rows: 1, cols: 3, spacing: (2.2, 1.5)),
+        (machine: "grow_bed", crops: ["carrot"], origin: (22.8, 39.8), rows: 1, cols: 3, spacing: (2.2, 1.5)),
+    ],
+    ground: [
+        (look: "greenhouse_floor", from: (21.0, 34.0), to: (29.0, 42.0)),
+    ],
+)

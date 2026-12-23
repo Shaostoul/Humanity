@@ -1064,15 +1064,28 @@ the homes keep the 144 m2 of beds each that the ring's air balance counts on.
 | Hand | plain, flipped round the floor | the house, its lift and the glass move to the plot's other side round the floor; the pod under it moves with the lift (a request to the generator: the pod's place a plot) |
 | Glass | which climate goes in which of the three 8 x 8 m glass houses (cool, temperate, tropical: 6 orders); the warm crops keep the 13 x 13 m house their 126 m2 need | the greenhouses' crops, colours and fittings |
 | Garden | kitchen garden, orchard, meadow and pond, lawn and beds, market garden, wild (each a plan file in `data/homes/gardens/`) | what fills the 34 x 34 m garden: beds, trees, paths, a pond, a seat |
-| Cladding | timber boards, lime render, brick slips, standing-seam steel, cob | the house's walls (a material and its tint) |
-| Roof | flat green roof, solar tiles, timber shingles, steel | the house's roof finish |
-| Fence | picket, hedge, dry-stone wall, post and rail, none | a fence on the street where the owner wants one ("none" is what a new home has), and the garden's 2 m fence |
-| Tint | a palette of 12 earth and garden colours | the door, the window frames, the fence paint |
-| Trees | from the start garden's trees (data/plants.csv rows) | which two trees stand in the garden |
+| Cladding (`walls`) | timber boards, painted boards, lime render, brick slips, standing-seam steel, cob | the house's walls (a look and, painted, the plot's tint) |
+| Roof (`roof`) | flat green roof, solar tiles on a gable or a shed, timber shingles, a steel barrel | the house's roof: its shape and its covering |
+| Fence (`fence`) | boards, painted boards, weathered boards, wattle; later a hedge and a dry-stone wall, which are thicker than the design's 6 cm fences | the garden's and the hens' fences; a street fence stays the owner's own pick |
+| Tint (`tint`) | a palette of 12 earth and garden colours | the door and window frames, the roof's edges, painted boards, steel and fences |
+| Trees | none of its own: each garden plan names its trees, so a plot's come with its garden | - |
 
-Seven free choices with 2, 6, 6, 5, 4, 5 and 12 options, and about 10 tree pairs, give about
-860,000 combinations (derived), fifty for every home of a ring, so neighbours need never match. A choice can forbid
-another's option (`unless`), so a cob house never takes a steel roof.
+The five choices dealt today have 5, 6, 5, 4 and 12 options: 7,200 combinations (derived), so
+neighbours need never match. An option can say what it never goes with (`unless`), so a cob house
+never takes a steel roof: the plot dealt both trades one with another plot, and every option keeps
+its share.
+
+**What each finish is** (built 2026-12-22): `data/homes/finishes.ron` gives every wall, roof, fence
+and tint its look (a row of `data/ship/looks.ron`), whether the plot's tint paints it, and a roof its
+shape (flat, gable, shed or barrel, and how high it rises). Save either file and the homes around
+you are drawn again. Your own home wears its design's own materials until you change them.
+
+**The greenhouses' beds** (built 2026-12-22): seen from outside the ring, the "cement slabs" were
+mostly the four greenhouses, 361 m2 of bare concrete a plot under clear glass, not the house's 40 m2
+of roof. So every plot nobody gardens now has its greenhouses planted and floored, one plan a
+greenhouse in `data/homes/gardens/under_glass_*.ron` beside its garden's (`GardenPlan::for_plot`). A
+plan with `default_for` fills its zone on every plot of that kind. Your own greenhouses hold your
+own beds.
 
 ### 13.2 What a person changes
 
@@ -1110,15 +1123,19 @@ this lane's, `crates/humanity-ship/src/home_variety.rs`, `plot_looks(recipe, shi
 kind) -> plot id -> PlotLook { picks }` (the design and the mirroring join `PlotLook` at rungs 6 and
 2), read by the bake, by the neighbours' shells near the camera, and by the plot's assembly when
 the player walks in. One function, so the far bake, the near shell and the walked home always
-agree. The engine's gardens read it today (`plot_gardens::plot_plans`).
-Checked against the code 2026-12-21.
+agree. The engine's gardens read it (`plot_gardens::plot_plans`), and so do the neighbours' shells:
+`home_variety::Finishing` loads the picks, the finishes and the looks once, `plot_finish` says what a
+plot's walls, roof, fences and frames wear, and `neighbours.rs` draws each part of a design marked
+`part: Walls` or `part: Fence` in it, with the roof (`HomeStructure::bake_roof`, over a slab with
+`roof_eaves`) and frames round the house's openings (crates/humanity-ship/src/home_exterior.rs).
+The finished pieces of all the neighbours are one mesh a look.
+Checked against the code 2026-12-22.
 
 ### 13.6 Rungs
 
 1. The recipe file and `plot_looks`, with a test that every computer deals the same and that each
    option is dealt its weight's share (built 2026-12-21, `home_variety::tests`); the near
-   neighbours' shells take the tint and the fence (no new geometry): not yet, the tint and the fence
-   choices come with them.
+   neighbours' shells take the tint and the fence (built 2026-12-22 with rung 4).
 2. Row side and hand: the flipped layouts as data. The odd rows' flip along the axis is the one the
    generator's 3d needs; the hand flip round the floor moves the lift, so the pod follows it (a
    request to the generator). Checked by walking a flipped plot of each kind.
@@ -1126,7 +1143,14 @@ Checked against the code 2026-12-21.
    plot draws the garden it was dealt (`plot_gardens::plot_plans`), one bake a garden whatever the
    plot count. **The lawn and beds and the wild garden: written 2026-12-22.** The meadow and pond is still to
    write (a pond waits for water a garden can hold).
-4. Cladding, roof and trees: materials and pieces per pick.
+4. Cladding, roof and trees: materials and pieces per pick. **Built 2026-12-22 near the player**: the
+   walls, the roof, the fences and the tints of 13.1 on every neighbour's home, and the greenhouses
+   planted. The far pictures wear
+   them too, a finish a garden; the standing homes past the near plots take them with the ship
+   generator's rung 3c. **Still bare**: the pale roofs of the Commons, the town centre and the mall.
+   *Cost*, on the graphics card, measured 2026-12-22 at six spots in the release build (2560 x 1387, RTX
+   4070), against the same homes in their designs' plain materials: 0 to 0.4 ms of the scene pass. The
+   processor's times in that run were too uneven to compare.
 5. The person's own picks on the Homes page (native first, then the web mirror).
 6. More designs (13.3), one at a time, each walked and its air and water balanced like the first.
 7. Families (13.4).

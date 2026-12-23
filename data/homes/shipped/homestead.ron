@@ -121,14 +121,14 @@
             (a: (0.0, 0.0), b: (0.0, 30.0), height: 0.03, material: 2),
             (a: (0.0, 30.0), b: (0.0, 32.0), height: 0.0, material: 2),
             (a: (0.0, 32.0), b: (0.0, 34.0), height: 0.03, material: 2),
-            (a: (0.0, 34.0), b: (0.0, 55.0), height: 0.9, material: 3, thickness: Some(0.06)),
+            (a: (0.0, 34.0), b: (0.0, 55.0), height: 0.9, material: 3, thickness: Some(0.06), part: Fence),
             // The far side round the floor (the next plot's): the grass's fence, then the tropical and
             // the warm glass, which have walls of their own.
-            (a: (0.0, 55.0), b: (13.0, 55.0), height: 0.9, material: 3, thickness: Some(0.06)),
+            (a: (0.0, 55.0), b: (13.0, 55.0), height: 0.9, material: 3, thickness: Some(0.06), part: Fence),
             (a: (13.0, 55.0), b: (34.0, 55.0), height: 0.0, material: 3),
             // The back, toward the plot behind: the house and the warm glass, then the garden's fence.
             (a: (34.0, 34.0), b: (34.0, 55.0), height: 0.0, material: 3),
-            (a: (34.0, 0.0), b: (34.0, 34.0), height: 0.9, material: 3, thickness: Some(0.06)),
+            (a: (34.0, 0.0), b: (34.0, 34.0), height: 0.9, material: 3, thickness: Some(0.06), part: Fence),
             // The near side round the floor (Main Street for the plot beside it, else the next plot):
             // the garden's line, the same strip.
             (a: (0.0, 0.0), b: (34.0, 0.0), height: 0.03, material: 2),
@@ -148,6 +148,7 @@
                 ],
                 thickness: Some(0.15),
                 layers: [],
+                part: Walls,
             ),
             // The back wall, its outer face on the plot's back edge: a window (the hens' door it had is
             // the coop's gate now).
@@ -161,6 +162,7 @@
                 ],
                 thickness: Some(0.15),
                 layers: [],
+                part: Walls,
             ),
             // The side toward the cool glass: a door into it, and a window over the kitchen.
             (
@@ -174,6 +176,7 @@
                 ],
                 thickness: Some(0.15),
                 layers: [],
+                part: Walls,
             ),
             // The wall to the warm glass, beside the lift's tower.
             (
@@ -186,6 +189,7 @@
                 ],
                 thickness: Some(0.15),
                 layers: [],
+                part: Walls,
             ),
             // Living | the wet corner (D): its door.
             (
@@ -390,6 +394,7 @@
                 ],
                 thickness: Some(0.06),
                 layers: [],
+                part: Fence,
             ),
             // The run's fence to the garden, 2 m: a fox does not climb it and a hen does not fly over it.
             (
@@ -400,6 +405,7 @@
                 openings: [],
                 thickness: Some(0.06),
                 layers: [],
+                part: Fence,
             ),
             // The garden's fence to the grass, 2 m, its gate in the middle: the hens on the grass stay
             // off the beds.
@@ -413,6 +419,7 @@
                 ],
                 thickness: Some(0.06),
                 layers: [],
+                part: Fence,
             ),
         ],
         floors: [
@@ -423,6 +430,9 @@
                 top: 3.0,
                 thickness: 0.25,
                 label: Some("The house's roof"),
+                // A roof covering stands on it, of the plot's own shape, running out this far past it at
+                // (low x, low z, high x, high z): over the front door, and level with the plot's line.
+                roof_eaves: Some((0.08, 0.45, 0.0, 0.08)),
             ),
             // The greenhouses' glass lids at the plot's full 5 m (a slab at the body's height starts
             // no storey), one over each, edge to edge along the walls between them.

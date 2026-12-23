@@ -4112,9 +4112,11 @@ mod storey_fields_tests {
             // vehicles' berth on its street, `berth` (BUG-578, 2026-12-20; they were
             // 2b57fd0667470945 and 222baeb8b83352c5). Then its fence on the streets came down, a strip
             // in the ground on the line instead (home-grid.md question 14, 2026-12-22; they were
-            // 47c13d82e8732566 and 147f5930c05cd3dc).
-            "496088fa4c054a17",
-            "a0455ea2846262c3",
+            // 47c13d82e8732566 and 147f5930c05cd3dc). Then it said which of its walls and fences each
+            // plot finishes its own way, and which slab is its house's roof (home-grid.md 13.6 rung 4,
+            // 2026-12-22; they were 496088fa4c054a17 and a0455ea2846262c3).
+            "1a26e07484c8d4db",
+            "3a3258dfc7f99249",
         ];
         let moved: Vec<String> = now
             .iter()

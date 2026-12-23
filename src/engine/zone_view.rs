@@ -68,7 +68,7 @@ pub(crate) const MATERIAL_TYPE_FLAT_ZONE: f32 = 28.0;
 /// look's pattern packed (`humanity_ship::ship_looks::Look::shader_params2`), drawn by
 /// `ship_look` in 90-fragment-main.wgsl from the vertex's metres on its surface. Listed with the
 /// other types in renderer/materials.rs.
-pub(crate) const MATERIAL_TYPE_SHIP_LOOK: f32 = 29.0;
+pub(crate) const MATERIAL_TYPE_SHIP_LOOK: f32 = humanity_ship::ship_looks::MATERIAL_TYPE;
 
 /// How often the ship's files are checked for a change while reuse is on.
 const RECHECK: Duration = Duration::from_secs(1);

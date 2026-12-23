@@ -43,13 +43,21 @@
 //! charged to nobody's meter. The open set is not in `NeighbourKey`: these are queries on the
 //! view already made, so opening or closing a plot bakes nothing.
 //!
+//! FINISHED PLOT BY PLOT (2026-12-22, docs/design/home-grid.md 13.6 rung 4). Every home of a kind
+//! has the same walls, and each is finished as its plot was dealt (`home_variety::Finishing`): the
+//! house's walls, the fences and the painted frames in their plot's looks, and the plot's own roof
+//! over the house (`HomeStructure::bake_roof`). Those pieces go into the trim family, one group a look
+//! however many homes wear it; the rest of the shell is drawn as it was. One shell is still baked per
+//! design and door, and one roof per design and shape.
+//!
 //! It replaces the v0.638 clone tiling (`HomeStructure::tile_home_clones`, which stamped the
 //! player's OWN home into every slot of a residential district and laid walkway connectors between
 //! the slots; increment 1a switched it off because the clones overlapped the Commons).
 
 use humanity_core::vertex::Vertex;
-use crate::fibonacci::HomesteadMeshes;
-use crate::home_structure::{glass_slab_face_alpha, PlacedLight, ShellBake, ShellCut, GLASS_ROOF_RGBA, GLASS_ROOF_TYPE};
+use crate::fibonacci::{HomesteadMeshes, TrimGroup};
+use crate::home_structure::{glass_slab_face_alpha, PlacedLight, ShellBake, ShellCut, ShellGroup, GLASS_ROOF_RGBA, GLASS_ROOF_TYPE};
+use crate::home_variety::Finishing;
 use crate::ship_structure::{
     design_fits_plot, end_mouth_cut, push_corridor_tube, CorridorGeom, CorridorMouth, HomeDesign, Plot, ShipStructure,
 };
@@ -98,6 +106,8 @@ struct NeighbourKey {
     glass: bool,
     /// Whether the trim is baked (room_trim.rs `trim_drawn`; the showcase's `room_trim`).
     trim: bool,
+    /// The edits of the files the homes are finished from (`home_variety::finish_edits`).
+    finish_edits: u64,
 }
 
 impl NeighbourKey {
@@ -113,6 +123,7 @@ impl NeighbourKey {
             open: ship.zones.iter().filter(|z| z.id != crate::ship_structure::HOME_ZONE_ID).map(|z| z.body.open_shell.clone()).collect(),
             glass: glass_drawn(),
             trim: crate::room_trim::trim_drawn(),
+            finish_edits: crate::home_variety::finish_edits(),
         }
     }
 }
@@ -209,7 +220,9 @@ fn make_view(ship: &ShipStructure, level: Option<f32>, glass: bool) -> Neighbour
         }
         neighbours.push(Neighbour { plot: plot.clone(), design, tube });
     }
-    let (meshes, shells_baked) = bake(&neighbours, level, glass);
+    let plots = ship.plots.iter().map(|p| (p.id.as_str(), p.kind.as_str()));
+    let finishing = Finishing::load(&humanity_core::storage::data_dir(), &ship.id, plots);
+    let (meshes, shells_baked) = bake(&neighbours, level, glass, finishing.as_ref());
     NeighbourView { neighbours, zone_cuts, meshes, shells_baked }
 }
 
@@ -254,12 +267,14 @@ fn append_moved(into: &mut (Vec<Vertex>, Vec<u32>), from: &(Vec<Vertex>, Vec<u32
 /// And its corridor tube (`push_corridor_tube`, the one a ship corridor is drawn with). One bake
 /// per (design, door, storey cut): plots sharing all three share the bake, moved. No room is
 /// registered for either. Returns the meshes and how many shells it baked. `level`: the ship
-/// level each home is cut away at (Maps increment 3), None whole.
-fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool) -> (HomesteadMeshes, usize) {
+/// level each home is cut away at (Maps increment 3), None whole; a home cut away wears no roof.
+/// `finishing`: how each plot's home is finished; None draws every one in its design's materials.
+fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Option<&Finishing>) -> (HomesteadMeshes, usize) {
     let mut out = empty_meshes();
     let mut shells: Vec<(&'static HomeDesign, Option<ShellCut>, Option<usize>, ShellBake)> = Vec::new();
     let mut groups: std::collections::HashMap<[i32; 3], (Vec<Vertex>, Vec<u32>, [f32; 3])> = std::collections::HashMap::new();
     let mut glass_slabs: (Vec<Vertex>, Vec<u32>) = (Vec::new(), Vec::new());
+    let mut roofs: Vec<(&'static HomeDesign, String, Vec<ShellGroup>)> = Vec::new();
     for n in neighbours {
         let cut = own_cut(n);
         let storey = storey_cut(n, level);
@@ -275,7 +290,27 @@ fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool) -> (Homestead
         };
         let o = n.plot.origin;
         let shell = &shells[at].3;
-        for (verts, idx, rgb) in &shell.opaque {
+        let finished = finishing.and_then(|f| Some((f, f.of(&n.plot.id)?)));
+        let mut own_way = |g: &ShellGroup| {
+            let Some(look) = finished.as_ref().and_then(|(f, finish)| Some(f.look(finish.surface(g.part)?).as_group())) else { return false };
+            let group = TrimGroup { verts: g.vertices.clone(), indices: g.indices.clone(), look };
+            TrimGroup::merge_into(&mut out.trim, vec![group], glam::Vec3::new(o.0, o.1, o.2));
+            true
+        };
+        if let Some((shape, false)) = finished.as_ref().and_then(|(f, finish)| Some((f.roof(finish)?, storey.is_some()))) {
+            let at = roofs.iter().position(|(d, s, _)| std::ptr::eq(*d, n.design) && *s == shape.id).unwrap_or_else(|| {
+                roofs.push((n.design, shape.id.clone(), n.design.body.bake_roof(shape)));
+                roofs.len() - 1
+            });
+            for g in &roofs[at].2 {
+                own_way(g);
+            }
+        }
+        for g in &shell.opaque {
+            if own_way(g) {
+                continue;
+            }
+            let (verts, idx, rgb) = (&g.vertices, &g.indices, &g.colour);
             let key = [(rgb[0] * 64.0) as i32, (rgb[1] * 64.0) as i32, (rgb[2] * 64.0) as i32];
             let g = groups.entry(key).or_insert_with(|| (Vec::new(), Vec::new(), *rgb));
             let base = g.0.len() as u32;
@@ -290,7 +325,7 @@ fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool) -> (Homestead
         }
         // Its trim at low detail (room_trim.rs `TrimDetail::Coarse`), in the trim family with the
         // player's own: one draw per trim look across every home.
-        crate::fibonacci::TrimGroup::merge_into(&mut out.trim, shell.trim.clone(), glam::Vec3::new(o.0, o.1, o.2));
+        TrimGroup::merge_into(&mut out.trim, shell.trim.clone(), glam::Vec3::new(o.0, o.1, o.2));
         append_moved(&mut glass_slabs, &shell.glass_slabs, o);
         append_moved(&mut out.ceilings, &shell.glass_roof, o);
         append_moved(&mut out.roof_frame, &shell.glass_roof_frame, o);
@@ -376,7 +411,7 @@ impl NeighbourView {
         append(&mut out.ceilings_opaque, &m.ceilings_opaque);
         append(&mut out.roof_frame, &m.roof_frame);
         // Their trim at low detail, merged into the player's own trim groups by look (one draw a look).
-        crate::fibonacci::TrimGroup::merge_into(&mut out.trim, m.trim.clone(), glam::Vec3::ZERO);
+        TrimGroup::merge_into(&mut out.trim, m.trim.clone(), glam::Vec3::ZERO);
     }
 
     /// Every neighbour corridor's door mouths, both ends (`ShipStructure::tube_mouths`): where the
@@ -829,5 +864,42 @@ mod tests {
         let p2 = ship.plots.iter().find(|p| p.id == "p2").expect("p2");
         assert!(!sight.blocked(eye(in_corridor), eye((p2.origin.0 + 3.0, p2.origin.2 + 31.0))), "the garden's open street side hides nothing");
         assert!(sight.blocked(eye(in_corridor), eye((p2.origin.0 + 3.0, p2.origin.2 + 37.0))), "a nameplate inside p2's home shows through its walls");
+    }
+
+    /// EVERY NEIGHBOUR'S HOME WEARS ITS OWN PLOT'S FINISH (2026-12-22, home-grid.md 13.6 rung 4; the
+    /// operator: "They just kind of look like cement slabs for houses."). On the steel ship every
+    /// homestead that is a neighbour has its roof's covering over its house, over the flat ceiling,
+    /// and its walls and fences round it, each in the looks its plot was dealt; and an edit of the
+    /// finishes makes the view again.
+    ///
+    /// Seen red 2026-12-22 with every home drawn in its design's materials: "nothing is drawn in p1's roof".
+    #[test]
+    fn every_neighbours_home_wears_its_own_plots_finish() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let ship = ShipStructure::ship_for_relay(&data).expect("the shipped ship");
+        let view = neighbour_view(&ship);
+        let finishing = Finishing::load(&data, &ship.id, ship.plots.iter().map(|p| (p.id.as_str(), p.kind.as_str()))).expect("the finishes load");
+        let homes: Vec<&Neighbour> = view.neighbours.iter().filter(|n| n.plot.kind == "homestead").collect();
+        assert!(homes.len() >= 10, "{} homesteads", homes.len());
+        let mut worn = BTreeSet::new();
+        for n in &homes {
+            let finish = finishing.of(&n.plot.id).unwrap_or_else(|| panic!("{} was dealt no finish", n.plot.id));
+            let slab = n.design.body.floors.iter().find(|s| s.roof_eaves.is_some()).expect("a homestead has a roof");
+            let (x0, z0, x1, z1) = slab.rect();
+            let o = n.plot.origin;
+            for (what, surface, from) in [("roof", &finish.roof, slab.top + 0.05), ("walls", &finish.walls, 0.0)] {
+                let look = finishing.look(surface).as_group();
+                let group = view.meshes.trim.iter().find(|t| t.look == look).unwrap_or_else(|| panic!("nothing is drawn in {}'s {what}", n.plot.id));
+                let here = group.verts.iter().any(|v| {
+                    let (x, y, z) = (v.position[0] - o.0, v.position[1] - o.1, v.position[2] - o.2);
+                    x > x0 - 0.6 && x < x1 + 0.6 && z > z0 - 0.6 && z < z1 + 0.6 && y >= from
+                });
+                assert!(here, "{}'s {what} are not in {surface:?}", n.plot.id);
+            }
+            worn.insert(format!("{finish:?}"));
+        }
+        assert!(worn.len() * 10 >= homes.len() * 9, "{} homes wear only {} finishes", homes.len(), worn.len());
+        assert!(crate::home_variety::note_edit("homes/finishes.ron") && !crate::home_variety::note_edit("homes/homestead.ron"));
+        assert!(!Rc::ptr_eq(&view, &neighbour_view(&ship)), "an edit of the finishes left the old view");
     }
 }

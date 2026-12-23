@@ -20,7 +20,7 @@ fn boxed(open: Vec<OpenSpan>) -> HomeStructure {
 }
 
 fn span(a: (f32, f32), b: (f32, f32), height: f32) -> OpenSpan {
-    OpenSpan { a, b, height, material: 2, thickness: None }
+    OpenSpan { a, b, height, material: 2, thickness: None, part: Default::default() }
 }
 
 /// Each edge reads in the winding a corridor's cut uses, either way round, and a span that is not

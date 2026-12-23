@@ -87,7 +87,7 @@ pub fn slab_name(i: usize, s: &FloorSlab) -> String {
 /// A new wall from `a` to `b` on the chosen storey: it stands on the storey's floor and rises to
 /// the next floor (or the roof), in the body's shell material.
 pub fn new_wall_on_storey(hs: &HomeStructure, es: EditStorey, a: (f32, f32), b: (f32, f32)) -> InteriorWall {
-    InteriorWall { finish: Default::default(),
+    InteriorWall { part: Default::default(), finish: Default::default(),
         a,
         b,
         base: es.storey.floor,
@@ -111,7 +111,7 @@ pub const GUARD_TYPE: &str = "guard";
 pub fn new_guard_on_storey(es: EditStorey, a: (f32, f32), b: (f32, f32)) -> Option<InteriorWall> {
     let material = crate::home_structure::wall_materials().iter().find(|m| m.form.as_deref() == Some(GUARD_TYPE))?;
     let height = crate::structure::structure_type(GUARD_TYPE)?.size.1;
-    Some(InteriorWall { finish: Default::default(),
+    Some(InteriorWall { part: Default::default(), finish: Default::default(),
         a,
         b,
         base: es.storey.floor,
@@ -172,7 +172,7 @@ pub fn add_floor_slab(hs: &mut HomeStructure, es: EditStorey, draw: SlabDraw, a:
         return Err(words::tf("construction.storeys.floor_too_small", &[("side", &format!("{MIN_SLAB_SIDE_M:.2}"))]));
     }
     let thickness = hs.floors.iter().find(|s| (s.top - top).abs() < STOREY_EPS).map_or(NEW_SLAB_THICKNESS_M, |s| s.thickness);
-    hs.floors.push(FloorSlab { a: (x0, z0), b: (x1, z1), top, thickness, material: SlabMaterial::Solid, label: None });
+    hs.floors.push(FloorSlab { a: (x0, z0), b: (x1, z1), top, thickness, material: SlabMaterial::Solid, label: None, roof_eaves: None });
     Ok(hs.floors.len() - 1)
 }
 
