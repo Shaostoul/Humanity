@@ -140,7 +140,7 @@ fn now_is_an_ordinary_month_of_the_books_that_count() {
 #[test]
 fn the_sentence_that_compares() {
     assert_eq!(compare_words(0, 0), t("books.compare_none"));
-    assert_eq!(compare_words(500, 0), "$5 comes in, in an ordinary month.");
+    assert_eq!(compare_words(500, 0), "In an ordinary month $5 comes in, and no regular cost is written down.");
     assert_eq!(compare_words(0, 500), "In an ordinary month it costs $5, and nothing comes in regularly.");
     assert_eq!(compare_words(500, 500), "In an ordinary month, the $5 that comes in covers all of the $5 it costs.");
     assert_eq!(compare_words(150, 1_000), "In an ordinary month, $1.50 comes in toward the $10 it costs, so $8.50 is not covered.");

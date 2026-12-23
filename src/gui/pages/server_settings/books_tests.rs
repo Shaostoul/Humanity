@@ -45,6 +45,18 @@ fn shows(state: &mut GuiState, role: &str, words: &str) -> bool {
     crate::gui::screen_surface::find_text_in_shapes(&frame(state, role, None).shapes, words).is_some()
 }
 
+/// THE WORDS A READER MAY TAKE FOR A PROMISE ABOUT A COIN are found whole, whatever their capitals, and
+/// never inside another word; Chinese writes no spaces, so its words are found anywhere.
+#[test]
+fn a_promise_is_noticed_and_other_words_are_not() {
+    let list = "funds, going to, will, safe, 支持";
+    assert_eq!(watched("It Funds the work and is going\nto grow", list), ["funds"]);
+    assert_eq!(watched("I am going to sell. WILL you?", list), ["going to", "will"]);
+    assert!(watched("William refunds a willing friend, safely", list).is_empty());
+    assert_eq!(watched("这个代币支持项目", list), ["支持"]);
+    assert!(watched("", list).is_empty() && watched("a, b", " , ").is_empty());
+}
+
 /// ONLY THE OWNER IS GIVEN THE EDITOR. An admin reads one line saying whose it is, and nothing to press.
 #[test]
 fn an_admin_is_told_it_is_the_owners() {

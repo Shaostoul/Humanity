@@ -564,8 +564,9 @@ pub const PERSON_FILE_PREFIXES: &[&str] = &["identity.kept-", "keybinds.kept-"];
 
 /// Folders beside config.json that are the person's own: the private profile, organisations,
 /// tasks, the desktop's own relay (its database and keys), music (favourites, own scores), your
-/// stuff, my own calendar events, your notes and the synced folders' state and kept copies.
-pub const PERSON_DIRS: &[&str] = &["profile", "orgs", "tasks", "relay", "music", "stuff", "calendar", "notes", "synced"];
+/// stuff, my own calendar events, your notes, the synced folders' state and kept copies, and your
+/// server's books before you publish them.
+pub const PERSON_DIRS: &[&str] = &["profile", "orgs", "tasks", "relay", "music", "stuff", "calendar", "notes", "synced", "books"];
 
 /// Is `name` beside config.json one of the person's own files or folders?
 fn is_person_entry(name: &str, is_dir: bool) -> bool {

@@ -41,6 +41,7 @@ const STORES: &[(&str, &str, &str, Kept)] = &[
     ("src/gui/stuff_store.rs", "config_path().with_file_name(\"stuff\")", "stuff", Kept::Dir),
     ("src/gui/calendar_mine.rs", "config_path().with_file_name(\"calendar\")", "calendar", Kept::Dir),
     ("src/gui/notes_store.rs", "config_path().with_file_name(\"notes\")", "notes", Kept::Dir),
+    ("src/gui/server_books.rs", "config_path().with_file_name(\"books\")", "books", Kept::Dir),
     ("src/engine/synced_folders.rs", "config_path().with_file_name(\"synced\")", "synced", Kept::Dir),
     ("src/gui/pages/host_node.rs", "dir.join(\"relay\").join(\"relay.db\")", "relay", Kept::Dir),
     ("src/gui/pages/music/mod.rs", ".join(\"music\").join(\"favourites.json\")", "music", Kept::Dir),

@@ -25,8 +25,8 @@ fn sample() -> Books {
     let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     let mut b: Books = serde_json::from_value(v["books"].clone()).unwrap();
     let back = |d: &mut String| {
-        if !d.is_empty() {
-            *d = format!("2025{}", &d[4..]);
+        if let Some((_, rest)) = d.split_once('-') {
+            *d = format!("2025-{rest}");
         }
     };
     for e in &mut b.entries {

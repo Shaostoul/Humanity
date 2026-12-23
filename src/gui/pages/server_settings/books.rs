@@ -283,8 +283,12 @@ fn due_now(ui: &mut egui::Ui, theme: &Theme, b: &Books, today: i64, ed: &mut Edi
                 ui.label(RichText::new(&i.paid_to_or_by).size(theme.font_size_body).strong().color(theme.text_primary()));
                 ui.label(RichText::new(&i.name).size(theme.font_size_body).color(theme.text_primary()));
                 ui.label(RichText::new(amount_words(&i.amount, &i.currency)).size(theme.font_size_body).strong().color(theme.text_primary()));
-                ui.label(RichText::new(tf("books.next_due", &[("day", &day_words(&i.next_due))])).size(theme.font_size_body).color(theme.text_secondary()));
-                let (word, hint) = if i.in_or_out == Way::Out { ("books_admin.paid", "books_admin.paid_hint") } else { ("books_admin.received", "books_admin.received_hint") };
+                let (when, word, hint) = if i.in_or_out == Way::Out {
+                    ("books.next_due", "books_admin.paid", "books_admin.paid_hint")
+                } else {
+                    ("books.next_in", "books_admin.received", "books_admin.received_hint")
+                };
+                ui.label(RichText::new(tf(when, &[("day", &day_words(&i.next_due))])).size(theme.font_size_body).color(theme.text_secondary()));
                 if widgets::Button::primary(t(word)).hint(hint).show(ui, theme) {
                     ed.picked = i.book.clone();
                     ed.form = Some(Form::Entry(paid_entry(i, "", today), true));
@@ -294,6 +298,7 @@ fn due_now(ui: &mut egui::Ui, theme: &Theme, b: &Books, today: i64, ed: &mut Edi
                     *press = Some(Edit::PassOver { id: i.id.clone() });
                 }
             });
+            ui.separator(); // On a phone a row's buttons fall below its words, close to the next row's.
         });
     }
     ui.add_space(theme.spacing_md);
@@ -516,6 +521,7 @@ fn written(ui: &mut egui::Ui, theme: &Theme, list: List, id: &str, seen: bool, m
                 *press = Some(Edit::TakeOut { list, id: id.to_string() });
             }
         });
+        ui.separator();
     });
 }
 
@@ -554,6 +560,38 @@ fn note_languages(ui: &mut egui::Ui, theme: &Theme, k: &mut Book) {
         }
     });
     ui.add_space(theme.spacing_xs);
+}
+
+/// The words of `list` (with commas between them) that `text` holds, whatever their capitals: whole words
+/// where a language writes spaces between them, anywhere in the text where it does not.
+fn watched<'a>(text: &str, list: &'a str) -> Vec<&'a str> {
+    let text = text.to_lowercase();
+    // Chinese and Japanese start past here: their words stand side by side.
+    let spaced = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() && c < '\u{2e80}');
+    let whole = |w: &str, at: usize| {
+        let (before, after) = (text[..at].chars().next_back(), text[at + w.len()..].chars().next());
+        !(spaced(before) && spaced(w.chars().next())) && !(spaced(after) && spaced(w.chars().next_back()))
+    };
+    list.split(',').map(str::trim).filter(|w| !w.is_empty() && text.match_indices(&w.to_lowercase()).any(|(at, found)| whole(found, at))).collect()
+}
+
+/// Says which words about a coin a reader may take for a promise, while they are being written
+/// (docs/reference/findings/2026-12-22-publishing-coin-income-and-a-coin-checker.md, "Words to leave
+/// out"). It is said, never enforced: the words are the owner's.
+fn watch<'a>(ui: &mut egui::Ui, theme: &Theme, texts: impl Iterator<Item = &'a str>) {
+    let mut found: Vec<&str> = Vec::new();
+    for text in texts {
+        for w in watched(text, t("books_admin.watch_words")) {
+            if !found.contains(&w) {
+                found.push(w);
+            }
+        }
+    }
+    if !found.is_empty() {
+        let words = tf("books_admin.watch_found", &[("words", &i18n::list_and(&found))]);
+        ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_body).color(theme.warning())).wrap());
+        ui.add_space(theme.spacing_xs);
+    }
 }
 
 /// The amount, its currency, and what it is in US dollars when it is in another.
@@ -634,7 +672,10 @@ fn form(ui: &mut egui::Ui, theme: &Theme, b: &Books, published: &Books, ed: &mut
                 if !k.coin.trim().is_empty() {
                     line(ui, theme, t("books_admin.coin_rules"));
                     line(ui, theme, t("books_admin.coin_words"));
+                    let texts = [k.title.as_str(), &k.note, &k.covers];
+                    watch(ui, theme, texts.into_iter().chain(k.note_in.values().map(String::as_str)));
                     ui.add_space(theme.spacing_xs);
+                    field(ui, theme, "books_admin.covers", &mut k.covers, rules::COVERS_MAX, "books_admin.covers_example", "books_admin.covers_hint");
                     field(ui, theme, "books_admin.complete_since", &mut k.complete_since, 10, "books_admin.day_example", "books_admin.complete_since_hint");
                 }
             }
@@ -655,9 +696,13 @@ fn form(ui: &mut egui::Ui, theme: &Theme, b: &Books, published: &Books, ed: &mut
                 field(ui, theme, "books_admin.link", &mut i.link, rules::LINK_MAX, "books_admin.link_example", "books_admin.link_hint");
             }
             Form::Entry(e, _) => {
+                let in_coin = b.books.iter().any(|k| k.id == e.book && !k.coin.is_empty());
                 field(ui, theme, "books_admin.day", &mut e.date, 10, "books_admin.day_example", "books_admin.day_hint");
                 if e.promotion {
                     field(ui, theme, "books_admin.promoted_in", &mut e.paid_to_or_by, rules::WHO_MAX, "books_admin.promoted_in_example", "books_admin.promoted_in_hint");
+                    // Said beside the box, not only when pointed at: once published, a name stays.
+                    line(ui, theme, t("books_admin.promoted_in_hint"));
+                    ui.add_space(theme.spacing_xs);
                     field(ui, theme, "books_admin.promotion_what", &mut e.name, rules::NAME_MAX, "books_admin.promotion_what_example", "books_admin.promotion_what_hint");
                     money_fields(ui, theme, &mut e.amount, &mut e.currency, &mut e.usd_then, "books_admin.usd_maybe");
                     field(ui, theme, "books_admin.post_link", &mut e.link, rules::LINK_MAX, "books_admin.link_example", "books_admin.post_link_hint");
@@ -665,12 +710,15 @@ fn form(ui: &mut egui::Ui, theme: &Theme, b: &Books, published: &Books, ed: &mut
                     line(ui, theme, t("books_admin.post_must_say"));
                     ui.add_space(theme.spacing_xs);
                 } else {
-                    let usd_label = if b.books.iter().any(|k| k.id == e.book && !k.coin.is_empty()) { "books_admin.usd_maybe" } else { "books_admin.usd_then" };
+                    let usd_label = if in_coin { "books_admin.usd_maybe" } else { "books_admin.usd_then" };
                     who_field(ui, theme, b, &e.book, e.in_or_out, &mut e.paid_to_or_by);
                     field(ui, theme, "books_admin.what_for", &mut e.name, rules::NAME_MAX, "books_admin.what_for_example", "books_admin.what_for_hint");
                     money_fields(ui, theme, &mut e.amount, &mut e.currency, &mut e.usd_then, usd_label);
                 }
                 field(ui, theme, "books_admin.entry_note", &mut e.note, rules::ENTRY_NOTE_MAX, "books_admin.entry_note_example", "books_admin.entry_note_hint");
+                if in_coin {
+                    watch(ui, theme, [e.name.as_str(), &e.note].into_iter());
+                }
             }
             Form::Trade(e) => {
                 field(ui, theme, "books_admin.day", &mut e.date, 10, "books_admin.day_example", "books_admin.day_hint");
@@ -678,6 +726,7 @@ fn form(ui: &mut egui::Ui, theme: &Theme, b: &Books, published: &Books, ed: &mut
                 money_fields(ui, theme, &mut e.amount, &mut e.currency, &mut e.usd_then, "books_admin.usd_maybe");
                 field(ui, theme, "books_admin.held_after", &mut e.held_after, 28, "books_admin.held_amount_example", "books_admin.held_after_hint");
                 field(ui, theme, "books_admin.entry_note", &mut e.note, rules::ENTRY_NOTE_MAX, "books_admin.entry_note_example", "books_admin.entry_note_hint");
+                watch(ui, theme, [e.note.as_str()].into_iter());
             }
             Form::Holding(h) => {
                 field(ui, theme, "books_admin.held_what", &mut h.what, rules::NAME_MAX, "books_admin.held_what_example", "books_admin.held_what_hint");
