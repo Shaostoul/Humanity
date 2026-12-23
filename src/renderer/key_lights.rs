@@ -204,10 +204,11 @@ pub fn sky_body_params(draws: &[BodyDraw], air: Option<&CameraAir>) -> Vec<(usiz
 
 /// What the shader's `body_sun()` returns for a fragment: the sky body's own
 /// sunlight when its material carries one, otherwise the camera's sun. The
-/// cloud deck (type 15) uses `params2` for its slab and a ship look (type 29,
-/// engine/zone_view.rs) for its pattern, so neither is ever a sky body.
+/// cloud deck (type 15) uses `params2` for its slab and every type over 24
+/// (hair, film, ship looks, models) for data of its own, so none of them is
+/// ever a sky body.
 pub fn celestial_sun_for(params2: [f32; 4], material_type: f32, camera_rgb: [f32; 3], camera_i: f32) -> ([f32; 3], f32) {
-    let own_data = (14.5..15.5).contains(&material_type) || (28.5..29.5).contains(&material_type);
+    let own_data = (14.5..15.5).contains(&material_type) || material_type >= 24.5;
     if params2[3] > 0.0 && !own_data {
         ([params2[0], params2[1], params2[2]], params2[3])
     } else {
@@ -439,6 +440,16 @@ mod sky_body_tests {
         // (2026-12-18).
         let hull = [1000.225, 1_200_012.0, 250_012.0, ((150u32 << 16) | (152 << 8) | 150) as f32];
         assert_eq!(celestial_sun_for(hull, 29.0, cam_rgb, cam_i), (cam_rgb, cam_i));
+        // Nor is what a model gives off (type 30, model_materials.rs): the watering box's lit bars
+        // made the noon sun on all of it cyan. Nor hair's cut and mean brightness (26), nor a
+        // tent film's haze and blur (27). BUG-NEW, 2026-12-23.
+        for (params2, material_type) in [([1.0, 0.25, 0.85, 1.0], 30.0), ([1.0, 1.0, 0.33, 0.2], 26.0), ([0.6, 0.8, 0.05, 0.3], 27.0)] {
+            assert_eq!(celestial_sun_for(params2, material_type, cam_rgb, cam_i), (cam_rgb, cam_i), "type {material_type}");
+        }
+        // The planets, moons and giants are drawn in types 0, 12 and 18 (world_load.rs), all of them read.
+        for t in [0.0, 12.0, 18.0] {
+            assert_eq!(celestial_sun_for([0.9, 0.8, 0.7, 2.5], t, cam_rgb, cam_i), ([0.9, 0.8, 0.7], 2.5), "type {t}");
+        }
     }
 
     /// Which drawn material gets which sun. From the ground: Earth's own
@@ -499,10 +510,10 @@ mod sky_body_tests {
         let shared = read("80-fragment-shared.wgsl");
         assert!(shared.contains("fn body_sun() -> vec4<f32>"), "80-fragment-shared.wgsl has no fn body_sun()");
         assert!(shared.contains("fn is_sky_body() -> bool"), "80-fragment-shared.wgsl has no fn is_sky_body()");
-        // The twin's rule: params2.w > 0 on anything but the cloud deck.
+        // The twin's rule: params2.w > 0 on anything but the cloud deck and the types over 24.
         let rule = shared.split("fn is_sky_body() -> bool").nth(1).unwrap_or("");
         let rule = &rule[..rule.find("\n}").unwrap_or(rule.len())];
-        assert!(rule.contains("material.params2.w > 0.0") && rule.contains("14.5") && rule.contains("15.5"), "is_sky_body: {rule}");
+        assert!(rule.contains("material.params2.w > 0.0") && rule.contains("t < 24.5") && rule.contains("14.5") && rule.contains("15.5"), "is_sky_body: {rule}");
         let tail = shared.split("fn frag_tail(").nth(1).expect("frag_tail");
         assert!(!tail.contains("camera.sun_color.rgb, camera.sun_direction.w"), "frag_tail still lights everything with the camera's sun");
         assert!(tail.contains("bsun.rgb, bsun.w"), "frag_tail does not light with body_sun()");

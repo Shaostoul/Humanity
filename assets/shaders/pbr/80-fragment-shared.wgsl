@@ -231,15 +231,16 @@ fn frag_prologue(in: VertexOutput) -> FragSetup {
 // scene; wrong for another body in the sky, which the Sun lights whatever the
 // hour here (the Moon was drawn black at night, its phase unseen). Such a
 // body's material carries its own sunlight in params2 (rgb, w = strength;
-// lib.rs from renderer::key_lights::sky_body_params). Every other material has
-// params2 zero, read as absent; the cloud deck (type 15) uses params2 for its
-// slab, and a ship look (type 29, engine/zone_view.rs) its pattern with the
-// second colour in w, so neither is ever a sky body (a ship look read as one
-// was lit by a "sun" of (1012, 12, 2.5): solid red, 2026-12-18). Rust twin:
-// key_lights::celestial_sun_for.
+// lib.rs from renderer::key_lights::sky_body_params). Zero is read as absent.
+// Every type over 24 keeps DATA OF ITS OWN there, and the cloud deck (type 15)
+// its slab, so none of those is ever a sky body: read as one, a ship look was
+// lit by a "sun" of (1012, 12, 2.5), solid red (2026-12-18), and a model with a
+// lit dial by the dial's own cyan (type 30), hair by its mean brightness (26)
+// and a tent's film by its blur (27; BUG-NEW). A new type that is a body in the
+// sky takes a number under 24. Rust twin: key_lights::celestial_sun_for.
 fn is_sky_body() -> bool {
     let t = material.params.z;
-    return material.params2.w > 0.0 && !(t >= 14.5 && t < 15.5) && !(t >= 28.5 && t < 29.5);
+    return material.params2.w > 0.0 && t < 24.5 && !(t >= 14.5 && t < 15.5);
 }
 
 // The sun this fragment is lit by: rgb, w = strength (2.5 at full day).
