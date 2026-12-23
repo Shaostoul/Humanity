@@ -356,6 +356,9 @@ pub(crate) struct EffectsRow {
     measure: Measure,
     burst_wait_s: f32,
     next_burst: usize,
+    /// The stand somebody looked at last, and the one that goes off next because they came to it.
+    seen: Option<usize>,
+    first: Option<usize>,
     /// The next stand a blow is shown on, and when.
     next_strike: usize,
     strike_wait_s: f32,
@@ -545,6 +548,7 @@ pub(crate) fn frame(state: &mut EngineState, dt: f32) {
     lay_out(state, street);
     asks(state);
     edits(state);
+    come_to(state);
     let turns = turns(state, eye);
     strikes(state, dt, &turns);
     bursts(state, dt, &turns);
@@ -676,6 +680,7 @@ fn next_part(state: &mut EngineState) {
     let row = &mut state.effects_row;
     row.part = row.more.as_ref().map_or(0, |m| (m.part + 1) % m.of);
     row.next_burst = 0;
+    row.first = None;
 }
 
 /// Show the part of the row an effect is in. Its place there, counted from the gate.
@@ -701,6 +706,7 @@ fn go_there(state: &mut EngineState, n: usize) {
     let eye = street.at(along[n] - way * 2.4, middle) + Vec3::Y * 1.7;
     let eye = state.home_frame().to_render(eye);
     crate::engine::home_plot::put_player_at(state, eye);
+    state.effects_row.seen = None;
     state.camera.yaw = if way > 0.0 { std::f32::consts::PI } else { 0.0 };
     state.camera.pitch = -0.15;
 }
@@ -738,6 +744,24 @@ fn whose_turn(showing: &[(usize, &str, f32)], looked_at: Option<&str>, near_m: f
     first.into_iter().find(|w| !w.is_empty()).unwrap_or_else(|| of(&|_| true))
 }
 
+/// Whose turn is next of those `waiting`: the stand somebody came to, once, then one after another.
+fn next_turn(waiting: &[usize], first: &mut Option<usize>, next: usize) -> usize {
+    match first.take_if(|f| waiting.contains(f)) {
+        Some(stand) => stand,
+        None => waiting[next % waiting.len()],
+    }
+}
+
+/// Somebody comes to another stand, walking or sent there: it goes off next, as soon as nothing flashes any more.
+fn come_to(state: &mut EngineState) {
+    let at = target(state).filter(|i| *i < state.effects_row.stands.len());
+    let row = &mut state.effects_row;
+    if at.is_some() && at != row.seen {
+        (row.seen, row.first) = (at, at);
+        (row.burst_wait_s, row.strike_wait_s) = (0.0, 0.0);
+    }
+}
+
 /// The stands whose turn it is now: of those that go off now and then, and those that are struck.
 fn turns(state: &EngineState, eye: Vec3) -> Vec<usize> {
     let row = &state.effects_row;
@@ -765,11 +789,13 @@ fn bursts(state: &mut EngineState, dt: f32, turns: &[usize]) {
     if waiting.is_empty() {
         return;
     }
-    let i = waiting[row.next_burst % waiting.len()];
+    let came_to = row.first;
+    let i = next_turn(&waiting, &mut row.first, row.next_burst);
     let s = &mut row.stands[i];
     match &mut s.plays {
         Plays::Particles(id) => {
             if !flash_guard::may_flash(still) {
+                row.first = came_to;
                 return;
             }
             state.particle_system.burst(*id);
@@ -789,15 +815,17 @@ fn strikes(state: &mut EngineState, dt: f32, turns: &[usize]) {
     let still = state.gui_state.prefs.settings.reduce_motion;
     let row = &mut state.effects_row;
     let Some(plan) = &row.plan else { return };
-    let theirs = || turns.iter().map(|i| &row.stands[*i]);
-    let struck: Vec<(PlayId, f32)> = theirs().filter_map(|s| if let Plays::File(Some(id)) = s.plays { Some((id, plan.hit_every_s(&s.effect))) } else { None }).filter(|s| s.1 > 0.0).collect();
+    let theirs = || turns.iter().map(|i| (*i, &row.stands[*i]));
+    let struck: Vec<(usize, PlayId, f32)> = theirs().filter_map(|(i, s)| if let Plays::File(Some(id)) = s.plays { Some((i, id, plan.hit_every_s(&s.effect))) } else { None }).filter(|s| s.2 > 0.0).collect();
     // Turn about with the bursts, when there are any.
-    let bursts_next = row.struck && theirs().any(|s| goes_off(&state.particle_system.defs, &state.effects.player, s));
+    let bursts_next = row.struck && theirs().any(|(_, s)| goes_off(&state.particle_system.defs, &state.effects.player, s));
     row.strike_wait_s -= dt;
     if row.strike_wait_s > 0.0 || bursts_next || struck.is_empty() || !flash_guard::is_quiet() || state.gui_state.world_dev.effects_row.stopped {
         return;
     }
-    let (id, every) = struck[row.next_strike % struck.len()];
+    let whose: Vec<usize> = struck.iter().map(|s| s.0).collect();
+    let i = next_turn(&whose, &mut row.first, row.next_strike);
+    let Some(&(_, id, every)) = struck.iter().find(|s| s.0 == i) else { return };
     let (sin, cos) = (row.next_strike as f32 * 2.4).sin_cos();
     state.effects.player.hit(id, Vec3::new(cos, 0.5, sin), still, &mut flash_guard::may);
     row.struck = true;

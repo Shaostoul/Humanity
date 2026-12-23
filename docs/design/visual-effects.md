@@ -110,7 +110,7 @@ Both, because each answers a different question:
   out are seen on that file's stand and opened from its panel, which says what else they are used in.
 - **Where the stands go is data**, and they show while Developer mode is on, so a player's street is a
   street. The home's and the street's own files stay as they are.
-- The bursts and the blows on the shields take turns: the effect you look at first, on each of its three stands,
+- The bursts and the blows on the shields take turns: the stand you come to goes off at once, then the effect you look at, on each of its three stands,
   then those by you (`burst_within_m`). Each waits until nothing flashes any more, so that it is seen whole
   (section 4).
 - **More effects than fit** (2026-12-23): no two stand closer than 0.9 m (`least_m`), and at that the street holds

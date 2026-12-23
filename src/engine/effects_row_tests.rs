@@ -129,6 +129,17 @@ fn the_effect_looked_at_takes_its_turn_first() {
     assert!(whose_turn(&[], Some("blast"), 5.0).is_empty());
 }
 
+/// THE STAND SOMEBODY COMES TO GOES OFF BEFORE THE OTHERS, once, and then they go on one after another; one that is
+/// not among those waiting (a steady one) changes nothing and is not forgotten either, for a blow may be its turn.
+#[test]
+fn the_stand_somebody_comes_to_goes_off_first() {
+    let mut first = Some(7);
+    let went: Vec<usize> = (0..4).map(|n| next_turn(&[6, 7, 8], &mut first, n)).collect();
+    assert_eq!((went, first), (vec![7, 7, 8, 6], None));
+    let mut first = Some(3);
+    assert_eq!((next_turn(&[6, 7], &mut first, 0), first), (6, Some(3)));
+}
+
 /// CALM IS LESS AND STRONG IS MORE, AS IT IS IS AS IT IS: every effect the game has, in the shipped
 /// rows. The middle row of an effect that fits its stand is the effect itself, exactly.
 /// Seen red 2026-12-22 with the row's amount not reaching the bursts: "explosion: calm bursts 300 of
