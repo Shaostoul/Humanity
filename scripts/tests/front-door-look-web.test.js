@@ -4,15 +4,18 @@
 //
 // What it proves, in a headless browser (it skips, saying so, where there is none; CI has one):
 //  1. The app's title screen (src/gui/pages/title.rs draw_hub) in its order and sizes: the name in the title
-//     size and the accent, the mission under it, the facts small, one button 300 wide in the heading size.
-//     Nothing on the page is bold, and its cards, buttons and boxes are the shared widgets.
-//  2. Start here, once pressed, shows its question right under the button with every goal, and a goal its answer.
+//     size and the accent, the mission under it, the facts small, then the search. Nothing on the page is bold, and its cards, buttons and
+//     boxes are the shared widgets.
+//  2. "What brought you here?" shows every goal at once, right under the search and over the menu, in the menu's
+//     columns, and a goal its answer. On a phone the choices are short but a finger's height each, and pressing
+//     one brings its answer into sight (2026-12-22, the operator: "Yeah, let's try that").
 //  3. A phone holds the page and the welcome step, whose name box does not cover its own Join button.
 //  4. A tile's hint is titled by the tile's name, not its two lines run together.
-//  5. The address united-humanity.us/#start opens the question, loaded fresh or typed with the page already open.
+//  5. The address united-humanity.us/#start stops at the question, loaded fresh or typed with the page already open.
 //
 // Seen red 2026-12-22 on the front door before it (HOS_WEB_DIR): 1 "the name comes first", 3 "the hint covers Join",
-// 4 "Grow foodOn a balcony or a doorstep", 5 (BUG-668) "typed with the page open: the question is open".
+// 4 "Grow foodOn a balcony or a doorstep", 5 (BUG-668) "typed with the page open: the question is open". And on the
+// front door with a button in front of the question: 2 "the choices show at once".
 
 'use strict';
 const test = require('node:test');
@@ -59,7 +62,7 @@ test('the title is the app\'s: its order, its sizes, nothing bold, the shared wi
     const ink = (v) => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
     const at = (s) => { const e = document.querySelector(s), c = getComputedStyle(e), r = e.getBoundingClientRect(); return { size: c.fontSize, ink: c.color, top: r.top, w: Math.round(r.width) }; };
     const out = {
-      name: at('.fd-brand'), mission: at('.fd-mission'), what: at('.fd-what'), facts: at('.fd-facts'), start: at('.fd-start'), h2: at('.fd-head h2'),
+      name: at('.fd-brand'), mission: at('.fd-mission'), what: at('.fd-what'), facts: at('.fd-facts'), search: at('#fd-q'), h2: at('.fd-head h2'),
       sizes: { title: px('--text-3xl'), body: px('--text-base'), small: px('--text-sm'), heading: px('--text-xl') }, inks: { accent: ink('--accent'), second: ink('--text-secondary'), muted: ink('--text-muted') },
       bold: [...document.querySelectorAll('main.fd *')].filter((e) => e.offsetWidth && parseInt(getComputedStyle(e).fontWeight, 10) > 400 && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())).map((e) => e.className),
       cards: [...document.querySelectorAll('.fd-tile')].every((e) => e.matches('.hos-card.clickable')), box: document.getElementById('fd-q').matches('.hos-text'),
@@ -68,20 +71,19 @@ test('the title is the app\'s: its order, its sizes, nothing bold, the shared wi
     probe.remove();
     return out;
   });
-  assert.ok(d.name.top < d.mission.top && d.mission.top < d.what.top && d.what.top < d.facts.top && d.facts.top < d.start.top, 'the name comes first: ' + JSON.stringify(d));
-  assert.deepEqual([d.name.size, d.mission.size, d.what.size, d.facts.size, d.start.size, d.h2.size], [d.sizes.title, d.sizes.body, d.sizes.body, d.sizes.small, d.sizes.heading, d.sizes.heading]);
+  assert.ok(d.name.top < d.mission.top && d.mission.top < d.what.top && d.what.top < d.facts.top && d.facts.top < d.search.top, 'the name comes first: ' + JSON.stringify(d));
+  assert.deepEqual([d.name.size, d.mission.size, d.what.size, d.facts.size, d.h2.size], [d.sizes.title, d.sizes.body, d.sizes.body, d.sizes.small, d.sizes.heading]);
   assert.deepEqual([d.name.ink, d.mission.ink, d.facts.ink], [d.inks.accent, d.inks.second, d.inks.muted]);
-  assert.equal(d.start.w, 300, 'as wide as Enter World');
   assert.deepEqual(d.bold, [], 'nothing bold');
   assert.ok(d.cards && d.box, 'the shared card and text box');
   assert.equal(d.plain, 0, 'every button is the shared one or a card');
 });
 
-test('Start here shows its question under the button, and a goal its answer; a tile\'s hint has its name', { skip }, async () => {
+test('the question shows its choices at once, under the search, and a goal its answer; a tile\'s hint has its name', { skip }, async () => {
   const d = await (await open(1280, 900))(async () => {
     const at = (s) => document.querySelector(s).getBoundingClientRect();
-    document.getElementById('fd-start').click();
-    const names = [...document.querySelectorAll('.fd-goal .fd-tile-name')].map((e) => e.textContent), order = at('#fd-start').bottom <= at('#start').top && at('#start').bottom <= at('#fd-menu').top;
+    const names = [...document.querySelectorAll('.fd-goal .fd-tile-name')].map((e) => e.textContent), order = at('#fd-q').bottom <= at('#start').top && at('#start').bottom <= at('#fd-menu').top;
+    const seen = [...document.querySelectorAll('.fd-goal')].filter((e) => e.getClientRects().length).length, edges = [at('.fd-goal').left, at('.fd-goal').right, at('#fd-menu .fd-tile').left, at('#fd-menu .fd-tile').right];
     const tile = document.querySelector('.fd-goal');
     tile.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }));
     tile.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: 200, clientY: 500 }));
@@ -89,30 +91,49 @@ test('Start here shows its question under the button, and a goal its answer; a t
     const sick = [...document.querySelectorAll('.fd-goal')].find((b) => b.dataset.goal === 'care');
     sick.click();
     const answer = document.getElementById('fd-answer');
-    return { names, order, tip, chosen: document.querySelectorAll('.fd-goal[aria-pressed="true"]').length, shown: answer.getClientRects().length > 0, open: !!answer.querySelector('a.hos-button.primary') };
+    return { names, order, seen, edges, tip, chosen: document.querySelectorAll('.fd-goal[aria-pressed="true"]').length, shown: answer.getClientRects().length > 0, open: !!answer.querySelector('a.hos-button.primary') };
   });
   assert.deepEqual(d.names, goals.map((g) => word(g.name)));
-  assert.ok(d.order, 'under the button, over the menu');
+  assert.equal(d.seen, goals.length, 'the choices show at once');
+  assert.ok(d.order, 'under the search, over the menu');
+  assert.deepEqual(d.edges.slice(0, 2), d.edges.slice(2), 'in the menu\'s columns');
   assert.equal(d.tip, word(goals[0].name), 'the hint is titled by the name');
   assert.ok(d.shown && d.open && d.chosen === 1, JSON.stringify(d));
 });
 
-test('the address /#start opens the question, its heading clear of the menu', { skip }, async () => {
+test('on a phone the choices are short, a finger\'s height each, and a press shows its answer', { skip }, async () => {
+  const run = await open(375, 812);
+  await run(() => localStorage.clear());
+  const d = await run(async () => {
+    await document.fonts.ready;
+    const goals = [...document.querySelectorAll('.fd-goal')], all = document.getElementById('fd-goals').getBoundingClientRect();
+    const before = { tall: Math.round(all.height), least: Math.min(...goals.map((e) => Math.round(e.getBoundingClientRect().height))), across: goals.filter((e) => e.getBoundingClientRect().top === goals[0].getBoundingClientRect().top).length, wide: document.documentElement.scrollWidth };
+    goals[0].click();
+    await new Promise((r) => setTimeout(r, 1200)); // the smooth scroll
+    const button = document.querySelector('#fd-answer .fd-open').getBoundingClientRect();
+    return Object.assign(before, { shown: document.elementFromPoint(button.left + 12, button.bottom - 4)?.closest('.fd-open') !== null && button.top > 0 && button.bottom < innerHeight, welcomed: !document.getElementById('fd-back').hidden });
+  });
+  assert.ok(d.tall <= 230, 'the seven choices take 212 px (446 in one column with their lines): ' + d.tall);
+  assert.ok(d.least >= 44 && d.across === 2 && d.wide <= 375, JSON.stringify(d));
+  assert.ok(d.shown, 'the answer is in sight after the press: ' + JSON.stringify(d));
+  assert.ok(!d.welcomed, 'a fresh choice is not welcomed back');
+});
+
+test('the address /#start stops at the question, its heading clear of the menu', { skip }, async () => {
   const look = async () => {
     await new Promise((r) => setTimeout(r, 1200)); // the smooth scroll
     const sec = document.getElementById('start'), nav = document.querySelector('.hub-nav').getBoundingClientRect(), h = document.getElementById('fd-start-h').getBoundingClientRect();
-    return { open: !sec.hidden && h.height > 0, clear: h.top >= nav.bottom && h.bottom <= innerHeight, goals: sec.querySelectorAll('.fd-goal').length, ring: getComputedStyle(sec).outlineStyle };
+    return { clear: h.top >= nav.bottom && h.bottom <= innerHeight, goals: sec.querySelectorAll('.fd-goal').length, ring: getComputedStyle(sec).outlineStyle };
   };
   for (const [w, tall] of [[1280, 900], [412, 915]]) {
-    await (await open(w, tall))(() => localStorage.clear()); // a goal another test chose would open it by itself
+    await (await open(w, tall))(() => localStorage.clear()); // a goal another test chose would show its answer
     const fresh = await (await open(w, tall, '/#start'))(look);
-    assert.ok(fresh.open && fresh.clear && fresh.goals === goals.length, w + ' loaded fresh: ' + JSON.stringify(fresh));
+    assert.ok(fresh.clear && fresh.goals === goals.length, w + ' loaded fresh: ' + JSON.stringify(fresh));
     assert.equal(fresh.ring, 'none', w + ': no focus ring round the whole question');
     const run = await open(w, tall);
-    assert.ok(!(await run(() => !document.getElementById('start').hidden)), w + ': shut until asked for');
+    assert.equal(await run(() => scrollY), 0, w + ': the page opens at its top');
     await run(() => { location.hash = '#start'; });
     const typed = await run(look);
-    assert.ok(typed.open, w + ' typed with the page open: the question is open');
     assert.ok(typed.clear, w + ' typed with the page open: ' + JSON.stringify(typed));
   }
 });

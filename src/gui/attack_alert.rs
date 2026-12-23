@@ -18,7 +18,8 @@
 //! Settings > Animations): Pulse red pulses the theme's danger token between bright and dark,
 //! Pulse yellow its warning token, Flash white blinks between the strong text token and danger,
 //! Solid (no motion) holds danger still, and so does every style with the Animations master switch
-//! Off. None (sound only) shows nothing. Speed is `attack_indicator_speed`.
+//! Off. None (sound only) shows nothing. Speed is `attack_indicator_speed`, and no speed takes a style
+//! past [`MOST_FLASHES_A_SECOND`].
 //!
 //! ONE CLOCK. Until BUG-569 the test button stamped the hit with egui's clock (seconds since the
 //! window opened) while the frame cleared it against the WORLD's clock (`GameTime.elapsed_seconds`,
@@ -61,6 +62,12 @@ pub fn settle(acting: &mut ActingArea) {
     }
 }
 
+/// The fastest any style may blink or pulse, whatever `attack_indicator_speed` says. Flashing more than
+/// three times in any one second can cause seizures in people with photosensitive epilepsy (the web's
+/// accessibility standard, WCAG 2.3.1), and 2.5 a second never puts a fourth flash inside a second. Until
+/// BUG-686, Flash white blinked 5.7 times a second at the speed the game ships with.
+pub const MOST_FLASHES_A_SECOND: f32 = 2.5;
+
 /// How the alert looks at one moment: its colour and how strong it is (the pulse's height, 0.55
 /// to 1; 1 for a style that holds still or blinks).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -92,12 +99,14 @@ pub fn look(theme: &Theme, time: f32) -> Option<Look> {
         return Some(still);
     }
     let speed = theme.attack_indicator_speed.max(0.0);
-    let wave = (time * 4.0 * speed).sin() * 0.5 + 0.5;
+    // How far a style turns in a second, held to the safe number of flashes.
+    let turn = |at_speed_1: f32| (at_speed_1 * speed).min(std::f32::consts::TAU * MOST_FLASHES_A_SECOND);
+    let wave = (time * turn(4.0)).sin() * 0.5 + 0.5;
     Some(match style {
         atk::PULSE_RED => Look { colour: theme.danger(), strength: 0.55 + 0.45 * wave },
         atk::PULSE_YELLOW => Look { colour: theme.warning(), strength: 0.55 + 0.45 * wave },
-        // A blink about six times a second at speed 1.
-        atk::FLASH_WHITE => Look { colour: if (time * 12.0 * speed).sin() > 0.0 { theme.text_strong() } else { theme.danger() }, strength: 1.0 },
+        // A blink about twice a second at speed 1.
+        atk::FLASH_WHITE => Look { colour: if (time * turn(12.0)).sin() > 0.0 { theme.text_strong() } else { theme.danger() }, strength: 1.0 },
         // Solid (no motion), and a style this build does not know.
         _ => still,
     })

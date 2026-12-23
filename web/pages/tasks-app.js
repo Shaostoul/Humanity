@@ -319,8 +319,8 @@ function renderCard(task) {
  * (src/gui/pages/tasks.rs, draw_suggestion), where they replaced a separate
  * "Learn by doing" side panel at the operator's request ("Shouldn't those be
  * cards in like the Todo section"). A step's tick is kept in this browser under
- * humanity_quest_progress, keyed "chain:step", the store the front door's Start here
- * reads too (pages/index-app.js).
+ * humanity_quest_progress, keyed "chain:step", the store the front door's choices
+ * read too (pages/index-app.js).
  *
  * "Add to my tasks" makes the chain one of My tasks in one click (2026-11-02,
  * docs/design/tasks.md), as the desktop app does: kept in this browser and sent

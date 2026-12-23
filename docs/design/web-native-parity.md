@@ -678,10 +678,10 @@ here and built in rungs, each checked side by side before the next: the app's sn
      cards, as on the desktop, whose own Onboarding page went the same way. What it had that Tasks did not was
      a visitor with no account: Tasks shows them the cards now, under the words that say My tasks need one,
      and keeps their ticks in the browser. The four paragraphs, the eight links and the second set of cards
-     are gone; the front door's Start here and Mission's Get oriented open Tasks.
+     are gone; the front door's "What brought you here?" and Mission's Get oriented open Tasks.
    - **The front door, 2026-12-22, website only.** `web/pages/index.html` is dressed as the app's title screen
      (`src/gui/pages/title.rs` `draw_hub`): the name first, in the title size and the accent, the mission under
-     it, the facts small, one 300-wide button in the heading size. Its menu tiles, goals, answer and welcome
+     it, the facts small (its one 300-wide button gave way to the choices it opened later the same day). Its menu tiles, goals, answer and welcome
      step are `.hos-card`, its buttons `.hos-button`, its boxes `.hos-text`, the emergency line `.hos-alert`.
      Differences, on purpose: the app's list of every page is not here, since the corners hold it and a newcomer
      needs eight doors, not 27; the app has no search or update cards on its title screen. Two hint faults it
