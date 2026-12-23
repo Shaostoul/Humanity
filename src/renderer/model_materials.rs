@@ -442,20 +442,23 @@ mod tests {
     #[test]
     fn a_leaf_sheet_keeps_its_cover_as_it_shrinks() {
         let (w, h) = (128u32, 64u32);
-        // Stalks one texel wide, three texels apart, waving: a quarter of the sheet.
-        let sheet: Vec<u8> = (0..w * h)
-            .flat_map(|i| if (i % w + (i / w) / 5) % 4 == 0 { [60, 160, 40, 255] } else { [0, 0, 0, 0] })
-            .collect();
+        // Bits of stalk one texel wide and five high, strewn over a sixth of the sheet.
+        let strewn = |x: u32, y: u32| {
+            let v = x.wrapping_mul(374_761_393).wrapping_add(y.wrapping_mul(668_265_263));
+            let v = (v ^ (v >> 13)).wrapping_mul(1_274_126_177);
+            (v ^ (v >> 16)) % 6 == 0
+        };
+        let sheet: Vec<u8> = (0..w * h).flat_map(|i| if strewn(i % w, i / w / 5) { [60, 160, 40, 255] } else { [0, 0, 0, 0] }).collect();
         let cover = |l: &[u8]| l.chunks_exact(4).filter(|t| t[3] as f32 >= LEAF_CUT * 255.0).count() as f32 / (l.len() / 4) as f32;
         let whole = cover(&sheet);
         let l = picture_levels(Picture { rgba: sheet, w, h });
         assert_eq!(l.levels.len(), 5, "128 x 64 down to 8 x 4");
         // What a plain average leaves of it, for the comparison the rescale is there for.
         let plain = halved(l.levels[0].clone(), w, h, |four| [0, 0, 0, mean(four, 3)]);
-        assert!(cover(&plain.levels[2]) < 0.05, "a plain average loses the leaves: {}", cover(&plain.levels[2]));
+        assert!(cover(&plain.levels[3]) < 0.05, "a plain average loses the leaves: {}", cover(&plain.levels[3]));
         for (i, level) in l.levels.iter().enumerate() {
             let c = cover(level);
-            assert!((c - whole).abs() <= 0.15 || (i > 0 && c >= whole), "copy {i} keeps the cover: {c} of {whole}");
+            assert!((c - whole).abs() <= 0.12, "copy {i} keeps the cover: {c} of {whole}");
             assert!(level.chunks_exact(4).filter(|t| t[3] >= 90).all(|t| t[..3] == [60, 160, 40]), "copy {i}: no black at a leaf's edge");
         }
     }
