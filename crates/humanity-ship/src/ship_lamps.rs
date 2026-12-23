@@ -397,6 +397,6 @@ mod tests {
         assert!(bad("id: \"trees\"", "id: \"beds\"").contains("twice"));
         assert!(bad("umol_a_joule: 2.8", "umol_a_joule: 0.0").contains("above 0"));
         assert!(bad("beam_deg: 4.0", "beam_deg: 120.0").contains("at most 90"));
-        assert!(bad("lamps_m2_a_home: Some(370.0), day: 1.0", "lamps_m2_a_home: Some(370.0), day: 1.5").contains("trees"));
+        assert!(bad("lamps_m2_a_home: Some(371.0), day: 1.0", "lamps_m2_a_home: Some(371.0), day: 1.5").contains("trees"));
     }
 }

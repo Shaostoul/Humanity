@@ -24,8 +24,8 @@
     //                    walk and work by, and too little for a plant to grow
     ground: [
         (id: "lawns_and_streets", lamps_m2_a_home: None, day: 1.0, least_lux: 400.0),
-        (id: "trees", lamps_m2_a_home: Some(370.0), day: 1.0, least_lux: 400.0),
-        (id: "beds", lamps_m2_a_home: Some(643.0), day: 1.0, least_lux: 400.0),
+        (id: "trees", lamps_m2_a_home: Some(371.0), day: 1.0, least_lux: 400.0),
+        (id: "beds", lamps_m2_a_home: Some(646.0), day: 1.0, least_lux: 400.0),
     ],
 
     // The light a lamp makes for its electricity: 2.8 micromoles of light a joule (master plan 3.18.1), and how many lux

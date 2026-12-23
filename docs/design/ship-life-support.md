@@ -974,7 +974,7 @@ still the small four-legged block every farm animal is drawn as, until [characte
 rung 5 gives each kind its own body.
 
 **What animals do to the ring's air: almost nothing.** The ring's 49,731 hens breathe out 5.6 t a day
-against the 701 t the plants catch. (The card on Colony says 282 t for the plants: what is left once they
+against the 700 t the plants catch. (The card on Colony says 282 t for the plants: what is left once they
 have burned some of it again themselves, 16.5 of the 40.9 kg a home in 12.3.) Methane is duller still:
 
 | Herd on one ring | Methane | After ten years with none removed | Explosive at 5% after |

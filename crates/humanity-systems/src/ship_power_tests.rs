@@ -60,7 +60,7 @@ fn the_ships_reactors_carry_every_home_at_full_power_and_a_floor_in_daylight() {
     let home_w: f64 = home.instances.iter().filter_map(|m| home.catalog.get(&m.machine)).map(|t| f64::from(t.electrical_load_watts())).sum();
     assert!((25_000.0..70_000.0).contains(&home_w), "a homestead with everything on draws {home_w} W, within its own 69 kW line");
     // Drying the ring's air by day, its scrubbers and its workshops, a home's share (power.js, master plan 1.24).
-    let ship_w = 8_200.0;
+    let ship_w = 8_100.0;
     let every_home = (plant.homes * (home_w + ship_w) / plant.watts_each).ceil();
     // Lamps for the day over a home's share of the floor (data/ship/lamps.ron; cooling.js, master plan 1.25), on
     // 38.35 km2 a ring, the herds' grass among it, beside an ordinary day's kilowatt at home.

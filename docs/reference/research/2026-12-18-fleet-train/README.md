@@ -82,6 +82,7 @@ The scripts sit beside this note; each runs with `node <file>.js` and prints eve
 | `open-end.js` | one disc a train: what the open end shows from a floor, the collector beside the bow and its beam, how close a ship can watch a planet (section 16) |
 | `stops.js` | the stops between two stars: how many, how long a recharge takes, what drifts within reach (section 17) |
 | `power.js` | the steel ship's reactors: how many, whether they fit, lamps instead of a star, the jump's recharge, the yard (section 18) |
+| `ship-data.js` | what `power.js`, `cooling.js` and `lamps.js` read from the game's own files: houses, garden plans, areas (section 20.2) |
 
 Marks: **(S)** a source, listed at the end; **(D)** derived by these scripts or the scripts they
 reuse; **(J)** a judgement, to be replaced by a source when one is found. Everything not marked
@@ -1178,6 +1179,26 @@ lawn's. Sections 14 to 20 above keep the figures of the day they were written. W
 | Every reactor's panels | 15.5 km2 | 15.1 km2 |
 | If the turbine falls as short as Oberhausen's | 78% of the floor lit | 76% |
 | Reactors a further ring adds for a week's stop | 14.7 | 15.2 |
+
+### 20.2 After the five houses (2026-12-23)
+
+The homesteads became five different houses the same day ([home-grid.md](../../../design/home-grid.md) section 13.3), with 1,320 m2 of grass and
+trees a home where there were 1,348. `ship-data.js` now reads the houses, the garden plans, how often each is dealt and the areas of
+`data/ship/air.ron` from the game's own files, so the three scripts follow the next change by themselves. It also mends one slip:
+`lamps.js` planted one bush too many in each trained row. What changed, all of it by less than 3%:
+
+| A ring | Before the five houses | With them |
+|---|---|---|
+| Drying the ring's air by day | 125 MW | 123 MW |
+| The ship's own machines, a home by day | 8.2 kW | 8.1 kW |
+| Everything on in every home | 689 MW | 686 MW |
+| An ordinary day | 92 MW | 91 MW |
+| Lamps over the beds, and over the trees and bushes, m2 a home | 643 and 370 | 646 and 371 |
+| Beds, trees and bushes lit | 12.2 reactors | 12.3 reactors |
+| Fruit trees and bushes in the open | 261,000 and 193,000 | 263,000 and 193,000 (the courtyard house has a fig tree) |
+| Carbon dioxide after one and four dim weeks end to end | 905 and 1,676 ppm | 892 and 1,636 ppm |
+
+Daylight by lamps on the whole floor still takes 28 of a ring's 34 reactors.
 
 ## 21. The bow mast, its mirror and the observatory (2026-12-23)
 

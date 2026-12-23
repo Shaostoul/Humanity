@@ -1170,10 +1170,10 @@ and then make only 27 to 31%.)
 | Weight | 170,000 t, at a guessed 5,000 t each with turbine and shield | 0.04% of a ring | yes |
 | Room | 4,000 m2 each (a guess) | 0.4% of the underside | yes |
 | Panels | 0.44 km2 each, about 670 m square, on the hull's outside and insulated from it | 15.1 of 38.7 km2, and the rooms' own heat takes 14.4 | yes |
-| An ordinary day near a star | 92 MW | a third of one reactor | the rest stand by |
-| Every machine in every home on at once | 689 MW | 3 of them | yes |
+| An ordinary day near a star | 91 MW | a third of one reactor | the rest stand by |
+| Every machine in every home on at once | 686 MW | 3 of them | yes |
 
-**The orchards.** 1.24 lit the garden beds and the greenhouses and nothing else. By the garden plans a ring has 261,000
+**The orchards.** 1.24 lit the garden beds and the greenhouses and nothing else. By the garden plans a ring has 263,000
 fruit trees and 193,000 fruit bushes in the open: 15 trees and 12 bushes at an average home, and the rest in the parks, the
 commons, the town square and the mall. At 400 lux, about 1% of the game's day, they would probably have lost their
 fruit: 5 or 10 days under 92% shade made whole young apple trees drop all of theirs, when it came 18 to 28 days after
@@ -1183,7 +1183,7 @@ beds: thirteen reactors keep the beds, the greenhouses and every fruit tree and 
 
 **The lawns** would have had a month of it, because the way to a neighbouring star has four stops in a row (1.23). In one
 trial of tall fescue kept under a cover, every plot lived through two weeks, 2 of 3 through four, and none through six. Meanwhile the ring's air would have gone from about 400 ppm of carbon dioxide to about 900
-after one week and 1,700 after four, stuffy but under the 3,700 where headaches start.
+after one week and 1,600 after four, stuffy but under the 3,700 where headaches start.
 
 **What was weighed for the hull itself:**
 
