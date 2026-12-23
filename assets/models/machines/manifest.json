@@ -1,6 +1,48 @@
 {
   "_comment": "Written by scripts/blender/build.js (just blender-models): what each model here was made from and what came out. Never edited by hand.",
   "models": {
+    "kitchen_sink": {
+      "script": "053939d23edfa562",
+      "triangles": 5472,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.6,
+        1.119,
+        0.509
+      ],
+      "row_size_m": [
+        0.6,
+        1.12,
+        0.5
+      ],
+      "blender": "5.3.1",
+      "bytes": 471408
+    },
+    "shower": {
+      "script": "0de7a83c8368a919",
+      "triangles": 10620,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.9,
+        2.097,
+        0.925
+      ],
+      "row_size_m": [
+        0.9,
+        2.1,
+        0.9
+      ],
+      "blender": "5.3.1",
+      "bytes": 662148
+    },
     "washer": {
       "script": "bf8d457a120ab243",
       "triangles": 9948,
@@ -22,6 +64,28 @@
       ],
       "blender": "5.3.1",
       "bytes": 592828
+    },
+    "water_heater": {
+      "script": "f131497b991c1335",
+      "triangles": 10144,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "glow",
+        "orm"
+      ],
+      "size_m": [
+        0.464,
+        1.56,
+        0.466
+      ],
+      "row_size_m": [
+        0.46,
+        1.56,
+        0.46
+      ],
+      "blender": "5.3.1",
+      "bytes": 611148
     }
   }
 }
