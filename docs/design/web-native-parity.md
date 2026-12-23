@@ -48,7 +48,7 @@ On purpose (the web is richer where the DOM allows, or the feature is web only):
 - A row shows the sender's role badge and the signature check (✓) after the name; native shows neither in the row.
 - A date line between days and "N earlier messages"; native has neither (its pill's full time carries the date).
 - Threads (a reply count under a message and the thread panel) are web only.
-- The composer's + (command palette) is web only, and its bottom keeps room for the site footer's tab.
+- The composer's + (command palette) is web only, and its bottom keeps room for the site footer's tab (on a phone only where the tab reaches up over the page, with the warning strip muted: `--hos-tab-over`, `web/shared/shell.js`).
 - Pin for me (a personal pin kept in this browser) is web only.
 - On a touch screen a tap shows the row's action bar; native has no touch.
 

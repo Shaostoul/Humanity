@@ -11119,3 +11119,22 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: a game that joins works the ring's air out from before the first hole, quarter hour by quarter hour, up to ten years back. Each quarter hour added up every hole and every failure again, though nothing had changed since the last. 256 holes of ten years or more took 70 seconds, and 256 failures 8 (`ShipAirModel::run`, `crates/humanity-systems/src/ship_air.rs`). A game also took four times as many failures as a server of ours keeps, and a hole could carry any number of clock speeds.
 - **Fix**: what the holes draw, and what still works, are worked out again only when one of them changes or the pressure moves. The most that is taken of each is one number for server and game (`MOST_HOLES`, `MOST_SPEEDS` in `sealing.rs`, `MOST_EVENTS` in `ship_air.rs`). The longest lists over two years now take 0.6 seconds, and the air comes out the same to the last digit.
 - **Tests**: `a_long_holed_ring_is_worked_out_quickly` and `a_game_takes_no_longer_a_list_than_a_server_keeps`, both seen failing first, and `one_long_catch_up_is_the_same_as_many_short_ones` (`crates/humanity-systems/src/ship_air_tests.rs`).
+
+## BUG-694: three danger sentences in four still found no help (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found**: after BUG-692, by the session that writes the Chinese words: "my son tried suicide and is not breathing" opened
+  "Mental Health Under Strain", not first aid. Then two fresh Claude agents wrote 161 sentences of danger each without seeing the
+  rows, and 44 and 41 of them opened a right guide. "I took too many tablets", "can't wake my boyfriend up" and "face
+  drooping on one side" found nothing.
+- **Cause**: wanting to die was the first row, and the first row that fits decides. A line was one phrase, word for word, and people
+  write a danger in too many ways for that.
+- **Fix**: what cannot wait a minute stands first. A line of `alone` (`data/front_door/search_words.json`) may say many sentences:
+  `...` for any words, a/b for either, `someone` for any person of `people`; apostrophes do not count
+  (`web/shared/plain-words.js`, `crates/humanity-core/src/plain_words.rs`). New rows: drowning, heart attack, stroke, allergy, poison,
+  carbon monoxide, a smell of gas, electric shock, a blow to the head, burns, seizures. Of a third agent's 161, 131 opened a right
+  guide before anyone had looked at them, and 1 of its 150 everyday searches set a danger off.
+- **Also**: on the homepage a how-to that was only planned ("Stop heavy bleeding until help arrives") stood above the guide that
+  is written; the Library's guides now come first (7e).
+- **Held by**: `tests/fixtures/danger-search-cases.json`, the three agents' sentences, in `scripts/tests/front-door-web.test.js` 7d
+  and `plain_words.rs` `a_person_in_danger_is_understood_in_many_words`.
+- **Not covered**: no guide speaks of asthma or of grief.
