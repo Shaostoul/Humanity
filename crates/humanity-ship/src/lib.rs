@@ -120,9 +120,12 @@ pub mod drums;
 /// data/ship/looks.ron: how each material of the generated ships is drawn in the zone view's
 /// materials look (goal 2, 2026-12-18: welded plates, glass panes, grass and soil, water).
 pub mod ship_looks;
+/// data/ship/street_lamps.ron: the lamps along every street of a ring (ship generator rung 3g).
+pub mod street_lamps;
+/// data/ship/pasture_fence.ron: the fence and gates round the herds' grass (docs/design/ship-animals.md, rung 3).
+pub mod pasture_fence;
 /// data/ship/sunline.ron: the generated ship's own light, one shared day from each ring's axis
 /// (master plan 3.2 and 3.13; ship generator rung 3).
-pub mod street_lamps;
 pub mod sunline;
 /// data/ship/lamps.ron: the lamps at a stop between two stars, and what goes dim first when power is short
 /// (docs/design/ship-lamps.md).

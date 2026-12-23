@@ -37,11 +37,13 @@
 //! ship-generator.md, rung 1.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use glam::{DVec3, Quat, Vec3};
 use humanity_core::surface_patches::{PatchCache, PatchKey};
 use humanity_ship::drums::Drums;
+use humanity_ship::pasture_fence::PastureFence;
 use humanity_ship::plot_copies::Reach;
 use humanity_ship::edge_walls::Deck;
 use humanity_ship::ring_shade::{lit_by, FarShare, Ring, RoofGlass};
@@ -55,6 +57,7 @@ use humanity_ship::street_lamps::StreetLamps;
 use humanity_ship::sunline::Sunline;
 
 use crate::engine::far_plots;
+use crate::engine::pasture::Fences;
 use crate::engine::state::EngineState;
 use crate::gui::areas::world::{ZoneLook, ZoneView};
 use crate::renderer::mesh::Mesh;
@@ -247,6 +250,9 @@ struct World {
     /// data/ship/street_lamps.ron, or why it did not read (the streets are then dark, and the log says why
     /// once a read).
     lamps: Result<StreetLamps, String>,
+    /// The fence round the herds' grass and where it stands on each ring, or why data/ship/pasture_fence.ron did not
+    /// read (the grass is then open, and the log says why once a read).
+    fence: Result<Arc<Fences>, String>,
     /// The strips of lamps under the roof's bars, as they look while the ship stands between the stars
     /// (data/ship/lamps.ron), or why the file did not read (the bars are then dark there).
     strip: Result<Strip, String>,
@@ -505,7 +511,7 @@ fn files_stamp(data_dir: &std::path::Path) -> u64 {
             }
         }
     };
-    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::sunline::SUNLINE_FILE, humanity_ship::street_lamps::STREET_LAMPS_FILE, humanity_ship::ship_lamps::SHIP_LAMPS_FILE] {
+    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::sunline::SUNLINE_FILE, humanity_ship::street_lamps::STREET_LAMPS_FILE, humanity_ship::ship_lamps::SHIP_LAMPS_FILE, ship_gen::SECTIONS_FILE, humanity_ship::pasture_fence::PASTURE_FENCE_FILE] {
         note(&data_dir.join(rel));
     }
     if let Ok(entries) = std::fs::read_dir(data_dir.join(ship_gen::ORDERS_DIR)) {
@@ -569,6 +575,10 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
     let lamps = StreetLamps::load(data_dir).and_then(|l| plan.rings.iter().try_for_each(|r| l.fits(&r.grid)).map(|()| l));
     if let Err(why) = &lamps {
         log::warn!("zone view: the streets have no lamps: {why}");
+    }
+    let fence = PastureFence::load(data_dir).map(|f| Arc::new(Fences::new(&f, &plan, &data.rules, at, |l| far_plots::from_afar(looks.of(l)))));
+    if let Err(why) = &fence {
+        log::warn!("zone view: the herds' grass has no fence: {why}");
     }
     let glass_of = |role: &str| drums.face_material(role, 0.0, "", Face::Inner).0;
     let bars = plan
@@ -641,7 +651,7 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
         ships.push((plan.order_id.clone(), DVec3::new(at.x + (x0 + x1) / 2.0, at.y, at.z), r));
     }
     let aboard_box = aboard.unwrap_or((glam::Vec3::ZERO, glam::Vec3::ZERO));
-    Ok(World { shell, drums, kinds: data.kinds, looks, surface_material, aboard_box, ships, rings, bars, arches, sunline, lamps, strip })
+    Ok(World { shell, drums, kinds: data.kinds, looks, surface_material, aboard_box, ships, rings, bars, arches, sunline, lamps, fence, strip })
 }
 
 impl ZoneViewState {
@@ -660,6 +670,11 @@ impl ZoneViewState {
         let l = w.lamps.as_ref().ok()?.clone();
         let paint = far_plots::from_afar(w.looks.of(&l.post.look));
         Some((l, paint, w.rings.iter().map(|r| (DVec3::new(r.x0, r.axis_y, r.axis_z), r.grid.clone())).collect()))
+    }
+
+    /// The fence round the herds' grass; None while there is no ship or its file did not read.
+    pub(crate) fn world_fence(&self) -> Option<Arc<Fences>> {
+        self.loaded.as_ref()?.result.as_ref().ok()?.fence.as_ref().ok().cloned()
     }
 
     /// Let every mesh go (switched off, or the shell changed with reuse off).

@@ -386,6 +386,8 @@ pub mod zone_view;
 pub mod far_plots;
 /// The homes that stand on the ship's far plots, over those pictures (ship generator rung 3c).
 pub mod plot_copies;
+/// The fence round the pasture belt (docs/design/ship-animals.md, rung 3).
+pub mod pasture;
 /// The walls under the edges of the flat places on the ring's curved deck, and the verges between them.
 pub mod ring_edges;
 pub mod frame_build_ghosts;
