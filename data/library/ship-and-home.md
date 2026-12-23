@@ -47,7 +47,9 @@ Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
   down to it. Beside its roller door stands **the refuge**, a small steel room for a solar storm or
   for the day the ring loses its air. Its walls, its door and its window are in the same file, marked
   `THE REFUGE`; a door with `auto_open: false` and `control_panel: true`, like the refuge's, opens only
-  when you press E at it, and a `swing` door like that turns the same way for everyone.
+  when you press E at it, and a `swing` door like that turns the same way for everyone. What its valve,
+  its canisters and its oxygen do is `data/ship/refuge.ron`; the game finds the room by its
+  `room_type: Some("refuge")`, and takes the air it holds from its walls and its ceiling.
 - **A shaft through the ship's deck** (a lift's, a stair's) needs no hole drawn: put walls round it that
   start under the deck and end over it (the deck is 5 metres deep under your plot's floor), each corner
   meeting the next, and the deck opens inside them within a second. A side left open keeps the deck whole.
@@ -67,7 +69,7 @@ Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
   numbers](/library#tuning-numbers).
 - **What a hole in the ship opens into** is `data/ship/parts.ron`: the hangar halls and works strips under
   the homes, and what lets the ring's air down into one that is losing its own. How big each is comes from
-  the ship's plan. Nothing in the game makes a hole yet.
+  the ship's plan. So far only a server's owner can make a hole, as a drill.
 
 The full technical description, for the curious, is
 [Home and ship structure](https://github.com/Shaostoul/Humanity/blob/main/docs/design/home-and-ship-structure.md).

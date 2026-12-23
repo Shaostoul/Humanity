@@ -65,6 +65,18 @@ pub(crate) fn run(state: &mut EngineState) {
                 }
             }
         }
+        // The sparks of somebody grinding or welding a broken door (engine/attack_jobs.rs).
+        let sparks = crate::engine::attack_jobs::sparks(state);
+        match (state.particle_system.emitter_by_type_mut("welding"), sparks) {
+            (Some(e), at) => {
+                e.active = at.is_some();
+                e.position = at.unwrap_or(e.position);
+            }
+            (None, Some(at)) => {
+                let _ = state.particle_system.spawn("welding", at);
+            }
+            (None, None) => {}
+        }
         // Space dust: a sparse world-anchored mote field ahead
         // of the camera so motion reads against black space.
         let want_dust =

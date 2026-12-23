@@ -242,6 +242,13 @@ impl System for AtmosphereSystem {
 
         // The home's air is run by ship life support in the farming tick (`systems::life_support`), which
         // writes it into the HomeAir space.
+        // Its walls hold no pressure of their own (docs/design/ship-life-support.md 13.4): the house stands inside its
+        // ring and is at the ring's, whatever a hole has made of that. With no ship it stays as it is.
+        if let Some(ring) = crate::ship_air::ring_air(data, crate::ship_air::HOME_RING) {
+            for (_, space) in world.query_mut::<(&HomeAir, &mut EnclosedSpace)>() {
+                space.atmosphere.pressure_atm = ring.pressure_kpa / humanity_core::ecs::components::SEA_LEVEL_KPA;
+            }
+        }
         for space in world.query_mut::<&mut EnclosedSpace>() {
             Self::evaluate_atmosphere(&mut space.atmosphere, data);
         }
@@ -332,6 +339,30 @@ mod tests {
         assert!((s.o2_pct - 21.0).abs() < 1.0, "home O2 ~21%, got {}", s.o2_pct);
         assert!((s.pressure_atm - 1.0).abs() < 0.01, "1 atm, got {}", s.pressure_atm);
         assert!(s.breathable, "Earth-like home air is breathable");
+    }
+
+    /// THE HOUSE IS AT ITS RING'S PRESSURE (2026-12-22, docs/design/ship-life-support.md 13.4): with two fifths of the
+    /// ring's air gone through a hole its own is thin as on a high mountain, and with three quarters gone nobody can go on
+    /// breathing it, though it still reads 21% oxygen. Seen red 2026-12-23 with the house at a pressure of its own:
+    /// "AirStatus { o2_pct: 21.0, co2_pct: 0.04, pressure_atm: 1.0, temp_c: 19.850006, breathable: true }".
+    #[test]
+    fn the_home_is_at_its_rings_pressure() {
+        use crate::ship_air::{self, ShipAir, ShipAirModel};
+        let mut data = DataStore::new();
+        ship_air::register(&mut data);
+        data.insert("air_status", std::sync::Mutex::new(AirStatus::default()));
+        data.insert(ship_air::MODEL_KEY, ShipAirModel::load(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the ship's air"));
+        data.insert("game_time", std::sync::Mutex::new(crate::time::GameTime::default()));
+        let mut world = hecs::World::new();
+        world.spawn((HomeAir::default(), EnclosedSpace::new_sealed(14_000.0)));
+        ship_air::ShipAirSystem.tick(&mut world, 0.02, &data);
+        for (missing_kpa, breathable) in [(75.0, false), (40.0, true)] {
+            data.get::<std::sync::Mutex<ShipAir>>(ship_air::STATE_KEY).unwrap().lock().unwrap().rings[ship_air::HOME_RING].missing_kpa = missing_kpa;
+            AtmosphereSystem::new().tick(&mut world, 1.0, &data);
+            let s = *data.get::<std::sync::Mutex<AirStatus>>("air_status").unwrap().lock().unwrap();
+            let left = (101.325 - missing_kpa as f32) / 101.325;
+            assert!((s.pressure_atm - left).abs() < 0.001 && s.o2_pct > 20.0 && s.breathable == breathable, "{s:?}");
+        }
     }
 
     /// A HELD world still shows the home's air (BUG-551, 2026-12-18): with the app open and the world

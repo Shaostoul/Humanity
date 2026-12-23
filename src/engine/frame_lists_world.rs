@@ -136,9 +136,12 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                 &humanity_core::ecs::components::Creature,
                 &humanity_core::ecs::components::Transform,
                 Option<&humanity_core::ecs::components::Dead>,
+                Option<&humanity_systems::ai::Raider>,
             )>()
             .iter()
-            .map(|(c, tf, dead)| {
+            // Crew playing the attackers in a drill are drawn with the people (engine/animation.rs).
+            .filter(|(.., raider)| raider.is_none())
+            .map(|(c, tf, dead, _)| {
                 (tf.position, tf.rotation, c.body_side, c.tint, dead.is_some())
             })
             .collect();

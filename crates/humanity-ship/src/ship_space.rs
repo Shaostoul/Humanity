@@ -171,6 +171,23 @@ pub fn air_top(body: &HomeStructure) -> f32 {
     pieces.chain(slabs).chain(upper_rooms).fold(body.height, f32::max)
 }
 
+/// The refuge in a pod standing at `o`: the room, the slab over it and the one door in its walls.
+fn refuge_of(pod: &HomeStructure, o: Vec3) -> Option<Refuge> {
+    let r = pod.zones.iter().find(|z| z.room_type.as_deref() == Some("refuge"))?;
+    let (lo, size) = (Vec3::from(r.origin), Vec3::from(r.size));
+    let mid = lo + size * 0.5;
+    let high = pod.floors.iter().find(|f| f.contains(mid.x, mid.z)).map_or(size.y, |f| f.underside() - lo.y);
+    let door = crate::door_panels::panel_placements(pod)
+        .into_iter()
+        .find(|p| !p.is_window && (p.center.x - mid.x).abs() <= size.x * 0.5 + 0.3 && (p.center.z - mid.z).abs() <= size.z * 0.5 + 0.3)?;
+    Some(Refuge {
+        room: (o + lo, o + lo + Vec3::new(size.x, high, size.z)),
+        m3: f64::from(size.x) * f64::from(size.z) * f64::from(high),
+        door: o + door.center,
+        door_m2: f64::from(door.size.x) * f64::from(door.size.y),
+    })
+}
+
 /// The ship's air spaces as this game sees them (`ShipStructure::air_spaces`).
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct AirSpaces {
@@ -185,6 +202,20 @@ pub struct AirSpaces {
     /// the home's own (a neighbour's home, which this game does not simulate: its air is part of
     /// the ship's as far as anyone here can tell).
     pub shared: Vec<Aabb>,
+    /// The refuge at the foot of the home's lift; none with the home put away.
+    pub refuge: Option<Refuge>,
+}
+
+/// The refuge of a home's pod (data/ship/home_pod.ron, the room of type "refuge"), in ship metres: a steel room
+/// with air of its own (`humanity_systems::sealing::refuge`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Refuge {
+    pub room: Aabb,
+    /// The air it holds, under its ceiling, cubic metres.
+    pub m3: f64,
+    /// Its door, where the shut leaf's foot stands in the middle, and how big the doorway is.
+    pub door: Vec3,
+    pub door_m2: f64,
 }
 
 /// Whose air a point breathes.
@@ -273,6 +304,7 @@ impl ShipStructure {
                 spaces.shared.push(b);
             }
         }
+        spaces.refuge = self.home_pod_index().and_then(|zi| refuge_of(&self.zones[zi].body, self.zones[zi].origin_vec()));
         spaces.shared.extend(self.corridors.iter().filter_map(|c| self.corridor_geometry(c).ok()).map(|g| tube_box(&g)));
         for p in self.plots.iter().filter(|p| own_plot.as_deref() != Some(p.id.as_str())) {
             spaces.shared.push(p.aabb());

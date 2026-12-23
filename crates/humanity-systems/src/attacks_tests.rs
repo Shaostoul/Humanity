@@ -8,6 +8,7 @@
 use super::*;
 use crate::ai::{AISystem, CreatureGround, PLAYER_FEET_KEY};
 use crate::combat::damage::DamageEvent;
+use humanity_core::ecs::components::Wallet;
 use humanity_ship::crowd_nav::{CrowdParams, FloorRect};
 use humanity_ship::wall_collision::WallSegment;
 
@@ -23,7 +24,8 @@ fn schedule() -> Schedule {
     Schedule::from_ron(
         br#"(
         first_after_h: 10.0,
-        levels: { few: (share: 0.5, every_h: (16.0, 28.0)), normal: (share: 0.9, every_h: (5.0, 10.0)) },
+        drill: (first_after_h: 1000.0, warning_s: 10.0, out_s: 30.0),
+        levels: { drills: (share: 0.5, every_h: (8.0, 14.0)), few: (share: 0.5, every_h: (16.0, 28.0)), normal: (share: 0.9, every_h: (5.0, 10.0)) },
         attacks: [(
             id: "test", species: "hive_drone", way: "shop", weight: 1.0, most: 6, sign: "attack.sign.yard_crate", wants: "attack.wants.food",
             warning_s: 20.0, approach_s: 30.0, breach_s: 60.0, inside_s: 60.0, take_s: 5.0, retreat_s: 30.0, notice_m: 8.0,
@@ -42,12 +44,37 @@ fn ways(strength: f32) -> Ways {
             door: (7.5, WALL_Z),
             also_shut: vec![],
             outside: (7.5, 4.3),
+            inside: (7.5, 5.8),
             from: (1.0, 1.0),
             goal: (2.0, 8.5),
             strength,
             mend_min: 30.0,
+            seats: vec![(4.0, 9.0), (5.0, 9.0), (6.0, 9.0)],
+            hurt_place: "attack.place.food_hall".into(),
         }],
     }
+}
+
+fn jobs() -> attack_jobs::Jobs {
+    attack_jobs::Jobs::from_ron(
+        br#"(
+        helped_pays: 25,
+        hurt_most: 3,
+        medic_min: 15.0,
+        hurts: [(id: "bleeding", says: "attack.hurt.bleeding", worst: 3), (id: "bite", says: "attack.hurt.bite", worst: 2)],
+        jobs: [
+            (id: "first_aid", does: Treat(forgiving, ["bleeding", "bite"]), work_s: 5.0, what: "w", why: "w", practice: "care_work.first_aid", pays: 5, sound: none),
+            (id: "press", does: Treat(realistic, ["bleeding"]), work_s: 5.0, what: "w", why: "w", practice: "care_work.first_aid", sound: none),
+            (id: "dress", does: Treat(realistic, ["bleeding"]), work_s: 5.0, what: "w", why: "w", practice: "care_work.first_aid", pays: 5, sound: none),
+            (id: "wash", does: Treat(realistic, ["bite"]), work_s: 5.0, what: "w", why: "w", practice: "care_work.first_aid", pays: 5, sound: none),
+            (id: "brace", does: Brace(adds: 120.0, most: 8), work_s: 10.0, what: "w", why: "w", did: "attack.job.brace_did", practice: "door_work.brace", sound: hammer),
+            (id: "patch", does: Mend(forgiving), work_s: 15.0, what: "w", why: "w", practice: "door_work.weld", pays: 15, sound: none),
+            (id: "clean", does: Mend(realistic), work_s: 5.0, what: "w", why: "w", practice: "door_work.clean", sound: none),
+            (id: "weld", does: Mend(realistic), work_s: 5.0, what: "w", why: "w", practice: "door_work.weld", pays: 15, sound: none),
+        ],
+    )"#,
+    )
+    .expect("the test's jobs read")
 }
 
 struct Scene {
@@ -68,12 +95,16 @@ impl Scene {
         data.insert(sim_seed::SLOT, 7u64);
         data.insert(SCHEDULE_KEY, schedule());
         data.insert(WAYS_KEY, ways(strength));
-        data.insert(AttackGround::KEY, AttackGround { level, aboard: true, places: BTreeMap::from([("mall".to_string(), Vec3::ZERO)]) });
+        data.insert(attack_jobs::KEY, jobs());
+        data.insert(attack_jobs::CREW_KEY, ["Ada", "Ben", "Cho", "Dov", "Eve"].map(String::from).to_vec());
+        data.insert("skill_registry", crate::skills::shipped_for_tests());
+        data.insert("xp_grants", Mutex::new(Vec::<crate::skills::SkillXPEvent>::new()));
+        data.insert(AttackGround::KEY, AttackGround { level, fighting: Fighting::Forgiving, aboard: true, feet: None, places: BTreeMap::from([("mall".to_string(), Vec3::ZERO)]) });
         data.insert(PLAYER_FEET_KEY, Vec3::new(500.0, 0.0, 500.0));
         register(&mut data);
         let mut world = hecs::World::new();
         // Strong, so several come.
-        world.spawn((Controllable, Transform::default(), Health { current: 2500.0, max: 2500.0 }));
+        world.spawn((Controllable, Transform::default(), Health { current: 2500.0, max: 2500.0 }, Wallet { credits: 100 }));
         Scene { world, data, attacks: AttackSystem::default(), ai: AISystem::new() }
     }
 
@@ -140,6 +171,40 @@ impl Scene {
             t += DT;
         }
         t
+    }
+
+    /// The Use key at the door.
+    fn press(&mut self) -> bool {
+        self.press_at(Target::Door("shop".into()))
+    }
+
+    fn press_at(&mut self, target: Target) -> bool {
+        let (w, j) = (self.data.get::<Ways>(WAYS_KEY).unwrap(), self.data.get::<attack_jobs::Jobs>(attack_jobs::KEY).unwrap());
+        let mode = self.data.get::<AttackGround>(AttackGround::KEY).unwrap().fighting;
+        self.now(|a| attack_jobs::start(a, j, w, &target, mode))
+    }
+
+    /// Step until the work under way is done.
+    fn work_done(&mut self) {
+        let mut t = 0.0;
+        while self.now(|a| a.work.is_some()) {
+            self.tick();
+            t += DT;
+            assert!(t < 20.0, "the work never ends: {:?}", self.now(|a| a.work.clone()));
+        }
+    }
+
+    fn hurt(&self) -> Vec<Hurt> {
+        self.now(|a| a.hurt.clone())
+    }
+
+    fn credits(&self) -> i64 {
+        self.world.query::<&Wallet>().iter().map(|w| w.credits).sum()
+    }
+
+    /// The skills practised so far.
+    fn practised(&self) -> Vec<String> {
+        self.data.get::<Mutex<Vec<crate::skills::SkillXPEvent>>>("xp_grants").unwrap().lock().unwrap().iter().map(|g| g.skill_id.clone()).collect()
     }
 
     fn creatures(&self) -> usize {
@@ -225,7 +290,9 @@ fn left_alone_they_break_in_take_what_they_want_and_leave() {
     assert_eq!(s.now(|a| a.doors(&w).iter().map(|d| d.2).collect::<Vec<_>>()), [DoorHold::Forced]);
     s.play_h(0.55);
     assert!(s.now(|a| a.doors(&w).is_empty()), "the crew have mended it");
-    assert_eq!(notices::take(&s.data, notices::WORLD).len(), 3, "the warning, the end, the door mended");
+    let mut said = notices::take(&s.data, notices::WORLD);
+    said.retain(|n| !n.starts_with("Hurt when the door gave") && !n.starts_with("The medics"));
+    assert_eq!(said.len(), 3, "the warning, the end, the door mended: {said:?}");
 }
 
 /// A DOOR THAT HOLDS LONG ENOUGH IS HELD: they give up when the breach's time is over, and leave.
@@ -367,16 +434,429 @@ fn the_shipped_attacks_name_what_there_is() {
         assert!(said(&r.sign) && said(&r.wants), "{}: {} or {} has no words", r.id, r.sign, r.wants);
     }
     for way in &w.ways {
-        assert!(said(&way.place), "{}: {} has no words", way.id, way.place);
+        assert!(said(&way.place) && said(&way.hurt_place), "{}: {} or {} has no words", way.id, way.place, way.hurt_place);
     }
+    // Every job says what it is and why, teaches something and has its thanks when it is counted.
+    let jobs = attack_jobs::Jobs::from_ron(&read(attack_jobs::FILE)).expect("the jobs read");
+    let practice: serde_json::Value = serde_json::from_slice(&read("skills/practice.json")).unwrap();
+    for j in &jobs.jobs {
+        assert!(said(&j.what) && said(&j.why), "{}: {} or {} has no words", j.id, j.what, j.why);
+        assert!(practice["practices"].get(&j.practice).is_some(), "{}: {} teaches nothing", j.id, j.practice);
+        assert_eq!(said(&j.did), matches!(j.does, attack_jobs::Does::Brace { .. }), "{}: its thanks", j.id);
+        if let attack_jobs::Does::Treat(_, hurts) = &j.does {
+            assert!(hurts.iter().all(|h| jobs.hurts.iter().any(|k| k.id == *h)), "{} treats {hurts:?}", j.id);
+        }
+    }
+    // Everybody who can be hurt has a seat to be taken to, and each way of being hurt has its words and
+    // pays the same to treat in both modes.
+    let crew = attack_jobs::crew_names(&read(attack_jobs::CREW_FILE)).expect("the crew read");
+    assert!(crew.len() >= jobs.hurt_most as usize && !crew.iter().any(|n| n == "CB-7"), "a robot is not hurt: {crew:?}");
+    assert!(w.ways.iter().all(|w| w.seats.len() >= jobs.hurt_most as usize));
+    for h in &jobs.hurts {
+        assert!(said(&h.says), "{}: {} has no words", h.id, h.says);
+        let pays = |mode| jobs.treating(&h.id, mode).map(|j| j.pays).sum::<i64>();
+        assert_eq!(pays(Fighting::Forgiving), pays(Fighting::Realistic), "{}", h.id);
+    }
+    let pays = |mode| jobs.mending(mode).map(|j| j.pays).sum::<i64>();
+    assert_eq!(pays(Fighting::Forgiving), pays(Fighting::Realistic), "a mended door pays the same in both modes");
     // The setting says the hours the file holds.
-    for (level, key) in [(Level::Few, "attacks_few"), (Level::Normal, "attacks_normal")] {
+    for (level, key) in [(Level::Drills, "attacks_drills"), (Level::Few, "attacks_few"), (Level::Normal, "attacks_normal")] {
         let (from, to) = s.levels[&level].every_h;
         let words = en["gameplay"][key].as_str().expect("the level has its words");
         assert!(words.contains(&format!("{from} to {to} hours")), "gameplay.{key} does not say {from} to {to} hours: {words}");
     }
-    for (file, bytes) in [(SCHEDULE_FILE, read(SCHEDULE_FILE)), (WAYS_FILE, read(WAYS_FILE))] {
+    for (file, bytes) in [SCHEDULE_FILE, WAYS_FILE, attack_jobs::FILE].map(|f| (f, read(f))) {
         let built_in = humanity_core::embedded_data::get_embedded(file).unwrap_or_else(|| panic!("{file} is not built in"));
         assert_eq!(built_in.as_bytes(), bytes, "{file}");
     }
+}
+
+/// WHO NEVER STRIKES A BLOW HOLDS THE DOOR AND IS CREDITED (rung 3a). A door that three of them break
+/// when it is left alone holds while one person keeps bracing it; they are thanked and paid; bracing
+/// taught them construction; and nobody was hit. One press goes on by itself, brace after brace.
+///
+/// RED 2026-12-22 with a brace that adds nothing: it gave, and they were inside.
+#[test]
+fn who_never_strikes_a_blow_holds_the_door_and_is_credited() {
+    let mut left = Scene::new(200.0, Level::Few);
+    left.start();
+    left.until(None, 300.0);
+    assert_ne!(left.now(|a| a.last), Some(Outcome::Held), "left alone, it breaks");
+    assert_eq!(left.credits(), 100, "and who did nothing is paid nothing");
+    assert!(!notices::said(&left.data).iter().any(|n| n.contains("thanks")), "{:?}", notices::said(&left.data));
+
+    let mut s = Scene::new(200.0, Level::Few);
+    s.start();
+    assert!(s.press(), "it can be braced from the warning on");
+    let w = ways(200.0);
+    let mut presses = 1;
+    while s.stage().is_some() {
+        s.tick();
+        assert!(!s.now(|a| a.doors(&w).iter().any(|(.., h)| *h == DoorHold::Forced)), "it gave: {:?}", s.now(|a| a.now.clone()));
+        if s.now(|a| a.work.is_none()) && s.press() {
+            presses += 1;
+        }
+    }
+    assert_eq!(s.now(|a| a.last), Some(Outcome::Held));
+    assert!(presses < 4, "one press goes on by itself: {presses}");
+    assert_eq!(s.credits(), 125, "thanked and paid, once");
+    let said = notices::said(&s.data);
+    assert!(said.iter().any(|n| n.contains("braces set: ") && n.contains("25 CR")), "{said:?}");
+    assert!(s.practised().iter().all(|k| k == "construction") && !s.practised().is_empty(), "{:?}", s.practised());
+}
+
+/// A BLOW IS PAID THE SAME AS A JOB: whoever stopped them is thanked with the same 25 credits, and one
+/// that is called off pays nobody.
+///
+/// RED 2026-12-22 with the pay left out: thanked in words, and still 100 credits.
+#[test]
+fn a_blow_is_paid_the_same_as_a_job() {
+    let mut s = Scene::new(200.0, Level::Few);
+    s.start();
+    s.until(Some(Stage::Approach), 30.0);
+    for h in s.world.query_mut::<(&mut Health, &Attacker)>() {
+        h.0.current = 0.0;
+    }
+    s.until(None, 5.0);
+    assert_eq!(s.credits(), 125, "{:?}", notices::said(&s.data));
+
+    let mut off = Scene::new(200.0, Level::Few);
+    off.start();
+    assert!(off.press());
+    for _ in 0..(12.0 / DT) as usize {
+        off.tick();
+    }
+    off.now(|a| a.ask = Some(Ask::Stop));
+    off.tick();
+    assert_eq!((off.stage(), off.credits()), (None, 100));
+}
+
+/// A BRACED DOOR IS SHUT before they are out, holds no more braces than there is room for, and shows
+/// how many it has.
+///
+/// RED 2026-12-22 with a door being braced not held: nothing held it.
+#[test]
+fn a_door_takes_only_so_many_braces() {
+    let mut s = Scene::new(200.0, Level::Few);
+    let (w, j) = (ways(200.0), jobs());
+    s.now(|a| a.ask = Some(Ask::Start));
+    s.tick();
+    // A long warning, to brace in.
+    s.now(|a| a.now.as_mut().unwrap().left_s = 500.0);
+    assert!(s.now(|a| a.doors(&w).is_empty()), "nothing holds the door in the warning");
+    assert!(s.press());
+    s.tick();
+    assert_eq!(s.now(|a| a.doors(&w).iter().map(|d| d.2).collect::<Vec<_>>()), [DoorHold::Shut], "somebody bracing it has it shut");
+    for _ in 0..(200.0 / DT) as usize {
+        s.tick();
+    }
+    let now = s.now(|a| a.now.clone()).unwrap();
+    assert_eq!((now.door, now.braced), (200.0, 8.0 * 120.0), "eight of them, and no more");
+    assert_eq!((attack_jobs::braces(&now, &j), now.did["brace"]), (8, 8));
+    assert!(!s.press(), "there is no room for another");
+    assert_eq!(s.now(|a| a.doors(&w).len()), 1, "and it stays shut");
+}
+
+/// THE BRACES TAKE THE BLOWS FIRST: one set on a door that is already damaged counts at once, and the
+/// door is struck no further until it is worn through.
+///
+/// RED 2026-12-23 with every blow on the door: braced, it went on giving way.
+#[test]
+fn the_braces_take_the_blows_first() {
+    let mut s = Scene::new(3000.0, Level::Few);
+    let j = jobs();
+    let door = |s: &Scene| s.now(|a| a.now.as_ref().map(|n| (n.door, attack_jobs::braces(n, &j)))).unwrap();
+    s.start();
+    s.until(Some(Stage::Breach), 60.0);
+    while door(&s).0 > 2600.0 {
+        s.tick();
+    }
+    assert!(s.press());
+    while door(&s).1 == 0 {
+        s.tick();
+    }
+    s.now(attack_jobs::stop);
+    let damaged = door(&s).0;
+    assert!(damaged < 2600.0, "{damaged}");
+    while door(&s).1 == 1 {
+        assert_eq!(door(&s).0, damaged, "the brace takes it");
+        s.tick();
+    }
+    s.tick();
+    assert!(door(&s).0 < damaged && s.stage() == Some(Stage::Breach), "and then the door does: {:?}", door(&s));
+}
+
+/// A BROKEN DOOR IS MENDED BY HAND, long before the crew come to it: one patch in the forgiving mode,
+/// each step in its order in the realistic one, paid once, at the end. And with nobody at it the crew
+/// mend it in their own time, as before.
+///
+/// RED 2026-12-22 with any step taken for the last one: in the realistic mode it was mended after one.
+#[test]
+fn a_broken_door_is_mended_by_hand() {
+    for (mode, steps, skills) in [(Fighting::Forgiving, 1, vec!["welding"]), (Fighting::Realistic, 2, vec!["repair", "welding"])] {
+        let mut s = Scene::new(200.0, Level::Few);
+        s.ground(|g| g.fighting = mode);
+        assert!(!s.press(), "a whole door needs nothing");
+        s.now(|a| a.broken.push(Broken { way: "shop".into(), mended_in_s: 1800.0, steps: 0 }));
+        for step in 1..=steps {
+            assert_eq!(s.credits(), 100, "{mode:?}: not paid before it is mended");
+            assert!(s.press(), "{mode:?}: step {step}");
+            s.work_done();
+        }
+        assert!(s.now(|a| a.broken.is_empty()), "{mode:?}: mended after {steps}");
+        assert_eq!(s.credits(), 115, "{mode:?}");
+        assert_eq!(s.practised(), skills, "{mode:?}");
+        assert!(notices::said(&s.data).iter().any(|n| n.starts_with("You have mended")), "{:?}", notices::said(&s.data));
+    }
+    let mut crew = Scene::new(200.0, Level::Few);
+    crew.now(|a| a.broken.push(Broken { way: "shop".into(), mended_in_s: 1800.0, steps: 1 }));
+    crew.play_h(0.6);
+    assert!(crew.now(|a| a.broken.is_empty()));
+    assert_eq!(crew.credits(), 100);
+}
+
+/// THE CREW AT A DOOR THAT GAVE ARE HURT, one for each attacker at it and three at the most, each
+/// somebody else on a seat of their own; none are at a door that held. The medics see to them all
+/// within the hour, whoever is bleeding first, and nobody dies of the wait. They do not vanish in front
+/// of a person.
+///
+/// RED 2026-12-22 with every medic coming at once: all three at 900 s, for one after another.
+#[test]
+fn the_crew_at_a_door_that_gave_are_hurt_and_the_medics_come() {
+    let mut held = Scene::new(200.0, Level::Few);
+    held.start();
+    assert!(held.press());
+    while held.stage().is_some() {
+        held.tick();
+        if held.now(|a| a.work.is_none()) {
+            held.press();
+        }
+    }
+    assert_eq!((held.now(|a| a.last), held.hurt()), (Some(Outcome::Held), vec![]), "it held");
+
+    let mut s = Scene::new(200.0, Level::Few);
+    s.start();
+    s.until(Some(Stage::Inside), 200.0);
+    let hurt = s.hurt();
+    let here = s.now(|a| a.now.as_ref().unwrap().here());
+    assert_eq!(hurt.len(), here.min(3), "{here} at the door: {hurt:?}");
+    let different = |f: fn(&Hurt) -> String| hurt.iter().map(f).collect::<std::collections::BTreeSet<_>>().len();
+    assert_eq!((different(|h| h.name.clone()), different(|h| h.seat.to_string())), (hurt.len(), hurt.len()), "{hurt:?}");
+    let said = notices::said(&s.data);
+    assert!(said.iter().any(|n| n.starts_with("Hurt when the door gave") && hurt.iter().all(|h| n.contains(&h.name)) && n.contains("the food hall")), "{said:?}");
+    let first_bite = hurt.iter().position(|h| h.hurt == "bite").unwrap_or(hurt.len());
+    assert!(hurt[first_bite..].iter().all(|h| h.hurt == "bite"), "whoever is bleeding first: {hurt:?}");
+    assert!(hurt.windows(2).all(|w| w[0].medic_in_s < w[1].medic_in_s), "{hurt:?}");
+
+    // A person beside them the whole time.
+    s.until(None, 300.0);
+    s.ground(|g| g.feet = Some(Vec3::new(5.0, 0.0, 8.0)));
+    s.play_h(1.0);
+    assert!(s.hurt().iter().all(|h| h.well_s.is_some()) && s.hurt().len() == hurt.len(), "all seen to and still there: {:?}", s.hurt());
+    assert_eq!(notices::said(&s.data).iter().filter(|n| n.starts_with("The medics have seen to")).count(), hurt.len());
+    assert_eq!(s.credits(), 100, "the medics' work pays nobody else");
+    s.ground(|g| g.feet = Some(Vec3::new(500.0, 0.0, 500.0)));
+    s.play_h(0.1);
+    assert_eq!(s.hurt(), vec![], "gone once nobody is looking");
+}
+
+/// THE HURT ARE TREATED BY HAND: once in the forgiving mode, each step in its order in the realistic
+/// one, paid once, at the end; it teaches first aid, and somebody treated while the attack is on is
+/// among what the ship thanks for. Somebody already seen to needs nothing.
+///
+/// RED 2026-12-22 with any step taken for the last one: Realistic bleeding was seen to after one.
+#[test]
+fn the_hurt_are_treated_by_hand() {
+    for (mode, hurt, steps) in [(Fighting::Forgiving, "bleeding", 1), (Fighting::Realistic, "bleeding", 2), (Fighting::Realistic, "bite", 1)] {
+        let mut s = Scene::new(200.0, Level::Few);
+        s.ground(|g| g.fighting = mode);
+        let ada = || Target::Hurt("Ada".into());
+        assert!(!s.press_at(ada()), "nobody is hurt");
+        s.start();
+        s.now(|a| a.hurt.push(Hurt { name: "Ada".into(), hurt: hurt.into(), way: "shop".into(), seat: 0, steps: 0, medic_in_s: 900.0, well_s: None, acting: false }));
+        for step in 1..=steps {
+            assert_eq!(s.credits(), 100, "{mode:?} {hurt}: not paid before it is done");
+            assert!(s.press_at(ada()), "{mode:?} {hurt}: step {step}");
+            s.work_done();
+        }
+        assert!(s.hurt()[0].well_s.is_some(), "{mode:?} {hurt}: seen to after {steps}");
+        assert!(!s.press_at(ada()), "and needs nothing more");
+        assert_eq!((s.credits(), s.practised()), (105, vec!["first_aid".to_string(); steps]), "{mode:?} {hurt}");
+        s.until(None, 400.0);
+        let said = notices::said(&s.data);
+        assert!(said.iter().any(|n| n.starts_with("You have seen to Ada")) && said.iter().any(|n| n.contains("people treated: 1")), "{said:?}");
+        assert!(!said.iter().any(|n| n.starts_with("The medics have seen to Ada")), "{said:?}");
+    }
+}
+
+/// Everything a drill must leave as it was, of the attacks and of the world.
+fn as_it_was(s: &Scene) -> String {
+    let a = s.now(|a| (a.broken.clone(), a.hurt.clone(), a.fought, a.last, a.next_in_s.map(|n| n.round()), a.out_s, a.now.is_some()));
+    let mut q = s.world.query::<(&Health, &Wallet)>();
+    let people: Vec<_> = q.iter().map(|(h, w)| (h.current, w.credits)).collect();
+    format!("{a:?} {people:?} {} creatures", s.creatures())
+}
+
+/// AFTER A DRILL NOTHING IS CHANGED: with raiders at the door and in the shop, a person among them and
+/// struck, crew playing the hurt and one of them treated, the door, everybody's health, the pay and the
+/// clock to the next real attack are what they were. No blow is dealt, so no wound comes of it; a hit
+/// marks the person out, and then they are left alone and can do nothing at the door until the time is up.
+///
+/// RED 2026-12-22, twice: the first time it ran, because somebody treated in the drill kept their seat for
+/// a minute after it; and with those who act hurt paid for like the rest: 105 credits for 100.
+#[test]
+fn after_a_drill_nothing_is_changed() {
+    let mut s = Scene::new(200.0, Level::Few);
+    s.play_h(2.0);
+    let before = as_it_was(&s);
+    s.now(|a| a.ask = Some(Ask::Drill));
+    s.tick();
+    assert!(s.now(|a| a.now.as_ref().is_some_and(|n| n.drill && n.left_s <= 10.0)), "one is called, and soon");
+    s.until(Some(Stage::Approach), 11.0);
+    s.tick();
+    let raiders = s.world.query::<(&ai::Raider, &Name)>().iter().count();
+    assert_eq!(raiders, s.now(|a| a.now.as_ref().unwrap().here()), "all of them are crew");
+
+    // In their way, in the yard, with something to be hurt by.
+    let me = Vec3::new(5.0, 0.0, 2.5);
+    s.data.insert(PLAYER_FEET_KEY, me);
+    s.world.query_mut::<(&mut Transform, &Controllable)>().into_iter().for_each(|(t, _)| t.position = me);
+    let mut t = 0.0;
+    while s.now(|a| a.out_s) <= 0.0 {
+        s.tick();
+        t += DT;
+        assert!(t < 40.0, "nobody marked them out");
+    }
+    let blows = |s: &Scene| s.data.get::<Mutex<Vec<(u64, DamageEvent)>>>("damage_events").unwrap().lock().unwrap().len();
+    assert_eq!(blows(&s), 0, "and it is no blow");
+    assert!(!s.press(), "who is marked out can do nothing at the door");
+    s.until(Some(Stage::Inside), 200.0);
+    s.world.query_mut::<(&mut Transform, &Controllable)>().into_iter().for_each(|(t, _)| t.position = Vec3::splat(500.0));
+    s.data.insert(PLAYER_FEET_KEY, Vec3::splat(500.0));
+    s.now(|a| a.out_s = 0.0);
+    let hurt = s.hurt();
+    assert!(!hurt.is_empty() && hurt.iter().all(|h| h.acting), "{hurt:?}");
+    assert!(s.press_at(Target::Hurt(hurt[0].name.clone())));
+    s.work_done();
+    s.until(None, 400.0);
+    s.tick();
+    assert_eq!(blows(&s), 0);
+    assert_eq!(as_it_was(&s), before);
+    let said = notices::said(&s.data);
+    assert!(said.iter().any(|n| n.starts_with("The drill is over")) && said.iter().any(|n| n.starts_with("Well practised") && n.contains("people treated: 1")), "{said:?}");
+    assert!(!said.iter().any(|n| n.contains("CR") || n.starts_with("The attack is over")), "{said:?}");
+}
+
+/// SOMEBODY BEING TREATED WHEN THE DRILL ENDS IS TREATED TO THE END, by a person who is marked out too:
+/// the others who played the hurt get up, and so does this one when the person goes away instead. In the
+/// realistic mode nobody is at them between two steps, and that does not end it either.
+///
+/// RED 2026-12-23, twice: with whoever is marked out kept from helping, and with everybody getting up when
+/// the drill ended.
+#[test]
+fn a_treatment_goes_on_when_the_drill_ends() {
+    for stays in [true, false] {
+        let mut s = Scene::new(200.0, Level::Few);
+        s.ground(|g| (g.fighting, g.feet) = (Fighting::Realistic, Some(Vec3::new(5.0, 0.0, 8.0))));
+        s.now(|a| a.ask = Some(Ask::Drill));
+        s.tick();
+        s.until(Some(Stage::Inside), 200.0);
+        let act = |name: &str, seat| Hurt { name: name.into(), hurt: "bleeding".into(), way: "shop".into(), seat, steps: 0, medic_in_s: 900.0, well_s: None, acting: true };
+        s.now(|a| (a.hurt, a.out_s) = (vec![act("Ada", 0), act("Ben", 1)], 500.0));
+        let ada = || Target::Hurt("Ada".into());
+        assert!(s.press_at(ada()), "who is marked out can still help the hurt");
+        s.work_done();
+        s.until(None, 400.0);
+        s.tick();
+        let waits = |s: &Scene| s.hurt().iter().filter(|h| h.well_s.is_none()).map(|h| h.name.clone()).collect::<Vec<_>>();
+        assert_eq!(waits(&s), ["Ada"], "one step done, and the person is still there");
+        if stays {
+            assert!(s.press_at(ada()));
+            s.work_done();
+            let said = notices::said(&s.data);
+            assert!(said.iter().any(|n| n.starts_with("You have treated Ada")), "{said:?}");
+        }
+        s.ground(|g| g.feet = Some(Vec3::new(500.0, 0.0, 500.0)));
+        s.tick();
+        s.tick();
+        assert_eq!((s.hurt(), s.credits()), (vec![], 100), "and then it is all as it was");
+    }
+}
+
+/// A RAIDER WHO IS HIT WALKS BACK OUT, unhurt, and the drill is over once all of them are out.
+///
+/// RED 2026-12-22 with the hit marked and still taken off the health: somebody was hurt.
+#[test]
+fn a_raider_who_is_hit_is_out_of_the_drill() {
+    let mut s = Scene::new(200.0, Level::Few);
+    s.now(|a| a.ask = Some(Ask::Drill));
+    s.tick();
+    s.until(Some(Stage::Breach), 60.0);
+    let mut combat = crate::combat::CombatSystem::new();
+    let raiders: Vec<hecs::Entity> = s.world.query::<(hecs::Entity, &ai::Raider)>().iter().map(|(e, _)| e).collect();
+    for e in &raiders {
+        let feet = s.world.get::<&Transform>(*e).unwrap().position;
+        let said = crate::combat::player_swing(&mut s.world, &s.data, *e, feet, "Fists", "unarmed", 1000.0, 2.0);
+        assert!(said.contains("marked out"), "{said}");
+    }
+    combat.tick(&mut s.world, DT, &s.data);
+    for e in &raiders {
+        assert!(s.world.get::<&Dead>(*e).is_err() && s.world.get::<&Health>(*e).is_ok_and(|h| h.current == h.max), "nobody is hurt");
+    }
+    s.tick();
+    assert_eq!(s.stage(), Some(Stage::Retreat), "all of them are out");
+    s.until(None, 60.0);
+    let said = notices::said(&s.data);
+    assert!(said.iter().any(|n| n.contains("held")) && said.iter().any(|n| n.contains(&format!("attackers stopped: {}", raiders.len()))), "{said:?}");
+    assert_eq!((s.creatures(), s.credits()), (0, 100));
+}
+
+/// THE FIRST ONE IS A DRILL, before any real attack; with "Drills only" they all are, a real one under
+/// way ends when that is chosen, and Off holds none. None is held at a door that is really broken: the
+/// button for one says so first, and asking all the same does not count as having held one.
+///
+/// RED 2026-12-22 with the first drill left out: the first to come was a real attack.
+#[test]
+fn a_drill_comes_before_the_first_real_attack() {
+    let mut s = Scene::new(200.0, Level::Few);
+    let mut early = schedule();
+    early.drill.first_after_h = 5.0;
+    s.data.insert(SCHEDULE_KEY, early.clone());
+    let kind = |s: &Scene| s.now(|a| a.now.as_ref().map(|n| n.drill));
+    s.play_h(4.9);
+    assert_eq!(kind(&s), None);
+    let mut seen = Vec::new();
+    for level in [Level::Few, Level::Drills] {
+        s.ground(|g| g.level = level);
+        for _ in 0..2 {
+            let mut h = 0.0;
+            while kind(&s).is_none() {
+                s.play_h(0.02);
+                h += 0.02;
+                assert!(h < 40.0, "{level:?}: none after {h} hours");
+            }
+            seen.push(kind(&s).unwrap());
+            s.now(|a| a.ask = Some(Ask::Stop));
+            s.tick();
+            assert_eq!(kind(&s), None);
+        }
+    }
+    assert_eq!(seen, [true, false, true, true]);
+
+    s.ground(|g| g.level = Level::Few);
+    s.start();
+    s.ground(|g| g.level = Level::Drills);
+    s.tick();
+    assert_eq!(kind(&s), None, "a real one ends when only drills are chosen");
+    assert!(drill_can_be_held(&s.data));
+    s.now(|a| a.broken.push(Broken { way: "shop".into(), mended_in_s: 1800.0, steps: 0 }));
+    assert!(!drill_can_be_held(&s.data), "the only door is broken");
+    let held = s.now(|a| a.drilled);
+    s.now(|a| a.ask = Some(Ask::Drill));
+    s.tick();
+    assert_eq!((kind(&s), s.now(|a| a.drilled)), (None, held), "the door is broken");
+    s.ground(|g| g.level = Level::Off);
+    s.now(|a| a.ask = Some(Ask::Drill));
+    s.tick();
+    assert_eq!(kind(&s), None, "Off holds none");
 }

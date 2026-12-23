@@ -15,7 +15,7 @@ Code today: `src/renderer/particles.rs`, `src/renderer/particles_gpu.rs`, `src/r
 | Piece | In play? |
 |---|---|
 | Particles on the graphics card (`particles_gpu.rs`) | Rain and snow only |
-| `data/particles.ron` | Seven of its 15 effects. Never started: fire, smoke, explosion, engine exhaust, welding, healing, magic sparkle, bubbles |
+| `data/particles.ron` | Eight of its 15 effects; welding only while somebody grinds or welds a door broken in an attack. Never started: fire, smoke, explosion, engine exhaust, healing, magic sparkle, bubbles |
 | Glow drawn by adding light (`emission_pass.rs`) | The aurora only |
 | A blurred copy of the picture (`film_blur.rs`) | Mushroom tents' film; the copy can be reused |
 | Dissolve, per object | Only when a thing swaps to a simpler shape far away |

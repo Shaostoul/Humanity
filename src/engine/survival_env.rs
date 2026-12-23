@@ -215,6 +215,7 @@ pub(crate) fn publish(world: &hecs::World, data: &mut DataStore, gui: &mut crate
         body_heat::activity_met(place.moving, place.sprinting)
     };
     let pos = place.view.camera_pos;
+    crate::engine::refuge::who_is_in(world, data, place);
     // What the drive + any spin are doing to a body right now, after the
     // dampeners take their cut (`flight::felt_gravity`, read by the driver). ONCE
     // here so every branch below reports the same number: a burn is felt on both
@@ -237,14 +238,13 @@ pub(crate) fn publish(world: &hecs::World, data: &mut DataStore, gui: &mut crate
         // sightseeing during a 5 g evasion does not quietly kill the operator.
         EnvironmentContext::default()
     } else {
-        // The hangar halls and works strips under the homes are none of the ship's zones: their air is the
-        // hull's (`systems::sealing`), and a person in one is in the ship.
-        let (at, below) = match whereabouts(place.air.as_ref(), place.view.aboard, pos) {
-            Whereabouts::Outside if place.view.aboard => match humanity_systems::sealing::air_below(data, pos.as_dvec3()) {
-                Some(air) => (Whereabouts::InShip, Some(air)),
-                None => (Whereabouts::Outside, None),
-            },
-            at => (at, None),
+        // Under the homes the air is the hull's (`systems::sealing`): in the hangar halls and works strips, which are
+        // none of the ship's zones, in the home's pod, which stands in one of them and whose roller door keeps no air
+        // in, and in the refuge at the foot of the lift, which has its own. A person there is in the ship.
+        let below = place.view.aboard.then(|| humanity_systems::sealing::air_below(data, pos.as_dvec3())).flatten();
+        let at = match whereabouts(place.air.as_ref(), place.view.aboard, pos) {
+            Whereabouts::Outside if below.is_some() => Whereabouts::InShip,
+            at => at,
         };
         match at {
             Whereabouts::InsideHome => {
@@ -274,7 +274,7 @@ pub(crate) fn publish(world: &hecs::World, data: &mut DataStore, gui: &mut crate
             }
             // The ship's shared spaces (the Commons, First Street, the corridors, a neighbour's plot): the
             // air of the home ring, as its plants, people and machines have made it (`systems::ship_air`,
-            // 2026-12-22; until then a fixed good air). Under the homes it is the hall's or the strip's.
+            // 2026-12-22; until then a fixed good air). Under the homes it is the hall's, the strip's or the refuge's.
             Whereabouts::InShip => {
                 use humanity_systems::ship_air::{ring_air, HOME_RING};
                 in_ship_context(below.or_else(|| ring_air(data, HOME_RING)), activity, felt_g_now)
