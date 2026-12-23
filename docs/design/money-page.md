@@ -210,7 +210,9 @@ Chinese when the app is in Chinese. A trade cannot be published without its new 
 Where they are held: the rules of the books in `server_books_tests.rs` and `server_books_edit_tests.rs` of
 `crates/humanity-protocol` and in `scripts/tests/server-books-web.test.js`, over the same sample
 (`scripts/tests/fixtures/server-books-v1.json` and `server-books-edit-v1.json`); the server's in
-`src/relay/storage/server_books_tests.rs`; the app's pages in `src/gui/pages/money_tests.rs` and
+`src/relay/storage/server_books_tests.rs` and, between two servers, `src/relay/handlers/server_books_tests.rs`; the
+app's copy in `src/gui/server_books_tests.rs` and its pages in `src/gui/pages/money_tests.rs` and
 `server_settings/books_tests.rs`; the website's in `scripts/tests/money-web.test.js` and
-`books-desk-web.test.js`, in a real browser. Pictures of the app's two pages: the `snapshot_money` test of
+`books-desk-web.test.js`, in a real browser. Each rule was switched off once in a throwaway copy, and
+a test turned red (2026-12-23). Pictures of the app's two pages: the `snapshot_money` test of
 `ui_snapshots.rs`; of the website's, `money-page-harness.js`.
