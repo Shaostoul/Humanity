@@ -113,12 +113,14 @@ pub fn ship_panel_placements(ship: &crate::ship_structure::ShipStructure) -> Vec
 ///
 /// An OPEN plot's doors (ship homes increment 5b, `ShipStructure::open`: a plot this game holds a
 /// working household permit for) open for this player too, as their own corridor's do: its way in
-/// is a walking gap then (`wall_collision::ship_wall_segments`). The list is the same length and
+/// is a walking gap then (`wall_collision::ship_wall_segments`). So do a park's, which is everyone's
+/// (`ShipStructure::plots_walked_onto`). The list is the same length and
 /// order whatever is open, so opening a plot moves no door's index or open fraction.
 pub fn neighbour_panel_placements(ship: &crate::ship_structure::ShipStructure) -> Vec<PanelPlacement> {
     let view = crate::neighbours::neighbour_view(ship);
     let mouths = view.mouths_by_plot(ship);
-    mouths.iter().flat_map(|(plot, m)| mouth_pair(m, !ship.open.plots.contains(*plot))).collect()
+    let open = ship.plots_walked_onto();
+    mouths.iter().flat_map(|(plot, m)| mouth_pair(m, !open.contains(*plot))).collect()
 }
 
 /// How far under a door's sill a body's feet may stand and the door still count it, metres
@@ -608,8 +610,9 @@ mod tests {
     /// lane 1B; section 3.7's table, "Corridor doors (both ends)"). The home on p2, so p1 is a
     /// neighbour's: its corridor's two door pairs (p1's end in its street wall, the street's a
     /// front walk away, both at its door's lat; on the ring since 2026-12-18) open for the others
-    /// only. With p1 OPEN those four halves, and only those, open for
-    /// this player as well; the list keeps its length, order and every door's place, so the
+    /// only. With p1 OPEN those four halves, and only those, open for this player as well. On a
+    /// ship whose streets are walled: on the shipped one every front walk crosses open ground since
+    /// 2026-12-22 and has no doors (`ship_structure::OpenGround`); the list keeps its length, order and every door's place, so the
     /// engine swaps it in without moving an open fraction. Seen red 2026-10-12 with the flag left
     /// `true` for every neighbour (`mouth_pair(m, true || ..)` in `neighbour_panel_placements`):
     /// "with p1 open, 0 door halves flipped, want p1's two pairs" failed.
@@ -617,7 +620,9 @@ mod tests {
     fn an_open_plots_corridor_doors_open_for_this_player() {
         use crate::ship_structure::OpenPlots;
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let closed = ShipStructure::load_and_assemble_shipped(&data, Some("p2")).expect("the shipped ship assembles");
+        let shipped = ShipStructure::load_and_assemble_shipped(&data, Some("p2")).expect("the shipped ship assembles");
+        assert!(ship_panel_placements(&shipped).iter().all(|p| !p.others_only), "a neighbour's front walk has a gate standing on open ground");
+        let closed = shipped.with_walled_streets();
         let mut open = closed.clone();
         open.open = OpenPlots { plots: ["p1".to_string()].into_iter().collect(), lit: None };
         let (before, after) = (ship_panel_placements(&closed), ship_panel_placements(&open));

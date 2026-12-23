@@ -22,7 +22,7 @@
 // the generated ring's grid (crates/humanity-ship/src/ring_plots.rs). Home-local metres from the
 // box's min corner: x runs ALONG the ship's axis (the plot's 34 m), z runs ROUND the floor (its
 // 55 m). The street, the path round the ring between row pairs, runs along the x = 0 edge; the
-// front walk comes in at the garden's gate there.
+// front walk comes in there.
 //
 // THE PLOT (master plan 1.12, "34 x 55 house (Recommended)"): the 21 x 34 m layout of the cell before
 // it, turned a quarter, fills the plot's 21 m strip round the floor (z 34 to 55), and the 34 x 34 m
@@ -43,7 +43,7 @@
 //        |              |  8 x 5  |   8 x 8   |E  LIVING    |
 //   z=34 +--------------+---------+-----------+---door------+
 //        |                                                  |
-//      gate                 GARDEN  34 x 34                 |
+//      walk                 GARDEN  34 x 34                 |
 //        |                                                  |
 //   z=0  +--------------------------------------------------+
 //        x=0, the street  x=13    x=21        x=29        x=34
@@ -62,7 +62,7 @@
 // to the command center) though too narrow for the room finder's 0.5 m cells to hold a room.
 //
 //   kind  "homestead": the plots it fits, and this file's name.
-//   door  (0.0, 31.0): the garden's gate on the street, where every plot's front walk comes in;
+//   door  (0.0, 31.0): on the garden's street side, where every plot's front walk comes in;
 //         the house's front door is across the garden, at (31.5, 34).
 //   trunk (30.65, 39.5): the trunk shaft's middle, where every line from the ship enters (home-grid.md
 //         section 5: water, drain, vent, urine, air, oxygen and nitrogen, coolant, power, data). The
@@ -70,8 +70,8 @@
 //   berth from (-1.0, 29.0) to (-3.5, 17.5), gap 1.5: where the home's vehicles park (BUG-578,
 //         home-grid.md section 12.10), the near half of the street, which runs along x = -6 to -1
 //         (the 6 m path less its 1 m verge): 2.5 m across for a car 1.83 m wide, and 11.5 m along
-//         for two cars nose to tail (the 1975 Nova is 4.85 m), ending 0.5 m short of the gate's
-//         3 m walk (z 29.5 to 32.5). Until the underside's lanes can be walked the hangar berth
+//         for two cars nose to tail (the 1975 Nova is 4.85 m), ending 0.5 m short of the front
+//         walk's 3 m (z 29.5 to 32.5). Until the underside's lanes can be walked the hangar berth
 //         under the home cannot be reached (its pod's roller door is locked, home-grid.md section 15,
 //         rung 2) and the open grass is fenced, the hens' forage, so the street's kerb is the one
 //         place a car can be driven away from. What stands on it goes with the home when it moves.
@@ -91,10 +91,12 @@
 //
 // Materials: 0 = grid, 1 = steel/metal, 2 = concrete, 3 = wood, 4 = glass. The perimeter shell
 // stands nowhere (`open_shell` round the whole edge): every wall is an interior wall with its own
-// material, the house of wood, the greenhouses of glass, the lift's shaft of concrete; the grass and
-// the garden are marked by a wooden fence 0.9 m tall, and the hens' run by one 2 m tall with a
-// walk-in gate (a fox does not climb it and a hen does not fly over it, and at 2 m it makes the run
-// a room of its own: ROOM_DIVIDER_MIN_M in crates/humanity-ship/src/home_structure.rs). The garden's
+// material, the house of wood, the greenhouses of glass, the lift's shaft of concrete. The garden is
+// open to the streets, its line a mowing strip set in the ground (the operator, 2026-11-13: "I kinda
+// prefer the open green area and then players that want a wall/fence can add one?"); the grass has a
+// wooden fence 0.9 m tall, and the hens' run one 2 m tall with a walk-in gate (a fox does not climb
+// it and a hen does not fly over it, and at 2 m it makes the run a room of its own:
+// ROOM_DIVIDER_MIN_M in crates/humanity-ship/src/home_structure.rs). The garden's
 // fence to the grass is 2 m too, with a gate: the hens forage the grass, and a hen scratches up a
 // seedbed, so the beds are fenced from them as high as the run (and the garden and the grass are
 // two rooms, each its own zone).
@@ -111,11 +113,14 @@
         roof_material: 4,
         open_roof: true,
         open_shell: [
-            // The street side: the garden's fence with its gate, 2 m wide where the front walk comes
-            // in (the plot's door, the corridor's 2 m mouth), and the grass's fence.
-            (a: (0.0, 0.0), b: (0.0, 30.0), height: 0.9, material: 3, thickness: Some(0.06)),
-            (a: (0.0, 30.0), b: (0.0, 32.0), height: 0.0, material: 3),
-            (a: (0.0, 32.0), b: (0.0, 34.0), height: 0.9, material: 3, thickness: Some(0.06)),
+            // The street side: the garden open to the street, its line a mowing strip of concrete
+            // 0.2 m wide set 3 cm proud of the ground (home-grid.md question 14; an owner who wants
+            // a fence builds one, data/blueprints/basic.ron's `low_fence`), 2 m left clear where the
+            // front walk comes in (the plot's door, the corridor's 2 m mouth), and the grass's fence,
+            // which holds the hens.
+            (a: (0.0, 0.0), b: (0.0, 30.0), height: 0.03, material: 2),
+            (a: (0.0, 30.0), b: (0.0, 32.0), height: 0.0, material: 2),
+            (a: (0.0, 32.0), b: (0.0, 34.0), height: 0.03, material: 2),
             (a: (0.0, 34.0), b: (0.0, 55.0), height: 0.9, material: 3, thickness: Some(0.06)),
             // The far side round the floor (the next plot's): the grass's fence, then the tropical and
             // the warm glass, which have walls of their own.
@@ -124,8 +129,9 @@
             // The back, toward the plot behind: the house and the warm glass, then the garden's fence.
             (a: (34.0, 34.0), b: (34.0, 55.0), height: 0.0, material: 3),
             (a: (34.0, 0.0), b: (34.0, 34.0), height: 0.9, material: 3, thickness: Some(0.06)),
-            // The near side round the floor: the garden's fence.
-            (a: (0.0, 0.0), b: (34.0, 0.0), height: 0.9, material: 3, thickness: Some(0.06)),
+            // The near side round the floor (Main Street for the plot beside it, else the next plot):
+            // the garden's line, the same strip.
+            (a: (0.0, 0.0), b: (34.0, 0.0), height: 0.03, material: 2),
         ],
         walls: [
             // ---- THE HOUSE (wood, 3 m), at the plot's back over the lift's strip ----

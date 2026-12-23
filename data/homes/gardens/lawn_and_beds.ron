@@ -5,24 +5,24 @@
 //
 // Edit it in Notepad: a tree is one line, a block of beds is one line. Positions are the design's
 // metres, as data/homes/homestead.ron measures them: x along the ship's axis (0 is the street),
-// z round the floor (0 is the fence to the next plot round). The garden is x 0 to 34, z 0 to 34;
-// the walk from the gate on the street (0, 31) to the house's front door (31.5, 34) stays clear
+// z round the floor (0 is the line of the next plot round). The garden is x 0 to 34, z 0 to 34;
+// the walk from the street (0, 31) to the house's front door (31.5, 34) stays clear
 // (crates/humanity-ship/src/gardens.rs). Every plant is a row of data/plants.csv.
 //
 // WHY THIS LAYOUT. Room to play and sit: a lawn 24 m by 21 m from the borders to the walk, and all the
 // growing round its edge.
-// - A border down each side, two beds deep: the tall crops along the fence (sunflowers, beans on
+// - A border down each side, two beds deep: the tall crops along the plot's line (sunflowers, beans on
 //   their poles, corn), the low ones along the lawn, so the border is seen whole from the grass.
 //   The beds are 2 x 1 m grow beds (data/machines/catalog.ron) with 0.8 m between the two lines.
 // - The minimum home's trees (minimum-home.md: "The garden square is 5 m tall and holds dwarf fig,
-//   citrus and banana.") along the far fence, with berry bushes in front of them.
+//   citrus and banana.") along the far side, with berry bushes in front of them.
 // - Two trees stand out on the lawn for their shade, off its middle, so the middle stays open.
 (
     name: "Lawn and beds",
     default_for: [],
     zone: "room-garden",
     beds: [
-        // The street border: tall along the fence, low along the lawn.
+        // The street border: tall along the street, low along the lawn.
         (machine: "grow_bed", crops: ["sunflower", "bean", "corn", "sunflower"], origin: (1.4, 8.0), rows: 8, cols: 1, spacing: (0.0, 2.3), rotation: 90.0),
         (machine: "grow_bed", crops: ["strawberry", "flax", "lettuce", "tomato"], origin: (3.2, 8.0), rows: 8, cols: 1, spacing: (0.0, 2.3), rotation: 90.0),
         // The border on the other side, the same turned about.
@@ -30,7 +30,7 @@
         (machine: "grow_bed", crops: ["corn", "sunflower", "bean", "sunflower"], origin: (32.6, 8.0), rows: 8, cols: 1, spacing: (0.0, 2.3), rotation: 90.0),
     ],
     plants: [
-        // The minimum home's trees along the far fence.
+        // The minimum home's trees along the far side.
         (plant: "fig", at: (3.0, 2.2), growth: Some(0.9)),
         (plant: "orange", at: (7.5, 2.2), growth: Some(0.9)),
         (plant: "lemon", at: (12.0, 2.2), growth: Some(0.85)),

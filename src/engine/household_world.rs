@@ -93,7 +93,8 @@ pub(crate) fn probe_json(state: &crate::engine::state::EngineState) -> serde_jso
 ///   later, refused, or null; `why` for refused);
 /// - `usable`, `walkable`, `lit`, `open_plots` (what the ship has open now) and `open_lights` (how
 ///   many lights the lit open plot adds);
-/// - `mouths`: each neighbour plot's corridor door mouths, both ends, with `others_only` (true:
+/// - `mouths`: each neighbour plot's corridor door mouths, both ends (none where its front walk is a
+///   path over open ground), with `others_only` (true:
 ///   shut to this player) and `open` (the doors' largest open fraction);
 /// - `checks_waiting`, `sending`, `withdrawals_waiting` and `line`.
 pub(crate) fn probe_core(gs: &GuiState, doors: &[(humanity_ship::door_panels::PanelPlacement, f32)]) -> serde_json::Value {
@@ -191,14 +192,16 @@ fn standing_json(s: &Standing) -> serde_json::Value {
 /// Each neighbour plot's corridor door mouths (`NeighbourView::mouths_by_plot`, both ends of its
 /// corridor), keyed by plot: where the mouth is (its aperture's floor centre, ship metres), how many
 /// door halves stand in it, whether they open only for the other players (`others_only`, null with
-/// none), and how far open they are (the larger fraction). The halves are found by where they stand
+/// none), and how far open they are (the larger fraction). A plot whose front walk has no doors (a
+/// path over open ground, `ship_structure::OpenGround`: every homestead's) is listed with none. The halves are found by where they stand
 /// among the neighbours' doors, which `ship_panel_placements` puts last.
 fn mouths_json(ship: &humanity_ship::ship_structure::ShipStructure, doors: &[(humanity_ship::door_panels::PanelPlacement, f32)]) -> serde_json::Value {
     use humanity_ship::ship_structure::CorridorAxis;
     let view = humanity_ship::neighbours::neighbour_view(ship);
     let tail_len = humanity_ship::door_panels::neighbour_panel_placements(ship).len();
     let tail = &doors[doors.len().saturating_sub(tail_len)..];
-    let mut out: std::collections::BTreeMap<String, Vec<serde_json::Value>> = std::collections::BTreeMap::new();
+    let mut out: std::collections::BTreeMap<String, Vec<serde_json::Value>> =
+        view.neighbours.iter().filter(|n| n.tube.is_some()).map(|n| (n.plot.id.clone(), Vec::new())).collect();
     for (plot, m) in view.mouths_by_plot(ship) {
         let (x, z) = match m.axis {
             CorridorAxis::X => (m.plane, m.lat),

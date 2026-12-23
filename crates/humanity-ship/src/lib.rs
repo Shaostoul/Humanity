@@ -168,3 +168,5 @@ pub mod station;
 mod crossing_tests;
 #[cfg(test)]
 mod unread_file_tests;
+#[cfg(all(test, feature = "native"))]
+mod web_plan_tests;

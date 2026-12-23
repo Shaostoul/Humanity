@@ -644,28 +644,33 @@ pub fn everyones_walls(ship: &crate::ship_structure::ShipStructure) -> Vec<WallS
 }
 
 /// The two side walls of a corridor tube, the full run, as blockers: what a ship corridor
-/// contributes to collision and sight, and a neighbour's corridor to sight only.
-pub(crate) fn corridor_side_walls(g: &crate::ship_structure::CorridorGeom) -> [WallSegment; 2] {
+/// contributes to collision and sight, and a neighbour's corridor to sight only. Open ground
+/// beside a walk (`OpenGround`) has nothing at its ends to see, and stops the walk at each it is
+/// held at.
+pub(crate) fn corridor_side_walls(g: &crate::ship_structure::CorridorGeom, sight: bool) -> impl Iterator<Item = WallSegment> {
     use crate::ship_structure::{CorridorAxis, CORRIDOR_WALL_THICKNESS};
-    let hw = g.width * 0.5;
+    let (lo, hi) = g.sides();
+    let held = g.ground.map_or([true; 2], |gr| gr.held.map(|h| h && !sight));
+    let (axis, start, end) = (g.axis, g.start, g.end);
     let ht = CORRIDOR_WALL_THICKNESS * 0.5;
     // The side walls stand from the corridor's deck to its lid.
     let (y0, y1) = (g.floor_y, g.floor_y + g.height);
     let kind = SegmentKind::Wall;
-    [-1.0f32, 1.0].map(|s| match g.axis {
-        CorridorAxis::X => WallSegment { a: (g.start, g.lat + hw * s), b: (g.end, g.lat + hw * s), half_thickness: ht, y0, y1, kind },
-        CorridorAxis::Z => WallSegment { a: (g.lat + hw * s, g.start), b: (g.lat + hw * s, g.end), half_thickness: ht, y0, y1, kind },
+    [(lo, held[0]), (hi, held[1])].into_iter().filter(|(_, held)| *held).map(move |(side, _)| match axis {
+        CorridorAxis::X => WallSegment { a: (start, side), b: (end, side), half_thickness: ht, y0, y1, kind },
+        CorridorAxis::Z => WallSegment { a: (side, start), b: (side, end), half_thickness: ht, y0, y1, kind },
     })
 }
 
 /// `sight`: windows open (glass). `neighbours`: the neighbours' walls and corridors too, and the
 /// holes their corridors make in the shared zones open (`ship_sight_segments`, `everyones_walls`).
-/// Without it, the OPEN plots' (`ShipStructure::open`, ship homes 5b) and no other neighbour's.
+/// Without it, those of the plots this player walks onto (`ShipStructure::plots_walked_onto`: an
+/// OPEN plot, ship homes 5b, and the parks) and no other neighbour's.
 fn ship_segments_impl(ship: &crate::ship_structure::ShipStructure, sight: bool, neighbours: bool) -> Vec<WallSegment> {
     let mut segs = Vec::new();
-    let open = &ship.open.plots;
-    // Which neighbours this path walls: all of them, or only the open ones. The view is not even
-    // asked for when there are none (the pre-5b walking path, bit for bit).
+    let open = &ship.plots_walked_onto();
+    // Which neighbours this path walls: all of them, or only those walked onto. The view is not
+    // even asked for when there are none.
     let view = (neighbours || !open.is_empty()).then(|| crate::neighbours::neighbour_view(ship));
     let neighbours = view.as_ref().map(|v| (v, neighbours));
     for (zi, zone) in ship.zones.iter().enumerate() {
@@ -689,7 +694,7 @@ fn ship_segments_impl(ship: &crate::ship_structure::ShipStructure, sight: bool, 
         let Ok(g) = ship.corridor_geometry(c) else {
             continue; // a broken row blocks nothing (mesh skips it too; the editor shows why)
         };
-        segs.extend(corridor_side_walls(&g));
+        segs.extend(corridor_side_walls(&g, sight));
     }
     match neighbours {
         Some((n, true)) => segs.extend(n.segments(sight)),
@@ -1243,8 +1248,10 @@ mod tests {
     /// x = 0 wall (on the generated ring since 2026-12-18; from the Commons' west wall, x 65, to
     /// the acre's door, x 55, before). From p1's street toward a point inside p1's living room:
     /// with p1 OPEN (`ShipStructure::open`) the walk ends there; closed, the street's wall stops it,
-    /// as before 5b. Open, p1's walls stop this player too (its corridor's side walls, and its
-    /// home's walls off its door), and the eye's segments are the same open or closed.
+    /// as before 5b. The same anywhere along p1's garden, which is open to its street
+    /// (`ship_structure::OpenGround`, 2026-12-22). Open, what stands on p1 stops this player too (the
+    /// fence of its hens' grass, and the verge's end beside it), and the eye's segments are the same
+    /// open or closed.
     /// Seen red 2026-10-12 with the open plot's zone cut not added to the walking path
     /// (`zone_cuts_of` skipped in `ship_segments_impl`): "open p1: the walk from the Commons ends
     /// at Vec3(65.33, 1.7, 40.0), not in p1's home at (40, 40)" failed.
@@ -1261,17 +1268,21 @@ mod tests {
         let street_wall = x0 - 1.0;
         let (from, to) = (Vec3::new(street_wall - 1.0, y, lat), Vec3::new(x0 + 2.5, y, lat));
 
-        let shut = walk(from, to, &ship_wall_segments(&closed));
-        assert!(shut.x <= street_wall, "closed p1: the walk from its street got to x {} (past the street's wall at {street_wall})", shut.x);
         let walls = ship_wall_segments(&open);
-        let end = walk(from, to, &walls);
-        assert!((end - to).length() < 0.1, "open p1: the walk from its street ends at {end:?}, not in p1's home at {to:?}");
+        for z in [lat, p1.origin.2 + 5.0, p1.origin.2 + 20.0] {
+            let (from, to) = (Vec3 { z, ..from }, Vec3 { z, ..to });
+            let shut = walk(from, to, &ship_wall_segments(&closed));
+            assert!(shut.x <= street_wall, "closed p1: the walk from its street got to x {} (past the street's wall at {street_wall})", shut.x);
+            let end = walk(from, to, &walls);
+            assert!((end - to).length() < 0.1, "open p1: the walk from its street ends at {end:?}, not in p1's garden at {to:?}");
+        }
 
-        // Open, p1's corridor sides and home walls stand for this player: pressed into the
-        // corridor's side (1.5 m off its middle), or into the house's street wall 2 m off the
-        // door, they are pushed off. Closed, nothing of p1 collides (render only).
+        // Open, what stands on p1 stands for this player: pressed into the verge's end beside the
+        // hens' grass (34 m round), or into the grass's fence on the street, they are pushed off.
+        // Closed, nothing of p1 collides (render only).
         let pushed = |p: Vec3, w: &[WallSegment]| (resolve(p, p, PLAYER_RADIUS, w, &[]) - p).length() > 0.1;
-        for (p, what) in [(Vec3::new(x0 - 0.5, y, lat + 1.5), "the corridor's side wall"), (Vec3::new(x0, y, lat + 2.0), "the house's street wall")] {
+        let z0 = p1.origin.2;
+        for (p, what) in [(Vec3::new(x0 - 0.5, y, z0 + 34.1), "the verge's end"), (Vec3::new(x0 + 0.05, y, z0 + 40.0), "the grass's fence")] {
             assert!(pushed(p, &walls), "open p1: {what} at {p:?} stops nobody");
             assert!(!pushed(p, &ship_wall_segments(&closed)), "closed p1: {what} at {p:?} collides");
         }
@@ -1279,8 +1290,8 @@ mod tests {
         let flat = |s: Vec<WallSegment>| s.into_iter().map(|w| [w.a.0, w.a.1, w.b.0, w.b.1]).collect::<Vec<_>>();
         assert_eq!(flat(ship_sight_segments(&open)), flat(ship_sight_segments(&closed)), "opening p1 changed the sight lines");
         let p3 = plot("p3");
-        let p3_door = Vec3::new(p3.origin.0 - 0.5, p3.origin.1 + 1.7, p3.door.lat);
-        assert!(!pushed(p3_door + Vec3::new(0.0, 0.0, 1.5), &walls), "p3, not open, collides");
+        let p3_verge_end = Vec3::new(p3.origin.0 - 0.5, p3.origin.1 + 1.7, p3.origin.2 + 34.1);
+        assert!(!pushed(p3_verge_end, &walls), "p3, not open, collides");
     }
 
     /// A GAP NARROWER THAN THE BODY HOLDS IT AT EVERY FRAME RATE (ship homes increment 7 review,

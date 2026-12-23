@@ -323,7 +323,10 @@ fn picture((kind, plan_id): &Picture, ground: Ground, px: u32, looks: &ShipLooks
         sheets.push(Sheet { vertices: v, indices: i, paint: flat(rgb, rough), at: Vec3::ZERO });
     }
     let beds = plan_id.as_deref().map(|id| plot_gardens::design_beds(dir, id, &design.body.zones, &inputs.media)).unwrap_or_default();
-    let (bed_v, bed_i) = plot_gardens::bed_boxes(&beds);
+    // A trained row's posts with the beds, as near; its wires, 3 mm, are under a pixel from here.
+    let mut timber = plot_gardens::bed_boxes(&beds);
+    timber.extend(plan_id.as_deref().map(|id| plot_gardens::row_boxes(dir, id, &design.body.zones).0).unwrap_or_default());
+    let (bed_v, bed_i) = plot_gardens::box_mesh(&timber);
     sheets.push(Sheet { vertices: &bed_v, indices: &bed_i, paint: flat(plot_gardens::bed_colour(dir, &beds), 0.9), at: Vec3::ZERO });
 
     let showcase = humanity_systems::grow_machines::load_showcase(dir);
