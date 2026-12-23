@@ -239,7 +239,7 @@ mod tests {
     /// A JAR SIZE WITH NO TESTED TIME SAYS SO: a blank there could cost a life. Can Chili is for pints only.
     #[test]
     fn a_size_with_no_tested_time_says_so() {
-        let chili = tables().procedures.iter().find(|p| p.recipe == "can_chili").expect("can_chili is a procedure");
+        let chili = tables().procedure("can_chili").expect("can_chili is a procedure");
         for tested in &chili.tested {
             assert_eq!(bands(&tested.quarts, "preserving.minutes"), "never, because no time for them has been tested", "{}", tested.canner);
             assert!(bands(&tested.pints, "preserving.minutes").contains("75"), "{}", tested.canner);
