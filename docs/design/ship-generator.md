@@ -753,8 +753,8 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        glass roofs glint as they should.
      - **How the shader finds them** (`ship_homes`, 90-fragment-main.wgsl): the floor's look is
        `homes_from_above`, pattern `Homes`: grass and soil, and over it the pictures, faded in from
-       60 to 120 m from the eye (`drums.ron`'s `far_plots`), since a flat picture underfoot would read
-       as a carpet. The table, one texel a cell, rides the floor material's own albedo slot, which
+       15 to 45 m from the eye (`drums.ron`'s `far_plots`; 60 to 120 m until 3c stood homes on
+       them), since a flat picture underfoot would read as a carpet. The table, one texel a cell, rides the floor material's own albedo slot, which
        the ship look never read, so no storage buffer was needed; the pictures ride group 3 binding
        11. That floor's texture coordinates are its metres whole (`ShellSurface::whole_uv`), where
        every other surface's wrap each 3 km.
@@ -766,10 +766,30 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        file they come from changes, and every ten seconds or so with reuse switched off.
      - **Not yet:** the shared places' halls and yards on the other rows (the first rows' stand as
        themselves); the second ring's homes are dealt too, though nobody lives there yet.
-   - **3c, the middle band:** one proxy a design, about 60 triangles a plot (the master plan's
-     roof-and-canopy mesh), instanced through `shadow_gpu.rs`'s compute cull and one
-     `multi_draw_indexed_indirect_count`, coloured from 3b's bake: about 0.25 ms for the 3,000 or
-     so plots in that band.
+   - **3c, the homes that stand on the far plots. Built 2026-12-22.** Every plot past the dozen drawn
+     as themselves stands its own home, with walls, a roof and trees, on 3b's picture of it.
+     - **What is drawn** (`humanity_ship::plot_copies`): the plot's own design, from the same walls the
+       home is built from, bent to the curved floor. Three distances, each in `drums.ron`'s
+       `far_plots`: whole, with its doors and windows and its glass on bars, to 300 m (`whole_m`);
+       plain, its walls without openings and its glass roof carrying its bars' lightness as a tint, to
+       1,500 m (`plain_m`), where a home is a few pixels tall; the picture alone past that. Each fades
+       into the next over a tenth of the distance, one coming as the other goes. The picture stays
+       under all of them, so the ground, the beds and the paths are the same at every distance; the
+       home's own floor plate is left out, or it would lie over them.
+     - **The trees** stand to 500 m (`trees_m`), as the near gardens' far trees do: a picture of the
+       tree turned to the eye, on the spots its garden plan gives it (`plant_impostors`).
+     - **How it is drawn** (`src/engine/plot_copies.rs`, `src/renderer/copies.rs`): the processor walks
+       the cells in reach each frame, keeps those in view, and hands over one list of placements, 48
+       bytes a home; each piece of a design is one instanced draw of the usual pipelines. The plan
+       was a cull on the graphics card and one indirect draw. The cells in reach are few enough that
+       choosing them on the processor is cheaper than the passes that would replace it, and it needs no
+       second path through the renderer.
+     - **Neighbours differ** as their pictures do: each plot's own garden and tone, and the odd rows'
+       designs turned over (they need meshes of their own, wound the other way).
+     - **Turning them off:** the showcase pin `standing_homes` "0", for measuring them.
+     - **Not yet:** they cast no shadow and show no lit window at night, and mirrors and camera screens
+       leave them out.
+COST_3C
    - **3d, lights and variety.** Each plot's own tone and the design turned over for the odd rows came
      with 3b. **The homes' own lamps, built 2026-12-22:** each garden's picture carries the light of
      the lamps its design places, by the falloff and colours the near homes' lamps are drawn with

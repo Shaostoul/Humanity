@@ -4060,12 +4060,17 @@ sized for its 225 m end vaults.
   (`Glazed` or `Steel`) and the Maps lineup's two buttons choose it. It cannot be walked to yet: the
   floor is walked only near the drawn homes, 1.3 km away.
 - **The far side is a town** (2026-12-22, rung 3b): every plot of both rings but the dozen drawn as
-  themselves shows its home and garden from straight above, on the ground it stands on, from 60 m
+  themselves shows its home and garden from straight above, on the ground it stands on, from 15 m
   away to the ring's far side 4.6 km overhead. Each is one of the homestead's gardens, a park or a
   commons, dealt as the near plots are, no two neighbours in quite the same tone. The pictures are
   drawn at start by a worker thread from the same walls, beds, plants and lamps a near plot is drawn
   from, so at night the far side is a town of small lights and glowing greenhouses
   (`drums.ron`'s `far_plots`, `plot_bake.rs`, `plot_floor.rs`, `src/engine/far_plots.rs`).
+- **The street goes on past the last home** (2026-12-22, rung 3c): on those plots out to 1.5 km the
+  homes stand, with walls, doors, windows and glass roofs, and their trees to 500 m, each on its own
+  picture. They thin to plain walls past 300 m, then to the picture alone. A mod changes the distances
+  in `drums.ron`'s `far_plots` (`whole_m`, `plain_m`, `trees_m`; `humanity_ship::plot_copies`,
+  `src/engine/plot_copies.rs`, `src/renderer/copies.rs`).
 - **The deck opens over a shaft** (2026-12-22): the ship's 5 m deck has a hole exactly where the walls of a
   lift's or a stair's shaft go down through it, one under each near home and one for any shaft built in
   the editor: four walls that rise through the whole deck and meet are enough, and moving them moves the
