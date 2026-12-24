@@ -1147,9 +1147,26 @@ function chatLevelBadgeHtml(ch) {
   return '<span class="ch-badge ch-level" data-level="' + esc(b.read) + '" role="img" aria-label="' + esc(b.tip) + '" data-tip-desc="' + esc(b.tip) + '">' + svg + '</span>';
 }
 
+/** How many days this server keeps room messages (GET /api/server-operator), or null until it says. */
+let roomMessageDays = null;
+let roomDaysAsked = false;
+
+/** Ask that once, the first time a room is shown; the line above the box then says it. */
+function askRoomDays() {
+  if (roomDaysAsked) return;
+  roomDaysAsked = true;
+  fetch('/api/server-operator').then((r) => (r.ok ? r.json() : null)).then((d) => {
+    const days = d && d.keeps ? d.keeps.room_message_days : null;
+    if (typeof days !== 'number') return;
+    roomMessageDays = days;
+    renderAudienceLine();
+  }).catch(() => {}); // no answer: the line says only who can read
+}
+
 /**
  * The line above the box you type in: who can read this channel, then why I cannot post here or,
- * below verified, the one-link rule with the Verified glossary card. Empty for a direct message, a
+ * below verified, the one-link rule with the Verified glossary card, then how long the room keeps
+ * its messages (BUG-469). Empty for a direct message, a
  * group or the scratch pad, which nobody else reads. The desktop app draws the same
  * (src/gui/pages/chat/access.rs).
  */
@@ -1182,7 +1199,15 @@ function renderAudienceLine() {
     el.appendChild(document.createTextNode(' '));
     el.appendChild(more);
   }
+  const kept = A.keptWords(ch.id, roomMessageDays);
+  if (kept) {
+    const words = document.createElement('span');
+    words.textContent = i18n.t(kept.key, kept.vars);
+    el.appendChild(document.createTextNode(' '));
+    el.appendChild(words);
+  }
   el.hidden = false;
+  askRoomDays();
 }
 
 /**

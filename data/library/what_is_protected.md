@@ -59,9 +59,10 @@ the truth is uncomfortable, it says so.
   message in its rooms. A room open to Anyone can be read on the website by
   people who never joined, and its new messages are copied to the servers it
   is linked with. Each room says, above the box you type in, who can read it.
-  A server keeps room messages for as long as its owner chose; unless the
-  owner changes it, that is forever, and united-humanity.us keeps them
-  forever. Say there only what you would say in a public place.
+  A server deletes room messages after one year unless its owner chose
+  another time; pinned messages, and everything in #announcements, stay. The
+  same line above the box says how long. Say there only what you would say in
+  a public place.
 - **The server knows who you are and whose mailbox you write to.** It sees
   who you are each time you sign in, but since 8 December 2026 its log does
   not write down your key or your name (one exception: if your game app

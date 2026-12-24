@@ -34,7 +34,8 @@ pub fn served(db: &Storage) -> Value {
         "regulators": regulators,
         "keeps": {
             "private_message_days": s.dm_mailbox_ttl_days,
-            // 0: kept until the author deletes them or erases their account.
+            // One year unless the owner says otherwise (BUG-469); 0: kept until the author deletes
+            // them or erases their account. The website's chat says it above the box you type in.
             "room_message_days": s.message_retention_days,
             "erased_account_days": s.erased_accounts_ttl_days,
             "report_days_after_decision": crate::relay::storage::reports::REPORT_KEEP_DAYS_AFTER_DECISION,

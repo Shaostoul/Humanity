@@ -9123,12 +9123,26 @@ he noticed the "2+ hour task".
 - **Where it is said**: `docs/outreach/privacy_policy.md`, "What is not right yet", names what the servers can read; it does not yet say that group messages have no time limit. Change it with the fix (or sooner, if the fix waits).
 - **Waits (2026-12-17, the bug lane)**: with BUG-261 on the group certificate design, and on the operator choosing the time limit, with BUG-469's, since it deletes what servers keep.
 
-## BUG-469: room messages are kept for ever unless the server's owner sets a retention (OPEN, found 2026-12-08)
+## BUG-469: room messages were kept for ever unless the server's owner set a number of days (FIXED 2026-12-24, found 2026-12-08)
 
-- **Found**: by the independent privacy review of 2026-12-08; confirmed in the code the same day. Recorded, not fixed.
-- **What the code does**: `message_retention_days` defaults to 0, which means "keep forever": `src/relay/storage/mod.rs:1437` (`message_retention_days INTEGER NOT NULL DEFAULT 0` in the schema), `:1533` (the ALTER that added it to older databases, the same default), and `src/relay/storage/server_settings.rs:133` (the doc: "0 = keep forever (the default, preserving current behavior)") and `:323` (`Default`). The expiry pass deletes room messages only when it is above 0 (`src/relay/storage/expiry.rs:50`, `expire_messages_in`). So on every server whose owner never opened Server Settings, every room line stays until its author deletes it or erases their account. The privacy page says so honestly ("Kept until you delete them or erase your account", `docs/outreach/privacy_policy.md`), so this is not a broken promise; it is a default that keeps more than it needs to, against "safe by default".
-- **Fix direction** (not built): a finite default (for example a year, with pinned lines kept as now), set for new servers and moved on existing ones with the owner told in Server Settings and the admin log, both apps' room views saying how long a room keeps its lines, and the privacy page changed in the same piece of work (`docs/design/privacy-notice.md` section 2). The number is the operator's to choose.
-- **Waits (2026-12-17, the bug lane)**: on the operator choosing the default number: moving it on existing servers deletes room history the servers keep now, which is his call, not a lane's. The fix direction above is the whole plan once he has.
+- **Found**: by the independent privacy review of 2026-12-08; confirmed in the code the same day.
+- **Cause**: `message_retention_days` defaulted to 0, "keep forever", in the table, the ALTER for older databases and the code. On
+  every server whose owner never opened Server Settings, every room line stayed until its author deleted it or erased their account.
+  The privacy page said so, so no promise was broken; it was a default that kept more than it needed to.
+- **Decided** (operator, 2026-12-24, "Works for me."): one year, with pinned messages kept for good.
+- **Fix**: the default is 365 days in all of those places (`ROOM_DAYS_DEFAULT`, `src/relay/storage/server_settings.rs`). A server still
+  at 0 is moved to 365 once, at its first start with this version (`move_rooms_to_a_year`, marked done in `server_state`), with a line
+  in its log and a row in its admin log under "this server"; an owner who sets 0 afterwards keeps 0. The expiry pass leaves
+  #announcements alone (`expire_messages_in`, `src/relay/storage/channels.rs`): the front page and the Devlog read every release from
+  there. Both apps say it at the end of the line above the box you type in (`src/gui/pages/chat/access.rs` `kept_words`,
+  `web/shared/chat-access.js` `keptWords`; in About this room on a phone), and the privacy page and Server Settings say the same.
+- **Held by**: `src/relay/storage/server_settings.rs` `a_new_server_keeps_room_messages_for_one_year` and
+  `a_server_that_kept_rooms_for_ever_is_moved_to_one_year_once`; `src/relay/storage/channels.rs`
+  `a_year_old_message_goes_and_a_pin_and_an_announcement_stay`; `src/gui/pages/chat/access_tests.rs`
+  `the_line_above_the_box_says_how_long_the_room_keeps_its_messages`; `scripts/tests/chat-access-web.test.js` 3b.
+- **Not covered**: a server linked for the first time copies only the last year of another server's #announcements, because filling in a
+  shared room's history (`src/relay/handlers/federation_history.rs` `kept_from`) asks for nothing older than it keeps. Copies already
+  held stay. The first post there is from 2026-03-16, so this shows from March 2027.
 
 ## BUG-470: an MP4 or MOV left the device still saying when it was filmed (FIXED 2026-12-08)
 
@@ -11692,6 +11706,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   move into another house.
 - **Held by**: `engine::world_sim::tests::the_hens_go_with_the_home_to_the_plot_a_server_gives`, which makes the old move first and sees
   it leave all three behind; and `just verify-copresence --plots`, walker first, where the game holds the second plot.
+
 ## BUG-735: one entry that could not be read cost the whole shared world, and then the text of it (FIXED 2026-12-24, found 2026-12-24)
 
 - **What people would have met**: after a restart of the server the shared world began anew. The clock stood at 0, the stores were
@@ -11714,3 +11729,10 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Why**: the erase wrote the world again without them only where the game runs.
 - **Fix**: `Storage::erase_from_stored_worlds` takes the account out of every stored world, whether the game runs or not.
 - **Held by**: `an_erased_account_stands_in_no_stored_world` and `an_erase_then_a_crash_does_not_bring_back_the_erased_progress`.
+
+## BUG-733: seven tall garden notices covered the middle of the screen when a player joined (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by the first real run of the two-player test (`just verify-copresence`, run 20261224-121827): its other player walked behind a stack of notices, one for every bed in flower, each up to seven lines tall.
+- **Cause**: `Pollination::step` said the whole advice for each area the first time it flowers, and a garden met for the first time has many in flower at once.
+- **Fix**: one area is told as before; several in one step are one short line with their number, and each bed's card in Garden says what helps it.
+- **Held by**: `farming::pollination::tests::several_beds_in_flower_at_once_are_one_short_line`.

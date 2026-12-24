@@ -239,6 +239,29 @@ test("3. the line above the box says who can read the channel and what I may pos
   assert.ok(index.indexOf('src="/shared/chat-access.js') < index.indexOf('src="/chat/app.js'), "the rules load before app.js");
 });
 
+// BUG-469 (2026-12-24): the same line then says how long the room keeps its messages, from the
+// server's own number (GET /api/server-operator). Seen red 2026-12-24 against the website before:
+// "A.keptWords is not a function"; and with only the page's part taken out, "asked once" (left []).
+test("3b. the line above the box says how long the room keeps its messages", async () => {
+  const words = (id, days) => { const k = A.keptWords(id, days); return k && t(k.key).replace("{{days}}", k.vars ? k.vars.days : ""); };
+  assert.strictEqual(words("global", 365), "Messages here are kept for one year. Pinned ones stay.");
+  assert.strictEqual(words("global", 30), "Messages here are kept for 30 days. Pinned ones stay.");
+  assert.strictEqual(words("global", 1), "Messages here are kept for one day. Pinned ones stay.");
+  assert.strictEqual(words("global", 0), "Messages here stay until someone deletes them.");
+  assert.strictEqual(words("announcements", 365), "Messages here stay until someone deletes them.", "#announcements is kept whole");
+  assert.strictEqual(words("global", null), null, "nothing is said while the server has not answered");
+
+  const { ctx, audience, set } = loadChat();
+  const asked = [];
+  ctx.fetch = (url) => { asked.push(url); return Promise.resolve({ ok: true, json: () => Promise.resolve({ keeps: { room_message_days: 365 } }) }); };
+  set("myKey = 'me'; activeDmPartner = null; activeChannel = 'global'; peerData = { me: { public_key: 'me', role: 'verified' } };");
+  set("channelList = [{ id: 'global', name: 'global', read_level: 'anyone', post_level: 'members' }];");
+  set("renderAudienceLine(); renderAudienceLine();");
+  await new Promise((r) => setImmediate(r));
+  assert.deepStrictEqual(asked, ["/api/server-operator"], "asked once");
+  assert.strictEqual(audience.textContent.trim(), t("chat.access_read_anyone") + " Messages here are kept for one year. Pinned ones stay.");
+});
+
 test("4. a poster below verified has links, pictures and files drawn as plain words", () => {
   const { ctx, set } = loadChat();
   set("myKey = 'me'; activeDmPartner = null; activeChannel = 'global'; peerData = { ann: { role: '' }, vic: { role: 'verified' } };");

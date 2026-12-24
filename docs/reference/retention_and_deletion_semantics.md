@@ -351,9 +351,10 @@ The remaining server-held data classes and length/transport leaks, closed:
 - **DM length no longer leaks.** Sealed DM plaintext is padded up to size
   buckets (256 / 1024 / 4096 / 16384 bytes) before encryption, so ciphertext
   length no longer distinguishes "ok" from a paragraph.
-- **Message retention (server setting).** `message_retention_days` (default 0
-  = keep forever) auto-expires public channel messages past the window;
-  pinned messages are always kept. Bounds how long even public history
+- **Message retention (server setting).** `message_retention_days` (default 365,
+  one year, since 2026-12-24, BUG-469; 0 = keep forever) auto-expires public
+  channel messages past the window; pinned messages and everything in
+  #announcements are always kept. Bounds how long even public history
   lingers, on the same maintenance sweep as the DM-mailbox TTL, which also
   runs at relay start and after every saved settings change: saving a lower
   number (or a number in place of 0) deletes older messages at once and for

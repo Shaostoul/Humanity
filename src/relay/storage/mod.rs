@@ -1516,7 +1516,7 @@ impl Storage {
                 server_description        TEXT    NOT NULL DEFAULT '',
                 server_name               TEXT    NOT NULL DEFAULT '',
                 dm_mailbox_ttl_days       INTEGER NOT NULL DEFAULT 30,
-                message_retention_days    INTEGER NOT NULL DEFAULT 0,
+                message_retention_days    INTEGER NOT NULL DEFAULT 365,
                 erased_accounts_ttl_days  INTEGER NOT NULL DEFAULT 30,
                 erased_accounts_cap       INTEGER NOT NULL DEFAULT 100000,
                 world_time_scale          REAL    NOT NULL DEFAULT 1,
@@ -1608,14 +1608,17 @@ impl Storage {
             info!("Migration: added dm_mailbox_ttl_days (server_settings)");
         }
 
-        // Guarded ALTER (message retention, 2026-08-24). 0 = keep forever
-        // (default preserves the current behavior).
+        // Guarded ALTER (message retention, 2026-08-24): the days a room keeps its messages, one
+        // year unless the owner says otherwise (BUG-469). 0 = keep forever.
         if conn.prepare("SELECT message_retention_days FROM server_settings LIMIT 0").is_err() {
             conn.execute_batch(
-                "ALTER TABLE server_settings ADD COLUMN message_retention_days INTEGER NOT NULL DEFAULT 0;"
+                "ALTER TABLE server_settings ADD COLUMN message_retention_days INTEGER NOT NULL DEFAULT 365;"
             )?;
             info!("Migration: added message_retention_days (server_settings)");
         }
+        // After the ALTER, so the column is there on a table of any age (BUG-046): a server that
+        // still kept its room messages for ever keeps them one year from now on, once (BUG-469).
+        let rooms_moved = server_settings::move_rooms_to_a_year(conn)?;
 
         // Guarded ALTERs (erased accounts remembered for a while, 2026-10-04, BUG-135): how
         // many days this relay remembers that an account was erased here, and the most such
@@ -3369,7 +3372,7 @@ impl Storage {
 
         info!("Database opened: {}", path.display());
         let (erase_secret, erase_secret_kept) = erased_accounts::load_secret(path);
-        Ok(Self {
+        let db = Self {
             conn: Mutex::new(conn),
             read_pool,
             erase_secret,
@@ -3378,7 +3381,14 @@ impl Storage {
             held_swap: Mutex::new(()),
             #[cfg(test)]
             temp: None,
-        })
+        };
+        // Told to the owner where they look: the admin log, beside the log line above (BUG-469).
+        if rooms_moved {
+            if let Err(e) = db.admin_log_append(admin_log::THE_SERVER, server_settings::ROOMS_MOVED_ACTION, server_settings::ROOMS_MOVED_SAID, true) {
+                tracing::error!("admin log: could not record the move of room messages to one year: {e}");
+            }
+        }
+        Ok(db)
     }
 
     /// Tests only (BUG-159): a fresh database in the temp folder
