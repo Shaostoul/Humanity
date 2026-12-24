@@ -23254,6 +23254,19 @@ window.HOS_I18N_EN = {
     "surface_marks_level": "Draws the nearest {{most}} marks, up to {{reach}} m from you.",
     "surface_marks_level_hint": "Choose how many marks are drawn. The line beside each level says how many and how far.",
     "surface_marks_level_off": "No marks and no prints: no time at all.",
+    "surface_relief": "Surface relief",
+    "surface_relief_choice": {
+      "full": "Full",
+      "off": "Off",
+      "simplified": "Simplified"
+    },
+    "surface_relief_hint": "Gravel, rock, bark, bricks and boards stand out of the ground and the walls and shade each other, instead of looking painted on. Seen up close, within 15 metres.",
+    "surface_relief_level": {
+      "full": "Follows your view down into the surface in up to 32 steps, and the sunlight back out.",
+      "off": "Stones and bricks are flat pictures with a painted light on them.",
+      "simplified": "Up to 8 steps and no shade between the stones: faster, and rougher when you look along a wall."
+    },
+    "surface_relief_level_hint": "Choose how finely raised surfaces are drawn. The line below says what it takes on this computer now.",
     "terrain_builds_per_frame": "Terrain stream speed (pieces a frame)",
     "terrain_builds_per_frame_hint": "How many ground pieces are built each frame while new ground streams in, during a descent for example. Higher: the ground sharpens sooner, using more of the processor's time on those frames.",
     "tree_model_distance": "{{tree}}: 3D models within (m)",

@@ -104,6 +104,9 @@ struct CameraUniforms {
     ground_cover: vec4<f32>,
     cover_place: vec4<f32>,
     cover_turn: vec4<f32>,
+    // RAISED SURFACES (2026-12-23, renderer/surface_relief.rs; 89-surface-relief.wgsl): the steps down, the
+    // least of them, the reach in metres, the steps of the shade; then how deep each ground material goes.
+    relief: array<vec4<f32>, 3>,
 };
 
 struct ObjectUniforms {
@@ -126,6 +129,9 @@ struct MaterialUniforms {
     // How it takes light past its colour and gloss: skin, cloth, a clear coat, an eye (renderer/surface_finishes.rs
     // `Packed`, read by 88-surface-finishes.wgsl alone). finish[0].x says which; 0 = none.
     finish: array<vec4<f32>, 5>,
+    // How raised it is (renderer/surface_relief.rs, 89-surface-relief.wgsl), metres: a joint's depth, an edge's
+    // width, how unevenly the plates lie, the grain's height.
+    relief: vec4<f32>,
 };
 
 // One scene light in the UNCAPPED storage-buffer list (v0.782). Packing

@@ -761,7 +761,7 @@ fn ground_material_weights(img: vec3<f32>, lum: f32, steep: f32) -> GroundWeight
     return out;
 }
 
-/// The ground detail layer. `pt` is the pinned-domain position, `dir` the
+/// The ground detail layer. `p` is the pinned-domain position (`sight` is in its frame), `dir` the
 /// planet-local radial unit direction, `up_w` the world-space radial up.
 ///
 /// `img` is the imagery colour at this fragment BEFORE any detail modulation
@@ -774,13 +774,14 @@ fn ground_material_weights(img: vec3<f32>, lum: f32, steep: f32) -> GroundWeight
 ///     is applied by the caller to the graded value it already has.
 fn ground_detail(
     img: vec3<f32>,
-    pt: vec3<f32>,
+    p: vec3<f32>,
     dir: vec3<f32>,
     normal_w: vec3<f32>,
     up_w: vec3<f32>,
     g_x: vec3<f32>,
     g_y: vec3<f32>,
     footprint_m: f32,
+    sight: Sight,
 ) -> GroundDetail {
     var out: GroundDetail;
     out.albedo_mul = vec3<f32>(1.0);
@@ -823,21 +824,42 @@ fn ground_detail(
     if (tw.y > apk) { axis = 1; apk = tw.y; }
     if (tw.z > apk) { axis = 2; apk = tw.z; }
 
-    // Pass 1: colour + height for the materials that are actually present,
-    // and pick the dominant one for the macro octave.
-    var cs: array<vec4<f32>, 5>;
+    // The dominant material (for the macro octave and the relief), and the next.
     var dom = 0;
     var dom_w = -1.0;
+    var next = 0;
+    var next_w = -1.0;
+    for (var i = 0; i < GROUND_MAT_COUNT; i = i + 1) {
+        if (w[i] > dom_w) {
+            next = dom;
+            next_w = dom_w;
+            dom = i;
+            dom_w = w[i];
+        } else if (w[i] > next_w) {
+            next = i;
+            next_w = w[i];
+        }
+    }
+
+    // Where the line of sight really meets the stones and clods (89-surface-relief.wgsl): everything below
+    // is looked up there.
+    var pt = p;
+    if (relief_on()) {
+        let share = max(next_w, 0.0) / max(dom_w + max(next_w, 0.0), 0.0001);
+        let raised = ground_relief(p, sight, axis, dom, next, select(0.0, share, share > 0.15), g_x, g_y);
+        pt = p + raised.shift;
+        g_relief_lit = mix(1.0, raised.lit, keep);
+        g_relief_low = vec2<f32>(raised.low, raised.shows * keep);
+    }
+
+    // Pass 1: colour + height for the materials that are actually present.
+    var cs: array<vec4<f32>, 5>;
     for (var i = 0; i < GROUND_MAT_COUNT; i = i + 1) {
         if (w[i] <= GROUND_MAT_CUT) {
             cs[i] = vec4<f32>(0.5, 0.5, 0.5, 0.5);
             continue;
         }
         cs[i] = ground_tri4(GROUND_COLOR_LAYER[i], pt, tw, g_x, g_y, GROUND_TILE_M[i]);
-        if (w[i] > dom_w) {
-            dom = i;
-            dom_w = w[i];
-        }
     }
 
     // Macro octave: the same material 8x larger, one plane, faded on its own

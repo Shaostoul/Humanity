@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, stones, bark, bricks and boards stand out of their surface
+
+What a person sees: within 15 metres they have real depth, hide what is behind them and shade each other, and rain
+gathers in what is low. Settings > Graphics > "Surface relief": Full, Simplified or Off. For modders:
+`data/materials/surface_relief.ron`. Updated in the commit: FEATURES.md, ground-materials.md,
+materials-and-pipelines.md, renderer-roadmap.md, surface-relief.md. Out of date: nothing known.
+
 ### 2026-12-23, near shade: corners, under tables, the foot of a cup
 
 What a person sees: a soft dark where things meet, aboard and on the ground, that dims only the light that is really

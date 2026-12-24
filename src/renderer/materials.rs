@@ -118,10 +118,11 @@ impl Renderer {
         material_type: f32,
         emissive: f32,
     ) -> usize {
+        let relief = self.surface_relief.of_type(material_type).unwrap_or_default();
         let uniforms = MaterialUniforms {
             base_color,
             params: [metallic, roughness, material_type, emissive],
-            params2: [0.0; 4], finish: Default::default(),
+            params2: [0.0; 4], finish: Default::default(), relief,
         };
         let buffer = self
             .device
@@ -145,7 +146,7 @@ impl Renderer {
             roughness,
             emissive,
             material_type,
-            params2: [0.0; 4], finish: Default::default(),
+            params2: [0.0; 4], finish: Default::default(), relief,
             buffer,
             bind_group,
             albedo_bind_group: None,
@@ -450,14 +451,16 @@ impl Renderer {
         material_type: f32,
         emissive: f32,
     ) {
+        let relief = self.surface_relief.of_type(material_type);
         if let Some(mat) = self.materials.get_mut(idx) {
+            mat.relief = relief.unwrap_or(mat.relief);
             let uniforms = MaterialUniforms {
                 base_color,
                 params: [metallic, roughness, material_type, emissive],
                 // Preserve the stored per-material data vector: this method
                 // rewrites the whole buffer, and zeroing params2 here would
                 // wipe the cloud slab bounds on every frame update.
-                params2: mat.params2, finish: mat.finish,
+                params2: mat.params2, finish: mat.finish, relief: mat.relief,
             };
             // The CPU-side copy tracks the uniform (v0.1108). A slot reused
             // for a different type - the machine rebuild does exactly this -
@@ -468,11 +471,8 @@ impl Renderer {
         }
     }
 
-    /// Set the material's second data vector (`material.params2` in the
-    /// shader) in place: stores the CPU copy (so `update_material_full`
-    /// preserves it) and writes just that 16-byte slice of the uniform
-    /// buffer. Today's only consumer is the type-15 cloud shell:
-    /// [slab base ratio, slab top ratio, planet radius km, 0].
+    /// Set the material's second data vector (`material.params2` in the shader; what it holds is the type's own)
+    /// in place: the CPU copy too, so `update_material_full` keeps it.
     pub fn update_material_params2(&mut self, idx: usize, params2: [f32; 4]) {
         if let Some(mat) = self.materials.get_mut(idx) {
             if mat.params2 == params2 {

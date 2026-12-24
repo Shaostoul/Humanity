@@ -95,6 +95,11 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
         state.air.reread();
     }
 
+    // Raised stones, bark, bricks and boards (2026-12-23): the same for data/materials/surface_relief.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::surface_relief::FILE)) {
+        gpu!(state).renderer.reread_relief();
+    }
+
     // Skin, cloth, clear coats and eyes (2026-12-23): saving data/materials/surface_finishes.ron changes what wears one.
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::surface_finishes::FILE)) {
         gpu!(state).renderer.reread_finishes();

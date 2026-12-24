@@ -189,6 +189,10 @@ pub struct CameraUniforms {
     /// in the planet's frame, every 64 m the same, w = 1 where there is any of it; row 2 = the turn from
     /// the render frame into that one, a quaternion.
     pub cover: [[f32; 4]; 3],
+    /// RAISED SURFACES (2026-12-23, renderer/surface_relief.rs), from `Camera::relief`: the steps down into a
+    /// surface, the least of them, the reach in metres, the steps of its shade; then how deep each ground
+    /// material goes, metres.
+    pub relief: [[f32; 4]; 3],
 }
 
 /// `CameraUniforms::exposure` for an exposure of `x`, with a white surface in full sun held to `sunlit`.
@@ -312,6 +316,8 @@ pub struct Camera {
     pub sky_up: Vec3,
     /// What rain and snow left on the ground here (`CameraUniforms::cover`); zeros off a planet.
     pub cover: [[f32; 4]; 3],
+    /// How raised surfaces are drawn (`CameraUniforms::relief`); zeros: flat.
+    pub relief: [[f32; 4]; 3],
     /// How far under `position` the first-person eye is drawn from, metres (character animation
     /// rung 2a, 2026-11-09: a crouch lowers the view, eased by the controller). A VIEW offset only:
     /// `position` stays the standing body's eye, which the walk, the footing, the walls and reach
@@ -391,7 +397,7 @@ impl Camera {
             lens_shift_x: 0.0,
             exposure: 1.0,
             sunlit: 0.0,
-            cover: [[0.0; 4]; 3],
+            cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3],
             sky_up: Vec3::ZERO,
             view_drop: 0.0,
             view_offset: Vec3::ZERO,
@@ -706,6 +712,7 @@ impl Camera {
             ring_shade: [[0.0; 4]; 3],
             exposure: exposure_row(self.exposure, self.sunlit),
             cover: self.cover,
+            relief: self.relief,
         }
     }
 
@@ -1931,8 +1938,8 @@ mod uniform_layout_tests {
         // + the TAA tail (2026-11-13): the previous view-projection (64), the jitter row (16) and
         // the hashed-alpha row (16, rung 1b); + the sunline's two rows (32, 2026-12-19); + the
         // lamps' reach (32, 2026-12-22); + the ring's shade (48, 2026-12-22); + the exposure (16,
-        // 2026-12-22); + the wet ground and the snow (48, 2026-12-22).
-        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 16 + 48);
+        // 2026-12-22); + the wet ground and the snow (48, 2026-12-22); + the raised surfaces (48, 2026-12-23).
+        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 16 + 48 + 48);
     }
 }
 

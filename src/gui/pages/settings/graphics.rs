@@ -454,6 +454,26 @@ fn draw_near_shade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint:
     graphics_hint(ui, theme, hint, "near_shade");
 }
 
+/// Surface relief (2026-12-23, renderer/surface_relief.rs, docs/design/surface-relief.md): how finely raised
+/// stones, bark and joints are worked out.
+fn draw_surface_relief(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use crate::gui::widgets::Hint;
+    ui.label(RichText::new(t("graphics.surface_relief")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::fitted_grid("surface_relief_levels", 2, ui).show(ui, |ui| {
+        for level in crate::renderer::surface_relief::levels() {
+            let sel = state.prefs.settings.surface_relief == level.id;
+            let name = t_dyn(&format!("graphics.surface_relief_choice.{}", level.id));
+            if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.surface_relief_level_hint").clicked() && !sel {
+                state.prefs.settings.surface_relief = level.id.clone();
+                state.prefs.settings_dirty = true;
+            }
+            muted(ui, theme, t_dyn(&format!("graphics.surface_relief_level.{}", level.id)));
+            ui.end_row();
+        }
+    });
+    graphics_hint(ui, theme, hint, "surface_relief");
+}
+
 /// Light in the air (2026-12-23, renderer/lit_air.rs, docs/design/lit-air.md): how finely dust, fog and smoke
 /// that hold light are worked out, and how far off.
 fn draw_lit_air(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
@@ -931,6 +951,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         graphics_hint(ui, theme, hint, "surface_finishes");
         draw_surface_marks(ui, theme, state, hint);
         draw_near_shade(ui, theme, state, hint);
+        draw_surface_relief(ui, theme, state, hint);
         draw_lit_air(ui, theme, state, hint);
         if widgets::labeled_slider(ui, theme, t("graphics.shadow_strength"), &mut state.prefs.settings.shadow_strength, 0.0..=1.0) {
             state.prefs.settings_dirty = true;

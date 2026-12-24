@@ -94,6 +94,7 @@ pub mod hologram;
 pub mod lattice_noise;
 pub mod light;
 pub mod surface_finishes;
+pub mod surface_relief;
 pub mod open_sky;
 /// The light in the shade on a ring's open deck (ship generator rung 3f).
 pub mod ring_shade;
@@ -305,6 +306,8 @@ pub struct Material {
     params2: [f32; 4],
     /// What the shader's `material.finish` holds (renderer/surface_finishes.rs).
     finish: surface_finishes::Packed,
+    /// What the shader's `material.relief` holds (renderer/surface_relief.rs).
+    relief: [f32; 4],
     buffer: wgpu::Buffer,
     bind_group: wgpu::BindGroup,
     /// Group-3 texture bind groups for materials that carry real imagery
@@ -421,6 +424,8 @@ pub struct Renderer {
     pub local_shadows: local_shadows::LocalShadows, pub film_blur: film_blur::FilmBlur,
     /// Skin, cloth, clear coats and eyes (renderer/surface_finishes.rs), and which material has which.
     pub surface_finishes: surface_finishes::FinishTable,
+    /// How raised the ground, bark, bricks and boards are (renderer/surface_relief.rs), and the level that shows.
+    pub surface_relief: surface_relief::SurfaceRelief,
     /// The stains and prints on surfaces (renderer/surface_marks.rs), group 0 binding 14.
     pub surface_marks: surface_marks::SurfaceMarks,
     /// Dust, fog and smoke that hold light (renderer/lit_air.rs).
@@ -1363,7 +1368,7 @@ impl Renderer {
                 lamp_reach: [[0.0; 4]; 2],
                 ring_shade: [[0.0; 4]; 3],
                 exposure: camera::exposure_row(1.0, 0.0),
-                cover: [[0.0; 4]; 3],
+                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
@@ -1930,7 +1935,7 @@ impl Renderer {
             emission,
             room_gi,
             sun_cascades: Default::default(),
-            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), lit_air: Default::default(), near_shade: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
+            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), lit_air: Default::default(), near_shade: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,
             tile_px: (0.0, 0.0),
