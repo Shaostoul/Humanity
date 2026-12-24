@@ -157,6 +157,7 @@
         (id: "brightness_stops", cost: [Gpu(["gpu.exposure"])]),
         (id: "eyes_adapt_gradually", cost: [Gpu(["gpu.exposure"])]),
         (id: "eyes_adapt_colour", cost: [Free("graphics.free.shader_number")]),
+        (id: "night_sight", cost: [Free("graphics.free.shader_number")]),
         // Anti-aliasing: the resolve and sharpen (gpu.taa, measured), the motion every opaque pass
         // writes (inside the scene and world surface passes), the history's memory.
         (id: "anti_aliasing", cost: [Gpu(["gpu.taa", "gpu.edges_only"]), Shares(["gpu.scene", "gpu.celestial"]), Memory(["vram.taa_history", "vram.edges_only"])]),

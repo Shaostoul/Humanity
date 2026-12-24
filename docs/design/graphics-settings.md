@@ -102,6 +102,7 @@ it costs; "Now" is how its cost is known since this audit.
 | Sun glare: camera opening | yes | "costs nothing" | Free |
 | Brightness; Eyes adapt gradually (new 2026-12-22, renderer/exposure.rs) | yes | (new) | Gpu (the exposure meter), measured |
 | Eyes get used to a light's colour (new 2026-12-23, renderer/eye_white.rs) | yes | (new) | Free: nine numbers in a pass that runs anyway |
+| Colours fade in the dark (new 2026-12-23, renderer/eye_night.rs) | yes | (new) | Free: a few sums in the same pass |
 | Ambient occlusion | yes | none | Gpu (contact shading pass), measured; marked |
 | Scattering atmosphere | yes | none | Shares (world surface, sky table), measured |
 | Cloud layer | yes | vague ("very old GPUs") | Gpu (cloud passes), measured |

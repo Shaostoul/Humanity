@@ -23106,6 +23106,8 @@
     "download_hint": "Download these garment textures from the project's releases on GitHub. The download is checked against the checksum published with it (a short code worked out from the file) before anything is installed, and if it stops it carries on from where it stopped next time."
   },
   "graphics": {
+    "night_sight": "Colours fade in the dark",
+    "night_sight_hint": "By starlight your eyes see hardly any colour: red things turn nearly black and everything looks a little blue. On: the picture does the same wherever it is that dark, and a lit window keeps its colours. Off: every colour stays, however dark the place is.",
     "screens_light": "Screens light the room",
     "screens_light_hint": "Wall screens, televisions and control panels throw the colours of what they show on the floor, the walls and whoever is near, as they do in a dark room at home. Off: a screen shows its picture and lights nothing.",
     "section_general": "General",

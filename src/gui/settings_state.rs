@@ -191,7 +191,7 @@ pub struct SettingsState {
     /// Glow around bright lights (2026-12-22, renderer/bloom.rs), 0 (off) to 2.
     pub bloom_strength: f32,
     /// Eyes that adapt over a moment, and to a light's colour, and the picture's own brightening in stops (2026-12-22, renderer/exposure.rs).
-    pub eyes_adapt_gradually: bool, pub eyes_adapt_colour: bool, pub brightness_stops: f32,
+    pub eyes_adapt_gradually: bool, pub eyes_adapt_colour: bool, pub night_sight: bool, pub brightness_stops: f32,
     /// Far gardens (2026-12-21, renderer/plant_impostors.rs): the gardens' trees and bushes as pictures past their 3D models.
     pub far_gardens: bool,
     /// Surface marks' level id (2026-12-23, data/marks/levels.ron).
@@ -557,7 +557,7 @@ impl Default for SettingsState {
             bloom_strength: crate::renderer::bloom::DEFAULT_STRENGTH, eyes_adapt_gradually: true, brightness_stops: 0.0,
             shadow_strength: 1.0,
             sun_aperture_mm: crate::renderer::sun_disc::DEFAULT_APERTURE_MM,
-            eyes_adapt_colour: true,
+            eyes_adapt_colour: true, night_sight: true,
             time_speed: humanity_systems::time::DEFAULT_TIME_SPEED,
             hours_per_day: humanity_systems::time::DEFAULT_HOURS_PER_DAY,
             days_per_year: humanity_systems::time::DEFAULT_DAYS_PER_YEAR,

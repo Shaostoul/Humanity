@@ -2617,6 +2617,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.eyes.white_pin = match t.trim() { "0" => Some(false), "1" => Some(true), _ => None };
         log::info!("Showcase: eye_white -> {:?} (None: what Settings says)", gpu!(state).renderer.eyes.white_pin);
     }
+    // {"night_sight":"0"}: colours stay however dark it is, "1": they fade (renderer/eye_night.rs), whatever
+    // Settings says; "auto" hands it back.
+    if let Some(t) = grab("night_sight") {
+        gpu!(state).renderer.eyes.night_pin = match t.trim() { "0" => Some(false), "1" => Some(true), _ => None };
+        log::info!("Showcase: night_sight -> {:?} (None: what Settings says)", gpu!(state).renderer.eyes.night_pin);
+    }
     if let Some(t) = grab("present_dither") {
         let t = t.trim();
         let on = t != "0";

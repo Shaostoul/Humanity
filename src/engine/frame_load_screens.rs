@@ -10,10 +10,11 @@ use crate::engine::frame_prelude::*;
 fn open_eyes(state: &mut EngineState) {
     let s = &state.gui_state.prefs.settings;
     // A photograph's own brightness goes on top, and the eye goes on while its world holds still.
-    let (gradual, colour, stops) = (s.eyes_adapt_gradually, s.eyes_adapt_colour, s.brightness_stops + if state.photo.is_some() { state.gui_state.world.photo.brightness } else { 0.0 });
+    let (gradual, colour, night, stops) = (s.eyes_adapt_gradually, s.eyes_adapt_colour, s.night_sight, s.brightness_stops + if state.photo.is_some() { state.gui_state.world.photo.brightness } else { 0.0 });
     let dt = crate::engine::photo_mode::eye_dt(state);
     let drawn_as = state.gui_state.world.zone_look as u32;
     gpu!(state).renderer.eyes.takes_white = colour;
+    gpu!(state).renderer.eyes.loses_colour = night;
     state.camera.exposure = gpu!(state).renderer.eyes_begin_frame(dt, gradual, stops, drawn_as);
     state.camera.sunlit = gpu!(state).renderer.eyes.look().sunlit;
 }

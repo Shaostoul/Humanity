@@ -166,6 +166,7 @@ four corrections (marked).
 | Light units | real since 2026-12-22: lamps in lumens, the Sun in lux; colour is RGB, not a temperature | `light.rs` (`units`), `data/lighting/light_types.ron` |
 | Exposure | from the picture itself, by a histogram, since 2026-12-22 (until then fixed constants per shader) | `exposure.rs`, `data/lighting/exposure.ron` |
 | White | from the light where the eye is, part of the way, since 2026-12-23 (until then every light kept its full colour) | `eye_white.rs`, the same file |
+| Colour by night | fades below 5 nits and is gone at 0.005, since 2026-12-23 | `eye_night.rs`, the same file |
 | Tonemap | once, in the present pass; the scene target holds light (built 2026-12-22; until then each shader tone-mapped its own output) | `pbr/07-tone-curve.wgsl`, `present.wgsl` |
 | Bloom | built 2026-12-22 (the first version was never applied) | `bloom.rs`, `data/lighting/bloom.ron` |
 | HDR display output | on a display in HDR, light up to its own brightest (2026-12-23, [hdr-display.md](hdr-display.md)); elsewhere the first sRGB format offered | `hdr_display.rs`, `data/lighting/hdr_display.ron` |

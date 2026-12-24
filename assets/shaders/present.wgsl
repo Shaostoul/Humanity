@@ -34,9 +34,12 @@ struct PresentParams {
     // y: 1 when the output encodes sRGB on write (an *Srgb format), 0 when it
     //    stores the value as written.
     // z: the share of each pixel's light that lands around it (the glow,
-    //    bloom.wgsl), 0 while Settings has it off. w spare.
+    //    bloom.wgsl), 0 while Settings has it off. w: a pixel's
+    //    brightness times this is its nits times what the eye is used to, 0: no colour
+    //    fades (renderer/eye_night.rs).
     flags: vec4<f32>,
     // What an eye used to this light's colour makes of red, green and blue (renderer/eye_white.rs), a row each.
+    // w: red, green and blue of a white thing in the dark.
     white: array<vec4<f32>, 3>,
     // One over the light of a white page where the eye is; w: one over how far its colour is from the screen's
     // white, squared, 0 where it is that white.
@@ -220,6 +223,20 @@ fn shown_on(light: vec3<f32>, peak: f32) -> vec3<f32> {
     return select(usual, bright, (light > vec3<f32>(BRIGHT_FROM)) & vec3<bool>(peak > 1.0));
 }
 
+// COLOURS FADE IN THE DARK (2026-12-23, renderer/eye_night.rs). `light` as rods alone see it, which know no colour, and
+// `seen` as the cones do, mixed by how much the cones still count at this brightness: CIE 191:2010.
+fn by_night(light: vec3<f32>, seen: vec3<f32>) -> vec3<f32> {
+    if (params.flags.w <= 0.0) {
+        return seen;
+    }
+    // The middle between how bright this is and what the eye is used to, as a power of ten.
+    let bright = 0.5 * 0.30103 * log2(max(dot(light, vec3<f32>(0.2126, 0.7152, 0.0722)) * params.flags.w, 1.0e-12));
+    let cones = clamp(0.7670 + 0.3334 * bright, 0.0, 1.0);
+    // The rods' answer to each colour of a screen, for white of one (Filament, ColorGrading.cpp).
+    let rods = dot(light, vec3<f32>(0.0179, 0.5965, 0.3856));
+    return mix(rods * vec3<f32>(params.white[0].w, params.white[1].w, params.white[2].w), seen, cones);
+}
+
 // The finished frame's light at a pixel: the scene, the glow, the Sun's glare and the look.
 fn light_at(frag: vec2<f32>) -> vec3<f32> {
     // frag is the pixel CENTRE (x + 0.5); truncation gives the pixel's own
@@ -242,8 +259,8 @@ fn light_at(frag: vec2<f32>) -> vec3<f32> {
     if (glare.view.w > 0.5) {
         light = light + sun_glare_at(glare, frag / vec2<f32>(textureDimensions(scene_tex))) * textureLoad(sun_vis, vec2<i32>(0, 0), 0).r;
     }
-    light = as_used_to(light);
-    return looked(light);
+    let seen = as_used_to(light);
+    return looked(by_night(light, seen));
 }
 
 @fragment

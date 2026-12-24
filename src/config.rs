@@ -807,6 +807,9 @@ pub struct AppConfig {
     /// Eyes get used to a light's colour (2026-12-23, the same place, renderer/eye_white.rs).
     #[serde(default = "default_true")]
     pub eyes_adapt_colour: bool,
+    /// Colours fade in the dark (2026-12-23, the same place, renderer/eye_night.rs).
+    #[serde(default = "default_true")]
+    pub night_sight: bool,
     /// The whole picture brighter or darker, in stops (1 is twice the light), -2 to 2.
     #[serde(default)]
     pub brightness_stops: f32,
@@ -1959,6 +1962,7 @@ impl AppConfig {
             bloom_strength: state.prefs.settings.bloom_strength,
             eyes_adapt_gradually: state.prefs.settings.eyes_adapt_gradually,
             eyes_adapt_colour: state.prefs.settings.eyes_adapt_colour,
+            night_sight: state.prefs.settings.night_sight,
             brightness_stops: state.prefs.settings.brightness_stops,
             shadow_strength: state.prefs.settings.shadow_strength,
             sun_aperture_mm: state.prefs.settings.sun_aperture_mm,
@@ -2373,6 +2377,7 @@ impl AppConfig {
         state.prefs.settings.bloom_strength = self.bloom_strength.clamp(0.0, crate::renderer::bloom::MAX_STRENGTH);
         state.prefs.settings.eyes_adapt_gradually = self.eyes_adapt_gradually;
         state.prefs.settings.eyes_adapt_colour = self.eyes_adapt_colour;
+        state.prefs.settings.night_sight = self.night_sight;
         state.prefs.settings.brightness_stops = self.brightness_stops.clamp(-crate::renderer::exposure::MAX_STOPS, crate::renderer::exposure::MAX_STOPS);
         state.prefs.settings.shadow_strength = self.shadow_strength;
         // Held to what the glare takes; a hand-edited config's nonsense back to the default.

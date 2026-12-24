@@ -48,6 +48,8 @@ pub struct Look {
     pub to_dark_s: f32,
     /// How an eye gets used to a light's colour (eye_white.rs).
     pub white: super::white::Numbers,
+    /// What it sees where there is too little light for colours (eye_night.rs).
+    pub night: super::night::Numbers,
 }
 
 impl Look {
@@ -73,6 +75,7 @@ impl Look {
             return Err("empty_sky is 0 to 1, sunlit is above 0, and aurora is not negative".into());
         }
         l.white.check()?;
+        l.night.check()?;
         Ok(l)
     }
 

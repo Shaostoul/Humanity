@@ -10,12 +10,12 @@ use super::*;
 #[test]
 fn present_flags_follow_the_output_and_the_switch() {
     use wgpu::TextureFormat as F;
-    assert_eq!(present_flags(F::Bgra8UnormSrgb, true, 0.04, &Shown::PLAIN).flags, [255.0, 1.0, 0.04, 0.0]);
-    assert_eq!(present_flags(F::Bgra8UnormSrgb, false, 0.0, &Shown::PLAIN).flags, [0.0, 1.0, 0.0, 0.0]);
-    assert_eq!(present_flags(F::Rgba8Unorm, true, 0.0, &Shown::PLAIN).flags, [255.0, 0.0, 0.0, 0.0]);
-    assert_eq!(present_flags(F::Rgb10a2Unorm, true, 0.0, &Shown::PLAIN).flags[0], 1023.0);
+    assert_eq!(present_flags(F::Bgra8UnormSrgb, true, 0.04, &Seen::PLAIN).flags, [255.0, 1.0, 0.04, 0.0]);
+    assert_eq!(present_flags(F::Bgra8UnormSrgb, false, 0.0, &Seen::PLAIN).flags, [0.0, 1.0, 0.0, 0.0]);
+    assert_eq!(present_flags(F::Rgba8Unorm, true, 0.0, &Seen::PLAIN).flags, [255.0, 0.0, 0.0, 0.0]);
+    assert_eq!(present_flags(F::Rgb10a2Unorm, true, 0.0, &Seen::PLAIN).flags[0], 1023.0);
     // A float output does not quantise, so there is nothing to dither.
-    assert_eq!(present_flags(F::Rgba16Float, true, 0.0, &Shown::PLAIN).flags, [0.0, 0.0, 0.0, 0.0]);
+    assert_eq!(present_flags(F::Rgba16Float, true, 0.0, &Seen::PLAIN).flags, [0.0, 0.0, 0.0, 0.0]);
 }
 
 /// The 8-bit formats a surface can pick.
@@ -405,6 +405,49 @@ fn a_look_changes_the_light_as_its_numbers_say() {
     }
 }
 
+/// COLOURS FADE IN THE DARK (2026-12-23, renderer/eye_night.rs) on a real device: at 10 nits every colour is as it was; at
+/// a thousandth of a nit none is left but the tint, a red thing is darker than a blue one as bright as it, and white is as bright as
+/// before; between them it is part of the way. Seen red with the cones left at one.
+#[cfg(feature = "native")]
+#[test]
+fn colours_fade_in_the_dark() {
+    let Some(gpu) = device() else {
+        println!("no GPU adapter; skipping the night sight test");
+        return;
+    };
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut present = PresentPass::new(device, format);
+    present.set_dither(queue, false);
+    // White, and red, green and blue of one brightness, over a little white.
+    let light = [[0.2f32, 0.2, 0.2], [0.6, 0.082, 0.082], [0.05, 0.264, 0.05], [0.1, 0.1, 1.486]];
+    let scene = SceneTarget::new(device, &present, 4, 1);
+    upload_f16(queue, &scene, &light.map(|c| [c[0], c[1], c[2], 1.0]), 4, 1);
+    let mut seen_at = |nits: f32| {
+        // What is shown at 0.2 is this bright, and the eye is used to it.
+        present.set_seen(queue, Seen { night: [0.9, 1.0, 1.3, nits / 0.2 * nits], ..Seen::PLAIN });
+        let got = present_and_read(device, queue, &present, &scene, format);
+        [0, 1, 2, 3].map(|i| [0, 1, 2].map(|k| f32::from(got[i * 4 + k])))
+    };
+    let as_it_is = light.map(|c| c.map(|v| super::super::tone_curve::tone_curve(v) * 255.0));
+    let near = |a: [f32; 3], b: [f32; 3], by: f32| (0..3).all(|k| (a[k] - b[k]).abs() <= by);
+    let (lit, dusk, stars) = (seen_at(10.0), seen_at(0.16), seen_at(0.001));
+    for i in 0..4 {
+        assert!(near(lit[i], as_it_is[i], 1.1), "by a lamp {i} keeps its colour: {:?}, not {:?}", lit[i], as_it_is[i]);
+    }
+    // How much more of one colour there is than of another, as light: the curve pulls the dark ones apart.
+    let spread = |c: [f32; 3]| {
+        let l = c.map(|v| super::super::tone_curve::tone_curve_inverse(v.max(1.0) / 255.0));
+        l.iter().copied().fold(0.0, f32::max) / l.iter().copied().fold(f32::MAX, f32::min)
+    };
+    for i in 1..4 {
+        assert!(spread(stars[i]) < 1.5 && stars[i][2] > stars[i][0], "by the stars {i} has only the tint: {:?}", stars[i]);
+        assert!(spread(dusk[i]) > spread(stars[i]) && spread(dusk[i]) < spread(lit[i]), "{i} at dusk: {:?}", dusk[i]);
+    }
+    assert!(stars[1][1] * 1.5 < stars[3][1], "red goes dark before blue: {:?} and {:?}", stars[1], stars[3]);
+    assert!((stars[0][1] - as_it_is[0][1]).abs() < 12.0, "white is as bright: {:?}", stars[0]);
+}
+
 /// WHAT HAS A LAMP OF ITS OWN KEEPS ITS COLOUR (2026-12-23, renderer/eye_white.rs) on a real device: an eye used to amber street
 /// light sees a page under it as nearly white and a green thing under it greener, but a white window eight times
 /// as bright as that page is white, not blue; and an amber one that bright is the page's colour.
@@ -425,7 +468,7 @@ fn what_has_its_own_lamp_keeps_its_colour() {
     let format = wgpu::TextureFormat::Rgba8Unorm;
     let mut present = PresentPass::new(device, format);
     present.set_dither(queue, false);
-    present.set_white(queue, shown);
+    present.set_seen(queue, Seen { white: shown, ..Seen::PLAIN });
     let leaf = amber * glam::Vec3::new(0.1, 0.5, 0.1);
     let light = [amber, leaf, glam::Vec3::splat(0.4), amber * 8.0, glam::Vec3::splat(0.02)];
     let scene = SceneTarget::new(device, &present, 5, 1);

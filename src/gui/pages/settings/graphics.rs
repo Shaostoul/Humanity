@@ -1059,6 +1059,10 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "eyes_adapt_colour");
+        if widgets::toggle(ui, theme, t("graphics.night_sight"), &mut state.prefs.settings.night_sight) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "night_sight");
         draw_anti_aliasing(ui, theme, state, hint);
         draw_film_blur(ui, theme, state, hint);
         if widgets::labeled_slider(ui, theme, t("graphics.bloom_strength"), &mut state.prefs.settings.bloom_strength, 0.0..=crate::renderer::bloom::MAX_STRENGTH) {

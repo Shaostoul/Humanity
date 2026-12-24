@@ -49,4 +49,7 @@
         at_once: 0.6,
         half_life_s: 20.0,
     ),
+    // Colours fade in the dark: under 5 nits a little, under 0.005 (a starry night in the open) all of them. This is the
+    // colour a white thing has there: red, green, blue. Only the colour counts, not how bright it is.
+    night: (tint: (0.85, 1.0, 1.3)),
 )
