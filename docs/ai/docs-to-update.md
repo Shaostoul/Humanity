@@ -110,6 +110,20 @@ and change. For modders: `realm_chat`, `realm_clock` and `realm_door` left `data
 - any guide that calls the clock's strip pink, the door's yellow-green or the chat button's light blue: they are their
   corners' red, green and blue now.
 
+### 2026-12-23, Everything at its best, and new packs by themselves (graphics-settings.md)
+
+Settings > Graphics > Presets has a third button that stays chosen and takes the highest level of every
+setting at each start, with the rows a person holds back listed under it, and a switch, "Download new packs
+as they come", for our own clothes, furniture, instruments, sky and map packs. Left out of date:
+
+- `data/help/topics.json`: the Settings help, if it names the presets (what the third one does, and that
+  nothing that blurs is ever turned on by it);
+- `docs/user/creating/`: the list of data files a person can edit (`data/gui/graphics_presets.json`, where
+  `"highest"` may stand in place of a value, and `data/gui/new_packs.ron`);
+- the glossary, if "pack" is not in it;
+- the Chinese of the new preset (`data/i18n/zh/gui/graphics_presets.json`) and of `graphics.best*`,
+  `graphics.new_packs*` and `new_packs.*` in `data/i18n/zh.json`.
+
 ### 2026-12-23, HumanityOS can go back to the version before (BUG-713 to BUG-715, updater.md)
 
 What a person sees: an update is started once before it takes its place, and one that does not run on this computer never
