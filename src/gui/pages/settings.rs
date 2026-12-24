@@ -3004,6 +3004,8 @@ fn video_start_choices(ui: &mut egui::Ui, theme: &Theme, hint: crate::gui::HintD
             }
             widgets::setting_hint(ui, theme, hint, t("settings.video_start_volume_hint"));
         }
+        // No control: what every film passes (media/flash_limit.rs), said where people look for what videos do.
+        widgets::body_hint(ui, theme, t("settings.video_flashes_note"));
     });
     if changed {
         start::set_choice(at, set);

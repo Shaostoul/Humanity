@@ -52,14 +52,15 @@ function page() {
   let listener = () => {};
   const clock = { ms: 1e12 };
   const session = { state: { status: "idle", refusal: "" }, subscribe: (fn) => { listener = fn; }, start() {}, send: (f) => { sent.push(JSON.parse(JSON.stringify(f))); return true; } };
-  const win = { createRelaySession: () => session, matchMedia: () => ({ matches: true }), addEventListener() {}, devicePixelRatio: 1 };
+  const win = { createRelaySession: () => session, addEventListener() {}, devicePixelRatio: 1 };
   Object.assign(doc, { hidden: false, body: new El("body"), documentElement: new El("html"), getElementById: (id) => (id === "home-map" ? box : null), querySelector: (q) => (q === ".eli5-simple" ? tip : null), createElement: (t) => new El(t) });
   const g = {
     window: win, document: doc, i18n, location: {}, console, Date: { now: () => clock.ms }, Math, JSON,
-    getComputedStyle: () => ({ getPropertyValue: () => "#112233", fontFamily: "sans" }), matchMedia: win.matchMedia,
+    getComputedStyle: () => ({ getPropertyValue: () => "#112233", fontFamily: "sans" }),
     requestAnimationFrame: () => 0, cancelAnimationFrame() {}, performance: { now: () => 0 }, addEventListener() {}, devicePixelRatio: 1,
     ResizeObserver: class { observe() {} }, setTimeout: (fn, ms) => timers.push({ fn, ms }), clearTimeout: (n) => { if (timers[n - 1]) timers[n - 1].fn = null; }, setInterval: () => 0, clearInterval() {},
   };
+  doc.documentElement.setAttribute("data-reduced-motion", "");
   vm.createContext(g);
   vm.runInContext(fs.readFileSync(path.join(WEB, "shared", "home-map.js"), "utf8"), g);
   win.HosHomeMap = g.HosHomeMap;

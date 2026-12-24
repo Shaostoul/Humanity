@@ -43,9 +43,9 @@
 //     does, with a warning;
 //   - every walk one crew member makes between two of its sites (its role's
 //     chores and its meal) crosses no wall, because the walk is a straight
-//     line. The Commons' room block (ship x 69..85, z 29..49) sits between the
-//     mess hall's west end and the east aisle, so a role either stays in the
-//     mess hall or uses its east end (ship x 89..94) and the east aisle
+//     line. The Commons' mess hall opens on its court over 6.8 m at its east
+//     end (ship x 88..94.8) and nowhere else but its doors, so a role either stays
+//     in the mess hall or uses that end (ship x 89..94) and the court's east walk
 //     (ship x 88..92, z 33..61);
 //   - every role's sites are at least two places 5 m apart, so the crew
 //     visibly walk between tasks instead of pacing on one spot;

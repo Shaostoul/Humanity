@@ -812,6 +812,10 @@ pub(crate) struct EngineState {
     /// are the storey floors the shaft spans (`ship::lifts::lifts`): anyone at any landing calls the
     /// car, and while riding Space goes up a stop and Shift down (`footing::elevator_tick`).
     pub(crate) elevator_state: crate::engine::footing::ElevatorCars,
+    /// The trams' clock and what they are drawn with (engine/trams.rs).
+    pub(crate) trams: crate::engine::trams::Trams,
+    /// A rig draws what a closed room hides (engine/closed_rooms.rs).
+    pub(crate) closed_rooms_off: bool,
     /// Cached unit-box mesh + material for the moving elevator CAR slab (v0.590), scaled + posed
     /// per elevator per frame so the moving floor never leaks a mesh.
     pub(crate) elevator_car_mesh: Option<usize>,

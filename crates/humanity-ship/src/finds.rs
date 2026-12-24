@@ -339,7 +339,10 @@ pub fn finds(i: &FindInputs) -> Vec<Find> {
             continue;
         }
         let kind = if ring_plots::street_number(&z.id).is_some() || z.id == ring_plots::SPINE_ID { FindKind::Street } else { FindKind::Place };
-        out.push(Find { id: place.clone(), kind, also: kind.word(), place: String::new(), name, at: centre, goal: Some((place, centre)), whole_place: true });
+        // A platform is what "tram" finds.
+        let stop = ship.trams.iter().any(|l| l.calls_at.iter().any(|s| crate::tram::platform_id(s) == z.id));
+        let also = if stop { format!("{} {}", kind.word(), t("maps.find.tram_stop")) } else { kind.word() };
+        out.push(Find { id: place.clone(), kind, also, place: String::new(), name, at: centre, goal: Some((place, centre)), whole_place: true });
     }
 
     // Every home by its address: its number and the street its door opens on. A walk to a

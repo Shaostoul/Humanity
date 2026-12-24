@@ -1928,14 +1928,29 @@ fn upload_plant_group(
             None => log::warn!("[Plants] stage model {name} arrived without its material; its plants are skipped"),
         }
     }
+    // A garden's far level stands at the copied homes too, turned over with its home in the ring's odd
+    // rows (`plot_copies::place`): each of its meshes once more for those, after the others.
+    let both_ways = crate::engine::plot_gardens::stands_turned(&g.key);
     let mut old_slots = pass.groups.remove(&g.key).map(|p| p.slots).unwrap_or_default();
-    let mut slots_now = Vec::with_capacity(built.len());
+    let mut meshes = Vec::with_capacity(built.len() * 2);
+    let mut turned = Vec::new();
     let (mut verts, mut bytes) = (0usize, 0u64);
     for (mesh_b, material) in built {
+        let index_bytes = std::mem::size_of_val(mesh_b.indices.as_slice()) as u64;
         verts += mesh_b.vertices.len();
-        bytes += (std::mem::size_of_val(mesh_b.vertices.as_slice()) + std::mem::size_of_val(mesh_b.indices.as_slice()))
-            as u64;
-        let mesh = Mesh::from_vertices(&gpu!(state).renderer.device, &mesh_b.vertices, &mesh_b.indices);
+        bytes += std::mem::size_of_val(mesh_b.vertices.as_slice()) as u64 + index_bytes;
+        let device = &gpu!(state).renderer.device;
+        let mesh = Mesh::from_vertices(device, &mesh_b.vertices, &mesh_b.indices);
+        if both_ways {
+            bytes += index_bytes;
+            turned.push((mesh.turned_over(device, &mesh_b.indices), material));
+        }
+        meshes.push((mesh, material));
+    }
+    let as_built = meshes.len();
+    meshes.append(&mut turned);
+    let mut slots_now = Vec::with_capacity(meshes.len());
+    for (mesh, material) in meshes {
         let mi = match old_slots.pop().map(|(mi, _)| mi).or_else(|| pass.spare.pop()) {
             Some(mi) => {
                 gpu!(state).renderer.replace_mesh(mi, mesh);
@@ -1950,7 +1965,7 @@ fn upload_plant_group(
     }
     pass.groups.insert(
         g.key.clone(),
-        PlantGroupMeshes { sig: g.sig, slots: slots_now, drawn: g.drawn, meant: g.meant, verts, bytes, checksum: g.checksum },
+        PlantGroupMeshes { sig: g.sig, slots: slots_now, as_built, drawn: g.drawn, meant: g.meant, verts, bytes, checksum: g.checksum },
     );
     pass.objects_dirty = true;
     verts
@@ -2192,7 +2207,13 @@ impl PlantPass {
     /// The meshes uploaded for `key` (mesh, material), if any: a design's planned garden
     /// (`plot_gardens::push_draws` draws them at each plot).
     pub(crate) fn slots_of(&self, key: &str) -> Option<Vec<(usize, usize)>> {
-        self.groups.get(key).map(|g| g.slots.clone())
+        self.groups.get(key).map(|g| g.slots[..g.as_built].to_vec())
+    }
+
+    /// The same meshes for the garden turned over with its home, in the ring's odd rows
+    /// (`plot_gardens::stands_turned`).
+    pub(crate) fn turned_slots_of(&self, key: &str) -> Option<Vec<(usize, usize)>> {
+        self.groups.get(key).map(|g| g.slots[g.as_built..].to_vec())
     }
 
     /// The plant recipes a plan reads and their text's hash, once read: the far gardens' pictures
@@ -2211,8 +2232,10 @@ impl PlantPass {
 struct PlantGroupMeshes {
     /// Signature of everything that shaped them; equal means reuse as is.
     sig: u64,
-    /// (mesh, material) per draw.
+    /// (mesh, material) per draw: the first `as_built` as they were built, any after them the same
+    /// meshes for a garden turned over (`Mesh::turned_over`).
     slots: Vec<(usize, usize)>,
+    as_built: usize,
     /// Plants and clumps drawn, and the plants the crops really hold.
     drawn: usize,
     meant: u64,

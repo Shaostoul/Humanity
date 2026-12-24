@@ -48,6 +48,9 @@ pub(crate) struct FrameClock {
     pub frame: u64,
     /// Simulation seconds since the driver started: every step's `dt` summed.
     pub elapsed_s: f64,
+    /// Real seconds since the driver started: every step's `clock_dt` summed (a clip's own while it
+    /// records). No rig holds it at a date and no computer's clock sets it back.
+    pub real_s: f64,
 }
 
 impl FrameClock {
@@ -60,6 +63,7 @@ impl FrameClock {
         self.sim_epoch_s = sim_epoch_s;
         self.frame += 1;
         self.elapsed_s += f64::from(dt);
+        self.real_s += f64::from(clock_dt);
     }
 
     /// One step of a scripted driver (the soak): `dt` real seconds, the real clock moved on by as

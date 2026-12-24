@@ -433,6 +433,38 @@ fn assert_landed_on(f: &VideoFrame, frame_s: f64, what: &str) {
     );
 }
 
+/// WHAT THE PLAYER HANDS OUT HAS PASSED THE FLASH LIMIT: while two flashes count on the screen already, a film's bright first
+/// picture comes darker; and as it is once it may, though the film is paused and no other picture follows.
+/// Seen red 2026-12-23 with the player passing it by: "[255, 255, 255, 255]".
+#[test]
+fn a_picture_that_would_flash_waits_in_the_player() {
+    use crate::renderer::flash_guard::may_flash;
+    let mut player = VideoPlayer::open_with_threads(fixture(BAR), 1).expect("open");
+    let started = Instant::now();
+    // The clip begins dark: its first picture is made white where it waits.
+    let own = loop {
+        if let Some(f) = player.shared.queue.lock().unwrap().frames.front_mut() {
+            f.rgba.fill(255);
+            break f.rgba.clone();
+        }
+        assert!(started.elapsed() < WAIT_BACKSTOP, "no picture came");
+        std::thread::sleep(Duration::from_millis(3));
+    };
+    let next = |player: &mut VideoPlayer, others: bool| loop {
+        while others && may_flash(false) {}
+        if let Some(f) = player.poll() {
+            break f;
+        }
+        assert!(started.elapsed() < WAIT_BACKSTOP, "no picture came");
+        std::thread::sleep(Duration::from_millis(3));
+    };
+    let first = next(&mut player, true);
+    assert!(player.waits_to_come_up() && first.rgba[0] < 100, "{:?}", &first.rgba[..4]);
+    let again = next(&mut player, false);
+    assert!(again.rgba == own && !player.waits_to_come_up(), "{:?}", &again.rgba[..4]);
+    assert_eq!((first.pts_s, again.pts_s), (0.0, 0.0));
+}
+
 #[test]
 fn live_playback_delivers_frames_in_order_and_never_ahead_of_the_clock() {
     let mut player = VideoPlayer::open_with_threads(fixture(BAR), 1).expect("open");

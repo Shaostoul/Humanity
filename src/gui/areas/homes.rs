@@ -60,6 +60,13 @@ pub struct HomesArea {
     /// The house the person asked on the Home page to move into, by its design's id, until the engine
     /// takes it (engine/moving_house.rs).
     pub move_into: Option<String>,
+    /// The home the person asked for on their plot in the Dev mode, on the Home page: their own (true)
+    /// or the one everyone starts with, until the engine stands it there (engine/own_home.rs
+    /// `stand_asked_home`).
+    pub dev_home: Option<bool>,
+    /// The home everyone starts with stood on the plot in the Dev mode last frame (engine/own_home.rs
+    /// `follow_the_mode`).
+    pub default_home_stood: bool,
     /// The homestead's self-sufficiency loops (energy/water/food/nutrients) from
     /// data/machines/home.ron, rendered as the closure summary on the Home page (v0.432).
     pub homestead_loops: Vec<humanity_ship::machines::HomeLoop>,
@@ -163,6 +170,8 @@ impl Default for HomesArea {
             homestead_design: None,
             homestead_loops: Vec::new(),
             move_into: None,
+            dev_home: None,
+            default_home_stood: false,
             garden_areas: Vec::new(),
             grow_media: Vec::new(),
             garden_irrigation: std::collections::HashMap::new(),

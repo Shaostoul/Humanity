@@ -310,7 +310,7 @@
     };
   }
   /** Reduce motion, the person's own switch or their device's (shared/accessibility.js puts either on the page). */
-  const still = () => document.documentElement.hasAttribute('data-reduced-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = () => document.documentElement.hasAttribute('data-reduced-motion');
 
   function size() {
     const w = Math.max(240, box.clientWidth), narrow = w < 620;
