@@ -131,6 +131,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::moving_water::fountain::FILE)) {
         gpu!(state).renderer.moving_water.reread();
     }
+    // The flood hall (2026-12-24): the same for data/water/flood.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::moving_water::room::FILE)) {
+        crate::engine::flood_hall::reload(state);
+    }
     // The sea's waves (2026-12-23): the same for data/water/sea_waves.ron.
     if changes.iter().any(|c| c.replace('\\', "/").contains(humanity_terrain::sea_waves::FILE)) {
         state.sea_waves = None;

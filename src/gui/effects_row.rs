@@ -93,6 +93,19 @@ pub struct EffectsRowState {
     /// Which part of the row stands there, in words; empty when all of it does.
     pub part: String,
     pub total_gpu_ms: Option<f32>,
+    /// The flood hall at its end.
+    pub hall: super::flood_hall::FloodPanel,
+}
+
+impl EffectsRowState {
+    /// Whether a stand's panel or the hall's is open.
+    pub fn is_open(&self) -> bool {
+        self.open.is_some() || self.hall.open
+    }
+    /// Close the one that is; false when none was.
+    pub fn close(&mut self) -> bool {
+        self.open.take().is_some() | std::mem::take(&mut self.hall.open)
+    }
 }
 
 /// A number slider's top: four times what the file has, and never less than `least`, so every
@@ -432,4 +445,4 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 #[cfg(test)]
 #[path = "effects_row_tests.rs"]
-mod tests;
+pub(in crate::gui) mod tests;

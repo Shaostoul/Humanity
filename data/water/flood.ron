@@ -42,4 +42,12 @@
     pipe: (at: (0.06, 1.95, 4.2), way: (1.0, -0.15, -0.55), wide_m: 0.13, speed_m_s: 7.0),
     // The drain in the floor: across, along, how wide, metres.
     drain: (at: (2.0, 0.9), wide_m: 0.42),
+
+    // What the ring does by itself until somebody changes something, over and over: for how long, seconds, and how much
+    // things are to weigh, 0 to 1 of what they do on Earth.
+    by_itself: [
+        (for_s: 9.0, weight: 0.0),
+        (for_s: 34.0, weight: 1.0),
+        (for_s: 12.0, weight: 0.0),
+    ],
 )

@@ -82,6 +82,13 @@ fn every_stand_is_on_the_street_and_clear_of_the_cars_and_the_gate() {
         }
       }
     }
+    // The flood hall takes the end of it: clear of the last stands and of the portal, with room to walk by on both sides.
+    let (along, out) = p.flood.expect("the shipped row has one");
+    let half = crate::renderer::moving_water::room::Def::parse(humanity_core::embedded_data::WATER_FLOOD_RON).expect("the hall's file").size() * 0.5;
+    for a in p.stretches.iter().flat_map(|s| [s.from, s.to]).chain(p.doors.iter().map(|d| d.0)) {
+        assert!((a - along).abs() - half.z > 0.9, "what stands {a} m along is in the way of the hall");
+    }
+    assert!(out - half.x > 1.9 && out + half.x < zone.body.width - 1.0, "nobody gets by the hall");
     for r in &p.rows {
         let half = p.stand.width * 0.5;
         assert!(r.out_m - half > 1.49 && r.out_m + half < 5.51, "a row {} m out stands where the street's lamps do", r.out_m);

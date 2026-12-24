@@ -15,6 +15,7 @@ use glam::{Mat4, Vec3};
 
 use super::flight::Fall;
 use super::fountain::{Look, Playing};
+use super::bound;
 use super::pool::{buffer_entry, Pool, Steps, SHOWN};
 use super::room::{self, Room};
 use crate::renderer::scene_copy::SceneCopy;
@@ -259,13 +260,12 @@ impl Kit {
     pub(super) fn new(device: &wgpu::Device, look: String, into: &Into<'_>) -> Self {
         use wgpu::{BufferBindingType as B, ShaderStages as S};
         let module = |label, source: String| device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some(label), source: wgpu::ShaderSource::Wgsl(source.into()) });
-        let group = |label, entries: &[wgpu::BindGroupLayoutEntry]| device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some(label), entries });
         let layout = |label, groups: &[Option<&wgpu::BindGroupLayout>]| device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some(label), bind_group_layouts: groups, immediate_size: 0 });
         let store = |read_only| B::Storage { read_only };
 
-        let fly_layout = group(
-            "water_thrown",
-            &[
+        let fly_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("water_thrown"),
+            entries: &[
                 buffer_entry(0, S::COMPUTE, B::Uniform),
                 buffer_entry(1, S::COMPUTE, B::Uniform),
                 buffer_entry(2, S::COMPUTE, store(true)),
@@ -274,7 +274,7 @@ impl Kit {
                 buffer_entry(5, S::COMPUTE, store(false)),
                 picture_entry(6, S::COMPUTE, true),
             ],
-        );
+        });
         let fly = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
             label: Some("water_thrown"),
             layout: Some(&layout("water_thrown", &[Some(&fly_layout)])),
@@ -284,11 +284,14 @@ impl Kit {
             cache: None,
         });
 
-        let ball_layout = group("water_skin", &[buffer_entry(0, S::VERTEX_FRAGMENT, B::Uniform), buffer_entry(1, S::VERTEX, store(true)), picture_entry(2, S::FRAGMENT, false)]);
-        let even_layout = group("water_skin_even", &[picture_entry(0, S::FRAGMENT, false)]);
-        let look_layout = group(
-            "water_look",
-            &[
+        let ball_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("water_skin"),
+            entries: &[buffer_entry(0, S::VERTEX_FRAGMENT, B::Uniform), buffer_entry(1, S::VERTEX, store(true)), picture_entry(2, S::FRAGMENT, false)],
+        });
+        let even_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("water_skin_even"), entries: &[picture_entry(0, S::FRAGMENT, false)] });
+        let look_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("water_look"),
+            entries: &[
                 buffer_entry(1, S::VERTEX_FRAGMENT, B::Uniform),
                 picture_entry(2, S::FRAGMENT, false),
                 picture_entry(3, S::FRAGMENT, true),
@@ -296,7 +299,7 @@ impl Kit {
                 wgpu::BindGroupLayoutEntry { binding: 5, visibility: S::VERTEX_FRAGMENT, ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering), count: None },
                 buffer_entry(6, S::VERTEX, store(true)),
             ],
-        );
+        });
         let (balls, look) = (module("water_skin", format!("{WATER}\n{SKIN}")), module("water_look", look));
         let ball_pipes = layout("water_skin", &[Some(&ball_layout)]);
         let even_pipes = layout("water_skin_even", &[Some(&ball_layout), Some(&even_layout)]);
@@ -500,10 +503,6 @@ pub(super) fn draw(device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgp
     use wgpu::{BindingResource as R, LoadOp, StoreOp};
     let (pieces, groups) = rows(s);
     queue.write_buffer(&s.blocks.water, 0, bytemuck::bytes_of(&water_row(s, &on.eye, pieces.len())));
-    let group = |label, layout: &wgpu::BindGroupLayout, entries: &[(u32, R<'_>)]| {
-        let entries: Vec<_> = entries.iter().map(|(binding, r)| wgpu::BindGroupEntry { binding: *binding, resource: r.clone() }).collect();
-        device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some(label), layout, entries: &entries })
-    };
     let onto = |view, load| Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load, store: StoreOp::Store } });
     let pool = s.pool.map_or(&kit.blank, |p| p.shown());
     let [x, y, w, h] = s.part;
@@ -512,19 +511,19 @@ pub(super) fn draw(device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgp
     if thrown {
         queue.write_buffer(&s.blocks.pieces, 0, bytemuck::cast_slice(&pieces));
         queue.write_buffer(&bits.told, 0, bytemuck::cast_slice(&[4u32, 0, 0, 0, 4, 0, 0, 0]));
-        let fly = group(
-            "water_thrown",
-            &kit.fly_layout,
-            &[
-                (0, s.blocks.water.as_entire_binding()),
-                (1, s.blocks.pieces.as_entire_binding()),
-                (2, bits.stored.as_entire_binding()),
-                (3, bits.skin.as_entire_binding()),
-                (4, bits.drop.as_entire_binding()),
-                (5, bits.told.as_entire_binding()),
-                (6, R::TextureView(pool)),
+        let fly = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("water_thrown"),
+            layout: &kit.fly_layout,
+            entries: &[
+                bound(0, s.blocks.water.as_entire_binding()),
+                bound(1, s.blocks.pieces.as_entire_binding()),
+                bound(2, bits.stored.as_entire_binding()),
+                bound(3, bits.skin.as_entire_binding()),
+                bound(4, bits.drop.as_entire_binding()),
+                bound(5, bits.told.as_entire_binding()),
+                bound(6, R::TextureView(pool)),
             ],
-        );
+        });
         {
             let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("water_thrown"), timestamp_writes: on.fly_timer });
             if let Some(r) = &s.room {
@@ -536,7 +535,11 @@ pub(super) fn draw(device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgp
             }
         }
         let room = s.room.as_ref().map(|r| (r.kit, r.room.seen(device, &r.kit.steps)));
-        let balls = group("water_skin", &kit.ball_layout, &[(0, s.blocks.water.as_entire_binding()), (1, bits.skin.as_entire_binding()), (2, R::TextureView(on.far))]);
+        let balls = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("water_skin"),
+            layout: &kit.ball_layout,
+            entries: &[bound(0, s.blocks.water.as_entire_binding()), bound(1, bits.skin.as_entire_binding()), bound(2, R::TextureView(on.far))],
+        });
         {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("water_skin_near"),
@@ -578,7 +581,7 @@ pub(super) fn draw(device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgp
         }
         // Across from the first picture to the second, then down and back.
         for (pipeline, from) in [(&kit.across, 0), (&kit.down, 1)] {
-            let even = group("water_skin_even", &kit.even_layout, &[(0, R::TextureView(&pictures.far[from]))]);
+            let even = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("water_skin_even"), layout: &kit.even_layout, entries: &[bound(0, R::TextureView(&pictures.far[from]))] });
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("water_skin_even"),
                 timestamp_writes: (on.timer)("gpu.water_skin"),
@@ -596,18 +599,18 @@ pub(super) fn draw(device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgp
     let textures = (on.textures)(seen);
     // With nothing thrown the skin's pictures are those of the last time, so there is a blank one instead.
     let (far, much) = if thrown { (&pictures.far[0], &pictures.much) } else { (&kit.blank, &kit.blank) };
-    let look = group(
-        "water_look",
-        &kit.look_layout,
-        &[
-            (1, s.blocks.water.as_entire_binding()),
-            (2, R::TextureView(far)),
-            (3, R::TextureView(much)),
-            (4, R::TextureView(pool)),
-            (5, R::Sampler(&kit.smooth)),
-            (6, bits.drop.as_entire_binding()),
+    let look = device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("water_look"),
+        layout: &kit.look_layout,
+        entries: &[
+            bound(1, s.blocks.water.as_entire_binding()),
+            bound(2, R::TextureView(far)),
+            bound(3, R::TextureView(much)),
+            bound(4, R::TextureView(pool)),
+            bound(5, R::Sampler(&kit.smooth)),
+            bound(6, bits.drop.as_entire_binding()),
         ],
-    );
+    });
     let mut over = |label: &str, draws: &dyn Fn(&mut wgpu::RenderPass<'_>)| {
         copy.take(device, encoder, on.scene, on.far, Some(s.part), (on.timer)("gpu.water_copy"));
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {

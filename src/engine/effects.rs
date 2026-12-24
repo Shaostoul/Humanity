@@ -305,8 +305,9 @@ pub(crate) fn hand_over_water(state: &mut EngineState) {
     let dt = state.clock.dt;
     crate::engine::home_water::frame(state, dt);
     now.extend(crate::engine::home_water::fountains(state, state.gui_state.prefs.settings.reduce_motion));
+    let halls = crate::engine::flood_hall::halls(state);
     let water = &mut gpu!(state).renderer.moving_water;
-    (water.now, water.dt, water.share, water.cell_m) = (now, dt, level.water, level.water_cell_m);
+    (water.now, water.halls, water.dt, water.share, water.cell_m) = (now, halls, dt, level.water, level.water_cell_m);
 }
 
 /// Every fire that burns: its foot and its up, in render space.

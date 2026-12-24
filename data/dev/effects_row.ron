@@ -21,7 +21,7 @@
     // street is 55 m long.
     stretches: [
         (from: 34.4, to: 54.0),
-        (from: 16.0, to: 3.0),
+        (from: 16.0, to: 9.4),
     ],
 
     // From one effect's stands to the next one's, in metres. With more effects than fit, they move closer
@@ -54,6 +54,10 @@
     // from the wall), in metres. Each shows what is at the other, and walking into one brings you out of the other. In the
     // shared world they only show. Take the line out for none.
     doors: [(32.9, 3.5), (1.6, 3.5)],
+
+    // The flood hall, a glass room of water at the end of the row: where its middle is, as for those two. It is 5 m long and 2.7
+    // wide; the water in it is data/water/flood.ron. Take the line out for none.
+    flood: Some((5.7, 3.5)),
 
     // A stand, in metres: low, with its name on two faces that lean back toward whoever comes along the
     // street, so that a near one does not hide the next. "depth" is along the street at its foot, "top"

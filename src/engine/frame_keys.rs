@@ -108,7 +108,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             return;
         }
         // The effects row's panel, the same way: it is what is on top, and it never takes the keyboard.
-        if back && state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world_dev.effects_row.open.take().is_some() {
+        if back && state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world_dev.effects_row.close() {
             return;
         }
 

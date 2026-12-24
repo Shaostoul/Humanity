@@ -10,6 +10,7 @@ use glam::{Quat, Vec3};
 use wgpu::util::DeviceExt;
 
 use super::draw::{draw, look_source, Bits, Blocks, Eye, Into, Kit, Lamp, Onto, Pictures, Shot, WaterRow, FLY, LAMPS, SKIN, WATER};
+use super::pool::buffer_entry;
 use super::*;
 use crate::renderer::scene_copy::SceneCopy;
 use crate::renderer::test_gpu::{self, Ask, Gpu};
@@ -251,7 +252,7 @@ impl Studio {
     pub fn open(name: &'static str) -> Option<Self> {
         let gpu = test_gpu::open(Ask::new(name))?;
         let device = &gpu.device;
-        let camera_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: None, entries: &[pool::buffer_entry(0, wgpu::ShaderStages::VERTEX_FRAGMENT, wgpu::BufferBindingType::Uniform)] });
+        let camera_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: None, entries: &[buffer_entry(0, wgpu::ShaderStages::VERTEX_FRAGMENT, wgpu::BufferBindingType::Uniform)] });
         let picture = |binding, filterable| wgpu::BindGroupLayoutEntry {
             binding,
             visibility: wgpu::ShaderStages::FRAGMENT,

@@ -150,6 +150,9 @@ struct Plan {
     /// all, or two.
     #[serde(default)]
     doors: Vec<(f32, f32)>,
+    /// Where the middle of the flood hall is (engine/flood_hall.rs), as for those.
+    #[serde(default)]
+    flood: Option<(f32, f32)>,
     #[serde(default)]
     effects: BTreeMap<String, Shown>,
 }
@@ -369,6 +372,8 @@ pub(crate) struct EffectsRow {
     block_material: Option<usize>,
     /// A rig's crowd: the same effect many times over, to see what fifty cost.
     crowd: Vec<Plays>,
+    /// The flood hall at its end.
+    pub(crate) hall: crate::engine::flood_hall::FloodHall,
 }
 
 impl EffectsRow {
@@ -517,6 +522,7 @@ pub(crate) fn frame(state: &mut EngineState, dt: f32) {
         if !state.effects_row.stands.is_empty() {
             clear(state);
         }
+        crate::engine::flood_hall::frame(state, dt, None);
         asks(state);
         return;
     };
@@ -542,9 +548,12 @@ pub(crate) fn frame(state: &mut EngineState, dt: f32) {
             clear(state);
             state.gui_state.world_dev.effects_row.here = true;
         }
+        crate::engine::flood_hall::frame(state, dt, None);
         asks(state);
         return;
     }
+    let hall = state.effects_row.plan.as_ref().and_then(|p| p.flood).map(|(along, out)| street.at(along, out));
+    crate::engine::flood_hall::frame(state, dt, hall);
     lay_out(state, street);
     asks(state);
     edits(state);
@@ -891,6 +900,7 @@ fn prompt(state: &mut EngineState) {
             (s, _) => i18n::tf("effects_row.prompt", &[("key", &key), ("effect", &s.map_or(String::new(), |s| effect_name(&s.effect)))]),
         }
     });
+    let hall = crate::engine::flood_hall::prompt(state);
     let eye = state.home_frame().to_home(state.camera.position);
     let left = state.gui_state.world_dev.effects_row.open.as_ref().is_some_and(|o| {
         let foot = state.effects_row.stands.iter().find(|s| s.effect == o.stand && s.row == o.row).map(|s| s.foot);
@@ -900,16 +910,16 @@ fn prompt(state: &mut EngineState) {
     if left {
         g.open = None;
     }
-    g.prompt = if g.open.is_some() { String::new() } else { words.unwrap_or_default() };
+    g.prompt = if g.open.is_some() { String::new() } else { words.or(hall).unwrap_or_default() };
 }
 
 /// The use key at a stand (the E chain, engine/frame_keys.rs): open its panel, or close the one that
 /// is open. False with neither, so the chain carries on.
 pub(crate) fn activate(state: &mut EngineState) -> bool {
-    if state.gui_state.world_dev.effects_row.open.take().is_some() {
+    if state.gui_state.world_dev.effects_row.close() {
         return true;
     }
-    let Some(i) = target(state) else { return false };
+    let Some(i) = target(state) else { return crate::engine::flood_hall::activate(state) };
     if i == state.effects_row.stands.len() {
         next_part(state);
         return true;
@@ -955,10 +965,13 @@ fn open(state: &mut EngineState, i: usize, part: Option<&str>) -> bool {
 /// The showcase verb (engine/ipc.rs), for the rigs and for pictures:
 /// `{"effects_row":"stop"}`, `"start"`, `"hide"`, `"show"`, `"go:campfire"`, `"open:campfire:2"` (its
 /// third row), `"open:campfire:1:fire"` (the flames it sends out), `"close"`, `"next"` (the next part of
-/// a row too long for the street), `"crowd:fire:50"` (that effect fifty times over behind the row) and `"crowd:0"`.
+/// a row too long for the street), `"flood:pipe"` and the like (engine/flood_hall.rs), `"crowd:fire:50"` (that effect fifty times over behind the row) and `"crowd:0"`.
 pub(crate) fn dev_verb(state: &mut EngineState, verb: &str) -> String {
     let mut parts = verb.split(':').map(str::trim);
     let what = parts.next().unwrap_or_default();
+    if what == "flood" {
+        return crate::engine::flood_hall::dev_verb(state, parts.next().unwrap_or_default(), parts.next());
+    }
     let (id, n) = (parts.next().unwrap_or_default().to_string(), parts.next().and_then(|n| n.parse::<usize>().ok()));
     let find = |state: &EngineState, row: usize| state.effects_row.stands.iter().position(|s| s.effect == id && s.row == row);
     match what {
@@ -1164,8 +1177,9 @@ fn build(state: &mut EngineState) {
     }
 }
 
-/// The stands, into this frame's draw list, in the home's metres.
-pub(crate) fn push_render_objects(state: &EngineState, out: &mut Vec<RenderObject>) {
+/// The stands and the flood hall, into this frame's draw lists, in the home's metres.
+pub(crate) fn push_render_objects(state: &EngineState, out: &mut Vec<RenderObject>, see_through: &mut Vec<RenderObject>) {
+    crate::engine::flood_hall::push_render_objects(state, out, see_through);
     let row = &state.effects_row;
     let (Some(d), Some(block)) = (&row.drawn, row.block_material) else { return };
     if d.feet.is_empty() || row.stands.is_empty() {

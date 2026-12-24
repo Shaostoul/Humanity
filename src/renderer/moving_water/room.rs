@@ -8,6 +8,7 @@ use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
 use serde::Deserialize;
 
+use super::bound;
 use super::pool::buffer_entry;
 
 pub(super) const ROOM: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/moving_water/50-room.wgsl"));
@@ -45,6 +46,14 @@ pub struct Pipe {
     pub speed_m_s: f32,
 }
 
+/// For so many seconds things weigh so much, 0 to 1 of what they do on Earth.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Turn {
+    pub for_s: f32,
+    pub weight: f32,
+}
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Drain {
@@ -71,9 +80,21 @@ pub struct Def {
     pub floor_radius_m: f32,
     pub pipe: Pipe,
     pub drain: Drain,
+    /// What the ring does by itself, over and over.
+    pub by_itself: Vec<Turn>,
 }
 
 impl Def {
+    /// How much things are to weigh after `goes_s` by itself.
+    pub fn weighs_by_itself(&self, goes_s: f64) -> f32 {
+        let mut into = goes_s % self.by_itself.iter().map(|t| f64::from(t.for_s)).sum::<f64>();
+        let now = self.by_itself.iter().find(|t| {
+            into -= f64::from(t.for_s);
+            into < 0.0
+        });
+        now.or(self.by_itself.last()).map_or(0.0, |t| t.weight)
+    }
+
     pub fn parse(text: &str) -> Result<Self, String> {
         let d: Self = ron::from_str(text).map_err(|e| e.to_string())?;
         let within = |what: &str, v: f32, lo: f32, hi: f32| if (lo..=hi).contains(&v) { Ok(()) } else { Err(format!("{what} is {lo} to {hi}, not {v}")) };
@@ -95,6 +116,9 @@ impl Def {
         within("the drain's wide_m", d.drain.wide_m, 0.0, 5.0)?;
         if Vec3::from(d.pipe.way).length() < 1.0e-3 {
             return Err("the pipe's way points somewhere: not (0, 0, 0)".into());
+        }
+        if d.by_itself.is_empty() || d.by_itself.iter().any(|t| !(1.0..=3600.0).contains(&t.for_s) || !(0.0..=1.0).contains(&t.weight)) {
+            return Err("by_itself has at least one turn, each for 1 to 3600 seconds and with a weight of 0 to 1".into());
         }
         let inside = |p: Three| p.0 >= 0.0 && p.1 >= 0.0 && p.2 >= 0.0 && p.0 <= d.size.0 && p.1 <= d.size.1 && p.2 <= d.size.2;
         if !inside(d.pipe.at) || !inside((d.drain.at.0, 0.0, d.drain.at.1)) || d.lumps.iter().any(|l| !inside(l.at) || l.across <= 0.0) {
@@ -191,10 +215,10 @@ pub(super) struct Drop {
 
 /// The steps' pipelines and what draws the room, one for all rooms.
 pub(super) struct Kit {
-    layout: wgpu::BindGroupLayout,
-    full_in: wgpu::BindGroupLayout,
-    full_out: wgpu::BindGroupLayout,
-    calls: wgpu::BindGroupLayout,
+    steps_layout: wgpu::BindGroupLayout,
+    full_in_layout: wgpu::BindGroupLayout,
+    full_out_layout: wgpu::BindGroupLayout,
+    calls_layout: wgpu::BindGroupLayout,
     pipe: wgpu::ComputePipeline,
     give: wgpu::ComputePipeline,
     faces: wgpu::ComputePipeline,
@@ -212,52 +236,71 @@ pub(super) struct Kit {
     smooth: wgpu::Sampler,
 }
 
-fn volume_entry(binding: u32, visibility: wgpu::ShaderStages) -> [wgpu::BindGroupLayoutEntry; 2] {
-    [
-        wgpu::BindGroupLayoutEntry {
-            binding,
-            visibility,
-            ty: wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Float { filterable: true }, view_dimension: wgpu::TextureViewDimension::D3, multisampled: false },
-            count: None,
-        },
-        wgpu::BindGroupLayoutEntry { binding: binding + 1, visibility, ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering), count: None },
-    ]
+fn volume_entry(binding: u32, visibility: wgpu::ShaderStages) -> wgpu::BindGroupLayoutEntry {
+    wgpu::BindGroupLayoutEntry {
+        binding,
+        visibility,
+        ty: wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Float { filterable: true }, view_dimension: wgpu::TextureViewDimension::D3, multisampled: false },
+        count: None,
+    }
+}
+fn smooth_entry(binding: u32, visibility: wgpu::ShaderStages) -> wgpu::BindGroupLayoutEntry {
+    wgpu::BindGroupLayoutEntry { binding, visibility, ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering), count: None }
 }
 
 impl Kit {
     pub(super) fn new(device: &wgpu::Device, water: &str) -> Self {
         use wgpu::{BufferBindingType as B, ShaderStages as S};
-        let group = |label, entries: &[wgpu::BindGroupLayoutEntry]| device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some(label), entries });
-        let store = |binding, read_only| buffer_entry(binding, S::COMPUTE, B::Storage { read_only });
-        let uniform = buffer_entry(0, S::COMPUTE, B::Uniform);
-        let layout = group("water_room", &[uniform, store(1, false), store(2, false), store(3, false), store(4, false), store(5, false), store(6, false), store(7, false)]);
-        let full_in = group("water_room_full", &volume_entry(1, S::COMPUTE));
-        let full_out = group(
-            "water_room_full_out",
-            &[wgpu::BindGroupLayoutEntry {
+        let both = B::Storage { read_only: false };
+        let steps_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("water_room"),
+            entries: &[
+                buffer_entry(0, S::COMPUTE, B::Uniform),
+                buffer_entry(1, S::COMPUTE, both),
+                buffer_entry(2, S::COMPUTE, both),
+                buffer_entry(3, S::COMPUTE, both),
+                buffer_entry(4, S::COMPUTE, both),
+                buffer_entry(5, S::COMPUTE, both),
+                buffer_entry(6, S::COMPUTE, both),
+                buffer_entry(7, S::COMPUTE, both),
+            ],
+        });
+        let full_in_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("water_room_full"), entries: &[volume_entry(1, S::COMPUTE), smooth_entry(2, S::COMPUTE)] });
+        let full_out_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("water_room_full_out"),
+            entries: &[wgpu::BindGroupLayoutEntry {
                 binding: 0,
                 visibility: S::COMPUTE,
                 ty: wgpu::BindingType::StorageTexture { access: wgpu::StorageTextureAccess::WriteOnly, format: wgpu::TextureFormat::Rgba16Float, view_dimension: wgpu::TextureViewDimension::D3 },
                 count: None,
             }],
-        );
-        let calls = group("water_room_calls", &[store(0, false)]);
+        });
+        let calls_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("water_room_calls"), entries: &[buffer_entry(0, S::COMPUTE, both)] });
         let pipes = |groups: &[Option<&wgpu::BindGroupLayout>]| device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("water_room"), bind_group_layouts: groups, immediate_size: 0 });
         let module = |label, source: String| device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some(label), source: wgpu::ShaderSource::Wgsl(source.into()) });
         let step = |layout: &wgpu::PipelineLayout, module: &wgpu::ShaderModule, entry: &str| {
             device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: Some(entry), layout: Some(layout), module, entry_point: Some(entry), compilation_options: Default::default(), cache: None })
         };
         let steps = module("water_room", format!("{ROOM}\n{STEPS}"));
-        let (looks, fills, counts) = (pipes(&[Some(&layout), Some(&full_in)]), pipes(&[Some(&layout), Some(&full_out)]), pipes(&[Some(&layout), Some(&full_in), Some(&calls)]));
-        let shown_layout = {
-            let [volume, smooth] = volume_entry(6, S::COMPUTE);
-            group("water_room_shown", &[uniform, buffer_entry(1, S::COMPUTE, B::Uniform), store(2, true), store(3, false), store(4, false), store(5, false), volume, smooth])
-        };
+        let (looks, fills, counts) = (pipes(&[Some(&steps_layout), Some(&full_in_layout)]), pipes(&[Some(&steps_layout), Some(&full_out_layout)]), pipes(&[Some(&steps_layout), Some(&full_in_layout), Some(&calls_layout)]));
+        let shown_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("water_room_shown"),
+            entries: &[
+                buffer_entry(0, S::COMPUTE, B::Uniform),
+                buffer_entry(1, S::COMPUTE, B::Uniform),
+                buffer_entry(2, S::COMPUTE, B::Storage { read_only: true }),
+                buffer_entry(3, S::COMPUTE, both),
+                buffer_entry(4, S::COMPUTE, both),
+                buffer_entry(5, S::COMPUTE, both),
+                volume_entry(6, S::COMPUTE),
+                smooth_entry(7, S::COMPUTE),
+            ],
+        });
         let shown = step(&pipes(&[Some(&shown_layout)]), &module("water_room_shown", format!("{water}\n{ROOM}\n{SHOWN}")), "cs_shown");
-        let seen_layout = {
-            let [volume, smooth] = volume_entry(2, S::FRAGMENT);
-            group("water_room_seen", &[buffer_entry(1, S::FRAGMENT, B::Uniform), volume, smooth])
-        };
+        let seen_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("water_room_seen"),
+            entries: &[buffer_entry(1, S::FRAGMENT, B::Uniform), volume_entry(2, S::FRAGMENT), smooth_entry(3, S::FRAGMENT)],
+        });
         let edge = wgpu::AddressMode::ClampToEdge;
         Self {
             pipe: step(&looks, &steps, "cs_pipe"),
@@ -280,10 +323,10 @@ impl Kit {
                 address_mode_w: edge,
                 ..Default::default()
             }),
-            layout,
-            full_in,
-            full_out,
-            calls,
+            steps_layout,
+            full_in_layout,
+            full_out_layout,
+            calls_layout,
             shown_layout,
             seen_layout,
         }
@@ -291,7 +334,7 @@ impl Kit {
 }
 
 /// How large a bit is, metres: `bits` of them fill a cell.
-fn ball_m(cell_m: f32, bits: f32) -> f32 {
+pub(crate) fn ball_m(cell_m: f32, bits: f32) -> f32 {
     cell_m * (3.0 / (4.0 * std::f32::consts::PI * bits)).cbrt()
 }
 
@@ -364,20 +407,35 @@ impl Room {
                 view_formats: &[],
             })
             .create_view(&Default::default());
-        let group = |label, layout: &wgpu::BindGroupLayout, entries: &[(u32, wgpu::BindingResource<'_>)]| {
-            let entries: Vec<_> = entries.iter().map(|(binding, r)| wgpu::BindGroupEntry { binding: *binding, resource: r.clone() }).collect();
-            device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some(label), layout, entries: &entries })
-        };
-        let groups = std::array::from_fn(|i| {
-            let bound: Vec<_> = (0..).zip([&rows[i], &drops, &sums, &faces, &before, &press, &wet, &spare]).map(|(n, b): (u32, &wgpu::Buffer)| (n, b.as_entire_binding())).collect();
-            group("water_room", &kit.layout, &bound)
+        let groups = std::array::from_fn(|i: usize| {
+            let row: &wgpu::Buffer = &rows[i];
+            device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("water_room"),
+                layout: &kit.steps_layout,
+                entries: &[
+                    bound(0, row.as_entire_binding()),
+                    bound(1, drops.as_entire_binding()),
+                    bound(2, sums.as_entire_binding()),
+                    bound(3, faces.as_entire_binding()),
+                    bound(4, before.as_entire_binding()),
+                    bound(5, press.as_entire_binding()),
+                    bound(6, wet.as_entire_binding()),
+                    bound(7, spare.as_entire_binding()),
+                ],
+            })
         });
-        let view = wgpu::BindingResource::TextureView(&full);
+        let full_in = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("water_room_full"),
+            layout: &kit.full_in_layout,
+            entries: &[bound(1, wgpu::BindingResource::TextureView(&full)), bound(2, wgpu::BindingResource::Sampler(&kit.smooth))],
+        });
+        let full_out = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("water_room_full_out"), layout: &kit.full_out_layout, entries: &[bound(0, wgpu::BindingResource::TextureView(&full))] });
+        let calls_out = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("water_room_calls"), layout: &kit.calls_layout, entries: &[bound(0, calls.as_entire_binding())] });
         let bytes = most * (32 + 4) + cells * (32 + 16 + 16 + 8 + 4 + 8);
         let mut out = Self {
-            full_in: group("water_room_full", &kit.full_in, &[(1, view.clone()), (2, wgpu::BindingResource::Sampler(&kit.smooth))]),
-            full_out: group("water_room_full_out", &kit.full_out, &[(0, view.clone())]),
-            calls_out: group("water_room_calls", &kit.calls, &[(0, calls.as_entire_binding())]),
+            full_in,
+            full_out,
+            calls_out,
             grid,
             rows,
             drops,
@@ -496,10 +554,20 @@ impl Room {
 
     /// What of its bits is drawn one by one: into `skin`, `lone` and `told` (draw.rs `Bits`).
     pub(super) fn show(&self, device: &wgpu::Device, pass: &mut wgpu::ComputePass<'_>, kit: &Kit, d: &Def, water: &wgpu::Buffer, [skin, lone, told]: [&wgpu::Buffer; 3]) {
-        let mut entries: Vec<_> = (0..).zip([water, &self.rows[0], &self.drops, skin, lone, told]).map(|(binding, b): (u32, &wgpu::Buffer)| wgpu::BindGroupEntry { binding, resource: b.as_entire_binding() }).collect();
-        entries.push(wgpu::BindGroupEntry { binding: 6, resource: wgpu::BindingResource::TextureView(&self.full) });
-        entries.push(wgpu::BindGroupEntry { binding: 7, resource: wgpu::BindingResource::Sampler(&kit.smooth) });
-        let group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("water_room_shown"), layout: &kit.shown_layout, entries: &entries });
+        let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("water_room_shown"),
+            layout: &kit.shown_layout,
+            entries: &[
+                bound(0, water.as_entire_binding()),
+                bound(1, self.rows[0].as_entire_binding()),
+                bound(2, self.drops.as_entire_binding()),
+                bound(3, skin.as_entire_binding()),
+                bound(4, lone.as_entire_binding()),
+                bound(5, told.as_entire_binding()),
+                bound(6, wgpu::BindingResource::TextureView(&self.full)),
+                bound(7, wgpu::BindingResource::Sampler(&kit.smooth)),
+            ],
+        });
         pass.set_pipeline(&kit.shown);
         pass.set_bind_group(0, &group, &[]);
         pass.dispatch_workgroups(d.most.div_ceil(64), 1, 1);
@@ -511,9 +579,9 @@ impl Room {
             label: Some("water_room_seen"),
             layout: &kit.seen_layout,
             entries: &[
-                wgpu::BindGroupEntry { binding: 1, resource: self.rows[0].as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(&self.full) },
-                wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::Sampler(&kit.smooth) },
+                bound(1, self.rows[0].as_entire_binding()),
+                bound(2, wgpu::BindingResource::TextureView(&self.full)),
+                bound(3, wgpu::BindingResource::Sampler(&kit.smooth)),
             ],
         })
     }

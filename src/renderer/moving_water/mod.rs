@@ -96,6 +96,11 @@ struct HallWater {
     blocks: draw::Blocks,
 }
 
+/// One thing a shader of the water's reads, for a bind group.
+fn bound(binding: u32, resource: wgpu::BindingResource<'_>) -> wgpu::BindGroupEntry<'_> {
+    wgpu::BindGroupEntry { binding, resource }
+}
+
 /// What is made on a thread of its own the first time a fountain comes near.
 struct Made {
     kit: draw::Kit,

@@ -117,6 +117,16 @@ fn the_file_says_what_is_wrong_with_it() {
     assert!(with("cell_m: 0.06", "cell_m: 0.001").contains("cell_m is 0.03 to 0.3"));
     assert!(with("way: (1.0, -0.15, -0.55)", "way: (0.0, 0.0, 0.0)").contains("points somewhere"));
     assert!(with("at: (2.0, 0.9)", "at: (20.0, 0.9)").contains("inside the room"));
+    assert!(with("weight: 1.0", "weight: 3.0").contains("by_itself"));
+}
+
+/// By itself the ring does one thing after another, and then the first again.
+#[test]
+fn by_itself_it_stops_and_starts_over_and_over() {
+    let turn = |for_s, weight| Turn { for_s, weight };
+    let d = Def { by_itself: vec![turn(8.0, 0.0), turn(30.0, 1.0), turn(4.0, 0.4)], ..shipped() };
+    let weighs: Vec<f32> = [0.0, 7.9, 8.1, 37.9, 38.1, 41.9, 42.1, 50.1].into_iter().map(|t| d.weighs_by_itself(t)).collect();
+    assert_eq!(weighs, [0.0, 0.0, 1.0, 1.0, 0.4, 0.4, 0.0, 1.0]);
 }
 
 /// The ring's own arithmetic: a floor 2286 m from the axis pulls 9.81 m/s2 at 0.0655 radians a second, and while that grows

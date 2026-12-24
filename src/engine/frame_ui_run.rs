@@ -335,6 +335,10 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         if state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world_dev.effects_row.open.is_some() {
             crate::gui::effects_row::draw_panel(ctx, &state.theme, &mut state.gui_state);
         }
+        if state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world_dev.effects_row.hall.open {
+            let still = state.gui_state.prefs.settings.reduce_motion;
+            crate::gui::flood_hall::draw_panel(ctx, &state.theme, &mut state.gui_state.world_dev.effects_row.hall, still);
+        }
 
         // Walk-up NPC dialogue card (v0.797): E on a faced
         // crew member opens it. Cursor-free via the same

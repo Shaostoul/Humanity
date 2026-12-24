@@ -4,6 +4,7 @@
 
 use bytemuck::{Pod, Zeroable};
 
+use super::bound;
 use super::fountain::{PoolDef, Press};
 
 pub(super) const WGSL: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/moving_water/10-pool.wgsl"));
@@ -235,10 +236,20 @@ impl Pool {
             })
             .create_view(&Default::default());
         let group = |a: usize| {
-            let bound = [&step, &now, &next, &ripples[a], &ripples[1 - a], &pressed, &presses];
-            let mut entries: Vec<_> = (0..).zip(bound).map(|(binding, b)| wgpu::BindGroupEntry { binding, resource: b.as_entire_binding() }).collect();
-            entries.push(wgpu::BindGroupEntry { binding: 7, resource: wgpu::BindingResource::TextureView(&shown) });
-            device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("water_pool"), layout: &steps.layout, entries: &entries })
+            device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("water_pool"),
+                layout: &steps.layout,
+                entries: &[
+                    bound(0, step.as_entire_binding()),
+                    bound(1, now.as_entire_binding()),
+                    bound(2, next.as_entire_binding()),
+                    bound(3, ripples[a].as_entire_binding()),
+                    bound(4, ripples[1 - a].as_entire_binding()),
+                    bound(5, pressed.as_entire_binding()),
+                    bound(6, presses.as_entire_binding()),
+                    bound(7, wgpu::BindingResource::TextureView(&shown)),
+                ],
+            })
         };
         Self { kernel: kernel(), groups: [group(0), group(1)], grid, step, presses, cells: now, shown, side: 0, owed: 0.0, waiting: Vec::new(), hurry: 0.0 }
     }

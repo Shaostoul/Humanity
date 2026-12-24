@@ -89,7 +89,7 @@ fn press(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, words: &str) 
 }
 
 /// The same on whatever `draw` draws.
-fn press_on(ctx: &egui::Context, state: &mut GuiState, words: &str, draw: &dyn Fn(&egui::Context, &mut GuiState)) {
+pub(in crate::gui) fn press_on(ctx: &egui::Context, state: &mut GuiState, words: &str, draw: &dyn Fn(&egui::Context, &mut GuiState)) {
     // A quick click, as a person's is: half a second on the button first opens its hint beside it.
     let mut frame = |events: Vec<egui::Event>| {
         let time = Some(ctx.input(|i| i.time) + 0.05);
