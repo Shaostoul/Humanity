@@ -41,6 +41,7 @@
         "aerial_strength": 1.0,
         "godray_intensity": 1.0,
         "ssao_strength": 1.0,
+        "bloom_strength": 1.0,
         "planet_max_subdiv": 9.0,
         "sky_milkyway_intensity": 1.0,
         "render_distance": 2000.0
@@ -85,6 +86,7 @@
         "aerial_strength": 2.0,
         "godray_intensity": 1.5,
         "ssao_strength": 1.5,
+        "bloom_strength": 1.0,
         "planet_max_subdiv": 9.0,
         "sky_milkyway_intensity": 2.0,
         "render_distance": 2000.0
@@ -105,6 +107,7 @@
         "local_shadows": "off",
         "godray_intensity": 0.0,
         "ssao_strength": 0.0,
+        "bloom_strength": 0.0,
         "precip_density": 0.1,
         "planet_atmo_scatter": false,
         "sky_constellations": false,
@@ -132,6 +135,7 @@
         "local_shadows": "off",
         "godray_intensity": 0.0,
         "ssao_strength": 0.0,
+        "bloom_strength": 0.0,
         "precip_density": 0.1,
         "planet_atmo_scatter": false,
         "sky_constellations": false,

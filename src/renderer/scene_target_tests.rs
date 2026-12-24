@@ -10,12 +10,12 @@ use super::*;
 #[test]
 fn present_flags_follow_the_output_and_the_switch() {
     use wgpu::TextureFormat as F;
-    assert_eq!(present_flags(F::Bgra8UnormSrgb, true).flags, [255.0, 1.0, 0.0, 0.0]);
-    assert_eq!(present_flags(F::Bgra8UnormSrgb, false).flags, [0.0, 1.0, 0.0, 0.0]);
-    assert_eq!(present_flags(F::Rgba8Unorm, true).flags, [255.0, 0.0, 0.0, 0.0]);
-    assert_eq!(present_flags(F::Rgb10a2Unorm, true).flags[0], 1023.0);
+    assert_eq!(present_flags(F::Bgra8UnormSrgb, true, 0.04).flags, [255.0, 1.0, 0.04, 0.0]);
+    assert_eq!(present_flags(F::Bgra8UnormSrgb, false, 0.0).flags, [0.0, 1.0, 0.0, 0.0]);
+    assert_eq!(present_flags(F::Rgba8Unorm, true, 0.0).flags, [255.0, 0.0, 0.0, 0.0]);
+    assert_eq!(present_flags(F::Rgb10a2Unorm, true, 0.0).flags[0], 1023.0);
     // A float output does not quantise, so there is nothing to dither.
-    assert_eq!(present_flags(F::Rgba16Float, true).flags, [0.0, 0.0, 0.0, 0.0]);
+    assert_eq!(present_flags(F::Rgba16Float, true, 0.0).flags, [0.0, 0.0, 0.0, 0.0]);
 }
 
 /// The 8-bit formats a surface can pick.

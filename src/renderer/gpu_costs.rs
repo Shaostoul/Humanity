@@ -601,6 +601,8 @@ impl Renderer {
         // Temporal anti-aliasing's history (2026-11-13, renderer/taa.rs): two frames, none while Off.
         set_vram("vram.taa_history", self.taa.history_bytes());
         set_vram("vram.film_blur", self.film_blur.vram_bytes());
+        // The glow's half-size pictures (2026-12-22, renderer/bloom.rs), none while it is off.
+        set_vram("vram.bloom", self.scene.bloom().map_or(0, |b| b.bytes()));
         // The far gardens' pictures (2026-12-21, renderer/plant_impostors.rs): two arrays, a layer a
         // picture, about 2.8 MB each; none while Far gardens is off and nothing asked for them.
         set_vram("vram.impostors", self.plant_impostors.vram_bytes());

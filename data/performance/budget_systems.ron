@@ -31,9 +31,6 @@
 //  * GPU timestamps measure PASSES, and this engine draws terrain, sky, water
 //    and clouds inside ONE pass (they share a megashader and branch per
 //    material), so they share one row until the pass is split.
-//  * The bloom post-process is wired for timing but DORMANT: nothing calls
-//    BloomPass::apply today (bloom_intensity defaults to 0), so its share of
-//    the "God rays + SSAO + bloom" row is 0 until bloom is switched back on.
 //  * The ECS tick is ONE slice ("Game systems"), measured by the frame loop's
 //    cpu.systems stage. Every individual system is ALSO measured, as
 //    cpu.system.<slug> (farming, weather, ai, ...), and those numbers are in
@@ -217,7 +214,7 @@
         locked: false,
         base_frac: 0.10,
         color: "success",
-        note: "Screen-space effects, timed on the graphics card. Bloom reads 0 until the bloom pass is switched on.",
+        note: "Screen-space effects, timed on the graphics card.",
     ),
     (
         id: "scene_present",
@@ -567,7 +564,7 @@
         // holds its transmittance atlas too, renderer/shadow_transmit.rs.)
         display: "Shadow atlas + anti-aliasing history",
         category: "vram",
-        sources: ["vram.shadow_atlas", "vram.taa_history", "vram.film_blur"],
+        sources: ["vram.shadow_atlas", "vram.taa_history", "vram.film_blur", "vram.bloom"],
         locked: false,
         base_frac: 0.02,
         // Not "warning": Grass sits beside it in the wedge and has that one (the Performance page's

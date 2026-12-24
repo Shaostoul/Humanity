@@ -120,7 +120,7 @@ pub const GPU_IDS_WITHOUT_CPU_TWIN: &[&str] = &[
     // The fullscreen emission pass (the aurora above the cloud deck), also
     // encoded inside `render_celestial_onto` with no per-pass CPU twin.
     "gpu.aurora",
-    // Dormant (nothing calls BloomPass::apply today) and twin-less.
+    // The glow round bright lights (renderer/bloom.rs), encoded under `cpu.present`.
     "gpu.bloom",
     // The shadow atlas's partial casters (2026-11-13, renderer/shadow_transmit.rs): glass and film
     // drawn into the transmittance atlas, recorded inside `cpu.shadow_local` with the room lights'

@@ -46,7 +46,6 @@ const SCENE_BUILDERS: &[&str] = &[
     "ShapePass::new(",
     "BendPass::new(",
     "build_line_pipeline(",
-    "BloomPass::new(",
     "GodrayPass::new(",
     "SsaoPass::new(",
     "CloudCompositePass::new(",

@@ -5208,10 +5208,11 @@ A film or a live stream never flashes more than once in a second: on a wall scre
 - The app's own pages: `src/gui/page_flash_tests.rs` draws each one for three seconds and counts, so that none flashes by itself on a wall screen.
 - What counts as a flash: docs/reference/findings/2026-12-23-flash-and-pattern-limits.md. Design: docs/design/visual-effects.md, section 4.
 
-### Bloom Post-Process (v0.90.0, built but not run)
-Half-resolution bright-pixel extraction, Gaussian blur, composite. The pass is built at startup and resized with the window, but nothing calls `BloomPass::apply`: the call site was removed when `bloom_intensity` was set to 0.0 (`src/renderer/mod.rs`), so there is no bloom in the frame and no setting that turns it on. Switching it back on means restoring the call site; the `gpu.bloom` timing row is kept for that (`crates/humanity-core/src/frame_costs.rs`).
+### Glow Around Bright Lights (bloom, rebuilt 2026-12-23)
+A few parts in a hundred of every pixel's light lands round it, as in a lens and an eye, so a lamp reads as brighter than a white wall. No threshold: an evenly lit wall is unchanged. One compute pass halves the finished picture into up to eight smaller ones and mixes them back up (Jimenez 2014); the present pass mixes the result into the light before the tone curve. Settings > Graphics > Image > "Glow around bright lights", 0 (off) to 2. The first version (v0.90.0) was built and never applied.
 - Native: `src/renderer/bloom.rs`
-- Shaders: `assets/shaders/bloom.wgsl`
+- Shaders: `assets/shaders/bloom.wgsl`, mixed in by `assets/shaders/present.wgsl`
+- Data: `data/lighting/bloom.ron` (share, spread, ceiling), read again when saved
 
 ### Sun Direction Uniform (v0.90.8)
 Data-driven sun direction passed as shader uniform instead of hardcoded in WGSL.

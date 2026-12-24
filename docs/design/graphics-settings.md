@@ -98,6 +98,7 @@ it costs; "Now" is how its cost is known since this audit.
 | Shadow strength | yes | none | Free: a number the shading uses |
 | Aerial haze strength | yes | "almost free" | Free: a number the shading uses |
 | Light shafts (was "God ray intensity") | partly | none | Gpu (light shafts pass), measured; "god rays" marked for the glossary |
+| Glow round bright lights (new 2026-12-23, renderer/bloom.rs) | yes, each level | (new) | Gpu (the glow's passes) and Memory (its pictures), measured |
 | Sun glare: camera opening | yes | "costs nothing" | Free |
 | Ambient occlusion | yes | none | Gpu (contact shading pass), measured; marked |
 | Scattering atmosphere | yes | none | Shares (world surface, sky table), measured |

@@ -37,6 +37,9 @@ const STICKY_PIN_RESETS = Object.freeze({
   // The blur behind a frosted film (2026-11-13, renderer/film_blur.rs): "0" draws the films whole over
   // a sharp view (the red twin), "1" blurs whatever Settings says; "auto" hands it back to Settings.
   film_blur: "auto",
+  // The glow round bright lights (2026-12-22, renderer/bloom.rs): "0" is no glow (the red twin), a
+  // number to 2 holds that strength; "auto" hands it back to Settings.
+  bloom: "auto",
   // The far gardens' impostors (2026-12-21, renderer/plant_impostors.rs): "0" draws no pictures past
   // the far mesh level (the red twin), "1" draws them whatever Settings says; "auto" hands it back to
   // Settings > Graphics > Far gardens.

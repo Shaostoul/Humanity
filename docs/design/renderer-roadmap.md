@@ -54,7 +54,8 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 | 3 Reflections | **Mirrors, and the room's shell for models** (2026-12-22): a model's metal and gloss reflect its room as an empty box, its ceiling panels as squares, and the ring's open deck (`86-shiny.wgsl`). Polished walls and floors, wet ground, the sky on metal outdoors, and other furniture in a reflection wait for 3a to 3c |
 | 4 Skin, cloth, clearcoat, eyes, teeth | Not built |
 | 5 One tone curve | **Built** (2026-12-22): the scene target holds light and the present pass shows it ([hdr-scene-target.md](hdr-scene-target.md) section 8) |
-| 5 Real light units, eye adaptation, bloom, HDR output | Not built. `bloom.rs` is compiled and never applied. Bloom is next, then units and adaptation |
+| 5b Glow round bright lights (bloom) | **Built** (2026-12-23, section 6.2) |
+| 5 Real light units, eye adaptation, HDR output | Not built. Units and adaptation are next |
 | 6 Decals | Not built (the "decal" in the terrain code is a road's height above the ground) |
 | 7 Surface relief | Not built |
 | 8 Depth of field, motion blur, photo mode | Not built |
@@ -161,7 +162,7 @@ four corrections (marked).
 | Light units | intensity is a multiplier; `light_types.ron` carries electrical `watts` but light is `intensity: 9.0` beside them; colour is RGB, not a temperature | `light.rs` ("Brightness multiplier"), `data/lighting/light_types.ron` |
 | Exposure | **fixed constants per shader** (correction: there is no exposure control or eye adaptation) | `30-atmosphere.wgsl` `ATMO_EXPOSURE: f32 = 4.0`, `20-surface-detail.wgsl` `WATER_SKY_LUT_EXPOSURE: f32 = 15.0` |
 | Tonemap | once, in the present pass; the scene target holds light (built 2026-12-22; until then each shader tone-mapped its own output) | `pbr/07-tone-curve.wgsl`, `present.wgsl` |
-| Bloom | **built but dormant** (correction: the audit listed it as present) | `performance.rs`: "DORMANT: nothing calls `apply` today" |
+| Bloom | built 2026-12-23 (the first version was never applied) | `bloom.rs`, `data/lighting/bloom.ron` |
 | HDR display output | none: the swapchain is the first sRGB format offered | `renderer/mod.rs` `surface_caps ... find(\|f\| f.is_srgb())` |
 | Parallax, displacement | none; the ground textures derive a height for blending only | `ground_textures.rs` `derive_height` |
 | Depth of field, motion blur | none | grep |
@@ -590,9 +591,9 @@ since 2026-12-22 (hdr-scene-target.md section 8).
   downsample and a tent upsample (Jimenez 2014, "Next Generation Post Processing in Call of Duty:
   Advanced Warfare", SIGGRAPH Advances), weak by default: it is the glow a real lens and eye give
   bright things, not a filter.
-- **How it fits**: `bloom.rs` exists, wired for timing (`gpu.bloom`), dormant since its threshold-and-
-  Gaussian form was switched off. It is rebuilt in this form after the one tonemap and runs before the
-  present.
+- **Built 2026-12-23**: `bloom.rs` and `bloom.wgsl`, a compute pass over the finished light just before
+  the present, which mixes it in. No threshold: every pixel gives the same share away, so an evenly lit
+  wall is unchanged. Its share, spread and ceiling are `data/lighting/bloom.ron`, read again when saved.
 - **Cost**: 0.2 to 0.4 ms (4070), 0.3 to 0.6 ms (RX 580); about 10 and 6 MB.
 - **Settings > Image > Glow around bright lights** (Off, a strength slider): measured `Gpu(["gpu.bloom"])`.
 
@@ -913,7 +914,7 @@ needs the models to fade out over the same distance band). And 1c, "Edges only".
    4d. Eyes, teeth and tongue converted, with the eye shading and the occlusion shell.
 5. **Light and image** (section 6), after hdr-scene-target.md's increments 5 and 6.
    5a. Photometric units and the physical camera with eye adaptation; the one re-tune.
-   5b. Bloom rebuilt.
+   5b. Bloom rebuilt. **Built 2026-12-23.**
    5c. HDR display output.
 6. **Decals** (section 7): clustered decals and their data; then the systems that place them.
 7. **Surface relief** (section 8): parallax on the near ground, then on textured home materials, then

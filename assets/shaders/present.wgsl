@@ -28,7 +28,9 @@ struct PresentParams {
     //    one, 0 for no dither (switched off with the showcase key
     //    `present_dither`, or an output that does not quantise).
     // y: 1 when the output encodes sRGB on write (an *Srgb format), 0 when it
-    //    stores the value as written. zw spare.
+    //    stores the value as written.
+    // z: the share of each pixel's light that lands around it (the glow,
+    //    bloom.wgsl), 0 while Settings has it off. w spare.
     flags: vec4<f32>,
 };
 
@@ -65,6 +67,12 @@ struct GlareParams {
 };
 @group(0) @binding(2) var<uniform> glare: GlareParams;
 @group(0) @binding(3) var sun_vis: texture_2d<f32>;
+
+// THE GLOW ROUND BRIGHT LIGHTS (renderer/bloom.rs, bloom.wgsl): the scene's own
+// light spread as a lens and an eye spread it, at half size. A view with no
+// glow of its own (a camera screen, a map) has a single black pixel here.
+@group(0) @binding(4) var bloom_tex: texture_2d<f32>;
+@group(0) @binding(5) var bloom_smp: sampler;
 
 // The closed-form fit per channel (sun_disc::GLARE_FIT_B / _C / _P, GLARE_S_MAX).
 const SUN_GLARE_B: vec3<f32> = vec3<f32>(0.2320, 0.2537, 0.2903);
@@ -180,6 +188,11 @@ fn fs_main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
     // (an infinity through the curve would be a NaN).
     let known = select(vec4<f32>(0.0), texel, texel == texel);
     var light = light_out(known.rgb);
+    if (params.flags.z > 0.0 && textureDimensions(bloom_tex).x > 1u) {
+        let uv = frag.xy / vec2<f32>(textureDimensions(scene_tex));
+        // A share leaves the pixel and the same share of what is round it lands.
+        light = mix(light, textureSampleLevel(bloom_tex, bloom_smp, uv, 0.0).rgb, params.flags.z);
+    }
     if (glare.view.w > 0.5) {
         light = light + sun_glare_at(frag.xy) * textureLoad(sun_vis, vec2<i32>(0, 0), 0).r;
     }

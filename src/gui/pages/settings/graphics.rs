@@ -809,6 +809,10 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         widgets::subsection_header(ui, theme, accent, t("graphics.section_image"), "");
         draw_anti_aliasing(ui, theme, state, hint);
         draw_film_blur(ui, theme, state, hint);
+        if widgets::labeled_slider(ui, theme, t("graphics.bloom_strength"), &mut state.prefs.settings.bloom_strength, 0.0..=crate::renderer::bloom::MAX_STRENGTH) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "bloom_strength");
         widgets::subsection_header(ui, theme, accent, t("graphics.section_light"), "");
         // Lighting passes (v0.907): the three surface-lighting features
         // gained user controls. All apply live next frame.

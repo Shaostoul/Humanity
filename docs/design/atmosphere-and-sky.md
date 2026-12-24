@@ -217,7 +217,7 @@ before the celestial transparent pass, so the air and an overcast deck cover it 
 ## 7. What is next
 
 Written plans, not this writer's: [renderer-roadmap.md](renderer-roadmap.md) section 6 (real light
-units, a physical camera and eye adaptation, then bloom and HDR displays); BUG-141's fix then moves
+units, a physical camera and eye adaptation, then HDR displays); BUG-141's fix then moves
 the star fades to `NAKED_EYE`. [sky-spectrum-and-senses.md](sky-spectrum-and-senses.md) plans the
 sky in every band (HiPS tiles from radio to gamma), famous objects, the held-key constellation
 highlight, star portraits and augmented senses, in rungs 0 to 18 (its section 15).

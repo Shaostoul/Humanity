@@ -1,0 +1,16 @@
+// The glow around bright lights (Settings > Graphics; src/renderer/bloom.rs). Saved changes show in
+// the running game at once.
+//
+// A few percent of the light from every point of a picture lands around it, in a lens and in an eye.
+(
+    // How much of every point's light lands around it, with the setting at its middle. A clean camera
+    // lens scatters 1 to 4 in a hundred, a healthy young eye about 10 (CIE 135, 1999).
+    share: 0.04,
+    // How far it spreads: 0 keeps it tight round the light, 0.9 veils the whole view. 0.5 falls off
+    // with the cube of the distance and 1 with the square; the eye's own veil lies between.
+    spread: 0.65,
+    // The most light one point may give, where 7.24 shows as full white. It keeps the Sun's disc,
+    // thousands of times brighter than anything else, from whitening the view: the Sun's own glare is
+    // worked out separately.
+    ceiling: 60.0,
+)

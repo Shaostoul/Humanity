@@ -7,8 +7,8 @@ cones (v0.639) and line lights (v0.786), no cap on the light count (v0.782) with
 lists for up to 2048 lights (v0.951), per-room bounced light probes (room GI, 2026-09-27), shadows
 from the Sun (a far map plus a near tile, 2026-11-10) and from room lights, ambient occlusion
 (v0.901, rebuilt v0.1100), a scene target that holds light, shown through one tone curve
-(2026-12-22). Not built: light in real
-units (lumens, lux), a physical camera, exposure control and eye adaptation, bloom, HDR display
+(2026-12-22), and a glow round bright lights (2026-12-23). Not built: light in real
+units (lumens, lux), a physical camera, exposure control and eye adaptation, HDR display
 output, and emissive surfaces that light their surroundings.
 
 **Code:** `assets/shaders/pbr/80-fragment-shared.wgsl` (`frag_tail`, the shared lighting ending),
@@ -199,7 +199,6 @@ the sky and water code (`ATMO_EXPOSURE` 4.0, `SKY_LUT_EXPOSURE` 15, `WATER_SKY_L
   resolve to points, and only the energy door adds a light, hard-coded in `frame_world_passes.rs`.
 - **The global-light checkbox** is construction-page only, unsaved, and its label is an English
   string in code (`construction.rs:815`), outside `data/i18n/en.json`.
-- **Bloom** (`bloom.rs`) is dormant.
 - **Stale comments** (code this document cannot edit): the header of `light.rs`
   says the shader "evaluates up to 8 lights" and that bars render as points (both
   untrue since v0.782 and v0.786); `frame_world_passes.rs:107` says "up to 8 nearest";
@@ -212,7 +211,7 @@ the sky and water code (`ATMO_EXPOSURE` 4.0, `SKY_LUT_EXPOSURE` 15, `WATER_SKY_L
 
 Written plans: [renderer-roadmap.md](renderer-roadmap.md) section 6 and rung 5 (5a photometric
 units, a physical camera and eye adaptation, with every fixed exposure retired into the one camera;
-5b bloom; 5c HDR displays), after the one tonemap of [hdr-scene-target.md](hdr-scene-target.md).
+5c HDR displays), after the one tonemap of [hdr-scene-target.md](hdr-scene-target.md) and the glow (5b, built).
 The operator agreed to the one-time re-tune of every lamp and the sky that real units will need
 (roadmap, "His answers": "Yes."). More near-sun tiles, soft shadows and glass are increments 2 to 4
 of [sun-cascades.md](sun-cascades.md); the later rungs of room light shadows are in
