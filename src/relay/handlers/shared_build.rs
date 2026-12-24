@@ -204,7 +204,12 @@ impl PieceBook {
     pub fn rejudge(&mut self, player: u64, at: Vec3, in_m: f32, out_m: f32) -> (Vec<String>, Vec<String>) {
         let Some(v) = self.views.get_mut(&player) else { return (Vec::new(), Vec::new()) };
         let (mut came, mut went) = (Vec::new(), Vec::new());
-        for f in &self.frames.frames {
+        // Those near enough to come into view, and those in view now however far off they are since.
+        let mut look = self.frames.around(at, out_m.max(in_m));
+        look.extend(v.frames.iter().filter_map(|id| self.frames.index_of(id)));
+        look.sort_unstable();
+        look.dedup();
+        for f in look.into_iter().map(|i| &self.frames.frames[i]) {
             let d = f.floor_distance(at);
             let seen = v.frames.contains(&f.id);
             if !seen && d <= in_m {

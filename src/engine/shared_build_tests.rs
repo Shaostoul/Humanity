@@ -2,6 +2,7 @@
 //! before it passed; the failure is in its comment.
 
 use super::*;
+use humanity_ship::build_frames::BuildFrames;
 use humanity_systems::construction::placement;
 use humanity_systems::inventory::{placed::PlacedItem, Inventory, ItemRegistry, TransferOp};
 use glam::Quat;

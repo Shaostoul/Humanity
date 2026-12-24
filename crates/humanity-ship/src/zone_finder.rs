@@ -21,7 +21,7 @@ const SQUARE_M: f32 = 64.0;
 const MOST_SQUARES: i64 = 4096;
 
 /// Which of many boxes lie near a spot of the floor: by the squares of [`SQUARE_M`] each touches.
-#[derive(Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Near {
     squares: HashMap<(i32, i32), Vec<u32>>,
     wide: Vec<u32>,

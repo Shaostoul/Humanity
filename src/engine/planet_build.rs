@@ -394,7 +394,7 @@ pub(crate) fn ghost(state: &EngineState, blueprint_id: &str, quarter_turns: u8) 
 /// and its rooms stand in whole metres from, as the server asks of a piece it keeps (`shared::pose_in_frame`).
 /// Anywhere else, the ship's own whole metres. Pure.
 pub(crate) fn grid_corner(ship: Option<&humanity_ship::ship_structure::ShipStructure>, at: Vec3) -> Vec3 {
-    ship.and_then(|s| humanity_ship::build_frames::BuildFrames::of_ship(s).frame_at(at).map(|f| f.origin)).unwrap_or(Vec3::ZERO)
+    ship.and_then(|s| humanity_ship::build_frames::frame_at(s, at).map(|f| f.origin)).unwrap_or(Vec3::ZERO)
 }
 
 /// Where `bp` is built aboard when aimed at the floor point `at` (ship metres) with

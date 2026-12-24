@@ -351,6 +351,8 @@ pub struct GameWorld {
     /// The ship's rooms: its shared zones and the labelled volumes in them, from the ship file
     /// (ship_world.rs `shared_rooms`; increment 3, until which these were the Pioneer's).
     pub rooms: Vec<ShipRoom>,
+    /// Where each of them is (ship_world.rs).
+    pub room_finder: super::ship_world::RoomFinder,
     /// The ship file's id ("mothership-1").
     pub ship_name: String,
     /// Crew chore catalog from data/npc/chores.ron. Empty when the file is
@@ -643,6 +645,7 @@ impl GameWorld {
             time_scale: crate::relay::storage::default_world_time_scale(),
             tick_rate: 20.0,
             rooms: Vec::new(),
+            room_finder: Default::default(),
             ship_name: String::new(),
             chores: Vec::new(),
             provisions: super::ship_stores::Provisions::load(),
@@ -750,7 +753,7 @@ impl GameWorld {
     /// Where a chore happens: its spot in its place, at standing height. None when the place
     /// is not a room, the spot lies outside the room, or the site stands on a plot.
     pub fn chore_site_of(&self, c: &ChoreDef) -> Option<[f32; 3]> {
-        let room = self.rooms.iter().find(|r| r.id == c.place)?;
+        let room = self.room(&c.place)?;
         let (x, z) = c.spot;
         if !(x >= 0.0 && z >= 0.0 && x <= room.size[0] && z <= room.size[2]) {
             return None;
@@ -759,10 +762,10 @@ impl GameWorld {
         super::ship_world::plot_at(&self.ship_plots.plots, site).is_none().then_some(site)
     }
 
-    /// Furnish each room (data/ships/room_equipment.ron, by room type), stand the ship's food
+    /// Furnish each room (data/ships/room_equipment.ron, by room type; one in several parts, as a street is, in its first), stand the ship's food
     /// stores (ship_stores.rs), and put each crew member (data/npc/crew.ron) at work.
     fn populate_ship_entities(&mut self) {
-        let rooms: Vec<ShipRoom> = self.rooms.clone();
+        let rooms: Vec<ShipRoom> = self.rooms.iter().filter(|r| humanity_ship::room_types::whole_room(&r.id) == r.id).cloned().collect();
         for room in &rooms {
             let room_center = super::ship_world::room_point(room, None);
             // Spread the room's furniture (data/ships/room_equipment.ron, by room type) on a
@@ -1640,8 +1643,7 @@ impl GameWorld {
     /// ship_world.rs `room_for_position`.)
     pub(crate) fn room_info(&self, room: &ShipRoom) -> RoomInfo {
         let exits = room.doors.iter().map(|d| {
-            let target_name = self.rooms.iter()
-                .find(|r| r.id == d.connects_to)
+            let target_name = self.room(&d.connects_to)
                 .map(|r| r.name.clone())
                 .unwrap_or_else(|| d.connects_to.clone());
             DoorInfo {
@@ -1663,9 +1665,7 @@ impl GameWorld {
 
     /// Get info for a room by ID.
     pub fn room_by_id(&self, room_id: &str) -> Option<RoomInfo> {
-        self.rooms.iter()
-            .find(|r| r.id == room_id)
-            .map(|r| self.room_info(r))
+        self.room(room_id).map(|r| self.room_info(r))
     }
 
     // ── Persistence ────────────────────────────────────────────

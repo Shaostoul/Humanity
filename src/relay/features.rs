@@ -2565,21 +2565,29 @@ mod tests {
 
         let ship = humanity_ship::ship_structure::ShipStructure::ship_for_relay(std::path::Path::new("data")).expect("the ship loads");
         let ship_rooms = crate::relay::handlers::ship_world::shared_rooms(&ship);
-        let mut want: Vec<String> = ship_rooms.iter().map(|r| r.id.clone()).collect();
+        // Every place, and of the streets those in view of where they stand.
+        let mut want: Vec<String> = {
+            let world = state.game_world.read().await;
+            let at = world.entities[&world.find_player_entity(&walker_key).expect("the walker is in the world")].position;
+            world.rooms_told(at).iter().map(|r| r.id.clone()).collect()
+        };
         want.sort();
+        for r in ship_rooms.iter().filter(|r| r.room_type != humanity_ship::ring_plots::STREET_PURPOSE) {
+            assert!(want.contains(&r.id), "{} is a place, told to everyone", r.id);
+        }
+        assert!(want.len() < ship_rooms.len(), "a street a kilometre off is not told");
         let mut rooms: Vec<String> = w["rooms"].as_array().unwrap().iter().map(|r| r["id"].as_str().unwrap().to_string()).collect();
         rooms.sort();
         assert_eq!(rooms, want, "the welcome's rooms are not the ship's: {rooms:?}");
         let ship_plots = humanity_ship::ship_structure::ShipPlots::load(std::path::Path::new("data")).unwrap();
         // The shared places (the town centre with General Services' rooms, the town hall's and its
         // square since 2026-12-22, home-grid.md section 11; the South Commons since ship homes
-        // increment 6), Main Street, and every plot's street.
+        // increment 6), Main Street, and their own street.
         for must in ["commons", "mess-hall", "recreation", "town-centre", "gs-hall", "gs-barracks", "gs-medbay", "council-chamber", "town-square", "commons-2", "mess-hall-2", humanity_ship::ring_plots::SPINE_ID] {
             assert!(rooms.iter().any(|r| r == must), "{must} is one of the ship's rooms: {rooms:?}");
         }
-        for (plot, street) in &ship_plots.door_zones {
-            assert!(rooms.contains(street), "{plot}'s street {street} is one of the ship's rooms: {rooms:?}");
-        }
+        let (_, street) = ship_plots.door_zones.iter().find(|(p, _)| p == "r0-32-0").expect("r0-32-0's street");
+        assert!(rooms.contains(street), "their street {street} is one of the rooms told: {rooms:?}");
         let q = &w["current_quest"];
         assert_eq!(q["home_plot"], "r0-32-0", "their quest names their plot: {q}");
         let places = ship_rooms.iter().filter(|r| crate::relay::handlers::ship_world::is_quest_place(r)).count();

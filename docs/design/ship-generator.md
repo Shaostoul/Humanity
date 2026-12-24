@@ -1131,7 +1131,10 @@ F9 comes last.
   and gardens, and what hides behind their walls (`src/engine/surroundings.rs`). Your own home is not drawn again for it.
   So that nobody sees a home change as it comes near, a plot is one of fourteen model homes (home-grid.md 13.1),
   the same far off, close by and as itself.
-  **The second half, planned 2026-12-23, not built: a list that moves with you.** The list stays, and holds only the columns near you:
+  **The second half, planned 2026-12-23, not built, and perhaps not needed: a list that moves with you.** It was planned
+  because everything that asked the ship something went through the whole list. Since F4's work that same evening almost nothing
+  does, so the whole ring may fit as one list; the game's own measurements decide. If they say no, the list holds only the
+  columns near you:
   - `ring_plots::of_plan` makes the places of any columns it is asked for (F2). Your ship holds the columns you are
     in and next to, and your home's own, wherever that is. About 70 homes a column, with their streets.
   - Coming within half a cell of a column it does not hold, the game makes the next ship on another thread and
@@ -1146,6 +1149,33 @@ F9 comes last.
 - **F4, a home at any cell of an even row (H the claim and the save, M the place).** One key for a home: ring, row,
   column. The game counts from the home's own block. *Proof:* one save lived in at column 0, then at column 126,
   with nothing in the home moved.
+  **The place written 2026-12-23, seen in no game yet: any number of columns, one number in `data/ship/homes.ron`
+  (`columns`).** Homes are given out from the town square outward. Two columns are open. All 252 make 16,571 homes and
+  shared cells and 9,046 rooms, nearly all of them stretches of street.
+  - *What stood in the way was looking things up:* each room, door and home was looked for in the whole list, so the work grew with
+    the square of the homes. `crates/humanity-ship/src/zone_finder.rs` notes once where every room is, by its name and by
+    64 m squares of floor. The game keeps that until the ship changes (`BuildArea::ship_zones`).
+  - *Working out the whole ship once* (every step the start, the maps and the server need, measured on GitHub's computers
+    with optimised code; the game does not need them all at the start):
+
+    | Columns | Homes | Before | After |
+    |---|---|---|---|
+    | 2 | 118 | 0.39 s | 0.37 s |
+    | 12 | 792 | 0.48 s | 0.38 s |
+    | 48 | 3,157 | 1.6 s | 0.67 s |
+    | 126 | 8,272 | 7.2 s | 1.3 s |
+    | 252 | 16,571 | 25.9 s | 2.4 s |
+
+  - *Every frame* asks only what is near: the room you stand in, the floors creatures walk on, whose air you breathe, the lifts and
+    ladders. The room light is given the rooms within 200 m of the eye (`src/engine/room_gi.rs`, `ShipRooms`).
+  - *Directions* cross an open floor straight, without a stored line between every two doors on it
+    (`route.rs`): a street has 500 doors with every column open.
+  - *The server* looks for the room a player stands in and the places whose built pieces they see only near them, on every step
+    they take (`ship_world.rs` `RoomFinder`, `build_frames.rs` `around`). The welcome of someone who joins names every shared
+    place, and of the streets only those in view: all of them would be about 2 MB for each person. A street has one bench and
+    one locker in all, not a pair at every home.
+  - *The website's map* holds the two columns beside Main Street however many are open, and says so, because everyone who opens it
+    downloads the file (`ring_plots::web_ship`).
 - **F5, the odd rows (M).** `HomeDesign::half_turned` and the same for a household's rows, its garden and its built
   pieces; the pictures and standing homes follow. *Proof:* turned twice is the same file, and the turned home's
   shell is the home's shell, turned.
