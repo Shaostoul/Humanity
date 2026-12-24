@@ -869,3 +869,63 @@ the hours there are while there is less than a day, and "we can't tell yet" in t
    instead of the server going dark. Never fewer than a floor (20) until step 3.
 3. Near the end (95%) the shared world takes nobody new but staff, and people are told why and until when.
    The chat and the website keep the rest.
+
+## 18. The shared world on another server than the chat (planned 2026-12-23, not decided)
+
+Why: our second server, public.guide, has by its host's own pages no monthly traffic limit, protection against
+floods that is always on, and game servers allowed. The world is nearly all of the traffic, so the world could run
+there while the website, the chat and the accounts stay on united-humanity.us.
+
+**What stands in the way today.** The app has one connection it plays and chats on: a join, every move and
+everything else in the world go over the chat's connection (some 15 places in `src/engine/`). Every other saved
+server already has a signed-in connection beside it, for messages only (`src/engine/bg_connections.rs`).
+
+**Who holds what, and none of it moves by itself:**
+
+| | Held by | With the world on public.guide |
+|---|---|---|
+| Your account | Your own key, on your device | The same on both. The first sign-in makes you a member there. No new sign-up, but your name must be free there |
+| Your character and what they carry | A save on your device, one for each server, starting fresh | A fresh one for public.guide. There is nothing to move |
+| Home plots, what is built, crew, the fleet's ledger | The server the world runs on | public.guide's. What stands in united-humanity.us's world stays there |
+| The line and the limit of people | Each server its own (section 15) | public.guide's |
+| Moderators, admins and the ban from the world | Each server its own; only a ban from the shared chat rooms counts on both | Given again on public.guide. A ban from the world has to be made there |
+| The owner | Each server its own | One person here, but the app must never assume so |
+
+**The smallest honest version: the app plays on public.guide, and says so.** Nothing is hidden behind one name.
+
+1. A setting for the owner, "Our shared world is on another server", with its address, told to everybody by
+   `/api/server-info`. The game is switched off on united-humanity.us, so that there are not two half-empty worlds.
+2. Play in the app reads it: "The shared world of HumanityOS is on public.guide", with one button, "Go there". It
+   adds that server and makes it the one the app is on, which the app can do already. united-humanity.us stays
+   connected beside it: its messages and private messages keep coming, and #announcements, #global and #feedback
+   are the same conversation on both.
+3. The website's Avatar page links to `https://public.guide/avatar`, where the line is. (Standing in line from
+   united-humanity.us itself would need a signature made for the other address and that server's leave to ask it
+   from another site. That can come later.)
+4. The staff are named on public.guide by hand.
+
+What a person notices: Chat opens at public.guide's rooms first. What gets simpler: public.guide runs the release,
+as people's apps do, while united-humanity.us runs every push, and a world refuses an app whose ship is another
+one. What gets worse: calls that need forwarding over TLS have that only on united-humanity.us so far.
+
+**The whole version, later:** a connection of its own for the world beside the chat's, so the server you chat on
+and the one you play on are two choices. The world's messages then need a sender of their own instead of the
+chat's, with its own sign-in, reconnect, rules and roles; the people list and "who is staff" must say which server
+they mean. It is also the first step to several servers with a town centre each (section 16, row 4).
+
+**Do its 2 cores and 4 GB carry 200?** By the measurements of section 14 (all 200 walking in one square):
+
+| | 200 people need | public.guide has |
+|---|---|---|
+| Processor | 0.4 to 0.5 of a core of GitHub's test machine | 2 cores; how fast they are was not compared |
+| Memory | about 260 MB | 4 GB |
+| The line | 119 Mbit/s, all the time they walk | **Not known.** On a 100 Mbit/s line about 180 people would fill it |
+| A month | about 38 TB if it never stopped | "Unmetered" by the host's page. Its terms on fair use have not been read |
+
+So the processor and the memory carry 200, and by the same table 400 (1.2 cores, 727 MB). The line decides, and
+nobody has measured it: one ordinary download from public.guide answers it. After section 16, at a tenth of the bytes,
+200 people need about 12 Mbit/s and the question is gone.
+
+**The proposal:** section 16 first, since it helps on either server. Then the smallest version above, if the invitation
+is to bring more than united-humanity.us's allowance carries: it is small, the setting, the button, the link and their
+tests.
