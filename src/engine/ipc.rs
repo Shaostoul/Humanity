@@ -2173,6 +2173,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.local_shadows.cull_off = t == "0";
         log::info!("Showcase: shadow_cull -> {}", !gpu!(state).renderer.local_shadows.cull_off);
     }
+    // {"soft_shadows":"0"}: a shadow is as sharp far from a thing as beside it, as before 2026-12-23 (the red twin);
+    // "1" or "auto" lets each blur by how large its lamp is.
+    if let Some(t) = grab("soft_shadows") {
+        gpu!(state).renderer.local_shadows.soft_off = t.trim() == "0";
+        log::info!("Showcase: soft_shadows -> {t}");
+    }
     // {"kept_lamps":"0"}: only the few lamps that matter most have shadows and every other one shines through the
     // walls, as before 2026-12-23 (renderer/kept_lamps.rs, the red twin); "1" or "auto" puts the kept maps back.
     if let Some(t) = grab("kept_lamps") {

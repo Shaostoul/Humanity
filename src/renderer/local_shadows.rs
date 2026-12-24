@@ -149,6 +149,10 @@ pub struct ShadowLevel {
     /// Depth comparisons per lookup: 4 (a 2x2 pattern) or 16 (a Poisson disk).
     #[serde(default)]
     pub taps: u32,
+    /// Shadows blur with distance, by how large their lamp is (`AtlasView::light`, 2026-12-23). False: as sharp
+    /// everywhere.
+    #[serde(default)]
+    pub soft: bool,
 }
 
 /// The design's: about a fifth of what a street lamp's pool has under foot between two posts.
@@ -219,6 +223,7 @@ fn built_in_level() -> ShadowLevel {
         sky_tile: 512,
         sky_extent_m: 64.0,
         taps: 16,
+        soft: true,
     }
 }
 
@@ -651,6 +656,34 @@ pub struct AtlasView {
     pub beyond: Option<usize>,
     /// What an orthographic view's depth from 0 to 1 is, metres (0 for a perspective one).
     pub deep_m: f32,
+    /// How large its light is, which its shadows blur by: a lamp's radius in metres (`RoomLight::radius_m`), or how
+    /// far the edge of the Sun is from its middle, as a slope (`SUN_SLOPE`). 0 = as sharp everywhere.
+    pub light: f32,
+}
+
+/// The Sun's radius over its distance: 0.267 degrees (the Moon's is within a tenth of it).
+pub const SUN_SLOPE: f32 = 0.00465;
+/// The widest a shadow is blurred, texels either way, and as a share of its tile. LOCKSTEP with `shadow_soft` in
+/// 00-bindings-vertex.wgsl.
+pub const SOFT_MOST: f32 = 16.0;
+pub const SOFT_SHARE: f32 = 32.0;
+
+/// The filter's room round a face at `res` texels a side: what a soft shadow may reach over its edge.
+pub fn soft_margin(res: u32) -> f32 {
+    SOFT_MOST.min(res as f32 / SOFT_SHARE) + 4.0
+}
+
+/// How many texels a view's shadows blur for each unit of difference between two depths it stores: a lamp's
+/// radius x (1 / blocker - 1 / receiver) over a texel's slope, where a stored depth is
+/// far / (far - near) x (1 - near / distance); or the Sun's slope x the metres between them over a texel.
+pub fn spread(v: &AtlasView) -> f32 {
+    if v.light <= 0.0 || v.texel_m <= 0.0 {
+        0.0
+    } else if v.ortho {
+        v.light * v.deep_m / v.texel_m
+    } else {
+        v.light / v.texel_m * (v.range - NEAR_M) / (v.range * NEAR_M)
+    }
 }
 
 /// The views from above that say how open a place is: the one straight down (a ring's wide view, or a
@@ -670,7 +703,8 @@ pub struct FromAbove {
 ///   many, and how far each looks round;
 /// - then the lookup, four lights a row: `kind * KIND_STRIDE + first view + 1`, 0 = unshadowed;
 /// - then `kept`, the kept lamps' rows (`KeptLamps::rows`), which the shader counts back from the views;
-/// - then `VIEW_ROWS` rows per view (see `VIEW_ROWS`);
+/// - then `VIEW_ROWS` rows per view (see `VIEW_ROWS`), the last [a lamp's shadow reach, or the Sun's `spread`;
+///   whether it holds glass or film; the view that carries it on + 1; a lamp's `spread`, or the Sun's `deep_m`];
 /// - then, with the wide view drawn, the squares of ground round the eye (`GroundSquares::append`).
 /// `lookups` are (light index, code); `filter_texels` the filter's radius.
 pub fn pack_table(lookups: &[(usize, u32)], kept: &[[f32; 4]], views: &[AtlasView], near_sun: Option<usize>, above: FromAbove, atlas: u32, filter_texels: f32, taps: u32) -> Vec<[f32; 4]> {
@@ -695,7 +729,9 @@ pub fn pack_table(lookups: &[(usize, u32)], kept: &[[f32; 4]], views: &[AtlasVie
         rows[b + 4] = [x as f32 * inv, y as f32 * inv, s as f32 * inv, filter_texels * inv];
         let w = if v.ortho { -v.texel_m } else { v.texel_m };
         rows[b + 5] = [v.origin.x, v.origin.y, v.origin.z, w];
-        rows[b + 6] = [if v.ortho || !v.range.is_finite() { 0.0 } else { v.range }, if v.partial { 1.0 } else { 0.0 }, v.beyond.map_or(0.0, |b| (b + 1) as f32), v.deep_m];
+        let spread = spread(v) * inv;
+        let (x, w) = if v.ortho { (spread, v.deep_m) } else { (if v.range.is_finite() { v.range } else { 0.0 }, spread) };
+        rows[b + 6] = [x, if v.partial { 1.0 } else { 0.0 }, v.beyond.map_or(0.0, |b| (b + 1) as f32), w];
     }
     rows
 }
@@ -1019,6 +1055,8 @@ pub struct LocalShadows {
     /// its shadow can reach the view (the shadow-caster cull's red twin, shadows rung 1b: the picture
     /// must not change, only the cost).
     pub cull_off: bool,
+    /// Showcase pin `soft_shadows` "0": every shadow as sharp everywhere, as before 2026-12-23.
+    pub soft_off: bool,
     /// The atlas: its texture, the view that samples every layer, each layer to draw into, and its side.
     atlas: Option<(wgpu::Texture, wgpu::TextureView, Vec<wgpu::TextureView>, u32)>,
     /// The small maps kept for every near lamp (renderer/kept_lamps.rs).
@@ -1121,6 +1159,7 @@ impl LocalShadows {
             twin_off: false,
             keep_code: false,
             cull_off: false,
+            soft_off: false,
             atlas: None,
             kept: Default::default(),
             dummy_view,
@@ -1337,7 +1376,10 @@ impl Renderer {
         seen_by.extend(self.mirror.sees.as_ref().map(frustum_planes));
         let cull_off = self.local_shadows.cull_off || seen_by.len() > 1;
         let filter = level.filter_texels();
-        let margin = filter + 1.5;
+        let soft = level.soft && !self.local_shadows.soft_off;
+        let margin_of = |res: u32| if soft { soft_margin(res) } else { filter + 1.5 };
+        // The widest of them, for what must hold for any view.
+        let margin = margin_of(u32::MAX);
 
         // The camera's forward, for the probes the lights are judged at: the view matrix's own -z, so it
         // holds in every camera mode (the surface basis, third person, a frame-locked planet).
@@ -1649,7 +1691,7 @@ impl Renderer {
                 }
             }
             let carried = beyond.filter(|_| is_near);
-            views.push(AtlasView { view_proj: seen.view_proj, tile: (0, 0, seen.tile), origin: seen.toward, ortho: true, texel_m: seen.texel_m, range: f32::INFINITY, partial, beyond: carried, deep_m: seen.deep_m });
+            views.push(AtlasView { view_proj: seen.view_proj, tile: (0, 0, seen.tile), origin: seen.toward, ortho: true, texel_m: seen.texel_m, range: f32::INFINITY, partial, beyond: carried, deep_m: seen.deep_m, light: if soft && is_near { SUN_SLOPE } else { 0.0 } });
             view_casters.push(list);
             view_gpu.push(mask);
             view_light.push(None);
@@ -1698,9 +1740,9 @@ impl Renderer {
         let tan_half_of = |k: usize, li: usize, res: u32| -> f32 {
             if kinds[k] == KIND_SPOT {
                 let half = lights[li].cos_outer.clamp(-1.0, 1.0).acos();
-                (half.tan() * face_tan_half(res, margin)).min(80f32.to_radians().tan())
+                (half.tan() * face_tan_half(res, margin_of(res))).min(80f32.to_radians().tan())
             } else {
-                face_tan_half(res, margin)
+                face_tan_half(res, margin_of(res))
             }
         };
         // Which faces of each light have a caster in them and touch what the camera sees (a face with
@@ -1726,9 +1768,9 @@ impl Renderer {
                 let mut fl = Vec::with_capacity(n);
                 for f in 0..n {
                     let vp = if kinds[k] == KIND_SPOT {
-                        spot_view(l.pos, l.dir, l.cos_outer, reaches[k], faces[k], margin)
+                        spot_view(l.pos, l.dir, l.cos_outer, reaches[k], faces[k], margin_of(faces[k]))
                     } else {
-                        cube_face_view(l.pos, f, reaches[k], faces[k], margin)
+                        cube_face_view(l.pos, f, reaches[k], faces[k], margin_of(faces[k]))
                     };
                     // The casters this face draws on the per-draw loop, and which draw sets have a
                     // GPU-driven caster passing the same rule (the GPU draws those; one is enough for
@@ -1816,7 +1858,7 @@ impl Renderer {
             for (f, (vp, list, mask)) in fl.iter().enumerate() {
                 let tile = p[f].map_or((0, 0, 0), |(x, y)| (x, y, faces[k]));
                 let partial = tile.2 > 0 && (list.iter().any(|&i| casters[i as usize].partial.is_some()) || mask & sheet_sets != 0);
-                views.push(AtlasView { view_proj: *vp, tile, origin: l.pos, ortho: false, texel_m, range: reaches[k], partial, beyond: None, deep_m: 0.0 });
+                views.push(AtlasView { view_proj: *vp, tile, origin: l.pos, ortho: false, texel_m, range: reaches[k], partial, beyond: None, deep_m: 0.0, light: if soft { l.radius_m() } else { 0.0 } });
                 view_casters.push(if tile.2 > 0 { list.clone() } else { Vec::new() });
                 view_gpu.push(if tile.2 > 0 { *mask } else { 0 });
                 view_light.push(Some(k));
@@ -1864,7 +1906,7 @@ impl Renderer {
                         None => list.push(i),
                     }
                 }
-                views.push(AtlasView { view_proj: vp, tile: f.tile(face, level.atlas), origin: f.pos, ortho: false, texel_m: kept_lamps::Fresh::texel_m(), range: f.reach, partial: false, beyond: None, deep_m: 0.0 });
+                views.push(AtlasView { view_proj: vp, tile: f.tile(face, level.atlas), origin: f.pos, ortho: false, texel_m: kept_lamps::Fresh::texel_m(), range: f.reach, partial: false, beyond: None, deep_m: 0.0, light: 0.0 });
                 view_casters.push(list);
                 view_gpu.push(mask);
                 view_light.push(Some(in_reach.len()));
@@ -2542,7 +2584,7 @@ mod tests {
     /// The table's header, lookup and views sit where the shader reads them.
     #[test]
     fn the_table_is_laid_out_as_the_shader_reads_it() {
-        let v = AtlasView { view_proj: Mat4::IDENTITY, tile: (512, 1024, 256), origin: Vec3::new(1.0, 2.0, 3.0), ortho: false, texel_m: 0.01, range: 7.0, partial: false, beyond: Some(1), deep_m: 0.0 };
+        let v = AtlasView { view_proj: Mat4::IDENTITY, tile: (512, 1024, 256), origin: Vec3::new(1.0, 2.0, 3.0), ortho: false, texel_m: 0.01, range: 7.0, partial: false, beyond: Some(1), deep_m: 0.0, light: 0.0 };
         let s = AtlasView { ortho: true, tile: (0, 0, 2048), origin: Vec3::Y, texel_m: 0.015, partial: true, beyond: None, deep_m: 84.0, ..v };
         let above = FromAbove { over: Some(0), first_sky: Some(1), skies: 12, look_round: 0.5 };
         let rows = pack_table(&[(5, KIND_CUBE * KIND_STRIDE + 2)], &[], &[s, v], Some(0), above, 4096, 1.75, 16);
@@ -2559,6 +2601,11 @@ mod tests {
         assert_eq!(rows[b + 6], [7.0, 0.0, 2.0, 0.0], "a perspective view's shadow reach, and the view after it that carries it on");
         assert_eq!(rows[4 + 6], [0.0, 1.0, 0.0, 84.0], "an orthographic view has no reach to fade over, and says how deep it is; this one holds a sheet of glass or film (renderer/shadow_transmit.rs)");
         assert_eq!(rows.len(), 4 + 2 * VIEW_ROWS);
+        // How large the light is sits in the one of the two places its kind of view leaves free.
+        let soft = pack_table(&[], &[], &[AtlasView { light: SUN_SLOPE, ..s }, AtlasView { light: 0.3, ..v }], None, above, 4096, 1.75, 16);
+        let (sun, lamp) = (soft[HEAD_ROWS + 6], soft[HEAD_ROWS + VIEW_ROWS + 6]);
+        assert!((sun[0] * 4096.0 - 0.00465 * 84.0 / 0.015).abs() < 1.0e-3 && sun[3] == 84.0, "{sun:?}");
+        assert!((lamp[3] * 4096.0 - 0.3 / 0.01 * 6.95 / 0.35).abs() < 0.1 && lamp[0] == 7.0, "{lamp:?}");
         // The squares of ground follow the views, four a row under their head, and the wide view (here
         // the second) says at which row; without them its row 6 z stays 0.
         let ground = crate::renderer::ring_shade::GroundSquares { head: [3.5, 60.25, 4.0, 8.0], eye: Vec3::new(1.0, 2.0, 3.0), squares: (0..4096).map(|i| i as f32).collect() };
@@ -2767,3 +2814,7 @@ mod tests {
     }
 
 }
+
+#[cfg(all(test, feature = "native"))]
+#[path = "soft_shadows_tests.rs"]
+mod soft_shadows_tests;

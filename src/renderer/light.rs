@@ -142,6 +142,8 @@ pub fn beam_solid_angle(inner_deg: f32, outer_deg: f32) -> f32 {
 pub const BULB_RADIUS_M: f32 = 0.09;
 pub const SPOT_RADIUS_M: f32 = 0.07;
 pub const STRIP_RADIUS_M: f32 = 0.035;
+/// The lens a spotlight or a flashlight shines through, metres: smaller than its housing.
+pub const SPOT_LENS_M: f32 = 0.025;
 
 /// How much of a lamp's strength is left `d` metres away: the inverse square of a source about as
 /// wide as a panel, eased to nothing at `range` (Karis 2013, "Real Shading in Unreal Engine 4": the
@@ -216,6 +218,26 @@ impl RoomLight {
     /// plain point sentinel stays -1.0, a real spot is > -1.0).
     pub fn line(a: Vec3, b: Vec3, color: [f32; 3], intensity: f32, range: f32) -> Self {
         Self { pos: a, color, intensity, range, dir: b, cos_inner: -1.0, cos_outer: -2.0 }
+    }
+
+    /// How large what shines is, as the radius of a ball or a disk, metres: its shadows blur by it
+    /// (local_shadows::spread).
+    pub fn radius_m(&self) -> f32 {
+        const ROUND: f32 = 1.128; // a disk as large as a square has this times its half side
+        if self.cos_outer < -1.5 {
+            // A strip blurs along itself only: a compromise for both ways.
+            ((self.dir - self.pos).length() * 0.2).clamp(STRIP_RADIUS_M, 0.3)
+        } else if self.cos_outer == 0.0 && self.cos_inner >= 2.0 {
+            let whole = self.cos_inner - 2.0;
+            let wide = (whole / SHEET_MOST).floor();
+            (ROUND * (wide * (whole - wide * SHEET_MOST)).sqrt() / SHEET_PARTS).min(0.5)
+        } else if self.cos_outer > -1.0 {
+            SPOT_LENS_M
+        } else if self.cos_inner > 0.0 {
+            ROUND * self.cos_inner
+        } else {
+            BULB_RADIUS_M
+        }
     }
 
     /// A spot light aimed along `dir` (normalized on construction; a zero-length input falls back

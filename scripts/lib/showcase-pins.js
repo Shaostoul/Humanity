@@ -109,6 +109,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   // shadow can reach the view (no shadow-caster cull), and atlas_code "1" keeps the atlas lookups
   // compiled into the shading at Off: the two red twins.
   shadow_cull: "1",
+  // Shadows that soften with distance (2026-12-23, local_shadows.rs): "0" is as sharp everywhere, the red twin.
+  soft_shadows: "auto",
   // The small shadow map kept for every near lamp (2026-12-23, renderer/kept_lamps.rs): "0" is the red twin,
   // lamps that shine through walls.
   kept_lamps: "1",

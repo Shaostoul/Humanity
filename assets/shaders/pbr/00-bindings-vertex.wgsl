@@ -228,6 +228,11 @@ struct EnvRegion {
 // shadow_atlas_view, and back to white at the start of every lookup, so the
 // light loop and the sun term can tint their light by what a sheet passed.
 var<private> g_shadow_tint: vec3<f32> = vec3<f32>(1.0);
+// For the soft shadows (shadow_soft below), set by frag_prologue: the way the surface itself faces, without the
+// grain a texture gives it, and the turn (its cosine and sine) of this pixel's filter while temporal
+// anti-aliasing runs (0 without: a turn of its own on every pixel is grain unless frames are put together).
+var<private> g_face_n: vec3<f32> = vec3<f32>(0.0);
+var<private> g_soft_turn: vec2<f32> = vec2<f32>(0.0);
 // THE BLUR BEHIND A FROSTED FILM (2026-11-13, renderer/film_blur.rs): the
 // colour pyramid of the scene behind the films (half the render's size at its
 // base, halving per level; layer 0 the covered scene times its coverage with
@@ -745,8 +750,13 @@ fn shadow_atlas_view(v: u32, p: vec3<f32>, n: vec3<f32>, ndl: f32) -> f32 {
     let lo = rect.xy + vec2<f32>(border);
     let hi = rect.xy + vec2<f32>(rect.z - border);
     let uv = rect.xy + local_uv * rect.z;
+    let row6 = shadow_table[base + 6u];
+    // How large its light is (0: as sharp at any distance). A place in the air has no face to be soft on.
+    let spread = select(row6.w, row6.x, ortho);
     var lit = 0.0;
-    if (shadow_table[0].w > 8.0) {
+    if (spread > 0.0 && dot(n, n) > 0.5) {
+        lit = shadow_soft(base, uv, ndc, lo, hi, select(n, g_face_n, dot(g_face_n, g_face_n) > 0.5), sample_pos, spread);
+    } else if (shadow_table[0].w > 8.0) {
         for (var k = 0u; k < 16u; k = k + 1u) {
             let r = sqrt((f32(k) + 0.5) / 16.0) * rect.w;
             let a = f32(k) * 2.3999632;
@@ -765,7 +775,6 @@ fn shadow_atlas_view(v: u32, p: vec3<f32>, n: vec3<f32>, ndl: f32) -> f32 {
     // What the sheets nearer the light let through, where the point is lit at
     // all: compared by the metric the transmit pass wrote (metres from a lamp, or
     // along the sunlight), two of the view's texels behind the nearest sheet.
-    let row6 = shadow_table[base + 6u];
     var tr = vec3<f32>(1.0);
     if (lit > 0.0 && row6.y > 0.5) {
         var tmetric = -dot(sample_pos, info.xyz);
@@ -791,6 +800,80 @@ fn shadow_atlas_view(v: u32, p: vec3<f32>, n: vec3<f32>, ndl: f32) -> f32 {
         g_shadow_tint = tr / tmax;
     }
     return lit * tmax;
+}
+
+// SOFTER WITH DISTANCE (2026-12-23; Fernando 2005, "Percentage-Closer Soft Shadows", SIGGRAPH sketches): a lamp
+// has a size, so a shadow is sharp where a thing stands and blurs with the distance to what it falls on. First a
+// look round the place for what stands nearer the light, then a filter as wide as the light's edge is seen past
+// it. In a map from a lamp the blur is its radius x (1 / blocker - 1 / receiver), and a stored depth is
+// 1 - near / distance, so the blur is a plain multiple, `spread`, of the DIFFERENCE of the two stored depths; from
+// the Sun, whose map stores metres, it is too (local_shadows::spread).
+//
+// A wide filter asks about places far from its middle, so each is compared at the depth the surface itself has
+// there (its depth changes evenly over the map, by `tilt`), or a floor would shade itself.
+//
+// Nothing found: lit, for the look alone. Nothing but blockers under the whole filter: dark, for the look alone.
+const SHADOW_SOFT_MOST: f32 = 16.0;
+const SHADOW_SOFT_SHARE: f32 = 32.0;
+// The looks of each of the two where the disk turns with the pixel and the frame, whose mean anti-aliasing takes:
+// in a room at night 4 ms cheaper than 16, and the same picture (2026-12-23).
+const SHADOW_SOFT_TURNED: u32 = 8u;
+fn shadow_soft(base: u32, uv: vec2<f32>, ndc: vec3<f32>, lo: vec2<f32>, hi: vec2<f32>, n: vec3<f32>, at: vec3<f32>, spread: f32) -> f32 {
+    let rect = shadow_table[base + 4u];
+    let info = shadow_table[base + 5u];
+    let row6 = shadow_table[base + 6u];
+    let dims = f32(textureDimensions(shadow_atlas).x);
+    let half_side = abs(info.w) * rect.z * dims * 0.5;
+    let way = half_side * half_side * vec2<f32>(
+        dot(n, vec3<f32>(shadow_table[base].x, shadow_table[base + 1u].x, shadow_table[base + 2u].x)),
+        dot(n, vec3<f32>(shadow_table[base].y, shadow_table[base + 1u].y, shadow_table[base + 2u].y)));
+    var tilt = vec2<f32>(0.0);
+    var look = 0.0;
+    if (info.w < 0.0) {
+        let facing = row6.w * dot(n, vec3<f32>(shadow_table[base].z, shadow_table[base + 1u].z, shadow_table[base + 2u].z));
+        tilt = -way / (row6.w * select(min(facing, -0.05), max(facing, 0.05), facing > 0.0));
+        look = spread * ndc.z;
+    } else {
+        let deep = row6.x / (row6.x - SHADOW_NEAR_M);
+        let off = dot(n, at - info.xyz);
+        tilt = -way * deep * SHADOW_NEAR_M / select(min(off, -0.02), max(off, 0.02), off > 0.0);
+        // What hangs nearer the lamp than a third of the way is looked for no wider than what hangs there.
+        look = spread * (deep - ndc.z) * 2.0;
+    }
+    tilt = tilt * vec2<f32>(2.0, -2.0) / rect.z;
+    let turned = dot(g_soft_turn, g_soft_turn) > 0.5;
+    let most = max(min(SHADOW_SOFT_MOST / dims, rect.z / SHADOW_SOFT_SHARE) * select(0.4, 1.0, turned), rect.w);
+    look = clamp(look, rect.w, most);
+    let first = select(vec2<f32>(1.0, 0.0), g_soft_turn, turned);
+    // A Vogel disk, each place a golden angle on from the last.
+    let taps = select(u32(shadow_table[0].w), SHADOW_SOFT_TURNED, turned);
+    var arm = first;
+    var found = 0.0;
+    var ahead = 0.0;
+    for (var k = 0u; k < taps; k = k + 1u) {
+        let q = clamp(uv + arm * (look * sqrt((f32(k) + 0.5) / f32(taps))), lo, hi);
+        let nearer = min(ndc.z + dot(tilt, q - uv), 1.0) - textureLoad(shadow_atlas, vec2<i32>(q * dims), 0, 0);
+        if (nearer > 0.0) {
+            found = found + 1.0;
+            ahead = ahead + nearer;
+        }
+        arm = vec2<f32>(-0.7373688 * arm.x - 0.6754903 * arm.y, 0.6754903 * arm.x - 0.7373688 * arm.y);
+    }
+    if (found < 0.5) {
+        return 1.0;
+    }
+    let wide = clamp(spread * ahead / found, rect.w, most);
+    if (found > f32(taps) - 0.5 && wide <= look) {
+        return 0.0;
+    }
+    arm = first;
+    var lit = 0.0;
+    for (var k = 0u; k < taps; k = k + 1u) {
+        let q = clamp(uv + arm * (wide * sqrt((f32(k) + 0.5) / f32(taps))), lo, hi);
+        lit = lit + textureSampleCompareLevel(shadow_atlas, shadow_atlas_samp, q, 0, min(ndc.z + dot(tilt, q - uv), 1.0));
+        arm = vec2<f32>(-0.7373688 * arm.x - 0.6754903 * arm.y, 0.6754903 * arm.x - 0.7373688 * arm.y);
+    }
+    return lit / f32(taps);
 }
 
 // What the sheets in a view let through to a point `metric` from the light
