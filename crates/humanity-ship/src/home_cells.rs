@@ -10,9 +10,9 @@
 //! The house numbers go up round the ring from Main Street, odd on the street's one side and even on the
 //! other, so number 503 is next door to Main Street on its other side.
 //!
-//! WHICH ARE OPEN (data/ship/homes.ron, [`Homes`]): the columns people can live in. The two beside Main
-//! Street for now, whose floor is level with it; the rest wait for the curved floor's rungs (ship-generator.md
-//! section 11). The odd rows wait for a home that faces the other way.
+//! WHICH ARE OPEN (data/ship/homes.ron, [`Homes`]): the columns people can live in, any of the ring's. The two beside
+//! Main Street as shipped: every open home is held in a list still, so the rest open when a home is worked out from
+//! its cell (ship-generator.md section 11, F3). The odd rows wait for a home that faces the other way.
 //!
 //! WHICH STAND AS THEMSELVES. A home standing whole has its rooms, its lamps, its doors and its garden, and
 //! costs the frame for each; every other home of the ring is a copy of a home (engine/plot_copies.rs). So

@@ -18,12 +18,12 @@
 //! first: the 8 m of the plane before z 0, where column 0 starts.
 //!
 //! WHICH CELLS. One cell is one home (home-grid.md section 1: "one person, one plot, one lift").
-//! The columns people can live in are data/ship/homes.ron's (home_cells.rs): the two beside Main Street,
-//! column 0 and the last one, all the way along the ring. A shared place stands from column 0
+//! The columns people can live in are data/ship/homes.ron's (home_cells.rs), any of the ring's, each all the way
+//! along it: the two beside Main Street, column 0 and the last one, as shipped. A shared place stands from column 0
 //! on its pair's two rows, and there is no home there. A home takes the even row of its pair, whose round path runs along its fore
 //! side, so every front door faces its street the same way and the one design fits every plot
-//! without turning. The odd rows (back to back with these, their paths aft) and the columns further round
-//! are the next rungs of docs/design/ship-generator.md section 11. A
+//! without turning. The odd rows (back to back with these, their paths aft) are a later rung of
+//! docs/design/ship-generator.md section 11. A
 //! cell the grid shares (`RingGrid::cell_kind`) holds no home.
 //!
 //! THE PARKS AND COMMONS ACROSS MAIN STREET (home-grid.md rung 9, 2026-12-20: "Might as well make
@@ -35,7 +35,8 @@
 //! draws it as it draws the homes, its design and its garden.
 //!
 //! THE WAYS. Each pair's street is its round path, from column 0's start to the end of what stands
-//! in that pair, and on the spine's other side a second part (`street-17-part-2`) past the home there; a front walk `VERGE_M` long (a plot's door corridor, a shared place's corridor)
+//! in that pair, and a part more past each home further round (`street-17-part-2` on the spine's other side, then
+//! `street-17-part-3` past column 1 and so on round; no part crosses a cross path, whose paving is the ring's own floor); a front walk `VERGE_M` long (a plot's door corridor, a shared place's corridor)
 //! joins each door to it. The SPINE is the cross path at the floor's lowest point, running
 //! along the axis past every home: every street starts at its edge, so a person walks from any
 //! door to any other along streets and the spine.
@@ -338,10 +339,6 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
     let last = g.cells_around - 1;
     let mut cells: Vec<PlotKey> = Vec::new();
     for col in homes.columns_of(g.cells_around)? {
-        if col != 0 && col != last {
-            log::warn!("data/{}: no street runs to column {col} yet, so its homes stay shut", crate::home_cells::HOMES_FILE);
-            continue;
-        }
         cells.extend((0..pairs).filter(|p| (col != 0 || !used.contains(p)) && g.cell_kind(rules, p * 2, col) == CellKind::Home).map(|p| PlotKey { ring: 0, row: p * 2, col }));
     }
     cells.sort_by_key(|c| {
@@ -410,16 +407,14 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
 
     for cell in &cells {
         let pair = cell.row / 2;
-        // Its street, or across the spine the street's second part, which runs on over the spine's
-        // verge to its paving.
-        let (z, st) = if cell.col == 0 {
-            (0.0, street(pair, around)?)
-        } else {
-            let mut st = street(pair, around + VERGE_M)?;
-            st.id += "-part-2";
-            st.origin.2 = z_across;
-            (z_across, st)
-        };
+        // Its street past it: the first part from the spine, the second on the spine's other side, which runs
+        // on over the spine's verge to its paving, and the rest counted on round the ring from there.
+        let z = floor.plate(floor.plate_of(cell.col)).z[0] as f32;
+        let mut st = street(pair, if cell.col == last { around + VERGE_M } else { around })?;
+        if cell.col != 0 {
+            st.id += &format!("-part-{}", if cell.col == last { 2 } else { cell.col + 2 });
+            st.origin.2 = z;
+        }
         plots.push(Plot {
             id: cell.to_string(),
             parent: None,
@@ -864,6 +859,42 @@ mod tests {
         }
         let err = of_plan(&plan, &data.rules, design.door, &shared, &homes(), &pod, &made_up((0.0, around / 2.0))).expect_err("a door facing a street, not Main Street");
         assert!(err.contains("facing Main Street"), "{err}");
+    }
+
+    /// A HOME IN ANY COLUMN (2026-12-23): with columns open all round the ring, up its two sides and at the far side
+    /// of it, every home's corner is where the grid has its cell, on the floor there; its door is on its street,
+    /// past it and as long as it; and the homestead goes on it.
+    #[test]
+    fn a_home_can_stand_in_any_column_of_the_ring() {
+        let (plan, data, _) = world_plan(&data_dir()).expect("the world ship");
+        let g = &plan.rings[0].grid;
+        let columns = [0, -1, 1, 3, 4, 63, 125, 126, -100];
+        let open = Homes { columns: columns.to_vec(), ..homes() };
+        let design = HomeDesign::built_in(PLOT_KIND).expect("the homestead is built in");
+        let shared = SharedPlaces::load(&data_dir()).expect("shared_places.ron");
+        let pod = HomePod::load(&data_dir()).expect("home_pod.ron");
+        let ship = of_plan(&plan, &data.rules, design.door, &shared, &open, &pod, &cell_designs(&data.rules)).expect("the ship");
+        let floor = ship.floor.expect("its floor");
+        let mut count = std::collections::BTreeMap::new();
+        for p in ship.plots.iter().filter(|p| p.kind == PLOT_KIND) {
+            let key = PlotKey::of(&p.id).unwrap_or_else(|| panic!("{} names no cell", p.id));
+            let n: &mut u32 = count.entry(key.col).or_default();
+            *n += 1;
+            let corner = floor.to_plan(glam::Vec3::from(p.origin).as_dvec3());
+            let (round, along) = (corner.z.atan2(-corner.y).rem_euclid(std::f64::consts::TAU) * g.radius_m, corner.x - plan.rings[0].x0);
+            assert!((round - g.cell_s(key.col)).abs() < 0.01 && (along - g.row_x(&data.rules, key.row)).abs() < 1e-3, "{} starts {round} m round and {along} m along", p.id);
+            assert!((g.radius_m - corner.y.hypot(corner.z) - ship_gen::LEVEL_M).abs() < 1e-3, "{} is off the floor", p.id);
+            let street = ship.zones.iter().find(|z| z.id == p.door.zone).unwrap_or_else(|| panic!("{} has no street", p.id));
+            assert_eq!((street_number(&street.id), street.origin.2), (Some(key.street()), p.origin.2), "{}'s street", p.id);
+            assert!(street.body.depth >= p.size.2, "{}'s street runs past it", p.id);
+            // Putting a home on one plot checks the whole ship, so one a column.
+            if *n == 1 {
+                let home = ship.clone().assemble(design.clone(), &p.id);
+                assert!(home.is_ok(), "the homestead goes on {}: {:?}", p.id, home.err());
+            }
+        }
+        assert_eq!(count.len(), columns.len(), "a home in every open column: {count:?}");
+        assert!(count.values().all(|n| *n > 25), "{count:?}");
     }
 
     /// The streets meet the spine: each starts on one of the spine's two round edges and lies within its
