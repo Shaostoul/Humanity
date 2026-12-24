@@ -35,6 +35,7 @@ use crate::renderer::room_probes::{
 use humanity_ship::fibonacci::RoomInfo;
 use humanity_ship::home_structure::{FloorSlab, HomeStructure, OPAQUE_CEILING_RGBA, ROOM_DIVIDER_MIN_M, STOREY_EPS};
 use humanity_ship::ship_structure::ShipStructure;
+use humanity_ship::zone_finder::{Near, ZoneIndex, Zones};
 
 /// The glass material a glass floor slab is made of (`FloorSlab` carries only
 /// Solid or Glass): the clear glass of the shell roof, `roof_is_glass`'s id.
@@ -59,10 +60,11 @@ pub const SNAP_REACH_M: f32 = 0.6;
 pub(crate) fn rooms_changed(state: &mut EngineState, room_info: &[RoomInfo]) {
     let boxes = room_boxes(state.gui_state.build.ship_structure.as_ref(), room_info);
     // One line per room, once per session (the first build), so the rig log
-    // says what the probes traced without spamming every editor drag frame.
+    // says what the probes traced without spamming every editor drag frame. Not the streets:
+    // nothing about them is traced, and there may be 9,000.
     static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     if !LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
-        for (r, b) in room_info.iter().zip(&boxes) {
+        for (r, b) in room_info.iter().zip(&boxes).filter(|(_, b)| !b.open) {
             log::info!(
                 "[RoomGI] room {:<24} min ({:.2},{:.2},{:.2}) max ({:.2},{:.2},{:.2}) floor {:.2} walls {:.2}/{:.2}/{:.2}/{:.2} lid T {:.2}",
                 r.id, b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z,
@@ -71,13 +73,56 @@ pub(crate) fn rooms_changed(state: &mut EngineState, room_info: &[RoomInfo]) {
             );
         }
     }
-    // The level first, so the rooms are laid out once, at the chosen detail.
-    apply_detail(state);
-    gpu!(state).renderer.set_room_gi_rooms(boxes);
+    state.ship_rooms = ShipRooms::of(boxes);
     // The floors between storeys: the same build, so a slab added or removed
     // in the editor changes what it blocks on the next frame.
     let slabs = occluder_slabs(state.gui_state.build.ship_structure.as_ref());
     gpu!(state).renderer.set_room_gi_slabs(slabs);
+}
+
+/// How far from the eye a room of the ship is still given to the room light, metres across the floor: over four streets each
+/// way. A room past it takes the light a surface in no room does: on the ring's floor that is the deck's own.
+const ROOMS_NEAR_M: f32 = 200.0;
+/// The eye goes this far before the rooms are chosen again, metres.
+const ROOMS_AGAIN_M: f32 = 25.0;
+
+/// THE SHIP'S ROOMS FOR THE ROOM LIGHT, of which it is given those near the eye (2026-12-23, ship generator rung F4). What it does
+/// each frame it does for every room it has: a row of the table, a colour worked out on the graphics card, a turn through the list
+/// for who holds probes. With every home of the ring open the ship has 9,000 rooms, nearly all of them stretches of street, and the
+/// ground they lie on is cut into the same few squares (`room_probes::RoomGrid`), so a pixel would ask more of them too.
+#[derive(Default)]
+pub(crate) struct ShipRooms {
+    boxes: Vec<RoomBox>,
+    near: Near,
+    /// Where the eye was when the rooms were last chosen. None: not since they changed.
+    at: Option<Vec3>,
+}
+
+impl ShipRooms {
+    fn of(boxes: Vec<RoomBox>) -> Self {
+        let near = Near::of(boxes.iter().map(|b| [b.min.x, b.min.z, b.max.x, b.max.z]));
+        Self { boxes, near, at: None }
+    }
+
+    /// Those within `ROOMS_NEAR_M` of `eye` (ship metres), in the ship's order.
+    fn round(&self, eye: Vec3) -> Vec<RoomBox> {
+        let r = ROOMS_NEAR_M;
+        let away = |b: &RoomBox| (b.min.x - eye.x).max(eye.x - b.max.x).max(b.min.z - eye.z).max(eye.z - b.max.z);
+        self.near.around([eye.x - r, eye.z - r, eye.x + r, eye.z + r]).into_iter().map(|i| &self.boxes[i]).filter(|b| away(b) <= r).cloned().collect()
+    }
+}
+
+/// Give the room light the ship's rooms near the eye, when they changed or the eye has gone `ROOMS_AGAIN_M` since.
+fn give_rooms(state: &mut EngineState) {
+    let eye = state.home_frame().to_home(state.camera.effective_position());
+    // reuse: site: the rooms chosen from here; with the switch off they are chosen again every frame.
+    let still = |at: Vec3| (at - eye).length_squared() < ROOMS_AGAIN_M * ROOMS_AGAIN_M;
+    if state.ship_rooms.at.is_some_and(still) && humanity_core::reuse::enabled() {
+        return;
+    }
+    state.ship_rooms.at = Some(eye);
+    let near = state.ship_rooms.round(eye);
+    gpu!(state).renderer.set_room_gi_rooms(near);
 }
 
 /// Every SOLID floor slab of the ship as a box in the home (ship) frame, its
@@ -114,7 +159,9 @@ fn apply_detail(state: &mut EngineState) {
 
 /// Once a frame, before the scene pass (lib.rs).
 pub(crate) fn before_scene(state: &mut EngineState) {
+    // The level first, so the rooms are laid out once, at the chosen detail.
     apply_detail(state);
+    give_rooms(state);
     // The neighbours near the eye, their rooms and lamps (2026-11-14, Row Street's open green).
     crate::engine::neighbour_rooms::before_scene(state);
     // The sky table's up is the celestial pass's (`aerial_up`, world frame);
@@ -152,20 +199,23 @@ struct Seg {
 /// Every room as a probe box. Rooms no zone covers get `DEFAULT_REFL` and an
 /// opaque lid, but for a walk over open ground, which has none.
 pub fn room_boxes(ship: Option<&ShipStructure>, rooms: &[RoomInfo]) -> Vec<RoomBox> {
-    rooms.iter().map(|r| room_box(ship, r)).collect()
+    let index = ship.map(ZoneIndex::of);
+    let zones = ship.zip(index.as_ref()).map(|(s, i)| i.on(s));
+    rooms.iter().map(|r| room_box(zones, r)).collect()
 }
 
-fn room_box(ship: Option<&ShipStructure>, r: &RoomInfo) -> RoomBox {
+fn room_box(ship: Option<Zones>, r: &RoomInfo) -> RoomBox {
     let min = r.center - r.dimensions * 0.5;
     let max = r.center + r.dimensions * 0.5;
+    let c = r.center;
     let zone = ship.and_then(|s| {
-        s.zones.iter().position(|z| {
+        s.near([c.x, c.z, c.x, c.z]).into_iter().map(|zi| &s.ship.zones[zi]).find(|z| {
             let o = z.origin_vec();
             let top = o + Vec3::new(z.body.width, z.body.height, z.body.depth);
-            r.center.cmpge(o - Vec3::splat(0.01)).all() && r.center.cmple(top + Vec3::splat(0.01)).all()
+            c.cmpge(o - Vec3::splat(0.01)).all() && c.cmple(top + Vec3::splat(0.01)).all()
         })
     });
-    let Some(z) = ship.zip(zone).map(|(s, zi)| &s.zones[zi]) else {
+    let Some(z) = zone else {
         // A walk between two open edges is a stretch of ground under the ring's roof (`OpenGround`):
         // taken for a tube, the metre between a street and the mall was a dark room, and the mall's
         // front wall, which faces it, near black at noon (2026-12-23).
@@ -391,6 +441,26 @@ fn face_walls(segs: &[Seg], face: usize, min: Vec3, max: Vec3, shell: [f32; 3]) 
 mod tests {
     use super::*;
 
+    /// THE ROOM LIGHT IS GIVEN THE ROOMS NEAR THE EYE (2026-12-23), of a ship whose streets run on round the ring: by your front
+    /// door every room of your home, and none past `ROOMS_NEAR_M`; half way down the ring's length none of your home's.
+    #[test]
+    fn the_rooms_given_are_those_near_the_eye() {
+        let ship = shipped_ship();
+        let info = ship.generate_meshes().room_info;
+        let boxes = room_boxes(Some(&ship), &info);
+        let home: Vec<&RoomBox> = info.iter().zip(&boxes).filter(|(r, _)| !r.id.contains(':') && !r.id.starts_with("corridor")).map(|(_, b)| b).collect();
+        assert!(home.len() > 10, "the home has rooms");
+        let door = ship.home_plot().map(|p| Vec3::new(p.origin.0, p.origin.1 + 1.7, p.origin.2 + 10.0)).expect("a home stands");
+        let all = ShipRooms::of(boxes.clone());
+        let near = all.round(door);
+        assert!(near.len() < boxes.len(), "{} of {}", near.len(), boxes.len());
+        assert!(home.iter().all(|b| near.contains(b)), "the whole home is among them");
+        let off = |b: &RoomBox, eye: Vec3| (b.min.x - eye.x).max(eye.x - b.max.x).max(b.min.z - eye.z).max(eye.z - b.max.z);
+        assert!(boxes.iter().filter(|b| off(b, door) <= ROOMS_NEAR_M).count() == near.len(), "every one that near, and no other");
+        let far = all.round(door + Vec3::X * 900.0);
+        assert!(!far.is_empty() && !home.iter().any(|b| far.contains(b)), "900 m along the ship its rooms are others: {}", far.len());
+    }
+
     /// The shipped ship: every detected room becomes a box with sane
     /// reflectances, its faces never move more than the snap reach, and the
     /// home's rooms with no ceiling stand open to the deck's air.
@@ -575,7 +645,7 @@ mod tests {
         let walk = [("home", centre(&home_room)), ("commons", centre(&commons_hall)), ("home again", centre(&home_room))];
         // The shipped lights: every room's own, as the renderer gives them.
         let ship = shipped_ship();
-        let lights = crate::engine::home_meshes::home_lights(Some(&ship), Vec::new(), true);
+        let lights = crate::engine::home_meshes::home_lights(Some(&ship), Vec::new, true);
         let owned = assign_lights(&boxes, &lights);
         let mut dark = Vec::new();
         for (i, b) in boxes.iter().enumerate() {
@@ -859,7 +929,7 @@ mod tests {
         let (ship, rooms) = homestead_with_the_upper_floor();
         let slabs = occluder_slabs(Some(&ship));
         assert_eq!(slabs.len(), 13, "16 solid slabs merge to 13");
-        let lights = crate::engine::home_meshes::home_lights(Some(&ship), Vec::new(), true);
+        let lights = crate::engine::home_meshes::home_lights(Some(&ship), Vec::new, true);
         assert!(!lights.is_empty(), "the homestead carries its placed lights");
         let mut rows = 0usize;
         let mut most = 0usize;

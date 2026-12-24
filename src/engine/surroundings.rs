@@ -47,6 +47,10 @@ pub(crate) struct Surroundings {
     drawn: Option<Arc<NeighbourView>>,
     /// The next ones, on their way.
     making: Option<mpsc::Receiver<Made>>,
+    /// The ship as the thread that makes them is given it, with the `ship_rev` it was copied at: a copy of all of it is several
+    /// milliseconds with every home of the ring open, and the thread is asked again every dozen steps.
+    /// reuse: site: the ship for the thread; with the switch off it is copied each time.
+    copy: Option<(u64, Arc<ShipStructure>)>,
     /// The homes round you for whoever asks every frame (`view`), and what they were asked for.
     /// reuse: site: the neighbours a frame asks for.
     asked: RefCell<Option<(Asked, Arc<NeighbourView>)>>,
@@ -183,17 +187,22 @@ pub(crate) fn step(state: &mut EngineState) {
         ship.around = Some(at);
         return;
     }
-    let mut next = ship.clone();
-    next.around = Some(at);
+    let copy = &mut state.surroundings.copy;
+    if !humanity_core::reuse::keeps(copy.as_ref().map(|(had, _)| *had), rev, humanity_core::reuse::enabled()) {
+        *copy = Some((rev, Arc::new(ship.clone())));
+    }
+    let Some((_, next)) = copy.clone() else { return };
     state.surroundings.making = start(next, rev, at, device);
 }
 
 /// Make the homes round `around` ready on a thread of their own.
-fn start(ship: ShipStructure, rev: u64, around: (f32, f32), device: wgpu::Device) -> Option<mpsc::Receiver<Made>> {
+fn start(ship: Arc<ShipStructure>, rev: u64, around: (f32, f32), device: wgpu::Device) -> Option<mpsc::Receiver<Made>> {
     let (tx, rx) = mpsc::channel();
     let data_dir = humanity_core::storage::data_dir();
     let spawned = std::thread::Builder::new().name("near-homes".into()).spawn(move || {
         let start = Instant::now();
+        let mut ship = ShipStructure::clone(&ship);
+        ship.around = Some(around);
         // First the view, which everything after it reads (`neighbour_view`, kept on this thread).
         let view = made_apart(&ship);
         let shell = make_shell(&device, ship.floor.as_ref(), view.view().meshes(), true);

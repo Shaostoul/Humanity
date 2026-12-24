@@ -13,6 +13,7 @@ use crate::renderer::mesh::Mesh;
 use crate::renderer::model_materials::Levels;
 use crate::renderer::RenderObject;
 use humanity_ship::ship_structure::{zone_body, ShipStructure};
+use humanity_ship::zone_finder::{ZoneIndex, Zones};
 
 /// The glass roof's (metallic, roughness, emissive): the roof, and a glass floor slab drawn like
 /// it (ship homes increment 7). Its colour and shader type are `home_structure::GLASS_ROOF_RGBA`
@@ -483,9 +484,10 @@ pub(crate) fn rebuild_homestead(state: &mut EngineState) {
     parts.part("cpu.home_rebuild.room_gi");
 
     // Refresh lights + sealed bounds from the new room_info (height edits move them).
-    let auto_lights = auto_room_lights(state.gui_state.build.ship_structure.as_ref(), room_info.iter().map(|r| (r.center, r.dimensions)));
+    let ship = state.gui_state.build.ship_structure.as_ref();
+    let auto_lights = || auto_room_lights(ship, room_info.iter().map(|r| (r.center, r.dimensions)));
     // v0.571: placed lights (across ALL zones, v0.754) override the auto synthesis (empty -> auto).
-    state.room_lights = home_lights(state.gui_state.build.ship_structure.as_ref(), auto_lights, state.gui_state.world_dev.gi_enabled);
+    state.room_lights = home_lights(ship, auto_lights, state.gui_state.world_dev.gi_enabled);
     state.homestead_bounds = room_info.iter().fold(None, |acc, r| {
         let rmin = r.center - r.dimensions * 0.5;
         let rmax = r.center + r.dimensions * 0.5;
@@ -558,6 +560,8 @@ pub(crate) fn auto_room_lights(
     ship: Option<&ShipStructure>,
     rooms: impl Iterator<Item = (Vec3, Vec3)>,
 ) -> Vec<crate::renderer::light::RoomLight> {
+    let index = ship.map(ZoneIndex::of);
+    let ship = ship.zip(index.as_ref()).map(|(s, i)| i.on(s));
     rooms
         .map(|(center, dims)| {
             let top = center.y + dims.y * 0.5;
@@ -594,7 +598,7 @@ pub(crate) fn open_plots_changed(state: &mut EngineState) {
     };
     let walls = humanity_ship::wall_collision::ship_wall_segments(ship);
     let placements = humanity_ship::door_panels::ship_panel_placements(ship);
-    let auto = auto_room_lights(Some(ship), state.gui_state.world.room_bounds.iter().map(|r| ((r.min + r.max) * 0.5, r.max - r.min)));
+    let auto = || auto_room_lights(Some(ship), state.gui_state.world.room_bounds.iter().map(|r| ((r.min + r.max) * 0.5, r.max - r.min)));
     state.room_lights = home_lights(Some(ship), auto, state.gui_state.world_dev.gi_enabled);
     set_walls(state, walls);
     if !swap_door_placements(&mut state.door_panels, placements) {
@@ -2985,8 +2989,8 @@ pub(crate) fn port_picks(
 
 /// The zone of `ship` whose box holds `p` (world metres): its origin and its body. A home put away
 /// holds nothing aboard.
-fn zone_holding(ship: &ShipStructure, p: Vec3) -> Option<(Vec3, &humanity_ship::home_structure::HomeStructure)> {
-    ship.zones.iter().enumerate().filter(|(zi, _)| !ship.is_away_home(*zi)).find_map(|(_, z)| {
+fn zone_holding<'a>(ship: impl Into<Zones<'a>>, p: Vec3) -> Option<(Vec3, &'a humanity_ship::home_structure::HomeStructure)> {
+    ship.into().over(p.x, p.z).find_map(|(_, z)| {
         let (o, b) = (z.origin_vec(), &z.body);
         let inside = p.x >= o.x
             && p.x <= o.x + b.width
@@ -3013,7 +3017,7 @@ pub(crate) fn storey_floor_at(ship: Option<&ShipStructure>, p: Vec3, fallback: f
 /// increment 7): the underside of a floor slab of its zone over the centre whose top is that height
 /// (a room under a floor ends at the floor's top, `detect_rooms`, but its ceiling is the floor's
 /// underside), else `top`.
-pub(crate) fn ceiling_over(ship: &ShipStructure, center: Vec3, top: f32) -> f32 {
+pub(crate) fn ceiling_over<'a>(ship: impl Into<Zones<'a>>, center: Vec3, top: f32) -> f32 {
     let Some((o, body)) = zone_holding(ship, center) else {
         return top;
     };
@@ -3441,7 +3445,7 @@ pub(crate) fn door_locked_now(
 /// (`ShipStructure::lighting_watts`, the house lighting consumer in lib.rs).
 pub(crate) fn home_lights(
     ship: Option<&ShipStructure>,
-    auto: Vec<crate::renderer::light::RoomLight>,
+    auto: impl FnOnce() -> Vec<crate::renderer::light::RoomLight>,
     gi_on: bool,
 ) -> Vec<crate::renderer::light::RoomLight> {
     use crate::renderer::light::RoomLight;
@@ -3461,7 +3465,7 @@ pub(crate) fn home_lights(
     let mut lights = if !placed.is_empty() {
         placed
     } else if gi_on {
-        auto
+        auto()
     } else {
         Vec::new()
     };

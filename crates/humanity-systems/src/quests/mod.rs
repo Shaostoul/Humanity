@@ -424,7 +424,7 @@ pub struct ShipPlaces {
     /// "Second Street"), with `joins` and `districts`.
     pub zones: Vec<String>,
     /// The zones a corridor joins, by their labels (`ShipStructure::corridors`), and since 2026-11-13
-    /// the zones open to each other where they touch (`open_span_joins`), each pair once, joined
+    /// the zones open to each other where they touch (`open_span_joins`), each two places once, joined
     /// THROUGH a passage (a zone whose purpose is "corridor", which is no place of its own); the
     /// home's left out.
     pub joins: Vec<(String, String)>,
@@ -510,7 +510,13 @@ impl ShipPlaces {
                 }
             }
         }
-        let joins = joined.into_iter().map(|(a, b)| (label(&ship.zones[a]), label(&ship.zones[b]))).collect();
+        // By their words, each two places once: a street is many zones round the ring, and no place joins itself.
+        let mut said = std::collections::HashSet::new();
+        let joins = joined
+            .into_iter()
+            .map(|(a, b)| (label(&ship.zones[a]), label(&ship.zones[b])))
+            .filter(|(a, b)| a != b && !said.contains(&(b.clone(), a.clone())) && said.insert((a.clone(), b.clone())))
+            .collect();
         let districts = ship.districts.iter().filter(|d| !d.label.is_empty()).map(|d| d.label.clone()).collect();
         let trams = ship.trams.iter().map(|l| ship.tram_places(l).into_iter().map(label).collect()).collect();
         let tram_stops = ship.zones.iter().filter(|z| stop(z)).map(label).collect();

@@ -44,11 +44,11 @@ fn opened(mut s: ShipStructure, plots: &[&str], lit: Option<&str>) -> ShipStruct
 fn the_open_plot_you_stand_in_is_lit_and_on_nobodys_meter() {
     let watts_of = |id: &str| crate::renderer::light::light_type(id).map(|t| t.watts).unwrap_or(0.0);
     let closed = ship("r0-30-0");
-    let before = home_lights(Some(&closed), Vec::new(), true);
+    let before = home_lights(Some(&closed), Vec::new, true);
     assert!(!before.is_empty(), "the home on r0-30-0 has lights of its own");
 
     let lit = opened(closed.clone(), &["r0-32-0"], Some("r0-32-0"));
-    let after = home_lights(Some(&lit), Vec::new(), true);
+    let after = home_lights(Some(&lit), Vec::new, true);
     // The model home drawn there.
     let view = humanity_ship::neighbours::neighbour_view(&lit);
     let design = view.neighbours.iter().find(|n| n.plot.id == "r0-32-0").expect("r0-32-0 stands beside r0-30-0").design;
@@ -80,7 +80,7 @@ fn the_open_plot_you_stand_in_is_lit_and_on_nobodys_meter() {
         (&["r0-30-0"][..], Some("r0-30-0"), "the home's own plot"),
     ] {
         let s = opened(closed.clone(), plots, lit_plot);
-        assert_eq!(home_lights(Some(&s), Vec::new(), true).len(), before.len(), "{why}: lights were added");
+        assert_eq!(home_lights(Some(&s), Vec::new, true).len(), before.len(), "{why}: lights were added");
     }
     // The open plot's lights never decide the auto fill: with the auto fill in use (a ship whose
     // zones have no placed lights), it stays, and the plot's lights come after it.
@@ -89,7 +89,7 @@ fn the_open_plot_you_stand_in_is_lit_and_on_nobodys_meter() {
         z.body.lights.clear();
     }
     let auto = auto_room_lights(Some(&dark), std::iter::once((Vec3::new(80.0, 2.0, 40.0), Vec3::new(10.0, 4.0, 10.0))));
-    let filled = home_lights(Some(&dark), auto, true);
+    let filled = home_lights(Some(&dark), || auto, true);
     assert_eq!(filled.len(), 1 + want.len(), "the auto fill went out when a neighbour's plot was lit");
 }
 

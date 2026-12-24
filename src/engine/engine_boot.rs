@@ -564,6 +564,7 @@ impl EngineState {
             targeted_planet: None,
             hologram_room_center: Vec3::new(-0.5, 1.0, 2.5),
             room_lights: Vec::new(),
+            ship_rooms: Default::default(),
             homestead_bounds: None,
             ship_air: Default::default(),
             aboard_bounds: None,

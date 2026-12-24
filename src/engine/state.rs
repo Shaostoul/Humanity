@@ -946,6 +946,8 @@ pub(crate) struct EngineState {
     pub(crate) hologram_room_center: Vec3,
     /// Room lights currently lit (point or spot, see `RoomLight`).
     pub(crate) room_lights: Vec<crate::renderer::light::RoomLight>,
+    /// The ship's rooms, of which the room light is given those near the eye (engine/room_gi.rs).
+    pub(crate) ship_rooms: crate::engine::room_gi::ShipRooms,
     /// Sealed homestead volume AABB (min, max), encompassing all rooms — the
     /// survival environment context: inside = good air, heated, outside =
     /// vacuum/cold. None until the homestead generates.
