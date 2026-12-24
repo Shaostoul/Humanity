@@ -1254,7 +1254,7 @@ the ship does when something makes a hole. Every sum is in
 
 ### 13.2 How long each space lasts
 
-Time to three pressures, with nobody patching. The same three numbers work for any space:
+Time to three pressures, with nobody patching **and no air coming in from beside it**. The same three numbers work for any space:
 
 | Pressure | Like standing at | What it does to a person |
 |---|---|---|
@@ -1269,6 +1269,10 @@ Time to three pressures, with nobody patching. The same three numbers work for a
 | One 228 m block of a hall, shut | 14 hours | 8.4 minutes | 32 s | 5 s |
 | One 55 x 55 m hangar, shut | 3.4 hours | 2 minutes | 8 s | 1 s |
 | A home's pod, shut, 192 m3 | 60 s | under 1 s | at once | at once |
+
+**Our own halls never do this.** The ring feeds them (13.3), so the two rows for a hall and its block say what would happen if one were cut off,
+as on a derelict. A real 1 m2 hole in a hall leaves its pressure 5 Pa under the ring's, which no gauge a person carries
+would show. What tells you is the air going out: 517 t an hour, taken from the ring's 25,000 t of spare air.
 
 **These numbers live here.** [alien-invasions.md](alien-invasions.md) 3.3 quotes them and agrees; a change is
 made in this table first, from `sealing.js`.

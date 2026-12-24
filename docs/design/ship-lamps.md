@@ -132,7 +132,8 @@ Not by material: lettuce would then glow beside black soil, and a person in a li
 - **How many reactors run,** a number for each ring. Until reactors can fail, only the Dev page changes it.
 - **A drill never touches that number.** If a drill dims the lamps, it gives the picture a pretended number of its own, for as
   long as it lasts. The gardens' growth, the ring's air and the ship's heat (rung 3) read the real one, so nothing is lost by a
-  drill. It can show nothing before rung 2, because until then no ground can be drawn dim.
+  drill. It dims the ground only by day and between the stars: by a star the day does not come from the lamps, and an evening
+  takes almost no power. It can show nothing before rung 2, because until then no ground can be drawn dim.
 - Everything else each computer works out for itself, alike.
 
 ## 7. The rungs
@@ -162,7 +163,7 @@ Not by material: lettuce would then glow beside black soil, and a person in a li
 - It has been seen to fail: with the beam set to 90 degrees the dark-bars check goes red.
 
 **Rung 2 is done when:**
-- The Dev card has "Reactors running", 0 to 35, and at 28, 21, 14, 12 and 8 each kind of ground is as light as section 4 says.
+- The Dev card has "Reactors running", 0 to 34, and at 28, 21, 14, 12 and 8 each kind of ground is as light as section 4 says.
 - On Main Street the drawn homes, their plants and the far gardens all dim alike, no step shows between them, and no line
   shows where one plot ends and the street begins.
 - Dim costs no more than 0.2 ms on Main Street, and an ordinary day costs what it did before this rung.
