@@ -1,0 +1,61 @@
+// HumanityOS FOUNTAINS: water that is thrown, lands and is gone (docs/design/water-effects.md). Read by
+// src/renderer/moving_water/; a running game reads it again when it is saved.
+//
+// The water itself was worked out once, drop by drop, and is played back: data/water/pieces/, made by
+// scripts/bake-water.js. Where the drops fall, how the pool under them moves and how all of it looks is worked out here
+// and now, on your own computer, and never sent to anybody.
+(
+    look: (
+        // How long a camera's shutter would be open, seconds: fast drops are drawn out into streaks that long.
+        shutter_s: 0.008,
+        // Drops closer to each other than this many times their size are one skin of water; the others fly alone.
+        skin_near: 4.0,
+        // How far a lump of water bends the light that comes through it: 0 as a flat pane, 1 as a glass ball.
+        lump: 1.0,
+        // How rough the skin of thrown water is, 0 a mirror to 1 chalk.
+        rough: 0.12,
+        // How white water full of air is, a metre of it: the jet once it has come apart, and the splash where it lands.
+        white_jet: 25.0,
+        white_splash: 90.0,
+        // How much of what lands goes into moving the pool: 1 all of it. (Most of it goes into the splash.)
+        press: 0.2,
+        // How long ripples run before a third of them is left, seconds, and how hard the bottom holds the water back.
+        ripples_last_s: 3.3,
+        drag: 0.004,
+        // How much foam a litre that lands makes, and how long it lasts, seconds.
+        foam: 0.3,
+        foam_lasts_s: 1.5,
+        // How strong the moving net of light on the pool's bottom is: 1 as the waves make it, 0 none.
+        net: 1.0,
+        // The steps a mirrored ray takes to find what stands round the pool. 0: it mirrors the sky.
+        mirror_steps: 22,
+    ),
+
+    // Each fountain by name; an effect (data/effects/) says "Water" and which. Metres from its foot: sideways, up, ahead.
+    setups: {
+        // The town square's: one jet, 5 m high. On a ring it comes down 0.88 m to spinward.
+        "town": (
+            pool: Some((
+                // Corner after corner round the water's edge: sideways, ahead.
+                outline: [(-2.05, -2.05), (2.05, -2.05), (2.05, 2.95), (-2.05, 2.95)],
+                bottom_m: 0.06,
+                level_m: 0.37,
+            )),
+            spouts: [
+                (
+                    at: (0.0, 0.42, 0.0),
+                    way: (0.0, 1.0, 0.0),
+                    speed_m_s: 9.92,
+                    wide_m: 0.025,
+                    // The stored pieces it is played from: a name, or the front of several.
+                    jets: ["jet"],
+                    begins: ["crown"],
+                    lands: ["stream"],
+                    drops: ["drop"],
+                    drops_a_second: 25.0,
+                    drops_within_m: 0.55,
+                ),
+            ],
+        ),
+    },
+)

@@ -1,0 +1,122 @@
+// THE THROWN WATER (docs/design/water-effects.md, section 1): each piece that plays (a stretch of a jet, a crown, a part of
+// the landing's splash) is some thousands of bits of water whose flight was worked out once, in full
+// (scripts/bake-water.js; data/water/pieces/). Here each bit that is in the air at this moment gets its place, by
+// a few multiplications: nothing is simulated and nothing is remembered. Bits with neighbours close by are one
+// skin of water, the lone ones are drops: two lists, drawn differently (30-skin.wgsl, 40-look.wgsl).
+
+struct Piece {
+    // Where it starts, in the water's own metres; its age, s
+    at: vec4<f32>,
+    // A jet: how it leaves the nozzle, m/s, and how fast that is. A splash: 0
+    leaves: vec4<f32>,
+    // Turns its axes into the water's
+    turn: vec4<f32>,
+    // Its lengths times this, its clock times this, its bits' own size times this, how long it lasts by its own clock
+    size: vec4<f32>,
+    // How white its water is, per metre of it; free
+    look: vec4<f32>,
+    // Its first bit, how many of them to show, the first of its groups of 64, 1 for a jet
+    bits: vec4<u32>,
+}
+
+// A bit in the air: where, in the scene's metres, and how big; how fast it goes there, and how white.
+struct Bit {
+    at: vec4<f32>,
+    goes: vec4<f32>,
+}
+
+struct Told {
+    // Two draws: corners, how many, first corner, first of them
+    skin: array<u32, 1>,
+    skins: atomic<u32>,
+    skin_from: array<u32, 2>,
+    drop: array<u32, 1>,
+    drops: atomic<u32>,
+    drop_from: array<u32, 2>,
+}
+
+@group(0) @binding(0) var<uniform> water: Water;
+@group(0) @binding(1) var<uniform> pieces: array<Piece, 256>;
+@group(0) @binding(2) var<storage, read> stored: array<u32>;
+@group(0) @binding(3) var<storage, read_write> skin: array<Bit>;
+@group(0) @binding(4) var<storage, read_write> drop: array<Bit>;
+@group(0) @binding(5) var<storage, read_write> told: Told;
+@group(0) @binding(6) var pool: texture_2d<f32>;
+
+fn turned(q: vec4<f32>, v: vec3<f32>) -> vec3<f32> {
+    return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
+}
+
+// How high the water stands there over the still water, and whether there is a pool.
+fn pool_at(p: vec3<f32>) -> vec2<f32> {
+    let c = (p.xz - water.corner.xy) / water.grid.z;
+    if (any(c < vec2<f32>(0.0)) || any(c >= water.grid.xy)) { return vec2<f32>(0.0); }
+    let t = textureLoad(pool, vec2<i32>(c), 0);
+    return vec2<f32>(t.x, step(1.0e-4, t.w));
+}
+
+@compute @workgroup_size(64)
+fn cs_fly(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index) one: u32) {
+    // Whose group is it?
+    var lo = 0u;
+    var hi = water.count.x;
+    while (hi - lo > 1u) {
+        let mid = (lo + hi) / 2u;
+        if (pieces[mid].bits.z <= group.x) { lo = mid; } else { hi = mid; }
+    }
+    let p = pieces[lo];
+    let n = (group.x - p.bits.z) * 64u + one;
+    if (n >= p.bits.y) { return; }
+    let w = 7u * (p.bits.x + n);
+    let time = unpack2x16float(stored[w]);
+    let last = unpack2x16float(stored[w + 6u]);
+    let jet = p.bits.w == 1u;
+    // A jet's water left the nozzle one after the other: what is ahead of the stretch's middle is that much older.
+    var age = p.at.w;
+    if (jet) { age = age + last.y * p.size.x / p.leaves.w; }
+    let clock = age * p.size.y;
+    let since = clock - time.x;
+    // What still flew when its piece was stopped flies on.
+    let on = jet && time.x + time.y > p.size.w - 0.03;
+    if (age <= 0.0 || since < 0.0 || (since >= time.y && !on)) { return; }
+    let a = unpack2x16float(stored[w + 1u]);
+    let b = unpack2x16float(stored[w + 2u]);
+    let c = unpack2x16float(stored[w + 3u]);
+    let d = unpack2x16float(stored[w + 4u]);
+    let e = unpack2x16float(stored[w + 5u]);
+    let start = vec3<f32>(a, b.x);
+    let speed = vec3<f32>(b.y, c);
+    let push = vec3<f32>(d, e.x);
+    var f: Flight;
+    var white = p.look.x;
+    if (jet) {
+        f = flies(p.at.xyz, p.leaves.xyz, age);
+        f.at = f.at + turned(p.turn, start + speed * since + push * (0.5 * since * since)) * p.size.x;
+        f.goes = f.goes + turned(p.turn, speed + push * since) * (p.size.x * p.size.y);
+        // It comes apart on its way and takes in air.
+        white = white * smoothstep(0.1, 1.2, age);
+    } else {
+        f = flies(p.at.xyz + turned(p.turn, start) * p.size.x, turned(p.turn, speed) * (p.size.x * p.size.y), since / p.size.y);
+        f.at = f.at + turned(p.turn, push) * (0.5 * since * since * p.size.x);
+        f.goes = f.goes + turned(p.turn, push) * (since * p.size.x * p.size.y);
+        // It stands on the water as that moves.
+        let under = pool_at(p.at.xyz);
+        f.at.y = f.at.y + under.x * exp(-max(f.at.y - water.grid.w, 0.0) / 0.1);
+        // Close over the water it is full of air.
+        white = white * exp(-max(f.at.y - water.grid.w, 0.0) / 0.12);
+    }
+    // Back in the pool, or gone over its rim and down a drain.
+    let below = pool_at(f.at);
+    if (f.at.y < select(0.0, water.grid.w + below.x - 0.004, below.y > 0.5)) { return; }
+    let size = e.y * p.size.x * p.size.z;
+    let near = last.x * p.size.x;
+    let goes = turned_into_scene(f.goes);
+    let at = into_scene(f.at);
+    if (near < size * water.look.y) {
+        let i = atomicAdd(&told.skins, 1u);
+        if (i < water.count.z) { skin[i] = Bit(vec4<f32>(at, clamp(near * 0.62, size, 2.2 * size)), vec4<f32>(goes, white)); }
+    } else {
+        let i = atomicAdd(&told.drops, 1u);
+        if (i < water.count.w) { drop[i] = Bit(vec4<f32>(at, size), vec4<f32>(goes, white)); }
+    }
+}

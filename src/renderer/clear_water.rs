@@ -288,7 +288,7 @@ impl Renderer {
         // binds a single white pixel there, and that is how the shader knows (`sea_has_picture`).
         let textures = self.build_albedo_group_from_view(copy, &self.albedo_sampler);
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("clear_water") });
-        w.copy.take(&device, &mut encoder, view, far, self.pass_timer("gpu.scene_copy"));
+        w.copy.take(&device, &mut encoder, view, far, None, self.pass_timer("gpu.scene_copy"));
         {
             let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {

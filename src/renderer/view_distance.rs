@@ -1,5 +1,5 @@
 //! HOW FAR OFF THE THING IN EACH PIXEL IS (2026-12-23): one picture of metres ahead of the eye, for the passes
-//! that work on the finished picture: the near shade (near_shade.rs) and the light in the air (lit_air.rs).
+//! that work on the finished picture: the near shade (near_shade.rs), the light in the air (lit_air.rs) and water.
 //!
 //! A planet's ground and the home's things are drawn one after the other with depths of their own, and the
 //! second clears the first (docs/design/render-frame.md). So the ground's is read before that
@@ -205,9 +205,9 @@ impl Renderer {
     /// air will ask. Call once a frame after the celestial passes; `ground` is false where there is none near
     /// enough to matter.
     pub fn read_ground_distance(&mut self, camera: &Camera, ground: bool) {
-        let (shade, air) = (self.near_shade_wanted(), self.lit_air_wanted());
+        let (shade, air, water) = (self.near_shade_wanted(), self.lit_air_wanted(), self.moving_water_wanted(camera));
         let mut v = std::mem::take(&mut self.view_distance);
-        v.wanted = shade || air || self.clear_water.armed() || self.camera_blur.wanted();
+        v.wanted = shade || air || water || self.clear_water.armed() || self.camera_blur.wanted();
         v.ready = false;
         v.ground = false;
         if v.begin(&self.device, camera, self.depth_size()) && ground {

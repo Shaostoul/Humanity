@@ -664,6 +664,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 gpu!(state).renderer.render_near_shade_onto(&state.camera, &view);
                 // Pass 2.2: THE SEA near the eye (renderer/clear_water.rs), over everything it bends and mirrors.
                 gpu!(state).renderer.render_clear_water_onto(&view);
+                // Pass 2.3: FOUNTAINS and their pools (renderer/moving_water/), in front of the sea and what stands in it.
+                gpu!(state).renderer.render_moving_water_onto(&state.camera, &view);
                 // Pass 2.5: transparent surfaces (glass windows) blended over
                 // the opaque scene so you can see through them. (v0.456)
                 gpu!(state).renderer.render_transparent_onto(&state.camera, &f.transparent_objects, &view, main_view);

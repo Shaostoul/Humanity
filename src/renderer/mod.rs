@@ -99,6 +99,7 @@ pub mod camera_blur;
 pub mod picture_look;
 pub mod see_through;
 pub mod clear_water;
+pub mod moving_water;
 mod scene_copy;
 pub mod surface_relief;
 pub mod open_sky;
@@ -444,6 +445,8 @@ pub struct Renderer {
     pub surface_relief: surface_relief::SurfaceRelief,
     /// The sea near the eye, drawn over a picture of what it bends and mirrors (renderer/clear_water.rs).
     pub clear_water: clear_water::ClearWater,
+    /// Fountains, splashes and their pools (renderer/moving_water/).
+    pub moving_water: moving_water::MovingWater,
     /// What is out of focus and what moved (renderer/camera_blur.rs); off until a person turns it on.
     pub camera_blur: camera_blur::CameraBlur,
     /// How the finished picture is shown (renderer/picture_look.rs); as it is until a person picks a look.
@@ -1944,7 +1947,7 @@ impl Renderer {
             emission,
             room_gi,
             sun_cascades: Default::default(),
-            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), clear_water: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
+            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), clear_water: Default::default(), moving_water: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,
             tile_px: (0.0, 0.0),

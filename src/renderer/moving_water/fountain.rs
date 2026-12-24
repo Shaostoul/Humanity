@@ -1,0 +1,320 @@
+//! What a fountain is made of (`data/water/fountains.ron`) and what of it plays when (2026-12-24,
+//! docs/design/water-effects.md). No graphics here: from the clock alone it says which stored pieces are in the
+//! air, how old each is and where it stands, and what falls on the pool.
+//!
+//! A JET is a row of stretches, each a stored piece of a jet that comes apart as it flies, one after the other for
+//! as long as the spout runs. Where they land, a splash plays: the parts of one long landing, each 0.3 s of what
+//! it throws up, in an order drawn by chance. No piece follows itself, and each is turned some way of its own.
+
+use std::collections::BTreeMap;
+
+use glam::{Quat, Vec3};
+use serde::Deserialize;
+
+use super::flight::Fall;
+use super::pieces::{Piece, Pieces};
+
+/// The file, under the data folder.
+pub const FILE: &str = "water/fountains.ron";
+
+/// Three metres, sideways, up, ahead.
+type Three = (f32, f32, f32);
+
+/// The water stands here.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PoolDef {
+    /// Its edge, corner after corner (x, z), metres from the fountain's foot.
+    pub outline: Vec<(f32, f32)>,
+    /// How high its bottom and its water stand over that foot, metres.
+    pub bottom_m: f32,
+    pub level_m: f32,
+}
+
+/// Water comes out here.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Spout {
+    pub at: Three,
+    /// Which way it points; only its direction counts.
+    pub way: Three,
+    pub speed_m_s: f32,
+    pub wide_m: f32,
+    /// The pieces it is played from: the jet's stretches, the splash where it begins to land, the parts of the landing, and
+    /// the drops round it. A name, or the front of several.
+    pub jets: Vec<String>,
+    pub begins: Vec<String>,
+    pub lands: Vec<String>,
+    pub drops: Vec<String>,
+    /// How many of those drops fall a second, and how far off the landing.
+    pub drops_a_second: f32,
+    pub drops_within_m: f32,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Setup {
+    pub pool: Option<PoolDef>,
+    pub spouts: Vec<Spout>,
+}
+
+/// How moving water is shown, wherever it is.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Look {
+    pub shutter_s: f32,
+    pub skin_near: f32,
+    pub lump: f32,
+    pub rough: f32,
+    pub white_jet: f32,
+    pub white_splash: f32,
+    pub press: f32,
+    pub ripples_last_s: f32,
+    pub drag: f32,
+    pub foam: f32,
+    pub foam_lasts_s: f32,
+    pub net: f32,
+    pub mirror_steps: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Fountains {
+    pub look: Look,
+    pub setups: BTreeMap<String, Setup>,
+}
+
+impl Fountains {
+    pub(crate) fn parse(text: &str) -> Result<Self, String> {
+        let f: Self = ron::from_str(text).map_err(|e| e.to_string())?;
+        let l = &f.look;
+        let numbers = [l.shutter_s, l.skin_near, l.lump, l.rough, l.white_jet, l.white_splash, l.press, l.ripples_last_s, l.drag, l.foam, l.foam_lasts_s, l.net];
+        if let Some(n) = numbers.iter().find(|n| !(0.0..=1000.0).contains(*n)) {
+            return Err(format!("look: {n} is not a number it can have (0 to 1000)"));
+        }
+        if l.mirror_steps > 64 || l.ripples_last_s < 0.05 || l.foam_lasts_s < 0.05 {
+            return Err("look: at most 64 mirror_steps, and ripples and foam last 0.05 s or more".into());
+        }
+        for (name, s) in &f.setups {
+            if let Some(p) = &s.pool {
+                if p.outline.len() < 3 {
+                    return Err(format!("{name}: a pool's outline has three corners or more"));
+                }
+                if p.outline.iter().any(|c| !(c.0.abs() <= 100.0 && c.1.abs() <= 100.0)) {
+                    return Err(format!("{name}: a pool reaches 100 metres from its fountain's foot at most"));
+                }
+                if !(p.bottom_m < p.level_m && p.level_m - p.bottom_m <= 20.0 && p.bottom_m.abs() <= 100.0) {
+                    return Err(format!("{name}: a pool's level_m is over its bottom_m, by 20 metres at most"));
+                }
+            }
+            for s in &s.spouts {
+                let numbers = [s.at.0, s.at.1, s.at.2, s.way.0, s.way.1, s.way.2];
+                if numbers.iter().any(|n| !(n.abs() <= 100.0)) || Vec3::from(s.way).length() < 0.01 {
+                    return Err(format!("{name}: a spout is 100 metres off at most, and points somewhere"));
+                }
+                if !(0.5..=60.0).contains(&s.speed_m_s) || !(0.002..=0.5).contains(&s.wide_m) {
+                    return Err(format!("{name}: a spout throws at 0.5 to 60 metres a second, and is 0.002 to 0.5 metres wide"));
+                }
+                if !(0.0..=200.0).contains(&s.drops_a_second) || !(0.0..=20.0).contains(&s.drops_within_m) {
+                    return Err(format!("{name}: 0 to 200 drops_a_second, within 0 to 20 metres"));
+                }
+            }
+        }
+        Ok(f)
+    }
+}
+
+/// Numbers by chance, the same ones for the same seed (xorshift, Marsaglia 2003).
+#[derive(Clone, Debug)]
+pub(super) struct Chance(u32);
+
+impl Chance {
+    pub(super) fn new(seed: u32) -> Self {
+        Self(seed.wrapping_mul(0x9E37_79B9) | 1)
+    }
+    /// 0 to 1.
+    pub(super) fn next(&mut self) -> f32 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 17;
+        self.0 ^= self.0 << 5;
+        (self.0 >> 8) as f32 / (1u32 << 24) as f32
+    }
+    /// Round 0, two thirds of them within 1.
+    pub(super) fn bell(&mut self) -> f32 {
+        (-2.0 * (1.0 - self.next()).max(1e-9).ln()).sqrt() * (std::f32::consts::TAU * self.next()).cos()
+    }
+}
+
+/// One stored piece in the air.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Playing {
+    pub piece: Piece,
+    /// When it began, on the fountain's clock: a jet's stretch, when its middle leaves the nozzle.
+    pub born: f64,
+    pub at: Vec3,
+    /// How it leaves the nozzle; zero for a splash.
+    pub leaves: Vec3,
+    pub turn: Quat,
+    /// Its lengths and its clock, times this.
+    pub big: f32,
+    pub quick: f32,
+    pub white: f32,
+    /// How long it is shown, seconds.
+    pub shown_s: f32,
+}
+
+/// Something presses on the pool: how many metres of water's weight on a round patch, for the time that was asked
+/// about, or how many metres of water it drags along.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Press {
+    /// Where, metres from the fountain's foot, and how wide it is.
+    pub x: f32,
+    pub z: f32,
+    pub wide_m: f32,
+    pub head_m: f32,
+    /// How much foam it makes a second.
+    pub foam: f32,
+}
+
+/// What a spout is at.
+#[derive(Clone, Debug, Default)]
+struct Stream {
+    /// When the next stretch's middle leaves.
+    next: f64,
+    /// The water lands from this moment to that one.
+    lands: Option<(f64, f64)>,
+    /// When the landing's next part and the next drop begin.
+    part: f64,
+    drop: f64,
+    /// What played last, of each kind.
+    last: [usize; 4],
+}
+
+/// The fountain, as its clock goes.
+pub(super) struct Playback {
+    pub clock: f64,
+    streams: Vec<Stream>,
+    pub playing: Vec<Playing>,
+    chance: Chance,
+}
+
+/// One of `n` by chance, not the one of last time.
+fn another(chance: &mut Chance, n: usize, last: &mut usize) -> usize {
+    let mut i = ((chance.next() * n as f32) as usize).min(n - 1);
+    if n > 1 && i == *last {
+        i = (i + 1) % n;
+    }
+    *last = i;
+    i
+}
+
+/// How long water flies at most before it is given up, seconds.
+const FLIES_S: f32 = 12.0;
+
+impl Playback {
+    pub(super) fn new(seed: u32) -> Self {
+        Self { clock: 0.0, streams: Vec::new(), playing: Vec::new(), chance: Chance::new(seed) }
+    }
+
+    /// Go on by `dt`. `runs`: the spouts are open. Gives back what falls on the pool meanwhile, spread over that time.
+    pub(super) fn step(&mut self, dt: f32, runs: bool, setup: &Setup, look: &Look, fall: &Fall, all: &Pieces) -> Vec<Press> {
+        let (from, to) = (self.clock, self.clock + f64::from(dt));
+        self.clock = to;
+        self.streams.resize_with(setup.spouts.len(), Stream::default);
+        let mut presses = Vec::new();
+        let level = setup.pool.as_ref().map_or(0.0, |p| p.level_m);
+        for (s, spout) in self.streams.iter_mut().zip(&setup.spouts) {
+            let named = |names: &[String]| -> Vec<Piece> { all.meant(names).iter().map(|n| all.named[n]).collect() };
+            let (jets, begins, lands, drops) = (named(&spout.jets), named(&spout.begins), named(&spout.lands), named(&spout.drops));
+            let (at, leaves) = (Vec3::from(spout.at), Vec3::from(spout.way).normalize_or(Vec3::Y) * spout.speed_m_s);
+            let flies = fall.lands(at, leaves, level, FLIES_S);
+            let (chance, playing) = (&mut self.chance, &mut self.playing);
+            // ── The jet: stretch after stretch ──
+            if let Some(first) = jets.first() {
+                let big = spout.wide_m / first.size_m;
+                let every = f64::from((first.tall_m * big / spout.speed_m_s).max(0.004));
+                if !runs || s.next < from - 1.0 {
+                    s.next = s.next.max(to + every * 0.5);
+                }
+                while runs && s.next - every * 0.5 <= to {
+                    let piece = jets[another(chance, jets.len(), &mut s.last[0])];
+                    let roll = Quat::from_rotation_arc(Vec3::Y, leaves / spout.speed_m_s) * Quat::from_rotation_y(chance.next() * std::f32::consts::TAU);
+                    let shown_s = flies.unwrap_or(FLIES_S) + every as f32;
+                    // Its turning is a part of its speed: twice as fast, it comes apart in half the time.
+                    let quick = spout.speed_m_s / JET_M_S / big;
+                    playing.push(Playing { piece, born: s.next, at, leaves, turn: roll, big, quick, white: look.white_jet, shown_s });
+                    if let Some(f) = flies {
+                        let (first, last) = (s.next - every * 0.5 + f64::from(f), s.next + every * 0.5 + f64::from(f));
+                        s.lands = Some((s.lands.map_or(first, |l| l.0), last));
+                    }
+                    s.next += every;
+                }
+            }
+            // ── Where it lands ──
+            let (Some((begin, end)), Some(f)) = (s.lands, flies) else { continue };
+            let (foot, hits) = fall.flies(at, leaves, f);
+            let fast = hits.length();
+            // A splash twice as fast goes four times as high and takes twice as long (Froude).
+            let splash = |p: Piece, born: f64, at: Vec3, fast: f32, turn: f32, white: f32| {
+                let q = if p.speed_m_s > 0.0 { (fast / p.speed_m_s).clamp(0.4, 1.6) } else { 1.0 };
+                Playing { piece: p, born, at, leaves: Vec3::ZERO, turn: Quat::from_rotation_y(turn), big: q * q, quick: 1.0 / q, white, shown_s: p.lasts_s * q }
+            };
+            if s.part < begin {
+                (s.part, s.drop) = (begin, begin);
+                if begin <= to && !begins.is_empty() {
+                    let p = begins[another(chance, begins.len(), &mut s.last[1])];
+                    playing.push(splash(p, begin, foot, fast, chance.next() * std::f32::consts::TAU, look.white_splash));
+                } else if begin > to {
+                    (s.part, s.drop) = (0.0, 0.0);
+                }
+            }
+            while begin <= to && !lands.is_empty() && s.part <= to && s.part < end {
+                let p = splash(lands[another(chance, lands.len(), &mut s.last[2])], s.part, foot, fast, chance.next() * std::f32::consts::TAU, look.white_splash);
+                s.part += f64::from(p.piece.every_s / p.quick).max(0.02);
+                playing.push(p);
+            }
+            while begin <= to && !drops.is_empty() && spout.drops_a_second > 0.0 && s.drop <= to && s.drop < end + 0.4 {
+                let (a, off) = (chance.next() * std::f32::consts::TAU, spout.drops_within_m * chance.next().sqrt());
+                let p = drops[another(chance, drops.len(), &mut s.last[3])];
+                let at = foot + Vec3::new(a.cos(), 0.0, a.sin()) * off;
+                playing.push(splash(p, s.drop, at, p.speed_m_s * (0.7 + 0.5 * chance.next()), a * 7.0, look.white_splash * 0.3));
+                // Of the lump that made it, which the piece itself does not hold.
+                presses.push(blow(at, p.size_m, p.size_m.powi(3) * 0.52 * 1000.0, p.speed_m_s, dt, fall.pull, 1.0, 0.0));
+                s.drop += f64::from(-(1.0 - chance.next()).max(1e-6).ln() / spout.drops_a_second);
+            }
+            // What lands presses the pool down: lump after lump, as it came apart.
+            let lit = (to.min(end) - from.max(begin)).max(0.0) as f32;
+            let kilos = std::f32::consts::FRAC_PI_4 * spout.wide_m * spout.wide_m * spout.speed_m_s * 1000.0 * lit;
+            if kilos > 0.0 {
+                let lumps = ((lit * LUMPS_A_SECOND).ceil() as usize).clamp(1, 12);
+                for _ in 0..lumps {
+                    let off = Vec3::new(chance.bell(), 0.0, chance.bell()) * (1.6 * spout.wide_m);
+                    let m = kilos / lumps as f32 * (0.4 + 1.2 * chance.next());
+                    presses.push(blow(foot + off, 2.4 * spout.wide_m, m, fast, dt, fall.pull, look.press, look.foam));
+                }
+            }
+            if to > end + 0.4 {
+                s.lands = None;
+            }
+        }
+        let clock = self.clock;
+        self.playing.retain(|p| clock - p.born < f64::from(p.shown_s) + 0.05);
+        presses
+    }
+}
+
+/// How fast the jets of the stored stretches go: their turning is that of a jet this fast (scripts/water/pieces.json).
+const JET_M_S: f32 = 9.9;
+/// How many lumps a jet lands in, a second.
+const LUMPS_A_SECOND: f32 = 200.0;
+
+/// What `kilos` of water that come in at `fast` within `dt` weigh on a patch `wide` metres across.
+fn blow(at: Vec3, wide: f32, kilos: f32, fast: f32, dt: f32, pull: f32, part: f32, foam: f32) -> Press {
+    let wide_m = 0.5 * wide.max(0.01);
+    let head_m = part * kilos * fast / (1000.0 * pull.max(0.5) * std::f32::consts::TAU * wide_m * wide_m * dt.max(1e-4));
+    Press { x: at.x, z: at.z, wide_m, head_m: head_m.min(4.0), foam: foam * kilos / dt.max(1e-4) }
+}
+
+#[cfg(test)]
+#[path = "fountain_tests.rs"]
+mod tests;

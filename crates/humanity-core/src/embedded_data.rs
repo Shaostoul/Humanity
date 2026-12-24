@@ -338,6 +338,8 @@ pub const LIGHTING_HDR_DISPLAY_RON: &str = include_str!(concat!(env!("HUMANITY_R
 pub const LIGHTING_RENDER_SCALE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/render_scale.ron"));
 /// The lens and the shutter (renderer/camera_blur.rs, 2026-12-23).
 pub const LIGHTING_CAMERA_BLUR_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/camera_blur.ron"));
+/// Fountains and their pools (renderer/moving_water/, 2026-12-24).
+pub const WATER_FOUNTAINS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/water/fountains.ron"));
 /// How the sea near the eye is drawn (renderer/clear_water.rs, 2026-12-23).
 pub const WATER_CLEAR_WATER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/water/clear_water.ron"));
 /// How clear lakes and rivers are (engine/map_lakes.rs, 2026-12-23).
@@ -773,6 +775,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "materials/surface_finishes.ron" => Some(MATERIALS_SURFACE_FINISHES_RON),
         "materials/surface_relief.ron" => Some(MATERIALS_SURFACE_RELIEF_RON),
         "water/clear_water.ron" => Some(WATER_CLEAR_WATER_RON),
+        "water/fountains.ron" => Some(WATER_FOUNTAINS_RON),
         "water/lakes.ron" => Some(WATER_LAKES_RON),
         "lighting/hdr_display.ron" => Some(LIGHTING_HDR_DISPLAY_RON),
         "lighting/room_things.ron" => Some(LIGHTING_ROOM_THINGS_RON),

@@ -1,0 +1,330 @@
+//! MOVING WATER (2026-12-24, docs/design/water-effects.md): fountains, splashes and the pools they fall into.
+//!
+//! The thrown water is played back: how each bit of it flies was worked out once, by a simulation far finer than a
+//! game could run (scripts/bake-water.js, data/water/pieces/), and is put on the true curved path that a turning ring gives
+//! it (flight.rs). The pool it falls into is worked out as it happens (pool.rs), so whatever lands, wades or
+//! blows on it moves it. What stands where is `data/water/fountains.ron`; what plays when is fountain.rs; the passes are
+//! draw.rs.
+//!
+//! Nothing here is sent to anybody: each computer throws its own drops. Out of sight, or farther off than `FAR_M`, a
+//! fountain costs nothing but its clock.
+
+pub mod flight;
+pub mod fountain;
+mod draw;
+mod pieces;
+mod pool;
+
+use glam::{Mat4, Vec3};
+use humanity_core::embedded_data::load_data_or_embedded;
+
+use self::flight::Fall;
+use self::fountain::{Fountains, Playback, Setup, FILE};
+use super::camera::Camera;
+use super::Renderer;
+
+/// Farther off than this a jet is thinner than a dot of the picture, metres.
+const FAR_M: f32 = 120.0;
+/// The most fountains drawn in one frame: the nearest of them.
+const MOST: usize = 3;
+
+/// A fountain that stands somewhere, as the game says it does this frame.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Fountain {
+    /// Which one: the same number from frame to frame.
+    pub id: u64,
+    /// Its name in `data/water/fountains.ron`.
+    pub setup: String,
+    /// Whether its spouts are open; else its water lies still.
+    pub runs: bool,
+    /// From its own metres (x, z along the floor, y up, from its foot) to where the scene is drawn.
+    pub into: Mat4,
+    pub fall: Fall,
+}
+
+/// What is made on a thread of its own the first time a fountain comes near.
+struct Made {
+    kit: draw::Kit,
+    bits: draw::Bits,
+    pieces: pieces::Pieces,
+}
+
+/// One fountain's water between frames.
+struct Standing {
+    id: u64,
+    name: String,
+    setup: Setup,
+    cell_m: f32,
+    playback: Playback,
+    pool: Option<pool::Pool>,
+    blocks: draw::Blocks,
+    /// The box all of its water stays in, its own metres.
+    lo: Vec3,
+    hi: Vec3,
+}
+
+/// The renderer's own.
+pub struct MovingWater {
+    file: Fountains,
+    /// The fountains of this frame, and how long it is, seconds (the engine says, every frame).
+    pub now: Vec<Fountain>,
+    pub dt: f32,
+    /// Which part of the bits is shown and how wide a pool's cells are, metres (Settings > Graphics > Effects).
+    pub share: f32,
+    pub cell_m: f32,
+    made: Option<Made>,
+    making: Option<std::sync::mpsc::Receiver<Made>>,
+    pictures: Option<draw::Pictures>,
+    copy: super::scene_copy::SceneCopy,
+    standing: Vec<Standing>,
+}
+
+/// The file, or the built-in one while it does not read.
+fn read() -> Fountains {
+    load_data_or_embedded(&humanity_core::storage::data_dir(), FILE, |b| Fountains::parse(std::str::from_utf8(b).map_err(|e| e.to_string())?))
+        .expect("the built-in water/fountains.ron reads (a test reads it)")
+}
+
+impl Default for MovingWater {
+    fn default() -> Self {
+        Self {
+            file: read(),
+            now: Vec::new(),
+            dt: 0.0,
+            share: 1.0,
+            cell_m: 0.025,
+            made: None,
+            making: None,
+            pictures: None,
+            copy: Default::default(),
+            standing: Vec::new(),
+        }
+    }
+}
+
+/// The box a setup's water stays in: its pool, the way of each jet, and the splash where it lands.
+fn reaches(s: &Setup, fall: &Fall) -> (Vec3, Vec3) {
+    let (mut lo, mut hi) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
+    let mut take = |p: Vec3, by: f32| {
+        lo = lo.min(p - by);
+        hi = hi.max(p + by);
+    };
+    let level = s.pool.as_ref().map_or(0.0, |p| p.level_m);
+    for c in s.pool.iter().flat_map(|p| &p.outline) {
+        take(Vec3::new(c.0, level, c.1), 0.15);
+    }
+    for j in &s.spouts {
+        let (at, speed) = (Vec3::from(j.at), Vec3::from(j.way).normalize_or(Vec3::Y) * j.speed_m_s);
+        let lasts = fall.lands(at, speed, level, 12.0).unwrap_or(12.0);
+        for i in 0..=24 {
+            take(fall.flies(at, speed, lasts * i as f32 / 24.0).0, 0.5);
+        }
+        let foot = fall.flies(at, speed, lasts).0;
+        take(foot, 1.6);
+    }
+    (lo, hi)
+}
+
+impl Standing {
+    fn new(device: &wgpu::Device, queue: &wgpu::Queue, made: &Made, f: &Fountain, setup: &Setup, look: &fountain::Look, cell_m: f32) -> Self {
+        let mut playback = Playback::new(f.id as u32 ^ (f.id >> 32) as u32);
+        // It has been running for as long as anybody can remember.
+        for _ in 0..if f.runs { 160 } else { 0 } {
+            playback.step(0.05, true, setup, look, &f.fall, &made.pieces);
+        }
+        let (lo, hi) = reaches(setup, &f.fall);
+        Self {
+            id: f.id,
+            name: f.setup.clone(),
+            setup: setup.clone(),
+            cell_m,
+            playback,
+            pool: setup.pool.as_ref().map(|p| pool::Pool::new(device, queue, &made.kit.steps, pool::Grid::of(p, cell_m))),
+            blocks: draw::Blocks::new(device),
+            lo,
+            hi,
+        }
+    }
+
+    fn middle(&self, into: Mat4) -> Vec3 {
+        into.transform_point3((self.lo + self.hi) * 0.5)
+    }
+}
+
+/// Which part of the bits a fountain `far` metres off is shown with: all while a drop is a third of a dot, then the
+/// fewer the smaller they are.
+fn share_at(far: f32, dots: f32) -> f32 {
+    (0.004 * dots / far.max(0.1) / 0.35).clamp(0.12, 1.0)
+}
+
+impl MovingWater {
+    /// data/water/fountains.ron or a piece was saved.
+    pub fn reread(&mut self) {
+        self.file = read();
+        self.standing.clear();
+    }
+
+    /// Whether a fountain is near enough to be drawn.
+    fn near(&self, eye: Vec3) -> bool {
+        self.now.iter().any(|f| f.into.w_axis.truncate().distance(eye) < FAR_M)
+    }
+
+    /// The video memory it holds now.
+    pub fn vram_bytes(&self) -> u64 {
+        self.made.as_ref().map_or(0, |m| m.bits.vram_bytes())
+            + self.pictures.as_ref().map_or(0, |p| p.vram_bytes())
+            + self.copy.vram_bytes()
+            + self.standing.iter().filter_map(|s| s.pool.as_ref()).map(|p| p.vram_bytes()).sum::<u64>()
+    }
+}
+
+impl Renderer {
+    fn water_eye(&self, camera: &Camera) -> draw::Eye {
+        draw::Eye::new(camera.drawn_from(), camera.view_matrix(), camera.projection_matrix(), self.shift_ndc(), self.depth_size())
+    }
+
+    /// Get ready for this frame. Whether moving water will want the picture of distances (view_distance.rs).
+    pub(super) fn moving_water_wanted(&mut self, camera: &Camera) -> bool {
+        let flat = camera.projection_matrix().w_axis.w > 0.5; // orthographic: a drawing, not an eye
+        let w = &mut self.moving_water;
+        if flat || !w.near(camera.drawn_from()) {
+            // Nobody near: give the memory back, all but what was slow to make.
+            w.pictures = None;
+            w.copy.drop_picture();
+            return false;
+        }
+        if w.made.is_some() {
+            return true;
+        }
+        if let Some(rx) = &w.making {
+            if let Ok(m) = rx.try_recv() {
+                w.made = Some(m);
+                w.making = None;
+            }
+            return w.made.is_some();
+        }
+        let (tx, rx) = std::sync::mpsc::channel();
+        w.making = Some(rx);
+        let (device, queue) = (self.device.clone(), self.queue.clone());
+        let (scene_format, depth_format) = (self.scene_format(), self.depth_texture.format());
+        let (camera, textures) = (self.pipeline.camera_bind_group_layout.clone(), self.pipeline.texture_bind_group_layout.clone());
+        std::thread::Builder::new()
+            .name("moving-water".into())
+            .spawn(move || {
+                let into = draw::Into { scene_format, depth_format, camera: &camera, textures: &textures };
+                let kit = draw::Kit::new(&device, draw::look_source(&super::shader_loader::boot_pbr_source(), None), &into);
+                let pieces = pieces::Pieces::read(&humanity_core::storage::data_dir());
+                let _ = tx.send(Made { kit, bits: draw::Bits::new(&device, &queue, &pieces.bits), pieces });
+            })
+            .expect("a thread for the water's shaders");
+        false
+    }
+
+    /// The lamps that light a fountain most.
+    fn water_lamps(&self, at: Vec3) -> Vec<draw::Lamp> {
+        let mut lit: Vec<(f32, draw::Lamp)> = self
+            .cur_lights
+            .iter()
+            .map(|l| {
+                let light = l.color.map(|c| c * l.intensity);
+                (super::light::falloff(l.pos.distance(at), l.range) * light.iter().sum::<f32>(), draw::Lamp { at: l.pos, reach_m: l.range, light })
+            })
+            .filter(|l| l.0 > 0.0)
+            .collect();
+        lit.sort_by(|a, b| b.0.total_cmp(&a.0));
+        lit.into_iter().take(draw::LAMPS).map(|l| l.1).collect()
+    }
+
+    /// Take every fountain on by this frame and draw those in sight over `view`. Call when everything that is not
+    /// see-through is drawn and its distances are read (`view_distance_scene`), before what is see-through.
+    pub fn render_moving_water_onto(&mut self, camera: &Camera, view: &wgpu::TextureView) {
+        let _cost = humanity_core::frame_costs::stage("cpu.moving_water");
+        let eye = self.water_eye(camera);
+        let mut w = std::mem::take(&mut self.moving_water.standing);
+        let water = &mut self.moving_water;
+        let (dt, cell_m) = (water.dt.clamp(0.0, 0.25), water.cell_m);
+        let near = |f: &&Fountain| f.into.w_axis.truncate().distance(eye.at) < FAR_M;
+        w.retain(|s| s.cell_m == cell_m && water.now.iter().filter(near).any(|f| f.id == s.id && f.setup == s.name));
+        let (Some(made), true) = (&water.made, water.now.iter().any(|f| near(&f))) else {
+            humanity_core::frame_costs::set_vram("vram.moving_water", water.vram_bytes());
+            return;
+        };
+        for f in water.now.iter().filter(near) {
+            let Some(setup) = water.file.setups.get(&f.setup) else { continue };
+            if w.iter().all(|s| s.id != f.id) {
+                w.push(Standing::new(&self.device, &self.queue, made, f, setup, &water.file.look, cell_m));
+            }
+        }
+        // The nearest first; what is out of sight only has its clock go on.
+        let mut seen: Vec<(f32, usize, usize, [u32; 4], Vec<fountain::Press>)> = Vec::new();
+        for (i, s) in w.iter_mut().enumerate() {
+            let Some(n) = water.now.iter().position(|f| f.id == s.id) else { continue };
+            let f = &water.now[n];
+            let presses = s.playback.step(dt, f.runs, &s.setup, &water.file.look, &f.fall, &made.pieces);
+            if let Some(part) = eye.sees(f.into, s.lo, s.hi) {
+                seen.push((s.middle(f.into).distance(eye.at), i, n, part, presses));
+            }
+        }
+        seen.sort_by(|a, b| a.0.total_cmp(&b.0));
+        seen.truncate(MOST);
+        if !seen.is_empty() {
+            water.copy.fit(&self.device, eye.size);
+            if water.pictures.as_ref().is_none_or(|p| p.size() != eye.size) {
+                water.pictures = Some(draw::Pictures::new(&self.device, eye.size));
+            }
+        }
+        // What bends and mirrors looks at the picture with the sea's own functions (92-clear-water.wgsl), which go by the
+        // camera's block: straight up there, and how many steps a mirrored ray may take.
+        let mut u = self.transparent_uniform(camera, false);
+        if let Some((_, _, n, _, _)) = seen.first() {
+            let up = self.moving_water.now[*n].into.y_axis.truncate().normalize_or(Vec3::Y);
+            u.sea = [[up.x, up.y, up.z, 1.0e6], [0.0, self.moving_water.file.look.mirror_steps as f32, 0.0, 0.0]];
+            self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&u));
+        }
+        // Farthest first: the nearer is drawn over it.
+        for (_, i, n, part, presses) in seen.iter().rev() {
+            let s = &mut w[*i];
+            let water = &self.moving_water;
+            let (f, look) = (&water.now[*n], &water.file.look);
+            let (Some(made), Some(pictures), Some(far)) = (&water.made, &water.pictures, self.view_distance.view()) else { break };
+            let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("moving_water") });
+            if let Some(p) = &mut s.pool {
+                let ways = pool::Ways { pull: f.fall.pull.max(0.1), ripples_last_s: look.ripples_last_s, drag: look.drag, foam_lasts_s: look.foam_lasts_s };
+                p.step(&self.queue, &mut encoder, &made.kit.steps, dt, presses, ways, self.compute_pass_timer("gpu.water_pool"));
+            }
+            let middle = s.middle(f.into);
+            let shot = draw::Shot {
+                blocks: &s.blocks,
+                into: f.into,
+                fall: f.fall,
+                pool: s.pool.as_ref(),
+                playing: &s.playback.playing,
+                clock: s.playback.clock,
+                share: water.share.clamp(0.05, 1.0) * share_at(middle.distance(eye.at), eye.dots()),
+                lamps: self.water_lamps(middle),
+                look,
+                dt,
+                part: *part,
+            };
+            let onto = draw::Onto {
+                eye,
+                scene: view,
+                beside: [&self.beside.motion_view, &self.beside.near_view],
+                depth: &self.depth_view,
+                far,
+                camera: &self.camera_bind_group,
+                textures: &|v| self.build_albedo_group_from_view(v, &self.albedo_sampler).colour,
+                timer: &|id| self.pass_timer(id),
+                fly_timer: self.compute_pass_timer("gpu.water_thrown"),
+            };
+            draw::draw(&self.device, &self.queue, &mut encoder, &made.kit, &made.bits, pictures, &water.copy, &shot, onto);
+            self.queue.submit([encoder.finish()]);
+        }
+        self.moving_water.standing = w;
+        humanity_core::frame_costs::set_vram("vram.moving_water", self.moving_water.vram_bytes());
+    }
+}
+
+#[cfg(test)]
+#[path = "tests.rs"]
+mod tests;
