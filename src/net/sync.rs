@@ -629,6 +629,17 @@ impl SnapshotBuffer {
         (ideal.pos + self.pos_error, (self.rot_error * ideal.rot).normalize(), ideal)
     }
 
+    /// The pose alone, for what is no person (engine/attackers.rs).
+    pub(crate) fn drawn(&mut self, render_time: f64, dt: f32) -> (Vec3, Quat) {
+        let (pos, rot, _) = self.advance(render_time, dt);
+        (pos, rot)
+    }
+
+    /// Which moment of the sender's own clock is shown at `render_time` (sync clock), seconds.
+    pub(crate) fn moment(&self, render_time: f64) -> f64 {
+        render_time - self.offset
+    }
+
     /// Where the buffer says the figure is at `render_time` (sync clock): at
     /// the oldest update if that is still ahead, on the straight line between
     /// the two updates around it, or walking on past the newest along its
@@ -909,6 +920,16 @@ impl NetSyncSystem {
     /// Called by engine/net_route.rs as the server link's game frames arrive.
     pub fn queue_messages(&mut self, messages: Vec<NetMessage>) {
         self.pending_messages.extend(messages);
+    }
+
+    /// This person's number in the shared world, once its welcome has said so.
+    pub(crate) fn local_player(&self) -> Option<u32> {
+        self.local_player_id
+    }
+
+    /// This system's own clock, seconds: what everything that arrives is stamped with.
+    pub(crate) fn clock_s(&self) -> f64 {
+        self.clock
     }
 
     /// Set the local player ID (from Welcome message).
@@ -1290,6 +1311,11 @@ impl System for NetSyncSystem {
             remote.target_position = ideal.to.0;
             remote.target_rotation = ideal.to.1;
             remote.interpolation_t = ideal.fraction;
+        }
+
+        // Whatever else the server says the place of, by the same buffer (its attackers: engine/attackers.rs).
+        for (transform, buffer) in world.query_mut::<hecs::Without<(&mut Transform, &mut SnapshotBuffer), &RemotePlayer>>() {
+            (transform.position, transform.rotation) = buffer.drawn(render_time, step);
         }
 
         // Interpolate crew NPC positions. Updates arrive at ~2 Hz (see

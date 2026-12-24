@@ -75,7 +75,7 @@ fn a_strip_is_one_piece() {
     assert_eq!(away, [9.0, 1.0], "farthest first");
 }
 
-const NOW: Now = Now { bright: 1.0, grown: 1.0, gone: 0.0, age_s: 0.0, speed: 1.0 };
+const NOW: Now = Now { strong: 1.0, light: 1.0, grown: 1.0, gone: 0.0, age_s: 0.0, speed: 1.0 };
 
 /// NOTHING GOES PAST A POINT MORE OFTEN THAN IT MAY (`MOST_PAST`), whatever a file says and however big or fast it is
 /// played: its lines, its patches (they drift, and go round with it) and its two sides, read from what the card is
@@ -128,9 +128,14 @@ fn a_flat_surface_never_divides_by_nothing() {
 /// strong stand of "Dissolve", 2026-12-23). A faint one still hides less.
 #[test]
 fn a_strong_surface_never_hides_more_than_all() {
-    let s = Surface { covers: 1.0, ..Default::default() };
-    let hides = |bright: f32| Instance::of(&s, Vec3::ZERO, Quat::IDENTITY, 1.0, Now { bright, ..NOW }, &[]).color[3];
-    assert_eq!([0.0, 0.4, 1.0, 2.0, 5.0].map(hides), [0.0, 0.4, 1.0, 1.0, 1.0]);
+    let hides = |covers: f32, strong: f32, light: f32| {
+        let s = Surface { covers, ..Default::default() };
+        Instance::of(&s, Vec3::ZERO, Quat::IDENTITY, 1.0, Now { strong, light, ..NOW }, &[]).color[3]
+    };
+    assert_eq!([0.0, 0.4, 1.0].map(|strong| hides(1.0, strong, 1.0)), [0.0, 0.4, 1.0]);
+    // Its light has no part in it, and a file that asks for more than all of it gets all.
+    assert_eq!([0.4, 2.0, 5.0].map(|light| hides(1.0, 0.4, light)), [0.4; 3]);
+    assert_eq!(hides(3.0, 1.0, 2.0), 1.0);
 }
 
 /// THE CARD READS EACH NUMBER WHERE IT WAS WRITTEN: the shader's instance is as many fours as this one, in
@@ -199,6 +204,11 @@ mod on_the_card {
             painted(&gpu, &one(&s, NOW, &[]), true, 20.0)[16 * 32 + 16][0]
         };
         assert!((dark(0.0) - GREY).abs() < 0.01 && dark(1.0) < 0.02, "{} {}", dark(0.0), dark(1.0));
+        // Four times its light, or a file that says to hide more than all of it, leaves nothing less than black.
+        for (covers, light) in [(1.0, 4.0), (0.6, 4.0), (5.0, 1.0)] {
+            let s = Surface { size: (3.0, 3.0, 3.0), color: (0.0, 0.0, 0.0), edge: 0.0, face: 0.0, covers, top: 3.0, ..Default::default() };
+            lit(&painted(&gpu, &one(&s, Now { light, ..NOW }, &[]), true, 20.0));
+        }
         for width in [0.2, 0.0005] {
             let mut out = Pieces::default();
             let paint = Paint { width_m: width, color: Vec3::splat(if width < 0.01 { 400.0 } else { 2.0 }), covers: 0.0, beads: 0.0, beads_run: 0.0 };

@@ -1095,6 +1095,8 @@ pub async fn run_relay() {
     if game_enabled {
         let mut world = state.game_world.write().await;
         world.restore_from_db(&state.db);
+        drop(world);
+        handlers::gameplay_rules::close_holes(&state, &state.db.get_server_settings().unwrap_or_default().gameplay_rules).await;
     }
 
     // Game world simulation tick loop: 20 ticks/sec (50ms). Always ticks now
@@ -1134,6 +1136,12 @@ pub async fn run_relay() {
     // Players' movement, one message a beat to each of them (handlers/game_moves.rs).
     if game_enabled {
         crate::relay::handlers::game_moves::start(state.clone());
+    }
+
+    // The attacks on the ship, for everybody in the shared world (2026-12-23): in a task and behind a
+    // lock of their own, so the world's tick never waits for one.
+    if game_enabled {
+        tokio::spawn(crate::relay::handlers::attacks::run(state.clone()));
     }
 
     // Periodic save: every 30 seconds, persist GameWorld to SQLite so

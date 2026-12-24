@@ -7,12 +7,19 @@
 // time here is time PLAYED, in the world, so nothing starts or goes on while the game is closed.
 //
 //   first_after_h   hours a new character plays before the first attack can come.
+//   enough_on       on a server: how many people have to be on before one can come, and before the time
+//                   until the next one goes by. In your own world you are enough. 0: none comes there by
+//                   itself, and only the server's owner can start one or hold a drill (Admin).
 //   drill           practice, with crew as the attackers: a row of `attacks` that harms nobody and leaves
 //                   everything as it was.
 //     first_after_h   hours a new character plays before the ship holds the first one. Nobody meets a
 //                     real attack before a drill.
 //     warning_s       the longest a drill's warning lasts, seconds, so nobody who asks for one waits long.
 //     out_s           how long a hit marks a person out of it, seconds.
+//   peaceful        in Peaceful play (Settings > Gameplay > Peaceful or Combat) no blow takes any health. Whoever
+//                   has taken as many as would have killed them rests:
+//     out_s           how long, seconds: nobody goes for them, and their own blows do nothing.
+//     forgotten_s     how long until as many blows are forgotten again, seconds.
 //   levels          for each level of the setting (Off has none; at drills all of them are drills):
 //     share           how strong the attackers are, against the people who defend: 0.5 is half their
 //                     strength. One body's strength is the square root of its health times the damage
@@ -35,7 +42,9 @@
 // The numbers are judgement, not measurements.
 (
     first_after_h: 10.0,
+    enough_on: 2,
     drill: (first_after_h: 5.0, warning_s: 60.0, out_s: 60.0),
+    peaceful: (out_s: 30.0, forgotten_s: 90.0),
     levels: {
         drills: (share: 0.5, every_h: (8.0, 14.0)),
         few: (share: 0.5, every_h: (16.0, 28.0)),

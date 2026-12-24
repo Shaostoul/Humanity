@@ -29,10 +29,20 @@ on:
   push:
     branches: [ main ]
   pull_request:
+  # By hand: the whole check of a branch, or with `tests` only the tests named, in one job instead of
+  # five and without the 20 minutes the whole suite runs (2026-12-23, when fourteen runs stood in line
+  # before main's own deploy, eight of them proving one test each red):
+  #   gh workflow run verify.yml --ref claude/<lane>-red -f tests="cut_away labels_follow"
   workflow_dispatch:
+    inputs:
+      tests:
+        description: 'Only these tests: pieces of their names with spaces between, --crate humanity-ship for one member. Empty: the whole check.'
+        required: false
+        type: string
 
 jobs:
   verify:
+    if: ${{ !inputs.tests }}
     name: check + lints
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -179,6 +189,7 @@ jobs:
   # every push recompiles some 500 crates. Its key changed with the switch to building: under the
   # old key an exact hit would restore check-only metadata and never save the built dependencies.
   native-linux:
+    if: ${{ !inputs.tests }}
     name: native build + headless sim runs (Linux)
     runs-on: ubuntu-latest
     timeout-minutes: 50
@@ -283,12 +294,24 @@ jobs:
       # --force: a pass is recorded in target/lib-tests/, which the cache may bring back, and a
       # rerun of the same commit must run, not be refused. The peak memory line watches the headroom
       # (the build is the peak; an out-of-memory compile ends in SIGKILL).
-      - name: Every workspace member's lib tests, native features (just test-lib)
+      # The tests asked for by name reach the shell through the environment, never pasted into its
+      # text, and only plain names pass (scripts/tests/verify-workflow.test.js).
+      - name: Every workspace member's lib tests, native features (just test-lib), or the ones asked for
+        env:
+          TESTS: ${{ inputs.tests }}
         run: |
+          asked=(--force)
+          if [ -n "$TESTS" ]; then
+            plain='^ *(--crate +[a-z0-9-]+|[A-Za-z0-9_:]+)( +(--crate +[a-z0-9-]+|[A-Za-z0-9_:]+))* *$'
+            if ! [[ "$TESTS" =~ $plain ]]; then
+              echo "tests: pieces of names (letters, digits, _ and :) with spaces between, or --crate <member>"; exit 1
+            fi
+            read -ra asked <<< "$TESTS"
+          fi
           ( while true; do free -m | awk 'NR==2{print $3}' >> /tmp/mem.log; sleep 5; done ) &
           sampler=$!
           set +e
-          node scripts/lib-tests.js --force
+          node scripts/lib-tests.js "${asked[@]}"
           status=$?
           kill $sampler
           echo "peak memory used: $(sort -n /tmp/mem.log | tail -1) MB of $(free -m | awk 'NR==2{print $2}') MB"
@@ -304,6 +327,7 @@ jobs:
   # On main a started run finishes and the newest push waits; elsewhere a newer push cancels it,
   # as native-tests-linux does and for its reason.
   native-warnings-windows:
+    if: ${{ !inputs.tests }}
     name: native build, warnings counted (Windows)
     runs-on: windows-latest
     timeout-minutes: 60
@@ -342,6 +366,7 @@ jobs:
   # No cargo cache: the rig tests compile only standalone rustc programs (the build slot, lints),
   # cold from this checkout every run.
   tooling-linux:
+    if: ${{ !inputs.tests }}
     name: dev tooling (node rig tests, Linux)
     runs-on: ubuntu-latest
     timeout-minutes: 25

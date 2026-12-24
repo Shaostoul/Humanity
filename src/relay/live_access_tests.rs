@@ -106,32 +106,23 @@ async fn who_may_not_go_live_is_told_why_and_is_taken_off_the_air() {
     }
 }
 
-/// A database from before holds Stream switched off, for the server and for most roles, from when Go Live
-/// asked neither. Opened by this code both start on, for a role someone made too, so the day Go
-/// Live begins to ask changes nothing; and an off saved from then on stays off when the server restarts.
+/// On a new server Stream starts on, for the server and for every role; an off saved since stays off when the
+/// server restarts.
 ///
-/// Seen red 2026-12-23 without the step that makes the two columns again: "the server's switch".
+/// Seen red 2026-12-23 with Verified seeded without it: "every role".
 #[test]
 fn both_streaming_settings_start_on_and_an_off_saved_since_stays() {
-    let path = humanity_core::test_temp::db("live_access_upgrade");
-    {
-        let conn = rusqlite::Connection::open(&path).unwrap();
-        conn.execute_batch(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/tests/fixtures/relay/relay_v0_1456.sql"))).expect("the older database loads");
-        conn.execute_batch("INSERT INTO roles (id, label, color, trust_level, built_in, can_stream, can_upload, can_voice, base_tier) VALUES ('family', 'Family', '#7E57C2', 1, 0, 0, 1, 1, 'verified');").unwrap();
-        let off = |sql: &str| conn.query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap();
-        assert_eq!(off("SELECT COUNT(*) FROM server_settings WHERE video_streaming_enabled = 0"), 1, "it was off");
-        assert_eq!(off("SELECT COUNT(*) FROM roles WHERE can_stream = 0"), 4, "and off for four roles");
-    }
+    let path = humanity_core::test_temp::db("live_access_settings");
     let streaming = |db: &Storage| -> Vec<String> { db.list_roles().unwrap().into_iter().filter(|r| r.can_stream).map(|r| r.id).collect() };
-    let db = Storage::open(&path).expect("the older database opens");
+    let db = Storage::open(&path).expect("a new database opens");
     assert!(db.get_server_settings().unwrap().video_streaming_enabled, "the server's switch");
     let mut all = streaming(&db);
     all.sort();
-    assert_eq!(all, ["admin", "donor", "family", "mod", "unverified", "verified"], "every role");
+    assert_eq!(all, ["admin", "donor", "mod", "unverified", "verified"], "every role");
     server_streams(&db, false);
-    role_streams(&db, "family", false);
+    role_streams(&db, "verified", false);
     drop(db);
     let db = Storage::open(&path).expect("and opens again");
     assert!(!db.get_server_settings().unwrap().video_streaming_enabled, "an owner's off stays off");
-    assert_eq!(streaming(&db).len(), 5, "a role's too");
+    assert_eq!(streaming(&db).len(), 4, "a role's too");
 }

@@ -984,6 +984,9 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
        crashes in a row, not "two failed starts": the first frame is no sign of a good start, since a
        pages-first start draws the Boot page before the world and its graphics, which is where a
        setting breaks it. Where no icon shows, the base service logs it and ends with the game.
+       Since 2026-12-23 two crashes in a row also bring Go back to the version before, for a version an
+       update put in place that has never ended well ([updater.md](updater.md), Going back to the version
+       before): the menu line starts `HumanityOS --way-back`, which asks, and stops the base service on a yes.
      - **Step 5, built (2026-12-15): the game's name.** The game's window title is "Project Universe
        (HumanityOS v<version>)" (`base.game_window_title`), the Title screen's heading Project Universe
        (`base.game_title`), the Crafting page's description "Project Universe, the game in HumanityOS",

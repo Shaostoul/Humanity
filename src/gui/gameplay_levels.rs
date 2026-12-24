@@ -41,6 +41,9 @@ pub struct Level {
     pub words: String,
     /// The key of the sentence saying what it changes.
     pub says: String,
+    /// For a setting that stands apart: the key of the few words a server's card has room for.
+    #[serde(default)]
+    pub brief: Option<String>,
     /// A number the setting uses as it is (the share of a pack, the drain's rate).
     #[serde(default)]
     pub value: Option<f32>,
@@ -77,6 +80,9 @@ pub struct Setting {
     /// something is drawn rather than a rule of the game (the bodies' animation).
     #[serde(default)]
     pub personal: bool,
+    /// A server's owner picks it beside the preset, whichever that is (2026-12-23, data/gameplay/presets.json).
+    #[serde(default)]
+    pub apart: bool,
     pub levels: Vec<Level>,
 }
 
@@ -125,6 +131,9 @@ impl LevelsFile {
             let numbers = s.levels.iter().filter(|l| l.value.is_some()).count();
             if numbers != 0 && numbers != s.levels.len() {
                 return Err(format!("data/{REL}: the setting `{}` gives a number to some levels and not others", s.id));
+            }
+            if s.apart && s.levels.iter().any(|l| l.brief.is_none()) {
+                return Err(format!("data/{REL}: the setting `{}` stands apart, so each of its levels needs a `brief`, for a server's card", s.id));
             }
             if s.slider.is_some() && numbers == 0 {
                 return Err(format!("data/{REL}: the setting `{}` has a slider but its levels are not numbers", s.id));
@@ -198,6 +207,8 @@ pub fn understood(setting: &str, level: &str) -> bool {
         "attacks" => sys::attacks::Level::from_level(level).is_some(),
         // How hard an attack's fights and jobs are (2026-12-22, alien invasions rung 3a).
         "fighting" => sys::attack_jobs::Fighting::from_level(level).is_some(),
+        // Peaceful or Combat (2026-12-23): what a blow of a fight does.
+        "harm" => sys::harm::Harm::from_level(level).is_some(),
         // Numbers, used as they are.
         "hostile_wildlife" | "vitals_drain" => setting_has_value(setting, level),
         // The share of a loss kept (0 Off, 1 Realistic): the systems clamp to 0..1, so a level
@@ -252,7 +263,7 @@ mod tests {
                 }
             }
             for l in &s.levels {
-                for key in [&l.words, &l.says] {
+                for key in [&l.words, &l.says].into_iter().chain(l.brief.iter()) {
                     if words(key).is_none_or(|w| w.trim().is_empty()) {
                         missing.push(format!("{}/{}: the key {key} has no words", s.id, l.id));
                     }
@@ -268,7 +279,7 @@ mod tests {
         }
         // No Off where there is no system to switch off (life support: the air is the garden's
         // physics at every level; walking and the bodies' animation).
-        for id in ["walk_pace", "animation", "life_support", "fighting"] {
+        for id in ["walk_pace", "animation", "life_support", "fighting", "harm"] {
             assert!(f.settings.iter().any(|s| s.id == id), "the setting {id} is in the file");
         }
         for id in ["garden_pests", "pollination", "soil_ph", "picking", "life_support"] {

@@ -394,6 +394,10 @@ it shows your rules, greyed, marked "this server's rules", and leaving gives the
 
 - **A new server plays Forgiving**: every setting at the level a new player gets (softened, death
   keeps what you carry, no predators in the wilds). You do not need to set anything for that.
+- **A new server is Peaceful.** No fight can hurt anybody there, people cannot hurt each other, and the ship never loses
+  its air. The other choice is **Combat**, where a fight can wound and kill. It stands at the top of the same panel and
+  stays as you set it whichever preset you pick. People read it on your server's card before they join. Nobody can take
+  another player's things in either (`docs/design/game-modes.md`, section 7).
 - To change it, open **Server Settings > ADMIN > Gameplay rules** in the desktop app (or the web
   chat's Game Admin window), pick **Forgiving**, **Realistic** (every setting at its full,
   real-world level) or **Custom** (choose a level for each setting), and press **Apply to the
@@ -425,7 +429,8 @@ owner can make one thing fail on purpose, as a drill:
    about 80 days of the world's clock to grow back, and a flock about 19 weeks. **See what has failed in
    the ship's air** lists every failure and when it was mended.
 
-**To hole the ship as a drill,** choose **Make a hole in the ship** instead: in a hangar hall (`hall`) or a strip
+**To hole the ship as a drill,** choose **Make a hole in the ship** instead (on a Combat server only: on a Peaceful one the
+ship keeps its air, and any hole closes when you choose Peaceful): in a hangar hall (`hall`) or a strip
 between two halls (`strip`), on which ring, which one counted from 1 at the bow, and how wide in metres. The ring's
 air feeds that hall, so nobody has to run, but the ring loses air until the hole is patched. The ring's spare air
 makes it up first; when that is gone the pressure falls. A hole 4 m wide uses the spare up in about three hours and

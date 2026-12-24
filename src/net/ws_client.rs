@@ -86,9 +86,21 @@ fn wait_for_send(rx: &mpsc::Receiver<String>, idle: Duration) -> Waited {
 
 /// The program's end of a connection's inbound channel: whatever the network thread hands over also
 /// wakes the program ([`wake`]).
-struct ToApp(mpsc::Sender<String>);
+struct ToApp(mpsc::Sender<String>, mpsc::SyncSender<Vec<u8>>);
+
+/// How many messages in bytes wait to be taken (`take_bytes`), and how long one may be. They are pictures of a moment
+/// (humanity_systems::attack_seen): one that nobody takes, or that is too long to be one, is of no use.
+const BYTES_WAITING: usize = 32;
+const BYTES_MOST: usize = 64 * 1024;
 
 impl ToApp {
+    /// A message in bytes, if there is room for it.
+    fn send_bytes(&self, bytes: &[u8]) {
+        if bytes.len() <= BYTES_MOST && self.1.try_send(bytes.to_vec()).is_ok() {
+            wake();
+        }
+    }
+
     fn send(&self, msg: String) -> Result<(), mpsc::SendError<String>> {
         let sent = self.0.send(msg);
         wake();
@@ -157,8 +169,9 @@ fn is_peer_list(msg: &str) -> bool {
 pub struct WsClient {
     /// Send raw JSON strings to the network thread for transmission.
     sender: Option<mpsc::Sender<String>>,
-    /// Receive raw JSON strings from the network thread.
+    /// Receive raw JSON strings from the network thread, and the messages that are bytes.
     receiver: mpsc::Receiver<String>,
+    bytes: mpsc::Receiver<Vec<u8>>,
     /// Honest link lifecycle; see LinkState.
     state: LinkState,
     /// True once the relay signed this socket in (the first `peer_list` `poll_messages` sees),
@@ -212,6 +225,7 @@ impl WsClient {
     fn connect_identifying(url: &str, name: &str, pubkey_hex: &str, key_card_json: &str, sign_up_again: bool) -> Self {
         let (tx_to_net, rx_from_game) = mpsc::channel::<String>();
         let (tx_to_game, rx_from_net) = mpsc::channel::<String>();
+        let (tx_bytes, rx_bytes) = mpsc::sync_channel::<Vec<u8>>(BYTES_WAITING);
 
         let url_owned = url.to_string();
         let name_owned = name.to_string();
@@ -219,7 +233,7 @@ impl WsClient {
         let card_owned = key_card_json.to_string();
 
         thread::spawn(move || {
-            run_connection(url_owned, name_owned, pubkey_owned, card_owned, sign_up_again, rx_from_game, ToApp(tx_to_game));
+            run_connection(url_owned, name_owned, pubkey_owned, card_owned, sign_up_again, rx_from_game, ToApp(tx_to_game, tx_bytes));
         });
 
         // Mail to myself an earlier client of this server left waiting (a reconnect) goes out on
@@ -229,6 +243,7 @@ impl WsClient {
         Self {
             sender: Some(tx_to_net),
             receiver: rx_from_net,
+            bytes: rx_bytes,
             state: LinkState::Connecting,
             signed_in: false,
             before_sign_in: std::sync::Mutex::new(BeforeSignIn::default()),
@@ -262,6 +277,7 @@ impl WsClient {
         let client = Self {
             sender: Some(tx),
             receiver,
+            bytes: mpsc::sync_channel(1).1,
             state: LinkState::Connected,
             signed_in: false,
             before_sign_in: std::sync::Mutex::new(BeforeSignIn::default()),
@@ -403,6 +419,11 @@ impl WsClient {
         } else {
             crate::net::self_mail::leave_for_next(&self.server_url, &self.me, left);
         }
+    }
+
+    /// The messages in bytes since they were last taken.
+    pub fn take_bytes(&mut self) -> Vec<Vec<u8>> {
+        self.bytes.try_iter().collect()
     }
 
     /// Non-blocking drain of all received JSON messages.
@@ -663,6 +684,10 @@ fn run_connection(
                 if tx_to_game.send(text.to_string()).is_err() {
                     return; // game thread dropped the receiver
                 }
+            }
+            Ok(tungstenite::Message::Binary(bytes)) => {
+                idle = IDLE_FIRST;
+                tx_to_game.send_bytes(&bytes);
             }
             Ok(tungstenite::Message::Close(_)) => {
                 log::info!("WsClient: server closed connection");
@@ -945,11 +970,17 @@ mod tests {
             WOKEN.fetch_add(1, Ordering::SeqCst);
         }));
         let (tx, rx) = mpsc::channel::<String>();
-        let to_app = super::ToApp(tx);
+        let (tx_bytes, rx_bytes) = mpsc::sync_channel(1);
+        let to_app = super::ToApp(tx, tx_bytes);
         let before = WOKEN.load(Ordering::SeqCst);
         to_app.send("{\"type\":\"chat\"}".into()).unwrap();
         to_app.send("__DISCONNECTED__".into()).unwrap();
         assert!(WOKEN.load(Ordering::SeqCst) >= before + 2, "a frame did not wake the program");
+        // In bytes: with nobody taking them, only as many as there is room for, and none that is too long.
+        to_app.send_bytes(&vec![1; super::BYTES_MOST + 1]);
+        to_app.send_bytes(&[1, 2]);
+        to_app.send_bytes(&[3]);
+        assert_eq!(rx_bytes.try_iter().collect::<Vec<_>>(), [vec![1, 2]]);
         assert_eq!(rx.try_iter().count(), 2, "both reached the program");
     }
 

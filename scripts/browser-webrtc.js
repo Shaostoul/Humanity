@@ -60,6 +60,8 @@ const PROFILE_PREFIX = 'hum_browser_webrtc_';
 
 /** The flags every run uses; see the header for why each is there. */
 const BROWSER_FLAGS = [
+  // A page's process keeps the priority it was started with: Chromium else raises the one in front to normal.
+  '--disable-renderer-priority-management',
   '--headless=new',
   '--remote-debugging-pipe',
   '--no-first-run',
@@ -169,6 +171,10 @@ async function main() {
   }
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), `${PROFILE_PREFIX}${process.pid}_`));
   console.log(`[browser] ${path.basename(exe)}, profile ${profile}`);
+  // The operator keeps a share of his PC (CLAUDE.md): a test and the browser it starts run below normal
+  // priority, as builds and rigs do. On Windows a child of a below-normal process starts below normal too,
+  // so this one is lowered first. 2026-12-23: 214 browser processes at normal priority starved a game.
+  PLAT.lowerPriority(process.pid);
   const child = spawn(exe, browserArgs(profile), { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'], windowsHide: true });
   let exited = false;
   child.on('exit', () => { exited = true; });

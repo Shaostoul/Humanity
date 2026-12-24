@@ -24,12 +24,13 @@
 //! underneath and come back when they leave the world.
 
 use egui::RichText;
-use humanity_core::i18n::{t_dyn, tf};
+use humanity_core::i18n::{t, t_dyn, tf};
 
 use crate::gui::gameplay_levels::{self, Setting};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Hint};
 use crate::gui::{GuiState, HintDisplay};
+use crate::relay::storage::GameplayRules;
 
 /// The setting whose levels are points on `settings.vitals_drain` rather than a saved level id.
 const VITALS_DRAIN: &str = "vitals_drain";
@@ -58,8 +59,15 @@ pub fn draw_group(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: 
 fn draw_server_note(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, hint: HintDisplay) {
     if let Some(r) = &state.prefs.settings.server_rules {
         ui.add_space(theme.spacing_sm);
-        widgets::setting_hint(ui, theme, hint, &tf("gameplay.server_rules_note", &[("preset", &preset_name(&r.preset))]));
+        widgets::setting_hint(ui, theme, hint, &tf("gameplay.server_rules_note", &[("preset", &rules_name(r))]));
     }
+}
+
+/// A server's rules in a few words: Peaceful or Combat, then the preset's name ("Peaceful, Forgiving").
+pub fn rules_name(r: &GameplayRules) -> String {
+    let level = |id: &String| Some(t_dyn(&gameplay_levels::setting(id)?.level(gameplay_levels::level_of(&r.levels, id))?.words).to_string());
+    let apart = crate::relay::storage::gameplay_rules::presets().apart.iter().filter_map(level);
+    apart.chain([preset_name(&r.preset)]).collect::<Vec<_>>().join(t("common.list_separator"))
 }
 
 /// A ruleset's name: its preset's words, or Custom.

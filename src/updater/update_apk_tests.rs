@@ -208,6 +208,26 @@ fn the_update_apks_route_downloads_only_what_changed() {
     assert_eq!(phone::waiting_in(&r.updates(), r.tag, "0.1600.1"), Some(phone::Waiting::Update));
 }
 
+/// A CHECK THAT FAILS LEAVES A DOWNLOAD WAITING FOR INSTALL (BUG-713): Check now on a phone with no
+/// network, while a checked update waits, still shows Install, not only that the check went wrong.
+///
+/// Seen red 2026-12-23: "a failed check took Install away".
+#[test]
+fn a_failed_check_leaves_what_waits_for_install() {
+    let v = "v0.1600.2";
+    let mut u = phone_updater(v);
+    u.android.waiting = |_| Some(phone::Waiting::Full);
+    u.feed = || Err("no network".into());
+    u.state = UpdateState::Ready { version: v.into() };
+    u.check_now();
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while u.state == UpdateState::Checking && std::time::Instant::now() < until {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        u.poll();
+    }
+    assert_eq!(u.state, UpdateState::Ready { version: v.into() }, "a failed check took Install away");
+}
+
 /// AN UPDATE APK WHOSE CERTIFICATE IS NOT THE INSTALLED APP'S IS REFUSED: deleted, nothing staged,
 /// nothing waiting, and the refusal is the update APK's own (Try again takes the whole APK, which
 /// Android checks against the installed app's certificate in turn). The phone's reading of the Java
