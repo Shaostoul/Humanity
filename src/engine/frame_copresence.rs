@@ -143,6 +143,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 drive_position_send(state, in_world, dt, clock_dt);
                 crate::engine::fleet::tick(state, clock_dt); // the fleet ledger (2026-10-04)
                 state.net_sync.set_clock_step(clock_dt);
+                state.net_sync.stand_at(state.camera.position, state.gui_state.build.ship_structure.as_ref().and_then(|s| s.round_m()));
                 // `tick` is the System trait method; call it fully-qualified.
                 humanity_core::ecs::systems::System::tick(
                     &mut state.net_sync,

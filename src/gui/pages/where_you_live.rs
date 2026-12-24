@@ -244,7 +244,7 @@ pub fn held_line(starts: &Starts, answer: &HomeAnswer) -> Option<String> {
         .map(|o| o.name.clone())
         .or_else(|| starts.get(&held.start).map(|s| s.name.clone()))
         .unwrap_or_else(|| held.kind.replace(['_', '-'], " "));
-    Some(tf("where_you_live.held", &[("home", &a_or_an(&name)), ("plot", &held.id)]))
+    Some(tf("where_you_live.held", &[("home", &a_or_an(&name)), ("plot", &humanity_ship::home_cells::address_words(&held.id))]))
 }
 
 /// "12 free", "1 free", "none free".

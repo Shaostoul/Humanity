@@ -226,8 +226,9 @@ function spawnGame(exe, args, opts = {}) {
   delete env[LOW_IMPACT_ENV];
   if (opts.lowImpact) env[LOW_IMPACT_ENV] = String(opts.lowImpact);
   const log = opts.log || console.log;
-  // The game's proof it runs light lands in its own folder's debug/ (its working directory).
-  const lowImpactFile = path.join(opts.cwd || process.cwd(), "debug", LOW_IMPACT_FILE);
+  // The game's proof it runs light lands in its own folder's debug/ (its working directory: `opts.worksIn`
+  // for a rig that starts it in a folder with no data, which it leaves, src/start_folder.rs).
+  const lowImpactFile = path.join(opts.worksIn || opts.cwd || process.cwd(), "debug", LOW_IMPACT_FILE);
   if (opts.lowImpact) fs.rmSync(lowImpactFile, { force: true });
   // The sandbox's settings, in the config this very game reads, immediately before it starts
   // (point 4 at the top): a rig is a Dev sandbox on this computer whatever its config.json held.

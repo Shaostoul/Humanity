@@ -239,6 +239,9 @@ pub struct RenderObject {
     /// screen per-pixel: no holes, no double-write, opaque depth intact.
     /// Rides row 3 of the model matrix (model[0].w - the vertex shader
     /// rebuilds the homogeneous w, so the slot is free metadata).
+    /// Past 1.5 it is a DISTANCE in metres (2026-12-22): each pixel is drawn to that far from the
+    /// eye, fading out over the last fifth of the way, so a run of bars built patch by patch ends in a
+    /// soft circle round you, never along a patch's edge. It casts its whole shadow.
     pub fade: f32,
 }
 
@@ -862,9 +865,17 @@ pub struct Renderer {
     /// The light in the shade on that ring's deck (renderer/ring_shade.rs, rung 3f), set beside
     /// `ring_light`; None far from every ring (from near outside one, the light of the ring you look into).
     pub ring_shade: Option<ring_shade::RingShade>,
+    /// The camera uniform's rows for the world ship's far bars (engine/zone_view.rs `ship_lines`), set
+    /// each frame, inside a ring or not; all zero with no ship.
+    pub ship_lines: [[f32; 4]; 4],
     /// What the ground round the eye sends up, set beside it (`far_plots::ground_squares`); None
     /// while there is no picture of the ground.
     pub ring_ground: Option<ring_shade::GroundSquares>,
+    /// The streets' lamps' rows (`CameraUniforms::street_lamps`), set beside `ring_light`; all zeros by day
+    /// and off the ring.
+    pub street_lamps: [[f32; 4]; 6],
+    /// Showcase pin `street_lamps` "0": the streets without their lamps' light (the red twin).
+    pub street_lamps_off: bool,
     /// Showcase pin `ring_env` "0": the deck's shade on the old fixed floor, and the sunline's shadows
     /// ending 16 m away, as before 2026-12-22 (the red twin).
     pub ring_shade_off: bool,
@@ -1353,6 +1364,8 @@ impl Renderer {
                 ring_light: [[0.0; 4]; 2],
                 lamp_reach: [[0.0; 4]; 2],
                 ring_shade: [[0.0; 4]; 3],
+                street_lamps: [[0.0; 4]; 6],
+                ship_lines: [[0.0; 4]; 4],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
@@ -2096,7 +2109,10 @@ impl Renderer {
             ocean_event_rows: [[0.0; 4]; 14],
             ring_light: [[0.0; 4]; 2],
             ring_shade: None,
+            ship_lines: [[0.0; 4]; 4],
             ring_ground: None,
+            street_lamps: [[0.0; 4]; 6],
+            street_lamps_off: false,
             ring_shade_off: false,
             ring_wide_off: false,
             lamp_reach: [[0.0; 4]; 2],
@@ -2654,6 +2670,10 @@ impl Renderer {
         u.ring_light = self.ring_light;
         u.ring_shade = self.ring_shade_now().map_or([[0.0; 4]; 3], |s| s.rows());
         u.lamp_reach = self.lamp_reach;
+        if !self.street_lamps_off {
+            u.street_lamps = self.street_lamps;
+        }
+        u.ship_lines = self.ship_lines;
         u
     }
 

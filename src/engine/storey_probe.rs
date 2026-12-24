@@ -87,7 +87,7 @@ pub(crate) fn frame_json(state: &EngineState) -> serde_json::Value {
         "at_ladder": c.in_climb_zone(),
         "on_lift": c.on_lift(),
         "aboard": state.aboard_station,
-        "room": room_json(crate::gui::pages::hud::room_card_at(&gs.world.room_bounds, gs.build.ship_structure.as_ref(), &gs.prefs.keybinds, eye).as_deref()),
+        "room": room_json(crate::gui::pages::hud::room_card_at(&gs.world.room_bounds, gs.build.ship_zones(), &gs.prefs.keybinds, eye).as_deref()),
         // The HUD (and its room card) is drawn this frame: lib.rs's own conditions for hud::draw.
         "hud_shown": gs.shell.active_page == crate::gui::GuiPage::None && gs.world.show_hud && !gs.build.showroom_active && !gs.build.construction_active,
         "cars": cars_now(gs.build.ship_structure.as_ref(), &state.elevator_state),
@@ -218,7 +218,7 @@ mod tests {
         assert!(verbs.contains("crate::engine::storey_probe::parse_face(&raw)"), "the verb table no longer reads `face` with parse_face");
         let hud = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/hud.rs")).replace("\r\n", "\n");
         assert!(
-            hud.contains("let current_room_info = room_card_at(&state.world.room_bounds, state.build.ship_structure.as_ref(), &state.prefs.keybinds, cam_pos);"),
+            hud.contains("let current_room_info = room_card_at(&state.world.room_bounds, state.build.ship_zones(), &state.prefs.keybinds, cam_pos);"),
             "the HUD's room card no longer picks its place with room_card_at, so the probe would report a pick the HUD does not make"
         );
     }

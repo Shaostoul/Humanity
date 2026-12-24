@@ -22,7 +22,7 @@ fn step(player_id: u64, position: [f32; 3], timestamp: f64) -> MoveRow {
 /// `id` walks to `to`, as an accepted update does (msg_handlers.rs).
 fn walks(world: &mut GameWorld, id: u64, to: [f32; 3], at: f64) {
     world.update_position(id, to, [0.0, 0.0, 0.0, 1.0]);
-    world.moves_out.note(step(id, to, at));
+    world.moves_out.note(step(id, to, at), world.round_m);
     world.rejudge_view(id);
 }
 
@@ -122,11 +122,30 @@ fn nothing_is_sent_about_somebody_who_stands_still() {
         said.extend(world.moves_due().into_iter().filter(|(v, _)| *v == ann).map(|(_, bytes)| (t, bytes)));
     }
     assert_eq!(said.iter().map(|(t, _)| *t).collect::<Vec<_>>(), [100, 200], "every five seconds");
-    let first = step(bob, [62.0, 1.7, 60.0], 1.0).pack();
-    assert_eq!(said[1].1[4..], first[..], "with the time they came to stand there");
+    let first = step(bob, [62.0, 1.7, 60.0], 1.0).pack(world.round_m);
+    assert_eq!(said[1].1[8..], first[..], "with the time they came to stand there");
     let turned = MoveRow { rotation: [0.0, 1.0, 0.0, 0.0], ..step(bob, [62.0, 1.7, 60.0], 30.0) };
-    world.moves_out.note(turned);
+    world.moves_out.note(turned, world.round_m);
     assert_eq!(beat_for(&mut world, ann).len(), 1, "turning on the spot is moving, and at once");
+}
+
+/// WHOEVER WALKS BESIDE SOMEBODY OVER THE LINE HALF WAY ROUND THE RING, where its numbers start again, is in every beat
+/// they are sent, as near as they are, and read where they stand (2026-12-24, when the ring met the packed rows).
+#[test]
+fn somebody_near_over_the_line_half_way_round_is_in_every_beat() {
+    let mut world = paced(&[(1, 50.0, 0.0)], 0.5);
+    let round = world.round_m.expect("the shipped ship has a floor");
+    let ann = world.spawn_player("aa", [3.0, 1.7, round / 2.0 - 3.0]);
+    let bob = world.spawn_player("bb", [3.0, 1.7, 3.0 - round / 2.0]);
+    world.rejudge_view(ann);
+    (0..12).for_each(|_| drop(world.moves_due()));
+    for n in 1..=5 {
+        let z = 3.0 + n as f32 * 0.1;
+        walks(&mut world, bob, [3.0, 1.7, z - round / 2.0], n as f64);
+        let rows = rows_for(&mut world, ann);
+        assert_eq!(rows.iter().map(|(r, next)| (r.player_id, *next)).collect::<Vec<_>>(), [(bob, 0.0)], "beat {n}");
+        assert!((rows[0].0.position[2] - (round / 2.0 + z)).abs() < 0.01, "counted on from Ann's side: {:?}", rows[0].0.position);
+    }
 }
 
 /// NO ROW ABOUT SOMEONE WHO IS NOT THERE: a move that still waits when its player goes out of view,
@@ -159,6 +178,7 @@ fn a_waiting_move_is_not_sent_once_it_is_no_longer_true() {
 async fn each_person_finds_their_own_frame_and_an_old_one_is_let_go() {
     let st = Arc::new(RelayState::new(Storage::open_temp("game_moves")));
     let mut rx = st.broadcast_tx.subscribe();
+    let round_m = st.game_world.read().await.round_m;
     let (ann, bob) = {
         let mut world = st.game_world.write().await;
         let ann = world.spawn_player("aa", [60.0, 1.7, 60.0]);
@@ -178,7 +198,7 @@ async fn each_person_finds_their_own_frame_and_an_old_one_is_let_go() {
         let rows = Reader::default().read(bytes, [60.0, 1.7, 60.0]);
         assert_eq!(rows.len(), 1);
         let theirs = step(other, [if other == ann { 60.0 } else { 62.0 }, 1.7, 61.0], 1.0);
-        assert_eq!(rows[0].0.pack()[2..], theirs.pack()[2..], "the other's move, and not their own");
+        assert_eq!(rows[0].0.pack(round_m)[2..], theirs.pack(round_m)[2..], "the other's move, and not their own");
     }
     assert!(sent[0].for_key(&key_id("only_chatting")).is_empty());
     tokio::time::sleep(TOO_OLD + Duration::from_millis(50)).await;

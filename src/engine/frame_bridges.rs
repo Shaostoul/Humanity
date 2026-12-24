@@ -142,7 +142,10 @@ pub(crate) fn run(state: &mut EngineState) {
             // The saved look goes with the saved pose; at the arrival point, level, facing as now.
             let (yaw, pitch) = match saved {
                 Some((_, cam, yaw, pitch)) if cam.as_dvec3() == land => (yaw, pitch),
-                _ => (state.camera.yaw, 0.0),
+                _ => {
+                    state.eye_plate.put_down();
+                    (state.camera.yaw, 0.0)
+                }
             };
             state.camera.roll = 0.0;
             state.camera.position = land.as_vec3();

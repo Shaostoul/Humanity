@@ -98,6 +98,20 @@ data folder with `world/solar_system.ron`; then the first candidate. The answer 
 `storage::DATA_DIR` (`src/engine/engine_boot.rs:50`) and read through `storage::data_dir()` by about
 fifty files. The `assets/` folder is the one beside it (`storage::assets_dir`).
 
+### The folder the app works in
+
+About 280 files open `data/...` relative to the working folder, which is whatever folder started the
+program: the exe's for a double-click, Windows' system folder for the start at sign-in. So the base
+service and the game take **the data folder's parent** as their working folder as soon as they run,
+before anything reads a file (`src/start_folder.rs` `settle`, called first thing in `src/main.rs`; BUG-725,
+2026-12-23), as the phone's app does (`src/android.rs` `use_app_folder`). Each log says where the program
+was started and where it works. Three cases stay where they are: a start in a folder whose `data` is
+that same data folder, a link to it included (every rig, whose requests and pictures go in its own
+folder); a new computer with no data folder yet, which settles once the first-boot choice has made one;
+and the server (`--headless`), the simulation runs and the command-line tools, which keep the folder they
+were started in. Checked by `just verify-start-folder`, which starts the real exe in an empty folder and with its data in the
+OS folder.
+
 ### The copies built into the exe
 
 Every data file the code cannot run without is also compiled into the exe
@@ -183,6 +197,10 @@ developer's checkout is never rewritten by the game (BUG-151).
   `PERSON_FILES` to the stores' own paths; `storage::tests::a_switch_carries_the_identity_and_every_file_of_the_persons_beside_config`).
 - **A settings save cannot write the identity** (the identity fields are `skip_serializing`;
   `identity_file_tests.rs`).
+- **Every start reads the same files**, whoever made it and from whatever folder
+  (`src/start_folder/tests.rs`; `just verify-start-folder`).
+- **A saved choice is only ever changed by the person.** A level its list does not hold draws as the default and
+  is kept (`src/config.rs` `kept_level`; `a_choice_outlives_a_list_that_did_not_read`).
 - **An edit is never overwritten without a copy**, by the refresh or by the updater
   (`storage/refresh_tests.rs`, `src/updater/data_sync_tests.rs`, `desktop_tests.rs`).
 - **A source tree or a linked folder is left alone byte for byte**

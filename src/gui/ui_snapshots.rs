@@ -1350,6 +1350,23 @@ fn snapshot_settings_privacy() {
     });
 }
 
+/// Settings > Graphics with everything at its best chosen, the clouds held back, and the packs that are not here
+/// yet listed under the switch (2026-12-23, graphics_presets.rs, gui/new_packs.rs).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_settings_graphics_best() {
+    let data = humanity_core::storage::data_dir();
+    crate::instrument_packs::ui::shared().reload(&data);
+    crate::model_packs::ui::shared().reload(&data);
+    crate::gui::garment_textures::ensure_read(&data);
+    render_page_png("settings_graphics_best", 1100, 1700, |ctx, theme, state| {
+        if !state.prefs.settings.best.on {
+            crate::config::change_settings(state, &serde_json::json!({ "graphics_best": true, "graphics_held": ["cloud_quality"], "cloud_quality": "high" }));
+        }
+        settings_panel(ctx, theme, state, crate::gui::pages::settings::graphics::draw_graphics_content);
+    });
+}
+
 /// Theme > Movement mid attack alert (BUG-569, gui/attack_alert.rs): the whole frame as the
 /// app draws it on a page (the top menu, the strip, the page), with its test button, with the alert's strokes set first and its glow last, as
 /// engine/frame_ui_run.rs does, at `time` on the pulse's clock (0 is halfway between bright and
@@ -2619,7 +2636,7 @@ fn snapshot_garment_textures_2k() {
             let line = crate::gui::garment_textures::compressed_line(Some(&card));
             let hint = state.prefs.settings.hint_display;
             let pack = crate::gui::garment_textures::packs::catalog().packs.first().map(|p| (p.id.clone(), p.bytes)).unwrap_or_default();
-            let progress = crate::instrument_packs::install::Progress { done: 40 << 20, total: pack.1, stage: crate::instrument_packs::install::Stage::Downloading };
+            let progress = crate::instrument_packs::install::Progress { done: 40 << 20, total: pack.1, stage: crate::instrument_packs::install::Stage::Downloading, stop: false };
             let partial = Default::default();
             let view = crate::gui::pages::settings::garments::View { plan: Some(&plan), meshes: Some(&meshes), line: line.as_deref(), notice: None, card: Some(&card), installed: &[], download: Some((pack.0, progress)), partial: &partial, read_error: None, remove_error: None };
             crate::gui::pages::settings::garments::draw_with(ui, theme, state, hint, theme.accent(), &view);
@@ -2973,7 +2990,7 @@ fn snapshot_fleet_ledger() {
     });
 }
 
-/// Home > Household (ship homes 5b, pages/household.rs): a player in the shared world on p2 whose
+/// Home > Household (ship homes 5b, pages/household.rs): a player in the shared world on r0-30-0 whose
 /// friends' permits stand each way the card can say (taken with Renew and Take back, on its way,
 /// unanswered, refused, ran out, being taken back, taken back, not online, old plot, blocked), and
 /// the permits friends gave them, one for each thing the server can say. The whole card (it has no
@@ -6338,7 +6355,7 @@ fn snapshot_home_outside() {
     render_page_png("home_outside", 1280, 700, |ctx, theme, state| {
         state.prefs.settings.play_mode = crate::config::PlayMode::Normal; // in Dev the card is for looking only
         if state.build.ship_structure.is_none() {
-            let mut ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(std::path::Path::new("data"), Some("p1")).expect("assembles");
+            let mut ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(std::path::Path::new("data"), Some("r0-32-0")).expect("assembles");
             let home = ship.home_zone_index();
             let picks = [("roof", "shingles"), ("walls", "brick_slips"), ("fence", "wattle"), ("tint", "teal")];
             ship.zones[home].body.finishes = picks.into_iter().map(|(c, p)| (c.to_string(), p.to_string())).collect();
@@ -7083,10 +7100,10 @@ fn snapshot_avatar_skills() {
 }
 
 /// A ring's air as it stands with nothing wrong, by docs/design/ship-life-support.md section 12.3's
-/// balance for the steel ship's 17,055 homes.
+/// balance for the steel ship's 16,577 homes.
 fn steady_air() -> humanity_systems::ship_air::ShipAirStatus {
     use humanity_systems::ship_air::{words, AirFlow, ShipAirStatus};
-    let flow = |key, kg_a_home: f32| AirFlow { key, kg_day: kg_a_home * 17_055.0 };
+    let flow = |key, kg_a_home: f32| AirFlow { key, kg_day: kg_a_home * 16_577.0 };
     ShipAirStatus {
         ring: 1,
         state: words::GOOD,
@@ -7105,7 +7122,7 @@ fn steady_air() -> humanity_systems::ship_air::ShipAirStatus {
 }
 
 /// The Colony page (2026-12-20, top-menu-and-game-pages.md section 10): where your home is on the
-/// shipped ship assembled at p1 (its address, as the Map's Find gives it), the colony's plant and a
+/// shipped ship assembled at r0-32-0 (its address, as the Map's Find gives it), the colony's plant and a
 /// home tied to it, drawing now and with a day's totals, the button to the Map, and the spaces for
 /// the captain, the crew and the hangars, in data/gui/colony.json's order.
 #[test]
@@ -7114,9 +7131,9 @@ fn snapshot_colony() {
     render_page_png("colony", 1280, 900, |ctx, theme, state| {
         if state.build.ship_structure.is_none() {
             let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-            state.build.ship_structure = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).ok();
+            state.build.ship_structure = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).ok();
         }
-        state.world.colony_plant = Some(humanity_systems::ship_power::ShipPlant::new(&humanity_systems::ship_power::ShipPowerData::load(), 17_055.0, 2));
+        state.world.colony_plant = Some(humanity_systems::ship_power::ShipPlant::new(&humanity_systems::ship_power::ShipPowerData::load(), 16_577.0, 2));
         state.world.power_ship = humanity_systems::electrical::ShipFeedReading { fed: true, drawn_w: 1840.0, returned_w: 0.0, drawn_wh: 21_600.0, returned_wh: 3_250.0 };
         state.world.ship_air = Some(steady_air());
         state.world.yard = Some(humanity_systems::yard::Shown {

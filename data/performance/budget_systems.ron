@@ -429,6 +429,18 @@
         note: "Choosing and building the generated ship's shell patches while the zone view is on (the Z key). Off, it takes nothing.",
     ),
     (
+        // The homes that stand round you follow you (2026-12-23, engine/surroundings.rs): the frame's
+        // part of it, the swap; they are made ready on a thread of their own.
+        id: "cpu_surroundings",
+        display: "Homes round you",
+        category: "cpu",
+        sources: ["cpu.surroundings"],
+        locked: false,
+        base_frac: 0.02,
+        color: "chart_1",
+        note: "Putting the homes nearest you in place as you walk along the ring: a moment every few dozen metres, and nothing in between.",
+    ),
+    (
         id: "cpu_vegetation",
         display: "Trees, grass + garden plants",
         category: "cpu",

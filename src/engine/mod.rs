@@ -133,6 +133,8 @@ pub mod ship_air_events;
 /// The attack on the shared world's ship, into the game (2026-12-23): from the welcome and `game_attack`
 /// messages, gone when the game leaves that world.
 pub mod attack_events;
+/// People's blows on each other in a server's shared world, into the game.
+pub mod people_blows;
 /// The server's attackers as creatures of this game's world (2026-12-23): where they are, from its pictures.
 pub mod attackers;
 /// The mess hall's serving counter (ship homes increment 6): a free crew meal, the server's in
@@ -370,6 +372,8 @@ pub mod frame_vars;
 pub mod frame_keys;
 pub mod frame_mouse;
 pub mod frame_clock;
+/// Which plate of the ring's floor the camera's numbers are on (ship-generator.md section 11).
+pub(crate) mod eye_plate;
 pub mod frame_station;
 pub mod frame_move_setup;
 pub mod frame_walk_aboard;
@@ -405,8 +409,10 @@ pub mod zone_view;
 pub mod far_plots;
 /// The homes that stand on the ship's far plots, over those pictures (ship generator rung 3c).
 pub mod plot_copies;
-/// The walls under the edges of the flat places on the ring's curved deck, and the verges between them.
-pub mod ring_edges;
+/// The homes round you stand whole, wherever you walk (ship-generator.md section 11, rung F3).
+pub(crate) mod surroundings;
+/// The fence round the pasture belt (docs/design/ship-animals.md, rung 3).
+pub mod pasture;
 pub mod frame_build_ghosts;
 pub mod frame_build_gizmos;
 pub mod frame_build_helpers;
@@ -415,6 +421,8 @@ pub mod frame_sky;
 pub mod frame_sky_body;
 pub mod frame_sky_orbits;
 pub mod frame_sky_light;
+/// The larger star catalogues and the sharper Milky Way glow: fetched, checked, taken away (2026-12-23).
+pub(crate) mod sky_downloads;
 pub mod frame_hud_voice;
 pub mod frame_settles;
 pub mod frame_mirrors;
@@ -434,6 +442,7 @@ pub mod frame_lists_world;
 pub mod frame_env_publish;
 pub mod frame_cards;
 pub mod frame_dev_ipc;
+pub mod frame_floor;
 pub mod frame_load_screens;
 pub mod frame_world_passes;
 pub mod frame_ui_run;

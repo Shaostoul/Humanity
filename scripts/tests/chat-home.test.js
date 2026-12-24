@@ -324,8 +324,8 @@ test("the repo's own starts read, and an answer carrying them shows each in its 
     assert.deepEqual(rowLines(page, page.row(s.id)), want, `the ${s.id} row in the file's words`);
     assert.equal(page.chooseOf(s.id) ? page.chooseOf(s.id).disabled : null, s.offered ? false : null, `${s.id}: Choose only when offered`);
   }
-  page.answer(answer({ plot: held("p1", def.id), starts: REAL.map((s) => offer(s, 2)) }));
-  assert.ok(page.lines().some((l) => /^Where you live here: an? /.test(l) && l.endsWith(` ${def.name}, p1.`)), "a home held on the default start, named by it: " + page.lines().join(" | "));
+  page.answer(answer({ plot: held("r0-32-1", def.id), starts: REAL.map((s) => offer(s, 2)) }));
+  assert.ok(page.lines().some((l) => /^Where you live here: an? /.test(l) && l.endsWith(` ${def.name}, 3 Street 17.`)), "a home held on the default start, named by it, with its address: " + page.lines().join(" | "));
   assert.ok(page.lines().includes(def.sentence), "with its sentence");
 });
 

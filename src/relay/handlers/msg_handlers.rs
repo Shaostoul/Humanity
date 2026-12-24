@@ -2949,8 +2949,9 @@ pub async fn handle_game_join(
         .cloned();
     // Surface the room list so AI agents can navigate the explore_ship
     // quest without a separate query — each entry has id, name, type,
-    // position, size, and the player-spawnable center point.
-    let rooms_summary: Vec<serde_json::Value> = world.rooms.iter().map(|r| {
+    // position, size, and the player-spawnable center point. Of the
+    // streets, those in view of where they stand (`rooms_told`).
+    let rooms_summary: Vec<serde_json::Value> = world.rooms_told(entity_pos).into_iter().map(|r| {
         let center = [
             r.position[0] + r.size[0] / 2.0,
             r.position[1] + 1.0,
@@ -3181,6 +3182,14 @@ pub async fn handle_game_look(state: &Arc<RelayState>, my_key: &str, raw: &serde
     super::game_interest::send_to(state, viewers, &msg);
 }
 
+/// `N` numbers a game sent, each of them finite: JSON's 1e39 is a number, and infinite as the 32 bits a place is kept in. One
+/// infinite number of one player's is written into the stored world as nothing, and that world could then not be read again
+/// by anybody.
+fn finite_numbers<const N: usize>(v: Option<&serde_json::Value>) -> Option<[f32; N]> {
+    let read: Option<Vec<f32>> = v?.as_array()?.iter().map(|n| n.as_f64().map(|n| n as f32).filter(|n| n.is_finite())).collect();
+    read?.try_into().ok()
+}
+
 /// Handle a position update from a game client.
 /// Validates the update, applies it server-side, and relays to other clients.
 pub async fn handle_game_position_update(
@@ -3188,39 +3197,9 @@ pub async fn handle_game_position_update(
     my_key: &str,
     raw: &serde_json::Value,
 ) {
-    let position: [f32; 3] = match raw.get("position").and_then(|v| {
-        let arr = v.as_array()?;
-        if arr.len() != 3 { return None; }
-        Some([
-            arr[0].as_f64()? as f32,
-            arr[1].as_f64()? as f32,
-            arr[2].as_f64()? as f32,
-        ])
-    }) {
-        Some(p) => p,
-        None => return,
-    };
-
-    let rotation: [f32; 4] = raw.get("rotation").and_then(|v| {
-        let arr = v.as_array()?;
-        if arr.len() != 4 { return None; }
-        Some([
-            arr[0].as_f64()? as f32,
-            arr[1].as_f64()? as f32,
-            arr[2].as_f64()? as f32,
-            arr[3].as_f64()? as f32,
-        ])
-    }).unwrap_or([0.0, 0.0, 0.0, 1.0]);
-
-    let velocity: [f32; 3] = raw.get("velocity").and_then(|v| {
-        let arr = v.as_array()?;
-        if arr.len() != 3 { return None; }
-        Some([
-            arr[0].as_f64()? as f32,
-            arr[1].as_f64()? as f32,
-            arr[2].as_f64()? as f32,
-        ])
-    }).unwrap_or([0.0, 0.0, 0.0]);
+    let Some(position) = finite_numbers::<3>(raw.get("position")) else { return };
+    let rotation: [f32; 4] = finite_numbers(raw.get("rotation")).unwrap_or([0.0, 0.0, 0.0, 1.0]);
+    let velocity: [f32; 3] = finite_numbers(raw.get("velocity")).unwrap_or([0.0; 3]);
 
     let timestamp = raw.get("timestamp")
         .and_then(|v| v.as_f64())
@@ -3262,7 +3241,8 @@ pub async fn handle_game_position_update(
     // they are using (rung 2b) are each clamped by their one reader (humanity_core::stance).
     use humanity_core::stance::{AnchorIds, Doing, Posture};
     let (stance, doing) = (Posture::from_json(raw.get("stance")), Doing::from_json(raw, AnchorIds::shipped()));
-    world.moves_out.note(humanity_core::move_row::MoveRow { player_id, position, rotation, velocity, timestamp, stance, doing });
+    let round_m = world.round_m;
+    world.moves_out.note(humanity_core::move_row::MoveRow { player_id, position, rotation, velocity, timestamp, stance, doing }, round_m);
     // Whoever just came into view is sent whole first, so their game draws them before the move:
     // before the world is let go, as a beat is too (increment 4 review, P4). Sent after it, another
     // player's move could take this one out of a viewer's view in between, and this would reach
@@ -3633,8 +3613,9 @@ pub async fn handle_game_interact(
 
     // Within the reach of every interaction (5 m) and on the player's storey: the shared reach
     // rule (crates/humanity-ship/src/moves.rs `in_reach`, ship homes increment 7), so nothing on the floor above
-    // or below is in reach through the slab between.
-    let (eye, at) = (glam::Vec3::from(player_pos), glam::Vec3::from(target.position));
+    // or below is in reach through the slab between. Past half way round the ring too (`counted_near`).
+    let eye = glam::Vec3::from(player_pos);
+    let at = humanity_core::round_the_ring::counted_near(target.position.into(), eye, world.round_m);
     if !humanity_ship::moves::in_reach(eye, at, humanity_ship::moves::INTERACT_REACH_M) {
         let dist = eye.distance(at);
         let same_floor = humanity_ship::moves::on_my_storey(eye.y, at.y);
@@ -3872,7 +3853,8 @@ pub async fn handle_game_query_entity(
 
     // Within 20 m and on the player's storey (the shared reach rule, crates/humanity-ship/src/moves.rs
     // `in_reach`, ship homes increment 7): what stands on another floor is out of range.
-    let (eye, at) = (glam::Vec3::from(player_pos), glam::Vec3::from(target.position));
+    let eye = glam::Vec3::from(player_pos);
+    let at = humanity_core::round_the_ring::counted_near(target.position.into(), eye, world.round_m);
     if !humanity_ship::moves::in_reach(eye, at, ENTITY_DETAIL_RANGE_M) {
         drop(world);
         send_game_private(state, my_key, &serde_json::json!({
@@ -3948,6 +3930,21 @@ mod mod_action_tests;
 #[cfg(test)]
 #[path = "msg_handlers_voice_name_tests.rs"]
 mod voice_name_tests;
+
+#[cfg(test)]
+mod number_tests {
+    /// AN INFINITE NUMBER IS NO NUMBER (2026-12-24): the stored world is written as JSON, which has no word for it, and one
+    /// person's would keep the server from reading any of it back.
+    #[test]
+    fn only_finite_numbers_are_taken() {
+        let read = |t: &str| super::finite_numbers::<3>(Some(&serde_json::from_str(t).unwrap()));
+        assert_eq!(read("[1, 2.5, -3]"), Some([1.0, 2.5, -3.0]));
+        for bad in ["[1e39, 0, 0]", "[0, -1e300, 0]", "[0, 0]", "[0, 0, 0, 0]", "[0, null, 0]", "[0, \"1\", 0]", "7"] {
+            assert_eq!(read(bad), None, "{bad}");
+        }
+        assert_eq!(super::finite_numbers::<4>(None), None);
+    }
+}
 
 // THE LOOK AT THE RELAY (2026-11-09, character animation's "the look").
 #[cfg(test)]

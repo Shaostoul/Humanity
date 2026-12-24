@@ -117,7 +117,7 @@ pub(crate) fn run(state: &mut EngineState) {
             };
             (state.swung, state.swings_a_thing) = (true, weapon.id.is_some());
             let feet = crate::engine::creature_ground::player_feet(state);
-            let status = match state.targeted_livestock {
+            let status = match state.targeted_person.or(state.targeted_livestock) {
                 Some(target) => humanity_systems::combat::player_swing(
                     &mut state.game_world.world,
                     &state.data_store,
@@ -642,7 +642,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 t.position = wake_at;
             }
         }
-        state.camera.position = wake_at;
+        state.put_eye(wake_at);
         // A rig's camera park pins the camera where it parked (`probe_hold`, released by any key a
         // person presses); a respawn is a placement, so the pin moves with it, as the far-frame
         // split's does (ipc.rs), or the pin drags the body straight back to the park (seen

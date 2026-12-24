@@ -580,6 +580,7 @@ window.HOS_I18N_EN = {
   },
   "combat": {
     "died": "{{target}} is dead",
+    "harmless": "{{with}} hits {{target}}. Nobody is hurt: this is a Peaceful world",
     "hits": "{{with}} hits {{target}} for {{damage}}",
     "marks_out": "A hit: {{target}} is marked out",
     "out_of_reach": "Out of reach - step closer",
@@ -914,7 +915,7 @@ window.HOS_I18N_EN = {
       "from_server_hint": "From {{server}}",
       "image_click": "Image (click to load)",
       "new_divider": "New messages",
-      "picture_dark": "This page cannot check whether this moving picture flashes, most often because it comes from another site. So it is shown darker.",
+      "picture_dark": "This page cannot check whether this moving picture flashes, most often because it comes from another site. It still moves, only darker, which is safer but not safe.",
       "picture_still": "This moving picture flashes quickly, and fast flashing can cause seizures. So it stands still here.",
       "picture_still_asked": "This is a moving picture. It stands still because Reduce Motion is on.",
       "pin_mine": "Pin for me",
@@ -1392,7 +1393,7 @@ window.HOS_I18N_EN = {
       "fleet_stocked": "Stocked (realistic: stores can run empty)",
       "fleet_title": "Fleet supply",
       "fleet_unlimited": "Unlimited (never runs out)",
-      "homes_intro": "Each player who joins holds one plot of the ship for their home, and keeps it when they leave. To give a plot back (someone left for good, and the ship is full), enter the plot's id (p1, p2, ...) or the public key of the player who holds it. It works only while they are out of the world; their own home and saves are untouched, and they get a free plot, or a guest place, when they come back.",
+      "homes_intro": "Each player who joins holds one plot of the ship for their home, and keeps it when they leave. To give a plot back (someone left for good, and the ship is full), enter the plot's id (r0-32-0, say) or the public key of the player who holds it. It works only while they are out of the world; their own home and saves are untouched, and they get a free plot, or a guest place, when they come back.",
       "homes_title": "Homes on the ship",
       "key_placeholder": "player public key (hex)",
       "list_asked": "Requested the latest game-ban list.",
@@ -1400,7 +1401,7 @@ window.HOS_I18N_EN = {
       "no_chat_title": "Game bans do NOT affect chat",
       "no_reason": "(no reason given)",
       "pick_speed": "Pick a speed first.",
-      "plot_placeholder": "plot id (p1) or player public key (hex)",
+      "plot_placeholder": "plot id (r0-32-0) or player public key (hex)",
       "reason_placeholder": "why (shown to admins, optional)",
       "release": "Release plot",
       "release_asked_player": "Asked the server to release the plot of {{key}}.",
@@ -4670,8 +4671,8 @@ window.HOS_I18N_EN = {
     },
     "media_ffmpeg_found": "Found {{path}}. Videos the app cannot play itself play through it as they go.",
     "media_ffmpeg_hint": "In-world video screens and the app's player play AV1 video with Opus sound themselves, and on Windows an ordinary MP4 through the computer's own decoders. A file in any other format (MKV, MOV, AVI, a video disc ...) plays through ffmpeg, which decodes it as it plays: nothing is converted ahead or saved, and the original is left untouched. Leave this empty to find ffmpeg on the PATH and in the usual install folders; set it when a screen reports ffmpeg was not found. A file path or the folder holding ffmpeg both work.",
-    "video_flashes_note": "A film or live stream never flashes more than once in a second here. Where it would, its picture is darker for a moment and plays on. You cannot turn this off, because fast flashing can cause seizures. Not held back yet: stripes and patterns inside a film. Moving pictures in web pages stand still in this app. On the website a browser plays the films, and there the first second can have two flashes.",
-    "video_flashes_web_note": "A video that flashes quickly is shown darker here until it is calm again, and a moving picture that flashes stands still. You cannot turn this off, because fast flashing can cause seizures. Not held back: stripes and patterns, and videos of other sites that this page may not read."
+    "video_flashes_note": "A film or live stream never flashes more than once in a second in this app. Where it would, it plays on, only darker. You cannot turn this off, because fast flashing can cause seizures. It does not make every film safe: stripes and patterns can cause seizures too, and this does not stop them. Moving pictures in web pages stand still in this app. On the website a browser plays the films: there up to three flashes can come through in the first second each time a film starts to flash quickly.",
+    "video_flashes_web_note": "A video that flashes quickly plays on here, only darker, until it is calm again. Up to three flashes can come through in the first second each time it starts to flash quickly. A moving picture that flashes stands still. You cannot turn this off, because fast flashing can cause seizures. It does not make every video safe: stripes and patterns can cause seizures too, and this does not stop them. A video from another site that this page may not read is not checked at all."
   },
   "join_page": {
     "address": "Server address: {{address}}",
@@ -5140,7 +5141,7 @@ window.HOS_I18N_EN = {
     "empty_it_first": "Empty the {{name}} before taking it down",
     "given_back": "{{line}} {{items}} back.",
     "kept_by_the_server": "kept by the server: anyone near sees it",
-    "kept_with_permit": "with your household permit, kept by the server: anyone near sees it",
+    "kept_with_permit": "with your household permit, as a gift: whoever lives here may take it down and keep its materials",
     "kinds": {
       "foundation": "foundations",
       "roof": "roofs",
@@ -8078,8 +8079,11 @@ window.HOS_I18N_EN = {
       "plot_y_hint": "Raises or lowers this plot, in metres. Its door moves with it, and so does your home if it stands here.",
       "plot_yours": "(yours)",
       "plot_z_hint": "Moves this plot along z, in metres. Its door moves with it, and so does your home if it stands here.",
+      "plots_find": "Find a plot",
+      "plots_find_hint": "Type part of a plot's name, such as r0-40, to list the plots that have it. Empty, the list shows the plots nearest yours.",
       "plots_header_hint": "Opens the list of plots, the places on the ship where homes stand.",
       "plots_intro": "Where homes go. Your home stands on {{plot}}. A plot's door moves with it; moving yours moves your home.",
+      "plots_shown": "{{shown}} of {{count}} shown, the nearest to yours first. Type part of a plot's name to see others.",
       "plots_title": "Plots ({{count}})",
       "purpose_agriculture": "Agriculture",
       "purpose_bay": "Bay",
@@ -8219,7 +8223,7 @@ window.HOS_I18N_EN = {
   "controls": {
     "action": {
       "attack_swing": "Swing tool / attack",
-      "attack_swing_hint": "Swings what you hold at the creature in front of you, or takes down the piece you are placing.",
+      "attack_swing_hint": "Swings what you hold at whoever is in front of you, a creature or a person, or takes down the piece you are placing.",
       "build_editor": "Construction editor",
       "build_editor_hint": "Opens or closes the editor for building your home's rooms and walls.",
       "chat_box": "Open or close the chat box",
@@ -10156,7 +10160,7 @@ window.HOS_I18N_EN = {
     "warnings_lead": "Warnings on messages.",
     "wider_body": "The roadmap's next federation step: end-to-end federation testing, then vetted third-party peers.",
     "wider_lead": "Opening federation wider.",
-    "world_ship_body": "The relay runs the mothership the game draws, from data files: the Commons and its mess hall, First Street, and twelve homestead plots of 55 by 89 m. Crew characters work and eat aboard from the same food stores as players, on one game clock that runs in real time.",
+    "world_ship_body": "The relay runs the mothership the game draws, from data files: the Commons and its mess hall, the streets, and the plots people's homes stand on. Crew characters work and eat aboard from the same food stores as players, on one game clock that runs in real time.",
     "world_ship_lead": "The world is the ship.",
     "your_call_body": " Anyone can export what a server holds about them and erase it. An erase is remembered for a set window, so a person's offline devices do not sign them up again.",
     "your_call_lead": "Your data, your call.",
@@ -11511,6 +11515,12 @@ window.HOS_I18N_EN = {
       "running": "Running a week of the homestead:",
       "title": "Simulation"
     },
+    "stands": "Where the ship stands",
+    "stands_between_the_stars": "Between the stars",
+    "stands_between_the_stars_hint": "No sun, planet or moon outside, only far stars. Day still comes inside: lamps under the roof's bars shine straight down, so look right up to see them.",
+    "stands_by_a_star": "By a star",
+    "stands_by_a_star_hint": "The Sun, the Earth and the Moon are in the sky outside, as they are today.",
+    "stands_desc": "The ship will travel from star to star and rest at stops in the dark between them. This moves it there now, so you can see what a stop is like.",
     "taa_view": {
       "picture": "Picture",
       "motion": "Motion",
@@ -12258,6 +12268,7 @@ window.HOS_I18N_EN = {
   },
   "wounds": {
     "bitten": "You are bitten. {{wounds}}",
+    "cut": "You are wounded. {{wounds}}",
     "fall_first": "about {{m}} m leaves a {{injury}}",
     "fall_kills": "and from full health about {{m}} m kills",
     "fall_next": "about {{m}} m a {{injury}}",
@@ -14054,7 +14065,7 @@ window.HOS_I18N_EN = {
     "full_health": "{{name}} cast (already at full health)",
     "loading": "Abilities are still loading",
     "needs_level": "{{name}} needs {{skill}} level {{level}}",
-    "needs_target": "{{name}} needs a target - face a creature",
+    "needs_target": "{{name}} needs a target - face a creature or a person",
     "no_caster": "No caster in the world yet",
     "not_wired": "{{name}} does nothing yet: that comes in a later update.",
     "out_of_range": "{{name}}: out of range ({{metres}}m)",
@@ -14539,6 +14550,7 @@ window.HOS_I18N_EN = {
     "file_more_than": "{{file}}: more than its published {{total}} bytes arrived",
     "file_other_sum": "{{file}}: its SHA-256 is {{got}}, the published one is {{want}}",
     "file_part": "{{file}}: {{have}} of its {{total}} bytes arrived",
+    "held": "it was held back; what arrived is kept, and it goes on from there",
     "more_than": "more than the published {{total}} bytes arrived",
     "other_pack": "it says it is {{name}} version {{version}}, the catalog lists {{want}} version {{want_version}}",
     "other_sum": "its SHA-256 is {{got}}, the published one is {{want}}",
@@ -16260,6 +16272,7 @@ window.HOS_I18N_EN = {
       "injuries": "injuries",
       "killed_by": "killed by a {{name}}",
       "starvation": "starvation",
+      "struck_down_by": "struck down by {{name}}",
       "suffocation": "suffocation"
     },
     "chat_connected": "{{channel}} - connected",
@@ -16459,7 +16472,7 @@ window.HOS_I18N_EN = {
       "yard": "The yard gun"
     },
     "gun_aim": "Aim the gun yourself",
-    "gun_aim_why": "You see through its camera. By hand it fires more often, but where it points is up to you.",
+    "gun_aim_why": "You see through its camera. By hand it fires more often, but where it points is up to you: it no longer stops when one of ours is in its line.",
     "gun_cabinet": "{{gun}}: its cabinet",
     "gun_empty": "{{gun}} has no rounds left. Load it at its cabinet.",
     "gun_hand_why": "Look around to turn it, and press {{key}} to fire a burst. Your body is still at the cabinet.",
@@ -19058,7 +19071,8 @@ window.HOS_I18N_EN = {
         "radiators": "Radiators: {{area}} km2 for when the lamps grow the food",
         "rings": "{{n}} rings, {{radius}} by {{length}}",
         "spin": "{{rpm}} turns a minute, one turn in {{s}} s",
-        "spin_up": "Spinning up: {{months}} months"
+        "spin_up": "Spinning up: {{months}} months",
+        "spine": "{{t}} t of steel in the spine"
       },
       "front": "Front wall",
       "front_glazed": "Glass",
@@ -19068,6 +19082,8 @@ window.HOS_I18N_EN = {
       "head": "Head",
       "head_locomotive": "Locomotive",
       "head_locomotive_hint": "A still cylinder ahead of the rings holding everything that does not spin: the docks, the works and the craft's parking. It starts 800 m across; the order's file takes any other size.",
+      "head_mast": "Mast",
+      "head_mast_hint": "A still mast on the front end of the ship's spine: a mirror that sends a star's light down the ship to the crops, and a glass observatory on its tip. The front stays open round it. It needs a disc at the back and rings at least 1 km in radius, because only those ships have a spine.",
       "head_none": "None",
       "head_none_hint": "Nothing ahead of the rings: the front of the train is open.",
       "homes_per_ring": "Homes a ring",
@@ -19164,7 +19180,15 @@ window.HOS_I18N_EN = {
       "hub_motors_and_data": "Spin motors and data room",
       "hub_works": "Transfer cars and zero-gravity works",
       "hull": "Hull wall",
+      "jump_pole": "Front pole of the jump field",
       "locomotive_frame": "Locomotive frame",
+      "mast": "Bow mast",
+      "mast_cone": "Cone from the spine to the mast",
+      "mirror_collar": "Collar that holds the mirror",
+      "mirror_struts": "Struts that hold the mirror",
+      "observatory": "Observatory: ball of glass",
+      "observatory_bars": "Observatory's bars",
+      "observatory_base": "Observatory's steel base",
       "promenade": "Promenade along the glass front",
       "radiators": "Radiators",
       "roof": "Glass roof",
@@ -19175,6 +19199,8 @@ window.HOS_I18N_EN = {
       "round_paths": "Paths round the ring",
       "shield": "Water shield",
       "skirt": "Skirt of water over the last ring",
+      "spine": "Spine",
+      "spine_end": "Plate that closes the spine",
       "spoke_lifts": "Lifts to the axis",
       "spokes": "Spokes",
       "still_shield": "Still shield shell",
@@ -19182,14 +19208,19 @@ window.HOS_I18N_EN = {
       "still_shield_fore": "Still shield, front end",
       "stringers": "Stringers",
       "tram_lines": "Tram lines along the ring, under the floor",
+      "turning_mirror": "Mirror that sends sunlight down the ship",
       "underside": "Underside: lifts, pods and stores"
     },
     "refusals": {
       "hull_cannot_hold_itself": "{{material}} cannot carry its own spinning weight here: its own pull is {{own}} MPa, more than the {{working}} MPa it can safely work at. It can hold itself only in rings up to {{widest}} km in radius.",
+      "mast_needs_a_spine": "The mast stands on the ship's spine, and this ship has none. A spine needs a disc at the back and rings at least {{radius}} in radius.",
       "no_end_caps": "This ship's craft are meant to park in its end caps, but a ring with a glass roof has no end caps.",
       "no_radius": "No ring up to {{max}} km in radius holds {{homes}} homes.",
       "roof_ribs_too_thin": "The roof's ribs, {{across}} cm across, would each carry {{mpa}} MPa with the air in, more than the {{working}} MPa their steel can safely work at. They need to be at least {{needs}} cm across.",
       "unknown_material": "This ship asks for a hull material, {{id}}, that the rules file does not list."
+    },
+    "sections": {
+      "belt": "Pasture belt"
     },
     "shared": {
       "commons": "Commons",
@@ -19292,6 +19323,7 @@ window.HOS_I18N_EN = {
     "watts": "{{n}} W"
   },
   "ship_zones": {
+    "avenue_n": "Avenue {{n}}",
     "commons": "The Commons",
     "commons_2": "The South Commons",
     "fore_green": "The Fore Green",
@@ -21052,6 +21084,32 @@ window.HOS_I18N_EN = {
       "blues": "blues"
     }
   },
+  "new_packs": {
+    "all_now": "Download all of it now ({{size}})",
+    "all_now_hint": "Downloads everything on this list once, one after the other, whatever connection you are on. The switch above stays as it is.",
+    "arrived": "Arrived since the app started: {{list}}.",
+    "arriving": "{{name}}: {{done}} of {{total}}",
+    "best_waits": "Until the clothes, the furniture, the stars and the Milky Way on this list are here, Everything at its best draws the next lower level of each.",
+    "cannot_tell": "This system does not tell apps whether a connection is paid by the amount. Turn this off before you use your phone's internet.",
+    "kind": {
+      "clothes": "Clothes: {{name}} pictures",
+      "furniture": "Furniture: {{name}}",
+      "glow": "Milky Way: the {{name}} picture",
+      "instruments": "Instruments: {{name}}",
+      "maps": "Maps: streets, buildings and water",
+      "stars": "Stars: the {{name}} catalogue"
+    },
+    "later": "Did not arrive, and is tried again later: {{list}}.",
+    "missing": "Not on this computer yet, {{size}} in all:",
+    "none": "Everything we publish for the app is on this computer.",
+    "not_written": "This disk did not take it: {{list}}. It is tried again at the next start.",
+    "refused": "What arrived was not what we published, so it was deleted: {{list}}. It is tried again at the next start.",
+    "removed": "You removed this, so it stays away until you download it yourself: {{list}}.",
+    "seen_now": "Only what you see ({{size}})",
+    "seen_now_hint": "Downloads the clothes, the furniture, the stars and the Milky Way once, and leaves the instruments and the maps.",
+    "waits_disk": "The next one waits: it would leave less than {{free}} GB free on this disk.",
+    "waits_metered": "The next one waits: this connection is paid by the amount."
+  },
   "not_found": {
     "page_title": "Page not found, HumanityOS",
     "meta_description": "The page you asked for is not here: the address may have a typing mistake, or the page moved. Links to the front door, the Library and the guides.",
@@ -22363,6 +22421,7 @@ window.HOS_I18N_EN = {
     },
     "find": {
       "aboard": "a place aboard",
+      "address": "{{n}} {{street}}",
       "arrived": "You are there.",
       "below": "It is on the underside, the level below, and the ship has no way down to it from the street yet.",
       "box": "Find aboard",
@@ -22453,6 +22512,7 @@ window.HOS_I18N_EN = {
       "footer": "{{place}} ({{lat}}, {{lon}}) · {{roads}} roads, {{buildings}} buildings, {{water}} water in view · {{credit}}"
     },
     "planet_controls": "2D map · scroll to zoom · click-drag to pan",
+    "ship_note_partly": "Only the homes beside Main Street are on this map. The desktop app shows every home.",
     "ship_plan_failed": "The ship's plan could not be loaded ({{why}}).",
     "ship_status": "{{name}} ({{status}})",
     "sky": {
@@ -23195,6 +23255,8 @@ window.HOS_I18N_EN = {
     "section_light": "Light and sky",
     "section_experimental": "Experimental",
     "section_labels": "Machine labels and Home view",
+    "new_packs": "Download new packs as they come",
+    "new_packs_hint": "What we publish for the app comes to this computer by itself: sharper clothes and furniture, recorded instruments for the music, the stars and the Milky Way, the maps. They come one at a time, the smallest first. Each is checked before it is used, and goes on where it stopped after a break. It never uses a connection that is paid by the amount, always leaves room on your disk, and never fetches programs or AI models. What you remove stays away until you download it yourself. What is drawn stays your choice; with Everything at its best it is the highest there is.",
     "not_connected": "NOT CONNECTED YET: {{names}}. These save and reload correctly and the cost estimates below are real, but the renderer does not read them yet, so moving them will not change what you see.",
     "lod_unshipped": "{{label}}: detail stages not shipped yet",
     "local_shadows_transmit": "Of this level's {{memory}}, {{transmit}} holds how much light gets through glass and frosted plastic, so they cast their faint, tinted shadows.",
@@ -23215,6 +23277,7 @@ window.HOS_I18N_EN = {
     },
     "free": {
       "window_mode": "Nothing measurable: it only changes how the window sits on your screen.",
+      "new_packs": "Nothing in the speed of the picture. While a pack arrives it uses your network and your disk; its size stands below.",
       "presets": "What the controls it sets cost: each says so under it.",
       "fps_background": "It only matters while the game is behind other windows: the lower the cap, the more of your graphics card and processor go to what you switched to.",
       "shader_number": "Nothing measurable: it changes a number the shading already uses, with no extra pass.",
@@ -23312,7 +23375,7 @@ window.HOS_I18N_EN = {
       "exclusive_fullscreen": "Exclusive fullscreen"
     },
     "presets": "Presets",
-    "presets_hint": "Sets every control below at once. Ultra (reference) is what every measured number in the project assumes; Extreme puts every slider at its limit (the full-resolution cloud march, about four times the reference's cost). Each control then says what it costs on this computer.",
+    "presets_hint": "Sets every control below at once. Ultra (reference) is what every measured number in the project assumes; Extreme puts every slider at its limit (the full-resolution cloud march, about four times the reference's cost). Everything at its best is different: it stays chosen, so a higher level that an update brings is used by itself. Each control then says what it costs on this computer.",
     "vsync": "VSync",
     "vsync_hint": "[[VSync]] waits for your screen to finish showing each picture before sending the next, which stops tearing (one picture split across a moving edge). On: smoother, the frame rate capped at your screen's refresh rate, and less power used. Off: as many frames as the card can make, and tearing can show.",
     "fps_foreground_unlimited": "No frame-rate cap while the game is in front",
@@ -23383,6 +23446,19 @@ window.HOS_I18N_EN = {
     "sun_shadows_hint": "Terrain, plants and buildings cast real shadows from the sun, and so do the people, furniture and homes near you while Room light shadows is on. Off: flatter light, and nothing casts a sun shadow.",
     "lights_tiled": "Many lights at once",
     "lights_tiled_hint": "Lets far more lamps, fires and glowing things light the scene at once (up to 2048 instead of 256), by sorting them into tiles of the screen (the renderer calls this tiled light lists). Turn it on if lights stop lighting things when several are close together. With 256 lights or fewer it saves no time: each place already asks only the lamps that can reach it. Experimental.",
+    "best": "Everything at its best",
+    "best_give_back": "Back to the best",
+    "best_give_back_hint": "Lets this setting go to its highest level again, like the others.",
+    "best_held": "Held back by you. These stay the way you set them:",
+    "best_held_row": "{{setting}}: {{value}}",
+    "best_hint": "This stays chosen. Your computer draws every setting below at the highest level it can hold, and when an update brings a higher one, it is used from the next start. Your own settings are kept underneath: press the button again and they are back. The field of view, the sharpening, the looks and the lines in the sky stay as you set them, since more is not better there. So does everything that blurs the picture as you move or look into the distance: it is off until you turn it on yourself.",
+    "best_holds": "These settings hold about {{memory}} of video memory together, as far as that can be worked out beforehand.",
+    "best_is_off": "off",
+    "best_is_on": "on",
+    "best_much": "That is more than {{percent}} percent of this graphics card's memory, and the ground, the models and the pictures need the rest. If the picture stutters, hold back {{setting}} first: it takes {{needs}}. The Ultra preset asks less of everything.",
+    "best_none_held": "Nothing is held back. If you change a setting below, it stays the way you set it, and all the others stay at their best.",
+    "best_passed": "{{setting}} stays below {{level}}. That level alone would take {{needs}}, more than {{percent}} percent of the memory of this graphics card.",
+    "best_simple": "This run has the simplest settings, so nothing is raised. The choice is used again at the next ordinary start.",
     "bounced_level": {
       "card_share": "{{card}}: {{memory}} of its own memory; {{level}} uses {{percent}}% of it.",
       "no_probes": "no probes, about {{memory}} of video memory.",
@@ -23440,14 +23516,10 @@ window.HOS_I18N_EN = {
     "sky_download": {
       "downloading": "Downloading",
       "failed": "FAILED: {{why}}",
+      "stopping": "Stopping",
       "verifying": "Verifying",
-      "why_create": "create failed: {{error}}",
-      "why_decode": "decode check failed: {{error}}",
-      "why_install": "install failed: {{error}}",
-      "why_not_catalog": "downloaded file is not a star catalog",
-      "why_read": "read failed: {{error}}",
-      "why_size": "downloaded file is {{width}}x{{height}}, expected {{want_width}}x{{want_height}}",
-      "why_verify": "verify failed: {{error}}",
+      "why_not_published": "what arrived is not the published file, so it was deleted. Press Download to try again",
+      "why_stopped": "it was stopped",
       "why_write": "write failed: {{error}}"
     },
     "sky_glow_download": "Download the Ultra glow (16384, {{size}})",
@@ -23498,6 +23570,10 @@ window.HOS_I18N_EN = {
     "machine_label_name": "Name",
     "machine_label_card": "Info card",
     "home": "Home",
+    "ship_detail": "How far ship detail is drawn",
+    "ship_detail_hint": "Inside the big ship, the homes along the streets and their trees are built in 3D out to a distance. Past it, a home is a flat picture of itself on the ground. Higher: more of the town stands up as you look down a street. Lower: faster, with the flat pictures starting nearer to you. At 0, every home past the ones next to yours is flat.",
+    "ship_detail_now": "Now: homes with windows and doors to {{windows}} m, plainer homes to {{homes}} m, trees to {{trees}} m.",
+    "ship_detail_off": "Off: past the homes next to yours, the town is flat pictures on the ground.",
     "show_roof": "Show roof (R)",
     "show_roof_hint": "Off: the sky (stars and the real solar system) shows through the open top; on: the home is sealed, for an indoor look.",
     "trees": "Trees",
@@ -23573,7 +23649,7 @@ window.HOS_I18N_EN = {
     "banned_count": "{{n}} game-banned",
     "banned_none": "No one is game-banned. A clean slate.",
     "banned_title": "Game-banned players",
-    "homes_intro": "Each player who joins holds one plot of the ship for their home, and keeps it when they leave. To give a plot back (someone left for good, and the ship is full), enter the plot's id (p1, p2, ...) or the public key of the player who holds it. It works only while they are out of the world; their own home and saves are untouched, and they get a free plot, or a guest place, when they come back.",
+    "homes_intro": "Each player who joins holds one plot of the ship for their home, and keeps it when they leave. To give a plot back (someone left for good, and the ship is full), enter the plot's id (r0-32-0, say) or the public key of the player who holds it. It works only while they are out of the world; their own home and saves are untouched, and they get a free plot, or a guest place, when they come back.",
     "homes_title": "Homes on the ship",
     "key_placeholder": "player public key (hex)",
     "list_asked": "Requested the latest game-ban list.",
@@ -23581,7 +23657,7 @@ window.HOS_I18N_EN = {
     "no_chat_title": "Game bans do NOT affect chat",
     "no_reason": "(no reason given)",
     "plot_or_key": "Plot or key",
-    "plot_placeholder": "plot id (p1) or player public key (hex)",
+    "plot_placeholder": "plot id (r0-32-0) or player public key (hex)",
     "reason": "Reason",
     "reason_placeholder": "why (shown to admins; optional)",
     "refresh_hint": "Re-fetch the game-ban list from the server.",
@@ -23650,10 +23726,10 @@ window.HOS_I18N_EN = {
       "station_supplied": "Station-supplied"
     },
     "harm": "Peaceful or Combat",
-    "harm_combat": "Combat: a fight can wound you and kill you, and a hole in the ship lets its air out. The Death setting says what dying costs.",
-    "harm_combat_brief": "Fights are real here: they can wound you and kill you.",
+    "harm_combat": "Combat: a fight can wound you and kill you, and a hole in the ship lets its air out. That goes for friends too: your blow or shot hurts whoever it hits. Only at a home, whosever it is, can no person hurt another. The Death setting says what dying costs.",
+    "harm_combat_brief": "Fights are real here, and other people's shots can hit you.",
     "harm_note": "On a server its owner chooses this for everybody there, and you can read it before you join.",
-    "harm_peaceful": "Peaceful: a fight can never hurt you or kill anybody. Blows and shots are only felt: whoever has taken too many rests for half a minute, and attackers who have had enough go home. Hurt crew always get well, what breaks mends by itself, and the ship never loses its air. Hunger, cold, falls and wild animals still hurt, as their own settings say.",
+    "harm_peaceful": "Peaceful: a fight can never hurt you or kill anybody, and nor can another person. Blows and shots are only felt: whoever has taken too many rests for half a minute, and attackers who have had enough go home. Hurt crew always get well, what breaks mends by itself, and the ship never loses its air. Hunger, cold, falls and wild animals still hurt, as their own settings say.",
     "harm_peaceful_brief": "No fight here can hurt or kill you.",
     "hostile_wildlife": "Hostile wildlife",
     "hostile_wildlife_note": "Turning it down or off takes the predators away at once; turning it up brings them back the next time you enter the world. The Dev spawn page can always place any creature.",
@@ -26288,4 +26364,4 @@ window.HOS_I18N_EN = {
   }
 };
 // The languages there are, each by its own name, English first (data/i18n/*.json).
-window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español"},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"zh","name":"简体中文","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","federation/seed_servers.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/humanityos/trade_with_another_player.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","wallet/guide.json","web/sites.json"]}];
+window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español"},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"zh","name":"简体中文","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","federation/seed_servers.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/publish_your_servers_books.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/humanityos/trade_with_another_player.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","wallet/guide.json","web/sites.json"]}];

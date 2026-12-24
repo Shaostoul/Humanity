@@ -358,6 +358,8 @@ pub struct GameWorld {
     /// The ship's rooms: its shared zones and the labelled volumes in them, from the ship file
     /// (ship_world.rs `shared_rooms`; increment 3, until which these were the Pioneer's).
     pub rooms: Vec<ShipRoom>,
+    /// Where each of them is (ship_world.rs).
+    pub room_finder: super::ship_world::RoomFinder,
     /// The ship file's id ("mothership-1").
     pub ship_name: String,
     /// Crew chore catalog from data/npc/chores.ron. Empty when the file is
@@ -407,6 +409,8 @@ pub struct GameWorld {
     /// The ship file's transit links in its shared zones (crates/humanity-ship/src/transit.rs), what a declared
     /// jump there is checked against. Empty on today's ship, which has no teleporter aboard.
     pub transit: Vec<humanity_ship::transit::TransitLink>,
+    /// How far it is right round the ship's floor, metres (`Floor::round_m`): the speed check measures the shorter way.
+    pub round_m: Option<f32>,
     /// The ship's tram tracks: by their timetable the relay knows a ride from a leap (move_check.rs).
     pub tracks: Vec<humanity_ship::tram::KeptTrack>,
     /// Each vehicle's own speed, metres a second, by its item id (data/vehicles/kits.ron): what a
@@ -558,7 +562,7 @@ impl JoinWake {
 }
 
 /// Where a respawning player is stood (`JoinHome::wake`), when this relay agrees: their own
-/// home's pod ("home" with `at`, plot-local, kept inside the plot they hold, its floor anywhere
+/// home's pod ("home" with `at`, in the metres of their home's own file, kept inside the plot they hold, its floor anywhere
 /// from the plot's deck to its top); one of the ship's respawners, a public one for anyone and a
 /// cabin block's for its cabins (`ShipPlots::wake_eye`). A GUEST (no plot) always wakes at the
 /// ship's public respawner, General Services, whatever they asked (they have no home pod aboard).
@@ -571,8 +575,7 @@ pub fn wake_spawn(sp: &humanity_ship::ship_structure::ShipPlots, w: &JoinWake, p
         if !inside {
             return None;
         }
-        let (ox, oy, oz) = plot.origin;
-        return Some(glam::Vec3::new(ox + x, oy + y + humanity_ship::ship_structure::SPAWN_EYE_HEIGHT_M, oz + z));
+        return Some(plot.home_to_ship(glam::Vec3::new(x, y + humanity_ship::ship_structure::SPAWN_EYE_HEIGHT_M, z)));
     }
     sp.wake_eye(&w.place, Some(&plot.id))
 }
@@ -651,6 +654,7 @@ impl GameWorld {
             time_scale: crate::relay::storage::default_world_time_scale(),
             tick_rate: 20.0,
             rooms: Vec::new(),
+            room_finder: Default::default(),
             ship_name: String::new(),
             chores: Vec::new(),
             provisions: super::ship_stores::Provisions::load(),
@@ -666,6 +670,7 @@ impl GameWorld {
             rules: humanity_ship::moves::SharedWorldRules::load(std::path::Path::new("data")),
             moves: HashMap::new(),
             transit: Vec::new(),
+            round_m: None,
             tracks: Vec::new(),
             vehicle_speeds: super::move_check::vehicle_speeds(std::path::Path::new("data")),
             interest: Default::default(),
@@ -746,6 +751,7 @@ impl GameWorld {
                 self.load_ship_rooms(&ship);
                 // Its transit links, by id (increment 4): a declared jump in a shared zone must be one.
                 self.transit = ship.transit_links();
+                self.round_m = ship.round_m();
                 self.tracks = ship.tram_tracks().iter().map(|t| t.kept()).collect();
                 // Where pieces may be built, and what they may be (increment 5, shared_build.rs).
                 self.pieces.set_ship(&ship);
@@ -757,7 +763,7 @@ impl GameWorld {
     /// Where a chore happens: its spot in its place, at standing height. None when the place
     /// is not a room, the spot lies outside the room, or the site stands on a plot.
     pub fn chore_site_of(&self, c: &ChoreDef) -> Option<[f32; 3]> {
-        let room = self.rooms.iter().find(|r| r.id == c.place)?;
+        let room = self.room(&c.place)?;
         let (x, z) = c.spot;
         if !(x >= 0.0 && z >= 0.0 && x <= room.size[0] && z <= room.size[2]) {
             return None;
@@ -766,10 +772,10 @@ impl GameWorld {
         super::ship_world::plot_at(&self.ship_plots.plots, site).is_none().then_some(site)
     }
 
-    /// Furnish each room (data/ships/room_equipment.ron, by room type), stand the ship's food
+    /// Furnish each room (data/ships/room_equipment.ron, by room type; one in several parts, as a street is, in its first), stand the ship's food
     /// stores (ship_stores.rs), and put each crew member (data/npc/crew.ron) at work.
     fn populate_ship_entities(&mut self) {
-        let rooms: Vec<ShipRoom> = self.rooms.clone();
+        let rooms: Vec<ShipRoom> = self.rooms.iter().filter(|r| humanity_ship::room_types::whole_room(&r.id) == r.id).cloned().collect();
         for room in &rooms {
             let room_center = super::ship_world::room_point(room, None);
             // Spread the room's furniture (data/ships/room_equipment.ron, by room type) on a
@@ -1647,8 +1653,7 @@ impl GameWorld {
     /// ship_world.rs `room_for_position`.)
     pub(crate) fn room_info(&self, room: &ShipRoom) -> RoomInfo {
         let exits = room.doors.iter().map(|d| {
-            let target_name = self.rooms.iter()
-                .find(|r| r.id == d.connects_to)
+            let target_name = self.room(&d.connects_to)
                 .map(|r| r.name.clone())
                 .unwrap_or_else(|| d.connects_to.clone());
             DoorInfo {
@@ -1670,9 +1675,7 @@ impl GameWorld {
 
     /// Get info for a room by ID.
     pub fn room_by_id(&self, room_id: &str) -> Option<RoomInfo> {
-        self.rooms.iter()
-            .find(|r| r.id == room_id)
-            .map(|r| self.room_info(r))
+        self.room(room_id).map(|r| self.room_info(r))
     }
 
     // ── Persistence ────────────────────────────────────────────
@@ -1956,16 +1959,16 @@ impl GameWorld {
 #[cfg(test)]
 pub(crate) const SECOND_KIND: &str = "cottage";
 
-/// Give `world` a second kind of home (`SECOND_KIND`): its last `n` plots become that kind, and an
+/// Give `world` a second kind of home (`SECOND_KIND`): its last `n` homes become that kind, and an
 /// offered start of that id lives on them (the default start's row under another id, kind and
 /// design), after the shipped starts. Only the relay's own copies change (its plots and its
 /// starts); the ship's hash stays the shipped one, so a game's join still names this ship.
 #[cfg(test)]
 pub(crate) fn with_a_second_kind(world: &mut GameWorld, n: usize) {
-    let plots = &mut world.ship_plots.plots;
-    assert!(n < plots.len(), "a second kind of {n} plots leaves the homestead some of the {}", plots.len());
-    let from = plots.len() - n;
-    for p in &mut plots[from..] {
+    let first = world.starts.default_start().plot_kind.clone();
+    let mut homes: Vec<_> = world.ship_plots.plots.iter_mut().filter(|p| p.kind == first).collect();
+    assert!(n < homes.len(), "a second kind of {n} plots leaves the homestead some of the {}", homes.len());
+    for p in homes.iter_mut().rev().take(n) {
         p.kind = SECOND_KIND.to_string();
     }
     let mut start = world.starts.default_start().clone();
@@ -2038,10 +2041,11 @@ mod tests {
     fn a_respawn_wakes_at_the_chosen_respawner_and_a_guest_in_general_services() {
         let mut world = GameWorld::new();
         let db = crate::relay::storage::Storage::open_temp("gs_wake");
-        // Ann is given the first homestead (p1) and Bo the second (p2), each on a street of its
-        // own; a residents' pod stands in the middle of Bo's street.
+        // Ann is given the first homestead (r0-32-0) and Bo the second, across Main Street, each on
+        // a street's part of its own; a residents' pod stands in the middle of Bo's.
         let street_of = |w: &GameWorld, plot: &str| w.ship_plots.door_zones.iter().find(|(p, _)| p == plot).map(|(_, z)| z.clone()).unwrap_or_else(|| panic!("{plot}'s street"));
-        let (ann_street, bo_street) = (street_of(&world, "p1"), street_of(&world, "p2"));
+        let second = world.plot_ids_of_kind("homestead")[1].to_string();
+        let (ann_street, bo_street) = (street_of(&world, "r0-32-0"), street_of(&world, &second));
         assert_ne!(ann_street, bo_street, "every plot has a street of its own");
         let pod_eye = super::super::ship_world::room_point(world.rooms.iter().find(|r| r.id == bo_street).expect("Bo's street is a room"), None);
         world.ship_plots.wake.push(humanity_ship::respawners::ShipWake { zone: bo_street.clone(), eye: glam::Vec3::from(pod_eye), residents: true });
@@ -2057,7 +2061,7 @@ mod tests {
 
         let ann = respawn("a11ce0", Some("homestead"), serde_json::json!({ "place": "home", "at": [10.0, 3.0, 20.0] }));
         let plot = ann.plot.clone().expect("Ann holds a homestead");
-        assert_eq!(plot.id, "p1", "Ann is given the first homestead");
+        assert_eq!(plot.id, "r0-32-0", "Ann is given the first homestead");
         let want = glam::Vec3::new(plot.origin.0 + 10.0, plot.origin.1 + 3.0 + humanity_ship::ship_structure::SPAWN_EYE_HEIGHT_M, plot.origin.2 + 20.0);
         assert!(near(ann.spawn, want), "Ann wakes upstairs at her pod: left: {:?} right: {want:?}", ann.spawn);
         let gone = respawn("a11ce0", None, serde_json::json!({ "place": "home", "at": [10.0, 3.0, 300.0] }));
@@ -2068,7 +2072,7 @@ mod tests {
         assert!(near(ann_gs.spawn, gs), "anyone may wake in General Services: {:?}", ann_gs.spawn);
 
         let bo = respawn("b0b0b0", None, serde_json::json!({ "place": bo_street }));
-        assert_eq!(bo.plot.as_ref().map(|p| p.id.as_str()), Some("p2"), "Bo is given the second homestead");
+        assert_eq!(bo.plot.as_ref().map(|p| p.id.as_str()), Some(second.as_str()), "Bo is given the second homestead, across Main Street");
         let pod = world.ship_plots.wake_eye(&bo_street, bo.plot.as_ref().map(|p| p.id.as_str())).expect("his street's pod is Bo's");
         assert!(near(bo.spawn, pod), "Bo wakes at his street's pod: {:?}", bo.spawn);
 

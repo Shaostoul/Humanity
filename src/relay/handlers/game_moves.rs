@@ -62,9 +62,9 @@ pub struct MovesOut {
 }
 
 impl MovesOut {
-    /// `row` is where its player is now, in place of whatever of theirs still waited.
-    pub fn note(&mut self, row: MoveRow) {
-        let packed = row.pack();
+    /// `row` is where its player is now, in place of whatever of theirs still waited, on a ship `round_m` right round.
+    pub fn note(&mut self, row: MoveRow, round_m: Option<f32>) {
+        let packed = row.pack(round_m);
         let theirs = self.newest.entry(row.player_id).or_insert(Newest { nth: 0, position: row.position, row: Vec::new() });
         theirs.position = row.position;
         if theirs.nth == 0 || !move_row::same_but_time(&packed, &theirs.row) {
@@ -94,7 +94,7 @@ impl GameWorld {
     pub fn moves_due(&mut self) -> Vec<(u64, Vec<u8>)> {
         self.moves_out.beat += 1;
         let MovesOut { newest, beat } = &self.moves_out;
-        let rules = &self.rules.delivery;
+        let (rules, round_m) = (&self.rules.delivery, self.round_m);
         let beats = |s: f32| (s / rules.batch_every_s).round() as u64;
         // Each pace, the others last: seconds between two rows, the same in beats, and its rows.
         let paces: Vec<(f32, u64)> = rules.paces.iter().map(|p| p.every_s).chain([rules.others_every_s]).map(|s| (s, beats(s))).collect();
@@ -103,7 +103,8 @@ impl GameWorld {
         for (viewer, seen) in self.interest.everyone() {
             let Some(me) = self.entities.get(viewer) else { continue };
             let me = Vec3::from(me.position);
-            let off = |m: &Newest| Vec3::from(m.position).distance_squared(me);
+            // The shorter way round the ring: somebody a step past the line where its numbers start again is near.
+            let off = |m: &Newest| humanity_core::round_the_ring::apart(Vec3::from(m.position), me, round_m).length_squared();
             let mut away: Vec<f32> = seen.keys().filter_map(|id| newest.get(id).map(off)).collect();
             let reaches = reaches(rules, &mut away);
             let mut rows: Vec<(f32, Vec<u8>)> = paces.iter().map(|(every_s, _)| (*every_s, Vec::new())).collect();
@@ -119,7 +120,7 @@ impl GameWorld {
                 *sent = Sent { nth: m.nth, beat: *beat };
                 rows[pace].1.extend(&m.row);
             }
-            if let Some(message) = move_row::message(&rows) {
+            if let Some(message) = move_row::message(round_m, &rows) {
                 out.push((*viewer, message));
             }
         }

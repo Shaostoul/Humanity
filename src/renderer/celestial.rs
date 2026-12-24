@@ -792,7 +792,7 @@ impl Renderer {
                     // cards discard on the atlas alpha.
                     pass.set_pipeline(
                         self.pipeline
-                            .shadow_for(obj.fade != 0.0 || material.casts_cutout_shadow()),
+                            .shadow_for((obj.fade != 0.0 && obj.fade <= 1.0) || material.casts_cutout_shadow()),
                     );
                     let dynamic_offset = (uniform_align as u32) * (i as u32);
                     pass.set_bind_group(1, &self.object_bind_group, &[dynamic_offset]);

@@ -226,9 +226,11 @@ impl MoveDecl {
     }
 }
 
-/// Distance across the floor (x and z), metres.
-pub fn floor_distance(a: Vec3, b: Vec3) -> f32 {
-    (crate::det_math::powi(a.x - b.x, 2) + crate::det_math::powi(a.z - b.z, 2)).sqrt()
+/// Distance across the floor (x and z), metres. `round_m`: how far it is right round the ring's floor, whose
+/// numbers start again half way round (humanity_core::round_the_ring); the distance is the shorter way then.
+pub fn floor_distance(a: Vec3, b: Vec3, round_m: Option<f32>) -> f32 {
+    let d = humanity_core::round_the_ring::apart(a, b, round_m);
+    (crate::det_math::powi(d.x, 2) + crate::det_math::powi(d.z, 2)).sqrt()
 }
 
 // ── Reach by storey (ship homes increment 7) ──────────────────────────────────────────────────

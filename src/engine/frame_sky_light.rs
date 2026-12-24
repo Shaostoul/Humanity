@@ -240,8 +240,12 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
         .as_ref()
         .map(|t| t.local_hour.unwrap_or(t.hour) * 24.0 / t.hours_per_day.max(1) as f32)
         .unwrap_or(12.0);
+    let at_a_stop = crate::engine::zone_view::at_a_stop(state);
     let ring = if construction_sun { None } else { crate::engine::zone_view::ring_light(state, hour) };
     gpu!(state).renderer.ring_light = ring.map(|r| r.rows).unwrap_or([[0.0; 4]; 2]);
+    // Its bars too far off to be drawn, from inside a ring or out (rung 3h).
+    let lines = crate::engine::zone_view::ship_lines(state);
+    gpu!(state).renderer.ship_lines = lines;
     // The shade on its deck, lit by the ground and the far side (rung 3f, renderer/ring_shade.rs),
     // with the lighting switched off as the sunline is.
     let eye = state.camera.effective_position();
@@ -251,9 +255,13 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
     let ground = inside.filter(|_| gi).and_then(|r| crate::engine::far_plots::ground_squares(&mut state.zone_view.far, r.at, eye));
     gpu!(state).renderer.ring_shade = ring.filter(|_| gi).map(|r| r.shade);
     gpu!(state).renderer.ring_ground = ground;
+    gpu!(state).renderer.street_lamps = ring.filter(|_| gi).map_or([[0.0; 4]; 6], |r| r.lamps);
+    state.zone_view.lamps_lit = ring.map_or(0.0, |r| r.lamps_lit);
     state.zone_view.sunline_now = inside.map(|r| r.light);
     let (light_dir, light_color, strength) = match inside {
         Some(r) => (r.up_at_camera, r.light.colour, r.light.strength),
+        // Between two stars no Sun lights the hull, the hubs or the discs; the build editor's own sun still does.
+        None if at_a_stop && !construction_sun => (light_dir, light_color, 0.0),
         None => (light_dir, light_color, 2.5),
     };
     if light_dir != Vec3::ZERO {
@@ -532,7 +540,7 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
         glam::DVec3::new(sun_dir.x as f64, sun_dir.y as f64, sun_dir.z as f64),
     );
     // Inside a ring no Moon is seen: the sunline's night is the night (its own lifted level).
-    let moonlit = gi && ring.is_none();
+    let moonlit = gi && ring.is_none() && !at_a_stop;
     gpu!(state).renderer.set_fill_light(
         fill.dir,
         fill.rgb,

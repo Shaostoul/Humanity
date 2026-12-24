@@ -13,6 +13,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         return;
     }
     humanity_core::frame_costs::span("cpu.span.lists_sky");
+    crate::engine::zone_view::take_stands(state);
     // ── The real solar system around the home ──
     // (map sync increment B; procedural surfaces v0.763.)
     // The player spawns inside their homestead at GEO

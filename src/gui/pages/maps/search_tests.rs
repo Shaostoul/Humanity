@@ -22,10 +22,13 @@ fn household() -> humanity_ship::machines::MachineHome {
     humanity_systems::grow_machines::load_home(&data().join("machines/home_cell.ron")).expect("home_cell.ron loads")
 }
 
-/// The shipped ship at p1, its rooms, its machines' and your household's footprints and what can be
+/// The shipped ship at r0-32-0, its rooms, its machines' and your household's footprints and what can be
 /// found aboard.
 fn shipped() -> (ShipStructure, Vec<RoomBounds>, Vec<Footprint>, Vec<Find>) {
-    let ship = ShipStructure::load_and_assemble_shipped(&data(), Some("p1")).expect("the shipped ship assembles at p1");
+    found_on(ShipStructure::load_and_assemble_shipped(&data(), Some("r0-32-0")).expect("the shipped ship assembles at r0-32-0"))
+}
+
+fn found_on(ship: ShipStructure) -> (ShipStructure, Vec<RoomBounds>, Vec<Footprint>, Vec<Find>) {
     let rooms = humanity_ship::room_types::RoomTypeRegistry::load(&data()).room_bounds(&ship.generate_meshes().room_info);
     let (things, prints) = finds::things_of(&household(), &ship);
     let hangars = finds::hangars(&data()).expect("the plan has hangars");
@@ -33,7 +36,7 @@ fn shipped() -> (ShipStructure, Vec<RoomBounds>, Vec<Footprint>, Vec<Find>) {
     (ship, rooms, prints, list)
 }
 
-/// Your front door on p1, on its floor.
+/// Your front door on r0-32-0, on its floor.
 fn front_door(ship: &ShipStructure) -> Vec3 {
     let plot = ship.home_plot().unwrap();
     let at = ShipStructure::plot_spawn(plot, &HomeDesign::built_in(&plot.kind).unwrap());
@@ -55,6 +58,9 @@ fn by_id<'a>(list: &'a [Find], id: &str) -> &'a Find {
 /// [Vec3(-205.0, 0.0, 27.5)], length_m: 0.0, legs: [] }, right: Not("maps.find.arrived")".
 /// And with `directions` leaving its points in the kept ways (no `rewind`): "a request leaves the
 /// kept ways as it found them: left: (61, 151), right: (60, 150)".
+/// And 2026-12-23 with a short way counted as "you are there" for a whole place too: "in the street before
+/// it: Not("maps.find.arrived")". And with a verge between the Commons and Street 15, so that nothing joined them: "in the
+/// street before it: Walk { ... length_m: 67.599625, ... legs: ["Street 15, 27 m", "Main Street, 39 m", "The Commons, 2 m"] }".
 #[test]
 fn directions_walk_from_your_front_door_and_say_why_when_there_is_none() {
     let (ship, _, prints, list) = shipped();
@@ -99,7 +105,7 @@ fn directions_walk_from_your_front_door_and_say_why_when_there_is_none() {
 fn directions_ride_your_lift_down_to_your_pod_and_say_so() {
     let (ship, _, prints, list) = shipped();
     let (mut ways, _) = Ways::build(&ship, &prints, &[]);
-    let bench = list.iter().find(|f| f.name.starts_with("Workbench") && f.goal.as_ref().is_some_and(|g| g.0 == "zone:pod-p1")).expect("your pod's workbench is found");
+    let bench = list.iter().find(|f| f.name.starts_with("Workbench") && f.goal.as_ref().is_some_and(|g| g.0 == "zone:pod-r0-32-0")).expect("your pod's workbench is found");
     let MapDirections::Walk { line, length_m, time_s, rides, legs, next: Some(1) } = directions(&ship, &mut ways, front_door(&ship), None, bench) else { panic!("no way to the workbench") };
     let (home, pod) = (t("maps.find.your_home"), t("maps.find.your_pod"));
     let down = tf("maps.find.lift_down", &[("place", &pod), ("seconds", &18)]);
@@ -109,7 +115,7 @@ fn directions_ride_your_lift_down_to_your_pod_and_say_so() {
     let commons = by_id(&list, "zone:commons");
     let MapDirections::Walk { legs, .. } = directions(&ship, &mut ways, bench.at, None, commons) else { panic!("no way up from the pod") };
     assert_eq!(legs[1], tf("maps.find.lift_up", &[("place", &home), ("seconds", &18)]), "{legs:?}");
-    assert_eq!(directions(&ship, &mut ways, bench.at, None, by_id(&list, "pod:p1")), MapDirections::Not("maps.find.arrived"));
+    assert_eq!(directions(&ship, &mut ways, bench.at, None, by_id(&list, "pod:r0-32-0")), MapDirections::Not("maps.find.arrived"));
 }
 
 /// THE WAY IS DRAWN FULL ON THE LEVEL SHOWN AND FAINT ON THE OTHERS, WITH NO GAP: a line along the
@@ -366,7 +372,7 @@ fn every_line_and_button_of_the_find_box_is_inside_it() {
 /// pod back up to the Commons; and what a few searches list.
 fn web_ship_find() -> serde_json::Value {
     use std::collections::HashMap;
-    let (ship, _, prints, list) = shipped();
+    let (ship, _, prints, list) = found_on(humanity_ship::ring_plots::web_ship(&data()).expect("the website's part of the ship").0);
     let r2 = |v: f32| ((v as f64) * 100.0).round() / 100.0;
     let r1 = |v: f32| ((v as f64) * 10.0).round() / 10.0;
     let with_goal: Vec<&Find> = list.iter().filter(|f| f.goal.is_some()).collect();
@@ -392,7 +398,12 @@ fn web_ship_find() -> serde_json::Value {
                 .iter()
                 .map(|f| {
                     let level = humanity_ship::levels::level_at(&levels, f.y + ON_FLOOR_M).map_or(0, |i| levels[i].ordinal);
-                    serde_json::json!({ "level": level, "words": finds::level_words(&levels, f.y) })
+                    let mut floor = serde_json::json!({ "level": level, "words": finds::level_words(&levels, f.y) });
+                    // Its nodes join one another straight, which no edge says (`Ways::edges`).
+                    if f.open {
+                        floor["open"] = true.into();
+                    }
+                    floor
                 })
                 .collect();
             serde_json::json!({ "id": p.id, "words": finds::place_words(&ship, &p.id), "floors": floors })
@@ -421,12 +432,12 @@ fn web_ship_find() -> serde_json::Value {
         })
         .collect();
     // The app's answers, by the rule `directions` uses.
-    let mut targets: Vec<&str> = vec!["zone:commons", "zone:town-centre", "zone:commons-2", "zone:hub-green", "home:p3"];
+    let mut targets: Vec<&str> = vec!["zone:commons", "zone:town-centre", "zone:commons-2", "zone:hub-green", "home:r0-38-0"];
     let commons_thing = list.iter().find(|f| f.kind == FindKind::Thing && f.goal.as_ref().is_some_and(|g| g.0 == "zone:commons")).expect("the Commons holds a machine");
-    let home_room = list.iter().find(|f| f.kind == FindKind::Room && f.goal.as_ref().is_some_and(|g| g.0 == "plot:p1")).expect("your home has a named room");
-    let bench = list.iter().find(|f| f.name.starts_with("Workbench") && f.goal.as_ref().is_some_and(|g| g.0 == "zone:pod-p1")).expect("your pod has a workbench");
+    let home_room = list.iter().find(|f| f.kind == FindKind::Room && f.goal.as_ref().is_some_and(|g| g.0 == "plot:r0-32-0")).expect("your home has a named room");
+    let bench = list.iter().find(|f| f.name.starts_with("Workbench") && f.goal.as_ref().is_some_and(|g| g.0 == "zone:pod-r0-32-0")).expect("your pod has a workbench");
     targets.extend([commons_thing.id.as_str(), home_room.id.as_str(), bench.id.as_str()]);
-    let mut pairs: Vec<(&str, &str)> = targets.into_iter().map(|to| ("home:p1", to)).collect();
+    let mut pairs: Vec<(&str, &str)> = targets.into_iter().map(|to| ("home:r0-32-0", to)).collect();
     pairs.push((bench.id.as_str(), "zone:commons"));
     let routes: Vec<serde_json::Value> = pairs
         .iter()
@@ -448,18 +459,18 @@ fn web_ship_find() -> serde_json::Value {
             serde_json::json!({ "from": from, "to": id, "length_m": r2(r.length_m), "time_s": r2(r.time_s), "legs": legs, "words": walk_words(r.length_m, r.time_s, r.rides()) })
         })
         .collect();
-    let near = by_id(&list, "home:p1").at;
+    let near = by_id(&list, "home:r0-32-0").at;
     let queries = ["commons".to_string(), zone_words_lower("street-16"), FindKind::Hangar.word().to_lowercase(), FindKind::Store.word().to_lowercase(), "mushroom".to_string(), "freezer".to_string()];
     let searches: Vec<serde_json::Value> = queries
         .iter()
-        .map(|q| serde_json::json!({ "query": q, "near": "home:p1", "ids": finds::search(&list, q, Some(near), MOST_RESULTS).iter().map(|f| f.id.clone()).collect::<Vec<_>>() }))
+        .map(|q| serde_json::json!({ "query": q, "near": "home:r0-32-0", "ids": finds::search(&list, q, Some(near), MOST_RESULTS).iter().map(|f| f.id.clone()).collect::<Vec<_>>() }))
         .collect();
     serde_json::json!({
         "_generated": "By the app (src/gui/pages/maps/search_tests.rs, `the_web_ship_plan_finds_are_current`) from the ship generated from data/ship/, data/homes/, data/machines/ship.ron, your household's data/machines/home_cell.ron and data/rooms.ron. Do not edit by hand: run HUMANITY_WRITE_SHIP_PLAN=1 node scripts/lib-tests.js the_web_ship_plan to write it and ship_plan.json again after a change to the ship or the household.",
         "ship": ship.id,
         "walk_mps": WALK_MPS,
         "most_results": MOST_RESULTS,
-        "home": "home:p1",
+        "home": "home:r0-32-0",
         "finds": finds_json,
         "places": places,
         "nodes": nodes_json,

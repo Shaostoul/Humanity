@@ -975,6 +975,98 @@ struct ShipLookAt {
     albedo: vec3<f32>,
     rough: f32,
     cover: f32,
+    // The colour and roughness between the lines, and the lines' own colour (Plates and Grid).
+    between: vec3<f32>,
+    between_rough: f32,
+    line: vec3<f32>,
+}
+
+// THE ROOF'S FRAME FROM AFAR (ship generator rung 3h, 2026-12-22). A pane's bars are drawn as themselves near
+// you; past that this paints each on the glass as the stretch of it the bar hides from where you
+// stand, so the two lie on top of each other wherever both are drawn (humanity_ship::roof_lines works
+// it out and tests it against bars themselves). How much further than its seat each line of the grid's
+// second way reaches, metres down that way (0 or less) and up it.
+var<private> g_ship_bar: vec2<f32> = vec2<f32>(0.0);
+
+// The stretch of glass a round bar and its seat hide, metres from the seat's middle, along a line of sight
+// running `slope` across the bars for each metre it climbs toward them. `packed` is the bar's width in
+// millimetres times 1,000 plus its middle's height off the glass. LOCKSTEP with RoundBars::hides.
+fn ship_bar_line(packed: f32, seat_m: f32, slope: f32) -> vec2<f32> {
+    let mm = floor(packed / 1000.0 + 0.0005);
+    let half_m = mm * 0.0005 * sqrt(1.0 + slope * slope);
+    let mid = -(packed - mm * 1000.0) * 0.001 * slope;
+    return vec2<f32>(min(mid - half_m, -0.5 * seat_m), max(mid + half_m, 0.5 * seat_m));
+}
+
+// The same for a deep arch: `arch` is its width, depth and gap off the glass. LOCKSTEP with BoxBars::hides.
+fn ship_arch_line(arch: vec3<f32>, slope: f32) -> vec2<f32> {
+    let near = -arch.z * slope;
+    let far = -(arch.z + arch.y) * slope;
+    return vec2<f32>(min(near, far) - 0.5 * arch.x, max(near, far) + 0.5 * arch.x);
+}
+
+// How whole a painted bar is, 0 to 1, where the bar itself is drawn to `gone_m` from the eye: it grows
+// from its seat between half and three quarters of that way, behind the bar, which starts to fade at
+// four fifths (RenderObject::fade). 1 where no bar is drawn at all.
+fn ship_bar_painted(gone_m: f32, dist: f32) -> f32 {
+    return select(1.0, smoothstep(0.5, 0.75, dist / max(gone_m, 1.0e-3)), gone_m > 0.0);
+}
+
+// THE LAMPS AT A STOP (docs/design/ship-lamps.md, rung 1, 2026-12-23). A strip of lamps hangs under each bar of a ring's
+// roof and shines straight down in a narrow beam. By a star it is off (`gain` 0, so none of this runs). Between two
+// stars the ring's light is theirs, so a bar whose beam you stand in is as bright as that light makes it,
+// `gain` times what it puts on level ground, and every other bar is dark steel. LOCKSTEP with
+// humanity_ship::ship_lamps::Strip::seen.
+fn ship_strip(p: vec3<f32>, to_eye: vec3<f32>, gain: f32, cos_beam: f32) -> vec3<f32> {
+    if (camera.ring_light[0].w < 0.5) {
+        return vec3<f32>(0.0);
+    }
+    let cos_down = -dot(to_eye, key_light_dir(p));
+    let seen = clamp((cos_down - cos_beam) / max(0.2 * (1.0 - cos_beam), 1.0e-6), 0.0, 1.0);
+    return camera.sun_color.rgb * camera.sun_direction.w * (gain * seen);
+}
+
+struct ShipFrameAt {
+    // The way the bars run, and how much of the pixel deep arches cover.
+    way: vec3<f32>,
+    arch: f32,
+}
+
+// The bars of a pane at `p` (type 29, a see-through look with bars): sets g_ship_bar for `ship_look`, and gives
+// what a deep arch covers. `across` is the way uv.y grows along the glass.
+fn ship_frame_at(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, across: vec3<f32>, wide: f32, packed: f32, seat_m: f32) -> ShipFrameAt {
+    var out = ShipFrameAt(normalize(cross(n, across)), 0.0);
+    let axis = camera.ship_lines[0];
+    let along = camera.ship_lines[1].xyz;
+    let dist = length(p - camera.view_pos.xyz);
+    let q0 = p - axis.xyz;
+    let q = q0 - along * dot(q0, along);
+    // The side of the glass the bars stand on: a roof's toward the axis, the front wall's outside it.
+    let front = abs(dot(n, along)) > 0.75;
+    let bars = select(-q, -along, front);
+    let side = select(-1.0, 1.0, dot(n, bars) >= 0.0);
+    let up = dot(v, n) * side;
+    // A ship that is not the world's says nothing of its axis: its lines keep to the middle.
+    let slope = clamp(dot(v, across) / select(min(up, -0.02), max(up, 0.02), up >= 0.0), -20.0, 20.0) * select(0.0, 1.0, axis.w > 0.0);
+    let thick = floor(packed / 1000.0 + 0.0005) * 0.001;
+    let line = ship_bar_line(packed, seat_m, slope);
+    g_ship_bar = vec2<f32>(line.x + 0.5 * seat_m, line.y - 0.5 * seat_m) * ship_bar_painted(thick * axis.w, dist);
+    let count = camera.ship_lines[1].w;
+    if (count > 0.5 && !front && axis.w > 0.0) {
+        let down = camera.ship_lines[2];
+        let arch = camera.ship_lines[3];
+        let r = length(q);
+        let every = 6.2831853 * r / count;
+        // Which arch, from straight down round the ring the way uv.y grows.
+        let turn = (atan2(dot(q, cross(down.xyz, along)), dot(q, down.xyz)) - down.w) / 6.2831853 * count;
+        let hides = ship_arch_line(arch.xyz, slope);
+        let half_m = 0.5 * (hides.y - hides.x) * ship_bar_painted(arch.x * arch.w, dist);
+        let mid = 0.5 * (hides.x + hides.y);
+        if (half_m > 0.0) {
+            out.arch = ship_line(turn - (mid - half_m) / every, min(2.0 * half_m / every, 1.0), wide / every);
+        }
+    }
+    return out;
 }
 
 // The look at `uv`, from the base colour and roughness and the packed params2.
@@ -999,6 +1091,8 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
     var albedo = base;
     var rough = rough_in;
     var cover = 0.0;
+    var between = base;
+    var between_rough = rough_in;
     if (code > 0.5 && code < 2.5) {
         // 1 Plates (each row half a plate along) and 2 Grid.
         let size = max(size_m, vec2<f32>(0.01));
@@ -1008,7 +1102,9 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
         let px = p.x + select(0.0, 0.5 * odd, code < 1.5);
         let f = fw / size;
         let w = line_m / size;
-        let seam = 1.0 - (1.0 - ship_line(px + 0.5 * w.x, w.x, f.x)) * (1.0 - ship_line(p.y + 0.5 * w.y, w.y, f.y));
+        // The second way's lines may be bars, which hide more of the glass than their seats (g_ship_bar).
+        let bar = vec2<f32>(g_ship_bar.x - 0.5 * line_m.y, line_m.y + g_ship_bar.y - g_ship_bar.x) / size.y;
+        let seam = 1.0 - (1.0 - ship_line(px + 0.5 * w.x, w.x, f.x)) * (1.0 - ship_line(p.y - bar.x, min(bar.y, 1.0), f.y));
         let cell = vec2<i32>(i32(floor(px)), i32(row));
         let near = 1.0 - smoothstep(0.25, 0.7, max(f.x, f.y));
         let h = (lattice_hash(cell) - 0.5) * variation * near;
@@ -1018,6 +1114,8 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
         let weather = (ship_noise(uv / 150.0, 20) - 0.5) * variation * 0.25;
         albedo = base * (1.0 + h * 0.35 + weather);
         rough = clamp(rough_in + h2 * 0.25, 0.02, 1.0);
+        between = albedo;
+        between_rough = rough;
         albedo = mix(albedo, second, seam);
         rough = mix(rough, min(rough_in + 0.15, 1.0), seam);
         cover = seam;
@@ -1041,7 +1139,7 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
         rough = clamp(rough_in + n * 0.2, 0.02, 1.0);
     }
     // 4 Smooth: the colour and roughness as they are.
-    return ShipLookAt(albedo, rough, cover);
+    return ShipLookAt(albedo, rough, cover, between, between_rough, second);
 }
 
 // TAA (renderer/taa.rs): how much a surface-class fragment covers the pixel as a BLENDED surface,
@@ -1089,7 +1187,7 @@ struct PlotSpot {
     cell: vec2<i32>,
     // How far across its design: along the axis from its street's wall, and round the ring.
     at: vec2<f32>,
-    // -1 where the design is turned over along the axis, else 1.
+    // -1 where the design stands half round, so both of those run the other way, else 1.
     turned: f32,
 }
 
@@ -1112,13 +1210,14 @@ fn plot_spot(uv: vec2<f32>) -> PlotSpot {
     if (across >= per || along >= 2.0 || col < 0.0 || row < 0.0 || col >= size.x || row >= size.y - 1.0) {
         return PlotSpot(vec2<i32>(0, -1), vec2<f32>(0.0), 1.0);
     }
-    let f = fract(along);
+    let f = vec2<f32>(fract(along), fract(across));
     let odd = along >= 1.0;
-    return PlotSpot(vec2<i32>(i32(col), i32(row)), vec2<f32>(select(f, 1.0 - f, odd), fract(across)), select(1.0, -1.0, odd));
+    return PlotSpot(vec2<i32>(i32(col), i32(row)), select(f, 1.0 - f, odd), select(1.0, -1.0, odd));
 }
 
 // How much of the pixel at `uv` a street's paving covers, on a spot that is on no cell (rung 3c): the
-// ways between the cells, all but the verge along one side of each. LOCKSTEP with `PlotFloor::paved`.
+// ways between the cells, all but the verges: along one side of a cross path and along both of a street round the
+// ring, which has homes on both. LOCKSTEP with `PlotFloor::paved`.
 fn plot_paved(uv: vec2<f32>, fw: vec2<f32>) -> f32 {
     let block = plot_head(0);
     let way = plot_head(1);
@@ -1127,10 +1226,11 @@ fn plot_paved(uv: vec2<f32>, fw: vec2<f32>) -> f32 {
     let a = uv.y - plot_head(6) - plot_head(5);
     let across = s - floor(s / block) * block - (block - way);
     let along = a - floor(a / pair) * pair - 2.0 * plot_head(3);
+    let verge = pair - 2.0 * plot_head(3) - plot_head(10);
     // The share of the pixel's own width between the two edges.
     let half_px = max(fw, vec2<f32>(1.0e-4)) * 0.5;
     let x = clamp((min(across + half_px.x, way) - max(across - half_px.x, way - plot_head(11))) / (2.0 * half_px.x), 0.0, 1.0);
-    let y = clamp((min(along + half_px.y, plot_head(10)) - max(along - half_px.y, 0.0)) / (2.0 * half_px.y), 0.0, 1.0);
+    let y = clamp((min(along + half_px.y, plot_head(10)) - max(along - half_px.y, verge)) / (2.0 * half_px.y), 0.0, 1.0);
     return 1.0 - (1.0 - x) * (1.0 - y);
 }
 
@@ -1189,22 +1289,24 @@ fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> S
     }
     let layer = i32(cell.x - 1u) * 3;
     // The picture's own steps a pixel: along first, then round.
-    let per_m = vec2<f32>(spot.turned / plot_head(3), 1.0 / plot_head(2));
+    let per_m = spot.turned / vec2<f32>(plot_head(3), plot_head(2));
     let gx = uv_dx.yx * per_m;
     let gy = uv_dy.yx * per_m;
     let c = textureSampleGrad(plot_pictures, albedo_sampler, spot.at, layer, gx, gy);
     let s = textureSampleGrad(plot_pictures, albedo_sampler, spot.at, layer + 1, gx, gy);
     let l = textureSampleGrad(plot_pictures, albedo_sampler, spot.at, layer + 2, gx, gy);
-    // Neighbours differ a little in tone, lighter or darker and warmer or cooler.
-    let tone = f32(cell.y) / 255.0 - 0.5;
-    let warm = fract(f32(cell.y) * 0.618034) - 0.5;
+    // Neighbours differ a little in tone, lighter or darker and warmer or cooler; but not near the eye,
+    // where the home itself stands in its own colours (plot_copies.rs `tint_at`, the same metres).
+    let far = clamp((dist - 130.0) / 170.0, 0.0, 1.0);
+    let tone = far * (f32(cell.y) / 255.0 - 0.5);
+    let warm = far * (fract(f32(cell.y) * 0.618034) - 0.5);
     let tint = (1.0 + 0.24 * tone) * vec3<f32>(1.0 + 0.10 * warm, 1.0, 1.0 - 0.10 * warm);
     out.albedo = c.rgb * c.rgb * tint;
     out.rough = max(s.b, 0.02);
     out.sky = c.a;
     out.light = l.rgb * l.rgb * tint;
     let lean = s.rg * 2.0 - 1.0;
-    out.lean = vec2<f32>(lean.y, lean.x * spot.turned);
+    out.lean = lean.yx * spot.turned;
     out.shown = shown;
     return out;
 }
@@ -1382,6 +1484,16 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // look's pattern at this point (`ship_look` above).
         // A see-through look (glass, its base alpha under 1, drawn in the transparent list) keeps
         // its frames solid.
+        // Glass has no metalness: there it says how thick the pane's bars are (`RoundBars::packed`).
+        let barred = material.base_color.a < 0.999 && material.params.x > 1000.0;
+        var frame = ShipFrameAt(vec3<f32>(0.0), 0.0);
+        if (barred) {
+            metallic = 0.0;
+            // The way uv.y grows along the glass (the cotangent frame, Schueler 2013).
+            let across = normalize(cross(wp_dy, normal) * uv_dx.y + cross(normal, wp_dx) * uv_dy.y);
+            let seat_m = f32(u32(material.params2.z) % 1000u) * 0.001;
+            frame = ship_frame_at(in.world_position, normal, view_dir, across, abs(uv_dx.y) + abs(uv_dy.y), material.params.x, seat_m);
+        }
         let look = ship_look(in.uv, uv_dx, uv_dy, material.base_color.rgb, material.params2, roughness);
         albedo = look.albedo;
         roughness = look.rough;
@@ -1389,7 +1501,21 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // the look's alpha is what they stop straight on.
         // (`pass` is a reserved word in WGSL: naming the value so rejected the whole megashader.)
         let through = ship_glass_pass(material.params2.x, abs(dot(normal, view_dir)));
-        out_alpha = mix(1.0 - (1.0 - material.base_color.a) * through, 1.0, look.cover);
+        let cover = 1.0 - (1.0 - look.cover) * (1.0 - frame.arch);
+        out_alpha = mix(1.0 - (1.0 - material.base_color.a) * through, 1.0, cover);
+        if (barred) {
+            // How much of what this pixel adds is bars: they cover `cover` of it whole, and the glass
+            // between them only as much as it stops. Their light is a round bar's (g_bar).
+            g_bar = cover / max(out_alpha, 1.0e-3);
+            g_bar_way = frame.way;
+            g_bar_colour = look.line;
+            albedo = look.between;
+            roughness = look.between_rough;
+        }
+        // Pattern 4, Smooth, has no lines: there they say how bright its strip of lamps is, and its beam.
+        if (material.params2.y > 0.0 && material.params2.x >= 4000.0 && material.params2.x < 5000.0) {
+            proc_emissive = proc_emissive + ship_strip(in.world_position, view_dir, material.params2.y, material.params2.z);
+        }
         if (material.params2.x >= 5000.0) {
             // Pattern 5, Homes: the ring's floor shows the homes too far away to be drawn.
             let home = ship_homes(in.uv, uv_dx, uv_dy, length(in.world_position - camera.view_pos.xyz));
@@ -1398,7 +1524,6 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             ao = ao * mix(1.0, home.sky, home.shown);
             // A picture already holds its own shade; paving does not (its sky is whole).
             g_pictured = home.shown * select(1.0, 0.0, home.paved);
-            g_floor_lift = RING_SLABS_M;
             // Its lamps burn day and night, as the near homes' do; by day the sunline drowns them.
             proc_emissive = proc_emissive + home.light * home.shown;
             // Its roofs lean as they do, on the floor's own two ways: uv.x runs round it and uv.y
@@ -2982,7 +3107,9 @@ fn fs_shadow(in: VertexOutput) {
     // correct: the Bayer thresholds are uniformly distributed, so a
     // half-faded caster occludes half its shadow texels either way and the
     // PCF filter resolves that to a half-strength shadow that fades with it.
-    let lod_fade = obj_lod_fade();
+    var lod_fade = obj_lod_fade();
+    // A distance from the eye (RenderObject::fade): its shadow is whole.
+    lod_fade = select(lod_fade, 0.0, lod_fade > 1.5);
     if (lod_fade != 0.0) {
         let px = vec2<u32>(u32(in.clip_position.x), u32(in.clip_position.y));
         let bx = px.x % 4u;

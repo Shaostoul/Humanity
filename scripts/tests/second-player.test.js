@@ -721,7 +721,7 @@ test("the build lines are logged in the patterns the rig reads", () => {
   emit({ type: "game_build_refused", req_id: 4, action: "build", reason: "not_allowed", why: "not_your_plot", message: "Wood Wall not built: this is someone else's plot." });
   emit({ type: "game_build_refused", req_id: 5, action: "unbuild", reason: "no_such_piece", message: "Piece not taken down: it is already gone." });
   emit({ type: "game_pieces", frame: "zone:commons", seq: 6, server_time: 1759680002, part: 1, parts: 1, pieces: [piece(11, { mine: true })] });
-  emit({ type: "game_frame_out_of_view", frame: "plot:p4" });
+  emit({ type: "game_view", gone: ["plot:p4"] });
   stop();
   emit({ type: "game_unbuilt", frame: "plot:p1", seq: 5, piece_id: 8 });
   const find = (re) => lines.map((l) => l.match(re)).filter(Boolean);

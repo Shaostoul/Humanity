@@ -27,6 +27,63 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, the ring's floor goes all the way round, and homes stand on both sides of a street (ship-generator.md 11.3)
+
+What a person sees: the streets and cross paths curve up and right round the ring, and can be walked. 112 homes can be lived in where
+it was 54: the homes on the far side of each street are the same home turned half round, facing yours across it. The dozen homes
+nearest to where you are have their rooms, lamps and gardens, and they change as you walk. The Dev mode's Plots list shows the
+twelve plots nearest yours, with a box to find any other. A server tells a person who joins only of the streets near them. In
+`data/ship/homes.ron`, `columns` says how many columns of homes are open, up to the whole ring, and each open cross path past Main
+Street is then a place called an Avenue. Updated in the commits: ship-generator.md, ship-homes-and-logistics.md section 10,
+FEATURES.md and the guide ship-and-home.md. Out of date: the Chinese for the new words (`ship_zones.avenue_n`,
+`construction.ship_tools.plots_find`, its hint and `plots_shown`). Not said anywhere for a new player yet: how to find an address on
+foot, with house numbers odd on one side of a street and even on the other.
+
+### 2026-12-23, the ship's spine and bow mast (ship-generator.md; master plan 1.26)
+
+What a person sees: overhead from every street a bright steel tube 300 m across runs down the middle of the ship, with the
+dark spokes and lifts that reach it. Ahead of the bow, past the glass front, a mast carries a large leaning mirror and ends in
+a glass ball, the observatory. Maps, Compare ships has a "Mast" button in its "Head" row. The mirror sends no light yet, the
+observatory cannot be reached, and nothing shows the rings turning round the still parts. Updated in the commits:
+ship-generator.md, home-grid.md, FEATURES.md and the story guide how_big_a_ring_can_be.md with its Library copy. Out of date:
+the Chinese for the 12 new words (`ship_gen.parts`' mast and observatory rows, `ship_gen.lineup.head_mast` and its hint,
+`ship_gen.refusals.mast_needs_a_spine`) and the spine's three. Nothing known in the help topics.
+
+### 2026-12-23, the pasture belt (ship-animals.md, rung 3)
+
+What a person sees: the last street's homes at one end of each ring are gone, and grass for the ring's sheep, goats and cows
+runs right round the ship there, fenced, with gates. No animal stands on it yet. The Colony page counts 33,154 homes and 68
+reactors where it said 34,110 and 70. Updated in the commit: ship-animals.md, ship-life-support.md, ship-lamps.md,
+ship-generator.md, home-grid.md, crowd-simulation.md, ore-to-parts.md, the master plan, the-mothership.md, FEATURES.md,
+STATUS.md, the guides ship-and-home.md, tuning-numbers.md and how_big_a_ring_can_be.md with their Library copies. Left as they
+were on purpose: sums dated before 2026-12-23, which are for 17,055 homes a ring. Out of date: nothing known in the help topics
+or the Chinese; no word on a screen changed.
+
+### 2026-12-24, the ship's evenings, its roof far off, and how far its homes are drawn (ship-lamps.md, ship-generator.md 11)
+
+What a person sees: after dark, lamps stand along every street and Main Street, and a home far down a street shows which of its rooms
+are lit. The bars of the glass roof go on right round the ring where they used to stop part of the way. Settings, Graphics has "How far
+ship detail is drawn", which says how many metres off the homes and their trees are still built in 3D. The Dev mode can stand the ship "Between
+the stars", with no sun outside and lamps under the roof's bars shining straight down. The lamps' places, colours and strength are in
+`data/ship/street_lamps.ron` and `data/ship/lamps.ron`. Out of date: the Chinese for the new words (`ship_detail`, its hint, `ship_detail_now`
+and `ship_detail_off`, and the `stands` words). The guide ship-and-home.md does not name `street_lamps.ron` yet. What each costs a frame goes into
+FEATURES.md and the design documents with this step's own commits.
+
+### 2026-12-24, a home's name and address count outward from Main Street (ship-homes-and-logistics.md section 10)
+
+What a person sees: the home across Main Street from 1 Street 17 is 3 Street 17, where it was 503. The two sides of Main Street take turns,
+so the numbers stay small near the middle and no address moves when more of the ring opens or the ring changes size. Which of the model houses
+stands on a plot goes by its name, so some homes across Main Street are other houses than before. Updated in the commits: the
+design documents, the website's map files and shared-building.md. Nothing known out of date in the guides or the Chinese.
+
+### 2026-12-23, HumanityOS finds its files whoever starts it (BUG-725, config-and-data-folders.md)
+
+What a person sees: started from the tray, at sign-in or from a shortcut, HumanityOS now has every level in Settings > Graphics
+and reads every file in its data folder, edits included. A choice in the settings is never replaced by itself: a level this
+version does not know is drawn as the usual one and stays chosen. Whoever had clothes, mirrors, shadows, bounced light or
+furniture detail lowered by v0.1598.0 or before chooses it once more. Out of date: nothing known; a line in the guides about
+modding that says to start the app from its own folder can go, if there is one.
+
 ### 2026-12-23, the page's tabs, the bell and the language button in the top bar
 
 What a person sees, with the four corners, in the app and on the website: pages that share a button (Profile and Wallet;
@@ -118,6 +175,20 @@ ship-homes-and-logistics.md (question 19), tor-onion-service.md, storage.md, FEA
 Out of date: `docs/admin/SELF-HOSTING.md` and the server guides name none of these settings; the play guides do not
 say that there is a line, nor that a home can go to somebody else after a month away.
 
+### 2026-12-23, Everything at its best, and new packs by themselves (graphics-settings.md)
+
+Settings > Graphics > Presets has a third button that stays chosen and takes the highest level of every
+setting at each start, with the rows a person holds back listed under it, and a switch, "Download new packs
+as they come", for our own clothes, furniture, instruments, sky and map packs. Left out of date:
+
+- `data/help/topics.json`: the Settings help, if it names the presets (what the third one does, and that
+  nothing that blurs is ever turned on by it);
+- `docs/user/creating/`: the list of data files a person can edit (`data/gui/graphics_presets.json`, where
+  `"highest"` may stand in place of a value, and `data/gui/new_packs.ron`);
+- the glossary, if "pack" is not in it;
+- the Chinese of the new preset (`data/i18n/zh/gui/graphics_presets.json`) and of `graphics.best*`,
+  `graphics.new_packs*` and `new_packs.*` in `data/i18n/zh.json`.
+
 ### 2026-12-23, HumanityOS can go back to the version before (BUG-713 to BUG-715, updater.md)
 
 What a person sees: an update is started once before it takes its place, and one that does not run on this computer never
@@ -137,6 +208,11 @@ never takes health or kills anybody: too many blows and you rest for half a minu
 anybody joins, and in a server's Combat world the word COMBAT is on the screen. In a trade, what the other person offers now
 says how worn it is, its grade, and for food whether it is safe. After they change their offer, Confirm waits three seconds. On
 the website a trade is asked for, answered, watched and cancelled; what you offer is chosen, and confirmed, in the game.
+On a server people can now strike each other, with what they hold, an ability or the yard gun aimed by hand: it hurts in Combat, friend
+or not, and in Peaceful it is only seen. Nobody can be hurt by another person at a home, whosever it is, nor for ten seconds after
+they come in, come back or wake up. A server's card asks for its rules again every half minute while it is open.
+Planned in the same days and not built: giving and dropping things, borrowing a downed friend's gear in Combat (game-modes.md 7.6 to
+7.8), stairs, walls and ceilings for creatures (crowd-navigation.md 3.6 to 3.8), and drills (drills.md).
 What an owner sees: the same choice above the presets under Server Settings, ADMIN, Gameplay rules (and in the web chat's Game
 Admin window). On a Peaceful server "Make a hole in the ship" is refused, and open holes close.
 Updated in the commit: game-modes.md, server-rules.md, death-and-your-pack.md, alien-invasions.md, creatures-and-combat.md,

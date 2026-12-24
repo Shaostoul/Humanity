@@ -80,6 +80,8 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     ("85-room-gi.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/85-room-gi.wgsl"))),
     // A model's own metal and gloss (material type 30, 2026-12-22): what it reflects of its room.
     ("86-shiny.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/86-shiny.wgsl"))),
+    // The streets' lamps on a ring of the world ship (2026-12-23): which stand near a spot, and their light.
+    ("87-street-lamps.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-street-lamps.wgsl"))),
     ("90-fragment-main.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"))),
     // The fullscreen ADDITIVE emission pass (aurora, 2026-09-27): light that
     // lives above the cloud deck, drawn after the composite. A pass entry

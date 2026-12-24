@@ -31,7 +31,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     {
         let p = state.camera.position;
         let feet = Vec3::new(p.x, p.y - state.controller.eye_height(), p.z);
-        let riding = match state.gui_state.build.ship_structure.as_ref() {
+        let riding = match state.gui_state.build.ship_zones() {
             Some(ship) => crate::engine::footing::elevator_tick(ship, &mut state.elevator_state, feet, lift_press, dt),
             None => false,
         };
@@ -62,7 +62,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         let p = state.camera.position;
         let footing = crate::engine::footing::Footing {
             rooms: &state.gui_state.world.room_bounds,
-            ship: state.gui_state.build.ship_structure.as_ref(),
+            ship: state.gui_state.build.ship_zones(),
             cars: &state.elevator_state,
             built: &built_aboard,
         };
@@ -97,7 +97,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // v0.754: EVERY zone's ladders, at world positions; since ship homes
         // increment 7 the one whose span holds the feet (engine/footing.rs).
         let p = state.camera.position;
-        let zone = state.gui_state.build.ship_structure.as_ref().and_then(|ship| crate::engine::footing::ladder_at(ship, p));
+        let zone = state.gui_state.build.ship_zones().and_then(|ship| crate::engine::footing::ladder_at(ship, p));
         state.controller.set_climb_zone(zone);
     } else {
         state.controller.set_climb_zone(None);
@@ -121,13 +121,13 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         let gates = if state.gui_state.build.construction_active {
             Vec::new()
         } else {
-            let mut gates = crate::engine::footing::shut_gates(state.gui_state.build.ship_structure.as_ref(), &state.elevator_state, state.controller.on_ladder(prev_cam_pos.y));
+            let mut gates = crate::engine::footing::shut_gates(state.gui_state.build.ship_zones(), &state.elevator_state, state.controller.on_ladder(prev_cam_pos.y));
             gates.extend(crate::engine::trams::walls(state));
             gates
         };
         let footing = crate::engine::footing::Footing {
             rooms: &state.gui_state.world.room_bounds,
-            ship: state.gui_state.build.ship_structure.as_ref(),
+            ship: state.gui_state.build.ship_zones(),
             cars: &state.elevator_state,
             built: &built_aboard,
         };

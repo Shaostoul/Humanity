@@ -90,10 +90,10 @@ pub(crate) fn held_answer_of(starts: &Starts, start: &str, plot: &str) -> HomeAn
     }
 }
 
-/// A server's answer to someone who lives in its default start's home on p2 (a Homestead since
+/// A server's answer to someone who lives in its default start's home on r0-30-0 (a Homestead since
 /// 2026-12-18; a Cabin on c2 before).
 pub(crate) fn held_answer(starts: &Starts) -> HomeAnswer {
-    held_answer_of(starts, &starts.default_start().id.clone(), "p2")
+    held_answer_of(starts, &starts.default_start().id.clone(), "r0-30-0")
 }
 
 /// Your own home, a homestead for one person: the live save until anything sets another.
@@ -101,7 +101,7 @@ fn offline_homestead() -> ActiveHome {
     ActiveHome::offline()
 }
 
-/// A server's save in which you live in its home of `start` on p2, just you.
+/// A server's save in which you live in its home of `start` on r0-30-0, just you.
 pub(crate) fn server_home(start: &str) -> ActiveHome {
     let server = "https://ship.example".to_string();
     let slot = SaveSlot::Server { server: server.clone(), identity: "ab".repeat(32) };
@@ -112,7 +112,7 @@ pub(crate) fn server_home(start: &str) -> ActiveHome {
         start: start.into(),
         household: "solo".into(),
         server,
-        ship_place: Some(ShipPlace { ship_id: ship.id.clone(), ship_hash: "a-hash".into(), plot: "p2".into() }),
+        ship_place: Some(ShipPlace { ship_id: ship.id.clone(), ship_hash: "a-hash".into(), plot: "r0-30-0".into() }),
     }
 }
 
@@ -365,12 +365,12 @@ fn where_you_live_in_words() {
         Vec::<String>::new(),
         "a cottage has one household, so no choice of one"
     );
-    let held = held_answer_of(&starts, "cottage", "p2");
+    let held = held_answer_of(&starts, "cottage", "r0-30-0");
     let out = frame(&ctx, Vec::new(), &mut |ui| {
         draw_server(ui, &theme, &starts, Some(&held), false);
     });
     let note = "On a server you start fresh: only your name and look come with you. Your home there is kept on this computer.";
-    assert_eq!(missing(&out, &["Where you live here: a Cottage, p2.", cottage.sentence.as_str(), note]), Vec::<String>::new());
+    assert_eq!(missing(&out, &["Where you live here: a Cottage, 1 Street 16.", cottage.sentence.as_str(), note]), Vec::<String>::new());
     assert_eq!(present(&out, &["You have no home on this server yet.", "Choose", "Choose where you live"]), Vec::<String>::new());
 
     // ── A guest on a server ──

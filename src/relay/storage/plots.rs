@@ -1,10 +1,10 @@
 //! Who holds which plot of the ship (increment 1b of
 //! docs/design/ship-homes-and-logistics.md, section 5.10).
 //!
-//! A PLOT is where one household's home goes on the mothership. Its geometry
-//! (origin, size, door) lives in data, in the ship file
-//! (data/blueprints/ship_structure.ron), never here: one source of truth, the
-//! same file every client draws from. This table holds ownership only:
+//! A PLOT is where one household's home goes on the mothership: a cell of the ring,
+//! named by it (`r0-32-0`, crates/humanity-ship/src/home_cells.rs `PlotKey`). Where it stands
+//! comes from the ship the server and every client generate from data/ship/, never
+//! from here. This table holds ownership only:
 //!
 //! ```text
 //! game_plots (world_id, plot_id, owner_did, assigned_at, last_here_day)
@@ -12,20 +12,22 @@
 //!   UNIQUE      (world_id, owner_did) one plot per player
 //! ```
 //!
-//! `world_id` is the ship's id from the ship file, so a later fleet of ships
+//! `world_id` is the ship's id (data/ship/drums.ron), so a later fleet of ships
 //! keeps one row set per ship. `owner_did` is the player's `did:hum:` (from
 //! their Dilithium key), so a plot follows the person, not a socket.
 //!
 //! The two constraints are what make sharing impossible rather than unlikely:
 //! two joins at the same moment can never both hold one plot (the primary
 //! key), and one player can never hold two (the unique pair). Every claim also
-//! runs on the single writer connection, inside one transaction.
+//! runs on the single writer connection, inside one transaction, which reads who
+//! holds what once: a claim costs the same however full the ship is.
 //!
 //! Privacy (design section 5.10): the owner is used for the claim only. No
 //! endpoint lists who lives where.
 
 use super::{homes_away::today, now_millis, Storage};
-use rusqlite::{params, OptionalExtension};
+use rusqlite::{params, Connection, OptionalExtension};
+use std::collections::HashSet;
 
 /// The id a plot is held under: the player's `did:hum:` from their Dilithium key (hex),
 /// so a plot follows the person. Hex in either case reads as the same key (a key pasted in
@@ -37,6 +39,13 @@ pub fn plot_owner_id(key: &str) -> String {
         Ok(bytes) if !bytes.is_empty() => humanity_protocol::did::did_for_pubkey(&bytes),
         _ => format!("key:{key}"),
     }
+}
+
+/// Every plot of `world` somebody holds.
+fn held_on(conn: &Connection, world: &str) -> Result<HashSet<String>, rusqlite::Error> {
+    let mut stmt = conn.prepare("SELECT plot_id FROM game_plots WHERE world_id = ?1")?;
+    let rows = stmt.query_map(params![world], |r| r.get::<_, String>(0))?;
+    rows.collect()
 }
 
 impl Storage {
@@ -52,7 +61,7 @@ impl Storage {
     /// cabin never gives up the homestead you live on. Moving to another kind
     /// is not built (question 2 of that plan).
     ///
-    /// A held row whose plot is no longer in `all` (it left the ship file)
+    /// A held row whose plot is no longer in `all` (it left the ship)
     /// is dropped and the player claims afresh, so the data stays the one
     /// source of truth for which plots exist.
     pub fn claim_plot(&self, world: &str, owner: &str, all: &[&str], free_order: &[&str]) -> Result<Option<String>, rusqlite::Error> {
@@ -75,19 +84,13 @@ impl Storage {
                     params![world, owner],
                 )?;
             }
-            let now = now_millis() as i64;
-            let mut claimed = None;
-            for id in free_order {
-                // OR IGNORE: a plot someone holds is skipped by the primary key.
-                let n = tx.execute(
-                    "INSERT OR IGNORE INTO game_plots (world_id, plot_id, owner_did, assigned_at, last_here_day)
-                     VALUES (?1, ?2, ?3, ?4, ?5)",
-                    params![world, id, owner, now, today()],
+            let taken = held_on(&tx, world)?;
+            let claimed = free_order.iter().find(|id| !taken.contains(**id)).map(|id| id.to_string());
+            if let Some(id) = &claimed {
+                tx.execute(
+                    "INSERT INTO game_plots (world_id, plot_id, owner_did, assigned_at, last_here_day) VALUES (?1, ?2, ?3, ?4, ?5)",
+                    params![world, id, owner, now_millis() as i64, today()],
                 )?;
-                if n == 1 {
-                    claimed = Some(id.to_string());
-                    break;
-                }
             }
             tx.commit()?;
             Ok(claimed)
@@ -111,12 +114,8 @@ impl Storage {
     /// How many of `ids` nobody holds on `world`: a count, never who holds the others (design
     /// section 5.10, and plan 3.11 of increment 6: "the free counts are counts").
     pub fn free_of(&self, world: &str, ids: &[&str]) -> Result<u32, rusqlite::Error> {
-        let held: std::collections::HashSet<String> = self.with_conn(|conn| {
-            let mut stmt = conn.prepare("SELECT plot_id FROM game_plots WHERE world_id = ?1")?;
-            let rows = stmt.query_map(params![world], |r| r.get::<_, String>(0))?;
-            rows.collect::<Result<_, _>>()
-        })?;
-        let unique: std::collections::HashSet<&str> = ids.iter().copied().collect();
+        let held = self.with_conn(|conn| held_on(conn, world))?;
+        let unique: HashSet<&str> = ids.iter().copied().collect();
         Ok(unique.iter().filter(|id| !held.contains(**id)).count() as u32)
     }
 
@@ -184,25 +183,25 @@ mod tests {
         Storage::open_temp(&format!("plots_store_{tag}"))
     }
 
-    const PLOTS: [&str; 2] = ["p1", "p2"];
+    const PLOTS: [&str; 2] = ["r0-32-0", "r0-30-0"];
 
     #[test]
     fn claims_in_order_keeps_what_it_gave_and_fills_up() {
         let db = temp_db("order");
-        assert_eq!(db.claim_plot("ship", "did:hum:a", &PLOTS, &PLOTS).unwrap().as_deref(), Some("p1"));
-        assert_eq!(db.claim_plot("ship", "did:hum:b", &PLOTS, &PLOTS).unwrap().as_deref(), Some("p2"));
+        assert_eq!(db.claim_plot("ship", "did:hum:a", &PLOTS, &PLOTS).unwrap().as_deref(), Some("r0-32-0"));
+        assert_eq!(db.claim_plot("ship", "did:hum:b", &PLOTS, &PLOTS).unwrap().as_deref(), Some("r0-30-0"));
         // Asked again, each keeps their own.
-        assert_eq!(db.claim_plot("ship", "did:hum:b", &PLOTS, &PLOTS).unwrap().as_deref(), Some("p2"));
-        assert_eq!(db.claim_plot("ship", "did:hum:a", &PLOTS, &PLOTS).unwrap().as_deref(), Some("p1"));
+        assert_eq!(db.claim_plot("ship", "did:hum:b", &PLOTS, &PLOTS).unwrap().as_deref(), Some("r0-30-0"));
+        assert_eq!(db.claim_plot("ship", "did:hum:a", &PLOTS, &PLOTS).unwrap().as_deref(), Some("r0-32-0"));
         // A third player: the ship is full.
         assert_eq!(db.claim_plot("ship", "did:hum:c", &PLOTS, &PLOTS).unwrap(), None);
         // A freed plot goes to the next who asks; releasing names what was freed,
         // and releasing again frees nothing.
-        assert_eq!(db.release_plot("ship", "did:hum:a").unwrap().as_deref(), Some("p1"));
+        assert_eq!(db.release_plot("ship", "did:hum:a").unwrap().as_deref(), Some("r0-32-0"));
         assert_eq!(db.release_plot("ship", "did:hum:a").unwrap(), None);
-        assert_eq!(db.claim_plot("ship", "did:hum:c", &PLOTS, &PLOTS).unwrap().as_deref(), Some("p1"));
+        assert_eq!(db.claim_plot("ship", "did:hum:c", &PLOTS, &PLOTS).unwrap().as_deref(), Some("r0-32-0"));
         // Another ship is another row set.
-        assert_eq!(db.claim_plot("other", "did:hum:a", &PLOTS, &PLOTS).unwrap().as_deref(), Some("p1"));
+        assert_eq!(db.claim_plot("other", "did:hum:a", &PLOTS, &PLOTS).unwrap().as_deref(), Some("r0-32-0"));
     }
 
     /// A plot that left the ship file no longer holds anyone: its row is
@@ -210,8 +209,8 @@ mod tests {
     #[test]
     fn a_plot_that_left_the_ship_file_is_dropped() {
         let db = temp_db("left");
-        assert_eq!(db.claim_plot("ship", "did:hum:a", &PLOTS, &PLOTS).unwrap().as_deref(), Some("p1"));
-        assert_eq!(db.claim_plot("ship", "did:hum:a", &["p2", "p3"], &["p2", "p3"]).unwrap().as_deref(), Some("p2"));
+        assert_eq!(db.claim_plot("ship", "did:hum:a", &PLOTS, &PLOTS).unwrap().as_deref(), Some("r0-32-0"));
+        assert_eq!(db.claim_plot("ship", "did:hum:a", &["r0-30-0", "r0-38-0"], &["r0-30-0", "r0-38-0"]).unwrap().as_deref(), Some("r0-30-0"));
         let rows: i64 = db
             .with_conn(|c| c.query_row("SELECT COUNT(*) FROM game_plots WHERE owner_did = 'did:hum:a'", [], |r| r.get(0)))
             .unwrap();
@@ -234,49 +233,49 @@ mod tests {
                 )
             })
         };
-        insert("p1", "did:hum:a").expect("the first claim");
-        assert!(insert("p1", "did:hum:b").is_err(), "a plot already held is refused by the table");
-        assert!(insert("p2", "did:hum:a").is_err(), "a second plot for one player is refused by the table");
+        insert("r0-32-0", "did:hum:a").expect("the first claim");
+        assert!(insert("r0-32-0", "did:hum:b").is_err(), "a plot already held is refused by the table");
+        assert!(insert("r0-30-0", "did:hum:a").is_err(), "a second plot for one player is refused by the table");
     }
 
     /// The ship of these tests: two homesteads and three cabins, in the ship file's order.
-    const SHIP: [&str; 5] = ["p1", "p2", "c1", "c2", "c3"];
-    const HOMESTEADS: [&str; 2] = ["p1", "p2"];
+    const SHIP: [&str; 5] = ["r0-32-0", "r0-30-0", "c1", "c2", "c3"];
+    const HOMESTEADS: [&str; 2] = ["r0-32-0", "r0-30-0"];
     const CABINS: [&str; 3] = ["c1", "c2", "c3"];
 
     /// ASKING FOR A CABIN NEVER GIVES UP THE HOMESTEAD YOU HOLD (ship homes increment 6, plan
-    /// 3.5, and section 7's "never cut: keeping a held plot whatever is asked"). Ann holds p2;
-    /// her join asks for a cabin and is answered p2, her row unchanged, and no cabin is taken for
-    /// her. Bo, holding nothing, asking for a cabin, gets the first cabin though p1 is free; Cy,
-    /// asking for a homestead, gets p1. A plot that left the ship file still goes (it is not in
+    /// 3.5, and section 7's "never cut: keeping a held plot whatever is asked"). Ann holds r0-30-0;
+    /// her join asks for a cabin and is answered r0-30-0, her row unchanged, and no cabin is taken for
+    /// her. Bo, holding nothing, asking for a cabin, gets the first cabin though r0-32-0 is free; Cy,
+    /// asking for a homestead, gets r0-32-0. A plot that left the ship file still goes (it is not in
     /// `all`), and a claim then looks only among the kind asked for.
     ///
     /// Seen red 2026-10-12 with the keep checking `free_order` instead of `all` (the kind's ids
     /// as the only list): "assertion `left == right` failed: Ann's homestead p2 was given up when
-    /// she asked for a cabin / left: Some(\"c1\") / right: Some(\"p2\")".
+    /// she asked for a cabin / left: Some(\"c1\") / right: Some(\"r0-30-0\")".
     #[test]
     fn a_held_plot_is_kept_whatever_kind_is_asked() {
         let db = temp_db("kept_any_kind");
         let (ann, bo, cy) = ("did:hum:ann", "did:hum:bo", "did:hum:cy");
-        db.with_conn(|c| c.execute("INSERT INTO game_plots (world_id, plot_id, owner_did, assigned_at) VALUES ('ship', 'p2', ?1, 0)", params![ann]))
-            .expect("Ann holds p2");
+        db.with_conn(|c| c.execute("INSERT INTO game_plots (world_id, plot_id, owner_did, assigned_at) VALUES ('ship', 'r0-30-0', ?1, 0)", params![ann]))
+            .expect("Ann holds r0-30-0");
         assert_eq!(
             db.claim_plot("ship", ann, &SHIP, &CABINS).unwrap().as_deref(),
-            Some("p2"),
-            "Ann's homestead p2 was given up when she asked for a cabin"
+            Some("r0-30-0"),
+            "Ann's homestead r0-30-0 was given up when she asked for a cabin"
         );
-        assert_eq!(db.held_by("ship", ann).unwrap().as_deref(), Some("p2"), "her row is unchanged");
+        assert_eq!(db.held_by("ship", ann).unwrap().as_deref(), Some("r0-30-0"), "her row is unchanged");
         assert_eq!(db.free_of("ship", &CABINS).unwrap(), 3, "no cabin was taken for her");
-        assert_eq!(db.claim_plot("ship", bo, &SHIP, &CABINS).unwrap().as_deref(), Some("c1"), "Bo asks for a cabin: the first cabin, though p1 is free");
-        assert_eq!(db.claim_plot("ship", cy, &SHIP, &HOMESTEADS).unwrap().as_deref(), Some("p1"), "Cy asks for a homestead: p1");
+        assert_eq!(db.claim_plot("ship", bo, &SHIP, &CABINS).unwrap().as_deref(), Some("c1"), "Bo asks for a cabin: the first cabin, though r0-32-0 is free");
+        assert_eq!(db.claim_plot("ship", cy, &SHIP, &HOMESTEADS).unwrap().as_deref(), Some("r0-32-0"), "Cy asks for a homestead: r0-32-0");
         assert_eq!(db.claim_plot("ship", bo, &SHIP, &HOMESTEADS).unwrap().as_deref(), Some("c1"), "Bo asking for a homestead keeps his cabin");
         // Every homestead is held now: one more asking for a homestead is a guest, and nothing of
         // another kind is handed out in its place.
         assert_eq!(db.claim_plot("ship", "did:hum:dee", &SHIP, &HOMESTEADS).unwrap(), None, "no homestead free: a guest");
         assert_eq!(db.held_by("ship", "did:hum:dee").unwrap(), None);
         // A plot that left the ship file is let go, and the claim looks among the kind asked for.
-        assert_eq!(db.claim_plot("ship", ann, &["p1", "c1", "c2", "c3"], &CABINS).unwrap().as_deref(), Some("c2"), "p2 left the ship: Ann gets a cabin");
-        assert_eq!(db.plot_holder("ship", "p2").unwrap(), None, "and her old row went");
+        assert_eq!(db.claim_plot("ship", ann, &["r0-32-0", "c1", "c2", "c3"], &CABINS).unwrap().as_deref(), Some("c2"), "r0-30-0 left the ship: Ann gets a cabin");
+        assert_eq!(db.plot_holder("ship", "r0-30-0").unwrap(), None, "and her old row went");
     }
 
     /// THE FREE COUNTS COUNT ONLY PLOTS NOBODY HOLDS, on this ship, among the ids asked about: a

@@ -889,6 +889,11 @@ each person, worked out from the runs at 50 and 200) and 850 KB for the others t
 The key is 3.9 KB of each. The short id of section 19 in its place, and the whole key asked for when somebody is opened,
 would make 1,800 KB about 260. **Next**, once this work is on main, as main has changed the same messages meanwhile.
 
+**On the ring** the floor's numbers run half way round each way and then start again (`humanity_core::round_the_ring`), some
+14,364 m on the shipped ship. A packed place says only where in a stretch of 1,024 m it is, so every message of movement
+begins with how far it is right round, and places are packed counting on from it: two people a step apart over that line are read a
+step apart, and are as near as they are when the relay chooses whom to send how often.
+
 One thing changes that nobody sees: people farther off are drawn a little later (0.13 s in the middle distance, 0.6 s
 beyond), so that there is always a next place to go to. The server judges hits by where people really are.
 
@@ -1096,6 +1101,7 @@ reader in it was a fast one, on the same machine.
 | Crew | 5 | at most 2 |
 | The building check, 200 / 400 | 40 / 80, all in the same instant every 5 s | 0.2 |
 | Somebody comes into view of 200 others | 200 | 1 |
+| Your own buildings coming into view as you walk | up to 100 a move with 12 columns of homes open | 1 a move (`game_view`, Colony, 2026-12-24) |
 | **Together, 200 / 400** | **about 3,050 / 6,100** | **about 33, whatever the crowd** |
 | **256 messages are** | **0.08 s / 0.04 s** | **about 8 s** |
 

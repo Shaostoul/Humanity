@@ -105,10 +105,15 @@
         // that, so the paint is 4.4%. It was 2.4% with no shine until then, and a column in the shade
         // was a black strip with no shape.
         (material: "dark_bronze_steel", pattern: Smooth, colour: (64, 58, 52), roughness: 0.5),
+        // The roof's round bars: the same steel, with a strip of lamps under each. By a star the lamps are off. Between two
+        // stars they make the day, and each is seen to shine only from right underneath (lamps.ron's `beam_deg`).
+        (material: "roof_bar_steel", pattern: Smooth, colour: (64, 58, 52), roughness: 0.5, lamps: true),
         // The glass front wall facing the open bow (master plan 1.21): the roof's panes, their lines
         // up the wall 16 cm wide where its 15 cm bars stand, one every 2 m round.
         (material: "glass_front", pattern: Grid, colour: (22, 34, 40), second: Some((64, 58, 52)), roughness: 0.05, size_m: (3.0, 2.0), line_mm: (20, 160), variation: 0.05, alpha: 0.05, surfaces: 4, coated: true),
-        // The promenade along it: the streets' concrete, laid as 1 m slabs.
+        // The observatory's ball: the roof's panes and coatings, its bars drawn as bars, so no lines.
+        (material: "glass_dome", pattern: Smooth, colour: (22, 34, 40), roughness: 0.05, variation: 0.05, alpha: 0.05, surfaces: 4, coated: true),
+        // The promenade along the front wall: the streets' concrete, laid as 1 m slabs.
         (material: "paving", pattern: Grid, colour: (164, 163, 158), second: Some((118, 117, 112)), roughness: 0.85, size_m: (1.0, 1.0), line_mm: (8, 8), variation: 0.25),
         // The ground: grass and soil over the deck's plate, in patches up to 30 m.
         (material: "soil_on_steel_deck", pattern: Mottle, colour: (74, 104, 48), second: Some((104, 84, 60)), roughness: 0.9, size_m: (30.0, 0.0), variation: 0.6),
@@ -139,7 +144,14 @@
         (material: "water_and_tanks", pattern: Plates, colour: (108, 124, 134), second: Some((80, 92, 100)), roughness: 0.6, size_m: (10.0, 2.5), line_mm: (10, 10), variation: 0.3),
         // Radiators: white heat-rejection panels.
         (material: "radiator_panel", pattern: Grid, colour: (232, 232, 226), second: Some((176, 178, 176)), roughness: 0.5, size_m: (3.0, 1.5), line_mm: (20, 20), variation: 0.1),
-        // Everything else (frames, spokes, the hub, the bearing, ribs, rails): painted steel.
+        // The spine's skin: polished steel plates with a silvered face, a mirror for the light sent
+        // down the axis (master plan 1.26). Silver sends back about 95% of what falls on it; the
+        // roughness is judgement, what plates 6 m long are out of true by.
+        (material: "mirror_steel", pattern: Plates, colour: (246, 244, 240), second: Some((120, 122, 126)), roughness: 0.18, metallic: 1.0, size_m: (6.0, 3.0), line_mm: (10, 10), variation: 0.05),
+        // The mast's turning mirror: silvered facets, each turned to its own piece of the film (master
+        // plan 1.26). The facets' size is judgement.
+        (material: "silver_mirror", pattern: Grid, colour: (246, 244, 240), second: Some((40, 42, 46)), roughness: 0.03, metallic: 1.0, size_m: (10.0, 10.0), line_mm: (50, 50), variation: 0.03),
+        // Everything else (frames, the hub, the bearing, ribs, rails): painted steel.
         (material: "steel_panel", pattern: Plates, colour: (138, 140, 144), second: Some((100, 102, 106)), roughness: 0.6, size_m: (6.0, 2.0), line_mm: (10, 10), variation: 0.3),
 
         // THE HOMES' WALLS, ROOFS AND FENCES (data/homes/finishes.ron names them, 2026-12-22). Their

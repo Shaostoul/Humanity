@@ -8,8 +8,8 @@
 //!   one for each person who asks.
 //! - A holder is here on any signed sign-in to this server ([`holder_here`]), and all the while they stay connected
 //!   ([`run`]). Nobody who stands in the shared world loses a home.
-//! - What stood on the plot is packed for them, whoever built it, and put back, all at once, when they have a home of
-//!   that kind again with nothing on it ([`settle`]); what does not fit there stays packed. An admin's release and an erased account take it down for good, as before.
+//! - What stood on the plot is packed for them, whoever built it, and put back when they have a home of that kind again
+//!   ([`settle`]); what does not fit there stays packed until it does. An admin's release and an erased account take it down for good, as before.
 //! - Whoever comes back is told in one sentence ([`HomeWent`], in the welcome and in `game_home`); their own game
 //!   says it in their language. Each server judges for itself: no other server is asked or told.
 //!

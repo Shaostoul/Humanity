@@ -21,7 +21,7 @@
 
 use crate::gui::screen_tuning::SizeTuning;
 use super::{QuadGeom, ScreenQuad};
-use crate::engine::state::{EngineState, ObjectGrab};
+use crate::engine::state::{EngineState, HomeFrame, ObjectGrab};
 use glam::{Mat4, Vec2, Vec3};
 
 /// Which handle of a screen a build-mode press is on.
@@ -122,6 +122,8 @@ pub struct ScreenGrab {
     pub start_hit: Vec2,
     /// The instance's offset when the grab started (zone-local metres, `MachineInstance::offset`).
     pub start_offset: (f32, f32, f32),
+    /// Its home stands turned half round, and its offsets with it (`ZoneRect::half_turn`).
+    pub half_turn: bool,
     /// The def's body size, the screen's face and its bezel: what turns a picture size back into
     /// a body (`humanity_ship::machines::body_size_for_display`).
     pub def_size: (f32, f32, f32),
@@ -144,7 +146,8 @@ pub fn drag(g: &ScreenGrab, hit: Vec2, keep_aspect: bool, grid: Option<f32>, siz
     let (w0, h0) = (f.w.max(1.0e-3), f.h.max(1.0e-3));
     let mut d = hit - g.start_hit;
     let snap = |v: f32| grid.filter(|s| *s > 0.0).map_or(v, |s| (v / s).round() * s);
-    let add = |o: (f32, f32, f32), v: Vec3| (o.0 + v.x, o.1 + v.y, o.2 + v.z);
+    let way = if g.half_turn { -1.0 } else { 1.0 };
+    let add = |o: (f32, f32, f32), v: Vec3| (o.0 + v.x * way, o.1 + v.y, o.2 + v.z * way);
     match g.handle {
         Handle::Cog => DragOut { display: (w0, h0), offset: g.start_offset },
         Handle::Move => {
@@ -193,10 +196,10 @@ pub fn drag(g: &ScreenGrab, hit: Vec2, keep_aspect: bool, grid: Option<f32>, siz
 }
 
 /// The screen quad (world frame) under a ray, nearest first: (quad index, u, v, distance).
-fn screen_under(quads: &[ScreenQuad], so: Vec3, eye: Vec3, dir: Vec3) -> Option<(usize, f32, f32, f32)> {
+fn screen_under(quads: &[ScreenQuad], home: &HomeFrame, eye: Vec3, dir: Vec3) -> Option<(usize, f32, f32, f32)> {
     let mut best: Option<(usize, f32, f32, f32)> = None;
     for (i, q) in quads.iter().enumerate() {
-        let g = QuadGeom { origin: q.geom.origin + so, ..q.geom };
+        let g = q.geom.drawn(home);
         if let Some((u, v, t)) = super::ray_hit_uv(eye, dir, &g) {
             if best.map_or(true, |b| t < b.3) {
                 best = Some((i, u, v, t));
@@ -224,6 +227,7 @@ fn grab_for(state: &EngineState, q: &ScreenQuad, handle: Handle, hit: Vec2, fram
         frame,
         start_hit: hit,
         start_offset: inst.offset,
+        half_turn: crate::engine::editor::machine_zone(state, &inst.zone).is_some_and(|z| z.half_turn),
         def_size: def.size,
         face: sd.face.clone(),
         bezel: sd.bezel_m,
@@ -236,19 +240,19 @@ fn grab_for(state: &EngineState, q: &ScreenQuad, handle: Handle, hit: Vec2, fram
 /// press. A screen the person may not edit (a ship machine outside the Dev mode) is not offered.
 pub(crate) fn try_pick(state: &mut EngineState) -> bool {
     let (eye, dir) = cursor_ray(state);
-    let Some((qi, u, v, _)) = screen_under(&state.screens.quads, state.station_off, eye, dir) else { return false };
+    let home = state.home_frame();
+    let Some((qi, u, v, _)) = screen_under(&state.screens.quads, &home, eye, dir) else { return false };
     let q = state.screens.quads[qi].clone();
     // Only on the storey being edited, as every editor pick (a screen upstairs seen through a
     // stairwell is not grabbed).
-    let centre_y = (q.geom.origin + (q.geom.u_axis + q.geom.v_axis) * 0.5).y + state.station_off.y;
-    if !crate::engine::editor::in_storey_band(crate::engine::editor::storey_pick_band(state), centre_y) {
+    if !crate::engine::editor::in_storey_band(crate::engine::editor::storey_pick_band(state), q.geom.middle().y) {
         return false;
     }
     let locked = state.gui_state.homes.home_machines.as_ref().is_some_and(|h| h.is_locked(&q.id));
     if locked {
         return false;
     }
-    let world = QuadGeom { origin: q.geom.origin + state.station_off, ..q.geom };
+    let world = q.geom.drawn(&home);
     let frame = Frame::of(&world);
     let sizes = &crate::gui::screen_tuning::tuning().sizes;
     let handle = handle_at(u, v, frame.w, frame.h, sizes);
@@ -330,7 +334,7 @@ pub(crate) fn draw_handles(
     ctx: &egui::Context,
     theme: &crate::gui::theme::Theme,
     quads: &[ScreenQuad],
-    so: Vec3,
+    home: &HomeFrame,
     camera: &crate::renderer::camera::Camera,
     cursor: (f32, f32),
     window: (f32, f32),
@@ -341,7 +345,7 @@ pub(crate) fn draw_handles(
     let screen = ctx.content_rect();
     let sizes = &crate::gui::screen_tuning::tuning().sizes;
     let (eye, dir) = camera.pick_ray(cursor, window);
-    let under = screen_under(quads, so, eye, dir);
+    let under = screen_under(quads, home, eye, dir);
     let grabbed = match grab {
         Some(ObjectGrab::Screen(g)) => Some((g.id.clone(), g.handle)),
         _ => None,
@@ -353,8 +357,7 @@ pub(crate) fn draw_handles(
         if hovered.is_none() && is_grabbed.is_none() && selected != Some(q.id.as_str()) {
             continue;
         }
-        let g = QuadGeom { origin: q.geom.origin + so, ..q.geom };
-        let f = Frame::of(&g);
+        let f = Frame::of(&q.geom.drawn(home));
         let active = is_grabbed.or_else(|| hovered.map(|(_, u, v, _)| handle_at(u, v, f.w, f.h, sizes)));
         let at = |x: f32, y: f32| project(f.origin + f.right * x + f.down * y, view_proj, screen);
         let (Some(tl), Some(tr), Some(br), Some(bl)) = (at(0.0, 0.0), at(f.w, 0.0), at(f.w, f.h), at(0.0, f.h)) else { continue };

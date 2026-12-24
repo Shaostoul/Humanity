@@ -18,7 +18,11 @@ fn walking() -> MoveRow {
 
 /// `rows` as somebody at `me` reads them, sent as one message.
 fn read_back(rows: &[MoveRow], me: [f32; 3]) -> Vec<MoveRow> {
-    let bytes = message(&[(0.0, rows.iter().flat_map(MoveRow::pack).collect())]).expect("rows to tell");
+    read_on_a_ring(rows, me, None)
+}
+
+fn read_on_a_ring(rows: &[MoveRow], me: [f32; 3], round_m: Option<f32>) -> Vec<MoveRow> {
+    let bytes = message(round_m, &[(0.0, rows.iter().flat_map(|r| r.pack(round_m)).collect())]).expect("rows to tell");
     Reader::default().read(&bytes, me).into_iter().map(|(row, _)| row).collect()
 }
 
@@ -34,6 +38,7 @@ fn the_scripts_and_the_app_agree_on_every_byte() {
     let nums = |v: &Value| v.as_array().unwrap().iter().map(|n| n.as_f64().unwrap() as f32).collect::<Vec<f32>>();
     let hex = shown["hex"].as_str().unwrap();
     let bytes: Vec<u8> = (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();
+    let round_m = shown["round_m"].as_f64().map(|r| r as f32);
     let mut paces = Vec::new();
     let mut said = Vec::new();
     for pace in shown["paces"].as_array().unwrap() {
@@ -51,12 +56,12 @@ fn the_scripts_and_the_app_agree_on_every_byte() {
                 stance: Posture::from_json(r.get("stance")),
                 doing,
             };
-            rows.extend(row.pack());
+            rows.extend(row.pack(round_m));
             said.push((row, every));
         }
         paces.push((every, rows));
     }
-    assert_eq!(message(&paces).as_ref(), Some(&bytes), "written");
+    assert_eq!(message(round_m, &paces).as_ref(), Some(&bytes), "written");
     let got = Reader::default().read(&bytes, nums(&shown["me"]).try_into().unwrap());
     assert_eq!(got.len(), said.len());
     for ((got, got_every), (row, every)) in got.iter().zip(&said) {
@@ -71,7 +76,7 @@ fn the_scripts_and_the_app_agree_on_every_byte() {
 #[test]
 fn a_row_is_short_and_says_where_somebody_is_and_goes() {
     let sent = walking();
-    assert_eq!((sent.pack().len(), MoveRow { velocity: [0.0; 3], ..sent.clone() }.pack().len()), (14, 12));
+    assert_eq!((sent.pack(None).len(), MoveRow { velocity: [0.0; 3], ..sent.clone() }.pack(None).len()), (14, 12));
     let me = [100.0, 2.0, 0.0];
     let turns = (0..24).map(|n| {
         let (sin, cos) = (n as f32 * 0.55).sin_cos();
@@ -111,6 +116,28 @@ fn a_place_is_the_one_nearest_to_the_reader() {
     }
 }
 
+/// HALF WAY ROUND A RING THE NUMBERS START AGAIN (round_the_ring.rs), and whoever walks near that line sees everybody
+/// near them on either side of it where they are, on a ring of any size. The ring of the seed ship is not a whole
+/// number of 1,024 m round, so without its own steps somebody 2 m away over the line was drawn hundreds of metres off.
+#[test]
+fn somebody_over_the_line_half_way_round_is_read_beside_the_reader() {
+    use crate::round_the_ring::counted_near;
+    for round in [14_363.982_f32, 14_364.0, 1_500.0, 1_024.0, 900.0] {
+        let half = round / 2.0;
+        for (theirs, mine) in [(1.0 - half, half - 1.0), (half - 0.25, 90.0 - half), (300.0 - half, half - 20.0), (12.0, -30.0)] {
+            let row = MoveRow { position: [5.0, 1.7, theirs], ..walking() };
+            let me = [0.0, 1.7, mine];
+            let got = read_on_a_ring(std::slice::from_ref(&row), me, Some(round))[0].position;
+            let want = counted_near(row.position.into(), me.into(), Some(round)).to_array();
+            assert!(off(&got, &want) <= 0.003, "{got:?} for {want:?}, {round} m round, read at {me:?}");
+        }
+    }
+    // A number of metres round that no ring has is no ring, and never a place that is no number.
+    for odd in [f32::NAN, f32::INFINITY, -5.0, 0.0, 1e-30] {
+        assert!(off(&read_on_a_ring(&[walking()], [0.0; 3], Some(odd))[0].position, &walking().position) <= 0.0021, "{odd}");
+    }
+}
+
 /// A CLOCK COMES ROUND EVERY 13 SECONDS, and the reader counts on: 100 s of steps, each as long as it was. Two people's
 /// clocks are their own.
 #[test]
@@ -120,7 +147,7 @@ fn a_clock_goes_on_past_where_it_comes_round() {
     for n in 0..1500 {
         let at = 40.0 + n as f64 / 15.0;
         let rows = [MoveRow { timestamp: at, ..walking() }, MoveRow { player_id: 9, timestamp: 7.0 + at * 1.001, ..walking() }];
-        let got = reader.read(&message(&[(0.0, rows.iter().flat_map(MoveRow::pack).collect())]).unwrap(), [0.0; 3]);
+        let got = reader.read(&message(None, &[(0.0, rows.iter().flat_map(|r| r.pack(None)).collect())]).unwrap(), [0.0; 3]);
         stamps.push((got[0].0.timestamp, got[1].0.timestamp));
     }
     assert!(stamps[0].0 > 0.0, "0 means no clock at all");
@@ -143,7 +170,7 @@ fn nothing_a_sender_makes_up_breaks_a_message() {
     assert!(got.iter().all(|r| r.position.iter().chain(&r.velocity).chain(&r.rotation).all(|v| v.is_finite())), "{got:?}");
     assert!(off(&got[2].position, &walking().position) <= 0.0021, "the row after it");
 
-    let whole = message(&[(0.0, [walking().pack(), walking().pack()].concat()), (0.5, walking().pack())]).unwrap();
+    let whole = message(None, &[(0.0, [walking().pack(None), walking().pack(None)].concat()), (0.5, walking().pack(None))]).unwrap();
     for cut in 0..=whole.len() {
         assert!(Reader::default().read(&whole[..cut], [0.0; 3]).len() <= 3);
     }
@@ -153,15 +180,15 @@ fn nothing_a_sender_makes_up_breaks_a_message() {
         Reader::default().read(&[&[KIND], &made_up[..]].concat(), [0.0; 3]);
     }
     assert!(Reader::default().read(&[1, 2, 3], [0.0; 3]).is_empty(), "an attack's pictures are not these");
-    assert_eq!(message(&[(0.0, Vec::new())]), None, "nothing to tell is no message");
+    assert_eq!(message(None, &[(0.0, Vec::new())]), None, "nothing to tell is no message");
 }
 
 #[test]
 fn standing_still_is_told_from_moving_by_everything_but_the_time() {
     let a = walking();
     let later = MoveRow { timestamp: 104.0, ..a.clone() };
-    assert!(same_but_time(&later.pack(), &a.pack()));
-    assert!(!same_but_time(&MoveRow { rotation: [0.0, 0.8, 0.0, 0.6], ..a.clone() }.pack(), &a.pack()), "turning on the spot is not still");
+    assert!(same_but_time(&later.pack(None), &a.pack(None)));
+    assert!(!same_but_time(&MoveRow { rotation: [0.0, 0.8, 0.0, 0.6], ..a.clone() }.pack(None), &a.pack(None)), "turning on the spot is not still");
     let crouching = MoveRow { stance: Posture::from_json(Some(&json!(1))), ..a.clone() };
-    assert!(!same_but_time(&crouching.pack(), &a.pack()), "nor is crouching down");
+    assert!(!same_but_time(&crouching.pack(None), &a.pack(None)), "nor is crouching down");
 }

@@ -126,6 +126,11 @@ pub mod links;
 #[cfg(feature = "native")]
 pub(crate) mod log_files;
 
+// The folder the app works in (BUG-725, 2026-12-23): the data folder's parent, whoever started it.
+// Not on a phone, whose entry point (android.rs) goes to the app's own folder itself.
+#[cfg(all(feature = "native", not(target_os = "android")))]
+pub(crate) mod start_folder;
+
 // The Apps page's game readers (2026-10-18): the stores' install records, read only, and the one
 // launcher. Native-only: the relay never reads a computer's games. See
 // docs/reference/findings/2026-10-13-game-stores-and-a-games-library.md.
@@ -569,9 +574,7 @@ mod native_app {
     /// The machine under the cursor for a port DROP (v0.625): the nearest `machine_pick` hit that isn't
     /// the drag's own source machine. Used to wire a dragged port to a target machine on release.
     pub(crate) fn port_drop_target(state: &EngineState, exclude: &str) -> Option<String> {
-        let sz = gpu_ref!(state).window.inner_size();
-        let (origin, dir) =
-            state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+        let (origin, dir) = crate::engine::editor::cursor_ray(state);
         let mut best: Option<(String, f32)> = None;
         for (id, center, radius) in &state.machine_pick {
             if id == exclude {
@@ -592,9 +595,7 @@ mod native_app {
     /// Lets a dragged machine port land on a "main line" node, branching the machine onto the pipe graph.
     pub(crate) fn port_drop_node_target(state: &EngineState) -> Option<String> {
         let home = state.gui_state.homes.home_machines.as_ref()?;
-        let sz = gpu_ref!(state).window.inner_size();
-        let (origin, dir) =
-            state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+        let (origin, dir) = crate::engine::editor::cursor_ray(state);
         let mut best: Option<(String, f32)> = None;
         for cn in &home.conduit_nodes {
             let p = Vec3::new(cn.pos.0, cn.pos.1, cn.pos.2);
@@ -674,8 +675,7 @@ mod native_app {
         if gizmos.is_empty() {
             return false;
         }
-        let sz = gpu!(state).window.inner_size();
-        let (origin, dir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+        let (origin, dir) = crate::engine::editor::cursor_ray(state);
         let mut best: Option<((usize, usize), f32)> = None;
         for (id, p) in &gizmos {
             let t = (*p - origin).dot(dir);
@@ -711,8 +711,7 @@ mod native_app {
         if handles.is_empty() {
             return false;
         }
-        let sz = gpu!(state).window.inner_size();
-        let (origin, dir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+        let (origin, dir) = crate::engine::editor::cursor_ray(state);
         let mut best: Option<((usize, usize, u8), f32)> = None;
         for (id, p) in &handles {
             let t = (*p - origin).dot(dir);
@@ -770,8 +769,7 @@ mod native_app {
             }
             along
         } else {
-            let sz = gpu!(state).window.inner_size();
-            let (origin, ddir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+            let (origin, ddir) = crate::engine::editor::cursor_ray(state);
             let normal = Vec3::new(-uz, 0.0, ux);
             let denom = ddir.dot(normal);
             if denom.abs() < 1e-6 {
@@ -1111,6 +1109,7 @@ mod native_app {
                     crate::engine::frame_env_publish::run(state);
                     crate::engine::frame_cards::run(state);
                     crate::engine::frame_dev_ipc::run(state);
+                    crate::engine::frame_floor::run(state, &mut f);
                     crate::engine::frame_load_screens::run(state, &mut f);
                     let page_active = f.page_active;
                     // Somebody aiming a guard gun sees through its camera, and their own eye is back before

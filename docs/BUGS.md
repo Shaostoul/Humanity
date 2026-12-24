@@ -4087,7 +4087,7 @@ BelowNormal for the length of each capture).
 folder, filed as BUG-159. Not the cause here (opening a file there took the same 42
 microseconds as in an empty folder).
 
-## BUG-153: the Campfire ability promises a fire with warmth and light, and only heals 3 health (PARTLY FIXED (merging in v0.1463.0), found 2026-10-04)
+## BUG-153: the Campfire ability promises a fire with warmth and light, and only heals 3 health (FIXED 2026-12-23, found 2026-10-04)
 
 **Seen (code reading, by the check of the heat, fire and fuel guides; confirmed by the
 orchestrator):** `data/abilities.csv` row `campfire` is described as "Build a campfire that
@@ -4179,14 +4179,18 @@ taking a piece down were brought into line: emergency_shelter, heating_a_home_sa
 making_and_controlling_fire, heat_and_how_it_moves, what_to_do_when_you_are_lost,
 roofs_and_keeping_water_out, repairing_a_building and salvage_and_reuse.
 
-**Still open:** the campfire gives NO LIGHT. The renderer's point lights are not
-evaluated in the celestial pass, where a planet's ground and everything built on it is
-drawn (that pass's light count is 0 by design since v0.1155, `80-fragment-shared.wgsl`),
-so a campfire light needs renderer work, not a data entry. Also not modelled: smoke,
-sparks or spreading, carbon monoxide, and needing a light (tinder, a match, the Campfire
-Kit) to start or relight it. In the Normal play mode nobody leaves the ship, so there the
-ability is always refused; it can be used only where the Dev travel tools reach a planet.
-- **Waits (2026-12-17, the bug lane)**: its light needs the renderer's point lights evaluated in the celestial pass (zero there by design since v0.1155), renderer work rather than data; smoke, sparks and lighting it are the fire props design's rungs (`docs/design/fire-props-and-combustion.md`).
+**The light, the last part (2026-12-23).** This entry said the pass that draws a planet's ground asks no lamps. It
+has asked them since v0.976 (`src/renderer/celestial.rs`); what was missing was a lamp at the fire. Since the visual
+effects of that day (`082418def1`) a burning fire plays `data/effects/campfire.ron`: flames, sparks, smoke and a lamp. Confirmed in the game by
+night on the Sahara, the same place with and without the fire (vantage `planet-campfire-night`, which the test
+tool could not show before: it built a fire that was out, and now lights it as a finished one is lit): without it
+the picture is black; with it the sand is lit a warm orange, brightest beside the fire and dark again some ten
+metres off, and so is the wall 3 m behind it.
+
+**Not modelled, and not this bug:** spreading, carbon monoxide, and needing a light (tinder, a match, the Campfire
+Kit) to start or relight it: the rungs of `docs/design/fire-props-and-combustion.md`. The piece itself is still
+drawn as a plain box. In the Normal play mode nobody leaves the ship, so there the ability is always refused; it can
+be used only where the Dev travel tools reach a planet.
 
 ## BUG-154: the backup generator runs on Paint, Glue or Crude Oil (FIXED (merging in v0.1463.0), found 2026-10-04)
 
@@ -11273,6 +11277,8 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **What is known**: it is always the same line. Earth's own ground and its air are whole past it, only the clouds are gone.
   It is not the rule that leaves the clouds out where the ship hides Earth: two of the three were taken with that rule
   switched off (`behind_deck` "1"), and the cloud stages took their usual 3 ms in all three.
+- **Older than the rule too (2026-12-23)**: the released v0.1597.0, built before it, shows the same line in 2 of 20 pictures from the
+  same two spots, going back and forth between them about 3 seconds each. Handed to the renderer lane.
 - **Where to look**: what works the clouds out a part at a time and could show a frame with one part missing (the cloud light's
   four phases in `src/renderer/celestial.rs`, the history the screen pass blends with). First repeat it with every reuse off
   (`HUMANITY_NO_REUSE=1`): if the cut never comes, it is one of those. Not traced further.
@@ -11555,3 +11561,32 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   still listed, so friends can find them, as offline and with no status, and nobody is told that they came or went.
 - **Closed by**: the release after v0.1598.0.
 - **Held by**: `someone_who_hides_their_presence_never_shows_as_online`. Seen red with the mask left out: "listed as offline".
+
+## BUG-725: started from the tray, HumanityOS ran without many of its files and saved lower settings over the person's (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the orchestrator, in the operator's own logs of v0.1598.0, started with the tray's Play.
+- **What a person met**: Settings > Graphics offered one level each for mirror reflections, room light shadows, bounced light
+  and furniture detail. Clothes were drawn at 1K where the choice was 2K, and that 1K was then **saved over the choice**. The
+  privacy levels were down to one, the words of the call connection choice were gone, and trees, deaths and the languages used
+  the copies built into the program, so an edit to those files did nothing.
+- **Cause**: a program starts in the folder of whatever started it. The data folder is found from the exe's place, but hundreds of
+  readers open `data/...` from the working folder, so they worked only for a start from the app's own folder.
+- **Which starts it touched**:
+  - the start at sign-in, every time: Windows begins it in its system folder, Linux in the home folder, a Mac at the top of the disk;
+  - the tray's Play, a restart after a crash and the restart into an update, whenever the program before them had begun elsewhere;
+  - a shortcut with an empty "Start in", a terminal in another folder, and "Go back to the version before";
+  - **every start, a double-click too**, of a copy whose data is in the person's own folder (`%APPDATA%\HumanityOS\data`): the
+    working folder was the exe's, and the data was not beside it.
+- **Fix**, two parts:
+  - The base service and the game take the data folder's parent as their working folder as soon as they run, before anything reads a
+    file (`src/start_folder.rs`). Both logs say where they were started and where they work. The server (`--headless`), the
+    simulation runs and the command-line tools stay where they were started, since a path given to them is relative to it.
+  - **A choice is never replaced because its list does not hold it** (`src/config.rs` `kept_level`): the default level is drawn, and
+    the choice stays the person's. That covers a list that could not be read, a level a newer version saved before somebody went
+    back to the one before, and "How often" in Settings > Updates.
+- **Held by**: `a_start_from_another_folder_finds_every_file`, `a_choice_outlives_a_list_that_did_not_read` and
+  `each_start_works_where_its_data_is` (`src/start_folder/tests.rs`), the first two in a program of their own started in an empty
+  folder and seen red without the fix; and `just verify-start-folder`, which starts the real exe in an empty folder, on its own and
+  as the base service whose tray's Play starts the game, and once with its data in the person's own folder. On v0.1598.0 it was red
+  both ways in the empty folder: 11 to 13 files unread in each log, and all five of its graphics choices saved over.
+- **Not covered**: what was saved over before this version is not known to it and does not come back by itself.

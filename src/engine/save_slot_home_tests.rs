@@ -75,7 +75,7 @@ fn a_server_home_is_the_shipped_design_never_the_disk_file() {
 /// another kind is never put on it.
 ///
 /// Seen red 2026-10-12 with `home_for` building every save as the default start (`start_row`
-/// answering the default whatever was asked): "the cabin save's home: Some(\"p1\") a homestead".
+/// answering the default whatever was asked): "the cabin save's home: Some(\"r0-32-0\") a homestead".
 ///
 /// The other kind was the Cabin on the seed ship's cabin plots c1 to c16 until they were deleted
 /// on 2026-12-18; since, a second kind made for the test (`second_kind`) on the generated ship's
@@ -235,7 +235,7 @@ fn the_look_crosses_at_every_entry() {
 
 /// A HOME CHOSEN AS A GUEST JOINS AGAIN TO TAKE IT (plan 3.5, 3.7). The relay hands out a plot
 /// only at a join, so a player standing in a server's world as a guest who chooses a home there
-/// gets `chose: true` with the plot now held (a Cabin on c2 until 2026-12-18; a Homestead on p2
+/// gets `chose: true` with the plot now held (a Cabin on c2 until 2026-12-18; a Homestead on r0-30-0
 /// since, the generated ship's one kind): the answer becomes the choice for this
 /// identity's save on that server (its start, the start's first household, the plot as a place on
 /// this ship), and because that save is live and the game stands in the world as a guest, the game
@@ -254,7 +254,7 @@ fn a_home_chosen_as_a_guest_joins_again_to_take_it() {
     gui.build.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&data_dir(), None).unwrap());
     gui.player.save_slot = crate::gui::pages::where_you_live::server_slot(&gui).expect("an identity on a server");
     let answer = HomeAnswer {
-        plot: Some(HeldHome { id: "p2".into(), kind: "homestead".into(), start: "homestead".into() }),
+        plot: Some(HeldHome { id: "r0-30-0".into(), kind: "homestead".into(), start: "homestead".into() }),
         chose: true,
         ..Default::default()
     };
@@ -263,7 +263,7 @@ fn a_home_chosen_as_a_guest_joins_again_to_take_it() {
     assert_eq!(slot, gui.player.save_slot, "the choice is for this identity's save on this server");
     assert_eq!((choice.start.as_str(), choice.household.as_str()), ("homestead", "solo"));
     let ship = gui.build.ship_structure.as_ref().unwrap();
-    assert_eq!(choice.place, Some(ShipPlace { ship_id: ship.id.clone(), ship_hash: ship.ship_hash(), plot: "p2".into() }));
+    assert_eq!(choice.place, Some(ShipPlace { ship_id: ship.id.clone(), ship_hash: ship.ship_hash(), plot: "r0-30-0".into() }));
     assert_eq!(gui.homes.home_answer.as_ref(), Some(&answer), "the answer is kept for the card and the probe");
     assert_eq!(after_choice(true, true, true, Some("guest")), AfterChoice::JoinAgain, "a guest stays a guest, its plot held for nobody");
     // The other cases.
@@ -280,7 +280,7 @@ fn a_home_chosen_as_a_guest_joins_again_to_take_it() {
 /// rig's step 4 and 5): a home chosen on a server while your own home is live is kept for that
 /// server's save, and the save then made is of that start, standing on the plot chosen, so the
 /// home is built there before the join and the welcome only confirms it (a Stay). (A Cabin on c2
-/// until 2026-12-18; since, a Homestead on p2, which is not the default plot p1, so a save built on
+/// until 2026-12-18; since, a Homestead on r0-30-0, which is not the default plot r0-32-0, so a save built on
 /// the default shows.)
 #[test]
 fn a_home_chosen_from_home_is_the_servers_fresh_save_on_its_plot() {
@@ -288,8 +288,8 @@ fn a_home_chosen_from_home_is_the_servers_fresh_save_on_its_plot() {
     let saves = humanity_core::test_temp::dir("chosen_from_home");
     let slot = server("https://a.example");
     let file = ShipStructure::load_ship_file(&data_dir).unwrap();
-    let choice = Choice { start: "homestead".into(), household: "solo".into(), place: place_on(Some(&file), "p2") };
-    assert_ne!(file.default_plot_of_kind("homestead").as_deref(), Some("p2"), "p2 is not the default plot");
+    let choice = Choice { start: "homestead".into(), household: "solo".into(), place: place_on(Some(&file), "r0-30-0") };
+    assert_ne!(file.default_plot_of_kind("homestead").as_deref(), Some("r0-30-0"), "r0-30-0 is not the default plot");
     remember_choice(&slot, choice.clone());
     assert_eq!(choice_for(&slot), Some(choice.clone()));
     write_chosen(&saves, &data_dir, &slot, &choice, &Look::default()).unwrap();
@@ -298,7 +298,7 @@ fn a_home_chosen_from_home_is_the_servers_fresh_save_on_its_plot() {
     assert_eq!(save.ship_place, choice.place);
     let starts = Starts::load(&data_dir);
     let home = home_for(file, &data_dir, &starts, &save.start, &save.household, save.ship_place.as_ref(), None, false, &slot).unwrap();
-    assert_eq!(plot_of(&home).as_deref(), Some("p2"), "the fresh save's home stands on the plot chosen");
+    assert_eq!(plot_of(&home).as_deref(), Some("r0-30-0"), "the fresh save's home stands on the plot chosen");
     forget_choice(&slot);
     assert_eq!(choice_for(&slot), None);
 }

@@ -307,7 +307,8 @@ Game (Wave 2A): `household::tick` sends checks at most one per 250 ms (`shared::
   - no permit: today's `NotYourPlot` / `Guest`.
 - **Take-down gate.** `take_down_gate(kept, ship, ranks, usable)`: another plot in `usable` gives `Ok` if `kept.mine`, else `Err(NotYourPiece)`.
 - **Sending.** `send_next` sets `permit: household::permit_for(cx.gui, plot)` (the held permit with the latest expiry for that plot) on a Build to, or an Unbuild of a piece in, `plot:<id>` that is not the player's own.
-- **Placing hint:** `kept = "with your household permit, kept by the server: anyone near sees it"`.
+- **Placing hint:** `kept = "with your household permit, kept by the server: anyone near sees it"`. (Since 2026-12-23 it says that
+  what a helper builds is a gift: `building.kept_with_permit`, game-modes.md 7.3.)
 
 ### 3.9 The household page (Home > Household), rows and words
 A collapsible card at the top of `homes::draw`, inside a ScrollArea of at most 360 px, drawn before the design (and also when no design loaded). Theme tokens only: `text_primary`, `text_secondary`, `text_muted`, `accent`, `success`, `danger`.

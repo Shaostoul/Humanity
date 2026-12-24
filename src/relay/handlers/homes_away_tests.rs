@@ -17,7 +17,8 @@ async fn full_ship(tag: &str, away: &[(usize, i64)]) -> (Arc<RelayState>, Vec<St
     let state = Arc::new(RelayState::new(Storage::open_temp(&format!("homes_away_h_{tag}"))));
     let (plots, ship) = {
         let w = state.game_world.read().await;
-        (w.ship_plots.plots.iter().map(|p| p.id.clone()).collect::<Vec<_>>(), w.ship_plots.ship_id.clone())
+        // The parks are plots too, and nobody's home.
+        (w.plot_ids_of_kind("homestead").into_iter().map(str::to_string).collect::<Vec<_>>(), w.ship_plots.ship_id.clone())
     };
     assert!(plots.len() > 6, "the shipped ship has {} homes", plots.len());
     for (n, plot) in plots.iter().enumerate() {
@@ -90,10 +91,13 @@ async fn whoever_is_here_keeps_their_home() {
 }
 
 /// WHAT STOOD ON A HOME THAT WENT IS KEPT, AND GOES BACK UP when its holder comes back and has one: on another plot,
-/// as it stood, whoever built it. Until then they are told each time that it is kept; once they have a home, once.
+/// as it stood, whoever built it; here on an odd row's, where the home stands turned half round, and they with it. Until then they are told each time that it is kept; once they have a home, once.
 #[tokio::test]
 async fn whoever_comes_back_finds_their_things() {
     let (state, plots, ship) = full_ship("back", &[(1, 40)]).await;
+    let turns = |plot: &String| humanity_ship::half_turn::turns(plot);
+    assert!(!turns(&plots[1]), "{} is on an even row", plots[1]);
+    let new_home = plots.iter().find(|p| turns(p)).expect("a home on an odd row").clone();
     let frame = shared_build::plot_frame_id(&plots[1]);
     let piece = |blueprint: &str, owner: usize, x: f32, scale: [f32; 3]| NewPiece {
         world_id: ship.clone(), frame: frame.clone(), blueprint_id: blueprint.into(), position: [x, 0.0, 20.0], rotation: [0.0, 0.0, 0.0, 1.0], scale, owner_did: plot_owner_id(&holder(owner)), placed_at_ms: 1,
@@ -111,18 +115,18 @@ async fn whoever_comes_back_finds_their_things() {
     assert_eq!(joins(&state, &mut world, &holder(1)), (None, Some(HomeWent { days: 30, kept: 3 })), "no home free: told that it went, and that their things are kept");
     assert_eq!(joins(&state, &mut world, &holder(1)).1, Some(HomeWent { days: 30, kept: 3 }), "and again, until they have one");
 
-    state.db.release_plot_by_id(&ship, &plots[6]).unwrap();
-    assert_eq!(joins(&state, &mut world, &holder(1)), (Some(plots[6].clone()), Some(HomeWent { days: 30, kept: 1 })), "a home again; what no longer fits stays packed");
-    assert_eq!(stands(&world, &plots[6]), [foundation, friends], "their things stand on it, a friend's too");
-    let at = world.pieces.pieces_in(&shared_build::plot_frame_id(&plots[6])).iter().map(|p| p.position).collect::<Vec<_>>();
-    assert!((at[0][0] - 6.0).abs() < 1.0 && (at[0][2] - 20.0).abs() < 1.0, "where they stood, to the metre of the build grid: {at:?}");
-    assert_eq!([at[1][0] - at[0][0], at[1][1] - at[0][1], at[1][2] - at[0][2]].map(f32::round), [8.0, 0.0, 0.0], "and as they stood to each other");
-    assert_eq!(joins(&state, &mut world, &holder(1)), (Some(plots[6].clone()), None), "told once");
+    state.db.release_plot_by_id(&ship, &new_home).unwrap();
+    assert_eq!(joins(&state, &mut world, &holder(1)), (Some(new_home.clone()), Some(HomeWent { days: 30, kept: 1 })), "a home again; what no longer fits stays packed");
+    assert_eq!(stands(&world, &new_home), [foundation, friends], "their things stand on it, a friend's too");
+    let at = world.pieces.pieces_in(&shared_build::plot_frame_id(&new_home)).iter().map(|p| p.position).collect::<Vec<_>>();
+    let (wide, _, deep) = world.ship_plots.plot(&new_home).unwrap().size;
+    assert_eq!(at, [[wide - 6.0, 0.0, deep - 20.0], [wide - 14.0, 0.0, deep - 20.0]], "where they stood in the home, which is turned here");
+    assert_eq!(joins(&state, &mut world, &holder(1)), (Some(new_home.clone()), None), "told once");
     // The same after the server starts again.
     let mut again = GameWorld::new();
     shared_build::load_pieces(&mut again, &state.db);
-    assert_eq!(stands(&again, &plots[6]), [foundation, friends]);
-    assert_eq!(again.pieces.pieces_in(&shared_build::plot_frame_id(&plots[6])).iter().map(|p| p.position).collect::<Vec<_>>(), at);
+    assert_eq!(stands(&again, &new_home), [foundation, friends]);
+    assert_eq!(again.pieces.pieces_in(&shared_build::plot_frame_id(&new_home)).iter().map(|p| p.position).collect::<Vec<_>>(), at);
 }
 
 /// "WHERE YOU LIVE" GIVES A HOME THE SAME WAY, says how long one is kept here, and tells whoever comes back there too.

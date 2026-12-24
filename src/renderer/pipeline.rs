@@ -425,7 +425,7 @@ impl Pipeline {
                             has_dynamic_offset: false,
                             // The header and one room: the smallest valid table.
                             min_binding_size: wgpu::BufferSize::new(
-                                super::room_probes::HEADER_BYTES + super::room_probes::ROOM_BYTES,
+                                super::room_probes::ROOMS_AT + super::room_probes::ROOM_BYTES,
                             ),
                         },
                         count: None,
@@ -3555,7 +3555,8 @@ mod permutation_tests {
         assert_eq!(sites.len(), 1, "exactly one {guard:?}, found {}", sites.len());
         let (t0, t1) = function_body(&main, "frag_tail");
         assert!(sites[0] > t0 && sites[0] < t1, "the ambient guard must be inside frag_tail");
-        let gi = t0 + main[t0..t1].find(&format!("if ({FEATURE_ROOM_GI} && ")).expect("room GI's guard");
+        // The nearest room GI block above it (the far bars of a ship's roof have one of their own before it).
+        let gi = t0 + main[t0..sites[0]].rfind(&format!("if ({FEATURE_ROOM_GI} && ")).expect("room GI's guard");
         let gi_end = matching_brace(&main, gi + main[gi..].find('{').expect("its block"));
         assert!(sites[0] > gi && sites[0] < gi_end, "the ambient guard must sit inside room GI's block");
         let next = main[sites[0] + guard.len()..].lines().nth(1).unwrap_or("").trim();

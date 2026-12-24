@@ -613,7 +613,7 @@ mod tests {
         }
         assert_eq!(HomeAnswer::from_message(&wire), Some(held));
 
-        let mine = HeldHome { id: "p3".into(), kind: "homestead".into(), start: "homestead".into() };
+        let mine = HeldHome { id: "r0-38-0".into(), kind: "homestead".into(), start: "homestead".into() };
         let refused = HomeAnswer {
             plot: Some(mine.clone()),
             refused: Some(HomeRefusal::HoldsOne),
@@ -624,7 +624,7 @@ mod tests {
         assert_eq!(wire["refused"], "holds_one");
         assert_eq!(
             wire["message"],
-            "You already have a home on this ship: a homestead, p3. Moving to another kind of home comes in a later update."
+            "You already have a home on this ship: a homestead, r0-38-0. Moving to another kind of home comes in a later update."
         );
         assert_eq!(HomeAnswer::from_message(&wire), Some(refused));
         let chose = HomeAnswer { chose: true, ..Default::default() };

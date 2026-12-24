@@ -390,8 +390,15 @@ pub(crate) fn ghost(state: &EngineState, blueprint_id: &str, quarter_turns: u8) 
     Ok(Ghost { above_floor: pose.position.y - at.y, pose, site, occupied })
 }
 
+/// Where the metre grid is laid from at the ship point `at`: the corner of the plot or shared space it is in, which a home
+/// and its rooms stand in whole metres from, as the server asks of a piece it keeps (`shared::pose_in_frame`).
+/// Anywhere else, the ship's own whole metres. Pure.
+pub(crate) fn grid_corner(ship: Option<&humanity_ship::ship_structure::ShipStructure>, at: Vec3) -> Vec3 {
+    ship.and_then(|s| humanity_ship::build_frames::frame_at(s, at).map(|f| f.origin)).unwrap_or(Vec3::ZERO)
+}
+
 /// Where `bp` is built aboard when aimed at the floor point `at` (ship metres) with
-/// `quarter_turns` turns: the placement's pose (`placement::placement_pose`), except for a piece
+/// `quarter_turns` turns: the placement's pose on the grid of the place aimed into ([`grid_corner`]), except for a piece
 /// that will be kept by the server (ship homes increment 5, `shared_build::will_be_shared`), which
 /// rests on and levels to only pieces the server keeps (`placement::shared_pieces`). Everyone near
 /// sees a shared piece, and never this player's own foundation under it, so on a private one it
@@ -399,17 +406,18 @@ pub(crate) fn ghost(state: &EngineState, blueprint_id: &str, quarter_turns: u8) 
 /// in, and the whole footprint inside it), which resting does not move, so the plain pose decides.
 pub(crate) fn aboard_pose(state: &EngineState, bp: &humanity_systems::construction::Blueprint, at: Vec3, quarter_turns: u8) -> Transform {
     let world = &state.game_world.world;
+    let corner = grid_corner(state.gui_state.build.ship_structure.as_ref(), at);
     // A wall laid along the builder's own plot line lands on it (`onto_plot_line`).
     let line = |pose: Transform| match state.gui_state.build.ship_structure.as_ref().and_then(|s| s.home_plot()) {
         Some(p) => onto_plot_line(bp, pose, (p.origin.0, p.origin.2), (p.origin.0 + p.size.0, p.origin.2 + p.size.2)),
         None => pose,
     };
     let Some(reg) = state.data_store.get::<BlueprintRegistry>("blueprint_registry") else {
-        return line(placement::placement_pose(bp, at, quarter_turns, world, &BlueprintRegistry::new(), None));
+        return line(placement::placement_pose_where(bp, at, corner, quarter_turns, world, &BlueprintRegistry::new(), None, placement::any_piece));
     };
-    let pose = line(placement::placement_pose(bp, at, quarter_turns, world, reg, None));
+    let pose = line(placement::placement_pose_where(bp, at, corner, quarter_turns, world, reg, None, placement::any_piece));
     if crate::engine::shared_build::will_be_shared(&state.gui_state, &state.data_store, state.shared_build.ranks, bp, &pose) {
-        return line(placement::placement_pose_where(bp, at, quarter_turns, world, reg, None, placement::shared_pieces));
+        return line(placement::placement_pose_where(bp, at, corner, quarter_turns, world, reg, None, placement::shared_pieces));
     }
     pose
 }
@@ -725,6 +733,10 @@ pub(crate) fn dev_build(state: &mut EngineState, spec: &str, at: Option<&str>) -
         ));
         if let Some(s) = site.clone() {
             let _ = world.insert_one(piece, s);
+        }
+        // A fire is lit when it is finished, with the fuel it is built with, as one a person builds is.
+        if let Some(fuel) = humanity_systems::construction::fires::lit_when_finished(bp) {
+            let _ = world.insert_one(piece, fuel);
         }
         built += 1;
     }

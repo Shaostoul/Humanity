@@ -10,7 +10,7 @@ const SHOWN = require("../../tests/fixtures/move_rows.json");
 const near = (got, want, by, what) => got.forEach((v, i) => assert.ok(Math.abs(v - want[i]) <= by, `${what}: ${got} for ${want}`));
 
 test("the scripts and the app agree on every byte", () => {
-  const bytes = M.message(SHOWN.paces.map((p) => [p.every_s, p.rows.map(M.pack)]));
+  const bytes = M.message(SHOWN.paces.map((p) => [p.every_s, p.rows.map((r) => M.pack(r, SHOWN.round_m))]), SHOWN.round_m);
   assert.equal(bytes.toString("hex"), SHOWN.hex, "written");
   // Read from the middle of a longer buffer, as the test crowd does.
   const got = M.read(Buffer.concat([Buffer.from([9, 9]), Buffer.from(SHOWN.hex, "hex"), Buffer.from([9])]), SHOWN.me, 2, 2 + SHOWN.hex.length / 2);

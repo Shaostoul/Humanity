@@ -48,6 +48,16 @@
     return n > 0 ? i18n.tn('where_you_live.free', n) : T('where_you_live.none_free');
   }
 
+  // A plot's address as a person reads it, "1 Street 17", worked out from its cell as the desktop does
+  // (crates/humanity-ship/src/home_cells.rs address_words); an id that is no cell's as it is.
+  function addressOf(id) {
+    var cell = /^r(\d+)-(\d+)-(\d+)$/.exec(id);
+    if (!cell) return id;
+    var row = Number(cell[2]), column = Number(cell[3]);
+    var street = T('ship_zones.street_n', { n: Math.floor(row / 2) + 1 });
+    return T('maps.find.address', { n: column * 2 + row % 2 + 1, street: street });
+  }
+
   // ── The answer, read ────────────────────────────────────────────────────────
 
   // The last answer shown ({plot, starts, chose, refused, message, away_days, went}), and what is being asked:
@@ -262,7 +272,7 @@
       if (shown.went) body.appendChild(el('p', '', T('where_you_live.' + (!shown.plot ? 'went_none' : shown.went.kept ? 'went_new_kept' : 'went_new'), { days: shown.went.days })));
       if (shown.plot) {
         var held = heldName(shown);
-        body.appendChild(el('h3', 'fleet-headline', T('where_you_live.held', { home: aOrAn(held.name), plot: shown.plot.id })));
+        body.appendChild(el('h3', 'fleet-headline', T('where_you_live.held', { home: aOrAn(held.name), plot: addressOf(shown.plot.id) })));
         if (held.sentence) body.appendChild(el('p', 'gameadmin-hint', held.sentence));
       } else {
         body.appendChild(el('h3', 'fleet-headline', T('where_you_live.no_home_here')));

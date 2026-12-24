@@ -127,7 +127,8 @@ pub(crate) fn run(state: &mut EngineState) {
     if state.gui_state.build.construction_active && !state.construction_cam_active {
         state.construction_cam_active = true;
         state.controller.showroom_lock = false; // full orbit controls, not the fixed showroom orbit
-        state.construction_return_pos = state.camera.position;
+        // In ship metres, also for somebody who opens it flying across the ring.
+        state.construction_return_pos = if state.station_ride { state.home_frame().to_home(state.camera.position) } else { state.camera.position };
         // The first time, the build-mode avatar goes where the player stands, on
         // their storey, and the storey selector opens there (v0.557, increment 7).
         crate::engine::editor::seed_build_avatar(state);
@@ -170,7 +171,7 @@ pub(crate) fn run(state: &mut EngineState) {
         if state.game_joined && close.at != state.construction_return_pos {
             crate::engine::move_check::declare(state, humanity_ship::moves::MoveDecl::Editor);
         }
-        state.camera.position = close.at;
+        state.put_eye(close.at);
         crate::engine::home_plot::reseat_floor(state);
         if close.held_back {
             state.gui_state.shell.pending_notices.push(
@@ -195,6 +196,7 @@ pub(crate) fn run(state: &mut EngineState) {
         if let Some((fx, fy, fz)) = state.gui_state.build.construction_focus_request.take() {
             state.camera.orbit_target = Vec3::new(fx, fy, fz);
             state.camera.orbit_distance = state.camera.orbit_distance.min(9.0);
+            crate::engine::eye_plate::over(state);
         }
     }
     // 3D room drag (v0.466): a grabbed room follows the cursor on its floor.
@@ -466,7 +468,7 @@ pub(crate) fn run(state: &mut EngineState) {
         state.gui_state.build.showroom_return_to_picker = false;
         state.controller.showroom_lock = false;
         state.camera.switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
-        state.camera.position = state.showroom_return_pos;
+        state.put_eye(state.showroom_return_pos);
         if was_picker {
             state.gui_state.leave_world();
         }
@@ -520,7 +522,7 @@ pub(crate) fn run(state: &mut EngineState) {
         state
             .camera
             .switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
-        state.camera.position = state.showroom_return_pos;
+        state.put_eye(state.showroom_return_pos);
         // (cursor re-grabbed by the per-frame reconciliation below)
     }
 

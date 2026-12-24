@@ -4173,8 +4173,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 super::handlers::shared_build::handle(&state_clone, &my_key_for_recv, kind, &raw).await;
                                 continue;
                             }
-                            // In an attack on the ship (2026-12-23): at work somewhere or stopped, a blow struck, a guard gun aimed, dead or up again.
-                            Some(kind @ ("game_attack_work" | "game_attack_strike" | "game_attack_aim" | "game_attack_down")) => {
+                            // In an attack on the ship (2026-12-23): at work somewhere or stopped, a blow struck, a guard gun aimed, dead or up again. And a blow on another person.
+                            Some(kind @ ("game_attack_work" | "game_attack_strike" | "game_attack_aim" | "game_attack_down" | "game_strike_person")) => {
                                 super::handlers::attacks::handle(&state_clone, &my_key_for_recv, kind, &raw).await;
                                 continue;
                             }

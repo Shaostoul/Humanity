@@ -4163,7 +4163,7 @@ zone_view_ship showcase verbs.
 
 ### The Steel Ship Is Your Ship, on the 34 x 55 m Plot (2026-12-19)
 You now live on master plan 1.14's steel ship: two counter-turning rings of S690QL steel, 2,286 m
-in radius and 2,670 m long, turning once every 96 seconds for 1 g, 34,110 homes in all. A home's
+in radius and 2,670 m long, turning once every 96 seconds for 1 g, 33,154 homes in all. A home's
 plot is 34 m along the ring's axis and 55 m round it (master plan 1.12), and a ring is as long as
 its whole row pairs (1.13), so no floor is left over at its ends. The rings carry no water (1.11,
 "bare rings"): their floors and soil shield the homes. The roof's vaults run round the ring, each
@@ -4262,8 +4262,14 @@ sized for its 225 m end vaults.
   of the ship always looks out at the stars, a planet or the Sun). Dry by master plan 1.16 (no
   shield water anywhere on the train): its steel frame alone, with no skirt and no collar
   (`tail: Disc` in the order; sizes in `gen_rules.ron`'s `discs`). The ship is 5,455 m long and
-  0.89 Gt (0.74 until question 39's heavier roof, 2026-12-21). Raising `water_m` to 10 m gives the
-  disc 3.22.5's water face, skirt and collar back (5,465 m, 1.10 Gt). Compare ships has a "Tail" row: open or the disc.
+  0.91 Gt (0.74 until question 39's heavier roof, 2026-12-21). Raising `water_m` to 10 m gives the
+  disc 3.22.5's water face, skirt and collar back (5,465 m, 1.11 Gt). Compare ships has a "Tail" row: open or the disc.
+- **The spine and the bow mast** (2026-12-23, master plan 1.26): a still tube 300 m across down the
+  whole axis, with the hub, the bearings, the spokes and the lifts round it; and on its bow end a mast
+  785 m long through the middle of the mirror that will turn sunlight down the ship, the jump field's
+  dark far pole, and a glass observatory 50 m across on the tip (`head: Mast` in the order; sizes in
+  `gen_rules.ron`'s `spine` and `mast`). With the mast the ship is 6,275 m long. Compare ships has a
+  "Head" row: none, a mast or a locomotive. The mirror sends no light yet, and nobody can walk out there.
 - **The colony orders removed** (2026-12-19): the 10,000, 100,000 and 1,000,000 colony modules'
   order files are gone; the row of every size (Z, F9) shows the sector car, Drum 1 train and the
   steel ship. The generator's tests build the three colony sizes in code, so the master plan's
@@ -4320,10 +4326,15 @@ ring on both sides, the glass roof's panes letting the sky and the sun through, 
   people. Find it on the map as "Refuge". The valve, the gauge and the air bottles do nothing yet: they wait for the
   ring's air to be lost for real (docs/design/ship-life-support.md, section 13.9, rung 3).
   Rules held by crates/humanity-ship/src/refuge_tests.rs.
-- **The ship's places** (crates/humanity-ship/src/ring_plots.rs): twelve homestead plots on the
-  row pairs nearest halfway along the ring, each with its street (the path round the ring) and
-  front walk; the spine (the cross path at the floor's lowest point) joining every street; and the
-  seed ship's shared places (the Commons with its mess hall, General Services, since 2026-12-22 the
+- **The ship's places** (crates/humanity-ship/src/ring_plots.rs): the homestead plots people can live on, every
+  one beside Main Street on both its sides (112 on the steel ship since 2026-12-23, twelve until then; the odd
+  rows' homes are the same home turned half round, facing the even rows' across their street;
+  data/ship/homes.ron says how many columns), each with its street (the path round the ring) and
+  front walk. A plot is named by its cell, `r0-32-0`, and a person reads its address, "1 Street 17"
+  (crates/humanity-ship/src/home_cells.rs). The dozen nearest to where you are stand whole, and change as you walk
+  (src/engine/surroundings.rs); the rest are copies that look the same from outside, for every homestead is one of fourteen
+  model homes (data/homes/variety/homestead.ron); the spine (the cross path at the floor's lowest point) joining every street, and with more columns open the other cross
+  paths doing the same ("Avenue 2" and on); and the seed ship's shared places (the Commons with its mess hall, General Services, since 2026-12-22 the
   town centre round it, the mall, the South Commons) on cells of their own, from data/ship/shared_places.ron. Made again from
   the files at every load, the same on the game and the relay. Since 2026-12-20 a park or commons
   cell that the grid puts across Main Street from the homes stands as a plot of its design's kind
@@ -5211,9 +5222,15 @@ A far tree card was the whole square of its picture while the tree fills only a 
 - Measured (same boot, medians of four against the square, RTX 4070 at 2560 x 1387, default 1,500 m, the eight-vertex arm; six is cheaper still): the world surface pass 0.4 to 0.8 ms faster and the sun shadow pass 0.1 to 0.2 ms faster at the four forest vantages; the outlines cover 30 to 38% of the square. Pictures equal within capture noise except the near-tree shadow correction.
 - Engine rules: `docs/ai/renderer.md` (the outline and sun-hide bullets under the tree card stage).
 
+### Everything at its best, and new packs by themselves (2026-12-23)
+The operator, 2026-12-23: "I want everything on my PC. If we add new instrument set for the procedural music, I want. If we add higher res textures, I want them." Settings > Graphics > Presets has a third button that stays chosen: each start draws every setting at the highest level of its own list that the graphics card can hold, so a level an update adds is taken by itself. It lies over the person's own settings and never replaces them; a row changed while it is on is held back and listed, with one press to give it back; a level that alone would take more than a quarter of the card's memory is passed over and named. Anything that blurs with depth or movement stays off until it is turned on by hand. Beside it, off for everybody until turned on, "Download new packs as they come": clothes, furniture, instruments, the largest star catalogue, the Milky Way picture and the maps, one at a time and the smallest first, never on a connection paid by the amount (Windows and Android can say; Linux and Mac cannot, and the page says so), always leaving room on the disk, never again what a person removed, never an AI model. Its list says what is missing and how large it is before anything is turned on, and a button brings it once without the switch. The star catalogues and the Milky Way picture go on where they stopped and are used only when their SHA-256 is the published one.
+- Native: `src/gui/graphics_presets.rs` (the choice), `src/gui/pages/settings/best.rs`, `src/gui/new_packs.rs` (the switch), `src/gui/pages/settings/new_packs.rs`, `src/engine/sky_downloads.rs`, `src/config.rs` (`graphics_best`, `graphics_held`, `new_packs`, `new_packs_left_out`)
+- Data: `data/gui/graphics_presets.json` (the preset `best`: `"highest"` in place of a value, `most_share`), `data/gui/new_packs.ron` (the room left on the disk, how often it looks)
+- Design: `docs/design/graphics-settings.md`, "Everything at its best"
+
 ### Graphics presets: Ultra (reference) and Extreme (v0.1289)
 Settings > Graphics > Presets applies a named preset from data. "Ultra (reference)" is what the probe rig measures and what every performance number in PRIORITIES means by Ultra (cloud march at half resolution, constructed bodies, every surface and lighting feature at its physical strength); "Extreme" is every slider at its limit (full-resolution cloud march, 4x the reference). Unknown keys are logged and skipped so the file can grow ahead of the code.
-- Native: `src/gui/pages/settings.rs` (`graphics_presets`, `apply_graphics_preset`)
+- Native: `src/gui/graphics_presets.rs` (`listed`, `choose`)
 - Data: `data/gui/graphics_presets.json`
 
 ### Graphics settings say what they change and what they cost (2026-11-10)
@@ -5971,7 +5988,7 @@ Saving the home's design (`data/homes/<kind>.ron`), the generated ship's shared 
 - Dev: `scripts/mcp-server.js` (never closes a watched game), the MCP tool `game_reload_data` (the home's sentence beside the registries')
 
 ### Homes on the ship: plots (increment 1a of docs/design/ship-homes-and-logistics.md, v0.1442.0)
-**Since 2026-12-18** (ship generator goal 3, on the operator's "Yes, delete them") the plots are the generated colony module's: twelve homestead plots, p1 to p12, on its first ring beside the shared places (`crates/humanity-ship/src/ring_plots.rs`, `data/ship/shared_places.ron`, docs/design/home-grid.md). The seed ship file below is deleted with its Commons, First Street, districts and cabin plots; this entry records the increment as it was built.
+**Since 2026-12-18** (ship generator goal 3, on the operator's "Yes, delete them") the plots are the generated colony module's: twelve homestead plots, p1 to p12 (112 since 2026-12-23, each named by its cell: "The ship's places" above), on its first ring beside the shared places (`crates/humanity-ship/src/ring_plots.rs`, `data/ship/shared_places.ron`, docs/design/home-grid.md). The seed ship file below is deleted with its Commons, First Street, districts and cabin plots; this entry records the increment as it was built.
 The ship and the home are separate files: `data/blueprints/ship_structure.ron` (removed)
 holds the Commons, street-1, the corridors, 13 districts and a `plots` list
 (twelve homesteads since 2026-10-04: p1 on the Commons and p2 to p12 down the
@@ -6292,7 +6309,7 @@ Data: `data/attacks/jobs.ron`; code: `crates/humanity-systems/src/attack_jobs.rs
 `src/engine/attack_jobs.rs`.
 **The yard gun (2026-12-23, alien invasions rung 4):** a gun on the wall over the mall's service yard. In an attack,
 switch it on at its cabinet inside, by the goods door; it then turns and fires by itself at whatever is attacking,
-never at people or animals, as long as the ship has power. In a drill it fires paint. Its lamp is green while it guards.
+never by itself at people or animals, as long as the ship has power. In a drill it fires paint. Its lamp is green while it guards.
 By itself it only just stops the largest wave. Press the Use key at the cabinet again to see through its camera and aim it
 yourself, which is quicker. With Fighting on Realistic it has to be loaded, gets too hot and jams. Data: `data/attacks/guns.ron`; code:
 `crates/humanity-systems/src/attack_guns.rs`, `src/engine/attack_guns.rs`.
@@ -6302,6 +6319,11 @@ one door or fight one attacker, and the server judges every blow by what the per
 while two or more are on. The server's owner can start one, hold a drill, or end either (Admin, Attacks on the ship). Code:
 `src/relay/handlers/attacks.rs`, `src/engine/attack_events.rs`, `src/engine/attackers.rs`, and
 `attack_told.rs`, `attack_news.rs`, `attack_seen.rs` and `attack_strikes.rs` in `crates/humanity-systems/src/`.
+**People can strike each other on a server (2026-12-23, game-modes.md 7.5):** swing, shoot with the yard gun or cast at another
+player. On a Combat server it takes health, friend or not; on a Peaceful one it is seen on their body and hurts nobody. The
+server judges reach, speed and walls. Nobody can be hurt at a home, whosever it is, nor for ten seconds after they come in,
+come back or wake up; and whoever cannot be hurt hurts nobody. Nothing comes through from somebody you have blocked. Data: `data/combat/people.ron`; code: `crates/humanity-systems/src/people_blows.rs`,
+`src/engine/people_blows.rs`, `src/relay/handlers/attacks.rs`.
 **Peaceful or Combat (2026-12-23, docs/design/game-modes.md section 7):** whether a fight can hurt people. Settings >
 Gameplay for your own world, and one setting for everybody on a server (Server Settings, Gameplay rules, above the presets),
 which its card says before anybody joins. In Peaceful, the one to start with, blows are felt and take nothing: too many and
@@ -6647,7 +6669,7 @@ blueprint builds that piece where a piece in hand would go (the engine's spot,
 `abilities::BUILD_SPOT_SLOT`), through `construction::begin_build`, spending its
 energy only when the build starts. The Campfire ability builds a campfire
 (`construction::fires`: lit with its own logs, burns down, E adds a log, radiates
-heat the body heat model feels; outdoors only).
+heat the body heat model feels, lights the ground and what stands round it; outdoors only).
 - Native: `crates/humanity-systems/src/abilities.rs`, `src/gui/pages/profile.rs` (panel),
   lib.rs bridge (`pending_cast`, `ability_status`, `ability_cooldowns`),
   `src/engine/build_place.rs` (`publish_cast_spot`), `crates/humanity-systems/src/construction/fires.rs`
@@ -8224,12 +8246,15 @@ docs/design/ship-life-support.md section 13.9.
 A table of all 55 pairs of eleven kinds says who may live in one house, stand on one field, or follow each other on
 the same ground, each with its reason; a pair nobody has written is kept apart, so a modder's animal is safe from the
 start. A home's starting animals obey it: ducks written into the hens' run are left out and the game says why. The
-ring's own herds, 440 sheep, 60 goats and 40 cows with their young, are counts: the grass they have, the block each
+ring's own herds, 440 sheep, 60 goats and 40 cows with their young, live on a belt of grass round the end of each ring,
+where 478 homes stood (2026-12-23): the ship generator lays the grass, and the ring's air, reactors and home count go by
+it. The herds are counts: the grass they have, the block each
 flock stands on by the world's clock, about 900 L of milk a day and 3.5 t of wool a year, and their breath in the ring's
 air. A herd that stays longer than its worms allow, or whose worms come back too soon with it or another herd, is refused
-and the game says why. **Nobody can see the herds yet,
+and the game says why. A ring under 2,270 m in radius has no belt, because the ground could not
+rest long enough there. **Nobody can see the herds yet,
 and nobody receives the milk or wool.** docs/design/ship-animals.md.
-- Native: `crates/humanity-systems/src/animal_sharing.rs` (`Sharing`), `crates/humanity-systems/src/ship_herds.rs` (`ShipHerds`), `src/engine/world_sim.rs` (`spawn_herd`), `crates/humanity-systems/src/ship_air.rs` (`herds`)
+- Native: `crates/humanity-systems/src/animal_sharing.rs` (`Sharing`), `crates/humanity-systems/src/ship_herds.rs` (`ShipHerds`), `crates/humanity-ship/src/ship_gen/sizing.rs` (`RingGrid::gives_way`), `src/engine/world_sim.rs` (`spawn_herd`), `crates/humanity-systems/src/ship_air.rs` (`herds`)
 - Data: `data/livestock/sharing.ron`, `data/ship/animal_sections.ron`; the reasons are `animals.share.*` in `data/i18n/en.json`
 - Tests: in the first two files, and `src/engine/world_load_tests.rs` (`a_kind_that_may_not_share_the_coop_is_left_out`)
 

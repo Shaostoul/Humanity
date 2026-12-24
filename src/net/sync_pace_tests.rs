@@ -63,7 +63,7 @@ fn drawn(way: &[Vec3], pace: f64, seed: u64) -> Drawn {
     for (n, at) in way.iter().enumerate() {
         if let Some(u) = sender.frame(FRAME as f32, true, *at, 0.0, &mut timer) {
             let row = MoveRow { player_id: 7, position: u.position.to_array(), rotation: [0.0, 0.0, 0.0, 1.0], velocity: u.velocity.to_array(), timestamp: u.timestamp, stance: Default::default(), doing: Default::default() };
-            sends.push(((n + 1) as f64 * FRAME + 0.02 + 0.03 * chance.next(), row.pack()));
+            sends.push(((n + 1) as f64 * FRAME + 0.02 + 0.03 * chance.next(), row.pack(None)));
         }
     }
     // The relay (handlers/game_moves.rs): on each beat the newest move, once the pace allows it.
@@ -83,7 +83,7 @@ fn drawn(way: &[Vec3], pace: f64, seed: u64) -> Drawn {
         (sent_beat, said) = (beat, row.clone());
         // One connection: nothing overtakes what was sent before it.
         let arrives = (now + 0.02 + 0.03 * chance.next()).max(arrivals.last().map_or(0.0, |(at, _)| *at));
-        arrivals.push((arrives, message(&[(pace as f32, row.clone())]).unwrap()));
+        arrivals.push((arrives, message(None, &[(pace as f32, row.clone())]).unwrap()));
     }
     // The other app.
     let (mut sys, mut world, data, mut reader) = (NetSyncSystem::new(), hecs::World::new(), DataStore::new(), Reader::default());

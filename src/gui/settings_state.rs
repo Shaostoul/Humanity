@@ -186,6 +186,8 @@ pub struct SettingsState {
     pub anti_aliasing: String, pub sharpening: f32, pub film_blur: bool, pub mirror_reflections: String,
     /// Far gardens (2026-12-21, renderer/plant_impostors.rs): the gardens' trees and bushes as pictures past their 3D models.
     pub far_gardens: bool,
+    /// How far the ship's detail is drawn (2026-12-23, engine/zone_view.rs): times data/ship/drums.ron's distances.
+    pub ship_detail: f32,
     /// How dark a full sun shadow gets, 0..1 (v0.1104). 1.0 = no direct sun
     /// reaches a shadowed surface and the sky-irradiance term fills it, which
     /// is what real shadows are. Lower values leak warm sunlight into shadow.
@@ -342,6 +344,10 @@ pub struct SettingsState {
     /// cached per (body, quality) and rebuilt on the next frame the deck
     /// draws. See pbr_simple.wgsl cloud_layer + renderer::clouds.
     pub cloud_quality: String,
+    /// Everything at its best (2026-12-23, gui/graphics_presets.rs): the graphics choice that stays chosen.
+    pub best: crate::gui::graphics_presets::Kept,
+    /// Download new packs as they come (2026-12-23, src/gui/new_packs.rs): off until the person turns it on.
+    pub new_packs: crate::gui::new_packs::Choice,
     // Audio
     /// Tiled light lists (clustering L1b): bounds per-pixel light cost by
     /// screen tile, lifting the light cap 256 -> 2048. Off = classic loop.
@@ -520,7 +526,7 @@ impl Default for SettingsState {
             grass_detail: 0.6,
             veg_tree_card_m: humanity_core::lod_registry::category("tree").map(|c| c.card_m).unwrap_or(1500.0),
             water_detail_depth: 20.0,
-            sun_shadows: true, local_shadows: crate::renderer::local_shadows::DEFAULT_LEVEL.to_string(), anti_aliasing: crate::renderer::taa::DEFAULT_MODE.to_string(), sharpening: crate::renderer::taa::DEFAULT_SHARPENING, film_blur: true, mirror_reflections: crate::renderer::mirror::DEFAULT_LEVEL.to_string(), far_gardens: true,
+            sun_shadows: true, local_shadows: crate::renderer::local_shadows::DEFAULT_LEVEL.to_string(), anti_aliasing: crate::renderer::taa::DEFAULT_MODE.to_string(), sharpening: crate::renderer::taa::DEFAULT_SHARPENING, film_blur: true, mirror_reflections: crate::renderer::mirror::DEFAULT_LEVEL.to_string(), far_gardens: true, ship_detail: 1.0,
             shadow_strength: 1.0,
             sun_aperture_mm: crate::renderer::sun_disc::DEFAULT_APERTURE_MM,
             time_speed: humanity_systems::time::DEFAULT_TIME_SPEED,
@@ -566,6 +572,8 @@ impl Default for SettingsState {
             label_reach: LabelReach::default(),
             far_tree_sheet: false,
             cloud_quality: "high".to_string(),
+            best: Default::default(),
+            new_packs: Default::default(),
             lights_tiled: false,
             bounced_light_detail: crate::renderer::bounced_light_detail::DEFAULT_DETAIL.to_string(),
             furniture_detail: crate::gui::furniture_detail::DEFAULT_LEVEL.to_string(),

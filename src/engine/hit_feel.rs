@@ -46,11 +46,11 @@ pub(crate) fn frame(state: &mut EngineState, now_s: f64) {
     }
     for h in &hits {
         let after = data.event(h.what).after_s;
-        if let Some(e) = h.by.filter(|e| is_crew(state, *e)) {
-            state.animation.gesture(raider_key(e), "strike", after);
+        if let Some(figure) = h.by.and_then(|e| figure(&state.game_world.world, e)) {
+            state.animation.gesture(figure, "strike", after);
         }
-        if let Some(e) = h.struck.filter(|e| is_crew(state, *e)) {
-            state.animation.gesture(raider_key(e), "struck", 0.0);
+        if let Some(figure) = h.struck.and_then(|e| figure(&state.game_world.world, e)) {
+            state.animation.gesture(figure, "struck", 0.0);
         }
         if h.what == What::Taken {
             state.animation.gesture(FigureKey::Me, "struck", 0.0);
@@ -65,7 +65,7 @@ pub(crate) fn frame(state: &mut EngineState, now_s: f64) {
     state.pending_hit_sfx.extend(state.hit_feel.step(state.clock.dt, data, state.swings_a_thing, || crate::renderer::flash_guard::may_flash(still)));
     let shift = state.hit_feel.shift(data, strength);
     let marks = state.hit_feel.marks(feet);
-    let turn = state.home_frame().rot;
+    let turn = state.home_frame().turn_at(feet.z);
     state.camera.hit_shift = turn * shift;
     let (ahead, right) = {
         let r = state.camera.right();
@@ -80,8 +80,12 @@ fn mark(m: &Mark, turn: Quat, ahead: Vec3, right: Vec3) -> HitMark {
     HitMark { bearing: to.dot(right).atan2(to.dot(ahead)), strength: m.strength, hit: m.what == What::Taken }
 }
 
-fn is_crew(state: &EngineState, e: hecs::Entity) -> bool {
-    state.game_world.world.get::<&humanity_systems::ai::Raider>(e).is_ok()
+/// The figure `e` is drawn as, if it is somebody's: a crew member playing an attacker, or another player.
+fn figure(world: &hecs::World, e: hecs::Entity) -> Option<FigureKey> {
+    if world.get::<&humanity_systems::ai::Raider>(e).is_ok() {
+        return Some(raider_key(e));
+    }
+    world.get::<&crate::net::sync::RemotePlayer>(e).ok().map(|r| FigureKey::Player(r.player_id))
 }
 
 /// How a creature's body is drawn this frame, about its feet: how it is turned besides the way it faces,
@@ -118,7 +122,7 @@ pub(crate) fn try_one(state: &mut EngineState, words: &str) -> &'static str {
     let (what, share) = words.split_once(',').unwrap_or((words, "0.1"));
     let (Ok(what), Ok(share)) = (ron::from_str::<What>(what), share.trim().parse::<f32>()) else { return "not understood" };
     let feet = crate::engine::creature_ground::player_feet(state);
-    let ahead = state.home_frame().rot.inverse() * state.camera.forward();
+    let ahead = state.home_frame().turn_at(feet.z).inverse() * state.camera.forward();
     let there = feet + Vec3::new(ahead.x, 0.0, ahead.z).normalize_or_zero() * 2.0;
     let (at, from) = if what == What::Taken { (feet, there) } else { (there, feet) };
     humanity_systems::hit_feel::push(&state.data_store, Hit { from: Some(from), share, ..Hit::new(what, at) });

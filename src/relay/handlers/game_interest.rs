@@ -155,7 +155,7 @@ impl GameWorld {
             .entities
             .iter()
             .filter(|(id, e)| **id != moved && (e.entity_type == "player" || is_crew(e)))
-            .map(|(id, e)| (*id, at.distance(Vec3::from(e.position)), e.entity_type == "player"))
+            .map(|(id, e)| (*id, humanity_core::round_the_ring::apart(at, Vec3::from(e.position), self.round_m).length(), e.entity_type == "player"))
             .collect();
         let mut out = Vec::new();
         for (other, d, other_player) in others {
@@ -442,8 +442,21 @@ mod tests {
         assert_eq!(told(), Vec::<serde_json::Value>::new(), "drawn right, and not in the world");
     }
 
+    /// PEOPLE SEE EACH OTHER ACROSS THE LINE HALF WAY ROUND THE RING, where its numbers start again (`Floor::nearest_z`): two
+    /// players 6 m apart with that line between them are in each other's view, though their z differ by the whole way round.
+    #[test]
+    fn players_across_the_line_half_way_round_see_each_other() {
+        let mut world = GameWorld::new();
+        let half = world.round_m.expect("the shipped ship has a floor") / 2.0;
+        let (a, b) = (world.spawn_player("a11e00aa", [3.0, 1.7, half - 3.0]), world.spawn_player("b0bb00bb", [3.0, 1.7, 3.0 - half]));
+        world.rejudge_view(a);
+        assert!(world.interest.sees(a, b) && world.interest.sees(b, a), "6 m apart across the line");
+        moved(&mut world, b, [3.0, 1.7, 400.0 - half]);
+        assert!(!world.interest.sees(a, b), "400 m past the line is out of view");
+    }
+
     /// THE CREW ARE IN VIEW ONLY NEAR THEM: with a 50 m view, a player at the door of a plot far
-    /// from the shared places (p2's on the seed ship; since 2026-12-18 the last plot's, at the far
+    /// from the shared places (r0-30-0's on the seed ship; since 2026-12-18 the last plot's, at the far
     /// end of the generated ship) is sent no crew member in their welcome (every one works a shared
     /// place, more than 60 m off) but is sent themselves and every thing that does not move;
     /// walking into the Commons (to where a guest arrives) brings the crew into view, each sent
@@ -534,7 +547,7 @@ mod tests {
     ///     not sent each other;
     ///   - every plot's door and the doors of the plots either side of it (99 m apart) are in
     ///     each other's view: a household sees its neighbours come and go;
-    ///   - the Commons (where a guest arrives) and the doors of p1 and p2 are in each other's
+    ///   - the Commons (where a guest arrives) and the doors of r0-32-0 and r0-30-0 are in each other's
     ///     view, which the co-presence rig's walker at home relies on to see the game in the
     ///     Commons.
     ///
@@ -542,9 +555,9 @@ mod tests {
     /// corners aboard, zone street-1 at [75, 4, 195] and plot p1 at [0, 0, 0], are 209.0 m apart:
     /// inside the 300 m it takes to go out of view, so everyone aboard still sees everyone".
     ///
-    /// Since 2026-12-18 the ship is generated (crates/humanity-ship/src/ring_plots.rs): the twelve
-    /// plots stand along the ship's length, each on a street of its own off Main Street (the spine),
-    /// so a plot's neighbours are the plots beside it ALONG THE LENGTH (the ship file lists them
+    /// Since 2026-12-18 the ship is generated (crates/humanity-ship/src/ring_plots.rs): the
+    /// plots stand along the ship's length, on streets off Main Street (the spine; on both its sides since
+    /// 2026-12-23), so a plot's neighbours are the plots beside it ALONG THE LENGTH (the ship file lists them
     /// nearest the middle first, alternating fore and aft); and the cabins are gone with the seed
     /// ship, so only homesteads neighbour each other.
     #[test]
@@ -571,16 +584,11 @@ mod tests {
         }
         let corners = |(lo, hi): Aabb| [0u8, 1, 2, 3, 4, 5, 6, 7].map(|i| Vec3::new(if i & 1 == 0 { lo.x } else { hi.x }, if i & 2 == 0 { lo.y } else { hi.y }, if i & 4 == 0 { lo.z } else { hi.z }));
         let all: Vec<(String, Vec3)> = boxes.iter().flat_map(|(n, b)| corners(*b).map(|c| (n.clone(), c))).collect();
-        let (mut far, mut pair) = (0.0_f32, None);
-        for (i, (na, a)) in all.iter().enumerate() {
-            for (nb, b) in &all[i + 1..] {
-                if a.distance(*b) > far {
-                    far = a.distance(*b);
-                    pair = Some((na.clone(), *a, nb.clone(), *b));
-                }
-            }
-        }
-        let (na, a_at, nb, b_at) = pair.expect("the ship has places");
+        // The one farthest from any corner, and the one farthest from that: about the farthest two, without asking every pair.
+        let farthest = |from: Vec3| all.iter().max_by(|a, b| a.1.distance(from).total_cmp(&b.1.distance(from))).cloned().expect("the ship has places");
+        let (na, a_at) = farthest(all[0].1);
+        let (nb, b_at) = farthest(a_at);
+        let far = a_at.distance(b_at);
         let (view, gone) = (world.rules.delivery.in_view_m, world.rules.delivery.out_of_view_m);
         assert!(
             far > gone,
@@ -603,8 +611,10 @@ mod tests {
             (p.id.clone(), ShipStructure::plot_spawn(p, design))
         };
         let doors: Vec<(String, glam::Vec3)> = ship.plots.iter().filter(|p| p.kind == "homestead").map(door_of).collect();
-        assert!(doors.len() >= 12, "the twelve plots: {}", doors.len());
+        assert!(doors.len() >= 12, "the homes: {}", doors.len());
         let mut along = doors.clone();
+        // The homes this side of Main Street: the ones across it and further round are beside them too, on rows of their own.
+        along.retain(|(id, _)| humanity_ship::home_cells::PlotKey::of(id).is_some_and(|k| k.out == 0));
         along.sort_by(|a, b| a.1.x.total_cmp(&b.1.x));
         for w in along.windows(2) {
             let ((ia, pa), (ib, pb)) = (&w[0], &w[1]);
@@ -618,7 +628,7 @@ mod tests {
             world.despawn_player("e11e0d0b");
         }
         // The Commons and the two doors nearest it (the first two plots' until 2026-12-19, when the
-        // plots came to stand one a 74 m pair and p2 is 340 m from the Commons).
+        // plots came to stand one a 74 m pair and r0-30-0 is 340 m from the Commons).
         let commons = ship.guest_spawn().expect("the ship has a Commons");
         let mut nearest = doors.clone();
         nearest.sort_by(|a, b| a.1.distance(commons).total_cmp(&b.1.distance(commons)));
@@ -642,14 +652,14 @@ mod tests {
     /// a player's own entry keeps it.
     ///
     /// Seen red 2026-10-04 on the code before the fix: "a's welcome says where b lives: {...,
-    /// \"current_quest\":{... \"home_plot\":\"p2\" ...}, ..., \"home_plot\":{\"id\":\"p2\",
+    /// \"current_quest\":{... \"home_plot\":\"r0-30-0\" ...}, ..., \"home_plot\":{\"id\":\"r0-30-0\",
     /// \"origin\":[0.0,0.0,99.0],\"size\":[55.0,3.0,89.0]}, ..., \"name\":\"Bea\", ...}".
     #[test]
     fn nobody_is_told_who_lives_where() {
         let mut world = GameWorld::new();
         let a = world.spawn_player("e11e00f1", [53.5, 1.7, 40.5]);
         let b = world.spawn_player("e11e00f2", [53.5, 1.7, 139.5]);
-        let (p1, p2) = (world.ship_plots.plot("p1").cloned().expect("p1"), world.ship_plots.plot("p2").cloned().expect("p2"));
+        let (p1, p2) = (world.ship_plots.plot("r0-32-0").cloned().expect("r0-32-0"), world.ship_plots.plot("r0-30-0").cloned().expect("r0-30-0"));
         world.set_home_plot(a, Some(&p1));
         world.set_home_plot(b, Some(&p2));
         if let Some(o) = world.entities.get_mut(&b).and_then(|e| e.components.as_object_mut()) {
@@ -662,7 +672,7 @@ mod tests {
         let theirs = snap.iter().find(|s| s.entity_id == b).expect("b is in a's welcome");
         assert!(!says_where(&theirs.components), "a's welcome says where b lives: {}", theirs.components);
         let own = snap.iter().find(|s| s.entity_id == a).expect("a is in their own welcome");
-        assert!(own.components.get("home_plot").is_some_and(|p| p["id"] == "p1"), "a's own entry keeps their plot");
+        assert!(own.components.get("home_plot").is_some_and(|p| p["id"] == "r0-32-0"), "a's own entry keeps their plot");
         let came = world.entity_entry_json(b).expect("b's entry");
         assert!(!says_where(&came["components"]), "game_in_view says where b lives: {}", came["components"]);
         assert_eq!(came["components"]["name"], "Bea", "their name is still said");

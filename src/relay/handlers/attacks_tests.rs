@@ -13,7 +13,12 @@ fn ship() -> ShipAttacks {
 }
 
 fn someone(n: u64) -> Here {
-    Here { key: format!("key{n}"), who: n, eye: in_the_mall((20.0, 40.0)) + Vec3::Y * EYE_HEIGHT_M }
+    Here { key: format!("key{n}"), who: n, eye: in_the_mall((20.0, 40.0)) + Vec3::Y * EYE_HEIGHT_M, away: false }
+}
+
+/// The rules of a server that is in Combat.
+fn combat() -> GameplayRules {
+    GameplayRules { levels: [(harm::SETTING.to_string(), "combat".to_string())].into(), ..Default::default() }
 }
 
 /// A RESTART ENDS ONE UNDER WAY as if they had left: a door they had forced is broken and the crew mend it, and the
@@ -55,6 +60,111 @@ fn a_restart_ends_one_under_way() {
         }
         assert!(after.idle(), "{ask:?}: the door is never mended: {:?}", after.with(|a| a.clone()));
     }
+}
+
+/// A PERSON'S BLOW ON ANOTHER, with no attack under way: it lands in the open, and through a door that stands open because
+/// somebody is at it, and not through the wall beside the door; and in Peaceful it takes nothing. Whoever is near hears of it
+/// once, and whoever struck does not.
+///
+/// RED 2026-12-23 with each of: the server tells nobody; every wall is open; nobody opens the doors.
+#[test]
+fn a_person_strikes_another_where_no_wall_is_between() {
+    use humanity_systems::attacks::WAYS_FILE;
+    let way = Ways::from_ron(&std::fs::read(humanity_core::storage::data_dir().join(WAYS_FILE)).unwrap()).unwrap().get("mall_goods_door").unwrap().clone();
+    // Either side of the wall the goods door is in, 1.4 m apart: `along` metres from the middle of the door.
+    let sides = |along: f32| [way.outside, way.inside].map(|(x, z)| in_the_mall((x, z + along)));
+    for (rules, hurts) in [(combat(), true), (GameplayRules::default(), false)] {
+        let mut s = ship();
+        s.play_by(&rules);
+        let stand = |s: &mut ShipAttacks, at: [Vec3; 2], seconds: f32| {
+            let mut words = Vec::new();
+            for _ in 0..(seconds / STEP_S) as usize {
+                let here: Vec<Here> = (1..).zip([at[0], at[1], at[0] + Vec3::X * 6.0]).map(|(n, p)| Here { eye: p + Vec3::Y * EYE_HEIGHT_M, ..someone(n) }).collect();
+                words.extend(s.step(&here, STEP_S));
+            }
+            words
+        };
+        let ask = people_blows::Strike { whom: 2, with: None };
+        let open = [in_the_mall((50.0, 30.0)), in_the_mall((51.5, 30.0))];
+        stand(&mut s, open, 12.0);
+        s.strike_person("key1", &ask).unwrap();
+        let words: Vec<Word> = stand(&mut s, open, 1.0).into_iter().filter(|w| w.message["type"] == "game_struck").collect();
+        let mut to: Vec<&str> = words.iter().map(|w| w.to.as_deref().unwrap()).collect();
+        to.sort();
+        assert_eq!(to, ["key2", "key3"]);
+        for w in &words {
+            assert_eq!((&w.message["blows"][0]["on"], &w.message["blows"][0]["by"], &w.message["blows"][0]["hurts"]), (&json!(2), &json!(1), &json!(hurts)), "{:?}", w.message);
+        }
+        stand(&mut s, sides(6.0), 2.0);
+        assert_eq!(s.strike_person("key1", &ask), Err(No::Walled), "through the wall beside the door");
+        stand(&mut s, sides(0.0), 2.0);
+        assert_eq!(s.strike_person("key1", &ask), Ok(()), "through the door they both stand at");
+        // The dead strike nobody, and are not struck.
+        stand(&mut s, open, 1.0);
+        s.down("key2", true);
+        stand(&mut s, open, 1.0);
+        assert_eq!((s.strike_person("key1", &ask), s.strike_person("key2", &people_blows::Strike { whom: 1, with: None })), (Err(No::Nobody), Err(No::Nobody)));
+    }
+}
+
+/// Two people where `at` says for `seconds`, the second of them `away` or not; then the first strikes the second: does it hurt?
+fn strikes(s: &mut ShipAttacks, at: [Vec3; 2], away: bool, seconds: f32) -> Result<bool, No> {
+    for _ in 0..(seconds / STEP_S).round() as usize {
+        let here: Vec<Here> = (1..).zip(at).map(|(n, p)| Here { eye: p + Vec3::Y * EYE_HEIGHT_M, away: away && n == 2, ..someone(n) }).collect();
+        s.step(&here, STEP_S);
+    }
+    s.strike_person("key1", &people_blows::Strike { whom: 2, with: None })?;
+    Ok(s.struck.pop().expect("it landed").hurts)
+}
+
+/// A HOME IS A SAFE PLACE on the ship as it is: in somebody's garden and in the room at the foot of their lift a blow takes
+/// nothing, in the mall it does.
+///
+/// RED 2026-12-23 with each of: nobody looks where the homes are; the server never says which it is.
+#[test]
+fn a_blow_at_somebodys_home_takes_nothing() {
+    let mut s = ship();
+    s.play_by(&combat());
+    let home = shipped().plots.iter().find(|p| p.id == "r0-32-0").unwrap();
+    let (low, _) = home.aabb();
+    let pod = shipped().pod.as_ref().unwrap().under(home).origin_vec();
+    let beside = |at: Vec3| [at, at + Vec3::X * 1.2];
+    assert_eq!(strikes(&mut s, beside(in_the_mall((50.0, 30.0))), false, 11.0), Ok(true));
+    assert_eq!(strikes(&mut s, beside(low + Vec3::new(3.0, 0.0, 3.0)), false, 11.0), Ok(false));
+    // All over the pod's floor, where its walls are not between the two.
+    let there: Vec<_> = (0..12).map(|i| strikes(&mut s, beside(pod + Vec3::new(1.5 + 3.0 * (i % 3) as f32, 0.0, 2.0 + 3.0 * (i / 3) as f32)), false, 11.0)).collect();
+    assert!(there.contains(&Ok(false)) && !there.contains(&Ok(true)), "{there:?}");
+}
+
+/// SOMEBODY WHOSE LINE DROPS is out of it: no blow lands on the body that stands there, and nothing takes anything from them for
+/// ten seconds after they are back. What their game had said of their being dead it says again; until then they are not.
+///
+/// RED 2026-12-23 with each of: whoever is away is struck; dead until they say otherwise.
+#[test]
+fn whoever_comes_back_is_safe_for_a_while() {
+    let mut s = ship();
+    s.play_by(&combat());
+    let at = [in_the_mall((50.0, 30.0)), in_the_mall((51.2, 30.0))];
+    assert_eq!(strikes(&mut s, at, false, 11.0), Ok(true));
+    s.down("key2", true);
+    assert_eq!(strikes(&mut s, at, false, 1.0), Err(No::Nobody), "dead");
+    assert_eq!(strikes(&mut s, at, true, 20.0), Err(No::Nobody), "away");
+    assert_eq!(strikes(&mut s, at, false, 1.0), Ok(false), "just back");
+    assert_eq!(strikes(&mut s, at, false, 10.0), Ok(true));
+}
+
+/// Whose line has dropped is read from those the server holds a place for.
+///
+/// RED 2026-12-23 with nobody is ever away.
+#[test]
+fn a_place_that_is_held_is_somebody_away() {
+    let mut world = GameWorld::new();
+    for key in ["ada", "ben"] {
+        world.spawn_player(key, [0.0, 2.0, 0.0]);
+    }
+    let mut here = everybody(&world, &HashMap::from([("ben".to_string(), ())]));
+    here.sort_by(|a, b| a.key.cmp(&b.key));
+    assert_eq!(here.iter().map(|h| (h.key.as_str(), h.away)).collect::<Vec<_>>(), [("ada", false), ("ben", true)]);
 }
 
 /// NONE COMES BY ITSELF while fewer people are on than the file as shipped says, two, and its clock does not run;
