@@ -12,18 +12,14 @@ use std::path::Path;
 use glam::{Quat, Vec3};
 use wgpu::util::DeviceExt;
 
-use super::draw::{draw, look_source, Bits, Blocks, Eye, Into, Kit, Lamp, Onto, Pictures, Shot, WaterRow, LAMPS};
+use super::draw::{draw, look_source, Bits, Blocks, Eye, Into, Kit, Lamp, Onto, Pictures, Shot, WaterRow, FLY, LAMPS, SKIN, WATER};
 use super::*;
 use crate::renderer::scene_copy::SceneCopy;
 use crate::renderer::test_gpu::{self, Ask, Gpu};
 use crate::renderer::tone_curve::tone_curve;
 use crate::renderer::{near_shade, scene_target, taa};
 
-macro_rules! wgsl {
-    ($file:literal) => {
-        include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/", $file))
-    };
-}
+const SEA: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/92-clear-water.wgsl"));
 
 fn ring() -> Fall {
     Fall { turn: Vec3::X * -(9.80665f32 / 2286.0).sqrt(), pull: 9.80665 }
@@ -40,11 +36,10 @@ fn town() -> (Setup, fountain::Look) {
 
 #[test]
 fn the_shaders_validate_as_the_game_puts_them_together() {
-    let water = wgsl!("moving_water/00-water.wgsl");
     for (name, src) in [
         ("the pool", pool::WGSL.to_string()),
-        ("the thrown water", format!("{water}\n{}", wgsl!("moving_water/20-fly.wgsl"))),
-        ("its skin", format!("{water}\n{}", wgsl!("moving_water/30-skin.wgsl"))),
+        ("the thrown water", [WATER, FLY].concat()),
+        ("its skin", [WATER, SKIN].concat()),
         ("the look", look_source(crate::renderer::shader_loader::assembled_pbr_source(), None)),
         ("the look in the test's place", look_source(&surface(), Some(PLAIN_PLACE))),
     ] {
@@ -58,13 +53,13 @@ fn the_shaders_validate_as_the_game_puts_them_together() {
 /// The blocks are as long here as there: a number more or less moves all that follow it.
 #[test]
 fn the_shaders_rows_are_these() {
-    let src = wgsl!("moving_water/00-water.wgsl");
+    let src = WATER;
     let at = src.find("struct Water {").expect("the block");
     let body = &src[at..at + src[at..].find("\n}").expect("its end")];
     let rows = body.matches(": vec4<").count() + 4 * body.matches(": mat4x4<").count() + 2 * LAMPS;
     assert!(body.contains(&format!("array<Lamp, {LAMPS}>")));
     assert_eq!(size_of::<WaterRow>(), 16 * rows, "Water is {} bytes, its row {}", 16 * rows, size_of::<WaterRow>());
-    assert!(wgsl!("moving_water/20-fly.wgsl").contains(&format!("array<Piece, {}>", draw::PIECES)));
+    assert!(FLY.contains(&format!("array<Piece, {}>", draw::PIECES)));
 }
 
 /// What `body` writes into `answers`, run once on a card after 00-water.wgsl.
@@ -72,7 +67,7 @@ fn ask(gpu: &Gpu, fall: Fall, body: &str, answers: usize) -> Vec<[f32; 4]> {
     let device = &gpu.device;
     let source = format!(
         "{}\n@group(0) @binding(0) var<uniform> water: Water;\n@group(0) @binding(1) var<storage, read_write> answers: array<vec4<f32>>;\n@compute @workgroup_size(1) fn ask() {{\n{body}\n}}\n",
-        wgsl!("moving_water/00-water.wgsl")
+        WATER
     );
     let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("water test"), source: wgpu::ShaderSource::Wgsl(source.into()) });
     let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: None, layout: None, module: &module, entry_point: Some("ask"), compilation_options: Default::default(), cache: None });
@@ -135,7 +130,7 @@ fn a_drop_flies_on_the_card_as_it_does_here() {
 
 /// Of the surface shader what the look calls: the sea's functions as they are, and plain ones for the rest.
 fn surface() -> String {
-    let sea = wgsl!("pbr/92-clear-water.wgsl").replace('\r', "");
+    let sea = SEA.replace('\r', "");
     let cut = |start: &str, end: &str| {
         let at = sea.find(start).unwrap_or_else(|| panic!("the sea has {start}"));
         sea[at..at + sea[at..].find(end).expect("it ends")].to_owned()

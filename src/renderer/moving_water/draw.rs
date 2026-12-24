@@ -16,16 +16,11 @@ use super::pool::{buffer_entry, Pool, Steps, SHOWN};
 use crate::renderer::scene_copy::SceneCopy;
 use crate::renderer::taa;
 
-macro_rules! wgsl {
-    ($file:literal) => {
-        include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/moving_water/", $file))
-    };
-}
-const WATER: &str = wgsl!("00-water.wgsl");
-const FLY: &str = wgsl!("20-fly.wgsl");
-const SKIN: &str = wgsl!("30-skin.wgsl");
-const LOOK: &str = wgsl!("40-look.wgsl");
-const PLACE: &str = wgsl!("41-place.wgsl");
+pub(super) const WATER: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/moving_water/00-water.wgsl"));
+pub(super) const FLY: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/moving_water/20-fly.wgsl"));
+pub(super) const SKIN: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/moving_water/30-skin.wgsl"));
+const LOOK: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/moving_water/40-look.wgsl"));
+const PLACE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/moving_water/41-place.wgsl"));
 
 /// The most pieces in the air at once, and lamps that light one fountain (the shaders' arrays).
 pub(super) const PIECES: usize = 256;
