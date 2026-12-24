@@ -789,7 +789,8 @@ ship of 1.14 with one disc (1.18). Proposal, apart from the one disc and the ope
   the pair's couple runs, 5,420 m from one ring's far bearing to the other's, is a steel tube
   150 m in radius with a 0.35 m wall, and the hubs and spokes are sized to match: each bearing
   takes about 340,000 t-force, and the rim's sideways push, 0.2% of its weight, reaches them
-  through the spokes. Low orbit is out.
+  through the spokes. Low orbit is out. (*Corrected 2026-12-23, 1.29:* that was for a ring of 350 million t. The ring of 1.28 weighs 446, so the
+  wall is **0.46 m**, about 18 Mt and 37 TWh, and each bearing takes about 436,000 t-force. The spine stays 150 m in radius.)
 
   *Corrected the same day:* the recommendation first put to him thickened the carbon wall to 1.2 m
   and gave only its mass, 10 Mt. Carbon composite takes 164 kWh a kg with its precursor, so that
@@ -1304,8 +1305,10 @@ jump looks like has not been designed, and nothing here should decide it.
 **Corrected in 1.19: the beam does not stay narrow.** Light squeezed 368 times leans up to 5.1 degrees either
 way, at best. So it is 300 m in radius at the mirror and about 850 at the stern ring's far end, well inside the
 roof's 2,220. To do no worse, the mirror is made of facets, each turned to its own piece of the film; one flat
-sheet would need the film 56 km away. Three things follow for the sunlight's own rung (3.22.9):
+sheet would need the film 56 km away. Four things follow for the sunlight's own rung (3.22.9):
 
+- **The film stands 5 degrees ahead of the mirror, not level with it** (added the same day, 1.29). The light leans on its way in as well, so from straight abeam
+  some of it would land on the first 109 m of the spinning bow ring. From 5 degrees ahead it clears the ring by 100 m.
 - About a fifth of the light glances along the spine, so **the spine's skin is a mirror too.**
 - **The beam meets the spokes** where each ring joins the hub. Bare, they would stop about a quarter of it there
   and nearly half before the stern ring, so all of them need the mirrored knife edges that 3.22.9 gives the
@@ -1371,6 +1374,31 @@ ring ship. Spaced evenly." What a centre holds and how the trips come out: home-
 The generator still makes the ring of 63 (`data/ship/orders/steel_ship.ron`); its lane changes it after the pasture belt and the curved floor are on main. **It has to land before people are
 invited:** a home's address holds its column, and the plot just before Main Street is column 251 now and 255 then, so a home saved on that side would point at another plot. Until it changes, every figure in this plan for 17,055 or 16,577 homes, 252 plots or 2,286 m is for
 that ring. The reactors stay 34 a ring: one for every 500 homes.
+
+### 1.29 Proposed 2026-12-23: a family of motherships, and what stands on our disc
+
+The operator, with a still from somebody else's film, kept as a feeling only: "is this how the central static structure should look compared to the rings? I'm guessing the
+static disc we want kinda the size it is but, I'm trying to figure out how our designs could change for variation sake on other motherships." **Our disc keeps its size and
+our spine stays thin;** the rest is a proposal ([the drawings, sums and sources](../reference/research/2026-12-23-mothership-family/README.md)).
+
+- **One piece makes every ring:** eight blocks round with a town centre in it (1.28). One, two, three, five or eight pieces make a ring from 621 to 4,685 m across, at 1 g and 1.8
+  to 0.6 turns a minute, all inside the 2 a minute of 3.17.1. Thirteen would be past what steel should carry.
+- **Every ring has a twin its own size,** turning the other way, so a ship is balanced at every stage of its building. One of each size could be made to cancel, but only once the last was built.
+
+| | Ours | The growing ship | The port | The factory ship |
+|---|---|---|---|---|
+| What it is for | a home that travels | a ship whose yard never stops | where ships load, trade and are mended | makes the parts of rings from an asteroid |
+| Rings, in blocks round | 2 of 64 | 2 of 24, 2 of 40, 2 of 64 | 2 of 40, thin | 2 of 8 |
+| Homes | 33,682 | 21,048 | 7,220 | 360 |
+| Still body across | 300 m | 60, 80, then 200 m | 520 m, with a hall of 70 berths inside | 770 m, with a rock of 589 m inside |
+
+- **What sets the body's thickness is what the ship does:** the pull of a pair of rings when the ship turns, or the ships in it, or the asteroid.
+- **Our spine stays bare,** because the daylight runs along it (1.26). It has flush hatches, its rail and the still hub between the rings.
+- **On our disc's back,** eight of nearly everything, one for each town centre: piers with 16 berths and 16 cranes, water tanks for a stopped jump's heat, tanks with a ring's air, the main engines, the
+  cooling blades of 1.25, the still homes and the thrusters; one repair bay that holds air; three dishes on masts at the rim; 150 hatches, so nobody on it is more than 243 m from one; and figures 200 m
+  tall that a pilot reads from 72 km. This is what the generator's own pass over the disc draws from (ship-generator.md section 9, rung 5).
+- **What the generator needs for the family:** an order that lists its rings, each pair with its own size and the gap in front of it; a still body as a list of stretches, each with a width
+  and what it holds; and what stands on a disc as a list of fittings in data.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
@@ -2189,7 +2217,7 @@ radii long, inside the stability limit with margin. So the sector (3.15), the ri
 |---|---|---|
 | Spin | 1.89 rpm, a turn in 31.7 s | 0.95 rpm |
 | Gravity at your head (1.8 m up) against your feet | 0.7% less | 0.2% less |
-| Sideways push walking at 1.4 m/s along the spin | 5.7% of g | 2.8% of g |
+| Heavier or lighter, walking at 1.4 m/s with the spin or against it (*corrected 2026-12-23: this said "sideways push"*) | 5.7% of g | 2.8% of g |
 | Sideways push in a lift moving 2.5 m/s | 10.1% of g | 5.0% of g |
 | NASA's 1975 limit, "<= 1 rpm" (C, F1) | over | inside |
 
@@ -4686,7 +4714,7 @@ settled, one marked OPEN keeps its recommendation until he answers.
 38. **How close a ship watches a planet** (new, 2026-12-20, after his "Like Earth orbit it'd be cool
     to have the open side facing the planet. Or the sun."). **DECIDED 2026-12-20** (1.19): "Yes,
     one-day orbit". Earth looks 17 degrees across; the spine where the pair's couple runs is a
-    steel tube with a 0.35 m wall (14 Mt, 2.0% of the steel ship; 28 TWh, 2.7%). The first figure
+    steel tube with a 0.35 m wall (14 Mt, 2.0% of the steel ship; 28 TWh, 2.7%; 0.46 m for the ring as it is now, 1.29). The first figure
     put to him, a 1.2 m carbon wall, hid its energy (1,640 TWh) and is withdrawn.
 39. **Larger windows in the roof** (new, 2026-12-20, after his "Do they have to be 2m spacing or is
     there a way to have larger windows?"). **DECIDED 2026-12-20** (3.21.3): "I think we should go
