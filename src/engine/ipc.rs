@@ -5442,6 +5442,8 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
         // The sentence the HUD shows while it holds (home_plot.rs `refuse_shared_world`), so a
         // rig can name the refusal it hit.
         "copresence_refused_note": state.gui_state.world_people.copresence_refused_note,
+        // Where they stand in the line for the shared world (gui/world_line.rs).
+        "world_line": state.gui_state.world_people.line.told(),
         // The construction editor's camera is up (the showcase `build_editor` verb opens it;
         // verify-copresence --plots waits for it to open and shut).
         "build_editor": state.construction_cam_active,

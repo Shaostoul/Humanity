@@ -14,6 +14,8 @@ pub struct WorldPeopleArea {
     pub copresence_active: bool,
     pub copresence_names: Vec<String>,
     pub copresence_refused_note: Option<String>,
+    /// Waiting for a place in the shared world, and "are you still there?" (engine/world_line.rs).
+    pub line: crate::gui::world_line::Line,
     /// Crosshair prompt for the farm animal the player faces (v0.751):
     /// "[E] collect Egg (Chicken)" when ready, the regrow countdown otherwise.
     pub livestock_prompt: String,
@@ -81,6 +83,7 @@ impl Default for WorldPeopleArea {
             copresence_active: false,
             copresence_names: Vec::new(),
             copresence_refused_note: None,
+            line: Default::default(),
             livestock_prompt: String::new(),
             livestock_care: String::new(),
             herd: Vec::new(),

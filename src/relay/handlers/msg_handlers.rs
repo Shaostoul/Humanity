@@ -3456,7 +3456,7 @@ pub async fn sweep_link_dead(state: &Arc<RelayState>) {
     for key in expired {
         tracing::info!("Game: a player's grace period expired; despawning");
         // Their place in the world is theirs for some minutes more, however long the line (world_line.rs).
-        state.line().keep(&key, Instant::now());
+        state.line().keep(&key, std::time::Instant::now());
         despawn_player_now(state, &key).await;
     }
 }

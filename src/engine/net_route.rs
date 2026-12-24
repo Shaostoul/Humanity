@@ -38,6 +38,10 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
     if crate::engine::ship_air_events::on_game_message(&state.data_store, &v, in_shared_world) {
         return;
     }
+    // A place in the line for it, and "are you still there?" (engine/world_line.rs).
+    if crate::engine::world_line::on_game_message(state, &v) {
+        return;
+    }
     // How an attack on the ship there stands (2026-12-23, engine/attack_events.rs).
     if crate::engine::attack_events::on_game_message(&state.data_store, &v, in_shared_world) {
         return;

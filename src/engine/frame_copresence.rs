@@ -30,6 +30,8 @@ pub(crate) fn run(state: &mut EngineState) {
         // Then the save follows the pairing: your own home's, or this server's
         // (ship homes increment 6, engine/save_slot.rs `follow`).
         crate::engine::save_slot::follow(state);
+        // Where this person stands in the line for the shared world, if there is one.
+        crate::engine::world_line::tick(state);
         if connected {
             // SOLO step-out (v0.801): joined but the player switched to
             // solo (offline home entry, or Dev travel engaging) -- leave
@@ -73,6 +75,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 world_loaded: state.world_loaded,
                 has_ship: state.gui_state.build.ship_structure.is_some(),
                 slot_ready: crate::engine::save_slot::slot_ready(&state.gui_state),
+                in_line: crate::engine::world_line::holds(state),
             };
             match crate::engine::home_plot::join_step(&gate) {
                 crate::engine::home_plot::JoinStep::Wait => {}
