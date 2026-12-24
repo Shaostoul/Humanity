@@ -236,7 +236,7 @@ fn draw_bounced_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSt
     // A grid, so the four memory figures line up for comparing.
     crate::gui::widgets::fitted_grid("bounced_light_detail_levels", 2, ui).show(ui, |ui| {
         for level in gi::detail_levels() {
-            let sel = state.prefs.settings.bounced_light_detail == level.id;
+            let sel = gi::detail_level(&state.prefs.settings.bounced_light_detail).id == level.id;
             if ui.selectable_label(sel, RichText::new(level.name.as_str()).size(theme.font_size_small)).hint("settings.graphics.bounced_light_level_hint").clicked() && !sel {
                 state.prefs.settings.bounced_light_detail = level.id.clone();
                 state.prefs.settings_dirty = true;
@@ -344,7 +344,7 @@ fn draw_local_shadows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
     group_label(ui, theme, "graphics.local_shadows");
     crate::gui::widgets::fitted_grid("local_shadow_levels", 2, ui).show(ui, |ui| {
         for level in ls::levels() {
-            let sel = state.prefs.settings.local_shadows == level.id;
+            let sel = ls::level(&state.prefs.settings.local_shadows).id == level.id;
             let name = t_dyn(&format!("graphics.local_shadows_choice.{}", level.id));
             if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.local_shadows_level_hint").clicked() && !sel {
                 state.prefs.settings.local_shadows = level.id.clone();

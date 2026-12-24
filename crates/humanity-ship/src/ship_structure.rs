@@ -3716,7 +3716,7 @@ mod tests {
     /// next plot along the axis, r0-30-0, and the one at the glass end, r0-0-0, each a cell of its own pair with its own
     /// street.
     ///
-    /// Seen red 2026-12-24 at r0-32-251, whose far end is a verge from Main Street, with that end taken for an open garden's:
+    /// Seen red 2026-12-24 at r0-32-1, whose far end is a verge from Main Street, with that end taken for an open garden's:
     /// "1 of 56 collision segments did not move with the plot (first, before and after: [(((34.0, 55.0), (0.0, 55.0)), ((13.0, -8.0),
     /// (0.0, -8.0)))])".
     ///
@@ -3738,7 +3738,7 @@ mod tests {
         // On the ring every home is a cell along the axis from r0-32-0, on this side of Main Street or across it,
         // all at one height.
         let (file, _) = shipped_files();
-        for id in ["r0-30-0", "r0-0-0", "r0-32-251"] {
+        for id in ["r0-30-0", "r0-0-0", "r0-32-1"] {
             let (p1, p) = (file.plots[0].origin, file.plots.iter().find(|p| p.id == id).expect("the plot").origin);
             let there = ShipStructure::load_and_assemble_shipped(&data_dir(), Some(id)).unwrap_or_else(|e| panic!("the homestead assembles at {id}: {e}"));
             let (mut was, mut is) = (home_parts(&shipped_ship()), home_parts(&there));
@@ -4137,9 +4137,9 @@ mod plot_handout_tests {
         let mut file = ShipStructure::load_ship_file(&data_dir()).unwrap();
         // The last homestead on this side of Main Street with its door on the even rows' side. The one behind it, across
         // the back fence, and the column past it give it the ground to grow over.
-        let last = file.plots.iter().filter_map(|p| crate::home_cells::PlotKey::of(&p.id)).filter(|k| k.col == 0 && k.row % 2 == 0).last().expect("a homestead plot");
+        let last = file.plots.iter().filter_map(|p| crate::home_cells::PlotKey::of(&p.id)).filter(|k| k.out == 0 && k.row % 2 == 0).last().expect("a homestead plot");
         let (id, behind) = (last.to_string(), crate::home_cells::PlotKey { row: last.row + 1, ..last }.to_string());
-        file.plots.retain(|p| p.id != behind && crate::home_cells::PlotKey::of(&p.id).is_none_or(|k| k.col != 1));
+        file.plots.retain(|p| p.id != behind && crate::home_cells::PlotKey::of(&p.id).is_none_or(|k| k.from_main_street() != 1));
         let big = file.plots.iter().position(|p| p.id == id).expect("the plot");
         // Wider up to the street (x 65) and deeper: 63 x 120 m against r0-32-0's 55 x 89.
         file.plots[big].size.0 += 8.0;
@@ -4177,8 +4177,7 @@ mod plot_handout_tests {
     #[test]
     fn every_home_reaches_a_mess_hall_in_time() {
         let mut file = ShipStructure::load_ship_file(&data_dir()).expect("the ship file loads");
-        let last = file.plots.iter().filter_map(|p| crate::home_cells::PlotKey::of(&p.id)).map(|k| k.col).max().expect("a home");
-        file.plots.retain(|p| crate::home_cells::PlotKey::of(&p.id).is_none_or(|k| k.col == 0 || k.col == last));
+        file.plots.retain(|p| crate::home_cells::PlotKey::of(&p.id).is_none_or(|k| k.out < 2));
         let walks = minutes_to_a_mess_hall(&file);
         assert_eq!(walks.len(), file.plots.len(), "every plot's door is on the corridor graph: {walks:?}");
         let cooks = |id: &str| file.plots.iter().any(|p| p.id == id && p.kind == crate::ring_plots::PLOT_KIND);

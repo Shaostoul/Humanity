@@ -472,6 +472,11 @@ pub struct Cells {
 }
 
 impl Cells {
+    /// How many columns the ring has round it; 0 for a ring with no homes to draw.
+    pub fn around(&self) -> u64 {
+        self.cols.len() as u64
+    }
+
     /// The cells of `ring`, showing what `floor` deals them.
     pub fn new(ring: &RingPlan, rules: &GenRules, floor: &PlotFloor) -> Self {
         let Some(ground) = Floor::new(ring, ring.x0) else { return Cells::default() };

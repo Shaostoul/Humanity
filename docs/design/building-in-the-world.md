@@ -148,7 +148,9 @@ it again (a game choice: no tinder or spark is modelled). While it burns it radi
 into the mean radiant temperature (`fires::warmth_at`); a built piece between the fire and you
 stops all of it. The sources for each number (the US Forest Service's fire-ring burn, NIST's
 radiative fraction, NUREG-1805's point source model) are quoted in the header of
-`construction/fires.rs`. A fire gives no light yet (below).
+`construction/fires.rs`. Its flames, sparks, smoke and light are one effect, `data/effects/campfire.ron`,
+played while it burns; the light falls on the planet's ground too (2026-12-23, BUG-153, vantage
+`planet-campfire-night`).
 
 ### Taking a piece down
 
@@ -277,8 +279,7 @@ ship layouts) belong to the home's structure and the B editor, not to this loop:
 
 ## 6. Limits and known gaps
 
-- **A campfire gives no light.** The renderer's point lights are not evaluated in the pass that
-  draws a planet's ground and what is built on it; BUG-153 stays "partly fixed" for that.
+- **A campfire is drawn as a plain box** under its flames: the piece has no model yet.
 - **A scaffold grows on real seconds while you play** (`mod.rs:828`, `progress += dt`) **but on
   game seconds while you are away** (the time away times the time speed). At 1x they agree; at
   72x a build finishes 72 times sooner while the game is closed. Not logged as a BUG yet.
@@ -310,7 +311,6 @@ Written plans:
   (destruction, debris and decompression), Step 5 (non-grid walls), Step 6 (a sculpted hull).
   That plan is about the home's structure; the blueprint pieces here would meet it at Steps 3
   and 4.
-- **Light from a fire:** renderer work named in BUG-153.
 - **Stairs, ladders and elevators** as placeable structure: [structure-pieces.md](structure-pieces.md)
   (the home structure's palette).
 

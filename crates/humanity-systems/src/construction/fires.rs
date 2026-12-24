@@ -33,11 +33,10 @@
 //!   finished, `construction::FinishedWhileAway`), it is lit at the finish
 //!   and comes back having burned since; one left burning burns down while
 //!   the game is closed (`save_load::catch_up_world`).
-//! - It gives NO LIGHT yet. The renderer's point lights are not evaluated in
-//!   the pass that draws a planet's ground and everything built on it (that
-//!   pass's light count is 0 by design, `80-fragment-shared.wgsl`, v0.1155),
-//!   and a campfire stands only there, so lighting it is renderer work, not a
-//!   data entry (docs/BUGS.md, BUG-153).
+//! - While it burns it LIGHTS what is round it, the planet's ground included:
+//!   its flames, smoke and light are one effect, data/effects/campfire.ron,
+//!   which the engine plays at every burning fire (docs/design/visual-effects.md).
+//!   Seen by night on 2026-12-23, vantage `planet-campfire-night` (BUG-153).
 //!
 //! Which pieces burn is data (`Blueprint::burns` in data/blueprints/basic.ron),
 //! so a fireplace or a wood stove is a data edit with its own numbers.
