@@ -412,7 +412,7 @@ mod tests {
         assert!(doors.len() >= 12, "the homes: {}", doors.len());
         let mut along = doors.clone();
         // The homes this side of Main Street: the ones across it and further round are beside them too, on rows of their own.
-        along.retain(|(id, _)| humanity_ship::home_cells::PlotKey::of(id).is_some_and(|k| k.col == 0));
+        along.retain(|(id, _)| humanity_ship::home_cells::PlotKey::of(id).is_some_and(|k| k.out == 0));
         along.sort_by(|a, b| a.1.x.total_cmp(&b.1.x));
         for w in along.windows(2) {
             let ((ia, pa), (ib, pb)) = (&w[0], &w[1]);

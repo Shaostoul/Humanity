@@ -34,12 +34,12 @@
 //! draws it as it draws the homes, its design and its garden.
 //!
 //! THE WAYS. A street is a round path, a verge on each side of it, from column 0's start to the end of what stands
-//! on it, and a part more past each home further round (`street-17-part-2` on the spine's other side, then
-//! `street-17-part-3` past column 1 and so on round; a part that ends at a cross path runs on over its verge to it, and the next begins at its far edge); a front walk `VERGE_M` long (a plot's door corridor, a shared place's corridor)
+//! on it, and a part more in each open column further out (`street-17-part-2` on the spine's other side, then
+//! `street-17-part-3` past column 1, the two sides taking turns as the homes' names do; a part that ends at a cross path runs on over its verge to it, and the next begins at its far edge); a front walk `VERGE_M` long (a plot's door corridor, a shared place's corridor)
 //! joins each door to it. The SPINE is the cross path at the floor's lowest point, running
 //! along the axis past every home: every street starts at its edge, so a person walks from any
 //! door to any other along streets and the spine. Every other cross path beside an open column is a way like it, an
-//! AVENUE, numbered round the ring from Main Street (`avenue-1` past the first block): the streets go on through it.
+//! AVENUE, numbered outward from Main Street (`avenue-1` past the first block, `avenue-2` before the last): the streets go on through it.
 //!
 //! Nothing here is stored or cached: the places are made again from the files each time the ship
 //! is read (the world's load, the relay's start).
@@ -138,10 +138,10 @@ pub fn shared_cells(ship: &ShipStructure, rules: &GenRules, cells_around: u64) -
     out
 }
 
-/// The cells of ring `ring` whose homes this game draws whole, its own and its neighbours'
+/// The cells of ring `ring`, `cells_around` columns round, whose homes this game draws whole, its own and its neighbours'
 /// (`ShipStructure::standing_plots`), (row, column): a copy standing there too would be a second home.
-pub fn standing_cells(ship: &ShipStructure, ring: u64) -> std::collections::BTreeSet<(u64, u64)> {
-    ship.standing_plots().iter().filter_map(|p| PlotKey::of(&p.id)).filter(|k| k.ring == ring).map(|k| (k.row, k.col)).collect()
+pub fn standing_cells(ship: &ShipStructure, ring: u64, cells_around: u64) -> std::collections::BTreeSet<(u64, u64)> {
+    ship.standing_plots().iter().filter_map(|p| PlotKey::of(&p.id)).filter(|k| k.ring == ring).filter_map(|k| Some((k.row, k.column(cells_around)?))).collect()
 }
 
 /// The kind of home a plot here takes (`Plot::kind`, the design file `data/homes/<kind>.ron`).
@@ -195,9 +195,10 @@ pub const STREET_PURPOSE: &str = "street";
 /// The spine's zone id.
 pub const SPINE_ID: &str = "spine";
 
-/// Another cross path's, by how many blocks round from Main Street it is: `avenue-3` ([`avenue_number`]).
-fn avenue_id(block: u64) -> String {
-    format!("avenue-{block}")
+/// Another cross path's number, `block` blocks round from Main Street on a ring of `blocks`: 1 is the first past Main Street, 2 the
+/// first before it, 3 the second past it, so none moves on a ring of another size, as a home's name does not (`PlotKey`).
+fn avenue_at(block: u64, blocks: u64) -> u64 {
+    if block * 2 <= blocks { block * 2 - 1 } else { (blocks - block) * 2 }
 }
 
 /// The number a person reads for a cross path other than Main Street, from its zone's id. None for every other zone.
@@ -368,29 +369,29 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
     };
     let mut used = shared.places.iter().map(|p| pair_at(p.pair)).collect::<Result<Vec<u64>, String>>()?;
     // The homes: every cell of the open columns the grid gives to nobody else (a shared place's
-    // pair, a shared cell and the herds' grass hold none), the nearest to the town square first (the
+    // pair, a shared cell and the herds' grass hold none), by its row and its column in the grid, the nearest to the town square first (the
     // fore one on a tie, then in the file's order of columns), which is the order they are given out in, so
     // the first to come live near each other. But the very first is the file's first
     // column's own nearest, whatever opens beside it: the ship's metres are measured from its corner.
     let last = g.cells_around - 1;
-    let mut cells: Vec<PlotKey> = Vec::new();
+    let mut cells: Vec<(u64, u64)> = Vec::new();
     let columns = homes.columns_of(g.cells_around)?;
     for &col in &columns {
-        cells.extend((0..pairs * 2).filter(|row| (col != 0 || !used.contains(&(row / 2))) && g.cell_kind(rules, *row, col) == CellKind::Home).map(|row| PlotKey { ring: 0, row, col }));
+        cells.extend((0..pairs * 2).filter(|row| (col != 0 || !used.contains(&(row / 2))) && g.cell_kind(rules, *row, col) == CellKind::Home).map(|row| (row, col)));
     }
     let square = |m: f64| (m * m) as u64;
-    cells.sort_by_key(|c| {
-        let offset = (c.row / 2) as i64 - mid_pair;
+    cells.sort_by_key(|&(row, col)| {
+        let offset = (row / 2) as i64 - mid_pair;
         // The two columns beside Main Street are as near as each other.
-        let round = c.col.min(last - c.col);
+        let round = col.min(last - col);
         (square(offset as f64 * (2.0 * grid.cell_along_m + grid.path_min_m)) + square(round as f64 * grid.cell_around_m), offset)
     });
-    if let Some(n) = cells.iter().position(|c| columns.first() == Some(&c.col)) {
+    if let Some(n) = cells.iter().position(|(_, col)| columns.first() == Some(col)) {
         cells[..=n].rotate_right(1);
     }
     // Ship metres: the first plot's row starts at x 0, and column 0 at z 0.
-    let first = cells.first().ok_or_else(|| format!("the world ship '{}' has no plot", plan.order_id))?;
-    let floor = Floor::new(ring, ring.x0 + g.row_x(rules, first.row)).ok_or_else(|| format!("the world ship '{}' has no floor on its first ring", plan.order_id))?;
+    let &(first_row, _) = cells.first().ok_or_else(|| format!("the world ship '{}' has no plot", plan.order_id))?;
+    let floor = Floor::new(ring, ring.x0 + g.row_x(rules, first_row)).ok_or_else(|| format!("the world ship '{}' has no floor on its first ring", plan.order_id))?;
     let x_of = |row: u64| (ring.x0 + g.row_x(rules, row) - floor.origin_x) as f32;
     // The fore edge of a pair's even row.
     let row_x = |pair: u64| x_of(pair * 2);
@@ -457,29 +458,29 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
         zones.push(zone);
     }
 
-    // A street's stretch along a column: the first part from the spine, the second on the spine's other side, and the rest counted
-    // on round the ring from there.
-    let stretch_id = |path_no: u64, col: u64| match col {
+    // A street's stretch along a column: the first part from the spine, the second on the spine's other side, and the rest
+    // outward from there as the homes on it are named.
+    let stretch_id = |path_no: u64, col: u64| match PlotKey::at(0, 0, col, g.cells_around).out {
         0 => format!("street-{path_no}"),
-        c => format!("street-{path_no}-part-{}", if c == last { 2 } else { c + 2 }),
+        n => format!("street-{path_no}-part-{}", n + 1),
     };
     let mut paths = std::collections::BTreeSet::new();
-    for cell in &cells {
-        let pair = cell.row / 2;
+    for &(row, col) in &cells {
+        let pair = row / 2;
         // Turned half round, its door is on its aft side, to the next pair's street.
-        let odd = cell.row % 2 == 1;
+        let odd = row % 2 == 1;
         let door_z = if odd { around - door.1 } else { door.1 };
-        let z = floor.plate(floor.plate_of(cell.col)).z[0] as f32;
+        let z = floor.plate(floor.plate_of(col)).z[0] as f32;
         let path_no = pair + u64::from(odd);
         paths.insert(path_no);
         plots.push(Plot {
-            id: cell.to_string(),
+            id: PlotKey::at(0, row, col, g.cells_around).to_string(),
             parent: None,
             kind: PLOT_KIND.to_string(),
-            origin: (x_of(cell.row), 0.0, z),
+            origin: (x_of(row), 0.0, z),
             size: (along, PLOT_HEIGHT_M, around),
             door: PlotDoor {
-                zone: stretch_id(path_no, cell.col),
+                zone: stretch_id(path_no, col),
                 lat: z + door_z,
                 width: crate::ship_structure::default_corridor_width(),
                 door_width: crate::ship_structure::default_corridor_door_width(),
@@ -513,7 +514,7 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
     // The parks and commons across Main Street (the module's doc): on the drawn pairs' rows, in the
     // last column round, the cells the grid gives a kind with a design, fore first.
     // From the first pair a home stands on to the last, and every place joined to them.
-    let home_pairs = || cells.iter().map(|c| c.row / 2);
+    let home_pairs = || cells.iter().map(|(row, _)| row / 2);
     let (mut lo, mut hi) = (home_pairs().min().unwrap_or(mid_pair as u64), home_pairs().max().unwrap_or(mid_pair as u64));
     while lo > 0 && used.contains(&(lo - 1)) {
         lo -= 1;
@@ -564,7 +565,10 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
         let (id, label) = match floor.cross_path(n).unwrap_or(0) {
             // The words: the keys `ship_zones.spine` and `ship_zones.avenue_n`.
             0 => (SPINE_ID.to_string(), "Main Street".to_string()),
-            block => (avenue_id(block), format!("Avenue {block}")),
+            block => {
+                let n = avenue_at(block, g.blocks);
+                (format!("avenue-{n}"), format!("Avenue {n}"))
+            }
         };
         zones.push(ShipZone {
             id,
@@ -708,15 +712,14 @@ mod tests {
         let homes: Vec<&Plot> = ship.plots.iter().filter(|p| p.kind == PLOT_KIND).collect();
         let mut in_column = std::collections::BTreeMap::new();
         for p in &homes {
-            *in_column.entry(PlotKey::of(&p.id).unwrap_or_else(|| panic!("{} names its cell", p.id)).col).or_insert(0usize) += 1;
+            *in_column.entry(PlotKey::of(&p.id).unwrap_or_else(|| panic!("{} names its cell", p.id)).out).or_insert(0usize) += 1;
         }
-        let last = *in_column.keys().last().expect("a column");
-        assert_eq!((in_column[&0], in_column[&last]), (58, 54), "the homes on each side of Main Street");
+        assert_eq!((in_column[&0], in_column[&1]), (58, 54), "the homes on each side of Main Street");
         assert_eq!(in_column.len(), crate::ring_plots::tests::homes().columns.len(), "every open column has homes: {in_column:?}");
         assert!(in_column.values().all(|n| *n >= 50), "{in_column:?}");
         // The one across Main Street from the square is nearer the middle; the ship is still measured from r0-32-0.
         assert_eq!((ship.plots[0].id.as_str(), ship.plots[0].origin.0, ship.plots[0].origin.2), ("r0-32-0", 0.0, 0.0));
-        assert_eq!(homes[1].id, "r0-35-251");
+        assert_eq!(homes[1].id, "r0-35-1");
         let y = ship.plots[0].origin.1;
         let design = HomeDesign::built_in(PLOT_KIND).expect("the homestead is built in");
         for p in homes {
@@ -725,7 +728,7 @@ mod tests {
             assert_eq!(street_number(&p.door.zone), Some(key.street()), "{}'s door is on its street", p.id);
             assert!(ship.zones.iter().any(|z| z.id == p.door.zone), "{}'s street is there", p.id);
             assert!(ship.plot_door_tube(p, None).is_ok(), "{}'s front walk reaches it", p.id);
-            if key.col != 0 && key.col != last && in_column.insert(key.col, 0) == Some(0) {
+            if key.out > 1 && in_column.insert(key.out, 0) == Some(0) {
                 continue;
             }
             let assembled = ship.clone().assemble(design.clone(), &p.id);
@@ -980,11 +983,12 @@ mod tests {
         let mut count = std::collections::BTreeMap::new();
         for p in ship.plots.iter().filter(|p| p.kind == PLOT_KIND) {
             let key = PlotKey::of(&p.id).unwrap_or_else(|| panic!("{} names no cell", p.id));
-            let n: &mut u32 = count.entry(key.col).or_default();
+            let col = key.column(g.cells_around).unwrap_or_else(|| panic!("{} is off the ring", p.id));
+            let n: &mut u32 = count.entry(col).or_default();
             *n += 1;
             let corner = floor.to_plan(glam::Vec3::from(p.origin).as_dvec3());
             let (round, along) = (corner.z.atan2(-corner.y).rem_euclid(std::f64::consts::TAU) * g.radius_m, corner.x - plan.rings[0].x0);
-            assert!((round - g.cell_s(key.col)).abs() < 0.01 && (along - g.row_x(&data.rules, key.row)).abs() < 1e-3, "{} starts {round} m round and {along} m along", p.id);
+            assert!((round - g.cell_s(col)).abs() < 0.01 && (along - g.row_x(&data.rules, key.row)).abs() < 1e-3, "{} starts {round} m round and {along} m along", p.id);
             assert!((g.radius_m - corner.y.hypot(corner.z) - ship_gen::LEVEL_M).abs() < 1e-3, "{} is off the floor", p.id);
             let street = ship.zones.iter().find(|z| z.id == p.door.zone).unwrap_or_else(|| panic!("{} has no street", p.id));
             assert_eq!((street_number(&street.id), street.origin.2), (Some(key.street()), p.origin.2), "{}'s street", p.id);
@@ -1132,6 +1136,13 @@ mod tests {
             let ends = |c: &i64| [c.rem_euclid(4) == 0, c.rem_euclid(4) == 3];
             let want = open.iter().any(|c| *c != 0 && *c != -1 && ends(c).contains(&true));
             assert_eq!(!avenues.is_empty(), want, "{open:?}: {avenues:?}");
+        }
+        // Their numbers go outward, the two sides taking turns, and none moves when the ring has more of them.
+        for blocks in [63, 64] {
+            assert_eq!([1, blocks - 1, 2, blocks - 2].map(|b| avenue_at(b, blocks)), [1, 2, 3, 4], "{blocks} cross paths");
+            let mut all: Vec<u64> = (1..blocks).map(|b| avenue_at(b, blocks)).collect();
+            all.sort_unstable();
+            assert_eq!(all, (1..blocks).collect::<Vec<u64>>());
         }
     }
 

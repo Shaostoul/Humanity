@@ -1252,6 +1252,18 @@ verify-respawn *ARGS:
 verify-tray *ARGS:
     node scripts/verify-tray.js "$@"
 
+# Starts the REAL program in an empty folder, on its own and as the base service whose tray's Play starts the
+# game, and beside itself with its data in the person's own folder, and requires that every data file was read,
+# that both logs say they work beside the data folder, and that the person's choices are as they were (BUG-725,
+# 2026-12-23; src/start_folder.rs). Every other rig starts the game in its own folder, where its data is.
+# Sandboxes outside the checkout, about 2 minutes; judged by
+# scripts/lib/start-folder-judge.js; evidence in .probe-rig/start-folder/<stamp>/. After a change to how the
+# program starts, finds its data folder or restarts.
+#   just verify-start-folder --dry-verdict <manifest.json>   re-judge without booting
+[positional-arguments]
+verify-start-folder *ARGS:
+    node scripts/verify-start-folder.js "$@"
+
 # What the program costs the computer at the Title screen, hidden in the tray, in the world and hidden
 # from the world: RAM, processor, video memory (base-service prep D, docs/design/base-service.md:
 # the before of the split's before-and-after). One background boot; a timing rig, so it waits for

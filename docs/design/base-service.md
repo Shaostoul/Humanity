@@ -271,7 +271,9 @@ closed; push notifications cover it), the phone (its own service).
 8. **It obeys the operator's share of his PC** (CLAUDE.md): below-normal priority, never on every core.
 9. **A failure is shown, not swallowed:** the tray says what stopped and why; a crash restarts the service a
    few times at most, then stays stopped and says so.
-10. **Nothing is injected into other programs.** No overlay drawn inside someone else's game or window
+10. **It works from beside the data folder, whoever started it** (`src/start_folder.rs`, BUG-725): the start at
+    sign-in begins in the system's folder, and the game it starts inherits its folder.
+11. **Nothing is injected into other programs.** No overlay drawn inside someone else's game or window
     (anti-cheat treats that as an attack, and it is one way programs get hijacked). Project Universe
     draws its own notices; every other program gets the computer's own notifications.
 

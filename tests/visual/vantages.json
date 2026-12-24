@@ -16823,6 +16823,22 @@
       "perf_floor_fps": 20
     },
     {
+      "id": "planet-campfire-night",
+      "desc": "A campfire burning on a planet's ground at night (2026-12-23, BUG-153): a campfire with a wooden wall 3 m behind it, stood up on the Sahara at a fixed lat/lon by the dev build verb, which lights it as a finished one is lit; the eye is 1.7 m over the ground 5 m south of it, looking north and down 12 degrees, by the dev stand verb. Its light is its effect's own lamp (data/effects/campfire.ron), and the sand is drawn in the pass that draws the planet.",
+      "expect": "Flames, sparks and smoke over the campfire's piece (a plain box until it has a model, dark on the side towards you). The sand round the fire is lit a warm orange, brightest beside it and fading to the dark of the night within about 11 m; the wall behind is lit too, on the side the fire is on.",
+      "regressions": [
+        "the sand beside the fire is lit: not as dark as the sand far from it (BUG-153: a fire that lit nothing)",
+        "the ground far off stays as dark as the night leaves it",
+        "panics=0"
+      ],
+      "camera": {"body":"earth","lat":23.5,"lon":13.2,"altitude_km":0.03,"look_offset_deg":60},
+      "showcase": {"time":"22.0","sea":"0.3","weather":"clear","hud":"0"},
+      "post_showcase": {"build":"campfire@0,0,0;wood_wall@0,-3,0","build_at":"23.5,13.2"},
+      "final_showcase": {"stand":"0,1.7,5,0,-12","stand_at":"23.5,13.2"},
+      "settle_s": 10,
+      "perf_floor_fps": 20
+    },
+    {
       "id": "planet-open-noon-walk",
       "desc": "On foot on open Sahara sand under a clear noon sun (2026-09-28): the dev stand verb puts the eye 1.7 m over the ground, looking north and down 5 degrees, and the walk switch turns fly mode off, so the survival rules run as for a player on foot. The only vantage that shows the HUD's OUTDOOR lines: every other park leaves fly mode on, which suspends survival and shows the fly-mode line. It is the capture proof for the weather line's 'feels' note (body_heat::operative_c, v0.1419.0): the sun lifts what the air feels like well above its temperature. 2 km east of planet-built-window, with nothing built.",
       "expect": "Open sand to the horizon under a bright sky, the sun high. Top right, under the clock, the weather line reads Clear with the air temperature and ends with 'feels' and a figure several degrees above it; it does not read 'Indoors ... still air'. The top centre does not say FLY.",
