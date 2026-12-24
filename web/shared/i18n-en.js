@@ -580,6 +580,7 @@ window.HOS_I18N_EN = {
   },
   "combat": {
     "died": "{{target}} is dead",
+    "harmless": "{{with}} hits {{target}}. Nobody is hurt: this is a Peaceful world",
     "hits": "{{with}} hits {{target}} for {{damage}}",
     "marks_out": "A hit: {{target}} is marked out",
     "out_of_reach": "Out of reach - step closer",
@@ -5139,7 +5140,7 @@ window.HOS_I18N_EN = {
     "empty_it_first": "Empty the {{name}} before taking it down",
     "given_back": "{{line}} {{items}} back.",
     "kept_by_the_server": "kept by the server: anyone near sees it",
-    "kept_with_permit": "with your household permit, kept by the server: anyone near sees it",
+    "kept_with_permit": "with your household permit, as a gift: whoever lives here may take it down and keep its materials",
     "kinds": {
       "foundation": "foundations",
       "roof": "roofs",
@@ -8218,7 +8219,7 @@ window.HOS_I18N_EN = {
   "controls": {
     "action": {
       "attack_swing": "Swing tool / attack",
-      "attack_swing_hint": "Swings what you hold at the creature in front of you, or takes down the piece you are placing.",
+      "attack_swing_hint": "Swings what you hold at whoever is in front of you, a creature or a person, or takes down the piece you are placing.",
       "build_editor": "Construction editor",
       "build_editor_hint": "Opens or closes the editor for building your home's rooms and walls.",
       "chat_box": "Open or close the chat box",
@@ -12257,6 +12258,7 @@ window.HOS_I18N_EN = {
   },
   "wounds": {
     "bitten": "You are bitten. {{wounds}}",
+    "cut": "You are wounded. {{wounds}}",
     "fall_first": "about {{m}} m leaves a {{injury}}",
     "fall_kills": "and from full health about {{m}} m kills",
     "fall_next": "about {{m}} m a {{injury}}",
@@ -14035,7 +14037,7 @@ window.HOS_I18N_EN = {
     "full_health": "{{name}} cast (already at full health)",
     "loading": "Abilities are still loading",
     "needs_level": "{{name}} needs {{skill}} level {{level}}",
-    "needs_target": "{{name}} needs a target - face a creature",
+    "needs_target": "{{name}} needs a target - face a creature or a person",
     "no_caster": "No caster in the world yet",
     "not_wired": "{{name}} does nothing yet: that comes in a later update.",
     "out_of_range": "{{name}}: out of range ({{metres}}m)",
@@ -16234,6 +16236,7 @@ window.HOS_I18N_EN = {
       "injuries": "injuries",
       "killed_by": "killed by a {{name}}",
       "starvation": "starvation",
+      "struck_down_by": "struck down by {{name}}",
       "suffocation": "suffocation"
     },
     "chat_connected": "{{channel}} - connected",
@@ -16433,7 +16436,7 @@ window.HOS_I18N_EN = {
       "yard": "The yard gun"
     },
     "gun_aim": "Aim the gun yourself",
-    "gun_aim_why": "You see through its camera. By hand it fires more often, but where it points is up to you.",
+    "gun_aim_why": "You see through its camera. By hand it fires more often, but where it points is up to you: it no longer stops when one of ours is in its line.",
     "gun_cabinet": "{{gun}}: its cabinet",
     "gun_empty": "{{gun}} has no rounds left. Load it at its cabinet.",
     "gun_hand_why": "Look around to turn it, and press {{key}} to fire a burst. Your body is still at the cabinet.",
@@ -23534,10 +23537,10 @@ window.HOS_I18N_EN = {
       "station_supplied": "Station-supplied"
     },
     "harm": "Peaceful or Combat",
-    "harm_combat": "Combat: a fight can wound you and kill you, and a hole in the ship lets its air out. The Death setting says what dying costs.",
-    "harm_combat_brief": "Fights are real here: they can wound you and kill you.",
+    "harm_combat": "Combat: a fight can wound you and kill you, and a hole in the ship lets its air out. That goes for friends too: your blow or shot hurts whoever it hits. Only at a home, whosever it is, can no person hurt another. The Death setting says what dying costs.",
+    "harm_combat_brief": "Fights are real here, and other people's shots can hit you.",
     "harm_note": "On a server its owner chooses this for everybody there, and you can read it before you join.",
-    "harm_peaceful": "Peaceful: a fight can never hurt you or kill anybody. Blows and shots are only felt: whoever has taken too many rests for half a minute, and attackers who have had enough go home. Hurt crew always get well, what breaks mends by itself, and the ship never loses its air. Hunger, cold, falls and wild animals still hurt, as their own settings say.",
+    "harm_peaceful": "Peaceful: a fight can never hurt you or kill anybody, and nor can another person. Blows and shots are only felt: whoever has taken too many rests for half a minute, and attackers who have had enough go home. Hurt crew always get well, what breaks mends by itself, and the ship never loses its air. Hunger, cold, falls and wild animals still hurt, as their own settings say.",
     "harm_peaceful_brief": "No fight here can hurt or kill you.",
     "hostile_wildlife": "Hostile wildlife",
     "hostile_wildlife_note": "Turning it down or off takes the predators away at once; turning it up brings them back the next time you enter the world. The Dev spawn page can always place any creature.",
@@ -26146,4 +26149,4 @@ window.HOS_I18N_EN = {
   }
 };
 // The languages there are, each by its own name, English first (data/i18n/*.json).
-window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español"},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"zh","name":"简体中文","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","federation/seed_servers.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/humanityos/trade_with_another_player.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","wallet/guide.json","web/sites.json"]}];
+window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español"},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"zh","name":"简体中文","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","federation/seed_servers.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/publish_your_servers_books.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/humanityos/trade_with_another_player.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","wallet/guide.json","web/sites.json"]}];

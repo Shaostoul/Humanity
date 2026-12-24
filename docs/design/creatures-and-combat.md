@@ -310,7 +310,7 @@ A guard gun over the mall's service yard. `crates/humanity-systems/src/attack_gu
   `GunNow` in `Attack.guns`, saved with the attack, and it is gone when the attack is.
 - **Its power** is its machine's: `PowerConsumer.enabled`, which `ElectricalSystem` sets, says whether it has any, and it
   writes its own draw there, 350 W while it is on and 20 W otherwise.
-- **Whom it fires at:** the bodies of the attack under way and nobody else, the one nearest the door first, for as long as
+- **Whom it fires at by itself:** the bodies of the attack under way and nobody else, the one nearest the door first, for as long as
   it can see it (`CreatureGround::between`, the floor's walls and shut doors). In a drill a round marks a raider out. It
   holds its fire while the player or any `Creature` that is no `Attacker` is in its line (`GunNow.held_s`).
 - **What it hits:** each round has a chance, the share of its spread the body fills at that distance (`hit_share`); one that
@@ -344,6 +344,7 @@ person's game runs none of it (`AttackGround.runs` is `Told`) and shows what it 
 | Where the attackers near one person are (`attack_seen::Seen`) | bytes, ten times a second, down their own connection | `engine/attackers.rs` |
 | Work asked for, or stopped | `game_attack_work` | `ShipAttacks::work` |
 | Whom somebody struck, with what and when (`Strike`) | `game_attack_strike` | `attack_strikes::Judge` |
+| Which other person somebody struck, and with what (`people_blows::Strike`) | `game_strike_person` | `people_blows::People`; what landed comes back as `game_struck` to whoever is near (`src/engine/people_blows.rs`) |
 | How somebody aims a gun | `game_attack_aim`, ten times a second while they are at it | `ShipAttacks::aim` |
 | Whether somebody has died | `game_attack_down` | `ShipAttacks::down` |
 
