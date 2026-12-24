@@ -201,6 +201,9 @@ pub mod ipc_parse;
 /// A screenshot request's `find`: where the captured frame itself drew a named text (2026-11-21,
 /// the copresence meeting's picture race), answered from that frame's shapes.
 pub mod capture_find;
+/// One moment drawn more than once in one frame, with a switch on and off, and the pictures held against
+/// each other dot for dot (2026-12-23, scripts/same-picture.js).
+pub mod same_picture;
 /// The Settings > Controls key-capture step (rebindable keybinds, 2026-08-12).
 pub mod keybind_capture;
 pub mod launch_focus;

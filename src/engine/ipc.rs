@@ -3043,6 +3043,9 @@ pub(crate) enum ViewPasses {
     /// The star pass depends only on the camera's direction, so it is exact
     /// from any distance; nothing after it runs.
     SkyOnly,
+    /// `SceneOnly` as the player's own view draws it (the homes on the far plots, the blur behind a
+    /// frosted film): the picture the dev check draws many ways in one frame (engine/same_picture.rs).
+    Own,
     /// The scene objects alone on black, NO sky: a Maps plan tile (Maps
     /// increment 3, engine/map_tiles.rs), a level's floor seen from straight
     /// above, where stars between the zones would be noise on a plan. Timed
@@ -3254,7 +3257,7 @@ pub(crate) fn render_view_onto_kept(
     // keying it as a "screen" would misattribute a screenshot to the
     // camera wall.
     let who = match passes {
-        ViewPasses::Everything | ViewPasses::SkyOnly => crate::renderer::gpu_costs::SceneView::Main,
+        ViewPasses::Everything | ViewPasses::Own | ViewPasses::SkyOnly => crate::renderer::gpu_costs::SceneView::Main,
         ViewPasses::SceneOnly => crate::renderer::gpu_costs::SceneView::Screen,
         ViewPasses::Plan => crate::renderer::gpu_costs::SceneView::MapTile,
     };

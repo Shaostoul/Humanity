@@ -37,6 +37,16 @@ pub fn set_draws_unseen(on: bool) {
     log::info!("Drawing: {}", if on { "everything, in view or not" } else { "only what is in view" });
 }
 
+/// The check's own fault: every thing taken for a point, so that what reaches into the picture from its
+/// edge is lost (src/engine/same_picture.rs, which must be seen to find it).
+static AS_POINTS: AtomicBool = AtomicBool::new(false);
+
+/// Both at once without a word in the log, for that check, which changes them many times a second.
+pub(crate) fn hold(draw_unseen: bool, as_points: bool) {
+    DRAW_UNSEEN.store(draw_unseen, Ordering::Relaxed);
+    AS_POINTS.store(as_points, Ordering::Relaxed);
+}
+
 /// How much wider than the picture the view is taken, as a share of it: temporal anti-aliasing moves the
 /// whole picture by up to half a pixel each frame (`taa_jitter`, after the matrix), a hundredth covers it
 /// on any window wider than 100 pixels.
@@ -127,6 +137,10 @@ impl Renderer {
         // A body near the eye is posed on the card (renderer/skinning.rs) and its mesh does not say where
         // its hands are, so people and animals are always drawn.
         let t = material.material_type;
+        if AS_POINTS.load(Ordering::Relaxed) {
+            let [x, y, z, _] = mesh.bounds;
+            return may_show(sides, [x, y, z, 0.0], false, o);
+        }
         placed_by_shader(t) || mesh.prev_vertex_buffer.is_some() || may_show(sides, mesh.bounds, may_sway(t), o)
     }
 }

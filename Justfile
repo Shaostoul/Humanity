@@ -1976,6 +1976,13 @@ clips *ARGS:
 terminator-grain *ARGS:
     node scripts/terminator-grain.js {{ARGS}}
 
+# Is it the same picture? One boot, a dozen places: each moment drawn several ways within one frame
+# (what is out of view left out or not, one core or all) and held against each other dot for dot, and
+# what each way costs there. About 16 min; the game's window stays behind. scripts/same-picture.js.
+#   just same-picture --only home-garden-noon,home-mirror --looks 24
+same-picture *ARGS:
+    node scripts/same-picture.js {{ARGS}}
+
 # Capture + print the fps/frame-time table across every canonical vantage,
 # flagging any stop below its advisory floor. Exit 2 if any is below floor or
 # a PANIC occurred - so it can gate. The perf half of the sweep; deterministic,

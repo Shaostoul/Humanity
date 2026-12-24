@@ -50,6 +50,12 @@ pub fn set_one_core(on: bool) {
     log::info!("Cores: {} (Dev > Performance)", if on { "ONE: nothing is handed to another core" } else { "ALL: the helpers are used again" });
 }
 
+/// The same without a word in the log, for a check that turns it on and off many times a second
+/// (src/engine/same_picture.rs).
+pub fn hold(one: bool) {
+    STATE.store(if one { ONE } else { ALL }, Ordering::Relaxed);
+}
+
 /// How many helpers a computer whose processor runs `threads` at once gets: all but two, and never none,
 /// so a two-thread laptop still has one. A web page has no threads to give.
 fn helpers_for(threads: usize) -> usize {

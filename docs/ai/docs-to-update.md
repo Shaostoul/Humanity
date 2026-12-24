@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, only what is in view is drawn, and the other cores finish the frame's passes
+
+What a person sees: more frames a second, most of all in the ring seen from outside and with the back to the home. Dev >
+Performance has two new switches beside "Turn off all reuse", both off: "Draw what is out of view too" (with a line
+saying how many things the last frame sent, of how many) and "Use one core only". Rigs: `{"draw_unseen":"1"}`,
+`{"one_core":"1"}`, `HUMANITY_ONE_CORE=1`, and `just same-picture`, which proves in the game that neither changes a dot
+of the picture. Updated in the commit: `concurrency-roadmap.md`, `render-frame.md`, `dev-ipc.md`, the crate cards. Left:
+`FEATURES.md`, `STATUS.md`, `docs/ai/code-patterns.md` (the renderer's `queue` is a `FrameQueue`: a pass ends in
+`queue.hand_in(encoder)`, never `queue.submit`), and any guide that lists the Performance page's switches.
+
 ### 2026-12-23, the page's tabs, the bell and the language button in the top bar
 
 What a person sees, with the four corners, in the app and on the website: pages that share a button (Profile and Wallet;

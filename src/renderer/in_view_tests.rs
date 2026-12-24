@@ -42,8 +42,9 @@ fn object(position: Vec3, rotation: Quat, scale: Vec3) -> RenderObject {
     RenderObject { position, rotation, scale, mesh: 0, material: 0, fade: 0.0 }
 }
 
-/// A view of one of the kinds the game draws with: a lens (the player, a camera screen, a mirror) or a
-/// plan from straight above (a map tile), near and far swapped as the game has them.
+/// A view of one of the kinds the game draws with: a lens (the player, a camera screen), the narrow
+/// window of a mirror or a portal, seen from one side, or a plan from straight above (a map tile), near and
+/// far swapped as the game has them.
 fn view(d: &mut Dice) -> Mat4 {
     use glam::camera::rh::proj::directx::{orthographic, perspective};
     let from = Mat4::from_rotation_translation(d.turn(), d.point(5.0)).inverse();
@@ -52,6 +53,13 @@ fn view(d: &mut Dice) -> Mat4 {
         return orthographic(-half, half, -half, half, 200.0, 0.05) * from;
     }
     let far = if d.between(0.0, 1.0) < 0.5 { 500.0 } else { 1.0e12 };
+    if d.between(0.0, 1.0) < 0.3 {
+        // The glass: how far to its left, right, bottom and top edge at the near distance (renderer/mirror.rs).
+        let near = d.between(0.05, 2.0);
+        let (left, bottom) = (d.between(-2.0, 1.0) * near, d.between(-2.0, 1.0) * near);
+        let (right, top) = (left + d.between(0.2, 2.0) * near, bottom + d.between(0.2, 2.0) * near);
+        return crate::renderer::mirror::off_axis_reverse_z(left, right, bottom, top, near, far) * from;
+    }
     perspective(d.between(20.0, 110.0).to_radians(), d.between(0.5, 2.4), far, 0.05) * from
 }
 

@@ -19,12 +19,14 @@ can just max it out software wise."
 ## The short version
 
 1. **The simulation is not what holds his PC back.** All 28 systems together take 0.3 to 0.6 ms of a 34
-   to 48 ms frame. Spread over twelve cores with no loss at all, that is half a millisecond.
+   to 48 ms frame. Spread over his six cores (twelve threads) with no loss at all, that is half a
+   millisecond.
 2. **One thread preparing the drawing is.** At home at noon the frame is 34.5 ms, the main thread works for
    32.4 of them, and 22 of those are the world's passes. The graphics card is busy for 23.5 ms and waits
    for the rest. The other eleven threads of the processor do nothing.
-3. **Half of it is waste, not work to spread.** The scene pass sends every object in its list to the card,
-   seen or not: 3,180 at home, where a mirror (which does look first) sends 744.
+3. **Part of it is waste, not work to spread.** The scene pass sends every object in its list to the card,
+   seen or not: 3,180 at home. How many of them are in view nobody has counted yet; a mirror, which does look
+   first, sends 744, but a mirror is a narrow window.
 4. **The rest can move with very little change,** because wgpu 30 does the expensive half of a pass in
    `CommandEncoder::finish()`, and that may run on any thread.
 5. **At home the graphics card is the floor:** about 23 ms, 42 frames a second at his settings, whatever
@@ -64,8 +66,9 @@ in these files) is the measuring rig copying its picture, which nobody playing p
 
 **What is only waiting.** Not the card: `cpu.present_wait` is 0.3 to 0.5 ms and own time is nearly clock
 time at the calm places. The big planet numbers are: `sky_bodies` read 47 ms by the clock over the ocean
-and 16 ms of its own, 1,300 against 58 at Silverdale at dusk, because the main thread waits there for its
-own terrain helpers, which the other builds had pushed off the cores.
+and 16 ms of its own, 1,300 against 58 at Silverdale at dusk, most likely because the main thread waits there
+for its own terrain helpers, which the other builds had pushed off the cores (it does wait for them in the
+code; that this is where the seconds went was not measured).
 
 ## What already runs on other threads
 
@@ -240,7 +243,32 @@ holds the frame back has to be read again there.
 
 ## Built so far
 
-Nothing yet: rung 1 is next.
+**Rung 1 (2026-12-23).** `src/renderer/in_view.rs`: the scene pass and the glass pass each ask, with the
+very matrix they are about to draw with, which objects can show. A mirror, a camera screen, a portal and a
+map tile so keep what THEY see. Only the draw is left out: the lists, the objects' numbers, the shadows, the
+room probes and the last frame's matrices stay whole. Drawn whatever the answer: a mesh of unknown bounds,
+people and animals near the eye (posed on the card), the sea, the ground, the air and the clouds, whose
+vertices the shader carries away from the mesh; what the wind can move is held in a sphere as much larger as
+the strongest wind can push it. Switch: Dev > Performance, "Draw what is out of view too", or
+`{"draw_unseen":"1"}` in a showcase request; the line under it says how many things were sent, of how many.
+
+**Rung 2 (2026-12-23).** `src/renderer/hand_in.rs` and `crates/humanity-core/src/cores.rs`: the renderer's
+`queue` is now a `FrameQueue`, which takes the passes and the numbers written for them in the order they come.
+A helper finishes each pass while the main thread records the next, and all of them go to the card in one
+submit when the frame is shown. Anything that reaches for the bare queue (a picture read back, the pages, a
+texture loaded) has everything given so far sent ahead of it, so a place not yet moved over keeps its exact
+order; `RUST_LOG=humanity_engine::renderer::hand_in=trace` names each such place. Switch: Dev > Performance,
+"Use one core only", `{"one_core":"1"}`, or `HUMANITY_ONE_CORE=1`: every pass finished and submitted in
+place, as before.
+
+**How they are proved.** Tests without a graphics card: `src/renderer/in_view_tests.rs` (60,000 moved, turned,
+stretched and blown shapes before lenses, mirrors and plans: none that shows is left out),
+`src/renderer/hand_in_tests.rs` (300 random frames through the old way and the new, the same bytes). In the
+game, `just same-picture`: at thirteen places, one frame draws the same moment with each switch, in 48
+directions, and the pictures are held against each other dot for dot
+(`src/engine/same_picture.rs`). It also draws with a fault put in on purpose, which has to be found.
+
+**Not measured yet:** what either rung saves on his PC. The table above still holds estimates.
 
 ---
 
