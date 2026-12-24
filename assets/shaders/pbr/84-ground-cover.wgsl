@@ -77,7 +77,10 @@ fn ground_cover(p: vec3<f32>, flat_n: vec3<f32>, up: vec3<f32>, frag_xy: vec2<f3
     }
     let pt = camera.cover_place.xyz + cover_turned(camera.cover_turn, p - camera.view_pos.xyz);
     // How the ground rolls: hollows of about 2 m and 0.5 m, gone where a pixel is wider than they are.
-    let rolls = 0.65 * micro_noise(pt / 2.0, 32.0) + 0.35 * mix(0.5, micro_noise(pt / 0.5, 128.0), detail_octave_fade(0.5, footprint));
+    var rolls = 0.65 * micro_noise(pt / 2.0, 32.0) + 0.35 * mix(0.5, micro_noise(pt / 0.5, 128.0), detail_octave_fade(0.5, footprint));
+    // Between raised stones and clods it is lower still, so water and snow gather there first and the stones'
+    // tops stand out of both (89-surface-relief.wgsl).
+    rolls = clamp(rolls + (0.5 - g_relief_low.x) * 0.3 * g_relief_low.y, 0.0, 1.0);
 
     // WET. A rough thing is full of pores; filled with water they trap the light, so it darkens, and
     // the film over it is smoother than it was. A smooth thing or a metal has none and only shines more.

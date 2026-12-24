@@ -897,16 +897,21 @@ struct ShipLookAt {
     cover: f32,
 }
 
+// Each way's size and line width, metres: centimetres and millimetres taken apart in whole numbers, since a
+// float division near 2^24 could round up into the next centimetre.
+fn ship_sizes(p2: vec4<f32>) -> vec4<f32> {
+    let u = u32(p2.y);
+    let v = u32(p2.z);
+    return vec4<f32>(f32(u / 1000u) * 0.01, f32(v / 1000u) * 0.01, f32(u % 1000u) * 0.001, f32(v % 1000u) * 0.001);
+}
+
 // The look at `uv`, from the base colour and roughness and the packed params2.
 fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>, p2: vec4<f32>, rough_in: f32) -> ShipLookAt {
     let code = floor(p2.x / 1000.0);
     let variation = clamp(fract(p2.x) / 0.9, 0.0, 1.0);
-    // Each way's size (centimetres) and line width (millimetres), taken apart in whole numbers: a
-    // float division near 2^24 could round up into the next centimetre.
-    let way_u = u32(p2.y);
-    let way_v = u32(p2.z);
-    let size_m = vec2<f32>(f32(way_u / 1000u), f32(way_v / 1000u)) * 0.01;
-    let line_m = vec2<f32>(f32(way_u % 1000u), f32(way_v % 1000u)) * 0.001;
+    let ways = ship_sizes(p2);
+    let size_m = ways.xy;
+    let line_m = ways.zw;
     let packed = u32(p2.w);
     let second = vec3<f32>(
         ship_srgb(f32((packed >> 16u) & 255u) / 255.0),
@@ -1308,7 +1313,28 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // look's pattern at this point (`ship_look` above).
         // A see-through look (glass, its base alpha under 1, drawn in the transparent list) keeps
         // its frames solid.
-        let look = ship_look(in.uv, uv_dx, uv_dy, material.base_color.rgb, material.params2, roughness);
+        // Its bricks, boards and slabs stand out of their joints, and plaster and earth have a grain
+        // (89-surface-relief.wgsl). Its coordinates are metres along its two ways.
+        var look_at = in.uv;
+        if (relief_on() && dot(material.relief, material.relief) > 0.0) {
+            let ways = picture_ways(normal, wp_dx, wp_dy, uv_dx, uv_dy);
+            let wide = max(length(wp_dx), length(wp_dy));
+            if (material.params2.x >= 1000.0 && material.params2.x < 3000.0) {
+                let sizes = ship_sizes(material.params2);
+                let plates = Plates(max(sizes.xy, vec2<f32>(0.01)), sizes.zw, select(0.0, 1.0, material.params2.x < 2000.0), max(material.relief.y, 0.0005));
+                let sight = sight_at(in.world_position, normal, view_dir, wide, in.clip_position.xy);
+                let raised = plates_relief(in.uv, ways, plates, material.relief, sight, normal);
+                look_at = raised.uv;
+                normal = raised.normal;
+                ao = ao * raised.sky;
+                g_relief_lit = raised.lit;
+            }
+            if (material.relief.w > 0.0) {
+                let lean = grain_lean(look_at, material.relief.w, vec2<f32>(1.0), wide);
+                normal = normalize(normal - ways.u * lean.x - ways.v * lean.y);
+            }
+        }
+        let look = ship_look(look_at, uv_dx, uv_dy, material.base_color.rgb, material.params2, roughness);
         albedo = look.albedo;
         roughness = look.rough;
         // Its panes pass less of the view the more slantwise they are seen (`ship_glass_pass`);
@@ -1572,26 +1598,50 @@ fn fs_surface(in: VertexOutput) -> FragOut {
     // Types 17, 18, 19 and 24 were handled above; every other type this
     // entry can see (none exist yet) keeps the plain PBR look of its
     // base_color.
+    // Where its pattern is looked up: raised a little (89-surface-relief.wgsl), it is not quite where the
+    // mesh is. The panels have joints; plaster, stone, leather and wood a grain.
+    var at = in.world_position;
+    let face = normal;
+    if (material_type < 11.5 && relief_on() && dot(material.relief, material.relief) > 0.0) {
+        let ways = axis_ways(face);
+        let wide = max(length(wp_dx), length(wp_dy));
+        let there = triplanar_uv(at, face);
+        if (material_type < 0.5 && metallic < 0.1 && roughness > 0.3) {
+            let sight = sight_at(at, face, view_dir, wide, in.clip_position.xy);
+            // The panels are a metre, as grid_pattern lays them.
+            let raised = plates_relief(there, ways, Plates(vec2<f32>(1.0), vec2<f32>(PANEL_JOINT_M), 0.0, max(material.relief.y, 0.0005)), material.relief, sight, face);
+            at = at + ways.u * (raised.uv.x - there.x) + ways.v * (raised.uv.y - there.y);
+            normal = raised.normal;
+            ao = ao * raised.sky;
+            g_relief_lit = raised.lit;
+        }
+        if (material.relief.w > 0.0) {
+            // Wood's grain runs along the board, as wood_pattern draws it.
+            let wood = material_type > 2.5 && material_type < 3.5;
+            let lean = grain_lean(triplanar_uv(at, face), material.relief.w, select(vec2<f32>(1.0), vec2<f32>(20.0, 1.0), wood), wide);
+            normal = normalize(normal - ways.u * lean.x - ways.v * lean.y);
+        }
+    }
     if material_type < 0.5 {
         // Type 0: Default panel grid (walls, floors)
         if metallic < 0.1 && roughness > 0.3 {
-            let panel = grid_pattern(in.world_position, normal);
+            let panel = grid_pattern(at, face);
             albedo = albedo * mix(0.65, 1.0, panel);
             roughness = mix(roughness + 0.1, roughness, panel);
         }
     } else if material_type < 1.5 {
         // Type 1: Brushed metal (metallic surfaces)
-        let scratch = brushed_metal(in.world_position, normal);
+        let scratch = brushed_metal(at, face);
         albedo = albedo * scratch;
         roughness = roughness + (1.0 - scratch) * 0.15;
     } else if material_type < 2.5 {
         // Type 2: Concrete
-        albedo = concrete_pattern(in.world_position, normal) * albedo * 2.0;
-        roughness = roughness + fbm(in.world_position.xz * 5.0) * 0.1;
+        albedo = concrete_pattern(at, face) * albedo * 2.0;
+        roughness = roughness + fbm(at.xz * 5.0) * 0.1;
     } else if material_type < 3.5 {
         // Type 3: Wood
-        albedo = wood_pattern(in.world_position, normal);
-        roughness = 0.5 + value_noise(in.world_position.xz * 10.0) * 0.2;
+        albedo = wood_pattern(at, face);
+        roughness = 0.5 + value_noise(at.xz * 10.0) * 0.2;
         metallic = 0.0;
     } else if material_type < 4.5 {
         // Type 4: Glass -- high reflectivity via Fresnel boost, subtle color shift
@@ -1619,7 +1669,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         metallic = 0.02;
     } else if material_type < 7.5 {
         // Type 7: Leather -- Voronoi pore pattern, warm brown tones
-        let uv = triplanar_uv(in.world_position, normal);
+        let uv = triplanar_uv(at, face);
         let pores = voronoi(uv * 15.0);
         let coarse = fbm(uv * 4.0) * 0.15;
         albedo = mix(vec3<f32>(0.25, 0.13, 0.06), vec3<f32>(0.45, 0.28, 0.14), pores + coarse);
@@ -1640,7 +1690,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         metallic = 0.9;
     } else if material_type < 9.5 {
         // Type 9: Rust/Corroded -- FBM-driven orange-brown patches over base metal
-        let uv = triplanar_uv(in.world_position, normal);
+        let uv = triplanar_uv(at, face);
         let rust_mask = smoothstep(0.35, 0.65, fbm(uv * 3.0));
         let rust_color = vec3<f32>(0.5, 0.2, 0.05) + value_noise(uv * 20.0) * 0.1;
         albedo = mix(albedo, rust_color, rust_mask);
@@ -1657,7 +1707,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         metallic = mix(metallic, 0.0, coverage);
     } else if material_type < 11.5 {
         // Type 11: Lava -- black rock with glowing orange cracks, emissive in veins
-        let uv = triplanar_uv(in.world_position, normal);
+        let uv = triplanar_uv(at, face);
         let cracks = 1.0 - smoothstep(0.0, 0.12, voronoi(uv * 5.0));
         let heat = cracks * (0.7 + value_noise(uv * 8.0) * 0.3);
         albedo = mix(vec3<f32>(0.05, 0.04, 0.03), vec3<f32>(1.0, 0.35, 0.0), heat);
@@ -2079,7 +2129,8 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
                 let up_w = normalize(in.world_position - material.base_color.xyz);
                 let g_x = (inv_m * vec4<f32>(wp_dx, 0.0)).xyz;
                 let g_y = (inv_m * vec4<f32>(wp_dy, 0.0)).xyz;
-                let gd = ground_detail(img, pt, dir, normal, up_w, g_x, g_y, footprint);
+                let sight = sight_turned(sight_at(in.world_position, normalize(in.world_normal), view_dir, footprint, in.clip_position.xy), inv_m);
+                let gd = ground_detail(img, pt, dir, normal, up_w, g_x, g_y, footprint, sight);
                 if (gd.presence > 0.003) {
                     // v0.1104: gd.ao now goes to the tail's `ao` input instead
                     // of into albedo. Folding it into albedo dimmed the DIRECT
@@ -2366,7 +2417,16 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // linear channel available without a second texture - it carries both
         // the relief this branch differentiates and the roughness break.
         let bk_dim = vec2<f32>(textureDimensions(albedo_texture, 0));
-        let bk = textureSampleGrad(albedo_texture, albedo_sampler, in.uv, uv_dx, uv_dy);
+        // Its plates stand out of its cracks (89-surface-relief.wgsl): from here on the bark is looked up
+        // where the line of sight meets it.
+        var bk_uv = in.uv;
+        if (relief_on() && material.relief.x > 0.0) {
+            let sight = sight_at(in.world_position, normal, view_dir, max(length(wp_dx), length(wp_dy)), in.clip_position.xy);
+            let raised = picture_relief(in.uv, uv_dx, uv_dy, picture_ways(normal, wp_dx, wp_dy, uv_dx, uv_dy), sight, material.relief.x);
+            bk_uv = raised.uv;
+            g_relief_lit = raised.lit;
+        }
+        let bk = textureSampleGrad(albedo_texture, albedo_sampler, bk_uv, uv_dx, uv_dy);
         albedo = albedo * bk.rgb;
         metallic = 0.0;
         // params.w is the emissive slot everywhere; type 22 does not repurpose
@@ -2392,16 +2452,16 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         );
         let h_l = textureSampleGrad(
             albedo_texture, albedo_sampler,
-            in.uv - vec2<f32>(bk_o.x, 0.0), uv_dx, uv_dy).a;
+            bk_uv - vec2<f32>(bk_o.x, 0.0), uv_dx, uv_dy).a;
         let h_r = textureSampleGrad(
             albedo_texture, albedo_sampler,
-            in.uv + vec2<f32>(bk_o.x, 0.0), uv_dx, uv_dy).a;
+            bk_uv + vec2<f32>(bk_o.x, 0.0), uv_dx, uv_dy).a;
         let h_d = textureSampleGrad(
             albedo_texture, albedo_sampler,
-            in.uv - vec2<f32>(0.0, bk_o.y), uv_dx, uv_dy).a;
+            bk_uv - vec2<f32>(0.0, bk_o.y), uv_dx, uv_dy).a;
         let h_u = textureSampleGrad(
             albedo_texture, albedo_sampler,
-            in.uv + vec2<f32>(0.0, bk_o.y), uv_dx, uv_dy).a;
+            bk_uv + vec2<f32>(0.0, bk_o.y), uv_dx, uv_dy).a;
         // COTANGENT-FRAME TBN (Mikkelsen). The vertex format has no tangent,
         // and adding one would widen every vertex in the engine for bark
         // alone; the screen-space derivatives already taken at the top of this

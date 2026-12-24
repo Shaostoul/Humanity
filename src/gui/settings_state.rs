@@ -248,6 +248,8 @@ pub struct SettingsState {
     pub godray_intensity: f32,
     /// The dark close to things: a level id of data/lighting/near_shade.ron (renderer/near_shade.rs).
     pub near_shade: String,
+    /// How raised surfaces are drawn: a level id of data/materials/surface_relief.ron (renderer/surface_relief.rs).
+    pub surface_relief: String,
     /// Max icosphere subdivision level for sky planets (0-9; level 6 is
     /// ~82k faces, levels 8-9 are the heavy close-approach tiers -- see
     /// terrain::planet::MAX_SKY_SUBDIVISION for the face/memory table).
@@ -551,6 +553,7 @@ impl Default for SettingsState {
             aerial_strength: 1.0,
             godray_intensity: 0.55,
             near_shade: crate::renderer::near_shade::DEFAULT_LEVEL.to_string(),
+            surface_relief: crate::renderer::surface_relief::DEFAULT_LEVEL.to_string(),
             planet_max_subdiv: 6.0,
             planet_chunked: true,
             terrain_lod_fade: true,

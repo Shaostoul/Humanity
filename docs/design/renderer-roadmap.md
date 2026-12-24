@@ -59,7 +59,7 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 | 5 The sky's real twilight (BUG-141) | **Built** (2026-12-22, [atmosphere-and-sky.md](atmosphere-and-sky.md) 2.2), rows O2 and O4 with it |
 | 5c HDR output | Not built |
 | 6 Decals | **Built** (2026-12-23, [surface-marks.md](surface-marks.md)): stains, scorches, prints and scuffs as shapes in data, laid on before the light. Pictures (posters, signs) are not built |
-| 7 Surface relief | Not built |
+| 7 Surface relief | **Built** (2026-12-23, [surface-relief.md](surface-relief.md)): the near ground, bark, bricks, boards, slabs and panels. Stones as real shapes, whose outline shows, are not built |
 | 8 Depth of field, motion blur, photo mode | Not built |
 | 9 Volumetric fog and smoke | **Built** (2026-12-23, [lit-air.md](lit-air.md)): dust, fog and a fire's smoke hold the light of lamps and the Sun |
 | 9 Ambient occlusion indoors | **Built** (2026-12-23, [near-shade.md](near-shade.md)): corners, under furniture and at the foot of small things, for the ship and a planet's ground alike |
@@ -168,7 +168,7 @@ four corrections (marked).
 | Tonemap | once, in the present pass; the scene target holds light (built 2026-12-22; until then each shader tone-mapped its own output) | `pbr/07-tone-curve.wgsl`, `present.wgsl` |
 | Bloom | built 2026-12-22 (the first version was never applied) | `bloom.rs`, `data/lighting/bloom.ron` |
 | HDR display output | none: the swapchain is the first sRGB format offered | `renderer/mod.rs` `surface_caps ... find(\|f\| f.is_srgb())` |
-| Parallax, displacement | none; the ground textures derive a height for blending only | `ground_textures.rs` `derive_height` |
+| Parallax, displacement | parallax with its own shade within 15 m (2026-12-23, [surface-relief.md](surface-relief.md)); no displacement | `89-surface-relief.wgsl`, `surface_relief.rs` |
 | Depth of field, motion blur | none | grep |
 | Eyes, teeth, tongue | the generated eyeballs, drawn by the shader with an iris behind a cornea; teeth and tongue are "converted nowhere yet" | [surface-finishes.md](surface-finishes.md); character-animation.md, known limits |
 | Ambient occlusion | the near shade (2026-12-23), over everything that is not see-through; it dims a pixel's light from everywhere and its strongest lamp's by their own shares; materials carry an albedo-based occlusion | `near_shade.rs`, [near-shade.md](near-shade.md) |
@@ -660,6 +660,8 @@ out instead of read from an atlas, and found through a hashed grid of the world 
 - **Hardware**: none past core.
 
 ## 8. Surface relief: parallax and displacement
+
+**Built 2026-12-23** but for displacement: [surface-relief.md](surface-relief.md) says how, on what and how deep.
 
 - **The 2030 technique**: virtualized geometry with real displacement for relief you can see the
   silhouette of (Karis, Stubbe and Wihlidal 2021, "Nanite: A Deep Dive", SIGGRAPH Advances; Unreal 5.3's

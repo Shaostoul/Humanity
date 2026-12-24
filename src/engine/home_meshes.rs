@@ -226,6 +226,9 @@ fn fill_group(r: &mut crate::renderer::Renderer, slot: Slot, g: &humanity_ship::
     let l = g.look;
     fill_slot(r, slot, &g.verts, &g.indices, (l.rgba, l.metallic, l.roughness, l.material_type, 0.0));
     r.update_material_params2(slot.1, l.params2);
+    if l.material_type == humanity_ship::ship_looks::MATERIAL_TYPE {
+        r.set_relief(slot.1, l.relief);
+    }
 }
 
 /// A combined family's one slot (`slots` holds it, or nothing when the family is empty), filled.

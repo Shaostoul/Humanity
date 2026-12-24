@@ -1,0 +1,225 @@
+//! Raised surfaces: the file, what goes to the shader, and the shader itself on a graphics card, followed into
+//! joints and steps whose answers are worked out by hand (docs/design/surface-relief.md, "Checks").
+//!
+//! Seen red (2026-12-23), one fault at a time: the line of sight sent the wrong way ("40 mm down at 45 degrees is
+//! 40 mm further off: 0.0396875, not -0.04"), the walls' lean turned round ("the far wall faces the eye: its normal
+//! leans -0.9994449 its way"), the light's way out turned round ("5 mm from the wall the bottom is in its shade: 1 of
+//! the light"), a plate that looks for shade only where the eye's line meets a seam ("behind the seam the sheet is in
+//! its shade: 1"), and a picture's ways twice as long ("a metre along is half the picture: 1, not 0.5").
+
+use super::*;
+
+const SHADER: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/89-surface-relief.wgsl"));
+
+#[test]
+fn the_shipped_file_reads_and_names_every_ground_and_kind() {
+    let r = Relief::parse(humanity_core::embedded_data::MATERIALS_SURFACE_RELIEF_RON).expect("the shipped file reads");
+    assert_eq!(r.levels.iter().map(|l| l.id.as_str()).collect::<Vec<_>>(), ["off", "simplified", "full"]);
+    let grounds: Vec<String> = crate::renderer::ground_textures::material_table().materials.into_iter().map(|m| m.id).collect();
+    assert!(grounds.len() <= GROUND_ROOM, "the camera's block has room for {GROUND_ROOM} ground materials, and there are {}", grounds.len());
+    for id in &grounds {
+        assert!(r.ground_mm.contains_key(id), "ground_mm has nothing for {id}");
+    }
+    for (id, _) in KINDS {
+        assert!(r.kinds.contains_key(id), "kinds has nothing for {id}");
+    }
+    let full = r.rows(r.level("full"), &grounds);
+    assert_eq!(full[0], [32.0, 8.0, 15.0, 8.0]);
+    let dirt = grounds.iter().position(|g| g == "dirt").expect("there is dirt");
+    assert!((full[1 + dirt / 4][dirt % 4] - 0.022).abs() < 1e-6, "dirt goes 22 mm down: {full:?}");
+    assert_eq!(r.rows(r.level("off"), &grounds), [[0.0; 4]; 3], "off sends nothing");
+}
+
+#[test]
+fn a_file_that_cannot_be_drawn_is_refused_with_the_reason() {
+    let shipped = humanity_core::embedded_data::MATERIALS_SURFACE_RELIEF_RON;
+    let with = |a: &str, b: &str| {
+        assert!(shipped.contains(a), "the shipped file has {a}");
+        Relief::parse(&shipped.replacen(a, b, 1)).unwrap_err()
+    };
+    assert!(with("reach_m: 15.0", "reach_m: 0.0").contains("reach_m"));
+    assert!(with("id: \"full\"", "id: \"finest\"").contains("full"));
+    assert!(with("most: 32, least: 8", "most: 32, least: 40").contains("least"));
+    assert!(with("\"grass\": 18.0", "\"grass\": -1.0").contains("grass"));
+    assert!(with("\"leather\":", "\"lether\":").contains("lether"));
+    assert!(with("grain_mm: 0.5", "grain_mm: -0.5").contains("concrete"));
+}
+
+/// The shader's own functions with only what they ask of the rest of the surface shader, and `body` run once:
+/// it writes `answers`. The ground's one picture is 1 m across, low for its first half and high for the second.
+fn ask(body: &str, answers: usize) -> Option<Vec<[f32; 4]>> {
+    use crate::renderer::test_gpu;
+    use wgpu::util::DeviceExt;
+    let gpu = test_gpu::open(test_gpu::Ask::new("surface relief test"))?;
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let patterns = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/10-lighting-patterns.wgsl")).replace('\r', "");
+    let from = |start: &str, end: &str| {
+        let at = patterns.find(start).unwrap_or_else(|| panic!("10-lighting-patterns.wgsl has {start}"));
+        patterns[at..at + patterns[at..].find(end).expect("it ends") + end.len()].to_owned()
+    };
+    let constants: String = patterns.lines().filter(|l| l.starts_with("const LATTICE_HASH_")).map(|l| format!("{l}\n")).collect();
+    let source = format!(
+        "struct Eye {{ view_pos: vec4<f32>, relief: array<vec4<f32>, 3> }}\n@group(0) @binding(0) var<uniform> camera: Eye;\n\
+         @group(0) @binding(1) var<storage, read_write> answers: array<vec4<f32>>;\n\
+         @group(0) @binding(2) var ground_tex: texture_2d_array<f32>;\n@group(0) @binding(3) var ground_samp: sampler;\n\
+         @group(0) @binding(4) var albedo_texture: texture_2d<f32>;\n@group(0) @binding(5) var albedo_sampler: sampler;\n\
+         var<private> GROUND_TILE_M: array<f32, 2> = array<f32, 2>(1.0, 1.0);\nvar<private> GROUND_COLOR_LAYER: array<i32, 2> = array<i32, 2>(0, 0);\n\
+         fn taa_hashed() -> bool {{ return false; }}\nfn taa_hash_threshold(p: vec2<f32>) -> f32 {{ return 0.5; }}\n\
+         fn key_light_dir(p: vec3<f32>) -> vec3<f32> {{ return vec3<f32>(0.0, 1.0, 0.0); }}\nfn true_sun() -> vec3<f32> {{ return vec3<f32>(0.0, 1.0, 0.0); }}\n\
+         fn is_sky_body() -> bool {{ return false; }}\n{constants}\n{}\n{}\n{SHADER}\n\
+         // An eye 1 m off, `slant` metres sideways for every metre up; the light the same way round.\n\
+         fn from_side(slant: f32, light: f32) -> Sight {{\n\
+             return Sight(vec3<f32>(0.0, 1.0, 0.0), normalize(vec3<f32>(slant, 1.0, 0.0)), normalize(vec3<f32>(light, 1.0, 0.0)), 1.0, 0.0001, 0.5);\n}}\n\
+         fn level_ways() -> Ways {{ return Ways(vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0)); }}\n\
+         // Every binding is named, so that the layout made from this module holds them all whatever `body` asks.
+         @compute @workgroup_size(1) fn ask() {{\n_ = camera.view_pos;\n_ = ground_tex;\n_ = ground_samp;\n_ = albedo_texture;\n_ = albedo_sampler;\n{body}\n}}\n",
+        from("fn lattice_hash(", "\n}\n"),
+        from("fn value_noise(", "\n}\n"),
+    );
+    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("surface relief test"), source: wgpu::ShaderSource::Wgsl(source.into()) });
+    let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+        label: Some("surface relief test"),
+        layout: None,
+        module: &module,
+        entry_point: Some("ask"),
+        compilation_options: Default::default(),
+        cache: None,
+    });
+    // 64 steps down and 32 out, so the answer is the shape's and not the steps'; a 40 mm deep ground.
+    let eye: [[f32; 4]; 4] = [[0.0, 1.0, 0.0, 0.0], [64.0, 64.0, 15.0, 32.0], [0.04, 0.04, 0.0, 0.0], [0.0; 4]];
+    let camera = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: bytemuck::bytes_of(&eye), usage: wgpu::BufferUsages::UNIFORM });
+    let bytes = (answers * 16) as u64;
+    let out = device.create_buffer(&wgpu::BufferDescriptor { label: None, size: bytes, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC, mapped_at_creation: false });
+    let read = device.create_buffer(&wgpu::BufferDescriptor { label: None, size: bytes, usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
+    let size = 256u32;
+    let texels: Vec<u8> = (0..size * size).flat_map(|i| [128, 128, 128, if i % size < size / 2 { 0 } else { 255 }]).collect();
+    let picture = device.create_texture_with_data(
+        queue,
+        &wgpu::TextureDescriptor {
+            label: None,
+            size: wgpu::Extent3d { width: size, height: size, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        },
+        wgpu::util::TextureDataOrder::LayerMajor,
+        &texels,
+    );
+    let ground = picture.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() });
+    let bark = picture.create_view(&Default::default());
+    let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+        address_mode_u: wgpu::AddressMode::Repeat,
+        address_mode_v: wgpu::AddressMode::Repeat,
+        mag_filter: wgpu::FilterMode::Linear,
+        min_filter: wgpu::FilterMode::Linear,
+        ..Default::default()
+    });
+    let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: None,
+        layout: &pipeline.get_bind_group_layout(0),
+        entries: &[
+            wgpu::BindGroupEntry { binding: 0, resource: camera.as_entire_binding() },
+            wgpu::BindGroupEntry { binding: 1, resource: out.as_entire_binding() },
+            wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(&ground) },
+            wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::Sampler(&sampler) },
+            wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::TextureView(&bark) },
+            wgpu::BindGroupEntry { binding: 5, resource: wgpu::BindingResource::Sampler(&sampler) },
+        ],
+    });
+    let mut encoder = device.create_command_encoder(&Default::default());
+    {
+        let mut pass = encoder.begin_compute_pass(&Default::default());
+        pass.set_pipeline(&pipeline);
+        pass.set_bind_group(0, &group, &[]);
+        pass.dispatch_workgroups(1, 1, 1);
+    }
+    encoder.copy_buffer_to_buffer(&out, 0, &read, 0, bytes);
+    queue.submit([encoder.finish()]);
+    read.slice(..).map_async(wgpu::MapMode::Read, |r| r.expect("the answers map"));
+    device.poll(wgpu::PollType::wait_indefinitely()).expect("the card finishes");
+    let got = bytemuck::cast_slice(&read.slice(..).get_mapped_range().expect("mapped")).to_vec();
+    Some(got)
+}
+
+/// A joint 40 mm wide and 10 mm deep, its edges sharp, crossing at u = 0; the next is a metre off.
+const JOINT: &str = "let joint = Plates(vec2<f32>(1.0), vec2<f32>(0.04, 0.0), 0.0, 0.0005);\nlet deep = vec4<f32>(0.01, 0.0005, 0.0, 0.0);\nlet up = vec3<f32>(0.0, 1.0, 0.0);\n";
+
+#[test]
+fn a_joint_is_seen_where_it_really_is_and_shades_itself() {
+    let body = format!(
+        "{JOINT}\
+         let straight = plates_relief(vec2<f32>(0.0, 0.3), level_ways(), joint, deep, from_side(0.0, 0.0), up);\n\
+         answers[0] = vec4<f32>(straight.uv, straight.sky, straight.lit);\n\
+         let slant = plates_relief(vec2<f32>(0.01, 0.3), level_ways(), joint, deep, from_side(1.0, 0.0), up);\n\
+         answers[1] = vec4<f32>(slant.uv, slant.sky, slant.lit);\n\
+         let wall = plates_relief(vec2<f32>(-0.015, 0.3), level_ways(), joint, deep, from_side(1.0, 0.0), up);\n\
+         answers[2] = vec4<f32>(wall.uv, wall.normal.x, wall.lit);\n\
+         let plate = plates_relief(vec2<f32>(0.4, 0.3), level_ways(), joint, deep, from_side(1.0, 1.0), up);\n\
+         answers[3] = vec4<f32>(plate.uv, plate.normal.y, plate.lit);\n\
+         let dark = plates_relief(vec2<f32>(0.015, 0.3), level_ways(), joint, deep, from_side(0.0, 1.0), up);\n\
+         answers[4] = vec4<f32>(dark.uv, dark.sky, dark.lit);\n\
+         let bright = plates_relief(vec2<f32>(-0.01, 0.3), level_ways(), joint, deep, from_side(0.0, 1.0), up);\n\
+         answers[5] = vec4<f32>(bright.uv, bright.sky, bright.lit);\n"
+    );
+    let Some(a) = ask(&body, 6) else { return println!("no graphics card: not checked") };
+    let near = |got: f32, want: f32, by: f32, what: &str| assert!((got - want).abs() <= by, "{what}: {got}, not {want}");
+    near(a[0][0], 0.0, 1e-4, "straight down into the joint is straight down");
+    near(a[0][2], 0.04 / 0.06, 0.02, "the bottom of a slot sees its share of the sky");
+    near(a[1][0], 0.0, 0.0004, "at 45 degrees the bottom, 10 mm down, is seen 10 mm further off");
+    near(a[2][0], -0.02, 0.0006, "5 mm before the far wall the line meets the wall, not the bottom");
+    assert!(a[2][2] > 0.3, "the far wall faces the eye: its normal leans {} its way", a[2][2]);
+    assert_eq!((a[3][0], a[3][2], a[3][3]), (0.4, 1.0, 1.0), "far from every joint the plate is flat and in the light");
+    // The light stands over +u at 45 degrees, so the wall at +0.02 shades the 10 mm of the bottom beside it.
+    assert!(a[4][3] < 0.1, "5 mm from the wall the bottom is in its shade: {} of the light", a[4][3]);
+    assert!(a[5][3] > 0.95, "30 mm from it the light gets in: {}", a[5][3]);
+}
+
+#[test]
+fn a_line_that_stands_out_hides_what_is_behind_it() {
+    // A seam 25 mm wide standing 25 mm out of its sheet, seen at 45 degrees from +u.
+    let body = "let seam = Plates(vec2<f32>(0.5, 3.0), vec2<f32>(0.025, 0.0), 0.0, 0.0005);\nlet proud = vec4<f32>(-0.025, 0.0005, 0.0, 0.0);\n\
+         let up = vec3<f32>(0.0, 1.0, 0.0);\n\
+         let top = plates_relief(vec2<f32>(0.0, 0.3), level_ways(), seam, proud, from_side(1.0, 0.0), up);\nanswers[0] = vec4<f32>(top.uv, top.sky, top.lit);\n\
+         let open = plates_relief(vec2<f32>(0.2, 0.3), level_ways(), seam, proud, from_side(1.0, 0.0), up);\nanswers[1] = vec4<f32>(open.uv, open.sky, open.lit);\n\
+         let side = plates_relief(vec2<f32>(0.022, 0.3), level_ways(), seam, proud, from_side(1.0, 0.0), up);\nanswers[2] = vec4<f32>(side.uv, side.normal.x, side.lit);\n\
+         let shaded = plates_relief(vec2<f32>(-0.02, 0.3), level_ways(), seam, proud, from_side(0.0, 1.0), up);\nanswers[3] = vec4<f32>(shaded.uv, shaded.sky, shaded.lit);\n";
+    let Some(a) = ask(body, 4) else { return println!("no graphics card: not checked") };
+    let near = |got: f32, want: f32, by: f32, what: &str| assert!((got - want).abs() <= by, "{what}: {got}, not {want}");
+    near(a[0][0], 0.0, 0.0005, "the seam's top is the surface itself");
+    near(a[1][0], 0.175, 1e-4, "the sheet lies 25 mm lower, seen 25 mm further off");
+    near(a[2][0], 0.0125, 0.0008, "beside the seam its near side is met before the sheet");
+    assert!(a[2][2] > 0.3, "and that side faces the eye: {}", a[2][2]);
+    assert!(a[3][3] < 0.1, "behind the seam the sheet is in its shade: {}", a[3][3]);
+}
+
+#[test]
+fn the_ground_and_bark_are_met_at_their_own_heights() {
+    // The picture is low (40 mm down) from u = 0 to 0.5 and high from there to 1.
+    let body = "let gx = vec3<f32>(0.0001, 0.0, 0.0);\nlet gz = vec3<f32>(0.0, 0.0, 0.0001);\nlet none = vec3<f32>(0.0);\n\
+         let low = ground_relief(vec3<f32>(0.25, 0.0, 0.3), from_side(1.0, 0.0), 1, 0, 1, 0.0, gx, gz);\nanswers[0] = vec4<f32>(low.shift.x, low.low, low.lit, low.shows);\n\
+         let high = ground_relief(vec3<f32>(0.75, 0.0, 0.3), from_side(1.0, 0.0), 1, 0, 1, 0.0, gx, gz);\nanswers[1] = vec4<f32>(high.shift.x, high.low, high.lit, high.shows);\n\
+         let wall = ground_relief(vec3<f32>(0.01, 0.0, 0.3), from_side(1.0, 0.0), 1, 0, 1, 0.0, gx, gz);\nanswers[2] = vec4<f32>(wall.shift.x, wall.low, wall.lit, wall.shows);\n\
+         let shade = ground_relief(vec3<f32>(0.48, 0.0, 0.3), from_side(0.0, 1.0), 1, 0, 1, 0.0, gx, gz);\nanswers[3] = vec4<f32>(shade.shift.x, shade.low, shade.lit, shade.shows);\n\
+         let sun = ground_relief(vec3<f32>(0.40, 0.0, 0.3), from_side(0.0, 1.0), 1, 0, 1, 0.0, gx, gz);\nanswers[4] = vec4<f32>(sun.shift.x, sun.low, sun.lit, sun.shows);\n\
+         var far = from_side(1.0, 0.0);\nfar.far = 16.0;\nlet gone = ground_relief(vec3<f32>(0.25, 0.0, 0.3), far, 1, 0, 1, 0.0, gx, gz);\nanswers[5] = vec4<f32>(gone.shift.x, gone.low, gone.lit, gone.shows);\n\
+         // Bark: a picture 2 m round, so that a metre is half of it; its ways come from a pixel's own steps.\n\
+         let n = vec3<f32>(0.0, 1.0, 0.0);\nlet ways = picture_ways(n, vec3<f32>(0.001, 0.0, 0.0), vec3<f32>(0.0, 0.0, -0.002), vec2<f32>(0.0005, 0.0), vec2<f32>(0.0, -0.001));\n\
+         answers[6] = vec4<f32>(ways.u.x, ways.v.z, ways.u.z, ways.v.x);\n\
+         let bark = picture_relief(vec2<f32>(0.25, 0.3), vec2<f32>(0.0005, 0.0), vec2<f32>(0.0, -0.001), ways, from_side(1.0, 0.0), 0.04);\nanswers[7] = vec4<f32>(bark.uv, bark.low, bark.lit);\n";
+    let Some(a) = ask(body, 8) else { return println!("no graphics card: not checked") };
+    let near = |got: f32, want: f32, by: f32, what: &str| assert!((got - want).abs() <= by, "{what}: {got}, not {want}");
+    near(a[0][0], -0.04, 0.0015, "40 mm down at 45 degrees is 40 mm further off");
+    near(a[0][1], 1.0, 0.03, "at the bottom");
+    near(a[1][0], 0.0, 0.0015, "the top is where the mesh is");
+    near(a[2][0], -0.01, 0.004, "10 mm from the step the line meets its side");
+    assert!(a[3][2] < 0.1, "20 mm from a step 40 mm high, under a light at 45 degrees: {} of the light", a[3][2]);
+    assert!(a[4][2] > 0.95, "100 mm from it: {}", a[4][2]);
+    assert_eq!((a[5][0], a[5][2], a[5][3]), (0.0, 1.0, 0.0), "past the reach the ground is flat");
+    near(a[6][0], 0.5, 1e-3, "a metre along is half the picture");
+    near(a[6][1], 0.5, 1e-3, "and so is one the other way");
+    assert!(a[6][2].abs() < 1e-4 && a[6][3].abs() < 1e-4, "and neither moves the other: {:?}", a[6]);
+    near(a[7][0], 0.23, 0.001, "bark 40 mm down is seen 40 mm on, 0.02 of a picture 2 m round");
+}

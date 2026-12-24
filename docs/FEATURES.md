@@ -5222,6 +5222,13 @@ Every light has a measured strength: lamps in lumens (the number on the box), th
 - Data: `data/lighting/exposure.ron`, `data/lighting/light_types.ron` (`lumens`)
 - Design: docs/design/lighting.md 2.8
 
+### Surface Relief: Stones, Bark, Bricks and Boards That Stand Out (2026-12-23)
+Within 15 metres the ground's stones and clods, a tree's bark, the bricks and boards of the homes and the slabs of the paving have real depth: they hide what is behind them as you walk past, their sides catch the light, and each shades the hollow beside it. No two bricks lie quite level, plaster and soil have a grain, and rain gathers in what is low, so stones stand out of a puddle. How deep each is, is a number in a text file. Settings > Graphics > Surface relief: Full, Simplified or Off.
+- Native: `src/renderer/surface_relief.rs`
+- Shaders: `assets/shaders/pbr/89-surface-relief.wgsl`
+- Data: `data/materials/surface_relief.ron` (reloads live), `joint_mm` and its neighbours in `data/ship/looks.ron`
+- Design: docs/design/surface-relief.md
+
 ### Near Shade: Corners, Under Tables, and Where a Cup Stands (2026-12-23)
 The soft dark that says where a thing stands: in corners, under furniture, along a skirting board and at the foot of a cup on its shelf, aboard the ship and on a planet's ground alike. Only the light that is really in the way is dimmed: a crevice in sunlight keeps its Sun. It took the place of an ambient occlusion that only terrain had. Settings > Graphics > Near shade: Full, Simplified or Off.
 - Native: `src/renderer/near_shade.rs`, `src/renderer/view_distance.rs`

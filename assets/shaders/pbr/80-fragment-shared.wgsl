@@ -755,7 +755,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     } else {
         lo = evaluate_light(key_dir, bsun.rgb, bsun.w, normal, view_dir, albedo, metallic, roughness, f0);
     }
-    lo = lo * sun_seen * sun_gate;
+    lo = lo * sun_seen * sun_gate * g_relief_lit;
     // What comes through an ear or a finger from behind.
     if (HAS_FINISHES && g_finish && HAS_SHADOW_ATLAS && shadow_table[0].z > 0.5) {
         lo = lo + finish_through(in.world_position, normalize(key_dir), bsun.rgb, bsun.w, normalize(in.world_normal), albedo) * sun_gate;

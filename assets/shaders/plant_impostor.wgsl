@@ -111,6 +111,9 @@ struct CameraUniforms {
     ground_cover: vec4<f32>,
     cover_place: vec4<f32>,
     cover_turn: vec4<f32>,
+    // RAISED SURFACES (2026-12-23, renderer/surface_relief.rs; 89-surface-relief.wgsl): the steps down, the
+    // least of them, the reach in metres, the steps of the shade; then how deep each ground material goes.
+    relief: array<vec4<f32>, 3>,
 };
 
 @group(0) @binding(0) var<uniform> camera: CameraUniforms;

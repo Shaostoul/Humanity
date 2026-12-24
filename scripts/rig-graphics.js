@@ -282,6 +282,7 @@ const KNOWN_VISUAL = new Set([
   "godray_intensity",
   "aerial_strength",
   "near_shade",
+  "surface_relief",
   "terrain_builds_per_frame",
   "planet_chunked",
   "terrain_lod_fade",

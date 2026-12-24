@@ -617,6 +617,7 @@ fn set_look(renderer: &mut crate::renderer::Renderer, m: usize, looks: &ShipLook
     let colour = [srgb_to_linear(r), srgb_to_linear(g), srgb_to_linear(b), look.alpha.clamp(0.0, 1.0)];
     renderer.update_material_full(m, colour, look.metallic, look.roughness, MATERIAL_TYPE_SHIP_LOOK, 0.0);
     renderer.update_material_params2(m, look.shader_params2());
+    renderer.set_relief(m, look.shader_relief());
 }
 
 /// A zone kind's colour as linear light (a kind the file does not know is grey).

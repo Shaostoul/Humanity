@@ -2240,6 +2240,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: surface_finishes -> {t}");
     }
+    // {"surface_relief":"off"}: a level's id pins it, "auto" is Settings (renderer/surface_relief.rs).
+    if let Some(t) = grab("surface_relief") {
+        gpu!(state).renderer.surface_relief.pin = (t != "auto").then(|| t.clone());
+        log::info!("Showcase: surface_relief -> {t}");
+    }
     // {"near_shade":"off"}: a level's id pins it, "auto" is Settings (renderer/near_shade.rs).
     if let Some(t) = grab("near_shade") {
         gpu!(state).renderer.near_shade.pin = (t != "auto").then(|| t.clone());

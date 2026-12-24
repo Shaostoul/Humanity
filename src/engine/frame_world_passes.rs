@@ -391,6 +391,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 if gpu!(state).renderer.near_shade.level != state.gui_state.prefs.settings.near_shade {
                     gpu!(state).renderer.near_shade.level = state.gui_state.prefs.settings.near_shade.clone();
                 }
+                // Raised stones, bark, bricks and boards (2026-12-23, renderer/surface_relief.rs).
+                if gpu!(state).renderer.surface_relief.level != state.gui_state.prefs.settings.surface_relief {
+                    gpu!(state).renderer.surface_relief.level = state.gui_state.prefs.settings.surface_relief.clone();
+                }
+                state.camera.relief = gpu!(state).renderer.surface_relief.camera_rows();
                 // Anti-aliasing and its sharpening (renderer/taa.rs).
                 if gpu!(state).renderer.taa.mode != state.gui_state.prefs.settings.anti_aliasing {
                     gpu!(state).renderer.taa.mode = state.gui_state.prefs.settings.anti_aliasing.clone();
