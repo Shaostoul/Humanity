@@ -183,7 +183,8 @@ mod tests {
     /// COMBAT IS PICKED BESIDE THE PRESET AND STAYS WITH IT (2026-12-23): a click on Combat makes a Forgiving
     /// server's rules Forgiving and Combat, Realistic picked after it is still Combat, and so is Custom.
     ///
-    /// Red: see the comment in the commit.
+    /// RED 2026-12-23 with each of: a preset takes combat away; the panel forgets what stands apart.
+    /// Red again 2026-12-23 with a preset takes combat away.
     #[test]
     fn combat_stays_whatever_the_preset() {
         use humanity_systems::harm::Harm;

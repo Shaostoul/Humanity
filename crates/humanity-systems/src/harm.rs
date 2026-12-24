@@ -68,6 +68,9 @@ mod tests {
     /// PEACEFUL KEEPS PEOPLE FROM A FIGHT AND FROM NOTHING ELSE: an attacker's bite and another person's blow take no
     /// health and leave no wound, where in Combat both do; the cold and a wolf hurt in either. An attacker that has
     /// taken all it can is alive in Peaceful and dead in Combat, and a wolf dies in both.
+    ///
+    /// RED 2026-12-23 with each of: a bite counts in peaceful; another person can kill in peaceful; peaceful keeps the cold off
+    /// too; an attacker dies in peaceful; it is peaceful in combat.
     #[test]
     fn peaceful_keeps_people_from_a_fight_and_from_nothing_else() {
         for (harm, by_a_fight, wounds) in [(Harm::Peaceful, 100.0, 1), (Harm::Combat, 70.0, 2)] {

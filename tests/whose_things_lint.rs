@@ -1,8 +1,9 @@
 //! NOBODY TAKES WHAT IS ANOTHER PLAYER'S (2026-12-23; docs/design/game-modes.md, "No stealing"). The operator, that day:
 //! "Players are disallowed from stealing from each other through the game."
 //!
-//! Everything a player asks of the shared world is a message of one kind or another, and the server takes them all in one
-//! place (src/relay/relay.rs). Each has to say here whose things it can change. So whoever adds one answers the question
+//! Everything a player's game asks of the shared world, of a trade and of its own account is a message of one kind or another,
+//! and the server takes them all in one place (src/relay/relay.rs, the `Some("...") =>` arms). Each has to say here whose things
+//! it can change. (Not read here: the typed messages, `RelayMessage`: chat, tasks, and what somebody offers on the Market.) So whoever adds one answers the question
 //! before it ships: anything that touches another player's things has to be refused by the server, unless they agreed to
 //! it or gave a household permit.
 //!
@@ -15,7 +16,8 @@ use std::path::PathBuf;
 /// Whose things a message can change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Whose {
-    /// Nobody's: it asks, or it says where the sender is or how they look.
+    /// Nobody's: it asks, it says where the sender is or how they look, or it is a blow, which takes no thing from anybody
+    /// (crates/humanity-systems/src/people_blows.rs says what it does).
     Nobodys,
     /// The sender's own.
     Own,
@@ -31,6 +33,10 @@ enum Whose {
 use Whose::*;
 
 const ANSWERS: &[(&str, Whose)] = &[
+    ("call_credentials", Nobodys),
+    ("cert_list", Own),
+    ("cert_restore", Own),
+    ("cert_revoke", Own),
     ("game_attack_aim", Ships),
     ("game_attack_down", Own),
     ("game_attack_strike", Ships),
@@ -57,8 +63,31 @@ const ANSWERS: &[(&str, Whose)] = &[
     ("game_query_entity", Nobodys),
     ("game_query_inventory", Nobodys),
     ("game_release_plot", Staffs),
+    ("game_strike_person", Nobodys),
     ("game_unban", Staffs),
     ("game_unbuild", ByPermit),
+    ("held_act", Staffs),
+    ("held_list", Staffs),
+    ("key_card_request", Nobodys),
+    ("owner_change_accept", Staffs),
+    ("owner_change_begin", Staffs),
+    ("owner_change_cancel", Staffs),
+    ("owner_change_decline", Staffs),
+    ("owner_change_finish", Staffs),
+    ("owner_claim", Staffs),
+    ("reach_set", Own),
+    ("report_decide", Staffs),
+    ("report_v2", Nobodys),
+    ("reports_list", Staffs),
+    ("skill_endorsements_request", Nobodys),
+    ("skill_update", Own),
+    ("skill_verify_request", Nobodys),
+    ("skill_verify_response", Nobodys),
+    ("sync_load", Own),
+    ("sync_save", Own),
+    ("task_comment", Own),
+    ("task_create", Staffs),
+    ("task_update", Staffs),
     ("trade_cancel", BothAgreed),
     ("trade_confirm", BothAgreed),
     ("trade_list_request", Nobodys),
@@ -67,15 +96,20 @@ const ANSWERS: &[(&str, Whose)] = &[
     ("trade_update_items", Own),
 ];
 
-/// Every `game_` and `trade_` message the arms in `src` take.
+/// Every message the arms in `src` take, also an arm that goes on over several lines.
 fn taken(src: &str) -> Vec<String> {
-    let mut out: Vec<String> = src
-        .lines()
-        .filter(|l| l.trim_start().starts_with("Some(") && l.contains("=>"))
-        .flat_map(|l| l.split('"').skip(1).step_by(2))
-        .filter(|w| (w.starts_with("game_") || w.starts_with("trade_")) && w.chars().all(|c| c.is_ascii_lowercase() || c == '_'))
-        .map(str::to_string)
-        .collect();
+    let mut out = Vec::new();
+    let mut arm = String::new();
+    for line in src.lines().map(str::trim) {
+        if arm.is_empty() && !line.starts_with("Some(\"") && !line.starts_with("Some(kind @") {
+            continue;
+        }
+        arm.push_str(line);
+        if let Some((names, _)) = arm.split_once("=>") {
+            out.extend(names.split('"').skip(1).step_by(2).map(str::to_string));
+            arm.clear();
+        }
+    }
     out.sort();
     out.dedup();
     out
@@ -86,7 +120,7 @@ fn taken(src: &str) -> Vec<String> {
 fn every_message_says_whose_things_it_can_change() {
     let at = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/relay/relay.rs");
     let found = taken(&std::fs::read_to_string(&at).expect("read src/relay/relay.rs"));
-    assert!(found.len() > 25, "the arms are not where this looks for them: {found:?}");
+    assert!(found.len() > 50, "the arms are not where this looks for them: {found:?}");
     let answers: BTreeMap<&str, Whose> = ANSWERS.iter().copied().collect();
     let new: Vec<&String> = found.iter().filter(|m| !answers.contains_key(m.as_str())).collect();
     assert!(
@@ -100,6 +134,7 @@ fn every_message_says_whose_things_it_can_change() {
 
 #[test]
 fn a_new_message_is_found() {
-    let src = "  Some(\"trade_request\") => {\n  Some(kind @ (\"game_ban\" | \"game_steal\")) => {\n  Some(\"dm_put\") => {\n  let x = \"game_note\";\n";
-    assert_eq!(taken(src), ["game_ban", "game_steal", "trade_request"]);
+    let src = "  Some(\"trade_request\") => say(\"hello\"),\n  Some(kind @ (\"game_ban\" | \"game_steal\")) => {\n  let x = \"game_note\";\n  \
+               Some(\"chest_open\"\n    | \"chest_empty\") => {\n  Some(n) => n,\n";
+    assert_eq!(taken(src), ["chest_empty", "chest_open", "game_ban", "game_steal", "trade_request"]);
 }
