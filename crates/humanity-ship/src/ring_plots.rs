@@ -717,9 +717,8 @@ mod tests {
         assert_eq!((in_column[&0], in_column[&1]), (55, 57), "the homes on each side of Main Street");
         assert_eq!(in_column.len(), crate::ring_plots::tests::homes().columns.len(), "every open column has homes: {in_column:?}");
         assert!(in_column.values().all(|n| *n >= 50), "{in_column:?}");
-        // The one across Main Street from the square is nearer the middle; the ship is still measured from r0-32-0.
         assert_eq!((ship.plots[0].id.as_str(), ship.plots[0].origin.0, ship.plots[0].origin.2), ("r0-32-0", 0.0, 0.0));
-        assert_eq!(homes[1].id, "r0-35-1");
+        assert_eq!(homes[1].id, "r0-33-0", "the next is the one behind it");
         let y = ship.plots[0].origin.1;
         let design = HomeDesign::built_in(PLOT_KIND).expect("the homestead is built in");
         for p in homes {

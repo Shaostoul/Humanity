@@ -725,7 +725,7 @@ mod tests {
     #[test]
     fn a_plot_is_one_model_and_no_two_that_touch_are_alike() {
         let n = Recipe::load(&data(), "homestead").expect("data/homes/variety/homestead.ron").models;
-        let model = |row: u64, col: u64| model_of("steel_ship", &PlotKey::at(0, row, col, 252).to_string(), n);
+        let model = |row: u64, col: u64| model_of("steel_ship", &PlotKey::at(0, row, col, 256).to_string(), n);
         let mut each = vec![0u32; n];
         for row in 0..72 {
             for col in 0..256 {
