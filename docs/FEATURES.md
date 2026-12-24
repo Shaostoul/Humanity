@@ -3460,7 +3460,7 @@ The operator: "let's make it so when we're in that menu we can press/hold tab an
 stuff. Like how in the game world tab reveal interactable GUI elements." Held, every icon in the corners' columns
 shows its name and what it does beside it, and what stands in the bars is a list by each bar: picture, name, what it
 does. Let go, they are gone. A quick press still moves the keyboard and shows nothing. In the app it is the game's
-reveal key (Settings > Controls, "Reveal labels"); how long it is held is `names_after_ms` in
+reveal key (Settings > Controls, "Reveal labels (hold)"); how long it is held is `names_after_ms` in
 `data/gui/navigation.json`.
 - Native: `src/gui/widgets/hint/all.rs`, `src/gui/widgets/hint.rs` (`Face::line`), tests
   `src/gui/pages/menu/corners_names_tests.rs`
