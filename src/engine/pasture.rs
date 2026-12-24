@@ -55,7 +55,12 @@ pub(crate) struct Seen<'a> {
 impl Seen<'_> {
     /// A thing at `foot` on ground turned `angle` from straight down, as it is drawn.
     pub fn stand(&self, foot: DVec3, angle: f64) -> (glam::Vec3, glam::Quat) {
-        (self.to_render.point(foot).as_vec3(), (self.to_render.turn * DQuat::from_rotation_x(-angle)).as_quat())
+        self.placed(foot, DQuat::from_rotation_x(-angle))
+    }
+
+    /// A thing at `foot` turned by `turn`, as it is drawn.
+    pub fn placed(&self, foot: DVec3, turn: DQuat) -> (glam::Vec3, glam::Quat) {
+        (self.to_render.point(foot).as_vec3(), (self.to_render.turn * turn).as_quat())
     }
 }
 

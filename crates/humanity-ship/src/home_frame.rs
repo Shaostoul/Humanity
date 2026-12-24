@@ -205,7 +205,8 @@ mod tests {
                     assert!((head - f.turn_at(z) * Vec3::Y * 1.7).length() < 1e-3, "upright at {z}");
                     let (turn, step) = f.standing_at(z);
                     assert!((turn * p + step - f.to_render(p)).length() < 1e-3, "{p} by its turn and step");
-                    let plan = f.plan().expect("the ring").point(floor.to_plan(p.as_dvec3())).as_vec3();
+                    let from_p1 = floor.pose(HOME).back().point(floor.to_plan(p.as_dvec3()));
+                    let plan = f.ship().transform_point3(from_p1).as_vec3();
                     assert!((plan - f.to_render(p)).length() < 2e-3, "by the plan {plan}, by the plane {}", f.to_render(p));
                 }
             }

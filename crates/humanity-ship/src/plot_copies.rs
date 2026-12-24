@@ -26,16 +26,14 @@
 //! ON FLAT GROUND. Under each cell the ring's floor is a flat plate (`crate::floor`, 2026-12-23), so a home
 //! stands on it as it was drawn, moved and turned whole, and meets the ground all the way round.
 //!
-//! THE ODD ROWS face the street on their other side, so their design is turned over along the axis
-//! (`plot_floor`, `Spot::along`). A mirrored mesh's triangles wind the other way, so the turned design
-//! is a second mesh with its winding put right, not a scale of -1 in the shader, which would show
-//! every wall from the inside.
+//! THE ODD ROWS face the street on their other side, so their homes stand turned half round
+//! (`plot_floor::Spot`): the same home, not its mirror image, whose words and tools would be back to front.
 //!
 //! Everything here is plain numbers, made on the worker that bakes the pictures and checked by tests
 //! on a machine with no graphics card. The walked homes and what a body meets are untouched: a copy
 //! is only seen.
 
-use glam::{DVec3, Vec3};
+use glam::{DQuat, DVec3, Vec3};
 use humanity_core::vertex::Vertex;
 
 use crate::floor::Floor;
@@ -353,26 +351,18 @@ pub struct Site {
 }
 
 impl Site {
-    /// `piece` as it stands on this ground, `turned` over for an odd row: x along the ship's axis
-    /// from the cell's fore edge, y up and z round the ring from the middle of the cell's floor.
-    pub fn stand(&self, piece: &Piece, turned: bool) -> Piece {
-        let mut out = piece.clone();
-        for v in &mut out.vertices {
-            v.position = self.spot(Vec3::from(v.position), turned).to_array();
-            if turned {
-                v.normal[0] = -v.normal[0];
-            }
+    /// `piece` in the numbers it is stood by (`spot`).
+    pub fn stand(&self, mut piece: Piece) -> Piece {
+        for v in &mut piece.vertices {
+            v.position = self.spot(Vec3::from(v.position)).to_array();
         }
-        if turned {
-            out.indices.chunks_exact_mut(3).for_each(|t| t.swap(1, 2));
-        }
-        out
+        piece
     }
 
-    /// A spot of the design (its own metres, from its corner) where it stands, from the middle of the cell's floor at
-    /// its fore edge.
-    pub fn spot(&self, p: Vec3, turned: bool) -> Vec3 {
-        Vec3::new(if turned { self.along_m - p.x } else { p.x }, p.y, p.z - self.around_m / 2.0)
+    /// A spot of the design (its own metres, from its corner) from the middle of the plot's edge along its street
+    /// (`Stood::foot`).
+    pub fn spot(&self, p: Vec3) -> Vec3 {
+        Vec3::new(p.x, p.y, p.z - self.around_m / 2.0)
     }
 }
 
@@ -434,19 +424,21 @@ fn fading(t: f32) -> Option<f32> {
 pub struct Stood {
     /// Its picture's number (`plot_floor::Picture`), which says its design and its garden.
     pub picture: usize,
-    pub turned: bool,
     /// The number its picture's tone is made from (`PlotFloor::at`).
     pub tone: u8,
-    /// The middle of its floor round the ring at its fore edge, in the ring's frame: x along the ship as
-    /// the plan has it, y and z from the axis.
+    /// The middle of its plot's edge along its street, in the ring's frame: x along the ship as the plan has
+    /// it, y and z from the axis.
     pub foot: DVec3,
     /// The middle of its floor both ways, in the same frame.
     pub middle: DVec3,
-    /// How far round the ring its plate is from the floor's lowest point, radians: its turn about the axis.
-    pub angle: f64,
+    /// How the home is turned: as its plate is, and half round in an odd row.
+    pub turn: DQuat,
     /// How far its middle is from the eye, metres.
     pub from_eye_m: f64,
 }
+
+/// Half round, about straight up.
+const HALF_ROUND: DQuat = DQuat::from_xyzw(0.0, 1.0, 0.0, 0.0);
 
 /// Where a ring's cells are and what each shows, for choosing the ones that stand (`near`).
 #[derive(Debug, Clone, Default)]
@@ -491,7 +483,9 @@ impl Cells {
                     continue;
                 }
                 let Some((picture, tone)) = self.what[r * self.cols.len() + c] else { continue };
-                take(Stood { picture, turned: r % 2 == 1, tone, foot: DVec3::new(x, y, z), middle: DVec3::new(x + self.along_m / 2.0, y, z), angle, from_eye_m: d2.sqrt() });
+                let plate = DQuat::from_rotation_x(-angle);
+                let (street, turn) = if r % 2 == 0 { (x, plate) } else { (x + self.along_m, plate * HALF_ROUND) };
+                take(Stood { picture, tone, foot: DVec3::new(street, y, z), middle: DVec3::new(x + self.along_m / 2.0, y, z), turn, from_eye_m: d2.sqrt() });
             }
         }
     }
@@ -625,12 +619,11 @@ mod tests {
         Site { along_m: d.rules.grid.cell_along_m as f32, around_m: d.rules.grid.cell_around_m as f32 }
     }
 
-    /// A HOME IS NOT INSIDE OUT (2026-12-22): every piece of every design the ring shows, all details, plain and turned
-    /// over: a spot is as high as it was drawn, and each triangle still faces the way its corners' normals do.
+    /// EVERY HOUSE OF THE RING HAS SOMETHING TO DRAW (2026-12-22), in all its details: a homestead its greenhouses'
+    /// glass, whose bars are drawn near and told by the pane far off, and no design a floor over its picture.
     #[test]
-    fn plot_copies_stand_right_side_out() {
-        let (d, _, _, pictures) = ring();
-        let site = site(&d);
+    fn plot_copies_every_house_is_drawn_in_every_detail() {
+        let (_, _, _, pictures) = ring();
         let kinds: BTreeSet<&str> = pictures.iter().map(|(k, _)| k.as_str()).collect();
         assert!(kinds.contains(PLOT_KIND));
         let finishes = crate::home_variety::Finishes::load(&data_dir()).expect("finishes.ron");
@@ -656,25 +649,6 @@ mod tests {
                 // Nothing lies on the ground over the picture there (seen in the shell's floor plate).
                 let low = made.iter().flat_map(|p| p.indices.iter().map(|&k| &p.vertices[k as usize])).filter(|v| v.position[1] < GROUND_M && v.normal[1] > 0.9).count();
                 assert_eq!(low, 0, "{kind} {detail:?}: a floor lies over the picture");
-                for (p, turned) in made.iter().flat_map(|p| [(p, false), (p, true)]) {
-                    let s = site.stand(p, turned);
-                    assert!(s.vertices.iter().zip(&p.vertices).all(|(v, was)| v.position[1] == was.position[1]), "{kind} {:?}", p.skin);
-                    let mut inside_out = 0;
-                    for t in s.indices.chunks_exact(3) {
-                        let v = [t[0], t[1], t[2]].map(|k| &s.vertices[k as usize]);
-                        let at = v.map(|v| Vec3::from(v.position));
-                        let face = (at[1] - at[0]).cross(at[2] - at[0]);
-                        let normal: Vec3 = v.iter().map(|v| Vec3::from(v.normal)).sum();
-                        inside_out += usize::from(face.dot(normal) < 0.0);
-                    }
-                    let was = p.indices.chunks_exact(3).filter(|t| {
-                        let v = [t[0], t[1], t[2]].map(|k| &p.vertices[k as usize]);
-                        let at = v.map(|v| Vec3::from(v.position));
-                        (at[1] - at[0]).cross(at[2] - at[0]).dot(v.iter().map(|v| Vec3::from(v.normal)).sum()) < 0.0
-                    });
-                    // A triangle the design itself winds against its normals keeps doing so: none is added.
-                    assert_eq!(inside_out > 0, was.count() > 0, "{kind} {:?} turned {turned}: {inside_out} triangles inside out", p.skin);
-                }
             }
         }
     }
@@ -748,7 +722,7 @@ mod tests {
 
     /// A HOME STANDS ON ITS OWN PICTURE (2026-12-22): for homes all over the ring, the middle and the
     /// street's side of the standing home are over the cell whose picture it is, at the same place in
-    /// that picture and on the ground there, in the even rows and the turned odd ones.
+    /// that picture and on the ground there, in the even rows and in the odd ones, which stand half round.
     #[test]
     fn plot_copies_stand_on_their_own_pictures() {
         let (d, plan, floor, _) = ring();
@@ -756,24 +730,24 @@ mod tests {
         let cells = Cells::new(&plan.rings[0], &d.rules, &floor);
         let ground = Floor::new(&plan.rings[0], plan.rings[0].x0).expect("the ring's floor");
         let r = ground.radius_m;
-        let mut seen = 0;
+        let (mut seen, mut odd) = (0, 0);
         cells.near(DVec3::new(plan.rings[0].x0 + 1000.0, -r, 0.0), 1e5, |s| {
             seen += 1;
             if seen % 97 != 0 {
                 return;
             }
             for (x, z) in [(17.0f32, 27.5f32), (1.0, 27.5), (17.0, 2.0), (33.0, 50.0)] {
-                // The home's own turn about the axis, then its foot.
-                let at = s.foot + glam::DQuat::from_rotation_x(-s.angle) * site.spot(Vec3::new(x, 0.0, z), s.turned).as_dvec3();
+                let at = s.foot + s.turn * site.spot(Vec3::new(x, 0.0, z)).as_dvec3();
                 let turn = at.z.atan2(-at.y);
                 assert!((at - ground.standing(at.x, turn).0).length() < 1e-3, "({x}, {z}) of a home is {} off the ground", (at - ground.standing(at.x, turn).0).length());
                 let round = turn.rem_euclid(std::f64::consts::TAU) * r;
                 let spot = floor.spot(round, at.x).unwrap_or_else(|| panic!("({x}, {z}) of a home stands on a path"));
                 assert_eq!(floor.at(spot.row, spot.col), Some((s.picture, s.tone)));
+                odd += spot.row % 2;
                 assert!((spot.along - f64::from(x / site.along_m)).abs() < 1e-3 && (spot.around - f64::from(z / site.around_m)).abs() < 1e-3, "({x}, {z}) stands at {spot:?}");
             }
         });
-        assert!(seen > 17_000, "{seen} homes on the ring");
+        assert!(seen > 17_000 && odd > 100, "{seen} homes on the ring, {odd} spots looked at in odd rows");
     }
 
     /// ONE DRAWING TAKES OVER FROM THE NEXT WITH NO GAP (2026-12-22): walking away from a home, its

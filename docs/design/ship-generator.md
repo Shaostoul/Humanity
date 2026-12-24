@@ -769,7 +769,7 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      - **What each cell shows** (`humanity_ship::plot_floor`): a home cell a homestead with one of its
        recipe's gardens (`data/homes/variety/`), dealt by the same rule as the drawn plots; a park or
        commons its own design; the cells of the ways, bare grass. The odd rows are the same designs
-       turned over along the axis, so every home has its street, and each cell is a little lighter,
+       turned half round (mirrored until 2026-12-23), so every home has its street, and each cell is a little lighter,
        darker, warmer or cooler than the next (within 12%).
      - **The pictures** (`humanity_ship::plot_bake`): each garden on its design drawn once, straight
        down, by a worker thread from the same parts a near plot is drawn from (the shell with its
@@ -826,8 +826,9 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        what its own lamps send it past the walls between, worked out once as the pictures are baked.
      - **The streets go on past the drawn ones:** the floor's shader paves the same strips between the
        plots, in the paving's own look, from where the near streets' slabs stop.
-     - **Neighbours differ** as their pictures do: each plot's own garden and tone, and the odd rows'
-       designs turned over (they need meshes of their own, wound the other way).
+     - **Neighbours differ** as their pictures do: each plot's own garden and tone. The odd rows' homes stand
+       half round to their own street: the same meshes, so the homes take half the memory they did while the odd
+       rows' were mirror images (2026-12-23).
      - **Turning them off:** the showcase pin `standing_homes` "0", for measuring them.
      - **Not yet:** they cast no shadow, mirrors and camera screens leave them out, and within 15 m of
        your eye their floor is the plot's lawn: the flat picture under them, drawn that near, is a blur.
@@ -843,7 +844,7 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        edge of a plot, 15.4 to 11.5 down the street. The clouds give back more than the homes take
        (below). The same Main Street view read 15.4 to 15.7 ms ten minutes later, every stage quicker
        at once, so only readings of one plan compare.
-   - **3d, lights and variety.** Each plot's own tone and the design turned over for the odd rows came
+   - **3d, lights and variety.** Each plot's own tone and the design turned for the odd rows came
      with 3b. **The homes' own lamps, built 2026-12-22:** each garden's picture carries the light of
      the lamps its design places, by the falloff and colours the near homes' lamps are drawn with
      (`data/lighting/light_types.ron`), kept off by walls and dimmed by the glass over them: the pools
@@ -1091,7 +1092,7 @@ thing, to the last digit. Between plates there is one turn and one step, both ex
 | **Gravity, and walking away from column 0** | Down is -y everywhere aboard. Past the last street a walker keeps the floor they had (`footing.rs` finds none), on an unseen level, while the drawn deck rises past eye height about 106 m from the lowest point | Down stays -y in the flat numbers. The ways run the whole way round, and what is drawn is turned plate by plate | F1, F2 |
 | **Drawing** | One turn and one offset for everything aboard (`state::HomeFrame`), which most drawing already goes through. About ten places use the offset alone (sight lines, screens' aim, the room light's boxes, the editor's handles) | `HomeFrame` looks the plate up by z. The places that use the offset alone are put right one by one | F2, F7 |
 | **Only twelve homes exist** | Every home is a row in a list, made at each load. The list is walked every frame in several places and compared pair by pair at the start: at 33,154 homes about 5 billion pairs | A home is a cell, worked out from the grid when asked for. The homes near you stand as themselves; the rest stay the standing homes and pictures they are now | F3 |
-| **The odd rows' design** | Their street is on their other side. Far off they are drawn as mirror images; nobody can live in one | A half turn, not a mirror image: the same home facing its own street, so no word or model comes out backwards. The home's file is turned once, on moving in, and nothing that runs has to know | F5 |
+| **The odd rows' design** | Their street is on their other side. Far off they were drawn as mirror images; nobody can live in one | A half turn, not a mirror image: the same home facing its own street, so no word or model comes out backwards. The home's file is turned once, on moving in, and nothing that runs has to know | F5 |
 | **Building and saving on a turned floor** | Built pieces are kept in the plot's own metres, but the server checks them on the ship's 1 m grid. Vehicles, built pieces and a death pack are saved in ship metres | A plot is never turned in the flat numbers, except by the half turn. The check moves to the plot's own metres. Cross paths count as whole metres (8, drawn at 7.99) | F4, F5 |
 | **The second ring** | Its homes are dealt and drawn, and it is not seen to turn. A plot, a street number and an address name no ring | The same flat plane, further along x. A place names its ring. Its plates take the turn between the rings, so it is seen to turn against yours once in 48 seconds | F6 |
 | **f64 positions all the way** | Ship metres are f32 from p1's corner. Half way round the ring that is steps of 0.5 mm, coarser than the 0.1 mm gap the walk keeps from walls | The flat numbers are f64 on the wire and in the ring's own sums. Each game counts from the block its own home is in, and is moved to the block the person walks in | F4, F8 |

@@ -1128,25 +1128,24 @@ pub(crate) fn impostor_instances(state: &EngineState) -> Vec<crate::renderer::pl
 }
 
 /// The trees of the homes that stand on the ship's far plots (engine/plot_copies.rs `Grove`), each its
-/// garden's as `impostor_instances` stands a near plot's, turned over
-/// with its design in the odd rows. A home's trees are worked out once a frame, then moved to each
+/// garden's as `impostor_instances` stands a near plot's. A home's trees are worked out once a frame, then moved to each
 /// home of its picture.
 fn standing_trees(copies: &crate::engine::plot_copies::PlotCopies, set: &PictureSet, picture: &dyn Fn(usize) -> Option<crate::renderer::plant_impostors::PictureFrame>, out: &mut Vec<crate::renderer::plant_impostors::ImpostorInstance>) {
     let Some(site) = copies.site else { return };
     /// One tree on its home's ground: the picture's middle, its up and its forward, its radius and its
     /// layer.
     type Tree = (Vec3, Vec3, Vec3, f32, f32);
-    let trees = |gardens: &[(Garden, Vec3)], turned: bool| -> Vec<Tree> {
+    let trees = |gardens: &[(Garden, Vec3)]| -> Vec<Tree> {
         gardens.iter().flat_map(|(garden, corner)| set.stands.get(garden).into_iter().flatten().map(move |s| (s, *corner))).filter_map(|(s, corner)| {
             let pf = picture(s.layer)?;
             let at = corner + s.spot + s.turn * (pf.centre * Vec3::new(1.0, s.tall, 1.0));
-            Some((site.spot(at, turned), Vec3::Y, s.turn * Vec3::Z, pf.radius * s.tall, s.layer as f32))
+            Some((site.spot(at), Vec3::Y, s.turn * Vec3::Z, pf.radius * s.tall, s.layer as f32))
         }).collect()
     };
-    let mut made: BTreeMap<(usize, bool), Vec<Tree>> = BTreeMap::new();
+    let mut made: BTreeMap<usize, Vec<Tree>> = BTreeMap::new();
     for g in &copies.groves {
         let Some(gardens) = copies.gardens.get(g.picture) else { continue };
-        for &(at, up, fwd, radius, layer) in made.entry((g.picture, g.turned)).or_insert_with(|| trees(gardens, g.turned)).iter() {
+        for &(at, up, fwd, radius, layer) in made.entry(g.picture).or_insert_with(|| trees(gardens)).iter() {
             let (c, up, fwd) = (g.foot + g.turn * at, g.turn * up, g.turn * fwd);
             out.push(crate::renderer::plant_impostors::ImpostorInstance {
                 centre_radius: [c.x, c.y, c.z, radius],

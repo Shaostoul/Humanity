@@ -1187,7 +1187,7 @@ struct PlotSpot {
     cell: vec2<i32>,
     // How far across its design: along the axis from its street's wall, and round the ring.
     at: vec2<f32>,
-    // -1 where the design is turned over along the axis, else 1.
+    // -1 where the design stands half round, so both of those run the other way, else 1.
     turned: f32,
 }
 
@@ -1210,9 +1210,9 @@ fn plot_spot(uv: vec2<f32>) -> PlotSpot {
     if (across >= per || along >= 2.0 || col < 0.0 || row < 0.0 || col >= size.x || row >= size.y - 1.0) {
         return PlotSpot(vec2<i32>(0, -1), vec2<f32>(0.0), 1.0);
     }
-    let f = fract(along);
+    let f = vec2<f32>(fract(along), fract(across));
     let odd = along >= 1.0;
-    return PlotSpot(vec2<i32>(i32(col), i32(row)), vec2<f32>(select(f, 1.0 - f, odd), fract(across)), select(1.0, -1.0, odd));
+    return PlotSpot(vec2<i32>(i32(col), i32(row)), select(f, 1.0 - f, odd), select(1.0, -1.0, odd));
 }
 
 // How much of the pixel at `uv` a street's paving covers, on a spot that is on no cell (rung 3c): the
@@ -1287,7 +1287,7 @@ fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> S
     }
     let layer = i32(cell.x - 1u) * 3;
     // The picture's own steps a pixel: along first, then round.
-    let per_m = vec2<f32>(spot.turned / plot_head(3), 1.0 / plot_head(2));
+    let per_m = spot.turned / vec2<f32>(plot_head(3), plot_head(2));
     let gx = uv_dx.yx * per_m;
     let gy = uv_dy.yx * per_m;
     let c = textureSampleGrad(plot_pictures, albedo_sampler, spot.at, layer, gx, gy);
@@ -1302,7 +1302,7 @@ fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> S
     out.sky = c.a;
     out.light = l.rgb * l.rgb * tint;
     let lean = s.rg * 2.0 - 1.0;
-    out.lean = vec2<f32>(lean.y, lean.x * spot.turned);
+    out.lean = lean.yx * spot.turned;
     out.shown = shown;
     return out;
 }

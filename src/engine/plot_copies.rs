@@ -3,8 +3,8 @@
 //! enough stands its own home, with walls and a roof, on the picture of it the ring's floor shows
 //! (engine/far_plots.rs).
 //!
-//! WHAT RUNS WHERE. The worker that bakes the pictures also makes each design's pieces, and turns them
-//! over for the odd rows (`make`; the geometry is `humanity_ship::plot_copies`). The
+//! WHAT RUNS WHERE. The worker that bakes the pictures also makes each design's pieces (`make`; the
+//! geometry is `humanity_ship::plot_copies`). The
 //! frame that finds them ready uploads them, once a bake (`take`). Each frame after that chooses which
 //! cells stand, whole or plain, inside the view, and hands the renderer one list of placements
 //! (`place`, renderer/copies.rs): a few thousand cells looked at, one draw a piece. The trees of the
@@ -17,8 +17,8 @@
 //! THE FENCE round the herds' grass rides it too (engine/pasture.rs).
 //!
 //! BUDGET (stated before it was built): under 0.25 ms of graphics time a frame (the design's), under
-//! 0.15 ms of processor time (in `cpu.zone_view`, whose ship they stand on), at most 2.5 MB of meshes a
-//! design of house (seven stand, 13 MB in all: the homestead's five, the park's and the commons') and
+//! 0.15 ms of processor time (in `cpu.zone_view`, whose ship they stand on), at most 1.3 MB of meshes a
+//! design of house (seven stand: the homestead's five, the park's and the commons') and
 //! 48 bytes a home; nothing sent, saved or kept across runs.
 
 use std::collections::{BTreeMap, HashMap};
@@ -54,9 +54,9 @@ const HOME_RADIUS_M: f64 = 34.0;
 /// 11 cm each).
 const WALLS_PX: u32 = 512;
 
-/// Which drawing of a picture's home: the picture, turned over or not, and its detail.
-fn set_index(picture: usize, turned: bool, detail: Detail) -> usize {
-    (picture * 2 + usize::from(turned)) * Detail::ALL.len() + detail as usize
+/// Which drawing of a picture's home: the picture and its detail.
+fn set_index(picture: usize, detail: Detail) -> usize {
+    picture * Detail::ALL.len() + detail as usize
 }
 
 /// What the worker makes: every piece once, which of them each drawing is made of (`set_index`) and how
@@ -78,20 +78,17 @@ pub(crate) struct Made {
 pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[PlotFloor], plan: &ShipPlan, rules: &GenRules, data_dir: &Path, media: &[humanity_systems::grow_machines::GrowMedium]) -> Made {
     let mut made = Made::default();
     let site = Site { along_m: rules.grid.cell_along_m as f32, around_m: rules.grid.cell_around_m as f32 };
-    made.sets = vec![Vec::new(); set_index(names.len(), false, Detail::Whole)];
-    let mut stand = |list: &[Piece], turned: bool| -> Vec<usize> {
-        list.iter()
-            .map(|p| {
-                made.pieces.push(site.stand(p, turned));
-                made.pieces.len() - 1
-            })
-            .collect()
+    made.sets = vec![Vec::new(); set_index(names.len(), Detail::Whole)];
+    let mut stand = |list: Vec<Piece>| -> Vec<usize> {
+        let first = made.pieces.len();
+        made.pieces.extend(list.into_iter().map(|p| site.stand(p)));
+        (first..made.pieces.len()).collect()
     };
     // A design's shell is the same under every garden, so it is made once a design, and each shape of roof
     // once a design; and its walls and lamps, which light its rooms at night. A design goes by where it
     // stands in memory: each is built in once.
-    let mut shells: BTreeMap<(*const HomeDesign, bool, Detail), Vec<usize>> = BTreeMap::new();
-    let mut roofs: BTreeMap<(*const HomeDesign, bool, &str), Vec<usize>> = BTreeMap::new();
+    let mut shells: BTreeMap<(*const HomeDesign, Detail), Vec<usize>> = BTreeMap::new();
+    let mut roofs: BTreeMap<(*const HomeDesign, &str), Vec<usize>> = BTreeMap::new();
     let mut rooms: BTreeMap<*const HomeDesign, (Walls, Vec<Lamp>)> = BTreeMap::new();
     let ground = Ground { along_m: site.along_m, around_m: site.around_m };
     let mut parts = Vec::new();
@@ -124,18 +121,15 @@ pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[P
             (Walls::of(&far_plots::shell_sheets(&shell, &[], &Worn::default()), ground, WALLS_PX), far_plots::lamps(design))
         });
         let lit = |p: Piece| lit(p, lamps, walls);
-        let beds = beds.map(lit);
-        for turned in [false, true] {
-            let beds = stand(beds.as_slice(), turned);
-            let roof = worn.roof().map(|shape| &*roofs.entry((key, turned, shape.id.as_str())).or_insert_with(|| stand(&roof_pieces(&design.body, shape).into_iter().map(lit).collect::<Vec<_>>(), turned)));
-            for detail in Detail::ALL {
-                let shell = shells.entry((key, turned, detail)).or_insert_with(|| stand(&pieces(&design.body, detail).into_iter().map(lit).collect::<Vec<_>>(), turned));
-                parts.push((set_index(n, turned, detail), shell.iter().chain(roof.into_iter().flatten()).chain(&beds).copied().collect::<Vec<_>>()));
-            }
+        let beds = stand(beds.map(lit).into_iter().collect());
+        let roof = worn.roof().map(|shape| &*roofs.entry((key, shape.id.as_str())).or_insert_with(|| stand(roof_pieces(&design.body, shape).into_iter().map(lit).collect())));
+        for detail in Detail::ALL {
+            let shell = shells.entry((key, detail)).or_insert_with(|| stand(pieces(&design.body, detail).into_iter().map(lit).collect()));
+            parts.push((set_index(n, detail), shell.iter().chain(roof.into_iter().flatten()).chain(&beds).copied().collect::<Vec<_>>()));
         }
     }
     for (set, list) in parts {
-        let worn = Worn::of(finishing, &names[set / set_index(1, false, Detail::Whole)]);
+        let worn = Worn::of(finishing, &names[set / set_index(1, Detail::Whole)]);
         made.sets[set] = list.into_iter().map(|p| (p, made.pieces[p].worn(|part| Some(worn.colour(part)?.0)))).collect();
     }
     made.site = Some(site);
@@ -209,12 +203,11 @@ impl Posts {
     }
 }
 
-/// One far garden whose trees stand this frame: its picture's number, whether its design is turned
-/// over, the foot and the turn its home stands at (render space), and its dissolve.
+/// One far garden whose trees stand this frame: its picture's number, the foot and the turn its home stands at
+/// (render space), and its dissolve.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Grove {
     pub picture: usize,
-    pub turned: bool,
     pub foot: Vec3,
     pub turn: Quat,
     pub fade: f32,
@@ -332,12 +325,12 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut [RenderObject], ship: 
             if !view.sphere_visible(s.middle, HOME_RADIUS_M) {
                 return;
             }
-            let (at, turned) = seen.stand(s.foot, s.angle);
+            let (at, turned) = seen.placed(s.foot, s.turn);
             if let Some(fade) = reach.trees(s.from_eye_m) {
-                c.groves.push(Grove { picture: s.picture, turned: s.turned, foot: at, turn: turned, fade });
+                c.groves.push(Grove { picture: s.picture, foot: at, turn: turned, fade });
             }
             for (detail, fade) in reach.shown(s.from_eye_m).into_iter().flatten() {
-                if let Some(g) = c.groups.get_mut(set_index(s.picture, s.turned, detail)) {
+                if let Some(g) = c.groups.get_mut(set_index(s.picture, detail)) {
                     g.push(CopyInstance::new(at, turned, tint(s.tone), fade));
                     match detail {
                         Detail::Whole => report.whole += 1,
@@ -402,19 +395,17 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut [RenderObject], ship: 
 /// set while the homesteads were one house: "12.7 MB of standing homes".
 #[cfg(test)]
 pub(crate) fn check_made(made: &Made, names: &[Picture], houses: usize, rings: usize) {
-    assert_eq!((made.sets.len(), made.rings.len()), (set_index(names.len(), false, Detail::Whole), rings));
+    assert_eq!((made.sets.len(), made.rings.len()), (set_index(names.len(), Detail::Whole), rings));
     let triangles = |set: &Vec<(usize, Skin)>| set.iter().map(|(p, _)| made.pieces[*p].indices.len() / 3).sum::<usize>();
     for (n, (kind, garden)) in names.iter().enumerate() {
-        for turned in [false, true] {
-            let [whole, barless, plain] = Detail::ALL.map(|d| &made.sets[set_index(n, turned, d)]);
-            eprintln!("{kind}/{garden:?} turned {turned}: {} triangles whole, {} without bars, {} plain", triangles(whole), triangles(barless), triangles(plain));
-            assert!(triangles(plain) > 0 && triangles(plain) <= triangles(barless) && triangles(barless) <= triangles(whole), "{kind}/{garden:?}");
-            if kind == humanity_ship::ring_plots::PLOT_KIND {
-                for set in [whole, barless, plain] {
-                    assert!(set.iter().any(|(_, s)| matches!(s, Skin::GlassWall(..))), "{kind}/{garden:?} has no glass wall");
-                    for part in [ShellPart::Fixed, ShellPart::Walls, ShellPart::Roof] {
-                        assert!(set.iter().any(|(p, s)| made.pieces[*p].part == part && matches!(s, Skin::Solid(_))), "{kind}/{garden:?} has no {part:?}");
-                    }
+        let [whole, barless, plain] = Detail::ALL.map(|d| &made.sets[set_index(n, d)]);
+        eprintln!("{kind}/{garden:?}: {} triangles whole, {} without bars, {} plain", triangles(whole), triangles(barless), triangles(plain));
+        assert!(triangles(plain) > 0 && triangles(plain) <= triangles(barless) && triangles(barless) <= triangles(whole), "{kind}/{garden:?}");
+        if kind == humanity_ship::ring_plots::PLOT_KIND {
+            for set in [whole, barless, plain] {
+                assert!(set.iter().any(|(_, s)| matches!(s, Skin::GlassWall(..))), "{kind}/{garden:?} has no glass wall");
+                for part in [ShellPart::Fixed, ShellPart::Walls, ShellPart::Roof] {
+                    assert!(set.iter().any(|(p, s)| made.pieces[*p].part == part && matches!(s, Skin::Solid(_))), "{kind}/{garden:?} has no {part:?}");
                 }
             }
         }
@@ -429,7 +420,7 @@ pub(crate) fn check_made(made: &Made, names: &[Picture], houses: usize, rings: u
     assert!(walls.len() >= 4, "walls and roofs in {} colours", walls.len());
     let bytes: usize = made.pieces.iter().map(|p| p.vertices.len() * std::mem::size_of::<Vertex>() + p.indices.len() * 4).sum();
     eprintln!("{} pieces of {houses} houses, {:.1} MB", made.pieces.len(), bytes as f64 / 1e6);
-    assert!(bytes < houses * 2_500_000, "{:.1} MB of standing homes, {houses} houses", bytes as f64 / 1e6);
+    assert!(bytes < houses * 1_300_000, "{:.1} MB of standing homes, {houses} houses", bytes as f64 / 1e6);
 }
 
 #[cfg(test)]

@@ -444,7 +444,7 @@ mod tests {
             let c = corner(0, row, col);
             assert!((c.x - c.x.round()).abs() < 1e-6 && (c.z - c.z.round()).abs() < 1e-6, "row {row} column {col} starts at {c}");
             assert_eq!(corner(1, row, col).z, c.z);
-            assert!(corner(1, row, col).x > c.x + rings[0].length_m, "the second ring is further along");
+            assert!(corner(1, row, col).x > c.x + rings[0].grid.length_m, "the second ring is further along");
         }
         let f = &floors[0];
         assert_eq!(f.plate(0).z, [-8.0, 0.0]);

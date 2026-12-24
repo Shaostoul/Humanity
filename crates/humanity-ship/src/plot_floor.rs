@@ -64,7 +64,8 @@ pub struct Deal<'a> {
 }
 
 /// Where a spot of the floor is: its cell, and how far across that cell's design, 0 to 1 along the
-/// axis (from the wall its street runs past) and round the ring.
+/// axis (from the wall its street runs past) and round the ring. In an odd row the design stands half round, so both
+/// run the other way.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Spot {
     pub row: u64,
@@ -174,10 +175,9 @@ impl PlotFloor {
         if across >= per || along >= 2.0 || col < 0.0 || row < 0.0 || col >= self.width as f64 || row >= (self.height - 1) as f64 {
             return None;
         }
-        // Two rows stand back to back, each facing its own round path: the odd row's design is
-        // turned over along the axis.
-        let f = along.fract();
-        Some(Spot { row: row as u64, col: col as u64, along: if along >= 1.0 { 1.0 - f } else { f }, around: across.fract() })
+        // Two rows stand back to back, each facing its own round path: the odd row's homes stand half round.
+        let way = |f: f64| if along >= 1.0 { 1.0 - f } else { f };
+        Some(Spot { row: row as u64, col: col as u64, along: way(along.fract()), around: way(across.fract()) })
     }
 
     /// Whether the spot is on a street's paving, the same two ways as `spot`. THE SHADER'S TWIN:
@@ -255,9 +255,9 @@ mod tests {
                     let (x, s) = (ring.x0 + g.row_x(&d.rules, row), g.cell_s(col));
                     for (fx, fs) in [(0.5, 0.5), (0.01, 0.02), (0.99, 0.02), (0.01, 0.98), (0.99, 0.98)] {
                         let at = floor.spot(s + fs * around, x + fx * along).unwrap_or_else(|| panic!("row {row} column {col} at ({fx}, {fs}) is on a path"));
-                        let street = if row % 2 == 0 { fx } else { 1.0 - fx };
+                        let [street, first] = if row % 2 == 0 { [fx, fs] } else { [1.0 - fx, 1.0 - fs] };
                         assert_eq!((at.row, at.col), (row, col));
-                        assert!((at.along - street).abs() < 1e-3 && (at.around - fs).abs() < 1e-3, "row {row} column {col} at ({fx}, {fs}): {at:?}");
+                        assert!((at.along - street).abs() < 1e-3 && (at.around - first).abs() < 1e-3, "row {row} column {col} at ({fx}, {fs}): {at:?}");
                     }
                 }
             }
