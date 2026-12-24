@@ -2441,6 +2441,8 @@ mod cut_away_label_tests {
         ];
         state.build.ship_structure = Some(ship);
         state.build.construction_zone = hz;
+        // Seen from 8 m away: this test is about the cut, not about how near a label shows.
+        state.prefs.settings.label_reach = crate::gui::LabelReach { dot_m: 30.0, name_m: 20.0, card_m: 8.0 };
         let (eye, target) = (o + Vec3::new(38.0, 6.0, 40.0), o + Vec3::new(38.0, 2.5, 34.0));
         let drawn = |state: &GuiState| {
             let shapes = hud_shapes(state, eye, target);
