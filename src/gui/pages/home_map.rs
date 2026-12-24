@@ -42,6 +42,8 @@ const LISTED: usize = 6;
 const GLIDE_S: f64 = 0.42;
 /// The least width of a card under the map, points.
 const CARD: f32 = 300.0;
+/// From this width on, points, the totals stand beside the map's buttons; under it each has a line of its own.
+const TOTALS_BESIDE: f32 = 1000.0;
 
 /// What a person asks the ship for on this page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -351,6 +353,7 @@ fn row(ui: &mut Ui, theme: &Theme, add: impl FnOnce(&mut Ui)) {
 /// The three stops, closer and further away, the way back to one's own home, and the totals.
 fn bar(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool, now: f64) {
     let (mine, totals) = map.ring.as_ref().map_or((None, Vec::new()), |r| (r.mine, totals(r)));
+    let beside = ui.available_width() >= TOTALS_BESIDE;
     row(ui, theme, |ui| {
         let stops = [
             Choice { word: t("home_map.stop_whole"), hint: "home_map.stop_whole_hint", picture: Picture::None },
@@ -374,10 +377,14 @@ fn bar(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool, now: f64) {
                 map.go_to(stop, still, now);
             }
         }
-        for words in &totals {
+        for words in totals.iter().filter(|_| beside) {
+            ui.add_space(theme.spacing_lg);
             line(ui, words, theme.font_size_body, theme.text_secondary());
         }
     });
+    for words in totals.iter().filter(|_| !beside) {
+        line(ui, words, theme.font_size_body, theme.text_secondary());
+    }
 }
 
 /// How many homes and bunks there are, how many of them free, and how many people wait; never who.

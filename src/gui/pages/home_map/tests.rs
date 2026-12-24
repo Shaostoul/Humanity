@@ -314,11 +314,17 @@ fn a_click_goes_closer_and_then_picks() {
 /// finger's size.
 #[test]
 fn it_fits_a_narrow_phone() {
-    for (width, day) in [(206.0, Day::Settled), (412.0, Day::Settled), (206.0, Day::OnTheList), (412.0, Day::BunksLeft)] {
+    for (width, day) in [(206.0, Day::Settled), (412.0, Day::Settled), (206.0, Day::OnTheList), (412.0, Day::BunksLeft), (412.0, Day::OnTheList)] {
         let mut w = Window::on(day, width, STREETS);
         widgets::touch::set(&w.ctx, Some(44.0));
         w.frame(Vec::new());
         let out = w.frame(Vec::new());
+        if width > 400.0 {
+            for words in totals(w.map.ring.as_ref().unwrap()) {
+                let drawn = crate::gui::screen_surface::find_text_in_shapes(&out.shapes, &words).unwrap_or_else(|| panic!("{words}"));
+                assert!(drawn.rect.height() < 1.8 * w.theme.font_size_body, "{words:?} is broken in two");
+            }
+        }
         for s in &out.shapes {
             if let egui::Shape::Text(text) = &s.shape {
                 let r = text.visual_bounding_rect();
