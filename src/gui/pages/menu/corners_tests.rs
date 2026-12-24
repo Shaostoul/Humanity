@@ -1303,15 +1303,24 @@ fn the_tint_runs_to_the_windows_edges_and_round_the_corners() {
             near(side + Vec2::new(0.0, off), full * (1.0 - 1.5 / depth), "full just off a section's inner side");
             clear(side - Vec2::new(0.0, 2.0 * off), "a section");
         }
-        // Each column (13.25): full just off its inner side, half half the depth in, nothing on it.
+        // Each column (13.25): full just off its inner side, half half the depth in, nothing on it. The half is
+        // read where the slanted end begins, the furthest its side goes from the bar, and not off a column so
+        // short that the bar's own tint reaches there (Play's two icons since 13.33).
+        let slant = row_height(&ctx, &theme);
+        let mut halves = 0;
         for r in &menu.realms {
             let c = placed(&ctx, &theme, &r.id).column.expect("its column");
             let (side, d) = if r.corner.left() { (c.right(), 1.0) } else { (c.left(), -1.0) };
             let at = |x: f32| Pos2::new(side + d * x, c.center().y);
             near(at(1.5), full * (1.0 - 1.5 / depth), "full just off a column's inner side");
-            near(at(depth / 2.0), full / 2.0, "half half its depth in from a column");
+            if c.height() - slant > depth * 0.75 {
+                let end = if r.corner.top() { c.bottom() - slant } else { c.top() + slant };
+                near(Pos2::new(at(depth / 2.0).x, end), full / 2.0, "half half its depth in from a column");
+                halves += 1;
+            }
             clear(at(-3.0), "a column");
         }
+        assert!(halves >= 3, "{page_id:?}: the columns long enough to read the half off: {halves}");
         let life = edge_of(Corner::TopLeft);
         // The last band on each slant (the top left's is the row of tabs, or Forward on a page that stands
         // alone): full just beyond the far side, nothing on it.
@@ -1501,13 +1510,13 @@ fn the_clock_stands_after_life_and_opens_the_calendar() {
 /// THE TOP LEFT FADES TO THE RIGHT AS THE TOP RIGHT DOES TO THE LEFT (13.29, 2026-12-23, the operator, of
 /// a picture of Life, the clock, the arrows, Profile and Wallet: "We should have this fade with red like the
 /// yellow of the top right corner."): the clock, Back, Forward and each tab after them stand end to end on
-/// Life's slant, each darker than the one before, on a page with two tabs, with three, with another realm's
+/// Life's slant, each darker than the one before, on pages with two tabs and with three, another realm's too,
 /// and with none; and the page's tint keeps off the arrows as it does off the clock.
 #[test]
 fn the_top_left_fades_from_the_clock_to_the_last_tab() {
     let _pin = Pinned::at(PINNED);
     let menu = navigation::menu();
-    for (page, tabs) in [(GuiPage::Wallet, 2), (GuiPage::Notes, 3), (GuiPage::Laws, 2), (GuiPage::Maps, 0)] {
+    for (page, tabs) in [(GuiPage::Wallet, 2), (GuiPage::Notes, 3), (GuiPage::Laws, 3), (GuiPage::Maps, 2), (GuiPage::Donate, 0)] {
         let (ctx, mut theme, _p) = app();
         let mut state = on(page);
         let out = settle(&ctx, &mut theme, &mut state);

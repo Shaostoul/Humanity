@@ -34,9 +34,13 @@ fn button_ground(all: &[Shape], name: &str, r: Rect) -> Color32 {
     ground_at(all, Pos2::new(r.center().x, y)).unwrap_or_else(|| panic!("{name}: something is drawn at {r:?}"))
 }
 
-/// The words painted inside `card`, where, and in which ink.
+/// The words written on `card`, where, and in which ink: those painted after the card itself, not the page's that
+/// it covers.
 fn inks(all: &[Shape], card: Rect) -> Vec<(String, Rect, Color32)> {
-    all.iter()
+    let fills = |r: Rect| card.expand(0.5).contains_rect(r) && r.width() > card.width() - 4.0 && r.height() > card.height() - 4.0;
+    let from = all.iter().rposition(|s| matches!(s, Shape::Rect(r) if r.fill.a() == 255 && fills(r.rect))).unwrap_or_else(|| panic!("a card is painted at {card:?}"));
+    all[from..]
+        .iter()
         .filter_map(|s| match s {
             Shape::Text(t) if card.contains(t.visual_bounding_rect().center()) => Some((t.galley.text().to_string(), t.visual_bounding_rect(), t.galley.job.sections[0].format.color)),
             _ => None,
