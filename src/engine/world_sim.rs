@@ -267,6 +267,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
             // legacy ship layout keeps room-center-relative + skip-if-missing. v0.754: the
             // clamp is per machine into ITS zone's footprint at that zone's origin.
             let zone_rects = gui.build.ship_structure.as_ref().map(|s| s.zone_rects());
+            let zones = zone_rects.as_deref().map(humanity_ship::machines::ZoneRects::of);
             // Explicit instances + every `arrays` grid expanded (dense garden towers).
             let all_instances = home.all_instances();
             // Electrical + plumbing island per machine, so spawned entities flow on their circuit. (v0.607/v0.608)
@@ -284,10 +285,10 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
                     let def = home.catalog.get(&inst.machine)?;
                     // Position formula mirrored by the tested MachineHome::placements (the editor's
                     // live-refresh twin); keep the two in sync. (v0.525/v0.538/v0.754)
-                    let (pos, yaw) = if let Some(zones) = zone_rects.as_deref() {
+                    let (pos, yaw) = if let Some(zones) = &zones {
                         // Zone-local offset at the zone's origin (increment 1a): the same
                         // `zone_world_pos` placements() uses, so the two cannot drift.
-                        let zr = humanity_ship::machines::resolve_zone_rect(zones, &inst.zone)?;
+                        let zr = zones.resolve(&inst.zone)?;
                         let size = humanity_ship::machines::drawn_size(def, inst);
                         let half = humanity_ship::machines::plan_half_extents(&def.shape, size, inst.rotation);
                         let (x, y, z) = humanity_ship::machines::zone_world_pos(zr, inst.offset, half);

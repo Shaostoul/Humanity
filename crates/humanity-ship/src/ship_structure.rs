@@ -1936,7 +1936,11 @@ impl ShipStructure {
     /// shows a machine by its `to_ship` and writes one back by its `offset_of`. None on a ship with no
     /// zone.
     pub fn machine_zone(&self, zone_id: &str) -> Option<crate::machines::ZoneRect> {
-        crate::machines::resolve_zone_rect(&self.zone_rects(), zone_id).cloned()
+        let named = |id: &str| self.zones.iter().find(|z| z.id == id).map(|z| self.zone_rect(z));
+        named(zone_id)
+            .or_else(|| self.pod_rect().filter(|p| p.id == zone_id))
+            .or_else(|| named("home"))
+            .or_else(|| self.zones.first().map(|z| self.zone_rect(z)))
     }
 
     /// The plot offline play uses: `default_plot`, else the first plot.
@@ -2033,28 +2037,30 @@ impl ShipStructure {
     /// and under a home turned half round (half_turn.rs) the pod's far corner, which is its own turned.
     /// Ordered as declared, so `machines::resolve_zone_rect`'s first-zone fallback is deterministic.
     pub fn zone_rects(&self) -> Vec<crate::machines::ZoneRect> {
-        let turned = self.home.as_ref().is_some_and(|a| a.turned);
-        let rect = |z: &ShipZone, id: &str, frame: (f32, f32), half_turn: bool| crate::machines::ZoneRect {
-            id: id.to_string(),
+        self.zones.iter().map(|z| self.zone_rect(z)).chain(self.pod_rect()).collect()
+    }
+
+    fn zone_rect(&self, z: &ShipZone) -> crate::machines::ZoneRect {
+        let (frame, half_turn) = match &self.home {
+            Some(a) if z.id == HOME_ZONE_ID => (a.trunk, a.turned),
+            _ => ((0.0, 0.0), false),
+        };
+        crate::machines::ZoneRect {
+            id: z.id.clone(),
             origin: z.origin,
             size: (z.body.width, z.body.depth, z.body.height),
             frame: (frame.0, 0.0, frame.1),
             half_turn,
-        };
-        let mut out: Vec<_> = self
-            .zones
-            .iter()
-            .map(|z| match &self.home {
-                Some(a) if z.id == HOME_ZONE_ID => rect(z, &z.id, a.trunk, a.turned),
-                _ => rect(z, &z.id, (0.0, 0.0), false),
-            })
-            .collect();
-        // The household's own pod, by its alias (`HOME_POD_ZONE_ID`). With the home put away there
-        // is none, and its rows clamp into the home, which keeps them while it is away.
-        if let Some(pod) = self.home_pod_index().map(|i| &self.zones[i]) {
-            out.push(rect(pod, HOME_POD_ZONE_ID, if turned { (pod.body.width, pod.body.depth) } else { (0.0, 0.0) }, turned));
         }
-        out
+    }
+
+    /// The household's own pod, by its alias (`HOME_POD_ZONE_ID`). With the home put away there is
+    /// none, and its rows clamp into the home, which keeps them while it is away.
+    fn pod_rect(&self) -> Option<crate::machines::ZoneRect> {
+        let pod = &self.zones[self.home_pod_index()?];
+        let half_turn = self.home.as_ref().is_some_and(|a| a.turned);
+        let frame = if half_turn { (pod.body.width, 0.0, pod.body.depth) } else { (0.0, 0.0, 0.0) };
+        Some(crate::machines::ZoneRect { id: HOME_POD_ZONE_ID.to_string(), frame, half_turn, ..self.zone_rect(pod) })
     }
 
     /// The index of the pod under the home's plot (`HOME_POD_ZONE_ID`, `ring_plots::pod_zone_id`):

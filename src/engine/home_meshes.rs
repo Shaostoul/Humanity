@@ -682,35 +682,25 @@ pub(crate) fn machine_body_mesh(
 /// multiple hangars or multiple simultaneous drones, this needs real per-drone-per-hangar
 /// assignment (e.g. tagging `Drone` with the hangar id it launched from).
 pub(crate) fn hangar_placement(state: &EngineState) -> Option<(Vec3, f32)> {
-    use std::collections::HashMap;
-    let home = state.gui_state.homes.home_machines.as_ref()?;
-    let rooms: HashMap<String, humanity_ship::machines::RoomGeom> = state
-        .gui_state
-        .world.room_bounds
-        .iter()
-        .map(|rb| {
-            (
-                rb.id.clone(),
-                humanity_ship::machines::RoomGeom {
-                    center_x: (rb.min.x + rb.max.x) * 0.5,
-                    center_z: (rb.min.z + rb.max.z) * 0.5,
-                    floor_y: rb.min.y,
-                    ceiling_y: rb.max.y,
-                },
-            )
-        })
-        .collect();
-    if rooms.is_empty() {
-        return None;
-    }
-    let zone_rects = state.gui_state.build.ship_structure.as_ref().map(|s| s.zone_rects());
+    let gui = &state.gui_state;
+    let home = gui.homes.home_machines.as_ref()?;
     // Match by CATALOG TYPE ("drone_hangar"), not by id or label text, so a renamed label or a
     // re-numbered instance id still resolves correctly.
-    let hangar_id = home.all_instances().into_iter().find(|i| i.machine == "drone_hangar")?.id;
-    home.placements(&rooms, zone_rects.as_deref())
-        .into_iter()
-        .find(|p| p.id == hangar_id)
-        .map(|p| (Vec3::new(p.pos.0, p.pos.1, p.pos.2), p.rotation))
+    let hangar = home.instances.iter().find(|i| i.machine == "drone_hangar").cloned();
+    let hangar = hangar.or_else(|| home.all_instances().into_iter().find(|i| i.machine == "drone_hangar"))?;
+    // It alone is placed: this is asked every frame, and a ship has hundreds of machines and, with every column of homes
+    // open, 9,000 rooms.
+    let rooms = &gui.world.room_bounds;
+    let placed = match &gui.build.ship_structure {
+        _ if rooms.is_empty() => None,
+        Some(ship) => home.place(&hangar, None, Some(&ship.machine_zone(&hangar.zone)?)),
+        None => {
+            let rb = rooms.iter().find(|rb| rb.id == hangar.room)?;
+            let (mid, floor_y, ceiling_y) = ((rb.min + rb.max) * 0.5, rb.min.y, rb.max.y);
+            home.place(&hangar, Some(&humanity_ship::machines::RoomGeom { center_x: mid.x, center_z: mid.z, floor_y, ceiling_y }), None)
+        }
+    };
+    placed.map(|p| (Vec3::from(p.pos), p.rotation))
 }
 
 /// The current machine placements, resolved the way `rebuild_machine_objects`

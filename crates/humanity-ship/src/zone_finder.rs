@@ -188,6 +188,13 @@ mod tests {
         let index = ZoneIndex::of(&ship).with_rooms(&rooms);
         let (made, list) = (index.on(&ship), Zones::from(&ship));
         assert_eq!(made.index_of("nowhere"), None);
+        // A machine's zone, asked for alone and among many: the same as the list's, for one there is not and the pod's alias too.
+        let rects = ship.zone_rects();
+        let many = crate::machines::ZoneRects::of(&rects);
+        for id in rects.iter().map(|r| r.id.as_str()).chain(["nowhere"]) {
+            let want = crate::machines::resolve_zone_rect(&rects, id);
+            assert_eq!((ship.machine_zone(id).as_ref(), many.resolve(id)), (want, want), "{id}'s box");
+        }
         let runs = ship.corridor_runs();
         let ids = |it: Vec<(usize, &ShipZone)>| it.into_iter().map(|(zi, _)| zi).collect::<Vec<_>>();
         assert_eq!(ids(made.fitted().collect()), ids(list.fitted().collect()));

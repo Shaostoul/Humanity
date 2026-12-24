@@ -26,7 +26,7 @@ shared ship's rules are the same on both sides.
   - `feature = "native"`: `crates/humanity-ship/src/finds.rs`
   - `any(test, feature = "test-support")`: `crates/humanity-ship/src/test_homes.rs`
   - `all(test, feature = "native")`: `crates/humanity-ship/src/web_plan_tests.rs`
-- **Size:** 66,445 lines in 114 files, 9,510 of them in 30 test files.
+- **Size:** 66,488 lines in 114 files, 9,510 of them in 30 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-ship/src/levels.rs` 199 of 200.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 16, `test-support` 7.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 129.
@@ -50,15 +50,15 @@ just test-lib --crate humanity-ship
 | `machines::PlacedMachine` | 14 | engine 14 |
 | `machines::ConduitEnd` | 13 | gui 9, engine 4 |
 | `home_structure::HomeStructure` | 12 | engine 10, gui 2 |
+| `zone_finder::Zones` | 12 | engine 7, gui 5 |
 | `door_panels::PanelPlacement` | 11 | engine 10, systems 1 |
 | `structure::structure_type` | 11 | engine 6, gui 4, relay 1 |
 | `wall_collision::WallSegment` | 11 | engine 11 |
-| `zone_finder::Zones` | 11 | engine 6, gui 5 |
 | `home_structure` | 10 | gui 6, engine 4 |
 | `machines::MachineInstance` | 9 | engine 7, gui 2 |
 | `machines::MachinePower` | 9 | gui 6, systems 2, engine 1 |
 
-And 319 more items, 665 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
+And 319 more items, 664 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
 <!-- end generated -->
 
 ## Rules
