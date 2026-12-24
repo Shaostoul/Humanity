@@ -2132,6 +2132,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: impostors -> {t} ({:?})", gpu!(state).renderer.plant_impostors.pin);
     }
+    // {"stones":"0"}: a dry-stone wall near you is its core alone (the red twin, engine/stones.rs); "1" lays its
+    // stones again. The log says what the last frame drew of them.
+    if let Some(t) = grab("stones") {
+        log::info!("Showcase: stones -> {t}, {}", crate::engine::stones::set_off(t == "0"));
+    }
     // {"film_v1":"1"}: the blur behind the film as merged on 2026-11-13 (its red twin for a same-boot
     // A/B, renderer/film_blur.rs): an encoder and submit of its own, no coverage (the outline borrows
     // what is beside the tent), the whole screen processed; "0" or "auto" puts the one-submit,

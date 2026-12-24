@@ -59,6 +59,7 @@
 use humanity_core::vertex::Vertex;
 use crate::fibonacci::{HomesteadMeshes, TrimGroup};
 use crate::home_structure::{glass_slab_face_alpha, PlacedLight, ShellBake, ShellCut, ShellGroup, ShellPart, GLASS_ROOF_RGBA, GLASS_ROOF_TYPE};
+use crate::home_fence::moved;
 use crate::home_variety::Finishing;
 use crate::ship_structure::{
     design_fits_plot, end_mouth_cut, push_corridor_tube, CorridorGeom, CorridorMouth, HomeDesign, Plot, ShipStructure,
@@ -347,6 +348,8 @@ fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Op
             });
             fences[at].3.iter().for_each(&mut draw);
         }
+        let runs = finished.as_ref().map_or_else(Vec::new, |(f, finish)| f.fence_runs(finish, &n.design.body, cut.as_slice()));
+        out.fences.extend(moved(runs, glam::Vec3::new(o.0, o.1, o.2)));
         shell.opaque.iter().filter(|g| thick.is_none() || g.part != ShellPart::Fence).for_each(&mut draw);
         // Its trim at low detail (room_trim.rs `TrimDetail::Coarse`), in the trim family with the
         // player's own: one draw per trim look across every home.
@@ -390,6 +393,7 @@ fn empty_meshes() -> HomesteadMeshes {
         // Filled by `bake`: a neighbour's glass roof's glazing bars (`ShellBake::glass_roof_frame`).
         roof_frame: (Vec::new(), Vec::new()),
         room_info: Vec::new(),
+        fences: Vec::new(),
     }
 }
 
@@ -445,6 +449,7 @@ impl NeighbourView {
         append(&mut out.roof_frame, &m.roof_frame);
         // Their trim at low detail, merged into the player's own trim groups by look (one draw a look).
         TrimGroup::merge_into(&mut out.trim, m.trim.clone(), glam::Vec3::ZERO);
+        out.fences.extend(m.fences.iter().cloned());
     }
 
     /// Every neighbour corridor's door mouths, both ends (`ShipStructure::tube_mouths`): where the
@@ -974,7 +979,8 @@ mod tests {
                 });
                 assert!(here, "{}'s {what} are not in {surface:?}", n.plot.id);
             }
-            // Its hedge or wall along the fence it shares with the next plot (x = 34, its first 34 m), leaf by leaf.
+            // Its hedge or wall along the fence it shares with the next plot (x = 34, its first 34 m): a hedge leaf
+            // by leaf, a wall as its core and a run for its stones to be laid along.
             if let Some(shape) = finishing.fence(&finish) {
                 let look = finishing.look(finish.fence.as_ref().expect("a shape is a fence's")).as_group();
                 let edge = view.meshes.trim.iter().filter(|t| t.look == look).flat_map(|t| &t.verts).filter(|v| {
@@ -982,7 +988,11 @@ mod tests {
                     (x - n.design.body.width).abs() < shape.thick_m && z > 0.0 && z < 34.0
                 });
                 let points = edge.count();
-                assert!(points > 10_000, "{}'s {} has {points} corners along its edge", n.plot.id, shape.id);
+                let line = (o.0 + n.design.body.width, o.2);
+                let on_it = |r: &&crate::home_fence::Run| (r.from.x - line.0).abs() < 0.01 && r.from.z > line.1 - 1.0 && r.from.z < line.1 + 34.0 && r.along.x == 0.0;
+                let laid: f32 = view.meshes.fences.iter().map(|f| &f.run).filter(on_it).map(|r| r.len).sum();
+                let stones = shape.stones.is_some();
+                assert!(if stones { points >= 8 && laid > 33.0 } else { points > 10_000 }, "{}'s {} has {points} corners along its edge, and {laid} m to lay stones along", n.plot.id, shape.id);
                 thick += 1;
             }
             worn.insert(format!("{finish:?}"));

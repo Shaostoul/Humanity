@@ -452,6 +452,8 @@ pub mod neighbour_rooms;
 /// Neighbours' gardens drawn in your game (2026-11-14): each design's planted yard baked once at
 /// two levels and drawn at every neighbour plot near the eye.
 pub mod plot_gardens;
+/// The dry-stone walls' stones, drawn one by one round the eye.
+pub mod stones;
 /// Settings > Graphics > Furniture detail (2026-11-09), the engine's half: the per-frame rebuild of
 /// the home's bodies when the level or the model packs change (the levels are gui::furniture_detail).
 pub mod furniture_detail;

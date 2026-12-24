@@ -285,8 +285,15 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     let renderer = &mut gpu!(state).renderer;
     zv.far.copies.groves.clear();
     let world = zv.world_rings().filter(|_| drawn && !maps && !renderer.copies.off);
+    // The dry-stone walls' stones near the eye go in the same list, and first: they are nearer than any far home.
+    let (mut placed, mut draws) = (Vec::new(), Vec::new());
+    if !maps {
+        let in_view = |p: Vec3, radius: f32| view.sphere_visible(p.as_dvec3(), radius as f64);
+        crate::engine::stones::place(eye.as_vec3(), (home.rot, home.off), &in_view, renderer, &mut placed, &mut draws);
+    }
+    let stones = draws.len();
     let Some((rings, reach)) = world else {
-        renderer.set_copies(&[], Vec::new());
+        renderer.set_copies(&placed, draws);
         zv.far.copies.report = CopiesReport::default();
         return;
     };
@@ -346,8 +353,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     let before = renderer.copies.before;
     renderer.copies.before += plants.len();
     solids.splice(before..before, plants);
-    let mut placed = Vec::with_capacity(report.whole + report.barless + report.plain);
-    let mut draws = Vec::new();
+    placed.reserve(report.whole + report.barless + report.plain);
     // Nearest first: the whole homes, the barless ones past them, then the plain, and each drawing's own by
     // how far off they stand (the glass is the same blend either way round, to within what a tint
     // changes).
@@ -363,7 +369,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
             draws.push(CopyDraw { mesh, material, at: first..placed.len() as u32, see_through });
         }
     }
-    (report.draws, report.groves) = (draws.len(), c.groves.len());
+    (report.draws, report.groves) = (draws.len() - stones, c.groves.len());
     renderer.set_copies(&placed, draws);
     report.place_ms = start.elapsed().as_secs_f64() * 1000.0;
     c.report = report;

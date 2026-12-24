@@ -1,0 +1,60 @@
+// THE STONES a dry-stone wall is laid of (2026-12-24, docs/design/home-grid.md section 13.1), and what
+// kerbs, garden edges, steps and boulders are to be made of later.
+//
+// Nobody modelled these stones: each is a block with its edges worn round, a few flat breaks across it,
+// now and then a corner knocked off, and its faces pushed in and out in three sizes of dents, one inside
+// the other. The game makes every stone once, then turns, stretches and colours it differently each time
+// it is laid (crates/humanity-ship/src/stones.rs). Edit this file while the game runs and they change.
+//
+// - `round_mm`: how far the edges are worn round.
+// - `breaks`: how many flat breaks a stone has, at least and at most. `break_deep`: how far the deepest cuts
+//   in, as a share of the stone's half size there.
+// - `corner`: how many stones have a corner knocked off (0.5 is every other one); `corner_cm` how deep.
+// - `face_lean`: how far a stone's face may lean from square, 0 for faces that are all flat to the wall.
+// - `dents`: each row is a size of dent: how far apart they are (`wide_cm`) and how deep (`deep_mm`).
+//   The smallest show only within a step or two of you.
+// - `shapes`: `kinds` is how many different stones there are of a shape, `size_cm` how wide, how tall and
+//   how deep they are before they are stretched to fit their place. `all_round: true` is a stone seen from
+//   both sides, which stands on edge along the top of a wall; the others show their face and are
+//   left open at the back.
+// - `tints`: what the colour of the wall's look (data/ship/looks.ron) is multiplied by for a stone, red,
+//   green and blue, 1.0 leaving it as it is; each stone gets one, a little lighter or darker.
+//
+// Where the numbers come from: field walls are laid of stones about 10 to 45 cm wide, the big ones at the
+// foot, with stones on edge along the top, and 24 kinds are enough that no two beside each other are the
+// same. The rest is judgement, by eye.
+(
+    stones: [
+        (
+            id: "field",
+            round_mm: 10.0,
+            breaks: (4, 7),
+            break_deep: 0.17,
+            corner: 0.5,
+            corner_cm: (1.5, 4.0),
+            face_lean: 0.14,
+            dents: [
+                (wide_cm: 10.0, deep_mm: 10.0),
+                (wide_cm: 3.0, deep_mm: 3.2),
+                (wide_cm: 1.0, deep_mm: 1.1),
+            ],
+            shapes: [
+                (id: "long", kinds: 6, size_cm: (34.0, 12.0, 16.0)),
+                (id: "block", kinds: 8, size_cm: (24.0, 15.0, 16.0)),
+                (id: "small", kinds: 5, size_cm: (12.0, 10.0, 14.0)),
+                (id: "on_edge", kinds: 5, size_cm: (10.0, 18.0, 42.0), all_round: true),
+            ],
+            tints: [
+                (1.35, 1.31, 1.29),
+                (1.10, 1.09, 1.11),
+                (0.88, 0.85, 0.83),
+                (1.47, 1.38, 1.27),
+                (1.14, 0.99, 0.87),
+                (0.76, 0.78, 0.85),
+                (0.97, 1.01, 1.02),
+                (1.59, 1.54, 1.54),
+                (0.82, 0.71, 0.64),
+            ],
+        ),
+    ],
+)
