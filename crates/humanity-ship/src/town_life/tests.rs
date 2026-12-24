@@ -10,7 +10,7 @@ use super::plan::{block_of, people_at, Block, Here, Rhythm, Town, BLOCK_S};
 use super::{seed_of, TownDay, DEFAULT_LEVEL, FILE, FOLK_FILE};
 use crate::crowd_nav::{Footprint, BODY_RADIUS_M};
 use crate::machines::MachineHome;
-use crate::ship_structure::ShipStructure;
+use crate::ship_structure::{CorridorAxis, ShipStructure};
 use crate::wall_collision::{ship_sight_segments, ship_wall_segments, sight_blocked, WallSegment, EYE_HEIGHT_M};
 use glam::{Vec2, Vec3};
 use std::collections::{BTreeMap, HashMap};
@@ -48,6 +48,9 @@ fn ground_of(ship: &ShipStructure, day: &TownDay, walls: &[WallSegment], pieces:
 /// The ship with the player's home on `plot`, standing `by` from where the game puts it.
 fn world_on(plot: Option<&str>, by: (f32, f32, f32)) -> World {
     let mut ship = ShipStructure::load_and_assemble_shipped(&data(), plot).expect("the shipped ship assembles");
+    // A passage between two rooms lies across the ship at a number of its own.
+    let across: Vec<f32> = ship.corridors.iter().map(|c| if ship.corridor_geometry(c).expect("a passage").axis == CorridorAxis::X { by.2 } else { by.0 }).collect();
+    ship.corridors.iter_mut().zip(across).for_each(|(c, off)| c.lat += off);
     for z in &mut ship.zones {
         z.origin = (z.origin.0 + by.0, z.origin.1 + by.1, z.origin.2 + by.2);
     }
