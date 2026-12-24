@@ -911,7 +911,7 @@
       "from_server_hint": "From {{server}}",
       "image_click": "Image (click to load)",
       "new_divider": "New messages",
-      "picture_dark": "This page cannot check whether this moving picture flashes, most often because it comes from another site. So it is shown darker.",
+      "picture_dark": "This page cannot check whether this moving picture flashes, most often because it comes from another site. It still moves, only darker, which is safer but not safe.",
       "picture_still": "This moving picture flashes quickly, and fast flashing can cause seizures. So it stands still here.",
       "picture_still_asked": "This is a moving picture. It stands still because Reduce Motion is on.",
       "pin_mine": "Pin for me",
@@ -4666,8 +4666,8 @@
     },
     "media_ffmpeg_found": "Found {{path}}. Videos the app cannot play itself play through it as they go.",
     "media_ffmpeg_hint": "In-world video screens and the app's player play AV1 video with Opus sound themselves, and on Windows an ordinary MP4 through the computer's own decoders. A file in any other format (MKV, MOV, AVI, a video disc ...) plays through ffmpeg, which decodes it as it plays: nothing is converted ahead or saved, and the original is left untouched. Leave this empty to find ffmpeg on the PATH and in the usual install folders; set it when a screen reports ffmpeg was not found. A file path or the folder holding ffmpeg both work.",
-    "video_flashes_note": "A film or live stream never flashes more than once in a second here. Where it would, its picture is darker for a moment and plays on. You cannot turn this off, because fast flashing can cause seizures. Not held back yet: stripes and patterns inside a film. Moving pictures in web pages stand still in this app. On the website a browser plays the films, and there the first second can have two flashes.",
-    "video_flashes_web_note": "A video that flashes quickly is shown darker here until it is calm again, and a moving picture that flashes stands still. You cannot turn this off, because fast flashing can cause seizures. Not held back: stripes and patterns, and videos of other sites that this page may not read."
+    "video_flashes_note": "A film or live stream never flashes more than once in a second in this app. Where it would, it plays on, only darker. You cannot turn this off, because fast flashing can cause seizures. It does not make every film safe: stripes and patterns can cause seizures too, and this does not stop them. Moving pictures in web pages stand still in this app. On the website a browser plays the films: there up to three flashes can come through in the first second each time a film starts to flash quickly.",
+    "video_flashes_web_note": "A video that flashes quickly plays on here, only darker, until it is calm again. Up to three flashes can come through in the first second each time it starts to flash quickly. A moving picture that flashes stands still. You cannot turn this off, because fast flashing can cause seizures. It does not make every video safe: stripes and patterns can cause seizures too, and this does not stop them. A video from another site that this page may not read is not checked at all."
   },
   "join_page": {
     "address": "Server address: {{address}}",
