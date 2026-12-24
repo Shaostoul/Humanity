@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, HDR displays
+
+What a person sees: on a display with HDR on in Windows the Sun, lamps and fire are truly bright, and the rest looks
+as it did. Settings > Graphics > Image > "HDR display", which says why when it is not in use. Not yet seen on a real
+HDR display. Updated in the commit: FEATURES.md, graphics-settings.md, hdr-display.md, lighting.md,
+materials-and-pipelines.md, render-frame.md, renderer-roadmap.md. Out of date: a guide on displays.
+
 ### 2026-12-23, render scale
 
 What a person sees: for a slower graphics card the world is drawn smaller than the window (Quality, Balanced or

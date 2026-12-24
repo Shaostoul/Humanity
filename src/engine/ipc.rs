@@ -2247,6 +2247,13 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.see_through_listed = t == "listed";
         log::info!("Showcase: see_through -> {t}");
     }
+    // {"hdr_display":"1000:200"}: the picture made for a display that shows 1,000 nits and a white of 200, whatever
+    // the display is; "auto" is Settings and what Windows says (renderer/hdr_display.rs).
+    if let Some(t) = grab("hdr_display") {
+        let pin = crate::renderer::scene_target::hdr_display::Aim::parse(&t);
+        gpu!(state).renderer.set_hdr_pin(pin);
+        log::info!("Showcase: hdr_display -> {t} ({pin:?})");
+    }
     // {"render_scale":"performance"}: a level's id pins it, "auto" is Settings (renderer/render_scale.rs).
     if let Some(t) = grab("render_scale") {
         gpu!(state).renderer.taa.scale.pin = (t != "auto").then(|| t.clone());

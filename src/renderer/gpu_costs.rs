@@ -599,6 +599,8 @@ impl Renderer {
         set_vram("vram.shadow_atlas", self.local_shadows.vram_bytes());
         // Temporal anti-aliasing's history (2026-11-13, renderer/taa.rs): two frames, none while Off.
         set_vram("vram.taa_history", self.taa.history_bytes());
+        // Two pictures of the window, and its images in light instead of 8 bits (renderer/hdr_display.rs), on an HDR display.
+        set_vram("vram.hdr_display", self.hdr_display_bytes());
         // The world's own pictures beside the window's (renderer/render_scale.rs), none at Native.
         set_vram("vram.render_scale", self.taa.scale.vram_bytes());
         set_vram("vram.film_blur", self.film_blur.vram_bytes());

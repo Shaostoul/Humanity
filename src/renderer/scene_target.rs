@@ -28,6 +28,10 @@
 //!   kept for the camera screens (the same size again in 100 ms), dropped
 //!   after a one-off screenshot (a 7680 x 4320 scratch must not linger).
 
+/// The picture on a display that shows more than white.
+#[path = "hdr_display.rs"]
+pub mod hdr_display;
+
 use super::picture_look::Rows;
 use super::exposure::white::Shown;
 use super::Renderer;
@@ -118,6 +122,7 @@ impl SceneTarget {
 
 /// The full-screen pass that shows a [`SceneTarget`]'s light on a display target.
 pub struct PresentPass {
+    shader: wgpu::ShaderModule,
     bind_group_layout: wgpu::BindGroupLayout,
     pipeline: wgpu::RenderPipeline,
     params: wgpu::Buffer,
@@ -140,6 +145,8 @@ pub struct PresentPass {
     sun_vis_view: wgpu::TextureView,
     /// The look of the picture being shown (renderer/picture_look.rs).
     look: wgpu::Buffer,
+    /// The window's picture on an HDR display (hdr_display.rs), nothing on any other.
+    hdr: hdr_display::HdrDisplay,
 }
 
 impl PresentPass {
@@ -305,6 +312,7 @@ impl PresentPass {
             cache: None,
         });
         Self {
+            shader,
             bind_group_layout,
             pipeline,
             params,
@@ -318,6 +326,7 @@ impl PresentPass {
             _sun_vis_texture: sun_vis_texture,
             sun_vis_view,
             look,
+            hdr: Default::default(),
         }
     }
 
@@ -473,6 +482,7 @@ impl Renderer {
         self.encode_bloom(&mut encoder, &self.scene);
         self.show_look(true);
         self.present.encode(&mut encoder, &self.scene, display, self.pass_timer(gpu_id));
+        self.encode_hdr_world(&mut encoder);
         self.queue.submit(std::iter::once(encoder.finish()));
         self.end_sun_glare();
     }

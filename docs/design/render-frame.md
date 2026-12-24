@@ -85,7 +85,9 @@ When a page covers the world, `frame_world_passes::run` only clears the swapchai
 | 17b | The glow round bright lights (compute) | `bloom.rs` `encode_bloom`, `bloom.wgsl` | its own half-size and smaller pictures | scene target | `gpu.bloom` |
 | 17c | A camera's blur (2026-12-23), only while a person has turned it on: motion, then focus | `camera_blur.rs` `render_camera_blur`, `camera_blur.wgsl` | half-size pictures of its own; then scene target | scene target, motion, the joined distances | `gpu.motion_blur`, `gpu.depth_of_field` |
 | 17d | Present. With an effect's look on, into a picture the look then draws from; then the line round what can be used | `effect_looks.rs` `finish_scene`, `scene_target.rs` `present_scene`, `present.wgsl` | the swapchain image, through the look somebody chose ([picture-looks.md](picture-looks.md)) and the one tone curve | scene target, the glow, the sun visibility, the glare uniform; the depth, for lines and warmth | `gpu.present`, `gpu.look`, `gpu.outline` |
+| 17e | The world on an HDR display (2026-12-23), only on one: the present once more, toward the display's brightest | `hdr_display.rs` `encode_hdr_world`, `present.wgsl` `fs_bright` | the swapchain image, in 16-bit light; 17d and 18 then draw into pictures of our own | as 17d | `gpu.hdr_display` |
 | 18 | egui Render Pass | `frame_ui_paint.rs:94` | the swapchain image (loaded) | egui's textures | `gpu.ui` |
+| 18b | The menus over the world, on an HDR display only | `hdr_display.rs` `show_menus`, `hdr_display.wgsl` | the ordinary picture, then the swapchain image | the menus' own picture | `gpu.hdr_display` |
 | 19 | (queue) present to the screen | `frame_tail.rs:111` `queue.present` | the window | | `cpu.present_wait` |
 
 Step 4 must run before step 5f (the terrain under a person reads this frame's near sun view), step

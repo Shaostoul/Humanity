@@ -866,6 +866,16 @@ pub struct AppConfig {
     /// renderer/surface_relief.rs): a level id of data/materials/surface_relief.ron.
     #[serde(default = "default_surface_relief")]
     pub surface_relief: String,
+    /// HDR displays (2026-12-23, Settings > Graphics > Image, renderer/hdr_display.rs): used when the display is in HDR;
+    /// its brightest and its white as Windows says them, or as the two numbers say, in nits.
+    #[serde(default = "default_true")]
+    pub hdr_display: bool,
+    #[serde(default = "default_true")]
+    pub hdr_from_display: bool,
+    #[serde(default = "default_hdr_peak_nits")]
+    pub hdr_peak_nits: f32,
+    #[serde(default = "default_hdr_white_nits")]
+    pub hdr_white_nits: f32,
     /// How large the world is drawn, under Temporal anti-aliasing (2026-12-23, Settings > Graphics > Image,
     /// renderer/render_scale.rs): a level id of data/lighting/render_scale.ron. "native" draws every pixel.
     #[serde(default = "default_render_scale")]
@@ -1481,6 +1491,8 @@ fn default_veg_tree_card_m() -> f32 { 1500.0 }
 fn default_aerial_strength() -> f32 { 1.0 }
 fn default_near_shade() -> String { crate::renderer::near_shade::DEFAULT_LEVEL.to_string() }
 fn default_surface_relief() -> String { crate::renderer::surface_relief::DEFAULT_LEVEL.to_string() }
+fn default_hdr_peak_nits() -> f32 { crate::renderer::scene_target::hdr_display::limits().unknown_peak }
+fn default_hdr_white_nits() -> f32 { crate::renderer::scene_target::hdr_display::limits().unknown_white }
 fn default_render_scale() -> String { crate::renderer::taa::render_scale::NATIVE.to_string() }
 fn default_picture_look() -> String { crate::renderer::picture_look::NATURAL.to_string() }
 fn default_picture_look_strength() -> f32 { crate::renderer::picture_look::DEFAULT_STRENGTH }
@@ -1963,6 +1975,10 @@ impl AppConfig {
             near_shade: state.prefs.settings.near_shade.clone(),
             surface_relief: state.prefs.settings.surface_relief.clone(),
             clear_water: state.prefs.settings.clear_water.clone(),
+            hdr_display: state.prefs.settings.hdr_display,
+            hdr_from_display: state.prefs.settings.hdr_from_display,
+            hdr_peak_nits: state.prefs.settings.hdr_peak_nits,
+            hdr_white_nits: state.prefs.settings.hdr_white_nits,
             render_scale: state.prefs.settings.render_scale.clone(),
             picture_look: state.prefs.settings.picture_look.clone(),
             picture_look_strength: state.prefs.settings.picture_look_strength,
@@ -2382,6 +2398,11 @@ impl AppConfig {
         state.prefs.settings.near_shade = self.near_shade.clone();
         state.prefs.settings.surface_relief = self.surface_relief.clone();
         state.prefs.settings.clear_water = self.clear_water.clone();
+        let nits = crate::renderer::scene_target::hdr_display::limits();
+        state.prefs.settings.hdr_display = self.hdr_display;
+        state.prefs.settings.hdr_from_display = self.hdr_from_display;
+        state.prefs.settings.hdr_peak_nits = self.hdr_peak_nits.clamp(nits.peak_range.0, nits.peak_range.1);
+        state.prefs.settings.hdr_white_nits = self.hdr_white_nits.clamp(nits.white_range.0, nits.white_range.1);
         state.prefs.settings.render_scale = self.render_scale.clone();
         state.prefs.settings.picture_look = self.picture_look.clone();
         state.prefs.settings.picture_look_strength = self.picture_look_strength.clamp(0.0, 1.0);

@@ -9,7 +9,7 @@ lists for up to 2048 lights (v0.951), per-room bounced light probes (room GI, 20
 from the Sun (a far map plus a near tile, 2026-11-10) and from room lights, ambient occlusion
 (v0.901, rebuilt v0.1100), a scene target that holds light, shown through one tone curve, light in real
 units (lamps in lumens, the Sun in lux), eyes that adapt, and a glow round bright lights (all
-2026-12-22). Not built: HDR display output, and emissive surfaces that light their surroundings.
+2026-12-22). Not built: emissive surfaces that light their surroundings.
 
 **Code:** `assets/shaders/pbr/80-fragment-shared.wgsl` (`frag_tail`, the shared lighting ending),
 `50-brdf.wgsl` (`evaluate_light`), `90-fragment-main.wgsl` (`sky_ambient`), `85-room-gi.wgsl`;
@@ -299,7 +299,7 @@ Showcase `{"eye_white":"0"}` and `"1"` compare in one running game.
 
 ## 7. What is next
 
-Written plans: [renderer-roadmap.md](renderer-roadmap.md) section 0, rung 5c (HDR displays), and the two lists of
+Written plans: [renderer-roadmap.md](renderer-roadmap.md) section 0, and the two lists of
 what lighting still lacks (0a outdoors, 0b indoors). More near-sun tiles, soft shadows and glass are increments 2 to 4
 of [sun-cascades.md](sun-cascades.md); the later rungs of room light shadows are in
 [local-light-shadows.md](local-light-shadows.md).

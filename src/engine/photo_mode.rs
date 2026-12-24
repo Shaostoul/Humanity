@@ -260,13 +260,14 @@ fn free_name(folder: &std::path::Path, now: &str) -> PathBuf {
 }
 
 /// Save the frame just drawn, before the interface is painted over it, if the button was pressed.
-pub(crate) fn save_if_asked(state: &mut EngineState, frame: &wgpu::Texture) {
+pub(crate) fn save_if_asked(state: &mut EngineState, frame: &wgpu::SurfaceTexture) {
     let Some(folder) = state.photo.as_ref().map(|p| pictures().join(&p.tuning.folder)) else { return };
     if !std::mem::take(&mut state.gui_state.world.photo.take) {
         return;
     }
     let path = free_name(&folder, &stamp());
-    let done = std::fs::create_dir_all(&folder).map_err(|e| e.to_string()).and_then(|()| gpu!(state).renderer.capture_current_frame(frame, &path));
+    let picture = gpu!(state).renderer.picture_of(frame);
+    let done = std::fs::create_dir_all(&folder).map_err(|e| e.to_string()).and_then(|()| gpu!(state).renderer.capture_current_frame(&picture, &path));
     if let Err(why) = &done {
         log::warn!("The picture was not saved: {why}");
     }

@@ -2454,6 +2454,18 @@
       "definition": "How much light a lamp gives out in all directions together, as the eye sees it. It is the number on a bulb's box: a candle gives about 12, a bedside lamp 450, a bright ceiling lamp 2,000.",
       "link": "https://en.wikipedia.org/wiki/Lumen_(unit)"
     },
+    "hdr": {
+      "term": "HDR",
+      "category": "gaming",
+      "definition": "High dynamic range: a display that can show some spots far brighter than its ordinary white, such as the Sun or a lamp, while dark corners stay dark. An ordinary display has to draw both the lamp and the white page beside it with the same white.",
+      "link": "https://en.wikipedia.org/wiki/High_dynamic_range"
+    },
+    "nit": {
+      "term": "Nit",
+      "category": "engineering",
+      "definition": "How bright a surface looks, one candela from each square metre. A monitor's white is around 200 nits, a sheet of paper in the noon Sun about 30,000, and the brightest spot of a good HDR display 1,000 or more.",
+      "link": "https://en.wikipedia.org/wiki/Candela_per_square_metre"
+    },
     "god_rays": {
       "term": "God Rays",
       "category": "gaming",

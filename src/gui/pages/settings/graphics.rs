@@ -501,6 +501,36 @@ pub(crate) fn draw_picture_look(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
     }
 }
 
+/// HDR display (2026-12-23, renderer/hdr_display.rs, docs/design/hdr-display.md): what Windows says of the display, and
+/// what is done with it. A display in standard range is told what it would take, never left to wonder.
+fn draw_hdr_display(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use crate::renderer::scene_target::hdr_display::{ask_again, limits, said};
+    ask_again(); // the answer is on the screen, so it is kept fresh
+    let ((told, aim), l) = (said(), limits());
+    let nits = |v: f32| format!("{v:.0}");
+    let s = &mut state.prefs.settings;
+    let mut changed = widgets::toggle(ui, theme, t("graphics.hdr_display"), &mut s.hdr_display);
+    graphics_hint(ui, theme, hint, "hdr_display");
+    match (told.hdr, aim) {
+        (_, Some(a)) => muted(ui, theme, tf("graphics.hdr_display_on", &[("peak", &nits(a.peak)), ("white", &nits(a.white)), ("times", &format!("{:.1}", a.peak / a.white))])),
+        (Some(false), None) => muted(ui, theme, t("graphics.hdr_display_standard")),
+        (None, None) => muted(ui, theme, t("graphics.hdr_display_unknown")),
+        (Some(true), None) if s.hdr_display => warn(ui, theme, t("graphics.hdr_display_no_room")),
+        (Some(true), None) => {}
+    }
+    if s.hdr_display && told.hdr == Some(true) {
+        changed |= widgets::toggle(ui, theme, t("graphics.hdr_from_display"), &mut s.hdr_from_display);
+        graphics_hint(ui, theme, hint, "hdr_from_display");
+        if !s.hdr_from_display {
+            changed |= widgets::labeled_slider(ui, theme, t("graphics.hdr_peak_nits"), &mut s.hdr_peak_nits, l.peak_range.0..=l.peak_range.1);
+            graphics_hint(ui, theme, hint, "hdr_peak_nits");
+            changed |= widgets::labeled_slider(ui, theme, t("graphics.hdr_white_nits"), &mut s.hdr_white_nits, l.white_range.0..=l.white_range.1);
+            graphics_hint(ui, theme, hint, "hdr_white_nits");
+        }
+    }
+    state.prefs.settings_dirty |= changed;
+}
+
 /// Depth of field and motion blur (2026-12-23, renderer/camera_blur.rs, docs/design/camera-blur.md): a camera's look,
 /// both off until a person chooses otherwise.
 fn draw_camera_blur(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
@@ -1035,6 +1065,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         graphics_hint(ui, theme, hint, "bloom_strength");
         ui.label(RichText::new(t("graphics.picture_look")).color(theme.text_secondary()).strong());
         draw_picture_look(ui, theme, state, Some(hint));
+        draw_hdr_display(ui, theme, state, hint);
         draw_camera_blur(ui, theme, state, hint);
         widgets::subsection_header(ui, theme, accent, t("graphics.section_light"), "");
         // Lighting passes (v0.907): the three surface-lighting features

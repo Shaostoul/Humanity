@@ -165,7 +165,8 @@ the history's video memory at this window's size (two frames of 8 bytes a pixel:
 `anti_aliasing` is `Gpu(["gpu.taa", "gpu.edges_only"])` (whichever is chosen; the resolve and the sharpen, measured 0.25 to 0.28 ms on the
 RTX 4070 at 2560 x 1387), `Shares(["gpu.scene", "gpu.celestial"])` (the motion every opaque pass
 writes) and `Memory(["vram.taa_history", "vram.edges_only"])`; `sharpening` is `Gpu(["gpu.taa"])`. `render_scale` ([render-scale.md](render-scale.md)) is `Gpu(["gpu.taa"])`, `Shares` of the scene
-and celestial passes, whose pixels it leaves out, and `Memory(["vram.render_scale"])`. The page also says
+and celestial passes, whose pixels it leaves out, and `Memory(["vram.render_scale"])`. `hdr_display` ([hdr-display.md](hdr-display.md)) is `Gpu(["gpu.hdr_display"])` and
+`Memory(["vram.hdr_display"])`, both nothing unless Windows says the display is in HDR. The page also says
 plainly why DLSS, XeSS and FSR 4 are not offered: the project's own open-source rule, not a law, a
 patent or a platform holder's rule.
 
