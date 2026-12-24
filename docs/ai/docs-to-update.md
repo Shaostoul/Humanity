@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, shadows soften the farther they fall
+
+What a person sees: sharp where a thing stands and softer farther off, by how large its lamp is, or by the Sun's half
+degree, with "Lamp shadows" on Full. Updated in the commit: FEATURES.md, local-light-shadows.md, renderer-roadmap.md.
+Out of date: nothing known.
+
 ### 2026-12-23, screens light the room
 
 What a person sees: a wall screen, a television or a panel throws the colours of what it shows on the floor, the walls

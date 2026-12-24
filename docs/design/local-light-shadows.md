@@ -128,8 +128,8 @@ rung (rung 2) is what takes the walls and furniture out of the per-frame draws.
 
 ## 5. Two modes, and Off
 
-- **Full** (the default): eight lamps, soft 16-comparison edges, the near sun at 1.6 cm.
-- **Simplified**: four lamps, a quarter of the memory, 4-comparison edges that read harder.
+- **Full** (the default): eight lamps, edges that soften with distance, the near sun at 1.6 cm.
+- **Simplified**: four lamps, a quarter of the memory, 4-comparison edges, equally hard everywhere.
 - **Off**: no atlas at all; the lamps light without shadows and the near world casts no sun shadow,
   as before 2026-11-10. Low impact (`HUMANITY_LOW_IMPACT`, the rigs beside the operator's game) holds
   it off.
@@ -209,7 +209,7 @@ Off.
    lamp shines through a wall. The rung was first written as cached depth under the few budgeted lamps, to raise
    their number to 16 or 32; since the graphics card draws the casters itself (rung 1c), a face costs so little
    that all lamps can have one, and what was missing was any shadow at all from the ninth lamp on.
-2b. **Softer with distance**: PCSS with each lamp type's size (`light_types.ron`, a new `size_m`).
+2b. **Softer with distance** (built 2026-12-23, section 10): PCSS with the size each lamp is drawn at.
 3. **Line lights (strips) and area lights**: shadowed from sample points along the strip, then the
    PCSS penumbra of the strip's length. Until then a strip of up to 3 m has a small kept map taken from its
    middle, and a longer one lights without shadows.
@@ -884,6 +884,40 @@ street at midnight, in a room at night and in the kitchen at noon. Drawing the m
 home that moves and one that turns; lamps in one place; every slot inside the atlas; and on a graphics card a lamp
 with a plate on each of its six sides, drawn into a slot that held something else and asked about 6,000 places
 before, on and behind the plates.
+
+### Built: shadows that soften with distance (2026-12-23, rung 2b)
+
+**What was wrong.** Every edge was about 3 cm of blur wherever it fell. A chair's shadow under a ceiling panel looked
+cut out of paper, and the leaves of a tree 10 m up drew hard lines on the grass.
+
+**What is built** (`shadow_soft` in `00-bindings-vertex.wgsl`; Fernando 2005, "Percentage-Closer Soft Shadows").
+
+- 16 looks round the place find what stands nearer the light. None: lit. Otherwise their mean distance says how wide
+  the lamp's edge is seen past them, and 16 comparisons over a disk that wide say how much light is left.
+- **One number per view.** In a map from a lamp the blur is radius x (1 / blocker - 1 / receiver), and what the map
+  stores is 1 - near / distance, so the blur is a plain multiple of the difference of two stored depths. The Sun's map
+  stores metres, so it is there too. `local_shadows::spread` works the multiple out and the table carries it in a place
+  each kind of view left free.
+- **A surface does not shade itself.** Each place in the wide disk is compared at the depth the surface itself has
+  there. On a flat surface a stored depth changes evenly over the map, so that is one slope a pixel, from the way the
+  surface faces (its own, without the grain of its texture).
+- **How large a lamp is** (`RoomLight::radius_m`): what it is drawn at. A bulb 9 cm, a 60 cm panel 34 cm, a spotlight's
+  or flashlight's lens 2.5 cm, a screen its own size to half a metre; a strip a fifth of its length, for both ways,
+  until rung 3. The Sun is half a degree across: 5 cm of blur 10 m from a leaf.
+- The widest blur is 16 texels either way, or a thirty-second of the tile (16 cm on a floor 2.5 m under a lamp with
+  512 texel faces). With temporal anti-aliasing the disk turns from pixel to pixel and frame to frame, and the frames
+  put together make it smooth; without it the disk stays still and at most 6.4 texels wide.
+- Not in the kept lamps' small maps (their texels are coarser than most of the blur), the wide view over a ring, the
+  sky's views, or the light in the air.
+- Level: `soft` in `data/gui/shadow_levels.json`, on in Full. Off on the picture: showcase `soft_shadows` "0".
+
+**Measured** (RTX 4070, 2560 x 1440): 0.2 ms on the front promenade, 0.4 on the street at midnight,
+0.5 to 1 ms in a room at night. Where Temporal anti-aliasing runs, each of the two steps takes 8 looks turned with the pixel and
+the frame; 16, tried first, cost a room with eight lamps 5 ms and looked the same.
+
+**Tests** (`soft_shadows_tests.rs`), on a graphics card: the edge under a sheet 1 m and 3 cm up against how much of a
+round lamp a place there really sees, for a bulb and a panel; floors that lean up to 56 degrees and stay lit; and
+the shader's numbers against the Rust ones.
 
 ## 11. Questions only the operator can answer
 

@@ -124,6 +124,12 @@ fn frag_prologue(in: VertexOutput) -> FragSetup {
     // non-uniform branch. On while temporal anti-aliasing runs (camera.taa.z is 2), so Off draws exactly
     // the picture from before rung 1a.
     let gsaa_n = normalize(in.world_normal);
+    // What the soft shadows ask (shadow_soft, 00-bindings-vertex.wgsl).
+    g_face_n = gsaa_n;
+    if (camera.taa.z > 1.5) {
+        let a = 6.2831853 * fract(52.9829189 * fract(dot(in.clip_position.xy + camera.taa_hash.x * 5.588238, vec2<f32>(0.06711056, 0.00583715))));
+        g_soft_turn = vec2<f32>(cos(a), sin(a));
+    }
     let gsaa_dx = dpdx(gsaa_n);
     let gsaa_dy = dpdy(gsaa_n);
     g_turns = dot(gsaa_dx, gsaa_dx) + dot(gsaa_dy, gsaa_dy);
