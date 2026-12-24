@@ -8170,7 +8170,7 @@ and oxygen are what a person there feels. So do the open garden and grass of a h
 ring's roof: the homestead's own air is its house and greenhouses, and the house airs into the ring at
 47 m3 an hour, so one person's breath holds it a few hundred ppm of carbon dioxide above the ring. Two players on one server read the same air with nothing sent,
 because every game steps it on the same quarter hours of the shared clock. What fails in it is sent: a
-world's owner can start and end a drill (Every admin action > The ship's air: a ring's lamps, condensers,
+world's owner can make a thing fail and mend it (Every admin action > The ship's air: a ring's lamps, condensers,
 scrubbers, garden beds' crop or hens), and the air changes for everyone over the hours, days or weeks that
 takes. Hours in stuffy or thin air tell on a person: a headache, then tiredness from carbon dioxide, a
 short breath and then a light head from too little oxygen, coming on and going slowly in the Realistic level
@@ -8179,7 +8179,7 @@ for the Colony page's
 card "The ship's air" (`ShipAirStatus`, `src/gui/pages/colony.rs`) says good, watch or act, why, and what comes next.
 docs/design/ship-life-support.md section 12.
 - Native: `crates/humanity-systems/src/ship_air.rs` (`ShipAirModel`, `ShipAir`, `ShipAirSystem`, `world_ship_rings`), `src/engine/registries.rs` (loads it with the registries, so saving the file in a running game reads it again)
-- Failures: `src/relay/handlers/ship_air_events.rs` (the server's list), `src/relay/admin/air.rs` (the owner's drill), `src/engine/ship_air_events.rs` (the game's side)
+- Failures: `src/relay/handlers/ship_air_events.rs` (the server's list), `src/relay/admin/air.rs` (the owner's actions), `src/engine/ship_air_events.rs` (the game's side)
 - What it does to a person: `crates/humanity-systems/src/bad_air.rs` (`BadAirSystem`), `data/medical/bad_air.ron` (the lines, how fast a body follows the air), `data/status_effects.csv` (what each effect does)
 - Data: `data/ship/air.ron` (`failures`: what can fail), `data/admin/actions.json` (`air.*`)
 - Who breathes it: `src/engine/survival_env.rs` (`in_ship_context`), `crates/humanity-ship/src/ship_space.rs` (`AirSpaces`), `crates/humanity-systems/src/farming/humidity.rs` (`AirMap::ring`), `crates/humanity-systems/src/life_support.rs` (`HomeInputs::ring`)
@@ -8196,8 +8196,8 @@ it stands in. One function makes a hole, and it refuses one that a person makes 
 In the shared world the server keeps the holes, saves them and tells every game when one is made or patched. The
 ring over a hole loses what goes out of it: 1% of spare air makes it up first, then the pressure falls for the whole
 ring, and new air brings it back once the hole is patched. Colony's card says where the ship is holed, how much goes
-out an hour, how much spare air is left and how long until the air is too thin. **The only cause so far is a drill**
-the world's owner starts (`air.hole`, `air.patch`).
+out an hour, how much spare air is left and how long until the air is too thin. **The only cause so far is the
+world's owner** (`air.hole`, `air.patch`).
 docs/design/ship-life-support.md section 13.
 - Native: `crates/humanity-systems/src/sealing.rs` (`Sealing`, `Hull`, `Hole`, `SealingSystem`, `air_below`, `wind_m_s`), `src/engine/registries.rs` (loads the ship's parts), `src/engine/sim_boot.rs` (keeps the holes), `src/engine/survival_env.rs` (who breathes it), `crates/humanity-systems/src/ship_air.rs` (`SpareAir`, `holed`: what the ring loses), `src/engine/ship_air_events.rs` (what the server says), `src/gui/pages/colony.rs` (`hole_readings`)
 - Relay: `src/relay/handlers/ship_air_events.rs` (`air_hole`, `air_patch`), `src/relay/admin/air.rs`

@@ -11,7 +11,7 @@
 //! THE HOLES in the ship go with it (13.9 rung 3, `humanity_systems::sealing`): what each ring loses is worked out
 //! from them the same way, so a hole is sent when it is made and when it is mended, and never in between.
 //!
-//! NOTHING FAILS BY ITSELF. Today the one cause is a drill the world's owner starts and ends
+//! NOTHING FAILS BY ITSELF. Today the one cause is the world's owner, who makes a thing fail and mends it
 //! (`air.fail`, `air.mend`, `air.hole` and `air.patch` in data/admin/actions.json, admin/air.rs); an attack will
 //! call the same [`GameWorld::air_hole`].
 

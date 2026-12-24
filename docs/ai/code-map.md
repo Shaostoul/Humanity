@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2401 Rust files (1,102,114 lines) under `src/` and `crates/*/src/`; 245 JavaScript files (145,689 lines) under `web/`.
+2401 Rust files (1,102,115 lines) under `src/` and `crates/*/src/`; 245 JavaScript files (145,689 lines) under `web/`.
 
 ## Folders
 
@@ -2034,7 +2034,7 @@
 
 ## src/relay/admin/
 
-- `air.rs` (203): The registry's actions on the shared world's air (2026-12-22, docs/design/ship-life-support.md 12.11 and 13.9): `air.list` (what has failed on each ring, and the holes), `air.fail` (start a drill:... Main items: list, change, hole, patch.
+- `air.rs` (204): The registry's actions on the shared world's air (2026-12-22, docs/design/ship-life-support.md 12.11 and 13.9): `air.list` (what has failed on each ring, and the holes), `air.fail` (one thing fails... Main items: list, change, hole, patch.
 - `alerts.rs` (425): Alert channels, the first panel that WRITES (2026-10-22; docs/design/in-app-ops.md, "Alert channels", the debt the doc called the freshest). Main items: config_path, address_field, kind_of, is_enabled, named, mask, masked, read_channels (+13 more).
 - `attacks.rs` (70): The registry's actions on attacks in the shared world (2026-12-23, docs/design/alien-invasions.md section 10, rung 5): `attack.status` (how things stand), `attack.drill` (hold a practice attack now... Main items: status, drill, start, stop.
 - `channels.rs` (84): The registry's channel access actions (2026-11-02, docs/design/chat-access.md): `channels.list` (every channel with who can read it, who can post and its longest line), `channels.access` (set who c... Main items: view, list, access, length.

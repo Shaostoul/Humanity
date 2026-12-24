@@ -70,7 +70,7 @@ Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
   numbers](/library#tuning-numbers).
 - **What a hole in the ship opens into** is `data/ship/parts.ron`: the hangar halls and works strips under
   the homes, and what lets the ring's air down into one that is losing its own. How big each is comes from
-  the ship's plan. So far only a server's owner can make a hole, as a drill.
+  the ship's plan. So far only a server's owner can make a hole.
 
 **If the ship loses its air while you play:**
 

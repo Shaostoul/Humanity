@@ -680,7 +680,7 @@ pub enum Cause {
 /// Who made it. Never which person: a world's list of holes goes to everyone in it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Maker {
-    /// Nobody aboard: debris, a thing that failed, a drill of the world's owner.
+    /// Nobody aboard: debris, a thing that failed, a hole the world's owner makes from the admin list.
     Nobody,
     /// One of those attacking.
     Attacker,
