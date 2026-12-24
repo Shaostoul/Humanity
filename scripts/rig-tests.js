@@ -15,7 +15,6 @@
 // Each test file's own header says what it proves; there is no second copy of that here.
 "use strict";
 
-const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const { discover, excludes } = require("./lib/test-discovery.js");
@@ -38,7 +37,7 @@ if (argv.includes("--list")) {
 }
 // The children start at this process's priority.
 PLAT.lowerPriority(process.pid);
-const turn = process.env.HUMANITY_TEST_BATCH_LOCK || path.join(process.env.LOCALAPPDATA || os.tmpdir(), "HumanityOS", "rig-tests.lock");
+const turn = process.env.HUMANITY_TEST_BATCH_LOCK || path.join(path.dirname(LOCK.DEFAULT_PATH), "rig-tests.lock");
 for (let said = false; ; ) {
   const got = LOCK.tryAcquire(turn, { rig: "rig-tests" });
   if (got.ok) break;
