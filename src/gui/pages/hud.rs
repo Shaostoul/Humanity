@@ -300,18 +300,23 @@ pub fn draw(
             // ship homes increment 5) and its travel steps out of the world; the
             // free materials and local dev tools it keeps there are what this
             // tag owns up to.
-            if state.prefs.settings.play_mode != crate::config::PlayMode::Normal {
-                let tag = match state.prefs.settings.play_mode {
-                    crate::config::PlayMode::Dev => t("hud.mode_dev"),
-                    _ => t("hud.mode_creative"),
-                };
+            // And in a server's world where others can hurt you, that is always said too (2026-12-23).
+            let mode = match state.prefs.settings.play_mode {
+                crate::config::PlayMode::Normal => None,
+                crate::config::PlayMode::Dev => Some(t("hud.mode_dev")),
+                _ => Some(t("hud.mode_creative")),
+            };
+            let combat = state.prefs.settings.server_rules.as_ref().is_some_and(|r| r.harm() == humanity_systems::harm::Harm::Combat);
+            let tags: Vec<&str> = combat.then(|| t("hud.mode_combat")).into_iter().chain(mode).collect();
+            if !tags.is_empty() {
+                let tag = tags.join("  ");
                 text_shadowed(
                     painter,
                     // Sits just left of the FPS text ("999 FPS" at size 12 is
                     // ~50 px wide, right-aligned at right-16).
                     Pos2::new(screen.right() - 74.0, 16.0),
                     Align2::RIGHT_TOP,
-                    tag,
+                    &tag,
                     12.0,
                     theme.warning(),
                 );

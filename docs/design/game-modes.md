@@ -1,8 +1,8 @@
 # Game modes: what ships, what is designed, what is missing
 
 > **Audit, 2026-09-15.** Every claim below was checked against code, not docs.
-> "Modes" in this project are not one ladder: they are six independent axes that
-> different documents each call a "mode". This file is the map of all six, so the
+> "Modes" in this project are not one ladder: they are seven independent axes that
+> different documents each call a "mode". This file is the map of all seven, so the
 > next session does not re-derive it. When you change a mode, update the row here.
 
 **Checked against the code 2026-12-11:** section 2 said "three loose knobs"; there are 18
@@ -11,18 +11,22 @@ install's mode is Normal, not Dev; Dev in a shared world no longer edits the shi
 Off level; the two-timeline merge model is superseded; section 1's line numbers replaced by names.
 Sections 4 to 6 and "Should exist, not planned" were not re-checked.
 
-## The six axes
+**Checked against the code 2026-12-23:** the seventh axis, Peaceful or Combat (section 7), was built that day with the
+rule that nobody steals; section 2 counts 23 settings now.
 
-A player's situation is the product of six choices, not one:
+## The seven axes
+
+A player's situation is the product of seven choices, not one:
 
 | Axis | Question it answers | State |
 |---|---|---|
 | 1. Powers | What am I allowed to do (cheats, scope)? | **shipped** |
-| 2. Difficulty | How hard does the sim push back? | **shipped** as 18 settings with named levels, and server presets; no named solo preset yet |
+| 2. Difficulty | How hard does the sim push back? | **shipped** as 22 settings with named levels, and server presets; no named solo preset yet |
 | 3. Authority | Who owns the world I am in? | offline shipped, shared world wired but never live-tested |
 | 4. Custody | Who owns my character's progression? | designed only |
 | 5. Engagement | How do I meet each need (grow it, buy it, automate it)? | designed only, zero code |
 | 6. Purpose | Why am I in this world (play, learn, practice, prepare)? | **no axis exists at all** |
+| 7. Harm | Can a fight hurt people here, and can people hurt each other? | **shipped**, Peaceful or Combat; people's own blows on each other are the next rung |
 
 Axis 6 is the whole gap. Everything under "should exist, not planned" below is an
 axis-6 mode.
@@ -113,7 +117,7 @@ mode comparisons:
   free materials and local dev tools it keeps there are what the HUD tag owns up
   to. Per-player server-enforced permissions are still the follow-up.
 
-## 2. Difficulty: 18 settings with named levels (SHIPPED), server presets (SHIPPED), the old ladder (SUPERSEDED)
+## 2. Difficulty: 22 settings with named levels (SHIPPED), server presets (SHIPPED), the old ladder (SUPERSEDED)
 
 The first knobs, in Settings > Gameplay, were born from an operator field report about being
 killed by wolves and dying of thirst too fast: `hostile_wildlife` and `vitals_drain`. Since
@@ -124,11 +128,14 @@ gameplay settings. Including just turning settings off completely. Like body hea
 Each setting has named levels, gentlest first, each with a sentence saying what it changes, and a
 default that is the softened one; each system turns the saved level id into its own mode, and
 `gameplay_levels::understood` fails a test when a level in the file is one its system does not
-know. There are **18 settings** today (counted in the file and in `understood`, 2026-12-11):
+know. There are **23 settings** in the file today (counted 2026-12-23): the 22 here, and Peaceful or Combat, which is an
+axis of its own (section 7):
 
 | Group | Setting | Levels (default in bold) |
 |---|---|---|
 | Survival | `hostile_wildlife` | **off**, few, normal (the share of each wild pack that spawns) |
+| Survival | `attacks` | off, drills, **few**, normal ([alien-invasions.md](alien-invasions.md) section 6) |
+| Survival | `fighting` | **forgiving**, realistic (the same section) |
 | Survival | `vitals_drain` | off, slow, **real_time**, fast (points on a 0 to 3 slider) |
 | Survival | `body_heat`, `illness`, `animal_care`, `carry` | off, **forgiving**, realistic |
 | Survival | `walk_pace` | realistic, brisk, **simplified** (rows of `data/game.csv`) |
@@ -161,8 +168,8 @@ for.
 or Custom. Solo play keeps each person's own levels; a named solo preset (a Forgiving or
 Realistic button on Settings > Gameplay itself) is the remaining piece of item H.
 
-Most settings now have an Off level, but there is still no named peaceful choice: turning each
-one Off by hand is the nearest thing to it.
+Most settings now have an Off level. A world in which no fight hurts anybody is a choice of its own since 2026-12-23,
+Peaceful (section 7). One in which nothing at all can go wrong still means turning each setting Off by hand.
 
 ## 3. Authority: solo offline (SHIPPED), shared world (WIRED, UNPROVEN)
 
@@ -219,6 +226,99 @@ hall."), and nothing simulates by it yet.*
 
 There is no axis that answers "why am I in this world". Every mode under "should
 exist" below is one.
+
+---
+
+## 7. Harm: Peaceful or Combat (SHIPPED), and nobody steals
+
+### 7.1 His words
+
+The operator, 2026-12-23:
+
+> "Players are disallowed from stealing from each other through the game. Players can't kill players while in peaceful
+> mode. Combat mode will be more like Helldivers 2 where accidents and friendly fire happens. Technically we could even
+> allow players to shoot, just make everything immortal in peaceful mode. Things can visually break but, not actual air
+> leakage or explosive decompression happens."
+
+### 7.2 What each one means
+
+It is one setting, `harm`, in `data/gameplay/levels.json`. The person chooses it for their own world. On a server the
+owner chooses it for everybody there. A new world and a new server start Peaceful.
+
+| | Peaceful (the one to start with) | Combat |
+|---|---|---|
+| A blow or a shot in a fight | Felt, and takes no health. No wound | Takes health and wounds, by the Fighting setting |
+| Too many of them | You rest for half a minute, and everybody leaves you alone. Then you go on | You die. What that costs is the Death setting's |
+| An attacker who has had enough | Goes back where it came from. It leaves nothing behind | Dies, and leaves what it carried |
+| The crew | They can be hurt, and always get well | The same: a fight never takes one of the crew for good |
+| Doors and machines | They break, and the crew mend them without being asked | The same today. With the plan's later rungs, what broke waits for repair |
+| A hole in the ship | Cannot be made. One that was open when the owner chose Peaceful is closed | Lets the ring's air out |
+| Another person's blow | Will be seen on the body it hits, and nothing more (rung M3) | Will be real, friend or not (rung M3) |
+
+**What still hurts in Peaceful:** hunger, thirst, cold, foul air, illness, a long fall, and the wild animals of a planet.
+His words are about people and about damage, so each of these keeps the setting it has. Somebody who wants none of it
+turns those Off too.
+
+**Numbers that are judgements,** both in `data/attacks/schedule.ron` (`peaceful`): the rest is 30 seconds, and blows are
+forgotten after 90 seconds without one.
+
+**It stands apart from the presets.** Forgiving and Realistic say how deep the world runs, and this says whether people
+can be hurt. So a server can be Realistic and Peaceful. No preset may name it (`"apart"` in both files), and changing
+the preset leaves it as it is.
+
+**It is said before anybody joins.** The server's card in Characters (Play) names it with the preset ("Peaceful,
+Forgiving") and says in a sentence what it means. In a Combat world the word COMBAT stays on the screen, and when an
+owner changes it everybody there is told.
+
+**What an attack on a Peaceful server does to walls and air: nothing.** An attack breaks one door inside the ship, the
+market's goods door, and the crew mend it. No attack touches a hull, an outside wall or the air in either mode today. The
+only thing that makes a hole is the owner's own action (docs/admin/SELF-HOSTING.md), and in Peaceful the server refuses it.
+
+### 7.3 No stealing, in any mode
+
+**What is yours leaves your hands only when you give it, trade it, or let somebody in.** The server holds this, never a
+player's own game, and no setting turns it off.
+
+| Your things | Why nobody can take them |
+|---|---|
+| Your backpack, boxes, fridge, crops, animals, machines and vehicles, and the pack you leave when you die | They are kept in your own game. The server passes none of them on, so no other game can ask for one |
+| Your plot, and what is built on it | The server keeps it. Only you, and whoever has a household permit from you, build there. They take down only what they put up |
+| What you trade | Both people agree to the same two offers, or nothing moves (below) |
+| What you give the fleet | You give it yourself, and the fleet's book says so |
+
+**A household permit is how to share a home.** You sign it for one person, on one server, and can take it back.
+
+- **What a helper builds on your plot is part of your home.** You may take it down, and the materials come to you
+  (the operator, 2026-10-05). It is a gift, and the game should say so before they build (rung M2's rest).
+- **When a home's boxes, fridge, beds or machines can be shared,** the permit needs words for it: look, use, take. Until a
+  permit says "take", nobody takes. This has to be there in the first version that shares any of them.
+
+**A trade is what both people were shown** (built 2026-12-23, `src/relay/handlers/trade_offers.rs`):
+
+- Every line is an item the game knows, under the name the game gives it. There is no line of free text.
+- You see how worn it is, its grade, and for food whether it is safe to eat.
+- Confirming says which two offers you were looking at. If either has changed, the server does not count it, and shows
+  you the trade again. Your game also waits three seconds after their offer changes before it lets you confirm.
+- Offers are made and confirmed in the game, where your backpack is. On the website you ask, answer, watch and cancel.
+
+**Every message a player can send says whose things it can change** (`tests/whose_things_lint.rs`). A new one cannot be
+added without answering that.
+
+*Known, and not stealing:* the server does not hold backpacks yet, so it cannot check that somebody has what they offer.
+A changed game could make goods up. It could not take yours. That ends when the server keeps what people carry
+([loadouts.md](loadouts.md) section 11).
+
+### 7.4 The rungs
+
+| # | What is built | How we know it works |
+|---|---|---|
+| M1 | **Peaceful and Combat** (built 2026-12-23): the setting, what an attack does in each, the holes, the server's card, the word on the screen | `in_peaceful_an_attack_hurts_nobody`, `a_fight_on_a_peaceful_server_hurts_nobody`, `a_peaceful_servers_ship_keeps_its_air`, `combat_stays_whatever_the_preset` |
+| M2 | **No stealing** (built 2026-12-23): the trades, and the question every message answers. *Left:* telling a helper that what they build is a gift | `an_offer_holds_items_and_nothing_else`, `nobody_confirms_what_they_were_not_shown`, `what_they_offer_is_shown_as_it_will_arrive` |
+| M3 | **People's blows on each other.** The server judges them as it judges blows on attackers (alien-invasions.md, 5d): near enough, not too fast, no wall between. In Combat they are real, for friends too, and a guard gun fired by hand no longer stops for one of ours. One that runs by itself still does. Nobody can be hurt for ten seconds after waking up (a judgement). In Peaceful a blow is drawn on the body it hits. It never shakes, reddens or moves the other person's screen, so nobody can be pestered with it | Two games: a blow lands once in each, takes health in Combat and none in Peaceful; the one struck in Peaceful sees nothing on their screen but the mark on the body |
+| M4 | **Damage that is drawn.** In Peaceful, walls and machines show marks and holes that mend by themselves and let nothing through. In Combat a hole is a hole | The same shots in both: the air falls in one and not in the other |
+
+M3 needs hits on people sent to whoever is near, at a low rate and only while there are any. M4 needs walls that break,
+which is alien-invasions.md rung 7 and the ship's sealing ([ship-life-support.md](ship-life-support.md)).
 
 ---
 
@@ -306,8 +406,8 @@ in which health is held at a floor and you do not die. Hardcore is designed in
 `game-setting-and-intro.md` section 4, chosen per character at check-in. Both ends
 of that axis should be a deliberate named choice, not an afterthought. No-fail is an accessibility-mission requirement (children, disabled
 players, anyone using this as a life tool). Hardcore matters because stakes are
-the teaching mechanism. Right now the peaceful mode exists only as the Off levels
-of Settings > Gameplay, set one by one, with no name.
+the teaching mechanism. Peaceful has its name since 2026-12-23 (section 7): no fight hurts anybody. A
+world in which hunger, cold and falls cannot either is still the Off levels, set one by one.
 
 ### F. Co-op, sized for a DOZEN (operator requirement, 2026-09-15)
 
@@ -366,6 +466,7 @@ choice for solo play is what remains.
 ## Related docs
 
 - `docs/design/server-rules.md`, a server's gameplay rules (presets for the shared world)
+- `docs/design/alien-invasions.md`, the attacks that Peaceful and Combat decide about
 - `docs/design/engagement-modes.md`, the five per-domain engagement modes
 - `docs/design/characters-and-servers.md`, open / closed / hybrid custody
 - `docs/design/two-realities.md`, why there is no Real/Sim toggle

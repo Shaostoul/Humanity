@@ -98,6 +98,6 @@ fn a_person_works_the_shipped_yard_gun() {
     go(&mut s, stand);
     assert!(job(&s).starts_with("Load"), "{}", job(&s));
     assert!(crate::engine::attack_jobs::activate(&mut s.state) && s.state.at_gun.is_none());
-    assert!(attacks::with(&s.state.data_store, |a| a.work.is_some()).unwrap());
+    assert!(attacks::with(&s.state.data_store, |a| a.part(attacks::ME).work.is_some()).unwrap());
     assert!(s.state.gui_state.world.attack.as_ref().is_some_and(|a| a.gun.as_ref().is_some_and(|g| g.rounds == Some(5))));
 }
