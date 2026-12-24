@@ -57,6 +57,9 @@ pub struct HomesArea {
     /// The house the person asked on the Home page to move into, by its design's id, until the engine
     /// takes it (engine/moving_house.rs).
     pub move_into: Option<String>,
+    /// The plot the person asked to move their home to, by its id, until the engine takes it
+    /// (engine/home_address.rs).
+    pub move_house: Option<String>,
     /// The home the person asked for on their plot in the Dev mode, on the Home page: their own (true)
     /// or the one everyone starts with, until the engine stands it there (engine/own_home.rs
     /// `stand_asked_home`).
@@ -166,6 +169,7 @@ impl Default for HomesArea {
             homestead_design: None,
             homestead_loops: Vec::new(),
             move_into: None,
+            move_house: None,
             dev_home: None,
             default_home_stood: false,
             garden_areas: Vec::new(),

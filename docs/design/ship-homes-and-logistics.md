@@ -1349,7 +1349,8 @@ invites people to the server, and with twelve homes the thirteenth person is a g
 
 **1. The ids are a list, `p1` to `p12`.** A plot is a cell of the ship's grid, and since 2026-12-23 its id says which: `r0-32-0` is ring 0,
 row 32, column 0 (`home_cells.rs` `PlotKey`). A person reads its address, worked out from the same three numbers: "1
-Street 17". Streets are numbered 1 to 36 from the ring's glass end. House numbers run round the
+Street 17". Streets are numbered 1 to 37 from the ring's glass end. Two rows of homes face each other across a street: an even row
+the street before it, an odd row the one after it. House numbers run round the
 ring from Main Street, odd on one side of the street and even on the other, 1 to 504. Nothing lists the homes: the plan
 answers "is this a home?" and "where does it stand?" for any cell, for the app, the relay and the website alike. The
 old ids go outright (the names rule).
@@ -1385,14 +1386,24 @@ floor.
 
 ### 10.3 Moving house
 
-- The app sends `game_move_home` with the address. The relay checks, in one step: the person holds a home here, the
+Built 2026-12-23 as rung 2: `src/relay/handlers/home_plots.rs` (`move_house`), `src/engine/home_address.rs`,
+`crates/humanity-ship/src/home_cells.rs` (`RingMap`). Checked against the code the same day.
+
+- The app sends `game_move_home` with the address. The relay checks, in one step: the
   address is a home of their kind, nobody holds it, and their last move was a minute ago or more. That time is
   `assigned_at`, which the table has already, so the limit is the server's and outlives a restart. A refusal says which
-  of these it was and, for the minute, how many seconds are left.
+  of these it was and, for the minute, how many seconds are left. Somebody with no home here, a guest on a ship that was
+  full, gets the plot they name as their first home.
 - The home goes with everything in it: machines, beds and what grows in them, storage, built pieces, vehicles, the car in
-  the berth. The old plot is free at once and shows the ship's standard house again. *To settle in rung 2: what the relay
-  holds by plot (pieces, permits) moves in the same step, or none of it does.*
-- Someone inside the house when it moves is put on the street at its old door.
+  the berth. The old plot is free at once and shows the ship's standard house again. The pieces the relay holds for the
+  plot move in the same step of its table as the home. A household permit names its plot, so your app gives each one
+  that is still running again for the new address, to the same end date.
+- You, inside the house when it moves, are put on the street at its old door. A friend inside can walk out.
+- The map is the ring in one letter a plot: a home that is free, taken or not open yet, a park, stairs, a ramp, a shaft,
+  another place everybody shares. An ask that names its ring (`"ring": 0`) is answered with it, and the page's map, the
+  website's and the one on the square's floor are drawn from it.
+- Which homes are lived in is told to everyone anew once a minute, all changes together (`homes.shown_every_s`).
+  Someone still in their minute is told only to wait, never whether the home they ask for is taken.
 - You stay where you are when your home moves. The map then says how to get there. On your own ship, offline, the same
   function moves the home with no server and no wait.
 - Two people choose the same plot at once: one gets it, the other is told that it has just been taken.
@@ -1437,11 +1448,14 @@ neighbourhood on the floor with E; with every house drawn on the one map there i
 file, `[floor_map]`, with `choose_home = ["F"]`. While you stand on the map its keys win, the swing is not sent, and the
 screen shows the key. Off the map F is the swing again. The check that one key does one thing then runs for each group.
 
-**If holding a key is hard.** Settings gets "Press once instead of holding": one press starts the three seconds, a second
-press stops them. It covers every hold in the app, on pages too.
+**If holding a key is hard.** Settings has "Press once instead of holding" (built 2026-12-23 for every hold on
+the app's and the website's pages): one press starts the three seconds, a second press stops them. The map's hold
+obeys it too.
 
-**One place for the job.** The map and "Where you live" (`src/gui/pages/where_you_live.rs`) call the same function and show the
-same words. The page adds finding by address, for anyone who cannot or would rather not walk to the square.
+**One place for the job.** The floor map and the map on the page Your home (`src/gui/pages/home_map.rs`, the website's twin
+`web/shared/home-map.js`) are drawn from the same `RingMap` and leave the plot asked for in the same place
+(`HomesArea::move_house`, done by `src/engine/home_address.rs`). The page adds finding by address, for anyone who cannot or
+would rather not walk to the square.
 
 **Who sees what.**
 - The map shows which plots are taken, never by whom. A name stands on a plot only where its owner has switched on "Show my
@@ -1472,7 +1486,7 @@ homes, and its reflections cost 0.5 to 1 ms.
 | Rung | What it gives | How it is checked |
 |---|---|---|
 | 1. Both sides of Main Street | Cells and addresses in place of `p1` to `p12`; every even row's plot beside Main Street a home: 30 on this side and 26 across it, 56 in all. Only the near ones stand with their rooms; the rest are copies, which stand on the curved deck and so up to 0.76 m lower than their level street until the curved floor's first rung | Each address there and back again for every plot of both rings; the app, the relay and the website agree; milliseconds a frame against today; a walk to the furthest home |
-| 2. Moving house | `game_move_home`, the minute held by the relay, finding by address in "Where you live" | Two apps and one relay: a move, a plot taken by both at once, too soon, a restart in between, nothing lost from the home |
+| 2. Moving house | `game_move_home`, the minute held by the relay, the ring's map for every page that shows it | Two apps and one relay: a move, a plot taken by both at once, too soon, a restart in between, nothing lost from the home |
 | 3. The floor map | The whole drum on the first town centre's square, its trees and lamp posts at the edges; the hold, the keys, the press-once setting, the suns; plots not open yet are shown dim, with why | Seen by day and night; the cost; F never swings on the map; Reduce motion; a home found and taken by someone who was told nothing |
 | 4. Every column (the ship generator's F1 to F4; the claim, the save and the address are this section's) | A home at any cell of an even row, and streets to walk all the way round | A home a quarter of the way round: level floor, water and plants; one save lived in at column 0 and then at column 126; two people in different columns see each other in the right place; a whole lap on foot |
 | 5. The odd rows (F5) | Twice as many homes | Every door, lift and stair of a turned home walked; turned twice, its file is the same file |

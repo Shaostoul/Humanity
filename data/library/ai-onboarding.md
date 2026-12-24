@@ -287,15 +287,21 @@ The kinds of home a player can start in are data (`data/homes/starts.ron`). Toda
 ```
 `start` is a start id (1 to 32 of `a-z`, `0-9`, `-`, `_`); one that is unknown or not offered, or none, asks for the default. A plot you already hold is always kept, whatever you ask for. The welcome's `home_plot` is then `{"id": "r0-30-0", "kind": "homestead", "start": "homestead", "origin": [...], "size": [...]}`. When no plot of the kind you asked for is free you are a guest, and a guest's welcome carries `home_full` (the start you asked for) and `home_free` (each offered start with how many of its plots are free, for example `{"homestead": 0}`).
 
-Ask where you live on this server, and what is free, at any time after identifying (you need not be in the world):
+Ask where you live on this server, and what is free, at any time after identifying (you need not be in the world).
+`ring` is optional: with it the answer has the map of that ring of the ship, the first being 0:
 ```json
-{"type": "game_home_request"}
+{"type": "game_home_request", "ring": 0}
 ```
 Choose a home while you hold none there:
 ```json
 {"type": "game_choose_home", "start": "homestead"}
 ```
-Both are answered to you alone with `game_home`:
+Move the home you hold to another plot of the same kind, with everything built on it, at most once a minute (60 s
+after you were given one too). Holding none, you are given the plot you name, if it is free:
+```json
+{"type": "game_move_home", "plot": "r0-18-251"}
+```
+All three are answered to you alone with `game_home`:
 ```json
 {
   "type": "game_home",
@@ -306,7 +312,7 @@ Both are answered to you alone with `game_home`:
   "chose": true
 }
 ```
-`plot` is null when you hold no home there. Its `id` is the ring, the row along the ship and the column round it, which make its address: house `column * 2 + row % 2 + 1` on street `row / 2 + 1`, here 1 Street 16. A refused choice has `refused` (`holds_one`: you already hold a home, and moving is not built yet; `full`; `not_offered`; `again`: asked within 200 ms of your last ask, or a server error; `no_ship`) and a sentence to show in `message`. The answer names only your own plot and counts: nobody is told who lives where. A choice made while you stand in the world as a guest takes effect at your next join (the server hands out plots only at a join), so leave and join again. An account erased on this server, or one banned from the game world, is refused a choice the way its join would be (`game_join_denied`).
+`plot` is null when you hold no home there. Its `id` is the ring, the row along the ship and the column round it, which make its address: house `column * 2 + row % 2 + 1` on street `row / 2 + 1` with the half rounded up, here 1 Street 16. A refused choice has `refused` (`holds_one`: you already hold a home; `full`; `not_offered`; for a move `not_a_home`, `taken` and `too_soon`, with the seconds left in `wait_s`; `again`: asked within 200 ms of your last ask, or a server error; `no_ship`) and a sentence to show in `message`. A move that was made has `moved: true` (with `chose: true` when it is your first home there). While you hold a home and may not move yet, `wait_s` is how many seconds are left. The `map` has the ring's `rows` and `cols`, its measures in metres, and `kinds`, one letter a plot, row by row: `h` a free home, `t` a home somebody lives in, `x` a home not open yet, `c` a shared place, `p` a park, `s` stairs, `r` a ramp, `l` a shaft. Which homes are lived in is told anew once a minute. Nobody is told who lives where. A choice made while you stand in the world as a guest takes effect at your next join (the server hands out plots only at a join), so leave and join again. An account erased on this server, or one banned from the game world, is refused a choice the way its join would be (`game_join_denied`).
 
 ### Perceiving Your Surroundings
 
@@ -389,6 +395,7 @@ The `game_fleet_ledger` reply carries `used_value`, `contributed_value`, `balanc
 | `game_fleet_ledger_request` | Read your own fleet ledger (used, contributed, balance) |
 | `game_home_request` | Where you live on this server, and how many homes of each kind are free (answered with `game_home`) |
 | `game_choose_home` | Choose a kind of home (`start`) while you hold none on this server (answered with `game_home`) |
+| `game_move_home` | Move the home you hold to another plot (`plot`), once a minute (answered with `game_home`) |
 
 ### Example Session
 

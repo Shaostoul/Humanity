@@ -12,6 +12,8 @@
  *     CSS var 0 -> 1 over `seconds` while the primary pointer is held, toggles a
  *     `.holding` class, and fires `onConfirm` once on completion. The element's
  *     LOOK (ring, bar, ...) is the caller's CSS, keyed off `--hold-p`.
+ *     With Settings' "Press once instead of holding" one press, by pointer or by the Enter key, starts it
+ *     and another stops it (the app's own: src/gui/widgets/mod.rs held_on).
  *
  *   holdConfirm(message, {seconds, confirmLabel, cancelLabel}) -> Promise<bool>
  *     A modal, drop-in async replacement for window.confirm(): shows `message`
@@ -28,6 +30,11 @@
 
   // The two buttons' words by key (data/i18n/en.json), through the page's /shared/i18n.js.
   function say(key) { return window.i18n && window.i18n.t ? window.i18n.t(key) : key; }
+
+  // Settings > Accessibility, read at each press, so a change there counts at once.
+  function pressOnce() {
+    try { return JSON.parse(localStorage.getItem('humanity_settings') || '{}')['press-once'] === true; } catch (_) { return false; }
+  }
 
   // ---- generic inline hold gate -------------------------------------------
   function holdToConfirm(el, opts) {
@@ -48,17 +55,22 @@
       if (p >= 1) { stop(); if (onConfirm) onConfirm(); return; }
       raf = requestAnimationFrame(tick);
     };
-    el.addEventListener('pointerdown', (e) => {
-      if (e.button !== undefined && e.button !== 0) return; // primary button only
-      e.preventDefault();
-      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    const go = () => {
       el.classList.add('holding');
       start = null;
       if (!raf) raf = requestAnimationFrame(tick);
+    };
+    el.addEventListener('pointerdown', (e) => {
+      if (pressOnce()) return; // the click that follows starts it
+      if (e.button !== undefined && e.button !== 0) return; // primary button only
+      e.preventDefault();
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      go();
     });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) =>
-      el.addEventListener(ev, stop)
+      el.addEventListener(ev, () => { if (!pressOnce()) stop(); })
     );
+    el.addEventListener('click', () => { if (pressOnce()) { if (raf) stop(); else go(); } });
   }
 
   // ---- modal drop-in for confirm() ----------------------------------------

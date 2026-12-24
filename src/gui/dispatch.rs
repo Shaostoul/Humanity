@@ -39,6 +39,7 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
     // The person's hint mode, for every control's plain-language hint this
     // frame (`widgets/hint.rs`): Full and Hover show them, Off hides them.
     super::widgets::hint::set_mode(ctx, state.prefs.settings.hint_display);
+    super::widgets::set_press_once(ctx, state.prefs.settings.press_once);
     // The strip across a page other pages are folded into (13.23): under the top bar, above the page
     // and the server strip, the whole width.
     super::pages::menu::parts_strip::draw(ctx, theme, state, page);

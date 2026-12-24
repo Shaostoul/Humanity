@@ -3407,6 +3407,9 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
             state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.reduce_motion_note"));
+        if crate::gui::widgets::with_hint(ui, "settings.press_once_hint", |ui| widgets::toggle(ui, theme, t("settings.press_once"), &mut state.prefs.settings.press_once)) {
+            state.prefs.settings_dirty = true;
+        }
         ui.add_space(theme.spacing_sm);
         // Survival bars on the HUD (2026-09-25): the simple and full modes of
         // the same readout, plus the default that shows a need when it matters.

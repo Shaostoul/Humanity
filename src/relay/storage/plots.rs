@@ -48,7 +48,61 @@ fn held_on(conn: &Connection, world: &str) -> Result<HashSet<String>, rusqlite::
     rows.collect()
 }
 
+/// What came of asking to move house ([`Storage::move_plot`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PlotMove {
+    /// They hold the plot asked for now; `from` is free.
+    Moved { from: String },
+    /// They hold no plot on this ship.
+    NoHome,
+    /// Somebody holds it (they themselves, asked for the plot they live on).
+    Taken,
+    /// Their last plot was given them less than the wait ago: this many milliseconds are left.
+    TooSoon { left_ms: i64 },
+}
+
+/// How much of the wait between two moves is left at `now_ms` for a home given at `since`, in ms; 0: none. A
+/// clock set back makes nobody wait.
+pub fn wait_left_ms(since: i64, now_ms: i64, wait_ms: i64) -> i64 {
+    let been = now_ms - since;
+    if (0..wait_ms).contains(&been) { wait_ms - been } else { 0 }
+}
+
 impl Storage {
+    /// Move the home `owner` holds on `world` to the plot `to`, with every building piece kept on it
+    /// (`frame_of`: the frame a plot's pieces are kept in, build_frames.rs `plot_frame_id`), unless
+    /// someone holds that plot or their last plot was given them less than `wait_ms` before `now_ms`. One
+    /// transaction: the home and its pieces are on the new plot, or nothing changed. That time is the row's
+    /// `assigned_at`, so the wait outlives a restart.
+    pub fn move_plot(&self, world: &str, owner: &str, to: &str, frame_of: fn(&str) -> String, now_ms: i64, wait_ms: i64) -> Result<PlotMove, rusqlite::Error> {
+        self.with_conn_mut(|conn| {
+            let tx = conn.transaction()?;
+            let row: Option<(String, i64)> = tx
+                .query_row(
+                    "SELECT plot_id, assigned_at FROM game_plots WHERE world_id = ?1 AND owner_did = ?2",
+                    params![world, owner],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .optional()?;
+            let Some((from, since)) = row else { return Ok(PlotMove::NoHome) };
+            // The wait first: someone still waiting learns nothing of who moved in where by asking again and again.
+            let left_ms = wait_left_ms(since, now_ms, wait_ms);
+            if left_ms > 0 {
+                return Ok(PlotMove::TooSoon { left_ms });
+            }
+            if held_on(&tx, world)?.contains(to) {
+                return Ok(PlotMove::Taken);
+            }
+            tx.execute(
+                "UPDATE game_plots SET plot_id = ?3, assigned_at = ?4 WHERE world_id = ?1 AND owner_did = ?2",
+                params![world, owner, to, now_ms],
+            )?;
+            tx.execute("UPDATE world_pieces SET frame = ?3 WHERE world_id = ?1 AND frame = ?2", params![world, frame_of(&from), frame_of(to)])?;
+            tx.commit()?;
+            Ok(PlotMove::Moved { from })
+        })
+    }
+
     /// The plot `owner` holds on `world` when it is one of `all` (every plot of
     /// the ship, whatever its kind), or else the first of `free_order` (in the
     /// ship file's order) that nobody holds, claimed for them now. None when
@@ -101,20 +155,31 @@ impl Storage {
     /// own `game_home_request` is answered with (handlers/home_plots.rs `handle_home`), and only
     /// ever their own row.
     pub fn held_by(&self, world: &str, owner: &str) -> Result<Option<String>, rusqlite::Error> {
+        Ok(self.held_since(world, owner)?.map(|(plot, _)| plot))
+    }
+
+    /// The plot `owner` holds on `world` and when it was given them (ms), which is what the wait between two
+    /// moves counts from (`move_plot`).
+    pub fn held_since(&self, world: &str, owner: &str) -> Result<Option<(String, i64)>, rusqlite::Error> {
         self.with_conn(|conn| {
             conn.query_row(
-                "SELECT plot_id FROM game_plots WHERE world_id = ?1 AND owner_did = ?2",
+                "SELECT plot_id, assigned_at FROM game_plots WHERE world_id = ?1 AND owner_did = ?2",
                 params![world, owner],
-                |r| r.get(0),
+                |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .optional()
         })
     }
 
+    /// Every plot of `world` somebody holds: which, never who.
+    pub fn held_plots(&self, world: &str) -> Result<HashSet<String>, rusqlite::Error> {
+        self.with_conn(|conn| held_on(conn, world))
+    }
+
     /// How many of `ids` nobody holds on `world`: a count, never who holds the others (design
     /// section 5.10, and plan 3.11 of increment 6: "the free counts are counts").
     pub fn free_of(&self, world: &str, ids: &[&str]) -> Result<u32, rusqlite::Error> {
-        let held = self.with_conn(|conn| held_on(conn, world))?;
+        let held = self.held_plots(world)?;
         let unique: HashSet<&str> = ids.iter().copied().collect();
         Ok(unique.iter().filter(|id| !held.contains(**id)).count() as u32)
     }
@@ -216,6 +281,49 @@ mod tests {
             .with_conn(|c| c.query_row("SELECT COUNT(*) FROM game_plots WHERE owner_did = 'did:hum:a'", [], |r| r.get(0)))
             .unwrap();
         assert_eq!(rows, 1, "the old row went");
+    }
+
+    /// MOVING HOUSE, THE SERVER'S SIDE (docs/design/ship-homes-and-logistics.md 10.3): Ann's home goes to the plot
+    /// she asks for with every piece on it, whoever built it, and her old plot is free at once. Not to a
+    /// plot somebody holds, her own included; not twice within the wait, which the row remembers; and a
+    /// refusal changes nothing.
+    #[test]
+    fn a_home_moves_with_its_pieces_once_in_the_wait() {
+        let db = temp_db("move");
+        let (ann, bo) = ("did:hum:ann", "did:hum:bo");
+        let frame = |plot: &str| format!("plot:{plot}");
+        let piece = |plot: &str, owner: &str| {
+            db.with_conn(|c| {
+                c.execute(
+                    "INSERT INTO world_pieces (world_id, frame, blueprint_id, pos_x, pos_y, pos_z, rot_x, rot_y, rot_z, rot_w, scale_x, scale_y, scale_z, owner_did, placed_at)
+                     VALUES ('ship', ?1, 'wood_wall', 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, ?2, 0)",
+                    params![format!("plot:{plot}"), owner],
+                )
+            })
+            .unwrap()
+        };
+        let pieces = |plot: &str| -> i64 { db.with_conn(|c| c.query_row("SELECT COUNT(*) FROM world_pieces WHERE frame = ?1", params![frame(plot)], |r| r.get(0))).unwrap() };
+        let go = |owner: &str, to: &str, now: i64| db.move_plot("ship", owner, to, |p| format!("plot:{p}"), now, 60_000).unwrap();
+
+        assert_eq!(go(ann, "r0-30-0", 0), PlotMove::NoHome);
+        db.claim_plot("ship", ann, &PLOTS, &PLOTS).unwrap();
+        db.with_conn(|c| c.execute("UPDATE game_plots SET assigned_at = 1000", [])).unwrap();
+        piece("r0-32-0", ann);
+        piece("r0-32-0", bo);
+        assert_eq!(go(ann, "r0-30-0", 60_999), PlotMove::TooSoon { left_ms: 1 }, "her first home counts as a move");
+        assert_eq!((db.held_by("ship", ann).unwrap().as_deref(), pieces("r0-32-0")), (Some("r0-32-0"), 2), "and nothing changed");
+        assert_eq!(go(ann, "r0-30-0", 61_000), PlotMove::Moved { from: "r0-32-0".into() });
+        assert_eq!((db.held_by("ship", ann).unwrap().as_deref(), pieces("r0-32-0"), pieces("r0-30-0")), (Some("r0-30-0"), 0, 2));
+        // Her old plot is free: Bo's.
+        assert_eq!(db.claim_plot("ship", bo, &PLOTS, &PLOTS).unwrap().as_deref(), Some("r0-32-0"));
+        db.with_conn(|c| c.execute("UPDATE game_plots SET assigned_at = 1000 WHERE owner_did = ?1", params![bo])).unwrap();
+        assert_eq!(go(bo, "r0-30-0", 900_000), PlotMove::Taken, "Ann lives there");
+        assert_eq!(go(bo, "r0-32-0", 900_000), PlotMove::Taken, "and he lives here");
+        for to in ["r0-28-0", "r0-32-0"] {
+            assert_eq!(go(ann, to, 61_001), PlotMove::TooSoon { left_ms: 59_999 }, "the wait starts again at each move, and tells nobody whether {to} is lived in");
+        }
+        // A clock set back an hour makes nobody wait an hour.
+        assert_eq!(go(ann, "r0-28-0", -3_600_000), PlotMove::Moved { from: "r0-30-0".into() });
     }
 
     /// The table itself refuses a shared plot and a second plot for one

@@ -12,7 +12,8 @@
 //!
 //! The `game_home` wire shapes live here too, so the relay, the game and the web test share them:
 //! `game_home_request` asks where you live on this server and what is free, `game_choose_home`
-//! chooses a start while you hold no home there, and both are answered with `game_home`
+//! chooses a start while you hold no home there, `game_move_home` moves the home you hold to another plot, and all
+//! three are answered with `game_home`
 //! (`HomeAnswer`), to the asker alone.
 //!
 //! Compiled into the relay as well as the game: nothing here may use a native-only crate.
@@ -268,6 +269,9 @@ impl Starts {
 pub const HOME_REQUEST: &str = "game_home_request";
 /// `{type, start}`: give me a home of this start (only while I hold none here).
 pub const CHOOSE_HOME: &str = "game_choose_home";
+/// "My home is to be on this plot" (`plot`, its id: home_cells.rs): the home I hold here moves there, and if I
+/// hold none, that one is mine.
+pub const MOVE_HOME: &str = "game_move_home";
 /// The answer to either, to the asker alone: `HomeAnswer` plus `type`.
 pub const HOME_ANSWER: &str = "game_home";
 
@@ -321,6 +325,12 @@ pub enum HomeRefusal {
     NoShip,
     /// Asked again too soon.
     Again,
+    /// Moving house, and that plot is no home, or takes another kind than yours.
+    NotAHome,
+    /// Moving house, and somebody lives there. Never who.
+    Taken,
+    /// Moving house, and you moved less than the server's wait ago (`HomeAnswer::wait_s` says how long is left).
+    TooSoon,
 }
 
 fn is_false(b: &bool) -> bool {
@@ -328,13 +338,23 @@ fn is_false(b: &bool) -> bool {
 }
 
 /// The `game_home` answer: the asker's own home here (None: none), the starts with their free
-/// counts, and for a choice, whether it was made, or why not in a sentence.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// counts, and for a choice or a move, whether it was made, or why not in a sentence.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct HomeAnswer {
     pub plot: Option<HeldHome>,
     pub starts: Vec<StartOffer>,
+    /// The ring asked about (`"ring": 0` in the message), one letter a plot: which homes are free. Never who
+    /// lives where.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub map: Option<crate::home_cells::RingMap>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub chose: bool,
+    /// Your home is on another plot now, `plot` (with `chose`: your first here).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub moved: bool,
+    /// The whole seconds until you may move house; not there when you may.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wait_s: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub refused: Option<HomeRefusal>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -384,7 +404,7 @@ pub fn refusal_words(r: HomeRefusal, asked: &Start, held: Option<&HeldHome>, fre
     const LATER: &str = "Moving to another kind of home comes in a later update.";
     match r {
         HomeRefusal::HoldsOne => match held {
-            Some(h) => format!("You already have a home on this ship: {}, {}. {LATER}", a_or_an(&h.kind), h.id),
+            Some(h) => format!("You already have a home on this ship: {}, {}. {LATER}", a_or_an(&h.kind), crate::home_cells::plain_address(&h.id)),
             None => format!("You already have a home on this ship. {LATER}"),
         },
         HomeRefusal::Full => {
@@ -399,6 +419,10 @@ pub fn refusal_words(r: HomeRefusal, asked: &Start, held: Option<&HeldHome>, fre
         HomeRefusal::NotOffered => format!("{} homes are not offered on this ship.", asked.name),
         HomeRefusal::NoShip => "This server's ship did not load, so there is no home to choose.".into(),
         HomeRefusal::Again => "The server is busy; try again in a moment.".into(),
+        HomeRefusal::NotAHome => "There is no home like yours at that address.".into(),
+        HomeRefusal::Taken => "Somebody lives there already.".into(),
+        // The server adds how long is left (handlers/home_plots.rs).
+        HomeRefusal::TooSoon => "You moved house a moment ago.".into(),
     }
 }
 
@@ -572,9 +596,7 @@ mod tests {
         let held = HomeAnswer {
             plot: Some(HeldHome { id: "c2".into(), kind: "cabin".into(), start: "cabin".into() }),
             starts: vec![StartOffer::of(cabin, 14), StartOffer::of(apartment, 0)],
-            chose: false,
-            refused: None,
-            message: String::new(),
+            ..Default::default()
         };
         let wire = held.to_message();
         assert_eq!(
@@ -589,7 +611,7 @@ mod tests {
                 ],
             })
         );
-        for absent in ["chose", "refused", "message"] {
+        for absent in ["map", "chose", "moved", "wait_s", "refused", "message"] {
             assert!(wire.get(absent).is_none(), "{absent} is left out when it says nothing");
         }
         assert_eq!(HomeAnswer::from_message(&wire), Some(held));
@@ -597,19 +619,18 @@ mod tests {
         let mine = HeldHome { id: "r0-38-0".into(), kind: "homestead".into(), start: "homestead".into() };
         let refused = HomeAnswer {
             plot: Some(mine.clone()),
-            starts: Vec::new(),
-            chose: false,
             refused: Some(HomeRefusal::HoldsOne),
             message: refusal_words(HomeRefusal::HoldsOne, cabin, Some(&mine), &[]),
+            ..Default::default()
         };
         let wire = refused.to_message();
         assert_eq!(wire["refused"], "holds_one");
         assert_eq!(
             wire["message"],
-            "You already have a home on this ship: a homestead, r0-38-0. Moving to another kind of home comes in a later update."
+            "You already have a home on this ship: a homestead, 1 Street 20. Moving to another kind of home comes in a later update."
         );
         assert_eq!(HomeAnswer::from_message(&wire), Some(refused));
-        let chose = HomeAnswer { plot: None, starts: Vec::new(), chose: true, refused: None, message: String::new() };
+        let chose = HomeAnswer { chose: true, ..Default::default() };
         assert_eq!(chose.to_message(), serde_json::json!({"type": "game_home", "plot": null, "starts": [], "chose": true}));
         assert_eq!(HomeAnswer::from_message(&serde_json::json!({"type": "game_welcome"})), None, "another message is not an answer");
         for (r, wire) in [
@@ -617,6 +638,9 @@ mod tests {
             (HomeRefusal::NotOffered, "not_offered"),
             (HomeRefusal::NoShip, "no_ship"),
             (HomeRefusal::Again, "again"),
+            (HomeRefusal::NotAHome, "not_a_home"),
+            (HomeRefusal::Taken, "taken"),
+            (HomeRefusal::TooSoon, "too_soon"),
         ] {
             assert_eq!(serde_json::to_value(r).unwrap(), wire);
         }

@@ -405,6 +405,8 @@ pub struct GameWorld {
     /// Each vehicle's own speed, metres a second, by its item id (data/vehicles/kits.ron): what a
     /// move declared as driving may go at, when faster than on foot.
     pub vehicle_speeds: HashMap<String, f32>,
+    /// Which homes are lived in, as everyone is told it (home_plots.rs). Never saved.
+    pub lived_in: super::home_plots::LivedIn,
     /// Who is in view of whom (game_interest.rs): a player's moves go to the players in view of
     /// them, not to every socket. Never saved.
     pub interest: super::game_interest::Interest,
@@ -659,6 +661,7 @@ impl GameWorld {
             transit: Vec::new(),
             tracks: Vec::new(),
             vehicle_speeds: super::move_check::vehicle_speeds(std::path::Path::new("data")),
+            lived_in: Default::default(),
             interest: Default::default(),
             pieces: Default::default(),
             // Before the ship, whose load counts each start's plots (increment 6).

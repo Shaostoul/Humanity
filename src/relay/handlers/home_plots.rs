@@ -11,7 +11,8 @@
 //!     world forgets its figure, and its own game is told it left (`leave_world_for_erase`);
 //!   - the one dispatch relay.rs makes for every game-admin message (`handle_game_admin`);
 //!   - where you live on this ship, and choosing a home while you have none (`handle_home`,
-//!     ship homes increment 6: `game_home_request` and `game_choose_home`, answered `game_home`).
+//!     ship homes increment 6: `game_home_request` and `game_choose_home`, answered `game_home`);
+//!   - moving that home to another plot (`move_house`, `game_move_home`, answered the same way).
 //!
 //! Its own file because msg_handlers.rs is held to a line budget (tests/file_size_ratchet.rs).
 
@@ -20,10 +21,12 @@ use crate::relay::handlers::msg_handlers::{
     despawn_player_now, handle_game_ban, handle_game_banned_list, handle_game_unban, is_game_admin, perception_rate_allows,
     send_game_private,
 };
-use crate::relay::handlers::shared_build::{came_down_note, take_down_plot};
+use crate::relay::handlers::shared_build::{came_down_note, pieces_moved, take_down_plot};
 use crate::relay::relay::RelayState;
-use crate::relay::storage::Storage;
-use humanity_ship::starts::{refusal_words, HeldHome, HomeAnswer, HomeRefusal, Start, StartOffer, CHOOSE_HOME};
+use crate::relay::storage::{now_millis, wait_left_ms, PlotMove, Storage};
+use humanity_ship::build_frames::plot_frame_id;
+use humanity_ship::home_cells::{plain_address, PlotKey};
+use humanity_ship::starts::{refusal_words, HeldHome, HomeAnswer, HomeRefusal, Start, StartOffer, CHOOSE_HOME, MOVE_HOME};
 use std::sync::Arc;
 
 /// True when this join was refused before anything is spawned, sent privately as
@@ -201,8 +204,8 @@ pub async fn handle_game_admin(state: &Arc<RelayState>, my_key: &str, kind: &str
 
 /// Admin gives back a plot on the ship (increment 1b): the in-app control for the plot table
 /// (Server Settings > ADMIN > Homes on the ship, src/gui/pages/game_admin.rs; GUI-first,
-/// CLAUDE.md). `target` is either the id of a plot of this ship ("r0-32-0") or the public key of
-/// the player who holds one, as for a game ban. A plot id is what an admin can still name
+/// CLAUDE.md). `target` is either a home's address ("1 Street 17"; its id "r0-32-0" does too) or the public key of
+/// the player who holds one, as for a game ban. An address is what an admin can still name
 /// when the holder's key is gone from every list (the third review: an erased account, whose
 /// plot nothing in the app could free). The next player who joins without a plot claims it.
 ///
@@ -227,9 +230,12 @@ pub async fn handle_game_release_plot(state: &Arc<RelayState>, my_key: &str, raw
     }
     let target = raw.get("target").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
     if target.is_empty() {
-        send_game_private(state, my_key, &reply("No plot id or player public key given.".into(), false)).await;
+        send_game_private(state, my_key, &reply("No address or player public key given.".into(), false)).await;
         return;
     }
+    // An address is the plot that stands there. Never in the log beside a key, either of them.
+    let target = PlotKey::named(&target).map_or(target, |k| k.to_string());
+    let address = plain_address(&target);
     // Shortened for the reply by characters, not bytes: the field is typed by a person.
     let short = if target.chars().count() > 16 { format!("{}...", target.chars().take(16).collect::<String>()) } else { target.clone() };
     let msg = {
@@ -238,16 +244,16 @@ pub async fn handle_game_release_plot(state: &Arc<RelayState>, my_key: &str, raw
         if world.ship_plots.plot(&target).is_some() {
             // A plot of this ship, by its id: whoever holds it.
             match state.db.plot_holder(&ship, &target) {
-                Ok(None) => reply(format!("Nobody holds plot {target}."), true),
+                Ok(None) => reply(format!("Nobody lives at {address}."), true),
                 Ok(Some(holder)) if world.plot_holder_in_world(&holder) => reply(
-                    format!("The player who holds plot {target} is in the world now, and their home stands on it. Release it once they have left."),
+                    format!("The player who lives at {address} is in the world now, and their home stands there. Release it once they have left."),
                     false,
                 ),
                 Ok(Some(_)) => match state.db.release_plot_by_id(&ship, &target) {
                     Ok(_) => {
                         tracing::info!("Game: an admin released plot {}", target);
                         let note = came_down_note(take_down_plot(state, &mut world, &state.db, &target));
-                        reply(format!("Released plot {target}. The next player to join without a plot gets it.{note}"), true)
+                        reply(format!("Released the home at {address}. A player without one can have it now.{note}"), true)
                     }
                     Err(e) => {
                         tracing::error!("Game: releasing plot {}: {e}", target);
@@ -260,15 +266,15 @@ pub async fn handle_game_release_plot(state: &Arc<RelayState>, my_key: &str, raw
                 }
             }
         } else if world.plot_holder_in_world(&plot_owner_id(&target)) {
-            reply(format!("{short} is in the world now, and their home stands on that plot. Release it once they have left."), false)
+            reply(format!("{short} is in the world now, and their home stands there. Release it once they have left."), false)
         } else {
             match world.release_home(&state.db, &target) {
                 Ok(Some(plot)) => {
                     tracing::info!("Game: an admin released plot {}", plot);
                     let note = came_down_note(take_down_plot(state, &mut world, &state.db, &plot));
-                    reply(format!("Released plot {plot}, held by {short}. The next player to join without a plot gets it.{note}"), true)
+                    reply(format!("Released the home at {}, held by {short}. A player without one can have it now.{note}", plain_address(&plot)), true)
                 }
-                Ok(None) => reply(format!("{short} holds no plot on this ship."), true),
+                Ok(None) => reply(format!("{short} has no home on this ship."), true),
                 Err(e) => {
                     tracing::error!("Game: releasing {}'s plot failed: {e}", target);
                     reply("Could not release the plot (a storage error; see the relay log).".into(), false)
@@ -281,15 +287,17 @@ pub async fn handle_game_release_plot(state: &Arc<RelayState>, my_key: &str, raw
 
 // ── Where you live (ship homes increment 6) ──────────────────────────────────────────────────
 
-/// `game_home_request` (where do I live on this ship, and what is free?) and `game_choose_home`
-/// {start} (give me a home of this kind, while I hold none here), both answered with `game_home`
+/// `game_home_request` (where do I live on this ship, and what is free?), `game_choose_home`
+/// {start} (give me a home of this kind, while I hold none here) and `game_move_home` {plot} (my
+/// home is to be there, `move_house`), all answered with `game_home`
 /// (crates/humanity-ship/src/starts.rs `HomeAnswer`) to the asker alone (docs/design/ship-homes-increment-6-plan.md
 /// section 3.5). The answer names only the asker's own plot and counts of free plots per start:
-/// nobody is told who lives where (plan 3.11). Nothing new is stored: a choice is the claim the
+/// nobody is told who lives where (plan 3.11). With `"ring": 0` in the message the answer has that ring's
+/// map too, which homes on it are free (`RingMap`). Nothing new is stored: a choice is the claim the
 /// join makes, the existing `game_plots` row. A guest in the world who chooses is answered
 /// `chose: true`; their game steps out and joins again, and that welcome gives the plot.
 ///
-/// A choice from an account erased here, or from someone banned from the game world, is refused
+/// A choice or a move from an account erased here, or from someone banned from the game world, is refused
 /// the way their join would be (`game_join_denied`), so neither can hold a plot from outside the
 /// world that the join would never have given them.
 pub async fn handle_home(state: &Arc<RelayState>, my_key: &str, kind: &str, raw: &serde_json::Value) {
@@ -305,6 +313,8 @@ pub(crate) enum HomeAsk<'a> {
     Where,
     /// `game_choose_home` with its `start` (None: none, or not a start id).
     Choose(Option<&'a str>),
+    /// `game_move_home` with its `plot` (None: none, or not a home's id).
+    Move(Option<&'a str>),
 }
 
 /// `handle_home`'s answer, None when another message went instead (an erased or banned asker's
@@ -316,9 +326,12 @@ pub(crate) enum HomeAsk<'a> {
 pub(crate) async fn home_answer(state: &Arc<RelayState>, my_key: &str, kind: &str, raw: &serde_json::Value) -> Option<HomeAnswer> {
     let ask = if kind == CHOOSE_HOME {
         HomeAsk::Choose(raw.get("start").and_then(|v| v.as_str()).filter(|s| humanity_ship::starts::is_start_id(s)))
+    } else if kind == MOVE_HOME {
+        HomeAsk::Move(raw.get("plot").and_then(|v| v.as_str()))
     } else {
         HomeAsk::Where
     };
+    let ring = raw.get("ring").and_then(|v| v.as_u64());
     if !perception_rate_allows(state, my_key, "home") {
         // A client asking faster than the limit: not worth a log line at the usual level.
         tracing::debug!("Game: home asked again within the limit (refused/again)");
@@ -327,11 +340,14 @@ pub(crate) async fn home_answer(state: &Arc<RelayState>, my_key: &str, kind: &st
     }
     let answer = match ask {
         HomeAsk::Where => {
+            if ring.is_some() && state.game_world.read().await.lived_in.due() {
+                refresh_lived_in(&mut *state.game_world.write().await, &state.db);
+            }
             let world = state.game_world.read().await;
-            answer_home(&world, &state.db, my_key, ask)
+            with_map(&world, ring, answer_home(&world, &state.db, my_key, ask))
         }
-        HomeAsk::Choose(_) => {
-            let world = state.game_world.write().await;
+        HomeAsk::Choose(_) | HomeAsk::Move(_) => {
+            let mut world = state.game_world.write().await;
             // An erase records before it takes this lock (sign_ups.rs), as for the join.
             if !my_key.starts_with("bot_") && state.db.erased_account_remembered(my_key) {
                 drop(world);
@@ -345,9 +361,18 @@ pub(crate) async fn home_answer(state: &Arc<RelayState>, my_key: &str, kind: &st
                 send_game_private(state, my_key, &denied).await;
                 return None;
             }
-            answer_home(&world, &state.db, my_key, ask)
+            refresh_lived_in(&mut world, &state.db);
+            let answer = match ask {
+                HomeAsk::Move(to) => move_house(state, &mut world, my_key, to),
+                _ => answer_home(&world, &state.db, my_key, ask),
+            };
+            with_map(&world, ring, answer)
         }
     };
+    if matches!(ask, HomeAsk::Move(_)) {
+        // Nor which plots: that a home moved, or why not.
+        tracing::info!("Game: home moved ({})", answer.refused.map_or_else(|| "done".to_string(), |r| format!("refused/{}", refusal_name(r))));
+    }
     if matches!(ask, HomeAsk::Choose(_)) {
         // Never a key, never a plot id: which kind of home was chosen, or why not (plan 3.11).
         match (answer.chose, answer.refused) {
@@ -394,7 +419,116 @@ fn game_ban_denial(state: &Arc<RelayState>, my_key: &str) -> Option<serde_json::
 /// A refusal that says nothing of a home or the starts (`again`, `no_ship`): only why, in
 /// `refusal_words`' sentence. `any` is any start (neither sentence reads it).
 fn refused_alone(r: HomeRefusal, any: &Start) -> HomeAnswer {
-    HomeAnswer { plot: None, starts: Vec::new(), chose: false, refused: Some(r), message: refusal_words(r, any, None, &[]) }
+    HomeAnswer { refused: Some(r), message: refusal_words(r, any, None, &[]), ..Default::default() }
+}
+
+/// MOVING HOUSE (docs/design/ship-homes-and-logistics.md 10.3; the operator, 2026-12-23: "each player once per
+/// minute change where they're located"). The home this person holds goes to the plot `to`, with every
+/// building piece on it, and the old plot is free: in one step of the table (`Storage::move_plot`), so two
+/// households asking for one plot at once never both get it. Refused, with nothing changed: no home like
+/// theirs has that name; their last move was less than the server's wait ago
+/// (data/ship/shared_world.ron `homes.move_wait_s`), asked before the next so that a person waiting cannot
+/// find out by asking who moved in where; somebody lives there. Their figure stays where it
+/// stands. The answer goes to the asker alone, and nobody is told who moved where.
+///
+/// SOMEBODY WITH NO HOME HERE, a guest on a ship that was full, is given the plot they name instead, the claim
+/// a join makes of the first free one (`chose`, as for `game_choose_home`): a map with a free home on it
+/// has something for whoever has none.
+fn move_house(state: &RelayState, world: &mut GameWorld, my_key: &str, to: Option<&str>) -> HomeAnswer {
+    let now = answer_home(world, &state.db, my_key, HomeAsk::Where);
+    if now.refused.is_some() {
+        return now;
+    }
+    let default = world.starts.default_start().clone();
+    let refuse = |now: HomeAnswer, r: HomeRefusal| HomeAnswer { refused: Some(r), message: refusal_words(r, &default, None, &[]), ..now };
+    // A home like the one they hold, or with none, of a kind a person may choose here.
+    let fits = |kind: &str| match &now.plot {
+        Some(held) => held.kind == kind,
+        None => world.starts.starts.iter().any(|s| s.offered && !s.dev && s.plot_kind == kind),
+    };
+    let Some(plot) = to.and_then(|id| world.ship_plots.plot(id)).filter(|p| fits(&p.kind)).cloned() else {
+        return refuse(now, HomeRefusal::NotAHome);
+    };
+    let (ship, owner) = (world.ship_plots.ship_id.clone(), plot_owner_id(my_key));
+    if now.plot.is_none() {
+        let all: Vec<&str> = world.ship_plots.plots.iter().map(|p| p.id.as_str()).collect();
+        return match state.db.claim_plot(&ship, &owner, &all, &[plot.id.as_str()]) {
+            Ok(Some(_)) => HomeAnswer { chose: true, moved: true, ..answer_home(world, &state.db, my_key, HomeAsk::Where) },
+            Ok(None) => refuse(now, HomeRefusal::Taken),
+            Err(e) => {
+                tracing::warn!("Game: could not claim a home picked on the map: {e}");
+                refused_alone(HomeRefusal::Again, &default)
+            }
+        };
+    }
+    match state.db.move_plot(&ship, &owner, &plot.id, plot_frame_id, now_millis() as i64, move_wait_ms(world)) {
+        Ok(PlotMove::Moved { from }) => {
+            pieces_moved(state, world, &from, &plot.id);
+            if let Some(entity) = world.find_player_entity(my_key) {
+                world.moves_on_house_gone(entity);
+                world.set_home_plot(entity, Some(&plot));
+            }
+            HomeAnswer { moved: true, ..answer_home(world, &state.db, my_key, HomeAsk::Where) }
+        }
+        // Not under this lock: the row was read a moment ago.
+        Ok(PlotMove::NoHome) => refused_alone(HomeRefusal::Again, &default),
+        Ok(PlotMove::Taken) => refuse(now, HomeRefusal::Taken),
+        Ok(PlotMove::TooSoon { left_ms }) => {
+            let s = whole_seconds(left_ms);
+            let mut a = refuse(now, HomeRefusal::TooSoon);
+            a.message = format!("{} You can move again in {s} {}.", a.message, if s == 1 { "second" } else { "seconds" });
+            HomeAnswer { wait_s: Some(s), ..a }
+        }
+        Err(e) => {
+            tracing::warn!("Game: could not move a home on the ship: {e}");
+            refused_alone(HomeRefusal::Again, &default)
+        }
+    }
+}
+
+/// How long the server makes someone wait between two moves.
+fn move_wait_ms(world: &GameWorld) -> i64 {
+    (world.rules.homes.move_wait_s * 1000.0) as i64
+}
+
+/// `ms` in whole seconds, never fewer than are left.
+fn whole_seconds(ms: i64) -> u32 {
+    ((ms + 999) / 1000) as u32
+}
+
+/// Which homes of the ship are lived in, as everyone is told it: read anew only every so often
+/// (data/ship/shared_world.ron `homes.shown_every_s`), every change together, so that nobody can tell who
+/// moved in where by watching for the moment a home is taken.
+#[derive(Debug, Default)]
+pub struct LivedIn {
+    /// Relay seconds; before it the list stays as it is.
+    until_s: f64,
+    plots: std::collections::HashSet<String>,
+}
+
+impl LivedIn {
+    fn due(&self) -> bool {
+        crate::relay::handlers::move_check::relay_now_s() >= self.until_s
+    }
+}
+
+/// `answer` with the map of ring `ring` in it, when one was asked for and the ship has it: the homes lived in as
+/// everyone is told it, and the asker's own.
+fn with_map(world: &GameWorld, ring: Option<u64>, mut answer: HomeAnswer) -> HomeAnswer {
+    let map = ring.and_then(|r| world.ship_plots.rings.iter().find(|m| m.ring == r)).filter(|_| answer.refused != Some(HomeRefusal::Again));
+    answer.map = map.map(|m| m.lived_in(world.lived_in.plots.iter().map(String::as_str).chain(answer.plot.as_ref().map(|p| p.id.as_str()))));
+    answer
+}
+
+fn refresh_lived_in(world: &mut GameWorld, db: &Storage) {
+    if !world.lived_in.due() {
+        return;
+    }
+    let now = crate::relay::handlers::move_check::relay_now_s();
+    match db.held_plots(&world.ship_plots.ship_id) {
+        Ok(plots) => world.lived_in = LivedIn { until_s: now + f64::from(world.rules.homes.shown_every_s), plots },
+        Err(e) => tracing::warn!("Game: could not read which homes on the ship are lived in: {e}"),
+    }
 }
 
 /// The answer, from the world and the plot table (`home_answer` holds the lock and has checked
@@ -408,8 +542,15 @@ pub(crate) fn answer_home(world: &GameWorld, db: &Storage, my_key: &str, ask: Ho
     let owner = plot_owner_id(my_key);
     // Their own plot, when it is still a plot of this ship (a row whose plot left the ship file
     // is no home: the next claim lets it go, `Storage::claim_plot`).
-    let held = match db.held_by(&sp.ship_id, &owner) {
-        Ok(h) => h.and_then(|id| sp.plot(&id)).map(|p| HeldHome { id: p.id.clone(), kind: p.kind.clone(), start: start_of_kind(starts, &p.kind) }),
+    let home_on = |id: &str| sp.plot(id).map(|p| HeldHome { id: p.id.clone(), kind: p.kind.clone(), start: start_of_kind(starts, &p.kind) });
+    let (held, wait_s) = match db.held_since(&sp.ship_id, &owner) {
+        Ok(Some((id, since))) => {
+            let left_ms = wait_left_ms(since, now_millis() as i64, move_wait_ms(world));
+            let held = home_on(&id);
+            let wait_s = (held.is_some() && left_ms > 0).then(|| whole_seconds(left_ms));
+            (held, wait_s)
+        }
+        Ok(None) => (None, None),
         Err(e) => {
             tracing::warn!("Game: could not read a home on the ship: {e}");
             return refused_alone(HomeRefusal::Again, starts.default_start());
@@ -422,11 +563,12 @@ pub(crate) fn answer_home(world: &GameWorld, db: &Storage, my_key: &str, ask: Ho
         starts.starts.iter().filter(|s| !s.dev).map(|s| StartOffer::of(s, if s.offered { world.free_of_kind(db, &s.plot_kind) } else { 0 })).collect()
     };
     let answer = |plot: Option<HeldHome>, starts: Vec<StartOffer>, refused: Option<HomeRefusal>, message: String| HomeAnswer {
-        chose: false,
         plot,
         starts,
+        wait_s,
         refused,
         message,
+        ..Default::default()
     };
     let HomeAsk::Choose(asked) = ask else { return answer(held, offers(world), None, String::new()) };
 
@@ -452,7 +594,7 @@ pub(crate) fn answer_home(world: &GameWorld, db: &Storage, my_key: &str, ask: Ho
     let all: Vec<&str> = sp.plots.iter().map(|p| p.id.as_str()).collect();
     match db.claim_plot(&sp.ship_id, &owner, &all, &world.plot_ids_of_kind(&start.plot_kind)) {
         Ok(Some(id)) => {
-            let plot = sp.plot(&id).map(|p| HeldHome { id: p.id.clone(), kind: p.kind.clone(), start: start_of_kind(starts, &p.kind) });
+            let plot = home_on(&id);
             let chose = plot.is_some();
             HomeAnswer { chose, ..answer(plot, offers(world), None, String::new()) }
         }
@@ -562,7 +704,7 @@ mod tests {
         assert_eq!(a.refused, Some(HomeRefusal::HoldsOne), "holding {} and asking for another cottage is refused holds_one", mine.id);
         assert!(!a.chose);
         assert_eq!(a.plot, Some(mine.clone()));
-        assert_eq!(a.message, format!("You already have a home on this ship: a cottage, {}. Moving to another kind of home comes in a later update.", mine.id));
+        assert_eq!(a.message, format!("You already have a home on this ship: a cottage, {}. Moving to another kind of home comes in a later update.", humanity_ship::home_cells::plain_address(&mine.id)));
         let a = ask(&state, &clock, ann, "game_choose_home", Some("homestead")).await;
         assert_eq!(a.refused, Some(HomeRefusal::HoldsOne), "nor another kind");
         assert_eq!(free_of(&a, SECOND_KIND), Some(cottages - 1), "nothing more was claimed");
@@ -614,8 +756,114 @@ mod tests {
         assert_eq!(ask(&state, &clock, ann, "game_home_request", None).await.refused, Some(HomeRefusal::NoShip));
     }
 
+    /// MOVING HOUSE (docs/design/ship-homes-and-logistics.md 10.3), asked of the server: Ann's home and the wall on
+    /// it go to the plot she names, her old plot is free, and the home her figure is said to have is the new
+    /// one, so she builds there at once. Refused in the plan's words, with nothing changed: too soon, with the
+    /// seconds; somebody lives there; no home of that name, a park's plot, another kind's. And a guest, who has
+    /// no home to move, gets the one they name while it is free, as their first.
+    #[tokio::test]
+    async fn moving_house_takes_the_home_and_what_stands_on_it() {
+        let (state, clock) = relay("move");
+        use crate::relay::handlers::game_state::SECOND_KIND;
+        let (ann, bo) = ("a11ce0", "b0b0b0");
+        let (ship, homes, park, cottage) = {
+            let w = state.game_world.read().await;
+            let ids = |kind: &str| w.plot_ids_of_kind(kind).iter().map(|s| s.to_string()).collect::<Vec<_>>();
+            (w.ship_plots.ship_id.clone(), ids("homestead"), "park-r23".to_string(), ids(SECOND_KIND)[0].clone())
+        };
+        let go = |key: &'static str, to: String| {
+            let (state, clock) = (state.clone(), clock.clone());
+            async move {
+                clock.advance(Duration::from_millis(250));
+                let raw = serde_json::json!({ "type": "game_move_home", "plot": to });
+                home_answer(&state, key, "game_move_home", &raw).await.expect("a game_home answer")
+            }
+        };
+        let long_ago = |key: &str| state.db.with_conn(|c| c.execute("UPDATE game_plots SET assigned_at = 0 WHERE owner_did = ?1", [plot_owner_id(key)])).unwrap();
+        let lives = |key: &str| state.db.held_by(&ship, &plot_owner_id(key)).unwrap();
+
+        // Cy has no home here: the one Cy names is Cy's, and a wait begins; Dee, asking for the same one, has none still.
+        assert_eq!(go("c1c1c1", park.clone()).await.refused, Some(HomeRefusal::NotAHome));
+        let a = go("c1c1c1", homes[6].clone()).await;
+        assert_eq!((a.chose, a.moved, a.refused, a.plot.map(|p| p.id), a.wait_s.is_some()), (true, true, None, Some(homes[6].clone()), true));
+        let a = go("dee0de", homes[6].clone()).await;
+        assert_eq!((a.chose, a.moved, a.refused, a.plot, lives("dee0de")), (false, false, Some(HomeRefusal::Taken), None, None));
+
+        // Ann and Bo live in the first two homes; Ann stands aboard with a wall on her plot.
+        let entity = {
+            let mut w = state.game_world.write().await;
+            let entity = w.spawn_player(ann, [0.0, 1.7, 0.0]);
+            let all: Vec<&str> = w.ship_plots.plots.iter().map(|p| p.id.as_str()).collect();
+            for (key, home) in [(ann, &homes[0]), (bo, &homes[1])] {
+                state.db.claim_plot(&ship, &plot_owner_id(key), &all, &[home.as_str()]).unwrap();
+            }
+            let plot = w.ship_plots.plot(&homes[0]).cloned();
+            w.set_home_plot(entity, plot.as_ref());
+            entity
+        };
+        crate::relay::handlers::shared_build::tests::stand_a_wall(&state, &homes[0], ann).await;
+
+        assert_eq!(go(ann, homes[1].clone()).await.refused, Some(HomeRefusal::TooSoon), "nor is she told that Bo's is lived in");
+        let a = go(ann, homes[4].clone()).await;
+        assert_eq!((a.refused, a.moved), (Some(HomeRefusal::TooSoon), false), "given her home a moment ago");
+        let s = a.wait_s.expect("how long is left");
+        assert!((55..=60).contains(&s) && a.message == format!("You moved house a moment ago. You can move again in {s} seconds."), "{a:?}");
+        long_ago(ann);
+        for (to, why) in [(homes[1].clone(), HomeRefusal::Taken), (homes[0].clone(), HomeRefusal::Taken), (park, HomeRefusal::NotAHome), (cottage, HomeRefusal::NotAHome), ("p1".into(), HomeRefusal::NotAHome)] {
+            let a = go(ann, to.clone()).await;
+            assert_eq!((a.refused, a.moved, a.plot.map(|p| p.id)), (Some(why), false, Some(homes[0].clone())), "asked for {to}");
+        }
+        assert_eq!(lives(ann).as_ref(), Some(&homes[0]), "and she lives where she did");
+
+        let a = go(ann, homes[4].clone()).await;
+        assert!(a.moved && a.refused.is_none(), "{a:?}");
+        assert_eq!((a.plot.map(|p| p.id), lives(ann)), (Some(homes[4].clone()), Some(homes[4].clone())));
+        {
+            let w = state.game_world.read().await;
+            let e = &w.entities[&entity];
+            assert_eq!((e.components["home_plot"]["id"].as_str(), e.position), (Some(homes[4].as_str()), [0.0, 1.7, 0.0]), "her figure's home is the new one, and she stands where she stood");
+            let on = |plot: &str| w.pieces.pieces_in(&plot_frame_id(plot)).iter().filter(|p| p.frame == plot_frame_id(plot)).count();
+            assert_eq!((on(&homes[0]), on(&homes[4])), (0, 1), "her wall went with her");
+        }
+        // Her old plot is free: Bo takes it.
+        long_ago(bo);
+        assert_eq!(ask(&state, &clock, bo, "game_home_request", None).await.wait_s, None, "he may move");
+        assert!(go(bo, homes[0].clone()).await.moved);
+        assert_eq!(go(ann, homes[5].clone()).await.refused, Some(HomeRefusal::TooSoon), "the wait starts again at each move");
+    }
+
+    /// The homes of the first ring that `key` is shown as lived in, in the ring's order.
+    async fn lived_in(state: &Arc<RelayState>, clock: &ManualClock, key: &str) -> Vec<String> {
+        clock.advance(Duration::from_millis(250));
+        let raw = serde_json::json!({ "type": "game_home_request", "ring": 0 });
+        let map = home_answer(state, key, "game_home_request", &raw).await.expect("a game_home answer").map.expect("the ring's map");
+        let at = |i: usize| PlotKey { ring: map.ring, row: i as u64 / map.cols, col: i as u64 % map.cols }.to_string();
+        map.kinds.bytes().enumerate().filter(|(_, k)| *k == humanity_ship::home_cells::TAKEN).map(|(i, _)| at(i)).collect()
+    }
+
+    /// WHICH HOMES ARE LIVED IN IS TOLD ANEW ONCE A MINUTE, all changes together: Ann moves in between, and Bo,
+    /// asking again and again, sees nothing change until the next telling. He always sees his own.
+    #[tokio::test]
+    async fn the_homes_lived_in_are_told_anew_only_once_a_minute() {
+        let (state, clock) = relay("lived_in");
+        let (ann, bo) = ("a11ce0", "b0b0b0");
+        let bos = ask(&state, &clock, bo, "game_choose_home", Some("homestead")).await.plot.expect("Bo's homestead").id;
+        let anns = ask(&state, &clock, ann, "game_choose_home", Some("homestead")).await.plot.expect("Ann's homestead").id;
+        for _ in 0..3 {
+            assert_eq!(lived_in(&state, &clock, bo).await, [bos.clone()], "nothing says that a home was just taken");
+        }
+        state.game_world.write().await.lived_in.until_s = 0.0;
+        let taken = lived_in(&state, &clock, bo).await;
+        assert!(taken.len() == 2 && taken.contains(&anns) && taken.contains(&bos), "the next telling has both: {taken:?}");
+        // A guest is shown the same homes, and nothing of whose they are.
+        assert_eq!(lived_in(&state, &clock, "c0c0a0").await, taken);
+        clock.advance(Duration::from_millis(250));
+        let raw = serde_json::json!({ "type": "game_home_request", "ring": 7 });
+        assert_eq!(home_answer(&state, bo, "game_home_request", &raw).await.unwrap().map, None, "the ship has no such ring");
+    }
+
     /// The answer about a home is the asker's alone: Bo, holding a homestead, asks where he lives
-    /// and is told his own plot and counts; nothing in the message names Ann's cottage (the hand-made
+    /// and is told his own plot, counts, and how long until he may move; nothing in the message names Ann's cottage (the hand-made
     /// second kind; her Cabin until 2026-12-18) or her key.
     #[tokio::test]
     async fn the_answer_names_only_the_askers_own_home() {
@@ -624,13 +872,14 @@ mod tests {
         let annes = ask(&state, &clock, ann, "game_choose_home", Some(crate::relay::handlers::game_state::SECOND_KIND)).await.plot.expect("Ann's cottage");
         let bos = ask(&state, &clock, bo, "game_choose_home", Some("homestead")).await.plot.expect("Bo's homestead");
         let a = ask(&state, &clock, bo, "game_home_request", None).await;
-        assert_eq!(a.plot, Some(bos));
+        assert_eq!(a.plot.as_ref(), Some(&bos));
         let text = a.to_message().to_string();
         assert!(!text.contains(&format!("\"{}\"", annes.id)), "Bo's answer names Ann's plot: {text}");
         assert!(!text.contains(ann) && !text.contains(&plot_owner_id(ann)), "Bo's answer names Ann: {text}");
         let msg = a.to_message();
         let mut fields: Vec<&str> = msg.as_object().unwrap().keys().map(|k| k.as_str()).collect();
         fields.sort_unstable();
-        assert_eq!(fields, ["plot", "starts", "type"], "only the asker's plot and the starts");
+        assert_eq!(fields, ["plot", "starts", "type", "wait_s"], "only the asker's plot, the starts, and that he was given his home a moment ago");
+        assert!(a.wait_s.is_some_and(|s| (55..=60).contains(&s)), "{:?}", a.wait_s);
     }
 }

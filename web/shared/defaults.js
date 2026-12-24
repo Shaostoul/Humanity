@@ -71,6 +71,7 @@
     // Accessibility
     'reduce-motion': false,
     'no-rgb': false,
+    'press-once': false,
     'high-contrast': false,
     'colorblind': 'none',
     'focus-ring': false,

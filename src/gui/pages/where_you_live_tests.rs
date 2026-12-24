@@ -76,9 +76,7 @@ pub(crate) fn guest_answer(starts: &Starts) -> HomeAnswer {
         plot: None,
         // As a server answers: never a draft for developers (src/relay/handlers/home_plots.rs).
         starts: starts.starts.iter().filter(|s| !s.dev).map(|s| StartOffer::of(s, free(&s.id))).collect(),
-        chose: false,
-        refused: None,
-        message: String::new(),
+        ..Default::default()
     }
 }
 

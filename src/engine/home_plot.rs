@@ -972,7 +972,7 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
 /// not arm the autosave), which carries what the home holds and republishes the save's frame
 /// (`follow_home_box`); then the animals and plants go with their machines, and the editor's
 /// undo history starts again from the moved home (`history_after_move`).
-fn move_home(state: &mut EngineState, ship: ShipStructure) {
+pub(crate) fn move_home(state: &mut EngineState, ship: ShipStructure) {
     // Where the machines stood before the move, to carry what was placed around them.
     let before = crate::engine::home_meshes::current_placements(state).unwrap_or_default();
     state.gui_state.build.construction_zone = ship.home_zone_index();

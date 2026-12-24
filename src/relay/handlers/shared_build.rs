@@ -765,6 +765,26 @@ pub fn take_down_plot(state: &RelayState, world: &mut GameWorld, db: &Storage, p
     take_down_frame(state, world, db, &plot_frame_id(plot))
 }
 
+/// A home moved from the plot `from` to the plot `to`, and its pieces with it (their rows already have,
+/// `Storage::move_plot`): the relay's copies change frame, and every player with either in view is sent its
+/// new list.
+pub fn pieces_moved(state: &RelayState, world: &mut GameWorld, from: &str, to: &str) {
+    let (from, to) = (plot_frame_id(from), plot_frame_id(to));
+    let Some(old) = world.pieces.by_frame.get_mut(&from).filter(|f| !f.pieces.is_empty()) else { return };
+    let mut moved = std::mem::take(&mut old.pieces);
+    let changes = moved.len() as u64;
+    old.seq += changes;
+    for p in moved.values_mut() {
+        p.frame = to.clone();
+    }
+    let new = world.pieces.by_frame.entry(to.clone()).or_default();
+    new.pieces.append(&mut moved);
+    new.seq += changes;
+    for frame in [&from, &to] {
+        resend_frame(state, &world.pieces, frame);
+    }
+}
+
 /// An account is being erased (home_plots.rs `leave_world_for_erase`, under the world's lock,
 /// before `Storage::delete_account`): the plot it held (`freed_plot`, given back in the same
 /// step) takes its pieces down with it, rows and all, and every piece the account built anywhere
@@ -1125,4 +1145,4 @@ async fn permit_check(state: &Arc<RelayState>, key: &str, raw: &serde_json::Valu
 
 #[cfg(test)]
 #[path = "shared_build_tests.rs"]
-mod tests;
+pub(super) mod tests;

@@ -254,10 +254,8 @@ fn a_home_chosen_as_a_guest_joins_again_to_take_it() {
     gui.player.save_slot = crate::gui::pages::where_you_live::server_slot(&gui).expect("an identity on a server");
     let answer = HomeAnswer {
         plot: Some(HeldHome { id: "r0-30-0".into(), kind: "homestead".into(), start: "homestead".into() }),
-        starts: Vec::new(),
         chose: true,
-        refused: None,
-        message: String::new(),
+        ..Default::default()
     };
     let taken = take_answer(&mut gui, answer.clone());
     let Some((slot, choice)) = taken else { panic!("a home chosen as a guest was not taken: {taken:?}") };

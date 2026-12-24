@@ -1552,6 +1552,13 @@
           </div>
           <input type="checkbox" class="hos-check" id="pref-no-rgb" data-on-change="savePref(); applyExtraA11yToggles();">
         </div>
+        <div class="setting-row">
+          <div class="setting-label">
+            <label for="pref-press-once" data-i18n="settings.press_once">Press once instead of holding</label>
+            <span data-i18n="settings.press_once_hint">For anyone who finds holding a key or a button hard: one press starts what you would hold, and another press stops it before it is done.</span>
+          </div>
+          <input type="checkbox" class="hos-check" id="pref-press-once" data-on-change="savePref();">
+        </div>
       </div>
 
       <h2 class="settings-group-title" data-i18n="settings.web.access.vision">Vision</h2>
@@ -2317,7 +2324,7 @@
 <script src="/pages/settings-account.js?v=2026122302"></script>
 <script src="/pages/settings-privacy.js?v=20261221"></script>
 <script src="/shared/chat-commands.js?v=1"></script>
-<script src="/shared/hold-confirm.js?v=2026122247"></script>
+<script src="/shared/hold-confirm.js?v=2026122341"></script>
 <!-- Files kept from messages: the encrypted copies the chat keeps of private files opened. -->
 <script src="/shared/kept-files.js?v=2"></script>
 <script src="/shared/notify-rules.js"></script>

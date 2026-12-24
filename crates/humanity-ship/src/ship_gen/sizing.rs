@@ -149,7 +149,7 @@ impl RingGrid {
 
     /// How many cross paths apart the tram's lines run: `trams.every_cross_paths`, or the largest
     /// number under it that divides the ring's blocks, so the lines stay evenly round.
-    fn tram_every(&self, rules: &GenRules) -> u64 {
+    pub fn tram_every(&self, rules: &GenRules) -> u64 {
         (1..=rules.trams.every_cross_paths).rev().find(|e| self.blocks % e == 0).unwrap_or(1)
     }
 
@@ -212,23 +212,36 @@ impl RingGrid {
     /// (`spread`); but the kind that stands `at_tram_stops` takes the stops' cells first
     /// (`stop_cells`), and of its evenly spread cells only as many stay as its share has left.
     pub fn cell_kind(&self, rules: &GenRules, row: u64, col: u64) -> Option<usize> {
-        let spread = self.spread(rules, row, col);
-        let Some(stair) = rules.shared_cells.iter().position(|c| c.at_tram_stops) else { return spread.map(|(k, _)| k) };
-        if spread.is_some_and(|(k, _)| k != stair) || (spread.is_none() && row % 2 == 1) {
-            return spread.map(|(k, _)| k);
+        self.cell_kinds(rules)(row, col)
+    }
+
+    /// `cell_kind` for whoever asks about many cells: the tram's stops are worked out once for them all.
+    pub fn cell_kinds<'a>(&'a self, rules: &'a GenRules) -> impl Fn(u64, u64) -> Option<usize> + 'a {
+        let stair = rules.shared_cells.iter().position(|c| c.at_tram_stops);
+        // The stops' cells, and which of the spread's own of that kind they stand on.
+        let over_stops = std::cell::OnceCell::<(Vec<(u64, u64)>, Vec<u64>)>::new();
+        move |row, col| {
+            let spread = self.spread(rules, row, col);
+            let Some(stair) = stair else { return spread.map(|(k, _)| k) };
+            if spread.is_some_and(|(k, _)| k != stair) || (spread.is_none() && row % 2 == 1) {
+                return spread.map(|(k, _)| k);
+            }
+            let nth = |turn: u64| self.of_kind(rules, stair, turn);
+            let (stops, met) = over_stops.get_or_init(|| {
+                let stops = self.stop_cells(rules);
+                let met = stops.iter().filter_map(|&(r, c)| self.spread(rules, r, c)).map(|(_, t)| nth(t)).collect();
+                (stops, met)
+            });
+            if stops.contains(&(row, col)) {
+                return Some(stair);
+            }
+            // One of the spread's own, not over a stop: which of those it is, and how many stay.
+            let (_, turn) = spread?;
+            let total = nth(self.shared);
+            let (keep, free) = (total - stops.len() as u64, total - met.len() as u64);
+            let i = nth(turn) - met.iter().filter(|&&m| m < nth(turn)).count() as u64;
+            ((i + 1) * keep / free > i * keep / free).then_some(stair)
         }
-        let stops = self.stop_cells(rules);
-        if stops.contains(&(row, col)) {
-            return Some(stair);
-        }
-        // One of the spread's own, not over a stop: which of those it is, and how many stay.
-        let (_, turn) = spread?;
-        let nth = |turn: u64| self.of_kind(rules, stair, turn);
-        let met: Vec<u64> = stops.iter().filter_map(|&(r, c)| self.spread(rules, r, c)).map(|(_, t)| nth(t)).collect();
-        let total = nth(self.shared);
-        let (keep, free) = (total - stops.len() as u64, total - met.len() as u64);
-        let i = nth(turn) - met.iter().filter(|&&m| m < nth(turn)).count() as u64;
-        ((i + 1) * keep / free > i * keep / free).then_some(stair)
     }
 
     /// How many of the first `turns` shared cells of the even spread are of kind `kind`.
