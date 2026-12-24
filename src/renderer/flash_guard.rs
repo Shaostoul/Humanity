@@ -93,8 +93,17 @@ impl FlashGuard {
     }
 }
 
-/// The screen's one guard, and when its clock started.
-static SCREEN: Mutex<Option<(Instant, FlashGuard)>> = Mutex::new(None);
+/// A screen's guard, and when its clock started.
+type Screen = Mutex<Option<(Instant, FlashGuard)>>;
+
+/// The screen's one guard.
+#[cfg(not(test))]
+static SCREEN: Screen = Mutex::new(None);
+#[cfg(test)]
+thread_local! {
+    // Each test has a screen of its own, or what one lets flash another would find refused.
+    static SCREEN: Screen = const { Mutex::new(None) };
+}
 
 /// May something on the screen flash now? Yes counts it (this file's header says what a no means); `still` is Reduce
 /// motion.
@@ -116,7 +125,14 @@ pub fn is_quiet() -> bool {
 }
 
 fn at_the_screen<T>(does: impl FnOnce(&mut FlashGuard, f64) -> T) -> T {
-    let mut screen = SCREEN.lock().unwrap_or_else(|e| e.into_inner());
+    #[cfg(not(test))]
+    return on(&SCREEN, does);
+    #[cfg(test)]
+    SCREEN.with(|screen| on(screen, does))
+}
+
+fn on<T>(screen: &Screen, does: impl FnOnce(&mut FlashGuard, f64) -> T) -> T {
+    let mut screen = screen.lock().unwrap_or_else(|e| e.into_inner());
     let (began, guard) = screen.get_or_insert_with(|| (Instant::now(), FlashGuard::new()));
     let now = began.elapsed().as_secs_f64();
     does(guard, now)

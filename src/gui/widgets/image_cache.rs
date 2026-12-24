@@ -737,6 +737,26 @@ mod route_tests {
         assert_eq!(strip_image_urls("/uploads/1_cat.jpg"), "", "a message of only a picture leaves nothing");
     }
 
+    /// A MOVING PICTURE STANDS STILL: a GIF that goes from white to black ten times a second is its first picture, and
+    /// nothing of it flashes. Whoever makes it move sends each picture through `media::flash_limit` first
+    /// (docs/design/visual-effects.md, section 4).
+    #[test]
+    fn a_moving_picture_is_its_first_and_stands_still() {
+        use image::codecs::gif::{GifEncoder, Repeat};
+        let mut gif = Vec::new();
+        {
+            let mut enc = GifEncoder::new(&mut gif);
+            enc.set_repeat(Repeat::Infinite).unwrap();
+            for v in [255_u8, 0] {
+                let picture = image::RgbaImage::from_pixel(6, 4, image::Rgba([v, v, v, 255]));
+                enc.encode_frame(image::Frame::from_parts(picture, 0, 0, image::Delay::from_numer_denom_ms(50, 1))).unwrap();
+            }
+        }
+        let (w, h, rgba) = super::decode_bytes(&gif, 1_000).unwrap();
+        assert_eq!((w, h, rgba.len()), (6, 4, 6 * 4 * 4), "one picture");
+        assert!(rgba.iter().all(|v| *v > 250), "the first");
+    }
+
     #[test]
     fn a_message_with_both_kinds_routes_each_picture_on_its_own() {
         let text = "look /uploads/cat.jpg and https://tracker.example/x.gif";

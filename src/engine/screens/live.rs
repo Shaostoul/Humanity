@@ -387,7 +387,7 @@ impl LiveProvider {
         // One line per socket opened: the rig reads this to prove a screen
         // with no server opened NONE.
         log::info!("[Screens] watch:{}: opening a viewer on {server}", self.stream);
-        self.viewer = Some(LiveViewer::start(&server, &self.stream));
+        self.viewer = Some(LiveViewer::start(&server, &self.stream, crate::media::flash_limit::for_live()));
         self.retry_at = None;
         // A new viewer starts from nothing: whatever the surface holds (the
         // last picture of the previous viewer, or its "offline" page) is

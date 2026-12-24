@@ -112,6 +112,12 @@ somebody in the shared world, and Attacks not Off in the server's gameplay rules
 alien-invasions.md, FEATURES.md, STATUS.md. Left: docs/admin/SELF-HOSTING.md (a section like the air drill's), docs/user/
 (where drills are explained), data/help/.
 
+### 2026-12-23, films and live streams never flash more than once in a second (visual-effects.md, section 4)
+
+What a person sees: a film that flashes quickly gets darker for a moment, on a wall screen, in the chat, on the Media page
+and on the Watch page, and plays on. Settings, Audio, Videos says why and what is not held yet (patterns inside a film). On the website a
+video that flashes is darker until it is calm, and a GIF that flashes stands still. The help pages on videos and on accessibility want a sentence each.
+
 ### 2026-12-23, every visual effect is a text file, and the game plays them (visual-effects.md)
 
 This takes the place of the entry on the row of particle effects: the guide that one said to wait with is written, and its
@@ -129,7 +135,10 @@ In Developer mode only, the first street outside the home has a row with a stand
 as it is and strong. Each sign gives the effect's name, how many particles it has and what it costs a frame. E at a stand
 opens a panel that changes the effect while it runs, with Save (into its file, notes kept), Put back, "Try it on me" and "Change
 these particles". Two portals stand on the street. The Dev page has a card that shows or hides the row, stops it, and takes you
-to any effect.
+to any effect. The effect you look at goes off first. The street holds 37 effects; as soon as there are more (six are on their
+way for the alien invasions), the row comes in parts: the first stand by the gate, "More effects", shows the next one with the
+use key, and so does **Show the next part** on the Dev page's card. The help page on the row says "every effect in the game at
+once" and needs a sentence on that then.
 
 New for modders, all read again while the game runs: `data/effects/` (one file an effect; its README says what every line means),
 `data/effects/pictures/`, `data/effects_when.ron` (what starts which effect), `data/looks.ron`, `data/gui/effect_levels.json`,
