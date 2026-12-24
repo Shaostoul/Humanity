@@ -286,15 +286,15 @@ fn own_plot<'a>(state: &'a EngineState) -> Option<&'a Plot> {
 }
 
 /// Each plot's plans, by plot id (`GardenPlan::for_plot`): the garden its kind's recipe dealt it
-/// (data/homes/variety/<kind>.ron, `home_variety::plot_looks`, dealt over the ship's plots of that
-/// kind), else its kind's by default, and its greenhouses', its grass's and its run's; a plot whose kind
+/// (data/homes/variety/<kind>.ron, the model home it is by `home_variety::model_of`), else its kind's by default, and its greenhouses', its grass's and its run's; a plot whose kind
 /// has none has none, and a plan whose room the design standing there does not have is left out. The
 /// player's own plot has none of the greenhouses': they hold their own machines and crops. And
 /// each shared place's that a plan names (`GardenPlan::place`), by `PLACE` and its zone id. Reads
 /// the recipes and plans from disk, so it is asked when the plots change (`prepare_planted`), never
 /// every frame.
 pub fn plot_plans(ship: &ShipStructure, data_dir: &std::path::Path) -> SitePlans {
-    let looks = looks_of_plots(data_dir, &ship.id, ship.plots.iter().map(|p| (p.id.as_str(), p.kind.as_str())));
+    let standing = ship.standing_plots();
+    let looks = looks_of_plots(data_dir, &ship.id, standing.iter().map(|p| (p.id.as_str(), p.kind.as_str())));
     // What each design's plots are dealt, read once a garden.
     let mut dealt: BTreeMap<(&str, Option<&str>), Vec<(String, GardenPlan)>> = BTreeMap::new();
     let mut out = SitePlans::new();
@@ -1673,15 +1673,11 @@ mod tests {
     }
 
     /// EACH PLOT DRAWS THE GARDEN IT WAS DEALT (2026-12-20, home-grid.md 13.6 rung 3). On the
-    /// shipped ship with the home on r0-32-0, the homestead's recipe (data/homes/variety/homestead.ron)
-    /// deals every homestead plot of the ring a garden, each offered garden to as many plots as its weight says
-    /// to the nearest plot, and the homesteads that stand here draw theirs (a copied home's is
-    /// engine/plot_copies.rs's); the park and the commons, with no recipe,
+    /// shipped ship with the home on r0-32-0, each homestead that stands here draws the garden of the model
+    /// home its plot is (data/homes/variety/homestead.ron; a copied home's is
+    /// engine/plot_copies.rs's), and every garden the recipe offers is some plot's; the park and the commons, with no recipe,
     /// keep their default plans; and from the middle of each homestead that stands, the near garden drawn
     /// there is the one it was dealt (the player's own plot given as `own`).
-    ///
-    /// Seen red 2026-12-21 with every plot dealt the recipe's first option: "kitchen_garden is dealt
-    /// to 12 of the 12 homesteads; its weight says 6".
     #[test]
     fn each_plot_draws_the_garden_it_was_dealt() {
         let ship = ship_on_p1();
@@ -1690,12 +1686,10 @@ mod tests {
         let recipe = humanity_ship::home_variety::Recipe::load(&data(), "homestead").expect("data/homes/variety/homestead.ron");
         let offered = &recipe.choices.iter().find(|c| c.choice == GARDEN_CHOICE).expect("the homestead's garden choice").options;
         let homesteads: Vec<&Plot> = ship.plots.iter().filter(|p| p.kind == "homestead").collect();
-        let shares = humanity_ship::home_variety::shares(offered, homesteads.len());
-        // Dealt over every homestead of the ring; drawn on those that stand (`ShipStructure::standing_plots`).
         let looks = looks_of_plots(&data(), &ship.id, ship.plots.iter().map(|p| (p.id.as_str(), p.kind.as_str())));
-        for (o, want) in offered.iter().zip(shares) {
-            let got = homesteads.iter().filter(|p| looks.get(&p.id).and_then(|l| l.pick(GARDEN_CHOICE)) == Some(o.pick.as_str())).count();
-            assert_eq!(got, want, "{} is dealt to {got} of the {} homesteads; its weight says {want}", o.pick, homesteads.len());
+        let dealt = |p: &Plot| looks.get(&p.id).and_then(|l| l.pick(GARDEN_CHOICE)).map(str::to_string);
+        for o in offered {
+            assert!(homesteads.iter().any(|p| dealt(p).as_ref() == Some(&o.pick)), "no homestead of the ship's has the {}", o.pick);
         }
         for p in ship.plots.iter().filter(|p| p.kind != "homestead") {
             if let Some((default, _)) = GardenPlan::for_design(&data(), &p.kind) {
@@ -1716,9 +1710,10 @@ mod tests {
             let mut out = Vec::new();
             draws(&ship, &plans, own, mid, false, &slots, &mut out);
             let here: Vec<usize> = out.iter().filter(|o| o.position == Vec3::new(p.origin.0, p.origin.1, p.origin.2)).map(|o| o.mesh).collect();
-            let dealt = garden_of(&p.id).expect("every homestead plot is dealt a garden");
-            let want = 100 + at_offer(dealt).expect("it was dealt an offered garden");
-            assert_eq!(here, vec![want], "{} draws {here:?}; the garden it was dealt, {dealt}, is {want}", p.id);
+            let has = garden_of(&p.id).expect("every homestead plot is dealt a garden");
+            assert_eq!(dealt(p).as_ref(), Some(has), "{} has the garden of its model", p.id);
+            let want = 100 + at_offer(has).expect("it was dealt an offered garden");
+            assert_eq!(here, vec![want], "{} draws {here:?}; the garden it was dealt, {has}, is {want}", p.id);
             // The neighbours' greenhouses grow too; the player's own hold their own machines.
             let glass = plans[&p.id].iter().filter(|(plan, _)| plan.starts_with("under_glass_")).count();
             assert_eq!(glass, if own.is_some() { 0 } else { 4 }, "{}'s plans are {:?}", p.id, plans[&p.id]);

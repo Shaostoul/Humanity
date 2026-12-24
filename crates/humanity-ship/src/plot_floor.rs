@@ -15,14 +15,14 @@
 //! (`ring_plots`) end with the last drawn home: the head says how wide they are and holds the whole look
 //! they are drawn in (data/ship/looks.ron), so the two are one paving.
 //!
-//! WHAT EACH CELL IS DEALT. A home's cell its garden, by the same recipe and the same hash as the
-//! drawn plots (`home_variety::plot_looks`), under the name `<ring>-cell-<row>-<column>`; a park or commons
-//! its own design. The drawn plots keep the deal they have: these are dealt apart from them.
+//! WHAT EACH CELL SHOWS. A home's cell the model home its plot is (`home_variety::model_of`, by the plot's own
+//! name), the same as stands there when it stands whole; a park or commons its own design.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use crate::drums::FarPlots;
-use crate::home_variety::{plot_looks, seed_of, Recipe, GARDEN_CHOICE};
+use crate::home_cells::PlotKey;
+use crate::home_variety::{model_of, seed_of};
 use crate::ring_plots::{CellDesign, PLOT_KIND, VERGE_M};
 use crate::ship_gen::sizing::RingGrid;
 use crate::ship_gen::{CellKind, GenRules};
@@ -34,8 +34,9 @@ pub const HEAD: usize = 17;
 /// The most pictures the shader's one array holds: 256 layers (WebGPU's own limit), three a picture.
 pub const MOST_PICTURES: usize = 85;
 
-/// A garden picture's name: the design's kind and the garden plan on it (None: bare).
-pub type Picture = (String, Option<String>);
+/// A picture's name: the design's kind and which of the kind's model homes it is (`home_variety::models`; None:
+/// the kind has no recipe, so its one design).
+pub type Picture = (String, Option<usize>);
 
 /// The table. Its numbers count into a list of pictures shared by every ring of the ship.
 #[derive(Debug, Clone, PartialEq)]
@@ -48,16 +49,15 @@ pub struct PlotFloor {
 /// What a ring's cells are dealt from.
 pub struct Deal<'a> {
     pub rules: &'a GenRules,
-    /// The ship's id and this ring's, so every ring is dealt its own.
+    /// The ship's id, and this ring's number, counted from the bow (`PlotKey::ring`).
     pub ship: &'a str,
-    pub ring: &'a str,
+    pub ring: u64,
     /// Each shared kind's design (`ring_plots::cell_designs`).
     pub designs: &'a [Option<CellDesign>],
     /// The cells the shared places and the parks stand on as themselves (`ring_plots::shared_cells`).
     pub drawn: &'a BTreeSet<(u64, u64)>,
-    /// A home kind's recipe, and its garden plan by default.
-    pub recipe: &'a dyn Fn(&str) -> Option<Recipe>,
-    pub plan: &'a dyn Fn(&str) -> Option<String>,
+    /// How many model homes a home kind has; None for a kind with no recipe.
+    pub models: &'a dyn Fn(&str) -> Option<usize>,
     /// How far from the eye the pictures begin to show and show fully (data/ship/drums.ron).
     pub far: FarPlots,
     /// What the streets between the cells are paved with.
@@ -115,40 +115,32 @@ impl PlotFloor {
     pub fn new(grid: &RingGrid, ring_x0: f64, deal: &Deal, pictures: &mut Vec<Picture>) -> PlotFloor {
         let (rules, ship) = (deal.rules, deal.ship);
         let (w, rows) = (grid.cells_around as usize, grid.rows as usize);
-        let mut by_kind: BTreeMap<&str, Vec<(String, usize)>> = BTreeMap::new();
-        for ((row, col), kind) in grid.cell_kinds(rules) {
-            if deal.drawn.contains(&(row, col)) {
-                continue;
-            }
-            let kind = match kind {
-                CellKind::Home => PLOT_KIND,
-                CellKind::Shared(k) => match deal.designs.get(k).and_then(|d| d.as_ref()) {
-                    Some(d) => d.kind.as_str(),
-                    None => continue,
-                },
-                CellKind::Grass(_) => continue,
-            };
-            by_kind.entry(kind).or_default().push((format!("{}-cell-{row}-{col}", deal.ring), (row as usize + 1) * w + col as usize));
-        }
         let mut texels = vec![[0u8; 4]; w * (rows + 1)];
         for (t, mm) in texels.iter_mut().zip(head(grid, rules, ring_x0, deal.far, deal.paving)) {
             *t = mm.to_le_bytes();
         }
-        for (kind, cells) in by_kind {
-            let ids: Vec<&str> = cells.iter().map(|(id, _)| id.as_str()).collect();
-            let (dealt, usual) = ((deal.recipe)(kind).map(|r| plot_looks(&r, ship, &ids)), (deal.plan)(kind));
-            for (id, at) in &cells {
-                let garden = dealt.as_ref().and_then(|l| Some(l.get(id)?.pick(GARDEN_CHOICE)?.to_string())).or_else(|| usual.clone());
-                let picture = (kind.to_string(), garden);
-                // Past the most there is room for, a new garden's cells stand bare.
-                let n = pictures.iter().position(|p| *p == picture).or_else(|| {
-                    (pictures.len() < MOST_PICTURES).then(|| {
-                        pictures.push(picture);
-                        pictures.len() - 1
-                    })
-                });
-                texels[*at] = [n.map_or(0, |n| n as u8 + 1), (seed_of(&[ship, id, "tone"]) >> 56) as u8, 0, 255];
+        let homes = (deal.models)(PLOT_KIND);
+        for ((row, col), kind) in grid.cell_kinds(rules) {
+            if deal.drawn.contains(&(row, col)) {
+                continue;
             }
+            let id = PlotKey { ring: deal.ring, row, col }.to_string();
+            let picture = match kind {
+                CellKind::Home => (PLOT_KIND, homes.map(|n| model_of(ship, &id, n))),
+                CellKind::Shared(k) => match deal.designs.get(k).and_then(|d| d.as_ref()) {
+                    Some(d) => (d.kind.as_str(), None),
+                    None => continue,
+                },
+                CellKind::Grass(_) => continue,
+            };
+            // Past the most there is room for, a new picture's cells stand bare.
+            let n = pictures.iter().position(|(k, m)| (k.as_str(), *m) == picture).or_else(|| {
+                (pictures.len() < MOST_PICTURES).then(|| {
+                    pictures.push((picture.0.to_string(), picture.1));
+                    pictures.len() - 1
+                })
+            });
+            texels[(row as usize + 1) * w + col as usize] = [n.map_or(0, |n| n as u8 + 1), (seed_of(&[ship, &id, "tone"]) >> 56) as u8, 0, 255];
         }
         PlotFloor { width: w as u32, height: rows as u32 + 1, texels }
     }
@@ -201,13 +193,13 @@ impl PlotFloor {
 mod tests {
     use super::*;
     use crate::drums::Drums;
-    use crate::gardens::GardenPlan;
-    use crate::home_cells::PlotKey;
+    use crate::home_variety::{looks_of_plots, models, Recipe};
     use crate::ring_plots::{cell_designs, shared_cell_plot, shared_cells, world_ship};
     use crate::ship_gen::shell::{Cutaway, Face};
     use crate::ship_gen::{generate, GenData, ShipPlan};
     use crate::ship_looks::{Pattern, ShipLooks};
     use humanity_core::surface_patches::PatchKey;
+    use std::collections::BTreeMap;
     use std::f64::consts::TAU;
 
     fn data_dir() -> std::path::PathBuf {
@@ -231,11 +223,10 @@ mod tests {
         let deal = Deal {
             rules: &d.rules,
             ship: &plan.order_id,
-            ring: &ring.id,
+            ring: i as u64,
             designs: &cell_designs(&d.rules),
             drawn,
-            recipe: &|k| Recipe::load(&dir, k),
-            plan: &|k| GardenPlan::for_design(&dir, k).map(|(id, _)| id),
+            models: &|k| Recipe::load(&dir, k).map(|r| r.models),
             far: drums.far_plots,
             paving: &paving,
         };
@@ -314,8 +305,8 @@ mod tests {
     /// EVERY CELL SHOWS A HOME, A PARK OR A COMMONS BUT THE SHARED PLACES' AND PARKS' (2026-12-22):
     /// the middle of every park and shared place `ring_plots` stands on the ring is on a bare cell,
     /// and no other cell with a design is bare; every home's plot stands on the cell it is named by
-    /// (2026-12-23), and every home's cell has one of the recipe's gardens,
-    /// each in its weight's share; every park its own design; and the cells of the ways (stairs,
+    /// (2026-12-23), and every home's cell shows the model home its plot is dealt, every model shown
+    /// somewhere; every park its own design; and the cells of the ways (stairs,
     /// ramps, shafts), which have no design, are bare.
     #[test]
     fn plot_floor_shows_a_home_on_every_cell_but_the_shared_ones() {
@@ -355,7 +346,11 @@ mod tests {
         }
         assert_eq!(drawn, stand, "the shared cells are the ones a park or a shared place stands on");
         let designs = cell_designs(&d.rules);
-        let mut gardens: BTreeMap<String, u64> = BTreeMap::new();
+        let recipe = Recipe::load(&data_dir(), PLOT_KIND).expect("the homestead's recipe");
+        let homes = models(&recipe, &plan.order_id);
+        let ids: Vec<String> = ship.plots.iter().filter(|p| p.kind == PLOT_KIND).map(|p| p.id.clone()).collect();
+        let near = looks_of_plots(&data_dir(), &ship.id, ids.iter().map(|id| (id.as_str(), PLOT_KIND)));
+        let (mut each, mut same): (BTreeMap<usize, u64>, usize) = Default::default();
         let mut grass = 0;
         for ((row, col), holds) in g.cell_kinds(&d.rules) {
             let shows = floor.at(row, col).map(|(p, _)| pictures[p].clone());
@@ -365,9 +360,14 @@ mod tests {
             }
             match holds {
                 CellKind::Home => {
-                    let (kind, garden) = shows.unwrap_or_else(|| panic!("({row}, {col}) is a bare home cell"));
+                    let (kind, model) = shows.unwrap_or_else(|| panic!("({row}, {col}) is a bare home cell"));
                     assert_eq!(kind, PLOT_KIND);
-                    *gardens.entry(garden.expect("a home has a garden")).or_default() += 1;
+                    let model = model.expect("a homestead is one of its models");
+                    *each.entry(model).or_default() += 1;
+                    if let Some(look) = near.get(&PlotKey { ring: 0, row, col }.to_string()) {
+                        assert_eq!(look, &homes[model], "({row}, {col}) is another home from far away than it is whole");
+                        same += 1;
+                    }
                 }
                 CellKind::Shared(k) => assert_eq!(shows.map(|(kind, _)| kind), designs[k].as_ref().map(|c| c.kind.clone()), "({row}, {col})"),
                 CellKind::Grass(_) => {
@@ -377,12 +377,7 @@ mod tests {
             }
         }
         assert_eq!(grass, g.grass, "every cell of the herds' grass is bare ground");
-        // Each garden its weight's share (data/homes/variety/homestead.ron), to the nearest cell.
-        let homes: u64 = gardens.values().sum();
-        for (garden, share) in [("kitchen_garden", 2.0 / 7.0), ("market_garden", 2.0 / 7.0), ("orchard", 1.0 / 7.0), ("lawn_and_beds", 1.0 / 7.0), ("wild_garden", 1.0 / 7.0)] {
-            let have = gardens.get(garden).copied().unwrap_or(0) as f64;
-            assert!((have - share * homes as f64).abs() <= 1.0, "{garden}: {have} of {homes}");
-        }
+        assert_eq!((each.len(), same), (recipe.models, ids.len()), "every model stands somewhere, and every plot of the ship's was looked at");
     }
 
     /// THE DRAWN FLOOR HANDS THE SHADER THE RIGHT METRES (2026-12-22). Every ring's floor, the top of

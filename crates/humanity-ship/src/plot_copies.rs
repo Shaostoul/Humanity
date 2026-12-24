@@ -437,7 +437,7 @@ fn fading(t: f32) -> Option<f32> {
 pub struct Stood {
     /// Its cell: row, column.
     pub cell: (u64, u64),
-    /// Its picture's number (`plot_floor::Picture`), which says its design and its garden.
+    /// Its picture's number (`plot_floor::Picture`), which says which home it is.
     pub picture: usize,
     /// The number its picture's tone is made from (`PlotFloor::at`).
     pub tone: u8,
@@ -517,19 +517,29 @@ impl Cells {
 
 /// How a cell's own number changes its colours, so neighbours differ: lighter or darker, warmer or
 /// cooler. LOCKSTEP with `ship_homes` in assets/shaders/pbr/90-fragment-main.wgsl, which tones the
-/// picture under the home by the same number.
-pub fn tint(tone: u8) -> [f32; 3] {
+/// picture under the home by the same number. `much` of it, 0 to 1.
+fn tint(tone: u8, much: f32) -> [f32; 3] {
     let tone = f32::from(tone);
-    let warm = (tone * 0.618_034).fract() - 0.5;
-    let light = 1.0 + 0.24 * (tone / 255.0 - 0.5);
+    let warm = much * ((tone * 0.618_034).fract() - 0.5);
+    let light = 1.0 + 0.24 * much * (tone / 255.0 - 0.5);
     [light * (1.0 + 0.10 * warm), light, light * (1.0 - 0.10 * warm)]
+}
+
+/// How near a home's copy has its model's own colours, and how far off it has all of its cell's `tint`, metres
+/// from the eye. The home that stands there itself as you walk up (`home_cells::Stand`) has no tint, so
+/// a copy has lost its own by then and the change from one to the other shows no step of colour.
+const TINT_FROM_M: (f64, f64) = (130.0, 300.0);
+
+/// The colour a copy `from_eye_m` away is changed by, for its cell's number.
+pub fn tint_at(tone: u8, from_eye_m: f64) -> [f32; 3] {
+    let (near, far) = TINT_FROM_M;
+    tint(tone, ((from_eye_m - near) / (far - near)).clamp(0.0, 1.0) as f32)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::drums::Drums;
-    use crate::gardens::GardenPlan;
     use crate::home_variety::Recipe;
     use crate::plot_floor::{Deal, Picture};
     use crate::ring_plots::{cell_designs, PLOT_KIND};
@@ -626,11 +636,10 @@ mod tests {
             let deal = Deal {
                 rules: &d.rules,
                 ship: &plan.order_id,
-                ring: &ring.id,
+                ring: 0,
                 designs: &cell_designs(&d.rules),
                 drawn: &BTreeSet::new(),
-                recipe: &|k| Recipe::load(&dir, k),
-                plan: &|k| GardenPlan::for_design(&dir, k).map(|(id, _)| id),
+                models: &|k| Recipe::load(&dir, k).map(|r| r.models),
                 far: drums.far_plots,
                 paving: &paving,
             };
@@ -641,6 +650,25 @@ mod tests {
 
     fn site(d: &GenData) -> Site {
         Site { along_m: d.rules.grid.cell_along_m as f32, around_m: d.rules.grid.cell_around_m as f32 }
+    }
+
+    /// A COPY TURNS INTO THE HOME WITH NO STEP OF COLOUR (2026-12-23): it has its model's own colours by the
+    /// time the home itself stands there, and all of its cell's tint far off, with no jump between.
+    #[test]
+    fn plot_copies_lose_their_tint_before_the_home_stands_itself() {
+        for tone in [0u8, 77, 255] {
+            assert_eq!(tint_at(tone, 100.0), [1.0; 3]);
+            assert_eq!(tint_at(tone, 1000.0), tint(tone, 1.0));
+            for m in 0..1000 {
+                let (a, b) = (tint_at(tone, f64::from(m)), tint_at(tone, f64::from(m + 1)));
+                assert!((0..3).all(|k| (a[k] - b[k]).abs() < 0.002), "{tone} at {m} m: {a:?} then {b:?}");
+            }
+        }
+        // The shader tones the ground under the copy over the same metres.
+        let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"));
+        let (near, far) = TINT_FROM_M;
+        let line = format!("let far = clamp((dist - {near:.1}) / {:.1}, 0.0, 1.0);", far - near);
+        assert!(shader.contains(&line), "the shader has no line: {line}");
     }
 
     /// EVERY HOUSE OF THE RING HAS SOMETHING TO DRAW (2026-12-22), in all its details: a homestead its greenhouses'

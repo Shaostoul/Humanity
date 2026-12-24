@@ -1295,9 +1295,11 @@ fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> S
     let c = textureSampleGrad(plot_pictures, albedo_sampler, spot.at, layer, gx, gy);
     let s = textureSampleGrad(plot_pictures, albedo_sampler, spot.at, layer + 1, gx, gy);
     let l = textureSampleGrad(plot_pictures, albedo_sampler, spot.at, layer + 2, gx, gy);
-    // Neighbours differ a little in tone, lighter or darker and warmer or cooler.
-    let tone = f32(cell.y) / 255.0 - 0.5;
-    let warm = fract(f32(cell.y) * 0.618034) - 0.5;
+    // Neighbours differ a little in tone, lighter or darker and warmer or cooler; but not near the eye,
+    // where the home itself stands in its own colours (plot_copies.rs `tint_at`, the same metres).
+    let far = clamp((dist - 130.0) / 170.0, 0.0, 1.0);
+    let tone = far * (f32(cell.y) / 255.0 - 0.5);
+    let warm = far * (fract(f32(cell.y) * 0.618034) - 0.5);
     let tint = (1.0 + 0.24 * tone) * vec3<f32>(1.0 + 0.10 * warm, 1.0, 1.0 - 0.10 * warm);
     out.albedo = c.rgb * c.rgb * tint;
     out.rough = max(s.b, 0.02);

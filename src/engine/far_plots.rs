@@ -3,16 +3,17 @@
 //! above, on the ring's floor. A steel ship's ring has 18,144 cells and stands about a dozen homes;
 //! until this rung the rest of it was grass.
 //!
-//! WHAT RUNS WHERE. A worker thread reads the ship's files, deals every cell its garden
-//! (`humanity_ship::plot_floor`) and draws each garden once from above (`humanity_ship::plot_bake`)
+//! WHAT RUNS WHERE. A worker thread reads the ship's files, works out which model home every cell is
+//! (`humanity_ship::plot_floor`) and draws each model once from above (`humanity_ship::plot_bake`)
 //! out of the same parts the near plots are drawn from: the design's shell as a neighbour's, its
 //! garden plan's ground, beds and plants (`plot_gardens`, `plant_pass::build_group`). The frame that
 //! finds it done uploads the pictures and binds each ring floor's table; until then the floor is
 //! grass. Each frame after that costs nothing here: the shader reads three layers of one picture at
 //! each pixel of the floor (`ship_homes`, 90-fragment-main.wgsl).
 //!
-//! BUDGET (stated before it was built): 4.2 MB of video memory a garden at 512 texels a side, seven
-//! gardens since 2026-12-22 (the homestead's five, the park's and the commons'), about 29 MB; under 0.15 ms a frame of shading; nothing sent, saved or kept across runs.
+//! BUDGET (stated before it was built): 4.2 MB of video memory a picture at 512 texels a side, sixteen
+//! since 2026-12-23 (the homestead's fourteen models, the park and the commons), about 67 MB; under 0.15 ms a frame of
+//! shading; nothing sent, saved or kept across runs.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -25,7 +26,7 @@ use humanity_ship::drums::Drums;
 use humanity_ship::gardens::GardenPlan;
 use humanity_ship::home_fence::FenceShape;
 use humanity_ship::home_structure::{glass_roof_glazing, HomeStructure, ShellBake, ShellGroup, ShellPart, GLASS_ROOF_RGBA};
-use humanity_ship::home_variety::{design_of, Finishing, PlotFinish, Recipe, RoofShape, FINISHES_FILE};
+use humanity_ship::home_variety::{design_of, models, Finishing, PlotFinish, Recipe, RoofShape, FINISHES_FILE, GARDEN_CHOICE};
 use humanity_ship::plot_bake::{bake, srgb_to_linear, Ground, Lamp, Level, Paint, Sheet};
 use humanity_ship::plot_floor::{Deal, Picture, PlotFloor};
 use humanity_ship::ring_ground::{self, GroundWindow, Place, RingGround, Seen};
@@ -262,11 +263,10 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
         let deal = Deal {
             rules: &data.rules,
             ship: &plan.order_id,
-            ring: &ring.id,
+            ring: i as u64,
             designs: &designs,
             drawn: &drawn,
-            recipe: &|kind| Recipe::load(dir, kind),
-            plan: &|kind| GardenPlan::for_design(dir, kind).map(|(id, _)| id),
+            models: &|kind| Recipe::load(dir, kind).map(|r| r.models),
             far: drums.far_plots,
             paving: looks.of(PAVING),
         };
@@ -274,10 +274,9 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     }
     let g = &data.rules.grid;
     let ground = Ground { along_m: g.cell_along_m as f32, around_m: g.cell_around_m as f32 };
-    // Each picture's home is dealt as a plot's is (home-grid.md 13.1), its house, walls, roof and paint
-    // dealt over the pictures by the same recipe: eight gardens are eight roofs, for no more to keep.
-    let finishing = finishing_of(dir, &names);
-    let pictures: Vec<Vec<Level>> = names.iter().map(|p| picture(p, house(finishing.as_ref(), p), &Worn::of(finishing.as_ref(), p), ground, drums.far_plots.px, &looks, inputs)).collect();
+    // Each picture is one of its kind's model homes, whole: the home that stands there itself near you.
+    let finishing = finishing_of(dir, &plan.order_id, &names);
+    let pictures: Vec<Vec<Level>> = names.iter().map(|p| picture(p, finishing.as_ref(), ground, drums.far_plots.px, &looks, inputs)).collect();
     let bare = look_colour(&looks, GRASS);
     let seen: Vec<Option<Seen>> = pictures.iter().map(|p| Seen::of(p)).collect();
     let grounds = plan
@@ -375,15 +374,28 @@ pub(crate) fn from_afar(look: &Look) -> ([f32; 3], f32) {
     ([0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * share), look.roughness)
 }
 
-/// What the pictures `names` are dealt: their houses, walls, roofs and paint.
-fn finishing_of(dir: &Path, names: &[Picture]) -> Option<Finishing> {
-    let ids: Vec<(String, &str)> = names.iter().map(|p| (picture_id(p), p.0.as_str())).collect();
-    Finishing::load(dir, "far-homes", ids.iter().map(|(id, kind)| (id.as_str(), *kind)))
+/// What the pictures `names` of ship `ship_id` show: their houses, gardens, walls, roofs and paint, each its
+/// model's (`home_variety::models`).
+fn finishing_of(dir: &Path, ship_id: &str, names: &[Picture]) -> Option<Finishing> {
+    let mut kinds = BTreeMap::new();
+    let picks = names
+        .iter()
+        .filter_map(|p| {
+            let of = kinds.entry(p.0.as_str()).or_insert_with(|| Recipe::load(dir, &p.0).map_or_else(Vec::new, |r| models(&r, ship_id)));
+            Some((picture_id(p), of.get(p.1?)?.clone()))
+        })
+        .collect();
+    Finishing::of_picks(dir, picks)
 }
 
-/// What a picture's home is dealt by the finishes' recipe, under this name.
-fn picture_id((kind, plan): &Picture) -> String {
-    format!("{kind}/{}", plan.as_deref().unwrap_or("bare"))
+/// The name a picture's home goes by in `finishing_of`.
+fn picture_id((kind, model): &Picture) -> String {
+    format!("{kind}/{}", model.map_or_else(|| "its own".to_string(), |n| n.to_string()))
+}
+
+/// The garden plan a picture's home is dealt; None for a kind with its own by default.
+pub(crate) fn garden<'a>(finishing: Option<&'a Finishing>, p: &Picture) -> Option<&'a str> {
+    finishing?.pick(&picture_id(p), GARDEN_CHOICE)
 }
 
 /// The house of its kind a picture's home is, and its id: the one `finishing` deals the picture's name.
@@ -460,21 +472,22 @@ pub(crate) fn shell_sheets<'a>(shell: &'a ShellBake, over: &'a [ShellGroup], wor
     sheets
 }
 
-/// One garden round `house`, the house dealt it, from straight above: its shell as a neighbour's is
-/// drawn, its glass kept, in the walls, roof and paint it wears, then its plan's ground, beds and plants
+/// One picture's home from straight above: its house's shell as a neighbour's is
+/// drawn, its glass kept, in the walls, roof and paint it wears, then its garden's ground, beds and plants
 /// and its other rooms' (`GardenPlan::for_plot`), lit by the house's own lamps, all in the house's own
 /// metres.
-fn picture((kind, plan_id): &Picture, house: Option<(&str, &HomeDesign)>, worn: &Worn, ground: Ground, px: u32, looks: &ShipLooks, inputs: &Inputs) -> Vec<Level> {
+fn picture(p: &Picture, finishing: Option<&Finishing>, ground: Ground, px: u32, looks: &ShipLooks, inputs: &Inputs) -> Vec<Level> {
     let dir = &inputs.data_dir;
     let floor = look_colour(looks, GRASS);
-    let Some((design_id, design)) = house else { return bake(&[], &[], ground, floor, px) };
+    let Some((design_id, design)) = house(finishing, p) else { return bake(&[], &[], ground, floor, px) };
+    let worn = &Worn::of(finishing, p);
     let flat = |rgb: [f32; 3], rough: f32| Paint::Flat { rgb, rough };
     let shell = design.body.bake_shell(&[], true);
     let over = worn.over(&design.body);
     let mut sheets = shell_sheets(&shell, &over, worn);
 
     // The garden: its ground, a mesh a look; its beds; its plants, as many as the near garden's.
-    let plans = GardenPlan::for_plot(dir, kind, design_id, plan_id.as_deref());
+    let plans = GardenPlan::for_plot(dir, &p.0, design_id, garden(finishing, p));
     let mut soil: BTreeMap<String, (Vec<Vertex>, Vec<u32>)> = BTreeMap::new();
     for (area, y) in plans.iter().flat_map(|(_, p)| p.ground_on(&design.body.zones)) {
         let (x0, z0, x1, z1) = area.rect();
@@ -595,7 +608,7 @@ mod tests {
         }
         // The share of a picture's texels greener than they are red or blue.
         let green = |l: &Level| l.colour.chunks_exact(4).filter(|c| c[1] as u32 > c[0] as u32 + 4 && c[1] as u32 > c[2] as u32 + 4).count() as f64 / (l.px * l.px) as f64;
-        let finishing = finishing_of(&data_dir(), &b.names);
+        let finishing = finishing_of(&data_dir(), "steel_ship", &b.names);
         let houses_of = |kind: Option<&str>| -> BTreeSet<&'static str> {
             b.names.iter().filter(|p| kind.is_none_or(|k| p.0 == k)).filter_map(|p| house(finishing.as_ref(), p)).map(|(id, _)| id).collect()
         };
@@ -610,7 +623,8 @@ mod tests {
             l.colour.chunks_exact(4).filter(|c| y(c) > 0.4).count() as f64 / (l.px * l.px) as f64
         };
         let mut homes = Vec::new();
-        for ((kind, plan), p) in b.names.iter().zip(&b.pictures) {
+        for (name, p) in b.names.iter().zip(&b.pictures) {
+            let (kind, plan) = name;
             assert_eq!(p.last().map(|l| l.px), Some(1), "{kind}: every smaller copy");
             let g = green(&p[0]);
             eprintln!("{kind}/{plan:?}: {:.0}% green", g * 100.0);
@@ -619,21 +633,22 @@ mod tests {
                 let lit = p[0].light.chunks_exact(4).filter(|c| c[0].max(c[2]) > 20).count() as f64 / (p[0].px * p[0].px) as f64;
                 assert!((0.02..0.6).contains(&lit), "{plan:?}: {:.0}% lit at night", lit * 100.0);
                 assert!((0.10..0.95).contains(&g), "{plan:?}: {:.0}% green: its garden or its home is missing", g * 100.0);
-                homes.push(&p[0]);
+                homes.push((&p[0], house(finishing.as_ref(), name).map(|(id, _)| id), garden(finishing.as_ref(), name)));
             }
             if [ring_plots::PLOT_KIND, "commons"].contains(&kind.as_str()) {
                 eprintln!("{kind}/{plan:?}: {:.1}% pale", pale(p) * 100.0);
                 assert!(pale(p) < 0.03, "{kind}/{plan:?}: {:.1}% of its plot reads as pale slab", pale(p) * 100.0);
             }
         }
-        assert!(homes.len() >= 5, "a homestead is dealt five gardens, {} have a picture", homes.len());
+        let models = Recipe::load(&data_dir(), ring_plots::PLOT_KIND).expect("the homestead's recipe").models;
+        assert_eq!(homes.len(), models, "a picture of each model home");
         // And its houses are not one house copied: the pictures share out the kind's five.
         let houses = houses_of(Some(ring_plots::PLOT_KIND));
         assert!(houses.len() >= 4, "the far homesteads are {houses:?}");
-        for (i, a) in homes.iter().enumerate() {
-            for c in &homes[..i] {
+        for (i, (a, house_a, garden_a)) in homes.iter().enumerate() {
+            for (c, _, _) in homes[..i].iter().filter(|h| (h.1, h.2) != (*house_a, *garden_a)) {
                 let apart = a.colour.iter().zip(&c.colour).filter(|(x, y)| x.abs_diff(**y) > 12).count() as f64 / a.colour.len() as f64;
-                assert!(apart > 0.05, "two gardens look the same: {:.1}% of them differs", apart * 100.0);
+                assert!(apart > 0.05, "two homes with another house or garden look the same: {:.1}% of them differs", apart * 100.0);
             }
         }
     }

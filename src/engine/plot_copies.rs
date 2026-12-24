@@ -33,7 +33,7 @@ use humanity_ship::floor::Pose;
 use humanity_ship::gardens::GardenPlan;
 use humanity_ship::home_structure::ShellPart;
 use humanity_ship::home_variety::Finishing;
-use humanity_ship::plot_copies::{fading_at, fence_pieces, lit, pieces, roof_pieces, tint, without, Cells, Detail, Piece, Site, Skin};
+use humanity_ship::plot_copies::{fading_at, fence_pieces, lit, pieces, roof_pieces, tint_at, without, Cells, Detail, Piece, Site, Skin};
 use humanity_ship::plot_floor::{Picture, PlotFloor};
 use humanity_ship::ring_plots;
 use humanity_ship::ship_gen::{GenRules, ShipPlan};
@@ -87,7 +87,7 @@ pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[P
         made.pieces.extend(list.into_iter().map(|p| site.stand(p)));
         (first..made.pieces.len()).collect()
     };
-    // A design's shell is the same under every garden, so it is made once a design, and each shape of roof
+    // A design's shell is the same in every model home that has it, so it is made once a design, and each shape of roof
     // once a design; and its walls and lamps, which light its rooms at night. A design goes by where it
     // stands in memory: each is built in once.
     let mut shells: BTreeMap<(*const HomeDesign, Detail), Vec<usize>> = BTreeMap::new();
@@ -99,13 +99,12 @@ pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[P
     let mut parts = Vec::new();
     made.gardens = vec![Vec::new(); names.len()];
     for (n, name) in names.iter().enumerate() {
-        let (kind, garden) = name;
         let Some((design_id, design)) = far_plots::house(finishing, name) else { continue };
         let key: *const HomeDesign = design;
         let worn = Worn::of(finishing, name);
         // Each plan's beds and its trained rows' posts, where this house has its room.
         let (mut beds, mut timber) = (Vec::new(), Vec::new());
-        for (id, plan) in GardenPlan::for_plot(data_dir, kind, design_id, garden.as_deref()) {
+        for (id, plan) in GardenPlan::for_plot(data_dir, &name.0, design_id, far_plots::garden(finishing, name)) {
             let Some(room) = design.body.zones.iter().find(|z| z.id == plan.zone) else { continue };
             let corner = Vec3::from(room.origin);
             let here = plot_gardens::plan_beds(data_dir, &id, media);
@@ -355,7 +354,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
             }
             for (detail, fade) in reach.shown(s.from_eye_m).into_iter().flatten() {
                 if let Some(g) = c.groups.get_mut(set_index(s.picture, detail)) {
-                    g.push(CopyInstance::new(at, turned, tint(s.tone), fade));
+                    g.push(CopyInstance::new(at, turned, tint_at(s.tone, s.from_eye_m), fade));
                     match detail {
                         Detail::Whole => report.whole += 1,
                         Detail::Barless => report.barless += 1,

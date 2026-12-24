@@ -222,9 +222,10 @@ pub fn neighbour_view_at(ship: &ShipStructure, level: Option<f32>) -> Rc<Neighbo
 fn make_view(ship: &ShipStructure, level: Option<f32>, glass: bool) -> NeighbourView {
     let mut neighbours = Vec::new();
     let mut zone_cuts = Vec::new();
-    let plots = || ship.plots.iter().map(|p| (p.id.as_str(), p.kind.as_str()));
-    let looks = crate::home_variety::looks_of_plots(&humanity_core::storage::data_dir(), &ship.id, plots());
-    for plot in ship.standing_neighbours() {
+    let standing = ship.standing_neighbours();
+    let dir = humanity_core::storage::data_dir();
+    let looks = crate::home_variety::looks_of_plots(&dir, &ship.id, standing.iter().map(|p| (p.id.as_str(), p.kind.as_str())));
+    for plot in standing {
         let Some((design_id, design)) = crate::home_variety::design_of(&plot.kind, looks.get(&plot.id)) else { continue };
         if let Err(e) = design_fits_plot(design, plot) {
             log::warn!("Neighbours: plot {} is not drawn: {e}", plot.id);
@@ -240,7 +241,7 @@ fn make_view(ship: &ShipStructure, level: Option<f32>, glass: bool) -> Neighbour
         let design = HomeDesign::built_in_on(design_id, plot).unwrap_or(design);
         neighbours.push(Neighbour { plot: plot.clone(), design_id, design, tube });
     }
-    let finishing = Finishing::load(&humanity_core::storage::data_dir(), &ship.id, plots());
+    let finishing = Finishing::of_picks(&dir, looks);
     let (meshes, shells_baked) = bake(&neighbours, level, glass, finishing.as_ref());
     NeighbourView { neighbours, zone_cuts, meshes, shells_baked }
 }
