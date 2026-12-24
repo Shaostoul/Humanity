@@ -111,7 +111,7 @@ test('each part of a corner is painted in its own shade', () => {
       assert.strictEqual(realmOf(e), `var(--realm-${at[corner]})`, `.${cls} at the ${corner} takes its corner's colours`);
     }
   }
-  for (const [cls, realm] of [['hos-band-clock', 'life'], ['hos-band-back', 'life'], ['hos-band-forward', 'life'], ['hos-band-door', 'play'], ['hos-band-chat', 'society']]) {
+  for (const [cls, realm] of [['hos-band-clock', 'life'], ['hos-band-back', 'life'], ['hos-band-forward', 'life'], ['hos-band-door', 'play']]) {
     assert.strictEqual(realmOf(made(cls)[0]), `var(--realm-${realm})`, `.${cls} takes ${realm}'s colours`);
   }
   const css = fs.readFileSync(path.join(WEB, 'shared', 'shell.js'), 'utf8');
@@ -122,7 +122,7 @@ test('each part of a corner is painted in its own shade', () => {
   };
   assert.match(rule('.hos-corner-tri'), /background: var\(--realm-bright\);/, 'the triangle, the brightest');
   assert.match(rule('.hos-corner-tri'), /color: var\(--realm-on-bright\);/, 'its icon in an ink that reads there');
-  assert.match(rule('.hos-band-clock, .hos-band-door, .hos-band-chat'), /--hos-band: var\(--realm\); color: var\(--realm-on\);/, 'the piece beside it, the corner\'s own colour');
+  assert.match(rule('.hos-band-clock, .hos-band-door'), /--hos-band: var\(--realm\); color: var\(--realm-on\);/, 'the piece beside it, the corner\'s own colour');
   assert.match(rule('.hos-band-back'), /--hos-band: var\(--realm-back\); color: var\(--realm-on-back\);/, 'Back a step darker than the clock');
   assert.match(rule('.hos-band-forward'), /--hos-band: var\(--realm-forward\); color: var\(--realm-on-forward\);/, 'Forward another');
   assert.match(rule('.hos-sec::before'), /background: var\(--realm-deep\);/, 'the word\'s ground, the deepest of the three');

@@ -100,6 +100,12 @@ pub fn own_page<'a>(menu: &Menu, r: &'a NavRealm) -> Option<&'a NavButton> {
     pages(r).into_iter().find(|b| b.id == r.page)
 }
 
+/// Whether `r`'s corner is the chat button (the file's `chat_corner`, 13.32): only while its pages stand
+/// in a column, its own page among them; with the slanted words its corner opens them.
+pub fn is_chat(menu: &Menu, r: &NavRealm) -> bool {
+    r.chat_corner && in_column(menu, r).is_some()
+}
+
 /// The hint of `r`'s corner (and of its heading on the title screen), by key: what a press opens,
 /// its own page (`corner_hint`) or its table of contents (`hint`).
 pub fn hint<'a>(menu: &Menu, r: &'a NavRealm) -> &'a str {

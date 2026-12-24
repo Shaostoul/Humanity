@@ -111,7 +111,9 @@ fn tab_held_shows_every_name_in_the_corners() {
         for name in [realm(Corner::BottomLeft), t("realm.door_label")] {
             assert!(says(green, name), "{who}: {name} has its row in the bottom left corner's list");
         }
-        assert!(says(blue, realm(Corner::BottomRight)), "{who}: {} has its row in the bottom right corner's list", realm(Corner::BottomRight));
+        // The chat button alone (13.32): one row.
+        assert!(says(blue, t("chat_box.button")) && says(blue, t("chat_box.button_hint_corners")), "{who}: Chat has its row in the bottom right corner's list");
+        assert!(!says(blue, realm(Corner::BottomRight)), "{who}: and nothing else");
         // From the corner on: its own name first, at the left side and at the right.
         let row = |within: Rect, words: &str| texts.iter().find(|(t, r)| t == words && within.expand(1.0).contains_rect(*r)).map(|(_, r)| r.center().y);
         assert!(row(green, realm(Corner::BottomLeft)) < row(green, t("realm.door_label")), "{who}: Play's own row is its list's first");

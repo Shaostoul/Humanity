@@ -31,8 +31,8 @@ them; a phone keeps the one-row bar, with each realm's colour and a Menu that op
 buttons, one for each realm): Life, System, Play and
 Society, each in a corner of the window in its own colour, with the clock, Back and Forward beside
 Life (no Menu button and no path there: the lit corner already says where you are). The corner itself
-opens the part's own page: Life opens your Profile, System Settings, Play Avatar and Society
-Humanity. The part's pages stand as icons in a column along the side of the window, down from a top
+opens the part's own page: Life opens your Profile, System Settings and Play Avatar. Society's corner is
+the **Chat** button: it opens the chat in a box over the page, and closes it again. The part's pages stand as icons in a column along the side of the window, down from a top
 corner and up from a bottom one. Resting the pointer on an icon shows its name and what it is for, and
 holding Tab shows that for every icon at once, as it shows the labels in the game
 (**Theme**, **Menu and corners**, **How the buttons show** can keep the names in view). Pages that belong
@@ -102,6 +102,8 @@ Each of the four parts looks like this (shortened):
   four parts in the same places (top left first), sharing `title_columns` (under `menu`) two a side.
 - `page`: the page the corner opens, by its `id`: any item listed in this same part's groups. To
   have Life open your Files, write `"page": "files"`.
+- `chat_corner`: `true` makes the corner the chat button, as Society's is, in place of opening `page`.
+  Leave it out and the corner opens `page`. (The title screen's list opens `page` either way.)
 - `corner_hint`: the words that show when the pointer rests on the corner, a key in `en.json`. They
   say what the corner opens, so change them when you change `page`. (`hint` is the part's own
   words, shown where a press lists its pages: on a phone's Menu, for example.)

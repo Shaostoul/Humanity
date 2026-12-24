@@ -335,6 +335,9 @@ pub struct Realm {
     /// The corner's hint, saying so; `hint` is its table of contents' (a phone's Menu, the slanted
     /// words' corners).
     pub corner_hint: String,
+    /// Its corner is the chat button instead (13.32; realm_buttons.rs `is_chat`).
+    #[serde(default)]
+    pub chat_corner: bool,
     pub groups: Vec<Group>,
 }
 
@@ -548,6 +551,8 @@ pub struct NavRealm {
     pub page: String,
     /// The corner's hint's key in data/i18n/en.json.
     pub corner_hint: String,
+    /// Its corner is the chat button instead (13.32; realm_buttons.rs `is_chat`).
+    pub chat_corner: bool,
     /// Its groups in the file's order, each with the pages the desktop has (a group with none is
     /// left out); drawn A to Z in the language shown in its table of contents (pages/menu/corners.rs
     /// `sorted`), and in the file's order as buttons after its corner (realm_buttons.rs `pages`).
@@ -835,6 +840,7 @@ fn desktop_realms(file: &File) -> Result<Vec<NavRealm>, String> {
             corner: realm.corner,
             page: realm.page.clone(),
             corner_hint: realm.corner_hint.clone(),
+            chat_corner: realm.chat_corner,
             groups,
         });
     }

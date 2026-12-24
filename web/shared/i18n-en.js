@@ -144,7 +144,7 @@ window.HOS_I18N_EN = {
     "studio": "Studio",
     "top_bar": "Top bar",
     "top_bar_corners": "Four corners",
-    "top_bar_corners_hint": "Life, System, Play and Society in the window's four corners, each in its own colour, with Back and Forward beside Life. On a phone, the bar stays and the realms keep their colours.",
+    "top_bar_corners_hint": "Life, System, Play and Chat in the window's four corners, each in its own colour, with Back and Forward beside Life. On a phone, the bar stays and the realms keep their colours.",
     "top_bar_corners_phone_hint": "On a phone the bar stays: the Menu opens on Life, System, Play and Society as four buttons in their colours, placed as the corners stand on a computer, and each page shows its realm's colour at the screen's edges.",
     "top_bar_menu": "Menu and path",
     "top_bar_menu_hint": "One row: Back, Forward, the Menu button and where you are. What a phone shows.",
@@ -17127,7 +17127,7 @@ window.HOS_I18N_EN = {
   },
   "realm": {
     "all_note": "Every page, in the four corners' groups, A to Z.",
-    "bottom_bar_name": "Play and Society corners",
+    "bottom_bar_name": "Play and Chat corners",
     "clock_format": "{{year}}:{{month}}:{{day}}:{{hour}}:{{minute}}:{{second}}",
     "clock_hint": "The date and time: year, month, day, hour, minute and second, on a 24-hour clock, in the time zone chosen under Settings > Basics > Time zone (UTC after the time when that is the zone). Press it to open the Calendar on that day.",
     "clock_label": "The date and time, {{time}}",
@@ -17178,7 +17178,7 @@ window.HOS_I18N_EN = {
     "rules_hint": "This server's rules and how to report a problem, and the laws that apply where you live.",
     "servers": "Servers",
     "servers_hint": "The servers you run on this computer, and the settings of the server you are on.",
-    "society_corner_hint": "Opens Humanity, with a card for each of Society's pages. Those pages are the icons above it.",
+    "society_corner_hint": "Opens Humanity, with a card for each of Society's pages.",
     "system_corner_hint": "Opens Settings. System's pages are the icons below it: how the app looks, the servers you run, the developer's tools, cheats and help.",
     "watch_hint": "Live streams on a server to watch, and the Studio to stream your own."
   },

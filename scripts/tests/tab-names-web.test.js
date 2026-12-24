@@ -43,7 +43,7 @@ async function open(w, h) {
   const key = (type, autoRepeat) => browser.cdp('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, autoRepeat: !!autoRepeat }, sessionId);
   await run(async () => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    for (let i = 0; i < 80 && !document.querySelector('.hos-band-chat'); i++) await wait(100);
+    for (let i = 0; i < 80 && !document.querySelector('[data-chat-kind="corner"]'); i++) await wait(100);
     await wait(400);
     window.N = {
       wait,
@@ -105,12 +105,12 @@ test('held, every control in the corners has its name and its words, none over a
     assert.deepStrictEqual(d.bad, [], who);
     assert.deepStrictEqual(d.rows.map((r) => r.words).sort(), d.bars, `${who}: a row for each control in the bars`);
     for (const r of d.rows) assert.ok(r.name && r.words, `${who}: a name and its words: ${JSON.stringify(r)}`);
-    for (const want of ['Life', 'Clock', 'Back', 'Forward', 'Calendar', 'Notices', 'Language', 'System', 'Play', 'Chat', 'Society']) assert.ok(d.rows.some((r) => r.name === want), `${who}: ${want}: ${d.rows.map((r) => r.name)}`);
+    for (const want of ['Life', 'Clock', 'Back', 'Forward', 'Calendar', 'Notices', 'Language', 'System', 'Play', 'Chat']) assert.ok(d.rows.some((r) => r.name === want), `${who}: ${want}: ${d.rows.map((r) => r.name)}`);
     const at = (side, first) => d.lists.find((l) => l.side === side && l.first === first);
     assert.ok(at('left', 'Play') && at('left', 'Play').off < 1, `${who}: Play's list has its bottom left on the tip of the green: ${JSON.stringify(d.lists)}`);
     assert.ok(at('middle', 'Life') && at('middle', 'Life').top && at('middle', 'Life').off < 6, `${who}: Life's hangs in the middle: ${JSON.stringify(d.lists)}`);
     if (h > 900) {
-      for (const first of ['System', 'Society']) assert.ok(at('right', first) && at('right', first).off < 1, `${who}: ${first}'s list is on the tip of its column: ${JSON.stringify(d.lists)}`);
+      for (const first of ['System', 'Chat']) assert.ok(at('right', first) && at('right', first).off < 1, `${who}: ${first}'s list is on the tip of its column: ${JSON.stringify(d.lists)}`);
       assert.equal(d.lists.length, 4, `${who}: a list for each corner: ${JSON.stringify(d.lists)}`);
     } else assert.deepStrictEqual(d.lists.map((l) => l.side).sort(), ['left', 'middle', 'middle'], `${who}: no room for two at the right side`);
     if (w === 2560) assert.deepStrictEqual(d.cut, [], `${who}: words cut short`);

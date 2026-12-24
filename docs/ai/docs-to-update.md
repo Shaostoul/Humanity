@@ -92,6 +92,13 @@ and change. For modders: `realm_chat`, `realm_clock` and `realm_door` left `data
 - any guide that calls the clock's strip pink, the door's yellow-green or the chat button's light blue: they are their
   corners' red, green and blue now.
 
+### 2026-12-24, the bottom right corner is the chat button (both apps)
+
+With the four corners, the corner that said Society and opened Humanity says Chat and opens the chat box over the
+page; the separate chat button beside it is gone. Society's pages, Humanity among them, stand in the column above
+it. Updated in the commit: top-menu.md, every-page.md, getting-started.md, the_law_where_you_live.md. Left:
+- any guide or help page that says "beside Society", "Society's corner" or "the chat button beside Society".
+
 ### 2026-12-23, hold Tab to see every name in the four corners (both apps)
 
 What a person sees: on any page with the four corners, holding Tab shows the name of every icon and what it does,

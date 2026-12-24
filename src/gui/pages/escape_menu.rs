@@ -113,8 +113,7 @@ const ONE_ROW_ID: &str = "nav_one_row_bar";
 /// own header with Back, docs/design/navigation-redesign.md section 4), so there only the button is
 /// drawn, at the same corner of the Menu's header. With the four corners (pages/menu/corners.rs, 13.8
 /// rung 1) the bar runs between the top two on every page, the Menu page included (the bar's Back is
-/// the Menu's), the bottom bar holds the other two and the button stands on its band at the end of
-/// Society's corner ([`chat_button_rect`], 13.12).
+/// the Menu's), the bottom bar holds the other two and the button is the bottom right corner (13.32).
 pub fn draw_nav_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let one = menu_bar(state);
     ctx.data_mut(|d| d.insert_temp(Id::unique(ONE_ROW_ID), one));
@@ -264,12 +263,9 @@ pub fn corner_rect(ctx: &egui::Context, theme: &Theme, slot: usize) -> Rect {
 /// The gap between the two corner buttons (help, and the chat button left of it).
 pub const CORNER_GAP: f32 = 6.0;
 
-/// Where the chat button stands: on its band at the end of Society's corner in the bottom bar while
-/// the four corners show (pages/menu/corners.rs), else its slot at the window's top-right corner.
+/// Where the chat button stands with the two rows or the one-row bar: its slot at the window's top-right
+/// corner (with the four corners it is the bottom right one: pages/menu/corners.rs).
 pub fn chat_button_rect(ctx: &egui::Context, theme: &Theme, state: &GuiState) -> Rect {
-    if crate::gui::pages::menu::corners::on(state) {
-        return crate::gui::pages::menu::corners::chat_rect(ctx, theme);
-    }
     corner_rect(ctx, theme, chat_slot(!help_button_shown(state)))
 }
 

@@ -140,11 +140,12 @@ the end of the list that opens):
 - **Menu and path** (what a phone shows): one row with Back, Forward, the Menu button and
   where you are.
 - **Four corners** (what the website starts with on a computer): Life top left, System top right, Play bottom left and
-  Society bottom right, each in its own colour. Beside Life stand the date and time (press them to
+  Chat bottom right, each in its own colour. Beside Life stand the date and time (press them to
   open the Calendar on the day they show; with Settings > Basics > Time zone set to UTC, the
-  clock writes UTC after the time), then Back and Forward. Each corner
-  opens a page of its own: Life opens your Profile, System opens Settings, Play opens Avatar and
-  Society opens Humanity. The part's other pages are icons in a column along the side of the window,
+  clock writes UTC after the time), then Back and Forward. Three
+  corners open a page of their own: Life opens your Profile, System opens Settings and Play opens Avatar.
+  **Chat** opens the chat in a box at the bottom right of whatever page you are on, and closes it again
+  (Alt+C does the same); a small dot on it means a conversation is unread. Each part's pages are icons in a column along the side of the window (Society's stand above Chat),
   down from a top corner and up from a bottom one. Rest the pointer on an icon to read its name and
   what it is for, or bring the names back under
   **How buttons show**. Pages that belong together share one icon, and slanted tabs in the top bar,
@@ -152,8 +153,7 @@ the end of the list that opens):
   notes press Planner, then Notes; for your wallet, Profile, then Wallet. On a window too low for all of a part's icons, the last one is **More**, which lists
   every page of that part. Beside Play a door takes you straight
   into the world, as the character you played last (on the website it opens the Download page).
-  Beside Society, the chat button opens the chat in a box at the bottom right of whatever page you
-  are on (Alt+C does the same), and a small dot on it means a conversation is unread. The **bell**, at
+  The **bell**, at
   the top right, is yellow with a number while there are notices you have not opened, and black when
   there are none: press it to read them in the chat. Buttons light up with an outline under the pointer, and Tab
   goes from each corner along its column. **Hold Tab** to see the name of every icon there and what it does,

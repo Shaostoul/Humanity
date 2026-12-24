@@ -330,7 +330,7 @@ function webRealms(nav, en, entry, need) {
     if (r.page && !own) throw new Error(who + ': its page `' + r.page + '` is none of its own items');
     return {
       id: r.id, label: need(r.label, who), key: r.label, hint: need(r.hint, who), hintKey: r.hint,
-      cornerHint: r.corner_hint ? need(r.corner_hint, who) : '', cornerHintKey: r.corner_hint || '', page: r.page || '',
+      cornerHint: r.corner_hint ? need(r.corner_hint, who) : '', cornerHintKey: r.corner_hint || '', page: r.page || '', chat: r.chat_corner === true,
       icon: r.icon || '', corner: r.corner, colour: '--' + r.colour.replace(/_/g, '-'), groups,
     };
   });
@@ -399,7 +399,7 @@ function block(row, web) {
     lines.push('  var NAV_REALMS = [');
     realms.list.forEach((r, ri) => {
       lines.push('    { id: ' + q(r.id) + ', label: ' + q(r.label) + ', key: ' + q(r.key) + ', hint: ' + q(r.hint) + ', hintKey: ' + q(r.hintKey) +
-        ', cornerHint: ' + q(r.cornerHint) + ', cornerHintKey: ' + q(r.cornerHintKey) + ', page: ' + q(r.page) +
+        ', cornerHint: ' + q(r.cornerHint) + ', cornerHintKey: ' + q(r.cornerHintKey) + ', page: ' + q(r.page) + (r.chat ? ', chat: true' : '') +
         ', icon: ' + q(r.icon) + ', corner: ' + q(r.corner) + ', colour: ' + q(r.colour) + ', groups: [' + EX);
       r.groups.forEach((g, gi) => {
         lines.push('      { id: ' + q(g.id) + ', label: ' + q(g.label) + ', key: ' + q(g.key) + ', items: [' + EX);

@@ -16,9 +16,9 @@
 //! So, in place of the chat footer's line across the whole window (gui/bottom_strip/chat_footer.rs,
 //! 2026-11-15 to 2026-12-18) and the bell's panel (gui/notice_panel.rs, 2026-10-31 to 2026-12-18):
 //!
-//! - **The button** ([`button`], widgets/chat_button.rs) stands where the bell stood: on its band at
-//!   the end of Society's corner with the four corners, beside help in the two rows, at the corner
-//!   in the one-row bar. Its pill counts the notices not opened yet, its dot the unread
+//! - **The button** ([`button`], widgets/chat_button.rs) stands where the bell stood: beside help in the
+//!   two rows, at the corner in the one-row bar; with the four corners it is the bottom right corner
+//!   itself (13.32, pages/menu/corners.rs `corner`). Its pill counts the notices not opened yet, its dot the unread
 //!   conversations; with the four corners the bell beside the WIP badge has the count (13.28,
 //!   pages/menu/bell.rs, whose press opens the box at the Notices: [`press_bell`]). Pressed on a page it opens the box, and again closes it; on the
 //!   Chat page, where the whole page is the chat, it goes back to the page you were on; on a phone,
@@ -242,51 +242,40 @@ fn button_hint(state: &GuiState) -> &'static str {
     }
 }
 
+/// What the button shows and says this frame ([`Shown`]).
+pub(crate) fn shown(state: &GuiState) -> Shown {
+    let (unseen, chats) = (counted(state), unread_count(state));
+    let open = shows(state) || state.shell.active_page == GuiPage::Chat;
+    Shown { unseen, chats, open, label: chat_button::label_with(unseen, chats), hint: button_hint(state) }
+}
+
 /// The button, where the bell stood, on every page with the top menu (escape_menu.rs calls it after
-/// the bars), and the key that presses it.
+/// the bars), and the key that presses it. With the four corners the key alone: the button is a corner
+/// (corners.rs `corner`).
 pub fn button(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     if !button_shows(state.shell.active_page) {
         return;
     }
     let key = humanity_core::input::bindings::GameAction::ChatBox;
     let keys = &state.prefs.keybinds;
-    let pressed_key = ctx.input_mut(|i| {
+    let mut pressed = ctx.input_mut(|i| {
         let before = i.events.len();
         i.events.retain(|e| !keys.egui_pressed(key, e));
         i.events.len() != before
     });
-    let unseen = counted(state);
-    let chats = unread_count(state);
-    let open = shows(state) || state.shell.active_page == GuiPage::Chat;
-    let label = chat_button::label_with(unseen, chats);
-    let shown = Shown { unseen, chats, open, label: &label, hint: button_hint(state) };
-    // With the four corners the button stands on a band of its own at the end of Society's corner
-    // (docs/design/navigation-redesign.md 13.12), in its middle shade (13.26).
-    let band = if corners::on(state) { corners::chat_band(ctx, theme) } else { None };
-    // Part of the primary menu (layer 10, gui/layers.rs): drawn on its row, under any popup's shade.
-    let area = layers::area(ctx, Id::unique(BUTTON_ID), Layer::Primary)
-        // On the band, the Area is the band's middle, all of it taking the click (corners.rs
-        // `band_rect`); else the corner slot beside help, placed from the screen and its size alone.
-        .fixed_pos(band.map_or_else(|| em::chat_button_rect(ctx, theme, state).min, |b| corners::band_rect(&b).min))
-        // The Area's own response senses hover only: egui's default for an Area is a click, which
-        // made it a nameless Tab stop of its own beside the button (the top menu's a11y walk).
-        .sense(Sense::hover())
-        .show(ctx, |ui| {
-            let size = em::corner_size(ctx, theme);
-            let Some(band) = band else {
-                return chat_button::chat_button(ui, theme, size, &shown);
-            };
-            // The band goes under the button; its edge turns white once the button says it is
-            // hovered, and while the box is open.
-            let p = ui.painter().with_clip_rect(ctx.content_rect());
-            let under = p.add(egui::Shape::Noop);
-            let hit = corners::band_rect(&band);
-            let colour = corners::band_colour(theme, crate::gui::navigation::Corner::BottomRight);
-            let resp = chat_button::chat_button_on(ui, theme, size, &shown, colour, hit.size(), corners::hint_spot(ctx, theme, hit));
-            p.set(under, corners::band_shape(theme, &band, colour, resp.hovered() || open));
-            resp
-        });
-    if area.inner.clicked() || pressed_key {
+    if !corners::on(state) {
+        let shown = shown(state);
+        // Part of the primary menu (layer 10, gui/layers.rs): drawn on its row, under any popup's shade.
+        let area = layers::area(ctx, Id::unique(BUTTON_ID), Layer::Primary)
+            // The corner slot beside help, placed from the screen and its size alone.
+            .fixed_pos(em::chat_button_rect(ctx, theme, state).min)
+            // The Area's own response senses hover only: egui's default for an Area is a click, which
+            // made it a nameless Tab stop of its own beside the button (the top menu's a11y walk).
+            .sense(Sense::hover())
+            .show(ctx, |ui| chat_button::chat_button(ui, theme, em::corner_size(ctx, theme), &shown));
+        pressed |= area.inner.clicked();
+    }
+    if pressed {
         press(state);
     }
 }
@@ -380,7 +369,7 @@ fn header_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, header: Re
     let label = chat_button::label_with(unseen, chats);
     let close = ui
         .scope_builder(UiBuilder::new().max_rect(corner), |ui| {
-            ui.centered_and_justified(|ui| chat_button::chat_button(ui, theme, icon, &Shown { unseen, chats, open: true, label: &label, hint: "chat_box.close_hint" }))
+            ui.centered_and_justified(|ui| chat_button::chat_button(ui, theme, icon, &Shown { unseen, chats, open: true, label, hint: "chat_box.close_hint" }))
                 .inner
         })
         .inner;

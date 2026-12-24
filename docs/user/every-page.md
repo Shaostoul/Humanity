@@ -13,8 +13,8 @@ The **Menu** button opens one list of every page. After the pages it has **Help*
 the page you were on (the same words as the sections below this guide links to), and **How buttons
 show**, where you choose pictures, names or both on the buttons and which top bar you use. With the
 four corners (on a computer; the website starts with them) there is no Menu button. Each corner opens
-a page of its own: Life your Profile, System Settings, Play Avatar and Society Humanity. Its other
-pages are the buttons beside it, and pages that belong together share one button, with a row across
+a page of its own: Life your Profile, System Settings and Play Avatar. The bottom right one is Chat,
+which opens the chat in a box over the page you are on. A corner's other pages are the icons in the column from it, and pages that belong together share one button, with a row across
 the top of the page to go between them (Planner, then Notes; Profile, then Wallet). Help and How
 buttons show are under **More**, the last button beside System, top right.
 

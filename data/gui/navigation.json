@@ -201,7 +201,7 @@
         ]
       },
       {
-        "id": "society", "label": "realm.society", "hint": "realm.society_hint", "icon": "users", "colour": "realm_society", "corner": "bottom_right", "page": "humanity", "corner_hint": "realm.society_corner_hint",
+        "id": "society", "label": "realm.society", "hint": "realm.society_hint", "icon": "users", "colour": "realm_society", "corner": "bottom_right", "page": "humanity", "corner_hint": "realm.society_corner_hint", "chat_corner": true,
         "groups": [
           { "id": "groups", "label": "realm.group_groups", "items": ["orgs", "people"] },
           { "id": "humanityos", "label": "realm.group_humanityos", "items": ["donate", { "id": "humanity", "label": "nav.humanity", "hint": "realm.humanity_hint", "parts": ["mission"] }, { "id": "roadmap", "label": "nav.roadmap", "hint": "realm.roadmap_hint", "parts": ["devlog"] }] },

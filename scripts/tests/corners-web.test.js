@@ -186,6 +186,12 @@ test('each corner opens its realm, named and hinted, the page\'s realm lit', () 
   assert.deepStrictEqual(corners.map((c) => c.attrs['data-corner']).sort(), ['bottom_left', 'bottom_right', 'top_left', 'top_right'], 'four corners, one in each of the window\'s');
   for (const c of corners) {
     const r = shell.ctx.hosNav.realms.find((x) => x.corner === c.attrs['data-corner']);
+    if (r.chat) {
+      // The chat button (13.32; chat-box-web.test.js): no address, and what its corner opened is in its column.
+      assert.deepStrictEqual([r.id, c.attrs['data-chat-kind'], c.attrs.href, c.attrs['aria-label']], ['society', 'corner', undefined, t('chat_box.button')]);
+      assert.ok(r.groups.flatMap((g) => g.items).some((p) => p.id === r.page), 'Humanity is one of its column\'s');
+      continue;
+    }
     assert.strictEqual(c.attrs['aria-label'], t(r.key), r.id + ': named by its word');
     const lit = String(c.className).includes('hos-lit');
     assert.strictEqual(lit, r.id === 'life', r.id + ': lit only where the page is (Notes is Life\'s)');

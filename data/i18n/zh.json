@@ -142,7 +142,7 @@
     "studio": "直播台",
     "top_bar": "顶栏",
     "top_bar_corners": "四角",
-    "top_bar_corners_hint": "生活、系统、游戏和社会位于窗口的四个角，各有自己的颜色，“后退”和“前进”在“生活”旁边。在手机上，顶栏保留，各领域仍使用自己的颜色。",
+    "top_bar_corners_hint": "生活、系统、游戏和聊天位于窗口的四个角，各有自己的颜色，“后退”和“前进”在“生活”旁边。在手机上，顶栏保留，各领域仍使用自己的颜色。",
     "top_bar_corners_phone_hint": "在手机上顶栏保留：打开菜单，会看到生活、系统、游戏和社会四个按钮，各有自己的颜色，位置与电脑上的四角相同；每个页面都在屏幕边缘显示所属领域的颜色。",
     "top_bar_menu": "菜单和路径",
     "top_bar_menu_hint": "只有一行：后退、前进、“菜单”按钮和你所在的位置。手机上显示的就是这种。",
@@ -17125,7 +17125,7 @@
   },
   "realm": {
     "all_note": "所有页面，按四角分组，从 A 到 Z 排列。",
-    "bottom_bar_name": "“游戏”和“社会”两角",
+    "bottom_bar_name": "“游戏”和“聊天”两角",
     "clock_format": "{{year}}:{{month}}:{{day}}:{{hour}}:{{minute}}:{{second}}",
     "clock_hint": "日期和时间：年、月、日、时、分、秒，24 小时制，时区在“设置 > 基本设置 > 时区”里选择（选 UTC 时，时间后面会写 UTC）。点按可打开日历并跳到这一天。",
     "clock_label": "日期和时间，{{time}}",
@@ -17176,7 +17176,7 @@
     "rules_hint": "这个服务器的规则和怎样举报问题，以及你居住的地方适用的法律。",
     "servers": "服务器",
     "servers_hint": "你在这台电脑上运行的服务器，以及你所在的服务器的设置。",
-    "society_corner_hint": "打开“人类”页面，里面有“社会”各个页面的卡片。上面的图标也通向这些页面。",
+    "society_corner_hint": "打开“人类”页面，里面有“社会”各个页面的卡片。",
     "system_corner_hint": "打开设置。下面的图标是“系统”里的页面：应用的外观、你运行的服务器、开发者工具、作弊和帮助。",
     "watch_hint": "观看服务器上的直播，还有用来自己直播的直播台。"
   },
@@ -26283,7 +26283,7 @@
       "studio": "edb024",
       "top_bar": "e637f4",
       "top_bar_corners": "ed2e94",
-      "top_bar_corners_hint": "ef8993",
+      "top_bar_corners_hint": "e8ff87",
       "top_bar_corners_phone_hint": "8f92a4",
       "top_bar_menu": "4054ae",
       "top_bar_menu_hint": "61f196",
@@ -43266,7 +43266,7 @@
     },
     "realm": {
       "all_note": "28e123",
-      "bottom_bar_name": "fa7b4d",
+      "bottom_bar_name": "0df216",
       "clock_format": "879564",
       "clock_hint": "9647be",
       "clock_label": "944f37",
@@ -43317,7 +43317,7 @@
       "rules_hint": "a8b7a1",
       "servers": "0cf1de",
       "servers_hint": "9e51fb",
-      "society_corner_hint": "190ca5",
+      "society_corner_hint": "85fec5",
       "system_corner_hint": "142e79",
       "watch_hint": "21201e"
     },

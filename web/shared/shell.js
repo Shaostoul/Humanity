@@ -1374,14 +1374,14 @@
     }
     .hos-band::before { content: ''; position: absolute; inset: 0; z-index: calc(var(--z-page) - 1); background: var(--hos-band); }
     .hos-band:hover, .hos-band:focus-visible, .hos-band[aria-expanded="true"] { background: var(--text-strong); }
-    .hos-band-clock, .hos-band-back, .hos-band-forward, .hos-band-chat { clip-path: polygon(var(--hos-sh) 0, 100% 0, calc(100% - var(--hos-sh)) 100%, 0 100%); }
-    .hos-band-clock::before, .hos-band-back::before, .hos-band-forward::before, .hos-band-chat::before { clip-path: polygon(calc(var(--hos-sh) + var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-sh) - var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e))); }
+    .hos-band-clock, .hos-band-back, .hos-band-forward { clip-path: polygon(var(--hos-sh) 0, 100% 0, calc(100% - var(--hos-sh)) 100%, 0 100%); }
+    .hos-band-clock::before, .hos-band-back::before, .hos-band-forward::before { clip-path: polygon(calc(var(--hos-sh) + var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-sh) - var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e))); }
     /* The WIP badge, the language button and the bell after it, and the door lean the other way ("\\"),
        each on a section or a band that ends that way: System's start and Play's end (corners.rs sliver takes its section's slant; 2026-12-20, the
        operator: "the go into world being download is good but, it's flipped wrong"). */
     .hos-band-wip, .hos-band-lang, .hos-band-bell, .hos-band-door { clip-path: polygon(0 0, calc(100% - var(--hos-sh)) 0, 100% 100%, var(--hos-sh) 100%); }
     .hos-band-wip::before, .hos-band-lang::before, .hos-band-bell::before, .hos-band-door::before { clip-path: polygon(calc(var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-sh) - var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-sh) + var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e))); }
-    .hos-band-clock, .hos-band-door, .hos-band-chat { --hos-band: var(--realm); color: var(--realm-on); }
+    .hos-band-clock, .hos-band-door { --hos-band: var(--realm); color: var(--realm-on); }
     .hos-band-clock { margin-left: calc(-1 * var(--hos-sh)); padding: 0 calc(var(--hos-sh) / 2 + 0.6em + 4px); }
     .hos-band-clock[hidden] { display: none; }
     /* Back and Forward after it, each a step darker (13.29, 2026-12-23, the operator: "We should have this fade
@@ -1472,11 +1472,11 @@
     #hos-chat-button { position: fixed; z-index: calc(var(--z-menu-1) + 1); }
     :root[data-topbar="menu"] #hos-chat-button, :root[data-topbar="corners"] #hos-chat-button { display: none !important; }
     .hos-bar .hos-chat-btn { margin-left: auto; width: var(--touch-target); height: var(--touch-target); }
-    /* On the corners' bottom bar: a band in Society's colour along the outside of Society's slanted
-       end (corners.rs chat_band), its icon in the band's ink; the band is its face. */
-    .hos-band-chat { margin-right: calc(-1 * var(--hos-sh)); width: calc(var(--hos-sh) + 64px); padding: 0 calc(var(--hos-sh) / 2); }
-    .hos-band-chat .hos-i, .hos-band-chat .hos-i svg { width: 20px; height: 20px; }
-    .hos-band-chat .hos-chat-mark { position: relative; display: inline-flex; }
+    /* With the four corners it is the bottom right corner itself (13.32, corners.rs corner), its dot at the
+       word's start, ringed in the ground the word stands on. */
+    button.hos-corner { border: 0; background: none; cursor: pointer; outline: none; }
+    .hos-corner .hos-chat-mark { position: relative; }
+    .hos-corner .hos-chat-dot { top: -1px; right: auto; left: -8px; box-shadow: 0 0 0 1.5px var(--realm-deep); }
     /* The box: at the bottom right, standing on the strip (or the corners' bottom bar), its size from
        JS (--hos-box-w and -h, held between the top menu and the strip as chat_box.rs place does); the
        footer's layer, over the page and its footer panel, under the menus and popups. Inside, the
@@ -1686,7 +1686,7 @@
     "realm.clock_hint": "The date and time: year, month, day, hour, minute and second, on a 24-hour clock, in the time zone chosen under Settings > Basics > Time zone (UTC after the time when that is the zone). Press it to open the Calendar on that day.", // i18n-exempt: en.json's words for its key
     "realm.door_label": "Go into the world", // i18n-exempt: en.json's words for its key
     "realm.door_hint_web": "The world you walk into is in the desktop app, not the website. Opens the page where you can download it.", // i18n-exempt: en.json's words for its key
-    "realm.bottom_bar_name": "Play and Society corners", // i18n-exempt: en.json's words for its key
+    "realm.bottom_bar_name": "Play and Chat corners", // i18n-exempt: en.json's words for its key
     "realm.view_note": "Everything in {{realm}}, A to Z. The four corners take you to the others.", // i18n-exempt: en.json's words for its key
     "realm.all_note": "Every page, in the four corners' groups, A to Z.", // i18n-exempt: en.json's words for its key
     "keymap.close_help": "Close help", // i18n-exempt: en.json's words for its key
@@ -1828,7 +1828,7 @@
         { id: "game_market", href: "/game-market", icon: "market", label: "Market", key: "nav.game_market", hint: "Trade game items with other players, and find or post sell orders for game items.", hintKey: "nav.game_market_hint" } // i18n-exempt: en.json's words for its key
       ] }
     ] },
-    { id: "society", label: "Society", key: "realm.society", hint: "You and other people: chat, groups and organisations, rules and votes, and HumanityOS itself. Opens everything in Society.", hintKey: "realm.society_hint", cornerHint: "Opens Humanity, with a card for each of Society's pages. Those pages are the icons above it.", cornerHintKey: "realm.society_corner_hint", page: "humanity", icon: "users", corner: "bottom_right", colour: "--realm-society", groups: [ // i18n-exempt: en.json's words for its key
+    { id: "society", label: "Society", key: "realm.society", hint: "You and other people: chat, groups and organisations, rules and votes, and HumanityOS itself. Opens everything in Society.", hintKey: "realm.society_hint", cornerHint: "Opens Humanity, with a card for each of Society's pages.", cornerHintKey: "realm.society_corner_hint", page: "humanity", chat: true, icon: "users", corner: "bottom_right", colour: "--realm-society", groups: [ // i18n-exempt: en.json's words for its key
       { id: "groups", label: "Groups", key: "realm.group_groups", items: [ // i18n-exempt: en.json's words for its key
         { id: "orgs", href: "/orgs", icon: "building", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to: members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" }, // i18n-exempt: en.json's words for its key
         { id: "people", href: "/people", icon: "users", label: "People", key: "nav.people", hint: "The people on this server, who looks after it, and the people who build HumanityOS.", hintKey: "nav.people_hint" } // i18n-exempt: en.json's words for its key
@@ -2523,10 +2523,10 @@
     if (pages.length === 1 && !navHoldsChapters(r)) return { kind: 'page', pages: pages };
     return { kind: 'contents', pages: pages };
   }
-  // A band on a slanted end: `kind` is clock, back, forward, wip, lang, bell, door or chat (.hos-band rules below).
+  // A band on a slanted end: `kind` is clock, back, forward, wip, lang, bell or door (.hos-band rules below).
   function navBand(tag, kind, attrs) {
     var band = navEl(tag, 'hos-band hos-band-' + kind, attrs);
-    var r = navRealmAt({ clock: 'top_left', back: 'top_left', forward: 'top_left', door: 'bottom_left', chat: 'bottom_right' }[kind]);
+    var r = navRealmAt({ clock: 'top_left', back: 'top_left', forward: 'top_left', door: 'bottom_left' }[kind]);
     if (r) navPaintRealm(band, r);
     return band;
   }
@@ -2683,7 +2683,8 @@
   // A corner in its section and, after it (Tab goes on into it), its column (13.25).
   function navCornerParts(host, r, lit) {
     var sec = navSection(r.corner);
-    sec.appendChild(navCornerEl(r, lit === r.id));
+    // The chat's corner (13.32) while its realm's pages stand in a column (realm_buttons.rs is_chat).
+    sec.appendChild(r.chat && navInColumn(r) ? chatButtonEl('corner', r) : navCornerEl(r, lit === r.id));
     host.appendChild(sec);
     var col = navColumn(r);
     if (col) host.appendChild(col);
@@ -2705,7 +2706,7 @@
   }
   // The bar along the bottom, the tint and the bars' own ground: made, updated or taken away for the
   // top bar in force. The bottom bar: Play's section and the door on its end, the free middle (the
-  // game's hotkeys, in the desktop app's world), Society's section.
+  // game's hotkeys, in the desktop app's world), the chat's corner with Society's pages.
   window.hosNav.litRealm = navLitRealm;
   window.hosNav.realmOpens = navRealmOpens;
   window.hosNav.columns = navColumns;
@@ -2760,11 +2761,7 @@
     }
     bottom.appendChild(navEl('span', 'hos-bar-gap', { 'aria-hidden': 'true' }));
     var soc = navRealmAt('bottom_right');
-    if (soc) {
-      // The chat button's band on the outside of Society's slanted end (13.17).
-      bottom.appendChild(chatButtonEl('band'));
-      navCornerParts(bottom, soc, lit);
-    }
+    if (soc) navCornerParts(bottom, soc, lit);
     navLayoutCorners();
     chatRender();
   }
@@ -2776,8 +2773,9 @@
   // the box remains the chat icon but when expanded it collapses the chat window. This way the chat
   // window can look the same in the society window too and all other pages."
   // - The button (chatButtonEl): in the two rows, under the nav at the top right, left of the help
-  //   button; at the end of a phone's one-row bar; with the four corners, on a band along the
-  //   outside of Society's slanted end. Its pill: the notices not opened yet; with none, a dot while
+  //   button; at the end of a phone's one-row bar; with the four corners, the bottom right corner
+  //   itself (13.32, 2026-12-24, the operator: "What if we make the only button on the bottom right the
+  //   chat button?"). Its pill: the notices not opened yet; with none, a dot while
   //   a conversation has messages not read (both told by the chat's chat-notify.js renderCounts). With
   //   the four corners the pill is the bell's, beside the language button (13.28, pages/menu/bell.rs):
   //   yellow while a notice waits; pressed (chatPressBell), it opens the chat at the Notices, in the box
@@ -2854,15 +2852,25 @@
   }
   // The notices one button counts: with the corners the bell alone, so no number is said twice.
   function chatCounted(kind) { return kind === 'bell' || navTopBar() !== 'corners' ? chatCounts.unseen : 0; }
-  // A chat button: 'rows' (fixed under the nav), 'bar' (the phone's one-row bar), 'band' (the
-  // corners' bottom bar), 'box' (the box's top-left corner, which closes it) or 'bell' (the corners'
+  // A chat button: 'rows' (fixed under the nav), 'bar' (the phone's one-row bar), 'corner' (the bottom
+  // right corner, with realm `r`'s colours), 'box' (the box's top-left corner, which closes it) or 'bell' (the corners'
   // top bar: the chat at its Notices).
-  function chatButtonEl(kind) {
-    var el = kind === 'band' || kind === 'bell' ? navBand('button', kind === 'bell' ? 'bell' : 'chat', { type: 'button' }) : navEl('button', 'hos-chat-btn', { type: 'button' });
+  function chatButtonEl(kind, r) {
+    var el = kind === 'bell' ? navBand('button', 'bell', { type: 'button' }) : navEl('button', kind === 'corner' ? 'hos-corner' : 'hos-chat-btn', { type: 'button' });
     el.className += ' hos-chat-any';
     el.setAttribute('data-chat-kind', kind);
-    var mark = navEl('span', 'hos-chat-mark');
-    mark.appendChild(navIcon(kind === 'bell' ? 'bell' : 'chat', 20));
+    var mark;
+    if (kind === 'corner') {
+      el.setAttribute('data-corner', r.corner);
+      navPaintRealm(el, r);
+      var tri = navEl('span', 'hos-corner-tri', { 'aria-hidden': 'true' });
+      tri.appendChild(navIcon('chat', 18));
+      el.appendChild(tri);
+      mark = navWords(navWord('chat_box.button'), 'hos-corner-word hos-w-keep hos-chat-mark');
+    } else {
+      mark = navEl('span', 'hos-chat-mark');
+      mark.appendChild(navIcon(kind === 'bell' ? 'bell' : 'chat', 20));
+    }
     el.appendChild(mark);
     el.addEventListener('click', function (e) { e.preventDefault(); if (kind === 'bell') chatPressBell(); else chatPress(); });
     chatPaint(el);
@@ -2879,6 +2887,7 @@
     var shows = kind === 'box' || chatOnChatPage() || (chatBoxEl && !chatBoxEl.hidden);
     var chats = kind === 'bell' ? 0 : chatCounts.chats;
     el.setAttribute('aria-expanded', shows && (kind !== 'bell' || chatCounts.notices) ? 'true' : 'false');
+    if (kind === 'corner') el.classList.toggle('hos-lit', !!shows);
     el.classList.toggle('hos-chat-waiting', chatCounted(kind) + chats > 0);
     var mark = el.querySelector('.hos-chat-mark') || el;
     var old = mark.querySelector('.hos-chat-pill, .hos-chat-dot');

@@ -11,8 +11,8 @@
 //! room is at mentions unless you set it otherwise. The dot says something is new without saying
 //! it called for you, as a chat program's unread mark beside its mention count. The notices wait
 //! in the chat's Notices (pages/chat/notices.rs), whose row shows the same pill ([`paint_pill`]).
-//! With the four corners the count is the bell's (pages/menu/bell.rs, 2026-12-23) and this button
-//! shows the dot alone (gui/chat_box.rs `counted`).
+//! With the four corners the count is the bell's (pages/menu/bell.rs, 2026-12-23) and the button is the
+//! bottom right corner itself (pages/menu/corners.rs `corner`, 13.32), with the dot alone.
 //!
 //! The website's twin is `.hos-chat-button` (web/shared/shell.js). Every colour is a theme token: the
 //! button as the help button beside it (`bg_secondary`, `border`, `accent` while the box is open),
@@ -37,7 +37,7 @@ pub fn count_text(unseen: usize) -> Option<String> {
 
 /// What the button tells, besides its look: the counts it shows, whether the box is open (or the
 /// Chat page is the one on screen) and its hint's key.
-pub struct Shown<'a> {
+pub struct Shown {
     /// Notices not opened yet: the pill.
     pub unseen: usize,
     /// Conversations with something unread: the dot, while no notice waits.
@@ -45,7 +45,7 @@ pub struct Shown<'a> {
     /// The box is open, or the Chat page is on screen: the button is lit.
     pub open: bool,
     /// What a screen reader says ([`label_with`]).
-    pub label: &'a str,
+    pub label: String,
     /// The hint's key (gui/chat_box.rs picks it: a computer's page, the Chat page, a phone).
     pub hint: &'static str,
 }
@@ -53,75 +53,42 @@ pub struct Shown<'a> {
 /// Draw the button, `size` square, as the top menu's corner buttons are (the two rows, the one-row
 /// bar). The response is the button's, carrying its plain-language hint.
 pub fn chat_button(ui: &mut Ui, theme: &Theme, size: f32, shown: &Shown) -> Response {
-    button(ui, theme, size, shown, None)
-}
-
-/// The button standing on a band of colour `band` (the four corners' chat band, pages/menu/corners.rs
-/// `chat_band`, docs/design/navigation-redesign.md 13.12): no button face of its own (the band is
-/// its face, edged white while it is hovered or the box is open), the icon in whichever of white or
-/// black stands out more on the band. `hint_at`: where its hint opens (corners.rs `hint_spot`), as the
-/// other bands' do. `hit`: the size of the band's middle (corners.rs
-/// `band_rect`, where the caller's Area stands), all of which takes the click as the clock's, the
-/// door's and the WIP badge's bands do, the icon centred in it (2026-12-17: it took clicks on its
-/// own square alone, 26 points of a band 64 wide and 48 tall).
-pub fn chat_button_on(ui: &mut Ui, theme: &Theme, size: f32, shown: &Shown, band: Color32, hit: Vec2, hint_at: (egui::Pos2, egui::Align2)) -> Response {
-    button(ui, theme, size, shown, Some((band, hit, hint_at)))
-}
-
-fn button(ui: &mut Ui, theme: &Theme, size: f32, shown: &Shown, band: Option<(Color32, Vec2, (egui::Pos2, egui::Align2))>) -> Response {
-    // The click area: the band's middle, or the button's own square. Laid out from where the Area
-    // stands, never at a rect of the screen's: egui keeps an Area on the screen by moving it, and an
-    // Area holding a rect away from its own corner grew to reach it (the bell's grew to 204 x 400
-    // points, seen 2026-12-17). The icon is drawn in its middle.
-    let (area, resp) = ui.allocate_exact_size(band.map_or(Vec2::splat(size), |(_, hit, _)| hit), Sense::click());
-    let rect = Rect::from_center_size(area.center(), Vec2::splat(size));
-    // Its hint under both rows of the top menu, never over the secondary row (escape_menu.rs); on a
-    // band at the window's bottom, over the bar.
-    let resp = resp.called(shown.label);
-    let resp = match band {
-        Some((_, _, (at, pivot))) => resp.pictured("chat").hint_at(at, pivot, shown.hint),
-        None => resp.hint_below(crate::gui::pages::escape_menu::rows_height(ui.ctx(), theme), shown.hint),
-    };
-    let band = band.map(|(c, ..)| c);
-    let label = shown.label.to_string();
+    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(size), Sense::click());
+    // Its hint under both rows of the top menu, never over the secondary row (escape_menu.rs).
+    let resp = resp.called(&shown.label).hint_below(crate::gui::pages::escape_menu::rows_height(ui.ctx(), theme), shown.hint);
+    let label = shown.label.clone();
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, shown.open, &label));
     if !ui.is_rect_visible(rect) {
         return resp;
     }
     let p = ui.painter();
-    if let Some(band) = band {
-        crate::gui::widgets::icons::paint_chat(p, rect.shrink(size * 0.22), theme.realm_ink_on(band));
+    // Under the pointer, the hover tokens' fill and outline (2026-12-17); something waiting
+    // brightens the icon.
+    let hovered = resp.hovered() && !shown.open;
+    let (fill, ink) = if shown.open {
+        (theme.accent(), theme.text_on_accent())
+    } else if hovered {
+        (theme.hover_over(theme.bg_secondary()), theme.text_primary())
+    } else if shown.unseen + shown.chats > 0 {
+        (theme.bg_secondary(), theme.text_primary())
     } else {
-        // Under the pointer, the hover tokens' fill and outline (2026-12-17); something waiting
-        // brightens the icon.
-        let hovered = resp.hovered() && !shown.open;
-        let (fill, ink) = if shown.open {
-            (theme.accent(), theme.text_on_accent())
-        } else if hovered {
-            (theme.hover_over(theme.bg_secondary()), theme.text_primary())
-        } else if shown.unseen + shown.chats > 0 {
-            (theme.bg_secondary(), theme.text_primary())
-        } else {
-            (theme.bg_secondary(), theme.text_muted())
-        };
-        let edge = if hovered { theme.hover_stroke() } else { Stroke::new(1.0_f32, theme.border()) };
-        p.rect(rect, egui::CornerRadius::same(theme.border_radius as u8), fill, edge, egui::StrokeKind::Inside);
-        crate::gui::widgets::icons::paint_chat(p, rect.shrink(size * 0.22), ink);
-    }
+        (theme.bg_secondary(), theme.text_muted())
+    };
+    let edge = if hovered { theme.hover_stroke() } else { Stroke::new(1.0_f32, theme.border()) };
+    p.rect(rect, egui::CornerRadius::same(theme.border_radius as u8), fill, edge, egui::StrokeKind::Inside);
+    crate::gui::widgets::icons::paint_chat(p, rect.shrink(size * 0.22), ink);
     if let Some(text) = count_text(shown.unseen) {
         paint_count(ui.painter(), theme, rect, &text);
     } else if shown.chats > 0 {
-        paint_dot(ui, theme, rect, size);
+        let r = (size * 0.2).max(4.0);
+        paint_dot(ui.painter(), theme, egui::pos2(rect.right() - r * 0.6, rect.top() + r * 0.6), r, theme.bg_primary());
     }
     resp
 }
 
-/// The unread dot where the pill would stand: the accent, ringed in the page's ground so it stands
-/// off the button and off a band.
-fn paint_dot(ui: &Ui, theme: &Theme, button: Rect, size: f32) {
-    let r = (size * 0.2).max(4.0);
-    let at = egui::pos2(button.right() - r * 0.6, button.top() + r * 0.6);
-    ui.painter().circle(at, r, theme.accent(), Stroke::new(1.5, theme.bg_primary()));
+/// The unread dot at `at`: the accent, ringed in the `ground` it stands on so it stands off the button.
+pub fn paint_dot(p: &Painter, theme: &Theme, at: Pos2, r: f32, ground: Color32) {
+    p.circle(at, r, theme.accent(), Stroke::new(1.5, ground));
 }
 
 /// The count's pill over the top-right corner of `button`, in the unread colour: this button's, and the
@@ -205,7 +172,7 @@ mod tests {
             let out = ctx.run_pass(input, |ctx| {
                 ctx.root_ui(|root| {
                     egui::CentralPanel::default().show(root, |ui| {
-                        chat_button(ui, &theme, 26.0, &Shown { unseen, chats, open: false, label: &label, hint: "chat_box.button_hint" });
+                        chat_button(ui, &theme, 26.0, &Shown { unseen, chats, open: false, label: label.clone(), hint: "chat_box.button_hint" });
                     });
                 });
             });

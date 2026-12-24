@@ -11,7 +11,7 @@
 //  2. On the Chat page the button goes back to where you were (only an address of this site); on a
 //     phone it opens the Chat page and remembers the page it was opened from.
 //  3. The box's size is held in its room as chat_box.rs `place` holds it.
-//  4. With the four corners the button stands on its band, on the outside of Society's end, and the
+//  4. With the four corners the button is the bottom right corner itself, alone in it (13.32), and the
 //     number is the bell's alone (13.28).
 //  5. The counts the chat tells (chat-notify.js renderCounts) reach the button's pill, dot and
 //     words, from the Chat page itself or from the box's own frame only.
@@ -25,7 +25,6 @@
 // Seen red 2026-12-18, each by breaking shell.js once and running this file: chatPress without its
 // toggle ("pressed: the box is open"); chatGoBack without the //-check ("an address of another site
 // goes Home"); chatBoxPlace with no share cap ("never wider than nine tenths of the window");
-// navCornersApply without the band ("the band stands between the free middle and Society");
 // the message listener without its frame check ("another frame's counts are not the chat's");
 // navTopBar without its box check ("inside the box: no corners"); the dispatcher without `acts`
 // ("Alt+C opens the box").
@@ -131,14 +130,18 @@ test('3. the box is held in its room as the desktop holds it', () => {
   assert.strictEqual(at({ width: 1400, height: 200 }, 440, 480).height, 200, 'never taller than its room');
 });
 
-test('4. with the four corners the button stands on its band, outside Society\'s end', () => {
+test('4. with the four corners the button is the bottom right corner', () => {
   const shell = page({ local: { [SETTINGS]: { nav_top_bar: 'Corners' } } });
-  const order = shell.appended.filter((e) => /hos-bar-gap|hos-band-chat|hos-sec/.test(String(e.className)) && (e.attrs['data-corner'] === 'bottom_right' || /hos-bar-gap|hos-band-chat/.test(String(e.className))));
-  const names = order.map((e) => (/hos-band-chat/.test(e.className) ? 'chat' : /hos-bar-gap/.test(e.className) ? 'gap' : 'society'));
-  assert.deepStrictEqual(names.slice(-3), ['gap', 'chat', 'society'], 'the band stands between the free middle and Society');
-  const band = made(shell, 'hos-band-chat')[0];
+  const there = shell.appended.filter((e) => /\bhos-(corner|band)\b/.test(String(e.className)) && (e.attrs['data-corner'] === 'bottom_right' || e.attrs['data-chat-kind'])).slice(-2);
+  assert.deepStrictEqual(there.map((e) => e.attrs['data-chat-kind']), ['bell', 'corner'], 'the bell at the top, and one button in the bottom right corner: the chat\'s');
+  const band = there[1];
+  assert.strictEqual(band.attrs['data-corner'], 'bottom_right');
   assert.strictEqual(band.attrs['aria-label'], t('chat_box.button'));
   assert.strictEqual(band.attrs['data-tip-desc'], t('chat_box.button_hint_corners'));
+  click(band);
+  assert.strictEqual(band.attrs['aria-expanded'], 'true', 'pressed, it opens the box');
+  click(band);
+  assert.strictEqual(band.attrs['aria-expanded'], 'false', 'pressed again, it closes it');
   // The number is on the bell, once; the chat button keeps the dot of a conversation unread.
   const bell = made(shell, 'hos-band-bell')[0];
   const says = (e) => e.attrs['aria-label'];
@@ -150,8 +153,7 @@ test('4. with the four corners the button stands on its band, outside Society\'s
   assert.strictEqual(says(bell), t('notifications.channel'), 'none waiting: no number, whatever is unread');
   assert.strictEqual(says(band), t('chat_box.button') + ', ' + t('chat_box.unread_conversations', { count: '2' }), 'a conversation unread: the chat button\'s');
   const css = fs.readFileSync(path.join(WEB, 'shared', 'shell.js'), 'utf8');
-  assert.match(css, /:root\[data-topbar="corners"\] #hos-chat-button[^{]*\{ display: none !important; \}/, 'the rows\' button gives way to the band');
-  assert.match(css, /\.hos-band-clock, \.hos-band-door, \.hos-band-chat \{ --hos-band: var\(--realm\);/, 'the band in its corner\'s colour, Society\'s');
+  assert.match(css, /:root\[data-topbar="corners"\] #hos-chat-button[^{]*\{ display: none !important; \}/, 'the rows\' button gives way to it');
   // The box's edge and its inward tint: the chat's own realm, Society's blue (corners.rs chat_colour).
   assert.strictEqual(shell.rootStyle['--hos-chat-realm'], 'var(--realm-society)', 'the chat\'s realm colour, for the box');
   assert.match(css, /:root\[data-topbar="corners"\] \.hos-chat-box \{ border: [^;]*var\(--hos-chat-realm/, 'the box edged in it');

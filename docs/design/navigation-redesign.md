@@ -2287,8 +2287,8 @@ reveals labels in the game now says them all, on every page with the four corner
    > left of the screen touching the screen edge. The bottom left of the tooltip is the tip of the green arrow.
    > Do the same for blue and gray. Keep red top middle.
 
-   So Play's, Society's and System's lists touch the window's side with a corner on the tip of their column's
-   slanted end: Play's bottom left, Society's bottom right, System's top right. Their pictures stand over the
+   So the other three corners' lists touch the window's side with a corner on the tip of their column's
+   slanted end: Play's bottom left, the chat's bottom right, System's top right. Their pictures stand over the
    column's icons and their names where its lines' names begin, so a list reads as the column going on; on the
    right side the same leftward. They reach as far as the middle of the window at most. Life's hangs from the
    bar in the middle. A window too low for both lists of a side with a row of words each (under about 1080 with
@@ -2311,3 +2311,38 @@ Code: `src/gui/widgets/hint/all.rs`, `src/gui/widgets/hint.rs` (`line`, `Face`, 
 
 Tests: `src/gui/pages/menu/corners_names_tests.rs`; `scripts/tests/tab-names-web.test.js` (a browser).
 Pictures: `corners_tab_held`, `corners_tab_held_small`.
+
+### 13.32 The bottom right corner is the chat button (operator, 2026-12-24)
+
+> What if we make the only button on the bottom right the chat button? Then the single tooltip would fit
+> cleanly. How much would that right vertical menu grow?
+
+It does not grow: Society's corner opened Humanity, which has its icon in the column already.
+
+1. **The corner says Chat**, with the chat's icon in its triangle, in Society's colours, and nothing stands on its
+   slanted end. A press opens the chat box over the page and closes it again; on the Chat page it goes back. The
+   key (Alt+C) presses it as before.
+2. **It is lit while the box is open or the Chat page shows**, not for being on one of Society's pages: those are
+   marked by their icon in the column and by the blue at the window's edges.
+3. **A conversation unread puts the dot at its word.** The number of notices stays the bell's (13.28).
+4. **Society keeps its name** where its pages are listed: the title screen (whose heading opens Humanity), a
+   phone's Menu and the tables of contents. With the words set slanted there are no columns, so there the corner
+   opens Society's table of contents, Chat in it.
+
+It is one line of data/gui/navigation.json: `"chat_corner": true` on the realm.
+
+The operator, the same day, on where this goes next:
+
+> I'm trying to consider different ways we can optimize the menu and tone down information overload.
+
+Put to him, not decided: one icon a group with its pages as tabs in the top bar (28 icons to 17), no icon for a page
+a corner already opens (Profile, Settings, Avatar, Chat: 28 to 24; with the first, 14), and hints of about six
+words, the full explanation on the page itself.
+
+Code: `src/gui/pages/menu/realm_buttons.rs` (`is_chat`), `src/gui/pages/menu/corners.rs` (`corner`, `word`, `Face`),
+`src/gui/chat_box.rs` (`shown`, `button`), `src/gui/widgets/chat_button.rs` (`paint_dot`); `web/shared/shell.js`
+(`chatButtonEl` 'corner', `navCornerParts`). The chat band of 13.12 and 13.17 (`chat_band`, `chat_rect`,
+`chat_button_on`, `.hos-band-chat`) is gone. Checked against the code 2026-12-24.
+
+Tests: `corners_tests.rs` (`the_bottom_right_corner_is_the_chat_button`), `scripts/tests/chat-box-web.test.js` (4),
+`scripts/tests/corners-web.test.js`. Pictures: every `corners` one.
