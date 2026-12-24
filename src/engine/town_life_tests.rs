@@ -19,7 +19,7 @@ fn answered(town: &mut Option<Town>, hour: f64, afresh: bool) -> (Arc<TownDay>, 
 /// The clock: the game's own, put right by a little more or less speed when a server's word moves it a
 /// little and at once when it moves it far; still while the game's clock is still; and no clock at all
 /// while a night is slept through.
-/// Seen red with JUMP_S at 0 (every small word made everybody jump).
+/// Seen red with JUMP_S at 0 ("they jumped 1.017 s in a frame").
 #[test]
 fn the_people_s_clock_is_put_right_without_a_jump() {
     let mut c = Clock::default();
@@ -70,7 +70,7 @@ fn the_square_shown_is_the_nearest_to_the_first_eye_by_one() {
 /// What the thread answers is what the planner works out, and working it out afresh changes nothing (the
 /// Dev page's switch). The people are put into the ship's own metres, only those in sight are kept, only
 /// those by its edge open doors, and only a near one shows a name, with what brings them.
-/// Seen red with `everybody` leaving the corner out ("over the floor of the town centre").
+/// Seen red with `everybody` leaving the corner out ("over the floor of the town centre: 0 of 18").
 #[test]
 fn the_people_shown_are_the_people_worked_out() {
     let mut town = None;
