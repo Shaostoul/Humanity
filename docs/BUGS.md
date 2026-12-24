@@ -11270,7 +11270,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Not covered**: someone whose stream is ended by a switch reads "stream dropped" in the Studio; the reason comes when
   they press Go Live again. A person whose role was deleted may not go live until they are given one that exists.
 
-## BUG-703: now and then a straight cut runs across Earth's clouds seen from the ship, with no cloud past it (OPEN, found 2026-12-23)
+## BUG-703: now and then a straight cut runs across Earth's clouds seen from the ship, with no cloud past it (FIXED 2026-12-23, found 2026-12-23)
 
 - **Found**: looking at Earth from 3.9 km up inside the ship's bow (the rig poses `-1150,3900,0,-1.5708,-1.35` and
   `-900,3900,0,-1.5708,-1.35`, ship clock at noon). In 3 of 14 pictures of one boot the clouds end along one straight line
@@ -11278,9 +11278,19 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **What is known**: it is always the same line. Earth's own ground and its air are whole past it, only the clouds are gone.
   It is not the rule that leaves the clouds out where the ship hides Earth: two of the three were taken with that rule
   switched off (`behind_deck` "1"), and the cloud stages took their usual 3 ms in all three.
-- **Where to look**: what works the clouds out a part at a time and could show a frame with one part missing (the cloud light's
-  four phases in `src/renderer/celestial.rs`, the history the screen pass blends with). First repeat it with every reuse off
-  (`HUMANITY_NO_REUSE=1`): if the cut never comes, it is one of those. Not traced further.
+- **Cause**: temporal anti-aliasing draws each frame up to half a pixel to one side, in eight places by turns. The step that
+  lays the clouds over the picture (`cloud_composite.wgsl`) shoots its own ray through each pixel and asks the depth picture
+  whether ground stands in front of the clouds there, and it did not know of the shift. From the ship a pixel at Earth's rim is
+  tens of kilometres of depth or more, and near the rim the clouds begin only a little before the ground, so in some of the
+  eight places the ground counted as in front. What was left out is where two spheres a third of a pixel apart cross: a wedge at
+  the rim with a straight edge, always the same line for the same shift. The history could not cover it up, because every pixel
+  round it had changed too and the old colour was thrown away.
+- **How it was found**: the "why is there no cloud here" colours (`cloud_discard` "1") at 18 stops: two of them had green
+  ("ground in front of the clouds") along the rim, the larger one centred where the shift of that frame points.
+- **Fix**: the clouds take the shift off their rays (`Renderer::shift_ndc`, renderer/taa.rs), and so does the aurora's step, which
+  had the same mistake with less to see.
+- **Held by**: `every_shift_of_the_picture_leaves_the_clouds_whole` (`src/renderer/cloud_composite_tests.rs`), an Earth at its
+  true size and distance in all eight places, seen red with the shift kept from the clouds.
 
 ## BUG-704: the live world lost its ship for minutes when two sessions pushed close together (FIXED 2026-12-23, found 2026-12-23)
 

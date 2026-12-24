@@ -594,6 +594,27 @@ impl Renderer {
         }
     }
 
+    /// How far to one side the view being drawn is drawn, in NDC: this frame's jitter, or nothing. A pass that
+    /// shoots its own ray through a pixel and compares it with the depth there takes this off the pixel first
+    /// (cloud_composite.wgsl, pbr/95-emission-pass.wgsl): the depth is that of the ground this far to the side,
+    /// and at a planet's rim a third of a pixel is tens of kilometres (BUG-703).
+    pub(super) fn shift_ndc(&self) -> [f32; 2] {
+        let f = self.taa.now.get();
+        // A mirror's reflection is averaged with the glass it is seen on, so it takes a step of its own
+        // pixels. Another off-screen view is shown as it is drawn, and takes none.
+        let j = if !f.moves {
+            Vec2::ZERO
+        } else if self.mirror_view_active() {
+            let (w, h) = (self.depth_texture.width(), self.depth_texture.height());
+            if f.live { jitter_ndc(jitter_px(self.taa.frame), w, h) } else { Vec2::ZERO }
+        } else if self.offscreen_view_active() {
+            Vec2::ZERO
+        } else {
+            Vec2::from(f.jitter_ndc)
+        };
+        j.into()
+    }
+
     /// Stamp this frame's jitter and previous matrices into a camera uniform about to be written
     /// for a colour pass. `celestial` picks the celestial pass's previous matrix. Off-screen views
     /// and every pass after the resolve get none (no jitter, no motion).
@@ -605,16 +626,14 @@ impl Renderer {
         if !f.moves {
             return;
         }
-        // A mirror's reflection is averaged with the glass it is seen on, so it takes a step of its own
-        // pixels and the hashed hair with it; nothing reads its motion. Another off-screen view is
-        // shown as it is drawn, and takes neither.
+        let j = self.shift_ndc();
+        // The mirror's own step (`shift_ndc`) takes the hashed hair with it; nothing reads its motion.
+        // Another off-screen view takes neither.
         if self.mirror_view_active() {
             if !f.live {
                 return;
             }
-            let (w, h) = (self.depth_texture.width(), self.depth_texture.height());
-            let j = jitter_ndc(jitter_px(self.taa.frame), w, h);
-            u.taa = [j.x, j.y, 2.0, u.sun_color[3]];
+            u.taa = [j[0], j[1], 2.0, u.sun_color[3]];
             u.taa_hash = [f.phase as f32, if f.hashed { 1.0 } else { 0.0 }, 0.0, 0.0];
             return;
         }
@@ -622,7 +641,7 @@ impl Renderer {
             return;
         }
         u.prev_view_proj = if celestial { f.prev_cel } else { f.prev_scene }.to_cols_array_2d();
-        u.taa = [f.jitter_ndc[0], f.jitter_ndc[1], if f.live { 2.0 } else { 1.0 }, u.sun_color[3]];
+        u.taa = [j[0], j[1], if f.live { 2.0 } else { 1.0 }, u.sun_color[3]];
         // Hashed alpha (rung 1b): the phase picks the threshold's stratum; the flag is the same one
         // `hashed_skips` reads, so the hair's core draws the fringe exactly when its pass is left out.
         u.taa_hash = [f.phase as f32, if f.hashed { 1.0 } else { 0.0 }, f.finer, 0.0];

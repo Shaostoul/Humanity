@@ -81,10 +81,12 @@ fn fs_emission_pass(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
     let tanf = emission_u.cam_pos.w;
     let aspect = emission_u.cam_fwd.w;
     let fwd = emission_u.cam_fwd.xyz;
+    // Less this frame's shift (renderer/taa.rs), so the ray is the one the depth below was drawn on.
+    let ndc = in.ndc - camera.taa.xy;
     let rd = normalize(
         fwd
-            + emission_u.cam_right.xyz * (in.ndc.x * tanf * aspect)
-            + emission_u.cam_up.xyz * (in.ndc.y * tanf),
+            + emission_u.cam_right.xyz * (ndc.x * tanf * aspect)
+            + emission_u.cam_up.xyz * (ndc.y * tanf),
     );
     // One pixel's angle, read HERE: derivatives are only defined under uniform
     // control flow, and every exit below is a discard. Same rule as the shell
