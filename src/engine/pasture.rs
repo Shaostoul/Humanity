@@ -7,8 +7,9 @@
 
 use std::sync::Arc;
 
-use glam::{DQuat, DVec3, Quat};
+use glam::{DQuat, DVec3};
 use humanity_core::vertex::Vertex;
+use humanity_ship::floor::{Floor, Pose};
 use humanity_ship::pasture_fence::{Kind, PastureFence, RingFence};
 use humanity_ship::plot_copies::fading_at;
 use humanity_ship::ship_gen::{GenRules, ShipPlan};
@@ -26,30 +27,36 @@ pub(crate) struct Fences {
     paints: [([f32; 3], f32); 2],
     drawn_m: f64,
     height_m: f64,
-    /// Each ring's fore end on its axis (the ship's frame) and its panels.
-    rings: Vec<(DVec3, RingFence)>,
+    /// Each ring's floor and the panels on it.
+    rings: Vec<(Floor, RingFence)>,
 }
 
 impl Fences {
-    /// The fences of the ship `plan`, whose own frame stands at `at`; `paint` finds a look's colour and roughness.
-    pub(crate) fn new(f: &PastureFence, plan: &ShipPlan, rules: &GenRules, at: DVec3, paint: impl Fn(&str) -> ([f32; 3], f32)) -> Self {
+    /// The fences of the ship `plan`; `paint` finds a look's colour and roughness.
+    pub(crate) fn new(f: &PastureFence, plan: &ShipPlan, rules: &GenRules, paint: impl Fn(&str) -> ([f32; 3], f32)) -> Self {
         Fences {
             meshes: f.meshes(rules),
             paints: [&f.look, &f.gate_look].map(|l| paint(l)),
             drawn_m: f64::from(f.drawn_m),
             height_m: f64::from(f.height_m),
-            rings: plan.rings.iter().map(|r| (at + DVec3::X * r.x0, f.of(&r.grid, rules))).collect(),
+            rings: plan.rings.iter().filter_map(|r| Some((Floor::new(r, r.x0)?, f.of(&r.grid, rules)))).collect(),
         }
     }
 }
 
-/// Where the ship and the eye are this frame: the eye and the view in the ship's frame, and the way from there into render
-/// space.
+/// Where the ship and the eye are this frame: the eye and the view in the ship's plan's metres, and the way from there
+/// into render space.
 pub(crate) struct Seen<'a> {
     pub eye: DVec3,
     pub view: &'a FrustumPlanes,
-    pub turn: DQuat,
-    pub off: DVec3,
+    pub to_render: Pose,
+}
+
+impl Seen<'_> {
+    /// A thing at `foot` on ground turned `angle` from straight down, as it is drawn.
+    pub fn stand(&self, foot: DVec3, angle: f64) -> (glam::Vec3, glam::Quat) {
+        (self.to_render.point(foot).as_vec3(), (self.to_render.turn * DQuat::from_rotation_x(-angle)).as_quat())
+    }
 }
 
 /// The fences as the renderer holds them.
@@ -66,13 +73,11 @@ impl Drawn {
     /// Add this frame's panels to the frame's copies. How many there are, and their triangles.
     pub(crate) fn place(&mut self, renderer: &mut Renderer, fences: &Arc<Fences>, seen: &Seen, placed: &mut Vec<CopyInstance>, draws: &mut Vec<CopyDraw>) -> (usize, usize) {
         self.groups.iter_mut().for_each(Vec::clear);
-        let home = seen.turn.as_quat();
-        for (ring, panels) in &fences.rings {
-            panels.near(0.0, seen.eye - *ring, fences.drawn_m, |kind, s| {
-                let foot = *ring + s.foot;
-                let Some(fade) = fading_at(s.from_eye_m, fences.drawn_m).filter(|_| seen.view.sphere_visible(foot, fences.height_m + 2.0)) else { return };
-                let at = (seen.turn * foot + seen.off).as_vec3();
-                self.groups[kind as usize].push(CopyInstance::new(at, home * Quat::from_rotation_x(-s.angle as f32), [1.0; 3], fade));
+        for (floor, panels) in &fences.rings {
+            panels.near(floor, seen.eye, fences.drawn_m, |kind, s| {
+                let Some(fade) = fading_at(s.from_eye_m, fences.drawn_m).filter(|_| seen.view.sphere_visible(s.foot, fences.height_m + 2.0)) else { return };
+                let (at, turned) = seen.stand(s.foot, s.angle);
+                self.groups[kind as usize].push(CopyInstance::new(at, turned, [1.0; 3], fade));
             });
         }
         let count: usize = self.groups.iter().map(Vec::len).sum();

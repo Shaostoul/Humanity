@@ -113,8 +113,8 @@ const CELL_HOUSEHOLD: &str = "home_cell.ron";
 /// homestead's (`CELL_HOUSEHOLD`) on p1 of the generated world ship (`ShipStructure::load_ship_file`),
 /// the homestead design built in (the shipped one, never this checkout's own home, which a Save
 /// can change), its air the volume the game gives it (`own_home_air_m3`); the acre's two households
-/// in the frozen two-storey homestead (test_homes.rs). Both stand at the ship's origin (p1's corner
-/// is `home_at`, (0, 0, 0), in data/ship/drums.ron), which `shipped_home` checks.
+/// in the frozen two-storey homestead (test_homes.rs). Both stand at the ship's origin (p1's corner),
+/// which `shipped_home` checks.
 fn home_ship(file: &str, data_dir: &std::path::Path) -> (humanity_ship::ship_structure::ShipStructure, f32) {
     use humanity_ship::ship_structure::{HomeDesign, ShipStructure};
     if file == CELL_HOUSEHOLD {

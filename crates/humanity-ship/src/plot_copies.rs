@@ -23,10 +23,8 @@
 //! 2026-12-22). A clear pane costs little, since it takes no light (`is_clear_pane`,
 //! assets/shaders/pbr/80-fragment-shared.wgsl).
 //!
-//! ON A CURVED FLOOR. A home is drawn flat and the ring's floor is not: across a plot's 55 m it
-//! rises 17 cm at the edges (r - sqrt(r^2 - 27.5^2) at 2,286 m). So each piece is bent to the ring
-//! once, as it is made (`stand`), long triangles split first so that a fence follows the floor, and
-//! every home then meets the ground all the way round.
+//! ON FLAT GROUND. Under each cell the ring's floor is a flat plate (`crate::floor`, 2026-12-23), so a home
+//! stands on it as it was drawn, moved and turned whole, and meets the ground all the way round.
 //!
 //! THE ODD ROWS face the street on their other side, so their design is turned over along the axis
 //! (`plot_floor`, `Spot::along`). A mirrored mesh's triangles wind the other way, so the turned design
@@ -38,19 +36,14 @@
 //! is only seen.
 
 use glam::{DVec3, Vec3};
-use humanity_core::det_math;
 use humanity_core::vertex::Vertex;
 
+use crate::floor::Floor;
 use crate::home_structure::{glass_roof_glazing, glass_slab_face_alpha, HomeStructure, InteriorWall, ShellGroup, ShellPart, GLASS_ROOF_RGBA};
 use crate::home_variety::RoofShape;
 use crate::plot_bake::{Lamp, Walls};
 use crate::plot_floor::PlotFloor;
-use crate::ship_gen::sizing::RingGrid;
-use crate::ship_gen::GenRules;
-
-/// The longest a triangle may run round the floor before it is split, metres: a straight 12 m lies
-/// 8 mm over the floor's curve in its middle.
-const LONGEST_M: f32 = 12.0;
+use crate::ship_gen::{GenRules, RingPlan};
 
 /// The share of a reach over which one drawing dissolves into the next.
 const DISSOLVE: f64 = 0.1;
@@ -352,76 +345,34 @@ pub fn lit(mut piece: Piece, lamps: &[Lamp], walls: &Walls) -> Piece {
     piece
 }
 
-/// The ground a design stands on: its plot, and the floor's radius.
+/// The ground a design stands on: its plot.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Site {
     pub along_m: f32,
     pub around_m: f32,
-    pub radius_m: f64,
 }
 
 impl Site {
     /// `piece` as it stands on this ground, `turned` over for an odd row: x along the ship's axis
-    /// from the cell's fore edge, y up and z round the ring from the middle of the cell's floor, bent
-    /// to the floor's curve.
+    /// from the cell's fore edge, y up and z round the ring from the middle of the cell's floor.
     pub fn stand(&self, piece: &Piece, turned: bool) -> Piece {
-        let mut out = Piece { part: piece.part, skin: piece.skin, vertices: Vec::with_capacity(piece.vertices.len()), indices: Vec::with_capacity(piece.indices.len()) };
-        out.vertices.extend(piece.vertices.iter().map(|v| self.place(v, turned)));
-        for t in piece.indices.chunks_exact(3) {
-            let corners = [t[0], t[1], t[2]];
-            let mut todo = vec![(corners.map(|k| piece.vertices[k as usize]), Some(corners))];
-            while let Some((tri, kept)) = todo.pop() {
-                let round = |a: usize| (tri[a].position[2] - tri[(a + 1) % 3].position[2]).abs();
-                let a = (0..3).max_by(|&i, &j| round(i).total_cmp(&round(j))).unwrap_or(0);
-                if round(a) > LONGEST_M {
-                    let (b, c) = ((a + 1) % 3, (a + 2) % 3);
-                    let m = middle(&tri[a], &tri[b]);
-                    todo.push(([tri[a], m, tri[c]], None));
-                    todo.push(([m, tri[b], tri[c]], None));
-                    continue;
-                }
-                let mut k = kept.unwrap_or_else(|| {
-                    let first = out.vertices.len() as u32;
-                    out.vertices.extend(tri.iter().map(|v| self.place(v, turned)));
-                    [first, first + 1, first + 2]
-                });
-                if turned {
-                    k.swap(1, 2);
-                }
-                out.indices.extend(k);
+        let mut out = piece.clone();
+        for v in &mut out.vertices {
+            v.position = self.spot(Vec3::from(v.position), turned).to_array();
+            if turned {
+                v.normal[0] = -v.normal[0];
             }
+        }
+        if turned {
+            out.indices.chunks_exact_mut(3).for_each(|t| t.swap(1, 2));
         }
         out
     }
 
-    /// One vertex of the design where it stands: turned over along the axis for an odd row, then moved
-    /// round the floor.
-    fn place(&self, v: &Vertex, turned: bool) -> Vertex {
-        let [x, y, z] = v.position;
-        let [nx, ny, nz] = v.normal;
-        let (x, nx) = if turned { (self.along_m - x, -nx) } else { (x, nx) };
-        let (at, up, round) = self.on_floor(f64::from(z), f64::from(y));
-        let n = (up * f64::from(ny) + round * f64::from(nz)).as_vec3() + Vec3::X * nx;
-        Vertex { position: [x, at.y as f32, at.z as f32], normal: n.to_array(), uv: v.uv }
-    }
-
-    /// Where the spot `z` metres round the design and `y` over its floor stands from the middle of the
-    /// cell's floor (x 0), with its up and its way round the ring.
-    pub fn on_floor(&self, z: f64, y: f64) -> (DVec3, DVec3, DVec3) {
-        let (s, c) = det_math::sin_cos((z - f64::from(self.around_m) / 2.0) / self.radius_m);
-        let r = self.radius_m - y;
-        (DVec3::new(0.0, self.radius_m - r * c, r * s), DVec3::new(0.0, c, -s), DVec3::new(0.0, s, c))
-    }
-}
-
-/// The vertex halfway between two.
-fn middle(a: &Vertex, b: &Vertex) -> Vertex {
-    let mid = |p: f32, q: f32| (p + q) / 2.0;
-    let n = (Vec3::from(a.normal) + Vec3::from(b.normal)).normalize_or(Vec3::from(a.normal));
-    Vertex {
-        position: [0, 1, 2].map(|k| mid(a.position[k], b.position[k])),
-        normal: n.to_array(),
-        uv: [0, 1].map(|k| mid(a.uv[k], b.uv[k])),
+    /// A spot of the design (its own metres, from its corner) where it stands, from the middle of the cell's floor at
+    /// its fore edge.
+    pub fn spot(&self, p: Vec3, turned: bool) -> Vec3 {
+        Vec3::new(if turned { self.along_m - p.x } else { p.x }, p.y, p.z - self.around_m / 2.0)
     }
 }
 
@@ -491,7 +442,7 @@ pub struct Stood {
     pub foot: DVec3,
     /// The middle of its floor both ways, in the same frame.
     pub middle: DVec3,
-    /// How far round the ring it stands from the floor's lowest point, radians: its turn about the axis.
+    /// How far round the ring its plate is from the floor's lowest point, radians: its turn about the axis.
     pub angle: f64,
     /// How far its middle is from the eye, metres.
     pub from_eye_m: f64,
@@ -502,36 +453,33 @@ pub struct Stood {
 pub struct Cells {
     /// Each row's fore edge along the ship, in the plan's metres.
     rows: Vec<f64>,
-    /// Each column's middle: how far round, and that angle's sine and cosine.
-    cols: Vec<(f64, f64, f64)>,
+    /// Each column's middle: how far round, and where its ground is from the axis (x 0).
+    cols: Vec<(f64, DVec3)>,
     /// A cell's (picture, tone), row by row; None for bare ground and for a home drawn as itself.
     what: Vec<Option<(usize, u8)>>,
-    radius_m: f64,
     along_m: f64,
 }
 
 impl Cells {
-    /// The cells of the ring standing from `ring_x0`, showing what `floor` deals them.
-    pub fn new(grid: &RingGrid, rules: &GenRules, ring_x0: f64, floor: &PlotFloor) -> Self {
-        let g = &rules.grid;
+    /// The cells of `ring`, showing what `floor` deals them.
+    pub fn new(ring: &RingPlan, rules: &GenRules, floor: &PlotFloor) -> Self {
+        let Some(ground) = Floor::new(ring, ring.x0) else { return Cells::default() };
+        let grid = &ring.grid;
         let col = |c: u64| {
-            let a = (grid.cell_s(c) + g.cell_around_m / 2.0) / grid.radius_m;
-            let (s, k) = det_math::sin_cos(a);
-            (a, s, k)
+            let (foot, turn) = ground.standing(0.0, ground.plate(ground.plate_of(c)).turn);
+            (turn, foot)
         };
         Cells {
-            rows: (0..grid.rows).map(|r| ring_x0 + grid.row_x(rules, r)).collect(),
+            rows: (0..grid.rows).map(|r| ring.x0 + grid.row_x(rules, r)).collect(),
             cols: (0..grid.cells_around).map(col).collect(),
             what: (0..grid.rows).flat_map(|r| (0..grid.cells_around).map(move |c| (r, c))).map(|(r, c)| floor.at(r, c)).collect(),
-            radius_m: grid.radius_m,
-            along_m: g.cell_along_m,
+            along_m: rules.grid.cell_along_m,
         }
     }
 
-    /// Every home within `reach_m` of `eye` (the ring's frame, as `Stood::foot`), in the table's order.
+    /// Every home within `reach_m` of `eye` (the plan's metres, as `Stood::foot`), in the table's order.
     pub fn near(&self, eye: DVec3, reach_m: f64, mut take: impl FnMut(Stood)) {
-        for (c, &(angle, s, k)) in self.cols.iter().enumerate() {
-            let (y, z) = (-self.radius_m * k, self.radius_m * s);
+        for (c, &(angle, DVec3 { y, z, .. })) in self.cols.iter().enumerate() {
             let across = (y - eye.y) * (y - eye.y) + (z - eye.z) * (z - eye.z);
             if across > reach_m * reach_m {
                 continue;
@@ -673,18 +621,16 @@ mod tests {
         (d, plan, floor, pictures)
     }
 
-    fn site(d: &GenData, plan: &ShipPlan) -> Site {
-        Site { along_m: d.rules.grid.cell_along_m as f32, around_m: d.rules.grid.cell_around_m as f32, radius_m: plan.rings[0].grid.radius_m }
+    fn site(d: &GenData) -> Site {
+        Site { along_m: d.rules.grid.cell_along_m as f32, around_m: d.rules.grid.cell_around_m as f32 }
     }
 
-    /// A HOME MEETS THE GROUND ALL THE WAY ROUND, AND IS NOT INSIDE OUT (2026-12-22): every piece of
-    /// every design the ring shows, both details, plain and turned over: a spot's height over the
-    /// curved floor is the height it was drawn at; no straight edge leaves the curve by more than a
-    /// centimetre; and each triangle still faces the way its corners' normals do.
+    /// A HOME IS NOT INSIDE OUT (2026-12-22): every piece of every design the ring shows, all details, plain and turned
+    /// over: a spot is as high as it was drawn, and each triangle still faces the way its corners' normals do.
     #[test]
-    fn plot_copies_stand_on_the_curved_floor_right_side_out() {
-        let (d, plan, _, pictures) = ring();
-        let site = site(&d, &plan);
+    fn plot_copies_stand_right_side_out() {
+        let (d, _, _, pictures) = ring();
+        let site = site(&d);
         let kinds: BTreeSet<&str> = pictures.iter().map(|(k, _)| k.as_str()).collect();
         assert!(kinds.contains(PLOT_KIND));
         let finishes = crate::home_variety::Finishes::load(&data_dir()).expect("finishes.ron");
@@ -712,15 +658,11 @@ mod tests {
                 assert_eq!(low, 0, "{kind} {detail:?}: a floor lies over the picture");
                 for (p, turned) in made.iter().flat_map(|p| [(p, false), (p, true)]) {
                     let s = site.stand(p, turned);
-                    let height = |v: &Vertex| site.radius_m - (site.radius_m - f64::from(v.position[1])).hypot(f64::from(v.position[2]));
-                    for (v, was) in s.vertices.iter().zip(&p.vertices) {
-                        assert!((height(v) - f64::from(was.position[1])).abs() < 2e-3, "{kind} {:?}: {} m up, drawn at {}", p.skin, height(v), was.position[1]);
-                    }
+                    assert!(s.vertices.iter().zip(&p.vertices).all(|(v, was)| v.position[1] == was.position[1]), "{kind} {:?}", p.skin);
                     let mut inside_out = 0;
                     for t in s.indices.chunks_exact(3) {
                         let v = [t[0], t[1], t[2]].map(|k| &s.vertices[k as usize]);
                         let at = v.map(|v| Vec3::from(v.position));
-                        assert!((at[0].z - at[1].z).abs().max((at[1].z - at[2].z).abs()).max((at[2].z - at[0].z).abs()) < LONGEST_M + 0.1);
                         let face = (at[1] - at[0]).cross(at[2] - at[0]);
                         let normal: Vec3 = v.iter().map(|v| Vec3::from(v.normal)).sum();
                         inside_out += usize::from(face.dot(normal) < 0.0);
@@ -806,13 +748,14 @@ mod tests {
 
     /// A HOME STANDS ON ITS OWN PICTURE (2026-12-22): for homes all over the ring, the middle and the
     /// street's side of the standing home are over the cell whose picture it is, at the same place in
-    /// that picture, in the even rows and the turned odd ones.
+    /// that picture and on the ground there, in the even rows and the turned odd ones.
     #[test]
     fn plot_copies_stand_on_their_own_pictures() {
         let (d, plan, floor, _) = ring();
-        let site = site(&d, &plan);
-        let cells = Cells::new(&plan.rings[0].grid, &d.rules, plan.rings[0].x0, &floor);
-        let r = site.radius_m;
+        let site = site(&d);
+        let cells = Cells::new(&plan.rings[0], &d.rules, &floor);
+        let ground = Floor::new(&plan.rings[0], plan.rings[0].x0).expect("the ring's floor");
+        let r = ground.radius_m;
         let mut seen = 0;
         cells.near(DVec3::new(plan.rings[0].x0 + 1000.0, -r, 0.0), 1e5, |s| {
             seen += 1;
@@ -820,12 +763,11 @@ mod tests {
                 return;
             }
             for (x, z) in [(17.0f32, 27.5f32), (1.0, 27.5), (17.0, 2.0), (33.0, 50.0)] {
-                let v = site.place(&Vertex { position: [x, 0.0, z], normal: [0.0, 1.0, 0.0], uv: [0.0; 2] }, s.turned);
                 // The home's own turn about the axis, then its foot.
-                let (sin, cos) = det_math::sin_cos(s.angle);
-                let (y, w) = (f64::from(v.position[1]), f64::from(v.position[2]));
-                let at = s.foot + DVec3::new(f64::from(v.position[0]), y * cos + w * sin, w * cos - y * sin);
-                let round = det_math::atan2(at.z, -at.y).rem_euclid(std::f64::consts::TAU) * r;
+                let at = s.foot + glam::DQuat::from_rotation_x(-s.angle) * site.spot(Vec3::new(x, 0.0, z), s.turned).as_dvec3();
+                let turn = at.z.atan2(-at.y);
+                assert!((at - ground.standing(at.x, turn).0).length() < 1e-3, "({x}, {z}) of a home is {} off the ground", (at - ground.standing(at.x, turn).0).length());
+                let round = turn.rem_euclid(std::f64::consts::TAU) * r;
                 let spot = floor.spot(round, at.x).unwrap_or_else(|| panic!("({x}, {z}) of a home stands on a path"));
                 assert_eq!(floor.at(spot.row, spot.col), Some((s.picture, s.tone)));
                 assert!((spot.along - f64::from(x / site.along_m)).abs() < 1e-3 && (spot.around - f64::from(z / site.around_m)).abs() < 1e-3, "({x}, {z}) stands at {spot:?}");

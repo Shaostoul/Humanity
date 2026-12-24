@@ -33,7 +33,7 @@ fn street_lamps_reach_no_farther_than_the_shader_looks() {
 /// the walk, higher than anybody reaches.)
 #[test]
 fn street_lamps_stand_in_nobodys_way() {
-    let (plan, data, at) = world_plan(&data_dir()).expect("the world ship generates");
+    let (plan, data, floor) = world_plan(&data_dir()).expect("the world ship generates");
     let ring = &plan.rings[0];
     let (grid, rules, lamps) = (&ring.grid, &data.rules, shipped());
     let (cell, path, main) = (rules.grid.cell_around_m, rules.grid.path_min_m, grid.path_around_m);
@@ -73,9 +73,9 @@ fn street_lamps_stand_in_nobodys_way() {
     assert!(!walks.is_empty(), "no walks to check");
     assert!(lamps.post.height_m - lamps.post.shade_m.1 > 2.5, "a shade people could touch must keep off their walks too");
     let mut near = 0;
-    lamps.near(grid, ring.x0, DVec3::new(-at.x + 17.0, -ring.radius_m, -at.z + 27.0), |s| {
+    lamps.near(grid, &floor, floor.to_plan(DVec3::new(17.0, 0.0, 27.0)), |s| {
         near += 1;
-        let (x, z) = (s.foot.x + at.x, s.angle * ring.radius_m + at.z);
+        let DVec3 { x, z, .. } = floor.to_plane(s.foot).1;
         for w in &walks {
             let (a, b) = (w.end_from, w.end_to);
             let reach = f64::from(w.width) / 2.0 + f64::from(lamps.post.pole_m) / 2.0 + 0.1;
@@ -143,7 +143,7 @@ fn on_the_ground(lamps: &StreetLamps, l: &Lattice, a: f64, s: f64) -> f64 {
 /// are the same.
 #[test]
 fn street_lamps_shine_from_their_posts() {
-    let (plan, _, _) = world_plan(&data_dir()).expect("the world ship generates");
+    let (plan, _, floor) = world_plan(&data_dir()).expect("the world ship generates");
     let ring = &plan.rings[0];
     let (grid, lamps) = (&ring.grid, shipped());
     let turn = std::f64::consts::TAU * ring.radius_m;
@@ -158,7 +158,7 @@ fn street_lamps_shine_from_their_posts() {
             assert!(off < 2e-3 || (off - step).abs() < 2e-3 || (off - rows[0][3]).abs() < 2e-3 || (off - rows[2][2]).abs() < 2e-3, "the lattice does not close: {a} and {b}");
         }
         let mut posts = Vec::new();
-        lamps.near(grid, ring.x0, eye, |s| posts.push((s.foot.x - eye.x, s.angle * ring.radius_m - round)));
+        lamps.near(grid, &floor, eye, |s| posts.push((s.foot.x - eye.x, s.foot.z.atan2(-s.foot.y) * ring.radius_m - round)));
         for r in rows.iter().filter(|r| r[2] > 0.0) {
             let (da, ds) = (f64::from(r[0]), f64::from(r[1]));
             assert!(da.abs() <= f64::from(r[2]) / 2.0 + 1e-3 && ds.abs() <= f64::from(r[3]) / 2.0 + 1e-3, "{r:?} is not the nearest");

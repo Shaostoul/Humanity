@@ -1248,23 +1248,23 @@ fn send_next(cx: &mut Ctx) {
 // ── What the dev IPC reports (engine/ipc.rs) ──────────────────────────────
 
 /// Where a piece's box falls on the screen: this frame's camera, the window's size in physical
-/// pixels (the screenshot's space), and the offset the scene pass draws home-frame content at
-/// (`EngineState::station_off`).
+/// pixels (the screenshot's space), and where the scene pass draws the home's contents.
 pub(crate) struct ScreenView {
     pub view_proj: Mat4,
     pub size: [f32; 2],
-    pub offset: Vec3,
+    pub home: crate::engine::state::HomeFrame,
 }
 
 /// The box of `pose` (ship metres, the bottom centre) on the screen, [x0, y0, x1, y1] in the
 /// window's pixels, or None when any corner is behind the camera.
 pub(crate) fn screen_rect(pose: &Transform, view: &ScreenView) -> Option<[f32; 4]> {
     let half = pose.scale * 0.5;
-    let centre = pose.position + view.offset + pose.rotation * Vec3::new(0.0, half.y, 0.0);
+    let turn = view.home.turn_at(pose.position.z) * pose.rotation;
+    let centre = view.home.to_render(pose.position) + turn * Vec3::new(0.0, half.y, 0.0);
     let (mut lo, mut hi) = (Vec2::splat(f32::INFINITY), Vec2::splat(f32::NEG_INFINITY));
     for i in 0..8u8 {
         let sign = |bit: u8| if i & bit == 0 { -1.0 } else { 1.0 };
-        let corner = centre + pose.rotation * (half * Vec3::new(sign(1), sign(2), sign(4)));
+        let corner = centre + turn * (half * Vec3::new(sign(1), sign(2), sign(4)));
         let clip = view.view_proj * corner.extend(1.0);
         if clip.w <= 1.0e-4 {
             return None;
@@ -1339,7 +1339,7 @@ pub(crate) fn storage_counts(world: &hecs::World, placed: &[humanity_systems::in
 /// This frame's pieces with their screen boxes, for each recorded frame (engine/ipc.rs).
 pub(crate) fn recorder_rows(state: &EngineState) -> Vec<serde_json::Value> {
     let (w, h) = gpu_ref!(state).renderer.viewport_size();
-    let view = ScreenView { view_proj: state.camera.view_projection_matrix(), size: [w as f32, h as f32], offset: state.station_off };
+    let view = ScreenView { view_proj: state.camera.view_projection_matrix(), size: [w as f32, h as f32], home: state.home_frame() };
     piece_rows(&state.game_world.world, state.data_store.get::<BlueprintRegistry>("blueprint_registry"), Some(&view))
 }
 

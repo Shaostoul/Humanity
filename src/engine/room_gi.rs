@@ -125,7 +125,8 @@ pub(crate) fn before_scene(state: &mut EngineState) {
         humanity_ship::station::to_hull(state.station_ride, state.station_world_rot, up).as_vec3()
     });
     let eye = state.camera.effective_position();
-    gpu!(state).renderer.update_room_gi(state.station_off, eye, sky_up);
+    let home = state.home_frame();
+    gpu!(state).renderer.update_room_gi(&|p| home.laid(p) - p + home.off, eye, sky_up);
 }
 
 fn luma(c: [f32; 3]) -> f32 {

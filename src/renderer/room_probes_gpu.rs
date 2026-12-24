@@ -882,15 +882,16 @@ impl Renderer {
         self.room_gi.rebind = false;
     }
 
-    /// One frame of room GI, before the scene pass. `station_off` moves the
-    /// home frame into render space (the same offset the scene objects and
-    /// the lights get), `eye` is the render camera, and `sky_up` is the local
+    /// One frame of room GI, before the scene pass. `shift` says how far what is
+    /// at a spot of the home frame is moved into render space (as the scene
+    /// objects and the lights are; a box stays square to the axes, which on a
+    /// far plate of the ring's floor is as near as a box can be), `eye` is the render camera, and `sky_up` is the local
     /// up in the hull frame when this frame has a sky-view table (None aboard
     /// a station in orbit, where the glass lid looks out at space).
-    pub fn update_room_gi(&mut self, station_off: Vec3, eye: Vec3, sky_up: Option<Vec3>) {
+    pub fn update_room_gi(&mut self, shift: &dyn Fn(Vec3) -> Vec3, eye: Vec3, sky_up: Option<Vec3>) {
         let _cost = humanity_core::frame_costs::stage("cpu.room_probes");
         let gi = &mut self.room_gi;
-        let render_rooms: Vec<RoomBox> = gi.rooms.iter().map(|r| r.shifted(station_off)).collect();
+        let render_rooms: Vec<RoomBox> = gi.rooms.iter().map(|r| r.shifted(shift((r.min + r.max) * 0.5))).collect();
         let (gmin, gmax) = render_rooms.iter().fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(a, b), r| {
             (a.min(r.min), b.max(r.max))
         });
@@ -932,7 +933,7 @@ impl Renderer {
         // The neighbours' lamps (2026-11-14), in render space, each to the room it stands in; they
         // go LAST in that room's run and their count into its flags, so cs_ambient adds their first
         // arrival (the fragment loop never lights them).
-        let render_unlit: Vec<RoomLight> = gi.unlit.iter().map(|l| light_shifted(l, station_off)).collect();
+        let render_unlit: Vec<RoomLight> = gi.unlit.iter().map(|l| light_shifted(l, shift(l.pos))).collect();
         let no_lamps: Vec<usize> = Vec::new();
         let own = gi.own_count;
         let unlit_of = |i: usize| -> &Vec<usize> { if i < own { &no_lamps } else { gi.unlit_owned.get(i - own).unwrap_or(&no_lamps) } };
@@ -961,7 +962,7 @@ impl Renderer {
         // offset by it before `set_point_lights` earlier this frame. Written
         // whether or not room GI is on: a floor is lighting, not bounce.
         let render_slabs: Vec<OccluderSlab> =
-            if gi.slabs_off { Vec::new() } else { gi.slabs.iter().map(|s| s.shifted(station_off)).collect() };
+            if gi.slabs_off { Vec::new() } else { gi.slabs.iter().map(|s| s.shifted(shift((s.min + s.max) * 0.5))).collect() };
         // The sun's list (`room_probes::layered_rows`): the slabs grouped into
         // layers behind a layer row each, so a fragment crosses each layer's
         // plane once and skips a layer its path misses (a low sun's), and

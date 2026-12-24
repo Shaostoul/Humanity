@@ -197,7 +197,7 @@ pub(crate) fn load_world(state: &mut EngineState) {
     // Where the player arrives (world_sim.rs: the home's authored point, else its spawn room,
     // else beside the hologram).
     if let Some(s) = spawn {
-        state.camera.position = s.position;
+        state.put_eye(s.position);
         state.camera.pitch = s.pitch;
         state.camera.yaw = s.yaw;
     }
@@ -576,7 +576,7 @@ pub(crate) fn load_world(state: &mut EngineState) {
         state.gui_state.build.showroom_active = false;
         state.controller.showroom_lock = false;
         state.camera.switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
-        state.camera.position = state.fps_spawn;
+        state.put_eye(state.fps_spawn);
     }
 
     state.world_loaded = true;

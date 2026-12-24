@@ -5,6 +5,7 @@
 //! which reuses the GPU mesh and material slots in place.
 use glam::{Quat, Vec3};
 use crate::engine::color::hsv_to_rgb;
+use crate::engine::frame_floor::PlateParts;
 use crate::engine::home_spawn::spawn_home_machine_entity;
 use crate::engine::state::{EngineState, GrowSpot};
 use crate::renderer::mesh::Mesh;
@@ -128,7 +129,7 @@ pub(crate) fn take_machine_slots(state: &mut EngineState, need: usize) -> Vec<Sl
     let renderer = &mut gpu!(state).renderer;
     let (slots, idle) = machine_body_slots(&mut state.home_draw, need, || new_slot(renderer));
     for s in idle {
-        park_slot(&mut gpu!(state).renderer, s);
+        park_slot(&mut gpu!(state).renderer, &mut state.plate_parts, s);
     }
     slots
 }
@@ -206,15 +207,17 @@ fn new_slot(r: &mut crate::renderer::Renderer) -> Slot {
 }
 
 /// Put a slot nothing uses to rest: its mesh becomes a stand-in (the buffers it held are freed).
-fn park_slot(r: &mut crate::renderer::Renderer, (mi, _): Slot) {
+fn park_slot(r: &mut crate::renderer::Renderer, parts: &mut PlateParts, (mi, _): Slot) {
+    parts.let_go(r, mi);
     let mesh = stand_in_mesh(&r.device);
     r.replace_mesh(mi, mesh);
 }
 
-/// Fill `slot` with a mesh of `verts`/`indices` drawn in `look`.
-fn fill_slot(r: &mut crate::renderer::Renderer, (mi, ma): Slot, verts: &[humanity_core::vertex::Vertex], indices: &[u32], look: Look) {
+/// Fill `slot` with a mesh of `verts`/`indices` drawn in `look`, and `parts` with it plate by plate.
+fn fill_slot(r: &mut crate::renderer::Renderer, parts: &mut PlateParts, (mi, ma): Slot, verts: &[humanity_core::vertex::Vertex], indices: &[u32], look: Look) {
     let mesh = Mesh::from_vertices(&r.device, verts, indices);
     r.replace_mesh(mi, mesh);
+    parts.filled(r, mi, verts, indices);
     let (rgba, metallic, roughness, ty, emissive) = look;
     // The slot may have held a finished wall (`fill_group`), whose pattern the update keeps.
     r.update_material_params2(ma, [0.0; 4]);
@@ -222,16 +225,16 @@ fn fill_slot(r: &mut crate::renderer::Renderer, (mi, ma): Slot, verts: &[humanit
 }
 
 /// Fill `slot` with a trim group, in its own look with its pattern.
-fn fill_group(r: &mut crate::renderer::Renderer, slot: Slot, g: &humanity_ship::fibonacci::TrimGroup) {
+fn fill_group(r: &mut crate::renderer::Renderer, parts: &mut PlateParts, slot: Slot, g: &humanity_ship::fibonacci::TrimGroup) {
     let l = g.look;
-    fill_slot(r, slot, &g.verts, &g.indices, (l.rgba, l.metallic, l.roughness, l.material_type, 0.0));
+    fill_slot(r, parts, slot, &g.verts, &g.indices, (l.rgba, l.metallic, l.roughness, l.material_type, 0.0));
     r.update_material_params2(slot.1, l.params2);
 }
 
 /// A combined family's one slot (`slots` holds it, or nothing when the family is empty), filled.
-fn fill_one(r: &mut crate::renderer::Renderer, slots: &[Slot], mesh: &(Vec<humanity_core::vertex::Vertex>, Vec<u32>), look: Look) -> Option<Slot> {
+fn fill_one(r: &mut crate::renderer::Renderer, parts: &mut PlateParts, slots: &[Slot], mesh: &(Vec<humanity_core::vertex::Vertex>, Vec<u32>), look: Look) -> Option<Slot> {
     let slot = *slots.first()?;
-    fill_slot(r, slot, &mesh.0, &mesh.1, look);
+    fill_slot(r, parts, slot, &mesh.0, &mesh.1, look);
     Some(slot)
 }
 
@@ -263,9 +266,12 @@ pub(crate) fn apply_homestead_meshes(state: &mut EngineState, homestead: humanit
     ];
     let renderer = &mut gpu!(state).renderer;
     let (slots, idle) = assign_slots(&mut state.home_draw.spare, prior.into_iter().zip(needs).collect(), || new_slot(renderer));
-    let r = &mut gpu!(state).renderer;
+    // Every mesh of the shell holds the whole ship's share of one material, whichever plates it lies on.
+    let floor = state.ring_floor();
+    let (r, parts) = (&mut gpu!(state).renderer, &mut state.plate_parts);
+    parts.lie_on(floor);
     for s in idle {
-        park_slot(r, s);
+        park_slot(r, parts, s);
     }
     let [floor_s, wall_s, mat_wall_s, trim_s, window_s, mirror_s, ceiling_s, ceiling_opaque_s, roof_frame_s]: [Vec<Slot>; 9] =
         slots.try_into().expect("nine shell families");
@@ -273,11 +279,11 @@ pub(crate) fn apply_homestead_meshes(state: &mut EngineState, homestead: humanit
     // loop draws `homestead_floors` in the opaque pass, so it goes with the glass walls below.
     let (opaque_floors, glass_floors): (Vec<_>, Vec<_>) = homestead.floors.into_iter().partition(|f| is_opaque_floor(f.2));
     for (&slot, (verts, indices, color, material_type)) in floor_s.iter().zip(&opaque_floors) {
-        fill_slot(r, slot, verts, indices, (*color, 0.0, 0.8, *material_type as f32, 0.0));
+        fill_slot(r, parts, slot, verts, indices, (*color, 0.0, 0.8, *material_type as f32, 0.0));
     }
     state.homestead_floors = floor_s;
     // The combined walls (the legacy fibonacci ship path).
-    state.homestead_walls = fill_one(r, &wall_s, &homestead.walls, ([0.5, 0.5, 0.5, 1.0], 0.1, 0.6, 0.0, 0.0));
+    state.homestead_walls = fill_one(r, parts, &wall_s, &homestead.walls, ([0.5, 0.5, 0.5, 1.0], 0.1, 0.6, 0.0, 0.0));
     // Per-material home walls (v0.552): one mesh+material per picked wall material so each wall
     // renders in its own color; the `is_transparent` flag routes glass (alpha < 1) to the
     // transparent pass at render time. Glass: low roughness; emissive zeroed (v0.780: self-emission
@@ -291,12 +297,12 @@ pub(crate) fn apply_homestead_meshes(state: &mut EngineState, homestead: humanit
         let Some(slot) = mat_slots.next() else { break };
         let transparent = color[3] < 0.999;
         let (met, rough, mtype) = if transparent { (0.0, 0.1, 1.0) } else { (0.1, 0.7, 0.0) };
-        fill_slot(r, slot, verts, indices, (*color, met, rough, mtype, 0.0));
+        fill_slot(r, parts, slot, verts, indices, (*color, met, rough, mtype, 0.0));
         mat_walls.push((slot.0, slot.1, transparent));
     }
     for (verts, indices, color, material_type) in &glass_floors {
         let Some(slot) = mat_slots.next() else { break };
-        fill_slot(r, slot, verts, indices, (*color, gmet, grough, *material_type as f32, gemis));
+        fill_slot(r, parts, slot, verts, indices, (*color, gmet, grough, *material_type as f32, gemis));
         mat_walls.push((slot.0, slot.1, true));
     }
     state.homestead_material_walls = mat_walls;
@@ -304,14 +310,14 @@ pub(crate) fn apply_homestead_meshes(state: &mut EngineState, homestead: humanit
     // (room_finishes.rs `TrimMaterial::trim_look`), opaque, never emissive. The neighbours' walls,
     // roofs and fences are groups of it too, in their plots' finishes.
     for (&slot, g) in trim_s.iter().zip(&homestead.trim) {
-        fill_group(r, slot, g);
+        fill_group(r, parts, slot, g);
     }
     state.homestead_trim = trim_s;
     // Clear glass, transparent pass. NO emissive (v0.780): the old 0.12
     // self-emission bypassed lighting, so windows GLOWED in the dark (operator field report: "the
     // glass texture is emissive"). Glass now only shows light that actually falls on/through it.
-    state.homestead_windows = fill_one(r, &window_s, &homestead.windows, (humanity_ship::home_structure::WINDOW_RGBA, 0.0, 0.08, 1.0, 0.0));
-    state.homestead_mirrors = fill_one(r, &mirror_s, &homestead.mirrors, ([0.30, 0.55, 1.0, 1.0], 0.2, 0.15, 1.0, 0.0));
+    state.homestead_windows = fill_one(r, parts, &window_s, &homestead.windows, (humanity_ship::home_structure::WINDOW_RGBA, 0.0, 0.08, 1.0, 0.0));
+    state.homestead_mirrors = fill_one(r, parts, &mirror_s, &homestead.mirrors, ([0.30, 0.55, 1.0, 1.0], 0.2, 0.15, 1.0, 0.0));
     // v0.539: a glass roof renders the ceiling TRANSPARENT (you see the stars through the
     // sealed clear roof); otherwise it is the opaque grey ceiling. v0.754 (multi-zone ships):
     // roofs are PER ZONE -- `ShipStructure::generate_meshes` routes glass-roof zones' ceilings
@@ -328,15 +334,15 @@ pub(crate) fn apply_homestead_meshes(state: &mut EngineState, homestead: humanit
     } else {
         opaque_look
     };
-    let r = &mut gpu!(state).renderer;
-    state.homestead_ceiling = fill_one(r, &ceiling_s, &homestead.ceilings, ceiling_look);
+    let (r, parts) = (&mut gpu!(state).renderer, &mut state.plate_parts);
+    state.homestead_ceiling = fill_one(r, parts, &ceiling_s, &homestead.ceilings, ceiling_look);
     // OPAQUE-roof zones' ceilings (v0.754): their own slot with the same opaque material the
     // single opaque roof used, rendered only when show_roof is on (see the render loop).
-    state.homestead_ceiling_opaque = fill_one(r, &ceiling_opaque_s, &homestead.ceilings_opaque, opaque_look);
+    state.homestead_ceiling_opaque = fill_one(r, parts, &ceiling_opaque_s, &homestead.ceilings_opaque, opaque_look);
     // The glass roofs' glazing bars (2026-11-14): opaque, in their material's colour (aluminium,
     // wall_materials.ron), a powder-coated finish (not metallic, fairly rough), drawn as the
     // brushed-metal type. Drawn and hidden with the glass roof (frame_lists_home).
-    state.homestead_roof_frame = fill_one(r, &roof_frame_s, &homestead.roof_frame, (roof_frame_rgba(), 0.0, 0.55, 1.0, 0.0));
+    state.homestead_roof_frame = fill_one(r, parts, &roof_frame_s, &homestead.roof_frame, (roof_frame_rgba(), 0.0, 0.55, 1.0, 0.0));
 }
 
 /// The glazing bars' colour: their material's (the glass roof's `glazing.bar_material`), opaque.

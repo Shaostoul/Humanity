@@ -199,7 +199,7 @@ mod tests {
     use super::*;
     use crate::drums::Drums;
     use crate::gardens::GardenPlan;
-    use crate::ring_plots::{cell_designs, drawn_cells, frame, world_ship, SharedPlaces};
+    use crate::ring_plots::{cell_designs, drawn_cells, world_ship};
     use crate::ship_gen::shell::{Cutaway, Face};
     use crate::ship_gen::{generate, GenData, ShipPlan};
     use crate::ship_looks::{Pattern, ShipLooks};
@@ -279,9 +279,9 @@ mod tests {
         let (drums, d, plan) = steel_ship();
         let ship = world_ship(&data_dir()).expect("the world ship reads");
         let floor = floor_of(&drums, &d, &plan, 0, &BTreeSet::new()).0;
-        let at = frame(&plan, &drums, &d.rules, &SharedPlaces::load(&data_dir()).expect("shared places")).expect("the ring's frame");
+        let flat = ship.floor.expect("the ship has its floor");
         let whole = TAU * plan.rings[0].radius_m;
-        let paved = |x: f64, z: f64| floor.paved((z - at.z).rem_euclid(whole), x - at.x);
+        let paved = |x: f64, z: f64| floor.paved(flat.round_at(z).rem_euclid(whole), x + flat.origin_x);
         let mut seen = 0;
         for zone in ship.zones.iter().filter(|z| z.purpose == "street") {
             let (x0, z0) = (f64::from(zone.origin.0), f64::from(zone.origin.2));
@@ -319,10 +319,10 @@ mod tests {
         let drawn = drawn_cells(&ship, &d.rules, g.cells_around);
         let (floor, pictures) = floor_of(&drums, &d, &plan, 0, &drawn);
         // Where each stands, worked back from its place in the world.
-        let at = frame(&plan, &drums, &d.rules, &SharedPlaces::load(&data_dir()).expect("shared places")).expect("the ring's frame");
+        let flat = ship.floor.expect("the ship has its floor");
         let cell = |o: (f32, f32, f32), along: f32, around: f32| {
-            let (x, z) = ((o.0 + along / 2.0) as f64 - at.x, (o.2 + around / 2.0) as f64 - at.z);
-            let s = floor.spot(z.rem_euclid(TAU * g.radius_m), x).unwrap_or_else(|| panic!("({x}, {z}) is on a path"));
+            let (x, z) = ((o.0 + along / 2.0) as f64 + flat.origin_x, (o.2 + around / 2.0) as f64);
+            let s = floor.spot(flat.round_at(z).rem_euclid(TAU * g.radius_m), x).unwrap_or_else(|| panic!("({x}, {z}) is on a path"));
             (s.row, s.col)
         };
         let mut stand: BTreeSet<(u64, u64)> = ship.plots.iter().map(|p| cell(p.origin, p.size.0, p.size.2)).collect();

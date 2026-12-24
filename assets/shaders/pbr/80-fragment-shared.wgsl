@@ -487,14 +487,6 @@ fn ship_bar_lit(way: vec3<f32>, v: vec3<f32>, l: vec3<f32>, albedo: vec3<f32>, r
     return (vec3<f32>(1.0) - f) * albedo / PI * diffuse + f * (coat * shade);
 }
 
-// THE SLOT UNDER A STREET'S EDGE. The streets and plots stand level while the ring's floor curves up
-// under them, so their edges stand up to 1.06 m over it at Main Street, open until they have walls
-// down to it (ship-generator.md section 9, 3f). The floor looks its light up this far over itself,
-// above those slabs: the strip of deck seen under an edge stays lit grass, not a black slot. What
-// throws shade on the floor (columns, homes, trees) stands far higher.
-const RING_SLABS_M: f32 = 1.25;
-var<private> g_floor_lift: f32 = 0.0;
-
 // WHAT THE GROUND IN FRONT OF A POINT SENDS UP, over the whole floor's average: paving over two of
 // it, a garden about one. The squares of ground round the eye (humanity_ship::ring_ground) follow the
 // views in the shadow table, four a row, after two rows of head at `first` (0: none): where the eye is
@@ -546,10 +538,10 @@ fn ring_ground(first: u32, p: vec3<f32>, along: vec3<f32>, around: vec3<f32>, le
 const RING_DISC_M: f32 = 4.0;
 const RING_OVER_M: f32 = 0.3;
 const RING_OUT_M: f32 = 3.0;
-// A spot of the ground is open where nothing stands over it this far up from the deck: the plots,
-// halls and streets are level slabs on a round deck, their edges up to 1.06 m over it, and garden
-// beds stand higher. At 0.6 m the spots round every column were inside the paving (2026-12-23), so
-// the columns were told they see none of the ground they stand on.
+// A spot of the ground is open where nothing stands over it this far up from the deck: garden beds
+// and low walls do not close it. At 0.6 m the spots round every column were inside the paving, which
+// stood up to 1.06 m over the round deck then (2026-12-23), so the columns were told they see none of
+// the ground they stand on.
 const RING_GROUND_M: f32 = 1.5;
 fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec4<f32> {
     let unmeasured = vec4<f32>(RING_FAR_SEEN);
@@ -674,8 +666,6 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // this fragment's own up from the ring's axis (key_light_dir above).
     let key_dir = key_light_dir(in.world_position);
     let sun_ndl = dot(normal, normalize(key_dir));
-    // Where its shade is looked up: itself, but for the ring's floor (g_floor_lift above).
-    let shade_at = in.world_position + normalize(in.world_normal) * g_floor_lift;
     // A body in the sky takes its own sun (body_sun above), never the
     // camera's, which is shut at night.
     let bsun = body_sun();
@@ -683,7 +673,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     var sun_seen = 0.0;
     g_shadow_tint = vec3<f32>(1.0);
     if (sun_ndl > 0.0 && (!pane || pane_glints(normalize(key_dir), normal, view_dir))) {
-        sun_seen = sun_shadow_offset(shade_at, sun_ndl, normal);
+        sun_seen = sun_shadow_offset(in.world_position, sun_ndl, normal);
     }
     var lo = evaluate_light(
         key_dir, bsun.rgb, bsun.w,
@@ -986,7 +976,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                 let unseen = max(g_pictured, smoothstep(RING_LIT_FROM, RING_LIT_WHOLE, sun_seen * sun_ndl));
                 seen = vec4<f32>(1.0);
                 if (unseen < 0.999) {
-                    seen = mix(ring_visibility(shade_at, normal, in.clip_position.xy), seen, unseen);
+                    seen = mix(ring_visibility(in.world_position, normal, in.clip_position.xy), seen, unseen);
                 }
                 gloss = ring_gloss(in.world_position, normal, view_dir, f0, roughness, seen);
             }

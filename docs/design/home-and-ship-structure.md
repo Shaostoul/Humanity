@@ -50,7 +50,7 @@ editor and by an AI or a modder in a text editor.
 - **The ship**, generated at every load from `data/ship/` (the generated ship: `drums.ron`, `gen_rules.ron`, `zone_kinds.ron`, `space_program.toml`, `orders/`, `shared_places.ron`, `home_pod.ron`) by `ring_plots::world_ship` into
   `ShipStructure { zones, corridors, plots, default_plot, districts, id }` (since 2026-12-18; the
   hand-made seed ship's file is removed). One frame for the whole ship: metres, y up, the origin at
-  plot p1's corner (drums.ron's `home_at`). It holds the shared places (the Commons, General
+  plot p1's corner, and the ring's floor laid flat ([ship-generator.md](ship-generator.md) section 11). It holds the shared places (the Commons, General
   Services, the South Commons), each row pair's street and Main Street, 12 homestead plots (p1 to
   p12, one plot each, 34 m along and 55 m round since 2026-12-19), a home pod under each of them, the
   parks and commons across Main Street as plots of their own kind (four parks on the steel ship,

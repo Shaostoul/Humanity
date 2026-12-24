@@ -778,6 +778,7 @@ fn prepare_planted(state: &mut EngineState) {
         let gone: Vec<usize> = g.slots.iter().filter(|(look, _)| !meshes.contains_key(*look)).map(|(_, &(mesh, _))| mesh).collect();
         for mesh in gone {
             renderer.replace_mesh(mesh, crate::renderer::mesh::Mesh::placeholder(&renderer.device));
+            state.plate_parts.let_go(renderer, mesh);
         }
         g.drawn.clear();
         for (name, (v, i)) in &meshes {
@@ -792,6 +793,7 @@ fn prepare_planted(state: &mut EngineState) {
                 None => renderer.add_mesh(mesh),
             };
             g.slots.insert(name.clone(), (mesh, material));
+            state.plate_parts.filled(renderer, mesh, v, i);
             g.drawn.push((mesh, material));
         }
         g.soil = Some(in_look(renderer, g.soil, looks.of(BED_SOIL)));
@@ -1100,17 +1102,18 @@ pub(crate) fn impostor_instances(state: &EngineState) -> Vec<crate::renderer::pl
         return Vec::new();
     }
     let frame = state.home_frame();
-    let up = frame.rot * Vec3::Y;
     let mut out = Vec::new();
     PICTURES.with(|pictures| {
         let pictures = pictures.borrow();
         PICTURED.with(|pictured| {
             for p in pictured.borrow().iter() {
+                let turn = frame.turn_at(p.origin.z);
+                let up = turn * Vec3::Y;
                 for s in pictures.set.stands.get(&p.garden).into_iter().flatten() {
                     let Some(pf) = r.plant_impostors.picture(s.layer) else { continue };
                     // A stage model is scaled `tall` up only (`bake_copy`); the picture, a sphere, takes it whole.
                     let centre = frame.to_render(p.origin + s.spot + s.turn * (pf.centre * Vec3::new(1.0, s.tall, 1.0)));
-                    let fwd = frame.rot * (s.turn * Vec3::Z);
+                    let fwd = turn * (s.turn * Vec3::Z);
                     out.push(crate::renderer::plant_impostors::ImpostorInstance {
                         centre_radius: [centre.x, centre.y, centre.z, pf.radius * s.tall],
                         up_fade: [up.x, up.y, up.z, p.fade],
@@ -1125,7 +1128,7 @@ pub(crate) fn impostor_instances(state: &EngineState) -> Vec<crate::renderer::pl
 }
 
 /// The trees of the homes that stand on the ship's far plots (engine/plot_copies.rs `Grove`), each its
-/// garden's as `impostor_instances` stands a near plot's, bent to the ring's floor and turned over
+/// garden's as `impostor_instances` stands a near plot's, turned over
 /// with its design in the odd rows. A home's trees are worked out once a frame, then moved to each
 /// home of its picture.
 fn standing_trees(copies: &crate::engine::plot_copies::PlotCopies, set: &PictureSet, picture: &dyn Fn(usize) -> Option<crate::renderer::plant_impostors::PictureFrame>, out: &mut Vec<crate::renderer::plant_impostors::ImpostorInstance>) {
@@ -1137,11 +1140,7 @@ fn standing_trees(copies: &crate::engine::plot_copies::PlotCopies, set: &Picture
         gardens.iter().flat_map(|(garden, corner)| set.stands.get(garden).into_iter().flatten().map(move |s| (s, *corner))).filter_map(|(s, corner)| {
             let pf = picture(s.layer)?;
             let at = corner + s.spot + s.turn * (pf.centre * Vec3::new(1.0, s.tall, 1.0));
-            let x = if turned { site.along_m - at.x } else { at.x };
-            let (on, up, round) = site.on_floor(f64::from(at.z), f64::from(at.y));
-            let (up, round) = (up.as_vec3(), round.as_vec3());
-            let fwd = s.turn * Vec3::Z;
-            Some((on.as_vec3() + Vec3::X * x, up, Vec3::X * fwd.x + round * fwd.z, pf.radius * s.tall, s.layer as f32))
+            Some((site.spot(at, turned), Vec3::Y, s.turn * Vec3::Z, pf.radius * s.tall, s.layer as f32))
         }).collect()
     };
     let mut made: BTreeMap<(usize, bool), Vec<Tree>> = BTreeMap::new();

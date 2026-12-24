@@ -286,7 +286,7 @@ impl Verb {
                 {
                     t.position = pos;
                 }
-                state.camera.position = pos;
+                state.put_eye(pos);
                 state.camera.yaw = yaw;
                 state.camera.pitch = pitch;
                 state.gui_state.enter_world();

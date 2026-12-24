@@ -6,46 +6,37 @@
 //! `world_ship`, the generator's data and data/ship/shared_places.ron, so both hold the same places
 //! with nothing written down twice.
 //!
-//! WHERE THE SHIP STANDS. The world ship stands so that its first plot's corner (p1's, the
-//! default plot) is at drums.ron's `home_at`, the world's origin: home-local metres on p1 are world
-//! metres, as on the seed ship, and every position near the home is as fine as f32 gets (the
-//! planet-scale rule in docs/ai/renderer.md). `frame` says where that puts the ring; the zone view
-//! draws the ship there.
+//! WHERE THINGS STAND. In ship metres, which are the ring's floor laid flat (`crate::floor`,
+//! 2026-12-23): x along the ship and z round it, both from the corner of the first plot (p1's, the
+//! default plot), so home-local metres on p1 are ship metres, and every position near the home is as
+//! fine as f32 gets (the planet-scale rule in docs/ai/renderer.md); y is height over the ways. Every
+//! zone lies level at y 0. `ShipStructure::floor` says where that is in the ring, which is drawn there.
 //!
 //! THE GRID ROUND THE FLOOR. Cross path k is centred `k` blocks round from the floor's lowest
-//! point, the first straight down, as the spoke lifts are
-//! (`RingGrid::cell_s`); so column 0 starts half a cross path round from the lowest point.
+//! point, the first straight down, as the spoke lifts are (`RingGrid::cell_s`). Main Street is the
+//! first: the 8 m of the plane before z 0, where column 0 starts.
 //!
 //! WHICH CELLS. One cell is one home (home-grid.md section 1: "one person, one plot, one lift").
 //! Everything stands in column 0 (column 0 and 1 for a shared place two cells round), in the row
-//! pairs nearest halfway along the ring: cells along the axis at the same place round the floor
-//! stand at the same height, so every home is level with its neighbours, and column 0 is where the
-//! floor curves least. A home takes the even row of its pair, whose round path runs along its fore
-//! side, so every front door faces its street the same way and the one design fits every plot
-//! without turning. The odd rows (back to back with these, their paths aft) and the cells further
-//! round wait for a mirrored design and for walking a curved floor. A pair whose even row's first
+//! pairs nearest halfway along the ring. A home takes the even row of its pair, whose round path runs
+//! along its fore side, so every front door faces its street the same way and the one design fits every
+//! plot without turning. The odd rows (back to back with these, their paths aft) and the cells further
+//! round are the next rungs of docs/design/ship-generator.md section 11. A pair whose even row's first
 //! cell the grid shares (`RingGrid::cell_kind`) holds no home.
 //!
 //! THE PARKS AND COMMONS ACROSS MAIN STREET (home-grid.md rung 9, 2026-12-20: "Might as well make
 //! the greenery area actually have plants."). Where the grid puts a shared cell whose kind names a
 //! design (gen_rules.ron's `shared_cells`, `design`) in the last column round, across the spine
-//! from column 0, on a drawn pair's rows, it stands as a plot of that design's kind: its far edge is
-//! as far from the lowest point as column 0's, so it stands at the homes' height. Its design's door
+//! from column 0, on a drawn pair's rows, it stands as a plot of that design's kind. Its design's door
 //! is on its wall facing Main Street and its front walk crosses the spine's verge. Nobody claims
 //! one (no start offers its kind, data/homes/starts.ron) and none has a pod. The neighbours' view
 //! draws it as it draws the homes, its design and its garden.
-//!
-//! THE FLOOR CURVES. Across a plot's 55 m round, the ring's floor rises `r (1 - cos(s / r))`: 76 cm
-//! at the steel ship's column 0's far edge (9 cm on the 1,000,000 module's 34 m cells before
-//! 2026-12-19). A zone is flat, so each stands on the path's top at its far edge round, the highest
-//! point under it, and its near edge floats that much over the grass.
 //!
 //! THE WAYS. Each pair's street is its round path, from column 0's start to the end of what stands
 //! in that pair; a front walk `VERGE_M` long (a plot's door corridor, a shared place's corridor)
 //! joins each door to it. The SPINE is the cross path at the floor's lowest point, running the
 //! whole row of pairs along the axis: every street starts at its edge, so a person walks from any
-//! door to any other along streets and the spine. A shared place's street stands at the place's own
-//! height, a step of at most a few centimetres up from the spine.
+//! door to any other along streets and the spine.
 //!
 //! Nothing here is stored or cached: the places are made again from the files each time the ship
 //! is read (the world's load, the relay's start).
@@ -54,8 +45,8 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::det_math;
 use crate::drums::Drums;
+use crate::floor::Floor;
 use crate::home_structure::HomeStructure;
 use crate::ship_gen::{self, CellKind, GenData, GenRules, ShipPlan};
 use crate::ship_structure::{HomeDesign, Plot, PlotDoor, ShipCorridor, ShipStructure, ShipZone};
@@ -243,36 +234,16 @@ pub fn world_ship(data_dir: &Path) -> Result<ShipStructure, String> {
     let design = HomeDesign::built_in(PLOT_KIND).ok_or_else(|| format!("no {PLOT_KIND} home design is built in"))?;
     let shared = SharedPlaces::load(data_dir)?;
     let pod = HomePod::load(data_dir)?;
-    of_plan(&plan, &drums, &data.rules, design.door, &shared, &pod, &cell_designs(&data.rules))
+    of_plan(&plan, &data.rules, design.door, &shared, &pod, &cell_designs(&data.rules))
 }
 
-/// The places on `plan`'s first ring, standing where drums.ron puts the ship (its first plot's
-/// corner at `home_at`): `shared`'s places on their pairs, PLOTS plots on the pairs nearest halfway
-/// that are left (p1 the nearest), each plot door meeting the design door point `door` (home-local
+/// The places on `plan`'s first ring, in ship metres (its first plot's corner at zero): `shared`'s
+/// places on their pairs, PLOTS plots on the pairs nearest halfway that are left (p1 the nearest), each plot door meeting the design door point `door` (home-local
 /// x, z: on the design's x = 0 wall, which faces the street), the streets and the spine; the
 /// parks and commons across Main Street where the grid puts them (`designs`, by shared cell kind,
 /// `cell_designs`); and `pod`, the home pod, under every home's plot.
-pub fn of_plan(plan: &ShipPlan, drums: &Drums, rules: &GenRules, door: (f32, f32), shared: &SharedPlaces, pod: &HomePod, designs: &[Option<CellDesign>]) -> Result<ShipStructure, String> {
-    let mut ship = layout(plan, Drums::ring_at_origin(plan), rules, door, shared, designs)?;
-    // Move everything by the same step so p1's corner lands on home_at exactly (in f32: p1's own
-    // numbers minus themselves are 0), the step `frame` moves the drawn ship by.
-    let o = ship.plots.first().map(|p| p.origin).ok_or_else(|| format!("the world ship '{}' has no plot", plan.order_id))?;
-    let h = (drums.home_at.0 as f32, drums.home_at.1 as f32, drums.home_at.2 as f32);
-    let mv = |v: (f32, f32, f32)| (v.0 - o.0 + h.0, v.1 - o.1 + h.1, v.2 - o.2 + h.2);
-    let mv_x = |x: f32| x - o.0 + h.0;
-    let mv_z = |z: f32| z - o.2 + h.2;
-    for z in &mut ship.zones {
-        z.origin = mv(z.origin);
-    }
-    for c in &mut ship.corridors {
-        c.lat = mv_z(c.lat);
-    }
-    for p in &mut ship.plots {
-        p.origin = mv(p.origin);
-        // A home's front walk runs along the axis, so its lat is a z; a park's or a commons' runs
-        // round the ring onto Main Street, so its lat is an x.
-        p.door.lat = if shared_cell_plot(&p.id).is_some() { mv_x(p.door.lat) } else { mv_z(p.door.lat) };
-    }
+pub fn of_plan(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPlaces, pod: &HomePod, designs: &[Option<CellDesign>]) -> Result<ShipStructure, String> {
+    let mut ship = layout(plan, rules, door, shared, designs)?;
     // The places under the shared places, on the same floor as the pods, after the streets so a
     // guest still arrives in the first shared place.
     for place in &shared.places {
@@ -303,57 +274,42 @@ pub fn of_plan(plan: &ShipPlan, drums: &Drums, rules: &GenRules, door: (f32, f32
     Ok(ship)
 }
 
-/// Where `plan`'s ring frame stands in the world (world = ring + this) when its first plot's corner
-/// is at drums.ron's `home_at`: the frame the zone view draws the ship in, the same step `of_plan`
-/// moves the places by.
-pub fn frame(plan: &ShipPlan, drums: &Drums, rules: &GenRules, shared: &SharedPlaces) -> Result<glam::DVec3, String> {
-    let at = Drums::ring_at_origin(plan);
+/// The floor of `plan`'s first ring, its zero at the corner of its first plot: where ship metres are in
+/// the plan's.
+pub fn floor_of(plan: &ShipPlan, rules: &GenRules, shared: &SharedPlaces) -> Result<Floor, String> {
     // No parks: they come after the homes, and p1's corner is all this needs.
-    let ship = layout(plan, at, rules, (0.0, 0.0), shared, &[])?;
-    let o = ship.plots.first().map(|p| p.origin).ok_or_else(|| format!("the world ship '{}' has no plot", plan.order_id))?;
-    let (hx, hy, hz) = drums.home_at;
-    Ok(at + glam::DVec3::new(hx - f64::from(o.0), hy - f64::from(o.1), hz - f64::from(o.2)))
+    layout(plan, rules, (0.0, 0.0), shared, &[])?.floor.ok_or_else(|| format!("the world ship '{}' has no floor", plan.order_id))
 }
 
-/// The world ship as it is generated from `data_dir`, the data it came from, and its ring frame's place
-/// in the world ([`frame`]: world = ring + this).
-pub fn world_plan(data_dir: &Path) -> Result<(ShipPlan, GenData, glam::DVec3), String> {
+/// The world ship as it is generated from `data_dir`, the data it came from, and its floor ([`floor_of`]).
+pub fn world_plan(data_dir: &Path) -> Result<(ShipPlan, GenData, Floor), String> {
     let drums = Drums::load(data_dir)?;
     let data = GenData::load(data_dir)?;
     let order = &data.orders.iter().find(|(id, _)| *id == drums.world_ship).ok_or_else(|| format!("no order for the world ship '{}'", drums.world_ship))?.1;
     let plan = ship_gen::generate(&drums.world_ship, order, &data.rules, &data.bow);
-    let frame = frame(&plan, &drums, &data.rules, &SharedPlaces::load(data_dir)?)?;
-    Ok((plan, data, frame))
+    let floor = floor_of(&plan, &data.rules, &SharedPlaces::load(data_dir)?)?;
+    Ok((plan, data, floor))
 }
 
-/// Where the part `id` of `plan` has its middle on the spin axis, in ship metres (`frame`: [`frame`]).
-/// None for a part the plan does not have, or one that is not a ring or a disc.
-pub fn part_centre(plan: &ShipPlan, frame: glam::DVec3, id: &str) -> Option<glam::DVec3> {
+/// Where the part `id` of `plan` has its middle on the spin axis, for somebody at p1 on `floor`, ship
+/// metres. None for a part the plan does not have, or one that is not a ring or a disc.
+pub fn part_centre(plan: &ShipPlan, floor: &Floor, id: &str) -> Option<glam::DVec3> {
     match plan.parts.iter().find(|p| p.id == id)?.shape {
-        ship_gen::Shape::Ring { x0, x1, .. } => Some(frame + glam::DVec3::new((x0 + x1) / 2.0, 0.0, 0.0)),
+        ship_gen::Shape::Ring { x0, x1, .. } => Some(floor.pose(floor.plate_of(0)).back().point(glam::DVec3::new((x0 + x1) / 2.0, 0.0, 0.0))),
         _ => None,
     }
 }
 
-/// The places on `plan`'s first ring with its ring frame at `at` (world = ring + at), not yet
-/// checked (`of_plan` checks them where they stand).
-fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), shared: &SharedPlaces, designs: &[Option<CellDesign>]) -> Result<ShipStructure, String> {
+/// The places on `plan`'s first ring, not yet checked (`of_plan` checks them where they stand).
+fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPlaces, designs: &[Option<CellDesign>]) -> Result<ShipStructure, String> {
     let ring = plan.rings.first().ok_or_else(|| format!("the world ship '{}' has no ring to put homes on", plan.order_id))?;
     let g = &ring.grid;
     if g.rows < 2 || g.cells_around == 0 {
         return Err(format!("the world ship '{}' has no cells on its first ring", plan.order_id));
     }
     let grid = &rules.grid;
-    let r = ring.radius_m;
     let path = grid.path_min_m as f32;
     let (along, around) = (grid.cell_along_m as f32, grid.cell_around_m as f32);
-    // Round the floor: the lowest point's z, column 0's start, and the height of the path's top at
-    // `s` metres round from the lowest point.
-    let z_low = at.z;
-    let z0 = (z_low + g.cell_s(0)) as f32;
-    let top_at = |s: f64| (at.y - r + ship_gen::PATH_DEPTH_M + (r - r * det_math::cos(s / r))) as f32;
-    let cols_y = |cols: u64| top_at(g.cell_s(0) + cols as f64 * grid.cell_around_m);
-    let y_home = cols_y(1);
     let pairs = g.rows / 2;
     let mid_pair = g.mid_pair() as i64;
     let pair_at = |offset: i64| -> Result<u64, String> {
@@ -363,30 +319,40 @@ fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), 
         }
         Ok(p as u64)
     };
-    // The fore edge of a pair's even row, ship x.
-    let row_x = |pair: u64| (at.x + ring.x0 + g.row_x(rules, pair * 2)) as f32;
+    let mut used = shared.places.iter().map(|p| pair_at(p.pair)).collect::<Result<Vec<u64>, String>>()?;
+    // The pairs the plots stand on, nearest halfway first (the fore one on a tie), of those the shared
+    // places leave. A pair whose even row's first cell the grid shares, or whose rows are the herds'
+    // grass, holds no home.
+    let home_cell = |o: i64| g.cell_kind(rules, (mid_pair + o) as u64 * 2, 0) == CellKind::Home;
+    let mut offsets: Vec<i64> = (-(pairs as i64)..pairs as i64).filter(|o| pair_at(*o).is_ok() && !used.contains(&((mid_pair + o) as u64)) && home_cell(*o)).collect();
+    offsets.sort_by_key(|o| (o.abs(), *o));
+    offsets.truncate(PLOTS as usize);
+    // Ship metres: the first plot's corner is their zero.
+    let p1 = offsets.first().map(|o| pair_at(*o)).ok_or_else(|| format!("the world ship '{}' has no plot", plan.order_id))??;
+    let floor = Floor::new(ring, ring.x0 + g.row_x(rules, p1 * 2)).ok_or_else(|| format!("the world ship '{}' has no floor on its first ring", plan.order_id))?;
+    let x_of = |row: u64| (ring.x0 + g.row_x(rules, row) - floor.origin_x) as f32;
+    // The fore edge of a pair's even row.
+    let row_x = |pair: u64| x_of(pair * 2);
 
     let mut zones: Vec<ShipZone> = Vec::new();
     let mut corridors: Vec<ShipCorridor> = Vec::new();
     let mut plots: Vec<Plot> = Vec::new();
-    let mut used: Vec<u64> = Vec::new();
-    // A pair's street: its round path from column 0's start, `len` round, at height `y`.
-    let street = |pair: u64, y: f32, len: f32| -> Result<ShipZone, String> {
+    // A pair's street: its round path from column 0's start, `len` round.
+    let street = |pair: u64, len: f32| -> Result<ShipZone, String> {
         Ok(ShipZone {
             id: format!("street-{pair}"),
             // The words a person reads are the key `ship_zones.street_n` (`room_types::zone_words`);
             // this is the server's and the build editor's.
             label: format!("Street {}", pair + 1),
             purpose: STREET_PURPOSE.to_string(),
-            origin: (row_x(pair) - path, y, z0),
+            origin: (row_x(pair) - path, 0.0, 0.0),
             body: open_body(path - VERGE_M, len, WAY_HEIGHT_M)?,
         })
     };
 
     // The shared places, each on its pair, two rows along and as many cells round as it needs.
-    for place in &shared.places {
-        let pair = pair_at(place.pair)?;
-        if used.contains(&pair) {
+    for (n, (place, &pair)) in shared.places.iter().zip(&used).enumerate() {
+        if used[..n].contains(&pair) {
             return Err(format!("{SHARED_PLACES_FILE}: two places on pair {}", place.pair));
         }
         if matches!(g.cell_kind(rules, pair * 2, 0), CellKind::Grass(_)) {
@@ -396,18 +362,17 @@ fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), 
         if b.width > 2.0 * along + 1e-3 {
             return Err(format!("{SHARED_PLACES_FILE}: {} is {} m along, more than a pair's two rows ({} m)", place.zone.id, b.width, 2.0 * along));
         }
-        let cols = (b.depth / around - 1e-3).ceil().max(1.0) as u64;
-        if cols > grid.block_cells as u64 {
-            return Err(format!("{SHARED_PLACES_FILE}: {} is {} m round, more than a block", place.zone.id, b.depth));
+        // The next cell round is another plate, turned from this one.
+        if b.depth > around + 1e-3 {
+            return Err(format!("{SHARED_PLACES_FILE}: {} is {} m round, more than a cell ({around} m)", place.zone.id, b.depth));
         }
-        let y = cols_y(cols);
         let mut zone = place.zone.clone();
-        zone.origin = (row_x(pair), y, z0);
-        let st = street(pair, y, cols as f32 * around)?;
+        zone.origin = (row_x(pair), 0.0, 0.0);
+        let st = street(pair, around)?;
         corridors.push(ShipCorridor {
             from_zone: st.id.clone(),
             to_zone: zone.id.clone(),
-            lat: z0 + place.door,
+            lat: place.door,
             width: crate::ship_structure::default_corridor_width(),
             door_width: crate::ship_structure::default_corridor_door_width(),
             door_height: crate::ship_structure::default_corridor_door_height(),
@@ -417,27 +382,21 @@ fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), 
         });
         zones.push(st);
         zones.push(zone);
-        used.push(pair);
     }
 
-    // The plots, on the pairs nearest halfway that are left: p1 the nearest (fore first on a tie).
-    // A pair whose even row's first cell the grid shares, or whose rows are the herds' grass, holds no home.
-    let home_cell = |o: i64| g.cell_kind(rules, (mid_pair + o) as u64 * 2, 0) == CellKind::Home;
-    let mut offsets: Vec<i64> = (-(pairs as i64)..pairs as i64).filter(|o| pair_at(*o).is_ok() && !used.contains(&((mid_pair + o) as u64)) && home_cell(*o)).collect();
-    offsets.sort_by_key(|o| (o.abs(), *o));
-    offsets.truncate(PLOTS as usize);
+    // The plots.
     for (i, offset) in offsets.iter().enumerate() {
         let pair = pair_at(*offset)?;
-        let st = street(pair, y_home, around)?;
+        let st = street(pair, around)?;
         plots.push(Plot {
             id: format!("p{}", i + 1),
             parent: None,
             kind: PLOT_KIND.to_string(),
-            origin: (row_x(pair), y_home, z0),
+            origin: (row_x(pair), 0.0, 0.0),
             size: (along, PLOT_HEIGHT_M, around),
             door: PlotDoor {
                 zone: st.id.clone(),
-                lat: z0 + door.1,
+                lat: door.1,
                 width: crate::ship_structure::default_corridor_width(),
                 door_width: crate::ship_structure::default_corridor_door_width(),
                 door_height: crate::ship_structure::default_corridor_door_height(),
@@ -452,9 +411,9 @@ fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), 
 
     // The parks and commons across Main Street (the module's doc): on the drawn pairs' rows, in the
     // last column round, the cells the grid gives a kind with a design, fore first.
-    let width = (g.cell_s(0) * 2.0) as f32;
+    let width = -floor.plate(0).z[0] as f32;
     let last = g.cells_around - 1;
-    let z_across = z0 - width - around;
+    let z_across = -width - around;
     let mut drawn = used.clone();
     drawn.sort_unstable();
     for &pair in &drawn {
@@ -466,13 +425,13 @@ fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), 
                     d.kind, d.door.0, d.door.1, d.depth
                 ));
             }
-            let x = (at.x + ring.x0 + g.row_x(rules, row)) as f32;
+            let x = x_of(row);
             plots.push(Plot {
                 // Named by its row, the one cell of it that stands here.
                 id: format!("{}-r{row}", d.kind),
                 parent: None,
                 kind: d.kind.clone(),
-                origin: (x, y_home, z_across),
+                origin: (x, 0.0, z_across),
                 size: (along, PLOT_HEIGHT_M, around),
                 door: PlotDoor {
                     zone: SPINE_ID.to_string(),
@@ -499,7 +458,7 @@ fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), 
         // The words: the key `ship_zones.spine`.
         label: "Main Street".to_string(),
         purpose: STREET_PURPOSE.to_string(),
-        origin: (x_lo, y_home, z0 - width + VERGE_M),
+        origin: (x_lo, 0.0, VERGE_M - width),
         body: open_body(x_hi - x_lo, width - VERGE_M, WAY_HEIGHT_M)?,
     });
 
@@ -509,7 +468,7 @@ fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), 
         _ => 0,
     });
     let default_plot = plots.first().map(|p| p.id.clone());
-    Ok(ShipStructure { zones, corridors, plots, default_plot, districts: Vec::new(), id: plan.order_id.clone(), home: None, open: Default::default() })
+    Ok(ShipStructure { zones, corridors, plots, default_plot, districts: Vec::new(), id: plan.order_id.clone(), home: None, open: Default::default(), floor: Some(floor) })
 }
 
 /// The files `world_ship` reads, under the data dir: the world ship's, the generator's, the shared
@@ -635,45 +594,39 @@ mod tests {
         assert_eq!(ship.zones.first().map(|z| z.id.as_str()), shared.places.first().map(|p| p.zone.id.as_str()), "a guest arrives in the first shared place");
     }
 
-    /// Everything stands on the floor: each zone's near edge over the path's top at its far edge
-    /// round, by no more than the floor rises across what it covers, and never under it. Every zone
-    /// stands in column 0, so the most is the floor's rise from the lowest point to column 0's far
-    /// edge: 76 cm on the steel ship's 2,286 m ring under a 55 m plot (9 cm on the 1,000,000
-    /// module's 34 m cells before 2026-12-19). A level plot floats that much at its spine edge until
-    /// its ground follows the curve (home-grid.md section 8).
+    /// EVERYTHING STANDS LEVEL ON THE FLOOR (2026-12-23, ship-generator.md section 11): every plot, street
+    /// and place at y 0, whole metres from p1's corner, each inside one plate of the ring, so none of it
+    /// floats and none of it steps. The pods and the station stand on the underside's floor, as its
+    /// freight lanes do (their top LEVEL_M over it).
     #[test]
     fn ring_plots_stand_on_the_floor() {
-        let drums = Drums::load(&data_dir()).expect("drums.ron");
         let ship = world_ship(&data_dir()).expect("the world ship's places");
-        let data = GenData::load(&data_dir()).expect("the generator's data");
-        let order = &data.orders.iter().find(|(id, _)| *id == drums.world_ship).expect("the world ship's order").1;
-        let plan = ship_gen::generate(&drums.world_ship, order, &data.rules, &data.bow);
-        let at = frame(&plan, &drums, &data.rules, &SharedPlaces::load(&data_dir()).expect("shared_places.ron")).expect("the frame");
-        // The floor's lowest line, where the ring frame's axis stands its radius over it.
-        let path_top = (at.y - plan.rings[0].radius_m) as f32 + ship_gen::PATH_DEPTH_M as f32;
-        let r = plan.rings[0].radius_m;
-        let far = plan.rings[0].grid.cell_s(0) + data.rules.grid.cell_around_m;
-        let rise = (r - r * det_math::cos(far / r)) as f32 + 1e-3;
+        let (plan, data, floor) = world_plan(&data_dir()).expect("its plan");
+        assert_eq!(ship.floor, Some(floor), "the ship says where its floor is");
+        assert_eq!(ship.plots[0].origin, (0.0, 0.0, 0.0), "p1's corner is the zero of ship metres");
+        let on_one_plate = |id: &str, z: f32, depth: f32| {
+            let (z0, z1) = (f64::from(z), f64::from(z + depth));
+            let plate = floor.plate(floor.plate_at((z0 + z1) / 2.0));
+            assert!(z0 >= plate.z[0] - 1e-3 && z1 <= plate.z[1] + 1e-3, "{id} at {z} for {depth} m is over the edge of its plate, {:?}", plate.z);
+        };
         for p in &ship.plots {
-            let over = p.origin.1 - path_top;
-            assert!(over >= 0.0 && over < rise, "plot {} floats {over} m over the path at the lowest point (the floor rises {rise} m under column 0)", p.id);
+            assert_eq!(p.origin.1, 0.0, "{} stands on the ways' top", p.id);
+            assert_eq!((p.origin.0.fract(), p.origin.2.fract()), (0.0, 0.0), "{} starts at {:?}, no whole metre", p.id, p.origin);
+            on_one_plate(&p.id, p.origin.2, p.size.2);
         }
         // On the lower deck: the home pods, and the places under a shared place (the station).
         let shared = SharedPlaces::load(&data_dir()).expect("shared_places.ron");
         let below: Vec<&str> = shared.places.iter().filter_map(|p| p.below.as_ref()).map(|b| b.zone.id.as_str()).collect();
         assert!(below.contains(&"town-station"), "the central station is under the square: {below:?}");
-        let under = |z: &ShipZone| pod_plot(&z.id).is_some() || below.contains(&z.id.as_str());
-        for z in ship.zones.iter().filter(|z| !under(z)) {
-            let over = z.origin.1 - path_top;
-            assert!(over >= 0.0 && over < rise, "{} floats {over} m over the path at the lowest point (the floor rises {rise} m under column 0)", z.id);
+        let under = -(data.rules.stack.deck_m + data.rules.stack.underside_m) as f32;
+        for z in &ship.zones {
+            let low = pod_plot(&z.id).is_some() || below.contains(&z.id.as_str());
+            assert!((z.origin.1 - if low { under } else { 0.0 }).abs() < 1e-3, "{} stands at {} m", z.id, z.origin.1);
+            on_one_plate(&z.id, z.origin.2, z.body.depth);
         }
-        // The pods and the station stand on the underside's floor, as its freight lanes do (their top PATH_DEPTH_M
-        // over it), the deck and the underside's height under the grass (gen_rules.ron).
-        let lane_top = path_top - (data.rules.stack.deck_m + data.rules.stack.underside_m) as f32;
-        for z in ship.zones.iter().filter(|z| under(z)) {
-            let over = z.origin.1 - lane_top;
-            assert!(over >= 0.0 && over < rise, "{} floats {over} m over the underside's floor at the lowest point", z.id);
-        }
+        // And there it is on the ring's own floor: p1's corner over the circle its deck is on.
+        let corner = floor.to_plan(glam::DVec3::ZERO);
+        assert!((plan.rings[0].radius_m - corner.y.hypot(corner.z) - ship_gen::LEVEL_M).abs() < 1e-6, "{corner}");
     }
 
     /// A HOME POD UNDER EVERY PLOT (2026-12-18, home-grid.md section 3): zone `pod-<plot>`, 18 m
@@ -832,7 +785,7 @@ mod tests {
         let made_up = |door: (f32, f32)| -> Vec<Option<CellDesign>> {
             data.rules.shared_cells.iter().map(|c| c.design.as_ref().map(|k| CellDesign { kind: k.clone(), door, depth: around })).collect()
         };
-        let ship = of_plan(&plan, &drums, &data.rules, design.door, &shared, &pod, &designs).expect("the ship with its parks");
+        let ship = of_plan(&plan, &data.rules, design.door, &shared, &pod, &designs).expect("the ship with its parks");
         let parks: Vec<&Plot> = ship.plots.iter().filter(|p| p.kind != PLOT_KIND).collect();
         let ids: Vec<&str> = parks.iter().map(|p| p.id.as_str()).collect();
         assert_eq!(ids, ["park-r23", "park-r31", "park-r39", "park-r47"], "the steel ship's parks across Main Street");
@@ -858,7 +811,7 @@ mod tests {
         for row in [23u64, 31, 39, 47] {
             assert_eq!(g.cell_kind(&data.rules, row, g.cells_around - 1), CellKind::Shared(park), "row {row}'s last cell is a park");
         }
-        let err = of_plan(&plan, &drums, &data.rules, design.door, &shared, &pod, &made_up((0.0, around / 2.0))).expect_err("a door facing a street, not Main Street");
+        let err = of_plan(&plan, &data.rules, design.door, &shared, &pod, &made_up((0.0, around / 2.0))).expect_err("a door facing a street, not Main Street");
         assert!(err.contains("facing Main Street"), "{err}");
     }
 
@@ -896,8 +849,8 @@ mod tests {
         let design = HomeDesign::built_in(PLOT_KIND).expect("the homestead is built in");
         let shared = SharedPlaces::load(&data_dir()).expect("shared_places.ron");
         let pod = HomePod::load(&data_dir()).expect("home_pod.ron");
-        let ship = of_plan(&plan, &drums, &data.rules, design.door, &shared, &pod, &cell_designs(&data.rules)).expect("the world ship");
-        let at = frame(&plan, &drums, &data.rules, &shared).expect("the ship's frame");
+        let ship = of_plan(&plan, &data.rules, design.door, &shared, &pod, &cell_designs(&data.rules)).expect("the world ship");
+        let floor = ship.floor.expect("its floor");
         let ((bx0, bz0), (bx1, bz1)) = design.berth.expect("the homestead names its berth").rect();
         let columns = plan.parts.iter().find(|q| q.role == "roof_columns" && q.id.starts_with("car0.ring0")).map(|q| q.shape.clone());
         let Some(ship_gen::Shape::Posts { x0, pitch_m, count_along, count_around, phase, width_m, r_out, .. }) = columns else { panic!("ring 0's roof has columns") };
@@ -906,9 +859,13 @@ mod tests {
         for p in ship.plots.iter().filter(|p| p.kind == PLOT_KIND) {
             // The berth on the floor: x along the axis, s metres round from the lowest point.
             let (xa, xb) = (f64::from(p.origin.0 + bx0), f64::from(p.origin.0 + bx1));
-            let (sa, sb) = (f64::from(p.origin.2 + bz0) - at.z, f64::from(p.origin.2 + bz1) - at.z);
+            let round = |z: f32| {
+                let q = floor.to_plan(glam::DVec3::new(0.0, 0.0, f64::from(z)));
+                q.z.atan2(-q.y) * r_out
+            };
+            let (sa, sb) = (round(p.origin.2 + bz0), round(p.origin.2 + bz1));
             for j in 0..count_along {
-                let cx = at.x + x0 + j as f64 * pitch_m;
+                let cx = x0 + j as f64 * pitch_m - floor.origin_x;
                 if cx + hw <= xa || cx - hw >= xb {
                     continue;
                 }

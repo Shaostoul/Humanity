@@ -198,23 +198,21 @@ pub struct Hangar {
 }
 
 /// The world ship's hangars, from its plan (the generator's `hangars` part on every ring,
-/// `RingGrid::underside_bands`), placed in the ship's frame the way the world's places are
-/// (`ring_plots::frame`). A plan with no hangars (a `hangar_m` of 0) has none.
+/// `RingGrid::underside_bands`), in ship metres as the world's places are (`crate::floor`). A plan
+/// with no hangars (a `hangar_m` of 0) has none.
 pub fn hangars(data_dir: &Path) -> Result<Vec<Hangar>, String> {
-    let (plan, data, frame) = ring_plots::world_plan(data_dir)?;
-    let around = data.rules.grid.cell_around_m;
+    let (plan, _, floor) = ring_plots::world_plan(data_dir)?;
+    // Round the floor to the middle of column 0, the homes' column.
+    let z = floor.plate(floor.plate_of(0)).middle();
     let mut out = Vec::new();
     for part in &plan.parts {
         let Shape::Underside { ring, hangar_m, hangars: true, r_out, .. } = part.shape else { continue };
         let Some(rp) = plan.rings.get(ring) else { continue };
-        // Round the floor to the middle of column 0, the homes' column, at the hangar's floor.
-        let s = rp.grid.cell_s(0) + around / 2.0;
-        let theta = s / rp.radius_m;
-        let (y, z) = (-r_out * crate::det_math::cos(theta), r_out * crate::det_math::sin(theta));
+        // The hangar's floor, under the ways.
+        let y = rp.radius_m - r_out - crate::ship_gen::LEVEL_M;
         for (k, (a, b)) in rp.grid.underside_bands(hangar_m, true).into_iter().enumerate() {
-            let x = rp.x0 + (a + b) / 2.0;
-            let p = frame + glam::DVec3::new(x, y, z);
-            out.push(Hangar { ring: ring + 1, number: k as u64 + 1, at: Vec3::new(p.x as f32, p.y as f32, p.z as f32) });
+            let x = rp.x0 + (a + b) / 2.0 - floor.origin_x;
+            out.push(Hangar { ring: ring + 1, number: k as u64 + 1, at: Vec3::new(x as f32, y as f32, z as f32) });
         }
     }
     Ok(out)

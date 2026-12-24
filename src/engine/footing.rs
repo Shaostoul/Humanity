@@ -112,6 +112,9 @@ impl<'a> Footing<'a> {
     /// `reseat`). None when there is nothing to stand on at `at`: the walk then keeps the floor it
     /// has. Found by height, in two parts:
     ///
+    /// Where no zone and no room is, it is the ring's own ground (`Floor::ground_y`), which has no end: the
+    /// streets past the last near one, and the lawns.
+    ///
     /// 1. THE ROOM'S FLOOR. Of the rooms over the point, the highest floor no higher than the feet
     ///    plus [`STEP_UP_M`] (a body below every room floor there stands on the lowest, as before
     ///    storeys). Only the rooms on a body's ground: a room upstairs (its floor is a slab top of
@@ -190,6 +193,10 @@ impl<'a> Footing<'a> {
             }
         }
         let mut floor = highest.or(lowest);
+        if floor.is_none() && ways.is_empty() {
+            let ground = self.ship.and_then(|s| s.floor).and_then(|f| f.ground_y(f64::from(at.x), f64::from(at.z)));
+            floor = ground.map(|y| y as f32).filter(|y| *y <= feet + rise);
+        }
         let reach = step_from + rise;
         let mut raise = |top: f32| {
             if top <= reach && floor.is_none_or(|f| top > f) {
@@ -1508,6 +1515,35 @@ mod storey_tests {
         frames(&mut ctl, &mut cam, &mut w, ride, "riding up");
         assert!((car(&w) - 18.0).abs() < 1e-4, "Space on the car left it at {}", car(&w));
         assert!((feet(&ctl, &cam) - house).abs() < 1e-3, "Space on the car left the feet at {}", feet(&ctl, &cam) - house);
+    }
+
+    /// A WALK RIGHT ROUND THE SHIP COMES HOME (F2 of ship-generator.md section 11, 2026-12-23). Out of p1's
+    /// door and along its street, 14.4 km, half a metre at a time through the walls and over the floor the game
+    /// uses: there is always a floor, never a step over the paving's centimetre, nothing in the way, and the walk
+    /// ends where it began. Then Main Street, from one end of the ring to the other.
+    #[test]
+    fn a_walk_right_round_the_ring_comes_home() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles on p1");
+        let floor = ship.floor.expect("the ship has a floor");
+        let w = Aboard::of(ship);
+        let mut at = Vec3::new(-3.0, EYE, 20.0);
+        let mut step = |at: Vec3, by: Vec3| {
+            let to = wall_collision::resolve(at, at + by, wall_collision::PLAYER_RADIUS, &w.walls, &[]);
+            assert!((to - at - by).length() < 1e-2, "something is in the way at {at}");
+            let under = w.footing().floor_under(to, to.y - EYE).unwrap_or_else(|| panic!("no floor at {to}"));
+            assert!(under.abs() < 0.0101, "the floor at {to} is {under}");
+            Vec3::new(to.x, under + EYE, to.z)
+        };
+        for _ in 0..(floor.round_m() * 2.0) as usize {
+            at = step(at, Vec3::new(0.0, 0.0, 0.5));
+            at.z = floor.nearest_z(f64::from(at.z)) as f32;
+        }
+        assert!((at - Vec3::new(-3.0, EYE, 20.0)).length() < 0.5, "the walk ends at {at}");
+        at = Vec3::new(floor.ends_x[0] as f32 + 1.0, EYE, -4.0);
+        while f64::from(at.x) < floor.ends_x[1] - 1.0 {
+            at = step(at, Vec3::new(0.5, 0.0, 0.0));
+        }
     }
 
     /// THE PUBLIC WAY BETWEEN THE DECKS IS WALKED AND RIDDEN (2026-12-22, home-grid.md section 12.3).

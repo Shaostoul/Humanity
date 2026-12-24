@@ -712,9 +712,11 @@ pub(crate) fn save_location_bookmark(state: &mut EngineState) {
         .as_deref()
         .and_then(humanity_core::cosmos::find_body);
     let (body_json, anchor, fwd_store) = if state.station_ride {
-        // In the ship's frame render space IS ship metres (hull axes): the camera's own numbers,
-        // and its look as the camera points it.
-        (serde_json::json!(SHIP_BOOKMARK), cam_local, fwd_world)
+        // In ship metres, the ring's floor laid flat, with the look as it is to the floor there: the camera's own
+        // numbers, but for somebody flying across the ring.
+        let home = state.home_frame();
+        let at = home.to_home(state.camera.position);
+        (serde_json::json!(SHIP_BOOKMARK), at.as_dvec3(), (home.turn_at(at.z).inverse() * f).as_dvec3())
     } else if let Some(body) = locked_body {
         let body_rel_earth = (humanity_core::cosmos::body_world_position_3d_au(body, sim_t)
             - earth_helio_au)
@@ -839,7 +841,7 @@ pub(crate) fn restore_location_bookmark(state: &mut EngineState, v: &serde_json:
         state.station_ride = true;
         state.frame_lock_body = None;
         state.frame_lock_anchor = glam::DVec3::ZERO;
-        state.camera.position = anchor.as_vec3();
+        state.put_eye(anchor.as_vec3());
         state.camera.clear_surface();
         state.camera.roll = 0.0;
         let (yaw, pitch) = humanity_core::dev_travel::look_angles(fwd_store);

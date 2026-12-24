@@ -215,8 +215,9 @@ pub(crate) fn ground(state: &mut EngineState) -> Option<Ground> {
 pub(crate) fn frames(state: &EngineState) -> Frames {
     let fx = &state.effects;
     let home = state.home_frame();
+    let home = std::rc::Rc::new(move |at: Vec3| home.standing_at(at.z));
     let ground = fx.ground.as_ref().zip(fx.placed.as_ref()).filter(|(g, p)| g.0 == p.0).map(|((_, middle), (_, centre, turn))| (turn.as_quat(), (*centre + *turn * *middle).as_vec3()));
-    Frames { home: (home.rot, home.off), ground }
+    Frames { home, ground }
 }
 
 /// Where a thing's foot is, how it is turned, and in which frame.
@@ -286,7 +287,7 @@ pub(crate) fn fires(state: &EngineState, frames: &Frames) -> Vec<(Vec3, Vec3)> {
     let mut out = Vec::new();
     for (fire, tf, site) in state.game_world.world.query::<(&FireFuel, &Transform, Option<&PlanetSite>)>().iter() {
         let Some(s) = Stand::of(tf, site, under).filter(|_| fire.burning()) else { continue };
-        let Some((turn, step)) = frames.of(s.space) else { continue };
+        let Some((turn, step)) = frames.of(s.space, s.foot) else { continue };
         out.push((turn * s.foot + step, turn * s.turn * Vec3::Y));
     }
     out
@@ -468,10 +469,10 @@ pub(crate) fn dev_verb(state: &mut EngineState, name: &str) -> String {
         state.effects.player.clear(&mut state.particle_system);
         return "all ended".into();
     }
-    let home = state.home_frame();
-    let look = home.rot.inverse() * state.camera.forward();
+    let feet = crate::engine::creature_ground::player_feet(state);
+    let look = state.home_frame().turn_at(feet.z).inverse() * state.camera.forward();
     let ahead = Vec3::new(look.x, 0.0, look.z).normalize_or(Vec3::Z);
-    let at = crate::engine::creature_ground::player_feet(state) + ahead * 3.0;
+    let at = feet + ahead * 3.0;
     let known: Vec<String> = state.effects.player.names().map(str::to_string).collect();
     match state.effects.player.play(name, Place::home(at)) {
         Some(id) => format!("{name} is playing ({id}) at {at:?}"),

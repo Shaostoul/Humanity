@@ -86,9 +86,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // with the view on every size beside it, in the ship's frame like the home, so they ride the
     // station offset with it; its glass in the transparent list.
     if !state.gui_state.build.showroom_active {
-        let first = f.all_objects.len();
+        let (first, clear) = (f.all_objects.len(), f.transparent_objects.len());
         crate::engine::zone_view::push(state, &mut f.all_objects, &mut f.transparent_objects);
-        f.ship_solids = first..f.all_objects.len();
+        (f.ship_solids, f.ship_glass) = (first..f.all_objects.len(), clear..f.transparent_objects.len());
     }
 
     // During the character-select showroom the home is HIDDEN so the avatar

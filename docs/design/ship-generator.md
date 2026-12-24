@@ -891,18 +891,15 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        (2.4%, now 4.3%), the light from below was a garden's even over paving, and, most of it, they
        were told they see no ground at all. A spot counts as open ground where nothing stands
        over it a little way up from the deck, and at 0.6 m the spots round every column were inside the
-       paving, which stands up to 1.06 m over the round deck there. At 1.5 m (`RING_GROUND_M`,
+       paving, which stood up to 1.06 m over the round deck there then. At 1.5 m (`RING_GROUND_M`,
        2026-12-23) the middle of a column over noon paving went from 0.0010 to 0.0129, and the foot of
        another from 0.0119 to 0.0211: 5 to 9% of the paving beside them, warm on the sides that face it.
      - **Night's light** is a twelfth of the day's.
      - **The roof's shade is counted once.** The sunline's strength already has the roof's ribs and
        glass taken out of it, so both views from above start under the roof: before, the ribs near
        the eye threw black stripes on the ground too, which walked along with it.
-     - **The walls under a raised edge** (`humanity_ship::edge_walls`). The streets and plots stand level
-       while the floor curves up under them, so their edges stand up to 1.06 m over it at Main Street.
-       A wall in the paving's look holds each one up, only where its neighbour is lower, and a strip
-       of lawn fills the metre between a street and the plots of the even row. The painted floor
-       still looks its light up 1.25 m over itself (`RING_SLABS_M`), above those slabs.
+     - **No edge stands over the ground** since the floor is flat plates (section 11, F1): the walls that held
+       up the streets' and plots' edges, up to 1.06 m over the round deck, are gone.
      - **Measured** (`street-shade-noon`, the light on the screen before the tone curve):
        at noon a garden wall in the shade went from 0.0022 to 0.0249, a
        neighbour's house front from 0.0036 to 0.0259 and a hall's concrete wall from 0.0029 to 0.0336,
@@ -1077,13 +1074,13 @@ and one under each cross path (315 round on the steel ship), each turned a littl
 between two homes, 0.79 between a home and a cross path. Within a plate, flat and curved are the same
 thing, to the last digit. Between plates there is one turn and one step, both exact.
 
-- **Nothing floats and nothing steps.** A plate meets its neighbours along their shared edge. Today
-  column 0 is level at Main Street, so its far edge stands 76 cm above the lowest grass, and the second cell of a
+- **Nothing floats and nothing steps.** A plate meets its neighbours along their shared edge. Before,
+  column 0 was level at Main Street, so its far edge stood 76 cm above the lowest grass, and the second cell of a
   shared place would have stood 2.08 m above its first. Laid flat, every cell round the ring is at one level.
-- **The soil weighs the same.** A plate's middle lies 5.5 cm above today's curve and its edges 11 cm below it.
+- **Where the plates lie:** their edges on the round floor, a cell's middle 16.5 cm nearer the axis. The homes' own
+  floors, y 0, are 6 cm over the grass and 1 cm over the ring's paving, so the paving never shows through a street's.
 - **True down** leans at most 0.69 degrees from a home's own walls, at the plot's edge. The game leaves
-  that out indoors. Out of doors the view turns with the floor over the last 2 m either side of a joint, so
-  nobody sees a jump.
+  that out. At a joint the picture turns with the floor over half a second (`Camera::tilt`), so nobody sees a jump.
 - **What it costs:** walls that stand at a joint lean toward each other, 7 cm at 3 m up; 18 m down, two
   neighbours' pods stand 43 cm further apart than the flat numbers say.
 
@@ -1113,8 +1110,8 @@ Each leaves the game working, and one home works before the next twelve. **M** i
 
 - **F1, the floor in plates (M).** `humanity_ship::floor`: the plates of a ring from its grid, and the exact way
   from flat to ring metres and back, both rings, f64. The generator draws the ground as plates, and the far
-  pictures, the standing homes, the lamp posts and the fences stand on them. The ring turns 0.79 degrees so that
-  column 0's plate is level. *Proof:* every cell's four corners meet its neighbours' within a millimetre or two; the pictures of a
+  pictures, the standing homes, the lamp posts and the fences stand on them. The ship hangs in the world by p1's own
+  plate, which is level (`ring_plots::floor_of`, `zone_view.rs` `World::at`). *Proof:* every cell's four corners meet its neighbours' within a millimetre or two; the pictures of a
   street before and after.
 - **F2, walking right round (M).** The streets and cross paths run the whole ring. Everything drawn aboard is turned
   by its plate, the view eases over each joint, and the line you aim along bends with the floor. *Proof:* a
@@ -1136,7 +1133,7 @@ Each leaves the game working, and one home works before the next twelve. **M** i
 - **F8, small numbers all the way round (M).** The count moves with you from block to block, so the far side is as
   fine as home.
 
-**Budget.** The look-up of a plate is a division and a table of 315 rows, for a few thousand things drawn a frame:
+**Budget.** The look-up of a plate is a division and two comparisons, for a few thousand things drawn a frame:
 under 0.05 ms of processor time, nothing on the graphics card, nothing sent. F3 keeps the homes near you at
 today's number, so the frame's cost does not grow with the number of homes.
 

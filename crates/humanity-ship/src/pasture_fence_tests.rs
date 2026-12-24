@@ -93,18 +93,18 @@ fn pasture_fence_near_misses_none() {
     let (fence, plan, data) = shipped();
     let grid = &plan.rings[0].grid;
     let of = fence.of(grid, &data.rules);
-    let (r, x0) = (grid.radius_m, 12.5);
+    let floor = Floor::new(&plan.rings[0], plan.rings[0].x0).expect("the ring's floor");
+    let (r, x0) = (grid.radius_m, plan.rings[0].x0);
     let x = x0 + grid.row_x(&data.rules, 71);
     let at = |up: f64, angle: f64| DVec3::new(x, -(r - up) * angle.cos(), (r - up) * angle.sin());
     let mut most = 0;
     for (eye, reach) in [(at(1.7, 0.3), 420.0), (at(1.7, 0.0), 420.0), (at(1.7, 3.1415), 420.0), (at(300.0, -1.2), 420.0), (at(r - 5.0, 0.4), 2400.0), (at(900.0, 2.0), 2300.0)] {
         let mut got = 0;
-        of.near(x0, eye, reach, |_, s| {
+        of.near(&floor, eye, reach, |_, s| {
             assert!((s.foot.distance(eye) - s.from_eye_m).abs() < 1e-9 && s.from_eye_m <= reach);
             got += 1;
         });
-        let foot = |p: &Panel| DVec3::new(x0 + p.along, -r * (p.round / r).cos(), r * (p.round / r).sin());
-        let have = of.panels.iter().filter(|p| foot(p).distance(eye) <= reach).count();
+        let have = of.panels.iter().filter(|p| floor.standing(x0 + p.along, p.round / r).0.distance(eye) <= reach).count();
         assert_eq!(got, have, "from {eye} over {reach} m");
         most = most.max(got);
     }

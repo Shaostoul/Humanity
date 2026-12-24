@@ -47,6 +47,7 @@ pub mod gardens;
 /// windows.
 pub mod greenhouse;
 pub mod home_exterior;
+pub mod home_frame;
 pub mod home_structure;
 /// Every home of a kind its own: a kind's recipe (data/homes/variety/<kind>.ron) and the picks each
 /// plot is dealt (`plot_looks`; docs/design/home-grid.md section 13).
@@ -137,7 +138,9 @@ pub mod ring_shade;
 /// The roof's bars seen from too far off to be drawn: which part of the glass each hides.
 pub mod roof_lines;
 pub mod ring_ground;
-pub mod edge_walls;
+/// The whole floor of a ring laid flat, and the ring of flat plates it is (living at any plot,
+/// docs/design/ship-generator.md section 11).
+pub mod floor;
 /// The world ship's places: its homes' plots, its streets and spine, and the shared places of
 /// data/ship/shared_places.ron, on its generated ring's cells (the ship generator's goal 3).
 pub mod ring_plots;

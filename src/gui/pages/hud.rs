@@ -557,17 +557,16 @@ pub fn draw(
             // attack's card, and none covers another (hud_labels.rs).
             let guide = markers::guide_rect(painter, state, view_proj, screen);
             let mut in_view: Vec<(usize, Pos2, f32)> = Vec::new();
+            // The eye in ship metres, where the labels and what stands before them are.
+            let eye = state.world.home_frame.to_home(cam_pos);
             for (i, label) in state.build.machine_labels.iter().enumerate() {
                 if cut.is_some_and(|c| c.hides(Vec3::new(label.pos.x, label.foot_y, label.pos.z))) {
                     continue;
                 }
-                // Project at the label's WORLD position: home content rides
-                // the orbital station, so the scene pass shifts it by
-                // station_off - a label projected at the raw local position
-                // floats where the home USED to be (v0.911) - and off the
-                // ship's frame turns it by the ship's attitude (rung 6).
-                let wpos = state.world.home_rot * label.pos + state.world.station_off;
-                let cam_dist = (wpos - cam_pos).length();
+                // Project where the scene pass draws it: a label projected at
+                // the raw local position floats where the home USED to be
+                // (v0.911).
+                let cam_dist = (label.pos - eye).length();
                 if cam_dist > dot_dist {
                     continue; // beyond the coarsest level of detail
                 }
@@ -575,10 +574,10 @@ pub fn draw(
                 // camera and the machine hides the label, at the height the line
                 // crosses it, and so does a solid floor (in 3-D since the review of
                 // ship homes increment 7, `ship::sight`). Tab still reveals all.
-                if !state.chat.reveal_held && state.world.sight_blockers.blocked(cam_pos, wpos) {
+                if !state.chat.reveal_held && state.world.sight_blockers.blocked(eye, label.pos) {
                     continue;
                 }
-                let Some(sp) = world_to_screen(wpos, view_proj, screen) else { continue };
+                let Some(sp) = world_to_screen(state.world.home_frame.to_render(label.pos), view_proj, screen) else { continue };
                 in_view.push((i, sp, cam_dist));
             }
             // The machine looked at chooses its place first, then the nearest.
@@ -630,7 +629,7 @@ pub fn draw(
                 let Some((name, activity)) = crew_label_lines(&label.name, &crate::gui::talk::crew_said(&label.activity), cam_dist) else {
                     continue;
                 };
-                if !state.chat.reveal_held && state.world.sight_blockers.blocked(cam_pos, label.pos) {
+                if !state.chat.reveal_held && state.world.sight_blockers.blocked(eye, state.world.home_frame.to_home(label.pos)) {
                     continue;
                 }
                 let Some(sp) = world_to_screen(label.pos, view_proj, screen) else { continue };

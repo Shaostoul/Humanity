@@ -3,8 +3,8 @@
 //! enough stands its own home, with walls and a roof, on the picture of it the ring's floor shows
 //! (engine/far_plots.rs).
 //!
-//! WHAT RUNS WHERE. The worker that bakes the pictures also makes each design's pieces, bent to the
-//! floor and turned over for the odd rows (`make`; the geometry is `humanity_ship::plot_copies`). The
+//! WHAT RUNS WHERE. The worker that bakes the pictures also makes each design's pieces, and turns them
+//! over for the odd rows (`make`; the geometry is `humanity_ship::plot_copies`). The
 //! frame that finds them ready uploads them, once a bake (`take`). Each frame after that chooses which
 //! cells stand, whole or plain, inside the view, and hands the renderer one list of placements
 //! (`place`, renderer/copies.rs): a few thousand cells looked at, one draw a piece. The trees of the
@@ -27,6 +27,7 @@ use std::path::Path;
 use glam::{Quat, Vec3};
 use humanity_core::vertex::Vertex;
 use humanity_ship::plot_bake::{Ground, Lamp, Walls};
+use humanity_ship::floor::Pose;
 use humanity_ship::gardens::GardenPlan;
 use humanity_ship::home_structure::ShellPart;
 use humanity_ship::home_variety::Finishing;
@@ -38,6 +39,7 @@ use humanity_ship::street_lamps::{post_meshes, Post};
 
 use crate::engine::far_plots::{self, Worn};
 use crate::engine::home_meshes::{roof_frame_rgba, GLASS_ROOF_LOOK};
+use crate::engine::pasture::Seen;
 use crate::engine::plot_gardens;
 use crate::engine::state::EngineState;
 use crate::renderer::copies::{CopyDraw, CopyInstance};
@@ -75,8 +77,7 @@ pub(crate) struct Made {
 /// the rings of `plan` whose tables are `floors`.
 pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[PlotFloor], plan: &ShipPlan, rules: &GenRules, data_dir: &Path, media: &[humanity_systems::grow_machines::GrowMedium]) -> Made {
     let mut made = Made::default();
-    let Some(first) = plan.rings.first() else { return made };
-    let site = Site { along_m: rules.grid.cell_along_m as f32, around_m: rules.grid.cell_around_m as f32, radius_m: first.grid.radius_m };
+    let site = Site { along_m: rules.grid.cell_along_m as f32, around_m: rules.grid.cell_around_m as f32 };
     made.sets = vec![Vec::new(); set_index(names.len(), false, Detail::Whole)];
     let mut stand = |list: &[Piece], turned: bool| -> Vec<usize> {
         list.iter()
@@ -138,17 +139,7 @@ pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[P
         made.sets[set] = list.into_iter().map(|p| (p, made.pieces[p].worn(|part| Some(worn.colour(part)?.0)))).collect();
     }
     made.site = Some(site);
-    // Each ring's cells from its own fore end; one of another radius (no ship has one yet) stands none,
-    // since the pieces are bent to the first ring's.
-    made.rings = plan
-        .rings
-        .iter()
-        .zip(floors)
-        .map(|(r, f)| {
-            let same = (r.grid.radius_m - site.radius_m).abs() < 0.5;
-            (if same { Cells::new(&r.grid, rules, 0.0, f) } else { Cells::default() }, r.grid.radius_m)
-        })
-        .collect();
+    made.rings = plan.rings.iter().zip(floors).map(|(r, f)| (Cells::new(r, rules, f), r.grid.radius_m)).collect();
     made
 }
 
@@ -309,11 +300,11 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut [RenderObject], ship: 
     let start = std::time::Instant::now();
     solids[ship.start..].rotate_left(ship.len());
     gpu!(state).renderer.copies.before = solids.len() - ship.len();
-    let home = state.home_frame();
-    let (turn, off) = (home.rot.as_dquat(), home.off.as_dvec3());
-    let eye = turn.inverse() * (state.camera.position.as_dvec3() - off);
+    let to_render = crate::engine::zone_view::plan_to_render(state).unwrap_or(Pose::NONE);
+    let eye = to_render.back().point(state.camera.position.as_dvec3());
     let proj = humanity_terrain::celestial_projection::celestial_projection_f64(state.camera.fov_degrees.max(1.0) as f64, state.camera.aspect.max(0.01) as f64);
-    let view = humanity_terrain::planet_chunks::FrustumPlanes::from_view_proj(&(proj * state.camera.view_matrix().as_dmat4())).into_local(turn, off);
+    let view = humanity_terrain::planet_chunks::FrustumPlanes::from_view_proj(&(proj * state.camera.view_matrix().as_dmat4())).into_local(to_render.turn, to_render.off);
+    let seen = Seen { eye, view: &view, to_render };
     let maps = state.gui_state.tools.maps.was_open;
     let detail = crate::engine::zone_view::detail(state);
     let zv = &mut state.zone_view;
@@ -333,16 +324,15 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut [RenderObject], ship: 
     c.groups.iter_mut().for_each(Vec::clear);
     c.groups.resize_with(c.sets.len(), Vec::new);
     let mut report = CopiesReport::default();
-    for (&(ring, floor_m), (cells, radius)) in rings.iter().zip(&c.rings) {
+    for (floor_m, (cells, radius)) in rings.iter().zip(&c.rings) {
         if (floor_m - radius).abs() > 0.5 {
             continue;
         }
-        cells.near(eye - ring, reach.plain_m, |s| {
-            if !view.sphere_visible(ring + s.middle, HOME_RADIUS_M) {
+        cells.near(eye, reach.plain_m, |s| {
+            if !view.sphere_visible(s.middle, HOME_RADIUS_M) {
                 return;
             }
-            let at = (turn * (ring + s.foot) + off).as_vec3();
-            let turned = home.rot * Quat::from_rotation_x(-s.angle as f32);
+            let (at, turned) = seen.stand(s.foot, s.angle);
             if let Some(fade) = reach.trees(s.from_eye_m) {
                 c.groves.push(Grove { picture: s.picture, turned: s.turned, foot: at, turn: turned, fade });
             }
@@ -363,13 +353,14 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut [RenderObject], ship: 
     // The streets' lamp posts, which stand before the homes.
     if let Some((lamps, paint, rings)) = lamps {
         Posts::ready(&mut c.posts, renderer, &lamps.post, paint, lit);
-        for (ring, grid) in &rings {
-            lamps.near(grid, 0.0, eye - *ring, |s| {
-                if !view.sphere_visible(*ring + s.foot, f64::from(lamps.post.height_m) + 1.0) {
+        for (grid, floor) in &rings {
+            lamps.near(grid, floor, eye, |s| {
+                if !view.sphere_visible(s.foot, f64::from(lamps.post.height_m) + 1.0) {
                     return;
                 }
                 if let Some(fade) = fading_at(s.from_eye_m, f64::from(lamps.post.drawn_m)) {
-                    placed.push(CopyInstance::new((turn * (*ring + s.foot) + off).as_vec3(), home.rot * Quat::from_rotation_x(-s.angle as f32), [1.0; 3], fade));
+                    let (at, turned) = seen.stand(s.foot, s.angle);
+                    placed.push(CopyInstance::new(at, turned, [1.0; 3], fade));
                 }
             });
         }
@@ -380,7 +371,6 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut [RenderObject], ship: 
     }
     // The fence round the herds' grass.
     if let Some(fence) = fence {
-        let seen = crate::engine::pasture::Seen { eye, view: &view, turn, off };
         (report.panels, report.triangles) = c.fence.place(renderer, &fence, &seen, &mut placed, &mut draws);
     }
     // Nearest first: the whole homes, the barless ones past them, then the plain, and each drawing's own by

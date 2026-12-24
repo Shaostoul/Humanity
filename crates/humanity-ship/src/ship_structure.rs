@@ -802,6 +802,10 @@ pub struct ShipStructure {
     /// so opening one rebakes nothing.
     #[serde(skip)]
     pub open: OpenPlots,
+    /// Where these metres are in the ring they are the floor of (`ring_plots`, which makes it from the
+    /// plan each time; None for a ship made by hand, whose metres are its own).
+    #[serde(skip)]
+    pub floor: Option<crate::floor::Floor>,
 }
 
 /// The neighbours' plots this game may walk into (ship homes 5b): those it holds a household
@@ -2873,7 +2877,7 @@ mod tests {
     #[test]
     fn parses_the_shipped_ship_structure() {
         // The world ship (the generated ring since 2026-12-18), the homestead design, and the two
-        // assembled on the default plot, which stands at the world's origin (drums.ron home_at).
+        // assembled on the default plot, whose corner is the world's origin.
         let (file, _) = shipped_files();
         assert!(file.zone_index("home").is_none(), "no home lives in the ship file");
         let ship = shipped_ship();

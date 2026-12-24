@@ -321,8 +321,8 @@ fn place_hum(data_dir: &Path, hum: &mut humanity_music::HumSources) {
         log::warn!("[Music] the ship's hum has no place near its engines: {e}");
     }
     let at = |id: &str| {
-        let (plan, _, frame) = ship.as_ref().ok()?;
-        humanity_ship::ring_plots::part_centre(plan, *frame, id).map(|p| (p.x, p.y, p.z))
+        let (plan, _, floor) = ship.as_ref().ok()?;
+        humanity_ship::ring_plots::part_centre(plan, floor, id).map(|p| (p.x, p.y, p.z))
     };
     let missing = hum.place(at);
     if ship.is_ok() && !missing.is_empty() {

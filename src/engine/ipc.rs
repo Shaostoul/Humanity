@@ -4584,7 +4584,7 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
         // camera keeps its home-frame position; `advance_station_park` reads
         // it back after that jump and reports what it finds.
         let position = station_park_render_pos(home_pos, state.ship_world_pos, state.station_world_pos);
-        state.camera.position = position;
+        state.put_eye(position);
         state.camera.clear_surface();
         let (yaw, pitch) = yaw_pitch.unwrap_or_else(|| humanity_core::dev_travel::look_angles(look));
         state.camera.yaw = yaw;
@@ -5361,7 +5361,7 @@ pub(crate) fn poll_remote_players_request(state: &mut EngineState, clock_dt: f32
         let players = remote_players_json(&state.game_world.world);
         // Each with the box its figure fills on the screen (2026-11-21, `crew_screen_rect`).
         let (vw, vh) = gpu_ref!(state).renderer.viewport_size();
-        let view = crate::engine::shared_build::ScreenView { view_proj: state.camera.view_projection_matrix(), size: [vw as f32, vh as f32], offset: state.station_off };
+        let view = crate::engine::shared_build::ScreenView { view_proj: state.camera.view_projection_matrix(), size: [vw as f32, vh as f32], home: state.home_frame() };
         let crew = remote_crew_json(&state.game_world.world, Some(&view));
         // The pieces the server keeps, with their boxes on the screen (ship homes increment 5).
         let shared = crate::engine::shared_build::recorder_rows(state);
@@ -5717,7 +5717,7 @@ mod station_park_tests {
         assert_eq!(camera_home_position(off + Vec3::new(2.0, 0.0, 0.0), HomeFrame::at(off)), Vec3::new(2.0, 0.0, 0.0));
         // Off the ship's frame the home is turned too (world frames 2.2a, rung 6): a camera where
         // the home's +x points, 2 m along it, reads 2 m along +x.
-        let turned = HomeFrame { rot: glam::Quat::from_rotation_y(1.2), off };
+        let turned = HomeFrame { rot: glam::Quat::from_rotation_y(1.2), ..HomeFrame::at(off) };
         let read = camera_home_position(off + turned.rot * Vec3::new(2.0, 0.0, 0.0), turned);
         assert!((read - Vec3::new(2.0, 0.0, 0.0)).length() < 1e-4, "{read}");
     }
@@ -5859,7 +5859,7 @@ mod remote_player_recorder_tests {
         let (w, h) = (2560.0_f32, 1387.0_f32);
         let eye = Vec3::new(0.0, 1.7, 0.0);
         let view_proj = glam::camera::rh::proj::directx::perspective(70f32.to_radians(), w / h, 0.1, 1000.0) * glam::camera::rh::view::look_at_mat4(eye, Vec3::new(0.0, 1.7, -10.0), Vec3::Y);
-        let view = crate::engine::shared_build::ScreenView { view_proj, size: [w, h], offset: Vec3::ZERO };
+        let view = crate::engine::shared_build::ScreenView { view_proj, size: [w, h], home: crate::engine::state::HomeFrame::at(Vec3::ZERO) };
         let project = |p: Vec3| {
             let c = view_proj * p.extend(1.0);
             ((c.x / c.w * 0.5 + 0.5) * w, (0.5 - c.y / c.w * 0.5) * h)
@@ -6707,7 +6707,7 @@ mod shared_build_ipc_tests {
         let view = ScreenView {
             view_proj: glam::camera::rh::proj::directx::perspective(70f32.to_radians(), 1280.0 / 720.0, 0.05, 1000.0) * glam::camera::rh::view::look_at_mat4(eye, eye + Vec3::Z, Vec3::Y),
             size: [1280.0, 720.0],
-            offset: Vec3::ZERO,
+            home: crate::engine::state::HomeFrame::at(Vec3::ZERO),
         };
         let rows = piece_rows(&world, Some(&reg), Some(&view));
         assert_eq!(rows.len(), 3);

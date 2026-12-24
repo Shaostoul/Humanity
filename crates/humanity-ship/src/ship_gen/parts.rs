@@ -22,8 +22,14 @@ const PI: f64 = std::f64::consts::PI;
 const REFUSED_WALL_M: f64 = 0.1;
 
 /// A surface layer of a path on the grass: how deep the side view and the 3D view draw it, and how
-/// far its top stands over the grass (crates/humanity-ship/src/ring_plots.rs stands the homes on it).
-pub const PATH_DEPTH_M: f64 = 0.3;
+/// far its top stands over the grass. Paving a hand's breadth proud of the soil, so a place that stands and the
+/// picture of one beside it (`plot_floor`) meet without a step to see. It was 0.3 m until 2026-12-23.
+pub const PATH_DEPTH_M: f64 = 0.05;
+
+/// How far over the grass the homes, halls and streets that stand as themselves have their floors, metres: y 0 of
+/// ship metres (`crate::floor`). The width of a finger over the ring's own paving, which lies under theirs, so
+/// the two never show through one another.
+pub const LEVEL_M: f64 = PATH_DEPTH_M + 0.01;
 
 /// How deep the underside's ways are drawn on its floor in the side view, metres.
 const WAY_DEPTH_M: f64 = 1.0;

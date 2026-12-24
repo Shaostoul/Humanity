@@ -307,6 +307,11 @@ pub struct Camera {
     /// `effective_position` and every way of looking stay as they are, so nothing that aims, reaches or
     /// walks ever hears of it.
     pub hit_shift: Vec3,
+    /// How the picture still leans from the last change of the floor's slope under the eye (2026-12-23,
+    /// engine/eye_plate.rs): the ring's floor is flat plates, and stepping onto the next one turns the view by
+    /// a degree over half a second, not in one frame. The look goes with it (`forward`), so what you aim at is
+    /// what you see. The identity but for that half second.
+    pub tilt: Quat,
     /// An OFF-AXIS view (2026-11-21, a mirror's reflection camera, renderer/mirror.rs): when set,
     /// the view and projection matrices and the eye are these, whatever the angles and the field
     /// of view say. None for every other camera.
@@ -371,6 +376,7 @@ impl Camera {
             view_drop: 0.0,
             view_offset: Vec3::ZERO,
             hit_shift: Vec3::ZERO,
+            tilt: Quat::IDENTITY,
             off_axis: None,
 
             mode: CameraMode::FirstPerson,
@@ -403,12 +409,20 @@ impl Camera {
         if self.surface_mode {
             return humanity_core::camera_angles::surface_forward(self.surface_up, self.yaw, self.pitch);
         }
-        Vec3::new(
+        self.tilt * Vec3::new(
             self.yaw.sin() * self.pitch.cos(),
             self.pitch.sin(),
             -self.yaw.cos() * self.pitch.cos(),
         )
         .normalize()
+    }
+
+    /// Lean the picture by `tilt` (`Camera::tilt`). A planet's ground has its own up.
+    pub fn set_tilt(&mut self, tilt: Quat) {
+        self.tilt = tilt;
+        if !self.surface_mode {
+            self.up = tilt * Vec3::Y;
+        }
     }
 
     /// Engage (or update) surface FPS mode with the given local radial `up`.

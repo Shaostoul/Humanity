@@ -151,7 +151,7 @@ pub(crate) fn teleporter_tick(state: &mut EngineState, dt: f32) {
     let Some(to) = link.as_ref().map(|l| l.to_at).or(row).filter(|_| armed && walking_in_person) else { return };
     let left = crate::engine::creature_ground::player_feet(state);
     let at = teleport_landing(to, state.controller.eye_height());
-    state.camera.position = at;
+    state.put_eye(at);
     // Seen where the traveller was, and going with them where they are.
     crate::engine::effects::at_place(state, "leave", left);
     crate::engine::effects::on_you(state, "arrive");
@@ -245,7 +245,9 @@ pub(crate) fn on_welcome(state: &mut EngineState, v: &serde_json::Value) {
 /// in the shared world, where the body stood when it began (and the camera goes back there the
 /// frame it ends). Called once a frame while joined (net_route.rs `drive_position_send`).
 pub(crate) fn body_position(state: &mut EngineState) -> Vec3 {
-    let (report, stand) = body_report(state.follow_vehicle.is_some(), &mut state.moves.follow_body, state.camera.position);
+    // In ship metres, also while flying across the ring.
+    let here = state.home_frame().to_home(state.camera.position);
+    let (report, stand) = body_report(state.follow_vehicle.is_some(), &mut state.moves.follow_body, here);
     if let Some(body) = stand {
         crate::engine::home_plot::put_player_at(state, body);
     }

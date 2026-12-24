@@ -279,7 +279,6 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     let pictures: Vec<Vec<Level>> = names.iter().map(|p| picture(p, house(finishing.as_ref(), p), &Worn::of(finishing.as_ref(), p), ground, drums.far_plots.px, &looks, inputs)).collect();
     let bare = look_colour(&looks, GRASS);
     let seen: Vec<Option<Seen>> = pictures.iter().map(|p| Seen::of(p)).collect();
-    let frame = ring_plots::frame(&plan, &drums, &data.rules, &ring_plots::SharedPlaces::load(dir)?)?;
     let grounds = plan
         .rings
         .iter()
@@ -294,7 +293,7 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
                     CellKind::Grass(_) => None,
                 };
                 let drawn = ring_plots::drawn_cells(&ship, &data.rules, ring.grid.cells_around);
-                (ring_ground::stand_ins(&drawn, &names, &kind), places(&ship, finishing.as_ref(), frame, ring.x0, bare))
+                (ring_ground::stand_ins(&drawn, &names, &kind), places(&ship, finishing.as_ref(), ring.x0, bare))
             } else {
                 Default::default()
             };
@@ -316,16 +315,17 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
 }
 
 /// The places that stand as themselves (streets, halls, the square) as the light in the shade sees them
-/// from above: `frame` is where the ring's frame stands in the world, `x0` its fore end in it. The home
-/// pods hang under the deck.
-fn places(ship: &ShipStructure, finishing: Option<&Finishing>, frame: glam::DVec3, x0: f64, bare: ([f32; 3], f32)) -> Vec<Place> {
+/// from above: `x0` is the ring's fore end in the plan. The home pods hang under the deck.
+fn places(ship: &ShipStructure, finishing: Option<&Finishing>, x0: f64, bare: ([f32; 3], f32)) -> Vec<Place> {
+    let Some(floor) = ship.floor else { return Vec::new() };
     let of = |z: &ShipZone| {
         let ground = Ground { along_m: z.body.width, around_m: z.body.depth };
         let (shell, worn) = (z.body.bake_shell(&[], true), Worn::of_body(finishing, &z.body));
         let roof = worn.roof().map(|shape| z.body.bake_roof(shape)).unwrap_or_default();
         let seen = Seen::of(&bake(&shell_sheets(&shell, &roof, &worn), &[], ground, bare, PLACE_PX))?;
-        let at = [f64::from(z.origin.2) - frame.z, f64::from(z.origin.0) - frame.x - x0];
-        Some(Place { at, size: [f64::from(z.body.depth), f64::from(z.body.width)], seen })
+        let (deep, wide) = (f64::from(z.body.depth), f64::from(z.body.width));
+        let at = [floor.round_at(f64::from(z.origin.2) + deep / 2.0) - deep / 2.0, f64::from(z.origin.0) + floor.origin_x - x0];
+        Some(Place { at, size: [deep, wide], seen })
     };
     ship.zones.iter().filter(|z| !z.is_home_pod()).filter_map(of).collect()
 }

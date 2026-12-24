@@ -1110,6 +1110,7 @@ mod native_app {
                     crate::engine::frame_env_publish::run(state);
                     crate::engine::frame_cards::run(state);
                     crate::engine::frame_dev_ipc::run(state);
+                    crate::engine::frame_floor::run(state, &mut f);
                     crate::engine::frame_load_screens::run(state, &mut f);
                     let page_active = f.page_active;
                     // Somebody aiming a guard gun sees through its camera, and their own eye is back before

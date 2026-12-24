@@ -659,7 +659,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 t.position = wake_at;
             }
         }
-        state.camera.position = wake_at;
+        state.put_eye(wake_at);
         // A rig's camera park pins the camera where it parked (`probe_hold`, released by any key a
         // person presses); a respawn is a placement, so the pin moves with it, as the far-frame
         // split's does (ipc.rs), or the pin drags the body straight back to the park (seen

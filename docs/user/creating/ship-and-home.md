@@ -28,8 +28,8 @@ Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
   Street from the homes stand four **parks**, each a plot with an orchard round an open lawn: nobody
   lives in one or can claim it. Which ship stands
   in the world is `world_ship` in `data/ship/drums.ron` (one of the order files in
-  `data/ship/orders/`, built by the rules in `data/ship/gen_rules.ron`), and `home_at` there puts
-  your home's corner at the world's origin. The ship's shared places (the Commons with its mess hall,
+  `data/ship/orders/`, built by the rules in `data/ship/gen_rules.ron`). The corner of the first plot is
+  the world's origin. The ship's shared places (the Commons with its mess hall,
   the town centre with its square, its town hall and General Services' public respawner, the mall,
   and the South Commons) are
   `data/ship/shared_places.ron`: each place's row pair, its door and its rooms, explained in the
@@ -323,8 +323,7 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   change here changes every ship that uses the rule.
 - **`data/ship/zone_kinds.ron`**: every kind of part a ship is made of and the colour the zone view
   paints it (a colour set chosen to read for colour-blind eyes too).
-- **`data/ship/drums.ron`**: which order stands in the world as your ship (`world_ship`), where your
-  home stands (`home_at`), the row of other ships (`lineup`), how finely the surfaces are drawn
+- **`data/ship/drums.ron`**: which order stands in the world as your ship (`world_ship`), the row of other ships (`lineup`), how finely the surfaces are drawn
   (`patches`), which parts are drawn as steel members at their real sizes (`members`: the glass
   roof's ribs, gutters and columns), how the homes past the nearest dozen are shown (`far_plots`)
   and what each part is made of (`materials`, with `skin` and
@@ -334,7 +333,7 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   size, the seam width, roughness and metallic. The roof's steel is `dark_bronze_steel`. The
   running game reads it again when you save.
 
-The world ship's order, `gen_rules.ron`, and `world_ship` and `home_at` in `drums.ron` make the ship
+The world ship's order, `gen_rules.ron`, and `world_ship` in `drums.ron` make the ship
 itself, so the warning in Part 3 holds for them: a changed ship cannot join a server whose ship is
 different. How the ship is drawn (`looks.ron`, and `drums.ron`'s `lineup`, `patches`, `far_plots`,
 `members` and `materials`) is not part of that check.
@@ -521,7 +520,7 @@ where each number comes from.
   in one flat colour) and the materials look, which is what you see unless you change it (also in
   Settings > Graphics > Ship look).
 - Where the plots, homes and streets stand is worked out when the game builds your world, so a
-  change that moves them (the floor's `grid`, `world_ship`, `home_at`) shows there the next time the
+  change that moves them (the floor's `grid`, `world_ship`) shows there the next time the
   world is built: restart the game, or switch to another save.
 - If a file has a mistake (a missing bracket, a misspelt field, a number out of range), the ship is
   not drawn until you fix it and save again. The log, `game.log` (where it is: "If something goes
@@ -642,8 +641,6 @@ dark lines in the glass no longer sit under the ribs.
 
 - `world_ship`: the order whose ship stands in the world, the one you live in (`"steel_ship"`, the
   name of a file in `data/ship/orders/` without `.ron`). Your home stands on its first ring.
-- `home_at`: where the corner of the first plot, your home's, stands in the world, in metres.
-  (0, 0, 0) keeps your home at the middle of the world; leave it.
 - `lineup`: where the row of every size starts (`start`) and the space between two ships (`gap_m`).
 - `patches`: how finely the ship's surfaces are drawn, in patches, small near you and large far
   away. `split_px` (1.5) is how far a patch may stray from the true curve, in pixels on your screen,
