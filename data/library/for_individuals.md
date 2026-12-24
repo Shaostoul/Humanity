@@ -66,7 +66,7 @@ account that can be suspended. HumanityOS is built the opposite way:
 
 One honest note about money, since every project should say this plainly:
 there is no company and no nonprofit behind HumanityOS. If you ever choose
-to support it, that support is a personal gift to the person who maintains
+to support it, that support is a tip to the person who maintains
 it. It is not a purchase, not an investment, and not tax-deductible. Nobody
 is required to give anything, ever.
 

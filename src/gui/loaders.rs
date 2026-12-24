@@ -8,7 +8,7 @@
 //! the rest of the GUI's value types.
 //!
 //! This is also where the infinite-of-x rule is actually enforced: a tower
-//! config, a grow medium, a library section, a donation method and a market
+//! config, a grow medium, a library section, a way to send a tip and a market
 //! category are all rows in a file rather than arms of a match, and adding one
 //! is an edit to `data/`, not to Rust. Several of these files are read by the
 //! WEB client too (the external catalog, the library manifest, the websites
@@ -1481,7 +1481,7 @@ pub fn load_donate_faq(data_dir: &std::path::Path) -> Vec<DonateFaqEntry> {
         .unwrap_or_default()
 }
 
-/// One more direct-support donation link (GitHub Sponsors, PayPal, Cash App;
+/// One more direct link for tips (GitHub Sponsors, PayPal, Cash App;
 /// Patreon is a route, see `DonateRoute`). These go to the maintainer
 /// and are not tax-deductible. Data-driven
 /// from `data/donate/methods.json` so adding a method needs no code change; the
@@ -1499,7 +1499,7 @@ pub struct DonateMethod {
     #[serde(default)] pub color: String,
 }
 
-/// Load direct-support donation methods from `data/donate/methods.json`.
+/// Load the direct ways to send a tip from `data/donate/methods.json`.
 #[cfg(feature = "native")]
 pub fn load_donate_methods(data_dir: &std::path::Path) -> Vec<DonateMethod> {
     #[derive(serde::Deserialize)]

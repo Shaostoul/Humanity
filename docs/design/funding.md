@@ -100,9 +100,9 @@ Server reads this file at startup and serves it via the existing `/api/server-in
 |     Server costs, full-time development, infrastructure.  |
 |   > Is my tip tax-deductible?                             |
 |     Not yet. We'll incorporate as 501(c)(3) when          |
-|     donations exceed $50k/year.                           |
+|     tips exceed $50k/year.                                |
 |   > Do you hold my crypto?                                |
-|     No. All crypto donations go directly to the wallet    |
+|     No. All crypto tips go directly to the wallet         |
 |     addresses shown. Non-custodial, self-custody only.    |
 |                                                           |
 +----------------------------------------------------------+
@@ -179,7 +179,7 @@ Reuse existing `qrcode.js` (already loaded for chat identity). Generate QR on pa
 
 | File | Change |
 |------|--------|
-| `web/pages/donate.html` | New, donation page |
+| `web/pages/donate.html` | New, the Donate page |
 | `web/pages/donate-app.js` | New, balance queries, progress bar, QR generation |
 | `src/relay/api.rs` | Extend `/api/server-info` to include `funding` from config |
 | `data/server-config.json` | New, server owner editable funding config |
@@ -189,12 +189,12 @@ Reuse existing `qrcode.js` (already loaded for chat identity). Generate QR on pa
 ## Privacy
 
 - Blockchain balances are inherently public, no new privacy concern
-- Individual donor names NOT displayed unless they opt in via a future "wall of supporters" feature
-- GitHub Sponsors respects each donor's privacy settings
+- The names of people who tip are NOT displayed unless they opt in via a future "wall of supporters" feature
+- GitHub Sponsors respects each person's privacy settings
 
 ## Legal
 
 - **HumanityOS is not a 501(c)(3)**: a tip to the maintainer is NOT tax-deductible. No tax-deductible way to give is offered (since 2026-12-22, see the note at the top)
 - Incorporate when revenue exceeds $50k/year
 - **No MSB classification**, non-custodial crypto (wallet addresses displayed, not exchanged or held on behalf of users)
-- No securities implications, donations, not investments; no tokens issued
+- No securities implications: these are tips, not investments; no tokens issued
