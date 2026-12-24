@@ -94,6 +94,8 @@ pub mod hologram;
 pub mod lattice_noise;
 pub mod light;
 pub mod surface_finishes;
+pub mod clear_water;
+mod scene_copy;
 pub mod surface_relief;
 pub mod open_sky;
 /// The light in the shade on a ring's open deck (ship generator rung 3f).
@@ -426,6 +428,8 @@ pub struct Renderer {
     pub surface_finishes: surface_finishes::FinishTable,
     /// How raised the ground, bark, bricks and boards are (renderer/surface_relief.rs), and the level that shows.
     pub surface_relief: surface_relief::SurfaceRelief,
+    /// The sea near the eye, drawn over a picture of what it bends and mirrors (renderer/clear_water.rs).
+    pub clear_water: clear_water::ClearWater,
     /// The stains and prints on surfaces (renderer/surface_marks.rs), group 0 binding 14.
     pub surface_marks: surface_marks::SurfaceMarks,
     /// Dust, fog and smoke that hold light (renderer/lit_air.rs).
@@ -1368,9 +1372,9 @@ impl Renderer {
                 lamp_reach: [[0.0; 4]; 2],
                 ring_shade: [[0.0; 4]; 3],
                 exposure: camera::exposure_row(1.0, 0.0),
-                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3],
+                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2],
             }),
-            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
         });
 
         // Uncapped light storage buffer (v0.782): starts with room for 1024
@@ -1426,7 +1430,7 @@ impl Renderer {
         let object_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Object Uniform Buffer (Dynamic)"),
             size: uniform_align * MAX_OBJECTS as u64,
-            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
             mapped_at_creation: false,
         });
 
@@ -1935,7 +1939,7 @@ impl Renderer {
             emission,
             room_gi,
             sun_cascades: Default::default(),
-            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), lit_air: Default::default(), near_shade: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
+            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), clear_water: Default::default(), lit_air: Default::default(), near_shade: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,
             tile_px: (0.0, 0.0),

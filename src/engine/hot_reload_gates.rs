@@ -95,6 +95,11 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
         state.air.reread();
     }
 
+    // The sea near the eye (2026-12-23): the same for data/water/clear_water.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::clear_water::FILE)) {
+        gpu!(state).renderer.clear_water.reread();
+    }
+
     // Raised stones, bark, bricks and boards (2026-12-23): the same for data/materials/surface_relief.ron.
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::surface_relief::FILE)) {
         gpu!(state).renderer.reread_relief();

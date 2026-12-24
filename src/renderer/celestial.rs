@@ -1678,6 +1678,8 @@ impl Renderer {
             self.run_emission_pass(&mut encoder, view, f);
         }
 
+        // The sea near the eye is drawn after the scene, over a picture of it (renderer/clear_water.rs).
+        let sea_later = self.keep_for_clear_water(&mut encoder, objects.len(), transparent);
         {
             let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -1761,7 +1763,7 @@ impl Renderer {
                     // The emission MARKER is never rasterised: it only tells
                     // the fullscreen emission pass where the aurora's planet
                     // is. See renderer::emission_pass.
-                    if super::emission_pass::is_emission_marker(material) {
+                    if super::emission_pass::is_emission_marker(material) || (sea_later && class == ShaderClass::Water) {
                         continue;
                     }
                     let overlay = water_dw && self.water_caster_mats.contains(&obj.material);

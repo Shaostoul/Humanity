@@ -562,7 +562,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         crate::gui::first_minutes::draw(ctx, &state.theme, &mut state.gui_state);
         // The card while this device solves a busy server's sign-in puzzle (gui/puzzle_card.rs).
         crate::gui::puzzle_card::draw(ctx, &state.theme, &mut state.gui_state);
-        crate::gui::widgets::draw_underwater_tint(ctx, &state.gui_state);
+        crate::gui::widgets::draw_depth_readout(ctx, &state.gui_state);
         // The attack alert's glow at the screen's edges, over every page and popup (gui/attack_alert.rs).
         crate::gui::attack_alert::draw(ctx, &state.theme, alert);
 

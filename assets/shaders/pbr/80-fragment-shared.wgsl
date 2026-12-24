@@ -763,6 +763,10 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // Coloured by the glass or film the near sun view found between (the shadow
     // atlas's partial casters, renderer/shadow_transmit.rs; white otherwise).
     lo = lo * g_shadow_tint;
+    // Under the sea there is less of the day the deeper it is, red first, and the waves draw their net of light on
+    // what lies shallow (92-clear-water.wgsl).
+    let under = day_under(in.world_position, normalize(key_dir));
+    lo = lo * under.sun;
     // ── A FROSTED FILM PASSES LIGHT THROUGH (type 27, 2026-11-13) ──
     // The light falling on a tent cover's far side leaves this side scattered
     // (thin_transmit, 50-brdf.wgsl): the noon sun through the glass roof, or the
@@ -772,7 +776,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     if (film_t > 0.0) {
         lo = lo + thin_transmit(key_dir, bsun.rgb, bsun.w, normal, albedo, film_t)
             * sun_shadow_offset(in.world_position, -sun_ndl, -normal)
-            * sun_gate;
+            * sun_gate * under.sun;
     }
 
     let sunlit = dot(lo, vec3<f32>(0.2126, 0.7152, 0.0722));
@@ -1075,6 +1079,8 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             f0, ao, indirect, room_row, deck);
         gloss = vec3<f32>(0.0);
     }
+
+    ambient = ambient * under.sky;
 
     var color = ambient + lo + gloss * ao;
     if (pane) {

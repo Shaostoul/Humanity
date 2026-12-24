@@ -2240,6 +2240,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: surface_finishes -> {t}");
     }
+    // {"clear_water":"off"}: a level's id pins it, "auto" is Settings (renderer/clear_water.rs).
+    if let Some(t) = grab("clear_water") {
+        gpu!(state).renderer.clear_water.pin = (t != "auto").then(|| t.clone());
+        log::info!("Showcase: clear_water -> {t}");
+    }
     // {"surface_relief":"off"}: a level's id pins it, "auto" is Settings (renderer/surface_relief.rs).
     if let Some(t) = grab("surface_relief") {
         gpu!(state).renderer.surface_relief.pin = (t != "auto").then(|| t.clone());

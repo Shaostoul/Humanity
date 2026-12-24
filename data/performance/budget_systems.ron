@@ -54,7 +54,7 @@
         // the cloud composite (renderer/emission_pass.rs).
         // gpu.card_cull: the far tree cards' cull before the world surface pass
         // (renderer/tree_card_cull.rs, 2026-11-14).
-        sources: ["gpu.celestial", "gpu.celestial_t", "gpu.sky_view", "gpu.aurora", "gpu.card_cull"],
+        sources: ["gpu.celestial", "gpu.celestial_t", "gpu.sky_view", "gpu.aurora", "gpu.card_cull", "gpu.scene_copy", "gpu.clear_water"],
         locked: true,
         base_frac: 0.35,
         color: "nav_sim",
@@ -383,7 +383,7 @@
         id: "cpu_post",
         display: "Post-process submit",
         category: "cpu",
-        sources: ["cpu.godrays", "cpu.near_shade", "cpu.sun_vis", "cpu.taa"],
+        sources: ["cpu.godrays", "cpu.near_shade", "cpu.clear_water", "cpu.sun_vis", "cpu.taa"],
         locked: false,
         base_frac: 0.05,
         color: "success",
@@ -565,7 +565,7 @@
         // holds its transmittance atlas too, renderer/shadow_transmit.rs.)
         display: "Shadow atlas + anti-aliasing history",
         category: "vram",
-        sources: ["vram.shadow_atlas", "vram.taa_history", "vram.film_blur", "vram.bloom", "vram.lit_air", "vram.near_shade", "vram.view_distance"],
+        sources: ["vram.shadow_atlas", "vram.taa_history", "vram.film_blur", "vram.bloom", "vram.lit_air", "vram.near_shade", "vram.view_distance", "vram.clear_water"],
         locked: false,
         base_frac: 0.02,
         // Not "warning": Grass sits beside it in the wedge and has that one (the Performance page's

@@ -107,6 +107,11 @@ struct CameraUniforms {
     // RAISED SURFACES (2026-12-23, renderer/surface_relief.rs; 89-surface-relief.wgsl): the steps down, the
     // least of them, the reach in metres, the steps of the shade; then how deep each ground material goes.
     relief: array<vec4<f32>, 3>,
+    // CLEAR WATER (2026-12-23, renderer/clear_water.rs; 92-clear-water.wgsl): straight up at the camera and how
+    // high the eye is over the calm sea, metres; then how strong the net of light on the bottom is, the steps of
+    // the mirrored ray, 1 while there is a sea.
+    sea: vec4<f32>,
+    sea_more: vec4<f32>,
 };
 
 struct ObjectUniforms {

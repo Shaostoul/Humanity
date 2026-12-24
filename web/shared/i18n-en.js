@@ -23587,6 +23587,7 @@ window.HOS_I18N_EN = {
       "celestial_t": "the water pass",
       "shadow_wide": "the shadow pass over the ship's open deck",
       "sky_view": "the sky's lookup table",
+      "scene_copy": "a copy of the picture for the water",
       "shadow": "the sun's shadow pass",
       "film_far": "the far sides of frosted plastic",
       "godrays": "the light shafts pass",
@@ -23598,6 +23599,7 @@ window.HOS_I18N_EN = {
       "outline": "the line round what you can use",
       "open_sky": "how much of the sky each place on a planet sees",
       "overlay": "the labels and markers pass",
+      "clear_water": "the sea near you",
       "cloud_shade": "the clouds' shade on the land",
       "clouds": "the cloud passes",
       "particles": "drawing the effects",
@@ -23818,6 +23820,19 @@ window.HOS_I18N_EN = {
     "live_weather_hint": "Puts the game's clouds where real clouds are right now, from NASA's daily satellite cloud map. Off (the default): made-up skies, one pattern at every height. On: the real map owns the view from space and hands over to the made-up sky on the way down, which can visibly reshuffle the clouds mid-descent.",
     "brightness_stops": "Brightness",
     "brightness_stops_hint": "Makes the whole picture brighter or darker. 0 is as it was made, 1 is twice the light, -1 is half.",
+    "clear_water": "Water surface",
+    "clear_water_choice": {
+      "full": "Full",
+      "off": "Off",
+      "simplified": "Simplified"
+    },
+    "clear_water_hint": "Near the sea you can look into the water: it bends what lies under it, mirrors the shore and the boats on it, and draws a moving net of light on a shallow bottom. People and posts stand in it. Within about a kilometre.",
+    "clear_water_level": {
+      "full": "Bends, mirrors what stands near, and the net of light on the bottom.",
+      "off": "A veil of water over everything, mirroring only the sky; whoever stands in the sea is drawn over it. No time and no memory.",
+      "simplified": "Bends what lies under it, and mirrors only the sky."
+    },
+    "clear_water_level_hint": "Choose how the sea near you is drawn. The line below says what it takes on this computer now.",
     "cloud_quality": "Cloud quality",
     "cloud_quality_choice": {
       "low": "Low",

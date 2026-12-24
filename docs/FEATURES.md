@@ -5222,6 +5222,13 @@ Every light has a measured strength: lamps in lumens (the number on the box), th
 - Data: `data/lighting/exposure.ron`, `data/lighting/light_types.ron` (`lumens`)
 - Design: docs/design/lighting.md 2.8
 
+### Clear Water: a Sea You Can Look Into (2026-12-23)
+Near the sea you see the bottom through the water, bent as water bends it, with a moving net of light on the sand. The shore, boats and people in view stand in its mirror, and whoever wades in is cut by the surface. Dive, and daylight fades with depth, red first, while a lamp in your hand keeps its colours; look up, and the world above is one bright circle. Settings > Graphics > Water surface: Full, Simplified or Off.
+- Native: `src/renderer/clear_water.rs`, `src/renderer/scene_copy.rs`
+- Shaders: `assets/shaders/pbr/92-clear-water.wgsl`, `assets/shaders/scene_copy.wgsl`
+- Data: `data/water/clear_water.ron` (reloads live)
+- Design: docs/design/water-rendering.md 2.5 and 2.7
+
 ### Surface Relief: Stones, Bark, Bricks and Boards That Stand Out (2026-12-23)
 Within 15 metres the ground's stones and clods, a tree's bark, the bricks and boards of the homes and the slabs of the paving have real depth: they hide what is behind them as you walk past, their sides catch the light, and each shades the hollow beside it. No two bricks lie quite level, plaster and soil have a grain, and rain gathers in what is low, so stones stand out of a puddle. How deep each is, is a number in a text file. Settings > Graphics > Surface relief: Full, Simplified or Off.
 - Native: `src/renderer/surface_relief.rs`

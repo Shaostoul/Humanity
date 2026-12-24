@@ -59,6 +59,10 @@ fn ground_cover(p: vec3<f32>, flat_n: vec3<f32>, up: vec3<f32>, frag_xy: vec2<f3
     if (camera.cover_place.w < 0.5 || holds <= 0.0 || faces <= 0.0 || cover.x + cover.z <= 0.0) {
         return out;
     }
+    // Under the sea nothing settles, and all of it is wet.
+    if (camera.sea_more.z > 0.5 && sea_depth(p) > 0.0) {
+        return out;
+    }
     // The edge of the dry under a roof is soft: the drops slant by up to 0.3 m, each pixel its own way.
     var chance = 0.5;
     if (taa_hashed()) {

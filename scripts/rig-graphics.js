@@ -283,6 +283,7 @@ const KNOWN_VISUAL = new Set([
   "aerial_strength",
   "near_shade",
   "surface_relief",
+  "clear_water",
   "terrain_builds_per_frame",
   "planet_chunked",
   "terrain_lod_fade",
