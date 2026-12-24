@@ -7,17 +7,6 @@ use crate::gui::widgets::hint::{self, all};
 use crate::gui::widgets::painted_card;
 use humanity_core::i18n::t;
 
-/// One frame in a window `size` with these modifiers held.
-fn with_modifiers(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, size: Vec2, modifiers: egui::Modifiers) -> egui::FullOutput {
-    let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)), modifiers, ..Default::default() };
-    ctx.run_pass(input, |ctx| {
-        crate::gui::history::frame(ctx, state);
-        em::draw_nav_bar(ctx, theme, state);
-        crate::gui::chat_box::draw(ctx, theme, state);
-        super::tint(ctx, theme, state);
-    })
-}
-
 /// `n` frames of a sixtieth of a second with the key down.
 fn hold(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, size: Vec2, n: usize) -> egui::FullOutput {
     state.chat.reveal_held = true;
@@ -149,17 +138,14 @@ fn a_quick_press_of_tab_shows_no_names() {
     }
     state.chat.reveal_held = true;
     for held in [egui::Modifiers::SHIFT, egui::Modifiers::CTRL, egui::Modifiers::ALT] {
-        for _ in 0..20 {
-            with_modifiers(&ctx, &mut theme, &mut state, TV, held);
-        }
+        frame_at(&ctx, &mut theme, &mut state, TV, vec![egui::Event::ModifiersChanged(held)]);
+        hold(&ctx, &mut theme, &mut state, TV, 20);
         assert!(cards(&ctx).0.is_empty(), "{held:?} with Tab is another key");
     }
     // On its own, held long enough: with hints off too.
     hint::set_mode(&ctx, crate::gui::HintDisplay::Off);
-    let mut out = with_modifiers(&ctx, &mut theme, &mut state, TV, egui::Modifiers::NONE);
-    for _ in 0..20 {
-        out = with_modifiers(&ctx, &mut theme, &mut state, TV, egui::Modifiers::NONE);
-    }
+    frame_at(&ctx, &mut theme, &mut state, TV, vec![egui::Event::ModifiersChanged(egui::Modifiers::NONE)]);
+    let out = hold(&ctx, &mut theme, &mut state, TV, 20);
     assert!(all::showing(&ctx), "held, they show");
     assert!(texts(&out).iter().any(|(words, _)| words == t("nav.language_hint")), "with hints off, what each does too");
 }
