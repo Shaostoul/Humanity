@@ -261,7 +261,7 @@ pub fn finish(ctx: &Context, ends: impl FnOnce() -> Ends) {
                 let x = if right { Align::RIGHT } else { Align::LEFT };
                 let (y, pivot) = if k == 0 { (upper, Align2([x, Align::TOP])) } else { (lower, Align2([x, Align::BOTTOM])) };
                 let id = if k == 0 { 3 } else { 2 + 2 * s };
-                list.paint(ctx, &face, list_id(id), Place::At(egui::pos2(side, y), pivot));
+                list.paint(ctx, &face, list_id(id), Place::At(egui::pos2(side, if right { y + 6.0 } else { y }), pivot));
             }
         }
     }
@@ -376,7 +376,7 @@ impl List {
                     if !last {
                         (round.sw, round.se) = (0, 0);
                     }
-                    p.rect_filled(Rect::from_x_y_ranges(inside.x_range(), top..=foot), round, tint.ground);
+                    p.rect_filled(Rect::from_x_y_ranges(inside.x_range(), top..=foot), round, self.rows[0].tint.ground);
                     if let Some(icon) = picture {
                         icon.paint(p, Rect::from_center_size(egui::pos2(x(self.picture, 0.0), y + tall * 0.5), egui::Vec2::splat(face.big.size * PICTURE)), tint.ink);
                     }

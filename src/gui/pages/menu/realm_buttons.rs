@@ -337,7 +337,7 @@ pub(super) fn paint_button(ui: &mut egui::Ui, theme: &Theme, b: &NavButton, id: 
     let resp = match (side.map(|s| s.spot(rect)), ground) {
         (Some((at, pivot)), Ground::Corner(s)) => {
             // The line goes on from the button in the colour it has at that moment.
-            let tint = theme.tint(corner_fill(s, here, resp.hovered() || resp.has_focus()), if here { s.bright } else { s.middle });
+            let tint = theme.tint(corner_fill(s, here, false), if here { s.bright } else { s.middle });
             resp.hint_at(at, pivot, tint, &b.hint)
         }
         _ => resp.hint_dyn(&b.hint),

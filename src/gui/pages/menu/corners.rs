@@ -1009,7 +1009,7 @@ fn draw_corners(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, which:
     for (i, r) in menu.realms.iter().enumerate().filter(|(_, r)| which(r.corner)) {
         let p = &placed.placed[i];
         let button = rb::is_chat(&menu, r).then(|| chat_box::shown(state));
-        let word = button.as_ref().map_or(lit == Some(i), |b| b.open).then(|| lit_word(ctx, theme, state.acting.attack_pulse_active, shades(theme, r).deep));
+        let word = (lit == Some(i)).then(|| lit_word(ctx, theme, state.acting.attack_pulse_active, shades(theme, r).deep));
         let (pressed, stop) = corner(ctx, theme, &menu, r, p.own, word, button.as_ref());
         match column(ctx, theme, r, p, placed.icons, here.as_deref()) {
             Some(rb::Pressed::Page(b)) => page = Some(b),
