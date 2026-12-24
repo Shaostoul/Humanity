@@ -248,7 +248,8 @@ function press(el, keys) {
  * clicking on life and going to a submenu, just go to the life page with its data and what not. Life
  * could be a combination of things, including profile."), as the desktop's realm_buttons.rs `opens`:
  * each corner a link to the file's `page` for its realm (Life's Profile, System's Settings, Play's
- * Avatar, Society's Humanity), and a press lets the link go there. With the words slanted (no columns)
+ * Avatar), and a press lets the link go there. Society's corner is the chat button (13.32, pressed in
+ * chat-box-web.test.js); Humanity stands in its column. With the words slanted (no columns)
  * the corner is a link to its table of contents, and a press goes there; one page opens at once; none,
  * the table of contents.
  */
@@ -259,6 +260,7 @@ test('a corner opens its realm\'s own page, never a submenu', () => {
     const opens = shipped.ctx.hosNav.realmOpens(r);
     assert.deepStrictEqual([opens.kind, opens.pages[0] && opens.pages[0].id], ['page', own], r.id + ': its own page, ' + own);
     const corner = made(shipped, 'hos-corner').find((c) => c.attrs['data-corner'] === r.corner);
+    if (r.chat) { assert.deepStrictEqual([corner.attrs['data-chat-kind'], corner.attrs.href], ['corner', undefined], r.id + ': the chat button'); continue; }
     const ev = press(corner, false);
     assert.ok(!ev.prevented, r.id + ': the press lets the link go to ' + corner.attrs.href);
   }
@@ -270,6 +272,8 @@ test('a corner opens its realm\'s own page, never a submenu', () => {
   const corner = made(tilted, 'hos-corner').find((c) => c.attrs['data-corner'] === 'bottom_left');
   assert.strictEqual(corner.attrs.href, '/menu#' + play.id, 'slanted: a link to Play\'s table of contents');
   assert.strictEqual(corner.attrs['data-tip-desc'], t(play.hintKey), 'slanted: the realm\'s own hint');
+  const society = made(tilted, 'hos-corner').find((c) => c.attrs['data-corner'] === 'bottom_right');
+  assert.strictEqual(society.attrs.href, '/menu#society', 'slanted: Society\'s too, no chat button');
   const ev = press(corner, true);
   assert.ok(ev.prevented && !ev.stopped, 'the press goes to the table of contents itself');
   assert.strictEqual(tilted.ctx.location.href, '/menu#' + play.id, 'the press opens Play\'s table of contents');
