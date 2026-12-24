@@ -2512,7 +2512,7 @@ impl ShipStructure {
                 let w = self.zones.iter().find(|z| z.id == HOME_ZONE_ID).map_or(0.0, |z| z.body.width);
                 Some(a.door.0.abs() < 1e-3 || (a.door.0 - w).abs() < 1e-3)
             }
-            _ => self.plot_door_geometry(&self.into(), &self.plots[i]).ok().map(|g| g.axis == CorridorAxis::X),
+            _ => self.plot_door_geometry(&Zones::from(&*self), &self.plots[i]).ok().map(|g| g.axis == CorridorAxis::X),
         };
         let p = &mut self.plots[i];
         match lat_on_z {
