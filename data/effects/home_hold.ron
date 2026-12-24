@@ -1,0 +1,18 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+//
+// The ring round the plot you look at on the floor map while you hold the key down to move your home there. It is full
+// when the three seconds are over; let go and it goes out. The words and the ring on the screen say the same, so nothing
+// is lost where this is not drawn. A home is 11.5 by 18.6 cm on that map (1 to 296).
+
+(
+    lasts_s: 3.0,
+    layers: [
+        Surface(form: Ring, for_s: 3.0, from: (0.0, 0.010, 0.0), size: (0.34, 1.0, 0.34), color: (0.2, 0.85, 0.75), edge_color: (0.2, 0.85, 0.75), light: 0.25, face: 1.0, edge: 0.0),
+        Surface(form: Ring, for_s: 3.0, from: (0.0, 0.012, 0.0), size: (0.34, 1.0, 0.34), filled: [0.0, 1.0], color: (0.25, 1.0, 0.85), edge_color: (0.6, 1.0, 0.95), light: 2.0, face: 0.6, edge: 0.8, edge_width: 0.7),
+    ],
+    // The whole ring, which stands still.
+    still: Instead([
+        Surface(form: Ring, for_s: 3.0, from: (0.0, 0.010, 0.0), size: (0.34, 1.0, 0.34), color: (0.25, 1.0, 0.85), edge_color: (0.6, 1.0, 0.95), light: 1.2, face: 0.6, edge: 0.6, edge_width: 0.7),
+    ]),
+)

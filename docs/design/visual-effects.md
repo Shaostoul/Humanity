@@ -50,6 +50,7 @@ Each effect is a file that names blocks, so a new one is a text file and no new 
    at the edges, scan lines, moving noise, glow where it meets a wall, a list of hit points, and a dissolve
    with a burning edge. 0.1 to 0.3 ms.
    **Built:** `effect_shapes.rs` and `effect_surface.wgsl`: seven forms (ball, dome, tube, box, sheet, disc, ring).
+   A surface may fill round like a clock (`filled`): a key that is held down.
 5. **A copy of the scene, and a bend buffer.** Heat haze, shockwaves, bent space, clear glass and water that
    bend what is behind them. 0.15 to 0.3 ms.
    **Built** for effects: `effect_bend.rs`. Every bend adds to a picture of how far to push, half the screen's size;
@@ -76,6 +77,7 @@ Each effect is a file that names blocks, so a new one is a text file and no new 
 
 | Effect | Now (2026-12-22) | Blocks (1 drives all) |
 |---|---|---|
+| Your home moves to another plot, on the floor map in the town square (2026-12-23) | `home_hold`: a ring round your feet that fills while you hold the key; `home_moved`: a column of light on the spot. Not started by the game yet: the map is being drawn | 2, 4 |
 | Teleport, and the respawn's burst of light (decided 2026-12-19) | `teleport`, `awakening`: a column of light, sparkle, and the picture itself for whoever is in it | 2, 4, 7 |
 | Abilities and magic | An effect for each kind of harm and for healing, and one of their own for some (`bolt`, `gravity_well`, `singularity`) | 2, 3, 4, 5 |
 | Outlines on things you can use | Built; Settings, Graphics turns them off | 6 |

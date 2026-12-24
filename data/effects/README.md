@@ -61,6 +61,7 @@ each: a ceiling lamp is about 6); `reach_m`; `strength` through its time; `waver
 | `uneven`, `uneven_m`, `uneven_speed` | Patches over it: how strong (0 to 1), how big in metres, how fast they drift | 0, 0.4, 0 |
 | `strength` | How strong it is through its time | whole |
 | `gone` | How much of it is eaten away through its time, with a glowing edge where it goes | none |
+| `filled` | How far round it is there through its time, from the way it points and on as a clock's hands go: a ring that fills as a key is held down. Not beside `gone` | all round |
 
 **Beam**: a line from `from` to `to`. The game may end it somewhere else (at whom it hits). `width_m`,
 `color`, `light`, `covers`, `strength` and `rise_s` as above. `jagged` makes it lightning: how far it strays, a part

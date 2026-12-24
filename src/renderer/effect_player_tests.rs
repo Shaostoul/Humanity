@@ -535,6 +535,7 @@ fn no_line_of_a_file_makes_what_is_drawn_strobe() {
         format!("Light({lamp}, power: 6.0, strength: [{low}])"),
         format!("Surface(for_s: 10.0, strength: [{all}])"),
         format!("Surface(for_s: 10.0, gone: [{all}])"),
+        format!("Surface(for_s: 10.0, filled: [{all}])"),
         format!("Surface(for_s: 10.0, grow: [{all}])"),
         format!("Surface(for_s: 10.0, light: 100.0, strength: [{bit}])"),
         format!("Surface(for_s: 10.0, light: 0.1, edge: 1000.0, strength: [{bit}])"),

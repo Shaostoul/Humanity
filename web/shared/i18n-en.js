@@ -14804,6 +14804,8 @@ window.HOS_I18N_EN = {
       "hallow": "Holy ground",
       "healing": "Healing",
       "hologram": "Hologram",
+      "home_hold": "Moving home, held down",
+      "home_moved": "Home moved",
       "leaf_drift": "Drifting leaves",
       "lightning": "Lightning from above",
       "magic_sparkle": "Magic sparkle",

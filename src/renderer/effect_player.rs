@@ -310,6 +310,7 @@ impl Layer {
                 &s.grow,
                 &s.strength,
                 &s.gone,
+                &s.filled,
             ]
             .concat(),
             Layer::Beam(b) => [&away(&b.from)[..], &away(&b.to), &three(&b.color), &[b.at_s, b.for_s, b.rise_s, b.width_m, b.light, b.covers, b.jagged, b.again_s, b.beads, b.beads_speed.abs()], &b.strength].concat(),
@@ -368,6 +369,9 @@ impl Effect {
     fn check(&self) -> Result<(), String> {
         if !(0.0..=600.0).contains(&self.lasts_s) {
             return Err("lasts_s must be 0 to 600 seconds".into());
+        }
+        if self.layers.iter().chain(self.instead()).any(|l| matches!(l, Layer::Surface(s) if !s.gone.is_empty() && !s.filled.is_empty())) {
+            return Err("a surface is either eaten away (gone) or fills (filled), not both".into());
         }
         match self.layers.iter().chain(self.instead()).flat_map(Layer::all_numbers).find(|n| !(0.0..=1000.0).contains(n)) {
             Some(n) => Err(format!("{n} is not a number a layer can have (0 to 1000)")),
@@ -712,9 +716,15 @@ fn through(age: f32, at_s: f32, for_s: f32) -> f32 {
     if for_s > 0.0 { ((age - at_s) / for_s).clamp(0.0, 1.0) } else { 0.0 }
 }
 
-/// How much of a surface is eaten away at `t`, 0 to 1.
+/// How much of a surface is not there at `t`, 0 to 1: eaten away, or not filled yet. To the eye that is one thing.
 fn gone(s: &Surface, t: f32) -> f32 {
-    if s.gone.is_empty() { 0.0 } else { curve(&s.gone, t) }
+    if !s.filled.is_empty() {
+        1.0 - curve(&s.filled, t)
+    } else if s.gone.is_empty() {
+        0.0
+    } else {
+        curve(&s.gone, t)
+    }
 }
 
 /// How far a point is from the nearest of a line's.
@@ -1116,7 +1126,7 @@ impl EffectPlayer {
                     Layer::Surface(s) => {
                         let want = strong(age, (s.at_s, s.for_s, s.rise_s), &s.strength) * fade;
                         let t = through(age, s.at_s, s.for_s);
-                        run.show(want, (grown(&s.grow, t), gone(s, t), s.grow.len() + s.gone.len() > 1), does, unasked, &mut asks);
+                        run.show(want, (grown(&s.grow, t), gone(s, t), s.grow.len() + s.gone.len() + s.filled.len() > 1), does, unasked, &mut asks);
                     }
                     Layer::Beam(b) => {
                         let want = strong(age, (b.at_s, b.for_s, b.rise_s), &b.strength) * fade;
@@ -1230,7 +1240,8 @@ impl EffectPlayer {
                 let bright = run.bright * p.scale.light;
                 match l {
                     Layer::Surface(s) => {
-                        let now = Now { strong: run.bright, light: p.scale.light, grown: run.grown, gone: run.gone, age_s: p.age_s, speed };
+                        let (gone, filled) = if s.filled.is_empty() { (run.gone, 1.0) } else { (0.0, 1.0 - run.gone) };
+                        let now = Now { strong: run.bright, light: p.scale.light, grown: run.grown, gone, filled, age_s: p.age_s, speed };
                         let hits: Vec<_> = p.hits.iter().map(|(at, ago, _)| (here(*at), *ago)).collect();
                         let at = here(own(s.from));
                         out.surface(s.form, Instance::of(s, at, turn * p.place.turn(), p.scale.size, now, &hits), at.distance(eye), mine);

@@ -75,7 +75,7 @@ fn a_strip_is_one_piece() {
     assert_eq!(away, [9.0, 1.0], "farthest first");
 }
 
-const NOW: Now = Now { strong: 1.0, light: 1.0, grown: 1.0, gone: 0.0, age_s: 0.0, speed: 1.0 };
+const NOW: Now = Now { strong: 1.0, light: 1.0, grown: 1.0, gone: 0.0, filled: 1.0, age_s: 0.0, speed: 1.0 };
 
 /// NOTHING GOES PAST A POINT MORE OFTEN THAN IT MAY (`MOST_PAST`), whatever a file says and however big or fast it is
 /// played: its lines, its patches (they drift, and go round with it) and its two sides, read from what the card is
@@ -180,6 +180,35 @@ mod on_the_card {
         // Tipped toward the eye, so that what lies flat is seen too.
         out.surface(s.form, Instance::of(s, Vec3::new(0.0, -0.3, -3.0), Quat::from_rotation_x(0.6), 1.0, now, hits), 3.0, false);
         out
+    }
+
+    /// A RING THAT FILLS goes round from the way it points, clockwise as you look down on it, and is there no farther than it
+    /// is filled: looked at from right above, with that way up in the picture. Seen red 2026-12-23 with it going the other way
+    /// round: "filled 0.25: [0, 0, 0, 54] of [54, 54, 54, 54]", the quarter on the left.
+    #[test]
+    #[ignore]
+    fn a_ring_fills_like_a_clock() {
+        let Some(gpu) = open(Ask::new("effect shapes")) else { return };
+        let s = Surface { form: Form::Ring, size: (2.4, 1.0, 2.4), face: 1.0, light: 3.0, filled: vec![0.0, 1.0], ..Default::default() };
+        // Its own up toward the eye, and the way it points up in the picture.
+        let turn = Quat::from_mat3(&Mat3::from_cols(Vec3::NEG_X, Vec3::Z, Vec3::Y));
+        let quarters = |filled: f32| {
+            let mut out = Pieces::default();
+            out.surface(s.form, Instance::of(&s, Vec3::new(0.0, 0.0, -2.0), turn, 1.0, Now { filled, ..NOW }, &[]), 2.0, false);
+            let picture = painted(&gpu, &out, true, 20.0);
+            // Right of the middle at the top first, then on round as a clock's hands go.
+            let part = |x: usize, y: usize| lit(&(0..256).map(|i| picture[(y * 16 + i / 16) * 32 + x * 16 + i % 16]).collect::<Vec<_>>());
+            [part(1, 0), part(1, 1), part(0, 1), part(0, 0)]
+        };
+        let whole = quarters(1.0);
+        assert!(whole.iter().all(|q| *q > 4), "{whole:?}");
+        assert_eq!(quarters(0.0), [0; 4]);
+        for (filled, there) in [(0.25, 1), (0.5, 2), (0.75, 3)] {
+            let q = quarters(filled);
+            for i in 0..4 {
+                assert!(if i < there { q[i] + 2 >= whole[i] } else { q[i] <= 2 }, "filled {filled}: {q:?} of {whole:?}");
+            }
+        }
     }
 
     /// EVERY FORM IS PAINTED, IS GONE WHEN IT IS EATEN AWAY, AND HIDES WHAT IS BEHIND IT ONLY WHEN IT IS TOLD

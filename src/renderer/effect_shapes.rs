@@ -84,6 +84,9 @@ pub struct Surface {
     pub strength: Vec<f32>,
     /// How much of it is eaten away through its time, 0 to 1, with a glowing edge where it goes.
     pub gone: Vec<f32>,
+    /// How far round it is there through its time, 0 to 1: from the way the effect points, clockwise as you look down on
+    /// it. A ring that fills as something is held down. Not beside `gone`.
+    pub filled: Vec<f32>,
 }
 
 impl Default for Surface {
@@ -114,6 +117,7 @@ impl Default for Surface {
             uneven_speed: 0.0,
             strength: Vec::new(),
             gone: Vec::new(),
+            filled: Vec::new(),
         }
     }
 }
@@ -210,7 +214,7 @@ pub struct Instance {
     look: [f32; 4],
     /// How uneven, a metre's patches, how far they have drifted, how much is gone.
     uneven: [f32; 4],
-    /// Its form's number, its top's strength, how wide its top is beside its foot, one spare.
+    /// Its form's number, its top's strength, how wide its top is beside its foot, how far round it is there.
     form: [f32; 4],
     /// Where it was hit, and how long ago; less than nothing is no hit.
     hits: [[f32; 4]; HITS],
@@ -218,14 +222,15 @@ pub struct Instance {
 
 const INSTANCE_BYTES: u64 = std::mem::size_of::<Instance>() as u64;
 
-/// How one is seen now: how strong, how big and how much of it is gone, from its curves; how many times its file's own
-/// light it gives; how long it has been there, and at how many times its file's own pace it moves.
+/// How one is seen now: how strong, how big, how much of it is gone and how far round it is there, from its curves; how
+/// many times its file's own light it gives; how long it has been there, and at how many times its file's own pace it moves.
 #[derive(Clone, Copy, Debug)]
 pub struct Now {
     pub strong: f32,
     pub light: f32,
     pub grown: f32,
     pub gone: f32,
+    pub filled: f32,
     pub age_s: f32,
     pub speed: f32,
 }
@@ -274,7 +279,7 @@ impl Instance {
             edge: [e[0] * s.edge, e[1] * s.edge, e[2] * s.edge, sharp],
             look: [s.face, s.touch_m, s.lines, run_s * s.lines_speed * climb],
             uneven: [s.uneven, 1.0 / s.uneven_m.max(0.01), run_s * s.uneven_speed * drift, now.gone],
-            form: [FORMS.iter().position(|f| *f == s.form).unwrap_or(0) as f32, s.top.clamp(0.0, 1.0), if s.form == Form::Tube { s.flare } else { 1.0 }, 0.0],
+            form: [FORMS.iter().position(|f| *f == s.form).unwrap_or(0) as f32, s.top.clamp(0.0, 1.0), if s.form == Form::Tube { s.flare } else { 1.0 }, now.filled],
             hits: told,
         }
     }
@@ -371,7 +376,7 @@ impl Pieces {
         let most = |c: &[f32]| c[..3].iter().copied().fold(0.0, f32::max);
         let surfaces = self.surfaces.iter().map(|s| {
             let across = Vec3::new(s.model[0][0], s.model[1][0], s.model[2][0]).length();
-            (most(&s.color) * s.look[0]).max(most(&s.edge)) * across * across * (1.0 - s.uneven[3])
+            (most(&s.color) * s.look[0]).max(most(&s.edge)) * across * across * (1.0 - s.uneven[3]) * s.form[3]
         });
         let strips = self.corners.iter().map(|c| most(&c.color)).fold(0.0, f32::max);
         surfaces.sum::<f32>() + strips + self.bends.iter().map(|b| b.push()).sum::<f32>()

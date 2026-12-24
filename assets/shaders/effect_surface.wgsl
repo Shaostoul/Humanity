@@ -3,7 +3,7 @@
 //
 // What a surface is made of, each a number in its effect's file: a face, an edge that is brighter the
 // more it is seen from the side, lines that climb it, patches that drift over it, a glow where it goes
-// through something, ripples where it was hit, and an eaten-away edge as it goes.
+// through something, ripples where it was hit, an eaten-away edge as it goes, and how far round it is there.
 
 struct Camera {
     view_proj: mat4x4<f32>,
@@ -169,6 +169,12 @@ fn fs_main(in: Out) -> @location(0) vec4<f32> {
         let left = patches(in.own * in.uneven.y + 40.0) - (in.uneven.w * 1.1 - 0.05);
         here = step(0.0, left);
         ember = clamp(1.0 - left / 0.08, 0.0, 1.0) * here;
+    }
+
+    // Filled only so far round, as a clock's hand goes. A hundredth of the way is the soft end of it.
+    if (in.form.w < 1.0) {
+        let round = fract(atan2(-in.unit.x, in.unit.z) / 6.2831853 + 1.0);
+        here *= clamp((in.form.w - round) / 0.01, 0.0, 1.0);
     }
 
     // Close to the eye it is not there, so that walking through one is no slap of light.
