@@ -568,7 +568,8 @@ pub(crate) fn auto_room_lights(
 ///
 /// The meshes, the hull and the sight lines are unchanged: what a neighbour draws, and what the
 /// eye meets there, is the same open or not, and the neighbours' view is not made again
-/// (`neighbours::NeighbourKey` does not hold the open set). Call it once after setting
+/// (`neighbours::neighbour_view_at` finds it by the homes that stand; when a plot opens that stood as a copy,
+/// `surroundings::draw_changed` draws them first). Call it once after setting
 /// `ship.open`, only when it changed.
 pub(crate) fn open_plots_changed(state: &mut EngineState) {
     let Some(ship) = state.gui_state.build.ship_structure.as_ref() else {
