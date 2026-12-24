@@ -1678,15 +1678,22 @@ mod tests {
         // The member list too, as a change to it may have been skipped: a while later (member_list.rs
         // `again_at`, 2 to 4 s in a test), and once, however often the socket skips until then. At
         // once and every time, 400 people walking were sent nothing else (2026-12-23).
+        // (Every list is counted, those that come before the next `resync` too.)
+        let lists = std::cell::Cell::new(0);
+        let until_a = |kind: &'static str| {
+            let lists = &lists;
+            move |v: &Value| {
+                lists.set(lists.get() + usize::from(v["type"] == "full_user_list"));
+                (v["type"] == kind).then(|| v.clone())
+            }
+        };
         for _ in 0..3 {
             fall_behind();
-            next_frame_with(&mut mel, |v| (v["type"] == "resync").then(|| v.clone())).await.expect("told each time");
+            next_frame_with(&mut mel, until_a("resync")).await.expect("told each time");
         }
-        let (mut lists, until) = (0, tokio::time::Instant::now() + std::time::Duration::from_secs(7));
-        while let Ok(Some(_)) = tokio::time::timeout_at(until, next_frame_with(&mut mel, |v| (v["type"] == "full_user_list").then(|| v.clone()))).await {
-            lists += 1;
-        }
-        assert_eq!(lists, 1, "the members once after several skips");
+        let end = tokio::time::Instant::now() + std::time::Duration::from_secs(7);
+        while let Ok(Some(_)) = tokio::time::timeout_at(end, next_frame_with(&mut mel, until_a("full_user_list"))).await {}
+        assert_eq!(lists.get(), 1, "the members once after several skips");
 
         vic.close(None).await.ok();
         mel.close(None).await.ok();

@@ -64,8 +64,8 @@
 //   nearest          How many of the nearest players are in every one of those messages, whenever
 //                    they moved. Everyone farther off is sent less often, so a crowd in one square
 //                    costs a server and a phone line far less. More: smoother far figures in a
-//                    crowd, more to send. In a crowd of 200 each person is sent about 90 KB/s with
-//                    30, and about 210 KB/s with 200.
+//                    crowd, more to send. In a crowd of 200 each person is sent about 75 KB/s with
+//                    30 (measured 2026-12-23), and would be about 205 KB/s with 200.
 //   others_every_s   The least time between two rows about anyone else, and about a player who is
 //                    standing still, seconds. The game draws people 0.15 s in the past and walks
 //                    them on for 0.25 s more, so up to about 0.35 a far figure still walks

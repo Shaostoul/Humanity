@@ -35,6 +35,7 @@ operator.
 | How a place looks | `just probe-sweep --only <vantage>` (vantages: `tests/visual/vantages.json`), then the `visual-sweep` workflow to judge |
 | An egui page | `just snapshot <page>` or `just snapshots` (needs a GPU: a skipped page prints a note and the run still exits 0); with a long build line here, `gh workflow run pictures.yml --ref <branch> -f names="<page>"` (layout and words only: a software driver draws it; `docs/ai/builds.md`) |
 | Frame time | `just perf-sweep`, then `just perf-diff <baseline>` |
+| What the server sends in a crowd, sign-ins, the member list, movement | `just load-test` (a relay of its own on 127.0.0.1, no window; heavy past 100 people, so run it on GitHub: `gh workflow run load-test.yml --ref <branch>`, about 25 minutes) |
 | Memory, processor and video memory the program holds (Title, world, hidden in the tray) | `just measure-footprint` (one boot; a timing rig, so it waits for the operator's heavy programs) |
 | The rig scripts themselves | `just rig-tests` (pure node, no boot) |
 

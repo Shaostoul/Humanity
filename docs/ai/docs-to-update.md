@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, a crowd at once: the member list and movement, and a load test (flood-defense.md section 14)
+
+What a person sees: nothing new. In a crowd the server keeps up: people who are not among the 30 nearest move
+on your screen from up to four updates a second instead of fifteen, and the member list may show someone who came or
+left up to a second later. For whoever runs a server: `just load-test` measures what a relay holds, and
+`data/ship/shared_world.ron` has three new numbers (`batch_every_s`, `nearest`, `others_every_s`). Updated in the
+commit: flood-defense.md, mobile-pilot.md, shared-building.md, key-cards.md, privacy-notice.md, onboarding.md,
+FEATURES.md. Out of date: `docs/admin/SELF-HOSTING.md`'s measured needs, which are for a handful of people (its
+section on what a server needs could give the table for 100, 200 and 400).
+
 ### 2026-12-23, the Wallet checks coins (money-page.md step 4)
 
 What a person sees: the Wallet page has "Check a coin", in the desktop app beside "Wallet" and on the website as the

@@ -635,3 +635,91 @@ PROXY reader and its 256 places hold. Around it, five defects, each fixed with a
 And the two notes: the 256 places now have a test; the test that run_relay opens the door still
 reads its source, because a socket test would boot run_relay whole (a real database, a Ctrl+C
 handler).
+
+## 14. A real crowd at once: what one server holds, measured 2026-12-23
+
+The operator wants to post an invitation to join: "There could be a huge flood, so we need to aim
+for a potential maxxing out of the server day one." Sections 1 to 13 keep attackers from using a
+server up. This one is about people who are welcome, all arriving in the same minutes and in the
+same town square.
+
+**How it was measured.** `just load-test` (`scripts/load-test.js`) starts a relay of its own on
+127.0.0.1 with an empty database and brings in scripted people, 10 a second, each with an identity
+and an address of their own. They sign in, read a channel, one in twenty writes, and in the walking
+crowd all of them join the world and walk in the town square. It then holds them for 65 seconds. It
+takes no server address and refuses one, because aimed at a live server it would be an attack. The
+runs were on GitHub's 4-core machines (Actions, "Load test"), one run of each. "Position age" is how
+long after somebody moved another person's app was told.
+
+**What gave way first, and what holds now.** Everybody walking in the town square:
+
+| People | Position age, before | now | From the server, before | now | Processor cores, before | now | Memory, before | now |
+|---|---|---|---|---|---|---|---|---|
+| 25 | 7 ms | 21 ms | 23 Mbit/s | 5 Mbit/s | 0.11 | 0.04 | 58 MB | 58 MB |
+| 50 | 11 ms | 23 ms | 93 Mbit/s | 15 Mbit/s | 0.34 | 0.07 | 81 MB | 76 MB |
+| 100 | 6 ms | 26 ms | 376 Mbit/s | 40 Mbit/s | 1.25 | 0.15 | 144 MB | 123 MB |
+| 200 | 22.6 s | 32 ms | 730 Mbit/s | 119 Mbit/s | 2.33 | 0.37 | 490 MB | 263 MB |
+| 400 | 54 s | 75 ms | 714 Mbit/s | 319 Mbit/s | 2.30 | 1.21 | 1,350 MB | 727 MB |
+
+Of 600, 400 get in, and since the fixes the other 200 are all told "This server has no room for
+newcomers right now": `max_connections` (500) less the 20% kept for known members (section 3).
+
+1. **The member list, at about 100 people.** Every sign-in and sign-out sent the whole list, about
+   4 KB a member, to everyone: 1.4 GB while 100 people arrived who only used the chat, 97 GB for 400.
+   **Now** the list is sent whole once to each person, and then only what changed, gathered for a
+   second (`handlers/member_list.rs`): 42 MB and 652 MB.
+2. **Movement, between 100 and 200 people.** Each step of each person was a message of its own, 311
+   bytes, to everyone within 250 m, so the traffic grew with the square of the crowd. At 200 everyone
+   was drawn where they had been 23 seconds before. **Now** each person is sent one message about 30
+   times a second with a row of about 67 bytes for each mover: the 30 nearest whenever they moved, the
+   others at most four times a second (`handlers/game_moves.rs`; the numbers are in
+   `data/ship/shared_world.ron`). The price is the 12 to 20 ms more that a move waits for the next message.
+3. **The relay's queue, past 256 people in the world.** Every socket reads one queue of 256 messages.
+   The building check every 5 seconds put in a message a player, so past 256 players everybody skipped
+   messages, private ones and chat lines perhaps among them. **Now** what goes to many players at once
+   is one entry in the queue (`handlers/game_interest.rs` `send_all`). The first build of fix 1
+   made this worse, which only the run with 400 showed: it answered each skip with the whole list, and
+   that made the socket skip again. It comes ten to twenty seconds after a skip now, and once.
+
+**What gives way next: the server's line.** 400 people in one square need about 320 Mbit/s without a
+break, and 376 while they arrive. Nobody has measured what the live server's line carries,
+and it has to be known before an invitation. By these figures 100 Mbit/s holds about 175 people in
+the square and 200 Mbit/s about 280. People who only chat cost almost nothing: 400 of them took
+4 Mbit/s and a hundredth of a core.
+
+**How far to trust it.** The bytes up to 200 people came out the same, to 1%, in two runs; the row for
+400 is one run (and the 400 let in of 600 needed 302 Mbit/s). The processor figures are for GitHub's
+machine, which also ran the crowd, and one of its processor types took half as much again as another;
+the live server's cores were not compared. Fix 3's cause was read from the code and held by a test; it went
+in together with the correction to fix 1, so no run shows what each did alone. There is no real network
+in any of it: nobody had a slow phone line, there was no TLS and no nginx in front, and nobody was in a
+call.
+
+**Settings that help on the day** (no new build): `others_every_s` up to 0.35 and `nearest` down to
+15 in `data/ship/shared_world.ron` lower the traffic of a crowd; `max_connections` in
+`data/server-config.json` sets how many get in at all. Both are read when the relay starts.
+
+**Two limits that are not the machine.** One address may make five new identities an hour
+(`handlers/sign_ups.rs`), and a phone company or a school can put hundreds of people behind one
+address: the sixth newcomer from it is refused. The crowd here had an address each, so the runs do
+not show it. And the ship has 12 homes, so most newcomers are guests in the town square, where the
+crowd costs the most.
+
+**Where people download the app** (checked 2026-12-23): from GitHub, not from our server. The website's
+buttons point at GitHub's release files (the Windows zip is 646 MB). The app updates itself from GitHub
+too, and turns to our own server (`data/updater/mirrors.json`) only when GitHub fails. What our line
+does carry is the website: about 0.7 MB for a first look at the home page and 1.6 MB for the chat, by
+the size of the files after compression. A thousand visitors who open both are about 2.3 GB.
+
+**Proposed, not built**, the most useful first:
+
+1. Measure the live server's line, and choose `max_connections` from it.
+2. A queue with a place number instead of "no room for newcomers", so that nobody has to guess when to
+   try again.
+3. A limit on people in the shared world apart from the one on connections, with the chat open to the
+   rest, since a person walking in a crowd of 400 is sent eighty times what one who chats is.
+4. The new-identity limit made a server setting, or replaced past five by the puzzle (section 3), so
+   people who share an address can join.
+5. The member list without each member's whole key (3,904 of a row's 4,100 bytes): it holds every account
+   ever made here, so with 2,000 members each sign-in is sent 8 MB.
+6. Movement rows in binary, about half the size.
