@@ -219,7 +219,9 @@
   function warningCss(warning) {
     const below = (c) => toward(c, BLACK, (d) => contrast(c, d) >= STEP), out = {};
     const dark = below(warning.slice(0, 3).map(Math.round));
-    for (const [part, c] of [['dark', dark], ['deep', below(dark)]]) {
+    // And halfway between the two, the Guide button's (`warning_between`).
+    const deep = below(dark), between = dark.map((v, i) => Math.round((v + deep[i]) / 2));
+    for (const [part, c] of [['dark', dark], ['between', between], ['deep', deep]]) {
       out['--warning-' + part] = hexOf(c);
       out[`--warning-${part}-on`] = hexOf(contrast(WHITE, c) >= contrast(BLACK, c) ? WHITE : BLACK);
     }

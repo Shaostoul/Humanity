@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2401 Rust files (1,102,114 lines) under `src/` and `crates/*/src/`; 245 JavaScript files (145,689 lines) under `web/`.
+2405 Rust files (1,102,686 lines) under `src/` and `crates/*/src/`; 246 JavaScript files (145,892 lines) under `web/`.
 
 ## Folders
 
@@ -83,7 +83,7 @@
 - `src/gui/pages/library/` (7 files): Library: the in-app home for everything you READ.
 - `src/gui/pages/maps/` (36 files): The Maps page: one page, four views (Planet, Solar System, Galaxy, Night Sky), drawn by `draw` from `GuiState.tools.maps` (`gui/state_typ...
 - `src/gui/pages/maps/planet_view/` (3 files): The Maps page's Planet view: a named place on the real Earth, its OpenStreetMap roads, buildings and water drawn GPS-map style from the i...
-- `src/gui/pages/menu/` (17 files): THE MENU PAGE (docs/design/navigation-redesign.md section 4, rung 2, 2026-11-30): every page of the app in one list, from the operator's...
+- `src/gui/pages/menu/` (19 files): THE MENU PAGE (docs/design/navigation-redesign.md section 4, rung 2, 2026-11-30): every page of the app in one list, from the operator's...
 - `src/gui/pages/music/` (21 files): THE MUSIC PAGE (docs/design/music-page.md; the operator, 2026-11-13: "a dedicated music page to try infinite seeds and variations and gen...
 - `src/gui/pages/people/` (2 files): People (built 2026-12-19; docs/design/navigation.md section 8, "Who"): the people on this server and the people who build HumanityOS, in...
 - `src/gui/pages/quests/` (1 files): Quests: the SIM quest surface, gameplay only, a section of the Avatar page since 2026-12-19 (pages/avatar.rs; it was a page of its own un...
@@ -96,7 +96,7 @@
 - `src/gui/state_types/` (4 files): The VALUE TYPES the GUI passes around: one struct or enum per thing a page shows, and the small conversions that build them.
 - `src/gui/talk/` (5 files): THE TALK CARD (rung 3 of docs/design/embeddable-ai.md, 2026-11-12; the card the operator approved on 2026-11-11).
 - `src/gui/theme/` (20 files): Theme system loaded from data/gui/theme.ron.
-- `src/gui/widgets/` (86 files): Reusable egui widgets styled by the HumanityOS theme.
+- `src/gui/widgets/` (88 files): Reusable egui widgets styled by the HumanityOS theme.
 - `src/gui/widgets/emoji/` (15 files): Emoji in a piece of text, for the desktop app (2026-11-20, docs/design/emoji.md rungs 1 and 3).
 - `src/gui/widgets/icons/` (4 files): The app's icons.
 - `src/how_to/` (9 files): How-to: step-by-step procedures for real life, the game and this platform, as data (docs/design/how-to.md; increment 1, 2026-10-23).
@@ -124,7 +124,7 @@
 - `web/chat/` (45 files)
 - `web/chat/view/` (4 files)
 - `web/pages/` (78 files)
-- `web/shared/` (117 files)
+- `web/shared/` (118 files)
 
 ## Files
 
@@ -762,7 +762,7 @@
 ## src/
 
 - `android.rs` (363): The phone build's entry point (Android rung A1, 2026-11-14; docs/design/platforms.md, android/README.md).
-- `config.rs` (4018): Persistent configuration for the native desktop app. Main items: WindowMode, HudVitals, PlayMode, Capability, SavedServer, AppConfig, DonateAddressConfig, SettingsPatch (+25 more).
+- `config.rs` (4024): Persistent configuration for the native desktop app. Main items: WindowMode, HudVitals, PlayMode, Capability, SavedServer, AppConfig, DonateAddressConfig, SettingsPatch (+25 more).
 - `lib.rs` (1246): HumanityOS Game Engine Main items: drone_dock_visible, run, run_here, run_android, start_logging.
 - `log_files.rs` (239): The app's log files and where they are (2026-12-05). Main items: LogNames, log_dir, start_log, init, RUN, PREVIOUS, CRASH, APP_LOGS (+1 more).
 - `main.rs` (392): HumanityOS, One binary to rule them all.
@@ -1124,7 +1124,7 @@
 - `chat_box.rs` (476): THE CHAT BOX (docs/design/navigation-redesign.md 13.17, 2026-12-18): the chat in a box at the bottom right of every page but Chat, opened by the button where the notices bell was. Main items: ChatBox, read_kept, on_page, shows, place, rect, unread_count, open_or_close (+12 more).
 - `click_sound.rs` (37): The UI click sound's decision (v0.1112), moved verbatim out of `gui/mod.rs` on 2026-11-09 to keep that file under its line budget (tests/file_size_ratchet.rs); `gui/mod.rs` re-exports it, so `crate... Main items: ui_click_should_sound.
 - `connections.rs` (1839): The ACTIVE relay connection's life on the GUI side: parking it while another server is active, bringing a parked one back, closing it on purpose, and what an erased account does to it. Main items: EraseOutcome, Switched, connect_target, website_chat, erased_connect_note, erase_unfinished_note, erased_by_admin_note, unlock_to_switch (+6 more).
-- `dispatch.rs` (286): THE ONE page dispatch table (in-world screens, rung 1). Main items: draw_tool_page, page_id, page_from_id, ALL_PAGES, ENGINE_BOUND_PAGES.
+- `dispatch.rs` (289): THE ONE page dispatch table (in-world screens, rung 1). Main items: draw_tool_page, page_id, page_from_id, ALL_PAGES, ENGINE_BOUND_PAGES.
 - `drafts.rs` (259): Words the person has written and not yet sent or saved, every kind in one place (2026-11-28, the batch critic's second review of the phone's install by itself). Main items: Draft, unsent_words, DRAFTS.
 - `drop_files.rs` (317): Files dragged from the computer's file manager onto the window (operator, 2026-10-17: "Can we add drag and drop functionality like dragging a file on windows 10 file explorer into the humanityOS wi... Main items: Level, begin_frame, register, register_with_folders, refuse, take_for_picker, hovering, finish (+3 more).
 - `effects_row.rs` (432): The effects row's panel and its card on the Dev page (2026-12-22, docs/design/visual-effects.md section 3a; the row itself is engine/effects_row.rs). Main items: Shown, OpenStand, RowAsk, EffectsRowState, effect_name, ms_words, draw_panel, draw_card.
@@ -1161,7 +1161,7 @@
 - `screen_tuning.rs` (163): The numbers the in-world screens' aim assist and resizing run on, from `data/gui/screens.json` (docs/design/in-world-screens.md, "Aim assist, any size, and each screen's own settings", 2026-11-06). Main items: AimTuning, SizePreset, SizeTuning, ScreensTuning, size_label, parse, tuning, SCREENS_FILE.
 - `server_books.rs` (427): A server's books as the app holds them (2026-12-22, docs/design/money-page.md): what the connected server publishes, asked for and checked, and the owner's own copy with the edits not yet published. Main items: Shown, Published, OwnCopy, Said, ServerBooks, parse_answer, poll, today (+5 more).
 - `server_rules.rs` (157): A SERVER'S GAMEPLAY RULES, THE GAME'S SIDE (2026-11-21; docs/design/server-rules.md).
-- `settings_state.rs` (622): The Settings page's state: which section is open (`SettingsCategory`) and every value the page edits (`SettingsState`, with its defaults). Main items: SettingsCategory, LabelReach, SettingsState.
+- `settings_state.rs` (625): The Settings page's state: which section is open (`SettingsCategory`) and every value the page edits (`SettingsState`, with its defaults). Main items: SettingsCategory, LabelReach, SettingsState.
 - `splash.rs` (36): What the splash looks like (BUG-029, 2026-12-10): the theme's background, the HumanityOS mark and the starting line. Main items: mark, paint.
 - `state_types.rs` (1843): The VALUE TYPES the GUI passes around: one struct or enum per thing a page shows, and the small conversions that build them. Main items: GuiItemSlot, GuiGameTime, GuiWeather, TaskPriority, TaskStatus, GuiTask, GuiListing, GuiReview (+45 more).
 - `stuff_store.rs` (277): Your stuff: the things you own in real life, how many, and where each one is kept (2026-12-10, docs/design/stuff.md rung 1). Main items: Item, Keep, Save, is_id, ready, sync_at, save_if_changed_at, sync (+6 more).
@@ -1271,7 +1271,7 @@
 - `devlog.rs` (229): The Devlog (built on the desktop 2026-12-17; docs/design/navigation.md section 8, "Devlog, on the desktop"): every release of HumanityOS, newest first, one update card each, a page at a time from t... Main items: DevlogState, FollowLink, FollowFile, new_visit, follow_links, card_sizes, ask, pump_list (+2 more).
 - `diagnostics.rs` (194): Diagnostics dev-HUD overlays (v0.482). Main items: draw, ID.
 - `donate.rs` (728): The Donate page: the hero, then the ways to give (data/donate/routes.json: the maintainer on Patreon, not tax-deductible), then more direct links with the server's funding goal, the server's Money... Main items: draw.
-- `escape_menu.rs` (933): The top menu: TWO ROWS since navigation rung 2 (2026-11-03; docs/design/navigation.md, sections 3, 4.1, 7 and 14). Main items: draw_nav_bar, menu_bar, help_button_shown, end_preview, corner_y, rows_height, primary_height, secondary_height (+23 more).
+- `escape_menu.rs` (936): The top menu: TWO ROWS since navigation rung 2 (2026-11-03; docs/design/navigation.md, sections 3, 4.1, 7 and 14). Main items: draw_nav_bar, menu_bar, help_button_shown, end_preview, corner_y, rows_height, primary_height, secondary_height (+23 more).
 - `files.rs` (1224): The Files page (called the Media page until 2026-10-19; increment 2 of docs/design/files-showcase.md, 2026-10-11): the pictures, videos, 3D models, sounds and files people on this server chose to s... Main items: Job, FilesAdmin, Place, FilesState, sync_sound, server_here, base_of, host_here (+40 more).
 - `fleet_ledger.rs` (867): THE FLEET LEDGER in the game (2026-10-04): Avatar > The fleet, and Server Settings > ADMIN > Fleet supply. Main items: FleetStore, FleetKindLine, FleetLine, FleetLedger, FleetGive, FleetTotals, FleetView, CounterAsk (+26 more).
 - `game_admin.rs` (366): Game Admin page (v0.474) -- game-world moderation, kept STRUCTURALLY SEPARATE from chat moderation. Main items: draw_section, format_ban_date.
@@ -1306,7 +1306,7 @@
 - `market_trades.rs` (1623): Play's Market's trades: live trades against the connected relay, both people confirming (not escrow: the relay holds nobody's items, TRADES MOVE ITEMS below says what guards them) (v0.756, closure... Main items: Moved, promised_to_trades, tick, settle_completed, route_trade_frame, in_progress, open, draw_band (+1 more).
 - `market.rs` (825): Life's Market: the real listings. Main items: category_color, draw.
 - `medbay.rs` (60): The medbay's "Get treated" (2026-11-21, the operator's call on botulism; systems::medbay). Main items: set_here, set_treatable, ask, take_asked, draw.
-- `mission.rs` (469): Mission: why HumanityOS exists, what it protects, and where the shared work stands, in the server's live numbers (its own page since 2026-12-17; docs/design/navigation.md section 8, "Mission"). Main items: draw, tiles, activity, stat_card, ESSAY, ACCORD.
+- `mission.rs` (471): Mission: why HumanityOS exists, what it protects, and where the shared work stands, in the server's live numbers (its own page since 2026-12-17; docs/design/navigation.md section 8, "Mission"). Main items: draw, tiles, activity, stat_card, ESSAY, ACCORD.
 - `mod.rs` (206): GUI pages composing widgets into full screens.
 - `money.rs` (640): The Money part of the Donate page (2026-12-22, docs/design/money-page.md): what running a server costs, what comes in, and every payment its owner chose to write down. Main items: Step, View, bar_key, day_words, compare_words, sums_words, share_words, item_amount (+11 more).
 - `notes.rs` (383): Notes page, full notes app with sidebar list, text editor, toolbar with bold/italic markers, word count, auto-save indicator, delete with confirmation. Main items: draw.
@@ -1566,19 +1566,20 @@
 
 ## src/gui/pages/menu/
 
-- `bar.rs` (461): The one-row top bar (docs/design/navigation-redesign.md sections 2 and 3, rung 3, 2026-11-30), from the operator's words on his phone: "We'll have like the hamburger icon followed by the text "menu... Main items: arrows_width, draw, paint_lines, MENU_BUTTON_ID.
-- `bell.rs` (61): THE BELL (docs/design/navigation-redesign.md 13.28, 2026-12-23): with the four corners, a band at the far end of what stands beside System's corner, left of the language button. Main items: draw, BELL_ID.
+- `bar.rs` (470): The one-row top bar (docs/design/navigation-redesign.md sections 2 and 3, rung 3, 2026-11-30), from the operator's words on his phone: "We'll have like the hamburger icon followed by the text "menu... Main items: arrows_width, draw, paint_lines, MENU_BUTTON_ID.
+- `bell.rs` (61): THE BELL (docs/design/navigation-redesign.md 13.28, 2026-12-23): with the four corners, a band at the far end of what stands beside System's corner, left of the language button and the Guide button. Main items: draw, BELL_ID.
 - `clock.rs` (171): THE CLOCK (docs/design/navigation-redesign.md 13.14, 2026-12-15): with the four corners, the date and the time stand on a band along the slanted end of the top-left corner's section (Life's), just... Main items: pin, utc, shown, words, width, fits, band, draw.
-- `corners.rs` (1231): THE FOUR CORNERS (docs/design/navigation-redesign.md 13.5 to 13.8; rung 1, 2026-12-14): the operator's Life, System, Play and Society, each in a corner of a computer's window in its own colour, fro... Main items: WordSize, Placed, Layout, TopLeftBands, TopRightBands, on, realms, phone_realms (+37 more).
+- `corners.rs` (1234): THE FOUR CORNERS (docs/design/navigation-redesign.md 13.5 to 13.8; rung 1, 2026-12-14): the operator's Life, System, Play and Society, each in a corner of a computer's window in its own colour, fro... Main items: WordSize, Placed, Layout, TopLeftBands, TopRightBands, on, realms, phone_realms (+37 more).
 - `crumbs.rs` (69): The breadcrumb's path (docs/design/navigation-redesign.md section 2, rung 1, 2026-11-30): the H (Home), the parent page and the page on screen, worked out from `data/gui/navigation.json` and nothin... Main items: Role, Crumb, crumbs, path_words.
 - `door.rs` (53): THE DOOR INTO THE WORLD (docs/design/navigation-redesign.md 13.14, 2026-12-15): with the four corners, a band along the slanted end of the bottom-left corner's section (Play's) with a door on it; p... Main items: band, draw.
+- `guide_button.rs` (66): THE GUIDE BUTTON (docs/design/page-guides.md, 2026-12-24): folds this page's guide and opens it again (widgets/page_guide.rs). Main items: draw, on_band, BUTTON_ID.
 - `language_button.rs` (127): THE LANGUAGE BUTTON (docs/design/navigation-redesign.md 13.24, 2026-12-22). Main items: At, width, row_id, draw, BUTTON_ID, LIST_ID.
-- `mod.rs` (592): THE MENU PAGE (docs/design/navigation-redesign.md section 4, rung 2, 2026-11-30): every page of the app in one list, from the operator's words on his phone: "Let's turn the main menu into a hamburg... Main items: open, take_return_focus, choose, phone_back, draw, group_heading, bar_choices.
+- `mod.rs` (593): THE MENU PAGE (docs/design/navigation-redesign.md section 4, rung 2, 2026-11-30): every page of the app in one list, from the operator's words on his phone: "Let's turn the main menu into a hamburg... Main items: open, take_return_focus, choose, phone_back, draw, group_heading, bar_choices.
 - `parts_strip.rs` (253): THE PAGES FOLDED TOGETHER, SIDE BY SIDE (docs/design/navigation-redesign.md 13.23, 2026-12-21; in the top bar since 13.28, 2026-12-23). Main items: parts_of, here, part_id, in_bar, draw, STRIP_ID.
 - `prefs.rs` (174): What a person chose about the top menu, and the room they last had open on each server (2026-11-30; docs/design/navigation-redesign.md sections 2, 4 and 10). Main items: TopBar, NavPrefs, corner_display, top_bar, menu_bar_on, corners_on, realms_on, separator_text (+4 more).
 - `realm_buttons.rs` (407): A CORNER'S PAGES AS BUTTONS, AND WHAT ITS CORNER OPENS (docs/design/navigation-redesign.md 13.22, 2026-12-21, which replaces 13.18's "a realm holding few pages"). Main items: Opens, Slot, Holds, Pressed, Ground, set_display, display, pages (+13 more).
 - `wip_badge.rs` (186): THE WIP BADGE (docs/design/navigation-redesign.md 13.11, 2026-12-14): with the four corners, the unfinished-software warning (gui/bottom_strip.rs) stands as a yellow band on the slanted end of the... Main items: shown, width, slant, band, is_open, open_for_snapshot, draw.
-- tests: `bell_tests.rs`, `corners_tests.rs`, `language_button_tests.rs`, `menu_tests.rs`, `parts_strip_tests.rs`
+- tests: `bell_tests.rs`, `corners_tests.rs`, `guide_button_tests.rs`, `language_button_tests.rs`, `menu_tests.rs`, `parts_strip_tests.rs`
 
 ## src/gui/pages/music/
 
@@ -1716,14 +1717,14 @@
 - `eyes.rs` (192): Colours for every kind of eye (docs/design/theme-page.md, step 5). Main items: Eyes, Set, seen, apart, closest, sets, TOO_CLOSE.
 - `file.rs` (135): The theme's file, `data/gui/theme.ron`: read when the app starts, written by the Theme page's Save theme (and by the two switches it also keeps, the cheats' and Developer mode's), and read again wh... Main items: load_theme, edited, FILE.
 - `game_look.rs` (129): How the screen of the 3D game is drawn over the world (docs/design/theme-page.md, step 5): the crosshair, the bars, the cards beside things, and the edge round words that stand on the world itself. Main items: Crosshair, GameLook.
-- `ground_look.rs` (74): What lies behind the pages (docs/design/theme-page.md, step 5): a pattern or a picture under the panels, a tint over it, and how solid the boxes on it are. Main items: GroundLook.
+- `ground_look.rs` (75): What lies behind the pages (docs/design/theme-page.md, step 5): a pattern or a picture under the panels, a tint over it, and how solid the boxes on it are. Main items: GroundLook.
 - `ground.rs` (406): What lies behind the pages, drawn (ground_look.rs has the values): a pattern or a picture under every panel, one piece across the window, however the page is divided; a tint over it; and the boxes... Main items: Ground, Read, path, is_mine, all, add, read, set (+5 more).
 - `icon_look.rs` (158): How the icons are drawn (docs/design/theme-page.md, step 3). Main items: IconLook.
 - `line_look.rs` (73): How the lines round boxes, panels and buttons are drawn, and the ones between them (docs/design/ theme-page.md, step 4): thickness, dashes, a fade and a glow. Main items: Pattern, LineLook.
 - `parts.rs` (166): The theme's values by the part of the Theme page that changes them (pages/theme_page/), so a part can be put back to how the app comes, or to how it was last saved, without touching the others. Main items: part_of, PARTS.
 - `pointed.rs` (111): What a control of the app does under the pointer beyond its own shade and outline (docs/design/theme-page.md, step 5): a glow round it (`hover_glow`, `hover_glow_color`), and a shade over it while... Main items: Control, Pose, control.
 - `ready.rs` (237): The ready-made looks of the Theme page: a button each, for the icons, the words, the lines and the game's screen. Main items: ReadyMade, with, parse, changed, version, range, accents, all (+1 more).
-- `realm_shades.rs` (129): The three shades of each of the four corners (docs/design/navigation-redesign.md 13.26, 2026-12-22). Main items: RealmShades.
+- `realm_shades.rs` (135): The three shades of each of the four corners (docs/design/navigation-redesign.md 13.26, 2026-12-22). Main items: RealmShades.
 - `share.rs` (426): A whole look as a theme: a ready-made one (`data/gui/looks/themes.json`), one a person keeps under a name (a file of its own in `data/gui/themes/`), or one someone sent them, as a file or as words... Main items: ThemeFile, Why, Worn, Own, Made, values_of, is_on, own_in (+4 more).
 - `text_look.rs` (104): How the words are drawn, all of them (docs/design/theme-page.md, step 4): the font and its weight, the room between letters and between lines, a border and a shadow. Main items: TextLook.
 - tests: `drawing_tests.rs`, `eyes_tests.rs`, `ground_tests.rs`, `pointed_tests.rs`, `realm_shades_tests.rs`, `share_tests.rs`
@@ -1753,7 +1754,7 @@
 - `flow.rs` (195): Where something comes from and where it goes, as bands whose widths are the amounts (a flow chart, also called a Sankey diagram; 2026-12-18, Your home's power and water, which took in the Ship stat... Main items: End, thicknesses, show.
 - `form_row.rs` (107): Form row widget, label + control pair with consistent label-column width and theme-driven spacing. Main items: form_row, form_row_wide, form_row_with_help.
 - `glossary_text.rs` (234): Words with glossary terms in them (the ELI5 mandate, "the glossary on every page", 2026-10-22): the desktop twin of the website's `[data-term]` overlay (`web/shared/glossary.js`). Main items: glossary_text, glossary_note, glossary_words, glossary_line, definition_card.
-- `help_modal.rs` (315): Universal help modal. Main items: HelpTopic, HelpRegistry, load_help_registry, strip_html, help_button, draw.
+- `help_modal.rs` (318): Universal help modal. Main items: HelpTopic, HelpRegistry, load_help_registry, strip_html, help_button, draw.
 - `hint.rs` (585): A plain-language hint on every control (the ELI5 mandate, docs/PRIORITIES.md TIER 3, 2026-10-22): what this button, box or slider does, in words a person new to computers understands, shown when th... Main items: Hint, set_mode, mode, shown, fold_word, below, show_words, show_card (+11 more).
 - `how_it_works.rs` (92): "How this page works" (2026-10-20): a page's explanations folded behind one small toggle, so a page shows its things first and its reasons one click away. Main items: label, toggle, panel, part_heading, line.
 - `icons.rs` (1746): The app's icons. Main items: Painter, Icon, named, paint_moon, paint_bell, paint_door, paint_bell_off, paint_cog (+73 more).
@@ -1767,13 +1768,14 @@
 - `logo_tile.rs` (171): A link's mark on one tile (2026-11-29): a site's REAL LOGO, or a neutral icon, always the same size (docs/reference/findings/2026-11-29-brand-logos-for-profile-links.md, the per-brand rules and the... Main items: brands_dir, filled, draw_logo, glyph_rect, show, BRANDS_DIR.
 - `markdown.rs` (1016): Minimal markdown reader shared by the in-app doc surfaces: the Humanity Accord viewer modal (`pages/humanity.rs`) and the Library doc pane (`pages/library.rs`). Main items: Heading, heading_slug, headings, render_markdown, render_markdown_linked, render_markdown_linked_scrolled, render_markdown_defining, strip_html_comments (+3 more).
 - `marked_text.rs` (67): Text with some of its words MARKED (2026-12-08, the search inside messages, gap C12 of docs/design/mobile-pilot.md): the words a search found, shown on a wash of the theme's accent inside the rest... Main items: job, marked_text.
-- `mod.rs` (2278): Reusable egui widgets styled by the HumanityOS theme. Main items: TreeNode, LockState, SectionNavItem, draw_underwater_tint, card, card_clickable, card_suggested, card_suggested_label (+58 more).
+- `mod.rs` (2279): Reusable egui widgets styled by the HumanityOS theme. Main items: TreeNode, LockState, SectionNavItem, draw_underwater_tint, card, card_clickable, card_suggested, card_suggested_label (+58 more).
 - `msg_format.rs` (326): Inline chat-message formatting: minimal markdown + URL detection (v0.702). Main items: SpanKind, FormatSpan, parse.
 - `msg_links.rs` (250): The links in a chat message's words (2026-12-22, GitHub #94): which part of a message is a web address, and which part is a named link: words in square brackets, then their address in round ones, w... Main items: site_of, plain_words.
 - `notice_banner.rs` (53): The in-world notice banner (rung 2, part 2, 2026-10-31, docs/design/notifications.md section 3 item 4): a short banner at the top of the screen while the person plays, because a toast may sit behin... Main items: paint.
 - `offscreen.rs` (255): Lay out only what is on screen (2026-10-31, docs/design/sim-frame-cost.md, "After the two fixes"). Main items: KeyHasher, KeyBuild, set_test_override, enabled, style_key, skip_if_unseen, measure, show (+1 more).
 - `one_pane.rs` (125): One pane at a time where a page's columns do not fit (2026-12-07, docs/design/phone-tester-path.md). Main items: Pane, fits, show_pane, chosen, chosen_keys.
 - `over_limit.rs` (128): Characters past a field's limit, shown as they are typed: the part within the limit as the box draws it, the rest in the danger colour on the danger background (theme tokens `danger` and `danger_bg... Main items: over_from, layout_job, layouter, count.
+- `page_guide.rs` (233): EVERY PAGE'S GUIDE, ON THE PAGE (2026-12-24, docs/design/page-guides.md). Main items: Sizes, Place, one_column, place, before, after, has, shows (+1 more).
 - `painted_card.rs` (264): A CARD PAINTED ON A LAYER: a frame and lines of words, drawn with the layer's painter (`layers::painter`), so it registers no widget and every click goes through it to whatever is under it (2026-11... Main items: Place, Words, PaintedCard, rect.
 - `panes.rs` (240): Panes beside each other or one above another, each a card, with a handle between each two that a drag moves (2026-10-19). Main items: Arrange, Moved, arrange_for, checked, lengths, drag, show.
 - `passphrase_modal.rs` (834): Passphrase entry modal overlay. Main items: draw, apply_unlock_outcome, set_unlock_mode, set_unlock_mode_in, forget_other_modes, forget_other_modes_in, skip_unlock, remember_after_unlock.
@@ -1804,7 +1806,7 @@
 - `waveform.rs` (359): A sound's picture (2026-10-19, the Media page's middle pane for a sound or a song): the whole track's waveform, the part already played in the accent colour and the rest muted, the play position as... Main items: Analysis, Builder, band_edges_hz, seek_fraction, show, BUCKETS, BANDS, FFT (+3 more).
 - `web_view.rs` (877): The web view: draws a readable [`Page`] in egui with clickable links, back/forward history, an editable URL row, and an "open in system browser" escape hatch for pages the readable web cannot show. Main items: ViewStatus, WebViewResponse, WebViewState.
 - `window_fit.rs` (165): Every window fits the visible area (2026-11-23, the phone; android/README.md, "What the code does differently on a phone"). Main items: Fitted, small, room, constrain_rect, SMALL.
-- tests: `file_views_tests.rs`, `fling_lists_tests.rs`, `hint_tests.rs`, `icons_tests.rs`, `passphrase_modal_tests.rs`, `phrase_cover_tests.rs`, `secret_field_tests.rs`, `settings_row_tests.rs`, `single_column_tests.rs`, `toasts_tests.rs`, `unavailable_tests.rs`, `window_fit_tests.rs`
+- tests: `file_views_tests.rs`, `fling_lists_tests.rs`, `hint_tests.rs`, `icons_tests.rs`, `page_guide_tests.rs`, `passphrase_modal_tests.rs`, `phrase_cover_tests.rs`, `secret_field_tests.rs`, `settings_row_tests.rs`, `single_column_tests.rs`, `toasts_tests.rs`, `unavailable_tests.rs`, `window_fit_tests.rs`
 
 ## src/gui/widgets/emoji/
 
@@ -2526,7 +2528,7 @@
 - `hold-confirm.js` (181): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: say, holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (26153): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (26161): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (283): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).
@@ -2558,6 +2560,7 @@
 - `other-devices.js` (35): This account's other devices, for the words under Unfollow and Block (2026-11-29, BUG-437). Main items: others, note.
 - `over-limit.js` (69): Characters past a field's limit, shown as they are typed: the part within the limit as usual, Main items: mirrorOf, hosOverLimit.
 - `own-fingerprint.js` (91): own-fingerprint.js: a person's OWN key fingerprint, in words (2026-11-21, the owner branch's Main items: words, hintOn, fill, showOnSettings.
+- `page-guide.js` (159): ── page-guide.js ───────────────────────────────────────── Main items: place, route, kept, keep, wanted, el, build, lay (+2 more).
 - `person-controls.js` (144): ── person-controls.js ──────────────────────────────────────────────────── Main items: lower, controlsFrom, mb, isDefault, readAll, get, set, levelOf (+2 more).
 - `phrase-cover.js` (202): ── phrase-cover.js ───────────────────────────────────────────────────────── Main items: say, cover, words, code.
 - `plain-words.js` (180): Searching in plain words (docs/design/front-door.md, section 7.4): a person types what is wrong in Main items: forms, tableNames, read, load, dangers, fits, groupsOf, wordAt (+5 more).
@@ -2584,8 +2587,8 @@
 - `server-books.js` (638): server-books.js: a server's books (docs/design/money-page.md, 2026-12-22): what running a server Main items: empty, filled, whole, written, problemOf, isLink, words, splitAmount (+32 more).
 - `server-operator.js` (239): Who runs this server (2026-11-30), for the website's privacy page and rules page. Main items: t, el, load, operatorOf, isEmpty, isSaid, longLines, contactNode (+8 more).
 - `server-strip.js` (447): ── server-strip.js ─────────────────────────────────────────────────────── Main items: say, stripLabel, linkedOrigin, samePagePath, switchLinks, protectedHidesServers, mountServerStrip.
-- `settings.js` (319): How the website looks, as the person chose it on the Theme page (/theme; the text size also in Settings > Main items: load, save, hexToRgb, aFile, lookOf, applyText, comfortable, applyLines (+12 more).
-- `shell.js` (4789): HumanityOS Shared Shell, Nav + Footer Main items: errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl, spaceLadderPlan (+97 more).
+- `settings.js` (321): How the website looks, as the person chose it on the Theme page (/theme; the text size also in Settings > Main items: load, save, hexToRgb, aFile, lookOf, applyText, comfortable, applyLines (+12 more).
+- `shell.js` (4821): HumanityOS Shared Shell, Nav + Footer Main items: errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl, spaceLadderPlan (+98 more).
 - `ship-find.js` (262): FIND AND DIRECTIONS ABOARD for the web Maps page's ship plan (Maps increment 4, rungs 1 and 2, Main items: dist3, search, quickest, directions, distanceWords, walkWords, legWords, legsWords (+5 more).
 - `ship-plan.js` (187): The ship's PLAN for the web Maps page (Maps increment 3, "into the ship, deck by deck", Main items: storeyIndex, wallInStorey, bodyOnLevel, levelAt, resolve, wallsAt, roomsOn, roomIsNamed (+4 more).
 - `sol-orbits.js` (236): The Sun's family for the web Maps page (Maps increment 2, "a solar system Main items: secondsSinceJ2000, kepler, perifocal, precessionDegPerSec, bodyOrbit, eccentricAnomalyAt, orbitPoint, positionAU (+8 more).
@@ -2595,7 +2598,7 @@
 - `stuff-store.js` (314): ── stuff-store.js ──────────────────────────────────────────────────────── Main items: clean, hex, newId, nowSecs, newItem, clamped, written, matches (+10 more).
 - `sums.js` (178): The Calculator's sums: what each key does to the sum on the display, and the answer. The twin of the Main items: Fault, refuse, held, plus, sineCosine, factorial, workOut, write (+2 more).
 - `text-find.js` (209): ── text-find.js ────────────────────────────────────────────────────────── Main items: isMark, isAccentMark, pushFolded, simple, foldLetter, fold, lowerBound, beginsAt (+6 more).
-- `theme-values.js` (260): What each value of a theme is on the website. A theme's values go by data/gui/theme.ron's names, in the Main items: parts, isLight, overlay, read, accentShade, toward, inOrder, inkOn (+4 more).
+- `theme-values.js` (262): What each value of a theme is on the website. A theme's values go by data/gui/theme.ron's names, in the Main items: parts, isLight, overlay, read, accentShade, toward, inOrder, inkOn (+4 more).
 - `upload-clean.js` (603): ── upload-clean.js ─────────────────────────────────────────────────────── Main items: say, removeDetailsChosen, rememberRemoveDetails, protectedSetupOn, readRange, be32, name4, asciiBytes (+12 more).
 - `upload-window.js` (464): ── upload-window.js ────────────────────────────────────────────────────── Main items: say, signable, tokenShaped, isWindowAddress, isItemWindowAddress, itemPage, originOf, createHost (+1 more).
 - `video-dock.js` (312): shared/video-dock.js: the chat's video dock on the website (2026-11-06), the twin of the desktop Main items: words, create.

@@ -1361,8 +1361,8 @@
     /* The WIP badge, the language button and the bell after it, and the door lean the other way ("\\"),
        each on a section or a band that ends that way: System's start and Play's end (corners.rs sliver takes its section's slant; 2026-12-20, the
        operator: "the go into world being download is good but, it's flipped wrong"). */
-    .hos-band-wip, .hos-band-lang, .hos-band-bell, .hos-band-door { clip-path: polygon(0 0, calc(100% - var(--hos-sh)) 0, 100% 100%, var(--hos-sh) 100%); }
-    .hos-band-wip::before, .hos-band-lang::before, .hos-band-bell::before, .hos-band-door::before { clip-path: polygon(calc(var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-sh) - var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-sh) + var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e))); }
+    .hos-band-wip, .hos-band-lang, .hos-band-guide, .hos-band-bell, .hos-band-door { clip-path: polygon(0 0, calc(100% - var(--hos-sh)) 0, 100% 100%, var(--hos-sh) 100%); }
+    .hos-band-wip::before, .hos-band-lang::before, .hos-band-guide::before, .hos-band-bell::before, .hos-band-door::before { clip-path: polygon(calc(var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-sh) - var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-sh) + var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e))); }
     .hos-band-clock, .hos-band-door, .hos-band-chat { --hos-band: var(--realm); color: var(--realm-on); }
     .hos-band-clock { margin-left: calc(-1 * var(--hos-sh)); padding: 0 calc(var(--hos-sh) / 2 + 0.6em + 4px); }
     .hos-band-clock[hidden] { display: none; }
@@ -1378,14 +1378,15 @@
     .hos-band-wip { --hos-band: var(--warning); margin-right: calc(-1 * var(--hos-sh)); width: calc(var(--hos-sh) + 1.4142 * (1.2em + 8px)); padding: 0; }
     .hos-band-wip .hos-wip-letters { transform: rotate(45deg); font-weight: 700; white-space: nowrap; }
     .hos-band-door { margin-left: calc(-1 * var(--hos-sh)); width: calc(var(--hos-sh) + 64px); padding: 0 calc(var(--hos-sh) / 2); }
-    .hos-band-door .hos-i, .hos-band-door .hos-i svg, .hos-band-lang .hos-i svg, .hos-band-bell .hos-i svg { width: 20px; height: 20px; }
+    .hos-band-door .hos-i, .hos-band-door .hos-i svg, .hos-band-lang .hos-i svg, .hos-band-guide .hos-i svg, .hos-band-bell .hos-i svg { width: 20px; height: 20px; }
     /* Past the WIP badge (13.28, 2026-12-23, the operator: "add the language selector to the left of the
        WIP button with a darker yellow background. Then to the left of that the notifcation bell with an
        even dark yellow background while there's a new notification. Black background while no new
        notification."): the language button on the warning's colour one step down, the bell on it two steps
        down while a notice waits, else on the bar's own ground with a line of that yellow round it. */
-    .hos-band-lang, .hos-band-bell { margin-right: calc(-1 * var(--hos-sh)); width: calc(var(--hos-sh) + 64px); padding: 0; }
+    .hos-band-lang, .hos-band-guide, .hos-band-bell { margin-right: calc(-1 * var(--hos-sh)); width: calc(var(--hos-sh) + 64px); padding: 0; }
     .hos-band-lang { --hos-band: var(--warning-dark); color: var(--warning-dark-on); }
+    .hos-band-guide { --hos-band: var(--warning-between); color: var(--warning-between-on); }
     .hos-band-bell { --hos-band: var(--bg); color: var(--text); }
     .hos-band-bell:not(:hover):not(:focus-visible):not([aria-expanded="true"]) { background: var(--warning-deep); }
     .hos-band-bell.hos-chat-waiting { --hos-band: var(--warning-deep); color: var(--warning-deep-on); }
@@ -1403,6 +1404,7 @@
     .hos-lang:focus-visible { background: var(--hover-fill); color: var(--text-strong); outline: 2px solid var(--border-focus); outline-offset: -2px; }
     .hos-lang[aria-expanded="true"] { background: color-mix(in srgb-linear, var(--accent) 16%, var(--bg-card)); box-shadow: inset 4px 0 0 var(--accent); color: var(--text-strong); }
     @media (max-width: 768px), (pointer: coarse) { .hos-lang { min-width: var(--touch-target); min-height: var(--touch-target); } }
+    @media (max-width: 768px) { .hos-guide { display: none; } }
     .hos-lang-list {
       position: fixed; z-index: var(--z-menu-1-drop); min-width: 160px; box-sizing: border-box; padding: 6px; display: flex; flex-direction: column;
       max-height: calc(100vh - 80px); overflow-y: auto; background: var(--bg-card); color: var(--text); border: var(--line);
@@ -2086,7 +2088,7 @@
     if (!corners) navMenuAndPath(bar);
     if (corners) navCornersTop(outer, lit);
     // The phone's one-row bar ends with the chat button (bar.rs BUTTON_ROOM): it opens the Chat page.
-    else if (navTopBar() === 'menu' && !HOS_IN_CHAT_BOX) outer.appendChild(chatButtonEl('bar'));
+    else if (navTopBar() === 'menu' && !HOS_IN_CHAT_BOX) { outer.appendChild(navGuideButton()); outer.appendChild(chatButtonEl('bar')); }
     navBarFit(outer);
     navCornersApply(lit);
     navPartsStrip();
@@ -2616,6 +2618,25 @@
     });
     return b;
   }
+  // THE GUIDE BUTTON (the app's src/gui/pages/menu/guide_button.rs, docs/design/page-guides.md): folds this
+  // page's guide and opens it again (page-guide.js); off on a page that has none.
+  function navGuideButton(band) {
+    var b = (band ? navBand.bind(null, 'button', 'guide') : navEl.bind(null, 'button', 'hos-lang hos-guide'))({
+      type: 'button', 'aria-label': navWord('page_guide.button'), 'data-tip': navWord('page_guide.button'),
+    });
+    b.appendChild(navIcon('lifebuoy', band ? 20 : 18));
+    if (!band) b.appendChild(navWords(navWord('page_guide.button')));
+    b.addEventListener('click', function () { window.hosPageGuide.press(); });
+    function paint() {
+      var guide = window.hosPageGuide, has = !!(guide && guide.has());
+      b.disabled = !has;
+      b.setAttribute('aria-pressed', String(has && guide.shows()));
+      b.setAttribute('data-tip-desc', navWord(has ? 'page_guide.button_hint' : 'page_guide.button_none'));
+    }
+    paint();
+    window.addEventListener('hos-page-guide', paint);
+    return b;
+  }
   function navLanguageOpen() { var l = document.getElementById('hos-lang-list'); return !!(l && !l.hidden); }
   function navLanguageList(anchor, open, keys) {
     var list = document.getElementById('hos-lang-list');
@@ -2656,7 +2677,7 @@
       list.hidden = true;
       if (keys && navLanguageAnchor && navLanguageAnchor.isConnected) navLanguageAnchor.focus();
     }
-    document.querySelectorAll('.hos-lang, .hos-band-lang').forEach(function (b) { b.setAttribute('aria-expanded', String(!!open && b === navLanguageAnchor)); });
+    document.querySelectorAll('.hos-lang:not(.hos-guide), .hos-band-lang').forEach(function (b) { b.setAttribute('aria-expanded', String(!!open && b === navLanguageAnchor)); });
   }
   var navLanguageAnchor = null;
   window.hosNav.languageButton = function () { return navLanguageButton(); };
@@ -2670,13 +2691,14 @@
   }
   // After Life's corner, the clock and the arrows (navBarFill): the tabs of the pages folded together
   // (navPartsStrip fills them), the bar's free middle, which the pop-up notices use (notices.js), then
-  // the bell, the language button and the WIP badge on the slanted end of System's corner.
+  // the bell, the Guide button, the language button and the WIP badge on the slanted end of System's corner.
   function navCornersTop(bar, lit) {
     var tabs = navEl('nav', 'hos-bar-tabs');
     tabs.hidden = true;
     bar.appendChild(tabs);
     bar.appendChild(navEl('span', 'hos-bar-gap', { 'aria-hidden': 'true' }));
     bar.appendChild(chatButtonEl('bell'));
+    bar.appendChild(navGuideButton(true));
     bar.appendChild(navLanguageButton(true));
     var wip = typeof hosWipShown === 'function' ? hosWipShown(window.__HOS_WEB_VERSION || '') : false;
     if (wip) bar.appendChild(navWipBand());
@@ -3199,6 +3221,7 @@
     var btn = document.getElementById('hos-navmode-btn');
     if (btn) {
       // The language button before it, as the app's two rows have it (escape_menu.rs).
+      btn.parentNode.insertBefore(navGuideButton(), btn);
       btn.parentNode.insertBefore(navLanguageButton(), btn);
       btn.addEventListener('click', function() {
         var cur = navPrefs().nav_display_mode || 'both';
@@ -4718,6 +4741,15 @@
 
   // ── Onboarding Tour ──
   // Load the tour script; it auto-starts for first-time users.
+  // The page's guide, on the page (page-guide.js, docs/design/page-guides.md).
+  var guideLook = document.createElement('link');
+  guideLook.rel = 'stylesheet';
+  guideLook.href = '/shared/page-guide.css';
+  document.head.appendChild(guideLook);
+  var guideScript = document.createElement('script');
+  guideScript.src = '/shared/page-guide.js';
+  document.head.appendChild(guideScript);
+
   var tourScript = document.createElement('script');
   tourScript.src = '/shared/onboarding-tour.js';
   document.head.appendChild(tourScript);

@@ -153,6 +153,8 @@ function buildCss(tokens) {
   lines.push('     WIP badge (docs/design/navigation-redesign.md 13.28; realm_shades.rs warning_steps). */');
   v('warning-dark');
   v('warning-dark-on');
+  v('warning-between');
+  v('warning-between-on');
   v('warning-deep');
   v('warning-deep-on');
   v('danger');

@@ -1324,7 +1324,7 @@ fn the_tint_runs_to_the_windows_edges_and_round_the_corners() {
         let top_right = TopRightBands::of(&ctx, &theme, &[Pos2::new(TV.x, 0.0), system.0[2], system.0[1], system.0[0]]);
         bands.push(top_right.bell);
         // The bands another lies on, and the tabs of the pages folded together (Notes' Planner): nothing on them.
-        for b in top_right.wip.iter().chain([&top_right.language]).chain(&top_left.clock).chain([&top_left.back, &top_left.forward]) {
+        for b in top_right.wip.iter().chain([&top_right.language, &top_right.guide]).chain(&top_left.clock).chain([&top_left.back, &top_left.forward]) {
             clear(b[0] + (b[2] - b[0]) * 0.5, "a band");
         }
         let tabs: Vec<(String, Rect)> = tabs_drawn(&ctx, &theme);
@@ -1611,7 +1611,7 @@ fn bar_controls(ctx: &egui::Context, theme: &Theme) -> Vec<(String, Id)> {
     let mut out = corner("life");
     out.extend([named("clock", "nav_clock"), named("back", "nav_back"), named("forward", "nav_forward")]);
     out.extend(tabs_drawn(ctx, theme).into_iter().map(|(id, _)| (format!("tab {id}"), super::super::parts_strip::part_id(&id))));
-    out.extend([named("bell", "nav_bell"), named("language", "nav_language"), named("wip", "nav_wip_badge")]);
+    out.extend([named("bell", "nav_bell"), named("guide", "nav_guide"), named("language", "nav_language"), named("wip", "nav_wip_badge")]);
     out.extend(corner("system"));
     out.extend(corner("play"));
     out.push(named("door", "nav_door"));

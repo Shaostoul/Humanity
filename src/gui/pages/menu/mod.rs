@@ -46,6 +46,7 @@ pub mod clock;
 pub mod corners;
 pub mod crumbs;
 pub mod door;
+pub mod guide_button;
 pub mod language_button;
 pub mod prefs;
 // The pages folded together, as tabs in the top bar or a strip under it (13.23, 13.28).

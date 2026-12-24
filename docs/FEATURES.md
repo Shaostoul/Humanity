@@ -3386,6 +3386,14 @@ Immediate-mode UI with theme.ron, 13 reusable widgets, 20+ pages.
 13 widgets: badge, detail_row, search_bar, sidebar_nav, category_filter, stat_card, button, data_table, icons, item_list, modal, row, toolbar.
 - Native: `src/gui/widgets/` (button.rs, data_table.rs, icons.rs, item_list.rs, modal.rs, row.rs, search_bar.rs, stat_display.rs, toolbar.rs, mod.rs)
 
+### Every page's guide, on the page (2026-12-24)
+
+A page's guide stands beside it: in the empty strip right of a one-column page, or down the right side of a page
+with things side by side. Where there is no room it starts folded. The Guide button in the top bar folds it and
+brings it back, and each page remembers which. The words are `data/help/topics.json`, the sizes
+`data/help/page_guides.json`. Code: `src/gui/widgets/page_guide.rs`, `src/gui/pages/menu/guide_button.rs`,
+`web/shared/page-guide.js`. Design: `docs/design/page-guides.md`.
+
 ### The Theme page (2026-12-23)
 How the whole app looks, in one place (docs/design/theme-page.md, src/gui/pages/theme_page/), in the
 System corner beside Settings, with a button at the top of Settings. Eleven parts: Buttons and sizes,

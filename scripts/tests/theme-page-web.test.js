@@ -114,6 +114,8 @@ test('every choice shows at once, is kept, and is dropped when it is what the we
   // With a pattern behind the pages, so its own rows are there to be tried.
   const run = await open('/theme', { stored: { ground_file: 'dots.svg' } });
   const d = await run(async () => {
+    // The page's guide marks <html> too when it comes (page-guide.js), so it is here before anything is compared.
+    for (let i = 0; i < 400 && !document.documentElement.dataset.guide; i++) await new Promise((r) => setTimeout(r, 50));
     // Every choice is put on <html> or <body>, as an attribute or a value in its style; the icons' look in its own.
     // The lines' fade and glow are in the sheets' own rules: seen on a card.
     const page = () => getComputedStyle(document.getElementById('line-look')).boxShadow + ['hos-icon-looks', 'hos-icon-filters'].map((id) => (document.getElementById(id) || {}).innerHTML || '').join('') + [...document.documentElement.attributes, ...document.body.attributes].map((a) => a.name + '=' + a.value.split(';').map((s) => s.trim()).filter(Boolean).sort().join(';')).sort().join('|');

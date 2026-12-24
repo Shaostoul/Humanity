@@ -24,7 +24,7 @@
 //!   folded together with the one on screen (parts_strip.rs), each a step darker than the one before it
 //!   (13.29, the operator, 2026-12-23: "We should have this fade with red like the yellow of the top right
 //!   corner"), and
-//!   before System's the bell, the language button and the WIP badge ([`corners_bar`], 13.28, the operator,
+//!   before System's the bell, the Guide button (guide_button.rs), the language button and the WIP badge ([`corners_bar`], 13.28, the operator,
 //!   2026-12-23: "Then that top bar can be for sub pages of pages"): no Menu button and no path
 //!   (13.19, the operator, 2026-12-18: "the life menu is still showing redundant buttons"; his screen
 //!   showed Life's house and word, the Menu button and the path's H and Menu, each saying a thing
@@ -34,7 +34,7 @@
 //!
 //! Tab order: Back, Forward, Menu, the breadcrumb's buttons, the chat button (a11y_tests.rs walks it);
 //! with the corners Life's corner and its column, the clock, Back, Forward, the folded pages' tabs, the
-//! bell, the language button, the WIP badge (corners_tests.rs `tab_reads_each_corner_then_its_pages`).
+//! bell, the Guide button, the language button, the WIP badge (corners_tests.rs `tab_reads_each_corner_then_its_pages`).
 //! Sizes are theme tokens: the row is `nav_primary_height`, a finger (the theme's `touch_target`)
 //! on a phone, and every button in it at least a finger wide there. COST: one row of at most six
 //! pieces laid out on frames the app draws anyway; the menu file is read once (navigation.rs).
@@ -43,6 +43,7 @@ use egui::{Color32, CornerRadius, FontId, Frame, Id, Pos2, Rect, Sense, Stroke, 
 use humanity_core::i18n::{t, t_dyn, tf};
 
 use super::crumbs::{self, Crumb, Role};
+use super::{guide_button, language_button};
 use crate::gui::pages::escape_menu as em;
 use crate::gui::theme::{RealmShades, Theme};
 use crate::gui::widgets::hint::Hint;
@@ -92,7 +93,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             let x = r.right() + GAP + SEP_PAD;
             let path = crumbs::crumbs(&menu, state.shell.active_page, &state.shell.active_dev_section);
             let sep = super::prefs::separator_text(&menu, &state.shell.nav.separator).to_string();
-            let right = full.right() - em::corner_size(ctx, theme) - BUTTON_ROOM;
+            let mut right = full.right() - em::corner_size(ctx, theme) - BUTTON_ROOM;
+            // The way back to a guide folded away (guide_button.rs); a phone has the ? button for it.
+            if !humanity_core::platform::device::phone() {
+                let w = language_button::width(theme).max(em::least_width(ctx));
+                let at = Rect::from_min_size(egui::pos2(right - w, top), Vec2::new(w, bh));
+                guide_button::draw(ui, theme, state, at, language_button::At::Bar(full.bottom()));
+                right = at.left() - BUTTON_ROOM;
+            }
             breadcrumb(ui, theme, state, &path, &sep, x, right.max(x), top, bh);
         }));
     // On a phone showing the realms, in the colour of the realm lit (13.21).
@@ -132,7 +140,7 @@ fn arrow_band(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, band: &[Po
 /// The bar with the four corners (the module's notes): the page's own colour but for the top two
 /// corners' sections (13.11), with no line across it.
 fn corners_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    use super::{bell, clock, corners, language_button, parts_strip, wip_badge};
+    use super::{bell, clock, corners, parts_strip, wip_badge};
     use crate::gui::navigation::Corner;
     let menu = crate::gui::navigation::menu();
     let h = corners::row_height(ctx, theme);
@@ -160,6 +168,7 @@ fn corners_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             if let Some(s) = at(Corner::TopRight) {
                 let bands = corners::TopRightBands::of(ctx, theme, s);
                 bell::draw(ui, theme, state, &bands.bell);
+                guide_button::on_band(ui, theme, state, bands.guide);
                 language_button::draw(ui, theme, state, corners::band_rect(&bands.language), language_button::At::Band(bands.language));
                 if let Some(wip) = &bands.wip {
                     wip_badge::draw(ui, theme, state, wip);

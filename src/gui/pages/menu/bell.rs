@@ -1,5 +1,5 @@
 //! THE BELL (docs/design/navigation-redesign.md 13.28, 2026-12-23): with the four corners, a band at the
-//! far end of what stands beside System's corner, left of the language button. The operator, 2026-12-23:
+//! far end of what stands beside System's corner, left of the language button and the Guide button. The operator, 2026-12-23:
 //! "Then to the left of that the notifcation bell with an even dark yellow background while there's a new
 //! notification. Black background while no new notification."
 //!

@@ -333,7 +333,7 @@ test('every realm\'s pages stand as icons in a column from its corner, More afte
   const css = require('node:fs').readFileSync(path.join(WEB, 'shared', 'shell.js'), 'utf8').replace(/\r\n/g, '\n');
   const back = 'polygon(0 0, calc(100% - var(--hos-sh)) 0, 100% 100%, var(--hos-sh) 100%)';
   assert.ok(css.includes('.hos-sec[data-corner="bottom_left"] { flex: none; padding-right: var(--hos-sh); clip-path: polygon(0 0, calc(100% - var(--hos-sh)) 0, 100% 100%, 0 100%); }'), 'Play\'s section ends leaning "\\", its slant as long as it is tall');
-  assert.ok(css.includes('.hos-band-wip, .hos-band-lang, .hos-band-bell, .hos-band-door { clip-path: ' + back + '; }'), 'the door leans the same way: ' + back);
+  assert.ok(css.includes('.hos-band-wip, .hos-band-lang, .hos-band-guide, .hos-band-bell, .hos-band-door { clip-path: ' + back + '; }'), 'the door leans the same way: ' + back);
   // A top corner's column runs down from it, a bottom one's up, the first page nearest the corner.
   assert.match(css, /\.hos-col\[data-corner\^="top"\] \{ top: [^}]*\}/, 'down from a top corner');
   assert.match(css, /\.hos-col\[data-corner\^="bottom"\] \{ bottom: [^}]*flex-direction: column-reverse; \}/, 'up from a bottom one');
@@ -420,10 +420,11 @@ test('the bar goes on from Life with the clock, Back and Forward, then the bell,
   // 13.28: the operator, 2026-12-23: "add the language selector to the left of the WIP button ... Then to
   // the left of that the notifcation bell".
   const [sys] = made(shell, 'hos-corner').filter((c) => c.attrs['data-corner'] === 'top_right').map((c) => shell.appended.indexOf(c));
-  const [tabs, gap, bell, lang, wip] = ['hos-bar-tabs', 'hos-bar-gap', 'hos-band-bell', 'hos-band-lang', 'hos-band-wip'].map((c) => at(c)[0]);
-  assert.ok(at('hos-bar-forward')[0] < tabs && tabs < gap && gap < bell && bell < lang && lang < wip && wip < sys, 'the tabs, the free middle, the bell, the language button, WIP, System');
+  const [tabs, gap, bell, guide, lang, wip] = ['hos-bar-tabs', 'hos-bar-gap', 'hos-band-bell', 'hos-band-guide', 'hos-band-lang', 'hos-band-wip'].map((c) => at(c)[0]);
+  assert.ok(at('hos-bar-forward')[0] < tabs && tabs < gap && gap < bell && bell < guide && guide < lang && lang < wip && wip < sys, 'the tabs, the free middle, the bell, the Guide button, the language button, WIP, System');
   const said = (cls) => { const e = made(shell, cls)[0]; return [e.attrs['aria-label'], e.attrs['data-tip'], e.attrs['data-tip-desc']]; };
   assert.deepStrictEqual(said('hos-band-bell'), [t('notifications.channel'), t('notifications.channel'), t('notifications.bell_hint')], 'the bell by its name and its hint');
+  assert.deepStrictEqual(said('hos-band-guide'), [t('page_guide.button'), t('page_guide.button'), t('page_guide.button_none')], 'the Guide button, before the page\'s guide is read');
   assert.deepStrictEqual(said('hos-band-lang'), [t('nav.language'), t('nav.language'), t('nav.language_hint')], 'the language button too');
   assert.strictEqual(made(shell, 'hos-lang').filter((b) => shell.appended.indexOf(b) > tabs && shell.appended.indexOf(b) < sys).length, 0, 'once in the bar');
   assert.strictEqual(made(shell, 'hos-bar-menu').length, 0, 'no Menu button with the corners');

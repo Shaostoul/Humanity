@@ -115,6 +115,12 @@ impl Theme {
         [dark, below(dark)]
     }
 
+    /// Halfway between those two: the Guide button's, which stands between them (menu/guide_button.rs).
+    pub fn warning_between(&self) -> Color32 {
+        let [dark, deep] = self.warning_steps();
+        dark.lerp_to_gamma(deep, 0.5)
+    }
+
     /// The ink of an icon and a name at rest there: [`Self::realm_ink_on`], stepped back a quarter of the
     /// way into the ground, and no further than it still reads.
     pub fn realm_quiet_on(&self, fill: Color32) -> Color32 {

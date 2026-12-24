@@ -130,11 +130,11 @@ test('narrower, they are icons, then the strip under the bar, and the clock is n
   assert.deepEqual(how, ['names', 'icons', 'strip', 'strip']);
 });
 
-test('the bell, the language button and WIP, each a darker yellow than the next, the bell black with nothing new', { skip }, async () => {
+test('the bell, the Guide button, the language button and WIP, each a darker yellow than the next, the bell black with nothing new', { skip }, async () => {
   const { run } = await open('/notes', 1600);
   const d = await run(async () => {
     const seen = (e, part) => getComputedStyle(e, part).backgroundColor.match(/\d+/g).slice(0, 3).map(Number);
-    const all = () => ['bell', 'lang', 'wip'].map((k) => { const e = B.one('.hos-band-' + k); return Object.assign(B.at('.hos-band-' + k), { ground: seen(e, '::before'), edge: seen(e), waits: e.textContent.trim() }); });
+    const all = () => ['bell', 'guide', 'lang', 'wip'].map((k) => { const e = B.one('.hos-band-' + k); return Object.assign(B.at('.hos-band-' + k), { ground: seen(e, '::before'), edge: seen(e), waits: e.textContent.trim() }); });
     const none = all();
     window.dispatchEvent(new CustomEvent('hos-chat-counts', { detail: { unseen: 4, chats: 0 } }));
     const some = all(), chat = B.one('.hos-band-chat').textContent.trim();
@@ -144,9 +144,9 @@ test('the bell, the language button and WIP, each a darker yellow than the next,
     return { none, some, chat, list, names, shut: B.at('#hos-lang-list'), bg: getComputedStyle(document.body).getPropertyValue('--bg').trim() };
   });
   const light = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  for (const row of [d.none, d.some]) assert.ok(row[0].x < row[1].x && row[1].x < row[2].x && row[0].right > row[1].x, 'the bell, the language button, WIP, leaning into each other');
-  const [bell, lang, wip] = d.some;
-  assert.ok(light(bell.ground) < light(lang.ground) && light(lang.ground) < light(wip.ground), 'darker each time: ' + JSON.stringify([bell.ground, lang.ground, wip.ground]));
+  for (const row of [d.none, d.some]) assert.ok(row.every((e, i) => !i || (row[i - 1].x < e.x && row[i - 1].right > e.x)), 'the bell, the Guide button, the language button, WIP, leaning into each other');
+  const [bell, , lang] = d.some;
+  assert.ok(d.some.every((e, i) => !i || light(d.some[i - 1].ground) < light(e.ground)), 'darker each time: ' + JSON.stringify(d.some.map((e) => e.ground)));
   assert.ok(bell.ground[0] > bell.ground[2] + 40, 'the bell a yellow while a notice waits: ' + bell.ground);
   assert.deepEqual([bell.waits, d.none[0].waits, d.chat], ['4', '', ''], 'the number on the bell, and there alone');
   assert.ok(Math.max(...d.none[0].ground) <= 16, 'black with none: ' + d.none[0].ground);
