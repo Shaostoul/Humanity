@@ -64,8 +64,10 @@ fn remember_main_window(window: &winit::window::Window) {
 }
 
 /// The app's event loop, with the proxy [`wake`] uses and, on Windows, the hook that tells another
-/// program's close request from a person's (`note_message`).
+/// program's close request from a person's (`note_message`). The first thing an app with a window does, so
+/// the helper threads are made here, before anything else asks for a pool (humanity_core::cores).
 pub(crate) fn event_loop() -> EventLoop<()> {
+    humanity_core::cores::start();
     #[allow(unused_mut)]
     let mut builder = EventLoop::builder();
     #[cfg(windows)]
@@ -83,6 +85,7 @@ pub(crate) fn event_loop() -> EventLoop<()> {
 /// handed (src/android.rs), with the same wake-up proxy. No close hook on a phone.
 #[cfg(target_os = "android")]
 pub(crate) fn event_loop_android(app: winit::platform::android::activity::AndroidApp) -> EventLoop<()> {
+    humanity_core::cores::start();
     use winit::platform::android::EventLoopBuilderExtAndroid;
     let mut builder = EventLoop::builder();
     builder.with_android_app(app);
