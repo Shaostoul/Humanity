@@ -988,6 +988,8 @@ pub(crate) struct EngineState {
     /// The packs left where the player fell: this frame's body frames, the mesh and the
     /// materials they are drawn with (engine/death_pack.rs, 2026-10-04).
     pub(crate) death_packs: crate::engine::death_pack::PackEngine,
+    /// The key that puts a thing down, and what was put down last (engine/giving.rs, 2026-12-23).
+    pub(crate) giving: crate::engine::giving::Giving,
     /// Live screenshot command counter (v0.639): monotonic per session, names
     /// `debug/screenshot_N.png` so repeated requests never collide.
     pub(crate) screenshot_counter: u32,

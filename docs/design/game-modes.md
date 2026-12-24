@@ -348,19 +348,19 @@ A changed game could make goods up. It could not take yours. That ends when the 
 M4 needs walls that break,
 which is alien-invasions.md rung 7 and the ship's sealing ([ship-life-support.md](ship-life-support.md)).
 
-### 7.6 Giving (planned 2026-12-23, nothing built)
+### 7.6 Giving (dropping and picking up built 2026-12-23; the rest planned)
 
 > "let's make sure people can still give each other stuff freely."
 
 > "We could also allow dropping the weapon. In VR it's just handing over but, we need to appeal to controller and
 > keyboard/mouse players." (the operator, 2026-12-23)
 
-**Today nobody can hand another player a thing.** A trade does it, but only through the Market page. So there will be three
-ways that end in the same place, and in each the owner acts first. (J) marks a judgement.
+Until this day nobody could hand another player a thing except by a trade on the Market page. There will be three ways that
+end in the same place, and in each the owner acts first. The first is built. (J) marks a judgement.
 
 | Way | What the owner does | What the other does |
 |---|---|---|
-| **Drop it** | Holds one key (H) or one controller button for half a second (J), with the thing in their hand | Walks up and presses E |
+| **Drop it** (built) | Holds one key (H) for half a second (J), with the thing in their hand; or presses Drop at it on the backpack's page, for all of that stack | Walks up and presses E |
 | **Offer it** | Points at a person, presses E, chooses Give, then what and how many | Reads what it is and how worn, and says Take it or No thanks |
 | **Hand it over, in VR** | Holds it out, and lets go once the other has hold of it | Takes hold of it |
 
@@ -369,28 +369,51 @@ ways that end in the same place, and in each the owner acts first. (J) marks a j
   from somebody you have blocked.
 - **It works the same in Peaceful and in Combat,** and in your own world.
 
-**A dropped thing** lies half a metre ahead of you, where somebody can stand, and is drawn as itself. Whoever looks at it reads its
-name, how good it is and who dropped it.
+**A dropped thing** lies half a metre ahead of you on the same floor, this side of any wall. Whoever looks at it reads its name,
+how worn and how good it is, whether food has gone bad or soon will, and who put it down (no name if they have blocked that person). It is drawn as a small crate, sack or
+barrel, by what it is and how much of it there is, because the game has no models of single items yet.
 
 - **Anybody may take it,** also whoever dropped it. When two press at once, the first the server hears has it and the
   other is told.
-- **No slip of the finger.** The key has to be held, and a ring fills meanwhile. A line then says what you dropped. Pressed again
-  within a minute (J), it picks the thing up again, if nobody else has it and you are still near.
-- **What nobody picks up comes back.** After ten minutes (J) the crew tidy it away into its owner's home storage, with a word to
-  them. Somewhere with no crew, or while the owner is away, the server does the same, and gives it back the next time they are on.
-  Nothing is ever lost by dropping it.
-- **No heaps.** At most 20 of your things lie about at once, and 200 on a whole server (J). One more sends the oldest home.
-- **Cannot be dropped:** what is lent to you (7.7), and what is being used at that moment.
+- **No slip of the finger.** The key has to be held, and a ring fills meanwhile. A line then says what you dropped. Tapped
+  within a minute (J), the same key picks it up again, if nobody else has it and you are still near.
+- **What nobody picks up comes back.** After ten minutes (J) it is in its owner's home storage again, with a word to them; if they
+  are away, the next time they are on. In your own world only the time you play counts. Nothing is ever lost by dropping it.
+- **No heaps.** At most 20 of your things lie about at once, and 200 on a whole server (J). One more sends the oldest home. A server
+  takes 300 a day from one person (J).
+- **Picked up whole or not at all:** with no room for all of it, it stays where it is, and you are told.
+- **Cannot be dropped:** what you have promised in a trade, a look from the Wardrobe that is no thing, and later what is lent to you (7.7).
+- **On a planet** what you put down is your own world's, as everything there is until other players' ground is shared.
 
-**The server holds a dropped thing,** in a row of its own, so exactly one person can have it. It leaves your backpack when the server says
-that it has it, and it stays there until the game that takes it says that it has arrived. A line cut at any step neither loses nor
-doubles it. It costs a word of about 100 bytes to whoever is near, when it is dropped and when it is gone.
+**The server holds a dropped thing,** in a row of its own, so exactly one person can have it. Your game puts it aside, and saves it
+so, until the server says that it has it; when somebody picks it up, the row goes and a line on their own list comes in one step. Each game
+asks for its list when it joins, and does each line once.
+
+**The save is always ahead of the server.** Whenever something has left you or come to you, your game saves at the end of that
+frame (about 3 ms) and tells the server nothing until it has. And the server forgets a line that brought you something only
+once your game has said that it is saved. So a line cut at any step, or a game that crashed, neither loses nor doubles a thing.
+When an older save is put back by hand, the list puts it right as far as it goes: what you have put down since is taken out
+of the hand, the backpack or home storage.
+
+It costs a word of about 300 bytes to everybody in that world, when it is dropped and when it is gone. The server judges how far
+you are from a thing, not whether a wall is between (your game does), since anybody may take it anyway.
+
+**What is a thing stays in its world, and a look goes along** (the operator's rule of 2026-10-04: a server world starts everybody
+fresh, and only the look crosses). Until this rung the whole outfit crossed, so the hammer in your hand at home was in your hand on every
+server too, and could have been put down there again and again. Only what the Wardrobe has crosses now.
+
+**What the server writes down about people:** each person's own list (what they put down and picked up, and the day) for 14 days, or
+until their game has saved what came, which their data export shows and deleting their account erases. No line says who had the thing before or after, so nobody can read out of it who
+gives to whom.
+
+Code: `crates/humanity-systems/src/giving.rs` (the rules), `src/engine/giving.rs` (the key, the prompt, the lists),
+`src/relay/handlers/lying.rs` and `src/relay/storage/lying.rs` (the server). Checked against the code 2026-12-23.
 
 *What this first part cannot do:* the server does not hold backpacks yet. So a changed game could drop a thing it never had, as it can
 in a trade today. It makes goods up. It takes nobody's. Rung G5 ends that.
 
 **Controllers:** the game reads none yet ([input-and-key-bindings.md](input-and-key-bindings.md)). The key is a line in
-`data/keybinds.toml`, so the button is one more line there once it does. The times and counts above go into `data/world/giving.ron` (planned).
+`data/keybinds.toml`, so the button is one more line there once it does. The times and counts above are in `data/world/giving.ron`.
 
 ### 7.7 When somebody is down in a fight (planned 2026-12-23, nothing built)
 
@@ -420,13 +443,14 @@ the while, because it never left their own game.
 
 | # | What is built | How we know it works | Waits for |
 |---|---|---|---|
-| G1 | **Drop and pick up:** the key, the thing on the ground, the server's row, the crew who bring it back | One thing and two games: it is only ever in one of them. Both press at once, and one has it. The line is cut at every step, and it is neither lost nor doubled. Nobody comes, and it is back in storage | nothing |
+| G1 (built 2026-12-23) | **Drop and pick up:** the key, the thing on the ground, the server's row, and how it comes back | One thing and two games: it is only ever in one of them. Both press at once, and one has it. The line is cut at every step, and it is neither lost nor doubled. Nobody comes, and it is back in storage | nothing |
 | G2 | **Point and offer:** E on a person gives Give and Trade | An offer that is refused, or not answered, leaves everything as it was | G1's words |
 | G3 | **Lent in a fight** | The fight ends with the thing in the borrower's hand, on the ground, in a game that has left: each time the owner has it back | G1 |
 | G4 | **Hand it over in VR** | Two hands on one thing, and the first lets go | hands in VR ([vr-tracking.md](vr-tracking.md)) |
 | G5 | **The server keeps what people carry,** so nothing can be made up | A game offers what it never had, and is refused | [loadouts.md](loadouts.md) section 11 |
 
-G1 comes first: it is the smallest, it needs no page of its own, and G2 and G3 use what it builds.
+G1 came first: it is the smallest, it needs no page of its own, and G2 and G3 use what it built. Still open in it: crew who are
+seen carrying a forgotten thing away, and things drawn as themselves once items have models.
 
 ---
 

@@ -75,12 +75,12 @@ fn return_id(give_id: &str) -> String {
 }
 
 /// The player: the first entity with a backpack and player control (the one trades settle into).
-fn player(world: &hecs::World) -> Option<hecs::Entity> {
+pub(crate) fn player(world: &hecs::World) -> Option<hecs::Entity> {
     world.query::<(hecs::Entity, (&Inventory, &humanity_core::ecs::components::Controllable))>().iter().next().map(|(e, _)| e)
 }
 
 /// The player, with a TradeSettlements beside the backpack (made when missing).
-fn player_with_settlements(world: &mut hecs::World) -> Option<hecs::Entity> {
+pub(crate) fn player_with_settlements(world: &mut hecs::World) -> Option<hecs::Entity> {
     let p = player(world)?;
     if world.get::<&TradeSettlements>(p).is_err() {
         world.insert_one(p, TradeSettlements::default()).ok()?;

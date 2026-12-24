@@ -23,6 +23,11 @@ static ITEMS: LazyLock<ItemRegistry> = LazyLock::new(|| {
     })
 });
 
+/// Every item there is, for a server to look an id up in.
+pub(super) fn items() -> &'static ItemRegistry {
+    &ITEMS
+}
+
 /// One side's offer as it is kept, or why it cannot be offered, in words.
 pub fn checked(items: Vec<TradeItem>) -> Result<Vec<TradeItem>, String> {
     if items.len() > MOST_LINES {

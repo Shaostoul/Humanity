@@ -174,7 +174,17 @@ impl ItemProfiles {
 /// only, so an edit to either file changed nothing here until a rebuild, and
 /// the source stamp (BUG-133) could not see that the binary was behind.
 pub fn consume_kinds() -> &'static HashMap<String, bool> {
-    static KINDS: std::sync::OnceLock<HashMap<String, bool>> = std::sync::OnceLock::new();
+    &kinds().0
+}
+
+/// How long `item` keeps at room temperature, in game seconds, from the same two files; None when it is not food.
+pub fn keeps_s(item: &str) -> Option<f64> {
+    kinds().1.get(item).copied()
+}
+
+/// `consume_kinds` and `keeps_s` of every food.
+fn kinds() -> &'static (HashMap<String, bool>, HashMap<String, f64>) {
+    static KINDS: std::sync::OnceLock<(HashMap<String, bool>, HashMap<String, f64>)> = std::sync::OnceLock::new();
     KINDS.get_or_init(|| {
         let dir = humanity_core::storage::data_dir();
         let list = ItemProfiles::load(&dir);
@@ -182,15 +192,16 @@ pub fn consume_kinds() -> &'static HashMap<String, bool> {
             humanity_core::embedded_data::load_data_or_embedded(&dir, "food_system.ron", humanity_core::data_parse::parse_ron)
                 .map_err(|e| log::warn!("{e}; no item offers Eat or Drink"))
                 .ok();
-        let mut out = HashMap::new();
+        let (mut out, mut keeps) = (HashMap::new(), HashMap::new());
         if let Some(data) = data {
             for (item, profile) in &list.items {
                 if let Some(p) = data.nutrition_profiles.iter().find(|p| &p.id == profile) {
                     out.insert(item.clone(), p.category == "beverage");
+                    keeps.insert(item.clone(), f64::from(p.spoilage_rate_hours) * 3600.0);
                 }
             }
         }
-        out
+        (out, keeps)
     })
 }
 

@@ -1,0 +1,753 @@
+//! PUTTING A THING DOWN AND PICKING ONE UP, IN THE GAME (2026-12-23; docs/design/game-modes.md, section 7.6, rung G1). The
+//! operator, that day: "let's make sure people can still give each other stuff freely." And: "We could also allow dropping the
+//! weapon. In VR it's just handing over but, we need to appeal to controller and keyboard/mouse players."
+//!
+//! `humanity_systems::giving` has the rules and what lies about. Here a person meets it: the key that is held (`key`), the
+//! prompt at a thing in reach and the Use key there (`frame`, `activate`), the Drop button of the backpack's page
+//! (`GivingView::ask`), and how it is drawn (`push_render_objects`).
+//!
+//! IN A SERVER'S SHARED WORLD the server keeps it (src/relay/handlers/lying.rs) and a thing is in one place at a time, as with
+//! a give to the fleet (engine/fleet.rs):
+//!   1. HELD: it leaves the hand or the backpack and is kept in `TradeSettlements::drops_held`, saved with them, until the
+//!      server has answered. It is sent once to a connection, and again after the next welcome.
+//!   2. ANSWERED: a yes forgets it, a no puts it into the backpack.
+//!   3. PICKED UP: the server says who has it, and their game puts it into their backpack.
+//! Each of these is a line of the server's list for this person (`game_moves`), which the game asks for after a welcome and
+//! after a save was put back. A line the save does not know of is done then, once (`settle`).
+//!
+//! THE SAVE IS ALWAYS AHEAD OF THE SERVER, so that no cut line and no crash loses a thing or doubles it: whenever something
+//! has left or come, the game is saved at the end of that frame (`wants_save`, about 3 ms), and until it is, the server is told
+//! nothing. So it never knows of a thing that has gone from here while the save still has it; and it forgets a line that
+//! brought one only after the game has said that it is saved (`game_moves_had`).
+//!
+//! On a planet, and in a world of one's own, the thing is this world's alone.
+
+use glam::{DVec3, Quat, Vec3};
+use humanity_core::ecs::components::Outfit;
+use humanity_core::hot_reload::data_store::DataStore;
+use humanity_core::i18n;
+use humanity_core::input::bindings::{pretty_key_name, GameAction};
+use humanity_systems::death_pack::{Landing, PackPlace};
+use humanity_systems::giving::{self, Dropped, Goods, Lying, Rules, Way};
+use humanity_systems::inventory::placed::PlacedItem;
+use humanity_systems::inventory::{DropHeld, Inventory, ItemRegistry, TradeSettlements};
+use serde_json::{json, Value};
+
+use crate::engine::death_pack::BodyAt;
+use crate::engine::fleet::{home_id, player, player_with_settlements};
+use crate::engine::state::EngineState;
+use crate::engine::stock_piles;
+use crate::gui::{GuiState, ToastKind};
+use crate::renderer::RenderObject;
+
+/// The hands, the one a thing is put down from first.
+const HANDS: [&str; 2] = ["grip_r", "grip_l"];
+/// How far from a wall the middle of a thing is put down, metres.
+const FROM_WALL_M: f32 = 0.2;
+/// A floor further than this over or under one's own is another one, metres: then it goes at their feet.
+const STEP_M: f32 = 0.5;
+/// One is this far over its floor at the most, or it is in the air and nothing is put down there, metres.
+const STANDS_M: f32 = 1.5;
+/// A small thing is drawn as this share of a store's crate at the least, so that it is found again.
+const SMALLEST: f32 = 0.3;
+/// Food that has had more than this share of its time does not keep for long.
+const NOT_LONG: f64 = 0.7;
+/// Seconds between two things sent to a server: more than it asks for between two of one person's.
+const SPACING_S: f64 = 0.3;
+/// Seconds until a save that failed is tried again.
+const SAVE_AGAIN_S: f64 = 10.0;
+
+/// What the engine keeps for it (`EngineState::giving`).
+#[derive(Default)]
+pub(crate) struct Giving {
+    /// Is the key down (engine/frame_keys.rs)?
+    pub(crate) key_down: bool,
+    press: Press,
+    /// What this person put down last, and when (`FrameClock::elapsed_s`, as every time here).
+    last: Option<(Last, f64)>,
+    /// Sent on this connection, by their ids, and when the last one was.
+    sent: Vec<String>,
+    sent_at: Option<f64>,
+    /// The home whose list the server was asked for on this connection.
+    asked_for: Option<String>,
+    /// Something has left or come since the game was last saved, and the server is told nothing until it is.
+    unsaved: bool,
+    /// It could not be saved: not again before then.
+    save_after: f64,
+    /// The lines that brought something here, for the server to hear once that is saved.
+    had: Vec<String>,
+}
+
+impl Giving {
+    /// The window has lost the keyboard: whatever the key was about to do, it does not.
+    pub(crate) fn lose_key(&mut self) {
+        (self.key_down, self.press) = (false, Press::Up);
+    }
+
+    /// Is the game to be saved now, for the server to be told of what has left and come?
+    pub(crate) fn wants_save(&self, now: f64) -> bool {
+        self.unsaved && now >= self.save_after
+    }
+
+    /// The game has been saved, or could not be.
+    pub(crate) fn on_saved(&mut self, saved: bool, now: f64) {
+        self.unsaved &= !saved;
+        self.save_after = if saved { 0.0 } else { now + SAVE_AGAIN_S };
+    }
+
+    /// The next word to `server` about the home `home`, if it is time for one, and none while anything here is not saved: ask
+    /// for its list, once after a welcome or a save that was put back; say what of it is saved; and put down what is held.
+    fn next_word(&mut self, ts: &mut TradeSettlements, home: &str, server: &str, now: f64) -> Option<Value> {
+        if self.unsaved {
+            return None;
+        }
+        if std::mem::take(&mut ts.drops_recheck) || self.asked_for.as_deref() != Some(home) {
+            self.asked_for = Some(home.to_string());
+            return Some(json!({ "type": "game_moves_request", "home": home }));
+        }
+        if self.sent_at.is_some_and(|t| now - t < SPACING_S) {
+            return None;
+        }
+        let word = if self.had.is_empty() {
+            let h = ts.drops_held.iter().find(|h| h.server == server && !self.sent.contains(&h.id))?;
+            self.sent.push(h.id.clone());
+            json!({ "type": "game_put_down", "id": h.id, "home": home, "goods": h.goods, "at": h.at })
+        } else {
+            json!({ "type": "game_moves_had", "home": home, "ids": std::mem::take(&mut self.had) })
+        };
+        self.sent_at = Some(now);
+        Some(word)
+    }
+}
+
+/// The key that puts down what is in the hand.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+enum Press {
+    #[default]
+    Up,
+    Since(f64),
+    /// Held for long enough, and it has done what it does.
+    Done,
+}
+
+/// What the key does now.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Does {
+    Nothing,
+    /// It is held, and this far, 0 to 1.
+    Fills(f32),
+    PutDown,
+    PickUpAgain,
+}
+
+impl Press {
+    /// The key is `down` or not, now; `can` says whether there is anything it can do here.
+    fn next(self, down: bool, can: bool, now: f64, hold_s: f32) -> (Press, Does) {
+        match self {
+            _ if !can => (if down { Press::Done } else { Press::Up }, Does::Nothing),
+            Press::Since(_) if !down => (Press::Up, Does::PickUpAgain),
+            _ if !down => (Press::Up, Does::Nothing),
+            Press::Done => (Press::Done, Does::Nothing),
+            Press::Up => (Press::Since(now), Does::Fills(0.0)),
+            Press::Since(t) => match (now - t) as f32 {
+                s if s >= hold_s => (Press::Done, Does::PutDown),
+                s => (self, Does::Fills(s / hold_s)),
+            },
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum Last {
+    Own(hecs::Entity),
+    Shared(String),
+}
+
+fn rules(state: &EngineState) -> Rules {
+    state.data_store.get::<Rules>(giving::FILE).cloned().unwrap_or_default()
+}
+
+fn items_of(data: &DataStore) -> Option<&ItemRegistry> {
+    data.get::<ItemRegistry>("item_registry")
+}
+
+fn items(state: &EngineState) -> Option<&ItemRegistry> {
+    items_of(&state.data_store)
+}
+
+/// "3 Rope", in this game's own words for it.
+fn words(items: Option<&ItemRegistry>, g: &Goods) -> String {
+    let name = items.and_then(|r| r.items.get(&g.item)).map_or(g.item.as_str(), |d| d.name.as_str());
+    humanity_core::amount::named(&g.item, g.qty, name)
+}
+
+fn toast(state: &mut EngineState, words: String, kind: ToastKind) {
+    state.gui_state.shell.pending_toasts.push((words, kind));
+}
+
+/// The key that puts a thing down and the Use key, as this person has them.
+fn key_name(state: &EngineState, a: GameAction) -> String {
+    pretty_key_name(state.gui_state.prefs.keybinds.pair(a).0)
+}
+
+/// Do others see what is put down here: is this person aboard, in a server's shared world?
+fn shared_here(state: &EngineState) -> bool {
+    state.game_joined && state.game_welcomed && !state.gui_state.world_people.copresence_solo && state.aboard_station
+}
+
+/// Is this person about in the world, on their feet, with their hands their own?
+fn about(state: &EngineState) -> bool {
+    let g = &state.gui_state;
+    state.world_loaded && state.camera.mode.walks_body() && !g.build.showroom_active && !g.build.construction_active && g.world.player_death_cause.is_none() && state.driving_vehicle.is_none()
+}
+
+/// Once a frame: the prompt at a thing in reach, the key, what the backpack's page asks for, and a server's part.
+pub(crate) fn frame(state: &mut EngineState) {
+    let now = state.clock.elapsed_s;
+    with_server(state, now);
+    let prompt = target(state).map(|(e, _)| prompt(state, e)).unwrap_or_default();
+    state.gui_state.world.giving.prompt = prompt;
+    key(state, now);
+    if let Some(goods) = state.gui_state.world.giving.ask.take() {
+        let_go(state, Some(goods), now);
+    }
+}
+
+/// Hold it, and what is in the hand is put down; tap it, and what was put down last is picked up again.
+fn key(state: &mut EngineState, now: f64) {
+    let hold = rules(state).hold_s;
+    let can = about(state) && state.gui_state.shell.active_page == crate::gui::GuiPage::None && !state.gui_state.in_world_modal_open();
+    let (press, does) = state.giving.press.next(state.giving.key_down, can, now, hold);
+    state.giving.press = press;
+    state.gui_state.world.giving.held = None;
+    match does {
+        Does::Nothing => {}
+        Does::Fills(share) => state.gui_state.world.giving.held = Some(share),
+        Does::PutDown => let_go(state, None, now),
+        Does::PickUpAgain => again(state, now),
+    }
+}
+
+/// Put down `picked` from the backpack, or else what is in the hand, and say so.
+fn let_go(state: &mut EngineState, picked: Option<Goods>, now: f64) {
+    if !about(state) {
+        return toast(state, i18n::t("giving.not_here").to_string(), ToastKind::Info);
+    }
+    let Some(place) = spot(state, &rules(state)) else { return toast(state, i18n::t("giving.no_floor").to_string(), ToastKind::Info) };
+    let goods = match picked {
+        Some(g) => match out_of_pack(&mut state.game_world.world, &state.gui_state, g) {
+            Some(g) => g,
+            None => return toast(state, i18n::t("giving.not_free").to_string(), ToastKind::Info),
+        },
+        None => match out_of_hand(&mut state.game_world.world, items_of(&state.data_store)) {
+            Some((g, outfit)) => {
+                state.gui_state.player.outfit = outfit;
+                g
+            }
+            None => {
+                let key = key_name(state, GameAction::Inventory);
+                return toast(state, i18n::tf("giving.hand_empty", &[("key", &key)]), ToastKind::Info);
+            }
+        },
+    };
+    let what = words(items(state), &goods);
+    let seen = shared_here(state);
+    if let (true, PackPlace::Aboard { at }) = (seen, &place) {
+        let held = DropHeld { id: format!("{:016x}", rand::random::<u64>()), server: this_server(state), goods, at: *at };
+        let world = &mut state.game_world.world;
+        if let Some(mut ts) = player_with_settlements(world).and_then(|p| world.get::<&mut TradeSettlements>(p).ok()) {
+            ts.drops_held.push(held);
+        }
+        state.giving.unsaved = true;
+    } else {
+        let rules = rules(state);
+        let (e, over) = giving::put_down(&mut state.game_world.world, goods, place, &rules);
+        for g in over {
+            to_storage(&mut state.gui_state, items_of(&state.data_store), &g);
+        }
+        state.giving.last = Some((Last::Own(e), now));
+    }
+    state.pending_sfx.push(("sfx.inventory_drop", "audio/ui/inventory_drop.ogg"));
+    let key = key_name(state, GameAction::DropThing);
+    let said = i18n::tf(if seen { "giving.down_shared" } else { "giving.down" }, &[("items", &what), ("key", &key)]);
+    toast(state, said, ToastKind::Info);
+}
+
+/// Take what is in the hand out of it: that, and what the person wears then.
+fn out_of_hand(world: &mut hecs::World, items: Option<&ItemRegistry>) -> Option<(Goods, Outfit)> {
+    let p = player(world)?;
+    let known = items?;
+    let mut outfit = world.get::<&mut Outfit>(p).ok()?;
+    let slot = HANDS.into_iter().find(|h| outfit.equipped.get(*h).is_some_and(|id| known.items.contains_key(id)))?;
+    let (item, wear, quality) = outfit.take_off(slot)?;
+    Some((Goods { item, qty: 1, wear, quality, age_s: 0.0 }, (*outfit).clone()))
+}
+
+/// Take `picked` out of the backpack, if all of it is there and none of it is promised to somebody else.
+fn out_of_pack(world: &mut hecs::World, gs: &GuiState, picked: Goods) -> Option<Goods> {
+    let p = player_with_settlements(world)?;
+    let promised = crate::gui::pages::market_trades::promised_to_trades(gs, &picked.item);
+    let leaving = |ops: &[humanity_systems::inventory::TransferOp]| ops.iter().filter(|o| !o.add && o.item_id == picked.item).map(|o| o.qty).sum::<u32>();
+    let mut q = world.query_one::<(&mut Inventory, &TradeSettlements)>(p);
+    let (pack, ts) = q.get().ok()?;
+    let queued: u32 = ts.pending.iter().map(|(_, m)| leaving(m)).sum::<u32>() + leaving(&gs.acting.pending_inventory_transfers);
+    if picked.qty == 0 || pack.count_item(&picked.item).saturating_sub(promised + queued) < picked.qty {
+        return None;
+    }
+    let (_, age_s) = pack.remove_worn_aged(&picked.item, picked.qty, picked.wear, picked.quality);
+    Some(Goods { age_s, ..picked })
+}
+
+/// Where a thing goes that is put down now: a little ahead, on this side of any wall, on the floor one stands on.
+fn spot(state: &EngineState, rules: &Rules) -> Option<PackPlace> {
+    let (eye, look) = (state.camera.position, state.camera.forward());
+    if state.aboard_station {
+        let ahead = Vec3::new(look.x, 0.0, look.z).normalize_or_zero() * rules.ahead_m;
+        let there = humanity_ship::wall_collision::resolve(eye, eye + ahead, FROM_WALL_M, &state.wall_colliders, &state.shut_doors);
+        let floor = |at| crate::engine::home_plot::floor_for_placement(state, at);
+        let mine = floor(eye).filter(|y| (eye.y - state.controller.eye_height() - y).abs() <= STANDS_M)?;
+        let (at, y) = floor(there).filter(|y| (y - mine).abs() <= STEP_M).map_or((eye, mine), |y| (there, y));
+        return Some(PackPlace::Aboard { at: state.home_frame().to_home(Vec3::new(at.x, y, at.z)).to_array() });
+    }
+    // On a planet: the ground under a point that far ahead, as for a pack left where one fell.
+    let body = state.frame_lock_body.as_deref()?;
+    let up = state.frame_lock_anchor.normalize_or_zero();
+    let to = render_rot(state).inverse() * look.as_dvec3();
+    let ahead = (to - up * to.dot(up)).normalize_or_zero() * f64::from(rules.ahead_m);
+    let site = crate::engine::death_pack::FallSite {
+        lock_body: Some(body),
+        lock_anchor: state.frame_lock_anchor + ahead,
+        ground: Some(crate::engine::planet_build::GroundSources {
+            defs: &state.planet_defs,
+            heightmaps: &state.planet_heightmaps,
+            tiles: &state.terrain_tiles,
+            ocean: state.ocean_mask.as_ref(),
+            chunk_states: &state.planet_chunk_states,
+        }),
+        feet: Vec3::ZERO,
+        eye_height: state.controller.eye_height(),
+        floor_under: 0.0,
+    };
+    crate::engine::death_pack::spot_for_death(&site, &state.gui_state).filter(|s| s.landing == Landing::WhereYouFell).map(|s| s.place)
+}
+
+/// The turn of the ground's frame as it is drawn.
+fn render_rot(state: &EngineState) -> glam::DQuat {
+    use crate::engine::planet_build as pb;
+    pb::body_render_rot(state.station_ride, state.station_world_rot, pb::frame_body_rot(state))
+}
+
+/// How one is drawn: which of the stores' boxes, and how large, by what it holds.
+fn look_of(items: Option<&ItemRegistry>, g: &Goods) -> (usize, Vec3) {
+    let kind = stock_piles::kind_for_class(items.map_or("", |r| r.class_for(&g.item)));
+    let whole = [stock_piles::CRATE_SIZE, stock_piles::SACK_SIZE, stock_piles::BARREL_SIZE][kind];
+    let litres = items.map_or(0.0, |r| r.volume_for(&g.item)) * g.qty as f32;
+    (kind, whole * (litres / stock_piles::UNIT_VOLUME_L[kind]).cbrt().clamp(SMALLEST, 1.0))
+}
+
+/// The thing in reach that is faced, and how far it is. None while the Use key belongs to something else, as for a pack left
+/// behind, which comes before it.
+fn target(state: &EngineState) -> Option<(hecs::Entity, f64)> {
+    if crate::engine::death_pack::e_is_taken(state) || !state.gui_state.world.death_pack.prompt.is_empty() {
+        return None;
+    }
+    let rules = rules(state);
+    let eye = crate::engine::ipc::camera_home_position(state.camera.position, state.home_frame());
+    let walls = crate::engine::built_uses::reach_blockers(state, true);
+    let mut best: Option<(hecs::Entity, f64)> = None;
+    for (e, d) in state.game_world.world.query::<(hecs::Entity, &Dropped)>().iter() {
+        let half = look_of(items(state), &d.goods).1.y * 0.5;
+        let Some(m) = crate::engine::death_pack::in_reach(state, &d.place, f64::from(half), rules.reach_m, rules.facing_cos) else { continue };
+        let behind = matches!(&d.place, PackPlace::Aboard { at } if walls.blocked(eye, Vec3::from_array(*at) + Vec3::Y * half));
+        if !behind && best.is_none_or(|b| m < b.1) {
+            best = Some((e, m));
+        }
+    }
+    best
+}
+
+/// The words for food that is no longer fresh.
+fn how_old(g: &Goods) -> Option<&'static str> {
+    let share = g.age_s / humanity_systems::food::keeps_s(&g.item)?;
+    (share > NOT_LONG).then_some(if share >= 1.0 { "giving.gone_bad" } else { "giving.not_long" })
+}
+
+/// What the Use key does at `e`, what it is, how it is, and whose it was.
+fn prompt(state: &EngineState, e: hecs::Entity) -> String {
+    let Ok(d) = state.game_world.world.get::<&Dropped>(e) else { return String::new() };
+    let mut what = words(items(state), &d.goods);
+    let how = crate::gui::pages::market_trades::how_it_is(&state.gui_state, &d.goods.item, d.goods.wear, d.goods.quality);
+    let how: Vec<&str> = how.as_deref().into_iter().chain(how_old(&d.goods).map(|k| i18n::t(k))).collect();
+    if !how.is_empty() {
+        what = i18n::tf("giving.how_it_is", &[("items", &what), ("state", &how.join(i18n::t("common.list_separator")))]);
+    }
+    let mine = |key: &str| key == state.gui_state.profile.profile_public_key;
+    // Somebody this person has blocked has no name here.
+    let by = d.shared.as_ref().filter(|s| !mine(&s.by_key) && !crate::engine::block::is_blocked(&state.gui_state, &s.by_key));
+    let key = key_name(state, GameAction::Interact);
+    match by {
+        Some(s) => i18n::tf("giving.pick_up_from", &[("key", &key), ("items", &what), ("name", &s.by)]),
+        None => i18n::tf("giving.pick_up", &[("key", &key), ("items", &what)]),
+    }
+}
+
+/// The Use key at a thing in reach. False when there is none, so that the key goes on to the next.
+pub(crate) fn activate(state: &mut EngineState) -> bool {
+    if state.gui_state.world.giving.prompt.is_empty() {
+        return false;
+    }
+    let Some((e, _)) = target(state) else { return false };
+    pick_up(state, e);
+    true
+}
+
+/// Pick up again what was put down last, if that was a moment ago, nobody has it and it is still in reach.
+fn again(state: &mut EngineState, now: f64) {
+    let rules = rules(state);
+    let Some((last, _)) = state.giving.last.clone().filter(|(_, t)| now - *t <= rules.again_s) else { return };
+    let found = {
+        let world = &state.game_world.world;
+        let is_it = |e: hecs::Entity, d: &Dropped| match &last {
+            Last::Own(o) => *o == e && d.shared.is_none(),
+            Last::Shared(id) => d.shared.as_ref().is_some_and(|s| s.id == *id),
+        };
+        let found = world.query::<(hecs::Entity, &Dropped)>().iter().find(|(e, d)| is_it(*e, d)).map(|(e, d)| (e, d.place.clone()));
+        // Whichever way they look.
+        found.filter(|(_, at)| crate::engine::death_pack::in_reach(state, at, 0.0, rules.reach_m, -1.0).is_some()).map(|(e, _)| e)
+    };
+    if let Some(e) = found {
+        pick_up(state, e);
+    }
+}
+
+/// What came of reaching for a thing.
+#[derive(Debug, PartialEq)]
+enum Reached {
+    /// It is in the backpack.
+    Got(Goods),
+    NoRoom(Goods),
+    /// A server keeps it: ask that for `id`, for the home `home`.
+    Ask { id: String, home: String },
+    /// It is not there, or has been asked for.
+    Nothing,
+}
+
+/// Reach for `e`: all of it or none. One that a server keeps is asked for once.
+fn reach_for(world: &mut hecs::World, items: Option<&ItemRegistry>, e: hecs::Entity) -> Reached {
+    let Some((p, d)) = player(world).zip(world.get::<&Dropped>(e).ok().map(|d| (*d).clone())) else { return Reached::Nothing };
+    if !world.get::<&Inventory>(p).is_ok_and(|pack| d.goods.fit(&pack, items)) {
+        return Reached::NoRoom(d.goods);
+    }
+    match (d.shared, home_id(world)) {
+        (None, _) => {
+            giving::take(world, e);
+            if let Ok(mut pack) = world.get::<&mut Inventory>(p) {
+                d.goods.put_in(&mut pack, items);
+            }
+            Reached::Got(d.goods)
+        }
+        (Some(s), Some(home)) if !s.asked => {
+            if let Some(s) = world.get::<&mut Dropped>(e).ok().as_mut().and_then(|d| d.shared.as_mut()) {
+                s.asked = true;
+            }
+            Reached::Ask { id: s.id, home }
+        }
+        _ => Reached::Nothing,
+    }
+}
+
+/// Pick up all of `e`, or say that there is no room.
+fn pick_up(state: &mut EngineState, e: hecs::Entity) {
+    match reach_for(&mut state.game_world.world, items_of(&state.data_store), e) {
+        Reached::Got(g) => {
+            state.giving.last = None;
+            let what = words(items(state), &g);
+            got(state, &what);
+        }
+        Reached::NoRoom(g) => {
+            let what = words(items(state), &g);
+            toast(state, i18n::tf("giving.no_room", &[("items", &what)]), ToastKind::Info);
+        }
+        Reached::Ask { id, home } => send(state, json!({ "type": "game_pick_up", "id": id, "home": home })),
+        Reached::Nothing => {}
+    }
+}
+
+fn got(state: &mut EngineState, what: &str) {
+    state.pending_sfx.push(("sfx.inventory_pickup", "audio/ui/inventory_pickup.ogg"));
+    toast(state, i18n::tf("giving.got", &[("items", &what)]), ToastKind::Info);
+}
+
+fn send(state: &EngineState, msg: Value) {
+    if let Some(ws) = state.gui_state.chat.ws_client.as_ref() {
+        ws.send(&msg.to_string());
+    }
+}
+
+/// File `g` in home storage.
+fn to_storage(gui: &mut GuiState, items: Option<&ItemRegistry>, g: &Goods) {
+    let name = items.and_then(|r| r.items.get(&g.item)).map_or_else(|| g.item.clone(), |d| d.name.clone());
+    let from = PlacedItem { key: g.item.clone(), name: name.clone(), qty: g.qty, container: stock_piles::home_store(gui), wear: g.wear, quality: g.quality, age_s: g.age_s };
+    crate::gui::return_to_storage(&mut gui.build.placed_items, &g.item, g.qty, Some(&from), &name);
+}
+
+/// Take `n` of `item` out of home storage; how many were not there.
+fn out_of_storage(gui: &mut GuiState, item: &str, mut n: u32) -> u32 {
+    let placed = &mut gui.build.placed_items;
+    for p in placed.iter_mut().filter(|p| p.key == item) {
+        let takes = p.qty.min(n);
+        (p.qty, n) = (p.qty - takes, n - takes);
+    }
+    placed.retain(|p| p.qty > 0 || p.key != item);
+    n
+}
+
+/// `g` goes into `pack`, and what has no room there into home storage, as it is, with a word about it.
+fn receive(pack: &mut Inventory, gui: &mut GuiState, items: Option<&ItemRegistry>, g: &Goods) {
+    let qty = g.put_in(pack, items);
+    if qty > 0 {
+        let over = Goods { qty, ..g.clone() };
+        to_storage(gui, items, &over);
+        gui.world_notice(i18n::tf("giving.over", &[("items", &words(items, &over))]));
+    }
+}
+
+/// After the systems' tick, in the world and alive: what has lain about too long in a world of one's own is brought home.
+pub(crate) fn after_tick(world: &mut hecs::World, data: &DataStore, gui: &mut GuiState, world_loaded: bool, dt: f32) {
+    if !world_loaded || gui.world.player_death_cause.is_some() {
+        return;
+    }
+    let shipped = Rules::default();
+    let late = giving::too_long(world, f64::from(dt), data.get::<Rules>(giving::FILE).unwrap_or(&shipped));
+    for g in late {
+        brought_home(gui, items_of(data), &g);
+    }
+}
+
+/// It is in home storage now, with a word about it.
+fn brought_home(gui: &mut GuiState, items: Option<&ItemRegistry>, g: &Goods) {
+    to_storage(gui, items, g);
+    gui.world_notice(i18n::tf("giving.brought_home", &[("items", &words(items, g))]));
+}
+
+// ── In a server's shared world ───────────────────────────────────────────────────────────────────
+
+/// A line of the server's list for this person.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+pub(crate) struct Line {
+    pub id: String,
+    pub way: Way,
+    pub goods: Goods,
+    /// The server knows that what it brought is saved here.
+    #[serde(default)]
+    pub had: bool,
+}
+
+/// The server this game talks to, as it is written beside what is held for it.
+fn this_server(state: &EngineState) -> String {
+    crate::gui::pages::chat::norm_server_url(&state.gui_state.chat.connected_server_url)
+}
+
+/// The id a line is settled under, beside the backpack.
+fn settled_as(l: &Line) -> String {
+    let what = match l.way {
+        Way::Down => "put-down",
+        Way::Up => "picked-up",
+        Way::Home => "brought-home",
+    };
+    format!("{what}:{}", l.id)
+}
+
+/// A server's `game_*` message about it; true when it was one (net_route.rs).
+pub(crate) fn on_game_message(state: &mut EngineState, v: &Value, in_shared_world: bool) -> bool {
+    match v.get("type").and_then(|t| t.as_str()) {
+        Some("game_moves") => match serde_json::from_value::<Vec<Line>>(v["moves"].clone()) {
+            Ok(moves) => {
+                let came = settle(&mut state.game_world.world, &mut state.gui_state, items_of(&state.data_store), v["home"].as_str().unwrap_or(""), moves);
+                state.giving.unsaved |= came.changed;
+                state.giving.had.extend(came.had);
+                for g in came.up {
+                    let what = words(items(state), &g);
+                    got(state, &what);
+                }
+            }
+            Err(e) => log::warn!("Things put down: the server's list could not be read: {e}"),
+        },
+        Some("game_lying") => {
+            if in_shared_world {
+                let gone: Vec<String> = serde_json::from_value(v["gone"].clone()).unwrap_or_default();
+                giving::hide(&mut state.game_world.world, &gone);
+                let things: Vec<Lying> = serde_json::from_value(v["things"].clone()).unwrap_or_default();
+                if let Some(mine) = things.iter().find(|t| t.by_key == state.gui_state.profile.profile_public_key) {
+                    state.giving.last = Some((Last::Shared(mine.id.clone()), state.clock.elapsed_s));
+                }
+                giving::show(&mut state.game_world.world, things, false);
+            }
+        }
+        Some("game_giving_refused") => {
+            let (id, why) = (v["id"].as_str().unwrap_or(""), v["why"].as_str().unwrap_or(""));
+            if let Some((g, was_held)) = refused(&mut state.game_world.world, &mut state.gui_state, items_of(&state.data_store), &mut state.giving.sent, id, why) {
+                let what = words(items(state), &g);
+                let why = match why {
+                    "gone" => i18n::t("giving.why_gone"),
+                    "too_far" => i18n::t("giving.why_too_far"),
+                    "too_many" => i18n::t("giving.why_too_many"),
+                    _ => i18n::t("giving.why_not_kept"),
+                };
+                let said = i18n::tf(if was_held { "giving.not_down" } else { "giving.not_up" }, &[("items", &what), ("why", &why)]);
+                toast(state, said, ToastKind::Info);
+            }
+        }
+        _ => return false,
+    }
+    true
+}
+
+/// The server said no to `id`: what that was, and whether it was to be put down, if there is something to say of it. One that
+/// was to be put down goes into the backpack, and one that was reached for can be reached for again.
+pub(crate) fn refused(world: &mut hecs::World, gui: &mut GuiState, items: Option<&ItemRegistry>, sent: &mut Vec<String>, id: &str, why: &str) -> Option<(Goods, bool)> {
+    let soon = why == "too_soon";
+    let p = player_with_settlements(world)?;
+    if let Ok((pack, ts)) = world.query_one_mut::<(&mut Inventory, &mut TradeSettlements)>(p) {
+        if let Some(i) = ts.drops_held.iter().position(|h| h.id == id) {
+            if soon {
+                sent.retain(|s| s != id);
+                return None;
+            }
+            let h = ts.drops_held.remove(i);
+            receive(pack, gui, items, &h.goods);
+            return Some((h.goods, true));
+        }
+    }
+    let mut reached = world.query::<&mut Dropped>();
+    let d = reached.iter().find(|d| d.shared.as_ref().is_some_and(|s| s.id == id))?;
+    d.shared.as_mut()?.asked = false;
+    (!soon).then(|| (d.goods.clone(), false))
+}
+
+/// What a list brought.
+#[derive(Debug, Default, PartialEq)]
+pub(crate) struct Came {
+    /// What was picked up.
+    pub up: Vec<Goods>,
+    /// Did anything here change?
+    pub changed: bool,
+    /// The lines that brought something, of which the server does not know yet that it is here.
+    pub had: Vec<String>,
+}
+
+/// Do what `moves` say and this save does not know of yet, each once and in their order: what was picked up goes into the
+/// backpack, what was brought home into home storage. Nothing when they are another home's.
+pub(crate) fn settle(world: &mut hecs::World, gui: &mut GuiState, items: Option<&ItemRegistry>, home: &str, moves: Vec<Line>) -> Came {
+    let mut came = Came::default();
+    let Some(p) = player_with_settlements(world) else { return came };
+    let Ok((pack, ts, mut outfit)) = world.query_one_mut::<(&mut Inventory, &mut TradeSettlements, Option<&mut Outfit>)>(p) else { return came };
+    if home.is_empty() || ts.home_id != home {
+        return came;
+    }
+    for l in moves {
+        if l.way != Way::Down && !l.had {
+            came.had.push(l.id.clone());
+        }
+        if !ts.settled.insert(settled_as(&l)) {
+            continue;
+        }
+        came.changed = true;
+        let g = l.goods;
+        match l.way {
+            Way::Up => {
+                receive(pack, gui, items, &g);
+                came.up.push(g);
+            }
+            Way::Home => brought_home(gui, items, &g),
+            Way::Down => match ts.drops_held.iter().position(|h| h.id == l.id) {
+                Some(i) => {
+                    ts.drops_held.remove(i);
+                }
+                // An older save was put back, from before it was put down.
+                None => gone_from_here(pack, outfit.as_deref_mut(), gui, &g),
+            },
+        }
+    }
+    came
+}
+
+/// `g` is somebody else's by now and this save still has it: in the hand, the backpack or home storage.
+fn gone_from_here(pack: &mut Inventory, outfit: Option<&mut Outfit>, gui: &mut GuiState, g: &Goods) {
+    let mut left = g.qty;
+    if let Some(o) = outfit {
+        let held = |o: &Outfit, h: &str| o.equipped.get(h) == Some(&g.item);
+        let the_one = HANDS.into_iter().find(|h| held(o, h) && o.worn.get(*h).copied().unwrap_or_default() == (g.wear, g.quality));
+        let hand = the_one.or_else(|| HANDS.into_iter().find(|h| held(o, h) && pack.count_item(&g.item) < left));
+        if let Some(hand) = hand {
+            o.take_off(hand);
+            left -= 1;
+            gui.player.outfit = o.clone();
+        }
+    }
+    let (left, _) = pack.remove_worn_aged(&g.item, left, g.wear, g.quality);
+    let left = out_of_storage(gui, &g.item, left);
+    if left > 0 {
+        log::warn!("Things put down: {left} x {} of an older save were not found here", g.item);
+    }
+}
+
+/// A welcome to a shared world: all that lies there, and everything held for this server is sent again.
+pub(crate) fn on_welcome(state: &mut EngineState, v: &Value) {
+    giving::show(&mut state.game_world.world, serde_json::from_value(v["lying"].clone()).unwrap_or_default(), true);
+    state.giving.sent.clear();
+    state.giving.had.clear();
+    state.giving.asked_for = None;
+}
+
+/// While in the shared world: tell the server what there is to tell it (`Giving::next_word`).
+fn with_server(state: &mut EngineState, now: f64) {
+    if !state.game_welcomed {
+        return;
+    }
+    let world = &mut state.game_world.world;
+    let Some(p) = player_with_settlements(world) else { return };
+    // The home's own id is made here for a new home, and the server's list goes by it.
+    state.giving.unsaved |= world.get::<&TradeSettlements>(p).is_ok_and(|ts| ts.home_id.is_empty());
+    let Some(home) = home_id(world) else { return };
+    let server = this_server(state);
+    let word = state.game_world.world.get::<&mut TradeSettlements>(p).ok().and_then(|mut ts| state.giving.next_word(&mut ts, &home, &server, now));
+    if let Some(word) = word {
+        send(state, word);
+    }
+}
+
+// ── Drawn ────────────────────────────────────────────────────────────────────────────────────────
+
+/// Does something lie on `body`? Its frame is then kept for drawing it (`death_pack::note_body`).
+pub(crate) fn lies_on(world: &hecs::World, body: &str) -> bool {
+    world.query::<&Dropped>().iter().any(|d| matches!(&d.place, PackPlace::Ground { body: b, .. } if b == body))
+}
+
+/// Draw them, as the stores draw what they hold (engine/stock_piles.rs), each as large as what is in it: aboard into the
+/// home's list, on a planet into the celestial one at this frame's `frames`.
+pub(crate) fn push_render_objects(state: &mut EngineState, frames: &[BodyAt], home: &mut Vec<RenderObject>, celestial: &mut Vec<RenderObject>) {
+    if state.game_world.world.query::<&Dropped>().iter().next().is_none() {
+        return;
+    }
+    let ([unit_box, unit_barrel], [wood, _, _, burlap, cask, _]) = stock_piles::kit(state);
+    let known = items(state);
+    for d in state.game_world.world.query::<&Dropped>().iter() {
+        let (kind, scale) = look_of(known, &d.goods);
+        let (position, rotation, list) = match &d.place {
+            PackPlace::Aboard { at } => (Vec3::from_array(*at), Quat::IDENTITY, &mut *home),
+            PackPlace::Ground { body, at } => {
+                let Some((_, off, rot)) = frames.iter().find(|f| f.0 == *body) else { continue };
+                let at = DVec3::from_array(*at);
+                let up = (*rot * at.normalize_or_zero()).as_vec3().normalize_or_zero();
+                ((*off + *rot * at).as_vec3(), Quat::from_rotation_arc(Vec3::Y, up), &mut *celestial)
+            }
+        };
+        let (mesh, material) = [(unit_box, wood), (unit_box, burlap), (unit_barrel, cask)][kind];
+        list.push(RenderObject { fade: 0.0, position, rotation, scale, mesh, material });
+    }
+}
+
+#[cfg(test)]
+#[path = "giving_tests.rs"]
+mod tests;

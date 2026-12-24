@@ -1619,10 +1619,33 @@ impl Default for Appearance {
 /// the ids in data/inventory/equipment_slots.json (head/chest/legs/feet/hands/back) -- reuse,
 /// never fork. Persisted in WorldSave; the public half can later ride the signed-profile
 /// gossip so visitors see what you wear. Empty = the default blockman with no cosmetics.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Outfit {
     #[serde(default)]
     pub equipped: std::collections::HashMap<String, String>,
+    /// How worn what is in a slot is and its grade, as its backpack stack had them (2026-12-23): it goes back into the
+    /// backpack, or to whoever picks it up, as worn as it left. A slot that is not here holds a fresh one.
+    #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty")]
+    pub worn: std::collections::HashMap<String, (u32, u8)>,
+}
+
+impl Outfit {
+    /// Take what is in `slot` off: its id, its wear and its grade.
+    pub fn take_off(&mut self, slot: &str) -> Option<(String, u32, u8)> {
+        let id = self.equipped.remove(slot)?;
+        let (wear, quality) = self.worn.remove(slot).unwrap_or_default();
+        Some((id, wear, quality))
+    }
+
+    /// Put `id` in `slot`, as worn and as good as it is.
+    pub fn put_on(&mut self, slot: &str, id: String, wear: u32, quality: u8) {
+        self.equipped.insert(slot.to_string(), id);
+        if (wear, quality) == (0, 0) {
+            self.worn.remove(slot);
+        } else {
+            self.worn.insert(slot.to_string(), (wear, quality));
+        }
+    }
 }
 
 // ── Geology / Mining ────────────────────────────────────────

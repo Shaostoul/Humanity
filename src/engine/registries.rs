@@ -142,6 +142,8 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
         use humanity_systems::hit_feel as feel;
         put(store, data_dir, feel::FILE, feel::KEY, feel::HitFeel::from_ron);
     }
+    // Putting a thing down and picking one up (2026-12-23, engine/giving.rs).
+    put(store, data_dir, humanity_systems::giving::FILE, humanity_systems::giving::FILE, humanity_systems::giving::Rules::from_ron);
     // What each kept animal eats and drinks, and what going without does
     // (2026-10-12, first-hour audit S6). Read by the livestock tick.
     {

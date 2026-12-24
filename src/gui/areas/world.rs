@@ -77,6 +77,17 @@ pub struct JobView {
     pub aiming: bool,
 }
 
+/// Putting a thing down and picking one up (engine/giving.rs).
+#[derive(Debug, Clone, Default)]
+pub struct GivingView {
+    /// What the Use key does at one in reach, in words; empty when there is none.
+    pub prompt: String,
+    /// How far the key that puts down what is in the hand is, 0 to 1, while it is held.
+    pub held: Option<f32>,
+    /// From the backpack's page: put this down.
+    pub ask: Option<humanity_systems::giving::Goods>,
+}
+
 /// The ship generator's ZONE VIEW (engine/zone_view.rs, docs/design/ship-generator.md section 6):
 /// the world ship the home stands on, alone or with every size of ship beside it, whole or cut open.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -183,6 +194,7 @@ pub struct WorldArea {
     pub drill_can: bool,
     /// What can be done at the door or the hurt the person stands at, if anything.
     pub attack_job: Option<JobView>,
+    pub giving: GivingView,
     /// Where the hits of this moment came from (2026-12-23).
     pub hit_marks: Vec<HitMark>,
     /// What the game guides you to now, if anything (Maps increment 4, rung 3): `Guide`.
@@ -445,6 +457,7 @@ impl Default for WorldArea {
             attack: None,
             drill_can: false,
             attack_job: None,
+            giving: Default::default(),
             hit_marks: Vec::new(),
             #[cfg(feature = "native")]
             guide: None,

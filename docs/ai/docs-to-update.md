@@ -99,6 +99,15 @@ and change. For modders: `realm_chat`, `realm_clock` and `realm_door` left `data
   the same way;
 - any guide that calls the clock's strip pink, the door's yellow-green or the chat button's light blue: they are their
   corners' red, green and blue now.
+### 2026-12-23, putting a thing down and picking it up (game-modes.md section 7.6)
+
+What a person sees: hold H to put down what is in your hand, tap H within a minute to take it back, press E at a thing that lies there to
+pick it up. "Drop" on the backpack's page did nothing until now; it puts the stack down in front of you. On a server anybody can pick it up,
+so this is how one person gives another something in the game without a trade. What nobody picks up is in your home storage after
+ten minutes. A tool that was in the hand comes back as worn as it was. What a server keeps of it: each person's own list for 14 days, in
+their export, gone with their account; it does not say who gave to whom.
+Updated in the commit: game-modes.md, FEATURES.md, the F1 key list. Left: docs/user/ and data/help/ (a key list, if one names H), a how-to
+"Give somebody a thing in the game", docs/STATUS.md. Chinese: the words that start `giving.` and `controls.action.drop_thing`.
 
 ### 2026-12-23, HumanityOS can go back to the version before (BUG-713 to BUG-715, updater.md)
 
@@ -122,8 +131,8 @@ the website a trade is asked for, answered, watched and cancelled; what you offe
 On a server people can now strike each other, with what they hold, an ability or the yard gun aimed by hand: it hurts in Combat, friend
 or not, and in Peaceful it is only seen. Nobody can be hurt by another person at a home, whosever it is, nor for ten seconds after
 they come in, come back or wake up. A server's card asks for its rules again every half minute while it is open.
-Planned in the same days and not built: giving and dropping things, borrowing a downed friend's gear in Combat (game-modes.md 7.6 to
-7.8), stairs, walls and ceilings for creatures (crowd-navigation.md 3.6 to 3.8), and drills (drills.md).
+Planned in the same days and not built: offering a thing to somebody face to face, borrowing a downed friend's gear in Combat
+(game-modes.md 7.6 to 7.8), stairs, walls and ceilings for creatures (crowd-navigation.md 3.6 to 3.8), and drills (drills.md).
 What an owner sees: the same choice above the presets under Server Settings, ADMIN, Gameplay rules (and in the web chat's Game
 Admin window). On a Peaceful server "Make a hole in the ship" is refused, and open holes close.
 Updated in the commit: game-modes.md, server-rules.md, death-and-your-pack.md, alien-invasions.md, creatures-and-combat.md,

@@ -1,0 +1,293 @@
+//! Tests of the game's side of putting things down and picking them up (giving.rs): the key, what leaves the hand and the
+//! backpack, and a server's list. That a server keeps one thing in one place is src/relay/storage/lying_tests.rs.
+
+use super::*;
+use humanity_core::ecs::components::Controllable;
+
+fn items() -> ItemRegistry {
+    ItemRegistry::from_csv(&std::fs::read(humanity_core::storage::data_dir().join("items.csv")).unwrap()).unwrap()
+}
+
+fn goods(item: &str, qty: u32) -> Goods {
+    Goods { item: item.into(), qty, ..Goods::default() }
+}
+
+fn hammer() -> Goods {
+    Goods { wear: 40, quality: 2, ..goods("hammer_0", 1) }
+}
+
+/// A person whose home is "h", with a worn hammer in their right hand and five ropes in the backpack.
+fn person() -> (hecs::World, hecs::Entity) {
+    let mut world = hecs::World::new();
+    let (mut pack, mut outfit) = (Inventory::new(36), Outfit::default());
+    pack.add_item("rope_0", 5, 20);
+    outfit.put_on("grip_r", "hammer_0".into(), 40, 2);
+    let ts = TradeSettlements { home_id: "h".into(), ..Default::default() };
+    let p = world.spawn((Controllable, pack, outfit, ts));
+    (world, p)
+}
+
+fn pack(world: &hecs::World, p: hecs::Entity) -> Vec<Goods> {
+    world.get::<&Inventory>(p).unwrap().slots.iter().flatten().map(Goods::of).collect()
+}
+
+fn hand(world: &hecs::World, p: hecs::Entity) -> Option<String> {
+    world.get::<&Outfit>(p).unwrap().equipped.get("grip_r").cloned()
+}
+
+fn line(id: &str, way: Way, goods: Goods) -> Line {
+    Line { id: id.into(), way, goods, had: false }
+}
+
+/// What is in home storage.
+fn stored(gui: &GuiState) -> Vec<Goods> {
+    gui.build.placed_items.iter().map(|p| Goods { item: p.key.clone(), qty: p.qty, wear: p.wear, quality: p.quality, age_s: p.age_s }).collect()
+}
+
+/// The server's list `moves` comes to a person in `world`, whose home is "h".
+fn comes(world: &mut hecs::World, gui: &mut GuiState, moves: Vec<Line>) -> Came {
+    settle(world, gui, Some(&items()), "h", moves)
+}
+
+/// HELD, THE KEY PUTS DOWN ONCE, after half a second, and does no more until it has been let go; tapped, it takes back.
+/// Where nothing can be done, or on a page, it does nothing, and nothing afterwards for having been held.
+#[test]
+fn the_key_is_held_to_put_down_and_tapped_to_take_back() {
+    let at = |ms: u64| 1.0e6 + ms as f64 / 1000.0;
+    let run = |steps: &[(u64, bool, bool)]| {
+        let mut p = Press::Up;
+        steps.iter().map(|(ms, down, can)| { let (next, does) = p.next(*down, *can, at(*ms), 0.5); p = next; does }).collect::<Vec<_>>()
+    };
+    use Does::*;
+    assert_eq!(run(&[(0, true, true), (250, true, true), (500, true, true), (900, true, true), (2000, true, true), (2100, false, true), (2200, true, true)]), [Fills(0.0), Fills(0.5), PutDown, Nothing, Nothing, Nothing, Fills(0.0)]);
+    assert_eq!(run(&[(0, true, true), (100, false, true), (200, false, true)]), [Fills(0.0), PickUpAgain, Nothing]);
+    assert_eq!(run(&[(0, true, true), (300, true, false), (900, true, true), (1000, false, true)]), [Fills(0.0), Nothing, Nothing, Nothing]);
+    assert_eq!(run(&[(0, true, true), (300, false, false), (400, false, true)]), [Fills(0.0), Nothing, Nothing]);
+    // The window lost the keyboard half way: that is no tap.
+    let mut g = Giving { key_down: true, press: Press::Since(at(0)), ..Default::default() };
+    g.lose_key();
+    assert_eq!((g.key_down, g.press.next(g.key_down, true, at(100), 0.5)), (false, (Press::Up, Nothing)));
+}
+
+/// WHAT IS IN THE HAND LEAVES IT as worn and as good as it is: the right one's first, then the left one's, and what is no
+/// thing of the game (a look from the Wardrobe) stays.
+#[test]
+fn what_is_in_the_hand_leaves_it() {
+    let items = items();
+    let (mut world, p) = person();
+    world.get::<&mut Outfit>(p).unwrap().put_on("grip_l", "rope_0".into(), 0, 0);
+    world.get::<&mut Outfit>(p).unwrap().put_on("head", "rope_0".into(), 0, 0);
+    let (g, worn) = out_of_hand(&mut world, Some(&items)).unwrap();
+    assert_eq!((g, worn.equipped.contains_key("grip_r"), hand(&world, p)), (hammer(), false, None));
+    assert_eq!(out_of_hand(&mut world, Some(&items)).unwrap().0, goods("rope_0", 1));
+    assert!(out_of_hand(&mut world, Some(&items)).is_none(), "a hat is not in the hand");
+    world.get::<&mut Outfit>(p).unwrap().put_on("grip_r", "a_look_and_no_thing".into(), 0, 0);
+    assert!(out_of_hand(&mut world, Some(&items)).is_none());
+}
+
+/// FROM THE BACKPACK ONLY WHAT IS THERE and has not been promised: all of it, or nothing leaves.
+#[test]
+fn only_what_is_free_leaves_the_backpack() {
+    let (mut world, p) = person();
+    let mut gs = GuiState::default();
+    assert!(out_of_pack(&mut world, &gs, goods("rope_0", 6)).is_none() && out_of_pack(&mut world, &gs, goods("rope_0", 0)).is_none());
+    // Three are on their way to somebody.
+    let leaves = |qty| humanity_systems::inventory::TransferOp { add: false, ..goods("rope_0", qty).into_pack() };
+    gs.acting.pending_inventory_transfers = vec![leaves(1)];
+    world.get::<&mut TradeSettlements>(p).unwrap().pending.push(("t".into(), vec![leaves(2)]));
+    assert!(out_of_pack(&mut world, &gs, goods("rope_0", 3)).is_none());
+    assert_eq!(pack(&world, p), [goods("rope_0", 5)]);
+    assert_eq!(out_of_pack(&mut world, &gs, goods("rope_0", 2)), Some(goods("rope_0", 2)));
+    assert_eq!(pack(&world, p), [goods("rope_0", 3)]);
+}
+
+/// REACHED FOR, IT IS PICKED UP WHOLE or stays; one a server keeps is asked for, once, and stays until the server says.
+#[test]
+fn a_thing_is_picked_up_whole_or_asked_for() {
+    let items = items();
+    let (mut world, p) = person();
+    let place = PackPlace::Aboard { at: [0.0; 3] };
+    let (e, _) = giving::put_down(&mut world, hammer(), place.clone(), &Rules::default());
+    let before = world.get::<&Inventory>(p).unwrap().volume_capacity_l;
+    world.get::<&mut Inventory>(p).unwrap().volume_capacity_l = 0.1;
+    assert_eq!(reach_for(&mut world, Some(&items), e), Reached::NoRoom(hammer()));
+    assert!(world.contains(e));
+    world.get::<&mut Inventory>(p).unwrap().volume_capacity_l = before;
+    assert_eq!(reach_for(&mut world, Some(&items), e), Reached::Got(hammer()));
+    assert_eq!((pack(&world, p), world.contains(e)), (vec![goods("rope_0", 5), hammer()], false));
+    assert_eq!(reach_for(&mut world, Some(&items), e), Reached::Nothing);
+
+    giving::show(&mut world, vec![Lying { id: "s1".into(), goods: goods("rope_0", 1), at: [0.0; 3], by: "Ada".into(), by_key: "ada".into() }], true);
+    let e = world.query::<(hecs::Entity, &Dropped)>().iter().next().unwrap().0;
+    assert_eq!(reach_for(&mut world, Some(&items), e), Reached::Ask { id: "s1".into(), home: "h".into() });
+    assert_eq!((reach_for(&mut world, Some(&items), e), pack(&world, p).len(), world.contains(e)), (Reached::Nothing, 2, true));
+    // Somebody was quicker: it can be asked for again, should it be there again.
+    assert_eq!(refused(&mut world, &mut GuiState::default(), Some(&items), &mut Vec::new(), "s1", "gone"), Some((goods("rope_0", 1), false)));
+    assert_eq!(reach_for(&mut world, Some(&items), e), Reached::Ask { id: "s1".into(), home: "h".into() });
+}
+
+/// EACH LINE OF THE SERVER'S LIST IS DONE ONCE, however often it comes: what was picked up is in the backpack once, what came
+/// home is filed once. The list of another home does nothing.
+#[test]
+fn a_line_is_done_once() {
+    let ((mut world, p), mut gui) = (person(), GuiState::default());
+    let list = || vec![line("u1", Way::Up, hammer()), line("h1", Way::Home, goods("rope_0", 2)), line("d1", Way::Down, goods("rope_0", 1))];
+    assert_eq!(settle(&mut world, &mut gui, Some(&items()), "another", list()), Came::default());
+    let had = vec!["u1".to_string(), "h1".into()];
+    assert_eq!(comes(&mut world, &mut gui, list()), Came { up: vec![hammer()], changed: true, had: had.clone() });
+    assert_eq!(comes(&mut world, &mut gui, list()), Came { had, ..Came::default() }, "the server is told of them again");
+    let known = list().into_iter().map(|l| Line { had: true, ..l }).collect();
+    assert_eq!(comes(&mut world, &mut gui, known), Came::default());
+    assert_eq!((pack(&world, p), stored(&gui)), (vec![goods("rope_0", 4), hammer()], vec![goods("rope_0", 2)]));
+}
+
+/// WHAT HAS NO ROOM IS IN HOME STORAGE, as worn, as good and as old as it was: of what was picked up, and of what the server
+/// would not have.
+#[test]
+fn what_has_no_room_is_in_home_storage_as_it_was() {
+    let ((mut world, p), mut gui) = (person(), GuiState::default());
+    world.get::<&mut Inventory>(p).unwrap().volume_capacity_l = 0.0;
+    let old = Goods { age_s: 7200.0, ..goods("ration_basic_0", 3) };
+    comes(&mut world, &mut gui, vec![line("u1", Way::Up, hammer()), line("u2", Way::Up, old.clone())]);
+    assert_eq!((pack(&world, p), stored(&gui)), (vec![goods("rope_0", 5)], vec![hammer(), old]));
+    let mut gui = GuiState::default();
+    world.get::<&mut TradeSettlements>(p).unwrap().drops_held = vec![DropHeld { id: "d1".into(), goods: hammer(), ..Default::default() }];
+    refused(&mut world, &mut gui, Some(&items()), &mut Vec::new(), "d1", "too_far");
+    assert_eq!((pack(&world, p), stored(&gui)), (vec![goods("rope_0", 5)], vec![hammer()]));
+}
+
+/// WHAT WAS PUT DOWN IS GONE FROM HERE, however the line was cut: held for the server, it is let go; in a save from before,
+/// it leaves the hand or the backpack.
+#[test]
+fn what_was_put_down_is_gone_from_here() {
+    let held = |id: &str| DropHeld { id: id.into(), server: "s".into(), goods: hammer(), at: [0.0; 3] };
+    let mut gui = GuiState::default();
+    // The answer came.
+    let (mut world, p) = person();
+    world.get::<&mut Outfit>(p).unwrap().take_off("grip_r");
+    world.get::<&mut TradeSettlements>(p).unwrap().drops_held = vec![held("d1"), held("d2")];
+    comes(&mut world, &mut gui, vec![line("d1", Way::Down, hammer())]);
+    assert_eq!(world.get::<&TradeSettlements>(p).unwrap().drops_held, [held("d2")]);
+    // An older save, that still has it in the hand; then one that has it in the backpack.
+    let (mut world, p) = person();
+    gui.player.outfit = (*world.get::<&Outfit>(p).unwrap()).clone();
+    let fresh = goods("hammer_0", 1);
+    world.get::<&mut Inventory>(p).unwrap().add_item("hammer_0", 1, 1);
+    comes(&mut world, &mut gui, vec![line("d1", Way::Down, hammer())]);
+    assert_eq!((hand(&world, p), pack(&world, p)), (None, vec![goods("rope_0", 5), fresh]), "the one that it was, and not the other");
+    assert!(gui.player.outfit.equipped.is_empty(), "nor is it drawn there");
+    comes(&mut world, &mut gui, vec![line("d2", Way::Down, hammer()), line("d3", Way::Down, goods("rope_0", 2)), line("d3", Way::Down, goods("rope_0", 2))]);
+    assert_eq!(pack(&world, p), [goods("rope_0", 3)], "worn since, it is that one all the same");
+}
+
+/// AN OLDER SAVE PUT BACK ENDS UP WITH WHAT ITS PERSON HAS, wherever it had the things: what was picked up and put down again
+/// is not here, and what was in home storage then is not there now. The worn one in the hand goes only when the backpack has
+/// no other.
+#[test]
+fn an_older_save_ends_up_with_what_there_is() {
+    let ((mut world, p), mut gui) = (person(), GuiState::default());
+    let knife = goods("chef_knife_0", 1);
+    comes(&mut world, &mut gui, vec![line("u1", Way::Up, knife.clone()), line("d1", Way::Down, knife.clone())]);
+    assert_eq!((pack(&world, p), stored(&gui)), (vec![goods("rope_0", 5)], vec![]));
+    to_storage(&mut gui, Some(&items()), &goods("chef_knife_0", 3));
+    to_storage(&mut gui, Some(&items()), &goods("bandage_0", 1));
+    comes(&mut world, &mut gui, vec![line("d2", Way::Down, goods("chef_knife_0", 2)), line("h1", Way::Home, knife.clone()), line("d3", Way::Down, goods("chef_knife_0", 2))]);
+    assert_eq!(stored(&gui), [goods("bandage_0", 1)]);
+    comes(&mut world, &mut gui, vec![line("d4", Way::Down, goods("hammer_0", 1))]);
+    assert_eq!((hand(&world, p), pack(&world, p)), (None, vec![goods("rope_0", 5)]));
+}
+
+/// THE SERVER HEARS OF NOTHING BEFORE IT IS SAVED HERE: not of a thing put down, nor that one picked up has come, nor of a
+/// new home. Then it hears one word at a time. A save that failed is tried again, and not in every frame.
+#[test]
+fn the_server_hears_of_nothing_before_it_is_saved() {
+    let mut g = Giving { unsaved: true, had: vec!["u1".into()], ..Default::default() };
+    let held = |id: &str, server: &str| DropHeld { id: id.into(), server: server.into(), goods: hammer(), at: [1.0; 3] };
+    let mut ts = TradeSettlements { drops_held: vec![held("d0", "other"), held("d1", "s"), held("d2", "s")], ..Default::default() };
+    let mut word = |g: &mut Giving, now: f64| g.next_word(&mut ts, "h", "s", now).map(|w| (w["type"].as_str().unwrap().to_string(), if w["id"].is_null() { w["ids"].clone() } else { w["id"].clone() }));
+    assert_eq!((g.wants_save(5.0), word(&mut g, 5.0)), (true, None));
+    g.on_saved(false, 5.0);
+    assert_eq!((g.wants_save(5.1), word(&mut g, 5.1), g.wants_save(5.0 + SAVE_AGAIN_S)), (false, None, true));
+    g.on_saved(true, 15.0);
+    assert!(!g.wants_save(15.0));
+    let said: Vec<_> = (0..20).filter_map(|i| word(&mut g, 15.0 + f64::from(i) * SPACING_S / 2.0)).collect();
+    let kind = |s: &str| s.to_string();
+    assert_eq!(said, [(kind("game_moves_request"), Value::Null), (kind("game_moves_had"), json!(["u1"])), (kind("game_put_down"), json!("d1")), (kind("game_put_down"), json!("d2"))]);
+    // Something new, and a save that was put back.
+    g.unsaved = true;
+    ts.drops_recheck = true;
+    assert_eq!(g.next_word(&mut ts, "h", "s", 100.0), None);
+    g.on_saved(true, 100.0);
+    assert_eq!(g.next_word(&mut ts, "h", "s", 100.0).unwrap()["type"], "game_moves_request");
+}
+
+/// FOOD PAST ITS TIME SAYS SO before anybody takes it.
+#[test]
+fn old_food_says_so() {
+    let keeps = humanity_systems::food::keeps_s("ration_basic_0").expect("a ration is food");
+    let at = |share: f64| how_old(&Goods { age_s: keeps * share, ..goods("ration_basic_0", 1) });
+    assert_eq!((at(0.0), at(0.6), at(0.8), at(1.0)), (None, None, Some("giving.not_long"), Some("giving.gone_bad")));
+    assert_eq!(how_old(&Goods { age_s: 1.0e9, ..hammer() }), None);
+}
+
+/// REFUSED, IT IS IN THE BACKPACK AGAIN, once, as it was; and one that came too soon after another is sent again.
+#[test]
+fn refused_it_is_in_the_backpack_again() {
+    let ((mut world, p), items) = (person(), items());
+    let refused = |world: &mut hecs::World, sent: &mut Vec<String>, id: &str, why: &str| refused(world, &mut GuiState::default(), Some(&items), sent, id, why);
+    world.get::<&mut Outfit>(p).unwrap().take_off("grip_r");
+    world.get::<&mut TradeSettlements>(p).unwrap().drops_held = vec![DropHeld { id: "d1".into(), server: "s".into(), goods: hammer(), at: [0.0; 3] }];
+    let mut sent = vec!["d1".to_string()];
+    assert_eq!(refused(&mut world, &mut sent, "d1", "too_soon"), None);
+    assert!(sent.is_empty() && world.get::<&TradeSettlements>(p).unwrap().drops_held.len() == 1);
+    assert_eq!(refused(&mut world, &mut sent, "d1", "too_far"), Some((hammer(), true)));
+    assert_eq!(refused(&mut world, &mut sent, "d1", "too_far"), None);
+    assert_eq!((pack(&world, p), world.get::<&TradeSettlements>(p).unwrap().drops_held.len()), (vec![goods("rope_0", 5), hammer()], 0));
+}
+
+/// WHAT IS PUT DOWN OUTLIVES THE GAME BEING CLOSED: what lies in one's own world, and what a server has not answered for.
+#[test]
+fn a_save_keeps_what_was_put_down() {
+    let (mut world, p) = person();
+    giving::put_down(&mut world, hammer(), PackPlace::Aboard { at: [1.0, 2.0, 3.0] }, &Rules::default());
+    let held = DropHeld { id: "d1".into(), server: "s".into(), goods: goods("rope_0", 1), at: [4.0; 3] };
+    world.get::<&mut TradeSettlements>(p).unwrap().drops_held = vec![held.clone()];
+    let save = crate::save_load::extract_world_save(&world);
+    let save: humanity_systems::persistence::WorldSave = serde_json::from_str(&serde_json::to_string(&save).unwrap()).unwrap();
+    let (mut later, q) = person();
+    crate::save_load::apply_save_to_world(&mut later, &save);
+    assert_eq!(giving::own(&later), giving::own(&world));
+    let ts = later.get::<&TradeSettlements>(q).unwrap();
+    assert!(ts.drops_held == [held] && ts.drops_recheck, "and the server is asked what became of it");
+}
+
+/// WHAT NOBODY TOOK IS IN HOME STORAGE, as it was, and it is said; not while one is dead or out of the world.
+#[test]
+fn what_nobody_took_is_in_home_storage() {
+    let mut world = hecs::World::new();
+    let mut data = DataStore::new();
+    data.insert("item_registry", items());
+    let mut gs = GuiState::default();
+    giving::put_down(&mut world, hammer(), PackPlace::Aboard { at: [0.0; 3] }, &Rules::default());
+    after_tick(&mut world, &data, &mut gs, false, 1.0e6);
+    gs.world.player_death_cause = Some("a fall".into());
+    after_tick(&mut world, &data, &mut gs, true, 1.0e6);
+    assert_eq!((giving::own(&world).len(), gs.build.placed_items.len()), (1, 0));
+    gs.world.player_death_cause = None;
+    after_tick(&mut world, &data, &mut gs, true, 1.0e6);
+    let filed = &gs.build.placed_items;
+    assert_eq!((giving::own(&world).len(), filed.len(), filed[0].key.as_str(), filed[0].wear, filed[0].quality), (0, 1, "hammer_0", 40, 2));
+}
+
+/// EACH IS DRAWN BY WHAT IT HOLDS, as the stores draw it, and by how much: a rope smaller than twenty, a nail large enough to
+/// be found again.
+#[test]
+fn a_thing_is_drawn_as_large_as_it_is() {
+    let items = items();
+    let size = |g: Goods| look_of(Some(&items), &g).1.y;
+    assert!(size(goods("rope_0", 1)) < size(goods("rope_0", 20)));
+    assert!(size(goods("no_such_thing", 1)) > 0.05, "never too small to see");
+    let of = |id: &str| look_of(Some(&items), &goods(id, 1)).0;
+    let kinds: std::collections::BTreeSet<usize> = items.items.keys().map(|id| of(id)).collect();
+    assert!(kinds.len() == 3, "a crate, a sack and a barrel: {kinds:?}");
+}

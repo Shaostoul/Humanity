@@ -511,24 +511,6 @@ pub(crate) fn run(state: &mut EngineState) {
                     let def = equip_reg
                         .and_then(|r| r.get(&item_id))
                         .ok_or_else(|| humanity_core::i18n::t("inventory.wear.no_stats").to_string())?;
-                    if inv.count_item(&item_id) == 0 {
-                        return Err(humanity_core::i18n::t("inventory.wear.not_in_pack").to_string());
-                    }
-                    // Swap out the current occupant first (it
-                    // must FIT back in the pack, or refuse).
-                    if let Some(prev) = outfit.equipped.get(&def.slot).cloned() {
-                        let max_stack =
-                            humanity_systems::inventory::stack_limit(items, &prev);
-                        let vol =
-                            items.map(|r| r.volume_for(&prev)).unwrap_or(0.0);
-                        let lost =
-                            inv.add_item_volume_gated(&prev, 1, max_stack, vol);
-                        if lost > 0 {
-                            return Err(
-                                humanity_core::i18n::t("inventory.wear.no_room_worn").into()
-                            );
-                        }
-                    }
                     // Two hands on one shaft (character animation rung 2b): a held
                     // thing whose grip takes the second hand (an axe, a spear) frees
                     // the left hand's grip socket into the pack; nothing goes in the
@@ -537,18 +519,14 @@ pub(crate) fn run(state: &mut EngineState) {
                     if def.slot == "grip_l" && outfit.equipped.get("grip_r").is_some_and(|h| takes_both(h)) {
                         return Err(humanity_core::i18n::t("inventory.wear.both_hands").into());
                     }
-                    if def.slot == "grip_r" && takes_both(&item_id) {
-                        if let Some(prev) = outfit.equipped.get("grip_l").cloned() {
-                            let max_stack = humanity_systems::inventory::stack_limit(items, &prev);
-                            let vol = items.map(|r| r.volume_for(&prev)).unwrap_or(0.0);
-                            if inv.add_item_volume_gated(&prev, 1, max_stack, vol) > 0 {
-                                return Err(humanity_core::i18n::t("inventory.wear.no_room_other_hand").into());
-                            }
-                            outfit.equipped.remove("grip_l");
-                        }
-                    }
-                    inv.remove_item(&item_id, 1);
-                    outfit.equipped.insert(def.slot.clone(), item_id.clone());
+                    // What is worn there goes back into the pack (it must FIT, or refuse).
+                    use humanity_systems::giving::{put_on, NotOn};
+                    let other = (def.slot == "grip_r" && takes_both(&item_id)).then_some("grip_l");
+                    put_on(&mut inv, &mut outfit, &item_id, &def.slot, other, items).map_err(|why| match why {
+                        NotOn::NotThere => humanity_core::i18n::t("inventory.wear.not_in_pack"),
+                        NotOn::NoRoom => humanity_core::i18n::t("inventory.wear.no_room_worn"),
+                        NotOn::NoRoomOther => humanity_core::i18n::t("inventory.wear.no_room_other_hand"),
+                    })?;
                     Ok(humanity_core::i18n::tf("inventory.wear.equipped", &[("item", &item_id)]))
                 } else if let Some(slot) = equip_op.1 {
                     let Some(prev) = outfit.equipped.get(&slot).cloned() else {
@@ -556,18 +534,10 @@ pub(crate) fn run(state: &mut EngineState) {
                     };
                     // Cosmetic ids (no equipment.csv row) just
                     // clear; real gear returns to the pack.
-                    if equip_reg.and_then(|r| r.get(&prev)).is_some() {
-                        let max_stack =
-                            humanity_systems::inventory::stack_limit(items, &prev);
-                        let vol =
-                            items.map(|r| r.volume_for(&prev)).unwrap_or(0.0);
-                        let lost =
-                            inv.add_item_volume_gated(&prev, 1, max_stack, vol);
-                        if lost > 0 {
-                            return Err(humanity_core::i18n::t("inventory.wear.no_room").to_string());
-                        }
+                    if equip_reg.and_then(|r| r.get(&prev)).is_some() && !humanity_systems::giving::put_away(&mut inv, &mut outfit, &slot, items) {
+                        return Err(humanity_core::i18n::t("inventory.wear.no_room").to_string());
                     }
-                    outfit.equipped.remove(&slot);
+                    outfit.take_off(&slot);
                     Ok(humanity_core::i18n::tf("inventory.wear.removed", &[("item", &prev)]))
                 } else {
                     Ok(String::new())

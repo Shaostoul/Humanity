@@ -26,6 +26,7 @@ mod federation_history_tests;
 #[cfg(test)]
 pub(crate) mod federation_phase3_tests;
 pub mod fleet_ledger;
+pub mod lying;
 pub mod friend_passes;
 pub mod game_interest;
 pub mod game_state;

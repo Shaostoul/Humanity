@@ -317,6 +317,7 @@ pub fn extract_world_save(world: &hecs::World) -> WorldSave {
     // The packs left where the player fell (the Death setting's Realistic mode, 2026-10-04),
     // each with what it holds and the play time it has counted.
     save.left_packs = humanity_systems::death_pack::packs(world);
+    save.dropped = humanity_systems::giving::own(world);
     // Quests (v0.748, ladder rung 4): the tracker round-trips, so progress
     // and completions survive restarts (was: reset fresh every session).
     for (tracker, _ctrl) in world
@@ -442,6 +443,7 @@ pub fn extract_world_save(world: &hecs::World) -> WorldSave {
     if let Some((_e, (ts, _))) = world.query::<(hecs::Entity, (&humanity_systems::inventory::TradeSettlements, &Controllable))>().iter().next() {
         save.home_id = ts.home_id.clone();
         save.fleet_held = ts.fleet_held.clone();
+        save.drops_held = ts.drops_held.clone();
     }
     save
 }
@@ -497,7 +499,8 @@ fn restore_settled_trades(world: &mut hecs::World, save: &WorldSave, rewound: bo
             // (engine/fleet.rs). A fresh home (`rewound` false) keeps the live ones.
             ts.home_id = save.home_id.clone();
             ts.fleet_held = save.fleet_held.clone();
-            ts.fleet_recheck = true;
+            ts.drops_held = save.drops_held.clone();
+            (ts.fleet_recheck, ts.drops_recheck) = (true, true);
         }
         ts.settled.extend(ids.iter().cloned());
         let done = ts.settled.clone();
@@ -634,6 +637,7 @@ pub fn apply_save_to_world(world: &mut hecs::World, save: &WorldSave) {
     // The packs left where the player fell, as saved: authoritative like the backpack they
     // came out of, and not advanced by the time away (a pack counts only play).
     humanity_systems::death_pack::restore(world, &save.left_packs);
+    humanity_systems::giving::restore(world, &save.dropped);
     // Settled trades (2026-10-02) travel with the backpack just rebuilt.
     restore_settled_trades(world, save, true);
     // Quests (v0.748): a saved tracker replaces the fresh spawn default
@@ -993,14 +997,14 @@ pub fn identity_only_save(existing: Option<WorldSave>, world: &hecs::World) -> W
 /// alongside the world-derived save so container contents + transfers survive a restart.
 /// `own_home` is the character's own home (`GuiState.world.own_home`, engine/own_home.rs): written
 /// into a save that keeps progress as it is given, None for a character living in the default
-/// home. A save that keeps only the character leaves the save's own home as it was on disk.
+/// home. A save that keeps only the character leaves the save's own home as it was on disk. True when it is on the disk.
 pub fn save_active_home(
     world: &mut hecs::World,
     placed: &[humanity_systems::inventory::placed::PlacedItem],
     data: &humanity_core::hot_reload::data_store::DataStore,
     keep_progress: bool,
     own_home: Option<&humanity_systems::persistence::SavedHome>,
-) {
+) -> bool {
     // The garden is written as it stands, each grow area at its own last turn of the farm's clock,
     // with what each still owes (`WorldSave::farm_owed`, written in `save_home_at`), which the load
     // owes again (2026-10-31, farm-clock.md rung 2, the seam review's B). Until then this brought
@@ -1012,7 +1016,7 @@ pub fn save_active_home(
     // from the default home", which every caller passes as `keep_progress`, is about your own
     // home, and a server save written character-only would leave nothing of your home there.
     let active = active_home();
-    save_home_at(&active.path, world, placed, data, keep_progress || active.is_server(), own_home);
+    save_home_at(&active.path, world, placed, data, keep_progress || active.is_server(), own_home)
 }
 
 /// `save_active_home` with the save file given, so a test can point it at a
@@ -1026,7 +1030,7 @@ pub(crate) fn save_home_at(
     data: &humanity_core::hot_reload::data_store::DataStore,
     keep_progress: bool,
     own_home: Option<&humanity_systems::persistence::SavedHome>,
-) {
+) -> bool {
     if restored_save_waiting() {
         // Settings > Data restored a snapshot over the active home and asked
         // for it to be loaded into the world; until that load happens the
@@ -1034,7 +1038,7 @@ pub(crate) fn save_home_at(
         // would undo the restore. Both kinds of save are held, and so is the
         // snapshot a save would keep first (that happens inside save_world).
         log::warn!("save_active_home: a restored save is waiting to be loaded into the world, not saving over it");
-        return;
+        return false;
     }
     if !keep_progress {
         // "Start every session from the default home": record the character,
@@ -1045,10 +1049,11 @@ pub(crate) fn save_home_at(
         let save = identity_only_save(load_home_at(path), world);
         drop(read);
         let _write = humanity_core::frame_costs::stage("cpu.save.write");
-        if let Err(e) = persistence::save_world(path, &save) {
+        let saved = persistence::save_world(path, &save);
+        if let Err(e) = &saved {
             log::error!("save_active_home (character only) failed: {e}");
         }
-        return;
+        return saved.is_ok();
     }
     let extract = humanity_core::frame_costs::stage("cpu.save.extract");
     let mut save = extract_world_save(world);
@@ -1118,7 +1123,8 @@ pub(crate) fn save_home_at(
     }
     save.herd_lost = humanity_systems::animal_care::lost(data);
     let _write = humanity_core::frame_costs::stage("cpu.save.write");
-    if let Err(e) = persistence::save_world(path, &save) {
+    let saved = persistence::save_world(path, &save);
+    if let Err(e) = &saved {
         log::error!("save_active_home failed: {e}");
     } else {
         log::info!(
@@ -1127,6 +1133,7 @@ pub(crate) fn save_home_at(
             save.skills.len()
         );
     }
+    saved.is_ok()
 }
 
 /// The save to load into the running world now, taken once: the live save a snapshot restore just

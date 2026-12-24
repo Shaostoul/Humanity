@@ -1139,6 +1139,8 @@ pub async fn run_relay() {
     // lock of their own, so the world's tick never waits for one.
     if game_enabled {
         tokio::spawn(crate::relay::handlers::attacks::run(state.clone()));
+        // What people put down there and nobody picks up goes home (2026-12-23).
+        tokio::spawn(crate::relay::handlers::lying::run(state.clone()));
     }
 
     // Periodic save: every 30 seconds, persist GameWorld to SQLite so

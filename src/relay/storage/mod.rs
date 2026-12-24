@@ -1703,6 +1703,44 @@ impl Storage {
             CREATE UNIQUE INDEX IF NOT EXISTS idx_fleet_ledger_give ON fleet_ledger(public_key, give_id) WHERE give_id IS NOT NULL;"
         )?;
 
+        // What people put down in the shared world, and each person's own list of what they put down and picked up
+        // (2026-12-23, storage/lying.rs). New tables in a batch of their own (BUG-046).
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS lying_things (
+                id            TEXT    NOT NULL PRIMARY KEY,
+                owner_key     TEXT    NOT NULL,
+                by_name       TEXT    NOT NULL,
+                home          TEXT    NOT NULL,
+                item          TEXT    NOT NULL,
+                qty           INTEGER NOT NULL,
+                wear          INTEGER NOT NULL,
+                quality       INTEGER NOT NULL,
+                age_s         REAL    NOT NULL,
+                x             REAL    NOT NULL,
+                y             REAL    NOT NULL,
+                z             REAL    NOT NULL,
+                since_s       INTEGER NOT NULL,
+                since_world_s REAL    NOT NULL
+            ) WITHOUT ROWID;
+            CREATE INDEX IF NOT EXISTS idx_lying_things_owner ON lying_things(owner_key);
+            CREATE TABLE IF NOT EXISTS thing_moves (
+                n          INTEGER PRIMARY KEY,
+                public_key TEXT    NOT NULL,
+                id         TEXT    NOT NULL,
+                home       TEXT    NOT NULL,
+                way        TEXT    NOT NULL,
+                item       TEXT    NOT NULL,
+                qty        INTEGER NOT NULL,
+                wear       INTEGER NOT NULL,
+                quality    INTEGER NOT NULL,
+                age_s      REAL    NOT NULL,
+                real_day   INTEGER NOT NULL,
+                had        INTEGER NOT NULL DEFAULT 0,
+                UNIQUE (public_key, id)
+            );
+            CREATE INDEX IF NOT EXISTS idx_thing_moves_day ON thing_moves(real_day);"
+        )?;
+
         // The keys an admin's /name-release took a name from, and until when they cannot take it back
         // (2026-11-29, storage/channels.rs `release_name`). A new table, so an older database simply
         // gains it (BUG-046 concerns ALTER-added columns only).
@@ -3495,6 +3533,8 @@ pub use plots::plot_owner_id;
 mod world_pieces;
 pub use world_pieces::{NewPiece, StoredPiece};
 pub mod fleet_ledger;
+pub mod lying;
+pub use fleet_ledger::real_day_now;
 pub use fleet_ledger::{Adjusted, FleetBalance, FleetEntry, FleetGiveRecord, FleetKindTotal, FleetTotals, NewFleetEntry, Recorded};
 // Withdrawn friendship passes (2026-10-09, blocking-and-safe-mode.md 10b).
 mod friend_passes;

@@ -1012,7 +1012,7 @@ fn draw_item_card(
         if widgets::compact_button(ui, theme, t("inventory.act_equip"), widgets::ButtonVariant::Secondary) {
             acts.equip = true;
         }
-        if widgets::compact_button(ui, theme, t("inventory.act_drop"), widgets::ButtonVariant::Danger) {
+        if widgets::compact_button(ui, theme, t("inventory.act_drop"), widgets::ButtonVariant::Secondary) {
             acts.drop = true;
         }
     });
@@ -2656,12 +2656,13 @@ pub(crate) fn before(state: &mut GuiState) {
 pub(crate) fn after(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, acts: Acts) {
     // Apply the inline item card's quick action (set under the selected item row,
     // inside the panel) to GuiState now that the panel — and the snapshot-borrowing
-    // card closure — are done. Drop clears the slot; Equip fills the first free
+    // card closure — are done. Drop puts it down in the world; Equip fills the first free
     // equipment slot; Eat/Drink/Plant bridge into the Food/Farming systems.
     if acts.item.drop {
         if let Some(idx) = state.acting.selected_slot {
-            if idx < state.world.inventory_items.len() {
-                state.world.inventory_items[idx] = None;
+            // The whole stack is put down in front of the person, for anybody to have (engine/giving.rs).
+            if let Some(Some(i)) = state.world.inventory_items.get(idx) {
+                state.world.giving.ask = Some(humanity_systems::giving::Goods { item: i.item_id.clone(), qty: i.quantity, wear: i.wear, quality: i.quality, age_s: 0.0 });
                 state.acting.selected_slot = None;
             }
         }

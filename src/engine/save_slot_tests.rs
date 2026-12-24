@@ -88,7 +88,11 @@ fn a_fresh_server_save_carries_only_the_look() {
     }
     world.get::<&mut Name>(player).unwrap().0 = "Ann".into();
     world.get::<&mut humanity_core::ecs::components::Appearance>(player).unwrap().height_scale = 1.2;
-    world.get::<&mut humanity_core::ecs::components::Outfit>(player).unwrap().equipped.insert("chest".into(), "work_jacket".into());
+    {
+        let mut worn = world.get::<&mut humanity_core::ecs::components::Outfit>(player).unwrap();
+        worn.put_on("chest", "work_jacket".into(), 0, 0);
+        worn.put_on("grip_r", "hammer_0".into(), 40, 2);
+    }
     world.get::<&mut Health>(player).unwrap().current = 20.0;
     world.spawn((CropInstance {
         crop_def_id: "tomato".into(),
@@ -143,6 +147,9 @@ fn a_fresh_server_save_carries_only_the_look() {
         .expect("a fresh save is made and taken up");
     take_up_after_home(&mut world, &data, &mut gui, &taken, &look);
     assert!(taken.fresh, "there was no save of this server yet");
+    let worn = world.get::<&humanity_core::ecs::components::Outfit>(player).unwrap().equipped.clone();
+    assert_eq!(worn, std::collections::HashMap::from([("chest".to_string(), "work_jacket".to_string())]), "the look, and not the hammer in your hand at home");
+    assert_eq!((&taken.save.outfit.equipped, &gui.player.outfit.equipped), (&worn, &worn));
 
     let cabin = starts.get(kind).expect("the second kind's start");
     let kit = summed(&cabin.kit);

@@ -76,17 +76,22 @@ fn item_words<'a>(items: &'a ItemRegistry, item: &'a GuiTradeItem) -> &'a str {
     item.reference_id.as_ref().and_then(|id| items.items.get(id)).map_or(item.name.as_str(), |known| known.name.as_str())
 }
 
-/// What is to be known of an offered item before you take it: a worn tool's uses, its grade, how a dish or a jar is.
+/// What is to be known of an offered item before you take it.
 fn state_words(state: &GuiState, item: &GuiTradeItem) -> Option<String> {
-    let id = item.reference_id.as_deref()?;
+    how_it_is(state, item.reference_id.as_deref()?, item.wear, item.quality)
+}
+
+/// How an item is: a worn tool's uses, its grade, how a dish or a jar is. Read by whoever is about to have it, in a trade
+/// or from the floor (engine/giving.rs).
+pub(crate) fn how_it_is(state: &GuiState, id: &str, wear: u32, quality: u8) -> Option<String> {
     let known = state.prefs.item_registry.items.get(id)?;
     let grades = &state.world_dev.quality_levels;
-    let full = grades.durability(known.durability, item.quality);
-    let left = full.saturating_sub(item.wear);
+    let full = grades.durability(known.durability, quality);
+    let left = full.saturating_sub(wear);
     let uses = (full > 0).then(|| tf("market.trades.uses_left", &[("left", &left), ("full", &full)]));
-    let grade = grades.name(humanity_systems::cooking::craft_grade(id, item.quality)).map(str::to_string);
-    let dish = super::cooking_panel::dish_words(id, item.quality);
-    let kept = super::preserving_panel::state_words(id, item.quality).map(|(words, _)| words);
+    let grade = grades.name(humanity_systems::cooking::craft_grade(id, quality)).map(str::to_string);
+    let dish = super::cooking_panel::dish_words(id, quality);
+    let kept = super::preserving_panel::state_words(id, quality).map(|(words, _)| words);
     let all: Vec<String> = [uses, grade, dish, kept].into_iter().flatten().collect();
     (!all.is_empty()).then(|| all.join(t("common.list_separator")))
 }

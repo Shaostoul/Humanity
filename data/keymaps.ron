@@ -23,6 +23,7 @@
         (action: "Crouch", keys: "{crouch} (hold)"),
         (action: "Interact / talk / pin info card", keys: "{interact} (look at a target)"),
         (action: "Swing tool / attack", keys: "{attack_swing}"),
+        (action: "Put down what is in your hand / pick it up again", keys: "{drop_thing} (hold) / {drop_thing}"),
         (action: "Inventory", keys: "{inventory}"),
         (action: "Hotbar abilities", keys: "{hotbar_1} to {hotbar_9}"),
         (action: "Construction editor", keys: "{build_editor}"),
