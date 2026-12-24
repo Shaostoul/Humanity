@@ -1,0 +1,4 @@
+{
+  "_note": "The files of this folder that come with HumanityOS, for the website's Theme page: a browser cannot list a folder. The desktop app lists the folder itself, so a file you put here shows there at once. A name on the page is theme_page.panels.names.<file, without its ending> in data/i18n/en.json; without one there, the file's name is shown.",
+  "files": ["crosses.svg", "dots.svg", "galaxy.jpg", "grid.svg", "hexagons.svg", "stars.svg", "stripes.svg", "waves.svg"]
+}

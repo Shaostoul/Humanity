@@ -18,9 +18,9 @@ fn default_fog_density() -> f32 { 1.0 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SettingsCategory {
     Account,
-    Appearance,
-    Animations,
-    Widgets,
+    /// Text size, Reduce motion, hints, language, times and Developer mode (2026-12-23: how the app looks,
+    /// which filled three sections here, is the Theme page's).
+    Basics,
     Notifications,
     Wallet,
     Audio,

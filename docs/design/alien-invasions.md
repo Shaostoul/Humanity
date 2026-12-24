@@ -1289,7 +1289,7 @@ up, but never past 5 cm.
 `data/combat/hit_feel.ron`: a row for each size (how far, how long, how much lighter, how far it leans) and a
 row for each event that says which size it is, how far off it is noticed, its sound, its mark and its words.
 The movements of an arm are rows of `data/characters/gestures.ron`. All of it can be changed in
-Notepad while the game runs. **Settings > Animations** gets one slider, Camera shake, 0 to 100%, beside the
+Notepad while the game runs. **Theme > Movement** gets one slider, Camera shake, 0 to 100%, beside the
 attack glow that is there now. Reduce motion sets it to nothing.
 
 ### 14.4 What it costs

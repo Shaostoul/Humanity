@@ -1,0 +1,7 @@
+<!-- A loop: again and again. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M8,26 V20 A6,6 0 0 1 14,14 H40"/>
+  <path d="M34,7 L41,14 L34,21"/>
+  <path d="M40,22 V28 A6,6 0 0 1 34,34 H8"/>
+  <path d="M14,27 L7,34 L14,41"/>
+</svg>

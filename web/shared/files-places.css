@@ -4,7 +4,7 @@
    this computer, what you share, what everyone shares. Then the panes of a place that is not the page's own list
    (Shared files, the server's data folder), and the Shared files place's own parts (the Shared Files
    page's styles until it became a place). Theme tokens only. */
-.files-places { margin: 0 0 var(--space-md); border-bottom: 1px solid var(--border); } #files-tabs-wrap > .files-places { margin: 0; }
+.files-places { margin: 0 0 var(--space-md); border-bottom: var(--line); } #files-tabs-wrap > .files-places { margin: 0; }
 .files-places-none { margin: 0 0 var(--space-xs); }
 /* The panes one above another (a tall window, a phone): the list pane is short, so each group is a
    line, its heading then its places, as the desktop's section_nav_wrapped. */
@@ -14,7 +14,7 @@
 .files-place-area { margin-top: var(--space-sm); }
 .files-place-area .files-pane { overflow: auto; min-width: 0; }
 .files-place-columns { display: grid; grid-template-columns: minmax(0, 0.28fr) minmax(0, 0.42fr) minmax(0, 0.3fr); gap: var(--space-md); }
-.files-place-heading { margin: 0 0 var(--space-xs); font-size: var(--text-base); font-weight: 400; color: var(--text); }
+.files-place-heading { margin: 0 0 var(--space-xs); font-size: var(--text-base); font-weight: var(--text-weight); color: var(--text); }
 /* A line in the middle of an empty pane. Never the panes' own .files-pane-empty (files.css): with it
    the empty middle and right panes hung a third of their width down the page. */
 .files-hint.files-pane-empty { margin-top: 30%; text-align: center; }
@@ -24,7 +24,7 @@
 .sf-list { display: flex; flex-direction: column; gap: var(--space-xs); }
 .sf-row {
   display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; text-align: left;
-  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-sm);
+  background: var(--bg-card); border: var(--line); border-radius: var(--radius); padding: var(--space-sm);
   color: var(--text); font: inherit; cursor: pointer;
 }
 .sf-row:hover { border-color: var(--border-focus); }
@@ -46,12 +46,12 @@
   padding: var(--button-pad-y) var(--button-pad-x); border: 0; border-radius: var(--radius); cursor: pointer;
 }
 .sf-upload-btn:hover { background: var(--accent-hover); }
-.sf-upload-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.sf-upload-btn:disabled { opacity: var(--off-solid); cursor: not-allowed; }
 .sf-upload-btn[hidden] { display: none; }
 .sf-upload-status, .sf-upload-why { font-size: var(--text-sm); color: var(--text-muted); margin: 0; }
 .sf-upload-notice { font-size: var(--text-sm); color: var(--warning); margin: var(--space-xs) 0 0; }
 .sf-upload-why[hidden], .sf-upload-notice[hidden] { display: none; }
-.sf-step { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-sm); margin-top: var(--space-sm); }
+.sf-step { background: var(--bg-card); border: var(--line); border-radius: var(--radius); padding: var(--space-sm); margin-top: var(--space-sm); }
 .sf-step-name { color: var(--text); word-break: break-all; margin: 0 0 var(--space-xs); }
 .sf-step-summary { margin: 0 0 var(--space-xs); color: var(--text); }
 .sf-step-details { margin: 0 0 var(--space-sm) var(--space-lg); color: var(--text-secondary); }
@@ -60,4 +60,4 @@
 .sf-step-refused { color: var(--danger); margin: var(--space-xs) 0 0; }
 .sf-step-switch { display: flex; align-items: center; gap: var(--space-xs); color: var(--text); }
 .sf-step-buttons { display: flex; gap: var(--space-sm); margin-top: var(--space-sm); }
-.sf-step-cancel { background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-xs) var(--space-md); cursor: pointer; }
+.sf-step-cancel { background: transparent; color: var(--text); border: var(--line); border-radius: var(--radius); padding: var(--space-xs) var(--space-md); cursor: pointer; }

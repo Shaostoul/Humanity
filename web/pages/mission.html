@@ -46,7 +46,7 @@
     #page-app .ms-vow { color: var(--text); } /* a card's first line in his own words, brighter than the rest: the reason, the promise */
     .ms-buttons { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-sm); }
     .ms-chips { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-md); margin: var(--space-sm) 0 0; padding: 0; }
-    .ms-chips li { border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: var(--text-sm); }
+    .ms-chips li { border: var(--line); border-radius: 6px; padding: 4px 10px; font-size: var(--text-sm); }
     .ms-fold { margin-bottom: var(--space-md); }
     .ms-scope { margin: var(--space-sm) 0; }
     .ms-scope h3 { margin: 0; font-size: var(--text-base); color: var(--accent); }
@@ -76,6 +76,7 @@
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="mission"></script>
 <script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
 <main id="page-app" class="hos-page dense column">
   <!-- The desktop's twin is its Mission page (src/gui/pages/mission.rs, 2026-12-17): the same words by key, in the same order (scripts/tests/mission-web.test.js holds the order), and the same live numbers from this server's GET /api/civilization (mission-app.js). The whole essay stays in the Library (Humanity's Mission); this page links to it and holds no copy. Until 2026-12-17 /mission forwarded to that essay and /civilization showed the numbers; this page took in both. -->

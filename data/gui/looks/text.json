@@ -1,0 +1,10 @@
+{
+  "_note": "Ready-made looks for the words, offered on the Theme page of the desktop app and the website. Each starts from the plain look and changes what it names: the values of src/gui/theme/text_look.rs, a colour as #rrggbb. Its name on the page is theme_page.text.looks.<id> in data/i18n/en.json; without one there, the id is shown. Save the file and the app's page has it at once.",
+  "looks": [
+    { "id": "plain" },
+    { "id": "roomy", "letters": 0.12, "lines": 0.3 },
+    { "id": "outlined", "border": 1, "border_color": "#000000" },
+    { "id": "glow", "shadow_blur": 5, "shadow_color": "#4aa8ff" },
+    { "id": "shadow", "shadow_x": 1, "shadow_y": 2, "shadow_blur": 2, "shadow_color": "#000000" }
+  ]
+}

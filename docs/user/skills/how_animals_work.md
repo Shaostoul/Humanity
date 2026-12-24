@@ -477,7 +477,7 @@ resource nodes such as berry bushes and clay pits. It is in
 
 - **Play mode.** The Dev page and its spawn tool work only in the Dev
   play mode (Settings > Gameplay > Play mode) with the "Enable dev
-  cheats" switch on (Settings > Animations). The switch is on by
+  cheats" switch on (the Cheats page). The switch is on by
   default, but the game starts in the Normal play mode, so the spawn
   tool is there only once you choose Dev.
 - **Starting from the default home.** Settings > Gameplay > "Start every

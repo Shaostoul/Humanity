@@ -1,0 +1,4 @@
+<!-- A filled warning triangle, its mark cut out: the gravest hazard. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M24,4 L45,43 H3 Z M22,17 L22.6,31 H25.4 L26,17 Z M24,34 A2.4,2.4 0 0 0 24,38.8 A2.4,2.4 0 0 0 24,34 Z" fill="currentColor" stroke="none"/>
+</svg>

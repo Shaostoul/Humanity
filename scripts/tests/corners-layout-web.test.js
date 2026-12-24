@@ -49,10 +49,10 @@ async function bars(touch, sizes) {
       await new Promise((r) => setTimeout(r, 400));
       const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, right: r.right, bottom: r.bottom, w: Math.round(r.width), h: Math.round(r.height) }; };
       const tall = (q) => { const e = document.querySelector(q); return e ? box(e).h : 0; };
-      const small = [...document.querySelectorAll('.hos-corner-page, .hos-part, .hos-lang, .hos-bar button')].map((e) => [e.getAttribute('data-tip') || e.textContent, box(e)]).filter(([, r]) => r.w && (r.w < 43.5 || r.h < 43.5)).map(([w, r]) => `${w} ${r.w} x ${r.h}`);
+      const small = [...document.querySelectorAll('.hos-corner-page, .hos-part, .hos-bar button')].map((e) => [e.getAttribute('data-tip') || e.textContent, box(e)]).filter(([, r]) => r.w && (r.w < 43.5 || r.h < 43.5)).map(([w, r]) => `${w} ${r.w} x ${r.h}`);
       const cols = {};
       document.querySelectorAll('.hos-col').forEach((c) => {
-        const icons = [...c.querySelectorAll('.hos-corner-page, .hos-lang')].filter((e) => box(e).h);
+        const icons = [...c.querySelectorAll('.hos-corner-page')].filter((e) => box(e).h);
         cols[c.dataset.corner] = Object.assign(box(c), { icons: icons.map((e) => box(e).h), pages: icons.filter((e) => e.dataset.page).length, more: icons.some((e) => e.classList.contains('hos-corner-more')) });
       });
       // The page's own room: the body, less what it keeps free at the sides; and anything of the page
@@ -60,7 +60,7 @@ async function bars(touch, sizes) {
       const pad = getComputedStyle(document.body), body = box(document.body);
       const main = { x: body.x + parseFloat(pad.paddingLeft), right: body.right - parseFloat(pad.paddingRight) };
       const under = [...document.querySelectorAll('.hos-col')].flatMap((c) => { const r = box(c); return document.elementsFromPoint((r.x + r.right) / 2, (r.y + r.bottom) / 2).filter((e) => !c.contains(e) && !e.contains(c) && !/^hos-corners-(ground|tint)$/.test(e.id)).map((e) => e.tagName + '.' + e.className); });
-      return { bar: document.documentElement.getAttribute('data-topbar'), corners: document.querySelectorAll('.hos-corner').length, top: tall('.hub-nav'), strip: tall('.hos-parts'), bottom: tall('#hos-corners-bottom'), warning: tall('.hos-wip-strip'), cols, small, main, under, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, seen: document.documentElement.clientWidth, height: innerHeight };
+      return { bar: document.documentElement.getAttribute('data-topbar'), corners: document.querySelectorAll('.hos-corner').length, top: tall('.hub-nav'), strip: tall('.hos-parts'), tabs: tall('.hos-bar-tabs'), bottom: tall('#hos-corners-bottom'), warning: tall('.hos-wip-strip'), cols, small, main, under, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, seen: document.documentElement.clientWidth, height: innerHeight };
     }));
   }
   await browser.cdp('Target.closeTarget', { targetId });
@@ -102,7 +102,8 @@ test("a computer's window keeps the corners, its icons less tall in a low one, t
   assert.ok(Object.entries(least.cols).some(([k, c]) => c.pages < all[k]), 'lowest: not every page fits');
   for (const [k, c] of Object.entries(least.cols)) assert.ok(c.pages === all[k] || c.more, k + ': More where a page is left out');
   clear(full, 'full'); clear(low, 'low'); clear(least, 'least');
-  assert.ok(full.strip > 0 && full.bottom > 0, 'the strip and the bottom bar');
+  assert.ok(full.bottom > 0, 'the bottom bar');
+  assert.deepEqual([full, low, least].map((s) => [s.tabs, s.strip]), [[48, 0], [48, 0], [48, 0]], "the page's tabs in the top bar, no strip under it");
 });
 
 test("a tablet keeps the corners, every icon a finger's size, its keyboard up too", { skip }, async () => {
@@ -127,7 +128,7 @@ async function lines(mode) {
   const spots = await PW.run(browser.cdp, sessionId, async () => {
     for (let i = 0; i < 80 && !document.querySelector('.hos-corners-bottom .hos-corner'); i++) await new Promise((r) => setTimeout(r, 100));
     await new Promise((r) => setTimeout(r, 600));
-    return [...document.querySelectorAll('.hos-col .hos-corner-page, .hos-col .hos-lang, .hos-corner, .hos-band, .hos-bar-btn')].filter((e) => e.offsetWidth).map((e) => {
+    return [...document.querySelectorAll('.hos-col .hos-corner-page, .hos-corner, .hos-band, .hos-bar-btn')].filter((e) => e.offsetWidth).map((e) => {
       const r = e.getBoundingClientRect(), c = e.closest('.hos-col');
       return { name: e.getAttribute('data-tip'), says: e.getAttribute('data-tip-desc'), column: c && c.dataset.corner, x: r.left, y: r.top, right: r.right, bottom: r.bottom };
     });

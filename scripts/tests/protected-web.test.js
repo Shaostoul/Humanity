@@ -1444,7 +1444,7 @@ test("the setup's state stays on this device: not in the self notes, the account
   const code = settings.slice(start, settings.indexOf("// ── Keyboard Shortcuts", start));
   const ls = fakeStorage();
   const ictx = vm.createContext({
-    localStorage: ls, JSON, i18n: { t: (k) => k }, holdConfirm: async () => true, alert() {}, loadPrefs() {}, applyPrefs() {},
+    localStorage: ls, JSON, i18n: { t: (k) => k }, holdConfirm: async () => true, hosNotice() {}, loadPrefs() {}, applyPrefs() {},
     FileReader: class { readAsText(f) { this.onload({ target: { result: f.text } }); } },
   });
   vm.runInContext(code + "\n;this.importData = importData;", ictx);
@@ -1625,7 +1625,7 @@ test("showing the recovery phrase from the chat needs the PIN while it is on, an
   for (const c of [off, chat]) {
     c.exports = 0;
     c.ctx.exportIdentityJSON = async () => { c.exports++; return null; };
-    c.ctx.alert = () => {};
+    c.ctx.hosNotice = () => {};
   }
   const copies = [
     { name: "the encrypted backup file", run: (c) => c.fn("openEncryptedBackupModal")(), count: (c) => bodyKids(c, "encrypted-backup-overlay").length },

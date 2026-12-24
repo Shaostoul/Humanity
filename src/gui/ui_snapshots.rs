@@ -1350,22 +1350,20 @@ fn snapshot_settings_privacy() {
     });
 }
 
-/// Settings > Animations mid attack alert (BUG-569, gui/attack_alert.rs): the whole frame as the
-/// app draws it on a page (the top menu, the strip, the page), scrolled to the Animations section
-/// and its test button, with the alert's strokes set first and its glow last, as
+/// Theme > Movement mid attack alert (BUG-569, gui/attack_alert.rs): the whole frame as the
+/// app draws it on a page (the top menu, the strip, the page), with its test button, with the alert's strokes set first and its glow last, as
 /// engine/frame_ui_run.rs does, at `time` on the pulse's clock (0 is halfway between bright and
 /// dark; Solid is the same at every time).
-fn settings_under_attack(name: &str, style: u8, time: f32) {
+fn theme_under_attack(name: &str, style: u8, time: f32) {
     use crate::gui::attack_alert;
     render_page_png(name, 1600, 1000, |ctx, theme, state| {
         theme.attack_indicator_style = style;
-        state.prefs.settings.category = crate::gui::SettingsCategory::Animations;
-        state.prefs.settings.scroll_to_section = Some(crate::gui::SettingsCategory::Animations);
+        state.prefs.theme_page.part = "movement".to_string();
         attack_alert::hit(&mut state.acting);
         let look = attack_alert::look(theme, time);
         theme.alert_edges = look.map(|l| l.line());
         attack_alert::begin(ctx, look);
-        wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Settings);
+        wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Theme);
         attack_alert::draw(ctx, theme, look);
     });
 }
@@ -1373,13 +1371,13 @@ fn settings_under_attack(name: &str, style: u8, time: f32) {
 #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_settings_attack_pulse_red() {
-    settings_under_attack("settings_attack_pulse_red", crate::gui::theme::attack::PULSE_RED, 0.0);
+    theme_under_attack("settings_attack_pulse_red", crate::gui::theme::attack::PULSE_RED, 0.0);
 }
 
 #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_settings_attack_solid() {
-    settings_under_attack("settings_attack_solid", crate::gui::theme::attack::BORDER_ONLY, 0.0);
+    theme_under_attack("settings_attack_solid", crate::gui::theme::attack::BORDER_ONLY, 0.0);
 }
 
 #[test]
@@ -2745,19 +2743,172 @@ fn snapshot_cloud_dev_collapsed() {
 
 #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
-    fn snapshot_widgets_settings() {
-    // The Widgets tab (theme sliders + live row preview) plus the v0.1214
-    // Effects test bench at the bottom (buttons, toggle, hold-to-confirm bar +
-    // pinwheel, channeling swatches). Rendered with a mutable Theme because the
-    // token sliders write to it (settings_panel only offers &Theme).
-    render_page_png("widgets_settings", 960, 3700, |ctx, theme, state| {
-        theme.apply_to_egui(ctx);
-        ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                crate::gui::pages::settings::draw_widgets_content(ui, theme, state);
-            });
-        }));
+    fn snapshot_theme_page() {
+    // THE THEME PAGE (docs/design/theme-page.md step 1, 2026-12-23), each part in the whole app's frame as
+    // it is on the operator's screen: every icon, the colours, the sizes with the effects test bench under
+    // them, the menu and corners, the text, the lines, and movement; one icon chosen; and Icons on a phone.
+    for part in crate::gui::pages::theme_page::PARTS {
+        let tall = if matches!(part, "controls" | "colors") { 3400 } else { 1440 };
+        render_page_png(&format!("theme_{part}"), 2000, tall, |ctx, theme, state| {
+            state.prefs.theme_page.part = part.to_string();
+            wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Theme);
+        });
+    }
+    render_page_png("theme_icon_chosen", 2000, 1125, |ctx, theme, state| {
+        state.prefs.theme_page.icon = Some("inventory".to_string());
+        state.prefs.theme_page.search = "in".to_string();
+        wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Theme);
     });
+    render_page_png("theme_phone", 412, 915, |ctx, theme, state| {
+        wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Theme);
+    });
+}
+
+/// THE READY-MADE LOOKS OF THE WORDS AND OF THE LINES (theme-page.md step 4), each on its part of the Theme
+/// page with the corners round it, and the loudest of both on a page full of boxes and small words.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_theme_text_and_line_looks() {
+    use crate::gui::theme::{line_look::LineLook, ready, text_look::TextLook};
+    let shot = |name: &str, part: &str, page: crate::gui::GuiPage, text: &TextLook, lines: &LineLook| {
+        render_page_png(name, 2000, 1125, |ctx, theme, state| {
+            (theme.text, theme.lines) = (text.clone(), lines.clone());
+            theme.apply_to_egui(ctx);
+            state.prefs.theme_page.part = part.to_string();
+            state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
+            wip_strip_frame(ctx, theme, state, page);
+        });
+    };
+    let theme = crate::gui::GuiPage::Theme;
+    for (at, (_, look)) in ready::all::<TextLook>().iter().enumerate() {
+        shot(&format!("text_look_{at}"), "text", theme, look, &LineLook::default());
+    }
+    for (at, (_, look)) in ready::all::<LineLook>().iter().enumerate() {
+        shot(&format!("line_look_{at}"), "lines", theme, &TextLook::default(), look);
+    }
+    let georgia = TextLook { font: "Georgia".to_string(), weight: 700.0, letters: 0.05, border: 1.0, ..Default::default() };
+    let loud = LineLook { width: 3.0, glow: 8.0, ..Default::default() };
+    shot("look_loud_settings", "text", crate::gui::GuiPage::Settings, &georgia, &loud);
+}
+
+/// WHAT IS POINTED AT, PRESSED AND OFF, loud (theme-page.md step 5): the samples on Buttons and sizes, with
+/// plain buttons that are only an outline, and the corners' and the page's icons with the chosen one in a
+/// colour of its own.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_theme_pointed() {
+    for part in ["controls", "icons"] {
+        render_page_png(&format!("theme_pointed_{part}"), 2000, 1125, |ctx, theme, state| {
+            (theme.hover_glow, theme.hover_glow_color, theme.button_fill, theme.off_solid) = (12.0, (0.13, 0.9, 1.0, 1.0), 0.0, 0.3);
+            (theme.icons.chosen_colored, theme.icons.chosen_color) = (true, (0.13, 0.9, 1.0, 1.0));
+            theme.apply_to_egui(ctx);
+            state.prefs.theme_page.part = part.to_string();
+            state.prefs.theme_page.icon = Some("bell".to_string());
+            state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
+            wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Theme);
+        });
+    }
+}
+
+/// WHAT LIES BEHIND THE PAGES, THE GAME'S SCREEN AND THE CHARTS (theme-page.md step 5): a pattern and a
+/// picture on their part of the page and on three pages of the app; the game's part in its loudest look; and
+/// the charts in each set for color-blind eyes, seen by the eyes it is for.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_theme_ground_game_and_charts() {
+    use crate::gui::theme::{eyes, game_look::GameLook, ground_look::GroundLook, ready};
+    use crate::gui::GuiPage;
+    let shot = |name: &str, part: &str, page: GuiPage, change: &dyn Fn(&mut Theme, &mut GuiState)| {
+        render_page_png(name, 2000, 1125, |ctx, theme, state| {
+            state.prefs.theme_page.part = part.to_string();
+            state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
+            change(theme, state);
+            theme.apply_to_egui(ctx);
+            wip_strip_frame(ctx, theme, state, page);
+        });
+    };
+    let grounds = [
+        ("hexagons", GroundLook { file: "hexagons.svg".into(), size: 1.5, color: (0.95, 0.55, 0.15, 1.0), boxes: 0.7, ..Default::default() }),
+        ("galaxy", GroundLook { file: "galaxy.jpg".into(), strength: 0.5, boxes: 0.6, ..Default::default() }),
+    ];
+    for (name, look) in &grounds {
+        for (at, page) in [("panels", GuiPage::Theme), ("settings", GuiPage::Settings), ("humanity", GuiPage::Humanity), ("calendar", GuiPage::Calendar)] {
+            shot(&format!("theme_ground_{name}_{at}"), "panels", page, &|theme, _| theme.ground = look.clone());
+        }
+    }
+    for (at, (_, look)) in ready::all::<GameLook>().iter().enumerate() {
+        shot(&format!("theme_game_{at}"), "game", GuiPage::Theme, &|theme, _| theme.game = *look);
+    }
+    for set in eyes::sets().iter() {
+        shot(&format!("theme_charts_{}", set.id), "charts", GuiPage::Theme, &|theme, state| {
+            theme.put_color_set(Some(&set.id));
+            state.prefs.theme_page.eyes = set.eyes[0];
+        });
+    }
+    shot("theme_charts_unset", "charts", GuiPage::Theme, &|_, state| state.prefs.theme_page.eyes = eyes::Eyes::Deutan);
+}
+
+/// EACH READY-MADE THEME ON THE WHOLE APP (theme-page.md step 5): the Themes part in it with the corners
+/// round it, and three pages of its own words, boxes and rows; the last two of these alone for the ones that
+/// are not the app's own.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_theme_ready_made() {
+    use crate::gui::GuiPage;
+    for made in crate::gui::theme::share::all().iter() {
+        for (name, page) in [("themes", GuiPage::Theme), ("settings", GuiPage::Settings), ("humanity", GuiPage::Humanity), ("calendar", GuiPage::Calendar)] {
+            render_page_png(&format!("theme_made_{}_{name}", made.id), 2000, 1125, |ctx, theme, state| {
+                *theme = made.worn.look.clone();
+                theme.apply_to_egui(ctx);
+                state.prefs.theme_page.part = "themes".to_string();
+                state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
+                wip_strip_frame(ctx, theme, state, page);
+            });
+        }
+    }
+}
+
+/// THE OPERATOR'S TWO ICON LOOKS (2026-12-22: "a hard black 3px border around sharp white icons", "a 9px
+/// border that smoothly fades in transparency to nothingness"; theme-page.md step 3), each on the whole page
+/// with the corners round it, and every ready-made look side by side on a dark, a grey and a coloured ground.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_theme_icon_looks() {
+    use crate::gui::theme::icon_look::IconLook;
+    let orange = (237.0 / 255.0, 140.0 / 255.0, 36.0 / 255.0, 1.0); // data/gui/looks/icons.json's #ed8c24
+    let hard = IconLook { sharp: true, one_color: true, border: 3.0, ..Default::default() };
+    let soft = IconLook { border: 9.0, border_fade: 1.0, border_color: orange, ..Default::default() };
+    for (name, look) in [("theme_look_hard", &hard), ("theme_look_soft", &soft)] {
+        render_page_png(name, 2000, 1125, |ctx, theme, state| {
+            theme.icons = look.clone();
+            theme.apply_to_egui(ctx);
+            state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
+            wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Theme);
+        });
+    }
+    let shadow = IconLook { shadow_x: 2.0, shadow_y: 2.0, shadow_color: orange, ..Default::default() };
+    let glow = IconLook { glow: 8.0, glow_color: (0.29, 0.66, 1.0, 1.0), ..Default::default() };
+    let bold = IconLook { line: 4.5, fill: 0.3, ..Default::default() };
+    for (name, look) in [("plain", IconLook::default()), ("bold", bold), ("hard", hard), ("soft", soft), ("glow", glow), ("shadow", shadow)] {
+        render_page_png(&format!("icon_look_{name}"), 1560, 200, |ctx, theme, _state| {
+            theme.icons = look.clone();
+            theme.apply_to_egui(ctx);
+            ctx.root_ui(|root| egui::CentralPanel::default().frame(egui::Frame::NONE).show(root, |ui| {
+                let area = ui.max_rect();
+                let painter = ui.painter().clone();
+                for (row, ground) in [theme.bg_panel(), Theme::c32(&theme.realm_system), Theme::c32(&theme.realm_play)].into_iter().enumerate() {
+                    let left = area.min + egui::vec2(row as f32 * 520.0, 0.0);
+                    painter.rect_filled(egui::Rect::from_min_size(left, egui::vec2(520.0, 200.0)), 0.0, ground);
+                    for (i, icon) in ["settings", "home", "chat", "inventory", "shield", "globe", "check"].into_iter().enumerate() {
+                        for (size, y) in [(18.0, 24.0), (24.0, 64.0), (56.0, 140.0)] {
+                            let middle = left + egui::vec2(44.0 + i as f32 * 72.0, y);
+                            crate::gui::widgets::icons::pictures::paint(&painter, egui::Rect::from_center_size(middle, egui::Vec2::splat(size)), theme.text_primary(), icon);
+                        }
+                    }
+                }
+            }));
+        });
+    }
 }
 
 #[test]
@@ -3935,35 +4086,35 @@ fn snapshot_nav_bar_full() {
     });
 }
 
-/// The app's frame (the top row, the bottom strip, the page) on Settings > Appearance at a Font
+/// The app's frame (the top row, the bottom strip, the page) on Settings > Basics at a Font
 /// Size (BUG-225, gui/font_size.rs), in a `w` x `h` PIXEL window: the page scrolled to its
-/// Appearance section, where the setting itself is.
-fn settings_appearance_at(name: &str, w: u32, h: u32, percent: f32) {
+/// Basics section, where the setting itself is.
+fn settings_basics_at(name: &str, w: u32, h: u32, percent: f32) {
     render_page_png_at(name, w, h, percent, |ctx, theme, state| {
         ctx.all_styles_mut(|s| s.scroll_animation = egui::style::ScrollAnimation::none());
-        state.prefs.settings.scroll_to_section = Some(crate::gui::SettingsCategory::Appearance);
+        state.prefs.settings.scroll_to_section = Some(crate::gui::SettingsCategory::Basics);
         wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Settings);
     });
 }
 
-// Settings > Appearance on the operator's 2560 by 1440 screen at 100%, 150% and 200% (BUG-225):
+// Settings > Basics on the operator's 2560 by 1440 screen at 100%, 150% and 200% (BUG-225):
 // everything grows together, the top row and the bottom strip with the page.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_settings_appearance_100() {
-    settings_appearance_at("settings_appearance_100", 2560, 1440, 100.0);
+fn snapshot_settings_basics_100() {
+    settings_basics_at("settings_basics_100", 2560, 1440, 100.0);
 }
 
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_settings_appearance_150() {
-    settings_appearance_at("settings_appearance_150", 2560, 1440, 150.0);
+fn snapshot_settings_basics_150() {
+    settings_basics_at("settings_basics_150", 2560, 1440, 150.0);
 }
 
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_settings_appearance_200() {
-    settings_appearance_at("settings_appearance_200", 2560, 1440, 200.0);
+fn snapshot_settings_basics_200() {
+    settings_basics_at("settings_basics_200", 2560, 1440, 200.0);
 }
 
 // Today's single top row at 150% and 200% in the app's restored 1280 by 720 window (853 and 640
@@ -3971,13 +4122,13 @@ fn snapshot_settings_appearance_200() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_top_row_150_at_720() {
-    settings_appearance_at("top_row_150_at_720", 1280, 720, 150.0);
+    settings_basics_at("top_row_150_at_720", 1280, 720, 150.0);
 }
 
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_top_row_200_at_720() {
-    settings_appearance_at("top_row_200_at_720", 1280, 720, 200.0);
+    settings_basics_at("top_row_200_at_720", 1280, 720, 200.0);
 }
 
 #[test]
@@ -3994,6 +4145,30 @@ fn snapshot_toast() {
         }
         crate::gui::widgets::draw_toasts(ctx, theme, state);
     });
+}
+
+/// The pop-up notices out from under the bell (navigation-redesign.md 13.27, 2026-12-23), one of each kind on
+/// the TV, and a long one under the bar.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_toasts_beside_bell() {
+    for (name, w, h, long) in [("toasts_beside_bell", 2560, 1440, false), ("toasts_beside_bell_long", 1280, 720, true)] {
+        render_page_png(name, w, h, |ctx, theme, state| {
+            if state.shell.toasts.is_empty() {
+                let created = ctx.input(|i| i.time) - 1.0;
+                let mut say = |text: &str, kind| state.shell.toasts.push(crate::gui::Toast { text: text.to_string(), created, kind, life: 60.0 });
+                if long {
+                    say("The ship could not be rebuilt: data/ship/drums.ron, line 214, column 9: expected a number after \"radius\". It keeps the shape it had. Fix the line in a text editor and save the file, and it is tried again at once.", crate::gui::ToastKind::Error);
+                } else {
+                    say("garden.png could not be read on this device any more (it was moved).", crate::gui::ToastKind::Error);
+                    say("Pieces arrived: 3 of the 5 needed.", crate::gui::ToastKind::Info);
+                }
+                say("Theme saved", crate::gui::ToastKind::Success);
+            }
+            corners_frame(ctx, theme, state, None);
+            crate::gui::widgets::draw_toasts(ctx, theme, state);
+        });
+    }
 }
 
 #[test]
@@ -4741,23 +4916,23 @@ fn snapshot_title_phone_why() {
     });
 }
 
-/// Every picture `widgets::icons::named` draws, with its name under it (2026-12-10): the one place
+/// Every icon in data/gui/icons/, with its name under it (2026-12-10; from their files since 2026-12-22): the one place
 /// to look at them all, each at 48 points and beside it at 18, the size the menus draw them.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_icons_named() {
-    render_page_png("icons_named", 1280, 900, |ctx, theme, _state| {
+    render_page_png("icons_named", 1500, 1300, |ctx, theme, _state| {
         ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
             use crate::gui::widgets::icons;
             let (cell_w, cell_h) = (150.0, 104.0);
             let area = ui.max_rect();
             let cols = (area.width() / cell_w).floor().max(1.0) as usize;
             let painter = ui.painter().clone();
-            for (i, name) in icons::names_in_source().iter().enumerate() {
+            for (i, name) in icons::pictures::names().iter().enumerate() {
                 let corner = area.min + egui::vec2((i % cols) as f32 * cell_w, (i / cols) as f32 * cell_h);
                 let paint = icons::named(name).expect("every listed name draws");
-                paint(&painter, egui::Rect::from_min_size(corner + egui::vec2(8.0, 8.0), egui::vec2(48.0, 48.0)), theme.text_primary());
-                paint(&painter, egui::Rect::from_min_size(corner + egui::vec2(72.0, 23.0), egui::vec2(18.0, 18.0)), theme.text_primary());
+                paint.paint(&painter, egui::Rect::from_min_size(corner + egui::vec2(8.0, 8.0), egui::vec2(48.0, 48.0)), theme.text_primary());
+                paint.paint(&painter, egui::Rect::from_min_size(corner + egui::vec2(72.0, 23.0), egui::vec2(18.0, 18.0)), theme.text_primary());
                 let at = corner + egui::vec2(8.0, 64.0);
                 painter.text(at, egui::Align2::LEFT_TOP, name, egui::FontId::proportional(theme.font_size_body), theme.text_secondary()); // i18n-exempt: the icon names of the menu file, shown as they are spelled
             }
@@ -4777,7 +4952,7 @@ fn snapshot_splash() {
     });
 }
 /// The title screen on the operator's 2560 x 1440 TV at his Font Size (100%): how large it reads
-/// from the sofa. The whole app grows with Settings > Appearance > Font Size, this screen with it.
+/// from the sofa. The whole app grows with Settings > Basics > Font Size, this screen with it.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_title_tv() {
@@ -9131,8 +9306,8 @@ fn corners_frame_on(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState
 
 /// The four corners on the TV over Notes, every page of each realm an icon in a column from its corner
 /// (navigation-redesign.md 13.25, 2026-12-22): Life lit top left, Planner marked, with the clock on its
-/// end, then Back and Forward; System top right, the language button first and More last, with the WIP
-/// badge; Play bottom left with the door; Society bottom right with the chat button.
+/// end, then Back and Forward and Planner's three tabs; System top right, More last, with the WIP badge, the
+/// language button and the bell; Play bottom left with the door; Society bottom right with the chat button.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners() {
@@ -9284,7 +9459,7 @@ fn snapshot_corners_hover_clock() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_hover_back() {
-    render_page_png_pointer("corners_hover_back", 2560, 1440, egui::pos2(422.0, 24.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
+    render_page_png_pointer("corners_hover_back", 2560, 1440, egui::pos2(400.0, 24.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
 }
 
 /// An icon of each corner under the pointer on the TV over Notes, its name and what it does beside it on
@@ -9351,7 +9526,38 @@ fn snapshot_corners_short() {
     render_page_png_pointer("corners_short", 1280, 560, egui::pos2(1256.0, 130.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
 }
 
-/// The language button's list open on the TV over Notes (13.24), beside System's column: every language
+/// Profile and Wallet as tabs in the top bar and a notice waiting on the bell (13.28): on the TV, at 1280 with
+/// Dev's seven tabs (the icons alone), and at 720, where the strip under the bar takes over.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_tabs() {
+    for (name, w, h, dev) in [("corners_tabs", 2560, 1440, false), ("corners_tabs_dev", 2560, 1440, true), ("corners_tabs_1280", 1280, 720, true), ("corners_tabs_720", 720, 720, true)] {
+        render_page_png(name, w, h, |ctx, theme, state| {
+            if state.shell.history.is_empty() {
+                notices_waiting(state, 2);
+            }
+            corners_frame_on(ctx, theme, state, if dev { crate::gui::GuiPage::Testing } else { crate::gui::GuiPage::Profile }, None);
+        });
+    }
+}
+
+/// The pointer resting on a tab: its hint under the bar (13.28).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_tab_hint() {
+    render_page_png_pointer("corners_tab_hint", 2560, 1440, egui::pos2(682.0, 24.0), |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Profile, None));
+    render_page_png_pointer("corners_bell_hint", 2560, 1440, egui::pos2(2289.0, 24.0), |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Profile, None));
+}
+
+/// `n` notices not opened yet, for the bell.
+fn notices_waiting(state: &mut GuiState, n: usize) {
+    for i in 0..n {
+        let c = crate::notifications::Candidate { kind: "mention".into(), sender: "Ada".into(), conversation: format!("garden {i}"), ..Default::default() };
+        state.updates.notify.list.add(&c, crate::notifications::Show::Name, 1_797_343_000 + i as i64);
+    }
+}
+
+/// The language button's list open on the TV over Notes (13.24), under the bar: every language
 /// by its own name.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]

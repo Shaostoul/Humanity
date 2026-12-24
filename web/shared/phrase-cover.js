@@ -85,7 +85,7 @@
       if (up) {
         // Hiding is always safe: one click.
         button.textContent = WORDS[o.say.hide];
-        button.style.cssText = BUTTON_STYLE + 'background:none;border:1px solid var(--border);color:var(--text-muted);';
+        button.style.cssText = BUTTON_STYLE + 'background:none;border:var(--line);color:var(--text-muted);';
         button.addEventListener('click', () => { up = false; render(); });
       } else {
         // Showing is held for HOLD_SECONDS: the ring fills, letting go early starts over, and a
@@ -147,7 +147,7 @@
       list.forEach((word, i) => {
         const cell = doc.createElement('div');
         cell.className = 'phrase-cover-cell';
-        cell.style.cssText = 'background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm) var(--space-md);display:flex;align-items:baseline;gap:var(--space-sm)';
+        cell.style.cssText = 'background:var(--bg);border:var(--line);border-radius:var(--radius);padding:var(--space-sm) var(--space-md);display:flex;align-items:baseline;gap:var(--space-sm)';
         const n = doc.createElement('span');
         n.textContent = (i + 1) + '.';
         n.style.cssText = 'font-size:.6rem;color:var(--text-muted);min-width:16px;text-align:right';
@@ -189,7 +189,7 @@
       const square = doc.createElement('div');
       square.className = 'phrase-cover-code-hidden';
       square.textContent = WORDS.codeHidden;
-      square.style.cssText = 'width:220px;max-width:100%;aspect-ratio:1;margin:0 auto;display:flex;align-items:center;justify-content:center;background:var(--bg);border:1px dashed var(--border);border-radius:var(--radius);color:var(--text-muted);font-size:.8rem';
+      square.style.cssText = 'width:220px;max-width:100%;aspect-ratio:1;margin:0 auto;display:flex;align-items:center;justify-content:center;background:var(--bg);border:var(--line-width) dashed var(--border);border-radius:var(--radius);color:var(--text-muted);font-size:.8rem';
       body.appendChild(square);
     };
     return cover(host, { covered, shown: draw, say: { warning: 'codeWarning', show: 'showCode', hide: 'hideCode' } });

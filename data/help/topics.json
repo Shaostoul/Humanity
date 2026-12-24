@@ -144,7 +144,7 @@
       "title": "Notifications",
       "body": [
         "A notice tells you something happened while you were looking elsewhere: a direct message, a mention of you (@ and your name), a reply to something you wrote, or someone asking to reach you. By default a notice says who it is from, never what they said; Settings > Notifications > A notice shows changes that.",
-        "<strong>The chat button</strong> (at the top; with the four corners, at the bottom beside Society) shows how many notices you have not opened yet, and a dot when a conversation is unread. On a computer it opens the chat in a box at the bottom right of whatever page you are on (Alt+C does the same); on a phone it opens Chat. The notices themselves are <strong>Notices</strong>, a place in the chat's list just under the scratch pad: the last 100, each opening its conversation. The list is kept until you close HumanityOS (or the browser tab) and is never saved.",
+        "<strong>The bell</strong> (with the four corners, at the top right beside the language button) is yellow with a number while there are notices you have not opened yet, and black when there are none. Pressing it opens the chat at them. With the other top bars and on a phone there is no bell: the chat button shows the number. <strong>The chat button</strong> (at the top; with the four corners, at the bottom beside Society) has a dot when a conversation is unread. On a computer it opens the chat in a box at the bottom right of whatever page you are on (Alt+C does the same); on a phone it opens Chat. The notices themselves are <strong>Notices</strong>, a place in the chat's list just under the scratch pad: the last 100, each opening its conversation. The list is kept until you close HumanityOS (or the browser tab) and is never saved.",
         "<strong>Muting:</strong> right-click a room or a direct message (on the website, its bell) to mute it for 1 hour, 8 hours or until you unmute it. A server's menu mutes the whole server, and Settings > Notifications > Mute everything mutes all of it. Muting never hides a message or an unread dot. Everything you muted is listed in Settings with Unmute.",
         "<strong>Each room</strong> notifies you about mentions and replies unless you change it: right-click it and choose Every line or Nothing.",
         "<strong>Quiet hours</strong> silence everything between two hours of your own clock. Two exceptions can let through a friend's direct message (a friend is someone you follow who follows you) and mentions or replies. Quiet hours and both exceptions are off unless you turn them on, and they are kept on your server so every device you use agrees."
@@ -236,7 +236,18 @@
       "title": "Donate",
       "body": [
         "HumanityOS is free and has no ads. If you want to support it, this page shows the ways.",
-        "You can give to the maintainer directly, which is not tax-deductible. You can also give something you made. The page answers common questions at the bottom, including what the HOS coin on Pump.fun is: a meme coin someone else made, which pays the maintainer a small commission on every trade. Buying it is not the way to give: almost all of that money goes to whoever sells the coin."
+        "You can give to the maintainer directly, which is not tax-deductible. You can also give something you made. The page answers common questions at the bottom, including what the HOS coin on Pump.fun is: a meme coin someone else made, which pays the maintainer a small commission on every trade. Buying it is not the way to give: almost all of that money goes to whoever sells the coin.",
+        "Where a server's owner has published its books, the page also has a Money part: what running that server costs and what comes in. The button near the top, See what it costs and what comes in, goes down to it, and on a server's website the address /money opens it. A server that has published nothing shows no Money part.",
+        "In the Money part, In an ordinary month compares what comes in with what goes out. Each company or way of giving is a bar: open it to see what is coming up, then press All payments to see every payment. A line that was corrected stays on the page, marked. The owner typed and signed these figures, and HumanityOS has not checked them."
+      ]
+    },
+    "server-books": {
+      "title": "The server's books",
+      "body": [
+        "In Server Settings, under ADMIN, The server's books is where a server's owner writes down what running the server costs, what comes in and every payment people should see. Only the owner can write and publish them.",
+        "Start with Add a book. In it, Add a regular cost or Add regular income for what comes round each month or year, and Write down a payment made or Write down money received for what has already happened. Money that comes in also needs its kind, such as Tips.",
+        "What you write stays on your own device until you publish it. Press See it as others will, look the page over, then press Publish. It is signed with your key, and anyone can then read it on your server's Donate page.",
+        "A published line stays for good. You can mark it as wrong, but you cannot remove it. So leave out people's names, home addresses, order numbers, and card or account numbers."
       ]
     },
     "apps": {
@@ -347,22 +358,31 @@
       "body": [
         "The Menu lists every page of HumanityOS in one place. Pick one to go there; Back returns you to the page you were on.",
         "After the pages come <strong>Help</strong> (guidance for the page you were on, the keys, and how to report a problem) and <strong>How buttons show</strong>: pictures, names or both on the buttons, what goes between the parts of the path at the top, and which top bar to use.",
-        "With the four corners (on a computer; the website starts with them) there is no Menu button. Each corner opens a page of its own: Life your Profile, System Settings, Play Avatar and Society Humanity. Its other pages are icons in a column along the side of the window, down from a top corner and up from a bottom one: rest the pointer on one to read its name and what it is for. Pages that belong together share one icon, with a row across the top of the page to go between them: Planner holds Tasks, Calendar and Notes. The first icon under System, two scripts side by side, changes the language. Help and How buttons show are under <strong>More</strong>, the last icon in that column. On a phone with the four corners, the Menu opens on four big buttons, Life, System, Play and Society, one for each part, the one you are in lit."
+        "With the four corners (on a computer; the website starts with them) there is no Menu button. Each corner opens a page of its own: Life your Profile, System Settings, Play Avatar and Society Humanity. Its other pages are icons in a column along the side of the window, down from a top corner and up from a bottom one: rest the pointer on one to read its name and what it is for. Pages that belong together share one icon, with tabs in the top bar to go between them: Planner holds Tasks, Calendar and Notes. At the top right, beside the yellow WIP, are the language button, two scripts side by side, and the bell, which is yellow while a notice waits. Help and How buttons show are under <strong>More</strong>, the last icon in System's column. On a phone with the four corners, the Menu opens on four big buttons, Life, System, Play and Society, one for each part, the one you are in lit."
       ]
     },
     "settings": {
       "title": "Settings",
       "body": [
-        "Everything you can change about this app. The parts are listed down the side: account, appearance, notifications, wallet, sound and music, graphics, gameplay, controls, privacy, safety, AI, your data, updates and credits. Pick one and the page scrolls to it. (The website has fewer parts; the game's are desktop only.)",
+        "Everything you can change about this app. The parts are listed down the side: account, basics (text size, language, hints, times and Reduce motion), notifications, wallet, sound and music, graphics, gameplay, controls, privacy, safety, AI, your data, updates and credits. Pick one and the page scrolls to it. How the app looks is on the Theme page: the button at the top opens it. (The website has fewer parts; the game's are desktop only.)",
         "Account holds your identity: change the name other people see, back up your recovery phrase, lock this device with a passphrase, and set up recovery through trusted people.",
         "In the desktop app, Notifications decides whether the HumanityOS icon shows beside the clock, whether HumanityOS keeps running in the background after you close the game, and whether it stays connected while closed; Account decides what starts when you sign in to this computer and how long your identity stays unlocked.",
         "In the desktop app, Gameplay decides how hard the game is. Its <strong>Attacks</strong> row decides whether something sometimes tries to break into a shared part of the ship: Off, Drills only (practice, with crew in bright tops as the attackers), Few (how a new game starts) or Normal. <strong>Hold a drill now</strong> starts one in a minute. The <strong>Fighting</strong> row decides whether you mend a broken door and treat the crew who were hurt in one go (Forgiving, how a new game starts) or step by step, each with its reason (Realistic). Your home is never the target, a warning always comes first, and you do not have to go. A gun guards the mall's yard: during an attack, stand at its cabinet, inside by the goods door, and press the Use key (E) to switch it on, then again to aim it yourself.",
-        "In the desktop app, Animations has <strong>Camera shake</strong>: how far a hit moves the picture, from 0 (never) to 100%. <strong>Reduce motion</strong> takes the movement away too. Your aim is the same either way, and a mark at the edge of the screen still shows which side a hit came from.",
+        "In the desktop app, the Theme page's Movement part has <strong>Camera shake</strong>: how far a hit moves the picture, from 0 (never) to 100%. <strong>Reduce motion</strong> takes the movement away too. Your aim is the same either way, and a mark at the edge of the screen still shows which side a hit came from.",
         "Every graphics setting says what you will see differently and what it costs on this computer. Rest the pointer on any control for a hint.",
         "In the desktop app, Graphics has <strong>Effects</strong>, under Light and sky: how much of every fire, smoke, spark, raindrop and bit of magic this computer draws. <strong>Full</strong> (how the app starts) draws all of it: smoke and flames fade softly into the walls and floor behind them, blasts and hot air bend the picture, and many of the effects' lights shine on what is round you. <strong>Light</strong> draws half as many particles, so rain and smoke look thinner. It cuts smoke off along a line where it meets a wall, bends nothing, and lets only the 8 lights that matter most round you shine. In thick smoke or rain, Light is about half the work for the graphics card; among many fires, their light costs it about a quarter of what it does at Full. On a strong graphics card (an RTX 4070) a whole street of effects at Full adds 1 to 2 thousandths of a second to each frame, nearly all of it for their light. If the game slows down near smoke, rain or fires, choose Light: what happens in the game stays the same. There is no separate switch for particles, because the graphics card always draws them.",
         "<strong>Look</strong>, below Effects, shows the whole world another way: Big pixels, Black and white, Blueprint, Cartoon, Comic book, Heat view, Night glasses, Old film, Old screen, Painted or Pencil sketch. The line beside each one says what it does, and <strong>As it is</strong> goes back to the usual picture. The menus stay as they are, nothing in the game changes, and nobody else sees it.",
         "<strong>Outline what you can use</strong>, below Look, draws a line round the thing in front of you when a key press would use it: a machine, a person, an animal or a car. Hold Tab to see a line round everything near you that you can use. It is on unless you turn it off.",
-        "In the desktop app, <strong>Reduce motion</strong> (in Gameplay) calms the effects too: nothing bends the picture, as hot air and blasts do, nothing is drawn out in streaks, as when a teleporter takes you, and a portal does not swirl."
+        "In the desktop app, <strong>Reduce motion</strong> (in Basics) calms the effects too: nothing bends the picture, as hot air and blasts do, nothing is drawn out in streaks, as when a teleporter takes you, and a portal does not swirl."
+      ]
+    },
+    "theme": {
+      "title": "Theme",
+      "body": [
+        "How the whole app looks, in one place. The parts are listed down the side: Buttons and sizes, Colors, Icons, In the game, Lines and borders, Maps and charts, Menu and corners, Movement, Panels and backgrounds, Text, and Themes (whole looks, ready-made or your own).",
+        "A change shows at once on every page. <strong>Save theme</strong> keeps it for the next time you open the app, <strong>Undo</strong> goes back to the look you last saved, and <strong>Back to the start</strong> to the look the app comes with. That button is always drawn in the app's own look, so you can find it even if you made everything one color.",
+        "The strip at the top is a sample of the everyday buttons and boxes: watch it while you move a slider.",
+        "In the desktop app, everything here is one text file, data/gui/theme.ron; each ready-made theme is a file in data/gui/looks and each icon a file in data/gui/icons. Edit any of them in a text editor and the app shows it."
       ]
     },
     "humanity": {
@@ -608,7 +628,8 @@
     ],
     "/server-settings": [
       "federation",
-      "groups-vs-servers"
+      "groups-vs-servers",
+      "server-books"
     ],
     "/settings": [
       "settings",
@@ -630,6 +651,9 @@
     ],
     "/testing": [
       "testing"
+    ],
+    "/theme": [
+      "theme"
     ],
     "/wallet": [
       "wallet",

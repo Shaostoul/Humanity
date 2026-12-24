@@ -513,7 +513,8 @@ This layer is not optional.
 
 - `[done]` Accessibility modes: high-contrast, colorblind, and reduced-motion (now
   wired and applying on every WEB page too, not only native, with the Settings toggles
-  actually taking effect, v0.471).
+  actually taking effect, v0.471; for color-blind eyes, sets of colours that stay apart, on the
+  Theme page, 2026-12-23).
 - `[done]` Glossary overlay on the web (150-plus plain-language term definitions).
 - `[done]` Localization in 5 languages (English, Spanish, French, Japanese, Chinese).
 - `[done]` The Mission Dashboard: makes "what I am doing" and "what we are doing

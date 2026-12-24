@@ -32,15 +32,15 @@ use super::{GuiPage, GuiState};
 /// this table owns, `false` for the engine-bound pages (`None`, `Title`)
 /// whose drawing needs `EngineState` and stays inline in `lib.rs`.
 ///
-/// `theme` is `&mut` only because the Settings page edits the live theme in
-/// place (the appearance editor) and the Cheats page holds the cheats switch
+/// `theme` is `&mut` only because the Theme page edits the live theme in
+/// place, Settings holds the Developer mode switch and the Cheats page holds the cheats switch
 /// (`Theme::cheats_enabled`); every other page reads it.
 pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, state: &mut GuiState) -> bool {
     // The person's hint mode, for every control's plain-language hint this
     // frame (`widgets/hint.rs`): Full and Hover show them, Off hides them.
     super::widgets::hint::set_mode(ctx, state.prefs.settings.hint_display);
-    // The strip across a page other pages are folded into (13.23): under the top bar, above the page
-    // and the server strip, the whole width.
+    // The pages folded together with this one (13.23), where their tabs are not in the top bar (13.28):
+    // a strip under it, above the page and the server strip, the whole width.
     super::pages::menu::parts_strip::draw(ctx, theme, state, page);
     // The server strip (Media round 5, 3.11): which server Media, Watch and Server Settings show
     // (Chat's rooms list names it, 2026-12-19), fixed under the top menu. Its panel goes in before the page's own, so it sits above
@@ -53,6 +53,7 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
         // camera, the world and the renderer. They stay in lib.rs.
         GuiPage::None | GuiPage::Title => return false,
         GuiPage::Settings => settings::draw(ctx, theme, state),
+        GuiPage::Theme => super::pages::theme_page::draw(ctx, theme, state),
         GuiPage::Chat => chat::draw(ctx, theme, state),
         GuiPage::Tasks => tasks::draw(ctx, theme, state),
         GuiPage::Market => market::draw(ctx, theme, state),
@@ -114,6 +115,7 @@ pub fn page_id(page: GuiPage) -> &'static str {
         GuiPage::None => "none",
         GuiPage::Title => "title",
         GuiPage::Settings => "settings",
+        GuiPage::Theme => "theme",
         GuiPage::Chat => "chat",
         GuiPage::Tasks => "tasks",
         GuiPage::Market => "market",
@@ -174,6 +176,7 @@ pub const ALL_PAGES: &[GuiPage] = &[
     GuiPage::None,
     GuiPage::Title,
     GuiPage::Settings,
+    GuiPage::Theme,
     GuiPage::Chat,
     GuiPage::Tasks,
     GuiPage::Market,

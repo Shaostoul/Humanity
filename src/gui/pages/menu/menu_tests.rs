@@ -658,7 +658,7 @@ fn a_phone_with_the_corners_colours_every_page_by_its_realm() {
     for _ in 0..2 {
         out = frame_tinted(&ctx, &mut theme, &mut plain, PHONE, Vec::new());
     }
-    let life = theme.realm_life();
+    let life = theme.realm_life().middle;
     let tinted = all_shapes(&out).iter().any(|s| matches!(s, egui::Shape::Mesh(m) if m.vertices.iter().any(|v| v.color == life.gamma_multiply(full))));
     assert!(!tinted, "a phone's own bar: no tint");
 }

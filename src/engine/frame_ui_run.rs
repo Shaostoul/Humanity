@@ -369,19 +369,14 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             hud::planet_card::draw(ctx, &state.theme, shown, &resources, &status);
         }
 
-        // Crosshair (small dot at screen center when in game,
+        // Crosshair (at the screen's center when in game, by the theme's look for it: hud::look;
         // hidden with the HUD: hud::crosshair_visible)
         if hud::crosshair_visible(&state.gui_state) {
             let screen = ctx.content_rect();
             let center = screen.center();
             // Part of the world's picture (41+, gui/layers.rs): under every popup.
             let painter = crate::gui::layers::painter(ctx, egui::Id::unique("crosshair"), crate::gui::layers::Layer::Page);
-            let color = if state.targeted_planet.is_some() {
-                state.theme.info() // targeting highlight - the theme's blue info token
-            } else {
-                crate::gui::theme::translucent(egui::Color32::WHITE, 180)
-            };
-            painter.circle_filled(center, 3.0, color);
+            hud::look::crosshair(&painter, &state.theme.game, center, state.targeted_planet.is_some().then(|| state.theme.info()));
             // In-world screens' aim assist (2026-11-06): the outline round
             // the widget a click goes to, and the line to it from the
             // crosshair (or the free cursor).

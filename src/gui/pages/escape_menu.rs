@@ -9,7 +9,7 @@
 //! the same row and at the same height, so nothing on the page moves. The pointer can travel down
 //! into the row and click one; the preview stays while the pointer is on either row and goes
 //! `timings.preview_leave_ms` (300 ms) after it leaves both, or at once on Escape ([`end_preview`],
-//! from lib.rs). Settings > Appearance turns the preview off (`settings.nav_preview`).
+//! from lib.rs). Theme > Menu and corners turns the preview off (`settings.nav_preview`).
 //!
 //! A row that does not fit across the window shows what fits in order and puts the rest under
 //! MORE at its end (the "priority plus" pattern), never a third row.
@@ -509,9 +509,9 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
     out
 }
 
-/// Back or Forward, an arrow in a square (dimmed, with a hint saying why, when it has nowhere to
-/// go). The app's history (gui/history.rs), as the mouse's side buttons and Alt+arrows.
-pub(crate) fn arrow_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: Rect, back: bool) {
+/// Back's or Forward's click area at `r`, named: whether it has somewhere to go, its response and its
+/// hint's key (the one saying why when it has not).
+pub(crate) fn arrow_area(ui: &mut egui::Ui, state: &GuiState, r: Rect, back: bool) -> (bool, egui::Response, &'static str) {
     let can = if back { state.shell.history.can_back() } else { state.shell.history.can_forward() };
     let (name, hint) = match (back, can) {
         (true, true) => ("nav.back", "nav.back_hint"),
@@ -523,6 +523,33 @@ pub(crate) fn arrow_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
     // Disabled when there is nowhere to go: not a Tab stop and not clickable, its hint still under
     // the pointer (the hint system's disabled hover).
     let resp = ui.add_enabled_ui(can, |ui| named(ui.interact(r, id, Sense::click()), can, None, t(name))).inner;
+    (can, resp.called(t(name)), hint)
+}
+
+/// The arrow itself, a square of `size` round `at`.
+pub(crate) fn paint_arrow(p: &egui::Painter, at: egui::Pos2, size: f32, ink: Color32, back: bool) {
+    let r = Rect::from_center_size(at, egui::Vec2::splat(size));
+    if back {
+        crate::gui::widgets::icons::paint_arrow_left(p, r, ink);
+    } else {
+        crate::gui::widgets::icons::paint_arrow_right(p, r, ink);
+    }
+}
+
+/// Go where Back or Forward goes: the app's history (gui/history.rs), as the mouse's side buttons and
+/// Alt+arrows.
+pub(crate) fn arrow_go(ctx: &egui::Context, state: &mut GuiState, back: bool) {
+    if back {
+        crate::gui::history::ask_back(ctx, state);
+    } else {
+        state.forward();
+    }
+}
+
+/// Back or Forward, an arrow in a square (dimmed, with a hint saying why, when it has nowhere to
+/// go). With the four corners they are bands of the bar (menu/bar.rs `arrow_band`).
+pub(crate) fn arrow_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: Rect, back: bool) {
+    let (can, resp, hint) = arrow_area(ui, state, r, back);
     let hovered = can && resp.hovered();
     let fill = if hovered { theme.hover_over(theme.bg_secondary()) } else { theme.bg_secondary() };
     let ink = if can { theme.text_primary() } else { tint(theme.text_muted(), 110) };
@@ -530,29 +557,14 @@ pub(crate) fn arrow_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
     if hovered {
         ui.painter().rect_stroke(r, CornerRadius::same(6), theme.hover_stroke(), egui::StrokeKind::Inside);
     }
-    // The arrow square in the middle, however wide the button (with the corners it is wider: bar.rs).
-    let ir = Rect::from_center_size(r.center(), egui::Vec2::splat(r.height() * 0.44));
-    if back {
-        crate::gui::widgets::icons::paint_arrow_left(ui.painter(), ir, ink);
-    } else {
-        crate::gui::widgets::icons::paint_arrow_right(ui.painter(), ir, ink);
-    }
-    let resp = resp.called(t(name));
-    // With the corners, on the page's side of their bar like everything in it (corners.rs).
-    let resp = if crate::gui::pages::menu::corners::on(state) {
-        let (at, pivot) = crate::gui::pages::menu::corners::hint_spot(ui.ctx(), theme, r);
-        resp.hint_at(at, pivot, hint)
-    } else {
-        resp.hint_below(rows_height(ui.ctx(), theme), hint)
-    };
-    if resp.clicked() && can {
-        if back {
-            crate::gui::history::ask_back(ui.ctx(), state);
-        } else {
-            state.forward();
-        }
+    paint_arrow(ui.painter(), r.center(), r.height() * ARROW, ink, back);
+    if resp.hint_below(rows_height(ui.ctx(), theme), hint).clicked() && can {
+        arrow_go(ui.ctx(), state, back);
     }
 }
+
+/// How large Back's and Forward's arrow is, of its button's height.
+pub(crate) const ARROW: f32 = 0.44;
 
 /// One category's button in the primary row. Returns (the pointer is on it, a click went
 /// somewhere). Every one, Play's included, opens its page and nothing more (2026-11-11).
@@ -587,8 +599,8 @@ fn category_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rect:
     if mode.show_icon() {
         let s = theme.nav_icon_size;
         let ir = Rect::from_min_size(egui::pos2(x, rect.center().y - s / 2.0), Vec2::splat(s));
-        if let Some(paint) = crate::gui::widgets::icons::named(&b.icon) {
-            paint(painter, ir, ink);
+        if let Some(icon) = crate::gui::widgets::icons::named(&b.icon) {
+            icon.paint(painter, ir, ink);
         }
         x += s + ICON_GAP;
     }
