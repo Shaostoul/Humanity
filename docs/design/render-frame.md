@@ -254,8 +254,7 @@ The order of the passes is code, not data, and is not something to mod.
 Written plans only:
 - [renderer-roadmap.md](renderer-roadmap.md) section 12: rung 1c (Edges only), 2 (upscaling), 3
   (reflections), 4 (skin and cloth), 5c (HDR display), 6 to 9.
-- [local-light-shadows.md](local-light-shadows.md) rung 2 (kept static depth) and
-  [sun-cascades.md](sun-cascades.md) increments 2 to 4.
+- [local-light-shadows.md](local-light-shadows.md) rung 2 (kept static depth).
 
 Suggestion (mine, not a plan): a lint or a startup log line that lists the passes in the order they
 were recorded each frame, so this table can be checked against the code mechanically.

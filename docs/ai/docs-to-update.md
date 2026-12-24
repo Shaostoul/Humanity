@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, people and furniture cast the Sun's shadow far off
+
+What a person sees: out to 240 metres on a planet and 128 on the ship's deck, where shadows ended at 24 metres before.
+Updated in the commit: FEATURES.md, lighting.md, local-light-shadows.md, render-frame.md, renderer-roadmap.md,
+sun-cascades.md. Out of date: nothing known.
+
 ### 2026-12-23, colours fade in the dark
 
 What a person sees: by starlight reds are nearly black and everything is a little blue, as for a real eye; a lit

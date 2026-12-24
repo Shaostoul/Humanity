@@ -49,6 +49,9 @@ use glam::Vec4;
 /// The middle tier skinned once a frame into a shadow pool and drawn by the GPU-driven sets (rung 4).
 #[path = "shadow_pool.rs"]
 mod shadow_pool;
+/// The Sun's shadows between the near view and the far map.
+#[path = "sun_steps.rs"]
+mod sun_steps;
 
 /// Where the levels are read from (relative to the data folder's parent, as the other Settings data
 /// files are). Settings > Graphics > Light and sky > Room light shadows.
@@ -130,6 +133,16 @@ pub struct ShadowLevel {
     /// Half the near sun view's width, metres.
     #[serde(default)]
     pub sun_extent_m: f32,
+    /// The Sun's further steps (renderer/sun_steps.rs, 2026-12-23): the side of each one's view, texels, and half its
+    /// width, metres (0 = none). The far one is drawn on a planet only.
+    #[serde(default)]
+    pub mid_tile: u32,
+    #[serde(default)]
+    pub mid_extent_m: f32,
+    #[serde(default)]
+    pub far_tile: u32,
+    #[serde(default)]
+    pub far_extent_m: f32,
     /// The wide view's side, texels, and half its width, metres (0 = none): the deck of a ring of the
     /// world ship from just under its roof, for the light in the shade there and the sunline's
     /// shadows past the near sun view (renderer/ring_shade.rs, 2026-12-22).
@@ -217,6 +230,10 @@ fn built_in_level() -> ShadowLevel {
         kept_least_lux: 0.1,
         sun_tile: 2048,
         sun_extent_m: 16.0,
+        mid_tile: 1024,
+        mid_extent_m: 64.0,
+        far_tile: 1024,
+        far_extent_m: 240.0,
         wide_tile: 1024,
         wide_extent_m: 128.0,
         sky_views: 16,
@@ -258,6 +275,8 @@ pub fn parse_levels(text: Option<&str>) -> Vec<ShadowLevel> {
         l.face_min = pow2_within(l.face_min.max(TILE_UNIT), TILE_UNIT, l.face.max(TILE_UNIT));
         l.sun_tile = pow2_within(l.sun_tile, TILE_UNIT, half);
         l.wide_tile = pow2_within(l.wide_tile, TILE_UNIT, half);
+        l.mid_tile = pow2_within(l.mid_tile, TILE_UNIT, half);
+        l.far_tile = pow2_within(l.far_tile, TILE_UNIT, half);
         l.sky_tile = pow2_within(l.sky_tile, TILE_UNIT, half);
         l.sky_views = l.sky_views.min(32);
         l.sky_extent_m = if l.sky_extent_m.is_finite() { l.sky_extent_m.clamp(8.0, 256.0) } else { 64.0 };
@@ -267,6 +286,12 @@ pub fn parse_levels(text: Option<&str>) -> Vec<ShadowLevel> {
         l.kept_least_lux = if l.kept_least_lux.is_finite() { l.kept_least_lux.clamp(0.01, 100.0) } else { least_lux() };
         l.sun_extent_m = if l.sun_extent_m.is_finite() { l.sun_extent_m.clamp(2.0, 64.0) } else { 16.0 };
         l.wide_extent_m = if l.wide_extent_m.is_finite() { l.wide_extent_m.clamp(l.sun_extent_m, 512.0) } else { 128.0 };
+        // Each step reaches past the one before it, or is not there.
+        l.mid_extent_m = if l.mid_extent_m.is_finite() { l.mid_extent_m.clamp(0.0, 512.0) } else { 0.0 };
+        l.far_extent_m = if l.far_extent_m.is_finite() { l.far_extent_m.clamp(0.0, 1024.0) } else { 0.0 };
+        if l.far_extent_m <= l.mid_extent_m {
+            l.far_tile = 0;
+        }
         l.taps = if l.taps >= 16 { 16 } else { 4 };
         if l.atlas == 0 {
             l.lights = 0;
@@ -274,6 +299,8 @@ pub fn parse_levels(text: Option<&str>) -> Vec<ShadowLevel> {
             l.face = 0;
             l.face_min = 0;
             l.sun_tile = 0;
+            l.mid_tile = 0;
+            l.far_tile = 0;
             l.wide_tile = 0;
             l.sky_views = 0;
         }
@@ -652,7 +679,8 @@ pub struct AtlasView {
     /// A partial caster (glass, film) is drawn into this view's tile of the transmittance atlas, so
     /// the shading reads it there (the table's row 6 y; renderer/shadow_transmit.rs).
     pub partial: bool,
-    /// The view that carries this one's shadows on past its edge (the near sun view's: the wide one).
+    /// The view that carries this one's shadows on past its edge (the near sun view's: its next step, sun_steps.rs, and
+    /// the last step's on a ring: the wide one).
     pub beyond: Option<usize>,
     /// What an orthographic view's depth from 0 to 1 is, metres (0 for a perspective one).
     pub deep_m: f32,
@@ -1042,6 +1070,9 @@ pub struct LocalShadows {
     pub pin: Option<String>,
     /// Showcase pin over the near sun view (`near_levels` "0" / "1" / "auto").
     pub near_pin: Option<bool>,
+    /// Showcase pin `sun_steps` "0": the Sun's shadows of people and furniture end with the near view, as before
+    /// 2026-12-23.
+    pub steps_off: bool,
     /// Settings > Graphics > Room light shadows: the level id (data/gui/shadow_levels.json), set each
     /// frame by lib.rs.
     pub level: String,
@@ -1155,6 +1186,7 @@ impl LocalShadows {
         LocalShadows {
             pin: None,
             near_pin: None,
+            steps_off: false,
             level: DEFAULT_LEVEL.to_string(),
             twin_off: false,
             keep_code: false,
@@ -1399,6 +1431,8 @@ impl Renderer {
         let sun_reach = deck.map_or(SUN_REACH_M, |d| (d.view_top_m() - d.eye_m).clamp(4.0, SUN_REACH_M));
         let sun_view = (sun_on && toward_sun.length_squared() > 1e-8)
             .then(|| view_from_above(eye, toward_sun, level.sun_extent_m, level.sun_tile, sun_reach, level.sun_extent_m * 1.5));
+        // Its further steps, never without it: it names the first in the table.
+        let steps = if sun_view.is_some() && !self.local_shadows.steps_off { sun_steps::steps(level, eye, toward_sun, deck.as_ref()) } else { Vec::new() };
         // THE WIDE VIEW (2026-12-22): what stands on the deck round the eye, for the light in the
         // shade and the sunline's shadows past the near view. Never without the near view, which
         // names it in the table.
@@ -1461,7 +1495,7 @@ impl Renderer {
                     continue;
                 }
                 let in_sun = sun_planes.as_ref().is_some_and(|p| sphere_in(p, centre, radius));
-                let in_wide = wide_planes.iter().chain(&open_planes).any(|p| sun_keeps(p, WIDE_LEAST_M, centre, radius));
+                let in_wide = wide_planes.iter().chain(&open_planes).any(|p| sun_keeps(p, WIDE_LEAST_M, centre, radius)) || steps.iter().any(|s| sun_keeps(&s.planes, s.least_m(), centre, radius));
                 let in_light = !sun_only && picked.iter().zip(&reaches).any(|(&li, &reach)| !radius.is_finite() || centre.distance(lights[li].pos) < reach + radius);
                 // A kept map holds what stands still: no body skinned this frame.
                 let in_kept = !sun_only && mesh.prev_vertex_buffer.is_none() && fresh.iter().any(|f| !radius.is_finite() || centre.distance(f.pos) < f.reach + radius);
@@ -1567,7 +1601,7 @@ impl Renderer {
         // `shadow_gpu_crowd` "0" (or `shadow_gpu_more` "0") leaves them all on the per-draw loop.
         let mut pool_casters = 0u32;
         if gpu_on && !self.local_shadows.gpu_more_off && !self.local_shadows.crowd_off && !self.local_shadows.fast_off && casters.len() < MAX_OBJECTS {
-            let reaches_view = |centre: Vec3, radius: f32| sun_planes.as_ref().is_some_and(|p| sphere_in(p, centre, radius)) || picked.iter().zip(&reaches).any(|(&li, &reach)| centre.distance(lights[li].pos) < reach + radius);
+            let reaches_view = |centre: Vec3, radius: f32| sun_planes.iter().chain(steps.iter().map(|s| &s.planes)).any(|p| sphere_in(p, centre, radius)) || picked.iter().zip(&reaches).any(|(&li, &reach)| centre.distance(lights[li].pos) < reach + radius);
             pool_casters = self.gather_pool_casters(&mut casters, &mut gpu_sets, &mut gpu_sources, reaches_view);
         } else {
             self.local_shadows.pool.forget_jobs();
@@ -1647,16 +1681,21 @@ impl Renderer {
         let mut view_gpu: Vec<u64> = Vec::new();
         let mut view_light: Vec<Option<usize>> = Vec::new();
         let mut near_sun: Option<usize> = None;
-        let mut beyond: Option<usize> = None;
-        // The wide view after the near one, or a planet's views in its place, each with what it leaves
+        // How far across a thing is that each draws, metres.
+        let mut view_least: Vec<f32> = Vec::new();
+        // The Sun's further steps after the near view, then the wide view, or a planet's views in its place, each with what it leaves
         // out as too small.
         let up = toward_sun.normalize_or_zero();
         let near = sun_view.map(|vp| open_sky::View { view_proj: vp, toward: up, tile: level.sun_tile, texel_m: sun_texel, deep_m: sun_reach + level.sun_extent_m * 1.5 });
         let wide_texel = level.wide_extent_m * 2.0 / level.wide_tile.max(1) as f32;
         let wide = deck.and_then(|d| wide_view.map(|vp| open_sky::View { view_proj: vp, toward: up, tile: level.wide_tile, texel_m: wide_texel, deep_m: d.view_top_m() + WIDE_BELOW_M }));
         let above = near.iter().zip(&sun_planes).map(|(v, p)| (v, p, sun_texel, true));
+        let above = above.chain(steps.iter().map(|s| (&s.view, &s.planes, s.least_m(), false)));
         let above = above.chain(wide.iter().zip(&wide_planes).map(|(v, p)| (v, p, WIDE_LEAST_M, false)));
         let above = above.chain(open.iter().zip(&open_planes).map(|(v, p)| (v, p, WIDE_LEAST_M, false)));
+        // The near view, its steps and the wide view hand a place on, each to the next.
+        let sun_only = near.iter().count() + steps.len();
+        let handed_on = sun_only + wide.iter().count();
         for (seen, planes, least, is_near) in above {
             let mut list: Vec<u32> = Vec::new();
             // The plain arena set is taken as present when it has casters (the GPU culls its many);
@@ -1686,19 +1725,17 @@ impl Renderer {
             let partial = list.iter().any(|&i| casters[i as usize].partial.is_some()) || mask & sheet_sets != 0;
             if is_near {
                 near_sun = Some(views.len());
-                if wide.is_some() {
-                    beyond = Some(views.len() + 1);
-                }
             }
-            let carried = beyond.filter(|_| is_near);
+            let carried = Some(views.len() + 1).filter(|&next| next < handed_on);
             views.push(AtlasView { view_proj: seen.view_proj, tile: (0, 0, seen.tile), origin: seen.toward, ortho: true, texel_m: seen.texel_m, range: f32::INFINITY, partial, beyond: carried, deep_m: seen.deep_m, light: if soft && is_near { SUN_SLOPE } else { 0.0 } });
             view_casters.push(list);
             view_gpu.push(mask);
             view_light.push(None);
+            view_least.push(least);
         }
-        // Every view from above, and those of them past the near one.
+        // Every view from above, and those of them past the Sun's own.
         let sun_views = views.len();
-        let past_near = usize::from(near_sun.is_some())..sun_views;
+        let past_near = sun_only..sun_views;
         let from_above = FromAbove {
             over: (!past_near.is_empty()).then_some(past_near.start),
             first_sky: (!open.is_empty()).then_some(past_near.start + 1),
@@ -1996,8 +2033,7 @@ impl Renderer {
                 gpu_index[k] = Some(cull_views.len() as u32);
                 match view_light[k] {
                     None => {
-                        let least = if past_near.contains(&k) { WIDE_LEAST_M } else { views[k].texel_m };
-                        cull_views.push(shadow_gpu::CullView::sun(&view_planes[k], eye, least, k as u32));
+                        cull_views.push(shadow_gpu::CullView::sun(&view_planes[k], eye, view_least[k], k as u32));
                         bound += gpu_casters as u64;
                     }
                     Some(r) => {
@@ -2079,12 +2115,12 @@ impl Renderer {
         let mut gpu_commands = 0u32;
         let mut fast_instances = 0u32;
         let layers = &self.local_shadows.atlas.as_ref().expect("allocated above").2;
-        // A pass each, so each has its own timer: the near sun tile (clears the first layer), the wide view
+        // A pass each, so each has its own timer: the Sun's near view and its steps (clears the first layer), the wide view
         // over a ring's deck or a planet's views of the sky, the room lights' faces, then the kept lamps' small
         // ones in the second layer, which is never cleared whole: each face is emptied as its turn comes.
         let (past_label, past_timer) = if open.is_empty() { ("Wide Shadow Pass", "gpu.shadow_wide") } else { ("Open Sky Pass", "gpu.open_sky") };
         let groups: [(&'static str, &'static str, Vec<usize>); 4] = [
-            ("Near Sun Shadow Pass", "gpu.shadow_near", drawn.iter().copied().filter(|&k| Some(k) == near_sun).collect()),
+            ("Near Sun Shadow Pass", "gpu.shadow_near", drawn.iter().copied().filter(|&k| k < past_near.start).collect()),
             (past_label, past_timer, drawn.iter().copied().filter(|k| past_near.contains(k)).collect()),
             ("Room Light Shadow Pass", "gpu.shadow_local", drawn.iter().copied().filter(|&k| k >= sun_views && k < kept_from).collect()),
             ("Kept Lamp Shadow Pass", "gpu.shadow_kept", drawn.iter().copied().filter(|&k| k >= kept_from).collect()),

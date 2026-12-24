@@ -2173,6 +2173,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.local_shadows.cull_off = t == "0";
         log::info!("Showcase: shadow_cull -> {}", !gpu!(state).renderer.local_shadows.cull_off);
     }
+    // {"sun_steps":"0"}: the Sun's shadows of people and furniture end 16 m from you, as before 2026-12-23
+    // (renderer/sun_steps.rs, the red twin); "1" or "auto" puts the further steps back.
+    if let Some(t) = grab("sun_steps") {
+        gpu!(state).renderer.local_shadows.steps_off = t.trim() == "0";
+        log::info!("Showcase: sun_steps -> {t}");
+    }
     // {"soft_shadows":"0"}: a shadow is as sharp far from a thing as beside it, as before 2026-12-23 (the red twin);
     // "1" or "auto" lets each blur by how large its lamp is.
     if let Some(t) = grab("soft_shadows") {

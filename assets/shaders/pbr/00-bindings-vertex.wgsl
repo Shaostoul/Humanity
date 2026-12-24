@@ -754,9 +754,9 @@ fn shadow_atlas_view(v: u32, p: vec3<f32>, n: vec3<f32>, ndl: f32) -> f32 {
     // How large its light is (0: as sharp at any distance). A place in the air has no face to be soft on.
     let spread = select(row6.w, row6.x, ortho);
     var lit = 0.0;
-    if (spread > 0.0 && dot(n, n) > 0.5) {
+    if (spread > 0.0 && dot(n, n) > 0.5 && !g_shadow_coarse) {
         lit = shadow_soft(base, uv, ndc, lo, hi, select(n, g_face_n, dot(g_face_n, g_face_n) > 0.5), sample_pos, spread);
-    } else if (shadow_table[0].w > 8.0) {
+    } else if (shadow_table[0].w > 8.0 && !g_shadow_coarse) {
         for (var k = 0u; k < 16u; k = k + 1u) {
             let r = sqrt((f32(k) + 0.5) / 16.0) * rect.w;
             let a = f32(k) * 2.3999632;
@@ -982,26 +982,37 @@ fn local_light_visibility(i: u32, p: vec3<f32>, n: vec3<f32>, ndl: f32) -> f32 {
 
 // The near sun view's visibility, softened by Settings' shadow strength as the
 // far map's is (sun_map_offset), so the two read as one shadow.
+// In a view past the near one a texel (12 cm and more) is wider than the Sun's own blur of a shadow, so four looks do.
+var<private> g_shadow_coarse: bool = false;
 fn near_sun_visibility(p: vec3<f32>, ndl: f32, n: vec3<f32>) -> f32 {
-    let nv = u32(shadow_table[0].z + 0.5);
-    if (nv == 0u) {
-        return 1.0;
-    }
-    // On a ring's deck the WIDE VIEW carries the shadows on (2026-12-22, local_shadows.rs): each
-    // point takes from it what the near view has faded by there. Read first, so the tint left is
-    // the near view's.
-    let near = u32(shadow_table[0].y + 0.5) + (nv - 1u) * SHADOW_VIEW_ROWS;
-    let wide = u32(shadow_table[near + 6u].z + 0.5);
-    var gone = 0.0;
-    if (wide > 0u) {
-        let at = shadow_table[near].xy * p.x + shadow_table[near + 1u].xy * p.y + shadow_table[near + 2u].xy * p.z + shadow_table[near + 3u].xy;
-        gone = smoothstep(0.87, 0.99, max(abs(at.x), abs(at.y)));
-        if (gone > 0.0) {
-            gone = gone * (1.0 - shadow_atlas_view(wide - 1u, p, n, ndl));
+    // Past its edge the near view's shadows are carried on, by its steps (2026-12-23, renderer/sun_steps.rs) and, on a
+    // ring's deck, the wide view (local_shadows.rs): each place takes from the next what the last has faded by there.
+    let first = u32(shadow_table[0].y + 0.5);
+    var v = u32(shadow_table[0].z + 0.5);
+    var dark = 0.0;
+    var left = 1.0;
+    var tint = vec3<f32>(1.0);
+    for (var k = 0u; k < 4u; k = k + 1u) {
+        if (v == 0u || left <= 0.0) {
+            break;
         }
+        let row = first + (v - 1u) * SHADOW_VIEW_ROWS;
+        let at = shadow_table[row].xy * p.x + shadow_table[row + 1u].xy * p.y + shadow_table[row + 2u].xy * p.z + shadow_table[row + 3u].xy;
+        let past = smoothstep(0.87, 0.99, max(abs(at.x), abs(at.y)));
+        if (past < 1.0) {
+            g_shadow_coarse = k > 0u;
+            dark = dark + left * (1.0 - shadow_atlas_view(v - 1u, p, n, ndl));
+            g_shadow_coarse = false;
+            // Only the near view knows of glass.
+            if (k == 0u) {
+                tint = g_shadow_tint;
+            }
+        }
+        left = left * past;
+        v = u32(shadow_table[row + 6u].z + 0.5);
     }
-    let lit = max(shadow_atlas_view(nv - 1u, p, n, ndl) - gone, 0.0);
-    return mix(1.0 - shadow_u.params.y, 1.0, lit);
+    g_shadow_tint = tint;
+    return mix(1.0 - shadow_u.params.y, 1.0, max(1.0 - dark, 0.0));
 }
 
 struct VertexInput {
