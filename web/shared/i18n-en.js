@@ -23710,10 +23710,10 @@ window.HOS_I18N_EN = {
       "off": "Off",
       "simplified": "Simplified"
     },
-    "surface_marks_hint": "Stains, scorch marks, footprints and mud, drawn onto floors and ground. Your feet leave prints in snow and wet ground, and carry the wet and the mud indoors until they are clean.",
+    "surface_marks_hint": "Stains, scorch marks, footprints and mud, drawn onto floors and ground. Your feet leave prints in snow and wet ground, and carry the wet and the mud indoors until they are clean. Grass leans away from them and leaves a path.",
     "surface_marks_level": "Draws the nearest {{most}} marks, up to {{reach}} m from you.",
     "surface_marks_level_hint": "Choose how many marks are drawn. The line beside each level says how many and how far.",
-    "surface_marks_level_off": "No marks and no prints: no time at all.",
+    "surface_marks_level_off": "No marks, no prints and no paths through grass: no time at all.",
     "surface_relief": "Surface relief",
     "surface_relief_choice": {
       "full": "Full",

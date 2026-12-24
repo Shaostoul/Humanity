@@ -12,6 +12,7 @@ use serde::Deserialize;
 
 use crate::engine::animation::FigureKey;
 use crate::engine::state::EngineState;
+use crate::engine::tread::{GrassUnderfoot, Tread, Underfoot};
 use crate::renderer::surface_marks::{level, Mark, MarkKind};
 use humanity_core::embedded_data::load_data_or_embedded;
 
@@ -37,6 +38,7 @@ pub(crate) struct FeetRules {
     wet: String,
     clean_after_steps: u8,
     keep: usize,
+    grass: GrassUnderfoot,
 }
 
 /// A row of data/marks/placed.ron, in the home's frame.
@@ -59,7 +61,7 @@ fn straight_up() -> [f32; 3] {
 #[derive(Debug, Clone)]
 struct Files {
     kinds: Vec<MarkKind>,
-    feet: FeetRules,
+    feet: Option<FeetRules>,
     placed: Vec<PlacedMark>,
 }
 
@@ -76,6 +78,7 @@ impl Files {
         if f.keep > 5000 {
             return Err("keep is at most 5000".into());
         }
+        f.grass.check()?;
         Ok(f)
     }
 
@@ -95,10 +98,10 @@ impl Files {
         let dir = humanity_core::storage::data_dir();
         let text = |b: &[u8]| std::str::from_utf8(b).map(str::to_string).map_err(|e| e.to_string());
         let kinds = load_data_or_embedded(&dir, KINDS, |b| MarkKind::parse(&text(b)?)).expect("the built-in marks/kinds.ron reads (a test reads it)");
-        // A person's own kinds may have dropped one the shipped rules name: then nothing uses it.
-        let feet = load_data_or_embedded(&dir, FEET, |b| Self::feet(&text(b)?, &kinds));
+        // A person's own kinds may have dropped one the shipped rules name: then feet leave nothing.
+        let feet = load_data_or_embedded(&dir, FEET, |b| Self::feet(&text(b)?, &kinds)).ok();
         let placed = load_data_or_embedded(&dir, PLACED, |b| Self::placed(&text(b)?, &kinds));
-        Self { feet: feet.unwrap_or_else(|_| FeetRules { snow_from_m: f32::MAX, soft_from_wet: f32::MAX, puddle_from: f32::MAX, snow: String::new(), soft: String::new(), mud: String::new(), wet: String::new(), clean_after_steps: 0, keep: 0 }), placed: placed.unwrap_or_default(), kinds }
+        Self { feet, placed: placed.unwrap_or_default(), kinds }
     }
 }
 
@@ -147,6 +150,8 @@ pub(crate) struct Marks {
     files: Option<Files>,
     prints: VecDeque<Print>,
     soles: HashMap<FigureKey, Sole>,
+    /// The steps the grass still shows.
+    tread: Tread,
     seed: u16,
     /// Showcase pin `marks`: a level's id.
     pub(crate) pin: Option<String>,
@@ -156,6 +161,11 @@ impl Marks {
     /// A file under data/marks/ was saved: read them again on the next frame.
     pub(crate) fn reread(&mut self) {
         self.files = None;
+    }
+
+    /// What the grass of `body` leans away from now, for the frame it is drawn in (engine/tread.rs).
+    pub(crate) fn underfoot(&self, body: &str, now_s: f64, eye_up: (Vec3, Vec3), place: impl Fn(DVec3) -> Vec3, turn: impl Fn(DVec3) -> Vec3) -> Option<Underfoot> {
+        self.tread.underfoot(&self.files.as_ref()?.feet.as_ref()?.grass, body, now_s, eye_up, place, turn)
     }
 }
 
@@ -253,6 +263,7 @@ pub(crate) fn run(state: &mut EngineState) {
     let (reach, most) = (l.reach_m, l.most);
     if most == 0 {
         state.marks.prints.clear();
+        state.marks.tread.clear();
         if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
             g.renderer.set_surface_marks(&[], &[]);
         }
@@ -266,9 +277,15 @@ pub(crate) fn run(state: &mut EngineState) {
     let files = m.files.get_or_insert_with(Files::read);
 
     for s in steps {
+        let Some(rules) = &files.feet else { break };
         let outdoors = (body.is_some() && s.over_ground_m < ON_THE_GROUND_M).then_some([wet, hollows, snow]);
+        if let (Some(b), Some(_)) = (body, outdoors) {
+            if let Lies::Planet { at, turn, .. } = at_rest.lay(s.at, lying(s.up, s.ahead)) {
+                m.tread.step(&rules.grass, b, (s.who, s.left), at, turn * DVec3::Z, now_s);
+            }
+        }
         let mut sole = m.soles.get(&s.who).copied();
-        let left_behind = leaves(&files.feet, outdoors, &mut sole);
+        let left_behind = leaves(rules, outdoors, &mut sole);
         match sole {
             Some(c) => m.soles.insert(s.who, c),
             None => m.soles.remove(&s.who),
@@ -285,7 +302,7 @@ pub(crate) fn run(state: &mut EngineState) {
     let kinds = &files.kinds;
     let find = |id: &str| kinds.iter().position(|k| k.id == id);
     m.prints.retain(|p| find(&p.kind).is_some_and(|k| left_of(kinds[k].lasts_s, now_s - p.at_s) > 0.0));
-    while m.prints.len() > files.feet.keep {
+    while m.prints.len() > files.feet.as_ref().map_or(0, |f| f.keep) {
         m.prints.pop_front();
     }
 
@@ -342,14 +359,14 @@ mod tests {
 
     fn shipped() -> Files {
         let kinds = MarkKind::parse(MARKS_KINDS_RON).unwrap();
-        Files { feet: Files::feet(MARKS_FEET_RON, &kinds).unwrap(), placed: Files::placed(MARKS_PLACED_RON, &kinds).unwrap(), kinds }
+        Files { feet: Some(Files::feet(MARKS_FEET_RON, &kinds).unwrap()), placed: Files::placed(MARKS_PLACED_RON, &kinds).unwrap(), kinds }
     }
 
     /// Someone walks through snow, over wet soil and in at the door: prints of each, then muddy ones on
     /// the floor that get fainter and stop.
     #[test]
     fn prints_follow_a_walk_from_the_snow_to_the_floor() {
-        let r = shipped().feet;
+        let r = shipped().feet.unwrap();
         let mut sole = None;
         assert_eq!(leaves(&r, Some([0.0, 0.0, 0.0]), &mut sole), None, "dry ground takes none");
         assert_eq!(leaves(&r, Some([0.5, 0.0, 0.05]), &mut sole), Some((r.snow.clone(), 1.0)));
@@ -392,6 +409,7 @@ mod tests {
         assert!(f.kinds.iter().any(|k| k.id == SCORCH));
         assert!(!f.placed.is_empty());
         assert!(Files::feet(&MARKS_FEET_RON.replace("print_snow", "print_sand"), &f.kinds).unwrap_err().contains("print_sand"));
+        assert!(Files::feet(&MARKS_FEET_RON.replace("over_deg: ", "over_deg: 9"), &f.kinds).unwrap_err().contains("over_deg"));
         assert!(Files::placed("[(kind: \"paint\", at: (0.0, 0.0, 0.0))]", &f.kinds).unwrap_err().contains("paint"));
         assert!(Files::placed("[(kind: \"mud\", at: (0.0, 0.0, 0.0), up: (0.0, 0.0, 0.0))]", &f.kinds).is_err());
     }
