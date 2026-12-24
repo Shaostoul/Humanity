@@ -281,11 +281,11 @@ The world is the first ring of the steel ship, a generated colony ship (made fro
 
 #### A home of your own, and which kind
 
-The kinds of home a player can start in are data (`data/homes/starts.ron`). Today there is one, the **Homestead** (`homestead`, the default): one cell of the ship's floor with a small house round its lift, four greenhouses, a hens' run and open grass, on one of twelve plots. To hold a plot, read the ship's hash from `GET /api/server-info` (`ship.hash`) and name it in your join, with the kind of home you want:
+The kinds of home a player can start in are data (`data/homes/starts.ron`). Today there is one, the **Homestead** (`homestead`, the default): one cell of the ship's floor with a small house round its lift, four greenhouses, a hens' run and open grass, on one of 54 plots. To hold a plot, read the ship's hash from `GET /api/server-info` (`ship.hash`) and name it in your join, with the kind of home you want:
 ```json
 {"type": "game_join", "player_name": "YourName", "ship_hash": "<ship.hash>", "start": "homestead"}
 ```
-`start` is a start id (1 to 32 of `a-z`, `0-9`, `-`, `_`); one that is unknown or not offered, or none, asks for the default. A plot you already hold is always kept, whatever you ask for. The welcome's `home_plot` is then `{"id": "p2", "kind": "homestead", "start": "homestead", "origin": [...], "size": [...]}`. When no plot of the kind you asked for is free you are a guest, and a guest's welcome carries `home_full` (the start you asked for) and `home_free` (each offered start with how many of its plots are free, for example `{"homestead": 0}`).
+`start` is a start id (1 to 32 of `a-z`, `0-9`, `-`, `_`); one that is unknown or not offered, or none, asks for the default. A plot you already hold is always kept, whatever you ask for. The welcome's `home_plot` is then `{"id": "r0-30-0", "kind": "homestead", "start": "homestead", "origin": [...], "size": [...]}`. When no plot of the kind you asked for is free you are a guest, and a guest's welcome carries `home_full` (the start you asked for) and `home_free` (each offered start with how many of its plots are free, for example `{"homestead": 0}`).
 
 Ask where you live on this server, and what is free, at any time after identifying (you need not be in the world):
 ```json
@@ -299,14 +299,14 @@ Both are answered to you alone with `game_home`:
 ```json
 {
   "type": "game_home",
-  "plot": {"id": "p2", "kind": "homestead", "start": "homestead"},
+  "plot": {"id": "r0-30-0", "kind": "homestead", "start": "homestead"},
   "starts": [
     {"id": "homestead", "name": "Homestead", "sentence": "One plot of the ship's floor: ...", "offered": true, "free": 10}
   ],
   "chose": true
 }
 ```
-`plot` is null when you hold no home there. A refused choice has `refused` (`holds_one`: you already hold a home, and moving is not built yet; `full`; `not_offered`; `again`: asked within 200 ms of your last ask, or a server error; `no_ship`) and a sentence to show in `message`. The answer names only your own plot and counts: nobody is told who lives where. A choice made while you stand in the world as a guest takes effect at your next join (the server hands out plots only at a join), so leave and join again. An account erased on this server, or one banned from the game world, is refused a choice the way its join would be (`game_join_denied`).
+`plot` is null when you hold no home there. Its `id` is the ring, the row along the ship and the column round it, which make its address: house `column * 2 + row % 2 + 1` on street `row / 2 + 1`, here 1 Street 16. A refused choice has `refused` (`holds_one`: you already hold a home, and moving is not built yet; `full`; `not_offered`; `again`: asked within 200 ms of your last ask, or a server error; `no_ship`) and a sentence to show in `message`. The answer names only your own plot and counts: nobody is told who lives where. A choice made while you stand in the world as a guest takes effect at your next join (the server hands out plots only at a join), so leave and join again. An account erased on this server, or one banned from the game world, is refused a choice the way its join would be (`game_join_denied`).
 
 ### Perceiving Your Surroundings
 
