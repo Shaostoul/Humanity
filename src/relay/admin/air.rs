@@ -1,7 +1,8 @@
 //! The registry's actions on the shared world's air (2026-12-22, docs/design/ship-life-support.md
-//! 12.11 and 13.9): `air.list` (what has failed on each ring, and the holes), `air.fail` (start a drill: one
-//! thing fails on one ring now) and `air.mend` (end it), `air.hole` (a hole in a hall or strip) and `air.patch`. Both apps draw them under "Every admin action", and an AI can
-//! list and run them.
+//! 12.11 and 13.9): `air.list` (what has failed on each ring, and the holes), `air.fail` (one thing
+//! fails on one ring now) and `air.mend` (it is mended), `air.hole` (a hole in a hall or strip) and
+//! `air.patch`. All of them really change the air; a drill only pretends to (docs/design/drills.md).
+//! Both apps draw them under "Every admin action", and an AI can list and run them.
 
 use std::sync::Arc;
 
@@ -109,10 +110,10 @@ mod tests {
     use crate::relay::relay::RelayMessage;
     use crate::relay::storage::Storage;
 
-    /// The drills an owner can pick are exactly the failures data/ship/air.ron describes. Seen red
+    /// What an owner can make fail is exactly the failures data/ship/air.ron describes. Seen red
     /// 2026-12-22 with "flock_lost" left out of data/admin/actions.json.
     #[test]
-    fn the_drills_offered_are_the_failures_in_the_data() {
+    fn the_failures_offered_are_the_ones_in_the_data() {
         let ids: Vec<String> = kinds().into_iter().map(|k| k.id).collect();
         assert!(!ids.is_empty());
         for action in ["air.fail", "air.mend"] {
@@ -122,12 +123,12 @@ mod tests {
         }
     }
 
-    /// A drill the whole way: it begins at the shared clock's day and every game is told; the same one
+    /// A failure the whole way: it begins at the shared clock's day and every game is told; the same one
     /// again, a kind nobody knows and a ring the ship has not are refused in words and tell nobody;
     /// mended, every game is told again. Seen red 2026-12-22 with nobody told: "left: []".
     #[tokio::test]
-    async fn a_drill_begins_ends_and_reaches_every_game() {
-        let state = Arc::new(RelayState::new(Storage::open_temp("air_drill")));
+    async fn a_failure_begins_is_mended_and_reaches_every_game() {
+        let state = Arc::new(RelayState::new(Storage::open_temp("air_fails")));
         state.game_world.write().await.game_time = 86_400.0 * 3.5;
         let mut rx = state.broadcast_tx.subscribe();
         let mut told = || {
@@ -145,17 +146,17 @@ mod tests {
         };
         let ask = |kind: &str, ring: i64| Inputs(json!({ "kind": kind, "ring": ring }).as_object().unwrap().clone());
         let who = || Caller { key: "op".into(), role: "admin".into() };
-        let ran = change(state.clone(), who(), ask("lamps_out", 1), true).await.expect("the drill begins");
+        let ran = change(state.clone(), who(), ask("lamps_out", 1), true).await.expect("it fails");
         assert_eq!(ran.message, "lamps_out on ring 1: failed.");
         assert_eq!(told(), vec![json!([{ "kind": "lamps_out", "ring": 0, "began": 3.5, "mended": null }])]);
         for (kind, ring, why) in [("lamps_out", 1, "already failed"), ("gravity", 1, "What can fail here"), ("lamps_out", 3, "2 rings"), ("lamps_out", 0, "2 rings")] {
             let no = change(state.clone(), who(), ask(kind, ring), true).await.expect_err("refused");
             assert!(no.message.contains(why), "{kind} on {ring}: {}", no.message);
         }
-        assert!(told().is_empty(), "a refused drill told the games something");
+        assert!(told().is_empty(), "a refused failure told the games something");
         assert!(list(state.clone(), who(), Inputs::default()).await.unwrap().message.contains("lamps_out on ring 1"));
         state.game_world.write().await.game_time = 86_400.0 * 4.5;
-        change(state.clone(), who(), ask("lamps_out", 1), false).await.expect("the drill ends");
+        change(state.clone(), who(), ask("lamps_out", 1), false).await.expect("it is mended");
         assert_eq!(told()[0][0]["mended"], 4.5);
         assert!(change(state.clone(), who(), ask("lamps_out", 1), false).await.is_err(), "it is mended already");
         assert!(check_inputs(find("air.fail").unwrap(), &json!({ "kind": "gravity", "ring": 1 })).is_err(), "only a kind on the list is taken");

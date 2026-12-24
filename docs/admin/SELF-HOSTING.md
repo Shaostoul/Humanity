@@ -412,24 +412,25 @@ it shows your rules, greyed, marked "this server's rules", and leaving gives the
 
 Why the rules are the server's, and what comes next: `docs/design/server-rules.md`.
 
-## Air drills aboard the ship
+## When something fails in the ship's air
 
 In your server's shared world, each ring of the ship has air of its own, worked out from its plants,
 people, animals and machines, and it is the same for everyone. It never fails by itself. An admin or the
-owner can make one thing fail on purpose, as a drill:
+owner can make one thing fail on purpose. This is real: the air changes for everyone aboard until it is
+mended. (A drill is something else. It is practice, and it changes nothing.)
 
 1. Open **Server Settings > ADMIN > Every admin action** (in the desktop app, or on the website).
-2. Choose **Start an air drill**. Under **What**, pick what stops: `lamps_out` (the lamps that light the
+2. Choose **Make something in the ship's air fail**. Under **What**, pick what stops: `lamps_out` (the lamps that light the
    plants), `condensers_down` (the machines that dry the air), `scrubbers_down` (the ones that take out
    carbon dioxide), `crop_failure` (the garden beds' crop) or `flock_lost` (the hens). Then type which
    ring, counted from 1 at the ship's bow, and run it.
 3. The ring's air changes slowly, over hours, days or weeks. Everyone aboard can watch it on the Colony
    page's card **The ship's air**, which names what failed.
-4. **End an air drill**, with the same two choices, mends it. Machines work again at once; a crop takes
+4. **Mend what failed in the ship's air**, with the same two choices, mends it. Machines work again at once; a crop takes
    about 80 days of the world's clock to grow back, and a flock about 19 weeks. **See what has failed in
    the ship's air** lists every failure and when it was mended.
 
-**To hole the ship as a drill,** choose **Make a hole in the ship** instead (on a Combat server only: on a Peaceful one the
+**To make a hole in the ship,** choose **Make a hole in the ship** instead (on a Combat server only: on a Peaceful one the
 ship keeps its air, and any hole closes when you choose Peaceful): in a hangar hall (`hall`) or a strip
 between two halls (`strip`), on which ring, which one counted from 1 at the bow, and how wide in metres. The ring's
 air feeds that hall, so nobody has to run, but the ring loses air until the hole is patched. The ring's spare air
@@ -441,7 +442,7 @@ air**. New air then brings the ring back, 7,000 tonnes a day of the world's cloc
 
 What people feel depends on the server's gameplay rules (above): with Ship life support on its softened
 level they get a warning only. The numbers are in `data/ship/air.ron`, and how it all works is in
-`docs/design/ship-life-support.md`, sections 12 and 13. (Checked against `data/admin/actions.json`, 2026-12-22.)
+`docs/design/ship-life-support.md`, sections 12 and 13. (Checked against `data/admin/actions.json`, 2026-12-23.)
 
 ## Your server's books (what it costs, and what comes in)
 

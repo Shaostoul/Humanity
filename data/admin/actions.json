@@ -33,7 +33,7 @@
   ],
 
   "categories": [
-    { "id": "air", "label": "The ship's air", "description": "Drills in the shared world: something that keeps a ring's air good fails on purpose, and everyone aboard sees the air change until it is mended." },
+    { "id": "air", "label": "The ship's air", "description": "What keeps each ring's air good in the shared world. It never fails by itself: only when somebody here makes something fail or makes a hole. The air then really changes for everyone aboard, until it is mended. A drill, under Attacks on the ship, is practice and changes nothing." },
     { "id": "alerts", "label": "Alert channels", "description": "Where this server sends a warning when something goes wrong, such as the relay going down or the disk filling up: a phone notification through ntfy, a Discord or Slack channel, a Telegram chat, or any web address that takes a message." },
     { "id": "attack", "label": "Attacks on the ship", "description": "Real attacks for everyone in the shared world, and drills: a pretended fire, or crew members who play the attackers. In a drill nobody is hurt and nothing is really broken." },
     { "id": "federation", "label": "Federation", "description": "The other servers this one links with, which channels travel between them, and how much each is trusted." },
@@ -62,8 +62,8 @@
     },
     {
       "id": "air.fail",
-      "label": "Start an air drill",
-      "description": "One thing that keeps a ring's air good stops now, for everyone in the shared world: its lamps, its condensers, its scrubbers, its garden beds' crop or its hens. The air then changes over hours, days or weeks until you mend it (docs/design/ship-life-support.md 12.1 says how fast).",
+      "label": "Make something in the ship's air fail",
+      "description": "This is real, not a drill. One thing that keeps a ring's air good stops now, for everyone in the shared world: its lamps, its condensers, its scrubbers, its garden beds' crop or its hens. The air then changes over hours, days or weeks until you mend it (docs/design/ship-life-support.md 12.1 says how fast).",
       "category": "air",
       "role": "admin",
       "danger": "caution",
@@ -93,7 +93,7 @@
     },
     {
       "id": "air.mend",
-      "label": "End an air drill",
+      "label": "Mend what failed in the ship's air",
       "description": "What failed on a ring is mended now. Machines work again at once; a crop takes about 80 days to grow back, and a flock about 19 weeks.",
       "category": "air",
       "role": "admin",
@@ -125,7 +125,7 @@
     {
       "id": "air.hole",
       "label": "Make a hole in the ship",
-      "description": "A drill for everyone in the shared world: a square hole to space in one hangar hall, or one strip between the halls, now. The hall thins out in minutes and its ring in days, until you patch it. Nobody's home loses its air at once (docs/design/ship-life-support.md 13.2 says how fast).",
+      "description": "This is real, not a drill, for everyone in the shared world: a square hole to space in one hangar hall, or one strip between the halls, now. The hall thins out in minutes and its ring in days, until you patch it. Nobody's home loses its air at once (docs/design/ship-life-support.md 13.2 says how fast).",
       "category": "air",
       "role": "admin",
       "danger": "caution",

@@ -287,7 +287,7 @@ marked. The yard's gun can be aimed by hand there, by one person at a time. One 
 What an owner sees: "Start an attack" beside "Hold a drill" (both need somebody in the shared world, and Attacks in the
 server's gameplay rules on Few or Normal; Drills only allows the drill). To have none by itself: `enough_on: 0` in
 data/attacks/schedule.ron, or Attacks off or on Drills only. Updated in the commit: alien-invasions.md, creatures-and-combat.md (new 2.12),
-FEATURES.md, STATUS.md. Left: docs/admin/SELF-HOSTING.md (a section like the air drill's), docs/user/, data/help/.
+FEATURES.md, STATUS.md. Left: docs/admin/SELF-HOSTING.md (a section like "When something fails in the ship's air"), docs/user/, data/help/.
 Chinese: the words that start `attack.gun_theirs`.
 
 ### 2026-12-23, a drill for everybody on a server (alien-invasions.md section 10, rung 5a)
@@ -297,7 +297,7 @@ people can brace it together, each hurt crew member is treated by whoever gets t
 their own game.
 What an owner sees: under Admin, a group "Attacks on the ship" with "See how things stand", "Hold a drill" (it needs
 somebody in the shared world, and Attacks not Off in the server's gameplay rules) and "End it". Updated in the commit:
-alien-invasions.md, FEATURES.md, STATUS.md. Left: docs/admin/SELF-HOSTING.md (a section like the air drill's), docs/user/
+alien-invasions.md, FEATURES.md, STATUS.md. Left: docs/admin/SELF-HOSTING.md (a section like "When something fails in the ship's air"), docs/user/
 (where drills are explained), data/help/.
 
 ### 2026-12-23, films and live streams never flash more than once in a second (visual-effects.md, section 4)

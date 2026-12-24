@@ -836,8 +836,8 @@ have since section 7 (`life_support::pull_share`, `a_pull_machine_lands_its_air_
 
 **Status: rungs a, b and c are built (2026-12-22), and d's data: each ring's air runs on the game clock
 with its animals counted, and is saved. The ship's shared places breathe it, and so do the open garden
-and grass of a home that stands under the ring's roof; its house airs into it. Things can fail in it, by
-a drill the world's owner starts (12.11, e1 and e2), and bad air is felt by a person in it (e3). A hole in
+and grass of a home that stands under the ring's roof; its house airs into it. Things can fail in it, when
+the world's owner makes them (12.11, e1 and e2), and bad air is felt by a person in it (e3). A hole in
 the hull (e4) is to come.** The rungs are at the end of this section; each says when it is built.
 
 The operator, 2026-12-21, asked "Is the game setup to use the plants to scrub carbon dioxide?" His
@@ -1169,7 +1169,7 @@ calls the same thing:
 
 | Cause | When |
 |---|---|
-| A drill the world's owner starts and ends: `air.fail` and `air.mend` in the owner's list of actions (`data/admin/actions.json`), which the app and the website both draw under "Every admin action" and an AI can run | **built 2026-12-22** |
+| The world's owner makes a thing fail and mends it (called a drill until 2026-12-23; a drill now only pretends, and changes no air: [drills.md](drills.md)): `air.fail` and `air.mend` in the owner's list of actions (`data/admin/actions.json`), which the app and the website both draw under "Every admin action" and an AI can run | **built 2026-12-22** |
 | An attack ([alien-invasions.md](alien-invasions.md)), which can take a ring's lamps, its condensers or a herd | with that plan's own rungs |
 | A hole in the hull (section 13): `air.hole` and `air.patch` in the same list | **built 2026-12-22** (13.9 rung 3) |
 
@@ -1192,7 +1192,7 @@ and how long until the next line.
 | Part | What | Checked by |
 |---|---|---|
 | e1, **built 2026-12-22** | The kinds and the events, in the ring's air | each kind runs to the times in 12.1; a player who joins late agrees with one who stayed; a crop and a flock come back slowly |
-| e2, **built 2026-12-22** | The server holds the events (`src/relay/handlers/ship_air_events.rs`) and sends them; the game takes them (`src/engine/ship_air_events.rs`); the owner's drill, in the app and on the web | two games on one server read the same air through a failure (`two_games_on_one_server_read_the_same_air_through_a_failure`); only an admin can start one |
+| e2, **built 2026-12-22** | The server holds the events (`src/relay/handlers/ship_air_events.rs`) and sends them; the game takes them (`src/engine/ship_air_events.rs`); the owner's two actions, in the app and on the web | two games on one server read the same air through a failure (`two_games_on_one_server_read_the_same_air_through_a_failure`); only an admin can start one |
 | e3, **built 2026-12-22** | Headache, tiredness and short breath come on slowly in the realistic mode, and only a warning in the other (`crates/humanity-systems/src/bad_air.rs`; the lines and how fast a body follows the air in `data/medical/bad_air.ron`) | the lines of 12.6, each reached and each going away in good air (`bad_air_tests.rs`) |
 | e4, **built 2026-12-22** | A hole in the hull takes the ring's air, and its spare air makes it up | 13.9 rung 3 |
 
@@ -1529,7 +1529,7 @@ is found there is the raid plan's (alien-invasions.md section 13).
 - **The card on Colony says it:** which halls are holed, tonnes going out an hour, the pressure, the spare air left,
   and how long until the oxygen is too thin to work in: 15.7 kPa of it in the lungs, where 12.6 has a person short of
   breath, with the ring down to 81 kPa. Percent would never say so: 21% of what is left is oxygen to the end.
-- **The first cause is a drill,** as with 12.11: the world's owner makes a square hole of 0.1, 0.5, 1 or 4 m in one
+- **The first cause is the world's owner,** as with 12.11, who makes a square hole of 0.1, 0.5, 1 or 4 m in one
   hall or strip (`air.hole`) and patches it (`air.patch`). An attacker's comes with that plan, through the same call.
 - **The card knows at once.** The air is worked out on the quarter hours, and what is holed, patched, failed or
   mended counts from its own moment. A patched ring that is short of air stays on Watch until it is full again.

@@ -21,7 +21,7 @@ deploy takes.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "relay"`: `relay/`, `how_to/`
-- **Size:** 152,506 lines in 334 files, 36,418 of them in 111 test files.
+- **Size:** 152,527 lines in 334 files, 36,431 of them in 111 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `relay/relay.rs` 6,219 of 6,340, `relay/handlers/profile.rs` 635 of 650, `relay/files.rs` 1,610 of 1,650, `relay/handlers/msg_handlers.rs` 4,544 of 4,660, `relay/api.rs` 3,216 of 3,383, `relay/api_market.rs` 642 of 800, `relay/handlers/stream.rs` 432 of 550.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 6, `relay` 5, `mesh` 1.
 - **May use** (the plan): core, protocol, ship, systems; through those, also terrain. **Uses today** (references in non-test code): protocol 204, core 86, ship 54, systems 48.
