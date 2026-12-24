@@ -45,7 +45,8 @@ How to read this scan:
   getting a new one (section 3, e).
 - **The incident playbook is out of date** ([INCIDENT-PLAYBOOK.md](../../../INCIDENT-PLAYBOOK.md),
   "DDoS in progress"): it says the longer-term step is a Cloudflare proxy, which was declined, and it
-  uses `iptables` on a server set up with `nftables`. Not changed here.
+  uses `iptables` on a server set up with `nftables`. Corrected the same night (`iptables` isn't even
+  installed there).
 
 ## 2. The comparison
 
@@ -276,9 +277,15 @@ Cloudflare for DNS. That is his to weigh.
 
 ## 7. What is uncertain or was not read
 
-- Which plan and allowance the main server has, and that Namecheap still hosts it. Nothing on any
-  live server was looked at, so whether its web server has limits beyond what the repo sets is
-  unknown (the repo's script turns on fail2ban for SSH only).
+- ~~Which plan and allowance the main server has~~ **Known since the same night** (the operator's hosting
+  panel): Namecheap's Quasar VPS, 4 cores, 6 GB, 120 GB, **3,000 GB of traffic a month**, about half of it used
+  by the 23rd. By the policy in section 1 the server stops for the rest of the month past that, so on invite
+  day the allowance is a nearer limit than an attack: 200 people walking would use it up in about 56 hours at
+  the 74 KB/s each measured that day (`docs/design/flood-defense.md`).
+- The second server (public.guide, DreamHost) has no monthly allowance by its plan page and always-on
+  protection, and is nearly idle. Unread there: whether running our call forwarder is allowed, since DreamHost's
+  policy forbids "proxy software" on its platforms. Ask them before leaning on it.
+- Nothing else on a live server was looked at for this scan (the repo's script turns on fail2ban for SSH only).
 - No host's protection was tested. "Included" says little about how well it keeps WebSocket and UDP
   game traffic alive during filtering.
 - OVHcloud's US pages, Vultr's and Namecheap's product pages, Google's Project Shield (its page did
