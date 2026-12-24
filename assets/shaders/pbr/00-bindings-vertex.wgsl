@@ -2023,6 +2023,11 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
         out.inst_data = vec4<f32>(vertex.inst_grass.xyz, vertex.inst_pos_fade.w);
     } else {
         out.inst_data = vertex.inst_pos_fade;
+        // A pane of glass says which room it stands in (85-room-gi.wgsl `pane_room`, read in frag_tail); x stays 0,
+        // by which the fragment knows it is no copy.
+        if (HAS_ROOM_GI && abs(material.params.z - 1.0) < 0.5 && material.base_color.a < 0.999) {
+            out.inst_data.y = pane_room(world_pos.xyz);
+        }
     }
     return out;
 }

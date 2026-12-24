@@ -425,7 +425,8 @@ impl Pipeline {
                     },
                     wgpu::BindGroupLayoutEntry {
                         binding: 7,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        // The vertex step reads it for the corners of glass (`pane_room`).
+                        visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
                         ty: wgpu::BindingType::Buffer {
                             ty: wgpu::BufferBindingType::Storage { read_only: true },
                             has_dynamic_offset: false,

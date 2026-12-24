@@ -749,6 +749,9 @@ world with 0 panics.
 - **Rooms are boxes.** An L-shaped room is its bounding box. A room wholly
   inside another's box wins the pick (the commons hall contains nine); where
   two boxes only partly overlap, the one nearer the eye does.
+- **Glass mirrors one broad light.** A clear pane takes no room light on itself. What it mirrors is
+  its room's light where it stands well inside a closed one (a shower, a cupboard's door; each of its corners
+  asks, `pane_room` in 85-room-gi.wgsl, since 2026-12-23) and the open air's in a window, never a picture of a thing.
 - **See-through surfaces keep the floor.** Panes and tent film take no room
   light (section 3). If a translucent material that genuinely scatters (frosted
   glass, fabric) arrives, it wants the sample back, flagged per material.

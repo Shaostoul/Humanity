@@ -295,6 +295,19 @@ fn gi_pick_room(p: vec3<f32>, n: vec3<f32>) -> i32 {
     return best;
 }
 
+// THE ROOM A PANE OF GLASS STANDS IN (2026-12-23): its row in the table plus one, or 0. The vertex step asks it for each
+// corner of a pane, since for every pixel of every window it took 4.8 ms of a frame. Only glass well inside a room is in
+// it, by up to this much into a wall it is let into: a window stands in the middle of its wall and mirrors the open air,
+// which is what is seen through it too. So does a room open to a ring's deck.
+const PANE_IN_M: f32 = 0.04;
+fn pane_room(p: vec3<f32>) -> f32 {
+    let ri = gi_pick_room(p, vec3<f32>(0.0));
+    if (ri < 0 || gi_box_distance(u32(max(ri, 0)), p) > PANE_IN_M || (room_gi.rooms[u32(max(ri, 0))].lights.z & GI_ROOM_OPEN) != 0u) {
+        return 0.0;
+    }
+    return f32(ri) + 1.0;
+}
+
 // The atlas holds light times room_probes::GI_SCALE, so a dim room keeps its steps in a half float.
 const GI_UNSCALE: f32 = 1.0 / 2048.0;
 

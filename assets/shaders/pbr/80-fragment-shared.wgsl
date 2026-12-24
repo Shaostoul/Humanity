@@ -529,9 +529,9 @@ fn ring_gloss(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, f0: vec3<f32>, roughness
 // (Schlick's fit of Fresnel's law, for glass of index 1.5); and the lamps' glints. Lit as paint is, it
 // only took light away: by day a house of glass was a house of black (the operator, 2026-12-22:
 // "near-black glass walls").
-// What it mirrors is the broad light the ambient term knows, the sky's or the open air's in a ring, so no
-// picture of a thing in front of it. Which room it stands in is not asked: finding that for every pane
-// of a home looked at through its own glass took 4.8 ms of an RTX 4070's frame.
+// What it mirrors is the broad light the ambient term knows, the sky's, the open air's in a ring or its room's, so no
+// picture of a thing in front of it. Which room it stands in its corners say (85-room-gi.wgsl `pane_room`): asked
+// for every pixel of a home looked at through its own glass that took 4.8 ms of an RTX 4070's frame.
 //
 // A FAR GREENHOUSE'S BARS are not drawn (humanity_ship::plot_copies, `Detail::Barless`). Its panes carry
 // them instead: their colour as the material's, and the share of the glass they cover, up to a half,
@@ -543,7 +543,9 @@ fn is_clear_pane(material_type: f32, alpha: f32, metallic: f32, roughness: f32) 
 }
 fn pane_mirror(n: vec3<f32>, v: vec3<f32>) -> f32 {
     let c = 1.0 - clamp(dot(n, v), 0.0, 1.0);
-    return 0.04 + 0.96 * c * c * c * c * c;
+    // Both of its faces send some back, and what goes to and fro between them adds up so: 8% straight on, where one has 4.
+    let one = 0.04 + 0.96 * c * c * c * c * c;
+    return 2.0 * one / (1.0 + one);
 }
 // Whether a light toward `l` can glint in a pane at all: past some 25 degrees off its mirror angle glass
 // this smooth sends back less than a thousandth of it, and nothing about it is looked up.
@@ -1141,6 +1143,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         var before = ring_env(in.world_position, dir, vec4<f32>(RING_FAR_SEEN));
         if (under_sky) {
             before = sky_ambient(dir, frag_up);
+        }
+        if (HAS_ROOM_GI && in.inst_data.y > 0.5) {
+            before = gi_room_light(u32(in.inst_data.y - 0.5), in.world_position, dir) * GI_UNSCALE;
         }
         let back = pane_mirror(normal, view_dir);
         var shown = before * back + lo;

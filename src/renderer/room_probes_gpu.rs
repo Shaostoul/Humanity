@@ -1736,3 +1736,6 @@ mod tests {
 #[cfg(all(test, feature = "native"))]
 #[path = "room_blocks_light_tests.rs"]
 mod room_blocks_light_tests;
+#[cfg(all(test, feature = "native"))]
+#[path = "pane_room_tests.rs"]
+mod pane_room_tests;
