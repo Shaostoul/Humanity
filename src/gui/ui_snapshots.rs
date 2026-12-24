@@ -5840,6 +5840,7 @@ fn snapshot_relay_control_health() {
             disk_avail_bytes: Some(31_000_000_000),
             backup_age_secs: Some(1800),
             backup_count: Some(20),
+            queue: Some([2, 256, 0]),
         });
         crate::gui::pages::relay_control::draw(ctx, theme, state);
     });

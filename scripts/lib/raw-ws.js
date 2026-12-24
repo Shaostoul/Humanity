@@ -124,7 +124,8 @@ let shared = null;
  *   onBinary(buf, start, end)   one frame of bytes, the same way
  *   onBytes(n)     every read, before its frames
  *   onEnd(why)     once, however it ends
- * Returns { send(text), close(), open() }.
+ * Returns { send(text), close(), open(), stall(), goOn() }: between the last two nothing is read, as when a phone's
+ * line stops, and what the relay sends meanwhile waits where it does then: with the system, and then in the relay.
  */
 function connect({ port, path = "/ws", host = null, forwardedFor = null, onOpen, onText, onBinary = () => {}, onBytes = () => {}, onEnd = () => {} }) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`raw-ws connects to a port on this computer, got ${JSON.stringify(port)}`);
@@ -182,6 +183,8 @@ function connect({ port, path = "/ws", host = null, forwardedFor = null, onOpen,
   sock.on("close", () => end("the connection closed"));
   return {
     open: () => upgraded && !ended,
+    stall: () => sock.pause(),
+    goOn: () => sock.resume(),
     send(text) {
       if (upgraded && !ended) sock.write(clientFrame(OP_TEXT, text));
     },

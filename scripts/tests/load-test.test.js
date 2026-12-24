@@ -117,3 +117,40 @@ test("everyone comes from an address set aside for testing, and no two from one"
   assert.equal(new Set(all).size, 5000);
   assert.ok(all.every((a) => /^198\.18\.\d+\.\d+$/.test(a) && a.split(".").every((n) => Number(n) <= 255)));
 });
+
+// 2026-12-24, --slow (docs/design/flood-defense.md section 20): a phone's line that stops.
+test("a line that stops reads nothing until it goes on, and then all of it", async () => {
+  let peer = null;
+  const server = require("node:net").createServer((s) => {
+    peer = s;
+    s.once("data", () => s.write("HTTP/1.1 101 Switching Protocols\r\n\r\n"));
+  });
+  await new Promise((r) => server.listen(0, RAW.LOOPBACK, r));
+  const got = [];
+  const until = async (what) => { for (let i = 0; i < 200 && !what(); i++) await new Promise((r) => setTimeout(r, 10)); };
+  let sock = null;
+  await new Promise((open) => (sock = RAW.connect({ port: server.address().port, onOpen: open, onText: (buf, start, end) => got.push(buf.toString("utf8", start, end)) })));
+  peer.write(frame("before"));
+  await until(() => got.length === 1);
+  sock.stall();
+  peer.write(frame("meanwhile"));
+  await new Promise((r) => setTimeout(r, 150));
+  const during = [...got];
+  sock.goOn();
+  peer.write(frame("after"));
+  await until(() => got.length === 3);
+  sock.close();
+  server.close();
+  assert.deepEqual(during, ["before"], "nothing is read while it stops");
+  assert.deepEqual(got, ["before", "meanwhile", "after"]);
+});
+
+test("what came of the lines that stopped is told by how long they did", () => {
+  assert.throws(() => LT.parseOptions(["200", "--slow", "5", "--hold", "30"]), /--slow needs --hold 55 or more/);
+  assert.equal(LT.parseOptions(["200", "--slow", "5"]).slow, 5);
+  const calmOne = { stalls: null, resyncs: 0, missed: 0, dropped: null };
+  assert.equal(LT.slowLines([calmOne]), null);
+  const slow = LT.slowLines([calmOne, { stalls: [{ s: 5, presentMs: 40 }, { s: 20, presentMs: 900 }], resyncs: 1, missed: 3, dropped: null }, { stalls: [{ s: 5, presentMs: 60 }], resyncs: 0, missed: 0, dropped: "gone" }]);
+  assert.deepEqual([slow.people, slow.skips, slow.missed, slow.dropped], [2, 1, 3, 1]);
+  assert.deepEqual(slow.stops.map((b) => [b.s, b.back, b.presentMs.most]), [[5, 2, 60], [10, 0, null], [20, 1, 900]]);
+});

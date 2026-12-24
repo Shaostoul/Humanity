@@ -28,6 +28,7 @@ pub mod flood;
 /// Who may be in the shared world, and the line for the rest (docs/design/flood-defense.md section 15).
 pub mod world_line;
 /// What this server sends in a month, and how that lasts (docs/design/flood-defense.md section 17).
+pub mod queue_watch;
 pub mod traffic;
 /// Numbers an owner sets in a data file and in Server Settings.
 pub mod owner_rules;

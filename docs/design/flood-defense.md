@@ -1079,7 +1079,7 @@ run of 2026-12-24 (51548917872) broke the member list, the packed movement and t
 were caught. The one that was not (a relay telling of each arrival at once) was a test that could not fail, and is
 mended.
 
-## 20. One queue for everybody, and a phone with a slow line (planned 2026-12-24)
+## 20. One queue for everybody, and a phone with a slow line (built 2026-12-24, not yet measured)
 
 Everything the relay sends goes into one queue of 256 messages (`broadcast_capacity` in
 `data/server-config.json`), and every connection reads all of it and picks out its own. A connection that
@@ -1109,22 +1109,25 @@ seconds, and then it skips.
   stand still and then go on from where they are, not through the last ten seconds.
 - *Private messages, the open room, the server's board, who is here*: the app reads them again when it is told it
   skipped.
-- ***What came into view and went out of view meanwhile: this is lost and nothing repairs it.*** Somebody who walked up
-  during the gap is not drawn; somebody who left stands there until they come and go again. The same holds for a crew
-  member's walk, until the next one. Buildings are compared every 5 seconds and mend themselves.
+- *What came into view and went out of view meanwhile*: until 2026-12-24 this was lost and nothing repaired it.
+  Somebody who walked up during the gap was not drawn; somebody who left stood there until they came and went again.
+  **Now the app names whom it draws, five seconds after it was told that it skipped, and is sent only what is not
+  so** (`game_view_again`, `handlers/game_interest.rs` `view_again`): for 200 people a question of 1 KB, where their whole
+  view would be 800 KB, the last thing a slow line needs. When the welcome itself was among what it missed, the app
+  joins again after 20 seconds.
+- *A crew member's walk that was missed* is drawn right from the next one on, some seconds to a minute later. Buildings are
+  compared every 5 seconds and mend themselves.
 
 **In order.**
 
-1. *Measure it*: `scripts/load-test.js --slow N` gives N of the walkers a line that stops for 5, 10 and 20 seconds, as a
-   phone's does in a lift, and counts how often each skipped and how many people its picture then has wrong. The relay
-   counts the messages a second in its queue and how many connections skipped, and shows both to its owner
-   (Server Settings, System health), as this is the first figure to look at when a crowd says the server is slow.
-2. *After a skip, the person's whole view again*: the relay forgets what it told them and tells them of
-   everybody in view in one message that replaces what they had. This is needed with one queue or many, as
-   any queue has an end. It goes in after Colony's `game_view`, which puts all the plot lists of one move into one
-   message, in the same code.
-3. *A queue for each connection, holding only what is meant for that person*, if the measurement shows
-   skips at 400 or slow readers holding the rest up. One task then reads the shared queue, decides once for whom
+1. *Seen by the owner (built)*: how many messages the slowest connection is behind, of how many, and how many times in the last
+   hour one missed some, in Server Settings, System health (the website) and Servers you run, Health (the app). It is the
+   first figure to look at when a crowd says the server is slow (`queue_watch.rs`).
+2. *Measurable (built, not run yet)*: `scripts/load-test.js --slow N` gives N of the walkers a line that stops for 5, 10 and
+   20 seconds, as a phone's does in a lift, and says how long after it they are told of the present again, how often the
+   relay skipped, and how many comings and goings that had cost them.
+3. *Not built: a queue for each connection, holding only what is meant for that person*. It waits for the
+   measurement: it is worth its code if there are skips at 400 or slow readers holding the rest up. One task then reads the shared queue, decides once for whom
    a message is (the conditions that now stand in every connection's loop, some thirty of them), writes it out
    as text once instead of once a reader, and puts it in those queues. Two things come with it: 400 connections are
    no longer woken 33 times a second each for what is not theirs, and a full queue is that person's alone. It goes in

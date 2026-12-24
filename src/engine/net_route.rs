@@ -2,7 +2,7 @@
 //! figures and nameplates of other players and crew, and our own position updates.
 //! `route_game_message` tries the fleet ledger, shared building and the save slot before net
 //! sync. Also `reload_planet_defs` (world load and planet hot reload) and the chat history pump.
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use crate::engine::state::EngineState;
 use crate::renderer::mesh::Mesh;
 use humanity_terrain::planet::PlanetDef;
@@ -109,6 +109,8 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
         // was out of view, and a crew member at work sends no moves); or went out of it, and is
         // taken off our screen instead of standing frozen where it was last seen.
         Some("game_in_view") | Some("game_out_of_view") => state.net_sync.queue_messages(view_change_messages(&v)),
+        // The relay skipped messages this connection was too slow for (engine/frame_ws_poll.rs).
+        Some("resync") => missed(&mut state.view_again_at, state.game_welcomed, Instant::now()),
         // The relay put us back where it holds us: a move faster than anyone can go (increment 4).
         Some("game_position_correction") => crate::engine::move_check::apply_correction(state, &v),
         // A player we see changed their look (the look, 2026-11-09), read through the one reader.
@@ -191,6 +193,42 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
         }
         _ => {}
     }
+}
+
+/// After a skip, how long until the relay is asked who is in view: what it still had for us has arrived by then, and
+/// several skips on one slow line are one question.
+const VIEW_AGAIN: Duration = Duration::from_secs(5);
+/// And how long until the shared world is joined again, when its welcome has not come: it may have been among the
+/// messages skipped, or still be on its way.
+const WELCOME_WITHIN: Duration = Duration::from_secs(20);
+
+/// Messages were skipped: ask soon, once.
+fn missed(at: &mut Option<Instant>, welcomed: bool, now: Instant) {
+    at.get_or_insert(now + if welcomed { VIEW_AGAIN } else { WELCOME_WITHIN });
+}
+
+/// Every frame while connected: some time after messages were skipped, tell the relay whom we draw, and it sends what
+/// is not so (src/relay/handlers/game_interest.rs `view_again`): somebody who came into view meanwhile would not be drawn,
+/// and somebody who went would stand there until they came and went again. Without a welcome yet, the join goes out again.
+pub(crate) fn after_a_skip(state: &mut EngineState) {
+    if state.view_again_at.is_none_or(|at| at > Instant::now()) {
+        return;
+    }
+    state.view_again_at = None;
+    if state.game_joined && !state.game_welcomed {
+        state.game_joined = false;
+    } else if state.game_joined {
+        if let Some(ws) = state.gui_state.chat.ws_client.as_ref() {
+            ws.send(&serde_json::json!({ "type": "game_view_again", "drawn": drawn(&state.game_world.world) }).to_string());
+        }
+    }
+}
+
+/// The numbers of the people and the crew drawn here.
+fn drawn(world: &hecs::World) -> Vec<u64> {
+    use crate::net::sync::{RemoteNpc, RemotePlayer};
+    let people = world.query::<&RemotePlayer>().iter().map(|r| u64::from(r.player_id)).collect::<Vec<_>>();
+    people.into_iter().chain(world.query::<&RemoteNpc>().iter().map(|n| n.entity_id)).collect()
 }
 
 /// What a `game_in_view` or `game_out_of_view` (increment 4, src/relay/handlers/game_interest.rs)
@@ -1143,6 +1181,37 @@ mod tests {
         hear(&mut sys, &mut world, crew_in);
         assert_eq!(crew(&mut world).len(), 1, "and back");
         assert_eq!(players(&mut world).len(), 1, "the player stayed drawn");
+    }
+
+    /// AFTER A SKIP THE PICTURE IS RIGHT AGAIN (2026-12-24, flood-defense.md section 20): the app draws Ada and a cook, and
+    /// missed that Ada went and Ben came. It names whom it draws, and what the relay answers takes Ada away and
+    /// draws Ben; the cook stays. The relay's half of it: game_interest.rs.
+    #[test]
+    fn after_a_skip_the_app_names_whom_it_draws() {
+        use humanity_core::ecs::systems::System;
+        use crate::net::sync::{NetSyncSystem, RemotePlayer};
+        let data = humanity_core::hot_reload::data_store::DataStore::new();
+        let (mut sys, mut world) = (NetSyncSystem::new(), hecs::World::new());
+        let came = |id: u64, kind: &str, name: &str| serde_json::json!({ "type": "game_in_view", "entity": { "entity_id": id, "entity_type": kind, "position": [60.0, 1.7, 40.0], "rotation": [0.0, 0.0, 0.0, 1.0], "components": { "name": name, "chore_agent": true } } });
+        let hear = |sys: &mut NetSyncSystem, world: &mut hecs::World, said: Vec<serde_json::Value>| {
+            said.iter().for_each(|v| sys.queue_messages(view_change_messages(v)));
+            sys.tick(world, 0.016, &data);
+        };
+        hear(&mut sys, &mut world, vec![came(5, "player", "Ada"), came(9, "npc", "Cook Ana")]);
+        assert_eq!(drawn(&world), vec![5, 9]);
+        hear(&mut sys, &mut world, vec![came(6, "player", "Ben"), serde_json::json!({ "type": "game_out_of_view", "entity_id": 5 })]);
+        assert_eq!(drawn(&world), vec![6, 9]);
+        assert_eq!(world.query_mut::<&RemotePlayer>().into_iter().next().unwrap().name, "Ben");
+
+        // Several skips are one question; a welcome that is still on its way gets longer.
+        let now = Instant::now();
+        let mut at = None;
+        missed(&mut at, true, now);
+        missed(&mut at, true, now + Duration::from_secs(3));
+        assert_eq!(at, Some(now + VIEW_AGAIN));
+        let mut at = None;
+        missed(&mut at, false, now);
+        assert_eq!(at, Some(now + WELCOME_WITHIN));
     }
 
     /// ANOTHER PLAYER'S FIGURE WEARS THEIR LOOK (2026-09-29, appearance sync

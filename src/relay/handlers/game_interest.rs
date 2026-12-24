@@ -27,6 +27,11 @@
 //! of view is taken off their screen (`game_out_of_view`), or it would stand frozen where it was
 //! last seen. A player's welcome lists only the movers in their view (`snapshot_for`), and their
 //! join is announced only to the players they are in view of.
+//!
+//! WHAT A SLOW LINE MISSES (2026-12-24, docs/design/flood-defense.md section 20). A connection that falls too far behind
+//! skips messages, and a coming or going among them was lost: somebody who walked up was not drawn, somebody who
+//! left stood there. The app then names whom it draws (`game_view_again`) and is sent only what is not so
+//! ([`view_again`]), never the whole view again: with 4 KB of key a person that is the last thing a slow line needs.
 
 use super::game_state::{EntitySnapshot, GameWorld};
 use crate::relay::flood::{key_id, KeyId};
@@ -35,7 +40,7 @@ use axum::extract::ws::Message;
 use glam::Vec3;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// Who sees whom: by viewer (always a player), everyone in their view (a player or a crew member)
 /// and what they were last sent of that one's movement (game_moves.rs). Never saved: every player
@@ -43,7 +48,14 @@ use std::time::Instant;
 #[derive(Debug, Clone, Default)]
 pub struct Interest {
     seen: HashMap<u64, HashMap<u64, super::game_moves::Sent>>,
+    /// When each viewer was last told again what they missed ([`view_again`]).
+    told_again: HashMap<u64, Instant>,
 }
+
+/// Nobody is told again more often: whoever says they draw nobody is sent everybody in their view.
+const AGAIN_AFTER: Duration = Duration::from_secs(4);
+/// The most numbers read of one `game_view_again`.
+const DRAWN_MOST: usize = 4_000;
 
 /// One pair that changed: `viewer` now has `seen` in view (`in_view`), or no longer.
 #[derive(Debug, Clone, PartialEq)]
@@ -57,6 +69,7 @@ impl Interest {
     /// Forget everyone `id` saw and everyone who saw `id` (they left the world).
     pub fn forget(&mut self, id: u64) {
         self.seen.remove(&id);
+        self.told_again.remove(&id);
         self.seen.values_mut().for_each(|seen| {
             seen.remove(&id);
         });
@@ -186,6 +199,16 @@ impl GameWorld {
             .collect()
     }
 
+    /// What `viewer`, who draws `drawn`, does not know: who is in their view and not drawn, and who is drawn and not in
+    /// their view any more.
+    pub fn not_as_drawn(&self, viewer: u64, drawn: &HashSet<u64>) -> Vec<ViewChange> {
+        let none = HashMap::new();
+        let now = self.interest.seen.get(&viewer).unwrap_or(&none);
+        let change = |seen: &u64, in_view| ViewChange { viewer, seen: *seen, in_view };
+        let came = now.keys().filter(|id| !drawn.contains(*id)).map(|id| change(id, true));
+        came.chain(drawn.iter().filter(|id| !now.contains_key(*id)).map(|id| change(id, false))).collect()
+    }
+
     /// One entity as the welcome's snapshot lists it, for a `game_in_view` (always about someone
     /// else: a player never comes into their own view).
     pub fn entity_entry_json(&self, id: u64) -> Option<serde_json::Value> {
@@ -217,6 +240,22 @@ impl GameWorld {
             })
             .collect()
     }
+}
+
+/// `game_view_again {drawn}`: `key`'s connection missed messages, and these are the people and crew they draw. They are
+/// sent what is not so now, in the order of the world: nothing sent before it can be about a later moment.
+pub async fn view_again(state: &RelayState, key: &str, asked: &serde_json::Value) {
+    let Some(drawn) = asked["drawn"].as_array() else { return };
+    let drawn: HashSet<u64> = drawn.iter().take(DRAWN_MOST).filter_map(|id| id.as_u64()).collect();
+    let mut world = state.game_world.write().await;
+    let Some(viewer) = world.find_player_entity(key) else { return };
+    let now = Instant::now();
+    if world.interest.told_again.get(&viewer).is_some_and(|at| now.saturating_duration_since(*at) < AGAIN_AFTER) {
+        return;
+    }
+    world.interest.told_again.insert(viewer, now);
+    let changes = world.not_as_drawn(viewer, &drawn);
+    send_each(state, world.view_messages(&changes, None));
 }
 
 /// Send one game message to the players named (the relay's send loop delivers it to their sockets
@@ -353,6 +392,54 @@ mod tests {
         assert!(msgs.iter().any(|(k, m)| k == "e11e00aa" && m["type"] == "game_in_view" && m["entity"]["entity_id"] == b));
         let gone = world.view_messages(&went, None);
         assert!(gone.iter().any(|(k, m)| k == "e11e00aa" && m["type"] == "game_out_of_view" && m["entity_id"] == b));
+    }
+
+    /// WHOEVER MISSED MESSAGES IS TOLD WHAT IS NOT AS THEY DRAW IT, AND NOTHING ELSE (2026-12-24): Ann draws Ben, who is still
+    /// there, and somebody who has left; Cy walked up meanwhile. She is sent Cy whole and the other's number, nothing
+    /// about Ben; asking again at once, or drawing it right, brings nothing.
+    #[tokio::test]
+    async fn whoever_missed_messages_is_told_what_is_not_as_they_draw_it() {
+        let state = std::sync::Arc::new(RelayState::new(crate::relay::storage::Storage::open_temp("view_again")));
+        let (ben, cy, crew) = {
+            let mut world = state.game_world.write().await;
+            let mut at = |key: &str, x: f32| {
+                let id = world.spawn_player(key, [x, 1.7, 80.0]);
+                world.rejudge_view(id);
+                id
+            };
+            let (ann, ben, cy) = (at("k_ann", 50.0), at("k_ben", 52.0), at("k_cy", 54.0));
+            let crew: Vec<u64> = world.interest.seen[&ann].keys().copied().filter(|id| *id != ben && *id != cy).collect();
+            (ben, cy, crew)
+        };
+        let mut rx = state.broadcast_tx.subscribe();
+        let mut told = || {
+            let mut said = Vec::new();
+            while let Ok(m) = rx.try_recv() {
+                let RelayMessage::GameEach(each) = m else { panic!("{m:?}") };
+                assert_eq!(each.for_key(&key_id("k_ben")).len(), 0, "nobody else is told");
+                for m in each.for_key(&key_id("k_ann")) {
+                    let Message::Text(t) = m else { panic!("{m:?}") };
+                    let v: serde_json::Value = serde_json::from_str(t).unwrap();
+                    said.push(serde_json::from_str::<serde_json::Value>(v["message"].as_str().unwrap().trim_start_matches("__game__:")).unwrap());
+                }
+            }
+            said
+        };
+        let gone = 999_999u64;
+        let drawn: Vec<u64> = crew.iter().copied().chain([ben, gone]).collect();
+        view_again(&state, "k_ann", &serde_json::json!({ "drawn": drawn })).await;
+        let said = told();
+        assert_eq!(said.len(), 2, "{said:?}");
+        assert_eq!((said[0]["type"].as_str(), said[0]["entity"]["entity_id"].as_u64()), (Some("game_in_view"), Some(cy)), "whole, as whoever comes into view");
+        assert_eq!(said[1], serde_json::json!({ "type": "game_out_of_view", "entity_id": gone }));
+
+        view_again(&state, "k_ann", &serde_json::json!({ "drawn": [] })).await;
+        assert_eq!(told(), Vec::<serde_json::Value>::new(), "not again at once");
+        state.game_world.write().await.interest.told_again.clear();
+        let right: Vec<u64> = crew.iter().copied().chain([ben, cy]).collect();
+        view_again(&state, "k_ann", &serde_json::json!({ "drawn": right })).await;
+        view_again(&state, "k_nobody", &serde_json::json!({ "drawn": [] })).await;
+        assert_eq!(told(), Vec::<serde_json::Value>::new(), "drawn right, and not in the world");
     }
 
     /// THE CREW ARE IN VIEW ONLY NEAR THEM: with a 50 m view, a player at the door of a plot far

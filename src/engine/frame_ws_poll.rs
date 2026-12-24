@@ -743,6 +743,7 @@ pub(crate) fn on_frame(
             crate::engine::member_rows::on_resync(gs);
             crate::gui::pages::chat::room_history::on_resync(gs);
             crate::gui::pages::tasks::ask_board_again(gs);
+            out.push(Deferred::Game(val.to_string())); // who is in view in the shared world (net_route.rs `missed`)
         }
         // (legacy group_msg/group_history arms removed 2026-08-23)
         Some("reaction") => {

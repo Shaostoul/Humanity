@@ -89,6 +89,8 @@
       const off = !cb.state || cb.state === 'off';
       row('server_settings.continuous_backup.title', off ? t('server_settings.continuous_backup.state_off') : (cb.words || cb.state), off ? '' : (cb.state === 'up_to_date' || cb.state === 'catching_up' ? 'ok' : 'err'));
     }
+    const q = data.queue;
+    if (q) row('server_admin_page.row_queue', t('server_admin_page.queue_value', { behind: count(q.behind), size: count(q.size), skips: count(q.skips) }), q.skips > 0 ? 'warn' : '');
     row('server_admin_page.row_world', t('server_admin_page.world_value', { players: count(data.game_players), things: count(data.game_entities), scale: data.game_time_scale || 1 }));
     const list = byId('system-health');
     list.textContent = '';

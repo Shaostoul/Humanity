@@ -2684,6 +2684,7 @@ pub async fn post_admin_stats(
         "game_time": game_time,
         "game_time_scale": game_time_scale,
         "system": system,
+        "queue": state.queue_watch.summary(state.broadcast_tx.len(), std::time::Instant::now()),
         "continuous_backup": continuous_backup,
         // Per-address limits (ip_limit.rs): addresses tracked and held, requests refused by class.
         "ip_limits": state.ip_limits.summary(std::time::Instant::now()),

@@ -134,6 +134,7 @@ pub(crate) fn run(state: &mut EngineState) {
             // Now: net_sync keeps applying remote updates in menus
             // (avatars/names survive); only position SENDING is
             // limited to actually being in the world.
+            crate::engine::net_route::after_a_skip(state);
             if state.game_joined {
                 // 15 updates a second in the world, stamped on real time
                 // (clock_dt), plus one standing-still update the frame we
