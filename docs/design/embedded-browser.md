@@ -559,6 +559,18 @@ ordinary version requirement.
 
 ## What the next increment would be, if this goes ahead
 
+**A condition for all of it (2026-12-23): no picture of the web engine reaches a screen without passing the limit on
+flashes.** At most three flashes in any second on the whole screen is a safety rule, and a web page or a platform's video can
+flash as a film can. The app's own films and streams already pass `src/media/flash_limit.rs`; the engine's
+pictures take the same way, before `write_pixels`, from the first increment on, with a test that sends a flashing page
+through it. Two things to settle there:
+
+- the limit counts a quarter of the whole picture, which is right for a video that fills it. A video that is a small part of a page
+  needs the web's own measure, a quarter of any box of 341 by 256 dots on a page of 1024 by 768
+  (`src/gui/page_flash_tests.rs` counts so);
+- the engine draws by itself, so a page that turns flashes off (Reduce motion) is told so too:
+  `prefers-reduced-motion` follows the app's setting.
+
 In order, each provable on its own:
 
 1. **A `ScreenProvider` that reads the ring.** No CEF in the engine at all: the

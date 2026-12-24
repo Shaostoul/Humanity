@@ -28,8 +28,6 @@ on:
         description: 'The max_connections setting to try (empty: the shipped one)'
         default: ''
         type: string
-  push:
-    branches: [ 'claude/load-test' ]
 
 permissions:
   contents: read
@@ -97,7 +95,7 @@ jobs:
 
       - name: Bring in the crowd
         env:
-          STEPS: ${{ inputs.steps || '25,200,400' }}
+          STEPS: ${{ inputs.steps || '25,50,100,200,400,600' }}
           RATE: ${{ inputs.rate || '10' }}
           MAX: ${{ inputs.max_connections }}
           WORLD: ${{ matrix.world }}

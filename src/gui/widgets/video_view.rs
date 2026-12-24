@@ -306,6 +306,8 @@ impl VideoView {
                     // Often enough to keep the four-picture queue moving at 30 pictures a second.
                     ctx.request_repaint_after(Duration::from_millis(30));
                 }
+            } else if player.waits_to_come_up() {
+                ctx.request_repaint_after(Duration::from_millis(100));
             }
         }
     }

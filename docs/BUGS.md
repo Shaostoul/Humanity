@@ -11451,3 +11451,11 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   (`src/updater/fetch_tests.rs`): real downloads from a server on this computer, each seen red with its part left out.
 - **Not covered**: a drive whose file system has no locks, and the phone, which takes no turns by a lock. There the app's own one
   at a time stands alone (BUG-713), and the finished file is still checked; Android checks it once more.
+
+## BUG-716: in the game anyone could go by anyone's name, the server's included (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: going through every place that takes a name, one by one.
+- **Cause**: `handle_game_join` put whatever name the app sent over the player's head, up to 48 characters. Chat had refused "System" and other people's names for a month.
+- **Fix**: a character still has a name of its own, unless nobody may go by it or it passes for the name of somebody else on the server; then the name the server knows the player by is shown (`in_the_game`, `src/relay/handlers/names.rs`).
+- **Tests**: `a_name_may_be_in_any_alphabet` (`src/relay/handlers/names_tests.rs`).
+- **Written here on 2026-12-23**, once both live servers ran the fix (united-humanity.us from main, public.guide from v0.1598.0).
