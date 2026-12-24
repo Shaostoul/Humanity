@@ -1145,7 +1145,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             before = sky_ambient(dir, frag_up);
         }
         if (HAS_ROOM_GI && in.inst_data.y > 0.5) {
-            before = gi_room_light(u32(in.inst_data.y - 0.5), in.world_position, dir) * GI_UNSCALE;
+            before = pane_room_light(in.inst_data.y, in.world_position, dir);
         }
         let back = pane_mirror(normal, view_dir);
         var shown = before * back + lo;

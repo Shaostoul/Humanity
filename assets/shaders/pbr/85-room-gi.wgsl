@@ -439,6 +439,11 @@ fn gi_room_light(ri: u32, p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     return light;
 }
 
+// What a pane at p mirrors along `d`, in the room `pane_room` gave it.
+fn pane_room_light(room: f32, p: vec3<f32>, d: vec3<f32>) -> vec3<f32> {
+    return gi_room_light(u32(room - 0.5), p, d) * GI_UNSCALE;
+}
+
 // The room's light along `d` from a surface at p, for a lobe of GGX alpha `a`:
 // rgb, and in w how much of the way leads out of the room (a lid that is open,
 // or glass, times what the glass passes): the caller adds what is out there.
