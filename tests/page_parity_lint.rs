@@ -128,7 +128,7 @@ const PARITY_PAIRS: &[ParityPair] = &[
     },
     // Donate: four data files, and both pages must read all four, because this
     // page routes money and a drift here tells people the wrong thing about
-    // where their gift goes or whether it is tax-deductible. Until 2026-10-04
+    // where their tip goes or whether it is tax-deductible. Until 2026-10-04
     // the web page carried its own hardcoded FAQ (four entries) while native
     // read data/donate/faq.json (five different entries, two of them saying
     // things that were no longer true). Seen red first, 2026-10-04, before
@@ -162,6 +162,18 @@ const PARITY_PAIRS: &[ParityPair] = &[
         reads: &[
             ("src/gui/pages/devlog.rs", "KeptJson::new(\"devlog/follow.json\")"),
             ("web/pages/devlog-app.js", "env.fetch('/data/devlog/follow.json'"),
+        ],
+    },
+    // The kinds of income an owner chooses from when they write the server's books (2026-12-23): one list
+    // for both editors, whose words are books.kind_<id> and books.kind_<id>_what in en.json.
+    ParityPair {
+        page: "Server settings (kinds of income)",
+        native: &["src/gui/pages/server_settings/books.rs"],
+        web: &["web/pages/server-settings-books.js"],
+        data_file: "donate/income_kinds.json",
+        reads: &[
+            ("src/gui/pages/server_settings/books.rs", "KeptJson::new(\"donate/income_kinds.json\")"),
+            ("web/pages/server-settings-books.js", "fetch('/data/donate/income_kinds.json'"),
         ],
     },
     ParityPair {

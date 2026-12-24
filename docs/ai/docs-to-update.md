@@ -47,6 +47,85 @@ STATUS.md, the guides ship-and-home.md, tuning-numbers.md and how_big_a_ring_can
 were on purpose: sums dated before 2026-12-23, which are for 17,055 homes a ring. Out of date: nothing known in the help topics
 or the Chinese; no word on a screen changed.
 
+### 2026-12-23, HumanityOS can go back to the version before (BUG-713 to BUG-715, updater.md)
+
+What a person sees: an update is started once before it takes its place, and one that does not run on this computer never
+goes in. One that starts and keeps stopping can be left again: the icon beside the clock offers "Go back to the version
+before" once the game stopped unexpectedly twice in a row, and the game asks by itself at the third start in a row that
+did not end well. It asks first, copies the person's own files, and does not install that version by itself again.
+"Install" may be pressed at any moment, in any order. Updated in the commits: getting-started.md, the-icon-beside-the-clock.md,
+updater.md, FEATURES.md. Out of date: the Chinese `data/i18n/zh/library/getting-started.md`, which still says that
+HumanityOS cannot go back by itself (the steps by hand are now only for when nothing opens) and to press Install only
+once. Chinese words missing, shown in English until then: `way_back.*`, `app_update.does_not_run`,
+`app_update.went_back*`, `app_update.why.trial_*`, `base.tray_go_back`.
+
+### 2026-12-23, Peaceful or Combat, and nobody steals (game-modes.md section 7)
+
+What a person sees: the first row of Settings > Gameplay is Peaceful or Combat. In Peaceful, the one to start with, a fight
+never takes health or kills anybody: too many blows and you rest for half a minute. A server's card says which it is before
+anybody joins, and in a server's Combat world the word COMBAT is on the screen. In a trade, what the other person offers now
+says how worn it is, its grade, and for food whether it is safe. After they change their offer, Confirm waits three seconds. On
+the website a trade is asked for, answered, watched and cancelled; what you offer is chosen, and confirmed, in the game.
+What an owner sees: the same choice above the presets under Server Settings, ADMIN, Gameplay rules (and in the web chat's Game
+Admin window). On a Peaceful server "Make a hole in the ship" is refused, and open holes close.
+Updated in the commit: game-modes.md, server-rules.md, death-and-your-pack.md, alien-invasions.md, creatures-and-combat.md,
+SELF-HOSTING.md, FEATURES.md. Left: docs/user/ and data/help/ (nothing there says that a fight can or cannot hurt you),
+the how-to "Trade game items with another player" (its "look" step can say that wear, grade and food safety are shown),
+docs/STATUS.md. Chinese: the words that start `gameplay.harm`, `attack.card_rest`, `attack.card_taken`, `attack.card_peaceful`,
+`attack.you_rest`, `server_rules.now_`, `characters.rules`, and the new ones under `market.trades`.
+
+### 2026-12-23, the Wallet checks coins (money-page.md step 4)
+
+What a person sees: the Wallet page has "Check a coin", in the desktop app beside "Wallet" and on the website as the
+last tab (and there without a wallet too). Paste any coin's address and read what the Solana blockchain says about who
+can change it: make more, freeze it, rename it, take it back, charge a fee on transfers, stop them, and who gets the
+creator fee. It opens on an example, the coin HOS, with the full notice of who earns from it; "Check another coin"
+empties the box. The coin's short name ("$HOS") stands over its address. The last answer is what it trades for
+(2026-12-23): SOL and dollars, always with the money really in the pool, the time and the pool's address to copy, read
+again about once a minute while the page is seen. There is no score. The word for what Shaostoul earns from HOS is
+"commission", and for what people give on the Donate page "tip". Updated in the commit: wallet.md, money-page.md,
+ui-system.md, SELF-HOSTING.md, PAGES.md, FEATURES.md. Out of date: the wallet's help topic in `data/help/topics.json`
+(nothing on checking a coin, and it still says that the website swaps and stakes, which it does not); the website's
+`/wallet-guide`; the glossary, which could explain "creator fee" and "trading pool". The rules for any text about
+this: facts only, never "safe", "risky", "verified" or "scam", and never that a coin funds or supports HumanityOS.
+Chinese: all of `coin_check.*` and `coin_facts.*` (168 lines), with the independent check that words about money get.
+The finding on a price chart (2026-12-23) recommends one source and nothing is built from it.
+
+### 2026-12-23, the website keeps the text size you choose, and follows a device set to reduce motion
+
+What a person sees: the Font Size chosen in the website's Settings now holds on every page. On a computer or phone set to show
+less movement the website stands still from the first visit, until Reduce Motion is turned off in Settings > Accessibility. A
+browser set to larger text keeps its own size while nobody chose one. Updated in the commit: BUGS.md, FEATURES.md. To check:
+nothing else says how either behaves.
+
+### 2026-12-23, attacks on a server (alien-invasions.md section 10, rungs 5b to 5d)
+
+What a person sees: in a shared world everybody sees the same attackers and can strike them together. A blow takes health
+from an attacker for everybody; whoever strikes the last one has what it carried, and everybody who struck one that went
+down is thanked. They bite too, and leave somebody who has died alone. In a drill the crew in bright tops can be seen and
+marked. The yard's gun can be aimed by hand there, by one person at a time. One comes by itself while two or more people are on.
+What an owner sees: "Start an attack" beside "Hold a drill" (both need somebody in the shared world, and Attacks in the
+server's gameplay rules on Few or Normal; Drills only allows the drill). To have none by itself: `enough_on: 0` in
+data/attacks/schedule.ron, or Attacks off or on Drills only. Updated in the commit: alien-invasions.md, creatures-and-combat.md (new 2.12),
+FEATURES.md, STATUS.md. Left: docs/admin/SELF-HOSTING.md (a section like the air drill's), docs/user/, data/help/.
+Chinese: the words that start `attack.gun_theirs`.
+
+### 2026-12-23, a drill for everybody on a server (alien-invasions.md section 10, rung 5a)
+
+What a person sees: in a shared world everybody has the same attack at the same moment: one alarm, one card, one door. Two
+people can brace it together, each hurt crew member is treated by whoever gets there first, and whoever helped is thanked in
+their own game.
+What an owner sees: under Admin, a group "Attacks on the ship" with "See how things stand", "Hold a drill" (it needs
+somebody in the shared world, and Attacks not Off in the server's gameplay rules) and "End it". Updated in the commit:
+alien-invasions.md, FEATURES.md, STATUS.md. Left: docs/admin/SELF-HOSTING.md (a section like the air drill's), docs/user/
+(where drills are explained), data/help/.
+
+### 2026-12-23, films and live streams never flash more than once in a second (visual-effects.md, section 4)
+
+What a person sees: a film that flashes quickly gets darker for a moment, on a wall screen, in the chat, on the Media page
+and on the Watch page, and plays on. Settings, Audio, Videos says why and what is not held yet (patterns inside a film). On the website a
+video that flashes is darker until it is calm, and a GIF that flashes stands still. The help pages on videos and on accessibility want a sentence each.
+
 ### 2026-12-23, every visual effect is a text file, and the game plays them (visual-effects.md)
 
 This takes the place of the entry on the row of particle effects: the guide that one said to wait with is written, and its
@@ -64,7 +143,10 @@ In Developer mode only, the first street outside the home has a row with a stand
 as it is and strong. Each sign gives the effect's name, how many particles it has and what it costs a frame. E at a stand
 opens a panel that changes the effect while it runs, with Save (into its file, notes kept), Put back, "Try it on me" and "Change
 these particles". Two portals stand on the street. The Dev page has a card that shows or hides the row, stops it, and takes you
-to any effect.
+to any effect. The effect you look at goes off first. The street holds 37 effects; as soon as there are more (six are on their
+way for the alien invasions), the row comes in parts: the first stand by the gate, "More effects", shows the next one with the
+use key, and so does **Show the next part** on the Dev page's card. The help page on the row says "every effect in the game at
+once" and needs a sentence on that then.
 
 New for modders, all read again while the game runs: `data/effects/` (one file an effect; its README says what every line means),
 `data/effects/pictures/`, `data/effects_when.ron` (what starts which effect), `data/looks.ron`, `data/gui/effect_levels.json`,
@@ -78,6 +160,27 @@ the notes in the files, and a longer guide could teach them, one example each: t
 Surface, `to`, `jagged` and `beads` of a Beam, `kind` and `push` of a Bend; and in `particles.ron` `burst`, `gravity`, `drag`,
 `swirl`, `bounce`, `covers`, `spin`, `soft_m` and `streak_stretch`. `power` will become `lumens` when the renderer's real light
 units land, so leave teaching that one until then.
+
+### 2026-12-22, a server's books: what it costs and what comes in, at /money
+
+What a person sees: the Donate page has a Money part, with an address of its own (`/money`). A server's owner writes
+down what running the server costs, what comes in and every payment, in Server Settings > ADMIN > The server's books
+(the app and the website), sees the page as others will, and publishes it signed with their own key. A published line
+stays; a correction is marked beside it. A book about a coin is kept apart from the server's money. It replaced Funding
+figures, in the app and in the web chat's Game Admin window. Updated in the commit: `money-page.md`, `live-funding.md`,
+`funding.md`, `server-settings-page.md`, `FEATURES.md`, `PAGES.md`, `SELF-HOSTING.md`, `storage.md`,
+`storage-architecture.md`, `cryptography.md`. Left: `docs/STATUS.md`; the in-app help and the how-tos (how an owner
+publishes the books, what the Money part shows); the glossary ("book", "holding", if they are marked); and
+`docs/outreach/for_funders_and_sponsors.md` ("The books, itemized"), which points at `/money` once the operator has
+published his own figures, not before.
+
+One word changed with it (operator, 2026-12-23: "Let's go with tips"): what people give him through Patreon, GitHub
+Sponsors, PayPal, Cash App or an address is a **tip**, not a gift, a donation or a sponsorship. The page keeps its name,
+Donate, and a charity is still donated to. Changed in the commit: the Donate page, Settings > Account > Addresses for
+tips, `funding.md`, `settings-page.md`. Still saying gift or donation for it: `docs/outreach/for_funders_and_sponsors.md`
+("The mechanics, stated plainly", which has a Library copy), the other pages of `docs/outreach/` and `docs/website/` that
+name his Patreon, the rest of `funding.md`, and code comments in `src/config.rs`, `src/gui/loaders.rs` and
+`src/engine/frame_tail.rs` ("donation address").
 
 Updated in the commit: visual-effects.md, mirrors.md, FEATURES.md and the design docs that name particles.
 

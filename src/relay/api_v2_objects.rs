@@ -221,6 +221,8 @@ enum IngestError {
     Storage(String),
     /// Payload exceeded `MAX_SIGNED_OBJECT_PAYLOAD` → HTTP 413.
     TooLarge(String),
+    /// Its writer may not publish it here (this server's books, by anyone but its owner) → HTTP 403.
+    NotAllowed(String),
 }
 
 /// `POST /api/v2/objects`
@@ -360,6 +362,8 @@ pub async fn post_object(
                     Err(IngestError::BadPublicKey(msg))
                 } else if msg.contains("payload too large") {
                     Err(IngestError::TooLarge(msg))
+                } else if msg.contains(crate::relay::storage::server_books::NOT_THE_OWNER) {
+                    Err(IngestError::NotAllowed(msg))
                 } else if msg.contains(crate::relay::storage::NOT_IN_ITS_ONE_FORM)
                     || msg.contains("invalid provider_v1 payload")
                     || msg.contains("invalid offering_v1 payload")
@@ -368,6 +372,7 @@ pub async fn post_object(
                     || msg.contains("not a provider_v1")
                     || msg.contains("group key refused")
                     || msg.contains("invalid recovery_share_v1")
+                    || msg.contains(crate::relay::storage::server_books::REFUSED)
                 {
                     Err(IngestError::InvalidPayload(msg))
                 } else {
@@ -400,6 +405,12 @@ pub async fn post_object(
         }
         Ok(Err(IngestError::Storage(msg))) => {
             return (StatusCode::INTERNAL_SERVER_ERROR, Json(serde_json::json!({
+                "error": msg
+            })))
+                .into_response();
+        }
+        Ok(Err(IngestError::NotAllowed(msg))) => {
+            return (StatusCode::FORBIDDEN, Json(serde_json::json!({
                 "error": msg
             })))
                 .into_response();

@@ -51,7 +51,7 @@ pub(crate) fn make_poster(path: &Path) -> Result<Vec<u8>, String> {
     }
     let started = Instant::now();
     let frame = loop {
-        if let Some(frame) = player.poll() {
+        if let Some(frame) = player.poll_unseen() {
             break frame;
         }
         if let Some(e) = player.take_error() {

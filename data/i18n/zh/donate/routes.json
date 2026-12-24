@@ -2,11 +2,11 @@
   "words": {
     "routes/0/kind": "直接给维护者",
     "routes/0/button": "在 Patreon 上支持",
-    "routes/0/goes_to": "你给的钱归维护者 Shaostoul 本人，所以不能抵税。"
+    "routes/0/goes_to": "你的打赏归维护者 Shaostoul 本人，所以不能抵税。"
   },
   "made_from": {
     "routes/0/kind": "ed392f",
     "routes/0/button": "3a843e",
-    "routes/0/goes_to": "d71265"
+    "routes/0/goes_to": "c815a4"
   }
 }

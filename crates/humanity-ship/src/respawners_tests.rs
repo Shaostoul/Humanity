@@ -52,7 +52,7 @@ fn inside(p: glam::Vec3, a: ((f32, f32), (f32, f32))) -> bool {
 /// offers is named for that room, not for the town centre around it (2026-12-22).
 #[test]
 fn the_homestead_wakes_you_at_home_and_general_services_is_public() {
-    let ship = ship_on("p1");
+    let ship = ship_on("r0-32-0");
     let wake_in = |ship: &ShipStructure, file: &str, room: &str, floor: f32| {
         let all = respawners_in(ship, &machines(file));
         let own: Vec<&Respawner> = all.iter().filter(|r| r.access == Access::Own).collect();
@@ -98,7 +98,7 @@ fn the_homestead_wakes_you_at_home_and_general_services_is_public() {
 #[test]
 fn every_household_draws_the_ships_pods() {
     let starts = crate::starts::Starts::load(&data());
-    let ship = ship_on("p1");
+    let ship = ship_on("r0-32-0");
     let zones = ship.zone_rects();
     let mut missing = Vec::new();
     let mut checked = 0;
@@ -135,7 +135,7 @@ fn every_household_draws_the_ships_pods() {
 /// ship's rows alone (no household pod).
 #[test]
 fn a_residents_pod_wakes_the_homes_whose_door_opens_on_it_and_nobody_else() {
-    let mut ship = ship_on("p1");
+    let mut ship = ship_on("r0-32-0");
     ship.zones.iter_mut().find(|z| z.id == "town-centre").expect("the town centre").purpose = "residence".to_string();
     let all = respawners_in(&ship, &machines("ship.ron"));
     assert!(all.iter().all(|r| r.access != Access::Own), "the ship's rows hold no household's pod");
@@ -151,7 +151,7 @@ fn a_residents_pod_wakes_the_homes_whose_door_opens_on_it_and_nobody_else() {
 /// A guest (no home aboard) may wake only at the public pods: General Services.
 #[test]
 fn a_guest_has_only_general_services() {
-    let ship = ship_on("p1");
+    let ship = ship_on("r0-32-0");
     let all = respawners_in(&ship, &machines("home_cell.ron"));
     let places: Vec<String> = wake_places(&all, false, None).into_iter().map(|w| w.place).collect();
     assert_eq!(places, vec!["town-centre".to_string()]);
@@ -161,7 +161,7 @@ fn a_guest_has_only_general_services() {
 /// else the first public one; and the death screen's list has the usual place first.
 #[test]
 fn the_choice_follows_the_ask_then_the_usual_place_then_home() {
-    let ship = ship_on("p1");
+    let ship = ship_on("r0-32-0");
     let all = respawners_in(&ship, &machines("home_cell.ron"));
     let places = wake_places(&all, true, Some("street-1"));
     let ids = |v: &[WakePlace]| v.iter().map(|w| w.place.clone()).collect::<Vec<_>>();
@@ -185,7 +185,7 @@ fn the_relay_knows_where_general_services_is() {
     let plots = ShipPlots::load(&data()).expect("the relay's ship loads");
     let eye = plots.wake_eye("town-centre", None).expect("the relay's ship has General Services' pod");
     assert_eq!(plots.public_wake_eye(), Some(eye), "where a guest wakes");
-    let ship = ship_on("p1");
+    let ship = ship_on("r0-32-0");
     let game = wake_places(&respawners_in(&ship, &machines("home_cell.ron")), false, None);
     assert_eq!(game[0].respawner.eye(), eye, "the game and the relay agree to the millimetre");
     let gs_y = ship.zones.iter().find(|z| z.id == "town-centre").expect("General Services").origin.1;

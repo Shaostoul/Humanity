@@ -62,7 +62,7 @@ fn all_text(t: &[(String, egui::Rect)]) -> String {
 }
 
 /// SETTINGS > ACCOUNT HAS RECOVERY, RIGHT AFTER SECURITY: below the Security subsection (which
-/// follows Identity, where the recovery phrase is) and above Donation addresses.
+/// follows Identity, where the recovery phrase is) and above Addresses for tips.
 ///
 /// Seen red 2026-10-20, before Settings drew it: "Recovery through trusted people is drawn in
 /// Settings > Account".
@@ -74,9 +74,8 @@ fn settings_account_has_recovery_right_after_security() {
     let security = top_of(&t, "Security").expect("Security is drawn");
     let recovery = top_of(&t, title()).expect("Recovery through trusted people is drawn in Settings > Account");
     assert!(identity < security && security < recovery, "Recovery comes after Identity and Security: {identity} {security} {recovery}");
-    if let Some(donation) = top_of(&t, "Donation addresses") {
-        assert!(recovery < donation, "Recovery comes before Donation addresses: {recovery} {donation}");
-    }
+    let tips = top_of(&t, "Addresses for tips").expect("Addresses for tips is drawn");
+    assert!(recovery < tips, "Recovery comes before Addresses for tips: {recovery} {tips}");
 }
 
 /// THE WORDS ARE FOR PEOPLE, AND THE THREE PARTS ARE THERE: none of the developer words (the

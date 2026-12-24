@@ -24,7 +24,7 @@ use std::path::Path;
 use glam::{Mat3, Quat, Vec3};
 
 use super::effect_bend::{Bend, Bent};
-use super::effect_shapes::{bolt, forks, Beam, Instance, Now, Paint, Pieces, Surface, Trail};
+use super::effect_shapes::{bolt, cover, forks, Beam, Instance, Now, Paint, Pieces, Surface, Trail};
 use super::flash_guard::{held, Ask, Yes, LIVES_S, MOST_PAST};
 use super::light::RoomLight;
 use crate::assets::ron_edit;
@@ -1209,14 +1209,14 @@ impl EffectPlayer {
                 let bright = run.bright * p.scale.light;
                 match l {
                     Layer::Surface(s) => {
-                        let now = Now { bright, grown: run.grown, gone: run.gone, age_s: p.age_s, speed };
+                        let now = Now { strong: run.bright, light: p.scale.light, grown: run.grown, gone: run.gone, age_s: p.age_s, speed };
                         let hits: Vec<_> = p.hits.iter().map(|(at, ago, _)| (here(*at), *ago)).collect();
                         let at = here(own(s.from));
                         out.surface(s.form, Instance::of(s, at, turn * p.place.turn(), p.scale.size, now, &hits), at.distance(eye), mine);
                     }
                     Layer::Beam(b) => {
                         let (from, to) = (here(own(b.from)), here(p.place.to.unwrap_or_else(|| own(b.to))));
-                        let paint = Paint { width_m: b.width_m * p.scale.size, color: Vec3::from(b.color) * b.light * bright, covers: b.covers, beads: b.beads, beads_run: age * b.beads_speed * held(b.beads * b.beads_speed * speed) };
+                        let paint = Paint { width_m: b.width_m * p.scale.size, color: Vec3::from(b.color) * b.light * bright, covers: cover(b.covers, run.bright), beads: b.beads, beads_run: age * b.beads_speed * held(b.beads * b.beads_speed * speed) };
                         let seed = (p.id as u32).wrapping_mul(31).wrapping_add(i as u32);
                         let main: Vec<Vec3> = if b.jagged > 0.0 {
                             // From one way over into the next, never in a jump: a bolt that is here now and there a
@@ -1239,7 +1239,7 @@ impl EffectPlayer {
                         out.strip(&thin(&main, (1.0, 1.0), if b.jagged > 0.0 { 0.6 } else { 1.0 }), paint, away, mine);
                     }
                     Layer::Trail(t) => {
-                        let paint = Paint { width_m: t.width_m * p.scale.size, color: Vec3::from(t.color) * t.light * bright, covers: t.covers, beads: 0.0, beads_run: 0.0 };
+                        let paint = Paint { width_m: t.width_m * p.scale.size, color: Vec3::from(t.color) * t.light * bright, covers: cover(t.covers, run.bright), beads: 0.0, beads_run: 0.0 };
                         let points: Vec<_> = run.path.iter().map(|(at, ago)| (here(*at), 1.0 - ago / t.lasts_s.max(0.01), 1.0 - ago / t.lasts_s.max(0.01))).collect();
                         if let Some(head) = points.last() {
                             out.strip(&points, paint, head.0.distance(eye), mine);

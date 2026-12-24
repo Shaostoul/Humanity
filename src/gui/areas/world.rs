@@ -24,8 +24,12 @@ pub struct AttackView {
     /// How much the door still stands, 0 to 1, and how many braces hold it besides.
     pub door: f32,
     pub braces: u32,
-    /// Practice, with crew as the attackers, and how much longer the person is marked out of it, seconds.
+    /// Practice, with crew as the attackers.
     pub drill: bool,
+    /// Peaceful play: nobody is hurt, and the blows the person has taken, as a share of what they can.
+    pub peaceful: bool,
+    pub taken: f32,
+    /// How much longer the person is marked out of a drill or rests, seconds.
     pub out_s: f32,
     /// Where the hurt are, while any of them wait.
     pub hurt_place: Option<String>,
@@ -63,7 +67,7 @@ pub struct JobView {
     pub at: humanity_systems::attack_jobs::Target,
     pub what: String,
     pub why: String,
-    /// The Use key, as the person has it.
+    /// The Use key, as the person has it; empty when there is nothing to press.
     pub key: String,
     pub left_s: f32,
     /// How much of it is done, 0 to 1, while they are at it.
@@ -160,6 +164,10 @@ pub struct WorldArea {
     pub sight_blockers: humanity_ship::sight::SightBlockers,
     /// Room volumes (v0.429), for room-based label occlusion: which room is the camera in.
     pub room_bounds: Vec<humanity_ship::room_types::RoomBounds>,
+    /// What the room card says in a tram or on its platform, in the room's place (engine/trams.rs `card`).
+    pub tram_card: Option<humanity_ship::room_types::RoomBounds>,
+    /// The tram you are in, None on foot (engine/trams.rs `tick`).
+    pub in_tram: Option<crate::gui::InTram>,
     /// Crew NPC nameplates (v0.667): name + live chore label floating over each
     /// relay-driven crew member. Rebuilt every frame from the RemoteNpc components
     /// (lib.rs, just before hud::draw), so it is always in sync with the amber figures.
@@ -437,6 +445,8 @@ impl Default for WorldArea {
             show_hud: true,
             sight_blockers: Default::default(),
             room_bounds: Vec::new(),
+            tram_card: None,
+            in_tram: None,
             crew_labels: Vec::new(),
             target_markers: Vec::new(),
             attack: None,

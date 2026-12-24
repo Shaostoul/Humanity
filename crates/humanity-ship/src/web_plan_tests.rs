@@ -9,7 +9,7 @@ use crate::ship_structure::ShipStructure;
 
 fn shipped() -> (ShipStructure, Vec<RoomBounds>) {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles at p1");
+    let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles at r0-32-0");
     let rooms = RoomTypeRegistry::load(&data).room_bounds(&ship.generate_meshes().room_info);
     (ship, rooms)
 }

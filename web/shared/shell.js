@@ -210,7 +210,7 @@
   //
   //  - accessibility.js self-applies its saved prefs on DOMContentLoaded
   //    (a11y.apply), so simply loading it is enough to restore the user's
-  //    high-contrast / reduced-motion / colorblind / font-scale choices.
+  //    high-contrast / reduced-motion / colorblind choices.
   //  - glossary.js self-loads /data/glossary.json and scans the DOM for
   //    [data-term] elements (it also watches for later additions), so loading
   //    it is enough.
@@ -370,10 +370,9 @@
       // <html>; everything else stays faint for readability.
       '[data-space-bright] #hos-space-bg .hos-space-img{opacity:0.6;}' +
       // Each sharper step fades in over the last; with reduced motion it just
-      // appears (no animation outside this block, and none under the attribute).
-      '@media (prefers-reduced-motion: no-preference){' +
-        '#hos-space-bg{animation:hos-space-drift 240s ease-in-out infinite alternate;}' +
-        '#hos-space-bg .hos-space-step{animation:hos-space-in 0.8s ease-out both;}}' +
+      // appears (none under the attribute below).
+      '#hos-space-bg{animation:hos-space-drift 240s ease-in-out infinite alternate;}' +
+      '#hos-space-bg .hos-space-step{animation:hos-space-in 0.8s ease-out both;}' +
       '@keyframes hos-space-drift{from{transform:scale(1);}to{transform:scale(1.06);}}' +
       '@keyframes hos-space-in{from{opacity:0;}to{opacity:1;}}' +
       '[data-reduced-motion] #hos-space-bg,[data-reduced-motion] #hos-space-bg *{animation:none !important;}' +
@@ -445,8 +444,7 @@
     // Skipped entirely when the user prefers reduced motion.
     var ticking = false;
     function reducedMotion() {
-      return document.body.hasAttribute('data-reduced-motion') ||
-        (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+      return document.documentElement.hasAttribute('data-reduced-motion');
     }
     function onScroll() {
       if (ticking) return;
@@ -1334,8 +1332,7 @@
       0%, 100% { color: #a01818; } 16% { color: #8a4a00; } 33% { color: #6b5d00; }
       50% { color: #0e6b26; } 66% { color: #1550a0; } 83% { color: #6a1fa0; }
     }
-    @media (prefers-reduced-motion: reduce) { .hos-corner.hos-lit .hos-corner-word { animation: none; color: var(--text-strong); } }
-    body[data-reduced-motion] .hos-corner.hos-lit .hos-corner-word { animation: none; color: var(--text-strong); }
+    [data-reduced-motion] .hos-corner.hos-lit .hos-corner-word { animation: none; color: var(--text-strong); }
     /* A band on a slanted end (corners.rs sliver): a parallelogram in its own colour, H wider than its
        middle and overlapping the section's slant by H, its ink dark; edged in the strong text colour
        under the pointer, holding the keyboard, or while what it opens is open (corners.rs band_shape). */
@@ -4094,6 +4091,16 @@
     }
     update();
     setInterval(update, 2000);
+  })();
+
+  // ── Reduce motion, before the first picture ──
+  // The person's choice, or the device's own while none is made (accessibility.js getReducedMotion,
+  // which keeps it so after a change). ONE attribute on <html> says it to every page: no page asks the
+  // device itself, or a person who chose to see things move would find half of them still (2026-12-23).
+  (function () {
+    var still = null;
+    try { still = localStorage.getItem('a11y_reduced_motion'); } catch (e) { /* no store: the device's */ }
+    if (still === 'true' || (still === null && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) document.documentElement.setAttribute('data-reduced-motion', '');
   })();
 
   // ── Theme (light / dark) ──

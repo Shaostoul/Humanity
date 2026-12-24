@@ -169,7 +169,7 @@ async fn relay_on(tag: &str, solana: &str, devnet: &str, payments: bool) -> Stri
     relay_with(tag, Nodes::new(solana, devnet, "http://127.0.0.1:9/", LOOK_EVERY), payments).await
 }
 
-async fn relay_with(tag: &str, solana: Nodes, payments: bool) -> String {
+pub(super) async fn relay_with(tag: &str, solana: Nodes, payments: bool) -> String {
     let mut state = RelayState::new(Storage::open_temp(tag));
     state.features = Features::default();
     if payments {
@@ -186,7 +186,7 @@ async fn relay_with(tag: &str, solana: Nodes, payments: bool) -> String {
 }
 
 /// Ask as a browser does, with an `Origin`; the status and the answer.
-async fn ask(base: &str, door: &str, body: Value) -> (u16, Value) {
+pub(super) async fn ask(base: &str, door: &str, body: Value) -> (u16, Value) {
     let got = humanity_protocol::http_client::client()
         .post(format!("{base}/api/v2/solana/{door}"))
         .header("Origin", base)

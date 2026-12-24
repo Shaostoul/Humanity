@@ -54,6 +54,8 @@
   <script src="/shared/i18n.js"></script>
   <script src="/shared/icons.js"></script>
   <script src="/shared/shell.js" data-active="watch"></script>
+<script src="/shared/defaults.js"></script>
+<script src="/shared/settings.js"></script>
   <!-- Which server this page is on, held under the nav while the page scrolls (media-round-5-plan.md 3.11). -->
   <script src="/shared/server-strip.js?v=2026122220"></script>
 
@@ -87,6 +89,8 @@
     </form>
   </main>
 
+  <!-- No stream flashes more than about once in a second (2026-12-23): watch-app.js asks it before it draws. -->
+  <script src="/shared/flash-limit.js?v=2026122301"></script>
   <script src="/pages/watch-app.js"></script>
 </body>
 </html>

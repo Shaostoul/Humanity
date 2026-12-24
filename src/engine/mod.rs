@@ -130,6 +130,11 @@ pub mod server_rules;
 /// What has failed in the shared world's air, into the game's own (2026-12-22): from the welcome and
 /// a `game_ship_air`, gone when the game leaves that world.
 pub mod ship_air_events;
+/// The attack on the shared world's ship, into the game (2026-12-23): from the welcome and `game_attack`
+/// messages, gone when the game leaves that world.
+pub mod attack_events;
+/// The server's attackers as creatures of this game's world (2026-12-23): where they are, from its pictures.
+pub mod attackers;
 /// The mess hall's serving counter (ship homes increment 6): a free crew meal, the server's in
 /// the shared world and the ship's stores on this computer elsewhere, and drinking water.
 pub mod mess_hall;
@@ -326,6 +331,12 @@ pub mod frame_near_trees;
 /// The tree card stage in the frame loop: the depth floor the planet selection asks for, its
 /// showcase switch, and the per-frame card counter the done file and the rig's gate read (BUG-301).
 pub mod tree_card_stage;
+/// What a tram looks like: its car, its doors and its tunnel, made from the line's own numbers.
+pub mod tram_look;
+/// Riding the tram: its clock, a rider carried, its doors, the card on the HUD, its lamps and drawing.
+pub mod trams;
+/// What a closed room hides from the scene's drawing.
+pub mod closed_rooms;
 /// The rig's readout of the ground under the near trees and the eye, against
 /// the ground actually drawn there (BUG-156, 2026-10-05).
 pub mod tree_ground;

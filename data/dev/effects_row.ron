@@ -24,9 +24,11 @@
         (from: 16.0, to: 3.0),
     ],
 
-    // From one effect's stands to the next one's, in metres. With more effects than fit, they
-    // move closer together until they all do.
+    // From one effect's stands to the next one's, in metres. With more effects than fit, they move closer
+    // together until they all do, but never closer than "least_m". With still more, the row comes in parts, and
+    // the first stand by your gate, "More effects", shows the next one.
     spacing_m: 1.95,
+    least_m: 0.9,
 
     // The rows, each a line of stands along the street. "out_m" is how far the line is from your
     // garden's wall (the street is 1 to 6 m out, and its lamps have the half metre along either
@@ -41,8 +43,9 @@
     ],
 
     // An effect that is soon over (an explosion, a spell) goes off on one stand at a time, at the soonest this many
-    // seconds after the last one did, and not before its light is gone, so that each is seen whole. The stands
-    // within "burst_within_m" metres of you take their turns first. Whatever stands here, the whole screen never
+    // seconds after the last one did, and not before its light is gone, so that each is seen whole. The effect you
+    // look at, close enough to use its stand, goes first, on one of its stands after another; then the stands
+    // within "burst_within_m" metres of you. Whatever stands here, the whole screen never
     // flashes more than three times in a second.
     burst_every_s: 1.6,
     burst_within_m: 5.0,

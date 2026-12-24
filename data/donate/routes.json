@@ -1,5 +1,5 @@
 {
-  "_comment": "The ways to give, shown first on the Donate page (web/pages/donate-app.js and native src/gui/pages/donate.rs both read this file; tests/page_parity_lint.rs fails if either stops). Set by the operator on 2026-10-04: a gift to the maintainer goes to Patreon 'for the time being' and is not tax-deductible. A second card, the nonprofit Sponsor-a-Can, was taken out 'for now' on 2026-12-22 (docs/design/funding.md says how it comes back). Order in this file is the display order. Patreon is first because it is the one that funds HumanityOS: the page is titled Support HumanityOS, and the Humanity page's Fund the work buttons open it, so the first card has to be a gift to the work (review, 2026-10-04). `about` (optional) is one line on who they are, kept from the copy the page already carried. `goes_to` is the ONE plain sentence each card shows: where the money goes and whether it is tax-deductible. It must agree with `tax_deductible` (a unit test in src/gui/pages/donate.rs checks this file). Never add amounts or promises of what a gift pays for here.",
+  "_comment": "The ways to give, shown first on the Donate page (web/pages/donate-app.js and native src/gui/pages/donate.rs both read this file; tests/page_parity_lint.rs fails if either stops). Set by the operator on 2026-10-04: a tip to the maintainer goes to Patreon 'for the time being' and is not tax-deductible. What people give him is a tip, by his choice of word on 2026-12-23 (docs/design/funding.md). A second card, the nonprofit Sponsor-a-Can, was taken out 'for now' on 2026-12-22 (docs/design/funding.md says how it comes back). Order in this file is the display order. Patreon is first because it is the one that funds HumanityOS: the page is titled Support HumanityOS, and the Humanity page's Fund the work buttons open it, so the first card has to be the one that pays for the work (review, 2026-10-04). `about` (optional) is one line on who they are, kept from the copy the page already carried. `goes_to` is the ONE plain sentence each card shows: where the money goes and whether it is tax-deductible. It must agree with `tax_deductible` (a unit test in src/gui/pages/donate.rs checks this file). Never add amounts or promises of what a tip pays for here.",
   "routes": [
     {
       "name": "Shaostoul on Patreon",
@@ -7,7 +7,7 @@
       "about": "",
       "url": "https://www.patreon.com/Shaostoul",
       "button": "Support on Patreon",
-      "goes_to": "Your gift goes to Shaostoul, the maintainer, who receives it personally, so it is not tax-deductible.",
+      "goes_to": "Your tip goes to Shaostoul, the maintainer, who receives it personally, so it is not tax-deductible.",
       "tax_deductible": false,
       "note": "",
       "abbrev": "PAT",

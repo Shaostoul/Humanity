@@ -71,4 +71,3 @@
 .btn-unavailable-row:hover,
 .btn-unavailable-row:focus,
 .btn-unavailable-row[aria-expanded="true"] { border-color: var(--border); }
-@media (prefers-reduced-motion: reduce) { .btn-unavailable-arrow { transition: none; } }

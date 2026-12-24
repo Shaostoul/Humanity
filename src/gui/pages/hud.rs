@@ -300,18 +300,23 @@ pub fn draw(
             // ship homes increment 5) and its travel steps out of the world; the
             // free materials and local dev tools it keeps there are what this
             // tag owns up to.
-            if state.prefs.settings.play_mode != crate::config::PlayMode::Normal {
-                let tag = match state.prefs.settings.play_mode {
-                    crate::config::PlayMode::Dev => t("hud.mode_dev"),
-                    _ => t("hud.mode_creative"),
-                };
+            // And in a server's world where others can hurt you, that is always said too (2026-12-23).
+            let mode = match state.prefs.settings.play_mode {
+                crate::config::PlayMode::Normal => None,
+                crate::config::PlayMode::Dev => Some(t("hud.mode_dev")),
+                _ => Some(t("hud.mode_creative")),
+            };
+            let combat = state.prefs.settings.server_rules.as_ref().is_some_and(|r| r.harm() == humanity_systems::harm::Harm::Combat);
+            let tags: Vec<&str> = combat.then(|| t("hud.mode_combat")).into_iter().chain(mode).collect();
+            if !tags.is_empty() {
+                let tag = tags.join("  ");
                 text_shadowed(
                     painter,
                     // Sits just left of the FPS text ("999 FPS" at size 12 is
                     // ~50 px wide, right-aligned at right-16).
                     Pos2::new(screen.right() - 74.0, 16.0),
                     Align2::RIGHT_TOP,
-                    tag,
+                    &tag,
                     12.0,
                     theme.warning(),
                 );
@@ -528,19 +533,16 @@ pub fn draw(
             let e_taken = e_builds || job.is_some();
 
             // ── Machine labels (world-space, distance LOD + sightline occlusion) ──
-            // dot within dot_dist -> +name within name_dist -> +card within card_dist.
+            // A dot, then its name, then its card as you come closer (Settings > Graphics, `LabelReach`).
             // A label hides when a wall stands between the camera and the machine
             // (v0.975 sightline test against gui_state.sight_blockers: solid piers and
             // closed doors block; doorways and window glass pass; each only across its
             // own heights, and a solid floor blocks while a glass one does not, so a
             // storey's cards never show through the floor: `ship::sight`). Hold Tab to reveal
-            // markers through walls at x3 distance. v0.429 room filter retired: its
+            // markers through walls and from further away. v0.429 room filter retired: its
             // containment box was the whole house, so every card bled through the
             // interior partitions (homestead increment 1 field note).
-            let mul = if state.chat.reveal_held { 3.0 } else { 1.0 };
-            let dot_dist = state.build.machine_label_dot_dist.max(0.5) * mul;
-            let name_dist = state.build.machine_label_name_dist.max(0.5) * mul;
-            let card_dist = state.build.machine_label_card_dist.max(0.5) * mul;
+            let reach = state.prefs.settings.label_reach.now(state.chat.reveal_held);
             // (The room purpose card is drawn in the bottom-left stack, standing on the chat feed:
             // below, after the feed, BUG-236.)
 
@@ -568,7 +570,7 @@ pub fn draw(
                 // ship's frame turns it by the ship's attitude (rung 6).
                 let wpos = state.world.home_rot * label.pos + state.world.station_off;
                 let cam_dist = (wpos - cam_pos).length();
-                if cam_dist > dot_dist {
+                if cam_dist > reach.dot_m {
                     continue; // beyond the coarsest level of detail
                 }
                 // Sightline occlusion (v0.975): a wall or closed door between the
@@ -589,10 +591,10 @@ pub fn draw(
                 .iter()
                 .map(|&(i, sp, cam_dist)| {
                     let label = &state.build.machine_labels[i];
-                    let card = cam_dist <= card_dist && card_at_walk_up(label, target == Some(i));
+                    let card = cam_dist <= reach.card_m && card_at_walk_up(label, target == Some(i));
                     labels::Ask {
                         card: if card { machine_card_rects(painter, sp, label).to_vec() } else { Vec::new() },
-                        name: (cam_dist <= name_dist).then(|| markers::text_rect(painter, name_at(sp), Align2::LEFT_CENTER, &label.name, 12.0)),
+                        name: (cam_dist <= reach.name_m).then(|| markers::text_rect(painter, name_at(sp), Align2::LEFT_CENTER, &label.name, 12.0)),
                     }
                 })
                 .collect();
@@ -1017,7 +1019,8 @@ pub fn draw(
             // before BUG-236 the card's lines showed past the panel's edge.
             if !state.chat.chat_input_active {
                 let current_room_info = room_card_at(&state.world.room_bounds, state.build.ship_structure.as_ref(), &state.prefs.keybinds, cam_pos);
-                if let Some(room) = current_room_info.as_deref() {
+                // In a tram or on its platform, where it goes and when (engine/trams.rs).
+                if let Some(room) = state.world.tram_card.as_ref().or(current_room_info.as_deref()) {
                     let base = Pos2::new(screen.left() + ROOM_CARD_X, room_card_base(screen, feed_block));
                     paint_room_card(painter, theme, room, base);
                 }
@@ -2309,7 +2312,7 @@ mod room_card_tests {
     }
 
     /// THE HOME'S LIFT IS NAMED AT BOTH ITS STOPS, EACH STOP BY ITS ZONE (2026-12-18): on the
-    /// shipped ship with the home on p1, the lift stands in the home pod 18 m down and stops in the
+    /// shipped ship with the home on r0-32-0, the lift stands in the home pod 18 m down and stops in the
     /// house, so its own body's storey ends at the pod's 3 m ceiling; in the car at the house the
     /// card still names it, and its stops read by their zones, since both their rooms are "Lift".
     ///
@@ -2319,7 +2322,7 @@ mod room_card_tests {
     #[test]
     fn the_home_lift_is_named_at_both_its_stops() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship on p1");
+        let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship on r0-32-0");
         let rooms: Vec<RoomBounds> = ship
             .generate_meshes()
             .room_info
@@ -2337,7 +2340,7 @@ mod room_card_tests {
                 fill: None,
             })
             .collect();
-        let lift = humanity_ship::lifts::lifts(&ship).into_iter().find(|l| l.key.0 == "pod-p1").expect("p1's pod lift");
+        let lift = humanity_ship::lifts::lifts(&ship).into_iter().find(|l| l.key.0 == "pod-r0-32-0").expect("r0-32-0's pod lift");
         let keys = humanity_core::input::bindings::Keybinds::default();
         let card = |up: f32| super::room_card_at(&rooms, Some(&ship), &keys, lift.base + Vec3::new(0.0, up, 0.0));
         let pod = card(1.7).expect("in the car at the pod");
@@ -2388,7 +2391,7 @@ mod cut_away_label_tests {
     use crate::gui::GuiState;
     use glam::Vec3;
 
-    /// The two-storey homestead's world, its home on p1 (test_homes.rs): the shipped ship until
+    /// The two-storey homestead's world, its home on r0-32-0 (test_homes.rs): the shipped ship until
     /// 2026-12-18, when the generated ship's one-storey home took its place; these rules need a
     /// home with an upstairs.
     fn shipped() -> humanity_ship::ship_structure::ShipStructure {
@@ -2444,6 +2447,8 @@ mod cut_away_label_tests {
         ];
         state.build.ship_structure = Some(ship);
         state.build.construction_zone = hz;
+        // Seen from 8 m away: this test is about the cut, not about how near a label shows.
+        state.prefs.settings.label_reach = crate::gui::LabelReach { dot_m: 30.0, name_m: 20.0, card_m: 8.0 };
         let (eye, target) = (o + Vec3::new(38.0, 6.0, 40.0), o + Vec3::new(38.0, 2.5, 34.0));
         let drawn = |state: &GuiState| {
             let shapes = hud_shapes(state, eye, target);
@@ -2947,8 +2952,7 @@ mod marker_and_mode_tests {
         let turn = cam.position + cam.forward() * 6.0;
         let machine = |name: &str, pos: Vec3| MachineLabel { pos, foot_y: pos.y, name: name.into(), stats: Vec::new(), room: String::new(), machine_id: name.into(), on_use: None };
         state.build.machine_labels = vec![machine("Smelter", turn), machine("Workbench", turn - cam.right() * 4.0)];
-        state.build.machine_label_dot_dist = 30.0;
-        state.build.machine_label_name_dist = 20.0;
+        state.prefs.settings.label_reach = crate::gui::LabelReach { dot_m: 30.0, name_m: 20.0, card_m: 8.0 };
         let shapes = hud_shapes(&state, &cam);
         for name in ["Smelter", "Workbench"] {
             assert!(find_text_in_shapes(&shapes, name).is_some(), "{name} is named while nothing guides you");
@@ -2960,6 +2964,25 @@ mod marker_and_mode_tests {
         assert!(find_text_in_shapes(&shapes, "the mess hall").is_some(), "the guide's words are drawn");
         assert!(find_text_in_shapes(&shapes, "Smelter").is_none(), "the machine under them leaves its name out");
         assert!(find_text_in_shapes(&shapes, "Workbench").is_some(), "one off to the side keeps it");
+    }
+
+    /// A ROOM STAYS QUIET UNTIL YOU HOLD TAB (operator, 2026-12-23): a machine 10 m away says nothing,
+    /// and its name shows while Tab is held; one 2 m away is named without Tab.
+    #[test]
+    fn a_machine_is_named_up_close_and_from_further_while_tab_is_held() {
+        use crate::gui::MachineLabel;
+        let cam = ground_camera();
+        let mut state = GuiState::default();
+        let machine = |name: &str, m: f32, right: f32| {
+            let pos = cam.position + cam.forward() * m + cam.right() * right;
+            MachineLabel { pos, foot_y: pos.y, name: name.into(), stats: Vec::new(), room: String::new(), machine_id: name.into(), on_use: None }
+        };
+        state.build.machine_labels = vec![machine("Smelter", 10.0, 3.0), machine("Workbench", 2.0, -0.6)];
+        let named = |state: &GuiState, name: &str| find_text_in_shapes(&hud_shapes(state, &cam), name).is_some();
+        assert!(!named(&state, "Smelter"), "10 m away it says nothing");
+        assert!(named(&state, "Workbench"), "2 m away it is named");
+        state.chat.reveal_held = true;
+        assert!(named(&state, "Smelter"), "and Tab names the far one");
     }
 
     /// THE ATTACK'S CARD CAN BE READ: a machine whose name or card would lie over it leaves that out, and
@@ -2975,8 +2998,7 @@ mod marker_and_mode_tests {
         let high = (0..90).map(|i| up(i as f32 * 0.1)).find(|p| super::world_to_screen(*p, cam.view_projection_matrix(), screen).is_some_and(|s| s.y < 110.0)).expect("a place under the card");
         let machine = |name: &str, pos: Vec3| MachineLabel { pos, foot_y: pos.y, name: name.into(), stats: Vec::new(), room: String::new(), machine_id: name.into(), on_use: None };
         state.build.machine_labels = vec![machine("Smelter", high), machine("Workbench", up(0.0))];
-        state.build.machine_label_dot_dist = 30.0;
-        state.build.machine_label_name_dist = 20.0;
+        state.prefs.settings.label_reach = crate::gui::LabelReach { dot_m: 30.0, name_m: 20.0, card_m: 8.0 };
         let shapes = hud_shapes(&state, &cam);
         assert!(["Smelter", "Workbench"].iter().all(|n| find_text_in_shapes(&shapes, n).is_some()), "both are named while there is no attack");
         state.world.attack = Some(super::attack::tests::view(humanity_systems::attacks::Stage::Warning, 300.0));

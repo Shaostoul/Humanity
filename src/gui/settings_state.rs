@@ -43,6 +43,38 @@ pub enum SettingsCategory {
     Credits,
 }
 
+/// How close, in metres, a machine must be before its label shows, kept in the settings. Short on
+/// purpose, so a room stays quiet and Tab does the revealing (operator, 2026-12-23: "1m 3m 5m or
+/// something like that"). They were 21, 13 and 8 m until then, and forgotten at every restart.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct LabelReach {
+    /// Its dot.
+    pub dot_m: f32,
+    /// Its name beside the dot.
+    pub name_m: f32,
+    /// Its card, with what it is doing.
+    pub card_m: f32,
+}
+
+impl Default for LabelReach {
+    fn default() -> Self {
+        Self { dot_m: 5.0, name_m: 3.0, card_m: 1.0 }
+    }
+}
+
+impl LabelReach {
+    /// How much further each reaches while Tab is held: 20, 12 and 4 m as they come.
+    const REVEAL: f32 = 4.0;
+
+    /// What the HUD uses this frame.
+    pub fn now(self, revealing: bool) -> Self {
+        let mul = if revealing { Self::REVEAL } else { 1.0 };
+        let far = |m: f32| m.max(0.5) * mul;
+        Self { dot_m: far(self.dot_m), name_m: far(self.name_m), card_m: far(self.card_m) }
+    }
+}
+
 #[cfg(feature = "native")]
 pub struct SettingsState {
     pub category: SettingsCategory,
@@ -193,6 +225,12 @@ pub struct SettingsState {
     /// built; his own config.json holds it on explicitly, and every test rig
     /// pins it on in its sandbox (scripts/lib/rig-gameplay.js).
     pub fresh_world_each_launch: bool,
+    /// Which home stands on your plot in the Dev mode, and so which one its build editor changes
+    /// (2026-12-23, picked on the Home page's house card): false, the one everyone on this computer
+    /// starts with; true, the character's own. Off by default: an own home kept in a save never
+    /// takes the shared one's place unasked. Once a home of their own stands there it is remembered
+    /// (engine/own_home.rs `follow_the_mode`), so the next start shows the home they left.
+    pub dev_own_home: bool,
     /// Aerial perspective strength (v0.916): how strongly distant land and
     /// sea fade toward sky color. 0 = off, 1 = earthlike.
     pub aerial_strength: f32,
@@ -295,6 +333,8 @@ pub struct SettingsState {
     pub look: String,
     /// A line round the thing the use key would work on.
     pub outlines: bool,
+    /// How close a machine must be before it shows its dot, its name and its card.
+    pub label_reach: LabelReach,
     /// Far-tree canopy card sheet (v0.1022). Default off: reads as grid
     /// squares at altitude; superseded by the impostor arc. Kept for A/B.
     pub far_tree_sheet: bool,
@@ -493,6 +533,7 @@ impl Default for SettingsState {
             offline_progression: true,
             // Progress is kept between launches by default (2026-10-04).
             fresh_world_each_launch: false,
+            dev_own_home: false,
             aerial_strength: 1.0,
             godray_intensity: 0.55,
             ssao_strength: 0.55,
@@ -524,6 +565,7 @@ impl Default for SettingsState {
             effects: crate::renderer::effect_levels::DEFAULT_LEVEL.to_string(),
             look: String::new(),
             outlines: true,
+            label_reach: LabelReach::default(),
             far_tree_sheet: false,
             cloud_quality: "high".to_string(),
             lights_tiled: false,

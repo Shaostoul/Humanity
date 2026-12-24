@@ -490,11 +490,11 @@ mod tests {
         }
     }
 
-    /// The shipped ship with the shipped homestead on its default plot p1, as the game assembles
+    /// The shipped ship with the shipped homestead on its default plot r0-32-0, as the game assembles
     /// it (`ShipStructure::load_and_assemble_shipped`: the generated ship since 2026-12-18).
     fn shipped_ship() -> ShipStructure {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles at p1")
+        ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles at r0-32-0")
     }
 
     /// The shipped ship, assembled the way the game does it (`shipped_ship`, `generate_meshes`,
@@ -509,7 +509,8 @@ mod tests {
     /// The shipped ship's probe lattice since probe streaming (2026-10-21):
     /// EVERY room at the level's spacing, the home and the Commons alike, and
     /// only a room that alone would hold more than a quarter of the budget
-    /// (the commons hall, the street) coarsens, by itself. `--nocapture`
+    /// (the two Commons' open ground, the town's square, the two greens over the tram's ends, the street)
+    /// coarsens, by itself. `--nocapture`
     /// prints every room: where the room-gi.md figures come from.
     #[test]
     fn the_shipped_ship_takes_the_level_spacing_in_every_room() {
@@ -533,7 +534,7 @@ mod tests {
             }
         }
         println!("{} rooms, {} probes laid out, {coarsened} coarsened alone", boxes.len(), lat.total());
-        assert!(coarsened < 5, "only the big halls and the street coarsen ({coarsened})");
+        assert!(coarsened <= 6, "only the open grounds, the square and the street coarsen ({coarsened})");
     }
 
     /// PROBE STREAMING ON THE SHIPPED SHIP, every Bounced light detail level:

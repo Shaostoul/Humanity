@@ -14,6 +14,8 @@
       const $ = (id) => document.getElementById(id);
       const canvas = $('w-canvas');
       const ctx = canvas.getContext('2d');
+      // No stream flashes more than about once in a second (shared/flash-limit.js): it looks at each picture before it is drawn.
+      const limit = window.HosFlashLimit.before(canvas);
       const t = (key, vars) => window.i18n.t('watch.' + key, vars);
 
       const params = new URLSearchParams(location.search);
@@ -52,6 +54,7 @@
             canvas.height = bmp.height;
             $('s-res').textContent = t('size', { w: bmp.width, h: bmp.height });
           }
+          limit(bmp);
           ctx.drawImage(bmp, 0, 0);
           // Release the bitmap's memory immediately. Skipping this is the classic
           // way to OOM a tab in under a minute.

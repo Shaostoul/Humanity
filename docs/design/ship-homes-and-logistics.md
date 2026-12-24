@@ -1,7 +1,7 @@
 # Ship homes, plots and moving goods
 
 <!-- planned files: scripts/split-ship-home.js src/relay/storage/holdings.rs src/relay/storage/shipments.rs
-data/transit/lines.ron -->
+data/transit/lines.ron data/ship/floor_map.ron -->
 
 **Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
 
@@ -15,6 +15,8 @@ then.
 **Since then (2026-10-12):** increments 1 to 6 have been built. Section 7 says, increment by increment, where what was built differs from this plan (and links the build plans of increments 5 and 6); sections 1.1, 1.2b, 2 and 9 carry short "as built" notes where increment 6 changed them.
 
 **Checked against the code 2026-12-11:** increment 7 (stacked homes and decks) is built too, 2026-10-20 and 21 (v0.1534.0, v0.1537.0); its entry in section 7 now says where. Increments 8 onward are not built. **2026-12-21:** what a home's move carries, the berth at its kerb included (`src/engine/home_plot.rs`).
+
+**Since 2026-12-23** the plan for making every plot of the ship a home, moving house, and the map on the town square's floor is section 10. None of it is built.
 
 How claims are marked:
 - Repo facts cite `file:line`.
@@ -377,7 +379,7 @@ Assumption: 25% of the drum goes to streets, civic buildings and parks. Perry's 
 
 These keep "it makes logistical sense" true as the ship grows. They are also what makes the ship file usable as a planning model (section 6).
 
-- Every home plot reaches a mess hall within **5 minutes** along the corridor graph. *A test since increment 6 (crates/humanity-ship/src/ship_structure.rs `every_home_reaches_a_mess_hall_within_five_minutes`, at 1.4 m/s). The twelve homesteads alone broke it (p5 to p12 were 5.0 to 13.3 minutes from the Commons' mess hall), so increment 6 added the South Commons halfway down First Street, with a mess hall of its own; the farthest home is now p5, at 4.6 minutes.*
+- Every home plot reaches a mess hall within **5 minutes** along the corridor graph. *(Since 2026-12-23 a home without a kitchen of its own: section 10.2.) A test since increment 6 (crates/humanity-ship/src/ship_structure.rs `every_home_reaches_a_mess_hall_in_time`, at 1.4 m/s). The twelve homesteads alone broke it (p5 to p12 were 5.0 to 13.3 minutes from the Commons' mess hall), so increment 6 added the South Commons halfway down First Street, with a mess hall of its own; the farthest home is now p5, at 4.6 minutes.*
 - Every home plot reaches every daily need (mess hall, clinic, school or Library, recreation, station) within **15 minutes**.
 - No home plot lies within **M metres** of an industrial or reactor zone. M is open question 14. *Answered 2026-11-06 (the operator: "We want to maximize crewmember health."): not a fixed distance but a computed rule, every bedroom under 40 dB outside and 30 dB inside at night from all sources together, from a dated WHO finding ([mothership-master-plan.md](mothership-master-plan.md) section 3.13, [2026-11-06-noise-and-sleep.md](../reference/findings/2026-11-06-noise-and-sleep.md)).*
 - Freight routes never share passenger corridors.
@@ -842,7 +844,7 @@ This is what the week plan's Day 5 two-person session needs.
 - **The shipped design is read from the exe, and fingerprinted.** A neighbour is drawn from the design built into the exe (`embedded_data::shipped_home_design`), never the disk copy, which is this player's own home. Since BUG-133 (merged into this branch from main) every rig refuses an exe whose compiled-in data differs from the tree's, so the shipped designs joined build.rs `FINGERPRINT_INPUTS`: an edit to a shipped design now asks for a rebuild before a rig will run. (Since the review, below: the shipped designs live in `data/homes/shipped/`, the only part of `data/homes` that is stamped; `data/homes/<kind>.ron` is the player's own home.) (The read names its file with a literal, so scripts/lib/compiled-in.js can attribute it; a path formatted at run time cannot be.)
 - **The hull wraps every plot**, whoever holds it (crates/humanity-ship/src/hull.rs `hull_geom`), so the hull is the same in every player's game and no neighbour's home stands out through the plating. Not in the plan: until this increment the other plot was empty, so nothing showed it.
 - **`tile_home_clones` is gone, with its walkway connectors and the `corridor_types` registry (data/blueprints/corridor_types.ron) only they read** (and its line in build.rs `FINGERPRINT_INPUTS`, which main had added meanwhile). Its bake lives on as `HomeStructure::bake_shell_groups`, the neighbour shell, keeping the BUG-045 fix (floors, ceiling and trim are part of the shell). A residential zone draws nothing; its homes are the plots.
-- **A guest draws no home of its own: the home is PUT AWAY** (`ShipStructure::put_home_away`). The plan's wording allowed drawing nothing or the default shell on the default plot. Drawing nothing is not enough by itself, because the home's machines, animals, plants, built pieces, vehicles, hologram and showroom stage are all things the world draws where they stand; hiding each one at its own draw site would be a dozen gates, and removing the home zone would send its machines to the ship's first zone (the Commons) and lose their state (`sync_machine_entities` despawns a machine it no longer places). So a guest's home is moved, with everything it holds, by the same carry a welcome uses to move a home between plots (1b's `move_home`, `follow_home_box`, the machine shifts), to `HOME_AWAY_ORIGIN`: a kilometre off the ship's plan and 200 m below its deck, a footprint nothing of the ship shares (the carry tests x and z only). There it is drawn as no zone, walked into by no one (wall_collision), lights nothing (`home_lights`) and is wrapped by no hull; every plot, the default one included, is then drawn as a neighbour's. Nothing is lost or reset: it comes back the same way when the game leaves the shared world (stepping out, a refusal, a server switch, a dropped connection; `bring_home_back`, onto the plot remembered for the server it now talks to, else the default plot), or onto a plot a later welcome gives. A guest cannot build aboard (`outside_own_plot`) or open the build editor, and each says why in one sentence. What still draws at the place it is kept (its machines, animals and plants) is out of every view from aboard.
+- **A guest draws no home of its own: the home is PUT AWAY** (`ShipStructure::put_home_away`). The plan's wording allowed drawing nothing or the default shell on the default plot. Drawing nothing is not enough by itself, because the home's machines, animals, plants, built pieces, vehicles, hologram and showroom stage are all things the world draws where they stand; hiding each one at its own draw site would be a dozen gates, and removing the home zone would send its machines to the ship's first zone (the Commons) and lose their state (`sync_machine_entities` despawns a machine it no longer places). So a guest's home is moved, with everything it holds, by the same carry a welcome uses to move a home between plots (1b's `move_home`, `follow_home_box`, the machine shifts), to `HOME_AWAY_ORIGIN`: a kilometre off the ship's plan and 200 m below its deck, a footprint nothing of the ship shares (1.5 km off since 2026-12-23: the homes fill the ring, and Street 3 stood over the old spot) (the carry tests x and z only). There it is drawn as no zone, walked into by no one (wall_collision), lights nothing (`home_lights`) and is wrapped by no hull; every plot, the default one included, is then drawn as a neighbour's. Nothing is lost or reset: it comes back the same way when the game leaves the shared world (stepping out, a refusal, a server switch, a dropped connection; `bring_home_back`, onto the plot remembered for the server it now talks to, else the default plot), or onto a plot a later welcome gives. A guest cannot build aboard (`outside_own_plot`) or open the build editor, and each says why in one sentence. What still draws at the place it is kept (its machines, animals and plants) is out of every view from aboard.
 - **The remembered plot** (AppConfig `home_plots`, `RememberedPlot { ship_hash, plot }`, keyed by this identity's public key and the server's normalised URL since the review; first by the URL alone). Each applied welcome teaches it (`plot_memory_after`): a Move or a Stay remembers the plot, a guest welcome, a plot given back as one the home does not fit, and an account erased forget it; a refusal over the ship leaves it. The world load builds the home on it before it joins (`assemble_for_boot`, `boot_plot`), so a returning player's welcome is a Stay. Thought through:
   - *A server that forgot or released the plot*: the boot builds on the remembered plot, which may now be someone else's for a moment, and the welcome corrects it (a Move to the new plot, or a guest's put-away). Nothing is sent before the welcome is applied (1b's `game_welcomed`), so nobody sees the player there.
   - *A changed ship hash*: a plot id names a place only on the same ship, so a memory from another ship is not trusted (the default plot), and the next welcome overwrites it.
@@ -1144,7 +1146,7 @@ Proof: the walker joins as a Cabin, and the rig sees it reach the mess hall.
 
 Tests (each seen red against its named break first; the failure text is in each test's comment):
 - the contract: starts.rs `the_starts_are_data_and_none_is_called_a_tier`, `the_built_in_starts_are_the_file`, `an_unknown_or_unoffered_start_is_the_default`, `the_wire_reads_as_written`; ship_structure.rs `a_cabin_is_seven_and_a_half_square_metres`; persistence.rs `a_save_from_before_this_increment_loads_as_a_homestead_with_no_place`, `server_saves_are_one_file_per_server_and_identity`; machines.rs `the_household_file_comes_from_the_start`;
-- the ship: ship_structure.rs `the_shipped_ship_has_a_cabin_block_beside_first_street`, `every_home_reaches_a_mess_hall_within_five_minutes`; starts.rs `each_offered_start_has_plots_and_its_places_aboard`; machines.rs `no_household_overrides_a_type_the_ship_places` (until minimum-home rung 1, 2026-12-12, `a_type_two_machine_files_define_is_defined_the_same`), `a_household_wire_to_a_ship_row_stays_with_the_household`, `every_fleet_store_has_its_serving_counter`; ship_world.rs `every_crew_walk_is_clear_of_the_ships_furniture`, `every_room_of_the_ship_has_a_floor_of_its_own`; neighbours.rs `a_cabin_neighbour_is_drawn_with_its_door`;
+- the ship: ship_structure.rs `the_shipped_ship_has_a_cabin_block_beside_first_street`, `every_home_reaches_a_mess_hall_in_time` (its name since 2026-12-23); starts.rs `each_offered_start_has_plots_and_its_places_aboard`; machines.rs `no_household_overrides_a_type_the_ship_places` (until minimum-home rung 1, 2026-12-12, `a_type_two_machine_files_define_is_defined_the_same`), `a_household_wire_to_a_ship_row_stays_with_the_household`, `every_fleet_store_has_its_serving_counter`; ship_world.rs `every_crew_walk_is_clear_of_the_ships_furniture`, `every_room_of_the_ship_has_a_floor_of_its_own`; neighbours.rs `a_cabin_neighbour_is_drawn_with_its_door`;
 - the relay: plots.rs `a_held_plot_is_kept_whatever_kind_is_asked`, `free_counts_count_only_plots_nobody_holds`; game_state.rs `a_join_asking_for_a_cabin_gets_a_cabin_and_an_unknown_start_the_default`, `a_full_kind_makes_a_guest_and_says_what_is_free`; home_plots.rs `choosing_a_home_claims_one_only_when_you_hold_none`, `the_answer_names_only_the_askers_own_home`; on a real relay (features.rs) `a_cabin_and_a_homestead_on_one_ship`, `a_guest_chooses_a_free_cabin_and_the_next_welcome_gives_it`; the walker's options in scripts/tests/second-player.test.js;
 - the saves: save_slot_tests.rs `a_fresh_server_save_carries_only_the_look`, `the_slot_follows_the_pairing_not_a_step_out`; save_load_slot_tests.rs `a_server_save_applies`, `a_fresh_save_resets_every_machines_level`, `the_active_save_path_follows_the_slot`, `a_restore_reloads_the_active_slot`, `the_asteroid_belt_is_data_and_the_same_as_before`, `the_ship_meals_meter_round_trips`; save_slot_home_tests.rs `a_server_home_is_the_shipped_design_never_the_disk_file`, `a_cabin_save_builds_a_cabin_on_its_plot_and_a_homestead_save_a_homestead`, `switching_servers_swaps_saves_before_the_join`, `the_look_crosses_at_every_entry`, `a_home_chosen_as_a_guest_joins_again_to_take_it`; home_plot.rs `a_welcome_of_another_kind_builds_that_kinds_home_and_keeps_the_plot`, `the_join_names_the_saves_start`, `the_plot_is_remembered_in_the_save`, `a_guest_is_told_which_homes_are_free`; connections.rs `an_erased_account_sets_its_server_save_aside`; title.rs `a_relaunch_on_a_server_pairing_loads_that_servers_save`; world_load_tests.rs `a_cabin_home_spawns_none_of_the_homesteads_world`; ship_space.rs `a_cabin_breathes_the_ships_air`;
 - the mess hall: ship_meals_tests.rs `the_counter_serves_a_meal_offline_once_a_meal_time`; mess_hall_tests.rs `in_the_shared_world_the_counter_asks_the_server`, `filling_bottles_at_the_counter`, `only_a_serving_counter_offers_a_meal`; fleet_tests.rs `a_store_coming_into_view_is_listed`; hud.rs `the_counter_card_in_words`;
@@ -1314,6 +1316,164 @@ Each question has a recommendation.
 17. **Retire the Pioneer** from the relay and move the crew into the shared places (increment 3). Recommend yes. Built in increment 3 (2026-10-04): the relay no longer reads data/ships/starter_fleet.ron.
 18. **Children.** Recommend offering "Cabin + simplified mode" as a suggested pair at the picker, while keeping them two separate settings.
 19. **When does an idle plot go back?** Today a plot is kept until an admin releases it (Server Settings > ADMIN > Homes on the ship) or the player's home does not fit it; nothing releases one by time, so on a busy relay the ship fills with the plots of people who left. This is a policy only the operator can set, and it meets question 5 (absent owners): recommend releasing only after a Server Settings period of absence, only when someone is waiting for a plot, and telling the returning player plainly that their plot went back (their home itself lives in their own save, not on the relay, so nothing of it is lost).
+
+---
+
+## 10. Every plot a home, and the floor map (plan, 2026-12-23)
+
+The operator, 2026-12-23: "Let's make every plot assignable." And: "In the town square let's add a map on the floor
+like a mural. Something stylistically beautiful. Incorporating fractals if possible. It can be a simple 2D surface like
+a giant marble chessboard in a park or something. However if you could make it more fancy, space like. Make use of the
+particle effects. Then each player once per minute change where they're located by walking over to the appropriate spot
+on the map carpet thing and holding F for 3 seconds. Make sure to show the RGB charging wheel widget so people know
+something is happening and display the text." The same evening, of the people on it: "I was just thinking players could
+show up as little stars on the map in town center.. A little 20 sided sphere like 5cm diameter (or whatever is
+appropriate for the scale of the map and the amount of players) that looks like an actual sun. Every player could be
+randomized at the start for color and other visual star properties." And: "Yeah, people can be anonymous by default."
+
+He chooses the map's look from drawings before the map is built. More homes come first: he is preparing a post that
+invites people to the server, and with twelve homes the thirteenth person is a guest.
+
+### 10.1 What there is today
+
+- The steel ship's grid has 18,144 plots a ring: 252 round it by 72 rows along it. 16,577 of them are homes; the rest
+  are parks, commons, tram stops, ramps, lifts and the pasture. Two rings make 33,154 homes.
+- 54 can be lived in since 2026-12-23: the even rows' plots on both sides of Main Street (`data/ship/homes.ron`'s
+  `columns`; until then twelve, listed by hand as `p1` to `p12`). The others are drawn as copies nobody can own
+  (`plot_copies.rs`).
+- The relay hands out the first free one (`claim_plot`, `src/relay/storage/plots.rs`). Nobody can choose which, and
+  nobody can move. The app can already move a home with its machines, pieces, vehicles and berth when the relay's
+  welcome names another plot (`WelcomeHome::Move`, `src/engine/home_plot.rs`). A move by hand uses the same code.
+
+### 10.2 What stands in the way, and the answer to each
+
+**1. The ids are a list, `p1` to `p12`.** A plot is a cell of the ship's grid, and since 2026-12-23 its id says which: `r0-32-0` is ring 0,
+row 32, column 0 (`home_cells.rs` `PlotKey`). A person reads its address, worked out from the same three numbers: "1
+Street 17". Streets are numbered 1 to 36 from the ring's glass end. House numbers run round the
+ring from Main Street, odd on one side of the street and even on the other, 1 to 504. Nothing lists the homes: the plan
+answers "is this a home?" and "where does it stand?" for any cell, for the app, the relay and the website alike. The
+old ids go outright (the names rule).
+
+**2. The floor is curved.** The game's world is flat, with up the same everywhere. 55 m further round the ring, up has turned by
+1.4 degrees, and a quarter of the way round a house would stand on the wall.
+- *The answer* (the ship generator's, [ship-generator.md](ship-generator.md) section 11): the floor laid flat. Ship metres run
+  along the ship and round its floor, every plot is level on one plane, and only the picture is curved. The first
+  plan here, a frame for each column with everything moved from one to the next at the line between two plots, is not
+  built.
+- Until that floor stands, the two columns beside Main Street can be lived in: their floor is level with it.
+
+**3. Odd rows face the other way.** Their street is on their far side.
+- *The answer:* the same home turned half round about the middle of its plot, its pod, lift and trunks with it. Every box
+  stays a box, words and models stay the
+  right way round, and one design serves both. A mirror would turn left-hand doors and words over. The far copies are
+  mirrored today and turn with it. The car's berth moves first: turned, it would lie 3 m over the berth across the
+  street.
+
+**4. Only homes near you can stand with their rooms.** The nearest few to your own home and to the ring's middle stand whole
+(`data/ship/homes.ron`), and the rest stay copies. How many the frame affords is measured in rung 1. Once the curved floor stands they are
+chosen by where you are, and a house becomes real before you can reach its door.
+
+**5. The relay tries the free plots one by one.** It reads once which plots are held and takes the first free home in the
+plan's own order, the middle of the ring first. The table `game_plots` stays as it is: one holder
+to a plot, one plot to a person.
+
+**6. A home far from the middle is a long walk from a mess hall.** Section 2.9's five minutes stood for a household with no
+kitchen of its own, and every home aboard has one. Of the 54 homes of rung 1 the furthest is about twelve minutes from
+one of the Commons. The rule keeps its five minutes for a home without a kitchen, and the walk of the others is
+measured by the same test. Every seventh cell round the ring is to be a commons, so the walk shortens again with the curved
+floor.
+
+### 10.3 Moving house
+
+- The app sends `game_move_home` with the address. The relay checks, in one step: the person holds a home here, the
+  address is a home of their kind, nobody holds it, and their last move was a minute ago or more. That time is
+  `assigned_at`, which the table has already, so the limit is the server's and outlives a restart. A refusal says which
+  of these it was and, for the minute, how many seconds are left.
+- The home goes with everything in it: machines, beds and what grows in them, storage, built pieces, vehicles, the car in
+  the berth. The old plot is free at once and shows the ship's standard house again. *To settle in rung 2: what the relay
+  holds by plot (pieces, permits) moves in the same step, or none of it does.*
+- Someone inside the house when it moves is put on the street at its old door.
+- You stay where you are when your home moves. The map then says how to get there. On your own ship, offline, the same
+  function moves the home with no server and no wait.
+- Two people choose the same plot at once: one gets it, the other is told that it has just been taken.
+
+### 10.4 The floor map
+
+**Where.** The middle of the town square, 24 m across. The square is 34 by 55 m. The two middle planters and two lamp posts
+move for a round map. The marble one, 8.8 by 43.9 m, fits between the planters and moves three lamp posts. A strip that
+shows both rings end to end at 1 to 600 is 47.8 by 4.45 m: it fits the 9 m between the planters, and the same three lamp
+posts stand in it.
+
+**How big one home is on it.** On the strip 9.2 by 5.7 cm. On the round map that looks down the ship 29 by 18 cm at the
+rim, 9 by 6 cm at the first ring's far end, and under 3 cm for the second ring, which needs its own turn on the map. So a
+foot covers several homes, and a person points at one rather than standing on it.
+
+**Choosing.** Stand near the place and look at the plot: it lights up with its street and number, and with whether it is free.
+Hold F for three seconds. The ring that cycles through the colours fills round the plot and in the middle of the
+screen, with the words "Hold F to move your home to 21 Street 18" and the seconds left. Let go and nothing happens. On a
+taken plot the words say that it is taken, and no ring starts.
+
+**Finding one address among thousands.** E opens the streets where you look: that neighbourhood, about 88 homes round a tram
+stop, grows to fill the map, twelve plots round by eight along, each 1.7 by
+1.05 m of floor, with its house, beds, number and street. E again goes back. On the whole ring each point of light is a home:
+free ones white, taken ones amber, yours pink, parks green, the 21 tram lines gold.
+
+**The people on it are suns.** Each player aboard is a small sun of 5 cm, a ball of twenty sides, floating over the map.
+- It is a real kind of star. Its surface temperature gives its colour, from red dwarf to blue giant, and it has spots, a
+  corona and a slow turn of its own. The kinds, how often each is dealt and their sizes are rows of a data file. One is
+  dealt at random when a character is made and saved with them, and they may change it later.
+- It carries no name unless its owner has switched their name on, and anyone can hide their star. The server sends no
+  hidden star at all, not even that there is one.
+- *Where it floats.* Never over a home, and not where the person stands: a star that came to rest on one plot every
+  evening would say who lives there. It floats over the smallest part of the ship round them that holds at least 50
+  homes people can have, at a place in it dealt anew each time. All stars move together, once a minute.
+- Built for 500 at once: one draw for all of them.
+
+**F is also the swing.** `attack_swing` is F in `data/keybinds.toml`. A place can have keys of its own: a group in the same
+file, `[floor_map]`, with `choose_home = ["F"]`. While you stand on the map its keys win, the swing is not sent, and the
+screen shows the key. Off the map F is the swing again. The check that one key does one thing then runs for each group.
+
+**If holding a key is hard.** Settings gets "Press once instead of holding": one press starts the three seconds, a second
+press stops them. It covers every hold in the app, on pages too.
+
+**One place for the job.** The map and "Where you live" (`src/gui/pages/where_you_live.rs`) call the same function and show the
+same words. The page adds finding by address, for anyone who cannot or would rather not walk to the square.
+
+**Who sees what.**
+- The map shows which plots are taken, never by whom. A name stands on a plot only where its owner has switched on "Show my
+  name at my home", a choice of its own, apart from the one for the name on their star.
+- The opened streets are drawn for you alone, and nobody is sent that you are holding F.
+- A dot that changed while someone stood on it would give them away. So other people's maps change once a minute, all
+  dots together. On a quiet server a watcher could still guess, and the page's way of moving shows nothing at all.
+
+**The light and the cost** (the Visual effects session's measurements, 2026-12-23, RTX 4070 at 2560 x 1387):
+- The fractal is drawn once into a picture with smaller copies of itself, so it does not shimmer from far away: 0.05 ms
+  a frame, 22 MB of the card's memory at 2048 dots across. With all reuse off it is drawn every frame.
+- The homes are one small picture, a dot a plot: two dots change when somebody moves.
+- The dust, the filling ring and the small burst of light at your new plot: under 0.01 ms each. The map has one lamp or none, at
+  about 0.1 ms.
+- Budget: 0.3 ms a frame standing on the map. On the network: one list of taken plots when you come near (18,144 bits,
+  2.3 KB), then the changes once a minute.
+- No more than two flashes a second for the whole screen, one with Reduce motion on. With it on, the opening is a fade
+  and not a flight, the dust and stars stand still, and the ring fills in three steps with the seconds in words.
+
+**The stone** (the 3D models session's advice, 2026-12-23): honed, not polished, roughness 0.4 to 0.5 in the data. The depth comes from the
+drawing, dark stone with thin inlaid metal and lights for the homes. A polished floor would mirror the lamps over the
+homes, and its reflections cost 0.5 to 1 ms.
+
+**What a person can change in Notepad:** the look, the colours, the size, the stone, the hold's seconds and the server's minute, in
+`data/ship/floor_map.ron`. The words are in `data/i18n/en.json`.
+
+### 10.5 The rungs, each checked before the next
+
+| Rung | What it gives | How it is checked |
+|---|---|---|
+| 1. Both sides of Main Street | Cells and addresses in place of `p1` to `p12`; every even row's plot beside Main Street a home: 29 on this side and 25 across it, 54 in all. Only the near ones stand with their rooms; the rest are copies, which stand on the curved deck and so up to 0.76 m lower than their level street until the curved floor's first rung | Each address there and back again for every plot of both rings; the app, the relay and the website agree; milliseconds a frame against today; a walk to the furthest home |
+| 2. Moving house | `game_move_home`, the minute held by the relay, finding by address in "Where you live" | Two apps and one relay: a move, a plot taken by both at once, too soon, a restart in between, nothing lost from the home |
+| 3. The floor map | Both steps, the hold, the keys, the press-once setting, the suns; plots not open yet are shown dim, with why | Seen by day and night; the cost; F never swings on the map; Reduce motion; a home found and taken by someone who was told nothing |
+| 4. Every column (the ship generator's F1 to F4; the claim, the save and the address are this section's) | A home at any cell of an even row, and streets to walk all the way round | A home a quarter of the way round: level floor, water and plants; one save lived in at column 0 and then at column 126; two people in different columns see each other in the right place; a whole lap on foot |
+| 5. The odd rows (F5) | Twice as many homes | Every door, lift and stair of a turned home walked; turned twice, its file is the same file |
+| 6. The second ring (F6) | 33,154 homes | As rung 4 |
 
 ---
 

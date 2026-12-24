@@ -163,6 +163,12 @@ pub fn checked(responsible: &str, contact: &str, country: &str, regulators_text:
     Ok(out)
 }
 
+/// Today's date (UTC) as `YYYY-MM-DD`.
+pub fn today() -> String {
+    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    humanity_protocol::calendar::date_string((secs / 86_400) as i64)
+}
+
 impl super::Storage {
     /// What this server's owner has said about who runs it (nothing, on a new server).
     pub fn get_server_operator(&self) -> Result<ServerOperator, rusqlite::Error> {

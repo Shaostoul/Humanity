@@ -1,0 +1,193 @@
+//! The coin checker over the real router (coin_check.rs), with a stand-in for Solana that serves the saved
+//! accounts of tests/fixtures/coins/. Nothing here reaches the real one. What the bytes say is tested where
+//! they are read (crates/humanity-protocol/src/coin_facts/tests.rs). Every test here seen red 2026-12-22 with
+//! what it is about switched off in coin_check.rs or api_v2_solana.rs; the price and the ticker 2026-12-23.
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use axum::Json;
+use serde_json::{json, Value};
+use tokio::time::Instant;
+
+use super::api_v2_solana::Nodes;
+use super::api_v2_solana_tests::{ask, relay_with};
+use super::coin_check::still_told;
+
+const COIN: &str = "AzcCv3gSfkBag43jLMsfXEv3UiHy9BDFnVDPMFVGpump";
+const SAVED: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/tests/fixtures/coins/pump-fee-to-github.json"));
+
+/// Solana's stand-in: what it was asked, and how it is to go wrong.
+#[derive(Default)]
+struct Solana {
+    heard: Mutex<Vec<(String, Value)>>,
+    /// Answers about accounts until it was asked this often, then no more.
+    accounts_answered: Mutex<Option<usize>>,
+    /// Refuses the largest accounts, as Solana's public servers do.
+    refuses_largest: AtomicBool,
+    /// Leaves one account out of every answer.
+    leaves_one_out: AtomicBool,
+    /// How many questions about accounts are with it now, and the most there ever were.
+    now: Mutex<(usize, usize)>,
+}
+
+impl Solana {
+    fn asked(&self, method: &str) -> usize {
+        self.heard.lock().unwrap().iter().filter(|(m, _)| m == method).count()
+    }
+
+    fn answer(&self, method: &str, params: &Value) -> Option<Value> {
+        self.heard.lock().unwrap().push((method.into(), params.clone()));
+        let saved: Value = serde_json::from_str(SAVED).unwrap();
+        match method {
+            "getMultipleAccounts" => {
+                if self.accounts_answered.lock().unwrap().is_some_and(|most| self.asked(method) > most) {
+                    return None;
+                }
+                let one = |address: &Value| match &saved["accounts"][address.as_str().unwrap()] {
+                    Value::Null => Value::Null,
+                    a => json!({ "owner": a["owner"], "space": a["space"], "data": [a["data"], "base64"], "lamports": 1, "executable": false }),
+                };
+                let left_out = usize::from(self.leaves_one_out.load(Ordering::Relaxed));
+                Some(json!({ "value": params[0].as_array().unwrap().iter().skip(left_out).map(one).collect::<Vec<_>>() }))
+            }
+            "getTokenLargestAccounts" if !self.refuses_largest.load(Ordering::Relaxed) => {
+                // The coin's own pool, whose saved account it is, and one nothing is known of.
+                let pool = saved["accounts"].as_object().unwrap().iter().find(|(_, a)| a["space"] == 170).unwrap().0.clone();
+                Some(json!({ "value": [{ "address": pool, "amount": "191680145271956", "decimals": 6 }, { "address": COIN, "amount": "5", "decimals": 6 }] }))
+            }
+            _ => None,
+        }
+    }
+}
+
+async fn stand_in(solana: Arc<Solana>) -> String {
+    let app = axum::Router::new().route("/", axum::routing::post(move |Json(body): Json<Value>| {
+        let solana = solana.clone();
+        async move {
+            {
+                let mut now = solana.now.lock().unwrap();
+                now.0 += 1;
+                now.1 = now.1.max(now.0);
+            }
+            tokio::time::sleep(Duration::from_millis(30)).await;
+            solana.now.lock().unwrap().0 -= 1;
+            Json(match solana.answer(body["method"].as_str().unwrap(), &body["params"]) {
+                Some(result) => json!({ "jsonrpc": "2.0", "id": body["id"], "result": result }),
+                None => json!({ "jsonrpc": "2.0", "id": body["id"], "error": { "code": 429, "message": "Too many requests for a specific RPC call" } }),
+            })
+        }
+    }));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    url
+}
+
+async fn relay(tag: &str, solana: &Arc<Solana>, owners: bool) -> String {
+    let nodes = Nodes::new(&stand_in(solana.clone()).await, "http://127.0.0.1:9/", "http://127.0.0.1:9/", Duration::ZERO);
+    relay_with(tag, if owners { nodes.named_by_the_owner() } else { nodes }, false).await
+}
+
+fn coin(address: &str) -> Value {
+    json!({ "ask": { "coin": { "address": address } } })
+}
+
+/// One question of the report: how much is known, and the keys of its sentences.
+fn told(answer: &Value, asks: &str) -> (String, Vec<String>) {
+    let all = answer["result"]["answers"].as_array().unwrap_or_else(|| panic!("no answers: {answer}"));
+    let one = all.iter().find(|a| a["ask"]["say"] == format!("coin_facts.{asks}_ask")).unwrap();
+    let says = [&one["answer"], &one["rows"], &one["after"]].into_iter().filter_map(Value::as_array).flatten().map(|s| s["say"].as_str().unwrap().replace("coin_facts.", "")).collect();
+    (one["known"].as_str().unwrap().into(), says)
+}
+
+#[tokio::test]
+async fn a_coin_is_read_in_few_questions_and_the_public_servers_are_not_asked_for_what_they_refuse() {
+    let solana = Arc::new(Solana::default());
+    let base = relay("coinpublic", &solana, false).await;
+    let (status, answer) = ask(&base, "read", coin(COIN)).await;
+    assert_eq!((status, &answer["result"]["address"]), (200, &json!(COIN)));
+    assert_eq!(told(&answer, "name"), ("all".into(), vec!["name_is".into()]));
+    assert_eq!(told(&answer, "more"), ("all".into(), vec!["more_no".into()]));
+    assert_eq!(told(&answer, "fee"), ("all".into(), ["fee_goes_to", "fee_to_social", "fee_maker_cannot", "fee_site_can"].map(String::from).into()));
+    assert_eq!(told(&answer, "largest"), ("part".into(), ["largest_not_offered", "largest_some", "held_pool"].map(String::from).into()));
+    assert_eq!(told(&answer, "price"), ("all".into(), ["price_is_dollars", "price_money_dollars", "price_pretend", "price_from_pool", "price_look_up", "price_hos"].map(String::from).into()));
+    assert_eq!((&answer["result"]["notice"]["say"], &answer["result"]["ticker"]), (&json!("coin_facts.notice_hos"), &json!("$HOS")));
+    let ago = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64 - answer["result"]["read_at"].as_u64().unwrap();
+    assert!(ago < 60_000, "read {ago} ms ago");
+    assert_eq!((solana.asked("getMultipleAccounts"), solana.asked("getTokenLargestAccounts")), (2, 0));
+    let heard = solana.heard.lock().unwrap().clone();
+    assert!(heard.iter().all(|(_, params)| params[1]["dataSlice"]["length"] == 16 * 1024), "only the start of an account is asked for");
+}
+
+#[tokio::test]
+async fn a_solana_server_of_the_owners_is_asked_for_the_largest_accounts() {
+    let solana = Arc::new(Solana::default());
+    let base = relay("coinowners", &solana, true).await;
+    let (_, answer) = ask(&base, "read", coin(COIN)).await;
+    // The second is no account that holds this coin, whatever Solana's list says.
+    assert_eq!(told(&answer, "largest"), ("part".into(), ["largest_are", "held_pool", "held_unread"].map(String::from).into()));
+    let refusing = Arc::new(Solana { refuses_largest: true.into(), ..Default::default() });
+    let base = relay("coinrefused", &refusing, true).await;
+    let (_, answer) = ask(&base, "read", coin(COIN)).await;
+    assert_eq!(told(&answer, "largest"), ("part".into(), ["largest_unread", "largest_some", "held_pool"].map(String::from).into()));
+    assert_eq!(told(&answer, "fee").0, "all", "the rest is told all the same");
+}
+
+/// A whole answer is told again for a minute, with the time it was read; one with a gap is not.
+#[tokio::test]
+async fn a_coin_many_people_look_up_is_asked_about_once_a_minute() {
+    let solana = Arc::new(Solana::default());
+    let base = relay("coinkept", &solana, false).await;
+    let (_, first) = ask(&base, "read", coin(COIN)).await;
+    let (_, second) = ask(&base, "read", coin(COIN)).await;
+    assert_eq!((first, solana.asked("getMultipleAccounts")), (second, 2));
+
+    let refusing = Arc::new(Solana { refuses_largest: true.into(), ..Default::default() });
+    let base = relay("coingap", &refusing, true).await;
+    ask(&base, "read", coin(COIN)).await;
+    ask(&base, "read", coin(COIN)).await;
+    assert_eq!(refusing.asked("getTokenLargestAccounts"), 2, "a gap is asked about again");
+
+    let then = Instant::now();
+    let later = |seconds| then + Duration::from_secs(seconds);
+    assert!(still_told(then, later(59), true));
+    assert!(!still_told(then, later(60), true), "over a minute old");
+    assert!(!still_told(then, later(0), false), "all reuse turned off");
+}
+
+#[tokio::test]
+async fn what_solana_does_not_answer_is_not_made_up() {
+    // Its second question fails: who gets the fee was not read, the coin itself was.
+    let solana = Arc::new(Solana { accounts_answered: Mutex::new(Some(1)), ..Default::default() });
+    let base = relay("coinhalf", &solana, false).await;
+    let (status, answer) = ask(&base, "read", coin(COIN)).await;
+    assert_eq!((status, told(&answer, "more").1), (200, vec!["more_no".to_string()]));
+    assert_eq!(told(&answer, "fee"), ("part".into(), ["fee_goes_to", "fee_to_unread", "fee_maker_cannot", "fee_site_can"].map(String::from).into()));
+    assert_eq!(told(&answer, "price"), ("no".into(), vec!["price_unread".to_string()]));
+    // Its first fails, or cannot be matched to what was asked: nothing is known, and it says so.
+    let silent = Arc::new(Solana { accounts_answered: Mutex::new(Some(0)), ..Default::default() });
+    let base = relay("coinsilent", &silent, false).await;
+    assert_eq!(ask(&base, "read", coin(COIN)).await.0, 422);
+    let short = Arc::new(Solana { leaves_one_out: true.into(), ..Default::default() });
+    let base = relay("coinshort", &short, false).await;
+    let (status, answer) = ask(&base, "read", coin(COIN)).await;
+    assert_eq!((status, &answer["error"]), (502, &json!("solana_unreachable")));
+}
+
+#[tokio::test]
+async fn a_strangers_check_is_bounded() {
+    let solana = Arc::new(Solana::default());
+    let base = relay("coinbounds", &solana, false).await;
+    for wrong in ["", "HOS", "https://pump.fun/coin/x", &"z".repeat(5000)] {
+        let (status, answer) = ask(&base, "read", coin(wrong)).await;
+        assert_eq!((status, &answer["error"]), (400, &json!("bad_question")), "{wrong:.40}");
+    }
+    assert_eq!(solana.asked("getMultipleAccounts"), 0, "Solana is not asked about what is no address");
+    // Five coins at once, two of them with Solana at a time.
+    let others: Vec<String> = (1..=5u8).map(|n| bs58::encode([n; 32]).into_string()).collect();
+    let answers = futures::future::join_all(others.iter().map(|address| ask(&base, "read", coin(address)))).await;
+    assert!(answers.iter().all(|(status, answer)| *status == 200 && told(answer, "what").1 == ["what_nothing"]), "{answers:?}");
+    assert_eq!(solana.now.lock().unwrap().1, 2);
+}

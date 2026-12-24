@@ -3,6 +3,8 @@
 
 pub mod account_erase;
 pub mod announce;
+/// One attack on the ship for everybody in the shared world (2026-12-23).
+pub mod attacks;
 pub mod broadcast;
 pub mod chat_gate;
 pub mod chat_rate;
@@ -22,16 +24,17 @@ pub mod federation_history;
 mod federation_history_tests;
 /// Phase 3's load-bearing test: two relays on loopback, end to end (2026-10-22).
 #[cfg(test)]
-mod federation_phase3_tests;
+pub(crate) mod federation_phase3_tests;
 pub mod fleet_ledger;
 pub mod friend_passes;
 pub mod game_interest;
 pub mod game_state;
 /// A server's gameplay rules reaching the games in its shared world (2026-11-21).
 pub mod gameplay_rules;
-/// The funding figures through the relay: who may change them, what is served (2026-11-22).
+/// A server's books through the relay: who may publish them, what is served, and two linked servers
+/// with one owner (2026-12-22, storage/server_books.rs).
 #[cfg(test)]
-mod funding_figures_tests;
+mod server_books_tests;
 pub mod held;
 pub mod home_plots;
 /// The server's owner (2026-11-20): the claim code, the handover, and the owner's protection.
@@ -45,6 +48,8 @@ pub mod live_conns;
 pub mod market_access;
 pub mod move_check;
 pub mod msg_handlers;
+/// What a trade's two offers have to be (2026-12-23).
+pub mod trade_offers;
 /// What a mute stops (2026-12-22).
 pub mod mute;
 /// The name a person goes by here, and changing it (2026-12-21).

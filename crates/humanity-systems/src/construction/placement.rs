@@ -514,7 +514,7 @@ mod tests {
         let kept = build(&mut world, &reg, "wood_foundation", Vec3::new(10.0, 0.0, 0.0), 0);
         let marked: Vec<hecs::Entity> =
             world.query::<(hecs::Entity, (&Structure, &Transform))>().iter().filter(|(_, (_, t))| t.position == kept.position).map(|(e, _)| e).collect();
-        world.insert_one(marked[0], SharedPiece { piece_id: 1, frame: "plot:p1".into(), mine: true }).unwrap();
+        world.insert_one(marked[0], SharedPiece { piece_id: 1, frame: "plot:r0-32-0".into(), mine: true }).unwrap();
         let private_wall = build(&mut world, &reg, "wood_wall", Vec3::new(0.0, 0.0, -2.0), 0);
         assert!((world_aabb(&private_wall).1.y - 3.2).abs() < 1e-4, "the private wall stands on the private foundation");
         let wall = reg.get("wood_wall").unwrap();

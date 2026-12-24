@@ -55,7 +55,7 @@ const LARGEST_TRANSACTION: usize = 1232;
 /// nine or seven, of eight all of them (measured 2026-12-22, BUG-674).
 const HISTORY_ROWS: usize = 8;
 /// Solana's own limit for one question about several accounts.
-const MOST_ACCOUNTS: usize = 100;
+pub(super) const MOST_ACCOUNTS: usize = 100;
 /// How much of an account's contents is handed on. An NFT's name, the furthest thing the page reads,
 /// ends at byte 101.
 const ACCOUNT_START: usize = 128;
@@ -77,6 +77,9 @@ const LOOK_EVERY: Duration = Duration::from_secs(3);
 struct Places {
     /// One history asks Solana up to twelve things.
     history: Semaphore,
+    /// One check of a coin asks up to four, and is never of the reader's own wallet, so it may not
+    /// keep somebody from seeing theirs (coin_check.rs).
+    coin: Semaphore,
     other: Semaphore,
 }
 
@@ -84,6 +87,7 @@ impl Places {
     fn of(&self, ask: &Read) -> &Semaphore {
         match ask {
             Read::History { .. } => &self.history,
+            Read::Coin { .. } => &self.coin,
             _ => &self.other,
         }
     }
@@ -193,21 +197,26 @@ impl Looks {
 
 /// One network: the server asked, the places there, and the looks at payments, quick and thorough.
 #[derive(Clone, Debug)]
-struct Node {
-    url: String,
+pub(super) struct Node {
+    pub(super) url: String,
+    /// Whether the server's owner named it. Solana's own public ones do not answer everything.
+    pub(super) owners: bool,
     places: Arc<Places>,
     memory: Arc<Looks>,
     records: Arc<Looks>,
+    pub(super) coins: Arc<super::coin_check::Kept>,
 }
 
 impl Node {
     fn new(url: &str, look_every: Duration) -> Self {
         Node {
             url: url.into(),
-            places: Arc::new(Places { history: Semaphore::new(2), other: Semaphore::new(4) }),
+            owners: false,
+            places: Arc::new(Places { history: Semaphore::new(2), coin: Semaphore::new(2), other: Semaphore::new(4) }),
             // Solana takes 256 at the most.
             memory: Looks::new(false, look_every, 256),
             records: Looks::new(true, look_every * 3, 4),
+            coins: Default::default(),
         }
     }
 }
@@ -238,8 +247,17 @@ impl Nodes {
 
     pub fn from_env() -> Self {
         let own = std::env::var("SOLANA_RPC_URL").ok().filter(|u| !u.trim().is_empty());
-        let mainnet = own.unwrap_or_else(|| "https://api.mainnet-beta.solana.com".into());
-        Self::new(&mainnet, "https://api.devnet.solana.com", "https://api.testnet.solana.com", LOOK_EVERY)
+        let mainnet = own.as_deref().unwrap_or("https://api.mainnet-beta.solana.com");
+        let mut nodes = Self::new(mainnet, "https://api.devnet.solana.com", "https://api.testnet.solana.com", LOOK_EVERY);
+        nodes.mainnet.owners = own.is_some();
+        nodes
+    }
+
+    /// The same, with the real network's server named by this server's owner.
+    #[cfg(test)]
+    pub(super) fn named_by_the_owner(mut self) -> Self {
+        self.mainnet.owners = true;
+        self
     }
 
     fn on(&self, network: Network) -> &Node {
@@ -277,6 +295,8 @@ pub enum Read {
     /// What became of a payment ([`follow`]). A look and no more, so a payment already made can be
     /// followed on a server that has stopped passing payments on.
     Follow { signature: String, slot: u64, last_block: u64 },
+    /// What the blockchain says about who can change a coin, any coin (coin_check.rs).
+    Coin { address: String },
     /// What this wallet has staked.
     Stakes { address: String },
     Validators,
@@ -326,7 +346,13 @@ pub async fn read(State(state): State<Arc<RelayState>>, Json(asked): Json<Asked<
     let Ok(Ok(_turn)) = tokio::time::timeout(A_TURN, node.places.of(&asked.ask).acquire()).await else {
         return Trouble::Unreachable("Many people are asking at once. Try again in a minute.".into()).into_response();
     };
-    let got = tokio::time::timeout(A_TURN, read_answer(&node.url, asked.ask)).await;
+    let read = async {
+        match asked.ask {
+            Read::Coin { address } => super::coin_check::check(node, &address).await,
+            ask => read_answer(&node.url, ask).await,
+        }
+    };
+    let got = tokio::time::timeout(A_TURN, read).await;
     answer(got.unwrap_or_else(|_| Err(Trouble::Unreachable("Solana took too long to answer.".into()))))
 }
 
@@ -388,7 +414,7 @@ async fn read_answer(url: &str, ask: Read) -> Result<Value, Trouble> {
             }])).await?;
             list(&got["value"]).map(|a| if a.is_null() { Value::Null } else { json!({ "owner": a["owner"], "data": a["data"][0] }) }).collect()
         }
-        Read::Follow { .. } => return Err(Trouble::Question("A payment is looked for in `read`, beside everybody else's.")),
+        Read::Follow { .. } | Read::Coin { .. } => return Err(Trouble::Question("This is answered in `read`, where the network's own server is known.")),
         Read::Stakes { address } => {
             is_address(&address)?;
             // Byte 44 of a stake account is who may take the coins out, whose they are. Byte 12 is who
@@ -639,7 +665,7 @@ fn plain_steps(bytes: &[u8]) -> Option<bool> {
     Some(rest.is_empty())
 }
 
-fn list(v: &Value) -> impl Iterator<Item = &Value> {
+pub(super) fn list(v: &Value) -> impl Iterator<Item = &Value> {
     v.as_array().into_iter().flatten()
 }
 
@@ -649,7 +675,7 @@ fn part(v: &mut Value, name: &str) -> Value {
 }
 
 /// One question to Solana: its `result`, or why there is none.
-async fn rpc(url: &str, method: &str, params: Value) -> Result<Value, Trouble> {
+pub(super) async fn rpc(url: &str, method: &str, params: Value) -> Result<Value, Trouble> {
     let mut got = post(url, method, &json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params })).await?;
     if let Some(error) = got.get("error") {
         let why = error["message"].as_str().unwrap_or("Solana gave no reason.").to_string();

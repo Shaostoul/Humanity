@@ -205,9 +205,6 @@
 }
 [data-no-rgb] .pill-popup,
 [data-reduced-motion] .pill-popup { animation: none; }
-@media (prefers-reduced-motion: reduce) {
-  .pill-popup { animation: none; }
-}
 /* On a touch screen every button takes a fingertip (at least 24 px, WCAG 2.2
    target size). The Þ and the reactions grow their touch area, not their box:
    a taller pill than the first line would push the words beside it onto a

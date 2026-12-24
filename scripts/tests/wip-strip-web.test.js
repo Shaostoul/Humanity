@@ -260,7 +260,8 @@ test('5. every page with the site menu loads shell.js, so every page carries the
   const without = pages
     .filter((p) => !/\/shared\/shell\.js/.test(fs.readFileSync(p, 'utf8')))
     .map((p) => path.relative(WEB, p).split(path.sep).join('/'));
-  // Every page but accord.html (2026-12-22): an address to share that opens the Library at the Accord
-  // before anything is drawn, so it has no menu, and the page it opens carries the strip.
-  assert.deepStrictEqual(without, ['pages/accord.html']);
+  // Every page but two (2026-12-22), each an address to share that opens another page before anything is
+  // drawn, so it has no menu, and the page it opens carries the strip: accord.html (the Library at the
+  // Accord) and money.html (the Donate page at its Money part).
+  assert.deepStrictEqual(without.sort(), ['pages/accord.html', 'pages/money.html']);
 });

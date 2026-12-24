@@ -10,9 +10,17 @@
     "2026-11-21: in a server's shared world these levels are the SERVER'S, the same for everyone there (data/gameplay/presets.json, src/relay/storage/gameplay_rules.rs, docs/design/server-rules.md); leaving the world gives the person their own back. A setting with `personal: true` (the bodies' animation: how they are drawn, not a rule of the game) stays the person's own everywhere.",
     "2026-12-22: machine speed joined (`making`, docs/design/ore-to-parts.md section 4.2). Its `value` is how many times faster than the real machine the refinery works, and its sentence shows the number, so changing it here is all a faster or slower refinery takes. There is no Off: rock is what the drone brings.",
     "2026-12-22: leftover slag joined (`slag`, docs/design/ore-to-parts.md section 4.2). The `value` of its Pooled level is how many kilograms of slag a home keeps for its own printing and building; what comes on top goes to the district's plant. It is each person's own choice for their own home, so it is `personal` and no server rules it.",
-    "2026-12-22: attacks joined (`attacks`, docs/design/alien-invasions.md sections 6 and 10). Its ids are humanity_systems::attacks::Level; how often and how strong each level is, is data/attacks/schedule.ron."
+    "2026-12-22: attacks joined (`attacks`, docs/design/alien-invasions.md sections 6 and 10). Its ids are humanity_systems::attacks::Level; how often and how strong each level is, is data/attacks/schedule.ron.",
+    "2026-12-23: Peaceful or Combat joined (`harm`, docs/design/game-modes.md): what a blow of a fight does to people and to the ship. The operator: \"Players can't kill players while in peaceful mode. Combat mode will be more like Helldivers 2 where accidents and friendly fire happens.\" It is `apart`: a server's owner picks it beside the preset, whichever preset that is, so no preset names it, and a person reads it before they join, in the few words of `brief`."
   ],
   "settings": [
+    {
+      "id": "harm", "words": "gameplay.harm", "note": "gameplay.harm_note", "default": "peaceful", "apart": true,
+      "levels": [
+        { "id": "peaceful", "words": "gameplay.level.peaceful", "says": "gameplay.harm_peaceful", "brief": "gameplay.harm_peaceful_brief" },
+        { "id": "combat", "words": "gameplay.level.combat", "says": "gameplay.harm_combat", "brief": "gameplay.harm_combat_brief" }
+      ]
+    },
     {
       "id": "hostile_wildlife", "words": "gameplay.hostile_wildlife", "note": "gameplay.hostile_wildlife_note", "default": "off",
       "levels": [

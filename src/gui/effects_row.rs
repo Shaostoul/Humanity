@@ -74,6 +74,8 @@ pub enum RowAsk {
     /// Show another effect in the open panel: a row of particles this one sends out, or this one again.
     Look(String),
     GoThere,
+    /// Show the next part of a row too long for the street, and go there.
+    NextPart,
 }
 
 /// The row, as the interface keeps it. Whether it is there at all is a setting, `settings.effects_row`.
@@ -88,6 +90,8 @@ pub struct EffectsRowState {
     pub asks: Vec<RowAsk>,
     /// How many effects there are, and what all their stands cost a frame.
     pub effects: usize,
+    /// Which part of the row stands there, in words; empty when all of it does.
+    pub part: String,
     pub total_gpu_ms: Option<f32>,
 }
 
@@ -402,8 +406,15 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 row.asks.push(RowAsk::GoThere);
                 go = true;
             }
+            if !row.part.is_empty() && Button::secondary(t("effects_row.next_part")).hint("effects_row.next_part_hint").show(ui, theme) {
+                row.asks.push(RowAsk::NextPart);
+                go = true;
+            }
             stop_button(ui, theme, &mut row.stopped);
         });
+        if !row.part.is_empty() {
+            ui.label(RichText::new(row.part.as_str()).size(theme.font_size_small).color(theme.text_muted()));
+        }
         if row.effects > 0 {
             for words in [tf("effects_row.totals", &[("n", &row.effects)]), cost_words(row.total_gpu_ms)] {
                 ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_muted()));

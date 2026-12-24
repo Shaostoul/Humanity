@@ -70,11 +70,11 @@
 // shared world, the way the desktop app does when a player presses E or F there
 // (crates/humanity-systems/src/construction/shared.rs, the contract both the relay and the game
 // compile):
-//   build wood_wall@plot:p1:46,0.2,36,1    game_build: the blueprint, its frame
+//   build wood_wall@plot:r0-32-0:46,0.2,36,1    game_build: the blueprint, its frame
 //                                         (plot:<id> or zone:<id>), x,y,z metres
 //                                         from the frame's corner, quarter turns
 //   unbuild 12                            game_unbuild: take piece 12 down
-//   permit p1 did:hum:... 30              mint a household permit for p1 (it must
+//   permit r0-32-0 did:hum:... 30         mint a household permit for r0-32-0 (it must
 //                                         be our plot) for that person, 30 days,
 //                                         good on this relay only (its own did:hum,
 //                                         from /api/server-info, is in the words)
@@ -271,7 +271,7 @@ A line "stop" on its input stops it the way Ctrl+C does (a rig's way to end it
 gracefully: Windows gives a child process no signal to catch).
 
 Lines on its input also build in the shared world (ship homes increment 5):
-  build <blueprint>@<frame>:<x>,<y>,<z>,<turns>   e.g. build wood_wall@plot:p1:46,0.2,36,1
+  build <blueprint>@<frame>:<x>,<y>,<z>,<turns>   e.g. build wood_wall@plot:r0-32-0:46,0.2,36,1
                     (frame plot:<id> or zone:<id>; x,y,z metres from its corner;
                     turns 0 to 3 quarter turns about the vertical)
   unbuild <piece number>                          take a piece down
@@ -1416,7 +1416,7 @@ function parseCommand(line) {
   const verb = words[0];
   if (verb === "stop" && words.length === 1 && !permit) return { kind: "stop" };
   if (verb === "build") {
-    const wants = `build wants "build <blueprint>@<frame>:<x>,<y>,<z>,<turns>" (e.g. build wood_wall@plot:p1:46,0.2,36,1), got "${head}"`;
+    const wants = `build wants "build <blueprint>@<frame>:<x>,<y>,<z>,<turns>" (e.g. build wood_wall@plot:r0-32-0:46,0.2,36,1), got "${head}"`;
     const m = words.length === 2 ? words[1].match(/^([^@]+)@(.+):([^:]+)$/) : null;
     if (!m || !BLUEPRINT_ID_RULE.test(m[1])) throw new Error(wants);
     const [, blueprint, frame, nums] = m;
@@ -1437,7 +1437,7 @@ function parseCommand(line) {
     const [, plot, grantee, daysText] = words;
     const days = Number(daysText);
     if (words.length !== 4 || !PLOT_ID_RULE.test(plot || "") || !grantee || !Number.isFinite(days)) {
-      throw new Error(`permit wants "permit <plot id> <grantee did:hum> <days>" (the plot's own id, p1, not plot:p1), got "${head}"`);
+      throw new Error(`permit wants "permit <plot id> <grantee did:hum> <days>" (the plot's own id, r0-32-0, not plot:r0-32-0), got "${head}"`);
     }
     if (!(days > 0 && days <= PERMIT_MAX_DAYS)) throw new Error(`a household permit lasts at most ${PERMIT_MAX_DAYS} days (and more than none), got ${daysText}`);
     return { kind: "permit", plot, grantee, days };
@@ -1456,7 +1456,7 @@ function parseCommand(line) {
     const [, key, plot, daysText] = words;
     const days = Number(daysText);
     if (words.length !== 4 || !MEMBER_KEY_RULE.test(key || "") || !PLOT_ID_RULE.test(plot || "") || !Number.isFinite(days)) {
-      throw new Error(`give-permit wants "give-permit <their identity key in hex> <plot id> <days>" (the plot's own id, p1, not plot:p1), got "${head.slice(0, 80)}${head.length > 80 ? "..." : ""}"`);
+      throw new Error(`give-permit wants "give-permit <their identity key in hex> <plot id> <days>" (the plot's own id, r0-32-0, not plot:r0-32-0), got "${head.slice(0, 80)}${head.length > 80 ? "..." : ""}"`);
     }
     if (!(days > 0 && days <= PERMIT_MAX_DAYS)) throw new Error(`a household permit lasts at most ${PERMIT_MAX_DAYS} days (and more than none), got ${daysText}`);
     return { kind: "give-permit", key: key.toLowerCase(), plot, days };
@@ -1644,7 +1644,7 @@ function permitPreimage(aud, plot, grantee, serial, expiry) {
 }
 
 /** A household permit `identity` (`deriveIdentity`) signs for `grantee` (their did:hum, `didFor`)
- *  on `plot` (its own id, p1) of the server this walker opened as `aud` (`audienceOf`) until
+ *  on `plot` (its own id, r0-32-0) of the server this walker opened as `aud` (`audienceOf`) until
  *  `expiry` (Unix seconds), named `serial` (16 random bytes in lowercase hex, fresh when not given):
  *  { issuer, aud, plot, grantee, serial, expiry, sig }, the contract's `Permit` in its field
  *  order, its signature base64. Whether `plot` is the issuer's to give is the relay's question,

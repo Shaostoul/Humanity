@@ -1,0 +1,90 @@
+// HumanityOS GARDEN PLAN: the greens of the South Commons (docs/design/home-grid.md section 11.6; read by
+// crates/humanity-ship/src/gardens.rs and drawn by src/engine/plot_gardens.rs).
+//
+// Edit it in Notepad: a tree is one line, a block of beds is one line. `place` names the shared place it
+// is the garden of (data/ship/shared_places.ron), and positions are metres from the court's own corner,
+// which is (8, 8) in the place: x along the ship's axis, -8 to 60, z round the floor, -8 to 47. What is no
+// `ground` area stays paved. Every plant is a row of data/plants.csv.
+//
+// WHY THIS LAYOUT. The brick court has a fig in each corner of its one lawn; the allotments behind it are
+// beds anyone on the ring may keep, with two rows of raspberries on wires; and half the place is an
+// orchard, a kind to each row, so the ring has fruit within a walk of the homes at this end.
+(
+    name: "The South Commons' orchard",
+    place: Some("commons-2"),
+    zone: "south-green",
+    beds: [
+        // The allotments: five rows of nine beds, one crop a bed.
+        (machine: "grow_bed", crops: ["potato", "carrot", "bean", "tomato", "lettuce", "garlic", "beet", "strawberry", "corn", "sunflower", "pumpkin"],
+            origin: (-6.0, 31.4), rows: 5, cols: 9, spacing: (3.2, 2.4)),
+    ],
+    rows: [
+        // Raspberries behind the allotments, along the low wall.
+        (plant: "raspberry", from: (-6.5, 43.7), to: (22.0, 43.7), every: 1.5),
+        (plant: "raspberry", from: (-6.5, 45.5), to: (22.0, 45.5), every: 1.5),
+    ],
+    plants: [
+        // The court.
+        (plant: "fig", at: (6.0, 6.0), growth: Some(0.9)),
+        (plant: "fig", at: (20.0, 6.0), growth: Some(0.85)),
+        (plant: "olive", at: (13.0, 12.6), growth: Some(0.9)),
+        (plant: "fig", at: (6.0, 19.6), growth: Some(0.85)),
+        (plant: "fig", at: (20.0, 19.6), growth: Some(0.9)),
+        // The orchard, a kind to each row, trees 5.4 m apart and the rows 6 m.
+        (plant: "apple", at: (31.0, -4.6), growth: Some(0.9)),
+        (plant: "apple", at: (36.4, -4.6), growth: Some(0.85)),
+        (plant: "apple", at: (41.8, -4.6), growth: Some(0.9)),
+        (plant: "apple", at: (47.2, -4.6), growth: Some(0.9)),
+        (plant: "apple", at: (52.6, -4.6), growth: Some(0.85)),
+        (plant: "apple", at: (57.6, -4.6), growth: Some(0.9)),
+        (plant: "orange", at: (31.0, 1.4), growth: Some(0.85)),
+        (plant: "orange", at: (36.4, 1.4), growth: Some(0.9)),
+        (plant: "orange", at: (41.8, 1.4), growth: Some(0.9)),
+        (plant: "orange", at: (47.2, 1.4), growth: Some(0.85)),
+        (plant: "orange", at: (52.6, 1.4), growth: Some(0.9)),
+        (plant: "orange", at: (57.6, 1.4), growth: Some(0.85)),
+        (plant: "lemon", at: (31.0, 7.4), growth: Some(0.9)),
+        (plant: "lemon", at: (36.4, 7.4), growth: Some(0.85)),
+        (plant: "lemon", at: (41.8, 7.4), growth: Some(0.85)),
+        (plant: "lemon", at: (47.2, 7.4), growth: Some(0.9)),
+        (plant: "lemon", at: (52.6, 7.4), growth: Some(0.9)),
+        (plant: "lemon", at: (57.6, 7.4), growth: Some(0.85)),
+        (plant: "fig", at: (31.0, 13.4), growth: Some(0.9)),
+        (plant: "fig", at: (36.4, 13.4), growth: Some(0.9)),
+        (plant: "fig", at: (41.8, 13.4), growth: Some(0.85)),
+        (plant: "fig", at: (47.2, 13.4), growth: Some(0.9)),
+        (plant: "fig", at: (52.6, 13.4), growth: Some(0.85)),
+        (plant: "fig", at: (57.6, 13.4), growth: Some(0.9)),
+        (plant: "olive", at: (31.0, 25.0), growth: Some(0.9)),
+        (plant: "olive", at: (36.4, 25.0), growth: Some(0.9)),
+        (plant: "olive", at: (41.8, 25.0), growth: Some(0.9)),
+        (plant: "olive", at: (47.2, 25.0), growth: Some(0.9)),
+        (plant: "olive", at: (52.6, 25.0), growth: Some(0.9)),
+        (plant: "olive", at: (57.6, 25.0), growth: Some(0.9)),
+        (plant: "apple", at: (31.0, 31.0), growth: Some(0.85)),
+        (plant: "apple", at: (36.4, 31.0), growth: Some(0.9)),
+        (plant: "apple", at: (41.8, 31.0), growth: Some(0.85)),
+        (plant: "apple", at: (47.2, 31.0), growth: Some(0.9)),
+        (plant: "apple", at: (52.6, 31.0), growth: Some(0.9)),
+        (plant: "apple", at: (57.6, 31.0), growth: Some(0.85)),
+        (plant: "orange", at: (31.0, 37.0), growth: Some(0.9)),
+        (plant: "orange", at: (36.4, 37.0), growth: Some(0.9)),
+        (plant: "orange", at: (41.8, 37.0), growth: Some(0.85)),
+        (plant: "orange", at: (47.2, 37.0), growth: Some(0.9)),
+        (plant: "orange", at: (52.6, 37.0), growth: Some(0.85)),
+        (plant: "orange", at: (57.6, 37.0), growth: Some(0.9)),
+        (plant: "fig", at: (31.0, 43.0), growth: Some(0.85)),
+        (plant: "fig", at: (36.4, 43.0), growth: Some(0.9)),
+        (plant: "fig", at: (41.8, 43.0), growth: Some(0.9)),
+        (plant: "fig", at: (47.2, 43.0), growth: Some(0.85)),
+        (plant: "fig", at: (52.6, 43.0), growth: Some(0.9)),
+        (plant: "fig", at: (57.6, 43.0), growth: Some(0.9)),
+    ],
+    // Grass and soil in patches (data/ship/looks.ron).
+    ground: [
+        (look: "soil_on_steel_deck", from: (3.0, 3.0), to: (23.0, 22.6)),
+        (look: "soil_on_steel_deck", from: (-7.4, 30.0), to: (23.0, 46.4)),
+        (look: "soil_on_steel_deck", from: (28.6, -7.4), to: (59.4, 16.4)),
+        (look: "soil_on_steel_deck", from: (28.6, 22.0), to: (59.4, 46.4)),
+    ],
+)

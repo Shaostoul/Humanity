@@ -20,7 +20,7 @@ fn ship(plot: &str) -> ShipStructure {
     ShipStructure::load_and_assemble_shipped(&data_dir(), Some(plot)).expect("the shipped ship assembles")
 }
 
-/// The two-storey homestead's world, the home on p1 at its origin (test_homes.rs).
+/// The two-storey homestead's world, the home on r0-32-0 at its origin (test_homes.rs).
 fn two_storey() -> ShipStructure {
     humanity_ship::test_homes::two_storey_ship()
 }
@@ -32,9 +32,9 @@ fn opened(mut s: ShipStructure, plots: &[&str], lit: Option<&str>) -> ShipStruct
 }
 
 /// THE OPEN PLOT YOU STAND IN IS LIT, AND ON NOBODY'S METER (plan section 5, lane 1B; section 3.7's
-/// table, "Light inside"). On a ship whose home is on p2, p1 open and lit: the room lights grow by
-/// exactly the lights of p1's shipped design (every switched-on one, a strip as its segments), all
-/// of them standing on p1, and the home's own lights are unchanged and first. The lighting meter
+/// table, "Light inside"). On a ship whose home is on r0-30-0, r0-32-0 open and lit: the room lights grow by
+/// exactly the lights of r0-32-0's shipped design (every switched-on one, a strip as its segments), all
+/// of them standing on r0-32-0, and the home's own lights are unchanged and first. The lighting meter
 /// (`ShipStructure::lighting_watts`, what the house lighting consumer draws) reads the same: those
 /// lights are no zone's. Open but not lit, lit but not open, and the home's own plot "lit" all
 /// add nothing: a visited plot is lit only while its permit holder stands in it.
@@ -43,20 +43,20 @@ fn opened(mut s: ShipStructure, plots: &[&str], lit: Option<&str>) -> ShipStruct
 #[test]
 fn the_open_plot_you_stand_in_is_lit_and_on_nobodys_meter() {
     let watts_of = |id: &str| crate::renderer::light::light_type(id).map(|t| t.watts).unwrap_or(0.0);
-    let closed = ship("p2");
+    let closed = ship("r0-30-0");
     let before = home_lights(Some(&closed), Vec::new(), true);
-    assert!(!before.is_empty(), "the home on p2 has lights of its own");
+    assert!(!before.is_empty(), "the home on r0-30-0 has lights of its own");
 
-    let lit = opened(closed.clone(), &["p1"], Some("p1"));
+    let lit = opened(closed.clone(), &["r0-32-0"], Some("r0-32-0"));
     let after = home_lights(Some(&lit), Vec::new(), true);
     let design = HomeDesign::built_in_ref("homestead").expect("the homestead is built in");
-    let p1 = lit.plots.iter().find(|p| p.id == "p1").expect("p1");
+    let p1 = lit.plots.iter().find(|p| p.id == "r0-32-0").expect("r0-32-0");
     let want = placed_room_lights(&design.body.lights, Vec3::new(p1.origin.0, p1.origin.1, p1.origin.2));
     let switched_on = design.body.lights.iter().filter(|l| l.on).count();
     assert!(switched_on > 10 && want.len() >= switched_on, "the shipped homestead's lights: {switched_on} on, {} drawn", want.len());
     let added = after.len() - before.len();
-    assert_eq!(added, want.len(), "the lit open plot p1 adds {added} lights; its shipped design lights it with {}", want.len());
-    // The home's own lights come first, unchanged; the added ones all stand on p1.
+    assert_eq!(added, want.len(), "the lit open plot r0-32-0 adds {added} lights; its shipped design lights it with {}", want.len());
+    // The home's own lights come first, unchanged; the added ones all stand on r0-32-0.
     for (a, b) in before.iter().zip(&after) {
         assert!((a.pos - b.pos).length() < 1e-5 && a.intensity == b.intensity, "the home's own light moved: {:?} vs {:?}", a.pos, b.pos);
     }
@@ -64,7 +64,7 @@ fn the_open_plot_you_stand_in_is_lit_and_on_nobodys_meter() {
     for l in &after[before.len()..] {
         assert!(
             l.pos.x >= lo.x - 0.01 && l.pos.x <= hi.x + 0.01 && l.pos.z >= lo.z - 0.01 && l.pos.z <= hi.z + 0.01,
-            "a light of the open plot stands off p1 ({lo:?} to {hi:?}): {:?}",
+            "a light of the open plot stands off r0-32-0 ({lo:?} to {hi:?}): {:?}",
             l.pos
         );
     }
@@ -73,9 +73,9 @@ fn the_open_plot_you_stand_in_is_lit_and_on_nobodys_meter() {
 
     // Only where you stand, only what is open, only a neighbour's plot.
     for (plots, lit_plot, why) in [
-        (&["p1"][..], None, "p1 open, nothing lit"),
-        (&["p3"][..], Some("p1"), "p1 lit but not open"),
-        (&["p2"][..], Some("p2"), "the home's own plot"),
+        (&["r0-32-0"][..], None, "r0-32-0 open, nothing lit"),
+        (&["r0-38-0"][..], Some("r0-32-0"), "r0-32-0 lit but not open"),
+        (&["r0-30-0"][..], Some("r0-30-0"), "the home's own plot"),
     ] {
         let s = opened(closed.clone(), plots, lit_plot);
         assert_eq!(home_lights(Some(&s), Vec::new(), true).len(), before.len(), "{why}: lights were added");
@@ -316,7 +316,7 @@ fn the_elevator_car_is_drawn_to_its_footprint() {
     assert_eq!(elevator_car_poses(&ship, &cars, cut).len(), lifts.len(), "the cut-away draws the car at the bottom");
 }
 
-/// The two-storey homestead's runs, as the home's rebuild routes them: the ship (home on p1), its
+/// The two-storey homestead's runs, as the home's rebuild routes them: the ship (home on r0-32-0), its
 /// household's machine layout placed, and every run of it (`conduit_runs`).
 fn shipped_runs() -> (ShipStructure, Vec<ConduitRun>) {
     let ship = two_storey();
@@ -476,7 +476,7 @@ fn shipped_placements(ship: &ShipStructure, file: &str) -> (humanity_ship::machi
 /// Seen red first with `conduit_runs` as it was: every end at 0.35 m, the machine's middle.
 #[test]
 fn the_bead_pipe_goes_into_each_machine_where_its_row_says() {
-    let ship = ship("p2");
+    let ship = ship("r0-30-0");
     let (home, placements) = shipped_placements(&ship, "home_cell.ron");
     // As at world entry, before the editor has made the port gizmos, and as after an edit.
     let picks = port_picks(&home, &placements, Some(&ship));
@@ -506,7 +506,7 @@ fn the_bead_pipe_goes_into_each_machine_where_its_row_says() {
 /// Seen red first with the home's levels alone.
 #[test]
 fn a_pipe_in_the_pod_stays_under_the_pods_ceiling() {
-    let ship = ship("p2");
+    let ship = ship("r0-30-0");
     let (home, placements) = shipped_placements(&ship, "home_cell.ron");
     let site = run_site(Some(&ship));
     let pod = &ship.zones[ship.home_pod_index().expect("the home has its pod")];

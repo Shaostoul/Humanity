@@ -9,7 +9,7 @@
 // find, the ways (a node at every door's steps, in every lift's car at each stop, at every stair's
 // and ladder's two ends and at every find a way reaches; and an edge for every way between two of
 // them: through a door, straight across an open floor, round the walls and furniture of a walled
-// one, up a stair, or riding a lift) and the app's own answers, which
+// one, up a stair, or riding a lift or a tram) and the app's own answers, which
 // scripts/tests/ship-find-web.test.js holds this file to.
 //
 // The file's shapes: a node is [x, y, z, place, floor]; an edge is [a, b, metres on foot, by, [x, z,
@@ -23,12 +23,13 @@
 (function (root) {
   'use strict';
 
-  /** A walk shorter than this, metres, is no walk: you are there (directions.rs ARRIVED_M). */
+  /** A walk to a point shorter than this, metres, is no walk: you are there; in a whole place you are
+   *  there when you stand in it (directions.rs ARRIVED_M). */
   const ARRIVED_M = 2.0;
 
   /** How an edge is gone (route.rs `By`): on foot across a floor, on foot through a door, by lift,
-   *  by stairs, by ladder. */
-  const BY = { across: 0, door: 1, lift: 2, stairs: 3, ladder: 4 };
+   *  by stairs, by ladder, by tram. */
+  const BY = { across: 0, door: 1, lift: 2, stairs: 3, ladder: 4, tram: 5 };
 
   function dist3(a, b) {
     return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -36,8 +37,9 @@
 
   /** The finds `query` lists, best first, at most `most` (finds.rs `search`): every word of the
    *  query, case aside, in the find's name or its other words; a name that starts with the query
-   *  first, then a name holding it, then the rest; among equals the nearer to `near` ([x, y, z]),
-   *  else by name. An empty query lists nothing. */
+   *  first, then a name holding it, then the rest; a park or a commons across Main Street, one of several
+   *  with a number, after the places with the word for a name of their own; among equals the nearer to
+   *  `near` ([x, y, z]), else by name. An empty query lists nothing. */
   function search(finds, query, near, most) {
     const q = String(query || '').trim().toLowerCase();
     if (!q) return [];
@@ -47,8 +49,9 @@
       const name = f.name.toLowerCase();
       const all = name + ' ' + f.also.toLowerCase();
       if (!words.every((w) => all.includes(w))) continue;
-      const rank = name.startsWith(q) ? 0 : name.includes(q) ? 1 : 2;
-      hits.push([rank, near ? dist3(near, f.at) : 0, f]);
+      const numbered = f.id.startsWith('plot:');
+      const rank = name.startsWith(q) && !numbered ? 0 : name.includes(q) ? 1 : 2;
+      hits.push([rank * 2 + (numbered ? 1 : 0), near ? dist3(near, f.at) : 0, f]);
     }
     hits.sort((a, b) => a[0] - b[0] || a[1] - b[1] || (a[2].name < b[2].name ? -1 : a[2].name > b[2].name ? 1 : 0));
     return hits.slice(0, most).map((h) => h[2]);
@@ -121,7 +124,7 @@
         legs.push({ by, place: at, floor, up: by !== BY.across && y > sf.nodes[was][1], m: e[2], s: edgeSeconds(sf, e) });
       }
     }
-    return { from_place: sf.nodes[from][3], length_m, time_s: dist[end], rides: legs.some((l) => l.by === BY.lift), legs, line };
+    return { from_place: sf.nodes[from][3], length_m, time_s: dist[end], rides: [BY.tram, BY.lift].find((by) => legs.some((l) => l.by === by)) || null, legs, line };
   }
 
   /** THE WAY from find `from` to find `to` (directions.rs `directions`): a way as `quickest` gives it,
@@ -134,7 +137,7 @@
     if (place !== null && place === here) return { not: 'maps.find.arrived' };
     const r = quickest(sf, from.node, to.node, place);
     if (!r) return { not: 'maps.find.no_way' };
-    if (r.length_m < ARRIVED_M && !r.rides) return { not: 'maps.find.arrived' };
+    if (place === null && r.length_m < ARRIVED_M && !r.rides) return { not: 'maps.find.arrived' };
     return r;
   }
 
@@ -144,11 +147,12 @@
     return m < 1000 ? t('maps.find.distance_m', { m: Math.round(m) }) : t('maps.find.distance_km', { km: (Math.round(m / 100) / 10).toFixed(1) });
   }
 
-  /** A way's metres on foot and its minutes, saying so when some of it is by lift (directions.rs
-   *  `walk_words`). */
+  /** A way's metres on foot and its minutes, saying so when some of it is by lift or by tram
+   *  (directions.rs `walk_words`). */
   function walkWords(t, way) {
     const distance = distanceWords(t, way.length_m);
     const minutes = Math.ceil(way.time_s / 60);
+    if (way.rides === BY.tram) return t('maps.find.walk_tram', { distance, minutes });
     const key = way.rides ? 'maps.find.walk_lift' : 'maps.find.walk';
     return minutes <= 1 ? t(key + '_short', { distance }) : t(key, { distance, minutes });
   }
@@ -165,6 +169,7 @@
     }
     const to = leg.place === from ? level : place.words;
     const way = leg.up ? '_up' : '_down';
+    if (leg.by === BY.tram) return t('maps.find.tram', { place: to, minutes: Math.ceil(leg.s / 60) });
     if (leg.by === BY.lift) return t('maps.find.lift' + way, { place: to, seconds: Math.ceil(leg.s) });
     return t('maps.find.' + (leg.by === BY.stairs ? 'stairs' : 'ladder') + way, { place: to, distance });
   }

@@ -12,8 +12,9 @@
  *   - a finished trade drops into your trade history, folded under the band;
  *   - sell orders (the order book, /api/trade/*): game items at a price per unit, and what you
  *     bought and sold from them.
- * Items move only in the desktop app (market_trades.rs settle_completed): what you offer here is
- * written as text, which the other person's game shows them.
+ * Offers are made and confirmed only in the game (market_trades.rs), where your backpack is: this page cannot see what
+ * you carry, nor how worn the other person's tool is. Until 2026-12-23 an offer could be typed here as text, which
+ * named goods that never arrived (docs/design/game-modes.md, "No stealing"). Here you ask, answer, watch and cancel.
  *
  * ONE SIGNED-IN SOCKET (/shared/market-session.js, shared with Life's Market): the relay binds a
  * socket to a person only after the page signs its identify challenge with the person's Dilithium3
@@ -360,7 +361,6 @@ function renderTradeDetail() {
   if (!box || !mtActive) return;
   var t = mtActive;
   var s = mtSides(t);
-  var editable = t.status === 'active';
   box.textContent = '';
   box.appendChild(mtButton('detail-close', 'market.trades.back', 'market.trades.close_hint', closeTradeDetail));
   var head = mtEl('div', 'mt-detail-head');
@@ -370,8 +370,8 @@ function renderTradeDetail() {
   if (t.message) box.appendChild(mtEl('p', 'mt-card-msg', '"' + t.message + '"'));
 
   var view = mtEl('div', 'trade-view');
-  view.appendChild(tradeColumn('market.trades.your_offer', s.myItems, s.myConfirmed, 'market.trades.you_confirmed', editable));
-  view.appendChild(tradeColumn('market.trades.their_offer', s.theirItems, s.theirConfirmed, 'market.trades.they_confirmed', false));
+  view.appendChild(tradeColumn('market.trades.your_offer', s.myItems, s.myConfirmed, 'market.trades.you_confirmed'));
+  view.appendChild(tradeColumn('market.trades.their_offer', s.theirItems, s.theirConfirmed, 'market.trades.they_confirmed'));
   box.appendChild(view);
 
   var actions = mtEl('div', 'trade-actions');
@@ -381,12 +381,8 @@ function renderTradeDetail() {
   } else if (t.status === 'pending') {
     actions.appendChild(mtButton('btn-confirm', 'market.trades.accept', 'market.trades.accept_hint', function() { respondToTrade(t.id, true); }));
     actions.appendChild(mtButton('btn-cancel', 'market.trades.decline', 'market.trades.decline_hint', function() { respondToTrade(t.id, false); }));
-  } else if (editable) {
-    if (!s.myConfirmed) {
-      actions.appendChild(mtButton('btn-confirm', 'market.trades.confirm', 'market.trades.confirm_hint', function() { confirmTrade(t.id); }));
-    } else {
-      box.appendChild(mtEl('p', 'mt-empty', i18n.t('market.trades.waiting_them_confirm')));
-    }
+  } else if (t.status === 'active') {
+    box.appendChild(mtEl('p', 'mt-empty', i18n.t(s.myConfirmed ? 'market.trades.waiting_them_confirm' : 'market.trades.in_the_game')));
     actions.appendChild(mtButton('btn-cancel', 'market.trades.cancel_trade', 'market.trades.cancel_trade_hint', function() { cancelTrade(t.id); }));
   } else {
     box.appendChild(mtEl('p', 'mt-empty', i18n.t('market.trades.finished', { status: mtStatusWords(t) })));
@@ -394,40 +390,16 @@ function renderTradeDetail() {
   if (actions.children.length) box.appendChild(actions);
 }
 
-function tradeColumn(titleKey, items, confirmed, confirmedKey, editable) {
+function tradeColumn(titleKey, items, confirmed, confirmedKey) {
   var col = mtEl('div', 'trade-column');
   col.appendChild(mtEl('h4', 'mt-col-title', i18n.t(titleKey)));
   if (!items.length) col.appendChild(mtEl('p', 'mt-empty', i18n.t('market.trades.nothing_yet')));
-  items.forEach(function(item, idx) {
+  items.forEach(function(item) {
     var row = mtEl('div', 'trade-item');
     row.appendChild(mtEl('span', 'item-name', i18n.t('market.trades.item_line', { name: item.name, n: Amount.badge(item.reference_id, item.quantity || 1) })));
-    if (editable) row.appendChild(mtButton('btn btn-sm', 'market.trades.remove', 'market.trades.remove_hint', function() { removeMyItem(idx); }));
     col.appendChild(row);
   });
   if (confirmed) col.appendChild(mtEl('p', 'mt-confirmed', i18n.t(confirmedKey)));
-  if (editable) {
-    var form = mtEl('div', 'add-item-form');
-    var name = mtInput('text', 'mt-item-name', 'market.trades.item_name_placeholder', 'market.trades.item_name_hint', 'market.trades.item_name_placeholder');
-    var qty = mtInput('number', 'qty', 'market.trades.item_qty_label', 'market.trades.qty_hint', null);
-    qty.value = '1';
-    qty.min = '1';
-    qty.max = '9999';
-    var kind = document.createElement('select');
-    kind.className = 'item-type';
-    kind.setAttribute('aria-label', i18n.t('market.trades.item_kind_label'));
-    kind.setAttribute('data-i18n-tip', 'market.trades.item_kind_hint');
-    kind.dataset.tipDesc = i18n.t('market.trades.item_kind_hint');
-    ['goods', 'service', 'currency', 'digital', 'other'].forEach(function(k) {
-      var o = mtEl('option', null, i18n.t('market.trades.kind_' + k));
-      o.value = k;
-      kind.appendChild(o);
-    });
-    form.appendChild(name);
-    form.appendChild(qty);
-    form.appendChild(kind);
-    form.appendChild(mtButton('btn btn-clickable btn-sm', 'market.trades.add', 'market.trades.add_hint', function() { addMyItem(name, qty, kind); }));
-    col.appendChild(form);
-  }
   return col;
 }
 
@@ -437,32 +409,9 @@ function respondToTrade(tradeId, accepted) {
   mtSend({ type: 'trade_response', trade_id: tradeId, accepted: accepted });
 }
 
-function confirmTrade(tradeId) {
-  mtSend({ type: 'trade_confirm', trade_id: tradeId });
-}
-
 async function cancelTrade(tradeId) {
   if (typeof holdConfirm === 'function' && !await holdConfirm(i18n.t('market.trades.cancel_confirm'), { seconds: 3 })) return;
   mtSend({ type: 'trade_cancel', trade_id: tradeId });
-}
-
-function addMyItem(nameEl, qtyEl, kindEl) {
-  if (!mtActive || mtActive.status !== 'active') return;
-  var name = (nameEl.value || '').trim();
-  if (!name) { nameEl.focus(); return; }
-  var items = mtSides(mtActive).myItems.slice();
-  items.push({ item_type: kindEl.value || 'goods', name: name, quantity: parseInt(qtyEl.value, 10) || 1, description: '' });
-  if (mtSend({ type: 'trade_update_items', trade_id: mtActive.id, items: items })) {
-    nameEl.value = '';
-    qtyEl.value = '1';
-  }
-}
-
-function removeMyItem(idx) {
-  if (!mtActive || mtActive.status !== 'active') return;
-  var items = mtSides(mtActive).myItems.slice();
-  items.splice(idx, 1);
-  mtSend({ type: 'trade_update_items', trade_id: mtActive.id, items: items });
 }
 
 // ── Starting a trade: with a person, or as an offer on a listing ──

@@ -23,6 +23,9 @@
 //! - STAIRS and ramps (pieces of kind Stairs): a node a step before the foot and one a step past the
 //!   head, the metres up the slope, at the walking pace.
 //! - a LADDER (kind Ladder), the same, its climb at `LADDER_MPS`.
+//! And from one end of the ring to the other goes the TRAM (`tram`, 2026-12-23): a node before a door of
+//! every platform, and a ride between every two of a line's, timed with the wait a person counts on
+//! (`Track::trip_s`: half the time between two cars), since a tram, unlike a lift, comes when it comes.
 //! A neighbour's home and their pod are theirs: no route goes in at their door or rides their lift.
 //! The hangars have no way down from the street yet (the design's rung 5).
 //!
@@ -126,10 +129,12 @@ pub enum By {
     Stairs,
     /// Up or down a ladder.
     Ladder,
+    /// Riding a tram.
+    Tram,
 }
 
 /// The way between two nodes: how it is gone, its line (ship metres, on the floors), the metres of it
-/// on foot (none in a lift) and the seconds it takes.
+/// on foot (none in a lift or a tram) and the seconds it takes.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WayEdge {
     pub a: usize,
@@ -195,9 +200,9 @@ pub struct Route {
 }
 
 impl Route {
-    /// Whether any of it rides a lift.
-    pub fn rides(&self) -> bool {
-        self.legs.iter().any(|l| l.by == By::Lift)
+    /// What it rides: a tram, else a lift, else nothing.
+    pub fn rides(&self) -> Option<By> {
+        [By::Tram, By::Lift].into_iter().find(|by| self.legs.iter().any(|l| l.by == *by))
     }
 }
 
@@ -374,6 +379,22 @@ impl Ways {
             let a = ways.push_node(c.line[0], pa);
             let b = ways.push_node(c.line[3], pb);
             ways.edges.push(WayEdge { a, b, by: c.by, line: c.line, length_m: c.length_m, time_s: c.time_s });
+        }
+        // Between every two platforms of a tram line, in at a door and out by the same one.
+        for t in ship.tram_tracks() {
+            for door in 0..t.line.car.doors_at_m.len() {
+                let mut stops: Vec<(usize, usize, Vec3)> = Vec::new();
+                for k in 0..t.stops_m.len() {
+                    let (on, aboard) = t.boards_at(k)[door];
+                    let Some(i) = ways.place_at(on) else { continue };
+                    let n = ways.push_node(on, i);
+                    for &(j, m, there) in &stops {
+                        let line = vec![ways.nodes[m].at, there, aboard, on];
+                        ways.edges.push(WayEdge { a: m, b: n, by: By::Tram, line, length_m: 0.0, time_s: t.trip_s(j, k) as f32 });
+                    }
+                    stops.push((k, n, aboard));
+                }
+            }
         }
         // The points to reach.
         let wanted: Vec<Option<usize>> = points

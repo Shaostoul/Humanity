@@ -102,3 +102,27 @@ async fn numbered_frames_apply_once_and_in_order() {
     assert_eq!((asked[0]["type"].as_str(), asked[0]["from"].as_i64(), asked[0]["log"].as_str()), (Some("fed_resume"), Some(2), Some("L")));
     assert_eq!(state.db.fed_cursor("peer-b").unwrap().unwrap().1, 2, "nothing past the gap applied");
 }
+
+/// THE SERVER'S BOOKS SET ASIDE IN A PAUSE ARE ASKED FOR AGAIN, as profile copies and key cards are: they
+/// come un-numbered when a link comes up (federation.rs `send_own_copies`), so no number tells this server
+/// it missed them.
+#[tokio::test]
+async fn the_books_set_aside_in_a_pause_are_asked_for_again() {
+    use crate::relay::handlers::federation_flow::KindLimit;
+    let state = Arc::new(RelayState::new(Storage::open_temp("fedlog_books_pause")));
+    // One frame of a kind goes, and the next pauses the link for a moment.
+    *state.fed.limits.write().unwrap() = FlowLimits {
+        kinds: [KindLimit { per_sec: 0.0, burst: 1.0 }; Kind::COUNT],
+        pause_after: Duration::ZERO,
+        pause_unit: Duration::from_millis(50),
+        ..Default::default()
+    };
+    let (tx, mut asks) = unbounded_channel::<String>();
+    let books = json!({ "type": "signed_object_gossip" }).to_string();
+    ingest(&state, "peer-b", &tx, &books).await;
+    ingest(&state, "peer-b", &tx, &books).await;
+    tokio::time::sleep(Duration::from_millis(80)).await;
+    tick(&state, "peer-b", &tx).await;
+    let asked = frames(&mut asks);
+    assert_eq!((asked[0]["type"].as_str(), asked[0]["catch_up"].as_bool()), (Some("fed_resume"), Some(true)), "{asked:?}");
+}

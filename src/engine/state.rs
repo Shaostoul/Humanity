@@ -712,6 +712,8 @@ pub(crate) struct EngineState {
     /// The guard gun the person is at the controls of, and their own eye while the picture is its camera's.
     pub(crate) at_gun: Option<crate::engine::attack_guns::AtGun>,
     pub(crate) own_eye: Option<Box<crate::renderer::camera::Camera>>,
+    /// What a server's attack has been told of this person (engine/attack_events.rs).
+    pub(crate) attack_said: crate::engine::attack_events::Said,
     pub(crate) klaxon_s: f32,
     /// How the hits of this moment feel (engine/hit_feel.rs), and their sounds, each with how near it is.
     pub(crate) hit_feel: humanity_systems::hit_feel::Feel,
@@ -810,6 +812,10 @@ pub(crate) struct EngineState {
     /// are the storey floors the shaft spans (`ship::lifts::lifts`): anyone at any landing calls the
     /// car, and while riding Space goes up a stop and Shift down (`footing::elevator_tick`).
     pub(crate) elevator_state: crate::engine::footing::ElevatorCars,
+    /// The trams' clock and what they are drawn with (engine/trams.rs).
+    pub(crate) trams: crate::engine::trams::Trams,
+    /// A rig draws what a closed room hides (engine/closed_rooms.rs).
+    pub(crate) closed_rooms_off: bool,
     /// Cached unit-box mesh + material for the moving elevator CAR slab (v0.590), scaled + posed
     /// per elevator per frame so the moving floor never leaks a mesh.
     pub(crate) elevator_car_mesh: Option<usize>,
