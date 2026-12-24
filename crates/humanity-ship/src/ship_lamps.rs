@@ -349,7 +349,8 @@ mod tests {
         for line in [
             "let cos_down = -dot(to_eye, key_light_dir(p));",
             "let seen = clamp((cos_down - cos_beam) / max(0.2 * (1.0 - cos_beam), 1.0e-6), 0.0, 1.0);",
-            "return camera.sun_color.rgb * camera.sun_direction.w * (gain * seen);",
+            "let own = key_light(p);",
+            "return own.rgb * own.w * (gain * seen);",
         ] {
             assert!(body.contains(line), "ship_strip no longer has: {line}");
         }

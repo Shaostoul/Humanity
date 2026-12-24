@@ -20,6 +20,9 @@ const J = require("../lib/copresence-judge.js");
 
 const REPO = path.resolve(__dirname, "..", "..");
 const RING = require("./fixtures/door-points-r0-32-0.json");
+// The homes in the order the relay hands them out, which is the report's; the parks and commons after them are nobody's.
+const HOMES = RING.places.filter((p) => /^plot:r\d+-\d+-\d+$/.test(p.id)).map((p) => p.id);
+const [FIRST, SECOND] = HOMES;
 const TREE = CS.readTree(REPO);
 /** The rig's own line: 6 m in front of the camera, 4 m each way, at walking pace; the walk it is judged
  *  on in one recording. */
@@ -83,7 +86,7 @@ test("the walk: a clear stage on the open ground of the game's own plot", () => 
   const near = nearestWall(cam, plan, RING);
   assert.ok(clear >= CS.STAGE_CLEAR_M && near >= CS.STAGE_CLEAR_M - 1e-6, `everything on it is ${near.toFixed(2)} m from a wall, at least ${CS.STAGE_CLEAR_M}`);
   // The walker comes from the middle of the next home plot, on a line the walk cannot be mistaken for.
-  assert.ok(J.approachClear(CS.plotMiddle(place("plot:p2")), plan), "its way in never runs along the line");
+  assert.ok(J.approachClear(CS.plotMiddle(place(SECOND)), plan), "its way in never runs along the line");
   // The rig stands the camera there with one `cam` from the arrival, which the relay must let through.
   assert.ok(across(cam, own.door) < ALLOWANCE_M, `${across(cam, own.door).toFixed(1)} m from the arrival, under the relay's ${ALLOWANCE_M.toFixed(1)}`);
 });
@@ -91,7 +94,7 @@ test("the walk: a clear stage on the open ground of the game's own plot", () => 
 // One thing in the way at a time. Seen red 2026-12-23: with `legClear` skipping the furniture, "a bench
 // along the line moves the stage"; skipping the walls, "a wall across the stage moves it".
 test("the walk: what stands on the stage moves it, and a plot with no room left is refused", () => {
-  const plan = (report, home = TREE.home) => CS.homeStage(report, home, { ...LINE, from: CS.plotMiddle(place("plot:p2")) });
+  const plan = (report, home = TREE.home) => CS.homeStage(report, home, { ...LINE, from: CS.plotMiddle(place(SECOND)) });
   const was = plan(RING);
   const [x, , z] = was.plan.center;
   const wall = plan(walled(RING, [[x, z - 1, x, z + 1]]));
@@ -122,7 +125,7 @@ test("the walk: a spot named by hand is judged, not trusted", () => {
 // ── The meeting ──────────────────────────────────────────────────────────────
 
 // Both join orders: the game holds the first home plot, or the second.
-for (const [order, game, walker] of [["game-first", "plot:p1", "plot:p2"], ["walker-first", "plot:p2", "plot:p1"]]) {
+for (const [order, game, walker] of [["game-first", FIRST, SECOND], ["walker-first", SECOND, FIRST]]) {
   test(`${order}: both can walk to a clear stage in one shared place, and every later leg has its place`, () => {
     const report = seenFrom(game);
     const t = CS.preflight(report, TREE, { ...LINE, viewM: FAR_M, plots: true });
@@ -177,7 +180,7 @@ for (const [order, game, walker] of [["game-first", "plot:p1", "plot:p2"], ["wal
 test("the meeting: a spoiled square is not met in, and a ship with no way there is refused", () => {
   const meet = (report, extra = {}) => {
     const on = CS.furnished(report, TREE);
-    return CS.meetingStage(report, on, { gameDoor: place("plot:p1").door, walkerDoor: place("plot:p2").door, ...LINE, ...extra });
+    return CS.meetingStage(report, on, { gameDoor: place(FIRST).door, walkerDoor: place(SECOND).door, ...LINE, ...extra });
   };
   const was = meet(RING);
   // Walls every metre across the place met in: another place, or another spot, never through them.
@@ -186,7 +189,7 @@ test("the meeting: a spoiled square is not met in, and a ship with no way there 
   const spoiled = meet(walled(RING, fence));
   assert.ok(spoiled.error || spoiled.place.id !== z.id, `the meeting left ${z.id}, which is walled up: ${spoiled.place && spoiled.place.id}`);
   // The walker shut in its home.
-  const shut = meet(walled(RING, boxed(place("plot:p2").door, 1)));
+  const shut = meet(walled(RING, boxed(place(SECOND).door, 1)));
   assert.match(shut.error, /the walker cannot walk out of its home/, "no way out of the second home: no meeting, said at once");
   assert.match(meet({ ...RING, doors: [] }).error, /./, "no doors: no meeting");
   // Named by hand: nowhere, and in the wall.
@@ -237,7 +240,7 @@ test("the crew in view: only those whose every place of work the relay tells of"
 
 test("the far place: clear, in view, and somewhere a walk can go", () => {
   const on = CS.furnished(RING, TREE);
-  const door = place("plot:p1").door;
+  const door = place(FIRST).door;
   const watchers = [[112, 1.7, 1], [120, 1.7, 1]];
   const far = CS.farStage(RING, on, { from: door, watchers, viewM: FAR_M, walkFrom: [door] });
   assert.ok(Array.isArray(far));
@@ -264,17 +267,17 @@ test("the ring: the deck is the floor the homes open onto, not the lowest one", 
   assert.ok(RING.places.some((p) => p.id.startsWith("zone:") && Number(p.min[1]) < -10), "there are shared places under it");
   assert.ok(J.farPlacesAlong(RING).every((p) => p[1] === CS.EYE_M), "no far place is down there");
   // Standing on the deck over a pod is standing in the home, not in the pod.
-  const mid = CS.plotMiddle(place("plot:p1"));
-  assert.equal(J.placeAt(RING, mid).id, "plot:p1");
+  const mid = CS.plotMiddle(place(FIRST));
+  assert.equal(J.placeAt(RING, mid).id, FIRST);
   const under = J.placeAt(RING, [mid[0], -18 + CS.EYE_M, mid[2]]);
-  assert.ok(!under || under.id !== "plot:p1", "nor is the pod under it the home");
+  assert.ok(!under || under.id !== FIRST, "nor is the pod under it the home");
 });
 
 // The first two homes the relay hands out, one with a neighbour on each side, and the farthest.
 test("the ring: from a home a body fits all the way to the square", () => {
   const walls = J.groundWalls(RING);
   const to = [116, 1.7, 7];
-  for (const p of ["p1", "p2", "p7", "p12"].map((id) => place(`plot:${id}`))) {
+  for (const p of [FIRST, SECOND, HOMES[6], HOMES[HOMES.length - 1]].map((id) => place(id))) {
     const r = J.doorRoute(RING, p.door, to);
     assert.equal(r.error, null, p.id);
     const all = [p.door, ...r.waypoints];
@@ -282,7 +285,7 @@ test("the ring: from a home a body fits all the way to the square", () => {
     assert.ok(J.bodyFits(all, walls), `from ${p.id} a body fits all the way`);
   }
   // The straight way out of the front door, which the rig took before: it scrapes the jamb.
-  const own = place("plot:p1");
+  const own = place(FIRST);
   const door = RING.doors.find((d) => d.from === own.id || d.to === own.id);
   const step = door.from === own.id ? door.steps[0] : door.steps[1];
   assert.equal(J.bodyFits([own.door, step], walls), false, "straight at the corridor is no way out");
@@ -292,11 +295,11 @@ test("the ring: from a home a body fits all the way to the square", () => {
 
 test("the guest: from the Commons, a far place the walker at home still sees", () => {
   const on = CS.furnished(RING, TREE);
-  const mid = CS.plotMiddle(place("plot:p1"));
+  const mid = CS.plotMiddle(place(FIRST));
   const watchers = [mid, [mid[0], mid[1], mid[2] + 2 * LINE.radius]];
   const commons = RING.places.find((p) => p.purpose === "commons");
   // Where the ship stands a guest (the arrival is the ship's own; anywhere clear in the Commons serves here).
-  const stands = CS.crewStage(RING, on, CS.crewSites(RING, TREE.crew, TREE.shared), { place: commons, from: place("plot:p1").door }).cam;
+  const stands = CS.crewStage(RING, on, CS.crewSites(RING, TREE.crew, TREE.shared), { place: commons, from: place(FIRST).door }).cam;
   const far = CS.farStage(RING, on, { from: stands, watchers, viewM: FAR_M, walkFrom: [stands] });
   assert.ok(far && watchers.every((w) => across(w, far) <= FAR_M + 1e-9), `${far} is in view of the walker at home`);
   assert.ok(across(far, stands) > 100, "more than 100 m from where the guest stands");
