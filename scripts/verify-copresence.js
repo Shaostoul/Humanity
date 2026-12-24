@@ -1222,8 +1222,8 @@ const PLOTS_WALKER_SEED = "verify-copresence-plots-walker";
 // after them all, a guest.
 const GUEST_SECOND_NAME = "TestBotPlotsTwo";
 const GUEST_SECOND_SEED = "verify-copresence-plots-walker-two";
-// THE REST OF THE SHIP, for the guest order (the twelve plots along First Street, 2026-10-04):
-// households of second-player.js, one after another, each taking the next free plot and stepping
+// THE REST OF THE SHIP, for the guest order (54 homes since 2026-12-23):
+// households of second-player.js, FILL_AT_ONCE at a time, each taking the next free plot and stepping
 // out again (a plot once given is held whether or not its holder stands in the world), until one
 // is given none. Each comes from an address of its own (`--forwarded-for`, FILL_NET.<n>): the
 // relay signs up at most five new accounts an hour from one address (src/relay/handlers/
@@ -1233,7 +1233,8 @@ const GUEST_SECOND_SEED = "verify-copresence-plots-walker-two";
 const FILL_NAME = "TestBotPlotsFill"; // the TestBot prefix keeps them off the member list
 const FILL_SEED = "verify-copresence-plots-fill";
 const FILL_NET = "10.77.0";
-const FILL_MAX = 60;
+const FILL_AT_ONCE = 8;
+const FILL_MAX = 200;
 // How long the guest leg's dropped connection stays down, seconds: long enough for the rig to
 // walk the camera into the home that came back, far inside the relay's 90 s grace (its entity is
 // alive when the game joins again, so the welcome says rejoin). The relay sees the old socket
@@ -2324,20 +2325,19 @@ async function runPlotsOnce(order, runStamp, cleanups) {
   const camOf = (p) => (p && p.camera_end ? p.camera_end.pos : null);
 
   /** THE GUEST (the increment 2 review, finding 2). Two scripted players take the
-   *  first two plots and stay, walking at home; households take the rest, one after
-   *  another, until one is given none (the twelve plots along First Street,
-   *  2026-10-04); the game comes in after them all, a guest. Recorded under
+   *  first two plots and stay, walking at home; households take the rest, FILL_AT_ONCE
+   *  at a time, until one is given none; the game comes in after them all, a guest. Recorded under
    *  manifest.guest and judged by judgeGuest. */
   const guestRun = async () => {
     const A = await startHomeWalker({ name: PLOTS_WALKER_NAME, seed: PLOTS_WALKER_SEED });
     const B = await startHomeWalker({ name: GUEST_SECOND_NAME, seed: GUEST_SECOND_SEED });
     const fill = [];
     let full = null;
-    for (let k = 1; !full; k++) {
+    for (let k = 1; !full; k += FILL_AT_ONCE) {
       if (k > FILL_MAX) throw new Error(`the ship never filled: ${FILL_MAX} households each got a plot`);
-      const h = await holdOnePlot(k);
-      if (h.plot === null) full = h;
-      else fill.push(h);
+      const came = await Promise.all(Array.from({ length: FILL_AT_ONCE }, (_, i) => holdOnePlot(k + i)));
+      fill.push(...came.filter((h) => h.plot !== null));
+      full = came.find((h) => h.plot === null) || null;
     }
     // Their last lines (a walker seeing them leave) settle before the game's join is looked for.
     await sleep(1500);

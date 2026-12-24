@@ -38,7 +38,7 @@ fn light_type<'a>(types: &'a [Lamp], id: &str) -> &'a Lamp {
 fn a_home_pays_for_its_own_lamps_and_nobody_else_s() {
     let types = light_types();
     let watts_of = |id: &str| light_type(&types, id).watts;
-    let s = ShipStructure::load_and_assemble_shipped(&data_dir(), Some("p1")).expect("the shipped ship assembles");
+    let s = ShipStructure::load_and_assemble_shipped(&data_dir(), Some("r0-32-0")).expect("the shipped ship assembles");
     let of = |i: usize| -> f32 { s.zones[i].body.lights.iter().filter(|l| l.on).map(|l| watts_of(&l.type_id)).sum() };
     let home = s.zone_index(HOME_ZONE_ID).expect("the home");
     let pod = s.home_pod_index().expect("the home's pod");

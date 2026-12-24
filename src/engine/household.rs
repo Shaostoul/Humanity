@@ -61,6 +61,7 @@ use crate::net::dm_store::DmStore;
 use crate::net::household::{self as hh, Arrival, GivenPermit, GivenState, HeldPermit, Kept, PermitPut, Verdict};
 use crate::net::put_answers::{Answer, ANSWER_WAIT};
 use crate::relay::storage::plot_owner_id;
+use humanity_ship::home_cells::address_words;
 use humanity_core::build_permission::{Permit, Why, PERMIT_MAX_DAYS};
 
 /// Seconds in a day.
@@ -288,7 +289,7 @@ pub fn ingest(gs: &mut GuiState, inner: &DmInner) -> bool {
             let name = crate::engine::dm::dm_display_name(gs, &h.from);
             gs.shell.pending_notices.push(i18n::tf(
                 "household.came",
-                &[("name", &name), ("plot", &h.permit.plot), ("date", &hh::date_words(h.permit.expiry))],
+                &[("name", &name), ("plot", &address_words(&h.permit.plot)), ("date", &hh::date_words(h.permit.expiry))],
             ));
             // Ask the server about it at once when in the shared world (plan 3.4, lane 2A's checks).
             gs.homes.household.next_check_at = 0.0;
@@ -397,7 +398,7 @@ fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(
         self_copy: ours,
         at: std::time::Instant::now(),
     });
-    gs.homes.household.line = i18n::tf("household.sending_line", &[("name", &name), ("plot", &plot), ("date", &hh::date_words(expiry))]);
+    gs.homes.household.line = i18n::tf("household.sending_line", &[("name", &name), ("plot", &address_words(&plot)), ("date", &hh::date_words(expiry))]);
     Ok(())
 }
 
@@ -424,7 +425,7 @@ pub fn renew(gs: &mut GuiState, peer: &str) -> Result<(), String> {
     };
     if let Some(mine) = gs.homes.household.my_plot.as_deref() {
         if row.plot != mine {
-            return Err(i18n::tf("household.renew_old_plot", &[("name", &name), ("plot", &row.plot), ("mine", &mine)]));
+            return Err(i18n::tf("household.renew_old_plot", &[("name", &name), ("plot", &address_words(&row.plot)), ("mine", &address_words(mine))]));
         }
     }
     let days = length_days(&row);
@@ -455,7 +456,7 @@ pub fn on_answer(gs: &mut GuiState, answer: &Answer) -> bool {
             if let Some(client) = gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) {
                 client.send(&put.self_copy.to_string());
             }
-            gs.homes.household.line = i18n::tf("household.given_line", &[("name", &name), ("plot", &put.plot), ("date", &hh::date_words(put.expiry))]);
+            gs.homes.household.line = i18n::tf("household.given_line", &[("name", &name), ("plot", &address_words(&put.plot)), ("date", &hh::date_words(put.expiry))]);
             let older = take_back_rows(gs, &put.peer, |g| g.serial == put.serial || g.plot != put.plot);
             if !older.is_empty() {
                 tell_my_devices(gs, &older);
@@ -928,16 +929,16 @@ pub(crate) fn refused_by_server(gs: &mut GuiState, key: hh::PermitKey, why: Why,
     }
 }
 
-/// The notice when a permit that worked stops working: "Your household permit for plot p1 no
+/// The notice when a permit that worked stops working: "Your household permit for plot 1 Street 17 no
 /// longer works: Ada took it back."
 fn no_longer_works(gs: &GuiState, key: &hh::PermitKey, why: Why) -> String {
     use humanity_systems::construction::shared::{why_words, Action, Reason};
     let name = crate::engine::dm::dm_display_name(gs, &key.from);
     match why {
-        Why::PermitNotFromHolder => i18n::tf("household.stopped_not_holder", &[("plot", &key.plot), ("name", &name)]),
-        Why::PermitWithdrawn => i18n::tf("household.stopped_withdrawn", &[("plot", &key.plot), ("name", &name)]),
-        Why::PermitExpired => i18n::tf("household.stopped_ran_out", &[("plot", &key.plot)]),
-        w => i18n::tf("household.stopped_other", &[("plot", &key.plot), ("why", &why_words(Action::Build, Reason::NotAllowed, Some(w)))]),
+        Why::PermitNotFromHolder => i18n::tf("household.stopped_not_holder", &[("plot", &address_words(&key.plot)), ("name", &name)]),
+        Why::PermitWithdrawn => i18n::tf("household.stopped_withdrawn", &[("plot", &address_words(&key.plot)), ("name", &name)]),
+        Why::PermitExpired => i18n::tf("household.stopped_ran_out", &[("plot", &address_words(&key.plot))]),
+        w => i18n::tf("household.stopped_other", &[("plot", &address_words(&key.plot)), ("why", &why_words(Action::Build, Reason::NotAllowed, Some(w)))]),
     }
 }
 

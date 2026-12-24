@@ -92,7 +92,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 pub(crate) enum Gate {
     /// The player's own piece, kept in their home and their save, as every build was before.
     Private,
-    /// Kept by the server in this frame (`plot:p1`, `zone:commons`): sent, and drawn only when the
+    /// Kept by the server in this frame (`plot:r0-32-0`, `zone:commons`): sent, and drawn only when the
     /// relay says it is kept.
     Shared(String),
     /// Not built, and nothing spent: the words that follow "Placing Wood Wall: " under the

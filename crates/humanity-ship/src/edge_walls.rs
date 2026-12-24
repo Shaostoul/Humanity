@@ -39,8 +39,9 @@ const PIECE_M: f64 = 4.0;
 /// Two places this near one another, or this near in height, meet, metres.
 const MEET_M: f64 = 0.05;
 
-/// The level places of the ring `ship` (`ring_plots::world_ship`) stands on, and the verges between them.
-/// What stands under the deck (the home pods) is none of them.
+/// The level places of the ring `ship` (`ring_plots::world_ship`) stands on, and the verges between them: of
+/// the homes, those that stand as themselves (`ShipStructure::standing_plots`), since a copy lies on the
+/// curved deck. What stands under the deck (the home pods) is none of them.
 pub fn flats(ship: &ShipStructure) -> Vec<Flat> {
     let mut out: Vec<Flat> = Vec::new();
     let mut add = |f: Flat| {
@@ -52,7 +53,7 @@ pub fn flats(ship: &ShipStructure) -> Vec<Flat> {
         let (x, y, z) = (f64::from(o.0), f64::from(o.1), f64::from(o.2));
         Flat { x: [x, x + f64::from(along)], z: [z, z + f64::from(round)], y, verge: false }
     };
-    for p in &ship.plots {
+    for p in ship.standing_plots() {
         add(flat(p.origin, p.size.0, p.size.2));
     }
     let verge = f64::from(VERGE_M);

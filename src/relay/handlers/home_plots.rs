@@ -201,7 +201,7 @@ pub async fn handle_game_admin(state: &Arc<RelayState>, my_key: &str, kind: &str
 
 /// Admin gives back a plot on the ship (increment 1b): the in-app control for the plot table
 /// (Server Settings > ADMIN > Homes on the ship, src/gui/pages/game_admin.rs; GUI-first,
-/// CLAUDE.md). `target` is either the id of a plot of this ship ("p1") or the public key of
+/// CLAUDE.md). `target` is either the id of a plot of this ship ("r0-32-0") or the public key of
 /// the player who holds one, as for a game ban. A plot id is what an admin can still name
 /// when the holder's key is gone from every list (the third review: an erased account, whose
 /// plot nothing in the app could free). The next player who joins without a plot claims it.

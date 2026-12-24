@@ -19,7 +19,7 @@
 /// as the core does; tests/det_math_lint.rs refuses the std methods in this crate's non-test code.
 pub(crate) use humanity_core::det_math;
 pub mod assembly;
-/// Where a piece built in the shared world is kept: a plot (`plot:p3`) or a shared space
+/// Where a piece built in the shared world is kept: a plot (`plot:r0-28-0`) or a shared space
 /// (`zone:commons`), and what lies inside one (increment 5 of
 /// docs/design/ship-homes-and-logistics.md).
 pub mod build_frames;
@@ -46,6 +46,7 @@ pub mod gardens;
 /// A home's outside as its plot finishes it: the roof coverings and the frames round its doors and
 /// windows.
 pub mod greenhouse;
+pub mod home_cells;
 pub mod home_exterior;
 /// A hedge or a dry-stone wall on a plot's edges, in place of its design's boards.
 pub mod home_fence;

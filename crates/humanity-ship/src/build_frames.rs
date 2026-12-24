@@ -41,7 +41,7 @@ use humanity_core::ecs::components::world_aabb;
 use glam::Vec3;
 use serde::Serialize;
 
-/// The start of a plot's frame id: `plot:p3`.
+/// The start of a plot's frame id: `plot:r0-28-0`.
 pub const PLOT_PREFIX: &str = "plot:";
 /// The start of a shared space's frame id: `zone:commons`.
 pub const ZONE_PREFIX: &str = "zone:";
@@ -91,7 +91,7 @@ pub enum FrameKind {
     Zone,
 }
 
-/// The kind and the place id of a frame id (`"plot:p3"` is a plot `p3`), or None for anything
+/// The kind and the place id of a frame id (`"plot:p3"` is a plot `r0-28-0`), or None for anything
 /// that is not a frame of the ship: a planet site (`site:`), an empty id after the prefix, or a
 /// string with no known prefix. The relay refuses such a frame as `bad_frame` before looking it
 /// up.
@@ -106,7 +106,7 @@ pub fn parse_frame_id(id: &str) -> Option<(FrameKind, &str)> {
     (!place.is_empty()).then_some((kind, place))
 }
 
-/// The frame id of plot `plot_id`: `plot:p3`.
+/// The frame id of plot `plot_id`: `plot:r0-28-0`.
 pub fn plot_frame_id(plot_id: &str) -> String {
     format!("{PLOT_PREFIX}{plot_id}")
 }
@@ -130,12 +130,12 @@ pub struct BuildFrame {
 }
 
 impl BuildFrame {
-    /// The place's own id, without the prefix: `p3` for `plot:p3`.
+    /// The place's own id, without the prefix: `r0-28-0` for `plot:r0-28-0`.
     pub fn place_id(&self) -> &str {
         parse_frame_id(&self.id).map_or("", |(_, place)| place)
     }
 
-    /// The plot's id when this frame is a plot (`p3`), else None.
+    /// The plot's id when this frame is a plot (`r0-28-0`), else None.
     pub fn plot_id(&self) -> Option<&str> {
         (self.kind == FrameKind::Plot).then(|| self.place_id())
     }
@@ -237,23 +237,23 @@ mod tests {
     }
 
     /// A FIGURE ABOVE A PLOT'S TOP IS NOT ON IT (ship homes increment 7): a frame holds a point
-    /// over its floor plan only from a metre under its floor up to its top. Over p1, a 6 m
+    /// over its floor plan only from a metre under its floor up to its top. Over r0-32-0, a 6 m
     /// homestead plot on the ring at the world's origin (21 x 34 m, 2026-12-18), a point at 6.5 m
-    /// is on no frame, one at 5.9 m (a person jumping on a roof) and one at its floor are p1's;
+    /// is on no frame, one at 5.9 m (a person jumping on a roof) and one at its floor are r0-32-0's;
     /// 1.5 m under a floor is on none. Every point inside the boxes keeps its answer.
     ///
     /// Seen red 2026-10-20 with the rule before storeys (across the floor only): "a point 6.5 m
-    /// over p1 is on Some(\"plot:p1\")".
+    /// over p1 is on Some(\"plot:r0-32-0\")".
     #[test]
     fn a_figure_above_a_plots_top_is_not_on_it() {
         let frames = BuildFrames::of_ship(&ShipStructure::ship_for_relay(&data_dir()).unwrap());
         let at = |x: f32, y: f32, z: f32| frames.frame_at(Vec3::new(x, y, z)).map(|f| f.id.clone());
-        assert_eq!(frames.get("plot:p1").unwrap().size.y, 6.0, "p1's box is 6 m tall");
+        assert_eq!(frames.get("plot:r0-32-0").unwrap().size.y, 6.0, "r0-32-0's box is 6 m tall");
         let v = at(10.0, 6.5, 17.0);
-        assert_eq!(v, None, "a point 6.5 m over p1 is on {v:?}");
-        assert_eq!(at(10.0, 5.9, 17.0).as_deref(), Some("plot:p1"), "jumping on a roof of p1");
-        assert_eq!(at(10.0, 6.0, 17.0).as_deref(), Some("plot:p1"), "its top is its own");
-        assert_eq!(at(10.0, 0.0, 17.0).as_deref(), Some("plot:p1"), "its floor");
+        assert_eq!(v, None, "a point 6.5 m over r0-32-0 is on {v:?}");
+        assert_eq!(at(10.0, 5.9, 17.0).as_deref(), Some("plot:r0-32-0"), "jumping on a roof of r0-32-0");
+        assert_eq!(at(10.0, 6.0, 17.0).as_deref(), Some("plot:r0-32-0"), "its top is its own");
+        assert_eq!(at(10.0, 0.0, 17.0).as_deref(), Some("plot:r0-32-0"), "its floor");
         assert_eq!(at(10.0, -1.5, 17.0), None, "under its floor");
         assert!(box_holds(Vec3::ZERO, Vec3::new(21.0, 6.0, 34.0), Vec3::new(21.0, 6.0, 34.0)), "the box's far corner is inside it");
     }

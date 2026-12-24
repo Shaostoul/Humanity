@@ -102,10 +102,10 @@ test("a level's walls are those standing in its storey, body by body", () => {
 
 // Seen red 2026-12-18 with every body drawn at every level at its nearest storey (`wallsAt` before
 // `bodyOnLevel`): "the home pod's walls are drawn on the ground".
-test("the home pods are on Basement 1 and on no other level, and no house is on Basement 1", () => {
-  const pod = plan.bodies.find((b) => b.id === "pod-p1");
-  assert.ok(pod, "the plan has p1's home pod");
-  const podRooms = plan.rooms.filter((r) => String(r.id).startsWith("pod-p1:"));
+test("the home pod is on Basement 1 and on no other level, and no house is on Basement 1", () => {
+  const pod = plan.bodies.find((b) => b.id === "pod-r0-32-0");
+  assert.ok(pod, "the plan has r0-32-0's home pod");
+  const podRooms = plan.rooms.filter((r) => String(r.id).startsWith("pod-r0-32-0:"));
   // One open room round the lift's shaft (its areas are the HUD's, not walled rooms), the shaft, and
   // the refuge (2026-12-22).
   assert.deepStrictEqual(podRooms.map((r) => r.name).sort(), ["Home pod", "Lift", "Refuge"], `the pod's rooms: ${podRooms.map((r) => r.id)}`);

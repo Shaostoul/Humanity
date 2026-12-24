@@ -46,11 +46,11 @@ fn app(seed: &[u8], me: &str, tag: &str) -> (GuiState, Receiver<String>) {
     (gs, sent)
 }
 
-/// [`app`] in this server's shared world on plot p2.
+/// [`app`] in this server's shared world on plot r0-30-0.
 fn on_p2(seed: &[u8], me: &str, tag: &str) -> (GuiState, Receiver<String>) {
     let (mut gs, sent) = app(seed, me, tag);
     gs.world_people.copresence_active = true;
-    gs.homes.household.my_plot = Some("p2".into());
+    gs.homes.household.my_plot = Some("r0-30-0".into());
     gs.homes.household.welcomed = true;
     (gs, sent)
 }
@@ -130,8 +130,8 @@ fn serial(n: u32) -> String {
 const DAY: u64 = 86_400;
 
 /// The card in every state of section 3.9 at once: me (a made-up key) in the shared world on
-/// p2, friends whose permits stand each way, and permits held each way. Also the snapshot's.
-/// Returns the end dates the words are checked against: (Bo's, Hal's, Ada's p1, Cal's p8).
+/// r0-30-0, friends whose permits stand each way, and permits held each way. Also the snapshot's.
+/// Returns the end dates the words are checked against: (Bo's, Hal's, Ada's r0-32-0, Cal's r0-20-0).
 pub(crate) fn every_row(gs: &mut GuiState) -> (u64, u64, u64, u64) {
     let now = now_s();
     let (bo, hal, ada, cal) = (now + 29 * DAY - 3_600, now - 2 * DAY, now + 29 * DAY - 3_600, now - DAY);
@@ -153,13 +153,13 @@ pub(crate) fn every_row(gs: &mut GuiState) -> (u64, u64, u64, u64) {
     friend(gs, "k-kim", "Kim", false);
     named(gs, "k-ned", "Ned");
     // Bo: the server took it, given a day ago for 30 days.
-    gave(gs, "k-bo", "p2", &serial(1), now - DAY, bo, GivenState::Taken);
+    gave(gs, "k-bo", "r0-30-0", &serial(1), now - DAY, bo, GivenState::Taken);
     // Cy: on its way this run.
-    gave(gs, "k-cy", "p2", &serial(2), now, now + 30 * DAY, GivenState::OnItsWay { reference: "r-cy".into() });
+    gave(gs, "k-cy", "r0-30-0", &serial(2), now, now + 30 * DAY, GivenState::OnItsWay { reference: "r-cy".into() });
     gs.homes.household.on_their_way.push(PermitPut {
         reference: "r-cy".into(),
         peer: "k-cy".into(),
-        plot: "p2".into(),
+        plot: "r0-30-0".into(),
         serial: serial(2),
         expiry: now + 30 * DAY,
         days: 30,
@@ -167,24 +167,24 @@ pub(crate) fn every_row(gs: &mut GuiState) -> (u64, u64, u64, u64) {
         at: std::time::Instant::now(),
     });
     // Di: no answer came.
-    gave(gs, "k-di", "p2", &serial(3), now, now + 30 * DAY, GivenState::Unconfirmed);
+    gave(gs, "k-di", "r0-30-0", &serial(3), now, now + 30 * DAY, GivenState::Unconfirmed);
     // Ed, Fay, Gil: the server did not take it, for each reason.
     for (n, key, reason) in [(4, "k-ed", "reach"), (5, "k-fay", "rate"), (6, "k-gil", "too_large")] {
-        gave(gs, key, "p2", &serial(n), now, now + 30 * DAY, GivenState::Refused { reason: reason.into() });
+        gave(gs, key, "r0-30-0", &serial(n), now, now + 30 * DAY, GivenState::Refused { reason: reason.into() });
     }
     // Hal: it ran out.
-    gave(gs, "k-hal", "p2", &serial(7), now - 9 * DAY, hal, GivenState::Taken);
+    gave(gs, "k-hal", "r0-30-0", &serial(7), now - 9 * DAY, hal, GivenState::Taken);
     // Ivy: taken back, the server has not confirmed it yet.
-    gave(gs, "k-ivy", "p2", &serial(8), now - DAY, now + 6 * DAY, GivenState::Taken);
+    gave(gs, "k-ivy", "r0-30-0", &serial(8), now - DAY, now + 6 * DAY, GivenState::Taken);
     store(gs).take_back_permits("k-ivy", |_| false);
     // Jo: taken back and confirmed.
-    gave(gs, "k-jo", "p2", &serial(9), now - DAY, now + 6 * DAY, GivenState::Taken);
+    gave(gs, "k-jo", "r0-30-0", &serial(9), now - DAY, now + 6 * DAY, GivenState::Taken);
     store(gs).take_back_permits("k-jo", |_| false);
     store(gs).withdrawal_confirmed(&serial(9));
-    // Max: a permit for p3, a plot that is no longer mine here.
-    gave(gs, "k-max", "p3", &serial(10), now - DAY, now + 20 * DAY, GivenState::Taken);
+    // Max: a permit for r0-28-0, a plot that is no longer mine here.
+    gave(gs, "k-max", "r0-28-0", &serial(10), now - DAY, now + 20 * DAY, GivenState::Taken);
     // Ned: blocked, which took back his permit.
-    gave(gs, "k-ned", "p2", &serial(11), now - DAY, now + 20 * DAY, GivenState::Taken);
+    gave(gs, "k-ned", "r0-30-0", &serial(11), now - DAY, now + 20 * DAY, GivenState::Taken);
     store(gs).take_back_permits("k-ned", |_| false);
     gs.chat.block_list.as_mut().expect("a block list").block("k-ned", now);
 
@@ -192,15 +192,15 @@ pub(crate) fn every_row(gs: &mut GuiState) -> (u64, u64, u64, u64) {
     for (key, name) in [("k-ada", "Ada"), ("k-ben", "Ben"), ("k-cal", "Cal")] {
         named(gs, key, name);
     }
-    held(gs, "k-ada", "p1", ada, Some(Verdict::Works));
-    held(gs, "k-ada", "p3", ada, Some(Verdict::Checking));
-    held(gs, "k-ben", "p4", ada, Some(Verdict::Refused(Why::PermitNotFromHolder)));
-    held(gs, "k-ben", "p5", ada, Some(Verdict::Refused(Why::PermitBad)));
-    held(gs, "k-ben", "p6", ada, Some(Verdict::Refused(Why::PermitTooLong)));
-    held(gs, "k-cal", "p7", ada, Some(Verdict::Refused(Why::PermitWithdrawn)));
-    held(gs, "k-cal", "p8", cal, Some(Verdict::Works));
+    held(gs, "k-ada", "r0-32-0", ada, Some(Verdict::Works));
+    held(gs, "k-ada", "r0-28-0", ada, Some(Verdict::Checking));
+    held(gs, "k-ben", "r0-38-0", ada, Some(Verdict::Refused(Why::PermitNotFromHolder)));
+    held(gs, "k-ben", "r0-24-0", ada, Some(Verdict::Refused(Why::PermitBad)));
+    held(gs, "k-ben", "r0-40-0", ada, Some(Verdict::Refused(Why::PermitTooLong)));
+    held(gs, "k-cal", "r0-22-0", ada, Some(Verdict::Refused(Why::PermitWithdrawn)));
+    held(gs, "k-cal", "r0-20-0", cal, Some(Verdict::Works));
     held(gs, "k-cal", "p99", ada, Some(Verdict::Works));
-    gs.build.ship_structure = Some(ship(&["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p12"]));
+    gs.build.ship_structure = Some(ship(&["r0-32-0", "r0-30-0", "r0-28-0", "r0-38-0", "r0-24-0", "r0-40-0", "r0-22-0", "r0-20-0", "r0-44-0", "r0-18-0", "r0-46-0", "r0-16-0"]));
     (bo, hal, ada, cal)
 }
 
@@ -302,7 +302,7 @@ fn real_friend(gs: &mut GuiState, seed: &[u8], key: &str, name: &str, me: &str) 
 // ── The tests ────────────────────────────────────────────────────────────────────────────────────
 
 /// THE CARD IN WORDS (plan 3.9 as amended by section 8): every row the card can show, each
-/// exactly as written there. In the shared world on p2: the intro (a permit can be taken back at
+/// exactly as written there. In the shared world on r0-30-0: the intro (a permit can be taken back at
 /// any time), "Your plot on this server: p2.", a permit that stands with Renew for its length and
 /// Take back, one on its way, one never answered (Give again), refused for each reason, one that
 /// ran out (Give a new one), one being taken back, one taken back, a friend not online this run,
@@ -323,7 +323,7 @@ fn the_household_card_in_words() {
     let want: Vec<String> = [
         "A household permit lets a friend build on your plot on this server, and walk into your home, until the date you choose. Permits are kept on your devices; the server checks each one when it is used. You can take a permit back at any time.".to_string(),
         "Your plot".into(),
-        "Your plot on this server: p2.".into(),
+        "Your plot on this server: 1 Street 16.".into(),
         format!("Can build on your plot until {} (29 days left).", date(bo)),
         "Renew for 30 days".into(),
         "Take back".into(),
@@ -342,16 +342,16 @@ fn the_household_card_in_words() {
         "30 days".into(),
         "90 days".into(),
         "Give a permit".into(),
-        "For plot p3, which is no longer yours here: it does not work any more.".into(),
+        "For plot 1 Street 15, which is no longer yours here: it does not work any more.".into(),
         "You blocked Ned: that takes back every permit you gave them, and none can be given until you unblock them. What Ned built stays; you can take it down.".into(),
         "Plots you may build on".into(),
-        format!("Ada's plot p1, until {} (29 days left).", date(ada)),
-        "The server says it works: plot p1's door opens for you, and you can build there and take down what you build.".into(),
+        format!("Ada's plot 1 Street 17, until {} (29 days left).", date(ada)),
+        "The server says it works: plot 1 Street 17's door opens for you, and you can build there and take down what you build.".into(),
         "Checking it with the server...".into(),
-        "It no longer works: Ben does not hold plot p4 any more.".into(),
+        "It no longer works: Ben does not hold plot 1 Street 20 any more.".into(),
         "It does not check out. Ask Ben for a new one.".into(),
         "Cal took this permit back.".into(),
-        "Cal's plot p8.".into(),
+        "Cal's plot 1 Street 11.".into(),
         format!("Ran out on {}. Ask Cal for a new one.", date(cal)),
         "Plot p99 is not on this ship any more.".into(),
     ]
@@ -441,7 +441,7 @@ fn no_security_words_on_the_card() {
     let asked = texts(&body_frame(&ctx, &theme, &mut gs));
     assert!(asked.iter().any(|t| t.starts_with("Give Lee a household permit")), "the give question is on the card");
     all.extend(asked);
-    with_draft(|d| d.confirm = Some(Confirm::TakeBack { key: "k-bo".into(), plot: "p2".into() }));
+    with_draft(|d| d.confirm = Some(Confirm::TakeBack { key: "k-bo".into(), plot: "r0-30-0".into() }));
     let asked = texts(&body_frame(&ctx, &theme, &mut gs));
     assert!(asked.iter().any(|t| t.starts_with("Take back Bo's household permit")), "the take-back question is on the card");
     all.extend(asked);
@@ -468,7 +468,7 @@ fn no_security_words_on_the_card() {
 }
 
 /// GIVE ASKS FIRST, AND THE QUESTION'S GIVE SENDS EXACTLY ONE PERMIT (plan 3.9, through the Home
-/// page as the app draws it). Ada is on p2 with her friend Bo. A click on "Give a permit" sends
+/// page as the app draws it). Ada is on r0-30-0 with her friend Bo. A click on "Give a permit" sends
 /// nothing and asks "Give Bo a household permit for your plot p2 until <30 days from now>? ..."
 /// (the default length from the data file); its Give sends exactly one `dm_put`, to Bo, and the
 /// row then says the permit is on its way. Nothing more goes on later frames.
@@ -491,7 +491,7 @@ fn give_asks_first_and_the_confirm_gives() {
     let now = now_s();
     let asked: Vec<String> = [now.saturating_sub(5), now + 5]
         .iter()
-        .map(|t| format!("Give Bo a household permit for your plot p2 until {}? Bo can build there and take down only what Bo builds. You can take down anything on your plot. You can take it back at any time.", hh::date_words(t + 30 * DAY)))
+        .map(|t| format!("Give Bo a household permit for your plot 1 Street 16 until {}? Bo can build there and take down only what Bo builds. You can take down anything on your plot. You can take it back at any time.", hh::date_words(t + 30 * DAY)))
         .collect();
     let drawn = texts(&out);
     assert!(asked.iter().any(|q| drawn.contains(q)), "the dated question is asked: {drawn:?}");
@@ -507,7 +507,7 @@ fn give_asks_first_and_the_confirm_gives() {
     tidy(&gs);
 }
 
-/// TAKE BACK ASKS FIRST (amendment A1). Ada gave Bo a permit for p2 that the server took. A click on
+/// TAKE BACK ASKS FIRST (amendment A1). Ada gave Bo a permit for r0-30-0 that the server took. A click on
 /// the row's Take back sends nothing and changes nothing; it asks "Take back Bo's household permit
 /// for plot p2? Bo can no longer build there or walk in. What Bo built stays; you can take it
 /// down.". Cancel closes the question, still sending nothing. Take back, then the question's Take
@@ -525,7 +525,7 @@ fn take_back_asks_first() {
     let (mut gs, sent) = on_p2(ada_seed.secret(), &ada, "take-back-asks");
     real_friend(&mut gs, bo_seed.secret(), &bo, "Bo", &ada);
     let now = now_s();
-    gave(&mut gs, &bo, "p2", SERIAL, now - DAY, now + 29 * DAY, GivenState::Taken);
+    gave(&mut gs, &bo, "r0-30-0", SERIAL, now - DAY, now + 29 * DAY, GivenState::Taken);
     let state = |gs: &GuiState| gs.chat.dm_store.as_ref().unwrap().permits_given()[0].state.clone();
     let question = "Take back Bo's household permit for plot p2? Bo can no longer build there or walk in. What Bo built stays; you can take it down.";
 
@@ -590,7 +590,7 @@ fn the_lengths_come_from_the_data_file() {
     card(&ctx, &mut gs, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
     let out = card(&ctx, &mut gs, Vec::new());
     let now = now_s();
-    let starts: Vec<String> = [now.saturating_sub(5), now + 5].iter().map(|t| format!("Give Lee a household permit for your plot p2 until {}?", hh::date_words(t + 14 * DAY))).collect();
+    let starts: Vec<String> = [now.saturating_sub(5), now + 5].iter().map(|t| format!("Give Lee a household permit for your plot 1 Street 16 until {}?", hh::date_words(t + 14 * DAY))).collect();
     assert!(
         texts(&out).iter().any(|t| starts.iter().any(|s| t.starts_with(s.as_str()))),
         "the question is about 14 days, the file's default: {:?}",
@@ -636,7 +636,7 @@ fn the_card_heads_the_home_page_with_or_without_a_design() {
 fn a_permit_for_my_own_plot_and_the_protected_setup_in_words() {
     let (ctx, theme) = ctx_and_theme();
     let (mut gs, _sent) = on_p2(&[234; 32], "me-key", "own-and-protected");
-    held(&mut gs, "k-ada", "p2", 4_000_000_000, None);
+    held(&mut gs, "k-ada", "r0-30-0", 4_000_000_000, None);
     named(&mut gs, "k-ada", "Ada");
     let out = body_frame(&ctx, &theme, &mut gs);
     let gone = missing(&out, &[t("household.your_own_plot").into()]);

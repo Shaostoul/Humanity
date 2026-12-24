@@ -36,6 +36,7 @@ use crate::gui::GuiState;
 use crate::net::household::{self as hh, Lengths, Verdict};
 use humanity_core::build_permission::Why;
 use humanity_core::i18n::{t, tf, tn};
+use humanity_ship::home_cells::address_words;
 
 // ── The words (data/i18n, `household.*`) ───────────────────────────────────────────────────────
 
@@ -63,12 +64,12 @@ fn left_words(expiry: u64, now_s: u64) -> String {
 /// The question asked before giving `name` a permit for `plot` running out at `expiry` (plan 3.9,
 /// amendment A1: the no-take-back sentence is gone).
 pub fn give_question(name: &str, plot: &str, expiry: u64) -> String {
-    tf("household.give_question", &[("name", &name), ("plot", &plot), ("date", &hh::date_words(expiry))])
+    tf("household.give_question", &[("name", &name), ("plot", &address_words(plot)), ("date", &hh::date_words(expiry))])
 }
 
 /// The question asked before taking back `name`'s permit for `plot` (amendment A1).
 pub fn take_back_question(name: &str, plot: &str) -> String {
-    tf("household.take_back_question", &[("name", &name), ("plot", &plot)])
+    tf("household.take_back_question", &[("name", &name), ("plot", &address_words(plot))])
 }
 
 // ── The page's own state ─────────────────────────────────────────────────────────────────────────
@@ -216,7 +217,7 @@ fn draw_your_plot(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, length
     let giving = in_world && my_plot.is_some() && !protected;
     match (&my_plot, in_world) {
         (Some(p), true) => {
-            ui.label(RichText::new(tf("household.your_plot_here", &[("plot", p)])).size(theme.font_size_small).color(theme.text_primary()));
+            ui.label(RichText::new(tf("household.your_plot_here", &[("plot", &address_words(p))])).size(theme.font_size_small).color(theme.text_primary()));
         }
         (None, true) if !state.homes.household.welcomed => say(ui, theme, t("household.joining"), theme.text_muted()),
         (None, true) => say(ui, theme, t("household.guest"), theme.text_muted()),
@@ -370,7 +371,7 @@ fn draw_friend(ui: &mut egui::Ui, theme: &Theme, row: &FriendRow, cx: &RowCx, da
         }
     }
     for (old, _) in &row.other_plots {
-        say(ui, theme, &tf("household.old_plot", &[("plot", old)]), theme.text_muted());
+        say(ui, theme, &tf("household.old_plot", &[("plot", &address_words(old))]), theme.text_muted());
     }
     if row.blocked {
         say(
@@ -431,7 +432,7 @@ enum Tone {
 fn held_line(r: &HeldRow, in_world: bool, on_ship: bool, my_plot: Option<&str>) -> (String, Tone) {
     let (n, p) = (r.name.as_str(), r.plot.as_str());
     if !on_ship {
-        return (tf("household.not_on_ship", &[("plot", &p)]), Tone::Plain);
+        return (tf("household.not_on_ship", &[("plot", &address_words(p))]), Tone::Plain);
     }
     // Never asked about (engine/household.rs `tick` skips my own plot), so it said "Checking it
     // with the server..." for ever (2026-10-12 review).
@@ -442,7 +443,7 @@ fn held_line(r: &HeldRow, in_world: bool, on_ship: bool, my_plot: Option<&str>) 
         return (tf("household.held_ran_out", &[("date", &hh::date_words(r.expiry)), ("name", &n)]), Tone::Plain);
     }
     match r.verdict {
-        Some(Verdict::Refused(Why::PermitNotFromHolder)) => (tf("household.not_the_holder", &[("name", &n), ("plot", &p)]), Tone::Bad),
+        Some(Verdict::Refused(Why::PermitNotFromHolder)) => (tf("household.not_the_holder", &[("name", &n), ("plot", &address_words(p))]), Tone::Bad),
         Some(Verdict::Refused(Why::PermitWithdrawn)) => (tf("household.withdrawn", &[("name", &n)]), Tone::Bad),
         Some(Verdict::Refused(_)) => (tf("household.bad", &[("name", &n)]), Tone::Bad),
         // Not in the shared world: the server is asked when you arrive. It used to say "It works in
@@ -450,7 +451,7 @@ fn held_line(r: &HeldRow, in_world: bool, on_ship: bool, my_plot: Option<&str>) 
         // (what it said is forgotten when you leave; 2026-10-12 review).
         _ if !in_world => (t("household.works_outside").to_string(), Tone::Plain),
         Some(Verdict::Works) => (
-            tf("household.works", &[("plot", &p)]),
+            tf("household.works", &[("plot", &address_words(p))]),
             Tone::Good,
         ),
         Some(Verdict::Checking | Verdict::Later) | None => (t("household.checking").to_string(), Tone::Plain),
@@ -473,11 +474,11 @@ fn draw_held(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
             ui.add_space(theme.spacing_xs);
         }
         let heading = if r.ran_out {
-            tf("household.held_plot", &[("name", &r.name), ("plot", &r.plot)])
+            tf("household.held_plot", &[("name", &r.name), ("plot", &address_words(&r.plot))])
         } else {
             tf(
                 "household.held_plot_until",
-                &[("name", &r.name), ("plot", &r.plot), ("date", &hh::date_words(r.expiry)), ("left", &left_words(r.expiry, now))],
+                &[("name", &r.name), ("plot", &address_words(&r.plot)), ("date", &hh::date_words(r.expiry)), ("left", &left_words(r.expiry, now))],
             )
         };
         ui.label(RichText::new(heading).size(theme.font_size_small).strong().color(theme.text_primary()));

@@ -641,11 +641,11 @@ fn every_open_edge_upstairs_is_guarded_and_no_way_leads_onto_the_roofs() {
 }
 
 /// The homestead's walls as the walk sweeps them, home-local, with the shell cut the plot's door
-/// corridor makes through its east wall: the shipped ship with the homestead on p1, whose home
+/// corridor makes through its east wall: the shipped ship with the homestead on r0-32-0, whose home
 /// stands at the ship's origin.
 fn shell_walls(h: &HomeDesign) -> Vec<crate::wall_collision::WallSegment> {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let ship = crate::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles");
+    let ship = crate::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles");
     let cuts = ship.shell_cuts_for_zone(ship.home_zone_index());
     assert!(!cuts.is_empty(), "the plot's door corridor cuts no hole in the homestead's shell");
     crate::wall_collision::wall_segments_with_shell_cuts(&h.body, &cuts)

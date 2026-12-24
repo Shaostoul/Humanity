@@ -584,19 +584,19 @@ mod tests {
         (out, held)
     }
 
-    /// The box of p1, a homestead plot of 55 x 6 x 89 at the ship's origin (two storeys since ship
-    /// homes increment 7). These tests were written on the seed ship's p1 (data/blueprints/
+    /// The box of r0-32-0, a homestead plot of 55 x 6 x 89 at the ship's origin (two storeys since ship
+    /// homes increment 7). These tests were written on the seed ship's r0-32-0 (data/blueprints/
     /// ship_structure.ron), and its points (the door at (53.5, 40.5), the Commons east of it at x 65
     /// to 99, First Street down to z 195) stand in that frame; since the seed ship was deleted on
     /// 2026-12-18 the box is the frozen two-storey ship's (`humanity_ship::test_homes`), the same
     /// plot. The rules here judge any box; the generated world ship's plots are 21 x 6 x 34.
     fn p1() -> Aabb {
         let ship = humanity_ship::test_homes::two_storey_ship_unassembled();
-        ship.plots.iter().find(|p| p.id == "p1").expect("the two-storey ship's p1").aabb()
+        ship.plots.iter().find(|p| p.id == "r0-32-0").expect("the two-storey ship's r0-32-0").aabb()
     }
 
     /// A one-storey plot 3 m tall (the seed ship's cabin plots, c1 to c16, until 2026-12-18), off
-    /// to one side of p1.
+    /// to one side of r0-32-0.
     fn low_plot() -> Aabb {
         (Vec3::new(200.0, 0.0, 0.0), Vec3::new(206.0, 3.0, 4.0))
     }
@@ -911,7 +911,7 @@ mod tests {
     /// starts with a fresh allowance at their door: a step is taken and an oversized jump is
     /// corrected. tests/fixtures/relay/ship_world_v10.json is EXACTLY what the previous code
     /// wrote, unedited: produced 2026-10-04 on 67a47bc65 (v0.1456.0) by `GameWorld::new()`, a
-    /// player "e11e0002" spawned at p2's door with p2 set as their plot and moved to
+    /// player "e11e0002" spawned at r0-30-0's door with r0-30-0 set as their plot and moved to
     /// (70, 1.7, 120), 30 s of ticks, then `save_to_db`, and the stored blob copied out. Seen red
     /// 2026-10-04 with `restore_from_db` wanting a field the old world never stored (the speed
     /// check's books, as if they had been added to the snapshot): "the stored world restores".
@@ -934,7 +934,7 @@ mod tests {
         assert!(matches!(world.judge_move(id, [53.5, 1.7, 40.0], &serde_json::json!({})).0, Verdict::Correct { .. }));
     }
 
-    /// SHUTTING THE EDITOR ON THE UPPER FLOOR IS TAKEN (ship homes increment 7): on p1, a 6 m
+    /// SHUTTING THE EDITOR ON THE UPPER FLOOR IS TAKEN (ship homes increment 7): on r0-32-0, a 6 m
     /// homestead plot, an editor close standing a person on the upper floor (feet 3.0 m, eyes 4.7)
     /// is accepted like one on the ground floor; one over the plot's top (feet 6.0) is refused, and
     /// so is one over the highest floor a 6 m home can stand anyone on (feet 4.3: the top less the
@@ -955,13 +955,13 @@ mod tests {
             s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held: Vec3::new(plot.1.x - 1.5, 1.7, plot.0.z + 40.5), to, declared: Some(&MoveDecl::Editor), applied: 0, own_plot: Some(plot), links: &[], vehicle_mps: None })
         };
         let p1 = p1();
-        assert_eq!(p1.1.y - p1.0.y, 6.0, "p1 is a two-storey plot");
+        assert_eq!(p1.1.y - p1.0.y, 6.0, "r0-32-0 is a two-storey plot");
         // The shipped plots are as tall, so this is their rule too.
         let shipped = humanity_ship::ship_structure::ShipStructure::load_ship_file(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").as_path()).expect("the ship file");
         assert!(shipped.plots.iter().all(|p| p.size.1 == 6.0), "a shipped plot is not 6 m tall");
         let at = |feet: f32| Vec3::new(40.0, feet + 1.7, 30.0);
         let v = judge(p1, at(3.0));
-        assert_eq!(v, Verdict::Accept, "an editor close on the upper floor of p1 was {v:?}");
+        assert_eq!(v, Verdict::Accept, "an editor close on the upper floor of r0-32-0 was {v:?}");
         assert_eq!(judge(p1, at(0.0)), Verdict::Accept, "on the ground floor");
         assert_eq!(judge(p1, at(3.2)), Verdict::Accept, "within the 0.25 m of rounding of the upper floor");
         assert_eq!(judge(p1, at(6.0)), Verdict::Correct { reason: "editor_off_floor" }, "over the plot's top");
@@ -977,7 +977,7 @@ mod tests {
     /// A FLOOR AT ANY HEIGHT THE EDITOR DRAWS IS TAKEN, NOT ONLY EVERY 3.0 M (ship homes increment
     /// 7, the review of 2026-10-21). The B editor puts a slab's top anywhere from 0.5 m to the
     /// home's height less 0.5 m, so a home's storeys need not be 3.0 m: in a 5.0 m home of two
-    /// 2.5 m storeys, a close onto the upper floor (feet 2.5 m) is taken; so is one on p1 onto a
+    /// 2.5 m storeys, a close onto the upper floor (feet 2.5 m) is taken; so is one on r0-32-0 onto a
     /// floor at 3.5 m (the 2.5 m top storey of a 6 m home whose owner raised the slab), and one onto
     /// the glass lids' height over the homestead's ground rooms, 3.0 m, which the relay cannot tell
     /// from the upper floor beside them (the game is what refuses a close onto a lid:
@@ -1001,12 +1001,12 @@ mod tests {
         assert_eq!(judge(short, on(short, 0.0)), Verdict::Accept, "its ground floor");
         assert_eq!(judge(short, on(short, 3.5)), Verdict::Correct { reason: "editor_off_floor" }, "1.5 m under its roof");
         let p1 = p1();
-        assert_eq!(judge(p1, Vec3::new(40.0, 3.5 + 1.7, 30.0)), Verdict::Accept, "a floor at 3.5 m on p1, a 2.5 m top storey");
+        assert_eq!(judge(p1, Vec3::new(40.0, 3.5 + 1.7, 30.0)), Verdict::Accept, "a floor at 3.5 m on r0-32-0, a 2.5 m top storey");
         assert_eq!(judge(p1, Vec3::new(45.0, 3.0 + 1.7, 45.0)), Verdict::Accept, "the height of the glass lid over the kitchen");
     }
 
     /// A TELEPORT BETWEEN STOREYS PASSES, AND A LINK'S ENDS ARE MATCHED BY HEIGHT (ship homes
-    /// increment 7). A teleporter pair in the player's home, one pad on the ground floor of p1 and
+    /// increment 7). A teleporter pair in the player's home, one pad on the ground floor of r0-32-0 and
     /// one on its upper floor 60 m away, jumps them with no allowance left: the 3 m up is within the
     /// up-and-down allowance, as it was before storeys. But standing on the upper floor RIGHT OVER
     /// the ground pad is not standing in it: a declared jump from there is judged as the 60 m walk

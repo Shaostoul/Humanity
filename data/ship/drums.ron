@@ -10,10 +10,10 @@
 //   world_ship   the order in data/ship/orders/ whose ship stands in the world, always drawn: the
 //                player's home stands on its first ring (ship-generator.md rung 2,
 //                crates/humanity-ship/src/ring_plots.rs).
-//   home_at      where the corner of the world ship's first plot (p1, the default home) stands in
+//   home_at      where the corner of the world ship's first plot (r0-32-0, the default home) stands in
 //                the world (metres, y up): the ship stands wherever that puts it, its spin axis along
 //                the world's x (crates/humanity-ship/src/ring_plots.rs, `frame`). (0, 0, 0) keeps the
-//                home at the world's origin, where every f32 position is finest, and makes p1's
+//                home at the world's origin, where every f32 position is finest, and makes r0-32-0's
 //                home-local metres world metres, as the hand-built ship's p1 was.
 //   lineup       every size side by side at full scale, to fly round with F9 (the operator's first
 //                goal, 2026-12-18): the zone view shows every order in data/ship/orders/ this way

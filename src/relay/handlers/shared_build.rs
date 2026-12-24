@@ -6,7 +6,7 @@
 //! WHAT THE RELAY KEEPS. Every shell piece built in the shared world (a foundation, a wall, a
 //! window wall, a roof: the blueprints data/blueprints/basic.ron marks `shared: true`) is one row
 //! of `world_pieces` (storage/world_pieces.rs) and one entry in the [`PieceBook`] on the game
-//! world, filed under its FRAME (crates/humanity-ship/src/build_frames.rs: a plot, `plot:p3`, or one of the ship's
+//! world, filed under its FRAME (crates/humanity-ship/src/build_frames.rs: a plot, `plot:r0-28-0`, or one of the ship's
 //! shared spaces, `zone:commons`) with its pose measured from the frame's corner. The row is
 //! written BEFORE anyone is told, so nobody is ever shown a piece the relay could not bring back
 //! after a restart. Each frame counts its changes (`seq`: up by one for each piece built or taken
@@ -760,7 +760,7 @@ pub fn take_down_frame(state: &RelayState, world: &mut GameWorld, db: &Storage, 
     rows
 }
 
-/// [`take_down_frame`] for the plot whose ship-file id is `plot` (`p3`): a plot given back.
+/// [`take_down_frame`] for the plot whose ship-file id is `plot` (`r0-28-0`): a plot given back.
 pub fn take_down_plot(state: &RelayState, world: &mut GameWorld, db: &Storage, plot: &str) -> usize {
     take_down_frame(state, world, db, &plot_frame_id(plot))
 }
