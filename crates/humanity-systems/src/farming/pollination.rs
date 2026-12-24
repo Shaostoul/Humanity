@@ -609,10 +609,14 @@ impl Pollination {
         // off is not news, the Garden panel's button says it. An area another
         // turn holds keeps what it was told until its own.
         self.told.retain(|a| !scope.area(a) || flowering.contains(a));
-        for (area, plants) in &waiting {
-            if self.told.insert(area.clone()) {
-                super::push_notice(data, flowering_notice(data, d, area, plants, covered.contains(area)));
-            }
+        let new: Vec<_> = waiting.iter().filter(|(area, _)| self.told.insert(area.to_string())).collect();
+        // Several at once (a home somebody comes back to, a server's garden at the join) are one
+        // short line, not a tall one each: seven of them covered the middle of the screen the
+        // moment a player joined (BUG-733). Each bed's own card says what helps it.
+        match new.as_slice() {
+            [] => {}
+            [(area, plants)] => super::push_notice(data, flowering_notice(data, d, area, plants, covered.contains(*area))),
+            many => super::push_notice(data, words::tf("garden.pollen.flowering_many", &[("n", &many.len().to_string())])),
         }
     }
 
@@ -1396,6 +1400,24 @@ mod tests {
         let mut p = Pollination::new();
         step(&mut p, &mut world, &data, 0.0);
         assert!((p.harvest_set(&world, &data, e) - 0.49).abs() < 1e-6, "{}", p.harvest_set(&world, &data, e));
+    }
+
+    /// Several areas in flower at once are one short line (BUG-733): seven tall ones covered the
+    /// middle of the screen when a player joined a server.
+    #[test]
+    fn several_beds_in_flower_at_once_are_one_short_line() {
+        let data = store(100.0, true);
+        let mut sys = FarmingSystem::new();
+        let mut world = watered_world();
+        for area in ["ntower_3", "ntower_4", "ntower_5"] {
+            world.spawn((crop("tomato", area, "flower"),));
+        }
+        for _ in 0..3 {
+            sys.tick(&mut world, 1.0, &data);
+        }
+        let told: Vec<String> = notices(&data).into_iter().filter(|n| n.contains("indoors nothing carries their pollen")).collect();
+        assert_eq!(told.len(), 1, "one line for all three: {told:?}");
+        assert!(told[0].starts_with('3') && told[0].len() < 200, "says how many, shortly: {}", told[0]);
     }
 
     /// A save loaded onto the world (the farm takes the load's hand-over, `clock::hand_over_resume`)

@@ -22988,6 +22988,7 @@ window.HOS_I18N_EN = {
       "done_part": "{{plant}} for {{days}} ({{how}})",
       "flowering": "The {{plants}} plants in {{place}} are flowering, and indoors nothing carries their pollen. Left alone, {{alone}}. {{ways}}.",
       "flowering_covered": "The {{plants}} plants in {{place}} are flowering under a row cover, which keeps insects and the wind off them. Left alone, {{alone}}. Take the cover off, or hand-pollinate them from the Garden panel while they flower ({{how}}).",
+      "flowering_many": "{{n}} of your beds and towers are flowering, and indoors nothing carries their pollen. Open Garden to see what helps each one.",
       "hive_empty": "{{hive}}: no colony (a {{item}} is bought, and works {{days}})",
       "hive_spent": "{{hive}}: colony spent after {{days}}; its bees no longer pollinate",
       "hive_working": "{{hive}}: colony working, {{left}} of {{days}} left",

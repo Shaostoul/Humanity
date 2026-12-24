@@ -11680,3 +11680,10 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   move into another house.
 - **Held by**: `engine::world_sim::tests::the_hens_go_with_the_home_to_the_plot_a_server_gives`, which makes the old move first and sees
   it leave all three behind; and `just verify-copresence --plots`, walker first, where the game holds the second plot.
+
+## BUG-733: seven tall garden notices covered the middle of the screen when a player joined (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by the first real run of the two-player test (`just verify-copresence`, run 20261224-121827): its other player walked behind a stack of notices, one for every bed in flower, each up to seven lines tall.
+- **Cause**: `Pollination::step` said the whole advice for each area the first time it flowers, and a garden met for the first time has many in flower at once.
+- **Fix**: one area is told as before; several in one step are one short line with their number, and each bed's card in Garden says what helps it.
+- **Held by**: `farming::pollination::tests::several_beds_in_flower_at_once_are_one_short_line`.
