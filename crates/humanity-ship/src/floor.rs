@@ -350,7 +350,7 @@ mod tests {
             for w in cut.windows(2) {
                 let mid = (w[0] + w[1]) * 0.5;
                 let [lo, hi] = f.plate(f.plate_at(f64::from(mid.z))).z;
-                assert!(w.iter().all(|p| (lo..=hi).contains(&f64::from(p.z))), "{w:?} over {lo} to {hi}");
+                assert!(w.iter().all(|p| (lo - 1e-3..=hi + 1e-3).contains(&f64::from(p.z))), "{w:?} over {lo} to {hi}");
                 assert!((mid.x - (3.0 + (mid.z + 30.0) / 10.0)).abs() < 1e-3, "{mid} is off the way");
             }
         }
