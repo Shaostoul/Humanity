@@ -42,6 +42,8 @@ mod tests {
     use super::*;
 
     /// WHAT SOMEBODY HOLDS OUT IS READ whatever the Use key does here, and the prompt only when the key is this one's.
+    ///
+    /// RED 2026-12-23 with the offer hides with the prompt.
     #[test]
     fn what_is_held_out_is_read() {
         let ctx = crate::gui::headless::context();
@@ -56,6 +58,8 @@ mod tests {
     }
 
     /// THE RING FILLS FROM THE TOP, TO THE RIGHT, and is whole when the thing is put down.
+    ///
+    /// RED 2026-12-23 with the ring fills the other way.
     #[test]
     fn the_ring_fills_from_the_top() {
         let c = Pos2::new(100.0, 100.0);

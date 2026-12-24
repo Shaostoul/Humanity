@@ -346,7 +346,7 @@ person's game runs none of it (`AttackGround.runs` is `Told`) and shows what it 
 | Whom somebody struck, with what and when (`Strike`) | `game_attack_strike` | `attack_strikes::Judge` |
 | Which other person somebody struck, and with what (`people_blows::Strike`) | `game_strike_person` | `people_blows::People`; what landed comes back as `game_struck` to whoever is near (`src/engine/people_blows.rs`) |
 | How somebody aims a gun | `game_attack_aim`, ten times a second while they are at it | `ShipAttacks::aim` |
-| Whether somebody has died | `game_attack_down` | `ShipAttacks::down` |
+| Whether somebody has died, and what they had in their hands | `game_attack_down` | `ShipAttacks::down`; the hands are lent meanwhile, on a Combat server (`handlers/lending.rs`, game-modes.md 7.7) |
 
 - **What they walk on:** `ai::ShipGround`, from the ship the server already loads: its walls, floors, furniture and doors,
   with the doors opening for people by the game's own rule. Built once; each step asks for what is near the attackers.

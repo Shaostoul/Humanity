@@ -36,6 +36,7 @@ pub struct Rules {
     pub again_s: f64,
     pub lies_minutes: f64,
     pub offer_s: f64,
+    pub lend_minutes: f64,
     pub most_own: usize,
     pub most_all: usize,
     pub most_a_day: u32,
@@ -45,7 +46,7 @@ pub struct Rules {
 /// For a file that cannot be read: its shipped numbers.
 impl Default for Rules {
     fn default() -> Rules {
-        Rules { hold_s: 0.5, ahead_m: 0.5, reach_m: 3.0, facing_cos: 0.7, again_s: 60.0, lies_minutes: 10.0, offer_s: 60.0, most_own: 20, most_all: 200, most_a_day: 300, remember_days: 14 }
+        Rules { hold_s: 0.5, ahead_m: 0.5, reach_m: 3.0, facing_cos: 0.7, again_s: 60.0, lies_minutes: 10.0, offer_s: 60.0, lend_minutes: 10.0, most_own: 20, most_all: 200, most_a_day: 300, remember_days: 14 }
     }
 }
 
@@ -59,12 +60,13 @@ impl Rules {
             && (0.0..=3600.0).contains(&r.again_s)
             && (0.1..=1440.0).contains(&r.lies_minutes)
             && (5.0..=600.0).contains(&r.offer_s)
+            && (0.5..=120.0).contains(&r.lend_minutes)
             && (1..=200).contains(&r.most_own)
             && (r.most_own..=2000).contains(&r.most_all)
             && r.most_a_day >= 1
             && (1..=365).contains(&r.remember_days);
         fits.then_some(r).ok_or_else(|| {
-            "hold_s is 0 to 5 seconds, ahead_m 0 to 2 metres, reach_m 0.5 to 10, facing_cos -1 to 1, again_s up to an hour, lies_minutes 0.1 to 1440, offer_s 5 to 600, most_own 1 to 200, most_all most_own to 2000, most_a_day 1 or more and remember_days 1 to 365".to_string()
+            "hold_s is 0 to 5 seconds, ahead_m 0 to 2 metres, reach_m 0.5 to 10, facing_cos -1 to 1, again_s up to an hour, lies_minutes 0.1 to 1440, offer_s 5 to 600, lend_minutes 0.5 to 120, most_own 1 to 200, most_all most_own to 2000, most_a_day 1 or more and remember_days 1 to 365".to_string()
         })
     }
 
@@ -137,6 +139,8 @@ pub struct Shared {
     /// Whose it was: their name, and their key.
     pub by: String,
     pub by_key: String,
+    /// It can only be borrowed.
+    pub lent: bool,
     /// This person has asked for it and has no answer yet.
     pub asked: bool,
 }
@@ -149,6 +153,9 @@ pub struct Lying {
     pub at: [f32; 3],
     pub by: String,
     pub by_key: String,
+    /// It is its owner's still, who is down, and can only be borrowed (src/relay/handlers/lending.rs).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub lent: bool,
 }
 
 /// How a thing came or went, for the list of one's own that a server keeps (src/relay/storage/lying.rs).
@@ -187,6 +194,11 @@ pub const HANDS: [&str; 2] = ["grip_r", "grip_l"];
 /// there is no room.
 pub fn put_away(pack: &mut Inventory, outfit: &mut Outfit, slot: &str, items: Option<&ItemRegistry>) -> bool {
     let Some(item) = outfit.equipped.get(slot).cloned() else { return true };
+    // What is borrowed is let go of (engine/lending.rs).
+    if outfit.borrowed.contains_key(slot) {
+        outfit.take_off(slot);
+        return true;
+    }
     let (wear, quality) = outfit.worn.get(slot).copied().unwrap_or_default();
     let goods = Goods { item, qty: 1, wear, quality, age_s: 0.0 };
     let fits = goods.put_in(pack, items) == 0;
@@ -296,7 +308,7 @@ pub fn show(world: &mut hecs::World, things: Vec<Lying>, all: bool) {
     let gone: Vec<String> = if all { shared(world) } else { things.iter().map(|t| t.id.clone()).collect() };
     hide(world, &gone);
     for t in things {
-        let shared = Shared { id: t.id, by: t.by, by_key: t.by_key, asked: false };
+        let shared = Shared { id: t.id, by: t.by, by_key: t.by_key, lent: t.lent, asked: false };
         world.spawn((Dropped { goods: t.goods, place: PackPlace::Aboard { at: t.at }, lay_s: 0.0, shared: Some(shared) },));
     }
 }

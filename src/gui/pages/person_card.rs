@@ -64,7 +64,7 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 fn list(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, card: &mut PersonCard) -> Option<Does> {
     let mut does = None;
     let outfit = &state.player.outfit;
-    let hands = HANDS.into_iter().filter_map(|hand| outfit.equipped.get(hand).map(|id| (hand, id, outfit.worn.get(hand).copied().unwrap_or_default())));
+    let hands = HANDS.into_iter().filter(|hand| !outfit.borrowed.contains_key(*hand)).filter_map(|hand| outfit.equipped.get(hand).map(|id| (hand, id, outfit.worn.get(hand).copied().unwrap_or_default())));
     let pack = state.world.inventory_items.iter().enumerate().filter_map(|(i, s)| s.as_ref().map(|s| (i, s)));
     let mut any = false;
     fling::vertical(ui, "person_card_list", state.prefs.settings.reduce_motion, ScrollArea::vertical().max_height(LIST_H), |ui| {

@@ -276,7 +276,14 @@ pub fn extract_world_save(world: &hecs::World) -> WorldSave {
         save.practice = skills.memory.clone();
         // Avatar appearance + equipped outfit (v0.440).
         save.appearance = appearance.clone();
-        save.outfit = outfit.clone();
+        // Without its loans: what is borrowed is somebody else's, and what is lent is this person's still (engine/lending.rs).
+        let (own, over) = outfit.own();
+        save.outfit = own;
+        for (id, wear, quality) in over {
+            save.inventory.push((id, 1));
+            save.inventory_state.push((wear, quality));
+            save.inventory_age.push(0.0);
+        }
         break;
     }
     // The produce picked toward each next whole item (2026-11-21, farming::basket): a radish

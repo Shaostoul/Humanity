@@ -40,6 +40,8 @@ fn adas() -> (egui::Context, Theme, GuiState) {
 }
 
 /// WHAT IS IN THE HAND STANDS FIRST, and its button holds that out to the person whose card it is, and closes the card.
+///
+/// RED 2026-12-23 with whichever hand.
 #[test]
 fn what_is_in_the_hand_is_held_out() {
     let (ctx, theme, mut gs) = adas();
@@ -53,6 +55,8 @@ fn what_is_in_the_hand_is_held_out() {
 }
 
 /// OF A STACK, AS MANY AS WERE CHOSEN: all of it, until another amount is typed.
+///
+/// RED 2026-12-23 with each of: always the whole stack; more than there are.
 #[test]
 fn as_many_of_a_stack_as_were_chosen() {
     for (there, chosen, given) in [(12, None, 12), (12, Some(5), 5), (12, Some(99), 12), (1, Some(5), 1)] {
@@ -68,6 +72,8 @@ fn as_many_of_a_stack_as_were_chosen() {
 
 /// IT CLOSES with its button, with Esc and with a click beside it, and nothing is held out then. A click on the card itself leaves it.
 /// While it is open the keys are the card's.
+///
+/// RED 2026-12-23 with each of: the card stays open; any click closes it; the keys walk on; esc leaves it.
 #[test]
 fn it_closes_and_nothing_is_held_out() {
     let (ctx, theme, mut gs) = adas();
@@ -85,6 +91,8 @@ fn it_closes_and_nothing_is_held_out() {
 }
 
 /// WITH NOTHING ON THEM it says so, and there is no Give; Trade opens Play's Market.
+///
+/// RED 2026-12-23 with each of: nothing to give, and not said; trade goes nowhere.
 #[test]
 fn with_nothing_it_says_so_and_a_trade_is_still_there() {
     let (ctx, theme, mut gs) = adas();

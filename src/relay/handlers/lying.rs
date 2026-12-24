@@ -47,7 +47,7 @@ const SAME_FLOOR_M: f32 = 1.5;
 /// How far over a thing on the floor somebody's eyes can be, and how far under it, metres.
 const OVER_M: std::ops::RangeInclusive<f32> = -1.0..=3.0;
 
-static RULES: LazyLock<Rules> = LazyLock::new(|| {
+pub(super) static RULES: LazyLock<Rules> = LazyLock::new(|| {
     load_data_or_embedded(&humanity_core::storage::data_dir(), giving::FILE, Rules::from_ron).unwrap_or_else(|e| {
         tracing::error!("Things put down: data/{} does not read, so the shipped numbers hold: {e}", giving::FILE);
         Rules::default()
@@ -91,13 +91,13 @@ fn is_id(s: &str) -> bool {
 }
 
 /// Can somebody whose eyes are at `eye` reach what lies at `at`?
-fn reaches(eye: Vec3, at: [f32; 3]) -> bool {
+pub(super) fn reaches(eye: Vec3, at: [f32; 3]) -> bool {
     let d = eye - Vec3::from_array(at);
     Vec2::new(d.x, d.z).length() <= RULES.reach_m as f32 + SLACK_M && OVER_M.contains(&d.y)
 }
 
 /// The clocks, and where the eyes of each of `keys` are if they are in the shared world.
-async fn there<const N: usize>(state: &RelayState, keys: [&str; N]) -> (Now, [Option<Vec3>; N]) {
+pub(super) async fn there<const N: usize>(state: &RelayState, keys: [&str; N]) -> (Now, [Option<Vec3>; N]) {
     let world = state.game_world.read().await;
     let eyes = keys.map(|key| world.entities.values().find(|e| e.entity_type == "player" && e.owner.as_deref() == Some(key)).map(|e| Vec3::from_array(e.position)));
     (Now { real_s: (crate::relay::storage::now_millis() / 1000) as i64, world_s: world.game_time }, eyes)
@@ -113,11 +113,15 @@ fn can_offer(state: &Arc<RelayState>, key: &str, to: &str, cert: Option<&str>, e
     if reach::allowed(state, to, key, reach::Kind::Trade, pass.as_ref()) { Ok(()) } else { Err("not_from_you") }
 }
 
-/// The five messages. Whoever sends one is signed in as `key`.
+/// The six messages. Whoever sends one is signed in as `key`.
 pub async fn handle(state: &Arc<RelayState>, key: &str, kind: &str, raw: &Value) {
     let refused = match kind {
         "game_put_down" => put_down(state, key, raw).await,
         "game_pick_up" => pick_up(state, key, raw).await,
+        "game_lend_back" => {
+            super::lending::let_go(state, key, raw).await;
+            Ok(())
+        }
         "game_offer_off" => {
             call_off(state, key, raw["id"].as_str().unwrap_or_default()).await;
             Ok(())
@@ -166,7 +170,7 @@ async fn put_down(state: &Arc<RelayState>, key: &str, raw: &Value) -> Result<(),
             None => {}
         }
         let by = super::task_notice::name_of(state, key).await;
-        let thing = Lying { id: id.clone(), goods: goods.clone(), at, by, by_key: key.to_string() };
+        let thing = Lying { id: id.clone(), goods: goods.clone(), at, by, by_key: key.to_string(), lent: false };
         state.db.put_down(&home, thing, to.as_deref(), now, &RULES, &is_food).map_err(not_kept)?
     };
     match (lies, to) {
@@ -192,6 +196,9 @@ async fn pick_up(state: &Arc<RelayState>, key: &str, raw: &Value) -> Result<(), 
         return Err("too_soon");
     }
     let (now, [eye]) = there(state, [key]).await;
+    if let Some(done) = super::lending::borrow(state, key, &asked.id, eye).await {
+        return done;
+    }
     let (lying, held_out) = state.db.lying(&asked.id).map_err(not_kept)?.ok_or("gone")?;
     // Whoever it is held out to was near when it was, a minute ago at the most.
     if !eye.is_some_and(|eye| held_out || reaches(eye, lying.at)) {
@@ -244,7 +251,9 @@ async fn tell_all(state: &RelayState, things: &[Lying], gone: &[Gone]) {
 
 /// Everything that lies there, for the welcome of somebody who joins.
 pub fn welcome_field(state: &RelayState) -> Value {
-    json!(state.db.all_lying().unwrap_or_default())
+    let mut all = state.db.all_lying().unwrap_or_default();
+    all.extend(super::lending::lying(state));
+    json!(all)
 }
 
 /// Bring home what has lain about too long, for as long as the server runs.

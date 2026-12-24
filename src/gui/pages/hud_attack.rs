@@ -316,6 +316,7 @@ pub(crate) mod tests {
     /// takes the key first. With nothing to do about an attack, all of them are said as before.
     ///
     /// RED 2026-12-23 with the prompts as they were: "[E] open Chair" over "[E] Dr. Kel: Wash the bite".
+    /// Red again 2026-12-23 with it is said while e does something else.
     #[test]
     fn only_the_job_says_what_e_does() {
         let ctx = crate::gui::headless::context();

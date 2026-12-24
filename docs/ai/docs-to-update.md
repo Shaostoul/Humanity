@@ -99,7 +99,14 @@ and change. For modders: `realm_chat`, `realm_clock` and `realm_door` left `data
   the same way;
 - any guide that calls the clock's strip pink, the door's yellow-green or the chat button's light blue: they are their
   corners' red, green and blue now.
-### 2026-12-23, putting a thing down and picking it up (game-modes.md section 7.6)
+
+### 2026-12-23, borrowing what a downed player held (game-modes.md section 7.7)
+
+What a person sees: on a server in Combat, what somebody had in their hands when they went down lies where they fell. Anybody can press E and use
+it: a weapon, a tool, a shield. Nobody can keep it. It is back in its owner's hand when the attack is over, or ten minutes after it was
+borrowed when none is on, or when whoever borrowed it goes down, leaves or lets go of it. Both people are told. In Peaceful there is
+nothing to borrow. Updated in the commit: game-modes.md, FEATURES.md. Left: a line in the how-to about playing together, if there is one.
+
 ### 2026-12-23, putting a thing down, picking it up and holding it out to somebody (game-modes.md section 7.6)
 
 What a person sees: hold H to put down what is in your hand, tap H within a minute to take it back, press E at a thing that lies there to

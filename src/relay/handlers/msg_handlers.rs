@@ -2985,6 +2985,7 @@ pub async fn handle_game_join(
         "ranks": super::shared_build::ranks_of(state, my_key), // what they may build or take down beyond their own plot (increment 5)
         "rules": super::gameplay_rules::welcome_field(state), // the gameplay rules everyone here plays by (2026-11-21)
         "ship_air": super::ship_air_events::welcome_field(&world), // what has failed in the ship's air, and where it is holed (2026-12-22)
+        "loans": super::lending::welcome_field(state, my_key), // what they have borrowed or lent there, before what lies there (2026-12-23)
         "lying": super::lying::welcome_field(state), // what people put down there, for whoever wants it (2026-12-23)
         "attack": super::attacks::welcome_field(state).await, // the attack on the ship, if one is under way, and what the last one broke (2026-12-23)
     });

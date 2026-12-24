@@ -652,6 +652,7 @@ fn forget_shared_world_keeping_home(state: &mut EngineState) {
     humanity_systems::time::release_host_clock(&state.data_store);
     state.gui_state.world_people.copresence_names.clear();
     let pieces = forget_shared_entities(&mut state.game_world.world);
+    crate::engine::lending::leave(state);
     if pieces > 0 {
         log::info!("Co-presence: out of the shared world; took down the {pieces} pieces the server keeps (the next welcome brings them back)");
     }

@@ -51,6 +51,8 @@ fn comes(world: &mut hecs::World, gui: &mut GuiState, moves: Vec<Line>) -> Came 
 
 /// HELD, THE KEY PUTS DOWN ONCE, after half a second, and does no more until it has been let go; tapped, it takes back.
 /// Where nothing can be done, or on a page, it does nothing, and nothing afterwards for having been held.
+///
+/// RED 2026-12-23 with each of: a touch puts it down; it goes on putting down; a page does not stop it.
 #[test]
 fn the_key_is_held_to_put_down_and_tapped_to_take_back() {
     let at = |ms: u64| 1.0e6 + ms as f64 / 1000.0;
@@ -71,6 +73,9 @@ fn the_key_is_held_to_put_down_and_tapped_to_take_back() {
 
 /// WHAT IS IN THE HAND LEAVES IT as worn and as good as it is: the right one's first, then the left one's, and what is no
 /// thing of the game (a look from the Wardrobe) stays.
+///
+/// RED 2026-12-23 with each of: the left hand first; a hat is in the hand; a look is a thing.
+/// Red again 2026-12-23 with each of: the other hand is emptied; the left hand first; a hat is in the hand.
 #[test]
 fn what_is_in_the_hand_leaves_it() {
     let items = items();
@@ -87,6 +92,8 @@ fn what_is_in_the_hand_leaves_it() {
 }
 
 /// FROM THE BACKPACK ONLY WHAT IS THERE and has not been promised: all of it, or nothing leaves.
+///
+/// RED 2026-12-23 with what is promised goes too.
 #[test]
 fn only_what_is_free_leaves_the_backpack() {
     let (mut world, p) = person();
@@ -103,6 +110,10 @@ fn only_what_is_free_leaves_the_backpack() {
 }
 
 /// REACHED FOR, IT IS PICKED UP WHOLE or stays; one a server keeps is asked for, once, and stays until the server says.
+///
+/// RED 2026-12-23 with each of: part of it is picked up; taken without asking; asked for again and again; never to be asked for
+/// again.
+/// Red again 2026-12-23 with a full backpack stops a loan.
 #[test]
 fn a_thing_is_picked_up_whole_or_asked_for() {
     let items = items();
@@ -118,17 +129,24 @@ fn a_thing_is_picked_up_whole_or_asked_for() {
     assert_eq!((pack(&world, p), world.contains(e)), (vec![goods("rope_0", 5), hammer()], false));
     assert_eq!(reach_for(&mut world, Some(&items), e), Reached::Nothing);
 
-    giving::show(&mut world, vec![Lying { id: "s1".into(), goods: goods("rope_0", 1), at: [0.0; 3], by: "Ada".into(), by_key: "ada".into() }], true);
+    giving::show(&mut world, vec![Lying { id: "s1".into(), goods: goods("rope_0", 1), at: [0.0; 3], by: "Ada".into(), by_key: "ada".into(), lent: false }], true);
     let e = world.query::<(hecs::Entity, &Dropped)>().iter().next().unwrap().0;
     assert_eq!(reach_for(&mut world, Some(&items), e), Reached::Ask { id: "s1".into(), home: "h".into() });
     assert_eq!((reach_for(&mut world, Some(&items), e), pack(&world, p).len(), world.contains(e)), (Reached::Nothing, 2, true));
     // Somebody was quicker: it can be asked for again, should it be there again.
     assert_eq!(refused(&mut world, &mut GuiState::default(), Some(&items), &mut Vec::new(), "s1", "gone"), Some((goods("rope_0", 1), false)));
     assert_eq!(reach_for(&mut world, Some(&items), e), Reached::Ask { id: "s1".into(), home: "h".into() });
+    // What is lent goes into the hand, and needs no room in the backpack.
+    giving::show(&mut world, vec![Lying { id: "s2".into(), goods: hammer(), at: [0.0; 3], by: "Ada".into(), by_key: "ada".into(), lent: true }], true);
+    let e = world.query::<(hecs::Entity, &Dropped)>().iter().next().unwrap().0;
+    world.get::<&mut Inventory>(p).unwrap().volume_capacity_l = 0.1;
+    assert_eq!(reach_for(&mut world, Some(&items), e), Reached::Ask { id: "s2".into(), home: "h".into() });
 }
 
 /// EACH LINE OF THE SERVER'S LIST IS DONE ONCE, however often it comes: what was picked up is in the backpack once, what came
 /// home is filed once. The list of another home does nothing.
+///
+/// RED 2026-12-23 with each of: a line is done each time; the server is told once; another homes list is done.
 #[test]
 fn a_line_is_done_once() {
     let ((mut world, p), mut gui) = (person(), GuiState::default());
@@ -143,6 +161,8 @@ fn a_line_is_done_once() {
 }
 
 /// NOT TAKEN, IT IS IN THE BACKPACK AGAIN as it was, not at home, and it is said once.
+///
+/// RED 2026-12-23 with each of: back, and nothing is said; back in home storage.
 #[test]
 fn what_was_not_taken_is_back_in_the_backpack() {
     let ((mut world, p), mut gui) = (person(), GuiState::default());
@@ -154,10 +174,13 @@ fn what_was_not_taken_is_back_in_the_backpack() {
 
 /// WHAT IS HELD OUT TO THIS PERSON stands there until the server says that it is over, each once and no more than a few; from
 /// somebody they have blocked it is called off at once. Of what they hold out themselves they hear whether it was taken.
+///
+/// RED 2026-12-23 with each of: blocked, and shown; shown twice; offers without end; the id of another; over, whichever it was;
+/// taken when it was not; it is still shown; a tap before the answer.
 #[test]
 fn what_is_held_out_is_heard_of() {
     let mut g = Giving::default();
-    let to_me = |id: &str, by: &str| json!({ "thing": Lying { id: id.into(), goods: hammer(), at: [0.0; 3], by: by.to_uppercase(), by_key: by.into() } });
+    let to_me = |id: &str, by: &str| json!({ "thing": Lying { id: id.into(), goods: hammer(), at: [0.0; 3], by: by.to_uppercase(), by_key: by.into(), lent: false } });
     let over = |id: &str, taken: bool| json!({ "over": id, "taken": taken });
     let blocked = |key: &str| key == "dan";
     assert_eq!((g.tap(), g.hear(&to_me("o1", "ada"), blocked), g.tap()), (Tap::Again, Heard::Came, Tap::Off("o1".into())));
@@ -184,6 +207,8 @@ fn what_is_held_out_is_heard_of() {
 }
 
 /// NEAR IS NEAR ON ONE FLOOR: whoever stands above or below is nobody's neighbour, nor is one across the hall.
+///
+/// RED 2026-12-23 with each of: near on every floor; near across the hall.
 #[test]
 fn near_is_on_the_same_floor() {
     let eye = Vec3::new(10.0, 1.7, 0.0);
@@ -193,6 +218,8 @@ fn near_is_on_the_same_floor() {
 
 /// WHAT HAS NO ROOM IS IN HOME STORAGE, as worn, as good and as old as it was: of what was picked up, and of what the server
 /// would not have.
+///
+/// RED 2026-12-23 with each of: it is lost with no room; there is always room; no room and lost.
 #[test]
 fn what_has_no_room_is_in_home_storage_as_it_was() {
     let ((mut world, p), mut gui) = (person(), GuiState::default());
@@ -208,6 +235,9 @@ fn what_has_no_room_is_in_home_storage_as_it_was() {
 
 /// WHAT WAS PUT DOWN IS GONE FROM HERE, however the line was cut: held for the server, it is let go; in a save from before,
 /// it leaves the hand or the backpack.
+///
+/// RED 2026-12-23 with each of: held for ever; an old save keeps it in the hand; the other hammer goes; still drawn in the
+/// hand; an old save keeps it in the backpack.
 #[test]
 fn what_was_put_down_is_gone_from_here() {
     let held = |id: &str| DropHeld { id: id.into(), server: "s".into(), goods: hammer(), at: [0.0; 3], to: None };
@@ -233,6 +263,8 @@ fn what_was_put_down_is_gone_from_here() {
 /// AN OLDER SAVE PUT BACK ENDS UP WITH WHAT ITS PERSON HAS, wherever it had the things: what was picked up and put down again
 /// is not here, and what was in home storage then is not there now. The worn one in the hand goes only when the backpack has
 /// no other.
+///
+/// RED 2026-12-23 with each of: the worn one stays; an old save keeps it in storage.
 #[test]
 fn an_older_save_ends_up_with_what_there_is() {
     let ((mut world, p), mut gui) = (person(), GuiState::default());
@@ -249,6 +281,9 @@ fn an_older_save_ends_up_with_what_there_is() {
 
 /// THE SERVER HEARS OF NOTHING BEFORE IT IS SAVED HERE: not of a thing put down, nor that one picked up has come, nor of a
 /// new home. Then it hears one word at a time. A save that failed is tried again, and not in every frame.
+///
+/// RED 2026-12-23 with each of: the server hears it first; saved in every frame; a failed save counts; sent to another server.
+/// Red again 2026-12-23 with each of: it is held out to nobody; all at once.
 #[test]
 fn the_server_hears_of_nothing_before_it_is_saved() {
     let mut g = Giving { unsaved: true, had: vec!["u1".into()], ..Default::default() };
@@ -260,9 +295,10 @@ fn the_server_hears_of_nothing_before_it_is_saved() {
     assert_eq!((g.wants_save(5.1), word(&mut g, 5.1), g.wants_save(5.0 + SAVE_AGAIN_S)), (false, None, true));
     g.on_saved(true, 15.0);
     assert!(!g.wants_save(15.0));
-    let said: Vec<_> = (0..20).filter_map(|i| word(&mut g, 15.0 + f64::from(i) * SPACING_S / 2.0)).collect();
-    let all = [("game_moves_request", Value::Null, None), ("game_moves_had", json!(["u1"]), None), ("game_put_down", json!("d1"), None), ("game_put_down", json!("d2"), Some("ben"))];
-    assert_eq!(said, all.map(|(kind, id, to)| (kind.to_string(), id, to.map(str::to_string))), "and to whom one is held out");
+    // Asked a little oftener than every other time that it may speak.
+    let said: Vec<_> = (0..20).filter_map(|i| word(&mut g, 15.0 + f64::from(i) * SPACING_S * 0.6).map(|w| (i, w))).collect();
+    let all = [(0, "game_moves_request", Value::Null, None), (1, "game_moves_had", json!(["u1"]), None), (3, "game_put_down", json!("d1"), None), (5, "game_put_down", json!("d2"), Some("ben"))];
+    assert_eq!(said, all.map(|(i, kind, id, to)| (i, (kind.to_string(), id, to.map(str::to_string)))), "and to whom one is held out");
     // Something new, and a save that was put back.
     g.unsaved = true;
     ts.drops_recheck = true;
@@ -272,6 +308,8 @@ fn the_server_hears_of_nothing_before_it_is_saved() {
 }
 
 /// FOOD PAST ITS TIME SAYS SO before anybody takes it.
+///
+/// RED 2026-12-23 with old food says nothing.
 #[test]
 fn old_food_says_so() {
     let keeps = humanity_systems::food::keeps_s("ration_basic_0").expect("a ration is food");
@@ -281,6 +319,8 @@ fn old_food_says_so() {
 }
 
 /// REFUSED, IT IS IN THE BACKPACK AGAIN, once, as it was; and one that came too soon after another is sent again.
+///
+/// RED 2026-12-23 with each of: refused and lost; too soon is no.
 #[test]
 fn refused_it_is_in_the_backpack_again() {
     let ((mut world, p), items) = (person(), items());
@@ -296,6 +336,9 @@ fn refused_it_is_in_the_backpack_again() {
 }
 
 /// WHAT IS PUT DOWN OUTLIVES THE GAME BEING CLOSED: what lies in one's own world, and what a server has not answered for.
+///
+/// RED 2026-12-23 with each of: held for ever; the save forgets the floor; an old save keeps it in the hand; the save forgets
+/// what is held; the other hammer goes; nobody asks after a load.
 #[test]
 fn a_save_keeps_what_was_put_down() {
     let (mut world, p) = person();
@@ -312,6 +355,8 @@ fn a_save_keeps_what_was_put_down() {
 }
 
 /// WHAT NOBODY TOOK IS IN HOME STORAGE, as it was, and it is said; not while one is dead or out of the world.
+///
+/// RED 2026-12-23 with each of: it comes home to the dead; filed as new.
 #[test]
 fn what_nobody_took_is_in_home_storage() {
     let mut world = hecs::World::new();
@@ -331,6 +376,8 @@ fn what_nobody_took_is_in_home_storage() {
 
 /// EACH IS DRAWN BY WHAT IT HOLDS, as the stores draw it, and by how much: a rope smaller than twenty, a nail large enough to
 /// be found again.
+///
+/// RED 2026-12-23 with each of: all of one size; all of one kind.
 #[test]
 fn a_thing_is_drawn_as_large_as_it_is() {
     let items = items();

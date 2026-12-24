@@ -27,6 +27,8 @@ mod federation_history_tests;
 pub(crate) mod federation_phase3_tests;
 pub mod fleet_ledger;
 pub mod lying;
+/// What somebody had in their hands when they went down, lent until the fight is over.
+pub mod lending;
 pub mod friend_passes;
 pub mod game_interest;
 pub mod game_state;

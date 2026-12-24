@@ -1141,6 +1141,7 @@ pub async fn run_relay() {
         tokio::spawn(crate::relay::handlers::attacks::run(state.clone()));
         // What people put down there and nobody picks up goes home (2026-12-23).
         tokio::spawn(crate::relay::handlers::lying::run(state.clone()));
+        tokio::spawn(crate::relay::handlers::lending::run(state.clone()));
     }
 
     // Periodic save: every 30 seconds, persist GameWorld to SQLite so

@@ -6308,6 +6308,10 @@ lost if the line is cut or the game stops. On a server everybody sees it, and on
 carry, with Give at each thing and a Trade button. They read on their screen what it is, how worn and from whom, and take it with E or
 tap H for no thanks. Not taken within a minute, it is back in your backpack. Only the two of you hear of it, and it follows who may
 trade with them (friends, until they choose otherwise). Code: `src/gui/pages/person_card.rs` and the files above.
+**Borrow what a downed player held (2026-12-23, game-modes.md 7.7):** on a Combat server, what somebody had in their hands when they went down
+lies where they fell, and anybody can press E and use it: a weapon, a tool, a shield. It is never theirs to keep. It is back in its owner's hand
+when the attack is over, after ten minutes when none is on, or as soon as the borrower goes down, leaves or lets go of it. Both are
+told. Data: `data/world/giving.ron`; code: `src/engine/lending.rs`, `src/relay/handlers/lending.rs`.
 **A tool stays as worn as it is (2026-12-23):** taking a tool into the hand and putting it back no longer makes it new, and keeps its
 grade.
 **Peaceful or Combat (2026-12-23, docs/design/game-modes.md section 7):** whether a fight can hurt people. Settings >
