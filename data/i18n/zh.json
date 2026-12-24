@@ -578,6 +578,7 @@
   },
   "combat": {
     "died": "{{target}} 死了",
+    "harmless": "{{with}} 击中 {{target}}。没有人受伤：这个世界是“和平”模式",
     "hits": "{{with}} 击中 {{target}}，造成 {{damage}} 点伤害",
     "marks_out": "击中：{{target}} 出局",
     "out_of_reach": "够不着，请走近一点",
@@ -5137,7 +5138,7 @@
     "empty_it_first": "请先清空 {{name}} 再拆下它",
     "given_back": "{{line}}（退还 {{items}}。）",
     "kept_by_the_server": "由服务器保存：附近的人都能看到",
-    "kept_with_permit": "凭你的家庭许可，由服务器保存：附近的人都能看到",
+    "kept_with_permit": "凭这家人给你的家庭许可，建成就送给他们：住在这里的人可以拆下它，材料归他们",
     "kinds": {
       "foundation": "地基",
       "roof": "屋顶",
@@ -8216,7 +8217,7 @@
   "controls": {
     "action": {
       "attack_swing": "挥动工具 / 攻击",
-      "attack_swing_hint": "向面前的生物挥动你手里的东西；放置构件时，则拆下你看着的那个构件。",
+      "attack_swing_hint": "用你手里的东西击打面前的生物或人；放置构件时，则拆下你看着的那个构件。",
       "build_editor": "建造编辑器",
       "build_editor_hint": "打开或关闭编辑器，用来建造家里的房间和墙。",
       "chat_box": "打开或关闭聊天框",
@@ -12255,6 +12256,7 @@
   },
   "wounds": {
     "bitten": "你被咬了。{{wounds}}",
+    "cut": "你受伤了。{{wounds}}",
     "fall_first": "大约 {{m}} 米会造成{{injury}}",
     "fall_kills": "健康全满时大约 {{m}} 米会致命",
     "fall_next": "大约 {{m}} 米会造成{{injury}}",
@@ -14033,7 +14035,7 @@
     "full_health": "用了 {{name}}（健康本来就是满的）",
     "loading": "能力还在加载",
     "needs_level": "{{name}} 需要 {{skill}} 达到 {{level}} 级",
-    "needs_target": "{{name}} 需要一个目标：请面向一只生物",
+    "needs_target": "{{name}} 需要一个目标：请面向一只生物或一个人",
     "no_caster": "世界里还没有能使用能力的角色",
     "not_wired": "{{name}} 目前还没有效果，要等以后的更新。",
     "out_of_range": "{{name}}：超出范围（{{metres}} 米）",
@@ -16232,6 +16234,7 @@
       "injuries": "伤势过重",
       "killed_by": "被 {{name}} 杀死",
       "starvation": "饥饿",
+      "struck_down_by": "被 {{name}} 击倒身亡",
       "suffocation": "窒息"
     },
     "chat_connected": "{{channel}} - 已连接",
@@ -16431,7 +16434,7 @@
       "yard": "后勤区机枪"
     },
     "gun_aim": "自己来瞄准机枪",
-    "gun_aim_why": "你会通过它的摄像头来看。手动操作时，它射击得更频繁，但瞄向哪里由你决定。",
+    "gun_aim_why": "你会通过它的摄像头来看。手动操作时，它射击得更频繁，但瞄向哪里由你决定：前面有自己人挡着时，它不会再自动停止射击。",
     "gun_cabinet": "{{gun}}：控制柜",
     "gun_empty": "{{gun}} 没有子弹了。到它的控制柜那里装弹。",
     "gun_hand_why": "转动视角来转动它，按 {{key}} 打一个点射。你本人仍然站在控制柜旁。",
@@ -23532,10 +23535,10 @@
       "station_supplied": "飞船供应"
     },
     "harm": "和平 / 战斗模式",
-    "harm_combat": "战斗：你会在战斗中受伤，也可能死亡；飞船破了洞，空气就会漏出去。死亡要付出什么代价，由“死亡”这项设置决定。",
-    "harm_combat_brief": "这里是“战斗”模式：你会在战斗中受伤，也可能死亡。",
+    "harm_combat": "战斗：你会在战斗中受伤，也可能死亡；飞船破了洞，空气就会漏出去。对朋友也一样：你挥出的一击或射出的一枪打中谁，谁就会受伤。唯一的例外是各家的地块：不管是谁的家，在那里人都伤不到人。死亡要付出什么代价，由“死亡”这项设置决定。",
+    "harm_combat_brief": "这里的战斗是真的：不管被谁打中，你都会受伤。",
     "harm_note": "在服务器上，由服务器的所有者替那里的所有人选择，你在加入之前就能看到选的是哪一种。",
-    "harm_peaceful": "和平：战斗绝不会伤到你，也不会杀死任何人。被击中时你能感觉到，但不会受伤：被击中太多次，就要休息半分钟；袭击者被击中的次数够多，就会自己撤走。受伤的船员总会康复，损坏的东西会自行修复，飞船也绝不会漏气。饥饿、寒冷、跌落和野生动物仍然会造成伤害，程度由它们各自的设置决定。",
+    "harm_peaceful": "和平：战斗绝不会伤到你，也不会杀死任何人；玩家之间谁也伤不到谁。被击中时你能感觉到，但不会受伤：被击中太多次，就要休息半分钟；袭击者被击中的次数够多，就会自己撤走。受伤的船员总会康复，损坏的东西会自行修复，飞船也绝不会漏气。饥饿、寒冷、跌落和野生动物仍然会造成伤害，程度由它们各自的设置决定。",
     "harm_peaceful_brief": "这里的战斗不会伤到你，也不会让你死亡。",
     "hostile_wildlife": "有敌意的野生动物",
     "hostile_wildlife_note": "调低或关闭后，掠食动物会立刻消失；调高后，它们会在你下次进入世界时回来。开发用的生成页面始终可以放出任何生物。",
@@ -26714,6 +26717,7 @@
     },
     "combat": {
       "died": "135087",
+      "harmless": "9bd94b",
       "hits": "4b1487",
       "marks_out": "387df2",
       "out_of_reach": "83dc80",
@@ -31273,7 +31277,7 @@
       "empty_it_first": "e528d3",
       "given_back": "afdc5c",
       "kept_by_the_server": "9b727c",
-      "kept_with_permit": "b54b56",
+      "kept_with_permit": "f1676b",
       "kinds": {
         "foundation": "36ad2d",
         "roof": "800a40",
@@ -34352,7 +34356,7 @@
     "controls": {
       "action": {
         "attack_swing": "731b09",
-        "attack_swing_hint": "c0f340",
+        "attack_swing_hint": "0a1bfe",
         "build_editor": "b81f13",
         "build_editor_hint": "667053",
         "chat_box": "c71151",
@@ -38391,6 +38395,7 @@
     },
     "wounds": {
       "bitten": "504998",
+      "cut": "4aedb2",
       "fall_first": "2de8ff",
       "fall_kills": "539640",
       "fall_next": "692002",
@@ -40169,7 +40174,7 @@
       "full_health": "8a138a",
       "loading": "adadd1",
       "needs_level": "ed388a",
-      "needs_target": "c4ac8a",
+      "needs_target": "251427",
       "no_caster": "849dc1",
       "not_wired": "127594",
       "out_of_range": "172075",
@@ -42368,6 +42373,7 @@
         "injuries": "6a6ffb",
         "killed_by": "8f5e56",
         "starvation": "d625e3",
+        "struck_down_by": "35dfd4",
         "suffocation": "9dd80c"
       },
       "chat_connected": "fa3966",
@@ -42567,7 +42573,7 @@
         "yard": "c9cd11"
       },
       "gun_aim": "7b4935",
-      "gun_aim_why": "b8ba23",
+      "gun_aim_why": "8aea82",
       "gun_cabinet": "d602bb",
       "gun_empty": "39fcbc",
       "gun_hand_why": "74622b",
@@ -49668,10 +49674,10 @@
         "station_supplied": "817a40"
       },
       "harm": "1d3485",
-      "harm_combat": "6d2485",
-      "harm_combat_brief": "0f68b3",
+      "harm_combat": "6ea920",
+      "harm_combat_brief": "906f8b",
       "harm_note": "b01a91",
-      "harm_peaceful": "b687bf",
+      "harm_peaceful": "a69f23",
       "harm_peaceful_brief": "64ce72",
       "hostile_wildlife": "1a0fa0",
       "hostile_wildlife_note": "95f9bb",
