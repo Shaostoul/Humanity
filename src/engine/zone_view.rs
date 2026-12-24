@@ -966,7 +966,6 @@ mod tests {
 
     /// A RING TURNS THE WAY ITS PLAN SAYS (2026-12-24): the first one's floor goes to +z under the axis, once in 95.9 s,
     /// and its neighbour's the other way.
-    /// Seen red: turned about +x, "the floor goes to DVec3(0.0, 0.0, -149.7...)".
     #[test]
     fn zone_view_a_ring_turns_the_way_its_plan_says() {
         let floor = Ring { radius_m: 2286.0, length_m: 2670.0, roof_m: 30.0 };

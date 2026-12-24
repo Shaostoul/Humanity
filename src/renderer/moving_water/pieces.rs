@@ -105,8 +105,6 @@ impl Pieces {
 
 #[cfg(test)]
 mod tests {
-    //! Seen red (2026-12-24): a bit read two bytes off ("crown_2: a bit begins -0.03 s in"), and a file cut short that was
-    //! taken as it was ("called `Result::unwrap_err()` on an `Ok` value").
     use super::*;
 
     fn shipped() -> Pieces {

@@ -3,9 +3,6 @@
 //!
 //!     just snapshot fountain         tests/snapshots/fountain_1.png and on
 //!     gh workflow run pictures.yml --ref <branch> -f names="fountain"
-//!
-//! Seen red (2026-12-24): the turn left out on the card ("after 2 s they are 0.44 m apart"), a row the shader reads
-//! four numbers off ("Water is 688 bytes, its row 704"), a piece whose first bit is the file's head ("of 1500 bits 0 fly").
 
 use std::path::Path;
 

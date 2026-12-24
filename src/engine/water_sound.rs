@@ -84,7 +84,6 @@ impl WaterSound {
 mod tests {
     use super::*;
 
-    /// Seen red (2026-12-24) with the far side left out of `side`: "it comes from 0".
     #[test]
     fn a_fountain_is_heard_from_its_side_and_not_from_afar() {
         let sound = Sound { loud: 0.5, loudest_m: 2.0, heard_m: 30.0, bubbles: 100.0, small_mm: 1.0, large_mm: 8.0, hiss: 0.2 };

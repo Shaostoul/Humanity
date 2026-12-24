@@ -1,7 +1,4 @@
 //! The pool's steps, run on the graphics card and held against what is known of water: the numbers a sheet of paper gives.
-//!
-//! Seen red (2026-12-24): the pull to level left out of `speed_on` ("a dam's water ran 0.00 m/s"), a cell that gives more
-//! than it has ("the water grew by 3.1 %"), and the kernel without its sum taken off ("still water moved").
 
 use super::*;
 use crate::renderer::test_gpu::{self, Ask, Gpu};

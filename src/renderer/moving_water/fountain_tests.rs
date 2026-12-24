@@ -1,5 +1,4 @@
-//! What plays when. Seen red (2026-12-24): a stretch every other time ("the jet has a hole at 0.42 s"), a splash at the
-//! nozzle's own moment ("it lands 0.05 s after it was opened"), and a draw that may give the last one again.
+//! What plays when.
 
 use std::path::Path;
 

@@ -70,8 +70,6 @@ impl Fall {
 
 #[cfg(test)]
 mod tests {
-    //! Seen red (2026-12-24): a ring that turns the other way ("5 m up it lands -0.8815 m on, not 0.8815"), and the sum done
-    //! with the ring's own size in 32 bits ("off by 0.41 mm after 3 s").
     use super::*;
     use glam::DVec3;
 
