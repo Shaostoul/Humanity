@@ -215,6 +215,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Respawn and revival: the field lifeline, Hardcore's costs, and magic](respawn-and-revival.md)
 - [Creatures and combat: damage, hits, death, loot and creature behaviour as built](creatures-and-combat.md)
 - [Alien invasions: endless attackers from data, an attack from first warning to clean-up, other forms of existence, and raids on derelict stations (direction decided 2026-12-22)](alien-invasions.md)
+- [Drills: practice for a fire, a power failure, an air leak or an attack, where nothing is really damaged (a plan)](drills.md)
 - [Detection & sensing -- multi-modal "seeing" (sight / RF / smell / sound / seismic)](detection-sensing.md)
 - [Vehicles and flight: driving a vehicle, and the gravity a body feels aboard](vehicles-and-flight.md)
 - [The game's economy: credits, the trading post and its prices](game-economy.md)

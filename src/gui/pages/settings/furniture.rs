@@ -49,7 +49,7 @@ fn draw_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: Hin
     // A grid, so the memory figures line up for comparing.
     crate::gui::widgets::fitted_grid("furniture_detail_levels", 3, ui).show(ui, |ui| {
         for level in fd::levels() {
-            let sel = state.prefs.settings.furniture_detail == level.id;
+            let sel = fd::level(&state.prefs.settings.furniture_detail).id == level.id;
             if ui.selectable_label(sel, RichText::new(t_dyn(&level.words)).size(theme.font_size_small)).hint("furniture_detail.level_hint").clicked() && !sel {
                 state.prefs.settings.furniture_detail = level.id.clone();
                 state.prefs.settings_dirty = true;

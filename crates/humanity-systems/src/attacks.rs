@@ -332,6 +332,12 @@ pub struct Attacks {
     /// And theirs, to be asked of the server: whom, and with what.
     #[serde(skip)]
     pub strikes: Vec<(usize, Option<With>)>,
+    /// And whom of the other people there they struck, by the server's number.
+    #[serde(skip)]
+    pub at_people: Vec<(Who, Option<With>)>,
+    /// The rounds of a gun aimed by hand that hit one of ours, for whoever runs the attack to tell.
+    #[serde(skip)]
+    pub on_ours: Vec<crate::people_blows::Blow>,
     /// Asked for from the Cheats page or by a rig.
     #[serde(skip)]
     pub ask: Option<Ask>,
@@ -840,7 +846,7 @@ impl AttackSystem {
         if let Some(guns) = r.data.get::<Guns>(attack_guns::KEY) {
             let place = |p: (f32, f32, f32)| r.ground.at(way, (p.0, p.2)).map(|at| at + Vec3::Y * p.1);
             let draws = &mut self.draws;
-            attack_guns::step(&mut now, guns, door, place, world, r.data, r.ground.fighting, r.dt, &mut a.sounds, || draws.primed().random_range(0.0..1.0));
+            attack_guns::step(&mut now, guns, door, place, world, r.data, r.ground.fighting, r.dt, &mut a.sounds, &mut a.on_ours, || draws.primed().random_range(0.0..1.0));
         }
         let mut skip = ask == Some(Ask::Next);
         now.left_s -= r.dt;

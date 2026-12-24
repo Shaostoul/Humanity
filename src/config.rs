@@ -600,15 +600,15 @@ pub struct AppConfig {
     pub lights_tiled: bool,
     /// Settings > Graphics > Bounced light detail (2026-10-20): a level id
     /// from data/gui/bounced_light_detail.json. An id the file does not list
-    /// loads as "high", the design.
+    /// draws as "high", the design, and is kept (`kept_level`).
     #[serde(default = "default_bounced_light_detail")]
     pub bounced_light_detail: String,
     /// Settings > Graphics > Furniture detail (2026-11-09): a level id from
-    /// data/gui/furniture_detail.json. An id the file does not list loads as "auto".
+    /// data/gui/furniture_detail.json. An id the file does not list draws as "auto" and is kept.
     #[serde(default = "default_furniture_detail")]
     pub furniture_detail: String,
     /// Settings > Graphics > Garment textures (2026-11-10): a level id from
-    /// data/gui/garment_textures.json. An id the file does not list loads as "1k".
+    /// data/gui/garment_textures.json. An id the file does not list draws as "1k" and is kept.
     #[serde(default = "default_garment_textures")]
     pub garment_textures: String,
     /// Settings > Data > Map packs, on the phone (2026-12-09, crate::map_packs; docs/design/platforms.md
@@ -752,8 +752,8 @@ pub struct AppConfig {
     #[serde(default = "default_true")]
     pub sun_shadows: bool,
     /// Room light shadows (2026-11-10, Settings > Graphics > Light and sky): a level id from
-    /// data/gui/shadow_levels.json (Off, Simplified, Full). An id the file does not list falls back to
-    /// the design's level, Full (`renderer::local_shadows::DEFAULT_LEVEL`).
+    /// data/gui/shadow_levels.json (Off, Simplified, Full). An id the file does not list draws as the
+    /// design's level, Full (`renderer::local_shadows::DEFAULT_LEVEL`), and is kept.
     #[serde(default = "default_local_shadows")]
     pub local_shadows: String,
     /// Anti-aliasing (2026-11-13, Settings > Graphics > Image, renderer/taa.rs): "temporal" (the
@@ -771,8 +771,8 @@ pub struct AppConfig {
     #[serde(default = "default_true")]
     pub far_gardens: bool,
     /// Mirror reflections (2026-11-21, Settings > Graphics > Light and sky, renderer/mirror.rs): a
-    /// level id from data/gui/mirror_levels.json (Off, Low, High). An id the file does not list falls
-    /// back to High (`renderer::mirror::DEFAULT_LEVEL`).
+    /// level id from data/gui/mirror_levels.json (Off, Low, High). An id the file does not list draws
+    /// as High (`renderer::mirror::DEFAULT_LEVEL`) and is kept.
     #[serde(default = "default_mirror_reflections")]
     pub mirror_reflections: String,
     /// Sharpening after the temporal blend, 0..1 (renderer/taa.rs `DEFAULT_SHARPENING`).
@@ -1339,6 +1339,20 @@ fn default_water_detail_depth() -> f32 { 20.0 }
 fn default_fps_foreground() -> u32 { 120 }
 fn default_fps_background() -> u32 { 30 }
 fn default_cloud_quality() -> String { "high".to_string() }
+/// A setting that names a level of a list file, as it was saved. An id its list does not hold draws as the
+/// default level and stays the person's choice (BUG-725): the list may not have been read, or a newer
+/// version may have saved it. Replaced here, the default was saved over a choice of 2K clothes on
+/// 2026-12-23, because one start could not find the list. Nothing saved is the default.
+fn kept_level(what: &str, saved: &str, listed: bool, default: fn() -> String) -> String {
+    if saved.is_empty() {
+        return default();
+    }
+    if !listed {
+        log::warn!("config: {what} {saved:?} is not in the list of levels this run has: {} is used, and the choice is kept", default());
+    }
+    saved.to_string()
+}
+
 fn default_bounced_light_detail() -> String { crate::renderer::bounced_light_detail::DEFAULT_DETAIL.to_string() }
 fn default_local_shadows() -> String { crate::renderer::local_shadows::DEFAULT_LEVEL.to_string() }
 fn default_mirror_reflections() -> String { crate::renderer::mirror::DEFAULT_LEVEL.to_string() }
@@ -2129,34 +2143,13 @@ impl AppConfig {
         state.prefs.settings.render_distance = self.render_distance.clamp(50.0, 2000.0);
         state.prefs.settings.water_detail_depth = self.water_detail_depth.clamp(14.0, 20.0);
         state.prefs.settings.lights_tiled = self.lights_tiled;
-        // Checked against the SAME list the Settings chooser draws (the levels
-        // file), never a list of its own: cloud_quality's separate whitelist
-        // turned "ultra" back into "high" on every boot (see below).
+        // Levels from the files the Settings choosers draw: each is kept as the person chose it, in
+        // its file's list or not (`kept_level`).
         state.prefs.settings.bounced_light_detail =
-            if crate::renderer::bounced_light_detail::is_detail_level(&self.bounced_light_detail) {
-                self.bounced_light_detail.clone()
-            } else {
-                log::warn!(
-                    "config: unknown bounced_light_detail {:?}, falling back to {}",
-                    self.bounced_light_detail,
-                    default_bounced_light_detail()
-                );
-                default_bounced_light_detail()
-            };
-        // Checked against the levels file the Settings chooser draws, the same way.
-        state.prefs.settings.furniture_detail = if crate::gui::furniture_detail::is_level(&self.furniture_detail) {
-            self.furniture_detail.clone()
-        } else {
-            log::warn!("config: unknown furniture_detail {:?}, falling back to {}", self.furniture_detail, default_furniture_detail());
-            default_furniture_detail()
-        };
+            kept_level("bounced_light_detail", &self.bounced_light_detail, crate::renderer::bounced_light_detail::is_detail_level(&self.bounced_light_detail), default_bounced_light_detail);
+        state.prefs.settings.furniture_detail = kept_level("furniture_detail", &self.furniture_detail, crate::gui::furniture_detail::is_level(&self.furniture_detail), default_furniture_detail);
         state.prefs.settings.map_packs_on_wifi = self.map_packs_on_wifi;
-        state.prefs.settings.garment_textures = if crate::gui::garment_textures::is_level(&self.garment_textures) {
-            self.garment_textures.clone()
-        } else {
-            log::warn!("config: unknown garment_textures {:?}, falling back to {}", self.garment_textures, default_garment_textures());
-            default_garment_textures()
-        };
+        state.prefs.settings.garment_textures = kept_level("garment_textures", &self.garment_textures, crate::gui::garment_textures::is_level(&self.garment_textures), default_garment_textures);
         state.shell.onboarding_quest_progress = self.onboarding_quest_progress.clone();
         state.prefs.settings.vsync = self.vsync;
         // Clamp hand-edited values to the UI's range (a 1 FPS cap would
@@ -2242,20 +2235,8 @@ impl AppConfig {
         state.prefs.settings.sun_shadows = self.sun_shadows;
         state.prefs.settings.film_blur = self.film_blur;
         state.prefs.settings.far_gardens = self.far_gardens;
-        // Checked against the levels file the Settings chooser draws (data/gui/mirror_levels.json).
-        state.prefs.settings.mirror_reflections = if crate::renderer::mirror::is_level(&self.mirror_reflections) {
-            self.mirror_reflections.clone()
-        } else {
-            log::warn!("config: unknown mirror_reflections {:?}, falling back to {}", self.mirror_reflections, default_mirror_reflections());
-            default_mirror_reflections()
-        };
-        // Checked against the levels file the Settings chooser draws (data/gui/shadow_levels.json).
-        state.prefs.settings.local_shadows = if crate::renderer::local_shadows::is_level(&self.local_shadows) {
-            self.local_shadows.clone()
-        } else {
-            log::warn!("config: unknown local_shadows {:?}, falling back to {}", self.local_shadows, default_local_shadows());
-            default_local_shadows()
-        };
+        state.prefs.settings.mirror_reflections = kept_level("mirror_reflections", &self.mirror_reflections, crate::renderer::mirror::is_level(&self.mirror_reflections), default_mirror_reflections);
+        state.prefs.settings.local_shadows = kept_level("local_shadows", &self.local_shadows, crate::renderer::local_shadows::is_level(&self.local_shadows), default_local_shadows);
         state.prefs.settings.anti_aliasing = if crate::renderer::taa::is_mode(&self.anti_aliasing) {
             self.anti_aliasing.clone()
         } else {
@@ -3667,8 +3648,8 @@ mod saved_servers_tests {
     /// Settings > Graphics > Bounced light detail through a restart: every
     /// level the chooser offers (the levels file, the list the chooser draws)
     /// goes out through `from_gui_state`, to JSON, and back in as itself; an
-    /// id the file does not list, and a config that never held the field,
-    /// load as High.
+    /// id the file does not list is kept and draws as High, and a config that
+    /// never held the field loads as High.
     ///
     /// Seen red 2026-10-20 with the save leg writing the default instead of
     /// the setting: "bounced light detail 'low' did not survive a restart".
@@ -3692,13 +3673,14 @@ mod saved_servers_tests {
         let cfg: AppConfig = serde_json::from_str(r#"{"bounced_light_detail":"retina"}"#).expect("config parses");
         let mut st = crate::gui::GuiState::default();
         cfg.apply_to_gui_state(&mut st);
-        assert_eq!(st.prefs.settings.bounced_light_detail, "high", "an unknown level loads as High");
+        assert_eq!(st.prefs.settings.bounced_light_detail, "retina", "an unknown level is kept");
+        assert_eq!(crate::renderer::bounced_light_detail::detail_level("retina").id, "high", "an unknown level draws as High");
         assert_eq!(AppConfig::default().bounced_light_detail, "high", "a fresh install is on High");
     }
 
     /// Settings > Graphics > Furniture detail through a restart (2026-11-09): every level the file
-    /// offers comes back as itself; an id the file does not list, and a config that never held it,
-    /// load as Auto. Seen red 2026-11-09 with the save leg writing the default instead of the
+    /// offers comes back as itself; an id the file does not list is kept and draws as Auto, and a
+    /// config that never held it loads as Auto. Seen red 2026-11-09 with the save leg writing the default instead of the
     /// setting: "furniture detail 'full' did not survive a restart".
     #[test]
     fn every_offered_furniture_detail_survives_a_restart() {
@@ -3713,17 +3695,18 @@ mod saved_servers_tests {
             cfg.apply_to_gui_state(&mut after);
             assert_eq!(after.prefs.settings.furniture_detail, level.id, "furniture detail '{}' did not survive a restart", level.id);
         }
-        for raw in [r#"{"furniture_detail":"retina"}"#, "{}"] {
+        for (raw, kept) in [(r#"{"furniture_detail":"retina"}"#, "retina"), ("{}", "auto")] {
             let cfg: AppConfig = serde_json::from_str(raw).expect("config parses");
             let mut st = crate::gui::GuiState::default();
             cfg.apply_to_gui_state(&mut st);
-            assert_eq!(st.prefs.settings.furniture_detail, "auto", "{raw} loads as Auto");
+            assert_eq!(st.prefs.settings.furniture_detail, kept, "{raw}");
+            assert_eq!(crate::gui::furniture_detail::level(kept).id, "auto", "{raw} draws as Auto");
         }
     }
 
     /// Settings > Graphics > Garment textures through a restart (2026-11-10): every level the file
     /// lists (512, 1K, 2K, 4K) comes back as itself; an id the file does not list (the retired
-    /// "full"), and a config that never held it, load as 1K. Seen red 2026-11-10 with the save leg writing the default instead of the
+    /// "full") is kept and draws as 1K, and a config that never held it loads as 1K. Seen red 2026-11-10 with the save leg writing the default instead of the
     /// setting: "garment textures 'low' did not survive a restart".
     #[test]
     fn every_offered_garment_texture_level_survives_a_restart() {
@@ -3738,11 +3721,12 @@ mod saved_servers_tests {
             cfg.apply_to_gui_state(&mut after);
             assert_eq!(after.prefs.settings.garment_textures, level.id, "garment textures '{}' did not survive a restart", level.id);
         }
-        for raw in [r#"{"garment_textures":"full"}"#, "{}"] {
+        for (raw, kept) in [(r#"{"garment_textures":"full"}"#, "full"), ("{}", "1k"), (r#"{"garment_textures":""}"#, "1k")] {
             let cfg: AppConfig = serde_json::from_str(raw).expect("config parses");
             let mut st = crate::gui::GuiState::default();
             cfg.apply_to_gui_state(&mut st);
-            assert_eq!(st.prefs.settings.garment_textures, "1k", "{raw} loads as 1K");
+            assert_eq!(st.prefs.settings.garment_textures, kept, "{raw}");
+            assert_eq!(crate::gui::garment_textures::level(kept).id, "1k", "{raw} draws as 1K");
         }
     }
 

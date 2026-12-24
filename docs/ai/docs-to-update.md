@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, HumanityOS finds its files whoever starts it (BUG-725, config-and-data-folders.md)
+
+What a person sees: started from the tray, at sign-in or from a shortcut, HumanityOS now has every level in Settings > Graphics
+and reads every file in its data folder, edits included. A choice in the settings is never replaced by itself: a level this
+version does not know is drawn as the usual one and stays chosen. Whoever had clothes, mirrors, shadows, bounced light or
+furniture detail lowered by v0.1598.0 or before chooses it once more. Out of date: nothing known; a line in the guides about
+modding that says to start the app from its own folder can go, if there is one.
+
 ### 2026-12-23, the page's tabs, the bell and the language button in the top bar
 
 What a person sees, with the four corners, in the app and on the website: pages that share a button (Profile and Wallet;
@@ -111,6 +119,11 @@ never takes health or kills anybody: too many blows and you rest for half a minu
 anybody joins, and in a server's Combat world the word COMBAT is on the screen. In a trade, what the other person offers now
 says how worn it is, its grade, and for food whether it is safe. After they change their offer, Confirm waits three seconds. On
 the website a trade is asked for, answered, watched and cancelled; what you offer is chosen, and confirmed, in the game.
+On a server people can now strike each other, with what they hold, an ability or the yard gun aimed by hand: it hurts in Combat, friend
+or not, and in Peaceful it is only seen. Nobody can be hurt by another person at a home, whosever it is, nor for ten seconds after
+they come in, come back or wake up. A server's card asks for its rules again every half minute while it is open.
+Planned in the same days and not built: giving and dropping things, borrowing a downed friend's gear in Combat (game-modes.md 7.6 to
+7.8), stairs, walls and ceilings for creatures (crowd-navigation.md 3.6 to 3.8), and drills (drills.md).
 What an owner sees: the same choice above the presets under Server Settings, ADMIN, Gameplay rules (and in the web chat's Game
 Admin window). On a Peaceful server "Make a hole in the ship" is refused, and open holes close.
 Updated in the commit: game-modes.md, server-rules.md, death-and-your-pack.md, alien-invasions.md, creatures-and-combat.md,

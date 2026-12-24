@@ -125,6 +125,7 @@
         "notifications",
         "links",
         "log_files",
+        "start_folder",
         "games",
         "software",
         "media",

@@ -734,6 +734,10 @@ pub(crate) fn dev_build(state: &mut EngineState, spec: &str, at: Option<&str>) -
         if let Some(s) = site.clone() {
             let _ = world.insert_one(piece, s);
         }
+        // A fire is lit when it is finished, with the fuel it is built with, as one a person builds is.
+        if let Some(fuel) = humanity_systems::construction::fires::lit_when_finished(bp) {
+            let _ = world.insert_one(piece, fuel);
+        }
         built += 1;
     }
     match &site {

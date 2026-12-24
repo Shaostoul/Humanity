@@ -236,6 +236,8 @@ pub(crate) mod tests {
 
     /// IN PEACEFUL THE CARD SAYS THAT NOBODY IS HURT, how much more you can take, and while you rest, for how long;
     /// in Combat it says none of it.
+    ///
+    /// RED 2026-12-23 with the card says nothing of peaceful.
     #[test]
     fn the_card_says_that_nobody_is_hurt() {
         let said = |peaceful, taken, out_s| lines(&AttackView { peaceful, taken, out_s, ..view(Stage::Approach, 10.0) }).join(" | ");
@@ -247,6 +249,8 @@ pub(crate) mod tests {
 
     /// WHO CAN BE HURT IS ON THE SCREEN on a server in Combat, beside any mode of play; not on a Peaceful one, nor in
     /// your own world, where you chose it yourself.
+    ///
+    /// RED 2026-12-23 with no word on the screen in combat.
     #[test]
     fn a_server_in_combat_is_marked_on_the_screen() {
         let ctx = crate::gui::headless::context();
