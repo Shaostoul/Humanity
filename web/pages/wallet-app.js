@@ -718,8 +718,8 @@
   // Neither is built: they say so and ask for nothing first, no amount, no confirm and no key
   // (BUG-619: the page took wallet.js's prepared data for a sent transaction). They stay plain
   // sentences until a transaction is really made, signed and sent.
-  window.stakeSOL = function () { alert(i18n.t('wallet.stake_not_built')); };
-  window.unstakeSOL = function () { alert(i18n.t('wallet.unstake_not_built')); };
+  window.stakeSOL = function () { hosNotice(i18n.t('wallet.stake_not_built'), 'info'); };
+  window.unstakeSOL = function () { hosNotice(i18n.t('wallet.unstake_not_built'), 'info'); };
 
   // ── NFTs ──
 

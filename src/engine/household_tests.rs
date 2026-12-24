@@ -388,7 +388,7 @@ fn renew_gives_the_same_length_counted_from_today() {
     let p = crate::net::household::parse_note(&open(&puts_to(&frames(&sent), &cy)[0], cy_seed.secret()).text).unwrap();
     assert!((now() + 7 * DAY).abs_diff(p.expiry) <= 5, "a 7-day permit renews for 7");
     let e = renew(&mut gs, &dee).expect_err("another plot");
-    assert!(e.contains("plot 1 Street 15, which is no longer yours here"), "{e}");
+    assert!(e.contains("plot 1 Street 20, which is no longer yours here"), "{e}");
     let (_, eve) = identity(202);
     assert!(renew(&mut gs, &eve).is_err(), "nothing given, nothing to renew");
     assert!(frames(&sent).is_empty());

@@ -111,6 +111,8 @@ mod tests {
 
     /// COMBAT IS SAID WHEN IT BEGINS (2026-12-23): a server's owner who changes it to Combat reaches the systems of
     /// everybody there, who are told once in words, and again when it is Peaceful; the same rules again say nothing.
+    ///
+    /// RED 2026-12-23 with the change is said the wrong way round.
     #[test]
     fn a_change_to_combat_is_said() {
         let mut gui = GuiState::default();

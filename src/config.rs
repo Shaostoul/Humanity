@@ -1215,7 +1215,7 @@ pub struct AppConfig {
     #[serde(default = "default_panel_width")]
     pub chat_right_panel_width: f32,
 
-    /// Donation addresses (admin-configurable), shown on the Donate page when the connected server
+    /// Addresses for tips (admin-configurable), shown on the Donate page when the connected server
     /// publishes none. Two single-address fields, Solana and Bitcoin, stood beside this list until
     /// 2026-12-15; the list holds any network, so they went (CLAUDE.md's no-compatibility rule). A
     /// config.json that still carries them loads: serde skips fields AppConfig does not name.
@@ -1294,7 +1294,7 @@ mod boot_page_tests {
     }
 }
 
-/// Serializable donation address entry for config persistence.
+/// Serializable entry for one address for tips, for config persistence.
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct DonateAddressConfig {
     pub network: String,
@@ -2907,6 +2907,9 @@ mod play_mode_tests {
     /// The server is the official one, as in his file (read 2026-10-05). It was `""` here, a
     /// stand-in the load used to replace with the official server; since BUG-160's second fix
     /// an empty saved address is no server and stays so, which is not what this test is about.
+    ///
+    /// Seen red 2026-12-23 with the pick not read back: "which home the Dev mode stands on the plot comes
+    /// through a load".
     #[test]
     fn a_config_holding_dev_and_the_default_home_keeps_them_through_a_load_and_a_save() {
         let json = r#"{"server_url":"https://united-humanity.us","user_name":"","public_key_hex":"","completed_onboarding":true,"play_mode":"Dev","fresh_world_each_launch":true,"dev_own_home":true}"#;
@@ -3035,7 +3038,7 @@ mod play_mode_tests {
         assert_eq!(back.onboarding_quest_progress.get("water:collect-rain"), Some(&true));
 
         // A config written before a field's removal still carries it (BUG-235's profile_visible;
-        // the two single-address donation fields, 2026-12-15): it loads, the field is ignored (no
+        // the two single address fields for tips, 2026-12-15): it loads, the field is ignored (no
         // compatibility code, CLAUDE.md), and the next save drops it.
         let with_old_field = r#"{"server_url":"","user_name":"","public_key_hex":"","completed_onboarding":false,"profile_visible":false,"online_status_visible":false,"donate_solana_address":"So1anaExample","donate_btc_address":"bc1qexample"}"#;
         let loaded: AppConfig = serde_json::from_str(with_old_field).expect("an old config with removed fields still loads");

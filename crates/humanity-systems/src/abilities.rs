@@ -180,12 +180,15 @@ impl AbilityRegistry {
 pub struct AbilitySystem {
     /// Seconds remaining per ability id (session-scoped, like machine timers).
     cooldowns: HashMap<String, f32>,
+    /// Seconds until the next ability that harms, whichever it is: one at a time, as a server has it (attack_strikes.rs, `Ready`).
+    harm_in_s: f32,
 }
 
 impl AbilitySystem {
     pub fn new() -> Self {
         Self {
             cooldowns: HashMap::new(),
+            harm_in_s: 0.0,
         }
     }
 }
@@ -207,6 +210,7 @@ impl System for AbilitySystem {
             *t -= dt;
             *t > 0.0
         });
+        self.harm_in_s -= dt;
 
         // Drain this frame's cast requests: (ability id, optional target
         // entity bits - the creature the caster faces, v0.760).
@@ -269,7 +273,8 @@ impl AbilitySystem {
         if !def.self_castable() && !offensive {
             return words::tf("abilities.not_wired", &[("name", &def.name)]);
         }
-        if let Some(t) = self.cooldowns.get(id) {
+        let of_itself = self.cooldowns.get(id).copied();
+        if let Some(t) = of_itself.or((offensive && self.harm_in_s > 0.0).then_some(self.harm_in_s)) {
             return words::tf("abilities.recharging", &[("name", &def.name), ("seconds", &format!("{:.0}", t.max(1.0)))]);
         }
         // A building ability builds where the engine said (BUG-153).
@@ -287,10 +292,7 @@ impl AbilitySystem {
             let Some(e) = hecs::Entity::from_bits(bits) else {
                 return words::tf("abilities.needs_target", &[("name", &def.name)]);
             };
-            if !world.contains(e)
-                || world.get::<&humanity_core::ecs::components::Dead>(e).is_ok()
-                || world.get::<&Health>(e).is_err()
-            {
+            if !crate::combat::can_be_struck(world, e) {
                 return words::tf("abilities.target_gone", &[("name", &def.name)]);
             }
             // Range gate: from the player's feet, which the engine publishes, to the target's. The
@@ -303,11 +305,8 @@ impl AbilitySystem {
                     .next()
                     .map(|(t, _c)| t.position - glam::Vec3::Y * humanity_ship::wall_collision::EYE_HEIGHT_M);
                 let caster_pos = data.get::<glam::Vec3>(crate::ai::PLAYER_FEET_KEY).copied().or(appeared);
-                if let (Some(cp), Ok(tt)) = (
-                    caster_pos,
-                    world.get::<&humanity_core::ecs::components::Transform>(e),
-                ) {
-                    if (tt.position - cp).length() > def.range_m + crate::combat::TARGET_BODY_M {
+                if let (Some(cp), Some(at)) = (caster_pos, crate::combat::feet_of(world, e)) {
+                    if (at - cp).length() > def.range_m + crate::combat::TARGET_BODY_M {
                         return words::tf("abilities.out_of_range", &[("name", &def.name), ("metres", &format!("{:.0}", def.range_m))]);
                     }
                 }
@@ -349,6 +348,7 @@ impl AbilitySystem {
             // Offensive: queue the hit for CombatSystem (armor mitigation +
             // death + loot all live there - one damage pipeline).
             self.cooldowns.insert(id.to_string(), def.cooldown_s);
+            self.harm_in_s = crate::combat::SWING_S;
             crate::push_effect_event(data, def.seen_as(), def.seen_on(target), def.duration_s);
             if !def.skill_required.is_empty() {
                 crate::skills::award_skill_xp(data, &def.skill_required, 5);
@@ -602,6 +602,8 @@ mod tests {
     /// The attack path (v0.760): an offensive cast at a living creature pays
     /// energy, queues the hit on the damage_events channel for CombatSystem,
     /// and range/dead gates refuse honestly.
+    ///
+    /// RED 2026-12-23 with each of: the game casts them all at once; what was cast is never over.
     #[test]
     fn offensive_cast_queues_damage_at_a_target() {
         use humanity_core::ecs::components::{Name, Transform};
@@ -633,6 +635,16 @@ mod tests {
         assert_eq!(queued.len(), 1);
         assert_eq!(queued[0].0, u64::from(hen.to_bits()));
         assert_eq!(queued[0].1.amount, 18.0);
+
+        // Another that harms has to wait until an arm would be ready again, as on a server.
+        world.query_mut::<&mut Vitals>().into_iter().for_each(|v| v.energy = 100.0);
+        world.get::<&mut Health>(hen).unwrap().current = 15.0;
+        let next = |sys: &mut AbilitySystem, world: &mut hecs::World| sys.cast(world, &data, "gust", Some(hen.to_bits().into()));
+        let msg = next(&mut sys, &mut world);
+        assert!(msg.contains("recharging"), "got: {msg}");
+        sys.tick(&mut world, crate::combat::SWING_S + 0.01, &data);
+        let msg = next(&mut sys, &mut world);
+        assert!(!msg.contains("recharging"), "got: {msg}");
 
         // Out of range: a far target refuses without spending.
         sys.tick(&mut world, 5.0, &data); // clear ember_shot's 1s cooldown

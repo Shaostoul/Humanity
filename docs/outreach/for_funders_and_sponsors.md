@@ -120,16 +120,16 @@ support is the question we are inviting you to ask.
 
 ## The mechanics, stated plainly
 
-You give to the maintainer directly, on Patreon at
+You tip the maintainer directly, on Patreon at
 https://www.patreon.com/Shaostoul (the donate page lists a few more
-direct links). He receives it personally. It is a personal gift, not a
+direct links). He receives it personally. It is a tip, not a
 donation to a charity, and it is not tax-deductible.
 
 HumanityOS itself has no 501(c)(3), no foundation, and no fiscal sponsor
 at this time.
 
 If deductibility or formal grant structure matters for your situation,
-talk to your advisor before giving anything. We would rather lose a gift
+talk to your advisor before sending anything. We would rather lose a tip
 than surprise you. If your giving requires a structure that does not exist
 yet, tell us what you need. Knowing what real funders require is itself
 useful to us.

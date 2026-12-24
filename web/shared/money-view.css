@@ -29,7 +29,7 @@
   --fill: transparent;
   display: flex; align-items: flex-start; gap: var(--space-sm);
   box-sizing: border-box; width: 100%; padding: var(--card-padding);
-  border: 1px solid var(--border); border-radius: var(--radius);
+  border: var(--line); border-radius: var(--radius);
   background: linear-gradient(to right, var(--fill) var(--share), transparent var(--share)) var(--bg-panel, var(--bg));
   color: var(--text); font: inherit; font-size: var(--text-base); line-height: normal; text-align: left; cursor: pointer;
 }

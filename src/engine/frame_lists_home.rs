@@ -459,8 +459,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // `elevator_car_poses`, the same lifts the cars ride on).
         let cars: Vec<(Vec3, Quat, Vec3)> = state
             .gui_state
-            .build.ship_structure
-            .as_ref()
+            .build.ship_zones()
             .map(|ship| crate::engine::home_meshes::elevator_car_poses(ship, &state.elevator_state, state.home_draw.cut.clone()))
             .unwrap_or_default();
         for (position, rotation, scale) in cars {

@@ -42,7 +42,7 @@ use humanity_core::hot_reload::data_store::DataStore;
 use humanity_core::i18n;
 use humanity_core::input::bindings::{pretty_key_name, GameAction};
 use humanity_core::ecs::components::Transform;
-use humanity_ship::build_frames::{plot_frame_id, BuildFrames};
+use humanity_ship::build_frames::{self, plot_frame_id};
 use humanity_ship::wall_collision::WallSegment;
 use humanity_systems::construction::shared::{self as contract, Action, Reason, SharedPiece};
 use humanity_systems::construction::{doorway, placement, BlueprintRegistry, BuildRequest, DoorOpen, PlanetSite, Structure};
@@ -186,7 +186,7 @@ pub(crate) fn place_at(state: &mut EngineState, blueprint_id: &str, x: f32, z: f
         return "not aboard: the place verb builds on the ship".to_string();
     }
     let turns = turns % 4;
-    let deck = state.gui_state.build.ship_structure.as_ref().and_then(|s| BuildFrames::of_ship(s).frame_at(Vec3::new(x, 0.0, z)).map(|f| f.origin.y));
+    let deck = state.gui_state.build.ship_structure.as_ref().and_then(|s| build_frames::frame_at(s, Vec3::new(x, 0.0, z)).map(|f| f.origin.y));
     let at = Vec3::new(x, deck.unwrap_or_else(|| state.controller.ground_floor()), z);
     let pose = planet_build::aboard_pose(state, &bp, at, turns);
     let occupied = placement::occupied(&state.game_world.world, &pose, None);
@@ -441,8 +441,7 @@ pub(crate) fn refused_off_plot_here(gui: &GuiState, placed: &Result<planet_build
 pub(crate) fn outside_own_plot(ship: Option<&humanity_ship::ship_structure::ShipStructure>, pose: &Transform) -> bool {
     let Some(s) = ship else { return false };
     let Some(plot) = s.home_plot() else { return s.home_is_away() };
-    let frames = BuildFrames::of_ship(s);
-    let Some(frame) = frames.get(&plot_frame_id(&plot.id)) else { return true };
+    let Some(frame) = build_frames::frame_of(s, &plot_frame_id(&plot.id)) else { return true };
     !frame.footprint_inside(&frame.to_local(pose))
 }
 

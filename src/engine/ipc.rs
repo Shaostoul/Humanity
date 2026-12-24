@@ -1441,7 +1441,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             log::info!("Showcase: {verb} -> {on}");
         }
     }
-    // {"camera_shake":"0.5"}: Settings > Animations > Camera shake, 0 to 1. {"hit":"taken,0.1"}: feel one
+    // {"camera_shake":"0.5"}: Theme > Movement > Camera shake, 0 to 1. {"hit":"taken,0.1"}: feel one
     // hit now, of that share of full health, from 2 m ahead: taken, given, missed, died, door_hit,
     // door_gave, step or shot (engine/hit_feel.rs). Nobody is hurt.
     if let Some(v) = grab("camera_shake").and_then(|v| v.parse::<f32>().ok()) {
@@ -6820,7 +6820,7 @@ mod household_ipc_tests {
     /// permit standing, the given row as "taken", the held row as "works", the open plots, how many
     /// lights the lit plot adds (some), and every neighbour plot's corridor mouths: none, listed as
     /// none, on the shipped ship, whose front walks cross open ground (2026-12-22); with its streets
-    /// walled, r0-32-0's open to me (`others_only` false) and three quarters open, r0-38-0's shut to me and
+    /// walled, r0-32-0's open to me (`others_only` false) and three quarters open, r0-28-0's shut to me and
     /// closed; my own r0-30-0 is not listed.
     /// And the recorder writes it into its done JSON beside `shared_build`.
     ///
@@ -6895,14 +6895,14 @@ mod household_ipc_tests {
         assert!(v["open_lights"].as_u64().unwrap() > 0, "the lit plot adds its lights: {}", v["open_lights"]);
         let mouths = v["mouths"].as_object().unwrap();
         assert!(mouths.get("r0-30-0").is_none(), "none for my own plot");
-        for plot in ["r0-32-0", "r0-38-0"] {
+        for plot in ["r0-32-0", "r0-28-0"] {
             assert_eq!(mouths[plot], serde_json::json!([]), "{plot}'s front walk has no doors, and says so");
         }
         let doors = doors_of(&walled);
         gs.build.ship_structure = Some(walled);
         let v = crate::engine::household_world::probe_core(&gs, &doors);
         assert!(v["mouths"].get("r0-30-0").is_none(), "none for my own plot");
-        for (plot, others_only, open) in [("r0-32-0", false, 0.75), ("r0-38-0", true, 0.0)] {
+        for (plot, others_only, open) in [("r0-32-0", false, 0.75), ("r0-28-0", true, 0.0)] {
             let rows = v["mouths"][plot].as_array().unwrap();
             assert_eq!(rows.len(), 2, "{plot}'s walk has a mouth at each end");
             for m in rows {

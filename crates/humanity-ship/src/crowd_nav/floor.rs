@@ -4,6 +4,7 @@
 
 use super::mesh::FloorRect;
 use crate::ship_structure::ShipStructure;
+use crate::zone_finder::{ZoneIndex, Zones};
 
 /// How near a floor's height must be to the feet to be the floor they stand on, metres: half the
 /// highest step (`wall_collision::STEP_UP_M`), so a step's top is not taken for the floor.
@@ -15,8 +16,16 @@ const SAME_FLOOR_M: f32 = 0.3;
 /// walking surface is there (a storey upstairs). A hole in a slab (a stairwell) is no rectangle,
 /// so it is not floor.
 pub fn floor_rects(ship: &ShipStructure, feet_y: f32) -> Vec<FloorRect> {
+    floor_rects_in(ZoneIndex::of(ship).on(ship), feet_y, None)
+}
+
+/// `floor_rects` of the zones that may touch the box `within` (low and high x and z, metres; None: the whole ship), and of
+/// every corridor, which are few: what those who walk there ask every frame.
+pub fn floor_rects_in(zones: Zones, feet_y: f32, within: Option<[f32; 4]>) -> Vec<FloorRect> {
+    let ship = zones.ship;
     let mut out = Vec::new();
-    for z in &ship.zones {
+    let here = within.map_or_else(|| (0..ship.zones.len()).collect(), |b| zones.near(b));
+    for z in here.into_iter().map(|zi| &ship.zones[zi]) {
         let (ox, oy, oz) = z.origin;
         if (oy - feet_y).abs() <= SAME_FLOOR_M {
             out.push(FloorRect { min: (ox, oz), max: (ox + z.body.width, oz + z.body.depth) });
@@ -28,8 +37,7 @@ pub fn floor_rects(ship: &ShipStructure, feet_y: f32) -> Vec<FloorRect> {
             }
         }
     }
-    for c in &ship.corridors {
-        let Ok(g) = ship.corridor_geometry(c) else { continue };
+    for g in ship.corridors.iter().filter_map(|c| ship.corridor_geometry_by(&zones, c).ok()) {
         if (g.floor_y - feet_y).abs() > SAME_FLOOR_M {
             continue;
         }

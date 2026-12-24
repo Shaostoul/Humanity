@@ -22,9 +22,9 @@
 //  3. shell.js's theme block applies the ONE stored choice: light, dark, and "system"
 //     following the device; high contrast (a dark palette of its own) wins while it is on;
 //     the toggle writes that same choice.
-//  4. settings.js never writes the base palette inline for dark or light; it paints only the
-//     dark presets (midnight, OLED) and clears them when the choice changes; the default
-//     accent is left to theme.css in the light theme, a chosen accent applies in both.
+//  4. settings.js never writes the base palette inline; it paints only the colours a person chose,
+//     each on the ground it was chosen for (dark pages and light ones have colours of their own,
+//     2026-12-23), and clears them when the ground changes.
 //  5. No page stylesheet paints a background with a literal dark colour (CSS files, <style>
 //     blocks and style="" in HTML, CSS strings in JS). A surface that is meant to be dark in
 //     both themes (a video player, the map of space, the always-dark tooltip) says so on the
@@ -260,7 +260,7 @@ test('the stored light choice turns the light theme on', () => {
   assert.strictEqual(root.getAttribute('data-theme'), 'light');
 });
 
-test('dark, a dark preset, nothing stored, or garbage stored: no light theme', () => {
+test('dark, a name that is none, nothing stored, or garbage stored: no light theme', () => {
   for (const stored of [settingsBlob({ theme: 'dark' }), settingsBlob({ theme: 'midnight' }), {}, { humanity_settings: '{nope' }]) {
     const { root } = runPage([shellThemeBlock()], { stored });
     assert.strictEqual(root.getAttribute('data-theme'), null, JSON.stringify(stored));
@@ -296,7 +296,7 @@ test('the toggle writes the same stored choice the Settings page reads', () => {
 // ── 4: settings.js never paints the base palette inline ────────────────
 
 const DEFAULTS_JS = read(path.join(WEB, 'shared', 'defaults.js'));
-const SETTINGS_JS = read(path.join(WEB, 'shared', 'settings.js'));
+const SETTINGS_JS = read(path.join(WEB, 'shared', 'theme-values.js')) + '\n;' + read(path.join(WEB, 'shared', 'settings.js')); // every page loads the two in this order
 const PALETTE = ['--bg', '--bg-secondary', '--bg-card', '--bg-card-hover', '--bg-input', '--bg-hover', '--text', '--text-muted', '--border'];
 
 test('light: no base palette inline, and the default accent is left to theme.css', () => {
@@ -306,26 +306,27 @@ test('light: no base palette inline, and the default accent is left to theme.css
   for (const k of ['--accent', '--accent-hover', '--accent-dim']) assert.strictEqual(root.style.getPropertyValue(k), '', k + ' is not inline');
 });
 
-test('dark: no base palette inline (theme.css holds it), the accent as before', () => {
+test('dark: no base palette inline (theme.css holds it), nor its accent', () => {
   const { root } = runPage([shellThemeBlock(), DEFAULTS_JS, SETTINGS_JS], { stored: settingsBlob({ theme: 'dark' }) });
   assert.strictEqual(root.getAttribute('data-theme'), null);
   for (const k of PALETTE) assert.strictEqual(root.style.getPropertyValue(k), '', k + ' is not inline');
-  assert.strictEqual(root.style.getPropertyValue('--accent'), '#ed8c24');
+  assert.strictEqual(root.style.getPropertyValue('--accent'), '');
 });
 
-test('a dark preset is painted inline, and choosing light clears all of it', () => {
-  const page = runPage([shellThemeBlock(), DEFAULTS_JS, SETTINGS_JS], { stored: settingsBlob({ theme: 'midnight' }) });
-  assert.strictEqual(page.root.style.getPropertyValue('--bg'), '#080812');
+test('a colour is painted on the ground it was chosen for, and cleared when the ground changes', () => {
+  const chosen = { color_dark_bg_primary: '#080812', color_dark_accent: '#8c9eff', color_light_accent: '#4488ff', size_border_radius: 9 };
+  const page = runPage([shellThemeBlock(), DEFAULTS_JS, SETTINGS_JS], { stored: settingsBlob(chosen) });
+  const inline = (k) => page.root.style.getPropertyValue(k);
+  assert.deepStrictEqual([inline('--bg'), inline('--accent'), inline('--accent-dim'), inline('--radius')], ['#080812', '#8c9eff', 'rgba(140, 158, 255, 0.15)', '9px']);
   assert.strictEqual(page.root.getAttribute('data-theme'), null);
-  page.ctx.localStorage.setItem('humanity_settings', JSON.stringify({ theme: 'light' }));
+  page.ctx.localStorage.setItem('humanity_settings', JSON.stringify({ ...chosen, theme: 'light' }));
   page.ctx.hosApplySettings();
   assert.strictEqual(page.root.getAttribute('data-theme'), 'light');
-  for (const k of PALETTE) assert.strictEqual(page.root.style.getPropertyValue(k), '', k + ' cleared');
-});
-
-test('a chosen accent applies in the light theme too', () => {
-  const { root } = runPage([shellThemeBlock(), DEFAULTS_JS, SETTINGS_JS], { stored: settingsBlob({ theme: 'light', accent: '#4488ff' }) });
-  assert.strictEqual(root.style.getPropertyValue('--accent'), '#4488ff');
+  for (const k of PALETTE) assert.strictEqual(inline(k), '', k + ' cleared');
+  assert.deepStrictEqual([inline('--accent'), inline('--radius')], ['#4488ff', '9px'], 'the light page has the colour chosen for it, and a size is for both');
+  page.ctx.localStorage.setItem('a11y_high_contrast', 'true');
+  page.ctx.hosApplySettings();
+  assert.deepStrictEqual([inline('--accent'), inline('--bg'), inline('--radius')], ['', '', '9px'], 'high contrast has colours of its own');
 });
 
 test('a page whose shell has not loaded: settings.js still sets no palette inline', () => {
@@ -587,63 +588,30 @@ test('no page stylesheet colours text with a literal that is unreadable in the l
 // colours where the theme has its own, its own 1.6 line spacing) whether or not anyone chose them,
 // and saved them under borderRadius, lineHeight and successColor, dangerColor,
 // warningColor. Those names are gone with that meaning: a person's own choice is kept as
-// cornerRadius, lineSpacing and successColour, dangerColour, warningColour, and only while it
-// differs from the theme (settings-app.js keepIfChanged).
-// The line spacing stays 1.6 (past the readable 1.5 of docs/design/typography.md), now theme.css's
-// one value that the page body takes. Red first on main at 93626a86d (HOS_WEB_DIR): "--radius: the
+// a name of the theme's (since 2026-12-23: size_border_radius, color_dark_success, and text_lines for how
+// much further apart than 1.6), and only while it differs from the theme (the Theme page's theme-app.js
+// choose, theme-page-web.test.js). The line spacing itself stays 1.6 (past the
+// readable 1.5 of docs/design/typography.md), theme.css's one value that the page body takes. Red first on main at 93626a86d (HOS_WEB_DIR): "--radius: the
 // old stored values are not applied", "the page body takes it", "the theme's own value of --radius".
 
-const STATE_KEYS = ['--radius', '--radius-sm', '--radius-lg', '--line-height', 'line-height', '--success', '--danger', '--warning'];
+const STATE_KEYS = ['--radius', '--radius-sm', '--radius-lg', '--line-height', 'line-height', '--line-room', '--success', '--danger', '--warning'];
 
 test("the corners, the line spacing and the state colours are the theme's unless a person chose their own", () => {
-  const old = runPage([shellThemeBlock(), DEFAULTS_JS, SETTINGS_JS], { stored: settingsBlob({ borderRadius: 8, lineHeight: 1.6, successColor: '#44aa99', dangerColor: '#cc4444', warningColor: '#ccaa33' }) });
-  for (const k of STATE_KEYS) assert.strictEqual(old.root.style.getPropertyValue(k), '', k + ': the old stored values are not applied');
+  const old = runPage([shellThemeBlock(), DEFAULTS_JS, SETTINGS_JS], { stored: settingsBlob({ borderRadius: 8, lineHeight: 1.6, successColor: '#44aa99', dangerColor: '#cc4444', warningColor: '#ccaa33', size_nothing: 4, color_dark_nothing: '#112233', color_dark_success: 'url(x)', size_border_radius: '9px;' }) });
+  for (const k of STATE_KEYS) assert.strictEqual(old.root.style.getPropertyValue(k), '', k + ': what is no value of the theme is not applied');
   const none = runPage([shellThemeBlock(), DEFAULTS_JS, SETTINGS_JS], {});
   for (const k of STATE_KEYS) assert.strictEqual(none.root.style.getPropertyValue(k), '', k + ': nothing stored, nothing over the theme');
-  const own = runPage([shellThemeBlock(), DEFAULTS_JS, SETTINGS_JS], { stored: settingsBlob({ cornerRadius: 10, lineSpacing: 1.5, successColour: '#112233' }) });
+  const own = runPage([shellThemeBlock(), DEFAULTS_JS, SETTINGS_JS], { stored: settingsBlob({ size_border_radius: 10, text_lines: 0.5, color_dark_success: '#112233' }) });
   assert.strictEqual(own.root.style.getPropertyValue('--radius'), '10px', 'a chosen corner applies');
-  assert.strictEqual(own.root.style.getPropertyValue('--line-height'), '1.5', 'a chosen spacing applies');
+  assert.strictEqual(own.root.style.getPropertyValue('--line-room'), '1.5', 'a chosen spacing applies');
   assert.strictEqual(own.root.style.getPropertyValue('--success'), '#112233', 'a chosen colour applies');
 });
 
-test("theme.css holds the line spacing the body takes, and the Settings page carries no colour of its own", () => {
+test("theme.css holds the line spacing the body takes, and the Theme page carries no colour of its own", () => {
   const css = read(path.join(WEB, 'shared', 'theme.css')).replace(/\r\n/g, '\n');
   assert.match(css, /:root \{[\s\S]*?--line-height: 1\.6;/, 'theme.css holds the line spacing (1.6: typography.md)');
-  assert.match(css, /\nbody \{[^}]*line-height: var\(--line-height\);/, 'the page body takes it');
-  assert.doesNotMatch(DEFAULTS_JS, /\b(borderRadius|lineHeight|cornerRadius|lineSpacing)\s*:/, 'defaults.js gives no corners or spacing of its own');
-  const page = read(path.join(WEB, 'pages', 'settings.html'));
-  for (const id of ['success', 'danger', 'warning']) {
-    const input = new RegExp('<input[^>]*id="pref-' + id + '-color"[^>]*>').exec(page)[0];
-    assert.ok(!/value="#/.test(input), 'pref-' + id + '-color: no colour of its own');
-    assert.ok(page.includes("resetColor('" + id + "-color')"), id + ": its Reset goes back to the theme's");
-  }
-});
-
-test("the Settings page reads the theme's own values, and keeps a choice only while it differs", () => {
-  const app = read(path.join(WEB, 'pages', 'settings-app.js'));
-  const fn = (name) => {
-    const at = app.indexOf('function ' + name + '(');
-    assert.ok(at >= 0, 'the theme\'s own value of --radius: settings-app.js has ' + name);
-    return app.slice(at, app.indexOf('\n}\n', at) + 3);
-  };
-  const rule = (selectorText, vars) => ({ selectorText, style: { getPropertyValue: (k) => vars[k] || '' } });
-  const sheet = { href: 'https://example.test/shared/theme.css', cssRules: [
-    rule(':root', { '--radius': '4px', '--success': '#33bf4d', '--line-height': '1.6' }),
-    rule(':root[data-theme="light"]', { '--success': '#1a6e2e' }),
-  ] };
-  let theme = null;
-  const ctx = { prefs: { cornerRadius: 9 }, document: { styleSheets: [{ href: 'https://example.test/other.css', cssRules: [rule(':root', { '--radius': '99px' })] }, sheet], documentElement: { getAttribute: () => theme } } };
-  vm.createContext(ctx);
-  vm.runInContext(['themeValue', 'themeNumber', 'sameColour', 'keepIfChanged'].map(fn).join('\n'), ctx);
-  assert.strictEqual(ctx.themeValue('--radius'), '4px', "the theme's own value of --radius, not another sheet's");
-  assert.strictEqual(ctx.themeNumber('--line-height'), 1.6);
-  assert.strictEqual(ctx.themeValue('--success'), '#33bf4d', 'the dark theme');
-  theme = 'light';
-  assert.strictEqual(ctx.themeValue('--success'), '#1a6e2e', 'the light theme while it is on');
-  assert.strictEqual(ctx.themeValue('--radius'), '4px', 'and :root for what the light block leaves');
-  ctx.keepIfChanged('cornerRadius', 4, 4);
-  assert.ok(!('cornerRadius' in ctx.prefs), "the theme's value is not kept as a choice");
-  ctx.keepIfChanged('cornerRadius', 6, 4);
-  assert.strictEqual(ctx.prefs.cornerRadius, 6, 'a different one is');
-  assert.ok(ctx.sameColour('#33BF4D', '#33bf4d'), 'colours compare without letter case');
+  assert.match(css, /\nbody \{[^}]*line-height: calc\(var\(--line-height\) \* var\(--line-room\)\);/, 'the page body takes it');
+  assert.doesNotMatch(DEFAULTS_JS, /\b(borderRadius|lineHeight|cornerRadius|text_lines)\s*:/, 'defaults.js gives no corners or spacing of its own');
+  const page = read(path.join(WEB, 'pages', 'theme.html')) + read(path.join(WEB, 'pages', 'theme-app.js'));
+  assert.doesNotMatch(page, /<input type="color"[^>]*value="#/, 'no colour of its own on the page'); // what it shows: theme-share-web.test.js
 });

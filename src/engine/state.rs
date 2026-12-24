@@ -450,6 +450,8 @@ pub(crate) struct EngineState {
     pub(crate) shells: [Vec<crate::engine::home_meshes::ShellPiece>; 2],
     /// The homes standing round you: which are drawn, and the next ones on their way.
     pub(crate) surroundings: crate::engine::surroundings::Surroundings,
+    /// The ship whose places the quests were told (`BuildArea::ship_rev`, None with no ship; engine/quest_hooks.rs `frame`).
+    pub(crate) quest_places: Option<Option<u64>>,
     /// Placeholder world objects (mesh_idx, material_idx, world position) drawn
     /// alongside the homestead. Used for simple-shape stand-ins like the
     /// aeroponic tower cylinders + plant-marker spheres (v0.383).
@@ -674,6 +676,8 @@ pub(crate) struct EngineState {
     pub(crate) stock_pile_cache: (crate::engine::home_reuse::StockKey, Vec<(glam::Vec3, bool, usize)>),
     /// Animal in reach + look cone (v0.751): drives the "[E] collect" prompt.
     pub(crate) targeted_livestock: Option<hecs::Entity>,
+    /// Another person a swing or an ability goes for before it (combat::faced_person).
+    pub(crate) targeted_person: Option<hecs::Entity>,
     /// E pressed on a targeted animal; the frame bridge settles the collect.
     pub(crate) pending_livestock_harvest: Option<hecs::Entity>,
     /// Placeholder animal bodies: one lazy unit box + a material per tint.
@@ -944,6 +948,8 @@ pub(crate) struct EngineState {
     pub(crate) hologram_room_center: Vec3,
     /// Room lights currently lit (point or spot, see `RoomLight`).
     pub(crate) room_lights: Vec<crate::renderer::light::RoomLight>,
+    /// The ship's rooms, of which the room light is given those near the eye (engine/room_gi.rs).
+    pub(crate) ship_rooms: crate::engine::room_gi::ShipRooms,
     /// Sealed homestead volume AABB (min, max), encompassing all rooms — the
     /// survival environment context: inside = good air, heated, outside =
     /// vacuum/cold. None until the homestead generates.

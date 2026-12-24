@@ -188,6 +188,34 @@ fn refuge_of(pod: &HomeStructure, o: Vec3) -> Option<Refuge> {
     })
 }
 
+/// A list of boxes and where each is, to ask whether a point stands in one: with every home of the ring open the ship's shared
+/// air is 26,000 of them, asked about many times a frame. Copied by sharing it.
+#[derive(Clone, Default)]
+pub struct Boxes(std::sync::Arc<(Vec<Aabb>, crate::zone_finder::Near)>);
+
+impl Boxes {
+    pub fn of(boxes: Vec<Aabb>) -> Self {
+        let near = crate::zone_finder::Near::of(boxes.iter().map(|(lo, hi)| [lo.x, lo.z, hi.x, hi.z]));
+        Self(std::sync::Arc::new((boxes, near)))
+    }
+
+    pub fn holds(&self, p: Vec3) -> bool {
+        self.0 .1.around([p.x, p.z, p.x, p.z]).into_iter().any(|i| in_box(&self.0 .0[i], p))
+    }
+}
+
+impl PartialEq for Boxes {
+    fn eq(&self, other: &Self) -> bool {
+        self.0 .0 == other.0 .0
+    }
+}
+
+impl std::fmt::Debug for Boxes {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0 .0.fmt(f)
+    }
+}
+
 /// The ship's air spaces as this game sees them (`ShipStructure::air_spaces`).
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct AirSpaces {
@@ -201,7 +229,7 @@ pub struct AirSpaces {
     /// The ship's shared spaces: every zone but the home, every corridor tube, and every plot but
     /// the home's own (a neighbour's home, which this game does not simulate: its air is part of
     /// the ship's as far as anyone here can tell).
-    pub shared: Vec<Aabb>,
+    pub shared: Boxes,
     /// The refuge at the foot of the home's lift; none with the home put away.
     pub refuge: Option<Refuge>,
 }
@@ -235,7 +263,7 @@ impl AirSpaces {
     pub fn at(&self, p: Vec3) -> AirAt {
         if self.home.iter().any(|b| in_box(b, p)) {
             AirAt::OwnHome
-        } else if self.shared.iter().any(|b| in_box(b, p)) {
+        } else if self.shared.holds(p) {
             AirAt::Ship
         } else {
             AirAt::Outside
@@ -278,6 +306,7 @@ impl ShipStructure {
     pub fn air_spaces_for(&self, own_air: bool) -> AirSpaces {
         let own_plot = self.home_plot().map(|p| p.id.clone());
         let mut spaces = AirSpaces::default();
+        let mut shared: Vec<Aabb> = Vec::new();
         for (zi, z) in self.zones.iter().enumerate() {
             if self.is_away_home(zi) {
                 continue;
@@ -297,23 +326,26 @@ impl ShipStructure {
                         (o + Vec3::new(x0, 0.0, z0), o + Vec3::new(x1, s.top, z1))
                     })
                     .collect();
-                spaces.shared.push(b);
+                shared.push(b);
             } else if z.id == HOME_ZONE_ID && own_air {
                 spaces.home = vec![b];
             } else {
-                spaces.shared.push(b);
+                shared.push(b);
             }
         }
         spaces.refuge = self.home_pod_index().and_then(|zi| refuge_of(&self.zones[zi].body, self.zones[zi].origin_vec()));
-        spaces.shared.extend(self.corridors.iter().filter_map(|c| self.corridor_geometry(c).ok()).map(|g| tube_box(&g)));
+        let index = crate::zone_finder::ZoneIndex::of(self);
+        let finder = index.on(self);
+        shared.extend(self.corridors.iter().filter_map(|c| self.corridor_geometry_by(&finder, c).ok()).map(|g| tube_box(&g)));
         for p in self.plots.iter().filter(|p| own_plot.as_deref() != Some(p.id.as_str())) {
-            spaces.shared.push(p.aabb());
+            shared.push(p.aabb());
             // A neighbour's door corridor is not in `corridors` (only the home's own is): its tube
             // runs from the default design's door to the shared zone (crates/humanity-ship/src/neighbours.rs).
-            if let Ok(g) = self.plot_door_tube(p, HomeDesign::built_in_ref(&p.kind)) {
-                spaces.shared.push(tube_box(&g));
+            if let Ok(g) = self.plot_door_tube_by(&finder, p, HomeDesign::built_in_ref(&p.kind)) {
+                shared.push(tube_box(&g));
             }
         }
+        spaces.shared = Boxes::of(shared);
         spaces
     }
 
@@ -475,7 +507,7 @@ mod tests {
                 let middle = Vec3::new((b.0.x + b.1.x) * 0.5, b.0.y + 1.7, (b.0.z + b.1.z) * 0.5);
                 assert_eq!(air.at(middle), AirAt::OwnHome, "{}: {middle}, under its own lid", p.id);
             }
-            let garden = Vec3::new(p.origin.0 + 15.0, p.origin.1 + 1.7, p.origin.2 + 15.0);
+            let garden = p.home_to_ship(Vec3::new(15.0, 1.7, 15.0));
             assert_eq!(air.at(garden), AirAt::Ship, "{}: its garden, {garden}", p.id);
             // Out of the door, a metre into the zone its corridor runs to: the ship's air.
             let door_corridor = ship.corridors.iter().find(|c| c.from_zone == HOME_ZONE_ID || c.to_zone == HOME_ZONE_ID).expect("the home has its door corridor");

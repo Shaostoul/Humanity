@@ -77,6 +77,8 @@ fn a_house_is_looked_at_first_and_moved_into_with_the_button() {
 /// everyone starts with, each of the five houses is drawn at a click, no pick and no move is offered, nothing is
 /// marked changed (so nothing is saved, in a shared file or anywhere), and one sentence says why. The person's own
 /// home is theirs to change, in Dev too. Outside Dev there is nothing to pick between.
+///
+/// Seen red 2026-12-23 with Dev always standing the shared home: "their own home is theirs to change".
 #[test]
 fn in_the_dev_mode_the_card_picks_which_home_stands_and_only_shows_the_shared_one() {
     let kit = Kit::new(page);

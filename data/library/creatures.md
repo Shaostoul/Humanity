@@ -227,7 +227,7 @@ a person can do about it, one more says which guns guard the ship, and each expl
 
 How a hit feels is one more file, `combat/hit_feel.ron`: how far the picture moves, how far a body leans, which
 sound a blow makes and from how far off you hear it. It is read again as soon as you save it, so you can change a
-number while the game runs and hit something to feel the difference. **Settings > Animations > Camera shake** turns the
+number while the game runs and hit something to feel the difference. **Theme > Movement > Camera shake** turns the
 movement of the picture down or off for you alone.
 
 To send something else through the same door, copy the `yard_crate` entry, give it a new `id`, and

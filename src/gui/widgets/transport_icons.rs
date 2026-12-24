@@ -1,10 +1,11 @@
 //! A MEDIA PLAYER'S CONTROLS AS DRAWN ICONS (2026-11-21, docs/design/music-page.md section 28; the
 //! operator: "Let's add icons for the buttons too. Like play, fastword, etc.").
 //!
-//! Each icon is drawn with the painter as vector shapes in the theme's colours: no icon font, no
-//! picture file, no licence, nothing downloaded, and no glyph that egui's fonts would draw as a box
-//! (`tests/icon_glyph_lint.rs`). They read at the theme's control height on the operator's 65-inch
-//! screen and at a phone's, crisp at any scale because they are geometry.
+//! Each icon is one of the app's own drawings, `data/gui/icons/<name>.svg` (since 2026-12-23, so the
+//! Theme page shows them with every other icon; icons/pictures.rs), in the theme's colours: no icon
+//! font, no licence, nothing downloaded, and no glyph that egui's fonts would draw as a box
+//! (`tests/icon_glyph_lint.rs`). The shapes below stand in where a file is missing. They read at the
+//! theme's control height on the operator's 65-inch screen and at a phone's.
 //!
 //! [`IconButton`] carries one: a square button whose NAME (words by key) is its accessible name, so a
 //! screen reader hears "Next", and whose hint says what it does, shown when the pointer rests on it or
@@ -47,6 +48,24 @@ impl TransportIcon {
         TransportIcon::Speaker,
         TransportIcon::SpeakerMuted,
     ];
+
+    /// Its file in `data/gui/icons/`.
+    pub fn file(self) -> &'static str {
+        match self {
+            TransportIcon::Play => "play",
+            TransportIcon::Pause => "pause",
+            TransportIcon::Previous => "previous",
+            TransportIcon::Next => "next",
+            TransportIcon::Shuffle => "shuffle",
+            TransportIcon::Repeat => "repeat",
+            TransportIcon::RepeatOne => "repeat-one",
+            TransportIcon::UpNext => "up-next",
+            TransportIcon::Heart => "heart",
+            TransportIcon::HeartFilled => "heart-filled",
+            TransportIcon::Speaker => "speaker",
+            TransportIcon::SpeakerMuted => "speaker-muted",
+        }
+    }
 }
 
 /// A filled triangle pointing right (`dir` = 1) or left (-1), centred in `r`.
@@ -65,6 +84,9 @@ fn arrowhead(painter: &egui::Painter, tip: Pos2, dir: Vec2, size: f32, color: Co
 
 /// Draw `icon` inside `rect` in `color`.
 pub fn paint(painter: &egui::Painter, rect: Rect, icon: TransportIcon, color: Color32) {
+    if super::icons::pictures::paint(painter, rect, color, icon.file()) {
+        return;
+    }
     let s = rect.width().min(rect.height());
     let r = Rect::from_center_size(rect.center(), Vec2::splat(s));
     let p = |x: f32, y: f32| Pos2::new(r.left() + s * x, r.top() + s * y);

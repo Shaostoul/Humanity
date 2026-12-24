@@ -128,7 +128,7 @@ impl GameWorld {
             .entities
             .iter()
             .filter(|(id, e)| **id != moved && (e.entity_type == "player" || is_crew(e)))
-            .map(|(id, e)| (*id, at.distance(Vec3::from(e.position)), e.entity_type == "player"))
+            .map(|(id, e)| (*id, humanity_ship::moves::apart(at, Vec3::from(e.position), self.round_m).length(), e.entity_type == "player"))
             .collect();
         let mut out = Vec::new();
         for (other, d, other_player) in others {
@@ -288,6 +288,19 @@ mod tests {
         assert!(gone.iter().any(|(k, m)| k == "e11e00aa" && m["type"] == "game_out_of_view" && m["entity_id"] == b));
     }
 
+    /// PEOPLE SEE EACH OTHER ACROSS THE LINE HALF WAY ROUND THE RING, where its numbers start again (`Floor::nearest_z`): two
+    /// players 6 m apart with that line between them are in each other's view, though their z differ by the whole way round.
+    #[test]
+    fn players_across_the_line_half_way_round_see_each_other() {
+        let mut world = GameWorld::new();
+        let half = world.round_m.expect("the shipped ship has a floor") / 2.0;
+        let (a, b) = (world.spawn_player("a11e00aa", [3.0, 1.7, half - 3.0]), world.spawn_player("b0bb00bb", [3.0, 1.7, 3.0 - half]));
+        world.rejudge_view(a);
+        assert!(world.interest.sees(a, b) && world.interest.sees(b, a), "6 m apart across the line");
+        moved(&mut world, b, [3.0, 1.7, 400.0 - half]);
+        assert!(!world.interest.sees(a, b), "400 m past the line is out of view");
+    }
+
     /// THE CREW ARE IN VIEW ONLY NEAR THEM: with a 50 m view, a player at the door of a plot far
     /// from the shared places (r0-30-0's on the seed ship; since 2026-12-18 the last plot's, at the far
     /// end of the generated ship) is sent no crew member in their welcome (every one works a shared
@@ -369,16 +382,11 @@ mod tests {
         }
         let corners = |(lo, hi): Aabb| [0u8, 1, 2, 3, 4, 5, 6, 7].map(|i| Vec3::new(if i & 1 == 0 { lo.x } else { hi.x }, if i & 2 == 0 { lo.y } else { hi.y }, if i & 4 == 0 { lo.z } else { hi.z }));
         let all: Vec<(String, Vec3)> = boxes.iter().flat_map(|(n, b)| corners(*b).map(|c| (n.clone(), c))).collect();
-        let (mut far, mut pair) = (0.0_f32, None);
-        for (i, (na, a)) in all.iter().enumerate() {
-            for (nb, b) in &all[i + 1..] {
-                if a.distance(*b) > far {
-                    far = a.distance(*b);
-                    pair = Some((na.clone(), *a, nb.clone(), *b));
-                }
-            }
-        }
-        let (na, a_at, nb, b_at) = pair.expect("the ship has places");
+        // The one farthest from any corner, and the one farthest from that: about the farthest two, without asking every pair.
+        let farthest = |from: Vec3| all.iter().max_by(|a, b| a.1.distance(from).total_cmp(&b.1.distance(from))).cloned().expect("the ship has places");
+        let (na, a_at) = farthest(all[0].1);
+        let (nb, b_at) = farthest(a_at);
+        let far = a_at.distance(b_at);
         let (view, gone) = (world.rules.delivery.in_view_m, world.rules.delivery.out_of_view_m);
         assert!(
             far > gone,
@@ -403,6 +411,8 @@ mod tests {
         let doors: Vec<(String, glam::Vec3)> = ship.plots.iter().filter(|p| p.kind == "homestead").map(door_of).collect();
         assert!(doors.len() >= 12, "the homes: {}", doors.len());
         let mut along = doors.clone();
+        // The homes this side of Main Street: the ones across it and further round are beside them too, on rows of their own.
+        along.retain(|(id, _)| humanity_ship::home_cells::PlotKey::of(id).is_some_and(|k| k.col == 0));
         along.sort_by(|a, b| a.1.x.total_cmp(&b.1.x));
         for w in along.windows(2) {
             let ((ia, pa), (ib, pb)) = (&w[0], &w[1]);

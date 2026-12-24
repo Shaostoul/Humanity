@@ -118,6 +118,8 @@ mod tests {
     /// A PEACEFUL SERVER'S SHIP KEEPS ITS AIR (2026-12-23): its owner cannot hole it, and is told why; in Combat they
     /// can; and the hole is closed, and every game told, when the owner goes back to Peaceful. What anybody reads of
     /// the server before they join says which of the two it is.
+    ///
+    /// RED 2026-12-23 with each of: the ship can be holed in peaceful; an old hole stays open.
     #[tokio::test]
     async fn a_peaceful_servers_ship_keeps_its_air() {
         use crate::relay::admin::{air, Caller, Inputs};

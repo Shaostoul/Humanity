@@ -45,7 +45,7 @@ parts of the one Dev page, opened by setting `GuiState.shell.active_dev_section`
 `gui/navigation.rs` refuses a part not listed there). The Dev button itself opens `FIRST_SECTION`,
 the developer's tools.
 
-The row is shown while `theme.nav_dev_visible` is on (Settings > Animations, "Developer mode";
+The row is shown while `theme.nav_dev_visible` is on (Settings > Basics, "Developer mode";
 default on during development; `src/gui/theme.rs` says it "will flip to OFF at v1.0 unless the user
 opts in").
 
@@ -110,7 +110,7 @@ letter sizes (`#pieces`), every colour and size of theme.css and whether Setting
 tab (`dev-claude.js`) shows what a website can reach (this server's releases, main as of the last
 deploy, the journal the site serves) and says plainly what it cannot; the same words keys
 (`dev_claude.*`) serve both apps. The website also has `widgets.html` (a widget sandbox and
-reference; on the desktop the test bench is Settings > Widgets), `ops.html` (what the server and this browser are, the admin map of the app's Server settings, and
+reference; on the desktop the test bench is Theme > Buttons and sizes), `ops.html` (what the server and this browser are, the admin map of the app's Server settings, and
 the developers' commands, `data/admin/dev_commands.json`; navigation.json names its desktop twin as
 the planned Servers page's part for servers you run, today the Relay Control page) and
 `bugs.html`. Testing, Performance, Planet Tuner, Journal and AI are desktop only (navigation.json

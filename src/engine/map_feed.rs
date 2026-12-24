@@ -118,7 +118,7 @@ fn where_aboard(state: &EngineState) -> (Option<i32>, Option<(String, String)>) 
     let eye = state.camera.position;
     let levels = humanity_ship::levels::ship_levels(ship);
     let level = humanity_ship::levels::level_at(&levels, eye.y - state.controller.eye_height()).map(|i| levels[i].ordinal);
-    let room = crate::gui::pages::hud::room_card_at(&g.world.room_bounds, Some(ship), &g.prefs.keybinds, eye).map(|r| (r.id.clone(), r.display_name.clone()));
+    let room = crate::gui::pages::hud::room_card_at(&g.world.room_bounds, g.build.ship_zones(), &g.prefs.keybinds, eye).map(|r| (r.id.clone(), r.display_name.clone()));
     (level, room)
 }
 

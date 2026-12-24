@@ -284,7 +284,7 @@ mod tests {
             for (x, z) in [(x0 + 0.1, z0 + 0.1), (x1 - 0.1, z1 - 0.1), ((x0 + x1) / 2.0, (z0 + z1) / 2.0)] {
                 assert!(paved(x, z), "{} at ({x}, {z}) has no paving under it", zone.id);
             }
-            if zone.id == crate::ring_plots::SPINE_ID {
+            if zone.id == crate::ring_plots::SPINE_ID || crate::ring_plots::avenue_number(&zone.id).is_some() {
                 assert!(paved((x0 + x1) / 2.0 + 300.0, (z0 + z1) / 2.0), "Main Street goes on along the ring");
                 assert!(!paved(x0 + 20.0, z0 - 0.5), "its verge is grass");
             } else {

@@ -142,7 +142,7 @@ pub(crate) fn teleport_rearm(cooldown: f32, on_a_pad: bool, dt: f32) -> (f32, bo
 /// that walk was planned from the other side.
 pub(crate) fn teleporter_tick(state: &mut EngineState, dt: f32) {
     let p = state.camera.position;
-    let link = state.gui_state.build.ship_structure.as_ref().and_then(|ship| ship.transit_link_at(p));
+    let link = state.gui_state.build.ship_zones().and_then(|ship| humanity_ship::transit::link_at(ship, p));
     // The effects row's own pair of portals is no link of the ship: there is nothing to declare.
     let row = crate::engine::portals::row_leads_to(state, p).filter(|_| link.is_none());
     let (cooldown, armed) = teleport_rearm(state.teleport_cooldown, link.is_some() || row.is_some(), dt);

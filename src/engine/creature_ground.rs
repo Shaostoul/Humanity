@@ -16,7 +16,7 @@
 use crate::engine::state::EngineState;
 use glam::Vec3;
 use humanity_core::ecs::components::{AIBehavior, Transform};
-use humanity_ship::crowd_nav::{floor::floor_rects, CrowdParams};
+use humanity_ship::crowd_nav::{floor::floor_rects_in, CrowdParams};
 use humanity_ship::wall_collision::{WallSegment, EYE_HEIGHT_M};
 use humanity_systems::ai::{near, CreatureGround, NEAR_M, PLAYER_FEET_KEY};
 
@@ -59,9 +59,13 @@ pub(crate) fn refresh(state: &mut EngineState) {
     let player_near = Some(&player).filter(|p| creatures.iter().any(|c| c.distance(**p) < NEAR_M));
     let all_near = near(creatures.iter().chain(&sent_to).chain(player_near).copied());
     let near = |w: &WallSegment| all_near(w.a, w.b);
-    let ship = state.gui_state.build.ship_structure.as_ref();
+    // The box all of them, and where they are sent, stand in, with what is near each: the floors there are theirs.
+    let whole = creatures.iter().chain(&sent_to).chain(player_near).fold([f32::MAX, f32::MAX, f32::MIN, f32::MIN], |b, p| {
+        [b[0].min(p.x - NEAR_M), b[1].min(p.z - NEAR_M), b[2].max(p.x + NEAR_M), b[3].max(p.z + NEAR_M)]
+    });
+    let ship = state.gui_state.build.ship_zones();
     let mut walls: Vec<WallSegment> = state.wall_colliders.iter().chain(&state.shut_doors).filter(|w| near(w)).copied().collect();
-    walls.extend(crate::engine::footing::shut_gates(ship, &state.elevator_state, false).into_iter().filter(|w| near(w)));
+    walls.extend(crate::engine::footing::shut_gates(state.gui_state.build.ship_zones(), &state.elevator_state, false).into_iter().filter(|w| near(w)));
 
     // Each storey a creature stands on: its floors, and the built pieces a body there meets.
     let blueprints = state.data_store.get::<humanity_systems::construction::BlueprintRegistry>("blueprint_registry");
@@ -70,7 +74,7 @@ pub(crate) fn refresh(state: &mut EngineState) {
         if floors.iter().any(|(y, _)| (y - c.y).abs() < 0.1) {
             continue;
         }
-        floors.push((c.y, ship.map(|s| floor_rects(s, c.y)).unwrap_or_default()));
+        floors.push((c.y, ship.map(|s| floor_rects_in(s, c.y, Some(whole))).unwrap_or_default()));
         let eye = *c + Vec3::Y * EYE_HEIGHT_M;
         walls.extend(crate::engine::build_place::built_piece_segments(world, blueprints, None, eye, EYE_HEIGHT_M).into_iter().filter(|w| near(w)));
     }

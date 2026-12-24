@@ -39,8 +39,11 @@
 //! starts cannot leave a store in a wall or a crew walk headed onto a plot.
 
 use super::game_state::{DoorDef, GameEntity, GameWorld, QuestProgress, RoomInfo, ShipRoom};
+use humanity_ship::ring_plots::STREET_PURPOSE;
 use humanity_ship::room_types::whole_room;
 use humanity_ship::ship_structure::{PlotArrival, ShipStructure};
+use humanity_ship::zone_finder::Near;
+use std::collections::HashMap;
 
 /// Height over the floor where the relay stands a figure (the crew, the furniture): their
 /// centre, a metre up. The game grounds every crew member at the same height over its floor
@@ -105,9 +108,14 @@ pub fn shared_rooms(ship: &ShipStructure) -> Vec<ShipRoom> {
         });
     }
     // Corridors between zones, both ways, named by which way they run.
-    let zone_ids: Vec<String> = kept.iter().map(|&i| ship.zones[i].id.clone()).collect();
+    // With many columns of homes open there are thousands of rooms, so where each is is looked up, never looked for.
+    let index = humanity_ship::zone_finder::ZoneIndex::of(ship);
+    let finder = index.on(ship);
+    let mut room_of = vec![None; ship.zones.len()];
+    kept.iter().enumerate().for_each(|(ri, &zi)| room_of[zi] = Some(ri));
+    let room = |zone: &str| finder.index_of(zone).and_then(|zi| room_of[zi]);
     for c in &ship.corridors {
-        let (Some(a), Some(b)) = (zone_ids.iter().position(|i| *i == c.from_zone), zone_ids.iter().position(|i| *i == c.to_zone)) else {
+        let (Some(a), Some(b)) = (room(&c.from_zone), room(&c.to_zone)) else {
             continue;
         };
         let (ca, cb) = (centre_xz(&rooms[a]), centre_xz(&rooms[b]));
@@ -120,18 +128,18 @@ pub fn shared_rooms(ship: &ShipStructure) -> Vec<ShipRoom> {
     // its alleys and its green from 2026-11-13 until the draft homes went on 2026-12-11), each way
     // once, as the client's place list joins them.
     for (ri, &zi) in kept.iter().enumerate() {
-        for (zj, _) in ship.open_span_joins(zi) {
-            let Some(rj) = kept.iter().position(|&k| k == zj) else { continue };
-            if rooms[ri].doors.iter().any(|d| d.connects_to == zone_ids[rj]) {
+        for (zj, _) in ship.open_span_joins_by(&finder, zi) {
+            let Some(rj) = room_of[zj] else { continue };
+            if rooms[ri].doors.iter().any(|d| d.connects_to == ship.zones[zj].id) {
                 continue;
             }
             let (ca, cb) = (centre_xz(&rooms[ri]), centre_xz(&rooms[rj]));
-            rooms[ri].doors.push(DoorDef { connects_to: zone_ids[rj].clone(), direction: compass(cb.0 - ca.0, cb.1 - ca.1).to_string() });
+            rooms[ri].doors.push(DoorDef { connects_to: ship.zones[zj].id.clone(), direction: compass(cb.0 - ca.0, cb.1 - ca.1).to_string() });
         }
     }
     // The plots' doors: a home's corridor opens on a shared zone.
     for p in &ship.plots {
-        let Some(zi) = zone_ids.iter().position(|i| *i == p.door.zone) else { continue };
+        let Some(zi) = room(&p.door.zone) else { continue };
         let cz = centre_xz(&rooms[zi]);
         let cp = (p.origin.0 + p.size.0 * 0.5, p.origin.2 + p.size.2 * 0.5);
         rooms[zi].doors.push(DoorDef { connects_to: format!("plot:{}", p.id), direction: compass(cp.0 - cz.0, cp.1 - cz.1).to_string() });
@@ -161,6 +169,30 @@ pub fn shared_rooms(ship: &ShipStructure) -> Vec<ShipRoom> {
     rooms
 }
 
+/// Where each of the world's rooms is, worked out once when the ship loads (`load_ship_rooms`). Every move asks which room it is
+/// in, and with every column of homes open the ship has 9,000 rooms, nearly all of them stretches of street.
+#[derive(Default)]
+pub struct RoomFinder {
+    near: Near,
+    by_id: HashMap<String, usize>,
+    /// The explore quest's places (`is_quest_place`).
+    places: Vec<usize>,
+}
+
+impl RoomFinder {
+    pub fn of(rooms: &[ShipRoom]) -> Self {
+        let mut by_id = HashMap::with_capacity(rooms.len());
+        for (i, r) in rooms.iter().enumerate() {
+            by_id.entry(r.id.clone()).or_insert(i);
+        }
+        Self {
+            near: Near::of(rooms.iter().map(|r| [r.position[0], r.position[2], r.position[0] + r.size[0], r.position[2] + r.size[2]])),
+            by_id,
+            places: (0..rooms.len()).filter(|&i| is_quest_place(&rooms[i])).collect(),
+        }
+    }
+}
+
 /// Whether the explore quest counts `room` as a place: every room of the ship but its passages
 /// (2026-11-14: a zone whose purpose is "corridor", as Row Street's alleys were, is a way through and
 /// no place, as the characters' map already had it) and its streets, which are the ways to the places
@@ -168,7 +200,7 @@ pub fn shared_rooms(ship: &ShipStructure) -> Vec<ShipRoom> {
 /// A room in several parts is one place, its first
 /// part, and standing in any of them finds it (2026-12-23, `quest_step_at`).
 pub fn is_quest_place(room: &ShipRoom) -> bool {
-    let way = [humanity_ship::ship_structure::PASSAGE_PURPOSE, humanity_ship::ring_plots::STREET_PURPOSE].contains(&room.room_type.as_str());
+    let way = [humanity_ship::ship_structure::PASSAGE_PURPOSE, STREET_PURPOSE].contains(&room.room_type.as_str());
     !way && whole_room(&room.id) == room.id
 }
 
@@ -198,20 +230,41 @@ impl GameWorld {
     /// `ShipStructure::ship_for_relay`), so the rooms and the plots can never disagree.
     pub(crate) fn load_ship_rooms(&mut self, ship: &ShipStructure) {
         self.rooms = shared_rooms(ship);
+        self.room_finder = RoomFinder::of(&self.rooms);
         self.ship_name = ship.id.clone();
+        let (streets, places): (Vec<&ShipRoom>, Vec<&ShipRoom>) = self.rooms.iter().partition(|r| r.room_type == STREET_PURPOSE);
         tracing::info!(
-            "Game: the world is the ship {} with {} room(s): {}",
+            "Game: the world is the ship {} with {} room(s): {} stretches of street, and {}",
             self.ship_name,
             self.rooms.len(),
-            self.rooms.iter().map(|r| r.id.as_str()).collect::<Vec<_>>().join(", ")
+            streets.len(),
+            places.iter().map(|r| r.id.as_str()).collect::<Vec<_>>().join(", ")
         );
+    }
+
+    /// Room `id`.
+    pub fn room(&self, id: &str) -> Option<&ShipRoom> {
+        self.room_finder.by_id.get(id).map(|&i| &self.rooms[i])
+    }
+
+    /// The rooms someone arriving at `at` is told of (the welcome's `rooms`): every place of the ship, and the stretches of
+    /// street in their view. All the streets of a full ring would be two megabytes for every person who joins.
+    pub fn rooms_told(&self, at: [f32; 3]) -> Vec<&ShipRoom> {
+        let m = self.rules.delivery.in_view_m;
+        let near: std::collections::HashSet<usize> =
+            humanity_ship::moves::counted_both_ways(at.into(), m, self.round_m).flat_map(|p| self.room_finder.near.around([p.x - m, p.z - m, p.x + m, p.z + m])).collect();
+        self.rooms.iter().enumerate().filter(|(i, r)| r.room_type != STREET_PURPOSE || near.contains(i)).map(|(_, r)| r).collect()
     }
 
     /// The room a point is in: the SMALLEST room whose box holds it, so a point in the mess
     /// hall is in the mess hall, not just in the Commons around it.
     pub fn room_for_position(&self, position: [f32; 3]) -> Option<RoomInfo> {
-        self.rooms
-            .iter()
+        let (x, z) = (position[0], position[2]);
+        self.room_finder
+            .near
+            .around([x, z, x, z])
+            .into_iter()
+            .map(|i| &self.rooms[i])
             .filter(|r| room_contains(r, position))
             .min_by(|a, b| {
                 let va = a.size[0] * a.size[1] * a.size[2];
@@ -233,7 +286,7 @@ impl GameWorld {
 
     /// The rooms the explore quest asks a player to visit (`is_quest_place`).
     fn quest_places(&self) -> impl Iterator<Item = &ShipRoom> + '_ {
-        self.rooms.iter().filter(|r| is_quest_place(r))
+        self.room_finder.places.iter().map(|&i| &self.rooms[i])
     }
 
     /// The explore quest a fresh player starts on (`spawn_player`): visit every room of the
@@ -1354,7 +1407,7 @@ mod tests {
         }
         assert_eq!(q["total_rooms"].as_u64(), Some(places.len() as u64), "the quest counts the places it lists");
         // Every room but the passages and the streets is a place, a room in several parts once.
-        let ways = [humanity_ship::ship_structure::PASSAGE_PURPOSE, humanity_ship::ring_plots::STREET_PURPOSE];
+        let ways = [humanity_ship::ship_structure::PASSAGE_PURPOSE, STREET_PURPOSE];
         let want: std::collections::BTreeSet<&str> = world.rooms.iter().filter(|r| !ways.contains(&r.room_type.as_str())).map(|r| whole_room(&r.id)).collect();
         assert_eq!(places.len(), places.iter().collect::<std::collections::BTreeSet<_>>().len(), "each once");
         assert_eq!(places.iter().map(String::as_str).collect::<std::collections::BTreeSet<_>>(), want, "every room but the ways is a place, once");

@@ -2940,8 +2940,9 @@ pub async fn handle_game_join(
         .cloned();
     // Surface the room list so AI agents can navigate the explore_ship
     // quest without a separate query — each entry has id, name, type,
-    // position, size, and the player-spawnable center point.
-    let rooms_summary: Vec<serde_json::Value> = world.rooms.iter().map(|r| {
+    // position, size, and the player-spawnable center point. Of the
+    // streets, those in view of where they stand (`rooms_told`).
+    let rooms_summary: Vec<serde_json::Value> = world.rooms_told(entity_pos).into_iter().map(|r| {
         let center = [
             r.position[0] + r.size[0] / 2.0,
             r.position[1] + 1.0,

@@ -2,6 +2,7 @@
 //! before it passed; the failure is in its comment.
 
 use super::*;
+use humanity_ship::build_frames::BuildFrames;
 use humanity_systems::construction::placement;
 use humanity_systems::inventory::{placed::PlacedItem, Inventory, ItemRegistry, TransferOp};
 use glam::Quat;
@@ -231,8 +232,14 @@ fn the_gate_in_and_out_of_the_shared_world() {
         Row { what, joined, dev, ship, bp, at, planet: false, ranks, want }
     }
     let xz = |v: Vec3| (v.x, v.z);
-    let (yard, commons, their_plot, corridor) = (xz(in_plot("r0-32-0", 10.0, 10.0)), xz(in_commons(16.0, 30.0)), xz(in_plot("r0-30-0", 10.0, 10.0)), xz(in_plot("r0-32-0", 40.0, 17.0)));
-    assert!(BuildFrames::of_ship(&p1).frame_at(Vec3::new(corridor.0, 0.0, corridor.1)).is_none(), "the empty row beside r0-32-0 is in no frame");
+    let (yard, commons, their_plot) = (xz(in_plot("r0-32-0", 10.0, 10.0)), xz(in_commons(16.0, 30.0)), xz(in_plot("r0-30-0", 10.0, 10.0)));
+    // A spot in nobody's plot and no place: the first empty cell along the ring (the herds' grass), its middle.
+    let frames = BuildFrames::of_ship(&p1);
+    let corridor = (-16..=19)
+        .map(|pair| in_plot("r0-32-0", 74.0 * pair as f32 + 17.0, 27.0))
+        .find(|at| frames.frame_at(*at).is_none())
+        .map(xz)
+        .expect("a cell with nothing on it");
     let mut rows = vec![
         row("offline, your yard", false, false, &p1, "wood_wall", yard, none, Gate::Private),
         row("offline, the Commons", false, false, &p1, "wood_wall", commons, none, plot_rule(false)),
@@ -1510,6 +1517,8 @@ fn the_gate_opens_a_plot_you_hold_a_working_permit_for() {
     assert!(wrong.is_empty(), "{wrong:#?}");
     assert_eq!(household_glue::plot_permit(&hh, &permits, "r0-22-0", now), PlotPermit::None);
     assert_eq!(kept_words("plot:r0-30-0", &hh), kept_with_your_permit(), "the hint names the permit");
+    // What a helper builds is the home's from then on, and they are told so before they build (game-modes.md, 7.3).
+    assert!(kept_with_your_permit().contains("as a gift") && kept_with_your_permit().contains("take it down"), "{}", kept_with_your_permit());
     assert_eq!(kept_words("plot:r0-32-0", &hh), shared::kept_by_the_server());
     assert_eq!(kept_words("zone:commons", &hh), shared::kept_by_the_server());
 }

@@ -161,9 +161,9 @@ pub(crate) fn before_scene(state: &mut EngineState) {
     }
     let eye = state.home_frame().to_home(state.camera.effective_position());
     let held = HELD.with(|h| h.borrow().clone());
-    let lit = match state.gui_state.build.ship_structure.as_ref() {
-        Some(ship) if !gpu!(state).renderer.room_gi.neighbours_off => {
-            let view = humanity_ship::neighbours::neighbour_view(ship);
+    let build = &state.gui_state.build;
+    let lit = match build.ship_structure.as_ref().zip(state.surroundings.view(build)) {
+        Some((ship, view)) if !gpu!(state).renderer.room_gi.neighbours_off => {
             let ids: Vec<String> = lit_neighbours(&view, eye, &held).into_iter().map(|i| view.neighbours[i].plot.id.clone()).collect();
             if ids == held && humanity_core::reuse::enabled() {
                 return;

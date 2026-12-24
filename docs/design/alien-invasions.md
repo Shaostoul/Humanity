@@ -546,7 +546,7 @@ explains. So four things are always true:
 |---|---|---|---|
 | Set off a breaching charge | It clamps on and shows a steady green SAFE: "It hears the ship. It will not arm here." | Its fuse has two locks. One opens only out of reach of the fleet's beacon. The other opens only once everybody in the crew has moved back. Real fuses have two separate safeties too, and one waits until the thing is well away. Charges are kept in one locked store on the still disc and handed out for a raid | The Arena, the practice wreck, a derelict |
 | Cut the hull or a bulkhead | The cutter stays cold and shows the plate's mark: "Pressure wall. Needs a hull permit from Engineering." | Real yards inspect and sign a permit before anyone cuts. On a repair job the permit comes with the job. In an alarm it lights on any inner door, so nobody is left trapped | A job, the practice wreck, a derelict. In your own home, the builder |
-| Hit a person | Your character pulls the blow short, and says so. Nobody is hurt | The fleet's people do not hit each other. Weapons know a fleet badge and will not fire at one | The Arena's simulation, a drill |
+| Hit a person | In Peaceful it lands and hurts nobody. In Combat it is real ([game-modes.md](game-modes.md) section 7; the operator, 2026-12-23: "accidents and friendly fire happens") | The world is Peaceful or Combat, and everybody there was told so before they joined | Combat, the Arena's simulation |
 | Smash shared things | It thuds and leaves a scuff the crew wipe off next day. Cups and crates do break | Walls are steel, and shared glass is in layers | The practice wreck |
 | Ram the ship with a craft | The dock takes the controls, brings you in and tells you so | A harbour pilot does the same | Open space, well away |
 | Open the inner and outer doors of an airlock together | The second stays shut and its lamp shows why | One door at a time is what makes it an airlock | Nowhere |
@@ -573,6 +573,7 @@ explains. So four things are always true:
 - **Anyone can call one** for their own home, crew or section. The ship holds one regularly, and
   joining is a choice.
 - Drills train the same skills as the real work.
+- **Fire, power and light, and an air leak** get drills of the same kind: [drills.md](drills.md), a plan of 2026-12-23.
 
 ## 6. Two modes, and how much of it you meet
 
@@ -866,8 +867,9 @@ it, and press the key you strike with to fire. Press Use again, or walk away, an
 
 - **By hand it fires more than twice as often** (J), and where it points is up to you. It turns no faster, so you still
   have to lead it.
-- **It never fires through one of ours,** by hand or by itself. With a person or an animal in its line it holds its
-  fire, and says so.
+- **By itself it never fires through one of ours.** With a person or an animal in its line it holds its fire, and says
+  so. By hand it stops for nobody: a round hits whoever is in its way, and whether that hurts them is Peaceful's or
+  Combat's to say (game-modes.md, 7.5).
 - **Your body stays at the cabinet,** looking the way it did, and can be hurt there.
 - **Hitting somebody with it teaches gunnery.**
 
@@ -962,7 +964,8 @@ Two things building rung 1 showed, for the rungs after it:
   attacker would have opened the front door by walking up to it. Doors now stay shut to anything
   hostile. A hen can still open a door that an attacker then comes in by.
 - **An attacker stays on its own floor.** It does not climb stairs or ladders or ride a lift yet, so a
-  person upstairs is safe from it. Rung 2's gate is on one level and does not need it.
+  person upstairs is safe from it. Rung 2's gate is on one level and does not need it. The way up is rung 3a of
+  [crowd-navigation.md](crowd-navigation.md), worth building soon; walls, ceilings and the hull's outside are its rung 7.
 
 | # | What is built | How we know it works |
 |---|---|---|
@@ -1289,7 +1292,7 @@ up, but never past 5 cm.
 `data/combat/hit_feel.ron`: a row for each size (how far, how long, how much lighter, how far it leans) and a
 row for each event that says which size it is, how far off it is noticed, its sound, its mark and its words.
 The movements of an arm are rows of `data/characters/gestures.ron`. All of it can be changed in
-Notepad while the game runs. **Settings > Animations** gets one slider, Camera shake, 0 to 100%, beside the
+Notepad while the game runs. **Theme > Movement** gets one slider, Camera shake, 0 to 100%, beside the
 attack glow that is there now. Reduce motion sets it to nothing.
 
 ### 14.4 What it costs

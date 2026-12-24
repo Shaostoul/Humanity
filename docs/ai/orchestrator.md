@@ -347,7 +347,7 @@ side.
 |---|---|---|
 | `web/shared/i18n-en.js` | `data/i18n/en.json` | `node scripts/gen-i18n.js` |
 | `app/web/` | `web/` | `just bundle-web` |
-| `web/shared/theme.css` and the theme presets | `data/gui/theme.ron` and `data/themes/presets.json` | `just theme` |
+| `web/shared/theme.css` | `data/gui/theme.ron` and the light theme of `data/gui/looks/themes.json` | `just theme` |
 | the navigation block in `web/shared/shell.js` | `data/gui/navigation.json`, and its words in `data/i18n/en.json` | `node scripts/gen-navigation.js` |
 | `web/sitemap.xml` | `data/site/public_pages.json` | `node scripts/gen-sitemap.js` |
 | `docs/ai/code-map.md` | the source files | `just code-map` |

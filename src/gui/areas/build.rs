@@ -221,6 +221,8 @@ pub struct BuildArea {
     /// the walls a body meets), so what is kept from it (Find's list and ways) knows it is stale. The
     /// ship's hash would not do: it is the shared ship file's, and a wall built at home leaves it as it was.
     pub ship_rev: u64,
+    /// Where the ship's zones and rooms are (`ship_zones`), with the `ship_rev` it was made at.
+    pub ship_index: Option<(u64, humanity_ship::zone_finder::ZoneIndex)>,
     /// Index into `ship_structure.zones` of the zone the construction editor is EDITING (the zone
     /// selector at the top of the Home structure panel, v0.754). All viewport tools + panel edits
     /// operate on this zone; gizmos and ray picks convert between world and zone-local space
@@ -323,6 +325,32 @@ pub struct BuildArea {
     pub showroom_cancel: bool,
 }
 
+impl BuildArea {
+    /// The ship aboard, for whoever asks all through a frame where its zones are (the floor under every foot, the lifts, what a
+    /// wall hides): with every home of the ring open, thousands of them. Through what `index_ship` made, while that is of this
+    /// ship: not between a change of the ship and the next frame, not in the build editor, which moves zones between two
+    /// changes, and never with the reuse switch off. Then each answer goes through the list, and is the same.
+    /// reuse: site: where the ship's zones are.
+    pub fn ship_zones(&self) -> Option<humanity_ship::zone_finder::Zones<'_>> {
+        let ship = self.ship_structure.as_ref()?;
+        let made = self.ship_index.as_ref().filter(|(rev, _)| {
+            humanity_core::reuse::keeps(Some(*rev), self.ship_rev, humanity_core::reuse::enabled()) && !self.construction_active
+        });
+        Some(made.map_or_else(|| ship.into(), |(_, index)| index.on(ship)))
+    }
+
+    /// Once a frame, before anything asks: look the ship over again if it has changed. `rooms` are its rooms (`WorldArea::room_bounds`).
+    pub fn index_ship(&mut self, rooms: &[humanity_ship::room_types::RoomBounds]) {
+        let Some(ship) = self.ship_structure.as_ref().filter(|_| humanity_core::reuse::enabled()) else {
+            self.ship_index = None;
+            return;
+        };
+        if self.ship_index.as_ref().is_none_or(|(rev, _)| *rev != self.ship_rev) {
+            self.ship_index = Some((self.ship_rev, humanity_ship::zone_finder::ZoneIndex::of(ship).with_rooms(rooms)));
+        }
+    }
+}
+
 impl Default for BuildArea {
     fn default() -> Self {
         Self {
@@ -371,6 +399,7 @@ impl Default for BuildArea {
             construction_unsaved: false,
             ship_structure: None,
             ship_rev: 0,
+            ship_index: None,
             construction_zone: 0,
             construction_storeys: Default::default(),
             construction_zone_delete_arm: false,
@@ -432,5 +461,34 @@ impl Default for BuildArea {
             showroom_return_to_picker: false,
             showroom_cancel: false,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::BuildArea;
+
+    /// A CHANGED SHIP IS NEVER ASKED THROUGH THE OLD INDEX: with two of its rooms changed about, both answer by where they
+    /// are now, before the next frame looks the ship over and after it; and in the build editor, which moves rooms while the
+    /// ship's number stays.
+    #[test]
+    fn a_changed_ship_is_not_answered_by_what_was_kept() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, None).expect("the shipped ship");
+        let mut build = BuildArea { ship_structure: Some(ship), ..Default::default() };
+        build.index_ship(&[]);
+        let (first, second) = (build.ship_structure.as_ref().unwrap().zones[1].id.clone(), build.ship_structure.as_ref().unwrap().zones[2].id.clone());
+        let answers = |b: &BuildArea| [&first, &second].map(|id| b.ship_zones().and_then(|z| z.index_of(id)));
+        assert_eq!(answers(&build), [Some(1), Some(2)]);
+
+        build.ship_structure.as_mut().unwrap().zones.swap(1, 2);
+        build.ship_rev += 1;
+        assert_eq!(answers(&build), [Some(2), Some(1)], "before the next frame");
+        build.index_ship(&[]);
+        assert_eq!(answers(&build), [Some(2), Some(1)], "after it");
+
+        build.ship_structure.as_mut().unwrap().zones.swap(1, 2);
+        build.construction_active = true;
+        assert_eq!(answers(&build), [Some(1), Some(2)], "in the build editor");
     }
 }

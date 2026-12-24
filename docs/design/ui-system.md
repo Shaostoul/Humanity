@@ -80,7 +80,10 @@ The rules that do belong here, because they are rules rather than values:
   their resting stroke's width, never wider: egui takes a state's stroke width out of a button's
   margin, so a wider hovered stroke made every button that sets its own stroke shrink under the
   pointer (`button.rs` `a_button_keeps_its_size_under_the_pointer`). The universal button and
-  `compact_button` take them in `Button::show` and `compact_button`, the website from `--bg-hover`,
+  `compact_button` take them in `Button::show` and `compact_button`. A glow round what is pointed at
+  (`hover_glow`, `hover_glow_color`) and the shade of a press (`pressed_fill`) no widget draws itself: `gui/theme/pointed.rs`
+  adds both to every control after the frame is drawn, and `off_solid` is how solid one that is off is, everywhere
+  (2026-12-23; never write an opacity of your own for "disabled", on the website `var(--off-solid)`). The website takes them from `--bg-hover`,
   `--hover-outline`, `--hover-outline-width` and theme.css's hover rule. Until then the hover was
   `bg_tertiary`, which a dark theme makes as dark as the button (#010101 on #040404: darker under
   the pointer). `corners_tests.rs` `the_hover_is_plain_in_the_shipped_theme_and_the_defaults`
@@ -95,7 +98,7 @@ The rules that do belong here, because they are rules rather than values:
 
 ### One scale: the Font Size is the app's zoom (2026-11-03, BUG-225)
 
-Settings > Appearance > Font Size (100% to 200%) is egui's zoom factor on the main window, set
+Settings > Basics > Font Size (100% to 200%) is egui's zoom factor on the main window, set
 before every pass by `gui::font_size::before_frame`, so every size in the theme and in the code
 grows together. The rules that follow from it:
 
@@ -157,7 +160,7 @@ English; a key English lacks fails the build.
 | Placeholders | `tf("k", &[("name", &v)])` fills `{{name}}` | `i18n.t('k', { name: v })` |
 | Counts | `tn("k", n, &[])` reads `k.one` / `k.other` | `i18n.tn('k', n)` |
 | Attributes | n/a | `data-i18n-title`, `-placeholder`, `-aria-label`, `-alt`, `-tip`, `-tip-title` |
-| Language | Settings > Appearance > Language (`config.json` `language`) | Settings > App > Language |
+| Language | Settings > Basics > Language (`config.json` `language`) | Settings > App > Language |
 
 **Keys** are `<page>.<thing>`, lower case with underscores (`calculator.clear_hint`). Shared
 words (`common.save`, `common.cancel`) live under `common`; reuse them rather than adding a
@@ -276,8 +279,8 @@ wraps under itself, never past the window. In the app that is `.hint_at(spot, pi
 corners uses it, and anything on a page keeps the ordinary hint. navigation-redesign.md 13.25 has the
 rest.
 
-**The hint modes** are the person's (Settings > Appearance on the desktop app, Settings > Appearance
-> Page Hints on the website, the same three): **Full** shows each setting's description under it
+**The hint modes** are the person's (Settings > Basics in the desktop app, Settings > Basics >
+Page Hints on the website, the same three): **Full** shows each setting's description under it
 and every control's hint on hover; **Hover** tucks the descriptions behind a small (?) and keeps
 the hover hints; **Off** hides both, for someone who knows the app, and
 keeps an icon's name. A Settings row's description is
@@ -340,7 +343,7 @@ not full-screen popups (in the world, the HUD and its panels); 41 and up the pag
 ## The attack alert: the screen's edges and every line, on every page (BUG-569, 2026-12-20)
 
 **Checked against the code 2026-12-20 (BUG-569):** `src/gui/attack_alert.rs`, its tests in
-`src/gui/attack_alert_tests.rs`; raised in `engine/frame_settles.rs` and by Settings > Animations'
+`src/gui/attack_alert_tests.rs`; raised in `engine/frame_settles.rs` and by Theme > Movement's
 test button (`pages/settings.rs` `draw_animations_content`), drawn from `engine/frame_ui_run.rs`.
 
 When you are hit while a page is open, the screen says so without sound. The operator, that day:
@@ -350,7 +353,7 @@ seconds after the last hit, on every page (never over the world, whose HUD has i
 - **A glow at the screen's edges** in the alert's colour, on the urgent layer (2 above: over every
   page and popup, painted, so it takes no click), fading to nothing a share of the window's shorter
   side in. Its strength at the edge and its depth are theme tokens, `attack_glow_alpha` and
-  `attack_glow_depth` in `data/gui/theme.ron`, with sliders on Settings > Animations ("Edge glow",
+  `attack_glow_depth` in `data/gui/theme.ron`, with sliders on Theme > Movement ("Edge glow",
   "Edge glow depth") under the style.
 - **Every line, edge and border in the same colour.** `Theme::border` answers the alert's colour
   while it is up (the theme's `alert_edges`, set before each frame's pass and never saved), so
@@ -421,6 +424,7 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 | Themed separator | `themed_separator` | `<hr>` | `section_gap` |
 | Modal | `widgets::dialog::dialog` / `dialog_anchored` | `.hos-help-backdrop` + `.hos-help-modal` | `bg_modal`, `bg_card`, `border`, `border_radius_lg`, `card_padding`, `modal_width` |
 | Popup (2026-12-19) | `egui::Frame::popup` on a `layers::area` (the chat's DMs cog menu, `left_panel.rs`) | `.hos-popup`, `.hos-popup-title`, an `<hr>` in it (`web/shared/theme.css`; placed by its caller) | `bg_secondary`, `border`, `font_size_body`, `text_primary`, egui's own menu margin, corner and popup shadow (`--popup-*`) |
+| Pop-up notice (2026-12-23) | `widgets::draw_toasts` (`src/gui/widgets/toasts.rs`), fed by `GuiState::toast` (2.6 s; an error 12 s) and `GuiState::notice` (12 s, one to read): from under the bell with the four corners, else from the bottom middle; long ones wrapped under the bar; takes no click (navigation-redesign.md 13.27) | `hosNotice(words, kind)` in `web/shared/notices.js`, the same places, times and look. Never the browser's own `alert()` (a test holds it at none) | `success`, `accent` or `danger` for the edge and the icon, mixed into `bg_primary` for the piece in the bar, `bg_card` for a box; `text_strong` and `text_primary`; `font_size_body`, `border_radius` |
 | Press-and-hold button (2026-12-19) | `chat.rs` `hold_to_confirm_button` (the icon-sized pinwheel: `widgets::hold_to_confirm`) | `.hos-hold` with `.hold-ring`, `.hold-idle`, `.hold-held` (`web/shared/theme.css`), driven by `holdToConfirm` (`web/shared/hold-confirm.js`) | `bg_card`, `border`, `danger`, `text_primary`, `font_size_small`, `border_radius` |
 | Help button (`?`) | `widgets::help_modal::help_button` (see below) | `.hos-help-btn` | `border`, `text_muted`, `accent` |
 | Help modal | `widgets::help_modal::draw`, drawn over every page each frame | the help modal in `web/shared/shell.js` (`window.hosHelp`) | same as modal |
@@ -431,14 +435,14 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 | Cover slot, thin bar, choice pills, fixed table cell (2026-10-19) | `widgets::cover_tile::{paint_cover, paint_cover_without_letter, thin_bar, choice_pills, fixed_cell}`; an empty title paints the plain panel alone (a name is drawn once: on the cover, or under a picture) | the website's Apps page's plain covers (`apps-app.js`, 2026-10-20) | `bg_tertiary`, `bg_card`, `text_primary`, `text_strong`, `border`, `slider_track`, `accent`, `text_on_accent`, `bg_secondary`, `pill_radius`, spacing |
 | Library shelf (2026-10-19) | `widgets::shelf::{toolbar, grid, tile_frame, list_headings, list_row, details_panel, section_heading, facts}`; a tile's card margin is `spacing_xs` plus a pixel (the Apps page's short tiles) | the website's Apps page (`apps-app.js`, 2026-10-20) | `bg_card`, `border`, `accent`, `accent_hover`, `row_stripe`, `border_radius(_lg)`, spacing |
 | Tinted section, six colours (2026-10-17; cyan, magenta, yellow 2026-10-19) | `widgets::tint_section::{show, color, edge, Tint}`: Red, Green, Blue (the chat sidebar's `dm_bg`, `group_bg`, `server_bg`, edged in `nav_legacy_*`) and Cyan, Magenta, Yellow (`section_cyan_bg`/`section_cyan` and kin). A section always carries its name too: never the colour alone | `.tint-section` (`tint-red/green/blue`); `--section-cyan(-bg)` and kin in `theme.css` | the tokens named |
-| Nav icon by page (2026-10-19) | `widgets::icons::nav_icon(page)` (the painter, when the page has one) and `paint_nav_icon`; the Apps page's own-tools covers use it | the web nav's icons | the colour given |
+| An icon by name, or by page (2026-10-19; one drawing for both apps since 2026-12-23) | `widgets::icons::named(name)` and `nav_icon(page)`, each an `Icon` to `.paint(painter, rect, colour)`. The drawings are `data/gui/icons/<name>.svg` (its README says what a file may hold), drawn by `widgets::icons::pictures` at the exact pixels; a new icon is a new file, then `node scripts/gen-icons.js`. The `paint_*` functions draw their file too, and their own shapes only where there is none. How they look (thickness, border, fade, glow, shadow) is the theme's and never the caller's: Theme > Icons, `widgets::icons::look` | `hosIcon(name, size)` in `web/shared/icons.js`, written from the same files; `hosIconLook` there lays the person's look over them all | the colour given, and `theme.ron` `icons` |
 | Card grid and a card's parts (2026-10-30) | `widgets::cards::{Grid, status_badge, plain_badge, gauge, fold, clamped, prose, readable, group_heading, detail_heading, columns_for}`: cards in rows that fill the width (as many to a row as fit at a minimum width, the cards of a row one height; a cell's place fixed by its index, so opening a fold never moves another card), and `Grid::show_with_details`, where a card's opened long words draw in a panel the grid's width under its row (so they read at a comfortable width and never stretch the cards beside it); a word in a tinted pill, a have-of-need bar, a small "How this is worked out" line, words cut to a few lines with the whole on hover. The Home page first | `.card-grid` (dense flow) + `.card-cell`, `.card-detail` (a whole row after its card, opened by a `.fold-btn` with `aria-expanded`), `.status-badge.tone-*`, `.gauge`, `.fold` (a `<details>`), `.clamp-2/3` in `web/shared/list-views.css`; the website's Home page | `bg_card`, `border`, `border_radius`, `card_padding`, `pill_radius`, `badge_padding_h/v`, `slider_track` (web `--bg-tertiary`), `success`, `warning`, `danger`, `info`, `accent`, `spacing_xs/sm/md`, `font_size_*` |
 | View toggle: Table or Cards (2026-10-30) | `widgets::view_toggle::{show, remembered, set_remembered, ListView}`: two joined segments, each a painted picture and its word (`common.view_table`, `common.view_cards`, hints by key), the choice kept per list while the app runs; with `widgets::data_table::{show, Column, text_cell, dot, widths}`, a compact striped table whose columns share the width by weight, none under its minimum (it scrolls sideways past that). The Home page's animals and ideal loops | `HosViewToggle.render` (`web/shared/view-toggle.js`, the choice kept per list on the device) + `.view-toggle`, `.data-table` in `web/shared/list-views.css`; the website's Home page's loops | `bg_secondary`, `bg_tertiary`, `accent`, `text_on_accent`, `text_primary`, `text_secondary`, `border`, `pill_radius`, `compact_button_height`, `row_stripe`, `row_height`, `status_dot_size`, `spacing_*`, `font_size_small` |
 | The dashboard's widgets (2026-12-18, Your home; docs/design/companion-play.md, "The dashboard") | `widgets::stat_tile::{show, Stat}`: a tile that says how one thing stands (a picture, its name, one headline figure, its state in words in its colour, a bar of that colour along its top), the whole tile one button that goes to the thing's widget. `widgets::tile_grid::{show, Tile, across, tile_size}`: a grid of square tiles, one per place of something (a tower's cups, a bed's plots, a rack's shelves), each its picture, a fill for how far along, an edge for a state, as many across as the data says when they fit (else as many as fit; never under the finger's 44 points on a phone), a hover card and a selection the caller keeps. `widgets::stacked_bar::{show, widths, Part}`: shares of one whole as one bar with a legend of each part's name and count. `widgets::level::{show, share, Shape}`: how full a tank or a battery is, as its picture. `widgets::band_bar::{show, place, inside}`: a reading on its scale with its good band drawn under it. Words beside each say what the colours say | *none yet*: the website mirrors Your home in rung 12 of companion-play.md, and these get their CSS twins with it | `bg_card`, `bg_tertiary`, `border`, `border_radius`, `card_padding`, `accent`, `slider_track`, `text_primary`, `text_secondary`, `text_strong`, `hover_over`, `hover_stroke`, `font_size_small`, `font_size_body`, `font_size_heading`, `font_size_title`, `spacing_xs`, `spacing_sm`, `spacing_md`, and the state colours the caller passes (`success`, `warning`, `danger`, `info`) |
 | A flow chart and a line graph (2026-12-18, Your home's power, water and air, which took in the Ship status page; docs/design/companion-play.md, "The dashboard") | `widgets::flow::{show, End, thicknesses}`: where an amount comes from and goes (a Sankey diagram): the sources in a column on the left, the middle (the home) one bar in the centre as tall as the larger side, the sinks on the right, each end a bar with its name and amount beside it and a band as wide as its share, eased so it leaves and arrives level; each end at least as tall as its words and two points of band, so names never overlap and a small flow beside a large one still shows. `widgets::line_graph::{show, legend, Graph, Line, value_range, thinned}`: readings over time as lines, the oldest at the left and now at the right with the span in words under it, three values marked up the side, from 0 or from the lowest; pointing marks a moment and gives each line's value then; thousands of points keep each pixel column's lowest and highest, so a spike still shows; the legend under it names each line and its newest value. `view_toggle::Picture::None` gives the toggle's segments a word alone (a span of time), and every segment is a finger's size on a phone. Your home first | none yet: Your home has no website page (companion play rung 12 brings both) | `bg_card`, `border`, `slider_track`, `text_primary`, `text_secondary`, `text_muted`, the colours the caller passes (theme tokens), `spacing_*`, `touch_target`, `font_size_body`, `font_size_small` |
 | Characters past a limit (2026-10-24) | `widgets::over_limit::{layouter, count, layout_job, over_from}`: a `TextEdit` layouter drawing every character past the limit in the danger colour on the danger background, and its "312 / 280" count. A SOFT limit, for a field whose limit a server enforces: what is over shows and Save says to shorten it, where `char_limit` would cut a paste without a word. The chat's message box, the in-world chat panel's (one line) and the Profile page's bio | `hosOverLimit(input, limit)` (`web/shared/over-limit.js`, a mirror layer behind the box) + `web/shared/over-limit.css`; the chat's message box and the profile page's bio | `danger`, `danger_bg`, `warning`, `text_muted` |
 | The bottom strip: the unfinished-software warning (2026-10-30) | `gui::bottom_strip::draw` (`src/gui/bottom_strip.rs`, app chrome rather than a widget: `engine/frame_ui_run.rs` draws it on every page but the first-person world, before the page, the warning outermost and the update line above it (the chat footer above them from 2026-11-15 to 2026-12-18, replaced by the chat box, `src/gui/chat_box.rs`, standing on the strip at the right); `docs/design/app-bottom-strip.md`) | `#hos-wip-strip.hos-wip-strip` built by `web/shared/shell.js` (`wipStrip`), the footer standing on it through `--hos-wip-h`, `.hos-bottom-spacer` ending every page (its height `--hos-bottom-h`, the strip's and the open footer's room, 2026-12-20) | `warning_bg`, `warning`, `text_primary`, `text_muted`, `accent` (its glossary word), `font_size_small` |
-| The chat button and the chat box (2026-12-18; the notice bell and its panel from 2026-10-31) | `widgets::chat_button::{chat_button, chat_button_on, count_text, label_with, paint_pill}` (a square button with the chat icon, `icons::paint_chat`, the count of notices not opened yet in a pill on its corner: nothing, the number, then "99+"; with none, the accent dot for a conversation unread; on the four corners' band, `chat_button_on`); the box is app chrome, `gui::chat_box::{button, draw}` (the Chat page's own rows and composer in a box at the bottom right, its top-left corner the button that closes it; docs/design/navigation-redesign.md 13.17); the notices are a place in the chat, `pages::chat::notices` (docs/design/notifications.md section 3) | `.hos-chat-btn` + `.hos-chat-pill` / `.hos-chat-dot`, `.hos-band-chat`, `.hos-chat-box` in `web/shared/shell.js` ("The chat button and the chat box", the Chat page itself in a frame); `.unified-notices-row`, `.notices-view` / `.notice-entry` in `web/chat/layout.css`, drawn by `web/chat/chat-notify.js` | `bg_secondary`, `border`, `border_radius`, `text_muted`, `text_primary`, `accent` + `text_on_accent` while open, `danger` + `Theme::ink_on` for the pill (web `--text-on-accent`), `realm_chat` (the band, the box's edge and its inner tint with the corners), `bg_card`, `font_size_small` |
+| The chat button and the chat box (2026-12-18; the notice bell and its panel from 2026-10-31) | `widgets::chat_button::{chat_button, chat_button_on, count_text, label_with, paint_pill}` (a square button with the chat icon, `icons::paint_chat`, the count of notices not opened yet in a pill on its corner: nothing, the number, then "99+"; with none, the accent dot for a conversation unread; on the four corners' band, `chat_button_on`); the box is app chrome, `gui::chat_box::{button, draw}` (the Chat page's own rows and composer in a box at the bottom right, its top-left corner the button that closes it; docs/design/navigation-redesign.md 13.17); the notices are a place in the chat, `pages::chat::notices` (docs/design/notifications.md section 3); with the four corners the count is on the bell beside the language button, which opens the chat at the Notices (`src/gui/pages/menu/bell.rs`, 13.28) | `.hos-chat-btn` + `.hos-chat-pill` / `.hos-chat-dot`, `.hos-band-chat`, `.hos-band-bell`, `.hos-chat-box` in `web/shared/shell.js` ("The chat button and the chat box", the Chat page itself in a frame); `.unified-notices-row`, `.notices-view` / `.notice-entry` in `web/chat/layout.css`, drawn by `web/chat/chat-notify.js` | `bg_secondary`, `border`, `border_radius`, `text_muted`, `text_primary`, `accent` + `text_on_accent` while open, `danger` + `Theme::ink_on` for the pill (web `--text-on-accent`), `realm_chat` (the band, the box's edge and its inner tint with the corners), `bg_card`, `font_size_small` |
 | A link's mark on one tile (2026-11-29) | `widgets::logo_tile::show` (`src/gui/widgets/logo_tile.rs`): a site's real logo (its Simple Icons file in `assets/icons/brands/`, drawn by resvg in the brand's own colour on the tile's colour) or a neutral icon from `icons::social` on a theme tile, every one the sites file's `logo_tile` (36 points square, the mark 30 in its middle), so every mark on a row is one size on both apps; the site's name, or why there is no logo, as its hover and accessible name. Which mark: `humanity_protocol::profile_links::mark`. The Profile page's Social links, the Streaming list, the profile card | `HosProfileLinks.tileHtml` (`web/shared/profile-links.js`) + `.logo-tile` / `.logo-tile-neutral` in `web/shared/logo-tile.css`; the website's Profile page and chat profile card | `border_radius` (capped at twice the padding), `bg_tertiary`, `border`, `text_secondary` for the neutral tile; a logo's colours and the sizes are data in `data/social/sites.json`, never tokens (Tokens, above) |
 | A control that cannot be used here, and says why (2026-12-10) | `widgets::unavailable::show(ui, theme, name, words, reason, size, Look::Button \| Look::Row { indent })` (`src/gui/widgets/unavailable.rs`): the control stays in its place greyed, a lock before its words and an arrow after them, never left out; it opens in place, the reason written under its words, while the pointer is over it, after a tap or a click until the next one, and while the keyboard is on it; a screen reader hears the words and the reason together; pressing it never does the thing. The reason is what the hardware-notice rule asks for (what it needs, what works instead). `Look::Row` sits in a list (the lock in the icon column, no box until pointed at). The title screen's Enter World and Characters where the 3D world cannot run (operator, 2026-12-10: "grey out the button ... then on tap on phone or mouse over on pc it expands to display the text as to why it is disabled") | `.btn-unavailable` (+ `.btn-unavailable-row`) in `web/shared/unavailable.css`, CSS only: open on hover, on focus (a tap gives it), and while `aria-expanded="true"`, the reason its `aria-describedby`; shown on the Widget Playground | `bg_secondary`, `bg_tertiary`, `border`, `border_radius`, `text_muted`, `text_secondary`, `nav_icon_size`, `button_padding_h`, `button_pad_y`, `spacing_sm/md`, `font_size_body`, `touch_target` on a phone |
 | What the blockchain says about a coin (2026-12-22) | `widgets::coin_facts::coin_facts(ui, theme, &report)` (`src/gui/widgets/coin_facts.rs`): a server's report of a coin, drawn whole: any notice first, the coin's short name over its address, each question with its answer, its list, an address to copy where there is one (2026-12-23) and what it means, then when it was read and what that cannot tell. No colour for good or bad. The Wallet's "Check a coin"; the Donate page can show one the same way ([wallet.md](wallet.md), "Checking a coin") | `CoinFacts.draw(box, report)` and `CoinFacts.ask(address)` (`web/shared/coin-facts.js`), `.coin-facts` (`web/shared/coin-facts.css`) | the text colours, `font_size_body`, `font_size_heading`, `spacing_sm` |
@@ -447,10 +451,6 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 
 ### Widgets planned but not yet shared
 
-- **Toast notification:** built natively (`widgets::draw_toasts`, drawn over every page each frame
-  since v0.861, fed by `GuiState` toasts of a `ToastKind`); the website has no shared toast (no
-  `hosToast` exists; the chat, Dev and Profile pages each draw their own), so the shared web half is
-  what is still planned.
 - **Confirmation dialog** (replaces `window.confirm()` web and `modal_dialog` with Confirm/Cancel in native).
 - **Context menu** (color-coded sections for role-based actions).
 - **Inline tooltip** (hover-triggered, web has it partially in `shell.js`).
@@ -459,10 +459,11 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 
 - Compact mode toggle (web uses `[data-compact]` attribute to reduce spacing scale).
 - Light theme (`[data-theme="light"]`).
-- Accessibility overrides (high contrast, reduced motion, colorblind filters). The desktop has
-  related switches of its own but no twin of these: Settings > Animations (the theme's
+- Accessibility overrides (high contrast, reduced motion). The desktop has
+  related switches of its own but no twin of these: Theme > Movement (the theme's
   `animations_enabled` master switch) and a first-person Reduce motion that keeps the camera off the
-  drawn head (`config.rs` `reduce_motion`, 2026-11-10); no high-contrast or colourblind mode.
+  drawn head (`config.rs` `reduce_motion`, 2026-11-10); high contrast is one of its ready-made themes. Colours for
+  color-blind eyes are in both apps, on the Theme page (checked against the code 2026-12-23).
 - Service worker integration.
 
 These do not need native equivalents until there is a clear user benefit. When one is requested, it promotes to the shared list.
@@ -503,9 +504,15 @@ it (2026-12-17, Tokens above). egui keeps a button's explicit fill and stroke wh
 does, so `show` picks the fill from the response egui already holds for the id the button is about to
 take, and draws the outline from the button's own response.
 
+**A line is the theme's one line (2026-12-23, theme-page.md).** In the app a line round a box or between things is
+`theme::LINE` wide in `Theme::border`, and a control's edge is in one of the theme's edge colours: `gui/theme/drawing.rs`
+knows them by that and draws them as thick, dashed, faded or glowing as the person chose. On the website write
+`border: var(--line)`, or `var(--line-edge) var(--line-style) <colour>` for a control's edge (`web/shared/theme.css`), and
+`font-weight: var(--text-weight)` for the everyday weight; `theme-page-web.test.js` refuses a line with a width of its own.
+
 **No literal colors, no magic numbers.** All styling derives from `Theme`. Want different button corners app-wide? Edit `border_radius` in `data/gui/theme.ron`. Want all primaries to be tighter? Adjust `button_height`. Settings-page theming works for free.
 
-**Icon support** is unicode glyphs in the `label` text run (e.g., `\u{2190}` for `←`, `\u{2699}` for `⚙`). For painted icons, compose your own horizontal layout using `widgets::icons::paint_*`.
+**Icon support** is unicode glyphs in the `label` text run (e.g., `\u{2190}` for `←`, `\u{2699}` for `⚙`). For drawn icons, compose your own horizontal layout using `widgets::icons::named(name)`.
 
 **Backward compatibility:** the older free functions `primary_button(ui, theme, "Save")`, `secondary_button(...)`, `danger_button(...)`, `btn_primary(...)`, etc. are preserved as thin wrappers and will keep working forever. New code should prefer `Button::primary("Save").show(ui, theme)` for the more flexible builder API. The duplication that previously existed between `widgets/mod.rs` and `widgets/button.rs` is gone, there's one definition now.
 
@@ -612,7 +619,7 @@ a violation shows in the preview's console before it reaches the site.
 - [x] Universal help modal (native), `src/gui/widgets/help_modal.rs`.
 - [x] Onboarding: no page of its own on either app. Its chains (`data/onboarding/quests.json`) are the
       Tasks page's suggested cards, on the desktop since 2026-10-30 and the website since 2026-12-22.
-- [x] Toast notifications (native, `widgets::draw_toasts`).
+- [x] Pop-up notices (both: `widgets::draw_toasts`, `web/shared/notices.js`).
 - [ ] Confirmation dialog (both).
 - [ ] Context menu with role-coloured sections (both).
 

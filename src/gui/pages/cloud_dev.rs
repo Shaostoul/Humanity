@@ -914,7 +914,7 @@ mod tests {
             }
             draw(ctx, theme, state);
             let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("crosshair")));
-            painter.circle_filled(ctx.content_rect().center(), 3.0, crate::gui::theme::translucent(egui::Color32::WHITE, 180)); // theme-exempt: the lib.rs crosshair, reproduced verbatim
+            crate::gui::pages::hud::look::crosshair(&painter, &theme.game, ctx.content_rect().center(), None);
         })
     }
 

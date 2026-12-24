@@ -22,6 +22,7 @@
 //! game.log and the second as `cpu.surroundings`. Asked for again only `MOVED_M` further on, so walking to and fro over
 //! one spot asks for nothing.
 
+use std::cell::RefCell;
 use std::sync::mpsc;
 use std::sync::Arc;
 use std::time::Instant;
@@ -46,7 +47,17 @@ pub(crate) struct Surroundings {
     drawn: Option<Arc<NeighbourView>>,
     /// The next ones, on their way.
     making: Option<mpsc::Receiver<Made>>,
+    /// The ship as the thread that makes them is given it, with the `ship_rev` it was copied at: a copy of all of it is several
+    /// milliseconds with every home of the ring open, and the thread is asked again every dozen steps.
+    /// reuse: site: the ship for the thread; with the switch off it is copied each time.
+    copy: Option<(u64, Arc<ShipStructure>)>,
+    /// The homes round you for whoever asks every frame (`view`), and what they were asked for.
+    /// reuse: site: the neighbours a frame asks for.
+    asked: RefCell<Option<(Asked, Arc<NeighbourView>)>>,
 }
+
+/// The ship as it is (`BuildArea::ship_rev`), where on it you stand, and the finishes as edited.
+type Asked = (u64, (u32, u32), u64);
 
 /// The homes round a spot, ready to put in place.
 struct Made {
@@ -112,6 +123,21 @@ fn off(a: (f32, f32), b: (f32, f32)) -> f32 {
 }
 
 impl Surroundings {
+    /// The neighbours of the ship aboard (`neighbour_view`), which knows an unchanged ship only by looking at every plot and
+    /// room of it: asked again once the ship has changed, or the homes round you have.
+    pub(crate) fn view(&self, build: &crate::gui::areas::build::BuildArea) -> Option<Arc<NeighbourView>> {
+        let ship = build.ship_structure.as_ref()?;
+        let (x, z) = ship.stands_round();
+        let now: Asked = (build.ship_rev, (x.to_bits(), z.to_bits()), humanity_ship::home_variety::finish_edits());
+        let mut asked = self.asked.borrow_mut();
+        if let Some((_, view)) = asked.as_ref().filter(|(had, _)| humanity_core::reuse::keeps(Some(*had), now, humanity_core::reuse::enabled())) {
+            return Some(view.clone());
+        }
+        let view = neighbour_view(ship);
+        *asked = Some((now, view.clone()));
+        Some(view)
+    }
+
     /// Others are on their way: a picture asked for now waits for them (engine/ipc.rs).
     pub(crate) fn on_their_way(&self) -> bool {
         self.making.is_some()
@@ -161,17 +187,22 @@ pub(crate) fn step(state: &mut EngineState) {
         ship.around = Some(at);
         return;
     }
-    let mut next = ship.clone();
-    next.around = Some(at);
+    let copy = &mut state.surroundings.copy;
+    if !humanity_core::reuse::keeps(copy.as_ref().map(|(had, _)| *had), rev, humanity_core::reuse::enabled()) {
+        *copy = Some((rev, Arc::new(ship.clone())));
+    }
+    let Some((_, next)) = copy.clone() else { return };
     state.surroundings.making = start(next, rev, at, device);
 }
 
 /// Make the homes round `around` ready on a thread of their own.
-fn start(ship: ShipStructure, rev: u64, around: (f32, f32), device: wgpu::Device) -> Option<mpsc::Receiver<Made>> {
+fn start(ship: Arc<ShipStructure>, rev: u64, around: (f32, f32), device: wgpu::Device) -> Option<mpsc::Receiver<Made>> {
     let (tx, rx) = mpsc::channel();
     let data_dir = humanity_core::storage::data_dir();
     let spawned = std::thread::Builder::new().name("near-homes".into()).spawn(move || {
         let start = Instant::now();
+        let mut ship = ShipStructure::clone(&ship);
+        ship.around = Some(around);
         // First the view, which everything after it reads (`neighbour_view`, kept on this thread).
         let view = made_apart(&ship);
         let shell = make_shell(&device, ship.floor.as_ref(), view.view().meshes(), true);

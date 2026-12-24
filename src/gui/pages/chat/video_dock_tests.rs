@@ -519,7 +519,10 @@ pub(crate) fn dock_painted(ctx: &egui::Context, out: &egui::FullOutput, theme: &
     // frames in the frame's alpha can still be a little under full, #030303FC on 2026-11-07).
     if let egui::Shape::Rect(r) = &shapes[frame_at].1 {
         let card = theme.bg_card();
-        if (r.fill.r(), r.fill.g(), r.fill.b()) != (card.r(), card.g(), card.b()) && r.fill.to_opaque() != card.to_opaque() {
+        // Faded as far as the frame is, to the nearest step: so dark a colour has few of them (2026-12-23: the
+        // card's #040404, faded to #0202029B, read back as #030303).
+        let faded = card.to_opaque().gamma_multiply(f32::from(r.fill.a()) / 255.0);
+        if [(r.fill.r(), faded.r()), (r.fill.g(), faded.g()), (r.fill.b(), faded.b())].iter().any(|(a, b)| a.abs_diff(*b) > 1) {
             return Err(format!("its frame is {:?}, not the card colour {:?}", r.fill, card));
         }
     }

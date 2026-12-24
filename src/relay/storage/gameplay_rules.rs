@@ -267,6 +267,8 @@ mod tests {
     /// PEACEFUL OR COMBAT IS KEPT WITH ANY PRESET (2026-12-23): a server is Peaceful until its owner says otherwise;
     /// Combat sent with Realistic is kept, stored, read back and told to the games beside Realistic's own levels; a
     /// level nobody knows is Peaceful; and no preset may name it.
+    ///
+    /// RED 2026-12-23 with a preset takes combat away.
     #[test]
     fn combat_is_kept_with_any_preset() {
         use humanity_systems::harm::Harm;

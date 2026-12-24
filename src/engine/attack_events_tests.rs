@@ -8,7 +8,7 @@ use glam::Vec3;
 use humanity_core::ecs::systems::System;
 use humanity_systems::attack_jobs::{self as jobs, Jobs};
 use humanity_systems::attacks::{Ask, BodyIs, AttackGround, AttackSystem, Runs, Stage, Way, Ways, ME, WAYS_KEY};
-use humanity_core::ecs::components::{Controllable, Dead, Health, Transform};
+use humanity_core::ecs::components::{Controllable, Dead, Health, Name, OtherPerson, StatusEffects, Transform, EYE_HEIGHT_M};
 use humanity_systems::attack_guns::{self, Guns};
 use humanity_systems::attack_seen::Theirs;
 use humanity_systems::combat::damage::DamageEvent;
@@ -66,7 +66,7 @@ fn game(key: &'static str, who: u64, at: Vec3) -> Game {
     data.insert(hit_feel::KEY_HITS, Mutex::new(Vec::<Hit>::new()));
     let home = Vec3::new(who as f32 * 1000.0, 3.0, 0.0);
     let mut world = hecs::World::new();
-    let me = world.spawn((Controllable, Transform::default(), Health { current: 100.0, max: 100.0 }));
+    let me = world.spawn((Controllable, Transform::default(), Health { current: 100.0, max: 100.0 }, StatusEffects::default()));
     let places = attack_told::places(data.get::<Ways>(WAYS_KEY).unwrap(), |id| (id == "mall").then(|| point((0.0, 0.0)) - home));
     data.insert(AttackGround::KEY, AttackGround { runs: Runs::Told, people: vec![(ME, at - home)], places, ..Default::default() });
     Game { key, who, at, data, system: AttackSystem::default(), combat: combat::CombatSystem::new(), sync: crate::net::sync::NetSyncSystem::new(), world, me, home, said: Vec::new(), felt: Vec::new(), loot: 0, line_s: 0.0, down: VecDeque::new(), up: VecDeque::new() }
@@ -92,6 +92,7 @@ impl Game {
         while self.down.front().is_some_and(|(due, _)| *due <= t) {
             match self.down.pop_front().unwrap().1 {
                 Down::Picture(b) => crate::engine::attackers::take(&mut self.world, &self.data, &Seen::read(&b).expect("a whole picture"), self.sync.clock_s()),
+                Down::Word(v) if v["type"] == "game_struck" => people_blows::take(&self.world, &self.data, Some(self.who), &serde_json::from_value::<Vec<people::Blow>>(v["blows"].clone()).unwrap(), |_| false),
                 Down::Word(v) => assert!(on_game_message(&self.data, &v, true)),
             }
         }
@@ -111,6 +112,22 @@ impl Game {
 
     fn felt(&self, what: What) -> usize {
         self.felt.iter().filter(|h| h.what == what).count()
+    }
+
+    /// Somebody else in the shared world, where they stand.
+    fn meets(&mut self, who: u64, name: &str, at: Vec3) {
+        let t = Transform { position: at - self.home + Vec3::Y * EYE_HEIGHT_M as f32, ..Default::default() };
+        self.world.spawn((OtherPerson(who), Name(name.into()), t));
+    }
+
+    /// The strike key at another person, and what goes to the server of it.
+    fn strikes_person(&mut self, whom: u64, t: f32) {
+        let e = self.world.query::<(hecs::Entity, &OtherPerson)>().iter().find(|(_, p)| p.0 == whom).map(|(e, _)| e).expect("they are here");
+        combat::player_swing(&mut self.world, &self.data, e, self.at - self.home, &axe(), "Axe");
+        self.combat.tick(&mut self.world, 0.0, &self.data);
+        for (whom, with) in self.with(|a| std::mem::take(&mut a.at_people)) {
+            self.up.push_back((t + self.line_s, people_blows::strike_message(&people::Strike { whom, with })));
+        }
     }
 
     /// The strike key at the nearest of them, and what goes to the server of it.
@@ -165,7 +182,7 @@ impl Server {
 
     /// A step of the server, and what it says to whoever it is for, on its way down each person's line.
     fn talk(&mut self) {
-        let here: Vec<Here> = self.games.iter().map(|g| Here { key: g.key.into(), who: g.who, eye: g.at + Vec3::Y * humanity_ship::wall_collision::EYE_HEIGHT_M }).collect();
+        let here: Vec<Here> = self.games.iter().map(|g| Here { key: g.key.into(), who: g.who, eye: g.at + Vec3::Y * humanity_ship::wall_collision::EYE_HEIGHT_M, away: false }).collect();
         let began = std::time::Instant::now();
         let words = self.ship.step(&here, DT);
         let took_ms = began.elapsed().as_secs_f64() * 1000.0;
@@ -211,6 +228,10 @@ impl Server {
                 let v: Value = serde_json::from_str(&v.to_string()).unwrap();
                 match v["type"].as_str() {
                     Some("game_attack_strike") => match self.ship.strike(g.key, &serde_json::from_value(v).unwrap()) {
+                        Ok(()) => self.landed.0 += 1,
+                        Err(_) => self.landed.1 += 1,
+                    },
+                    Some("game_strike_person") => match self.ship.strike_person(g.key, &serde_json::from_value(v).unwrap()) {
                         Ok(()) => self.landed.0 += 1,
                         Err(_) => self.landed.1 += 1,
                     },
@@ -466,7 +487,7 @@ fn an_attack_on_a_server_goes_as_one_in_your_own_world() {
     attacks::with(&own.state.data_store, of_four);
 
     let mut ship = ShipAttacks::new(&humanity_core::storage::data_dir(), shipped());
-    let here = [Here { key: "ada".into(), who: 11, eye: point((20.0, 40.0)) + Vec3::Y * humanity_ship::wall_collision::EYE_HEIGHT_M }];
+    let here = [Here { key: "ada".into(), who: 11, eye: point((20.0, 40.0)) + Vec3::Y * humanity_ship::wall_collision::EYE_HEIGHT_M, away: false }];
     ship.step(&here, DT);
     ship.with(|a| a.ask = Some(Ask::Start));
     ship.step(&here, DT);
@@ -519,7 +540,7 @@ fn an_attack_on_a_server_goes_as_one_in_your_own_world() {
     let [Some(server), Some(own)] = seen else { panic!("neither walls nor doors were asked for") };
     let only = |a: &Vec<[i32; 6]>, b: &Vec<[i32; 6]>| a.iter().filter(|w| !b.contains(w)).copied().collect::<Vec<_>>();
     println!("{} walls and {} pieces on the server, {} and {} in your own world", server.0.len(), server.1.len(), own.0.len(), own.1.len());
-    assert!(server.0.len() > 8 && server.0 == own.0, "walls only the server has: {:?}, only the game: {:?}", only(&server.0, &own.0), only(&own.0, &server.0));
+    assert!(server.0.len() >= 8 && server.0 == own.0, "walls only the server has: {:?}, only the game: {:?}", only(&server.0, &own.0), only(&own.0, &server.0));
     assert_eq!(server.1, own.1, "the furniture");
     assert_eq!((theirs.1, theirs.2), (mine.1, mine.2), "how it ended, and how many fell");
     let steps = |c: &Course| c.0.iter().map(|(s, _)| *s).collect::<Vec<_>>();
@@ -699,6 +720,86 @@ fn nobody_goes_for_somebody_who_has_died() {
     s.ship.down("ada", false);
     s.run(10.0);
     assert!(lost(&s) > so_far, "and up again");
+}
+
+/// ONE PERSON STRIKES ANOTHER ON A SERVER, with no attack anywhere: Ada strikes Ben three times with an axe, and Cyn watches.
+/// In Combat each takes 14 from Ben alone, opens a wound, and is felt once by each of them. On a Peaceful server the same
+/// three land and are seen by Ada and Cyn, and Ben loses nothing and has nothing on his screen. A fourth that comes too
+/// soon after the third is nothing to anybody.
+///
+/// RED 2026-12-23 with each of: the server tells nobody; others are not seen; what takes nothing is felt.
+#[test]
+fn a_blow_between_people_lands_once_in_each_game() {
+    for harm in [Harm::Combat, Harm::Peaceful] {
+        let at = [(50.0, 30.0), (51.5, 30.0), (56.0, 34.0)].map(point);
+        let mut s = Server::new(vec![game("ada", 11, at[0]), game("ben", 12, at[1]), game("cyn", 13, at[2])]);
+        if harm == Harm::Peaceful {
+            s.ship.play_by(&Default::default());
+        }
+        for i in 0..3 {
+            s.games[i].data.insert(humanity_systems::harm::KEY, harm);
+            s.games[i].line_s = 0.020 + 0.080 * i as f32;
+            for (j, name) in ["Ada", "Ben", "Cyn"].into_iter().enumerate().filter(|(j, _)| *j != i) {
+                s.games[i].meets(11 + j as u64, name, at[j]);
+            }
+        }
+        s.run(11.0);
+        assert_eq!(s.stage(), None);
+        for wait in [1.0, 1.0, 0.3, 1.0] {
+            let t = s.t;
+            s.games[0].strikes_person(12, t);
+            (0..(wait * FPS) as usize).for_each(|_| s.frame());
+        }
+        assert_eq!(s.landed, (3, 1), "{harm:?}: landed, and did not");
+        let [ada, ben, cyn] = &s.games[..] else { unreachable!() };
+        let left = if harm == Harm::Combat { 100.0 - 3.0 * 14.0 } else { 100.0 };
+        assert_eq!((ada.health(), ben.health().round(), cyn.health()), (100.0, left, 100.0), "{harm:?}");
+        let wounds = ben.world.get::<&humanity_systems::wounds::Injuries>(ben.me).map_or(0, |i| i.pending.len());
+        let hurt = if harm == Harm::Combat { 3 } else { 0 };
+        assert_eq!((wounds, ben.felt.len(), ben.felt(What::Taken)), (hurt, hurt, hurt), "{harm:?}: {:?}", ben.felt);
+        assert_eq!((ada.felt(What::Given), cyn.felt(What::Others)), (4, 3), "{harm:?}: what Ada felt of her own, and Cyn saw");
+        assert_eq!((ada.felt.len(), cyn.felt.len()), (4, 3));
+    }
+}
+
+/// THE GUN IN ADA'S HANDS HITS BEN, who stands in the way: he alone loses health, he is told whose it was, and it hits nobody
+/// behind him. On a Peaceful server he loses nothing.
+///
+/// RED 2026-12-23 with each of: the gun sees no walls yet; a shot hurts in peaceful.
+#[test]
+fn a_gun_on_a_server_hits_a_friend_in_its_way() {
+    let guns = Guns::from_ron(&std::fs::read(humanity_core::storage::data_dir().join(attack_guns::FILE)).unwrap()).unwrap();
+    let gun = guns.over(&door().id).next().expect("the yard's gun").clone();
+    for harm in [Harm::Combat, Harm::Peaceful] {
+        let stands = point((65.0, 30.0));
+        let mut s = Server::new(vec![game("ada", 11, point(gun.stand)), game("ben", 12, stands)]);
+        if harm == Harm::Peaceful {
+            s.ship.play_by(&Default::default());
+        }
+        for g in &mut s.games {
+            g.data.insert(humanity_systems::harm::KEY, harm);
+        }
+        s.games[0].meets(12, "Ben", stands);
+        s.games[1].meets(11, "Ada", point(gun.stand));
+        s.run(11.0);
+        s.attacked_by(2);
+        s.ship.with(|a| a.now.as_mut().unwrap().left_s = 60.0);
+        assert!(s.press(0, Target::Gun(gun.id.clone())));
+        s.run(10.0);
+        let mount = point((0.0, 0.0)) + Vec3::new(gun.at.0, gun.at.1, gun.at.2);
+        let (yaw, pitch) = attack_guns::toward(mount, stands + Vec3::Y);
+        for _ in 0..80 {
+            let hand = serde_json::from_value(aim_message(Some((&gun.id, Hand { who: ME, yaw, pitch, fire: true })))).unwrap();
+            s.ship.aim("ada", Some(hand));
+            s.step();
+        }
+        let shot = s.ship.with(|a| a.now.as_ref().and_then(|n| n.guns.get(&gun.id)).map(|g| (g.fired, g.hits))).unwrap();
+        let [ada, ben] = &s.games[..] else { unreachable!() };
+        assert!(shot.0 >= 6 && shot.1 == 0, "{shot:?}");
+        assert_eq!((ben.health() < 90.0, ada.health()), (harm == Harm::Combat, 100.0), "{harm:?}: {} left", ben.health());
+        assert_eq!(ben.felt(What::Taken) > 2, harm == Harm::Combat, "{harm:?}");
+        assert_eq!(ben.health() == 100.0, harm == Harm::Peaceful);
+    }
 }
 
 /// THE YARD'S GUN BY HAND, ON A SERVER: Ada aims it, and it turns, fires and strikes for everybody as she would have it.

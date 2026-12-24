@@ -161,10 +161,9 @@
     show('now-playing');
     // The transport bar's icons (version 3, music-page.md section 28.11): drawn as inline SVG of our own.
     const bar = $('mp-transport');
-    // (TransportIcons.svg draws only its own fixed shapes, and nothing for a name it does not know.)
-    const TransportIcons = (typeof window !== 'undefined' && window.TransportIcons) || null;
-    if (bar && TransportIcons && bar.querySelectorAll) {
-      for (const b of bar.querySelectorAll('[data-icon]')) b.innerHTML = TransportIcons.svg(b.getAttribute('data-icon'), 22);
+    // The app's own icon files (data/gui/icons/), as everywhere on the website.
+    if (bar && bar.querySelectorAll && typeof window !== 'undefined' && window.hosIcon) {
+      for (const b of bar.querySelectorAll('[data-icon]')) b.innerHTML = hosIcon(b.getAttribute('data-icon'), 22);
     }
 
     // The keyboard shortcuts (the app's, section 16): 1 to 4 the tabs, / the search. Never while a box

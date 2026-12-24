@@ -27,10 +27,10 @@ edit here re-checks all of the code: keep it small, stable and free of anything 
   - `feature = "native"`: `crates/humanity-core/src/play_journal.rs`, `crates/humanity-core/src/raw_frame.rs`, `crates/humanity-core/src/i18n.rs`, `crates/humanity-core/src/i18n_texts.rs`, `crates/humanity-core/src/sealed_file.rs`, `crates/humanity-core/src/mods/`, `crates/humanity-core/src/auto_unlock.rs`
   - `any(test, feature = "test-support")`: `crates/humanity-core/src/test_clock.rs`, `crates/humanity-core/src/test_temp.rs`, `crates/humanity-core/src/test_log.rs`
   - `all(any(test, feature = "test-support"), feature = "native")`: `crates/humanity-core/src/test_gpu.rs`
-- **Size:** 29,883 lines in 86 files, 1,763 of them in 8 test files.
+- **Size:** 29,906 lines in 86 files, 1,763 of them in 8 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 78, `test-support` 19, `wasm` 4.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, relay, net, renderer, gui, engine, base, app. **Used today by:** gui 1,915, engine 1,058, systems 650, ship 129, net 118, renderer 110, relay 84, animation 21, base 19, terrain 6.
+- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, relay, net, renderer, gui, engine, base, app. **Used today by:** gui 1,967, engine 1,070, systems 650, ship 130, net 118, renderer 110, relay 84, animation 21, base 19, terrain 6.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 356 tests, and this runs exactly them, checked against every test's name:
 
@@ -42,23 +42,23 @@ just test-lib --crate humanity-core
 
 | Item | References | From |
 |---|---:|---|
-| `i18n::t` | 416 | gui 352, engine 45, net 10, ship 5, base 4 |
-| `i18n` | 334 | gui 290, engine 28, net 15, renderer 1 |
-| `i18n::tf` | 257 | gui 203, engine 32, ship 14, net 7, renderer 1 |
-| `hot_reload::data_store::DataStore` | 188 | systems 110, engine 71, gui 4, net 1, relay 1, ship 1 |
-| `storage::data_dir` | 157 | gui 86, systems 28, engine 19, relay 10, ship 8, net 3, renderer 2, base 1 |
-| `reuse::enabled` | 120 | gui 51, engine 47, renderer 16, systems 4, relay 2 |
-| `ecs::components` | 102 | systems 71, engine 29, relay 1, ship 1 |
+| `i18n::t` | 418 | gui 354, engine 45, net 10, ship 5, base 4 |
+| `i18n` | 344 | gui 300, engine 28, net 15, renderer 1 |
+| `i18n::tf` | 261 | gui 205, engine 33, ship 15, net 7, renderer 1 |
+| `hot_reload::data_store::DataStore` | 190 | systems 111, engine 72, gui 4, net 1, relay 1, ship 1 |
+| `storage::data_dir` | 169 | gui 98, systems 28, engine 19, relay 10, ship 8, net 3, renderer 2, base 1 |
+| `reuse::enabled` | 130 | gui 56, engine 52, renderer 16, systems 4, relay 2 |
+| `ecs::components` | 104 | systems 71, engine 30, net 1, relay 1, ship 1 |
 | `text::prefix` | 96 | gui 64, relay 16, net 12, base 2, engine 1, systems 1 |
+| `i18n::t_dyn` | 80 | gui 58, engine 14, ship 5, net 1, relay 1, systems 1 |
 | `debug::push_debug` | 79 | gui 44, net 25, engine 10 |
-| `i18n::t_dyn` | 72 | gui 50, engine 14, ship 5, net 1, relay 1, systems 1 |
-| `ecs::components::Transform` | 64 | engine 45, systems 15, gui 1, net 1, relay 1, ship 1 |
+| `ecs::components::Controllable` | 62 | systems 32, engine 28, gui 2 |
+| `ecs::components::Transform` | 62 | engine 45, systems 14, gui 1, relay 1, ship 1 |
 | `vertex::Vertex` | 62 | engine 28, renderer 16, ship 15, terrain 3 |
-| `ecs::components::Controllable` | 61 | systems 31, engine 28, gui 2 |
 | `frame_costs::stage` | 60 | engine 37, systems 16, gui 4, renderer 3 |
-| `frame_costs::span` | 52 | engine 52 |
+| `embedded_data::load_data_or_embedded` | 57 | systems 24, gui 15, engine 6, net 6, relay 3, ship 3 |
 
-And 413 more items, 1,990 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
+And 413 more items, 2,001 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
 <!-- end generated -->
 
 ## Rules

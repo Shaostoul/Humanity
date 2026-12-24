@@ -19,6 +19,8 @@
 /// as the core does; tests/det_math_lint.rs refuses the std methods in this crate's non-test code.
 pub(crate) use humanity_core::det_math;
 pub mod assembly;
+/// Where the homes are on a ship: a plot and what is under it.
+pub mod at_home;
 /// Where a piece built in the shared world is kept: a plot (`plot:r0-38-0`) or a shared space
 /// (`zone:commons`), and what lies inside one (increment 5 of
 /// docs/design/ship-homes-and-logistics.md).
@@ -195,6 +197,7 @@ pub mod machines;
 pub mod station;
 /// The trams on the lower deck: their stops, where each car is at any moment, and the ride.
 pub mod tram;
+pub mod zone_finder;
 
 // Tests of the crates below that reach the ship to do it, moved up from beside their code (the crate
 // split, 2026-10-31, docs/design/crate-split.md): crossing_tests.rs.

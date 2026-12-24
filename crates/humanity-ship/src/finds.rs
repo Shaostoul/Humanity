@@ -44,6 +44,7 @@ use crate::ring_plots::{self, pod_plot};
 use crate::room_types::{whole_room, zone_words, RoomBounds};
 use crate::ship_gen::Shape;
 use crate::ship_structure::{ShipStructure, HOME_POD_ZONE_ID, HOME_ZONE_ID};
+use crate::zone_finder::{Near, ZoneIndex, Zones};
 
 /// The ship's own machines, relative to the data dir: the file every household names as its
 /// `ship_machines` (data/machines/home*.ron; `every_household_names_the_ships_machines` holds them
@@ -251,13 +252,13 @@ fn house_number(id: &str) -> u64 {
 }
 
 /// The words of the street a plot's door opens on.
-fn door_street(ship: &ShipStructure, plot: &crate::ship_structure::Plot) -> String {
-    ship.zones.iter().find(|z| z.id == plot.door.zone).map(|z| zone_words(&z.id, &z.label)).unwrap_or_default()
+fn door_street(ship: Zones, plot: &crate::ship_structure::Plot) -> String {
+    ship.index_of(&plot.door.zone).map(|i| &ship.ship.zones[i]).map(|z| zone_words(&z.id, &z.label)).unwrap_or_default()
 }
 
 /// A home's address: its number on the street its door opens on, and that street's words ("Home 1, Street 16").
-pub fn address(ship: &ShipStructure, plot: &crate::ship_structure::Plot) -> String {
-    humanity_core::i18n::tf("maps.find.home_n", &[("n", &house_number(&plot.id)), ("street", &door_street(ship, plot))])
+pub fn address<'a>(ship: impl Into<Zones<'a>>, plot: &crate::ship_structure::Plot) -> String {
+    humanity_core::i18n::tf("maps.find.home_n", &[("n", &house_number(&plot.id)), ("street", &door_street(ship.into(), plot))])
 }
 
 /// A park's or a commons' name, for a plot that stands on a shared cell across Main Street
@@ -266,29 +267,34 @@ pub fn address(ship: &ShipStructure, plot: &crate::ship_structure::Plot) -> Stri
 /// the plots of its kind in the ship's order (fore first), and the street its door opens on ("Park
 /// 1, Main Street"). Its id names a row of the grid, which means nothing to a person, so it is never
 /// read as a home's number ("Home 23").
-pub fn shared_words(ship: &ShipStructure, plot: &crate::ship_structure::Plot) -> Option<String> {
+pub fn shared_words<'a>(ship: impl Into<Zones<'a>>, plot: &crate::ship_structure::Plot) -> Option<String> {
     let (kind, _) = ring_plots::shared_cell_plot(&plot.id)?;
+    let zones: Zones = ship.into();
+    let ship = zones.ship;
     let same_kind = |p: &&crate::ship_structure::Plot| ring_plots::shared_cell_plot(&p.id).is_some_and(|(k, _)| k == kind);
     let n = ship.plots.iter().take_while(|p| p.id != plot.id).filter(same_kind).count() + 1;
     let words = humanity_core::i18n::t_dyn(&format!("ship_gen.shared.{kind}"));
-    Some(humanity_core::i18n::tf("maps.find.shared_n", &[("kind", &words), ("n", &n), ("street", &door_street(ship, plot))]))
+    Some(humanity_core::i18n::tf("maps.find.shared_n", &[("kind", &words), ("n", &n), ("street", &door_street(zones, plot))]))
 }
 
 /// What a person reads for a plot: a park's or a commons' name by its kind, a home's address.
-pub fn plot_words(ship: &ShipStructure, plot: &crate::ship_structure::Plot) -> String {
+pub fn plot_words<'a>(ship: impl Into<Zones<'a>>, plot: &crate::ship_structure::Plot) -> String {
+    let ship: Zones = ship.into();
     shared_words(ship, plot).unwrap_or_else(|| address(ship, plot))
 }
 
 /// The words a person reads for a place of the ways (`door_points`'s id): a shared zone's or a
 /// street's own, "Your home" for your plot and "Your home pod" for the pod under it, a neighbour's
 /// home by its address, a park by its kind.
-pub fn place_words(ship: &ShipStructure, place: &str) -> String {
+pub fn place_words<'a>(ship: impl Into<Zones<'a>>, place: &str) -> String {
+    let zones: Zones = ship.into();
+    let ship = zones.ship;
     let own = |plot: &str| ship.home_plot().is_some_and(|p| p.id == plot);
     match place.split_once(':') {
         Some(("plot", id)) if own(id) => humanity_core::i18n::t("maps.find.your_home").to_string(),
         Some(("zone", id)) if pod_plot(id).is_some_and(own) => humanity_core::i18n::t("maps.find.your_pod").to_string(),
-        Some(("plot", id)) => ship.plots.iter().find(|p| p.id == id).map(|p| plot_words(ship, p)).unwrap_or_default(),
-        Some(("zone", id)) => ship.zones.iter().find(|z| z.id == id).map(|z| zone_words(&z.id, &z.label)).unwrap_or_default(),
+        Some(("plot", id)) => ship.plots.iter().find(|p| p.id == id).map(|p| plot_words(zones, p)).unwrap_or_default(),
+        Some(("zone", id)) => zones.index_of(id).map(|i| &ship.zones[i]).map(|z| zone_words(&z.id, &z.label)).unwrap_or_default(),
         _ => String::new(),
     }
 }
@@ -303,14 +309,25 @@ pub fn level_words(levels: &[crate::levels::ShipLevel], y: f32) -> String {
 pub fn finds(i: &FindInputs) -> Vec<Find> {
     let ship = i.ship;
     let report = door_points(ship);
+    // Each looked up by its id or by where it is: a ship has thousands of homes, rooms and doors.
+    let index = ZoneIndex::of(ship);
+    let zones = index.on(ship);
+    let near = Near::of(report.places.iter().map(|p| [p.min[0], p.min[2], p.max[0], p.max[2]]));
+    let (mut place_ids, mut door_ids) = (HashMap::new(), HashMap::new());
+    for p in &report.places {
+        place_ids.entry(p.id.as_str()).or_insert(p);
+    }
+    for d in &report.doors {
+        door_ids.entry(d.from.as_str()).or_insert(d);
+    }
     let own_plot = ship.home_plot().map(|p| p.id.clone());
     let t = |key: &'static str| humanity_core::i18n::t(key).to_string();
     let mut out = Vec::new();
     // The place (door_points's id) a point on the deck stands in: the smallest box holding it.
     let place_of = |p: Vec3| -> Option<String> {
-        report
-            .places
-            .iter()
+        near.around([p.x - 0.5, p.z - 0.5, p.x + 0.5, p.z + 0.5])
+            .into_iter()
+            .map(|i| &report.places[i])
             .filter(|pl| (0..3).all(|k| p[k] >= pl.min[k] - 0.5 && p[k] <= pl.max[k] + 1e-3))
             .min_by(|a, b| ((a.max[0] - a.min[0]) * (a.max[2] - a.min[2])).total_cmp(&((b.max[0] - b.min[0]) * (b.max[2] - b.min[2]))))
             .map(|pl| pl.id.clone())
@@ -324,7 +341,7 @@ pub fn finds(i: &FindInputs) -> Vec<Find> {
             _ => false,
         }
     };
-    let words_of = |place: &str| place_words(ship, place);
+    let words_of = |place: &str| place_words(zones, place);
 
     // The shared places, the streets and Main Street, and your home pod. A street in two parts is one
     // street, found where it meets Main Street.
@@ -339,7 +356,7 @@ pub fn finds(i: &FindInputs) -> Vec<Find> {
             }
             continue;
         }
-        let kind = if ring_plots::street_number(&z.id).is_some() || z.id == ring_plots::SPINE_ID { FindKind::Street } else { FindKind::Place };
+        let kind = if z.purpose == ring_plots::STREET_PURPOSE { FindKind::Street } else { FindKind::Place };
         // A platform is what "tram" finds.
         let stop = ship.trams.iter().any(|l| l.calls_at.iter().any(|s| crate::tram::platform_id(s) == z.id));
         let also = if stop { format!("{} {}", kind.word(), t("maps.find.tram_stop")) } else { kind.word() };
@@ -354,19 +371,19 @@ pub fn finds(i: &FindInputs) -> Vec<Find> {
         let (lo, hi) = p.aabb();
         let centre = Vec3::new((lo.x + hi.x) / 2.0, lo.y, (lo.z + hi.z) / 2.0);
         let place = format!("plot:{}", p.id);
-        if let Some(name) = shared_words(ship, p) {
-            let door = report.places.iter().find(|pl| pl.id == place).and_then(|pl| pl.door).map(|d| Vec3::new(d[0], lo.y, d[2]));
+        if let Some(name) = shared_words(zones, p) {
+            let door = place_ids.get(place.as_str()).and_then(|pl| pl.door).map(|d| Vec3::new(d[0], lo.y, d[2]));
             let kind = ring_plots::shared_cell_plot(&p.id).map(|(k, _)| humanity_core::i18n::t_dyn(&format!("ship_gen.shared.{k}"))).unwrap_or_default();
             let also = format!("{} {kind}", FindKind::Place.word());
             out.push(Find { id: place.clone(), kind: FindKind::Place, name, also, place: String::new(), at: centre, goal: Some((place, door.unwrap_or(centre))), whole_place: true });
             continue;
         }
-        let address = address(ship, p);
+        let address = address(zones, p);
         let own = own_plot.as_deref() == Some(p.id.as_str());
         let goal = if own {
-            report.places.iter().find(|pl| pl.id == place).and_then(|pl| pl.door).map(|d| (place.clone(), Vec3::new(d[0], lo.y, d[2])))
+            place_ids.get(place.as_str()).and_then(|pl| pl.door).map(|d| (place.clone(), Vec3::new(d[0], lo.y, d[2])))
         } else {
-            report.doors.iter().find(|d| d.from == place).map(|d| (d.to.clone(), Vec3::new(d.steps[1][0], lo.y, d.steps[1][2])))
+            door_ids.get(place.as_str()).map(|d| (d.to.clone(), Vec3::new(d.steps[1][0], lo.y, d.steps[1][2])))
         };
         let (name, also) = if own { (t("maps.find.your_home"), format!("{} {address}", FindKind::Home.word())) } else { (address, FindKind::Home.word()) };
         out.push(Find { id: format!("home:{}", p.id), kind: FindKind::Home, name, also, place: String::new(), at: centre, goal, whole_place: false });
@@ -376,16 +393,18 @@ pub fn finds(i: &FindInputs) -> Vec<Find> {
     // One find for each name in each place: your home's four climate bays are all "Hydroponics
     // Bay", so they are "Hydroponics Bay (4)", standing at the one nearest the middle of them.
     let mut rooms: Vec<(String, String, Vec<(&RoomBounds, Vec3)>)> = Vec::new();
+    let mut group_of: HashMap<(String, String), usize> = HashMap::new();
     for r in i.rooms.iter().filter(|r| room_is_named(r) && !zone_floor(r)) {
         let at = Vec3::new((r.min.x + r.max.x) / 2.0, r.min.y, (r.min.z + r.max.z) / 2.0);
         let Some(place) = place_of(at) else { continue };
         if !public_or_yours(&place) {
             continue;
         }
-        match rooms.iter_mut().find(|g| g.0 == r.display_name && g.1 == place) {
-            Some(g) => g.2.push((r, at)),
-            None => rooms.push((r.display_name.clone(), place, vec![(r, at)])),
-        }
+        let g = *group_of.entry((r.display_name.clone(), place)).or_insert_with_key(|(name, place)| {
+            rooms.push((name.clone(), place.clone(), Vec::new()));
+            rooms.len() - 1
+        });
+        rooms[g].2.push((r, at));
     }
     for (name, place, all) in rooms {
         let middle = all.iter().map(|(_, at)| *at).sum::<Vec3>() / all.len() as f32;
@@ -493,12 +512,10 @@ pub fn search<'a>(list: &'a [Find], query: &str, near: Option<Vec3>, most: usize
             let numbered = f.id.starts_with("plot:");
             let rank = if name.starts_with(&q) && !numbered {
                 0
-            } else if name.starts_with(&q) {
-                1
             } else if name.contains(&q) {
-                2
+                1
             } else {
-                3
+                2
             };
             Some((rank, numbered, near.map(|n| n.distance(f.at)).unwrap_or(0.0), f))
         })

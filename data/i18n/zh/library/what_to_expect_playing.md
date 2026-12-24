@@ -70,7 +70,7 @@ HumanityOS 正式发布时，主服务器会举办官方故事的开篇，由到
 
 这个世界在 Windows、macOS 和 Linux 的桌面应用里；手机应用（Android，截至 2026-12-01 仍在测试）有日常工具，并在它的“化身”页面上说明，3D 世界还没有在手机上推出。如果你今天下载应用，会看到一个施工到一半的世界：有些能用，有些粗糙，有些是坏的。早期就是这个样子，而我们有意公开建设。你发现并告诉我们的每一个问题，都会让这个游戏变得更好。
 
-<!-- made_from 6c60d5 Come along -->
+<!-- made_from c6269e Come along -->
 ## 一起来吧
 
 你不必等到发布那天，才能参与其中。
@@ -80,6 +80,6 @@ HumanityOS 正式发布时，主服务器会举办官方故事的开篇，由到
 - 关注进展：https://github.com/Shaostoul/Humanity
 - 我们为什么建设它：https://united-humanity.us/mission
 
-一切都免费且开源，永远如此。没有公司，也没有任何东西要卖。如果哪天你愿意支持这项工作，捐给维护者的钱（在 Patreon 上：https://www.patreon.com/Shaostoul，或 https://united-humanity.us/donate 上的其他链接）归他个人：这不是购买，也不能抵税。
+一切都免费且开源，永远如此。没有公司，也没有任何东西要卖。如果哪天你愿意支持这项工作，可以给维护者打赏（在 Patreon 上：https://www.patreon.com/Shaostoul，或 https://united-humanity.us/donate 上的其他链接）。打赏归维护者个人所有：这不是购买，也不能抵税。
 
 来看看这艘飞船吧。温室里正缺一个帮手。

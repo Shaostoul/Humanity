@@ -77,7 +77,7 @@ use crate::engine::state::EngineState;
 use crate::gui::GuiState;
 use humanity_core::hot_reload::data_store::DataStore;
 use humanity_core::i18n;
-use humanity_ship::build_frames::{parse_frame_id, BuildFrame, BuildFrames, FrameKind};
+use humanity_ship::build_frames::{self, parse_frame_id, BuildFrame, FrameKind};
 use humanity_ship::ship_structure::ShipStructure;
 use humanity_systems::construction::shared::{self, msg, Action, FromRelay, OutQueue, Piece, Ranks, Reason, SharedBuildIntent, SharedPiece, Spent, ToRelay};
 use humanity_core::build_permission::Why;
@@ -195,8 +195,7 @@ pub(crate) fn gate(g: &GateInput) -> Gate {
     // No ship, no plot and no frames (the legacy layout): nothing to bound, as offline. A join
     // never goes out without a ship, so this is only a frame on the way in.
     let Some(ship) = g.ship else { return Gate::Private };
-    let frames = BuildFrames::of_ship(ship);
-    let Some(frame) = frames.frame_at(g.pose.position) else {
+    let Some(frame) = &build_frames::frame_at(ship, g.pose.position) else {
         return Gate::Refused(if g.ranks.can_edit_ship { not_in_a_corridor().to_string() } else { build_place::off_plot_reason(guest).to_string() });
     };
     let local = frame.to_local(g.pose);
@@ -677,7 +676,7 @@ fn check(cx: &mut Ctx, frames: &BTreeMap<String, u64>) {
 /// The frame `id` of the ship this game runs, or None (a frame this ship does not have: another
 /// version of the ship file, which the relay's join check should have refused).
 fn frame_of(gui: &GuiState, id: &str) -> Option<BuildFrame> {
-    gui.build.ship_structure.as_ref().and_then(|s| BuildFrames::of_ship(s).get(id).cloned())
+    gui.build.ship_structure.as_ref().and_then(|s| build_frames::frame_of(s, id))
 }
 
 /// The entity drawing `piece_id`, from the index, when it really is that piece.

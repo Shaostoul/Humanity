@@ -68,6 +68,7 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if crate::engine::save_slot::live_carries(humanity_ship::starts::HomeContent::ShowcaseGarden) {
         crate::engine::ipc::auto_seed_showcase(state);
     }
+    state.gui_state.build.index_ship(&state.gui_state.world.room_bounds);
     // The plants' meshes are drawing: rebuilt only with the view's GPU (the headless sim runner,
     // increment 4). Without one the signature (`plant_mesh_sig`) stays behind the farm's growth, the
     // dirty flag a view that has a GPU rebuilds from. The same until the world's renderer is built
@@ -83,6 +84,34 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     // loudly in the log, and the menu keeps what it had (gui/navigation.rs).
     if changes.iter().any(|c| c.ends_with(crate::gui::navigation::FILE)) {
         crate::gui::navigation::reload(&humanity_core::storage::data_dir());
+    }
+    // The icons (2026-12-22): saving one of data/gui/icons/ draws them again on the next frame
+    // (gui/widgets/icons/pictures.rs).
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::gui::widgets::icons::pictures::FOLDER)) {
+        crate::gui::widgets::icons::pictures::changed();
+    }
+    let saved = |file: &str| changes.iter().any(|c| c.replace('\\', "/").ends_with(file));
+    // The Theme page's ready-made looks and themes (gui/theme/ready.rs), the person's own themes (share.rs), and
+    // the patterns and pictures behind the pages (ground.rs).
+    if changes.iter().map(|c| c.replace('\\', "/")).any(|c| [crate::gui::theme::ready::FOLDER, crate::gui::theme::share::OWN_FOLDER, crate::gui::theme::ground::FOLDER].iter().any(|f| c.contains(f))) {
+        crate::gui::theme::ready::changed();
+    }
+    // The look (2026-12-23): saving data/gui/theme.ron in a text editor shows it at once, as the Theme page
+    // does; the app's own save changes nothing, and nor does a file that does not read, which a notice says
+    // with its line (gui/theme/file.rs).
+    if saved(crate::gui::theme::file::FILE) {
+        match crate::gui::theme::file::edited() {
+            Some(Ok(theme)) => {
+                state.theme = theme;
+                state.theme.apply_to_egui(&state.egui_ctx);
+                state.gui_state.prefs.theme_page.unsaved = false;
+            }
+            Some(Err(why)) => state.gui_state.shell.pending_toasts.push((
+                humanity_core::i18n::tf("theme_page.edit_not_read", &[("file", &"theme.ron"), ("why", &why)]),
+                crate::gui::ToastKind::Error,
+            )),
+            None => {}
+        }
     }
     // The particle effects (2026-12-22): saving data/particles.ron changes every effect in the air on
     // the spot, as does a picture put in or painted over in data/effects/pictures/, and the levels of

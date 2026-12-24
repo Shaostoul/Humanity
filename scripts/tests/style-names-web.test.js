@@ -24,8 +24,9 @@ function names() {
       if (!/\.(css|js|html|svg)$/.test(e.name)) continue;
       const src = fs.readFileSync(p, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
       for (const m of src.matchAll(/var\(\s*(--[\w-]+)\s*[,)]/g)) used.set(m[1], (used.get(m[1]) || new Set()).add(e.name));
-      // Given in a stylesheet or a style (`--x: 1`), or by a script (setProperty('--x', ..), setVar(el, '--x', ..)).
-      for (const m of src.matchAll(/(--[\w-]+)\s*:/g)) given.add(m[1]);
+      // Given in a stylesheet or a style (`--x: 1`), or by a script (setProperty('--x', ..), setVar(el, '--x', ..),
+      // or a table of them, `'--x': 1`).
+      for (const m of src.matchAll(/(--[\w-]+)['"]?\s*:/g)) given.add(m[1]);
       for (const m of src.matchAll(/set(?:Property|Var)\([^)]*?['"`](--[\w-]+)/g)) given.add(m[1]);
     }
   })(WEB);

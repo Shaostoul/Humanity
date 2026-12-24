@@ -42,9 +42,15 @@ pub(crate) fn run(state: &mut EngineState) {
         && (!state.gui_state.build.machine_labels.is_empty()
             || !state.gui_state.world.crew_labels.is_empty())
     {
+        let home = state.home_frame();
+        let crew: Vec<Vec3> = state.gui_state.world.crew_labels.iter().map(|l| home.to_home(l.pos)).collect();
         let blockers = &mut state.gui_state.world.sight_blockers;
-        blockers.walls.extend(state.sight_colliders.iter().cloned());
-        if let Some(ship) = state.gui_state.build.ship_structure.as_ref() {
+        // Between the eye and the labels there are: a wall anywhere else hides nothing.
+        let eye = home.to_home(state.camera.position);
+        let machines = state.gui_state.build.machine_labels.iter().map(|l| l.pos);
+        let labels = machines.chain(crew.iter().copied()).chain([eye]);
+        blockers.walls.extend(humanity_ship::sight::walls_between(&state.sight_colliders, labels).cloned());
+        if let Some(ship) = state.gui_state.build.ship_zones() {
             blockers.slabs.extend(humanity_ship::sight::ship_solid_slabs(ship));
             // The placed boxes and stairs, by their solids (2026-10-22).
             blockers.pieces.extend(humanity_ship::sight::ship_solid_pieces(ship));
@@ -74,7 +80,7 @@ pub(crate) fn run(state: &mut EngineState) {
         let home = state.home_frame();
         let eye = home.to_home(state.camera.position);
         let feet = eye.y - state.controller.eye_height();
-        let ship = state.gui_state.build.ship_structure.as_ref();
+        let ship = state.gui_state.build.ship_zones();
         state.gui_state.homes.targeted_machine = humanity_ship::sight::walk_up_target(
             eye,
             feet,
@@ -143,8 +149,11 @@ pub(crate) fn run(state: &mut EngineState) {
                 humanity_ship::sight::ReachBlockers { walls: &built, ..Default::default() }.blocked(eye, at)
             }
         };
-        let faced = humanity_systems::combat::faced_creature(&state.game_world.world, eye, state.camera.forward(), blocked);
-        state.targeted_livestock = faced;
+        let faced = humanity_systems::combat::faced_creature(&state.game_world.world, eye, state.camera.forward(), &blocked);
+        // Or another person, who is nearer and in the way (docs/design/game-modes.md, section 7).
+        let hidden = |e| crate::engine::people_blows::hidden(state, e);
+        let person = humanity_systems::combat::faced_person(&state.game_world.world, eye, state.camera.forward(), faced, hidden, &blocked);
+        (state.targeted_livestock, state.targeted_person) = (faced, person);
         // The prompt and, for a cared-for animal, how it is and what it
         // needs (2026-10-12, first-hour S6, systems::animal_care::walk_up_lines).
         let (prompt, care) = match faced {
@@ -199,6 +208,7 @@ pub(crate) fn run(state: &mut EngineState) {
         // talk branch takes first).
         if best.is_some() {
             state.targeted_livestock = None;
+            state.targeted_person = None;
             state.gui_state.world_people.livestock_prompt.clear();
             state.gui_state.world_people.livestock_care.clear();
         }

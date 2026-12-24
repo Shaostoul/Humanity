@@ -132,7 +132,7 @@ fn a_ride_from_the_town_to_the_next_stop() {
             feet = p.feet;
         }
         let built = t.floors(next);
-        let floor = Footing { rooms: &rooms, ship: Some(&ship), cars: &cars, built: &built }.floor_under(feet + Vec3::Y * 1.7, feet.y);
+        let floor = Footing { rooms: &rooms, ship: Some((&ship).into()), cars: &cars, built: &built }.floor_under(feet + Vec3::Y * 1.7, feet.y);
         assert!(floor.is_some_and(|f| (f - t.from.y).abs() < 1e-3), "at {:.1} s the floor under a rider is {floor:?}, the car's {:.2}", next - boards, t.from.y);
         now = next;
     }

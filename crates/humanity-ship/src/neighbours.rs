@@ -739,7 +739,9 @@ mod tests {
             let (edge, at, width) = if crate::ring_plots::shared_cell_plot(&p.id).is_some() {
                 (0, p.origin.0 - o.0, 34.0)
             } else if p.half_turn() {
-                (3, o.2 + ship.zones[street].body.depth - (p.origin.2 + p.size.2), 34.0)
+                // Beside a cross path its street runs on over the verge to it, and so does the open ground.
+                let verge = o.2 + ship.zones[street].body.depth - (p.origin.2 + p.size.2);
+                (3, 0.0, 34.0 + verge)
             } else {
                 (1, p.origin.2 - o.2, 34.0)
             };

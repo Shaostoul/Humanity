@@ -1,16 +1,18 @@
 # Typography: one typeface, and why the dyslexia font is not it
 
-**Status (2026-12-22).** Settled and built: one typeface, Noto Sans, in the app and on the website
+**Status (2026-12-23).** Settled and built: one typeface, Noto Sans, in the app and on the website
 since 2026-09-07; Hack for everything read character by character; no "dyslexia font", but spacing
 and size a person can turn up; and, since 2026-12-07, every writing system there is a free font for,
-Chinese, Japanese and Korean shipped with the app since 2026-12-13. Not built: a spacing control in
-the app (the website has one), and the shorter items under "What is still open".
+Chinese, Japanese and Korean shipped with the app since 2026-12-13. Since 2026-12-23 both apps have one spacing
+control, Theme > Text, with a choice of font, a border and a shadow ([theme-page.md](theme-page.md)). Not built:
+the shorter items under "What is still open".
 
 **Code:** the app's fonts are `src/gui/fonts/` (`mod.rs` the chains, `bundled.rs` the fonts that
 ship, `system.rs` the computer's own), with the text layout in `vendor/epaint/` and `vendor/egui/`
-(`vendor/README.md`); text size is `src/gui/font_size.rs`; the recovery phrase is drawn by
+(`vendor/README.md`); text size is `src/gui/font_size.rs`; a person's own
+font, weight and spacing are `src/gui/theme/text_look.rs`; the recovery phrase is drawn by
 `src/gui/widgets/phrase_cover.rs`. The website's face, line spacing and Reading Comfort are in
-`web/shared/theme.css`, `web/shared/settings.js` and `web/pages/settings.html`. **Data:**
+`web/shared/theme.css` and `web/shared/settings.js`, set on `web/pages/theme.html` and `settings.html`. **Data:**
 `data/fonts/` (`NotoSans-Regular.ttf`, `noto/`, `noto-cjk/`, `scripts.json`, `samples.json`, and the
 licences beside them) and the four text sizes in `data/gui/theme.ron`; the website's copies are
 `web/shared/fonts/`. **Tests:** at the end, and `tests/icon_glyph_lint.rs`.
@@ -32,6 +34,9 @@ ships beside the exe is one list, `scripts/lib/release-files.js`, not lines of `
 egui 0.37 a variable font's weight can be set, which the evaluations found impossible in 0.31; and the
 open list is what the code still lacks today, with three things this check found (strings on both apps
 that are not in monospace, Reading Comfort's line spacing, and the glyph lint's old list).
+
+**Checked again 2026-12-23**, when the spacing control was built: the rows of the table below on lines, letters and
+words, and "What is still open".
 
 ## The decision, as it now stands
 
@@ -93,10 +98,10 @@ against both apps on 2026-12-22.
 |---|---|---|---|
 | Body text | 16 to 19 px (BDA) | 16.5 px (`font_size_body`) | the same, from the same file |
 | Making it larger | to 200% with nothing lost (WCAG 1.4.4) | Font Size, 100% to 200%, and Ctrl with + or - (since 2026-11-03) | its own Font Size, and the browser's zoom |
-| Line spacing | at least 1.5 | 1.362, the font's own: **short of it** | 1.6 (`--line-height`), 1.0 to 2.5 by choice; with Reading Comfort on, 1.7 or the choice, whichever is more (2026-12-22, BUG-623) |
+| Line spacing | at least 1.5 | 1.362 as it comes, the font's own: **short of it**; up to twice that by choice | 1.6 (`--line-height`), up to 3.2 by choice; never under 1.7 once a person opens lines at all, and 1.76 with Reading Comfort on (BUG-623) |
 | Space after a paragraph | at least 2 times the font size | no control | 2 em with Reading Comfort on |
-| Letter spacing a person can reach | 0.12 em | no control: **open** | 0.12 em with Reading Comfort on |
-| Word spacing with it | at least 3.5 times the letter increase (BDA); 0.16 em (WCAG 1.4.12) | no control: **open** | 0.16 em with Reading Comfort on: WCAG's figure, short of the BDA's |
+| Letter spacing a person can reach | 0.12 em | up to 0.2 em (Theme > Text) | the same; 0.12 em with Reading Comfort on |
+| Word spacing with it | at least 3.5 times the letter increase (BDA); 0.16 em (WCAG 1.4.12) | 4/3 of the letter increase, so 0.16 em at 0.12: WCAG's figure, short of the BDA's | the same |
 | Line length | at most 80 characters, 40 for Chinese, Japanese and Korean; 60 to 70 is best (BDA) | no limit | Content Width, set to Full unless chosen |
 | Alignment | left, never justified | held | held |
 | Emphasis | bold, not italics or underlining | colour only: there is no bold face | bold |
@@ -107,13 +112,8 @@ they are used here as the top of the control. Avoid all capitals for running tex
 
 ### What is still open
 
-- **A spacing control in the app.** The website's Reading Comfort has no twin on the desktop, against
-  the rule that both apps offer the same things. egui can do it today:
-  `RichText::extra_letter_spacing` and `RichText::line_height`. Its layout adds the letter spacing at
-  each boundary between letters, so a space between two words grows by two steps where a letter gap
-  grows by one: the harmful case of rule 6 does not arise, though whether the words stand far enough
-  apart is to be judged by looking. Make it one setting both apps read, or they drift apart again.
-- **The app's line spacing** is the font's own 1.362, under the 1.5 floor. The app is the one to change
+- **The app's line spacing** is the font's own 1.362 as it comes, under the 1.5 floor (a person can open it on
+  Theme > Text since 2026-12-23). The app is the one to change
   ([web-native-parity.md](web-native-parity.md), rung 3).
 - **`font_size_small` is still 11.902083** in `data/gui/theme.ron`, well under the 16 px floor, though
   this decision asked for it to be raised. The recovery phrase no longer uses it (the body size, in
@@ -121,7 +121,8 @@ they are used here as the top of the control. Avoid all capitals for running tex
   phrase is typed back do.
 - **Letter spacing on the keys and the recovery phrase.** The phrase had it from 2026-09-07 until the
   numbered, covered grid replaced the line on 2026-10-16; the keys never did.
-- **Bold in the app.** egui's `strong()` changes a word's colour, not its weight, so emphasis in the app
+- **Bold in the app, and the weight of its own font.** The shipped Noto Sans is one static weight, so Theme > Text
+  offers a weight only for a font of the computer that has some. egui's `strong()` changes a word's colour, not its weight, so emphasis in the app
   is colour alone, which a person who sees colours differently may miss. It needs a second family and one
   helper every page uses. The static Bold was downloaded and left out on 2026-09-07 (432 KB nobody could
   see); since egui 0.37 a variable file's weight can be set instead (`FontTweak::coords`). Italics are
@@ -135,10 +136,9 @@ they are used here as the top of the control. Avoid all capitals for running tex
 - **The glyph lint's list is older than the fonts.** Seven of the eight characters
   `tests/icon_glyph_lint.rs` calls broken are in files the app has shipped since 2026-12-07 (all but
   the variation selector U+FE0F). Draw each one before taking it off the list (rule 10).
-- **There is no font-family token**, by choice. The four sizes are in `data/gui/theme.ron`; the family is
-  named in `src/gui/fonts/mod.rs` and in `web/shared/theme.css`. With one face there is little to drift.
-  A second face, or a choice of faces, needs the token first (and its row in the theme editor, which
-  `tests/theme_editor_coverage.rs` does not yet ask for when a field holds text).
+- **The font a person chose is `text.font` in `data/gui/theme.ron`** (since 2026-12-23), in front of the shipped chain,
+  which stays named in `src/gui/fonts/mod.rs` and in `web/shared/theme.css` (`--font-own`). Monospace is never
+  changed by it: rule 4.
 
 ## Why not a dyslexia font
 

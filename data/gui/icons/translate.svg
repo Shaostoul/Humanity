@@ -1,0 +1,5 @@
+<!-- Two scripts side by side, the usual sign for a choice of language. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M15,4 V10 M3,10 H27 M22,10 L18.5,18 L12.5,25 L4,30 M8,10 L11.5,18 L16,24 L21,28"/>
+  <path d="M22,45 L32.5,19 L43,45 M25.5,36.5 H39.5"/>
+</svg>

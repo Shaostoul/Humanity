@@ -183,12 +183,10 @@ pub(crate) fn load_world(state: &mut EngineState) {
     // Room ceiling lights: the one shared fill (home_meshes.rs `auto_room_lights`), which hangs a
     // room's light under the slab over it (ship homes increment 7). This copy of the arithmetic
     // used to live here too and put the light inside the slab.
-    let auto_lights = crate::engine::home_meshes::auto_room_lights(
-        state.gui_state.build.ship_structure.as_ref(),
-        room_info.iter().map(|r| (r.center, r.dimensions)),
-    );
+    let ship = state.gui_state.build.ship_structure.as_ref();
+    let auto_lights = || crate::engine::home_meshes::auto_room_lights(ship, room_info.iter().map(|r| (r.center, r.dimensions)));
     // v0.571: placed lights (across ALL zones, v0.754) override the auto synthesis (empty -> auto).
-    state.room_lights = home_lights(state.gui_state.build.ship_structure.as_ref(), auto_lights, state.gui_state.world_dev.gi_enabled);
+    state.room_lights = home_lights(ship, auto_lights, state.gui_state.world_dev.gi_enabled);
 
     // The box around every room, whose air each place breathes and where aboard ends (built by
     // the sim side, survival_env.rs `ship_spaces`).

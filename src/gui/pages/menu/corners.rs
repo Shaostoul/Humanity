@@ -4,7 +4,7 @@
 //! would stay consistent for what they're for. Instead of squares we could have the buttons at right
 //! angles at the corners icon in the very corner".
 //!
-//! `[◤ Life] /2026:12:22:14:03:09/ [Back][Forward]      \WIP\ [System ◥]`
+//! `[◤ Life] /2026:12:22:14:03:09/ [Back][Forward] /Profile/Wallet/      \bell\文A\WIP\ [System ◥]`
 //! `[icons ]                    (the page)                      [icons  ]`
 //! `[◣ Play] \door\                                    /chat/ [Society ◢]`
 //!
@@ -30,8 +30,9 @@
 //!   [`column_shape`]; realm_buttons.rs `column`), as tall as the window lets them be, then More for
 //!   what does not fit, which opens the realm's table of contents. Each side of the window keeps a
 //!   column's width for them, so the page stands between the two and nothing covers it ([`side_bars`]).
-//!   The bars hold only each corner and what follows it: Life the clock, then Back and Forward; System
-//!   the WIP badge; Play the door; Society the chat button.
+//!   The bars hold only each corner and what follows it: Life the clock, then Back and Forward and the
+//!   tabs of the pages folded together with the one on screen (13.28, parts_strip.rs); System the WIP
+//!   badge, the language button and the bell; Play the door; Society the chat button.
 //! - **Each corner holds its part of a bar, its section** ([`section`], 13.11, the operator's words of
 //!   2026-12-14: "What if we got rid of the full line and instead added slanted end caps to the
 //!   life/play/etc. sections"): its triangle and its word, edged in its realm's colour along the bar's
@@ -39,7 +40,9 @@
 //!   edged the same down its inner side and ended at 45 degrees too. The bars between the sections are
 //!   the page's own colour, with no line across them.
 //! - **A band on each corner's slanted end** ([`sliver`]): the unfinished-software warning as a
-//!   yellow WIP band on the top-right one (wip_badge.rs) instead of the strip along the bottom; the
+//!   yellow WIP band on the top-right one (wip_badge.rs) instead of the strip along the bottom, and past
+//!   it the language button on a darker yellow and the bell on a darker one still, black with no new
+//!   notice ([`TopRightBands`], 13.28); the
 //!   chat button on a light cyan band on the bottom-right one ([`chat_band`], 13.12: "the bell could
 //!   be in a slanted sliver like the WIP badge"; the bell's band holds the chat button since 13.17); the date and time on a light pink band on the
 //!   top-left one, just after its word (clock.rs, 13.14: "Let's do the clock on life"); and a
@@ -57,8 +60,7 @@
 //!   its strength and depth are the theme's.
 //! - **The realm you are in** ([`Menu::realm_of`] the page on screen, or the realm the Menu shows) has
 //!   its corner in full colour with its word underlined and in the menu's channeling colour (the RGB
-//!   cycle by default, [`lit_word`], 13.12); the other corners are their colour dimmed toward the
-//!   bar's. Every section's edge is its realm's full colour at the theme's active width, lit or not
+//!   cycle by default, [`lit_word`], 13.12); Every section's edge is its realm's full colour at the theme's active width, lit or not
 //!   (13.13: "The corner widgets should all have active borders where the vignette runs along").
 //!   Colour is never the only sign: the word, the underline and the screen reader's "selected" say
 //!   it too.
@@ -73,14 +75,18 @@
 //! `data/gui/navigation.json` (`realms`, navigation.rs reads it once and on save); the colours are the
 //! theme's `realm_life`, `realm_system`, `realm_play`, `realm_society`, the sizes the theme's
 //! `nav_primary_height` (the bars and the level triangle), `nav_icon_size` and `realm_corner_size`;
-//! the chat button's band `realm_chat`, the page's tint `realm_area_alpha` and `realm_area_depth`. A corner's
-//! icon and its slanted word are the theme's `realm_ink` ([`ink`]); a band's ink is whichever of the
-//! light or dark text colour stands out more on it ([`ink_on`]).
+//! the page's tint `realm_area_alpha` and `realm_area_depth`.
+//!
+//! THREE SHADES (13.26, 2026-12-22, the operator: "That way it's not just black?"; theme/realm_shades.rs):
+//! each corner's triangle is its colour's `_bright` shade, the slanted piece beside it (the clock, the
+//! door, the chat button; the WIP badge keeps its warning yellow) the colour itself, its word and its
+//! column the `_deep` one, lit or not. What is written on each is the theme's `realm_ink`, or black where
+//! that cannot be read (`Theme::realm_ink_on`).
 //!
 //! COST (13.8's budget, under 0.1 ms a frame): the corners' layout worked out once a pass ([`layout`]:
 //! four words measured, which egui keeps laid out between frames, and two dozen rects), three panels
 //! and nine Areas, each corner one filled triangle, one icon of a few strokes and one word, each page
-//! one icon, four sections of four points and four columns of five with an edge each, four bands, and
+//! one icon, four sections of four points and four columns of five with an edge each, six bands, and
 //! the tint (one mesh along the window's
 //! edges, its cells half its depth across, the few beside a corner cut round it: about 400 points and
 //! 500 triangles at the shipped depth on the TV), on frames the app draws anyway (a computer draws every frame, so the lit word's colour
@@ -98,7 +104,7 @@ use super::realm_buttons as rb;
 use crate::gui::layers::{self, Layer};
 use crate::gui::navigation::{self, Corner, LabelStyle, Menu, NavButton, NavRealm};
 use crate::gui::pages::escape_menu as em;
-use crate::gui::theme::Theme;
+use crate::gui::theme::{RealmShades, Theme};
 use crate::gui::widgets::hint::Hint;
 use crate::gui::{GuiPage, GuiState, How};
 
@@ -120,8 +126,6 @@ const SLOPE_GAP: f32 = 4.0;
 /// How many strips a slanted corner's triangle is cut into; all but the tip's take its clicks
 /// ([`steps`], diagonal).
 const STEPS: usize = 6;
-/// How far an unlit corner's colour is dimmed toward the bar's (0: none, 1: the bar's own).
-pub(super) const DIM: f32 = 0.45;
 /// Inside a band, beside what stands on it (the chat button's band; the WIP band has its own, wip_badge.rs).
 const BAND_PAD: f32 = 4.0;
 /// The vignette's paint-only layer, by egui id.
@@ -161,7 +165,7 @@ pub fn line(theme: &Theme, state: &GuiState) -> Option<Color32> {
         return None;
     }
     let menu = navigation::menu();
-    lit(&menu, state).and_then(|i| menu.realms.get(i)).map(|r| colour(theme, r))
+    lit(&menu, state).and_then(|i| menu.realms.get(i)).map(|r| shades(theme, r).middle)
 }
 
 /// The side of a corner's triangle: the bar's height (level), or the theme's `realm_corner_size`
@@ -377,10 +381,11 @@ pub fn section(screen: Rect, c: Corner, bar: f32, reach: f32) -> [Pos2; 4] {
 }
 
 /// A band `w` wide along the outside of a section's slanted end, its inner side the slant itself: the
-/// clock on the top-left corner's section (clock.rs), the WIP badge on the top-right one
-/// (wip_badge.rs), the door on the bottom-left one (door.rs) and the chat button on the bottom-right
-/// one ([`chat_band`]). Its points in the order of
-/// [`section`]'s: the slant's window end, the band's, then the band's and the slant's inner ends.
+/// clock, Back and Forward on the top-left corner's section ([`TopLeftBands`]), the WIP badge, the language button and the bell on
+/// the top-right one ([`TopRightBands`]), the door on the bottom-left one (door.rs) and the chat button on
+/// the bottom-right one ([`chat_band`]). Its points in the order of
+/// [`section`]'s: the slant's window end, the band's, then the band's and the slant's inner ends; so a
+/// band takes the next one on its own outer side as a section does.
 pub fn sliver(section: &[Pos2; 4], c: Corner, w: f32) -> [Pos2; 4] {
     let out = Vec2::new(inward(c).x * w, 0.0);
     [section[1], section[1] + out, section[2] + out, section[2]]
@@ -400,14 +405,59 @@ pub fn top_left_end(ctx: &egui::Context, theme: &Theme, menu: &Menu) -> f32 {
     ctx.content_rect().left() + own
 }
 
-/// Where the top-right corner's section meets the window's top edge, the WIP badge on its slanted end
-/// included while it shows: the top bar's contents keep left of it (bar.rs). Its slant is as long as
-/// the bar is tall.
+/// The bands on the top-left corner's slanted end, each on the outside of the one before and a step darker
+/// (13.29): the clock, Back and Forward. The page's tabs go on from the last (parts_strip.rs).
+pub struct TopLeftBands {
+    /// The clock (clock.rs), where the bar has room for it.
+    pub clock: Option<[Pos2; 4]>,
+    pub back: [Pos2; 4],
+    pub forward: [Pos2; 4],
+}
+
+impl TopLeftBands {
+    /// The three on `section`, the top-left corner's; from the window's corner where no realm holds it.
+    pub fn of(ctx: &egui::Context, theme: &Theme, menu: &Menu, from: Option<&[Pos2; 4]>) -> Self {
+        let from = from.copied().unwrap_or_else(|| section(ctx.content_rect(), Corner::TopLeft, row_height(ctx, theme), 0.0));
+        let clock = super::clock::fits(ctx, theme, menu).then(|| super::clock::band(ctx, theme, &from));
+        let icon = icon_band_width(ctx, theme);
+        let back = sliver(clock.as_ref().unwrap_or(&from), Corner::TopLeft, icon);
+        TopLeftBands { clock, back, forward: sliver(&back, Corner::TopLeft, icon) }
+    }
+}
+
+/// The bands on the top-right corner's slanted end, each on the outside of the one before (13.28,
+/// 2026-12-23, the operator: "add the language selector to the left of the WIP button ... Then to the
+/// left of that the notifcation bell").
+pub struct TopRightBands {
+    /// The unfinished-software warning (wip_badge.rs), on every version before 1.0.
+    pub wip: Option<[Pos2; 4]>,
+    /// The language button (language_button.rs).
+    pub language: [Pos2; 4],
+    /// The bell (bell.rs), the last: the pop-up notices come out from under it.
+    pub bell: [Pos2; 4],
+}
+
+impl TopRightBands {
+    /// The three on `section`, the top-right corner's.
+    pub fn of(ctx: &egui::Context, theme: &Theme, section: &[Pos2; 4]) -> Self {
+        let icon = icon_band_width(ctx, theme);
+        let wip = super::wip_badge::shown().then(|| super::wip_badge::band(ctx, theme, section));
+        let language = sliver(wip.as_ref().unwrap_or(section), Corner::TopRight, icon);
+        TopRightBands { wip, language, bell: sliver(&language, Corner::TopRight, icon) }
+    }
+}
+
+/// The section of the corner at `at`, for a test that looks for what stands on its slanted end.
+#[cfg(test)]
+pub(crate) fn sections_for_test(ctx: &egui::Context, theme: &Theme, menu: &Menu, at: Corner) -> [Pos2; 4] {
+    sections(ctx, theme, menu).into_iter().find(|(r, _)| r.corner == at).expect("a realm in every corner").1
+}
+
+/// Where what stands at the top right meets the window's top edge, System's section and every band on its
+/// slanted end ([`TopRightBands`]) included: the top bar's contents keep left of it (bar.rs).
 pub fn top_right_start(ctx: &egui::Context, theme: &Theme, menu: &Menu) -> f32 {
-    let l = layout(ctx, theme, menu);
-    let own = menu.realms.iter().zip(&l.placed).find(|(r, _)| r.corner == Corner::TopRight).map_or(0.0, |(_, p)| reach(p) + row_height(ctx, theme));
-    let badge = if super::wip_badge::shown() { super::wip_badge::width(ctx, theme) } else { 0.0 };
-    ctx.content_rect().right() - own - badge
+    let system = sections(ctx, theme, menu).into_iter().find(|(r, _)| r.corner == Corner::TopRight);
+    system.map_or(ctx.content_rect().right(), |(_, s)| TopRightBands::of(ctx, theme, &s).bell[1].x)
 }
 
 /// A section's edge: its realm's full colour at the theme's active width, lit or not (13.13, the
@@ -415,28 +465,19 @@ pub fn top_right_start(ctx: &egui::Context, theme: &Theme, menu: &Menu) -> f32 {
 /// "In a couple shots the play button has no border just showing the text", the dimmed edge of 13.11
 /// all but lost on the bar).
 fn edge(theme: &Theme, r: &NavRealm) -> Stroke {
-    Stroke::new(theme.nav_active_border_width, colour(theme, r))
-}
-
-/// The ink on every corner, its icon and its slanted words: the theme's `realm_ink`, white (13.12, the
-/// operator: "Let's do white text on all text by default so they're all consistent looking"), its own
-/// token since 2026-12-17 so a light theme's dark `text_strong` never lands on a realm colour. The
-/// realm colours are chosen dark enough to hold it (corners_tests.rs holds them to 4.5 to 1). The
-/// bands keep the ink that stands out on them ([`ink_on`]): white cannot be read on yellow or light
-/// cyan.
-pub fn ink(theme: &Theme) -> Color32 {
-    theme.realm_ink()
+    Stroke::new(theme.nav_active_border_width, shades(theme, r).middle)
 }
 
 /// The lit corner's word (13.12, the operator: "The active page text and/or icon could also do the
 /// animated RGB effect"): the menu's channeling colour, the one the two rows' active button takes
 /// (escape_menu.rs `channeling_color`: the RGB cycle by default; the theme's active border animation
 /// and its animations switch decide, white when it is solid or off), lifted toward white until it
-/// reads at 4.5 to 1 on the section. A computer draws every frame, so the cycle moves with no frame
-/// asked for; the icon stays white on its triangle, where a cycling colour would not read.
-pub fn lit_word(ctx: &egui::Context, theme: &Theme, attack_pulse: bool) -> Color32 {
-    let c = em::channeling_color(theme, em::menu_time(ctx, attack_pulse), attack_pulse, theme.text_strong());
-    readable(c, theme.text_strong(), theme.bg_card())
+/// reads at 4.5 to 1 on `ground`, its section's shade. A computer draws every frame, so the cycle moves
+/// with no frame asked for; the icon keeps its ink on its triangle, where a cycling colour would not read.
+pub fn lit_word(ctx: &egui::Context, theme: &Theme, attack_pulse: bool, ground: Color32) -> Color32 {
+    let ink = theme.realm_ink_on(ground);
+    let c = em::channeling_color(theme, em::menu_time(ctx, attack_pulse), attack_pulse, ink);
+    readable(c, ink, ground)
 }
 
 /// `c`, lifted toward `light` a tenth at a time until it stands out from `bg` at 4.5 to 1 (WCAG's for
@@ -463,9 +504,25 @@ pub fn band_shape(theme: &Theme, band: &[Pos2; 4], fill: Color32, strong: bool) 
     let edge: egui::epaint::PathStroke = if strong {
         egui::epaint::PathStroke::from(theme.hover_stroke_on(fill)).inside()
     } else {
-        Stroke::new(theme.border_width, fill).into()
+        Stroke::new(crate::gui::theme::LINE, fill).into()
     };
     Shape::convex_polygon(band.to_vec(), fill, edge)
+}
+
+/// Paint a band holding one icon (the door, the language button, the bell): `fill`, its icon `name` in its
+/// middle at the menu's icon size in `ink`, its edge white while it is `strong`, and the keyboard's ring
+/// while it holds the keyboard. The square the icon stands in.
+pub fn paint_icon_band(p: &Painter, theme: &Theme, band: &[Pos2; 4], fill: Color32, ink: Color32, name: &str, strong: bool, focused: bool) -> Rect {
+    p.add(band_shape(theme, band, fill, strong));
+    if focused {
+        p.add(Shape::closed_line(band.to_vec(), theme.focus_stroke_on(fill)));
+    }
+    let rect = band_rect(band);
+    let square = Rect::from_center_size(rect.center(), Vec2::splat(theme.nav_icon_size.min(rect.height())));
+    if let Some(icon) = crate::gui::widgets::icons::named(name) {
+        icon.paint(p, square, ink);
+    }
+    square
 }
 
 /// The chat button's band (13.12, the operator: "the bell could be in a slanted sliver like the WIP
@@ -479,7 +536,7 @@ pub fn chat_band(ctx: &egui::Context, theme: &Theme) -> Option<[Pos2; 4]> {
 }
 
 /// The width along the bar of a band holding one icon the size of the top bar's corner buttons (the
-/// chat button's, the door's): a square stands inside a 45-degree band the bar's height tall when the band is
+/// chat button's, the door's, Back's, Forward's, the language button's, the bell's): a square stands inside a 45-degree band the bar's height tall when the band is
 /// twice its side wide, and [`BAND_PAD`] each side.
 pub fn icon_band_width(ctx: &egui::Context, theme: &Theme) -> f32 {
     2.0 * em::corner_size(ctx, theme) + 2.0 * BAND_PAD
@@ -512,7 +569,7 @@ fn vignette(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
     if let Some(r) = lit(&menu, state).and_then(|i| menu.realms.get(i)) {
         let mut shapes = frame_shapes(ctx, theme, &menu);
         shapes.extend(chat_box.map(|b| vec![b.left_top(), b.right_top(), b.right_bottom(), b.left_bottom()]));
-        let mesh = vignette_mesh(screen, &shapes, colour(theme, r), alpha, screen.width().min(screen.height()) * depth);
+        let mesh = vignette_mesh(screen, &shapes, shades(theme, r).middle, alpha, screen.width().min(screen.height()) * depth);
         painter.add(Shape::mesh(mesh));
     }
     if let (Some(b), Some(c)) = (chat_box, chat_colour(theme)) {
@@ -524,21 +581,28 @@ fn vignette(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
 /// the chat box's edge and its inward tint (13.17). None while no realm holds the Chat page.
 pub fn chat_colour(theme: &Theme) -> Option<Color32> {
     let menu = navigation::menu();
-    menu.realm_of(GuiPage::Chat, "").and_then(|i| menu.realms.get(i)).map(|r| colour(theme, r))
+    menu.realm_of(GuiPage::Chat, "").and_then(|i| menu.realms.get(i)).map(|r| shades(theme, r).middle)
 }
 
 /// What the corners stand on this frame, each a convex shape the tint keeps off and runs along
-/// (13.13): every corner's section and column, the bands on their slanted ends (the clock, the WIP badge, the
-/// door, the chat button), and every slanted corner's triangle, which reaches over the page's corner (a
-/// level one's is inside its section).
+/// (13.13): every corner's section and column, the bands on their slanted ends (the clock, Back and
+/// Forward; the WIP badge, the language button and the bell; the door; the chat button), the tabs of the pages folded together
+/// where they stand in the top bar (parts_strip.rs), and every slanted corner's triangle, which reaches
+/// over the page's corner (a level one's is inside its section).
 fn frame_shapes(ctx: &egui::Context, theme: &Theme, menu: &Menu) -> Vec<Vec<Pos2>> {
     let screen = ctx.content_rect();
     let side = side(ctx, theme, menu.file.realms.label_style);
     let mut out: Vec<Vec<Pos2>> = column_shapes(ctx, theme, menu).into_iter().map(|(_, s)| s).collect();
     for (r, s) in sections(ctx, theme, menu) {
         match r.corner {
-            Corner::TopLeft if super::clock::fits(ctx, theme, menu) => out.push(super::clock::band(ctx, theme, &s).to_vec()),
-            Corner::TopRight if super::wip_badge::shown() => out.push(super::wip_badge::band(ctx, theme, &s).to_vec()),
+            Corner::TopLeft => {
+                let b = TopLeftBands::of(ctx, theme, menu, Some(&s));
+                out.extend(b.clock.into_iter().chain([b.back, b.forward]).map(|b| b.to_vec()));
+            }
+            Corner::TopRight => {
+                let b = TopRightBands::of(ctx, theme, &s);
+                out.extend(b.wip.into_iter().chain([b.language, b.bell]).map(|b| b.to_vec()));
+            }
             Corner::BottomLeft => out.push(super::door::band(ctx, theme, &s).to_vec()),
             _ => {}
         }
@@ -549,6 +613,7 @@ fn frame_shapes(ctx: &egui::Context, theme: &Theme, menu: &Menu) -> Vec<Vec<Pos2
         }
     }
     out.extend(chat_band(ctx, theme).map(|b| b.to_vec()));
+    out.extend(super::parts_strip::in_bar(ctx).map(|b| b.to_vec()));
     out
 }
 
@@ -732,7 +797,7 @@ pub fn paint_sections(ctx: &egui::Context, theme: &Theme, p: &Painter, top: bool
     let l = layout(ctx, theme, &menu);
     let mut painted = Vec::new();
     for ((r, s), at) in sections(ctx, theme, &menu).into_iter().zip(&l.placed).filter(|((r, _), _)| r.corner.top() == top) {
-        p.add(Shape::convex_polygon(s.to_vec(), theme.bg_card(), Stroke::NONE));
+        p.add(Shape::convex_polygon(s.to_vec(), shades(theme, r).deep, Stroke::NONE));
         // Its edge starts at its column's inner side: the two are one shape, no line between them.
         let start = at.column.map_or(s[3], |c| Pos2::new(if r.corner.left() { c.right() } else { c.left() }, s[3].y));
         p.add(Shape::line(vec![start, s[2], s[1]], edge(theme, r)));
@@ -758,9 +823,25 @@ pub fn lit(menu: &Menu, state: &GuiState) -> Option<usize> {
     menu.realm_of(state.shell.active_page, &state.shell.active_dev_section)
 }
 
-/// A realm's colour, from its token.
+/// A realm's three shades, from its token (navigation.rs refuses a file naming one that is none).
+pub fn shades(theme: &Theme, r: &NavRealm) -> RealmShades {
+    navigation::realm_shades_of(&r.colour).map_or_else(|| theme.realm_system(), |s| s(theme))
+}
+
+/// A realm's own colour: the middle one of its shades, on its headings, edges and tint.
 pub fn colour(theme: &Theme, r: &NavRealm) -> Color32 {
-    navigation::realm_colour_of(&r.colour).map_or(theme.text_muted(), |c| c(theme))
+    shades(theme, r).middle
+}
+
+/// The shades of the realm the menu file puts at the corner `at`, so a moved corner takes its bands along.
+pub fn shades_at(theme: &Theme, at: Corner) -> RealmShades {
+    navigation::menu().realms.iter().find(|r| r.corner == at).map_or(theme.realm_system(), |r| shades(theme, r))
+}
+
+/// The colour of the band beside the corner at `at` (the clock's, the door's, the chat button's): its
+/// realm's middle shade.
+pub fn band_colour(theme: &Theme, at: Corner) -> Color32 {
+    shades_at(theme, at).middle
 }
 
 /// Open a realm's table of contents: the Menu page holding that realm alone. Over the page on screen
@@ -812,8 +893,8 @@ fn luminance(c: Color32) -> f32 {
 
 /// Draw the top-left corner (Life's) and its column, before the top bar's contents: the keyboard
 /// reaches the corners in the order they read, the top bar first (egui's Tab follows the order controls
-/// are made in a frame): Life and its pages, the clock, Back, Forward, the WIP badge, System and its
-/// pages, then Play and its pages, the door, Society and its pages, and the chat button (13.6 item 7:
+/// are made in a frame): Life and its pages, the clock, Back, Forward, the tabs of the pages folded
+/// together, the bell, the language button, the WIP badge, System and its pages, then Play and its pages, the door, Society and its pages, and the chat button (13.6 item 7:
 /// the corners named in a fixed order; red before 2026-12-17, when all four came after the door:
 /// corners_tests.rs `tab_reads_the_bars_left_to_right`). escape_menu.rs `draw_nav_bar` calls it when
 /// [`on`], then bar.rs, then [`draw`].
@@ -917,7 +998,7 @@ fn phone_vignette(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
     let foot = (screen.top() + em::rows_height(ctx, theme)).min(screen.bottom());
     let bar = vec![screen.left_top(), Pos2::new(screen.right(), screen.top()), Pos2::new(screen.right(), foot), Pos2::new(screen.left(), foot)];
     let painter = layers::painter(ctx, Id::unique(VIGNETTE_ID), Layer::Page);
-    painter.add(Shape::mesh(vignette_mesh(screen, &[bar], colour(theme, r), alpha, screen.width().min(screen.height()) * depth)));
+    painter.add(Shape::mesh(vignette_mesh(screen, &[bar], shades(theme, r).middle, alpha, screen.width().min(screen.height()) * depth)));
 }
 
 /// Draw the corners `which` picks, each with its column after it (so Tab goes from the corner along its
@@ -933,9 +1014,9 @@ fn draw_corners(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, which:
     let mut page: Option<NavButton> = None;
     for (i, r) in menu.realms.iter().enumerate().filter(|(_, r)| which(r.corner)) {
         let p = &placed.placed[i];
-        let word = (lit == Some(i)).then(|| lit_word(ctx, theme, state.acting.attack_pulse_active));
+        let word = (lit == Some(i)).then(|| lit_word(ctx, theme, state.acting.attack_pulse_active, shades(theme, r).deep));
         let (pressed, stop) = corner(ctx, theme, &menu, r, p.own, word);
-        match column(ctx, theme, state, r, p, placed.icons, here.as_deref()) {
+        match column(ctx, theme, r, p, placed.icons, here.as_deref()) {
             Some(rb::Pressed::Page(b)) => page = Some(b),
             Some(rb::Pressed::More) => chosen = Some(r.id.clone()),
             None => {}
@@ -990,10 +1071,10 @@ fn bottom_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     });
 }
 
-/// One realm's column (13.25) where the layout put it (`p`): its ground, edged in its realm's colour down
+/// One realm's column (13.25) where the layout put it (`p`): its ground, a step darker than its corner's word, edged in its realm's colour down
 /// its inner side and along its slanted end, and its buttons (realm_buttons.rs `column`), on the corners'
 /// own layer. What was pressed in it, if anything.
-fn column(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, r: &NavRealm, p: &Placed, icons: bool, here: Option<&str>) -> Option<rb::Pressed> {
+fn column(ctx: &egui::Context, theme: &Theme, r: &NavRealm, p: &Placed, icons: bool, here: Option<&str>) -> Option<rb::Pressed> {
     let rect = p.column?;
     let shape = column_shape(r.corner, rect, row_height(ctx, theme));
     layers::area(ctx, Id::unique(("nav_corner_column", r.id.as_str())), Layer::Primary)
@@ -1005,9 +1086,9 @@ fn column(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, r: &NavRealm
             // Its edge goes on into its section's ([`paint_sections`]) with no notch where they turn.
             let turn = shape[1] + Vec2::new(inward(r.corner).x * line.width, 0.0);
             let along = std::iter::once(turn).chain(shape[1..].iter().copied()).collect();
-            ui.painter().add(Shape::convex_polygon(shape, theme.bg_card(), Stroke::NONE));
+            ui.painter().add(Shape::convex_polygon(shape, shades(theme, r).column(), Stroke::NONE));
             ui.painter().add(Shape::line(along, line));
-            rb::column(ui, theme, state, r, &p.spots, rect, icons, here)
+            rb::column(ui, theme, r, &p.spots, rect, icons, here)
         })
         .inner
 }
@@ -1052,30 +1133,30 @@ fn corner(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, cell: R
 }
 
 /// Paint one corner. `lit`: the lit word's colour while its realm is the one you are in; `hover`:
-/// under the pointer or holding the keyboard (full colour); `focused` adds the keyboard ring round the
+/// under the pointer or holding the keyboard; `focused` adds the keyboard ring round the
 /// triangle.
 #[allow(clippy::too_many_arguments)]
 fn paint(p: &egui::Painter, theme: &Theme, r: &NavRealm, screen: Rect, style: LabelStyle, s: f32, cell: Rect, lit: Option<Color32>, hover: bool, focused: bool) {
-    let full = colour(theme, r);
+    let shades = shades(theme, r);
     if hover && style == LabelStyle::Level {
-        p.rect_filled(cell, 0.0, theme.hover_fill());
+        p.rect_filled(cell, 0.0, shades.under());
     }
     let tri = paint_triangle(p, theme, r, screen, style, s, lit.is_some(), hover, focused);
     if hover && !focused && style == LabelStyle::Level {
         // Under the pointer, with the words level: the hover outline round its word's cell too, as
         // round the triangle (the hover tokens, 2026-12-17).
-        p.rect_stroke(cell, 0.0, theme.hover_stroke(), egui::StrokeKind::Inside);
+        p.rect_stroke(cell, 0.0, theme.hover_stroke_on(shades.under()), egui::StrokeKind::Inside);
     }
-    let ink = ink(theme);
     let d = inward(r.corner);
     let corner = tri[0];
     let words = t_dyn(&r.label);
     match style {
         LabelStyle::Level => {
             let colour = match lit {
+                Some(word) if hover => readable(word, theme.realm_ink_on(shades.under()), shades.under()),
                 Some(word) => word,
-                None if hover => theme.text_strong(),
-                None => theme.text_secondary(),
+                None if hover => theme.realm_ink_on(shades.under()),
+                None => theme.realm_quiet_on(shades.deep),
             };
             let g = p.layout_no_wrap(words.to_string(), font(theme), colour);
             let x_off = word_offset(s, g.size().y);
@@ -1086,10 +1167,11 @@ fn paint(p: &egui::Painter, theme: &Theme, r: &NavRealm, screen: Rect, style: La
             p.galley(at, g, colour);
             if lit.is_some() {
                 // The realm you are in, said without colour too: its word underlined.
-                p.hline(at.x..=at.x + size.x, at.y + size.y + 1.0, Stroke::new(2.0, full));
+                p.hline(at.x..=at.x + size.x, at.y + size.y + 1.0, Stroke::new(2.0, shades.bright));
             }
         }
         LabelStyle::Diagonal => {
+            let ink = theme.realm_ink_on(shades.bright);
             let g = p.layout_no_wrap(words.to_string(), font(theme), ink);
             // Along the slope, its far edge SLOPE_GAP inside it: the centre's distance from the
             // corner along the diagonal is the slope's (s / sqrt 2) less half the word's height.
@@ -1103,25 +1185,24 @@ fn paint(p: &egui::Painter, theme: &Theme, r: &NavRealm, screen: Rect, style: La
             p.add(shape);
             if let Some(word) = lit {
                 // The realm you are in, said without colour too: an edge along its slope, in the lit
-                // word's colour (the words themselves stay white on the triangle).
+                // word's colour (the words themselves keep their ink on the triangle).
                 p.line_segment([tri[1], tri[2]], Stroke::new(3.0, word));
             }
         }
     }
 }
 
-/// Paint a corner's triangle and its icon in the very corner, well inside the slope: in its realm's
-/// full colour while `full` (its realm is the one you are in) or `hover` (under the pointer or holding
-/// the keyboard), else dimmed toward the bar; the keyboard ring round it while `focused`, the hover
-/// outline while only `hover`. Its three points: the corner, then the ends of its two sides.
+/// Paint a corner's triangle, the brightest of its realm's shades, and its icon in the very corner, well
+/// inside the slope; the keyboard ring round it while `focused`, the hover outline while only `hover`
+/// (under the pointer). `here`: its realm is the one you are in. Its three points: the corner, then the ends
+/// of its two sides.
 #[allow(clippy::too_many_arguments)]
-fn paint_triangle(p: &egui::Painter, theme: &Theme, r: &NavRealm, screen: Rect, style: LabelStyle, s: f32, full: bool, hover: bool, focused: bool) -> [Pos2; 3] {
-    let colour = colour(theme, r);
-    let fill = if full || hover { colour } else { colour.lerp_to_gamma(theme.bg_card(), DIM) };
+fn paint_triangle(p: &egui::Painter, theme: &Theme, r: &NavRealm, screen: Rect, style: LabelStyle, s: f32, here: bool, hover: bool, focused: bool) -> [Pos2; 3] {
+    let fill = shades(theme, r).bright;
     let tri = triangle(screen, r.corner, s);
     p.add(Shape::convex_polygon(tri.to_vec(), fill, Stroke::NONE));
     if focused {
-        p.add(Shape::closed_line(tri.to_vec(), Stroke::new(2.0, theme.border_focus())));
+        p.add(Shape::closed_line(tri.to_vec(), theme.focus_stroke_on(fill)));
     } else if hover {
         p.add(Shape::closed_line(tri.to_vec(), theme.hover_stroke_on(fill)));
     }
@@ -1133,8 +1214,8 @@ fn paint_triangle(p: &egui::Painter, theme: &Theme, r: &NavRealm, screen: Rect, 
     let off = s * 0.07;
     let near = tri[0] + Vec2::new(d.x * off, d.y * off);
     let ir = Rect::from_two_pos(near, near + Vec2::new(d.x * icon, d.y * icon));
-    if let Some(paint_icon) = crate::gui::widgets::icons::named(&r.icon) {
-        paint_icon(p, ir, ink(theme));
+    if let Some(icon) = crate::gui::widgets::icons::named(&r.icon) {
+        icon.paint_as(p, ir, theme.realm_ink_on(fill), here);
     }
     tri
 }

@@ -358,7 +358,7 @@ can be adjusted or turned off".
 
 - **One source, two tokens.** `data/gui/theme.ron` `emoji_outline` (its colour, with its opacity:
   how faint it is) and `emoji_outline_width` (in points; 0 is off). `Theme::emoji_outline` and
-  `emoji_outline_tokens` read them; Settings > Appearance > Theme colors > "Emoji outline" edits
+  `emoji_outline_tokens` read them; Theme > Colors > "Emoji outline" edits
   both, words by key with their hints (`settings.emoji_outline_*`); `tests/theme_editor_coverage.rs`
   holds them there. `node scripts/gen-theme-css.js` copies them into the website's `theme.css` as
   `--emoji-outline` and `--emoji-outline-width`.

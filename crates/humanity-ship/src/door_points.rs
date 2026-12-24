@@ -30,6 +30,7 @@
 use crate::home_structure::STOREY_EPS;
 use crate::ship_structure::{CorridorAxis, CorridorGeom, HomeDesign, ShipStructure, HOME_ZONE_ID, SPAWN_EYE_HEIGHT_M};
 use crate::wall_collision::EYE_HEIGHT_M;
+use crate::zone_finder::ZoneIndex;
 use glam::Vec3;
 use serde::Serialize;
 
@@ -130,9 +131,11 @@ pub fn door_points(ship: &ShipStructure) -> DoorPoints {
             own: false,
         });
     }
+    let index = ZoneIndex::of(ship);
+    let finder = index.on(ship);
     // Ship corridors between shared zones (the home's own corridor is its plot's door, below).
     for c in ship.corridors.iter().filter(|c| !ship.is_plot_door(c)) {
-        if let Ok(g) = ship.corridor_geometry(c) {
+        if let Ok(g) = ship.corridor_geometry_by(&finder, c) {
             doors.push(door_of(format!("zone:{}", c.from_zone), format!("zone:{}", c.to_zone), &g));
         }
     }
@@ -141,7 +144,7 @@ pub fn door_points(ship: &ShipStructure) -> DoorPoints {
     // whose two mouths are the middle of the joined stretch and whose steps are a metre into each.
     // The home's join to the green is its own yard's back line, not a shared place's door.
     for (zi, z) in ship.zones.iter().enumerate().filter(|(_, z)| z.id != HOME_ZONE_ID) {
-        for (zj, cut) in ship.open_span_joins(zi) {
+        for (zj, cut) in ship.open_span_joins_by(&finder, zi) {
             if zj <= zi || ship.zones[zj].id == HOME_ZONE_ID {
                 continue;
             }
@@ -176,14 +179,27 @@ pub fn door_points(ship: &ShipStructure) -> DoorPoints {
         }
     }
     let own_plot = ship.home_plot().map(|p| p.id.clone());
+    let own_design = ship.home_design();
+    // The storeys of each kind's own design, asked once a kind.
+    let mut storeys_of: std::collections::HashMap<&str, Vec<f32>> = std::collections::HashMap::new();
     for p in &ship.plots {
         let own = own_plot.as_deref() == Some(p.id.as_str());
         // The home drawn on it: this player's own design on their plot, else the kind's default.
-        let design: Option<HomeDesign> = if own { ship.home_design() } else { HomeDesign::built_in(&p.kind) };
+        let design: Option<&HomeDesign> = if own { own_design.as_ref() } else { HomeDesign::built_in_ref(&p.kind) };
         let (lo, hi) = p.aabb();
-        let door = design.as_ref().map(|d| ShipStructure::plot_spawn(p, d));
-        if let Some(d) = design.as_ref() {
-            floors.extend(d.body.storeys().iter().map(|s| p.origin.1 + s.floor));
+        let door = design.map(|d| ShipStructure::plot_spawn(p, d));
+        if let Some(d) = design {
+            let storeys = || d.body.storeys().iter().map(|s| s.floor).collect::<Vec<f32>>();
+            if own {
+                floors.extend(storeys().iter().map(|f| p.origin.1 + f));
+            } else {
+                let here = storeys_of.entry(p.kind.as_str()).or_insert_with(storeys).iter().map(|f| p.origin.1 + f);
+                // Most plots stand on the floor the last one did.
+                let same = here.clone().all(|f| floors.iter().rev().take(8).any(|k| *k == f));
+                if !same {
+                    floors.extend(here);
+                }
+            }
         }
         places.push(RoutePlace {
             id: format!("plot:{}", p.id),
@@ -195,7 +211,7 @@ pub fn door_points(ship: &ShipStructure) -> DoorPoints {
             door_local: door.map(|d| p.ship_to_home(d)).map(|d| [d.x, d.z]),
             own,
         });
-        if let Ok(g) = ship.plot_door_tube(p, design.as_ref()) {
+        if let Ok(g) = ship.plot_door_tube_by(&finder, p, design) {
             doors.push(door_of(format!("plot:{}", p.id), format!("zone:{}", p.door.zone), &g));
         }
     }

@@ -573,7 +573,13 @@ pub(crate) fn on_plot_ground(ship: &ShipStructure, p: Vec3) -> bool {
 /// Pure.
 pub(crate) fn plot_ground_of(ship: &ShipStructure, p: Vec3) -> Option<&humanity_ship::ship_structure::Plot> {
     use humanity_ship::ship_structure::HomeDesign;
-    let homes = || ship.plots.iter().filter(|p| humanity_ship::ring_plots::shared_cell_plot(&p.id).is_none());
+    // No front walk is longer: past it a plot's is not worked out, and there may be thousands of plots.
+    const NEAR_M: f32 = 64.0;
+    let near = |plot: &&humanity_ship::ship_structure::Plot| {
+        let (lo, hi) = plot.aabb();
+        p.x > lo.x - NEAR_M && p.x < hi.x + NEAR_M && p.z > lo.z - NEAR_M && p.z < hi.z + NEAR_M
+    };
+    let homes = || ship.plots.iter().filter(near).filter(|p| humanity_ship::ring_plots::shared_cell_plot(&p.id).is_none());
     homes()
         .find(|plot| over_plot(p, plot.aabb()))
         .or_else(|| homes().find(|plot| ship.plot_door_tube(plot, HomeDesign::built_in_ref(&plot.kind)).is_ok_and(|g| in_corridor(&g, p))))
@@ -1567,7 +1573,7 @@ pub(crate) fn floor_for_placement(state: &EngineState, at: Vec3) -> Option<f32> 
     let built = crate::engine::trams::built_aboard(state);
     let footing = crate::engine::footing::Footing {
         rooms: &state.gui_state.world.room_bounds,
-        ship: state.gui_state.build.ship_structure.as_ref(),
+        ship: state.gui_state.build.ship_zones(),
         cars: &state.elevator_state,
         built: &built,
     };
@@ -1704,7 +1710,7 @@ fn editor_shafts(
     let mut on_car = None;
     let mut shafts = Vec::new();
     // The cars are keyed by the zone's id and the elevator's own (`ship::lifts::LiftKey`).
-    let zone_id = footing.ship.and_then(|s| s.zones.get(zone)).map_or("", |z| z.id.as_str());
+    let zone_id = footing.ship.and_then(|s| s.ship.zones.get(zone)).map_or("", |z| z.id.as_str());
     for ps in &body.structures {
         let Some(ty) = structure_type(&ps.type_id).filter(|t| t.kind == StructureKind::Elevator) else { continue };
         let (base, top) = (ps.pos.1, ps.pos.1 + ty.size.1);
@@ -1779,7 +1785,7 @@ pub(crate) fn editor_close_pick(state: &EngineState) -> (Option<Vec3>, Option<St
     );
     let footing = crate::engine::footing::Footing {
         rooms: &g.world.room_bounds,
-        ship: g.build.ship_structure.as_ref(),
+        ship: g.build.ship_zones(),
         cars: &state.elevator_state,
         built: &built,
     };
