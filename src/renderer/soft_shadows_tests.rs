@@ -117,7 +117,7 @@ fn ask(rooms: &[Room], places: &[Place]) -> Option<Vec<[f32; 2]>> {
         "@group(0) @binding(0) var shadow_atlas: texture_depth_2d_array;\n@group(0) @binding(1) var shadow_atlas_samp: sampler_comparison;\n\
          @group(0) @binding(2) var<storage, read> shadow_table: array<vec4<f32>>;\n@group(0) @binding(3) var<storage, read> asked: array<vec4<f32>>;\n\
          @group(0) @binding(4) var<storage, read_write> answers: array<vec2<f32>>;\nvar<private> g_shadow_tint: vec3<f32>;\nvar<private> g_face_n: vec3<f32>;\n\
-         var<private> g_soft_turn: vec2<f32>;\n{constants}fn shadow_transmit_at(uv: vec2<f32>, rect: vec4<f32>, metric: f32, bias: f32) -> vec3<f32> {{ return vec3<f32>(1.0); }}\n{}{}{}{}{}\
+         var<private> g_soft_turn: vec2<f32>;\nvar<private> g_shadow_coarse: bool;\n{constants}fn shadow_transmit_at(uv: vec2<f32>, rect: vec4<f32>, metric: f32, bias: f32) -> vec3<f32> {{ return vec3<f32>(1.0); }}\n{}{}{}{}{}\
          @compute @workgroup_size(64) fn cs(@builtin(global_invocation_id) id: vec3<u32>) {{\n    if (id.x * 2u >= arrayLength(&asked)) {{ return; }}\n\
              let p = asked[id.x * 2u];\n    let n = asked[id.x * 2u + 1u];\n    var sum = 0.0;\n    for (var k = 0u; k < 16u; k = k + 1u) {{\n\
                  let a = 6.2831853 * fract(f32(id.x) * 0.7548777 + f32(k) * 0.618034);\n        g_soft_turn = vec2<f32>(cos(a), sin(a));\n\

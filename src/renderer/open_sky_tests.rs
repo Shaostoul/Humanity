@@ -377,7 +377,7 @@ fn the_views_leave_room_for_the_lamps() {
     for l in parse_levels(Some(&text)).into_iter().filter(|l| l.atlas > 0) {
         assert!(l.sky_views > 0, "{} has none", l.id);
         let square = |t: u32| u64::from(t) * u64::from(t);
-        let above = square(l.sun_tile) + square(l.wide_tile.max(if l.wide_tile == 0 { l.sky_tile } else { 0 })) + u64::from(l.sky_views) * square(l.sky_tile);
+        let above = square(l.sun_tile) + square(l.mid_tile) + square(l.far_tile) + square(l.wide_tile.max(if l.wide_tile == 0 { l.sky_tile } else { 0 })) + u64::from(l.sky_views) * square(l.sky_tile);
         let lamps: u64 = (0..l.lights as usize).map(|r| 6 * square(super::super::local_shadows::face_for_rank(r, l.face, l.face_min))).sum();
         assert!(above + lamps <= square(l.atlas), "{}: {above} and {lamps} texels of {}", l.id, square(l.atlas));
     }

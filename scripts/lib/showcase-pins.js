@@ -118,6 +118,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   shadow_cull: "1",
   // Shadows that soften with distance (2026-12-23, local_shadows.rs): "0" is as sharp everywhere, the red twin.
   soft_shadows: "auto",
+  // The Sun's shadows of people and furniture past 16 m (2026-12-23, renderer/sun_steps.rs): "0" is the red twin.
+  sun_steps: "auto",
   // The small shadow map kept for every near lamp (2026-12-23, renderer/kept_lamps.rs): "0" is the red twin,
   // lamps that shine through walls.
   kept_lamps: "1",

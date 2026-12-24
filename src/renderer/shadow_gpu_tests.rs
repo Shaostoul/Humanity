@@ -163,8 +163,10 @@ fn with_reuse_off_the_arena_copies_every_mesh_every_frame() {
     assert!(matches!(book.place(4, 9, 50, 60), Place::Kept(_)));
 }
 
-/// A full arena grows by doubling and keeps every range where it was (the GPU copies the old
-/// buffers into the new ones), and a mesh that fits nowhere below takes the new room on top.
+/// A full arena grows only in the half that is full, by half, and keeps every range where it was (the GPU
+/// copies the old buffer into the new one); a mesh that fits nowhere below takes the new room on top.
+///
+/// Red check, run 2026-12-23 with both halves doubled as before: "only the vertices were full: 200 / 600".
 #[test]
 fn a_full_arena_grows_and_keeps_every_range() {
     let mut book = ArenaBook::new(100, 300);
@@ -172,12 +174,15 @@ fn a_full_arena_grows_and_keeps_every_range() {
     let Place::New(b) = book.place(1, 2, 30, 100) else { panic!() };
     assert_eq!(book.place(2, 3, 50, 50), Place::Full);
     let (v, i) = book.grow_for(50, 50, 1 << 20, 1 << 20).expect("room to grow");
-    assert!(v >= 150 && i >= 350, "grown to {v} / {i}");
+    assert_eq!((v, i), (150, 300), "only the vertices were full: {v} / {i}");
     assert_eq!((book.slot(0), book.slot(1)), (Some(a), Some(b)), "every range kept");
     let Place::New(c) = book.place(2, 3, 50, 50) else { panic!("fits after the grow") };
     let apart = |x: &ArenaSlot, y: &ArenaSlot| x.vbase + x.vcount <= y.vbase || y.vbase + y.vcount <= x.vbase;
     assert!(apart(&a, &c) && apart(&b, &c) && c.vbase + c.vcount <= v, "in free room: {c:?}");
     assert!(book.grow_for(1 << 21, 1, 1 << 20, 1 << 20).is_none(), "past the device's largest buffer: no");
+    // Near that largest it takes what there is, and a mesh larger than half of what it holds gets its room.
+    assert_eq!(book.grow_for(20, 1, 180, 1 << 20), Some((180, 300)));
+    assert_eq!(book.grow_for(1000, 1, 1 << 20, 1 << 20), Some((1180, 300)));
 }
 
 /// The cull shader parses, validates and has its three entry points.

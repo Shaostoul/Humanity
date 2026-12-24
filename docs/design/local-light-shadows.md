@@ -214,7 +214,7 @@ Off.
    PCSS penumbra of the strip's length. Until then a strip of up to 3 m has a small kept map taken from its
    middle, and a longer one lights without shadows.
 4. **Screen-space contact shadows** for the sun and the strongest lamp.
-5. **The near sun ladder** (sun-cascades.md increment 2): more tiles out to 240 m, culling, blend
+5. **The near sun ladder** (**built 2026-12-23**, sun-cascades.md section 5; first planned as its increment 2): more tiles out to 240 m, culling, blend
    bands. Glass and tent film as partial casters (its increment 4) were built ahead of it on
    2026-11-13, in the atlas's own faces and the near sun tile (section 10).
 6. **Ray-traced shadows** where ray queries exist (wgpu's ray query feature), with the hardware
@@ -451,8 +451,8 @@ the Graphics Pipeline with Compute", GDC 2016; the base virtual shadow maps buil
 
 - **The arena** (`renderer/shadow_gpu.rs`, `ArenaBook` and `GpuCasters`): each plain caster's mesh
   (the fast path's casters) copied once, on the GPU, from its own buffers into ONE vertex buffer and
-  ONE index buffer (the terrain arena's range allocator; 1 M vertices and 4 M indices to start,
-  doubling, the old contents copied across). Keyed by the serial the renderer gives a mesh slot on
+  ONE index buffer (the terrain arena's range allocator; 1 M vertices and 4 M indices to start;
+  the one that is full grows by half, its old contents copied across). Keyed by the serial the renderer gives a mesh slot on
   every `add_mesh` and `replace_mesh` (`Renderer::mesh_serials`): a replaced mesh is copied into a
   new range and its old range freed. `Mesh::from_vertices` now makes its buffers `COPY_SRC` so the
   GPU may copy them; a mesh made another way stays on the per-draw loop.

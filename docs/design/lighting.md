@@ -342,8 +342,7 @@ Camera screens in the world keep their colours. Showcase `{"night_sight":"0"}` a
 ## 7. What is next
 
 Written plans: [renderer-roadmap.md](renderer-roadmap.md) section 0, and the two lists of
-what lighting still lacks (0a outdoors, 0b indoors). More near-sun tiles, soft shadows and glass are increments 2 to 4
-of [sun-cascades.md](sun-cascades.md); the later rungs of room light shadows are in
+what lighting still lacks (0a outdoors, 0b indoors). The later rungs of room light shadows are in
 [local-light-shadows.md](local-light-shadows.md).
 
 ## 8. Where to look
