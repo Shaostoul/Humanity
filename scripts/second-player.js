@@ -2234,6 +2234,9 @@ async function main() {
     requests.stop();
     stopCorrections();
     walker.stop();
+    // Stand there for a moment: the relay passes moves on about 30 times a second (2026-12-23,
+    // handlers/game_moves.rs), and lets go of one still waiting when its player leaves.
+    await new Promise((r) => setTimeout(r, 200));
     // Step out of the world on purpose (the desktop app sends the same),
     // then give the socket a moment to deliver both before closing it.
     client.send({ type: "game_leave" });
