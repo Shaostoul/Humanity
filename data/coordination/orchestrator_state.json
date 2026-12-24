@@ -589,6 +589,16 @@
       "date": "2026-12-23",
       "decision": "The town hall's roof is thickly planted all over, with walkways and driveways for repair crews: \"I feel like we should just have dense vegetation throughout. With walkways/driveways for repair crews of course.\" It replaces the sedum look, a flat pattern of two colours that read as camouflage paint. Homesteads plans it (plants, soil depth, what carries it, frame cost, one picture for him first) after the first 56 homes and the floor map. Whether he means the whole ring as well was asked the same evening.",
       "why": "He asked why the roof is this grass texture and what would realistically make sense there. For the air it changes nothing: the 1,744 m2 cover about 20 people's breathing of about 16,600 on a ring, whose plants already balance everybody's breath (ship-life-support.md 12.3). It is for the place, and because a flat roof inside a ring is floor that somebody paid for."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Before invite day the main server needs a known monthly traffic allowance. The host (Namecheap) suspends a VPS until the next month when its limit is reached (AUP section 11, read 2026-12-23); more can be ordered at 10 dollars per 100 GB. Measured: 337 GB sent in 6.35 days, 10 GB on 2026-12-22 of which about 8 are crawlers reading the code mirror; 200 people walking would send about 53 GB an hour. The operator looks up the plan; a helper prepares closing the mirror to crawlers; the comparison of DDoS shields is docs/reference/research/2026-12-23-ddos-shield/.",
+      "why": "A server switched off for the rest of the month by its own success is the worst way for an invitation to end. A shield that reads the traffic (Cloudflare) was declined on 2026-08-13 and stays the last resort."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "The world gets a line to wait in: a number, an honest range of minutes, chat and your own world meanwhile, the place kept when a connection drops (operator: \"Can we add a join queue where people can sit and wait for their spot in line to join?\"). First thing after the crowd fixes, claude/world-line.",
+      "why": "200 places in the shared world, and an invitation that could bring many more."
     }
   ],
   "active_scopes_to_avoid": [
