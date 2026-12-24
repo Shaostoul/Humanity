@@ -539,6 +539,21 @@
       "date": "2026-12-23",
       "decision": "Peaceful and Combat (operator): players can never steal from each other through the game. In Peaceful mode nobody can kill a player; shooting may be allowed because everything is immortal, and things only look broken: no air is lost. Combat mode is like Helldivers 2, with accidents and friendly fire. Alien invasions plans it.",
       "why": "Strangers share one ship; what is allowed has to be one clear rule for the whole server."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "The goal that orders the work now (operator): prepare the server for a public post inviting people to join, with a possible flood that maxes it out on day one. In order: homes for everybody who joins (12 today), the two-player test in the real game (parked since 2026-12-18, being re-staged), a load test on GitHub's machines (scripts/load-test.js, being built), then the post, which he sends himself.",
+      "why": "\"There could be a huge flood, so we need to aim for a potential maxxing out of the server day one.\""
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Giving between players is free and never counts as stealing; in Combat a downed player's equipment may be used by others in an emergency (read as borrowed: it goes back to its owner after the fight). People are anonymous by default: a name shows on a home or a star only once its owner turns it on. Players appear on the floor map as small suns of 20 faces, about 5 cm, each dealt its own kind of star.",
+      "why": "His answers of the evening to the floor map and the Peaceful and Combat rules."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "One calendar for each world, by the orchestrator's call and told to him: a new world starts on today's real date (a setting of the world), then the sky, the seasons, the weather and the crops all read it. Light and surfaces builds it with Earth's tilt after its landing.",
+      "why": "With Earth tilted, a real December Sun over crops that always start in spring would contradict itself."
     }
   ],
   "active_scopes_to_avoid": [
