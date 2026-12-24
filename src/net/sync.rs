@@ -216,7 +216,7 @@ pub fn pick_greeting(lines: &[String], seed: u64) -> Option<&str> {
 // less, so that a crowd costs a server and your line little. Each update says how long until the
 // next one at the most (`expect_next`), and:
 //   7. The figure is drawn that much further in the past (`behind`), so it is still always between
-//      two real updates. When somebody comes near, the drawing catches up a tenth faster than they
+//      two real updates. When somebody comes near, the drawing catches up a twelfth faster than they
 //      walk; when they go far, it falls back as gently as in step 2.
 //   8. Between two updates that far apart it goes on a curve that leaves the first and reaches the
 //      second at the speed and in the direction they really had there (a cubic Hermite curve), so
@@ -297,8 +297,10 @@ const OFFSET_SETTLE_S: f64 = 1.0;
 /// real time.
 const OFFSET_MAX_RATE: f64 = 0.25;
 /// How much faster than they move somebody is drawn while the drawing catches up because they came
-/// nearer (step 7), as a share of real time: a walk of 1.4 m/s at 1.54.
-const CATCH_UP_RATE: f64 = 0.1;
+/// nearer (step 7), as a share of real time: a walk of 1.4 m/s at 1.51. Below the tenth that
+/// scripts/verify-copresence.js allows a steady walk: at 0.1 the real game drew 1.51 to 1.56 for
+/// 1.7 s after the walker came near (2026-12-24).
+const CATCH_UP_RATE: f64 = 0.08;
 /// Updates farther apart than this, seconds, are joined by a curve instead of a straight line
 /// (step 8). A desktop's own are at most 0.1 apart.
 const CURVE_FROM_S: f64 = 0.105;
