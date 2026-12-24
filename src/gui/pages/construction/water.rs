@@ -168,10 +168,11 @@ pub(super) fn chosen(state: &GuiState) -> Vec<Picked> {
 }
 
 /// A number with its word before it.
-fn number(ui: &mut Ui, theme: &Theme, words: &'static str, hint: &'static str, field: DragValue) -> bool {
+#[allow(clippy::too_many_arguments)]
+fn number(ui: &mut Ui, theme: &Theme, words: &'static str, hint: &'static str, v: &mut f32, speed: f32, range: std::ops::RangeInclusive<f32>, unit: &str) -> bool {
     ui.horizontal(|ui| {
         ui.label(RichText::new(t(words)).size(theme.font_size_small).color(theme.text_muted()));
-        ui.add(field).hint(hint).changed()
+        ui.add(DragValue::new(v).speed(speed).max_decimals(3).range(range).suffix(unit)).hint(hint).changed()
     })
     .inner
 }
@@ -222,7 +223,7 @@ fn draw_open_floor(ui: &mut Ui, theme: &Theme, state: &mut GuiState, at: (f32, f
     title(ui, theme, t("construction.water.open"));
     says(ui, theme, t("construction.water.open_says"));
     ui.add_space(theme.spacing_xs);
-    number(ui, theme, "construction.water.round", "construction.water.round_hint", DragValue::new(&mut state.build.water.round_m).speed(0.05).range(ROUND_M.0..=ROUND_M.1).suffix(" m"));
+    number(ui, theme, "construction.water.round", "construction.water.round_hint", &mut state.build.water.round_m, 0.05, ROUND_M.0..=ROUND_M.1, " m");
     ui.horizontal(|ui| {
         if ui.button(t("construction.water.round_put")).hint("construction.water.round_put_hint").clicked() {
             let round_m = Some(state.build.water.round_m);
@@ -261,7 +262,7 @@ fn draw_pool(ui: &mut Ui, theme: &Theme, state: &mut GuiState, i: usize) {
     title(ui, theme, &name(Picked::Pool(i)));
     let told = state.build.water.told.iter().find(|t| t.nth == i).cloned();
     let mut deep = p.level - p.at.1;
-    if number(ui, theme, "construction.water.level", "construction.water.level_hint", DragValue::new(&mut deep).speed(0.005).max_decimals(3).range(0.005..=20.0).suffix(" m")) {
+    if number(ui, theme, "construction.water.level", "construction.water.level_hint", &mut deep, 0.005, 0.005..=20.0, " m") {
         p.level = p.at.1 + deep;
     }
     if place(ui, theme, &mut p.at) {
@@ -269,7 +270,7 @@ fn draw_pool(ui: &mut Ui, theme: &Theme, state: &mut GuiState, i: usize) {
         p.level = p.at.1 + deep;
     }
     if let Some(mut wide) = p.round_m {
-        if number(ui, theme, "construction.water.round", "construction.water.round_hint", DragValue::new(&mut wide).speed(0.05).range(ROUND_M.0..=ROUND_M.1).suffix(" m")) {
+        if number(ui, theme, "construction.water.round", "construction.water.round_hint", &mut wide, 0.05, ROUND_M.0..=ROUND_M.1, " m") {
             p.round_m = Some(wide);
         }
     }
@@ -319,12 +320,13 @@ fn draw_spout(ui: &mut Ui, theme: &Theme, state: &mut GuiState, i: usize) {
     // How far from straight up, and which way, as a compass has it from the home's own z.
     let mut slant = line.x.hypot(line.z).atan2(line.y).to_degrees();
     let mut toward = line.x.atan2(line.z).to_degrees().rem_euclid(360.0);
-    let mut moved = number(ui, theme, "construction.water.high", "construction.water.high_hint", DragValue::new(&mut high).speed(0.02).range(REACHES_M.0..=REACHES_M.1).suffix(" m"));
-    if number(ui, theme, "construction.water.wide", "construction.water.wide_hint", DragValue::new(&mut wide_mm).speed(0.2).range(WIDE_M.0 * 1000.0..=WIDE_M.1 * 1000.0).suffix(" mm")) {
+    let mut moved = number(ui, theme, "construction.water.high", "construction.water.high_hint", &mut high, 0.02, REACHES_M.0..=REACHES_M.1, " m");
+    let mm = " mm"; // i18n-exempt: the sign for millimetres, the same everywhere
+    if number(ui, theme, "construction.water.wide", "construction.water.wide_hint", &mut wide_mm, 0.2, WIDE_M.0 * 1000.0..=WIDE_M.1 * 1000.0, mm) {
         s.wide_m = wide_mm / 1000.0;
     }
-    moved |= number(ui, theme, "construction.water.slant", "construction.water.slant_hint", DragValue::new(&mut slant).speed(0.5).range(0.0..=180.0).suffix("°"));
-    moved |= number(ui, theme, "construction.water.toward", "construction.water.toward_hint", DragValue::new(&mut toward).speed(1.0).range(0.0..=360.0).suffix("°"));
+    moved |= number(ui, theme, "construction.water.slant", "construction.water.slant_hint", &mut slant, 0.5, 0.0..=180.0, "°");
+    moved |= number(ui, theme, "construction.water.toward", "construction.water.toward_hint", &mut toward, 1.0, 0.0..=360.0, "°");
     let mut at = s.at;
     if place(ui, theme, &mut at) {
         s.tip = (glam::Vec3::from(at) + line).into();
