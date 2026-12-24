@@ -947,8 +947,9 @@ the generator builds from `data/ship/` at every load (`ring_plots::world_ship`; 
 were removed in e7a0ccbdd):
 
 - the shared places of `data/ship/shared_places.ron` (the Commons, the town centre with General
-  Services in it, the mall, the South Commons) and twelve homes on 34 x 55 m plots, each opening on a numbered street off Main Street;
-- a home pod 18 m under each plot, reached by that home's own lift (`lifts.rs`);
+  Services in it, the mall, the South Commons) and the homes on 34 x 55 m plots on both sides of Main Street (54 since
+  2026-12-23), each opening on a numbered street off it;
+- a home pod 18 m under your own plot, reached by your home's lift (`lifts.rs`);
 - the hangars under the homes, one under every round path of each ring (642f281e2), which are
   generator parts with no doors or ways yet;
 - dry end discs.

@@ -323,7 +323,7 @@ character's own home picked on the Home page, keep it in the character's save an
   with a corridor mouth (`the_shipped_ron_has_no_wall_coplanar_with_a_corridor_mouth`).
 - The editor never writes the shipped default (`save_assembled_never_writes_the_shipped_home_default`).
 - The ship hash names the ship file and nothing else (`the_ship_hash_names_the_ship_file_and_nothing_else`).
-- Every home is within five minutes' walk of a mess hall (`every_home_reaches_a_mess_hall_within_five_minutes`).
+- A home without a kitchen is within five minutes' walk of a mess hall, and one that cooks within 13 (`every_home_reaches_a_mess_hall_in_time`).
 - A body with no slabs gives exactly the rooms it gave before storeys (`no_slab_rooms_are_what_they_were`,
   `home_structure.rs`), and the storey fields move no shipped file (`the_storey_fields_move_no_shipped_file`).
 - Machine placement is computed twice, in `world_sim::build` and `MachineHome::placements`; the code says
