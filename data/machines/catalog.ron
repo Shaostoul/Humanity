@@ -510,14 +510,15 @@
             ],
             power: Some(Consumer(watts: 280.0, priority: 5)),
         ),
-        // The water standing in its basin. What moves on it is the effect's, just over its top.
+        // The water standing in its basin, between the skirtings of its walls (1.5 cm each). What moves on it is the
+        // effect's, just over its top.
         "fountain_pool": (
             shape: "box",
-            size: (4.1, 0.36, 5.0),
+            size: (4.07, 0.36, 4.97),
             color: (0.07, 0.2, 0.26),
             label: "Fountain",
             category: "Water",
-            stats: [(kind: "water", value: "about 7.4 m3", status: "ok")],
+            stats: [(kind: "water", value: "about 7.3 m3", status: "ok")],
         ),
         // One metre of a surveyor's rod, red or white: stood on one another they show how high the water goes,
         // and by standing straight, how far it leans.
