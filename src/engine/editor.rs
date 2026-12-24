@@ -707,7 +707,7 @@ pub(crate) fn try_place_held_light(state: &mut EngineState) {
         dir: (0.0, -1.0, 0.0),
         on: true,
         color: None,
-        intensity: None,
+        lumens: None,
         range: None,
         path: Vec::new(),
         subdivision: humanity_ship::home_structure::default_strip_subdivision(),

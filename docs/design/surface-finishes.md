@@ -1,0 +1,66 @@
+# Surface finishes: skin, cloth, clear coats and eyes
+
+Code: `src/renderer/surface_finishes.rs`, `assets/shaders/pbr/88-surface-finishes.wgsl`.
+Data: `data/materials/surface_finishes.ron`; a body's regions name theirs in `data/characters/bodies/*.ron`.
+Checked against the code: 2026-12-23.
+
+A surface used to be a colour and a gloss, so a face was painted plaster, a shirt was matt plastic and an eye
+three flat rings. A finish says how a surface takes light past that. It is a row in a data file, and a material
+names one or none. (A room's trim and wall choices are "room finishes", a different thing:
+[room-finishes.md](room-finishes.md).)
+
+## The four kinds
+
+- **Skin.** Light goes in and comes out again a little way off, red furthest (0.75 mm, against 0.32 green and
+  0.18 blue). So the edge of a shade has no hard line, and it is red. How far follows from how much skin
+  scatters and soaks up, measured by Jensen and others in 2001
+  ([table](https://graphics.stanford.edu/papers/bssrdf/bssrdf.pdf)), and from the person's own colour, by
+  [Christensen's 2015 formula](https://history.siggraph.org/wp-content/uploads/2022/10/2015-Talks-Christensen_An-Approximate-Reflectance-Profile-for-Efficient-Subsurface-Scattering.pdf).
+  How sharply the surface bends says how much of it shows: a nose is softer than a cheek. The Sun behind an
+  ear shines through it: how thick it is comes from the near view of the shadows. Over it all lies an oily
+  film with a sharper shine.
+- **Cloth.** Fibres stand up from it and catch light where you look along them, so a shirt is paler at its
+  edges. The lobe is Estevez and Kulla's (2017) as
+  [Filament writes it](https://google.github.io/filament/Filament.md.html). What a garment is made of goes by
+  its kind (clothes cotton, hats felt, shoes leather) or by its own id.
+- **Clear coat.** A clear layer with a reflection of its own over the colour: a car's paint, polished shoes.
+- **Eye.** The whole eye is worked out in the shader: the white, the ring round the iris, fibres that run out
+  from the pupil, all of it set back behind a clear dome that bends the look on its way in, and a wet front
+  that mirrors the room. The dome's curve, 7.83 mm, is from
+  [Navarro's review](https://pmc.ncbi.nlm.nih.gov/articles/PMC3972707). Pupils are wide in the dark and small
+  in the Sun, by how bright the picture is.
+
+The oil, how rough each cloth is, the pupil's two sizes and the eye white's colour are estimates; the data file
+says so beside each.
+
+## How it works
+
+`Renderer::set_finish` puts the row's numbers, worked out once for that person's colour, into the material's own
+block. The surface shader asks `material.finish[0].x` and nothing else when there is none, and the whole part is
+behind the switch `HAS_FINISHES`, so ground, water, plants and clouds are compiled without it. No pictures, no
+extra pass, no video memory past 80 bytes a material.
+
+The softness is a short formula in place of a look-up picture: light's flat edge run through the published
+profile. `surface_finishes_tests.rs` lays the profile over a ball the long way and compares.
+
+The bodies' eyes have their picture coordinates laid flat round the front of the ball
+(`scripts/gen-makehuman-body.js`), with no seam and no pole where the iris is.
+
+## Settings and modes
+
+Settings > Graphics > Skin, cloth and paint: on, or off (colour and gloss alone, as before). The dev request
+`{"surface_finishes":"0"}` is the red twin.
+
+## Not yet
+
+- Light that crosses from one feature to the next (a nostril's edge into the cheek) needs the skin's light in a
+  picture of its own, blurred. It waits for the reflections' targets (roadmap rung 3b).
+- The shade of the lids on the eye comes with contact shadows (rung 9).
+- Teeth and tongue: the bodies have no inside of a mouth.
+- Hair has a shading of its own, which only the Sun lights.
+- Varnish on wood and lacquer on furniture: the coat is there, but no furniture names it.
+
+## What it costs
+
+Too little to measure on the RTX 4070 at 2560 x 1440: 0.0 to 0.1 ms on the front promenade, on the street and in a room
+at night, on and off in one running game.

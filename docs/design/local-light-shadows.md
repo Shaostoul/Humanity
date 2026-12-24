@@ -6,7 +6,7 @@ the room lights, from the sun near you, and later from contacts and ray queries.
 cast what before it (measured from the rendered pixels), section 2 the whole feature as a 2030
 release would build it, sections 3 to 8 its budgets and rules, section 9 the rungs, section 10 what
 rung 1 built and measured. Code: `src/renderer/local_shadows.rs`; levels:
-`data/gui/shadow_levels.json`; shaders: `assets/shaders/pbr/00-bindings-vertex.wgsl` (the lookups)
+`data/gui/shadow_levels.json`; the small maps kept for every near lamp: `src/renderer/kept_lamps.rs`; shaders: `assets/shaders/pbr/00-bindings-vertex.wgsl` (the lookups)
 and `80-fragment-shared.wgsl` (the light loop). Related plans: [sun-cascades.md](sun-cascades.md)
 (the near sun ladder; its increment 1 is this file's near sun view),
 [character-animation.md](character-animation.md) sections 8 and 17 (the bodies), and
@@ -97,6 +97,7 @@ the project's floor is an RX 580 (256 GB/s, about a third of the 4070's raster r
 | Face size | 512 for the top two, 256 for the next two, 128 for the rest | 256, 128 |
 | Near sun tile | 2048 over 32 m (1.6 cm texels) | 1024 over 24 m (2.3 cm texels) |
 | Atlas | 4096 square, 64 MB | 2048 square, 16 MB |
+| Its second layer (rung 2): a small map for each near lamp | 160 lamps, 64 MB | 40 lamps, 16 MB |
 | GPU: the faces | under 1 ms at the homestead (depth only, a few hundred draws) | about 1 ms |
 | GPU: the near sun tile | under 0.3 ms | under 0.5 ms |
 | GPU: sampling in the scene pass | 16 comparisons a shadowed light a pixel: under 0.6 ms at 2560 x 1440 | 4 comparisons: about 0.5 ms at 1080p |
@@ -127,8 +128,8 @@ rung (rung 2) is what takes the walls and furniture out of the per-frame draws.
 
 ## 5. Two modes, and Off
 
-- **Full** (the default): eight lamps, soft 16-comparison edges, the near sun at 1.6 cm.
-- **Simplified**: four lamps, a quarter of the memory, 4-comparison edges that read harder.
+- **Full** (the default): eight lamps, edges that soften with distance, the near sun at 1.6 cm.
+- **Simplified**: four lamps, a quarter of the memory, 4-comparison edges, equally hard everywhere.
 - **Off**: no atlas at all; the lamps light without shadows and the near world casts no sun shadow,
   as before 2026-11-10. Low impact (`HUMANITY_LOW_IMPACT`, the rigs beside the operator's game) holds
   it off.
@@ -158,8 +159,9 @@ Rung 1 keeps nothing across frames as worked-out data: every face is drawn again
 one thing read from the frame before is which lamps were shadowed (a 1.3x preference so a lamp at
 the edge of the budget does not flicker), and it obeys `humanity_core::reuse::enabled()`
 (`HUMANITY_NO_REUSE=1`, the Dev page's "Turn off all reuse"): off, the ranking starts fresh every
-frame. Rung 2's static depth reuse is versioned by the home's edit counter and the caster set, and
-with the switch off draws every caster every frame.
+frame. The small kept maps (rung 2, 2026-12-23) are reused without a version: each is drawn again in turn, a few
+a frame, so none is older than a fraction of a second, and with the switch off all of them are drawn every
+frame.
 
 The GPU-driven casters (2026-11-13, section 10) keep ONE thing across frames: the arena, each plain
 caster's mesh copied into shared buffers, tagged by the serial the renderer gives a mesh on every
@@ -202,14 +204,17 @@ Off.
    own-mesh pool the same way (BUILT 2026-11-14, with the cutouts, the see-through sheets, the
    swaying classes and the middle tier's shadow pool: section 10), and the main scene pass going
    GPU-driven (not built).
-2. **Cached static depth and a larger budget**: per face, the static casters' depth kept and copied in
-   each frame, people drawn on top; versioned, behind the switch. Lets Full shadow 16 to 32 lamps and
-   use 1024 faces. Then PCSS with each lamp type's size (`light_types.ron`, a new `size_m`).
+2. **A small map kept for every near lamp** (built 2026-12-23, section 10): the walls, doors and furniture round
+   each of the 160 nearest lamps (40 on Simplified) in the atlas's second layer, drawn again in turn, so no
+   lamp shines through a wall. The rung was first written as cached depth under the few budgeted lamps, to raise
+   their number to 16 or 32; since the graphics card draws the casters itself (rung 1c), a face costs so little
+   that all lamps can have one, and what was missing was any shadow at all from the ninth lamp on.
+2b. **Softer with distance** (built 2026-12-23, section 10): PCSS with the size each lamp is drawn at.
 3. **Line lights (strips) and area lights**: shadowed from sample points along the strip, then the
-   PCSS penumbra of the strip's length. Until then strips light without shadows, as the Settings
-   words say.
+   PCSS penumbra of the strip's length. Until then a strip of up to 3 m has a small kept map taken from its
+   middle, and a longer one lights without shadows.
 4. **Screen-space contact shadows** for the sun and the strongest lamp.
-5. **The near sun ladder** (sun-cascades.md increment 2): more tiles out to 240 m, culling, blend
+5. **The near sun ladder** (**built 2026-12-23**, sun-cascades.md section 5; first planned as its increment 2): more tiles out to 240 m, culling, blend
    bands. Glass and tent film as partial casters (its increment 4) were built ahead of it on
    2026-11-13, in the atlas's own faces and the near sun tile (section 10).
 6. **Ray-traced shadows** where ray queries exist (wgpu's ray query feature), with the hardware
@@ -221,10 +226,11 @@ Off.
 - **`src/renderer/local_shadows.rs`**: the levels, the light choice (`select_lights`: brightness
   times the shader's own falloff at the eye and at three points ahead of it, 2, 4 and 8 m along the
   view, so the lamp over what you look at outranks a brighter one in the next room; lamps whose
-  reach the view cannot see left out), each light's SHADOW REACH (`shadow_reach`: where its falloff
-  is a twentieth of its value a metre away, 5.2 m for the homestead's 15 m panels, 3.1 m for a 4 m
-  lamp; casters past it are not drawn and the shader fades the shadow out over its last fifth, since
-  the light there is a twentieth of what it is close up), the views (`cube_face_view`, `spot_view`, `view_from_above` for the near sun view
+  reach the view cannot see left out), each light's SHADOW REACH (`shadow_reach`: where its light
+  has dropped to the level's `least_lux`, 2 lux at Full: about 11 m for a street's post lamp, 5.5 m for a
+  ceiling panel, 3.2 m for a table lamp; casters past it are not drawn and the shader fades the shadow
+  out over its last fifth. Until 2026-12-23 it was a twentieth of the light a metre away whatever the
+  lamp, 5.3 m for a post), the views (`cube_face_view`, `spot_view`, `view_from_above` for the near sun view
   and, since 2026-12-22, for a wide one over a ring's deck, 128 m either side at 25 cm a texel, which
   the light in the shade there reads too: ship-generator.md section 9, 3f; each face a little over 90 degrees
   so its filter never leaves it), the Morton packing (`pack_tiles`), the per-view culling, the table
@@ -262,6 +268,11 @@ Off.
   vantages by the rigs.
 
 ### Measured after (2026-11-11, RTX 4070, release build, the rig at 2560 x 1387)
+
+(The two places below stood in the home deleted on 2026-12-18. Since 2026-12-23 `home-lamp-shadows-night`,
+`town-square-night` and `street-lamps-night` stand in for them, and each checks itself: its `off_probe`
+photographs the view again with the atlas off and fails when too little of the picture changes,
+`scripts/lib/off-check.js`.)
 
 Shadow presence, from the rendered pixels (`scripts/shadow-metrics.mjs`: the region the atlas makes
 darker than the same frame with it off, same park, same boot; "before" is main at 3d52baad9 measured
@@ -440,8 +451,8 @@ the Graphics Pipeline with Compute", GDC 2016; the base virtual shadow maps buil
 
 - **The arena** (`renderer/shadow_gpu.rs`, `ArenaBook` and `GpuCasters`): each plain caster's mesh
   (the fast path's casters) copied once, on the GPU, from its own buffers into ONE vertex buffer and
-  ONE index buffer (the terrain arena's range allocator; 1 M vertices and 4 M indices to start,
-  doubling, the old contents copied across). Keyed by the serial the renderer gives a mesh slot on
+  ONE index buffer (the terrain arena's range allocator; 1 M vertices and 4 M indices to start;
+  the one that is full grows by half, its old contents copied across). Keyed by the serial the renderer gives a mesh slot on
   every `add_mesh` and `replace_mesh` (`Renderer::mesh_serials`): a replaced mesh is copied into a
   new range and its old range freed. `Mesh::from_vertices` now makes its buffers `COPY_SRC` so the
   GPU may copy them; a mesh made another way stays on the per-draw loop.
@@ -836,16 +847,88 @@ and for the film blur the far sides and the coverage (two passes of 14 draws eac
 be a second target of the far-side pass). Then a quiet-machine re-measure, which this rung could not
 get.
 
+### Built: a small map kept for every near lamp (2026-12-23, rung 2)
+
+**What was wrong.** Eight lamps had shadows. Every other one lit whatever its reach touched: the kitchen's ceiling
+panel lit the bedroom's floor through the wall, and a shut door kept no light out. Only the floors between storeys
+stopped it (`slab_blocks_light`).
+
+**What is built** (`src/renderer/kept_lamps.rs`, `kept_light_visibility` in `00-bindings-vertex.wgsl`).
+
+- The atlas has a second layer of the same size. A lamp has a slot in it: six faces of 128 texels, three by two. A
+  4096 layer has room for 160 lamps, a 2048 one for 40.
+- The lamps are the nearest, by how far the eye stands outside each one's light, none past 200 m. A lamp keeps its
+  slot until another is 2 m nearer. It is known by its place in the home to the centimetre, so a home that
+  moves in the frame's space (off the ship that space moves with you) keeps its maps; one that turns does not.
+- **Nothing watches for changes.** Each frame draws the 4 maps drawn longest ago again (2 on Simplified) and up to
+  three times as many that are new, nearest first. A door that shuts is in every map after 40 frames at the most,
+  a third of a second at 120 a frame. The plan had been a version bumped by whatever moves; a home has doors, lids,
+  machines, conveyors and plants, and the first one forgotten would have left a shadow standing in the air.
+- **What is in them**: everything opaque and everything with a cut shape that stands still. Bodies are not: at 30
+  pictures a second or fewer their shadow would step. They have shadows from the budgeted lamps. Glass and film are
+  not: they let the light through.
+- **The lookup** works out the face and the depth itself from two rows of the table (the lamp's place and reach; its
+  corner in the atlas), where a view of the sharp maps takes seven, and compares four times. A texel is 8 cm wide
+  5 m off, so the edges are as coarse as that. The place asked about moves out along its surface by the texel, and
+  toward the lamp by at most 2 cm: with more, a wall's own thickness was crossed and a line of light ran along the
+  floor behind it.
+- A lamp that has a sharp map this frame uses that one. Strips up to 3 m have a map from their middle; a longer strip
+  still shines through walls (rung 3).
+- Off on the picture: showcase `kept_lamps` "0".
+
+**Measured** (RTX 4070, 2560 x 1440): 0.7 to 0.95 ms in all, on and off in one running game: on the
+street at midnight, in a room at night and in the kitchen at noon. Drawing the maps again in turn (`gpu.shadow_kept`) is 0.5 to
+0.9 ms of it.
+
+**Tests** (`kept_lamps_tests.rs`): which lamps have maps and in what order they are drawn, with reuse on and off; a
+home that moves and one that turns; lamps in one place; every slot inside the atlas; and on a graphics card a lamp
+with a plate on each of its six sides, drawn into a slot that held something else and asked about 6,000 places
+before, on and behind the plates.
+
+### Built: shadows that soften with distance (2026-12-23, rung 2b)
+
+**What was wrong.** Every edge was about 3 cm of blur wherever it fell. A chair's shadow under a ceiling panel looked
+cut out of paper, and the leaves of a tree 10 m up drew hard lines on the grass.
+
+**What is built** (`shadow_soft` in `00-bindings-vertex.wgsl`; Fernando 2005, "Percentage-Closer Soft Shadows").
+
+- 16 looks round the place find what stands nearer the light. None: lit. Otherwise their mean distance says how wide
+  the lamp's edge is seen past them, and 16 comparisons over a disk that wide say how much light is left.
+- **One number per view.** In a map from a lamp the blur is radius x (1 / blocker - 1 / receiver), and what the map
+  stores is 1 - near / distance, so the blur is a plain multiple of the difference of two stored depths. The Sun's map
+  stores metres, so it is there too. `local_shadows::spread` works the multiple out and the table carries it in a place
+  each kind of view left free.
+- **A surface does not shade itself.** Each place in the wide disk is compared at the depth the surface itself has
+  there. On a flat surface a stored depth changes evenly over the map, so that is one slope a pixel, from the way the
+  surface faces (its own, without the grain of its texture).
+- **How large a lamp is** (`RoomLight::radius_m`): what it is drawn at. A bulb 9 cm, a 60 cm panel 34 cm, a spotlight's
+  or flashlight's lens 2.5 cm, a screen its own size to half a metre; a strip a fifth of its length, for both ways,
+  until rung 3. The Sun is half a degree across: 5 cm of blur 10 m from a leaf.
+- The widest blur is 16 texels either way, or a thirty-second of the tile (16 cm on a floor 2.5 m under a lamp with
+  512 texel faces). With temporal anti-aliasing the disk turns from pixel to pixel and frame to frame, and the frames
+  put together make it smooth; without it the disk stays still and at most 6.4 texels wide.
+- Not in the kept lamps' small maps (their texels are coarser than most of the blur), the wide view over a ring, the
+  sky's views, or the light in the air.
+- Level: `soft` in `data/gui/shadow_levels.json`, on in Full. Off on the picture: showcase `soft_shadows` "0".
+
+**Measured** (RTX 4070, 2560 x 1440): 0.2 ms on the front promenade, 0.4 on the street at midnight,
+0.5 to 1 ms in a room at night. Where Temporal anti-aliasing runs, each of the two steps takes 8 looks turned with the pixel and
+the frame; 16, tried first, cost a room with eight lamps 5 ms and looked the same.
+
+**Tests** (`soft_shadows_tests.rs`), on a graphics card: the edge under a sheet 1 m and 3 cm up against how much of a
+round lamp a place there really sees, for a bulb and a panel; floors that lean up to 56 degrees and stay lit; and
+the shader's numbers against the Rust ones.
+
 ## 11. Questions only the operator can answer
 
 1. **How many lamps should Full shadow?** Rung 1 shadows the 8 that matter most where you look
    (Simplified 4). The homestead's halls are lit by dozens of overlapping panels (40 lamps reach the
    ground hall's view), so a person under them casts many faint shadows rather than one dark one,
-   which is what a real room lit that way looks like. Recommendation: keep 8 until rung 2's cached
-   walls and furniture make 16 to 32 affordable, then raise Full and keep Simplified at 4.
-2. **Strips (line lights) light without shadows until rung 3.** A shadow from a strip's midpoint
-   would be wrong for a long strip and thrown away later. Recommendation: wait for rung 3's sampled
-   strips rather than ship a midpoint stopgap.
+   which is what a real room lit that way looks like. Since rung 2 (2026-12-23) the lamps past the 8 have small
+   maps of what stands still, so the number only decides how many lamps shade people. Recommendation: keep 8.
+2. **Long strips (line lights) light without shadows until rung 3.** A shadow from a strip's midpoint
+   would be wrong for a long strip; one of up to 3 m has its small map from there (rung 2). Recommendation: rung
+   3's sampled strips for the rest.
 3. **The default.** Full on every machine (the "max-graphics default" the other lighting controls
    use), Off in low impact. Recommendation: keep Full as the default; the Settings line warns where
    the 64 MB passes an eighth of a card's own memory.

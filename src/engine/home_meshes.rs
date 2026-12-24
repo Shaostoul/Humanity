@@ -213,9 +213,11 @@ fn park_slot(r: &mut crate::renderer::Renderer, (mi, _): Slot) {
 
 /// Fill `slot` with a mesh of `verts`/`indices` drawn in `look`.
 fn fill_slot(r: &mut crate::renderer::Renderer, (mi, ma): Slot, verts: &[humanity_core::vertex::Vertex], indices: &[u32], look: Look) {
-    let mesh = Mesh::from_vertices(&r.device, verts, indices);
-    r.replace_mesh(mi, mesh);
     let (rgba, metallic, roughness, ty, emissive) = look;
+    // Glass is drawn see-through, so it is built in panes (renderer/see_through.rs).
+    let build = if rgba[3] < 0.999 { Mesh::see_through } else { Mesh::from_vertices };
+    let mesh = build(&r.device, verts, indices);
+    r.replace_mesh(mi, mesh);
     // The slot may have held a finished wall (`fill_group`), whose pattern the update keeps.
     r.update_material_params2(ma, [0.0; 4]);
     r.update_material_full(ma, rgba, metallic, roughness, ty, emissive);
@@ -226,6 +228,9 @@ fn fill_group(r: &mut crate::renderer::Renderer, slot: Slot, g: &humanity_ship::
     let l = g.look;
     fill_slot(r, slot, &g.verts, &g.indices, (l.rgba, l.metallic, l.roughness, l.material_type, 0.0));
     r.update_material_params2(slot.1, l.params2);
+    if l.material_type == humanity_ship::ship_looks::MATERIAL_TYPE {
+        r.set_relief(slot.1, l.relief);
+    }
 }
 
 /// A combined family's one slot (`slots` holds it, or nothing when the family is empty), filled.
@@ -497,6 +502,11 @@ impl RebuildParts {
     }
 }
 
+/// How brightly an energy door's field glows, as a share of a lit lamp panel (`light::GLOW_UNITS`):
+/// 80 nits, plain to see in a lamp-lit room and faint in daylight. frame_world_passes.rs lights the
+/// doorway by what a door of it gives.
+const ENERGY_GLOW: f32 = 0.04;
+
 /// The crude one-per-room fill light (`home_lights`' `auto`): a warm point near each room's
 /// ceiling, sized by the room. Each room is its (centre, dimensions). The ceiling is the room's
 /// own (ship homes increment 7, `ceiling_over`): under a floor slab the light hangs under the
@@ -511,8 +521,9 @@ pub(crate) fn auto_room_lights(
             let ceiling = ship.map_or(top, |s| ceiling_over(s, center, top));
             let light_pos = Vec3::new(center.x, ceiling - 0.1, center.z);
             let room_size = dims.x.max(dims.z);
-            let intensity = (room_size * 0.5).clamp(2.0, 15.0);
-            crate::renderer::light::RoomLight::point(light_pos, [1.0, 0.95, 0.85], intensity, room_size * 1.5)
+            // 100 lumens a square metre: a room lit to live in.
+            let lumens = (dims.x * dims.z * 100.0).clamp(600.0, 12_000.0);
+            crate::renderer::light::RoomLight::lamp(light_pos, [1.0, 0.95, 0.85], lumens, room_size * 1.5)
         })
         .collect()
 }
@@ -1088,7 +1099,7 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
                     model_path = Some(m);
                     // Each instance owns its meshes (above), so each one counts.
                     let mut made = |state: &EngineState, part: &ReadPart| {
-                        let mesh = part_mesh(&gpu_ref!(state).renderer.device, &cpu, &part.indices);
+                        let mesh = part_mesh(&gpu_ref!(state).renderer.device, &cpu, part);
                         model_mesh_bytes += mesh.vertex_buffer.size() + mesh.index_buffer.size();
                         mesh
                     };
@@ -2575,7 +2586,9 @@ pub(crate) fn push_grow_enclosures(state: &mut EngineState, opaque: &mut Vec<Ren
                 if !entry.drawn[k] {
                     continue;
                 }
-                let mesh = Mesh::from_vertices(&gpu!(state).renderer.device, &v, &ix);
+                // The film and its seams are see-through; the fittings are not.
+                let build = if k < 2 { Mesh::see_through } else { Mesh::from_vertices };
+                let mesh = build(&gpu!(state).renderer.device, &v, &ix);
                 match entry.slots[k] {
                     Some(slot) => gpu!(state).renderer.replace_mesh(slot, mesh),
                     None => entry.slots[k] = Some(gpu!(state).renderer.add_mesh(mesh)),
@@ -3058,7 +3071,7 @@ pub(crate) fn rebuild_connection_objects(state: &mut EngineState) {
         for k in 0..16u32 {
             let h = k as f32 / 16.0;
             let (r, g, b) = hsv_to_rgb(h, 0.85, 1.0);
-            let m = gpu!(state).renderer.add_material_full([r, g, b, 1.0], 0.0, 0.55, 0.0, 1.4);
+            let m = gpu!(state).renderer.add_material_full([r, g, b, 1.0], 0.0, 0.55, 0.0, crate::renderer::light::mark(1.4));
             state.flow_rgb_mats.push(m);
         }
     }
@@ -3467,7 +3480,7 @@ pub(crate) fn placed_room_lights(lights: &[humanity_ship::home_structure::Placed
         let c = l.color.unwrap_or(t.color);
         let pos = Vec3::new(l.pos.0, l.pos.1, l.pos.2) + o;
         let color = [c.0, c.1, c.2];
-        let intensity = l.intensity.unwrap_or(t.intensity);
+        let intensity = t.intensity(l.lumens.unwrap_or(t.lumens), color);
         let range = l.range.unwrap_or(t.range);
         Some(match t.kind {
             LightKind::Spot => {
@@ -3576,7 +3589,7 @@ pub(crate) fn render_door_panels(
         Some(m) => m,
         None => {
             // theme-exempt: glowing green energy field.
-            let m = gpu!(state).renderer.add_material_full([0.20, 1.0, 0.40, 0.42], 0.0, 0.3, 1.0, 1.4);
+            let m = gpu!(state).renderer.add_material_full([0.20, 1.0, 0.40, 0.42], 0.0, 0.3, 1.0, ENERGY_GLOW);
             state.door_energy_open_mat = Some(m);
             m
         }
@@ -3585,7 +3598,7 @@ pub(crate) fn render_door_panels(
         Some(m) => m,
         None => {
             // theme-exempt: glowing red energy field (locked).
-            let m = gpu!(state).renderer.add_material_full([1.0, 0.18, 0.20, 0.50], 0.0, 0.3, 1.0, 1.4);
+            let m = gpu!(state).renderer.add_material_full([1.0, 0.18, 0.20, 0.50], 0.0, 0.3, 1.0, ENERGY_GLOW);
             state.door_energy_locked_mat = Some(m);
             m
         }
@@ -3594,7 +3607,7 @@ pub(crate) fn render_door_panels(
         Some(m) => m,
         None => {
             // theme-exempt: metallic gray nanowall, semi-transparent.
-            let m = gpu!(state).renderer.add_material_full([0.62, 0.64, 0.70, 0.60], 0.85, 0.15, 1.0, 0.15);
+            let m = gpu!(state).renderer.add_material_full([0.62, 0.64, 0.70, 0.60], 0.85, 0.15, 1.0, 0.008);
             state.door_nanowall_mat = Some(m);
             m
         }
@@ -3604,7 +3617,7 @@ pub(crate) fn render_door_panels(
     state.door_anim_time += dt.max(0.0);
     let shimmer = 0.5 + 0.5 * (state.door_anim_time * 1.6).sin();
     let g = 0.58 + 0.10 * shimmer;
-    gpu!(state).renderer.update_material_full(nanowall_mat, [g * 0.94, g, g * 1.06, 0.60], 0.85, 0.10 + 0.08 * shimmer, 1.0, 0.08 + 0.16 * shimmer);
+    gpu!(state).renderer.update_material_full(nanowall_mat, [g * 0.94, g, g * 1.06, 0.60], 0.85, 0.10 + 0.08 * shimmer, 1.0, 0.004 + 0.008 * shimmer);
     // v0.547: per-door open distance. The interaction ring shows it in build mode / dev overlay.
     // The ring is a constant-width LINE circle now (v0.568), so there is no polygon-ring mesh.
     let show_widgets = state.gui_state.build.construction_active || state.gui_state.build.construction_dev_overlay;

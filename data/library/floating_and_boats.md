@@ -831,7 +831,7 @@ where each piece lives now.*
 - Standing on and diving under the sea surface, the swim speed (2.5
   metres a second with fly mode off, the walking speed of 5 with it on),
   and the wave-height function (`src/lib.rs`, `crates/humanity-systems/src/surface_move.rs`,
-  `crates/humanity-terrain/src/ocean_waves.rs`, `crates/humanity-terrain/src/ocean_fft.rs`); the Cheats
+  `crates/humanity-terrain/src/ocean_waves.rs`, `crates/humanity-terrain/src/sea_waves.rs`); the Cheats
   page's Travel and "Land on the surface" buttons turning fly mode on, F9 and
   the Fly mode box turning it off (`src/lib.rs`,
   `src/gui/pages/cheats.rs`), and the HUD's movement line reading FLY

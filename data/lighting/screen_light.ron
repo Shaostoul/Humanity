@@ -1,0 +1,11 @@
+// THE LIGHT OF SCREENS (2026-12-23, src/renderer/screen_light.rs, docs/design/lighting.md "The light of screens"): a
+// wall screen, a television or a control panel lights the room with the colours of what it shows. Save the file and
+// the game reads it again.
+(
+    // How many screens light things at once: the nearest ones.
+    screens: 8,
+    // How far away a screen may be to be one of them, metres.
+    within_m: 25.0,
+    // How far a screen's light goes, metres.
+    reach_m: 8.0,
+)

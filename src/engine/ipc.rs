@@ -503,9 +503,10 @@ pub(crate) fn poll_screenshot_request(
             // frame, whose shapes are scanned for it (the hold below).
             let asks_find = find.is_some();
             crate::engine::capture_find::ask(find);
-            let waits = matches!(s, ScreenshotSize::Window) && capture_waits_for_taa(gpu!(state).renderer.taa_on(), humanity_core::reuse::enabled());
+            let waits = matches!(s, ScreenshotSize::Window) && capture_waits(state);
             if waits {
                 gpu!(state).renderer.taa_reset();
+                gpu!(state).renderer.eyes.cut();
             }
             if waits || asks_find {
                 hold(s, std::time::Instant::now());
@@ -514,10 +515,7 @@ pub(crate) fn poll_screenshot_request(
             (s, std::time::Instant::now())
         }
     };
-    if matches!(size, ScreenshotSize::Window)
-        && capture_waits_for_taa(gpu!(state).renderer.taa_on(), humanity_core::reuse::enabled())
-        && capture_still_waits(gpu!(state).renderer.taa_settled(), since.elapsed())
-    {
+    if matches!(size, ScreenshotSize::Window) && capture_still_waits(capture_settled(state), since.elapsed()) {
         hold(size, since);
         return;
     }
@@ -541,6 +539,20 @@ pub(crate) fn poll_screenshot_request(
 /// HUMANITY_NO_REUSE=1 (BUG-300, found by the reuse switch's part B sweep, 2026-11-14).
 pub(crate) fn capture_waits_for_taa(taa_on: bool, reuse: bool) -> bool {
     taa_on && reuse
+}
+
+/// Does a window capture wait at all? For temporal anti-aliasing's history, and for the eye to have
+/// got used to the view (renderer/exposure.rs): only a view of the world has either.
+fn capture_waits(state: &EngineState) -> bool {
+    let Some(r) = state.gpu.as_ref().map(|g| &g.renderer) else { return false };
+    r.eyes.seeing() || capture_waits_for_taa(r.taa_on(), humanity_core::reuse::enabled())
+}
+
+/// Whether what [`capture_waits`] waits for has come.
+fn capture_settled(state: &EngineState) -> bool {
+    let Some(r) = state.gpu.as_ref().map(|g| &g.renderer) else { return true };
+    let taa = r.taa_settled() || !capture_waits_for_taa(r.taa_on(), humanity_core::reuse::enabled());
+    taa && (r.eyes.settled() || !r.eyes.seeing())
 }
 
 /// The longest a window capture waits for the history to settle: a camera that never stops jumping
@@ -1968,7 +1980,8 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         log::info!("Showcase: local_shadows -> {:?} (None = Settings > Graphics)", gpu!(state).renderer.local_shadows.pin);
     }
     // TEMPORAL ANTI-ALIASING'S PINS (2026-11-13, renderer/taa.rs): {"taa":"off"} (or "0") draws without
-    // it, the red twin (the picture must equal the pre-TAA one), {"taa":"temporal"} pins it on, "auto"
+    // it, the red twin (the picture must equal the pre-TAA one), {"taa":"temporal"} pins it on, {"taa":"edges"}
+    // Edges only, "auto"
     // or "1" hands it back to Settings > Graphics. {"taa_view":"1"} shows the motion target, "2" the
     // history's weight, "3" the responsive mask, "0" the picture (the Dev page's Image card).
     // {"taa_reset":"1"} throws the history away once.
@@ -1978,7 +1991,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             "0" => Some("off".to_string()),
             id if crate::renderer::taa::is_mode(id) => Some(id.to_string()),
             other => {
-                log::warn!("Showcase: taa wants \"off\", \"temporal\", \"0\", \"1\" or \"auto\", not {other:?}");
+                log::warn!("Showcase: taa wants \"off\", \"edges\", \"temporal\", \"0\", \"1\" or \"auto\", not {other:?}");
                 gpu!(state).renderer.taa.pin.clone()
             }
         };
@@ -2160,6 +2173,24 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.local_shadows.cull_off = t == "0";
         log::info!("Showcase: shadow_cull -> {}", !gpu!(state).renderer.local_shadows.cull_off);
     }
+    // {"sun_steps":"0"}: the Sun's shadows of people and furniture end 16 m from you, as before 2026-12-23
+    // (renderer/sun_steps.rs, the red twin); "1" or "auto" puts the further steps back.
+    if let Some(t) = grab("sun_steps") {
+        gpu!(state).renderer.local_shadows.steps_off = t.trim() == "0";
+        log::info!("Showcase: sun_steps -> {t}");
+    }
+    // {"soft_shadows":"0"}: a shadow is as sharp far from a thing as beside it, as before 2026-12-23 (the red twin);
+    // "1" or "auto" lets each blur by how large its lamp is.
+    if let Some(t) = grab("soft_shadows") {
+        gpu!(state).renderer.local_shadows.soft_off = t.trim() == "0";
+        log::info!("Showcase: soft_shadows -> {t}");
+    }
+    // {"kept_lamps":"0"}: only the few lamps that matter most have shadows and every other one shines through the
+    // walls, as before 2026-12-23 (renderer/kept_lamps.rs, the red twin); "1" or "auto" puts the kept maps back.
+    if let Some(t) = grab("kept_lamps") {
+        gpu!(state).renderer.local_shadows.kept.off = t == "0";
+        log::info!("Showcase: kept_lamps -> {t}");
+    }
     // {"ring_env":"0"}: the shade on a ring's deck has the old fixed floor and the sunline's shadows end
     // 16 m away, as before 2026-12-22 (renderer/ring_shade.rs, the red twin); "flat" gives the light one
     // figure for how open the deck is and draws no wide view, as Simplified does; "1" or "auto" is whole.
@@ -2180,6 +2211,23 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.copies.off = t == "0";
         log::info!("Showcase: standing_homes -> {t}");
     }
+    // {"open_sky":"0"}: on a planet every place is lit by the whole sky, indoors too, as before 2026-12-22
+    // (renderer/open_sky.rs, the red twin); "1" draws its views whatever Settings says; "auto" hands back.
+    if let Some(t) = grab("open_sky") {
+        gpu!(state).renderer.open_sky_pin = match t.as_str() {
+            "auto" => None,
+            v => Some(v != "0"),
+        };
+        log::info!("Showcase: open_sky -> {t}");
+    }
+    // {"ground":"1,0.6,0,0.5"}: how wet the ground is, how full its hollows, the snow on it in metres and how
+    // hard it rains, whatever the weather (engine/frame_ground_cover.rs); "0" dry, "auto" hands back.
+    if let Some(t) = grab("ground") {
+        let v: Vec<f32> = t.split(',').filter_map(|s| s.trim().parse().ok()).filter(|v: &f32| v.is_finite()).collect();
+        let at = |i: usize| v.get(i).copied().unwrap_or(0.0).clamp(0.0, 1.0);
+        state.ground_now.pin = (t != "auto").then(|| [at(0), at(1), at(2), at(3)]);
+        log::info!("Showcase: ground -> {:?}", state.ground_now.pin);
+    }
     if let Some(t) = grab("atlas_code") {
         gpu!(state).renderer.local_shadows.keep_code = t == "1";
         log::info!("Showcase: atlas_code -> {}", if gpu!(state).renderer.local_shadows.keep_code { "kept at Off" } else { "follows the level" });
@@ -2188,6 +2236,122 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // test, which rung 1 skips because inside a room's own box it is an
     // identity; "0" restores the default. For measuring what the test costs,
     // and for seeing that it changes nothing until rung 2 traces contents.
+    // {"windows_light":"0"} makes every room's walls whole, "1" lets daylight and the next room's
+    // light in by the windows and doorways (renderer/room_openings.rs): what they add and cost.
+    // {"held_light":"1"} turns on the light you carry, "0" off (engine/held_light.rs).
+    // {"air":"off"}: no light in the air, a level's id pins it, "auto" is Settings; {"smoke":"1"}: a
+    // fire's smoke 4 m ahead of the eye (engine/air.rs).
+    if let Some(t) = grab("air") {
+        state.air.pin = (t != "auto").then(|| t.clone());
+        log::info!("Showcase: air -> {t}");
+    }
+    if let Some(t) = grab("smoke") {
+        crate::engine::air::show_smoke(state, t == "1");
+        log::info!("Showcase: smoke -> {t}");
+    }
+    // {"surface_finishes":"0"}: skin, cloth and paint drawn as colour and gloss alone, "1" with their finishes, "auto"
+    // is Settings (renderer/surface_finishes.rs).
+    if let Some(t) = grab("surface_finishes") {
+        gpu!(state).renderer.surface_finishes.pin = match t.as_str() {
+            "0" => Some(false),
+            "1" => Some(true),
+            _ => None,
+        };
+        log::info!("Showcase: surface_finishes -> {t}");
+    }
+    // {"see_through":"listed"}: glass and film drawn in the order they were listed, the red twin of farthest
+    // first (renderer/see_through.rs); "auto" is farthest first.
+    if let Some(t) = grab("see_through") {
+        gpu!(state).renderer.see_through_listed = t == "listed";
+        log::info!("Showcase: see_through -> {t}");
+    }
+    // {"hdr_display":"1000:200"}: the picture made for a display that shows 1,000 nits and a white of 200, whatever
+    // the display is; "auto" is Settings and what Windows says (renderer/hdr_display.rs).
+    if let Some(t) = grab("hdr_display") {
+        let pin = crate::renderer::scene_target::hdr_display::Aim::parse(&t);
+        gpu!(state).renderer.set_hdr_pin(pin);
+        log::info!("Showcase: hdr_display -> {t} ({pin:?})");
+    }
+    // {"render_scale":"performance"}: a level's id pins it, "auto" is Settings (renderer/render_scale.rs).
+    if let Some(t) = grab("render_scale") {
+        gpu!(state).renderer.taa.scale.pin = (t != "auto").then(|| t.clone());
+        log::info!("Showcase: render_scale -> {t}");
+    }
+    // {"picture_look":"warm"}: a look's id pins it, "natural" is the picture as it is, "auto" is Settings
+    // (renderer/picture_look.rs).
+    if let Some(t) = grab("picture_look") {
+        gpu!(state).renderer.picture_look.pin = (t != "auto").then(|| t.clone());
+        log::info!("Showcase: picture_look -> {t}");
+    }
+    // {"depth_of_field":"always"}, {"motion_blur":"all"}: a choice's id pins it, "auto" is Settings
+    // (renderer/camera_blur.rs).
+    if let Some(t) = grab("depth_of_field") {
+        gpu!(state).renderer.camera_blur.focus_pin = (t != "auto").then(|| t.clone());
+        log::info!("Showcase: depth_of_field -> {t}");
+    }
+    if let Some(t) = grab("motion_blur") {
+        gpu!(state).renderer.camera_blur.motion_pin = (t != "auto").then(|| t.clone());
+        log::info!("Showcase: motion_blur -> {t}");
+    }
+    // {"lightning":"hold bolt 1500 20"}: one flash there, held (engine/lightning.rs `Pin`); "off" none, "auto" the storm's.
+    if let Some(t) = grab("lightning") {
+        let pin = crate::engine::lightning::Pin::parse(&t);
+        state.lightning.ask(pin);
+        log::info!("Showcase: lightning -> {pin:?}");
+    }
+    // {"real_waves":"1"}: the sea a wind raises, "0" the simple one, "auto" is Settings (engine/sea.rs).
+    if let Some(t) = grab("real_waves") {
+        gpu!(state).renderer.sea_water.pin = match t.as_str() {
+            "0" => Some(false),
+            "1" => Some(true),
+            _ => None,
+        };
+        log::info!("Showcase: real_waves -> {t}");
+    }
+    // {"sea_gaps":"1"}: the calm layer under the waves in magenta, so that any gap in the sea shows; "0" is off.
+    if let Some(t) = grab("sea_gaps") {
+        gpu!(state).renderer.sea_gaps = t == "1";
+        log::info!("Showcase: sea_gaps -> {t}");
+    }
+    // {"clear_water":"off"}: a level's id pins it, "auto" is Settings (renderer/clear_water.rs).
+    if let Some(t) = grab("clear_water") {
+        gpu!(state).renderer.clear_water.pin = (t != "auto").then(|| t.clone());
+        log::info!("Showcase: clear_water -> {t}");
+    }
+    // {"surface_relief":"off"}: a level's id pins it, "auto" is Settings (renderer/surface_relief.rs).
+    if let Some(t) = grab("surface_relief") {
+        gpu!(state).renderer.surface_relief.pin = (t != "auto").then(|| t.clone());
+        log::info!("Showcase: surface_relief -> {t}");
+    }
+    // {"room_things":"0"}: the bounced light sees bare rooms, as before 2026-12-23 (the red twin); "1" or "auto" puts
+    // furniture and people back in it (renderer/room_blocks.rs).
+    if let Some(t) = grab("room_things") {
+        gpu!(state).renderer.room_gi.blocks.off = t.trim() == "0";
+        log::info!("Showcase: room_things -> {t}");
+    }
+    // {"screen_light":"0"}: screens light nothing, "1" they do, "auto" is Settings (renderer/screen_light.rs).
+    if let Some(t) = grab("screen_light") {
+        gpu!(state).renderer.screen_light.pin = match t.trim() { "0" => Some(false), "1" => Some(true), _ => None };
+        log::info!("Showcase: screen_light -> {t}");
+    }
+    // {"near_shade":"off"}: a level's id pins it, "auto" is Settings (renderer/near_shade.rs).
+    if let Some(t) = grab("near_shade") {
+        gpu!(state).renderer.near_shade.pin = (t != "auto").then(|| t.clone());
+        log::info!("Showcase: near_shade -> {t}");
+    }
+    // {"marks":"off"}: no marks on surfaces, a level's id pins it, "auto" is Settings (engine/marks.rs).
+    if let Some(t) = grab("marks") {
+        state.marks.pin = (t != "auto").then(|| t.clone());
+        log::info!("Showcase: marks -> {t}");
+    }
+    if let Some(t) = grab("held_light") {
+        state.carried_light.on = t.trim() == "1";
+        log::info!("Showcase: held_light -> {}", state.carried_light.on);
+    }
+    if let Some(t) = grab("windows_light") {
+        gpu!(state).renderer.room_gi.openings_off = t.trim() == "0";
+        log::info!("Showcase: windows_light off -> {}", gpu!(state).renderer.room_gi.openings_off);
+    }
     if let Some(t) = grab("room_gi_vis") {
         gpu!(state).renderer.room_gi.force_visibility = t == "1";
         log::info!("Showcase: room_gi_vis -> {}", gpu!(state).renderer.room_gi.force_visibility);
@@ -2345,6 +2509,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("cloud_light") {
         state.gui_state.world_dev.cloud_dev_light = t == "1";
     }
+    // {"cloud_shade":"0"}: clouds leave the light under them as it is (the red twin,
+    // renderer/cloud_shade.rs); "1" = they shade it.
+    if let Some(t) = grab("cloud_shade") {
+        gpu!(state).renderer.cloud_shade = t.trim() != "0";
+        log::info!("Showcase: cloud_shade -> {}", gpu!(state).renderer.cloud_shade);
+    }
     // {"cloud_profile":"0|1|hard|ref|L0".."L5"}: performance plan increment
     // 4, the far rung (the planet-fixed cloud PROFILE read beyond the
     // footprint band). "0" = the point-sampled field, bit-identical (the
@@ -2446,6 +2616,36 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: godrays -> {:?} (None: Settings, and off above the air)", gpu!(state).renderer.godrays_pin);
     }
+    // {"bloom":"0"}: no glow round bright lights (the red twin, renderer/bloom.rs); a number to 2
+    // holds that strength; "auto" hands it back to Settings > Graphics > Glow around bright lights.
+    if let Some(t) = grab("bloom") {
+        gpu!(state).renderer.bloom.pin = t.trim().parse::<f32>().ok();
+        log::info!("Showcase: bloom -> {:?} (None: Settings)", gpu!(state).renderer.bloom.pin);
+    }
+    // {"exposure":"1"}: every view's light is multiplied by that, whatever it shows (1 is a noon
+    // scene as it is, the red twin of eyes that adapt, renderer/exposure.rs); "auto" lets go.
+    if let Some(t) = grab("exposure") {
+        gpu!(state).renderer.eyes.pin = t.trim().parse::<f32>().ok().filter(|x| x.is_finite() && *x > 0.0);
+        log::info!("Showcase: exposure -> {:?} (None: what the view asks for)", gpu!(state).renderer.eyes.pin);
+    }
+    // {"eye_white":"0"}: every light keeps its full colour, "1": eyes get used to it (renderer/eye_white.rs),
+    // whatever Settings says; "auto" hands it back.
+    if let Some(t) = grab("eye_white") {
+        gpu!(state).renderer.eyes.white_pin = match t.trim() { "0" => Some(false), "1" => Some(true), _ => None };
+        log::info!("Showcase: eye_white -> {:?} (None: what Settings says)", gpu!(state).renderer.eyes.white_pin);
+    }
+    // {"eye_own":"0"}: a thing much brighter than the rest is shown as a camera does, "1": the eye closes down on it by itself
+    // (renderer/eye_own.rs), which is what "auto" does.
+    if let Some(t) = grab("eye_own") {
+        gpu!(state).renderer.eyes.own_pin = match t.trim() { "0" => Some(false), "1" => Some(true), _ => None };
+        log::info!("Showcase: eye_own -> {:?} (None: on)", gpu!(state).renderer.eyes.own_pin);
+    }
+    // {"night_sight":"0"}: colours stay however dark it is, "1": they fade (renderer/eye_night.rs), whatever
+    // Settings says; "auto" hands it back.
+    if let Some(t) = grab("night_sight") {
+        gpu!(state).renderer.eyes.night_pin = match t.trim() { "0" => Some(false), "1" => Some(true), _ => None };
+        log::info!("Showcase: night_sight -> {:?} (None: what Settings says)", gpu!(state).renderer.eyes.night_pin);
+    }
     if let Some(t) = grab("present_dither") {
         let t = t.trim();
         let on = t != "0";
@@ -2509,9 +2709,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.debug_test_light_count = n.min(2048);
         log::info!("Test lights: {} (camera-pinned)", state.debug_test_light_count);
     }
-    if let Some(iv) = grab("lights_intensity").and_then(|v| v.parse::<f32>().ok()) {
-        state.debug_test_light_intensity = iv.clamp(0.1, 200.0);
-        log::info!("Test light intensity: {}", state.debug_test_light_intensity);
+    if let Some(lm) = grab("lights_lumens").and_then(|v| v.parse::<f32>().ok()) {
+        state.debug_test_light_lumens = lm.clamp(1.0, 100_000.0);
+        log::info!("Test lights: {} lumens each", state.debug_test_light_lumens);
     }
     // {"look":"cartoon"}, {"look":""}: Settings > Graphics > Look (data/looks.ron); {"outlines":"0"}.
     if let Some(look) = grab("look") {
@@ -2834,7 +3034,7 @@ pub(crate) fn execute_screenshot_capture(
     // Whether a window capture's picture is of a settled history (the wait in `poll_screenshot_request`):
     // false when that wait ran out, or for a Testing page button pressed mid-motion.
     let settled = matches!(size, ScreenshotSize::Window)
-        .then(|| gpu!(state).renderer.taa_settled() || !capture_waits_for_taa(gpu!(state).renderer.taa_on(), humanity_core::reuse::enabled()));
+        .then(|| capture_settled(state));
     // Ok(None) = window capture (size implicit); Ok(Some((w,h))) = hi-res
     // capture at the ACTUAL rendered size (post-clamp), reported in done.json.
     let result: Result<Option<(u32, u32)>, String> = match size {
@@ -2896,19 +3096,30 @@ pub(crate) fn execute_screenshot_capture(
     // Reference-march scene dump (environment program increment 10): write
     // everything renderer::cloud_reference needs to re-march the EXACT
     // captured scene on the CPU - the cloud shell state stashed at the
-    // material fill site, plus camera pose/fov, the world sun, the aerial
-    // sky hue the two-tone ambient reads, and the cloud clock. One file per
+    // material fill site, plus camera pose/fov, the world sun, the sky's
+    // hue the two-tone ambient reads, and the cloud clock. One file per
     // capture beside the done file; consumers pair it with the PNG.
     if let Some(shell) = state.cloud_ref_frame.as_ref() {
         let (sun_dir, sun_col, sun_int) = gpu!(state).renderer.cloud_ref_sun();
         let cam = &state.camera;
         let cam_p = cam.effective_position();
         let gpu = gpu!(state);
+        // The sky's light over the camera, worked out by the CPU twin of what the shader reads.
+        let sky_hue = crate::renderer::clouds::cloud_sky_hue(gpu.renderer.sky_view_uniform.map_or([0.0; 3], |u| {
+            let air = u.air_params();
+            let ms = air.multiple_scattering();
+            let sky = air.sky_light(u.geom[0], u.geom[1], &ms).on_level();
+            let moon = gpu.renderer.leading_moon().map_or([0.0; 3], |m| {
+                let lit = air.sky_light(u.geom[0], m.mu, &ms).on_level();
+                std::array::from_fn(|c| lit[c] / crate::renderer::atmo_luts::SUN_UNITS * m.above[c])
+            });
+            std::array::from_fn(|c| sky[c] + moon[c])
+        }));
         let dump = format!(
             concat!(
                 "{{\"shell\":{},\"clock\":{},",
                 "\"sun_dir\":[{},{},{}],\"sun_color\":[{},{},{}],",
-                "\"sun_intensity\":{},\"aerial_sky\":[{},{},{}],",
+                "\"sun_intensity\":{},\"sky_hue\":[{},{},{}],",
                 "\"cam_pos\":[{},{},{}],",
                 "\"cam_fwd\":[{},{},{}],\"cam_right\":[{},{},{}],",
                 "\"fov_deg\":{},\"aspect\":{},",
@@ -2919,9 +3130,7 @@ pub(crate) fn execute_screenshot_capture(
             sun_dir[0], sun_dir[1], sun_dir[2],
             sun_col[0], sun_col[1], sun_col[2],
             sun_int,
-            gpu.renderer.aerial_sky[0],
-            gpu.renderer.aerial_sky[1],
-            gpu.renderer.aerial_sky[2],
+            sky_hue[0], sky_hue[1], sky_hue[2],
             cam_p.x, cam_p.y, cam_p.z,
             // BASIS VECTORS, not yaw/pitch: the camera has two bases
             // (world + surface tangent) and the dump must be
@@ -3007,12 +3216,12 @@ pub(crate) fn capture_hires_screenshot(
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ViewPasses {
     /// Every pass the live frame draws, in the live order: sky, planet and
-    /// clouds, celestial lines, god rays, SSAO, scene, transparent, overlay,
-    /// ring lines. The hi-res screenshot: what the player sees, at any size.
+    /// clouds, celestial lines, god rays, scene, near shade, transparent, the air,
+    /// overlay, ring lines. The hi-res screenshot: what the player sees, at any size.
     Everything,
     /// The sky and the scene objects only: stars, then the opaque,
     /// transparent and overlay lists and the ring lines. No planet/cloud
-    /// pass, no celestial lines, no god rays, no SSAO. This is what a CAMERA
+    /// pass, no celestial lines, no god rays, no near shade. This is what a CAMERA
     /// SCREEN renders (in-world screens, rung 3), for two reasons that are
     /// both about the cloud pass, not the camera: (1) the cloud renderer
     /// keeps per-frame temporal history (screen-space reprojection, a
@@ -3108,7 +3317,12 @@ pub(crate) fn star_fades(state: &EngineState) -> crate::renderer::sky_frame::Sky
                 d.radius,
                 state.sun_world_pos - state.ship_world_pos,
             );
-            crate::renderer::sky_frame::twilight_fades(sun_up.clamp(-1.0, 1.0).asin().to_degrees(), alt)
+            // A moonlit sky hides the faint ones as a twilight does.
+            let moonlit = state.gpu.as_ref().and_then(|g| g.renderer.world()).and_then(|r| r.leading_moon()).map_or(f64::NEG_INFINITY, |m| {
+                let lux = crate::renderer::light::luminance(m.above) * crate::renderer::exposure::curve::LUX_PER_UNIT * m.mu.max(0.0);
+                crate::renderer::sky_frame::moonlit_as_twilight_deg(lux)
+            });
+            crate::renderer::sky_frame::twilight_fades(sun_up.clamp(-1.0, 1.0).asin().to_degrees().max(moonlit), alt)
         })
         .unwrap_or(crate::renderer::sky_frame::SkyFades::FULL)
 }
@@ -3277,7 +3491,7 @@ pub(crate) fn render_view_onto_kept(
         let _cost = humanity_core::frame_costs::stage(sky_cpu);
         let stars = passes != ViewPasses::Plan; // a plan tile clears to black, no sky
         if let Some(ref star_r) = state.star_renderer.as_ref().filter(|_| stars) {
-            star_r.update_camera(&gpu_ref!(state).renderer.queue, camera, sky_rotation(state), fades);
+            star_r.update_camera(&gpu_ref!(state).renderer.queue, camera, sky_rotation(state), fades, h);
         }
         let mut encoder = gpu!(state).renderer.device.create_command_encoder(
             &wgpu::CommandEncoderDescriptor { label: Some("View Star Encoder") },
@@ -3290,7 +3504,8 @@ pub(crate) fn render_view_onto_kept(
                     view: target, depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                        // Alpha 0 is empty sky (exposure_meter.wgsl).
+                        load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
                         store: wgpu::StoreOp::Store,
                     },
                 })],
@@ -3311,7 +3526,7 @@ pub(crate) fn render_view_onto_kept(
         // sun direction is the live path's, from one function (BUG-210:
         // in the render frame, the hull's axes aboard).
         let sun_dir_f = celestial_sun_dir(state);
-        let (cloud_ground, ground_at, ocean_at) = (cloud_ground_params(state), ground_anchor(state), ocean_anchor256(state));
+        let (cloud_ground, ground_at) = (cloud_ground_params(state), ground_anchor(state));
         gpu!(state).renderer.render_celestial_onto(
             camera,
             lists.celestial,
@@ -3329,7 +3544,6 @@ pub(crate) fn render_view_onto_kept(
                 .unwrap_or_else(|| state.start_time.elapsed().as_secs_f32()),
             cloud_ground,
             ground_at,
-            ocean_at,
             target,
         );
         // How much of the Sun this view can see, for its glare (same slot as
@@ -3340,11 +3554,18 @@ pub(crate) fn render_view_onto_kept(
         // screenshots show exactly what the player sees.
         let godray = godray_scale(state);
         gpu!(state).renderer.render_godrays_onto(camera, sun_dir_f, target, godray);
-        gpu!(state).renderer.render_ssao_onto(camera, target);
+        gpu!(state).renderer.read_ground_distance(camera, state.gui_state.world.surface_altitude_m.is_some_and(|m| m < 2_000.0));
     }
     if !sky_only {
         gpu!(state).renderer.render_scene_onto(camera, lists.opaque, target, who);
+        if passes == ViewPasses::Everything {
+            gpu!(state).renderer.view_distance_scene(camera);
+            gpu!(state).renderer.render_near_shade_onto(camera, target);
+        }
         gpu!(state).renderer.render_transparent_onto(camera, lists.transparent, target, who);
+        if passes == ViewPasses::Everything {
+            gpu!(state).renderer.render_lit_air_onto(camera, target);
+        }
         // Same `who` for the overlay and the ring lines: a camera screen's draws
         // publish under `gpu.screen_overlay` / `gpu.screen_lines`, not the live
         // frame's ids (the 2026-09-18 review found them summed into the Main ones).

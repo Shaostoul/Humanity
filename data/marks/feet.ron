@@ -1,0 +1,33 @@
+// WHAT FEET LEAVE BEHIND (2026-12-23, src/engine/marks.rs). On a planet, what lies on the ground decides
+// (data/weather/ground_cover.ron): snow this deep takes `snow`, ground this wet takes `soft` and leaves the
+// soles dirty, standing water leaves them wet. Dirty or wet soles then print `mud` or `wet` on whatever is
+// walked on next, fainter each step, until they are clean.
+(
+    snow_from_m: 0.01,
+    soft_from_wet: 0.25,
+    puddle_from: 0.3,
+    snow: "print_snow",
+    soft: "print_soft",
+    mud: "print_mud",
+    wet: "print_wet",
+    // How many steps until the soles have nothing left to give.
+    clean_after_steps: 14,
+    // At most this many prints are kept; the oldest goes first.
+    keep: 400,
+    // GRASS round a foot leans away from it and the way it goes, on a planet (src/engine/tread.rs). When the
+    // foot lifts most of it springs back; the share in `stays` was broken down and stands again slowly, so a walk
+    // leaves a path. Judged by eye.
+    grass: (
+        // How far from the middle of the sole it moves, metres, and how far over it lies right under it, degrees.
+        radius_m: 0.32,
+        over_deg: 72.0,
+        // How much it lies the way the foot goes, against straight away from it (0: away only).
+        along: 0.6,
+        // Half of the spring is back after this many seconds.
+        springs_s: 1.2,
+        stays: 0.4,
+        rises_s: 240.0,
+        // At most this many steps are remembered.
+        keep: 400,
+    ),
+)

@@ -589,6 +589,87 @@ never nest in each other or in a zone, so the containment rule needs no step
 across them, and `pick_order` (quadratic in rooms, every frame) runs over the own
 rooms only. Held by `a_fragment_outside_every_room_tests_each_plot_once`.
 
+### Windows and doorways (2026-12-23)
+
+Until now only a glass roof let the day in: a room's four walls were whole to its own light, so a
+kitchen with a window onto a sunlit garden was as dark at noon as at midnight, and an open door gave
+the next room nothing. Every window and doorway of the home is now a rectangle on a face of its room's
+box (`engine::room_gi::room_openings`, from the list of doors and windows the home already keeps), with
+how much it passes and what is beyond it. A pane passes what the roof's glass does; a door passes the
+part of the doorway it leaves clear, so opening one lights the room as you watch.
+
+The rows are in a buffer of their own that only the probe update reads (binding 12,
+`renderer/room_openings.rs` `pack_openings`), so the table every surface reads is as it was. The update
+uses them three ways:
+
+- **A probe's ray** that meets a wall inside one brings back what is beyond: over a planet the sky's
+  table above the horizon and the lit ground under it (`GROUND_ALBEDO`), on a ring's deck the two halves
+  of its open air (`renderer/ring_shade.rs`), in space nothing, and through a doorway the other room's own
+  colour. That colour is the mean light arriving at the room's walls, which in a closed room is the mean
+  leaving them, since the box's form factors are reciprocal.
+- **The Sun** reaches the floor or a wall through one, as through a glass roof.
+- **The room's one colour** takes the light entering at each. The Sun's beam is followed IN from 64
+  spots of the opening to the face it meets, never by asking 64 spots of the floor whether they see the
+  Sun: a small window's beam would jump from spot to spot as the Sun moved. A face with a hole in it
+  sends back that much less.
+
+A garden with no roof counts as the open air, and takes the light of the rooms round it: a lit window
+lights the ground before it. Open ground is a box too, but its sides send nothing back except where a wall or a
+building stands along them (`walls_of`). The dev request `{"windows_light":"0"}` makes the walls whole again.
+
+Left out: what stands outside a window (the house next door) does not hide the sky from it; a wall that
+is not square to the room has no openings; nor do a neighbour's rooms, or walls that are glass from end
+to end.
+
+It costs nothing that can be told from the noise: the rays are the same number, and what a wall's opening lets in is worked
+out once a frame (measured 2026-12-23 in the kitchen and in the hut, on and off).
+
+### Rung 2: what stands in the room (2026-12-23)
+
+A probe's ray used to see six bare walls. It now meets the furniture, the machines, the plants and the
+people in the room too, so it is darker under a table and behind a cupboard, and a red sofa throws a
+little red on the wall beside it. The storage and the sampling are as they were: only the meeting changed.
+
+**Blocks, not one volume a room.** The plan (section 6 as it stood) was a small volume for each room's
+fixed things. As built there is ONE grid of blocks a quarter of a metre wide round the eye, 96 x 32 x 96
+of them (24 m by 8 m by 24 m), emptied and filled again every frame (`src/renderer/room_blocks.rs`,
+`assets/shaders/room_blocks.wgsl`). So nothing in it can be stale: an opened door, a moved chair and a
+person walking past are where they are drawn. A room further off than the grid is an empty box, as before.
+
+**Filling it is cheap because a thing is its spots, not its triangles.** When a mesh is made, its surface
+is cut into one spot for each eighth of a metre it passes through, with the area the spot stands for and
+the way that faces (`shape_of`). A person's spots each hang on the joint that moves them most, so they
+sit and lie as the body does (`Skinning::spots_now`). Every frame `cs_fill` turns each thing's spots to
+where it is and adds their areas to the blocks they land in, as seen along x, y and z; `cs_pack` writes
+how much of each block is covered each way, and the colour of what is in it, into one number.
+
+**A ray walks the grid a block at a time** (`gi_first_thing`; Amanatides and Woo, "A Fast Voxel Traversal
+Algorithm for Ray Tracing", Eurographics 1987). A block that is part covered stops it by chance, as often
+as it is covered, so a chair's legs let most light by and a cupboard lets none. What it meets is lit by the
+room's lamps, by the Sun and by the probes: one lamp is drawn for each ray, as often as its share of the light
+there, and one more ray asks whether something stands in its way (the mean over many rays is the light of
+them all, with every shadow in it). That light is sent back in the thing's own colour (its material's, times the mean of its picture). The room runs DDGI's visibility test
+while there are things in it (`ROOM_FLAG_VISIBILITY`), which rung 1 had no use for.
+
+**What is left out of the grid.** What gives off light (a lamp's glass would shade the lamp), what is within
+`wall_m` of the room's own wall, floor or ceiling (that is the wall), and anything over 8 m or under 12 cm
+in radius. Nothing nearer a lamp than `lamp_m` shades it. These two and a person's colour are in
+`data/lighting/room_things.ron`, read again when saved. The room's one ambient colour, and so the Ambient
+level and the reflections off chrome, still know an empty room.
+
+**Which levels.** High and Ultra of Bounced light detail (`things` in
+`data/gui/bounced_light_detail.json`), and the setting's hint says so. 15 MB of video memory, held only once it
+has run. Dev request: `showcase {"room_things":"0"}` empties the rooms again.
+
+**A probe inside a cupboard is not listened to.** The probes stand in even rows, so one may land inside a
+freezer and see the dark in there. The visibility test alone let some of that out: until this was added the
+wall over the kitchen's freezer had a dark smudge on it. Each probe now also keeps how shut in it is: how few of
+its rays get past 1.2 m to a thing or 0.6 m to a wall. With fewer than one in ten it counts for a thousandth, so
+it lights the inside of the cupboard and nothing else (DDGI's classification, JCGT 2021, by distance: blocks have
+no back to see). The block a ray starts in is never asked, so a probe among a plant's leaves still sees the room.
+It costs 0.6 ms in the room with the clock (RTX 4070, 2560 x 1440), 0.05 to 0.08 ms of it in the probes' own pass and the rest
+where surfaces read them (measured 2026-12-23, on, off and on in one running game).
+
 ## 4. Measured
 
 All same-boot A/B with the dev switch, 2026-09-27. Pictures at 1600x900
@@ -650,10 +731,9 @@ world with 0 panics.
   alone, and the shader adds the deck's own light (`ring_env`, ship-generator.md section 9, 3f).
   Before that the ring's glass stood in for its lid, as this file's older figures have it.
 
-- **The room's contents are not traced.** A probe sees the six faces of its box
-  and nothing in the room: racks, shelves, furniture and machines neither block
-  nor bounce probe rays, and a probe inside a rack is as lit as one in the open.
-  A shelf underside reads the floor below it as if nothing stood between. Rung 2.
+- **The room's contents, since 2026-12-23** are traced on High and Ultra, within 12 m of the eye
+  (section 3, "Rung 2"). On the lower levels, and further off, a probe sees the six faces of its box alone:
+  a shelf underside reads the floor below it as if nothing stood between.
 - **The sun in the probes and the sun on the surfaces, mostly agreed since 2026-11-10.** The probe
   update lets the sun in through the glass lid only where the box's walls do not block it. When
   this was written the fragment's direct sun had no such test, because the home never cast into
@@ -664,12 +744,14 @@ world with 0 panics.
   Simplified, `data/gui/shadow_levels.json`) and is off when Room light shadows or Sun shadows is
   Off, so beyond it (on a ring's deck, beyond the wide view's 128 m on Full), or with it off, the old disagreement returns.
 - **Glass walls are opaque to the probes.** A glass partition reflects its
-  `alpha * colour` and passes nothing to the room behind it; light through
-  glass walls and open doorways between rooms is a portal problem for a later
-  rung.
+  `alpha * colour` and passes nothing to the room behind it. Windows and open
+  doorways pass light since 2026-12-23 (section 3).
 - **Rooms are boxes.** An L-shaped room is its bounding box. A room wholly
   inside another's box wins the pick (the commons hall contains nine); where
   two boxes only partly overlap, the one nearer the eye does.
+- **Glass mirrors one broad light.** A clear pane takes no room light on itself. What it mirrors is
+  its room's light where it stands well inside a closed one (a shower, a cupboard's door; each of its corners
+  asks, `pane_room` in 85-room-gi.wgsl, since 2026-12-23) and the open air's in a window, never a picture of a thing.
 - **See-through surfaces keep the floor.** Panes and tent film take no room
   light (section 3). If a translucent material that genuinely scatters (frosted
   glass, fabric) arrives, it wants the sample back, flagged per material.
@@ -685,11 +767,7 @@ world with 0 panics.
    its increment 1 LANDED 2026-11-10 as the shadow atlas's near sun tile (see section 5). What
    remains are its increments 2 to 4 (the full ladder past the near tile, PCSS, glass), now
    planned as more tiles of that atlas.
-2. **Rung 2, the room's contents.** Voxelize each room's static contents (the
-   machines, racks, furniture, the walls' openings) into a small per-room
-   occupancy or distance volume, trace the probe rays through it instead of
-   against the box, and turn on DDGI's relocation and classification (JCGT
-   2021) so a probe that lands inside a rack moves out of it or switches off.
-   The storage, the update and the sampling do not change.
-3. **Portals.** Light through glass walls and open doorways into the next room:
-   sample the neighbouring room's probes at the portal as a directional source.
+2. **Rung 2, the room's contents, LANDED 2026-12-23** (section 3). What is left of it: DDGI's relocation
+   (JCGT 2021), so a probe that lands inside a cupboard moves out of it and is of use.
+3. **Portals.** Windows and doorways pass the next room's one colour since 2026-12-23
+   (section 3); glass walls, and the neighbouring room's own probes read at the opening, are next.

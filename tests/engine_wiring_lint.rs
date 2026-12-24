@@ -408,10 +408,11 @@ fn sky_and_lens_call_sites_use_their_shared_rules() {
     // 5. The sun's glare follows its disc over the horizon. Since 2026-10-21
     // (renderer/sun_disc.rs) the disc itself is hidden by depth, and its glare,
     // added in the present over everything, measures the visible share with
-    // depth taps; a tap off the screen takes frame_lock::sun_disc_clear. The
-    // per-frame sun block must hand that value to the glare's frame.
+    // depth taps; a tap off the screen takes frame_lock::sun_disc_clear, or
+    // nothing aboard, where the hull is in the way (2026-12-23). The per-frame
+    // sun block must hand that value to the glare's frame.
     let sun_block = lib
-        .find("f.off_screen = clear;")
+        .find("f.off_screen = if state.aboard_station { 0.0 } else { clear };")
         .map(|i| &lib[i.saturating_sub(2400)..i])
         .unwrap_or("");
     assert!(

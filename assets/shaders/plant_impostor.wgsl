@@ -58,14 +58,15 @@ struct CameraUniforms {
     light7_cone_inner: vec4<f32>,
     // x = number of active point lights
     light_count: vec4<f32>,
-    // Directional sun light: xyz = direction (toward light), w = intensity
+    // The LEADING light: xyz = direction (toward it), w = intensity. The Sun, or by night the Moon
+    // (key_lights::leading_moon; 08-sky-light.wgsl says who must ask for the Sun itself).
     sun_direction: vec4<f32>,
-    // Sun color: rgb, w = unused
+    // Its color through the air: rgb, w = the clouds' clock
     sun_color: vec4<f32>,
-    // Fill light: xyz = direction, w = intensity
-    fill_direction: vec4<f32>,
-    // Fill color: rgb, w = unused
-    fill_color: vec4<f32>,
+    // The Sun itself: xyz = direction (toward it), w = 1 while the Moon leads
+    true_sun: vec4<f32>,
+    // The Moon's light above the air while it leads: rgb; w = the sea's state
+    moonlight: vec4<f32>,
     // Ocean disaster events (ABYSSAL adoption rung 2, v0.1239). Rows 0..10 =
     // 4 vortices / 2x2 solitons / rogue a+b / hurricane (see the CPU twin's
     // layout doc, src/terrain/ocean_events.rs::to_uniform_vec4s); row 11 =
@@ -78,17 +79,19 @@ struct CameraUniforms {
     // floating origin), for the motion target; `view_proj` above is unjittered too.
     prev_view_proj: mat4x4<f32>,
     // xy = this frame's jitter in NDC (vs_main adds xy * clip.w after the view-projection),
-    // z = 1 while motion is meaningful (the main view before the resolve; 0 in the shadow passes,
-    // the off-screen views and after the resolve), w = the animation clock LAST frame (the wind
-    // and the waves at the previous time).
+    // z = 2 while temporal anti-aliasing runs, 1 while motion is only written for motion blur (the
+    // main view before the resolve; 0 in the shadow passes, the off-screen views and after the
+    // resolve), w = the animation clock LAST frame (the wind and the waves at the previous time).
     taa: vec4<f32>,
     // HASHED ALPHA (renderer roadmap rung 1b, renderer/hashed_alpha.rs): x = the jitter phase (0 to
     // 7), y = 1 while hashed alpha replaces the hard cutouts and the hair's blended fringe (the
-    // main view's colour passes under Temporal; 0 in the shadow passes and the off-screen views).
+    // main view's colour passes under Temporal; 0 in the shadow passes and the off-screen views),
+    // z = how much finer than the pixels it is drawn in the world is shown (render_scale.rs; 0 at Native).
     taa_hash: vec4<f32>,
     // THE SUNLINE (ship generator rung 3, 2026-12-19; renderer/camera.rs `ring_light`): row 0 = the
     // point of a ring's axis nearest the camera (render frame), w = 1 while the camera is inside a
-    // ring of the world ship; row 1 = the axis's direction. 80-fragment-shared.wgsl `key_light_dir`.
+    // ring of the world ship; row 1 = the axis's direction, w = 1 while the shadow views look along the
+    // ring's light and not the Sun's. 80-fragment-shared.wgsl `ring_up`.
     ring_light: array<vec4<f32>, 2>,
     // THE LAMPS' REACH (2026-12-22; renderer/light.rs `reach_rows`): one box round every scene
     // light's range, row 0 = its centre, w = 1 while it holds, row 1 = its half size. A fragment
@@ -99,6 +102,35 @@ struct CameraUniforms {
     // (0 outside every ring); row 1 = the light from the ground; row 2 xy = the ring's ends along
     // the axis from ring_light's point. 80-fragment-shared.wgsl `ring_env`.
     ring_shade: array<vec4<f32>, 3>,
+    // THE EXPOSURE (2026-12-22, renderer/exposure.rs): x = what this frame's light is multiplied by
+    // before it is written, y = one over it (a colour chosen for the screen times this lands as it
+    // was chosen), z = the light a glowing material of strength 1 gives, w = the most a white surface in
+    // full sun is shown at (0: no such limit).
+    exposure: vec4<f32>,
+    // WET GROUND AND SNOW on a planet (2026-12-22; 84-ground-cover.wgsl): how wet, how full the hollows,
+    // the snow's depth in metres, how hard it rains; the eye in the planet's frame, every 64 m the same (w
+    // = 1 where there is any of it); the turn from here into that frame, a quaternion.
+    ground_cover: vec4<f32>,
+    cover_place: vec4<f32>,
+    cover_turn: vec4<f32>,
+    // RAISED SURFACES (2026-12-23, renderer/surface_relief.rs; 89-surface-relief.wgsl): the steps down, the
+    // least of them, the reach in metres, the steps of the shade; then how deep each ground material goes.
+    relief: array<vec4<f32>, 3>,
+    // CLEAR WATER (2026-12-23, renderer/clear_water.rs; 92-clear-water.wgsl): straight up at the camera and how
+    // high the eye is over the calm sea, metres; then how strong the net of light on the bottom is, the steps of
+    // the mirrored ray, 1 while there is a sea.
+    sea: vec4<f32>,
+    sea_more: vec4<f32>,
+    // THE SEA'S WAVES (2026-12-23, renderer/sea_waves.rs; 94-sea-waves.wgsl): the eye's place in each of the four squares
+    // of water, how many times it repeats in a metre and how many of its points lie in one; the sheet's two directions
+    // in the planet's frame (w: 1 while there are waves to read; which half of the movement layers is this frame's);
+    // how much of the sea's steepness is in waves of each length.
+    waves: array<vec4<f32>, 8>,
+    // WHOSE LIGHT A PLACE HAS near the world ship (2026-12-23, renderer/ring_shade.rs `RingLights`): row 0 = the key
+    // light on the other side of a ring's glass from the camera, rgb and how strong (sun_color and sun_direction.w
+    // are the camera's own side's); row 1 = what of the ship its own light is on: the deck's radius (0: no ring near),
+    // from where to where along the axis from ring_light's point, the hull's radius. 80-fragment-shared.wgsl `ring_up`.
+    ring_key: array<vec4<f32>, 2>,
 };
 
 @group(0) @binding(0) var<uniform> camera: CameraUniforms;
@@ -242,6 +274,8 @@ fn vs_impostor(@builtin(vertex_index) vi: u32, inst: ImpostorIn) -> VsOut {
 struct ImpostorOut {
     @location(0) color: vec4<f32>,
     @location(1) motion: vec4<f32>,
+    // Too far off for the near shade (near_shade.wgsl).
+    @location(2) near: vec2<u32>,
     @builtin(frag_depth) depth: f32,
 };
 
@@ -249,8 +283,9 @@ struct ImpostorOut {
 // once for the three views (one size on screen) before their coordinates are clamped, so a clamped
 // edge never reads as a texture standing still.
 fn picture_lod(uv: vec2<f32>) -> f32 {
-    let dx = dpdx(uv) * FRAMES * FRAME_PX;
-    let dy = dpdy(uv) * FRAMES * FRAME_PX;
+    let shown = 1.0 - camera.taa_hash.z; // as 80-fragment-shared.wgsl has it
+    let dx = dpdx(uv) * FRAMES * FRAME_PX * shown;
+    let dy = dpdy(uv) * FRAMES * FRAME_PX * shown;
     return clamp(0.5 * log2(max(max(dot(dx, dx), dot(dy, dy)), 1.0e-8)), 0.0, LAST_MIP);
 }
 
@@ -320,25 +355,25 @@ fn fs_impostor(in: VsOut) -> ImpostorOut {
     let surface = in.world + view_dir * ((nd.w * 2.0 - 1.0) * in.centre_radius.w);
 
     // Lit as the megashader lights a plant in the scene pass (frag_tail): the key light from the
-    // ring's axis (or the Sun), the fill light, and the light in the shade of a ring's deck over the
+    // ring's axis (or the Sun, or the Moon), and the light in the shade of a ring's deck over the
     // ambient floor; roughness 0.9, no metal.
     let metallic = 0.0;
     let roughness = 0.9;
     let f0 = mix(vec3<f32>(0.04), albedo, metallic);
     let key_dir = key_light_dir(surface);
+    let key = key_light(surface);
     var lo = evaluate_light(
-        key_dir, camera.sun_color.rgb, camera.sun_direction.w,
+        key_dir, key.rgb, sun_shown(key.w),
         normal, view_dir, albedo, metallic, roughness, f0);
-    lo = lo + evaluate_light(
-        camera.fill_direction.xyz, camera.fill_color.rgb, camera.fill_direction.w,
-        normal, view_dir, albedo, metallic, roughness, f0);
-    var color = albedo * max(ring_env(surface, normal, vec4<f32>(RING_PLANT_SEEN)), AMBIENT_FLOOR) + lo;
+    var color = albedo * max(ring_env(surface, normal, vec4<f32>(RING_PLANT_SEEN)), AMBIENT_FLOOR * camera.exposure.y) + lo;
     // Light, as frag_tail writes it (07-tone-curve.wgsl, compiled in front of this file).
     var out: ImpostorOut;
-    out.color = vec4<f32>(light_out(color), 1.0);
+    out.color = vec4<f32>(light_out(color * camera.exposure.x), 1.0);
     let cur = camera.view_proj * vec4<f32>(surface, 1.0);
     let prev = camera.prev_view_proj * vec4<f32>(surface, 1.0);
-    out.motion = vec4<f32>(taa_motion(cur.xyw, prev.xyw), 0.0, 1.0);
+    // The mark, as frag_tail sets it: 5 where the sunlight was held back.
+    let held = sun_shown(key.w) < key.w && dot(lo, vec3<f32>(1.0)) > dot(color - lo, vec3<f32>(1.0));
+    out.motion = vec4<f32>(taa_motion(cur.xyw, prev.xyw), 0.0, select(1.0, 5.0, held));
     out.depth = clamp(cur.z / max(cur.w, 1.0e-6), 0.0, 1.0);
     return out;
 }
@@ -372,19 +407,51 @@ fn taa_motion(c: vec3<f32>, p: vec3<f32>) -> vec2<f32> {
     return (cur - prev) * vec2<f32>(0.5, -0.5);
 }
 
-fn key_light_dir(p: vec3<f32>) -> vec3<f32> {
-    let axis = camera.ring_light[0];
-    if (axis.w < 0.5) {
-        return camera.sun_direction.xyz;
+fn sun_shown(sun_i: f32) -> f32 {
+    let white = sun_i / PI * camera.exposure.x;
+    if (camera.exposure.w <= 0.0 || white <= camera.exposure.w) {
+        return sun_i;
+    }
+    return sun_i * camera.exposure.w / white;
+}
+// Straight toward the axis of the ring `p` stands in, and w = 1; w = 0 where the ship's own light is not: outside
+// it, and under its deck seen from outside. (From inside the hull bounds it: the rooms under the deck are the ring's.)
+fn ring_up(p: vec3<f32>) -> vec4<f32> {
+    let ring = camera.ring_key[1];
+    if (ring.x < 1.0) {
+        return vec4<f32>(0.0);
     }
     let along = normalize(camera.ring_light[1].xyz);
-    let to_axis = axis.xyz - p;
-    let up = to_axis - along * dot(to_axis, along);
-    let len = length(up);
-    if (len < 1.0e-3) {
-        return camera.sun_direction.xyz;
+    let to_axis = camera.ring_light[0].xyz - p;
+    let t = -dot(to_axis, along);
+    let up = to_axis + along * t;
+    let r = length(up);
+    let out = select(ring.x + min(0.3 + 0.002 * length(p - camera.view_pos.xyz), 4.0), ring.w, camera.ring_light[0].w > 0.5);
+    if (t < ring.y || t > ring.z || r > out) {
+        return vec4<f32>(0.0);
     }
-    return up / len;
+    if (r < 1.0e-3) {
+        return vec4<f32>(normalize(camera.sun_direction.xyz), 1.0);
+    }
+    return vec4<f32>(up / r, 1.0);
+}
+// The way to it from `p`: straight up from a ring's deck, else the one way to the Sun or the Moon.
+fn key_light_dir(p: vec3<f32>) -> vec3<f32> {
+    let up = ring_up(p);
+    if (up.w > 0.5) {
+        return up.xyz;
+    }
+    if (camera.ring_light[0].w > 0.5) {
+        return camera.true_sun.xyz;
+    }
+    return camera.sun_direction.xyz;
+}
+// The key light at `p`: rgb, w how strong.
+fn key_light(p: vec3<f32>) -> vec4<f32> {
+    if ((ring_up(p).w > 0.5) != (camera.ring_light[0].w > 0.5)) {
+        return camera.ring_key[0];
+    }
+    return vec4<f32>(camera.sun_color.rgb, camera.sun_direction.w);
 }
 
 fn ring_env(p: vec3<f32>, n: vec3<f32>, seen: vec4<f32>) -> vec3<f32> {

@@ -87,9 +87,11 @@ mod tests {
     #[test]
     fn every_module_behind_the_curve_validates() {
         let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("assets/shaders");
-        let shaders = ["present", "cloud_composite", "godrays", "plant_impostor", "stars", "star_halo", "galaxy_glow", "particle_sprites", "effect_surface", "effect_strip", "taa", "../../src/gui/model_view/model_view"];
+        let shaders = ["present", "cloud_composite", "godrays", "plant_impostor", "stars", "star_halo", "galaxy_glow", "particle_sprites", "effect_surface", "effect_strip", "taa", "cloud_resolve", "exposure_meter", "../../src/gui/model_view/model_view"];
         for f in shaders {
-            let src = with_curve(&std::fs::read_to_string(dir.join(format!("{f}.wgsl"))).unwrap_or_else(|e| panic!("{f}: {e}")));
+            let src = std::fs::read_to_string(dir.join(format!("{f}.wgsl"))).unwrap_or_else(|e| panic!("{f}: {e}"));
+            // The two that need the Sun's glare are built behind its text too.
+            let src = with_curve(&if src.contains("sun_glare_at(") { crate::renderer::sun_glare::with_glare(&src) } else { src });
             let module = wgpu::naga::front::wgsl::parse_str(&src).unwrap_or_else(|e| panic!("{f} parses: {}", e.emit_to_string(&src)));
             wgpu::naga::valid::Validator::new(wgpu::naga::valid::ValidationFlags::all(), wgpu::naga::valid::Capabilities::all())
                 .validate(&module)

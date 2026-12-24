@@ -3239,9 +3239,10 @@ the star layers kept their night brightness under a dawn sky (the Milky Way
 stood in a gold sky with the sun's disc up). `sky_frame::twilight_fades` now
 fades the Milky Way first, then the star field, then the brightest stars, as
 the DRAWN sky brightens over them, through the star camera's spare `sun_color`
-slot in all three sky shaders. The ramps are matched to the drawn sky, not to
-the naked-eye limits (`sky_frame::NAKED_EYE`), because the drawn sky is black
-through nautical twilight (BUG-141) and the real limits left the frame empty.
+slot in all three sky shaders. The ramps were matched to the drawn sky, not to
+the naked-eye limits (`sky_frame::NAKED_EYE`), because the drawn sky was black
+through nautical twilight (BUG-141) and the real limits left the frame empty;
+they are the naked eye's since BUG-141 was fixed (2026-12-22).
 
 **Same change, the pink dome before sunrise:** the sun's corona, a sprite three
 times the disc's width, stood up over the horizon before every sunrise and
@@ -3523,7 +3524,7 @@ half orbit, so L4 and L5 trade places for half of each orbit, and it is NaN
 when the body sits on the Z axis. The reference-orbit rings are drawn in world
 XY, a vertical plane through the poles, not the body's equator.
 
-## BUG-141: the drawn sky stays black through nautical twilight (OPEN, found 2026-10-04)
+## BUG-141: the drawn sky stays black through nautical twilight (FIXED 2026-12-22, found 2026-10-04)
 
 **Seen filming the Silverdale clip** (the probe rig, operator graphics, stills
 looking east at 04:45 to 06:06 local): with the sun 10 degrees below the horizon
@@ -3532,18 +3533,22 @@ the frame over Silverdale is black, sky and ground alike, and still black at
 sky is lit only in the last 2 or 3. A real sky at 10 degrees down is a deep blue
 with an orange band where the sun will rise and a horizon you can see.
 
-**Why, as far as it is known:** the drawn atmosphere is single scattering with a
-flat multiple-scatter stand-in (`renderer/atmosphere.rs` says so: "twilight is a
-little darker than reality"), and the frame has one fixed exposure, with no eye
-adaptation, so a sky ten thousand times dimmer than day draws as black. The
-multiple-scattering LUT in `renderer/atmo_luts.rs` is the physics that is
-missing, and eye adaptation in the HDR present pass is the other half.
+**Why:** four things, each enough to keep a dusk black. (1) The sky-view table asked where the Sun stands
+once, at the camera, for the whole line of sight, so all the air went dark together with the Sun 8.6
+degrees down, though the air 60 km up is still in sunlight then. (2) The light air gives other air after the
+first bounce was multiplied by an extra 1/(4 pi), about 12.6 times too weak, and its table ended with the
+Sun 11 degrees down. (3) The Sun at the camera was shut by a ramp on top of the air's own dimming, and the
+sky's light on the ground was a fixed share of the drawn sky's exposure. (4) The frame had one fixed
+exposure, so what light was left drew as black.
 
-**What depends on it:** the star layers' twilight fades are matched to the
-drawn sky (`sky_frame::DRAWN_SKY`) so the stars carry the frame through the
-black stretch. When this is fixed, switch them to `sky_frame::NAKED_EYE`, the
-real limits (the Milky Way gone 12 degrees down).
-- **Waits (2026-12-17, the bug lane)**: the sky's twilight is the atmosphere renderer's, checked only by booting the game at a set time and place (rigs, screenshots); a renderer session takes it, for the reason BUG-079 waits.
+**Fix:** `atmo_luts.rs` and `sky_view_lut.wgsl` rewritten: every step of the march asks where the Sun stands at
+its own place, the second light is the paper's, ozone turns the dusk blue overhead, and one file
+(`08-sky-light.wgsl`) hands that light to the sky, the shade, the sea, the clouds, the haze and the rooms
+([atmosphere-and-sky.md](design/atmosphere-and-sky.md) 2.2). Eye adaptation brings it to the screen
+([lighting.md](design/lighting.md)). The stars' fades are the naked eye's (`sky_frame::NAKED_EYE`). Tests:
+`atmo_luts_tests.rs`, against published figures from sunset to night, each seen red (with the Sun's angle at
+the camera for the whole line: "12 degrees down: 0 lux, published under 0.03"); `sky_view_tests.rs`, the
+graphics card against the CPU twin. Vantages: `silverdale-dusk-5`, `-7p6`, `-10`.
 
 ## BUG-142: a rig loses a run to EBUSY when its last game is slow to let go of the exe (FIXED v0.1452.0, found 2026-10-04)
 
@@ -11269,7 +11274,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Not covered**: someone whose stream is ended by a switch reads "stream dropped" in the Studio; the reason comes when
   they press Go Live again. A person whose role was deleted may not go live until they are given one that exists.
 
-## BUG-703: now and then a straight cut runs across Earth's clouds seen from the ship, with no cloud past it (OPEN, found 2026-12-23)
+## BUG-703: now and then a straight cut runs across Earth's clouds seen from the ship, with no cloud past it (FIXED 2026-12-23, found 2026-12-23)
 
 - **Found**: looking at Earth from 3.9 km up inside the ship's bow (the rig poses `-1150,3900,0,-1.5708,-1.35` and
   `-900,3900,0,-1.5708,-1.35`, ship clock at noon). In 3 of 14 pictures of one boot the clouds end along one straight line
@@ -11277,9 +11282,19 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **What is known**: it is always the same line. Earth's own ground and its air are whole past it, only the clouds are gone.
   It is not the rule that leaves the clouds out where the ship hides Earth: two of the three were taken with that rule
   switched off (`behind_deck` "1"), and the cloud stages took their usual 3 ms in all three.
-- **Where to look**: what works the clouds out a part at a time and could show a frame with one part missing (the cloud light's
-  four phases in `src/renderer/celestial.rs`, the history the screen pass blends with). First repeat it with every reuse off
-  (`HUMANITY_NO_REUSE=1`): if the cut never comes, it is one of those. Not traced further.
+- **Cause**: temporal anti-aliasing draws each frame up to half a pixel to one side, in eight places by turns. The step that
+  lays the clouds over the picture (`cloud_composite.wgsl`) shoots its own ray through each pixel and asks the depth picture
+  whether ground stands in front of the clouds there, and it did not know of the shift. From the ship a pixel at Earth's rim is
+  tens of kilometres of depth or more, and near the rim the clouds begin only a little before the ground, so in some of the
+  eight places the ground counted as in front. What was left out is where two spheres a third of a pixel apart cross: a wedge at
+  the rim with a straight edge, always the same line for the same shift. The history could not cover it up, because every pixel
+  round it had changed too and the old colour was thrown away.
+- **How it was found**: the "why is there no cloud here" colours (`cloud_discard` "1") at 18 stops: two of them had green
+  ("ground in front of the clouds") along the rim, the larger one centred where the shift of that frame points.
+- **Fix**: the clouds take the shift off their rays (`Renderer::shift_ndc`, renderer/taa.rs), and so does the aurora's step, which
+  had the same mistake with less to see.
+- **Held by**: `every_shift_of_the_picture_leaves_the_clouds_whole` (`src/renderer/cloud_composite_tests.rs`), an Earth at its
+  true size and distance in all eight places, seen red with the shift kept from the clouds.
 
 ## BUG-704: the live world lost its ship for minutes when two sessions pushed close together (FIXED 2026-12-23, found 2026-12-23)
 
@@ -11577,7 +11592,45 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   both ways in the empty folder: 11 to 13 files unread in each log, and all five of its graphics choices saved over.
 - **Not covered**: what was saved over before this version is not known to it and does not come back by itself.
 
-## BUG-726: crawlers took about 8 GB a day from the git mirror, past the limits set for them (FIXED on the server 2026-12-23, 22:41)
+## BUG-726: seen from outside, a ring was lit by the Sun through its hull (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the operator, in a video of v0.1598.0, flying out of the ship and back: "You can you make out how the lighting
+  is weird between the real sun vs what the ship is showing?" and "I think the problem is the hull/glass is blocking the light
+  from getting inside".
+- **What a person saw**: looking in at the bow, the homes and gardens of the rings bright green on one half and black on the
+  other, at the ship's midnight, with the line between them running straight along the ring. Inside, a moment later, night.
+  The disc at the stern was black, like a hole.
+- **Cause**: the picture had one key light, the camera's: the sunline while the camera was inside a ring, the Sun while it was not.
+  From outside, the Sun lit the rings' floors by the way they face alone, through 20 m of steel deck and hull. The light in the
+  shade reached one ring only, never the second or the disc.
+- **Fix**: both lights are told to every surface, and each takes the one of the place it stands in
+  (`renderer/ring_shade.rs` `RingLights`, 80-fragment-shared.wgsl `ring_up`, `key_light`, `stand_at`). The ship's own light
+  goes from the first ring to the disc's face. The shadow views look along it from 120 m before the glass.
+- **Held by**: `renderer/ring_shade_tests.rs`, the shader's own functions run on the graphics card from inside, just outside and
+  7.8 km off: seen red with every place given the camera's light.
+- **Not covered**: real sunlight coming in through the open bow, which falls on part of the floor by day. It is the next step
+  (docs/design/ship-generator.md section 9, rung 3f).
+
+## BUG-727: gaps in the sea where its patches meet (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the operator, in a video of v0.1598.0: dark lines and triangles in the open sea, seen at a low sight line and
+  from under water. Reported before as "thin black triangles" and "holes through the water along the seams", and mended by a
+  weld in v0.1041 to v0.1044 that left some.
+- **Cause**: two, both at the edge between a finer and a coarser patch. The finer one had points there that the other
+  has not. They moved onto the coarser one's edge at the distance where the levels were expected to change, but
+  over open sea the choice of patches reaches its limit of 1,024, so the levels change nearer than that and the points stayed
+  where they were. And each patch let through only the waves its own points can carry, so a point on the edge had two heights,
+  up to 0.8 m apart.
+- **Fix**: every drawn patch is told its real neighbours each frame (`crates/humanity-terrain/src/sea_borders.rs`). Its triangles use only
+  the points of an edge that the coarser neighbour has too, and a point of a border carries the waves the coarsest patch there
+  carries. Both shells, both seas, and the clear water near the eye go through the same step.
+- **Held by**: `sea_borders_tests.rs`: the whole sphere covered by patches up to four levels apart has no open edge and no point
+  at two heights (seen red without each half: 9,456 open pieces of edge; 0.75 m), and the shader's own reading of a draw's number on
+  the graphics card. In the game: `{"sea_gaps":"1"}`.
+- **Not covered**: patches more than four levels apart, which happens only for moments while patches are still being built
+  after a jump; the log says so.
+
+## BUG-728: crawlers took about 8 GB a day from the git mirror, past the limits set for them (FIXED on the server 2026-12-23, 22:41)
 
 - **Seen**: 8.5 GB under `/shaostoul` on 23 December and 27 GB the day before, against a monthly allowance the host suspends the server for using up.
 - **Cause**: the limits of BUG-169 and BUG-650 counted requests, not bytes, and plain commit pages and compares had none.

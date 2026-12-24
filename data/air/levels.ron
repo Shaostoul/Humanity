@@ -1,0 +1,8 @@
+// SETTINGS > GRAPHICS > LIGHT IN THE AIR (2026-12-23, src/renderer/lit_air.rs): how finely the air in front
+// of you is cut up, across, down and deep; how far off the last layer ends, metres; and whether a post in
+// front of a lamp throws its shadow through fog. No cells is Off: nothing is worked out and no memory held.
+[
+    ( id: "off", cells: (0, 0, 0), reach_m: 4.0, lamp_shadows: false ),
+    ( id: "simplified", cells: (96, 54, 32), reach_m: 48.0, lamp_shadows: false ),
+    ( id: "full", cells: (160, 90, 64), reach_m: 96.0, lamp_shadows: true ),
+]

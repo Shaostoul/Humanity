@@ -178,7 +178,8 @@ pub struct CullView {
     pub planes: [[f32; 4]; 6],
     /// xyz the light (the eye for the sun tile), w the texel size per metre of depth (flat for the sun).
     pub origin: [f32; 4],
-    /// x the light's shadow reach, y 1 for the orthographic sun tile.
+    /// x the light's shadow reach, y 1 for the orthographic sun tile, z 1 for a face that outlives the view
+    /// (`whole`).
     pub info: [f32; 4],
     /// x the view's index in the atlas's view array.
     pub index: [u32; 4],
@@ -188,6 +189,13 @@ impl CullView {
     /// A light's face: its planes, the light, its shadow reach and texel size per metre.
     pub fn face(planes: &[Vec4; 6], light: Vec3, reach: f32, texel_m: f32, index: u32) -> Self {
         CullView { planes: planes.map(|p| p.to_array()), origin: [light.x, light.y, light.z, texel_m], info: [reach, 0.0, 0.0, 0.0], index: [index, 0, 0, 0] }
+    }
+
+    /// A face kept for whatever way you look next (renderer/kept_lamps.rs): it holds every caster in it, also those
+    /// whose shadow falls out of today's view.
+    pub fn whole(mut self) -> Self {
+        self.info[2] = 1.0;
+        self
     }
 
     /// The near sun tile: its planes and its flat texel size.
@@ -343,7 +351,7 @@ pub fn gpu_keeps(c: &CullCaster, v: &CullView, p: &CullParams) -> bool {
     if !(view_sphere_in() && big_enough(false)) {
         return false;
     }
-    if p.cull_off != 0 || r < 0.0 {
+    if p.cull_off != 0 || v.info[2] > 0.5 || r < 0.0 {
         return true;
     }
     // shadow_reaches_view against the camera's planes.
@@ -425,7 +433,7 @@ pub enum Place {
 }
 
 /// The arena's bookkeeping: which mesh holds which ranges, by the mesh's id (its index in the
-/// renderer's registry) and serial. The vertex and index caps grow by doubling.
+/// renderer's registry) and serial. The vertex and index caps each grow by half when full.
 #[derive(Debug, Clone)]
 pub struct ArenaBook {
     valloc: RangeAlloc,
@@ -496,36 +504,23 @@ impl ArenaBook {
         Place::New(slot)
     }
 
-    /// Grow the caps (doubling) until `vneed` vertices and `icount` indices more fit in one run each,
-    /// keeping every range where it is (the GPU copies the old buffers into the new ones). Returns
-    /// the new caps, or None past `max` elements of either (the caller leaves that mesh on the old
-    /// loop).
+    /// Make room for `vneed` vertices and `ineed` indices more, in one run each, every range staying where it
+    /// is (the GPU copies an old buffer into its new one). Only the half that is full grows, by half of what
+    /// it has or by the mesh, whichever is more: until 2026-12-23 both doubled when either was full, which
+    /// held 768 MB of video memory for 2,354 meshes. Returns the new caps, or None past `max` elements of
+    /// either (the caller leaves that mesh on the old loop).
     pub fn grow_for(&mut self, vneed: u32, ineed: u32, max_v: u32, max_i: u32) -> Option<(u32, u32)> {
-        // Everything past the old caps is one free run, so doubling until that run alone holds the
-        // mesh makes it fit however the room below is broken up.
-        let (old_v, old_i) = self.caps();
-        let (mut v, mut i) = (old_v.checked_mul(2)?, old_i.checked_mul(2)?);
-        while v - old_v < vneed {
-            v = v.checked_mul(2)?;
-        }
-        while i - old_i < ineed {
-            i = i.checked_mul(2)?;
-        }
-        if v > max_v || i > max_i {
-            return None;
-        }
-        // The new allocators: every held range taken again where it is, the rest (past the old caps)
-        // free; the gaps below the old caps stay free.
-        let mut va = RangeAlloc::new(v);
-        let mut ia = RangeAlloc::new(i);
-        for s in self.slots.iter().flatten() {
-            va.alloc_at(s.vbase, s.vcount);
-            ia.alloc_at(s.ibase, s.icount);
-        }
-        debug_assert_eq!(va.free_total(), v - (old_v - self.valloc.free_total()));
-        debug_assert_eq!(ia.free_total(), i - (old_i - self.ialloc.free_total()));
-        self.valloc = va;
-        self.ialloc = ia;
+        let grown = |a: &RangeAlloc, need: u32, max: u32| {
+            if a.largest_free() >= need {
+                return Some(a.cap());
+            }
+            // The room past the old end is one free run, so the mesh fits there however the rest is broken up.
+            let least = a.cap().checked_add(need).filter(|&c| c <= max)?;
+            Some(least.max(a.cap().saturating_add(a.cap() / 2)).min(max))
+        };
+        let (v, i) = (grown(&self.valloc, vneed, max_v)?, grown(&self.ialloc, ineed, max_i)?);
+        self.valloc.grow_to(v);
+        self.ialloc.grow_to(i);
         Some((v, i))
     }
 
@@ -555,7 +550,7 @@ pub fn arena_eligible(m: &super::mesh::Mesh) -> bool {
 
 // ── The GPU side ────────────────────────────────────────────────────────────────────────────────
 
-/// The arena's starting caps: 1 M vertices (32 MB) and 4 M indices (16 MB), grown by doubling.
+/// The arena's starting caps: 1 M vertices (32 MB) and 4 M indices (16 MB); each grows by half when full.
 const ARENA_V0: u32 = 1 << 20;
 const ARENA_I0: u32 = 1 << 22;
 
@@ -570,7 +565,7 @@ pub struct GpuCasters {
     arena_v: Option<wgpu::Buffer>,
     arena_i: Option<wgpu::Buffer>,
     /// The arena's buffers before a grow this frame, copied into the new ones first.
-    grown_from: Option<(wgpu::Buffer, wgpu::Buffer)>,
+    grown_from: (Option<wgpu::Buffer>, Option<wgpu::Buffer>),
     max_v: u32,
     max_i: u32,
     params: Option<wgpu::Buffer>,
@@ -774,7 +769,7 @@ impl GpuCasters {
             book: ArenaBook::new(ARENA_V0, ARENA_I0),
             arena_v: None,
             arena_i: None,
-            grown_from: None,
+            grown_from: (None, None),
             max_v: (max / VERTEX_BYTES).min(u32::MAX as u64) as u32,
             max_i: (max / 4).min(u32::MAX as u64) as u32,
             params: None,
@@ -825,15 +820,19 @@ impl GpuCasters {
     }
 
     fn grow_buffers(&mut self, device: &wgpu::Device, v: u32, i: u32) {
-        let new_v = Self::arena_buffer(device, "Shadow Arena Vertices", v as u64 * VERTEX_BYTES, wgpu::BufferUsages::VERTEX);
-        let new_i = Self::arena_buffer(device, "Shadow Arena Indices", i as u64 * 4, wgpu::BufferUsages::INDEX);
-        let old_v = self.arena_v.replace(new_v);
-        let old_i = self.arena_i.replace(new_i);
-        // Only the first grow of a frame keeps the old buffers: a second grow's "old" buffers are this
-        // frame's new ones, still empty, whose ranges the first old pair holds.
-        if self.grown_from.is_none() {
-            if let (Some(ov), Some(oi)) = (old_v, old_i) {
-                self.grown_from = Some((ov, oi));
+        use wgpu::BufferUsages as U;
+        for (now, old, bytes, label, usage) in [
+            (&mut self.arena_v, &mut self.grown_from.0, v as u64 * VERTEX_BYTES, "Shadow Arena Vertices", U::VERTEX),
+            (&mut self.arena_i, &mut self.grown_from.1, i as u64 * 4, "Shadow Arena Indices", U::INDEX),
+        ] {
+            if now.as_ref().is_some_and(|b| b.size() == bytes) {
+                continue;
+            }
+            let was = now.replace(Self::arena_buffer(device, label, bytes, usage));
+            // Only the first grow of a frame keeps the old buffer: a second grow's "old" buffer is this
+            // frame's new one, still empty, whose ranges the first old one holds.
+            if old.is_none() {
+                *old = was;
             }
         }
         log::info!("[Shadows] GPU-driven casters: the arena grew to {v} vertices and {i} indices ({:.0} MB)", (v as u64 * VERTEX_BYTES + i as u64 * 4) as f64 / 1_048_576.0);
@@ -909,9 +908,10 @@ impl GpuCasters {
     /// their own buffers), then the cull: the counters cleared, the three dispatches. Returns how many
     /// meshes were copied in (the log line's count: none on a still frame with reuse on).
     pub fn encode(&mut self, encoder: &mut wgpu::CommandEncoder, meshes: &[super::mesh::Mesh], timer: Option<wgpu::ComputePassTimestampWrites<'_>>) -> u32 {
-        if let (Some((ov, oi)), Some(nv), Some(ni)) = (self.grown_from.take(), self.arena_v.as_ref(), self.arena_i.as_ref()) {
-            encoder.copy_buffer_to_buffer(&ov, 0, nv, 0, ov.size());
-            encoder.copy_buffer_to_buffer(&oi, 0, ni, 0, oi.size());
+        for (old, new) in [(self.grown_from.0.take(), self.arena_v.as_ref()), (self.grown_from.1.take(), self.arena_i.as_ref())] {
+            if let (Some(old), Some(new)) = (old, new) {
+                encoder.copy_buffer_to_buffer(&old, 0, new, 0, old.size());
+            }
         }
         let fresh = self.book.take_new();
         let mut copied = 0u32;

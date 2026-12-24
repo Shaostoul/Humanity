@@ -29,9 +29,6 @@
 //  * GPU timestamps measure PASSES, and this engine draws terrain, sky, water
 //    and clouds inside ONE pass (they share a megashader and branch per
 //    material), so they share one row until the pass is split.
-//  * The bloom post-process is wired for timing but DORMANT: nothing calls
-//    BloomPass::apply today (bloom_intensity defaults to 0), so its share of
-//    the "God rays + SSAO + bloom" row is 0 until bloom is switched back on.
 //  * The ECS tick is ONE slice ("Game systems"), measured by the frame loop's
 //    cpu.systems stage. Every individual system is ALSO measured, as
 //    cpu.system.<slug> (farming, weather, ai, ...), and those numbers are in
@@ -53,9 +50,11 @@
         // lookup table refreshed each frame near an atmosphere. gpu.aurora:
         // the fullscreen additive emission pass that adds the aurora after
         // the cloud composite (renderer/emission_pass.rs).
+        // gpu.lightning: a flash of lightning over the clouds, while there is one
+        // (renderer/lightning.rs, 2026-12-23).
         // gpu.card_cull: the far tree cards' cull before the world surface pass
         // (renderer/tree_card_cull.rs, 2026-11-14).
-        sources: ["gpu.celestial", "gpu.celestial_t", "gpu.sky_view", "gpu.aurora", "gpu.card_cull"],
+        sources: ["gpu.celestial", "gpu.celestial_t", "gpu.sky_view", "gpu.aurora", "gpu.lightning", "gpu.card_cull", "gpu.scene_copy", "gpu.clear_water", "gpu.sea_waves"],
         locked: true,
         base_frac: 0.35,
         color: "chart_1",
@@ -66,12 +65,13 @@
         display: "Clouds",
         category: "gpu",
         // The cloud passes in frame order: the planet-fixed sun-light cache
-        // (cloud_light), the per-ray screen march (cloud_screen), the
+        // (cloud_light), the map of their shade on the ground that is read
+        // out of it (cloud_shade), the per-ray screen march (cloud_screen), the
         // temporal resolve (cloud_resolve) and the composite over the scene
         // (cloud_composite); cloud_profile / cloud_profile_calib are the far
         // rung's calibration-table passes, which run only when it is armed.
         sources: [
-            "gpu.cloud_light", "gpu.cloud_screen", "gpu.cloud_resolve",
+            "gpu.cloud_light", "gpu.cloud_shade", "gpu.cloud_screen", "gpu.cloud_resolve",
             "gpu.cloud_composite", "gpu.cloud_profile", "gpu.cloud_profile_calib",
         ],
         locked: false,
@@ -94,7 +94,7 @@
         // copies the camera view's scratch target into the screen's texture
         // (renderer/scene_target.rs, 2026-09-27).
         sources: [
-            "gpu.screen_ui", "gpu.screen_sky", "gpu.screen_scene",
+            "gpu.screen_ui", "gpu.screen_light", "gpu.screen_sky", "gpu.screen_scene",
             "gpu.screen_transparent", "gpu.screen_overlay", "gpu.screen_lines",
             "gpu.screen_present",
         ],
@@ -127,7 +127,7 @@
         category: "gpu",
         // gpu.shadow_near and gpu.shadow_local: the shadow atlas (2026-11-10, renderer/local_shadows.rs),
         // the near sun view and the room lights' faces; gpu.shadow_wide: its view over a ring's deck.
-        sources: ["gpu.shadow", "gpu.shadow_near", "gpu.shadow_wide", "gpu.shadow_local", "gpu.shadow_partial"],
+        sources: ["gpu.shadow", "gpu.shadow_near", "gpu.shadow_wide", "gpu.open_sky", "gpu.shadow_local", "gpu.shadow_kept", "gpu.shadow_partial"],
         locked: false,
         base_frac: 0.12,
         color: "chart_5",
@@ -207,15 +207,15 @@
         // Temporal anti-aliasing (2026-11-13, renderer/taa.rs): the resolve and the sharpen. And the
         // blur behind a frosted film (2026-11-13, renderer/film_blur.rs): its colour pyramid.
         id: "post_process",
-        display: "God rays + SSAO + bloom + sun visibility + anti-aliasing + looks",
+        display: "Screen effects (shade, glow, rays, anti-aliasing, looks)",
         category: "gpu",
         // bends, look, outline (2026-12-22, renderer/effect_bend.rs, renderer/effect_looks.rs): hot air and
         // shockwaves, the whole picture's look, and the line round what the use key would work on.
-        sources: ["gpu.godrays", "gpu.ssao", "gpu.bloom", "gpu.sun_vis", "gpu.taa", "gpu.film_blur", "gpu.bends", "gpu.look", "gpu.outline"],
+        sources: ["gpu.godrays", "gpu.view_distance", "gpu.near_shade", "gpu.near_shade_over", "gpu.bloom", "gpu.depth_of_field", "gpu.motion_blur", "gpu.exposure", "gpu.lit_air", "gpu.lit_air_sums", "gpu.lit_air_over", "gpu.sun_vis", "gpu.taa", "gpu.edges_only", "gpu.film_blur", "gpu.bends", "gpu.look", "gpu.outline"],
         locked: false,
         base_frac: 0.10,
         color: "chart_4",
-        note: "Screen-space effects, timed on the graphics card. Bloom reads 0 until the bloom pass is switched on.",
+        note: "Screen-space effects, timed on the graphics card.",
     ),
     (
         id: "scene_present",
@@ -226,7 +226,8 @@
         // HDR scene target increment 1, 2026-09-27). Since increments 3 and 4
         // it reads the Rgba16Float target, clamps and applies the one dither;
         // the one tonemap lands here at increment 5.
-        sources: ["gpu.present"],
+        // gpu.hdr_display: the same light and the menus on an HDR display (renderer/hdr_display.rs).
+        sources: ["gpu.present", "gpu.hdr_display"],
         locked: true,
         base_frac: 0.01,
         color: "chart_5",
@@ -332,7 +333,7 @@
         sources: [
             "cpu.screen_ui", "cpu.screen_sky", "cpu.screen_scene",
             "cpu.screen_transparent", "cpu.screen_overlay", "cpu.screen_lines",
-            "cpu.screen_present",
+            "cpu.screen_present", "cpu.screen_light",
         ],
         locked: false,
         base_frac: 0.05,
@@ -383,19 +384,19 @@
         id: "cpu_post",
         display: "Post-process submit",
         category: "cpu",
-        sources: ["cpu.godrays", "cpu.ssao", "cpu.sun_vis", "cpu.taa"],
+        sources: ["cpu.godrays", "cpu.near_shade", "cpu.clear_water", "cpu.sea_waves", "cpu.lightning", "cpu.camera_blur", "cpu.sun_vis", "cpu.taa", "cpu.edges_only"],
         locked: false,
         base_frac: 0.05,
         color: "chart_1",
-        note: "God rays and ambient occlusion, CPU side.",
+        note: "God rays and the near shade, CPU side.",
     ),
     (
         id: "cpu_uploads",
         display: "GPU uploads",
         category: "cpu",
         sources: [
-            "cpu.patch_upload", "cpu.grass_upload", "cpu.water_upload",
-            "cpu.weather_upload", "cpu.atmo_luts", "cpu.lights",
+            "cpu.patch_upload", "cpu.grass_upload",
+            "cpu.weather_upload", "cpu.lights",
             "cpu.light_tiles", "cpu.room_probes",
         ],
         locked: false,
@@ -565,7 +566,7 @@
         // holds its transmittance atlas too, renderer/shadow_transmit.rs.)
         display: "Shadow atlas + anti-aliasing history",
         category: "vram",
-        sources: ["vram.shadow_atlas", "vram.taa_history", "vram.film_blur"],
+        sources: ["vram.shadow_atlas", "vram.taa_history", "vram.hdr_display", "vram.render_scale", "vram.edges_only", "vram.film_blur", "vram.bloom", "vram.lit_air", "vram.near_shade", "vram.view_distance", "vram.clear_water", "vram.sea_waves", "vram.camera_blur"],
         locked: false,
         base_frac: 0.02,
         // Not "warning": Grass sits beside it in the wedge and has that one (the Performance page's

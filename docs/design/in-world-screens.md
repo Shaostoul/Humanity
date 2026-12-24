@@ -67,7 +67,8 @@ A screen is three things bolted together:
    the sun nor the shadow map darkens a display, while aerial haze and
    underwater extinction still apply so a distant screen stays part of the
    scene. A screen is opaque: no alpha cutout, no `fs_shadow` band, it casts
-   a solid shadow with the depth-only shadow pipeline.
+   a solid shadow with the depth-only shadow pipeline. Since 2026-12-23 it lights the room too: a lamp in the
+   mean colour of its picture ([lighting.md](lighting.md) 2.4c).
 
 3. **A quad**: a two-triangle mesh on one face of the machine body, inset by
    the bezel and 2 mm proud of the face, with the world-space rectangle
