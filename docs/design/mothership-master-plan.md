@@ -1400,6 +1400,29 @@ our spine stays thin;** the rest is a proposal ([the drawings, sums and sources]
 - **What the generator needs for the family:** an order that lists its rings, each pair with its own size and the gap in front of it; a still body as a list of stretches, each with a width
   and what it holds; and what stands on a disc as a list of fittings in data.
 
+**Added 2026-12-24, from his answers to the family's picture.** All of it is a proposal, with drawings and sums in the same study; nothing is in the generator or the game.
+
+- **A fifth ship: rings within rings** ("What if we nest rings within rings?"). Rings of 24, 40 and 64 blocks, each at its own speed, so 1 g on every floor: 64,002 homes in the length of ours, **1.90 times as many**, at 22,370 t of ring a home
+  against 26,426. It costs the sky (another hull hangs 851 m over the outer floor, 79 degrees wide), the sunlight (lamps under each inner hull, 31.5 GW), and the doors in the floor for 47% of the homes, whose craft would fall into the next ring's
+  glass. Its hard part is 30 GW of heat that has to cross turning joints. **Ours keeps its open middle; nesting belongs to a sister ship.**
+- **Two light floors would fit in our own ring:** 40 m wide, one with Mars's weight 871 m from the axis and one with the Moon's at 384 m. Each takes about 1% of the homes' daylight at most, and up to three tenths from the homes right
+  under it. For training, sport and play, reached by a lift of 5 or 6 minutes.
+- **One way to hold every ring** ("Couldn't we also like standardized the distances between rings. Use giant magnetic gears/docking clamps to keep everything perfectly separated and stable during maneuvers."). A still hoop stands in the 80 m gap between the
+  two rims. Each ring's plate runs in a slot of it on permanent magnets and superconductors, 30 cm clear; copper loops and then rollers catch it if they fail; clamps close only on a ring that stands still; 16 magnetic wheels tie the
+  two rings' speeds. The same slot, gap and turn do for every size.
+  - **No spokes, no cables** ("is there some way of getting rid of the cables connecting things?"): each ring's 112 spokes and 37 lift shafts go, and eight still towers with lifts take their place. The daylight at the gap loses 6% where bare spokes would take 48%.
+  - **The ship gets a standard turn, once a day,** by leaning its two rings 2.7 m at the rim, opposite ways, with no fuel. Floors sway by 0.22% of your weight. Half a turn in an hour would sway them by 2.7% and is past the magnets.
+  - **Sizes stay whole pieces of eight** (24, 40 and 64 blocks). A gear of 5 to 4 would want 26.2, 41.0 and 64.
+  - **What it would change above:** the spokes, hubs and bearings of 1.19 (its 436,000 t-force a bearing is this same daily turn, held at the hub) and about 18 million t of the spine's steel, for about 17 million t of hoop, plates and magnets; the light's way
+    through the gap (1.26); and the way to the other ring, where 23 of the 32 minutes become a crossing of 5 at the rim.
+- **A sail of tendrils** ("almost like a jellyfish"; "if we can use the sails for anything we should"): 110 ribbons in three layers turning opposite ways, 15 km across, with no cables. Its broad parts are solar cells: 20.6 GW near a star, as much as
+  all 68 reactors (1.25), so they can rest or a jump's store fills in 17 hours. It takes most of a day to come out, and it is rolled in before any turn, any jump, or the disc's leaving. **Not gold:** aluminium and the film's own amber do better. As an
+  engine it would need to be 2,152 km across for 1 km a second a year.
+- **A beefier disc** ("Make it an instrument of war/exploration/recon/etc."): as wide as today, 620 m deep at the core, 113 million t, 8 reactors, 16 docks inside, 360 homes at 1 g in two small rings, a 300 m mirror that sees and burns. A scout and a fighter that
+  meets danger far from the homes, and no shield for them. A jump of the whole ship costs 9% more. The rings stay linked without it.
+- **Not proved,** and said so in the study: superconducting bearings near this size, 100,000 volts on a film in space, and joints that pass such power or heat while they turn.
+- **As data, when any of it is built:** a ship is a list of ring pairs (blocks round, rows, gap in front) and one joint record for all of them.
+
 ## 2. Where the pieces disagree, and how this plan settles them
 
 | Conflict | The sources | This plan (Proposal unless quoted above) |
