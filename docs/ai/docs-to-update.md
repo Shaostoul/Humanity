@@ -27,6 +27,18 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, HumanityOS can go back to the version before (BUG-713 to BUG-715, updater.md)
+
+What a person sees: an update is started once before it takes its place, and one that does not run on this computer never
+goes in. One that starts and keeps stopping can be left again: the icon beside the clock offers "Go back to the version
+before" once the game stopped unexpectedly twice in a row, and the game asks by itself at the third start in a row that
+did not end well. It asks first, copies the person's own files, and does not install that version by itself again.
+"Install" may be pressed at any moment, in any order. Updated in the commits: getting-started.md, the-icon-beside-the-clock.md,
+updater.md, FEATURES.md. Out of date: the Chinese `data/i18n/zh/library/getting-started.md`, which still says that
+HumanityOS cannot go back by itself (the steps by hand are now only for when nothing opens) and to press Install only
+once. Chinese words missing, shown in English until then: `way_back.*`, `app_update.does_not_run`,
+`app_update.went_back*`, `app_update.why.trial_*`, `base.tray_go_back`.
+
 ### 2026-12-23, the Wallet checks coins (money-page.md step 4)
 
 What a person sees: the Wallet page has "Check a coin", in the desktop app beside "Wallet" and on the website as the

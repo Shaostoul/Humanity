@@ -321,6 +321,93 @@ marked by its own banner as not the shipped design. Against it:
 Suggestions (not decided): filter asset releases out of the version picker; correct the
 `InstallMode` comment and the two cryptography.md lines above.
 
+### The small program that starts first (a plan, 2026-12-23; not built)
+
+The operator: "Could we add like a small recovery thing that starts loading first before anything else? Maybe
+if they download the update and get the first MB or something, that contains the code to recover an EXE that
+won't launch?"
+
+**The gap.** The way back (section 2) is code of the big program, so it needs that program to start. When its
+file is gone (a security program took it away), damaged, or refused by the system, nothing of ours runs, and
+the steps by hand in the guide are all there is.
+
+**The shape.** `HumanityOS-windows-x64.exe` becomes a small program of about 0.5 MB. The big one (170 MB) sits
+beside it as a library, `HumanityOS-windows-x64.dll` (`.so`, `.dylib`), which the small one loads and runs in
+its own process. Chrome is built this way (`chrome.exe` loads `chrome.dll`). It has no window library: it asks
+in the system's own box, as the way back does today. A second program that starts the first was the other
+choice: then the window, and with it the taskbar pin, belongs to another file, and each start costs a process
+more.
+
+**What starts it: everything that starts HumanityOS today.** The shortcut, the taskbar pin, start at sign-in,
+the icon beside the clock and the restart after an update all name one file, which keeps its name and place.
+Nothing has to be pinned again.
+
+**What it does at each start.** It counts the start, compares the library's size with its record (no time
+worth naming), loads it and hands over. It reads the whole library back against the signed record only when
+there is a doubt: the first start after an update, or after a start that did not end well (about a second on
+the operator's PC; the signature is 4 ms). Both are needed: on Linux a library cut short takes the small
+program down with it, so the size comes before loading, and on Windows one with 1 MB of zeros in it loaded and
+answered as if whole. With a doubt confirmed it asks, and does nothing without a press; Enter is No:
+
+- the library is missing or damaged: fetch the same version again, or start the version before;
+- the system refuses it, or three starts in a row had no good end: go back to the version before, the
+  person's files copied first. `way_back.rs` moves here, out of the big program, so there is one way back;
+- there is no version before: fetch the newest one.
+
+**Fetching** uses the system's own `curl` (part of Windows 10 and 11 and of macOS; on Linux `curl` or `wget`),
+so there is no network code of ours in it. Every byte is checked against the signed record, never a version
+older than the one in place, never one that is held back.
+
+**One download for the person.** The zip stays one zip. The program's single file, which updates fetch, has the
+small program first and the big one packed behind it. Packed it is 45 MB, not 175, so every update fetches a
+quarter of today's program. The small program writes the library out once (2.5 s on the operator's PC, before
+any tuning).
+
+**His "first MB".** With today's file, no: Windows and macOS refuse a program that lacks even its last byte,
+before any of its code runs, and on Linux it starts and crashes, unless only the very end is missing. With the
+small program first, yes: cut anywhere past the small program, the file still ran on all three, so it can fetch
+the rest. So the first MB holds the whole small program: the check of the signed record, the questions, the
+copy of the person's files, the way back and the fetching. But a browser keeps an unfinished download under
+another name, and our updater never puts one in place, so this is rare. A file taken away or damaged later is
+the case that matters.
+
+**Who may ever change it**, since a broken one is the worst case:
+
+- it is built once and kept as a release file of its own, as the DXC files are. Every release carries those
+  same bytes, and CI refuses a release that does not. A new one is a decision, never a side effect;
+- on a person's computer only the big program replaces it: after that version has itself worked there, never in
+  the same update as the library, only with a file the signed record lists, and only once the new one has been
+  started and has loaded the library in place. The old one is kept beside it;
+- it never changes itself. One function's name and one small record are all it shares with the library, and CI
+  tries each new one with the libraries before it, and each library with the small programs before it.
+
+If it is lost anyway, the library cannot be opened by a double-click: the person puts the kept one back, or
+downloads again, as today. That gap stays, for a file 350 times smaller that seldom changes.
+
+**What it costs a start** (GitHub's machines, the middle of 40 starts): Windows 1 to 3 ms on top of 65, a Mac 1
+on top of 10, Linux nothing that shows on 4.
+
+**Tried on 2026-12-23 with the real program**: through a small program it answered its trial run and the base
+service's own test on all three systems, and opened its window on all three. On Linux, with a software graphics
+driver, the first page was the same to the pixel as today's program draws it.
+
+**Not known yet.** What security programs make of it: a small unknown program that fetches another one and
+starts it looks like the thing they hunt. So fetching comes last, and the rest works without it. Sound, calls
+and the 3D world through a library, and what a crash there looks like from outside. On Linux also: a computer
+with a real graphics card, the icon beside the clock, and the fetching.
+
+**The rungs.** Nothing ships before rung 3 is done.
+
+1. The release builds the library, the small program loads it, and the release's checks and the rigs run it
+   that way: window, 3D world, sound, a call, a crash, and a scan by Windows Defender.
+2. The checks and the questions; the way back moves in.
+3. The single file with the big one packed behind (an unpacker is a new part, so compared and written up
+   first), the updater that puts in only the library, and the rule for replacing the small program.
+4. Fetching again.
+
+The phone and the servers' own program do not change: Android installs its app itself, and a server's program is
+put there by the deploy.
+
 ## 8. Where to look
 
 - `src/updater.rs`: `Updater`, `evaluate_update`, `download_desktop`, `download_and_apply`,
