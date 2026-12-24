@@ -74,6 +74,16 @@ pub mod whats_new;
 #[cfg(feature = "native")]
 pub mod desktop;
 
+/// The trial run of a new version before it goes in (2026-12-23).
+#[cfg(all(feature = "native", not(target_os = "android")))]
+#[path = "updater/trial.rs"]
+pub mod trial;
+
+/// "Go back to the version before", for a version that does not stay up (2026-12-23).
+#[cfg(feature = "native")]
+#[path = "updater/way_back.rs"]
+pub mod way_back;
+
 /// A loopback web server that answers ranges, and misbehaves on purpose, for the updater's tests (and the
 /// map packs', crate::map_packs).
 #[cfg(all(test, feature = "native"))]
@@ -343,6 +353,23 @@ fn no_hold_in_tests(_tag: &str) -> hold::Read {
     hold::Read::NoHold
 }
 
+/// The version this run put in place of the program, if any, shared with the download's thread, which
+/// sets it in the turn it swaps in ([`fetch::turn`]), so the next one knows it whatever the frame has seen.
+#[cfg(feature = "native")]
+#[derive(Debug, Clone, Default)]
+struct InPlace(std::sync::Arc<std::sync::Mutex<Option<String>>>);
+
+#[cfg(feature = "native")]
+impl InPlace {
+    fn get(&self) -> Option<String> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    fn set(&self, version: Option<String>) {
+        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = version;
+    }
+}
+
 /// The gate on a download's or a hand-off's own thread: `version`'s hold read afresh (hold.rs
 /// `gate`); a statement found is sent back first, to be remembered and obeyed.
 #[cfg(feature = "native")]
@@ -543,6 +570,11 @@ pub struct Updater {
     /// The app is away from the screen (a phone's app left: [`Self::left_app`]). `None` while it is
     /// on the screen.
     away: Option<Away>,
+    /// The version the person went back from to this one (way_back.rs): not installed by itself again
+    /// ([`Self::evaluate_update`]), and Settings > Updates says so, with where the copy of their things is.
+    pub went_back: Option<way_back::Record>,
+    /// When this run has gone on long enough to say that this version works (way_back.rs `works`), once.
+    works_at: Option<std::time::Instant>,
     /// The version this start was updated to by the last hand-off to Android
     /// ([`phone::take_updated`]): the line says "Updated to" once, until Close or the next start.
     pub updated_to: Option<String>,
@@ -555,9 +587,10 @@ pub struct Updater {
     /// The version whose changed files could not be fetched (desktop.rs `Synced::Skipped`): its program
     /// updated anyway, and the line says its files stayed as they were.
     files_skipped: Option<(String, String)>,
-    /// This run swapped a release's exe in (a desktop's Applied): the exe kept beside it is the one now
-    /// running, so a hold on the running version rolls nothing back (the version in place is newer).
-    swapped_this_run: bool,
+    /// The version this run put in place (a desktop's), waiting for the next start: every check finds it
+    /// again ([`Self::evaluate_update`]). The exe kept beside it is the one now running, so a hold on the
+    /// running version rolls nothing back (the version in place is newer).
+    in_place: InPlace,
     /// A desktop whose data folder is not the game's own copy to change (reached through a link: moved
     /// to another drive), though not a developer's build (2026-11-29, the critic's fourth look: Settings
     /// called it one): its program updates, its files are left as they are, and Settings says so.
@@ -608,6 +641,7 @@ pub struct Updater {
 impl Updater {
     pub fn new(current_version: &str) -> Self {
         let (tx, rx) = std::sync::mpsc::channel();
+        let exe_path = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("HumanityOS.exe"));
         Self {
             channel: UpdateChannel::AlwaysLatest,
             state: UpdateState::Idle,
@@ -622,6 +656,8 @@ impl Updater {
             waker: Waker::default(),
             offer_hidden: None,
             held: None,
+            went_back: way_back::went_back_from(&exe_path, current_version),
+            works_at: Some(std::time::Instant::now() + way_back::RAN_A_WHILE),
             tx,
             rx,
             install_mode: InstallMode::default(),
@@ -668,7 +704,7 @@ impl Updater {
             rolled_back: None,
             files_kept: None,
             files_skipped: None,
-            swapped_this_run: false,
+            in_place: InPlace::default(),
             files_left_alone: false,
             world_files: "ask".into(),
             left_out: None,
@@ -677,7 +713,7 @@ impl Updater {
             restart_at_start: false,
             files_unfinished: None,
             android: phone::ANDROID,
-            exe_path: std::env::current_exe().unwrap_or_else(|_| PathBuf::from("HumanityOS.exe")),
+            exe_path,
             relaunch_behind: false,
             relaunch_quiet: false,
         }
@@ -760,43 +796,14 @@ impl Updater {
     /// started it (settle_desktop), so "Only while charging" may stop it and a stop is tried again later.
     fn download_desktop(&mut self, version: &str, by_itself: bool) {
         self.downloading_by_itself = by_itself;
-        let release = self.available_releases.iter().find(|r| r.tag_name == version).cloned();
-        let (url, size, manifest_url, sig_url) = match &release {
-            Some(release) => {
-                let Some(asset) = find_platform_asset(&release.assets) else {
-                    self.state = UpdateState::Error(humanity_core::i18n::t("app_update.why.no_binary").to_string());
-                    return;
-                };
-                // The signed manifest and its signature ride as release assets.
-                (asset.browser_download_url.clone(), asset.size, find_asset_url(&release.assets, MANIFEST_NAME), find_asset_url(&release.assets, MANIFEST_SIG_NAME))
+        let job = match self.desktop_download(version, by_itself) {
+            Ok(job) => job,
+            Err(why) => {
+                self.state = UpdateState::Error(why);
+                return;
             }
-            // Only the binary's address, from the offer (no release list): no manifest, so with the
-            // release keys in this build it is refused before anything downloads.
-            None => match &self.state {
-                UpdateState::Available { version: av, download_url, asset_size, .. } if av == version => (download_url.clone(), *asset_size, None, None),
-                _ => {
-                    self.state = UpdateState::Error(humanity_core::i18n::tf("app_update.why.version_not_found", &[("version", &version)]));
-                    return;
-                }
-            },
         };
-        let asset_name = url.rsplit('/').next().unwrap_or_default().to_string();
-        let job = DesktopDownload {
-            version: version.to_string(),
-            urls: download_urls(version, &asset_name, &url),
-            asset_name,
-            size,
-            manifest_url,
-            sig_url,
-            keys: humanity_protocol::release_signature::embedded_pubkeys(),
-            exe_path: self.exe_path.clone(),
-            charging: (by_itself && self.charging_only).then_some(self.power),
-            files_must_come: by_itself && desktop_updates_folder().is_some_and(|dir| desktop::files_tries(&dir, version) < FILES_TRIES),
-            gate: self.hold_gate,
-            notes: self.notes_job(version),
-            files: if release.is_some() { self.desktop_job(version) } else { None },
-        };
-        self.download_size = size;
+        self.download_size = job.size;
         self.state = UpdateState::Downloading { version: version.to_string(), progress: 0.0 };
         let reply = self.reply();
         std::thread::spawn(move || {
@@ -807,6 +814,53 @@ impl Updater {
                 Err(f) => reply.send(UpdateMsg::Failed(f.key, f.detail)),
             }
         });
+    }
+
+    /// What [`Self::download_desktop`]'s thread needs, or why `version` cannot be downloaded.
+    fn desktop_download(&self, version: &str, by_itself: bool) -> Result<DesktopDownload, String> {
+        let release = self.available_releases.iter().find(|r| r.tag_name == version).cloned();
+        let (url, size, manifest_url, sig_url) = match &release {
+            Some(release) => {
+                let Some(asset) = find_platform_asset(&release.assets) else {
+                    return Err(humanity_core::i18n::t("app_update.why.no_binary").to_string());
+                };
+                // The signed manifest and its signature ride as release assets.
+                (asset.browser_download_url.clone(), asset.size, find_asset_url(&release.assets, MANIFEST_NAME), find_asset_url(&release.assets, MANIFEST_SIG_NAME))
+            }
+            // Only the binary's address, from the offer (no release list): no manifest, so with the
+            // release keys in this build it is refused before anything downloads.
+            None => match &self.state {
+                UpdateState::Available { version: av, download_url, asset_size, .. } if av == version => (download_url.clone(), *asset_size, None, None),
+                _ => return Err(humanity_core::i18n::tf("app_update.why.version_not_found", &[("version", &version)])),
+            },
+        };
+        let asset_name = url.rsplit('/').next().unwrap_or_default().to_string();
+        Ok(DesktopDownload {
+            version: version.to_string(),
+            urls: download_urls(version, &asset_name, &url),
+            asset_name,
+            size,
+            manifest_url,
+            sig_url,
+            keys: humanity_protocol::release_signature::embedded_pubkeys(),
+            exe_path: self.exe_path.clone(),
+            in_place: self.in_place.clone(),
+            charging: (by_itself && self.charging_only).then_some(self.power),
+            files_must_come: by_itself && desktop_updates_folder().is_some_and(|dir| desktop::files_tries(&dir, version) < FILES_TRIES),
+            gate: self.hold_gate,
+            trial: self.trial_for(version),
+            current: self.current_version.clone(),
+            notes: self.notes_job(version),
+            files: if release.is_some() { self.desktop_job(version) } else { None },
+        })
+    }
+
+    /// How `version` is tried before it goes in ([`DesktopDownload::trial`]).
+    fn trial_for(&self, version: &str) -> Option<Trial> {
+        #[cfg(not(target_os = "android"))]
+        return is_newer(version.trim_start_matches('v'), &self.current_version).then_some(trial::trial as Trial);
+        #[cfg(target_os = "android")]
+        return None;
     }
 
     /// The phone's download ([`phone::download_apk`]): the release's APK, checked against the
@@ -1486,7 +1540,7 @@ impl Updater {
         match desktop::undo_swap(&self.exe_path) {
             Ok(()) => {
                 log::warn!("Updater: {version} was held back after it was put in place; the version you had is back in its place");
-                self.swapped_this_run = false;
+                self.in_place.set(None);
             }
             Err(e) => log::warn!("Updater: {version} was held back after it was put in place, and it could not be undone ({e}); the next start rolls it back"),
         }
@@ -1620,7 +1674,7 @@ impl Updater {
     /// Not after a swap of this run: the exe kept then is the held one running, and the version in place
     /// is the newer one that starts next.
     fn roll_back_running(&mut self) {
-        if self.target != UpdateTarget::Desktop || self.rolled_back.is_some() || self.swapped_this_run {
+        if self.target != UpdateTarget::Desktop || self.rolled_back.is_some() || self.in_place.get().is_some() {
             return;
         }
         match desktop::roll_back(&self.exe_path) {
@@ -2043,6 +2097,11 @@ impl Updater {
     pub fn poll(&mut self) -> bool {
         let mut became_available = false;
 
+        if self.works_at.is_some_and(|at| std::time::Instant::now() >= at) {
+            self.works_at = None;
+            way_back::works(&self.exe_path, &self.current_version, false);
+        }
+
         // Auto-check on the interval "How often" names (an hour by default; none when it looks only at
         // start), while "Look for updates" is on. A failed check is tried again then too (2026-11-27):
         // before, one failure (a phone offline at start) ended the looking for the rest of the run.
@@ -2069,6 +2128,13 @@ impl Updater {
         }
         for msg in messages {
             match msg {
+                // A check's answer that comes once a download has started (Check now, then Install on a
+                // version in Settings): its list and holds are kept, the download goes on (BUG-713: a
+                // second one started into the same file).
+                UpdateMsg::Releases(releases) if matches!(self.state, UpdateState::Downloading { .. }) => {
+                    self.listed(releases);
+                    self.read_holds();
+                }
                 UpdateMsg::Releases(releases) => {
                     self.available_releases = releases;
                     self.recheck_unsigned();
@@ -2117,7 +2183,6 @@ impl Updater {
                     if self.note.is_none() && self.target == UpdateTarget::Desktop && self.files_left_alone {
                         self.note = Some((ver.clone(), "app_update.ready_desktop_files_left_alone", String::new()));
                     }
-                    self.swapped_this_run |= self.target == UpdateTarget::Desktop;
                     self.state = UpdateState::Ready { version: ver };
                     self.retry_failures = 0;
                     self.smaller_fell_back = None;
@@ -2125,8 +2190,13 @@ impl Updater {
                         self.obey_holds();
                     }
                 }
+                UpdateMsg::Error(e) if matches!(self.state, UpdateState::Downloading { .. }) => log::info!("Updater: a check failed ({e}); the download goes on"),
                 UpdateMsg::Error(e) => {
-                    self.state = UpdateState::Error(e);
+                    // What waits (a phone's checked download, a desktop's update in place) still does.
+                    self.evaluate_update();
+                    if !matches!(self.state, UpdateState::Ready { .. }) {
+                        self.state = UpdateState::Error(e);
+                    }
                 }
                 UpdateMsg::Failed(key, detail) => {
                     // Only a download under way stops; an older one's reply is old news.
@@ -2259,6 +2329,12 @@ impl Updater {
 
     /// Compare available releases against current version and channel preference.
     fn evaluate_update(&mut self) {
+        // A desktop's update in place waits for the next start, whatever the list says: forgotten, it was
+        // downloaded again (BUG-713). A held one is undone ([`Self::obey_holds`]) and passed over here.
+        if let Some(version) = self.in_place.get().filter(|v| hold::held(&self.holds, v.trim_start_matches('v')).is_none()) {
+            self.state = UpdateState::Ready { version };
+            return;
+        }
         // Once the operator's release-signing keys are embedded, only ever
         // OFFER a release that carries a signed manifest asset — so an unsigned
         // release (a not-yet-signed publish, or a stray/malicious tag) is simply
@@ -2318,12 +2394,18 @@ impl Updater {
                     self.state = UpdateState::Ready { version: target };
                     return;
                 }
+                // One the person went back from is offered as after Not now: in Settings, for them to choose,
+                // and neither on the line nor by itself.
+                let left = self.went_back.as_ref().is_some_and(|r| r.version == target_clean);
                 self.state = UpdateState::Available {
                     version: target,
                     download_url: asset.browser_download_url.clone(),
                     release_notes: release.body.clone(),
                     asset_size: asset.size,
                 };
+                if left {
+                    self.hide_offer();
+                }
             } else {
                 self.state = UpdateState::Error(humanity_core::i18n::t("app_update.why.no_binary").to_string());
             }
@@ -2655,6 +2737,10 @@ impl From<String> for Fail {
     }
 }
 
+/// Try a program once, and say why it does not run here (trial.rs `trial`; a test's own).
+#[cfg(feature = "native")]
+type Trial = fn(&std::path::Path, &str) -> Result<(), String>;
+
 /// What a desktop's download needs on its own thread ([`download_and_apply`]).
 #[cfg(feature = "native")]
 struct DesktopDownload {
@@ -2672,6 +2758,9 @@ struct DesktopDownload {
     keys: humanity_protocol::release_signature::SigningPubkeys,
     /// The program to replace.
     exe_path: PathBuf,
+    /// The version put in place earlier in this run, if any: it waits there, so the exe kept beside it is
+    /// the program now running (BUG-714). Set here as this one goes in.
+    in_place: InPlace,
     /// A download by itself with "Only while charging" on: asked at each whole percent whether this
     /// computer is still plugged in; it stops cleanly, its part kept, when it is not.
     charging: Option<fn() -> bool>,
@@ -2679,6 +2768,11 @@ struct DesktopDownload {
     /// stop it, to be tried again later, rather than the program installing without them.
     files_must_come: bool,
     gate: HoldGate,
+    /// How the version is tried once before it goes in (trial.rs); None for one not newer than the version
+    /// running, which may not know what is asked of it.
+    trial: Option<Trial>,
+    /// The version running, which this one replaces, for the way back (way_back.rs).
+    current: String,
     notes: NotesJob,
     /// The release's changed files (desktop.rs `sync`), when this desktop takes them.
     files: Option<desktop::Job>,
@@ -2702,10 +2796,8 @@ fn download_and_apply(d: &DesktopDownload, reply: &Reply) -> Result<(), Fail> {
     humanity_core::debug::push_debug(format!("Updater: starting download of {} from {:?}", d.asset_name, d.urls));
     let exe_path = d.exe_path.as_path();
     let parent = exe_path.parent().unwrap_or(std::path::Path::new("."));
-    let exe_name = exe_path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "HumanityOS".into());
-    // Download to a .update temp file next to the running binary
-    let update_path = parent.join(format!("{exe_name}.update"));
-    // The bytes arrive in a part file named for the version (2026-11-28, fetch.rs): a download that
+    // The bytes arrive in a part file named for the version, which is the file that goes in place once it
+    // is whole and checked: each version has a file of its own (2026-11-28, fetch.rs). A download that
     // stopped (a dropped connection, the app closed) continues where it stopped on the next try, also
     // after a restart, and a part of another version is never continued into this one. A start
     // deletes the parts of versions not newer than the one running (cleanup_old_versions).
@@ -2746,6 +2838,15 @@ fn download_and_apply(d: &DesktopDownload, reply: &Reply) -> Result<(), Fail> {
     // may send (a server is trusted for nothing: fetch.rs stops one that sends more).
     let artifact = signed.as_ref().and_then(|m| m.artifacts.iter().find(|a| a.name == d.asset_name));
     let size = artifact.map_or(d.size, |a| a.size);
+
+    // One download at a time from here until its program is in (BUG-715). One that waited for its turn
+    // finds the same version in place already when that is what the one before it did.
+    let (_turn, waited) = fetch::turn(exe_path)?;
+    if waited && artifact.is_some_and(|a| is_file_of(exe_path, a)) {
+        log::info!("Updater: another download put {version} in place meanwhile");
+        d.in_place.set(Some(version.to_string()));
+        return Ok(());
+    }
 
     // The bar moves by whole percents: one message and one frame per percent. With "Only while
     // charging" on for a download by itself, whether the charger is still in is asked at the first call
@@ -2800,9 +2901,8 @@ fn download_and_apply(d: &DesktopDownload, reply: &Reply) -> Result<(), Fail> {
         shown.set(-1);
     }
 
-    // Fetched into the part, hashing the bytes as they pass so the download is checked against the
-    // signed record without a second read of the file (fetch.rs, shared with the phone), from each
-    // address in turn, one part for all (fetch.rs `to_part_from`).
+    // Fetched into the part, whose hash is then the finished file's, read back (fetch.rs, shared with the
+    // phone), from each address in turn, one part for all (fetch.rs `to_part_from`).
     let (mut from, mut whole_again) = (0usize, false);
     loop {
         // A failed fetch keeps its part, for the next try to continue.
@@ -2811,26 +2911,21 @@ fn download_and_apply(d: &DesktopDownload, reply: &Reply) -> Result<(), Fail> {
             Err(_) if unplugged.get() => return Err(stopped()),
             Err(e) => return Err(e.into()),
         };
-        let _ = std::fs::remove_file(&update_path);
-        if let Err(e) = std::fs::rename(&part_path, &update_path) {
-            let _ = std::fs::remove_file(&part_path);
-            return Err(humanity_core::i18n::tf("app_update.why.not_moved", &[("error", &e)]).into());
-        }
         humanity_core::debug::push_debug(format!("Updater: download complete, file size = {} bytes", fetched.size));
         if fetched.size < MIN_BINARY_SIZE {
             let msg = humanity_core::i18n::tf("app_update.why.too_small", &[("bytes", &fetched.size), ("least", &MIN_BINARY_SIZE)]);
             humanity_core::debug::push_debug(format!("Updater: {}", msg));
-            let _ = std::fs::remove_file(&update_path);
+            let _ = std::fs::remove_file(&part_path);
             return Err(msg.into());
         }
-        // The checked record names its hash: the bytes are those, or nothing installs.
+        // The checked record names its hash: the finished file is that one, or nothing installs.
         let Some(artifact) = artifact else { break };
         if fetched.sha256.eq_ignore_ascii_case(&artifact.sha256) {
             humanity_core::debug::push_debug("Updater: release signature VERIFIED.".to_string());
             break;
         }
         let e = humanity_core::i18n::tf("app_update.why.hash_mismatch", &[("file", &d.asset_name), ("got", &fetched.sha256), ("listed", &artifact.sha256)]);
-        let _ = std::fs::remove_file(&update_path);
+        let _ = std::fs::remove_file(&part_path);
         // Bytes left by an earlier try took part: they may be the fault (a file replaced on the server
         // meanwhile), so the file is fetched whole once before it is refused.
         if fetched.resumed && !whole_again {
@@ -2848,15 +2943,33 @@ fn download_and_apply(d: &DesktopDownload, reply: &Reply) -> Result<(), Fail> {
         return Err(Fail::new("app_update.not_signed_release", humanity_core::i18n::tf("app_update.why.verify_failed", &[("why", &e)])));
     }
 
+    // Started once, to say its name and end (trial.rs): one that cannot run on this computer never takes the
+    // place of one that does. What starts is the finished file just read back. Final, its checked download
+    // kept, so Try again costs no download.
+    if let Some(trial) = d.trial {
+        trial(&part_path, version).map_err(|why| Fail::new("app_update.does_not_run", why))?;
+        log::info!("Updater: {version} runs on this computer");
+    }
+
     // The hold once more, right before the swap: the download may have taken minutes.
-    swap_gate(d.gate, version, reply, &update_path, &part_path)?;
+    swap_gate(d.gate, version, reply, &part_path)?;
+    // THE CHECK THAT COUNTS: the finished file once more, the last thing before it goes in (that read of
+    // the hold can take a minute), its hash and its size the signed record's (BUG-715). Anything else is
+    // deleted and fetched again at the next try.
+    if let Some(artifact) = artifact.filter(|a| !is_file_of(&part_path, a)) {
+        let got = fetch::hash_and_size(&part_path).map_or_else(|e| e, |(sha256, _)| sha256);
+        let _ = std::fs::remove_file(&part_path);
+        return Err(humanity_core::i18n::tf("app_update.why.hash_mismatch", &[("file", &d.asset_name), ("got", &got), ("listed", &artifact.sha256)]).into());
+    }
     // Apply the update by replacing the running executable. A swap that fails (a folder this account
     // may not write in) is not a dropped connection: final, with its checked download kept as the
     // part, so Try again costs no download.
-    if let Err(e) = apply_update(exe_path, &update_path) {
-        let _ = std::fs::rename(&update_path, &part_path);
+    if let Err(e) = apply_update(exe_path, &part_path, d.in_place.get().is_some()) {
         return Err(Fail::new("app_update.swap_failed", e));
     }
+    d.in_place.set(Some(version.to_string()));
+    // What it replaced, for the way back from it (way_back.rs).
+    way_back::put_in_place(exe_path, version, &d.current, d.files.as_ref().map(|job| job.updates.clone()));
     // Its notes, for What's new at the start of the new version (whats_new.rs): the signed ones when
     // the release's checked manifest lists them.
     keep_notes(&d.notes, version, signed.as_ref().and_then(whats_new::notes_sha256));
@@ -2924,22 +3037,26 @@ pub fn updates_folder_for(data: &std::path::Path) -> Option<PathBuf> {
     Some(above.join("updates"))
 }
 
+/// Whether the file at `path` is `artifact`, the signed record's: its size and its SHA-256, read from the
+/// disk.
+#[cfg(feature = "native")]
+fn is_file_of(path: &std::path::Path, artifact: &humanity_protocol::release_signature::ManifestArtifact) -> bool {
+    fetch::hash_and_size(path).is_ok_and(|(sha256, size)| size == artifact.size && sha256.eq_ignore_ascii_case(&artifact.sha256))
+}
+
 /// The desktop's hold read once more right before its exe is swapped ([`download_and_apply`]): held,
-/// the download is deleted; unreadable, it is KEPT, put back as the part file, which the next try
+/// the download is deleted; unreadable, it is KEPT as the part file, which the next try
 /// judges by its hash as it is, with nothing fetched again (2026-11-29, the critic's second look: an
 /// unreadable read deleted a finished download).
 #[cfg(feature = "native")]
-fn swap_gate(gate: HoldGate, version: &str, reply: &Reply, update: &std::path::Path, part: &std::path::Path) -> Result<(), String> {
+fn swap_gate(gate: HoldGate, version: &str, reply: &Reply, part: &std::path::Path) -> Result<(), String> {
     match gate_on_thread(gate, version, reply) {
         hold::Gate::Go => Ok(()),
         hold::Gate::Held(_) => {
-            let _ = std::fs::remove_file(update);
+            let _ = std::fs::remove_file(part);
             Err(HELD_BACK.to_string())
         }
-        hold::Gate::Wait(why) => {
-            let _ = std::fs::rename(update, part);
-            Err(humanity_core::i18n::tf("app_update.why.hold_unread_kept", &[("why", &why)]))
-        }
+        hold::Gate::Wait(why) => Err(humanity_core::i18n::tf("app_update.why.hold_unread_kept", &[("why", &why)])),
     }
 }
 
@@ -2992,13 +3109,17 @@ fn desktop_part_prefix(exe_path: &std::path::Path) -> String {
     format!("{}.update-", exe_path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "HumanityOS".into()))
 }
 
-/// Replace the running executable with the downloaded update.
+/// Replace the running executable with the downloaded update. `in_place`: an update put in place earlier
+/// in this run waits at `exe_path`, never started, and the program running is the `.old` file already.
+/// Then only the one waiting is replaced: Windows lets nobody overwrite a program that runs, so the
+/// second update of a run always failed there, and elsewhere it threw away the version to go back to
+/// (BUG-714).
 #[cfg(all(feature = "native", target_os = "windows"))]
-fn apply_update(exe_path: &std::path::Path, update_path: &std::path::Path) -> Result<(), String> {
+fn apply_update(exe_path: &std::path::Path, update_path: &std::path::Path, in_place: bool) -> Result<(), String> {
     // On Windows, a running exe can be renamed but not deleted.
     // 1. Write restart_target.txt BEFORE any renames (so we know the target path)
     // 2. Rename current exe to .exe.old
-    // 3. Rename .update to the original exe name
+    // 3. Rename the download to the original exe name
     // 4. Verify the new binary exists and is large enough
     // The .old file will be cleaned up on next launch.
     let old_path = exe_path.with_extension("exe.old");
@@ -3025,27 +3146,36 @@ fn apply_update(exe_path: &std::path::Path, update_path: &std::path::Path) -> Re
         humanity_core::debug::push_debug(format!("Updater: wrote restart_target.txt -> {}", exe_path.display()));
     }
 
-    // Remove any existing .old file first
-    if old_path.exists() {
-        humanity_core::debug::push_debug("Updater: removing existing .old file");
-        log::info!("Updater: removing existing .old file");
-        let _ = std::fs::remove_file(&old_path);
+    let running_kept = in_place && old_path.exists();
+    if running_kept {
+        log::info!("Updater: the running exe is .old already; the update waiting in its place is replaced");
+    } else {
+        // Remove any existing .old file first
+        if old_path.exists() {
+            humanity_core::debug::push_debug("Updater: removing existing .old file");
+            log::info!("Updater: removing existing .old file");
+            let _ = std::fs::remove_file(&old_path);
+        }
+
+        humanity_core::debug::push_debug("Updater: renaming running exe to .old");
+        log::info!("Updater: renaming running exe to .old");
+        std::fs::rename(exe_path, &old_path)
+            .map_err(|e| {
+                let msg = humanity_core::i18n::tf("app_update.why.not_renamed", &[("error", &e)]);
+                humanity_core::debug::push_debug(format!("Updater: {}", msg));
+                msg
+            })?;
     }
 
-    humanity_core::debug::push_debug("Updater: renaming running exe to .old");
-    log::info!("Updater: renaming running exe to .old");
-    std::fs::rename(exe_path, &old_path)
-        .map_err(|e| {
-            let msg = humanity_core::i18n::tf("app_update.why.not_renamed", &[("error", &e)]);
-            humanity_core::debug::push_debug(format!("Updater: {}", msg));
-            msg
-        })?;
-
-    humanity_core::debug::push_debug("Updater: renaming .update to exe path");
-    log::info!("Updater: renaming .update to exe path");
+    humanity_core::debug::push_debug("Updater: renaming the download to exe path");
+    log::info!("Updater: renaming the download to exe path");
     if let Err(e) = std::fs::rename(update_path, exe_path) {
-        // Try to restore the original if the swap failed
         let msg = humanity_core::i18n::tf("app_update.why.not_installed", &[("error", &e)]);
+        if running_kept {
+            log::error!("Updater: swap failed, the update that waited still does: {}", e);
+            return Err(msg);
+        }
+        // Try to restore the original if the swap failed
         humanity_core::debug::push_debug(format!("Updater: swap failed, restoring original: {}", e));
         log::error!("Updater: swap failed, restoring original: {}", e);
         let _ = std::fs::rename(&old_path, exe_path);
@@ -3127,6 +3257,18 @@ pub fn restart_focus_line(behind: bool, quiet: bool) -> Option<&'static str> {
     }
 }
 
+/// Start `exe` in front, for the person who just pressed Yes to going back to it (way_back.rs), as a restart from
+/// a game in front comes back in front ([`restart_focus_line`]). A boot that was asked to stay quiet passes
+/// that on instead.
+#[cfg(feature = "native")]
+fn start_in_front(exe: &std::path::Path) -> Result<(), String> {
+    let mut command = std::process::Command::new(exe);
+    if std::env::var_os("HUMANITY_NO_FOCUS").is_none() {
+        command.env("HUMANITY_TAKE_FOCUS", "1");
+    }
+    command.spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
 /// Read the restart target path from restart_target.txt (written before the
 /// binary swap). Falls back to the provided exe_path if the file is missing.
 #[cfg(feature = "native")]
@@ -3149,7 +3291,7 @@ pub fn read_restart_target(exe_path: &std::path::Path) -> PathBuf {
 
 /// Replace the running executable with the downloaded update (Unix).
 #[cfg(all(feature = "native", not(target_os = "windows")))]
-fn apply_update(exe_path: &std::path::Path, update_path: &std::path::Path) -> Result<(), String> {
+fn apply_update(exe_path: &std::path::Path, update_path: &std::path::Path, in_place: bool) -> Result<(), String> {
     humanity_core::debug::push_debug(format!("Updater: applying update (Unix) to {}", exe_path.display()));
 
     // On Unix, we can replace the exe directly.
@@ -3160,16 +3302,21 @@ fn apply_update(exe_path: &std::path::Path, update_path: &std::path::Path) -> Re
     }
 
     // The exe it replaces is kept (desktop.rs `old_exe`) until the next swap replaces it, so a hold that
-    // comes after the swap can put it back (2026-11-29).
+    // comes after the swap can put it back (2026-11-29). `in_place`: as on Windows above.
     let old_path = desktop::old_exe(exe_path);
-    let _ = std::fs::remove_file(&old_path);
-    if let Err(e) = std::fs::rename(exe_path, &old_path) {
-        log::warn!("Updater: the running exe could not be kept as {} ({e}); a hold that comes after this swap cannot undo it", old_path.display());
+    let running_kept = in_place && old_path.exists();
+    if !running_kept {
+        let _ = std::fs::remove_file(&old_path);
+        if let Err(e) = std::fs::rename(exe_path, &old_path) {
+            log::warn!("Updater: the running exe could not be kept as {} ({e}); a hold that comes after this swap cannot undo it", old_path.display());
+        }
     }
     std::fs::rename(update_path, exe_path)
         .map_err(|e| {
             humanity_core::debug::push_debug(format!("Updater: Unix rename failed: {}", e));
-            let _ = std::fs::rename(&old_path, exe_path);
+            if !running_kept {
+                let _ = std::fs::rename(&old_path, exe_path);
+            }
             humanity_core::i18n::tf("app_update.why.not_replaced", &[("error", &e)])
         })?;
 

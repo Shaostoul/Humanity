@@ -70,6 +70,20 @@ jobs:
       - name: Build native engine (release)
         run: cargo build --release --target ${{ matrix.target }} --features native
 
+      # Every installed copy starts a new version once before it takes it, and takes none that does not
+      # answer (src/updater/trial.rs): a program that failed here could update nobody. The Intel Mac's
+      # program needs Rosetta on this runner, and is not tried where that is missing.
+      - name: The program says that it runs
+        shell: bash
+        run: |
+          if [ "${{ matrix.target }}" = x86_64-apple-darwin ] && ! arch -x86_64 /usr/bin/true; then
+            echo "no Rosetta here: not tried"; exit 0
+          fi
+          said=$("target/${{ matrix.target }}/release/${{ matrix.artifact_name }}" --runs-here | tr -d '\r')
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          echo "it said: $said"
+          test "$said" = "HumanityOS $version runs here"
+
       - name: Bundle binary with data
         shell: bash
         env:

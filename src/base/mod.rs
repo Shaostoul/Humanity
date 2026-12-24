@@ -75,7 +75,9 @@
 //! after two crashes in a row with no good end between, also Start with the simplest settings (the
 //! game started with `--simplest`: engine/low_impact.rs lays the lowest graphics over this run only,
 //! never saved) and Report this crash (the Bugs page in a window of its own, its Send my log panel
-//! open). Where no icon shows, the base service says so in its log and ends with the game.
+//! open). Where no icon shows, the base service says so in its log and ends with the game. When the
+//! version came with an update and has never once ended well, two crashes in a row also bring Go back to the
+//! version before (src/updater/way_back.rs), which asks first, in a program run of its own.
 //!
 //! EVERY GAME HAS ONE (piece 1f step 1, 2026-12-16). A game started by `--play` (a rig, `just
 //! launch-bg`, the dev tools, a shell) that finds no base service at its folder's address starts one
@@ -312,6 +314,7 @@ pub fn run_background(for_game: bool, person: bool) -> i32 {
         quitting: false,
         crashes: 0,
         crash_log: None,
+        can_go_back: false,
     };
     if let Err(e) = event_loop.run_app(&mut app) {
         log::error!("[Base] the event loop ended with an error: {e}");
@@ -551,6 +554,9 @@ struct BaseApp {
     crashes: u8,
     /// The log that says why the last crash happened.
     crash_log: Option<std::path::PathBuf>,
+    /// Going back to the version before this one can be offered (src/updater/way_back.rs), as it was when
+    /// the game last stopped unexpectedly.
+    can_go_back: bool,
 }
 
 /// A wake is on its way to the loop, so the next is not sent until the loop has run (piece 1d).
@@ -659,6 +665,7 @@ impl BaseApp {
                 let log = crash_log(&crate::log_files::log_dir(), started);
                 log::warn!("[Base] the game (process {pid}) stopped unexpectedly, {how} ({} in a row): {} says why", self.crashes, log.display());
                 self.crash_log = Some(log);
+                self.can_go_back = std::env::current_exe().is_ok_and(|exe| crate::updater::way_back::can_go_back(&exe, VERSION));
             }
         }
         self.end_if_done(event_loop);
@@ -854,6 +861,7 @@ impl BaseApp {
             locked: self.held.get().is_none(),
             playing: self.game.is_some(),
             crashes: self.crashes,
+            can_go_back: self.can_go_back,
         }
     }
 
@@ -881,6 +889,13 @@ impl BaseApp {
             }
             Action::PlaySimplest => {
                 let _ = self.start_game(self.tray_show(), true);
+            }
+            Action::GoBack => {
+                // It asks first, and stops this base service on a yes (src/updater/way_back.rs).
+                let asking = std::env::current_exe().and_then(|exe| std::process::Command::new(exe).arg(crate::updater::way_back::FLAG).spawn());
+                if let Err(why) = asking {
+                    log::error!("[Base] tray: going back to the version before could not be asked: {why}");
+                }
             }
             Action::CrashLog => {
                 let log = self.crash_log.clone().unwrap_or_else(|| crate::log_files::log_dir().join(crate::log_files::CRASH));
