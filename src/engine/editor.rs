@@ -476,15 +476,10 @@ pub(crate) fn active_zone_origin(state: &EngineState) -> Vec3 {
     zone_origin(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone)
 }
 
-/// Where a machine row's offset is measured from, in world metres: the origin of the zone it
-/// names plus that zone's machine frame (the home's trunk; `ShipStructure::machine_zone_origin`).
-/// ZERO without a ship, where machines are room-relative instead.
-pub(crate) fn machine_zone_origin(state: &EngineState, zone_id: &str) -> Vec3 {
-    state
-        .gui_state
-        .build.ship_structure
-        .as_ref()
-        .map_or(Vec3::ZERO, |s| s.machine_zone_origin(zone_id))
+/// The zone a machine row stands in: where its offset is on the ship, and the offset of a place there
+/// (`ShipStructure::machine_zone`). None without a ship, where machines are room-relative instead.
+pub(crate) fn machine_zone(state: &EngineState, zone_id: &str) -> Option<humanity_ship::machines::ZoneRect> {
+    state.gui_state.build.ship_structure.as_ref()?.machine_zone(zone_id)
 }
 
 /// The active zone's id, for tagging newly placed machines (v0.754). "home" without a ship.
@@ -630,9 +625,9 @@ pub(crate) fn try_place_held_machine(state: &mut EngineState) {
         // Measured from the active zone's machine frame (its corner since increment 1a, the
         // home's trunk since minimum-home rung 1), so the machine rides its home's plot; its
         // height is the floor of the storey being edited (increment 7).
-        let zo = machine_zone_origin(state, &zone);
+        let (x, _, z) = machine_zone(state, &zone).map_or((hx, 0.0, hz), |zr| zr.offset_of((hx, 0.0, hz)));
         let floor = edit_storey(state).map_or(0.0, |es| es.storey.floor);
-        (hx - zo.x, floor, hz - zo.z)
+        (x, floor, z)
     } else {
         let Some(rb) = room else { return };
         let cx = (rb.min.x + rb.max.x) * 0.5;
@@ -1581,8 +1576,8 @@ pub(crate) fn gather_other_positions(state: &EngineState, grab: &ObjectGrab) -> 
         for inst in h.all_instances() {
             if !matches!(grab, ObjectGrab::Machine(g) if *g == inst.id) {
                 // Machine offsets are zone-local (increment 1a): back to the world by their zone.
-                let mo = machine_zone_origin(state, &inst.zone);
-                out.push((inst.offset.0 + mo.x, inst.offset.2 + mo.z));
+                let (x, _, z) = machine_zone(state, &inst.zone).map_or(inst.offset, |zr| zr.to_ship(inst.offset));
+                out.push((x, z));
             }
         }
         for cn in &h.conduit_nodes {
@@ -1687,14 +1682,10 @@ pub(crate) fn apply_object_drag(state: &mut EngineState) {
                     home.detach_array_member(&id);
                 }
                 if let Some(inst) = home.instances.iter_mut().find(|m| m.id == id) {
-                    // Zone-local (increment 1a): the world hit minus the machine's zone origin.
-                    let mo = state
-                        .gui_state
-                        .build.ship_structure
-                        .as_ref()
-                        .map_or(Vec3::ZERO, |s| s.machine_zone_origin(&inst.zone));
-                    inst.offset.0 = nx - mo.x;
-                    inst.offset.2 = nz - mo.z; // offset.1 (height) preserved
+                    // Zone-local (increment 1a): the world hit in its zone's rows.
+                    let zr = state.gui_state.build.ship_structure.as_ref().and_then(|s| s.machine_zone(&inst.zone));
+                    let (x, _, z) = zr.map_or((nx, 0.0, nz), |zr| zr.offset_of((nx, 0.0, nz)));
+                    (inst.offset.0, inst.offset.2) = (x, z); // offset.1 (height) preserved
                 }
             }
             state.gui_state.build.construction_machines_dirty = true;

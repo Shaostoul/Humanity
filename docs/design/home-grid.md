@@ -1066,14 +1066,15 @@ walked, the hangar berth cannot be reached: the pod's roller door onto the works
 (section 15, rung 2), so a car kept there could not be driven out. A home design therefore names where
 its vehicles park, its `berth` (`HomeBerth` in `crates/humanity-ship/src/ship_structure.rs`), a
 rectangle in home-local metres, and the homestead's is the near half of its street: x -1.0 to -3.5 (the
-street runs from -6 to -1, past the 1 m verge), z 17.5 to 29.0, room for two cars nose to tail (the
-1975 Nova is 4.85 x 1.83 m) and 0.5 m short of the garden gate's 3 m walk. The open grass is no
+street runs from -6 to -1, past the 1 m verge), z 15.9 to 27.4, room for two cars nose to tail (the
+1975 Nova is 4.85 x 1.83 m), short of the garden gate's 3 m walk and of the plot's middle, so the home across the
+street, turned half round, parks past it. The open grass is no
 place for it: it is fenced, the hens' forage. A new home's starter vehicles park there once the home
 stands on its plot (`sim_boot::park_arrivals`), and a car on the berth goes with the home when it
 moves plots or is put away (`home_plot::carry_berth_vehicles`, `carry_saved_berth`). This follows
 open question 13's recommendation, small cars on the streets at walking pace. When vehicles reach the
-hangar by the ramp cells (12.3), the berth moves there: one line of the design file. A mirrored pod
-(the ship generator's placement batch) mirrors the berth with the rest of the design.
+hangar by the ramp cells (12.3), the berth moves there: one line of the design file. A home in an odd
+row stands turned half round, its berth with it (`crates/humanity-ship/src/half_turn.rs`).
 
 ### 12.11 A sale's route: from the seller's berth to the buyer's
 

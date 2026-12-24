@@ -551,7 +551,7 @@ impl JoinWake {
 }
 
 /// Where a respawning player is stood (`JoinHome::wake`), when this relay agrees: their own
-/// home's pod ("home" with `at`, plot-local, kept inside the plot they hold, its floor anywhere
+/// home's pod ("home" with `at`, in the metres of their home's own file, kept inside the plot they hold, its floor anywhere
 /// from the plot's deck to its top); one of the ship's respawners, a public one for anyone and a
 /// cabin block's for its cabins (`ShipPlots::wake_eye`). A GUEST (no plot) always wakes at the
 /// ship's public respawner, General Services, whatever they asked (they have no home pod aboard).
@@ -564,8 +564,7 @@ pub fn wake_spawn(sp: &humanity_ship::ship_structure::ShipPlots, w: &JoinWake, p
         if !inside {
             return None;
         }
-        let (ox, oy, oz) = plot.origin;
-        return Some(glam::Vec3::new(ox + x, oy + y + humanity_ship::ship_structure::SPAWN_EYE_HEIGHT_M, oz + z));
+        return Some(plot.home_to_ship(glam::Vec3::new(x, y + humanity_ship::ship_structure::SPAWN_EYE_HEIGHT_M, z)));
     }
     sp.wake_eye(&w.place, Some(&plot.id))
 }

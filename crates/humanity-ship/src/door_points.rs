@@ -51,7 +51,7 @@ pub struct RoutePlace {
     pub max: [f32; 3],
     /// A plot's door: where its holder arrives, at eye height in ship metres, with the home drawn
     /// there (this player's own on their own plot, the kind's default on a neighbour's), and the
-    /// same point in plot-local metres (x, z), which is what a game names in its `game_join`.
+    /// same point in the metres of the home's own file (x, z), which is what a game names in its `game_join`.
     pub door: Option<[f32; 3]>,
     pub door_local: Option<[f32; 2]>,
     /// True for the plot this game's home stands on.
@@ -192,7 +192,7 @@ pub fn door_points(ship: &ShipStructure) -> DoorPoints {
             min: lo.to_array(),
             max: hi.to_array(),
             door: door.map(|d| d.to_array()),
-            door_local: door.map(|d| [d.x - p.origin.0, d.z - p.origin.2]),
+            door_local: door.map(|d| p.ship_to_home(d)).map(|d| [d.x, d.z]),
             own,
         });
         if let Ok(g) = ship.plot_door_tube(p, design.as_ref()) {

@@ -852,7 +852,7 @@ pub(crate) fn sync_machine_entities(state: &mut EngineState, placements: &[human
                     def,
                     &power_islands,
                     &water_islands,
-                    Some(pos),
+                    Some((pos, p.rotation)),
                     containers,
                 );
                 if state.game_world.world.len() > before {

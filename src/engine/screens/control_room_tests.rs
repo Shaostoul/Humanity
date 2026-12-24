@@ -33,7 +33,7 @@ fn overlap(a: &([f32; 3], [f32; 3]), b: &([f32; 3], [f32; 3])) -> bool {
 #[test]
 fn shipped_bedroom_screen_walls_name_real_pages_and_overlap_nothing() {
     let frame = humanity_ship::test_homes::two_storey_homestead().machine_frame();
-    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (55.0, 89.0, 6.0), frame }];
+    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (55.0, 89.0, 6.0), frame, half_turn: false }];
     for file in ["home.ron", "home_solo.ron"] {
         let path = Path::new(env!("HUMANITY_REPO_ROOT")).join("data/machines").join(file);
         let home = humanity_systems::grow_machines::load_home(&path).unwrap_or_else(|| panic!("{file} loads"));

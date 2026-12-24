@@ -46,6 +46,7 @@ pub mod gardens;
 /// A home's outside as its plot finishes it: the roof coverings and the frames round its doors and
 /// windows.
 pub mod greenhouse;
+pub mod half_turn;
 pub mod home_cells;
 pub mod home_exterior;
 pub mod home_frame;

@@ -1216,7 +1216,8 @@ fn plot_spot(uv: vec2<f32>) -> PlotSpot {
 }
 
 // How much of the pixel at `uv` a street's paving covers, on a spot that is on no cell (rung 3c): the
-// ways between the cells, all but the verge along one side of each. LOCKSTEP with `PlotFloor::paved`.
+// ways between the cells, all but the verges: along one side of a cross path and along both of a street round the
+// ring, which has homes on both. LOCKSTEP with `PlotFloor::paved`.
 fn plot_paved(uv: vec2<f32>, fw: vec2<f32>) -> f32 {
     let block = plot_head(0);
     let way = plot_head(1);
@@ -1225,10 +1226,11 @@ fn plot_paved(uv: vec2<f32>, fw: vec2<f32>) -> f32 {
     let a = uv.y - plot_head(6) - plot_head(5);
     let across = s - floor(s / block) * block - (block - way);
     let along = a - floor(a / pair) * pair - 2.0 * plot_head(3);
+    let verge = pair - 2.0 * plot_head(3) - plot_head(10);
     // The share of the pixel's own width between the two edges.
     let half_px = max(fw, vec2<f32>(1.0e-4)) * 0.5;
     let x = clamp((min(across + half_px.x, way) - max(across - half_px.x, way - plot_head(11))) / (2.0 * half_px.x), 0.0, 1.0);
-    let y = clamp((min(along + half_px.y, plot_head(10)) - max(along - half_px.y, 0.0)) / (2.0 * half_px.y), 0.0, 1.0);
+    let y = clamp((min(along + half_px.y, plot_head(10)) - max(along - half_px.y, verge)) / (2.0 * half_px.y), 0.0, 1.0);
     return 1.0 - (1.0 - x) * (1.0 - y);
 }
 

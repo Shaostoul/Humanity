@@ -275,33 +275,33 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
             let mut machine_world_pos: std::collections::HashMap<String, Vec3> =
                 std::collections::HashMap::new();
             // Every machine that is placed (its catalog entry known, its zone or room found), with
-            // where it stands, first: their count is how many mesh slots the bodies take.
-            let resolved: Vec<(&humanity_ship::machines::MachineInstance, &humanity_ship::machines::MachineDef, Vec3)> = all_instances
+            // where it stands and its turn there, first: their count is how many mesh slots the bodies take.
+            let resolved: Vec<(&humanity_ship::machines::MachineInstance, &humanity_ship::machines::MachineDef, Vec3, f32)> = all_instances
                 .iter()
                 .filter_map(|inst| {
                     let def = home.catalog.get(&inst.machine)?;
                     // Position formula mirrored by the tested MachineHome::placements (the editor's
                     // live-refresh twin); keep the two in sync. (v0.525/v0.538/v0.754)
-                    let pos = if let Some(zones) = zone_rects.as_deref() {
+                    let (pos, yaw) = if let Some(zones) = zone_rects.as_deref() {
                         // Zone-local offset at the zone's origin (increment 1a): the same
                         // `zone_world_pos` placements() uses, so the two cannot drift.
                         let zr = humanity_ship::machines::resolve_zone_rect(zones, &inst.zone)?;
                         let size = humanity_ship::machines::drawn_size(def, inst);
                         let half = humanity_ship::machines::plan_half_extents(&def.shape, size, inst.rotation);
                         let (x, y, z) = humanity_ship::machines::zone_world_pos(zr, inst.offset, half);
-                        Vec3::new(x, y, z)
+                        (Vec3::new(x, y, z), zr.yaw(inst.rotation))
                     } else {
                         let &(center, floor_y, _ceiling_y) = rooms.get(inst.room.as_str())?;
-                        Vec3::new(center.x + inst.offset.0, floor_y + inst.offset.1, center.z + inst.offset.2)
+                        (Vec3::new(center.x + inst.offset.0, floor_y + inst.offset.1, center.z + inst.offset.2), inst.rotation)
                     };
-                    Some((inst, def, pos))
+                    Some((inst, def, pos, yaw))
                 })
                 .collect();
             // The bodies, their labels, their pick volumes and the grow anchors are built by the
             // world load from the editor's own builder (home_meshes::build_machine_bodies, stutter
             // survey 2, 2026-10-31): this loop places each machine's live entity and records where
             // it stands.
-            for &(inst, def, pos) in resolved.iter() {
+            for &(inst, def, pos, yaw) in resolved.iter() {
                 machine_world_pos.insert(inst.id.clone(), pos);
                 // Spawn the machine's electrical + water roles as a LIVE ECS entity so the
                 // SolarSystem + ElectricalSystem + PlumbingSystem tick against the real home
@@ -312,7 +312,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
                     def,
                     &power_islands,
                     &water_islands,
-                    Some(pos),
+                    Some((pos, yaw)),
                     data_store
                         .get::<humanity_systems::inventory::containers::ContainerRegistry>(
                             "container_registry",

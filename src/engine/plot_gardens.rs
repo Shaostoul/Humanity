@@ -63,6 +63,7 @@
 //! planted plot, the player's own included whether or not they garden it, at every distance
 //! (`ground_meshes`, `prepare_planted`).
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
@@ -90,7 +91,7 @@ pub type Garden = String;
 
 /// Each site's garden plans, by plot id or a shared place's name (`PLACE`), one a room: its garden's
 /// first, then its greenhouses' (`plot_plans`). Each with the low corner of the room it fills, in the
-/// site's metres (`room_corner`).
+/// metres of its site's own file (`room_corner`, `Site::at`).
 pub type SitePlans = BTreeMap<String, Vec<(Garden, Vec3)>>;
 
 /// What a shared place is called where a plot's id would be: this and the place's zone id, so no
@@ -98,17 +99,34 @@ pub type SitePlans = BTreeMap<String, Vec<(Garden, Vec3)>>;
 const PLACE: &str = "place:";
 
 /// Where a garden stands on the ship: a plot, or a shared place with a plan (`PLACE`), its corner and
-/// size in ship metres, and the rooms its plans are laid on.
+/// size in ship metres, whether what stands on it is turned half round (humanity_ship::half_turn), and its rooms
+/// as they stand.
 struct Site<'a> {
     id: &'a str,
     origin: Vec3,
     size: Vec3,
+    half_turn: bool,
     zones: &'a [Zone],
 }
 
 impl<'a> Site<'a> {
     fn of_plot(p: &'a Plot, zones: &'a [Zone]) -> Self {
-        Site { id: &p.id, origin: p.origin.into(), size: p.size.into(), zones }
+        Site { id: &p.id, origin: p.origin.into(), size: p.size.into(), half_turn: p.half_turn(), zones }
+    }
+
+    /// The rooms as the file of what stands here has them, which is what a plan is laid on.
+    fn rooms(&self) -> Cow<'a, [Zone]> {
+        if self.half_turn { Cow::Owned(humanity_ship::half_turn::rooms((self.size.x, self.size.z), self.zones)) } else { Cow::Borrowed(self.zones) }
+    }
+
+    /// Where a point of that file is, ship metres.
+    fn at(&self, p: Vec3) -> Vec3 {
+        self.origin + if self.half_turn { Vec3::new(self.size.x - p.x, p.y, self.size.z - p.z) } else { p }
+    }
+
+    /// How what that file holds stands.
+    fn turn(&self) -> Quat {
+        if self.half_turn { Quat::from_xyzw(0.0, 1.0, 0.0, 0.0) } else { Quat::IDENTITY }
     }
 }
 
@@ -117,7 +135,7 @@ fn sites<'a>(ship: &'a ShipStructure, view: &'a NeighbourView, plans: &'a SitePl
     let places = plans.keys().filter_map(move |key| {
         let z = ship.zones.iter().find(|z| Some(z.id.as_str()) == key.strip_prefix(PLACE))?;
         let size = Vec3::new(z.body.width, z.body.height, z.body.depth);
-        Some(Site { id: key, origin: z.origin.into(), size, zones: &z.body.zones })
+        Some(Site { id: key, origin: z.origin.into(), size, half_turn: false, zones: &z.body.zones })
     });
     view.neighbours.iter().map(|n| Site::of_plot(&n.plot, &n.design.body.zones)).chain(places)
 }
@@ -287,7 +305,8 @@ pub fn plot_plans(ship: &ShipStructure, data_dir: &std::path::Path) -> SitePlans
         let picked = looks.get(&p.id).and_then(|l| l.pick(GARDEN_CHOICE));
         let plans = dealt.entry((design, picked)).or_insert_with(|| GardenPlan::for_plot(data_dir, &p.kind, design, picked));
         let drawn = plans.iter().enumerate().filter(|(k, (_, plan))| !own || *k == 0 || !plan.grows());
-        let here: Vec<(Garden, Vec3)> = drawn.filter_map(|(_, (id, plan))| Some((id.clone(), room_corner(zones, &plan.zone)?))).collect();
+        let rooms = Site::of_plot(p, zones).rooms();
+        let here: Vec<(Garden, Vec3)> = drawn.filter_map(|(_, (id, plan))| Some((id.clone(), room_corner(&rooms, &plan.zone)?))).collect();
         if !here.is_empty() {
             out.insert(p.id.clone(), here);
         }
@@ -650,18 +669,20 @@ pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_
     let home = own_rooms(ship).map(|(p, z)| Site { origin: z.origin.into(), ..Site::of_plot(p, &z.body.zones) });
     let mut out: BTreeMap<String, (Vec<Vertex>, Vec<u32>)> = BTreeMap::new();
     for site in sites(ship, &view, plot_plans).chain(home) {
-        for (g, floor) in plans_of(site.id).flat_map(|plan| plan.ground_on(site.zones)) {
-            lay_ground(out.entry(g.look.clone()).or_default(), &g, site.origin.into(), floor);
+        let rooms = site.rooms();
+        for (g, floor) in plans_of(site.id).flat_map(|plan| plan.ground_on(&rooms)) {
+            let (x0, z0, x1, z1) = g.rect();
+            let (a, b) = (site.at(Vec3::new(x0, floor, z0)), site.at(Vec3::new(x1, floor, z1)));
+            lay_ground(out.entry(g.look.clone()).or_default(), a.min(b), a.max(b));
         }
     }
     out
 }
 
-/// Add ground area `g` to its look's mesh, on a floor `floor` metres up a plot whose origin is `o`.
-pub(crate) fn lay_ground((vs, is): &mut (Vec<Vertex>, Vec<u32>), g: &humanity_ship::gardens::GroundArea, o: (f32, f32, f32), floor: f32) {
-    let (x0, z0, x1, z1) = g.rect();
-    let (x0, z0, x1, z1) = (o.0 + x0, o.2 + z0, o.0 + x1, o.2 + z1);
-    let y = o.1 + floor + SLAB_DRAW_LIFT_M;
+/// Add a ground area to its look's mesh: the floor from its low corner to its high one.
+pub(crate) fn lay_ground((vs, is): &mut (Vec<Vertex>, Vec<u32>), lo: Vec3, hi: Vec3) {
+    let (x0, z0, x1, z1) = (lo.x, lo.z, hi.x, hi.z);
+    let y = lo.y + SLAB_DRAW_LIFT_M;
     let v = |x: f32, z: f32| Vertex { position: [x, y, z], normal: [0.0, 1.0, 0.0], uv: [x, z] };
     let base = vs.len() as u32;
     vs.extend([v(x0, z0), v(x1, z0), v(x1, z1), v(x0, z1)]);
@@ -855,12 +876,13 @@ fn levels_in(d: f32, reaches: &[(Level, f32)]) -> [Option<(Level, f32)>; 2] {
     }
 }
 
-/// A site whose lone plants are drawn as pictures this frame: its garden, where its plot or place stands
-/// (home metres) and the pictures' fade (`levels_at`).
+/// A site whose lone plants are drawn as pictures this frame: its garden, where its corner stands
+/// (home metres), how it is turned and the pictures' fade (`levels_at`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Pictured {
     pub garden: Garden,
     pub origin: Vec3,
+    pub turn: Quat,
     pub fade: f32,
 }
 
@@ -875,8 +897,9 @@ pub struct Pictured {
 pub fn draws(ship: &ShipStructure, plans: &SitePlans, own: Option<&Plot>, eye: Vec3, pictures: bool, slots: &dyn Fn(&str) -> Option<Vec<(usize, usize)>>, out: &mut Vec<RenderObject>) -> Vec<Pictured> {
     let view = humanity_ship::neighbours::neighbour_view(ship);
     let mut pictured = Vec::new();
-    for Site { id, origin: o, size: s, .. } in sites(ship, &view, plans).chain(own.map(|p| Site::of_plot(p, &[]))) {
-        let Some(plans) = plans.get(id) else { continue };
+    for site in sites(ship, &view, plans).chain(own.map(|p| Site::of_plot(p, &[]))) {
+        let Some(plans) = plans.get(site.id) else { continue };
+        let (o, s, turn) = (site.origin, site.size, site.turn());
         let d = (o - eye).max(eye - (o + s)).max(Vec3::ZERO).length();
         let levels = levels_at(d, pictures);
         let beds_fade = match levels {
@@ -885,11 +908,11 @@ pub fn draws(ship: &ShipStructure, plans: &SitePlans, own: Option<&Plot>, eye: V
             _ => 0.0,
         };
         for (plan, at) in plans {
-            let corner = o + *at;
+            let corner = site.at(*at);
             let obj = |(mesh, material): (usize, usize), fade: f32| RenderObject {
                 fade,
                 position: corner,
-                rotation: Quat::IDENTITY,
+                rotation: turn,
                 scale: Vec3::ONE,
                 mesh,
                 material,
@@ -897,7 +920,7 @@ pub fn draws(ship: &ShipStructure, plans: &SitePlans, own: Option<&Plot>, eye: V
             let mut built = false;
             for (level, fade) in levels.into_iter().flatten() {
                 if level == Level::Picture {
-                    pictured.push(Pictured { garden: plan.clone(), origin: corner, fade });
+                    pictured.push(Pictured { garden: plan.clone(), origin: corner, turn, fade });
                     built |= slots(&key(plan, true)).is_some();
                     continue;
                 }
@@ -1116,8 +1139,8 @@ pub(crate) fn impostor_instances(state: &EngineState) -> Vec<crate::renderer::pl
                 for s in pictures.set.stands.get(&p.garden).into_iter().flatten() {
                     let Some(pf) = r.plant_impostors.picture(s.layer) else { continue };
                     // A stage model is scaled `tall` up only (`bake_copy`); the picture, a sphere, takes it whole.
-                    let centre = frame.to_render(p.origin + s.spot + s.turn * (pf.centre * Vec3::new(1.0, s.tall, 1.0)));
-                    let fwd = turn * (s.turn * Vec3::Z);
+                    let centre = frame.to_render(p.origin + p.turn * (s.spot + s.turn * (pf.centre * Vec3::new(1.0, s.tall, 1.0))));
+                    let fwd = turn * (p.turn * (s.turn * Vec3::Z));
                     out.push(crate::renderer::plant_impostors::ImpostorInstance {
                         centre_radius: [centre.x, centre.y, centre.z, pf.radius * s.tall],
                         up_fade: [up.x, up.y, up.z, p.fade],

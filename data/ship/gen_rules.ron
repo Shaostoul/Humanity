@@ -236,15 +236,17 @@
         // same 2 m box with walls about 25 cm thick (derived; judgement).
         roof_column_width_m: 2.0,
         // Turned round the ring, the columns stand in the valley streets, and every home keeps part
-        // of its street to itself (2026-12-21): its car berth, home-local z 17.5 to 29 in the near
+        // of its street to itself (2026-12-21): its car berth, home-local z 15.9 to 27.4 in the near
         // half of the street (data/homes/homestead.ron's `berth`), and its gate's walk, 29.5 to 32.5.
         // These spans, metres round from each cell's start, are kept clear of columns: the columns
         // stand evenly round, as many to a block as leaves them at least roof_column_every_m apart
         // and every one outside every span (sizing::round_columns). On the steel ship 21 m apart
         // cannot clear them, nor 22.8 or 25.3, so they stand 28.5 m apart, eight a block, 504
-        // round under each valley, the nearest 2.75 m from a berth (derived). Add a span for anything
+        // round under each valley, the nearest 1.95 m from a berth (derived). The homes across the street
+        // stand half round, so their berths lie 27.6 to 39.1: no even spacing under 57 m clears those too.
+        // Two columns a home, 27.5 m apart, 13.75 and 41.25 m from its corner, would. Add a span for anything
         // else a street must keep clear; leave the list empty and they stand every 21 m.
-        roof_column_clear_m: [(17.5, 32.5)],
+        roof_column_clear_m: [(15.9, 32.5)],
         // Without its air (before a ring is filled, or after a breach) the roof must stand as arches
         // under its own weight, and a round rib alone buckles at about that load (rib-view.js). So a
         // deep arch over each pair of columns carries it then (master plan 3.21.3, question 39): here

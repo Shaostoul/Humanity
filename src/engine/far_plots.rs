@@ -477,7 +477,8 @@ fn picture((kind, plan_id): &Picture, house: Option<(&str, &HomeDesign)>, worn: 
     let plans = GardenPlan::for_plot(dir, kind, design_id, plan_id.as_deref());
     let mut soil: BTreeMap<String, (Vec<Vertex>, Vec<u32>)> = BTreeMap::new();
     for (area, y) in plans.iter().flat_map(|(_, p)| p.ground_on(&design.body.zones)) {
-        plot_gardens::lay_ground(soil.entry(area.look.clone()).or_default(), &area, (0.0, 0.0, 0.0), y);
+        let (x0, z0, x1, z1) = area.rect();
+        plot_gardens::lay_ground(soil.entry(area.look.clone()).or_default(), Vec3::new(x0, y, z0), Vec3::new(x1, y, z1));
     }
     for (look, (v, i)) in &soil {
         let (rgb, rough) = look_colour(looks, look);

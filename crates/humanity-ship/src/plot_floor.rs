@@ -78,8 +78,8 @@ pub struct Spot {
 /// The head: a block and its cross path round the ring; that path; a cell round; a cell along; two
 /// rows and their round path; the fore edge of row 0 from the ring's fore end; the ring's fore end;
 /// the cells in a block (a count, not millimetres); how far from the eye the pictures begin to show;
-/// and how far they show fully; how wide the paving is of a street round the ring (from its fore edge)
-/// and of one across it (to its far edge), the rest of the way being the verge; then that paving's look,
+/// and how far they show fully; how far across a street round the ring its paving goes (the rest is the
+/// verge, with one as wide before it) and how wide a cross path's is (to its far edge, the verge before it); then that paving's look,
 /// the four numbers any ship look hands the shader (as an f32's bits) and its colour and roughness, a
 /// byte each.
 fn head(grid: &RingGrid, rules: &GenRules, ring_x0: f64, far: FarPlots, paving: &Look) -> [u32; HEAD] {
@@ -188,10 +188,12 @@ impl PlotFloor {
         let (block, pair) = (mm(0), mm(4));
         let s = round_m - mm(1) / 2.0;
         let a = x - mm(6) - mm(5);
+        // A street round the ring has a verge on each side, for the homes on each.
+        let verge = pair - 2.0 * mm(3) - mm(10);
         // How far into the way that follows the block's cells, and into the one that follows a pair's.
         let across = s - (s / block).floor() * block - (block - mm(1));
         let along = a - (a / pair).floor() * pair - 2.0 * mm(3);
-        across >= mm(1) - mm(11) || (0.0..mm(10)).contains(&along)
+        across >= mm(1) - mm(11) || (verge..mm(10)).contains(&along)
     }
 }
 
@@ -298,7 +300,7 @@ mod tests {
                 // A street's second part runs the other way round from Main Street.
                 let on = if crate::room_types::whole_room(&zone.id) == zone.id { z1 + 20.0 } else { z0 - 20.0 };
                 assert!(paved((x0 + x1) / 2.0, on), "{} goes on past its last home", zone.id);
-                assert!(!paved(x1 + 0.5, on), "{}'s verge is grass", zone.id);
+                assert!(!paved(x1 + 0.5, on) && !paved(x0 - 0.5, on), "{}'s verges are grass", zone.id);
             }
             seen += 1;
         }

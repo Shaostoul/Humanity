@@ -70,7 +70,8 @@ fn move_into(state: &mut EngineState, id: &str) -> Result<Moved, String> {
     // What else stands on the plot, by the same rule.
     let (corner, end) = plot.aabb();
     let mv = HouseMove { from: &from, to: &to };
-    crate::engine::home_plot::carry_built_pieces_to(&mut state.game_world.world, (corner, end), |p| corner + mv.carried(p - corner));
+    let goes = |p| plot.home_to_ship(mv.carried(plot.ship_to_home(p)));
+    crate::engine::home_plot::carry_built_pieces_to(&mut state.game_world.world, (corner, end), goes, |r| r);
 
     let door = state.gui_state.build.ship_structure.as_ref().and_then(crate::engine::home_plot::own_door);
     if let Some(door) = door {

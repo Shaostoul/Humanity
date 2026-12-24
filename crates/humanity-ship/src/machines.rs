@@ -1490,6 +1490,34 @@ pub struct ZoneRect {
     /// ship's lines enter, so a home's machines are laid out around the one point every line
     /// comes from; (0, 0, 0), the corner, for every other zone and for a home with no trunk.
     pub frame: (f32, f32, f32),
+    /// The home stands turned half round (half_turn.rs), and its rows with it: an offset is measured the other
+    /// way along both x and z, and a machine's own turn is half round from its row's.
+    pub half_turn: bool,
+}
+
+impl ZoneRect {
+    /// A row's turn, degrees, as its machine stands in this zone.
+    pub fn yaw(&self, row: f32) -> f32 {
+        if self.half_turn { crate::half_turn::yaw(row) } else { row }
+    }
+
+    /// An offset or a step written in this zone's rows as it is in ship metres, and back again: a half turn undoes
+    /// itself.
+    pub fn laid(&self, (x, y, z): (f32, f32, f32)) -> (f32, f32, f32) {
+        if self.half_turn { (0.0 - x, y, 0.0 - z) } else { (x, y, z) }
+    }
+
+    /// Where a row's offset is, ship metres, wherever that comes out (`zone_world_pos` keeps a machine inside).
+    pub fn to_ship(&self, offset: (f32, f32, f32)) -> (f32, f32, f32) {
+        let (o, f, l) = (self.origin, self.frame, self.laid(offset));
+        (o.0 + f.0 + l.0, o.1 + f.1 + l.1, o.2 + f.2 + l.2)
+    }
+
+    /// The offset a row has for a machine at `at`, ship metres: `to_ship`'s way back.
+    pub fn offset_of(&self, at: (f32, f32, f32)) -> (f32, f32, f32) {
+        let (o, f) = (self.origin, self.frame);
+        self.laid((at.0 - o.0 - f.0, at.1 - o.1 - f.1, at.2 - o.2 - f.2))
+    }
 }
 
 /// The zone a machine clamps into: its named zone, else "home", else the first zone -- a
@@ -1520,6 +1548,7 @@ pub fn zone_world_pos(zr: &ZoneRect, offset: (f32, f32, f32), half: (f32, f32)) 
     let (ox, oy, oz) = zr.origin;
     let (fx, fy, fz) = zr.frame;
     let (w, d, _h) = zr.size;
+    let offset = zr.laid(offset);
     let x = (fx + offset.0).clamp(half.0, (w - half.0).max(half.0));
     let z = (fz + offset.2).clamp(half.1, (d - half.1).max(half.1));
     (ox + x, oy + fy + offset.1, oz + z)
@@ -3215,6 +3244,7 @@ impl MachineHome {
         let mut out = Vec::new();
         for inst in self.all_instances() {
             let Some(def) = self.catalog.get(&inst.machine) else { continue };
+            let mut rotation = inst.rotation;
             let (x, y, z, floor_y, ceiling_y) = if let Some(zones) = zones {
                 // Zone-local x/z, its footprint kept inside the machine's zone, placed at that
                 // zone's origin; y from that zone's floor (`zone_world_pos`).
@@ -3222,6 +3252,7 @@ impl MachineHome {
                 let half = plan_half_extents(&def.shape, drawn_size(def, &inst), inst.rotation);
                 let (x, y, z) = zone_world_pos(zr, inst.offset, half);
                 let (_, oy, _) = zr.origin;
+                rotation = zr.yaw(rotation);
                 (x, y, z, oy, oy + zr.size.2)
             } else {
                 let Some(g) = rooms.get(&inst.room) else { continue };
@@ -3263,7 +3294,7 @@ impl MachineHome {
                 color: def.color,
                 label: if def.label.is_empty() { inst.machine.clone() } else { def.label.clone() },
                 stats: self.stats_for(&inst.machine),
-                rotation: inst.rotation,
+                rotation,
                 model: def.model.clone(),
                 model_yaw: def.model_yaw,
                 // The instance's own page wins over the def's default, so two
@@ -5038,7 +5069,7 @@ mod tests {
     /// A single "home" zone at the world origin -- the pre-v0.754 single-box world, expressed in
     /// the new per-zone form, so the legacy box-mode tests keep asserting the same behavior.
     fn one_zone(w: f32, d: f32, h: f32) -> Vec<ZoneRect> {
-        vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (w, d, h), frame: (0.0, 0.0, 0.0) }]
+        vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (w, d, h), frame: (0.0, 0.0, 0.0), half_turn: false }]
     }
 
     /// v0.754 (ship-superstructure increment A): a machine whose `zone` names a second zone stays
@@ -5057,8 +5088,8 @@ mod tests {
             MachineInstance { id: "lost".into(), machine: "box".into(), room: "g".into(), offset: (75.0, 0.0, 10.0), rotation: 0.0, zone: "deleted_zone".into(), screen_source: None, screen_size_m: None },
         ];
         let zones = vec![
-            ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (55.0, 89.0, 3.0), frame: (0.0, 0.0, 0.0) },
-            ZoneRect { id: "commons".into(), origin: (70.0, 2.0, 5.0), size: (20.0, 30.0, 6.0), frame: (0.0, 0.0, 0.0) },
+            ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (55.0, 89.0, 3.0), frame: (0.0, 0.0, 0.0), half_turn: false },
+            ZoneRect { id: "commons".into(), origin: (70.0, 2.0, 5.0), size: (20.0, 30.0, 6.0), frame: (0.0, 0.0, 0.0), half_turn: false },
         ];
         let placed = home.placements(&std::collections::HashMap::new(), Some(&zones));
         let shop = placed.iter().find(|p| p.id == "shop").unwrap();
@@ -5088,7 +5119,7 @@ mod tests {
             MachineInstance { id: "past".into(), machine: "box".into(), room: "g".into(), offset: (-10.0, 0.0, 0.0), rotation: 0.0, zone: "home".into(), screen_source: None, screen_size_m: None },
         ];
         let at = |frame: (f32, f32, f32)| {
-            let zones = vec![ZoneRect { id: "home".into(), origin: (100.0, 0.0, 200.0), size: (20.0, 30.0, 3.0), frame }];
+            let zones = vec![ZoneRect { id: "home".into(), origin: (100.0, 0.0, 200.0), size: (20.0, 30.0, 3.0), frame, half_turn: false }];
             home.placements(&std::collections::HashMap::new(), Some(&zones))
         };
         let placed = at((3.0, 0.0, 6.0));
@@ -5328,8 +5359,8 @@ mod tests {
         );
         let conduits = |r: BuildabilityReport| r.checks.into_iter().find(|c| c.name == "Conduits").expect("a Conduits check");
         let near = vec![
-            ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (10.0, 10.0, 3.0), frame: (0.0, 0.0, 0.0) },
-            ZoneRect { id: "far".into(), origin: (500.0, 0.0, 0.0), size: (10.0, 10.0, 3.0), frame: (0.0, 0.0, 0.0) },
+            ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (10.0, 10.0, 3.0), frame: (0.0, 0.0, 0.0), half_turn: false },
+            ZoneRect { id: "far".into(), origin: (500.0, 0.0, 0.0), size: (10.0, 10.0, 3.0), frame: (0.0, 0.0, 0.0), half_turn: false },
         ];
         assert_eq!(conduits(home.buildability_report_in(4.5, MeterBasis::default(), Some(&near))).status, CheckStatus::Pass, "2 m apart in one zone");
         home.instances[1].zone = "far".into();
@@ -6251,7 +6282,7 @@ mod screen_size_tests {
     use super::*;
 
     fn one_zone(w: f32, d: f32, h: f32) -> Vec<ZoneRect> {
-        vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (w, d, h), frame: (0.0, 0.0, 0.0) }]
+        vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (w, d, h), frame: (0.0, 0.0, 0.0), half_turn: false }]
     }
 
     /// A screen resized in the build editor saves its picture size in the home file and loads it

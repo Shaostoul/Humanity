@@ -236,6 +236,8 @@ fn make_view(ship: &ShipStructure, level: Option<f32>, glass: bool) -> Neighbour
             let cut = end_mouth_cut(z.origin_vec(), z.body.width, z.body.depth, z.body.height, g, g.end_to, g.end_from);
             zone_cuts.push((g.to_zone_idx, cut, neighbours.len()));
         }
+        // As it stands: turned half round in an odd row.
+        let design = HomeDesign::built_in_on(design_id, plot).unwrap_or(design);
         neighbours.push(Neighbour { plot: plot.clone(), design_id, design, tube });
     }
     let finishing = Finishing::load(&humanity_core::storage::data_dir(), &ship.id, plots());

@@ -589,15 +589,22 @@ impl HomeDesign {
     /// home rebuild, every frame of an editor drag. A design that does not parse, or whose id names
     /// another kind (`names_kind`), is left out (None), as before.
     pub fn built_in_ref(id: &str) -> Option<&'static HomeDesign> {
+        Self::parsed().get(id)
+    }
+
+    /// Every shipped design (`built_in_ref`) and its id.
+    pub fn shipped() -> impl Iterator<Item = (&'static str, &'static HomeDesign)> {
+        Self::parsed().iter().map(|(id, d)| (*id, d))
+    }
+
+    fn parsed() -> &'static std::collections::HashMap<&'static str, HomeDesign> {
         static PARSED: std::sync::OnceLock<std::collections::HashMap<&'static str, HomeDesign>> = std::sync::OnceLock::new();
-        PARSED
-            .get_or_init(|| {
-                humanity_core::embedded_data::SHIPPED_HOMES
-                    .iter()
-                    .filter_map(|(k, text)| ron::from_str::<HomeDesign>(text).ok().filter(|d| Self::names_kind(k, &d.kind)).map(|d| (*k, d)))
-                    .collect()
-            })
-            .get(id)
+        PARSED.get_or_init(|| {
+            humanity_core::embedded_data::SHIPPED_HOMES
+                .iter()
+                .filter_map(|(k, text)| ron::from_str::<HomeDesign>(text).ok().filter(|d| Self::names_kind(k, &d.kind)).map(|d| (*k, d)))
+                .collect()
+        })
     }
 
     /// Write back to RON, keeping an existing file's leading comment header (the same
@@ -625,6 +632,9 @@ pub struct HomeAssembly {
     /// The plot the home stands on; empty while the home is put away (`away`).
     pub plot: String,
     pub kind: String,
+    /// The home is turned half round (half_turn.rs): its plot is in an odd row, or was when it was put
+    /// away. Its zone's body and the points below are as it STANDS, turned; `home_design` turns them back.
+    pub turned: bool,
     pub door: (f32, f32),
     /// The design's trunk (`HomeDesign::trunk`), home-local: the home zone's machine frame.
     pub trunk: (f32, f32),
@@ -981,16 +991,22 @@ impl ShipPlots {
 }
 
 impl PlotArrival {
+    /// Ship metres of the point `p` of the home here, its metres as its file has them
+    /// (`Plot::home_to_ship`).
+    pub fn home_to_ship(&self, p: Vec3) -> Vec3 {
+        Vec3::from(self.origin) + crate::half_turn::on_plot(&self.id, self.size, p)
+    }
+
     /// Where the holder arrives, at eye height. `local` is their own home's door as their game
-    /// names it in `game_join` (plot-local x and z metres, `ShipStructure::home_arrival_local`):
-    /// that point on this plot, kept inside the plot's box. No door named (a home with no
+    /// names it in `game_join` (the x and z metres of the home's own file, `ShipStructure::home_arrival_local`):
+    /// that point on this plot, turned with the home on an odd row's, and kept inside the plot's box. No door named (a home with no
     /// authored door, or a scripted player that draws no home), or one that is not a pair of
     /// finite numbers: the middle of THIS plot, which is where the game's own `plot_spawn` puts
     /// a home with no door on it.
     pub fn arrival(&self, local: Option<(f32, f32)>) -> Vec3 {
         match local {
             Some((x, z)) if x.is_finite() && z.is_finite() => {
-                spawn_at(self.origin, (x.clamp(0.0, self.size.0), z.clamp(0.0, self.size.2)))
+                self.home_to_ship(Vec3::new(x.clamp(0.0, self.size.0), SPAWN_EYE_HEIGHT_M, z.clamp(0.0, self.size.2)))
             }
             _ => spawn_at(self.origin, plot_middle(self.size)),
         }
@@ -1290,6 +1306,13 @@ pub(crate) fn design_fits_plot(design: &HomeDesign, plot: &Plot) -> Result<(), S
         return Err(format!(
             "the {} design ({} x {} x {} m) does not fit plot '{}' ({:?})",
             design.kind, b.width, b.depth, b.height, plot.id, plot.size
+        ));
+    }
+    // A home of an odd row is turned about its plot's middle, so it must fill the plot to stand in its corner.
+    if plot.half_turn() && (b.width < plot.size.0 - OVERLAP_EPS || b.depth < plot.size.2 - OVERLAP_EPS) {
+        return Err(format!(
+            "the {} design is {} x {} m, smaller than plot '{}' ({} x {} m): in an odd row a home fills its plot",
+            design.kind, b.width, b.depth, plot.id, plot.size.0, plot.size.2
         ));
     }
     Ok(())
@@ -1594,7 +1617,16 @@ impl ShipStructure {
     /// whose line is marked by more than a step (a fence, a front wall: `OpenSpan::height`) joins
     /// nothing: the walk keeps its line and goes round (BUG-687).
     pub fn open_span_cuts(&self, zi: usize) -> Vec<ShellCut> {
-        self.open_span_joins(zi).into_iter().map(|(_, c)| c).collect()
+        self.open_span_joins(zi).into_iter().map(|(_, c)| c).chain(self.way_onward_cuts(zi)).collect()
+    }
+
+    /// A street of the ring ends where its last open home does, and the ring's own paving goes on past it, all the
+    /// way round (`floor`): both ends of every street and of Main Street are open to the walk. Until 2026-12-23 a
+    /// wall nobody could see stood there.
+    fn way_onward_cuts(&self, zi: usize) -> Vec<ShellCut> {
+        let Some(b) = self.floor.and(self.zones.get(zi)).filter(|z| z.purpose == crate::ring_plots::STREET_PURPOSE).map(|z| &z.body) else { return Vec::new() };
+        let (ends, width) = if b.depth > b.width { ([0, 2], b.width) } else { ([1, 3], b.depth) };
+        ends.map(|edge| ShellCut { edge, at: 0.0, width, base: 0.0, height: b.height }).to_vec()
     }
 
     /// `open_span_cuts` with the zone on the far side of each cut (its index), for what lists the
@@ -1788,24 +1820,24 @@ impl ShipStructure {
     /// there; the middle of the plot at eye height when the design declares no spawn. The relay
     /// spawns the player here and the game puts its camera here, from this one function.
     pub fn plot_spawn(plot: &Plot, design: &HomeDesign) -> Vec3 {
-        let local = design.body.spawn.unwrap_or_else(|| plot_middle(plot.size));
-        spawn_at(plot.origin, local)
+        let (x, z) = design.body.spawn.unwrap_or_else(|| plot_middle(plot.size));
+        plot.home_to_ship(Vec3::new(x, SPAWN_EYE_HEIGHT_M, z))
     }
 
-    /// Where this player's own home is entered, as plot-local x and z metres: what the game
+    /// Where this player's own home is entered, in the x and z metres of its own file: what the game
     /// sends in `game_join` (`home_spawn`) so the relay spawns them at their OWN door
-    /// (`PlotArrival::arrival`). Plot-local because the game does not know its plot until the
+    /// (`PlotArrival::arrival`, which turns it on an odd row's plot). The home's own metres because the game does not know its plot until the
     /// welcome, and the home design is the same on any plot. None for a ship that was not
     /// assembled with a home, AND for a home with no authored door: then no door is named and
     /// each side takes the middle of the plot actually handed out (the second review of 1b:
     /// this used to send the middle of the plot the home was built on, which agreed with the
     /// relay only while every plot was the same size).
     pub fn home_arrival_local(&self) -> Option<(f32, f32)> {
-        // The home zone stands at its plot's origin (`assemble`), so its body's spawn, which is
-        // home-local, is plot-local too. A home put away names its door as well (increment 2):
-        // the door is the design's, and a relay may hand a returning guest a plot.
-        self.home.as_ref()?;
-        self.zones.get(self.home_zone_index())?.body.spawn
+        // A home put away names its door as well (increment 2): the door is the design's, and a relay
+        // may hand a returning guest a plot.
+        let a = self.home.as_ref()?;
+        let b = &self.zones.get(self.home_zone_index())?.body;
+        b.spawn.map(|at| if a.turned { crate::half_turn::point((b.width, b.depth), at) } else { at })
     }
 
     /// Where a guest arrives when every plot is held (increment 1b): the Commons (the first
@@ -1826,32 +1858,12 @@ impl ShipStructure {
         format!("{:016x}", fnv1a64(text.as_bytes()))
     }
 
-    /// The point a machine row's offset is measured from, in ship metres: the origin of the zone
-    /// it names, with the same fallback the placer uses (`machines::resolve_zone_rect`: the named
-    /// zone, else "home", else the first zone), plus that zone's machine frame (`machine_frame`:
-    /// the home's trunk). The editor adds this to show a machine and subtracts it when a placement
-    /// or a drag writes one back.
-    pub fn machine_zone_origin(&self, zone_id: &str) -> Vec3 {
-        self.zones
-            .iter()
-            .find(|z| z.id == zone_id)
-            .or_else(|| self.zones.iter().find(|z| z.id == HOME_ZONE_ID))
-            .or_else(|| self.zones.first())
-            .map(|z| {
-                let (fx, fy, fz) = self.machine_frame(&z.id);
-                z.origin_vec() + Vec3::new(fx, fy, fz)
-            })
-            .unwrap_or(Vec3::ZERO)
-    }
-
-    /// Where machine offsets in zone `zone_id` are measured from, in metres from the zone's min
-    /// corner (`machines::ZoneRect::frame`): the assembled home's trunk for the home zone, the
-    /// corner for every other zone.
-    pub fn machine_frame(&self, zone_id: &str) -> (f32, f32, f32) {
-        match &self.home {
-            Some(a) if zone_id == HOME_ZONE_ID => (a.trunk.0, 0.0, a.trunk.1),
-            _ => (0.0, 0.0, 0.0),
-        }
+    /// The zone a machine row of zone `zone_id` stands in, as the placer finds it
+    /// (`machines::resolve_zone_rect`: the named zone, else "home", else the first zone): the editor
+    /// shows a machine by its `to_ship` and writes one back by its `offset_of`. None on a ship with no
+    /// zone.
+    pub fn machine_zone(&self, zone_id: &str) -> Option<crate::machines::ZoneRect> {
+        crate::machines::resolve_zone_rect(&self.zone_rects(), zone_id).cloned()
     }
 
     /// The plot offline play uses: `default_plot`, else the first plot.
@@ -1943,20 +1955,31 @@ impl ShipStructure {
         true
     }
 
-    /// Per-zone footprints for machine placement clamping: (zone id, world origin, (w, d, h)).
+    /// Per-zone footprints for machine placement clamping: (zone id, world origin, (w, d, h)), and where
+    /// each zone's rows are measured from (`machines::ZoneRect::frame`): the home's trunk, a zone's corner,
+    /// and under a home turned half round (half_turn.rs) the pod's far corner, which is its own turned.
     /// Ordered as declared, so `machines::resolve_zone_rect`'s first-zone fallback is deterministic.
     pub fn zone_rects(&self) -> Vec<crate::machines::ZoneRect> {
-        let rect = |z: &ShipZone, id: &str| crate::machines::ZoneRect {
+        let turned = self.home.as_ref().is_some_and(|a| a.turned);
+        let rect = |z: &ShipZone, id: &str, frame: (f32, f32), half_turn: bool| crate::machines::ZoneRect {
             id: id.to_string(),
             origin: z.origin,
             size: (z.body.width, z.body.depth, z.body.height),
-            frame: self.machine_frame(&z.id),
+            frame: (frame.0, 0.0, frame.1),
+            half_turn,
         };
-        let mut out: Vec<_> = self.zones.iter().map(|z| rect(z, &z.id)).collect();
+        let mut out: Vec<_> = self
+            .zones
+            .iter()
+            .map(|z| match &self.home {
+                Some(a) if z.id == HOME_ZONE_ID => rect(z, &z.id, a.trunk, a.turned),
+                _ => rect(z, &z.id, (0.0, 0.0), false),
+            })
+            .collect();
         // The household's own pod, by its alias (`HOME_POD_ZONE_ID`). With the home put away there
         // is none, and its rows clamp into the home, which keeps them while it is away.
         if let Some(pod) = self.home_pod_index().map(|i| &self.zones[i]) {
-            out.push(rect(pod, HOME_POD_ZONE_ID));
+            out.push(rect(pod, HOME_POD_ZONE_ID, if turned { (pod.body.width, pod.body.depth) } else { (0.0, 0.0) }, turned));
         }
         out
     }
@@ -2047,7 +2070,8 @@ impl ShipStructure {
     /// becomes the home's corridor (first in the corridor list, so it keeps the id
     /// `corridor_0`), the ship's home pod stands under it (last in the zone list), and the result is validated. Refused, with the reason: a ship file that
     /// already holds a home, an unknown plot, a design of another kind, a body bigger than the
-    /// plot, or a plot door that does not meet the design's door point.
+    /// plot, or a plot door that does not meet the design's door point. The design is as its file has it;
+    /// on an odd row's plot it is turned half round here (half_turn.rs).
     pub fn assemble(mut self, design: HomeDesign, plot_id: &str) -> Result<ShipStructure, String> {
         if self.zone_index(HOME_ZONE_ID).is_some() {
             return Err(format!(
@@ -2067,6 +2091,8 @@ impl ShipStructure {
             return Err(format!("plot '{}' takes a {} home, not a {}", plot.id, plot.kind, design.kind));
         }
         design_fits_plot(&design, &plot)?;
+        let turned = plot.half_turn();
+        let design = if turned { design.half_turned() } else { design };
         let b = &design.body;
         let lat = design.door_lat(plot.origin)?;
         if (lat - plot.door.lat).abs() > OVERLAP_EPS {
@@ -2106,7 +2132,7 @@ impl ShipStructure {
         self.corridors.insert(0, plot.door.corridor_from(HOME_ZONE_ID));
         // The pod under it, after the shared places, so a guest still arrives in the first of them.
         self.zones.extend(self.pod.as_ref().map(|pod| pod.under(&plot)));
-        self.home = Some(HomeAssembly { plot: plot.id.clone(), kind: design.kind, door: design.door, trunk: design.trunk, away: false, berth: design.berth, spots: design.spots });
+        self.home = Some(HomeAssembly { plot: plot.id.clone(), kind: design.kind, turned, door: design.door, trunk: design.trunk, away: false, berth: design.berth, spots: design.spots });
         self.validate()?;
         Ok(self)
     }
@@ -2131,7 +2157,7 @@ impl ShipStructure {
                 body,
             },
         );
-        ship.home = Some(HomeAssembly { plot: String::new(), kind: a.kind.clone(), door: a.door, trunk: a.trunk, away: true, berth: a.berth, spots: a.spots.clone() });
+        ship.home = Some(HomeAssembly { plot: String::new(), kind: a.kind.clone(), turned: a.turned, door: a.door, trunk: a.trunk, away: true, berth: a.berth, spots: a.spots.clone() });
         ship.validate().ok()?;
         Some(ship)
     }
@@ -2202,20 +2228,21 @@ impl ShipStructure {
         self
     }
 
-    /// The tube a plot's door corridor makes from a home of `design` standing on it (the home's
-    /// box at the plot's origin, as `assemble` puts it), or from the plot's own box when no design
+    /// The tube a plot's door corridor makes from a home of `design` (as its file has it) standing on it (the home's
+    /// box at the plot's origin, turned on an odd row's, as `assemble` puts it), or from the plot's own box when no design
     /// is given. A neighbour's corridor is drawn from this (crates/humanity-ship/src/neighbours.rs), and the rig's
     /// door points are read off it (crates/humanity-ship/src/door_points.rs), so neither re-does the corridor
     /// rules.
     pub fn plot_door_tube(&self, plot: &Plot, design: Option<&HomeDesign>) -> Result<CorridorGeom, String> {
         let to_idx = self.zone_index(&plot.door.zone).ok_or_else(|| format!("unknown zone '{}'", plot.door.zone))?;
-        let from = match design {
+        let design = design.map(|d| d.on(plot));
+        let from = match &design {
             Some(d) => EndBox::of_body(Vec3::new(plot.origin.0, plot.origin.1, plot.origin.2), &d.body),
             None => plot.end_box(),
         };
         let to = &self.zones[to_idx];
         let mut g = tube_between(from, EndBox::of_zone(to), &plot.door.corridor_from(&plot.id), usize::MAX, to_idx)?;
-        if let Some(d) = design {
+        if let Some(d) = &design {
             g.ground = self.open_ground(&g, (&d.body, plot.origin), (&to.body, to.origin));
         }
         Ok(g)
@@ -2294,25 +2321,35 @@ impl ShipStructure {
         Ok((plot_id, kind))
     }
 
-    /// The home design this assembled ship carries: the `home` zone's body with the kind and
-    /// door point it was assembled from. None for a ship that was not assembled.
+    /// The home design this assembled ship carries, as its file has it: the `home` zone's body with the
+    /// kind and door point it was assembled from, turned back when it stands turned half round. None for a
+    /// ship that was not assembled.
     pub fn home_design(&self) -> Option<HomeDesign> {
         let a = self.home.as_ref()?;
         let z = self.zones.iter().find(|z| z.id == HOME_ZONE_ID)?;
-        Some(HomeDesign { kind: a.kind.clone(), door: a.door, trunk: a.trunk, berth: a.berth, spots: a.spots.clone(), body: z.body.clone() })
+        let stands = HomeDesign { kind: a.kind.clone(), door: a.door, trunk: a.trunk, berth: a.berth, spots: a.spots.clone(), body: z.body.clone() };
+        Some(if a.turned { stands.half_turned() } else { stands })
     }
 
     /// The assembled home's berth (`HomeDesign::berth`, BUG-578), home-local; None for a ship with
     /// no home or a design with none.
     pub fn home_berth(&self) -> Option<HomeBerth> {
-        self.home.as_ref()?.berth
+        let (home, b) = self.home.as_ref().and_then(|h| Some((h, h.berth?)))?;
+        if !home.turned {
+            return Some(b);
+        }
+        // As it stands, turned back.
+        let body = &self.zones.get(self.home_zone_index())?.body;
+        let at = |p| crate::half_turn::point((body.width, body.depth), p);
+        Some(HomeBerth { from: at(b.from), to: at(b.to), ..b })
     }
 
     /// Where vehicles of these sizes, (length, width) metres each, park at the home's berth: each
     /// centre in ship metres on the home's floor, and its yaw (`HomeBerth::spots`), wherever the home
     /// stands, on a plot or put away. Empty with no berth.
     pub fn home_berth_spots(&self, sizes: &[(f32, f32)]) -> Vec<(Vec3, f32)> {
-        let Some(berth) = self.home_berth() else { return Vec::new() };
+        // As it stands beside the home: turned with it.
+        let Some(berth) = self.home.as_ref().and_then(|h| h.berth) else { return Vec::new() };
         let Some(home) = self.zones.iter().find(|z| z.id == HOME_ZONE_ID) else { return Vec::new() };
         let o = home.origin_vec();
         berth.spots(sizes).into_iter().map(|(x, z, yaw)| (o + Vec3::new(x, 0.0, z), yaw)).collect()
@@ -3568,7 +3605,7 @@ mod tests {
         let grandchild = Plot { parent: Some("c1".into()), ..plot("g1", 31.0, 2.0, 32.0) };
         let mut ship = overlap_fixture(vec![plot("block", 30.0, 20.0, 40.0), child, grandchild, plot("r0-44-0", 60.0, 10.0, 65.0)], vec![]);
         let on = |ship: &mut ShipStructure, id: &str| {
-            ship.home = Some(HomeAssembly { plot: id.into(), kind: "test".into(), door: (10.0, 2.5), trunk: (0.0, 0.0), away: false, berth: None, spots: Vec::new() });
+            ship.home = Some(HomeAssembly { plot: id.into(), kind: "test".into(), turned: false, door: (10.0, 2.5), trunk: (0.0, 0.0), away: false, berth: None, spots: Vec::new() });
             ship.neighbour_plots().map(|p| p.id.clone()).collect::<Vec<_>>()
         };
         assert_eq!(on(&mut ship, "c1"), ["r0-44-0"], "on the cabin c1, its block is drawn as a neighbour: {:?}", on(&mut ship, "c1"));

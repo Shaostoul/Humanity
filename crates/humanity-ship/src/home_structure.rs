@@ -1392,6 +1392,10 @@ impl HomeStructure {
                     Some(sp) if sp.height > 1e-3 => (sp.height.min(h), sp.drawn_thickness(), sp.material, sp.part),
                     Some(_) => continue,
                 };
+                // A board fence stands just inside its own plot's line, so where two homes stand back to back
+                // and both have one, they stand side by side and not in the same place.
+                let inside = if part == ShellPart::Fence { Vec3::new(-u.z, 0.0, u.x) * (thick / 2.0) } else { Vec3::ZERO };
+                let (pa, pb) = (pa + inside, pb + inside);
                 let g = groups.entry((mat, part)).or_default();
                 // The cuts on this piece, measured from its own start. On an open span, a cut over
                 // the whole piece is the walk's join to a shared zone open there too

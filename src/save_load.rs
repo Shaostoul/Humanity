@@ -117,8 +117,9 @@ fn world_current_to() -> u64 {
     with_world_hold(|h| h.current_to(now_secs()))
 }
 
-/// Where the player's home stands: the box (min, max) of the plot it stands on, in ship metres
-/// (increment 1b of docs/design/ship-homes-and-logistics.md). The engine keeps it in the
+/// Where the player's home stands: the box of the plot it stands on, in ship metres, the home's own corner
+/// first (engine/home_plot.rs `PlotBox`: the greater one of a home turned half round;
+/// increment 1b of docs/design/ship-homes-and-logistics.md). The engine keeps it in the
 /// DataStore under `HOME_FRAME_KEY`, current with the live ship (engine/home_plot.rs: the world
 /// load publishes it, and every rebuild of the home republishes it when the home's plot
 /// changed, carrying what the home holds along, `follow_home_box`), and every save records it

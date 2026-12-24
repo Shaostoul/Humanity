@@ -12,7 +12,7 @@
 //!
 //! WHICH ARE OPEN (data/ship/homes.ron, [`Homes`]): the columns people can live in, any of the ring's. The two beside
 //! Main Street as shipped: every open home is held in a list still, so the rest open when a home is worked out from
-//! its cell (ship-generator.md section 11, F3). The odd rows wait for a home that faces the other way.
+//! its cell (ship-generator.md section 11, F3). In an odd row the home stands turned half round (half_turn.rs).
 //!
 //! WHICH STAND AS THEMSELVES. A home standing whole has its rooms, its lamps, its doors and its garden, and
 //! costs the frame for each; every other home of the ring is a copy of a home (engine/plot_copies.rs). So
@@ -45,9 +45,10 @@ impl PlotKey {
         (parts.next().is_none() && key.to_string() == id).then_some(key)
     }
 
-    /// The number of its street: the round path its row faces, counted from 1 at the ring's glass end.
+    /// The number of its street: the round path its row faces, counted from 1 at the ring's glass end. An even
+    /// row has it on its fore side and an odd row on its aft, so Street 18 runs between rows 33 and 34.
     pub fn street(&self) -> u64 {
-        self.row / 2 + 1
+        (self.row + 1) / 2 + 1
     }
 
     /// Its house number on that street.
@@ -58,8 +59,9 @@ impl PlotKey {
     /// The home with house number `house` on street `street` of ring `ring`; None for a number no street or no
     /// house has. The way back from an address: [`PlotKey::street`] and [`PlotKey::house`].
     pub fn at_address(ring: u64, street: u64, house: u64) -> Option<PlotKey> {
-        let (street, house) = (street.checked_sub(1)?, house.checked_sub(1)?);
-        Some(PlotKey { ring, row: street * 2 + house % 2, col: house / 2 })
+        let (way, house) = (street.checked_sub(1)?, house.checked_sub(1)?);
+        // No row stands before the first street.
+        Some(PlotKey { ring, row: (way * 2).checked_sub(house % 2)?, col: house / 2 })
     }
 }
 
@@ -141,7 +143,9 @@ mod tests {
         assert_eq!(addresses.len(), 2 * 18_144);
         let first = PlotKey { ring: 0, row: 32, col: 0 };
         assert_eq!((first.to_string().as_str(), first.house(), first.street()), ("r0-32-0", 1, 17));
-        assert_eq!((PlotKey { col: 251, ..first }.house(), PlotKey { row: 33, ..first }.house()), (503, 2));
+        assert_eq!((PlotKey { col: 251, ..first }.house(), PlotKey { row: 31, ..first }.house()), (503, 2));
+        assert_eq!((PlotKey { row: 31, ..first }.street(), PlotKey { row: 33, ..first }.street()), (17, 18), "across the street, and back to back with it");
+        assert_eq!(PlotKey::at_address(0, 1, 2), None, "nobody lives before the first street");
     }
 
     /// What a person reads of a plot is its address, never its id.

@@ -122,6 +122,8 @@ pub struct ScreenGrab {
     pub start_hit: Vec2,
     /// The instance's offset when the grab started (zone-local metres, `MachineInstance::offset`).
     pub start_offset: (f32, f32, f32),
+    /// Its home stands turned half round, and its offsets with it (`ZoneRect::half_turn`).
+    pub half_turn: bool,
     /// The def's body size, the screen's face and its bezel: what turns a picture size back into
     /// a body (`humanity_ship::machines::body_size_for_display`).
     pub def_size: (f32, f32, f32),
@@ -144,7 +146,8 @@ pub fn drag(g: &ScreenGrab, hit: Vec2, keep_aspect: bool, grid: Option<f32>, siz
     let (w0, h0) = (f.w.max(1.0e-3), f.h.max(1.0e-3));
     let mut d = hit - g.start_hit;
     let snap = |v: f32| grid.filter(|s| *s > 0.0).map_or(v, |s| (v / s).round() * s);
-    let add = |o: (f32, f32, f32), v: Vec3| (o.0 + v.x, o.1 + v.y, o.2 + v.z);
+    let way = if g.half_turn { -1.0 } else { 1.0 };
+    let add = |o: (f32, f32, f32), v: Vec3| (o.0 + v.x * way, o.1 + v.y, o.2 + v.z * way);
     match g.handle {
         Handle::Cog => DragOut { display: (w0, h0), offset: g.start_offset },
         Handle::Move => {
@@ -224,6 +227,7 @@ fn grab_for(state: &EngineState, q: &ScreenQuad, handle: Handle, hit: Vec2, fram
         frame,
         start_hit: hit,
         start_offset: inst.offset,
+        half_turn: crate::engine::editor::machine_zone(state, &inst.zone).is_some_and(|z| z.half_turn),
         def_size: def.size,
         face: sd.face.clone(),
         bezel: sd.bezel_m,

@@ -5586,7 +5586,7 @@ pub(crate) fn home_session_core(
     let me = crate::save_load::extract_world_save(world);
     let quests = me.quests.clone().unwrap_or_default();
     let home = gs.build.ship_structure.as_ref().map(|ship| {
-        let bounds = crate::engine::home_plot::home_box(ship).map(|(lo, hi)| serde_json::json!({ "min": [lo.x, lo.y, lo.z], "max": [hi.x, hi.y, hi.z] }));
+        let bounds = crate::engine::home_plot::home_box(ship).map(crate::engine::home_plot::bounds).map(|(lo, hi)| serde_json::json!({ "min": [lo.x, lo.y, lo.z], "max": [hi.x, hi.y, hi.z] }));
         serde_json::json!({
             "kind": ship.home_design().map(|d| d.kind),
             "plot": ship.home_plot().map(|p| p.id.clone()),
