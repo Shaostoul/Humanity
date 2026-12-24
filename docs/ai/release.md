@@ -241,10 +241,18 @@ desktop for good (not retried), so `make-release-manifest.js`
 now stops with an error naming any missing file the apps fetch (each desktop program, the APK, the data
 manifest, the notes) instead of warning and writing a manifest without it; since 2026-12-04 the update
 APK too (it was optional until then; every release carries it). A release known to lack one (an Android build that failed) is made with
-`--allow-missing=<name>`, passed by hand. A desktop keeps the exe a swap replaced
-(`HumanityOS.exe.old`), and the copies its files replaced, until the next update replaces them, so a
+`--allow-missing=<name>`, passed by hand. A desktop keeps the program an update replaced (`HumanityOS.exe.old`;
+on Windows the big part before, in its `program` folder), and the copies its files replaced, until the next update replaces them, so a
 hold published after a desktop swapped, however long after, still puts the version before it back,
 files and all.
+
+**The Windows program is two parts in one file (2026-12-23, [updater.md](../design/updater.md), "Two parts on
+Windows").** `HumanityOS-windows-x64.exe` is a small program with the rest of HumanityOS packed behind it. Its name, its
+place in the release, the mirror and the download page are what they were, and every version before it updates to it the
+way it always did. The Build-Desktop workflow builds both, joins them (`scripts/join-program.js`) and then tries every
+way a start can go, windows included (`scripts/first-program-check.js`, about two minutes); a release whose Windows
+job fails there would not start for somebody, so never publish round it. A local release build, `just deliver` and the
+rigs use one plain exe as before: that program's own start is only checked in that job.
 
 ## The server's copy of each release (the mirror)
 

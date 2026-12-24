@@ -60,7 +60,7 @@ which is the source of truth for every UI pattern.
 
 ## 3. How the program starts and runs
 
-`src/main.rs` reads the command line: `--headless` runs the relay, `--sim <mode>` runs a headless
+`src/program.rs` reads the command line: `--headless` runs the relay, `--sim <mode>` runs a headless
 simulation (soak, ladder, walk, verbs), a few one-shot commands sign releases or check a relay's
 database, and everything else starts the desktop app through `humanity_engine::run()`.
 

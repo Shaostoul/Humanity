@@ -17,7 +17,7 @@ use crate::relay::handlers::*;
 use crate::relay::handlers::game_state::GameWorld;
 use crate::relay::handlers::chat_rate::RateLimitState;
 use crate::relay::handlers::msg_handlers::{is_admin_role, is_staff_role};
-// Re-export start_federation_connections so main.rs can call relay::start_federation_connections.
+// Re-export start_federation_connections so program.rs can call relay::start_federation_connections.
 pub use crate::relay::handlers::start_federation_connections;
 // The Web Push send (`RelayState::send_push_notification`), a child so it reaches the state's fields.
 #[path = "push_send.rs"]

@@ -2,7 +2,7 @@
 # humanity-engine (the app, the server mode and the binary), and the crates cut out of it so far, each in
 # crates/<name>/ with a one-page card in docs/crates/. The plan for all ten is scripts/crate-layers.json.
 [workspace]
-members = [".", "crates/humanity-core", "crates/humanity-protocol", "crates/humanity-ship", "crates/humanity-terrain", "crates/humanity-systems", "crates/humanity-music", "crates/humanity-animation", "crates/humanity-ai-protocol", "crates/humanity-dm"]
+members = [".", "crates/humanity-core", "crates/humanity-protocol", "crates/humanity-ship", "crates/humanity-terrain", "crates/humanity-systems", "crates/humanity-music", "crates/humanity-animation", "crates/humanity-ai-protocol", "crates/humanity-dm", "crates/humanity-first"]
 # vendor/rav1d is a patched dependency ([patch.crates-io] below), not one of ours. crates/humanity-ai-engine
 # is the AI engine, humanity-ai.exe (docs/design/embeddable-ai.md, section 7.1): a program of its own that
 # HumanityOS.exe never depends on, with its own [workspace] and Cargo.lock, built only by `just ai-engine`,
@@ -169,7 +169,7 @@ test = false
 
 [features]
 default = ["native"]
-native = ["winit", "relay", "humanity-core/native", "humanity-protocol/native", "humanity-ship/native", "humanity-terrain/native", "humanity-systems/native", "dep:humanity-music", "dep:humanity-animation", "dep:humanity-ai-protocol", "dep:gltf", "dep:notify", "dep:pollster", "dep:env_logger", "dep:tokio", "dep:egui", "dep:fontique", "dep:unicode-script", "dep:skrifa", "dep:egui-wgpu", "dep:egui-winit", "dep:resvg", "dep:tungstenite", "dep:kira", "dep:symphonia", "dep:ureq", "dep:flate2", "dep:url", "dep:html5ever", "dep:bip39", "dep:qrcode", "dep:quircs", "dep:ed25519-dalek", "dep:hex", "dep:aes-gcm", "dep:ctr", "dep:ghash", "dep:pbkdf2", "dep:argon2", "dep:sha2", "dep:base64", "dep:bs58", "dep:ml-dsa", "dep:ml-kem", "dep:arboard", "dep:keyring", "dep:str0m", "dep:hmac", "dep:sha1", "dep:md-5", "dep:memory-stats", "dep:cpal", "dep:rtrb", "dep:unsafe-libopus", "dep:nnnoiseless", "dep:sonora", "dep:matroska-demuxer", "dep:mp4-atom", "dep:rav1d", "dep:libc", "dep:windows", "dep:windows-core", "dep:tray-icon"]
+native = ["winit", "relay", "humanity-core/native", "humanity-protocol/native", "humanity-ship/native", "humanity-terrain/native", "humanity-systems/native", "dep:humanity-music", "dep:humanity-animation", "dep:humanity-ai-protocol", "dep:humanity-first", "dep:gltf", "dep:notify", "dep:pollster", "dep:env_logger", "dep:tokio", "dep:egui", "dep:fontique", "dep:unicode-script", "dep:skrifa", "dep:egui-wgpu", "dep:egui-winit", "dep:resvg", "dep:tungstenite", "dep:kira", "dep:symphonia", "dep:ureq", "dep:flate2", "dep:url", "dep:html5ever", "dep:bip39", "dep:qrcode", "dep:quircs", "dep:ed25519-dalek", "dep:hex", "dep:aes-gcm", "dep:ctr", "dep:ghash", "dep:pbkdf2", "dep:argon2", "dep:sha2", "dep:base64", "dep:bs58", "dep:ml-dsa", "dep:ml-kem", "dep:arboard", "dep:keyring", "dep:str0m", "dep:hmac", "dep:sha1", "dep:md-5", "dep:memory-stats", "dep:cpal", "dep:rtrb", "dep:unsafe-libopus", "dep:nnnoiseless", "dep:sonora", "dep:matroska-demuxer", "dep:mp4-atom", "dep:rav1d", "dep:libc", "dep:windows", "dep:windows-core", "dep:tray-icon"]
 relay = ["dep:humanity-protocol", "dep:axum", "dep:tower-http", "dep:rusqlite", "dep:r2d2", "dep:tracing", "dep:tracing-subscriber", "dep:reqwest", "dep:tokio", "dep:ed25519-dalek", "dep:hex", "dep:sha2", "dep:sha1", "dep:hmac", "dep:p256", "dep:hkdf", "dep:base64", "dep:base64ct", "dep:bs58", "dep:futures", "dep:regex", "dep:url", "dep:uuid", "dep:tokio-tungstenite", "dep:ciborium", "dep:blake3", "dep:ml-dsa", "dep:ml-kem", "dep:argon2", "dep:aes-gcm", "dep:md-5", "dep:blahaj", "dep:miniz_oxide"]
 mesh = ["relay", "dep:serialport"]
 wasm = [
@@ -199,6 +199,9 @@ humanity-animation = { path = "crates/humanity-animation", optional = true }
 # runtime (those live in the separate engine program, never here). Desktop only (`native`): the server
 # never talks to an AI engine and never learns that a person has one (the design, 8.1).
 humanity-ai-protocol = { path = "crates/humanity-ai-protocol", optional = true }
+# The small program that starts first on Windows, and what it shares with this one (docs/design/updater.md,
+# section 7, 2026-12-23): where the program is, which version of it runs, and the way back to the one before.
+humanity-first = { path = "crates/humanity-first", optional = true }
 # Data parallelism (v0.1067). The particle update + vertex-collect loop is
 # embarrassingly parallel and was MEASURED at 17-20 ns per particle per frame
 # on one core, which put the practical ceiling near 50k particles at 120 fps.
@@ -751,6 +754,7 @@ humanity-protocol = { path = "crates/humanity-protocol", default-features = fals
 humanity-ship = { path = "crates/humanity-ship", default-features = false, features = ["test-support"] }
 humanity-terrain = { path = "crates/humanity-terrain", default-features = false, features = ["test-support"] }
 humanity-systems = { path = "crates/humanity-systems", default-features = false, features = ["test-support"] }
+humanity-first = { path = "crates/humanity-first", features = ["test-support"] }
 # GeoTIFF reading for the terrain data build tools (examples/ only, never in
 # the shipped binary): decodes the NOAA ETOPO 2022 float32 elevation tiles.
 tiff = "0.11"

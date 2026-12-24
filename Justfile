@@ -865,7 +865,7 @@ verify-phone-web *args:
 # make-clips (just clips) and boot-timing. Each also checks, after copying the
 # exe into its rig, that the copy is byte-identical to what the gate judged,
 # and starts the game with HUMANITY_NO_HANDOFF=1 so it cannot hand itself to a
-# newer v*_HumanityOS.exe (src/main.rs find_newer_exe).
+# newer v*_HumanityOS.exe (src/program.rs find_newer_exe).
 #
 # NOT in `just verify` and never will be: verify runs headless in CI with no
 # GPU. This needs the dev machine. Takes ~3 minutes. Run it before pushing

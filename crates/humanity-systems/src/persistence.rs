@@ -583,14 +583,10 @@ fn unit_scale() -> [f32; 3] {
 ///
 /// Falls back to `./saves/` if the platform data directory cannot be determined.
 pub fn saves_dir() -> PathBuf {
-    // Portable mode (v0.707): saves travel beside the exe.
-    if let Some(p) = humanity_core::storage::portable_saves_dir() {
-        return p;
-    }
-    // The OS folder (`%APPDATA%\HumanityOS`, `~/Library/Application Support/HumanityOS`,
-    // `$XDG_DATA_HOME` or `~/.local/share/HumanityOS`; on Android the app's private folder), the
-    // one resolver every store shares, so a test build lands in its stand-in folder (BUG-443).
-    humanity_core::storage::os_root().map(|r| r.join("saves")).unwrap_or_else(|| PathBuf::from("saves"))
+    // Beside a portable exe (v0.707), else in the OS folder (`%APPDATA%\HumanityOS`,
+    // `~/Library/Application Support/HumanityOS`, `$XDG_DATA_HOME` or `~/.local/share/HumanityOS`; on
+    // Android the app's private folder); a test build's in its stand-in folder (BUG-443).
+    humanity_core::storage::saves_dir()
 }
 
 /// Save the world state to a JSON file at the given path.

@@ -145,6 +145,9 @@ pub mod software;
 
 #[cfg(feature = "native")]
 pub mod updater;
+/// The command line and what each mode starts (2026-12-23): src/main.rs is only its call, so the Windows release
+/// can load the same code as a library.
+pub mod program;
 
 // Signed-release verification + the operator-side signing/keygen tooling (the
 // supply-chain root of trust; audit 2026-06-12 CRITICAL fix). Self-gated with
