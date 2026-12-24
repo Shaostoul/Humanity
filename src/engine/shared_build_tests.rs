@@ -1510,6 +1510,8 @@ fn the_gate_opens_a_plot_you_hold_a_working_permit_for() {
     assert!(wrong.is_empty(), "{wrong:#?}");
     assert_eq!(household_glue::plot_permit(&hh, &permits, "r0-22-0", now), PlotPermit::None);
     assert_eq!(kept_words("plot:r0-30-0", &hh), kept_with_your_permit(), "the hint names the permit");
+    // What a helper builds is the home's from then on, and they are told so before they build (game-modes.md, 7.3).
+    assert!(kept_with_your_permit().contains("as a gift") && kept_with_your_permit().contains("take it down"), "{}", kept_with_your_permit());
     assert_eq!(kept_words("plot:r0-32-0", &hh), shared::kept_by_the_server());
     assert_eq!(kept_words("zone:commons", &hh), shared::kept_by_the_server());
 }

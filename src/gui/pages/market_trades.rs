@@ -1240,6 +1240,8 @@ pub(crate) mod trade_moves_tests {
     /// WHAT THEY OFFER IS SHOWN AS IT WILL ARRIVE (2026-12-23): a worn hammer says its uses left and its grade, a cooked
     /// dish whether it is safe to eat, a rope nothing more than itself. A line this game does not know is not to be
     /// confirmed, whatever name it wears; and one that changed a moment ago waits until it can have been read.
+    ///
+    /// RED 2026-12-23 with each of: wear is not shown; confirm does not wait; a thing nobody knows is fine.
     #[test]
     fn what_they_offer_is_shown_as_it_will_arrive() {
         let data = |f: &str| std::fs::read(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join(f)).unwrap();

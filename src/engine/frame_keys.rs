@@ -708,9 +708,10 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                     .map(|a| a.id.clone());
                 if let Some(id) = id {
                     // Offensive casts hit the creature the
-                    // player is facing (v0.760).
+                    // player is facing (v0.760), or another person.
                     let target = state
-                        .targeted_livestock
+                        .targeted_person
+                        .or(state.targeted_livestock)
                         .map(|e| u64::from(e.to_bits()));
                     state.gui_state.acting.pending_cast = Some((id, target));
                 }

@@ -578,6 +578,8 @@ mod tests {
 
     /// A CONFIRMATION IS FOR WHAT THE PERSON WAS SHOWN (2026-12-23): Bob's, on its way while Alice changes her offer, does
     /// not count for the changed one; nor does one that says nothing of what was seen. Once he has seen it, his counts.
+    ///
+    /// RED 2026-12-23 with each of: a confirmation of anything counts; the sides are run together.
     #[test]
     fn a_confirmation_counts_only_for_the_offers_it_saw() {
         let db = fresh_db();

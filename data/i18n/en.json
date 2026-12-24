@@ -576,6 +576,7 @@
   },
   "combat": {
     "died": "{{target}} is dead",
+    "harmless": "{{with}} hits {{target}}. Nobody is hurt: this is a Peaceful world",
     "hits": "{{with}} hits {{target}} for {{damage}}",
     "marks_out": "A hit: {{target}} is marked out",
     "out_of_reach": "Out of reach - step closer",
@@ -5135,7 +5136,7 @@
     "empty_it_first": "Empty the {{name}} before taking it down",
     "given_back": "{{line}} {{items}} back.",
     "kept_by_the_server": "kept by the server: anyone near sees it",
-    "kept_with_permit": "with your household permit, kept by the server: anyone near sees it",
+    "kept_with_permit": "with your household permit, as a gift: whoever lives here may take it down and keep its materials",
     "kinds": {
       "foundation": "foundations",
       "roof": "roofs",
@@ -8214,7 +8215,7 @@
   "controls": {
     "action": {
       "attack_swing": "Swing tool / attack",
-      "attack_swing_hint": "Swings what you hold at the creature in front of you, or takes down the piece you are placing.",
+      "attack_swing_hint": "Swings what you hold at whoever is in front of you, a creature or a person, or takes down the piece you are placing.",
       "build_editor": "Construction editor",
       "build_editor_hint": "Opens or closes the editor for building your home's rooms and walls.",
       "chat_box": "Open or close the chat box",
@@ -12259,6 +12260,7 @@
   },
   "wounds": {
     "bitten": "You are bitten. {{wounds}}",
+    "cut": "You are wounded. {{wounds}}",
     "fall_first": "about {{m}} m leaves a {{injury}}",
     "fall_kills": "and from full health about {{m}} m kills",
     "fall_next": "about {{m}} m a {{injury}}",
@@ -14037,7 +14039,7 @@
     "full_health": "{{name}} cast (already at full health)",
     "loading": "Abilities are still loading",
     "needs_level": "{{name}} needs {{skill}} level {{level}}",
-    "needs_target": "{{name}} needs a target - face a creature",
+    "needs_target": "{{name}} needs a target - face a creature or a person",
     "no_caster": "No caster in the world yet",
     "not_wired": "{{name}} does nothing yet: that comes in a later update.",
     "out_of_range": "{{name}}: out of range ({{metres}}m)",
@@ -16236,6 +16238,7 @@
       "injuries": "injuries",
       "killed_by": "killed by a {{name}}",
       "starvation": "starvation",
+      "struck_down_by": "struck down by {{name}}",
       "suffocation": "suffocation"
     },
     "chat_connected": "{{channel}} - connected",
@@ -16435,7 +16438,7 @@
       "yard": "The yard gun"
     },
     "gun_aim": "Aim the gun yourself",
-    "gun_aim_why": "You see through its camera. By hand it fires more often, but where it points is up to you.",
+    "gun_aim_why": "You see through its camera. By hand it fires more often, but where it points is up to you: it no longer stops when one of ours is in its line.",
     "gun_cabinet": "{{gun}}: its cabinet",
     "gun_empty": "{{gun}} has no rounds left. Load it at its cabinet.",
     "gun_hand_why": "Look around to turn it, and press {{key}} to fire a burst. Your body is still at the cabinet.",
@@ -23559,10 +23562,10 @@
       "station_supplied": "Station-supplied"
     },
     "harm": "Peaceful or Combat",
-    "harm_combat": "Combat: a fight can wound you and kill you, and a hole in the ship lets its air out. The Death setting says what dying costs.",
-    "harm_combat_brief": "Fights are real here: they can wound you and kill you.",
+    "harm_combat": "Combat: a fight can wound you and kill you, and a hole in the ship lets its air out. That goes for friends too: your blow or shot hurts whoever it hits. Only at a home, whosever it is, can no person hurt another. The Death setting says what dying costs.",
+    "harm_combat_brief": "Fights are real here, and other people's shots can hit you.",
     "harm_note": "On a server its owner chooses this for everybody there, and you can read it before you join.",
-    "harm_peaceful": "Peaceful: a fight can never hurt you or kill anybody. Blows and shots are only felt: whoever has taken too many rests for half a minute, and attackers who have had enough go home. Hurt crew always get well, what breaks mends by itself, and the ship never loses its air. Hunger, cold, falls and wild animals still hurt, as their own settings say.",
+    "harm_peaceful": "Peaceful: a fight can never hurt you or kill anybody, and nor can another person. Blows and shots are only felt: whoever has taken too many rests for half a minute, and attackers who have had enough go home. Hurt crew always get well, what breaks mends by itself, and the ship never loses its air. Hunger, cold, falls and wild animals still hurt, as their own settings say.",
     "harm_peaceful_brief": "No fight here can hurt or kill you.",
     "hostile_wildlife": "Hostile wildlife",
     "hostile_wildlife_note": "Turning it down or off takes the predators away at once; turning it up brings them back the next time you enter the world. The Dev spawn page can always place any creature.",

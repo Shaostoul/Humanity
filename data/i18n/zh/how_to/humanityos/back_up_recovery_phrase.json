@@ -28,7 +28,7 @@
     "problems/no_identity/sign": "没有“显示恢复短语”，只有“生成新身份”。",
     "problems/no_identity/why": "这台设备上还没有身份。",
     "problems/no_identity/fix": "如果你以前用过 HumanityOS，请用它下面的“用恢复短语恢复”找回你的身份，不要生成新的：新身份是另一个账号。如果没用过，就生成一个；它的单词会以遮住的方式出现，等你抄写。",
-    "problems/locked/sign": "它说你的身份在这台设备上，已锁定。",
+    "problems/locked/sign": "屏幕上显示：你的身份在这台设备上，已锁定。",
     "problems/locked/why": "除非你选了“在这台设备上记住”，否则应用打开时，你的身份是锁定的。",
     "problems/locked/fix": "应用本来就是这样打开的：在“显示恢复短语”旁边输入口令，再按“解锁”，和前面解锁那一步一样。这样会解锁你的身份，并显示出单词，单词是遮住的。",
     "problems/wrong_passphrase/sign": "它显示“口令错误”。",

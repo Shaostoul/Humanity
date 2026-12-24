@@ -42,6 +42,10 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
     if crate::engine::attack_events::on_game_message(&state.data_store, &v, in_shared_world) {
         return;
     }
+    // Whom somebody there struck (2026-12-23, engine/people_blows.rs).
+    if crate::engine::people_blows::on_game_message(state, &v, in_shared_world) {
+        return;
+    }
     let arr3 = |val: &serde_json::Value| -> Option<[f32; 3]> {
         let a = val.as_array()?;
         if a.len() != 3 { return None; }
