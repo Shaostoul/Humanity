@@ -427,7 +427,7 @@ mod tests {
         let shared = crate::ring_plots::SharedPlaces::load(&data_dir()).expect("shared_places.ron");
         let order = &d.orders.iter().find(|(id, _)| *id == drums.world_ship).expect("the world ship's order").1;
         let plan = generate(&drums.world_ship, order, &d.rules, &d.bow);
-        let floor = crate::ring_plots::floor_of(&plan, &d.rules, &shared).expect("the world ship has a floor");
+        let floor = crate::ring_plots::floor_of(&plan, &d.rules, &shared, &crate::home_cells::Homes::load(&data_dir()).expect("homes.ron")).expect("the world ship has a floor");
         let shell = drums.shell_of(&plan, Cutaway::Whole, &order.hull_material, &looks, true, DVec3::ZERO);
         // His screen: 1440 pixels high under a 70 degree view, 16:9.
         let fov = 70f64.to_radians();
@@ -499,7 +499,7 @@ mod tests {
         let shared = crate::ring_plots::SharedPlaces::load(&data_dir()).expect("shared_places.ron");
         let order = &d.orders.iter().find(|(id, _)| *id == drums.world_ship).expect("the world ship's order").1;
         let plan = generate(&drums.world_ship, order, &d.rules, &d.bow);
-        let floor = crate::ring_plots::floor_of(&plan, &d.rules, &shared).expect("the world ship has a floor");
+        let floor = crate::ring_plots::floor_of(&plan, &d.rules, &shared, &crate::home_cells::Homes::load(&data_dir()).expect("homes.ron")).expect("the world ship has a floor");
         let shell = drums.shell_of(&plan, Cutaway::Whole, &order.hull_material, &looks, true, DVec3::ZERO);
         let fov = 90f64.to_radians();
         let params = drums.patches.select_params(1440.0 / fov);

@@ -1547,9 +1547,9 @@ the game; "Keep HumanityOS running in the background" (off by default, needs the
 base service beside the clock after it, with Stay connected's duty. A close from another program
 (taskkill) quits the game, saved. When the game stops unexpectedly (any exit code but 0) the icon
 stays and says so, offering Start Project Universe again and Open the crash log; after two crashes in
-a row, also Start with the simplest settings (`--simplest`: the lowest graphics for that run only,
-never saved) and Report this crash (the Bugs page in a window of its own, Send my log open). No icon
-for a base service a script started (`HUMANITY_TRAY=1` asks for one). Until 2026-12-15 the game
+a row, also Go back to the version before (after an update that never worked here), Start with the
+simplest settings (`--simplest`: the lowest graphics for that run only, never saved) and Report this
+crash (the Bugs page in a window of its own, Send my log open). No icon for a base service a script started (`HUMANITY_TRAY=1` asks for one). Until 2026-12-15 the game
 itself hid in the tray ("Closing the window keeps HumanityOS running in the tray"), retired with the
 base service.
 - Native: `src/base/tray.rs` (the icon, its clicks; `tray-icon` 0.28), `src/base/mod.rs` (`tray_line`,
@@ -2119,6 +2119,19 @@ The wallet's Ed25519 key is derived from the identity seed under its own label (
 - Native: `src/net/identity.rs` (`wallet_address`), `src/gui/pages/wallet.rs`, Settings > Wallet
 - Relay: `src/relay/api_v2_solana.rs` (`/api/v2/solana/read` and `/pay`)
 
+### Coin checker (2026-12-22)
+In the Wallet, "Check a coin": paste any Solana coin's address and read, in plain words, who can make more of it,
+freeze it, rename it, take it back, charge a fee on every transfer or stop them all, who gets its creator fee and who
+can change that, how many there are, which accounts hold the most, and what it trades for with the money really behind
+that price. It opens on an example (HOS, with the notice of who earns from it), and what is shown is read again about
+once a minute. Facts with what each does not rule out: no score, no link to trade, the same for everybody, and "not known" for whatever could not be read. It needs
+no wallet and no unlocking. The largest accounts show only on a server whose owner named a Solana server of their
+own (`SOLANA_RPC_URL`). Design: docs/design/wallet.md, "Checking a coin".
+- Reading: `crates/humanity-protocol/src/coin_facts.rs` and `coin_facts/`; launch sites, pools, the example, where dollar figures come from and who here earns from a coin: `data/coins/known_programs.json`
+- Relay: `src/relay/coin_check.rs` (`/api/v2/solana/read`, `coin`)
+- Native: `src/gui/pages/coin_check.rs`, `src/gui/widgets/coin_facts.rs`
+- Web: `web/shared/coin-facts.js`, `web/shared/coin-facts.css`, `web/pages/wallet.html`
+
 ### Token Swaps (not offered)
 Jupiter's terms rule it out (docs/reference/findings/2026-12-22-jupiter-trades.md); the Swap tab says so.
 
@@ -2149,7 +2162,7 @@ Step-by-step beginner guide for all wallet operations (receive, send, buy, sell,
 - Access: "?" help icon on wallet page tab bar
 
 ### Admin Donation Address Management
-Admin settings UI for adding, editing, removing, and reordering donation addresses.
+Admin settings UI for adding, editing, removing, and reordering the addresses for tips shown on the Donate page.
 - Native: `src/gui/pages/settings.rs` (Donation Addresses section)
 
 ---
@@ -2801,7 +2814,9 @@ simulation makes and the kinds, units and stages in the Library's Things lists),
   `scripts/tests/hints-web.test.js`.
 
 ### Accessibility
-High contrast, reduced motion, font scaling, colorblind mode filters.
+High contrast, reduced motion, colorblind mode filters. Reduced motion is the person's choice, or the device's own setting while
+none is made: one attribute on every page, `data-reduced-motion` on `<html>` (2026-12-23; docs/BUGS.md, "a device set to
+reduce motion"). The text size is `web/shared/settings.js`'s, on every page with the menu.
 - Web: `web/shared/accessibility.js`, `web/shared/theme.css`
 - Native: Settings > Appearance > Font Size (2026-11-03, BUG-225): 100% to 200%, the zoom of the
   whole desktop app (every page, both menus, the bottom strip, the HUD), applied before each frame
@@ -3274,6 +3289,19 @@ and the remaining rungs: `docs/design/platforms.md`, rung A2). Not yet run on a 
   `hold_tests.rs`, `phone_tests.rs`, `crates/humanity-protocol/src/release_hold_tests.rs`,
   `src/release_update.rs` tests, `scripts/tests/program-fingerprint.test.js`, `data-manifest.test.js`,
   `build-android.test.js`, `publish-release.test.js`.
+
+### An update that does not work on this computer is left out, or left again (2026-12-23)
+Computers only. A downloaded version is started once before it goes in, and stays out when it does not run
+here; one that keeps stopping can be left for the version before, always after a question in the system's own
+window, and with a copy of the person's files, saves and messages made first.
+- The trial run: `src/updater/trial.rs` (`HumanityOS --runs-here`, answered first in `src/main.rs`); each
+  release's programs are asked the same as they are built (`.github/workflows/build-desktop.yml`).
+- The way back: `src/updater/way_back.rs` (`HumanityOS --way-back`): offered by the icon beside the clock after
+  two crashes in a row, and by the game at its third start in a row without a good end; the copy goes into
+  `backups/before-going-back-from-<version>/`; Settings > Updates names the version left.
+- Design: `docs/design/updater.md`, "Going back to the version before". The person's guide:
+  `docs/user/getting-started.md`, "If HumanityOS will not open after an update". Checks: `trial_tests.rs`,
+  `way_back_tests.rs`, `desktop_tests.rs`.
 
 ### The native app on Android, rung A4: staying connected while closed (2026-11-20)
 Settings, Notifications, "Stay connected while HumanityOS is closed" (phone only, off by default; the
@@ -4107,7 +4135,8 @@ sized for its 225 m end vaults.
   (`drums.ron`'s `far_plots`, `plot_bake.rs`, `plot_floor.rs`, `src/engine/far_plots.rs`).
 - **The street goes on past the last home** (2026-12-22, rung 3c): on those plots out to 1.5 km the
   homes stand, each in its plot's own walls, roof and paint, with doors, windows and greenhouses, their
-  rooms lit at night, and their trees to 500 m, each on its own picture and its own paved street. Past
+  rooms lit at night, and their trees to 500 m, each on its own picture and its own paved street. Within
+  40 m of you every plant of their gardens and greenhouses stands itself (2026-12-23). Past
   120 m their greenhouses' bars are a tint of the glass, past 300 m their walls are plain, then the
   picture stands alone. A mod changes the distances in
   `drums.ron`'s `far_plots` (`bars_m`, `whole_m`, `plain_m`, `trees_m`;
@@ -4208,9 +4237,12 @@ ring on both sides, the glass roof's panes letting the sky and the sun through, 
   people. Find it on the map as "Refuge". The valve, the gauge and the air bottles do nothing yet: they wait for the
   ring's air to be lost for real (docs/design/ship-life-support.md, section 13.9, rung 3).
   Rules held by crates/humanity-ship/src/refuge_tests.rs.
-- **The ship's places** (crates/humanity-ship/src/ring_plots.rs): twelve homestead plots on the
-  row pairs nearest halfway along the ring, each with its street (the path round the ring) and
-  front walk; the spine (the cross path at the floor's lowest point) joining every street; and the
+- **The ship's places** (crates/humanity-ship/src/ring_plots.rs): the homestead plots people can live on, every
+  even row's beside Main Street on both its sides (54 on the steel ship since 2026-12-23, twelve until then;
+  data/ship/homes.ron names the columns), each with its street (the path round the ring) and
+  front walk. A plot is named by its cell, `r0-32-0`, and a person reads its address, "1 Street 17"
+  (crates/humanity-ship/src/home_cells.rs). The nearest few to your home and to the ring's middle stand whole; the rest are
+  copies; the spine (the cross path at the floor's lowest point) joining every street; and the
   seed ship's shared places (the Commons with its mess hall, General Services, since 2026-12-22 the
   town centre round it, the mall, the South Commons) on cells of their own, from data/ship/shared_places.ron. Made again from
   the files at every load, the same on the game and the relay. Since 2026-12-20 a park or commons
@@ -4937,7 +4969,7 @@ beside it were removed on 2026-12-15; the list takes any network). Since 2026-10
 leads with the giving routes (`data/donate/routes.json`, see "Donation Page"
 above), and the old fallback that offered an address derived from the VIEWER'S
 OWN key as the place to send money is gone.
-- Native: `src/gui/pages/donate.rs` (`build_donation_sources`), `src/gui/mod.rs` (`ServerInfo.funding`, `DonateAddress::from_funding_json`, `GuiState::apply_server_funding`), `src/lib.rs` (connect-time fetch in the `peer_list` handler + per-frame drain)
+- Native: `src/gui/pages/donate.rs` (`build_tip_sources`), `src/gui/mod.rs` (`ServerInfo.funding`, `DonateAddress::from_funding_json`, `GuiState::apply_server_funding`), `src/lib.rs` (connect-time fetch in the `peer_list` handler + per-frame drain)
 
 ---
 
@@ -5851,7 +5883,7 @@ Saving the home's design (`data/homes/<kind>.ron`), the generated ship's shared 
 - Dev: `scripts/mcp-server.js` (never closes a watched game), the MCP tool `game_reload_data` (the home's sentence beside the registries')
 
 ### Homes on the ship: plots (increment 1a of docs/design/ship-homes-and-logistics.md, v0.1442.0)
-**Since 2026-12-18** (ship generator goal 3, on the operator's "Yes, delete them") the plots are the generated colony module's: twelve homestead plots, p1 to p12, on its first ring beside the shared places (`crates/humanity-ship/src/ring_plots.rs`, `data/ship/shared_places.ron`, docs/design/home-grid.md). The seed ship file below is deleted with its Commons, First Street, districts and cabin plots; this entry records the increment as it was built.
+**Since 2026-12-18** (ship generator goal 3, on the operator's "Yes, delete them") the plots are the generated colony module's: twelve homestead plots, p1 to p12 (54 since 2026-12-23, each named by its cell: "The ship's places" above), on its first ring beside the shared places (`crates/humanity-ship/src/ring_plots.rs`, `data/ship/shared_places.ron`, docs/design/home-grid.md). The seed ship file below is deleted with its Commons, First Street, districts and cabin plots; this entry records the increment as it was built.
 The ship and the home are separate files: `data/blueprints/ship_structure.ron` (removed)
 holds the Commons, street-1, the corridors, 13 districts and a `plots` list
 (twelve homesteads since 2026-10-04: p1 on the Commons and p2 to p12 down the
@@ -5930,10 +5962,15 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Tests: `gardens::tests::a_garden_s_ground_stands_only_in_an_open_garden`, `gardens::tests::every_garden_plan_fits_its_designs`, `plot_gardens::tests::every_planted_plot_stands_on_its_ground`
 - Vantage: `home-garden-noon` (tests/visual/vantages.json)
 
-**Every neighbour's house has walls, a roof and colours of its own, and its greenhouses are planted (2026-12-22, docs/design/home-grid.md 13.1 and 13.6 rung 4).** The operator, 2026-12-22: "how difficult would it be to clone to all the other plots with a bit of variation so it's not all exactly the same? They just kind of look like cement slabs for houses." Each homestead but the player's own is dealt walls (timber, painted boards, lime render, brick, steel sheet or cob), a roof (green, solar on a gable or a shed, shingles or a steel barrel), a fence and one of twelve paints for its frames, edges and painted boards, by the same deal as its garden; a cob house never gets a steel roof. The roofs are real shapes standing on the house's flat ceiling, and every outside door and window has a frame. The finished pieces of all the neighbours are one mesh a look. The slabs seen from outside the ring were mostly the greenhouses' bare floors, 361 m2 a plot, so each greenhouse now has a floor and planted beds from a garden plan of its own, near, far and in the far pictures. Saving a finishes or recipe file draws the neighbours again at once.
+**Every neighbour's house has walls, a roof and colours of its own, and its greenhouses are planted (2026-12-22, docs/design/home-grid.md 13.1 and 13.6 rung 4).** The operator, 2026-12-22: "how difficult would it be to clone to all the other plots with a bit of variation so it's not all exactly the same? They just kind of look like cement slabs for houses." Each homestead but the player's own is dealt walls (timber, painted boards, lime render, brick, steel sheet or cob), a roof (green, solar on a gable or a shed, shingles or a steel barrel), a fence and one of twelve paints for its frames, edges and painted boards, by the same deal as its garden; a cob house never gets a steel roof, and no wall or fence is painted darker than brick, so none reads as black in the shade (2026-12-23). The roofs are real shapes standing on the house's flat ceiling, and every outside door and window has a frame. The finished pieces of all the neighbours are one mesh a look. The slabs seen from outside the ring were mostly the greenhouses' bare floors, 361 m2 a plot, so each greenhouse now has a floor and planted beds from a garden plan of its own, near, far and in the far pictures. Saving a finishes or recipe file draws the neighbours again at once.
 - Data: `data/homes/finishes.ron`, `data/homes/variety/homestead.ron` (`walls`, `roof`, `fence`, `tint`, `unless`), `data/homes/gardens/under_glass_*.ron`, 15 rows in `data/ship/looks.ron`, and `part` and `roof_eaves` in `data/homes/homestead.ron`
 - Native: `crates/humanity-ship/src/home_variety.rs` (`Finishes`, `Finishing`, `plot_finish`, `note_edit`), `crates/humanity-ship/src/home_exterior.rs` (`bake_roof`, `outside_frames`), `crates/humanity-ship/src/home_structure.rs` (`ShellPart`, `ShellGroup`), `crates/humanity-ship/src/neighbours.rs` (`bake`), `crates/humanity-ship/src/ship_looks.rs` (`painted`, `as_group`), `crates/humanity-ship/src/gardens.rs` (`GardenPlan::for_plot`), `src/engine/plot_gardens.rs` (`plot_plans`), `src/engine/home_reload.rs` (`poll`)
 - Tests: `neighbours::tests::every_neighbours_home_wears_its_own_plots_finish`, `home_variety::tests::homes_side_by_side_seldom_share_walls_and_roof`, `home_variety::tests::what_never_goes_together_is_swapped_and_every_option_keeps_its_share`, `home_exterior::tests::every_roof_covers_its_house_and_stays_under_the_glass`, `gardens::tests::every_greenhouse_is_planted_and_its_doors_are_clear`
+
+**Hedges and dry-stone walls between the homes (2026-12-23, docs/design/home-grid.md 13.1).** The gardens lie side by side, and what parted them was the same low boards everywhere. A plot can now be dealt, and you can pick for your own on the Home page, a clipped hedge or a dry-stone wall, half a metre thick, on the plot's edges; the fences inside the plot stay boards or wattle. Near you a hedge has leaves and a wall has its stones, each a shade of its own; far off each is its outline.
+- Data: `fences` and `fence_shapes` in `data/homes/finishes.ron`, the `fence` choice in `data/homes/variety/homestead.ron`, `clipped_hedge` and `field_stone` in `data/ship/looks.ron`
+- Native: `crates/humanity-ship/src/home_fence.rs` (`FenceShape`, `HomeStructure::bake_fence`), `crates/humanity-ship/src/home_structure.rs` (`ShellPart::Screen`), `crates/humanity-ship/src/home_variety.rs` (`Finishing::fence`), `crates/humanity-ship/src/plot_copies.rs` (`fence_pieces`), `src/engine/far_plots.rs` (`Worn::over`)
+- Tests: `home_fence::tests::a_thick_fence_stands_on_every_edge_fence_and_nowhere_else`, `home_fence::tests::a_cut_leaves_a_gap_in_a_hedge`, `home_fence::tests::a_home_with_a_hedge_keeps_its_boards_inside_the_plot`, `home_fence::tests::no_bed_or_plant_stands_in_a_thick_fence`
 
 **The homesteads' greenhouses are greenhouses (2026-12-22, docs/design/home-grid.md 13.1).** The operator, 2026-12-22: "Are those supposed to be the green houses? Should we have real green houses instead of cubes?" The four glass boxes of every homestead now stand on low solid walls, with walls of panes between bars and posts, glazed doors that slide on a rail, and pitched glass roofs with gutters, girders and ridge vents. How one is built is a data file (pane, bar, post and gutter sizes, bays, pitch), and a glass slab in Build Mode has a Roof choice, flat or greenhouse, with the way its ridge runs. Each greenhouse's room holds the air under its own roof.
 - Data: `data/homes/greenhouses.ron`, `greenhouse` on a floor slab in `data/homes/homestead.ron`, material 11 in `data/blueprints/wall_materials.ron`
@@ -5970,13 +6007,22 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 **The mall: a covered walk of shops, a food hall and a provisions market (2026-12-22, docs/design/home-grid.md section 11 and its rung 6).** Across the middle street from the town centre's square, on the ring's next row pair, 68 x 55 m: a walk 8 m wide with five lemon trees and lamps down its middle, open at both ends; a cafe, a food hall for 120 at six counters, six shops (apothecary, clothing, furniture, garden, repair, tools) and a provisions market with a service yard behind. A trading post stands by each shop's door and three in the market, where goods are bought and sold as at the Commons'. One storey for now.
 - Data: `data/ship/shared_places.ron` (`mall`), `data/homes/gardens/mall_arcade.ron`, `data/machines/ship.ron` (its furniture), `data/rooms.ron` (`food_hall`, `market`, `service_yard`, `shop`), `data/blueprints/zone_types.ron`, `data/ships/room_equipment.ron`; its rooms' names in `data/i18n/en.json` (`ship_zones.mall`, `ship_rooms.mall.*`)
 - Vantage: `mall-arcade-noon` (tests/visual/vantages.json)
-- Tests: `furniture_fit_tests::the_town_centre_s_pieces_are_flush_with_their_walls_and_in_none`, `gardens::tests::every_place_s_garden_fits_it`
+- Tests: `furniture_fit_tests::the_shared_places_pieces_are_flush_with_their_walls_and_in_none`, `gardens::tests::every_place_s_garden_fits_it`
 
-**The public stair, two lifts and the central station: the first way between the decks for everyone (2026-12-22, docs/design/home-grid.md sections 12.3 and 12.6, and its rung 7).** The operator, 2026-12-20: "We need to figure out the ramps, walls, ladders, elevators, train rails around the ship. All that stuff." On the town centre's square stands a glass head with three doors. Behind one a public stair goes down 18 m in six flights with a landing and a lamp every 3 m; behind the other two are lifts, 18 m in about 11 s, two so that one stopped strands nobody. At the foot is the central station, a lit hall with seats, whose door to the platform stays locked until the trams run. Until now the only way down was a home's own lift. A floor is open wherever a lift or a stair from below comes up through it, taken from the piece itself, so what is drawn and what is walked cannot differ; the house's floor over the home's lift opened the same way.
-- Data: `data/ship/shared_places.ron` (`below` on `town-centre`: `town-station`), `data/blueprints/structure_types.ron` (`public_lift`, `stairs_public`, `stair_landing`), `data/machines/ship.ron` (its seats)
-- Native: `crates/humanity-ship/src/lifts.rs` (`WayUp`, `ways_up`, `floor_openings`), `crates/humanity-ship/src/home_structure.rs` (`generate_meshes_open`, `rect_without`), `crates/humanity-ship/src/ring_plots.rs` (`SharedPlace::below`), `src/engine/footing.rs` (the same openings underfoot)
+**The two Commons as whole places: a market, gardens, an orchard and rooms with roofs (2026-12-23, docs/design/home-grid.md section 11.6).** The Commons and the South Commons fill their cells, 68 x 55 m each. The Commons: a timber mess hall with a kitchen, open to a court with fruit trees; first aid, a mending room, a potting shed, a mushroom room and a glasshouse in one row; the recreation room; a covered market; a playing field and an orchard. The South Commons: a brick mess hall and a wing of lockers, mending room, first aid and tool shed round a court of figs, 45 allotment beds and an orchard of 48 trees. Until then they were ten empty rooms with no ceiling and three tables on bare deck.
+- Data: `data/ship/shared_places.ron` (`commons`, `commons-2`), `data/homes/gardens/commons_court.ron`, `data/homes/gardens/south_orchard.ron`, `data/machines/ship.ron` (their furniture); words `ship_rooms.commons.*`, `ship_rooms.commons_2.*`
+- Tests: `shared_places_tests` (a place fills its cells, its lamps hang in it, a room's name covers most of it), `furniture_fit_tests::the_shared_places_pieces_are_flush_with_their_walls_and_in_none`, `gardens::tests::every_place_s_garden_fits_it`
+
+**The public stair, two lifts and the central station: the first way between the decks for everyone (2026-12-22, docs/design/home-grid.md sections 12.3 and 12.6, and its rung 7).** The operator, 2026-12-20: "We need to figure out the ramps, walls, ladders, elevators, train rails around the ship. All that stuff." On the town centre's square stands a glass head with three doors. Behind one a public stair goes down 18 m in six flights with a landing and a lamp every 3 m; behind the other two are lifts, 18 m in about 11 s, two so that one stopped strands nobody. At the foot is the central station, a lit hall with seats and the platform of the tram beside it. Until now the only way down was a home's own lift. A floor is open wherever a lift or a stair from below comes up through it, taken from the piece itself, so what is drawn and what is walked cannot differ; the house's floor over the home's lift opened the same way.
+- Data: `data/ship/tram_stop.ron` (the head, the hall and the platform every stop is built from), `data/ship/shared_places.ron` (`tram_stop` on `town-centre`: `town-station`), `data/blueprints/structure_types.ron` (`public_lift`, `stairs_public`, `stair_landing`), `data/machines/ship.ron` (its seats)
+- Native: `crates/humanity-ship/src/lifts.rs` (`WayUp`, `ways_up`, `floor_openings`), `crates/humanity-ship/src/home_structure.rs` (`generate_meshes_open`, `rect_without`), `crates/humanity-ship/src/tram.rs` (`TramStop`), `crates/humanity-ship/src/ring_plots.rs` (`SharedPlace::tram_stop`), `src/engine/footing.rs` (the same openings underfoot)
 - Vantages: `town-station-head-noon`, `town-station-hall` (tests/visual/vantages.json)
 - Tests: `footing::tests::the_public_stair_is_walked_from_the_station_to_the_square_and_back`, `home_structure::tests::a_floor_less_its_holes_covers_the_rest_once`, `ring_plots::tests::ring_plots_stand_on_the_floor`
+
+**The first tram: a ride under Main Street, end to end (2026-12-23, docs/design/home-grid.md section 12.6 and its rung 7).** The operator, 2026-12-20: "We need to figure out the ramps, walls, ladders, elevators, train rails around the ship. All that stuff." One car goes there and back between three stops, the glass front, the town centre and the hub end, 2.4 km in about two and a half minutes of riding. Each end has a green of its own over its stop: lawns, 42 fruit trees and the glass head with its two lifts and stair. You wait behind a glass wall, its doors open when the car stands behind them, you walk on, stand or walk about inside while the tunnel goes by, and walk off. The card in the corner says where it goes and when, in the car and on the platform; Directions on the map ride it when that is quicker than walking, and Find lists its stops under "tram". It runs by a timetable from the shared clock, so everyone aboard sees one car in one place and it costs the server nothing.
+- Data: `trams` in `data/ship/shared_places.ron` (its stops, cars, speed, times and the car's own size and doors), `data/ship/tram_stop.ron`, `data/homes/gardens/fore_green.ron`, `data/homes/gardens/hub_green.ron`; words `tram.*`, `tram_stops.*` and `ship_zones.*` in `data/i18n/en.json`
+- Native: `crates/humanity-ship/src/tram.rs` (`TramLine`, `Track`, `WayOff`), `src/engine/trams.rs` (the clock, a rider carried, the card, the lamps, the drawing), `src/engine/tram_look.rs` (the car, its doors and the tunnel), `src/engine/doors.rs` (the platforms' doors), `src/relay/handlers/move_check.rs` (`MoveDecl::OffTheTrack`)
+- Tests: `tram::tests` (the timetable, getting on, riding and getting off, the ship's own line), `engine::trams::tests` (the clock, a ride from the town, the boards, the car in its tunnel), `move_check::tests::a_tram_goes_no_faster_than_the_walk_is_allowed`, `move_check::tests::off_the_track_is_only_from_a_track_to_its_platforms`
 
 **A neighbour's glass is glass: their yards in the sun like your own (2026-11-14, BUG-307, docs/design/sun-cascades.md "a neighbour's roof is glass").** A neighbour's home used to be baked all opaque, its glass roof drawn as the concrete ceiling over its whole plot, house and yard, and the hull's top plating, open over every glass zone roof (your own home's among them), closed over every neighbour's plot; since the near sun view draws the homes and the hull near you into the sun's shadow map, the two put every neighbour's yard and upper rooms in shade at noon (82.6 of 255 against your own yard's 199.8). Now a neighbour's glass roof is drawn with the zones' glass roofs (the transparent ceiling pass), its glass slabs with the glass floors, and the hull is open over it, so the sun comes through as through your own; its walls, solid slabs, trim and an opaque roof (the cabin's steel, under shut plating) still cast, so each house's shadow across its own yard at a low sun stays. Showcase `{"neighbour_glass":"0"}` brings back the opaque bake and the shut plating (the red twin, same boot). Since 2026-12-18 the seed ship's hull plating is gone with it (ship generator goal 3, on the operator's "Yes, delete them"); the generated ship's shell is drawn by `engine/zone_view.rs`, so only the neighbour's glass half of this entry stands.
 - Native: `crates/humanity-ship/src/home_structure.rs` (`HomeStructure::bake_shell`, `ShellBake`; `bake_shell_groups` is the all-opaque bake), `crates/humanity-ship/src/neighbours.rs` (`GLASS_DRAWN`, `glass_drawn`, `set_glass_drawn`, the bake routing the glass), `crates/humanity-ship/src/hull.rs` (removed; `hull_geom` opens the plating over a neighbour's glass roof), `crates/humanity-ship/src/ship_structure.rs` (`any_glass_roof` counts a neighbour's), `src/engine/ipc.rs` (showcase `neighbour_glass`)
@@ -8202,9 +8248,13 @@ The house itself: the five houses of the kind by name (`houses` in `data/homes/f
 one draws it and says what it is; "Move into this house" makes your home that house at once, with
 everything that stands in it carried along: each thing to its room's place in the new house, what has no
 room there out on the grass. What you changed on the old house in the build editor stays with it, and the
-card says so beforehand. In the Dev mode the card only shows the houses, with one sentence that says why and a
-button to the play mode setting: Dev builds the home everyone on this computer starts with, and a home that
-is already your own stays in your save whatever the mode (2026-12-23).
+card says so beforehand.
+**Two homes in the Dev mode** (2026-12-23): the card picks which one stands on your plot, "The one everyone
+starts with" or "Your own home", and that is the one the build editor there changes and says it is changing.
+The first is written to the game's data files, so its houses are only shown on the card; the second stays in
+your save, and is yours to move and finish as in any mode. The home left standing is the one the next start
+shows; leaving the Dev mode puts your own back on your plot, when you have one; and what is in the machines of the one put away waits for them (`SettingsState::dev_own_home`,
+`engine/own_home.rs` `stand_asked_home`; the rig's verb `{"dev_home":"own"}` or `"shared"`).
 Your own house's roof, walls, fence and paint, picked by name from `data/homes/finishes.ron` (the list
 the neighbours' homes are dealt from), each with its colour beside it; "As it was built" takes one back
 and a button under them takes back all. A pick is worn in the world at once and saved with the home.
@@ -9151,10 +9201,11 @@ waits for one funnel (docs/design/cheats.md, section 5). The Dev page keeps the 
   `snapshot_cheats`, `src/gui/navigation_tests.rs`, `scripts/tests/navigation-web.test.js`
 - Design: docs/design/cheats.md
 
-### Live funding figures on the Donate page (2026-11-22)
-The operator: "Can we update the values live? So people can see what current funding is at least via other things not my second job?" A server's owner enters, in Server Settings > ADMIN > Funding figures (mirrored in the web chat's Game Admin window), what each way of giving (Patreon, GitHub Sponsors, CashApp...) brings in each month and what each monthly cost is; the relay holds them to their shape (at most 32 rows each, https links, 0 to 1,000,000 dollars), stamps each new or changed figure with today's date, and serves them in `/api/server-info`'s `funding.channels` and `funding.costs`. The Donate page of both apps shows "This month": the sentence "Donations cover $20 of $241 a month.", each channel and cost with its date; nothing when a server publishes none (the shipped default). Rung 2 (automatic figures from GitHub Sponsors and Patreon) is design only. Design: docs/design/live-funding.md.
-- Relay: `src/relay/storage/funding_figures.rs` (`FundingFigures`, `checked`, `served`), `src/relay/storage/server_settings.rs` (`funding_figures` column), `src/relay/handlers/server_settings_update.rs`, `src/relay/api.rs` (`get_server_info`)
-- Native: `src/gui/pages/donate_figures.rs` (the card), `src/gui/pages/funding_admin.rs` (the editor), `src/gui/mod.rs` (`apply_server_funding`)
-- Web: `web/pages/donate-figures.js`, `web/pages/donate.html`, `web/chat/chat-funding-admin.js`
-- Data: `data/i18n/en.json` (`donate.figures_*`, `funding_admin.*`), `data/admin/ops_registry.json`
-- Tests: `the_shape_validation_refuses_bad_rows`, `the_as_of_date_is_the_relays`, `a_member_who_is_not_an_admin_cannot_change_the_figures` (figures), `an_admins_figures_are_saved_stamped_and_served`, `the_donate_page_shows_the_channels_the_costs_and_the_covered_sentence`, `nothing_shows_when_none_are_published`, `the_panel_shows_the_servers_figures_and_an_edit_becomes_the_update`, scripts/tests/donate-figures-web.test.js
+### A server's books: the Money part of the Donate page, at /money (2026-12-22)
+The operator: "I want people to be able to got to a single URL and see what's what." A server's owner writes down what running the server costs, what comes in and every payment, in Server Settings > ADMIN > The server's books (both apps), sees the page as others will, and publishes it as one object signed with their own key. Everyone reads it as the Money part of the Donate page: an ordinary month with one sentence comparing income and costs, then one bar for each company or way of giving that opens in steps (what is coming up, then every payment by month). Money that came in says what kind it is (tips, ad income, commission or other; `data/donate/income_kinds.json`, another kind with no code), with a plain sentence for each when the bar is open; the owner chooses it for every line of income. `/money` opens the page there, and `/money#<company>` at that bar. Only the owner can publish; a published line stays, and a correction is marked beside it; the reader's app checks the signature and the limits before drawing. A book about a coin is kept apart: its fees, purchases, sales, paid promotions and holdings never enter the server's totals, its note stands above its figures, and words that read as a promise are pointed out while it is written. It replaced the monthly funding figures of 2026-11-22. Not built: the CSV reader; the coin checker's facts in the coin's book. Design: docs/design/money-page.md.
+- Shared: `crates/humanity-protocol/src/server_books.rs` (the shape, the limits, the sums, `refusal_after`), `server_books_edit.rs` (what each press of the editor does)
+- Relay: `src/relay/storage/server_books.rs` (`put_server_books`; table `server_books`), `src/relay/server_books.rs` (`GET /api/server-books`), `POST /api/v2/objects`
+- Native: `src/gui/server_books.rs` (asked for, checked, the owner's sealed copy, publishing), `src/gui/pages/money.rs` (the page), `src/gui/pages/server_settings/books.rs` (the editor)
+- Web: `web/shared/server-books.js`, `web/shared/server-books-edit.js`, `web/shared/books-desk.js`, `web/shared/money-view.js` + `money-view.css`, `web/pages/donate.html`, `web/pages/server-settings-books.js`, `web/pages/money.html`, `docs/website/money.html`
+- Data: `data/donate/income_kinds.json`, `data/i18n/en.json` (`books.*`, `books_admin.*`), `data/admin/ops_registry.json`, `scripts/tests/fixtures/server-books-v1.json`
+- Tests: `server_books_tests.rs` (protocol and relay), `server_books_edit_tests.rs`, `src/gui/server_books_tests.rs`, `money_tests.rs`, `server_settings/books_tests.rs`, `snapshot_money`, scripts/tests/server-books-web.test.js, books-desk-web.test.js, money-web.test.js

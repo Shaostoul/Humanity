@@ -8,6 +8,8 @@ use crate::engine::frame_prelude::*;
 pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     let dt = state.clock.dt;
     humanity_core::frame_costs::span("cpu.span.walk_aboard");
+    // The trams go on, and a rider with the car they are in, before anything reads where they stand.
+    crate::engine::trams::tick(state);
     // ELEVATOR tick (v0.590; ship homes increment 7, engine/footing.rs
     // `elevator_tick`): each car runs toward the stop it is heading for; its stops
     // are the storey floors its shaft spans. A rider sends it up a stop with Space
@@ -55,15 +57,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // Ship homes increment 7: found by height (slabs, built pieces), the ceiling
     // a jump stops under with it, and measured from the feet when something else
     // put the body somewhere since the walk left it (a placement).
-    let built_aboard = if state.aboard_station {
-        crate::engine::build_place::built_piece_boxes(
-            &state.game_world.world,
-            state.data_store.get::<humanity_systems::construction::BlueprintRegistry>("blueprint_registry"),
-            None,
-        )
-    } else {
-        Vec::new()
-    };
+    let built_aboard = if state.aboard_station { crate::engine::trams::built_aboard(state) } else { Vec::new() };
     if state.aboard_station {
         let p = state.camera.position;
         let footing = crate::engine::footing::Footing {
@@ -80,7 +74,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         if let Some(floor) = footing.floor_under(p, step_from) {
             state.controller.set_ground_floor(floor);
         }
-        state.controller.set_ceiling(footing.ceiling_over(p));
+        let over = footing.ceiling_over(p);
+        let car = crate::engine::trams::ceiling_over(state, p);
+        state.controller.set_ceiling(car.into_iter().chain(over).reduce(f32::min));
     } else {
         state.controller.set_ceiling(None);
     }
@@ -125,7 +121,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         let gates = if state.gui_state.build.construction_active {
             Vec::new()
         } else {
-            crate::engine::footing::shut_gates(state.gui_state.build.ship_structure.as_ref(), &state.elevator_state, state.controller.on_ladder(prev_cam_pos.y))
+            let mut gates = crate::engine::footing::shut_gates(state.gui_state.build.ship_structure.as_ref(), &state.elevator_state, state.controller.on_ladder(prev_cam_pos.y));
+            gates.extend(crate::engine::trams::walls(state));
+            gates
         };
         let footing = crate::engine::footing::Footing {
             rooms: &state.gui_state.world.room_bounds,

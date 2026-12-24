@@ -21,9 +21,10 @@
 //! because a window's frame stands 2 cm off its wall and no order of whole triangles gets that right.
 //! The picture is made again when a pick or the turn changes, never every frame.
 //!
-//! IN THE DEV MODE THE CARD IS FOR LOOKING ONLY (2026-12-23): there the build editor makes the home everyone
-//! on this computer starts with (`config::authors_data_files`), so in place of the picks and the move stand
-//! one sentence that says so and a button to the play mode setting.
+//! IN THE DEV MODE THERE ARE TWO HOMES (2026-12-23): the one everyone on this computer starts with, which the
+//! build editor makes there (`config::authors_data_files`), and the person's own. The card picks which one
+//! stands on the plot (engine/own_home.rs `stand_asked_home`). While the first does, its houses are only
+//! looked at, and one sentence says so in place of the picks and the move.
 //!
 //! A home with no house to finish (a cabin aboard) has no card. The website has none either: it has no
 //! world to draw the home in, and a home is saved by the app.
@@ -142,7 +143,8 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut picked: Option<(&'static str, Option<String>)> = None;
     let mut undo = false;
     let look_only = crate::config::authors_data_files(state);
-    let mut to_play_mode = false;
+    let two_homes = state.prefs.settings.play_mode.allows(crate::config::Capability::DefaultHomeAuthoring);
+    let mut stand: Option<bool> = None;
     widgets::card(ui, theme, |ui| {
         ui.set_min_width(ui.available_width());
         if !widgets::section_disclosure(ui, theme, ("homes_sec", "outside"), t("home_outside.title"), None) { // i18n-exempt: a section id, never shown
@@ -157,13 +159,14 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 draw_house(ui, theme, &house);
                 return;
             }
+            if two_homes {
+                stand = draw_two_homes(ui, theme, !look_only);
+            }
             if let Some(id) = draw_houses(ui, theme, &finishing, kind, looking.unwrap_or(mine)) {
                 with_kept(|k| k.looking = Some(id).filter(|id| *id != mine));
             }
             if look_only {
                 ui.label(RichText::new(t("home_outside.look_only")).size(theme.font_size_body).color(theme.text_secondary()));
-                ui.add_space(theme.spacing_sm);
-                to_play_mode = widgets::Button::secondary(t("cheats.change_mode")).hint("cheats.change_mode_hint").show(ui, theme);
                 return;
             }
             if let Some(id) = looking {
@@ -186,8 +189,9 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         });
     });
     ui.add_space(theme.spacing_sm);
-    if to_play_mode {
-        state.go_to(crate::gui::history::Place::settings(crate::gui::SettingsCategory::Gameplay), crate::gui::How::From);
+    if stand.is_some() {
+        with_kept(|k| k.looking = None);
+        state.homes.dev_home = stand;
         return;
     }
     if let Some(id) = move_into {
@@ -210,6 +214,25 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         };
     }
     state.build.construction_structure_dirty = true;
+}
+
+/// In the Dev mode, the two homes that can stand on the plot, the one that does picked out (`own`: theirs).
+/// The other one when it was clicked this frame.
+fn draw_two_homes(ui: &mut egui::Ui, theme: &Theme, own: bool) -> Option<bool> {
+    ui.label(RichText::new(t("home_outside.on_plot")).size(theme.font_size_body).color(theme.text_primary()));
+    let mut clicked = None;
+    ui.horizontal_wrapped(|ui| {
+        for (theirs, name, hint) in [
+            (false, "home_outside.on_plot_shared", "home_outside.on_plot_shared_hint"),
+            (true, "home_outside.on_plot_own", "home_outside.on_plot_own_hint"),
+        ] {
+            if ui.add(egui::Button::selectable(own == theirs, t(name))).hint(hint).clicked() && own != theirs {
+                clicked = Some(theirs);
+            }
+        }
+    });
+    ui.add_space(theme.spacing_sm);
+    clicked
 }
 
 /// The houses of the kind: which is on show, in words, then every one by name, and what the one on show is.

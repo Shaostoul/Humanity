@@ -53,10 +53,9 @@
 .files-post-row .files-select:disabled { opacity: 0.5; cursor: not-allowed; }
 /* The Upload button wears the nav bar's current-page border (/shared/shell.js .hub-nav .tab.active:
    its `channeling` RGB cycle), and stops moving under reduced motion as the nav's does
-   ([data-reduced-motion] in theme.css, and the system's own setting here). Still, it keeps a ring
+   ([data-reduced-motion] in theme.css, the device's own setting included). Still, it keeps a ring
    in the accent colour, as the desktop's rgb_border holds one when animations are off. */
 .files-btn-rgb { animation: channeling 3s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .files-btn-rgb { animation: none; outline: 2px solid var(--accent); outline-offset: 2px; } }
 [data-reduced-motion] .files-btn-rgb { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* The upload window (/files?window=upload, in a frame over the chat): Add to Files alone. */
 .files-window { padding-top: var(--space-md); }
@@ -298,7 +297,6 @@ textarea.files-input { width: 480px; }
    `channeling` cycle /shared/shell.js defines), still under reduced motion or with RGB effects off,
    where it keeps a ring in the accent colour (the desktop's rgb_border does the same). */
 .files-pane-editing { animation: channeling 3s linear infinite; border-color: transparent; }
-@media (prefers-reduced-motion: reduce) { .files-pane-editing { animation: none; outline: 2px solid var(--accent); outline-offset: -2px; } }
 [data-reduced-motion] .files-pane-editing, [data-no-rgb] .files-pane-editing { animation: none !important; outline: 2px solid var(--accent); outline-offset: -2px; }
 /* The question before an edit's changes are let go. */
 .files-ask-box { max-width: min(480px, 100%); }

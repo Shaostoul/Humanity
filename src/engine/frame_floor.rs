@@ -182,10 +182,10 @@ mod tests {
             let [lo, hi] = floor.plate(*plate).z;
             assert!(i.iter().all(|k| (lo..=hi).contains(&f64::from(v[*k as usize].position[2]))), "plate {plate}");
         }
-        assert!(by_plate(&floor, &verts[8..], &indices[..12]).is_empty(), "all on p1's plate");
+        assert!(by_plate(&floor, &verts[8..], &indices[..12]).is_empty(), "all on r0-32-0's plate");
     }
 
-    /// WHAT STANDS ACROSS MAIN STREET IS DRAWN UP THE RING: from p1's plate a thing over there goes up and leans, one on
+    /// WHAT STANDS ACROSS MAIN STREET IS DRAWN UP THE RING: from r0-32-0's plate a thing over there goes up and leans, one on
     /// the eye's own plate and the ship's own patches stay, and a split mesh's parts each go to their plate.
     #[test]
     fn frame_floor_lays_the_lists_out_from_the_eyes_plate() {

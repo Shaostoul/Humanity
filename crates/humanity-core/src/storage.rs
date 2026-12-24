@@ -564,8 +564,9 @@ pub const PERSON_FILE_PREFIXES: &[&str] = &["identity.kept-", "keybinds.kept-"];
 
 /// Folders beside config.json that are the person's own: the private profile, organisations,
 /// tasks, the desktop's own relay (its database and keys), music (favourites, own scores), your
-/// stuff, my own calendar events, your notes and the synced folders' state and kept copies.
-pub const PERSON_DIRS: &[&str] = &["profile", "orgs", "tasks", "relay", "music", "stuff", "calendar", "notes", "synced"];
+/// stuff, my own calendar events, your notes, the synced folders' state and kept copies, and your
+/// server's books before you publish them.
+pub const PERSON_DIRS: &[&str] = &["profile", "orgs", "tasks", "relay", "music", "stuff", "calendar", "notes", "synced", "books"];
 
 /// Is `name` beside config.json one of the person's own files or folders?
 fn is_person_entry(name: &str, is_dir: bool) -> bool {
@@ -600,6 +601,20 @@ fn carry_person_files(from: &Path, to: &Path, progress: &SwitchProgress) -> Resu
         } else {
             copied += copy_identity(&entry.path(), &dst, progress)?;
         }
+    }
+    Ok(copied)
+}
+
+/// Keep a copy of the person's own things in the folder `to`, which is new: their files beside config.json in
+/// `settings` ([`PERSON_FILES`], [`PERSON_FILE_PREFIXES`], [`PERSON_DIRS`]) and each of `folders`, under the name
+/// given with it (their saves, their messages). For going back to an older version (the engine's
+/// src/updater/way_back.rs), which may not read all a newer one wrote. How many files were copied; an error
+/// leaves what was copied so far, and the person's own as they were.
+pub fn keep_person_files(settings: &Path, folders: &[(&str, PathBuf)], to: &Path) -> Result<u32, String> {
+    let progress = SwitchProgress::default();
+    let mut copied = carry_person_files(settings, to, &progress)?;
+    for (name, folder) in folders {
+        copied += copy_tree(folder, &to.join(name), &progress).map_err(|e| format!("{}: {e}", folder.display()))?;
     }
     Ok(copied)
 }

@@ -132,11 +132,18 @@ pub fn place_map(dests: Option<&humanity_systems::quests::DestinationList>, ship
     };
     if let Some(ship) = ship {
         for z in &ship.zones {
-            let rooms: Vec<String> = ship.volumes.iter().filter(|v| v.zone_label == *z).filter_map(|v| room(&v.label)).collect();
+            let mut rooms: Vec<String> = Vec::new();
+            for r in ship.volumes.iter().filter(|v| v.zone_label == *z).filter_map(|v| room(&v.label)) {
+                // A room in several parts (the Commons' green) is said once.
+                if !rooms.contains(&r) {
+                    rooms.push(r);
+                }
+            }
             map.zones.push((in_a_sentence(z), rooms));
         }
         map.joins = ship.joins.iter().map(|(a, b)| (in_a_sentence(a), in_a_sentence(b))).collect();
-        map.also_real.extend(ship.districts.iter().map(|d| in_a_sentence(d)));
+        map.trams = ship.trams.iter().map(|l| l.iter().map(|p| in_a_sentence(p)).collect()).collect();
+        map.also_real.extend(ship.districts.iter().chain(&ship.tram_stops).map(|d| in_a_sentence(d)));
     }
     for d in dests.map(|d| d.destinations.as_slice()).unwrap_or_default() {
         if d.at.is_none() {

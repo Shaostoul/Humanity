@@ -110,6 +110,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     let mut lights = state.room_lights.clone();
                     // The lamps over a door under attack (engine/attacks.rs).
                     lights.extend(crate::engine::attacks::lamps(state));
+                    lights.extend(crate::engine::trams::lamps(state));
                     // EMISSIVE surfaces emit light (v0.576): an ENERGY door is a glowing
                     // field, so add a local point light at it (green unlocked / red
                     // locked) -- regardless of the GI toggle, since it's a local source.
@@ -569,13 +570,22 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 let main_view = crate::renderer::gpu_costs::SceneView::Main;
                 crate::engine::room_gi::before_scene(state); // room GI probe update (engine/room_gi.rs)
                 crate::engine::furniture_detail::before_scene(state); // a changed Furniture detail or model pack rebuilds the bodies
-                // The homes standing on the ship's far plots, and the ship under them drawn last.
+                let rooms = crate::engine::closed_rooms::around_the_eye(state);
+                // The homes standing on the ship's far plots, and the ship under them drawn last; in a closed
+                // room none of them.
+                state.zone_view.far.copies.ship_drawn &= rooms.is_none();
                 crate::engine::plot_copies::place(state, &mut f.all_objects, std::mem::take(&mut f.ship_solids));
+                // In a closed room, only what reaches into it (engine/closed_rooms.rs), until 2.5 is drawn.
+                let (hidden, hidden_glass) = {
+                    let (r, rooms) = (&gpu_ref!(state).renderer, rooms.as_ref());
+                    let take = |list| crate::engine::closed_rooms::take_hidden(state, r, rooms, list);
+                    (take(&mut f.all_objects), take(&mut f.transparent_objects))
+                };
                 gpu!(state).renderer.render_scene_onto(&state.camera, &f.all_objects, &view, main_view);
                 // Pass 2.05: THE FAR GARDENS' PICTURES (renderer/plant_impostors.rs): every lone
                 // plant past the far mesh level, one draw, into the scene's colour, motion and depth
                 // before the glass is blended over them (engine/plot_gardens.rs `impostor_instances`).
-                {
+                if rooms.is_none() {
                     let _cost = humanity_core::frame_costs::stage("cpu.impostors");
                     let impostors = crate::engine::plot_gardens::impostor_instances(state);
                     gpu!(state).renderer.render_impostors_onto(&impostors, &view);
@@ -583,6 +593,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // Pass 2.5: transparent surfaces (glass windows) blended over
                 // the opaque scene so you can see through them. (v0.456)
                 gpu!(state).renderer.render_transparent_onto(&state.camera, &f.transparent_objects, &view, main_view);
+                f.all_objects.extend(hidden);
+                f.transparent_objects.extend(hidden_glass);
                 // Pass 2.55: THE TAA RESOLVE (renderer/taa.rs): blend this frame into the
                 // history and sharpen it back into the scene target. Everything after it (the
                 // overlay, the lines, the particles) writes no motion and draws unjittered.

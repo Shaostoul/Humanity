@@ -474,6 +474,86 @@
       "date": "2026-12-23",
       "decision": "Release days: a cutoff in the operator's time, a green Verify on main's newest commit, one game slot passed from session to session, and nobody pushes to main between the cutoff and the tag.",
       "why": "Ten sessions land on one main: without a cutoff the release build chases a moving target, and two games cannot run at once."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "The coin checker (with its live price) and the Money page (with no figures until the operator enters them) go live on the website right after v0.1598.0 and into the next release.",
+      "why": "Operator, asked in those words: \"Yes.\" The branch was checked on GitHub while the release was being looked at, so it could not ride in it."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Light and surfaces measures the full graphics with Earth, Moon, clouds and air not drawn, and says what the ship could have more of inside the frame time that frees.",
+      "why": "Operator: \"I'm open to testing a full graphics quality with the Earth and Moon not rendering. Most time will be spent in interstellar space ... I'd rather get a happy, healthy, thriving, lived in colony ship, then an empty one.\""
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "An ordinary day everywhere on the ship, between the stars too; light fails only from damage. The fleet is healthy and safe most of the time, and drills give the practice: simulated, nothing damaged, held as a submarine holds them.",
+      "why": "Operator, 2026-12-23. Alien invasions writes the plan for drills (light and power failure, air leak, fire, attack); Fleet design writes the daylight into its plan."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "The grow tower's spiral bricks are turned down. New designs use regular bricks that stack, with the water's way down plain to see; nothing is printed any time soon, so no more printing advice until he picks one.",
+      "why": "Operator: \"Looks more haphazard than sensible bricks that can stack up.\" and \"I have no intention of printing anything any time soon.\""
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "A small recovery starter is being planned: HumanityOS.exe becomes a program of about 0.4 MB that opens the app's second file beside it, and can fetch or bring back a whole one when that file will not start.",
+      "why": "Operator's idea: \"Could we add like a small recovery thing that starts loading first before anything else?\" The tray half and the game are one file, so a damaged file stops both. Bug reports plans it and tests his \"first MB\" idea."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "No neighbour's walls or fence are painted charcoal; it stays as a paint to choose and as roof trim.",
+      "why": "Operator: \"Why are they painted charcoal?\" It was one of twelve paints dealt by chance, and it reads as black in the ship's light. Homesteads."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Four corners may push its two website fixes (text size kept on every page, the device's reduced motion followed). The corner shades, new icons and Theme page still wait for his word.",
+      "why": "His yes, given in that session, covers only the two fixes."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Pictures for posts are single pictures at full size, never several joined in one; a thread takes four a post, so up to twelve in three posts.",
+      "why": "Operator: \"That way it can be higher resolution and people can see more per picture.\""
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Released v0.1598.0 (tag on d613bdab76, 15:28 Pacific), the day's first release, and delivered it to the operator's PC.",
+      "why": "297 commits since v0.1597.0. Checked: every lint, 3,188 node rig tests, both warnings ratchets, a day and night walk through the build, verify-runtime, and GitHub's full Verify of the commit under it."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Every plot of the ship can be a player's home (operator, 2026-12-23 evening: \"Let's make every plot assignable.\"). A server hands out only 12 today (p1 to p12, all in column 0 of the first ring); the steel ship has 33,154 since the pasture belt. Homesteads and Colony spaceship build it.",
+      "why": "He asked whether people can join and pick where they live; the 13th player would have been a guest with no home."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "A map on the town square's floor is where a player picks where they live: \"like a mural\", \"Incorporating fractals if possible\", \"more fancy, space like. Make use of the particle effects\". Stand on the spot, hold F for 3 seconds with the charging ring and the words on screen, once a minute at most. Tab goes on revealing the in-world hints. Designs go to him as pictures first (Homesteads, with Visual effects).",
+      "why": "The operator wants choosing a home to be a thing you do in the world, seen by others, and not a form."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "A barracks is designed for the ship, and the most people the drum can house in an emergency and feed for good are worked out with sources (Fleet design). First estimates the same evening: about 1.7 million for a week by floor space and stored food, 400,000 for a month, 66,000 in the refuges if the air is lost; 83,000 for good on soil gardens, about 160,000 to 310,000 with a third to half of the floor under high-yield crops.",
+      "why": "He asked: \"What's the max amount of people that the drum could house in an emergency? How many could it sustain at peak indefinite capacity?\""
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Peaceful and Combat (operator): players can never steal from each other through the game. In Peaceful mode nobody can kill a player; shooting may be allowed because everything is immortal, and things only look broken: no air is lost. Combat mode is like Helldivers 2, with accidents and friendly fire. Alien invasions plans it.",
+      "why": "Strangers share one ship; what is allowed has to be one clear rule for the whole server."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "The goal that orders the work now (operator): prepare the server for a public post inviting people to join, with a possible flood that maxes it out on day one. In order: homes for everybody who joins (12 today), the two-player test in the real game (parked since 2026-12-18, being re-staged), a load test on GitHub's machines (scripts/load-test.js, being built), then the post, which he sends himself.",
+      "why": "\"There could be a huge flood, so we need to aim for a potential maxxing out of the server day one.\""
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Giving between players is free and never counts as stealing; in Combat a downed player's equipment may be used by others in an emergency (read as borrowed: it goes back to its owner after the fight). People are anonymous by default: a name shows on a home or a star only once its owner turns it on. Players appear on the floor map as small suns of 20 faces, about 5 cm, each dealt its own kind of star.",
+      "why": "His answers of the evening to the floor map and the Peaceful and Combat rules."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "One calendar for each world, by the orchestrator's call and told to him: a new world starts on today's real date (a setting of the world), then the sky, the seasons, the weather and the crops all read it. Light and surfaces builds it with Earth's tilt after its landing.",
+      "why": "With Earth tilted, a real December Sun over crops that always start in spring would contradict itself."
     }
   ],
   "active_scopes_to_avoid": [

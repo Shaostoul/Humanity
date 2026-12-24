@@ -90,3 +90,21 @@ test('a button that shows only a symbol, with no name, is a fault', async (t) =>
     await browser.close();
   }
 });
+
+// The operator keeps a share of his PC: 214 browser processes at normal priority starved a game on
+// 2026-12-23. Seen red with the SystemInfo step out of openBrowser: "gpu-process runs at -7".
+test('the test browser and every process it starts run below normal priority', async (t) => {
+  const os = require('node:os');
+  const browser = await PW.openBrowser();
+  if (!browser) return t.skip('no Chromium browser on this computer');
+  try {
+    const { processInfo } = await browser.cdp('SystemInfo.getProcessInfo');
+    assert.ok(processInfo.some((p) => p.type === 'browser'), 'the browser lists itself');
+    for (const p of processInfo) {
+      const at = os.getPriority(p.id);
+      assert.ok(at >= os.constants.priority.PRIORITY_BELOW_NORMAL, `${p.type} runs at ${at}`);
+    }
+  } finally {
+    await browser.close();
+  }
+});

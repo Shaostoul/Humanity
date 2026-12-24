@@ -81,6 +81,7 @@ author's Dilithium3 key:
 | `revocation_v1` / `withdrawal_v1` | VC revocation by issuer / withdrawal by subject |
 | `proposal_v1` / `vote_v1` | Governance |
 | `recovery_share_v1` | Recovery through trusted people: one sealed piece per trusted person (docs/design/recovery-through-trusted-people.md). Kept only on the server it was given to, in `recovery_pieces`, not in `signed_objects`; a request for help is not an object (`/api/v2/recovery/ask`) |
+| `server_books_v1` | A server's books: what running it costs, what comes in and every payment, as its owner publishes them ([money-page.md](money-page.md)). The whole of them each time; the newest one of the server's current owner is kept, in `server_books`, not in `signed_objects`. Passed on to linked servers, which keep it only when the same person owns them |
 | `dispute_v1` | Dispute against an issuer or VC |
 | `subject_class_v1` / `controlled_by_v1` / `ai_introduction_v1` | AI-as-citizen declarations |
 | `key_rotation_v1` | Identity key rotation: a reserved name only. No code makes or reads one (`src/relay/storage/dids.rs` mentions it as a future record), and the key-rotation route was removed in Inc5b (v0.265.0) |

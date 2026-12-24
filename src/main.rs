@@ -33,6 +33,15 @@ static SOURCE_STAMP: &str = include_str!(concat!(env!("OUT_DIR"), "/hos_src_stam
 fn main() {
     std::hint::black_box(&SOURCE_STAMP);
     let args: Vec<String> = std::env::args().collect();
+
+    // ── The trial run of an update (2026-12-23, src/updater/trial.rs): the version now running starts this
+    //    one once, before it takes its place, only to hear its name. NOTHING may come before it: no log, no
+    //    file, no window, no network, no graphics card. ──
+    #[cfg(all(feature = "native", not(target_os = "android")))]
+    if args.iter().skip(1).any(|a| a == humanity_engine::updater::trial::FLAG) {
+        println!("{}", humanity_engine::updater::trial::answer());
+        std::process::exit(0);
+    }
     let headless = args.iter().any(|a| a == "--headless");
 
     // ── The simulation runs (2026-11-15, the headless sim runner's increment 2,
@@ -58,6 +67,12 @@ fn main() {
             // started shows nothing on the screen (piece 1d, src/base/notices.rs).
             let person = launch_show() == humanity_protocol::pipe::Show::Focus;
             std::process::exit(base::run_background(args.iter().any(|a| a == "--for-game"), person));
+        }
+        // "Go back to the version before" (2026-12-23, src/updater/way_back.rs): asked by the icon beside the
+        // clock, or by the game as it starts (`--at-start`), in a program run of its own.
+        if args.iter().any(|a| a == humanity_engine::updater::way_back::FLAG) {
+            let at_start = args.iter().any(|a| a == humanity_engine::updater::way_back::AT_START);
+            std::process::exit(humanity_engine::updater::way_back::run(at_start, base::cli::stop_and_wait));
         }
         if args.iter().any(|a| a == "--base-selftest") {
             std::process::exit(base::selftest());
@@ -217,8 +232,13 @@ fn main() {
                     match humanity_engine::base::cli::play(launch_show()) {
                         Ok(_) => std::process::exit(0),
                         Err(why) => {
+                            let start = humanity_engine::updater::way_back::Start::begin();
+                            if start.went_back() {
+                                return;
+                            }
                             let _boot = humanity_engine::engine::boot_ledger::EngineBoot::start();
                             humanity_engine::run_here(&why);
+                            start.ended_well();
                             return;
                         }
                     }
@@ -226,10 +246,20 @@ fn main() {
             }
             #[cfg(target_os = "android")]
             let _ = play;
+            // This start is counted until it ends well, and the third in a row that did not asks first
+            // whether to go back to the version before (src/updater/way_back.rs).
+            #[cfg(not(target_os = "android"))]
+            let start = humanity_engine::updater::way_back::Start::begin();
+            #[cfg(not(target_os = "android"))]
+            if start.went_back() {
+                return;
+            }
             // A developer's quiet boot no launcher recorded writes its boot-ledger line on the way
             // out (engine/boot_ledger.rs; a person's own launch writes nothing).
             let _boot = humanity_engine::engine::boot_ledger::EngineBoot::start();
             humanity_engine::run();
+            #[cfg(not(target_os = "android"))]
+            start.ended_well();
         }
         #[cfg(not(feature = "native"))]
         {

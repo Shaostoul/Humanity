@@ -86,10 +86,13 @@ the only home and the only start; the park and the commons are the grid's shared
 design as a home is and nobody's to live in.) The homestead is the one-person homestead of
 [minimum-home.md](minimum-home.md) section 5.1 turned onto the 34 x 55 m plot
 ([home-grid.md](home-grid.md) section 3): one storey, open to the ring's band roof (`open_roof`),
-its trunk at (30.65, 39.5). It has 24 walls, 5 floor slabs (the house's roof at 3 m and the four
-greenhouses' glass at 5 m), 14 lights and 12 zones (the living room, the wet corner, the trunk, the
+its trunk at (30.65, 39.5). It has 25 walls, 5 floor slabs (the house's roof and the cool
+greenhouse's glass at 3 m, the other three greenhouses' glass at 4 m), 14 lights and 12 zones (the living room, the wet corner, the trunk, the
 command center, the lift, the four greenhouses, the coop, the garden and the grass), with its spawn
-at (31.675, 35.3) in the living room (counts from `data/homes/shipped/homestead.ron`). Its plots are
+at (31.675, 35.3) in the living room (counts from `data/homes/shipped/homestead.ron`, read again
+2026-12-23). Since 2026-12-22 the kind has four more designs on the same plot, `homestead_tower`,
+`homestead_long`, `homestead_courtyard` and `homestead_barn` ([home-grid.md](home-grid.md) section 13.3
+says how each stands): the front walk, the trunk, the lift and the spawn are where the first has them. Its plots are
 the generated ring's twelve nearest its middle (`ring_plots.rs`'s `PLOTS`), each
 `size: (34.0, 6.0, 55.0)`, p1 the nearest.
 
@@ -112,7 +115,8 @@ Which design and which plot the engine asks for (`src/engine/save_slot.rs`, `hom
    `ship_hash` matches this ship file and the plot takes the start's kind; else the ship's default
    plot of that kind (`default_plot_of_kind`). The kind comes from the save's start in
    `data/homes/starts.ron` (`plot_kind`).
-2. The design is the character's own (kept in the save outside the Dev mode, `src/engine/own_home.rs`)
+2. The design is the character's own (kept in the save, `src/engine/own_home.rs`; in the Dev mode only
+   when it is the home picked there, `config::stands_the_default_home`)
    when it is of that kind and fits; else, in the Dev mode or offline, `data/homes/<kind>.ron`
    (`HomeDesign::load`: disk first, else the built-in copy); else, for a server's save, the shipped
    design (`HomeDesign::built_in`), so every neighbour on a server draws the same home.
@@ -286,7 +290,8 @@ its console takes typed verbs (`add_wall`, `add_door`, `storey`, `add_slab`, `sl
 `help` lists them) so an AI and a person share one edit path. The ship tools (`construction/ship_tools.rs`)
 edit zones, corridors, plots and districts; the ship itself is editable only in the Dev mode and only
 offline (`config::ship_editing_for`). Where an edit is kept (`own_home.rs`): the Dev mode writes the data
-files; Normal and Creative keep the home in the character's save and write no data file.
+files while the home everyone starts with stands on the plot; Normal and Creative, and the Dev mode with the
+character's own home picked on the Home page, keep it in the character's save and write no data file.
 
 ## 4. Interfaces
 

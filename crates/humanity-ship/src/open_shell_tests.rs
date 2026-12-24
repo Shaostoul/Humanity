@@ -197,7 +197,7 @@ fn a_park_is_walked_into_from_main_street() {
     use crate::ship_space::AirAt;
     use glam::Vec3;
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let s = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles");
+    let s = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles");
     let walls = crate::wall_collision::ship_wall_segments(&s);
     let air = s.air_spaces();
     let stopped = |o: Vec3, a: (f32, f32), b: (f32, f32)| {
@@ -218,8 +218,8 @@ fn a_park_is_walked_into_from_main_street() {
         }
         assert!(stopped(o, (2.0, 20.0), (-2.0, 20.0)) && stopped(o, (17.0, 2.0), (17.0, -2.0)), "{}: its low wall is walked through", p.id);
     }
-    let p3 = s.plots.iter().find(|p| p.id == "p3").expect("p3");
-    assert!(stopped(Vec3::from(p3.origin), (-3.5, 20.0), (3.0, 20.0)), "p3 is walked onto with no permit");
+    let p3 = s.plots.iter().find(|p| p.id == "r0-28-0").expect("r0-28-0");
+    assert!(stopped(Vec3::from(p3.origin), (-3.5, 20.0), (3.0, 20.0)), "r0-28-0 is walked onto with no permit");
 }
 
 /// Seen red (2026-11-13) with `shell_cuts_for_zone` cutting only corridors' mouths: "zone a has

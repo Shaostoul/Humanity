@@ -37,12 +37,15 @@ use glam::{DQuat, DVec3, Vec3};
 use humanity_core::vertex::Vertex;
 
 use crate::floor::Floor;
+use crate::home_fence::FenceShape;
 use crate::home_structure::{glass_roof_glazing, glass_slab_face_alpha, HomeStructure, InteriorWall, ShellGroup, ShellPart, GLASS_ROOF_RGBA};
 use crate::home_variety::RoofShape;
 use crate::plot_bake::{Lamp, Walls};
 use crate::plot_floor::PlotFloor;
 use crate::ship_gen::{GenRules, RingPlan};
 
+/// How tall a plot is, metres (`ring_plots::PLOT_HEIGHT_M`).
+const PLOT_HEIGHT_M: f64 = crate::ring_plots::PLOT_HEIGHT_M as f64;
 /// The share of a reach over which one drawing dissolves into the next.
 const DISSOLVE: f64 = 0.1;
 
@@ -302,6 +305,16 @@ pub fn roof_pieces(body: &HomeStructure, shape: &RoofShape) -> Vec<Piece> {
     out.into_iter().map(without_insides).collect()
 }
 
+/// The pieces of the hedge or wall `shape` puts on the edges of `body`'s plot, its outline alone, the same at
+/// every detail.
+pub fn fence_pieces(body: &HomeStructure, shape: &FenceShape) -> Vec<Piece> {
+    let mut out = Vec::new();
+    for ShellGroup { part, vertices, indices, colour } in body.bake_fence(shape, &[], false) {
+        add(&mut out, part, Skin::Solid(colour), (vertices, indices));
+    }
+    out
+}
+
 /// `piece` lit by the home's own `lamps` (rung 3d): each corner of a solid face takes what they send it past
 /// `walls`, red and blue, in its texture coordinates, which a plain colour has no use for. The shader
 /// makes the green of the two, as every lamp here is some white (`LAMP_GREEN`,
@@ -422,6 +435,8 @@ fn fading(t: f32) -> Option<f32> {
 /// One home that stands.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Stood {
+    /// Its cell: row, column.
+    pub cell: (u64, u64),
     /// Its picture's number (`plot_floor::Picture`), which says its design and its garden.
     pub picture: usize,
     /// The number its picture's tone is made from (`PlotFloor::at`).
@@ -435,6 +450,9 @@ pub struct Stood {
     pub turn: DQuat,
     /// How far its middle is from the eye, metres.
     pub from_eye_m: f64,
+    /// How far the eye is outside its plot, metres, 0 on it: what the near homes' gardens pick their
+    /// levels by too (engine/plot_gardens.rs `draws`).
+    pub outside_m: f64,
 }
 
 /// Half round, about straight up.
@@ -447,9 +465,10 @@ pub struct Cells {
     rows: Vec<f64>,
     /// Each column's middle: how far round, and where its ground is from the axis (x 0).
     cols: Vec<(f64, DVec3)>,
-    /// A cell's (picture, tone), row by row; None for bare ground and for a home drawn as itself.
+    /// A cell's (picture, tone), row by row; None for bare ground, a shared place and a park.
     what: Vec<Option<(usize, u8)>>,
     along_m: f64,
+    around_m: f64,
 }
 
 impl Cells {
@@ -466,6 +485,7 @@ impl Cells {
             cols: (0..grid.cells_around).map(col).collect(),
             what: (0..grid.rows).flat_map(|r| (0..grid.cells_around).map(move |c| (r, c))).map(|(r, c)| floor.at(r, c)).collect(),
             along_m: rules.grid.cell_along_m,
+            around_m: rules.grid.cell_around_m,
         }
     }
 
@@ -476,6 +496,9 @@ impl Cells {
             if across > reach_m * reach_m {
                 continue;
             }
+            let plate = DQuat::from_rotation_x(-angle);
+            // The eye as a home here has it: over its floor and round from its middle.
+            let DVec3 { y: over, z: round, .. } = plate.inverse() * DVec3::new(0.0, eye.y - y, eye.z - z);
             for (r, &x) in self.rows.iter().enumerate() {
                 let along = x + self.along_m / 2.0 - eye.x;
                 let d2 = across + along * along;
@@ -483,9 +506,10 @@ impl Cells {
                     continue;
                 }
                 let Some((picture, tone)) = self.what[r * self.cols.len() + c] else { continue };
-                let plate = DQuat::from_rotation_x(-angle);
+                let past = |at: f64, half: f64| (at.abs() - half).max(0.0);
+                let outside_m = DVec3::new(past(along, self.along_m / 2.0), past(over - PLOT_HEIGHT_M / 2.0, PLOT_HEIGHT_M / 2.0), past(round, self.around_m / 2.0)).length();
                 let (street, turn) = if r % 2 == 0 { (x, plate) } else { (x + self.along_m, plate * HALF_ROUND) };
-                take(Stood { picture, tone, foot: DVec3::new(street, y, z), middle: DVec3::new(x + self.along_m / 2.0, y, z), turn, from_eye_m: d2.sqrt() });
+                take(Stood { cell: (r as u64, c as u64), picture, tone, foot: DVec3::new(street, y, z), middle: DVec3::new(x + self.along_m / 2.0, y, z), turn, from_eye_m: d2.sqrt(), outside_m });
             }
         }
     }
@@ -748,6 +772,31 @@ mod tests {
             }
         });
         assert!(seen > 17_000 && odd > 100, "{seen} homes on the ring, {odd} spots looked at in odd rows");
+    }
+
+    /// THE EYE'S WAY TO A COPIED HOME (2026-12-23), which its garden's plants go by: 0 on its plot, and the
+    /// straight way to its edge beside it, along it and over it, up the ring's side as at its lowest point.
+    #[test]
+    fn the_eyes_way_to_a_copied_home_ends_at_its_plots_edge() {
+        let (d, plan, floor, _) = ring();
+        let cells = Cells::new(&plan.rings[0], &d.rules, &floor);
+        let ground = Floor::new(&plan.rings[0], plan.rings[0].x0).expect("the ring's floor");
+        for round in [0.0, 1.5, -2.5] {
+            let mut homes = Vec::new();
+            cells.near(ground.standing(plan.rings[0].x0 + 1000.0, round).0, 80.0, |s| homes.push(s));
+            for row in 0..2 {
+                let home = homes.iter().find(|s| s.cell.0 % 2 == row).expect("a home of an even and an odd row within 80 m");
+                let mut ways = Vec::new();
+                for (x, y, z) in [(1.0, 1.7, 0.0), (-3.0, 1.7, 5.0), (10.0, 1.7, -30.5), (10.0, 10.0, 20.0)] {
+                    let eye = home.foot + home.turn * DVec3::new(x, y, z);
+                    cells.near(eye, 80.0, |s| if s.cell == home.cell { ways.push(s.outside_m) });
+                }
+                assert_eq!(ways.len(), 4);
+                for (got, want) in ways.iter().zip([0.0, 3.0, 3.0, 4.0]) {
+                    assert!((got - want).abs() < 1e-6, "ways out of {:?}: {ways:?}", home.cell);
+                }
+            }
+        }
     }
 
     /// ONE DRAWING TAKES OVER FROM THE NEXT WITH NO GAP (2026-12-22): walking away from a home, its

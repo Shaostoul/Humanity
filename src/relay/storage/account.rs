@@ -135,6 +135,9 @@ impl Storage {
             // Who can reach them (2026-10-09, storage/reach.rs): the audience they chose for each
             // kind of contact. A kind with no row is at its default, which is not stored.
             grab("reach_settings", "SELECT kind, audience FROM reach_settings WHERE public_key = ?1 ORDER BY kind ASC", &[&key]);
+            // The server's books, when they are its owner and published some (2026-12-22,
+            // storage/server_books.rs): the signed version anyone may read.
+            grab("server_books", "SELECT published_at, object FROM server_books WHERE author_key = ?1", &[&key]);
             // Recovery through trusted people (2026-10-21, storage/recovery.rs), held under their
             // DID like the plot: the pieces of their setup (its shape and times; the pieces are
             // sealed to their trusted people and the notes to themselves, so the bytes are
@@ -417,6 +420,8 @@ impl Storage {
             del("fleet_ledger", "DELETE FROM fleet_ledger WHERE public_key = ?1", &[&key]);
             // Who can reach them (2026-10-09, storage/reach.rs).
             del("reach_settings", "DELETE FROM reach_settings WHERE public_key = ?1", &[&key]);
+            // The books of a server they ran (2026-12-22, storage/server_books.rs).
+            del("server_books", "DELETE FROM server_books WHERE author_key = ?1", &[&key]);
             // Recovery through trusted people (2026-10-21): the answers the requests naming them
             // hold (first: they are found through the requests), the requests, their setup and its
             // floor. With no setup standing, nobody can open a new request for them. A setup made
@@ -602,6 +607,7 @@ impl Storage {
             OR EXISTS(SELECT 1 FROM player_progress WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM fleet_ledger WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM reach_settings WHERE public_key = ?1)
+            OR EXISTS(SELECT 1 FROM server_books WHERE author_key = ?1)
             OR EXISTS(SELECT 1 FROM key_cards WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM media_items WHERE uploader_key = ?1)
             OR EXISTS(SELECT 1 FROM media_licence_log WHERE set_by = ?1)
@@ -834,23 +840,23 @@ mod tests {
         let db = test_storage();
         let (cara, dev) = ("c0ffee01", "c0ffee02"); // hex keys, held under their DIDs
         db.register_name("Cara", cara).unwrap();
-        let plots = ["p1", "p2"];
-        assert_eq!(db.claim_plot("mothership-1", &plot_owner_id(cara), &plots, &plots).unwrap().as_deref(), Some("p1"));
-        assert_eq!(db.claim_plot("mothership-1", &plot_owner_id(dev), &plots, &plots).unwrap().as_deref(), Some("p2"));
+        let plots = ["r0-32-0", "r0-30-0"];
+        assert_eq!(db.claim_plot("mothership-1", &plot_owner_id(cara), &plots, &plots).unwrap().as_deref(), Some("r0-32-0"));
+        assert_eq!(db.claim_plot("mothership-1", &plot_owner_id(dev), &plots, &plots).unwrap().as_deref(), Some("r0-30-0"));
 
         let export = db.export_account(cara, "Cara");
         let listed = export["ship_plots"].as_array().cloned().unwrap_or_default();
         assert!(
-            listed.len() == 1 && listed[0]["plot_id"] == "p1" && listed[0]["world_id"] == "mothership-1",
+            listed.len() == 1 && listed[0]["plot_id"] == "r0-32-0" && listed[0]["world_id"] == "mothership-1",
             "the export lists the plot their home stands on: {listed:?}"
         );
 
         let receipt = db.delete_account(cara, "Cara");
         assert!(receipt.iter().any(|(l, n)| l == "ship_plots" && *n == 1), "the erase gives the plot back: {receipt:?}");
-        assert_eq!(db.plot_holder("mothership-1", "p1").unwrap(), None, "p1 is free");
-        assert_eq!(db.plot_holder("mothership-1", "p2").unwrap(), Some(plot_owner_id(dev)), "the other player keeps theirs");
+        assert_eq!(db.plot_holder("mothership-1", "r0-32-0").unwrap(), None, "r0-32-0 is free");
+        assert_eq!(db.plot_holder("mothership-1", "r0-30-0").unwrap(), Some(plot_owner_id(dev)), "the other player keeps theirs");
         // The next player gets the freed plot.
-        assert_eq!(db.claim_plot("mothership-1", &plot_owner_id("c0ffee03"), &plots, &plots).unwrap().as_deref(), Some("p1"));
+        assert_eq!(db.claim_plot("mothership-1", &plot_owner_id("c0ffee03"), &plots, &plots).unwrap().as_deref(), Some("r0-32-0"));
     }
 
     /// Ship homes increment 5: the pieces an account built in the shared world (held under its
@@ -881,9 +887,9 @@ mod tests {
             owner_did: plot_owner_id(key),
             placed_at_ms: 1_791_000_000_000,
         };
-        let kai_home = db.insert_world_piece(&piece("mothership-1", "plot:p1", kai)).unwrap();
+        let kai_home = db.insert_world_piece(&piece("mothership-1", "plot:r0-32-0", kai)).unwrap();
         db.insert_world_piece(&piece("mothership-2", "zone:commons", kai)).unwrap();
-        let lea_on_kai = db.insert_world_piece(&piece("mothership-1", "plot:p1", lea)).unwrap();
+        let lea_on_kai = db.insert_world_piece(&piece("mothership-1", "plot:r0-32-0", lea)).unwrap();
 
         let export = db.export_account(kai, "Kai");
         let listed = export["world_pieces"].as_array().cloned().unwrap_or_default();
@@ -903,7 +909,7 @@ mod tests {
         assert_eq!(left, vec![lea_on_kai], "another player's piece stays");
         assert!(!db.erase_left_rows(kai), "nothing of the account is left");
         // A piece of theirs the erase did not take (put back here by hand) is seen.
-        db.insert_world_piece(&piece("mothership-1", "plot:p2", kai)).unwrap();
+        db.insert_world_piece(&piece("mothership-1", "plot:r0-30-0", kai)).unwrap();
         assert!(db.erase_left_rows(kai), "a piece of the account left behind was not seen");
     }
 

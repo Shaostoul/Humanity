@@ -85,7 +85,7 @@ fn looking(yaw: f32, pitch: f32) -> Quat {
     Quat::from_rotation_y(-yaw) * Quat::from_rotation_x(pitch)
 }
 
-/// Where the eye's plate is, and how turned, with the station (p1's plate) at `pos` and `rot`.
+/// Where the eye's plate is, and how turned, with the station (r0-32-0's plate) at `pos` and `rot`.
 pub(crate) fn of_station(state: &EngineState, pos: DVec3, rot: DQuat) -> (DVec3, DQuat) {
     let Some(floor) = state.ring_floor().filter(|_| state.eye_plate.plate != HOME) else { return (pos, rot) };
     let on = floor.seen_from(HOME, state.eye_plate.plate);

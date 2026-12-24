@@ -9,7 +9,7 @@
 //!
 //! WHO USES WHICH. Whatever DRAWS or PROJECTS the home's contents goes through `to_render`, `turn_at` or
 //! `apart`; whatever puts the camera into ship metres through `to_home`; and what is worked out on the ring
-//! itself (the generated ship, its lamps, its far homes) from p1's plate, `first`, on which that plan is laid.
+//! itself (the generated ship, its lamps, its far homes) from r0-32-0's plate, `first`, on which that plan is laid.
 //! The draw lists are turned plate by plate at one place (the engine's frame_floor.rs), so a thing that
 //! goes into them in ship metres needs none of this.
 
@@ -86,7 +86,7 @@ impl HomeFrame {
         self.rot == Quat::IDENTITY && self.off.length_squared() <= 1.0e-6
     }
 
-    /// p1's own plate, on the eye's going on flat: its place never changes in the ring, so what is laid out from it
+    /// r0-32-0's own plate, on the eye's going on flat: its place never changes in the ring, so what is laid out from it
     /// once (the generated ship) stays right wherever the eye is.
     pub fn first(&self) -> Pose {
         self.on.map_or(Pose::NONE, |(floor, eye)| floor.seen_from(eye, HOME))
@@ -181,7 +181,7 @@ mod tests {
         assert!(HomeFrame::at(Vec3::ZERO).is_identity());
     }
 
-    /// THE STREET CLIMBS AWAY: from p1 your own plate keeps its numbers; Main Street and the park across it stand
+    /// THE STREET CLIMBS AWAY: from r0-32-0 your own plate keeps its numbers; Main Street and the park across it stand
     /// higher the further they are, as a circle of the floor's radius does; somebody over there is upright on
     /// their own floor; and every place comes back from where it is drawn, off the ship's frame too.
     #[test]

@@ -326,8 +326,11 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
             log::info!("Machines: placed {placed} machines");
             // Their levels back, by instance id. What is left belongs to a machine
             // no longer in the layout, which takes its contents with it, as
-            // removing one in the editor always has.
-            let orphaned = humanity_systems::machine_levels::apply(world, &carried_levels);
+            // removing one in the editor always has; but the character's own home,
+            // when the default one stands in its place, gets its levels back later.
+            let left = humanity_systems::machine_levels::apply(world, &carried_levels);
+            let (waiting, orphaned) = crate::engine::own_home::waiting_levels(gui, left);
+            humanity_systems::machine_levels::restore(world, &waiting);
             if !orphaned.is_empty() {
                 log::warn!("Machines: {} saved machine levels had no machine to go to: {:?}", orphaned.len(), orphaned);
             }

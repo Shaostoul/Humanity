@@ -158,6 +158,7 @@ pub mod calendar_orgs;
 pub mod mine_tasks;
 pub mod orgs_store; // the organisations an identity belongs to, encrypted on this device (docs/design/organisations.md)
 pub mod private_profile; // the Profile's private sections, encrypted on this device, never sent (BUG-427)
+pub mod server_books; // a server's costs, income and history, and its owner's unpublished edits (docs/design/money-page.md)
 pub mod stuff_store; // your stuff: what you own and where it is kept, encrypted on this device (docs/design/stuff.md)
 pub mod org_mail; // rung 2: an organisation's changes as sealed DMs to its members (engine/org_mail.rs sends)
 pub mod org_door; // rung 0: the organisation door, its passes, gate and rows (engine/org_door.rs talks to the relay)
@@ -190,7 +191,7 @@ pub use click_sound::ui_click_should_sound;
 #[cfg(feature = "native")]
 pub use crate::software::catalog::CatalogEntry;
 
-/// A single donation address entry (for the dynamic addresses array).
+/// One address for tips on the Donate page (for the dynamic addresses array).
 #[cfg(feature = "native")]
 #[derive(Debug, Clone, Default)]
 pub struct DonateAddress {
@@ -237,8 +238,8 @@ impl GuiState {
     /// Land a finished connect-time /api/server-info fetch into the Donate page's
     /// server-funding fields. `from_url` is the trimmed server URL the fetch was
     /// sent to; a result from a server we are no longer connected to is DISCARDED
-    /// (donation info is money-routing data -- showing server A's addresses while
-    /// connected to server B sends a donor's money to the wrong operator). A
+    /// (where tips go is money-routing data -- showing server A's addresses while
+    /// connected to server B sends a person's tip to the wrong operator). A
     /// matching result always REPLACES both fields, so a server whose funding is
     /// disabled/absent clears any previously-shown list instead of inheriting it.
     pub fn apply_server_funding(&mut self, from_url: &str, funding: Option<&serde_json::Value>) {
@@ -247,7 +248,6 @@ impl GuiState {
         }
         self.governance.donate_funding_server = from_url.to_string();
         self.governance.donate_addresses_server = funding.map(DonateAddress::from_funding_json).unwrap_or_default();
-        self.governance.donate_figures = funding.map(crate::relay::storage::FundingFigures::from_funding_json).unwrap_or_default();
         self.governance.donate_funding_goal = funding.and_then(|f| {
             f.get("goal_usd").and_then(|v| v.as_f64()).filter(|g| *g > 0.0).map(|goal| {
                 let label = f.get("goal_label").and_then(|v| v.as_str()).unwrap_or("").to_string();
@@ -619,7 +619,6 @@ pub struct GuiState {
 
     // ── v0.278.0 auto-unlock state ──
 
-    // ── Donation address config ──
 
 
     // ── Chat user profile modal ──

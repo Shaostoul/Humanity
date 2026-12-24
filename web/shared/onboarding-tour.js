@@ -61,7 +61,7 @@
       '#hos-tour-card button:focus-visible{outline:2px solid var(--border-focus);outline-offset:2px;}' +
       '#hos-tour-ring{position:fixed;z-index:var(--z-menu-1-drop);pointer-events:none;border:3px solid var(--accent);border-radius:var(--radius,6px);' +
       'box-shadow:0 0 0 4px rgba(0,0,0,0.25);}' +
-      '@media (prefers-reduced-motion: no-preference){#hos-tour-card{transition:opacity 0.2s;}}';
+      '#hos-tour-card{transition:opacity 0.2s;}';
     document.head.appendChild(st);
   }
 

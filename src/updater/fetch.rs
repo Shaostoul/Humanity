@@ -11,8 +11,10 @@
 //! later attempt (after a drop, a stop for mobile data, or a restart of the app) asks the server only
 //! for the rest, with an HTTP Range request (`Range: bytes=<what the part holds>-`), and appends it.
 //! A dropped connection is tried again, a few times with a pause between, from where it stopped. The
-//! SHA-256 always covers the WHOLE file: the bytes already in the part are hashed first, then the new
-//! ones as they arrive, so a resumed file is judged exactly as a whole download is. The callers check
+//! SHA-256 and the size are the FINISHED FILE's: once its last byte is in and it is closed, it is read
+//! back whole ([`hash_and_size`]), so what is checked is what is on the disk, whichever way it came (in
+//! one go, continued, or whole already), and whatever else wrote into it (BUG-715: hashed as the bytes
+//! arrived, a file two downloads had written into passed). The callers check
 //! that hash against the one they hold (the checksum, the signed release manifest, the data
 //! manifest), and only a match is renamed to the final name; [`Fetched::resumed`] tells them when old
 //! bytes took part, and a resumed file that does not match is deleted and fetched whole once (old
@@ -35,7 +37,8 @@
 //! total is the size the release names.
 //!
 //! ONE AT A TIME: the callers run one download at a time (src/updater.rs refuses a second while one
-//! is under way, the batch critic's race fixed on 2026-11-28), so a part file has one writer.
+//! is under way, the batch critic's race fixed on 2026-11-28; a desktop's program also takes turns by a
+//! lock, [`turn`]), so a part file has one writer.
 
 use crate::net::http::RequestExt;
 use std::io::{Read, Write};
@@ -60,20 +63,20 @@ const RETRY_PAUSES: [Duration; 3] = if cfg!(test) {
 /// How a fetch into a part file ended ([`to_part`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Fetched {
-    /// The SHA-256 of the whole file the part now holds, lowercase hex.
+    /// The SHA-256 of the finished file, read back from the disk, lowercase hex.
     pub sha256: String,
     /// Bytes an earlier attempt left took part: the server honoured a Range request, or answered that
     /// the part already held everything. A mismatch may then be the old bytes' fault, so the caller
     /// fetches the file whole once before refusing it.
     pub resumed: bool,
-    /// The bytes the part holds.
+    /// The finished file's size, as read back.
     pub size: u64,
 }
 
-/// The SHA-256 state and length of the bytes already in `part` (nothing when there is no part).
-fn hash_existing(part: &Path) -> Result<(Sha256, u64), String> {
+/// The SHA-256 (lowercase hex) and the size of `file` as it is on the disk, read whole.
+pub fn hash_and_size(part: &Path) -> Result<(String, u64), String> {
     let mut hasher = Sha256::new();
-    let Ok(mut file) = std::fs::File::open(part) else { return Ok((hasher, 0)) };
+    let mut file = std::fs::File::open(part).map_err(|e| format!("Read error ({}): {e}", part.display()))?;
     let mut buf = vec![0u8; 64 * 1024];
     let mut len = 0u64;
     loop {
@@ -84,7 +87,35 @@ fn hash_existing(part: &Path) -> Result<(Sha256, u64), String> {
         hasher.update(&buf[..n]);
         len += n as u64;
     }
-    Ok((hasher, len))
+    Ok((hex::encode(hasher.finalize()), len))
+}
+
+/// The whole file `part` now holds, closed and read back ([`hash_and_size`]).
+fn finished(part: &Path, resumed: bool) -> Attempt {
+    match hash_and_size(part) {
+        Ok((sha256, size)) => Attempt::Whole(Fetched { sha256, resumed, size }),
+        Err(e) => Attempt::Over(e),
+    }
+}
+
+/// A download's turn to put a program in place of `exe` (BUG-715): held from before its first byte until
+/// the program is in, by the system's own file lock, so another waits, also another copy of the app's. The
+/// lock goes with the file handle, or with a program that ends. Whether it had to wait is said, since the
+/// one before it may have put the same version in place.
+pub fn turn(exe: &Path) -> Result<(std::fs::File, bool), String> {
+    let path = exe.with_file_name(format!("{}.update.lock", exe.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()));
+    let said = |e: String| format!("{}: {e}", path.display());
+    let file = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(&path).map_err(|e| said(e.to_string()))?;
+    if file.try_lock().is_ok() {
+        return Ok((file, false));
+    }
+    // A folder whose file system has no locks: the app's own one at a time (src/updater.rs) stands, and the
+    // finished file is checked either way, so an update still comes.
+    if let Err(e) = file.lock() {
+        log::warn!("Updater: {}; going on without a turn", said(e.to_string()));
+        return Ok((file, false));
+    }
+    Ok((file, true))
 }
 
 /// The start and the whole size a `Content-Range: bytes <start>-<end>/<total>` header names (`total`
@@ -186,14 +217,11 @@ pub fn to_part_from(urls: &[String], part: &Path, expected_size: u64, progress: 
 
 /// One attempt of [`to_part`].
 fn attempt(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, progress: &mut dyn FnMut(f32) -> bool) -> Attempt {
-    let (mut hasher, have) = match hash_existing(part) {
-        Ok(h) => h,
-        Err(e) => return Attempt::Over(e),
-    };
+    let have = std::fs::metadata(part).map_or(0, |m| m.len());
     // A part already as long as the file (the app ended after the last byte, before the rename): it
     // is judged by its hash as it is, with nothing more asked of the server.
     if have > 0 && expected_size > 0 && have >= expected_size {
-        return Attempt::Whole(Fetched { sha256: hex::encode(hasher.finalize()), resumed: true, size: have });
+        return finished(part, true);
     }
     let mut request = agent.get(url).header("User-Agent", "HumanityOS-Updater");
     if have > 0 {
@@ -203,7 +231,7 @@ fn attempt(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, prog
         Ok(r) => r,
         // Nothing past the end: the part holds the whole file (or more, which its hash then refuses).
         Err(ureq::Error::StatusCode(416)) if have > 0 => {
-            return Attempt::Whole(Fetched { sha256: hex::encode(hasher.finalize()), resumed: true, size: have });
+            return finished(part, true);
         }
         Err(ureq::Error::StatusCode(code)) => {
             let reason = ureq::http::StatusCode::from_u16(code).ok().and_then(|s| s.canonical_reason()).unwrap_or("");
@@ -225,7 +253,6 @@ fn attempt(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, prog
         }
     } else {
         // The whole file (a fresh fetch, or a server that ignored the range): the part starts over.
-        hasher = Sha256::new();
         (0, if length > 0 { length } else { expected_size })
     };
     let file = if continued {
@@ -263,7 +290,6 @@ fn attempt(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, prog
         if let Err(e) = file.write_all(&buf[..n]) {
             return Attempt::Over(format!("Write error ({}): {e}", part.display()));
         }
-        hasher.update(&buf[..n]);
         done += n as u64;
         let share = if total > 0 { done as f32 / total as f32 } else { 0.0 };
         if !progress(share) {
@@ -279,7 +305,8 @@ fn attempt(agent: &ureq::Agent, url: &str, part: &Path, expected_size: u64, prog
     if total > 0 && done < total {
         return Attempt::Again(humanity_core::i18n::tf("app_update.why.closed_early", &[("done", &done), ("total", &total)]));
     }
-    Attempt::Whole(Fetched { sha256: hex::encode(hasher.finalize()), resumed: continued, size: done })
+    drop(file);
+    finished(part, continued)
 }
 
 /// The version a part file of the updater's is of, by its name: `<prefix><version><suffix>.part`

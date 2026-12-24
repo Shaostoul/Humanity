@@ -32,7 +32,7 @@ const ACCENT = (getComputedStyle(document.documentElement).getPropertyValue('--a
 
 // Reduced motion freezes ambient ANIMATION only (pulses, auto-rotation, orbital drift).
 // The static galaxy backdrop still draws; it only moves with user input.
-const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const REDUCED_MOTION = document.documentElement.hasAttribute('data-reduced-motion'); // shell.js: the person's choice, or the device's
 
 // ---- Words, by key (data/i18n/en.json) ----
 const mapT = (k, v) => (window.i18n ? window.i18n.t(k, v) : k);

@@ -548,21 +548,21 @@ fn the_home_pods_pieces_are_flush_with_their_walls_and_in_none() {
     assert!(out.is_empty(), "{} piece(s) off or into a wall of the home pod:\n{}", out.len(), out.join("\n"));
 }
 
-/// THE TOWN CENTRE'S PIECES ARE FLUSH WITH THEIR WALLS, IN NONE, AND IN NO CASING (2026-12-22,
-/// home-grid.md rung 6): every row of data/machines/ship.ron in its two blocks (zones `town-centre` and
-/// `mall`), checked in the place's own body (data/ship/shared_places.ron) by the rules a home's pieces are.
+/// THE SHARED PLACES' PIECES ARE FLUSH WITH THEIR WALLS, IN NONE, AND IN NO CASING (2026-12-22,
+/// home-grid.md rung 6): every row of data/machines/ship.ron in the town centre's two blocks (zones `town-centre` and
+/// `mall`) and, since 2026-12-23, in the two Commons, checked in the place's own body (data/ship/shared_places.ron) by the rules a home's pieces are.
 ///
 /// Seen red 2026-12-22 on the first rows, 40 findings: "medbay_screen_0 (box) stands 0.012 m into the
 /// wall", "bunk_gs_5 stands in the casing of the window at (0.20, 26.00)", and couches and shelves off
 /// their walls. Each moved to the centre named; the barracks' windows moved between its bunks.
 #[test]
-fn the_town_centre_s_pieces_are_flush_with_their_walls_and_in_none() {
+fn the_shared_places_pieces_are_flush_with_their_walls_and_in_none() {
     let shared = crate::ring_plots::SharedPlaces::load(&repo().join("data")).expect("data/ship/shared_places.ron");
     let file = "ship.ron";
     let rows = MachineHome::load_file(&repo().join("data").join("machines").join(file)).expect("data/machines/ship.ron parses");
     let homestead = shipped_design("homestead").expect("the shipped homestead");
     let mut out = Vec::new();
-    for (zone, least) in [("town-centre", 80), ("mall", 300)] {
+    for (zone, least) in [("town-centre", 80), ("mall", 300), ("commons", 49), ("commons-2", 17)] {
         let body = shared.places.iter().find(|p| p.zone.id == zone).unwrap_or_else(|| panic!("no shared place {zone}")).zone.body.clone();
         let place = body_design(&homestead, body);
         let checked = placed_in(&place, &rows, zone).len();
@@ -570,7 +570,7 @@ fn the_town_centre_s_pieces_are_flush_with_their_walls_and_in_none() {
         out.extend(fit_problems_in(zone, &place, file, &rows, true, zone));
         out.extend(casing_problems_in(zone, &place, file, &rows, zone));
     }
-    assert!(out.is_empty(), "{} piece(s) off or into a wall of the town centre:\n{}", out.len(), out.join("\n"));
+    assert!(out.is_empty(), "{} piece(s) off or into a wall of their place:\n{}", out.len(), out.join("\n"));
 }
 
 /// THE POD'S TRUNK SHAFT IS SHUT ON EVERY SIDE (2026-12-22): a wall runs the whole of each side of

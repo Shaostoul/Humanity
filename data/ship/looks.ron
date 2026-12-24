@@ -182,6 +182,10 @@
         (material: "wattle", pattern: Plates, colour: (134, 104, 70), second: Some((66, 48, 32)), roughness: 0.9, size_m: (0.5, 0.04), line_mm: (30, 10), variation: 0.5),
         // Painted wood: door and window frames, a roof's edges.
         (material: "painted_timber", pattern: Smooth, colour: (228, 222, 204), roughness: 0.5),
+        // A hedge's leaves, and field stones with some lichen: each leaf and each stone reads one spot of
+        // the patches (crates/humanity-ship/src/home_fence.rs), so it is a shade of its own.
+        (material: "clipped_hedge", pattern: Mottle, colour: (62, 88, 38), second: Some((112, 134, 64)), roughness: 0.8, size_m: (1.0, 0.0), variation: 0.5),
+        (material: "field_stone", pattern: Mottle, colour: (152, 148, 138), second: Some((104, 102, 94)), roughness: 0.95, size_m: (1.0, 0.0), variation: 0.5),
     ],
     fallback: (pattern: Plates, colour: (138, 140, 144), second: Some((100, 102, 106)), roughness: 0.6, size_m: (6.0, 2.0), line_mm: (10, 10), variation: 0.3),
 )

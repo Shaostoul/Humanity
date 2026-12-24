@@ -9,7 +9,7 @@
     "A glossary mark [[shown|term]] keeps its term: translate only the shown part, [[relay]] becomes [[中继|relay]], [[peers|peer]] becomes [[对等方|peer]]. Every mark of the English appears once in the Chinese, and no mark is added.",
     "Keep a leading or trailing space where the English has it, unless the piece becomes full-width punctuation. Keep every line break (written \\n).",
     "Keep as they are: HumanityOS, other product and people's names, key names (Ctrl, Enter, W), file names and paths, web addresses, slash commands (/redeem), command lines, code and setting names, algorithm names (Ed25519, BLAKE3), DID, URL, API, AI, NPC, GPU, CPU, PIN, unit symbols (kg, m, kWh, MB, °C). A unit written out as a word is translated (metres 米).",
-    "A string that names another button or page uses that button's or page's own Chinese, in “ ”: press Save becomes 按“保存”.",
+    "A string that names another button or page uses that button's or page's own Chinese, in “ ”: press Save becomes 按“保存”. The “ ” stay when the name is bold too (按“<strong>保存</strong>”): the Menu shows the help pages without their bold.",
     "Settings > Account becomes 设置 > 账号, with the same > and spaces.",
     ".one and .other are both the same Chinese sentence shape (Chinese has no plural), each keeping its {{n}} if the English has it.",
     "Never soften or drop a warning. Where a mistake costs someone something (the recovery phrase, deleting, blocking, money, first aid, poison, electricity, gas), say exactly what the English says, including who, when, how long and what cannot be undone.",
@@ -497,6 +497,13 @@
     "pressed wood": { "zh": "人造板" },
     "tax-deductible": { "zh": "可以抵税" },
     "health department": { "zh": "卫生部门" },
-    "softwood": { "zh": "软木", "note": "针叶木; never the cork of a bottle, which is 软木塞" }
+    "softwood": { "zh": "软木", "note": "针叶木; never the cork of a bottle, which is 软木塞" },
+    "coin (on a blockchain)": { "zh": "代币", "note": "a meme coin is 迷因币（meme coin）" },
+    "tip (money given)": { "zh": "打赏", "note": "never 捐款 for money that goes to one person" },
+    "commission (a part of a sale)": { "zh": "佣金" },
+    "blockchain right (a power over a coin, such as to freeze or stop it)": { "zh": "权限", "note": "权利 only for a claim on money" },
+    "payment in the books (paid or received)": { "zh": "款项", "note": "付款 only for money that goes out" },
+    "paid promotion": { "zh": "付费推广", "note": "never 付费的帖子, which reads as a post you pay to open" },
+    "heat view": { "zh": "热成像" }
   }
 }

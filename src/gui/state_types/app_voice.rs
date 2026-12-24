@@ -26,6 +26,9 @@
 
 use humanity_core::i18n::{t, tf};
 use humanity_protocol::key_card;
+/// The quotation marks and lookalikes, beside the other rules about letters (moved there 2026-12-22: the
+/// coin checker quotes what a coin calls itself by the same list).
+pub use humanity_protocol::names::quote_like;
 
 /// An i18n key the app speaks in its own voice: built only by [`voice_key!`] from a string literal,
 /// so no text from the network can become one (`humanity_core::i18n::t_dyn` turns any text into a
@@ -101,28 +104,6 @@ impl Relayed {
         let short: String = if plain.chars().count() > QUOTE_MAX { plain.chars().take(QUOTE_MAX).collect::<String>() + "\u{2026}" } else { plain };
         tf("chat.server_quote", &[("text", &short)])
     }
-}
-
-/// Whether `c` is a quotation mark or looks like one, so [`Relayed::as_quote`] makes it plain: every
-/// character of Unicode general categories Pi and Pf and of the Quotation_Mark property, and the
-/// lookalikes (accents, primes, modifier-letter apostrophes, the Hebrew geresh and gershayim, the
-/// heavy ornaments, the ditto mark, the saltillo), closed under Unicode normalization (U+0374,
-/// U+1FEF and U+1FFD are canonical twins of members: the round-10 critic). Round 9 caught six marks, and the ninth review
-/// closed a quotation with U+FF02, U+201F, U+2033, U+301E and U+275E. Exactly the set in
-/// scripts/tests/fixtures/quote-marks.json, which the website's web/chat/app.js `APP_QUOTE_LIKE`
-/// also matches (both checked against it).
-pub fn quote_like(c: char) -> bool {
-    matches!(
-        c,
-        '"' | '\'' | '`' | '\u{A8}' | '\u{AB}' | '\u{B4}' | '\u{BB}'
-            | '\u{2B9}'..='\u{2BD}' | '\u{2C8}' | '\u{2DD}' | '\u{2EE}' | '\u{2F6}' | '\u{374}' | '\u{5F3}' | '\u{5F4}'
-            | '\u{1FEF}' | '\u{1FFD}'
-            | '\u{2018}'..='\u{201F}' | '\u{2032}'..='\u{2037}' | '\u{2039}' | '\u{203A}' | '\u{2057}'
-            | '\u{275B}'..='\u{2760}' | '\u{2E02}'..='\u{2E05}' | '\u{2E09}' | '\u{2E0A}' | '\u{2E0C}' | '\u{2E0D}'
-            | '\u{2E1C}' | '\u{2E1D}' | '\u{2E20}' | '\u{2E21}' | '\u{2E42}' | '\u{3003}' | '\u{300C}'..='\u{300F}'
-            | '\u{301D}'..='\u{301F}' | '\u{A78B}' | '\u{A78C}' | '\u{FE41}'..='\u{FE44}' | '\u{FF02}' | '\u{FF07}'
-            | '\u{FF40}' | '\u{FF62}' | '\u{FF63}' | '\u{1F676}'..='\u{1F678}'
-    )
 }
 
 // Debug shows how the text WOULD be drawn, never a way to print it raw into a line by accident.

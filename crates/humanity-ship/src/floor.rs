@@ -1,7 +1,7 @@
 //! THE FLOOR LAID FLAT (2026-12-23, docs/design/ship-generator.md section 11; the operator: "Let's make
 //! every plot assignable."): the whole floor of a ring as one level plane, and the ring it really is.
 //!
-//! SHIP METRES ARE THE PLANE. x runs along the ship and z round the floor, both from the corner of p1's
+//! SHIP METRES ARE THE PLANE. x runs along the ship and z round the floor, both from the corner of r0-32-0's
 //! cell; y is height over the homes' floors. Every cell lies level and square on it, so walking, walls,
 //! building, the server and the saves need no turn. On the plane a cross path is a whole number of metres
 //! wide (8 on the steel ship, 7.99 in the ring), so every cell's corner is on a whole metre.
@@ -15,7 +15,7 @@
 //!
 //! THE PLANE GOES ON FOR EVER, the ring round and round under it: a plate's number goes up and down from
 //! the first path's, 0, with no end, and one a whole way round from another is the same place in the ring.
-//! What the game keeps is counted the way that is nearest to p1 (`Floor::plate_of`, `Floor::to_plane`).
+//! What the game keeps is counted the way that is nearest to r0-32-0 (`Floor::plate_of`, `Floor::to_plane`).
 //!
 //! LOOKING FROM ONE PLATE AT ANOTHER: `Floor::seen_from` puts what stands on any plate where it is for
 //! somebody standing on this one (`crate::home_frame` draws with it).
@@ -27,7 +27,7 @@ use crate::ship_gen::{RingPlan, LEVEL_M, PATH_DEPTH_M};
 
 const TAU: f64 = std::f64::consts::TAU;
 
-/// p1's plate, on which ship metres are what they are.
+/// r0-32-0's plate, on which ship metres are what they are.
 pub const HOME: i64 = 1;
 
 /// One flat plate of a ring's floor.
@@ -83,7 +83,7 @@ fn round_the_axis(by: f64) -> DQuat {
 /// block's path before its cells, and back from it the other way; every one is worked out when asked for.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Floor {
-    /// The plan's x (`ShipPlan`) where the plane's x is 0: the fore edge of p1's row, whichever ring this is.
+    /// The plan's x (`ShipPlan`) where the plane's x is 0: the fore edge of r0-32-0's row, whichever ring this is.
     pub origin_x: f64,
     /// The ring's two ends on the plane, x.
     pub ends_x: [f64; 2],
@@ -154,7 +154,7 @@ impl Floor {
         Plate { z, turn, level_m: self.radius_m * det_math::cos(wide / 2.0) - LEVEL_M }
     }
 
-    /// The plate under the cells of column `col`, counted the way round that is nearest to p1.
+    /// The plate under the cells of column `col`, counted the way round that is nearest to r0-32-0.
     pub fn plate_of(&self, col: u64) -> i64 {
         let col = col as i64;
         self.nearest(col / self.per * (self.per + 1) + 1 + col % self.per)
@@ -230,7 +230,7 @@ impl Floor {
         Some(if on_street || on_path { PATH_DEPTH_M - LEVEL_M } else { -LEVEL_M })
     }
 
-    /// `z` counted the way round that is nearest to p1, as the numbers that are kept are: somebody who has walked half
+    /// `z` counted the way round that is nearest to r0-32-0, as the numbers that are kept are: somebody who has walked half
     /// way round goes on from the other side.
     pub fn nearest_z(&self, z: f64) -> f64 {
         let plate = self.plate_at(z);
@@ -273,7 +273,7 @@ impl Floor {
     }
 
     /// The plate under a place of the plan's metres, and where the place is on the plane: both counted
-    /// the way round that is nearest to p1.
+    /// the way round that is nearest to r0-32-0.
     pub fn to_plane(&self, p: DVec3) -> (i64, DVec3) {
         let plate = self.plate_at_turn(det_math::atan2(p.z, -p.y));
         (plate, self.pose(plate).back().point(p))
@@ -297,7 +297,7 @@ mod tests {
     use crate::drums::Drums;
     use crate::ship_gen::{generate, GenData, RingPlan};
 
-    /// The steel ship's rings, its rules, and each ring's floor with p1's row at the plane's x 0.
+    /// The steel ship's rings, its rules, and each ring's floor with r0-32-0's row at the plane's x 0.
     fn floors() -> (GenData, Vec<RingPlan>, Vec<Floor>) {
         let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let d = GenData::load(&dir).expect("the generator's data loads");
@@ -432,7 +432,7 @@ mod tests {
         }
     }
 
-    /// The plane's numbers: p1's corner is its zero, every cell's corner is on a whole metre from it, Main
+    /// The plane's numbers: r0-32-0's corner is its zero, every cell's corner is on a whole metre from it, Main
     /// Street is the 8 m before column 0 with the last column across it, and both rings lie on it.
     #[test]
     fn floor_every_cell_starts_on_a_whole_metre() {

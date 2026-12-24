@@ -59,11 +59,14 @@
             (pick: "painted_boards", weight: 1.0),
             (pick: "weathered_boards", weight: 1.0),
             (pick: "wattle", weight: 1.0),
+            (pick: "hedge", weight: 2.0),
+            (pick: "dry_stone", weight: 1.0),
         ]),
         (choice: "tint", options: [
             (pick: "barn_red", weight: 1.0),
             (pick: "bone", weight: 1.0),
-            (pick: "charcoal", weight: 1.0),
+            // Black on a whole wall or fence, in the shade: here it paints only frames and roof edges.
+            (pick: "charcoal", weight: 1.0, unless: [("walls", "painted_boards"), ("walls", "steel_sheet"), ("fence", "painted_boards")]),
             (pick: "mist_blue", weight: 1.0),
             (pick: "moss", weight: 1.0),
             (pick: "ochre", weight: 1.0),

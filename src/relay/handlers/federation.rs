@@ -863,12 +863,18 @@ pub async fn gossip_signed_object(
     object: &Object,
     exclude_server_id: Option<&str>,
 ) {
-    let object_id = match object.object_id() {
-        Ok(h) => h.to_hex(),
-        Err(_) => return,
-    };
-    let msg = RelayMessage::SignedObjectGossip {
-        object_id: object_id.clone(),
+    let Some(msg) = object_gossip(object) else { return };
+    let Ok(event) = serde_json::to_value(&msg) else { return };
+    // Numbered in the outbox (federation_log.rs) and sent to every link but the one it came from.
+    // The old outbound cap of 50 a second dropped the rest; the receiver's allowance paces it now.
+    let seq = crate::relay::handlers::federation_log::publish(state, "object", "", 0, exclude_server_id.unwrap_or(""), &event).await;
+    tracing::debug!("Federation: gossiped {} object {} as {:?} (excluded={:?})", object.object_type, event["object_id"], seq, exclude_server_id);
+}
+
+/// A signed object as linked servers are sent it, or None when its id cannot be worked out.
+fn object_gossip(object: &Object) -> Option<RelayMessage> {
+    Some(RelayMessage::SignedObjectGossip {
+        object_id: object.object_id().ok()?.to_hex(),
         protocol_version: object.protocol_version,
         object_type: object.object_type.clone(),
         space_id: object.space_id.clone(),
@@ -880,13 +886,7 @@ pub async fn gossip_signed_object(
         payload_encoding: object.payload_encoding.clone(),
         payload_b64: B64.encode(&object.payload),
         signature_b64: B64.encode(&object.signature),
-    };
-
-    let Ok(event) = serde_json::to_value(&msg) else { return };
-    // Numbered in the outbox (federation_log.rs) and sent to every link but the one it came from.
-    // The old outbound cap of 50 a second dropped the rest; the receiver's allowance paces it now.
-    let seq = crate::relay::handlers::federation_log::publish(state, "object", "", 0, exclude_server_id.unwrap_or(""), &event).await;
-    tracing::debug!("Federation: gossiped {} object {} as {:?} (excluded={:?})", object.object_type, object_id, seq, exclude_server_id);
+    })
 }
 
 /// Send the copy of `public_key`'s profile that other servers keep to every linked server but
@@ -1046,6 +1046,17 @@ pub async fn send_own_copies_again(state: &Arc<RelayState>, peer_id: &str) -> us
     let cards = crate::relay::handlers::key_cards::queue_own_cards(state, conn);
     if cards > 0 {
         tracing::info!("Federation: sent {} this server's key cards on link up: {}", key_in_log(peer_id), cards);
+    }
+    // And this server's books (2026-12-22, storage/server_books.rs): a linked server with the same
+    // owner takes them when they are newer than its own, any other lets them pass.
+    match state.db.server_books() {
+        Ok(Some(books)) => {
+            if let Some(text) = object_gossip(&books).and_then(|m| serde_json::to_string(&m).ok()) {
+                let _ = conn.tx.send(text);
+            }
+        }
+        Ok(None) => {}
+        Err(e) => tracing::error!("Federation: could not read the server's books to send {} on link up: {e}", key_in_log(peer_id)),
     }
     sent
 }

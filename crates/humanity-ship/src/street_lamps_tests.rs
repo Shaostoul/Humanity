@@ -84,7 +84,7 @@ fn street_lamps_stand_in_nobodys_way() {
             assert!(!inside, "a post stands at ({x:.1}, {z:.1}) on the walk from {a} to {b}");
         }
     });
-    eprintln!("{looked} ways checked, {near} posts within {} m of p1, {} walks", lamps.post.drawn_m, walks.len());
+    eprintln!("{looked} ways checked, {near} posts within {} m of r0-32-0, {} walks", lamps.post.drawn_m, walks.len());
     assert!(looked > 20 && near > 100, "{looked} ways, {near} posts");
 }
 

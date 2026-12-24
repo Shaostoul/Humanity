@@ -274,10 +274,25 @@ Each line is written the way a player would hear it; the release notes and
 - Every poison in the chemistry tables says to get medical help at once, checked against official sources.
 - Protect Key on the website leaves no readable copy of your key in the browser.
 
+### v0.1598.0 (23 December 2026)
+
+- The first attack on the ship, after ten hours of play in your own world: ten minutes of warning, a drill first, and nobody has to fight. Bracing the door or treating the hurt pays the same.
+- A hole in the ship costs the ring its air until it is patched, and every home has a refuge at the foot of its lift with air for two people for over a week. Nothing makes a hole by itself yet.
+- Five houses to live in, with the roof, walls, fence and paint yours to pick. Homes stand all the way round the ring, with real greenhouses.
+- 32 machines and fittings are real models, and the furniture is oak made for this game.
+- Campfires, welding, engines and more have flames, smoke, sparks and light, and a pair of teleporters is a portal you walk through. The effects never flash more than three times in a second.
+- Almost everything in the game can be made at home; what no home makes says why.
+- The ship runs on 70 reactors, one for every 500 homes.
+- Each corner's pages stand as icons down the side of the window, and the language has its own button.
+- A call survives a short loss of the network, and even a restart of the server.
+- A name can be written in any alphabet, one alphabet a name, and cannot pass for somebody else's. Arabic and Hebrew messages read from the right.
+- Whoever types that someone is in danger finds help first, in English and in Chinese. The first aid, mental health and other safety guides can be read in Simplified Chinese.
+- Shaostoul's promise stands on the Mission page.
+
 ### Next release
 
-- A name can be written in any alphabet, one alphabet a name, and cannot pass for somebody else's.
-- Arabic and Hebrew messages read from the right.
+- The Wallet can check any Solana coin: who can change it, who gets a fee, and what it trades for, read from the blockchain. Facts, no score and no advice.
+- A server's owner can show what the server costs and what comes in, in figures only the owner enters and signs. Every server has it at /money.
 
 
 ### Outreach

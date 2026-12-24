@@ -49,6 +49,8 @@ pub struct MarketArea {
     pub wallet_network: WalletNetwork,
     pub wallet_transactions: Vec<WalletTransaction>,
     pub wallet_sol_price: f64,
+    /// The Wallet page's coin checker (pages/coin_check.rs, 2026-12-22).
+    pub coin_check: crate::gui::pages::coin_check::CoinCheck,
 }
 
 impl Default for MarketArea {
@@ -81,6 +83,7 @@ impl Default for MarketArea {
             wallet_network: WalletNetwork::Devnet,
             wallet_transactions: Vec::new(),
             wallet_sol_price: 0.0,
+            coin_check: Default::default(),
         }
     }
 }
