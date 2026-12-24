@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2413 Rust files (1,108,648 lines) under `src/` and `crates/*/src/`; 245 JavaScript files (145,753 lines) under `web/`.
+2415 Rust files (1,108,932 lines) under `src/` and `crates/*/src/`; 245 JavaScript files (145,753 lines) under `web/`.
 
 ## Folders
 
@@ -51,7 +51,7 @@
 - `crates/humanity-systems/src/vehicles/` (1 files): Vehicle & mech system, entering/exiting vehicles, mech torso twist, jump jets, heat management, and vehicle movement control.
 - `crates/humanity-terrain/src/` (43 files)
 - `crates/humanity-terrain/src/map_build/` (6 files): THE MAP PACK BUILDER (whole-Earth maps rung 2, 2026-11-09; docs/design/whole-earth-maps.md section 8.2): our own Rust tool, no Planetiler...
-- `src/` (12 files)
+- `src/` (13 files)
 - `src/ai/` (16 files): Embeddable AI, rungs 1 and 2: the door, with no model inside it (docs/design/embeddable-ai.md, section 14 items 1 and 2; built 2026-11-09).
 - `src/assets/` (5 files): Asset manager, loads and caches game data with hot-reload support.
 - `src/base/` (10 files): The base service: `HumanityOS --background` (docs/design/base-service.md; rung 0, the skeleton, 2026-12-15).
@@ -117,6 +117,7 @@
 - `src/renderer/` (107 files): Renderer, the `Renderer` struct, its construction, and its registries.
 - `src/renderer/shader_loader/` (1 files): WGSL shader loading with optional hot-reload (native only).
 - `src/software/` (7 files): The readers of the Apps page's "Other programs" (2026-10-19; the operator: "What if we make the tools page like the games page?
+- `src/start_folder/` (1 files): The folder the app works in, whoever started it (BUG-725, 2026-12-23).
 - `src/updater/` (25 files): Auto-updater: checks GitHub Releases for new versions, notifies user, downloads and replaces binary.
 - `src/web_reader/` (5 files): The readable web: fetch a real page over HTTPS and turn it into a document HumanityOS can draw itself, with no browser engine and no Java...
 - `web/` (1 files)
@@ -409,7 +410,7 @@
 - `gardens.rs` (1094): GARDEN PLANS: what fills a home's garden, as data (2026-12-20; docs/design/home-grid.md section 13, "Homes that differ", and its rung 9, "Real plants on the topside"). Main items: GardenPlan, GroundArea, BedBlock, Planting, TrainedRow, Piece, Placed, GARDENS_DIR (+11 more).
 - `greenhouse.rs` (538): REAL GREENHOUSES (2026-12-22; docs/design/home-grid.md section 13.1): a glass roof pitched on bars over a slab that says it is a greenhouse's (`FloorSlab::greenhouse`), and glass walls that stand o... Main items: Builds, Build, Ridge, GreenhouseRoof, House, WallLine, Gap, roofs (+4 more).
 - `half_turn.rs` (308): A HOME TURNED HALF ROUND (2026-12-23, docs/design/ship-generator.md section 11, rung F5). Main items: yaw, point, turns, on_plot, rooms.
-- `home_cells.rs` (186): WHICH CELLS OF THE RING PEOPLE CAN LIVE ON, AND WHAT EACH IS CALLED (docs/design/ship-homes-and-logistics.md section 10, rung 1, 2026-12-23). Main items: PlotKey, Homes, address_words, outward, HOMES_FILE.
+- `home_cells.rs` (232): WHICH CELLS OF THE RING PEOPLE CAN LIVE ON, AND WHAT EACH IS CALLED (docs/design/ship-homes-and-logistics.md section 10, rung 1, 2026-12-23). Main items: PlotKey, Homes, address_words, outward, HOMES_FILE.
 - `home_exterior.rs` (401): A HOME'S OUTSIDE, as each plot finishes it (2026-12-22; docs/design/home-grid.md section 13.1 and its 13.6 rung 4): the roof covering a house wears, in the shape its plot was dealt, and the frames... Main items: Facet, face, smooth_face, plain_face, in_metres, outside_faces, COVER_M.
 - `home_fence.rs` (326): FENCES THICKER THAN BOARDS (2026-12-23; docs/design/home-grid.md section 13.1): a clipped hedge and a dry-stone wall, which a plot can be dealt, or a person can pick, for the edges of their plot. Main items: FenceForm, FenceShape, THICK_M.
 - `home_frame.rs` (258): WHERE THE HOME IS DRAWN (`HomeFrame`): ship metres, the plane the ring's floor is laid flat on (`crate::floor`), put into the space a frame is drawn in. Main items: HomeFrame, EyePlate, Moved.
@@ -428,11 +429,11 @@
 - `pipe_marking.rs` (918): Pipe MARKING (2026-10-04): the coloured bands that say what flows inside a pipe, the way real piping is marked, generated from what the line actually carries. Main items: MarkingMode, PlacementRules, SchemeColour, ContentMarking, MarkingScheme, MarkingSchemes, MarkerReason, MarkerSite (+7 more).
 - `pipe_materials.rs` (212): What a pipe, hose or cable is MADE OF, as drawn today (2026-10-04; since 2026-11-02 a view of the one material catalog). Main items: BodyLook, PipeMaterials, pipe_materials.
 - `plot_bake.rs` (502): A PLOT SEEN FROM ABOVE (the ship generator's rung 3b, docs/design/ship-generator.md section 9): a home and its garden drawn once, straight down, into three small pictures, which the ring's floor th... Main items: Paint, Sheet, Ground, Lamp, Level, Walls, srgb_to_linear, bake.
-- `plot_copies.rs` (865): A HOME STANDING ON EVERY PLOT (the ship generator's rung 3c, 2026-12-22; docs/design/ship-generator.md section 9): the geometry of the homes past the dozen drawn as themselves, and which of them ar... Main items: Skin, Piece, Detail, Site, Reach, Stood, Cells, without (+7 more).
+- `plot_copies.rs` (870): A HOME STANDING ON EVERY PLOT (the ship generator's rung 3c, 2026-12-22; docs/design/ship-generator.md section 9): the geometry of the homes past the dozen drawn as themselves, and which of them ar... Main items: Skin, Piece, Detail, Site, Reach, Stood, Cells, without (+7 more).
 - `plot_floor.rs` (422): WHICH HOME STANDS ON EACH CELL OF THE FAR FLOOR (the ship generator's rung 3b, docs/design/ship-generator.md section 9): a small table the ring's floor reads in its shader, one entry a cell, saying... Main items: Picture, PlotFloor, Deal, Spot, HEAD, MOST_PICTURES.
 - `respawners.rs` (218): RESPAWNERS AS PLACES (docs/design/game-setting-and-intro.md section 5.6, rung 2, 2026-11-21). Main items: Access, Respawner, WakePlace, ShipWake, is_respawner, wake_floor, respawners_in, wake_places (+6 more).
 - `ring_ground.rs` (247): WHAT THE GROUND ROUND YOU SENDS UP (ship generator rung 3f, 2026-12-22, docs/design/ship-generator.md section 9): the colour of a ring's floor and of what stands on it, place by place, for the ligh... Main items: Seen, Place, RingGround, GroundWindow, stand_ins, unpack, SIDE, STEP_M (+1 more).
-- `ring_plots.rs` (1198): THE WORLD SHIP'S PLACES (the ship generator's goal 3, 2026-12-18; docs/design/ship-generator.md section 9): where homes and the shared places stand on the generated world ship, read from its first... Main items: HomePod, CellDesign, SharedPlaces, SharedPlace, pod_zone_id, pod_plot, shared_cell_plot, shared_cells (+21 more).
+- `ring_plots.rs` (1209): THE WORLD SHIP'S PLACES (the ship generator's goal 3, 2026-12-18; docs/design/ship-generator.md section 9): where homes and the shared places stand on the generated world ship, read from its first... Main items: HomePod, CellDesign, SharedPlaces, SharedPlace, pod_zone_id, pod_plot, shared_cell_plot, shared_cells (+21 more).
 - `ring_shade.rs` (215): THE LIGHT IN THE SHADE ON A RING'S OPEN DECK (ship generator rung 3f, 2026-12-22, docs/design/ship-generator.md section 9): what a surface turned away from the sunline is lit by. Main items: RoofGlass, Ring, FarShare, far_share, lit_by.
 - `roof_lines.rs` (192): THE ROOF'S FRAME FROM AFAR (ship generator rung 3h, 2026-12-22): which part of a pane its bars hide from where you stand, and how much light a round bar shows you. Main items: RoundBars, BoxBars, round_bar_lit.
 - `room_casings.rs` (282): DOOR AND WINDOW CASINGS (room finishes rung 2, docs/design/room-finishes.md): the board a joiner fits round every opening on each face that has a room in front of it, as a profile from data/bluepri... Main items: OpeningId, LineOpening, Line, Frame, FitRoom, fit, rip, frame_sweeps (+2 more).
@@ -448,7 +449,7 @@
 - `ship_lamps.rs` (403): `data/ship/lamps.ron`: THE LAMPS AT A STOP between two stars, and what goes dim first when there is not power for all of them (docs/design/ship-lamps.md; master plan 1.25 and question 41). Main items: Stands, Strip, Ground, ShipLamps, light_at, SHIP_LAMPS_FILE.
 - `ship_looks.rs` (365): `data/ship/looks.ron`: how each material of the generated ships is drawn in the MATERIALS LOOK (goal 2 of the operator's order of work, 2026-12-18: "Our second goal is to get them to render with pr... Main items: Pattern, Look, ShipLooks, line_share, LOOKS_FILE, MATERIAL_TYPE, MAX_SIZE_M.
 - `ship_space.rs` (612): Where a point is in the ship (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"): aboard or not, and whose air it breathes. Main items: Aabb, Boxes, AirSpaces, Refuge, AirAt, tube_box, in_box, aboard_at (+5 more).
-- `ship_structure.rs` (4440): ShipStructure: MANY enclosed zones on one ship (increment A of docs/design/ship-superstructure.md, v0.754). Main items: ShipCorridor, CorridorAxis, CorridorGeom, OpenGround, CorridorMouth, ShipZone, PlotDoor, Plot (+29 more).
+- `ship_structure.rs` (4439): ShipStructure: MANY enclosed zones on one ship (increment A of docs/design/ship-superstructure.md, v0.754). Main items: ShipCorridor, CorridorAxis, CorridorGeom, OpenGround, CorridorMouth, ShipZone, PlotDoor, Plot (+29 more).
 - `sight.rs` (895): WHAT THE EYE CAN SEE ABOARD, IN THREE DIMENSIONS (ship homes increment 7 review). Main items: SlabBox, PieceTop, PieceSolid, SightBlockers, ReachBlockers, Foot, solid_pieces, ship_solid_pieces (+8 more).
 - `standing.rs` (904): WHERE A PERSON CAN STAND on a storey of a home (ship homes increment 7, the review of the homestead's upper floor, 2026-10-21). Main items: NoStanding, KeepOut, top_at, stands_at, solid_keep_outs, standing_on, standing_on_clear_of, nearest_standing (+2 more).
 - `starts.rs` (674): The STARTS: the kinds of home a new player can start in, as data (ship homes increment 6, docs/design/ship-homes-increment-6-plan.md section 3.1). Main items: Engagement, EngagementDefaults, Household, HomeContent, Growing, Start, Starts, HeldHome (+10 more).
@@ -605,7 +606,7 @@
 ## crates/humanity-systems/src/construction/
 
 - `doorway.rs` (168): Doors set into walls (2026-09-28). Main items: Part, piece_parts, window_parts, parts.
-- `fires.rs` (625): Built fires (BUG-153, 2026-10-05): a campfire you build burns its logs, warms whoever stands near it, and goes out. Main items: Burn, FireFuel, lit_when_finished, burn, span, tend_prompt, add_fuel, materials_back (+4 more).
+- `fires.rs` (624): Built fires (BUG-153, 2026-10-05): a campfire you build burns its logs, warms whoever stands near it, and goes out. Main items: Burn, FireFuel, lit_when_finished, burn, span, tend_prompt, add_fuel, materials_back (+4 more).
 - `mod.rs` (1655): Construction system: blueprint placement, building progress, snap grid. Main items: Blueprint, NotOutdoors, Window, Doorway, DoorOpen, Mount, BuildRequest, StationsWhere (+18 more).
 - `placement.rs` (602): Where a blueprint lands when the player places it (2026-09-27). Main items: quarter_turn, aim_point, aim_point_on_ground, ray_ground_hit, any_piece, shared_pieces, rest_height, placement_pose (+10 more).
 - `routing.rs` (356): Auto-routing for pipes, wiring, and ventilation through structures. Main items: LaneRule, RoutingRules, PipePart, route_orthogonal, wall_crossings, plan_pipe.
@@ -770,12 +771,13 @@
 ## src/
 
 - `android.rs` (363): The phone build's entry point (Android rung A1, 2026-11-14; docs/design/platforms.md, android/README.md).
-- `config.rs` (4047): Persistent configuration for the native desktop app. Main items: WindowMode, HudVitals, PlayMode, Capability, SavedServer, AppConfig, DonateAddressConfig, SettingsPatch (+26 more).
-- `lib.rs` (1242): HumanityOS Game Engine Main items: drone_dock_visible, run, run_here, run_android, start_logging.
-- `log_files.rs` (236): The app's log files and where they are (2026-12-05). Main items: LogNames, log_dir, start_log, init, RUN, PREVIOUS, CRASH, APP_LOGS (+1 more).
-- `main.rs` (386): HumanityOS, One binary to rule them all.
+- `config.rs` (4031): Persistent configuration for the native desktop app. Main items: WindowMode, HudVitals, PlayMode, Capability, SavedServer, AppConfig, DonateAddressConfig, SettingsPatch (+26 more).
+- `lib.rs` (1247): HumanityOS Game Engine Main items: drone_dock_visible, run, run_here, run_android, start_logging.
+- `log_files.rs` (239): The app's log files and where they are (2026-12-05). Main items: LogNames, log_dir, start_log, init, RUN, PREVIOUS, CRASH, APP_LOGS (+1 more).
+- `main.rs` (392): HumanityOS, One binary to rule them all.
 - `release_update.rs` (617): Signed-release verification + signing (the supply-chain root of trust). Main items: handoff_block_reason, handoff_blocked_now, verify_file_against_sidecar, gen_release_key, sign_manifest_bytes, release_key_here, set_release_key_path_here, sign_release_hold (+5 more).
 - `save_load.rs` (3628): Offline save/load lifecycle (v0.381) -- homes increment 3. Main items: WorldHold, HomeFrame, LoadedHomeBox, Resumed, hold_world, run_world, frame_for_save, record_home_frame (+33 more).
+- `start_folder.rs` (68): The folder the app works in, whoever started it (BUG-725, 2026-12-23). Main items: settle, say.
 - `updater.rs` (4346): Auto-updater: checks GitHub Releases for new versions, notifies user, downloads and replaces binary. Main items: UpdateChannel, InstallMode, UpdateTarget, UpdateState, ReleaseInfo, ReleaseAsset, LeftOutStep, Updater (+6 more).
 - `wasm_entry.rs` (428): WASM entry point, initializes the engine in the browser. Main items: main.
 - tests: `save_load_body_tests.rs`, `save_load_farm_tests.rs`, `save_load_slot_tests.rs`
@@ -862,7 +864,7 @@
 - `editor.rs` (2233): The construction (build) editor's viewport logic: picking, placing, dragging and duplicating rooms, walls, machines, lights and structures under the cursor, plus undo, redo and autosave. Main items: light_ring_under_cursor, editor_snapshot, editor_restore, arms_autosave, construction_history_tick, history_start_from, history_checkpoint, history_undo (+46 more).
 - `effects_row.rs` (1187): The effects row: every effect in the game on a stand along the first street outside the home (2026-12-22, docs/design/visual-effects.md section 3a). Main items: EffectsRow, doors, measured, reload, reload_effects, look_again, frame, activate (+4 more).
 - `effects.rs` (486): What starts each effect in the game (2026-12-22, docs/design/visual-effects.md, block 1). Main items: When, Ground, Effects, reload, note_ground, ground, frames, frame (+7 more).
-- `engine_boot.rs` (665): `EngineState::boot`: everything the app keeps between frames, built with or without the view's GPU (the headless sim runner, increment 4, 2026-11-15; docs/design/headless-sim-runner.md). Main items: BootOptions.
+- `engine_boot.rs` (672): `EngineState::boot`: everything the app keeps between frames, built with or without the view's GPU (the headless sim runner, increment 4, 2026-11-15; docs/design/headless-sim-runner.md). Main items: BootOptions, work_beside_the_data.
 - `event_loop.rs` (305): The app's event loop and what wakes it (base service piece 1e, 2026-12-15: split from the tray's window code, notifications rung 2 part 2, when the game stopped hiding in the tray: its close button... Main items: Hidden, Posted, event_loop, event_loop_android, wake, posted, closed_by_another_program, show (+2 more).
 - `eye_plate.rs` (123): THE PLATE UNDER THE EYE (docs/design/ship-generator.md section 11, 2026-12-23; the operator: "Let's make every plot assignable."): the ring's floor is flat plates, each turned a little from the nex... Main items: step, of_station.
 - `far_plots.rs` (695): THE FAR HOMES (ship generator rung 3b, 2026-12-22, docs/design/ship-generator.md section 9): every plot of the world ship too far away to be drawn as itself shows its home and garden from straight... Main items: FarPlots, FarReport, Worn, probe_json, ring_floor_id, look_of, step, bind (+7 more).
@@ -886,7 +888,7 @@
 - `frame_env_publish.rs` (174): Publishing the environment (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the FFT ocean's upkeep and the ocean disaster pin. Main items: run.
 - `frame_floor.rs` (215): THE DRAW LISTS LAID ON THE RING'S FLOOR (docs/design/ship-generator.md section 11, 2026-12-23). Main items: PlateParts, run.
 - `frame_house_power.rs` (173): The home's power and world-scale flight (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: switched-on lights drawing their wattage through one power... Main items: run.
-- `frame_hud_voice.rs` (154): The performance counters, voice keys and the updater (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: the FPS counter and the F2 overlay's frame-ti... Main items: run.
+- `frame_hud_voice.rs` (160): The performance counters, voice keys and the updater (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: the FPS counter and the F2 overlay's frame-ti... Main items: run.
 - `frame_keys.rs` (854): The frame's keyboard input (the file-size split, step 1, 2026-11-14): the window's `KeyboardInput` event, moved out of `window_event` in src/lib.rs as it was. Main items: run, is_go_back.
 - `frame_lists_home.rs` (473): The home's draw lists (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: the frame's draw lists taken from `EngineState::draw_bufs` (into `FrameVars`... Main items: run.
 - `frame_lists_world.rs` (452): The world's draw lists (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: deployed vehicles, the barn's visible storage, and the game time and weather b... Main items: run.
@@ -995,11 +997,11 @@
 - `pasture.rs` (139): THE FENCE ROUND THE HERDS' GRASS, DRAWN (docs/design/ship-animals.md rung 3, 2026-12-23): the panels of `humanity_ship::pasture_fence` near the eye, placed with the homes that stand on the far plot... Main items: Fences, Seen, Drawn.
 - `people_blows.rs` (87): PEOPLE'S BLOWS ON EACH OTHER, INTO THE GAME (2026-12-23; docs/design/game-modes.md, section 7, rung M3). Main items: on_game_message, hidden, take, strike_message.
 - `pipe_markers.rs` (190): The pipes' marker bands in the 3D home (2026-10-04). Main items: PipeMarkerState, BandBatch, wanted_mode, rebuild_if_mode_changed.
-- `planet_build.rs` (1428): Building where you stand, on the ship or on a planet (2026-09-27, the real fix for BUG-102). Main items: BodyFrame, PlayerView, Ground, GroundSources, CannotBuild, Ghost, PlayerFrame, note_body (+21 more).
+- `planet_build.rs` (1432): Building where you stand, on the ship or on a planet (2026-09-27, the real fix for BUG-102). Main items: BodyFrame, PlayerView, Ground, GroundSources, CannotBuild, Ghost, PlayerFrame, note_body (+21 more).
 - `plant_layout.rs` (585): Where a grow machine's plants stand (2026-09-26). Main items: PlotRect, PlotPlants, plot_rects, plot_plants, plot_draw_cap, bake_copy, shelf_rack_geometry, push_box (+2 more).
 - `plant_pass.rs` (769): The garden's plant geometry, built off the main thread (2026-09-27). Main items: GroupLayout, CropDraw, GroupJob, BuiltGroup, WorkerMsg, Job, spawn, stage_model_name (+5 more).
 - `play_journal_frame.rs` (112): The play journal's frame half (docs/design/play-journal.md): what only the running game can give it. Main items: take_mark, note_frame.
-- `plot_copies.rs` (487): THE HOMES THAT STAND ON THE FAR PLOTS (ship generator rung 3c, 2026-12-22, docs/design/ship-generator.md section 9): past the dozen homes drawn as themselves, every plot near enough stands its own... Main items: Made, PlotCopies, Grove, CopiesReport, make, probe_json, place, check_made.
+- `plot_copies.rs` (488): THE HOMES THAT STAND ON THE FAR PLOTS (ship generator rung 3c, 2026-12-22, docs/design/ship-generator.md section 9): past the dozen homes drawn as themselves, every plot near enough stands its own... Main items: Made, PlotCopies, Grove, CopiesReport, make, probe_json, place, check_made.
 - `plot_gardens.rs` (1969): PLOT GARDENS DRAWN: every plot's garden from its garden plan, wherever nobody gardens it (2026-12-20, docs/design/home-grid.md section 13 and its rung 9, "Real plants on the topside"; the neighbour... Main items: Garden, SitePlans, Bed, TurnedBox, WorkedOut, Level, Pictured, LonePlant (+33 more).
 - `portals.rs` (140): PORTALS (2026-12-22, docs/design/visual-effects.md, block 8): a doorway that shows the place it leads to. Main items: Opening, Door, openings, row_leads_to, KIND.
 - `practice_view.rs` (144): Practice quality between the skills and the screen (skills rung 2, 2026-11-15, docs/design/skills.md section 3, points 3 and 4). Main items: run.
@@ -2328,6 +2330,10 @@
 - `records.rs` (231): What Windows records about the programs installed on this computer, read ONLY (every key is opened with KEY_READ through games/registry.rs; nothing here can write a key or a value): Main items: Hive, Uninstall, AppPath, StorePackage, Records, clean_path, this_computer.
 - `shortcuts.rs` (228): The Start menu's shortcuts (2026-10-19; the operator: "why can't we launch DaVinci Resolve from our launcher? Main items: Shortcut, Target, start_menu_folders, list, target, write_for_test.
 - `store.rs` (170): THIS PERSON'S MICROSOFT STORE APPS (2026-10-20), read ONLY. Main items: family_ok, app_id_ok, this_computer.
+
+## src/start_folder/
+
+- tests: `tests.rs`
 
 ## src/updater/
 

@@ -1,7 +1,7 @@
 //! WHICH HOME STANDS ON EACH CELL OF THE FAR FLOOR (the ship generator's rung 3b,
 //! docs/design/ship-generator.md section 9): a small table the ring's floor reads in its shader, one
 //! entry a cell, saying which picture from above (`plot_bake`) that cell shows. The steel ship's ring has
-//! 18,144 cells and draws a few homes as themselves; this is all of them.
+//! 18,432 cells and draws a few homes as themselves; this is all of them.
 //!
 //! THE TABLE is a picture of 8-bit RGBA texels, `cells_around` wide. Row 0 is its head: the grid's own
 //! measures, each a whole number of millimetres in one texel (red the lowest byte), so the shader
@@ -124,7 +124,7 @@ impl PlotFloor {
             if deal.drawn.contains(&(row, col)) {
                 continue;
             }
-            let id = PlotKey { ring: deal.ring, row, col }.to_string();
+            let id = PlotKey::at(deal.ring, row, col, grid.cells_around).to_string();
             let picture = match kind {
                 CellKind::Home => (PLOT_KIND, homes.map(|n| model_of(ship, &id, n))),
                 CellKind::Shared(k) => match deal.designs.get(k).and_then(|d| d.as_ref()) {
@@ -325,7 +325,7 @@ mod tests {
         };
         let on = |p: &crate::ship_structure::Plot| cell(p.origin, p.size.0, p.size.2);
         for p in ship.plots.iter().filter(|p| p.kind == PLOT_KIND) {
-            assert_eq!(PlotKey::of(&p.id), Some(PlotKey { ring: 0, row: on(p).0, col: on(p).1 }), "{} stands on the cell it is named by", p.id);
+            assert_eq!(PlotKey::of(&p.id), Some(PlotKey::at(0, on(p).0, on(p).1, g.cells_around)), "{} stands on the cell it is named by", p.id);
         }
         let parks: Vec<_> = ship.plots.iter().filter(|p| shared_cell_plot(&p.id).is_some()).collect();
         let mut stand: BTreeSet<(u64, u64)> = parks.iter().map(|p| on(p)).collect();
@@ -364,7 +364,7 @@ mod tests {
                     assert_eq!(kind, PLOT_KIND);
                     let model = model.expect("a homestead is one of its models");
                     *each.entry(model).or_default() += 1;
-                    if let Some(look) = near.get(&PlotKey { ring: 0, row, col }.to_string()) {
+                    if let Some(look) = near.get(&PlotKey::at(0, row, col, g.cells_around).to_string()) {
                         assert_eq!(look, &homes[model], "({row}, {col}) is another home from far away than it is whole");
                         same += 1;
                     }

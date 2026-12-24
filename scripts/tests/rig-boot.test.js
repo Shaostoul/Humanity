@@ -86,6 +86,7 @@ const BOOTS_THE_GAME = [
   "scripts/verify-falls.js",
   "scripts/verify-storeys.js",
   "scripts/verify-tray.js",
+  "scripts/verify-start-folder.js",
   "scripts/measure-footprint.js",
   "scripts/ai-talk-rig.js",
   "scripts/verify-phone-start.js",
@@ -280,6 +281,8 @@ test("every rig refuses an unchecked exe on the freshness gate, before it copies
     ...Object.entries(RIG_EXES).map(([f, rigExe]) => ({ f, rigExe: path.join(REPO, rigExe.replace(/HumanityOS\.exe$/, PLAT.EXE_NAME)), args: ["--exe", exe] })),
     // boot-timing takes --rig: a folder that must not even be created.
     { f: "scripts/boot-timing.js", rigExe: path.join(tmpRoot, "boot-rig", PLAT.EXE_NAME), args: ["--exe", exe, "--rig", path.join(tmpRoot, "boot-rig"), "--runs", "1"] },
+    // verify-start-folder's rig stands outside any source tree.
+    { f: "scripts/verify-start-folder.js", rigExe: path.join(process.env.LOCALAPPDATA || os.tmpdir(), "HumanityOS-start-folder-rig", "portable", PLAT.EXE_NAME), args: ["--exe", exe] },
   ];
   assert.deepStrictEqual(
     [...runs.map((r) => r.f), "scripts/probe-sweep.js"].sort(),

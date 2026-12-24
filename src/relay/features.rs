@@ -2283,7 +2283,7 @@ mod tests {
             let want = game_spawn_on(plot);
             assert!(dist(at, want) < 1e-3, "{name} on {plot}: the relay spawned at {at:?}, the game stands at {want:?}");
         }
-        let columns: std::collections::HashSet<u64> = got.iter().filter_map(|id| humanity_ship::home_cells::PlotKey::of(id)).map(|k| k.col).collect();
+        let columns: std::collections::HashSet<u64> = got.iter().filter_map(|id| humanity_ship::home_cells::PlotKey::of(id)).map(|k| k.out).collect();
         assert!(columns.len() >= 2, "on both sides of Main Street: {got:?}");
         // The rest of the homes, then one household more: a guest in the Commons.
         fill_the_ship(&state).await;

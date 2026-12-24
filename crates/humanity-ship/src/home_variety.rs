@@ -207,7 +207,7 @@ pub fn model_of(ship_id: &str, plot: &str, models: usize) -> usize {
     let (seed, all) = (seed_of(&[ship_id, plot, "model"]), models.max(1) as u64);
     let n = match PlotKey::of(plot) {
         Some(at) if all > 1 => {
-            let white = (at.row + at.col) % 2;
+            let white = (at.row as i64 + at.from_main_street()).rem_euclid(2) as u64;
             seed % ((all + 1 - white) / 2) * 2 + white
         }
         _ => seed % all,
@@ -713,7 +713,7 @@ mod tests {
 
     /// The steel ship's homes on `rows` rows and `cols` columns of a ring: each cell's picks by its place.
     fn ring(rows: u64, cols: u64) -> Vec<Vec<PlotLook>> {
-        let ids: Vec<Vec<String>> = (0..rows).map(|row| (0..cols).map(|col| PlotKey { ring: 0, row, col }.to_string()).collect()).collect();
+        let ids: Vec<Vec<String>> = (0..rows).map(|row| (0..cols).map(|col| PlotKey::at(0, row, col, cols).to_string()).collect()).collect();
         let mut looks = looks_of_plots(&data(), "steel_ship", ids.iter().flatten().map(|id| (id.as_str(), "homestead")));
         ids.iter().map(|row| row.iter().map(|id| looks.remove(id).expect("every home is dealt a model")).collect()).collect()
     }
@@ -725,7 +725,7 @@ mod tests {
     #[test]
     fn a_plot_is_one_model_and_no_two_that_touch_are_alike() {
         let n = Recipe::load(&data(), "homestead").expect("data/homes/variety/homestead.ron").models;
-        let model = |row: u64, col: u64| model_of("steel_ship", &PlotKey { ring: 0, row, col }.to_string(), n);
+        let model = |row: u64, col: u64| model_of("steel_ship", &PlotKey::at(0, row, col, 252).to_string(), n);
         let mut each = vec![0u32; n];
         for row in 0..72 {
             for col in 0..256 {

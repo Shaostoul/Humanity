@@ -153,7 +153,7 @@ fn the_garden_is_walked_onto_from_its_streets() {
         // The home's own metres, whichever way round it stands (half_turn.rs): its garden's end is on Main Street on
         // the even rows past it and on the odd rows before it, and its hens' fence on the others.
         let at = |p: (f32, f32)| on.home_to_ship(Vec3::new(p.0, 0.0, p.1));
-        let past = (crate::home_cells::PlotKey::of(plot).expect("a home's id is its cell").col == 0) != on.half_turn();
+        let past = (crate::home_cells::PlotKey::of(plot).expect("a home's id is its cell").out == 0) != on.half_turn();
         // In the next column round, a garden's end lies along a shared place's low far wall (the square's, 0.45 m), a step over.
         let home = s.zone_index(crate::ship_structure::HOME_ZONE_ID).expect("the home is a zone");
         let onto_a_place = s.open_span_joins(home).iter().any(|(z, _)| s.zones[*z].purpose != crate::ring_plots::STREET_PURPOSE);

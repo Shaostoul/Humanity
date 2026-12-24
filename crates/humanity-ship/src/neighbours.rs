@@ -660,7 +660,7 @@ mod tests {
         let (mut ship, end) = (on("r0-32-0"), on("r0-0-0"));
         let (at_middle, at_end) = (stands(&ship), stands(&end));
         assert_eq!((homes(&at_middle), homes(&at_end)), (12, 12), "{at_middle:?} and {at_end:?}");
-        assert!(at_middle.contains("r0-31-0") && at_middle.contains("r0-33-0") && at_middle.contains("r0-32-255"), "across the street, back to back and across Main Street: {at_middle:?}");
+        assert!(at_middle.contains("r0-31-0") && at_middle.contains("r0-33-0") && at_middle.contains("r0-32-1"), "across the street, back to back and across Main Street: {at_middle:?}");
         assert!(at_end.contains("r0-1-0") && !at_end.contains("r0-32-0"), "{at_end:?}");
         for set in [&at_middle, &at_end] {
             let parks = ship.plots.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_some());

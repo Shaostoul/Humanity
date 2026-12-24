@@ -309,9 +309,9 @@ mod tests {
         };
         let said = one(&|h| h.stay_days = 6.0);
         assert!(said.contains("on a block for 6 days; it allows 5"), "{said}");
-        let said = one(&|h| h.flocks = 7);
-        assert!(said.contains("back on a block after 36 days; it needs 90"), "seven flocks: {said}");
-        assert!(with(&|v| v[0].flocks = 4).contains("evenly"));
+        let said = one(&|h| h.flocks = 4);
+        assert!(said.contains("back on a block after 45 days; it needs 90"), "four flocks: {said}");
+        assert!(with(&|v| v[0].flocks = 3).contains("evenly"));
         assert!(with(&|v| v[1].stay_days = 1.4).contains("catch the other up"));
         let own = |v: &mut Vec<Herd>, creature: &str, starts: f64| v.push(Herd { id: "own".into(), starts, animals: vec![head(creature)], ..v[0].clone() });
         let said = with(&|v| own(v, "pig", 0.0));

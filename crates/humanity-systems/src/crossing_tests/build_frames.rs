@@ -57,7 +57,7 @@ fn frames_of_the_shipped_ship() {
     // nobody holds (nobody claims one), so nobody builds in one yet.
     let homes = plots.iter().take_while(|id| humanity_ship::home_cells::PlotKey::of(id).is_some()).count();
     assert!(homes >= 112, "{homes} homes");
-    assert_eq!((plots[0], plots[1]), ("r0-32-0", "r0-35-255"), "the homesteads, home 1 and then from the ring's middle out: {plots:?}");
+    assert_eq!((plots[0], plots[1]), ("r0-32-0", "r0-35-1"), "the homesteads, home 1 and then from the ring's middle out: {plots:?}");
     assert_eq!(plots[homes..], ["park-r13", "park-r24", "park-r35"], "then the parks");
     assert_eq!(ids[0], "zone:commons", "the Commons first, where a guest arrives");
     for zone in ["zone:town-centre", "zone:commons-2", "zone:spine"] {
@@ -138,7 +138,7 @@ fn frames_of_the_shipped_ship() {
         let f = frames.get(&format!("plot:{}", p.id)).unwrap();
         let along = (f.origin.x - door.x).max(door.x - (f.origin.x + f.size.x)).max(0.0);
         let round = (f.origin.z - door.z).max(door.z - (f.origin.z + f.size.z)).max(0.0);
-        if humanity_ship::home_cells::PlotKey::of(&p.id).is_some_and(|k| k.col == 0) {
+        if humanity_ship::home_cells::PlotKey::of(&p.id).is_some_and(|k| k.out == 0) {
             assert_eq!(round, 0.0, "{}: a home spans the metres round of r0-32-0's door", f.id);
         }
         let gap = (along * along + round * round).sqrt();

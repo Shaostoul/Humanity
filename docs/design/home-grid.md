@@ -569,7 +569,7 @@ never a lorry or a craft (section 8's "paths, not streets for lorries"); everyth
 
 The shared cells' counts are the generator's (`gen_rules.ron`'s `shared_fraction` 0.06 and the
 `shared_cells` weights 2:4:2:1:1, spread evenly by `RingGrid::cell_kind`), worked for the steel ship
-(derived: 18,144 cells, 6% shared).
+(derived: 18,432 cells, 6% shared).
 
 ### 10.2 Underside: where the work is
 

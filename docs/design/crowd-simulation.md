@@ -393,7 +393,7 @@ The operator, after the steel ship was chosen as the first ship
 - **The build is crew work, at the right scale.** The yard's ring a leg is the sum of the crew's
   work and the players'. A home's drone carries 85 kg ([drone-mining.md](drone-mining.md)), so one
   more steel ring (348 Mt, the master plan's 1.14) would be about 4.1 billion personal drone trips,
-  339 a day for each of the 33,154 crew (derived). So the ring needs industrial haulers and the
+  334 a day for each of the 33,682 crew (derived). So the ring needs industrial haulers and the
   yard's own machines, and the crew's share of the build is crewing, loading and maintaining them:
   personal drones feed homes, the yard's haulers feed rings.
 - **A crew member** (data, an extension of today's `data/npc/crew.ron`, its `post`, `skills` and
@@ -435,7 +435,7 @@ The operator, after the steel ship was chosen as the first ship
   - Per frame: only the crew in view (tier 3), as above.
   - Routine: derived, so free. Social life (affinity growing and fading, kin events, moves) is
     settled once a game day as a batch spread across the day on a frame budget, never in one
-    frame: at most about 2.5 million ties on the steel ship (33,154 people, 150 ties each, each tie
+    frame: at most about 2.5 million ties on the steel ship (33,682 people, 150 ties each, each tie
     shared by two), far fewer in practice.
   - Storage: about 4.6 KB a person at the caps (memories 2 KB, ties 2.4 KB, the rest under 0.2 KB),
     about 150 MB for the whole steel ship if everyone reached them, which almost nobody does.

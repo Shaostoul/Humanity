@@ -290,6 +290,16 @@ committed rig for the tray and the close (HUMANITY_TRAY=1, never
 HUMANITY_NOTICE_CLICKS). A close posted by another program (`taskkill` without `/F`)
 quits the game, saved, and is logged as such (`src/engine/event_loop.rs`).
 
+## Started from another folder (2026-12-23)
+
+Every rig above starts the game in the game's own folder, so none of them could see BUG-725: started
+from the tray, the operator's game did not find many of its files. `just verify-start-folder` starts the
+real exe in an **empty** folder, on its own and as the base service whose tray's Play starts the game, and
+once more beside itself with its data in the person's own folder, and reads both logs and the settings
+after each. Its sandboxes stand outside the checkout (`%LOCALAPPDATA%\HumanityOS-start-folder-rig`),
+because a copy inside a source tree reads the tree's data.
+Run it after a change to how the program starts, restarts or finds its data folder.
+
 ## The world is prepared on Play, so a rig waits for the world itself (2026-11-20)
 
 A desktop starts PAGES-FIRST: the first frame comes in about a second with only the pages' GPU, and

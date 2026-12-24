@@ -2,13 +2,18 @@
 //! section 10, rung 1, 2026-12-23). The operator: "Let's make every plot assignable."
 //!
 //! A PLOT IS A CELL. Until this rung the homes were a list, `p1` to `p12`, and a plot's name said nothing of
-//! where it stood. Now a plot is named by its cell of the ship's grid: `r0-32-0` is ring 0, row 32, column 0
-//! (`PlotKey`). Whether a cell is a home, and where it stands, the grid answers; nothing lists them.
+//! where it stood. Now a plot is named by its cell of the ship's grid: `r0-32-0` is ring 0, row 32, the first column
+//! past Main Street (`PlotKey`). Whether a cell is a home, and where it stands, the grid answers; nothing lists them.
 //!
 //! ITS ADDRESS is worked out from the same three numbers, for a person to read: "1 Street 17". A street
 //! runs round the ring between two rows of homes, and the streets are counted from the ring's glass end.
-//! The house numbers go up round the ring from Main Street, odd on the street's one side and even on the
-//! other, so number 503 is next door to Main Street on its other side.
+//! The house numbers go up outward from Main Street, odd on the street's one side and even on the other: 1, 5 and
+//! 9 on one side of Main Street, 3, 7 and 11 on the other, so a low number is near the middle of town either way.
+//!
+//! A NAME NEVER MOVES (the operator's wish that every plot be somebody's, 2026-12-24). The last number counts how far
+//! out from Main Street a home lies, the two sides taking turns, and not its place right round the ring: until then
+//! the home across Main Street from `r0-32-0` was `r0-32-251`, number 503, and would have been another number on a ring
+//! of any other size. Now it is `r0-32-1`, number 3, and stays so; a ring that grows has new names at its far side.
 //!
 //! WHICH ARE OPEN (data/ship/homes.ron, [`Homes`]): so many columns of the ring, the nearest to Main Street first. The
 //! two beside it as shipped: every open home is held in a list still, so the rest open when a home is worked out from
@@ -28,20 +33,40 @@ use serde::{Deserialize, Deserializer};
 pub const HOMES_FILE: &str = "ship/homes.ron";
 
 /// One cell of the ship: its ring, counted from the bow; its row along the ring, from the glass end; and
-/// its column round the ring, from Main Street.
+/// how far out from Main Street its column is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct PlotKey {
     pub ring: u64,
     pub row: u64,
-    pub col: u64,
+    /// The two sides of Main Street taking turns: 0 is the first column past it, 1 the first before it, 2 the second
+    /// past it. Not the grid's own column, which is [`PlotKey::column`].
+    pub out: u64,
 }
 
 impl PlotKey {
+    /// The cell in row `row` and the grid's column `col` of a ring `around` columns round.
+    pub fn at(ring: u64, row: u64, col: u64, around: u64) -> PlotKey {
+        PlotKey { ring, row, out: if col < around.div_ceil(2) { col * 2 } else { around.saturating_sub(col) * 2 - 1 } }
+    }
+
+    /// Its column in the grid of a ring `around` columns round, counted right round from Main Street; None for a ring that
+    /// has no such column.
+    pub fn column(&self, around: u64) -> Option<u64> {
+        (self.out < around).then(|| if self.out % 2 == 0 { self.out / 2 } else { around - 1 - self.out / 2 })
+    }
+
+    /// Its column as data/ship/homes.ron counts them, the same on a ring of any size: 0 is the first past Main Street, -1 the
+    /// first before it.
+    pub fn from_main_street(&self) -> i64 {
+        let n = (self.out / 2) as i64;
+        if self.out % 2 == 0 { n } else { -1 - n }
+    }
+
     /// The cell a home's plot id names; None for a park's or a commons' plot, and for anything else. Only the one
     /// spelling `Display` writes is read, so a plot has one name.
     pub fn of(id: &str) -> Option<PlotKey> {
         let mut parts = id.strip_prefix('r')?.split('-').map(|n| n.parse::<u64>().ok());
-        let key = PlotKey { ring: parts.next()??, row: parts.next()??, col: parts.next()?? };
+        let key = PlotKey { ring: parts.next()??, row: parts.next()??, out: parts.next()?? };
         (parts.next().is_none() && key.to_string() == id).then_some(key)
     }
 
@@ -53,7 +78,7 @@ impl PlotKey {
 
     /// Its house number on that street.
     pub fn house(&self) -> u64 {
-        self.col * 2 + self.row % 2 + 1
+        self.out * 2 + self.row % 2 + 1
     }
 
     /// The home with house number `house` on street `street` of ring `ring`; None for a number no street or no
@@ -61,13 +86,13 @@ impl PlotKey {
     pub fn at_address(ring: u64, street: u64, house: u64) -> Option<PlotKey> {
         let (way, house) = (street.checked_sub(1)?, house.checked_sub(1)?);
         // No row stands before the first street.
-        Some(PlotKey { ring, row: (way * 2).checked_sub(house % 2)?, col: house / 2 })
+        Some(PlotKey { ring, row: (way * 2).checked_sub(house % 2)?, out: house / 2 })
     }
 }
 
 impl std::fmt::Display for PlotKey {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "r{}-{}-{}", self.ring, self.row, self.col)
+        write!(f, "r{}-{}-{}", self.ring, self.row, self.out)
     }
 }
 
@@ -134,7 +159,8 @@ mod tests {
         for ring in 0..2 {
             for row in 0..72 {
                 for col in 0..256 {
-                    let key = PlotKey { ring, row, col };
+                    let key = PlotKey::at(ring, row, col, 256);
+                    assert_eq!(key.column(256), Some(col), "{key} from its column");
                     assert_eq!(PlotKey::of(&key.to_string()), Some(key));
                     assert_eq!(PlotKey::at_address(ring, key.street(), key.house()), Some(key), "{key} from its address");
                     assert!(addresses.insert((ring, key.street(), key.house())), "{key} has an address of its own");
@@ -142,11 +168,31 @@ mod tests {
             }
         }
         assert_eq!(addresses.len(), 2 * 18_432);
-        let first = PlotKey { ring: 0, row: 32, col: 0 };
+        let first = PlotKey { ring: 0, row: 32, out: 0 };
         assert_eq!((first.to_string().as_str(), first.house(), first.street()), ("r0-32-0", 1, 17));
-        assert_eq!((PlotKey { col: 255, ..first }.house(), PlotKey { row: 31, ..first }.house()), (511, 2));
+        assert_eq!((PlotKey { out: 1, ..first }.house(), PlotKey { row: 31, ..first }.house()), (3, 2));
         assert_eq!((PlotKey { row: 31, ..first }.street(), PlotKey { row: 33, ..first }.street()), (17, 18), "across the street, and back to back with it");
         assert_eq!(PlotKey::at_address(0, 1, 2), None, "nobody lives before the first street");
+    }
+
+    /// A NAME NEVER MOVES: on a ring of any size the home so many columns past Main Street or before it has the same
+    /// name, and a ring that grows has the names it had and new ones. Seen red with the name counting right round.
+    #[test]
+    fn a_home_keeps_its_name_on_a_ring_of_another_size() {
+        let named = |around: u64, col: u64| PlotKey::at(0, 32, col, around).to_string();
+        for around in [251, 252, 256, 600] {
+            let first: Vec<String> = [0, around - 1, 1, around - 2, 2].iter().map(|&c| named(around, c)).collect();
+            assert_eq!(first, ["r0-32-0", "r0-32-1", "r0-32-2", "r0-32-3", "r0-32-4"], "{around} columns");
+            let mut all: Vec<u64> = (0..around).map(|c| PlotKey::at(0, 32, c, around).out).collect();
+            all.sort_unstable();
+            assert_eq!(all, (0..around).collect::<Vec<u64>>(), "{around} columns, each its own name and none left out");
+            assert_eq!(PlotKey { ring: 0, row: 32, out: around }.column(around), None);
+        }
+        // The names go out from Main Street in the order the columns open in, and lead back to the file's own count.
+        let homes = Homes { columns: outward(12), stand: 0 };
+        let open: Vec<PlotKey> = homes.columns_of(252).expect("the columns").into_iter().map(|c| PlotKey::at(0, 32, c, 252)).collect();
+        assert_eq!(open.iter().map(|k| k.out).collect::<Vec<_>>(), (0..12).collect::<Vec<u64>>());
+        assert_eq!(open.iter().map(PlotKey::from_main_street).collect::<Vec<_>>(), homes.columns);
     }
 
     /// What a person reads of a plot is its address, never its id.
@@ -154,7 +200,7 @@ mod tests {
     #[test]
     fn a_person_reads_an_address() {
         assert_eq!(address_words("r0-32-0"), "1 Street 17");
-        assert_eq!(address_words("r0-32-255"), "511 Street 17");
+        assert_eq!(address_words("r0-32-1"), "3 Street 17");
         assert_eq!(address_words("p2"), "p2");
     }
 

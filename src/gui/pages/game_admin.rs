@@ -212,7 +212,7 @@ fn draw_ban_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// Homes on the ship (ship homes increment 1b, docs/design/ship-homes-and-logistics.md): give
 /// back a plot, so the next player who joins without one gets it. The in-app control for the
 /// relay's plot table (GUI-first: nobody should need a shell for it). The admin names the
-/// plot's id ("p1") or the public key of the player who holds it: a plot id still works when
+/// plot's id ("r0-32-0") or the public key of the player who holds it: a plot id still works when
 /// the holder's key is gone from every list (an erased account; erasing an account gives its
 /// plot back by itself now, but an id is the one name an admin always has). The relay refuses
 /// while the holder is in the world (their home stands on the plot) and says whether anyone

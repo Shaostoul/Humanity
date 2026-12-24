@@ -1348,9 +1348,12 @@ invites people to the server, and with twelve homes the thirteenth person is a g
 ### 10.2 What stands in the way, and the answer to each
 
 **1. The ids are a list, `p1` to `p12`.** A plot is a cell of the ship's grid, and since 2026-12-23 its id says which: `r0-32-0` is ring 0,
-row 32, column 0 (`home_cells.rs` `PlotKey`). A person reads its address, worked out from the same three numbers: "1
-Street 17". Streets are numbered 1 to 36 from the ring's glass end. House numbers run round the
-ring from Main Street, odd on one side of the street and even on the other, 1 to 504. Nothing lists the homes: the plan
+row 32, the first column past Main Street (`home_cells.rs` `PlotKey`). A person reads its address, worked out from the same three numbers: "1
+Street 17". Streets are numbered 1 to 36 from the ring's glass end. House numbers go up outward from
+Main Street, odd on one side of the street and even on the other: 1, 5, 9 on one side of Main Street, 3, 7, 11 on the other, up to 504
+at the ring's far side. **They never move** (2026-12-24, before anybody is invited): the id's last number counts how far out the home lies,
+the two sides taking turns, so a ring with more columns keeps every name it had. (For a day it counted right round the ring, and the home
+across Main Street from number 1 was number 503.) Nothing lists the homes: the plan
 answers "is this a home?" and "where does it stand?" for any cell, for the app, the relay and the website alike. The
 old ids go outright (the names rule).
 
@@ -1455,7 +1458,7 @@ same words. The page adds finding by address, for anyone who cannot or would rat
 - The homes are one small picture, a dot a plot: two dots change when somebody moves.
 - The dust, the filling ring and the small burst of light at your new plot: under 0.01 ms each. The map has one lamp or none, at
   about 0.1 ms.
-- Budget: 0.3 ms a frame standing on the map. On the network: one list of taken plots when you come near (18,144 bits,
+- Budget: 0.3 ms a frame standing on the map. On the network: one list of taken plots when you come near (18,432 bits,
   2.3 KB), then the changes once a minute.
 - No more than two flashes a second for the whole screen, one with Reduce motion on. With it on, the dust and stars stand still, and the ring fills in three steps with the seconds in words.
 
@@ -1475,7 +1478,7 @@ homes, and its reflections cost 0.5 to 1 ms.
 | 3. The floor map | The whole drum on the first town centre's square, its trees and lamp posts at the edges; the hold, the keys, the press-once setting, the suns; plots not open yet are shown dim, with why | Seen by day and night; the cost; F never swings on the map; Reduce motion; a home found and taken by someone who was told nothing |
 | 4. Every column (the ship generator's F1 to F4; the claim, the save and the address are this section's) | A home at any cell of an even row, and streets to walk all the way round | A home a quarter of the way round: level floor, water and plants; one save lived in at column 0 and then at column 126; two people in different columns see each other in the right place; a whole lap on foot |
 | 5. The odd rows (F5) | Twice as many homes | Every door, lift and stair of a turned home walked; turned twice, its file is the same file |
-| 6. The second ring (F6) | 33,154 homes | As rung 4 |
+| 6. The second ring (F6) | 33,682 homes | As rung 4 |
 
 ---
 
