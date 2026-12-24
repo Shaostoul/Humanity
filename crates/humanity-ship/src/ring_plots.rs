@@ -964,10 +964,13 @@ mod tests {
             let triangles = parts.iter().map(|p| p.1 / 3).sum::<usize>();
             let bytes = parts.iter().map(|p| p.0 * std::mem::size_of::<humanity_core::vertex::Vertex>() + p.1 * 4).sum::<usize>();
             let written = ron::ser::to_string(&ship.ship_file()).expect("the ship is written").len();
+            let clock = std::time::Instant::now();
+            let (ways, _) = crate::route::Ways::build(&ship, &[], &[]);
+            let ways_ms = ms(clock);
             let of_homes = |s: &ShipStructure| s.plots.iter().filter(|p| p.kind == PLOT_KIND).map(|p| (p.id.clone(), p.origin, p.door.lat)).collect::<Vec<_>>();
             let homes = of_homes(&ship);
             println!(
-                "OPEN COLUMNS {}: {} homes, {} shared cells; the ship {made:.0} ms, a home on it {assembled:.0} ms; its own {} places, {} rooms, {} draws, {triangles} triangles and {:.2} MB of meshes in {meshes:.0} ms; {walls} walls you walk into and {sight} you cannot see through in {walls_ms:.1} ms, {doors} doors; {} KB written out",
+                "OPEN COLUMNS {}: {} homes, {} shared cells; the ship {made:.0} ms, a home on it {assembled:.0} ms; its own {} places, {} rooms, {} draws, {triangles} triangles and {:.2} MB of meshes in {meshes:.0} ms; {walls} walls you walk into and {sight} you cannot see through in {walls_ms:.1} ms, {doors} doors; {} KB written out; the ways to walk: {} places, {} points and {} lines in {ways_ms:.0} ms",
                 2 * n,
                 homes.len(),
                 ship.plots.len() - homes.len(),
@@ -975,7 +978,10 @@ mod tests {
                 own.room_info.len(),
                 parts.len(),
                 bytes as f64 / 1e6,
-                written / 1000
+                written / 1000,
+                ways.places.len(),
+                ways.nodes.len(),
+                ways.edges.len()
             );
             assert!(homes.len() >= HOMES + (2 * n as usize - 2) * 50, "{} homes in {} columns", homes.len(), 2 * n);
             assert_eq!(homes[0].0, "r0-32-0", "metres are counted from the same corner");

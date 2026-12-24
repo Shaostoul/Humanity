@@ -41,7 +41,7 @@
 //! no GPU in it, in the crate the relay compiles too.
 
 use std::cmp::Ordering;
-use std::collections::BinaryHeap;
+use std::collections::{BTreeMap, BinaryHeap};
 
 use glam::{Vec2, Vec3};
 
@@ -310,11 +310,18 @@ impl Ways {
         let walls = everyones_walls(ship);
         let mut places: Vec<WayPlace> = Vec::new();
         let mut ground: Vec<Vec<Vec<FloorRect>>> = Vec::new();
+        // The decks at a height are the whole ship's, worked out once; a place keeps those that reach it. (Until 2026-12-23 every
+        // place held a copy of them all, so twice the homes took four times the memory.)
+        let mut decks: BTreeMap<u32, Vec<FloorRect>> = BTreeMap::new();
+        let mut decks_of = |min: Vec3, max: Vec3, y: f32| -> Vec<FloorRect> {
+            let all = decks.entry(y.to_bits()).or_insert_with(|| crate::crowd_nav::floor::floor_rects(ship, y));
+            all.iter().filter(|r| r.max.0 >= min.x && r.min.0 <= max.x && r.max.1 >= min.z && r.min.1 <= max.z).copied().collect()
+        };
         for p in &report.places {
             let (min, max) = (Vec3::from_array(p.min), Vec3::from_array(p.max));
             // The floor the place's walk stands on: every zone and corridor deck there, and the place's
             // own box (a neighbour's plot is no zone, yet its garden is floor).
-            let mut floor = crate::crowd_nav::floor::floor_rects(ship, min.y);
+            let mut floor = decks_of(min, max, min.y);
             floor.push(FloorRect { min: (min.x, min.z), max: (max.x, max.z) });
             let input = NavInput { min: (min.x, min.z), max: (max.x, max.z), feet_y: min.y, walls: &walls, footprints, floor: &floor, radius: crate::crowd_nav::BODY_RADIUS_M };
             // Open when nothing that stops a body stands INSIDE the box: a wall along its edge (a
@@ -330,7 +337,7 @@ impl Ways {
             let mut grounds = vec![floor];
             for y in floor_heights(ship, &p.id, min.y).into_iter().filter(|y| *y > min.y + STEP_UP_M) {
                 floors.push(WayFloor { y, open: false });
-                grounds.push(crate::crowd_nav::floor::floor_rects(ship, y));
+                grounds.push(decks_of(min, max, y));
             }
             places.push(WayPlace { id: p.id.clone(), min, max, floors });
             ground.push(grounds);
