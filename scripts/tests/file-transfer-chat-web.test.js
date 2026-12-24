@@ -784,9 +784,14 @@ async function loadPage(relay, me, opts = {}) {
   relay.pages.push(page);
   const everyone = [ppl.ann, ppl.ben, ppl.cy];
   const online = opts.online || everyone.map((p) => p.key);
+  // The whole list once, then what changed in it, as the server sends them (2026-12-23,
+  // relay/handlers/member_list.rs).
+  let listed = null;
   page.userList = async (keys) => {
     const users = everyone.map((p) => ({ public_key: p.key, name: p.name, role: "", kyber_public: kyberOf(p.key), online: keys.includes(p.key) }));
-    await page.handle({ type: "full_user_list", users });
+    if (!listed) await page.handle({ type: "full_user_list", users });
+    else await page.handle({ type: "member_changes", changed: users.filter((u, i) => u.online !== listed[i].online), gone: [] });
+    listed = users;
     await settle();
   };
   await page.handle({ type: "reach_settings", settings: { message: "anyone", call: "chosen", trade: "friends" } });

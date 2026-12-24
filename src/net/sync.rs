@@ -1674,7 +1674,7 @@ pub(crate) mod tests {
     /// (2026-10-02, round two). The relay sends position updates to every
     /// socket, and before round two net_route queued them even while we sat
     /// on a menu, not yet joined, so the first tick after joining took the
-    /// whole lot in at once (net_route::position_update_from now drops them;
+    /// whole lot in at once (net_route::moves_from now drops them;
     /// its own test covers that). This is the buffer's half of the fix: ten
     /// seconds of a walker's updates handed over in ONE tick, then the live
     /// stream. The figure starts where the walker was a moment ago, not ten

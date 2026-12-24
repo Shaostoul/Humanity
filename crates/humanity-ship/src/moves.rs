@@ -52,6 +52,12 @@ pub struct MovingRules {
 pub struct DeliveryRules {
     pub in_view_m: f32,
     pub out_of_view_m: f32,
+    /// Seconds between two messages of movement to one person (src/relay/handlers/game_moves.rs).
+    pub batch_every_s: f32,
+    /// How many of the nearest players are in every one of them.
+    pub nearest: usize,
+    /// The least time between two rows about anyone else, seconds.
+    pub others_every_s: f32,
 }
 
 impl SharedWorldRules {
@@ -96,6 +102,8 @@ impl SharedWorldRules {
             ("jump_every_s", m.jump_every_s),
             ("in_view_m", d.in_view_m),
             ("out_of_view_m", d.out_of_view_m),
+            ("batch_every_s", d.batch_every_s),
+            ("others_every_s", d.others_every_s),
         ];
         for (name, v) in positive {
             if !(v.is_finite() && v > 0.0) {
@@ -115,6 +123,11 @@ impl SharedWorldRules {
         }
         if d.out_of_view_m < d.in_view_m {
             return Err(format!("out_of_view_m ({}) must be at least in_view_m ({})", d.out_of_view_m, d.in_view_m));
+        }
+        // Past a quarter second the game stops walking a person on (net/sync.rs MAX_EXTRAPOLATION_S),
+        // and past a second it starts drawing them afresh.
+        if d.batch_every_s > 0.25 || d.others_every_s > 1.0 {
+            return Err(format!("batch_every_s ({}) must be at most 0.25 and others_every_s ({}) at most 1", d.batch_every_s, d.others_every_s));
         }
         // At least one in reserve, or no declared jump could ever pass.
         if !(m.jump_burst.is_finite() && m.jump_burst >= 1.0) {

@@ -19,7 +19,6 @@ use std::time::{Duration, Instant};
 
 use humanity_protocol::profile_copy::{self, public_copy, PublicCopy, BIO_MAX_CHARS, MAX_AHEAD_MS};
 use humanity_protocol::profile_links;
-use crate::relay::handlers::broadcast::broadcast_full_user_list;
 use crate::relay::handlers::federation::gossip_profile;
 use crate::relay::handlers::friend_passes::friend_pass_from_owner;
 use crate::relay::relay::{RelayMessage, RelayState};
@@ -279,7 +278,7 @@ pub async fn handle_profile_update(
                     });
                 }
                 if profile_links::parse(&socials).live != live_before {
-                    broadcast_full_user_list(state).await;
+                    super::member_list::tell_changes(state).await;
                 }
                 // The save writes no copy for other servers itself (BUG-191): the devices asked
                 // above sign it, and `handle_profile_sign` keeps it and passes it on.

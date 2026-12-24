@@ -30,13 +30,14 @@
 
 use super::game_state::{EntitySnapshot, GameWorld};
 use glam::Vec3;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
-/// Who sees whom: (viewer, seen) pairs, the viewer always a player, the seen a player or a crew
-/// member. Never saved: every player is reaped on a restart, and a join re-judges its own.
+/// Who sees whom: by viewer (always a player), everyone in their view (a player or a crew member)
+/// and what they were last sent of that one's movement (game_moves.rs). Never saved: every player
+/// is reaped on a restart, and a join re-judges its own.
 #[derive(Debug, Clone, Default)]
 pub struct Interest {
-    seen: HashSet<(u64, u64)>,
+    seen: HashMap<u64, HashMap<u64, super::game_moves::Sent>>,
 }
 
 /// One pair that changed: `viewer` now has `seen` in view (`in_view`), or no longer.
@@ -50,22 +51,30 @@ pub struct ViewChange {
 impl Interest {
     /// Forget everyone `id` saw and everyone who saw `id` (they left the world).
     pub fn forget(&mut self, id: u64) {
-        self.seen.retain(|(a, b)| *a != id && *b != id);
+        self.seen.remove(&id);
+        self.seen.values_mut().for_each(|seen| {
+            seen.remove(&id);
+        });
+    }
+
+    /// Every viewer, and who they have in view.
+    pub fn everyone(&mut self) -> impl Iterator<Item = (&u64, &mut HashMap<u64, super::game_moves::Sent>)> {
+        self.seen.iter_mut()
     }
 
     /// True when `viewer` has `seen` in view.
     pub fn sees(&self, viewer: u64, seen: u64) -> bool {
-        self.seen.contains(&(viewer, seen))
+        self.seen.get(&viewer).is_some_and(|s| s.contains_key(&seen))
     }
 
     /// Judge one pair at distance `d`: in view within `in_m`, out past `out_m`, unchanged between.
     fn judge(&mut self, viewer: u64, seen: u64, d: f32, in_m: f32, out_m: f32, out: &mut Vec<ViewChange>) {
-        let now = self.seen.contains(&(viewer, seen));
+        let now = self.sees(viewer, seen);
         if !now && d <= in_m {
-            self.seen.insert((viewer, seen));
+            self.seen.entry(viewer).or_default().insert(seen, Default::default());
             out.push(ViewChange { viewer, seen, in_view: true });
         } else if now && d > out_m {
-            self.seen.remove(&(viewer, seen));
+            self.seen.entry(viewer).or_default().remove(&seen);
             out.push(ViewChange { viewer, seen, in_view: false });
         }
     }
@@ -264,7 +273,7 @@ mod tests {
     #[test]
     fn players_out_of_view_are_not_sent_each_others_moves() {
         let mut world = GameWorld::new();
-        world.rules.delivery = humanity_ship::moves::DeliveryRules { in_view_m: 50.0, out_of_view_m: 60.0 };
+        (world.rules.delivery.in_view_m, world.rules.delivery.out_of_view_m) = (50.0, 60.0);
         let a = world.spawn_player("e11e00aa", [53.5, 1.7, 40.5]);
         let b = world.spawn_player("e11e00bb", [53.5, 1.7, 139.5]);
         world.rejudge_view(a);
@@ -298,7 +307,7 @@ mod tests {
     #[test]
     fn the_crew_are_in_view_only_near_them() {
         let mut world = GameWorld::new();
-        world.rules.delivery = humanity_ship::moves::DeliveryRules { in_view_m: 50.0, out_of_view_m: 60.0 };
+        (world.rules.delivery.in_view_m, world.rules.delivery.out_of_view_m) = (50.0, 60.0);
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         // The last home's door (the parks across Main Street, 2026-12-20, come after the homes).
         let last = world.ship_plots.plots.iter().rev().find(|p| humanity_ship::ring_plots::shared_cell_plot(&p.id).is_none()).expect("the ship has homes").id.clone();

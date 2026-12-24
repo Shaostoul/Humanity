@@ -83,6 +83,16 @@ impl Storage {
         .map(|at| at as u64)
     }
 
+    /// Every held card's time by its key, in one read (the whole member list, member_list.rs).
+    pub fn key_card_times(&self) -> std::collections::HashMap<String, u64> {
+        self.with_read_conn(|conn| {
+            let mut stmt = conn.prepare("SELECT public_key, signed_at FROM key_cards")?;
+            let rows = stmt.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)? as u64)))?;
+            rows.collect()
+        })
+        .unwrap_or_default()
+    }
+
     /// Does this server hold a card for `public_key`: can an app seal anything to them from here.
     pub fn has_key_card(&self, public_key: &str) -> bool {
         self.key_card_at(public_key).is_some()

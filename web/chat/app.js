@@ -1820,10 +1820,15 @@ async function handleMessage(msg) {
       updatePeerList(msg.peers);
       break;
     case 'full_user_list':
-      updateUserList(msg.users || []);
+      memberList = msg.users || [];
+      updateUserList(memberList);
       // A pass owed to a friend whose key card is pinned can go now.
       if (typeof sweepFriendPasses === 'function') sweepFriendPasses();
       break;
+    case 'member_changes':
+      // What changed in the member list since (relay: handlers/member_list.rs). The whole list is
+      // made here and handed to every script that reads one.
+      return handleMessage({ type: 'full_user_list', users: membersAfter(memberList, msg) });
     case 'cert_revoked':
       // The relay confirmed a friendship pass withdrawal (chat-social.js).
       if (typeof friendPassWithdrawn === 'function') friendPassWithdrawn(msg.serial);
@@ -3283,6 +3288,21 @@ function updatePeerList(peers) {
       window.myPeerRole = p.role;
     }
   }
+}
+
+/** Every member as the server last told it: `full_user_list` at sign-in, then `member_changes`. */
+let memberList = [];
+
+/**
+ * `members` after a `member_changes`: each `changed` row takes the place of the row of that name
+ * (the list has one row a name), the names in `gone` (lowercase) go, and the rest stay as they
+ * were, in the order of their names, as the server sends them.
+ */
+function membersAfter(members, { changed = [], gone = [] }) {
+  const rows = new Map(members.map((u) => [u.name.toLowerCase(), u]));
+  for (const name of gone) rows.delete(name);
+  for (const u of changed) rows.set(u.name.toLowerCase(), u);
+  return Array.from(rows).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).map((row) => row[1]);
 }
 
 function updateUserList(users) {

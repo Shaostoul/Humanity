@@ -553,61 +553,9 @@ pub(crate) fn on_frame(
                 crate::engine::friend_code::server_line(gs, msg);
             }
         }
-        Some("full_user_list") => {
-            let user_count = val.get("users").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
-            log::info!("full_user_list received: {} users", user_count);
-            // Full user list includes online + offline users
-            if let Some(users) = val.get("users").and_then(|v| v.as_array()) {
-                // One row per name: a second device's online row is kept with its name (BUG-454).
-                let listed: Vec<(&str, &str)> =
-                    users.iter().filter_map(|u| Some((u.get("public_key")?.as_str()?, u.get("name")?.as_str()?))).collect();
-                let kept = crate::engine::member_rows::kept_across_full_list(std::mem::take(&mut gs.chat.chat_users), &listed);
-                // Each member's public "I'm live" time (2026-11-29, the relay's `UserInfo::live`):
-                // the member list's live badge (pages/profile_links.rs `live_now`).
-                gs.chat.chat_live = users
-                    .iter()
-                    .filter_map(|u| Some((u.get("public_key")?.as_str()?.to_string(), u.get("live")?.as_u64()?)))
-                    .collect();
-                for user in users {
-                    let name = user.get("name")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("Anonymous")
-                        .to_string();
-                    let key = user.get("public_key")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("")
-                        .to_string();
-                    let role = user.get("role")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("")
-                        .to_string();
-                    let online = user.get("online")
-                        .and_then(|v| v.as_bool())
-                        .unwrap_or(false);
-                    let status = if online {
-                        user.get("status")
-                            .and_then(|v| v.as_str())
-                            .unwrap_or("online")
-                            .to_string()
-                    } else {
-                        "offline".to_string()
-                    };
-                    // Their key card's time (engine/key_cards.rs).
-                    crate::engine::key_cards::note_listed(gs, &key, user.get("key_card_at").and_then(|v| v.as_u64()));
-                    gs.chat.chat_users.push(
-                        crate::gui::ChatUser { name, public_key: key, role, status },
-                    );
-                }
-                gs.chat.chat_users.extend(kept);
-                log::info!("Received full user list: {} users", gs.chat.chat_users.len());
-                // Re-derive the friends mirror now that names/keys
-                // are known (follows removal 2026-08-24: the local
-                // store holds the sets; chat_users supplies rows).
-                crate::engine::dm::refresh_social_mirrors(gs);
-                crate::engine::dm::sweep_friend_passes(gs); // passes owed, withdrawals unconfirmed
-                crate::engine::owner::on_users(gs); // a check that waited to know the owner
-            }
-        }
+        // The members: everyone at sign-in, then what changes (engine/member_rows.rs).
+        Some("full_user_list") => crate::engine::member_rows::on_full_list(gs, &val),
+        Some("member_changes") => crate::engine::member_rows::on_changes(gs, &val),
         // The organisation door (engine/org_door.rs): my own rows, read and changed; a row written
         // is confirmed by the next read, so its cert_revoked needs nothing more.
         Some("cert_revoked") if val.get("org").is_some() => {}

@@ -20,7 +20,9 @@
 //
 // WHAT IT MEASURES, in two parts: the ARRIVAL (first person to last) and the HOLD (everyone in,
 // walking): who got in and what the others were told; the sign-in's wait on the relay; how old a
-// position is when another player gets it; bytes to each person and in total; the relay's processor
+// position is when another player gets it, and how many times a second each player is sent each
+// other one (a game sends 15; the relay passes on every one of the nearest players' and fewer of the
+// rest, data/ship/shared_world.ron); bytes to each person and in total; the relay's processor
 // and memory; the database's growth; and how often the relay skipped messages to a person who had
 // fallen behind (`resync`).
 //
@@ -125,7 +127,6 @@ const GAME_AT = GAME_PREFIX.length;
 const SYSTEM = Buffer.from('system"');
 const GAME_MARK = Buffer.from("__game__:");
 const TYPE_MARK = Buffer.from('\\"type\\":\\"');
-const PLAYER_ID = Buffer.from('{\\"player_id\\":');
 const has = (buf, at, end, want) => at + want.length <= end && buf.compare(want, 0, want.length, at, at + want.length) === 0;
 const quoted = (buf, at, end) => {
   let e = at;
@@ -134,14 +135,11 @@ const quoted = (buf, at, end) => {
 };
 
 /** The kind of one frame: its `type`, or for a game message the game's own type. `buf` holds the
- *  frame from `start` to `end`; `length` is its whole length (a counted member list is cut). A
- *  position update is told by its shape (it starts with the player's id and is longer than the
- *  one other message that does, `game_player_left`), because there are thousands a second. */
-function kindOf(buf, start, end, length = end - start) {
+ *  frame from `start` to `end` (a counted member list is cut). */
+function kindOf(buf, start, end) {
   const at = start + TYPE_AT;
   if (!has(buf, at, end, SYSTEM)) return quoted(buf, at, end);
   if (!has(buf, start + GAME_AT - GAME_MARK.length, end, GAME_MARK)) return "system";
-  if (length > 150 && has(buf, start + GAME_AT, end, PLAYER_ID)) return "game_position_update";
   const body = buf.subarray(start + GAME_AT, end);
   const t = body.indexOf(TYPE_MARK);
   return t < 0 ? "game" : quoted(body, t + TYPE_MARK.length, body.length);
@@ -150,13 +148,18 @@ function kindOf(buf, start, end, length = end - start) {
 /** Frames of megabytes this test only counts. */
 const COUNTED_ONLY = new Set(["full_user_list", "peer_list"]);
 
-const STAMP = Buffer.from('timestamp\\":');
-/** The sender's clock in a position update's bytes, seconds, or NaN. */
-function stampOf(buf, start, end) {
-  const s = buf.subarray(start, end);
-  const t = s.indexOf(STAMP);
-  if (t < 0) return NaN;
-  return parseFloat(s.latin1Slice(t + STAMP.length, Math.min(s.length, t + STAMP.length + 24)));
+/** How many players' rows a `game_moves` frame holds: its brackets but the list's own (nobody in
+ *  the crowd sits or climbs, which would put a bracket in a row). Counted and not parsed, because
+ *  a crowd of 400 is sent hundreds of thousands of rows a second. */
+function rowsIn(buf, start, end) {
+  let n = -1;
+  for (let i = start; i < end; i++) if (buf[i] === 0x5b) n++;
+  return Math.max(0, n);
+}
+/** Each row's stamp, the walker's own clock in seconds when it sent the move. */
+function stampsIn(buf, start, end) {
+  const game = JSON.parse(JSON.parse(buf.toString("utf8", start, end)).message.slice(GAME_MARK.length));
+  return SP.movesIn(game).map((m) => m.timestamp);
 }
 
 // ── Delays, counted in bins so threads can add theirs up ──────────────────────
@@ -183,7 +186,7 @@ function percentile(list, share) {
 // ── The crowd: one thread's share of the people ───────────────────────────────
 
 const PHASES = ["arrival", "hold"];
-const newCounts = () => ({ bytes: 0, kinds: {}, sent: 0, delay: new Uint32Array(BINS), chatDelay: new Uint32Array(BINS), chats: 0, wait: performance.eventLoopUtilization() });
+const newCounts = () => ({ bytes: 0, kinds: {}, sent: 0, rows: 0, delay: new Uint32Array(BINS), chatDelay: new Uint32Array(BINS), chats: 0, wait: performance.eventLoopUtilization() });
 
 /** The address person `i` says they come from: 198.18.0.0/15, the range set aside for testing
  *  networks (RFC 2544), so it is nobody's. */
@@ -256,12 +259,13 @@ async function crowdThread({ index, threads }) {
         settle(p, "failed", lastWords || why);
       },
       onText: (buf, start, end, length) => {
-        const kind = kindOf(buf, start, end, length);
+        const kind = kindOf(buf, start, end);
         const k = c().kinds[kind] || (c().kinds[kind] = [0, 0]);
         k[0]++;
         k[1] += length;
-        if (kind === "game_position_update") {
-          if ((k[0] & 7) === 0) c().delay[binOf((clockS() - stampOf(buf, start, end)) * 1000)]++;
+        if (kind === "game_moves") {
+          c().rows += rowsIn(buf, start, end);
+          if ((k[0] & 7) === 0) for (const at of stampsIn(buf, start, end)) c().delay[binOf((clockS() - at) * 1000)]++;
         } else if (kind === "identify_challenge") {
           waited();
           const msg = JSON.parse(buf.toString("utf8", start, end));
@@ -578,7 +582,8 @@ function summarise({ n, opts, parts, samples, arrivalS, holdS, before, after, db
     const health = ss.map((s) => s.health);
     const bytes = sum(counts.map((c) => c.bytes));
     const sent = sum(counts.map((c) => c.sent));
-    const got = kinds.game_position_update ? kinds.game_position_update[0] : 0;
+    const rows = sum(counts.map((c) => c.rows));
+    const pairs = walkers.length * (walkers.length - 1);
     return {
       seconds,
       bytes,
@@ -586,8 +591,8 @@ function summarise({ n, opts, parts, samples, arrivalS, holdS, before, after, db
       kbPerPersonPerS: inside.length ? bytes / 1000 / seconds / inside.length : null,
       kinds: Object.fromEntries(Object.entries(kinds).sort((a, b) => b[1][1] - a[1][1]).map(([k, [frames, b]]) => [k, { frames, bytes: b }])),
       positionsSent: sent,
-      positionsArrived: got,
-      positionsShare: sent && walkers.length > 1 ? got / (sent * (walkers.length - 1)) : null,
+      positionsArrived: rows,
+      timesASecond: pairs ? rows / pairs / seconds : null,
       delayMs: { median: binPercentile(delay, 0.5), worst5: binPercentile(delay, 0.95), worst1: binPercentile(delay, 0.99) },
       chatLines: sum(counts.map((c) => c.chats)),
       chatDelayMs: { median: binPercentile(chatDelay, 0.5), worst5: binPercentile(chatDelay, 0.95) },
@@ -649,12 +654,12 @@ const pair = (o, digits = 0) => `${nf(o.median, digits)} / ${nf(o.worst5, digits
 /** The steps as a table and, under it, what gave way in each. Pure. */
 function report(steps, about) {
   const rows = [
-    "| People | Let in / in the world | Sign-in wait on the relay, ms (median / slowest 5%) | Position age, ms (median / latest 5%) | Positions that arrived | To each person, KB/s | From the relay, Mbit/s | Sent during the arrival, MB | Relay's processor, cores | Relay's memory, MB | Database grew, MB | Times messages were skipped | Crowd busy |",
+    "| People | Let in / in the world | Sign-in wait on the relay, ms (median / slowest 5%) | Position age, ms (median / latest 5%) | Each other person seen, times a second | To each person, KB/s | From the relay, Mbit/s | Sent during the arrival, MB | Relay's processor, cores | Relay's memory, MB | Database grew, MB | Times messages were skipped | Crowd busy |",
     "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
   ];
   for (const s of steps) {
     const h = s.hold;
-    rows.push(`| ${s.people} | ${s.letIn} / ${s.inWorld} | ${pair(s.signInWaitMs)} | ${pair(h.delayMs)} | ${h.positionsShare === null ? "-" : `${(h.positionsShare * 100).toFixed(0)}%`} | ${nf(h.kbPerPersonPerS, 1)} | ${nf(h.mbitPerS, 1)} | ${nf(s.arrival.bytes / 1e6)} | ${nf(h.relayCores.mean, 2)} (arrival ${nf(s.arrival.relayCores.mean, 2)}) | ${nf(s.memoryMb.most)} | ${nf(s.databaseMb.grown, 1)} | ${s.resyncs} | ${nf(h.crowdBusy * 100)}% |`);
+    rows.push(`| ${s.people} | ${s.letIn} / ${s.inWorld} | ${pair(s.signInWaitMs)} | ${pair(h.delayMs)} | ${nf(h.timesASecond, 1)} | ${nf(h.kbPerPersonPerS, 1)} | ${nf(h.mbitPerS, 1)} | ${nf(s.arrival.bytes / 1e6)} | ${nf(h.relayCores.mean, 2)} (arrival ${nf(s.arrival.relayCores.mean, 2)}) | ${nf(s.memoryMb.most)} | ${nf(s.databaseMb.grown, 1)} | ${s.resyncs} | ${nf(h.crowdBusy * 100)}% |`);
   }
   const lines = [`Load test, ${about}`, "", ...rows, ""];
   for (const s of steps) {
@@ -716,7 +721,7 @@ async function main() {
   console.log("\n" + report(steps, about));
 }
 
-module.exports = { parseOptions, kindOf, stampOf, binOf, msOf, binPercentile, percentile, troubles, summarise, report, addressOf, nameOf, BINS, LIVE_FREE_MB };
+module.exports = { parseOptions, kindOf, rowsIn, stampsIn, binOf, msOf, binPercentile, percentile, troubles, summarise, report, addressOf, nameOf, BINS, LIVE_FREE_MB };
 
 if (!isMainThread && workerData && workerData.loadTestCrowd) crowdThread(workerData.loadTestCrowd);
 else if (require.main === module) {

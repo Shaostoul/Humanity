@@ -235,7 +235,7 @@ async fn tell_everyone(state: &Arc<RelayState>, was: Option<&str>, name: &str, k
     };
     use crate::relay::handlers::{broadcast, msg_handlers};
     broadcast::broadcast_peer_list(state).await;
-    broadcast::broadcast_full_user_list(state).await;
+    super::member_list::tell_changes(state).await;
     if in_a_call {
         broadcast::broadcast_voice_channel_list(state).await;
     }

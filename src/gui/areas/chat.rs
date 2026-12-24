@@ -126,7 +126,7 @@ pub struct ChatArea {
     /// Hold-Tab "reveal" peek (v0.429): triples the label distances and shows labels
     /// through walls across all owned/explored rooms. True only while Tab is held.
     pub reveal_held: bool,
-    /// Each member's public "I'm live" time by key, from the member list (`full_user_list`'s `live`):
+    /// Each member's public "I'm live" time by key, from the member list (engine/member_rows.rs):
     /// the member list's and the profile card's live badge.
     pub chat_live: std::collections::HashMap<String, u64>,
     /// The game world's own notices (the systems' `player_notices`, the catch-up's "while you were

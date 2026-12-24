@@ -818,14 +818,9 @@ fn a_status_leaves_with_its_name_in_what_people_are_sent() {
     let sent_status = |key: &str, name: &str| -> (String, String) {
         let peers = block(crate::relay::handlers::live_conns::peer_list_for(&st, key, "token"));
         let in_peers = peers.iter().find(|p| p.public_key == key).map(|p| p.status_text.clone()).unwrap_or_default();
-        let mut rx = st.broadcast_tx.subscribe();
-        block(crate::relay::handlers::broadcast::broadcast_full_user_list(&st));
-        let mut in_users = String::new();
-        while let Ok(m) = rx.try_recv() {
-            if let RelayMessage::FullUserList { users } = m {
-                in_users = users.iter().find(|u| u.name.eq_ignore_ascii_case(name)).map(|u| u.status_text.clone()).unwrap_or_default();
-            }
-        }
+        block(crate::relay::handlers::member_list::tell_changes(&st));
+        let RelayMessage::FullUserList { users } = block(crate::relay::handlers::member_list::whole(&st)) else { panic!("not the list") };
+        let in_users = users.iter().find(|u| u.name.eq_ignore_ascii_case(name)).map(|u| u.status_text.clone()).unwrap_or_default();
         (in_peers, in_users)
     };
 
@@ -1419,8 +1414,10 @@ fn the_links_kept_for_friends_reach_only_friends() {
 fn i_am_live_reaches_the_member_list_at_once() {
     let st = fresh_state();
     sign_in(&st, "ann_key", "Ann");
+    // Someone has the list already: from here on everyone is told what changes in it.
+    block(crate::relay::handlers::member_list::whole(&st));
     let lists = |sent: &[RelayMessage]| -> Vec<Vec<crate::relay::relay::UserInfo>> {
-        sent.iter().filter_map(|m| match m { RelayMessage::FullUserList { users } => Some(users.clone()), _ => None }).collect()
+        sent.iter().filter_map(|m| match m { RelayMessage::MemberChanges { changed, .. } => Some(changed.clone()), _ => None }).collect()
     };
     let live = r#"{"links":[{"url":"https://www.twitch.tv/ann","stream":true}],"live":1764400000000}"#;
     let sent = send(&st, "ann_key", json!({ "type": "profile_update", "bio": "hi", "socials": live }));

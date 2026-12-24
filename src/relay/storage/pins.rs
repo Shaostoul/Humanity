@@ -327,7 +327,7 @@ impl Storage {
     /// List all registered users with their first public key.
     /// Returns Vec<(name, first_key, role, key_count)> sorted alphabetically.
     pub fn list_all_users_with_keys(&self) -> Result<Vec<(String, String, String, usize)>, rusqlite::Error> {
-        // Read-only: SELECT + in-memory grouping (drives broadcast_full_user_list,
+        // Read-only: SELECT + in-memory grouping (drives handlers/member_list.rs,
         // the sidebar). No writes. Read pool.
         self.with_read_conn(|conn| {
             let mut stmt = conn.prepare(&format!(

@@ -231,7 +231,7 @@ describe("a scripted second player on a throwaway relay", { skip: SKIP }, () => 
     const updates = [];
     let leftAt = null;
     watcher.onGame((g) => {
-      if (g.type === "game_position_update" && g.player_id === walkerId) updates.push(g);
+      for (const m of sp.movesIn(g)) if (m.player_id === walkerId) updates.push(m);
       if (g.type === "game_player_left" && g.player_id === walkerId && leftAt === null) leftAt = Date.now();
     });
     const welcome = await sp.joinWorld(watcher, "TestBotWatcher");

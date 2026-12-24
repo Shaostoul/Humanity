@@ -57,6 +57,19 @@
 //                    gap between the two keeps someone walking along the edge from flickering in
 //                    and out. Game messages only ever go to players in the shared world, never to
 //                    a socket that is only chatting.
+//   batch_every_s    How often each person is sent the movement around them, seconds: one message
+//                    with a row for each mover (src/relay/handlers/game_moves.rs). 0.033 is 30 a
+//                    second, twice as often as a game sends its own, so a move waits 0.017 s on
+//                    average. At most 0.25.
+//   nearest          How many of the nearest players are in every one of those messages, whenever
+//                    they moved. Everyone farther off is sent less often, so a crowd in one square
+//                    costs a server and a phone line far less. More: smoother far figures in a
+//                    crowd, more to send. In a crowd of 200 each person is sent about 90 KB/s with
+//                    30, and about 210 KB/s with 200.
+//   others_every_s   The least time between two rows about anyone else, and about a player who is
+//                    standing still, seconds. The game draws people 0.15 s in the past and walks
+//                    them on for 0.25 s more, so up to about 0.35 a far figure still walks
+//                    steadily; past that it stops and starts. At most 1.
 //
 // Every number above is a game rule chosen for this increment from the movement code, not a
 // sourced figure. On the first test ship every place was within 210 m of every other, so with
@@ -80,5 +93,8 @@
     delivery: (
         in_view_m: 250.0,
         out_of_view_m: 300.0,
+        batch_every_s: 0.033,
+        nearest: 30,
+        others_every_s: 0.25,
     ),
 )

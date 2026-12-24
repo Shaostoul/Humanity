@@ -1044,6 +1044,15 @@ check-encoding *ARGS:
 rig-tests *ARGS:
     node scripts/rig-tests.js {{ARGS}}
 
+# The load test (scripts/load-test.js): a scripted crowd against a throwaway relay of its own on
+# 127.0.0.1. It takes no server address, and refuses one. The real runs are on GitHub (4 cores, as
+# the live server has): `gh workflow run load-test.yml`, then the table on the run's page; here, one
+# small step shows that it works (`just load-test 25 --hold 10`). NOT in `just verify`: it is
+# minutes long, eats every core it is given, and answers a question rather than guarding one.
+# How many people one server holds at once, and what gives way first (flood-defense.md section 14)
+load-test *ARGS:
+    node scripts/load-test.js {{ARGS}}
+
 # The scripted second player (scripts/second-player.js) against a REAL relay.
 # NOT pure node, so NOT in rig-tests or `just verify` (rig-tests keeps the
 # script's no-relay checks: paths, facing, step cap, clock, names). It BOOTS a

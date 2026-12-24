@@ -13,7 +13,8 @@
 
 use std::sync::Arc;
 
-use crate::relay::handlers::broadcast::{broadcast_full_user_list, broadcast_peer_list};
+use crate::relay::handlers::broadcast::broadcast_peer_list;
+use crate::relay::handlers::member_list;
 use crate::relay::handlers::msg_handlers::is_admin_role;
 use crate::relay::handlers::owner::refuse_if_owner;
 use crate::relay::relay::{RelayMessage, RelayState};
@@ -136,7 +137,7 @@ pub async fn name_command(state: &Arc<RelayState>, me: &str, cmd: &str, target: 
     let _ = state.broadcast_tx.send(RelayMessage::Private { to: me.to_string(), message: words });
     if changed {
         broadcast_peer_list(state).await;
-        broadcast_full_user_list(state).await;
+        member_list::tell_changes(state).await;
     }
 }
 
@@ -201,7 +202,7 @@ pub async fn set_user_role(state: &Arc<RelayState>, me: &str, target: &str, role
         let _ = state.broadcast_tx.send(RelayMessage::Private { to: me.to_string(), message });
     }
     if changed {
-        broadcast_full_user_list(state).await;
+        member_list::tell_changes(state).await;
     }
 }
 

@@ -455,7 +455,7 @@ pub fn gate_notice(feature: Feature, msg_type: &str, raw: &serde_json::Value) ->
 pub const WS_ALWAYS_ON: &[&str] = &[
     // Handshake and transport floor.
     "identify", "identify_challenge", "identify_response", "system", "private",
-    "name_taken", "name_held", "retry_later", "peer_list", "peer_joined", "peer_left", "full_user_list",
+    "name_taken", "name_held", "retry_later", "peer_list", "peer_joined", "peer_left", "full_user_list", "member_changes",
     "set_status", "online", "unreachable",
     // The relay's word to a socket that fell behind and skipped frames (BUG-466, relay.rs
     // `recv_skipping_lag`): transport, whatever the owner offers. One a client sends is ignored.
@@ -1674,6 +1674,9 @@ mod tests {
         let again = rooms_in(&next).map(|r| serde_json::json!({ "rooms": r, "all": next.to_string() }));
         assert!(again.is_some(), "the list comes right after a skip: {next}");
         assert!(!names(&again.unwrap()), "Mel's own copy, without the crew's room");
+        // Then the whole member list: a change to it may have been skipped too (member_list.rs).
+        let next = next_frame_with(&mut mel, |v| Some(v.clone())).await.expect("a frame after the voice list");
+        assert_eq!(next["type"], "full_user_list", "the members come after a skip: {next}");
 
         vic.close(None).await.ok();
         mel.close(None).await.ok();
@@ -1910,6 +1913,7 @@ mod tests {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = listener.local_addr().unwrap().port();
         let _ = state.own_names.set(crate::relay::audience::OwnNames::loopback(listener.local_addr().unwrap())); // the names it answers to (audience.rs)
+        crate::relay::handlers::game_moves::start(state.clone());
         let server = tokio::spawn(async move {
             let _ = axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>()).await;
         });
@@ -2825,6 +2829,25 @@ mod tests {
         .flatten()
     }
 
+    /// The rows of a `game_moves` (humanity_core::move_row), each as an object with its extras.
+    fn moves_in(g: &Value) -> Vec<Value> {
+        let rows = g["moves"].as_array().filter(|_| g["type"] == "game_moves");
+        rows.into_iter()
+            .flatten()
+            .map(|r| {
+                let mut m = r.get(12).cloned().unwrap_or_else(|| serde_json::json!({}));
+                m["player_id"] = r[0].clone();
+                m["position"] = serde_json::json!([r[1], r[2], r[3]]);
+                m
+            })
+            .collect()
+    }
+
+    /// The next move of another player this socket is sent.
+    async fn next_move(sock: &mut TestSocket) -> Option<Value> {
+        moves_in(&next_game_of(sock, &["game_moves"]).await?).into_iter().next()
+    }
+
     // ── Increment 4: getting around at ship scale ─────────────────────────────
 
     /// A game's position update to `p` as a game of increment 4 sends it: with the newest
@@ -2854,8 +2877,8 @@ mod tests {
         let door = relay_position(&state, &a_key).await;
         let step = [door[0], door[1], door[2] + 0.5];
         step_applied(&mut a, step, 0).await;
-        let seen = next_game_of(&mut b, &["game_position_update"]).await.expect("the other player sees the step");
-        assert_eq!(seen["position"], serde_json::json!(step));
+        let seen = next_move(&mut b).await.expect("the other player sees the step");
+        assert!(dist_v(&seen["position"], step) < 1e-3, "{seen}");
 
         let far = [step[0], step[1], step[2] + 60.0];
         step_applied(&mut a, far, 0).await;
@@ -2865,15 +2888,15 @@ mod tests {
         assert_eq!(c["position"], serde_json::json!(step), "the correction names where the relay holds them: {c}");
         assert_eq!(c["seq"], 1);
         assert_eq!(c["reason"], "too_fast");
-        let leaked: Vec<Value> = game_messages_for(&mut b, 400).await.into_iter().filter(|g| g["type"] == "game_position_update" && dist_v(&g["position"], far) < 1.0).collect();
+        let leaked: Vec<Value> = game_messages_for(&mut b, 400).await.into_iter().flat_map(|g| moves_in(&g)).filter(|m| dist_v(&m["position"], far) < 1.0).collect();
         assert!(leaked.is_empty(), "the jump reached the other player: {leaked:?}");
         assert!(dist(relay_position(&state, &a_key).await, step) < 1e-3, "the relay holds the jumper where they stepped");
 
         // The game stood back at its step, and says so: its next move is passed on.
         let next = [step[0] + 0.5, step[1], step[2]];
         step_applied(&mut a, next, 1).await;
-        let seen = next_game_of(&mut b, &["game_position_update"]).await.expect("the move after the correction reaches the other player");
-        assert_eq!(seen["position"], serde_json::json!(next));
+        let seen = next_move(&mut b).await.expect("the move after the correction reaches the other player");
+        assert!(dist_v(&seen["position"], next) < 1e-3, "{seen}");
 
         a.close(None).await.ok();
         b.close(None).await.ok();
@@ -2904,7 +2927,7 @@ mod tests {
                 msg["stance"] = s.clone();
             }
             send_json(&mut a, msg).await;
-            let seen = next_game_of(&mut b, &["game_position_update"]).await.expect("the other player sees the step");
+            let seen = next_move(&mut b).await.expect("the other player sees the step");
             // To a millimetre: serde_json reads a number back from its text to within its last
             // bit, and the door's z plus steps of 0.3 can land on one it reads a bit off (seen with the
             // door at z 23.5 on 2026-12-18: 24.099998474121097 for 24.099998474121094).
@@ -2955,7 +2978,7 @@ mod tests {
                 msg["act"] = x.clone();
             }
             send_json(&mut a, msg).await;
-            let seen = next_game_of(&mut b, &["game_position_update"]).await.expect("the other player sees the step");
+            let seen = next_move(&mut b).await.expect("the other player sees the step");
             // To a millimetre: serde_json reads a number back from its text to within its last
             // bit, and the door's z plus steps of 0.3 can land on one it reads a bit off (seen with the
             // door at z 23.5 on 2026-12-18: 24.099998474121097 for 24.099998474121094).
@@ -2995,7 +3018,14 @@ mod tests {
     async fn game_moves_go_only_to_the_players_who_have_them_in_view() {
         let path = plots_db("in_view");
         let (state, port, server) = relay_on(&path).await;
-        state.game_world.write().await.rules.delivery = humanity_ship::moves::DeliveryRules { in_view_m: 50.0, out_of_view_m: 60.0 };
+        let view = |in_m: f32, out_m: f32| {
+            let state = state.clone();
+            async move {
+                let mut world = state.game_world.write().await;
+                (world.rules.delivery.in_view_m, world.rules.delivery.out_of_view_m) = (in_m, out_m);
+            }
+        };
+        view(50.0, 60.0).await;
         let (mut a, _) = bind_socket(&state, port, [103u8; 32], Some("ViewA"), 1).await;
         let (mut b, b_key) = bind_socket(&state, port, [104u8; 32], Some("ViewB"), 1).await;
         let (mut chat, _) = bind_socket(&state, port, [105u8; 32], Some("OnlyChat"), 1).await;
@@ -3003,23 +3033,22 @@ mod tests {
         welcome_after_join(&mut b, "ViewB").await;
         let door_b = relay_position(&state, &b_key).await;
         step_applied(&mut b, [door_b[0], door_b[1], door_b[2] + 0.5], 0).await;
-        let to_a: Vec<Value> = game_messages_for(&mut a, 600).await.into_iter().filter(|g| g["type"] == "game_position_update").collect();
+        let to_a: Vec<Value> = game_messages_for(&mut a, 600).await.into_iter().filter(|g| g["type"] == "game_moves").collect();
         assert!(to_a.is_empty(), "a player 99 m away, out of view, was sent the step: {to_a:?}");
-        let to_chat: Vec<Value> = game_messages_for(&mut chat, 300).await.into_iter().filter(|g| g["type"] == "game_position_update" || g["type"] == "game_npc_update").collect();
+        let to_chat: Vec<Value> = game_messages_for(&mut chat, 300).await.into_iter().filter(|g| g["type"] == "game_moves" || g["type"] == "game_npc_update").collect();
         assert!(to_chat.is_empty(), "a socket that is only chatting was sent game moves: {to_chat:?}");
 
-        state.game_world.write().await.rules.delivery = humanity_ship::moves::DeliveryRules { in_view_m: 250.0, out_of_view_m: 300.0 };
+        view(250.0, 300.0).await;
         let next = [door_b[0], door_b[1], door_b[2] + 1.0];
         step_applied(&mut b, next, 0).await;
         let came = next_game_of(&mut a, &["game_in_view"]).await.expect("the mover came into view");
         assert_eq!(came["entity"]["components"]["name"], "ViewB", "sent whole, with its name: {came}");
         // And its identity key (2026-10-10), so a player who blocked them can leave them undrawn.
         assert_eq!(came["entity"]["components"]["key"], serde_json::json!(b_key), "and with its key: {came}");
-        let moved = next_game_of(&mut a, &["game_position_update"]).await.expect("and its move followed");
-        // Within 0.1 mm, not equal: the position comes back through JSON, and an f32 such as the
-        // spawn's 97.3 does not print back to the same f64 (2026-12-18, when the spawn moved off 98.0).
-        assert!(dist_v(&moved["position"], next) < 1e-4, "its move followed to {}, not {next:?}", moved["position"]);
-        let to_chat: Vec<Value> = game_messages_for(&mut chat, 300).await.into_iter().filter(|g| g["type"] == "game_position_update").collect();
+        let moved = next_move(&mut a).await.expect("and its move followed");
+        // Within a millimetre, which is what a row keeps (humanity_core::move_row).
+        assert!(dist_v(&moved["position"], next) < 1e-3, "its move followed to {}, not {next:?}", moved["position"]);
+        let to_chat: Vec<Value> = game_messages_for(&mut chat, 300).await.into_iter().filter(|g| g["type"] == "game_moves").collect();
         assert!(to_chat.is_empty(), "the chatting socket still gets no moves: {to_chat:?}");
 
         for mut s in [a, b, chat] {
@@ -3529,7 +3558,7 @@ mod tests {
         let erased = erased.unwrap_or_else(|| panic!("the erasing client was never told to disconnect: {heard:?}"));
         assert!(erased > receipt, "the signal came before the receipt the person reads");
         assert!(
-            heard[erased..].iter().all(|f| f["type"] != "full_user_list"),
+            heard[erased..].iter().all(|f| f["type"] != "full_user_list" && f["type"] != "member_changes"),
             "a user list arrived after the signal and refills the roster the client cleared"
         );
         assert_eq!(heard[erased]["to"], holder_key);
@@ -3742,7 +3771,7 @@ mod tests {
             assert_eq!(heard[at]["by_admin"], true, "the erased person was not told an admin did it");
             assert_eq!(heard[at]["partial"], false);
             assert_eq!(heard[at]["earlier"], false);
-            assert!(heard[at..].iter().all(|f| f["type"] != "full_user_list"), "a user list came after the signal: {heard:?}");
+            assert!(heard[at..].iter().all(|f| f["type"] != "full_user_list" && f["type"] != "member_changes"), "a user list came after the signal: {heard:?}");
             assert!(
                 heard.iter().all(|f| !f["message"].as_str().is_some_and(|m| m.starts_with("Your account and its data were erased"))),
                 "{which} socket was sent the words for the person's own erase: {heard:?}"

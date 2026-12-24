@@ -406,6 +406,8 @@ pub struct GameWorld {
     /// Who is in view of whom (game_interest.rs): a player's moves go to the players in view of
     /// them, not to every socket. Never saved.
     pub interest: super::game_interest::Interest,
+    /// The newest move of each player, on its way to them (game_moves.rs). Never saved.
+    pub moves_out: super::game_moves::MovesOut,
     /// The building pieces kept in the shared world, and which frames each player has in view
     /// (ship homes increment 5, shared_build.rs). Each piece is its own database row.
     pub pieces: super::shared_build::PieceBook,
@@ -657,6 +659,7 @@ impl GameWorld {
             transit: Vec::new(),
             vehicle_speeds: super::move_check::vehicle_speeds(std::path::Path::new("data")),
             interest: Default::default(),
+            moves_out: Default::default(),
             pieces: Default::default(),
             // Before the ship, whose load counts each start's plots (increment 6).
             starts: humanity_ship::starts::Starts::load(std::path::Path::new("data")),
@@ -1306,6 +1309,7 @@ impl GameWorld {
             // had in view (increment 5).
             self.moves.remove(&id);
             self.interest.forget(id);
+            self.moves_out.forget(id);
             self.pieces.forget(id);
         }
         id

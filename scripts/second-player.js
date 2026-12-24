@@ -578,7 +578,7 @@ function keyCardOf(identity, at = Date.now()) {
 
 /** Each member's DM key (base64 ML-KEM-768), by identity key, ONLY from their key card checked
  *  here (signed by their own identity and naming them; key cards, 2026-10-22), never a key a
- *  server merely says. The member lists (`peer_list`, `peer_joined`, `full_user_list`) carry only
+ *  server merely says. The member lists (`peer_list`, `peer_joined`, `full_user_list`, `member_changes`) carry only
  *  each card's time (`key_card_at`): a member with a card whose key is not kept yet is asked for
  *  (`key_card_request`, 16 keys a frame); each `key_cards` answer is checked card by card with the
  *  vendored noble bundle. The desktop app does the same (src/engine/key_cards.rs). A key once kept
@@ -590,16 +590,18 @@ async function noteKeyCards(client, msg) {
   const note = (who, at) => {
     if (typeof who === "string" && KEY_CARD.isKeyText(who) && typeof at === "number" && !client.kyber.has(who) && !client.asked.has(who)) listed.push(who);
   };
+  // The whole list at sign-in, then the rows that change in it (relay: handlers/member_list.rs).
+  const members = (msg.type === "full_user_list" ? msg.users : msg.type === "member_changes" ? msg.changed : null) || [];
   // The names too, for `befriend @<name>` (the last list to name someone wins).
   const name = (who, display) => {
     if (typeof who === "string" && KEY_CARD.isKeyText(who) && typeof display === "string" && display) client.named.set(display.toLowerCase(), who);
   };
   if (msg.type === "peer_list" && Array.isArray(msg.peers)) for (const p of msg.peers) name(p && p.public_key, p && p.display_name);
   else if (msg.type === "peer_joined") name(msg.public_key, msg.display_name);
-  else if (msg.type === "full_user_list" && Array.isArray(msg.users)) for (const u of msg.users) name(u && u.public_key, u && u.name);
+  else for (const u of members) name(u && u.public_key, u && u.name);
   if (msg.type === "peer_list" && Array.isArray(msg.peers)) for (const p of msg.peers) note(p && p.public_key, p && p.key_card_at);
   else if (msg.type === "peer_joined") note(msg.public_key, msg.key_card_at);
-  else if (msg.type === "full_user_list" && Array.isArray(msg.users)) for (const u of msg.users) note(u && u.public_key, u && u.key_card_at);
+  else for (const u of members) note(u && u.public_key, u && u.key_card_at);
   for (let i = 0; i < listed.length; i += KEY_CARD.REQUEST_MAX) {
     const keys = listed.slice(i, i + KEY_CARD.REQUEST_MAX);
     for (const k of keys) client.asked.add(k);
@@ -630,8 +632,9 @@ function wrapSocket(ws) {
     /** Members whose key card was asked for. */
     asked: new Set(),
     /** Each member's identity key by their display name in lowercase, from the member lists this
-     *  walker was sent (`peer_list`, `peer_joined`, and `full_user_list`, which names a brand-new
-     *  member too: the other two leave one out until it may be seen), for `befriend @<name>`. */
+     *  walker was sent (`peer_list`, `peer_joined`, and `full_user_list` with its
+     *  `member_changes`, which name a brand-new member too: the other two leave one out until it
+     *  may be seen), for `befriend @<name>`. */
     named: new Map(),
     /** The key-card checks in progress (each `noteKeyCards`), so a caller can wait for them. */
     cardsChecked: Promise.resolve(),
@@ -783,6 +786,14 @@ function joinWorld(client, name, { look = LOOK, timeoutMs = 15000, ship = null, 
   });
 }
 
+/** The players' movement in a game message the relay sent: a `game_moves` has a row for each player
+ *  who moved (crates/humanity-core/src/move_row.rs, its one writer), any other message none. */
+function movesIn(g) {
+  if (g.type !== "game_moves" || !Array.isArray(g.moves)) return [];
+  return g.moves.filter(Array.isArray).map(([player_id, x, y, z, qx, qy, qz, qw, vx, vy, vz, timestamp]) => (
+    { player_id, position: [x, y, z], rotation: [qx, qy, qz, qw], velocity: [vx, vy, vz], timestamp }));
+}
+
 /** Log the OTHER players the relay tells us about, for a rig to read
  *  (scripts/verify-copresence.js --plots, the step-out-and-back check):
  *    player joined: entity N "name" at (x, y, z)   where the relay spawned them
@@ -809,13 +820,14 @@ function logOthers(client, me, log, { minMoveM = 0.25, everyS = 2 } = {}) {
     } else if (g.type === "game_out_of_view" && g.entity_id !== me) {
       last.delete(g.entity_id);
       log(`out of view: entity ${g.entity_id}`);
-    } else if (g.type === "game_position_update" && g.player_id !== me && Array.isArray(g.position)) {
-      const prev = last.get(g.player_id);
+    } else for (const m of movesIn(g)) {
+      if (m.player_id === me) continue;
+      const prev = last.get(m.player_id);
       const now = Date.now();
-      const moved = prev ? Math.hypot(...g.position.map((v, i) => v - prev.pos[i])) : Infinity;
+      const moved = prev ? Math.hypot(...m.position.map((v, i) => v - prev.pos[i])) : Infinity;
       if (!prev || moved >= minMoveM || now - prev.at >= everyS * 1000) {
-        last.set(g.player_id, { pos: g.position.slice(0, 3), at: now });
-        log(`saw entity ${g.player_id} at ${fmt(g.position)}`);
+        last.set(m.player_id, { pos: m.position, at: now });
+        log(`saw entity ${m.player_id} at ${fmt(m.position)}`);
       }
     }
   });
@@ -2324,6 +2336,7 @@ async function main() {
 }
 
 module.exports = {
+  movesIn,
   IN_WORLD_RE,
   CORRECTED_RE,
   correctedLine,

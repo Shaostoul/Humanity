@@ -294,10 +294,10 @@ test("other players' joins and moves are logged for the rig, never our own, neve
   const stop = sp.logOthers(client, 9, (s) => lines.push(s));
   const emit = (g) => listeners.forEach((fn) => fn(g));
   emit({ type: "game_player_joined", player_id: 4, name: "Rig", position: [53.5, 1.7, 40.5] });
-  emit({ type: "game_position_update", player_id: 4, position: [53.5, 1.7, 40.5] });
-  emit({ type: "game_position_update", player_id: 4, position: [53.6, 1.7, 40.5] }); // 0.1 m: not logged
-  emit({ type: "game_position_update", player_id: 4, position: [53.5, 1.7, 41.5] }); // 1 m: logged
-  emit({ type: "game_position_update", player_id: 9, position: [1, 2, 3] }); // our own: never
+  const moves = (...rows) => emit({ type: "game_moves", moves: rows.map(([id, x, y, z]) => [id, x, y, z, 0, 0, 0, 1, 0, 0, 0, 1.5]) });
+  moves([4, 53.5, 1.7, 40.5]);
+  moves([4, 53.6, 1.7, 40.5]); // 0.1 m: not logged
+  moves([9, 1, 2, 3], [4, 53.5, 1.7, 41.5]); // our own: never; 1 m: logged
   emit({ type: "game_player_joined", player_id: 9, name: "Me", position: [1, 2, 3] });
   emit({ type: "game_player_left", player_id: 4 });
   stop();

@@ -658,8 +658,12 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
             log::info!("Background connect: {} identified", conn.url);
         }
         Some("full_user_list") => {
-            let users = parse_users(val.get("users"), "name", Some("online"), gs);
-            gs.chat.connections[ci].users = users;
+            let listed = parse_users(val.get("users"), "name", Some("online"), gs);
+            crate::engine::member_rows::all(&mut gs.chat.connections[ci].users, listed);
+        }
+        Some("member_changes") => {
+            let changed = parse_users(val.get("changed"), "name", Some("online"), gs);
+            crate::engine::member_rows::put(&mut gs.chat.connections[ci].users, changed, &crate::engine::member_rows::gone(&val));
         }
         Some("channel_list") => {
             let Some(channels) = val.get("channels").and_then(|v| v.as_array()) else {
@@ -934,11 +938,11 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
     }
 }
 
-/// Shared roster parse for peer_list ("display_name", all online) and
-/// full_user_list ("name" + an `online` flag). Also notes each person's key
+/// Shared roster parse for peer_list ("display_name", all online), and
+/// full_user_list and member_changes ("name" + an `online` flag; member_rows.rs). Also notes each person's key
 /// card time (engine/key_cards.rs), so a card newer than the one pinned is
 /// fetched: a card is good from any server, so this link's lists count too.
-fn parse_users(
+pub(crate) fn parse_users(
     arr: Option<&serde_json::Value>,
     name_field: &str,
     online_field: Option<&str>,

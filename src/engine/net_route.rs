@@ -9,7 +9,7 @@ use humanity_terrain::planet::PlanetDef;
 
 /// Route a `__game__:`-tagged relay message into the multiplayer sync system (v0.472).
 /// `payload` is the JSON AFTER the `__game__:` prefix. Maps the relay's `game_*` wire types
-/// (game_welcome / game_player_joined / game_position_update / game_player_left) to NetMessage
+/// (game_welcome / game_player_joined / game_moves / game_player_left) to NetMessage
 /// and queues them for `net_sync` to apply. Other game_* events (quests, perception) are
 /// ignored here -- they are not part of co-presence. Reuses the authenticated chat socket.
 pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
@@ -120,12 +120,7 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
                 }]);
             }
         }
-        Some("game_position_update") => {
-            // Only while joined (see `position_update_from`).
-            if let Some(update) = position_update_from(&v, state.game_joined) {
-                state.net_sync.queue_messages(vec![update]);
-            }
-        }
+        Some("game_moves") => state.net_sync.queue_messages(moves_from(&v, state.game_joined)),
         Some("game_player_left") => {
             if let Some(id) = v.get("player_id").and_then(|x| x.as_u64()) {
                 state.net_sync.queue_messages(vec![NetMessage::PlayerLeft { player_id: id as u32 }]);
@@ -340,48 +335,34 @@ pub(crate) fn host_clock_from(v: &serde_json::Value, joined: bool) -> Option<hum
     Some(time::HostClock { game_time, time_scale })
 }
 
-/// Another player's position from a `game_position_update` message, ready
-/// to queue for `net_sync`, when this player is in the shared world; None
-/// otherwise, or when the message has no player or position.
+/// The movement of everyone around us from a `game_moves` message (one a beat, a row for each
+/// player who moved: the relay's handlers/game_moves.rs, humanity_core::move_row), ready to queue
+/// for `net_sync` when this player is in the shared world. A row that does not read is left out.
 ///
-/// Only while joined (2026-10-02, round two): the relay sends every player's
-/// updates to every connected socket, chat-only ones included, and net_sync
-/// only ticks once we have joined. Before this, a client sitting on a menu
-/// with chat connected queued every update for as long as it sat there, and
-/// the first tick after joining took the whole backlog in at once, all
-/// stamped with the same arrival time, which broke the timing of everyone's
-/// figure for the rest of the session.
+/// Only while joined (2026-10-02, round two): net_sync only ticks once we have joined. Before this,
+/// a client sitting on a menu with chat connected queued every update for as long as it sat there
+/// (and a second window of the same person is still sent them), and the first tick after joining
+/// took the whole backlog in at once, all stamped with the same arrival time, which broke the
+/// timing of everyone's figure for the rest of the session.
 ///
-/// `timestamp` is passed through as sent: the sender's own steady clock in
-/// seconds, or 0 (also for a missing field) from an older client without one.
-pub(crate) fn position_update_from(v: &serde_json::Value, joined: bool) -> Option<crate::net::protocol::NetMessage> {
-    if !joined {
-        return None;
-    }
-    let floats = |key: &str, n: usize| -> Option<Vec<f32>> {
-        let a = v.get(key)?.as_array()?;
-        if a.len() != n {
-            return None;
-        }
-        a.iter().map(|x| x.as_f64().map(|f| f as f32)).collect()
-    };
-    let player_id = v.get("player_id").and_then(|x| x.as_u64())? as u32;
-    let p = floats("position", 3)?;
-    let rotation = floats("rotation", 4).map_or([0.0, 0.0, 0.0, 1.0], |r| [r[0], r[1], r[2], r[3]]);
-    let velocity = floats("velocity", 3).map_or([0.0, 0.0, 0.0], |u| [u[0], u[1], u[2]]);
-    let timestamp = v.get("timestamp").and_then(|x| x.as_f64()).unwrap_or(0.0);
-    Some(crate::net::protocol::NetMessage::PositionUpdate {
-        player_id,
-        position: [p[0], p[1], p[2]],
-        rotation,
-        velocity,
-        timestamp,
-        // Clamped by the shared reader; an older app's message (none) reads as standing.
-        stance: humanity_core::stance::Posture::from_json(v.get("stance")),
-        // Where they look and what they are using (rung 2b), each through its one reader: an
-        // anchor the shipped game does not know, or a phase out of range, reads as using nothing.
-        doing: humanity_core::stance::Doing::from_json(v, humanity_core::stance::AnchorIds::shipped()),
-    })
+/// `timestamp` is passed through as sent: the sender's own steady clock in seconds, or 0 from one
+/// that has none.
+pub(crate) fn moves_from(v: &serde_json::Value, joined: bool) -> Vec<crate::net::protocol::NetMessage> {
+    use humanity_core::move_row::MoveRow;
+    let rows = v.get("moves").and_then(|m| m.as_array()).filter(|_| joined);
+    rows.into_iter()
+        .flatten()
+        .filter_map(MoveRow::from_json)
+        .map(|r| crate::net::protocol::NetMessage::PositionUpdate {
+            player_id: r.player_id as u32,
+            position: r.position,
+            rotation: r.rotation,
+            velocity: r.velocity,
+            timestamp: r.timestamp,
+            stance: r.stance,
+            doing: r.doing,
+        })
+        .collect()
 }
 
 /// The names that float over people in the world (2026-09-28): each crew
@@ -971,6 +952,24 @@ pub(crate) fn reload_planet_defs(state: &mut EngineState) {
 
 #[cfg(test)]
 mod tests {
+    /// `update` (a game's `game_position_update`) of player `id` as another player's game takes it in:
+    /// through the row the relay passes on (handlers/msg_handlers.rs, humanity_core::move_row).
+    fn passed_on(update: &serde_json::Value, id: u64, joined: bool) -> Option<crate::net::protocol::NetMessage> {
+        use humanity_core::stance::{AnchorIds, Doing, Posture};
+        let n = |k: &str, i: usize| update[k][i].as_f64().unwrap() as f32;
+        let row = humanity_core::move_row::MoveRow {
+            player_id: id,
+            position: std::array::from_fn(|i| n("position", i)),
+            rotation: std::array::from_fn(|i| n("rotation", i)),
+            velocity: std::array::from_fn(|i| n("velocity", i)),
+            timestamp: update["timestamp"].as_f64().unwrap(),
+            stance: Posture::from_json(update.get("stance")),
+            doing: Doing::from_json(update, AnchorIds::shipped()),
+        };
+        let sent = format!("{{\"type\":\"game_moves\",\"moves\":[{}]}}", row.to_json());
+        super::moves_from(&serde_json::from_str(&sent).expect("the relay's message reads"), joined).pop()
+    }
+
     /// THE SERVER IS NEVER ASKED FOR A PRIVATE CONVERSATION'S HISTORY (2026-10-10): a DM, a P2P
     /// group and the scratchpad give no channel to fetch, a room and a carried Commons room do, a
     /// Commons room the server does not carry does not. Seen red 2026-10-10 against the pump as it
@@ -1252,9 +1251,7 @@ mod tests {
         for yaw in [0.0f32, 0.7, 2.0, -2.6] {
             // Our camera's yaw, as it goes out and as the other client reads it.
             let out = OutgoingPosition { position: Vec3::new(4.0, 1.7, -3.0), yaw, velocity: Vec3::ZERO, timestamp: 1.0, stance: Default::default(), doing: Default::default() };
-            let mut v = position_update_json(&out);
-            v["player_id"] = serde_json::json!(9);
-            let Some(NetMessage::PositionUpdate { position, rotation, .. }) = position_update_from(&v, true) else {
+            let Some(NetMessage::PositionUpdate { position, rotation, .. }) = passed_on(&position_update_json(&out), 9, true) else {
                 panic!("the update reads back");
             };
             // Where that camera looks, and its right hand.
@@ -1412,16 +1409,15 @@ mod tests {
     /// socket, and a backlog drained in the first joined tick broke everyone's
     /// figure timing. A missing timestamp reads as 0, "no clock".
     ///
-    /// Red checks, run 2026-10-03: (1) queueing whether joined or not (no
-    /// `!joined` return) FAILS with "a chat-only client does not queue
+    /// Red checks, run 2026-10-03: (1) queueing whether joined or not FAILS with "a chat-only client does not queue
     /// another player's position"; (2) sending `"timestamp": 0.0` as before
     /// FAILS with "assertion `left == right` failed: the sender's clock goes
     /// out as the timestamp".
     ///
     /// THE STANCE (character animation rung 2a, 2026-11-09): a crouch in the air goes out as
     /// `"stance": 129` and reads back as that; standing on the ground goes out as no field at all
-    /// (the message as before), and an older message without one reads as standing. Seen red
-    /// 2026-11-09 with `position_update_from` leaving the stance at its default: "the crouch comes
+    /// (the message as before). Seen red
+    /// 2026-11-09 with the reader leaving the stance at its default: "the crouch comes
     /// back" (left: Posture { stance: Stand, airborne: false }, right: Crouch, airborne).
     ///
     /// THE PITCH AND THE ACT (character animation rung 2b, 2026-11-10): looking 30 degrees down while
@@ -1444,7 +1440,7 @@ mod tests {
             stance: crouched,
             doing: humanity_core::stance::Doing { pitch: (-30f32).to_radians(), act: Some(humanity_core::stance::Act { anchor: "chair_seat".into(), phase: 1 }) },
         };
-        let mut v = position_update_json(&out);
+        let v = position_update_json(&out);
         assert_eq!(v["type"], "game_position_update");
         assert_eq!(v["stance"], serde_json::json!(129));
         assert_eq!(v["pitch"], serde_json::json!(-30), "the pitch goes out in whole degrees");
@@ -1452,10 +1448,8 @@ mod tests {
         let standing = position_update_json(&OutgoingPosition { stance: Posture::default(), doing: Default::default(), ..out.clone() });
         assert!(standing.get("stance").is_none(), "standing on the ground goes out as no field: {standing}");
         assert!(standing.get("pitch").is_none() && standing.get("act").is_none(), "looking level and using nothing go out as no fields: {standing}");
-        // The relay adds who sent it before passing it on.
-        v["player_id"] = serde_json::json!(42);
-        assert!(position_update_from(&v, false).is_none(), "a chat-only client does not queue another player's position");
-        match position_update_from(&v, true) {
+        assert!(passed_on(&v, 42, false).is_none(), "a chat-only client does not queue another player's position");
+        match passed_on(&v, 42, true) {
             Some(NetMessage::PositionUpdate { player_id, position, rotation, velocity, timestamp, stance, doing }) => {
                 assert_eq!(stance, crouched, "the crouch comes back");
                 assert_eq!(doing.act, out.doing.act, "the act comes back");
@@ -1465,20 +1459,14 @@ mod tests {
                 assert_eq!(position, [1.0, 1.7, -2.0]);
                 assert_eq!(velocity, [5.0, 0.0, 0.0]);
                 let yaw = 2.0 * rotation[1].atan2(rotation[3]);
-                assert!((yaw - 0.5).abs() < 1e-5, "facing comes back: {rotation:?}");
+                assert!((yaw - 0.5).abs() < 2e-3, "facing comes back to a tenth of a degree: {rotation:?}");
             }
             other => panic!("a joined client reads it back as a position update, got {other:?}"),
         }
-        // An older client's message without a timestamp: "no clock".
-        let old = serde_json::json!({"type": "game_position_update", "player_id": 7, "position": [0.0, 0.0, 0.0]});
-        match position_update_from(&old, true) {
-            Some(NetMessage::PositionUpdate { timestamp, rotation, velocity, stance, .. }) => {
-                assert_eq!((timestamp, rotation, velocity), (0.0, [0.0, 0.0, 0.0, 1.0], [0.0, 0.0, 0.0]));
-                assert_eq!(stance, humanity_core::stance::Posture::default(), "an older message reads as standing");
-            }
-            other => panic!("an older client's update is still read, got {other:?}"),
-        }
-        assert!(position_update_from(&serde_json::json!({"type": "game_position_update", "player_id": 7}), true).is_none(), "no position, no update");
+        // A row that is not one is left out, and the others in its message are still taken.
+        let mixed = serde_json::json!({ "type": "game_moves", "moves": [[7], "x", [8, 1, 1.7, 2, 0, 0, 0, 1, 0, 0, 0, 3.5]] });
+        assert!(matches!(moves_from(&mixed, true)[..], [NetMessage::PositionUpdate { player_id: 8, timestamp: 3.5, .. }]));
+        assert!(moves_from(&serde_json::json!({ "type": "game_moves" }), true).is_empty());
     }
 
     /// ANOTHER PLAYER HAS A NAME OVER THEM (2026-09-28). A crew member and a

@@ -26,6 +26,8 @@ pub(crate) mod federation_phase3_tests;
 pub mod fleet_ledger;
 pub mod friend_passes;
 pub mod game_interest;
+/// Players' movement, one message a beat to each person (2026-12-23).
+pub mod game_moves;
 pub mod game_state;
 /// A server's gameplay rules reaching the games in its shared world (2026-11-21).
 pub mod gameplay_rules;
@@ -44,6 +46,8 @@ pub mod key_cards;
 pub mod live_conns;
 /// Whose offers this server's market shows and takes: nobody's who is banned or muted here.
 pub mod market_access;
+/// The member list: whole at sign-in, then only what changed (2026-12-23).
+pub mod member_list;
 pub mod move_check;
 pub mod msg_handlers;
 /// What a mute stops (2026-12-22).

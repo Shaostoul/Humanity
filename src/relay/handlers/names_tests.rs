@@ -94,15 +94,15 @@ async fn a_name_is_changed_by_asking_and_never_by_signing_in() {
         let told = next_of(sock, "my_name").await;
         assert_eq!((told["name"].as_str(), told["was"].as_str(), told["refused"].as_str()), (Some("Grok-Bot"), Some("QA-Tester"), None), "every page of theirs: {told}");
     }
-    let shown = loop {
-        let list = next_of(&mut bob, "full_user_list").await;
-        assert!(!list.is_null(), "the list is sent again");
-        let names: Vec<String> = list["users"].as_array().unwrap().iter().map(|u| u["name"].as_str().unwrap().to_string()).collect();
-        if names.contains(&"Grok-Bot".to_string()) {
-            break names;
+    // (Bob is told of the new name at once; who signed in just before may be in the same message.)
+    let told = loop {
+        let told = next_of(&mut bob, "member_changes").await;
+        assert!(!told.is_null(), "everyone is told");
+        if told["changed"].as_array().unwrap().iter().any(|u| u["name"] == "Grok-Bot") {
+            break told;
         }
     };
-    assert_eq!(shown, ["Bob", "Grok-Bot"], "everyone sees one person under the new name");
+    assert_eq!(told["gone"], json!(["qa-tester"]), "everyone sees one person under the new name: {told}");
     assert_eq!(next_of(&mut bob, "stream_info").await["streamer_name"], "Grok-Bot", "and so does their stream");
 
     // Another device, with the old name still saved, signs in: it is told the name, and changes nothing.

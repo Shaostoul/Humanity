@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use crate::relay::relay::{
     CategoryInfo, ChannelInfo, PeerInfo, RelayMessage, RelayState,
-    TaskData, UserInfo, VoiceChannelData, VoiceRoomParticipant,
+    TaskData, VoiceChannelData, VoiceRoomParticipant,
 };
 
 /// Broadcast updated channel list (with categories) to all clients.
@@ -234,48 +234,6 @@ pub async fn broadcast_peer_list(state: &Arc<RelayState>) {
     let _ = state.broadcast_tx.send(RelayMessage::PeerList { peers, server_version: None, hidden_keys });
 }
 
-/// Broadcast the full user list (online + offline) to all connected clients.
-pub async fn broadcast_full_user_list(state: &Arc<RelayState>) {
-    if let Ok(all_users) = state.db.list_all_users_with_keys() {
-        let online_names: std::collections::HashSet<String> = state
-            .peers
-            .read()
-            .await
-            .values()
-            .filter_map(|p| p.display_name.clone())
-            .map(|n| n.to_lowercase())
-            .collect();
-
-        // Presence privacy (2026-08-23): hidden members stay LISTED (so
-        // friends can find them and fetch their key card) but are
-        // masked as offline with no status — their real presence never
-        // leaves the server.
-        let hidden = state.db.hidden_presence_keys();
-        let statuses = state.user_statuses.read().await;
-        let lives = state.db.live_times().unwrap_or_default(); // the "live" badges (2026-11-29)
-        let users: Vec<UserInfo> = all_users
-            .into_iter()
-            .map(|(name, first_key, role, key_count)| {
-                let masked = hidden.contains(&first_key);
-                // Bot accounts (bot_ prefix keys) are always shown as online.
-                let online = !masked
-                    && (first_key.starts_with("bot_") || online_names.contains(&name.to_lowercase()));
-                let (user_status, user_status_text) = if masked {
-                    ("offline".to_string(), String::new())
-                } else {
-                    statuses.get(&name.to_lowercase()).cloned().unwrap_or(("online".to_string(), String::new()))
-                };
-                let key_card_at = state.db.key_card_at(&first_key);
-                let live = lives.get(&name.to_lowercase()).copied();
-                UserInfo { name, public_key: first_key, role, online, key_count, status: user_status, status_text: user_status_text, key_card_at, live }
-            })
-            .collect();
-        drop(statuses);
-
-        let _ = state.broadcast_tx.send(RelayMessage::FullUserList { users });
-    }
-}
-
 /// Handle moderation commands. Returns a status message for the caller.
 pub async fn handle_mod_command(
     state: &Arc<RelayState>,
@@ -447,7 +405,7 @@ pub async fn mod_command(state: &Arc<RelayState>, me: &str, cmd: &str, target_na
     let _ = state.broadcast_tx.send(RelayMessage::Private { to: me.to_string(), message: answer });
     // The peer and user lists again, after a role or status changed.
     broadcast_peer_list(state).await;
-    broadcast_full_user_list(state).await;
+    super::member_list::tell_changes(state).await;
 }
 
 /// Build the voice channel list message (persistent channels + active participants).

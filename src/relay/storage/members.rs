@@ -161,7 +161,7 @@ impl Storage {
     ///   - `server_members` is the kick/membership source-of-truth
     ///   - `registered_names` drives the visible "full user list" sidebar
     ///     (see `list_all_users_with_keys()` in pins.rs which the
-    ///     `broadcast_full_user_list` handler uses). Without purging
+    ///     `member_list.rs` handler uses). Without purging
     ///     `registered_names`, kicked bots stay in the sidebar forever.
     pub fn purge_test_bot_members(&self) -> Result<(usize, usize), rusqlite::Error> {
         self.with_conn(|conn| {

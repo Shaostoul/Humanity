@@ -117,3 +117,139 @@ jobs:
         with:
           name: load-${{ matrix.crowd }}
           path: load/
+
+  tmp-relay:
+    name: TEMPORARY relay tests, then red
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CARGO_INCREMENTAL: 1
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install && rustc -V
+      - name: The breaks
+        run: |
+          cat > /tmp/red.js <<'BREAKS'
+          // Break the code in rounds (each break is caught by a different test), run, expect the named words, restore.
+          const fs = require("fs"), cp = require("child_process");
+          const ML = "src/relay/handlers/member_list.rs", GM = "src/relay/handlers/game_moves.rs", MR = "crates/humanity-core/src/move_row.rs";
+          const relay = { args: ["test", "--lib", "--features", "relay", "--no-default-features"], rounds: [
+            { filter: ["member_list", "game_moves", "each_person_is_sent_only_the_voice_rooms"], breaks: [
+              [ML, "if !state.db.presence_hidden(key) {", "if false {", "back within the second"],
+              [ML, "    if told.is_none() {\n        *told = rows(state).await;", "    {\n        *told = rows(state).await;", "the list as last told"],
+              [ML, "let masked = hidden.contains(&public_key);", "let masked = false; let _ = &hidden;", "listed as offline"],
+              [GM, "                if at_once || beat - sent.beat >= wait {", "                if !(at_once || beat - sent.beat >= wait) { sent.nth = m.nth; }\n                if at_once || beat - sent.beat >= wait {", "where each of them stopped"],
+              [GM, "let at_once = !m.still && off(m) < near;", "let at_once = off(m) < near;", "the same place again waits its turn"],
+              [GM, "if self.entities.get(id).is_none_or(|e| e.position != m.row.position) {", "if self.entities.get(id).is_none() {", "stood elsewhere by the relay"],
+              [GM, ".filter(|_| self.made.elapsed() < TOO_OLD)", "", "too old to be news"],
+              ["src/relay/relay.rs", "for list in [voices, members] {", "for list in [voices] { let _ = &members;", "the members come after a skip"],
+            ] },
+            { filter: ["member_list", "game_moves"], breaks: [
+              [ML, "let tell = |(name, row): &(&String, &UserInfo)| moved.contains(*name) || before.get(*name) != Some(*row);", "let tell = |(name, _): &(&String, &UserInfo)| moved.contains(*name) || true;", "only who came"],
+              [ML, "if !state.db.presence_hidden(key) {", "if !key.is_empty() {", "their coming is told to nobody"],
+              [GM, "let near = if far.len() > rules.nearest {", "let near = if far.len() > 1000 {", "only the two nearest in most"],
+            ] },
+          ] };
+          const core = { args: ["test", "-p", "humanity-core", "--lib", "--no-default-features"], rounds: [
+            { filter: ["move_row"], breaks: [[MR, "number(&mut out, self.timestamp, 4, 1e10);", "number(&mut out, self.timestamp, 3, 1e10);", "103.4568"], [MR, "let v = if v.is_finite() { (v.clamp(-most, most) * scale).round() / scale } else { 0.0 };", "let v = (v * scale).round() / scale; let _ = most;", "no_number_a_sender_makes_up"]] },
+          ] };
+          const native = { args: ["test", "--lib"], rounds: [
+            { filter: ["member_rows", "our_position_update_carries", "another_players_hair"], breaks: [
+              ["src/engine/member_rows.rs", "!replaced && !gone.contains(&name)", "{ let _ = replaced; true } && !gone.contains(&name)", "Bea once, online"],
+              ["src/engine/net_route.rs", ".filter(|_| joined);", ".filter(|_| joined || true);", "a chat-only client does not queue"],
+            ] },
+          ] };
+          let bad = 0;
+          for (const set of process.argv[2] === "native" ? [native] : [core, relay]) for (const round of set.rounds) {
+            const good = new Map();
+            for (const [f, a, b] of round.breaks) {
+              const s = fs.readFileSync(f, "utf8");
+              if (!good.has(f)) good.set(f, s);
+              if (s.split(a).length !== 2) { console.log("NOT FOUND ONCE:", f, a.slice(0, 80)); bad++; continue; }
+              fs.writeFileSync(f, s.replace(a, () => b));
+            }
+            const r = cp.spawnSync("cargo", [...set.args, "--", ...round.filter], { encoding: "utf8", maxBuffer: 1 << 28 });
+            for (const [f, s] of good) fs.writeFileSync(f, s);
+            const out = r.stdout + r.stderr;
+            console.log(out.split("\n").filter((l) => /^test result|^error|panicked at|FAILED$/.test(l)).slice(0, 40).join("\n"));
+            for (const [f, a, , says] of round.breaks) {
+              const red = out.includes(says);
+              if (!red) bad++;
+              console.log(red ? "RED  " : "GREEN!", says, "<-", a.trim().slice(0, 70));
+            }
+          }
+          process.exit(bad ? 1 : 0);
+          BREAKS
+      - run: node scripts/warnings-ratchet.js relay
+      - run: cargo test --workspace --features relay --no-default-features --lib --no-fail-fast 2>&1 | grep -vE " \.\.\. ok$|^\s+(Compiling|Downloaded|Downloading)"
+        shell: bash
+      - if: success() || failure()
+        run: node /tmp/red.js relay
+
+  tmp-native:
+    name: TEMPORARY native tests, then red
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CARGO_INCREMENTAL: 1
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install && rustc -V
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev
+      - name: The breaks
+        run: |
+          cat > /tmp/red.js <<'BREAKS'
+          // Break the code in rounds (each break is caught by a different test), run, expect the named words, restore.
+          const fs = require("fs"), cp = require("child_process");
+          const ML = "src/relay/handlers/member_list.rs", GM = "src/relay/handlers/game_moves.rs", MR = "crates/humanity-core/src/move_row.rs";
+          const relay = { args: ["test", "--lib", "--features", "relay", "--no-default-features"], rounds: [
+            { filter: ["member_list", "game_moves", "each_person_is_sent_only_the_voice_rooms"], breaks: [
+              [ML, "if !state.db.presence_hidden(key) {", "if false {", "back within the second"],
+              [ML, "    if told.is_none() {\n        *told = rows(state).await;", "    {\n        *told = rows(state).await;", "the list as last told"],
+              [ML, "let masked = hidden.contains(&public_key);", "let masked = false; let _ = &hidden;", "listed as offline"],
+              [GM, "                if at_once || beat - sent.beat >= wait {", "                if !(at_once || beat - sent.beat >= wait) { sent.nth = m.nth; }\n                if at_once || beat - sent.beat >= wait {", "where each of them stopped"],
+              [GM, "let at_once = !m.still && off(m) < near;", "let at_once = off(m) < near;", "the same place again waits its turn"],
+              [GM, "if self.entities.get(id).is_none_or(|e| e.position != m.row.position) {", "if self.entities.get(id).is_none() {", "stood elsewhere by the relay"],
+              [GM, ".filter(|_| self.made.elapsed() < TOO_OLD)", "", "too old to be news"],
+              ["src/relay/relay.rs", "for list in [voices, members] {", "for list in [voices] { let _ = &members;", "the members come after a skip"],
+            ] },
+            { filter: ["member_list", "game_moves"], breaks: [
+              [ML, "let tell = |(name, row): &(&String, &UserInfo)| moved.contains(*name) || before.get(*name) != Some(*row);", "let tell = |(name, _): &(&String, &UserInfo)| moved.contains(*name) || true;", "only who came"],
+              [ML, "if !state.db.presence_hidden(key) {", "if !key.is_empty() {", "their coming is told to nobody"],
+              [GM, "let near = if far.len() > rules.nearest {", "let near = if far.len() > 1000 {", "only the two nearest in most"],
+            ] },
+          ] };
+          const core = { args: ["test", "-p", "humanity-core", "--lib", "--no-default-features"], rounds: [
+            { filter: ["move_row"], breaks: [[MR, "number(&mut out, self.timestamp, 4, 1e10);", "number(&mut out, self.timestamp, 3, 1e10);", "103.4568"], [MR, "let v = if v.is_finite() { (v.clamp(-most, most) * scale).round() / scale } else { 0.0 };", "let v = (v * scale).round() / scale; let _ = most;", "no_number_a_sender_makes_up"]] },
+          ] };
+          const native = { args: ["test", "--lib"], rounds: [
+            { filter: ["member_rows", "our_position_update_carries", "another_players_hair"], breaks: [
+              ["src/engine/member_rows.rs", "!replaced && !gone.contains(&name)", "{ let _ = replaced; true } && !gone.contains(&name)", "Bea once, online"],
+              ["src/engine/net_route.rs", ".filter(|_| joined);", ".filter(|_| joined || true);", "a chat-only client does not queue"],
+            ] },
+          ] };
+          let bad = 0;
+          for (const set of process.argv[2] === "native" ? [native] : [core, relay]) for (const round of set.rounds) {
+            const good = new Map();
+            for (const [f, a, b] of round.breaks) {
+              const s = fs.readFileSync(f, "utf8");
+              if (!good.has(f)) good.set(f, s);
+              if (s.split(a).length !== 2) { console.log("NOT FOUND ONCE:", f, a.slice(0, 80)); bad++; continue; }
+              fs.writeFileSync(f, s.replace(a, () => b));
+            }
+            const r = cp.spawnSync("cargo", [...set.args, "--", ...round.filter], { encoding: "utf8", maxBuffer: 1 << 28 });
+            for (const [f, s] of good) fs.writeFileSync(f, s);
+            const out = r.stdout + r.stderr;
+            console.log(out.split("\n").filter((l) => /^test result|^error|panicked at|FAILED$/.test(l)).slice(0, 40).join("\n"));
+            for (const [f, a, , says] of round.breaks) {
+              const red = out.includes(says);
+              if (!red) bad++;
+              console.log(red ? "RED  " : "GREEN!", says, "<-", a.trim().slice(0, 70));
+            }
+          }
+          process.exit(bad ? 1 : 0);
+          BREAKS
+      - run: cargo test --lib --no-fail-fast -- engine:: net:: gui::pages::chat 2>&1 | grep -vE " \.\.\. ok$|^\s+(Compiling|Downloaded|Downloading)"
+        shell: bash
+      - if: success() || failure()
+        run: node /tmp/red.js native

@@ -1133,6 +1133,11 @@ pub async fn run_relay() {
         });
     }
 
+    // Players' movement, one message a beat to each of them (handlers/game_moves.rs).
+    if game_enabled {
+        crate::relay::handlers::game_moves::start(state.clone());
+    }
+
     // Periodic save: every 30 seconds, persist GameWorld to SQLite so
     // player movement / interactions / game_time survive a relay restart.
     if game_enabled {
