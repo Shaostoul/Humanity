@@ -36,6 +36,8 @@ fn a_look_meets_the_room_or_goes_by_it() {
 
 /// Every pane stands outside the water, every bar where it should: the pipe reaches its own end, and all faces look
 /// outward.
+/// Seen red 2026-12-24 with each block placed by its middle, while its mesh stands on its foot: "assertion failed:
+/// floor.0.iter().all(|v| v.position[1] < -half.y + 1.0e-4)".
 #[test]
 fn the_glass_is_round_the_water_and_the_pipe_ends_where_it_pours() {
     let d = shipped();

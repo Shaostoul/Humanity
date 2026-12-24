@@ -229,7 +229,9 @@ fn add(to: &mut Shape, (v, i): Shape, place: impl Fn(Vec3) -> Vec3, turn: Quat) 
 /// A block from corner to corner.
 fn block(to: &mut Shape, lo: Vec3, hi: Vec3) {
     let s = hi - lo;
-    add(to, Mesh::box_xyz_data(s.x, s.y, s.z), |p| p + 0.5 * (lo + hi), Quat::IDENTITY);
+    // (The box stands on its foot.)
+    let foot = (0.5 * (lo + hi)).with_y(lo.y);
+    add(to, Mesh::box_xyz_data(s.x, s.y, s.z), |p| p + foot, Quat::IDENTITY);
 }
 
 /// A round bar from end to end.

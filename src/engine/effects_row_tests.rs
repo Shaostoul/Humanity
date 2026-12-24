@@ -88,7 +88,8 @@ fn every_stand_is_on_the_street_and_clear_of_the_cars_and_the_gate() {
     for a in p.stretches.iter().flat_map(|s| [s.from, s.to]).chain(p.doors.iter().map(|d| d.0)) {
         assert!((a - along).abs() - half.z > 0.9, "what stands {a} m along is in the way of the hall");
     }
-    assert!(out - half.x > 1.9 && out + half.x < zone.body.width - 1.0, "nobody gets by the hall");
+    let (near, far) = (street.at(along, out - half.x).x - zone.origin.0, street.at(along, out + half.x).x - zone.origin.0);
+    assert!(near.min(far) > 1.1 && near.max(far) < zone.body.width - 1.1, "nobody gets by the hall, {near} to {far} m over the street");
     for r in &p.rows {
         let half = p.stand.width * 0.5;
         assert!(r.out_m - half > 1.49 && r.out_m + half < 5.51, "a row {} m out stands where the street's lamps do", r.out_m);
