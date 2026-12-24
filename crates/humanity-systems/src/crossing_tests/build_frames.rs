@@ -57,7 +57,7 @@ fn frames_of_the_shipped_ship() {
     // nobody holds (nobody claims one), so nobody builds in one yet.
     let homes = plots.iter().take_while(|id| humanity_ship::home_cells::PlotKey::of(id).is_some()).count();
     assert!(homes >= 112, "{homes} homes");
-    assert_eq!((plots[0], plots[1]), ("r0-32-0", "r0-35-1"), "the homesteads, home 1 and then from the ring's middle out: {plots:?}");
+    assert_eq!((plots[0], plots[1]), ("r0-32-0", "r0-33-0"), "the homesteads, home 1 and then from the ring's middle out: {plots:?}");
     assert_eq!(plots[homes..], ["commons-r0-47-0", "commons-r0-58-0", "park-r0-13-1", "park-r0-24-1", "park-r0-35-1"], "then the commons and the parks");
     assert_eq!(ids[0], "zone:commons", "the Commons first, where a guest arrives");
     for zone in ["zone:town-centre", "zone:commons-2", "zone:spine"] {

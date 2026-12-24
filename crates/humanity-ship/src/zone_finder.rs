@@ -183,7 +183,7 @@ mod tests {
     #[test]
     fn the_index_answers_as_the_list_does() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-35-1")).expect("the shipped ship assembles");
+        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-33-1")).expect("the shipped ship assembles");
         let rooms = crate::room_types::RoomTypeRegistry::load(&data).room_bounds(&ship.meshes_in_two(None).own.room_info);
         let index = ZoneIndex::of(&ship).with_rooms(&rooms);
         let (made, list) = (index.on(&ship), Zones::from(&ship));

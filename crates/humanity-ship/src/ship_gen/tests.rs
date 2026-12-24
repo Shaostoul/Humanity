@@ -561,7 +561,7 @@ fn ship_gen_the_steel_ship_ends_in_one_disc() {
     assert!((a0 - dry.rings[1].x1 - 30.0).abs() < 1e-9 && (a1 - dry.extent().1).abs() < 1e-9, "the disc's frame ends the ship, 30 m past the last ring");
     assert_eq!(dry.figures.length_without_head_m.round(), 5455.0, "the glass front's bow, the rings, the 30 m gap and the frame");
     assert_eq!(dry.figures.mass.discs_water_t, 0.0);
-    assert_eq!((dry.figures.mass.discs_frame_t / 1e6).round(), 26.0, "the frame: {} t", dry.figures.mass.discs_frame_t);
+    assert_eq!((dry.figures.mass.discs_frame_t / 1e6).round(), 27.0, "the frame: {} t", dry.figures.mass.discs_frame_t);
     let m = &dry.figures.mass;
     let all = m.hull_t + m.shield_t + m.floor_and_soil_t + m.air_t + m.roof_t + m.discs_water_t + m.discs_frame_t + m.spine_t;
     assert!((all / 1e6 - 906.0).abs() < 4.0, "the ship: {all} t");
@@ -937,11 +937,11 @@ fn ship_gen_the_belt_is_grass_and_moves_no_other_cell() {
     assert!(err.as_ref().is_err_and(|e| e.contains("keeps 'barn'")), "{err:?}");
 }
 
-/// THE TRAMS AND THEIR STAIRS (home-grid.md 12.6, 2026-12-22). On the steel ship: 21 lines, one
-/// under every third cross path, each stopping under ten row pairs, and over every stop a public
+/// THE TRAMS AND THEIR STAIRS (home-grid.md 12.6, 2026-12-22). On the steel ship: 16 lines, one
+/// under every fourth cross path, each stopping under ten row pairs, and over every stop a public
 /// stair, in the last plots before the line's path. Every other kind's cells stand where the even
 /// spread puts them, and every kind numbers what it did. Where a stair leaves for a stop there is a home,
-/// or grass if it stood in the herds' rows (row 70, column 137).
+/// or grass if it stood in the herds' rows.
 #[test]
 fn ship_gen_a_public_stair_stands_over_every_tram_stop() {
     let d = data();
@@ -952,15 +952,15 @@ fn ship_gen_a_public_stair_stands_over_every_tram_stop() {
     assert_eq!((g.blocks, g.tram_lines(&d.rules), g.mid_pair()), (64, 16, 17));
     let line = p.parts.iter().find(|q| q.role == "tram_lines").expect("the tram's lines are a part");
     let Shape::BarsAround { count, width_m, .. } = line.shape else { panic!("the lines are bars round") };
-    assert_eq!((count, width_m), (21, 5.9));
+    assert_eq!((count, width_m), (16, 5.9));
     assert!(width_m < g.path_around_m, "a line fits under its cross path, {} m wide", g.path_around_m);
     let stops = g.stop_cells(&d.rules);
     let pairs: std::collections::BTreeSet<u64> = stops.iter().map(|&(row, _)| row / 2).collect();
     assert_eq!(pairs.into_iter().collect::<Vec<_>>(), [1, 5, 9, 13, 17, 18, 22, 26, 30, 34], "pairs 0 and +1 and every fourth outward");
-    assert_eq!(stops.iter().collect::<std::collections::HashSet<_>>().len(), 210, "a cell of its own for each stop");
+    assert_eq!(stops.iter().collect::<std::collections::HashSet<_>>().len(), 160, "a cell of its own for each stop");
     for &(row, col) in &stops {
         assert_eq!(g.cell_kind(&d.rules, row, col), CellKind::Shared(stair), "a stair over the stop at row {row}, column {col}");
-        assert_eq!((col / 4 + 1) % 3, 0, "column {col} is in the block before a line's path");
+        assert_eq!((col / 4 + 1) % 4, 0, "column {col} is in the block before a line's path");
         assert!(col % 4 >= 2, "column {col} is one of the two plots nearest the path");
     }
     // Without the stops: the even spread.
@@ -980,7 +980,7 @@ fn ship_gen_a_public_stair_stands_over_every_tram_stop() {
     }
     assert_eq!(now, before, "each kind numbers what it did");
     assert_eq!(now.iter().sum::<u64>(), g.shared);
-    assert!(now[stair] > 210, "a few stairs stay spread: {}", now[stair]);
+    assert!(now[stair] > 160, "a few stairs stay spread: {}", now[stair]);
 }
 
 /// THE UNDERSIDE'S WAYS FIT TOGETHER (home-grid.md 12.5 to 12.9, 2026-12-22). On each ring of the

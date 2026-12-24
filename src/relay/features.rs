@@ -2995,7 +2995,7 @@ mod tests {
     }
 
     /// GAME MESSAGES GO ONLY TO THE PLAYERS WHO HAVE THE MOVER IN VIEW, never to a socket that
-    /// is only chatting: with a 50 m view, the players at the two front doors (99 m apart) are
+    /// is only chatting: with a 10 m view, the players at the two front doors (16 m apart, back to back) are
     /// sent nothing of each other's steps, and the chatting socket nothing at all; once the view
     /// is the shipped 250 m, the next step brings the mover into the other's view (sent whole,
     /// `game_in_view`) and its moves follow, while the chatting socket still gets none.
@@ -3007,7 +3007,7 @@ mod tests {
     async fn game_moves_go_only_to_the_players_who_have_them_in_view() {
         let path = plots_db("in_view");
         let (state, port, server) = relay_on(&path).await;
-        state.game_world.write().await.rules.delivery = humanity_ship::moves::DeliveryRules { in_view_m: 50.0, out_of_view_m: 60.0 };
+        state.game_world.write().await.rules.delivery = humanity_ship::moves::DeliveryRules { in_view_m: 10.0, out_of_view_m: 12.0 };
         let (mut a, _) = bind_socket(&state, port, [103u8; 32], Some("ViewA"), 1).await;
         let (mut b, b_key) = bind_socket(&state, port, [104u8; 32], Some("ViewB"), 1).await;
         let (mut chat, _) = bind_socket(&state, port, [105u8; 32], Some("OnlyChat"), 1).await;
@@ -3016,7 +3016,7 @@ mod tests {
         let door_b = relay_position(&state, &b_key).await;
         step_applied(&mut b, [door_b[0], door_b[1], door_b[2] + 0.5], 0).await;
         let to_a: Vec<Value> = game_messages_for(&mut a, 600).await.into_iter().filter(|g| g["type"] == "game_position_update").collect();
-        assert!(to_a.is_empty(), "a player 99 m away, out of view, was sent the step: {to_a:?}");
+        assert!(to_a.is_empty(), "a player 16 m away, out of view, was sent the step: {to_a:?}");
         let to_chat: Vec<Value> = game_messages_for(&mut chat, 300).await.into_iter().filter(|g| g["type"] == "game_position_update" || g["type"] == "game_npc_update").collect();
         assert!(to_chat.is_empty(), "a socket that is only chatting was sent game moves: {to_chat:?}");
 
