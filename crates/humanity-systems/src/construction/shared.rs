@@ -403,8 +403,8 @@ pub mod msg {
     pub const UNBUILT: &str = "game_unbuilt";
     /// Relay to one game: every piece in a frame (in parts).
     pub const PIECES: &str = "game_pieces";
-    /// Relay to one game: a frame left your view; forget its pieces.
-    pub const FRAME_OUT_OF_VIEW: &str = "game_frame_out_of_view";
+    /// Relay to one game: which frames came into your view with nothing built in them, and which left it.
+    pub const VIEW: &str = "game_view";
     /// Relay to one game: your request was refused, and why.
     pub const BUILD_REFUSED: &str = "game_build_refused";
     /// Relay to one game, every [`super::CHECK_INTERVAL_S`] seconds: the frames in its view with
@@ -516,7 +516,7 @@ pub enum ToRelay {
     },
     /// Send this frame's pieces again: after a gap in its `seq`, a check that disagrees, a part
     /// that never came, or to settle a build or take-down whose answer was lost. Any frame, in
-    /// view or not (one out of view comes followed by `game_frame_out_of_view`).
+    /// view or not (one out of view comes followed by a `game_view` that says so).
     #[serde(rename = "game_pieces_request")]
     PiecesRequest { frame: String },
     /// Does this household permit of mine work now (ship homes 5b)? Asked after each welcome and
@@ -555,15 +555,19 @@ pub enum FromRelay {
         req_id: Option<u32>,
     },
     /// Every piece in `frame` as of `seq`, to one player: when the frame comes into view, on a
-    /// join, or asked for. At most [`PIECES_PER_PART`] per message, parts numbered from 1; an
-    /// empty frame is one part with no pieces. Asked for a frame out of the player's view, it
-    /// comes all the same, followed by `game_frame_out_of_view`: so a game can settle a build or
-    /// a take-down whose answer it lost wherever it stands, and then forgets the frame.
+    /// join (one with nothing in it is only named, [`FromRelay::View`]), or asked for. At most [`PIECES_PER_PART`]
+    /// per message, parts numbered from 1; an empty frame asked for is one part with no pieces. Asked for a frame out of
+    /// the player's view, it comes all the same, followed by a [`FromRelay::View`] that says it is gone: so a game can
+    /// settle a build or a take-down whose answer it lost wherever it stands, and then forgets the frame.
     #[serde(rename = "game_pieces")]
     Pieces { frame: String, seq: u64, server_time: f64, part: u32, parts: u32, pieces: Vec<Piece> },
-    /// `frame` left this player's view: forget its pieces until it comes back.
-    #[serde(rename = "game_frame_out_of_view")]
-    FrameOutOfView { frame: String },
+    /// This player's view changed: the frames that came into it with nothing built in them, each with its `seq`
+    /// (one with pieces comes as its list, [`FromRelay::Pieces`], after this), and those that left it (forget their
+    /// pieces until they come back). One message, however many they are: with homes standing all round the ring over a
+    /// hundred frames are in view, and until 2026-12-24 each was a message, more in one step than the relay's send queue
+    /// holds for everybody.
+    #[serde(rename = "game_view")]
+    View { empty: std::collections::BTreeMap<String, u64>, gone: Vec<String> },
     /// Every [`CHECK_INTERVAL_S`] seconds, to each player in the shared world (review of increment
     /// 5, findings 1 and 5): each frame in their view with its `seq`, and what they may do now.
     /// The relay can skip messages for a socket that fell behind and keep it open (relay.rs
@@ -1293,7 +1297,7 @@ mod tests {
                 msg::PIECES,
                 vec!["type", "frame", "seq", "server_time", "part", "parts", "pieces"],
             ),
-            (r#"{"type":"game_frame_out_of_view","frame":"plot:r0-28-0"}"#.into(), msg::FRAME_OUT_OF_VIEW, vec!["type", "frame"]),
+            (r#"{"type":"game_view","empty":{"plot:r0-32-0":0},"gone":["plot:r0-28-0"]}"#.into(), msg::VIEW, vec!["type", "empty", "gone"]),
             (
                 r#"{"type":"game_build_refused","req_id":7,"action":"build","reason":"not_allowed","why":"not_your_plot","message":"Wood Wall not built: ..."}"#.into(),
                 msg::BUILD_REFUSED,

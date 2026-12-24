@@ -730,14 +730,21 @@ mod tests {
             // This plot's own hole: the whole of its 34 m side, open to the street since 2026-12-22
             // (`ship_structure::OpenGround`; the 2 m of its front walk's door until then). A home's
             // is in its street's aft wall (edge 1, winding +z along x = width), or turned half round in the fore
-            // one (edge 3, winding -z along x = 0); a park's in Main Street's near wall (edge 0, winding +x
-            // along z = 0).
+            // one (edge 3, winding -z along x = 0); a park's or a commons' in Main Street's near wall (edge 0, winding +x
+            // along z = 0), going on over the verge to a street that ends beside it.
             let mine: Vec<ShellCut> = view.zone_cuts.iter().filter(|(z, _, ni)| *z == street && view.neighbours[*ni].plot.id == p.id).map(|(_, c, _)| *c).collect();
             assert_eq!(mine.len(), 1, "{}'s corridor opens one hole in its street: {mine:?}", p.id);
             let c = mine[0];
             let o = ship.zones[street].origin;
             let (edge, at, width) = if crate::ring_plots::shared_cell_plot(&p.id).is_some() {
-                (0, p.origin.0 - o.0, 34.0)
+                use crate::ring_plots::{STREET_PURPOSE, VERGE_M};
+                let near = |a: f32, b: f32| (a - b).abs() < 1e-3;
+                let verge = |x: f32| {
+                    let edge = |z: &crate::ship_structure::ShipZone| near(z.origin.0, x) || near(z.origin.0 + z.body.width, x);
+                    if ship.zones.iter().any(|z| z.purpose == STREET_PURPOSE && near(z.origin.2, p.origin.2) && edge(z)) { VERGE_M } else { 0.0 }
+                };
+                let (fore, aft) = (verge(p.origin.0 - VERGE_M), verge(p.origin.0 + 34.0 + VERGE_M));
+                (0, p.origin.0 - fore - o.0, 34.0 + fore + aft)
             } else if p.half_turn() {
                 // Beside a cross path its street runs on over the verge to it, and so does the open ground.
                 let verge = o.2 + ship.zones[street].body.depth - (p.origin.2 + p.size.2);

@@ -4128,7 +4128,9 @@ mod tests {
         let w = welcome_after_join_with(&mut b, "PlotWildDoor", serde_json::json!({ "home_spawn": [1000.0, -5.0] })).await;
         let id = welcome_plot(&w).expect("a plot");
         let p = ship.plots.iter().find(|p| p.id == id).unwrap();
-        let want = [p.origin.0 + p.size.0, p.origin.1 + 1.7, p.origin.2];
+        // The edge of the home's own file: a home on an odd row stands turned half round (`Plot::home_to_ship`).
+        assert!(p.half_turn(), "the second plot handed out is across the street: {id}");
+        let want = p.home_to_ship(glam::Vec3::new(p.size.0, 1.7, 0.0)).to_array();
         let at = relay_position(&state, &b_key).await;
         assert!(dist(at, want) < 1e-3, "a door at (1000, -5) on {id} spawned at {at:?}, not on the plot's edge {want:?}");
 
@@ -4445,7 +4447,7 @@ mod tests {
     // relay's 200 ms limit never decides a result by how fast this machine is.
 
     /// The messages a game is sent about building in the shared world (shared.rs `msg`).
-    const SHARED_BUILD_TYPES: [&str; 5] = ["game_built", "game_unbuilt", "game_pieces", "game_frame_out_of_view", "game_build_refused"];
+    const SHARED_BUILD_TYPES: [&str; 5] = ["game_built", "game_unbuilt", "game_pieces", "game_view", "game_build_refused"];
 
     /// The relay's rate limit reads `clock` from now on.
     fn limit_clock(state: &std::sync::Arc<crate::relay::relay::RelayState>) -> std::sync::Arc<humanity_core::test_clock::ManualClock> {
@@ -4519,12 +4521,16 @@ mod tests {
             .unwrap_or_else(|| panic!("no answer to request {req_id}"))
     }
 
-    /// The next whole list of `frame` a socket is sent (`game_pieces`, every part), other messages
-    /// passed over: its `seq`, its pieces in the order sent, and each part's (part, parts). Ends
+    /// The next whole list of `frame` a socket is sent (`game_pieces`, every part, or a `game_view` that
+    /// names it as empty, one part with nothing in it), other messages passed over: its `seq`, its pieces in the order sent, and each part's (part, parts). Ends
     /// at the part numbered as the last, or when nothing more comes for 10 s.
     async fn whole_list(sock: &mut TestSocket, frame: &str) -> (u64, Vec<Value>, Vec<(u64, u64)>) {
         let (mut seq, mut pieces, mut parts) = (0, Vec::new(), Vec::new());
-        while let Some(g) = next_frame_with(sock, |v| game_payload(v).filter(|g| g["type"] == "game_pieces" && g["frame"] == frame)).await {
+        let of_it = |g: &Value| (g["type"] == "game_pieces" && g["frame"] == frame) || (g["type"] == "game_view" && g["empty"].get(frame).is_some());
+        while let Some(g) = next_frame_with(sock, |v| game_payload(v).filter(of_it)).await {
+            if g["type"] == "game_view" {
+                return (g["empty"][frame].as_u64().unwrap_or(u64::MAX), Vec::new(), vec![(1, 1)]);
+            }
             seq = g["seq"].as_u64().unwrap_or(u64::MAX);
             pieces.extend(g["pieces"].as_array().cloned().unwrap_or_default());
             let (part, of) = (g["part"].as_u64().unwrap_or(0), g["parts"].as_u64().unwrap_or(0));
@@ -4539,6 +4545,18 @@ mod tests {
     /// The pieces' numbers in a list.
     fn ids_of(pieces: &[Value]) -> Vec<u64> {
         pieces.iter().map(|p| p["piece_id"].as_u64().unwrap_or(0)).collect()
+    }
+
+    /// The frames `messages` bring into view: those with a list and those named as empty.
+    fn frames_come(messages: &[Value]) -> std::collections::BTreeSet<String> {
+        let lists = messages.iter().filter(|g| g["type"] == "game_pieces").filter_map(|g| g["frame"].as_str());
+        let empty = messages.iter().filter(|g| g["type"] == "game_view").filter_map(|g| g["empty"].as_object()).flat_map(|m| m.keys().map(String::as_str));
+        lists.chain(empty).map(String::from).collect()
+    }
+
+    /// The frames `messages` say have left the view.
+    fn frames_gone(messages: &[Value]) -> std::collections::BTreeSet<String> {
+        messages.iter().filter(|g| g["type"] == "game_view").filter_map(|g| g["gone"].as_array()).flatten().filter_map(|f| f.as_str().map(String::from)).collect()
     }
 
     /// The building messages a socket is sent in the next `ms` milliseconds.
@@ -5154,7 +5172,10 @@ mod tests {
     /// at the door, r0-18-0 1 km up First Street. The generated ship's (ring_plots.rs) are worked out
     /// from the ship as it stands.
     ///
-    /// Seen red 2026-10-05 with every frame sent on a join: "the frames in view at p1's door /
+    /// Seen red 2026-12-24 with twelve columns of homes open and a message a frame (GitHub run 51535681473): "r0-18-0 came into
+    /// view, with its piece / left: [] / right: [2]", over a hundred came and as many went in one step, more than the relay's send
+    /// queue holds. And
+    /// 2026-10-05 with every frame sent on a join: "the frames in view at p1's door /
     /// left: {\"plot:r0-32-0\", \"plot:r0-20-0\", \"plot:r0-48-0\", \"plot:r0-18-0\", ...".
     #[tokio::test]
     async fn a_join_gets_the_plots_in_view_and_not_the_far_ones() {
@@ -5165,14 +5186,13 @@ mod tests {
         let (mut j, j_key, plot) = joiner(&state, port, 58, "ViewJoiner").await;
         assert_eq!(plot.as_deref(), Some("r0-32-0"));
         let lists = shared_build_messages_for(&mut j, 800).await;
-        let frames: std::collections::BTreeSet<&str> = lists.iter().filter(|g| g["type"] == "game_pieces").filter_map(|g| g["frame"].as_str()).collect();
         let in_view = frames_within(where_stands(&state, &j_key).await, 250.0);
         for must in ["plot:r0-32-0", "plot:r0-30-0", "plot:r0-38-0", "zone:commons"] {
             assert!(in_view.contains(must), "{must} is within 250 m of r0-32-0's door: {in_view:?}");
         }
         assert!(!in_view.contains("plot:r0-18-0"), "r0-18-0 is far from r0-32-0's door: {in_view:?}");
-        let want: std::collections::BTreeSet<&str> = in_view.iter().map(String::as_str).collect();
-        assert_eq!(frames, want, "the frames in view at r0-32-0's door");
+        assert_eq!(frames_come(&lists), in_view, "the frames in view at r0-32-0's door");
+        assert_eq!(lists.len(), 2, "one message names every empty one, and one has the pieces on r0-30-0: {} for {} frames", lists.len(), in_view.len());
         let p2 = lists.iter().find(|g| g["frame"] == "plot:r0-30-0").unwrap();
         assert_eq!(ids_of(p2["pieces"].as_array().unwrap()), vec![on_p2], "r0-30-0's list has its piece");
 
@@ -5182,20 +5202,20 @@ mod tests {
         // Half a metre out of its view, and one step into it.
         stand_at(&state, &j_key, [there[0] - 1.5, 1.7, -0.5]).await;
         step_applied(&mut j, there, 0).await;
-        let (_, pieces, _) = whole_list(&mut j, "plot:r0-18-0").await;
-        assert_eq!(ids_of(&pieces), vec![on_p12], "r0-18-0 came into view, with its piece");
-        let gone = shared_build_messages_for(&mut j, 600).await;
-        let gone: std::collections::BTreeSet<&str> = gone.iter().filter(|g| g["type"] == "game_frame_out_of_view").filter_map(|g| g["frame"].as_str()).collect();
+        let news = shared_build_messages_for(&mut j, 1000).await;
+        let p12 = news.iter().find(|g| g["frame"] == "plot:r0-18-0").expect("r0-18-0 came into view");
+        assert_eq!(ids_of(p12["pieces"].as_array().unwrap()), vec![on_p12], "with its piece");
         let still = frames_within(there, 300.0);
-        let want: std::collections::BTreeSet<&str> = in_view.iter().filter(|f| !still.contains(*f)).map(String::as_str).collect();
+        let want: std::collections::BTreeSet<String> = in_view.iter().filter(|f| !still.contains(*f)).cloned().collect();
         assert!(!want.is_empty(), "some frame at the door is past 300 m from here");
-        assert_eq!(gone, want, "the far end of the row behind is out of view");
+        assert_eq!(frames_gone(&news), want, "the far end of the row behind is out of view");
+        assert_eq!(news.len(), 2, "a walk along the ring brings one message and the one list with pieces: {}", news.len());
 
         // Back to 301 m from r0-18-0's floor.
         stand_at(&state, &j_key, [p12_x - 299.0, 1.7, -0.5]).await;
         step_applied(&mut j, [p12_x - 301.0, 1.7, -0.5], 0).await;
-        let out = next_frame_with(&mut j, |v| game_payload(v).filter(|g| g["type"] == "game_frame_out_of_view" && g["frame"] == "plot:r0-18-0")).await;
-        assert!(out.is_some(), "r0-18-0 left the view at 301 m");
+        let news = shared_build_messages_for(&mut j, 1000).await;
+        assert!(frames_gone(&news).contains("plot:r0-18-0"), "r0-18-0 left the view at 301 m: {news:?}");
 
         j.close(None).await.ok();
         server.abort();
@@ -5341,9 +5361,9 @@ mod tests {
     /// it lost by that frame's list, wherever the player stands: after a Respawn they stand at
     /// their door, and a piece they built in the Commons (with the rank) or the far end of their
     /// own plot can be out of view. Before the fix the relay answered such an ask with
-    /// `game_frame_out_of_view` alone, so the build could never be settled. A piece stands on r0-18-0,
+    /// the word that it is out of view alone, so the build could never be settled. A piece stands on r0-18-0,
     /// 1 km from r0-32-0's door, where the player joins: asked for r0-18-0's list, they are sent it, with
-    /// the piece, and then `game_frame_out_of_view` for r0-18-0, so their game holds nothing of it
+    /// the piece, and then a `game_view` that says r0-18-0 is gone, so their game holds nothing of it
     /// afterwards; asked for a frame in view, they are sent its list alone.
     ///
     /// Seen red 2026-10-05 on inc5-integration (d6c327c62): "p12's list never came: [(\"game_frame_out_of_view\",
@@ -5360,7 +5380,8 @@ mod tests {
         send_json(&mut j, serde_json::json!({ "type": "game_pieces_request", "frame": "plot:r0-18-0" })).await;
         let got = shared_build_messages_for(&mut j, 800).await;
         let kinds: Vec<(&str, &str)> = got.iter().map(|g| (g["type"].as_str().unwrap_or(""), g["frame"].as_str().unwrap_or(""))).collect();
-        assert_eq!(kinds, vec![("game_pieces", "plot:r0-18-0"), ("game_frame_out_of_view", "plot:r0-18-0")], "r0-18-0's list never came: {kinds:?}");
+        assert_eq!(kinds, vec![("game_pieces", "plot:r0-18-0"), ("game_view", "")], "r0-18-0's list never came: {kinds:?}");
+        assert_eq!((frames_gone(&got[1..]), frames_come(&got[1..]).len()), (["plot:r0-18-0".to_string()].into(), 0), "and it is out of view");
         assert_eq!(ids_of(got[0]["pieces"].as_array().unwrap()), vec![on_p12], "with its piece");
         clock.advance(std::time::Duration::from_millis(1100));
         send_json(&mut j, serde_json::json!({ "type": "game_pieces_request", "frame": "plot:r0-32-0" })).await;

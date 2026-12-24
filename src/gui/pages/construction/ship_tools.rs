@@ -568,7 +568,7 @@ pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: 
                 .color(theme.text_muted()),
             );
             // The ring has thousands: a few at a time, the nearest yours, or the ones whose name you type.
-            let typed = ui.id().with("ship_plots_find");
+            let typed = ui.scope_id().with("ship_plots_find");
             let mut find: String = ui.data_mut(|d| d.get_temp(typed)).unwrap_or_default();
             if ui.add(egui::TextEdit::singleline(&mut find).hint_text(t("construction.ship_tools.plots_find")).desired_width(160.0)).hint("construction.ship_tools.plots_find_hint").changed() {
                 ui.data_mut(|d| d.insert_temp(typed, find.clone()));

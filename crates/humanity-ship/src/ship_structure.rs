@@ -91,6 +91,9 @@ const CORRIDOR_MIN_RUN: f32 = 0.25;
 /// The longest front walk whose sides can be open ground (`OpenGround`), metres: the verge between a
 /// street and a plot is 1 m; a longer run crosses something that is not theirs.
 const OPEN_GROUND_MAX_M: f32 = 2.0;
+/// How far from half way round a ring a zone may end and still lie on the line where its numbers start again, metres: that line is a
+/// plate's edge, and no plate is longer (`Floor::nearest_z`).
+const LINE_REACH_M: f32 = 60.0;
 /// Minimum corridor width (metres): narrower than this is not walkable (player radius 0.3).
 const CORRIDOR_MIN_WIDTH: f32 = 0.5;
 /// Minimum door-mouth height (metres): lower than this reads as a crawl vent, not a doorway.
@@ -1691,6 +1694,11 @@ impl ShipStructure {
         ends.map(|edge| ShellCut { edge, at: 0.0, width, base: 0.0, height: b.height }).to_vec()
     }
 
+    /// How far it is right round the ring's floor, metres; None on a ship with no such floor.
+    pub fn round_m(&self) -> Option<f32> {
+        self.floor.map(|f| f.round_m() as f32)
+    }
+
     /// `open_span_cuts` with the zone on the far side of each cut (its index), for what lists the
     /// ship's ways through (crates/humanity-ship/src/door_points.rs).
     pub fn open_span_joins(&self, zi: usize) -> Vec<(usize, ShellCut)> {
@@ -1706,12 +1714,20 @@ impl ShipStructure {
         }
         let (o, w, d) = (z.origin, z.body.width, z.body.depth);
         let mut out = Vec::new();
-        for zj in at.near([o.0, o.2, o.0 + w, o.2 + d]) {
+        // Half way round a ring its numbers start again (`Floor::nearest_z`), at a plate's edge no more than one plate from there: a
+        // zone beside that line touches those on its other side too, whose z is the whole way round less.
+        let round = self.round_m().filter(|r| (o.2 + d).max(-o.2) > r / 2.0 - LINE_REACH_M);
+        let beside: Vec<(usize, f32)> = [Some(0.0), round.map(|r| r.copysign(o.2))]
+            .into_iter()
+            .flatten()
+            .flat_map(|less| at.near([o.0, o.2 - less, o.0 + w, o.2 + d - less]).into_iter().map(move |zj| (zj, less)))
+            .collect();
+        for (zj, less) in beside {
             let other = &self.zones[zj];
             if zj == zi || other.body.open_shell.is_empty() || self.is_away_home(zj) || (other.origin.1 - o.1).abs() > crate::wall_collision::STEP_UP_M + E {
                 continue;
             }
-            let (oo, ow, od) = (other.origin, other.body.width, other.body.depth);
+            let (oo, ow, od) = ((other.origin.0, other.origin.1, other.origin.2 + less), other.body.width, other.body.depth);
             // Most zones are nowhere near this one, whatever plane their edges lie in.
             if oo.0 > o.0 + w + E || oo.0 + ow < o.0 - E || oo.2 > o.2 + d + E || oo.2 + od < o.2 - E {
                 continue;
@@ -2487,7 +2503,9 @@ impl ShipStructure {
 
     /// The home's second front walk, last in the list: on an odd row before Main Street or another cross path the garden's end is
     /// on that path (half_turn.rs), a verge away, and it is walked onto from there as from its own (`OpenGround`). None where that end
-    /// is a fence, or touches the paving (the even rows past it, `open_span_joins`), or is nowhere near.
+    /// is not open its whole width (the far end of the home is a fence and the warm glass's own wall: until 2026-12-24 that glass, on a
+    /// line the design leaves open, was taken for a way in from Main Street), or touches the paving (the even rows past it,
+    /// `open_span_joins`), or is nowhere near.
     fn main_street_walk(&self) -> Option<ShipCorridor> {
         let home = self.zones.iter().find(|z| z.id == HOME_ZONE_ID)?;
         // The path beside it: no more than a verge past one end of the home.
@@ -2506,7 +2524,8 @@ impl ShipStructure {
             glass_top: false,
         };
         let g = tube_between(EndBox::of_zone(home), EndBox::of_zone(spine), &walk, 0, 0).ok().filter(|g| g.axis == CorridorAxis::Z)?;
-        self.open_ground(&self.into(), &g, (&home.body, home.origin), (&spine.body, spine.origin)).map(|_| walk)
+        let ground = self.open_ground(&self.into(), &g, (&home.body, home.origin), (&spine.body, spine.origin))?;
+        (ground.hi - ground.lo > home.body.width - OVERLAP_EPS).then_some(walk)
     }
 
     /// Move plot `id` to `origin` (the Dev Plots panel). Its door moves with it: the door point is
@@ -3652,7 +3671,7 @@ mod tests {
         if before.segments.len() != after.segments.len() {
             out.push(format!("segment count changed: {} -> {}", before.segments.len(), after.segments.len()));
         }
-        let segs_off = before
+        let segs_off: Vec<_> = before
             .segments
             .iter()
             .zip(&after.segments)
@@ -3662,9 +3681,9 @@ mod tests {
                     || (b.0 + dx - b2.0).abs() > 1e-3
                     || (b.1 + dz - b2.1).abs() > 1e-3
             })
-            .count();
-        if segs_off > 0 {
-            out.push(format!("{segs_off} of {} collision segments did not move with the plot", before.segments.len()));
+            .collect();
+        if !segs_off.is_empty() {
+            out.push(format!("{} of {} collision segments did not move with the plot (first, before and after: {:?})", segs_off.len(), before.segments.len(), &segs_off[..segs_off.len().min(3)]));
         }
         let machines_off: Vec<&str> = before
             .machines
@@ -3696,6 +3715,10 @@ mod tests {
     /// docs/design/ship-homes-and-logistics.md section 7). Two moves, on the ring (2026-12-18): the
     /// next plot along the axis, r0-30-0, and the one at the glass end, r0-0-0, each a cell of its own pair with its own
     /// street.
+    ///
+    /// Seen red 2026-12-24 at r0-32-251, whose far end is a verge from Main Street, with that end taken for an open garden's:
+    /// "1 of 56 collision segments did not move with the plot (first, before and after: [(((34.0, 55.0), (0.0, 55.0)), ((13.0, -8.0),
+    /// (0.0, -8.0)))])".
     ///
     /// SEEN RED FIRST, on the code and data from before the split, with "move the plot" meaning
     /// the home zone's origin plus its corridor's lat moved by (0, 0, 10):

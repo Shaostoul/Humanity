@@ -128,7 +128,7 @@ impl GameWorld {
             .entities
             .iter()
             .filter(|(id, e)| **id != moved && (e.entity_type == "player" || is_crew(e)))
-            .map(|(id, e)| (*id, humanity_ship::moves::apart(at, Vec3::from(e.position), self.round_m).length(), e.entity_type == "player"))
+            .map(|(id, e)| (*id, humanity_core::round_the_ring::apart(at, Vec3::from(e.position), self.round_m).length(), e.entity_type == "player"))
             .collect();
         let mut out = Vec::new();
         for (other, d, other_player) in others {

@@ -252,7 +252,7 @@ impl GameWorld {
     pub fn rooms_told(&self, at: [f32; 3]) -> Vec<&ShipRoom> {
         let m = self.rules.delivery.in_view_m;
         let near: std::collections::HashSet<usize> =
-            humanity_ship::moves::counted_both_ways(at.into(), m, self.round_m).flat_map(|p| self.room_finder.near.around([p.x - m, p.z - m, p.x + m, p.z + m])).collect();
+            humanity_core::round_the_ring::counted_both_ways(at.into(), m, self.round_m).flat_map(|p| self.room_finder.near.around([p.x - m, p.z - m, p.x + m, p.z + m])).collect();
         self.rooms.iter().enumerate().filter(|(i, r)| r.room_type != STREET_PURPOSE || near.contains(i)).map(|(_, r)| r).collect()
     }
 

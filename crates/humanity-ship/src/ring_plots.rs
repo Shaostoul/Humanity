@@ -276,7 +276,8 @@ pub fn web_ship(data_dir: &Path) -> Result<(ShipStructure, bool), String> {
     Ok((world_ship_of(data_dir, &homes)?.assemble(design, "r0-32-0")?, partly))
 }
 
-fn world_ship_of(data_dir: &Path, homes: &Homes) -> Result<ShipStructure, String> {
+/// `world_ship` with these homes open.
+pub(crate) fn world_ship_of(data_dir: &Path, homes: &Homes) -> Result<ShipStructure, String> {
     let drums = Drums::load(data_dir)?;
     let data = GenData::load(data_dir)?;
     let order = &data
@@ -403,16 +404,21 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
     // The spine's width, and where the last column round starts, across the spine from column 0.
     let width = -floor.plate(0).z[0] as f32;
     let z_across = -width - around;
-    // The street of the round path on a pair's fore side from column 0's start, `len` round.
-    let street = |pair: u64, len: f32| -> Result<ShipZone, String> {
+    // Whether a round path runs past a shared place's aft side, in column 0.
+    let placed: std::collections::BTreeSet<u64> = used.iter().copied().collect();
+    let past_place = |path_no: u64| path_no.checked_sub(1).is_some_and(|p| placed.contains(&p));
+    // The street of the round path on a pair's fore side from column 0's start, `len` round: a verge between it and the gardens on
+    // each side, but none where a shared place stands before it, whose open side it reaches.
+    let street = |pair: u64, after_a_place: bool, len: f32| -> Result<ShipZone, String> {
+        let fore = if after_a_place { 0.0 } else { VERGE_M };
         Ok(ShipZone {
             id: format!("street-{pair}"),
             // The words a person reads are the key `ship_zones.street_n` (`room_types::zone_words`);
             // this is the server's and the build editor's.
             label: format!("Street {}", pair + 1),
             purpose: STREET_PURPOSE.to_string(),
-            origin: (row_x(pair) - path + VERGE_M, 0.0, 0.0),
-            body: open_body(path - 2.0 * VERGE_M, len, WAY_HEIGHT_M)?,
+            origin: (row_x(pair) - path + fore, 0.0, 0.0),
+            body: open_body(path - fore - VERGE_M, len, WAY_HEIGHT_M)?,
         })
     };
 
@@ -434,7 +440,7 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
         }
         let mut zone = place.zone.clone();
         zone.origin = (row_x(pair), 0.0, 0.0);
-        let st = street(pair, around)?;
+        let st = street(pair, past_place(pair), around)?;
         corridors.push(ShipCorridor {
             from_zone: st.id.clone(),
             to_zone: zone.id.clone(),
@@ -451,21 +457,21 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
         zones.push(zone);
     }
 
+    // A street's stretch along a column: the first part from the spine, the second on the spine's other side, and the rest counted
+    // on round the ring from there.
+    let stretch_id = |path_no: u64, col: u64| match col {
+        0 => format!("street-{path_no}"),
+        c => format!("street-{path_no}-part-{}", if c == last { 2 } else { c + 2 }),
+    };
+    let mut paths = std::collections::BTreeSet::new();
     for cell in &cells {
         let pair = cell.row / 2;
         // Turned half round, its door is on its aft side, to the next pair's street.
         let odd = cell.row % 2 == 1;
         let door_z = if odd { around - door.1 } else { door.1 };
-        // Its street past it: the first part from the spine, the second on the spine's other side, which runs
-        // on over the spine's verge to its paving, and the rest counted on round the ring from there.
-        let plate = floor.plate_of(cell.col);
-        let z = floor.plate(plate).z[0] as f32;
-        crossed.extend([plate - 1, plate + 1].into_iter().filter(|&n| floor.cross_path(n).is_some()).map(|n| floor.nearest(n)));
+        let z = floor.plate(floor.plate_of(cell.col)).z[0] as f32;
         let path_no = pair + u64::from(odd);
-        let id = match cell.col {
-            0 => format!("street-{path_no}"),
-            c => format!("street-{path_no}-part-{}", if c == last { 2 } else { c + 2 }),
-        };
+        paths.insert(path_no);
         plots.push(Plot {
             id: cell.to_string(),
             parent: None,
@@ -473,7 +479,7 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
             origin: (x_of(cell.row), 0.0, z),
             size: (along, PLOT_HEIGHT_M, around),
             door: PlotDoor {
-                zone: id.clone(),
+                zone: stretch_id(path_no, cell.col),
                 lat: z + door_z,
                 width: crate::ship_structure::default_corridor_width(),
                 door_width: crate::ship_structure::default_corridor_door_width(),
@@ -483,16 +489,24 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
             },
             neighbourhood: String::new(),
         });
-        // One street has homes on both its sides.
-        if streets.insert(id.clone()) {
-            // One that ends at a cross path runs on over that path's verge to its paving.
-            let mut st = street(path_no, if floor.cross_path(plate + 1).is_some() { around + VERGE_M } else { around })?;
-            st.id = id;
-            st.origin.2 = z;
-            zones.push(st);
-        }
         if !used.contains(&pair) {
             used.push(pair);
+        }
+    }
+    // Every street somebody's door is on runs the whole way through the open columns, past the parks too, or a home beyond one
+    // would stand on a stretch joined to nothing.
+    for &col in &columns {
+        let plate = floor.plate_of(col);
+        crossed.extend([plate - 1, plate + 1].into_iter().filter(|&n| floor.cross_path(n).is_some()).map(|n| floor.nearest(n)));
+        for &path_no in &paths {
+            let id = stretch_id(path_no, col);
+            if streets.insert(id.clone()) {
+                // One that ends at a cross path runs on over that path's verge to its paving.
+                let mut st = street(path_no, col == 0 && past_place(path_no), if floor.cross_path(plate + 1).is_some() { around + VERGE_M } else { around })?;
+                st.id = id;
+                st.origin.2 = floor.plate(plate).z[0] as f32;
+                zones.push(st);
+            }
         }
     }
 
@@ -1063,6 +1077,27 @@ mod tests {
             before = Some(ship);
         }
         assert_eq!(draws.len(), 1, "opening columns adds draws: {draws:?}");
+    }
+
+    /// A SHARED PLACE'S OPEN SIDE MEETS THE STREET PAST IT: the Commons' green, the square and the mall each lie open to the next
+    /// street round their aft side, with no verge between, so people walk straight in and Directions say so.
+    ///
+    /// Seen red 2026-12-24 with a verge on both sides of every street, in the Map's directions: "Street 15, 27 m", "Main Street,
+    /// 39 m", "The Commons, 2 m" from half a metre outside the Commons.
+    #[test]
+    fn a_shared_places_open_side_meets_the_street_past_it() {
+        let ship = world_ship(&data_dir()).expect("the world ship");
+        let mut met = Vec::new();
+        for (zi, z) in ship.zones.iter().enumerate().filter(|(_, z)| z.purpose != STREET_PURPOSE && z.origin.1 == 0.0) {
+            let edge = z.origin.0 + z.body.width;
+            let past = |s: &ShipZone| s.purpose == STREET_PURPOSE && s.origin.2 == z.origin.2 && (-1e-3..6.0).contains(&(s.origin.0 - edge));
+            let Some(st) = ship.zones.iter().position(past) else { continue };
+            assert!(ship.open_span_joins(zi).iter().any(|(k, _)| *k == st), "{} is {edge} m aft and {} starts at {}: nothing joins them", z.id, ship.zones[st].id, ship.zones[st].origin.0);
+            met.push(z.id.as_str());
+        }
+        for id in ["commons", "town-centre", "mall"] {
+            assert!(met.contains(&id), "no street past {id}: {met:?}");
+        }
     }
 
     /// Every street is a walk from Main Street: from the spine, along what is open to what (`open_span_joins`), every stretch of
