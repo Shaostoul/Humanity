@@ -1020,7 +1020,15 @@ mod native_app {
                     WindowEvent::KeyboardInput { event: ke, .. }
                         if ke.physical_key == PhysicalKey::Code(KeyCode::Tab)
                 );
-            let egui_consumed = if ingame_tab {
+            // Held on a page with the four corners, Tab shows every name in them (widgets/hint/all.rs).
+            // Its first press moved the keyboard as ever; its repeats would run on through the page's
+            // controls meanwhile, so egui does not get them while the names show.
+            let held_tab = matches!(
+                &event,
+                WindowEvent::KeyboardInput { event: ke, .. }
+                    if ke.repeat && ke.state.is_pressed() && ke.physical_key == PhysicalKey::Code(KeyCode::Tab)
+            ) && crate::gui::widgets::hint::all::showing(&state.egui_ctx);
+            let egui_consumed = if ingame_tab || held_tab {
                 false
             } else {
                 let gpu = gpu!(state);

@@ -300,6 +300,7 @@ pub(crate) fn named(resp: egui::Response, enabled: bool, selected: Option<bool>,
         Some(s) => egui::WidgetInfo::selected(egui::Role::Button, enabled, s, words),
         None => egui::WidgetInfo::labeled(egui::Role::Button, enabled, words),
     });
+    crate::gui::widgets::hint::all::say(&resp, words);
     resp
 }
 

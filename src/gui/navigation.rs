@@ -257,6 +257,10 @@ pub struct Realms {
     /// (pages/menu/realm_buttons.rs `columns`).
     #[serde(default = "icon_height")]
     pub icon_height: f32,
+    /// How long Tab is held before every name in the corners shows (13.31), in milliseconds: long
+    /// enough that a press that moves the keyboard shows nothing (widgets/hint/all.rs).
+    #[serde(default = "names_after")]
+    pub names_after_ms: u64,
     /// In the operator's order (Life, System, Play, Society): the order screen readers meet them.
     #[serde(default)]
     pub list: Vec<Realm>,
@@ -266,6 +270,14 @@ pub struct Realms {
 fn icon_height() -> f32 {
     44.0
 }
+
+/// [`Realms::names_after_ms`] where the file says nothing.
+fn names_after() -> u64 {
+    200
+}
+
+/// The longest the file may ask Tab to be held.
+const NAMES_AFTER_MOST: u64 = 2000;
 
 /// The least a page's icon stands in its corner's column, and the most the file may ask for.
 pub const ICON_LEAST: f32 = 28.0;
@@ -686,6 +698,9 @@ fn check_realms(file: &File) -> Result<(), String> {
     }
     if !(ICON_LEAST..=ICON_MOST).contains(&r.icon_height) {
         return Err(format!("realms: `icon_height` is {ICON_LEAST} to {ICON_MOST} (how tall a page's icon stands in its corner's column)"));
+    }
+    if r.names_after_ms > NAMES_AFTER_MOST {
+        return Err(format!("realms: `names_after_ms` is 0 to {NAMES_AFTER_MOST} (how long Tab is held before every name shows)"));
     }
     let places = file.places();
     let kinds: BTreeMap<&str, Kind> = places.iter().map(|p| (p.id, p.kind)).collect();

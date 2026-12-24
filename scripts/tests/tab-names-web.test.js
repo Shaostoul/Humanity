@@ -1,0 +1,143 @@
+// The website's four corners with Tab held: every name at once (docs/design/navigation-redesign.md 13.31,
+// 2026-12-23; the desktop app's src/gui/widgets/hint/all.rs). The operator: "let's make it so when we're in
+// that menu we can press/hold tab and see all the titles/description stuff. Like how in the game world tab
+// reveal interactable GUI elements."
+//
+// Run: node --test scripts/tests/tab-names-web.test.js
+//
+// What it proves, in a headless browser (skipped, saying so, where there is none; CI has one):
+//  1. Held, every control in the corners has its name and what it does on the screen: each icon's line beside
+//     it, a row for each of the bars' controls; at the operator's TV, at 1920 x 1080 and at 1280 x 720, on the
+//     window, none over another and none over a control. On the TV no words are cut short.
+//  2. The key's first press moves the keyboard as ever and its repeats move nothing; let go, they are gone.
+//  3. A quick press, Shift with Tab, and a box that keeps Tab for itself show nothing; another key, and the
+//     window losing the keyboard, put them away.
+//  4. With hints off they show all the same: the person asked.
+
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const path = require('path');
+const ROOT = path.join(__dirname, '..', '..');
+const PW = require(path.join(ROOT, 'scripts', 'phone-web.js'));
+const Browser = require(path.join(ROOT, 'scripts', 'browser-webrtc.js')).findBrowser();
+const skip = Browser ? false : 'no browser found here';
+
+let server = null, browser = null;
+test.before(async () => { if (Browser) { server = await PW.serve(); browser = await PW.openBrowser(); } });
+test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
+
+/** The Calendar (a page with tabs) in a window `w` by `h`; `key`: a press of Tab as a person makes one. */
+async function open(w, h) {
+  const { browserContextId } = await browser.cdp('Target.createBrowserContext', {});
+  const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank', browserContextId });
+  const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+  await browser.cdp('Page.enable', {}, sessionId);
+  await browser.cdp('Emulation.setFocusEmulationEnabled', { enabled: true }, sessionId);
+  await browser.cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }, sessionId);
+  await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/calendar` }, sessionId);
+  const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
+  const key = (type, autoRepeat) => browser.cdp('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, autoRepeat: !!autoRepeat }, sessionId);
+  await run(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    for (let i = 0; i < 80 && !document.querySelector('.hos-band-chat'); i++) await wait(100);
+    await wait(400);
+    window.N = {
+      wait,
+      shown: () => document.getElementById('hos-names'),
+      until: async (fn) => { for (let i = 0; i < 100 && !fn(); i++) await wait(50); return !!fn(); },
+      // A key as the page hears it, all within one task: how fast a computer is does not come into it.
+      press: (type, more, on) => (on || document.body).dispatchEvent(new KeyboardEvent(type, Object.assign({ key: 'Tab', code: 'Tab', bubbles: true, cancelable: true }, more))),
+      focus: () => document.activeElement.outerHTML.slice(0, 120),
+    };
+  });
+  return { run, key };
+}
+
+/** What shows, and what lies over what. */
+function look() {
+  const at = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, name: e.getAttribute('data-tip') || e.getAttribute('data-tip-title') || e.textContent.slice(0, 30) }; };
+  const own = [...document.querySelectorAll('.hos-bar [data-tip-desc], .hos-corners-bottom [data-tip-desc]')].filter((e) => e.offsetWidth);
+  const cards = [...N.shown().children].map(at), over = (a, b) => a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1;
+  const bad = [];
+  cards.forEach((a, i) => {
+    if (a.l < 0 || a.t < 0 || a.r > innerWidth + 1 || a.b > innerHeight + 1) bad.push(`${a.name}: off the window`);
+    cards.slice(i + 1).forEach((c) => { if (over(a, c)) bad.push(`${a.name} lies over ${c.name}`); });
+    own.map(at).forEach((c) => { if (over(a, c)) bad.push(`${a.name} covers the control ${c.name}`); });
+  });
+  const lines = [...document.querySelectorAll('#hos-names .hos-tip-col')], icons = own.filter((e) => e.closest('.hos-col')), bars = own.filter((e) => !e.closest('.hos-col'));
+  const rows = [...document.querySelectorAll('#hos-names .hos-names-list b')].map((b) => ({ name: b.textContent, words: b.nextElementSibling.textContent, x: 0 }));
+  return {
+    bad,
+    icons: icons.length,
+    // Each icon's line starts at its column's inner side, level with it, and says its name and its words.
+    lines: icons.map((e, i) => {
+      const a = at(e), l = lines[i] && at(lines[i]), c = e.closest('.hos-col').getBoundingClientRect(), right = /right$/.test(e.closest('.hos-col').getAttribute('data-corner'));
+      return { name: a.name, ok: !!l && Math.abs(right ? l.r - c.left : l.l - c.right) < 1.5 && Math.abs((l.t + l.b) / 2 - (a.t + a.b) / 2) < 2 && lines[i].querySelector('b').textContent === a.name && lines[i].querySelector('span').textContent === e.getAttribute('data-tip-desc') };
+    }).filter((x) => !x.ok).map((x) => x.name),
+    bars: bars.map((e) => e.getAttribute('data-tip-desc')).sort(),
+    rows,
+    cut: [...document.querySelectorAll('#hos-names span:not(.hos-i)')].filter((e) => e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
+    quiet: N.shown().getAttribute('aria-hidden'),
+  };
+}
+
+test('held, every control in the corners has its name and its words, none over another', { skip }, async () => {
+  for (const [w, h] of [[2560, 1440], [1920, 1080], [1280, 720]]) {
+    const { run, key } = await open(w, h);
+    await key('rawKeyDown');
+    assert.ok(await run(() => N.until(() => N.shown())), `${w} x ${h}: the names show`);
+    const d = await run(look), who = `${w} x ${h}`;
+    assert.ok(d.icons >= 20, `${who}: the columns' icons are there: ${d.icons}`);
+    assert.deepStrictEqual(d.lines, [], `${who}: these icons' lines are not beside them with their names and words`);
+    assert.deepStrictEqual(d.bad, [], who);
+    assert.deepStrictEqual(d.rows.map((r) => r.words).sort(), d.bars, `${who}: a row for each control in the bars`);
+    for (const r of d.rows) assert.ok(r.name && r.words, `${who}: a name and its words: ${JSON.stringify(r)}`);
+    for (const want of ['Life', 'Clock', 'Back', 'Forward', 'Calendar', 'Notices', 'Language', 'System', 'Play', 'Chat', 'Society']) assert.ok(d.rows.some((r) => r.name === want), `${who}: ${want}: ${d.rows.map((r) => r.name)}`);
+    if (w === 2560) assert.deepStrictEqual(d.cut, [], `${who}: words cut short`);
+    assert.equal(d.quiet, 'true', `${who}: a screen reader has these words from the controls themselves`);
+  }
+});
+
+test('the first press moves the keyboard, its repeats move nothing, and letting go puts the names away', { skip }, async () => {
+  const { run, key } = await open(1600, 900);
+  const before = await run(() => N.focus());
+  await key('rawKeyDown');
+  const first = await run(() => N.focus());
+  assert.notEqual(first, before, 'Tab moves the keyboard as ever');
+  assert.ok(await run(() => N.until(() => N.shown())), 'held, the names show');
+  for (let i = 0; i < 5; i++) await key('rawKeyDown', true);
+  assert.equal(await run(() => N.focus()), first, 'the repeats of the held key leave the keyboard where it is');
+  assert.ok(await run(() => !!N.shown()), 'and the names stay');
+  await key('keyUp');
+  assert.ok(await run(() => N.until(() => !N.shown())), 'let go, they are gone');
+});
+
+test('a quick press, Shift with Tab and a box that keeps Tab show nothing; another key and losing the window put them away', { skip }, async () => {
+  const { run } = await open(1600, 900);
+  const d = await run(async () => {
+    const out = {}, later = async () => { await N.wait(700); return !!N.shown(); };
+    N.press('keydown'); out.at_once = !!N.shown(); N.press('keyup');
+    out.quick = await later();
+    N.press('keydown', { shiftKey: true });
+    out.shift = await later();
+    N.press('keyup');
+    const box = document.body.appendChild(document.createElement('textarea'));
+    box.addEventListener('keydown', (e) => e.preventDefault());
+    N.press('keydown', {}, box);
+    out.box = await later();
+    N.press('keyup', {}, box);
+    N.press('keydown'); out.held = await later();
+    N.press('keydown', { key: 'a', code: 'KeyA' }); out.other = !!N.shown();
+    N.press('keyup');
+    N.press('keydown'); out.again = await later();
+    window.dispatchEvent(new Event('blur')); out.blur = !!N.shown();
+    N.press('keyup');
+    // Hints off: asked for this plainly, the words show.
+    document.documentElement.setAttribute('data-hints', 'off');
+    N.press('keydown'); out.off = await later() && [...document.querySelectorAll('#hos-names .hos-tip-col')].every((l) => l.querySelector('b') && l.querySelector('span'));
+    N.press('keyup');
+    return out;
+  });
+  assert.deepStrictEqual(d, { at_once: false, quick: false, shift: false, box: false, held: true, other: false, again: true, blur: false, off: true });
+});

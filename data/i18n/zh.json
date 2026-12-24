@@ -8293,7 +8293,7 @@
       "redo": "重做",
       "redo_hint": "在建造编辑器中，恢复你撤销的更改。",
       "reveal_peek": "透视标签（按住）",
-      "reveal_peek_hint": "按住时，从四倍远的地方就能看到标签，墙后面东西的标签也会显示。",
+      "reveal_peek_hint": "按住时：在游戏里，从四倍远的地方就能看到标签，墙后面东西的标签也会显示；在有四个角的页面上，会显示那里每个图标叫什么、有什么用。",
       "rotate_piece_left": "向左转动构件",
       "rotate_piece_left_hint": "在建造编辑器中，把你拿着的构件朝一个方向转 15 度。",
       "rotate_piece_right": "向右转动构件",
@@ -17121,6 +17121,7 @@
     "clock_format": "{{year}}:{{month}}:{{day}}:{{hour}}:{{minute}}:{{second}}",
     "clock_hint": "日期和时间：年、月、日、时、分、秒，24 小时制，时区在“设置 > 基本设置 > 时区”里选择（选 UTC 时，时间后面会写 UTC）。点按可打开日历并跳到这一天。",
     "clock_label": "日期和时间，{{time}}",
+    "clock_name": "时钟",
     "clock_utc": "{{time}} UTC",
     "door_hint": "直接进入世界，使用你上次玩的角色，回到你上次的位置。如果你还没有玩过，会先让你选择角色。",
     "door_hint_web": "你可以走进去的世界在桌面应用里，不在网站上。打开可以下载它的页面。",
@@ -26123,6 +26124,19 @@
       "sketch": "纸上的铅笔线条和笔触。"
     }
   },
+  "tram": {
+    "arrives": "{{time}} 后到站",
+    "here": "开往{{stop}}：已到站",
+    "leaves": "{{time}} 后发车。车门会自动关闭。",
+    "next": "开往{{stop}}：{{time}} 后",
+    "platform": "电车在此停靠。电车进站后玻璃门才会打开：上车，到了想去的地方再下车。",
+    "to": "开往{{stop}}的电车"
+  },
+  "tram_stops": {
+    "fore": "玻璃前墙",
+    "hub": "轮毂端",
+    "town": "镇中心"
+  },
   "made_from": {
     "medbay": {
       "away_line": "c86767",
@@ -34411,7 +34425,7 @@
         "redo": "12e59d",
         "redo_hint": "ea7d75",
         "reveal_peek": "0e72ad",
-        "reveal_peek_hint": "c19364",
+        "reveal_peek_hint": "2cde6f",
         "rotate_piece_left": "8d1784",
         "rotate_piece_left_hint": "58ad07",
         "rotate_piece_right": "07415e",
@@ -43239,6 +43253,7 @@
       "clock_format": "879564",
       "clock_hint": "9647be",
       "clock_label": "944f37",
+      "clock_name": "5f8046",
       "clock_utc": "3981c7",
       "door_hint": "92f493",
       "door_hint_web": "c72aa5",
@@ -52254,18 +52269,5 @@
       "hub": "00d5b6",
       "town": "427aa1"
     }
-  },
-  "tram": {
-    "arrives": "{{time}} 后到站",
-    "here": "开往{{stop}}：已到站",
-    "leaves": "{{time}} 后发车。车门会自动关闭。",
-    "next": "开往{{stop}}：{{time}} 后",
-    "platform": "电车在此停靠。电车进站后玻璃门才会打开：上车，到了想去的地方再下车。",
-    "to": "开往{{stop}}的电车"
-  },
-  "tram_stops": {
-    "fore": "玻璃前墙",
-    "hub": "轮毂端",
-    "town": "镇中心"
   }
 }

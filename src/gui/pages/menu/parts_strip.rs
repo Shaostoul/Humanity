@@ -144,7 +144,7 @@ fn tab(ui: &mut egui::Ui, theme: &Theme, b: &NavButton, spot: &[Pos2; 4], names:
     let resp = em::named(ui.interact(rect, part_id(&b.id), Sense::click()), true, Some(here), words);
     let resp = if names { resp } else { resp.called(words) };
     let (at, pivot) = corners::hint_spot(ui.ctx(), theme, rect);
-    let resp = resp.hint_at(at, pivot, &b.hint);
+    let resp = resp.pictured(&b.icon).hint_at(at, pivot, &b.hint);
     let under = resp.hovered() || resp.has_focus();
     let lightest = s.faded(RealmShades::FORWARD);
     let (ground, ink) = match (here, under) {

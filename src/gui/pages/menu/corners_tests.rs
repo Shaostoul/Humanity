@@ -14,6 +14,9 @@ use super::*;
 use crate::gui::navigation::{parse, FILE};
 use crate::gui::theme::load_theme;
 
+#[path = "corners_names_tests.rs"]
+mod names;
+
 const TV: Vec2 = egui::vec2(2560.0, 1440.0);
 
 /// The phone preview off again when dropped, so the next test on the thread is a computer.

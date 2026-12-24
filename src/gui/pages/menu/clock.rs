@@ -31,7 +31,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use egui::{Color32, FontId, Id, Pos2, Rect, Sense, Shape};
-use humanity_core::i18n::tf;
+use humanity_core::i18n::{t, tf};
 
 use super::corners;
 use crate::gui::navigation::Corner;
@@ -147,7 +147,10 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, band: &[Pos2
     let rect = corners::band_rect(band);
     let name = tf("realm.clock_label", &[("time", &words)]);
     let (at, pivot) = corners::hint_spot(&ctx, theme, rect);
-    let resp = em::named(ui.interact(rect, Id::unique(CLOCK_ID), Sense::click()), true, None, &name).hint_at(at, pivot, "realm.clock_hint");
+    let resp = em::named(ui.interact(rect, Id::unique(CLOCK_ID), Sense::click()), true, None, &name);
+    // While Tab is held its row says what it is, the time standing right there (widgets/hint/all.rs).
+    crate::gui::widgets::hint::all::say(&resp, t("realm.clock_name"));
+    let resp = resp.hint_at(at, pivot, "realm.clock_hint");
     paint(ui.painter(), theme, band, rect, &words, resp.hovered() || resp.has_focus(), resp.has_focus());
     if resp.clicked() {
         let (y, m, d) = humanity_systems::persistence::civil_from_days((secs + offset).div_euclid(86_400));

@@ -9492,6 +9492,32 @@ fn snapshot_corners_name_society() {
     render_page_png_pointer("corners_name_society", 2560, 1440, egui::pos2(2536.0, 1018.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
 }
 
+/// Tab held over Notes: every name in the corners at once (navigation-redesign.md 13.31, 2026-12-23, the
+/// operator: "press/hold tab and see all the titles/description stuff"), on the TV and in a small window. The
+/// menu of this thread waits for nothing, since a picture is drawn in the first sixtieths of a second.
+fn corners_names_held(name: &str, w: u32, h: u32) {
+    let mut menu = (*crate::gui::navigation::menu()).clone();
+    menu.file.realms.names_after_ms = 0;
+    crate::gui::navigation::set_menu_here(Some(std::sync::Arc::new(menu)));
+    render_page_png(name, w, h, |ctx, theme, state| {
+        state.chat.reveal_held = true;
+        corners_frame(ctx, theme, state, None);
+    });
+    crate::gui::navigation::set_menu_here(None);
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_tab_held() {
+    corners_names_held("corners_tab_held", 2560, 1440);
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_tab_held_small() {
+    corners_names_held("corners_tab_held_small", 1280, 720);
+}
+
 /// The four corners over Notes at 1920 x 1080 with an icon under the pointer.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]

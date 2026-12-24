@@ -1290,13 +1290,23 @@
     /* What a column's icon is, beside it (cornerLine; widgets/hint.rs line): its name in bold, then
        what it does, as one line with it; on the right the same from the right, the name nearest its
        icon. The bars' own open so past the bar's edge. */
-    #hos-corner-tip { position: fixed; z-index: var(--z-tooltip); pointer-events: none; box-sizing: border-box; display: flex; align-items: center; gap: 14px; width: max-content; padding: 6px 14px; font-size: 13px; line-height: 1.35; background: rgba(8,8,10,0.97); border: 1px solid rgba(130,130,140,0.35); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,0.55); } /* theme-exempt: a hint is dark in both themes */
-    #hos-corner-tip[hidden] { display: none; }
-    #hos-corner-tip.hos-tip-right { flex-direction: row-reverse; text-align: right; }
-    #hos-corner-tip.hos-tip-col { min-height: var(--hos-row-h); box-shadow: none; border-radius: 0 var(--radius) var(--radius) 0; }
-    #hos-corner-tip.hos-tip-col.hos-tip-right { border-radius: var(--radius) 0 0 var(--radius); }
-    #hos-corner-tip b { flex: none; font-size: 15px; font-weight: 700; color: #fff; white-space: nowrap; } /* theme-exempt: the always-dark hint */
-    #hos-corner-tip span { max-width: min(880px, 45vw); color: #b9c2d0; } /* theme-exempt: the always-dark hint */
+    .hos-tip-line { position: fixed; z-index: var(--z-tooltip); pointer-events: none; box-sizing: border-box; display: flex; align-items: center; gap: 14px; width: max-content; padding: 6px 14px; font-size: 13px; line-height: 1.35; background: rgba(8,8,10,0.97); border: 1px solid rgba(130,130,140,0.35); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,0.55); } /* theme-exempt: a hint is dark in both themes */
+    .hos-tip-line[hidden] { display: none; }
+    .hos-tip-line.hos-tip-right { flex-direction: row-reverse; text-align: right; }
+    .hos-tip-line.hos-tip-col { min-height: var(--hos-row-h); box-shadow: none; border-radius: 0 var(--radius) var(--radius) 0; }
+    .hos-tip-line.hos-tip-col.hos-tip-right { border-radius: var(--radius) 0 0 var(--radius); }
+    .hos-tip-line b, .hos-names-list b { flex: none; font-size: 15px; font-weight: 700; color: #fff; white-space: nowrap; } /* theme-exempt: the always-dark hint */
+    .hos-tip-line span, .hos-names-list span { max-width: min(880px, 45vw); color: #b9c2d0; } /* theme-exempt: the always-dark hint */
+    /* EVERY NAME AT ONCE, WHILE TAB IS HELD (13.31; namesShow, the app's widgets/hint/all.rs): each icon's
+       line beside it, as many rows of words as its button is tall, and a list by each bar of what stands
+       in it: its picture, its name, what it does. */
+    #hos-names .hos-tip-col { padding-block: 0; height: var(--hos-row-h); }
+    #hos-names .hos-tip-col span, .hos-names-list span { max-width: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--hos-names-rows, 1); overflow: hidden; }
+    #hos-names .hos-names-one span:not(.hos-i) { display: block; min-width: 0; white-space: nowrap; text-overflow: ellipsis; }
+    :root:has(#hos-names) .hos-skip-link { opacity: 0; } /* where Tab went stands over Life's corner */
+    .hos-tip-line.hos-names-list { display: grid; grid-template-columns: auto auto minmax(0, auto); gap: 7px 14px; }
+    .hos-names-list .hos-i { display: inline-flex; width: 19px; height: 19px; justify-content: center; color: #fff; } /* theme-exempt: the always-dark hint */
+    .hos-names-list .hos-i svg { width: 19px; height: 19px; }
     /* THE PAGES FOLDED TOGETHER (13.23, 2026-12-21; the app's src/gui/pages/menu/parts_strip.rs), a link
        for each, the one on screen marked in the realm's colour. With the four corners they are slanted
        tabs in the top bar, right of Back and Forward (.hos-bar-tabs, 13.28, the operator, 2026-12-23: "Let's
@@ -1730,6 +1740,7 @@
   // The four corners (docs/design/navigation-redesign.md 13.8, rung 8): each realm, its corner, colour and groups.
   var NAV_REALM_STYLE = "level";
   var NAV_REALM_ICON_HEIGHT = 44; // how tall a page's icon stands in its corner's column, where there is room (13.25)
+  var NAV_NAMES_AFTER_MS = 200; // how long Tab is held before every name in the corners shows (13.31)
   var NAV_REALMS = [
     { id: "life", label: "Life", key: "realm.life", hint: "Your real life: your things and money, your home plans, notes, calendar and what you are learning. Opens everything in Life.", hintKey: "realm.life_hint", cornerHint: "Opens your Profile: who you are, your wallet, your market and your organisations. Life's pages are the icons below it.", cornerHintKey: "realm.life_corner_hint", page: "profile", icon: "home", corner: "top_left", colour: "--realm-life", groups: [ // i18n-exempt: en.json's words for its key
       { id: "belongings", label: "Belongings", key: "realm.group_belongings", items: [ // i18n-exempt: en.json's words for its key
@@ -2526,7 +2537,7 @@
   }
   var navClockTimer = 0;
   function navClockBand() {
-    var a = navBand('a', 'clock', { href: '/calendar', 'data-tip-desc': navWord('realm.clock_hint') });
+    var a = navBand('a', 'clock', { href: '/calendar', 'data-name': navWord('realm.clock_name'), 'data-tip-desc': navWord('realm.clock_hint') });
     var time = navEl('time');
     a.appendChild(time);
     function tick() {
@@ -3471,30 +3482,132 @@
     var line = null;
     function cornerLine(el, off) {
       var col = el.closest('.hos-col'), bar = el.closest('.hos-corners-bottom') || el.closest('.hos-bar');
-      if (!col && !bar || document.documentElement.getAttribute('data-topbar') !== 'corners') return false;
-      var name = el.getAttribute('data-tip') || '', desc = off ? '' : el.getAttribute('data-tip-desc') || '';
-      var word = el.querySelector('.hos-corner-page-word, .hos-corner-word');
-      if (word && word.offsetWidth > 1) name = '';
+      if (!col && !bar || !cornersOn()) return false;
+      var says = lineWords(el, off);
       // Nothing to say, or the button's own list is open where the line would lie.
-      if (!name && !desc || el.getAttribute('aria-expanded') === 'true') return true;
-      if (!line) line = document.body.appendChild(navEl('div', '', { id: 'hos-corner-tip' }));
+      if (!says.name && !says.desc || el.getAttribute('aria-expanded') === 'true') return true;
+      if (!line) line = document.body.appendChild(navEl('div', 'hos-tip-line', { id: 'hos-corner-tip' }));
       line.textContent = '';
-      [['b', name], ['span', desc]].forEach(function (p) { if (p[1]) line.appendChild(navEl(p[0])).textContent = p[1]; });
+      line.className = 'hos-tip-line';
+      lineFill(line, says);
       line.hidden = false;
-      var at = el.getBoundingClientRect(), wide = document.documentElement.clientWidth, high = window.innerHeight, root = getComputedStyle(document.documentElement);
-      var side = function (v) { return parseFloat(root.getPropertyValue(v)) || 0; };
-      var right = col ? /right$/.test(col.getAttribute('data-corner')) : at.left + at.width / 2 > wide / 2;
-      line.className = (right ? 'hos-tip-right' : '') + (col ? ' hos-tip-col' : '');
-      var tall = line.offsetHeight, edge = bar && bar.getBoundingClientRect();
-      var top = col ? Math.max(4, Math.min(at.top + (at.height - tall) / 2, high - 4 - tall)) : edge.top > high / 2 ? edge.top - 4 - tall : edge.bottom + 4;
-      line.style.left = right ? 'auto' : Math.round(col ? col.getBoundingClientRect().right : Math.max(at.left, side('--hos-side-l'))) + 'px';
-      line.style.right = right ? Math.round(col ? wide - col.getBoundingClientRect().left : Math.max(wide - at.right, side('--hos-side-r'))) + 'px' : 'auto';
-      line.style.top = Math.round(top) + 'px';
+      var at = el.getBoundingClientRect(), wide = document.documentElement.clientWidth, high = window.innerHeight;
+      if (col) { linePlace(line, at, col); return true; }
+      var right = at.left + at.width / 2 > wide / 2, edge = bar.getBoundingClientRect();
+      line.classList.toggle('hos-tip-right', right);
+      line.style.left = right ? 'auto' : Math.round(Math.max(at.left, sideWidth('l'))) + 'px';
+      line.style.right = right ? Math.round(Math.max(wide - at.right, sideWidth('r'))) + 'px' : 'auto';
+      line.style.top = Math.round(edge.top > high / 2 ? edge.top - 4 - line.offsetHeight : edge.bottom + 4) + 'px';
       return true;
     }
+    function cornersOn() { return document.documentElement.getAttribute('data-topbar') === 'corners'; }
+    // How wide the columns down one side of the window are ('l' or 'r').
+    function sideWidth(s) { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hos-side-' + s)) || 0; }
+    // What `el`'s line says: its name, unless its button shows it, and what it does, `off` with hints off.
+    function lineWords(el, off) {
+      var word = el.querySelector('.hos-corner-page-word, .hos-corner-word');
+      return {
+        name: word && word.offsetWidth > 1 ? '' : el.getAttribute('data-tip') || '',
+        desc: off ? '' : el.getAttribute('data-tip-desc') || '',
+      };
+    }
+    function lineFill(box, says) {
+      [['b', says.name], ['span', says.desc]].forEach(function (p) { if (p[1]) box.appendChild(navEl(p[0])).textContent = p[1]; });
+    }
+    // Lay an icon's line `box` beside its column `col`, level with its button at `at`. Whether that is the right side.
+    function linePlace(box, at, col) {
+      var right = /right$/.test(col.getAttribute('data-corner')), c = col.getBoundingClientRect(), high = window.innerHeight;
+      box.classList.add('hos-tip-col');
+      box.classList.toggle('hos-tip-right', right);
+      box.style.left = right ? 'auto' : Math.round(c.right) + 'px';
+      box.style.right = right ? Math.round(document.documentElement.clientWidth - c.left) + 'px' : 'auto';
+      box.style.top = Math.round(Math.max(4, Math.min(at.top + (at.height - box.offsetHeight) / 2, high - 4 - box.offsetHeight))) + 'px';
+      return right;
+    }
+
+    // EVERY NAME AT ONCE, WHILE TAB IS HELD (docs/design/navigation-redesign.md 13.31, 2026-12-23; the
+    // desktop's widgets/hint/all.rs; the operator: "let's make it so when we're in that menu we can
+    // press/hold tab and see all the titles/description stuff. Like how in the game world tab reveal
+    // interactable GUI elements."). An icon in a column shows its own line; what stands in a bar is a row
+    // of a list in the middle of the window by that bar, in the bar's order. A quick press of Tab moves
+    // the keyboard as ever and shows nothing; the held key's repeats move nothing. Asked for this plainly,
+    // the words show whatever the hint mode is. Pictures of words the controls already have for a screen
+    // reader, so it hears none of them.
+    var names = null, namesWait = 0, NAMES_GAP = 16;
+    function namesHide() {
+      clearTimeout(namesWait);
+      namesWait = 0;
+      if (names) { names.remove(); names = null; }
+    }
+    // The words of `box` on `rows` rows at most, "…" past them.
+    function namesRows(box, rows) {
+      box.classList.toggle('hos-names-one', rows < 2);
+      box.style.setProperty('--hos-names-rows', Math.max(1, rows));
+    }
+    function namesShow() {
+      namesWait = 0;
+      hideTip();
+      names = document.body.appendChild(navEl('div', '', { id: 'hos-names', 'aria-hidden': 'true' }));
+      var wide = document.documentElement.clientWidth, high = window.innerHeight;
+      // The lists first: how wide they would like to be says how far the lines may go.
+      var lists = ['.hos-bar', '.hos-corners-bottom'].map(function (at) {
+        var bar = document.querySelector(at), box = navEl('div', 'hos-tip-line hos-names-list'), edge = bar && bar.getBoundingClientRect();
+        if (!edge || !edge.height) return null;
+        var told = [].slice.call(bar.querySelectorAll('[data-tip-desc]')).filter(function (el) { return el.offsetWidth && !el.closest('.hos-col, .hos-wip-pop, .hos-lang-list'); });
+        told.map(function (el) { var r = el.getBoundingClientRect(); return { el: el, x: r.left + r.width / 2 }; })
+          .sort(function (a, b) { return a.x - b.x; }).forEach(function (t) {
+            var icon = t.el.querySelector('.hos-i'), word = t.el.querySelector('.hos-corner-word, .hos-corner-page-word');
+            // Forward is Back's picture turned round by its place in the bar.
+            box.appendChild(icon ? icon.cloneNode(true) : navEl('span', 'hos-i')).style.transform = icon ? getComputedStyle(icon).transform : '';
+            box.appendChild(navEl('b')).textContent = t.el.getAttribute('data-name') || t.el.getAttribute('data-tip') || t.el.getAttribute('data-tip-title') || t.el.getAttribute('aria-label') || (word ? word.textContent : '');
+            box.appendChild(navEl('span')).textContent = t.el.getAttribute('data-tip-desc');
+          });
+        if (!told.length) return null;
+        names.appendChild(box);
+        return { box: box, edge: edge, foot: edge.top > high / 2 };
+      }).filter(Boolean);
+      var wish = Math.max.apply(null, [0].concat(lists.map(function (l) { return Math.min(l.box.offsetWidth, 880); })));
+      var side = Math.max(wide / 3, (wide - wish) / 2 - 2 * NAMES_GAP), from = NAMES_GAP, to = wide - NAMES_GAP;
+      [].slice.call(document.querySelectorAll('.hos-col [data-tip-desc]')).forEach(function (el) {
+        if (!el.offsetWidth) return;
+        var box = names.appendChild(navEl('div', 'hos-tip-line')), col = el.closest('.hos-col'), at = el.getBoundingClientRect(), c = col.getBoundingClientRect();
+        lineFill(box, lineWords(el));
+        // The words on as many rows as the button is tall.
+        namesRows(box, Math.floor((at.height - 2) / (13 * 1.35)));
+        box.style.maxWidth = side - (/right$/.test(col.getAttribute('data-corner')) ? wide - c.left : c.right) + 'px';
+        if (linePlace(box, at, col)) to = Math.min(to, box.getBoundingClientRect().left - NAMES_GAP);
+        else from = Math.max(from, box.getBoundingClientRect().right + NAMES_GAP);
+      });
+      // Up to three rows of words each, as many as the window's height has room for: the shorter list's first.
+      var room = high - lists.reduce(function (h, l) { return h + l.edge.height + 4; }, NAMES_GAP);
+      var tall = function () { return lists.reduce(function (h, l) { return h + l.box.offsetHeight; }, 0); };
+      lists.forEach(function (l) { l.box.style.maxWidth = Math.min(to - from, 1100) + 'px'; namesRows(l.box, 1); });
+      [2, 3].forEach(function (rows) {
+        lists.slice().sort(function (a, b) { return a.box.children.length - b.box.children.length; }).forEach(function (l) {
+          var had = l.box.style.getPropertyValue('--hos-names-rows');
+          namesRows(l.box, rows);
+          if (tall() > room) namesRows(l.box, +had);
+        });
+      });
+      lists.forEach(function (l) {
+        // In the middle of the window where the lines leave it the room, else of what they leave.
+        var w = l.box.offsetWidth, x = Math.max(Math.min(from, to - w), Math.min((wide - w) / 2, Math.max(from, to - w)));
+        l.box.style.left = Math.round(x) + 'px';
+        l.box.style.top = Math.round(l.foot ? l.edge.top - 4 - l.box.offsetHeight : l.edge.bottom + 4) + 'px';
+      });
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented || !cornersOn()) { namesHide(); return; }
+      if (e.repeat) { if (names || namesWait) e.preventDefault(); return; }
+      namesHide();
+      namesWait = setTimeout(namesShow, NAV_NAMES_AFTER_MS);
+    });
+    document.addEventListener('keyup', function (e) { if (e.key === 'Tab') namesHide(); });
+    window.addEventListener('blur', namesHide);
+    document.addEventListener('visibilitychange', namesHide);
 
     function showFor(el, x, y) {
-      if (!el) return;
+      if (!el || names) return; // every name shows already
       hideTip();
       if (el.closest && cornerLine(el, document.documentElement.getAttribute('data-hints') === 'off')) return;
       // A control's own words: a box's placeholder, a list's chosen option (a

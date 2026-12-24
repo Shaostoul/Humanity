@@ -105,7 +105,7 @@ use crate::gui::layers::{self, Layer};
 use crate::gui::navigation::{self, Corner, LabelStyle, Menu, NavButton, NavRealm};
 use crate::gui::pages::escape_menu as em;
 use crate::gui::theme::{RealmShades, Theme};
-use crate::gui::widgets::hint::Hint;
+use crate::gui::widgets::hint::{self, Hint};
 use crate::gui::{GuiPage, GuiState, How};
 
 /// The bottom bar's egui id, and the two side bars'.
@@ -899,6 +899,8 @@ fn luminance(c: Color32) -> f32 {
 /// corners_tests.rs `tab_reads_the_bars_left_to_right`). escape_menu.rs `draw_nav_bar` calls it when
 /// [`on`], then bar.rs, then [`draw`].
 pub fn draw_first(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    // Every name at once while the reveal key (Tab) is held (13.31): asked before the first control.
+    hint::all::begin(ctx, state.chat.reveal_held, navigation::menu().file.realms.names_after_ms);
     draw_corners(ctx, theme, state, |c| c == Corner::TopLeft);
 }
 
@@ -979,6 +981,8 @@ pub fn tint(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
     } else {
         vignette(ctx, theme, state);
     }
+    // The chat button, the last control of the corners, is drawn: the names shown while Tab is held.
+    hint::all::finish(ctx);
 }
 
 /// A phone's tint (13.21): the lit realm's colour along the screen's edges, as strong and as deep as
@@ -1119,7 +1123,7 @@ fn corner(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, cell: R
             };
             let id = |k: usize| Id::unique(("nav_corner_part", r.id.as_str(), k));
             // The first part is the corner's one keyboard stop, named; the rest only take the pointer.
-            let stop = em::named(ui.interact(parts[0], id(0), Sense::click()), true, Some(lit.is_some()), words).hint_at(at, pivot, hint);
+            let stop = em::named(ui.interact(parts[0], id(0), Sense::click()), true, Some(lit.is_some()), words).pictured(&r.icon).hint_at(at, pivot, hint);
             let (mut hovered, mut clicked, focused) = (stop.hovered(), stop.clicked(), stop.has_focus());
             for (k, part) in parts.iter().enumerate().skip(1) {
                 let resp = ui.interact(*part, id(k), Sense::CLICK).hint_at(at, pivot, hint);
