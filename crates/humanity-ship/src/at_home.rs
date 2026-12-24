@@ -10,30 +10,33 @@ use glam::Vec3;
 use crate::build_frames::box_holds;
 use crate::ring_plots::shared_cell_plot;
 use crate::ship_structure::ShipStructure;
+use crate::zone_finder::Near;
 
-/// The box of every home: its corner and its size.
+/// The box of every home, its corner and its size, and which stand where: the whole ring has 16,000.
 #[derive(Debug, Clone, Default)]
-pub struct Homes(Vec<(Vec3, Vec3)>);
+pub struct Homes {
+    boxes: Vec<(Vec3, Vec3)>,
+    near: Near,
+}
 
 impl Homes {
     pub fn of(ship: &ShipStructure) -> Homes {
         let homes = ship.plots.iter().filter(|p| shared_cell_plot(&p.id).is_none());
         // How far under a home its pod's floor is: the same under every one, though a ship builds only your own.
         let down = ship.pod.as_ref().map_or(0.0, |pod| pod.at.1.min(0.0));
-        Homes(
-            homes
-                .map(|p| {
-                    let (low, high) = p.aabb();
-                    let low = low + Vec3::Y * down;
-                    (low, high - low)
-                })
-                .collect(),
-        )
+        let boxes: Vec<(Vec3, Vec3)> = homes
+            .map(|p| {
+                let (low, high) = p.aabb();
+                let low = low + Vec3::Y * down;
+                (low, high - low)
+            })
+            .collect();
+        Homes { near: Near::of(boxes.iter().map(|(low, size)| [low.x, low.z, low.x + size.x, low.z + size.z])), boxes }
     }
 
     /// Is somebody whose feet are at `feet` at a home?
     pub fn hold(&self, feet: Vec3) -> bool {
-        self.0.iter().any(|(corner, size)| box_holds(*corner, *size, feet))
+        self.near.around([feet.x, feet.z, feet.x, feet.z]).into_iter().any(|i| box_holds(self.boxes[i].0, self.boxes[i].1, feet))
     }
 }
 
