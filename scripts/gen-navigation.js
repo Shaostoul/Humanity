@@ -155,7 +155,7 @@ const BAR_KEYS = [
   'nav.language', 'nav.language_hint',
   // The four corners' (web/shared/shell.js navCorners, 2026-12-17): the clock, the door, the bottom
   // bar's name, the Menu's realm notes and the WIP badge with the warning it opens.
-  'realm.clock_format', 'realm.clock_utc', 'realm.clock_label', 'realm.clock_hint', 'realm.door_label', 'realm.door_hint_web',
+  'realm.clock_format', 'realm.clock_utc', 'realm.clock_label', 'realm.clock_name', 'realm.clock_hint', 'realm.door_label', 'realm.door_hint_web',
   'realm.bottom_bar_name', 'realm.view_note', 'realm.all_note',
   // The help button and panel, and the header buttons' look (shell.js, GitHub #96, 2026-12-22).
   'keymap.close_help', 'help.got_it', 'help.keyboard', 'help.key_close', 'help.key_toggle', 'help.look_up_word',
