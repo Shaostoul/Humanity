@@ -31,9 +31,6 @@ pub struct CloudCompositeFrame {
     /// Slab bounds as planet-radius ratios.
     pub rb: f32,
     pub rt: f32,
-    /// The map basis anchor (planet-local unit dir, CPU hysteresis - Wave D
-    /// fix 2). LOCKSTEP with the pad-encoded anchor the shell shaders read.
-    pub anchor_local: [f32; 3],
     /// cos(theta_max) of the map extent (12c). -1 = full sphere. LOCKSTEP
     /// with the light3_cone_inner.x pad the octa pass reads.
     pub cmax: f32,
@@ -212,7 +209,8 @@ impl CloudCompositePass {
     /// Composite the cloud map onto `view`. `m22`/`m32` are the reverse-Z
     /// projection elements the depth buffer was rendered with (the near shade
     /// convention). `cam_*` is the camera basis in the render frame;
-    /// `tan_half_fov`/`aspect` reconstruct the pixel rays.
+    /// `tan_half_fov`/`aspect` reconstruct the pixel rays, and `shift` is how far to one side the
+    /// depth buffer was drawn (`Renderer::shift_ndc`).
     #[allow(clippy::too_many_arguments)]
     pub fn render(
         &self,
@@ -234,6 +232,7 @@ impl CloudCompositePass {
         aspect: f32,
         m22: f32,
         m32: f32,
+        shift: [f32; 2],
         timestamp_writes: Option<wgpu::RenderPassTimestampWrites>,
     ) {
         let u = CloudCompositeUniforms {
@@ -251,8 +250,8 @@ impl CloudCompositePass {
             center: [frame.center[0], frame.center[1], frame.center[2], frame.planet_r],
             basis_x: [frame.basis[0][0], frame.basis[0][1], frame.basis[0][2], frame.rb],
             basis_y: [frame.basis[1][0], frame.basis[1][1], frame.basis[1][2], frame.rt],
-            basis_z: [frame.basis[2][0], frame.basis[2][1], frame.basis[2][2], frame.anchor_local[0]],
-            proj: [m22, m32, frame.anchor_local[1], frame.anchor_local[2]],
+            basis_z: [frame.basis[2][0], frame.basis[2][1], frame.basis[2][2], 0.0],
+            proj: [m22, m32, shift[0], shift[1]],
         };
         queue.write_buffer(&self.param_buffer, 0, bytemuck::bytes_of(&u));
         let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -300,3 +299,7 @@ impl CloudCompositePass {
         pass.draw(0..3, 0..1);
     }
 }
+
+#[cfg(all(test, feature = "native"))]
+#[path = "cloud_composite_tests.rs"]
+mod tests;

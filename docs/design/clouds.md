@@ -130,7 +130,8 @@ the screen-march pipeline has finished compiling in the background:
    cannot corroborate dies in one frame; corroborated content converges over many.
 6. **Composite** (`gpu.cloud_composite`, `cloud_composite.wgsl`): a fullscreen pass that draws the
    accumulated clouds over the finished celestial image with its own per-pixel test against the scene
-   depth, so terrain hides exactly the cloud behind it. It always draws after the atmosphere dome
+   depth, so terrain hides exactly the cloud behind it. Its rays take off the frame's sub-pixel shift, since
+   the depth was drawn with it (BUG-703). It always draws after the atmosphere dome
    (`atmo_over` is pinned false, `frame_shells.rs:1267`, with the measured reason in the comment
    above it). The shell fragment discards while the composite is active.
 

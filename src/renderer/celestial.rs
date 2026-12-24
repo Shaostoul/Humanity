@@ -1919,6 +1919,7 @@ impl Renderer {
                 camera.aspect,
                 m[2][2],
                 m[3][2],
+                self.shift_ndc(),
                 self.pass_timer("gpu.cloud_composite"),
             );
         }

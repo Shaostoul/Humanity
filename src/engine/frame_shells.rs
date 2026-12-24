@@ -1062,10 +1062,6 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
             ],
             rb: slab_rb,
             rt: slab_rt,
-            anchor_local: state
-                .cloud_map_anchor
-                .map(|(a, _)| [a.x, a.y, a.z])
-                .unwrap_or([0.0, 1.0, 0.0]),
             cmax: state
                 .cloud_map_anchor
                 .map(|(_, th)| th.cos())

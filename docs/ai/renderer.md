@@ -166,6 +166,9 @@ just merge chores (`docs/ai/orchestrator.md`, section 4).
   a new return in a class entry wraps its colour the same way. `vs_main` and `vs_skinned` add the
   jitter in clip space (`taa_jitter`) AFTER `camera.view_proj`, which stays unjittered, and hand the
   fragment the unjittered clip position now and last frame (`motion_cur`, `motion_prev`).
+- **A pass that shoots its own ray through a pixel and compares it with the depth there takes the shift off first**
+  (`Renderer::shift_ndc`, or `camera.taa.xy` where the camera uniform is bound; NDC, y up): the depth is that of the ground a
+  fraction of a pixel to the side. Near by it does not show; at a planet's rim it cut wedges out of the clouds (BUG-703).
 - **Last frame's position** is `camera.prev_view_proj` (this frame's render space: the celestial pass
   folds in the locked body's placement, `taa::frame_delta`; the scene pass the home's offset, since the
   scene list is the home moved by `station_off`) times `vs_prev_model()` (the motion book's model for each
