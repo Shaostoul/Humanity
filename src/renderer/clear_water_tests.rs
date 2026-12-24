@@ -113,6 +113,7 @@ fn ask(scene: &Scene, sea: SeaHere, waves: bool, body: &str, answers: usize) -> 
     let (device, queue) = (&gpu.device, &gpu.queue);
     let text = |file: &str| match file {
         "20" => include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/20-surface-detail.wgsl")).replace('\r', ""),
+        "93" => include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/93-lakes.wgsl")).replace('\r', ""),
         "84" => include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/84-ground-cover.wgsl")).replace('\r', ""),
         _ => include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl")).replace('\r', ""),
     };
@@ -136,11 +137,13 @@ fn ask(scene: &Scene, sea: SeaHere, waves: bool, body: &str, answers: usize) -> 
          fn body_sun_dir() -> vec3<f32> {{ return vec3<f32>(0.0, 1.0, 0.0); }}\nfn body_sun() -> vec4<f32> {{ return vec4<f32>(1.0, 1.0, 1.0, 0.0); }}\n\
          fn micro_noise(p: vec3<f32>, period: f32) -> f32 {{ return 0.5; }}\n\
          fn water_sky_along(refl: vec3<f32>, n: vec3<f32>, sun: vec4<f32>, l: vec3<f32>, day: f32) -> vec3<f32> {{ return vec3<f32>(0.0, 0.0, 9.0); }}\n\
-         {}\n{}\n{}\n{SHADER}\n\
+         {}\n{}\n{}\n{SHADER}\n{}\n{}\n\
          @compute @workgroup_size(1) fn ask() {{\n_ = camera.view_pos;\n_ = ground_tex;\n_ = ground_samp;\n_ = albedo_texture;\n_ = albedo_sampler;\n{body}\n}}\n",
         from("20", "struct WaterParts {", "\n}\n"),
         from("84", "fn cover_turned(", "\n}\n"),
         from("90", "fn underwater_apply(", "\n}\n"),
+        from("93", "fn lake_takes(", "\n}\n"),
+        from("93", "fn lake_near(", "\n}\n"),
     );
     let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("clear water test"), source: wgpu::ShaderSource::Wgsl(source.into()) });
     let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
@@ -401,5 +404,49 @@ fn the_water_between_shines_with_what_is_left_of_the_day_at_each_depth() {
                 .sum();
             near(a[0][c], sum as f32, 0.02 * sum as f32 + 1e-5, &format!("way {i}, colour {c}"));
         }
+    }
+}
+
+/// What the water of a lake takes of each colour a metre, a disc being seen `seen` metres down (`lake_takes`).
+fn takes(seen: f32) -> [f32; 3] {
+    let k = 1.7 / seen;
+    [0.28 + 0.75 * k, 0.035 + 0.80 * k, 0.01 + 1.45 * k]
+}
+
+/// A LAKE TAKES ITS SHARE OF THE LIGHT ON BOTH WAYS (2026-12-23): of a bottom of known brightness, what comes up through
+/// the water of a clear and of a murky lake is worked out by hand; the rest is the lake's own colour; at its edge it has
+/// none; and where there is no bottom it is its own colour alone.
+#[test]
+fn a_lake_shows_its_bottom_as_far_as_it_is_clear() {
+    const OWN: [f32; 3] = [0.02, 0.03, 0.05];
+    for (deep, seen) in [(1.0f32, 3.0f32), (1.0, 12.0), (3.0, 3.0), (0.004, 3.0)] {
+        let scene = Scene { eye: Vec3::new(0.0, 2.0, 0.0), look: Vec3::new(1.0, -0.6, 0.0), deep, post: None };
+        let body = format!(
+            "{UP}let p = vec3<f32>(3.0, 0.0, 0.1);\nlet ray = normalize(p - eye);\nvar parts: WaterParts;\nparts.body = vec3<f32>({:?}, {:?}, {:?});\n\
+             parts.mirrored = reflect(ray, up);\nparts.sky = vec3<f32>(0.0);\nparts.glint = vec3<f32>(0.0);\nparts.turns_back = 0.0;\n\
+             answers[0] = vec4<f32>(lake_near(p, vec2<f32>(10.0, 10.0), up, up, -ray, parts, {seen:?}, 1.0, up, vec3<f32>(0.0)), 0.0);\n",
+            OWN[0], OWN[1], OWN[2]
+        );
+        let Some(a) = ask(&scene, sea(22.0, 1.0), false, &body, 1) else { return println!("no graphics card: not checked") };
+        // The bottom's red is how far along x it lies (`Scene::picture`), its green how far along z, its blue nothing.
+        let ray = (Vec3::new(3.0, 0.0, 0.1) - scene.eye).normalize();
+        let sin = ray.x.hypot(ray.z) / 1.333;
+        let up_way = deep / (1.0 - sin * sin).sqrt();
+        let lands = 3.0 + up_way * sin * ray.x / ray.x.hypot(ray.z);
+        for (c, (bottom, own)) in [(lands, OWN[0]), (0.1 * lands / 3.0, OWN[1]), (0.0, OWN[2])].into_iter().enumerate() {
+            let left = (-takes(seen)[c] * (up_way + 1.2 * deep)).exp();
+            near(a[0][c], bottom * left + own * (1.0 - left), 0.06 * bottom * left + 0.004, &format!("{deep} m of water seen {seen} m into, colour {c}"));
+        }
+    }
+    // Over the open horizon there is no bottom.
+    let scene = Scene { eye: Vec3::new(0.0, 2.0, 0.0), look: Vec3::new(-1.0, -0.3, 0.0), deep: 3000.0, post: None };
+    let body = format!(
+        "{UP}let p = vec3<f32>(-6.0, 0.0, 0.0);\nlet ray = normalize(p - eye);\nvar parts: WaterParts;\nparts.body = vec3<f32>(0.02, 0.03, 0.05);\n\
+         parts.mirrored = reflect(ray, up);\nparts.sky = vec3<f32>(1.0, 2.0, 3.0);\nparts.glint = vec3<f32>(0.0);\nparts.turns_back = 0.25;\n\
+         answers[0] = vec4<f32>(lake_near(p, vec2<f32>(10.0, 10.0), up, up, -ray, parts, 3.0, 1.0, up, vec3<f32>(0.0)), 0.0);\n"
+    );
+    let Some(a) = ask(&scene, sea(0.0, 0.0), false, &body, 1) else { return println!("no graphics card: not checked") };
+    for (c, (own, sky)) in [(0.02, 1.0), (0.03, 2.0), (0.05, 3.0)].into_iter().enumerate() {
+        near(a[0][c], own * 0.75 + sky * 0.25, 0.01, &format!("deep water is its own colour and the sky's mirror, colour {c}"));
     }
 }

@@ -14,6 +14,9 @@
 //! the two look the same, and the shader goes over from the one to the other.
 //!
 //! The daylight under water is there whatever the level: it fails with depth, red first.
+//!
+//! LAKES AND RIVERS are drawn with it (engine/map_lakes.rs, 93-lakes.wgsl): flat sheets of the same type of
+//! material, so everything said of the sea's patches here is said of them too.
 
 use std::cell::{Cell, RefCell};
 
@@ -122,6 +125,8 @@ pub struct ClearWater {
     pub pin: Option<String>,
     /// The sea that is drawn this frame: its middle and its radius (frame_water.rs), None without one.
     pub ball: Option<(DVec3, f64)>,
+    /// A lake lies within reach this frame (engine/map_meshes.rs says so before the planet's pass).
+    pub lake_near: bool,
     /// The planet's pass leaves the sea to this one.
     armed: Cell<bool>,
     /// The patches it left: the slot in `Kept::objects`, the mesh, the material.
@@ -138,6 +143,7 @@ impl Default for ClearWater {
             level: DEFAULT_LEVEL.to_string(),
             pin: None,
             ball: None,
+            lake_near: false,
             armed: Cell::new(false),
             patches: RefCell::default(),
             kept: None,
@@ -175,7 +181,7 @@ impl ClearWater {
     }
 }
 
-/// Whether a material of this type is the sea: the waves, and the calm layer under them (frame_water.rs).
+/// Whether a material of this type is water: the sea's waves, the calm layer under them (frame_water.rs), a lake.
 fn is_sea(material_type: f32) -> bool {
     pipeline::shader_class(material_type) == pipeline::ShaderClass::Water
 }
@@ -184,7 +190,8 @@ impl Renderer {
     /// Call right before the main view's planet pass: whether the sea is this pass's this frame. `inside_air`:
     /// the eye is inside a planet's air, where the sea is the last thing of the planet's list.
     pub fn arm_clear_water(&mut self, camera: &Camera, inside_air: bool) {
-        let near = camera.sea.is_some_and(|s| s.height(camera.drawn_from().as_dvec3()) < HIGHEST_M);
+        let lake = std::mem::take(&mut self.clear_water.lake_near);
+        let near = camera.sea.is_some_and(|s| lake || s.height(camera.drawn_from().as_dvec3()) < HIGHEST_M);
         let flat = camera.projection_matrix().w_axis.w > 0.5; // orthographic: a drawing, not an eye
         let on = self.clear_water.now().clear && inside_air && near && !flat && !self.water_caster_mats.is_empty();
         self.clear_water.armed.set(on);

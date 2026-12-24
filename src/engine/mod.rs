@@ -448,6 +448,7 @@ pub mod frame_ui_paint;
 pub mod frame_tail;
 /// The whole-Earth map packs in the world (rung 2): the ground published into the one formula,
 /// tile residency riding the patches, and the OSM districts standing on it (was region_meshes).
+pub mod map_lakes;
 pub mod map_meshes;
 /// Room GI rung 1 (2026-09-27): the ship's rooms into probe boxes, and the
 /// per-frame hook before the scene pass. The probes live in renderer::room_probes*.

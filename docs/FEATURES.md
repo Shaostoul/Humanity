@@ -5336,6 +5336,13 @@ Press P in the world and a camera of its own opens beside you: fly it a few step
 - Data: `data/lighting/camera_blur.ron` (reloads live), `data/gui/photo_mode.ron`
 - Design: docs/design/camera-blur.md
 
+### Lakes and Rivers That Are Water (2026-12-23)
+A lake on the map is water you can look into, like the sea: its bottom shows near the shore and fades with depth, the far shore stands in its mirror, and the Sun glitters on it. A pond ripples where a big lake has waves, and each lake is as clear as a text file says, which names measured ones (Lake Washington: 4.6 metres). Until now a lake was a sheet of dark paint. Settings > Graphics > Water surface.
+- Native: `src/engine/map_lakes.rs`, `src/engine/map_meshes.rs`, `src/renderer/clear_water.rs`
+- Shaders: `assets/shaders/pbr/93-lakes.wgsl`
+- Data: `data/water/lakes.ron` (reloads live)
+- Design: docs/design/water-rendering.md 2.8
+
 ### Clear Water: a Sea You Can Look Into (2026-12-23)
 Near the sea you see the bottom through the water, bent as water bends it, with a moving net of light on the sand. The shore, boats and people in view stand in its mirror, and whoever wades in is cut by the surface. Dive, and daylight fades with depth, red first, while a lamp in your hand keeps its colours; look up, and the world above is one bright circle. Settings > Graphics > Water surface: Full, Simplified or Off.
 - Native: `src/renderer/clear_water.rs`, `src/renderer/scene_copy.rs`

@@ -379,11 +379,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // Settings clarity slider allows. 1 - clarity so
                 // the slider reads as "how far can I see".
                 // Wave shell materials cast shadows (v0.1057).
-                // Only the WAVE shell, never the backstop.
+                // Only the WAVE shell, never the backstop, nor a lake's flat sheet.
                 gpu!(state).renderer.water_caster_mats = state
                     .planet_water_materials
                     .iter()
-                    .filter(|(k, _)| !k.contains("backstop"))
+                    .filter(|(k, _)| !k.contains("backstop") && k.as_str() != crate::engine::map_lakes::WATERS_KEY)
                     .map(|(_, v)| *v)
                     .collect();
                 // v0.1061: no longer gated on the binary

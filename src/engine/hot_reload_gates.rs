@@ -115,6 +115,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::clear_water::FILE)) {
         gpu!(state).renderer.clear_water.reread();
     }
+    // Lakes and rivers (2026-12-23): the same for data/water/lakes.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::engine::map_lakes::FILE)) {
+        state.map_meshes.reread_lakes();
+    }
 
     // Raised stones, bark, bricks and boards (2026-12-23): the same for data/materials/surface_relief.ron.
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::surface_relief::FILE)) {

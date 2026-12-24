@@ -176,10 +176,14 @@ const SEA_NET_BEND: f32 = 0.25;
 // first crosses itself one place is lit by several waves, which one lookup cannot say.
 const SEA_NET_DEEPEST_M: f32 = 2.2;
 
+// How many times finer the waves are here than the sea's: more than 1 on a lake (93-lakes.wgsl).
+var<private> g_ripple: f32 = 1.0;
+
 // The slope of the water at `at` (metres on the wave texture's own 16 m plane), as 20-surface-detail.wgsl moves
 // it, smoothed to `lod`.
 fn sea_net_slope(at: vec2<f32>, t: f32, lod: f32) -> vec2<f32> {
-    return textureSampleLevel(ground_tex, ground_samp, at / 16.0 + vec2<f32>(t * 0.021, t * 0.009), GROUND_LAYER_OCEAN, lod).rg * 2.0 - 1.0;
+    let on = t * sqrt(g_ripple);
+    return textureSampleLevel(ground_tex, ground_samp, at * g_ripple / 16.0 + vec2<f32>(on * 0.021, on * 0.009), GROUND_LAYER_OCEAN, lod).rg * 2.0 - 1.0;
 }
 
 // The bright net on the bottom of clear shallow water: each wave is a lens. The light that lands at a place
@@ -187,7 +191,8 @@ fn sea_net_slope(at: vec2<f32>, t: f32, lod: f32) -> vec2<f32> {
 // there is how much the bend has squeezed a small patch of the surface: 1 / |det(1 + bend * d slope / d x)|.
 fn sea_net(p: vec3<f32>, down: vec3<f32>, up: vec3<f32>, depth: f32) -> f32 {
     let strength = camera.sea_more.x;
-    let faint = exp(-depth / 14.0) * smoothstep(0.02, 0.25, depth) * strength;
+    // Finer waves bring their light together nearer the surface.
+    let faint = exp(-depth * g_ripple / 14.0) * smoothstep(0.02, 0.25, depth) * strength;
     let c = max(-dot(down, up), 0.25);
     let from_eye = length(p - camera.view_pos.xyz);
     let shown = faint * (1.0 - smoothstep(40.0, 90.0, from_eye));
@@ -203,11 +208,11 @@ fn sea_net(p: vec3<f32>, down: vec3<f32>, up: vec3<f32>, depth: f32) -> f32 {
     let clock = camera.sun_color.w;
     // The Sun is half a degree wide, so a wave's edge is a blur by the time it is down here; and never finer
     // than a pixel sees.
-    let texel = 16.0 / f32(textureDimensions(ground_tex).x);
+    let texel = 16.0 / (g_ripple * f32(textureDimensions(ground_tex).x));
     let soft = max(max(0.012 * depth / c, from_eye * 0.0012), 0.045);
     let lod = log2(soft / texel);
     let steep = 0.06 + 0.19 * water_sea_state01();
-    let bend = SEA_NET_BEND * min(depth / c, SEA_NET_DEEPEST_M) * steep * 0.8;
+    let bend = SEA_NET_BEND * min(depth / c, SEA_NET_DEEPEST_M / g_ripple) * steep * 0.8;
     var x = place - bend * sea_net_slope(place, clock, lod);
     x = place - bend * sea_net_slope(x, clock, lod);
     let e = soft;
