@@ -14,9 +14,10 @@
 // brings in that many scripted newcomers at a steady rate. Each one is a real identity from an
 // address of its own (X-Forwarded-For, as nginx says it on the live server) and does what a
 // newcomer does: opens a socket, proves its key (solving the puzzle when the relay asks), reads
-// #global, joins the shared world as a guest in the town square and walks in circles there, sending
-// its position 15 times a second as the game does. One in twenty writes in #global: once at once
-// (new accounts are told to wait a minute, and that is counted) and again when the minute is over.
+// #global, asks who whoever writes there is, joins the shared world as a guest in the town square and
+// walks in circles there, sending its position 15 times a second as the game does (whoever stays in the
+// chat has the list of members open instead). One in twenty writes in #global: once at once (new
+// accounts are told to wait a minute, and that is counted) and again when the minute is over.
 //
 // THE LINE (2026-12-23, docs/design/flood-defense.md section 15). With --waiting, that many more people stand in
 // line for the shared world once the others are in, each from an address of its own, by the same small requests
@@ -161,9 +162,6 @@ function kindOf(buf, start, end) {
   return t < 0 ? "game" : quoted(body, t + TYPE_MARK.length, body.length);
 }
 
-/** Frames of megabytes this test only counts. */
-const COUNTED_ONLY = new Set(["full_user_list", "peer_list"]);
-
 /** How long ago each row of a message of movement was true, ms: the walker's own clock when it sent
  *  the move (all of the crowd's is this one) against `now`, seconds. The clock in a row comes round
  *  every 13 s, and the relay lets go of anything older than one. */
@@ -207,6 +205,8 @@ const nameOf = (i) => `Visitor${String(i).padStart(4, "0")}`;
 
 async function crowdThread({ index, threads }) {
   const PUZZLE = require("../web/shared/puzzle.js");
+  const BLAKE3 = require("../web/shared/blake3.js");
+  const ADD_LINK = require("../web/shared/add-link.js");
   const noble = await SP.loadNoble();
   let people = [];
   let line = []; // people in line by plain requests, a person each until it is their turn
@@ -223,7 +223,7 @@ async function crowdThread({ index, threads }) {
 
   function makePerson(i) {
     const identity = SP.deriveIdentity(noble, SP.masterSeedFrom(noble, `load-test-${i}`, ""));
-    return { i, name: nameOf(i), identity, card: SP.keyCardOf(identity), walk: null, nextAt: 0, state: "waiting", inWorld: false, waited: 0, askedAt: 0, puzzle: false, corrections: 0, resyncs: 0, httpMs: null, why: null, sayAt: Infinity, says: 0 };
+    return { i, name: nameOf(i), identity, card: SP.keyCardOf(identity), walk: null, nextAt: 0, state: "waiting", inWorld: false, waited: 0, askedAt: 0, puzzle: false, corrections: 0, resyncs: 0, knows: new Set(), httpMs: null, why: null, sayAt: Infinity, says: 0 };
   }
 
   /** GET a page of the relay as this person's browser does (POST with a `body`), and how long it took. */
@@ -296,7 +296,6 @@ async function crowdThread({ index, threads }) {
       port: step.port,
       host: CROWD_HOST,
       forwardedFor: addressOf(p.i),
-      wants: (buf, start, end) => !COUNTED_ONLY.has(quoted(buf, start + TYPE_AT, end)),
       onBytes: (n) => {
         c().bytes += n;
         p[phase === "hold" ? "holdBytes" : "arrivalBytes"] = (p[phase === "hold" ? "holdBytes" : "arrivalBytes"] || 0) + n;
@@ -322,11 +321,11 @@ async function crowdThread({ index, threads }) {
         if ((k[0] & 7) !== 0) c().rows += MOVE_ROW.eachRow(buf, start, end);
         else for (const age of agesIn(buf, start, end, clockS())) c().rows++, c().delay[binOf(age)]++;
       },
-      onText: (buf, start, end, length) => {
+      onText: (buf, start, end) => {
         const kind = kindOf(buf, start, end);
         const k = c().kinds[kind] || (c().kinds[kind] = [0, 0]);
         k[0]++;
-        k[1] += length;
+        k[1] += end - start;
         if (kind === "identify_challenge") {
           waited();
           const msg = JSON.parse(buf.toString("utf8", start, end));
@@ -357,6 +356,12 @@ async function crowdThread({ index, threads }) {
           if (p.walk) p.walk.corrected(Number(g.seq), g.position);
         } else if (kind === "chat") {
           const msg = JSON.parse(buf.toString("utf8", start, end));
+          // Somebody new wrote in the open room: both apps ask who they are and hear of them from then on
+          // (src/engine/member_rows.rs, web/chat/chat-members.js).
+          if (msg.from && !p.knows.has(msg.from)) {
+            p.knows.add(msg.from);
+            p.sock.send(JSON.stringify({ type: "members_watch", ids: [idOf(msg.from)], more: true }));
+          }
           if (typeof msg.timestamp === "number" && /^hello from /.test(msg.content || "")) {
             c().chats++;
             c().chatDelay[binOf(Date.now() - msg.timestamp)]++;
@@ -381,6 +386,13 @@ async function crowdThread({ index, threads }) {
     });
   }
 
+  /** The id a member list has `key` under (web/shared/add-link.js): the same few writers over and over. */
+  const ids = new Map();
+  function idOf(key) {
+    if (!ids.has(key)) ids.set(key, ADD_LINK.idOfKey(key, BLAKE3.hash));
+    return ids.get(key);
+  }
+
   async function afterSignIn(p) {
     p.state = "reading";
     if (p.i % ONE_WRITER_IN === 0) p.sayAt = performance.now() + 1000;
@@ -388,7 +400,12 @@ async function crowdThread({ index, threads }) {
     p.httpMs = Math.max(...pages.map((r) => r.ms));
     p.httpBad = pages.some((r) => r.status !== 200) ? pages.map((r) => r.status).join(" and ") : null;
     if (settled(p)) return;
-    if (!p.turnAt && p.i / step.n >= step.world) return settle(p, "in");
+    const world = p.turnAt || p.i / step.n < step.world;
+    if (!world) {
+      // The chat is on their screen, and the list of who is here beside it.
+      p.sock.send(JSON.stringify({ type: "members_list", open: true, search: "", from: 0 }));
+      return settle(p, "in");
+    }
     // The look of the app before Play is pressed.
     await new Promise((r) => setTimeout(r, 1000));
     if (settled(p)) return;

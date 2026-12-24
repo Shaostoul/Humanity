@@ -65,6 +65,7 @@ const WEB = process.env.HOS_WEB_DIR || path.join(__dirname, "..", "..", "web");
 const ROOT = path.join(__dirname, "..", "..");
 const fp = require(path.join(WEB, "shared", "friend-pass.js"));
 const reach = require(path.join(WEB, "shared", "reach.js"));
+const { MEMBER_SCRIPTS, membersTold } = require("./members-web.js");
 
 function anything() {
   const fn = function () {};
@@ -320,6 +321,7 @@ async function loadDevice(opts = {}) {
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
+  for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
@@ -347,7 +349,7 @@ async function loadDevice(opts = {}) {
   await handle({ type: "identify_challenge", nonce: "ab", server_did: SERVER });
   const store = vm.runInContext("hosDmStore", ctx);
   assert.ok(await store.init(ME, "localhost"), "the store loads");
-  await handle({ type: "full_user_list", users: memberUsers() });
+  await handle(membersTold(ctx, memberUsers()));
   await settle();
   const dev = {
     ctx, store, appended, handle,
@@ -425,7 +427,7 @@ async function confirm(from, devices) {
   await settle();
 }
 async function memberList(dev) {
-  await dev.handle({ type: "full_user_list", users: memberUsers() });
+  await dev.handle(membersTold(dev.ctx, memberUsers()));
   await settle();
 }
 

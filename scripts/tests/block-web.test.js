@@ -77,6 +77,7 @@ const ROOT = path.join(__dirname, "..", "..");
 const block = require(path.join(WEB, "shared", "block.js"));
 const reach = require(path.join(WEB, "shared", "reach.js"));
 const fp = require(path.join(WEB, "shared", "friend-pass.js"));
+const { MEMBER_SCRIPTS, membersTold } = require("./members-web.js");
 
 function anything() {
   const fn = function () {};
@@ -301,6 +302,7 @@ async function loadChat() {
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
+  for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
@@ -343,7 +345,7 @@ async function loadChat() {
   assert.ok(await store.init(ME, "localhost"), "the store loads");
   store.setPassServer(SERVER);
   const users = [[ME, "Me_1"], [ANN, "Ann"], [BEN, "Ben"], [CY, "Cy"]].map(([k, name]) => ({ public_key: k, name, role: "", kyber_public: kyberOf(k), online: true }));
-  await handle({ type: "full_user_list", users });
+  await handle(membersTold(ctx, users));
   await settle();
   sock.sent.length = 0;
   state.appended.length = 0;
@@ -589,7 +591,7 @@ test("a blocked key's channel post is hidden, and so is the rest of what they do
   const thread = textOf(el("thread-panel-messages"));
   assert.ok(!thread.includes("Ben in the thread") && thread.includes("Ann in the thread"), "nor their thread replies");
   // The member list (as chat-voice-rooms.js draws it) marks them, and no one else.
-  fn("updateUserList")([{ public_key: BEN, name: "Ben", role: "", online: true }, { public_key: CY, name: "Cy", role: "", online: true }]);
+  await handle(membersTold(ctx, [{ public_key: BEN, name: "Ben", role: "", online: true }, { public_key: CY, name: "Cy", role: "", online: true }]));
   const list = el("peer-list").innerHTML;
   const row = (k) => { const at = list.indexOf(`data-pubkey="${k}"`); return at < 0 ? "" : list.slice(at, list.indexOf("</div>", at)); };
   // As the desktop's right_panel.rs marks them since 2026-12-19 (rung 2): the name muted (the row's
@@ -597,7 +599,7 @@ test("a blocked key's channel post is hidden, and so is the rest of what they do
   // The page's words for it (the key itself where no word list is loaded here, as the page's T).
   const blockedTip = vm.runInContext("(typeof window !== 'undefined' && window.i18n) ? window.i18n.t('chat.right_panel.blocked_tip') : 'chat.right_panel.blocked_tip'", ctx);
   // The class stands before the key, so it is read on the whole list.
-  const mutedRow = (k) => new RegExp(`class="[^"]*\\bblocked\\b[^"]*" data-username="[^"]*" data-pubkey="${k}"`).test(list);
+  const mutedRow = (k) => new RegExp(`class="[^"]*\\bblocked\\b[^"]*" data-username="[^"]*" data-id="[^"]*" data-pubkey="${k}"`).test(list);
   assert.ok(mutedRow(BEN) && row(BEN).includes(blockedTip), "the member list marks them");
   assert.ok(row(CY) && !mutedRow(CY) && !row(CY).includes(blockedTip), "and no one else");
 

@@ -107,6 +107,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { MEMBER_SCRIPTS } = require("./members-web.js");
 
 const WEB = process.env.HOS_WEB_DIR || path.join(__dirname, "..", "..", "web");
 
@@ -316,7 +317,6 @@ function loadChat(opts = {}) {
   run("shared/friend-pass.js");
   run("shared/reach.js");
   run("shared/block.js");
-  run("shared/blake3.js");
   run("shared/file-transfer.js");
   // How this person's calls connect (10p); a copy of web/ from before it has none.
   if (fs.existsSync(path.join(WEB, "shared", "call-connection.js"))) run("shared/call-connection.js");
@@ -325,10 +325,11 @@ function loadChat(opts = {}) {
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
   run("shared/key-store.js");
+  for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   // Page pieces from scripts this test does not load (chat-ui.js, icons.js, hold-confirm.js).
-  for (const name of ["updateUserList", "updateStats", "renderServerList", "renderGroupList", "hosIcon", "shortKey", "holdConfirm", "playNotificationChime"]) {
+  for (const name of ["updateStats", "renderServerList", "renderGroupList", "hosIcon", "shortKey", "holdConfirm", "playNotificationChime"]) {
     if (typeof ctx[name] !== "function") ctx[name] = () => "";
   }
   run("chat/chat-groups-p2p.js");

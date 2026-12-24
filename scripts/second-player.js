@@ -93,7 +93,7 @@
 // delivers to it (`dm_new`) and checks each sender's signature, exactly as the
 // desktop app (src/net/dm_pq.rs) and the website (web/chat/crypto.js) do, with
 // scripts/lib/sealed-dm.js, that module's twin. It keeps each member's DM key
-// from the member list (`peer_list`, `peer_joined`), so it can seal to them:
+// from their own key card, once the member list has named them, so it can seal to them:
 //   befriend <key>                         a contact request, built as the
 //                                          website builds one (/shared/reach.js,
 //                                          with its pass from /shared/friend-pass.js)
@@ -147,6 +147,8 @@ const FRIEND_PASS = require("../web/shared/friend-pass.js");
 const REACH = require("../web/shared/reach.js");
 // Key cards (2026-10-22): the website's words for a card, its check and the pin rule.
 const KEY_CARD = require("../web/shared/key-card.js");
+const BLAKE3 = require("../web/shared/blake3.js");
+const ADD_LINK = require("../web/shared/add-link.js");
 
 // ── Constants, each one copied from the place that decides it ───────────────
 
@@ -579,8 +581,9 @@ function keyCardOf(identity, at = Date.now()) {
 
 /** Each member's DM key (base64 ML-KEM-768), by identity key, ONLY from their key card checked
  *  here (signed by their own identity and naming them; key cards, 2026-10-22), never a key a
- *  server merely says. The member lists (`peer_list`, `peer_joined`, `full_user_list`, `member_changes`) carry only
- *  each card's time (`key_card_at`): a member with a card whose key is not kept yet is asked for
+ *  server merely says. The member list has a name, an id and the time of the card (`card`) for each
+ *  member, and no key: the walker opens it as it signs in (`members_list`), asks for each member's
+ *  whole key by the id (`member_key`), takes it only when it has that id, and then asks for the card
  *  (`key_card_request`, 16 keys a frame); each `key_cards` answer is checked card by card with the
  *  vendored noble bundle. The desktop app does the same (src/engine/key_cards.rs). A key once kept
  *  is kept (the walker never sees a key change in a rig). Returns a promise that settles when the
@@ -591,18 +594,35 @@ async function noteKeyCards(client, msg) {
   const note = (who, at) => {
     if (typeof who === "string" && KEY_CARD.isKeyText(who) && typeof at === "number" && !client.kyber.has(who) && !client.asked.has(who)) listed.push(who);
   };
-  // The whole list at sign-in, then the rows that change in it (relay: handlers/member_list.rs).
-  const members = (msg.type === "full_user_list" ? msg.users : msg.type === "member_changes" ? msg.changed : null) || [];
   // The names too, for `befriend @<name>` (the last list to name someone wins).
   const name = (who, display) => {
     if (typeof who === "string" && KEY_CARD.isKeyText(who) && typeof display === "string" && display) client.named.set(display.toLowerCase(), who);
   };
-  if (msg.type === "peer_list" && Array.isArray(msg.peers)) for (const p of msg.peers) name(p && p.public_key, p && p.display_name);
-  else if (msg.type === "peer_joined") name(msg.public_key, msg.display_name);
-  else for (const u of members) name(u && u.public_key, u && u.name);
-  if (msg.type === "peer_list" && Array.isArray(msg.peers)) for (const p of msg.peers) note(p && p.public_key, p && p.key_card_at);
-  else if (msg.type === "peer_joined") note(msg.public_key, msg.key_card_at);
-  else for (const u of members) note(u && u.public_key, u && u.key_card_at);
+  if (msg.type === "peer_list") {
+    for (const p of Array.isArray(msg.peers) ? msg.peers : []) {
+      if (!p) continue;
+      name(p.public_key, p.display_name);
+      note(p.public_key, p.key_card_at);
+    }
+    // Everybody here, a hundred at a time, and whoever comes from now on.
+    client.send({ type: "members_list", open: true, search: "", from: 0 });
+  }
+  if ((msg.type === "members" || msg.type === "members_page") && Array.isArray(msg.rows)) {
+    for (const row of msg.rows) {
+      if (!row || typeof row.id !== "string") continue;
+      const before = client.members.get(row.id);
+      client.members.set(row.id, { name: row.name, card: row.card, key: before && before.key });
+      if (!before) client.send({ type: "member_key", id: row.id });
+      else if (before.key) { name(before.key, row.name); note(before.key, row.card); }
+    }
+    if (msg.type === "members_page" && msg.more) client.send({ type: "members_list", open: true, search: "", from: msg.from + msg.rows.length });
+  }
+  if (msg.type === "member_key" && typeof msg.public_key === "string" && client.members.has(msg.id) && ADD_LINK.idOfKey(msg.public_key, BLAKE3.hash) === msg.id) {
+    const member = client.members.get(msg.id);
+    member.key = msg.public_key;
+    name(member.key, member.name);
+    note(member.key, member.card);
+  }
   for (let i = 0; i < listed.length; i += KEY_CARD.REQUEST_MAX) {
     const keys = listed.slice(i, i + KEY_CARD.REQUEST_MAX);
     for (const k of keys) client.asked.add(k);
@@ -622,8 +642,7 @@ async function noteKeyCards(client, msg) {
  *  delivers game messages as {"type":"system","message":"__game__:{...}"}
  *  (a private one is turned into the same shape before it is sent). The
  *  client's `kyber` map is every member's DM key from a key card checked here
- *  (`noteKeyCards`), asked for from the first message on, so the members of
- *  the `peer_list` that ends the sign-in are asked for too. */
+ *  (`noteKeyCards`), asked for from the message that ends the sign-in on. */
 function wrapSocket(ws) {
   const listeners = new Set();
   const moves = new MOVE_ROW.Reader();
@@ -635,10 +654,10 @@ function wrapSocket(ws) {
     kyber: new Map(),
     /** Members whose key card was asked for. */
     asked: new Set(),
-    /** Each member's identity key by their display name in lowercase, from the member lists this
-     *  walker was sent (`peer_list`, `peer_joined`, and `full_user_list` with its
-     *  `member_changes`, which name a brand-new member too: the other two leave one out until it
-     *  may be seen), for `befriend @<name>`. */
+    /** Each member of the server's list by their id: their name, their card's time, and their whole key once the
+     *  server has said it (`noteKeyCards`). */
+    members: new Map(),
+    /** Each member's identity key by their display name in lowercase, for `befriend @<name>`. */
     named: new Map(),
     /** The key-card checks in progress (each `noteKeyCards`), so a caller can wait for them. */
     cardsChecked: Promise.resolve(),
@@ -2302,7 +2321,7 @@ async function main() {
         log(`permit: ${JSON.stringify(mintPermit(identity, { aud: audienceOf(opts.server), plot: cmd.plot, grantee: cmd.grantee, expiry }))}`);
       } else if (cmd.kind === "befriend") {
         const key = cmd.key || client.named.get(cmd.name.toLowerCase());
-        if (!key) throw new Error(`no member named ${cmd.name} in the member lists this walker was sent`);
+        if (!key) throw new Error(`no member named ${cmd.name} in the member list this walker was sent`);
         dms.befriend(key);
       } else if (cmd.kind === "give-permit") {
         dms.givePermit(cmd.key, cmd.plot, cmd.days);

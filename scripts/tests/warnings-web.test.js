@@ -97,6 +97,7 @@ const nodeCrypto = require("node:crypto");
 const WEB = process.env.HOS_WEB_DIR || path.join(__dirname, "..", "..", "web");
 const ROOT = path.join(__dirname, "..", "..");
 const W = require(path.join(WEB, "shared", "warnings.js"));
+const { MEMBER_SCRIPTS, membersTold } = require("./members-web.js");
 const SHIPPED_WARNINGS = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "safety", "warnings.json"), "utf8"));
 const CASES = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "warning-cases.json"), "utf8"));
 
@@ -408,6 +409,7 @@ async function loadChat(opts = {}) {
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
+  for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
@@ -451,7 +453,7 @@ async function loadChat(opts = {}) {
   assert.ok(await store.init(ME, "localhost"), "the store loads");
   store.setPassServer(SERVER);
   const users = [[ME, "Me_1"], [ANN, "Ann"], [BEN, "Ben"], [CY, "Cy"]].map(([k, name]) => ({ public_key: k, name, role: "", kyber_public: kyberOf(k), online: true }));
-  await handle({ type: "full_user_list", users });
+  await handle(membersTold(ctx, users));
   // "Anyone" may message me, so every DM in these tests is drawn (the reach rules are reach-web's).
   await handle({ type: "reach_settings", settings: { message: "anyone", call: "chosen", trade: "friends" } });
   await settle();
