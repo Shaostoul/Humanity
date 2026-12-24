@@ -82,6 +82,9 @@
         "gpu.scene_copy": "graphics.pass.scene_copy",
         "gpu.clear_water": "graphics.pass.clear_water",
         "vram.clear_water": "graphics.pass.clear_water",
+        "gpu.depth_of_field": "graphics.pass.depth_of_field",
+        "gpu.motion_blur": "graphics.pass.motion_blur",
+        "vram.camera_blur": "graphics.pass.camera_blur",
         "gpu.near_shade": "graphics.pass.near_shade",
         "gpu.near_shade_over": "graphics.pass.near_shade",
         "vram.near_shade": "graphics.pass.near_shade",
@@ -180,6 +183,11 @@
         // The near shade (2026-12-23, renderer/near_shade.rs): how far off everything is, the answers and laying them
         // over the picture, all measured. The air below reads the same distances.
         (id: "near_shade", cost: [Gpu(["gpu.view_distance", "gpu.near_shade", "gpu.near_shade_over"]), Memory(["vram.near_shade", "vram.view_distance"])]),
+        // What a camera blurs (2026-12-23, renderer/camera_blur.rs): off costs nothing. The two share their memory.
+        (id: "depth_of_field", cost: [Gpu(["gpu.depth_of_field"]), Memory(["vram.camera_blur"])]),
+        (id: "motion_blur", cost: [Gpu(["gpu.motion_blur"]), Memory(["vram.camera_blur"])]),
+        (id: "motion_blur_strength", cost: [Gpu(["gpu.motion_blur"])]),
+        (id: "photo_mode", words: Some("photo.title"), cost: [Free("graphics.free.photo_mode")]),
         // Water surface (2026-12-23, renderer/clear_water.rs): a copy of the scene, then the sea over it.
         (id: "clear_water", cost: [Gpu(["gpu.scene_copy", "gpu.clear_water"]), Memory(["vram.clear_water"])]),
         // Surface relief (2026-12-23, renderer/surface_relief.rs): worked out inside the ground's and the scene's own

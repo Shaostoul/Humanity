@@ -60,7 +60,7 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 | 5c HDR output | Not built |
 | 6 Decals | **Built** (2026-12-23, [surface-marks.md](surface-marks.md)): stains, scorches, prints and scuffs as shapes in data, laid on before the light. Pictures (posters, signs) are not built |
 | 7 Surface relief | **Built** (2026-12-23, [surface-relief.md](surface-relief.md)): the near ground, bark, bricks, boards, slabs and panels. Stones as real shapes, whose outline shows, are not built |
-| 8 Depth of field, motion blur, photo mode | Not built |
+| 8 Depth of field, motion blur, photo mode | **Built** (2026-12-23, [camera-blur.md](camera-blur.md)); both blurs are off until turned on |
 | 9 Volumetric fog and smoke | **Built** (2026-12-23, [lit-air.md](lit-air.md)): dust, fog and a fire's smoke hold the light of lamps and the Sun |
 | 9 Ambient occlusion indoors | **Built** (2026-12-23, [near-shade.md](near-shade.md)): corners, under furniture and at the foot of small things, for the ship and a planet's ground alike |
 | 9 Order-independent transparency, colour grading | Not built |
@@ -169,7 +169,7 @@ four corrections (marked).
 | Bloom | built 2026-12-22 (the first version was never applied) | `bloom.rs`, `data/lighting/bloom.ron` |
 | HDR display output | none: the swapchain is the first sRGB format offered | `renderer/mod.rs` `surface_caps ... find(\|f\| f.is_srgb())` |
 | Parallax, displacement | parallax with its own shade within 15 m (2026-12-23, [surface-relief.md](surface-relief.md)); no displacement | `89-surface-relief.wgsl`, `surface_relief.rs` |
-| Depth of field, motion blur | none | grep |
+| Depth of field, motion blur | both, off by default, and photo mode (2026-12-23, [camera-blur.md](camera-blur.md)) | `camera_blur.rs`, `photo_mode.rs` |
 | Eyes, teeth, tongue | the generated eyeballs, drawn by the shader with an iris behind a cornea; teeth and tongue are "converted nowhere yet" | [surface-finishes.md](surface-finishes.md); character-animation.md, known limits |
 | Ambient occlusion | the near shade (2026-12-23), over everything that is not see-through; it dims a pixel's light from everywhere and its strongest lamp's by their own shares; materials carry an albedo-based occlusion | `near_shade.rs`, [near-shade.md](near-shade.md) |
 | Present | sun shadows with cascades, room light shadows (rung 1), light shafts, room GI rung 1, atmosphere, clouds, ocean, particles, the float scene target with one dither | the plans above |
@@ -682,6 +682,9 @@ out instead of read from an atlas, and found through a hashed grid of the world 
 - **Hardware**: none past core.
 
 ## 9. Depth of field and motion blur
+
+Built 2026-12-23: [camera-blur.md](camera-blur.md) says how it works now. Below is the plan it was built from; the
+timers are `gpu.depth_of_field` and `gpu.motion_blur`.
 
 - **The technique**: both from Jimenez 2014 (the Call of Duty post-processing talk): a scatter-as-gather
   bokeh depth of field at half resolution, and per-object motion blur reconstructed from the motion

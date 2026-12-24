@@ -156,7 +156,8 @@ pub struct CameraUniforms {
     /// target (renderer/taa.rs, 2026-11-13). The camera fills it with `view_proj` (no motion); the
     /// renderer stamps the real one for the main view's colour passes (`Renderer::taa_camera`).
     pub prev_view_proj: [[f32; 4]; 4],
-    /// xy = the jitter in NDC, z = 1 while motion is meaningful, w = last frame's animation clock.
+    /// xy = the jitter in NDC, z = 2 while temporal anti-aliasing runs and 1 while motion is written only for
+    /// motion blur (0: nobody reads it), w = last frame's animation clock.
     pub taa: [f32; 4],
     /// Hashed alpha (renderer roadmap rung 1b, renderer/hashed_alpha.rs): x = the jitter phase (0 to
     /// 7), y = 1 while hashed alpha replaces the hard cutouts and the hair's blended fringe (the main
@@ -255,6 +256,57 @@ struct CameraTransition {
     duration: f32,
 }
 
+/// A PHOTOGRAPH'S VIEW (2026-12-23, engine/photo_mode.rs): where the picture is taken from and which way it looks,
+/// while the body stays where it stands and looks where it looked (`Camera::position`, `yaw`, `pitch`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PhotoView {
+    /// From `position` to the lens, metres, on render space's axes.
+    pub offset: Vec3,
+    pub yaw: f32,
+    pub pitch: f32,
+    /// The lean to one side, radians.
+    pub roll: f32,
+}
+
+/// The keys and the mouse while photo mode has them: the body gets none of them.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct PhotoKeys {
+    pub forward: bool,
+    pub back: bool,
+    pub left: bool,
+    pub right: bool,
+    pub up: bool,
+    pub down: bool,
+    pub fast: bool,
+    /// How far the mouse turned the view since it was last read, radians: yaw, pitch.
+    pub turn: (f32, f32),
+    /// Notches of the wheel since then.
+    pub wheel: f32,
+}
+
+impl PhotoKeys {
+    #[cfg(feature = "native")]
+    fn take(&mut self, action: humanity_core::input::bindings::GameAction, pressed: bool) {
+        use humanity_core::input::bindings::GameAction as A;
+        let key = match action {
+            A::MoveForward => &mut self.forward,
+            A::MoveBack => &mut self.back,
+            A::MoveLeft => &mut self.left,
+            A::MoveRight => &mut self.right,
+            A::Jump => &mut self.up,
+            A::Crouch => &mut self.down,
+            A::Sprint => &mut self.fast,
+            _ => return,
+        };
+        *key = pressed;
+    }
+
+    /// 1 with only `plus` held, -1 with only `minus`.
+    pub fn along(&self, plus: bool, minus: bool) -> f32 {
+        f32::from(i8::from(plus) - i8::from(minus))
+    }
+}
+
 /// A view given by its matrices rather than by angles (2026-11-21): a mirror's reflection camera,
 /// whose frustum is off-axis (renderer/mirror.rs `reflected_view`). `eye` is where it looks from.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -344,6 +396,8 @@ pub struct Camera {
     /// the view and projection matrices and the eye are these, whatever the angles and the field
     /// of view say. None for every other camera.
     pub off_axis: Option<OffAxis>,
+    /// The photograph's view, while photo mode is open: what is drawn is seen from there.
+    pub photo: Option<PhotoView>,
 
     /// Absolute world position in meters (f64 precision).
     /// Updated each frame by accumulating the f32 `position` delta.
@@ -409,6 +463,7 @@ impl Camera {
             view_offset: Vec3::ZERO,
             hit_shift: Vec3::ZERO,
             off_axis: None,
+            photo: None,
 
             mode: CameraMode::FirstPerson,
 
@@ -437,15 +492,33 @@ impl Camera {
     /// pitch tilts toward/away from the ground); otherwise it uses the default
     /// world-Y basis (yaw about world Y, pitch about world X).
     pub fn forward(&self) -> Vec3 {
+        self.toward(self.yaw, self.pitch)
+    }
+
+    /// Which way the picture looks: `forward`, or the photograph's own way while one is being made.
+    pub fn view_dir(&self) -> Vec3 {
+        self.photo.map_or_else(|| self.forward(), |p| self.toward(p.yaw, p.pitch))
+    }
+
+    /// The direction of these angles in the active basis.
+    fn toward(&self, yaw: f32, pitch: f32) -> Vec3 {
         if self.surface_mode {
-            return humanity_core::camera_angles::surface_forward(self.surface_up, self.yaw, self.pitch);
+            return humanity_core::camera_angles::surface_forward(self.surface_up, yaw, pitch);
         }
-        Vec3::new(
-            self.yaw.sin() * self.pitch.cos(),
-            self.pitch.sin(),
-            -self.yaw.cos() * self.pitch.cos(),
-        )
-        .normalize()
+        Vec3::new(yaw.sin() * pitch.cos(), pitch.sin(), -yaw.cos() * pitch.cos()).normalize()
+    }
+
+    /// Give the photograph's view the angles that look along `dir` in the active basis: called with where it
+    /// looked before, whenever the basis changed under it.
+    fn photo_looks(&mut self, dir: Option<Vec3>) {
+        let (Some(view), Some(dir)) = (&mut self.photo, dir) else { return };
+        if dir.dot(self.up).abs() < 0.999 {
+            (view.yaw, view.pitch) = if self.surface_mode {
+                humanity_core::camera_angles::surface_look_angles(self.up, dir)
+            } else {
+                humanity_core::camera_angles::world_look_angles(dir)
+            };
+        }
     }
 
     /// Engage (or update) surface FPS mode with the given local radial `up`.
@@ -458,6 +531,7 @@ impl Camera {
         if up.length_squared() < 0.5 {
             return;
         }
+        let seen = self.photo.map(|_| self.view_dir());
         if self.surface_mode {
             // v0.909 (operator: "the transitions between the cameras keep
             // making me lose track of where I was aiming"): an up-vector
@@ -484,6 +558,7 @@ impl Camera {
             self.yaw = yaw;
             self.pitch = pitch;
         }
+        self.photo_looks(seen);
     }
 
     /// Rotate the current LOOK direction by `rot`, re-deriving yaw/pitch in
@@ -496,6 +571,11 @@ impl Camera {
     /// frame-lock caller passes the spin DELTA for this frame.
     pub fn co_rotate_look(&mut self, rot: glam::Quat) {
         let fwd = rot * self.forward();
+        let seen = self.photo.map(|_| rot * self.view_dir());
+        if let Some(p) = &mut self.photo {
+            p.offset = rot * p.offset;
+        }
+        self.photo_looks(seen);
         if self.surface_mode {
             if fwd.dot(self.up).abs() < 0.999 {
                 let (yaw, pitch) = humanity_core::camera_angles::surface_look_angles(self.up, fwd);
@@ -517,11 +597,13 @@ impl Camera {
             return;
         }
         let fwd = self.forward(); // surface basis
+        let seen = self.photo.map(|_| self.view_dir());
         self.surface_mode = false;
         self.up = Vec3::Y;
         let (yaw, pitch) = humanity_core::camera_angles::world_look_angles(fwd);
         self.yaw = yaw;
         self.pitch = pitch;
+        self.photo_looks(seen);
     }
 
     /// Right vector (perpendicular to forward and up).
@@ -538,6 +620,9 @@ impl Camera {
     pub(crate) fn effective_position(&self) -> Vec3 {
         if let Some(o) = &self.off_axis {
             return o.eye;
+        }
+        if let Some(p) = &self.photo {
+            return self.position + p.offset;
         }
         match self.mode {
             // A crouch lowers the eye we see from along the local up (rung 2a, `view_drop`).
@@ -615,7 +700,7 @@ impl Camera {
         // step (a review measured mouse-look moving in steps of up to 3.6 degrees at 750 km). Orbit
         // looks at its target, which is near.
         let dir = match self.mode {
-            CameraMode::FirstPerson | CameraMode::ThirdPerson => self.forward(),
+            CameraMode::FirstPerson | CameraMode::ThirdPerson => self.view_dir(),
             CameraMode::Orbit => (self.orbit_target - pos).normalize(),
         };
         glam::camera::rh::view::look_to_mat4(self.drawn_from(), dir, self.rolled_up(dir))
@@ -625,10 +710,11 @@ impl Camera {
     /// look axis so the horizon banks. Identity when roll is 0 (the usual
     /// case) or the look axis is degenerate.
     fn rolled_up(&self, fwd: Vec3) -> Vec3 {
-        if self.roll.abs() < 1e-4 || fwd.length_squared() < 1e-8 {
+        let roll = self.photo.map_or(self.roll, |p| p.roll);
+        if roll.abs() < 1e-4 || fwd.length_squared() < 1e-8 {
             return self.up;
         }
-        Quat::from_axis_angle(fwd.normalize(), self.roll) * self.up
+        Quat::from_axis_angle(fwd.normalize(), roll) * self.up
     }
 
     /// Projection matrix, moved sideways by `lens_shift_x` when it is set.
@@ -961,6 +1047,8 @@ pub struct CameraController {
     /// its last step stood on the ground (`surface_step`): `airborne` on a planet (rung 2a).
     on_planet_walk: bool,
     surface_grounded: bool,
+    /// The keys of the photograph's view while photo mode is open (engine/photo_mode.rs), instead of the body's.
+    pub photo: Option<PhotoKeys>,
 }
 
 /// How much slower crouching walks than walking until the walking pace applies data/game.csv's
@@ -1040,7 +1128,17 @@ impl CameraController {
             crouch_factor: CROUCH_FACTOR,
             on_planet_walk: false,
             surface_grounded: true,
+            photo: None,
         }
+    }
+
+    /// What the keys and the mouse asked of the photograph's view since this was last asked, while photo mode is
+    /// open (`photo`): the held keys stay held.
+    pub fn take_photo_keys(&mut self) -> Option<PhotoKeys> {
+        let keys = self.photo.as_mut()?;
+        let asked = *keys;
+        (keys.turn, keys.wheel) = ((0.0, 0.0), 0.0);
+        Some(asked)
     }
 
     /// The landing waiting to be given to the player's body (falls, 2026-10-20), m/s: lib.rs
@@ -1099,6 +1197,10 @@ impl CameraController {
     #[cfg(feature = "native")]
     pub fn apply_action(&mut self, action: humanity_core::input::bindings::GameAction, pressed: bool) {
         use humanity_core::input::bindings::GameAction as A;
+        if let Some(keys) = &mut self.photo {
+            keys.take(action, pressed);
+            return;
+        }
         match action {
             A::MoveForward => self.forward = pressed,
             A::MoveBack => self.backward = pressed,
@@ -1318,10 +1420,18 @@ impl CameraController {
         camera.update_transition(dt);
 
         // Consume deltas
-        let (dx, dy) = self.mouse_delta;
-        self.mouse_delta = (0.0, 0.0);
-        let scroll = self.scroll_delta;
-        self.scroll_delta = 0.0;
+        let (mut dx, mut dy) = std::mem::take(&mut self.mouse_delta);
+        let mut scroll = std::mem::take(&mut self.scroll_delta);
+        if let Some(keys) = &mut self.photo {
+            // Photo mode: the mouse turns the photograph's view while the right button is held, never the body.
+            if self.mouse_right {
+                let k = self.mouse_sensitivity * 0.01;
+                keys.turn.0 += dx as f32 * k;
+                keys.turn.1 += dy as f32 * if self.invert_y { k } else { -k };
+            }
+            keys.wheel += scroll;
+            (dx, dy, scroll) = (0.0, 0.0, 0.0);
+        }
 
         match camera.mode {
             // Third person walks the same body as first person (character animation rung 1,

@@ -866,6 +866,15 @@ pub struct AppConfig {
     /// renderer/surface_relief.rs): a level id of data/materials/surface_relief.ron.
     #[serde(default = "default_surface_relief")]
     pub surface_relief: String,
+    /// What a camera blurs (2026-12-23, Settings > Graphics > Image, renderer/camera_blur.rs), both off until a person
+    /// turns them on: when what is out of focus is blurred, and what motion is, by id.
+    #[serde(default = "default_camera_blur")]
+    pub depth_of_field: String,
+    #[serde(default = "default_camera_blur")]
+    pub motion_blur: String,
+    /// How long the shutter stays open, 0 to 2: 1 is data/lighting/camera_blur.ron's.
+    #[serde(default = "default_motion_blur_strength")]
+    pub motion_blur_strength: f32,
     /// The sea near the eye (2026-12-23, Settings > Graphics > Light and sky, renderer/clear_water.rs): a level id
     /// of data/water/clear_water.ron.
     #[serde(default = "default_clear_water")]
@@ -1462,6 +1471,8 @@ fn default_veg_tree_card_m() -> f32 { 1500.0 }
 fn default_aerial_strength() -> f32 { 1.0 }
 fn default_near_shade() -> String { crate::renderer::near_shade::DEFAULT_LEVEL.to_string() }
 fn default_surface_relief() -> String { crate::renderer::surface_relief::DEFAULT_LEVEL.to_string() }
+fn default_camera_blur() -> String { crate::renderer::camera_blur::DEFAULT_CHOICE.to_string() }
+fn default_motion_blur_strength() -> f32 { crate::renderer::camera_blur::DEFAULT_STRENGTH }
 fn default_clear_water() -> String { crate::renderer::clear_water::DEFAULT_LEVEL.to_string() }
 fn default_terrain_builds_per_frame() -> f32 { 64.0 }
 fn default_panel_width() -> f32 { 220.0 }
@@ -1939,6 +1950,9 @@ impl AppConfig {
             near_shade: state.prefs.settings.near_shade.clone(),
             surface_relief: state.prefs.settings.surface_relief.clone(),
             clear_water: state.prefs.settings.clear_water.clone(),
+            depth_of_field: state.prefs.settings.depth_of_field.clone(),
+            motion_blur: state.prefs.settings.motion_blur.clone(),
+            motion_blur_strength: state.prefs.settings.motion_blur_strength,
             terrain_builds_per_frame: state.prefs.settings.terrain_builds_per_frame,
             planet_max_subdiv: state.prefs.settings.planet_max_subdiv,
             planet_chunked: state.prefs.settings.planet_chunked,
@@ -2352,6 +2366,9 @@ impl AppConfig {
         state.prefs.settings.near_shade = self.near_shade.clone();
         state.prefs.settings.surface_relief = self.surface_relief.clone();
         state.prefs.settings.clear_water = self.clear_water.clone();
+        state.prefs.settings.depth_of_field = self.depth_of_field.clone();
+        state.prefs.settings.motion_blur = self.motion_blur.clone();
+        state.prefs.settings.motion_blur_strength = self.motion_blur_strength.clamp(0.0, crate::renderer::camera_blur::MAX_STRENGTH);
         state.prefs.settings.terrain_builds_per_frame =
             self.terrain_builds_per_frame.clamp(6.0, 64.0);
         state.prefs.settings.planet_chunked = self.planet_chunked;

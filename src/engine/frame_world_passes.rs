@@ -403,6 +403,18 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     gpu!(state).renderer.clear_water.level = state.gui_state.prefs.settings.clear_water.clone();
                 }
                 state.camera.sea = gpu!(state).renderer.clear_water.here();
+                // What a camera blurs, off until a person turns it on (renderer/camera_blur.rs).
+                {
+                    let dt = crate::engine::photo_mode::eye_dt(state);
+                    let blur = &mut gpu!(state).renderer.camera_blur;
+                    if blur.focus != state.gui_state.prefs.settings.depth_of_field {
+                        blur.focus = state.gui_state.prefs.settings.depth_of_field.clone();
+                    }
+                    if blur.motion != state.gui_state.prefs.settings.motion_blur {
+                        blur.motion = state.gui_state.prefs.settings.motion_blur.clone();
+                    }
+                    (blur.strength, blur.dt) = (state.gui_state.prefs.settings.motion_blur_strength, dt);
+                }
                 // Anti-aliasing and its sharpening (renderer/taa.rs).
                 if gpu!(state).renderer.taa.mode != state.gui_state.prefs.settings.anti_aliasing {
                     gpu!(state).renderer.taa.mode = state.gui_state.prefs.settings.anti_aliasing.clone();
@@ -592,7 +604,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 gpu!(state).renderer.render_godrays_onto(&state.camera, sun_dir_f, &view, godray);
                 // Pass 1.8: how far off a planet's ground is, before the scene pass clears its depth, for the near
                 // shade and the air in front of it (renderer/view_distance.rs).
-                let on_ground = state.gui_state.world.surface_altitude_m.is_some_and(|m| m < 2_000.0) || gpu!(state).renderer.clear_water.armed();
+                let on_ground = state.gui_state.world.surface_altitude_m.is_some_and(|m| m < 2_000.0)
+                    || gpu!(state).renderer.clear_water.armed()
+                    || gpu!(state).renderer.camera_blur.wanted();
                 gpu!(state).renderer.read_ground_distance(&state.camera, on_ground);
                 // Pass 2: Scene objects (LoadOp::Load preserves stars + bodies). The home's lists
                 // were put where the home is drawn at Pass 0.84.
@@ -663,6 +677,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 gpu!(state).renderer.render_overlay_onto(&state.camera, &f.overlay_objects, &view, main_view);
                 // Pass 2.8: door auto-open rings as constant-width lines (v0.565).
                 gpu!(state).renderer.draw_lines_onto(&state.camera, &f.ring_lines, &view, main_view);
+                // Pass 2.9: the lens and the shutter (renderer/camera_blur.rs), over everything in the world.
+                gpu!(state).renderer.render_camera_blur(&state.camera);
                 // The present, in the look that was chosen, with the line round what can be used
                 // (engine/looks.rs). With neither it is `present_scene` alone.
                 let finish = crate::engine::looks::finish(state, &crate::engine::effects::frames(state));

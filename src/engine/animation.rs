@@ -1524,10 +1524,12 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
         out.push(me(FigureKey::Showroom, state.avatar_base + Vec3::new(0.0, SHOWROOM_PODIUM_M, 0.0), 0.0, Vec3::Y, false, false));
         return out;
     }
-    let third = state.camera.mode == crate::renderer::camera::CameraMode::ThirdPerson;
+    // Photo mode draws you whole, or not at all (engine/photo_mode.rs).
+    let photo = crate::engine::photo_mode::my_body(state);
+    let third = photo.unwrap_or(state.camera.mode == crate::renderer::camera::CameraMode::ThirdPerson);
     // TRUE FIRST PERSON (rung 2b): the same body for the first-person eye, its head and neck folded
     // away, unless Settings' "Show my body in first person" is off (the old first-person view).
-    let first = state.camera.mode == crate::renderer::camera::CameraMode::FirstPerson && state.gui_state.prefs.settings.fp_body && state.interact.rung2b_on;
+    let first = photo.is_none() && state.camera.mode == crate::renderer::camera::CameraMode::FirstPerson && state.gui_state.prefs.settings.fp_body && state.interact.rung2b_on;
     // A MIRROR shows the player whatever first person draws (2026-11-21, engine/mirrors.rs): with
     // no first-person body of its own, the body is posed for the reflection alone.
     let mirror_only = !third && !first && state.camera.mode == crate::renderer::camera::CameraMode::FirstPerson && crate::engine::mirrors::wants_my_body(state);

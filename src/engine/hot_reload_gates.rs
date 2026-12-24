@@ -95,6 +95,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
         state.air.reread();
     }
 
+    // The lens and the shutter (2026-12-23): the same for data/lighting/camera_blur.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::camera_blur::FILE)) {
+        gpu!(state).renderer.camera_blur.reread();
+    }
     // The sea near the eye (2026-12-23): the same for data/water/clear_water.ron.
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::clear_water::FILE)) {
         gpu!(state).renderer.clear_water.reread();

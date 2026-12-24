@@ -174,6 +174,10 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             }
         }
 
+        // Photo mode (engine/photo_mode.rs) has the keys while it is open.
+        if crate::engine::photo_mode::key(state, &acts, pressed, event.repeat) {
+            return;
+        }
         // A built piece in hand (engine/build_place.rs): E builds, R turns, Esc stops.
         if pressed && crate::engine::build_place::key(state, &acts, event.repeat) {
             return;

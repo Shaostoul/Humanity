@@ -72,9 +72,9 @@ struct CameraUniforms {
     // floating origin), for the motion target; `view_proj` above is unjittered too.
     prev_view_proj: mat4x4<f32>,
     // xy = this frame's jitter in NDC (vs_main adds xy * clip.w after the view-projection),
-    // z = 1 while motion is meaningful (the main view before the resolve; 0 in the shadow passes,
-    // the off-screen views and after the resolve), w = the animation clock LAST frame (the wind
-    // and the waves at the previous time).
+    // z = 2 while temporal anti-aliasing runs, 1 while motion is only written for motion blur (the
+    // main view before the resolve; 0 in the shadow passes, the off-screen views and after the
+    // resolve), w = the animation clock LAST frame (the wind and the waves at the previous time).
     taa: vec4<f32>,
     // HASHED ALPHA (renderer roadmap rung 1b, renderer/hashed_alpha.rs): x = the jitter phase (0 to
     // 7), y = 1 while hashed alpha replaces the hard cutouts and the hair's blended fringe (the

@@ -35,6 +35,7 @@
         (action: "Orbit camera", keys: "{orbit_camera}"),
         (action: "Ortho view (orbit cam)", keys: "{toggle_ortho}"),
         (action: "Shoulder swap (3rd person)", keys: "{shoulder_swap}"),
+        (action: "Photo mode: a camera of its own beside you", keys: "{photo_mode}"),
         (action: "Creature editor (dev)", keys: "{creature_editor} (face a creature)"),
         (action: "Open / close chat", keys: "{open_chat}"),
         (action: "Talk in a call (push to talk; Settings > Audio)", keys: "{push_to_talk} (hold)"),

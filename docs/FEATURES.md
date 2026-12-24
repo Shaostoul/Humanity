@@ -5303,6 +5303,13 @@ Every light has a measured strength: lamps in lumens (the number on the box), th
 - Data: `data/lighting/exposure.ron`, `data/lighting/light_types.ron` (`lumens`)
 - Design: docs/design/lighting.md 2.8
 
+### Photo Mode, and a Camera's Blur (2026-12-23)
+Press P in the world and a camera of its own opens beside you: fly it a few steps, choose the lens (14 to 200 mm), click on what should be sharp, make it brighter or darker, tilt it, leave yourself out, hold the world still, and save a PNG in your Pictures folder without the interface on it. Your body stays where it was. Settings > Graphics > Image has two blurs, both off until you turn them on: Depth of field (Off, Only in photographs, Always) and Motion blur (Off, Moving things, Everything, with a strength).
+- Native: `src/engine/photo_mode.rs`, `src/gui/pages/photo.rs`, `src/renderer/camera_blur.rs`. Native only: it photographs the 3D world, which the website does not have.
+- Shaders: `assets/shaders/camera_blur.wgsl`
+- Data: `data/lighting/camera_blur.ron` (reloads live), `data/gui/photo_mode.ron`
+- Design: docs/design/camera-blur.md
+
 ### Clear Water: a Sea You Can Look Into (2026-12-23)
 Near the sea you see the bottom through the water, bent as water bends it, with a moving net of light on the sand. The shore, boats and people in view stand in its mirror, and whoever wades in is cut by the surface. Dive, and daylight fades with depth, red first, while a lamp in your hand keeps its colours; look up, and the world above is one bright circle. Settings > Graphics > Water surface: Full, Simplified or Off.
 - Native: `src/renderer/clear_water.rs`, `src/renderer/scene_copy.rs`

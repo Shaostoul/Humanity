@@ -474,6 +474,46 @@ fn draw_surface_relief(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, h
     graphics_hint(ui, theme, hint, "surface_relief");
 }
 
+/// Depth of field and motion blur (2026-12-23, renderer/camera_blur.rs, docs/design/camera-blur.md): a camera's look,
+/// both off until a person chooses otherwise.
+fn draw_camera_blur(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use crate::gui::widgets::Hint;
+    use crate::renderer::camera_blur as blur;
+    let mut changed = false;
+    let mut choose = |ui: &mut egui::Ui, id: &str, name: &str, choices: &[&str], now: &mut String| {
+        ui.label(RichText::new(name).color(theme.text_secondary()).strong());
+        crate::gui::widgets::fitted_grid(id, 2, ui).show(ui, |ui| {
+            for choice in choices {
+                let words = t_dyn(&format!("graphics.{id}_choice.{choice}"));
+                let sel = now.as_str() == *choice;
+                if ui.selectable_label(sel, RichText::new(words).size(theme.font_size_small)).hint("graphics.camera_blur_choice_hint").clicked() && !sel {
+                    *now = (*choice).to_string();
+                    changed = true;
+                }
+                muted(ui, theme, t_dyn(&format!("graphics.{id}_level.{choice}")));
+                ui.end_row();
+            }
+        });
+    };
+    let s = &mut state.prefs.settings;
+    choose(ui, "depth_of_field", t("graphics.depth_of_field"), blur::FOCUS_CHOICES, &mut s.depth_of_field);
+    graphics_hint(ui, theme, hint, "depth_of_field");
+    choose(ui, "motion_blur", t("graphics.motion_blur"), blur::MOTION_CHOICES, &mut s.motion_blur);
+    graphics_hint(ui, theme, hint, "motion_blur");
+    if s.motion_blur != blur::DEFAULT_CHOICE {
+        changed |= widgets::labeled_slider(ui, theme, t("graphics.motion_blur_strength"), &mut s.motion_blur_strength, 0.0..=blur::MAX_STRENGTH);
+        graphics_hint(ui, theme, hint, "motion_blur_strength");
+    }
+    state.prefs.settings_dirty |= changed;
+    // Photo mode opens over the world, so its button takes you there.
+    let key = state.prefs.keybinds.key_words(humanity_core::input::bindings::GameAction::PhotoMode);
+    if widgets::Button::secondary(&tf("graphics.photo_mode", &[("key", &key)])).hint("graphics.photo_mode_hint").disabled(!state.world.world_entered).show(ui, theme) {
+        state.world.photo.asked = true;
+        state.enter_world();
+    }
+    graphics_hint(ui, theme, hint, "photo_mode");
+}
+
 /// Water surface (2026-12-23, renderer/clear_water.rs, docs/design/water-rendering.md section 2.7): whether the sea
 /// near the eye bends and mirrors what is there.
 fn draw_clear_water(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
@@ -937,6 +977,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "bloom_strength");
+        draw_camera_blur(ui, theme, state, hint);
         widgets::subsection_header(ui, theme, accent, t("graphics.section_light"), "");
         // Lighting passes (v0.907): the three surface-lighting features
         // gained user controls. All apply live next frame.

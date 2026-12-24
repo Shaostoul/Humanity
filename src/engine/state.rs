@@ -1308,6 +1308,8 @@ pub(crate) struct EngineState {
     pub(crate) live_publisher: Option<crate::net::live::LivePublisher>,
     /// A recording in progress (`engine::movie`, the clip maker, 2026-09-30).
     pub(crate) movie: Option<crate::engine::movie::Recorder>,
+    /// Photo mode, while it is open (engine/photo_mode.rs).
+    pub(crate) photo: Option<crate::engine::photo_mode::Photo>,
     /// Reusable async readback slot for the broadcast. Cheap when idle (it holds no
     /// buffer until the first capture).
     pub(crate) stream_capture: crate::renderer::stream_capture::StreamCapture,

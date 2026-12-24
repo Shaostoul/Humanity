@@ -1,0 +1,25 @@
+// HumanityOS CAMERA BLUR (Settings > Graphics > Image: Depth of field, and Motion blur; both off until you turn
+// them on). docs/design/camera-blur.md. Read by src/renderer/camera_blur.rs; a running game reads it again when it
+// is saved.
+(
+    // ── What is out of focus ──
+    // The lens while you play, with Depth of field on Always. A photograph has a lens of its own (photo mode).
+    // A smaller number opens the lens and blurs more. At the game's wide view 2.8 is an opening of about 6 mm,
+    // which is what your own eye has in a dim room.
+    f_number: 2.8,
+    // The height of the picture inside the camera, millimetres: 24 is a full-frame camera's.
+    sensor_mm: 24.0,
+    // The widest blur, as a part of the picture's height either side.
+    widest: 0.03,
+    // Rings of places looked at round each pixel: 4 is 81 places, 3 is 49, 2 is 25.
+    rings: 4,
+    // How long the lens takes to turn most of the way to a new distance, seconds.
+    focus_s: 0.15,
+
+    // ── What moves ──
+    // How long the shutter stays open with the strength at 1, seconds: 0.02 is a film camera's fiftieth. It is a
+    // time, so the blur is the same at 30 frames a second and at 120.
+    shutter_s: 0.02,
+    // The longest blur, as a part of the picture's height either side.
+    longest: 0.03,
+)

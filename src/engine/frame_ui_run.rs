@@ -410,6 +410,10 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         }
         // Diagnostics dev-HUD overlays (F2/F3/F4), v0.482.
         crate::gui::pages::diagnostics::draw(ctx, &state.theme, &state.gui_state);
+        // Photo mode's knobs (P): over the world, after the picture is taken.
+        if state.gui_state.shell.active_page == GuiPage::None {
+            crate::gui::pages::photo::draw(ctx, &state.theme, &mut state.gui_state);
+        }
         // F11 weather panel (v0.1050). Publishes into
         // the DataStore slot on any change, so the
         // sim picks it up on its next tick.
