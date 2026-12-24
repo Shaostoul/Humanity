@@ -744,7 +744,8 @@ fn the_bottom_right_corner_is_the_chat_button() {
     assert_eq!(says(&out), ["Chat"], "its word");
     assert!(ctx.memory(|m| m.area_rect(Id::unique("hos_chat_button"))).is_none(), "and no other chat button");
     assert!(drawn(&ctx, rb::button_id("humanity")).is_some(), "Humanity is in its column");
-    let dot = |out: &egui::FullOutput| shapes(out).iter().any(|s| matches!(s, Shape::Circle(c) if c.fill == theme.accent() && button.contains(c.center)));
+    let accent = theme.accent();
+    let dot = |out: &egui::FullOutput| shapes(out).iter().any(|s| matches!(s, Shape::Circle(c) if c.fill == accent && button.contains(c.center)));
     assert!(!dot(&out), "nothing unread: no dot");
     // On a page of Society's, the box shut: the corner is not lit; its column's icon and the edges say where you are.
     let underlined = |out: &egui::FullOutput| shapes(out).iter().any(|s| matches!(s, Shape::LineSegment { points, stroke } if stroke.width == 2.0 && points.iter().all(|p| button.contains(*p))));
