@@ -1297,7 +1297,7 @@ mod tests {
 
         let ticket = told["ticket"].as_str().unwrap().to_string();
         let url = format!("http://127.0.0.1:{port}/api/world-line?ticket={ticket}");
-        let ask = || async { reqwest::get(&url).await.unwrap().json::<Value>().await.unwrap() };
+        let ask = || async { state.http_client.get(&url).send().await.unwrap().json::<Value>().await.unwrap() };
         assert_eq!(ask().await["place"], 1);
         send_json(&mut first, serde_json::json!({ "type": "game_leave" })).await;
         assert!(wait_until(|| async { ask().await["turn"] == true }).await, "the place that came free is nobody's");
