@@ -384,12 +384,13 @@ pub struct WorldArea {
     pub star_catalog_installed: [Option<u64>; 2],
     /// Ultra Milky Way glow download (2026-07-11): same plumbing as the star catalog
     /// fields above but for the single downloadable galaxy_glow_ultra.png (16384x8192,
-    /// ~99 MB). The Settings > Graphics glow chooser sets the request bools; lib.rs
-    /// consumes them (it owns data_dir + the download thread). Progress =
-    /// (downloaded_bytes, total_bytes, stage); None = no download running.
-    pub galaxy_glow_download: bool,
+    /// ~99 MB). The Settings > Graphics glow chooser sets the requests; engine/sky_downloads.rs
+    /// takes them. True: a person pressed Download, so it is drawn once it is in; false: it comes
+    /// by itself (src/gui/new_packs.rs) and changes no choice. Progress = (that, (downloaded_bytes,
+    /// total_bytes, stage)); None = no download running.
+    pub galaxy_glow_download: Option<bool>,
     pub galaxy_glow_remove: bool,
-    pub galaxy_glow_dl: Option<std::sync::Arc<std::sync::Mutex<(u64, u64, SkyDownload)>>>,
+    pub galaxy_glow_dl: Option<(bool, std::sync::Arc<std::sync::Mutex<(u64, u64, SkyDownload)>>)>,
     /// Installed size in bytes of data/galaxy_glow_ultra.png; None = not downloaded.
     /// Refreshed by lib.rs at init and after download/remove, not polled per frame.
     pub galaxy_glow_installed: Option<u64>,
@@ -413,11 +414,15 @@ pub enum SkyDownload {
     Done,
     /// It stopped, and why.
     Failed(String),
+    /// What arrived is not the published file: deleted, never used.
+    NotThePublished,
+    /// Asked to go no further; what arrived is kept (src/gui/new_packs.rs, on a connection paid by the amount).
+    Stopping,
 }
 
 impl SkyDownload {
     pub fn failed(&self) -> bool {
-        matches!(self, Self::Failed(_))
+        matches!(self, Self::Failed(_) | Self::NotThePublished)
     }
 
     pub fn words(&self) -> String {
@@ -426,8 +431,10 @@ impl SkyDownload {
             Self::Connecting => t("chat.left_panel.connecting").to_string(),
             Self::Downloading => t("graphics.sky_download.downloading").to_string(),
             Self::Verifying => t("graphics.sky_download.verifying").to_string(),
+            Self::Stopping => t("graphics.sky_download.stopping").to_string(),
             Self::Done => t("tasks.status_done").to_string(),
             Self::Failed(why) => tf("graphics.sky_download.failed", &[("why", why)]),
+            Self::NotThePublished => tf("graphics.sky_download.failed", &[("why", &t("graphics.sky_download.why_not_published"))]),
         }
     }
 }
@@ -520,7 +527,7 @@ impl Default for WorldArea {
             star_catalog_remove: None,
             star_catalog_dl: None,
             star_catalog_installed: [None; 2],
-            galaxy_glow_download: false,
+            galaxy_glow_download: None,
             galaxy_glow_remove: false,
             galaxy_glow_dl: None,
             galaxy_glow_installed: None,

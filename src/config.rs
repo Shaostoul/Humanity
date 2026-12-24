@@ -1011,6 +1011,22 @@ pub struct AppConfig {
     /// use time (renderer::clouds::quality_param).
     #[serde(default = "default_cloud_quality")]
     pub cloud_quality: String,
+    /// Everything at its best (2026-12-23, gui/graphics_presets.rs): the graphics choice that is worked
+    /// out again at every start, never saved as values. The fields here stay the person's own, and the
+    /// ones named in `graphics_held` are the ones used.
+    #[serde(default)]
+    pub graphics_best: bool,
+    #[serde(default)]
+    pub graphics_held: Vec<String>,
+    /// Download new packs as they come (2026-12-23, src/gui/new_packs.rs), and what the person removed, which
+    /// stays away until they download it themselves.
+    #[serde(default)]
+    pub new_packs: bool,
+    #[serde(default)]
+    pub new_packs_left_out: Vec<String>,
+    /// What the choice laid over them, in a snapshot of a running program: taken out before it is saved.
+    #[serde(skip)]
+    pub best_laid: crate::gui::graphics_presets::Kept,
     /// The gameplay settings' levels (2026-11-11; src/gui/gameplay_levels.rs reads
     /// data/gameplay/levels.json): setting id to level id, for hostile wildlife, body heat, illness
     /// and injury, farm animals, carrying weight, the walking pace, animation, death and the mining
@@ -1729,7 +1745,8 @@ impl AppConfig {
     fn prepare_save(&self) -> save_order::Prepared {
         // A rig's low impact (engine::low_impact) is never written: the sandbox keeps its own
         // settings for the next run, which may be a picture rig at full graphics.
-        let text = match crate::engine::low_impact::strip_for_save(self) {
+        // Nor is what everything at its best laid over (gui/graphics_presets.rs).
+        let text = match self.stripped() {
             Some(v) => serde_json::to_string_pretty(&v),
             None => serde_json::to_string_pretty(self),
         };
@@ -1935,6 +1952,11 @@ impl AppConfig {
             label_reach: state.prefs.settings.label_reach,
             far_tree_sheet: state.prefs.settings.far_tree_sheet,
             cloud_quality: state.prefs.settings.cloud_quality.clone(),
+            graphics_best: state.prefs.settings.best.on,
+            graphics_held: state.prefs.settings.best.held.iter().cloned().collect(),
+            best_laid: state.prefs.settings.best.clone(),
+            new_packs: state.prefs.settings.new_packs.on,
+            new_packs_left_out: state.prefs.settings.new_packs.left_out.iter().cloned().collect(),
             gameplay: state.prefs.settings.gameplay.clone(),
             vitals_drain: state.prefs.settings.vitals_drain,
             fp_body: state.prefs.settings.fp_body,
@@ -2029,8 +2051,17 @@ impl AppConfig {
     /// things a round trip through the file loses, which [`take_settings`] keeps). A preset taken
     /// FROM a setting at the start (the play mode's free resources, a home pairing's solo start) is
     /// [`Self::apply_start_up`]'s: run again mid-session it would undo the person's own toggle.
+    /// Everything at its best is laid over them here, when that is chosen (gui/graphics_presets.rs).
     #[cfg(feature = "native")]
     pub fn apply_settings(&self, state: &mut crate::gui::GuiState) {
+        let (kept, over) = crate::gui::graphics_presets::over(self);
+        over.as_ref().unwrap_or(self).put_settings(state);
+        state.prefs.settings.best = kept;
+        crate::gui::graphics_presets::read_back(state);
+    }
+
+    #[cfg(feature = "native")]
+    fn put_settings(&self, state: &mut crate::gui::GuiState) {
         // The saved address is the address (BUG-160): an empty one is no server, which the
         // person chose by clearing the Chat page's Server field, and a restart keeps it (a
         // config that never held one reads as the official server, `default_server_url`).
@@ -2149,6 +2180,7 @@ impl AppConfig {
             kept_level("bounced_light_detail", &self.bounced_light_detail, crate::renderer::bounced_light_detail::is_detail_level(&self.bounced_light_detail), default_bounced_light_detail);
         state.prefs.settings.furniture_detail = kept_level("furniture_detail", &self.furniture_detail, crate::gui::furniture_detail::is_level(&self.furniture_detail), default_furniture_detail);
         state.prefs.settings.map_packs_on_wifi = self.map_packs_on_wifi;
+        state.prefs.settings.new_packs = crate::gui::new_packs::Choice { on: self.new_packs, left_out: self.new_packs_left_out.iter().cloned().collect() };
         state.prefs.settings.garment_textures = kept_level("garment_textures", &self.garment_textures, crate::gui::garment_textures::is_level(&self.garment_textures), default_garment_textures);
         state.shell.onboarding_quest_progress = self.onboarding_quest_progress.clone();
         state.prefs.settings.vsync = self.vsync;
@@ -2321,7 +2353,7 @@ impl AppConfig {
         // `every_offered_cloud_quality_survives_a_round_trip` now drives this
         // from the same tier list the chooser uses, so the two cannot drift again.
         state.prefs.settings.cloud_quality =
-            if ["low", "medium", "high", "ultra"].contains(&self.cloud_quality.as_str()) {
+            if crate::renderer::clouds::QUALITIES.contains(&self.cloud_quality.as_str()) {
                 self.cloud_quality.clone()
             } else {
                 log::warn!(
@@ -2674,13 +2706,23 @@ impl SettingsKnown {
 }
 
 impl AppConfig {
-    /// The settings as a save writes them, as JSON: a rig's low impact taken back out
-    /// (engine::low_impact), the fields no settings save writes left out (`skip_serializing`).
-    fn saved_value(&self) -> Option<serde_json::Value> {
-        match crate::engine::low_impact::strip_for_save(self) {
-            Some(v) => Some(v),
-            None => serde_json::to_value(self).ok(),
+    /// The settings as a save writes them, as JSON: what this run laid over them taken back out
+    /// ([`Self::stripped`]), the fields no settings save writes left out (`skip_serializing`).
+    pub(crate) fn saved_value(&self) -> Option<serde_json::Value> {
+        self.stripped().or_else(|| serde_json::to_value(self).ok())
+    }
+
+    /// The settings without a rig's low impact (engine::low_impact) and without everything at its best
+    /// (gui/graphics_presets.rs). None: neither is on, and they are saved as they are.
+    fn stripped(&self) -> Option<serde_json::Value> {
+        let light = crate::engine::low_impact::strip_for_save(self);
+        if !self.best_laid.on {
+            return light;
         }
+        let now = serde_json::to_value(self).ok()?;
+        let mut out = light.unwrap_or_else(|| now.clone());
+        self.best_laid.take_out(&now, &mut out);
+        Some(out)
     }
 }
 
@@ -2691,10 +2733,32 @@ impl AppConfig {
 /// Settings page's (`settings_dirty`), whose save then finds nothing to send.
 #[cfg(feature = "native")]
 pub fn take_settings(state: &mut crate::gui::GuiState, patch: &serde_json::Value) {
-    // The settings as this program holds them now, a rig's low impact kept, with the change over them.
-    let Ok(mut now) = serde_json::to_value(AppConfig::from_gui_state(state)) else {
-        return;
+    if change_settings(state, patch) {
+        state.prefs.settings_known.took(patch);
+        let keys: Vec<&str> = patch.as_object().map(|o| o.keys().map(String::as_str).collect()).unwrap_or_default();
+        log::info!("settings: took a change another program made ({})", keys.join(", "));
+    }
+}
+
+/// The settings as this program holds them, by config.json's names, to look at: never to save (what a run
+/// laid over them is still in it).
+#[cfg(feature = "native")]
+pub fn settings_now(state: &crate::gui::GuiState) -> Option<serde_json::Value> {
+    serde_json::to_value(AppConfig::from_gui_state(state)).ok()
+}
+
+/// Put `patch` over a running program's settings, as its start puts them. False: it does not read as
+/// settings, and nothing changed. The next save sends it on.
+#[cfg(feature = "native")]
+pub fn change_settings(state: &mut crate::gui::GuiState, patch: &serde_json::Value) -> bool {
+    // The settings as this program holds them now, a rig's low impact kept and what everything at its
+    // best laid over them taken out (it is laid over again as they are applied), with the change over them.
+    let cfg = AppConfig::from_gui_state(state);
+    let Ok(held) = serde_json::to_value(&cfg) else {
+        return false;
     };
+    let mut now = held.clone();
+    cfg.best_laid.take_out(&held, &mut now);
     humanity_core::merge_patch::apply(&mut now, patch);
     match serde_json::from_value::<AppConfig>(now) {
         Ok(cfg) => {
@@ -2711,12 +2775,13 @@ pub fn take_settings(state: &mut crate::gui::GuiState, patch: &serde_json::Value
             if names("saved_servers") {
                 state.chat.chat_servers.retain(|cs| cfg.saved_servers.iter().any(|s| s.url == cs.url));
             }
-            state.prefs.settings_known.took(patch);
             state.prefs.settings_dirty = true;
-            let keys: Vec<&str> = patch.as_object().map(|o| o.keys().map(String::as_str).collect()).unwrap_or_default();
-            log::info!("settings: took a change another program made ({})", keys.join(", "));
+            true
         }
-        Err(e) => log::warn!("settings: a change from another program was not taken (it does not read as settings: {e})"),
+        Err(e) => {
+            log::warn!("settings: a change was not taken (it does not read as settings: {e})");
+            false
+        }
     }
 }
 
