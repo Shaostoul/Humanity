@@ -71,7 +71,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [The dev IPC and the dev MCP endpoint: how scripts and AI sessions drive the running game](dev-ipc.md)
 - [A headless, GPU-free, faster-than-real-time simulation runner (design, 2026-10-22)](headless-sim-runner.md)
 - [Where the CPU frame goes: FarmingSystem and the untimed 19 ms](sim-frame-cost.md)
-- [Concurrency / Multithreading Roadmap](concurrency-roadmap.md)
+- [Many cores: the plan to run the whole game on every core, and nothing that freezes the window](concurrency-roadmap.md)
 - [data_model.md](data_model.md)
 - [The data folder after an update (BUG-163)](data-folder-updates.md)
 - [The updater: how the app updates itself, as built](updater.md)
