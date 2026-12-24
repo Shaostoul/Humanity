@@ -579,6 +579,16 @@
       "date": "2026-12-23",
       "decision": "Compiled checks on GitHub: the whole Verify once per landing, a red proof or a repaired test with `-f tests=\"...\"` (one job), every guarded thing broken in ONE throwaway commit. Whole batches of the node tests run one at a time on his PC, below normal priority.",
       "why": "Main's own deploy waited behind fourteen runs, eight of them one lane's single red proofs, and two node batches side by side used 5 of 12 threads while he edited a video."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "The town square's floor map, second round: the whole drum with both rings on one rectangle of 19.1 x 49.3 m, every home drawn 11.5 x 18.6 cm, planters and most lamp posts at the square's edges. The operator is posting the three drawings publicly, so its look counts as settled (the Orchestrator's reading; he was told so). Homesteads builds it after the first 56 homes, with the violet mist stronger underfoot.",
+      "why": "He picked drawing 4 as a rectangle and asked for a post explaining the map with these three pictures (21:35)."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "OPEN: what the town hall's roof should be. It is a sedum roof by the look sedum_roof, a flat pattern of two colours that reads as camouflage paint. Proposed to the operator: a walkable rooftop park with small fruit trees in deep beds, shallow beds, benches, stairs and a lift, a railing over the map; not a forest. He has not answered; nothing is built until he does.",
+      "why": "He asked why the roof is this grass texture, and whether a lush forest there would help the air. By data/ship/air.ron the 1,744 m2 cover about 20 people's breathing of about 16,600 on a ring, which already has about 22 km2 of grass and trees; a metre of wet soil is about 1.6 t/m2 on a 0.25 m slab."
     }
   ],
   "active_scopes_to_avoid": [
