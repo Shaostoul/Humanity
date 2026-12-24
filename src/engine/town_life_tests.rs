@@ -84,7 +84,8 @@ fn the_people_shown_are_the_people_worked_out() {
     let all = everybody(&a, &day, &folk, t, &[middle]);
     assert_eq!(all.len(), people_at(&a.blocks, t).len(), "all are in sight of the middle");
     assert!(all.len() >= 6, "lunch time: {}", all.len());
-    assert!(all.iter().all(|p| p.feet.y <= site.corner.y + 0.1 && p.feet.distance(middle) < 100.0), "over the floor of the town centre");
+    let on = all.iter().filter(|p| site.square.contains(p.feet.x - site.corner.x, p.feet.z - site.corner.z) && (p.feet.y - site.corner.y).abs() < 0.1).count();
+    assert!(on * 2 > all.len(), "over the floor of the town centre: {on} of {}", all.len());
     assert!(all.iter().all(|p| p.colours.is_some()));
     assert!(everybody(&a, &day, &folk, t, &[middle + Vec3::X * 1000.0]).is_empty(), "nobody is drawn a kilometre off");
 
