@@ -249,10 +249,14 @@ impl Face {
         name.size().x + (self.big.size * BOLD).max(1.0)
     }
 
-    /// What a control does, `wide` at most, on `rows` rows at most ("…" past them).
-    fn words(&self, ctx: &egui::Context, words: &str, wide: f32, rows: usize) -> std::sync::Arc<egui::Galley> {
+    /// What a control does, `wide` at most, on `rows` rows at most ("…" past them). `right`: its rows end
+    /// level at the right, and it is painted by its right end.
+    fn words(&self, ctx: &egui::Context, words: &str, wide: f32, rows: usize, right: bool) -> std::sync::Arc<egui::Galley> {
         let mut job = egui::text::LayoutJob::simple(words.to_string(), self.font.clone(), self.ink, wide);
         job.wrap.max_rows = rows;
+        if right {
+            job.halign = egui::Align::RIGHT;
+        }
         ctx.fonts_mut(|f| f.layout_job(job))
     }
 
@@ -262,6 +266,7 @@ impl Face {
         use super::painted_card::{PaintedCard, Place};
         let mut frame = self.frame;
         let edge = frame.stroke.width;
+        let right = of.pivot.x() == egui::Align::RIGHT;
         let name = of.name.map(|n| self.name(ctx, n));
         let bold = name.as_ref().map_or(0.0, |g| self.bold_width(g));
         let gap = if name.is_some() && !of.words.is_empty() { LINE_GAP } else { 0.0 };
@@ -272,9 +277,8 @@ impl Face {
             }
             None => (LINE_WIDEST.min(ctx.content_rect().width() * LINE_SHARE), usize::MAX),
         };
-        let words = (!of.words.is_empty()).then(|| self.words(ctx, of.words, widest, rows));
+        let words = (!of.words.is_empty()).then(|| self.words(ctx, of.words, widest, rows, right));
         let said = words.as_ref().map_or(0.0, |g| g.size().x);
-        let right = of.pivot.x() == egui::Align::RIGHT;
         let text = name.iter().chain(&words).map(|g| g.size().y).fold(0.0, f32::max);
         if within.is_some() {
             // Two rows of words stay inside their button's own row, so no line lies over the next.
@@ -299,7 +303,7 @@ impl Face {
                     paint_bold(p, egui::pos2(x, y(&g)), g, size, strong);
                 }
                 if let Some(g) = words {
-                    let x = if right { r.left() } else { r.left() + bold + gap };
+                    let x = if right { r.left() + said } else { r.left() + bold + gap };
                     p.galley(egui::pos2(x, y(&g)), g, ink);
                 }
             })

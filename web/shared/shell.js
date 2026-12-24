@@ -1298,8 +1298,10 @@
     .hos-tip-line b, .hos-names-list b { flex: none; font-size: 15px; font-weight: 700; color: #fff; white-space: nowrap; } /* theme-exempt: the always-dark hint */
     .hos-tip-line span, .hos-names-list span { max-width: min(880px, 45vw); color: #b9c2d0; } /* theme-exempt: the always-dark hint */
     /* EVERY NAME AT ONCE, WHILE TAB IS HELD (13.31; namesShow, the app's widgets/hint/all.rs): each icon's
-       line beside it, as many rows of words as its button is tall, and a list by each bar of what stands
-       in it: its picture, its name, what it does. */
+       line beside it, as many rows of words as its button is tall, and a list for each corner of what stands
+       in its bar: its picture, its name, what it does. The top left's hangs from the bar in the middle; the
+       others stand at the window's side at the tip of their column (.hos-names-tip), the pictures over the
+       column's icons, and on the right the same leftward. */
     #hos-names .hos-tip-col { padding-block: 0; height: var(--hos-row-h); }
     #hos-names .hos-tip-col span, .hos-names-list span { max-width: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--hos-names-rows, 1); overflow: hidden; }
     #hos-names .hos-names-one span:not(.hos-i) { display: block; min-width: 0; white-space: nowrap; text-overflow: ellipsis; }
@@ -1307,6 +1309,12 @@
     .hos-tip-line.hos-names-list { display: grid; grid-template-columns: auto auto minmax(0, auto); gap: 7px 14px; }
     .hos-names-list .hos-i { display: inline-flex; width: 19px; height: 19px; justify-content: center; color: #fff; } /* theme-exempt: the always-dark hint */
     .hos-names-list .hos-i svg { width: 19px; height: 19px; }
+    .hos-tip-line.hos-names-tip { left: 0; padding-left: 0; grid-template-columns: calc(var(--hos-cb-h) - 1px) auto minmax(0, auto); border-radius: 0 var(--radius) var(--radius) 0; }
+    .hos-names-tip .hos-i { justify-self: center; }
+    .hos-tip-line.hos-names-tip.hos-tip-right { left: auto; right: 0; padding: 6px 0 6px 14px; grid-template-columns: minmax(0, auto) auto calc(var(--hos-cb-h) - 1px); grid-auto-flow: row dense; border-radius: var(--radius) 0 0 var(--radius); }
+    .hos-names-tip.hos-tip-right span { grid-column: 1; }
+    .hos-names-tip.hos-tip-right b { grid-column: 2; }
+    .hos-names-tip.hos-tip-right .hos-i { grid-column: 3; }
     /* THE PAGES FOLDED TOGETHER (13.23, 2026-12-21; the app's src/gui/pages/menu/parts_strip.rs), a link
        for each, the one on screen marked in the realm's colour. With the four corners they are slanted
        tabs in the top bar, right of Back and Forward (.hos-bar-tabs, 13.28, the operator, 2026-12-23: "Let's
@@ -3529,8 +3537,11 @@
     // EVERY NAME AT ONCE, WHILE TAB IS HELD (docs/design/navigation-redesign.md 13.31, 2026-12-23; the
     // desktop's widgets/hint/all.rs; the operator: "let's make it so when we're in that menu we can
     // press/hold tab and see all the titles/description stuff. Like how in the game world tab reveal
-    // interactable GUI elements."). An icon in a column shows its own line; what stands in a bar is a row
-    // of a list in the middle of the window by that bar, in the bar's order. A quick press of Tab moves
+    // interactable GUI elements."). An icon in a column shows its own line; what stands in a bar is a row of
+    // its corner's list, from the corner on: the top left's in the middle of the window under the bar, each
+    // other's at the window's side with a corner on the tip of its column (the operator, 2026-12-24: "The
+    // bottom left of the tooltip is the tip of the green arrow. Do the same for blue and gray. Keep red top
+    // middle."), or in the middle by its bar where the window is too low. A quick press of Tab moves
     // the keyboard as ever and shows nothing; the held key's repeats move nothing. Asked for this plainly,
     // the words show whatever the hint mode is. Pictures of words the controls already have for a screen
     // reader, so it hears none of them.
@@ -3545,29 +3556,73 @@
       box.classList.toggle('hos-names-one', rows < 2);
       box.style.setProperty('--hos-names-rows', Math.max(1, rows));
     }
+    // Up to three rows of words a control in `boxes`, as many as `room` has the height for: the shorter list's first.
+    function namesGrow(boxes, room) {
+      boxes.forEach(function (b) { namesRows(b, 1); });
+      [2, 3].forEach(function (rows) {
+        boxes.slice().sort(function (a, b) { return a.children.length - b.children.length; }).forEach(function (b) {
+          var had = b.style.getPropertyValue('--hos-names-rows');
+          namesRows(b, rows);
+          if (namesTall(boxes) > room) namesRows(b, +had);
+        });
+      });
+    }
+    function namesTall(boxes) { return boxes.reduce(function (h, b) { return h + b.offsetHeight; }, 0); }
+    // A list of the controls `told`: each one's picture, its name and what it does.
+    function namesList(told, kind) {
+      var box = names.appendChild(navEl('div', 'hos-tip-line hos-names-list' + (kind || '')));
+      told.forEach(function (t) {
+        var icon = t.el.querySelector('.hos-i'), word = t.el.querySelector('.hos-corner-word, .hos-corner-page-word');
+        // Forward is Back's picture turned round by its place in the bar.
+        box.appendChild(icon ? icon.cloneNode(true) : navEl('span', 'hos-i')).style.transform = icon ? getComputedStyle(icon).transform : '';
+        box.appendChild(navEl('b')).textContent = t.el.getAttribute('data-name') || t.el.getAttribute('data-tip') || t.el.getAttribute('data-tip-title') || t.el.getAttribute('aria-label') || (word ? word.textContent : '');
+        box.appendChild(navEl('span')).textContent = t.el.getAttribute('data-tip-desc');
+      });
+      namesRows(box, 1);
+      return box;
+    }
     function namesShow() {
       namesWait = 0;
       hideTip();
       names = document.body.appendChild(navEl('div', '', { id: 'hos-names', 'aria-hidden': 'true' }));
-      var wide = document.documentElement.clientWidth, high = window.innerHeight;
-      // The lists first: how wide they would like to be says how far the lines may go.
-      var lists = ['.hos-bar', '.hos-corners-bottom'].map(function (at) {
-        var bar = document.querySelector(at), box = navEl('div', 'hos-tip-line hos-names-list'), edge = bar && bar.getBoundingClientRect();
-        if (!edge || !edge.height) return null;
-        var told = [].slice.call(bar.querySelectorAll('[data-tip-desc]')).filter(function (el) { return el.offsetWidth && !el.closest('.hos-col, .hos-wip-pop, .hos-lang-list'); });
-        told.map(function (el) { var r = el.getBoundingClientRect(); return { el: el, x: r.left + r.width / 2 }; })
-          .sort(function (a, b) { return a.x - b.x; }).forEach(function (t) {
-            var icon = t.el.querySelector('.hos-i'), word = t.el.querySelector('.hos-corner-word, .hos-corner-page-word');
-            // Forward is Back's picture turned round by its place in the bar.
-            box.appendChild(icon ? icon.cloneNode(true) : navEl('span', 'hos-i')).style.transform = icon ? getComputedStyle(icon).transform : '';
-            box.appendChild(navEl('b')).textContent = t.el.getAttribute('data-name') || t.el.getAttribute('data-tip') || t.el.getAttribute('data-tip-title') || t.el.getAttribute('aria-label') || (word ? word.textContent : '');
-            box.appendChild(navEl('span')).textContent = t.el.getAttribute('data-tip-desc');
-          });
-        if (!told.length) return null;
-        names.appendChild(box);
-        return { box: box, edge: edge, foot: edge.top > high / 2 };
-      }).filter(Boolean);
-      var wish = Math.max.apply(null, [0].concat(lists.map(function (l) { return Math.min(l.box.offsetWidth, 880); })));
+      var wide = document.documentElement.clientWidth, high = window.innerHeight, SIDE_GAP = 4;
+      // Each bar's controls by their corner, from the corner on.
+      var bell = document.querySelector('.hos-band-bell'), rightFrom = bell && bell.offsetWidth ? bell.getBoundingClientRect().left : wide / 2;
+      var own = { top_left: [], top_right: [], bottom_left: [], bottom_right: [] }, under = 0, over = high;
+      ['.hos-bar', '.hos-corners-bottom'].forEach(function (at, foot) {
+        var bar = document.querySelector(at), edge = bar && bar.getBoundingClientRect();
+        if (!edge || !edge.height) return;
+        if (foot) over = edge.top - 4; else under = edge.bottom + 4;
+        [].slice.call(bar.querySelectorAll('[data-tip-desc]')).forEach(function (el) {
+          if (!el.offsetWidth || el.closest('.hos-col, .hos-wip-pop, .hos-lang-list')) return;
+          var r = el.getBoundingClientRect(), x = r.left + r.width / 2;
+          own[(foot ? 'bottom' : 'top') + (x >= (foot ? wide / 2 : rightFrom) ? '_right' : '_left')].push({ el: el, x: x });
+        });
+      });
+      Object.keys(own).forEach(function (c) { own[c].sort(function (a, b) { return /right$/.test(c) ? b.x - a.x : a.x - b.x; }); });
+      // Where the column of `c` ends at the window's side, its slanted end's tip.
+      function tip(c) {
+        var col = document.querySelector('.hos-col[data-corner="' + c + '"]'), r = col && col.getBoundingClientRect(), top = /^top/.test(c);
+        return r && r.height ? (top ? r.bottom : r.top) : top ? under : over;
+      }
+      // A side's lists stand at its tips where it is tall enough for them with a row of words each; else in the
+      // middle by their bars, in the bar's order.
+      var top = own.top_left, foot = [], sides = [];
+      [['bottom_left'], ['top_right', 'bottom_right']].forEach(function (corners, right) {
+        var upper = tip(right ? 'top_right' : 'top_left'), lower = tip(right ? 'bottom_right' : 'bottom_left');
+        corners = corners.filter(function (c) { return own[c].length; });
+        var boxes = corners.map(function (c) { return namesList(own[c], ' hos-names-tip' + (right ? ' hos-tip-right' : '')); });
+        var room = lower - upper - (boxes.length - 1) * SIDE_GAP;
+        if (namesTall(boxes) <= room) { sides.push({ right: right, corners: corners, boxes: boxes, upper: upper, lower: lower, room: room }); return; }
+        boxes.forEach(function (b) { b.remove(); });
+        corners.forEach(function (c) {
+          var told = right ? own[c].slice().reverse() : own[c];
+          if (/^top/.test(c)) top = top.concat(told); else foot = foot.concat(told);
+        });
+      });
+      // The lists in the middle: how wide they would like to be says how far the lines may go.
+      var middle = [top, foot].map(function (told, k) { return told.length ? { box: namesList(told), foot: k } : null; }).filter(Boolean);
+      var wish = Math.max.apply(null, [0].concat(middle.map(function (l) { return Math.min(l.box.offsetWidth, 880); })));
       var side = Math.max(wide / 3, (wide - wish) / 2 - 2 * NAMES_GAP), from = NAMES_GAP, to = wide - NAMES_GAP;
       [].slice.call(document.querySelectorAll('.hos-col [data-tip-desc]')).forEach(function (el) {
         if (!el.offsetWidth) return;
@@ -3579,22 +3634,23 @@
         if (linePlace(box, at, col)) to = Math.min(to, box.getBoundingClientRect().left - NAMES_GAP);
         else from = Math.max(from, box.getBoundingClientRect().right + NAMES_GAP);
       });
-      // Up to three rows of words each, as many as the window's height has room for: the shorter list's first.
-      var room = high - lists.reduce(function (h, l) { return h + l.edge.height + 4; }, NAMES_GAP);
-      var tall = function () { return lists.reduce(function (h, l) { return h + l.box.offsetHeight; }, 0); };
-      lists.forEach(function (l) { l.box.style.maxWidth = Math.min(to - from, 1100) + 'px'; namesRows(l.box, 1); });
-      [2, 3].forEach(function (rows) {
-        lists.slice().sort(function (a, b) { return a.box.children.length - b.box.children.length; }).forEach(function (l) {
-          var had = l.box.style.getPropertyValue('--hos-names-rows');
-          namesRows(l.box, rows);
-          if (tall() > room) namesRows(l.box, +had);
-        });
-      });
-      lists.forEach(function (l) {
+      middle.forEach(function (l) { l.box.style.maxWidth = Math.min(to - from, 880) + 'px'; });
+      namesGrow(middle.map(function (l) { return l.box; }), over - under - NAMES_GAP);
+      middle.forEach(function (l) {
         // In the middle of the window where the lines leave it the room, else of what they leave.
         var w = l.box.offsetWidth, x = Math.max(Math.min(from, to - w), Math.min((wide - w) / 2, Math.max(from, to - w)));
         l.box.style.left = Math.round(x) + 'px';
-        l.box.style.top = Math.round(l.foot ? l.edge.top - 4 - l.box.offsetHeight : l.edge.bottom + 4) + 'px';
+        l.box.style.top = Math.round(l.foot ? over - l.box.offsetHeight : under) + 'px';
+      });
+      // The lists at the tips, each as far as the middle of the window at most, and clear of a list there.
+      sides.forEach(function (s) {
+        var room = middle.reduce(function (w, l) {
+          var r = l.box.getBoundingClientRect();
+          return r.top < s.lower && s.upper < r.bottom ? Math.min(w, s.right ? wide - r.right : r.left) : w;
+        }, wide / 2) - NAMES_GAP;
+        s.boxes.forEach(function (b) { b.style.maxWidth = Math.min(room, 880) + 'px'; });
+        namesGrow(s.boxes, s.room);
+        s.boxes.forEach(function (b, k) { b.style.top = Math.round(/^top/.test(s.corners[k]) ? s.upper : s.lower - b.offsetHeight) + 'px'; });
       });
     }
     document.addEventListener('keydown', function (e) {

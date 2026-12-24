@@ -3458,8 +3458,10 @@ its word (13.30; "Just different from the life button"), so the word reads as a 
 ### Hold Tab to see every name in the four corners (2026-12-23, both apps; navigation-redesign.md 13.31)
 The operator: "let's make it so when we're in that menu we can press/hold tab and see all the titles/description
 stuff. Like how in the game world tab reveal interactable GUI elements." Held, every icon in the corners' columns
-shows its name and what it does beside it, and what stands in the bars is a list by each bar: picture, name, what it
-does. Let go, they are gone. A quick press still moves the keyboard and shows nothing. In the app it is the game's
+shows its name and what it does beside it, and what stands in the bars is a list for each corner: picture, name, what it
+does; Life's under the top bar in the middle, the others at the window's side at the tip of their column (the operator,
+2026-12-24: "The bottom left of the tooltip is the tip of the green arrow. Do the same for blue and gray. Keep red top
+middle."). Let go, they are gone. A quick press still moves the keyboard and shows nothing. In the app it is the game's
 reveal key (Settings > Controls, "Reveal labels (hold)"); how long it is held is `names_after_ms` in
 `data/gui/navigation.json`.
 - Native: `src/gui/widgets/hint/all.rs`, `src/gui/widgets/hint.rs` (`Face::line`), tests

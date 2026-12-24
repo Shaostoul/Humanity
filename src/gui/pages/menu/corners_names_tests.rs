@@ -1,6 +1,7 @@
 // Child of corners_tests.rs (#[path]): the corners with the reveal key (Tab) held (widgets/hint/all.rs,
 // docs/design/navigation-redesign.md 13.31, 2026-12-23): every control's name and what it does at once,
-// none over another; a quick press shows nothing; let go, they are gone.
+// none over another, each corner's list at the tip of its column; a quick press shows nothing; let go, they
+// are gone.
 
 use super::*;
 use crate::gui::widgets::hint::{self, all};
@@ -17,17 +18,22 @@ fn hold(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, size: Vec2
     out
 }
 
-/// The icons' lines and the two lists on the screen.
+/// The icons' lines and the lists on the screen.
 fn cards(ctx: &egui::Context) -> (Vec<Rect>, Vec<Rect>) {
     let lines = (0..200).map_while(|k| painted_card::rect(ctx, all::line_id(k))).collect();
-    (lines, (0..2).filter_map(|k| painted_card::rect(ctx, all::list_id(k))).collect())
+    (lines, (0..5).filter_map(|k| painted_card::rect(ctx, all::list_id(k))).collect())
 }
 
 /// EVERY NAME AT ONCE WHILE TAB IS HELD (the operator, 2026-12-23: "let's make it so when we're in that menu
 /// we can press/hold tab and see all the titles/description stuff."): at his TV, at 1920 x 1080 and at
 /// 1280 x 720, each icon in a column has its line beside it, level with it, saying its page's name and what it
-/// does; each control in the bars has its row in the list by its bar; all on the window, none over another
+/// does; each control in the bars has its row in its corner's list; all on the window, none over another
 /// and none over a control. On the TV no words are cut short.
+///
+/// Where the lists stand is the operator's (2026-12-24: "Move that tool tip to the left left of the screen
+/// touching the screen edge. The bottom left of the tooltip is the tip of the green arrow. Do the same for blue
+/// and gray. Keep red top middle."); at 1280 x 720 the right side is too low for two, so they are in the
+/// middle by their bars.
 #[test]
 fn tab_held_shows_every_name_in_the_corners() {
     use super::super::super::realm_buttons as rb;
@@ -68,21 +74,49 @@ fn tab_held_shows_every_name_in_the_corners() {
         assert!(icons >= 20, "{who}: the columns are there: {icons}");
         assert_eq!(lines.len(), icons, "{who}: a line for each icon and no more");
 
-        // The bars: a row for each control, by its name.
-        assert_eq!(lists.len(), 2, "{who}: a list by each bar");
-        let (top, foot) = (lists[0], lists[1]);
-        assert!(top.top() < foot.top(), "{who}: the top bar's over the bottom one's");
+        // The bars: a row for each control, by its name, in its corner's list.
+        let list = |k: usize| painted_card::rect(&ctx, all::list_id(k));
+        let l = layout(&ctx, &theme, &menu);
+        let tip = |c: Corner| {
+            let column = l.placed[menu.realms.iter().position(|r| r.corner == c).expect("a realm in every corner")].column.expect("its column");
+            Pos2::new(if c.left() { column.left() } else { column.right() }, if c.top() { column.bottom() } else { column.top() })
+        };
+        let low = size.y < 900.0;
+        let red = list(0).unwrap_or_else(|| panic!("{who}: the top left corner's list"));
+        assert!((red.center().x - size.x * 0.5).abs() < size.x * 0.06 && red.top() < 60.0, "{who}: it hangs from the bar in the middle: {red:?}");
+        let green = list(2).unwrap_or_else(|| panic!("{who}: the bottom left corner's list"));
+        assert!(green.left_bottom().distance(tip(Corner::BottomLeft)) < 0.6, "{who}: its bottom left is the tip of the green: {green:?}, {:?}", tip(Corner::BottomLeft));
+        let (gray, blue) = if low {
+            assert_eq!((list(3), list(4)), (None, None), "{who}: no room for two at the right side");
+            (red, list(1).unwrap_or_else(|| panic!("{who}: the bottom right corner's list, in the middle")))
+        } else {
+            assert_eq!(list(1), None, "{who}: nothing in the middle by the bottom bar");
+            let at = [3, 4].map(|k| list(k).unwrap_or_else(|| panic!("{who}: the right side's list {k}")));
+            assert!(at[0].right_top().distance(tip(Corner::TopRight)) < 0.6, "{who}: its top right is the tip of the gray: {:?}, {:?}", at[0], tip(Corner::TopRight));
+            assert!(at[1].right_bottom().distance(tip(Corner::BottomRight)) < 0.6, "{who}: its bottom right is the tip of the blue: {:?}, {:?}", at[1], tip(Corner::BottomRight));
+            (at[0], at[1])
+        };
         let realm = |c: Corner| t_dyn(&menu.realms.iter().find(|r| r.corner == c).expect("a realm in every corner").label);
-        for name in [realm(Corner::TopLeft), t("realm.clock_name"), t("nav.back"), t("nav.forward"), t("nav.language"), t("wip.label"), realm(Corner::TopRight)] {
-            assert!(says(top, name), "{who}: {name} has its row in the top bar's list");
+        for name in [realm(Corner::TopLeft), t("realm.clock_name"), t("nav.back"), t("nav.forward")] {
+            assert!(says(red, name), "{who}: {name} has its row in the top left corner's list");
         }
         for (id, _) in tabs_drawn(&ctx, &theme) {
             let mut parts = menu.realms.iter().flat_map(|r| r.groups.iter().flat_map(|g| g.items.iter())).flat_map(|b| b.parts.iter());
             let b = parts.find(|b| b.id == id).expect("a page's tab");
-            assert!(says(top, t_dyn(&b.label)) && says(top, t_dyn(&b.hint)), "{who}: the tab {id} has its row");
+            assert!(says(red, t_dyn(&b.label)) && says(red, t_dyn(&b.hint)), "{who}: the tab {id} has its row");
         }
-        for name in [realm(Corner::BottomLeft), t("realm.door_label"), realm(Corner::BottomRight)] {
-            assert!(says(foot, name), "{who}: {name} has its row in the bottom bar's list");
+        for name in [t("nav.language"), t("wip.label"), realm(Corner::TopRight)] {
+            assert!(says(gray, name), "{who}: {name} has its row in the top right corner's list");
+        }
+        for name in [realm(Corner::BottomLeft), t("realm.door_label")] {
+            assert!(says(green, name), "{who}: {name} has its row in the bottom left corner's list");
+        }
+        assert!(says(blue, realm(Corner::BottomRight)), "{who}: {} has its row in the bottom right corner's list", realm(Corner::BottomRight));
+        // From the corner on: its own name first, at the left side and at the right.
+        let row = |within: Rect, words: &str| texts.iter().find(|(t, r)| t == words && within.expand(1.0).contains_rect(*r)).map(|(_, r)| r.center().y);
+        assert!(row(green, realm(Corner::BottomLeft)) < row(green, t("realm.door_label")), "{who}: Play's own row is its list's first");
+        if !low {
+            assert!(row(gray, realm(Corner::TopRight)) < row(gray, t("nav.language")), "{who}: System's own row is its list's first");
         }
 
         // On the window, over no control, none over another.

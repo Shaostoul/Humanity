@@ -968,6 +968,18 @@ pub fn hint_spot(ctx: &egui::Context, theme: &Theme, rect: Rect) -> (Pos2, Align
     }
 }
 
+/// Where the corners end, for the lists of every name while Tab is held (widgets/hint/all.rs).
+fn ends(ctx: &egui::Context, theme: &Theme) -> hint::all::Ends {
+    let menu = navigation::menu();
+    let l = layout(ctx, theme, &menu);
+    let tip = |c: Corner| {
+        let placed = menu.realms.iter().position(|r| r.corner == c).map(|i| &l.placed[i]);
+        let end = placed.map(|p| p.column.unwrap_or(p.own));
+        if c.top() { end.map_or(ctx.content_rect().top(), |r| r.bottom()) } else { end.map_or(ctx.content_rect().bottom(), |r| r.top()) }
+    };
+    hint::all::Ends { tips: Corner::ALL.map(tip), right_from: top_right_start(ctx, theme, &menu), icon: row_height(ctx, theme) }
+}
+
 /// The tint for this frame (13.12, 13.13, 13.17), drawn once the chat box has its place: the frame
 /// calls it after the box (engine/frame_ui_run.rs), so the tint splits round the box that is drawn,
 /// not round where it stood before the update line moved it. Nothing on a frame the bars were not
@@ -982,7 +994,7 @@ pub fn tint(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
         vignette(ctx, theme, state);
     }
     // The chat button, the last control of the corners, is drawn: the names shown while Tab is held.
-    hint::all::finish(ctx);
+    hint::all::finish(ctx, || ends(ctx, theme));
 }
 
 /// A phone's tint (13.21): the lit realm's colour along the screen's edges, as strong and as deep as

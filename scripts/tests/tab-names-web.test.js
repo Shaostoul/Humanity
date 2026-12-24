@@ -7,8 +7,11 @@
 //
 // What it proves, in a headless browser (skipped, saying so, where there is none; CI has one):
 //  1. Held, every control in the corners has its name and what it does on the screen: each icon's line beside
-//     it, a row for each of the bars' controls; at the operator's TV, at 1920 x 1080 and at 1280 x 720, on the
-//     window, none over another and none over a control. On the TV no words are cut short.
+//     it, a row for each of the bars' controls in its corner's list; at the operator's TV, at 1920 x 1080 and at
+//     1280 x 720, on the window, none over another and none over a control. On the TV no words are cut short.
+//     Each list stands where the operator put it (2026-12-24: "The bottom left of the tooltip is the tip of the
+//     green arrow. Do the same for blue and gray. Keep red top middle."); at 1280 x 720 the right side is too
+//     low for two, so they are in the middle by their bars.
 //  2. The key's first press moves the keyboard as ever and its repeats move nothing; let go, they are gone.
 //  3. A quick press, Shift with Tab, and a box that keeps Tab for itself show nothing; another key, and the
 //     window losing the keyboard, put them away.
@@ -67,8 +70,17 @@ function look() {
   });
   const lines = [...document.querySelectorAll('#hos-names .hos-tip-col')], icons = own.filter((e) => e.closest('.hos-col')), bars = own.filter((e) => !e.closest('.hos-col'));
   const rows = [...document.querySelectorAll('#hos-names .hos-names-list b')].map((b) => ({ name: b.textContent, words: b.nextElementSibling.textContent, x: 0 }));
+  // Each corner's list: its first name, and how far its own corner is from the tip of its column.
+  const lists = [...document.querySelectorAll('#hos-names .hos-names-list')].map((e) => {
+    const r = e.getBoundingClientRect(), side = /hos-names-tip/.test(e.className) ? (/hos-tip-right/.test(e.className) ? 'right' : 'left') : 'middle', first = e.querySelector('b').textContent;
+    if (side === 'middle') return { side, first, off: Math.round(Math.abs((r.left + r.right) / 2 - innerWidth / 2) / innerWidth * 100), top: r.top < innerHeight / 2 };
+    const top = side === 'right' && first === 'System';
+    const col = document.querySelector('.hos-col[data-corner="' + (top ? 'top' : 'bottom') + '_' + side + '"]').getBoundingClientRect();
+    return { side, first, off: Math.max(Math.abs(side === 'left' ? r.left : innerWidth - r.right), Math.abs(top ? r.top - col.bottom : r.bottom - col.top)) };
+  });
   return {
     bad,
+    lists,
     icons: icons.length,
     // Each icon's line starts at its column's inner side, level with it, and says its name and its words.
     lines: icons.map((e, i) => {
@@ -94,6 +106,13 @@ test('held, every control in the corners has its name and its words, none over a
     assert.deepStrictEqual(d.rows.map((r) => r.words).sort(), d.bars, `${who}: a row for each control in the bars`);
     for (const r of d.rows) assert.ok(r.name && r.words, `${who}: a name and its words: ${JSON.stringify(r)}`);
     for (const want of ['Life', 'Clock', 'Back', 'Forward', 'Calendar', 'Notices', 'Language', 'System', 'Play', 'Chat', 'Society']) assert.ok(d.rows.some((r) => r.name === want), `${who}: ${want}: ${d.rows.map((r) => r.name)}`);
+    const at = (side, first) => d.lists.find((l) => l.side === side && l.first === first);
+    assert.ok(at('left', 'Play') && at('left', 'Play').off < 1, `${who}: Play's list has its bottom left on the tip of the green: ${JSON.stringify(d.lists)}`);
+    assert.ok(at('middle', 'Life') && at('middle', 'Life').top && at('middle', 'Life').off < 6, `${who}: Life's hangs in the middle: ${JSON.stringify(d.lists)}`);
+    if (h > 900) {
+      for (const first of ['System', 'Society']) assert.ok(at('right', first) && at('right', first).off < 1, `${who}: ${first}'s list is on the tip of its column: ${JSON.stringify(d.lists)}`);
+      assert.equal(d.lists.length, 4, `${who}: a list for each corner: ${JSON.stringify(d.lists)}`);
+    } else assert.deepStrictEqual(d.lists.map((l) => l.side).sort(), ['left', 'middle', 'middle'], `${who}: no room for two at the right side`);
     if (w === 2560) assert.deepStrictEqual(d.cut, [], `${who}: words cut short`);
     assert.equal(d.quiet, 'true', `${who}: a screen reader has these words from the controls themselves`);
   }

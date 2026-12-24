@@ -281,8 +281,8 @@ rest.
 
 **Hold Tab and the corners say them all** (operator, 2026-12-23: "press/hold tab and see all the
 titles/description stuff. Like how in the game world tab reveal interactable GUI elements."): every control
-that uses `hint_at` is in it by itself, an icon's line beside it and a bar's control as a row of a list; one
-in a bar says its picture with `.pictured(icon)` before its hint. On the website the list is made from the
+that uses `hint_at` is in it by itself, an icon's line beside it and a bar's control as a row of its corner's
+list (2026-12-24: at the tip of its column, the top left's in the middle); one in a bar says its picture with `.pictured(icon)` before its hint. On the website the list is made from the
 corners' `data-tip` and `data-tip-desc`. navigation-redesign.md 13.31.
 
 **The hint modes** are the person's (Settings > Basics in the desktop app, Settings > Basics >

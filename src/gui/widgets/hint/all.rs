@@ -6,9 +6,14 @@
 //!
 //! What shows, for everything in the four corners that has a hint line (`Hint::hint_at`):
 //! - an icon in a column down the window's side: its own line, where the pointer would open it;
-//! - what stands in a bar (a corner, the clock, Back, the tabs, the bell, the door, the chat): a row of
-//!   a list in the middle of the window by that bar, its picture, its name and what it does, in the bar's
-//!   order. Side by side in a bar, their lines would lie over each other and over the columns'.
+//! - what stands in a bar (a corner, the clock, Back, the tabs, the bell, the door, the chat): a row of its
+//!   corner's list, its picture, its name and what it does, from the corner on. Side by side in a bar, their
+//!   lines would lie over each other and over the columns'. The top left corner's list hangs from the bar in
+//!   the middle of the window; each other corner's stands at the window's side with a corner on the tip of its
+//!   column's slanted end, its pictures over the column's icons (the operator, 2026-12-24: "Move that tool tip
+//!   to the left left of the screen touching the screen edge. The bottom left of the tooltip is the tip of the
+//!   green arrow. Do the same for blue and gray. Keep red top middle."). In a window too low for that, a side's
+//!   lists stand in the middle by their bars.
 //!
 //! A quick press of Tab goes on moving the keyboard one control along: the names wait for the key to be
 //! held (`names_after_ms`, data/gui/navigation.json), so walking through a page never flashes them, and
@@ -31,6 +36,8 @@ const KEY: &str = "hos_all_names";
 const TOLD: &str = "hos_all_names_told";
 /// Between the lines, and between them and the lists in the middle.
 const GAP: f32 = 16.0;
+/// Between two lists at one side of the window.
+const SIDE_GAP: f32 = 4.0;
 /// Between a list's rows.
 const ROW_GAP: f32 = 7.0;
 /// The most rows of words one control gets in a list, fewer where the window is low.
@@ -139,7 +146,8 @@ pub(super) fn tell(resp: &Response, at: Pos2, pivot: Align2, name: Option<String
     });
 }
 
-/// The line of the `k`th icon, and the list by the top bar (0) and the bottom one (1), by egui id.
+/// The line of the `k`th icon, and the lists: by the top bar (0) and the bottom one (1) in the middle, and at the
+/// tip of the bottom left (2), the top right (3) and the bottom right (4) column; by egui id.
 pub(crate) fn line_id(k: usize) -> Id {
     Id::unique((KEY, "line", k))
 }
@@ -147,22 +155,64 @@ pub(crate) fn list_id(k: usize) -> Id {
     Id::unique((KEY, "list", k))
 }
 
+/// Where the corners end, for the lists.
+pub struct Ends {
+    /// The tip of each column's slanted end, at the window's side, in `Corner::ALL`'s order: top left, top
+    /// right, bottom left, bottom right.
+    pub tips: [f32; 4],
+    /// Where the top right corner's controls begin in the top bar.
+    pub right_from: f32,
+    /// How wide an icon's place in a column is.
+    pub icon: f32,
+}
+
 /// Draw them all, once everything in the corners has been drawn.
-pub fn finish(ctx: &Context) {
+pub fn finish(ctx: &Context, ends: impl FnOnce() -> Ends) {
     if !on(ctx) {
         return;
     }
+    let ends = ends();
     let told = with(ctx, |all| std::mem::take(&mut all.told));
     let screen = ctx.content_rect();
     let face = Face::of(ctx);
     let (icons, bars): (Vec<Told>, Vec<Told>) = told.into_iter().partition(|t| t.pivot.y() == Align::Center);
-    let (mut top, mut foot): (Vec<Told>, Vec<Told>) = bars.into_iter().partition(|t| t.pivot.y() == Align::TOP);
-    for list in [&mut top, &mut foot] {
-        list.sort_by(|a, b| a.button.center().x.total_cmp(&b.button.center().x));
+    // Each bar's controls by their corner, from the corner on.
+    let mut own: [Vec<Told>; 4] = Default::default();
+    for t in bars {
+        let (top, x) = (t.pivot.y() == Align::TOP, t.button.center().x);
+        let right = x >= if top { ends.right_from } else { screen.center().x };
+        own[usize::from(!top) * 2 + usize::from(right)].push(t);
     }
-    // A third of the window each: the lines from the left, the lists, the lines from the right; the
-    // lines go further where the lists leave the room.
-    let wish = [&top, &foot].map(|list| List::lay(ctx, &face, list, LINE_WIDEST, 1).size.x).into_iter().fold(0.0, f32::max);
+    for (k, list) in own.iter_mut().enumerate() {
+        list.sort_by(|a, b| a.button.center().x.total_cmp(&b.button.center().x));
+        if k % 2 == 1 {
+            list.reverse();
+        }
+    }
+    // A side's lists stand at its tips where it is tall enough for them with a row of words each.
+    let edge = |k: usize| Some(Edge { right: k % 2 == 1, icon: ends.icon });
+    let tall = |k: usize| if own[k].is_empty() { 0.0 } else { List::lay(ctx, &face, &own[k], LINE_WIDEST, 1, edge(k)).size.y };
+    let room = [ends.tips[2] - ends.tips[0], ends.tips[3] - ends.tips[1]];
+    let at_tips = [tall(2) <= room[0], tall(1) + SIDE_GAP + tall(3) <= room[1]];
+    let [mut top, right_top, left_foot, right_foot] = own;
+    let mut foot = Vec::new();
+    let mut sides: [[Vec<Told>; 2]; 2] = Default::default();
+    if at_tips[0] {
+        sides[0][1] = left_foot;
+    } else {
+        foot.extend(left_foot);
+    }
+    if at_tips[1] {
+        sides[1] = [right_top, right_foot];
+    } else {
+        // In the middle they go on in their bar's order.
+        top.extend(right_top.into_iter().rev());
+        foot.extend(right_foot.into_iter().rev());
+    }
+
+    // A third of the window each: the lines from the left, the lists in the middle, the lines from the right;
+    // the lines go further where the lists leave the room.
+    let wish = [&top, &foot].map(|list| List::lay(ctx, &face, list, LINE_WIDEST, 1, None).size.x).into_iter().fold(0.0, f32::max);
     let side = (screen.width() / 3.0).max((screen.width() - wish) * 0.5 - 2.0 * GAP);
     let (mut from, mut to) = (screen.left() + GAP, screen.right() - GAP);
     for (k, t) in icons.iter().enumerate() {
@@ -176,59 +226,99 @@ pub fn finish(ctx: &Context) {
             from = from.max(r.right() + GAP);
         }
     }
-    let room = to - from;
-    // Up to three rows of words each, as many as the window's height has room for between the two bars: the
-    // shorter list's first.
+    let wide = to - from;
     let high = match (top.first(), foot.first()) {
         (Some(a), Some(b)) => b.at.y - a.at.y - GAP,
         _ => f32::INFINITY,
     };
-    let told = [&top, &foot];
-    let mut lists = told.map(|list| List::lay(ctx, &face, list, room, 1));
-    let shorter = usize::from(foot.len() <= top.len());
-    for rows in 2..=MOST_ROWS {
-        for k in [shorter, 1 - shorter] {
-            let more = List::lay(ctx, &face, told[k], room, rows);
-            if more.size.y + lists[1 - k].size.y <= high {
-                lists[k] = more;
-            }
-        }
-    }
-    for (k, (list, told)) in lists.into_iter().zip(told).enumerate() {
+    let mut middle = Vec::new();
+    for (k, (list, told)) in List::two(ctx, &face, [&top, &foot], wide, high, [None, None]).into_iter().zip([&top, &foot]).enumerate() {
         if let Some(first) = told.first() {
             let pivot = if k == 0 { Align2::CENTER_TOP } else { Align2::CENTER_BOTTOM };
             // In the middle of the window where the lines leave it the room, else of what they leave.
             let half = list.size.x * 0.5;
             let x = screen.center().x.clamp((from + half).min(to - half), (to - half).max(from + half));
-            list.paint(ctx, &face, list_id(k), Place::At(egui::pos2(x, first.at.y), pivot));
+            middle.push(list.paint(ctx, &face, list_id(k), Place::At(egui::pos2(x, first.at.y), pivot)));
+        }
+    }
+    // The lists at the tips, each as far as the middle of the window at most, and clear of a list there.
+    for (s, told) in sides.iter().enumerate() {
+        let right = s == 1;
+        let (upper, lower) = (ends.tips[s], ends.tips[2 + s]);
+        let side = if right { screen.right() } else { screen.left() };
+        let clear = middle.iter().filter(|m| m.top() < lower && upper < m.bottom()).map(|m| if right { side - m.right() } else { m.left() - side });
+        let wide = clear.fold(screen.width() * 0.5, f32::min) - GAP;
+        let edges = [edge(s), edge(s)];
+        for (k, list) in List::two(ctx, &face, [&told[0], &told[1]], wide, lower - upper - SIDE_GAP, edges).into_iter().enumerate() {
+            if !told[k].is_empty() {
+                let x = if right { Align::RIGHT } else { Align::LEFT };
+                let (y, pivot) = if k == 0 { (upper, Align2([x, Align::TOP])) } else { (lower, Align2([x, Align::BOTTOM])) };
+                let id = if k == 0 { 3 } else { 2 + 2 * s };
+                list.paint(ctx, &face, list_id(id), Place::At(egui::pos2(side, y), pivot));
+            }
         }
     }
 }
 
-/// A bar's controls laid out as a list: the picture, the name, what it does.
+/// A list at the window's side: which side, and how wide the icons' place there is.
+#[derive(Clone, Copy)]
+struct Edge {
+    right: bool,
+    icon: f32,
+}
+
+/// A bar's controls laid out as a list: the picture, the name, what it does; at the window's right side the
+/// same leftwards, as the lines there are.
 struct List {
     rows: Vec<(Option<Icon>, Arc<Galley>, Arc<Galley>)>,
-    /// How wide the pictures' column and the names' are, each with the room after it.
+    edge: Option<Edge>,
+    /// From the card's own side: the middle of the pictures, where the names begin, and where the words do.
     picture: f32,
-    names: f32,
+    name: f32,
+    words: f32,
     /// The whole card, its margins and its line included.
     size: egui::Vec2,
 }
 
 impl List {
     /// `told` in a card at most `room` wide, each control's words on `rows` lines at most.
-    fn lay(ctx: &Context, face: &Face, told: &[Told], room: f32, rows: usize) -> Self {
-        let picture = if told.iter().any(|t| t.picture.is_some()) { face.big.size * PICTURE + LINE_GAP * 0.75 } else { 0.0 };
+    fn lay(ctx: &Context, face: &Face, told: &[Told], room: f32, rows: usize, edge: Option<Edge>) -> Self {
+        let margin = LINE_GAP + face.frame.stroke.width;
+        let picture = face.big.size * PICTURE;
+        let (picture, name) = match edge {
+            // Over the icons of the column whose tip it stands on, its names where their names begin.
+            Some(e) => (e.icon * 0.5, e.icon + LINE_GAP),
+            None if told.iter().any(|t| t.picture.is_some()) => (margin + picture * 0.5, margin + picture + LINE_GAP * 0.75),
+            None => (margin, margin),
+        };
         let names: Vec<_> = told.iter().map(|t| face.name(ctx, t.name.as_deref().unwrap_or_default())).collect();
-        let wide = names.iter().map(|n| face.bold_width(n)).fold(0.0, f32::max) + LINE_GAP;
-        let edge = 2.0 * (LINE_GAP + face.frame.stroke.width);
-        let words = (room.min(LINE_WIDEST) - edge - picture - wide).max(LINE_WIDEST * 0.1);
-        let rows: Vec<_> = told.iter().zip(names).map(|(t, n)| (t.picture.clone(), n, face.words(ctx, &t.words, words, rows))).collect();
+        let words = name + names.iter().map(|n| face.bold_width(n)).fold(0.0, f32::max) + LINE_GAP;
+        let wide = (room.min(LINE_WIDEST) - words - margin).max(LINE_WIDEST * 0.1);
+        let right = edge.is_some_and(|e| e.right);
+        let rows: Vec<_> = told.iter().zip(names).map(|(t, n)| (t.picture.clone(), n, face.words(ctx, &t.words, wide, rows, right))).collect();
         let said = rows.iter().map(|(_, _, w)| w.size().x).fold(0.0, f32::max);
-        let mut list = List { rows, picture, names: wide, size: egui::Vec2::ZERO };
+        let mut list = List { rows, edge, picture, name, words, size: egui::Vec2::ZERO };
         let tall: f32 = (0..list.rows.len()).map(|k| list.tall(face, k)).sum::<f32>() + ROW_GAP * list.rows.len().saturating_sub(1) as f32;
-        list.size = egui::vec2(picture + wide + said + edge, tall + 2.0 * (LINE_PAD + face.frame.stroke.width));
+        list.size = egui::vec2(words + said + margin, tall + 2.0 * (LINE_PAD + face.frame.stroke.width));
         list
+    }
+
+    /// Two lists over each other, up to three rows of words a control, as many as `high` has room for: the
+    /// shorter list's first.
+    fn two(ctx: &Context, face: &Face, told: [&[Told]; 2], room: f32, high: f32, edges: [Option<Edge>; 2]) -> [List; 2] {
+        let lay = |k: usize, rows| List::lay(ctx, face, told[k], room, rows, edges[k]);
+        let tall = |l: &List| if l.rows.is_empty() { 0.0 } else { l.size.y };
+        let mut lists = [lay(0, 1), lay(1, 1)];
+        let shorter = usize::from(told[1].len() <= told[0].len());
+        for rows in 2..=MOST_ROWS {
+            for k in [shorter, 1 - shorter] {
+                let more = lay(k, rows);
+                if tall(&more) + tall(&lists[1 - k]) <= high {
+                    lists[k] = more;
+                }
+            }
+        }
+        lists
     }
 
     /// How tall its `k`th row is.
@@ -238,24 +328,34 @@ impl List {
         picture.max(name.size().y).max(words.size().y)
     }
 
-    fn paint(self, ctx: &Context, face: &Face, id: Id, place: Place) {
-        let inner = self.size - 2.0 * egui::vec2(LINE_GAP + face.frame.stroke.width, LINE_PAD + face.frame.stroke.width);
-        PaintedCard::new(face.frame)
-            .block(inner, |p, r| {
+    fn paint(self, ctx: &Context, face: &Face, id: Id, place: Place) -> Rect {
+        let margin = egui::vec2(LINE_GAP + face.frame.stroke.width, LINE_PAD + face.frame.stroke.width);
+        let right = self.edge.is_some_and(|e| e.right);
+        let mut frame = face.frame;
+        if self.edge.is_some() {
+            // Square where it meets the window's side.
+            let round = frame.corner_radius;
+            frame.corner_radius = if right { egui::CornerRadius { ne: 0, se: 0, ..round } } else { egui::CornerRadius { nw: 0, sw: 0, ..round } };
+        }
+        PaintedCard::new(frame)
+            .block(self.size - 2.0 * margin, |p, r| {
+                let card = r.expand2(margin);
+                // `from` its own side on, for something `wide`.
+                let x = |from: f32, wide: f32| if right { card.right() - from - wide } else { card.left() + from };
                 let mut y = r.top();
                 for k in 0..self.rows.len() {
                     let tall = self.tall(face, k);
                     let (picture, name, words) = &self.rows[k];
                     if let Some(icon) = picture {
-                        let size = face.big.size * PICTURE;
-                        icon.paint(p, Rect::from_center_size(egui::pos2(r.left() + size * 0.5, y + tall * 0.5), egui::Vec2::splat(size)), face.strong);
+                        icon.paint(p, Rect::from_center_size(egui::pos2(x(self.picture, 0.0), y + tall * 0.5), egui::Vec2::splat(face.big.size * PICTURE)), face.strong);
                     }
                     let level = |g: &Galley| y + (tall - g.size().y) * 0.5;
-                    super::paint_bold(p, egui::pos2(r.left() + self.picture, level(name)), name.clone(), face.big.size, face.strong);
-                    p.galley(egui::pos2(r.left() + self.picture + self.names, level(words)), words.clone(), face.ink);
+                    super::paint_bold(p, egui::pos2(x(self.name, face.bold_width(name)), level(name)), name.clone(), face.big.size, face.strong);
+                    // Words that end at the right are laid out from there.
+                    p.galley(egui::pos2(x(self.words, 0.0), level(words)), words.clone(), face.ink);
                     y += tall + ROW_GAP;
                 }
             })
-            .paint(ctx, id, Layer::Tooltip, place);
+            .paint(ctx, id, Layer::Tooltip, place)
     }
 }

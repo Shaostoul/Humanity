@@ -2278,10 +2278,21 @@ reveals labels in the game now says them all, on every page with the four corner
 1. **An icon in a column** shows the line the pointer would open beside it (13.25), all of them together. A
    line may reach a third of the window, further where the middle leaves the room, on as many rows as its
    button is tall ("…" past them, only in a small window).
-2. **What stands in a bar** (a corner, the clock, Back and Forward, the tabs, the bell, the language button,
-   WIP; the door and the chat button below) is a row of a list in the middle of the window by that bar, in
-   the bar's order: its picture, its name, what it does. Their own lines would lie over each other and over
-   the columns'.
+2. **What stands in a bar** (a corner, the clock, Back and Forward, the tabs; WIP, the language button, the
+   bell; the door; the chat button) is a row of its corner's list, from the corner on: its picture, its name,
+   what it does. Their own lines would lie over each other and over the columns'. The lists were one in the
+   middle by each bar for an evening; the operator, 2026-12-24, of a picture of that:
+
+   > Okay. Let's try this. The bottom middle has the horizontal green bar right? Move that tool tip to the left
+   > left of the screen touching the screen edge. The bottom left of the tooltip is the tip of the green arrow.
+   > Do the same for blue and gray. Keep red top middle.
+
+   So Play's, Society's and System's lists touch the window's side with a corner on the tip of their column's
+   slanted end: Play's bottom left, Society's bottom right, System's top right. Their pictures stand over the
+   column's icons and their names where its lines' names begin, so a list reads as the column going on; on the
+   right side the same leftward. They reach as far as the middle of the window at most. Life's hangs from the
+   bar in the middle. A window too low for both lists of a side with a row of words each (under about 1080 with
+   today's pages) has that side's in the middle, by their bars.
 3. **A quick press of Tab still moves the keyboard** to the next control and shows nothing; the names wait
    until the key has been held a fifth of a second (`names_after_ms`, data/gui/navigation.json), so walking
    through a page never flashes them. The held key's repeats move nothing. Let go, they are gone.
