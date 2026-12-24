@@ -24,7 +24,7 @@ machine, this frame, this resolution:
 
 | pass | shader | measured ms | shaded px | ns per pixel |
 |---|---|---|---|---|
-| `gpu.ssao` | `assets/shaders/ssao.wgsl`, 10 taps, fullscreen triangle (`src/renderer/ssao.rs:182`) | 0.01 to 0.18 | 3.55 M | 0.003 to 0.051 |
+| `gpu.ssao` (replaced 2026-12-23 by the near shade) | `ssao.wgsl`, 10 taps, fullscreen triangle | 0.01 to 0.18 | 3.55 M | 0.003 to 0.051 |
 | `gpu.godrays` | `assets/shaders/godrays.wgsl:76`, 40 dependent `textureLoad` taps, fullscreen triangle (`src/renderer/godrays.rs:255`) | 0.42 (max, great-room-face-3) | 3.55 M | 0.118 |
 | `gpu.stars` | `assets/shaders/stars.wgsl` | 0.9 to 1.2 | sky only | 0.25 to 0.34 upper bound |
 | `gpu.celestial`, `moon-surface-200m` | megashader `fs_main` | 44.5 | about 3.05 M (ground from y = 192 down, full width) | 14.6 |

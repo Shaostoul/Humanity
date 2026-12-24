@@ -19,7 +19,7 @@
 //!   the whole world is drawn only aboard (`maps/world_layer.rs`).
 //! * The render. `engine::ipc::render_view_onto_kept` with
 //!   `ViewPasses::Everything` (the hi-res screenshot's passes: sky, planet and
-//!   clouds, celestial lines, god rays, SSAO, scene, transparent, overlay),
+//!   clouds, celestial lines, god rays, scene, near shade, transparent, overlay),
 //!   into a display-format texture registered with the window's egui
 //!   renderer. Its view buffers are kept while the page is open (the same
 //!   size again next render) and released when it closes. Maps increment 2:

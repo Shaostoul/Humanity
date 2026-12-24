@@ -257,7 +257,8 @@ Besides the 15 parts, these files under `assets/shaders/` are loaded, each by th
 | `present.wgsl` | `scene_target.rs` | the present pass: clamp, glare, dither |
 | `sun_vis.wgsl` | `sun_glare.rs` | the Sun's visibility taps |
 | `godrays.wgsl` | `godrays.rs` | god rays |
-| `ssao.wgsl` | `ssao.rs` | contact shadowing |
+| `near_shade.wgsl` | `near_shade.rs` | the dark close to things and contact shadows |
+| `view_distance.wgsl` | `view_distance.rs` | how far off everything is |
 | `bloom.wgsl` | `bloom.rs` | the glow round bright lights (compute) |
 | `sun_glare.wgsl` | `sun_glare.rs` | the shape of the Sun's glare, in front of the two that need it (`present`, `exposure_meter`) |
 | `exposure_meter.wgsl` | `exposure.rs` | counts the picture's light for the eyes that adapt (compute) |

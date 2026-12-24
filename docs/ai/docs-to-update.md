@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, near shade: corners, under tables, the foot of a cup
+
+What a person sees: a soft dark where things meet, aboard and on the ground, that dims only the light that is really
+in the way. Settings > Graphics > "Near shade": Full, Simplified or Off. For modders: `data/lighting/near_shade.ron`.
+Updated in the commit: FEATURES.md, renderer.md, humanity-renderer.md, frame-cost-arc.md, lighting.md, lit-air.md,
+materials-and-pipelines.md, near-shade.md, render-frame.md, renderer-roadmap.md, adding-shaders.md,
+performance-profiling.md. Out of date: a guide that names the old ambient occlusion setting.
+
 ### 2026-12-23, skin, cloth, paint and eyes
 
 What a person sees: light soaks into skin, cloth shines at its edges, a car's paint has a clear coat, and eyes are wet

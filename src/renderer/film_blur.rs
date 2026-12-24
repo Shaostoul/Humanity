@@ -881,12 +881,13 @@ impl Renderer {
         self.queue.write_buffer(&fb.far_camera, 0, bytemuck::bytes_of(&u));
         lap(0);
         {
+            let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Film Far Side Pass"),
                 timestamp_writes: self.pass_timer("gpu.film_far"),
                 color_attachments: &[
                     Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } }),
-                    self.motion_attachment(taa::MotionLoad::Load),
+                    motion, near,
                 ],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,

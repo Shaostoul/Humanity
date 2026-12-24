@@ -5222,6 +5222,13 @@ Every light has a measured strength: lamps in lumens (the number on the box), th
 - Data: `data/lighting/exposure.ron`, `data/lighting/light_types.ron` (`lumens`)
 - Design: docs/design/lighting.md 2.8
 
+### Near Shade: Corners, Under Tables, and Where a Cup Stands (2026-12-23)
+The soft dark that says where a thing stands: in corners, under furniture, along a skirting board and at the foot of a cup on its shelf, aboard the ship and on a planet's ground alike. Only the light that is really in the way is dimmed: a crevice in sunlight keeps its Sun. It took the place of an ambient occlusion that only terrain had. Settings > Graphics > Near shade: Full, Simplified or Off.
+- Native: `src/renderer/near_shade.rs`, `src/renderer/view_distance.rs`
+- Shaders: `assets/shaders/near_shade.wgsl`, `assets/shaders/view_distance.wgsl`
+- Data: `data/lighting/near_shade.ron` (reloads live)
+- Design: docs/design/near-shade.md
+
 ### Skin, Cloth, Paint and Eyes (2026-12-23)
 People stop looking like painted plaster. Light soaks into skin, so shade on a face has a soft red edge and an ear glows with the Sun behind it. Cloth catches light along its edges, polished shoes and a car's paint have a clear shine over their colour, and an eye has an iris set back behind a clear, wet front, with a pupil that opens in the dark. A material names a row in a data file. Settings > Graphics > Skin, cloth and paint turns it off.
 - Native: `src/renderer/surface_finishes.rs`

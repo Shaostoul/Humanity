@@ -254,6 +254,8 @@ fn vs_impostor(@builtin(vertex_index) vi: u32, inst: ImpostorIn) -> VsOut {
 struct ImpostorOut {
     @location(0) color: vec4<f32>,
     @location(1) motion: vec4<f32>,
+    // Too far off for the near shade (near_shade.wgsl).
+    @location(2) near: vec2<u32>,
     @builtin(frag_depth) depth: f32,
 };
 

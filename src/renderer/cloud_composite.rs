@@ -210,7 +210,7 @@ impl CloudCompositePass {
     }
 
     /// Composite the cloud map onto `view`. `m22`/`m32` are the reverse-Z
-    /// projection elements the depth buffer was rendered with (the SSAO
+    /// projection elements the depth buffer was rendered with (the near shade
     /// convention). `cam_*` is the camera basis in the render frame;
     /// `tan_half_fov`/`aspect` reconstruct the pixel rays.
     #[allow(clippy::too_many_arguments)]

@@ -367,21 +367,27 @@ impl Taa {
     }
 }
 
-/// The colour targets of a megashader PSO that draws into the scene: the scene colour, and the
-/// motion target. `writes_depth` decides the motion: an opaque or depth-writing PSO writes all of
+/// The colour targets of a megashader PSO that draws into the scene: the scene colour, the
+/// motion target, and each surface's word on its light for the near shade (near_shade.rs), which an opaque PSO writes
+/// and a blended one leaves as it is. `writes_depth` decides the motion: an opaque or depth-writing PSO writes all of
 /// it (REPLACE), a blended one writes only the responsive mask (z), as the larger of what is there
 /// and its own coverage. EVERY scene PSO takes its targets from here (`pipeline.rs` tests).
-pub fn scene_targets(scene_format: wgpu::TextureFormat, blend: wgpu::BlendState, writes_depth: bool) -> [Option<wgpu::ColorTargetState>; 2] {
+pub fn scene_targets(scene_format: wgpu::TextureFormat, blend: wgpu::BlendState, writes_depth: bool) -> [Option<wgpu::ColorTargetState>; 3] {
     let motion = if writes_depth {
         wgpu::ColorTargetState { format: MOTION_FORMAT, blend: None, write_mask: wgpu::ColorWrites::ALL }
     } else {
         let max = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Max };
         wgpu::ColorTargetState { format: MOTION_FORMAT, blend: Some(wgpu::BlendState { color: max, alpha: max }), write_mask: wgpu::ColorWrites::BLUE }
     };
-    [Some(wgpu::ColorTargetState { format: scene_format, blend: Some(blend), write_mask: wgpu::ColorWrites::ALL }), Some(motion)]
+    let near = wgpu::ColorTargetState {
+        format: super::near_shade::SHARE_FORMAT,
+        blend: None,
+        write_mask: if writes_depth { wgpu::ColorWrites::ALL } else { wgpu::ColorWrites::empty() },
+    };
+    [Some(wgpu::ColorTargetState { format: scene_format, blend: Some(blend), write_mask: wgpu::ColorWrites::ALL }), Some(motion), Some(near)]
 }
 
-/// How a scene pass opens the motion target (`Renderer::motion_attachment`).
+/// How a scene pass opens the motion and near shade targets (`Renderer::motion_attachments`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MotionLoad {
     Clear,
@@ -389,20 +395,45 @@ pub enum MotionLoad {
     Load,
 }
 
-/// One motion target texture (the window's, or an off-screen view's scratch).
-pub(super) fn create_motion_texture(device: &wgpu::Device, width: u32, height: u32) -> (wgpu::Texture, wgpu::TextureView) {
-    let texture = device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("TAA Motion Target"),
-        size: wgpu::Extent3d { width: width.max(1), height: height.max(1), depth_or_array_layers: 1 },
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
-        format: MOTION_FORMAT,
-        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
-        view_formats: &[],
-    });
-    let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-    (texture, view)
+/// What every scene pass writes beside its colour, at the size of the depth buffer it goes with (the window's, or an
+/// off-screen view's scratch): the motion target and the near shade's word on each surface's light. One value, so the
+/// two are always made, swapped and dropped together.
+#[derive(Clone)]
+pub(super) struct SceneBuffers {
+    pub motion: wgpu::Texture,
+    pub motion_view: wgpu::TextureView,
+    pub near: wgpu::Texture,
+    pub near_view: wgpu::TextureView,
+}
+
+impl SceneBuffers {
+    pub(super) fn new(device: &wgpu::Device, width: u32, height: u32) -> Self {
+        let make = |label: &str, format: wgpu::TextureFormat| {
+            let texture = device.create_texture(&wgpu::TextureDescriptor {
+                label: Some(label),
+                size: wgpu::Extent3d { width: width.max(1), height: height.max(1), depth_or_array_layers: 1 },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+            });
+            let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+            (texture, view)
+        };
+        let (motion, motion_view) = make("TAA Motion Target", MOTION_FORMAT);
+        let (near, near_view) = make("Near Shade Target", super::near_shade::SHARE_FORMAT);
+        Self { motion, motion_view, near, near_view }
+    }
+
+    pub(super) fn fits(&self, width: u32, height: u32) -> bool {
+        self.motion.width() == width && self.motion.height() == height
+    }
+
+    pub(super) fn bytes(&self) -> u64 {
+        crate::renderer::gpu_costs::texture_bytes(&self.motion) + crate::renderer::gpu_costs::texture_bytes(&self.near)
+    }
 }
 
 /// The params uniform (taa.wgsl `TaaParams`).
@@ -605,11 +636,11 @@ impl Renderer {
         }
     }
 
-    /// The motion attachment a scene pass adds beside its colour. `Clear` (the celestial opaque
-    /// pass, the first of every view) clears it to the sky sentinel; `ClearIfFirst` (the scene
-    /// opaque pass) clears it only when no pass did yet this view (a frame with no celestial
-    /// pass); `Load` keeps what is there.
-    pub(super) fn motion_attachment(&self, how: MotionLoad) -> Option<wgpu::RenderPassColorAttachment<'_>> {
+    /// The motion and near shade attachments a scene pass adds beside its colour, in that order. `Clear` (the
+    /// celestial opaque pass, the first of every view) clears them to the sky sentinel and to nothing;
+    /// `ClearIfFirst` (the scene opaque pass) clears them only when no pass did yet this view (a frame with no
+    /// celestial pass); `Load` keeps what is there.
+    pub(super) fn motion_attachments(&self, how: MotionLoad) -> [Option<wgpu::RenderPassColorAttachment<'_>>; 2] {
         let clear = match how {
             MotionLoad::Clear => {
                 self.taa.motion_cleared.set(true);
@@ -618,13 +649,15 @@ impl Renderer {
             MotionLoad::ClearIfFirst => !self.taa.motion_cleared.replace(true),
             MotionLoad::Load => false,
         };
-        Some(wgpu::RenderPassColorAttachment {
-            view: &self.motion_view, depth_slice: None,
-            resolve_target: None,
-            ops: wgpu::Operations {
-                load: if clear { wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT) } else { wgpu::LoadOp::Load },
-                store: wgpu::StoreOp::Store,
-            },
+        [&self.beside.motion_view, &self.beside.near_view].map(|view| {
+            Some(wgpu::RenderPassColorAttachment {
+                view, depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: if clear { wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT) } else { wgpu::LoadOp::Load },
+                    store: wgpu::StoreOp::Store,
+                },
+            })
         })
     }
 
@@ -748,7 +781,7 @@ impl Renderer {
             layout: &resolve.get_bind_group_layout(0),
             entries: &[
                 wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(self.scene.view()) },
-                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&self.motion_view) },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&self.beside.motion_view) },
                 wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(&self.depth_view) },
                 wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(&history[read].1) },
                 wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::TextureView(&history[write].1) },
@@ -760,7 +793,7 @@ impl Renderer {
             label: Some("TAA Sharpen BG"),
             layout: &sharpen.get_bind_group_layout(0),
             entries: &[
-                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&self.motion_view) },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&self.beside.motion_view) },
                 wgpu::BindGroupEntry { binding: 6, resource: params.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 7, resource: wgpu::BindingResource::TextureView(&history[write].1) },
             ],

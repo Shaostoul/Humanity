@@ -246,8 +246,8 @@ pub struct SettingsState {
     pub aerial_strength: f32,
     /// Crepuscular god-ray shaft intensity (0 = off).
     pub godray_intensity: f32,
-    /// Ambient-occlusion contact shading strength (0 = off).
-    pub ssao_strength: f32,
+    /// The dark close to things: a level id of data/lighting/near_shade.ron (renderer/near_shade.rs).
+    pub near_shade: String,
     /// Max icosphere subdivision level for sky planets (0-9; level 6 is
     /// ~82k faces, levels 8-9 are the heavy close-approach tiers -- see
     /// terrain::planet::MAX_SKY_SUBDIVISION for the face/memory table).
@@ -550,7 +550,7 @@ impl Default for SettingsState {
             dev_own_home: false,
             aerial_strength: 1.0,
             godray_intensity: 0.55,
-            ssao_strength: 0.55,
+            near_shade: crate::renderer::near_shade::DEFAULT_LEVEL.to_string(),
             planet_max_subdiv: 6.0,
             planet_chunked: true,
             terrain_lod_fade: true,

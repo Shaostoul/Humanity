@@ -7924,7 +7924,7 @@ fn seed_performance_costs() {
         for (id, us) in [
             ("cpu.celestial", 2600_u64), ("cpu.scene", 700), ("cpu.transparent", 200),
             ("cpu.patch_upload", 900), ("cpu.grass_upload", 400), ("cpu.water_upload", 300),
-            ("cpu.lights", 120), ("cpu.godrays", 90), ("cpu.ssao", 80),
+            ("cpu.lights", 120), ("cpu.godrays", 90), ("cpu.near_shade", 80),
         ] {
             fc::record_cpu(id, std::time::Duration::from_micros(us));
         }

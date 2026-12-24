@@ -48,7 +48,7 @@
 //!   * `draw_celestial_lines_onto` (overlay_draw.rs) runs BETWEEN this pass
 //!     and the scene pass, so an orbit ring is occluded by a body but drawn
 //!     over by interior walls.
-//!   * `render_godrays_onto` and `render_ssao_onto` (scene_draw.rs) run right
+//!   * `render_godrays_onto` (scene_draw.rs) and `read_ground_distance` (view_distance.rs) run right
 //!     after this pass, while the depth buffer still holds terrain.
 //!
 //! `time_s` IS A PINNED CLOCK, not a free-running one: it is the rig's
@@ -1488,6 +1488,7 @@ impl Renderer {
         }
 
         {
+            let [motion, near] = self.motion_attachments(taa::MotionLoad::Clear);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Celestial Pass"),
                 timestamp_writes: self.pass_timer("gpu.celestial"),
@@ -1498,7 +1499,7 @@ impl Renderer {
                         load: wgpu::LoadOp::Load, // preserve the star background
                         store: wgpu::StoreOp::Store,
                     },
-                }), self.motion_attachment(taa::MotionLoad::Clear)],
+                }), motion, near],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -1678,6 +1679,7 @@ impl Renderer {
         }
 
         {
+            let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Celestial Transparent Pass"),
                 timestamp_writes: self.pass_timer("gpu.celestial_t"),
@@ -1688,7 +1690,7 @@ impl Renderer {
                         load: wgpu::LoadOp::Load,
                         store: wgpu::StoreOp::Store,
                     },
-                }), self.motion_attachment(taa::MotionLoad::Load)],
+                }), motion, near],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {

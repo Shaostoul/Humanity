@@ -62,7 +62,8 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 | 7 Surface relief | Not built |
 | 8 Depth of field, motion blur, photo mode | Not built |
 | 9 Volumetric fog and smoke | **Built** (2026-12-23, [lit-air.md](lit-air.md)): dust, fog and a fire's smoke hold the light of lamps and the Sun |
-| 9 Ambient occlusion indoors, order-independent transparency, colour grading | Not built |
+| 9 Ambient occlusion indoors | **Built** (2026-12-23, [near-shade.md](near-shade.md)): corners, under furniture and at the foot of small things, for the ship and a planet's ground alike |
+| 9 Order-independent transparency, colour grading | Not built |
 
 **Everything is to be built, starting now** (the operator, 2026-12-22, on the list of what is missing:
 "Let's implement everything. Keep blur off by default."). So depth of field and motion blur are choices a
@@ -96,7 +97,7 @@ has a design of its own elsewhere, which this plan had not named.
 | 5* | **Built** (2026-12-23, [open-sky.md](open-sky.md)): rain wets what is open to the sky, fills hollows and dries; snow settles and melts | | | |
 | 6 | Smoke, steam and dust ignore lamps and cut hard lines into walls | Soft edges, and light from the lamps | 0.2 to 0.6 ms | Block 2 |
 | 7* | The sea mirrors only the sky, the seabed never bends, and clear glass bends nothing (`docs/design/water-rendering.md`) | Refraction and reflection from the scene's copy; caustics | 0.3 to 0.8 ms | Block 5 |
-| 8* | Small objects seem to float (`docs/design/local-light-shadows.md`) | Contact shadows, a short march through the depth | 0.1 to 0.2 ms | A depth pre-pass |
+| 8* | Small objects seem to float (`docs/design/local-light-shadows.md`): **built** 2026-12-23 ([near-shade.md](near-shade.md)) | Contact shadows, a short march through the depth | 0.8 to 2.1 ms | nothing more: it works on the finished picture |
 | 9 | Grass does not part around feet | A small map of who is walking where | under 0.1 ms | Nothing |
 
 Row 1 joins rung 0, since both are about how a model's pictures are read. Rows 3, 4 and 5 are one piece of
@@ -170,7 +171,7 @@ four corrections (marked).
 | Parallax, displacement | none; the ground textures derive a height for blending only | `ground_textures.rs` `derive_height` |
 | Depth of field, motion blur | none | grep |
 | Eyes, teeth, tongue | the generated eyeballs, drawn by the shader with an iris behind a cornea; teeth and tongue are "converted nowhere yet" | [surface-finishes.md](surface-finishes.md); character-animation.md, known limits |
-| Ambient occlusion | **covers the celestial layer only** (correction): SSAO multiplies the colour target before the scene pass, so the homes, furniture and people drawn after it get none; materials carry an albedo-based occlusion | `ssao.rs` header; frame order in `lib.rs` (atlas, celestial, god rays, SSAO, scene, transparent, overlay, lines, particles, present) |
+| Ambient occlusion | the near shade (2026-12-23), over everything that is not see-through; it dims a pixel's light from everywhere and its strongest lamp's by their own shares; materials carry an albedo-based occlusion | `near_shade.rs`, [near-shade.md](near-shade.md) |
 | Present | sun shadows with cascades, room light shadows (rung 1), light shafts, room GI rung 1, atmosphere, clouds, ocean, particles, the float scene target with one dither | the plans above |
 
 ### The constraints every rung lives in
@@ -701,11 +702,9 @@ out instead of read from an atlas, and found through a hashed grid of the world 
 
 ## 10. Smaller gaps found on the way
 
-- **Ambient occlusion for the scene layer.** Ground-truth ambient occlusion (Jimenez et al. 2016, the
-  same course as 4.1) computed from the depth before the scene is shaded (the local shadow plan's
-  rung 1b pre-pass), applied to the indirect light only, with specular occlusion from the same
-  horizons; it replaces today's SSAO, which shades only the celestial layer and darkens direct light
-  too. It can ride a channel of rung 1b's shadow mask, so it needs no binding.
+- **Ambient occlusion for the scene layer** (built 2026-12-23, [near-shade.md](near-shade.md)): it needed no pass
+  before the shading, for each surface writes down how much of its light came from everywhere. Still to come:
+  the same answer for the mirrored light (specular occlusion).
 - **Volumetric fog for room lights and smoke** (built 2026-12-23, [lit-air.md](lit-air.md)): froxel-based scattering (Wronski 2014, "Volumetric Fog",
   SIGGRAPH Advances; Hillaire 2015, "Physically Based and Unified Volumetric Rendering in Frostbite"),
   so lamps in dusty air and the fire props' smoke catch light; it needs temporal history, so after

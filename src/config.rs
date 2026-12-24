@@ -858,9 +858,10 @@ pub struct AppConfig {
     /// Aerial perspective strength (v0.916; 0 = off, 1 = earthlike haze).
     #[serde(default = "default_aerial_strength")]
     pub aerial_strength: f32,
-    /// Ambient-occlusion strength (v0.907 slider; 0 disables the pass).
-    #[serde(default = "default_ssao_strength")]
-    pub ssao_strength: f32,
+    /// The dark close to things (2026-12-23, Settings > Graphics > Light and sky, renderer/near_shade.rs): a level id
+    /// of data/lighting/near_shade.ron.
+    #[serde(default = "default_near_shade")]
+    pub near_shade: String,
     /// Patch mesh builds per frame: how fast terrain streams in during a
     /// descent. Higher = faster refinement, a few ms more per frame while
     /// streaming.
@@ -1451,7 +1452,7 @@ fn default_grass_detail() -> f32 { 0.6 }
 fn default_effects() -> String { crate::renderer::effect_levels::DEFAULT_LEVEL.to_string() }
 fn default_veg_tree_card_m() -> f32 { 1500.0 }
 fn default_aerial_strength() -> f32 { 1.0 }
-fn default_ssao_strength() -> f32 { 0.55 }
+fn default_near_shade() -> String { crate::renderer::near_shade::DEFAULT_LEVEL.to_string() }
 fn default_terrain_builds_per_frame() -> f32 { 64.0 }
 fn default_panel_width() -> f32 { 220.0 }
 // In-world chat panel message-list height (unified-chat increment 1c).
@@ -1925,7 +1926,7 @@ impl AppConfig {
             dev_own_home: state.prefs.settings.dev_own_home,
             godray_intensity: state.prefs.settings.godray_intensity,
             aerial_strength: state.prefs.settings.aerial_strength,
-            ssao_strength: state.prefs.settings.ssao_strength,
+            near_shade: state.prefs.settings.near_shade.clone(),
             terrain_builds_per_frame: state.prefs.settings.terrain_builds_per_frame,
             planet_max_subdiv: state.prefs.settings.planet_max_subdiv,
             planet_chunked: state.prefs.settings.planet_chunked,
@@ -2336,7 +2337,7 @@ impl AppConfig {
         state.prefs.settings.dev_own_home = self.dev_own_home;
         state.prefs.settings.godray_intensity = self.godray_intensity.clamp(0.0, 1.5);
         state.prefs.settings.aerial_strength = self.aerial_strength.clamp(0.0, 2.0);
-        state.prefs.settings.ssao_strength = self.ssao_strength.clamp(0.0, 1.5);
+        state.prefs.settings.near_shade = self.near_shade.clone();
         state.prefs.settings.terrain_builds_per_frame =
             self.terrain_builds_per_frame.clamp(6.0, 64.0);
         state.prefs.settings.planet_chunked = self.planet_chunked;

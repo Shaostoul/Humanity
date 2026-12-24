@@ -84,6 +84,12 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
         }
     }
 
+    // The near shade (2026-12-23): the same for data/lighting/near_shade.ron (renderer/near_shade.rs).
+    if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::renderer::near_shade::FILE)) {
+        if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
+            g.renderer.reread_near_shade();
+        }
+    }
     // What is in the air (2026-12-23): the same for data/air/.
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::engine::air::FOLDER)) {
         state.air.reread();

@@ -439,7 +439,7 @@ mod tests {
 
     /// The tap shader is compiled at renderer init, so a WGSL error would make
     /// the app unbootable while every Rust check stays green (the v0.782
-    /// class): parse and validate it here, as ssao.rs does its own.
+    /// class): parse and validate it here, as godrays.rs does its own.
     #[test]
     fn sun_vis_shader_parses_and_validates() {
         let src = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/sun_vis.wgsl"));
