@@ -302,6 +302,8 @@ pub const SHIP_PARTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT")
 pub const SHIP_REFUGE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/refuge.ron"));
 pub const SHIP_SPACE_PROGRAM_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/space_program.toml"));
 pub const SHIP_SHARED_PLACES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/shared_places.ron"));
+/// The barracks: bunks for good, and how many more in an emergency (humanity_ship::barracks).
+pub const SHIP_BARRACKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/barracks.ron"));
 /// What every tram stop is built from (tram.rs `TramStop`, 2026-12-23).
 pub const SHIP_TRAM_STOP_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/tram_stop.ron"));
 /// The home pod the ship builds under every plot (ring_plots.rs `HomePod`, 2026-12-18).
@@ -705,6 +707,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ship/zone_kinds.ron" => Some(SHIP_ZONE_KINDS_RON),
         "ship/space_program.toml" => Some(SHIP_SPACE_PROGRAM_TOML),
         "ship/shared_places.ron" => Some(SHIP_SHARED_PLACES_RON),
+        "ship/barracks.ron" => Some(SHIP_BARRACKS_RON),
         "ship/tram_stop.ron" => Some(SHIP_TRAM_STOP_RON),
         "ship/home_pod.ron" => Some(SHIP_HOME_POD_RON),
         "ship/looks.ron" => Some(SHIP_LOOKS_RON),
@@ -1374,6 +1377,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/zone_kinds.ron",
     "ship/space_program.toml",
     "ship/shared_places.ron",
+    "ship/barracks.ron",
     "ship/tram_stop.ron",
     "ship/looks.ron",
     "ship/orders/sector_car.ron",

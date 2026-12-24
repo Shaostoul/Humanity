@@ -184,6 +184,8 @@ pub mod machines;
 pub mod station;
 /// The trams on the lower deck: their stops, where each car is at any moment, and the ride.
 pub mod tram;
+/// data/ship/barracks.ron: bunks for good and in an emergency (docs/design/home-grid.md section 11.7).
+pub mod barracks;
 
 // Tests of the crates below that reach the ship to do it, moved up from beside their code (the crate
 // split, 2026-10-31, docs/design/crate-split.md): crossing_tests.rs.
