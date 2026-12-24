@@ -5214,9 +5214,15 @@ A far tree card was the whole square of its picture while the tree fills only a 
 - Measured (same boot, medians of four against the square, RTX 4070 at 2560 x 1387, default 1,500 m, the eight-vertex arm; six is cheaper still): the world surface pass 0.4 to 0.8 ms faster and the sun shadow pass 0.1 to 0.2 ms faster at the four forest vantages; the outlines cover 30 to 38% of the square. Pictures equal within capture noise except the near-tree shadow correction.
 - Engine rules: `docs/ai/renderer.md` (the outline and sun-hide bullets under the tree card stage).
 
+### Everything at its best, and new packs by themselves (2026-12-23)
+The operator, 2026-12-23: "I want everything on my PC. If we add new instrument set for the procedural music, I want. If we add higher res textures, I want them." Settings > Graphics > Presets has a third button that stays chosen: each start draws every setting at the highest level of its own list that the graphics card can hold, so a level an update adds is taken by itself. It lies over the person's own settings and never replaces them; a row changed while it is on is held back and listed, with one press to give it back; a level that alone would take more than a quarter of the card's memory is passed over and named. Anything that blurs with depth or movement stays off until it is turned on by hand. Beside it, off for everybody until turned on, "Download new packs as they come": clothes, furniture, instruments, the largest star catalogue, the Milky Way picture and the maps, one at a time and the smallest first, never on a connection paid by the amount (Windows and Android can say; Linux and Mac cannot, and the page says so), always leaving room on the disk, never again what a person removed, never an AI model. Its list says what is missing and how large it is before anything is turned on, and a button brings it once without the switch. The star catalogues and the Milky Way picture go on where they stopped and are used only when their SHA-256 is the published one.
+- Native: `src/gui/graphics_presets.rs` (the choice), `src/gui/pages/settings/best.rs`, `src/gui/new_packs.rs` (the switch), `src/gui/pages/settings/new_packs.rs`, `src/engine/sky_downloads.rs`, `src/config.rs` (`graphics_best`, `graphics_held`, `new_packs`, `new_packs_left_out`)
+- Data: `data/gui/graphics_presets.json` (the preset `best`: `"highest"` in place of a value, `most_share`), `data/gui/new_packs.ron` (the room left on the disk, how often it looks)
+- Design: `docs/design/graphics-settings.md`, "Everything at its best"
+
 ### Graphics presets: Ultra (reference) and Extreme (v0.1289)
 Settings > Graphics > Presets applies a named preset from data. "Ultra (reference)" is what the probe rig measures and what every performance number in PRIORITIES means by Ultra (cloud march at half resolution, constructed bodies, every surface and lighting feature at its physical strength); "Extreme" is every slider at its limit (full-resolution cloud march, 4x the reference). Unknown keys are logged and skipped so the file can grow ahead of the code.
-- Native: `src/gui/pages/settings.rs` (`graphics_presets`, `apply_graphics_preset`)
+- Native: `src/gui/graphics_presets.rs` (`listed`, `choose`)
 - Data: `data/gui/graphics_presets.json`
 
 ### Graphics settings say what they change and what they cost (2026-11-10)

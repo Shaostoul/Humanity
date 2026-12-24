@@ -170,7 +170,7 @@ fn physical_cores() -> Option<u32> {
 }
 
 #[cfg(windows)]
-fn disk_free_mb(folder: &Path) -> Option<u64> {
+pub(crate) fn disk_free_mb(folder: &Path) -> Option<u64> {
     use std::os::windows::ffi::OsStrExt;
     use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
     let wide: Vec<u16> = folder.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
@@ -183,7 +183,7 @@ fn disk_free_mb(folder: &Path) -> Option<u64> {
 /// Free space on Linux and macOS (rung 2, with the downloads): `statvfs`, the blocks available to a
 /// person who is not the administrator times their size.
 #[cfg(unix)]
-fn disk_free_mb(folder: &Path) -> Option<u64> {
+pub(crate) fn disk_free_mb(folder: &Path) -> Option<u64> {
     use std::os::unix::ffi::OsStrExt;
     let path = std::ffi::CString::new(folder.as_os_str().as_bytes()).ok()?;
     // SAFETY: statvfs is a plain C struct of integers, for which all zeroes is a valid value.
@@ -196,7 +196,7 @@ fn disk_free_mb(folder: &Path) -> Option<u64> {
 }
 
 #[cfg(not(any(windows, unix)))]
-fn disk_free_mb(_folder: &Path) -> Option<u64> {
+pub(crate) fn disk_free_mb(_folder: &Path) -> Option<u64> {
     None
 }
 
