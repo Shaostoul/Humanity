@@ -56,7 +56,7 @@ fn move_into(state: &mut EngineState, id: &str) -> Result<Moved, String> {
     crate::engine::own_home::make_own(&mut state.gui_state)?;
     let moved = furnish(&mut machines, &laid, laid_in, lives_in, &from, &to);
 
-    let before = crate::engine::home_meshes::current_placements(state).unwrap_or_default();
+    let before = crate::engine::home_plot::Anchors::of(&state.gui_state);
     state.gui_state.homes.home_machines = Some(machines);
     state.gui_state.build.construction_zone = next.home_zone_index();
     state.gui_state.build.ship_structure = Some(next);
@@ -64,8 +64,7 @@ fn move_into(state: &mut EngineState, id: &str) -> Result<Moved, String> {
     // each drawn body to its place in the list: make them again.
     state.machine_pick.clear();
     crate::engine::home_meshes::rebuild_homestead(state);
-    let after = crate::engine::home_meshes::current_placements(state).unwrap_or_default();
-    crate::engine::home_plot::carry_anchored_things(state, &crate::engine::home_plot::machine_shifts(&before, &after));
+    crate::engine::home_plot::carry_anchored_things(state, &before);
 
     // What else stands on the plot, by the same rule.
     let (corner, end) = plot.aabb();

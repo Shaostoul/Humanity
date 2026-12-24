@@ -335,11 +335,16 @@ the generated colony ship's ring). A rig or a screenshot vantage staged in a pla
 exists is **parked**: it refuses with one sentence saying why and what re-staging it needs, and
 boots nothing, rather than walking into empty space and failing for a reason nobody can fix.
 
-- **Rigs parked until they are staged on the ring:** `verify-copresence` (the walk and `--plots`),
-  `verify-shared-build`, `verify-household` and `verify-starts` (all modes of
-  `scripts/verify-copresence.js`, each judge's `PARKED` sentence), `verify-storeys` and
-  `verify-falls` (the acre's two-storey homestead), and `verify-respawn` (the acre's bedroom
-  respawner). Each script's header says what re-staging needs.
+- **Rigs parked until they are staged on the ring:** `verify-shared-build`, `verify-household` and
+  `verify-starts` (modes of `scripts/verify-copresence.js`, each judge's `PARKED` sentence),
+  `verify-storeys` and `verify-falls` (the acre's two-storey homestead), and `verify-respawn` (the
+  acre's bedroom respawner). Each script's header says what re-staging needs.
+- **Staged on the ring again since 2026-12-23:** `verify-copresence`, the walk and `--plots`. No place
+  is typed into it: it plans where everyone stands from what the running game reports (its door points)
+  and the tree's homes, furniture and crew (`scripts/lib/copresence-stage.js`). When a home or a square
+  changes, `node --test scripts/tests/copresence-stage.test.js` says in half a minute whether every
+  stage is still there; the Rust test `the_rigs_fixture_is_what_the_game_reports` says when the
+  committed report it plans on is out of date, and how to rewrite it.
 - **The headless walk** (CI's "Headless walk" and `just verify`) walks the cell homestead instead:
   `scripts/lib/cell-walk.js`, 11 legs, the lift down to the home pod and back.
 - **Vantages:** a vantage in `tests/visual/vantages.json` carrying `"parked": "<why, and what

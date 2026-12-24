@@ -11451,3 +11451,17 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   (`src/updater/fetch_tests.rs`): real downloads from a server on this computer, each seen red with its part left out.
 - **Not covered**: a drive whose file system has no locks, and the phone, which takes no turns by a lock. There the app's own one
   at a time stands alone (BUG-713), and the finished file is still checked; Android checks it once more.
+
+## BUG-716: your hens stayed behind on somebody else's plot when a server gave you a home (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: on a shared server your home moves to the plot the server gives you, and your three hens did not come with
+  it. They stayed on the first home plot, walking about in that neighbour's coop, and your own coop stood empty. Only the player who
+  held the first plot had their hens at home.
+- **Found by**: reading what the co-presence rig checks (`home_things_on_its_plot`: everything of the home stands on the home's plot)
+  while it was staged on the colony ship again. The rig was parked from 2026-12-18, so nothing had asked.
+- **Cause**: since 2026-12-22 the hens live in a room, their coop (`Room("room-coop")`, `data/entities/livestock.ron`), and not beside
+  a machine. The move carried only what is kept beside a machine.
+- **Fix**: the move carries what is kept in a room too (`Anchors`, `src/engine/home_plot.rs`), when a server gives a plot and when you
+  move into another house.
+- **Held by**: `engine::world_sim::tests::the_hens_go_with_the_home_to_the_plot_a_server_gives`, which makes the old move first and sees
+  it leave all three behind; and `just verify-copresence --plots`, walker first, where the game holds the second plot.

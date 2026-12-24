@@ -397,8 +397,14 @@ pub(crate) fn herd_place(
     use humanity_systems::livestock::HerdPlace;
     match at {
         HerdPlace::Machine(id) => machine_world_pos.get(id).copied(),
-        HerdPlace::Room(id) => rooms.iter().find(|r| &r.id == id).map(|r| Vec3::new((r.min.x + r.max.x) * 0.5, r.min.y, (r.min.z + r.max.z) * 0.5)),
+        HerdPlace::Room(id) => rooms.iter().find(|r| &r.id == id).map(room_floor_middle),
     }
+}
+
+/// The middle of a room's floor: where an animal kept in that room is anchored, and what it goes with
+/// when the home moves (engine/home_plot.rs `Anchors`).
+pub(crate) fn room_floor_middle(r: &humanity_ship::room_types::RoomBounds) -> Vec3 {
+    Vec3::new((r.min.x + r.max.x) * 0.5, r.min.y, (r.min.z + r.max.z) * 0.5)
 }
 
 /// ── Starter livestock (v0.751, ladder rung 7) ── farm animals
