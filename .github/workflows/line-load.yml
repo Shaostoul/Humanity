@@ -1,0 +1,40 @@
+name: TEMPORARY 2,000 people in line
+on:
+  push:
+    branches: ['claude/world-line-load']
+permissions:
+  contents: read
+concurrency:
+  group: line-load-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  load:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install && rustc -V
+      # The deploy's own cache (deploy.yml, its build job), only read here.
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: deploy-relay-2204-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: deploy-relay-2204-${{ runner.arch }}-
+      - run: cargo build --release --features relay --no-default-features
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: 200 in the world and 2,000 in line
+        run: |
+          ulimit -n 65536
+          node scripts/load-test.js 200 --waiting 2000 --hold 90 --out line.json
+      - name: The chat full too, 200 walking and 200 reading, and 300 in line
+        if: success() || failure()
+        run: |
+          ulimit -n 65536
+          node scripts/load-test.js 400 --world 0.5 --waiting 300 --hold 90 --out full.json
+      - if: always()
+        run: cat line.md full.md | tee -a "$GITHUB_STEP_SUMMARY"
