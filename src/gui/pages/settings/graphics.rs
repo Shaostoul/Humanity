@@ -905,6 +905,10 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         draw_bounced_light_detail(ui, theme, state, hint);
         // Mirror reflections (2026-11-21, docs/design/mirrors.md): its own file.
         mirrors::draw_mirror_reflections(ui, theme, state, hint);
+        if widgets::toggle(ui, theme, t("graphics.surface_finishes"), &mut state.prefs.settings.surface_finishes) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "surface_finishes");
         draw_surface_marks(ui, theme, state, hint);
         draw_lit_air(ui, theme, state, hint);
         if widgets::labeled_slider(ui, theme, t("graphics.shadow_strength"), &mut state.prefs.settings.shadow_strength, 0.0..=1.0) {

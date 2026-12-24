@@ -123,7 +123,8 @@ fn frag_prologue(in: VertexOutput) -> FragSetup {
     let gsaa_n = normalize(in.world_normal);
     let gsaa_dx = dpdx(gsaa_n);
     let gsaa_dy = dpdy(gsaa_n);
-    g_gsaa_kernel = select(0.0, min(2.0 * 0.25 * (dot(gsaa_dx, gsaa_dx) + dot(gsaa_dy, gsaa_dy)), 0.18), camera.taa.z > 0.5);
+    g_turns = dot(gsaa_dx, gsaa_dx) + dot(gsaa_dy, gsaa_dy);
+    g_gsaa_kernel = select(0.0, min(2.0 * 0.25 * g_turns, 0.18), camera.taa.z > 0.5);
     // LOD crossfade (v0.920): model[0].w carries the per-object fade (see
     // RenderObject::fade). 0 = normal. Positive f = fading IN: keep pixels
     // whose 4x4 Bayer threshold is below f. Negative -f = fading OUT: keep
@@ -675,7 +676,14 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
 
     // Fresnel reflectance at normal incidence
     // Dielectrics: 0.04, metals: tinted by albedo
-    var on_it = Covered(base, s.normal, s.metallic, s.roughness, 1.0, mix(vec3<f32>(0.04), base, s.metallic));
+    // Skin, cloth, a clear coat or an eye (88-surface-finishes.wgsl) says how it takes light, and an eye how it looks.
+    var look = Finished(base, s.normal, s.roughness, 0.04);
+    if (HAS_FINISHES && material.finish[0].x > 0.5) {
+        // How tightly the surface bends, for light that spreads inside it.
+        g_bend = sqrt(g_turns / max(dot(s.wp_dx, s.wp_dx) + dot(s.wp_dy, s.wp_dy), 1.0e-12));
+        look = finish_look(in.uv, s.uv_dx, s.uv_dy, s.wp_dx, s.wp_dy, s.normal, view_dir, base, s.roughness);
+    }
+    var on_it = Covered(look.albedo, look.normal, s.metallic, look.roughness, 1.0, mix(vec3<f32>(look.back), look.albedo, s.metallic));
     let holds = cover_holds(material_type, out_alpha, screen_emitter);
     let footprint = max(length(s.wp_dx), length(s.wp_dy));
     // The stains and prints on it (87-marks.wgsl): not on people, who move over them.
@@ -727,22 +735,32 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // itself, whoever leads here: the Moon does not light the Moon.
     let key_dir = select(key_light_dir(in.world_position), true_sun(), is_sky_body());
     let sun_ndl = dot(normal, normalize(key_dir));
-    // Where its shade is looked up: itself, but for the ring's floor (g_floor_lift above).
-    let shade_at = in.world_position + normalize(in.world_normal) * g_floor_lift;
+    // Where its shade is looked up: itself, but for the ring's floor (g_floor_lift above) and what takes
+    // light in past the edge of its own shade (g_soft_out, 88-surface-finishes.wgsl).
+    let shade_at = in.world_position + normalize(in.world_normal) * (g_floor_lift + g_soft_out);
     // A body in the sky takes its own sun (body_sun above), never the
     // camera's, which is shut at night.
     let bsun = body_sun();
-    // A face turned away from it gets none, whatever its shadow says, so it is not looked up there.
+    // A face turned away from it gets none, whatever its shadow says, so it is not looked up there (but
+    // for skin, which takes light in past the edge of its own shade: g_soft_low).
+    let sun_lit = max(sun_ndl, g_soft_low);
     var sun_seen = 0.0;
     g_shadow_tint = vec3<f32>(1.0);
-    if (sun_ndl > 0.0 && (!pane || pane_glints(normalize(key_dir), normal, view_dir))) {
-        sun_seen = sun_shadow_offset(shade_at, sun_ndl, normal);
+    if (sun_lit > 0.0 && (!pane || pane_glints(normalize(key_dir), normal, view_dir))) {
+        sun_seen = sun_shadow_offset(shade_at, sun_lit, normal);
     }
-    var lo = evaluate_light(
-        key_dir, bsun.rgb, bsun.w,
-        normal, view_dir, albedo, metallic, roughness, f0)
-        * sun_seen
-        * sun_gate;
+    var lo = vec3<f32>(0.0);
+    if (HAS_FINISHES && g_finish) {
+        lo = finish_light(in.world_position, normalize(in.world_normal), normalize(key_dir), bsun.rgb, bsun.w,
+            normal, view_dir, albedo, metallic, roughness, f0, ao, vec3<f32>(0.0), 1.0, 0.0);
+    } else {
+        lo = evaluate_light(key_dir, bsun.rgb, bsun.w, normal, view_dir, albedo, metallic, roughness, f0);
+    }
+    lo = lo * sun_seen * sun_gate;
+    // What comes through an ear or a finger from behind.
+    if (HAS_FINISHES && g_finish && HAS_SHADOW_ATLAS && shadow_table[0].z > 0.5) {
+        lo = lo + finish_through(in.world_position, normalize(key_dir), bsun.rgb, bsun.w, normalize(in.world_normal), albedo) * sun_gate;
+    }
     // Coloured by the glass or film the near sun view found between (the shadow
     // atlas's partial casters, renderer/shadow_transmit.rs; white otherwise).
     lo = lo * g_shadow_tint;
@@ -892,7 +910,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         // Under a thousandth of what shows as mid grey it adds nothing anybody could see. Nor does a lamp behind the
         // surface, but for what shines through a film and a glossy thing that shows the lamp's own shape: asking for
         // its shadow cost a room full of lamps 1 to 3 ms a frame (2026-12-23).
-        let faces = dot(normal, light_dir) > 0.0 || film_t > 0.0 || (HAS_ROOM_SPECULAR && g_shiny);
+        let faces = dot(normal, light_dir) > 0.0 || film_t > 0.0 || (HAS_ROOM_SPECULAR && g_shiny) || (HAS_FINISHES && g_finish);
         if (faces && attenuation * camera.exposure.x > 1.0e-4) {
             // THE ROOM LIGHT'S SHADOW (2026-11-10, the shadow atlas,
             // docs/design/local-light-shadows.md): a light the budget shadowed
@@ -903,7 +921,8 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             // renderer/shadow_transmit.rs; the visibility carries how much).
             var shadowed_color = light_color;
             if (HAS_SHADOW_ATLAS && f32(i) < shadow_table[0].x) {
-                attenuation = attenuation * local_light_visibility(u32(i), in.world_position, normal, dot(normal, light_dir));
+                attenuation = attenuation * local_light_visibility(u32(i), in.world_position + normalize(in.world_normal) * g_soft_out,
+                    normal, max(dot(normal, light_dir), g_soft_low));
                 shadowed_color = light_color * g_shadow_tint;
             }
             if (HAS_ROOM_SPECULAR && g_shiny) {
@@ -911,6 +930,10 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                 let panel = select(0.0, scene_lights[i].cone_inner.x, sent > -1.5 && sent <= -1.0);
                 lo = lo + shiny_lamp(in.world_position, normalize(in.world_normal), normal, view_dir, albedo, metallic,
                     roughness, f0, ao, light_pos, light_dir, dist, shadowed_color, attenuation, panel);
+            } else if (HAS_FINISHES && g_finish) {
+                lo = lo + finish_light(in.world_position, normalize(in.world_normal), light_dir, shadowed_color, attenuation,
+                    normal, view_dir, albedo, metallic, roughness, f0, ao, light_pos, dist,
+                    select(0.0, scene_lights[i].cone_inner.x, sent > -1.5 && sent <= -1.0));
             } else {
                 lo = lo + evaluate_light(light_dir, shadowed_color, attenuation, normal, view_dir, albedo, metallic, roughness, f0);
             }
@@ -1037,6 +1060,11 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         ambient = shiny_ambient(in.world_position, normalize(in.world_normal), normal, view_dir, albedo, metallic,
             roughness, f0, ao, indirect, room_row, deck);
         // The deck's shine is in that.
+        gloss = vec3<f32>(0.0);
+    }
+    if (HAS_FINISHES && g_finish) {
+        ambient = finish_ambient(ambient, in.world_position, normalize(in.world_normal), normal, view_dir, roughness,
+            f0, ao, indirect, room_row, deck);
         gloss = vec3<f32>(0.0);
     }
 

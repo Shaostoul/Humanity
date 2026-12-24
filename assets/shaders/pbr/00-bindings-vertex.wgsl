@@ -123,6 +123,9 @@ struct MaterialUniforms {
     // KM, w = 1 when the dev coverage pin is active (cloud_weather ignores
     // the live MODIS placement). Zero everywhere else - treat 0 as "absent".
     params2: vec4<f32>,
+    // How it takes light past its colour and gloss: skin, cloth, a clear coat, an eye (renderer/surface_finishes.rs
+    // `Packed`, read by 88-surface-finishes.wgsl alone). finish[0].x says which; 0 = none.
+    finish: array<vec4<f32>, 5>,
 };
 
 // One scene light in the UNCAPPED storage-buffer list (v0.782). Packing

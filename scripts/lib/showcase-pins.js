@@ -75,6 +75,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   smoke: "0",
   // The marks on surfaces (2026-12-23, engine/marks.rs): "off" is the red twin.
   marks: "auto",
+  // Skin, cloth, clear coats and eyes (2026-12-23, renderer/surface_finishes.rs): "0" is the red twin.
+  surface_finishes: "auto",
   // The far gardens' impostors (2026-12-21, renderer/plant_impostors.rs): "0" draws no pictures past
   // the far mesh level (the red twin), "1" draws them whatever Settings says; "auto" hands it back to
   // Settings > Graphics > Far gardens.

@@ -40,6 +40,8 @@ pub struct MaterialUniforms {
     /// Zero (every other material) means "no data" - shader paths must
     /// treat 0 as absent, never as a value.
     pub params2: [f32; 4],
+    /// How it takes light past its colour and gloss (renderer/surface_finishes.rs); zero = no finish.
+    pub finish: super::surface_finishes::Packed,
 }
 
 /// PBR-lite render pipeline with three bind group layouts.
@@ -2691,10 +2693,15 @@ pub const FEATURE_SHADOW_ATLAS: &str = "HAS_SHADOW_ATLAS";
 /// in the surface pipelines alone, the class that draws such a model.
 pub const FEATURE_ROOM_SPECULAR: &str = "HAS_ROOM_SPECULAR";
 
+/// Skin, cloth, clear coats and eyes (2026-12-23, renderer/surface_finishes.rs, 88-surface-finishes.wgsl). A FEATURE switch
+/// whose guards in the shared fragment code all also ask the material whether it has a finish. Live in the
+/// surface pipelines alone, the class that draws people and what they wear.
+pub const FEATURE_FINISHES: &str = "HAS_FINISHES";
+
 /// Every feature switch (see `FEATURE_ROOM_GI`, `FEATURE_SLAB_OCCLUSION`, `FEATURE_ROOM_AMBIENT`,
-/// `FEATURE_SHADOW_ATLAS`, `FEATURE_ROOM_SPECULAR`), in declaration order.
+/// `FEATURE_SHADOW_ATLAS`, `FEATURE_ROOM_SPECULAR`, `FEATURE_FINISHES`), in declaration order.
 pub const ALL_FEATURE_SWITCHES: &[&str] =
-    &[FEATURE_ROOM_GI, FEATURE_SLAB_OCCLUSION, FEATURE_ROOM_AMBIENT, FEATURE_SHADOW_ATLAS, FEATURE_ROOM_SPECULAR];
+    &[FEATURE_ROOM_GI, FEATURE_SLAB_OCCLUSION, FEATURE_ROOM_AMBIENT, FEATURE_SHADOW_ATLAS, FEATURE_ROOM_SPECULAR, FEATURE_FINISHES];
 
 /// Every switch the megashader declares, in declaration order: the shell
 /// switches, then the feature switches. The permutation tests and
@@ -2709,6 +2716,7 @@ pub const ALL_SWITCHES: &[&str] = &[
     FEATURE_ROOM_AMBIENT,
     FEATURE_SHADOW_ATLAS,
     FEATURE_ROOM_SPECULAR,
+    FEATURE_FINISHES,
 ];
 
 /// The fragment entry of the two alpha-cutout sun-shadow PSOs: ONE union
@@ -2837,7 +2845,7 @@ impl ShaderClass {
     pub const fn dead_branches(self) -> &'static [&'static str] {
         match self {
             ShaderClass::Surface => ALL_BRANCH_SWITCHES,
-            ShaderClass::Vegetation => &[BRANCH_ATMOSPHERE, BRANCH_CLOUD, BRANCH_OCEAN, FEATURE_ROOM_SPECULAR],
+            ShaderClass::Vegetation => &[BRANCH_ATMOSPHERE, BRANCH_CLOUD, BRANCH_OCEAN, FEATURE_ROOM_SPECULAR, FEATURE_FINISHES],
             ShaderClass::Terrain => &[
                 BRANCH_ATMOSPHERE,
                 BRANCH_CLOUD,
@@ -2846,6 +2854,7 @@ impl ShaderClass {
                 FEATURE_SLAB_OCCLUSION,
                 FEATURE_ROOM_AMBIENT,
                 FEATURE_ROOM_SPECULAR,
+                FEATURE_FINISHES,
             ],
             ShaderClass::Water => &[
                 BRANCH_ATMOSPHERE,
@@ -2855,6 +2864,7 @@ impl ShaderClass {
                 FEATURE_ROOM_AMBIENT,
                 FEATURE_SHADOW_ATLAS,
                 FEATURE_ROOM_SPECULAR,
+                FEATURE_FINISHES,
             ],
             ShaderClass::Shell => &[
                 BRANCH_CLOUD,
@@ -2864,6 +2874,7 @@ impl ShaderClass {
                 FEATURE_ROOM_AMBIENT,
                 FEATURE_SHADOW_ATLAS,
                 FEATURE_ROOM_SPECULAR,
+                FEATURE_FINISHES,
             ],
             ShaderClass::Cloud => &[
                 BRANCH_ATMOSPHERE,
@@ -2873,6 +2884,7 @@ impl ShaderClass {
                 FEATURE_ROOM_AMBIENT,
                 FEATURE_SHADOW_ATLAS,
                 FEATURE_ROOM_SPECULAR,
+                FEATURE_FINISHES,
             ],
         }
     }
@@ -3678,7 +3690,12 @@ mod permutation_tests {
         for (site, func) in sites.iter().zip(["shiny_lamp", "shiny_ambient"]) {
             assert!(*site > t0 && *site < t1, "both guards must be inside frag_tail");
             let end = matching_brace(&main, site + guard.len() - 1);
-            let uses: Vec<usize> = identifier_sites(&main, func).into_iter().filter(|&p| !main[..p].ends_with("fn ")).collect();
+            // A clear coat (88-surface-finishes.wgsl) is a shiny surface of its own and calls them too.
+            let coat = ["finish_light", "finish_ambient"].map(|f| function_body(&main, f));
+            let uses: Vec<usize> = identifier_sites(&main, func)
+                .into_iter()
+                .filter(|&p| !main[..p].ends_with("fn ") && !coat.iter().any(|&(a, b)| p > a && p < b))
+                .collect();
             assert_eq!(uses.len(), 1, "{func} must be called in exactly one place");
             assert!(uses[0] > *site && uses[0] < end, "{func} must be called inside its guard");
         }
@@ -3690,6 +3707,27 @@ mod permutation_tests {
         assert_eq!(owners, vec![ShaderClass::Surface]);
         #[cfg(feature = "native")]
         assert_eq!(shader_class(super::super::model_materials::MATERIAL_TYPE_MODEL), ShaderClass::Surface, "a model draws in the class that can reflect");
+    }
+
+    /// SKIN, CLOTH, COATS AND EYES (2026-12-23, 88-surface-finishes.wgsl): everything the shared fragment code asks of
+    /// them is behind the switch and behind the material's own word that it has one, so every other surface
+    /// runs two compares. Live in the surface class alone, where people are drawn.
+    #[test]
+    fn finishes_are_guarded_by_their_switch_and_the_material() {
+        let main = code_only(class_entries_side());
+        let guards: Vec<(usize, usize)> = [format!("if ({FEATURE_FINISHES} && g_finish"), format!("if ({FEATURE_FINISHES} && material.finish[0].x > 0.5) {{")]
+            .iter()
+            .flat_map(|g| main.match_indices(g.as_str()).map(|(p, _)| p).collect::<Vec<_>>())
+            .map(|p| (p, matching_brace(&main, p + main[p..].find('{').expect("a block"))))
+            .collect();
+        for func in ["finish_look", "finish_light", "finish_through", "finish_ambient"] {
+            let uses: Vec<usize> = identifier_sites(&main, func).into_iter().filter(|&p| !main[..p].ends_with("fn ")).collect();
+            assert!(!uses.is_empty(), "{func} is called");
+            assert!(uses.iter().all(|u| guards.iter().any(|(a, b)| u > a && u < b)), "{func} is called outside its guard");
+        }
+        let owners: Vec<ShaderClass> = ShaderClass::ALL.iter().copied().filter(|c| c.live_features().contains(&FEATURE_FINISHES)).collect();
+        assert_eq!(owners, vec![ShaderClass::Surface]);
+        assert_eq!(shader_class(super::super::materials::MATERIAL_TYPE_CHARACTER), ShaderClass::Surface, "people draw in the class that has finishes");
     }
 
     /// The expected registry, PSO by PSO. A hand-written twin of
@@ -3760,7 +3798,7 @@ mod permutation_tests {
         for (label, dead) in [
             ("PBR-lite Surface Render Pipeline", ALL_BRANCH_SWITCHES),
             ("PBR-lite Terrain Render Pipeline", terrain_dead.as_slice()),
-            ("PBR-lite Vegetation Render Pipeline", &[BRANCH_ATMOSPHERE, BRANCH_CLOUD, BRANCH_OCEAN, FEATURE_ROOM_SPECULAR]),
+            ("PBR-lite Vegetation Render Pipeline", &[BRANCH_ATMOSPHERE, BRANCH_CLOUD, BRANCH_OCEAN, FEATURE_ROOM_SPECULAR, FEATURE_FINISHES]),
             ("Patch Batch Render Pipeline", terrain_dead.as_slice()),
         ] {
             let map = pso_constants(label);

@@ -322,6 +322,8 @@ pub const LIGHTING_EXPOSURE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO
 /// What is in the air and how finely it is worked out (engine/air.rs, renderer/lit_air.rs, 2026-12-23).
 pub const AIR_KINDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/air/kinds.ron"));
 pub const AIR_LEVELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/air/levels.ron"));
+/// Skin, cloth, clear coats and eyes (renderer/surface_finishes.rs, 2026-12-23).
+pub const MATERIALS_SURFACE_FINISHES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/materials/surface_finishes.ron"));
 /// The marks on surfaces (engine/marks.rs, renderer/surface_marks.rs, 2026-12-23).
 pub const MARKS_KINDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/kinds.ron"));
 pub const MARKS_FEET_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/feet.ron"));
@@ -741,6 +743,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "lighting/held_lights.ron" => Some(LIGHTING_HELD_LIGHTS_RON),
         "air/kinds.ron" => Some(AIR_KINDS_RON),
         "air/levels.ron" => Some(AIR_LEVELS_RON),
+        "materials/surface_finishes.ron" => Some(MATERIALS_SURFACE_FINISHES_RON),
         "marks/kinds.ron" => Some(MARKS_KINDS_RON),
         "marks/feet.ron" => Some(MARKS_FEET_RON),
         "marks/placed.ron" => Some(MARKS_PLACED_RON),

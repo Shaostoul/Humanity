@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-23, skin, cloth, paint and eyes
+
+What a person sees: light soaks into skin, cloth shines at its edges, a car's paint has a clear coat, and eyes are wet
+with pupils that open in the dark. Settings > Graphics > "Skin, cloth and paint". For modders:
+`data/materials/surface_finishes.ron`. Updated in the commit: FEATURES.md, hot-reload.md, renderer-roadmap.md,
+surface-finishes.md. Out of date: a modder guide that lists what a material can say.
+
 ### 2026-12-23, light in the air: dust, fog and smoke
 
 What a person sees: sunbeams through a window, a glow round lamps in fog, and smoke over every burning fire, lit by

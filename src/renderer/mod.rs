@@ -94,6 +94,7 @@ pub mod hologram;
 /// the INTEGER lattice point, so neighbouring cells can never disagree about a shared corner).
 pub mod lattice_noise;
 pub mod light;
+pub mod surface_finishes;
 pub mod open_sky;
 /// The light in the shade on a ring's open deck (ship generator rung 3f).
 pub mod ring_shade;
@@ -299,6 +300,8 @@ pub struct Material {
     /// which rewrites the WHOLE uniform buffer - preserves it instead of
     /// silently zeroing per-planet data every frame.
     params2: [f32; 4],
+    /// What the shader's `material.finish` holds (renderer/surface_finishes.rs).
+    finish: surface_finishes::Packed,
     buffer: wgpu::Buffer,
     bind_group: wgpu::BindGroup,
     /// Group-3 texture bind groups for materials that carry real imagery
@@ -414,6 +417,8 @@ pub struct Renderer {
     pub sun_cascades: sun_cascades::SunCascades,
     /// The shadow atlas (renderer/local_shadows.rs), group 0 bindings 8-11 (11 its transmittance atlas); the film blur (renderer/film_blur.rs), 12-13.
     pub local_shadows: local_shadows::LocalShadows, pub film_blur: film_blur::FilmBlur,
+    /// Skin, cloth, clear coats and eyes (renderer/surface_finishes.rs), and which material has which.
+    pub surface_finishes: surface_finishes::FinishTable,
     /// The stains and prints on surfaces (renderer/surface_marks.rs), group 0 binding 14.
     pub surface_marks: surface_marks::SurfaceMarks,
     /// Dust, fog and smoke that hold light (renderer/lit_air.rs).
@@ -1927,7 +1932,7 @@ impl Renderer {
             emission,
             room_gi,
             sun_cascades: Default::default(),
-            local_shadows, film_blur, copies: Default::default(), surface_marks, lit_air: Default::default(), mirror: Default::default(), plant_impostors,
+            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), lit_air: Default::default(), mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,
             tile_px: (0.0, 0.0),

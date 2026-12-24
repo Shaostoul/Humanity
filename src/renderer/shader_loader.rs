@@ -88,6 +88,8 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     ("86-shiny.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/86-shiny.wgsl"))),
     // Stains, scorches and prints on whatever lies under them (2026-12-23, renderer/surface_marks.rs).
     ("87-marks.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-marks.wgsl"))),
+    // Skin, cloth, clear coats and eyes (2026-12-23, renderer/surface_finishes.rs).
+    ("88-surface-finishes.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-surface-finishes.wgsl"))),
     ("90-fragment-main.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"))),
     // The fullscreen ADDITIVE emission pass (aurora, 2026-09-27): light that
     // lives above the cloud deck, drawn after the composite. A pass entry
@@ -692,7 +694,7 @@ mod tests {
     #[test]
     fn validate_wgsl_refuses_a_megashader_missing_a_permutation_switch() {
         use super::super::pipeline::{
-            ALL_SWITCHES, BRANCH_CLOUD, FEATURE_ROOM_AMBIENT, FEATURE_ROOM_GI, FEATURE_ROOM_SPECULAR, FEATURE_SHADOW_ATLAS, FEATURE_SLAB_OCCLUSION,
+            ALL_SWITCHES, BRANCH_CLOUD, FEATURE_FINISHES, FEATURE_ROOM_AMBIENT, FEATURE_ROOM_GI, FEATURE_ROOM_SPECULAR, FEATURE_SHADOW_ATLAS, FEATURE_SLAB_OCCLUSION,
         };
         let intact = super::assembled_pbr_source();
         super::validate_wgsl(intact).expect("the embedded megashader passes the gate");
@@ -737,6 +739,11 @@ mod tests {
         assert!(naga_alone_accepts(&shiny_gone), "a megashader without HAS_ROOM_SPECULAR is valid WGSL");
         let err = super::validate_wgsl(&shiny_gone).expect_err("a megashader without HAS_ROOM_SPECULAR must be refused");
         assert!(err.contains(FEATURE_ROOM_SPECULAR), "the refusal must name HAS_ROOM_SPECULAR: {err}");
+        // And the finishes' (2026-12-23).
+        let finishes_gone = without_switch(intact, FEATURE_FINISHES);
+        assert!(naga_alone_accepts(&finishes_gone), "a megashader without HAS_FINISHES is valid WGSL");
+        let err = super::validate_wgsl(&finishes_gone).expect_err("a megashader without HAS_FINISHES must be refused");
+        assert!(err.contains(FEATURE_FINISHES), "the refusal must name HAS_FINISHES: {err}");
 
         // One switch gone: naga alone accepts it; the gate refuses it and
         // names the switch.

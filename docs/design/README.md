@@ -342,6 +342,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Open sky: how much of the sky each place on a planet sees, and what the ground wears](open-sky.md)
 - [Light in the air: dust, fog and smoke](lit-air.md)
 - [Surface marks: stains, scorches, prints and wear](surface-marks.md)
+- [Surface finishes: skin, cloth, clear coats and eyes](surface-finishes.md)
 - [Mirrors: a planar reflection](mirrors.md)
 - [Telecommunications -- data media (copper / WiFi / fiber / ...) with real specs + consequences](telecom.md)
 - [In-App Ops: design](in-app-ops.md)

@@ -121,7 +121,7 @@ impl Renderer {
         let uniforms = MaterialUniforms {
             base_color,
             params: [metallic, roughness, material_type, emissive],
-            params2: [0.0; 4],
+            params2: [0.0; 4], finish: Default::default(),
         };
         let buffer = self
             .device
@@ -145,7 +145,7 @@ impl Renderer {
             roughness,
             emissive,
             material_type,
-            params2: [0.0; 4],
+            params2: [0.0; 4], finish: Default::default(),
             buffer,
             bind_group,
             albedo_bind_group: None,
@@ -457,7 +457,7 @@ impl Renderer {
                 // Preserve the stored per-material data vector: this method
                 // rewrites the whole buffer, and zeroing params2 here would
                 // wipe the cloud slab bounds on every frame update.
-                params2: mat.params2,
+                params2: mat.params2, finish: mat.finish,
             };
             // The CPU-side copy tracks the uniform (v0.1108). A slot reused
             // for a different type - the machine rebuild does exactly this -

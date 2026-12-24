@@ -176,6 +176,8 @@
         (id: "lit_air", cost: [Gpu(["gpu.lit_air_ground", "gpu.lit_air", "gpu.lit_air_sums", "gpu.lit_air_over"]), Memory(["vram.lit_air"])]),
         // Surface marks (2026-12-23, renderer/surface_marks.rs): worked out inside the scene's own shading.
         (id: "surface_marks", cost: [Shares(["gpu.scene"])]),
+        // Skin, cloth and paint (2026-12-23, renderer/surface_finishes.rs): worked out inside the scene's own shading.
+        (id: "surface_finishes", cost: [Shares(["gpu.scene"])]),
         (id: "shadow_strength", cost: [Free("graphics.free.shader_number")]),
         (id: "aerial_strength", cost: [Free("graphics.free.shader_number")]),
         (id: "godray_intensity", cost: [Gpu(["gpu.godrays"])]),
