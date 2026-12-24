@@ -8,11 +8,10 @@ Some are Cargo packages of their own, members of the workspace the root `Cargo.t
 `crates/humanity-core/` and `crates/humanity-protocol/` since rung 1 of the split (2026-11-01),
 `crates/humanity-ship/`, `crates/humanity-terrain/` and `crates/humanity-systems/` since rung 2
 (2026-11-02), and the music, animation, AI-protocol and direct-message (`humanity-dm`) crates
-since, and the two for Windows, `humanity-first` and `humanity-big-part` (the root's `[workspace]
-members` is the list: eleven crates beside the root package, checked 2026-12-24). One,
-`crates/humanity-ai-engine/` (2026-11-09, the AI engine program), has a workspace of its own on
-purpose (`"workspace": "own"` in the plan): the app never depends on it, and it builds only through
-`just ai-engine`. The rest are still parts of the root package, `src/`, and
+since (the root's `[workspace] members` is the list: nine crates beside the root package,
+checked 2026-12-16). One, `crates/humanity-ai-engine/` (2026-11-09, the AI engine program), has a
+workspace of its own on purpose (`"workspace": "own"` in the plan): the app never depends on it, and
+it builds only through `just ai-engine`. The rest are still parts of the root package, `src/`, and
 `scripts/crate-layers.json` says which crate each part will go to (a cut crate gives its `dir`
 there instead). These cards are documents, and they live here, in `docs/crates/`, whatever
 happens to the code.
@@ -22,24 +21,24 @@ happens to the code.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 | Card | Lines | May use | What it is for | Requests |
 |---|---:|---|---|---:|
-| [humanity-core](humanity-core.md) | 30,321 | nothing | The bottom of the stack: the small pieces every other crate leans on. | 0 |
+| [humanity-core](humanity-core.md) | 30,335 | nothing | The bottom of the stack: the small pieces every other crate leans on. | 0 |
 | [humanity-protocol](humanity-protocol.md) | 31,276 | core | What the app and the server must agree on, byte for byte. | 0 |
 | [humanity-ship](humanity-ship.md) | 62,153 | core | The home and the ship as places a person stands in. | 0 |
 | [humanity-terrain](humanity-terrain.md) | 32,030 | core | Planets as shapes and numbers. | 0 |
-| [humanity-systems](humanity-systems.md) | 109,966 | core, ship, terrain | The simulation: what happens in the world, and why. | 0 |
+| [humanity-systems](humanity-systems.md) | 109,988 | core, ship, terrain | The simulation: what happens in the world, and why. | 0 |
 | [humanity-music](humanity-music.md) | 25,135 | core | The game's own music, composed live, and the ship's hum (docs/design/music.md). | 0 |
 | [humanity-animation](humanity-animation.md) | 6,695 | core | Character animation, as plain Rust (docs/design/character-animation.md; rungs 0 and 1 built 2026-11-08, the real bodies and clips 2026-11-09). | 0 |
 | [humanity-ai-protocol](humanity-ai-protocol.md) | 453 | nothing | The messages HumanityOS and its AI engine speak to each other. | 0 |
 | [humanity-dm](humanity-dm.md) | 868 | nothing | Direct messages with forward secrecy: DM sessions v3 (docs/design/dm-forward-secrecy.md). | 0 |
-| [humanity-first](humanity-first.md) | 2,278 | core | The small program that starts first. | 0 |
+| [humanity-first](humanity-first.md) | 2,282 | core | The small program that starts first. | 0 |
 | [humanity-ai-engine](humanity-ai-engine.md) | 1,849 | ai-protocol | The AI engine, `humanity-ai.exe`: the one separate program that will run every AI model a person chooses, never part of the app. | 0 |
 | [humanity-relay](humanity-relay.md) | 150,823 | core, protocol, ship, systems | The server: the relay the VPS runs as `HumanityOS --headless`. | 0 |
 | [humanity-net](humanity-net.md) | 43,469 | core, protocol | The app's side of the network: the WebSocket client to a server (`ws_client`, `client`), the shared world's state as it arrives (`sync`, `protocol`), sealed direct messages and their history on this device (`dm_pq`, `dm_store`), P2P groups (`group_e2ee`), voice and calls (`voice`, `webrtc`, `call_relay`), device-to-device files (`file_link`, `file_offer`, `file_transfer`), the live stream and the live weather, and the recovery-phrase identity (`identity`). | 0 |
 | [humanity-renderer](humanity-renderer.md) | 105,485 | core, terrain | The GPU side: everything that uploads and draws. | 0 |
-| [humanity-gui](humanity-gui.md) | 376,916 | core, first, protocol, ship, terrain, systems, relay, net, renderer, music, ai-protocol | Everything a person sees and touches in the desktop app's pages: every page and widget (`gui/`, with `GuiState`, the state every page reads, in `gui/mod.rs`, one part per area in `gui/areas/`), the settings that save them (`config`, which also holds the identity vault), notifications, and the pages' backends: the Games and Apps readers (`games`, `software`), the media player (`media`), the readable web (`web_reader`) and the updater that Settings > Updates drives, with `release_update`, the binary's release-signing commands and the launcher's check of a local exe against its signature file (the pure signature check the updater verifies every download by moved down to the protocol's `release_signature` on 2026-11-02, so the server can check a signed release too: docs/design/front-door.md, 3.1). | 0 |
+| [humanity-gui](humanity-gui.md) | 376,923 | core, first, protocol, ship, terrain, systems, relay, net, renderer, music, ai-protocol | Everything a person sees and touches in the desktop app's pages: every page and widget (`gui/`, with `GuiState`, the state every page reads, in `gui/mod.rs`, one part per area in `gui/areas/`), the settings that save them (`config`, which also holds the identity vault), notifications, and the pages' backends: the Games and Apps readers (`games`, `software`), the media player (`media`), the readable web (`web_reader`) and the updater that Settings > Updates drives, with `release_update`, the binary's release-signing commands and the launcher's check of a local exe against its signature file (the pure signature check the updater verifies every download by moved down to the protocol's `release_signature` on 2026-11-02, so the server can check a signed release too: docs/design/front-door.md, 3.1). | 0 |
 | [humanity-engine](humanity-engine.md) | 140,443 | core, protocol, ship, terrain, systems, relay, net, renderer, gui, music, animation | THE FRAME: the main loop, and everything that wires the other crates into one running app. | 0 |
 | [humanity-base](humanity-base.md) | 3,953 | core, first, protocol, net, gui, dm | The base service, `HumanityOS --background` ([base-service.md](../design/base-service.md)): the program that stays running in the tray, light, with tools opened from it, while the game (`--play`, Project Universe) is a second program started from it. | 0 |
-| [humanity-app](humanity-app.md) | 419 | core, first, protocol, ship, terrain, systems, music, animation, ai-protocol, dm, relay, net, renderer, gui, engine, base | The program file, `src/main.rs`: it reads the command line and starts one of the programs the one exe holds, the base service (`--background` and its short commands), the game, or the server (`--headless`), plus the headless runs (`--sim`). | 0 |
+| [humanity-app](humanity-app.md) | 422 | core, first, protocol, ship, terrain, systems, music, animation, ai-protocol, dm, relay, net, renderer, gui, engine, base | The program file, `src/main.rs`: it reads the command line and starts one of the programs the one exe holds, the base service (`--background` and its short commands), the game, or the server (`--headless`), plus the headless runs (`--sim`). | 0 |
 | [humanity-big-part](humanity-big-part.md) | 11 | engine, app | All of HumanityOS as one library, `humanity_big_part.dll`, which the small program that starts first on Windows ([humanity-first](humanity-first.md)) loads. | 0 |
 <!-- end generated -->
 

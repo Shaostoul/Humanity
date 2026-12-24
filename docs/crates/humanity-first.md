@@ -18,7 +18,7 @@ no graphics card, no network. The design: [updater.md](../design/updater.md), "T
   - no gate (every build): `crates/humanity-first/src/ask.rs`, `crates/humanity-first/src/pack.rs`, `crates/humanity-first/src/place.rs`, `crates/humanity-first/src/way_back.rs`, `crates/humanity-first/src/whole.rs`, `crates/humanity-first/src/words.rs`
   - `windows`: `crates/humanity-first/src/first.rs`
   - `all(windows, feature = "stand-in")`: `crates/humanity-first/src/stand_in.rs`
-- **Size:** 2,278 lines in 15 files, 766 of them in 5 test files.
+- **Size:** 2,282 lines in 15 files, 766 of them in 5 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `stand-in` 1, `test-support` 1.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 7.
 - **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 15, base 5, app 4.
