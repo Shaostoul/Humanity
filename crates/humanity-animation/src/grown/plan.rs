@@ -228,6 +228,9 @@ pub struct Block {
     pub cut: f32,
     #[serde(default)]
     pub round: bool,
+    /// It is a crystal: six flat sides, that run together to a point over this share of its length. 0: it is none.
+    #[serde(default)]
+    pub point: f32,
     #[serde(default)]
     pub both: bool,
     /// How many bolt heads there are along each of its sides.
@@ -381,6 +384,9 @@ impl BodyPlan {
             let sizes = [b.wide.0, b.wide.1, b.high.0, b.high.1];
             if !sizes.iter().all(|v| *v > 0.0) || b.from == b.to || b.cut.is_nan() || b.cut < 0.0 {
                 return Some(format!("a block on `{}`: it goes from one point to another, and `wide` and `high` are more than nothing", b.on));
+            }
+            if !(0.0..=0.95).contains(&b.point) || b.point > 0.0 && (b.round || b.bolts > 0) {
+                return Some(format!("a block on `{}`: `point` is from 0 to 0.95, on one that is not round and has no bolts", b.on));
             }
         }
         if let Some(w) = changes().flat_map(|c| &c.without).find(|w| !self.blocks.iter().any(|b| b.is == **w)) {

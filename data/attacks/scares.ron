@@ -5,8 +5,8 @@
 // dreads it in data/species/parts/dreads.ron.
 //
 // Each is off until somebody presses its switch, which they can from the first warning until the attackers leave. One of
-// them runs at a time. It hurts nobody. A kind that dreads it goes back to where it came from while it runs; any other
-// takes no notice.
+// them runs at a time. It hurts nobody. A kind that dreads it goes back to where it came from while it runs. A
+// kind that follows it (data/species/parts/crystal_follows.ron) goes to where it is turned to, and lies there. Any other takes no notice.
 //
 //   runs_s        seconds one runs once it is on, and rests_s how long that one then has to rest.
 //   rests_s
@@ -24,7 +24,7 @@
 //     stand
 //     reach_m       how far off it works, where no wall is between.
 //     drowns_steps  is it so loud that nobody's steps are heard while it runs?
-//     toward        (x, up, z): the point it is turned to. That changes how it looks, not whom it drives off.
+//     toward        (x, up, z): the point it is turned to, and where those lie who follow it. Whom it drives off does not hang on it.
 //     sound         what is heard while it runs (a row of data/sounds.toml), again every every_s seconds.
 //     every_s
 //     light         the light it gives (an id in data/lighting/light_types.ron), if it gives any.

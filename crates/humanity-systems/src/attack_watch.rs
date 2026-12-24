@@ -27,7 +27,7 @@ use crate::sim_seed;
 
 /// How near somebody has to be for them to be there to be seen, metres.
 const SEEN_M: f32 = 60.0;
-/// How near their post is on it, metres; and how far from it they go where no section says how far the room goes.
+/// How near their post is on it, metres; and how far from it they go where no section says how far the room goes, never past the door.
 const ON_POST_M: f32 = 0.4;
 const KEEPS_TO_M: f32 = 8.0;
 /// Whoever is hurt walks out at this share of their speed, is there this near the seat, metres, and is helped there when it takes
@@ -248,8 +248,15 @@ pub(crate) fn step(a: &mut Attacks, ways: &Ways, ground: &AttackGround, world: &
         }
         let notice_m = if real && !goes && !told && stage != Some(Stage::Warning) { w.notice_m } else { 0.0 };
         let within = way.section.as_ref().and_then(|s| Some(s.kept_to(*ground.places.get(&way.zone)?))).unwrap_or_else(|| {
-            let p = Vec2::new(post.x, post.z);
-            (p - KEEPS_TO_M, p + KEEPS_TO_M)
+            let (p, d) = (Vec2::new(post.x, post.z), Vec2::new(door.x, door.z));
+            let (mut lo, mut hi) = (p - KEEPS_TO_M, p + KEEPS_TO_M);
+            let i = usize::from((d - p).y.abs() > (d - p).x.abs());
+            if d[i] < p[i] {
+                lo[i] = lo[i].max(d[i]);
+            } else {
+                hi[i] = hi[i].min(d[i]);
+            }
+            (lo, hi)
         });
         let (to, facing, near_m) = if goes { (seat, seat, AT_SEAT_M * 0.8) } else { (post, door, ON_POST_M) };
         let errand = Errand { to, facing, near_m, notice_m, past_walls: false, deafened: false, leaves: false, within: Some(within) };

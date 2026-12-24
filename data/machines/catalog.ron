@@ -652,6 +652,12 @@
             category: "Defense",
             stats: [(kind: "use", value: "batteries put down here draw off machines that came for power", status: "ok")],
         ),
+        "scrap_mark": (
+            shape: "box", size: (1.10, 0.012, 0.90), color: (0.52, 0.50, 0.47),
+            label: "Mark for scrap metal, for attackers",
+            category: "Defense",
+            stats: [(kind: "use", value: "scrap metal put down here draws off attackers that eat metal", status: "ok")],
+        ),
         "horn_switch": (
             shape: "box", size: (0.10, 0.28, 0.20), color: (0.72, 0.58, 0.20),
             label: "The horn's switch",

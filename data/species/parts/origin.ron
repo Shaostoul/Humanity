@@ -4,7 +4,7 @@
 // `slot`; a part with an id that is there already stands in its place. The game reads the folder again while it runs.
 //
 // THE LIST'S OWN LINES: `slot`, its name, and `learnt`, when people learn which part of it a kind has: Sight (as soon as it is seen,
-// and so where it is left out), Struck (when one is struck), Turned (when one turns on somebody), Driven (when something drives them off) or Taking (when one
+// and so where it is left out), Struck (when one is struck), Turned (when one turns on somebody), Driven (when something drives them off), Lured (when something draws them) or Taking (when one
 // takes what it came for, or what was put out for it). And `families`: whose parts these are, those of them that say none themselves.
 //
 // ONE RULE: a part is added only when what it says is true in the game. If nothing in play can climb yet, there is no
@@ -46,6 +46,8 @@
 //              (`section` in data/attacks/ways_in.ron).
 //   dreads     what drives it off: an id in data/attacks/scares.ron.
 //   wants      what draws it off when somebody puts it out for them: an id in data/attacks/gifts.ron.
+//   follows    what it goes to and lies down in while that is on: an id in data/attacks/scares.ron.
+//   eats       true, and it eats a door in place of striking it: `strikes` still says how fast, and next to nothing is heard.
 //   voice      how it calls. sound: which of the calls in data/sounds.toml (voice.<sound>_finds, _strikes, _hurt, _leaves and
 //              _dies). first, then, last: the syllables of the name people give the kind after its call: a first and a last, with
 //              one of `then` between them half the time.

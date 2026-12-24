@@ -60,12 +60,14 @@ pub enum What {
     /// A blow between others: on a server's ship, or one of the ship's watch's.
     Others,
     DoorHit,
+    /// Something eats at a door, which is hardly heard.
+    DoorEaten,
     DoorGave,
     Step,
 }
 
 impl What {
-    pub const ALL: [What; 9] = [What::Taken, What::Given, What::Missed, What::Died, What::Shot, What::Others, What::DoorHit, What::DoorGave, What::Step];
+    pub const ALL: [What; 10] = [What::Taken, What::Given, What::Missed, What::Died, What::Shot, What::Others, What::DoorHit, What::DoorEaten, What::DoorGave, What::Step];
 
     /// Is it a blow or a round on the body of somebody else, who may be made of something hard?
     pub fn on_a_body(self) -> bool {

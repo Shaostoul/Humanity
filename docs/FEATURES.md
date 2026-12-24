@@ -6351,6 +6351,11 @@ somewhere to nest keeps the provisions market when nobody of ours is left in it:
 with the Use key and take it back by a fight, or with the horn or the floodlight inside, or leave it to the crew, who have it back within two hours. Then the
 nests are cleaned away: one job (Forgiving), or the steps for a real nest with the reason for each (Realistic). Data:
 `data/attacks/ways_in.ron` (`section`, `watch`); code: `attack_held.rs` and `attack_watch.rs` in `crates/humanity-systems/src/`, `src/engine/attack_held.rs`.
+**Those that eat metal (2026-12-23, alien invasions rung 8e):** living stone on six legs, milky quartz, smoky quartz or fool's gold. They lie down at the mall's
+goods door and eat it, with hardly a sound, so watch the card and not your ears. Two kilograms of scrap metal for each on the new mark in the yard, and they
+take that and go. Some lie down in the floodlight and leave the door alone while it is on. A hammer breaks them; a blade does nothing. Data:
+`data/species/families/crystal_like.ron`, `data/species/parts/crystal_*.ron`, `data/species/bodies/cluster.ron`; code: `eats`, `follows` and `each` in
+`crates/humanity-systems/src/` (`species.rs`, `attack_scares.rs`, `attack_gifts.rs`), the crystals in `crates/humanity-animation/src/grown/made.rs`.
 **Something that grows (2026-12-23, alien invasions rung 8d):** a tank in the mall's yard leaks, and patches of an unknown kind of mould spread over the floor
 there, a thousand times as fast as in life. Nobody can be hurt. Switch the drier on and wipe the patches away; wiped while it is still damp, they come back. On Realistic shut
 the tap first, then gloves, goggles and a mask, soap and water, and a bag. Keep the goods door shut, or it gets into the market. If nobody does it the crew do. A

@@ -1,0 +1,9 @@
+// THOSE THAT EAT METAL (alien invasions rung 8e, 2026-12-23; docs/design/alien-invasions.md, section 10): living stone. What each line
+// means is in animal_like.ron. Their parts are in the lists' files whose names begin with crystal_.
+(
+    id: "crystal_like",
+    name: "crystal-like",
+    slots: ["origin", "body", "skin", "moves", "senses", "weapon", "mind", "wants", "follows", "dreads", "voice"],
+    noticed: ["origin", "skin", "senses", "mind", "follows", "dreads"],
+    nick: ["skin", "body"],
+)

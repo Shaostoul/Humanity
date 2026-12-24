@@ -14,6 +14,7 @@
 
 use std::collections::BTreeMap;
 
+use humanity_core::amount::{amount, in_grams};
 use humanity_core::ecs::components::Controllable;
 use humanity_core::hot_reload::data_store::DataStore;
 use serde::{Deserialize, Serialize};
@@ -47,8 +48,15 @@ pub struct Gift {
     pub any: Option<String>,
     #[serde(default)]
     pub but_not: Vec<String>,
+    /// How much of the thing one of them takes: grams of what is counted by weight.
+    #[serde(default = "one")]
+    pub each: u32,
     pub size: (f32, f32, f32),
     pub colour: (f32, f32, f32),
+}
+
+fn one() -> u32 {
+    1
 }
 
 impl Gifts {
@@ -58,7 +66,7 @@ impl Gifts {
         if !(all.takes_s.is_finite() && all.takes_s > 0.0) {
             return Err(format!("takes_s is {}", all.takes_s));
         }
-        match all.gifts.iter().find(|g| g.items.is_empty() && g.any.is_none() || [g.size.0, g.size.1, g.size.2].iter().any(|v| !(v.is_finite() && *v > 0.0))) {
+        match all.gifts.iter().find(|g| g.items.is_empty() && g.any.is_none() || g.each == 0 || [g.size.0, g.size.1, g.size.2].iter().any(|v| !(v.is_finite() && *v > 0.0))) {
             Some(g) => Err(format!("{} is nothing a person could put down: {g:?}", g.id)),
             None => Ok(all),
         }
@@ -91,7 +99,15 @@ impl Gift {
         let items = data.get::<ItemRegistry>("item_registry")?;
         let mut q = world.query::<(&Inventory, &Controllable)>();
         let (pack, _) = q.iter().next()?;
-        pack.slots.iter().flatten().find(|s| items.items.get(&s.item_id).is_some_and(|i| self.is(i))).map(|s| s.item_id.clone())
+        let will_do = |id: &str| items.items.get(id).is_some_and(|i| self.is(i)) && pack.count_item(id) >= self.each;
+        pack.slots.iter().flatten().find(|s| will_do(&s.item_id)).map(|s| s.item_id.clone())
+    }
+
+    /// The thing `item` by its name, and how much of it where it goes by weight.
+    pub fn named(&self, item: &str, times: u32, items: Option<&ItemRegistry>) -> String {
+        let name = items.and_then(|r| r.items.get(item)).map_or(item, |i| i.name.as_str());
+        let much = u64::from(self.each) * u64::from(times);
+        if in_grams(item) || times > 1 { words::tf("attack.gift_times", &[("n", &amount(item, much)), ("name", &name)]) } else { name.to_string() }
     }
 }
 
@@ -148,9 +164,9 @@ pub(crate) fn step(now: &mut Attack, all: &Gifts, there: impl Fn(&Body) -> bool,
 
 /// One out of the pack of the person at this computer, for the gift `id`, and remembered so it can be given back.
 pub(crate) fn out_of_the_pack(a: &mut Attacks, id: &str, world: &mut hecs::World, data: &DataStore) {
-    let Some(item) = data.get::<Gifts>(KEY).and_then(|g| g.get(id)).and_then(|g| g.from_pack(world, data)) else { return };
+    let Some((item, each)) = data.get::<Gifts>(KEY).and_then(|g| g.get(id)).and_then(|g| Some((g.from_pack(world, data)?, g.each))) else { return };
     for (pack, _) in world.query_mut::<(&mut Inventory, &Controllable)>() {
-        let (_, age_s) = pack.remove_item_aged(&item, 1);
+        let (_, age_s) = pack.remove_item_aged(&item, each);
         a.part_mut(ME).gave.entry(id.to_string()).or_default().push((item.clone(), age_s));
     }
 }
@@ -158,18 +174,18 @@ pub(crate) fn out_of_the_pack(a: &mut Attacks, id: &str, world: &mut hecs::World
 /// The last `n` they put out for the gift `id` that nobody had, back into the pack, and said so.
 pub(crate) fn back_into_the_pack(a: &mut Attacks, id: &str, n: u32, world: &mut hecs::World, data: &DataStore) {
     let items = data.get::<ItemRegistry>("item_registry");
+    let Some(gift) = data.get::<Gifts>(KEY).and_then(|g| g.get(id)) else { return };
     let had = a.part_mut(ME).gave.entry(id.to_string()).or_default();
     let back = had.split_off(had.len().saturating_sub(n as usize));
     let mut names: BTreeMap<String, u32> = BTreeMap::new();
     for (item, age_s) in back {
         for (pack, _) in world.query_mut::<(&mut Inventory, &Controllable)>() {
-            pack.add_item_aged(&item, 1, stack_limit(items, &item), 0, age_s);
+            pack.add_item_aged(&item, gift.each, stack_limit(items, &item), 0, age_s);
         }
-        let name = items.and_then(|r| r.items.get(&item)).map_or_else(|| item.clone(), |i| i.name.clone());
-        *names.entry(name).or_default() += 1;
+        *names.entry(item).or_default() += 1;
     }
     if !names.is_empty() {
-        let names: Vec<String> = names.into_iter().map(|(name, n)| if n > 1 { words::tf("attack.gift_times", &[("n", &n), ("name", &name)]) } else { name }).collect();
+        let names: Vec<String> = names.into_iter().map(|(item, n)| gift.named(&item, n, items)).collect();
         notices::world(data, words::tf("attack.gift_back", &[("what", &words::list_and(&names))]));
     }
 }

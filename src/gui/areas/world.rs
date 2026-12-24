@@ -41,6 +41,8 @@ pub struct AttackView {
     pub scare: Option<ScareView>,
     /// What can be put out for them.
     pub gift: Option<GiftView>,
+    /// Do they eat the door, and not strike it?
+    pub eats: bool,
     /// How many of the four cells they run on are not empty, when they are machines and out.
     pub cells: Option<u32>,
     /// What is known of their kind.
@@ -136,6 +138,8 @@ pub enum ScareIs {
     Runs,
     /// On, and it drives them off.
     Drives,
+    /// On, and it draws them to it, away from the door.
+    Draws,
     /// On, and they take no notice of it.
     Nothing,
     NoPower,

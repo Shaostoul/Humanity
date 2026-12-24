@@ -1,0 +1,12 @@
+// SMOKY QUARTZ, for living stone (alien invasions rung 8e, 2026-12-23). What each line means is in milky_quartz.ron.
+(
+    id: "smoky_quartz",
+    back: (0.17, 0.15, 0.13),
+    belly: (0.12, 0.11, 0.10),
+    rough: (0.75, 0.95),
+    layers: [
+        Lumps(size: 0.09, high: 0.02, vary: 0.35, dark: 0.2),
+        Cells(size: 0.03, deep: 0.004, dark: 0.3, vary: 0.4),
+    ],
+    shell: Some((light: 0.95, rough: 0.07, chips: 0.0, grime: 0.1, scratches: 0.1, veils: 0.35, lines: 0.4)),
+)

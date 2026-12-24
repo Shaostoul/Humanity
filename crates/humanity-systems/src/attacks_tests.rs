@@ -20,6 +20,9 @@ use humanity_ship::wall_collision::WallSegment;
 mod scares;
 #[path = "attack_machines_tests.rs"]
 mod machines;
+/// Those that eat metal (rung 8e).
+#[path = "attack_stones_tests.rs"]
+mod stones;
 #[path = "attack_gifts_tests.rs"]
 mod gifts;
 #[path = "attack_notes_tests.rs"]

@@ -253,7 +253,9 @@ fn a_dead_one_comes_down_and_lies() {
             stands = falls(&mut w, i as f32 * DT);
         }
         let up = stands.transform_vector3(Vec3::Y).y;
-        let side = plan.id != "six_low_legs";
+        // One whose feet stand wide apart for its height sinks onto its belly.
+        let side = w.body.hips_m > 1.5 * w.body.legs.iter().map(|l| l.foot.x.abs()).fold(0.0, f32::max);
+        assert!((plan.id != "four_legs" || side) && (plan.id != "six_low_legs" || !side), "{} of {kg} kg", plan.id);
         assert!(if side { up < 0.3 } else { up > 0.95 }, "{} of {kg} kg lies with its back {up:.2} up", plan.id);
         let low = stands.transform_point3(middle).y;
         let half = (w.body.barrel.1 - w.body.barrel.0) * 0.5;

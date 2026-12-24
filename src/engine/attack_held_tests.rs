@@ -100,6 +100,8 @@ fn the_shipped_part_is_a_room_with_its_own_doors() {
 /// says so. Nobody away from it has a card on their screen. At its door a person can open it for a moment and nobody comes out
 /// after them, and at the switch beside it they are offered the horn in there. With them gone there is a nest to clean away, and
 /// then all is as it was.
+///
+/// RED 2026-12-23 with the lamps stay on.
 #[test]
 fn the_market_is_lost_and_taken_back_aboard() {
     let mut s = Session::boot(&data()).expect("the homestead entered with no GPU");
@@ -222,6 +224,8 @@ fn the_market_is_lost_and_taken_back_aboard() {
 /// THE WATCH OF THE MARKET, ABOARD: four people are drawn at their posts for whoever comes in there, and none for somebody at home. They
 /// strike down what gets in, with the card saying how many of them stand. One who is hurt walks out by the market's own door to
 /// the food hall, which opens for them, and is one of the hurt there in the end.
+///
+/// RED 2026-12-23 with each of: the card forgets them; no door opens for them.
 #[test]
 fn the_watch_of_the_market_stands_fights_and_is_seen_to() {
     let mut s = Session::boot(&data()).expect("the homestead entered with no GPU");
@@ -310,6 +314,8 @@ fn a_nest_is_a_heap_with_a_hollow() {
 }
 
 /// ON REALISTIC A NEST IS GONE FROM SIGHT ONCE IT IS IN THE BAG, and not before: the floor and the hands are still to do.
+///
+/// RED 2026-12-23 with bagged and still there.
 #[test]
 fn a_nest_is_gone_from_sight_once_it_is_bagged() {
     use humanity_systems::attack_jobs::Fighting;

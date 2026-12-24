@@ -26,6 +26,7 @@
     // WHAT CAN HAPPEN
     //   what        taken: you are hit          given: you hit something     missed: you hit nothing
     //               died: something dies        door_hit: a blow on a door   door_gave: a door is broken
+    //               door_eaten: something eats at a door
     //               step: something heavy walks near you
     //               others: somebody else and an attacker strike each other, on a server's ship
     //   size        its size, or none to go by how much health it took
@@ -49,11 +50,12 @@
         (what: shot, size: None, shift: 0.0, after_s: 0.0, full_m: 2.0, gone_m: 25.0, heard: Some("sfx.body_hit"), mark_s: 0.0, says: Some("attack.gun_on")),
         (what: others, size: Some(medium), shift: 0.0, after_s: 0.0, full_m: 2.0, gone_m: 25.0, heard: Some("sfx.body_hit"), mark_s: 0.0, says: Some("attack.card_inside")),
         (what: door_hit, size: Some(small), shift: 1.0, lean_deg: Some(14.0), after_s: 0.15, full_m: 3.0, gone_m: 45.0, heard: Some("sfx.hammer"), mark_s: 0.0, says: Some("attack.card_breach")),
+        (what: door_eaten, size: Some(small), shift: 0.0, lean_deg: Some(4.0), after_s: 0.0, full_m: 2.0, gone_m: 14.0, heard: Some("sfx.door_eaten"), mark_s: 0.0, says: Some("attack.card_eaten")),
         (what: door_gave, size: Some(large), shift: 1.0, after_s: 0.0, full_m: 3.0, gone_m: 60.0, heard: Some("sfx.crash"), mark_s: 1.5, says: Some("attack.card_inside")),
         (what: step, size: Some(small), shift: 1.0, after_s: 0.0, full_m: 3.0, gone_m: 30.0, heard: Some("sfx.heavy_step"), mark_s: 0.6, says: None),
     ],
 
     // What "given", "shot" and "others" are heard as instead on one of a species made from parts, by its family
     // (data/species/families).
-    heard_on: {"machine_like": "sfx.steel_hit"},
+    heard_on: {"machine_like": "sfx.steel_hit", "crystal_like": "sfx.stone_hit"},
 )

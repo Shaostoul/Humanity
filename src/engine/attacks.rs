@@ -161,6 +161,7 @@ pub(crate) fn settle(state: &mut EngineState) {
             gun: crate::engine::attack_guns::view(state, now),
             scare: crate::engine::attack_scares::view(state, now),
             gift: crate::engine::attack_gifts::view(state, now),
+            eats: now.eats(),
             cells: now.kind.as_ref().filter(|k| k.runs_s.is_some() && !matches!(now.stage, Stage::Warning)).map(|_| crate::engine::creature_bodies::cells_lit(now.charge())),
             notes: notes(state, now),
             controls,

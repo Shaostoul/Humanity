@@ -194,7 +194,7 @@ fn one_seen_from_afar_is_the_same_with_fewer_points() {
         assert_eq!((&near.legs, &near.skeleton.names, &near.skeleton.rest_model), (&far.legs, &far.skeleton.names, &far.skeleton.rest_model));
         let (n, f) = (part(&near, "skin"), part(&far, "skin"));
         assert!(f.vertices.len() * 3 < n.vertices.len() + 300, "{}: {} against {}", plan.id, f.vertices.len(), n.vertices.len());
-        // All of it hangs together: no toe or leg came off.
+        // All of it hangs together: no toe or leg came off. What is made hangs together by its blocks, with skin only at its joints.
         let mut whole: Vec<usize> = (0..f.vertices.len()).collect();
         fn root(of: &mut [usize], mut i: usize) -> usize {
             while of[i] != i {
@@ -215,7 +215,7 @@ fn one_seen_from_afar_is_the_same_with_fewer_points() {
         }
         let most = *sizes.values().max().unwrap();
         let off: Vec<(usize, [f32; 3])> = sizes.iter().filter(|(_, n)| **n < most).map(|(i, n)| (*n, f.vertices[*i].position)).collect();
-        assert!(f.vertices.len() - most < 40, "{}: pieces of so many points came off, there: {off:.2?}", plan.id);
+        assert!(plan.made || f.vertices.len() - most < 40, "{}: pieces of so many points came off, there: {off:.2?}", plan.id);
         let tall = |p: &SkinnedPrimitiveData| p.vertices.iter().map(|v| v.position[1]).fold(0.0, f32::max);
         assert!((tall(n) / tall(f) - 1.0).abs() < 0.03);
     }

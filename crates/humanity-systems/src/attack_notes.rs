@@ -1,7 +1,7 @@
 //! WHAT THE CREW KNOW OF WHOEVER ATTACKS (alien invasions rung 6c, 2026-12-23; docs/design/alien-invasions.md, section 10). A species
 //! is one part from each of its family's lists, and each list says when people learn which part it is (`species::Learnt`, a
-//! word in the list's own file): at first sight, when one is struck, when one turns on somebody, when something drives them off, when
-//! one takes what it came for. What is known is in the attack (`Attack::known`, the lists' names), so it is on everybody's card, and
+//! word in the list's own file): at first sight, when one is struck, when one turns on somebody, when something drives them off or
+//! draws them, when one takes what it came for. What is known is in the attack (`Attack::known`, the lists' names), so it is on everybody's card, and
 //! when the attack is over the ship keeps it with the species (`Attacks::met`), for when that kind comes again.
 //!
 //! WHAT ALWAYS HOLDS
@@ -36,6 +36,7 @@ pub(crate) fn step(now: &mut Attack, parts: &Parts, world: &hecs::World) -> Vec<
         Learnt::Struck => any(&|b| b.is == BodyIs::Down || b.out || b.health < b.whole),
         Learnt::Turned => any(&|b| b.is == BodyIs::Here && on_somebody(b)),
         Learnt::Driven => now.scares.drove,
+        Learnt::Lured => any(&|b| b.lured),
         Learnt::Taking => any(&|b| b.took_s > 0.0 || b.drawn == Drawn::Had),
     };
     let new: Vec<String> = kind.parts.iter().filter(|h| !now.known.contains(&h.slot) && seen(parts.learnt(&h.slot))).map(|h| h.slot.clone()).collect();

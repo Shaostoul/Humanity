@@ -1,0 +1,19 @@
+// MILKY QUARTZ, for living stone (alien invasions rung 8e, 2026-12-23; docs/design/alien-invasions.md, section 10).
+//
+// What `back` to `layers` mean is in hide.ron, and `shell` in steel_plate.ron. Here the first are the rock the crystals grew out of,
+// and the shell is the crystals. Three lines of it are for stone:
+//
+//   veils       how cloudy it is inside, 0 to 1: patches of white, as in most quartz.
+//   lines       how strong the fine lines across each face are, 0 to 1. A crystal grows in steps, and those are their edges.
+//   metal       how much it shines like a metal, 0 to 1.
+(
+    id: "milky_quartz",
+    back: (0.10, 0.09, 0.08),
+    belly: (0.07, 0.065, 0.06),
+    rough: (0.75, 0.95),
+    layers: [
+        Lumps(size: 0.09, high: 0.02, vary: 0.35, dark: 0.2),
+        Cells(size: 0.02, deep: 0.004, dark: 0.35, vary: 0.4),
+    ],
+    shell: Some((light: 0.95, rough: 0.14, chips: 0.0, grime: 0.18, scratches: 0.1, veils: 0.75, lines: 0.5)),
+)

@@ -1,0 +1,17 @@
+// THE BODIES OF LIVING STONE (one of a species' parts; what each line means is in origin.ron). How each looks is in
+// data/species/bodies/.
+(
+    slot: "body",
+    families: ["crystal_like"],
+    parts: [
+        (
+            id: "cluster",
+            name: "a cluster of crystals on six legs",
+            nick: "cluster",
+            gives: ["legs"],
+            mass_kg: (30.0, 220.0),
+            shape: (pairs: 3, wide: 1.1, high: 0.7, long: 1.4, reach: 0.72, stands: 0.86),
+            down: 0.55,
+        ),
+    ],
+)

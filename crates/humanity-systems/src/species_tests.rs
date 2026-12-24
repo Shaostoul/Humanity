@@ -112,7 +112,7 @@ fn the_shipped_parts_make_species_with_two_kinds_of_answer() {
 fn its_legs_carry_it_as_fast_as_it_goes() {
     let p = shipped();
     let mut quickest: BTreeMap<(String, String), f64> = BTreeMap::new();
-    for (family, code) in ["animal_like", "machine_like"].into_iter().flat_map(|f| (0..codes()).map(move |c| (f, c))) {
+    for (family, code) in ["animal_like", "machine_like", "crystal_like"].into_iter().flat_map(|f| (0..codes()).map(move |c| (f, c))) {
         let s = p.make(family, code).unwrap();
         let (mass, v) = (f64::from(s.mass_kg), f64::from(s.speed_mps));
         let (body, moves) = (s.part("body").unwrap().to_string(), s.part("moves").unwrap().to_string());
@@ -123,6 +123,7 @@ fn its_legs_carry_it_as_fast_as_it_goes() {
             "four_legs" => 1.0,
             "six_low_legs" => 0.8,
             "trestle" => 1.05,
+            "cluster" => 0.72,
             _ => 0.6,
         };
         let step = 2.0 * reach * 28f64.to_radians().sin();

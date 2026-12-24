@@ -1,0 +1,15 @@
+// HOW LIVING STONE SOUNDS (one of a species' parts; what each line means is in origin.ron). Its calls are the ring_ ones in
+// scripts/make-hit-sounds.js.
+(
+    slot: "voice",
+    learnt: Turned,
+    families: ["crystal_like"],
+    parts: [
+        (
+            id: "rings",
+            name: "rings",
+            says: "It rings like a glass. The note rises when it feels somebody, is short and hard before it strikes, and falls when it goes home.",
+            voice: (sound: "ring", first: ["Tin", "Fel", "Spa", "Gli", "Qua", "Zir", "Be", "Ru", "Ja", "Ox", "Cri", "Lau", "Dre", "Ay"], then: ["na", "ri", "lo", "vi", "ca", "de", "sa", "mi"], last: ["spar", "lith", "quill", "dral", "stal", "clast", "tine", "dorn", "grit", "veld", "rime", "flint", "sill", "burr"]),
+        ),
+    ],
+)

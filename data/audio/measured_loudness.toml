@@ -59,6 +59,12 @@ measure = "max_momentary"
 true_peak_dbtp = 1.64
 seconds = 0.68
 
+[sounds."audio/sfx/door_eaten.wav"]
+loudness_lufs = -7.89
+measure = "max_momentary"
+true_peak_dbtp = -1.84
+seconds = 2.10
+
 [sounds."audio/sfx/door_open.ogg"]
 loudness_lufs = -13.40
 measure = "max_momentary"
@@ -137,6 +143,12 @@ measure = "max_momentary"
 true_peak_dbtp = -1.92
 seconds = 0.34
 
+[sounds."audio/sfx/guard_drier.wav"]
+loudness_lufs = -11.44
+measure = "integrated"
+true_peak_dbtp = -1.92
+seconds = 3.40
+
 [sounds."audio/sfx/guard_floodlight.wav"]
 loudness_lufs = -19.66
 measure = "max_momentary"
@@ -203,6 +215,36 @@ measure = "max_momentary"
 true_peak_dbtp = -1.03
 seconds = 0.34
 
+[sounds."audio/sfx/hum_dies.wav"]
+loudness_lufs = -5.57
+measure = "max_momentary"
+true_peak_dbtp = -1.92
+seconds = 1.70
+
+[sounds."audio/sfx/hum_finds.wav"]
+loudness_lufs = -5.23
+measure = "max_momentary"
+true_peak_dbtp = -1.92
+seconds = 0.95
+
+[sounds."audio/sfx/hum_hurt.wav"]
+loudness_lufs = -9.71
+measure = "max_momentary"
+true_peak_dbtp = -1.92
+seconds = 0.36
+
+[sounds."audio/sfx/hum_leaves.wav"]
+loudness_lufs = -3.75
+measure = "max_momentary"
+true_peak_dbtp = -1.93
+seconds = 1.15
+
+[sounds."audio/sfx/hum_strikes.wav"]
+loudness_lufs = -6.39
+measure = "max_momentary"
+true_peak_dbtp = -1.92
+seconds = 0.34
+
 [sounds."audio/sfx/mining_hit.ogg"]
 loudness_lufs = -16.24
 measure = "max_momentary"
@@ -226,6 +268,48 @@ loudness_lufs = -21.97
 measure = "max_momentary"
 true_peak_dbtp = -1.09
 seconds = 0.27
+
+[sounds."audio/sfx/ring_dies.wav"]
+loudness_lufs = -7.71
+measure = "max_momentary"
+true_peak_dbtp = -1.63
+seconds = 1.70
+
+[sounds."audio/sfx/ring_finds.wav"]
+loudness_lufs = -5.12
+measure = "max_momentary"
+true_peak_dbtp = -1.93
+seconds = 0.95
+
+[sounds."audio/sfx/ring_hurt.wav"]
+loudness_lufs = -7.58
+measure = "max_momentary"
+true_peak_dbtp = -1.82
+seconds = 0.36
+
+[sounds."audio/sfx/ring_leaves.wav"]
+loudness_lufs = -2.47
+measure = "max_momentary"
+true_peak_dbtp = -1.91
+seconds = 1.15
+
+[sounds."audio/sfx/ring_strikes.wav"]
+loudness_lufs = -8.25
+measure = "max_momentary"
+true_peak_dbtp = -1.79
+seconds = 0.34
+
+[sounds."audio/sfx/steel_hit.wav"]
+loudness_lufs = -20.17
+measure = "max_momentary"
+true_peak_dbtp = -1.75
+seconds = 0.60
+
+[sounds."audio/sfx/stone_hit.wav"]
+loudness_lufs = -16.80
+measure = "max_momentary"
+true_peak_dbtp = -1.92
+seconds = 0.70
 
 [sounds."audio/sfx/switch_toggle.ogg"]
 loudness_lufs = -28.01

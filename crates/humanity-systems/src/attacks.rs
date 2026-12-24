@@ -67,6 +67,8 @@ const APART_M: f32 = 0.9;
 const AT_SPOT_M: f32 = 1.0;
 /// Seconds between two sounds of the door being struck, and of something moving in the warning.
 pub(crate) const BLOW_EVERY_S: f32 = 0.9;
+/// And one of those that eat it: that goes on without a stop.
+const BITE_EVERY_S: f32 = 1.6;
 pub(crate) const RATTLE_EVERY_S: f32 = 5.0;
 /// When no attack can start (no row fits this ship), look again after this long, seconds played.
 const LOOK_AGAIN_S: f64 = 3600.0;
@@ -501,6 +503,9 @@ pub struct Body {
     /// Kept off by what it dreads, for as long as that is on.
     #[serde(default)]
     pub off: bool,
+    /// Drawn away from the door by what it follows, for as long as that is on.
+    #[serde(skip)]
+    pub lured: bool,
     /// What it has to do with what was put out for it.
     #[serde(default)]
     pub drawn: Drawn,
@@ -515,7 +520,7 @@ pub struct Body {
 
 impl Body {
     pub fn new(is: BodyIs) -> Body {
-        Body { is, at: [0.0; 3], health: 1.0, whole: 1.0, took_s: 0.0, out: false, off: false, drawn: Drawn::Not, by: Vec::new(), crew: false, entity: None }
+        Body { is, at: [0.0; 3], health: 1.0, whole: 1.0, took_s: 0.0, out: false, off: false, lured: false, drawn: Drawn::Not, by: Vec::new(), crew: false, entity: None }
     }
 
     /// `who` struck it. The one who struck it last is the one who brings it down.
@@ -652,7 +657,8 @@ impl Attacks {
                 _ if now.forced => Some(DoorHold::Forced),
                 _ if now.let_in => Some(DoorHold::Open),
                 Stage::Warning | Stage::Approach | Stage::Breach if now.is_opened() && !self.held_shut(now) => Some(DoorHold::Open),
-                Stage::Breach => Some(DoorHold::Struck),
+                // What is eaten does not shake.
+                Stage::Breach => Some(if now.eats() { DoorHold::Shut } else { DoorHold::Struck }),
                 Stage::Approach | Stage::Retreat => Some(DoorHold::Shut),
                 // Braced before they are out: a braced door is a shut one.
                 Stage::Warning if self.held_shut(now) => Some(DoorHold::Shut),
@@ -727,6 +733,11 @@ impl Attack {
     /// How much is left in what they run on: 1 is all of it, and that is what everything that is no machine always has.
     pub fn charge(&self) -> f32 {
         self.kind.as_ref().map_or(1.0, |s| s.charge(self.out_s))
+    }
+
+    /// Do they eat a door, and not strike it?
+    pub fn eats(&self) -> bool {
+        self.kind.as_ref().is_some_and(|s| s.eats)
     }
 
     /// What its species changes, as a number to multiply by; 1 for a kind of data/creatures.csv.
@@ -1254,7 +1265,7 @@ impl AttackSystem {
             turn(&mut now, Stage::Retreat, row.retreat_s);
             (skip, up) = (false, false);
         }
-        let working = |b: &Body| b.is == BodyIs::Here && !b.out && !b.off && b.drawn == Drawn::Not && arrived(b);
+        let working = |b: &Body| b.is == BodyIs::Here && !b.out && !b.off && !b.lured && b.drawn == Drawn::Not && arrived(b);
         if let Some(parts) = r.data.get::<Parts>(species::KEY) {
             a.news.extend(attack_notes::step(&mut now, parts, world).into_iter().map(|of| (None, News::Learnt { of })));
         }
@@ -1283,9 +1294,10 @@ impl AttackSystem {
                     // They take turns at it.
                     let at_it: Vec<&Body> = now.bodies.iter().filter(|b| working(b)).collect();
                     let who = at_it[self.blows as usize % at_it.len()];
-                    hit_feel::push(r.data, Hit { from: Some(Vec3::from_array(who.at)), by: who.entity, ..Hit::new(What::DoorHit, door) });
+                    let (what, every_s) = if now.eats() { (What::DoorEaten, BITE_EVERY_S) } else { (What::DoorHit, BLOW_EVERY_S) };
+                    hit_feel::push(r.data, Hit { from: Some(Vec3::from_array(who.at)), by: who.entity, ..Hit::new(what, door) });
                     self.blows = self.blows.wrapping_add(1);
-                    self.heard_in_s = BLOW_EVERY_S;
+                    self.heard_in_s = every_s;
                 }
                 if now.door <= 0.0 || skip {
                     (now.door, now.braced, now.forced) = (0.0, 0.0, true);
@@ -1377,11 +1389,17 @@ impl AttackSystem {
         let leave = Errand { to: from, facing: from, near_m: AT_SPOT_M, notice_m: 0.0, past_walls: false, deafened: false, leaves: true, within: None };
         let deafened = scares.zip(now.scares.runs()).and_then(|(all, id)| all.here(&now, id)).is_some_and(|s| s.drowns_steps);
         let gift = gifts.and_then(|all| all.wanted(&now)).and_then(|g| r.ground.at(way, g.at));
+        // Where the one that runs is turned to: whoever follows it lies there.
+        let light = scares.zip(now.scares.runs()).and_then(|(all, id)| all.here(&now, id)).and_then(|s| r.ground.at(way, (s.toward.0, s.toward.2)));
         for b in now.bodies.iter().filter(|b| b.is == BodyIs::Here) {
             let errand = match now.stage {
                 _ if b.out || b.off || b.drawn == Drawn::Had => leave,
                 _ if matches!(b.drawn, Drawn::To(_)) && gift.is_some() => {
                     let to = gift.unwrap_or(outside);
+                    Errand { to, facing: to, near_m: AT_SPOT_M, notice_m, past_walls: false, deafened, leaves: false, within: None }
+                }
+                _ if b.lured && light.is_some() => {
+                    let to = light.unwrap_or(outside);
                     Errand { to, facing: to, near_m: AT_SPOT_M, notice_m, past_walls: false, deafened, leaves: false, within: None }
                 }
                 Stage::Warning | Stage::Approach | Stage::Breach => Errand { to: outside, facing: door, near_m: AT_SPOT_M, notice_m, past_walls: false, deafened, leaves: false, within: None },

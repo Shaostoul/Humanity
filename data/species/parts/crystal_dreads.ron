@@ -1,0 +1,30 @@
+// WHAT LIVING STONE CANNOT BEAR (one of a species' parts; what each line means is in origin.ron).
+(
+    slot: "dreads",
+    learnt: Driven,
+    families: ["crystal_like"],
+    parts: [
+        (
+            id: "a_long_note",
+            name: "a long loud note",
+            says: "It rings with it, and would crack if it stayed.",
+            weight: 15,
+            dreads: "horn",
+            answers: [(kind: Place, says: "The horn over the goods door drives it off. After three times it has had enough.")],
+        ),
+        (
+            id: "cold_water",
+            name: "cold water",
+            says: "Cold water splits hot stone.",
+            needs: ["hot"],
+            weight: 20,
+            dreads: "water",
+            answers: [(kind: Place, says: "The water spray over the goods door drives it off. After three times it has had enough.")],
+        ),
+        (
+            id: "no_noise_or_water",
+            name: "neither noise nor water",
+            says: "It does not ring, and it does not split.",
+        ),
+    ],
+)

@@ -28,6 +28,10 @@ fn a_restart_ends_one_under_way() {
     let db = Storage::open_temp("ship_attacks");
     for (ask, broken) in [(Ask::Drill, 0), (Ask::Start, 1)] {
         let mut s = ship();
+        // One that forces the door: some others have it opened for them, or are nobody.
+        let mut only = s.data.get::<Schedule>(attacks::SCHEDULE_KEY).unwrap().clone();
+        only.attacks.retain(|r| r.id == "yard_crate");
+        s.data.insert(attacks::SCHEDULE_KEY, only);
         let here = [someone(1), someone(2)];
         s.step(&here, STEP_S);
         s.with(|a| {

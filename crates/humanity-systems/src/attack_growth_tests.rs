@@ -36,7 +36,9 @@ fn scares() -> Scares {
 
 /// The yard where only this can come, with the person in the shop.
 fn yard(mode: Fighting) -> Scene {
-    let mut s = made();
+    // A switch is nothing without its machine, which has power here.
+    let mut s = guarded(true);
+    s.data.remove(attack_guns::KEY);
     let mut w = ways(60.0);
     w.ways[0].section = Some(held::section());
     s.data.insert(WAYS_KEY, w);
@@ -340,7 +342,8 @@ fn what_was_saved_grows_on() {
 }
 
 /// ON A SERVER EVERYBODY SEES THE SAME, and little is said: the same patches where they lie, never a quarter of their size apart for longer
-/// than the server waits with a word that can wait; each game says of itself whether it still grows, and is right. A word is under 1.5 KB.
+/// than the server waits with a word that can wait; each game says of itself whether it still grows, and is right. The word that names its
+/// kind goes out whole when something happens; the others are short.
 #[test]
 fn a_game_that_is_told_shows_the_same_growth() {
     let mut server = started(Fighting::Forgiving, 0.65, 0.2, None);
@@ -348,14 +351,15 @@ fn a_game_that_is_told_shows_the_same_growth() {
     game.ground(|g| g.runs = Runs::Told);
     let told = |s: &Scene| s.now(|a| Told::of(a));
     let mut last = told(&server);
-    let (mut words, mut bytes, mut soon_s) = (0, 0, None::<f32>);
-    let mut tell = |game: &Scene, t: &Told| {
-        let text = serde_json::to_string(t).unwrap();
-        bytes = bytes.max(text.len());
+    let (mut words, mut whole, mut short, mut soon_s) = (0, 0, 0, None::<f32>);
+    let mut tell = |game: &Scene, t: &Told, at_once: bool| {
+        let text = serde_json::to_string(&if at_once { t.clone() } else { t.light() }).unwrap();
+        let longest = if at_once { &mut whole } else { &mut short };
+        *longest = text.len().max(*longest);
         let t: Told = serde_json::from_str(&text).unwrap();
         game.now(|a| attack_told::take(a, t, &game.data));
     };
-    tell(&game, &last);
+    tell(&game, &last, true);
     let mut t = 0.0;
     while t < WARNING_S + 60.0 {
         server.tick();
@@ -373,7 +377,7 @@ fn a_game_that_is_told_shows_the_same_growth() {
         };
         soon_s = if now.worth(&last) == Worth::Soon && !say { Some(waited.unwrap_or(0.0)) } else { None };
         if say {
-            tell(&game, &now);
+            tell(&game, &now, now.worth(&last) == Worth::Now);
             (words, last) = (words + 1, now);
         }
         let Some((a, b)) = [&server, &game].map(|s| s.now(|a| a.now.as_ref().and_then(|n| Some((n.growth.clone()?, attack_growth::thrives(n)))))).into_iter().collect::<Option<Vec<_>>>().map(|v| (v[0].clone(), v[1].clone())) else { break };
@@ -387,7 +391,7 @@ fn a_game_that_is_told_shows_the_same_growth() {
             }
         }
     }
-    assert!((6..150).contains(&words) && bytes < 1500, "{words} words in {t} s, the longest {bytes} bytes");
+    assert!((6..150).contains(&words) && whole < 4500 && (1..900).contains(&short), "{words} words in {t} s, the longest {whole} and {short} bytes");
 }
 
 /// BETWEEN TWO WORDS IT GROWS ON in a game that is only told of it, up to the next quarter and no further: that one is the server's to say.

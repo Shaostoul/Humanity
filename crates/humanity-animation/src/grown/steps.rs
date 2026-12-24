@@ -454,8 +454,8 @@ impl Walk {
                 foot = foot.lerp(into.transform_point3(lies), self.limp);
                 toes = toes.slerp(Quat::from_rotation_x(0.6), self.limp);
                 if topples(body) {
-                    // The knee of the leg it lies on does not point into the floor.
-                    pole.x *= 1.0 - self.limp;
+                    // No knee points into the floor: one that stood higher than its back does so from where it lies now.
+                    pole = pole.lerp(Vec3::Z * pole.z + back * Vec3::Y * pole.y.abs(), self.limp);
                 }
             }
             let hip = self.hip(body, l, foot);

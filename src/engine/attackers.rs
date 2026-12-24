@@ -91,7 +91,7 @@ pub(crate) fn take(world: &mut World, data: &DataStore, seen: &Seen, now_s: f64)
             let from = Some(at);
             if s.doing & doing::AT_DOOR != 0 {
                 if let Some(door) = ground.at(way, way.door) {
-                    hit_feel::push(data, Hit { from, by: Some(e), ..Hit::new(What::DoorHit, door) });
+                    hit_feel::push(data, Hit { from, by: Some(e), ..Hit::new(if now.eats() { What::DoorEaten } else { What::DoorHit }, door) });
                 }
             }
             blows.push(Blows { e, watch: false, at, ahead, doing: s.doing });

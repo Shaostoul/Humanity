@@ -1,6 +1,6 @@
 //! The bodies that are grown, held to what a body is: it weighs what it should, it has no holes, it stands on its feet.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::*;
 use crate::pose::{affine_rows, apply_rows};
@@ -24,6 +24,7 @@ pub(super) fn legs_of(plan: &BodyPlan) -> (f32, f32, f32) {
         "six_low_legs" => (0.8, 0.45, 0.4),
         "many_legs" => (0.6, 0.5, 0.4),
         "trestle" => (1.05, 0.78, 0.45),
+        "cluster" => (0.72, 0.86, 0.55),
         other => panic!("how long are the legs of {other}?"),
     }
 }
@@ -45,7 +46,11 @@ pub(super) fn bare(plan: &BodyPlan, ask: &Ask) -> Grown {
 fn some(codes: u64) -> Vec<(BodyPlan, Ask)> {
     let mut all = Vec::new();
     for plan in shipped() {
-        let of = if plan.made { [("ram_plate", 40.0), ("cutting_wheel", 90.0), ("ram_plate", 160.0)] } else { [("bite", 12.0), ("claws", 60.0), ("ram", 200.0)] };
+        let of = match plan.id.as_str() {
+            "trestle" => [("ram_plate", 40.0), ("cutting_wheel", 90.0), ("ram_plate", 160.0)],
+            "cluster" => [("milky_quartz", 30.0), ("fools_gold", 90.0), ("smoky_quartz", 220.0)],
+            _ => [("bite", 12.0), ("claws", 60.0), ("ram", 200.0)],
+        };
         for (weapon, kg) in of {
             all.extend((0..codes).map(|c| (plan.clone(), ask(&plan, kg, weapon, c * 7919))));
         }
@@ -163,7 +168,7 @@ fn a_grown_body_moves_with_its_bones() {
 /// species leaves out is gone and what comes with it is there; and one seen from afar has less than half its points.
 #[test]
 fn a_machine_is_hard() {
-    let plan = shipped().into_iter().find(|p| p.made).expect("one ships");
+    let plan = shipped().into_iter().find(|p| p.id == "trestle").expect("it ships");
     let with = |parts: &[&str], coarse: f32| {
         let a = Ask { parts: parts.iter().map(|p| p.to_string()).collect(), ..ask(&plan, 90.0, "", 3) };
         grow_with(&plan, &a, coarse, None)
@@ -204,6 +209,56 @@ fn a_machine_is_hard() {
     let far = with(&["steel_plate", "ram_plate", "leads"], 2.0);
     assert!(count(&far) * 2 < count(&plated), "{} points from afar, {} from near", count(&far), count(&plated));
     assert!(count(&plated) < 24_000, "{} points", count(&plated));
+}
+
+/// A CRYSTAL HAS SIX FLAT SIDES AND ONE POINT. Every one of them on it is closed, faces outward, is fixed to one bone and is the same
+/// from afar; each of its sides is flat, and what they come to is narrower than a tenth of it. One that grew as cubes has none.
+#[test]
+fn crystals_have_six_sides_and_a_point() {
+    let plan = shipped().into_iter().find(|p| p.id == "cluster").expect("it ships");
+    let with = |part: &str, coarse: f32| grow_with(&plan, &Ask { parts: vec![part.into()], ..ask(&plan, 90.0, "", 3) }, coarse, None);
+    let (near, far, cubes) = (with("milky_quartz", 1.0), with("milky_quartz", 2.0), with("fools_gold", 1.0));
+    let shell = part(&near, "shell");
+    // A side of four corners and one of three, six times, and the six it stands on.
+    const EACH: usize = 6 * 4 + 6 * 3 + 6;
+    let points: Vec<&plan::Block> = plan.blocks.iter().filter(|b| b.of == "shell").collect();
+    assert!(points.iter().all(|b| b.point > 0.0));
+    assert_eq!((shell.vertices.len() % EACH, part(&far, "shell").vertices.len()), (0, shell.vertices.len()));
+    assert!(shell.vertices.len() / EACH >= points.len(), "{} of {}", shell.vertices.len() / EACH, points.len());
+    let place = |v: &SkinnedVertex| v.position.map(|x| (x * 1e5).round() as i32);
+    for one in shell.vertices.chunks_exact(EACH) {
+        assert!(one.iter().all(|v| v.weights == [65535, 0, 0, 0] && v.joints[0] == one[0].joints[0]), "it bends");
+        let corners: HashSet<_> = one.iter().map(place).collect();
+        assert_eq!(corners.len(), 13, "six at its foot, six at its shoulder, and its tip");
+        // Its tip is where six of its faces meet, and lies over its middle, near enough.
+        let mut met: HashMap<_, usize> = HashMap::new();
+        one.iter().for_each(|v| *met.entry(place(v)).or_default() += 1);
+        let tip = one.iter().find(|v| met[&place(v)] == 6).map(at).expect("a point");
+        let feet: Vec<Vec3> = one[EACH - 6..].iter().map(at).collect();
+        let foot = feet.iter().sum::<Vec3>() / 6.0;
+        let along = (tip - foot).normalize();
+        let wide = feet.iter().map(|p| p.distance(foot)).fold(0.0, f32::max);
+        assert!((tip - foot).length() > wide, "{tip} over {foot}, {wide} m wide");
+        // Seen from its middle every face looks away.
+        let middle = one.iter().map(at).sum::<Vec3>() / EACH as f32;
+        for v in one {
+            assert!((at(v) - middle).dot(Vec3::from(v.normal)) > 0.0, "a face looks inward at {}", at(v));
+        }
+        assert!(Vec3::from(one[EACH - 1].normal).dot(along) < -0.9, "it stands on its foot");
+    }
+    let mut edges: HashMap<_, i32> = HashMap::new();
+    for t in shell.indices.chunks_exact(3) {
+        let c = [t[0], t[1], t[2]].map(|i| place(&shell.vertices[i as usize]));
+        for (a, b) in [(c[0], c[1]), (c[1], c[2]), (c[2], c[0])] {
+            *edges.entry((a, b)).or_default() += 1;
+            *edges.entry((b, a)).or_default() -= 1;
+        }
+    }
+    assert!(edges.values().all(|n| *n == 0), "one is open");
+    assert!(volume(shell) > 0.0);
+    assert!(volume(part(&cubes, "shell")) > volume(shell), "cubes are thicker");
+    let all = |g: &Grown| g.model.primitives.iter().filter(|p| p.material != "skin").map(|p| p.vertices.len()).sum::<usize>();
+    assert!(all(&near) < 6_000 && all(&cubes) < 8_000, "{} and {} points", all(&near), all(&cubes));
 }
 
 /// NO TWO SPECIES ARE BUILT ALIKE, the same code is the same body everywhere, and a part of a species shows on it.

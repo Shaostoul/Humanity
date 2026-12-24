@@ -1,5 +1,5 @@
 // WHAT CAN BE PUT OUT FOR ATTACKERS (alien invasions rung 6c, 2026-12-23; docs/design/alien-invasions.md, section 10): food,
-// water or batteries, on a mark painted on the floor, away from the door they came to. Read by
+// water, batteries or scrap metal, on a mark painted on the floor, away from the door they came to. Read by
 // crates/humanity-systems/src/attack_gifts.rs, from this file first and else from the copy in the program. Change it with a text
 // editor: the game reads it again while it runs. One more is one more row here, its mark in data/machines/ship.ron, its job in
 // jobs.ron and a part that wants it in data/species/parts/wants.ron.
@@ -16,6 +16,7 @@
 //     items         these will do (ids in data/items.csv);
 //     any           and so will anything of this category there, but_not of these subcategories.
 //     but_not
+//     each          how much of the thing one of them takes; left out, one. Of a thing that is counted by weight it is grams.
 //     size          (wide, high, deep), metres: how one of them looks on the floor, and its colour (red, green, blue), 0 to 1.
 //     colour
 //
@@ -48,8 +49,19 @@
             way: "mall_goods_door",
             at: (65.95, 33.2),
             items: ["battery_pack_0", "battery_small_0", "battery_large_0"],
-            size: (0.20, 0.12, 0.28),
+            size: (0.20, 0.12, 0.27),
             colour: (0.13, 0.62, 0.42),
+        ),
+        // Scrap of the metals there is plenty of. Nobody loses gold, silver or platinum here by pressing a key.
+        (
+            id: "metal",
+            name: "attack.gift.metal",
+            way: "mall_goods_door",
+            at: (62.95, 31.7),
+            items: ["steel_scrap_g", "iron_scrap_g", "stainless_steel_scrap_g", "aluminum_scrap_g", "copper_scrap_g", "bronze_scrap_g", "brass_scrap_g", "nickel_scrap_g", "titanium_scrap_g"],
+            each: 2000,
+            size: (0.30, 0.13, 0.24),
+            colour: (0.42, 0.40, 0.38),
         ),
     ],
 )

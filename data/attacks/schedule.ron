@@ -107,6 +107,22 @@
             notice_m: 8.0,
             opened_by: Some("market_cabinet"),
         ),
+        // Living stone lay among the scrap, and has eaten its way out of the crate.
+        (
+            id: "yard_stones",
+            comes: Family("crystal_like"),
+            way: "mall_goods_door",
+            weight: 0.6,
+            most: 5,
+            sign: "attack.sign.yard_stones",
+            warning_s: 480.0,
+            approach_s: 150.0,
+            breach_s: 330.0,
+            inside_s: 300.0,
+            take_s: 60.0,
+            retreat_s: 180.0,
+            notice_m: 8.0,
+        ),
         // Somebody plugged a memory out of a crate of salvage into the ship, to see what was on it.
         (
             id: "market_controls",
