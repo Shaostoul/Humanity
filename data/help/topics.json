@@ -236,7 +236,18 @@
       "title": "Donate",
       "body": [
         "HumanityOS is free and has no ads. If you want to support it, this page shows the ways.",
-        "You can give to the maintainer directly, which is not tax-deductible. You can also give something you made. The page answers common questions at the bottom, including what the HOS coin on Pump.fun is: a meme coin someone else made, which pays the maintainer a small commission on every trade. Buying it is not the way to give: almost all of that money goes to whoever sells the coin."
+        "You can give to the maintainer directly, which is not tax-deductible. You can also give something you made. The page answers common questions at the bottom, including what the HOS coin on Pump.fun is: a meme coin someone else made, which pays the maintainer a small commission on every trade. Buying it is not the way to give: almost all of that money goes to whoever sells the coin.",
+        "Where a server's owner has published its books, the page also has a Money part: what running that server costs and what comes in. The button near the top, See what it costs and what comes in, goes down to it, and on a server's website the address /money opens it. A server that has published nothing shows no Money part.",
+        "In the Money part, In an ordinary month compares what comes in with what goes out. Each company or way of giving is a bar: open it to see what is coming up, then press All payments to see every payment. A line that was corrected stays on the page, marked. The owner typed and signed these figures, and HumanityOS has not checked them."
+      ]
+    },
+    "server-books": {
+      "title": "The server's books",
+      "body": [
+        "In Server Settings, under ADMIN, The server's books is where a server's owner writes down what running the server costs, what comes in and every payment people should see. Only the owner can write and publish them.",
+        "Start with Add a book. In it, Add a regular cost or Add regular income for what comes round each month or year, and Write down a payment made or Write down money received for what has already happened. Money that comes in also needs its kind, such as Tips.",
+        "What you write stays on your own device until you publish it. Press See it as others will, look the page over, then press Publish. It is signed with your key, and anyone can then read it on your server's Donate page.",
+        "A published line stays for good. You can mark it as wrong, but you cannot remove it. So leave out people's names, home addresses, order numbers, and card or account numbers."
       ]
     },
     "apps": {
@@ -608,7 +619,8 @@
     ],
     "/server-settings": [
       "federation",
-      "groups-vs-servers"
+      "groups-vs-servers",
+      "server-books"
     ],
     "/settings": [
       "settings",
