@@ -633,7 +633,8 @@ test("a drawn row: the reactions inside the pill, a Þ button, sender groups str
 // message, and the server must learn nothing of it.
 test("a room's line asks the server about an @name it does not know, and a private row asks nothing", async () => {
   const c = loadChat();
-  vm.runInContext("myIdentity = { canSign: true }", c.ctx); // whoever signs in has one
+  // Whoever signs in has an identity, and what the page does once it is confirmed is not this test's.
+  vm.runInContext("myIdentity = { canSign: true }; onIdentityConfirmed = () => { identityConfirmed = true; }", c.ctx);
   await c.fn("handleMessage")({ type: "peer_list", peers: [], total: 9, online: 1 });
   const asked = () => { c.sent.length = 0; c.ctx.hosMembers.pump(); return c.sent.filter((m) => m.type === "members_named").flatMap((m) => m.names); };
   c.add("Ann", ANN, "ask @the-secret", T0, { privateRow: true });
