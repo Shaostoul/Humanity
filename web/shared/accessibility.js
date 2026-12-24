@@ -1,7 +1,8 @@
 /**
  * HumanityOS Accessibility (a11y) Module
  *
- * Provides high-contrast mode, reduced motion and colorblind mode filters.
+ * Provides high-contrast mode and reduced motion. Colours for color-blind eyes are the Theme page's (Maps and
+ * charts): until 2026-12-23 a mode here showed everyone the page as such eyes see it.
  * Persists preferences in localStorage and auto-applies on page load. The text
  * size is shared/settings.js's alone: until 2026-12-23 a font scale here, which
  * no control set, put every page back to 100% after the chosen size was applied.
@@ -11,62 +12,16 @@
 
   var KEYS = {
     highContrast: 'a11y_high_contrast',
-    reducedMotion: 'a11y_reduced_motion',
-    colorblindMode: 'a11y_colorblind_mode'
+    reducedMotion: 'a11y_reduced_motion'
   };
 
   function getBool(key) {
     return localStorage.getItem(key) === 'true';
   }
 
-  function getString(key, fb) {
-    return localStorage.getItem(key) || fb;
-  }
-
   /** Whether the device itself is set to reduce motion. */
   function deviceReducesMotion() {
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  }
-
-  /**
-   * Inject SVG color-blindness filter definitions into the page.
-   * Referenced by CSS filter: url(#protanopia), etc.
-   */
-  function ensureFilters() {
-    if (document.getElementById('a11y-cb-filters')) return;
-    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('id', 'a11y-cb-filters');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.style.position = 'absolute';
-    svg.style.width = '0';
-    svg.style.height = '0';
-    svg.style.overflow = 'hidden';
-    svg.innerHTML = [
-      '<defs>',
-      '  <filter id="protanopia">',
-      '    <feColorMatrix type="matrix" values="',
-      '      0.567, 0.433, 0,     0, 0',
-      '      0.558, 0.442, 0,     0, 0',
-      '      0,     0.242, 0.758, 0, 0',
-      '      0,     0,     0,     1, 0"/>',
-      '  </filter>',
-      '  <filter id="deuteranopia">',
-      '    <feColorMatrix type="matrix" values="',
-      '      0.625, 0.375, 0,     0, 0',
-      '      0.7,   0.3,   0,     0, 0',
-      '      0,     0.3,   0.7,   0, 0',
-      '      0,     0,     0,     1, 0"/>',
-      '  </filter>',
-      '  <filter id="tritanopia">',
-      '    <feColorMatrix type="matrix" values="',
-      '      0.95, 0.05,  0,     0, 0',
-      '      0,    0.433, 0.567, 0, 0',
-      '      0,    0.475, 0.525, 0, 0',
-      '      0,    0,     0,     1, 0"/>',
-      '  </filter>',
-      '</defs>'
-    ].join('\n');
-    document.body.appendChild(svg);
   }
 
   var a11y = {
@@ -95,10 +50,11 @@
 
     /**
      * Toggle reduced-motion mode.
-     * @param {boolean} on
+     * @param {boolean|null} on  null: no choice, so what the device says
      */
     setReducedMotion: function (on) {
-      localStorage.setItem(KEYS.reducedMotion, String(!!on));
+      if (on == null) localStorage.removeItem(KEYS.reducedMotion);
+      else localStorage.setItem(KEYS.reducedMotion, String(!!on));
       this.showReducedMotion();
     },
 
@@ -115,34 +71,6 @@
     },
 
     /**
-     * Set colorblind simulation filter.
-     * @param {'none'|'protanopia'|'deuteranopia'|'tritanopia'} mode
-     */
-    setColorblindMode: function (mode) {
-      var valid = ['none', 'protanopia', 'deuteranopia', 'tritanopia'];
-      if (valid.indexOf(mode) === -1) mode = 'none';
-      localStorage.setItem(KEYS.colorblindMode, mode);
-
-      // On <html>, not <body> (2026-09-25). A CSS filter on any element except
-      // the root makes that element the containing block for position:fixed
-      // descendants, so with the filter on <body> the "fixed" top bar and
-      // footer scrolled away with the page. The spec exempts the root element.
-      // The attribute is also cleared from <body> for pages loaded before this.
-      document.body.removeAttribute('data-colorblind');
-      if (mode === 'none') {
-        document.documentElement.removeAttribute('data-colorblind');
-      } else {
-        ensureFilters();
-        document.documentElement.setAttribute('data-colorblind', mode);
-      }
-    },
-
-    /** @returns {string} */
-    getColorblindMode: function () {
-      return getString(KEYS.colorblindMode, 'none');
-    },
-
-    /**
      * Apply all saved preferences. Called automatically on load.
      */
     apply: function () {
@@ -150,7 +78,6 @@
       // Shown and not kept: keeping "false" on the first visit was read as the person's choice, so a
       // device set to reduce motion was never followed (2026-12-23).
       this.showReducedMotion();
-      this.setColorblindMode(this.getColorblindMode());
     }
   };
 

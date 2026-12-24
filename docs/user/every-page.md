@@ -135,6 +135,7 @@ Planned, not built yet: Worlds, Servers.
 |---|---|---|---|
 | **Settings** (the category's own page) | Everything you can change about this app, and the settings of a server you are on. | Desktop and website | `/settings` |
 | Server settings | The settings of a server you are on: a member's, a moderator's and an admin's. | Desktop and website | `/server-settings` |
+| Theme | How the whole app looks: its colors, icons, sizes, the four corners and what moves. | Desktop and website | `/theme` |
 
 ### Outside the menu
 

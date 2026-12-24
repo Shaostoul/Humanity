@@ -105,7 +105,7 @@
     .fd-welcome { max-width: var(--fd-col); margin: 16px auto 0; padding: 0 16px; }
     .fd-welcome-box { max-width: 720px; margin: 0 auto; padding: var(--space-xl) var(--space-lg); text-align: center; border-color: var(--accent); }
     .fd-welcome-kicker { color: var(--text-secondary); }
-    .fd-welcome h2 { font-size: var(--text-3xl); font-weight: 400; line-height: 1.2; color: var(--accent); margin: 0 0 var(--space-sm); }
+    .fd-welcome h2 { font-size: var(--text-3xl); font-weight: var(--text-weight); line-height: 1.2; color: var(--accent); margin: 0 0 var(--space-sm); }
     .fd-welcome p { color: var(--text-secondary); margin: 0 0 var(--space-sm); }
     .fd-welcome-form { display: flex; gap: var(--space-sm); justify-content: center; flex-wrap: wrap; max-width: 480px; margin: var(--space-md) auto 0; }
     .fd-welcome-form input { flex: 1; min-width: 220px; padding: 0 var(--space-sm); }
@@ -116,7 +116,7 @@
 
     /* The title */
     .fd-title { text-align: center; padding: var(--space-xl) 0 0; }
-    .fd-brand { font-size: var(--text-3xl); font-weight: 400; line-height: 1.2; color: var(--accent); margin: 0; }
+    .fd-brand { font-size: var(--text-3xl); font-weight: var(--text-weight); line-height: 1.2; color: var(--accent); margin: 0; }
     .fd-mission { color: var(--text-secondary); margin: var(--space-xs) 0 0; }
     .fd-what { max-width: 46rem; margin: var(--space-md) auto 0; }
     .fd-facts { color: var(--text-muted); font-size: var(--text-sm); margin: var(--space-sm) auto 0; }
@@ -136,10 +136,10 @@
       position: absolute; left: 0; right: 0; top: 100%; z-index: var(--z-page-float);
       margin-top: var(--space-sm); max-height: min(60vh, 520px); overflow-y: auto;
     }
-    .fd-results h3, .fd-answer h3 { font-size: var(--text-sm); font-weight: 400; color: var(--text-muted); margin: 0 0 var(--space-xs); }
+    .fd-results h3, .fd-answer h3 { font-size: var(--text-sm); font-weight: var(--text-weight); color: var(--text-muted); margin: 0 0 var(--space-xs); }
     .fd-results ul { list-style: none; margin: 0 0 var(--space-sm); padding: 0; }
     .fd-results li a { display: block; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius); color: var(--text); text-decoration: none; }
-    .fd-results li a:hover, .fd-results li a:focus-visible { background: var(--bg-card-hover); outline: 1px solid var(--accent); }
+    .fd-results li a:hover, .fd-results li a:focus-visible { background: var(--bg-card-hover); outline: var(--line-edge) var(--line-style) var(--accent); }
     .fd-r-sub { display: block; color: var(--text-muted); font-size: var(--text-sm); }
     .fd-r-planned { color: var(--text-secondary); }
     .fd-r-more { display: inline-block; padding: 0 var(--space-sm); color: var(--accent); }
@@ -161,7 +161,7 @@
     .fd-privacy a { color: var(--text-muted); }
     .fd-privacy a:hover, .fd-privacy a:focus-visible { color: var(--accent); }
     .fd-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap; margin: var(--space-xl) 0 var(--space-sm); }
-    .fd-head h2 { font-size: var(--text-xl); font-weight: 400; color: var(--text); margin: 0; }
+    .fd-head h2 { font-size: var(--text-xl); font-weight: var(--text-weight); color: var(--text); margin: 0; }
     .fd-head-sub { color: var(--text-muted); font-size: var(--text-sm); margin-left: var(--space-md); }
     .fd-head a { color: var(--accent); text-decoration: none; white-space: nowrap; }
     .fd-head a:hover, .fd-head a:focus-visible { text-decoration: underline; }
@@ -218,6 +218,7 @@
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js"></script>
 <script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
 
 <!-- The welcome step (since v0.196.0): shown only when the chat sent a visitor with no key here

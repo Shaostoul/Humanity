@@ -375,6 +375,8 @@ pub enum GuiPage {
     Title,
     // ── Tool pages ──
     Settings,
+    /// How the whole app looks: colours, sizes, icons, the corners, movement (2026-12-23).
+    Theme,
     // Inventory and Quests folded into Play on 2026-12-19: their sections are Avatar's (pages/avatar.rs).
     Tasks,
     Maps,

@@ -83,7 +83,7 @@ ship msg="chore: update":
 # No version stamps since 2026-12-15: ship no longer bumps (see `ship`), so staging Cargo.toml or
 # the web stamps here would only sweep another session's pending release bump into this commit.
 _stage-generated:
-    -@git add -- web/shared/theme.css web/shared/theme-presets.js 2>/dev/null
+    -@git add -- web/shared/theme.css 2>/dev/null
     -@git add -- app/web 2>/dev/null
 
 # Same as `ship`, but stages EVERYTHING in the tree first (the pre-2026-07-30
@@ -145,12 +145,11 @@ build-stars:
 build-stars-map:
     node scripts/build-stars-map-bin.js
 
-# Regenerate web/shared/theme.css + web/shared/settings.js theme-preset block
-# from data/gui/theme.ron + data/themes/presets.json (one-source theme rule).
+# Regenerate web/shared/theme.css from data/gui/theme.ron and the light theme of
+# data/gui/looks/themes.json (one-source theme rule).
 # Idempotent — running twice produces no diff. Wired into `just ship`.
 theme:
     node scripts/gen-theme-css.js
-    node scripts/gen-theme-presets-js.js
 
 # Words (the ELI5 mandate, 2026-10-22): regenerate the website's English
 # (web/shared/i18n-en.js) from data/i18n/en.json and rewrite every static
@@ -578,6 +577,7 @@ test-lib *args:
 validate-data:
     node scripts/build-how-to.js --check
     node scripts/gen-navigation.js --check
+    node scripts/gen-icons.js --check
     node scripts/lib-tests.js registry parses data_is_wired shipped from_csv from_ron xp_curve the_repo_home_files_read_and_fit
 
 # Take in something a person gave to HumanityOS from the app (the Donate page's "Give something you
@@ -1840,6 +1840,7 @@ new-page name:
       <h1>${TITLE}</h1>
       <p>Coming soon.</p>
     </div>
+    <script src="/shared/theme-values.js"></script>
     <script src="/shared/settings.js"></script>
     </body>
     </html>

@@ -130,7 +130,7 @@
     {
       "id": "no_descriptions",
       "sign": "There is no line under Walking pace.",
-      "why": "Descriptions are hidden: Hints in Settings, Appearance is set to Hover or Off.",
+      "why": "Descriptions are hidden: Hints in Settings, Basics is set to Hover or Off.",
       "fix": "Set Hints to Full, or with Hover, point at the small (?) beside Walking pace.",
       "cites": ["settings", "words"]
     },
@@ -155,7 +155,7 @@
     {
       "key": "settings",
       "in_project": "src/gui/pages/settings.rs",
-      "title": "Settings, Data: Storage; Settings, Appearance: Hints",
+      "title": "Settings, Data: Storage; Settings, Basics: Hints",
       "dated": "undated",
       "read": "2026-12-11",
       "quote": "Game data (modding)",

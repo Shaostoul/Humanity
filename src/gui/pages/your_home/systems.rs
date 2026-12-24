@@ -179,12 +179,18 @@ pub(super) fn water(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeVie
         beside(ui, theme, tank.x, |ui| level::show(ui, theme, Shape::Tank, tank, w.stored_l, w.capacity_l, colour(theme, s)), |ui| rows(ui, theme, "water", &r));
         let span = graph_heading(ui, theme, layout, "water");
         let litres = |n: f32| tf("your_home.litres", &[("n", &format!("{n:.0}"))]);
-        graph(ui, theme, state, span, theme.touch_target * 2.2, true, &litres, &[ln(t("your_home.line_stored"), theme.info(), |s| s.water_l)]);
+        graph(ui, theme, state, span, theme.touch_target * 2.2, true, &litres, &[ln(t("your_home.line_stored"), theme.chart_colors()[0], |s| s.water_l)]);
     }
     ui.add_space(theme.spacing_xs);
     for words in water_lines(state, w) {
         super::line(ui, theme, &words, theme.text_secondary());
     }
+}
+
+/// Some of the theme's chart colours, by their places among the eight.
+fn chart_order<const N: usize>(theme: &Theme, of: [usize; N]) -> [Color32; N] {
+    let all = theme.chart_colors();
+    of.map(|at| all[at])
 }
 
 /// Where the home's water comes from and goes: each maker, each tank's inlet from outside and each
@@ -194,7 +200,8 @@ pub(super) fn water(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeVie
 fn water_flow(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView) {
     let w = &view.water;
     let lpm = |n: f32| tf("home_systems.lpm", &[("n", &lpm_text(n))]);
-    let palette = [theme.info(), theme.success(), theme.accent(), theme.warning()];
+    let [tanks, _, _, home, ..] = theme.chart_colors();
+    let palette = chart_order(theme, [2, 6, 7, 4]);
     let mut sources: Vec<End> = Vec::new();
     for f in w.makers.iter().filter(|f| f.lpm > 0.0) {
         sources.push(End::new(machine_name(state, &f.machine), f.lpm, lpm(f.lpm), palette[sources.len() % palette.len()]));
@@ -210,13 +217,13 @@ fn water_flow(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView) {
     let used = (w.using_lpm - treated).max(0.0);
     let came_in: f32 = sources.iter().map(|e| e.value).sum();
     let net = came_in - used;
-    let mut sinks = vec![End::new(t("your_home.used_here"), used, lpm(used), theme.accent())];
+    let mut sinks = vec![End::new(t("your_home.used_here"), used, lpm(used), home)];
     if net > 0.005 && w.capacity_l > 0.0 && w.stored_l < w.capacity_l {
-        sinks.push(End::new(t("your_home.into_tanks"), net, lpm(net), theme.info()));
+        sinks.push(End::new(t("your_home.into_tanks"), net, lpm(net), tanks));
     } else if net > 0.005 {
         sinks.push(End::new(t("your_home.spare_water"), net, lpm(net), theme.text_muted()));
     } else if net < -0.005 && w.stored_l > 0.0 {
-        sources.push(End::new(t("your_home.from_tanks"), -net, lpm(-net), theme.info()));
+        sources.push(End::new(t("your_home.from_tanks"), -net, lpm(-net), tanks));
     }
     flow::show(ui, theme, &sources, t("your_home.flow_middle"), &sinks);
 }
@@ -263,10 +270,12 @@ pub(super) fn power(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeVie
         );
     }
     let span = graph_heading(ui, theme, layout, "power");
-    let mut lines = vec![ln(t("your_home.line_making"), theme.warning(), |s| s.making_w), ln(t("your_home.line_using"), theme.accent(), |s| s.using_w)];
+    // The four that are told apart best of the eight, by color-blind eyes too (gui/theme/eyes.rs).
+    let [making, using, drawn, returned] = chart_order(theme, [2, 3, 6, 7]);
+    let mut lines = vec![ln(t("your_home.line_making"), making, |s| s.making_w), ln(t("your_home.line_using"), using, |s| s.using_w)];
     if p.ship.is_some() {
-        lines.push(ln(t("your_home.line_drawn"), theme.info(), |s| s.drawn_w));
-        lines.push(ln(t("your_home.line_returned"), theme.success(), |s| s.returned_w));
+        lines.push(ln(t("your_home.line_drawn"), drawn, |s| s.drawn_w));
+        lines.push(ln(t("your_home.line_returned"), returned, |s| s.returned_w));
     }
     graph(ui, theme, state, span, theme.touch_target * 3.0, true, &watts, &lines);
     ui.add_space(theme.spacing_xs);
@@ -298,7 +307,7 @@ fn power_flow(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView) {
 /// The balance figure's colour. The balance is what the home makes less what it uses. Below
 /// nothing, the ship covering the rest is no warning: it is how a ship-fed home runs (since
 /// 2026-12-19 the feed is its one supply, so a home with no generator of its own reads "Making
-/// 0 W"). So the figure takes the ship's colour, as the ship's band in the flow chart does, and
+/// 0 W"). So the figure is in the colour of a note, and
 /// amber only when no ship covers it (the card's standing says the same, your_home.rs
 /// `power_state`).
 pub(super) fn balance_ink(theme: &Theme, p: &Power) -> Color32 {
@@ -327,29 +336,31 @@ pub(super) const ROUNDING_W: f32 = 2.5;
 pub(super) fn power_ends(theme: &Theme, state: &GuiState, view: &HomeView) -> (Vec<End>, Vec<End>) {
     let p = &view.power;
     let w = |n: f32| tf("home_systems.watts", &[("n", &format!("{n:.0}"))]);
-    let palette = [theme.warning(), theme.success(), theme.accent(), theme.danger()];
+    // The colours of the graph under it: what is made, what the home uses, and the ship's.
+    let [made, home, ship, battery] = chart_order(theme, [2, 3, 6, 0]);
+    let palette = chart_order(theme, [2, 7, 1, 4]);
     let mut sources: Vec<End> = p.generators.iter().filter(|g| g.watts > 0.0).enumerate().map(|(i, g)| End::new(counted(state, &g.machine, g.count), g.watts, w(g.watts), palette[i % palette.len()])).collect();
     let listed: f32 = sources.iter().map(|e| e.value).sum();
     // A view whose machines were not folded (a phone's) still has its total.
     if listed < 0.5 && p.making_w > 0.0 {
-        sources.push(End::new(t("your_home.made_here"), p.making_w, w(p.making_w), theme.warning()));
+        sources.push(End::new(t("your_home.made_here"), p.making_w, w(p.making_w), made));
     }
     let (drawn, returned) = p.ship.as_ref().map_or((0.0, 0.0), |s| (s.drawn_w, s.returned_w));
     if drawn > 0.0 {
-        sources.push(End::new(t("your_home.from_ship"), drawn, w(drawn), theme.info()));
+        sources.push(End::new(t("your_home.from_ship"), drawn, w(drawn), ship));
     }
     let net = p.making_w + drawn - p.using_w - returned;
-    let mut sinks = vec![End::new(t("your_home.used_here"), p.using_w, w(p.using_w), theme.accent())];
+    let mut sinks = vec![End::new(t("your_home.used_here"), p.using_w, w(p.using_w), home)];
     let room = p.battery_capacity_wh > 0.0 && (p.ship.is_some() || p.battery_wh < p.battery_capacity_wh * 0.999);
     if net > ROUNDING_W && room {
-        sinks.push(End::new(t("your_home.into_battery"), net, w(net), theme.success()));
+        sinks.push(End::new(t("your_home.into_battery"), net, w(net), battery));
     } else if net > ROUNDING_W {
         sinks.push(End::new(t("your_home.spare_power"), net, w(net), theme.text_muted()));
     } else if net < -ROUNDING_W && p.battery_wh > 0.0 {
-        sources.push(End::new(t("your_home.from_battery"), -net, w(-net), theme.success()));
+        sources.push(End::new(t("your_home.from_battery"), -net, w(-net), battery));
     }
     if returned > 0.0 {
-        sinks.push(End::new(t("your_home.to_ship"), returned, w(returned), theme.info()));
+        sinks.push(End::new(t("your_home.to_ship"), returned, w(returned), ship));
     }
     (sources, sinks)
 }
@@ -380,8 +391,8 @@ pub(super) fn air(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView,
         let span = graph_heading(ui, theme, layout, "air");
         let pct1 = |n: f32| tf("home_systems.percent", &[("n", &format!("{n:.1}"))]);
         let pct2 = |n: f32| tf("home_systems.percent", &[("n", &format!("{n:.2}"))]);
-        graph(ui, theme, state, span, theme.touch_target * 1.5, false, &pct1, &[ln(t("home_systems.oxygen"), theme.info(), |s| s.o2_pct)]);
-        graph(ui, theme, state, span, theme.touch_target * 1.5, true, &pct2, &[ln(t("home_systems.co2"), theme.warning(), |s| s.co2_pct)]);
+        graph(ui, theme, state, span, theme.touch_target * 1.5, false, &pct1, &[ln(t("home_systems.oxygen"), theme.chart_colors()[0], |s| s.o2_pct)]);
+        graph(ui, theme, state, span, theme.touch_target * 1.5, true, &pct2, &[ln(t("home_systems.co2"), theme.chart_colors()[3], |s| s.co2_pct)]);
     } else {
         super::line(ui, theme, t("your_home.air_ship_detail"), theme.text_secondary());
     }

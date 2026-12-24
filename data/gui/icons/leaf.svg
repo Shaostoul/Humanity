@@ -1,0 +1,5 @@
+<!-- A leaf with its stalk and middle rib. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12,36 C5,19 18,7 41,7 C42,30 30,43 12,36 Z"/>
+  <line x1="6" y1="42" x2="28" y2="20"/>
+</svg>

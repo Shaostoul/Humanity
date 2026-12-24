@@ -133,7 +133,7 @@ fn paint(p: &egui::Painter, theme: &Theme, band: &[Pos2; 4], rect: Rect, strong:
     let fill = theme.warning();
     p.add(corners::band_shape(theme, band, fill, strong));
     if focused {
-        p.add(Shape::closed_line(band.to_vec(), Stroke::new(2.0, theme.border_focus())));
+        p.add(Shape::closed_line(band.to_vec(), theme.focus_stroke_on(fill)));
     }
     let ink = corners::ink_on(fill, theme.text_strong(), theme.text_on_accent());
     // Along the slant, in its middle: a word L long and H tall turned 45 degrees stands (L + H) / sqrt 2
@@ -154,7 +154,7 @@ fn popup(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, anchor: Rect,
         .pivot(Align2::RIGHT_TOP)
         .fixed_pos(Pos2::new(anchor.right(), anchor.bottom() + EDGE))
         .show(ctx, |ui| {
-            egui::Frame::popup(ui.style()).fill(theme.bg_card()).stroke(Stroke::new(theme.border_width, theme.warning())).show(ui, |ui| {
+            egui::Frame::popup(ui.style()).fill(theme.bg_card()).stroke(Stroke::new(crate::gui::theme::LINE, theme.warning())).show(ui, |ui| {
                 ui.set_width(width);
                 ui.label(RichText::new(t("wip.badge_heading")).size(theme.font_size_body).color(theme.warning()).strong());
                 ui.add_space(theme.spacing_xs);

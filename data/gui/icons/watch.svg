@@ -1,0 +1,7 @@
+<!-- A screen on its stand with a play mark: watching together. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="4" y="7" width="40" height="28" rx="3"/>
+  <path d="M20,15 L30,21 L20,27 Z" fill="currentColor"/>
+  <line x1="16" y1="42" x2="32" y2="42"/>
+  <line x1="24" y1="35" x2="24" y2="42"/>
+</svg>

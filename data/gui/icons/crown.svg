@@ -1,0 +1,5 @@
+<!-- Crown, marks a group the current user created/owns (vs joined). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M8,34 L11,16 L19,26 L24,12 L29,26 L37,16 L40,34 Z"/>
+  <line x1="8" y1="40" x2="40" y2="40"/>
+</svg>

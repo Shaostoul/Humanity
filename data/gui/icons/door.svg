@@ -1,0 +1,7 @@
+<!-- The door into the world, on Play's corner: a doorway, its door swung open toward you, an arrow going in. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <polyline points="14,43 14,4 34,4 34,43"/>
+  <path d="M34,4 L45,9 L45,45 L34,43 Z" fill="currentColor"/>
+  <line x1="3" y1="25" x2="26" y2="25"/>
+  <polyline points="19,18 26,25 19,32"/>
+</svg>

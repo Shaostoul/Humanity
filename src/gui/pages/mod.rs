@@ -5,6 +5,8 @@ pub mod escape_menu;
 /// The Menu page and the one-row top bar that opens it (docs/design/navigation-redesign.md, 2026-11-30).
 pub mod menu;
 pub mod settings;
+/// How the whole app looks, in one place (docs/design/theme-page.md).
+pub mod theme_page;
 pub mod settings_time;
 pub mod settings_garden;
 /// Settings > Gameplay's settings with levels, drawn from data/gameplay/levels.json (2026-11-11).

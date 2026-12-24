@@ -739,7 +739,7 @@ Built as planned above, file by file, with these differences, each for a stated 
 - **Theme tokens** `map_space`, `map_orbit_planet`, `map_orbit_moon`,
   `map_orbit_minor`, `map_label`, `map_label_minor`, `map_label_halo`, `map_belt`,
   `map_belt_outer`, `map_reference`, `map_orbit_width`, `map_label_size`
-  (`data/gui/theme.ron`, `src/gui/theme.rs`, Settings > Appearance "Maps colors"
+  (`data/gui/theme.ron`, `src/gui/theme.rs`, Theme > Colors "Maps colors"
   and Widgets "Maps: ..."); the web's `--map-*` variables from
   `scripts/gen-theme-css.js` (dark in both themes: the map is space).
 - **Cost** `cpu.maps_symbology` (`data/performance/budget_systems.ron` row

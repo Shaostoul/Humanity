@@ -106,6 +106,15 @@ pub const KEYBINDS_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"),
 
 // ── GUI theme (RON) ─────────────────────────────────────────────────
 pub const THEME_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/theme.ron"));
+/// The ready-made themes: one starts from the light one of them when its page is light, so without it a light
+/// theme would have the dark one's pale words (src/gui/theme/share.rs).
+pub const THEME_THEMES_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/looks/themes.json"));
+/// How small and how large each number of the theme may be: the Theme page's sliders' ends, and what a
+/// theme from someone else is held to (src/gui/theme/ready.rs).
+pub const THEME_RANGES_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/looks/ranges.json"));
+/// The sets of colours for color-blind eyes: a person's own look keeps the one they chose, whichever theme it has
+/// on (src/gui/theme/eyes.rs).
+pub const THEME_CHARTS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/looks/charts.json"));
 pub const SCENIC_VIEWS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/scenic_views.ron"));
 
 // ── Planet definitions (RON) ────────────────────────────────────────
@@ -604,6 +613,9 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
 
         // RON — GUI
         "gui/theme.ron" => Some(THEME_RON),
+        "gui/looks/charts.json" => Some(THEME_CHARTS_JSON),
+        "gui/looks/ranges.json" => Some(THEME_RANGES_JSON),
+        "gui/looks/themes.json" => Some(THEME_THEMES_JSON),
         "scenic_views.ron" => Some(SCENIC_VIEWS_RON),
 
         // RON — Planets
@@ -1303,6 +1315,9 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "keybinds.toml",
     // RON
     "gui/theme.ron",
+    "gui/looks/charts.json",
+    "gui/looks/ranges.json",
+    "gui/looks/themes.json",
     "scenic_views.ron",
     "planets/earth.ron",
     "planets/mars.ron",

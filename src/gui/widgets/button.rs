@@ -41,6 +41,7 @@
 //! existing call sites keep working without changes. Migrate at your leisure.
 
 use egui::{Color32, RichText, CornerRadius, Stroke, Ui, Vec2};
+use crate::gui::theme::pointed::Pose;
 use crate::gui::theme::Theme;
 
 /// Visual variant of the button.
@@ -97,6 +98,10 @@ pub struct Button<'a> {
     min_height: Option<f32>,
     /// Take the keyboard focus while nothing else holds it (`.take_focus()`), so Enter answers it.
     take_focus: bool,
+    /// Drawn as the app comes, whatever the look (`.as_shipped()`).
+    as_shipped: bool,
+    /// Drawn as if it were pointed at or pressed (`.posed()`): a sample on the Theme page.
+    pose: Option<Pose>,
 }
 
 impl<'a> Button<'a> {
@@ -118,6 +123,8 @@ impl<'a> Button<'a> {
             tooltip_above: None,
             min_height: None,
             take_focus: false,
+            as_shipped: false,
+            pose: None,
         }
     }
 
@@ -263,8 +270,24 @@ impl<'a> Button<'a> {
         self
     }
 
+    /// Draw it as the app comes, whatever the person made of the look: the app's own font, colours and
+    /// sizes, and nothing drawn under its words or round its edge. For the way back from a look nobody can
+    /// read (Theme's Back to the start).
+    pub fn as_shipped(mut self) -> Self {
+        self.as_shipped = true;
+        self
+    }
+
+    /// Draw it as if it were pointed at or pressed, for a sample of that: a person who drags the slider that
+    /// changes it has the pointer on the slider.
+    pub fn posed(mut self, pose: Pose) -> Self {
+        self.pose = Some(pose);
+        self
+    }
+
     /// Render the button. Returns true if clicked.
     pub fn show(self, ui: &mut Ui, theme: &Theme) -> bool {
+        let theme = if self.as_shipped { Theme::as_shipped() } else { theme };
         let font_size = match self.size {
             ButtonSize::Small => theme.font_size_small,
             ButtonSize::Medium => theme.font_size_body,
@@ -307,7 +330,7 @@ impl<'a> Button<'a> {
             // change, app-wide (universal-button contract).
             ButtonVariant::Secondary => (
                 theme.text_primary(),
-                theme.bg_tertiary(),
+                theme.button_face(),
                 Stroke::new(1.0_f32, theme.text_muted()),
             ),
             ButtonVariant::Danger => (
@@ -331,8 +354,13 @@ impl<'a> Button<'a> {
         // egui keeps a button's own fill whatever the pointer does, so it is chosen here: egui
         // decides what is hovered at the start of a pass from the last pass's rects, so the
         // response is known already, under the id the button is about to take.
-        let fill = if !self.disabled && ui.ctx().read_response(ui.next_auto_id()).is_some_and(|r| r.hovered()) { theme.hover_over(fill) } else { fill };
-        let text = RichText::new(composed).size(font_size).color(text_color);
+        let pointed = self.pose.is_some() || !self.disabled && ui.ctx().read_response(ui.next_auto_id()).is_some_and(|r| r.hovered());
+        let fill = if pointed { theme.hover_over(fill) } else { fill };
+        let mut text = RichText::new(composed).size(font_size).color(text_color);
+        let standard = egui::FontFamily::Name(crate::gui::fonts::STANDARD.into());
+        if self.as_shipped && ui.fonts_mut(|f| f.definitions().families.contains_key(&standard)) {
+            text = text.family(standard);
+        }
         // Slim, font-driven height: the global button_padding (theme.button_padding_h
         // / theme.button_pad_y) wraps the content, so the FONT sets the height — no
         // fixed button_height is forced (operator 2026-06-08: slim, even-padded
@@ -356,8 +384,14 @@ impl<'a> Button<'a> {
         } else {
             ui.add(btn)
         };
+        if self.as_shipped {
+            crate::gui::theme::drawing::leave_plain(ui.ctx(), response.rect);
+        }
         // And the hover outline over its edge, from the response itself.
-        if response.hovered() && response.enabled() {
+        if let Some(pose) = self.pose {
+            crate::gui::theme::drawing::pose(ui.ctx(), response.rect, pose);
+        }
+        if response.hovered() && response.enabled() || self.pose.is_some() {
             ui.painter().rect_stroke(response.rect, CornerRadius::same(theme.border_radius as u8), theme.hover_stroke(), egui::StrokeKind::Inside);
         }
         if self.take_focus && !self.disabled && response.enabled() && ui.memory(|m| m.focused().is_none()) {
@@ -449,7 +483,7 @@ pub fn compact_button(ui: &mut Ui, theme: &Theme, label: &str, variant: ButtonVa
         ButtonVariant::Primary => (theme.text_on_accent(), theme.accent(), Stroke::NONE),
         ButtonVariant::Secondary => (
             theme.text_primary(),
-            theme.bg_tertiary(),
+            theme.button_face(),
             Stroke::new(1.0_f32, theme.text_muted()),
         ),
         ButtonVariant::Danger => (Theme::ink_on(theme.danger()), theme.danger(), Stroke::NONE),

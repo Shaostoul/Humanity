@@ -175,15 +175,15 @@ booting" (the file's own header). Several of them read files the website reads t
 ### 2.8 How a theme token reaches a widget
 
 `data/gui/theme.ron` deserialises into `gui::theme::Theme` (`src/gui/theme.rs:10`): colours as
-float tuples, sizes, spacings, radii, font sizes. `load_theme` (`theme.rs:954`) reads
-`data/gui/theme.ron` from the working folder, then beside the exe, and falls back to the built-in
-`default_theme()` with a log line. `Theme::apply_to_egui` (`theme.rs:839`) sets egui's own visuals
+float tuples, sizes, spacings, radii, font sizes. `load_theme` (`src/gui/theme/file.rs`) reads
+`gui/theme.ron` in the data folder the app uses, and falls back to the file built into the app with a
+log line. `Theme::apply_to_egui` (`theme.rs:839`) sets egui's own visuals
 (panel fill, strong text colour, widget strokes) from it. Every draw function then receives
 `&Theme` and reads a token through an accessor (`theme.accent()`, `theme.text_muted()`) or a field
 (`theme.spacing_sm`, `theme.font_size_small`). `draw_tool_page` takes `&mut Theme` only because
-Settings > Appearance edits the live theme in place and saves it back to `theme.ron`. The watcher
-does not reload `theme.ron` (it is not a gate in `hot_reload_gates.rs`): an edit made in Notepad
-shows at the next start. The website reads the same file through `web/shared/theme.css`, written
+the Theme page (`src/gui/pages/theme_page/`) edits the live theme in place and saves it back to
+`theme.ron`, and two switches are kept there. An edit made in Notepad shows at once
+(`hot_reload_gates.rs`). The website reads the same file through `web/shared/theme.css`, written
 by `node scripts/gen-theme-css.js`.
 
 ### 2.9 How a word reaches a widget
@@ -199,7 +199,7 @@ The words come from `data/i18n/en.json`, loaded once. The whole system: [words-i
 | File | Format | Read by | Reload |
 |---|---|---|---|
 | `data/gui/navigation.json` | JSON; its `_comment` explains every field | `gui/navigation.rs`; `scripts/gen-navigation.js` for the website | live on save (desktop); the website needs `node scripts/gen-navigation.js` |
-| `data/gui/theme.ron` | RON, one field per token | `gui/theme.rs` | next start; Settings > Appearance edits live |
+| `data/gui/theme.ron` | RON, one field per token | `gui/theme.rs` | at once; the Theme page edits it |
 | `data/i18n/<code>.json` | nested JSON, keys `<page>.<thing>` | `humanity_core::i18n` | next start |
 | `data/help/topics.json` | JSON: `topics`, `pages` (web route to topic ids), `native_pages` (GuiPage name to route) | `widgets/help_modal.rs`, `web/shared/shell.js` | next start |
 | `data/keybinds.toml` and the person's own key file | TOML | `config/keybinds_file.rs` | live on save |

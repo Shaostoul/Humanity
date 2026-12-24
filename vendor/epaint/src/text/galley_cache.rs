@@ -97,7 +97,10 @@ impl GalleyCache {
                         child_galleys.len(),
                         "Bug in `layout_each_paragraph_individually`"
                     );
-                    let galley = Arc::new(Galley::concat(job, &child_galleys, pixels_per_point));
+                    // HumanityOS patch (text spacing, vendor/README.md): `lines`.
+                    let lines = fonts.spacing.lines;
+                    let galley =
+                        Arc::new(Galley::concat(job, &child_galleys, pixels_per_point, lines));
 
                     self.cache.insert(
                         hash,

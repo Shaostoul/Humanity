@@ -152,6 +152,8 @@ pub(crate) fn follow_volume_settings_link(state: &mut GuiState) {
 mod transfer_rows;
 #[cfg(test)]
 pub(crate) use attach_view::{cache_key as private_file_key, open as open_private_file};
+/// A theme kept under a name takes the same safe file name (gui/theme/share.rs).
+pub(crate) use attach_view::save_name;
 /// Quote / reply: a reply stays in its own conversation and never carries private words or a
 /// file's key. See `chat/reply.rs`. A notice's text goes through its `preview_of` too
 /// (engine/notify.rs), so a notice never holds a file's key either.
@@ -1924,7 +1926,7 @@ fn draw_commons_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             // "?" opens the full explainer (field test 4): what the
             // Commons is, how bridging works, what stays local.
             let (q_rect, q_resp) = crate::gui::widgets::icons::icon_button(ui, 14.0);
-            let q_color = if q_resp.hovered() { Color32::WHITE } else { theme.text_secondary() };
+            let q_color = if q_resp.hovered() { theme.text_strong() } else { theme.text_secondary() };
             ui.painter().text(
                 q_rect.center(),
                 egui::Align2::CENTER_CENTER,

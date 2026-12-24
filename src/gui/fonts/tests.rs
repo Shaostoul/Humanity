@@ -475,3 +475,80 @@ fn cjk_family_for_a_message_follows_its_kana_or_hangul() {
         assert!(defs.families.contains_key(&family), "{family:?} is installed in every context");
     }
 }
+
+/// THE READER'S ROOM (vendor/README.md, "Text spacing"): every letter is set apart by the share asked for, a
+/// word by more, a joined script not at all, and text in columns keeps them; letters set apart are no longer
+/// joined into one drawing (ffi). Rows stand apart, and so do paragraphs, by the same, while a text of one
+/// row is as tall as it was.
+#[test]
+fn the_readers_room_sets_letters_words_and_lines_apart() {
+    let ctx = bundled_only();
+    let mono = |ctx: &egui::Context, text: &str| ctx.fonts_mut(|f| f.layout_no_wrap(text.to_owned(), egui::FontId::monospace(14.0), egui::Color32::WHITE));
+    let wrapped = |ctx: &egui::Context, text: &str| ctx.fonts_mut(|f| f.layout(text.to_owned(), egui::FontId::proportional(14.0), egui::Color32::WHITE, 60.0));
+    let texts = ["letter", "a b", "\u{0633}\u{0644}\u{0627}\u{0645}"];
+    let before = texts.map(|t| galley(&ctx, t).size());
+    let (rows, paragraphs) = (wrapped(&ctx, "one two three four five"), galley(&ctx, "one\ntwo\nthree"));
+    ctx.all_styles_mut(|s| s.visuals.text_options.spacing = egui::epaint::text::TextSpacing { letters: 0.1, words: 0.2, lines: 0.5 });
+    let _ = ctx.run_pass(egui::RawInput::default(), |_| {});
+    let [letters, words, joined] = texts.map(|t| galley(&ctx, t).size());
+    let share = |of: f32| of * 14.0;
+    let wider = letters.x - before[0].x;
+    assert!((share(0.5) - 1.0..=share(0.6) + 1.0).contains(&wider), "six letters, a tenth of the size each: {wider}");
+    let wider = words.x - before[1].x;
+    assert!((share(0.4) - 1.0..=share(0.5) + 1.0).contains(&wider), "two letters, a space and a word: {wider}");
+    assert!((joined.x - before[2].x).abs() < 1.0, "joined letters stay joined");
+    assert_eq!(letters.y, before[0].y, "one row is as tall as it was");
+    let office = galley(&ctx, "office");
+    assert!(office.rows[0].row.glyphs.iter().all(|g| g.advance_width > 1.0), "each letter of ffi stands by itself");
+    assert_eq!(x_of(&mono(&ctx, "a c"), 'c'), x_of(&mono(&ctx, "abc"), 'c'), "columns line up");
+
+    let high = rows.rows[0].row.size.y;
+    let spaced = wrapped(&ctx, "one two three four five");
+    for (at, row) in spaced.rows.iter().enumerate() {
+        assert!((row.pos.y - at as f32 * high * 1.5).abs() <= 1.0 + at as f32, "row {at} is half a row further on than it was: {}", row.pos.y);
+    }
+    let last = spaced.rows.last().expect("rows");
+    assert_eq!(spaced.size().y, last.pos.y + last.row.size.y, "nothing after the last");
+    let spaced = galley(&ctx, "one\ntwo\nthree");
+    assert_eq!(spaced.rows.len(), 3);
+    assert!((spaced.size().y - (paragraphs.size().y + high)).abs() <= 2.0, "two gaps of half a row: {} from {}", spaced.size().y, paragraphs.size().y);
+}
+
+/// A font of this computer's own that comes in more than one weight: Arial comes with Windows, one of the
+/// others with nearly every Linux. None on a computer without any.
+pub(crate) fn a_font_of_this_computer() -> Option<&'static str> {
+    let here = installed();
+    let found = ["Arial", "DejaVu Sans", "Liberation Sans", "Noto Sans Mono"].into_iter().find(|n| here.iter().any(|h| h == n) && weights(n).len() > 1);
+    assert!(found.is_some() || !cfg!(windows), "Arial comes with Windows: {here:?}");
+    found
+}
+
+/// A FONT CHOSEN DRAWS THE WORDS, AND NOT THE CODES. The app's own is back when it is dropped; a font this
+/// computer does not have, or one that draws pictures for letters, leaves the app's own and is said to.
+#[test]
+fn a_font_chosen_draws_the_words_and_leaves_the_codes() {
+    let ctx = crate::gui::headless::context();
+    crate::gui::install_fonts(&ctx);
+    let wide = |family: FontFamily| {
+        let _ = ctx.run_pass(egui::RawInput::default(), |_| {});
+        ctx.fonts_mut(|f| f.layout_no_wrap("The quick brown fox".to_owned(), egui::FontId::new(40.0, family), egui::Color32::WHITE)).size().x
+    };
+    let standard = || FontFamily::Name(STANDARD.into());
+    let (own, codes) = (wide(FontFamily::Proportional), wide(FontFamily::Monospace));
+    assert_eq!(wide(standard()), own);
+    if let Some(font) = a_font_of_this_computer() {
+        println!("tried with {font}, in {:?}", weights(font));
+        choose(&ctx, font, 400.0);
+        let regular = wide(FontFamily::Proportional);
+        assert!(chosen_works(&ctx) && regular != own, "{font}: {regular} wide, not {own}");
+        choose(&ctx, font, 700.0);
+        assert!(wide(FontFamily::Proportional) > regular, "{font}: bold is wider");
+        assert_eq!((wide(FontFamily::Monospace), wide(standard())), (codes, own), "codes and the way back keep theirs");
+    }
+    for not_here in ["No Such Font At All", "Wingdings"] {
+        choose(&ctx, not_here, 400.0);
+        assert!(!chosen_works(&ctx) && wide(FontFamily::Proportional) == own, "{not_here}: the app's own stays");
+    }
+    choose(&ctx, "", 400.0);
+    assert!(chosen_works(&ctx) && wide(FontFamily::Proportional) == own);
+}
