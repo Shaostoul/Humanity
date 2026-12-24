@@ -72,6 +72,8 @@ pub(crate) fn tick(state: &mut EngineState) {
     let landing_doors = &state.home_draw.landing_doors;
     // The doors an attack holds: shut by the alarm, being broken, or stuck open (engine/attacks.rs).
     let held = crate::engine::attacks::door_holds(state);
+    // The trams' platforms: their doors stand as far open as the car's behind them (engine/trams.rs).
+    let (tracks, tram_s) = (ship.map(|s| s.tram_tracks()).unwrap_or_default(), state.trams.now_s());
     let now_s = state.door_anim_time;
     // A HAND opens a hinged door (rung 2b's follow-up, the operator 2026-11-10: "Sure."): the local
     // player sprinting (Shift with a walk key) opens it at its open_dist as before; the handle's place
@@ -84,6 +86,12 @@ pub(crate) fn tick(state: &mut EngineState) {
     for (di, (p, open)) in state.door_panels.iter_mut().enumerate() {
         if let Some(hold) = held.get(&di) {
             *open = humanity_systems::attacks::held_open(*hold, *open, now_s, dt);
+            continue;
+        }
+        let within_earshot = state.aboard_station && (p.center - state_cam).length_squared() < 25.0 * 25.0;
+        if let Some(stands) = tracks.iter().find_map(|t| t.door(p.center, tram_s)) {
+            sfx.extend(edge_sound(*open, stands).filter(|_| within_earshot));
+            *open = stands;
             continue;
         }
         // An operable DOOR opens on approach; a window or a "fixed"-styled opening stays shut
@@ -149,19 +157,23 @@ pub(crate) fn tick(state: &mut EngineState) {
         // earshot stay silent (a REMOTE actor can open doors far from you;
         // play_sound is non-spatial, so gate by distance until the spatial
         // path is wired).
-        let within_earshot = state.aboard_station
-            && (p.center - state_cam).length_squared() < 25.0 * 25.0;
-        if within_earshot {
-            if open_before <= 0.02 && *open > 0.02 {
-                sfx.push(("sfx.door_open", "audio/sfx/door_open.ogg"));
-            } else if open_before >= 0.98 && *open < 0.98 {
-                sfx.push(("sfx.door_close", "audio/sfx/door_close.ogg"));
-            }
-        }
+        sfx.extend(edge_sound(open_before, *open).filter(|_| within_earshot));
     }
     state.door_swing = swings;
     state.pending_sfx.extend(sfx);
     crate::engine::refuge::door_stands(state);
+}
+
+/// The sound of a door going from `before` open to `now`: the opening one as it leaves shut, the closing one
+/// as it leaves fully open.
+fn edge_sound(before: f32, now: f32) -> Option<(&'static str, &'static str)> {
+    if before <= 0.02 && now > 0.02 {
+        Some(("sfx.door_open", "audio/sfx/door_open.ogg"))
+    } else if before >= 0.98 && now < 0.98 {
+        Some(("sfx.door_close", "audio/sfx/door_close.ogg"))
+    } else {
+        None
+    }
 }
 
 /// How far a door a hand opened keeps its panel from a body walking through (metres, across the

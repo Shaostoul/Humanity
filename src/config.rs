@@ -114,8 +114,9 @@ impl HudVitals {
 ///     (`ship_editing_allowed`, ship homes increment 5, 2026-10-05).
 ///   - Where the build editor's edits are kept (2026-10-04,
 ///     `Capability::DefaultHomeAuthoring`): Dev writes the shared data files
-///     (the default home every new player starts from); Normal and Creative
-///     keep the character's own home in their save (engine/own_home.rs).
+///     (the default home every new player starts from) while that home stands
+///     on the plot; Normal and Creative, and Dev with the character's own home
+///     picked, keep theirs in their save (engine/own_home.rs).
 ///
 /// Persisted in AppConfig (`#[serde(default)]`); edited as radios in Settings >
 /// Gameplay; shown as a HUD tag when not Normal so screenshots are honest.
@@ -224,12 +225,18 @@ pub fn ship_editing_for(gui: &crate::gui::GuiState) -> bool {
     ship_editing_allowed(gui.prefs.settings.play_mode, gui.world_people.copresence_active)
 }
 
+/// Whether the home everyone starts with is the one to stand on the plot, to be built on there: the
+/// Dev mode, unless its own home was picked instead (`SettingsState::dev_own_home`).
+pub fn stands_the_default_home(gui: &crate::gui::GuiState) -> bool {
+    gui.prefs.settings.play_mode.allows(Capability::DefaultHomeAuthoring) && !gui.prefs.settings.dev_own_home
+}
+
 /// Whether build edits are written to the shared data files (the Dev mode) or kept in the character's
-/// own save: Normal and Creative, and Dev too while the home standing in the world is already the
-/// character's own (`own_home_live`: they built or moved house before the mode was changed).
-/// What each does: engine/own_home.rs.
+/// own save: Normal and Creative, and Dev too with their own home picked, or while the home standing
+/// in the world is already the character's own (`own_home_live`: they built or moved house before the
+/// mode was changed). What each does: engine/own_home.rs.
 pub fn authors_data_files(gui: &crate::gui::GuiState) -> bool {
-    gui.prefs.settings.play_mode.allows(Capability::DefaultHomeAuthoring) && !gui.world.own_home_live
+    stands_the_default_home(gui) && !gui.world.own_home_live
 }
 
 impl PlayMode {
@@ -810,6 +817,9 @@ pub struct AppConfig {
     /// it was on while the starting home was being built. See GuiState's field.
     #[serde(default)]
     pub fresh_world_each_launch: bool,
+    /// In the Dev mode, the character's own home stands on the plot (`SettingsState::dev_own_home`).
+    #[serde(default)]
+    pub dev_own_home: bool,
     /// God-ray shaft intensity (v0.907 slider; 0 disables the pass).
     #[serde(default = "default_godray_intensity")]
     pub godray_intensity: f32,
@@ -1869,6 +1879,7 @@ impl AppConfig {
             music: state.prefs.settings.music.clone(),
             offline_progression: state.prefs.settings.offline_progression,
             fresh_world_each_launch: state.prefs.settings.fresh_world_each_launch,
+            dev_own_home: state.prefs.settings.dev_own_home,
             godray_intensity: state.prefs.settings.godray_intensity,
             aerial_strength: state.prefs.settings.aerial_strength,
             ssao_strength: state.prefs.settings.ssao_strength,
@@ -2271,6 +2282,7 @@ impl AppConfig {
         state.prefs.settings.music = self.music.clone();
         state.prefs.settings.offline_progression = self.offline_progression;
         state.prefs.settings.fresh_world_each_launch = self.fresh_world_each_launch;
+        state.prefs.settings.dev_own_home = self.dev_own_home;
         state.prefs.settings.godray_intensity = self.godray_intensity.clamp(0.0, 1.5);
         state.prefs.settings.aerial_strength = self.aerial_strength.clamp(0.0, 2.0);
         state.prefs.settings.ssao_strength = self.ssao_strength.clamp(0.0, 1.5);
@@ -2887,7 +2899,7 @@ mod play_mode_tests {
     /// an empty saved address is no server and stays so, which is not what this test is about.
     #[test]
     fn a_config_holding_dev_and_the_default_home_keeps_them_through_a_load_and_a_save() {
-        let json = r#"{"server_url":"https://united-humanity.us","user_name":"","public_key_hex":"","completed_onboarding":true,"play_mode":"Dev","fresh_world_each_launch":true}"#;
+        let json = r#"{"server_url":"https://united-humanity.us","user_name":"","public_key_hex":"","completed_onboarding":true,"play_mode":"Dev","fresh_world_each_launch":true,"dev_own_home":true}"#;
         let cfg: AppConfig = serde_json::from_str(json).unwrap();
         assert_eq!(cfg.play_mode, PlayMode::Dev);
         assert!(cfg.fresh_world_each_launch);
@@ -2895,11 +2907,13 @@ mod play_mode_tests {
         cfg.apply_to_gui_state(&mut gui);
         assert_eq!(gui.prefs.settings.play_mode, PlayMode::Dev, "the Dev mode comes through a load");
         assert!(gui.prefs.settings.fresh_world_each_launch, "the fresh-home switch comes through a load");
+        assert!(gui.prefs.settings.dev_own_home, "which home the Dev mode stands on the plot comes through a load");
         assert!(gui.player.creative_mode, "the Dev mode gives free resources");
         assert_eq!(gui.servers.server_url, crate::gui::OFFICIAL_SERVER, "the server comes through a load");
         let saved = serde_json::to_string_pretty(&AppConfig::from_gui_state(&gui)).unwrap();
         assert!(saved.contains("\"play_mode\": \"Dev\""), "the save writes the Dev mode");
         assert!(saved.contains("\"fresh_world_each_launch\": true"), "the save writes the fresh-home switch");
+        assert!(saved.contains("\"dev_own_home\": true"), "the save writes which home stands in the Dev mode");
         assert!(saved.contains("\"server_url\": \"https://united-humanity.us\""), "the save writes the server");
         let back: AppConfig = serde_json::from_str(&saved).unwrap();
         assert_eq!(back.play_mode, PlayMode::Dev);

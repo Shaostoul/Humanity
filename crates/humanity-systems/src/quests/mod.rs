@@ -428,6 +428,11 @@ pub struct ShipPlaces {
     /// THROUGH a passage (a zone whose purpose is "corridor", which is no place of its own); the
     /// home's left out.
     pub joins: Vec<(String, String)>,
+    /// Each tram line, by the places it runs between (`ShipStructure::tram_places`, 2026-12-23).
+    pub trams: Vec<Vec<String>>,
+    /// The trams' halls and platforms by their labels: how a person reaches a line, so no places of the
+    /// map's own (`zones`), but real names.
+    pub tram_stops: Vec<String>,
     /// The ship's districts by their labels (the Concourse, a hangar bay): real places a line may
     /// name, which no way is shown to yet.
     pub districts: Vec<String>,
@@ -464,7 +469,9 @@ impl ShipPlaces {
         let label = |z: &humanity_ship::ship_structure::ShipZone| if z.label.is_empty() { z.id.clone() } else { z.label.clone() };
         // A zone whose purpose is "corridor" (Row Street's alleys, 2026-11-13) is a way through, not a
         // place: it is not listed, and the zones it joins are joined to each other through it.
-        let passage = |z: &humanity_ship::ship_structure::ShipZone| z.is_passage();
+        // A tram's hall or platform is the way to the line, which the places it runs between tell.
+        let stop = |z: &humanity_ship::ship_structure::ShipZone| ship.is_tram_stop(&z.id);
+        let passage = |z: &humanity_ship::ship_structure::ShipZone| z.is_passage() || stop(z);
         let zones = ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID && !z.is_home_pod() && !passage(z)).map(label).collect();
         // Every way between two zones: a corridor, or two zones open to each other where they touch
         // (`ShipStructure::open_span_joins`), each pair once, the home left out.
@@ -500,7 +507,9 @@ impl ShipPlaces {
         }
         let joins = joined.into_iter().map(|(a, b)| (label(&ship.zones[a]), label(&ship.zones[b]))).collect();
         let districts = ship.districts.iter().filter(|d| !d.label.is_empty()).map(|d| d.label.clone()).collect();
-        ShipPlaces { volumes, zones, joins, districts }
+        let trams = ship.trams.iter().map(|l| ship.tram_places(l).into_iter().map(label).collect()).collect();
+        let tram_stops = ship.zones.iter().filter(|z| stop(z)).map(label).collect();
+        ShipPlaces { volumes, zones, joins, trams, tram_stops, districts }
     }
 
     /// The volume of type `zone_type` nearest `from` (a floor point: the

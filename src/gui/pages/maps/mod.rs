@@ -57,6 +57,7 @@ pub mod overlays;
 mod panes;
 pub(crate) mod planet_view;
 mod room_names;
+mod route_line;
 mod scene;
 pub mod search;
 pub mod ship_view;

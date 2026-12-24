@@ -272,7 +272,7 @@ fn push_quad(v: &mut Vec<Vertex>, ix: &mut Vec<u32>, corners: [[f32; 3]; 4], nor
     ix.extend([base, base + 1, base + 2, base + 2, base + 3, base]);
 }
 
-fn push_box(v: &mut Vec<Vertex>, ix: &mut Vec<u32>, lo: [f32; 3], hi: [f32; 3]) {
+pub(crate) fn push_box(v: &mut Vec<Vertex>, ix: &mut Vec<u32>, lo: [f32; 3], hi: [f32; 3]) {
     for (n, corners) in box_faces(lo, hi) {
         push_quad(v, ix, corners, n);
     }

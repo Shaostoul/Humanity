@@ -151,7 +151,8 @@ fn the_ground_level_cuts_the_two_storey_homes_and_no_one_storey_zone() {
 /// THE CUTAWAY DRAWS NO FLOOR OVER THE LEVEL SHOWN. Drawn at the ground level, no upper-floor
 /// slab's underside is drawn anywhere in the player's own home or a neighbour's (their storeys
 /// over the ground are cut away by `HomeStructure::cut_away`, the editor's rule); drawn whole,
-/// they are (the control: the check can see them). The Commons keeps its walls to its 8 m roof.
+/// they are (the control: the check can see them). A place with no upper floor keeps its walls whole, as
+/// the Commons did to its 8 m roof until 2026-12-23: here, its roofs off and its first wall 4.5 m.
 ///
 /// Seen red 2026-10-22 twice: with `level_meshes` leaving the zones uncut, "at the ground level
 /// the home at (0.0, 0.0) still draws 23 slab undersides"; and with the neighbours drawn whole
@@ -181,14 +182,19 @@ fn the_ground_level_draws_no_floor_over_it() {
     let left = undersides_drawn(&ground, no, &n.design.body.floors);
     assert!(left.is_empty(), "at the ground level neighbour p2 still draws {} slab undersides", left.len());
 
-    let commons = ship.zones.iter().find(|z| z.id == "commons").expect("the Commons");
-    let co = commons.origin_vec();
+    const TALL_M: f32 = 4.5;
+    let mut open = ship.clone();
+    let commons = open.zones.iter_mut().find(|z| z.id == "commons").expect("the Commons");
+    commons.body.floors.clear();
+    commons.body.walls[0].height = TALL_M;
+    let (at, body) = (commons.origin_vec(), commons.body.clone());
+    let ground = level_meshes(&open, &by_ordinal(&levels, 0).expect("the ground level")).expect("the ground level cuts something");
     let top = all_vertices(&ground)
         .iter()
-        .filter(|(p, _)| p.x >= co.x - 0.5 && p.x <= co.x + commons.body.width + 0.5 && p.z >= co.z - 0.5 && p.z <= co.z + commons.body.depth + 0.5)
+        .filter(|(p, _)| p.x >= at.x - 0.5 && p.x <= at.x + body.width + 0.5 && p.z >= at.z - 0.5 && p.z <= at.z + body.depth + 0.5)
         .map(|(p, _)| p.y)
         .fold(f32::MIN, f32::max);
-    assert!(top >= commons.body.height - 0.3, "the Commons' walls reach {top:.2} m at the ground level, not its {:.1} m roof", commons.body.height);
+    assert!((top - TALL_M).abs() < 0.3, "the Commons' tall wall reaches {top:.2} m at the ground level, not its {TALL_M} m");
 }
 
 /// The Maps page's level view and the game's whole view of the neighbours are both kept: moving
