@@ -2048,7 +2048,8 @@ pub fn apply_graphics_preset(state: &mut GuiState, p: &GraphicsPreset) {
             "shadow_strength" => { if let Some(x) = f(v) { s.shadow_strength = x; true } else { false } }
             "aerial_strength" => { if let Some(x) = f(v) { s.aerial_strength = x; true } else { false } }
             "godray_intensity" => { if let Some(x) = f(v) { s.godray_intensity = x; true } else { false } }
-            "ssao_strength" => { if let Some(x) = f(v) { s.ssao_strength = x; true } else { false } }
+            "near_shade" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::near_shade::levels().iter().any(|l| l.id == *x)) { s.near_shade = x.to_string(); true } else { false } }
+            "lit_air" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::lit_air::levels().iter().any(|l| l.id == *x)) { s.lit_air = x.to_string(); true } else { false } }
             "bloom_strength" => { if let Some(x) = f(v) { s.bloom_strength = x; true } else { false } }
             "eyes_adapt_gradually" => { if let Some(x) = b(v) { s.eyes_adapt_gradually = x; true } else { false } }
             "eyes_adapt_colour" => { if let Some(x) = b(v) { s.eyes_adapt_colour = x; true } else { false } }

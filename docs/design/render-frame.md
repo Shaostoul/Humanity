@@ -66,11 +66,11 @@ When a page covers the world, `frame_world_passes::run` only clears the swapchai
 | 6 | Sun visibility taps | `sun_glare.rs:323` `render_sun_vis_onto` | a 1 x 1 share of the Sun's disc seen | the celestial depth (64 taps) | `gpu.sun_vis` |
 | 7 | Celestial Line Pass | `overlay_draw.rs:336` | scene colour | depth (test only) | `gpu.celestial_lines` |
 | 8 | God rays | `scene_draw.rs:596`, `godrays.rs` | scene colour, screen blend | the celestial depth | `gpu.godrays` |
-| 9 | SSAO | `scene_draw.rs:633`, `ssao.rs` | scene colour, multiplied | the celestial depth | `gpu.ssao` |
-| 9b | The ground's distance (compute), only while there is something in the air | `lit_air.rs`, `lit_air_through.wgsl` `cs_ground` | how far off a planet's ground is, half as wide and as high | the celestial depth, before row 11 clears it | `gpu.lit_air_ground` |
+| 9 | The ground's distance (compute, 2026-12-23), while the near shade is on or there is something in the air | `view_distance.rs` `read_ground_distance`, `view_distance.wgsl` | how far off a planet's ground is, metres | the celestial depth, before row 11 clears it | `gpu.view_distance` |
 | 10 | Room probe update (compute) | `engine/room_gi.rs` `before_scene`, `room_probes_gpu.rs` | the room probe atlas (group 0 binding 5) | the room table | `gpu.room_probes` |
 | 11 | Scene Overlay Pass (despite the label, the opaque near scene) | `scene_draw.rs:300` `render_scene_onto` | scene colour (loaded), motion (cleared only if no celestial pass ran), depth (**cleared**) | everything group 0 and 3 hold; compute-skins near bodies first | `gpu.skinning`, `gpu.scene` |
 | 11b | The far gardens' pictures (2026-12-21) | `frame_world_passes.rs` after `render_scene_onto`, `plant_impostors.rs` `render_impostors_onto` | scene colour, motion and depth (all loaded; depth written) | the picture arrays (its own group 1), the camera (group 0); its instances from `plot_gardens::impostor_instances`. Skipped when none are in reach or Far gardens is off | `gpu.impostors` |
+| 11c | The near shade (2026-12-23): the scene's distances joined to the ground's (compute), the answers, then multiplied over | `view_distance.rs` `view_distance_scene`, `near_shade.rs` `render_near_shade_onto`, `near_shade.wgsl` | the distances and four smaller copies; a picture of answers; then scene colour, multiplied | the scene depth, each surface's word on its light (row 11's third target), the lamps | `gpu.view_distance`, `gpu.near_shade`, `gpu.near_shade_over` |
 | 12 | Film blur, then Transparent Pass | `scene_draw.rs:376`, `film_blur.rs` | the film colour pyramid; then scene colour (blended), motion mask | scene colour and depth | `gpu.film_far`, `gpu.film_blur`, `gpu.transparent` |
 | 12b | Light in the air (2026-12-23): the cells, their sums (compute), then laid over | `lit_air.rs` `render_lit_air_onto`, `lit_air.wgsl`, `lit_air_through.wgsl` | a flat picture of 160 x 90 x 64 cells, its sums front to back; then scene colour (blended) | what the surface shader binds, last frame's cells, depth, row 9b | `gpu.lit_air`, `gpu.lit_air_sums`, `gpu.lit_air_over` |
 | 13 | TAA Resolve (compute) and TAA Sharpen | `taa.rs:644` `taa_resolve` | the history (ping-pong); the sharpened result back into the scene target | scene colour, motion, depth, last history | `gpu.taa` |
@@ -172,8 +172,8 @@ whose controls are rows in `data/gui/graphics_settings.ron` (text, editable, eac
 change takes effect at the next start). The frame reads these each frame in
 `frame_world_passes.rs` (lines 314 to 372): terrain detail distance,
 tree silhouette distance, sun shadows, room light shadows level, frosted plastic, far gardens, shadow strength,
-god ray intensity, water clarity, SSAO strength, anti-aliasing mode and sharpening. A slider at 0
-skips its pass entirely (god rays, SSAO).
+god ray intensity, water clarity, the near shade's level, anti-aliasing mode and sharpening. A slider at 0
+skips its pass entirely (god rays).
 
 The order of the passes is code, not data, and is not something to mod.
 
@@ -259,7 +259,7 @@ were recorded each frame, so this table can be checked against the code mechanic
 - `src/engine/frame_world_passes.rs`: the order of the passes (start here).
 - `src/renderer/celestial.rs`: the planet-scale pass and everything inside it (sun map, clouds,
   terrain, shells).
-- `src/renderer/scene_draw.rs`: the scene, transparent and overlay passes, god rays, SSAO.
+- `src/renderer/scene_draw.rs`: the scene, transparent and overlay passes, god rays.
 - `src/renderer/overlay_draw.rs`: lines, particles, celestial lines.
 - `src/renderer/local_shadows.rs`, `shadow_gpu.rs`, `shadow_pool.rs`, `shadow_transmit.rs`: the
   shadow atlas.

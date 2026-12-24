@@ -35,7 +35,7 @@ struct CloudCompositeUniforms {
     basis_y: vec4<f32>,     // w: rt ratio
     basis_z: vec4<f32>,     // w: anchor_local.x (map basis anchor)
     // x = m22, y = m32 of the reverse-Z projection (depth linearization,
-    // same convention as the SSAO pass), z/w = anchor_local.y/.z.
+    // same convention as view_distance.wgsl), z/w = anchor_local.y/.z.
     proj: vec4<f32>,
 }
 
@@ -198,7 +198,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     }
 
     // Scene-depth occlusion - THE point of this pass. Reverse-Z
-    // linearization with the real projection elements (SSAO convention);
+    // linearization with the real projection elements (view_distance.wgsl);
     // sky (depth ~ 0) linearizes huge and never occludes.
     let dim = vec2<f32>(textureDimensions(scene_depth));
     let px = vec2<i32>(vec2<f32>(in.uv.x, 1.0 - in.uv.y) * dim);

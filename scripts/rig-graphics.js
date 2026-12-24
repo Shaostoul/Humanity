@@ -40,7 +40,7 @@ const os = require("os");
 // these in the config it is not a usable provenance record, and the sweep says
 // so out loud instead of writing a manifest that looks complete.
 const REQUIRED_KEYS = [
-  "ssao_strength",
+  "near_shade",
   // v0.1106 split the one vegetation slider into three.
   "tree_density",
   "grass_density",
@@ -281,7 +281,7 @@ const KNOWN_VISUAL = new Set([
   "sun_shadows",
   "godray_intensity",
   "aerial_strength",
-  "ssao_strength",
+  "near_shade",
   "terrain_builds_per_frame",
   "planet_chunked",
   "terrain_lod_fade",

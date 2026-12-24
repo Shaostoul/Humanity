@@ -434,6 +434,26 @@ fn draw_local_shadows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
     }
 }
 
+/// The near shade (2026-12-23, renderer/near_shade.rs, docs/design/near-shade.md): how finely the dark in corners,
+/// under things and at their feet is worked out.
+fn draw_near_shade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use crate::gui::widgets::Hint;
+    ui.label(RichText::new(t("graphics.near_shade")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::fitted_grid("near_shade_levels", 2, ui).show(ui, |ui| {
+        for level in crate::renderer::near_shade::levels() {
+            let sel = state.prefs.settings.near_shade == level.id;
+            let name = t_dyn(&format!("graphics.near_shade_choice.{}", level.id));
+            if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.near_shade_level_hint").clicked() && !sel {
+                state.prefs.settings.near_shade = level.id.clone();
+                state.prefs.settings_dirty = true;
+            }
+            muted(ui, theme, t_dyn(&format!("graphics.near_shade_level.{}", level.id)));
+            ui.end_row();
+        }
+    });
+    graphics_hint(ui, theme, hint, "near_shade");
+}
+
 /// Light in the air (2026-12-23, renderer/lit_air.rs, docs/design/lit-air.md): how finely dust, fog and smoke
 /// that hold light are worked out, and how far off.
 fn draw_lit_air(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
@@ -910,6 +930,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         }
         graphics_hint(ui, theme, hint, "surface_finishes");
         draw_surface_marks(ui, theme, state, hint);
+        draw_near_shade(ui, theme, state, hint);
         draw_lit_air(ui, theme, state, hint);
         if widgets::labeled_slider(ui, theme, t("graphics.shadow_strength"), &mut state.prefs.settings.shadow_strength, 0.0..=1.0) {
             state.prefs.settings_dirty = true;
@@ -932,10 +953,6 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         graphics_hint(ui, theme, hint, "sun_aperture_mm");
         draw_effects(ui, theme, state, hint);
         draw_look(ui, theme, state, hint);
-        if widgets::labeled_slider(ui, theme, t("graphics.ssao_strength"), &mut state.prefs.settings.ssao_strength, 0.0..=1.5) {
-            state.prefs.settings_dirty = true;
-        }
-        graphics_hint(ui, theme, hint, "ssao_strength");
         // Analytic scattering atmosphere (v0.807): per-pixel single
         // scattering on the planet air shells. Off = the pre-v0.807 fresnel
         // tint, kept forever-dev style as the A/B reference + a safety hatch.

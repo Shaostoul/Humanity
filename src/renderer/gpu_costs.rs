@@ -585,8 +585,8 @@ impl Renderer {
         // Engine-global textures and render targets.
         let targets = self.scene_target_bytes()
             + texture_bytes(&self.depth_texture)
-            // The motion target beside the depth (renderer/taa.rs).
-            + texture_bytes(&self.motion_texture)
+            // The motion and near shade targets beside the depth (renderer/taa.rs).
+            + self.beside.bytes()
             + texture_bytes(&self.tree_atlas_texture)
             + texture_bytes(&self.water_fft_texture)
             + texture_bytes(&self.weather_map_tex)

@@ -6,13 +6,12 @@
 //! narrow near by and deeper far off (Wronski 2014, "Volumetric Fog: Unified Compute Shader Based
 //! Solution to Atmospheric Scattering", SIGGRAPH). Each frame:
 //!
-//! 1. `keep_ground`: how far off a planet's ground is, read before the scene pass clears that depth;
-//! 2. the cells: what each sends toward the eye per metre and what it takes, one plain fragment pass over
+//! 1. the cells: what each sends toward the eye per metre and what it takes, one plain fragment pass over
 //!    a flat picture of all of them, blended with the last frame's where it knows the same place;
-//! 3. the sums: front to back along each column (Hillaire 2015), into a 3D picture;
-//! 4. laid over the drawn scene, before anti-aliasing.
+//! 2. the sums: front to back along each column (Hillaire 2015), into a 3D picture;
+//! 3. laid over the drawn scene as far as each thing in it (view_distance.rs), before anti-aliasing.
 //!
-//! Step 2 runs the surface shader's own functions, so a lamp, a floor or a shadow is the same to the air
+//! Step 1 runs the surface shader's own functions, so a lamp, a floor or a shadow is the same to the air
 //! as to the wall behind it ([`source`]). It is compiled on a thread of its own the first time it is
 //! wanted, so nobody waits for it at start and a player with it off pays nothing.
 
@@ -206,7 +205,6 @@ struct AirUniforms {
 struct ThroughUniforms {
     grid: [f32; 4],
     view: [f32; 4],
-    proj: [f32; 4],
     more: [f32; 4],
 }
 
@@ -239,7 +237,6 @@ const THROUGH_WGSL: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/as
 
 struct Pipelines {
     cells: wgpu::RenderPipeline,
-    ground: wgpu::ComputePipeline,
     through: wgpu::ComputePipeline,
     over: wgpu::RenderPipeline,
 }
@@ -248,11 +245,6 @@ struct Pictures {
     cells: (u32, u32, u32),
     flat: [wgpu::TextureView; 2],
     sums: wgpu::TextureView,
-}
-
-struct Ground {
-    size: (u32, u32),
-    view: wgpu::TextureView,
 }
 
 /// The air's state on the renderer.
@@ -267,9 +259,6 @@ pub struct LitAir {
     building: Option<std::sync::mpsc::Receiver<Pipelines>>,
     layouts: Option<Layouts>,
     pictures: Option<Pictures>,
-    ground: Option<Ground>,
-    /// This frame's ground was kept.
-    ground_now: bool,
     frame: u32,
     /// The flat picture written last frame holds the same cells as this frame's.
     before: bool,
@@ -324,8 +313,7 @@ impl Layouts {
                     uniform_entry(0, S::FRAGMENT, size_of::<ThroughUniforms>()),
                     texture_entry(3, S::FRAGMENT, soft, D::D3),
                     sampler_entry(4, S::FRAGMENT),
-                    texture_entry(5, S::FRAGMENT, T::Depth, D::D2),
-                    texture_entry(7, S::FRAGMENT, T::Float { filterable: false }, D::D2),
+                    texture_entry(5, S::FRAGMENT, T::Float { filterable: false }, D::D2),
                 ],
             }),
             air: buffer("lit_air_cells", size_of::<AirUniforms>()),
@@ -337,17 +325,6 @@ impl Layouts {
                 ..Default::default()
             }),
         }
-    }
-    fn ground_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
-        use wgpu::{ShaderStages as S, TextureSampleType as T, TextureViewDimension as D};
-        device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("lit_air_ground"),
-            entries: &[
-                uniform_entry(0, S::COMPUTE, size_of::<ThroughUniforms>()),
-                texture_entry(5, S::COMPUTE, T::Depth, D::D2),
-                store_entry(6, wgpu::TextureFormat::R32Float, D::D2),
-            ],
-        })
     }
     fn sums_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
         use wgpu::{ShaderStages as S, TextureSampleType as T, TextureViewDimension as D};
@@ -379,7 +356,7 @@ fn picture(device: &wgpu::Device, label: &str, size: (u32, u32, u32), format: wg
 
 const FLAT_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 
-/// All four pipelines. Slow (a second or more): on a thread of its own.
+/// All three pipelines. Slow (a second or more): on a thread of its own.
 fn build(device: &wgpu::Device, scene_format: wgpu::TextureFormat, camera: &wgpu::BindGroupLayout, textures: &wgpu::BindGroupLayout) -> Pipelines {
     let layouts = Layouts::new(device);
     let module = |label, source: String| device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some(label), source: wgpu::ShaderSource::Wgsl(source.into()) });
@@ -421,7 +398,6 @@ fn build(device: &wgpu::Device, scene_format: wgpu::TextureFormat, camera: &wgpu
     };
     Pipelines {
         cells: full_screen("lit_air_cells", &layout(&[Some(camera), Some(&layouts.cells), None, Some(textures)]), &cells, "vs_air", "fs_air", FLAT_FORMAT, None),
-        ground: compute("lit_air_ground", &Layouts::ground_layout(device), "cs_ground"),
         through: compute("lit_air_sums", &Layouts::sums_layout(device), "cs_through"),
         over: full_screen("lit_air_over", &layout(&[Some(&layouts.through)]), &after, "vs_over", "fs_over", scene_format, Some(over)),
     }
@@ -430,8 +406,7 @@ fn build(device: &wgpu::Device, scene_format: wgpu::TextureFormat, camera: &wgpu
 impl LitAir {
     /// The video memory it holds now.
     pub fn vram_bytes(&self) -> u64 {
-        let ground = self.ground.as_ref().map_or(0, |g| 4 * u64::from(g.size.0) * u64::from(g.size.1));
-        self.pictures.as_ref().map_or(0, |_| level(&self.level).bytes()) + ground
+        self.pictures.as_ref().map_or(0, |_| level(&self.level).bytes())
     }
 }
 
@@ -488,62 +463,26 @@ impl Renderer {
         true
     }
 
-    /// Keep how far off a planet's ground is, before the scene pass clears its depth. Call after the
-    /// celestial passes; `ground` is false where there is none near enough to matter.
-    pub fn air_keep_ground(&mut self, camera: &Camera, ground: bool) {
-        self.lit_air.ground_now = false;
+    /// Get ready for this frame. Whether the air will want the picture of distances (view_distance.rs).
+    pub fn lit_air_wanted(&mut self) -> bool {
         if self.air_idle() {
             // Off: give the memory back (Settings says what Off costs: nothing).
             if !level(&self.lit_air.level).on() {
                 self.lit_air.pictures = None;
-                self.lit_air.ground = None;
             }
             self.lit_air.before = false;
-            return;
+            return false;
         }
-        if !self.air_ready() {
-            return;
-        }
-        let size = (self.config.width.max(1).div_ceil(2), self.config.height.max(1).div_ceil(2));
-        if self.lit_air.ground.as_ref().is_none_or(|g| g.size != size) {
-            let view = picture(&self.device, "lit_air_ground", (size.0, size.1, 1), wgpu::TextureFormat::R32Float, wgpu::TextureDimension::D2, wgpu::TextureUsages::STORAGE_BINDING);
-            self.lit_air.ground = Some(Ground { size, view });
-        }
-        // One write for the frame's two later steps as well: they read the same block.
-        let u = self.through_uniforms(camera, ground);
-        let (Some(layouts), Some(p), Some(kept)) = (&self.lit_air.layouts, &self.lit_air.pipelines, &self.lit_air.ground) else { return };
-        self.queue.write_buffer(&layouts.sums, 0, bytemuck::bytes_of(&u));
-        if !ground {
-            return;
-        }
-        let group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("lit_air_ground"),
-            layout: &p.ground.get_bind_group_layout(0),
-            entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: layouts.sums.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 5, resource: wgpu::BindingResource::TextureView(&self.depth_view) },
-                wgpu::BindGroupEntry { binding: 6, resource: wgpu::BindingResource::TextureView(&kept.view) },
-            ],
-        });
-        let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("lit_air_ground") });
-        {
-            let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("lit_air_ground"), timestamp_writes: self.compute_pass_timer("gpu.lit_air_ground") });
-            pass.set_pipeline(&p.ground);
-            pass.set_bind_group(0, &group, &[]);
-            pass.dispatch_workgroups(size.0.div_ceil(8), size.1.div_ceil(8), 1);
-        }
-        self.queue.submit([encoder.finish()]);
-        self.lit_air.ground_now = true;
+        self.air_ready()
     }
 
-    fn through_uniforms(&self, camera: &Camera, ground: bool) -> ThroughUniforms {
+    fn through_uniforms(&self, camera: &Camera) -> ThroughUniforms {
         let l = level(&self.lit_air.level);
-        let (scene, sky) = (camera.projection_matrix(), camera.celestial_projection());
+        let scene = camera.projection_matrix();
         ThroughUniforms {
             grid: [l.cells.0 as f32, l.cells.1 as f32, l.cells.2 as f32, TILES as f32],
             view: [NEAR_M, l.reach_m, 1.0 / scene.x_axis.x, 1.0 / scene.y_axis.y],
-            proj: [scene.z_axis.z, scene.w_axis.z, sky.z_axis.z, sky.w_axis.z],
-            more: [camera.exposure, self.aerial_sigma, f32::from(u8::from(ground)), 0.0],
+            more: [camera.exposure, self.aerial_sigma, 0.0, 0.0],
         }
     }
 
@@ -551,8 +490,7 @@ impl Renderer {
     /// things are drawn, before the anti-aliasing resolve.
     pub fn render_lit_air_onto(&mut self, camera: &Camera, view: &wgpu::TextureView) {
         humanity_core::frame_costs::set_vram("vram.lit_air", self.lit_air.vram_bytes());
-        let flat_view = camera.projection_matrix().w_axis.w > 0.5; // orthographic: a drawing, not an eye
-        if self.air_idle() || flat_view || self.lit_air.pipelines.is_none() {
+        if self.air_idle() || self.lit_air.pipelines.is_none() || self.view_distance.view().is_none() {
             self.lit_air.before = false;
             return;
         }
@@ -584,7 +522,8 @@ impl Renderer {
             weather: [self.aerial_sigma, 0.0, 0.0, 0.0],
             plumes,
         };
-        let (Some(layouts), Some(p), Some(pictures), Some(ground)) = (&self.lit_air.layouts, &self.lit_air.pipelines, &self.lit_air.pictures, &self.lit_air.ground) else { return };
+        let (Some(layouts), Some(p), Some(pictures), Some(far)) = (&self.lit_air.layouts, &self.lit_air.pipelines, &self.lit_air.pictures, self.view_distance.view()) else { return };
+        self.queue.write_buffer(&layouts.sums, 0, bytemuck::bytes_of(&self.through_uniforms(camera)));
         self.queue.write_buffer(&layouts.air, 0, bytemuck::bytes_of(&u));
         // The scene's own camera block, whatever was drawn last.
         self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&self.transparent_uniform(camera, false)));
@@ -615,8 +554,7 @@ impl Renderer {
                 wgpu::BindGroupEntry { binding: 0, resource: layouts.sums.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 3, resource: view_of(&pictures.sums) },
                 wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::Sampler(&layouts.sampler) },
-                wgpu::BindGroupEntry { binding: 5, resource: view_of(&self.depth_view) },
-                wgpu::BindGroupEntry { binding: 7, resource: view_of(&ground.view) },
+                wgpu::BindGroupEntry { binding: 5, resource: view_of(far) },
             ],
         });
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("lit_air") });

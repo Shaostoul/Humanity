@@ -177,8 +177,7 @@ fn frag_prologue(in: VertexOutput) -> FragSetup {
     // which no occlusion term should ever do - a crevice is shielded from the
     // hemisphere, not from a collimated beam it happens to face. This is
     // consumed by the indirect term at the bottom of fs_main and by nothing
-    // else. (SSAO into the same slot is a separate job: it needs the SSAO
-    // texture bound into group 3, i.e. three create_bind_group sites.)
+    // else. (What things near by keep off it is the near shade, near_shade.wgsl.)
     var ao = 1.0;
     // Local up for this fragment, for the sky-irradiance term. Default is the
     // camera's radial up (light3_cone_inner.yzw, published every frame by
@@ -777,6 +776,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     }
 
     let sunlit = dot(lo, vec3<f32>(0.2126, 0.7152, 0.0722));
+    // The light that lights it most, for its contact shadow (g_near).
+    var most = sunlit;
+    var most_is = 1u;
 
     // Point + spot lights, UNCAPPED (v0.782): the storage buffer holds every
     // scene light; light_count bounds the loop. The early range/attenuation
@@ -925,6 +927,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                     normal, max(dot(normal, light_dir), g_soft_low));
                 shadowed_color = light_color * g_shadow_tint;
             }
+            let before = lo;
             if (HAS_ROOM_SPECULAR && g_shiny) {
                 // A model with its own metal and gloss sees the lamp's shape (86-shiny.wgsl).
                 let panel = select(0.0, scene_lights[i].cone_inner.x, sent > -1.5 && sent <= -1.0);
@@ -940,6 +943,11 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             // A frosted film passes on what falls on its far side (the sun's note above).
             if (film_t > 0.0) {
                 lo = lo + thin_transmit(light_dir, shadowed_color, attenuation, normal, albedo, film_t);
+            }
+            let adds = dot(lo - before, vec3<f32>(0.2126, 0.7152, 0.0722));
+            if (adds > most) {
+                most = adds;
+                most_is = 2u + u32(i);
             }
         }
     }
@@ -1129,6 +1137,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // the extinction on its own line of sight. With both it was dimmed twice:
     // the haze alone left 0.42 of the Moon 40 degrees up at sea level
     // (sigma 2.2e-5 /m over the 25.5 km cap's 39.7 km slant).
+    let at_it = dot(color, vec3<f32>(0.2126, 0.7152, 0.0722));
     if (!is_sky_body()) {
         color = aerial_apply(color, in.world_position);
     }
@@ -1139,6 +1148,16 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // props, vegetation - is geometry seen THROUGH the water column when it
     // sits below sea level, not the interface itself.
     color = underwater_apply(color, in.world_position, false);
+    // What the near shade may dim of it (near_shade.wgsl): the light from everywhere and the strongest lamp's,
+    // less what the haze and the water between add of their own.
+    if (!is_sky_body() && !screen_emitter && at_it > 0.0) {
+        let own = underwater_apply(aerial_apply(vec3<f32>(0.0), in.world_position), in.world_position, false);
+        let shown = max(dot(color, vec3<f32>(0.2126, 0.7152, 0.0722)), 1.0e-9);
+        let here = clamp(1.0 - dot(own, vec3<f32>(0.2126, 0.7152, 0.0722)) / shown, 0.0, 1.0) / at_it;
+        let parts = vec2<f32>(dot(ambient, vec3<f32>(0.2126, 0.7152, 0.0722)), most) * here;
+        let bytes = vec2<u32>(clamp(parts, vec2<f32>(0.0), vec2<f32>(1.0)) * 255.0 + 0.5);
+        g_near = vec2<u32>(bytes.x | (bytes.y << 8u), min(most_is, 65535u));
+    }
 
     // A colour chosen for the screen looks the same at any exposure, so it can say nothing about which
     // is right: the ship's zone colours, a glowing mark, a wall screen that follows the light round it

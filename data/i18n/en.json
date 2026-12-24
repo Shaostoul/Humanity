@@ -23125,7 +23125,8 @@
       "shadow": "the sun's shadow pass",
       "film_far": "the far sides of frosted plastic",
       "godrays": "the light shafts pass",
-      "ssao": "the contact shading pass",
+      "near_shade": "the shade close to things",
+      "view_distance": "how far off everything is",
       "room_probes": "the bounced light pass",
       "stars": "the star and Milky Way pass",
       "celestial_lines": "the sky lines pass",
@@ -23309,8 +23310,19 @@
     "godray_intensity_hint": "Visible shafts of light when you face the sun through clouds or gaps in the land ([[god rays|god_rays]]). 0 turns the pass off.",
     "sun_aperture_mm": "Sun glare: camera opening (mm)",
     "sun_aperture_mm_hint": "How wide the camera's opening (its aperture) is, in millimetres. The bright glow round the Sun is light bent at the edge of that opening, so a smaller opening spreads the glare wider, as a phone camera's does (a phone's opening is about 1 to 4 mm); a larger one keeps it tight round the Sun, like a big camera lens. 30 is a 75 mm lens at f/2.5.",
-    "ssao_strength": "Ambient occlusion",
-    "ssao_strength_hint": "Soft contact shading in crevices and where things meet the ground ([[ambient occlusion|ambient_occlusion]]). 0 turns the pass off.",
+    "near_shade": "Near shade",
+    "near_shade_choice": {
+      "full": "Full",
+      "off": "Off",
+      "simplified": "Simplified"
+    },
+    "near_shade_hint": "The soft dark in corners and under furniture, and the thin shadow where a cup meets its shelf ([[ambient occlusion|ambient_occlusion]]). Without it things seem to float.",
+    "near_shade_level": {
+      "full": "Looks both ways across each spot, in small steps.",
+      "off": "Corners stay as bright as the open floor: no time and no memory.",
+      "simplified": "Looks one way in larger steps: faster and a little rougher."
+    },
+    "near_shade_level_hint": "Choose how finely the shade is worked out. The line below says what it takes on this computer now.",
     "planet_atmo_scatter": "Scattering atmosphere",
     "planet_atmo_scatter_hint": "Planets' air shaded the way sunlight really scatters: a blue edge seen from orbit, a warm line where day meets night, a pale horizon from inside the air. Off: a simple tinted shell.",
     "planet_clouds": "Cloud layer",

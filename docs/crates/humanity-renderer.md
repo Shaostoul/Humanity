@@ -6,7 +6,7 @@ The GPU side: everything that uploads and draws. It sets up the wgpu device and 
 (`mod.rs`, `pipeline.rs`), assembles the PBR shader from its numbered parts (`shader_loader`), and
 draws the sky, atmosphere, clouds, sun and stars, the water, the terrain's patches, trees and grass,
 the ship's rooms with their lights and bounced light (`room_probes`, `light_tiles`), the shadows and
-the passes after (bloom, SSAO, god rays); `assets` loads the models and textures it draws. It turns
+the passes after (bloom, near shade, god rays); `assets` loads the models and textures it draws. It turns
 what terrain, ship and the simulation describe into pixels, and it is the code whose failures a
 static check cannot see.
 

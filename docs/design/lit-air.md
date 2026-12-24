@@ -13,15 +13,14 @@ colour that grew with distance, no lamp lit it, and nothing indoors had any air 
 The space in front of the eye is cut into cells, narrow near by and deeper far off (Wronski 2014, "Volumetric
 Fog", SIGGRAPH; Hillaire 2015, "Physically Based and Unified Volumetric Rendering in Frostbite"). Each frame:
 
-1. **The ground's distance** (`cs_ground`): a planet's ground is drawn by the celestial pass, whose depth the
-   scene pass clears, so it is kept first at half the picture's size. Only within 2 km of the ground.
-2. **The cells** (`fs_air`): how much light each sends toward the eye per metre and how much it takes. All cells
+1. **The cells** (`fs_air`): how much light each sends toward the eye per metre and how much it takes. All cells
    lie in one flat picture, so this is a plain fragment shader that calls the surface shader's own functions: the
    same lamps, cones, floors, shadows, rooms and Sun as the wall behind. Each frame looks at a slightly different
    place in every cell and nine tenths of the last answer stays, found again through last frame's camera.
-3. **The sums** (`cs_through`): front to back along each column, exact for each layer, so thick smoke never adds
+2. **The sums** (`cs_through`): front to back along each column, exact for each layer, so thick smoke never adds
    more light than it can hold.
-4. **Over the picture** (`fs_over`), before anti-aliasing: the light added, what is behind dimmed.
+3. **Over the picture** (`fs_over`), before anti-aliasing: the light added, what is behind dimmed, as far as the
+   thing in each pixel stands (`view_distance.rs`, which the near shade reads too).
 
 ## What is in it
 

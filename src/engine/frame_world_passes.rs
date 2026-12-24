@@ -388,8 +388,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // sphere decides per pixel.
                 gpu!(state).renderer.underwater_ext =
                     1.0 - state.gui_state.prefs.settings.water_clarity.clamp(0.0, 1.0);
-                gpu!(state).renderer.ssao_strength =
-                    state.gui_state.prefs.settings.ssao_strength.clamp(0.0, 1.5);
+                if gpu!(state).renderer.near_shade.level != state.gui_state.prefs.settings.near_shade {
+                    gpu!(state).renderer.near_shade.level = state.gui_state.prefs.settings.near_shade.clone();
+                }
                 // Anti-aliasing and its sharpening (renderer/taa.rs).
                 if gpu!(state).renderer.taa.mode != state.gui_state.prefs.settings.anti_aliasing {
                     gpu!(state).renderer.taa.mode = state.gui_state.prefs.settings.anti_aliasing.clone();
@@ -575,14 +576,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // self-gates when the sun is off-camera.
                 let godray = godray_scale(state);
                 gpu!(state).renderer.render_godrays_onto(&state.camera, sun_dir_f, &view, godray);
-                // Pass 1.8: SSAO contact shade (v0.901) -
-                // same slot, same depth, multiplies creases
-                // and tree bases darker before the interior
-                // pass draws over its own regions.
-                gpu!(state).renderer.render_ssao_onto(&state.camera, &view);
-                // Pass 1.9: how far off a planet's ground is, for the air in front of it (renderer/lit_air.rs).
+                // Pass 1.8: how far off a planet's ground is, before the scene pass clears its depth, for the near
+                // shade and the air in front of it (renderer/view_distance.rs).
                 let on_ground = state.gui_state.world.surface_altitude_m.is_some_and(|m| m < 2_000.0);
-                gpu!(state).renderer.air_keep_ground(&state.camera, on_ground);
+                gpu!(state).renderer.read_ground_distance(&state.camera, on_ground);
                 // Pass 2: Scene objects (LoadOp::Load preserves stars + bodies). The home's lists
                 // were put where the home is drawn at Pass 0.84.
                 // The piece in hand on a planet: already in render space (engine/planet_build.rs).
@@ -616,6 +613,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     let impostors = crate::engine::plot_gardens::impostor_instances(state);
                     gpu!(state).renderer.render_impostors_onto(&impostors, &view);
                 }
+                // Pass 2.1: THE NEAR SHADE (renderer/near_shade.rs): the dark in corners, under things and where
+                // one stands on another, over everything that is not see-through.
+                gpu!(state).renderer.view_distance_scene(&state.camera);
+                gpu!(state).renderer.render_near_shade_onto(&state.camera, &view);
                 // Pass 2.5: transparent surfaces (glass windows) blended over
                 // the opaque scene so you can see through them. (v0.456)
                 gpu!(state).renderer.render_transparent_onto(&state.camera, &f.transparent_objects, &view, main_view);

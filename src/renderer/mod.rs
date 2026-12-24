@@ -14,7 +14,7 @@
 //!   * `celestial.rs`    - the far world: planets, terrain patches, the sun
 //!                         shadow map, the shells, the cloud march.
 //!   * `scene_draw.rs`   - the near world: the opaque, transparent and
-//!                         overlay draw loops, god rays, SSAO.
+//!                         overlay draw loops, god rays.
 //!   * `overlay_draw.rs` - post-passes over a finished frame: orbit lines
 //!                         and the effects' particles.
 //!   * `surface.rs`      - the swapchain and render-target lifecycle.
@@ -55,7 +55,6 @@ pub mod emission_pass;
 pub mod bloom;
 pub mod exposure;
 pub mod godrays;
-pub mod ssao;
 pub mod camera;
 /// The far-world pass: planets, terrain patches, the sun shadow map, the
 /// shells and the cloud march. Extracted from mod.rs in v0.1319 - see the
@@ -132,10 +131,14 @@ pub mod pipeline;
 pub mod room_openings;
 pub mod surface_marks;
 pub mod lit_air;
+/// The dark close to things: corners, under tables, the foot of a cup (docs/design/near-shade.md).
+pub mod near_shade;
+/// How far off the thing in each pixel is, for the two above.
+pub mod view_distance;
 pub mod room_probes;
 pub mod room_probes_gpu;
 pub mod bounced_light_detail;
-/// The near-world draw loops: opaque, transparent, overlay, god rays, SSAO, and the whole-frame
+/// The near-world draw loops: opaque, transparent, overlay, god rays, and the whole-frame
 /// wrappers around them. Extracted from mod.rs in v0.1319 - see the file's header for why this cluster.
 pub mod scene_draw;
 /// Skinned bodies (character animation rung 1, 2026-11-08): compute skinning for near bodies,
@@ -366,13 +369,12 @@ pub struct Renderer {
     /// window's depth buffer is never recreated per view. See
     /// `view_depth::ViewDepth` and `begin_view_depth` / `end_view_depth`.
     view_depth: view_depth::ViewDepth,
-    /// The MOTION target (renderer/taa.rs): where each surface was on screen last frame, written
-    /// beside the colour by every scene pass, at the size of the current depth buffer (swapped with
-    /// it for an off-screen view, `begin_view_depth`).
-    motion_texture: wgpu::Texture,
-    motion_view: wgpu::TextureView,
-    /// The off-screen views' motion target, parked or active exactly as `view_depth` is.
-    view_motion: Option<(wgpu::Texture, wgpu::TextureView)>,
+    /// What every scene pass writes beside the colour (renderer/taa.rs): where each surface was on screen last
+    /// frame, and how much of its light the near shade may dim; at the size of the current depth buffer (swapped
+    /// with it for an off-screen view, `begin_view_depth`).
+    beside: taa::SceneBuffers,
+    /// The off-screen views' pair, parked or active exactly as `view_depth` is.
+    view_beside: Option<taa::SceneBuffers>,
     /// Temporal anti-aliasing (renderer/taa.rs): the setting, the history, this frame's jitter.
     pub taa: taa::Taa,
     pipeline: Pipeline,
@@ -423,6 +425,8 @@ pub struct Renderer {
     pub surface_marks: surface_marks::SurfaceMarks,
     /// Dust, fog and smoke that hold light (renderer/lit_air.rs).
     pub lit_air: lit_air::LitAir,
+    pub near_shade: near_shade::NearShade,
+    pub view_distance: view_distance::ViewDistance,
     /// The mirror view (renderer/mirror.rs): the reflection's textures, its counter and pins.
     pub mirror: mirror::MirrorView,
     /// The far gardens' impostors (renderer/plant_impostors.rs): their pipeline, pictures and instances.
@@ -584,9 +588,6 @@ pub struct Renderer {
     /// (measured: 12.8% of sunlit, sky-blue), the correct value is 1.0 and the
     /// shadows fill from the sky instead of from the sun.
     pub shadow_strength: f32,
-    /// Screen-space ambient occlusion (v0.901): contact shading in the
-    /// celestial slot. Strength 0 disables the pass entirely.
-    ssao: ssao::SsaoPass,
     cloud_composite: cloud_composite::CloudCompositePass,
     cloud_resolve: cloud_resolve::CloudResolvePass,
     /// The temporal cloud map's basis anchor: the camera direction in the
@@ -845,7 +846,6 @@ pub struct Renderer {
     /// slice 1b) - set by lib.rs at the cloud material fill site whenever
     /// the temporal map is armed; None disables the pass.
     pub cloud_composite_frame: Option<cloud_composite::CloudCompositeFrame>,
-    pub ssao_strength: f32,
     /// Detail-draw-distance factor (v0.905): scales every shader detail
     /// octave's anti-alias fade so fine structure survives further out.
     /// Synced from Settings each frame; poked into the view_pos.w pad.
@@ -1245,7 +1245,7 @@ impl Renderer {
 
         // Depth buffer
         let (depth_texture, depth_view) = Self::create_depth_texture(&device, width, height);
-        let (motion_texture, motion_view) = taa::create_motion_texture(&device, width, height);
+        let beside = taa::SceneBuffers::new(&device, width, height);
 
         // The scene target and the present pass (scene_target.rs). Every
         // scene pipeline below is built for `scene_format`, never for the
@@ -1254,13 +1254,12 @@ impl Renderer {
         let present_pass = scene_target::PresentPass::new(&device, surface_format);
         let scene = scene_target::SceneTarget::new(&device, &present_pass, width, height);
         progress.mark(world_build::Step::Effects);
-        // The seven screen passes side by side (world_build.rs `EffectPasses`).
+        // The six screen passes side by side (world_build.rs `EffectPasses`).
         let world_build::EffectPasses {
             bloom: bloom_pass,
             meter: meter_pass,
             godray: godray_pass,
             sun_vis,
-            ssao: ssao_pass,
             cloud_composite: cloud_composite_pass,
             cloud_resolve: cloud_resolve_pass,
         } = world_build::EffectPasses::build(&device, scene_format);
@@ -1910,9 +1909,8 @@ impl Renderer {
             depth_texture,
             depth_view,
             view_depth: view_depth::ViewDepth::None,
-            motion_texture,
-            motion_view,
-            view_motion: None,
+            beside,
+            view_beside: None,
             taa: taa::Taa::default(),
             pipeline,
             #[cfg(feature = "native")]
@@ -1932,7 +1930,7 @@ impl Renderer {
             emission,
             room_gi,
             sun_cascades: Default::default(),
-            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), lit_air: Default::default(), mirror: Default::default(), plant_impostors,
+            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), lit_air: Default::default(), near_shade: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,
             tile_px: (0.0, 0.0),
@@ -1964,7 +1962,6 @@ impl Renderer {
             sun_vis_disc: std::cell::Cell::new(None),
             sun_disc_pad: [[0.0; 4]; 2],
             sun_air_los: [1.0; 3],
-            ssao: ssao_pass,
             cloud_composite: cloud_composite_pass,
             cloud_resolve: cloud_resolve_pass,
             cloud_composite_frame: None,
@@ -2038,7 +2035,6 @@ impl Renderer {
             cloud_ms_gain: 1.8, // overwritten each frame from gui_state; kept equal to its default (gui/mod.rs, 2026-09-25)
             cloud_int_sat: 0.0,
             cloud_discard_diag: false,
-            ssao_strength: 0.55,
             detail_distance: 1.0,
             sea_state: 0.35,
             sea_crest_m: humanity_terrain::ocean_waves::MAX_WAVE_HEIGHT_M,

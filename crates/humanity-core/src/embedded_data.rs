@@ -319,6 +319,8 @@ pub const SHIP_HOME_POD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROO
 /// (renderer/exposure.rs), 2026-12-22.
 pub const LIGHTING_BLOOM_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/bloom.ron"));
 pub const LIGHTING_EXPOSURE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/exposure.ron"));
+/// The dark close to things (renderer/near_shade.rs, 2026-12-23).
+pub const LIGHTING_NEAR_SHADE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/near_shade.ron"));
 /// What is in the air and how finely it is worked out (engine/air.rs, renderer/lit_air.rs, 2026-12-23).
 pub const AIR_KINDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/air/kinds.ron"));
 pub const AIR_LEVELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/air/levels.ron"));

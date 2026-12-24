@@ -1005,14 +1005,20 @@ fn taa_motion(c: vec3<f32>, p: vec3<f32>) -> vec2<f32> {
 struct FragOut {
     @location(0) color: vec4<f32>,
     @location(1) motion: vec4<f32>,
+    // For the near shade (near_shade.wgsl, renderer/near_shade.rs SHARE_FORMAT): how much of this pixel's light came
+    // from everywhere (the low 8 bits) and from the one lamp, or the Sun, that lights it most (the high 8);
+    // and which that is: 0 none, 1 the key light, 2 and on the lamps in their order.
+    @location(2) near: vec2<u32>,
 };
 
+var<private> g_near: vec2<u32> = vec2<u32>(0u);
 var<private> g_mark: f32 = 1.0;
 
 fn frag_out(in: VertexOutput, c: vec4<f32>, responsive: f32) -> FragOut {
     var o: FragOut;
     o.color = c;
     o.motion = vec4<f32>(taa_motion(in.motion_cur, in.motion_prev), clamp(responsive, 0.0, 1.0), g_mark);
+    o.near = g_near;
     return o;
 }
 

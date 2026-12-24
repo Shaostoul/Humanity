@@ -11,8 +11,8 @@
 //! class by class (`draw_opaque_objects`), then the same onto a caller's
 //! target (`render_scene_onto`), then the transparent list over it
 //! (`render_transparent_onto`), then the overlay slot that ignores depth
-//! (`render_overlay_onto`), then god rays and SSAO over the finished colour
-//! (`render_godrays_onto`, `render_ssao_onto`). `render_scene` and `render`
+//! (`render_overlay_onto`), then god rays over the finished colour
+//! (`render_godrays_onto`). `render_scene` and `render`
 //! are the whole-frame convenience wrappers around that sequence. Nothing
 //! here configures a device, registers a material or knows what a planet is.
 //!
@@ -142,6 +142,7 @@ impl Renderer {
             });
 
         {
+            let [motion, near] = self.motion_attachments(taa::MotionLoad::Clear);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Main Render Pass"),
                 timestamp_writes: self.pass_timer("gpu.scene"),
@@ -158,7 +159,7 @@ impl Renderer {
                         }),
                         store: wgpu::StoreOp::Store,
                     },
-                }), self.motion_attachment(taa::MotionLoad::Clear)],
+                }), motion, near],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -325,6 +326,7 @@ impl Renderer {
         self.encode_skinning(&mut encoder);
 
         {
+            let [motion, near] = self.motion_attachments(taa::MotionLoad::ClearIfFirst);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Scene Overlay Pass"),
                 timestamp_writes: self.pass_timer(gpu_id),
@@ -335,7 +337,7 @@ impl Renderer {
                         load: wgpu::LoadOp::Load, // preserve star background
                         store: wgpu::StoreOp::Store,
                     },
-                }), self.motion_attachment(taa::MotionLoad::ClearIfFirst)],
+                }), motion, near],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -425,6 +427,7 @@ impl Renderer {
         );
 
         {
+            let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Transparent Pass"),
                 timestamp_writes: self.pass_timer(gpu_id),
@@ -435,7 +438,7 @@ impl Renderer {
                         load: wgpu::LoadOp::Load, // blend over the scene
                         store: wgpu::StoreOp::Store,
                     },
-                }), self.motion_attachment(taa::MotionLoad::Load)],
+                }), motion, near],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -539,6 +542,7 @@ impl Renderer {
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Overlay Encoder") });
         {
+            let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Overlay Pass"),
                 timestamp_writes: self.pass_timer(gpu_id),
@@ -546,7 +550,7 @@ impl Renderer {
                     view, depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
-                }), self.motion_attachment(taa::MotionLoad::Load)],
+                }), motion, near],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     // CLEAR depth (reverse-Z far = 0.0) so gizmos ignore the world but still depth-sort
@@ -649,42 +653,6 @@ impl Renderer {
             // The timers, not a claimed slot: the pass has early returns and
             // claims its own slot only once it knows it will draw (a slot
             // claimed here for a pass that skipped read as a frozen 35 ms).
-            self.gpu_timers.as_deref(),
-        );
-    }
-
-    /// Screen-space ambient occlusion (v0.901): call right after
-    /// render_godrays_onto, same celestial slot (depth still holds terrain +
-    /// vegetation). Multiplies contact shade into the color target.
-    pub fn render_ssao_onto(&self, camera: &Camera, view: &wgpu::TextureView) {
-        let _cost = frame_costs::stage("cpu.ssao");
-        // Settings slider at 0 = pass off entirely (v0.907).
-        if self.ssao_strength <= 0.001 {
-            return;
-        }
-        // The SAME projection the celestial depth was rendered with; its
-        // [2][2] / [3][2] elements linearize reverse-Z depth in the shader.
-        let m = camera.celestial_projection().to_cols_array_2d();
-        // True focal length in pixels — the shader reconstructs view-space
-        // positions from it, so the small-angle px-per-radian approximation
-        // is no longer good enough (v0.1100 estimator rebuild, BUG-062).
-        let focal_px = self.config.height as f32 * 0.5
-            / (camera.fov_degrees.to_radians() * 0.5).tan().max(1.0e-4);
-        self.ssao.render(
-            &self.device,
-            &self.queue,
-            &self.depth_view,
-            view,
-            m[2][2],
-            m[3][2],
-            focal_px,
-            // Contact-AO neighborhood. 0.4 m, not the old 1.6 m: contact
-            // shading is a decimetre-scale effect; 1.6 m let every trunk
-            // shade ground far behind it (the BUG-062 aura).
-            0.4,
-            self.ssao_strength,
-            // The timers, not a claimed slot: the pass returns early at zero
-            // strength and claims its own slot only when it will draw.
             self.gpu_timers.as_deref(),
         );
     }

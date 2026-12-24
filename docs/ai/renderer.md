@@ -226,7 +226,7 @@ just merge chores (`docs/ai/orchestrator.md`, section 4).
   anything reads, no film blur). Its passes publish under `SceneView::Mirror` (`gpu.mirror_*`).
 - **The reflection camera is off-axis** (`Camera::off_axis`: when set, `view_matrix`,
   `projection_matrix` and `effective_position` are its matrices and eye). Anything that builds a
-  projection from `fov_degrees` and `aspect` itself (the star pass, god rays, SSAO) is wrong for it,
+  projection from `fov_degrees` and `aspect` itself (the star pass, god rays) is wrong for it,
   which is one reason the reflection draws the scene and see-through passes only. A new pass drawn
   into a reflection reads the camera's matrices, never its angles.
 - **The player's twin for the glass**: `Skinning::mirror_twins` (`skin_mirror_twin`) is drawn by

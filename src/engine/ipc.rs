@@ -2240,6 +2240,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: surface_finishes -> {t}");
     }
+    // {"near_shade":"off"}: a level's id pins it, "auto" is Settings (renderer/near_shade.rs).
+    if let Some(t) = grab("near_shade") {
+        gpu!(state).renderer.near_shade.pin = (t != "auto").then(|| t.clone());
+        log::info!("Showcase: near_shade -> {t}");
+    }
     // {"marks":"off"}: no marks on surfaces, a level's id pins it, "auto" is Settings (engine/marks.rs).
     if let Some(t) = grab("marks") {
         state.marks.pin = (t != "auto").then(|| t.clone());
@@ -3105,12 +3110,12 @@ pub(crate) fn capture_hires_screenshot(
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ViewPasses {
     /// Every pass the live frame draws, in the live order: sky, planet and
-    /// clouds, celestial lines, god rays, SSAO, scene, transparent, overlay,
-    /// ring lines. The hi-res screenshot: what the player sees, at any size.
+    /// clouds, celestial lines, god rays, scene, near shade, transparent, the air,
+    /// overlay, ring lines. The hi-res screenshot: what the player sees, at any size.
     Everything,
     /// The sky and the scene objects only: stars, then the opaque,
     /// transparent and overlay lists and the ring lines. No planet/cloud
-    /// pass, no celestial lines, no god rays, no SSAO. This is what a CAMERA
+    /// pass, no celestial lines, no god rays, no near shade. This is what a CAMERA
     /// SCREEN renders (in-world screens, rung 3), for two reasons that are
     /// both about the cloud pass, not the camera: (1) the cloud renderer
     /// keeps per-frame temporal history (screen-space reprojection, a
@@ -3444,11 +3449,18 @@ pub(crate) fn render_view_onto_kept(
         // screenshots show exactly what the player sees.
         let godray = godray_scale(state);
         gpu!(state).renderer.render_godrays_onto(camera, sun_dir_f, target, godray);
-        gpu!(state).renderer.render_ssao_onto(camera, target);
+        gpu!(state).renderer.read_ground_distance(camera, state.gui_state.world.surface_altitude_m.is_some_and(|m| m < 2_000.0));
     }
     if !sky_only {
         gpu!(state).renderer.render_scene_onto(camera, lists.opaque, target, who);
+        if passes == ViewPasses::Everything {
+            gpu!(state).renderer.view_distance_scene(camera);
+            gpu!(state).renderer.render_near_shade_onto(camera, target);
+        }
         gpu!(state).renderer.render_transparent_onto(camera, lists.transparent, target, who);
+        if passes == ViewPasses::Everything {
+            gpu!(state).renderer.render_lit_air_onto(camera, target);
+        }
         // Same `who` for the overlay and the ring lines: a camera screen's draws
         // publish under `gpu.screen_overlay` / `gpu.screen_lines`, not the live
         // frame's ids (the 2026-09-18 review found them summed into the Main ones).

@@ -398,7 +398,7 @@ impl Renderer {
     pub(super) fn encode_meter(&self, encoder: &mut wgpu::CommandEncoder, scene: &SceneTarget, eye: &Eye) -> bool {
         // While the Moon leads, what is held back is what the Sun lights: the Moon itself.
         let sun = if self.leading_moon().is_some() { super::key_lights::CELESTIAL_SUN_I } else { self.cloud_ref_sun().2 };
-        self.eyes.meter.encode(&self.device, &self.queue, encoder, scene.view(), &self.motion_view, scene.size(), eye, &self.eyes.look, sun, (self.present.glare_buffer(), self.present.sun_vis_view()), (&self.sky_view.target_view, &self.room_gi.atlas_view, self.room_gi.eye_texel()), self.compute_pass_timer("gpu.exposure"))
+        self.eyes.meter.encode(&self.device, &self.queue, encoder, scene.view(), &self.beside.motion_view, scene.size(), eye, &self.eyes.look, sun, (self.present.glare_buffer(), self.present.sun_vis_view()), (&self.sky_view.target_view, &self.room_gi.atlas_view, self.room_gi.eye_texel()), self.compute_pass_timer("gpu.exposure"))
     }
 
     /// Count the window's light. Call when the world is drawn and before the marks, the lines and the

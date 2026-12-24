@@ -896,6 +896,7 @@ impl Renderer {
         }
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("plant_impostor_encoder") });
         {
+            let [motion, near] = self.motion_attachments(super::taa::MotionLoad::Load);
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("plant_impostor_pass"),
                 timestamp_writes: self.pass_timer("gpu.impostors"),
@@ -906,7 +907,7 @@ impl Renderer {
                         resolve_target: None,
                         ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
                     }),
-                    self.motion_attachment(super::taa::MotionLoad::Load),
+                    motion, near,
                 ],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
@@ -1240,7 +1241,7 @@ mod tests {
                 view_formats: &[],
             })
         };
-        let (colour, motion, depth) = (target(scene_format), target(crate::renderer::taa::MOTION_FORMAT), target(wgpu::TextureFormat::Depth32Float));
+        let (colour, motion, near, depth) = (target(scene_format), target(crate::renderer::taa::MOTION_FORMAT), target(crate::renderer::near_shade::SHARE_FORMAT), target(wgpu::TextureFormat::Depth32Float));
         // The picture seen from `dir` (plant frame), 100 m off, the frame's radius `share` of half the
         // image; each pixel's (box drawn, its distance along the view) and the same by ray cast.
         type Seen = Option<(usize, f32)>;
@@ -1265,7 +1266,7 @@ mod tests {
                 layout: &camera_bgl,
                 entries: &[wgpu::BindGroupEntry { binding: 0, resource: cam.as_entire_binding() }],
             });
-            let views = [&colour, &motion, &depth].map(|t| t.create_view(&Default::default()));
+            let views = [&colour, &motion, &depth, &near].map(|t| t.create_view(&Default::default()));
             let clear = |view| {
                 Some(wgpu::RenderPassColorAttachment {
                     view,
@@ -1278,7 +1279,7 @@ mod tests {
             {
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("plant impostor test"),
-                    color_attachments: &[clear(&views[0]), clear(&views[1])],
+                    color_attachments: &[clear(&views[0]), clear(&views[1]), clear(&views[3])],
                     depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                         view: &views[2],
                         // Reverse-Z, as the scene's: nothing is 0.

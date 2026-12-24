@@ -14,7 +14,7 @@ units (lamps in lumens, the Sun in lux), eyes that adapt, and a glow round brigh
 **Code:** `assets/shaders/pbr/80-fragment-shared.wgsl` (`frag_tail`, the shared lighting ending),
 `50-brdf.wgsl` (`evaluate_light`), `90-fragment-main.wgsl` (`sky_ambient`), `85-room-gi.wgsl`;
 `src/renderer/key_lights.rs`, `sky_ambient.rs`, `light.rs`, `light_tiles.rs`, `lamp_slabs.rs`, `local_shadows.rs`,
-`room_gi.rs`, `ssao.rs`, `exposure.rs`, `exposure_curve.rs`, `eye_white.rs`, `bloom.rs`; `src/engine/frame_sky_light.rs`, `home_meshes.rs` (`home_lights`),
+`room_gi.rs`, `near_shade.rs`, `view_distance.rs`, `exposure.rs`, `exposure_curve.rs`, `eye_white.rs`, `bloom.rs`; `src/engine/frame_sky_light.rs`, `home_meshes.rs` (`home_lights`),
 `frame_world_passes.rs` (the light list). **Data:** `data/lighting/light_types.ron`, `data/lighting/exposure.ron`, `data/lighting/bloom.ron`,
 `data/gui/shadow_levels.json`, `data/gui/bounced_light_detail.json`, `data/gui/graphics_settings.ron`.
 **Related:** [atmosphere-and-sky.md](atmosphere-and-sky.md), [room-gi.md](room-gi.md),
@@ -39,7 +39,7 @@ can be traced to one term.
 | The sky | hemispheric irradiance | the sky-view table (sky stage) | `sky_ambient` (`90-fragment-main.wgsl:70`) |
 | Room lights | point, spot, line | `home_meshes.rs`, `frame_world_passes.rs` | the light loop in `frag_tail` |
 | Bounced light indoors | per-room probes and room colours | `room_gi.rs` | `room_gi_irradiance` (`85-room-gi.wgsl:297`), `room_gi_ambient` |
-| Occlusion | material cavity and ground AO; screen-space | the material; `ssao.rs` | the `ao` factor multiplies only the indirect term; SSAO multiplies the colour target after the celestial pass |
+| Occlusion | material cavity and ground AO; screen-space | the material; `near_shade.rs` | the `ao` factor multiplies only the indirect term; the near shade dims each pixel's light from everywhere, and its strongest lamp's, by their own shares ([near-shade.md](near-shade.md)) |
 
 **One unit.** Every light value is a real one, divided by 51,200 (`LUX_PER_UNIT`, `exposure_curve.rs`): 1 unit
 is 51,200 lux of light falling on a surface, or 51,200 nits seen. The Sun above the air is 2.5 units, 128,000
@@ -174,9 +174,9 @@ terminator gate (v0.1052, so the night side of a planet takes no sun); the shado
 through frosted film; the room lights; the indirect term (sky or floor, plus room GI
 indoors, times the material's `ao`, which occludes the hemisphere and nothing else, v0.1104);
 emission; screens (type 24) replace the result; aerial haze (`aerial_apply`) and the underwater fog.
-The result is light: the tone curve is the present pass's (section 2.8). Screen-space ambient occlusion (`ssao.rs`, v0.901, rebuilt v0.1100 for BUG-062) is
-a separate full-screen pass after the light shafts that darkens creases and tree bases in the
-celestial pass's colour (terrain and vegetation). Setting: "Ambient occlusion".
+The result is light: the tone curve is the present pass's (section 2.8). What stands close by keeps off its share after that, on the picture of everything that is
+not see-through, ground and home alike: the near shade ([near-shade.md](near-shade.md), 2026-12-23; it took the place of
+the ambient occlusion of v0.901, which only terrain had). Setting: "Near shade".
 
 ### 2.8 Exposure, eyes that adapt, the glow, and the tone curve
 
@@ -256,7 +256,7 @@ Showcase `{"eye_white":"0"}` and `"1"` compare in one running game.
   levels, their sizes and their words; read at start.
 - Graphics settings in "Light and sky" (`data/gui/graphics_settings.ron:124` onward): Sun shadows,
   Room light shadows, Many lights at once, Bounced light detail, Shadow strength, Aerial haze
-  strength, Light shafts, Sun glare, Ambient occlusion; and in "Image": Brightness, Eyes get used to the light
+  strength, Light shafts, Sun glare, Near shade; and in "Image": Brightness, Eyes get used to the light
   gradually, Eyes get used to a light's colour, Glow around bright lights. Each row names what it costs.
 
 ## 4. Interfaces
