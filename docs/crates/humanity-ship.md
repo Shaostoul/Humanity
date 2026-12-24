@@ -26,11 +26,11 @@ shared ship's rules are the same on both sides.
   - `feature = "native"`: `crates/humanity-ship/src/finds.rs`
   - `any(test, feature = "test-support")`: `crates/humanity-ship/src/test_homes.rs`
   - `all(test, feature = "native")`: `crates/humanity-ship/src/web_plan_tests.rs`
-- **Size:** 64,646 lines in 111 files, 9,497 of them in 30 test files.
+- **Size:** 64,654 lines in 111 files, 9,497 of them in 30 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-ship/src/levels.rs` 200 of 200.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 10, `test-support` 7.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 132.
-- **May be used by** (the plan): systems, relay, gui, engine, base, app. **Used today by:** engine 517, gui 220, systems 64, relay 54.
+- **May be used by** (the plan): systems, relay, gui, engine, base, app. **Used today by:** engine 519, gui 220, systems 64, relay 54.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 674 tests, and this runs exactly them, checked against every test's name:
 
@@ -42,7 +42,7 @@ just test-lib --crate humanity-ship
 
 | Item | References | From |
 |---|---:|---|
-| `ship_structure::ShipStructure` | 38 | engine 25, gui 6, systems 4, relay 3 |
+| `ship_structure::ShipStructure` | 39 | engine 26, gui 6, systems 4, relay 3 |
 | `machines::MachineHome` | 26 | engine 18, gui 4, systems 3, relay 1 |
 | `room_types::RoomBounds` | 23 | gui 13, engine 8, systems 2 |
 | `ship_structure` | 16 | engine 14, gui 1, relay 1 |
@@ -58,7 +58,7 @@ just test-lib --crate humanity-ship
 | `ship_space::Aabb` | 10 | engine 8, relay 1, systems 1 |
 | `machines::MachineInstance` | 9 | engine 7, gui 2 |
 
-And 303 more items, 626 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
+And 304 more items, 627 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
 <!-- end generated -->
 
 ## Rules

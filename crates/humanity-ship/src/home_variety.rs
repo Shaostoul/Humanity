@@ -709,6 +709,9 @@ mod tests {
     /// frames, and there brick still shows as brick while charcoal does not. So of every paint a recipe
     /// deals to a painted wall or fence, as much light comes back as of the brick; and charcoal stays
     /// among the paints a person picks from.
+    ///
+    /// Seen red 2026-12-23 with the paints as they were dealt before: "darker than brick (11.9%) in
+    /// ["barn_red on the walls painted_boards: 6.2%", "charcoal on the walls painted_boards: 4.5%", ...".
     #[test]
     fn no_neighbours_wall_or_fence_reads_as_black_in_the_shade() {
         let f = Finishes::load(&data()).expect("data/homes/finishes.ron");
