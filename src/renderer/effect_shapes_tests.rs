@@ -146,7 +146,7 @@ fn the_shader_and_the_app_agree_on_a_surface() {
     let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/effect_surface.wgsl"));
     let body = shader.split("struct In {").nth(1).unwrap().split("};").next().unwrap();
     let names: Vec<&str> = body.lines().filter_map(|l| l.split(')').nth(1)?.trim().split(':').next()).collect();
-    assert_eq!(names, ["unit", "normal", "row0", "row1", "row2", "color", "edge", "look", "uneven", "form", "hit0", "hit1", "hit2", "hit3"]);
+    assert_eq!(names, ["unit", "normal", "row0", "row1", "row2", "color", "edge", "look", "uneven", "form", "hit0", "hit1", "hit2", "hit3", "more"]);
     assert_eq!(INSTANCE_BYTES as usize, (names.len() - 2) * 16);
     assert_eq!(std::mem::offset_of!(Instance, uneven), 6 * 16);
     assert_eq!(std::mem::offset_of!(Instance, hits), 8 * 16);
