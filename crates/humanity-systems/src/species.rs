@@ -297,6 +297,13 @@ impl Shape {
         self.leg + self.high * 0.5
     }
 
+    /// How high a step it takes, in body sizes: as high as its hips, half way up its body, and twice that with more than two pairs of
+    /// legs. Cockroaches climb that by their legs alone, and up to four times it at a run (Gart and Li 2018, arXiv:1911.02527); that
+    /// it holds for anything bigger is judged.
+    pub fn step(&self) -> f32 {
+        self.middle() * if self.pairs > 2 { 2.0 } else { 1.0 }
+    }
+
     /// The boxes it is drawn with, each standing on where it is said to be, and how big it is: the body, the head at
     /// its front (+z), and the legs.
     pub fn boxes(&self) -> Vec<(Vec3, Vec3)> {

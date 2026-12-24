@@ -33,6 +33,8 @@ fn what_a_kind_can_dread_is_there() {
 /// A PERSON WORKS EACH OF THEM ABOARD: standing at a switch and looking at it they are offered that one and not its
 /// neighbour nor the gun's cabinet beside it; pressed, it has the ship's power, and it is seen and heard: the floodlight gives
 /// its light over the yard, the water comes out of the spray and stops with it, and each has its sound.
+///
+/// RED 2026-12-23 with offered at every attack.
 #[test]
 fn a_person_works_each_of_them_aboard() {
     use crate::engine::sim_verbs::Session;

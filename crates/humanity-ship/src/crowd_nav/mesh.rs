@@ -100,6 +100,22 @@ impl FloorRect {
     pub fn contains(&self, x: f32, z: f32) -> bool {
         x >= self.min.0 && x <= self.max.0 && z >= self.min.1 && z <= self.max.1
     }
+
+    /// What is left of it round `hole`: up to four of them, one along each side of the hole.
+    pub fn without(&self, hole: &FloorRect) -> Vec<FloorRect> {
+        let (x0, x1) = (hole.min.0.max(self.min.0), hole.max.0.min(self.max.0));
+        let (z0, z1) = (hole.min.1.max(self.min.1), hole.max.1.min(self.max.1));
+        if x0 >= x1 || z0 >= z1 {
+            return vec![*self];
+        }
+        let round = [
+            FloorRect { min: self.min, max: (x0, self.max.1) },
+            FloorRect { min: (x1, self.min.1), max: self.max },
+            FloorRect { min: (x0, self.min.1), max: (x1, z0) },
+            FloorRect { min: (x0, z1), max: (x1, self.max.1) },
+        ];
+        round.into_iter().filter(|r| r.max.0 > r.min.0 && r.max.1 > r.min.1).collect()
+    }
 }
 
 /// What a navigation mesh is built from: the region (world x, z), the storey (the height of the

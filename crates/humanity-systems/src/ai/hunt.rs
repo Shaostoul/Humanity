@@ -11,15 +11,19 @@
 //! floors of each storey a creature stands on. Where there is no ground given (a planet's open land,
 //! a test), a creature goes straight, as before.
 //!
-//! One storey: a creature does not climb stairs yet (crowd navigation's rung 3). One after somebody
-//! upstairs walks to the place under them and waits.
+//! One mesh is one storey. One after somebody on another goes there by the stairs and the ramps (`storeys.rs`); where there is
+//! no way, it walks to the place under them and waits.
 
 use std::collections::{BTreeMap, HashMap};
 
 use glam::{Vec2, Vec3};
 use humanity_core::det_math;
-use humanity_ship::crowd_nav::{crowd, Agent, CrowdParams, FloorRect, Footprint, NavCache, NavInput};
-use humanity_ship::wall_collision::{resolve, sight_blocked, WallSegment, EYE_HEIGHT_M};
+use humanity_ship::crowd_nav::path::find_path;
+use humanity_ship::crowd_nav::{crowd, Agent, Climb, CrowdParams, FloorRect, Footprint, NavCache, NavInput, NavMesh};
+use humanity_ship::sight::SlabBox;
+use humanity_ship::wall_collision::{resolve, sight_blocked, SegmentKind, WallSegment, EYE_HEIGHT_M};
+
+use super::storeys::{Climbing, Place};
 
 /// How far round the creatures, where they were sent and somebody near one the walls are gathered,
 /// metres: past how far a creature notices somebody (30 m) and the room its path mesh keeps round the
@@ -45,9 +49,13 @@ pub struct CreatureGround {
     pub walls: Vec<WallSegment>,
     /// The furniture near them.
     pub furniture: Vec<Footprint>,
-    /// The floors of each storey a creature stands on, by the height of that floor. A height with
-    /// no floors listed is open ground: everywhere is floor.
+    /// The floors of each storey a creature stands on, and of those the stairs near them lead to, by the height of that floor. A
+    /// height with no floors listed is open ground: everywhere is floor.
     pub floors: Vec<(f32, Vec<FloorRect>)>,
+    /// The stairs and ramps near them.
+    pub climbs: Vec<Climb>,
+    /// The slabs between storeys near them, which nobody sees or bites through.
+    pub slabs: Vec<SlabBox>,
     /// How they walk together (data/crowd/creatures.ron).
     pub params: CrowdParams,
     /// How fast the player can run now, m/s: no creature is faster (alien-invasions.md section 6,
@@ -63,11 +71,26 @@ impl CreatureGround {
         self.floors.iter().find(|(y, _)| (y - feet_y).abs() <= SAME_STOREY_M).map_or(&[], |(_, f)| f.as_slice())
     }
 
-    /// True when a wall, a shut door or a built piece stands between `a` and `b` (feet positions):
+    /// Where feet at `p` stand: on a storey's floor, on a flight of stairs, or on the floor under them when they are over it
+    /// (on a table, or in a jump). None over no floor there is.
+    pub(super) fn place_of(&self, p: Vec3) -> Option<Place> {
+        let floor = |over: f32| {
+            let here = self.floors.iter().filter(|(y, f)| (-SAME_STOREY_M..=over).contains(&(p.y - y)) && f.iter().any(|r| r.contains(p.x, p.z)));
+            here.map(|(y, _)| *y).max_by(f32::total_cmp).map(Place::Floor)
+        };
+        floor(SAME_STOREY_M).or_else(|| self.climbs.iter().find_map(|k| Some(Place::Climb(*k, k.place_of(p)?)))).or_else(|| floor(OVER_A_FLOOR_M))
+    }
+
+    /// True when a wall, a shut door, a built piece or the floor of a storey is between `a` and `b` (feet positions):
     /// what cannot be walked through cannot be bitten through.
     pub fn between(&self, a: Vec3, b: Vec3) -> bool {
-        let eye = a.y + EYE_HEIGHT_M;
-        let near: Vec<[f32; 4]> = self.walls.iter().filter(|w| w.stops_body(eye)).map(|w| [w.a.0, w.a.1, w.b.0, w.b.1]).collect();
+        let middle = Vec3::Y * MIDDLE_M;
+        if self.slabs.iter().any(|s| s.blocks(a + middle, b + middle)) {
+            return true;
+        }
+        // A stair's own steps are under the higher of the two, or that one would not be up there.
+        let eye = |w: &WallSegment| EYE_HEIGHT_M + if w.kind == SegmentKind::Step { a.y.max(b.y) } else { a.y };
+        let near: Vec<[f32; 4]> = self.walls.iter().filter(|w| w.stops_body(eye(w))).map(|w| [w.a.0, w.a.1, w.b.0, w.b.1]).collect();
         sight_blocked((a.x, a.z), (b.x, b.z), &near)
     }
 
@@ -81,12 +104,25 @@ impl CreatureGround {
             .filter(|f| f.stops_body(from.y) && f.distance(to.x, to.z) < radius + 1.0)
             .flat_map(|f| f.walls())
             .collect();
-        resolve(from + up, to + up, radius, &self.walls, &furniture) - up
+        let to = resolve(from + up, to + up, radius, &self.walls, &furniture) - up;
+        // It does not walk off an edge.
+        let floors = self.floors_at(from.y);
+        let on = |p: Vec3| floors.iter().any(|f| f.contains(p.x, p.z));
+        if on(from) && !on(to) {
+            return from;
+        }
+        to
     }
 }
 
 /// How near two heights are to be one storey, metres.
-const SAME_STOREY_M: f32 = 0.3;
+pub(super) const SAME_STOREY_M: f32 = 0.3;
+/// How high over a floor somebody can be who is on no other: on a table, or in a jump, metres.
+const OVER_A_FLOOR_M: f32 = 2.0;
+/// Between two bodies is between their middles, this high over their feet, metres.
+const MIDDLE_M: f32 = 1.0;
+/// A storey's mesh that nobody walks on is kept this long, seconds: the one upstairs, for whoever is on the way there.
+const MESH_KEPT_S: f32 = 5.0;
 /// The mesh reaches this far past the hunters and their target, so a way round is inside it.
 const REGION_ROOM_M: f32 = 8.0;
 /// A kept region still serves while the hunters and their target are this far inside its edge.
@@ -127,6 +163,10 @@ pub(super) struct Chase {
     /// How fast it gathers speed or loses it, m/s a second, and how fast it turns, radians a second.
     pub gathers: f32,
     pub turns: f32,
+    /// How high a step its legs take, metres.
+    pub step_m: f32,
+    /// True on the way to a flight of stairs, which it does not stop before.
+    pub passes: bool,
 }
 
 /// Where a chasing creature got to: its feet, how it moves and which way it faces (about +Y).
@@ -155,42 +195,119 @@ struct Hunter {
 struct Pack {
     nav: NavCache,
     region: Option<(Vec2, Vec2)>,
+    /// How long nobody has walked on it or looked for a way over it, seconds.
+    idle_s: f32,
+}
+
+impl Pack {
+    /// The mesh of the storey at `feet_y`, for a body `radius` wide, made or made again when it does not reach all of `round` (their
+    /// low corner and their high one). `grows`: it still reaches what it reached before.
+    fn cover(&mut self, ground: &CreatureGround, feet_y: f32, radius: f32, round: (Vec2, Vec2), grows: bool) -> Option<&NavMesh> {
+        let reuse = humanity_core::reuse::enabled();
+        // One storey is one storey, whoever says how high it is.
+        let feet_y = (feet_y * 100.0).round() / 100.0;
+        // The region holds while everyone is well inside it, so the mesh is not built every frame.
+        let had = self.region.filter(|_| reuse);
+        let holds = |r: &(Vec2, Vec2)| r.0.cmple(round.0 - REGION_KEEP_M).all() && r.1.cmpge(round.1 + REGION_KEEP_M).all();
+        let region = match had.filter(holds) {
+            Some(r) => r,
+            None => {
+                let (lo, hi) = (((round.0 - REGION_ROOM_M) / REGION_SNAP_M).floor() * REGION_SNAP_M, ((round.1 + REGION_ROOM_M) / REGION_SNAP_M).ceil() * REGION_SNAP_M);
+                had.filter(|_| grows).map_or((lo, hi), |r| (r.0.min(lo), r.1.max(hi)))
+            }
+        };
+        (self.region, self.idle_s) = (Some(region), 0.0);
+        let input = NavInput {
+            min: (region.0.x, region.0.y),
+            max: (region.1.x, region.1.y),
+            feet_y,
+            walls: &ground.walls,
+            footprints: &ground.furniture,
+            floor: ground.floors_at(feet_y),
+            radius,
+        };
+        if self.nav.ensure(&input, reuse) {
+            log::info!("Creatures: path mesh {} built at {feet_y:.1} m ({:.1} ms, {:.0} x {:.0} m)", self.nav.builds, self.nav.last_build_ms, region.1.x - region.0.x, region.1.y - region.0.y);
+        }
+        self.nav.mesh()
+    }
 }
 
 /// (the storey's height in decimetres, the body's radius in decimetres, the target).
 type PackKey = (i32, i32, u64);
 
+/// The meshes of every hunt under way.
+#[derive(Debug, Default)]
+pub(super) struct Packs(BTreeMap<PackKey, Pack>);
+
+fn key(y: f32, c: &Chase) -> PackKey {
+    ((y * 10.0).round() as i32, (c.radius * 10.0).round() as i32, c.target_id)
+}
+
+impl Packs {
+    /// How far it is for `c` to walk from `a` to `b` over the storey at `y`, metres; None where there is no way. `near`: as near to `b`
+    /// as it can stand will do, and what is left counts three times.
+    pub(super) fn walk(&mut self, ground: &CreatureGround, c: &Chase, y: f32, a: Vec3, b: Vec3, near: bool) -> Option<f32> {
+        let (a, b) = (Vec2::new(a.x, a.z), Vec2::new(b.x, b.z));
+        let mesh = self.0.entry(key(y, c)).or_default().cover(ground, y, c.radius, (a.min(b), a.max(b)), true)?;
+        let from = mesh.nearest_walkable(a, PUT_BACK_M)?;
+        let to = mesh.nearest_walkable_in(b, if near { WAIT_NEAR_M } else { PUT_BACK_M }, mesh.component(mesh.poly_at(from)?))?;
+        let line = find_path(mesh, from, to)?;
+        Some(line.windows(2).map(|w| w[0].distance(w[1])).sum::<f32>() + if near { 3.0 * to.distance(b) } else { 0.0 })
+    }
+}
+
 /// Every hunt under way.
 #[derive(Debug, Default)]
 pub(super) struct Hunts {
     hunters: HashMap<u64, Hunter>,
-    packs: BTreeMap<PackKey, Pack>,
+    packs: Packs,
+    climbing: Climbing,
 }
 
 impl Hunts {
-    /// Step every chase that has a mesh to walk on; a chase left out of the answer walks straight.
-    pub(super) fn step(&mut self, ground: &CreatureGround, chases: &[Chase], dt: f32) -> HashMap<u64, Step> {
-        let mut by_pack: BTreeMap<PackKey, Vec<Chase>> = BTreeMap::new();
-        for c in chases {
-            let key = ((c.from.y * 10.0).round() as i32, (c.radius * 10.0).round() as i32, c.target_id);
-            if by_pack.len() < MAX_HUNTS || by_pack.contains_key(&key) {
-                by_pack.entry(key).or_default().push(*c);
-            }
-        }
-        self.packs.retain(|k, _| by_pack.contains_key(k));
+    /// Step every chase that has a mesh to walk on, and everybody on the stairs; a chase left out of the answer walks straight. `at`
+    /// says where each one that lives is.
+    pub(super) fn step(&mut self, ground: &CreatureGround, chases: &[Chase], at: impl Fn(u64) -> Option<Vec3>, dt: f32) -> HashMap<u64, Step> {
+        self.packs.0.values_mut().for_each(|p| p.idle_s += dt);
+        self.packs.0.retain(|_, p| p.idle_s <= MESH_KEPT_S);
         self.hunters.retain(|id, _| chases.iter().any(|c| c.id == *id));
+        self.climbing.forget(at);
+
+        let mut by_pack: BTreeMap<PackKey, Vec<Chase>> = BTreeMap::new();
+        let mut legs: Vec<(Chase, (Climb, bool))> = Vec::new();
+        for c in chases {
+            if self.climbing.is_on(c.id) || self.climbing.found_on_one(ground, c) {
+                continue;
+            }
+            let key = key(c.from.y, c);
+            if by_pack.len() >= MAX_HUNTS && !by_pack.contains_key(&key) {
+                continue;
+            }
+            // Whoever it is after is on another storey: it goes to the stairs first.
+            let leg = self.climbing.leg(&mut self.packs, ground, c, dt);
+            let c = leg.map_or(*c, |(climb, up)| Chase { target: climb.end(!up, c.radius), passes: true, ..*c });
+            legs.extend(leg.map(|l| (c, l)));
+            by_pack.entry(key).or_default().push(c);
+        }
 
         let mut out = HashMap::new();
+        self.climbing.step(ground, chases, dt, &mut out);
         for (key, pack_chases) in &by_pack {
-            let pack = self.packs.entry(*key).or_default();
+            let pack = self.packs.0.entry(*key).or_default();
             step_pack(pack, &mut self.hunters, ground, pack_chases, dt, &mut out);
+        }
+        for (c, leg) in &legs {
+            if let Some(s) = out.get(&c.id) {
+                self.climbing.board(ground, c, s.at, *leg);
+            }
         }
         out
     }
 }
 
-/// The box round the hunters and their target, grown by `room` each way.
-fn needed(chases: &[Chase], room: f32) -> (Vec2, Vec2) {
+/// The box round the hunters and where they go.
+fn round(chases: &[Chase]) -> (Vec2, Vec2) {
     let (mut lo, mut hi) = (Vec2::splat(f32::MAX), Vec2::splat(f32::MIN));
     for c in chases {
         for p in [c.from, c.target] {
@@ -198,17 +315,17 @@ fn needed(chases: &[Chase], room: f32) -> (Vec2, Vec2) {
             hi = hi.max(Vec2::new(p.x, p.z));
         }
     }
-    (lo - room, hi + room)
+    (lo, hi)
 }
 
 /// How fast it goes now: its own speed, until it has to brake to stop within reach of its target
-/// instead of running on through it. A target on its way somewhere (`going`, m/s) is matched, so
+/// instead of running on through it (or up the stairs it goes to). A target on its way somewhere (`going`, m/s) is matched, so
 /// one walking away is still caught; one behind a wall is not braked for, the way there is longer.
 fn pace(ground: &CreatureGround, c: &Chase, going: Vec2) -> f32 {
     let to = Vec2::new(c.target.x - c.from.x, c.target.z - c.from.z);
     let left = (to.length() - c.reach * STAND_AT).max(0.0);
     let can = going.dot(to.normalize_or_zero()) + (2.0 * c.gathers * BRAKE_SHARE * left).sqrt();
-    if can >= c.speed || ground.between(c.from, c.target) {
+    if c.passes || can >= c.speed || ground.between(c.from, c.target) {
         c.speed
     } else {
         can.max(0.0)
@@ -216,37 +333,8 @@ fn pace(ground: &CreatureGround, c: &Chase, going: Vec2) -> f32 {
 }
 
 fn step_pack(pack: &mut Pack, hunters: &mut HashMap<u64, Hunter>, ground: &CreatureGround, chases: &[Chase], dt: f32, out: &mut HashMap<u64, Step>) {
-    let reuse = humanity_core::reuse::enabled();
-    // The region holds while everyone is well inside it, so the mesh is not built every frame.
-    let (tight_lo, tight_hi) = needed(chases, REGION_KEEP_M);
-    let holds = |r: &(Vec2, Vec2)| r.0.cmple(tight_lo).all() && r.1.cmpge(tight_hi).all();
-    let region = match pack.region.filter(|r| reuse && holds(r)) {
-        Some(r) => r,
-        None => {
-            let (lo, hi) = needed(chases, REGION_ROOM_M);
-            ((lo / REGION_SNAP_M).floor() * REGION_SNAP_M, (hi / REGION_SNAP_M).ceil() * REGION_SNAP_M)
-        }
-    };
-    pack.region = Some(region);
-    let (feet_y, radius) = (chases[0].from.y, chases[0].radius);
-    let input = NavInput {
-        min: (region.0.x, region.0.y),
-        max: (region.1.x, region.1.y),
-        feet_y,
-        walls: &ground.walls,
-        footprints: &ground.furniture,
-        floor: ground.floors_at(feet_y),
-        radius,
-    };
-    if pack.nav.ensure(&input, reuse) {
-        log::info!(
-            "Creatures: path mesh {} built for {} hunting ({:.1} ms, {:.0} x {:.0} m)",
-            pack.nav.builds,
-            chases.len(),
-            pack.nav.last_build_ms,
-            region.1.x - region.0.x,
-            region.1.y - region.0.y
-        );
+    if pack.cover(ground, chases[0].from.y, chases[0].radius, round(chases), false).is_none() {
+        return;
     }
     let build = pack.nav.builds;
     let Some(mesh) = pack.nav.mesh() else { return };
@@ -255,8 +343,8 @@ fn step_pack(pack: &mut Pack, hunters: &mut HashMap<u64, Hunter>, ground: &Creat
     let least = |of: fn(&Chase) -> f32| chases.iter().map(of).fold(f32::INFINITY, f32::min);
     let params = CrowdParams { wander: false, accel: least(|c| c.gathers), turn_rate: least(|c| c.turns), ..ground.params };
     let (mut ids, mut agents) = (Vec::new(), Vec::new());
-    // The nearest place to the target on each connected piece of floor, found once a tick.
-    let mut spots: HashMap<u32, Option<Vec2>> = HashMap::new();
+    // The nearest place to where each goes on each connected piece of floor, found once a tick.
+    let mut spots: HashMap<(u32, [u32; 2]), Option<Vec2>> = HashMap::new();
     for c in chases {
         let here = Vec2::new(c.from.x, c.from.z);
         let Some(on) = mesh.nearest_walkable(here, PUT_BACK_M) else { continue };
@@ -277,7 +365,7 @@ fn step_pack(pack: &mut Pack, hunters: &mut HashMap<u64, Hunter>, ground: &Creat
         h.agent.radius = c.radius;
         h.agent.facing = c.facing;
         if h.build != build || h.aimed_at.distance(target) > RE_AIM_M {
-            h.spot = *spots.entry(piece).or_insert_with(|| mesh.nearest_walkable_in(target, WAIT_NEAR_M, piece));
+            h.spot = *spots.entry((piece, target.to_array().map(f32::to_bits))).or_insert_with(|| mesh.nearest_walkable_in(target, WAIT_NEAR_M, piece));
             h.aimed_at = target;
             h.build = build;
             h.agent.goal = None;

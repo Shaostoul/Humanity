@@ -107,6 +107,7 @@ fn lamps(s: &Scene) -> Vec<f32> {
 /// is out it can do nothing more; whoever did it is paid and has learnt something, and nobody and nothing is hurt.
 ///
 /// RED 2026-12-23 with it goes on unplugged.
+/// Red again 2026-12-23 with no wait while it starts.
 #[test]
 fn it_ends_without_a_blow_once_the_cabinet_is_clean() {
     for (mode, steps) in [(Fighting::Forgiving, 1), (Fighting::Realistic, 3)] {

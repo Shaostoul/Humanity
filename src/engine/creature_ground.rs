@@ -5,7 +5,7 @@
 //! It is what the player's own walk meets (`frame_collide_drive.rs`), so a creature and the player
 //! are stopped by the same things: the ship's walls, the doors shut at this moment, the lifts'
 //! landing doors and the ladder gates, the built pieces and the furniture; and the floors of each
-//! storey a creature stands on. An automatic door opens for people and for the home's animals, never
+//! storey a creature stands on, or that the stairs near them lead to. An automatic door opens for people and for the home's animals, never
 //! for a hostile creature (`doors::animals_a_door_opens_for`), so to an attacker a shut door is a
 //! wall until somebody opens it.
 //!
@@ -17,7 +17,8 @@
 use crate::engine::state::EngineState;
 use glam::Vec3;
 use humanity_core::ecs::components::{AIBehavior, Transform};
-use humanity_ship::crowd_nav::{floor::floor_rects, CrowdParams};
+use humanity_ship::crowd_nav::{floor::floor_rects_near, ship_climbs, Climb, CrowdParams};
+use humanity_ship::sight::ship_slabs;
 use humanity_ship::wall_collision::{WallSegment, EYE_HEIGHT_M};
 use humanity_systems::ai::{near, CreatureGround, NEAR_M, PLAYER_FEET_KEY};
 
@@ -66,14 +67,19 @@ pub(crate) fn refresh(state: &mut EngineState) {
     let mut walls: Vec<WallSegment> = state.wall_colliders.iter().chain(&state.shut_doors).filter(|w| near(w)).copied().collect();
     walls.extend(crate::engine::footing::shut_gates(ship, &state.elevator_state, false).into_iter().filter(|w| near(w)));
 
-    // Each storey a creature stands on, or something grows on: its floors, and the built pieces a body there meets.
+    // Each storey a creature stands on, something grows on, or the stairs near them lead to: its floors, and the built
+    // pieces a body there meets.
+    let zone_near = |z: &humanity_ship::ship_structure::ShipZone| all_near((z.origin.0, z.origin.2), (z.origin.0 + z.body.width, z.origin.2 + z.body.depth));
+    let mut climbs: Vec<Climb> = ship.map(|s| ship_climbs(s, zone_near)).unwrap_or_default();
+    climbs.retain(|k| all_near((k.low.x, k.low.z), (k.high.x, k.high.z)));
     let blueprints = state.data_store.get::<humanity_systems::construction::BlueprintRegistry>("blueprint_registry");
     let mut floors: Vec<(f32, Vec<_>)> = Vec::new();
-    for c in creatures.iter().chain(&growing) {
+    let ends: Vec<Vec3> = climbs.iter().flat_map(|k| [k.low, k.high]).collect();
+    for c in ends.iter().chain(&creatures).chain(&growing) {
         if floors.iter().any(|(y, _)| (y - c.y).abs() < 0.1) {
             continue;
         }
-        floors.push((c.y, ship.map(|s| floor_rects(s, c.y)).unwrap_or_default()));
+        floors.push((c.y, ship.map(|s| floor_rects_near(s, c.y, &all_near)).unwrap_or_default()));
         let eye = *c + Vec3::Y * EYE_HEIGHT_M;
         walls.extend(crate::engine::build_place::built_piece_segments(world, blueprints, None, eye, EYE_HEIGHT_M).into_iter().filter(|w| near(w)));
     }
@@ -81,6 +87,8 @@ pub(crate) fn refresh(state: &mut EngineState) {
         walls,
         furniture: state.animation.walk.furniture().to_vec(),
         floors,
+        climbs,
+        slabs: ship.map(|s| ship_slabs(s).filter(|b| all_near((b.min.x, b.min.z), (b.max.x, b.max.z))).collect()).unwrap_or_default(),
         params: state.data_store.get::<CrowdParams>(PARAMS_KEY).copied().unwrap_or_default(),
         player_run_mps: Some(state.controller.speed * state.controller.sprint_factor),
     };

@@ -97,6 +97,8 @@ fn a_cut_does_not_show() {
 
 /// ONE CAN TELL WHICH SKIN IT IS: no two skins come out alike, in how light and how rough they are and how much relief they have, and
 /// only the ones that should have plates and fur.
+///
+/// RED 2026-12-23 with all paint is one paint.
 #[test]
 fn no_two_skins_look_alike() {
     let mut seen: Vec<(String, [f32; 3])> = Vec::new();

@@ -26,8 +26,11 @@ use rand::RngExt;
 mod hunt;
 mod senses;
 mod ship_ground;
+mod storeys;
 #[cfg(test)]
 mod attacker_tests;
+#[cfg(test)]
+mod storeys_tests;
 
 pub use hunt::{near, CreatureGround, NEAR_M};
 pub use senses::Sense;
@@ -40,6 +43,7 @@ use humanity_ship::wall_collision::EYE_HEIGHT_M;
 use serde::{Deserialize, Serialize};
 
 use crate::hit_feel::{self, Hit, What};
+use crate::species::Shape;
 
 /// The side the player and the ship's crew are on (`Faction::id`). The player has it without
 /// carrying the component.
@@ -55,6 +59,8 @@ pub const ATTACKER_SIDE: &str = "attackers";
 /// How far a creature's bite reaches past its own body, metres: a neck's or an arm's length and
 /// the body it bites. (Until 2026-12-22 every bite reached 5 m.)
 const REACH_M: f32 = 1.2;
+/// One that is further over or under the spot it was sent to than this, metres, is not there: it is on another storey.
+const OVER_IT_M: f32 = 1.5;
 /// A blow lands no further to the side of where it looks than this, radians.
 const STRIKES_WITHIN: f32 = 0.8;
 /// A walking creature's radius stays between these, metres: the smallest is the crowd's own body,
@@ -287,11 +293,12 @@ impl System for AISystem {
                 Option<&Errand>,
                 Option<&OutOfIt>,
                 Option<&Fights>,
+                Option<&Shape>,
             ))>()
             // A server moves its own, and they go for nobody here.
             .without::<&crate::attack_seen::Theirs>()
             .iter()
-            .map(|(entity, (tf, hp, faction, ai, player, name, creature, errand, out, fights))| EntitySnapshot {
+            .map(|(entity, (tf, hp, faction, ai, player, name, creature, errand, out, fights, shape))| EntitySnapshot {
                 id: entity.to_bits().into(),
                 // Everyone by their feet. With nothing published (the web build), the player's are
                 // under where their eye last was.
@@ -312,6 +319,7 @@ impl System for AISystem {
                 is_player: player.is_some(),
                 name: name.map(|n| n.0.clone()),
                 half_body: creature.map_or(0.0, |c| c.body_side * 0.5),
+                step_m: creature.map_or(0.0, |c| c.body_side) * shape.unwrap_or(&Shape::ANIMAL).step(),
                 top_speed: fights
                     .map(|f| f.speed_mps)
                     .or_else(|| creature.and_then(|c| species?.get(&c.def_id)).map(|d| d.movement_speed))
@@ -350,21 +358,21 @@ impl System for AISystem {
         // One that has stopped to bite is among them, standing, so the next does not walk into it.
         let chases: Vec<hunt::Chase> = decisions
             .iter()
-            .filter(|(_, state, _, vel)| match state.as_str() {
-                "patrolling" | "hunting" => *vel != Vec3::ZERO,
-                other => other == "attacking" || other == WORKING,
-            })
-            .filter_map(|(id, _, target, vel)| {
+            .filter(|(_, state, _, _)| matches!(state.as_str(), "patrolling" | "hunting" | "attacking" | WORKING))
+            .filter_map(|(id, state, target, vel)| {
                 let me = of(*id)?;
+                // Right under or over whom it is after there is no straight way, and there may be one by the stairs.
+                let goes = matches!(state.as_str(), "patrolling" | "hunting");
+                let speed = if goes && *vel == Vec3::ZERO { me.chase_speed() } else { vel.length() };
                 let (target_id, target, reach) = match target {
                     Some(t) => of(*t).map(|them| (them.id, them.position, me.reach()))?,
                     None => me.errand.map(|e| (errand_id(e.to), e.to, e.near_m))?,
                 };
                 let (gathers, turns) = me.nimble(ground);
-                Some(hunt::Chase { id: *id, target_id, from: me.position, target, radius: me.radius(), facing: me.facing, speed: vel.length(), reach, gathers, turns })
+                Some(hunt::Chase { id: *id, target_id, from: me.position, target, radius: me.radius(), facing: me.facing, speed, reach, gathers, turns, step_m: me.step_m, passes: false })
             })
             .collect();
-        let steps = ground.map(|g| self.hunts.step(g, &chases, dt)).unwrap_or_default();
+        let steps = ground.map(|g| self.hunts.step(g, &chases, |id| of(id).filter(|s| s.alive).map(|s| s.position), dt)).unwrap_or_default();
 
         // ── 3. Apply decisions back to components ───────────────────────
         // Bite bookkeeping: cooldowns tick down for everyone. (v0.761)
@@ -529,6 +537,8 @@ struct EntitySnapshot {
     name: Option<String>,
     /// Half its body's width, metres; 0 for whatever is no creature.
     half_body: f32,
+    /// How high a step its legs take, metres (`Shape::step`).
+    step_m: f32,
     /// Its species' speed, never faster than the player can run; None where nothing gives one.
     top_speed: Option<f32>,
     /// Where it has been sent, if anywhere.
@@ -631,7 +641,7 @@ impl AISystem {
         }
         if let Some(e) = me.errand {
             let d = e.to - me.position;
-            if glam::Vec2::new(d.x, d.z).length() <= e.near_m {
+            if glam::Vec2::new(d.x, d.z).length() <= e.near_m && d.y.abs() <= OVER_IT_M {
                 return (WORKING.to_string(), None, Vec3::ZERO);
             }
             return ("patrolling".to_string(), None, toward(me, e.to) * me.chase_speed());
@@ -771,10 +781,10 @@ impl AISystem {
         }
 
         if let Some(&target_pos) = self.wander_targets.get(&me.id) {
-            let to_target = target_pos - me.position;
-            if to_target.length() > 0.5 {
-                let dir = to_target.normalize_or_zero();
-                return ("wandering".to_string(), None, dir * me.amble() * 0.4);
+            // Over the floor: one that has come up the stairs since it chose the spot does not sink towards it.
+            let d = target_pos - me.position;
+            if glam::Vec2::new(d.x, d.z).length() > 0.5 {
+                return ("wandering".to_string(), None, toward(me, target_pos) * me.amble() * 0.4);
             }
         }
 

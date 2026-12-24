@@ -55,6 +55,8 @@ fn change(s: &Session, f: impl FnOnce(&mut Growth)) {
 /// THE YARD IS RID OF IT BY HAND, aboard, with nothing but the Use key: the card says how damp it is and how many patches there are, a ring
 /// stands at the crate that leaks, the drier is switched on inside, and once it is dry a patch is wiped away. Before that the person is told
 /// that it would come back.
+///
+/// RED 2026-12-23 with no word that it comes back.
 #[test]
 fn the_yard_is_rid_of_it_by_hand() {
     let (mut s, bed, way, origin) = aboard();
@@ -113,6 +115,8 @@ fn aboard_at(s: &Session) -> Vec3 {
 /// THE GOODS DOOR KEEPS IT OUT OF THE MARKET, in the ship's own yard with its own walls: two minutes of the kind that is after what is in
 /// there, close to the door, and no patch in a wall, in a crate or past the door. Once some of it is inside, the tills there are shut and the
 /// map says so; nowhere else are they.
+///
+/// RED 2026-12-23 with each of: the tills stay open; into the market by the wall; not on the map.
 #[test]
 fn the_goods_door_keeps_it_out() {
     let (mut s, bed, way, origin) = aboard();
@@ -146,6 +150,8 @@ fn the_goods_door_keeps_it_out() {
 
 /// WHERE IT STARTS IS IN THE SHIP: the tap on a crate of the yard, a person's place before it on the floor and clear of the goods door, whose
 /// own reach would open it, and the drier over the yard.
+///
+/// RED 2026-12-23 with the tap is on another crate.
 #[test]
 fn where_it_starts_is_in_the_ship() {
     let read = |f: &str| std::fs::read(data().join(f)).unwrap_or_else(|e| panic!("data/{f}: {e}"));
@@ -161,6 +167,8 @@ fn where_it_starts_is_in_the_ship() {
 
 /// A PATCH LOOKS LIKE WHAT IT IS: no wider than one lies from the next, low, never round, every face of it upward, in its own colour with its
 /// rim where it ends; with hairs as long as its kind has, or none. Each of the shapes is another one, and none is dear to draw.
+///
+/// RED 2026-12-23 with each of: the handle never turns; faces that look down.
 #[test]
 fn a_patch_looks_like_what_it_is() {
     let parts = Parts::load(&data()).expect("the parts read");

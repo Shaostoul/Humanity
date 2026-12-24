@@ -55,7 +55,8 @@ pub(crate) fn few_learnt(when: &[(&str, Learnt)], again: f32) -> Parts {
 /// THE SHIPPED PARTS HANG TOGETHER. Whatever code is drawn there is a species, with two kinds of answer at least,
 /// numbers a body can have, and every part of the files is met. Each kind of damage and of weapon a skin speaks of
 /// is one there is, and so is each way somebody is hurt.
-/// RED 2026-12-23: with one kind of answer let through, "9: [Fight]".
+/// RED 2026-12-23: with one kind of answer let through, "9: [Fight]". Since then every shipped kind has two whatever is drawn, so this
+/// says that the files do; that one without is thrown away is held by `a_part_comes_only_with_what_it_goes_with`.
 #[test]
 fn the_shipped_parts_make_species_with_two_kinds_of_answer() {
     let p = shipped();
@@ -108,6 +109,8 @@ fn the_shipped_parts_make_species_with_two_kinds_of_answer() {
 /// fastest no foot is down for less of the time than an animal's is: 0.3 of it on four legs, 0.4 on more, more than half
 /// for one that only walks. The numbers are the measured ones, not read from the files. One of 60 kg on four legs runs at 5.9 m/s.
 /// RED 2026-12-23: with every body on the least any foot may be down, one had its feet down 0.278 of the time.
+/// Red again 2026-12-23 with an animal with cells.
+/// Red again 2026-12-23 with legs longer than it has.
 #[test]
 fn its_legs_carry_it_as_fast_as_it_goes() {
     let p = shipped();
@@ -232,6 +235,7 @@ fn a_part_in_a_file_of_ones_own_is_drawn() {
 ///
 /// RED 2026-12-23 with eight syllables to begin and to end one, and four between: 530 names for a thousand kinds.
 /// And three times: with the heavier ones higher, with 27 names for a thousand kinds, and with a syllable that made "grogurum".
+/// Red again 2026-12-23 with a name that is somebody elses.
 #[test]
 fn each_kind_has_a_voice_and_a_name_of_its_own() {
     let p = shipped();

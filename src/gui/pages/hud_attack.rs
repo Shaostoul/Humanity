@@ -355,6 +355,8 @@ pub(crate) mod tests {
 
     /// THE CARD SAYS WHAT THEY MAKE OF THE HORN: where its switch is while none is on, then whether it drives them off or
     /// they take no notice, and that it has no power when it has none. With nothing over the door it says none of it.
+    ///
+    /// RED 2026-12-23 with the card says they take no notice.
     #[test]
     fn the_card_says_what_they_make_of_the_horn() {
         let said = |is: Option<ScareIs>| lines(&AttackView { scare: is.map(|is| ScareView { name: "The horn".into(), is, left_s: 21.4 }), ..view(Stage::Breach, 10.0) }).join(" | ");
@@ -368,6 +370,8 @@ pub(crate) mod tests {
     }
 
     /// THE CARD SAYS THEY EAT THE DOOR where they do, for nobody hears that.
+    ///
+    /// RED 2026-12-23 with the card says they strike.
     #[test]
     fn the_card_says_they_eat_the_door() {
         let said = |eats: bool| lines(&AttackView { eats, ..view(Stage::Breach, 10.0) }).join(" | ");
@@ -386,6 +390,8 @@ pub(crate) mod tests {
 
     /// THE CARD SAYS THAT THE DOOR IS OPENED FOR THEM, and both things that stop that: a brace on it, and the cable at the cabinet. Once the
     /// cable is out it says that, and asks nobody to pull it.
+    ///
+    /// RED 2026-12-23 with each of: the card forgets the brace; the card asks for a cable that is out.
     #[test]
     fn the_card_says_who_opens_the_door() {
         let said = |is: Option<ControlsAre>, braces: u32| lines(&AttackView { opened: is.map(|is| ControlsView { is, cabinet: "the network cabinet".into() }), braces, ..view(Stage::Approach, 10.0) }).join(" | ");
@@ -402,6 +408,8 @@ pub(crate) mod tests {
 
     /// THE CARD SAYS HOW MANY OF A MACHINE'S CELLS STILL GLOW, for whoever cannot see them from where they are; of anything else it says
     /// nothing about cells.
+    ///
+    /// RED 2026-12-23 with the card says nothing of cells.
     #[test]
     fn the_card_says_how_much_a_machine_has_left() {
         let said = |cells: Option<u32>| lines(&AttackView { cells, ..view(Stage::Breach, 10.0) })[1].clone();
@@ -442,6 +450,8 @@ pub(crate) mod tests {
     /// WHOEVER FIGHTS CAN READ IT AT A GLANCE: with everything there is to say of a door that is being broken down, and nothing known yet
     /// of who breaks it, the card stays under a sixth of the screen's height and what can be done takes five lines at most. Where the
     /// settings are is said while there is time for it. Seen in the game 2026-12-23: thirteen lines of it over the door they came through.
+    ///
+    /// RED 2026-12-23 with the long of it while they fight.
     #[test]
     fn it_is_short_once_they_are_out() {
         use humanity_systems::attack_guns::GunIs;
@@ -558,6 +568,8 @@ pub(crate) mod tests {
     /// SOMETHING THAT GROWS HAS A CARD OF ITS OWN TOO: how much there is of it, how damp it is and whether it grows; what ends it, the
     /// water first where that has to be stopped; that it is in the market as well; and that it hurts nobody. The drier's switch is spoken of
     /// until it runs, and what the crew do once they are at it.
+    ///
+    /// RED 2026-12-23 with each of: the card says it grows on; the water last.
     #[test]
     fn something_that_grows_has_a_card_of_its_own() {
         let g = GrowthView { place: "the yard".into(), patches: 7, damp: 85, grows: true, got_in: None, water: None, sprayed: false, drier: None };
