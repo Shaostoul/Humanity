@@ -100,6 +100,18 @@ and change. For modders: `realm_chat`, `realm_clock` and `realm_door` left `data
 - any guide that calls the clock's strip pink, the door's yellow-green or the chat button's light blue: they are their
   corners' red, green and blue now.
 
+### 2026-12-23, the fire drill, and Drills as a setting of its own (drills.md section 7, rung D1)
+
+What a person sees: now and then the captain says "Fire drill! Pretend there is a fire in the provisions market, and smoke at the arcade door by the
+tills." A red flag stands where it "burns" and a grey one before the smoke. Go out another way, to the meeting place in the food hall, and be
+counted; or take the fire extinguisher from its stand and put it out while it is small (Realistic has the steps: pull the pin, aim low, squeeze
+and sweep). Nothing burns, nothing changes, nobody has to take part. Settings > Gameplay has a new row, Drills: Off, Now and then (the first after
+about 2 hours played, then one every 8 to 14, a fire and an attack in turn) or Often (every 2 to 4), with a button under it for each. The button that was
+under Attacks is gone. A server's owner picks which drill to hold (Admin, Attacks on the ship). Updated in the commit: drills.md, alien-invasions.md,
+game-modes.md, FEATURES.md, and the two guides that named the old button (creatures.md, first_aid_until_help_arrives.md). Left: data/help/topics.json (the Gameplay
+topic: the Attacks row, and no word of Drills), the how-to on fire safety, if there is one, could name the drill as practice. Chinese: the words that start
+`drill.`, `gameplay.drill` and `gameplay.attacks_`.
+
 ### 2026-12-23, attackers take the stairs (crowd-navigation.md 10.2, rung 3a)
 
 What a person sees: going upstairs is no longer a refuge. Whoever is after somebody comes up the stairs or a ramp, one behind another and at half the

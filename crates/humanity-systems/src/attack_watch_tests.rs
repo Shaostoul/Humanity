@@ -209,8 +209,8 @@ fn a_drill_leaves_them_where_they_are() {
         (y, n)
     };
     let strong = || Some(Watch { health: 9000.0, ..watch() });
-    let (mut y, with) = come(strong(), Ask::Drill);
-    assert_eq!(with, come(None, Ask::Drill).1);
+    let (mut y, with) = come(strong(), Ask::Drill(Some(Practice::Attack)));
+    assert_eq!(with, come(None, Ask::Drill(Some(Practice::Attack))).1);
     y.tick();
     y.until(240.0, |y| {
         let seen = y.seen();

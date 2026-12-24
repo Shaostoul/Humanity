@@ -13,6 +13,7 @@ use crate::attack_controls::{self, Cabinets};
 use crate::attack_growth::{self, Growths};
 use crate::attack_jobs::{self, Does, Fighting, Jobs, Target};
 use crate::attacks::{AttackGround, Attacks, Comes, Outcome, Schedule, Sound, Way, Ways, ME, SCHEDULE_KEY, WAYS_KEY};
+use crate::drill_fire::{self, By, Fires, Site};
 use crate::species::{self, Parts};
 use crate::{attack_gifts, notices, skills, words};
 
@@ -39,6 +40,14 @@ pub enum News {
     /// What grows has come through a way in, into the section behind it. Or its time is up, and the crew dry the place and clean it.
     GotIn(String),
     CrewDry(String),
+    /// A fire is pretended at this row of data/drills/fires.ron: out, all of you. And who has put it out.
+    Burns(String),
+    Doused(By),
+    /// You went out where the smoke is. You are at the meeting place, so many seconds after the alarm.
+    Smoke,
+    Counted(f32),
+    /// The fire drill is over: how many were in there, how many of them were counted, and who put it out.
+    FireOver { inside: u32, counted: u32, out: Option<By> },
     /// It is over, and how it ended. `grew`: it was something that grows.
     Over {
         way: String,
@@ -70,6 +79,9 @@ pub fn tell(a: &mut Attacks, news: &News, world: &mut hecs::World, data: &DataSt
     let cabinet = |w: Option<&Way>| data.get::<Cabinets>(attack_controls::KEY).and_then(|all| all.cabinets.iter().find(|c| w.is_some_and(|w| c.way == w.id))).map(|c| words::t_dyn(&c.place).to_string());
     // Words for where something grows that started before a way in.
     let bed = |id: &str| data.get::<Growths>(attack_growth::KEY).and_then(|all| all.growths.iter().find(|b| b.way == id)).map(|b| words::t_dyn(&b.place).to_string()).unwrap_or_default();
+    // Words of the fire drill here.
+    let fire = |id: &str| data.get::<Fires>(drill_fire::KEY).and_then(|all| all.get(id));
+    let words_of = |f: &Site| [&f.place, &f.smoke_says, &f.meet_says].map(|key| words::t_dyn(key).to_string());
     let door = |w: &Way| data.get::<AttackGround>(AttackGround::KEY)?.at(w, w.door);
     let jobs = data.get::<Jobs>(attack_jobs::KEY);
     match news {
@@ -77,7 +89,10 @@ pub fn tell(a: &mut Attacks, news: &News, world: &mut hecs::World, data: &DataSt
             a.part_mut(ME).gave.clear();
             let sign = data.get::<Schedule>(SCHEDULE_KEY).and_then(|s| s.attacks.iter().find(|r| r.id == *row)).map(|r| words::t_dyn(&r.sign).to_string());
             let comes = |what: fn(&Comes) -> bool| data.get::<Schedule>(SCHEDULE_KEY).is_some_and(|s| s.attacks.iter().any(|r| r.id == *row && what(&r.comes)));
-            notices::world(data, if comes(|c| matches!(c, Comes::Growth(_))) {
+            notices::world(data, if comes(|c| matches!(c, Comes::Fire(_))) {
+                let at = data.get::<Fires>(drill_fire::KEY).and_then(|all| all.fires.iter().find(|f| f.way == *id)).map(|f| words::t_dyn(&f.place).to_string()).unwrap_or_default();
+                words::tf("drill.fire.called", &[("place", &at), ("n", &(in_s.round() as u32))])
+            } else if comes(|c| matches!(c, Comes::Growth(_))) {
                 words::tf(if *drill { "attack.growth.drill_called" } else { "attack.growth.warned" }, &[("sign", &sign.unwrap_or_default()), ("place", &bed(id)), ("market", &section(id))])
             } else if comes(|c| matches!(c, Comes::Controls(_))) {
                 let cabinet = cabinet(way(id)).unwrap_or_default();
@@ -87,7 +102,10 @@ pub fn tell(a: &mut Attacks, news: &News, world: &mut hecs::World, data: &DataSt
             } else {
                 words::tf("attack.warned", &[("sign", &sign.unwrap_or_default()), ("place", &place(id))])
             });
-            a.sounds.extend(way(id).and_then(door).map(|at| (Sound::Alarm, at)));
+            // The alarm of a fire drill goes when it begins.
+            if !comes(|c| matches!(c, Comes::Fire(_))) {
+                a.sounds.extend(way(id).and_then(door).map(|at| (Sound::Alarm, at)));
+            }
         }
         News::Hurt { way: id, who, acting } => {
             let Some(jobs) = jobs else { return };
@@ -120,6 +138,33 @@ pub fn tell(a: &mut Attacks, news: &News, world: &mut hecs::World, data: &DataSt
             notices::world(data, words::tf("attack.growth.got_in", &[("place", &section(id))]));
         }
         News::CrewDry(id) => notices::world(data, words::tf("attack.growth.crew_dry", &[("place", &bed(id))])),
+        News::Burns(id) => {
+            let Some(site) = fire(id) else { return };
+            a.sounds.extend(way(&site.way).and_then(door).map(|at| (Sound::Alarm, at)));
+            let [place, smoke, meet] = words_of(site);
+            notices::world(data, words::tf("drill.fire.burns", &[("place", &place), ("smoke", &smoke), ("meet", &meet)]));
+        }
+        News::Doused(by) => notices::world(data, words::t_dyn(if *by == By::Crew { "drill.fire.crew_doused" } else { "drill.fire.doused" })),
+        News::Smoke => notices::world(data, words::t_dyn("drill.fire.by_the_smoke")),
+        News::Counted(s) => {
+            skills::practice(data, "fire_work.out", None);
+            notices::world(data, words::tf("drill.fire.counted", &[("n", &(s.round() as u32))]));
+        }
+        News::FireOver { inside, counted, out } => {
+            a.sounds.push((Sound::AllClear, Default::default()));
+            let mut says = words::t("drill.over").to_string();
+            let how = match (*inside, inside == counted) {
+                (0, _) => "drill.fire.over_nobody",
+                (_, true) => "drill.fire.over_all",
+                (_, false) => "drill.fire.over_some",
+            };
+            words::add_sentence(&mut says, &words::tf(how, &[("n", counted), ("of", inside)]));
+            if *out == Some(By::Somebody) {
+                words::add_sentence(&mut says, words::t("drill.fire.over_doused"));
+            }
+            words::add_sentence(&mut says, words::t("drill.fire.at_home"));
+            notices::world(data, says);
+        }
         News::Over { way: id, drill, how, grew: true } => {
             a.sounds.extend(way(id).and_then(door).map(|at| (Sound::AllClear, at)));
             let key = match (drill, how) {

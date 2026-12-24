@@ -47,6 +47,8 @@ pub mod attack_scares;
 /// Food or water put out for them (rung 6c, 2026-12-23).
 pub mod attack_gifts;
 pub mod attack_growth;
+/// A fire drill, a step of the same clock (drills rung D1, 2026-12-23).
+pub mod drill_fire;
 /// What the crew know of whoever attacks (rung 6c, 2026-12-23).
 pub mod attack_notes;
 pub mod attack_jobs;

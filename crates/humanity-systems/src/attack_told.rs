@@ -18,6 +18,7 @@ use humanity_core::hot_reload::data_store::DataStore;
 use serde::{Deserialize, Serialize};
 
 use crate::attack_growth::{self, Growths};
+use crate::drill_fire::{self, Mine};
 use crate::attack_guns::{self, GunNow, Guns};
 use crate::attack_held::Nest;
 use crate::attack_jobs::{self, Hurt, Target, Work};
@@ -57,6 +58,9 @@ pub struct Yours {
     pub out_s: f32,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub dressed: bool,
+    /// How they stand in a fire drill.
+    #[serde(skip_serializing_if = "Mine::is_none")]
+    pub fire: Mine,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub work: Option<Work>,
 }
@@ -80,7 +84,7 @@ impl Told {
                 busy.push(w.at.clone());
             }
         }
-        let now = a.now.as_ref().map(|n| Attack { bodies: Vec::new(), row: n.row.clone(), way: n.way.clone(), kind: n.kind.clone(), open: n.open.clone(), guns: n.guns.clone(), scares: n.scares.clone(), gifts: n.gifts.clone(), known: n.known.clone(), controls: n.controls.clone(), growth: n.growth.as_ref().map(|g| g.told()), ..*n });
+        let now = a.now.as_ref().map(|n| Attack { bodies: Vec::new(), row: n.row.clone(), way: n.way.clone(), kind: n.kind.clone(), open: n.open.clone(), guns: n.guns.clone(), scares: n.scares.clone(), gifts: n.gifts.clone(), known: n.known.clone(), controls: n.controls.clone(), growth: n.growth.as_ref().map(|g| g.told()), fire: n.fire.clone(), ..*n });
         Told { now, about: a.now.as_ref().map_or(0, |n| n.here() as u32), broken: a.broken.clone(), nests: a.nests.clone(), watch: a.watch.iter().map(|g| Guard { entity: None, ..g.clone() }).collect(), hurt: a.hurt.clone(), busy }
     }
 
@@ -100,6 +104,7 @@ impl Told {
             (n.left_s, n.out_s, n.nest_s) = (0.0, 0.0, 0.0);
             n.open.values_mut().for_each(|left_s| *left_s = 0.0);
             n.controls.iter_mut().for_each(|c| c.no_clocks());
+            n.fire.iter_mut().for_each(|f| f.no_clock());
             for g in n.guns.values_mut() {
                 (g.yaw, g.pitch, g.on_s, g.next_s, g.since_s, g.heat) = Default::default();
                 g.held_s = if g.held_s > 0.0 { 1.0 } else { 0.0 };
@@ -156,7 +161,7 @@ impl Told {
 impl Yours {
     pub fn of(a: &Attacks, who: Who) -> Yours {
         let p = a.part(who);
-        Yours { out_s: p.out_s, dressed: p.dressed, work: p.work.clone() }
+        Yours { out_s: p.out_s, dressed: p.dressed, fire: p.fire, work: p.work.clone() }
     }
 
     /// Is it something else than `last`, and not only later?
@@ -164,7 +169,7 @@ impl Yours {
         // A job begun again is a new one: its clock went back.
         let job = |y: &Yours| y.work.as_ref().map(|w| (w.at.clone(), w.job.clone()));
         let again = matches!((&self.work, &last.work), (Some(a), Some(b)) if a.done_s < b.done_s);
-        job(self) != job(last) || again || self.out_s > last.out_s || self.dressed != last.dressed
+        job(self) != job(last) || again || self.out_s > last.out_s || (self.dressed, self.fire) != (last.dressed, last.fire)
     }
 }
 
@@ -227,7 +232,7 @@ pub fn take_yours(a: &mut Attacks, yours: Yours) {
     if yours.out_s > p.out_s {
         p.taken = 0.0;
     }
-    (p.out_s, p.dressed, p.work) = (yours.out_s, yours.dressed, yours.work);
+    (p.out_s, p.dressed, p.fire, p.work) = (yours.out_s, yours.dressed, yours.fire, yours.work);
 }
 
 /// The blows the server says landed on the person at this computer. What their armour stops is worked out here, with
@@ -280,6 +285,7 @@ impl Play {
             }
         }
         attack_jobs::play(a, ME, ways, |way| ground.at(way, way.door), ground.fighting, data, dt);
+        let at_it = drill_fire::at_it(a);
         let Some(now) = &mut a.now else { return };
         now.left_s = (now.left_s - dt).max(0.0);
         if now.stage != Stage::Warning {
@@ -287,6 +293,7 @@ impl Play {
         }
         now.doors_shut_again(dt);
         now.controls.iter_mut().for_each(|c| c.run_on(dt));
+        now.fire.iter_mut().filter(|_| !at_it).for_each(|f| f.small_s = (f.small_s - dt).max(0.0));
         let bed = data.get::<Growths>(attack_growth::KEY).and_then(|all| all.of(now));
         if let (Some(g), Some(bed), Some(grow)) = (&mut now.growth, bed, now.kind.as_ref().and_then(|k| k.grows)) {
             g.run_on(bed, &grow, dt);

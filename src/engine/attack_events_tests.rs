@@ -7,7 +7,7 @@ use crate::relay::handlers::attacks::{in_the_mall as point, shipped, Here, ShipA
 use glam::Vec3;
 use humanity_core::ecs::systems::System;
 use humanity_systems::attack_jobs::{self as jobs, Jobs};
-use humanity_systems::attacks::{Ask, BodyIs, AttackGround, AttackSystem, Runs, Stage, Way, Ways, ME, WAYS_KEY};
+use humanity_systems::attacks::{Ask, BodyIs, AttackGround, AttackSystem, Practice, Runs, Stage, Way, Ways, ME, WAYS_KEY};
 use humanity_core::ecs::components::{Controllable, Dead, Health, Name, OtherPerson, StatusEffects, Transform, EYE_HEIGHT_M};
 use humanity_systems::attack_guns::{self, Guns};
 use humanity_systems::attack_seen::Theirs;
@@ -344,7 +344,7 @@ fn two_games_on_one_server_see_one_attack() {
     let far = point((20.0, 40.0));
     let mut s = Server::new(vec![game("ada", 11, far), game("ben", 12, far)]);
     s.step();
-    s.ship.with(|a| a.ask = Some(Ask::Drill));
+    s.ship.with(|a| a.ask = Some(Ask::Drill(Some(Practice::Attack))));
     s.run(1.0);
     assert_eq!(s.stage(), Some(Stage::Warning));
     s.agree();
@@ -416,7 +416,7 @@ fn a_server_asks_where_somebody_stands() {
     let way = door();
     let mut s = Server::new(vec![game("ada", 11, point((20.0, 40.0))), game("ben", 12, point((20.0, 40.0)))]);
     s.step();
-    s.ship.with(|a| a.ask = Some(Ask::Drill));
+    s.ship.with(|a| a.ask = Some(Ask::Drill(Some(Practice::Attack))));
     s.run(1.0);
     let at_it = |s: &Server| s.ship.with(|a| a.at_work().map(|(who, _)| who).collect::<Vec<_>>());
     let mine = |s: &Server, i: usize| s.games[i].with(|a| a.part(ME).work.is_some());

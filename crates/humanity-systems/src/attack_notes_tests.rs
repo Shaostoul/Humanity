@@ -110,7 +110,7 @@ fn a_kind_that_comes_again_is_known() {
     assert!(after.met.last().unwrap().known.contains("mind"));
     stop(&mut s);
     let before = s.now(|a| a.met.clone());
-    s.now(|a| a.ask = Some(Ask::Drill));
+    s.now(|a| a.ask = Some(Ask::Drill(Some(Practice::Attack))));
     s.tick();
     assert_eq!(known(&s), ["arm", "body", "mind", "skin"], "whoever plays them knows whom they play");
     stop(&mut s);

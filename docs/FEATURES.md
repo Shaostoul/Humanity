@@ -6382,9 +6382,14 @@ are hurt and sit in the mall's food hall. Stand by one and press the Use key: on
 (Forgiving), or the steps for bleeding, a bite or a broken arm with the reason for each (Realistic). 5 CR a
 person. The ship's medics see to whoever is left within the hour, and nobody dies.
 **Drills (2026-12-22, alien invasions rung 3c):** practice for an attack, by the same rules, with crew in
-bright tops as the raiders. A hit only marks somebody out, and everything is as it was when it ends. The ship
-holds one after five hours played, before a character's first real attack. Settings > Gameplay > Attacks: a
-level of its own, Drills only, and a button, Hold a drill now.
+bright tops as the raiders. A hit only marks somebody out, and everything is as it was when it ends. A character's first real
+attack never comes before one, while Drills are on. Settings > Gameplay > Attacks has a level of its own, Drills only.
+**The fire drill (2026-12-23, drills rung D1):** the captain pretends a fire in the provisions market and smoke at one of its doors. Go out
+another way and be counted at the meeting place in the food hall, or take the fire extinguisher and put it out while it is small (one job on
+Forgiving; pull, aim, squeeze and sweep on Realistic). Nothing burns and nothing changes. The first drill comes after about 2 hours
+played, then one every 8 to 14, a fire and an attack in turn. Settings > Gameplay > Drills: Off, Now and then or Often (every 2 to 4 hours), and a button for each kind; a server's owner
+has the same (Admin, Attacks on the ship). Data: `data/drills/fires.ron`, `data/attacks/schedule.ron`; code: `crates/humanity-systems/src/drill_fire.rs`,
+`src/engine/drill_fire.rs`; design: `docs/design/drills.md`.
 **How a hit feels (2026-12-23):** a blow is heard, your arm swings or punches, what you hit leans away and gets
 lighter for a moment, and falls over when it dies. A hit on you moves the picture a little, never your aim,
 your reach or your body, and a mark at the edge of the screen shows where it came from. So does a door giving way,

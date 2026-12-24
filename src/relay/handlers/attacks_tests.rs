@@ -26,7 +26,7 @@ fn combat() -> GameplayRules {
 #[test]
 fn a_restart_ends_one_under_way() {
     let db = Storage::open_temp("ship_attacks");
-    for (ask, broken) in [(Ask::Drill, 0), (Ask::Start, 1)] {
+    for (ask, broken) in [(Ask::Drill(Some(Practice::Attack)), 0), (Ask::Start, 1)] {
         let mut s = ship();
         // One that forces the door: some others have it opened for them, or are nobody.
         let mut only = s.data.get::<Schedule>(attacks::SCHEDULE_KEY).unwrap().clone();
@@ -225,32 +225,45 @@ async fn an_owner_holds_a_drill() {
     use crate::relay::admin::{attacks as actions, Caller, Inputs};
     let state = Arc::new(RelayState::new(Storage::open_temp("attack_drill")));
     let who = || Caller { key: "op".into(), role: "admin".into() };
-    assert!(actions::drill(state.clone(), who(), Inputs::default()).await.is_err(), "before the world runs");
+    let kind = |id: &str| Inputs([("kind".to_string(), json!(id))].into_iter().collect());
+    assert!(actions::drill(state.clone(), who(), kind("attack")).await.is_err(), "before the world runs");
     let running = tokio::spawn(run(state.clone()));
     while state.attacks.lock().await.is_none() {
         tokio::time::sleep(std::time::Duration::from_millis(10)).await;
     }
-    let no = actions::drill(state.clone(), who(), Inputs::default()).await.expect_err("nobody is on");
+    let no = actions::drill(state.clone(), who(), kind("attack")).await.expect_err("nobody is on");
     assert!(no.message.contains("Nobody"), "{}", no.message);
 
     state.game_world.write().await.spawn_player("ada", [0.0, 1.0, 0.0]);
     let mut rx = state.broadcast_tx.subscribe();
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
-    actions::drill(state.clone(), who(), Inputs::default()).await.expect("held");
+    actions::drill(state.clone(), who(), kind("attack")).await.expect("held");
     let (to, told) = next(&mut rx, json!("warning")).await;
     assert!(to.contains("ada") && told["told"]["now"]["drill"] == true && told["news"][0]["warned"]["drill"] == true, "{told}");
     assert_eq!(welcome_field(&state).await["told"]["now"]["stage"], "warning");
     assert!(actions::status(state.clone(), who(), Inputs::default()).await.unwrap().message.contains("A drill is under way"));
-    assert!(actions::drill(state.clone(), who(), Inputs::default()).await.is_err(), "one at a time");
+    assert!(actions::drill(state.clone(), who(), kind("attack")).await.is_err(), "one at a time");
     actions::stop(state.clone(), who(), Inputs::default()).await.expect("ended");
     next(&mut rx, Value::Null).await;
     assert!(actions::stop(state.clone(), who(), Inputs::default()).await.is_err(), "nothing is under way");
 
+    // Which one has to be said, and a fire drill is held whatever the rules say of attacks. Nobody is in the market, so it is called first.
+    let no = actions::drill(state.clone(), who(), Inputs::default()).await.expect_err("of what?");
+    assert!(no.message.contains("fire or attack"), "{}", no.message);
     let rules = |level: &str| {
         let mut settings = state.db.get_server_settings().unwrap_or_default();
         settings.gameplay_rules = GameplayRules { preset: CUSTOM.into(), levels: [("attacks".to_string(), level.to_string())].into() };
         state.db.set_server_settings(&settings, "op").expect("the rules are set");
     };
+    rules("off");
+    let no = actions::drill(state.clone(), who(), kind("attack")).await.expect_err("attacks are off");
+    assert!(no.message.contains("off"), "{}", no.message);
+    actions::drill(state.clone(), who(), kind("fire")).await.expect("a fire drill is no attack");
+    let (to, told) = next(&mut rx, json!("warning")).await;
+    assert!(to.contains("ada") && told["told"]["now"]["fire"]["site"] == "market_fire", "{told}");
+    assert!(actions::status(state.clone(), who(), Inputs::default()).await.unwrap().message.contains("A fire drill is under way"));
+    actions::stop(state.clone(), who(), Inputs::default()).await.expect("ended");
+    next(&mut rx, Value::Null).await;
     rules("drills");
     let no = actions::start(state.clone(), who(), Inputs::default()).await.expect_err("drills only");
     assert!(no.message.contains("drills only"), "{}", no.message);

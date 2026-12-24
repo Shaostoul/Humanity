@@ -11,6 +11,7 @@
     "2026-12-22: machine speed joined (`making`, docs/design/ore-to-parts.md section 4.2). Its `value` is how many times faster than the real machine the refinery works, and its sentence shows the number, so changing it here is all a faster or slower refinery takes. There is no Off: rock is what the drone brings.",
     "2026-12-22: leftover slag joined (`slag`, docs/design/ore-to-parts.md section 4.2). The `value` of its Pooled level is how many kilograms of slag a home keeps for its own printing and building; what comes on top goes to the district's plant. It is each person's own choice for their own home, so it is `personal` and no server rules it.",
     "2026-12-22: attacks joined (`attacks`, docs/design/alien-invasions.md sections 6 and 10). Its ids are humanity_systems::attacks::Level; how often and how strong each level is, is data/attacks/schedule.ron.",
+    "2026-12-23: the drills joined (`drills`, docs/design/drills.md): how often the ship holds one by itself. When each level does, and what one is, is data/attacks/schedule.ron too.",
     "2026-12-23: Peaceful or Combat joined (`harm`, docs/design/game-modes.md): what a blow of a fight does to people and to the ship. The operator: \"Players can't kill players while in peaceful mode. Combat mode will be more like Helldivers 2 where accidents and friendly fire happens.\" It is `apart`: a server's owner picks it beside the preset, whichever preset that is, so no preset names it, and a person reads it before they join, in the few words of `brief`."
   ],
   "settings": [
@@ -36,6 +37,14 @@
         { "id": "drills", "words": "gameplay.level.drills", "says": "gameplay.attacks_drills" },
         { "id": "few", "words": "gameplay.level.few", "says": "gameplay.attacks_few" },
         { "id": "normal", "words": "gameplay.level.normal", "says": "gameplay.attacks_normal" }
+      ]
+    },
+    {
+      "id": "drills", "words": "gameplay.drills", "note": "gameplay.drills_note", "default": "now_and_then",
+      "levels": [
+        { "id": "off", "words": "gameplay.level.off", "says": "gameplay.drills_off" },
+        { "id": "now_and_then", "words": "gameplay.level.now_and_then", "says": "gameplay.drills_now_and_then" },
+        { "id": "often", "words": "gameplay.level.often", "says": "gameplay.drills_often" }
       ]
     },
     {

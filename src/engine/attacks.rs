@@ -23,6 +23,9 @@ use humanity_systems::species::{self, Parts};
 use crate::engine::state::EngineState;
 use crate::gui::areas::world::{AttackView, ControlsAre, NotesView};
 
+/// Below this share of their health a person is left alone by the drills.
+const UNWELL: f32 = 0.5;
+
 /// How far off the fighting is heard, metres.
 const HEARD_M: f32 = 45.0;
 /// The lamp over the door: how far above it and out from its wall, its size, and how far it lights.
@@ -59,6 +62,8 @@ pub(crate) fn refresh(state: &mut EngineState) {
     let ground = AttackGround {
         runs,
         level: Level::from_level(state.gui_state.prefs.settings.level("attacks")).unwrap_or_default(),
+        drills: attacks::Drills::from_level(state.gui_state.prefs.settings.level("drills")).unwrap_or(attacks::Drills::NowAndThen),
+        unwell: state.gui_state.world.player_death_cause.is_some() || state.gui_state.world.player_health < state.gui_state.world.player_health_max * UNWELL,
         fighting: crate::engine::attack_jobs::fighting(state),
         people: feet.into_iter().collect(),
         places: humanity_systems::attack_told::places(ways, |id| ship.zones.iter().find(|z| z.id == id).map(|z| z.origin_vec())),
@@ -125,27 +130,28 @@ pub(crate) fn settle(state: &mut EngineState) {
     let jobs = state.data_store.get::<Jobs>(attack_jobs::KEY);
     let key = humanity_core::input::bindings::pretty_key_name(state.gui_state.prefs.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
     let peaceful = state.gui_state.prefs.settings.harm() == humanity_systems::harm::Harm::Peaceful;
-    let (wait, (out_s, taken), about, watch) = attacks::with(&state.data_store, |a| {
+    let (wait, (out_s, taken, mine), about, watch) = attacks::with(&state.data_store, |a| {
         let watch = a.now.as_ref().filter(|n| !n.drill).map(|n| attack_watch::standing(&a.watch, &n.way)).filter(|(_, of)| *of > 0);
-        (a.hurt.iter().any(|h| h.well_s.is_none()), (a.part(ME).out_s, a.part(ME).taken), a.about(), watch)
+        (a.hurt.iter().any(|h| h.well_s.is_none()), (a.part(ME).out_s, a.part(ME).taken, a.part(ME).fire), a.about(), watch)
     })
     .unwrap_or_default();
     // Once a part of the ship is theirs, the card is for whoever is at it.
     let at_theirs = crate::engine::attack_held::at_theirs(state, feet);
     let view = under_way(state, |now, row, way, door| {
         let growth = crate::engine::attack_growth::view(state, now);
+        let fire = crate::engine::drill_fire::view(state, now, mine);
         let (controls, opened) = match crate::engine::attack_controls::view(state, now) {
             it if now.nobody() => (it, None),
             it => (None, it),
         };
         let theirs = way.section.as_ref().filter(|_| now.lost || controls.is_some());
-        let at = controls.as_ref().and_then(|_| crate::engine::attack_controls::place(state, now, way)).or_else(|| crate::engine::attack_growth::place(state, now, way)).unwrap_or(door + Vec3::Y * 1.2);
+        let at = controls.as_ref().and_then(|_| crate::engine::attack_controls::place(state, now, way)).or_else(|| crate::engine::attack_growth::place(state, now, way)).or_else(|| crate::engine::drill_fire::place(state, now, way)).unwrap_or(door + Vec3::Y * 1.2);
         // What opens the door for them is dealt with somewhere else.
         let other = opened.as_ref().filter(|it| it.is == ControlsAre::In).and_then(|_| crate::engine::attack_controls::place(state, now, way));
         let view = AttackView {
             stage: now.stage,
             left_s: now.left_s,
-            place: growth.as_ref().map_or_else(|| humanity_core::i18n::t_dyn(theirs.map_or(&way.place, |s| &s.place)).to_string(), |g| g.place.clone()),
+            place: growth.as_ref().map(|g| &g.place).or(fire.as_ref().map(|f| &f.place)).cloned().unwrap_or_else(|| humanity_core::i18n::t_dyn(theirs.map_or(&way.place, |s| &s.place)).to_string()),
             sign: humanity_core::i18n::t_dyn(&row.sign).to_string(),
             wants: wants(state, now, row),
             who: if now.drill { humanity_core::i18n::t("attack.raider").to_string() } else { attacks::who(&state.data_store, now).unwrap_or_default() },
@@ -167,6 +173,7 @@ pub(crate) fn settle(state: &mut EngineState) {
             controls,
             opened,
             growth,
+            fire,
             key: key.to_string(),
         };
         (view, at, other)
@@ -177,7 +184,12 @@ pub(crate) fn settle(state: &mut EngineState) {
     state.gui_state.world.attack = view.filter(|_| aboard && at_theirs != Some(false)).map(|(view, at, other)| {
         if at_theirs.is_none() {
             let cabinet = || humanity_core::i18n::t("attack.controls.mark").to_string();
-            let first = (if view.controls.is_some() { cabinet() } else { view.place.clone() }, at);
+            let called = match (&view.controls, &view.fire) {
+                (Some(_), _) => cabinet(),
+                (_, Some(_)) => humanity_core::i18n::t("drill.fire.mark").to_string(),
+                _ => view.place.clone(),
+            };
+            let first = (called, at);
             for (what, at) in std::iter::once(first).chain(other.map(|at| (cabinet(), at))) {
                 let mark = (what, state.home_frame().to_render(at), f64::from(at.distance(feet)));
                 state.gui_state.world.target_markers.push(mark);
@@ -186,7 +198,7 @@ pub(crate) fn settle(state: &mut EngineState) {
         view
     });
     crate::engine::attack_held::tell_the_map(state);
-    state.gui_state.world.drill_can = attacks::drill_can_be_held(&state.data_store);
+    state.gui_state.world.drills_can = attacks::drills_that_can(&state.data_store);
     // On the hurt, who can be seen to.
     if aboard {
         crate::engine::attack_jobs::push_marks(state, feet);
@@ -202,6 +214,7 @@ pub(crate) fn settle(state: &mut EngineState) {
         }
         crate::engine::attack_held::push_marks(state, feet);
         crate::engine::attack_growth::push_marks(state, feet);
+        crate::engine::drill_fire::push_marks(state, feet);
     }
     // And on a broken door, near it: it can be mended.
     let broken: Vec<(String, Vec3)> = match (state.data_store.get::<Ways>(attacks::WAYS_KEY), state.data_store.get::<AttackGround>(AttackGround::KEY)) {
@@ -260,10 +273,11 @@ pub(crate) fn danger(state: &EngineState) -> (f32, bool) {
 
 /// Where the lamps over the door hang, both sides of its wall, and their colour: amber while it is a
 /// warning or nobody comes at all (engine/attack_controls.rs), red from then on; over the doors of a part of the ship that is theirs, red. Steady: nothing here flashes.
+/// None in a fire drill: that is not at the door.
 fn lamp_places(state: &EngineState) -> Vec<(Vec3, glam::Quat, [f32; 3])> {
     let (mut doors, mut color) = (crate::engine::attack_held::lamp_doors(state), [1.0, 0.10, 0.06]);
     if doors.is_empty() {
-        let Some((stage, nobody)) = state.gui_state.world.attack.as_ref().map(|a| (a.stage, a.nobody())) else { return Vec::new() };
+        let Some((stage, nobody)) = state.gui_state.world.attack.as_ref().filter(|a| a.fire.is_none()).map(|a| (a.stage, a.nobody())) else { return Vec::new() };
         if stage == Stage::Warning || nobody {
             color = [1.0, 0.55, 0.08];
         }
@@ -303,7 +317,7 @@ pub(crate) fn push_lamps(state: &mut EngineState, out: &mut Vec<crate::renderer:
 /// The attack for the rigs (engine/ipc.rs `recorder_frame`), null when there is none.
 pub(crate) fn json(state: &EngineState) -> serde_json::Value {
     let now = attacks::with(&state.data_store, |a| a.now.clone().map(|n| (n, a.part(ME).did.clone()))).flatten();
-    now.map_or(serde_json::Value::Null, |(n, did)| serde_json::json!({ "row": n.row, "way": n.way, "drill": n.drill, "stage": n.stage, "left_s": n.left_s, "door": n.door, "braced": n.braced, "here": n.here(), "bodies": n.bodies, "did": did, "guns": n.guns, "lost": n.lost, "controls": n.controls, "growth": n.growth, "scares": n.scares, "nest_s": n.nest_s }))
+    now.map_or(serde_json::Value::Null, |(n, did)| serde_json::json!({ "row": n.row, "way": n.way, "drill": n.drill, "stage": n.stage, "left_s": n.left_s, "door": n.door, "braced": n.braced, "here": n.here(), "bodies": n.bodies, "did": did, "guns": n.guns, "lost": n.lost, "controls": n.controls, "growth": n.growth, "fire": n.fire, "scares": n.scares, "nest_s": n.nest_s }))
 }
 
 /// Their nests, for the rigs.

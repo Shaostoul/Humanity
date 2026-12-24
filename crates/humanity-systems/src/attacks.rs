@@ -38,6 +38,7 @@ use crate::attack_jobs::{self, Fighting, Hurt, Hurts, Target, Work};
 use crate::attack_news::{self, News};
 use crate::attack_gifts::{self, Drawn, Gifts};
 use crate::attack_growth::{self, Around, Growth, Growths};
+use crate::drill_fire::{self, Fire, Fires, Mine, Site};
 use crate::attack_held::{self, Nest, Section};
 use crate::attack_notes;
 use crate::attack_scares::{self, Scares, ScaresNow};
@@ -78,7 +79,7 @@ const LOOK_AGAIN_S: f64 = 3600.0;
 #[serde(rename_all = "snake_case")]
 pub enum Level {
     Off,
-    /// Practice, and nothing real.
+    /// Only the drill of one, when it is its turn (`Practice::Attack`).
     Drills,
     #[default]
     Few,
@@ -97,6 +98,52 @@ impl Level {
     }
 }
 
+/// Settings > Gameplay > Drills: how often the ship holds one by itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Drills {
+    #[default]
+    Off,
+    NowAndThen,
+    Often,
+}
+
+impl Drills {
+    pub fn from_level(id: &str) -> Option<Drills> {
+        match id {
+            "off" => Some(Drills::Off),
+            "now_and_then" => Some(Drills::NowAndThen),
+            "often" => Some(Drills::Often),
+            _ => None,
+        }
+    }
+}
+
+/// What the ship practises (docs/design/drills.md). They take turns: next is the one held least often, and of those the first here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Practice {
+    /// A fire is pretended (`drill_fire`).
+    Fire,
+    /// Crew play the attackers. None where Attacks are off.
+    Attack,
+}
+
+impl Practice {
+    pub const ALL: [Practice; 2] = [Practice::Fire, Practice::Attack];
+
+    /// Its id, as an admin action and the rigs name it.
+    pub fn id(self) -> &'static str {
+        match self {
+            Practice::Fire => "fire",
+            Practice::Attack => "attack",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<Practice> {
+        Practice::ALL.into_iter().find(|p| p.id() == id)
+    }
+}
+
 // ── The data ────────────────────────────────────────────────────────────
 
 /// data/attacks/schedule.ron; its own words say what each number is.
@@ -112,13 +159,27 @@ pub struct Schedule {
     pub attacks: Vec<Row>,
 }
 
-/// What is a drill's own; the rest of it is a row of the attacks.
+/// When the ship holds a drill, and what is a drill's own; the rest of it is a row of the attacks.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Drill {
     pub first_after_h: f64,
+    pub every_h: (f64, f64),
+    pub often_h: (f64, f64),
+    pub share: f32,
     pub warning_s: f32,
     pub out_s: f32,
+}
+
+impl Drill {
+    /// The hours from one to the next with the setting on `how`. None: the ship holds none by itself.
+    fn every(&self, how: Drills) -> Option<(f64, f64)> {
+        match how {
+            Drills::Off => None,
+            Drills::NowAndThen => Some(self.every_h),
+            Drills::Often => Some(self.often_h),
+        }
+    }
 }
 
 /// Whoever has taken as many blows in Peaceful as would have killed them rests: how long, and how long it takes until
@@ -178,6 +239,15 @@ pub enum Comes {
     Controls(String),
     /// Nobody: something grows, where this row of data/attacks/growths.ron says (`attack_growth`), each time another species.
     Growth(String),
+    /// Nobody, and it is never real: a fire is pretended, where this row of data/drills/fires.ron says (`drill_fire`).
+    Fire(String),
+}
+
+impl Comes {
+    /// Which of the drills one of these is.
+    fn practice(&self) -> Practice {
+        if matches!(self, Comes::Fire(_)) { Practice::Fire } else { Practice::Attack }
+    }
 }
 
 /// data/attacks/ways_in.ron.
@@ -226,22 +296,24 @@ impl Schedule {
             return Err(format!("first_after_h is {}", s.first_after_h));
         }
         let d = &s.drill;
-        if !(d.first_after_h.is_finite() && d.first_after_h >= 0.0 && time(d.warning_s) && time(d.out_s)) {
+        let hours = |every: (f64, f64)| every.0 > 0.0 && every.1 >= every.0 && every.1.is_finite();
+        let share = |v: f32| v.is_finite() && v > 0.0;
+        if !(d.first_after_h.is_finite() && d.first_after_h >= 0.0 && hours(d.every_h) && hours(d.often_h) && share(d.share) && time(d.warning_s) && time(d.out_s)) {
             return Err(format!("drill: {d:?}"));
         }
         if !(time(s.peaceful.out_s) && time(s.peaceful.forgotten_s) && s.peaceful.forgotten_s > 0.0) {
             return Err(format!("peaceful: {:?}", s.peaceful));
         }
-        for level in [Level::Drills, Level::Few, Level::Normal] {
+        for level in [Level::Few, Level::Normal] {
             let l = s.levels.get(&level).ok_or_else(|| format!("levels has no {level:?}"))?;
-            if !(l.share.is_finite() && l.share > 0.0 && l.every_h.0 > 0.0 && l.every_h.1 >= l.every_h.0 && l.every_h.1.is_finite()) {
+            if !(share(l.share) && hours(l.every_h)) {
                 return Err(format!("levels {level:?}: {l:?}"));
             }
         }
         for r in &s.attacks {
             let lengths = [r.warning_s, r.approach_s, r.breach_s, r.inside_s, r.take_s, r.retreat_s, r.notice_m, r.weight];
             // Only one with nobody in it can leave out what the others do on the way in and out.
-            let nobody = matches!(r.comes, Comes::Controls(_) | Comes::Growth(_));
+            let nobody = matches!(r.comes, Comes::Controls(_) | Comes::Growth(_) | Comes::Fire(_));
             if !lengths.iter().all(|v| time(*v)) || !nobody && (r.most == 0 || r.approach_s <= 0.0 || r.breach_s <= 0.0 || r.retreat_s <= 0.0) {
                 return Err(format!("the attack {} has a number that is not one: {r:?}", r.id));
             }
@@ -291,6 +363,10 @@ pub enum Runs {
 pub struct AttackGround {
     pub runs: Runs,
     pub level: Level,
+    /// Settings > Gameplay > Drills. And is the person dead or badly hurt now, so that the ship waits with the next one? A server does not
+    /// know the second.
+    pub drills: Drills,
+    pub unwell: bool,
     /// Settings > Gameplay > Fighting.
     pub fighting: Fighting,
     /// Everybody aboard the ship, and where their feet are, in the metres `places` are in.
@@ -302,6 +378,11 @@ pub struct AttackGround {
 
 impl AttackGround {
     pub const KEY: &'static str = "attack_ground";
+
+    /// Is this one of the drills there are here? One of an attack only where Attacks are not off.
+    pub fn may(&self, practice: Practice) -> bool {
+        practice != Practice::Attack || self.level != Level::Off
+    }
 
     /// The point `p` of `way`'s place, on its floor.
     pub fn at(&self, way: &Way, p: (f32, f32)) -> Option<Vec3> {
@@ -351,8 +432,9 @@ pub struct Attacks {
     /// How many there have been, and how the last one ended.
     pub fought: u32,
     pub last: Option<Outcome>,
-    /// How many drills there have been.
-    pub drilled: u32,
+    /// Seconds to play until the next drill, while they are on; and how many of each there have been.
+    pub next_drill_in_s: Option<f64>,
+    pub drills: BTreeMap<Practice, u32>,
     pub now: Option<Attack>,
     /// The kinds that were here, the newest last, with what is known of each (`attack_notes`). A new one is not like the last few.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -419,13 +501,16 @@ pub struct Part {
     /// Have they put on what is worn against what grows (`attack_growth`)?
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub dressed: bool,
+    /// How they stand in a fire drill (`drill_fire`).
+    #[serde(skip_serializing_if = "Mine::is_none")]
+    pub fire: Mine,
     /// What they are at, if they are at one of its jobs. Not saved: they start it again.
     #[serde(skip)]
     pub work: Option<Work>,
 }
 
 /// Somebody who has had no part in it yet.
-static NO_PART: Part = Part { out_s: 0.0, taken: 0.0, did: BTreeMap::new(), put: BTreeMap::new(), gave: BTreeMap::new(), dressed: false, work: None };
+static NO_PART: Part = Part { out_s: 0.0, taken: 0.0, did: BTreeMap::new(), put: BTreeMap::new(), gave: BTreeMap::new(), dressed: false, fire: Mine::NONE, work: None };
 
 /// The attack under way.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -478,6 +563,9 @@ pub struct Attack {
     /// How it stands that something grows, in an attack that has nobody in it (`attack_growth`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub growth: Option<Growth>,
+    /// How it stands that a fire is pretended, in a drill (`drill_fire`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fire: Option<Fire>,
     /// What lies on the marks for them, by its id in data/attacks/gifts.ron.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub gifts: BTreeMap<String, u32>,
@@ -553,8 +641,8 @@ pub enum Ask {
     /// Start one now, whatever the clock says (never while the setting is Off; a drill where there are
     /// only drills).
     Start,
-    /// Hold a drill now.
-    Drill,
+    /// Hold a drill now: this one, or the one whose turn it is.
+    Drill(Option<Practice>),
     /// End this step of it as if its time were up; at the door, as if it had given.
     Next,
     /// End it, with nothing broken.
@@ -624,6 +712,52 @@ impl Attacks {
         self.people.entry(who).or_default()
     }
 
+    /// Attacks are off now, or there are only drills of one: nothing of a real one is left. A fire drill has nothing to do with that.
+    fn no_more(&mut self, level: Level) {
+        if self.now.take_if(|n| n.fire.is_none()).is_some() {
+            log::info!("Attack: ended, Attacks are {level:?}");
+            self.people.clear();
+        }
+        self.broken.clear();
+        self.nests.clear();
+        self.watch.clear();
+        self.hurt.clear();
+        self.next_in_s = None;
+    }
+
+    /// How often this drill has been held.
+    pub fn held(&self, practice: Practice) -> u32 {
+        self.drills.get(&practice).copied().unwrap_or(0)
+    }
+
+    /// The drill whose turn it is here.
+    pub fn next_drill(&self, ground: &AttackGround) -> Practice {
+        Practice::ALL.into_iter().filter(|p| ground.may(*p)).min_by_key(|p| self.held(*p)).unwrap_or(Practice::Fire)
+    }
+
+    /// What starts now, if anything: this drill, or None for a real one. `anybody_there` says whether there is somebody to have this drill with.
+    fn whose_turn(&self, ground: &AttackGround, ask: Option<Ask>, anybody_there: impl Fn(Practice) -> bool) -> Option<Option<Practice>> {
+        let due = |s: Option<f64>| s.is_some_and(|s| s <= 0.0);
+        // Nobody who has drills meets a real one before the drill of one.
+        let first = ground.drills != Drills::Off && self.fought == 0 && self.held(Practice::Attack) == 0;
+        match ask {
+            Some(Ask::Drill(kind)) => Some(Some(kind.unwrap_or_else(|| self.next_drill(ground)))).filter(|p| p.is_none_or(|p| ground.may(p))),
+            Some(Ask::Start) if ground.level == Level::Off => None,
+            Some(Ask::Start) => Some((ground.level == Level::Drills).then_some(Practice::Attack)),
+            _ if ground.people.is_empty() => None,
+            _ if due(self.next_in_s) && !first => Some(None),
+            _ if ground.unwell => None,
+            _ if due(self.next_in_s) => Some(Some(Practice::Attack)),
+            _ => {
+                let over_s = -self.next_drill_in_s.filter(|s| *s <= 0.0)?;
+                let turn = self.next_drill(ground);
+                // One waits until somebody is where it is held; after a while the next one has its turn.
+                let other = || Practice::ALL.into_iter().find(|p| over_s > LOOK_AGAIN_S && ground.may(*p) && anybody_there(*p));
+                if anybody_there(turn) { Some(Some(turn)) } else { other().map(Some) }
+            }
+        }
+    }
+
     /// How many attackers are still about.
     pub fn about(&self) -> usize {
         if self.told { self.about as usize } else { self.now.as_ref().map_or(0, Attack::here) }
@@ -644,8 +778,8 @@ impl Attacks {
     /// place's metres), how.
     pub fn doors<'a>(&self, ways: &'a Ways) -> Vec<(&'a Way, (f32, f32), DoorHold)> {
         let mut out: Vec<_> = self.broken.iter().filter_map(|b| ways.get(&b.way)).map(|w| (w, w.door, DoorHold::Forced)).collect();
-        // Nothing holds a door against what grows. It is shut to it while nobody stands there.
-        if self.now.as_ref().is_some_and(|n| n.growth.is_some()) {
+        // Nothing holds a door against what grows: it is shut to it while nobody stands there. And in a fire drill they are all as ever.
+        if self.now.as_ref().is_some_and(|n| n.growth.is_some() || n.fire.is_some()) {
             return out;
         }
         if let Some((it, way)) = self.now.as_ref().filter(|n| n.nobody()).and_then(|n| Some((n.controls.as_ref()?, ways.get(&n.way)?))) {
@@ -710,14 +844,20 @@ impl Attack {
             scares: ScaresNow::default(),
             controls: None,
             growth: None,
+            fire: None,
             gifts: BTreeMap::new(),
             known: Default::default(),
         }
     }
 
-    /// Has it nobody in it, only something in the controls (`attack_controls`) or something that grows (`attack_growth`)?
+    /// Has it nobody in it, only something in the controls (`attack_controls`) or something that grows (`attack_growth`), or is it a fire drill?
     pub fn nobody(&self) -> bool {
-        self.count == 0 && (self.controls.is_some() || self.growth.is_some())
+        self.count == 0 && (self.controls.is_some() || self.growth.is_some() || self.fire.is_some())
+    }
+
+    /// Which of the drills it is; None for a real one.
+    pub fn practice(&self) -> Option<Practice> {
+        self.drill.then_some(if self.fire.is_some() { Practice::Fire } else { Practice::Attack })
     }
 
     /// Does something in the controls open the door for them now?
@@ -829,6 +969,7 @@ pub fn load(store: &mut DataStore, data_dir: &std::path::Path) {
     put(store, data_dir, (attack_gifts::FILE, attack_gifts::KEY), Gifts::from_ron);
     put(store, data_dir, (attack_controls::FILE, attack_controls::KEY), Cabinets::from_ron);
     put(store, data_dir, (attack_growth::FILE, attack_growth::KEY), Growths::from_ron);
+    put(store, data_dir, (drill_fire::FILE, drill_fire::KEY), Fires::from_ron);
     species::load(store, data_dir);
 }
 
@@ -928,6 +1069,17 @@ struct Reads<'a> {
     dt: f32,
 }
 
+impl Reads<'_> {
+    /// Every place a fire can be pretended on this ship, and where that place stands.
+    fn fires(&self) -> impl Iterator<Item = (&Site, Vec3)> {
+        self.data.get::<Fires>(drill_fire::KEY).into_iter().flat_map(|all| &all.fires).filter_map(|f| Some((f, *self.ground.places.get(&self.ways.get(&f.way)?.zone)?)))
+    }
+
+    fn somebody_in(&self, site: &Site, origin: Vec3) -> bool {
+        self.ground.people.iter().any(|(_, feet)| site.holds(origin, *feet))
+    }
+}
+
 impl System for AttackSystem {
     fn name(&self) -> &str {
         "AttackSystem"
@@ -946,20 +1098,11 @@ impl System for AttackSystem {
                     attack_watch::step(a, ways, ground, world, data, dt, |_| 0);
                     attack_told::land(a, world, data);
                 }
-                // Off, or a real one where there are only drills now.
-                Some(ground) if ground.level == Level::Off || (ground.level == Level::Drills && a.now.as_ref().is_some_and(|n| !n.drill)) => {
-                    if a.now.take().is_some() {
-                        log::info!("Attack: ended, Attacks are {:?}", ground.level);
-                    }
-                    a.people.clear();
-                    a.broken.clear();
-                    a.nests.clear();
-                    a.watch.clear();
-                    a.hurt.clear();
-                    a.next_in_s = None;
-                    a.played_s += dt as f64;
-                }
                 Some(ground) => {
+                    // Off, or a real one where there are only drills now.
+                    if ground.level == Level::Off || (ground.level == Level::Drills && a.now.as_ref().is_some_and(|n| !n.drill)) {
+                        a.no_more(ground.level);
+                    }
                     let r = Reads { schedule, ways, ground, data, dt };
                     self.step(a, &r, world, ask);
                 }
@@ -1010,47 +1153,40 @@ impl AttackSystem {
         a.crew_clean();
         attack_jobs::wait(a, |h| attack_jobs::seat_of(r.ground, r.ways, h), &r.ground.people, r.dt);
         attack_jobs::step(a, r.ways, |way| r.ground.at(way, way.door), r.ground.fighting, r.data, r.dt);
-        attack_watch::step(a, r.ways, r.ground, world, r.data, r.dt, |n| self.draws.primed().random_range(0..n));
+        if r.ground.level != Level::Off {
+            attack_watch::step(a, r.ways, r.ground, world, r.data, r.dt, |n| self.draws.primed().random_range(0..n));
+        }
 
         if a.now.is_none() {
             if !enough && ask.is_none() {
                 return;
             }
-            let first_s = r.schedule.first_after_h * 3600.0 - a.played_s;
-            let longest_s = r.schedule.levels.get(&r.ground.level).map_or(LOOK_AGAIN_S, |l| l.every_h.1 * 3600.0);
-            let next = match a.next_in_s {
-                // Never longer than the level in play makes it, so turning it up is felt.
-                Some(s) => (s - r.dt as f64).min(first_s.max(longest_s)),
-                // The first one waits for the first hours; one after the setting was Off, as long as
-                // any other.
-                None if a.fought == 0 && first_s > 0.0 => first_s,
-                None => self.draw_next(r),
-            };
-            a.next_in_s = Some(next);
-            let only_drills = r.ground.level == Level::Drills;
-            // Nobody meets a real one before a drill has been held.
-            let first_drill = a.drilled == 0 && a.fought == 0 && a.played_s >= r.schedule.drill.first_after_h * 3600.0;
-            let drill = match ask {
-                Some(Ask::Drill) => Some(true),
-                Some(Ask::Start) => Some(only_drills),
-                _ if r.ground.people.is_empty() => None,
-                _ if first_drill => Some(true),
-                _ => (next <= 0.0).then_some(only_drills),
-            };
-            if let Some(drill) = drill {
+            // The real ones, and the drills, each by a clock of its own.
+            let real = r.schedule.levels.get(&r.ground.level).map(|l| l.every_h);
+            a.next_in_s = real.map(|every_h| self.clock(a.next_in_s, a.fought == 0, r.schedule.first_after_h * 3600.0 - a.played_s, every_h, r.dt));
+            let d = &r.schedule.drill;
+            a.next_drill_in_s = d.every(r.ground.drills).map(|every_h| self.clock(a.next_drill_in_s, a.drills.is_empty(), d.first_after_h * 3600.0 - a.played_s, every_h, r.dt));
+            let there = |p: Practice| p != Practice::Fire || r.fires().any(|(site, origin)| r.somebody_in(site, origin));
+            if let Some(drill) = a.whose_turn(r.ground, ask, there) {
                 let new = self.begin(r, world, drill, a);
                 // One that could not be held counts, or it would be called again every step; but not one
                 // that was only asked for.
-                a.drilled += (drill && (new.is_some() || ask.is_none())) as u32;
+                if let Some(kind) = drill.filter(|_| new.is_some() || ask.is_none()) {
+                    *a.drills.entry(kind).or_default() += 1;
+                }
                 match new {
                     Some(mut new) => {
                         self.heard_in_s = 0.0;
-                        a.news.push((None, News::Warned { row: new.row.clone(), way: new.way.clone(), drill: new.drill, in_s: new.left_s }));
+                        // A fire drill where somebody is begins at once: with the alarm.
+                        if new.left_s > 0.0 || new.fire.is_none() {
+                            a.news.push((None, News::Warned { row: new.row.clone(), way: new.way.clone(), drill: new.drill, in_s: new.left_s }));
+                        }
                         // What was done about the one before it has had its thanks.
                         a.people.retain(|_, p| {
                             p.did.clear();
                             p.put.clear();
                             p.dressed = false;
+                            p.fire = Mine::NONE;
                             p.work.is_some() || p.out_s > 0.0
                         });
                         if let Some(species) = new.kind.clone().filter(|_| !new.drill) {
@@ -1059,9 +1195,10 @@ impl AttackSystem {
                         }
                         a.now = Some(new);
                     }
-                    // Not the real one's turn: its clock goes on.
-                    None if next > 0.0 => {}
-                    None => a.next_in_s = Some(LOOK_AGAIN_S),
+                    // Nothing of the kind can be here now. Whoever asked for it does not change when the next one comes by itself.
+                    None if ask.is_some() => {}
+                    None if drill.is_none() => a.next_in_s = Some(LOOK_AGAIN_S),
+                    None => a.next_drill_in_s = a.next_drill_in_s.map(|s| if s <= 0.0 { LOOK_AGAIN_S } else { s }),
                 }
             }
             return;
@@ -1080,13 +1217,33 @@ impl AttackSystem {
         };
         if ask == Some(Ask::Stop) {
             now.forced = false;
-            a.nests.retain(|n| n.way != way.id);
+            if now.fire.is_none() {
+                a.nests.retain(|n| n.way != way.id);
+            }
             self.over(a, r, now, way, None);
             return;
         }
         // On a server a section of theirs waits for somebody to be aboard.
         if now.lost && r.ground.runs == Runs::ForAll && r.ground.people.is_empty() {
             a.now = Some(now);
+            return;
+        }
+        if now.fire.is_some() {
+            let site = r.data.get::<Fires>(drill_fire::KEY).and_then(|all| all.of(&now)).cloned();
+            let how = match site {
+                Some(site) => {
+                    let origin = r.ground.places.get(&way.zone).copied().unwrap_or_default();
+                    let how = drill_fire::step(a, &mut now, &site, origin, &r.ground.people, row.inside_s, ask == Some(Ask::Next), r.dt);
+                    if how.is_none() {
+                        a.now = Some(now);
+                        return;
+                    }
+                    how
+                }
+                // The file no longer has it.
+                None => None,
+            };
+            self.over(a, r, now, way, how);
             return;
         }
         now.doors_shut_again(r.dt);
@@ -1420,21 +1577,37 @@ impl AttackSystem {
         a.now = Some(now);
     }
 
-    /// Hours played until the next one, drawn for the level in play.
-    fn draw_next(&mut self, r: &Reads) -> f64 {
-        let Some(l) = r.schedule.levels.get(&r.ground.level) else { return LOOK_AGAIN_S };
-        self.draws.primed().random_range(l.every_h.0..=l.every_h.1) * 3600.0
+    /// Seconds played until the next one, somewhere between so many hours.
+    fn draw_next(&mut self, every_h: (f64, f64)) -> f64 {
+        self.draws.primed().random_range(every_h.0..=every_h.1) * 3600.0
     }
 
-    /// The warning of a new one: a row drawn from those this ship can have, sized once, now.
-    fn begin(&mut self, r: &Reads, world: &hecs::World, drill: bool, a: &Attacks) -> Option<Attack> {
-        let met = &a.met;
-        let share = r.schedule.levels.get(&r.ground.level)?.share;
-        let mut can = can_come(r.schedule, r.ways, r.data, r.ground, drill, &a.broken);
+    /// `dt` seconds more of a clock that says when the next one is due: `now` it says this, and nothing before its first.
+    fn clock(&mut self, now: Option<f64>, never_yet: bool, first_s: f64, every_h: (f64, f64), dt: f32) -> f64 {
+        match now {
+            // Never longer than the level in play makes it, so turning it up is felt.
+            Some(s) => (s - dt as f64).min(first_s.max(every_h.1 * 3600.0)),
+            // The first one waits for the first hours; one after the setting was Off, as long as any other.
+            None if never_yet && first_s > 0.0 => first_s,
+            None => self.draw_next(every_h),
+        }
+    }
+
+    /// The warning of a new one, this drill or a real one: a row drawn from those this ship can have, sized once, now.
+    fn begin(&mut self, r: &Reads, world: &hecs::World, practice: Option<Practice>, a: &Attacks) -> Option<Attack> {
+        let (met, drill) = (&a.met, practice.is_some());
+        let share = r.schedule.levels.get(&r.ground.level).map_or(r.schedule.drill.share, |l| l.share);
+        let mut can = can_come(r.schedule, r.ways, r.data, r.ground, practice, a);
         can.retain(|(row, _)| a.only.as_ref().is_none_or(|id| row.id == *id));
+        // A fire drill where somebody is, if anybody is where one can be.
+        let peopled: Vec<&str> = r.fires().filter(|(site, origin)| r.somebody_in(site, *origin)).map(|(site, _)| site.id.as_str()).collect();
+        let here = |row: &Row| matches!(&row.comes, Comes::Fire(id) if peopled.contains(&id.as_str()));
+        if can.iter().any(|(row, _)| here(row)) {
+            can.retain(|(row, _)| here(row));
+        }
         let all: f32 = can.iter().map(|(row, _)| row.weight).sum();
         if can.is_empty() {
-            log::warn!("Attack: nothing in data/attacks can come to this ship");
+            log::warn!("Attack: nothing in data/attacks can come to this ship now ({practice:?})");
             return None;
         }
         let mut pick = self.draws.primed().random_range(0.0..all);
@@ -1460,9 +1633,13 @@ impl AttackSystem {
             Comes::Growth(id) => Some(r.data.get::<Growths>(attack_growth::KEY)?.get(id)?),
             _ => None,
         };
+        let site = match &row.comes {
+            Comes::Fire(id) => Some(r.data.get::<Fires>(drill_fire::KEY)?.get(id)?),
+            _ => None,
+        };
         let (kind, one) = match &row.comes {
             Comes::Kind(id) => (None, one_of(r.data.get::<CreatureRegistry>("creature_registry")?.get(id)?)),
-            Comes::Controls(_) => (None, 0.0),
+            Comes::Controls(_) | Comes::Fire(_) => (None, 0.0),
             Comes::Growth(_) => (Some(of_family(&bed?.family, f32::MAX, &|_, _| true)?), 0.0),
             Comes::Family(id) => {
                 let at_most = share * defenders * r.data.get::<Parts>(species::KEY)?.rules.one_at_most;
@@ -1473,10 +1650,10 @@ impl AttackSystem {
         };
         let (cabinet, count) = match &row.comes {
             Comes::Controls(id) => (Some(id), 0),
-            Comes::Growth(_) => (None, 0),
+            Comes::Growth(_) | Comes::Fire(_) => (None, 0),
             _ => (row.opened_by.as_ref(), how_many(share, defenders, one, row.most)),
         };
-        let warning_s = if drill { row.warning_s.min(r.schedule.drill.warning_s) } else { row.warning_s };
+        let warning_s = if here(row) { 0.0 } else if drill { row.warning_s.min(r.schedule.drill.warning_s) } else { row.warning_s };
         let what = kind.as_ref().map_or_else(|| format!("{:?}", row.comes), |s| format!("{} ({}, {} kg)", s.name(None), s.code, s.mass_kg));
         log::info!("Attack {}: {}warning, {count} {what} at {} in {warning_s:.0} s", row.id, if drill { "a drill, " } else { "" }, way.id);
         Some(Attack {
@@ -1484,6 +1661,7 @@ impl AttackSystem {
             count,
             controls: cabinet.map(|id| Controls::new(id)),
             growth: bed.map(Growth::new),
+            fire: site.map(Fire::new),
             // Whoever plays them knows whom they play.
             known: kind.as_ref().filter(|_| drill).map(attack_notes::all_of).unwrap_or_default(),
             kind,
@@ -1497,15 +1675,14 @@ impl AttackSystem {
         let down = now.bodies.iter().filter(|b| b.is == BodyIs::Down).count();
         let mut did: Vec<(Who, BTreeMap<String, u32>)> = a.people.iter_mut().map(|(who, p)| (*who, std::mem::take(&mut p.did))).collect();
         log::info!("Attack {}: over, {how:?}, {down} of {} down, done about it: {did:?}", now.row, now.count);
-        a.people.values_mut().for_each(|p| (p.out_s, p.taken) = (0.0, 0.0));
-        if now.drill {
-            // Everything is as it was: the door, everybody's health, and the clock to the next real one.
-            // Whoever played the hurt gets up (`attack_jobs::wait`).
-            if r.ground.level == Level::Drills && a.next_in_s.is_none_or(|s| s <= 0.0) {
-                a.next_in_s = Some(self.draw_next(r));
-            }
-        } else {
-            a.next_in_s = Some(self.draw_next(r));
+        a.people.values_mut().for_each(|p| (p.out_s, p.taken, p.fire) = (0.0, 0.0, Mine::NONE));
+        // After a drill everything is as it was: the door, everybody's health, and the clock to the next real one, but where that
+        // one waited until a drill had been held. Whoever played the hurt gets up (`attack_jobs::wait`).
+        if !now.drill || a.next_in_s.is_some_and(|s| s <= 0.0) {
+            a.next_in_s = r.schedule.levels.get(&r.ground.level).map(|l| self.draw_next(l.every_h));
+        }
+        if let Some(every_h) = r.schedule.drill.every(r.ground.drills).filter(|_| now.drill) {
+            a.next_drill_in_s = Some(self.draw_next(every_h));
         }
         // What nobody took goes back to whoever put it there. In a drill it never left them.
         let mut left = now.gifts.clone();
@@ -1520,10 +1697,12 @@ impl AttackSystem {
             }
         }
         let Some(how) = how else {
-            a.hurt.retain(|h| h.way != way.id);
+            if now.fire.is_none() {
+                a.hurt.retain(|h| h.way != way.id);
+            }
             return;
         };
-        a.news.push((None, News::Over { way: way.id.clone(), drill: now.drill, how, grew: now.growth.is_some() }));
+        a.news.push((None, if let Some(f) = &now.fire { f.over() } else { News::Over { way: way.id.clone(), drill: now.drill, how, grew: now.growth.is_some() } }));
         // In your own world whoever was stopped, you stopped, but those that the watch did without you. On a server, everybody who
         // struck one that went down.
         let stopped = |who: Who| match r.ground.runs {
@@ -1595,33 +1774,41 @@ fn lost_its_leader(now: &Attack) -> bool {
     leads(now, 0).is_some() && now.bodies.first().is_some_and(|b| b.is != BodyIs::Here || b.out)
 }
 
-/// The rows this ship can have, each with its way in. No drill is held at a door that is really broken.
-fn can_come<'a>(schedule: &'a Schedule, ways: &'a Ways, data: &DataStore, ground: &AttackGround, drill: bool, broken: &[Broken]) -> Vec<(&'a Row, &'a Way)> {
+/// The rows this ship can have, for this drill or for a real one, each with its way in. No drill is held where a door is really broken, or
+/// where something of theirs is still about.
+fn can_come<'a>(schedule: &'a Schedule, ways: &'a Ways, data: &DataStore, ground: &AttackGround, practice: Option<Practice>, a: &Attacks) -> Vec<(&'a Row, &'a Way)> {
+    let trouble = |way: &Way| a.broken.iter().any(|b| b.way == way.id) || a.nests.iter().any(|n| n.way == way.id);
+    let fire = |way: &Way, id: &str| data.get::<Fires>(drill_fire::KEY).and_then(|all| all.get(id)).is_some_and(|f| f.way == way.id);
     let grows = |way: &Way, id: &str| data.get::<Growths>(attack_growth::KEY).and_then(|all| all.get(id)).zip(data.get::<Parts>(species::KEY)).is_some_and(|(b, parts)| b.way == way.id && parts.family(&b.family).is_some());
     let cabinet = |way: &Way, id: &str| way.section.is_some() && data.get::<Cabinets>(attack_controls::KEY).and_then(|all| all.get(id)).is_some_and(|c| c.way == way.id);
     schedule
         .attacks
         .iter()
+        .filter(|row| row.comes.practice() == practice.unwrap_or(Practice::Attack))
         .filter_map(|row| {
-            let way = ways.get(&row.way).filter(|w| ground.places.contains_key(&w.zone) && !(drill && broken.iter().any(|b| b.way == w.id)))?;
+            let way = ways.get(&row.way).filter(|w| ground.places.contains_key(&w.zone) && !(practice.is_some() && trouble(w)))?;
             let known = match &row.comes {
                 Comes::Kind(id) => data.get::<CreatureRegistry>("creature_registry").is_some_and(|c| c.get(id).is_some()),
                 Comes::Family(id) => data.get::<Parts>(species::KEY).is_some_and(|p| p.family(id).is_some()),
                 Comes::Controls(id) => cabinet(way, id),
                 Comes::Growth(id) => grows(way, id),
+                Comes::Fire(id) => fire(way, id),
             };
             (known && row.opened_by.as_ref().is_none_or(|id| cabinet(way, id)) && row.weight > 0.0).then_some((row, way))
         })
         .collect()
 }
 
-/// Would a drill asked for now be held? The settings page's button is greyed when not.
-pub fn drill_can_be_held(data: &DataStore) -> bool {
+/// The drills that could be held if one asked for it now. The settings page greys its button for the others.
+pub fn drills_that_can(data: &DataStore) -> Vec<Practice> {
     let (Some(schedule), Some(ways), Some(ground)) = (data.get::<Schedule>(SCHEDULE_KEY), data.get::<Ways>(WAYS_KEY), data.get::<AttackGround>(AttackGround::KEY)) else {
-        return false;
+        return Vec::new();
     };
-    let free = |a: &mut Attacks| a.now.is_none() && !can_come(schedule, ways, data, ground, true, &a.broken).is_empty();
-    ground.runs == Runs::Alone && !ground.people.is_empty() && ground.level != Level::Off && with(data, free).unwrap_or(false)
+    if ground.runs != Runs::Alone || ground.people.is_empty() {
+        return Vec::new();
+    }
+    let can = |a: &mut Attacks| Practice::ALL.into_iter().filter(|p| a.now.is_none() && ground.may(*p) && !can_come(schedule, ways, data, ground, Some(*p), a).is_empty()).collect();
+    with(data, can).unwrap_or_default()
 }
 
 fn turn(now: &mut Attack, to: Stage, lasts_s: f32) {

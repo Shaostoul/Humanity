@@ -576,7 +576,7 @@ explains. So four things are always true:
 - **Anyone can call one** for their own home, crew or section. The ship holds one regularly, and
   joining is a choice.
 - Drills train the same skills as the real work.
-- **Fire, power and light, and an air leak** get drills of the same kind: [drills.md](drills.md), a plan of 2026-12-23.
+- **Fire, power and light, and an air leak** get drills of the same kind: [drills.md](drills.md). The fire drill is built.
 
 ## 6. Two modes, and how much of it you meet
 
@@ -835,9 +835,10 @@ go wrong half way.
   have finished, though the drill is over. A drill pays nothing. It trains the same
   skills as the real work.
 - **The clock to the next real attack stands still** while a drill is on.
-- **The ship holds the first one after five hours played** (J), before a new character's first real attack at
-  ten. With **Drills only** it holds one about every 8 to 14 hours (J), and nothing real comes.
-- **Anyone can call one**: Settings > Gameplay > Attacks > Hold a drill now. Its warning is a minute long, not
+- **How often the ship holds one** is a setting of its own, Drills, since the fire drill: the first after two hours played, then one about every 8 to
+  14 (J), a fire and an attack in turn ([drills.md](drills.md) section 7). A new character's first real attack never comes before a drill of one.
+  With **Drills only** nothing real comes.
+- **Anyone can call one**: Settings > Gameplay > Drills > Hold an attack drill now. Its warning is a minute long, not
   ten, so nobody waits long for practice they asked for.
 - **What it leaves for later:** the raiders carry no marker weapons and move as fast as the kind they play;
   nobody can choose which kind; it is held only where a real attack can come, so not at your home or section;

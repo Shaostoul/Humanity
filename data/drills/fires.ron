@@ -1,0 +1,45 @@
+// WHERE THE SHIP PRETENDS A FIRE (drills rung D1, 2026-12-23; docs/design/drills.md). Read by
+// crates/humanity-systems/src/drill_fire.rs, from this file first and else from the copy in the program. Change it with a text
+// editor: the game reads it again while it runs.
+//
+// How often there is a drill is `drill` in data/attacks/schedule.ron, and each fire drill is a row of its `attacks` with
+// `comes: Fire("the id of a line here")`. Nothing burns in one. A red flag with a lamp stands where it "burns".
+//
+//   id           what the row in the schedule calls it by.
+//   way          a way in of data/attacks/ways_in.ron: every point here is (x, z) in the metres of that one's place.
+//   place        words (data/i18n/en.json): where it burns.
+//   from, to     the floor whoever is on when the alarm goes has to leave, by two of its corners.
+//   burns        where the flag stands.
+//   stand        where somebody stands to put it out: a few metres off, with a way out behind them.
+//   smoke        the doors the smoke has shut, and smoke_says: words for them. Whoever goes out by one is told.
+//   outs         every other door out of there.
+//   bottle       where the fire extinguisher stands. It is a machine of data/machines/ship.ron, so it is there all the time.
+//   meet         the meeting place, where whoever got out is counted, and meet_says: words for it.
+//   small_s      for how long it is small enough for anybody to put out, seconds after the alarm. After that it is the crew's.
+//   crew_s       when the crew put it out, if nobody has.
+//
+// The numbers are judgement, not measurements. What a person learns here is what the US Fire Administration says of a fire at home
+// (https://usfa.fema.gov/prevention/home-fires/prepare-for-fire/home-fire-escape-plans, read on 2026-12-23): two ways out of every room, one
+// meeting place, and out in less than two minutes.
+(
+    fires: [
+        // The provisions market, by its tills: the way everybody comes in by.
+        (
+            id: "market_fire",
+            way: "mall_goods_door",
+            place: "attack.place.provisions_market",
+            from: (38.1, 18.0),
+            to: (61.9, 55.0),
+            burns: (41.0, 43.2),
+            stand: (41.0, 40.4),
+            smoke: [(38.1, 43.5)],
+            smoke_says: "drill.place.door_by_the_tills",
+            outs: [(38.1, 25.5), (61.9, 27.2), (61.9, 45.2)],
+            bottle: (38.5, 28.0),
+            meet: (28.4, 33.0),
+            meet_says: "drill.place.food_hall_meeting",
+            small_s: 120.0,
+            crew_s: 150.0,
+        ),
+    ],
+)

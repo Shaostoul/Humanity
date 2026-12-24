@@ -523,6 +523,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         crate::engine::attack_gifts::push(state, &mut f.all_objects);
         crate::engine::attack_held::push(state, &mut f.all_objects);
         crate::engine::attack_growth::push(state, &mut f.all_objects);
+        crate::engine::drill_fire::push(state, &mut f.all_objects);
         crate::engine::attack_growth::push_water(state, &mut f.transparent_objects);
 
         // Elevator CARS (v0.590): a moving floor slab per elevator at its animated

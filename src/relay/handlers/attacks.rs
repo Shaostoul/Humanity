@@ -46,7 +46,7 @@ use humanity_systems::attack_seen::{Blow, Picture};
 use humanity_systems::attack_strikes::{self, Judge, No, Strike, Striker};
 use humanity_systems::attack_told::{self, Told, Worth, Yours};
 use humanity_systems::attack_watch;
-use humanity_systems::attacks::{self, AttackGround, AttackSystem, Attacks, Level, Person, Runs, Ways, Who};
+use humanity_systems::attacks::{self, AttackGround, AttackSystem, Attacks, Drills, Level, Person, Practice, Runs, Ways, Who};
 use humanity_systems::ai::{self, AISystem, CreatureGround, ShipGround};
 use humanity_systems::economy::EquipmentRegistry;
 use humanity_systems::harm::{self, Harm};
@@ -134,6 +134,7 @@ pub struct ShipAttacks {
     /// How fast somebody can run at each walking pace (data/game.csv), m/s.
     runs: BTreeMap<String, f32>,
     pub level: Level,
+    pub drills: Drills,
     pub fighting: Fighting,
     /// What everybody was last told, how long ago, and what each was last told of their own part.
     sent: Told,
@@ -241,6 +242,7 @@ impl ShipAttacks {
             homes: Homes::of(ship),
             runs: load_data_or_embedded(data_dir, "game.csv", run_speeds).unwrap_or_default(),
             level: Level::default(),
+            drills: Drills::NowAndThen,
             fighting: Fighting::default(),
             sent: Told::default(),
             since_s: 0.0,
@@ -270,17 +272,18 @@ impl ShipAttacks {
         let levels = rules.levels_in_play();
         let of = |setting: &str| levels.get(setting).map_or("", String::as_str);
         self.level = Level::from_level(of("attacks")).unwrap_or_default();
+        self.drills = Drills::from_level(of("drills")).unwrap_or(Drills::NowAndThen);
         self.fighting = Fighting::from_level(of("fighting")).unwrap_or_default();
         self.data.insert(harm::KEY, rules.harm());
         self.ship.run_mps = self.runs.get(of("walk_pace")).copied();
     }
 
-    /// Can a drill be held now, or a real one started? Why not, in words for the owner.
-    pub fn may_begin(&self, drill: bool) -> Result<(), &'static str> {
-        if self.level == Level::Off {
+    /// Can this drill be held now, or (None) a real attack started? Why not, in words for the owner.
+    pub fn may_begin(&self, practice: Option<Practice>) -> Result<(), &'static str> {
+        if self.level == Level::Off && practice != Some(Practice::Fire) {
             return Err("Attacks are off in this server's gameplay rules.");
         }
-        if self.level == Level::Drills && !drill {
+        if self.level == Level::Drills && practice.is_none() {
             return Err("This server's gameplay rules have drills only. Hold a drill, or change Attacks first.");
         }
         if self.people.is_empty() {
@@ -288,7 +291,8 @@ impl ShipAttacks {
         }
         self.with(|a| match &a.now {
             Some(_) => Err("One is under way already."),
-            None if drill && !a.broken.is_empty() => Err("The door is really broken. Hold one when it has been mended."),
+            None if practice.is_some() && !a.broken.is_empty() => Err("The door is really broken. Hold one when it has been mended."),
+            None if practice.is_some() && !a.nests.is_empty() => Err("What the attackers left is still there. Hold one when it has been cleared away."),
             None => Ok(()),
         })
     }
@@ -335,6 +339,8 @@ impl ShipAttacks {
         AttackGround {
             runs: Runs::ForAll,
             level: self.level,
+            drills: self.drills,
+            unwell: false,
             fighting: self.fighting,
             people: self.people.values().map(|p| (p.who, feet(p.eye))).collect(),
             places: self.places.clone(),

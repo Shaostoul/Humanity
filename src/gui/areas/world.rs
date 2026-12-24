@@ -53,6 +53,8 @@ pub struct AttackView {
     pub opened: Option<ControlsView>,
     /// How it stands that something grows there: an attack that has nobody in it either.
     pub growth: Option<GrowthView>,
+    /// How a fire drill stands.
+    pub fire: Option<FireView>,
     /// The Use key, as the person has it.
     pub key: String,
 }
@@ -60,8 +62,25 @@ pub struct AttackView {
 impl AttackView {
     /// Has it nobody in it? Then nobody can be hurt either.
     pub fn nobody(&self) -> bool {
-        self.controls.is_some() || self.growth.is_some()
+        self.controls.is_some() || self.growth.is_some() || self.fire.is_some()
     }
+}
+
+/// A fire drill, as a person reads of it (engine/drill_fire.rs).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct FireView {
+    /// Words for where it is, for the door the smoke has shut, and for the meeting place.
+    pub place: String,
+    pub smoke: String,
+    pub meet: String,
+    /// Is it small enough for anybody to put out, and has it been put out?
+    pub small: bool,
+    pub out: bool,
+    /// How many people were in there, and how many of them have been counted.
+    pub inside: u32,
+    pub counted: u32,
+    /// How the person stands in it.
+    pub mine: humanity_systems::drill_fire::Mine,
 }
 
 /// Something that grows, as a person reads of it (engine/attack_growth.rs).
@@ -338,8 +357,8 @@ pub struct WorldArea {
     pub attack: Option<AttackView>,
     /// The parts of the ship that attackers hold, or left their nests in.
     pub out_of_use: Vec<OutOfUse>,
-    /// Can a drill be held now: aboard, in the person's own world, with nothing else on?
-    pub drill_can: bool,
+    /// Which drills can be held now: aboard, in the person's own world, with nothing else on.
+    pub drills_can: Vec<humanity_systems::attacks::Practice>,
     /// What can be done at the door or the hurt the person stands at, if anything.
     pub attack_job: Option<JobView>,
     pub giving: GivingView,
@@ -604,7 +623,7 @@ impl Default for WorldArea {
             target_markers: Vec::new(),
             attack: None,
             out_of_use: Vec::new(),
-            drill_can: false,
+            drills_can: Vec::new(),
             attack_job: None,
             giving: Default::default(),
             hit_marks: Vec::new(),

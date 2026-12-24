@@ -939,6 +939,15 @@
             rotation: 0.0,
             zone: "mall",
         ),
+        // The fire extinguisher by the market's arcade door, taken up in a fire drill (data/drills/fires.ron `bottle`).
+        (
+            id: "market_extinguisher",
+            machine: "extinguisher_stand",
+            room: "provisions-market",
+            offset: (38.5, 0.0, 28.0),
+            rotation: 90.0,
+            zone: "mall",
+        ),
         // The horn and the floodlight in the provisions market, for when attackers have it; their switches on the arcade.
         (
             id: "market_horn",

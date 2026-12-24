@@ -310,7 +310,7 @@ fn what_it_dreads_ends_it_sooner() {
 fn a_drill_of_it_leaves_all_as_it_was() {
     let drill = || {
         let mut s = yard(Fighting::Forgiving);
-        s.now(|a| a.ask = Some(Ask::Drill));
+        s.now(|a| a.ask = Some(Ask::Drill(Some(Practice::Attack))));
         s.tick();
         assert_eq!((s.stage(), s.now(|a| a.now.as_ref().unwrap().drill)), (Some(Stage::Warning), true));
         assert!(has_said(&s, "holding a drill in the mall's service yard"), "{:?}", notices::said(&s.data));

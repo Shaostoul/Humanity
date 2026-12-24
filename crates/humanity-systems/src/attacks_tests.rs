@@ -36,6 +36,9 @@ mod watch;
 mod controls;
 #[path = "attack_growth_tests.rs"]
 mod growth;
+/// The drills by their clock, and the fire drill (drills rung D1).
+#[path = "drill_fire_tests.rs"]
+mod fire;
 
 const DT: f32 = 1.0 / 20.0;
 const WALL_Z: f32 = 5.0;
@@ -52,9 +55,9 @@ fn schedule() -> Schedule {
         br#"(
         first_after_h: 10.0,
         enough_on: 1,
-        drill: (first_after_h: 1000.0, warning_s: 10.0, out_s: 30.0),
+        drill: (first_after_h: 5.0, every_h: (8.0, 14.0), often_h: (2.0, 3.0), share: 0.5, warning_s: 10.0, out_s: 30.0),
         peaceful: (out_s: 10.0, forgotten_s: 90.0),
-        levels: { drills: (share: 0.5, every_h: (8.0, 14.0)), few: (share: 0.5, every_h: (16.0, 28.0)), normal: (share: 0.9, every_h: (5.0, 10.0)) },
+        levels: { few: (share: 0.5, every_h: (16.0, 28.0)), normal: (share: 0.9, every_h: (5.0, 10.0)) },
         attacks: [(
             id: "test", comes: Kind("hive_drone"), way: "shop", weight: 1.0, most: 6, sign: "attack.sign.yard_crate", wants: "attack.wants.food",
             warning_s: 20.0, approach_s: 30.0, breach_s: 60.0, inside_s: 60.0, take_s: 5.0, retreat_s: 30.0, notice_m: 8.0,
@@ -124,6 +127,10 @@ fn jobs() -> attack_jobs::Jobs {
             (id: "mould_dress", does: Dress, work_s: 1.0, what: "w", why: "w", practice: "mould_work.dress", sound: none),
             (id: "mould_wash", does: Wipe(realistic), work_s: 1.0, what: "w", why: "w", practice: "mould_work.wipe", clears: true, sound: none),
             (id: "mould_bag", does: Wipe(realistic), work_s: 1.0, what: "w", why: "w", did: "attack.job.mould_did", practice: "mould_work.wipe", pays: 1, sound: none),
+            (id: "fire_bottle", does: TakeBottle, work_s: 1.0, what: "w", why: "w", practice: "fire_work.bottle", sound: none),
+            (id: "fire_douse", does: Douse(forgiving), work_s: 3.0, what: "w", why: "w", did: "drill.job.fire_did", practice: "fire_work.douse", sound: none),
+            (id: "fire_pull", does: Douse(realistic), work_s: 1.0, what: "w", why: "w", practice: "fire_work.bottle", sound: none),
+            (id: "fire_sweep", does: Douse(realistic), work_s: 2.0, what: "w", why: "w", did: "drill.job.fire_did", practice: "fire_work.douse", sound: none),
         ],
     )"#,
     )
@@ -154,7 +161,7 @@ impl Scene {
         data.insert(crate::harm::KEY, crate::harm::Harm::Combat);
         data.insert("skill_registry", crate::skills::shipped_for_tests());
         data.insert("xp_grants", Mutex::new(Vec::<crate::skills::SkillXPEvent>::new()));
-        data.insert(AttackGround::KEY, AttackGround { level, runs: Runs::Alone, fighting: Fighting::Forgiving, people: vec![(ME, FAR)], places: BTreeMap::from([("mall".to_string(), Vec3::ZERO)]) });
+        data.insert(AttackGround::KEY, AttackGround { level, people: vec![(ME, FAR)], places: BTreeMap::from([("mall".to_string(), Vec3::ZERO)]), ..Default::default() });
         data.insert(PLAYER_FEET_KEY, FAR);
         register(&mut data);
         let mut world = hecs::World::new();
@@ -523,6 +530,7 @@ fn the_shipped_attacks_name_what_there_is() {
     let parts = Parts::load(&data).expect("the parts read");
     let cabinets = attack_controls::Cabinets::from_ron(&read(attack_controls::FILE)).expect("the cabinets read");
     let growths = Growths::from_ron(&read(attack_growth::FILE)).expect("the growths read");
+    let fires = Fires::from_ron(&read(drill_fire::FILE)).expect("the pretended fires read");
     let en: serde_json::Value = serde_json::from_slice(&read("i18n/en.json")).unwrap();
     let said = |key: &str| key.split('.').try_fold(&en, |v, k| v.get(k)).is_some_and(|v| v.as_str().is_some_and(|w| !w.is_empty()));
     assert!(!s.attacks.is_empty());
@@ -532,10 +540,13 @@ fn the_shipped_attacks_name_what_there_is() {
             Comes::Family(id) => (parts.family(id).is_some(), r.wants.is_empty()),
             Comes::Controls(id) => (cabinets.get(id).is_some_and(|c| c.way == r.way), r.wants.is_empty()),
             Comes::Growth(id) => (growths.get(id).is_some_and(|b| b.way == r.way && said(&b.place)), r.wants.is_empty()),
+            Comes::Fire(id) => (fires.get(id).is_some_and(|f| f.way == r.way && said(&f.place) && said(&f.smoke_says) && said(&f.meet_says)), r.wants.is_empty()),
         };
         assert!(known, "{}: nobody is {:?}", r.id, r.comes);
         assert!(w.get(&r.way).is_some(), "{}: no way in {}", r.id, r.way);
-        assert!(said(&r.sign) && wants, "{}: {} or {} has no words", r.id, r.sign, r.wants);
+        // Nothing is noticed before a drill that is never anything else.
+        let sign = if matches!(r.comes, Comes::Fire(_)) { r.sign.is_empty() } else { said(&r.sign) };
+        assert!(sign && wants, "{}: {} or {} has no words", r.id, r.sign, r.wants);
     }
     for way in &w.ways {
         assert!(said(&way.place) && said(&way.hurt_place), "{}: {} or {} has no words", way.id, way.place, way.hurt_place);
@@ -557,7 +568,8 @@ fn the_shipped_attacks_name_what_there_is() {
             // The water that lives on is stopped, and each patch counts once it is gone.
             attack_jobs::Does::StopWater => true,
             attack_jobs::Does::Wipe(mode) => jobs.wiping(mode).last() == Some(j),
-            attack_jobs::Does::Mend(_) | attack_jobs::Does::Treat(..) | attack_jobs::Does::Clean(_) | attack_jobs::Does::LetIn | attack_jobs::Does::Plug | attack_jobs::Does::Dress => false,
+            attack_jobs::Does::Douse(mode) => jobs.dousing(mode).last() == Some(j),
+            attack_jobs::Does::Mend(_) | attack_jobs::Does::Treat(..) | attack_jobs::Does::Clean(_) | attack_jobs::Does::LetIn | attack_jobs::Does::Plug | attack_jobs::Does::Dress | attack_jobs::Does::TakeBottle => false,
         };
         assert_eq!(said(&j.did), counted, "{}: its thanks", j.id);
         if let attack_jobs::Does::Treat(_, hurts) = &j.does {
@@ -581,12 +593,15 @@ fn the_shipped_attacks_name_what_there_is() {
     let pays = |mode| jobs.wiping(mode).map(|j| j.pays).sum::<i64>();
     assert_eq!(pays(Fighting::Forgiving), pays(Fighting::Realistic), "and a patch of what grows");
     // The setting says the hours the file holds.
-    for (level, key) in [(Level::Drills, "attacks_drills"), (Level::Few, "attacks_few"), (Level::Normal, "attacks_normal")] {
-        let (from, to) = s.levels[&level].every_h;
+    let first = format!("about {} hours played", s.drill.first_after_h);
+    for key in ["drills_now_and_then", "drills_often"] {
+        assert!(en["gameplay"][key].as_str().is_some_and(|w| w.contains(&first)), "gameplay.{key} does not say {first}");
+    }
+    for ((from, to), key) in [(s.drill.every_h, "drills_now_and_then"), (s.drill.often_h, "drills_often"), (s.levels[&Level::Few].every_h, "attacks_few"), (s.levels[&Level::Normal].every_h, "attacks_normal")] {
         let words = en["gameplay"][key].as_str().expect("the level has its words");
         assert!(words.contains(&format!("{from} to {to} hours")), "gameplay.{key} does not say {from} to {to} hours: {words}");
     }
-    for (file, bytes) in [SCHEDULE_FILE, WAYS_FILE, attack_jobs::FILE].map(|f| (f, read(f))) {
+    for (file, bytes) in [SCHEDULE_FILE, WAYS_FILE, attack_jobs::FILE, drill_fire::FILE].map(|f| (f, read(f))) {
         let built_in = humanity_core::embedded_data::get_embedded(file).unwrap_or_else(|| panic!("{file} is not built in"));
         assert_eq!(built_in.as_bytes(), bytes, "{file}");
     }
@@ -830,7 +845,7 @@ fn after_a_drill_nothing_is_changed() {
     let mut s = Scene::new(200.0, Level::Few);
     s.play_h(2.0);
     let before = as_it_was(&s);
-    s.now(|a| a.ask = Some(Ask::Drill));
+    s.now(|a| a.ask = Some(Ask::Drill(Some(Practice::Attack))));
     s.tick();
     assert!(s.now(|a| a.now.as_ref().is_some_and(|n| n.drill && n.left_s <= 10.0)), "one is called, and soon");
     s.until(Some(Stage::Approach), 11.0);
@@ -879,7 +894,7 @@ fn a_treatment_goes_on_when_the_drill_ends() {
     for stays in [true, false] {
         let mut s = Scene::new(200.0, Level::Few);
         s.ground(|g| (g.fighting, g.people) = (Fighting::Realistic, vec![(ME, Vec3::new(5.0, 0.0, 8.0))]));
-        s.now(|a| a.ask = Some(Ask::Drill));
+        s.now(|a| a.ask = Some(Ask::Drill(Some(Practice::Attack))));
         s.tick();
         s.until(Some(Stage::Inside), 200.0);
         let act = |name: &str, seat| Hurt { name: name.into(), hurt: "bleeding".into(), way: "shop".into(), seat, steps: 0, medic_in_s: 900.0, well_s: None, acting: true };
@@ -910,7 +925,7 @@ fn a_treatment_goes_on_when_the_drill_ends() {
 #[test]
 fn a_raider_who_is_hit_is_out_of_the_drill() {
     let mut s = Scene::new(200.0, Level::Few);
-    s.now(|a| a.ask = Some(Ask::Drill));
+    s.now(|a| a.ask = Some(Ask::Drill(Some(Practice::Attack))));
     s.tick();
     s.until(Some(Stage::Breach), 60.0);
     let mut combat = crate::combat::CombatSystem::new();
@@ -1022,56 +1037,6 @@ fn in_peaceful_an_attack_hurts_nobody() {
     }
     assert_eq!((s.now(|a| a.last), s.creatures(), s.credits()), (Some(Outcome::Held), 0, 125));
     assert_eq!(s.now(|a| a.part(ME).taken), 0.0, "and it is forgotten");
-}
-
-/// THE FIRST ONE IS A DRILL, before any real attack; with "Drills only" they all are, a real one under
-/// way ends when that is chosen, and Off holds none. None is held at a door that is really broken: the
-/// button for one says so first, and asking all the same does not count as having held one.
-///
-/// RED 2026-12-22 with the first drill left out: the first to come was a real attack.
-#[test]
-fn a_drill_comes_before_the_first_real_attack() {
-    let mut s = Scene::new(200.0, Level::Few);
-    let mut early = schedule();
-    early.drill.first_after_h = 5.0;
-    s.data.insert(SCHEDULE_KEY, early.clone());
-    let kind = |s: &Scene| s.now(|a| a.now.as_ref().map(|n| n.drill));
-    s.play_h(4.9);
-    assert_eq!(kind(&s), None);
-    let mut seen = Vec::new();
-    for level in [Level::Few, Level::Drills] {
-        s.ground(|g| g.level = level);
-        for _ in 0..2 {
-            let mut h = 0.0;
-            while kind(&s).is_none() {
-                s.play_h(0.02);
-                h += 0.02;
-                assert!(h < 40.0, "{level:?}: none after {h} hours");
-            }
-            seen.push(kind(&s).unwrap());
-            s.now(|a| a.ask = Some(Ask::Stop));
-            s.tick();
-            assert_eq!(kind(&s), None);
-        }
-    }
-    assert_eq!(seen, [true, false, true, true]);
-
-    s.ground(|g| g.level = Level::Few);
-    s.start();
-    s.ground(|g| g.level = Level::Drills);
-    s.tick();
-    assert_eq!(kind(&s), None, "a real one ends when only drills are chosen");
-    assert!(drill_can_be_held(&s.data));
-    s.now(|a| a.broken.push(Broken { way: "shop".into(), mended_in_s: 1800.0, steps: 0 }));
-    assert!(!drill_can_be_held(&s.data), "the only door is broken");
-    let held = s.now(|a| a.drilled);
-    s.now(|a| a.ask = Some(Ask::Drill));
-    s.tick();
-    assert_eq!((kind(&s), s.now(|a| a.drilled)), (None, held), "the door is broken");
-    s.ground(|g| g.level = Level::Off);
-    s.now(|a| a.ask = Some(Ask::Drill));
-    s.tick();
-    assert_eq!(kind(&s), None, "Off holds none");
 }
 
 /// The yard with a guard gun in its far corner, on a supply that is there or is not.
@@ -1198,7 +1163,7 @@ fn a_gun_fires_at_attackers_it_can_see_and_at_nobody_else() {
 #[test]
 fn a_gun_marks_raiders_out_and_hurts_nobody() {
     let mut s = guarded(true);
-    s.now(|a| a.ask = Some(Ask::Drill));
+    s.now(|a| a.ask = Some(Ask::Drill(Some(Practice::Attack))));
     s.tick();
     assert!(s.now(|a| a.now.as_ref().is_some_and(|n| n.drill)));
     s.press_at(Target::Gun("g".into()));
@@ -1327,7 +1292,7 @@ fn a_gun_does_not_fire_through_one_of_ours() {
 fn aimed_by_hand_a_gun_hits_whoever_is_in_its_way() {
     use crate::harm::Harm;
     let (at, between) = (Vec3::new(2.0, 0.0, 3.0), Vec3::new(2.9, 0.0, 2.7));
-    for (ask, harm, hurts) in [(Ask::Start, Harm::Combat, true), (Ask::Start, Harm::Peaceful, false), (Ask::Drill, Harm::Combat, false)] {
+    for (ask, harm, hurts) in [(Ask::Start, Harm::Combat, true), (Ask::Start, Harm::Peaceful, false), (Ask::Drill(Some(Practice::Attack)), Harm::Combat, false)] {
         for hen in [false, true] {
             let mut s = guarded(true);
             s.data.insert(crate::harm::KEY, harm);
@@ -1495,7 +1460,7 @@ fn each_attack_is_of_a_species_of_its_own() {
     });
     s.until(None, 60.0);
     let before = s.now(|a| a.met.clone());
-    s.now(|a| a.ask = Some(Ask::Drill));
+    s.now(|a| a.ask = Some(Ask::Drill(Some(Practice::Attack))));
     s.tick();
     assert!(s.now(|a| a.now.as_ref().is_some_and(|n| n.drill)), "a drill is held");
     assert_eq!(s.now(|a| a.met.clone()), before, "a drill is nobody met");

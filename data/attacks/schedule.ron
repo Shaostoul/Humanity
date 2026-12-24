@@ -10,17 +10,20 @@
 //   enough_on       on a server: how many people have to be on before one can come, and before the time
 //                   until the next one goes by. In your own world you are enough. 0: none comes there by
 //                   itself, and only the server's owner can start one or hold a drill (Admin).
-//   drill           practice, with crew as the attackers: a row of `attacks` that harms nobody and leaves
-//                   everything as it was.
-//     first_after_h   hours a new character plays before the ship holds the first one. Nobody meets a
-//                     real attack before a drill.
+//   drill           when the ship holds a drill (docs/design/drills.md; Settings > Gameplay > Drills). One is a row of `attacks` that harms
+//                   nobody and leaves everything as it was: a fire drill, or one for an attack, with crew as the attackers. They take
+//                   turns, the fire drill first, and one for an attack is held only where Attacks are not Off.
+//     first_after_h   hours a new character plays before the first one. With drills on, nobody meets a real attack before the drill of one.
+//     every_h         hours played from the end of one drill to the next, drawn between the two, where Drills are on Now and then.
+//     often_h         the same where they are on Often.
+//     share           how strong the attackers are in one where Attacks are on Drills only, as `share` in `levels` is.
 //     warning_s       the longest a drill's warning lasts, seconds, so nobody who asks for one waits long.
 //     out_s           how long a hit marks a person out of it, seconds.
 //   peaceful        in Peaceful play (Settings > Gameplay > Peaceful or Combat) no blow takes any health. Whoever
 //                   has taken as many as would have killed them rests:
 //     out_s           how long, seconds: nobody goes for them, and their own blows do nothing.
 //     forgotten_s     how long until as many blows are forgotten again, seconds.
-//   levels          for each level of the setting (Off has none; at drills all of them are drills):
+//   levels          for each level of the setting that has real ones (Off and Drills only have none):
 //     share           how strong the attackers are, against the people who defend: 0.5 is half their
 //                     strength. One body's strength is the square root of its health times the damage
 //                     it does in a second (Lanchester's square law, section 12 of the design).
@@ -31,6 +34,8 @@
 //                     data/creatures.csv; Controls("market_cabinet") is nobody: something gets into the controls of the part of the ship
 //                     that hangs on that cabinet (data/attacks/cabinets.ron). That one has only a warning_s and an inside_s; and so has
 //                     Growth("yard_mould"), where something grows, each time another species (a row of data/attacks/growths.ron).
+//                     Fire("market_fire") is never an attack, only a drill: a fire is pretended (a row of data/drills/fires.ron). Its
+//                     warning_s is for one that somebody asked for while nobody was there: time to go there.
 //     way             where they try to get in: an id in data/attacks/ways_in.ron.
 //     most            the most bodies, however strong the defenders are.
 //     sign, wants     words (data/i18n/en.json): what is noticed first, and, for a Kind, what they are after.
@@ -50,10 +55,9 @@
 (
     first_after_h: 10.0,
     enough_on: 2,
-    drill: (first_after_h: 5.0, warning_s: 60.0, out_s: 60.0),
+    drill: (first_after_h: 2.0, every_h: (8.0, 14.0), often_h: (2.0, 4.0), share: 0.5, warning_s: 60.0, out_s: 60.0),
     peaceful: (out_s: 30.0, forgotten_s: 90.0),
     levels: {
-        drills: (share: 0.5, every_h: (8.0, 14.0)),
         few: (share: 0.5, every_h: (16.0, 28.0)),
         normal: (share: 0.9, every_h: (5.0, 10.0)),
     },
@@ -142,6 +146,16 @@
             sign: "attack.sign.yard_mould",
             warning_s: 120.0,
             inside_s: 900.0,
+        ),
+        // A fire is pretended by the market's tills.
+        (
+            id: "market_fire",
+            comes: Fire("market_fire"),
+            way: "mall_goods_door",
+            weight: 1.0,
+            sign: "",
+            warning_s: 60.0,
+            inside_s: 300.0,
         ),
     ],
 )

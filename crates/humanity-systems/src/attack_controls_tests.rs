@@ -255,7 +255,7 @@ fn the_crew_end_it_when_nobody_does() {
 fn a_drill_leaves_all_as_it_was() {
     let drill = || {
         let mut s = yard();
-        s.now(|a| a.ask = Some(Ask::Drill));
+        s.now(|a| a.ask = Some(Ask::Drill(Some(Practice::Attack))));
         s.tick();
         assert_eq!((s.stage(), s.now(|a| a.now.as_ref().unwrap().drill)), (Some(Stage::Warning), true));
         assert!(has_said(&s, "holding a drill") && !has_said(&s, "Something is in the controls"), "{:?}", notices::said(&s.data));
@@ -486,8 +486,8 @@ fn it_comes_only_where_there_is_such_a_cabinet() {
     assert_eq!(s.stage(), None, "there is nothing to get into");
     let text = |comes: &str| {
         format!(
-            r#"(first_after_h: 10.0, enough_on: 1, drill: (first_after_h: 1.0, warning_s: 10.0, out_s: 30.0), peaceful: (out_s: 10.0, forgotten_s: 90.0),
-            levels: {{ drills: (share: 0.5, every_h: (8.0, 14.0)), few: (share: 0.5, every_h: (16.0, 28.0)), normal: (share: 0.9, every_h: (5.0, 10.0)) }},
+            r#"(first_after_h: 10.0, enough_on: 1, drill: (first_after_h: 1.0, every_h: (8.0, 14.0), often_h: (2.0, 4.0), share: 0.5, warning_s: 10.0, out_s: 30.0), peaceful: (out_s: 10.0, forgotten_s: 90.0),
+            levels: {{ few: (share: 0.5, every_h: (16.0, 28.0)), normal: (share: 0.9, every_h: (5.0, 10.0)) }},
             attacks: [(id: "a", comes: {comes}, way: "shop", weight: 1.0, sign: "attack.sign.yard_crate", warning_s: 20.0, inside_s: 60.0)])"#
         )
     };

@@ -2,7 +2,7 @@
 //! sections 3.5 and 10). `humanity_systems::attack_jobs` knows what there is to do and does it; this
 //! is where a person meets it: standing at the inside of the door, at one of the hurt, at a guard gun's cabinet or at a switch by it and
 //! facing it, at a mark in the yard for what is put out for them, at a nest or a door of a part of the ship that is theirs, at a
-//! cabinet that something is in, or at a patch of what grows
+//! cabinet that something is in, at a patch of what grows, or in a fire drill at the extinguisher and before the pretended fire
 //! (`frame`, once a frame), the Use key (`activate`), the braces across the door and the plate on its
 //! torn frame (`push_steel`), the sparks (`sparks`) and the hurt crew sitting where they were taken (`the_hurt`, `seated`).
 //!
@@ -101,7 +101,8 @@ pub(crate) fn frame(state: &mut EngineState) {
                 let held = crate::engine::attack_held::at_hand(a, ways, ground, person);
                 let cabinet = crate::engine::attack_controls::at_hand(state, a, (all, ground.fighting), ways, ground, person);
                 let grown = crate::engine::attack_growth::at_hand(state, a, (all, ground.fighting), ways, ground, person);
-                gun.into_iter().chain(scare).chain(gift).chain(held).chain(cabinet).chain(grown).max_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, at)| at)
+                let fire = crate::engine::drill_fire::at_hand(state, a, (all, ground.fighting), ways, ground, person);
+                gun.into_iter().chain(scare).chain(gift).chain(held).chain(cabinet).chain(grown).chain(fire).max_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, at)| at)
             };
             let target = match (them, on_the_wall()) {
                 (Some(h), _) => Target::Hurt(h.name.clone()),

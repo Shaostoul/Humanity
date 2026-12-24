@@ -413,6 +413,7 @@ pub const ATTACK_SCARES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROO
 pub const ATTACK_CABINETS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/cabinets.ron"));
 pub const ATTACK_GIFTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/gifts.ron"));
 pub const ATTACK_GROWTHS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/growths.ron"));
+pub const DRILL_FIRES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/drills/fires.ron"));
 /// The parts a species is made from (rung 6a, 2026-12-23).
 pub const SPECIES_RULES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/rules.ron"));
 pub const SPECIES_ANIMAL_LIKE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/species/families/animal_like.ron"));
@@ -603,6 +604,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "attacks/cabinets.ron" => Some(ATTACK_CABINETS_RON),
         "attacks/gifts.ron" => Some(ATTACK_GIFTS_RON),
         "attacks/growths.ron" => Some(ATTACK_GROWTHS_RON),
+        "drills/fires.ron" => Some(DRILL_FIRES_RON),
         "species/rules.ron" => Some(SPECIES_RULES_RON),
         "species/families/animal_like.ron" => Some(SPECIES_ANIMAL_LIKE_RON),
         "species/families/crystal_like.ron" => Some(SPECIES_CRYSTAL_LIKE_RON),
@@ -1537,6 +1539,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "attacks/cabinets.ron",
     "attacks/gifts.ron",
     "attacks/growths.ron",
+    "drills/fires.ron",
     "species/rules.ron",
     "species/families/animal_like.ron",
     "species/families/crystal_like.ron",

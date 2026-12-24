@@ -150,15 +150,20 @@ impl Verb {
                 None => Err(format!("spawn_creature wants \"species[,metres ahead[,attacker]]\" or 0, not {raw:?}")),
             },
             "attack" => {
-                use humanity_systems::attacks::Ask;
+                use humanity_systems::attacks::{Ask, Practice};
                 let (what, only) = raw.split_once(':').map_or((raw.as_str(), None), |(what, row)| (what, Some(row.to_string())));
                 match (what, only) {
                     ("start", only) => Ok(Verb::Attack(Ask::Start, only)),
-                    ("drill", only) => Ok(Verb::Attack(Ask::Drill, only)),
+                    // One of the drills by its id, the one of an attack by its row, or whichever's turn it is.
+                    ("drill", None) => Ok(Verb::Attack(Ask::Drill(None), None)),
+                    ("drill", Some(id)) => Ok(match Practice::from_id(&id) {
+                        Some(kind) => Verb::Attack(Ask::Drill(Some(kind)), None),
+                        None => Verb::Attack(Ask::Drill(Some(Practice::Attack)), Some(id)),
+                    }),
                     ("next", None) => Ok(Verb::Attack(Ask::Next, None)),
                     ("stop", None) => Ok(Verb::Attack(Ask::Stop, None)),
                     ("work", None) => Ok(Verb::AttackWork),
-                    _ => Err(format!("attack wants start, drill, start:<row>, drill:<row>, next, stop or work, not {raw:?}")),
+                    _ => Err(format!("attack wants start, drill, start:<row>, drill:fire, drill:attack, drill:<row>, next, stop or work, not {raw:?}")),
                 }
             }
             "console" => Ok(Verb::Console(raw)),
@@ -268,7 +273,7 @@ impl Verb {
             }
             Verb::Attack(ask, only) => {
                 use humanity_systems::attacks::Ask;
-                if matches!(ask, Ask::Start | Ask::Drill) {
+                if matches!(ask, Ask::Start | Ask::Drill(_)) {
                     humanity_systems::attacks::with(&state.data_store, |a| a.only.clone_from(&only));
                 }
                 state.gui_state.acting.pending_attack_ask = Some(ask);

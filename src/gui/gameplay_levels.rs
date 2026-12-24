@@ -205,6 +205,8 @@ pub fn understood(setting: &str, level: &str) -> bool {
         "preserving" => sys::preserving::Mode::from_level(level).is_some(),
         // Attacks on the ship (2026-12-22, alien invasions rung 2).
         "attacks" => sys::attacks::Level::from_level(level).is_some(),
+        // The drills the ship holds by itself (2026-12-23, drills rung D1).
+        "drills" => sys::attacks::Drills::from_level(level).is_some(),
         // How hard an attack's fights and jobs are (2026-12-22, alien invasions rung 3a).
         "fighting" => sys::attack_jobs::Fighting::from_level(level).is_some(),
         // Peaceful or Combat (2026-12-23): what a blow of a fight does.

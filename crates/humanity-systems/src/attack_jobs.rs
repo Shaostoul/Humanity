@@ -25,6 +25,7 @@ use crate::attack_guns::Guns;
 use crate::attack_news::News;
 use crate::attack_gifts::{self, Gifts};
 use crate::attack_growth::{self, Growths};
+use crate::drill_fire::{self, By, Fires, Site};
 use crate::attack_held::OPEN_S;
 use crate::attack_scares::{self, Scares};
 use crate::attacks::{Attack, AttackGround, Attacks, Schedule, Sound, Stage, Way, Ways, Who, SCHEDULE_KEY};
@@ -148,6 +149,9 @@ pub enum Does {
     Wipe(Fighting),
     StopWater,
     Dress,
+    /// Take the fire extinguisher from the wall, and a step of putting out a pretended fire with it (`drill_fire`).
+    TakeBottle,
+    Douse(Fighting),
 }
 
 /// What the work sounds like.
@@ -181,7 +185,7 @@ impl Jobs {
             if !all.cleaning(mode).any(|j| j.clears) {
                 return Err(format!("no job clears a nest away in {mode:?}"));
             }
-            if let Some(why) = attack_controls::wrong(&all, mode).or_else(|| attack_growth::wrong(&all, mode)) {
+            if let Some(why) = attack_controls::wrong(&all, mode).or_else(|| attack_growth::wrong(&all, mode)).or_else(|| drill_fire::wrong(&all, mode)) {
                 return Err(why);
             }
             if let Some(h) = all.hurts.iter().find(|h| all.treating(&h.id, mode).next().is_none()) {
@@ -220,6 +224,11 @@ impl Jobs {
     /// The steps of wiping away a patch of what grows, in order.
     pub fn wiping(&self, mode: Fighting) -> impl Iterator<Item = &Job> {
         self.jobs.iter().filter(move |j| j.does == Does::Wipe(mode))
+    }
+
+    /// The steps of putting out a pretended fire, in order.
+    pub fn dousing(&self, mode: Fighting) -> impl Iterator<Item = &Job> {
+        self.jobs.iter().filter(move |j| j.does == Does::Douse(mode))
     }
 
     /// The jobs at a guard gun's cabinet that do `does`, in order.
@@ -294,6 +303,9 @@ pub enum Target {
     /// At a patch of what grows, by its number, or where the water runs that it started in, by the row of data/attacks/growths.ron.
     Patch(u32),
     Wet(String),
+    /// At the fire extinguisher on the wall, or before a pretended fire, by the row of data/drills/fires.ron.
+    Bottle(String),
+    Flames(String),
 }
 
 /// The work somebody is at.
@@ -325,6 +337,7 @@ pub fn seat_of(ground: &AttackGround, ways: &Ways, h: &Hurt) -> Option<Vec3> {
 pub fn near(a: &Attacks, data: &DataStore, ways: &Ways, ground: &AttackGround, target: &Target, feet: Vec3, more_m: f32) -> bool {
     let flat = |v: Vec3| glam::Vec2::new(v.x, v.z);
     let by = |p: Option<Vec3>, reach_m: f32| p.is_some_and(|p| (p.y - feet.y).abs() < 1.0 + more_m && flat(p - feet).length() < reach_m + more_m);
+    let site = |id: &str, p: fn(&Site) -> (f32, f32)| data.get::<Fires>(drill_fire::KEY)?.get(id).and_then(|f| ground.at(ways.get(&f.way)?, p(f)));
     match target {
         Target::Door(id) => ways.get(id).is_some_and(|way| {
             // On the inside: the door stands between them and where the attackers do.
@@ -341,6 +354,8 @@ pub fn near(a: &Attacks, data: &DataStore, ways: &Ways, ground: &AttackGround, t
         Target::Cable(id) | Target::Copy(id) => data.get::<Cabinets>(attack_controls::KEY).and_then(|c| c.get(id)).is_some_and(|c| by(ways.get(&c.way).and_then(|w| ground.at(w, c.stand)), CABINET_M)),
         Target::Patch(id) => by(a.now.as_ref().and_then(|n| ground.at(ways.get(&n.way)?, n.growth.as_ref()?.patch(*id)?.at.into())), NEST_M),
         Target::Wet(id) => data.get::<Growths>(attack_growth::KEY).and_then(|g| g.get(id)).is_some_and(|b| by(ways.get(&b.way).and_then(|w| ground.at(w, b.stand)), CABINET_M)),
+        Target::Bottle(id) => by(site(id, |f| f.bottle), CABINET_M),
+        Target::Flames(id) => by(site(id, |f| f.stand), CABINET_M),
     }
 }
 
@@ -350,7 +365,7 @@ pub fn near(a: &Attacks, data: &DataStore, ways: &Ways, ground: &AttackGround, t
 pub fn offer<'a>(a: &Attacks, who: Who, jobs: &'a Jobs, ways: &Ways, target: &Target, mode: Fighting) -> Option<&'a Job> {
     let job = there(a, who, jobs, ways, target, mode)?;
     let taken = || a.at_work().any(|(w, work)| w != who && work.at == *target) || a.part(who).work.is_none() && a.busy.contains(target);
-    (matches!(job.does, Does::Brace { .. }) || !taken()).then_some(job)
+    (matches!(job.does, Does::Brace { .. } | Does::TakeBottle) || !taken()).then_some(job)
 }
 
 /// What there is to do at `target` now, whoever else is at it.
@@ -409,11 +424,22 @@ fn there<'a>(a: &Attacks, who: Who, jobs: &'a Jobs, ways: &Ways, target: &Target
             let runs = a.now.as_ref()?.growth.as_ref().is_some_and(|g| g.bed == *id && g.wet);
             jobs.jobs.iter().find(|j| runs && mode == Fighting::Realistic && j.does == Does::StopWater)
         }
+        // There is one for everybody who comes for it.
+        Target::Bottle(id) => {
+            let burns = burning(a, id).is_some() && !a.part(who).fire.bottle;
+            jobs.jobs.iter().find(|j| burns && j.does == Does::TakeBottle)
+        }
+        Target::Flames(id) => next(jobs.dousing(mode), burning(a, id).filter(|_| a.part(who).fire.bottle)?.steps),
         Target::Hurt(name) => {
             let h = a.hurt.iter().find(|h| h.name == *name && h.well_s.is_none())?;
             next(jobs.treating(&h.hurt, mode), h.steps)
         }
     }
+}
+
+/// The pretended fire at `id`, while it burns and is small enough for anybody.
+fn burning<'a>(a: &'a Attacks, id: &str) -> Option<&'a drill_fire::Fire> {
+    a.now.as_ref().filter(|n| n.stage != Stage::Warning)?.fire.as_ref().filter(|f| f.site == id && f.small())
 }
 
 /// At `way`'s door: brace it while they are coming for it, or the next step of mending it.
@@ -570,7 +596,7 @@ fn go_on<'a>(a: &mut Attacks, who: Who, w: &mut Work, jobs: &'a Jobs, ways: &Way
         let way = match &w.at {
             Target::Door(way) | Target::Nest(way, _) | Target::Kept(way, _) => Some(way),
             Target::Gun(_) | Target::Scare(_) | Target::Gift(_) => a.now.as_ref().map(|n| &n.way),
-            Target::Hurt(_) | Target::Cable(_) | Target::Copy(_) | Target::Patch(_) | Target::Wet(_) => None,
+            Target::Hurt(_) | Target::Cable(_) | Target::Copy(_) | Target::Patch(_) | Target::Wet(_) | Target::Bottle(_) | Target::Flames(_) => None,
         };
         a.sounds.extend(way.and_then(|w| ways.get(w)).and_then(&at).map(|at| (Sound::Work(job.sound), at)));
     }
@@ -607,13 +633,14 @@ fn work(a: &mut Attacks, who: Who, ways: &Ways, at: impl Fn(&Way) -> Option<Vec3
     let acting = match &w.at {
         Target::Hurt(name) => a.hurt.iter().any(|h| h.name == *name && h.acting),
         // What is put out in a drill stays the person's own.
-        Target::Gift(_) | Target::Cable(_) | Target::Copy(_) | Target::Patch(_) | Target::Wet(_) => a.now.as_ref().is_some_and(|n| n.drill),
+        Target::Gift(_) | Target::Cable(_) | Target::Copy(_) | Target::Patch(_) | Target::Wet(_) | Target::Bottle(_) | Target::Flames(_) => a.now.as_ref().is_some_and(|n| n.drill),
         _ => false,
     };
     let last = match (&job.does, &w.at) {
         (Does::Mend(_), _) => jobs.mending(mode).last().is_some_and(|j| j.id == job.id),
         (Does::Clean(_), _) => jobs.cleaning(mode).last().is_some_and(|j| j.id == job.id),
         (Does::Wipe(_), _) => jobs.wiping(mode).last().is_some_and(|j| j.id == job.id),
+        (Does::Douse(_), _) => jobs.dousing(mode).last().is_some_and(|j| j.id == job.id),
         (Does::Treat(..), Target::Hurt(name)) => a.hurt.iter().find(|h| h.name == *name).is_some_and(|h| jobs.treating(&h.hurt, mode).last().is_some_and(|j| j.id == job.id)),
         _ => false,
     };
@@ -720,6 +747,19 @@ fn work(a: &mut Attacks, who: Who, ways: &Ways, at: impl Fn(&Way) -> Option<Vec3
             // On with what comes next at it, or with the next one beside it.
             if let Some(at) = on {
                 start(a, who, jobs, ways, &at, mode);
+            }
+        }
+        (Does::TakeBottle, _) => a.part_mut(who).fire.bottle = true,
+        (Does::Douse(_), Target::Flames(_)) => {
+            let Some(f) = a.now.as_mut().and_then(|n| n.fire.as_mut()) else { return };
+            if last {
+                f.out = Some(By::Somebody);
+                a.news.push((None, News::Doused(By::Somebody)));
+                *a.part_mut(who).did.entry(job.id.clone()).or_default() += 1;
+            } else {
+                f.steps += 1;
+                // On with the next step of it.
+                start(a, who, jobs, ways, &w.at, mode);
             }
         }
         (Does::Scare(id), _) => {

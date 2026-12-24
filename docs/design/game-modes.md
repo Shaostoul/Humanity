@@ -128,13 +128,14 @@ gameplay settings. Including just turning settings off completely. Like body hea
 Each setting has named levels, gentlest first, each with a sentence saying what it changes, and a
 default that is the softened one; each system turns the saved level id into its own mode, and
 `gameplay_levels::understood` fails a test when a level in the file is one its system does not
-know. There are **23 settings** in the file today (counted 2026-12-23): the 22 here, and Peaceful or Combat, which is an
+know. There are **24 settings** in the file today (counted 2026-12-23): the 23 here, and Peaceful or Combat, which is an
 axis of its own (section 7):
 
 | Group | Setting | Levels (default in bold) |
 |---|---|---|
 | Survival | `hostile_wildlife` | **off**, few, normal (the share of each wild pack that spawns) |
 | Survival | `attacks` | off, drills, **few**, normal ([alien-invasions.md](alien-invasions.md) section 6) |
+| Survival | `drills` | off, **now_and_then**, often ([drills.md](drills.md)) |
 | Survival | `fighting` | **forgiving**, realistic (the same section) |
 | Survival | `vitals_drain` | off, slow, **real_time**, fast (points on a 0 to 3 slider) |
 | Survival | `body_heat`, `illness`, `animal_care`, `carry` | off, **forgiving**, realistic |

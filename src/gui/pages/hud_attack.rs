@@ -9,7 +9,7 @@ use egui::{CornerRadius, FontId, Painter, Pos2, Rect, Stroke, Vec2};
 use humanity_core::i18n::{t, tf};
 use humanity_systems::attacks::Stage;
 
-use crate::gui::areas::world::{AttackView, ControlsAre, ControlsView, GrowthView, JobView, ScareIs};
+use crate::gui::areas::world::{AttackView, ControlsAre, ControlsView, FireView, GrowthView, JobView, ScareIs};
 use crate::gui::theme::Theme;
 
 const WIDTH: f32 = 460.0;
@@ -34,6 +34,9 @@ pub(crate) fn lines(a: &AttackView) -> [String; 4] {
     }
     if let Some(g) = &a.growth {
         return growth_lines(a, g);
+    }
+    if let Some(f) = &a.fire {
+        return fire_lines(a, f);
     }
     let who = |key: &'static str| tf(key, &[("who", &a.who), ("n", &a.about), ("place", &a.place), ("wants", &a.wants), ("percent", &((a.door * 100.0).ceil() as u32))]);
     let mut what = match a.stage {
@@ -206,6 +209,37 @@ fn growth_lines(a: &AttackView, g: &GrowthView) -> [String; 4] {
     [tf(if a.drill { "attack.growth.title_drill" } else { "attack.growth.title" }, &[("place", &a.place)]), what, notes_line(a), choice]
 }
 
+/// The same of a fire drill: what is pretended, where the person has to go, and what they can do about it besides.
+fn fire_lines(a: &AttackView, f: &FireView) -> [String; 4] {
+    use humanity_core::words::add_sentence;
+    use humanity_systems::drill_fire::Leaving;
+    let title = tf("drill.fire.title", &[("place", &f.place)]);
+    if a.stage == Stage::Warning {
+        return [title, tf("drill.fire.card_warning", &[("time", &time_left(a.left_s))]), String::new(), t("drill.fire.card_safe").to_string()];
+    }
+    let mut what = String::new();
+    add_sentence(&mut what, &if f.out { t("drill.fire.card_doused").to_string() } else { tf("drill.fire.card_burns", &[("smoke", &f.smoke)]) });
+    match f.mine.leaving {
+        Leaving::No => {}
+        Leaving::Inside => add_sentence(&mut what, &tf("drill.fire.card_inside", &[("meet", &f.meet)])),
+        Leaving::Out => add_sentence(&mut what, &tf("drill.fire.card_outside", &[("meet", &f.meet)])),
+        Leaving::Counted => add_sentence(&mut what, t("drill.fire.card_counted")),
+    }
+    if f.inside > 1 {
+        add_sentence(&mut what, &tf("drill.fire.card_count", &[("n", &f.counted), ("of", &f.inside)]));
+    }
+    let mut choice = String::new();
+    if !f.out {
+        add_sentence(&mut choice, &match (f.small, f.mine.bottle) {
+            (true, true) => tf("drill.fire.card_bottle", &[("key", &a.key)]),
+            (true, false) => tf("drill.fire.card_small", &[("key", &a.key)]),
+            (false, _) => t("drill.fire.card_big").to_string(),
+        });
+    }
+    add_sentence(&mut choice, t("drill.fire.card_safe"));
+    [title, what, String::new(), choice]
+}
+
 /// The same of an attack that has nobody in it: how the cabinet stands, and the three things to do at it.
 fn controls_lines(a: &AttackView, c: &ControlsView) -> [String; 4] {
     let time = time_left(a.left_s);
@@ -333,6 +367,7 @@ pub(crate) mod tests {
             controls: None,
             opened: None,
             growth: None,
+            fire: None,
             key: "E".into(),
         }
     }
@@ -594,6 +629,33 @@ pub(crate) mod tests {
         assert!(l[3].starts_with("Water still runs") && l[3].contains("65%"), "the water comes first: {l:?}");
         let l = said(&g, Stage::Retreat, false);
         assert!(l[1].contains("The crew have dried the air") && !l[3].contains("press"), "{l:?}");
+    }
+
+    /// A FIRE DRILL HAS A CARD OF ITS OWN: when it begins; which door the smoke has shut and where to go next, each thing when it is its turn; how
+    /// many are counted, where there is more than one; what to do with the extinguisher while it is small and that it is the crew's after that; and
+    /// always that nothing burns and nobody has to take part.
+    #[test]
+    fn a_fire_drill_has_a_card_of_its_own() {
+        use humanity_systems::drill_fire::{Leaving, Mine};
+        let f = FireView { place: "the shop".into(), smoke: "the back door".into(), meet: "the square".into(), small: true, out: false, inside: 1, counted: 0, mine: Mine { leaving: Leaving::Inside, bottle: false } };
+        let said = |f: FireView, stage: Stage| {
+            let l = lines(&AttackView { fire: Some(f), place: "the shop".into(), drill: true, ..view(stage, 40.0) });
+            assert!(l[0].contains("Fire drill") && l[0].contains("the shop") && l[3].contains("nothing burns") && l[3].contains("do not have to take part"), "{l:?}");
+            assert!(!l.iter().any(|l| ["{", "attack.", "drill.", "Hive Drone", "Settings"].iter().any(|w| l.contains(w))), "{l:?}");
+            l
+        };
+        let l = said(f.clone(), Stage::Warning);
+        assert!(l[1].contains("begins in about") && !l[1].contains("the back door"), "{l:?}");
+        let l = said(f.clone(), Stage::Inside);
+        assert!(l[1].contains("smoke at the back door") && l[1].contains("Go out another way, then to the square") && !l[1].contains("Counted so far"), "{l:?}");
+        assert!(l[3].contains("It is still small") && l[3].contains("press E"), "{l:?}");
+        let of = |leaving, bottle| Mine { leaving, bottle };
+        let l = said(FireView { mine: of(Leaving::Out, true), inside: 3, counted: 1, ..f.clone() }, Stage::Inside);
+        assert!(l[1].contains("You are out. Go to the square") && l[1].contains("1 of 3") && l[3].contains("You have the extinguisher"), "{l:?}");
+        let l = said(FireView { mine: of(Leaving::Counted, true), small: false, ..f.clone() }, Stage::Inside);
+        assert!(l[1].contains("You have been counted") && l[3].contains("leave it to the crew") && !l[3].contains("press E"), "{l:?}");
+        let l = said(FireView { mine: of(Leaving::No, false), small: false, out: true, ..f }, Stage::Inside);
+        assert!(l[1].contains("The pretended fire is out") && !l[1].contains("Go ") && !l[3].contains("crew"), "{l:?}");
     }
 
     /// WHAT CAN BE DONE WITHOUT FIGHTING IS SAID while there is time for it, with the person's own key,

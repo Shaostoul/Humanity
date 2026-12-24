@@ -895,9 +895,9 @@ who is hurt and needs you.
   and keep them warm; wash the bite and cover it; or keep the arm still,
   splint it where it lies and check the fingers. It pays 5 CR a person and
   trains the First Aid skill. The ship's medics see to everyone within the
-  hour if you do not, and nobody dies of it. "Hold a drill now", under the
-  same Attacks row, lets you practise on crew who only play the hurt, for no
-  pay (`data/attacks/jobs.ron`, `data/attacks/schedule.ron`,
+  hour if you do not, and nobody dies of it. "Hold an attack drill
+  now", under the Drills row, lets you practise on crew who only play the hurt,
+  for no pay (`data/attacks/jobs.ron`, `data/attacks/schedule.ron`,
   `crates/humanity-systems/src/attack_jobs.rs`).
 - **Medical items put health back, treat wounds, or say why not.** The
   item list includes a Bandage, a Medkit, a Splint, Antiseptic,

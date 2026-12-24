@@ -232,8 +232,8 @@ movement of the picture down or off for you alone.
 
 To send something else through the same door, copy the `yard_crate` entry, give it a new `id`, and
 change `species`. To try it at once, open **Cheats**, find **Attacks** and press **Start an attack**,
-then **Next step** to skip the warning. To try it with nobody hurt, open **Settings > Gameplay > Attacks**
-and press **Hold a drill now**. An attack only comes in your own world, not on a server.
+then **Next step** to skip the warning. To try it with nobody hurt, open **Settings > Gameplay > Drills**
+and press **Hold an attack drill now**. Both work in your own world; on a server its owner starts them.
 
 ## When your change shows up
 
