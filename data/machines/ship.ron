@@ -779,8 +779,18 @@
         // THE FOUNTAIN (docs/design/home-grid.md "The fountain"): the nozzle in its basin, the basin longer
         // to spinward (z up), where the water comes down 0.88 m from it. The rod stands 0.6 m behind it as
         // `camera_fountain` sees it, a metre a band from the square's floor.
+        // `fountain` is the water in the basin, and the name the town's people know it by
+        // (data/crowd/town_day.ron): its place and size are the basin's inside.
         (
-            id: "square_fountain",
+            id: "fountain",
+            machine: "fountain_pool",
+            room: "town-square",
+            offset: (41.1, 0.0, 32.55),
+            rotation: 0.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "square_nozzle",
             machine: "fountain_nozzle",
             room: "town-square",
             offset: (41.1, 0.0, 32.1),

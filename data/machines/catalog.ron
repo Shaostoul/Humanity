@@ -502,13 +502,22 @@
             shape: "cylinder",
             size: (0.09, 0.42, 0.09),
             color: (0.55, 0.56, 0.58),
-            label: "Fountain",
+            label: "Fountain nozzle",
             category: "Water",
             stats: [
                 (kind: "water", value: "a jet 5 m high, 3.1 L/s, the same water round and round", status: "ok"),
                 (kind: "power", value: "-280 W pump (estimate)", status: "ok"),
             ],
             power: Some(Consumer(watts: 280.0, priority: 5)),
+        ),
+        // The water standing in its basin. What moves on it is the effect's, just over its top.
+        "fountain_pool": (
+            shape: "box",
+            size: (4.1, 0.36, 5.0),
+            color: (0.07, 0.2, 0.26),
+            label: "Fountain",
+            category: "Water",
+            stats: [(kind: "water", value: "about 7.4 m3", status: "ok")],
         ),
         // One metre of a surveyor's rod, red or white: stood on one another they show how high the water goes,
         // and by standing straight, how far it leans.

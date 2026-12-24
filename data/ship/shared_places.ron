@@ -795,7 +795,8 @@
                         ),
                         // The fountain's basin, 5.0 by 5.9 m between the town hall's two doors: a rim 0.45 m high
                         // and wide to sit on, 2.5 m from the nozzle at (41.1, 32.1) (data/machines/ship.ron) and
-                        // 3.4 m to spinward, where the water comes down. The water stands 0.37 m over the floor.
+                        // 3.4 m to spinward, where the water comes down. The water stands 0.37 m over the floor
+                        // (`fountain` in data/machines/ship.ron: move the two together).
                         (
                             a: (38.6, 29.825),
                             b: (43.6, 29.825),

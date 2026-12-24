@@ -753,7 +753,7 @@ close the way between the tram's stop and the town hall's main door.
 centre: 2.9 m clear of the floor map, 4.6 m from the hall's wall, 7.8 m past the tram's stop. The basin's
 rim is concrete, 0.45 m high and wide, a seat for about 30. It is 5.0 m along the ship by 5.9 m round it: 2.5 m from the
 nozzle on three sides (half the jet's height: judgement, since no wind blows here; the drawn splash will say whether it is enough) and
-3.4 m to spinward, since the water lands there. It holds 7.6 m3, 0.37 t on a square metre of deck, less than
+3.4 m to spinward, since the water lands there. It holds about 7.4 m3, 0.36 t on a square metre of deck, less than
 a planter's soil.
 
 **The rod.** Six bands of a metre, red and white, stand up straight behind the jet as `camera_fountain` sees it. It
@@ -762,7 +762,7 @@ gives the eye the plumb line and the height in one.
 **What it takes.** A pump of about 280 W for 3.1 litres a second, on the ship's power and among the first things
 shed. The same water goes round; what evaporates comes back with the ring's condensate.
 
-**Who makes what.** The basin, the nozzle and the rod are rows here (`data/ship/shared_places.ron`,
+**Who makes what.** The basin, the water standing in it, the nozzle and the rod are rows here (`data/ship/shared_places.ron`,
 `data/machines/ship.ron`, "THE FOUNTAIN"). The water is an effect that the nozzle's type starts
 (`data/effects_when.ron`), so its cost for a frame and its still picture for Reduce motion are said with it.
 A drawn drop is never networked: each computer throws its own.

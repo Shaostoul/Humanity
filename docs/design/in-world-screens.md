@@ -631,7 +631,9 @@ picture; from a home or the Commons, 300 m away or more, it is not:
 One answer serves them all: **a camera whose screen you see is a second eye.** `frame_surfaces` already knows
 which cameras run (at most four). It keeps their places, and each of the above asks "is this near, or in view
 of, any eye" where it asks about the player today. With no camera screen in view there is one eye and nothing
-costs more. The server is told the ids of the cameras a person watches (`game_watch_cameras`, at most four,
+costs more. The town's people (crowd-simulation.md, "One town's day", on its own branch on 2026-12-24) already
+ask every eye this way, and each computer works them out for itself, so they are the first thing a far screen
+will show; their list of eyes is the one for all of these to read. For the crew and the players, the server is told the ids of the cameras a person watches (`game_watch_cameras`, at most four,
 only the ship's own) and counts whoever is near one of them as in view: it can tell nobody anything that a
 person standing in that public place would not see.
 
