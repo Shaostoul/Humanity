@@ -133,7 +133,7 @@ fn codes() -> u32 {
 fn a_code_means_the_same_species_everywhere() {
     let p = few();
     let sent: String = (0..200).map(|code| serde_json::to_string(&p.make("f", code).unwrap()).unwrap() + "\n").collect();
-    assert_eq!(blake3::hash(sent.as_bytes()).to_hex().as_str(), "0277abb538bc9c9fe6721c50a177ef229673b9163090c428b33db0490776c8b4", "the first of them: {}", sent.lines().next().unwrap());
+    assert_eq!(blake3::hash(sent.as_bytes()).to_hex().as_str(), "c2362188da15b4be63d6b33335704dae0a7be4d3f5d8a826205db61fe0636ca2", "the first of them: {}", sent.lines().next().unwrap());
     let there: Vec<Sheet> = sent.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
     assert!(there.iter().enumerate().all(|(i, s)| *s == p.make("f", i as u32).unwrap()), "one changes on its way");
     assert!(sent.len() / 200 < 1500, "a sheet is {} bytes", sent.len() / 200);

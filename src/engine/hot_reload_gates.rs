@@ -157,6 +157,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if changes.iter().any(|c| c.replace('\\', "/").contains("characters/")) {
         state.animation.request_reread();
     }
+    // The plans creatures' bodies are grown from and the skins they get (2026-12-23): the ones here are grown again.
+    if changes.iter().map(|c| c.replace('\\', "/")).any(|c| c.contains("species/bodies/") || c.contains("species/skins/")) {
+        state.creature_bodies.request_reread();
+    }
     // game.csv hot-reload (v0.1119): the interior-gravity knob
     // (gravity_m_s2) tunes live, like the file's own header always
     // promised. The watcher already dropped the stale cache entry, so

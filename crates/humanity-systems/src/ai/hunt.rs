@@ -17,6 +17,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use glam::{Vec2, Vec3};
+use humanity_core::det_math;
 use humanity_ship::crowd_nav::{crowd, Agent, CrowdParams, FloorRect, Footprint, NavCache, NavInput};
 use humanity_ship::wall_collision::{resolve, sight_blocked, WallSegment, EYE_HEIGHT_M};
 
@@ -107,6 +108,8 @@ const MAX_HUNTS: usize = 4;
 const STAND_AT: f32 = 0.75;
 /// The share of its hardest braking it counts on, so it is not caught out by a turn or a neighbour.
 const BRAKE_SHARE: f32 = 0.8;
+/// The share of its speed it goes at to where it is not looking.
+const ASIDE: f32 = 0.3;
 
 /// One creature going after something this tick, or standing at it (`speed` 0) to bite.
 #[derive(Debug, Clone, Copy)]
@@ -116,9 +119,14 @@ pub(super) struct Chase {
     pub from: Vec3,
     pub target: Vec3,
     pub radius: f32,
+    /// Which way it faces now, about +Y.
+    pub facing: f32,
     pub speed: f32,
     /// How near the target's feet it bites from, metres.
     pub reach: f32,
+    /// How fast it gathers speed or loses it, m/s a second, and how fast it turns, radians a second.
+    pub gathers: f32,
+    pub turns: f32,
 }
 
 /// Where a chasing creature got to: its feet, how it moves and which way it faces (about +Y).
@@ -199,7 +207,7 @@ fn needed(chases: &[Chase], room: f32) -> (Vec2, Vec2) {
 fn pace(ground: &CreatureGround, c: &Chase, going: Vec2) -> f32 {
     let to = Vec2::new(c.target.x - c.from.x, c.target.z - c.from.z);
     let left = (to.length() - c.reach * STAND_AT).max(0.0);
-    let can = going.dot(to.normalize_or_zero()) + (2.0 * ground.params.accel * BRAKE_SHARE * left).sqrt();
+    let can = going.dot(to.normalize_or_zero()) + (2.0 * c.gathers * BRAKE_SHARE * left).sqrt();
     if can >= c.speed || ground.between(c.from, c.target) {
         c.speed
     } else {
@@ -243,7 +251,9 @@ fn step_pack(pack: &mut Pack, hunters: &mut HashMap<u64, Hunter>, ground: &Creat
     let build = pack.nav.builds;
     let Some(mesh) = pack.nav.mesh() else { return };
 
-    let params = CrowdParams { wander: false, ..ground.params };
+    // Those after one target share a mesh and are nearly always of one kind: the slowest to turn speaks for them.
+    let least = |of: fn(&Chase) -> f32| chases.iter().map(of).fold(f32::INFINITY, f32::min);
+    let params = CrowdParams { wander: false, accel: least(|c| c.gathers), turn_rate: least(|c| c.turns), ..ground.params };
     let (mut ids, mut agents) = (Vec::new(), Vec::new());
     // The nearest place to the target on each connected piece of floor, found once a tick.
     let mut spots: HashMap<u32, Option<Vec2>> = HashMap::new();
@@ -265,6 +275,7 @@ fn step_pack(pack: &mut Pack, hunters: &mut HashMap<u64, Hunter>, ground: &Creat
         h.agent.speed = pace(ground, c, (target - h.target_was) / dt.max(1e-3));
         h.target_was = target;
         h.agent.radius = c.radius;
+        h.agent.facing = c.facing;
         if h.build != build || h.aimed_at.distance(target) > RE_AIM_M {
             h.spot = *spots.entry(piece).or_insert_with(|| mesh.nearest_walkable_in(target, WAIT_NEAR_M, piece));
             h.aimed_at = target;
@@ -287,6 +298,10 @@ fn step_pack(pack: &mut Pack, hunters: &mut HashMap<u64, Hunter>, ground: &Creat
                 h.build = 0;
                 continue;
             }
+        }
+        // The further round it has to turn to go there, the slower it goes until it has.
+        if let Some(way) = h.agent.corners.get(h.agent.corner).map(|next| *next - on) {
+            h.agent.speed *= det_math::cos(det_math::atan2(way.x, way.y) - c.facing).max(ASIDE);
         }
         ids.push((c.id, c.from.y));
         agents.push(h.agent.clone());

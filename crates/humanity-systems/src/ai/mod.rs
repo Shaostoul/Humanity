@@ -53,6 +53,8 @@ pub const ATTACKER_SIDE: &str = "attackers";
 /// How far a creature's bite reaches past its own body, metres: a neck's or an arm's length and
 /// the body it bites. (Until 2026-12-22 every bite reached 5 m.)
 const REACH_M: f32 = 1.2;
+/// A blow lands no further to the side of where it looks than this, radians.
+const STRIKES_WITHIN: f32 = 0.8;
 /// A walking creature's radius stays between these, metres: the smallest is the crowd's own body,
 /// the largest still fits a wide door.
 const RADIUS_M: (f32, f32) = (humanity_ship::crowd_nav::BODY_RADIUS_M, 0.8);
@@ -134,6 +136,9 @@ impl Strikes {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Fights {
     pub speed_mps: f32,
+    /// How fast it gathers speed, m/s a second, and turns round, radians a second.
+    pub gathers: f32,
+    pub turns: f32,
     pub strikes: Strikes,
 }
 
@@ -254,6 +259,8 @@ impl System for AISystem {
                 },
                 health_frac: if hp.max > 0.0 { hp.current / hp.max } else { 0.0 },
                 strikes: fights.map_or_else(|| Strikes::bite(hp.max), |f| f.strikes),
+                facing: yaw_of(tf.rotation * Vec3::Z),
+                nimble: fights.map(|f| (f.gathers, f.turns)),
                 faction: faction.map(|f| f.id.clone()).or_else(|| player.map(|_| SHIP_SIDE.to_string())),
                 behavior_type: ai.map(|a| a.behavior_type.clone()),
                 state: ai.map(|a| a.state.clone()),
@@ -309,7 +316,8 @@ impl System for AISystem {
                     Some(t) => of(*t).map(|them| (them.id, them.position, me.reach()))?,
                     None => me.errand.map(|e| (errand_id(e.to), e.to, e.near_m))?,
                 };
-                Some(hunt::Chase { id: *id, target_id, from: me.position, target, radius: me.radius(), speed: vel.length(), reach })
+                let (gathers, turns) = me.nimble(ground);
+                Some(hunt::Chase { id: *id, target_id, from: me.position, target, radius: me.radius(), facing: me.facing, speed: vel.length(), reach, gathers, turns })
             })
             .collect();
         let steps = ground.map(|g| self.hunts.step(g, &chases, dt)).unwrap_or_default();
@@ -367,17 +375,23 @@ impl System for AISystem {
                         glam::Quat::from_rotation_y(crate::det_math::atan2(desired_vel.x, desired_vel.z));
                 }
             }
+            // It turns to that no faster than it can, and its blow lands only where it is looking: whoever steps
+            // round behind a heavy one is out of its way for a moment.
+            let mut ready = true;
             if let (Some(m), Some(at)) = (me, faces) {
                 let d = at - m.position;
                 if d.x * d.x + d.z * d.z > 1e-4 {
+                    let most = m.nimble(ground).1 * dt;
+                    let left = angle(yaw_of(d) - m.facing);
+                    ready = left.abs() - most <= STRIKES_WITHIN;
                     if let Ok(mut tf) = world.get::<&mut Transform>(entity) {
-                        tf.rotation = glam::Quat::from_rotation_y(crate::det_math::atan2(d.x, d.z));
+                        tf.rotation = glam::Quat::from_rotation_y(m.facing + left.clamp(-most, most));
                     }
                 }
             }
 
             // A landed attack BITES through the one damage pipeline. (v0.761)
-            if attacking {
+            if attacking && ready {
                 if let Some(target_id) = target {
                     let cooling = self.bite_timers.contains_key(&id);
                     if !cooling {
@@ -419,12 +433,26 @@ impl System for AISystem {
 
 // ── Internal helpers ────────────────────────────────────────────────────
 
+/// The turn about +Y that faces a body's front (+Z) along `d`.
+fn yaw_of(d: Vec3) -> f32 {
+    crate::det_math::atan2(d.x, d.z)
+}
+
+/// An angle as the shorter way round.
+fn angle(a: f32) -> f32 {
+    use std::f32::consts::{PI, TAU};
+    (a + PI).rem_euclid(TAU) - PI
+}
+
 /// Read-only snapshot of an entity used for target selection.
 struct EntitySnapshot {
     id: u64,
     position: Vec3,
     health_frac: f32,
     strikes: Strikes,
+    /// Which way it faces, about +Y, and how fast it gathers speed and turns; None for one of data/creatures.csv.
+    facing: f32,
+    nimble: Option<(f32, f32)>,
     faction: Option<String>,
     behavior_type: Option<String>,
     state: Option<String>,
@@ -444,6 +472,12 @@ impl EntitySnapshot {
     /// The radius it walks with.
     fn radius(&self) -> f32 {
         self.half_body.clamp(RADIUS_M.0, RADIUS_M.1)
+    }
+
+    /// How fast it gathers speed (m/s a second) and turns round (radians a second).
+    fn nimble(&self, ground: Option<&CreatureGround>) -> (f32, f32) {
+        let all = || ground.map(|g| g.params).unwrap_or_default();
+        self.nimble.unwrap_or_else(|| (all().accel, all().turn_rate))
     }
 
     /// How near somebody's feet it bites from, metres.

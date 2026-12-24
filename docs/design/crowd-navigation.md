@@ -175,6 +175,12 @@ every 1.5 s (rung 1). Rung 2 keeps the corridor of polygons and only re-pulls it
 `dtPathCorridor`: moving along the surface, then optimising the visible corners), which is cheaper
 than a new A* and keeps the walker on its route through a crowd.
 
+A corner counts as passed once the walker is within 0.3 m of it and can see the next one from where it is, or within a cell of
+it (BUG-730, 2026-12-23). Before, 0.3 m was enough: at a doorway a walker that had been pushed aside turned
+for what lay behind the wall, walked into the wall's end and stood there.
+
+One who walks along a wall and is stopped by a single cell of the grid steps round it (`slide`, the same day).
+
 ### 4.3 Long trips: the rooms graph first
 
 A walk across the ship (a home to the mall, 400 m) plans first over the rooms-and-doors graph
@@ -210,9 +216,14 @@ edge of the walk a hard constraint). It is collision-free for people who all use
 cheap: each person reads at most 10 neighbours within 4 m, found through a grid. Our own code from
 the paper's construction (`crowd_nav::avoid`).
 
+**Of two on their way, one goes first** (`goes_first`, 2026-12-23, BUG-730). Half each is what the paper proves, for open ground. At a
+door it is not enough: two shoulder to shoulder each keep their half, and neither has room. So whoever has the other more
+ahead of them gives way whole, and the other goes on as if nobody were there, which is also how people walk: they look out for
+those in front of them. Where one of the two stands, it is half each as before.
+
 The edge of the walk is one more half-plane for each person: the nearest edge, read from the mesh's
 field of nearest blocked cells, may be closed on no faster than reaches it in 0.6 s. The move is
-then kept on the walkable cells (the whole move, else its x or z alone, else none), so no body
+then kept on the walkable cells (the whole move, else round one cell's corner, else its x or z alone, else none), so no body
 centre ever enters furniture or a wall whatever avoidance chose.
 
 ### 5.2 Anticipation

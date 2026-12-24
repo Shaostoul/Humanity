@@ -1000,12 +1000,21 @@ draws people draws these. How, with the numbers and where they come from:
    mammals: all of it on four legs, 0.8 of it on six low ones, 0.6 on many. Nothing goes faster than its legs can carry it: 5.9 m/s
    for a prowler of 60 kg and 2.7 for a crawler of 35. One that only walks can be outrun at every walking pace. *Checked by:* over 100,000 seeds a
    foot is never down for less of the time than an animal's is.
-2. **One prowler with a bare hide,** grown and drawn like the people. *Checked by:* its volume fits its weight, it has no holes, and a
+2. **One prowler with a bare hide,** grown and drawn like the people (written 2026-12-23: `crates/humanity-animation/src/grown/`,
+   `src/engine/creature_bodies.rs`; the crawler and the hundredleg have plans too, `data/species/bodies/`). The boxes stand in until a species'
+   body is grown, and on a computer that draws people as boxes. *Checked by:* its volume fits its weight, it has no holes, and a
    picture shows one animal with no edges at its joints.
-3. **Steps,** for all three bodies. *Checked by:* no foot slides more than a centimetre while it bears weight, over every size and
+3. **Steps,** for all three bodies (written 2026-12-23: `grown/steps.rs`). *Checked by:* no foot slides more than a centimetre while it bears weight, over every size and
    speed the files can make.
-4. **Weight:** it eases into a turn and a run, gives when it is struck, and falls as a body falls.
-5. **The other four skins, and less detail further off.** *Checked by:* somebody who was not told names each skin from a picture at 8 m,
+4. **Weight:** it eases into a turn and a run, gives when it is struck, and falls as a body falls (written 2026-12-23, in
+   `grown/steps.rs`: it leans into a turn, noses up as it sets off, gallops from the speed where an animal of its weight does, and
+   comes down on its side, or a low wide one on its belly, as fast as a thing falls).
+5. **The other four skins, and less detail further off** (written 2026-12-23: `grown/skin/`, `data/species/skins/`). Nobody draws
+   a skin. It is painted onto the body once it is grown, from patterns that its file lays over each other: folds, cells, scales, warts,
+   lumps, blotches, short hair. Each is worked out from where a spot is on the body, never on the picture, so the cuts in that
+   picture do not show. Plates of horn and tufts of fur are shapes of their own, so one sees them in the outline: where plates lie is
+   in the body's plan. Every body is grown twice. From 40 times its own size on (16 m for one of 60 kg) it has a third of the
+   points and a picture of 256 texels instead of 1,024. *Checked by:* somebody who was not told names each skin from a picture at 8 m,
    and thirty of them near you fit section 7's share of a frame.
 
 **Whose patents are near it** was read on 2026-12-23: [none is used by this plan](../reference/findings/2026-12-23-creature-patents.md), as far as an
@@ -1013,18 +1022,36 @@ AI could tell from the United States' own. To keep it so: steps are worked out f
 a reference creature; no diagram of it is drawn to animate by; and if players can ever share species they made, the list others see is not
 chosen by what they already have.
 
-*6c. Answers in play.* What it senses with, what it fears and what it wants begin to matter.
+*6c. Answers in play.* What it senses with, what it dreads and what it wants begin to matter. In four steps, each checked before
+the next (designed in full 2026-12-23; the numbers are J):
 
-- **Senses:** one that hears notices somebody who runs from far off and somebody who stands still hardly at all; one that
-  feels the ground, the same but through a wall; one that sees, only what is in front of it, and less in the dark.
-- **Fears:** the goods door's cabinet also gets a horn, lamps and a water spray, each a press like the gun's. One of them is
-  what this kind dreads. Losing half their number ends most attacks, and losing the leader ends one that is led.
-- **Wants:** food, or a bucket of water, put down in the yard draws them off, and they take it and go. That is a win, with
-  the same thanks.
-- **Its notes:** what a person has seen it do is written on its sheet, for everybody on the server. Fighting on Forgiving
-  shows the answers from the start (section 6).
+1. **Senses.** One more list, `senses`. A part of it says how far round it notices somebody (all round, or only in front), whether a wall
+   stops that, and how much further or less far by how fast they move: one line of numbers, so a new sense is a few lines in
+   Notepad. The first three:
+   - *Eyes:* only what is in front of it, and nothing through a wall. Come from behind.
+   - *Ears:* all round. Somebody who walks is noticed from the row's usual 8 m, somebody who runs from 20 m, and somebody who
+     stands still from little more than 1 m. Crouching helps because it is slower; there is no rule for it.
+   - *The ground:* the same as ears, but through walls and shut doors too, and somebody who stands quite still is not there at all.
+
+   Whoever strikes one is noticed, whatever it senses with. Once it has noticed somebody it goes for them for a few seconds after
+   it has lost them, so nobody can flicker in and out of its notice. How fast a person moves is worked out from where they are, so a server
+   needs nothing new sent. *Seeing less in the dark waits* until the game can say how light a spot is.
+2. **Dreads.** One more list: a horn, a floodlight, a spray of water, or nothing we have. All three stand in the yard over the
+   goods door, each with its own switch on the wall inside, a press like the gun's. They share one supply, so **one of them runs at a time**, for 30 s, and then
+   that one rests for 45 s. Whatever dreads it keeps out of its reach while it runs, and each time a kind is driven off costs it heart: the third time it has
+   had enough and goes. On a kind that does not dread it, it does nothing, but for one thing that is true of any horn: nobody's steps are heard
+   while it sounds. So who knows the kind presses once, and who does not loses a minute of the door for each wrong guess.
+3. **Wants.** Food, or a jerrycan of water, put down on a marked spot in the yard, 12 m from the door, draws off the ones who came for it. Each
+   takes one and goes. It comes out of what a person carries, and is eaten: this costs something. When all of them went like that the attack
+   is over, the door is whole, and the thanks are the same as for a fight. One that came to nest wants neither.
+4. **What is known of it, and kinds that come back.** Each part says when people learn of it: at first sight (body, skin, how
+   it moves), when it is struck, when it turns on somebody, when something drives it off, when it takes what it was given. What is known is on the attack's
+   card and stays with the ship, and on a server it is everybody's. About half of the attacks are then by a kind that was here before (2.3), never the
+   same twice in a row, or nobody could use what they learnt. Fighting on Forgiving shows the answers from the start (section 6).
+
+- **More ways of deciding:** one that is led (the largest of them, a third again as heavy, whose fall ends it), beside the pack and the wary.
 - *Checked by:* one attack is won in each of the four kinds of way, and somebody who read the notes does better than
-  somebody who did not.
+  somebody who did not: a test plays both, and compares what is left of the door.
 
 *6d. Its voice and its names.* A few calls for the family, made by us and shifted by size, that say what it is about to do. The crew's
 name for it comes from what one notices first; its own is built from the family's sounds and is checked against

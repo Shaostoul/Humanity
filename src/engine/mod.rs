@@ -153,6 +153,8 @@ pub mod crowd_walk;
 /// Where creatures may walk: the walls, the shut doors, the furniture and the floors, handed to
 /// their behaviour each frame (alien invasions rung 1, 2026-12-22, docs/design/alien-invasions.md).
 pub(crate) mod creature_ground;
+/// The bodies of creatures made from parts, grown beside the game (2026-12-23).
+pub(crate) mod creature_bodies;
 /// An attack on the ship, aboard: its doors, sounds, lamps and what the HUD says of it (alien
 /// invasions rung 2, 2026-12-22).
 #[cfg(feature = "native")]

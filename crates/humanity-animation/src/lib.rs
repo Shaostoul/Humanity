@@ -21,6 +21,9 @@
 //!
 //! Gestures, 2026-12-23 (`gesture`): a punch, a swing or being hit, laid over what the body is doing.
 //!
+//! Bodies grown from a plan, 2026-12-23 (`grown`): a species made from parts gets its skeleton and its one smooth mesh from
+//! `data/species/bodies/` instead of from a model file.
+//!
 //! WHAT IT IS NOT: no GPU code, no egui, no glTF reader, no network. The engine reads the files
 //! (`assets::skin`) into `humanity_core::skin_data` and draws the palettes this crate writes
 //! (`renderer::skinning`); the relay never compiles this crate, because animation is cosmetic and
@@ -40,6 +43,7 @@ pub mod clip;
 pub mod feet;
 pub mod gesture;
 pub mod graph;
+pub mod grown;
 pub mod humanoid;
 pub mod interact;
 pub mod joint_map;

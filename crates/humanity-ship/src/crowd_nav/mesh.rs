@@ -496,6 +496,13 @@ impl NavMesh {
         self.poly_at(p).is_some()
     }
 
+    /// True when a body can walk straight from `a` to `b`: read every quarter of a cell between them. `b` itself is not read, for
+    /// a path's corner may lie on a cell's edge.
+    pub fn sees(&self, a: Vec2, b: Vec2) -> bool {
+        let steps = (a.distance(b) / (self.cell * 0.25)).ceil() as u32;
+        (1..steps).all(|k| self.walkable(a.lerp(b, k as f32 / steps as f32)))
+    }
+
     /// The links out of polygon `k`.
     pub fn links(&self, k: u32) -> &[Link] {
         let p = &self.polys[k as usize];

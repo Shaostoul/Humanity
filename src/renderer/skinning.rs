@@ -189,6 +189,8 @@ pub struct Skinning {
     /// reuse: site: where each body's rows sat in `last_staging`, forgotten with it when the switch
     /// is off (`skin_upload_prev`).
     last_keys: std::collections::HashMap<u64, (u32, u32)>,
+    /// Which of the bodies are guest places (`skin_register_guests`).
+    guests: std::ops::Range<usize>,
     /// Near places per body (a place keeps the body it was made for).
     slots: Vec<Vec<NearSlot>>,
     /// (body, slot, model matrix index) of each near body skinned this frame.
@@ -289,6 +291,30 @@ impl Renderer {
         sk.bodies.len() - 1
     }
 
+    /// GUEST PLACES (2026-12-23, engine/creature_bodies.rs): `n` bodies that hold nothing until one is put in them
+    /// (`skin_set_guest`), so a kind of creature that arrives while the game runs takes no new body id and the own-mesh
+    /// pool, whose handles come after every other body, stays as it is. Call it with the shared bodies, before the pool
+    /// is made. A guest is skinned in the vertex shader only (`skin_middle`): it gets no near places.
+    pub fn skin_register_guests(&mut self, n: usize) -> std::ops::Range<usize> {
+        let first = self.skinning.as_ref().map_or(0, |sk| sk.bodies.len());
+        for _ in 0..n {
+            self.skin_register_body(&SkinnedModelData::default());
+        }
+        if let Some(sk) = self.skinning.as_mut() {
+            sk.guests = first..first + n;
+        }
+        first..first + n
+    }
+
+    /// Put a body in a guest place, or, with None, let the one there go.
+    pub fn skin_set_guest(&mut self, id: usize, model: Option<&SkinnedModelData>) {
+        if !self.skinning.as_ref().is_some_and(|sk| sk.guests.contains(&id)) {
+            return;
+        }
+        let body = self.make_skinned_body(model.unwrap_or(&SkinnedModelData::default()));
+        self.skinning.as_mut().expect("checked above").bodies[id] = body;
+    }
+
     /// Release a person's own body (they left, or stayed out of the near tier long enough, or gave
     /// way to a newcomer): its range of the own-mesh pool goes back to the pool, its body draws
     /// nothing until the handle is taken again. Nothing is freed on the GPU: the pool lives on.
@@ -361,7 +387,8 @@ impl Renderer {
         }
         // The shared bodies' near places for a full near tier.
         let mut shared_place_bytes = 0u64;
-        for b in 0..shared {
+        let guests = self.skinning.as_ref().map_or(0..0, |sk| sk.guests.clone());
+        for b in (0..shared).filter(|b| !guests.contains(b)) {
             while self.skinning.as_ref().is_some_and(|sk| sk.slots[b].len() < shared_places) {
                 let made = self.make_near_slot(b);
                 let sk = self.skinning.as_mut().expect("checked above");
@@ -589,6 +616,7 @@ impl Renderer {
         sk.slots.clear();
         sk.jobs.clear();
         sk.middle.clear();
+        sk.guests = 0..0;
         sk.own = None;
         for mid in ids {
             self.replace_mesh(mid, Mesh::nothing(&empty));
@@ -1182,6 +1210,7 @@ impl Skinning {
             keys: Vec::new(),
             last_staging: Vec::new(),
             last_keys: std::collections::HashMap::new(),
+            guests: 0..0,
             slots: Vec::new(),
             jobs: Vec::new(),
             dispatch_pending: std::cell::Cell::new(false),

@@ -672,6 +672,8 @@ pub(crate) struct EngineState {
     /// Placeholder animal bodies: one lazy unit box + a material per tint.
     pub(crate) livestock_mesh: Option<usize>,
     pub(crate) livestock_mats: std::collections::HashMap<u64, usize>,
+    /// The bodies of creatures made from parts (engine/creature_bodies.rs).
+    pub(crate) creature_bodies: crate::engine::creature_bodies::CreatureBodies,
     /// Rainbow emissive materials (v0.623) cycled along the SELECTED connection's flow markers, so
     /// the active line reads as highlighted/animated. Created once on the first rebuild.
     pub(crate) flow_rgb_mats: Vec<usize>,

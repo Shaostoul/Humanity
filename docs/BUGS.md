@@ -11618,3 +11618,20 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: the new one leaves the backpack before the old one goes in, and nothing moves unless all of it can (`put_on`,
   `crates/humanity-systems/src/giving.rs`).
 - **Held by**: `one_tool_is_swapped_for_another` (`crates/humanity-systems/src/giving_tests.rs`).
+
+## BUG-730: people and creatures could get stuck at a doorway's edge, and stand there (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the alien invasions lane. Two heavy creatures in a test stood shoulder to shoulder before a 1 m doorway for as long as
+  the test ran.
+- **What a person met**: somebody of the crew stood at a door for four seconds, gave up, and went somewhere else
+  (`given_up` in `crowd_nav/crowd.rs`); a creature aimed at the same place again and never came through.
+- **Cause**: a walker follows the corners of its path, and took a corner for passed 0.3 m before it. Pushed aside by somebody
+  else at a doorway, it was that near and still in front of the wall, turned for the corner after, which lies behind that wall,
+  and walked into the wall's end. The way along the edge led it back, so it stayed. Two more causes were behind that one: two
+  shoulder to shoulder each took half of the way out of the meeting, and waited for the other; and one who walked along a wall
+  could catch on the corner of a single cell of the grid.
+- **Fix**: a corner is passed when the next one is in sight (`NavMesh::sees`), or within a cell of it. Of two on their way, whoever has
+  the other more ahead of them gives way whole, and the other goes on (`goes_first`). A step that one cell stops goes round
+  it (`slide`). In a small copy of the walking rules, four through one door 150 times for each of four sizes: nobody was left standing
+  or walked through, and four people were through in 5.8 s instead of 7.3.
+- **Held by**: `crowd_nav::tests::four_get_through_one_door`.
