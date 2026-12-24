@@ -573,7 +573,7 @@ mod tests {
         let (at_middle, at_end) = (stands(&middle), stands(&end));
         assert!((10..=12).contains(&homes(&at_middle)), "from the middle: {at_middle:?}");
         assert_eq!(homes(&at_end), 20, "from the ring's end: {at_end:?}");
-        assert!(at_end.contains("r0-32-0") && at_end.contains("r0-2-0"), "the middle's first home and the next one along: {at_end:?}");
+        assert!(at_end.contains("r0-32-0") && at_end.contains("r0-4-0"), "the middle's first home and the next one along: {at_end:?}");
         for set in [&at_middle, &at_end] {
             let parks = middle.plots.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_some());
             assert!(parks.into_iter().all(|p| set.contains(&p.id)), "every park stands: {set:?}");

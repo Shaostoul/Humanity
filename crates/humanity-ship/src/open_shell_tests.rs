@@ -167,11 +167,15 @@ fn the_garden_is_walked_onto_from_its_streets() {
         for z in [0.4, 5.0, 20.0, 29.7, 31.0, 32.3, 33.6] {
             open((-3.5, z), (3.0, z));
         }
-        for x in [0.4, 10.0, 33.0] {
-            open((x, -3.0), (x, 3.0));
+        // From Main Street, where the garden is beside it: the homes across it (column 251, since
+        // 2026-12-23) have the next column's home on that side, and Main Street past their hens' fence.
+        if crate::home_cells::PlotKey::of(plot).is_some_and(|k| k.col == 0) {
+            for x in [0.4, 10.0, 33.0] {
+                open((x, -3.0), (x, 3.0));
+            }
+            open((-0.5, -2.0), (-0.5, 5.0));
+            open((-2.0, -2.0), (2.0, 2.0));
         }
-        open((-0.5, -2.0), (-0.5, 5.0));
-        open((-2.0, -2.0), (2.0, 2.0));
         open((-0.5, 28.0), (-0.5, 33.5));
         for (a, b, what) in [
             ((-3.5, 36.3), (3.0, 36.3), "the hens' grass, over its fence on the street"),
@@ -205,7 +209,7 @@ fn a_park_is_walked_into_from_main_street() {
         crate::wall_collision::sight_blocked((o.x + a.0, o.z + a.1), (o.x + b.0, o.z + b.1), &blockers)
     };
     let parks: Vec<_> = s.plots.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_some()).collect();
-    assert_eq!(parks.len(), 4, "the parks on the ring");
+    assert_eq!(parks.len(), 6, "the parks and the commons on the ring");
     for p in parks {
         let o = Vec3::from(p.origin);
         let front = p.size.2;

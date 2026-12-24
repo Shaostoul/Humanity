@@ -3624,10 +3624,10 @@ mod tests {
     fn assembly_refuses_what_does_not_fit_and_splits_back_into_its_files() {
         let (ship, design) = shipped_files();
         assert!(ship.zone_index(HOME_ZONE_ID).is_none(), "the ship file holds no home");
-        // r0-32-0 to r0-16-0, the cells of the ring nearest halfway along (2026-12-18, ring_plots.rs), and
-        // the four parks across Main Street from them (2026-12-20).
+        // Every even row's cell on both sides of Main Street (2026-12-23, home_cells.rs), and the shared
+        // cells across it: four parks and two commons.
         let homes: Vec<&str> = ship.plots.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_none()).map(|p| p.id.as_str()).collect();
-        assert_eq!((homes.len(), ship.plots.len() - homes.len()), (12, 4), "r0-32-0 to r0-16-0 and four parks");
+        assert_eq!((homes.len(), ship.plots.len() - homes.len()), (54, 6), "54 homes, four parks and two commons");
         assert_eq!(ship.default_plot_id().as_deref(), Some("r0-32-0"));
         let refuse = |s: ShipStructure, d: HomeDesign, plot: &str, frag: &str| {
             let e = s.assemble(d, plot).expect_err(frag);

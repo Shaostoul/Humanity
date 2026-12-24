@@ -58,7 +58,8 @@ fn every_find_comes_from_the_ships_data() {
     let s = shipped();
     let l = list(&s);
     for z in s.ship.zones.iter().filter(|z| z.id != crate::ship_structure::HOME_ZONE_ID && pod_plot(&z.id).is_none()) {
-        let f = find(&l, &format!("zone:{}", z.id));
+        // A street in two parts, one each side of Main Street, is one find.
+        let f = find(&l, &format!("zone:{}", crate::room_types::whole_room(&z.id)));
         assert_eq!(f.name, zone_words(&z.id, &z.label), "{} by its words", z.id);
     }
     assert_eq!(find(&l, "zone:commons").kind, FindKind::Place);
@@ -177,7 +178,7 @@ fn a_park_or_a_commons_is_found_by_its_kind_never_as_a_home() {
         assert_eq!(words_of_place(&s, &place), want, "a walk's legs name {} the same", p.id);
         assert!(!l.iter().any(|f| f.id == format!("home:{}", p.id)), "{} is no home", p.id);
     }
-    assert_eq!(seen.get("park"), Some(&(parks.len() as u64)), "on the steel ship every one is a park");
+    assert_eq!((seen.get("park"), seen.get("commons")), (Some(&4), Some(&2)), "the steel ship's four parks and two commons");
     let homes = l.iter().filter(|f| f.kind == FindKind::Home).count();
     assert_eq!(homes, s.ship.plots.len() - parks.len(), "one home a home's plot");
     let park_word = humanity_core::i18n::t_dyn("ship_gen.shared.park").to_lowercase();

@@ -471,8 +471,8 @@ pub fn finds(i: &FindInputs) -> Vec<Find> {
 }
 
 /// The entries `query` finds, best first, at most `most`: every word of the query (case aside) is
-/// in the entry's name or its other words. A name that starts with the query comes first, then a
-/// name holding it, then the rest; among equals the nearer to `near` (where you stand, ship metres)
+/// in the entry's name or its other words. A place whose whole name it is comes first, then a name
+/// that starts with the query, then a name holding it, then the rest; among equals the nearer to `near` (where you stand, ship metres)
 /// first, else by name. An empty query finds nothing.
 pub fn search<'a>(list: &'a [Find], query: &str, near: Option<Vec3>, most: usize) -> Vec<&'a Find> {
     let q = query.trim().to_lowercase();
@@ -488,12 +488,17 @@ pub fn search<'a>(list: &'a [Find], query: &str, near: Option<Vec3>, most: usize
             if !words.iter().all(|w| all.contains(w)) {
                 return None;
             }
-            let rank = if name.starts_with(&q) {
+            // A place asked for by its whole name, give or take an article ("commons", The Commons),
+            // before the places whose longer names start with it ("Commons 1, Main Street").
+            let whole = f.kind == FindKind::Place && name.contains(&q) && name.chars().count() <= q.chars().count() + 4;
+            let rank = if whole {
                 0
-            } else if name.contains(&q) {
+            } else if name.starts_with(&q) {
                 1
-            } else {
+            } else if name.contains(&q) {
                 2
+            } else {
+                3
             };
             Some((rank, near.map(|n| n.distance(f.at)).unwrap_or(0.0), f))
         })
